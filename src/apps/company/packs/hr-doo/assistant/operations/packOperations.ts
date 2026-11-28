@@ -5,6 +5,7 @@ import type { RecordId } from '../../../../../../shared/storage/domain/recordId'
 import { recordsOfKindIn } from '../../../../workbook/domain/readWorkbook'
 import type { CompanyBooks } from '../../../../workbook/domain/readWorkbook'
 import { slugProblem } from '../../../../workbook/domain/slug'
+import { words as bookWords } from '../../../../workbook/domain/words'
 import { draftsOfRecords, fieldsOfDrafts } from '../../../../workbook/domain/recordDrafts'
 import type { DraftColumn, DraftFactory } from '../../../../workbook/domain/recordDrafts'
 import type { EditorColumn } from '../../../../settings/presentation/factTabColumns'
@@ -506,7 +507,7 @@ function scenarioSlugs(books: CompanyBooks): ReadonlySet<string> {
 function newScenarioSlug(books: CompanyBooks, from: string, text: string): string {
   const slug = text.trim()
   const problem = slugProblem(slug, 'scenario')
-  if (problem !== null) throw new StepRefused(problem)
+  if (problem !== null) throw new StepRefused(bookWords.slugProblem(problem))
   if (slug !== from && scenarioSlugs(books).has(slug)) throw new StepRefused(`${slug} is already the short name of a scenario.`)
   return slug
 }

@@ -24,6 +24,7 @@ import { displayName } from '../../workbook/domain/displayName'
 import type { CategoryRecord } from '../../workbook/domain/categoriesReading'
 import type { RecordsRead } from '../../../../shared/storage/domain/recordsRead'
 import { classOf, rolesBesideClass } from '../domain/categoryClasses'
+import { draftErrorsInWords } from '../../workbook/domain/recordDrafts'
 import { categoriesOfDrafts, categoryDraftErrors, categoryDraftsOf, draftWithClass, keepsItsName, pickedColour, rolesOfText } from '../domain/categoryDrafts'
 import { categoryClassMessages } from './categoryClassMessages'
 import type { CategoryDraft } from '../domain/categoryDrafts'
@@ -34,7 +35,6 @@ import CategoryFilterBar from './CategoryFilterBar.vue'
 import { rulesCountLink } from '../../rules/presentation/rulesCountLink'
 import RolesSelect from './RolesSelect.vue'
 import { words as settingsWords } from '../../settings/presentation/words'
-import { words as fieldWords } from '../domain/words'
 import { vatTreatmentLabel, words } from './words'
 
 const props = defineProps<{
@@ -81,7 +81,7 @@ const classMessages = computed(() =>
 )
 /** The field errors of the rows, a field's own error before what its tax class says. */
 const errors = computed(() => {
-  const found = categoryDraftErrors(drafts.value, usedNames.value, props.roles, props.shares)
+  const found = draftErrorsInWords(categoryDraftErrors(drafts.value, usedNames.value, props.roles, props.shares), words.categoryField)
   return new Map(
     drafts.value.flatMap((_, index) => {
       const merged = { ...classMessages.value.errors.get(index), ...found.get(index) }
@@ -431,7 +431,7 @@ function save(): void {
               </UInput>
               <p v-if="errors.get(index)?.ownerShare" class="field-error">{{ errors.get(index)?.ownerShare }}</p>
             </template>
-            <span v-else class="inline-block px-2 py-1 text-muted" :title="fieldWords.fields.onlyOperating">–</span>
+            <span v-else class="inline-block px-2 py-1 text-muted" :title="words.fields.onlyOperating">–</span>
           </td>
           <td>
             <UButton

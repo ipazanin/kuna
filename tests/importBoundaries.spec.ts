@@ -741,7 +741,7 @@ describe('import boundaries', () => {
       // A kind of money other apps file a payment to the owner as.
       (file === 'src/apps/company/transactions/application/publishedMoneyWithOwner.ts' && /^ {6}return 'salary'$/.test(line)) ||
       ((file === 'src/apps/company/workbook/domain/vatTreatment.ts' || file === 'src/apps/company/settings/presentation/words.ts') && /'representation'/.test(line)) ||
-      (file === 'src/apps/company/workbook/domain/words.ts' && /^export type SlugNoun = /.test(line))
+      (file === 'src/apps/company/workbook/domain/slug.ts' && /^export type SlugNoun = /.test(line))
     const coreFile = (file: string): boolean => file.startsWith('src/apps/company/') && packOf(file) === null && !isFakeSeed(file)
     const found = packRoles.flatMap((role) => linesQuoting(role, (file, line) => !coreFile(file) || seededName(file, line) || otherMeaning(file, line)).map((line) => `${line} ${role}`))
     expect(found).toEqual([])

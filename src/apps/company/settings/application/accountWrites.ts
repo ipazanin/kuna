@@ -117,7 +117,7 @@ export const ACCOUNT_WRITES: WriteRules<AccountRecord> = {
         named: accountUses((kind) => fresh.of(kind)),
         clientIbans: new Map(readClients(fresh.of(CLIENT_RECORDS)).facts.flatMap((client) => client.ibans.map((iban) => [iban, client.slug] as const))),
       },
-    ),
+    ).map(words.accountRefusal),
     ...periodsRefusals(change, fresh, after),
   ],
 }

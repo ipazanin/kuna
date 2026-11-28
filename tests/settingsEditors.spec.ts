@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
 import { exportReminderDue } from '../src/shared/storage/domain/exportReminder'
-import { accountDraftErrors, accountsOfDrafts } from '../src/apps/company/settings/domain/accountDrafts'
+import { accountDraftErrors as accountDraftErrorsFacts, accountsOfDrafts } from '../src/apps/company/settings/domain/accountDrafts'
+import { en as accountEditorWords } from '../src/apps/company/settings/presentation/words'
 import type { AccountDraft } from '../src/apps/company/settings/domain/accountDrafts'
-import { categoriesOfDrafts, categoryDraftErrors } from '../src/apps/company/categories/domain/categoryDrafts'
+import { categoriesOfDrafts, categoryDraftErrors as categoryDraftErrorsFacts } from '../src/apps/company/categories/domain/categoryDrafts'
+import { draftErrorsInWords } from '../src/apps/company/workbook/domain/recordDrafts'
+import { en as categoryEditorWords } from '../src/apps/company/categories/presentation/words'
 import type { CategoryDraft } from '../src/apps/company/categories/domain/categoryDrafts'
 import { knownRoles } from '../src/apps/company/categories/domain/categoryGuards'
 import { installedPack } from '../src/apps/company/packs/packContribution'
@@ -25,6 +28,16 @@ import type { SpreadsheetTab } from '../src/apps/company/workbook/infrastructure
 import { ASSETS_TAB, GRANTS_TAB, YEAR_END_TAB } from '../src/apps/company/packs/hr-doo/infrastructure/hrDooTabs'
 import { sheetRowsFromValues } from '../src/apps/company/workbook/infrastructure/workbookSnapshot'
 import type { SheetRow } from '../src/apps/company/workbook/infrastructure/workbookSnapshot'
+
+/** accountDraftErrors with each field problem as the editor says it. */
+function accountDraftErrors(...args: Parameters<typeof accountDraftErrorsFacts>) {
+  return draftErrorsInWords(accountDraftErrorsFacts(...args), accountEditorWords.accountField)
+}
+
+/** categoryDraftErrors with each field problem as the editor says it. */
+function categoryDraftErrors(...args: Parameters<typeof categoryDraftErrorsFacts>) {
+  return draftErrorsInWords(categoryDraftErrorsFacts(...args), categoryEditorWords.categoryField)
+}
 
 function category(name: string, overrides: Partial<CategoryDraft> = {}): CategoryDraft {
   return { saved: 0, savedName: name, category: name, label: '', family: 'operating', bucket: 'operating', colour: '', roles: '', vat: '', ownerShare: '', ...overrides }

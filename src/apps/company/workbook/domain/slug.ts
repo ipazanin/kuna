@@ -1,22 +1,32 @@
-import { listInWords } from '../../../../shared/text/listInWords'
 import { plural } from '../../../../shared/text/translation'
 import type { CroatianForms, EnglishForms } from '../../../../shared/text/translation'
-import { words } from './words'
-import type { SlugNoun } from './words'
+
+/** What a name in its slug format names, which the slug checks word as such. */
+export type SlugNoun = 'category' | 'account' | 'client' | 'grant' | 'scenario' | 'employee'
 
 /** Lower-case letters and digits in words joined by single hyphens, such as `ai-services` or `main`. */
 const SLUG_FORMAT = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+
+/** Why a name cannot serve as what it names: it is blank, or it is not in the slug format. */
+export type SlugProblem = { readonly kind: 'blank'; readonly noun: SlugNoun } | { readonly kind: 'not-a-slug'; readonly slug: string; readonly noun: SlugNoun }
+
+/** Why a change to a named tab is refused: a name it gives cannot be used, or a name it takes away is still in use. */
+export type SlugRefusal =
+  | SlugProblem
+  | { readonly kind: 'added-twice'; readonly slug: string }
+  | { readonly kind: 'already'; readonly slug: string; readonly noun: SlugNoun }
+  | { readonly kind: 'in-use'; readonly slug: string; readonly deleted: boolean; readonly uses: readonly string[] }
 
 /**
  * Why a name cannot serve as a category, account, client or grant, or null when it can. A comma
  * would split it on a year-end konto row, and a space or a capital reads differently in the Sheet's
  * dropdowns and the statement fetch's file names, so a new name keeps to the format the seed uses.
  */
-export function slugProblem(slug: string, noun: SlugNoun): string | null {
+export function slugProblem(slug: string, noun: SlugNoun): SlugProblem | null {
   if (slug === '') {
-    return words.slugs.needsName(noun)
+    return { kind: 'blank', noun }
   }
-  return SLUG_FORMAT.test(slug) ? null : words.slugs.notAName(slug, noun)
+  return SLUG_FORMAT.test(slug) ? null : { kind: 'not-a-slug', slug, noun }
 }
 
 /** Where something outside its own tab names a slug, such as "3 ledger rows" or "the rule merchant-model". */
@@ -72,8 +82,8 @@ export interface SlugChange {
  * deleted, since those rows would lose what they name. A name that stays on another row of the tab
  * is not gone, so a client keeps its invoices while one of its IBAN rows goes.
  */
-export function slugChangeRefusals(noun: SlugNoun, change: SlugChange, uses: SlugUses, oneRowEach: boolean): string[] {
-  const refusals: string[] = []
+export function slugChangeRefusals(noun: SlugNoun, change: SlugChange, uses: SlugUses, oneRowEach: boolean): SlugRefusal[] {
+  const refusals: SlugRefusal[] = []
   /** Whether another row holds the name: one already on the tab, or one this change adds. */
   const holder = (slug: string, skip: SlugEdit): 'saved' | 'added' | null => {
     if (change.untouched.some((row) => row.slug === slug)) return 'saved'
@@ -86,12 +96,12 @@ export function slugChangeRefusals(noun: SlugNoun, change: SlugChange, uses: Slu
     }
     const problem = slugProblem(edit.to, noun)
     if (problem !== null) {
-      refusals.push(`${problem}.`)
+      refusals.push(problem)
       continue
     }
     const held = holder(edit.to, edit)
     if (oneRowEach && held !== null) {
-      refusals.push(held === 'added' ? words.slugs.addedTwice(edit.to) : words.slugs.already(edit.to, noun))
+      refusals.push(held === 'added' ? { kind: 'added-twice', slug: edit.to } : { kind: 'already', slug: edit.to, noun })
     }
   }
   const remaining = new Set([...change.untouched.map((row) => row.slug), ...change.edits.flatMap((edit) => (edit.to === null ? [] : [edit.to]))])
@@ -101,7 +111,7 @@ export function slugChangeRefusals(noun: SlugNoun, change: SlugChange, uses: Slu
     }
     const users = uses.get(edit.from) ?? []
     if (users.length > 0) {
-      refusals.push(words.slugs.inUse(edit.from, edit.to === null, listInWords(users)))
+      refusals.push({ kind: 'in-use', slug: edit.from, deleted: edit.to === null, uses: users })
     }
   }
   return refusals

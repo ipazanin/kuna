@@ -1,8 +1,6 @@
 import { isIban } from '../../../../shared/text/iban'
 import { slugChangeRefusals } from '../../workbook/domain/slug'
-import type { SlugUses } from '../../workbook/domain/slug'
-import { words as bookWords } from '../../workbook/domain/words'
-import { words } from './words'
+import type { SlugRefusal, SlugUses } from '../../workbook/domain/slug'
 
 interface AccountCells {
   readonly slug: string
@@ -15,6 +13,14 @@ export interface AccountEdit {
   readonly before: AccountCells | null
   readonly after: AccountCells | null
 }
+
+/** Why a change to the accounts is refused. */
+export type AccountRefusal =
+  | { readonly kind: 'name'; readonly refusal: SlugRefusal }
+  | { readonly kind: 'keeps-iban'; readonly account: string }
+  | { readonly kind: 'not-an-iban'; readonly iban: string }
+  | { readonly kind: 'on-another-account'; readonly iban: string; readonly account: string }
+  | { readonly kind: 'on-a-client'; readonly iban: string; readonly client: string }
 
 export interface AccountChecks {
   /** What names each account outside its tab, which is the ledger's rows. */
@@ -30,13 +36,18 @@ export interface AccountChecks {
  * would read a client's payment as a transfer between your own accounts. An account the ledger names
  * keeps an IBAN once it has one, since the app files no statement whose IBAN the tab does not name.
  */
-export function accountChangeRefusals(edits: readonly AccountEdit[], untouched: readonly AccountCells[], checks: AccountChecks): string[] {
-  const refusals = slugChangeRefusals('account', { edits: edits.map((edit) => ({ from: edit.before?.slug ?? null, to: edit.after?.slug ?? null })), untouched }, checks.named, true)
+export function accountChangeRefusals(edits: readonly AccountEdit[], untouched: readonly AccountCells[], checks: AccountChecks): AccountRefusal[] {
+  const refusals: AccountRefusal[] = slugChangeRefusals(
+    'account',
+    { edits: edits.map((edit) => ({ from: edit.before?.slug ?? null, to: edit.after?.slug ?? null })), untouched },
+    checks.named,
+    true,
+  ).map((refusal) => ({ kind: 'name', refusal }))
   const others = (edit: AccountEdit) => [...untouched, ...edits.flatMap((other) => (other === edit || other.after === null ? [] : [other.after]))]
   for (const edit of edits) {
     const after = edit.after
     if (after !== null && after.iban === '' && edit.before !== null && edit.before.iban !== '' && checks.named.has(edit.before.slug)) {
-      refusals.push(words.accounts.keepsIban(edit.before.slug))
+      refusals.push({ kind: 'keeps-iban', account: edit.before.slug })
     }
     if (after === null || after.iban === '' || after.iban === edit.before?.iban) {
       continue
@@ -44,11 +55,11 @@ export function accountChangeRefusals(edits: readonly AccountEdit[], untouched: 
     const holder = others(edit).find((row) => row.iban === after.iban)
     const client = checks.clientIbans.get(after.iban)
     if (!isIban(after.iban)) {
-      refusals.push(bookWords.notAnIban(after.iban))
+      refusals.push({ kind: 'not-an-iban', iban: after.iban })
     } else if (holder !== undefined) {
-      refusals.push(words.accounts.onAnotherAccount(after.iban, holder.slug))
+      refusals.push({ kind: 'on-another-account', iban: after.iban, account: holder.slug })
     } else if (client !== undefined) {
-      refusals.push(words.accounts.onAClient(after.iban, client))
+      refusals.push({ kind: 'on-a-client', iban: after.iban, client })
     }
   }
   return refusals

@@ -7,6 +7,10 @@ import { accountChangeRefusals } from '../src/apps/company/settings/domain/accou
 import { categoryChangeRefusals, categoryRoleRefusals, knownRoles } from '../src/apps/company/categories/domain/categoryGuards'
 import { clientChangeRefusals } from '../src/apps/company/invoicing/domain/clientGuards'
 import { en as clientWriteWords } from '../src/apps/company/invoicing/application/words'
+import { en as categoryWriteWords } from '../src/apps/company/categories/application/words'
+import { en as accountWriteWords } from '../src/apps/company/settings/application/words'
+import { en as bookEn } from '../src/apps/company/workbook/domain/words'
+import type { CategoryRefusal } from '../src/apps/company/categories/domain/categoryGuards'
 import { writeDrafts } from '../src/apps/company/workbook/application/draftWrites'
 import type { Repository } from '../src/shared/storage/application/repository'
 import type { ReadRecord, RefusedRecord } from '../src/shared/storage/domain/recordsRead'
@@ -22,22 +26,43 @@ function clientReasons(...args: Parameters<typeof clientChangeRefusals>): string
   return clientChangeRefusals(...args).map(clientWriteWords.clientRefusal)
 }
 
+/** Why a name cannot be used, as the editors and the chat say it. */
+function slugText(...args: Parameters<typeof slugProblem>): string | null {
+  const problem = slugProblem(...args)
+  return problem === null ? null : bookEn.slugProblem(problem)
+}
+
+/** Why a change to a named tab is refused, each reason as the write gives it. */
+function slugReasons(...args: Parameters<typeof slugChangeRefusals>): string[] {
+  return slugChangeRefusals(...args).map(bookEn.slugRefusal)
+}
+
+/** Why a change to the categories is refused, each reason as the write gives it. */
+function categoryReasons<Args extends unknown[]>(guard: (...args: Args) => CategoryRefusal[], ...args: Args): string[] {
+  return guard(...args).map(categoryWriteWords.categoryRefusal)
+}
+
+/** Why a change to the accounts is refused, each reason as the write gives it. */
+function accountReasons(...args: Parameters<typeof accountChangeRefusals>): string[] {
+  return accountChangeRefusals(...args).map(accountWriteWords.accountRefusal)
+}
+
 describe('a slug', () => {
   it('is lower-case letters and digits in words joined by single hyphens', () => {
-    expect(['ai-services', 'main', 'q3-2026'].map((slug) => slugProblem(slug, 'category'))).toEqual([null, null, null])
-    expect(slugProblem('', 'account')).toBe('An account needs a name')
+    expect(['ai-services', 'main', 'q3-2026'].map((slug) => slugText(slug, 'category'))).toEqual([null, null, null])
+    expect(slugText('', 'account')).toBe('An account needs a name')
     for (const slug of ['Office', 'office supplies', 'office--supplies', '-office', 'office,supplies', 'café']) {
-      expect(slugProblem(slug, 'category')).toContain('is not a category name the app can use')
+      expect(slugText(slug, 'category')).toContain('is not a category name the app can use')
     }
   })
 
   it('is refused when new or changed and outside the format, or on another row where each name is one row', () => {
     const untouched = [{ slug: 'travel' }]
 
-    expect(slugChangeRefusals('category', { edits: [{ from: null, to: 'travel' }], untouched }, new Map(), true)).toEqual(['"travel" is already a category.'])
-    expect(slugChangeRefusals('client', { edits: [{ from: null, to: 'travel' }], untouched }, new Map(), false)).toEqual([])
+    expect(slugReasons('category', { edits: [{ from: null, to: 'travel' }], untouched }, new Map(), true)).toEqual(['"travel" is already a category.'])
+    expect(slugReasons('client', { edits: [{ from: null, to: 'travel' }], untouched }, new Map(), false)).toEqual([])
     expect(
-      slugChangeRefusals(
+      slugReasons(
         'category',
         {
           edits: [
@@ -50,7 +75,7 @@ describe('a slug', () => {
         true,
       ),
     ).toEqual(['"meals" is added twice.', '"meals" is added twice.'])
-    expect(slugChangeRefusals('category', { edits: [{ from: 'Old Name', to: 'Old Name' }], untouched }, new Map(), true)).toEqual([])
+    expect(slugReasons('category', { edits: [{ from: 'Old Name', to: 'Old Name' }], untouched }, new Map(), true)).toEqual([])
   })
 
   it('in use is never renamed or deleted, unless another row of the tab keeps it', () => {
@@ -59,12 +84,12 @@ describe('a slug', () => {
       ['acme', ['2 invoices', 'the billing_client setting']],
     ])
 
-    expect(slugChangeRefusals('grant', { edits: [{ from: 'startup', to: 'start-up' }], untouched: [] }, uses, true)).toEqual(['"startup" cannot be renamed, since it is used by 1 asset.'])
-    expect(slugChangeRefusals('client', { edits: [{ from: 'acme', to: null }], untouched: [] }, uses, false)).toEqual([
+    expect(slugReasons('grant', { edits: [{ from: 'startup', to: 'start-up' }], untouched: [] }, uses, true)).toEqual(['"startup" cannot be renamed, since it is used by 1 asset.'])
+    expect(slugReasons('client', { edits: [{ from: 'acme', to: null }], untouched: [] }, uses, false)).toEqual([
       '"acme" cannot be deleted, since it is used by 2 invoices and the billing_client setting.',
     ])
-    expect(slugChangeRefusals('client', { edits: [{ from: 'acme', to: null }], untouched: [{ slug: 'acme' }] }, uses, false)).toEqual([])
-    expect(slugChangeRefusals('grant', { edits: [{ from: 'unused', to: null }], untouched: [] }, uses, true)).toEqual([])
+    expect(slugReasons('client', { edits: [{ from: 'acme', to: null }], untouched: [{ slug: 'acme' }] }, uses, false)).toEqual([])
+    expect(slugReasons('grant', { edits: [{ from: 'unused', to: null }], untouched: [] }, uses, true)).toEqual([])
   })
 })
 
@@ -83,7 +108,8 @@ describe('the categories tab', () => {
 
   it('keeps a category in use, and keeps one owner advances carry in a bucket an advance counts in', () => {
     expect(
-      categoryChangeRefusals(
+      categoryReasons(
+        categoryChangeRefusals,
         [
           { before: { slug: 'travel', bucket: 'operating' }, after: null },
           { before: { slug: 'postage', bucket: 'operating' }, after: { slug: 'postage', bucket: 'financing' } },
@@ -96,7 +122,7 @@ describe('the categories tab', () => {
       '"travel" cannot be deleted, since it is used by 3 ledger rows.',
       '"postage" stays in the operating or taxes bucket, since 2 owner advances carry it and an advance counts only as an operating cost or a tax.',
     ])
-    expect(categoryChangeRefusals([{ before: { slug: 'postage', bucket: 'operating' }, after: { slug: 'postage', bucket: 'taxes' } }], [], uses)).toEqual([])
+    expect(categoryReasons(categoryChangeRefusals, [{ before: { slug: 'postage', bucket: 'operating' }, after: { slug: 'postage', bucket: 'taxes' } }], [], uses)).toEqual([])
   })
 
   it('refuses a role a change gives that the app does not know, and leaves one the row already held', () => {
@@ -104,7 +130,8 @@ describe('the categories tab', () => {
 
     expect(known).toEqual(['revenue', 'client-refund', 'owner-benefit', 'watched'])
     expect(
-      categoryRoleRefusals(
+      categoryReasons(
+        categoryRoleRefusals,
         [
           { before: null, after: { slug: 'paper', roles: ['revenu'] } },
           { before: { slug: 'travel', roles: ['old-role'] }, after: { slug: 'travel', roles: ['old-role', 'watched'] } },
@@ -122,34 +149,32 @@ describe('the accounts tab', () => {
     const untouched = [{ slug: 'main', iban: VALID_IBAN }]
     const added = (iban: string) => [{ before: null, after: { slug: 'savings', iban } }]
 
-    expect(accountChangeRefusals(added('XX23FAKE0000000097'), untouched, checks)).toEqual([])
-    expect(accountChangeRefusals(added(''), untouched, checks)).toEqual([])
-    expect(accountChangeRefusals(added('XX24FAKE0000000097'), untouched, checks)).toEqual(['"XX24FAKE0000000097" is not a valid IBAN.'])
-    expect(accountChangeRefusals(added(VALID_IBAN), untouched, checks)).toEqual([
+    expect(accountReasons(added('XX23FAKE0000000097'), untouched, checks)).toEqual([])
+    expect(accountReasons(added(''), untouched, checks)).toEqual([])
+    expect(accountReasons(added('XX24FAKE0000000097'), untouched, checks)).toEqual(['"XX24FAKE0000000097" is not a valid IBAN.'])
+    expect(accountReasons(added(VALID_IBAN), untouched, checks)).toEqual([
       `${VALID_IBAN} is already the IBAN of the main account, and the app files each statement by its IBAN, so one IBAN names one account.`,
     ])
-    expect(accountChangeRefusals(added(OTHER_IBAN), untouched, checks)).toEqual([
-      `${OTHER_IBAN} is the IBAN of the client acme, so the rules would read its payments as transfers between your own accounts.`,
-    ])
+    expect(accountReasons(added(OTHER_IBAN), untouched, checks)).toEqual([`${OTHER_IBAN} is the IBAN of the client acme, so the rules would read its payments as transfers between your own accounts.`])
   })
 
   it('leaves an IBAN that did not change alone, and lets an account no ledger row names drop its IBAN', () => {
     const main = { slug: 'main', iban: 'XX00FAKE0000000001' }
 
-    expect(accountChangeRefusals([{ before: main, after: main }], [], checks)).toEqual([])
+    expect(accountReasons([{ before: main, after: main }], [], checks)).toEqual([])
     const spare = { slug: 'spare', iban: 'XX00FAKE0000000002' }
-    expect(accountChangeRefusals([{ before: spare, after: { ...spare, iban: '' } }], [], checks)).toEqual([])
-    expect(accountChangeRefusals([{ before: { slug: 'cash', iban: '' }, after: null }], [], checks)).toEqual([])
+    expect(accountReasons([{ before: spare, after: { ...spare, iban: '' } }], [], checks)).toEqual([])
+    expect(accountReasons([{ before: { slug: 'cash', iban: '' }, after: null }], [], checks)).toEqual([])
   })
 
   it('keeps the IBAN of an account the ledger names', () => {
     const main = { slug: 'main', iban: 'XX00FAKE0000000001' }
     const savings = { slug: 'savings', iban: VALID_IBAN }
 
-    expect(accountChangeRefusals([{ before: main, after: { ...main, iban: '' } }], [{ ...savings }], checks)).toEqual([
+    expect(accountReasons([{ before: main, after: { ...main, iban: '' } }], [{ ...savings }], checks)).toEqual([
       '"main" keeps its IBAN, since ledger rows name the account and the app files no statement whose IBAN the accounts tab does not name.',
     ])
-    expect(accountChangeRefusals([{ before: main, after: { ...main, iban: 'XX23FAKE0000000097' } }], [], checks)).toEqual([])
+    expect(accountReasons([{ before: main, after: { ...main, iban: 'XX23FAKE0000000097' } }], [], checks)).toEqual([])
   })
 })
 

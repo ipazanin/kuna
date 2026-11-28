@@ -1,22 +1,54 @@
+import { SWATCHES } from '../../../../shared/charts/swatches'
 import { language } from '../../../../shared/text/language'
 import { listInWords } from '../../../../shared/text/listInWords'
 import { plural } from '../../../../shared/text/translation'
 import type { Translation } from '../../../../shared/text/translation'
 import { croatianBucket } from '../../workbook/domain/bucketNames'
+import { en as bookEn, hr as bookHr } from '../../workbook/domain/words'
+import type { SlugRefusal } from '../../workbook/domain/slug'
+import type { CategoryRefusal } from '../domain/categoryGuards'
 
 // Croatian addresses the reader as vi, written lowercase inside a sentence.
 // A role and a category keep their names as the categories tab stores them, such as owner-benefit and travel. A bucket takes its Croatian name in quotes.
 
+const PALETTE = SWATCHES.map((swatch) => swatch.hex)
+
+/** Each name in quotes, as a refusal lists categories and roles. */
+function quoted(names: readonly string[]): string[] {
+  return names.map((name) => `"${name}"`)
+}
+
+/** A refused category change in one language's sentences. */
+function refusalIn(said: typeof en.refusals, slugRefusal: (refusal: SlugRefusal) => string, refusal: CategoryRefusal): string {
+  switch (refusal.kind) {
+    case 'name':
+      return slugRefusal(refusal.refusal)
+    case 'advances-bucket':
+      return said.advancesBucket(refusal.category, refusal.advances)
+    case 'colour':
+      return said.colour(refusal.category, refusal.colour, PALETTE, PALETTE.length)
+    case 'role-bucket':
+      return said.roleBucket(refusal.category, refusal.bucket, refusal.role)
+    case 'role-once':
+      return said.roleOnce(refusal.category, refusal.role, refusal.others.length, listInWords(quoted(refusal.others)))
+    case 'share-bucket':
+      return said.shareBucket(refusal.category, refusal.bucket)
+    case 'share-role':
+      return said.shareRole(refusal.category, refusal.role)
+    case 'unknown-roles':
+      return said.unknownRoles(refusal.category, quoted(refusal.roles).join(', '))
+    case 'no-class':
+      return said.noClass(refusal.category)
+    case 'one-class':
+      return said.oneClass(refusal.category, refusal.classes)
+    case 'class-vat':
+      return said.classVat(refusal.category, refusal.taxClass, refusal.treatments, refusal.vat)
+    case 'class-bucket':
+      return said.classBucket(refusal.category, refusal.taxClass, refusal.buckets, refusal.bucket)
+  }
+}
+
 export const en = {
-  /** What the categories editor says beside a field it cannot save. */
-  fields: {
-    notABucket: 'Not one of the six buckets',
-    unknownRoles: (count: number, roles: string) => `Not ${count === 1 ? 'a role' : 'roles'} the app knows: ${roles}`,
-    unknownVat: 'Not a VAT treatment the app knows',
-    shareRange: 'A whole number from 0 to 100',
-    onlyOperating: 'Only an operating category holds a share',
-    roleFirst: (role: string) => `Give a category the ${role} role first`,
-  },
   /** Why a change to the categories is refused. */
   refusals: {
     advancesBucket: (slug: string, advances: number) =>
@@ -34,17 +66,10 @@ export const en = {
     classVat: (slug: string, taxClass: string, treatments: readonly string[], vat: string) => `"${slug}" carries ${taxClass}, which allows only ${listInWords(treatments, 'or')}, not ${vat}.`,
     classBucket: (slug: string, taxClass: string, buckets: readonly string[], bucket: string) => `"${slug}" carries ${taxClass}, which allows only ${listInWords(buckets, 'or')}, not ${bucket}.`,
   },
+  categoryRefusal: (refusal: CategoryRefusal): string => refusalIn(en.refusals, bookEn.slugRefusal, refusal),
 }
 
 export const hr: Translation<typeof en> = {
-  fields: {
-    notABucket: 'Nije jedna od šest skupina',
-    unknownRoles: (count, roles) => `${plural({ one: 'Uloga koju', few: 'Uloge koje', other: 'Uloge koje' }, count)} aplikacija ne poznaje: ${roles}`,
-    unknownVat: 'Aplikacija ne poznaje taj PDV tretman',
-    shareRange: 'Cijeli broj od 0 do 100',
-    onlyOperating: `Udio može imati samo kategorija skupine ${croatianBucket('operating')}`,
-    roleFirst: (role) => `Najprije nekoj kategoriji dajte ulogu ${role}`,
-  },
   refusals: {
     advancesBucket: (slug, advances) =>
       `„${slug}” ostaje u skupini ${croatianBucket('operating')} ili ${croatianBucket('taxes')} jer ${plural({ one: `je nosi ${advances} predujam vlasnika`, few: `je nose ${advances} predujma vlasnika`, other: `je nosi ${advances} predujmova vlasnika` }, advances)}, a predujam se broji samo kao poslovni rashod ili porez.`,
@@ -63,6 +88,7 @@ export const hr: Translation<typeof en> = {
     classBucket: (slug, taxClass, buckets, bucket) =>
       `„${slug}” ima porezni tretman ${taxClass}, koji dopušta samo skupinu ${listInWords(buckets.map(croatianBucket), 'or')}, a ne ${croatianBucket(bucket)}.`,
   },
+  categoryRefusal: (refusal) => refusalIn(hr.refusals, bookHr.slugRefusal, refusal),
 }
 
 export const words = language === 'hr' ? hr : en

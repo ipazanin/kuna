@@ -22,6 +22,7 @@ import DayField from '../../../../shared/ui/DayField.vue'
 import NoteLine from '../../../../shared/ui/NoteLine.vue'
 import SourceHandoverAlert from '../../../../shared/ui/SourceHandoverAlert.vue'
 import { storedOf } from '../../../../shared/storage/domain/recordsRead'
+import { draftErrorsInWords } from '../../workbook/domain/recordDrafts'
 import { words } from './words'
 import { SOURCE_NAMES } from './sourcesInWords'
 
@@ -80,7 +81,7 @@ const sharedBankLines = computed(() =>
 
 /** Each row's faults, with periods the write would refuse said under them. */
 const errors = computed(() => {
-  const found = new Map(accountDraftErrors(drafts.value, usedNames.value))
+  const found = new Map(draftErrorsInWords(accountDraftErrors(drafts.value, usedNames.value), words.accountField))
   for (const [index, check] of checks.value) {
     if (check.fault !== null && found.get(index)?.sources === undefined) found.set(index, { ...found.get(index), sources: check.fault })
   }

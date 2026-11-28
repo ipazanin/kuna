@@ -1,6 +1,8 @@
 import { fieldsOf, madeOrRefused, textOrKept } from './companyCard'
 import type { CompanyCard, CompanyOperationSet } from './companyCard'
 import { accountUses, writeAccounts } from '../../settings/application/accountWrites'
+import { words as settingsWords } from '../../settings/presentation/words'
+import { draftErrorsInWords } from '../../workbook/domain/recordDrafts'
 import { NEW_ACCOUNT_DRAFT, accountDraftErrors, accountDraftsOf, accountsOfDrafts } from '../../settings/domain/accountDrafts'
 import type { AccountDraft } from '../../settings/domain/accountDrafts'
 import { ACCOUNT_RECORDS } from '../../workbook/domain/coreKinds'
@@ -66,7 +68,12 @@ function saveAccounts(card: CompanyCard, edit: (drafts: readonly AccountDraft[])
   const stored: readonly StoredRecord<unknown>[] = storedOf(records.accounts)
   const drafts = edit(accountDraftsOf(stored, card.workbook.accounts))
   const used = new Set(accountUses((kind) => recordsOfKindIn(records, kind)).keys())
-  writeAccounts(card.unit, { records, workbook: card.workbook }, storedOf(records.accounts), madeOrRefused(accountDraftErrors(drafts, used), accountsOfDrafts(stored, drafts)))
+  writeAccounts(
+    card.unit,
+    { records, workbook: card.workbook },
+    storedOf(records.accounts),
+    madeOrRefused(draftErrorsInWords(accountDraftErrors(drafts, used), settingsWords.accountField), accountsOfDrafts(stored, drafts)),
+  )
 }
 
 function accountAt(drafts: readonly AccountDraft[], slug: string): number {

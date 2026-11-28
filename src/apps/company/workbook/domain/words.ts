@@ -10,13 +10,12 @@ import { language } from '../../../../shared/text/language'
 import { numbersInWords } from '../../../../shared/text/numbersInWords'
 import { plural } from '../../../../shared/text/translation'
 import type { EnglishForms, Translation } from '../../../../shared/text/translation'
+import { listInWords } from '../../../../shared/text/listInWords'
 import { slugInWords } from './slugInWords'
+import type { SlugNoun, SlugProblem, SlugRefusal } from './slug'
 
 // Croatian addresses the reader as vi, written lowercase inside a sentence. Buttons take the short imperative: Spremi, Poništi, Obriši.
 // A ledger row on screen is stavka and a row of a tab in the file redak. A field keeps its name as the file stores it, such as owner_share.
-
-/** What a name in its slug format names, which the slug checks word as such. */
-export type SlugNoun = 'category' | 'account' | 'client' | 'grant' | 'scenario' | 'employee'
 
 /** A Croatian noun alone and of one, as in "kategorija" and "naziv kategorije". */
 const SLUG_NOUNS: Readonly<Record<SlugNoun, { readonly one: string; readonly of: string }>> = {
@@ -224,15 +223,22 @@ export const en = {
     already: (slug: string, noun: SlugNoun) => `"${slug}" is already ${withArticle(noun)}.`,
     inUse: (slug: string, deleted: boolean, users: string) => `"${slug}" cannot be ${deleted ? 'deleted' : 'renamed'}, since it is used by ${users}.`,
   },
-  /** What a tab editor says beside a field it cannot save. */
+  slugProblem: (problem: SlugProblem): string => (problem.kind === 'blank' ? en.slugs.needsName(problem.noun) : en.slugs.notAName(problem.slug, problem.noun)),
+  slugRefusal: (refusal: SlugRefusal): string => {
+    switch (refusal.kind) {
+      case 'blank':
+      case 'not-a-slug':
+        return `${en.slugProblem(refusal)}.`
+      case 'added-twice':
+        return en.slugs.addedTwice(refusal.slug)
+      case 'already':
+        return en.slugs.already(refusal.slug, refusal.noun)
+      case 'in-use':
+        return en.slugs.inUse(refusal.slug, refusal.deleted, listInWords(refusal.uses))
+    }
+  },
   /** Why a new IBAN on the accounts or the clients tab is refused. */
   notAnIban: (iban: string) => `"${iban}" is not a valid IBAN.`,
-  fields: {
-    required: 'Required',
-    usedAbove: 'Already used above',
-    keepsName: (name: string) => `${name} is in use, so it keeps its name`,
-    slugFormat: 'Lower-case letters, digits and single hyphens',
-  },
 }
 
 export const hr: Translation<typeof en> = {
@@ -349,13 +355,21 @@ export const hr: Translation<typeof en> = {
     already: (slug, noun) => `„${slug}” već postoji kao ${SLUG_NOUNS[noun].one}.`,
     inUse: (slug, deleted, users) => `„${slug}” ne može se ${deleted ? 'obrisati' : 'preimenovati'} jer je u upotrebi (${users}).`,
   },
-  notAnIban: (iban) => `„${iban}” nije ispravan IBAN.`,
-  fields: {
-    required: 'Obavezno',
-    usedAbove: 'Već se koristi iznad',
-    keepsName: (name) => `„${name}” je u upotrebi, pa zadržava naziv`,
-    slugFormat: 'Mala slova, znamenke i pojedinačne crtice',
+  slugProblem: (problem) => (problem.kind === 'blank' ? hr.slugs.needsName(problem.noun) : hr.slugs.notAName(problem.slug, problem.noun)),
+  slugRefusal: (refusal) => {
+    switch (refusal.kind) {
+      case 'blank':
+      case 'not-a-slug':
+        return `${hr.slugProblem(refusal)}.`
+      case 'added-twice':
+        return hr.slugs.addedTwice(refusal.slug)
+      case 'already':
+        return hr.slugs.already(refusal.slug, refusal.noun)
+      case 'in-use':
+        return hr.slugs.inUse(refusal.slug, refusal.deleted, listInWords(refusal.uses))
+    }
   },
+  notAnIban: (iban) => `„${iban}” nije ispravan IBAN.`,
 }
 
 export const words = language === 'hr' ? hr : en

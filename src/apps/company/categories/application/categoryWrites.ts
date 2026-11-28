@@ -15,6 +15,7 @@ import { ITEM_WRITES } from '../../transactions/application/itemWrites'
 import { SPLIT_WRITES } from '../../transactions/application/splitWrites'
 import type { RecordsOfKind } from '../../workbook/domain/readWorkbook'
 import { words } from '../../settings/application/words'
+import { words as categoryWords } from './words'
 import { categoryChangeRefusals, categoryClassRefusals, categoryColourRefusals, categoryRoleRefusals, categoryShareRefusals, knownRoles } from '../domain/categoryGuards'
 import { categoryMove, keptByMove } from '../domain/categoryMove'
 import type { CategoryMove, KeptByMove, PackNamedRecords } from '../domain/categoryMove'
@@ -201,6 +202,6 @@ export const CATEGORY_WRITES: WriteRules<CategoryRecord> = {
             ),
             ...categoryClassRefusals(edits, installedPack().workbook?.categoryClasses ?? []),
           ]),
-    ]
+    ].map(categoryWords.categoryRefusal)
   },
 }

@@ -5,6 +5,7 @@ import { ledgerOfRecords } from '../../../workbook/domain/readWorkbook'
 import { storedFieldsOf } from '../../../../../shared/storage/domain/recordsRead'
 import { counted, countedBy, slugChangeRefusals, usesOf } from '../../../workbook/domain/slug'
 import { words } from './words'
+import { words as bookWords } from '../../../workbook/domain/words'
 import type { SlugEdit } from '../../../workbook/domain/slug'
 import { idsOf, idsText, slugOf, textOf, wholeNumberOf } from '../../../../../shared/storage/domain/storedFields'
 import type { StoredField, StoredFields } from '../../../../../shared/storage/domain/storedFields'
@@ -121,7 +122,7 @@ export const GRANT_WRITES: WriteRules<Grant> = {
       { edits: slugEdits(change, 'grant'), untouched: untouchedSlugs(change, 'grant') },
       usesOf([countedBy(storedFieldsOf(fresh.of(ASSET_RECORDS)), (fields) => [slugOf(fields.funded_by)], counted(words.uses.assets))]),
       true,
-    ),
+    ).map(bookWords.slugRefusal),
 }
 
 export const YEAR_END_WRITES: WriteRules<YearEndLine> = {
@@ -178,7 +179,7 @@ function planUses(fresh: FreshRecords): ReadonlyMap<string, readonly string[]> {
 function scenarioRefusals(change: KindChange<ScenarioRow>, fresh: FreshRecords): string[] {
   const edits = slugEdits(change, 'scenario')
   const untouched = untouchedSlugs(change, 'scenario')
-  const refusals = slugChangeRefusals('scenario', { edits, untouched }, planUses(fresh), false)
+  const refusals = slugChangeRefusals('scenario', { edits, untouched }, planUses(fresh), false).map(bookWords.slugRefusal)
   for (const edit of edits) {
     if (edit.from !== null && edit.to !== null && edit.from !== edit.to && untouched.some((row) => row.slug === edit.to)) {
       refusals.push(words.writes.alreadyAScenario(edit.to))
@@ -227,7 +228,7 @@ export const EMPLOYEE_WRITES: WriteRules<Employee> = {
       { edits: slugEdits(change, 'employee'), untouched: untouchedSlugs(change, 'employee') },
       usesOf([countedBy(storedFieldsOf(fresh.of(TRIP_RECORDS)), (fields) => [slugOf(fields.traveller)], counted(words.uses.trips))]),
       true,
-    ),
+    ).map(bookWords.slugRefusal),
 }
 
 const TRIP_KINDS = [TRIP_RECORDS, TRIP_LEG_RECORDS, TRIP_COST_RECORDS, EMPLOYEE_RECORDS]

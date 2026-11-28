@@ -4,9 +4,32 @@ import { plural } from '../../../../shared/text/translation'
 import type { EnglishForms, Translation } from '../../../../shared/text/translation'
 import type { VatTreatment } from '../../workbook/domain/vatTreatment'
 import { croatianBucket, croatianBucketName } from '../../workbook/domain/bucketNames'
+import { en as editorEn, hr as editorHr } from '../../workbook/presentation/words'
+import type { CategoryFieldProblem } from '../domain/categoryDrafts'
+import type { DraftFieldProblem } from '../../workbook/domain/recordDrafts'
 
 // Croatian addresses the reader as vi, written lowercase inside a sentence. Buttons take the short imperative: Dodaj, Odbaci, Vrati.
 // A category is kategorija, a family grupa and a bucket skupina. A role keeps its name as the tab stores it, and a bucket takes its Croatian name in quotes.
+
+/** A field problem of the categories editor in one language's words. */
+function categoryFieldIn(said: typeof en.fields, draftField: (problem: DraftFieldProblem) => string, problem: CategoryFieldProblem): string {
+  switch (problem.kind) {
+    case 'not-a-bucket':
+      return said.notABucket
+    case 'unknown-roles':
+      return said.unknownRoles(problem.roles.length, problem.roles.join(', '))
+    case 'unknown-vat':
+      return said.unknownVat
+    case 'share-range':
+      return said.shareRange
+    case 'only-operating':
+      return said.onlyOperating
+    case 'role-first':
+      return said.roleFirst(problem.role)
+    default:
+      return draftField(problem)
+  }
+}
 
 export const en = {
   saveBeforeDelete: 'Save or discard your changes first, because deleting a category in use saves right away.',
@@ -138,6 +161,16 @@ export const en = {
     restored: 'Suggestion restored',
     notRestored: 'Not restored',
   },
+  /** What the categories editor says beside a field it cannot save. */
+  fields: {
+    notABucket: 'Not one of the six buckets',
+    unknownRoles: (count: number, roles: string) => `Not ${count === 1 ? 'a role' : 'roles'} the app knows: ${roles}`,
+    unknownVat: 'Not a VAT treatment the app knows',
+    shareRange: 'A whole number from 0 to 100',
+    onlyOperating: 'Only an operating category holds a share',
+    roleFirst: (role: string) => `Give a category the ${role} role first`,
+  },
+  categoryField: (problem: CategoryFieldProblem): string => categoryFieldIn(en.fields, editorEn.draftField, problem),
 }
 
 export const hr: Translation<typeof en> = {
@@ -268,6 +301,15 @@ export const hr: Translation<typeof en> = {
     restored: 'Prijedlog je vraćen',
     notRestored: 'Nije vraćeno',
   },
+  fields: {
+    notABucket: 'Nije jedna od šest skupina',
+    unknownRoles: (count, roles) => `${plural({ one: 'Uloga koju', few: 'Uloge koje', other: 'Uloge koje' }, count)} aplikacija ne poznaje: ${roles}`,
+    unknownVat: 'Aplikacija ne poznaje taj PDV tretman',
+    shareRange: 'Cijeli broj od 0 do 100',
+    onlyOperating: `Udio može imati samo kategorija skupine ${croatianBucket('operating')}`,
+    roleFirst: (role) => `Najprije nekoj kategoriji dajte ulogu ${role}`,
+  },
+  categoryField: (problem) => categoryFieldIn(hr.fields, editorHr.draftField, problem),
 }
 
 export const words = language === 'hr' ? hr : en

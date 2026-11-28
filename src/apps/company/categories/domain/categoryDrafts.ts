@@ -12,9 +12,7 @@ import type { StoredRecord } from '../../../../shared/storage/domain/recordsRead
 import { sameClassedFields } from './categoryClasses'
 import type { ClassedFields } from './categoryClasses'
 import { madeOfDrafts } from '../../workbook/domain/recordDrafts'
-import type { MadeDraft } from '../../workbook/domain/recordDrafts'
-import { words as editorWords } from '../../workbook/domain/words'
-import { words } from './words'
+import type { DraftFieldProblem, MadeDraft } from '../../workbook/domain/recordDrafts'
 
 /** One row of the categories editor, as text, the way the tab holds it. */
 export interface CategoryDraft {
@@ -80,7 +78,17 @@ export function categoriesOfDrafts(stored: readonly StoredRecord<unknown>[], dra
 
 export type CategoryField = 'category' | 'family' | 'bucket' | 'roles' | 'vat' | 'ownerShare'
 
-export type CategoryDraftErrors = ReadonlyMap<number, Partial<Record<CategoryField, string>>>
+/** Why a field of a categories row cannot be saved. */
+export type CategoryFieldProblem =
+  | DraftFieldProblem
+  | { readonly kind: 'not-a-bucket' }
+  | { readonly kind: 'unknown-roles'; readonly roles: readonly string[] }
+  | { readonly kind: 'unknown-vat' }
+  | { readonly kind: 'share-range' }
+  | { readonly kind: 'only-operating' }
+  | { readonly kind: 'role-first'; readonly role: string }
+
+export type CategoryDraftErrors = ReadonlyMap<number, Partial<Record<CategoryField, CategoryFieldProblem>>>
 
 /**
  * The rules of the categories tab: every row names a category once, and fills category,
@@ -91,45 +99,45 @@ export type CategoryDraftErrors = ReadonlyMap<number, Partial<Record<CategoryFie
  * are keyed by the draft's position.
  */
 export function categoryDraftErrors(drafts: readonly CategoryDraft[], usedNames: ReadonlySet<string>, knownRoles: readonly string[], shares: boolean): CategoryDraftErrors {
-  const errors = new Map<number, Partial<Record<CategoryField, string>>>()
+  const errors = new Map<number, Partial<Record<CategoryField, CategoryFieldProblem>>>()
   const named = new Set<string>()
   const benefitCategory = drafts.some((draft) => rolesOfText(draft.roles).includes(OWNER_SHARE_ROLES.ownerBenefit))
   drafts.forEach((draft, index) => {
-    const found: Partial<Record<CategoryField, string>> = {}
+    const found: Partial<Record<CategoryField, CategoryFieldProblem>> = {}
     const name = draft.category.trim().toLowerCase()
     if (name === '') {
-      found.category = editorWords.fields.required
+      found.category = { kind: 'required' }
     } else if (named.has(name)) {
-      found.category = editorWords.fields.usedAbove
+      found.category = { kind: 'used-above' }
     } else if (renamesUsed(draft, drafts, usedNames)) {
-      found.category = editorWords.fields.keepsName(draft.savedName)
+      found.category = { kind: 'keeps-name', name: draft.savedName }
     } else if (name !== draft.savedName.trim().toLowerCase() && slugProblem(name, 'category') !== null) {
-      found.category = editorWords.fields.slugFormat
+      found.category = { kind: 'slug-format' }
     }
     if (name !== '') {
       named.add(name)
     }
     if (draft.family.trim() === '') {
-      found.family = editorWords.fields.required
+      found.family = { kind: 'required' }
     }
     if (!(BUCKETS as readonly string[]).includes(draft.bucket.trim().toLowerCase())) {
-      found.bucket = draft.bucket.trim() === '' ? editorWords.fields.required : words.fields.notABucket
+      found.bucket = { kind: draft.bucket.trim() === '' ? 'required' : 'not-a-bucket' }
     }
     const unknownRoles = rolesOfText(draft.roles).filter((role) => !knownRoles.includes(role))
     if (unknownRoles.length > 0) {
-      found.roles = words.fields.unknownRoles(unknownRoles.length, unknownRoles.join(', '))
+      found.roles = { kind: 'unknown-roles', roles: unknownRoles }
     }
     const vat = draft.vat.trim().toLowerCase()
     if (vat !== '' && !isVatTreatment(vat)) {
-      found.vat = words.fields.unknownVat
+      found.vat = { kind: 'unknown-vat' }
     }
     const share = typedOwnerShare(draft.ownerShare)
     if (shares && share === undefined) {
-      found.ownerShare = words.fields.shareRange
+      found.ownerShare = { kind: 'share-range' }
     } else if (shares && share !== null && draft.bucket.trim().toLowerCase() !== 'operating') {
-      found.ownerShare = words.fields.onlyOperating
+      found.ownerShare = { kind: 'only-operating' }
     } else if (shares && share !== null && !benefitCategory) {
-      found.ownerShare = words.fields.roleFirst(OWNER_SHARE_ROLES.ownerBenefit)
+      found.ownerShare = { kind: 'role-first', role: OWNER_SHARE_ROLES.ownerBenefit }
     }
     if (Object.keys(found).length > 0) {
       errors.set(index, found)

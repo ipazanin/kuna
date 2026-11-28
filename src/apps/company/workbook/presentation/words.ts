@@ -1,8 +1,23 @@
 import { language } from '../../../../shared/text/language'
 import type { EnglishForms, Translation } from '../../../../shared/text/translation'
+import type { DraftFieldProblem } from '../domain/recordDrafts'
 
 // Croatian addresses the reader as vi, written lowercase inside a sentence. Buttons take the short imperative: Spremi, Poništi, Obriši.
 // The books file is datoteka, so that knjige keeps its legal sense of the accountant's books. A file name stays as Drive or the file system writes it.
+
+/** A field problem of a tab editor in one language's words. */
+function draftFieldIn(said: typeof en.fields, problem: DraftFieldProblem): string {
+  switch (problem.kind) {
+    case 'required':
+      return said.required
+    case 'used-above':
+      return said.usedAbove
+    case 'keeps-name':
+      return said.keepsName(problem.name)
+    case 'slug-format':
+      return said.slugFormat
+  }
+}
 
 export const en = {
   /** The prompt that gives every ledger row without an id one. */
@@ -72,6 +87,14 @@ export const en = {
     noCopy: 'This browser has no copy of it yet.',
     sync: 'Sync',
   },
+  /** What a tab editor says beside a field it cannot save. */
+  fields: {
+    required: 'Required',
+    usedAbove: 'Already used above',
+    keepsName: (name: string) => `${name} is in use, so it keeps its name`,
+    slugFormat: 'Lower-case letters, digits and single hyphens',
+  },
+  draftField: (problem: DraftFieldProblem): string => draftFieldIn(en.fields, problem),
 }
 
 export const hr: Translation<typeof en> = {
@@ -145,6 +168,13 @@ export const hr: Translation<typeof en> = {
     noCopy: 'Ovaj preglednik još nema njezinu kopiju.',
     sync: 'Sinkroniziraj',
   },
+  fields: {
+    required: 'Obavezno',
+    usedAbove: 'Već se koristi iznad',
+    keepsName: (name) => `„${name}” je u upotrebi, pa zadržava naziv`,
+    slugFormat: 'Mala slova, znamenke i pojedinačne crtice',
+  },
+  draftField: (problem) => draftFieldIn(hr.fields, problem),
 }
 
 export const words = language === 'hr' ? hr : en

@@ -5,6 +5,7 @@ import { ACCOUNT_WRITES } from '../../settings/application/accountWrites'
 import type { UnitOfWork } from '../../../../shared/storage/application/repository'
 import { accountOfFields } from '../../workbook/domain/accountsReading'
 import { slugProblem } from '../../workbook/domain/slug'
+import { words as bookWords } from '../../workbook/domain/words'
 import { recordWithId, recordsOf } from '../../../../shared/storage/domain/recordsRead'
 import { storedFieldOfValue } from '../../../../shared/storage/domain/storedFields'
 import type { CompanyBooks } from '../../workbook/domain/readWorkbook'
@@ -59,7 +60,8 @@ export function statementReadings(file: LoadedImportFile, workbook: Pick<Workboo
 
 /** Why a name the person typed for a new account cannot be used, or null. `taken` are the names the accounts tab and the other new accounts hold. */
 export function newAccountNameProblem(name: string, taken: ReadonlySet<string>): string | null {
-  return slugProblem(name, 'account') ?? (taken.has(name) ? words.alreadyAnAccount(name) : null)
+  const problem = slugProblem(name, 'account')
+  return problem !== null ? bookWords.slugProblem(problem) : taken.has(name) ? words.alreadyAnAccount(name) : null
 }
 
 /**

@@ -32,7 +32,7 @@ export const en = {
   clientRefusal: (refusal: ClientRefusal): string => {
     switch (refusal.kind) {
       case 'name':
-        return refusal.reason
+        return bookEn.slugRefusal(refusal.refusal)
       case 'not-an-iban':
         return bookEn.notAnIban(refusal.iban)
       case 'on-another-client':
@@ -73,7 +73,7 @@ export const hr: Translation<typeof en> = {
   clientRefusal: (refusal) => {
     switch (refusal.kind) {
       case 'name':
-        return refusal.reason
+        return bookHr.slugRefusal(refusal.refusal)
       case 'not-an-iban':
         return bookHr.notAnIban(refusal.iban)
       case 'on-another-client':

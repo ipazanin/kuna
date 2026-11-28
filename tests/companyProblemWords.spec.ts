@@ -1,15 +1,18 @@
 import { describe, expect, it } from 'vitest'
 
 import { en } from '../src/apps/company/workbook/domain/words'
+import type { SlugProblem, SlugRefusal } from '../src/apps/company/workbook/domain/slug'
 import { moneyFromCents } from '../src/shared/money/money'
 
-/** What each argument of a sentence takes, by its name: a day for `date`, money for an amount, a count, invoice numbers, and else a word. */
+/** What each argument of a sentence takes, by its name: a day for `date`, money for an amount, a count, invoice numbers, a refused name, and else a word. */
 function argumentOf(name: string): unknown {
   if (name === 'date') return '2026-03-09'
   if (['amount', 'balance', 'total', 'row'].includes(name)) return moneyFromCents(-6000)
   if (['count', 'rows'].includes(name)) return 2
   if (name === 'invoices') return ['1-3-26']
   if (name === 'deleted') return false
+  if (name === 'problem') return { kind: 'not-a-slug', slug: 'word', noun: 'category' } satisfies SlugProblem
+  if (name === 'refusal') return { kind: 'in-use', slug: 'word', deleted: false, uses: ['2 ledger rows'] } satisfies SlugRefusal
   return 'word'
 }
 

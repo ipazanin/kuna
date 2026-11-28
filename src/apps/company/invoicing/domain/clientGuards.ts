@@ -1,6 +1,6 @@
 import { isIban } from '../../../../shared/text/iban'
 import { slugChangeRefusals } from '../../workbook/domain/slug'
-import type { SlugUses } from '../../workbook/domain/slug'
+import type { SlugRefusal, SlugUses } from '../../workbook/domain/slug'
 import { templateOfText, templateProblems } from './invoiceTemplate'
 import type { TemplateProblem } from './invoiceTemplate'
 
@@ -18,12 +18,9 @@ export interface ClientEdit {
   readonly after: ClientCells | null
 }
 
-/**
- * Why a change to a client is refused, with the field it is about, so a dialog can show it under that field. A refused name
- * carries the sentence the slug rules give it.
- */
+/** Why a change to a client is refused, with the field it is about, so a dialog can show it under that field. */
 export type ClientRefusal =
-  | { readonly field: 'client'; readonly kind: 'name'; readonly reason: string }
+  | { readonly field: 'client'; readonly kind: 'name'; readonly refusal: SlugRefusal }
   | { readonly field: 'iban'; readonly kind: 'not-an-iban'; readonly iban: string }
   | { readonly field: 'iban'; readonly kind: 'on-another-client'; readonly iban: string; readonly client: string }
   | { readonly field: 'iban'; readonly kind: 'own-account'; readonly iban: string; readonly account: string }
@@ -49,7 +46,7 @@ export function clientChangeRefusals(edits: readonly ClientEdit[], untouched: re
     { edits: edits.map((edit) => ({ from: edit.before?.slug ?? null, to: edit.after?.slug ?? null })), untouched },
     checks.named,
     true,
-  ).map((reason) => ({ field: 'client', kind: 'name', reason }))
+  ).map((refusal) => ({ field: 'client', kind: 'name', refusal }))
   for (const edit of edits) {
     const after = edit.after
     if (after === null) {

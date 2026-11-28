@@ -2,12 +2,18 @@ import { describe, expect, it } from 'vitest'
 
 import { filedIn, movedTo, ownerShareOf, ownerShareProblem, storedOwnerShare } from '../src/apps/company/owner-share/domain/ownerShare'
 import type { OwnerShare } from '../src/apps/company/owner-share/domain/ownerShare'
-import { categoryShareRefusals } from '../src/apps/company/categories/domain/categoryGuards'
+import { categoryShareRefusals as categoryShareRefusalsFacts } from '../src/apps/company/categories/domain/categoryGuards'
+import { en as categoryWriteWords } from '../src/apps/company/categories/application/words'
 import { storedFieldOf } from '../src/shared/storage/domain/storedFields'
 import { readSnapshot } from '../src/apps/company/workbook/infrastructure/spreadsheetTab'
 import { EMPTY_TABS, sheetRowsFromValues } from '../src/apps/company/workbook/infrastructure/workbookSnapshot'
 import type { CellValue, WorkbookSnapshot } from '../src/apps/company/workbook/infrastructure/workbookSnapshot'
 import { withIds } from './fixtures/rowIds'
+
+/** categoryShareRefusals with each refusal as the write gives it. */
+function categoryShareRefusals(...args: Parameters<typeof categoryShareRefusalsFacts>): string[] {
+  return categoryShareRefusalsFacts(...args).map(categoryWriteWords.categoryRefusal)
+}
 
 const share = (percent: number): OwnerShare => ownerShareOf(percent)!
 

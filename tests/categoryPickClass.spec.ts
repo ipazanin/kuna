@@ -2,9 +2,22 @@ import { describe, expect, it } from 'vitest'
 
 import { PACK_ROLES } from '../src/apps/company/packs/hr-doo/domain/packRoles'
 import { CATEGORY_CLASSES } from '../src/apps/company/packs/hr-doo/preset/domain/taxClassOf'
-import { categoryClassRefusals } from '../src/apps/company/categories/domain/categoryGuards'
-import { categoriesOfDrafts, categoryDraftErrors, draftWithClass, rolesOfText } from '../src/apps/company/categories/domain/categoryDrafts'
+import { categoryClassRefusals as categoryClassRefusalsFacts } from '../src/apps/company/categories/domain/categoryGuards'
+import { en as categoryWriteWords } from '../src/apps/company/categories/application/words'
+import { categoriesOfDrafts, categoryDraftErrors as categoryDraftErrorsFacts, draftWithClass, rolesOfText } from '../src/apps/company/categories/domain/categoryDrafts'
+import { draftErrorsInWords } from '../src/apps/company/workbook/domain/recordDrafts'
+import { en as categoryEditorWords } from '../src/apps/company/categories/presentation/words'
 import type { CategoryDraft } from '../src/apps/company/categories/domain/categoryDrafts'
+
+/** categoryDraftErrors with each field problem as the editor says it. */
+function categoryDraftErrors(...args: Parameters<typeof categoryDraftErrorsFacts>) {
+  return draftErrorsInWords(categoryDraftErrorsFacts(...args), categoryEditorWords.categoryField)
+}
+
+/** categoryClassRefusals with each refusal as the write gives it. */
+function categoryClassRefusals(...args: Parameters<typeof categoryClassRefusalsFacts>): string[] {
+  return categoryClassRefusalsFacts(...args).map(categoryWriteWords.categoryRefusal)
+}
 
 const KNOWN_ROLES = Object.values(PACK_ROLES)
 const CAR_CLASS = PACK_ROLES.vehicleInsuranceInterestTaxAndFees

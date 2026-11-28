@@ -10,13 +10,19 @@ import { categoryClassHelp } from '../src/apps/company/packs/hr-doo/preset/prese
 import type { DefinedBucket } from '../src/apps/company/workbook/domain/bucket'
 import { civil } from './fixtures/ledger'
 import type { CategoryDraft } from '../src/apps/company/categories/domain/categoryDrafts'
-import { categoryClassRefusals } from '../src/apps/company/categories/domain/categoryGuards'
+import { categoryClassRefusals as categoryClassRefusalsFacts } from '../src/apps/company/categories/domain/categoryGuards'
+import { en as categoryWriteWords } from '../src/apps/company/categories/application/words'
 import { installedPack } from '../src/apps/company/packs/packContribution'
 import { storedOf } from '../src/shared/storage/domain/recordsRead'
 import { recordWithId } from '../src/shared/storage/domain/recordsRead'
 import { categoryIdOf } from '../src/apps/company/workbook/domain/workbook'
 import { browserHarness, driveHarness, forgetCaches, workbookGrids } from './fixtures/writeBack'
 import type { WriteBackHarness } from './fixtures/writeBack'
+
+/** categoryClassRefusals with each refusal as the write gives it. */
+function categoryClassRefusals(...args: Parameters<typeof categoryClassRefusalsFacts>): string[] {
+  return categoryClassRefusalsFacts(...args).map(categoryWriteWords.categoryRefusal)
+}
 
 /** Classes, VAT treatments and buckets named as the English editor names them. */
 const naming: ClassNaming = { className: (role) => categoryClassHelp(role, civil('2026-10-30'))?.name ?? role, treatment: (treatment) => treatment, bucket: (bucket) => bucket }

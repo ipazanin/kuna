@@ -3,7 +3,8 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { CATEGORY_WRITES } from '../src/apps/company/categories/application/categoryWrites'
 import { categoriesOfDrafts, categoryDraftsOf, pickedColour } from '../src/apps/company/categories/domain/categoryDrafts'
-import { categoryColourRefusals } from '../src/apps/company/categories/domain/categoryGuards'
+import { categoryColourRefusals as categoryColourRefusalsFacts } from '../src/apps/company/categories/domain/categoryGuards'
+import { en as categoryWriteWords } from '../src/apps/company/categories/application/words'
 import { categoryColourOf, isCategoryColour } from '../src/apps/company/workbook/domain/categoryColour'
 import { readCategories } from '../src/apps/company/workbook/domain/categoriesReading'
 import { CATEGORY_RECORDS } from '../src/apps/company/workbook/domain/coreKinds'
@@ -17,6 +18,11 @@ import { recordsOfRows, spreadsheetTabOfKind } from '../src/apps/company/workboo
 import { addRows as add, editRow as edit } from './fixtures/recordWrites'
 import { browserHarness, forgetCaches, driveHarness, workbookGrids } from './fixtures/writeBack'
 import type { WriteBackHarness } from './fixtures/writeBack'
+
+/** categoryColourRefusals with each refusal as the write gives it. */
+function categoryColourRefusals(...args: Parameters<typeof categoryColourRefusalsFacts>): string[] {
+  return categoryColourRefusalsFacts(...args).map(categoryWriteWords.categoryRefusal)
+}
 
 const used = new Set<string>()
 

@@ -883,19 +883,31 @@ function labelClash(labels: Readonly<Record<DefinedBucket, string>>): string | n
   return null
 }
 
+/** Why a currency cannot be the books' or an account's: not a code, not one the browser knows, or one with more decimals than cents hold. */
+export type CurrencyFault =
+  | { readonly kind: 'not-a-code'; readonly currency: string }
+  | { readonly kind: 'unknown'; readonly currency: string }
+  | { readonly kind: 'too-many-decimals'; readonly currency: string; readonly digits: number }
+
 /** Null for a currency the browser knows and the cents arithmetic can hold. */
-export function currencyProblem(currency: string): string | null {
+export function currencyFault(currency: string): CurrencyFault | null {
   if (!/^[A-Z]{3}$/.test(currency)) {
-    return words.settings.notACurrencyCode(currency)
+    return { kind: 'not-a-code', currency }
   }
   if (!Intl.supportedValuesOf('currency').includes(currency)) {
-    return words.settings.unknownCurrency(currency)
+    return { kind: 'unknown', currency }
   }
   const digits = new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits ?? 2
   if (digits > 2) {
-    return words.settings.tooManyDecimals(currency, digits)
+    return { kind: 'too-many-decimals', currency, digits }
   }
   return null
+}
+
+/** Why a currency cannot be used, in words, or null for one that can. */
+export function currencyProblem(currency: string): string | null {
+  const fault = currencyFault(currency)
+  return fault === null ? null : words.settings.currencyFault(fault)
 }
 
 /** The locale amounts are written in: the setting's, or the language's while it is blank. */

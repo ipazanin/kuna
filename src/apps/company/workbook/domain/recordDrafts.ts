@@ -108,6 +108,26 @@ export function valueOfDraftText(text: string, kind: DraftFieldKind): FieldValue
   }
 }
 
+/** Why a field of a tab editor's row cannot be saved, as each editor checks a row's name and the fields it needs. */
+export type DraftFieldProblem = { readonly kind: 'required' } | { readonly kind: 'used-above' } | { readonly kind: 'keeps-name'; readonly name: string } | { readonly kind: 'slug-format' }
+
+/** Each row's field problems as `worded` says them, keyed by the draft's position as the problems are. */
+export function draftErrorsInWords<Field extends string, Problem>(
+  errors: ReadonlyMap<number, Partial<Record<Field, Problem>>>,
+  worded: (problem: Problem) => string,
+): ReadonlyMap<number, Partial<Record<Field, string>>> {
+  return new Map(
+    [...errors].map(([index, found]) => {
+      const said: Partial<Record<Field, string>> = {}
+      for (const field of Object.keys(found) as Field[]) {
+        const problem = found[field]
+        if (problem !== undefined) said[field] = worded(problem)
+      }
+      return [index, said] as const
+    }),
+  )
+}
+
 /** One draft as its kind's factory takes it: the record it makes, or why it refuses the fields. */
 export type MadeDraft<R> = { readonly saved: number | null; readonly record: R } | { readonly saved: number | null; readonly refused: string }
 

@@ -1,10 +1,22 @@
 import { language } from '../../../../shared/text/language'
 import type { Translation } from '../../../../shared/text/translation'
 import { CROATIAN_BUCKET_NAMES } from '../../workbook/domain/bucketNames'
-import type { InvoicingField } from './settings'
+import type { CurrencyFault, InvoicingField } from './settings'
 
 // Croatian addresses the reader as vi, written lowercase inside a sentence. Buttons take the short imperative: Spremi, Poništi, Obriši.
 // A bucket takes its Croatian name in quotes. A setting keeps its key as the settings tab stores it, such as number_locale, and TRUE and FALSE stay as the tab writes them.
+
+/** Why a currency cannot be used, in one language's words. */
+function currencyFaultIn(said: typeof en.settings, fault: CurrencyFault): string {
+  switch (fault.kind) {
+    case 'not-a-code':
+      return said.notACurrencyCode(fault.currency)
+    case 'unknown':
+      return said.unknownCurrency(fault.currency)
+    case 'too-many-decimals':
+      return said.tooManyDecimals(fault.currency, fault.digits)
+  }
+}
 
 export const en = {
   /** What each bucket is called on screen while the file keeps the label Kuna wrote for it. */
@@ -38,26 +50,12 @@ export const en = {
     notACurrencyCode: (currency: string) => `"${currency}" is not a three-letter currency code`,
     unknownCurrency: (currency: string) => `${currency} is not a currency this browser knows`,
     tooManyDecimals: (currency: string, digits: number) => `${currency} has ${digits} decimals, and the app counts in hundredths`,
+    currencyFault: (fault: CurrencyFault): string => currencyFaultIn(en.settings, fault),
     unknownLocale: (locale: string) => `"${locale}" is not a locale this browser knows`,
     notALocale: (locale: string) => `"${locale}" is not a locale tag such as en-GB`,
     notIbans: (ibans: readonly string[]) => `${ibans.map((iban) => `"${iban}"`).join(', ')} ${ibans.length === 1 ? 'is not an IBAN' : 'are not IBANs'}`,
     reviewLabelFormat: 'use letters, digits, - or _, with no spaces',
     reviewLabelTaken: (label: string) => `"${label}" is what the categoriser writes`,
-  },
-  /** Why a change to the accounts tab is refused. */
-  accounts: {
-    keepsIban: (slug: string) => `"${slug}" keeps its IBAN, since ledger rows name the account and the app files no statement whose IBAN the accounts tab does not name.`,
-    onAnotherAccount: (iban: string, account: string) => `${iban} is already the IBAN of the ${account} account, and the app files each statement by its IBAN, so one IBAN names one account.`,
-    onAClient: (iban: string, client: string) => `${iban} is the IBAN of the client ${client}, so the rules would read its payments as transfers between your own accounts.`,
-  },
-  /** What the accounts editor says beside a sources field it cannot save. */
-  fields: {
-    period: {
-      'day-needed': "Each later source, and the bank's statement mail first, needs the day it starts on.",
-      'not-a-day': 'A day, such as 1 Jan 2026',
-      'after-earlier': 'Each source starts after the one above.',
-      'same-as-earlier': 'A source follows another source, not itself.',
-    },
   },
   /** Why a billing or invoice term on the settings tab cannot be used. */
   terms: {
@@ -140,24 +138,12 @@ export const hr: Translation<typeof en> = {
     notACurrencyCode: (currency) => `„${currency}” nije troslovna oznaka valute`,
     unknownCurrency: (currency) => `${currency} nije valuta koju ovaj preglednik poznaje`,
     tooManyDecimals: (currency, digits) => `${currency} ima ${digits} decimale, a aplikacija broji u stotinkama`,
+    currencyFault: (fault) => currencyFaultIn(hr.settings, fault),
     unknownLocale: (locale) => `„${locale}” nije oznaka jezika i regije koju ovaj preglednik poznaje`,
     notALocale: (locale) => `„${locale}” nije oznaka jezika i regije poput en-GB`,
     notIbans: (ibans) => `${ibans.map((iban) => `„${iban}”`).join(', ')} ${ibans.length === 1 ? 'nije IBAN' : 'nisu IBAN-ovi'}`,
     reviewLabelFormat: 'upotrijebite slova, znamenke, - ili _, bez razmaka',
     reviewLabelTaken: (label) => `„${label}” upisuje automatsko razvrstavanje`,
-  },
-  accounts: {
-    keepsIban: (slug) => `„${slug}” zadržava svoj IBAN jer ga stavke evidencije navode, a aplikacija ne sprema izvod čiji IBAN nije među računima u banci.`,
-    onAnotherAccount: (iban, account) => `${iban} već je IBAN računa u banci „${account}”, a aplikacija svaki izvod sprema po IBAN-u, pa jedan IBAN označava jedan račun.`,
-    onAClient: (iban, client) => `${iban} je IBAN klijenta „${client}”, pa bi pravila njegove uplate čitala kao prijenose između vaših računa.`,
-  },
-  fields: {
-    period: {
-      'day-needed': 'Svaki sljedeći izvor, i pošta banke s izvodima na prvom mjestu, treba dan od kojega počinje.',
-      'not-a-day': 'Dan, na primjer 1. 1. 2026.',
-      'after-earlier': 'Svaki izvor počinje nakon onoga iznad.',
-      'same-as-earlier': 'Izvor slijedi drugi izvor, ne sebe.',
-    },
   },
   terms: {
     amountAboveZero: 'upišite iznos veći od nule, na primjer 7200',

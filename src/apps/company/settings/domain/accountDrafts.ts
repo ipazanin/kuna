@@ -11,10 +11,9 @@ import type { Account, CompanyPeriod, CompanySource } from '../../workbook/domai
 import type { StoredField, StoredFields } from '../../../../shared/storage/domain/storedFields'
 import type { StoredRecord } from '../../../../shared/storage/domain/recordsRead'
 import { madeOfDrafts } from '../../workbook/domain/recordDrafts'
-import type { MadeDraft } from '../../workbook/domain/recordDrafts'
-import { currencyProblem } from './settings'
-import { words as editorWords } from '../../workbook/domain/words'
-import { words } from './words'
+import type { DraftFieldProblem, MadeDraft } from '../../workbook/domain/recordDrafts'
+import { currencyFault } from './settings'
+import type { CurrencyFault } from './settings'
 
 /** One row of the accounts editor, as text. */
 export interface AccountDraft {
@@ -71,36 +70,39 @@ export function accountsOfDrafts(stored: readonly StoredRecord<unknown>[], draft
 
 export type AccountField = 'account' | 'currency' | 'sources'
 
-export type AccountDraftErrors = ReadonlyMap<number, Partial<Record<AccountField, string>>>
+/** Why a field of an accounts row cannot be saved. */
+export type AccountFieldProblem = DraftFieldProblem | { readonly kind: 'period'; readonly problem: PeriodDraftProblem } | { readonly kind: 'currency'; readonly fault: CurrencyFault }
+
+export type AccountDraftErrors = ReadonlyMap<number, Partial<Record<AccountField, AccountFieldProblem>>>
 
 /** Each account once, by name, a new name in the slug format. An account in use keeps its name. A currency, if given, is a real one. */
 export function accountDraftErrors(drafts: readonly AccountDraft[], usedNames: ReadonlySet<string>): AccountDraftErrors {
-  const errors = new Map<number, Partial<Record<AccountField, string>>>()
+  const errors = new Map<number, Partial<Record<AccountField, AccountFieldProblem>>>()
   const named = new Set<string>()
   drafts.forEach((draft, index) => {
-    const found: Partial<Record<AccountField, string>> = {}
+    const found: Partial<Record<AccountField, AccountFieldProblem>> = {}
     const name = draft.account.trim().toLowerCase()
     const saved = draft.savedName.trim().toLowerCase()
     if (name === '') {
-      found.account = editorWords.fields.required
+      found.account = { kind: 'required' }
     } else if (named.has(name)) {
-      found.account = editorWords.fields.usedAbove
+      found.account = { kind: 'used-above' }
     } else if (saved !== '' && saved !== name && usedNames.has(saved)) {
-      found.account = editorWords.fields.keepsName(draft.savedName)
+      found.account = { kind: 'keeps-name', name: draft.savedName }
     } else if (name !== saved && slugProblem(name, 'account') !== null) {
-      found.account = editorWords.fields.slugFormat
+      found.account = { kind: 'slug-format' }
     }
     if (name !== '') {
       named.add(name)
     }
     const problem = sourcesOfDraft(draft).problems.find((candidate) => candidate !== null)
     if (problem !== undefined && problem !== null) {
-      found.sources = words.fields.period[problem]
+      found.sources = { kind: 'period', problem }
     }
     const currency = draft.currency.trim().toUpperCase()
-    const currencyFault = currency === '' ? null : currencyProblem(currency)
-    if (currencyFault !== null) {
-      found.currency = currencyFault
+    const fault = currency === '' ? null : currencyFault(currency)
+    if (fault !== null) {
+      found.currency = { kind: 'currency', fault }
     }
     if (Object.keys(found).length > 0) {
       errors.set(index, found)

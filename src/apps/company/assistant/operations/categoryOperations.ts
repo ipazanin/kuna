@@ -10,6 +10,8 @@ import { rolesBesideClass } from '../../categories/domain/categoryClasses'
 import { categoriesOfDrafts, categoryDraftErrors, categoryDraftsOf, rolesOfText } from '../../categories/domain/categoryDrafts'
 import type { CategoryDraft } from '../../categories/domain/categoryDrafts'
 import { knownRoles } from '../../categories/domain/categoryGuards'
+import { words as categoryWords } from '../../categories/presentation/words'
+import { draftErrorsInWords } from '../../workbook/domain/recordDrafts'
 import { BUCKETS } from '../../workbook/domain/bucket'
 import { displayNamesOf } from '../../workbook/domain/displayName'
 import { newestBookingOf } from '../../workbook/domain/workbook'
@@ -173,7 +175,7 @@ function writeCategories(card: CompanyCard, edit: (drafts: readonly CategoryDraf
   const drafts = edit(categoryDraftsOf(stored))
   const used = new Set(categoryUses((kind) => recordsOfKindIn(records, kind)).keys())
   const shares = card.workbook.settings.ownerPayModule
-  const errors = categoryDraftErrors(drafts, used, knownRoles(installedPack().workbook?.categoryRoles ?? []), shares)
+  const errors = draftErrorsInWords(categoryDraftErrors(drafts, used, knownRoles(installedPack().workbook?.categoryRoles ?? []), shares), categoryWords.categoryField)
   const made = madeOrRefused(errors, categoriesOfDrafts(stored, drafts))
   writeDrafts(card.unit.of(CATEGORY_WRITES), storedOf(records.categories), made)
   if (!fillRows) return

@@ -4,10 +4,26 @@ import { language } from '../../../../shared/text/language'
 import { plural } from '../../../../shared/text/translation'
 import type { EnglishForms, Translation } from '../../../../shared/text/translation'
 import { en as settingsEn, hr as settingsHr } from '../domain/words'
+import { en as editorEn, hr as editorHr } from '../../workbook/presentation/words'
+import type { DraftFieldProblem } from '../../workbook/domain/recordDrafts'
+import type { CurrencyFault } from '../domain/settings'
+import type { AccountFieldProblem } from '../domain/accountDrafts'
 
 // Croatian addresses the reader as vi, written lowercase inside a sentence. Buttons take the short imperative: Spremi, Poništi, Obriši.
 // A category is kategorija, a family grupa and a bucket skupina. A role keeps its name as the tab stores it, and a bucket takes its Croatian name in quotes.
 // A row of a tab is redak. A tab editor's buttons name the kind in the nominative, as in Novi klijent, since Croatian cannot put every noun in the accusative from its forms.
+
+/** A field problem of the accounts editor in one language's words. */
+function accountFieldIn(said: typeof en.fields, draftField: (problem: DraftFieldProblem) => string, currencyFault: (fault: CurrencyFault) => string, problem: AccountFieldProblem): string {
+  switch (problem.kind) {
+    case 'period':
+      return said.period[problem.problem]
+    case 'currency':
+      return currencyFault(problem.fault)
+    default:
+      return draftField(problem)
+  }
+}
 
 export const en = {
   title: 'Settings',
@@ -135,6 +151,16 @@ export const en = {
     mail_language: 'Mail language',
     reverse_charge: 'Reverse charge',
   },
+  /** What the accounts editor says beside a sources field it cannot save. */
+  fields: {
+    period: {
+      'day-needed': "Each later source, and the bank's statement mail first, needs the day it starts on.",
+      'not-a-day': 'A day, such as 1 Jan 2026',
+      'after-earlier': 'Each source starts after the one above.',
+      'same-as-earlier': 'A source follows another source, not itself.',
+    },
+  },
+  accountField: (problem: AccountFieldProblem): string => accountFieldIn(en.fields, editorEn.draftField, settingsEn.settings.currencyFault, problem),
 }
 
 export const hr: Translation<typeof en> = {
@@ -261,6 +287,15 @@ export const hr: Translation<typeof en> = {
     mail_language: 'Jezik poruke',
     reverse_charge: 'Prijenos porezne obveze',
   },
+  fields: {
+    period: {
+      'day-needed': 'Svaki sljedeći izvor, i pošta banke s izvodima na prvom mjestu, treba dan od kojega počinje.',
+      'not-a-day': 'Dan, na primjer 1. 1. 2026.',
+      'after-earlier': 'Svaki izvor počinje nakon onoga iznad.',
+      'same-as-earlier': 'Izvor slijedi drugi izvor, ne sebe.',
+    },
+  },
+  accountField: (problem) => accountFieldIn(hr.fields, editorHr.draftField, settingsHr.settings.currencyFault, problem),
 }
 
 export const words = language === 'hr' ? hr : en

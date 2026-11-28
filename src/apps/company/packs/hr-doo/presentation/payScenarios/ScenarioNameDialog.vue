@@ -11,6 +11,7 @@ import { useWorkbook } from '../../../../workbook/application/workbookStore'
 import type { OwnerPayScenario } from '../../domain/scenarios/ownerPayScenarios'
 import { scenarioName } from '../../domain/scenarios/startingScenarios'
 import { slugProblem } from '../../../../workbook/domain/slug'
+import { words as bookWords } from '../../../../workbook/domain/words'
 import { useRecordWrites } from '../../../../../../shared/storage/presentation/useRecordWrites'
 import AppDialog from '../../../../../../shared/ui/AppDialog.vue'
 import { copyScenario, renameScenario } from '../../application/scenarioWrites'
@@ -49,7 +50,7 @@ watch(
 const nameError = computed(() => {
   const slug = name.value.trim()
   const format = slugProblem(slug, 'scenario')
-  if (format !== null) return format
+  if (format !== null) return bookWords.slugProblem(format)
   return slug !== props.scenario.slug && props.taken.includes(slug) ? words.nameDialog.taken(slug) : props.mode === 'copy' && slug === props.scenario.slug ? words.nameDialog.copyNeedsName : null
 })
 
