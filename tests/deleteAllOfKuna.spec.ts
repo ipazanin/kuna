@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { describe, expect, it, vi } from 'vitest'
 
-import { readSavedChat, saveChat } from '../src/shared/ai/application/savedChat'
+import { saveChat, savedChats } from '../src/shared/ai/application/savedChat'
 import type { AppData, DataPlace, HeldData } from '../src/shared/storage/application/appData'
 import { words as storageWords } from '../src/shared/storage/application/words'
 import { WorkbookWriteRefused } from '../src/shared/storage/application/workbookWriteRefused'
@@ -154,17 +154,17 @@ describe('deleting all of Kuna', () => {
     expect(calls).toEqual(['syncs over'])
   })
 
-  it("forgets this browser's settings and the chat it saved, and keeps the Google sign-in while an app keeps a file on Drive", async () => {
-    await saveChat({
+  it("forgets this browser's settings and the chats it saved, and keeps the Google sign-in while an app keeps a file on Drive", async () => {
+    await saveChat('chat-earlier', {
       lines: [{ role: 'user', at: Date.now(), text: 'Made-up question', note: false, chips: [], strayFigure: false, failure: null, proposals: [] }],
       spent: { dollars: 0, unknown: false, any: false },
     })
-    expect(await readSavedChat()).not.toBeNull()
+    expect(await savedChats()).toHaveLength(1)
     forgotten.splice(0)
 
     await forgetBrowserSettings(true)
 
-    expect(await readSavedChat()).toBeNull()
+    expect(await savedChats()).toEqual([])
     expect(forgotten).toEqual(['start', 'assistant', 'auto sync'])
     await forgetBrowserSettings(false)
     expect(forgotten).toContain('google sign-in')

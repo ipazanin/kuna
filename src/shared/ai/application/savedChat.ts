@@ -5,8 +5,8 @@ import type { ChatChip } from './chatTools'
 /** How long a line stays in this browser, as long as what a provider may keep. */
 const KEPT_FOR_MILLISECONDS = 30 * 86_400_000
 
-/** How a card ended, or `open` while it waits. `ended` and `undo-ended` are what a card leaves after a reload. */
-export type ProposalState = 'open' | 'done' | 'undone' | 'refused' | 'declined' | 'ended' | 'undo-ended'
+/** How a card ended, or `open` while it waits. */
+export type ProposalState = 'open' | 'done' | 'undone' | 'refused' | 'declined'
 
 /** A card as this browser keeps it: an outcome and nothing to accept. */
 export interface SavedProposal {
@@ -51,7 +51,13 @@ export interface SavedChat {
   readonly refsHandedOut?: RefsHandedOut
 }
 
-/** The last write to this browser's chat, so writes land in the order they were made and a Clear is never undone by a save made before it. */
+/** A chat session as this browser keeps it, under the key that tells it from the other sessions. */
+export interface SavedSession {
+  readonly session: string
+  readonly chat: SavedChat
+}
+
+/** The last write to this browser's chats, so writes land in the order they were made and a Clear is never undone by a save made before it. */
 let lastWrite: Promise<void> = Promise.resolve()
 
 function inOrder(write: () => Promise<void>): Promise<void> {
@@ -66,42 +72,52 @@ function stillKept(chat: SavedChat, now: number): SavedChat | null {
 }
 
 /**
- * The last chat of this browser without its lines older than 30 days, or null when none is left. A private window may
- * deny the storage, and then a chat simply stays in memory, as it does for every failure here. The adapter loads only
- * when a chat is read, saved or forgotten, so Dexie stays out of the first load.
+ * Every chat session of this browser without its lines older than 30 days. A session with none left is forgotten. A
+ * private window may deny the storage, and then a chat simply stays in memory, as it does for every failure here. The
+ * adapter loads only when a chat is read, saved or forgotten, so Dexie stays out of the first load.
  */
-export async function readSavedChat(now = Date.now()): Promise<SavedChat | null> {
+export async function savedChats(now = Date.now()): Promise<readonly SavedSession[]> {
   try {
     await lastWrite
-    const saved = await (await import('../infrastructure/chatHistory')).storedChat()
-    if (saved === null) return null
-    const kept = stillKept(saved, now)
-    if (kept === null) await forgetSavedChat()
-    return kept
+    const stored = await (await import('../infrastructure/chatHistory')).storedChats()
+    const read = stored.map(({ session, chat }) => ({ session, kept: stillKept(chat, now) }))
+    await Promise.all(read.filter(({ kept }) => kept === null).map(({ session }) => forgetSession(session)))
+    return read.flatMap(({ session, kept }) => (kept === null ? [] : [{ session, chat: kept }]))
   } catch {
-    return null
+    return []
   }
 }
 
-/** Keeps the chat without its lines older than 30 days, and forgets it when none is left. */
-export function saveChat(chat: SavedChat, now = Date.now()): Promise<void> {
+/** Keeps the session without its lines older than 30 days, and forgets it when none is left. */
+export function saveChat(session: string, chat: SavedChat, now = Date.now()): Promise<void> {
   const kept = stillKept(chat, now)
   if (kept === null) {
-    return forgetSavedChat()
+    return forgetSession(session)
   }
   return inOrder(async () => {
     try {
-      await (await import('../infrastructure/chatHistory')).storeChat(kept)
+      await (await import('../infrastructure/chatHistory')).storeChat(session, kept)
     } catch {
       // Storage denied: the chat still holds for this visit.
     }
   })
 }
 
-export function forgetSavedChat(): Promise<void> {
+function forgetSession(session: string): Promise<void> {
   return inOrder(async () => {
     try {
-      await (await import('../infrastructure/chatHistory')).deleteStoredChat()
+      await (await import('../infrastructure/chatHistory')).deleteStoredChat(session)
+    } catch {
+      // Storage denied: nothing was kept.
+    }
+  })
+}
+
+/** Forgets every chat session this browser keeps. */
+export function forgetSavedChats(): Promise<void> {
+  return inOrder(async () => {
+    try {
+      await (await import('../infrastructure/chatHistory')).deleteStoredChats()
     } catch {
       // Storage denied: nothing was kept.
     }

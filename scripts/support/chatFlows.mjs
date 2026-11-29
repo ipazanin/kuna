@@ -107,8 +107,8 @@ export async function allowIfAsked(page, press) {
 }
 
 /**
- * Waits until this browser keeps the chat a reload should bring back: none at all when `cardState` is null, one with an
- * answer when it is `answered`, or one whose card ended in `cardState`. The chat is kept in the background, so a reload that does not wait can race it.
+ * Waits until this browser keeps the chat sessions wanted: none at all when `cardState` is null, one with an answer when
+ * it is `answered`, or one whose card ended in `cardState`. A chat is kept in the background, so a reload that does not wait can race it.
  */
 async function savedChatSettled(page, cardState, failure) {
   await page
@@ -120,13 +120,13 @@ async function savedChatSettled(page, cardState, failure) {
           opening.onerror = () => resolve(false)
           opening.onsuccess = () => {
             const database = opening.result
-            const reading = database.transaction('chat').objectStore('chat').get('last')
+            const reading = database.transaction('chat').objectStore('chat').getAll()
             reading.onsuccess = () => {
               database.close()
-              const kept = reading.result
-              if (wanted === null) resolve(kept === undefined)
-              else if (wanted === 'answered') resolve((kept?.lines ?? []).some((line) => line.role === 'assistant' && line.text !== ''))
-              else resolve((kept?.lines ?? []).some((line) => line.proposals.some((proposal) => proposal.state === wanted)))
+              const lines = reading.result.flatMap((kept) => kept.lines)
+              if (wanted === null) resolve(reading.result.length === 0)
+              else if (wanted === 'answered') resolve(lines.some((line) => line.role === 'assistant' && line.text !== ''))
+              else resolve(lines.some((line) => line.proposals.some((proposal) => proposal.state === wanted)))
             }
           }
         })
@@ -139,26 +139,29 @@ async function savedChatSettled(page, cardState, failure) {
     })
 }
 
-/** Waits until this browser keeps no chat, so neither a reload nor the next flow of a touch session opens on the chat brought back. */
+/** Waits until this browser keeps no chat session at all, as after Sign out. */
 export async function savedChatGone(page) {
-  await savedChatSettled(page, null, 'New chat left the chat kept in this browser')
+  await savedChatSettled(page, null, 'a chat is still kept in this browser')
 }
 
-/** Waits until this browser keeps a card that ended in `state`, so a reload brings it back as it ended. */
+/** Waits until this browser keeps a card that ended in `state`, so a session gone on with later shows how it ended. */
 export async function savedCardEnded(page, state) {
   await savedChatSettled(page, state, `this browser never kept a card that ended ${state}`)
 }
 
-/** Waits until this browser keeps a chat with an answer, so a reload brings it back. */
+/** Waits until this browser keeps a chat with an answer, as an earlier session. */
 export async function savedChatAnswered(page) {
   await savedChatSettled(page, 'answered', 'this browser never kept the answer')
 }
 
-/** Starts a new chat, unless the chat is empty, and waits until this browser keeps none, so the next flow opens on an empty chat. */
+/** Starts a new chat in the open chat, unless it is empty, so the next flow of a touch session that finds it open writes in an empty one. */
 export async function newChat(page, press) {
   const started = await page.$('[data-testid="chat-new"]')
-  if (started !== null) await press(started)
-  await savedChatGone(page)
+  if (started === null) return
+  await press(started)
+  await page.waitForSelector('[data-testid="chat-empty"]', { visible: true, timeout: 5_000 }).catch(() => {
+    throw new Error('New chat left the conversation on screen')
+  })
 }
 
 /** Closes the chat where it covers the page, below the width that docks it beside the page. */

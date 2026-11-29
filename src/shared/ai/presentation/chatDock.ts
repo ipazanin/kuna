@@ -36,12 +36,15 @@ const keptWidth = deviceChoice('kuna.chat-width', CHAT_DEFAULT_WIDTH, {
 export const CHAT_QUERY = 'chat'
 
 const open = ref(false)
+const openings = ref(0)
 const width = ref(keptWidth.read())
 const element = shallowRef<AskedElement | null>(null)
 const request = shallowRef<string | null>(null)
 
 /** Whether the panel shows. The shell's layout follows this, and the address in the pane. */
 export const chatOpen = readonly(open)
+/** How often a closed chat opened in this visit. Each opening is a new, empty session, which the chat begins once it shows. */
+export const chatOpenings = readonly(openings)
 /** The element the chat is about, or null. */
 export const chatElement = readonly(element)
 
@@ -70,19 +73,40 @@ export function chatWidthIn(asked: number, room: number): number | null {
   return room < CHAT_MIN_WIDTH ? null : Math.min(asked, room)
 }
 
-export function openChat(): void {
+/**
+ * The one way the chat opens. A closed chat opens on a new, empty session, about `about` or about nothing. An open chat
+ * keeps its conversation, and `about` takes the place of its element.
+ */
+function opened(about: AskedElement | null): void {
+  if (open.value) {
+    if (about !== null) element.value = about
+    return
+  }
+  openings.value += 1
+  element.value = about
   open.value = true
+}
+
+export function openChat(): void {
+  opened(null)
 }
 
 /** Opens the chat about `about`, in place of any element before. */
 export function openChatAbout(about: AskedElement): void {
-  element.value = about
-  open.value = true
+  opened(about)
 }
 
 /** Opens the chat and leaves `task` for it to send by itself, as a button that names a task does. */
 export function askChat(task: string): void {
   request.value = task
+  opened(null)
+}
+
+/**
+ * Shows the chat again as it was left, for the browser's Back and Forward, which return to a conversation rather than
+ * open one. An address with the chat in it that a new load lands on finds no conversation in memory, so it shows an empty one.
+ */
+export function returnToChat(): void {
   open.value = true
 }
 
@@ -112,8 +136,8 @@ export function useChatElement(
     ask: () => {
       const about = toValue(asked)
       if (about === null) return
-      openChatAbout(about)
       request.value = task
+      opened(about)
     },
     marked: computed(() => {
       const about = toValue(asked)

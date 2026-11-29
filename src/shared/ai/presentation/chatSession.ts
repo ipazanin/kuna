@@ -23,13 +23,13 @@ import { language } from '../../text/language'
 import type { ShownRefs } from '../domain/chatRefs'
 import { citationLabel } from './citationLabel'
 import type { ChatElementAbout } from '../domain/chatElement'
-import { forgetSavedChat, readSavedChat, saveChat } from '../application/savedChat'
-import type { ProposalState, SavedChat, SavedLine, SavedProposal } from '../application/savedChat'
+import { forgetSavedChats, saveChat } from '../application/savedChat'
+import type { ProposalState, SavedLine, SavedProposal } from '../application/savedChat'
 import { modelPort } from '../application/modelAccess'
 import { anonymiseOn, assistAllowed, modelOf } from '../application/assistSettings'
 import type { ProviderId, ProviderPreset } from '../domain/providerPresets'
 import type { KunaChat } from './chatApps'
-import { askChat, openChat, openChatAbout, removeChatElement } from './chatDock'
+import { askChat, chatOpenings, openChat, openChatAbout, removeChatElement } from './chatDock'
 import type { AskedElement } from './chatDock'
 import { imagePartOf } from './imagePartOf'
 import { anonymisingNow, costWords, providerInUse, resultLine } from './aiProvider'
@@ -103,7 +103,6 @@ interface Spent {
   any: boolean
 }
 
-/** The chat kept in memory for this visit: it follows the person across apps and goes with a reload. */
 /** How long one message may take, its rounds together, which also ends a stream that stalls. */
 const MOST_RUN_MILLISECONDS = 5 * 60_000
 /** The most messages the chat sends by itself, one after each card accepted that another card follows, before it waits for the person to write. */
@@ -112,13 +111,8 @@ const MOST_GOING_ON = 10
 const lines = reactive<ChatLine[]>([])
 const spent = reactive<Spent>({ dollars: 0, unknown: false, any: false })
 const status = shallowRef<'ready' | 'streaming'>('ready')
-/**
- * Whether a chat is going on: a message went in this visit. A card still open and an answer streaming come only from one,
- * as a restored chat's cards end, so a chat brought back from an earlier visit or a tag alone does not count.
- */
-const goingOn = shallowRef(false)
 
-/** A question not sent yet, which stays while the panel is closed and goes with a new chat. */
+/** A question not sent yet. It stays while the panel is closed and into the session the next opening begins, and goes with New chat and Clear. */
 export const chatDraft = shallowRef('')
 
 /** The files on the prompt as Kuna read them, in the order they were attached. */
@@ -134,7 +128,7 @@ let lastContext: string | null = null
 let lastElement: string | null = null
 /**
  * The provider and model `history` belongs to, since a provider's turns mean nothing to another and thinking blocks are
- * tied to the model. Null before the first message, when `history` holds at most a restored chat's text, which any provider reads.
+ * tied to the model. Null before the first message, while `history` is empty.
  */
 let chain: string | null = null
 let current: AbortController | null = null
@@ -158,6 +152,12 @@ const PERSON_WORD: PersonWord = language === 'hr' ? 'Osoba' : 'Person'
 /** The aliases and tokens of this chat, kept in this browser with it, and its refs, held in memory only. All go with the chat. */
 let pseudonyms = newPseudonyms(PERSON_WORD)
 let refs = chatRefs()
+
+/** The chat in memory is one session, which this browser keeps under a key of its own beside the earlier ones. */
+const newSessionKey = (): string => `chat-${crypto.randomUUID()}`
+let session = newSessionKey()
+/** The opening of the chat this session began with, so the next opening begins another. */
+let openedAs = chatOpenings.value
 
 function added(role: ChatLine['role'], text: string, note = false, at = Date.now()): ChatLine {
   nextId += 1
@@ -259,81 +259,12 @@ let lastKept: Promise<void> = Promise.resolve()
 
 /** Keeps the chat in this browser: what was said, how cards ended and the alias map, with no tool result and nothing to accept. */
 function keepChat(): void {
-  lastKept = saveChat({ lines: lines.map(savedLine), spent: { ...spent }, aliases: pseudonyms.aliasMap(), refsHandedOut: refs.handedOut() })
+  lastKept = saveChat(session, { lines: lines.map(savedLine), spent: { ...spent }, aliases: pseudonyms.aliasMap(), refsHandedOut: refs.handedOut() })
 }
 
 /** Resolves once the chat as it stands is written to this browser, so a reload keeps how each card ended. */
 export function chatKept(): Promise<void> {
   return lastKept
-}
-
-/** What a card shows after a reload: its outcome, as nothing is left to accept or undo. */
-function restoredState(state: ProposalState): ProposalState {
-  if (state === 'open') return 'ended'
-  return state === 'done' ? 'undo-ended' : state
-}
-
-/** What the model hears with the first message after a restore, as what it read before the reload is not sent again and new refs number on. */
-const RESTORED_CONTEXT = 'The page reloaded. Its cards can no longer be accepted, and the refs handed out before it no longer reach anything, so read again what you need.'
-
-/**
- * The messages a restored chat sends the model again: each one the model answered, with its answer, since the last change
- * of model, as the person sees it. A message that failed or that the person stopped never reached the model's turns, so it stays out.
- */
-function earlierTurns(saved: readonly SavedLine[]): readonly ModelTurn[] {
-  const since = saved.slice(saved.map((line) => line.note).lastIndexOf(true) + 1)
-  return since.flatMap((line, at): ModelTurn[] => {
-    const answer = since[at + 1]
-    if (line.role !== 'user' || answer?.role !== 'assistant' || answer.text === '' || answer.failure !== null || answer.stopped === true) return []
-    return [
-      { role: 'user', parts: [{ kind: 'text', text: line.text }] },
-      { role: 'earlier-answer', text: answer.text },
-    ]
-  })
-}
-
-/**
- * Shows the saved lines and takes back their alias map, so the model hears them again under the same aliases. New refs
- * number on from the old ones, and the amounts of an answer that held no stray figure count as known again.
- */
-function restored(saved: SavedChat): void {
-  for (const line of saved.lines) {
-    const shown = added(line.role, line.text, line.note, line.at)
-    shown.chips = [...line.chips]
-    shown.strayFigure = line.strayFigure
-    shown.failure = line.failure
-    shown.proposals = line.proposals.map((proposal) => ({
-      ...proposal,
-      checked: null,
-      state: restoredState(proposal.state),
-      reason: null,
-      warning: null,
-      undo: null,
-      readFiles: [...(proposal.readFiles ?? [])],
-      goesOn: false,
-    }))
-    shown.attachments = [...(line.attachments ?? [])]
-    shown.stopped = line.stopped === true
-    shown.byKuna = line.byKuna === true
-  }
-  pseudonyms = newPseudonyms(PERSON_WORD, saved.aliases)
-  refs = chatRefs(saved.refsHandedOut)
-  for (const answer of saved.lines.filter((line) => line.role === 'assistant' && !line.strayFigure)) refs.noteFiguresIn(answer.text)
-  history = earlierTurns(saved.lines)
-  outcomes.push(RESTORED_CONTEXT)
-  Object.assign(spent, saved.spent)
-}
-
-let restoring: Promise<void> | null = null
-/** A chat started over in this visit, so the saved one, which may still be read, never comes back into it. */
-let startedOver = false
-
-/** Brings back the last chat of this browser, once a visit, unless one was begun. The model hears the messages again but not what its tools read last time. */
-export function restoreChat(): Promise<void> {
-  restoring ??= readSavedChat().then((saved) => {
-    if (saved !== null && !startedOver && lines.length === 0) restored(saved)
-  })
-  return restoring
 }
 
 function heldProposal(id: string): ChatProposal | undefined {
@@ -503,7 +434,6 @@ function sentFiles(): readonly ChatAttachment[] {
 export async function sendChatMessage(message: string, where: ChatWhere, knowledge: () => Promise<Catalogue>, origin: MessageOrigin = 'person'): Promise<void> {
   const preset = providerInUse()
   if (promptPdfsRefused.value) return
-  goingOn.value = true
   if (origin === 'goOn') wentOnBySelf += 1
   else {
     wentOnBySelf = 0
@@ -601,8 +531,7 @@ export async function sendChatMessage(message: string, where: ChatWhere, knowled
       status.value = 'ready'
       line.chips.push(...heldChips)
       line.proposals.push(...heldProposals)
-      if (stoppedByPerson && line.text === '' && line.chips.length === 0 && line.sent.length === 0 && line.proposals.length === 0) lines.splice(lines.indexOf(line), 1)
-      else line.stopped = stoppedByPerson
+      if (stoppedByPerson) stopped(line)
       keepChat()
       if (goOnWaiting && !stoppedByPerson && line.failure === null) goOn()
       else {
@@ -625,13 +554,25 @@ export function stopChatMessage(): void {
   current?.abort()
 }
 
-/** Starts over: nothing of the chat stays in this page, and the saved chat does not come back in this visit. */
-export function clearChat(): void {
-  startedOver = true
-  goingOn.value = false
+/** An answer the person stopped keeps what came of it, and goes when nothing did. */
+function stopped(line: ChatLine): void {
+  if (line.text === '' && line.chips.length === 0 && line.sent.length === 0 && line.proposals.length === 0) lines.splice(lines.indexOf(line), 1)
+  else line.stopped = true
+}
+
+/**
+ * Ends the session in memory and begins a new, empty one under a key of its own. What the ended session said stays kept in
+ * this browser, with an answer still coming kept as one the person stopped.
+ */
+function startNewSession(): void {
   stoppedByPerson = true
-  current?.abort()
-  current = null
+  if (current !== null) {
+    current.abort()
+    current = null
+    stopped(lines.at(-1)!)
+    keepChat()
+  }
+  session = newSessionKey()
   status.value = 'ready'
   lines.splice(0)
   history = []
@@ -647,14 +588,25 @@ export function clearChat(): void {
   wentOnBySelf = 0
   goOnWaiting = false
   taskWaiting = null
-  void forgetSavedChat()
-  chatDraft.value = ''
   Object.assign(spent, { dollars: 0, unknown: false, any: false })
+}
+
+/** Begins a new, empty session when the chat opened since the one in memory began, as every opening of a closed chat does. */
+export function beginOpenedSession(): void {
+  if (chatOpenings.value === openedAs) return
+  openedAs = chatOpenings.value
+  startNewSession()
+}
+
+/** Forgets every chat this browser keeps, and the one in memory with them. */
+export function clearChat(): void {
+  startNewSession()
+  chatDraft.value = ''
+  void forgetSavedChats()
 }
 
 export const chatLines = readonly(lines)
 export const chatStatus = readonly(status)
-export const chatGoingOn = readonly(goingOn)
 
 /** What a chat starts with: files to read onto the prompt, the element it is about, and a task Kuna sends for the person. */
 export interface ChatStart {
@@ -664,17 +616,19 @@ export interface ChatStart {
 }
 
 /**
- * Opens the chat with what `start` gives. New chat always starts over. A page joins a chat going on, and otherwise starts
- * over as New chat does, which replaces the saved chat. The task goes through the same yes as a typed message once a file
- * is read, as only a ready file goes with a message, and not at all when every file was refused.
+ * Opens the chat with what `start` gives. New chat begins a new session in the open chat. A page joins the open chat, and
+ * a closed one opens on a new session, as every opening does. The earlier sessions stay kept. The task goes through the
+ * same yes as a typed message once a file is read, as only a ready file goes with a message, and not at all when every file was refused.
  */
 export async function startChatWith({ files = [], element = null, task = null }: ChatStart, from: 'new-chat' | 'page'): Promise<void> {
-  if (from === 'new-chat' || !goingOn.value) {
-    clearChat()
+  if (from === 'new-chat') {
+    startNewSession()
+    chatDraft.value = ''
     removeChatElement()
   }
   if (element === null) openChat()
   else openChatAbout(element)
+  beginOpenedSession()
   if (files.length > 0) await attachFiles(files)
   if (task !== null && (files.length === 0 || chatPromptFiles.value.some((file) => file.state === 'ready'))) askChat(task)
 }

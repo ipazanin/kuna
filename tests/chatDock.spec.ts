@@ -7,14 +7,19 @@ import {
   CHAT_DEFAULT_WIDTH,
   CHAT_MAX_WIDTH,
   CHAT_MIN_WIDTH,
+  askChat,
   chatElement,
   chatOpen,
+  chatOpenings,
   chatRequest,
   chatWidth,
   chatWidthIn,
   closeChat,
+  openChat,
+  openChatAbout,
   removeChatElement,
   resizeChat,
+  returnToChat,
   takeChatRequest,
   useChatElement,
 } from '../src/shared/ai/presentation/chatDock'
@@ -25,6 +30,49 @@ const RENT: AskedElement = { key: 'rent', label: 'Rent', about: { kind: 'record'
 beforeEach(() => {
   closeChat()
   removeChatElement()
+})
+
+describe('opening the chat', () => {
+  it('counts each way into a closed chat as an opening, which begins a new session', () => {
+    const before = chatOpenings.value
+    openChat()
+    closeChat()
+    openChatAbout(CASH)
+    closeChat()
+    askChat('Set up with the chat')
+    closeChat()
+    takeChatRequest()
+    useChatElement(RENT, 'row').ask()
+    expect(chatOpenings.value).toBe(before + 4)
+  })
+
+  it('leaves an open chat as it is, so a second press or an ask on the page counts no opening', () => {
+    openChat()
+    const opened = chatOpenings.value
+    openChat()
+    askChat('Set up with the chat')
+    takeChatRequest()
+    useChatElement(CASH, 'card').ask()
+    expect(chatOpenings.value).toBe(opened)
+    expect(chatElement.value).toEqual(CASH)
+  })
+
+  it('opens a closed chat about nothing unless the way in names an element, so an old tag never comes back', () => {
+    openChatAbout(CASH)
+    closeChat()
+    openChat()
+    expect(chatElement.value).toBeNull()
+  })
+
+  it("shows the chat again on the browser's Back and Forward without an opening, so the conversation left there stays", () => {
+    openChatAbout(CASH)
+    closeChat()
+    const opened = chatOpenings.value
+    returnToChat()
+    expect(chatOpen.value).toBe(true)
+    expect(chatOpenings.value).toBe(opened)
+    expect(chatElement.value).toEqual(CASH)
+  })
 })
 
 describe('asking the chat about one element', () => {

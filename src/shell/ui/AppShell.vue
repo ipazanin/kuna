@@ -5,7 +5,7 @@ import UButton from '@nuxt/ui/components/Button.vue'
 import USlideover from '@nuxt/ui/components/Slideover.vue'
 import UTooltip from '@nuxt/ui/components/Tooltip.vue'
 
-import { CHAT_QUERY, chatOpen, chatWidth, closeChat, openChat } from '../../shared/ai/presentation/chatDock'
+import { CHAT_QUERY, chatOpen, chatWidth, closeChat, openChat, returnToChat } from '../../shared/ai/presentation/chatDock'
 import { words as chatWords } from '../../shared/ai/presentation/words'
 import CompanyFooter from '../../shared/app/CompanyFooter.vue'
 import { words as sharedWords } from '../../shared/app/words'
@@ -145,12 +145,12 @@ useStickyBandPart(useTemplateRef<HTMLElement>('topBar'))
 
 /**
  * While the chat stands in the page's place it is a step in the browser's history, so Back closes it, and any link to a
- * screen does too. A dock stays through every move, since the page beside it changes and the chat goes on.
+ * screen does too. Back to that step shows the conversation left there. A dock stays through every move, since the page beside it changes and the chat goes on.
  */
 watch(
   () => route.query[CHAT_QUERY],
   (asked) => {
-    if (asked !== undefined) openChat()
+    if (asked !== undefined) returnToChat()
     else if (!docks.value) closeChat()
   },
   { immediate: true },

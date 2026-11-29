@@ -26,6 +26,7 @@ import { chatElement, chatRequest, closeChat, removeChatElement, takeChatRequest
 import {
   allowThisChat,
   attachFiles,
+  beginOpenedSession,
   chatAllowed,
   chatDraft,
   chatLines,
@@ -35,7 +36,6 @@ import {
   loadCatalogue,
   promptPdfsRefused,
   promptFileNotes,
-  restoreChat,
   sendChatFrom,
   sendChatMessage,
   sendTask,
@@ -74,9 +74,10 @@ const asking = ref<{ readonly message: string; readonly origin: MessageOrigin } 
 const readsHere = ref(false)
 const quickActions = ref<readonly AssistantQuickAction[]>([])
 
+// Before the panel takes the task a button left, so the task goes in the session that opening began.
+beginOpenedSession()
 provide(CHAT_APPS, [...props.apps, props.kuna])
 onMounted(() => {
-  void restoreChat()
   void loadCatalogue(props.apps, props.kuna)
   sendChatFrom(send)
 })

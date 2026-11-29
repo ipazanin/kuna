@@ -285,21 +285,22 @@ describe('the line about the saved chat', () => {
     return effectScope().run(() => useSavedChatLine())!
   }
 
-  it('shows Clear whenever a chat is saved, with no key kept, and says once it is cleared', async () => {
-    const { readSavedChat, saveChat } = await import('../src/shared/ai/application/savedChat')
-    await saveChat({ lines: [A_LINE], spent: NOTHING_SPENT })
+  it('shows Clear whenever a chat is saved, with no key kept, clears every one, and says once they are cleared', async () => {
+    const { saveChat, savedChats } = await import('../src/shared/ai/application/savedChat')
+    await saveChat('chat-earlier', { lines: [A_LINE], spent: NOTHING_SPENT })
+    await saveChat('chat-later', { lines: [A_LINE], spent: NOTHING_SPENT })
     const history = await line()
     await vi.waitFor(() => expect(history.shown.value).toBe(true))
 
     await history.clear()
-    await vi.waitFor(async () => expect(await readSavedChat()).toBeNull())
+    await vi.waitFor(async () => expect(await savedChats()).toEqual([]))
     expect(history.shown.value).toBe(true)
     expect(history.cleared.value).toBe(true)
   })
 
   it('hides when no chat is saved', async () => {
-    const { forgetSavedChat } = await import('../src/shared/ai/application/savedChat')
-    await forgetSavedChat()
+    const { forgetSavedChats } = await import('../src/shared/ai/application/savedChat')
+    await forgetSavedChats()
     const history = await line()
     await new Promise((resolve) => setTimeout(resolve, 20))
     expect(history.shown.value).toBe(false)

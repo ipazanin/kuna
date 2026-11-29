@@ -35,13 +35,11 @@ export interface RecordOfRef {
   readonly id: string
 }
 
-/** How many record refs of each kind and how many build-up refs a chat handed out, which a chat restored after a reload numbers on from. */
+/** How many record refs of each kind and how many build-up refs a chat handed out, which this browser keeps with the chat. */
 export interface RefsHandedOut {
   readonly records: Readonly<Record<string, number>>
   readonly buildUps: number
 }
-
-const NONE_HANDED_OUT: RefsHandedOut = { records: {}, buildUps: 0 }
 
 /**
  * The refs and the figures of one chat, held in memory only. A model names a record only by a ref it was handed and
@@ -62,13 +60,12 @@ export interface ChatRefs {
   noteAmount(cents: number): void
   noteRate(basisPoints: number): void
   /**
-   * The figures in a text Kuna wrote itself, such as a page of the catalogue, or in an answer from before a reload that held
-   * no stray figure. Never for a record's free text, which a stranger wrote.
+   * The figures in a text Kuna wrote itself, such as a page of the catalogue. Never for a record's free text, which a stranger wrote.
    */
   noteFiguresIn(text: string): void
   /** Whether an answer writes an amount or a rate no tool returned, or names a figure ref no tool gave. */
   holdsStrayFigure(answer: string): boolean
-  /** How many refs it handed out, so a chat restored after a reload never hands out a ref an earlier answer used for something else. */
+  /** How many refs it handed out, which this browser keeps with the chat. */
   handedOut(): RefsHandedOut
 }
 
@@ -76,11 +73,11 @@ export interface ChatRefs {
 const NOT_A_FIGURE = /(?<![\p{L}\p{N}])(?:(?:Person|Osoba) \d+|[A-Z]{2}•• ••••[A-Z0-9]{4}(?: #\d+)?|[a-z]+-\d+)(?![\p{L}\p{N}])|\[OIB\](?: #\d+)?/gu
 const FIGURE_REF = /\[(f\d+)\]/g
 
-export function chatRefs(numberedFrom: RefsHandedOut = NONE_HANDED_OUT): ChatRefs {
+export function chatRefs(): ChatRefs {
   const records = new Map<string, RecordOfRef>()
   const recordRefs = new Map<string, string>()
-  const counts = new Map<string, number>(Object.entries(numberedFrom.records))
-  let buildUpCount = numberedFrom.buildUps
+  const counts = new Map<string, number>()
+  let buildUpCount = 0
   const buildUps = new Map<string, ChatBuildUp>()
   const figures = new Map<string, ChatFigure>()
   const figureRefs = new Map<string, string>()

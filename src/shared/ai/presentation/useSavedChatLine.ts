@@ -1,13 +1,13 @@
 import { computed, ref } from 'vue'
 
-import { readSavedChat } from '../application/savedChat'
+import { savedChats } from '../application/savedChat'
 
-/** The Assistant card's line about the chat kept in this browser. It shows whenever a chat is saved, with or without a key, and stays to say it was cleared. */
+/** The Assistant card's line about the chats kept in this browser. It shows whenever one is saved, with or without a key, and stays to say it was cleared. */
 export function useSavedChatLine() {
   const saved = ref(false)
   const cleared = ref(false)
-  void readSavedChat().then((chat) => {
-    saved.value = chat !== null
+  void savedChats().then((chats) => {
+    saved.value = chats.length > 0
   })
 
   /** Through the chat's own code, loaded only now, so the first load holds none of it. */

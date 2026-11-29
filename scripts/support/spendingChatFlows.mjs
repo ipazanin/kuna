@@ -10,20 +10,7 @@ import { layoutOf, SIDEBAR_WIDTH } from '../../src/shell/ui/sidebarLayout.ts'
 import { en as spendingAppEnglish, hr as spendingAppCroatian } from '../../src/apps/spending/words.ts'
 import { en as spendingAssistantEnglish, hr as spendingAssistantCroatian } from '../../src/apps/spending/assistant/words.ts'
 import { en as spendingReceiptDomainEnglish, hr as spendingReceiptDomainCroatian } from '../../src/apps/spending/receipts/domain/words.ts'
-import {
-  acceptLooksReady,
-  allowIfAsked,
-  forgetAssist,
-  giveThePageBack,
-  keepAiKey,
-  newChat,
-  openChat,
-  panelSettled,
-  savedCardEnded,
-  savedChatAnswered,
-  savedChatGone,
-  sendInChat,
-} from './chatFlows.mjs'
+import { acceptLooksReady, allowIfAsked, forgetAssist, giveThePageBack, keepAiKey, newChat, openChat, panelSettled, savedCardEnded, savedChatAnswered, sendInChat } from './chatFlows.mjs'
 import { delay, pressSelector } from './pressing.mjs'
 import { scrollbarGutter, shellRoom } from './shellFlows.mjs'
 import { ASSIST_WORDS, CHAT_CONSENT, SCREEN_WORDS, SPENDING_ENTRY_DIALOG, attachToChat, dialogGone, dismissToasts, elementSays, shootAt, toast } from './flowHelpers.mjs'
@@ -190,18 +177,19 @@ export function chatPanelFlowIn(language) {
           throw new Error('a link left the pane over the screen it opened')
         })
         await inspect?.('the screen a link opened from the pane')
-        await pressSelector(page, press, '[data-testid="chat-open"]')
-        await page.waitForSelector('[data-testid="chat-panel"]', { visible: true, timeout: 5_000 })
         await page.goBack()
-        await page.waitForSelector('[data-testid="chat-panel"]', { hidden: true, timeout: 5_000 }).catch(() => {
-          throw new Error('Back did not close the pane')
+        await page.waitForSelector('[data-testid="chat-panel"]', { visible: true, timeout: 5_000 }).catch(() => {
+          throw new Error('Back did not bring the pane back')
         })
-        await pressSelector(page, press, '[data-testid="chat-open"]')
       }
       await elementSays(page, '[data-testid="chat-question"]', [language === 'en' ? 'And the rules?' : 'A pravila?'], 'the chat did not stay in memory')
-      await pressSelector(page, press, '[data-testid="chat-new"]')
-      await page.waitForSelector('[data-testid="chat-empty"]', { visible: true, timeout: 5_000 })
-      await savedChatGone(page)
+      await pressSelector(page, press, '[data-testid="chat-close"]')
+      await page.waitForSelector('[data-testid="chat-panel"]', { hidden: true, timeout: 5_000 })
+      await pressSelector(page, press, '[data-testid="chat-open"]')
+      await page.waitForSelector('[data-testid="chat-empty"]', { visible: true, timeout: 5_000 }).catch(() => {
+        throw new Error('the chat opened on the conversation before, not on a new session')
+      })
+      await savedChatAnswered(page)
       await pressSelector(page, press, '[data-testid="chat-close"]')
       await page.waitForSelector('[data-testid="chat-panel"]', { hidden: true, timeout: 5_000 })
     } finally {
@@ -341,7 +329,6 @@ export function chatReadFlowIn(language) {
       await inspect?.('a read from the home under the one yes')
 
       await startOver()
-      await savedChatGone(page)
       await page.evaluate(() => localStorage.setItem('kuna.assist-anonymise', 'anthropic'))
       await page.evaluate(() => {
         window.location.hash = '#/spending'
@@ -364,7 +351,6 @@ export function chatReadFlowIn(language) {
       if (!open.includes(PERSON_PAYEE)) throw new Error(`with Anonymise off the name did not go as written: ${open.slice(0, 300)}`)
       if (open.includes('HR1210010051863000160') || !open.includes('HR•• ••••0160')) throw new Error('with Anonymise off the IBAN did not go masked')
       await startOver()
-      await savedChatGone(page)
     } finally {
       await forgetAssist(page)
     }
@@ -373,7 +359,7 @@ export function chatReadFlowIn(language) {
 
 /**
  * A proposal from a quick action: the card shows what would change and writes nothing, Accept is one write with Undo, and
- * a reload leaves the outcome and aliases with no note, as the chat goes on with the assistant still seeing the messages.
+ * this browser keeps how it ended, while the chat a reload opens is a new, empty session.
  */
 export function chatProposeFlowIn(language) {
   const words = ASSIST_WORDS[language]
@@ -411,12 +397,13 @@ export function chatProposeFlowIn(language) {
       await savedCardEnded(page, 'undone')
 
       await page.reload({ waitUntil: 'networkidle0' })
-      if ((await page.$('[data-testid="chat-panel"]')) === null) await pressSelector(page, press, '[data-testid="chat-open"]')
-      await elementSays(page, '[data-testid="chat-proposal-over"]', [words.proposal.undone], 'a reloaded card does not say how it ended')
-      if (await page.$('[data-testid="chat-note"]')) throw new Error('a reloaded chat shows a note, though the assistant still sees its messages')
-      if (await page.$('[data-testid="chat-proposal-accept"], [data-testid="chat-proposal-undo"]')) throw new Error('a reloaded card can still write')
-      await inspect?.('a chat after a reload')
-      await shoot('chat-restored')
+      await openChat(page, press)
+      await page.waitForSelector('[data-testid="chat-empty"]', { visible: true, timeout: 5_000 }).catch(() => {
+        throw new Error('after a reload the chat opened on the chat before, not on a new session')
+      })
+      if (await page.$('[data-testid="chat-proposal"]')) throw new Error('a card of the chat before shows in the new session')
+      await savedCardEnded(page, 'undone')
+      await inspect?.('the new session after a reload')
       await newChat(page, press)
       await page.waitForSelector('[data-testid="chat-empty"]', { visible: true, timeout: 5_000 }).catch(() => {
         throw new Error('New chat did not empty the chat')
@@ -744,8 +731,8 @@ async function chatShowsQuestion(page, question) {
 
 /**
  * On the receipts set's Entries with a made-up key kept: Add a receipt opens a menu, and its Read the photo in the chat opens
- * the rear camera's file picker. With no chat going on, as after a reload that brought back an earlier one, the photo starts
- * a new chat, and with `joins` it joins the chat going on, keeping its question. Once the photo is read the chat sends the
+ * the rear camera's file picker. After a reload, or with `joins` where the chat must close to show the page, the photo
+ * starts a new session, and with `joins` where the chat docks beside the page it joins the open chat, keeping its question. Once the photo is read the chat sends the
  * receipt's task for the person, through the yes, and proposes the Pet food category alone. Asked again once that is
  * accepted, it proposes the receipt card that splits the Corner market payment and says the photo stays on Drive after Undo.
  * With `accept`, Accept splits the row and Undo takes it back.
@@ -761,10 +748,11 @@ export function chatReceiptFlowIn(language, photos, { accept = false, joins = fa
     try {
       await keepAiKey(page)
       await earlierQuestion(page, press, earlier)
-      if (joins) {
+      const joining = joins && (await page.evaluate(() => document.querySelector('[data-chat-place="dock"]') !== null))
+      if (joins && !joining) {
         await pressSelector(page, press, '[data-testid="chat-close"]')
         await page.waitForFunction(() => !document.querySelector('[data-testid="chat-panel"]'), { timeout: 5_000 })
-      } else {
+      } else if (!joins) {
         await page.reload({ waitUntil: 'networkidle0' })
         await giveThePageBack(page, press)
       }
@@ -789,7 +777,7 @@ export function chatReceiptFlowIn(language, photos, { accept = false, joins = fa
         .catch(() => {
           throw new Error('the chat did not send the receipt task once the photo was read')
         })
-      if ((await chatShowsQuestion(page, earlier)) !== joins) throw new Error(joins ? 'the photo did not join the chat going on' : 'the photo landed in the chat of an earlier visit')
+      if ((await chatShowsQuestion(page, earlier)) !== joining) throw new Error(joining ? 'the photo did not join the open chat' : 'the photo landed in the chat before, not in a new session')
       if (!accept && !joins) {
         await panelSettled(page)
         await inspect?.('the receipt photo starting a new chat')
@@ -798,7 +786,7 @@ export function chatReceiptFlowIn(language, photos, { accept = false, joins = fa
 
       await allowIfAsked(page, press)
       const category = await newestCard(page, 1, 'the chat proposed no category card')
-      await page.waitForFunction((answers) => document.querySelectorAll('[data-testid="chat-answer"]').length >= answers, { timeout: 15_000 }, joins ? 2 : 1)
+      await page.waitForFunction((answers) => document.querySelectorAll('[data-testid="chat-answer"]').length >= answers, { timeout: 15_000 }, joining ? 2 : 1)
       if (!(await category.evaluate((card, name) => card.textContent?.includes(name) ?? false, petFood))) throw new Error(`the first card does not add ${petFood}`)
       if (!(await chatShowsQuestion(page, task))) throw new Error('the receipt task is not on the chat as a message Kuna sent')
       if (joins) {

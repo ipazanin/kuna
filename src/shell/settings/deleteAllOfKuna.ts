@@ -59,8 +59,8 @@ export async function forgetBrowserSettings(fileOnDrive: boolean): Promise<void>
   forgetAssistChoices()
   switchAutoSync(true)
   if (!fileOnDrive) forgetGoogleSignIn()
-  const { forgetSavedChat } = await import('../../shared/ai/application/savedChat')
-  await forgetSavedChat()
+  const { forgetSavedChats } = await import('../../shared/ai/application/savedChat')
+  await forgetSavedChats()
 }
 
 function messageOf(failure: unknown): string {

@@ -32,7 +32,8 @@ const {
   promptFilesCost,
   removePromptFile,
   shownRefs,
-  chatGoingOn,
+  beginOpenedSession,
+  chatDraft,
   chatLines,
   chatSpent,
   chatStatus,
@@ -49,7 +50,7 @@ const {
 const { allowAssist, assistAllowed, pickProvider, pickModel, switchAnonymise } = await import('../src/shared/ai/application/assistSettings')
 const { words } = await import('../src/shared/ai/presentation/words')
 const { providerInUse } = await import('../src/shared/ai/presentation/aiProvider')
-const { chatElement, chatOpen, chatRequest, closeChat, openChatAbout, removeChatElement, takeChatRequest } = await import('../src/shared/ai/presentation/chatDock')
+const { askChat, chatElement, chatOpen, chatRequest, closeChat, openChat, openChatAbout, removeChatElement, takeChatRequest } = await import('../src/shared/ai/presentation/chatDock')
 
 const CATALOGUE: Catalogue = {
   system: 'Be Kuna.',
@@ -772,19 +773,47 @@ describe('starting a chat with files, a tag and a task', () => {
     allowThisChat('anthropic')
   })
 
-  it('counts a chat as going on once a message goes in this visit, and not after New chat', async () => {
-    port.current = scripted([answer('One')])
-    expect(chatGoingOn.value).toBe(false)
-    await sendChatMessage('First', CONTEXT, knowledge)
-    expect(chatGoingOn.value).toBe(true)
-    await startChatWith({}, 'new-chat')
-    expect(chatGoingOn.value).toBe(false)
-    expect(chatLines).toEqual([])
+  it('begins a new, empty session on each way into a closed chat, and leaves an open one as it is', async () => {
+    port.current = scripted([answer('One'), answer('Two'), answer('Three')])
+    const opened = async (open: () => void): Promise<readonly string[]> => {
+      closeChat()
+      open()
+      beginOpenedSession()
+      const shown = chatLines.map((line) => line.text)
+      await sendChatMessage('Asked', CONTEXT, knowledge)
+      return shown
+    }
+
+    expect(await opened(openChat)).toEqual([])
+    expect(await opened(() => openChatAbout(ROW))).toEqual([])
+    expect(chatElement.value).toEqual(ROW)
+    expect(await opened(() => askChat(READ_IT))).toEqual([])
+    expect(chatElement.value).toBeNull()
+
+    openChat()
+    openChatAbout(ROW)
+    beginOpenedSession()
+    expect(chatLines.map((line) => line.text)).toEqual(['Asked', 'Three'])
+    expect(chatElement.value).toEqual(ROW)
   })
 
-  it('starts a new chat for a photo from a page while none is going on, dropping a tag and a file put there alone', async () => {
+  it('keeps a question not sent yet into the session the next opening begins, and drops it on New chat', async () => {
+    openChat()
+    beginOpenedSession()
+    chatDraft.value = 'half'
+    closeChat()
+    openChat()
+    beginOpenedSession()
+    expect(chatDraft.value).toBe('half')
+
+    await startChatWith({}, 'new-chat')
+    expect(chatDraft.value).toBe('')
+  })
+
+  it('starts a new session for a photo from a page while the chat is closed, dropping a tag and a file left there', async () => {
     openChatAbout(ROW)
     await attachFiles([picked('october.csv', new TextEncoder().encode('date,amount\n2026-10-01,-12.00'), 'text/csv')])
+    closeChat()
 
     await startChatWith({ files: [PHOTO()], task: READ_IT }, 'page')
 
@@ -794,11 +823,11 @@ describe('starting a chat with files, a tag and a task', () => {
     expect(chatRequest.value).toBe(READ_IT)
   })
 
-  it('joins a chat going on with a photo from a page, keeping what was said and the tag', async () => {
+  it('joins the open chat with a photo from a page, keeping what was said and the tag', async () => {
     port.current = scripted([answer('One')])
-    await sendChatMessage('First', CONTEXT, knowledge)
     openChatAbout(ROW)
-    closeChat()
+    beginOpenedSession()
+    await sendChatMessage('First', CONTEXT, knowledge)
 
     await startChatWith({ files: [PHOTO()], task: READ_IT }, 'page')
 
@@ -808,14 +837,14 @@ describe('starting a chat with files, a tag and a task', () => {
     expect(chatRequest.value).toBe(READ_IT)
   })
 
-  it('joins the closed chat that holds an open card, which stays open', async () => {
+  it('opens a closed chat that holds an open card on a new session, as every way in does', async () => {
     port.current = scripted([lookup('propose_changes', { app: 'spending', title: 'Fetch prices', steps: [{ op: 'fetch', input: '{}', as: null }], next: false }), answer('Card shown.')])
     await sendChatMessage('Fetch', CONTEXT, async () => ({ ...CATALOGUE, proposers: new Map([['spending', FETCH]]) }))
     closeChat()
 
     await startChatWith({ files: [PHOTO()], task: READ_IT }, 'page')
 
-    expect(chatLines.at(-1)!.proposals.map((card) => card.state)).toEqual(['open'])
+    expect(chatLines).toEqual([])
     expect(chatPromptFiles.value.map((file) => file.name)).toEqual(['receipt.jpg'])
   })
 

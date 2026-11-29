@@ -38,8 +38,6 @@ export interface AliasMap {
   readonly persons: readonly PersonPseudonym[]
 }
 
-const NO_ALIASES: AliasMap = { identifiers: [], persons: [] }
-
 /** The tokens and aliases one conversation hands out, so the same identifier or person always reads the same and can be read back. */
 export interface Pseudonyms {
   /** Gives each name an alias, unless it has one or cannot be matched. Aliases follow the order names are first known. */
@@ -74,12 +72,11 @@ function escaped(token: string): string {
 }
 
 /**
- * The pseudonyms of one conversation, whose people go out as `Person 1` or, on a Croatian screen, `Osoba 1`. A chat
- * brought back after a reload passes its map, so each alias still stands for the same person or identifier.
+ * The pseudonyms of one conversation, whose people go out as `Person 1` or, on a Croatian screen, `Osoba 1`.
  */
-export function newPseudonyms(personWord: PersonWord = 'Person', kept: AliasMap = NO_ALIASES): Pseudonyms {
-  const identifiers: IdentifierPseudonym[] = [...kept.identifiers]
-  const persons: PersonPseudonym[] = kept.persons.map((person) => ({ ...person, spellings: [...person.spellings] }))
+export function newPseudonyms(personWord: PersonWord = 'Person'): Pseudonyms {
+  const identifiers: IdentifierPseudonym[] = []
+  const persons: PersonPseudonym[] = []
 
   /**
    * The token an IBAN or an OIB already has, or a new one shaped like its mask, with ` #2` and on when another identifier
