@@ -52,7 +52,6 @@
     "src/apps/company/rules/presentation/RuleCoverage.vue",
     "src/apps/company/rules/presentation/RuleForm.vue",
     "src/apps/company/settings/presentation/AccountsEditor.vue",
-    "src/apps/company/settings/presentation/FactTabEditor.vue",
     "src/apps/company/spending/presentation/BreakdownPanel.vue",
     "src/apps/company/spending/presentation/CostByCategory.vue",
     "src/apps/company/spending/presentation/MonthStrip.vue",
@@ -60,6 +59,7 @@
     "src/apps/company/transactions/presentation/CategoryChip.vue",
     "src/apps/company/transactions/presentation/SessionChanges.vue",
     "src/apps/company/transactions/presentation/TransactionCards.vue",
+    "src/apps/company/workbook/presentation/FactTabEditor.vue",
     "src/shared/storage/presentation/BooksFileCard.vue",
     "src/shared/ui/AppCard.vue",
     "src/shared/ui/ChartLegend.vue",
@@ -84,7 +84,7 @@
     "src/apps/company/packs/hr-doo/ruleset/presentation/RuleDetail.vue",
     "src/apps/company/packs/hr-doo/ruleset/presentation/RuleTable.vue",
     "src/apps/company/settings/presentation/AccountsEditor.vue",
-    "src/apps/company/settings/presentation/FactTabEditor.vue"
+    "src/apps/company/workbook/presentation/FactTabEditor.vue"
   ],
   "formatting": [
     "src/apps/company/billingPlan/domain/fillRestOfYear.ts",

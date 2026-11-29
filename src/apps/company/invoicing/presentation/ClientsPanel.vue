@@ -2,17 +2,22 @@
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 
+import { NO_RECORDS } from '../../../../shared/storage/domain/recordsRead'
+import { useRecordWrites } from '../../../../shared/storage/presentation/useRecordWrites'
 import { plural } from '../../../../shared/text/translation'
 import AppCard from '../../../../shared/ui/AppCard.vue'
 import { planItemsOf } from '../../billingPlan/domain/planItems'
 import { CLIENT_WRITES } from '../application/clientWrites'
-import { CLIENT_COLUMNS } from '../../settings/presentation/factTabColumns'
-import FactTabCard from '../../settings/presentation/FactTabCard.vue'
-import { useSettingsSave } from '../../settings/presentation/useSettingsSave'
+import { setSettings } from '../../settings/application/settingWrites'
+import { useSettings } from '../../settings/application/useSettings'
+import { changedSettings } from '../../settings/domain/settings'
+import type { Settings } from '../../settings/domain/settings'
+import FactTabCard from '../../workbook/presentation/FactTabCard.vue'
 import { useWorkbook } from '../../workbook/application/workbookStore'
 import { clientOfFields, readClients } from '../../workbook/domain/clientsReading'
 import type { ClientRecord } from '../../workbook/domain/clientsReading'
 import { REQUIRED_ISSUER } from '../domain/invoiceDocument'
+import { CLIENT_COLUMNS } from './clientColumns'
 import ClientDialog from './ClientDialog.vue'
 import InvoicingTermsForm from './InvoicingTermsForm.vue'
 import { words } from './words'
@@ -23,9 +28,19 @@ defineProps<{
   linked: boolean
 }>()
 
-const { state } = useWorkbook()
+const workbook = useWorkbook()
+const { state } = workbook
 const route = useRoute()
-const { settings, saving, refused, save } = useSettingsSave()
+const settings = useSettings()
+const writes = useRecordWrites(workbook)
+const saving = computed(() => writes.saving('save'))
+const refused = writes.refused
+
+/** Writes the terms the form changed, each key checked against the value the app read for it. */
+async function saveTerms(next: Settings): Promise<void> {
+  const changes = changedSettings(settings.value, next)
+  await writes.write(words.clients.termsSaved, (unit) => setSettings(unit, state.records?.settings ?? NO_RECORDS, changes), { failedTitle: words.clients.termsNotSaved })
+}
 
 const opened = ref('')
 const dialogOpen = ref(false)
@@ -78,7 +93,7 @@ const termsSummary = computed(() => {
       data-testid="invoicing-terms-card"
     >
       <div class="px-4 pt-4 pb-4 sm:px-5 sm:pb-5">
-        <InvoicingTermsForm :settings="settings" :saving="saving" :refused="refused" :clients="state.workbook?.clients ?? []" :billing-items="billingItems" @save="save" />
+        <InvoicingTermsForm :settings="settings" :saving="saving" :refused="refused" :clients="state.workbook?.clients ?? []" :billing-items="billingItems" @save="saveTerms" />
       </div>
     </AppCard>
   </div>

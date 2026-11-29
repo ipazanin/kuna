@@ -1,4 +1,4 @@
-import type { ChoiceItem, EditorColumn } from '../../../settings/presentation/factTabColumns'
+import type { ChoiceItem, EditorColumn } from '../../../workbook/presentation/factTabColumns'
 import type { DraftFieldKind, FieldReader } from '../../../workbook/domain/recordDrafts'
 import { ASSET_GROUPS } from '../domain/assets/assets'
 import { GRANT_RELEASES } from '../domain/grants/grants'

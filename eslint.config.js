@@ -119,10 +119,10 @@ const cutSelectTriggers = [
 // data-testid, its v-model or its first row's words. tests/optionalSelectsLint.spec.ts fails on an entry the rule no longer finds.
 export const optionalSelectsAllowed = {
   'src/apps/company/imports/presentation/ImportPanel.vue': { 'recipe-choice': 'An import reads with one saved recipe, and Write a recipe starts a new one.' },
-  'src/apps/company/settings/presentation/FactTabEditor.vue': {
+  'src/apps/company/transactions/presentation/TransactionsScreen.vue': { 'words.groupings.none': 'No grouping is a real way to show the rows.' },
+  'src/apps/company/workbook/presentation/FactTabEditor.vue': {
     "draft.fields[column.name] ?? ''": 'A column with no blank label must hold a value, and the reasons under the row name it while empty.',
   },
-  'src/apps/company/transactions/presentation/TransactionsScreen.vue': { 'words.groupings.none': 'No grouping is a real way to show the rows.' },
   'src/apps/investments/performance/presentation/PeriodPanel.vue': { 'performance-year': 'It picks the period on view, and the period buttons beside it leave the year.' },
   'src/apps/loans/bankLoans/presentation/WhatIfPanel.vue': { 'what-if-due': 'A try-out needs a due to start from and saves nothing.' },
   'src/apps/spending/links/presentation/EntryLinkField.vue': { 'spending-entry-link-target': 'It picks what the Link button links, not a field the entry keeps.' },

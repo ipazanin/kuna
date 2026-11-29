@@ -20,8 +20,6 @@ export interface SettingsSave {
   readonly saving: Readonly<Ref<boolean>>
   /** The file takes no changes. */
   readonly refused: Readonly<Ref<boolean>>
-  /** Writes the settings a form changed. */
-  save(next: Settings): Promise<void>
   /**
    * Writes what Settings, General changed, core's keys and the pack's facts. A change that switches
    * on a step needing more Google access asks for it in the same tap and syncs. Call it from a click handler.
@@ -50,9 +48,6 @@ export function useSettingsSave(): SettingsSave {
     facts,
     saving: computed(() => writes.saving('save')),
     refused: writes.refused,
-    async save(next) {
-      await write(changedSettings(settings.value, next))
-    },
     async saveGeneral(next, nextFacts) {
       const pack = installedPack()
       const packChanges = pack.workbook === null ? [] : changedPackSettings(pack.workbook.settings, facts.value, nextFacts)

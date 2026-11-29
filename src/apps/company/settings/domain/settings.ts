@@ -18,10 +18,7 @@ import type { StoredField } from '../../../../shared/storage/domain/storedFields
 import { sharedKeys } from '../../../../shared/storage/domain/sharedKeys'
 import { ANY_VALUE, settingCodec } from '../../../../shared/storage/domain/settingRows'
 import type { SettingChecks, SettingRow, SettingValueCheck } from '../../../../shared/storage/domain/settingRows'
-import { DEFAULT_FILE_PATH, filePathProblem } from '../../invoicing/domain/invoiceFiling'
-import { DEFAULT_MAIL_BODY, DEFAULT_MAIL_SUBJECT, mailTemplateProblem } from '../../invoicing/domain/invoiceMail'
-import { DEFAULT_NUMBER_PATTERN, numberPatternProblem } from '../../invoicing/domain/invoiceNumber'
-import type { PatternProblem } from '../../invoicing/domain/templateTokens'
+import { DEFAULT_INVOICE_PATTERNS, invoicePatternProblem } from '../../invoicing/domain/invoiceTerms'
 import { words as invoicingWords } from '../../invoicing/domain/words'
 import { mailAddressesFault, mailAddressesOf, mailPhraseFault } from '../../../../shared/mail/domain/mailSource'
 import type { MailSearchFault } from '../../../../shared/mail/domain/mailSource'
@@ -186,11 +183,11 @@ export const DEFAULT_SETTINGS: Settings = {
     issueTime: '',
     signatory: '',
     signatoryTitle: '',
-    numberPattern: DEFAULT_NUMBER_PATTERN,
+    numberPattern: DEFAULT_INVOICE_PATTERNS.numberPattern,
     folderId: '',
-    filePath: DEFAULT_FILE_PATH,
-    mailSubject: DEFAULT_MAIL_SUBJECT,
-    mailBody: DEFAULT_MAIL_BODY,
+    filePath: DEFAULT_INVOICE_PATTERNS.filePath,
+    mailSubject: DEFAULT_INVOICE_PATTERNS.mailSubject,
+    mailBody: DEFAULT_INVOICE_PATTERNS.mailBody,
     reverseChargeNote: DEFAULT_REVERSE_CHARGE_NOTE,
   },
   statementsMail: true,
@@ -365,19 +362,15 @@ function invoicingProblem(field: InvoicingField, value: string): string | null {
     case 'oib':
       return value === '' || isValidOib(value) ? null : words.terms.notAnOib(value)
     case 'numberPattern':
-      return patternInWords(numberPatternProblem(value))
     case 'filePath':
-      return patternInWords(filePathProblem(value))
     case 'mailSubject':
-    case 'mailBody':
-      return patternInWords(mailTemplateProblem(value))
+    case 'mailBody': {
+      const problem = invoicePatternProblem(field, value)
+      return problem === null ? null : invoicingWords.patternProblem(problem)
+    }
     default:
       return null
   }
-}
-
-function patternInWords(problem: PatternProblem | null): string | null {
-  return problem === null ? null : invoicingWords.patternProblem(problem)
 }
 
 function invoicingDefinition(key: string, field: InvoicingField, note: string): SettingDefinition<Settings> {
@@ -414,11 +407,19 @@ const INVOICING_DEFINITIONS: readonly SettingDefinition<Settings>[] = [
   invoicingDefinition(
     'invoice_number_pattern',
     'numberPattern',
-    `How invoice numbers are written: {n} is the sequence, which restarts each year, {yy} and {yyyy} the year. Blank means ${DEFAULT_NUMBER_PATTERN}.`,
+    `How invoice numbers are written: {n} is the sequence, which restarts each year, {yy} and {yyyy} the year. Blank means ${DEFAULT_INVOICE_PATTERNS.numberPattern}.`,
   ),
   invoicingDefinition('invoice_folder_id', 'folderId', 'The Google Drive folder invoices are filed under, as the app’s folder picker sets it. Optional.'),
-  invoicingDefinition('invoice_file_path', 'filePath', `Where under that folder each invoice is filed, with {yyyy}, {yy}, {mm}, {client} and {number}. Blank means ${DEFAULT_FILE_PATH}.`),
-  invoicingDefinition('invoice_mail_subject', 'mailSubject', `The subject of the invoice mail, with {month}, {number}, {client}, {company} and {signatory}. Blank means ${DEFAULT_MAIL_SUBJECT}.`),
+  invoicingDefinition(
+    'invoice_file_path',
+    'filePath',
+    `Where under that folder each invoice is filed, with {yyyy}, {yy}, {mm}, {client} and {number}. Blank means ${DEFAULT_INVOICE_PATTERNS.filePath}.`,
+  ),
+  invoicingDefinition(
+    'invoice_mail_subject',
+    'mailSubject',
+    `The subject of the invoice mail, with {month}, {number}, {client}, {company} and {signatory}. Blank means ${DEFAULT_INVOICE_PATTERNS.mailSubject}.`,
+  ),
   invoicingDefinition('invoice_mail_body', 'mailBody', 'The text of the invoice mail, with the same words in braces as the subject. Blank means a short note signed by the signatory.'),
   invoicingDefinition('invoice_reverse_charge_note', 'reverseChargeNote', 'The note a reverse-charge invoice prints under its totals. Blank means the Croatian VAT law’s Article 17 note.'),
 ]

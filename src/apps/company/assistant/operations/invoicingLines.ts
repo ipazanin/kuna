@@ -3,7 +3,7 @@ import { lineWithItems } from '../../invoicing/domain/invoiceLines'
 import { words as billingWords } from '../../billingPlan/presentation/words'
 import { words as receivablesWords } from '../../receivables/presentation/words'
 import { moneyFormatOf } from '../../settings/domain/settings'
-import { words as settingsWords } from '../../settings/presentation/words'
+import { words as invoicingWords } from '../../invoicing/presentation/words'
 import type { BillingItem } from '../../workbook/domain/billingPlan'
 import type { ClientRecord } from '../../workbook/domain/clientsReading'
 import { BILLING_RECORDS, CLIENT_RECORDS, INVOICE_RECORDS } from '../../workbook/domain/coreKinds'
@@ -29,9 +29,9 @@ const FIELD_NAMES: Readonly<Record<CardField<CardRecord, (typeof KEPT_FIELDS)[nu
   due: receivablesWords.dialog.due,
   date: billingWords.dialog.billableFrom,
   description: billingWords.dialog.description,
-  slug: settingsWords.clientColumns.client,
-  name: settingsWords.clientColumns.name,
-  ibans: settingsWords.clientColumns.iban,
+  slug: invoicingWords.clientColumns.client,
+  name: invoicingWords.clientColumns.name,
+  ibans: invoicingWords.clientColumns.iban,
   ...words.fields,
 }
 

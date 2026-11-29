@@ -468,7 +468,7 @@ describe('invoicing and billing in Croatian', () => {
   })
 
   it('names a tab editor’s rows in the nominative, with the adjective of the noun’s gender', async () => {
-    const { words } = await inCroatian(() => import('../src/apps/company/settings/presentation/words'))
+    const { words } = await inCroatian(() => import('../src/apps/company/workbook/presentation/words'))
     const { CLIENT_RECORDS } = await import('../src/apps/company/workbook/domain/coreKinds')
     const { ASSET_RECORDS, GRANT_RECORDS } = await import('../src/apps/company/packs/hr-doo/domain/hrDooKinds')
 

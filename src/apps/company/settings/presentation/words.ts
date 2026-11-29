@@ -1,7 +1,4 @@
-import type { RecordNoun } from '../../../../shared/storage/domain/recordKind'
-import { agreeing } from '../../../../shared/storage/domain/words'
 import { language } from '../../../../shared/text/language'
-import { plural } from '../../../../shared/text/translation'
 import type { EnglishForms, Translation } from '../../../../shared/text/translation'
 import { en as settingsEn, hr as settingsHr } from '../domain/words'
 import { en as editorEn, hr as editorHr } from '../../workbook/presentation/words'
@@ -11,7 +8,6 @@ import type { AccountFieldProblem } from '../domain/accountDrafts'
 
 // Croatian addresses the reader as vi, written lowercase inside a sentence. Buttons take the short imperative: Spremi, Poništi, Obriši.
 // A category is kategorija, a family grupa and a bucket skupina. A role keeps its name as the tab stores it, and a bucket takes its Croatian name in quotes.
-// A row of a tab is redak. A tab editor's buttons name the kind in the nominative, as in Novi klijent, since Croatian cannot put every noun in the accusative from its forms.
 
 /** A field problem of the accounts editor in one language's words. */
 function accountFieldIn(said: typeof en.fields, draftField: (problem: DraftFieldProblem) => string, currencyFault: (fault: CurrencyFault) => string, problem: AccountFieldProblem): string {
@@ -126,31 +122,6 @@ export const en = {
     keepOnDrive: 'Keep on Google Drive',
   },
   tabNames: { general: 'General', accounts: 'Accounts', assistant: 'Assistant' },
-  /** A card that edits one kind a person keeps by hand, named by the kind's noun. */
-  factTab: {
-    count: (noun: RecordNoun, count: number) => `${count} ${count === 1 ? noun.en.one : noun.en.many}`,
-    none: (noun: RecordNoun) => `No ${noun.en.many} yet.`,
-    add: (noun: RecordNoun) => `Add ${noun.en.one}`,
-    save: (noun: RecordNoun) => `Save ${noun.en.many}`,
-    removeNew: (noun: RecordNoun) => `Remove this new ${noun.en.one}`,
-    deleteOne: (noun: RecordNoun) => `Delete this ${noun.en.one}`,
-    delete: 'Delete',
-    choose: 'Choose',
-    leftOut: (reason: string) => `Left out: ${reason}`,
-    discard: 'Discard changes',
-    notSaved: 'Not saved',
-  },
-  clientColumns: {
-    client: 'Client',
-    name: 'Name',
-    iban: 'IBANs',
-    address: 'Address',
-    country: 'Country',
-    tax_id: 'Tax ID',
-    invoice_mail: 'Invoice mail to',
-    mail_language: 'Mail language',
-    reverse_charge: 'Reverse charge',
-  },
   /** What the accounts editor says beside a sources field it cannot save. */
   fields: {
     period: {
@@ -263,30 +234,6 @@ export const hr: Translation<typeof en> = {
     keepOnDrive: 'Čuvaj na Google Driveu',
   },
   tabNames: { general: 'Općenito', accounts: 'Računi u banci', assistant: 'Asistent' },
-  factTab: {
-    count: (noun, count) => `${count} ${plural({ one: noun.hr.one, few: noun.hr.few, other: noun.hr.other }, count)}`,
-    none: (noun) => `Još nema ${noun.hr.other}.`,
-    add: (noun) => `${agreeing(noun.hr, 'Novi', 'Nova', 'Novo')} ${noun.hr.one}`,
-    save: () => 'Spremi promjene',
-    removeNew: () => 'Ukloni ovaj novi redak',
-    deleteOne: () => 'Obriši ovaj redak',
-    delete: 'Obriši',
-    choose: 'Odaberi',
-    leftOut: (reason) => `Izostavljeno: ${reason}`,
-    discard: 'Odbaci promjene',
-    notSaved: 'Nije spremljeno',
-  },
-  clientColumns: {
-    client: 'Klijent',
-    name: 'Naziv',
-    iban: 'IBAN-ovi',
-    address: 'Adresa',
-    country: 'Država',
-    tax_id: 'Porezni broj',
-    invoice_mail: 'E-pošta za račune',
-    mail_language: 'Jezik poruke',
-    reverse_charge: 'Prijenos porezne obveze',
-  },
   fields: {
     period: {
       'day-needed': 'Svaki sljedeći izvor, i pošta banke s izvodima na prvom mjestu, treba dan od kojega počinje.',

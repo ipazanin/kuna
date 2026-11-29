@@ -1,9 +1,13 @@
+import type { RecordNoun } from '../../../../shared/storage/domain/recordKind'
+import { agreeing } from '../../../../shared/storage/domain/words'
 import { language } from '../../../../shared/text/language'
+import { plural } from '../../../../shared/text/translation'
 import type { EnglishForms, Translation } from '../../../../shared/text/translation'
 import type { DraftFieldProblem } from '../domain/recordDrafts'
 
 // Croatian addresses the reader as vi, written lowercase inside a sentence. Buttons take the short imperative: Spremi, Poništi, Obriši.
 // The books file is datoteka, so that knjige keeps its legal sense of the accountant's books. A file name stays as Drive or the file system writes it.
+// A row of a tab is redak. A tab editor's buttons name the kind in the nominative, as in Novi klijent, since Croatian cannot put every noun in the accusative from its forms.
 
 /** A field problem of a tab editor in one language's words. */
 function draftFieldIn(said: typeof en.fields, problem: DraftFieldProblem): string {
@@ -87,6 +91,20 @@ export const en = {
     noCopy: 'This browser has no copy of it yet.',
     sync: 'Sync',
   },
+  /** A card that edits one kind a person keeps by hand, named by the kind's noun. */
+  factTab: {
+    count: (noun: RecordNoun, count: number) => `${count} ${count === 1 ? noun.en.one : noun.en.many}`,
+    none: (noun: RecordNoun) => `No ${noun.en.many} yet.`,
+    add: (noun: RecordNoun) => `Add ${noun.en.one}`,
+    save: (noun: RecordNoun) => `Save ${noun.en.many}`,
+    removeNew: (noun: RecordNoun) => `Remove this new ${noun.en.one}`,
+    deleteOne: (noun: RecordNoun) => `Delete this ${noun.en.one}`,
+    delete: 'Delete',
+    choose: 'Choose',
+    leftOut: (reason: string) => `Left out: ${reason}`,
+    discard: 'Discard changes',
+    notSaved: 'Not saved',
+  },
   /** What a tab editor says beside a field it cannot save. */
   fields: {
     required: 'Required',
@@ -167,6 +185,19 @@ export const hr: Translation<typeof en> = {
     syncToRead: (name) => (name === null ? 'Sinkroniziraj da se datoteka pročita' : `Sinkroniziraj da se pročita „${name}”`),
     noCopy: 'Ovaj preglednik još nema njezinu kopiju.',
     sync: 'Sinkroniziraj',
+  },
+  factTab: {
+    count: (noun, count) => `${count} ${plural({ one: noun.hr.one, few: noun.hr.few, other: noun.hr.other }, count)}`,
+    none: (noun) => `Još nema ${noun.hr.other}.`,
+    add: (noun) => `${agreeing(noun.hr, 'Novi', 'Nova', 'Novo')} ${noun.hr.one}`,
+    save: () => 'Spremi promjene',
+    removeNew: () => 'Ukloni ovaj novi redak',
+    deleteOne: () => 'Obriši ovaj redak',
+    delete: 'Obriši',
+    choose: 'Odaberi',
+    leftOut: (reason) => `Izostavljeno: ${reason}`,
+    discard: 'Odbaci promjene',
+    notSaved: 'Nije spremljeno',
   },
   fields: {
     required: 'Obavezno',

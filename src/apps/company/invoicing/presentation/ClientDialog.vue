@@ -14,7 +14,6 @@ import FormGrid from '../../../../shared/ui/FormGrid.vue'
 import { expectedInvoices } from '../../billingPlan/domain/expectedInvoices'
 import { planItemsOf } from '../../billingPlan/domain/planItems'
 import IbanTagsField from '../../../../shared/ui/IbanTagsField.vue'
-import { words as settingsWords } from '../../settings/presentation/words'
 import { useWorkbook } from '../../workbook/application/workbookStore'
 import { clientFieldsWith, clientOfFields } from '../../workbook/domain/clientsReading'
 import type { ClientTextField } from '../../workbook/domain/clientsReading'
@@ -150,12 +149,12 @@ const fieldHelp: Partial<Record<ClientTextField, string>> = {
   <AppDialog v-model:open="open" :title="words.clientDialog.title(stored?.record.name || slug)" width="xl" changes>
     <FormGrid id="client-form" as="form" data-testid="client-form" @submit.prevent="save">
       <template v-for="field in FIELDS" :key="field">
-        <UFormField v-if="field === 'iban'" :label="settingsWords.clientColumns.iban" :help="words.clientDialog.ibansHelp" :error="(tried && errors.iban) || false" class="sm:col-span-2">
+        <UFormField v-if="field === 'iban'" :label="words.clientColumns.iban" :help="words.clientDialog.ibansHelp" :error="(tried && errors.iban) || false" class="sm:col-span-2">
           <IbanTagsField v-model="ibans" class="w-full" data-testid="client-ibans" />
         </UFormField>
         <UFormField
           v-else
-          :label="settingsWords.clientColumns[field]"
+          :label="words.clientColumns[field]"
           v-bind="fieldHelp[field] === undefined ? {} : { help: fieldHelp[field] }"
           :error="(tried && field === 'client' && errors.client) || false"
           :class="{ 'sm:col-span-2': field === 'address' }"
@@ -164,7 +163,7 @@ const fieldHelp: Partial<Record<ClientTextField, string>> = {
         </UFormField>
       </template>
       <UFormField :help="words.clientDialog.reverseChargeHelp" class="sm:col-span-2">
-        <USwitch v-model="reverseCharge" :label="settingsWords.clientColumns.reverse_charge" data-testid="client-reverse-charge" />
+        <USwitch v-model="reverseCharge" :label="words.clientColumns.reverse_charge" data-testid="client-reverse-charge" />
       </UFormField>
       <ClientLinesField v-model="lines" :plan-items="planItems" :errors="tried ? errors.lines : []" :preview="preview" :month="previewMonth" :disabled="writes.refused.value" />
     </FormGrid>
