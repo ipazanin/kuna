@@ -7,6 +7,8 @@ import USelect from '@nuxt/ui/components/Select.vue'
 
 import { entryCategoryChoices } from './categoryChoices'
 import EntryPartFields from './EntryPartFields.vue'
+import PartAmountField from './PartAmountField.vue'
+import { usePartAmounts } from './usePartAmounts'
 import { usePartFiling } from './usePartFiling'
 import { sharedCostHomes } from '../../sharedCosts/presentation/sharedCostNames'
 import { words as sharedCostWords } from '../../sharedCosts/presentation/words'
@@ -39,6 +41,7 @@ import { shortcutOffer } from '../../shortcuts/presentation/shortcutOffer'
 import { setPayeeParty } from '../../payees/application/payeeWrites'
 import { isPerson, payeeDirectory } from '../../payees/domain/payeeDirectory'
 import { useSpendingBooks } from '../../workbook/application/spendingStore'
+import { amountChangeOf } from '../domain/amountChange'
 import { fixedByBank } from '../domain/bankRows'
 import { beforeStartDay, takesNewRowsByHand } from '../../workbook/domain/account'
 import type { Account } from '../../workbook/domain/account'
@@ -107,7 +110,7 @@ const countsUnder = ref('')
 const partPayees = ref<Record<string, string>>({})
 /** The category and note of each receipt line by its id, which its heading follows and Save files the line under. */
 const lineFilings = ref<Record<string, LineFiling>>({})
-const lineRefiles = computed(() => lineRefilesOf(partFiling.filing.value.categories, entryLines.value, lineFilings.value, partFiling.joining.value))
+const lineRefiles = computed(() => lineRefilesOf(partFiling.filing.value.categories, partAmounts.retyped.value?.items ?? entryLines.value, lineFilings.value, partFiling.joining.value))
 /** Why Save cannot file a changed receipt line under its category, by the line's id. */
 const lineRefusals = computed(() => new Map([...lineRefiles.value.refused].map(([line, refusal]) => [line, words.split.refusals[refusal]])))
 const { tried, markTried } = useTried(open)
@@ -131,6 +134,7 @@ const formNow = computed(() =>
     event.value,
     partEvents.value,
     lineFilings.value,
+    partAmounts.typed.value,
   ]),
 )
 const openedAs = ref('')
@@ -166,6 +170,7 @@ const entryCurrency = computed(() => (props.entry === null ? EURO : (accountOf(p
 /** What the entry's parts are: a receipt's lines, the plan's interest and principal its link split it into, or parts you made. */
 const splitNote = computed(() => {
   if (receipt.value !== null) return receiptWords.splitNote
+  if (partAmounts.editable.value) return words.split.noteByParts
   const link = entryLines.value.some((line) => line.splitByLink) ? (entryLines.value.find((line) => line.link !== null)?.link ?? null) : null
   return link === null ? words.split.note : linkWords.splitNote[sourceOf(link.app)]
 })
@@ -225,6 +230,7 @@ watch(open, (opened) => {
   event.value = wholeItem.value?.event ?? BY_DAYS
   start(entryLines.value.map((line) => ({ part: line.id, labels: line.labels, event: line.event })))
   lineFilings.value = Object.fromEntries(entryLines.value.flatMap((line) => (line.receipt === null ? [] : [[line.id, lineFilingOf(line)]])))
+  partAmounts.start()
   adding.value = null
   memory.start()
   openedAs.value = formNow.value
@@ -258,6 +264,19 @@ function bookedByBank(row: Transaction | null): boolean {
 }
 const fromBooked = computed(() => bookedByBank(rowOnFrom.value))
 const toBooked = computed(() => bookedByBank(rowOnTo.value))
+const amountChange = computed(() => {
+  const on = rowOnFrom.value === null ? null : accountOf(rowOnFrom.value.account)
+  return rowOnFrom.value === null || on === null ? 'whole' : amountChangeOf(rowOnFrom.value, on, entryLines.value)
+})
+const partAmounts = usePartAmounts(
+  () => props.entry,
+  () => entryLines.value,
+  () => amountChange.value,
+)
+/** A split entry's amount follows the amounts typed for its parts. */
+watch(partAmounts.retyped, (retyped) => {
+  if (retyped !== null) amount.value = amountForTyping(absAccountMoney(retyped.row.amount))
+})
 const { twoCurrencies, feeOn, draft, fee, arrivedError } = useTransferTyping({ kind, from, to, rowOnFrom, rowOnTo, sent: amount, arrived: toAmount, lessArrived, day })
 
 const bankNote = computed(() => (rowOnFrom.value?.pending === true || rowOnTo.value?.pending === true ? words.dialog.pending : fromBooked.value || toBooked.value ? words.dialog.bookedByBank : null))
@@ -287,7 +306,7 @@ const errors = computed(() => ({
         : null,
   account: from.value === null ? words.dialog.pickAccount : null,
   toAccount: kind.value === 'transfer' && (to.value === null || to.value.id === from.value?.id) ? words.dialog.otherAccount : null,
-  lines: [...lineRefusals.value.values()][0] ?? null,
+  lines: [...lineRefusals.value.values()][0] ?? entryLines.value.map(partAmounts.errorOf).find((error) => error !== null) ?? null,
   date: day.value === null ? spendingWords.form.aDate(civilDate(2026, 3, 15)) : (openedAfter(day.value, from.value) ?? (kind.value === 'transfer' ? openedAfter(day.value, to.value) : null)),
 }))
 
@@ -327,7 +346,7 @@ function entryWrite(fromAccount: Account, amount: AccountMoney, on: CivilDate): 
     event: event.value,
     countsUnder: countsUnder.value,
   })
-  const lines = refiledReceiptLines(filing.categories, entryLines.value, lineRefiles.value.refiles)
+  const lines = refiledReceiptLines(filing.categories, partAmounts.retyped.value?.items ?? entryLines.value, lineRefiles.value.refiles)
   if ('refused' in lines) return null
   const parts = split.value
     ? lines.map((part) => ({ ...part, labels: partLabels.value[part.id] ?? part.labels, event: partEvents.value[part.id] ?? part.event, payee: partPayees.value[part.id] ?? part.payee }))
@@ -413,8 +432,8 @@ async function remove(): Promise<void> {
         <ChoiceButtons v-model="kind" :options="kindOptions" :label="words.dialog.kind" data-testid="spending-entry-kind" />
       </UFormField>
       <p v-if="sourceNote !== ''" class="type-caption sm:col-span-2" data-testid="spending-entry-source-note">{{ sourceNote }}</p>
-      <UFormField :label="words.dialog.amountIn(from?.currency ?? '')" :error="(tried && errors.amount) || false">
-        <MoneyInput v-model="amount" :placeholder="spendingWords.form.amountPlaceholder" :disabled="split || fromBooked" class="w-full" data-testid="spending-entry-amount" />
+      <UFormField :label="words.dialog.amountIn(from?.currency ?? '')" :help="partAmounts.editable.value ? words.dialog.partsAddUp : ''" :error="(tried && errors.amount) || false">
+        <MoneyInput v-model="amount" :placeholder="spendingWords.form.amountPlaceholder" :disabled="amountChange !== 'whole'" class="w-full" data-testid="spending-entry-amount" />
       </UFormField>
       <UFormField
         :label="kind === 'transfer' ? words.dialog.fromAccount : words.dialog.account"
@@ -486,9 +505,13 @@ async function remove(): Promise<void> {
       <div v-if="split" class="flex flex-col items-start gap-2 sm:col-span-2" data-testid="spending-entry-lines">
         <p class="type-caption">{{ splitNote }}</p>
         <RowLines :lines="lineRefiles.lines" :categories="partFiling.filing.value.categories" :currency="from?.currency ?? EURO" :homes="homes" class="w-full">
+          <template v-if="partAmounts.editable.value" #amount="{ line, title }">
+            <PartAmountField :parts="partAmounts" :line="line" :title="title" :tried="tried" />
+          </template>
           <template #line="{ line, title }">
             <EntryPartFields
               v-model:filing="lineFilings[line.id]"
+              :amount-error="(tried && partAmounts.errorOf(line)) || null"
               :payee="partPayees[line.id] ?? line.payee"
               :line="line"
               :title="title"

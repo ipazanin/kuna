@@ -4,7 +4,7 @@ import { accountMoneyFromCents } from '../src/shared/money/accountMoney'
 import type { AccountMoney } from '../src/shared/money/accountMoney'
 import { moneyFromCents } from '../src/shared/money/money'
 import type { Money } from '../src/shared/money/money'
-import { partsOfWhole, restOfWhole } from '../src/shared/money/partsOfWhole'
+import { partsOfTheirSum, partsOfWhole, restOfWhole } from '../src/shared/money/partsOfWhole'
 
 const cents = moneyFromCents
 
@@ -68,5 +68,20 @@ describe('stored parts against their whole', () => {
     ['no parts, which leave all of the whole', cents(500), [], 500],
   ])('leaves the shortfall for %s', (_case, whole, parts, shortfall) => {
     expect(restOfWhole(whole, parts)).toBe(shortfall)
+  })
+})
+
+describe('parts whose whole follows them', () => {
+  it('adds the parts up to the whole, to the cent, and keeps them as given', () => {
+    expect(partsOfTheirSum([accountMoneyFromCents(-130), accountMoneyFromCents(-75)])).toEqual({ parts: [-130, -75], whole: -205 })
+  })
+
+  it('refuses a part of zero, and no parts at all', () => {
+    expect(partsOfTheirSum([cents(200), cents(0)])).toEqual({ refused: 'zero-part' })
+    expect(partsOfTheirSum<Money>([])).toEqual({ refused: 'zero-part' })
+  })
+
+  it('refuses parts signed against each other, which would hide money going both ways', () => {
+    expect(partsOfTheirSum([accountMoneyFromCents(-500), accountMoneyFromCents(200)])).toEqual({ refused: 'wrong-sign' })
   })
 })

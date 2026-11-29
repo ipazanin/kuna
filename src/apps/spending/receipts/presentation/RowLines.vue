@@ -9,7 +9,7 @@ import AccountMoneyText from '../../accounts/presentation/AccountMoneyText.vue'
 import type { CurrencyCode } from '../../../../shared/money/currencyCode'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 
-/** The parts a receipt or you split an entry into, each with its category's colour, who it counts under when that is not the entry's payee or the shared cost it is in, and its amount, and under each what the `line` slot holds, such as its labels in the entry dialog, which then sits nearer its own part than the next. Built of spans, so it fits inside a row's button. */
+/** The parts a receipt or you split an entry into, each with its category's colour, who it counts under when that is not the entry's payee or the shared cost it is in, and its amount, or what the `amount` slot puts in its place, and under each what the `line` slot holds, such as its labels in the entry dialog, which then sits nearer its own part than the next. Built of spans, so it fits inside a row's button. */
 const props = defineProps<{
   lines: readonly TransactionItem[]
   categories: readonly Category[]
@@ -38,7 +38,9 @@ const shown = computed(() =>
       <span class="flex items-center gap-2 type-caption" data-testid="spending-row-line">
         <span class="size-1.5 shrink-0 rounded-full" :style="{ background: colour }" aria-hidden="true" />
         <span class="min-w-0 flex-1 break-words">{{ name }}</span>
-        <AccountMoneyText :cents="line.amount" :currency="currency" :tone="tone" class="shrink-0" />
+        <slot name="amount" :line="line" :title="name">
+          <AccountMoneyText :cents="line.amount" :currency="currency" :tone="tone" class="shrink-0" />
+        </slot>
       </span>
       <span v-if="$slots.line !== undefined" class="flex ps-3.5"><slot name="line" :line="line" :title="name" /></span>
     </span>

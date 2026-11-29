@@ -11,7 +11,7 @@ import { RECEIPT_RECORDS, SHARED_COST_RECORDS } from '../src/apps/spending/workb
 import { accountMoneyFromAmount } from '../src/shared/money/accountMoney'
 import { recordIdOf } from '../src/shared/storage/domain/recordId'
 import { civil } from './fixtures/ledger'
-import { CATEGORIES, OTP, category, row, wholeItems } from './fixtures/spending'
+import { ACCOUNTS, CATEGORIES, OTP, category, row, wholeItems } from './fixtures/spending'
 
 const GIFTS = category('Family and gifts/Gifts')
 const GROCERIES = category('Food/Groceries')
@@ -83,7 +83,7 @@ describe('filing a part in a shared cost', () => {
   it("splits an entry with one part in the gift and the rest under Groceries, and refuses a linked part's joining", () => {
     const shop = row(OTP, '2026-11-20', -84, 'Food/Groceries', { payee: 'Market' })
     const items = wholeItems([shop])
-    const book = { categories: CATEGORIES, receipts: [], items }
+    const book = { categories: CATEGORIES, accounts: ACCOUNTS, receipts: [], items }
     const drafts = [
       { id: null, amount: accountMoneyFromAmount(-42), category: FILED_IN.id, sharedCost: GIFT.id, note: '' },
       { id: null, amount: 'rest' as const, category: GROCERIES.id, note: '' },

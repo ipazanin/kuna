@@ -54,7 +54,7 @@ const COMPANY = CATEGORIES.find((held) => held.kind === 'company')!
 const TRANSFER = CATEGORIES.find((held) => held.kind === 'transfer')!
 const SALARY = category('Income/Salary')
 
-const BOOK = { categories: CATEGORIES, receipts: [] as readonly Receipt[], items: [] as readonly TransactionItem[] }
+const BOOK = { categories: CATEGORIES, accounts: ACCOUNTS, receipts: [] as readonly Receipt[], items: [] as readonly TransactionItem[] }
 
 /** The book of the one row, not split. */
 const bookOf = (stored: StoredRow) => ({ ...BOOK, items: wholeItems([stored]) })
@@ -72,7 +72,11 @@ const part = (amount: number | 'rest', on: { readonly id: ItemDraft['category'] 
   ...(choices === undefined ? {} : { choices }),
 })
 
-function splitOf(row: StoredRow | Transaction, drafts: readonly ItemDraft[], book: Pick<SpendingBooks['workbook'], 'categories' | 'receipts' | 'items'> = bookOf(row as StoredRow)): EntrySplit {
+function splitOf(
+  row: StoredRow | Transaction,
+  drafts: readonly ItemDraft[],
+  book: Pick<SpendingBooks['workbook'], 'categories' | 'accounts' | 'receipts' | 'items'> = bookOf(row as StoredRow),
+): EntrySplit {
   const split = entrySplit(book, row, drafts, keys())
   if ('refused' in split) throw new Error(`refused: ${split.refused}`)
   return split
@@ -174,7 +178,7 @@ describe('an entry split by hand', () => {
 
   it.each([
     ['too-few', [part('rest', GROCERIES)]],
-    ['one-rest', [part(-20, GROCERIES), part(-80, RESTAURANTS)]],
+    ['one-rest', [part('rest', GROCERIES), part(-20, RESTAURANTS), part('rest', RESTAURANTS)]],
     ['zero-part', [part(0, GROCERIES), part('rest', RESTAURANTS)]],
     ['wrong-sign', [part(20, GROCERIES), part('rest', RESTAURANTS)]],
     ['over', [part(-100, GROCERIES), part('rest', RESTAURANTS)]],

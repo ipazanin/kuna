@@ -1,3 +1,4 @@
+import { amountChangeOf } from './amountChange'
 import { eventOfLargest } from '../../workbook/domain/carriedChoices'
 import { isTransferCategory } from '../../workbook/domain/category'
 import { BY_DAYS } from '../../workbook/domain/event'
@@ -12,8 +13,9 @@ import { heldRuleLabels } from '../../workbook/domain/transactionItemReading'
 import { partPayeeOf } from '../../payees/domain/payeeKey'
 import { labelsOf } from '../../../../shared/categorising/domain/labels'
 import { accountMoneyParts } from '../../../../shared/money/decimal'
+import { sumAccountMoney } from '../../../../shared/money/accountMoney'
 import type { AccountMoney } from '../../../../shared/money/accountMoney'
-import { partsOfWhole, restOfWhole } from '../../../../shared/money/partsOfWhole'
+import { partsOfTheirSum, partsOfWhole, restOfWhole } from '../../../../shared/money/partsOfWhole'
 import type { PartsRefusal } from '../../../../shared/money/partsOfWhole'
 import { newRecordId, recordIdOf } from '../../../../shared/storage/domain/recordId'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
@@ -69,6 +71,8 @@ export function partCategoryRefusal(category: Category | undefined, categories: 
 
 /**
  * The entry in the parts you gave, one of them the rest, each signed as the entry is so they add up to it, filed by your word.
+ * On an entry whose amount is yours to change, `amountChangeOf` says which, the parts may each have an amount and no rest, and
+ * the entry's amount follows what they add up to.
  * Any part may go under a category a row can take, For the company too, but never under a group with children or Between my
  * accounts. A part opened from one of the entry's parts keeps its id, the first part of an entry not yet split keeps the id of
  * its one item. A part the entry holds keeps its own link, and a new part takes the entry's link when it has one. A part takes
@@ -76,7 +80,7 @@ export function partCategoryRefusal(category: Category | undefined, categories: 
  * part counts under the payee you give it, or else keeps its own, and one that names the entry's payee keeps none.
  */
 export function entrySplit(
-  book: Pick<SpendingBook, 'categories' | 'receipts' | 'items'>,
+  book: Pick<SpendingBook, 'categories' | 'receipts' | 'items' | 'accounts'>,
   row: Transaction,
   drafts: readonly ItemDraft[],
   newKey: () => string = newRecordId,
@@ -88,10 +92,7 @@ export function entrySplit(
   if (drafts.length < 2) return { refused: 'too-few' }
   const wrongCategory = drafts.map((draft) => partCategoryRefusal(categories.get(draft.category), book.categories)).find((refusal) => refusal !== null) ?? null
   if (wrongCategory !== null) return { refused: wrongCategory }
-  const placed = partsOfWhole(
-    row.amount,
-    drafts.map((draft) => draft.amount),
-  )
+  const placed = placedParts(book, row, held, drafts)
   if ('refused' in placed) return placed
   const whole = isSplit(held) || drafts.some((draft) => draft.id === held[0]?.id) ? null : (held[0] ?? null)
   const link = linkOfItems(held)
@@ -119,7 +120,25 @@ export function entrySplit(
   })
   if (parts.some((part) => part.sharedCost !== null && part.link !== null)) return { refused: 'linked-member' }
   const chosen = new Set(drafts.flatMap((draft, place) => (draft.choices === undefined ? [] : [parts[place]!.id])))
-  return { before: { row, items: held }, row: { ...row, categorisedBy: 'person' }, parts, chosen }
+  return { before: { row, items: held }, row: { ...row, amount: sumAccountMoney(parts.map((part) => part.amount)), categorisedBy: 'person' }, parts, chosen }
+}
+
+/** The drafts' amounts placed in the entry: the rest worked out of its amount, or with no rest, an amount that follows the parts where the entry's amount is the person's. */
+function placedParts(
+  book: Pick<SpendingBook, 'accounts'>,
+  row: Transaction,
+  held: readonly TransactionItem[],
+  drafts: readonly ItemDraft[],
+): { readonly parts: readonly AccountMoney[] } | { readonly refused: PartsRefusal } {
+  const amounts = drafts.flatMap((draft) => (draft.amount === 'rest' ? [] : [draft.amount]))
+  const account = book.accounts.find((candidate) => candidate.id === row.account)
+  const follows = amounts.length === drafts.length && account !== undefined && amountChangeOf(row, account, held) !== 'fixed'
+  return follows
+    ? partsOfTheirSum(amounts)
+    : partsOfWhole(
+        row.amount,
+        drafts.map((draft) => draft.amount),
+      )
 }
 
 /** The entry's amount in two halves for Half and half, the first taking the odd cent, so 84.01 is 42.01 and 42.00. */

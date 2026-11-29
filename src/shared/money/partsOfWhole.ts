@@ -32,3 +32,16 @@ export function partsOfWhole<Cents extends number>(whole: Cents, given: readonly
   if (Math.sign(rest) !== Math.sign(whole)) return { refused: 'over' }
   return { parts: given.map((part) => (part === 'rest' ? rest : part)) }
 }
+
+/**
+ * Parts each given an amount, whose whole is what they add up to, as when a person changes a part of an entry they typed and
+ * its total follows. Every part is signed alike and none is zero, so neither is the whole.
+ */
+export function partsOfTheirSum<Cents extends number>(given: readonly Cents[]): { readonly parts: readonly Cents[]; readonly whole: Cents } | { readonly refused: 'zero-part' | 'wrong-sign' } {
+  const [first] = given
+  if (first === undefined || given.some((amount) => amount === 0)) return { refused: 'zero-part' }
+  if (given.some((amount) => Math.sign(amount) !== Math.sign(first))) return { refused: 'wrong-sign' }
+  let whole: number = 0
+  for (const amount of given) whole += amount
+  return { parts: given, whole: whole as Cents }
+}

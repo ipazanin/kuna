@@ -13,14 +13,14 @@ import { TONE_ICONS } from './toneText'
 import type { SplitField, TypedCents } from './splitFields'
 import { words } from './words'
 
-/** The parts of a whole, each an amount or the one part that takes what the others leave, with a category and a note each. */
+/** The parts of a whole, each an amount or the one part that takes what the others leave, with a category and a note each. A whole that follows its parts has every part an amount. */
 const parts = defineModel<SplitField<Held>[]>({ required: true })
 
 const props = defineProps<{
   /** What the whole is, said before its figure above the parts. */
   wholeLabel: string
-  /** The whole read above zero, as each part is typed. */
-  whole: Cents
+  /** The whole read above zero, as each part is typed, or null when the whole is what the parts add up to, so no part takes the rest. */
+  whole: Cents | null
   typed: TypedCents<Cents>
   /** Whether saving was tried, which shows each field's error. */
   tried: boolean
@@ -44,8 +44,8 @@ defineSlots<{
 
 const restLabel = `${useId()}-rest`
 const twoPartsId = useId()
-const rest = computed(() => restOfFields(props.whole, parts.value, props.typed))
-const shownRefusal = computed(() => (rest.value <= 0 ? words.split.refusals.over : props.tried ? (props.refusal ?? null) : null))
+const rest = computed(() => (props.whole === null ? null : restOfFields(props.whole, parts.value, props.typed)))
+const shownRefusal = computed(() => (rest.value !== null && rest.value <= 0 ? words.split.refusals.over : props.tried ? (props.refusal ?? null) : null))
 
 function shownCategoryError(field: SplitField<Held>): string | null {
   return props.tried ? props.categoryError(field) : null
@@ -65,7 +65,7 @@ function addPart(): void {
 function removePart(id: number): void {
   const kept = parts.value.filter((field) => field.id !== id)
   const last = kept[kept.length - 1]
-  if (last !== undefined && !kept.some((field) => field.rest)) {
+  if (last !== undefined && props.whole !== null && !kept.some((field) => field.rest)) {
     last.rest = true
     last.amount = ''
   }
@@ -74,7 +74,7 @@ function removePart(id: number): void {
 
 /** Makes the part the rest. The part that was the rest keeps the figure it showed, so nothing typed or shown is lost. */
 function takeRest(id: number): void {
-  const shown = rest.value
+  const shown = rest.value ?? 0
   for (const field of parts.value) {
     if (field.rest) field.amount = shown > 0 ? amountForTyping(shown) : ''
     field.rest = field.id === id
@@ -113,7 +113,7 @@ function takeRest(id: number): void {
             @click="removePart(field.id)"
           />
         </div>
-        <div v-if="field.rest" class="flex flex-col gap-1">
+        <div v-if="field.rest && rest !== null" class="flex flex-col gap-1">
           <span :id="restLabel" class="font-medium type-body">{{ words.split.rest }}</span>
           <p
             role="status"
@@ -129,7 +129,7 @@ function takeRest(id: number): void {
         <UFormField v-else :label="words.split.amount" :error="(tried && amountError(field)) || false">
           <div class="flex gap-1">
             <MoneyInput v-model="field.amount" :placeholder="words.split.amountPlaceholder" :aria-label="words.split.amountOf(index + 1)" class="w-full" data-testid="split-part-amount" />
-            <UTooltip :text="words.split.takeRest(index + 1)">
+            <UTooltip v-if="whole !== null" :text="words.split.takeRest(index + 1)">
               <UButton icon="i-lucide-equal" color="neutral" variant="ghost" :aria-label="words.split.takeRest(index + 1)" data-testid="split-part-take-rest" @click="takeRest(field.id)" />
             </UTooltip>
           </div>

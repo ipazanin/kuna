@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { moneyFromCents } from '../src/shared/money/money'
 import { typedAmount } from '../src/shared/money/typedAmount'
-import { givenParts, restOfFields, splitField } from '../src/shared/ui/splitFields'
+import { givenParts, restOfFields, splitField, sumOfFields } from '../src/shared/ui/splitFields'
 
 describe('the fields of a split', () => {
   it('leaves the rest what the typed amounts do not take, counting a blank amount as nothing', () => {
@@ -23,5 +23,10 @@ describe('the fields of a split', () => {
   it('gives nothing while an amount does not read', () => {
     const fields = [splitField('twelve', 'food', '', false), splitField('', 'fun', '', true)]
     expect(givenParts(fields, typedAmount)).toBeNull()
+  })
+
+  it('adds up the typed amounts for a whole that follows them, counting a blank amount as nothing', () => {
+    const fields = [splitField('2.00', 'food', '', false), splitField('', 'fun', '', false), splitField('1.25', 'home', '', false)]
+    expect(sumOfFields(fields, typedAmount)).toBe(325)
   })
 })

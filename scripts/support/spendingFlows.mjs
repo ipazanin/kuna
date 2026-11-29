@@ -244,7 +244,8 @@ async function choosePartCategory(page, press, place, name) {
 /**
  * On the sample Spending file's Transactions: the Corner market row of this month split by hand into three parts, one of
  * them For the company, one the rest and one given a label typed in the Split dialog, lands as three parts on the row with
- * that label. Its dialog then shows the parts, and Remove the split takes them off until Undo brings them back.
+ * that label. Its dialog then shows the parts, and Remove the split takes them off until Undo brings them back. A part's
+ * amount typed in the entry dialog moves the entry's amount with it, and Change the split then types every part, the whole following them.
  */
 export function spendingSplitFlowIn(language) {
   const words = SCREEN_WORDS[language]
@@ -302,6 +303,32 @@ export function spendingSplitFlowIn(language) {
     await rowLinesAre(page, 'Corner market', -4530, 0)
     await undoIn(page, press, words)
     await rowLinesAre(page, 'Corner market', -4530, 3)
+    await dismissToasts(page)
+
+    await openSpendingRow(page, press, 'Corner market', -4530)
+    await typeAmount(page, press, 'spending-entry-part-amount', '21')
+    const total = language === 'en' ? '46.30' : '46,30'
+    await page
+      .waitForFunction((wanted) => document.querySelector('input[data-testid="spending-entry-amount"]')?.value === wanted, { timeout: 5_000 }, total)
+      .catch(() => {
+        throw new Error(`the entry's amount does not follow its part typed to 21, as ${total}`)
+      })
+    await delay(300)
+    await inspect?.('a part of an entry split by hand changed, its total following')
+    await shoot('spending-split-part-amount')
+    await pressSelector(page, press, '[data-testid="spending-entry-save"]')
+    await toast(page, words.spendingEntries.dialog.saved)
+    await dialogGone(page, SPENDING_ENTRY_DIALOG)
+    await rowLinesAre(page, 'Corner market', -4630, 3)
+    await dismissToasts(page)
+
+    await openSpendingRow(page, press, 'Corner market', -4630)
+    await pressSelector(page, press, '[data-testid="spending-entry-change-split"]')
+    await waitForTextIn(page, `${SPENDING_SPLIT_DIALOG} [data-testid="split-whole"]`, total)
+    if ((await page.$(`${SPENDING_SPLIT_DIALOG} [data-testid="split-rest"]`)) !== null) throw new Error('changing the split of an entry typed by hand still gives one part the rest')
+    await delay(300)
+    await inspect?.('the split of an entry typed by hand, its whole following its parts')
+    await shoot('spending-split-follows')
   }
 }
 

@@ -9,6 +9,7 @@ import { useLabelsAndEvents } from './useLabelsAndEvents'
 import { usePartFiling } from './usePartFiling'
 import { words } from './words'
 import { writeEntrySplit } from '../application/entryWrites'
+import { amountChangeOf } from '../domain/amountChange'
 import { entrySplit, halfAndHalf, newPartChoices } from '../domain/entrySplit'
 import type { ItemDraft } from '../domain/entrySplit'
 import AccountMoneyText from '../../accounts/presentation/AccountMoneyText.vue'
@@ -29,7 +30,7 @@ import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import { useRecordWrites } from '../../../../shared/storage/presentation/useRecordWrites'
 import AppDialog from '../../../../shared/ui/AppDialog.vue'
 import SplitEditor from '../../../../shared/ui/SplitEditor.vue'
-import { givenParts, splitField } from '../../../../shared/ui/splitFields'
+import { givenParts, splitField, sumOfFields } from '../../../../shared/ui/splitFields'
 import type { SplitField } from '../../../../shared/ui/splitFields'
 import { useTried } from '../../../../shared/ui/useTried'
 
@@ -56,6 +57,11 @@ const payeesOpen = ref<Record<number, boolean>>({})
 const heldItems = computed(() => rowItemsOf({ items: store.state.workbook?.items ?? [] })(props.entry))
 /** Whether the entry is split already, so the dialog changes the split rather than making one. */
 const changing = computed(() => isSplit(heldItems.value))
+/** Whether the entry's amount follows its parts, as on a split of an entry typed by hand, so every part takes an amount and none the rest. */
+const follows = computed(() => {
+  const account = store.state.workbook?.accounts.find((candidate) => candidate.id === props.entry.account)
+  return account !== undefined && amountChangeOf(props.entry, account, heldItems.value) === 'parts'
+})
 const kit = useLabelsAndEvents(() => props.entry.date)
 const { labelling, partLabels, partEvents, labelPart, start, addParts, addCarried } = kit
 const labelsOf = (part: SplitField<RecordId>) => partLabels.value[part.id] ?? []
@@ -68,7 +74,7 @@ watch(open, (opened) => {
     !changing.value && whole !== undefined
       ? [splitField<RecordId>('', whole.sharedCost ?? whole.category ?? '', whole.note, false, whole.id), splitField<RecordId>('', '', '', true)]
       : held.map((part, place) => {
-          const rest = place === held.length - 1
+          const rest = !follows.value && place === held.length - 1
           return splitField(rest ? '' : amountForTyping(absAccountMoney(part.amount)), part.sharedCost ?? part.category ?? '', part.note, rest, part.id)
         })
   payees.value = Object.fromEntries(parts.value.map((field) => [field.id, held.find((part) => part.id === field.held)?.payee ?? '']))
@@ -88,8 +94,11 @@ watch(parts, (fields) => addParts(fields.map((field) => ({ part: field.id, ...ne
 function halveEntry(): void {
   const held = heldItems.value
   const category = held.length === 1 ? (held[0]!.sharedCost ?? held[0]!.category ?? '') : (mainCategoryOf(held) ?? '')
-  const [half] = halfAndHalf(whole.value)
-  const halves = [splitField<RecordId>(amountForTyping(half), category, changing.value ? '' : (held[0]?.note ?? ''), false, held[0]?.id ?? null), splitField<RecordId>('', category, '', true)]
+  const [half, other] = halfAndHalf(shownWhole.value)
+  const halves = [
+    splitField<RecordId>(amountForTyping(half), category, changing.value ? '' : (held[0]?.note ?? ''), false, held[0]?.id ?? null),
+    splitField<RecordId>(follows.value ? amountForTyping(other) : '', category, '', !follows.value),
+  ]
   parts.value = halves
   payees.value = {}
   payeesOpen.value = { [halves[1]!.id]: true }
@@ -99,6 +108,8 @@ const categories = computed(() => store.state.workbook?.categories ?? [])
 const side = computed(() => (props.entry.amount < 0 ? 'out' : 'in'))
 /** The entry read above zero, as each part is typed. */
 const whole = computed(() => absAccountMoney(props.entry.amount))
+/** The whole above the parts: what the typed parts add up to where it follows them, or the entry's amount. */
+const shownWhole = computed(() => (follows.value ? sumOfFields(parts.value, typedAccountAmount) : whole.value))
 
 /** The shared costs a part's picker offers beside the categories, and the category and shared cost a pick files a part under. */
 const partFiling = usePartFiling(() => heldItems.value.map((part) => part.sharedCost))
@@ -157,11 +168,25 @@ async function save(): Promise<void> {
 </script>
 
 <template>
-  <AppDialog v-model:open="open" changes width="xl" :title="changing ? words.split.changeTitle : words.split.title" :description="words.split.description(entry.payee, dayLabel(entry.date))">
+  <AppDialog
+    v-model:open="open"
+    changes
+    width="xl"
+    :title="changing ? words.split.changeTitle : words.split.title"
+    :description="(follows ? words.split.descriptionByParts : words.split.description)(entry.payee, dayLabel(entry.date))"
+  >
     <form id="spending-split" class="flex flex-col gap-4" data-testid="spending-split-dialog" @submit.prevent="save">
-      <SplitEditor v-model="parts" :whole-label="words.split.whole" :whole="whole" :typed="typedAccountAmount" :tried="tried" :category-error="categoryError" :refusal="refusal">
+      <SplitEditor
+        v-model="parts"
+        :whole-label="follows ? words.split.wholeOfParts : words.split.whole"
+        :whole="follows ? null : whole"
+        :typed="typedAccountAmount"
+        :tried="tried"
+        :category-error="categoryError"
+        :refusal="refusal"
+      >
         <template #whole>
-          <AccountMoneyText :cents="entry.amount" :currency="currency" tone="flow" />
+          <AccountMoneyText :cents="signed(shownWhole)" :currency="currency" tone="flow" />
         </template>
         <template #category="{ field, invalid }">
           <USelectMenu

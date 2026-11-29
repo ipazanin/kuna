@@ -139,7 +139,7 @@ describe('keeping a part payee through other writes', () => {
 
 describe('splitting with a part payee', () => {
   it("keeps no payee on a part that names the entry's payee", () => {
-    const split = entrySplit({ categories: CATEGORIES, receipts: [], items: [] }, meal, [
+    const split = entrySplit({ categories: CATEGORIES, accounts: ACCOUNTS, receipts: [], items: [] }, meal, [
       { id: null, amount: accountMoneyFromAmount(-42), category: EATING_OUT.id, note: '', payee: ' harbour bistro ' },
       { id: null, amount: 'rest', category: GIFTS.id, note: '', payee: ' Ana ' },
     ])

@@ -200,6 +200,7 @@ function splitEntry(unit: UnitOfWork, book: SpendingBook, records: SpendingRecor
   })
   const kept = drafts.flatMap((draft) => (draft.id === null ? [] : [draft.id]))
   if (new Set(kept).size < kept.length) throw new StepRefused("Each of the entry's parts is kept by one part at most.")
+  if (drafts.filter((draft) => draft.amount === 'rest').length !== 1) throw new StepRefused(entriesEnglish.split.refusals['one-rest'])
   const split = entrySplit(book, row, drafts)
   if ('refused' in split) throw new StepRefused(entriesEnglish.split.refusals[split.refused])
   writeEntrySplit(unit, records, split)

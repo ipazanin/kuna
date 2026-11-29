@@ -33,6 +33,13 @@ export function restOfFields<Cents extends number>(whole: Cents, fields: readonl
   )
 }
 
+/** What the typed amounts add up to, where an amount that does not read counts as nothing, for a whole that follows its parts. */
+export function sumOfFields<Cents extends number>(fields: readonly SplitField<unknown>[], typed: TypedCents<Cents>): Cents {
+  let sum: number = 0
+  for (const field of fields) sum += field.rest ? 0 : (typed(field.amount) ?? 0)
+  return sum as Cents
+}
+
 /** The parts as the split rule takes them, the rest as `'rest'`, or null while an amount does not read. */
 export function givenParts<Cents extends number>(fields: readonly SplitField<unknown>[], typed: TypedCents<Cents>): GivenPart<Cents>[] | null {
   const given = fields.map((field): GivenPart<Cents> | null => (field.rest ? 'rest' : typed(field.amount)))
