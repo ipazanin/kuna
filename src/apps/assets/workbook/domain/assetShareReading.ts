@@ -1,3 +1,4 @@
+import type { AssetBookProblem } from './assetBookProblem'
 import { ASSET_RECORDS, ASSET_SHARE_RECORDS } from './assetKinds'
 import type { AssetShare } from './assetShare'
 import { dayText, labelWords, withIdField } from '../../../../shared/storage/domain/recordCodec'
@@ -21,7 +22,7 @@ export function assetShareOf(fields: StoredFields, id: RecordId | null): AssetSh
   }
 }
 
-export const ASSET_SHARE_CODEC: RecordCodec<AssetShare> = withIdField(
+export const ASSET_SHARE_CODEC: RecordCodec<AssetShare, AssetBookProblem> = withIdField(
   ASSET_SHARE_RECORDS,
   (fields) => labelWords([dayText(fields.from), textOf(fields.share)]),
   assetShareOf,

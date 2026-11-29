@@ -6,6 +6,8 @@ import type { AssetsRecords } from '../../src/apps/assets/workbook/domain/readAs
 import type { AssetsBooks } from '../../src/apps/assets/workbook/domain/assetsBooks'
 import { ASSETS_DOCUMENT } from '../../src/apps/assets/workbook/infrastructure/assetsDocument'
 import { ASSETS_APP } from '../../src/apps/assets/workbook/domain/assetsApp'
+import { en as assetsBookWords } from '../../src/apps/assets/workbook/application/words'
+import type { AssetBookProblem } from '../../src/apps/assets/workbook/domain/assetBookProblem'
 import { INVESTMENT_PARTS } from '../../src/apps/investments/workbook/domain/readInvestmentBook'
 import type { InvestmentsRecords } from '../../src/apps/investments/workbook/domain/readInvestmentBook'
 import type { InvestmentsBooks } from '../../src/apps/investments/workbook/domain/investmentsBooks'
@@ -117,11 +119,12 @@ function documentOfSeed(seed: Grids | WorkbookDocument): WorkbookDocument {
   return 'schema' in seed && 'records' in seed ? (seed as WorkbookDocument) : documentOfGrids(seed as Grids)
 }
 
-/** An app whose document a test store keeps, and where a kind's records sit among the records it reads. */
+/** An app whose document a test store keeps, where a kind's records sit among the records it reads, and how its readers' problems read in English. */
 export interface AppUnderTest<Books extends BooksRead> {
   readonly app: string
   readonly document: AppDocument<Books>
   recordsOfKind<R, P>(records: Books['records'], kind: RecordKind<R, P>): RecordsRead<R, P>
+  readonly problemInWords?: (problem: unknown) => string
 }
 
 export const COMPANY: AppUnderTest<CompanyBooks> = { app: COMPANY_APP, document: COMPANY_DOCUMENT, recordsOfKind: recordsOfKindIn }
@@ -153,6 +156,8 @@ export const INVESTMENTS: AppUnderTest<InvestmentsBooks> = {
 export const ASSETS: AppUnderTest<AssetsBooks> = {
   app: ASSETS_APP,
   document: ASSETS_DOCUMENT,
+  // The store and the specs hand it only problems the Assets readers found.
+  problemInWords: (problem) => assetsBookWords.bookProblem(problem as AssetBookProblem),
   recordsOfKind<R, P>(records: AssetsRecords, kind: RecordKind<R, P>): RecordsRead<R, P> {
     const part = (Object.keys(ASSET_PARTS) as (keyof AssetsRecords)[]).find((candidate) => ASSET_PARTS[candidate].name === kind.name)
     if (part === undefined) {
@@ -231,7 +236,7 @@ export async function driveHarness<Books extends BooksRead = CompanyBooks>(
     { meta: { id: fileId, source: 'drive', title: name, syncedAt: '2026-10-16T09:00:00.000Z', lastExportedAt: null, unexportedSince: null }, revision: stored.revision, document },
     used,
   )
-  const store = createWorkbookStore(storePorts({ source: 'drive', id: fileId, name }, drive, used, app))
+  const store = createWorkbookStore(storePorts({ source: 'drive', id: fileId, name }, drive, used, app), app.problemInWords)
   await store.open()
   drive.requests.length = 0
   return { store, drive, held: async () => decodeDocument(await drive.download(fileId)) }
@@ -271,7 +276,7 @@ export async function browserHarness<Books extends BooksRead = CompanyBooks>(
   const document = documentOfSeed(seed)
   const stored = await replaceBrowserDocument(id, encodeDocument(document))
   await keepInCache({ meta: { id, source: 'browser', title: 'Books', syncedAt: '2026-10-16T09:00:00.000Z', lastExportedAt: null, unexportedSince: null }, revision: stored.revision, document }, used)
-  const store = createWorkbookStore(storePorts({ source: 'browser', id, name: 'Books' }, createFakeDrive(), used, app))
+  const store = createWorkbookStore(storePorts({ source: 'browser', id, name: 'Books' }, createFakeDrive(), used, app), app.problemInWords)
   await store.open()
   return { store, drive: null, held: async () => decodeDocument((await browserDocumentHome(id).read(null)).text) }
 }

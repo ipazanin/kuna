@@ -1,4 +1,5 @@
 import type { Asset } from './asset'
+import type { AssetBookProblem } from './assetBookProblem'
 import { ASSET_RECORDS, ASSET_SHARE_RECORDS, VALUATION_RECORDS } from './assetKinds'
 import type { AssetShare } from './assetShare'
 import type { Valuation } from './valuation'
@@ -7,13 +8,12 @@ import { problemOf, readEach } from '../../../../shared/storage/domain/recordsRe
 import type { Reading, RecordProblem, RecordsRead } from '../../../../shared/storage/domain/recordsRead'
 import { sharedKeys } from '../../../../shared/storage/domain/sharedKeys'
 import { partChangeDoubt } from '../../../../shared/money/yourPart'
-import { words } from './words'
 
 /** What the Assets file holds of each kind. */
 export interface AssetsRecords {
-  readonly assets: RecordsRead<Asset>
-  readonly valuations: RecordsRead<Valuation>
-  readonly assetShares: RecordsRead<AssetShare>
+  readonly assets: RecordsRead<Asset, AssetBookProblem>
+  readonly valuations: RecordsRead<Valuation, AssetBookProblem>
+  readonly assetShares: RecordsRead<AssetShare, AssetBookProblem>
 }
 
 /** The kind each part of the records holds. */
@@ -29,7 +29,7 @@ export function assetsRecordsOf(of: <R, P>(kind: RecordKind<R, P>) => RecordsRea
 }
 
 /** Which records of each kind count, and why the rest do not or are doubted. */
-export type AssetReadings = { readonly [Part in keyof AssetsRecords]: Reading<AssetsRecords[Part]['records'][number]['record']> }
+export type AssetReadings = { readonly [Part in keyof AssetsRecords]: Reading<AssetsRecords[Part]['records'][number]['record'], AssetBookProblem> }
 
 /** An asset with the valuations and the share changes that name it, each oldest first. */
 export interface AssetWithValuations {
@@ -41,7 +41,7 @@ export interface AssetWithValuations {
 }
 
 /** A record problem with the kind of the record it is about, by its name and by what a sentence calls it. */
-export interface AssetProblem extends RecordProblem {
+export interface AssetProblem extends RecordProblem<AssetBookProblem> {
   readonly kind: string
   readonly noun: RecordNoun
 }
@@ -67,23 +67,23 @@ export function readAssetBook(records: AssetsRecords): AssetBook {
   const sharesLoan = (asset: Asset): boolean => asset.loan !== null && sharedLoans.has(asset.loan)
   const assetReading = {
     facts: read.facts,
-    problems: [...read.problems, ...records.assets.records.filter((stored) => sharesLoan(stored.record)).map((stored) => problemOf(stored, words.loanShared))],
+    problems: [...read.problems, ...records.assets.records.filter((stored) => sharesLoan(stored.record)).map((stored) => problemOf<AssetBookProblem>(stored, { kind: 'loan-shared' }))],
   }
   const assets = new Map(assetReading.facts.map((asset) => [asset.id, asset]))
   const sharingDay = sharedKeys(records.valuations.records, (stored) => `${stored.record.asset} ${stored.record.date}`)
-  const valuations = readEach(records.valuations, ({ record: valuation }) => {
+  const valuations = readEach(records.valuations, ({ record: valuation }): AssetBookProblem[] => {
     const asset = assets.get(valuation.asset)
-    if (asset === undefined) return [words.noAsset]
-    if (asset.bought !== null && valuation.date < asset.bought) return [words.beforeBought(valuation.date, asset.name, asset.bought)]
-    return sharingDay.has(`${valuation.asset} ${valuation.date}`) ? [words.valuationSharesDay(asset.name, valuation.date)] : []
+    if (asset === undefined) return [{ kind: 'no-asset' }]
+    if (asset.bought !== null && valuation.date < asset.bought) return [{ kind: 'valuation-before-bought', date: valuation.date, asset: asset.name, bought: asset.bought }]
+    return sharingDay.has(`${valuation.asset} ${valuation.date}`) ? [{ kind: 'valuation-shares-day', asset: asset.name, date: valuation.date }] : []
   })
   const changingDay = sharedKeys(records.assetShares.records, (stored) => `${stored.record.asset} ${stored.record.from}`)
-  const assetShares = readEach(records.assetShares, ({ record: change }) => {
+  const assetShares = readEach(records.assetShares, ({ record: change }): AssetBookProblem[] => {
     const asset = assets.get(change.asset)
-    if (asset === undefined) return [words.noAsset]
+    if (asset === undefined) return [{ kind: 'no-asset' }]
     const doubt = partChangeDoubt(change.from, asset.bought, changingDay.has(`${change.asset} ${change.from}`))
-    if (doubt === 'before-start' && asset.bought !== null) return [words.shareBeforeBought(change.from, asset.name, asset.bought)]
-    return doubt === 'same-day' ? [words.shareChangesSameDay(asset.name, change.from)] : []
+    if (doubt === 'before-start' && asset.bought !== null) return [{ kind: 'share-before-bought', from: change.from, asset: asset.name, bought: asset.bought }]
+    return doubt === 'same-day' ? [{ kind: 'share-changes-same-day', asset: asset.name, from: change.from }] : []
   })
   const readings: AssetReadings = { assets: assetReading, valuations, assetShares }
   return {

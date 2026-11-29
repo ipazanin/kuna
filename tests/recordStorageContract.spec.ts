@@ -1278,7 +1278,7 @@ describe.each(STORAGES)('records kept in %s', (_storage, open) => {
         const { store } = storage
         const [held] = recordsOnScreen(store, kind, app).refused
 
-        expect(held?.reason).toContain(refused.reason)
+        expect((app.problemInWords ?? String)(held?.reason)).toContain(refused.reason)
         expect(Object.keys(held!.fields).sort()).toEqual(Object.keys(refused.fields).sort())
         expect(Object.entries(refused.fields).filter(([field, value]) => !holdsValue(held!.fields[field], value))).toEqual([])
         const repair = store.write('Repaired', (unit) => unit.of(rules).repair(held!, recordOf(app, kind, refused.fixed)))
@@ -1299,11 +1299,11 @@ describe.each(STORAGES)('records kept in %s', (_storage, open) => {
         await storage.addOutside(kind, fields)
       }
       const { store } = storage
-      const held = recordsOnScreen(store, kind, app).refused.find((candidate) => candidate.reason.includes(refused.reason))
+      const held = recordsOnScreen(store, kind, app).refused.find((candidate) => (app.problemInWords ?? String)(candidate.reason).includes(refused.reason))
 
       await store.write('Discarded', (unit) => unit.of(rules).discard(held!))
 
-      expect(recordsOnScreen(store, kind, app).refused.filter((candidate) => candidate.reason.includes(refused.reason))).toEqual([])
+      expect(recordsOnScreen(store, kind, app).refused.filter((candidate) => (app.problemInWords ?? String)(candidate.reason).includes(refused.reason))).toEqual([])
       expect(canUndo(store.state.writes[0]!, store.state.writes)).toBe(false)
     })
 

@@ -5,6 +5,7 @@ import type { AssetLoan } from '../src/apps/assets/loans/application/assetLoans'
 import { assetsOnDay, assetsTotal } from '../src/apps/assets/values/domain/assetsOnDay'
 import { equityOf } from '../src/apps/assets/values/domain/equity'
 import { codecOfAssetsKind } from '../src/apps/assets/workbook/application/assetsCodecs'
+import { en } from '../src/apps/assets/workbook/application/words'
 import { ASSET_RECORDS, ASSET_SHARE_RECORDS } from '../src/apps/assets/workbook/domain/assetKinds'
 import { ASSETS_DOCUMENT } from '../src/apps/assets/workbook/infrastructure/assetsDocument'
 import { ASSETS_APP } from '../src/apps/assets/workbook/domain/assetsApp'
@@ -52,7 +53,7 @@ describe('your part of an asset you own with others', () => {
   })
 
   it('refuses a part of zero, above 100, finer than two decimals or not a number, and says why', () => {
-    const refused = ['0', '100.01', '33.333', 'half', '-5'].map((share) => booksOf({ asset: [{ ...FLAT, share }] }).problems.map((problem) => problem.reason))
+    const refused = ['0', '100.01', '33.333', 'half', '-5'].map((share) => booksOf({ asset: [{ ...FLAT, share }] }).problems.map((problem) => en.bookProblem(problem.reason)))
     expect(refused).toEqual([
       ['share "0" is not a part above 0 and at most 100, with two decimals at most, such as 50 or 33.33'],
       ['share "100.01" is not a part above 0 and at most 100, with two decimals at most, such as 50 or 33.33'],
@@ -84,7 +85,7 @@ describe('your part of an asset you own with others', () => {
     })
 
     expect(books.assets[0]?.shares.map((change) => change.from)).toEqual(['2024-01-01', '2026-03-01'])
-    expect(books.problems.map((problem) => [problem.kind, problem.label, problem.reason])).toEqual([
+    expect(books.problems.map((problem) => [problem.kind, problem.label, en.bookProblem(problem.reason)])).toEqual([
       ['asset-share', '2019-01-01, 25', 'from 2019-01-01 is before "Flat in Zagreb" was bought on 2020-05-04'],
       ['asset-share', '2024-01-01, 25', 'names no asset in the file'],
       ['asset-share', '2025-06-01, 60', 'another share change of "Flat in Zagreb" is from 2025-06-01 too'],

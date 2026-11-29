@@ -1,5 +1,6 @@
 import { bookWith, dependentRefusals } from '../../workbook/application/assetWriteGuards'
 import type { Asset } from '../../workbook/domain/asset'
+import type { AssetBookProblem } from '../../workbook/domain/assetBookProblem'
 import { ASSET_RECORDS, ASSET_SHARE_RECORDS, VALUATION_RECORDS } from '../../workbook/domain/assetKinds'
 import type { AssetShare } from '../../workbook/domain/assetShare'
 import type { AssetsRecords } from '../../workbook/domain/readAssetBook'
@@ -11,7 +12,7 @@ import type { WriteRules } from '../../../../shared/storage/domain/writeRules'
 const ASSET_KINDS = [ASSET_RECORDS, VALUATION_RECORDS, ASSET_SHARE_RECORDS]
 
 /** An asset keeps the valuations and the share changes that name it. */
-export const ASSET_WRITES: WriteRules<Asset> = {
+export const ASSET_WRITES: WriteRules<Asset, AssetBookProblem> = {
   kind: ASSET_RECORDS,
   reads: ASSET_KINDS,
   undoable: true,
@@ -19,7 +20,7 @@ export const ASSET_WRITES: WriteRules<Asset> = {
   refusals: (_change, fresh, after) => dependentRefusals(['valuations', 'assetShares'], fresh, after),
 }
 
-export const VALUATION_WRITES: WriteRules<Valuation> = {
+export const VALUATION_WRITES: WriteRules<Valuation, AssetBookProblem> = {
   kind: VALUATION_RECORDS,
   reads: ASSET_KINDS,
   undoable: true,
@@ -27,7 +28,7 @@ export const VALUATION_WRITES: WriteRules<Valuation> = {
   refusals: () => [],
 }
 
-export const ASSET_SHARE_WRITES: WriteRules<AssetShare> = {
+export const ASSET_SHARE_WRITES: WriteRules<AssetShare, AssetBookProblem> = {
   kind: ASSET_SHARE_RECORDS,
   reads: ASSET_KINDS,
   undoable: true,

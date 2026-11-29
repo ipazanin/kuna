@@ -15,6 +15,7 @@ import { carriedByIndex } from '../../values/domain/assetValue'
 import { assetsOnDay, assetsTotal } from '../../values/domain/assetsOnDay'
 import { words as valueWords } from '../../values/presentation/words'
 import { useAssetsBooks } from '../../workbook/application/assetsStore'
+import { words as bookWords } from '../../workbook/application/words'
 import AssetCard from './AssetCard.vue'
 import { words } from './words'
 import { today } from '../../../../shared/calendar/civilDate'
@@ -96,6 +97,7 @@ const adding = ref(false)
           v-if="state.workbook.problems.length > 0"
           :title="plural(words.problems.title(state.workbook.problems.length), state.workbook.problems.length)"
           :problems="state.workbook.problems"
+          :worded="bookWords.bookProblem"
           data-testid="assets-problems"
         />
         <DashboardGrid data-testid="asset-cards">

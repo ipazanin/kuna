@@ -185,6 +185,7 @@ import { assetRowsFrom } from '../src/apps/assets/rows/application/linkedRows.ts
 import { paidFromAccounts, yearlyNet } from '../src/apps/assets/rows/domain/assetMoney.ts'
 import { ASSETS_APP } from '../src/apps/assets/workbook/domain/assetsApp.ts'
 import { ASSET_RECORDS } from '../src/apps/assets/workbook/domain/assetKinds.ts'
+import { en as assetsBookWords } from '../src/apps/assets/workbook/application/words.ts'
 import { rowLinksOf } from '../src/apps/spending/facts.ts'
 import { NO_RATES } from '../src/shared/money/rateBook.ts'
 import { keyOfRecordId } from '../src/shared/storage/domain/recordId.ts'
@@ -708,6 +709,16 @@ function investmentsGroups(addGroup) {
   return () => ({ parts: investmentsNetWorthParts(figures), notes: [] })
 }
 
+/** A read with each refused record's problem in English words, since the digest hashes a problem as the sentence a person reads. */
+function wordedRead(read, worded) {
+  return { ...read, refused: wordedProblems(read.refused, worded) }
+}
+
+/** Each problem with its reason in English words. */
+function wordedProblems(problems, worded) {
+  return problems.map((problem) => ({ ...problem, reason: worded(problem.reason) }))
+}
+
 /** The house price index of an Assets input: the fake one for a fake set, the saved DZS answer given, or failed without one. */
 function houseIndexOfInput() {
   if (options['fake-assets'] !== undefined) {
@@ -725,10 +736,10 @@ function assetsGroups(add, loansBook, linkedRows) {
   const document = options.assets === undefined ? fakeAssetsDocument(AT, options['fake-assets']) : decodeDocument(readFileSync(options.assets, 'utf8'))
   const { records, workbook } = ASSETS_DOCUMENT.read({ meta: { id: 'figures', source: 'browser', title: 'figures', syncedAt: AT }, document })
   // The share changes have a group of their own, so a file with none keeps the records' digest.
-  const { assetShares, ...kept } = records
-  add('assets.read.records', kept)
-  add('assets.read.shares', assetShares)
-  add('assets.read.problems', workbook.problems)
+  const { assets, valuations, assetShares } = records
+  add('assets.read.records', { assets: wordedRead(assets, assetsBookWords.bookProblem), valuations: wordedRead(valuations, assetsBookWords.bookProblem) })
+  add('assets.read.shares', wordedRead(assetShares, assetsBookWords.bookProblem))
+  add('assets.read.problems', wordedProblems(workbook.problems, assetsBookWords.bookProblem))
   const index = houseIndexOfInput()
   const loans = loansBook === null ? null : assetLoansOf(bankLoansOf(loansBook, today))
   for (const [place, asset] of assetsOnDay(workbook, today, index, loans).entries()) {
