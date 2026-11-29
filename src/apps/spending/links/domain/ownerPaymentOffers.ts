@@ -5,7 +5,7 @@ import { filedAsTransfer, holdsLink, rowItemsOf, waitsOnReview } from '../../wor
 import { rowLinkText } from '../../workbook/domain/rowLink'
 import type { SpendingBook } from '../../workbook/domain/readSpendingBook'
 import type { Transaction } from '../../workbook/domain/transaction'
-import { isNear, matchMoney } from '../../../../shared/app/moneyMatch'
+import { isNear, matchMoney } from '../../pairing/domain/moneyMatch'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import { accountMoneyOfEuros, negateAccountMoney } from '../../../../shared/money/accountMoney'
 import type { AccountMoney } from '../../../../shared/money/accountMoney'

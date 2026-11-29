@@ -117,3 +117,12 @@ export function beforeStartDay(account: Pick<Account, 'openedOn'>, day: CivilDat
 export function cashAccountsOn(accounts: readonly Account[], currency: CurrencyCode, day: CivilDate): readonly Account[] {
   return accounts.filter((account) => account.kind === 'cash' && !account.closed && account.currency === currency && !beforeStartDay(account, day))
 }
+
+/** The periods of an account that starts on the day: the period the day falls in becomes the first, from the start. */
+export function periodsSince<S extends PeriodSource>(periods: readonly SourcePeriod<S>[], start: CivilDate): readonly SourcePeriod<S>[] {
+  const first = sourceOn(periods, start) ?? periods[0]?.source
+  if (first === undefined) return []
+  const since: SourcePeriod<S>[] = [{ source: first, from: null }]
+  for (const period of periods) if (period.from !== null && period.from > start && period.source !== since[since.length - 1]!.source) since.push(period)
+  return since
+}

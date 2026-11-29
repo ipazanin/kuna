@@ -1,19 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
 import { derivedSources } from '../src/apps/spending/accounts/domain/derivedSources'
-import {
-  handedDays,
-  periodsChangeRefusal,
-  periodsFrom,
-  periodsOfText,
-  periodsOver,
-  periodsRefusal,
-  periodsSince,
-  periodsText,
-  periodTallies,
-  sourceOn,
-  takesRowOn,
-} from '../src/shared/app/accountSource'
+import { periodsOver } from '../src/apps/spending/statements/domain/leftOut'
+import { periodsSince } from '../src/apps/spending/workbook/domain/account'
+import { handedDays, periodsChangeRefusal, periodsFrom, periodsOfText, periodsRefusal, periodsText, periodTallies, sourceOn, takesRowOn } from '../src/shared/app/accountSource'
 import type { SourcePeriod } from '../src/shared/app/accountSource'
 import { parseCivilDate } from '../src/shared/calendar/civilDate'
 import { civil } from './fixtures/ledger'

@@ -1,5 +1,5 @@
 import { cardsNamedBy, namesCardOf } from './cardMentions'
-import { nearestTo } from '../../../../shared/app/moneyMatch'
+import { nearestTo } from './moneyMatch'
 import type { Account } from '../../workbook/domain/account'
 import { transferLegItems, waitsOnReview } from '../../workbook/domain/rowItems'
 import type { ItemizedRow } from '../../workbook/domain/rowItems'

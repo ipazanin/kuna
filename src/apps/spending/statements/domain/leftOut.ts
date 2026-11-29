@@ -2,7 +2,9 @@ import type { StatementRow } from './statementRows'
 import { originOf } from '../../entries/domain/bankRows'
 import { sourceOfDay } from '../../workbook/domain/account'
 import type { Account, SpendingPeriod, SpendingSource } from '../../workbook/domain/account'
-import { periodsOver } from '../../../../shared/app/accountSource'
+import { periodsFrom, sourceOn } from '../../../../shared/app/accountSource'
+import type { PeriodSource, SourcePeriod } from '../../../../shared/app/accountSource'
+import { addDays } from '../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import type { DateRange } from '../../../../shared/calendar/dateRange'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
@@ -62,4 +64,14 @@ export function leftOutOf(
     ...notTakenOf(rows.notTaken, accounts),
     ...(rows.outsideDays.length === 0 || days === undefined ? [] : [{ kind: 'outside-days', count: rows.outsideDays.length, days } as const]),
   ]
+}
+
+/** The periods with the source over the days from `from` to `to`, and what came after `to` again from the day after. */
+export function periodsOver<S extends PeriodSource>(periods: readonly SourcePeriod<S>[], source: S, from: CivilDate, to: CivilDate): readonly SourcePeriod<S>[] {
+  const next = addDays(to, 1)
+  const resumes = sourceOn(periods, next) ?? source
+  const later = periods.filter((period) => period.from !== null && period.from > next)
+  const joined: SourcePeriod<S>[] = [...periodsFrom(periods, source, from)]
+  for (const period of [{ source: resumes, from: next }, ...later]) if (period.source !== joined[joined.length - 1]!.source) joined.push(period)
+  return joined
 }

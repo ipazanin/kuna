@@ -1,5 +1,5 @@
 import type { Transaction } from '../../workbook/domain/transaction'
-import { isNear, matchMoney } from '../../../../shared/app/moneyMatch'
+import { isNear, matchMoney } from './moneyMatch'
 import type { AccountMoney } from '../../../../shared/money/accountMoney'
 
 /** What the money test reads of a row. */

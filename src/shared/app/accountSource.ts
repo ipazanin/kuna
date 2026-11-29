@@ -61,25 +61,6 @@ export function periodsFrom<S extends PeriodSource>(periods: readonly SourcePeri
   return kept[kept.length - 1]!.source === source ? kept : [...kept, { source, from: day }]
 }
 
-/** The periods with the source over the days from `from` to `to`, and what came after `to` again from the day after. */
-export function periodsOver<S extends PeriodSource>(periods: readonly SourcePeriod<S>[], source: S, from: CivilDate, to: CivilDate): readonly SourcePeriod<S>[] {
-  const next = addDays(to, 1)
-  const resumes = sourceOn(periods, next) ?? source
-  const later = periods.filter((period) => period.from !== null && period.from > next)
-  const joined: SourcePeriod<S>[] = [...periodsFrom(periods, source, from)]
-  for (const period of [{ source: resumes, from: next }, ...later]) if (period.source !== joined[joined.length - 1]!.source) joined.push(period)
-  return joined
-}
-
-/** The periods of an account that starts on the day: the period the day falls in becomes the first, from the start. */
-export function periodsSince<S extends PeriodSource>(periods: readonly SourcePeriod<S>[], start: CivilDate): readonly SourcePeriod<S>[] {
-  const first = sourceOn(periods, start) ?? periods[0]?.source
-  if (first === undefined) return []
-  const since: SourcePeriod<S>[] = [{ source: first, from: null }]
-  for (const period of periods) if (period.from !== null && period.from > start && period.source !== since[since.length - 1]!.source) since.push(period)
-  return since
-}
-
 /** The periods as a cell holds them, such as `provider-file, bank-link 2025-06-01`. */
 export function periodsText(periods: readonly SourcePeriod[]): string {
   return periods.map((period) => (period.from === null ? period.source : `${period.source} ${period.from}`)).join(', ')
@@ -243,15 +224,6 @@ export function periodTallies<S extends PeriodSource>(periods: readonly SourcePe
     const counts = { automation: 0, 'provider-file': 0, 'by-hand': 0 }
     for (const row of rows) if ((period.from === null || row.date >= period.from) && (next === null || row.date < next)) counts[row.origin] += 1
     return { period, to: next === null ? null : addDays(next, -1), counts }
-  })
-}
-
-/** The runs of days of the source's periods, each from its day, null for the account's start, to the day before the next period, null while it runs on. */
-export function runsOf<S extends PeriodSource>(periods: readonly SourcePeriod<S>[], source: S): readonly Pick<HandedDays, 'from' | 'to'>[] {
-  return periods.flatMap((period, place) => {
-    if (period.source !== source) return []
-    const next = periods[place + 1]?.from ?? null
-    return [{ from: period.from, to: next === null ? null : addDays(next, -1) }]
   })
 }
 

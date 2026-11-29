@@ -4,8 +4,8 @@ import { BY_HAND_SOURCES } from './workbook'
 import type { Account, CompanyPeriod, Transaction } from './workbook'
 import { waitingStatements } from './heldStatements'
 import type { HeldStatement } from './heldStatements'
-import { periodTallies, runsOf, sourceOn } from '../../../../shared/app/accountSource'
-import type { DatedOrigin, PeriodTally, RowOrigin } from '../../../../shared/app/accountSource'
+import { periodTallies, sourceOn } from '../../../../shared/app/accountSource'
+import type { DatedOrigin, HandedDays, PeriodSource, PeriodTally, RowOrigin, SourcePeriod } from '../../../../shared/app/accountSource'
 import { addDays, earliestOf, latestOf } from '../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import type { RecordsRead } from '../../../../shared/storage/domain/recordsRead'
@@ -90,4 +90,13 @@ export function statementMailReach(
   const last = readTo ?? newest
   const days = [...unfilled, ...(last === null ? [] : [last]), ...waitingStatements(held).map((statement) => statement.mailedOn)]
   return earliestOf(days)
+}
+
+/** The runs of days of the source's periods, each from its day, null for the account's start, to the day before the next period, null while it runs on. */
+export function runsOf<S extends PeriodSource>(periods: readonly SourcePeriod<S>[], source: S): readonly Pick<HandedDays, 'from' | 'to'>[] {
+  return periods.flatMap((period, place) => {
+    if (period.source !== source) return []
+    const next = periods[place + 1]?.from ?? null
+    return [{ from: period.from, to: next === null ? null : addDays(next, -1) }]
+  })
 }

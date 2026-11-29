@@ -21,11 +21,6 @@ export function amountText(amount: number | null): string {
   return amount === null ? '' : plainAmount(moneyOf(amount))
 }
 
-/** A whole number as a field holds it, or a blank field for null. */
-export function countText(count: number | null): string {
-  return count === null ? '' : String(count)
-}
-
 /** Refuses with what a form would say under each field that is wrong. */
 export function refuseOnErrors(errors: Readonly<Record<string, string | null>>): void {
   const wrong = Object.entries(errors).flatMap(([field, error]) => (error === null ? [] : [`${field}: ${error.replace(/\.$/, '')}.`]))

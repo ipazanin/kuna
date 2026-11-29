@@ -21,3 +21,8 @@ export function printedInstalmentOf(amount: number | null): Money | null {
   if (printed <= 0) throw new StepRefused('bankInstalment is above zero, or null.')
   return printed
 }
+
+/** A whole number as a field holds it, or a blank field for null. */
+export function countText(count: number | null): string {
+  return count === null ? '' : String(count)
+}

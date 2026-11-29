@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { runsOf } from '../../../../shared/app/accountSource'
+import { runsOf } from '../../workbook/domain/accountSources'
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import UFormField from '@nuxt/ui/components/FormField.vue'

@@ -9,7 +9,7 @@ import type { Transaction } from '../../workbook/domain/transaction'
 import type { TransactionItem } from '../../workbook/domain/transactionItem'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import { rangeContains } from '../../../../shared/calendar/dateRange'
-import { inWindow, matchMoney } from '../../../../shared/app/moneyMatch'
+import { inWindow, matchMoney } from '../../pairing/domain/moneyMatch'
 import { fold } from '../../../../shared/text/fold'
 
 /** The row a row Kuna holds, typed money or a payment the bank had not booked, becomes once the bank's row comes. It keeps its id, its items and your name for the payee. */

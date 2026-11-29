@@ -1,5 +1,5 @@
-import type { RecipeSection, SourceRow } from './recipe'
-import type { AskedRow } from './runRecipe'
+import type { RecipeSection, SourceRow } from '../../../../shared/recipes/domain/recipe'
+import type { AskedRow } from '../../../../shared/recipes/domain/runRecipe'
 
 /** The values one column holds in the rows no kind took, each with how many rows hold it. A blank cell is an empty value. */
 export interface UnclaimedColumn {

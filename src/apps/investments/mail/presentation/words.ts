@@ -1,14 +1,17 @@
 import { IBKR_FLEX_RECIPE } from '../domain/ibkrFlexRecipe'
 import type { MailReaderFault, MailReaderField } from '../domain/mailReaderTexts'
+import type { RecipeMisfit } from '../../../../shared/recipes/domain/recipe'
 import { words as mailWords } from '../../../../shared/mail/domain/words'
 import { language } from '../../../../shared/text/language'
 import type { EnglishForms, Translation } from '../../../../shared/text/translation'
 
 // Croatian addresses the reader as vi, written lowercase inside a sentence. Buttons take the short imperative: Spremi, Pregledaj.
-// Mail is pošta and one mail poruka. IBKR's report is izvješće, and the Investments app is Ulaganja.
+// Mail is pošta and one mail poruka. IBKR's report is izvješće, a recipe recept, a file datoteka, and the Investments app is Ulaganja.
 
 /** IBKR's own names of the sections its query offers, which it shows in English whatever the language. */
 const SECTIONS = IBKR_FLEX_RECIPE.sections.map((section) => section.name).join(', ')
+
+const RECIPE = IBKR_FLEX_RECIPE.name
 
 export const en = {
   step: {
@@ -18,6 +21,22 @@ export const en = {
     seeList: 'See what it read',
     misfit: (name: string, reason: string) => `${name} does not fit. ${reason}.`,
     filesMisfit: (count: number): EnglishForms => ({ one: `${count} file does not fit.`, other: `${count} files do not fit.` }),
+    /** Why a count of files does not fit, with the files as the subject. What to tick is in `fixes`. */
+    whyMisfit: (_count: number, misfit: RecipeMisfit): EnglishForms => {
+      switch (misfit.kind) {
+        case 'not-readable':
+          return { one: `It cannot be read as ${RECIPE}`, other: `They cannot be read as ${RECIPE}` }
+        case 'no-root':
+          return { one: `It does not start with ${misfit.root}, as ${RECIPE} does`, other: `They do not start with ${misfit.root}, as ${RECIPE} does` }
+        case 'no-section':
+          return { one: `It has no section ${misfit.section}, which ${RECIPE} has`, other: `They have no section ${misfit.section}, which ${RECIPE} has` }
+        case 'no-column':
+          return {
+            one: `Its section ${misfit.section} has no field ${misfit.column}, which ${RECIPE} has`,
+            other: `Their section ${misfit.section} has no field ${misfit.column}, which ${RECIPE} has`,
+          }
+      }
+    },
     fixes: { 'no-section': 'Tick that section in the Flex Query.', 'no-column': 'Tick that field in the Flex Query.' },
     accessRanOut: 'The access to your mail ran out. Sync again to allow it.',
     stopped: 'Google turned the mail step away. Sync again to allow it.',
@@ -103,6 +122,26 @@ export const hr: Translation<typeof en> = {
     seeList: 'Pogledaj što je pročitano',
     misfit: (name, reason) => `${name} ne odgovara. ${reason}.`,
     filesMisfit: (count) => ({ one: `${count} datoteka ne odgovara.`, few: `${count} datoteke ne odgovaraju.`, other: `${count} datoteka ne odgovara.` }),
+    whyMisfit: (_count, misfit) => {
+      switch (misfit.kind) {
+        case 'not-readable':
+          return { one: `Ne može se pročitati kao ${RECIPE}`, few: `Ne mogu se pročitati kao ${RECIPE}`, other: `Ne mogu se pročitati kao ${RECIPE}` }
+        case 'no-root':
+          return { one: `Ne počinje s ${misfit.root}, kao ${RECIPE}`, few: `Ne počinju s ${misfit.root}, kao ${RECIPE}`, other: `Ne počinju s ${misfit.root}, kao ${RECIPE}` }
+        case 'no-section':
+          return {
+            one: `Nema odjeljka ${misfit.section}, koji ${RECIPE} ima`,
+            few: `Nemaju odjeljka ${misfit.section}, koji ${RECIPE} ima`,
+            other: `Nemaju odjeljka ${misfit.section}, koji ${RECIPE} ima`,
+          }
+        case 'no-column':
+          return {
+            one: `Odjeljak ${misfit.section} nema polja ${misfit.column}, koje ${RECIPE} ima`,
+            few: `Odjeljak ${misfit.section} u njima nema polja ${misfit.column}, koje ${RECIPE} ima`,
+            other: `Odjeljak ${misfit.section} u njima nema polja ${misfit.column}, koje ${RECIPE} ima`,
+          }
+      }
+    },
     fixes: { 'no-section': 'Označite taj odjeljak u upitu Flex Query.', 'no-column': 'Označite to polje u upitu Flex Query.' },
     accessRanOut: 'Pristup pošti je istekao. Sinkronizirajte ponovno da ga dopustite.',
     stopped: 'Google je odbio korak pošte. Sinkronizirajte ponovno da ga dopustite.',

@@ -1,6 +1,5 @@
 import type { MailReportPlan } from '../application/mailReports'
 import type { MailedImport } from '../application/reportImport'
-import { IBKR_FLEX_RECIPE } from '../domain/ibkrFlexRecipe'
 import type { ReportNews } from '../domain/mailReview'
 import type { ImportWait } from '../domain/unattendedImport'
 import { words as mailWords } from '../domain/words'
@@ -8,7 +7,6 @@ import { words } from './words'
 import { words as refusalWords } from '../../holdings/application/words'
 import { INVESTMENTS_GENERAL_ROUTE, INVESTMENTS_OVERVIEW_ROUTE } from '../../overview/presentation/investmentLinks'
 import type { RecipeMisfit } from '../../../../shared/recipes/domain/recipe'
-import { words as recipeWords } from '../../../../shared/recipes/domain/words'
 import type { StepLink, StepResult } from '../../../../shared/sync/application/syncRun'
 import { listInWords } from '../../../../shared/text/listInWords'
 import { plural } from '../../../../shared/text/translation'
@@ -28,7 +26,7 @@ function fixOf(misfit: RecipeMisfit): string {
 
 /** Why a file does not fit IBKR's recipe, with what to tick in the Flex Query where a section or a field is missing. */
 export function misfitLine(fileName: string, misfit: RecipeMisfit): string {
-  return `${words.step.misfit(fileName, plural(recipeWords.misfit(1, misfit, IBKR_FLEX_RECIPE.name), 1))}${fixOf(misfit)}`
+  return `${words.step.misfit(fileName, plural(words.step.whyMisfit(1, misfit), 1))}${fixOf(misfit)}`
 }
 
 /** The files that fail the same way as one line, with the fix once. */
@@ -44,7 +42,7 @@ function misfitLines(plan: MailReportPlan): string[] {
   return [...byMisfit.values()].map(({ misfit, fileNames }) => {
     const count = fileNames.length
     if (count === 1) return misfitLine(fileNames[0]!, misfit)
-    return `${plural(words.step.filesMisfit(count), count)} ${plural(recipeWords.misfit(count, misfit, IBKR_FLEX_RECIPE.name), count)}.${fixOf(misfit)}`
+    return `${plural(words.step.filesMisfit(count), count)} ${plural(words.step.whyMisfit(count, misfit), count)}.${fixOf(misfit)}`
   })
 }
 

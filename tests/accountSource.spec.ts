@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { datedPeriodsRefusal, earliestFrom, givenDays, periodsChangeRefusal, periodsOfIntake, proposedStartDay, runsOf, takesRowOn } from '../src/shared/app/accountSource'
+import { datedPeriodsRefusal, earliestFrom, givenDays, periodsChangeRefusal, periodsOfIntake, proposedStartDay, takesRowOn } from '../src/shared/app/accountSource'
+import { runsOf } from '../src/apps/company/workbook/domain/accountSources'
 import type { SourcePeriod } from '../src/shared/app/accountSource'
 import { parseCivilDate } from '../src/shared/calendar/civilDate'
 import type { CivilDate } from '../src/shared/calendar/civilDate'

@@ -118,7 +118,6 @@ const DOMAIN_SHARED = [
   'src/shared/charts/swatches.ts',
   'src/shared/app/accountSource.ts',
   'src/shared/app/periodDrafts.ts',
-  'src/shared/app/moneyMatch.ts',
   'src/shared/categorising/domain/',
   'src/shared/mail/domain/',
   'src/shared/recipes/domain/',
@@ -212,9 +211,16 @@ function readsPublished(entry: Import): boolean {
 /** The shared modules that each hold one capability two apps use, which stay apart so none grows into another. */
 const CAPABILITIES = ['src/shared/rates/', 'src/shared/categorising/', 'src/shared/mail/', 'src/shared/privacy/', 'src/shared/bank-sync/']
 
-/** The capability modules kept shared though one app calls them, each with the reason. A list that only shrinks. */
+/** The shared modules whose functions and consts two apps must call: the capability modules, the apps' contracts and the recipes. */
+const TWO_APP_MODULES = [...CAPABILITIES, 'src/shared/app/', 'src/shared/recipes/']
+
+/** What stays shared in those modules though one app calls it, each with the reason. A list that only shrinks. */
 const ONE_APP_CAPABILITIES: Readonly<Record<string, string>> = {
   'src/shared/bank-sync/': 'Spending links its banks through it today, and Company will read its business account through it once that bank supports the link',
+  'src/shared/recipes/domain/draftInput.ts#inputOfDraft': 'It writes back the input draftOfInput reads, which Spending and Company call, so the chat has one owner for the shape of a table recipe',
+  'src/shared/recipes/infrastructure/recipeFile.ts#fileNameFits':
+    'It reads the one table of endings a recipe format takes, which fileEndingsOf offers in Spending, and Investments checks a mailed report by it',
+  'src/shared/recipes/infrastructure/recipeFile.ts#fileEndingsOf': "It offers in Spending's statement picker the one table of endings a recipe format takes, which fileNameFits checks for Investments",
 }
 
 /** The one file that holds the write rules of Company's categories. */
@@ -479,8 +485,8 @@ describe('import boundaries', () => {
     expect(broken((entry) => capabilityOf(entry.from) === null || entry.target === null || capabilityOf(entry.target) === null || capabilityOf(entry.target) === capabilityOf(entry.from))).toEqual([])
   })
 
-  it("keeps in each shared capability module only what two apps call, so no app's own rule sits in shared code, but for a list that only shrinks", () => {
-    const callers = new Map(CAPABILITIES.flatMap((folder) => [...valueImportersOf(folder)]))
+  it("keeps in each shared capability module, the apps' contracts and the recipes only what two apps call, so no app's own rule sits in shared code, but for a list that only shrinks", () => {
+    const callers = new Map(TWO_APP_MODULES.flatMap((folder) => [...valueImportersOf(folder)]))
     expect(callers.get('src/shared/categorising/domain/ruleOrder.ts#inTryingOrder')).toEqual(expect.arrayContaining(['src/apps/company/rules/domain/categorise.ts']))
     const oneApp = [...callers].filter(([, files]) => files.length > 0 && files.every((file) => appOf(file) !== null && appOf(file) === appOf(files[0]!)))
     const kept = Object.keys(ONE_APP_CAPABILITIES)

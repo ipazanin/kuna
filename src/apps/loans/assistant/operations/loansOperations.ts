@@ -1,7 +1,7 @@
 import { OFFER_OPERATIONS, planOfferStep } from './offerOperation'
 import { acceptingBrowserFileCards, withBrowserFileCards } from '../../../../shared/app/browserFileCards'
 import type { BrowserFile } from '../../../../shared/app/browserFileCards'
-import { BANK_INSTALMENT, RATE, RATE_OR_NULL, printedInstalmentOf } from './operationTexts'
+import { BANK_INSTALMENT, RATE, RATE_OR_NULL, countText, printedInstalmentOf } from './operationTexts'
 import { loansCardOf } from './proposalLines'
 import {
   BANK_LOAN_WRITES,
@@ -53,7 +53,7 @@ import { RATE_TYPES } from '../../workbook/domain/ratePeriod'
 import type { RatePeriod } from '../../workbook/domain/ratePeriod'
 import type { BankLoanBook, LoanBook, ScenarioBook } from '../../workbook/domain/readLoanBook'
 import { NUMBER, NUMBER_OR_NULL, TEXT, TEXT_OR_NULL, choiceOf, dayOf, found, inputOf } from '../../../../shared/app/operationInput'
-import { amountText, choiceOrNull, countText, moneyOf, refuseOnErrors } from '../../../../shared/app/operationTexts'
+import { amountText, choiceOrNull, moneyOf, refuseOnErrors } from '../../../../shared/app/operationTexts'
 import type { AppAcceptance, AppProposer, AssistantOperation, ProposalStep } from '../../../../shared/app/assistantOperations'
 import { StepRefused, proposedWrites } from '../../../../shared/app/proposedWrites'
 import type { OpenBooks, ProposalWork } from '../../../../shared/app/proposedWrites'

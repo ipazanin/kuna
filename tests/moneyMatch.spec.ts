@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { inWindow, isNear, matchMoney, nearestTo } from '../src/shared/app/moneyMatch'
-import type { DatedMoney } from '../src/shared/app/moneyMatch'
+import { inWindow, isNear, matchMoney, nearestTo } from '../src/apps/spending/pairing/domain/moneyMatch'
+import type { DatedMoney } from '../src/apps/spending/pairing/domain/moneyMatch'
 import { parseCivilDate } from '../src/shared/calendar/civilDate'
 import { accountMoneyFromAmount } from '../src/shared/money/accountMoney'
 

@@ -7,7 +7,7 @@ import type { AppTargets, AssetTarget, CompanyTarget, ExtraPaymentTarget, Instal
 import { assetLinkedEntry } from './assetLinks'
 import { companyLinkedEntry, companyPaymentFiling } from './companyPaymentFiling'
 import type { CompanyPaymentSplit } from './companyPaymentFiling'
-import { inWindow, isNear, nearestTo } from '../../../../shared/app/moneyMatch'
+import { inWindow, isNear, nearestTo } from '../../pairing/domain/moneyMatch'
 import { fixedCategoryIn, loanInterestCategoryIn } from '../../categories/domain/starterCategories'
 import { carriedFields } from '../../workbook/domain/carriedChoices'
 import type { Category, FixedKind } from '../../workbook/domain/category'
