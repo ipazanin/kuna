@@ -314,8 +314,8 @@ export function tripsOf(records: TripRecords, employees: ReadonlySet<string>): T
 }
 
 /** The trips the records make, with one kind's records as `read` gives them. */
-function tripsWith<R>(kind: RecordKind<R>, read: RecordsRead<R>, records: FreshRecords): TripsReading {
-  const of = <K>(other: RecordKind<K>): RecordsRead<K> => (other.name === kind.name ? (read as RecordsRead<unknown> as RecordsRead<K>) : records.of(other))
+function tripsWith<R, P>(kind: RecordKind<R, P>, read: RecordsRead<R, P>, records: FreshRecords): TripsReading {
+  const of = <K, Q>(other: RecordKind<K, Q>): RecordsRead<K, Q> => (other.name === kind.name ? (read as RecordsRead<unknown, unknown> as RecordsRead<K, Q>) : records.of(other))
   const tripRecords: TripRecords = { trips: of(TRIP_RECORDS), legs: of(TRIP_LEG_RECORDS), costs: of(TRIP_COST_RECORDS) }
   return tripsOf(tripRecords, new Set(readEmployees(records.of(EMPLOYEE_RECORDS)).facts.map((employee) => employee.slug)))
 }

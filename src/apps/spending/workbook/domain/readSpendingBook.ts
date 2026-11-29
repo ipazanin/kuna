@@ -100,7 +100,7 @@ export interface SpendingRecords {
 }
 
 /** The kind each part of the records holds. */
-export const SPENDING_PARTS: { readonly [Part in keyof SpendingRecords]: RecordKind<SpendingRecords[Part]['records'][number]['record']> } = {
+export const SPENDING_PARTS: { readonly [Part in keyof SpendingRecords]: RecordKind<SpendingRecords[Part]['records'][number]['record'], SpendingRecords[Part]['refused'][number]['reason']> } = {
   accounts: ACCOUNT_RECORDS,
   categories: CATEGORY_RECORDS,
   labels: LABEL_RECORDS,
@@ -123,7 +123,7 @@ export const SPENDING_PARTS: { readonly [Part in keyof SpendingRecords]: RecordK
 }
 
 /** The records of every Spending kind, as `of` gives each kind. */
-export function spendingRecordsOf(of: <R>(kind: RecordKind<R>) => RecordsRead<R>): SpendingRecords {
+export function spendingRecordsOf(of: <R, P>(kind: RecordKind<R, P>) => RecordsRead<R, P>): SpendingRecords {
   return {
     accounts: of(SPENDING_PARTS.accounts),
     categories: of(SPENDING_PARTS.categories),

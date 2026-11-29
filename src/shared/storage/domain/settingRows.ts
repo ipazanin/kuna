@@ -8,7 +8,7 @@ import type { RecordKind } from './recordKind'
 import { readEach } from './recordsRead'
 import type { Reading, RecordsRead } from './recordsRead'
 import { ownId, slugOf, textOf } from './storedFields'
-import type { StoredField } from './storedFields'
+import type { BookFault, StoredField } from './storedFields'
 
 /** One setting as stored, kept by its key. */
 export interface SettingRow {
@@ -39,7 +39,7 @@ const AS_TEXT: SettingValueStorage = {
 }
 
 /** How an app keeps its settings, one row per key, in its own kind, each named by the label `labelOf` gives its key and each value stored as `storage` stores it. */
-export function settingCodec(kind: RecordKind<SettingRow>, labelOf: (key: string) => string, storage: SettingValueStorage = AS_TEXT): RecordCodec<SettingRow> {
+export function settingCodec(kind: RecordKind<SettingRow, BookFault>, labelOf: (key: string) => string, storage: SettingValueStorage = AS_TEXT): RecordCodec<SettingRow> {
   return {
     kind,
     key: (fields) => filledKey(slugOf(fields.key)),

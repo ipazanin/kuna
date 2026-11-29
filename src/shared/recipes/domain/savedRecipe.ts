@@ -7,7 +7,7 @@ import { keyOfRecordId } from '../../storage/domain/recordId'
 import type { RecordId } from '../../storage/domain/recordId'
 import type { RecordKind } from '../../storage/domain/recordKind'
 import { ownId, requiredChoice, requiredRead, requiredText, textOf } from '../../storage/domain/storedFields'
-import type { StoredFields } from '../../storage/domain/storedFields'
+import type { BookFault, StoredFields } from '../../storage/domain/storedFields'
 import { fold } from '../../text/fold'
 import { readRecipe } from './readRecipe'
 import type { Recipe, RecipeFile } from './recipe'
@@ -33,7 +33,7 @@ const RECIPE_FORMATS = ['table', 'xml'] as const
  * The codec of an app's saved recipes: each one's name, bank, currency where every row shares one, format, an XML file's root,
  * and its sections as JSON, which `readRecipe` checks.
  */
-export function savedRecipeCodec(kind: RecordKind<SavedRecipe>): RecordCodec<SavedRecipe> {
+export function savedRecipeCodec(kind: RecordKind<SavedRecipe, BookFault>): RecordCodec<SavedRecipe> {
   const make = (fields: StoredFields, id: RecordId | null): SavedRecipe => {
     const recipeId = ownId(id)
     const name = requiredText(fields, 'name')

@@ -1,7 +1,7 @@
 import { StepRefused } from './proposedWrites'
 import type { Repository, UnitOfWork } from '../storage/application/repository'
 import { identityOf, labelOfRecord } from '../storage/domain/recordCodec'
-import type { RecordCodec } from '../storage/domain/recordCodec'
+import type { CodecOfKind, RecordCodec } from '../storage/domain/recordCodec'
 import type { RecordKind } from '../storage/domain/recordKind'
 import type { ReadRecord, RecordsRead, RefusedRecord } from '../storage/domain/recordsRead'
 import { sameRecord } from '../storage/domain/recordsRead'
@@ -10,28 +10,28 @@ import type { WriteRules } from '../storage/domain/writeRules'
 
 /** One record a card writes: as read, and as the card's steps leave it. Null before an add, and after a removal. */
 interface StagedRecord {
-  readonly rules: WriteRules<unknown>
+  readonly rules: WriteRules<unknown, unknown>
   readonly read: unknown
   current: unknown
 }
 
 /** A repair or a discard of a record the reader refused, which no later step can touch. */
 interface StagedRepair {
-  readonly rules: WriteRules<unknown>
-  readonly refused: RefusedRecord
+  readonly rules: WriteRules<unknown, unknown>
+  readonly refused: RefusedRecord<unknown>
   readonly after: unknown
 }
 
 /** How a card reaches one app's records by kind: whether it holds a kind, what it holds of it, the records with a kind put in place, and its codec. */
 export interface CardRecordsAccess<Records> {
   holds(records: Records, kind: RecordKind<unknown>): boolean
-  of<R>(records: Records, kind: RecordKind<R>): RecordsRead<R>
-  with<R>(records: Records, kind: RecordKind<R>, read: RecordsRead<R>): Records
-  codecOf<R>(kind: RecordKind<R>): RecordCodec<R>
+  of<R, P>(records: Records, kind: RecordKind<R, P>): RecordsRead<R, P>
+  with<R, P>(records: Records, kind: RecordKind<R, P>, read: RecordsRead<R, P>): Records
+  readonly codecOf: CodecOfKind
 }
 
 /** The record as a storage holds it: its identity, its label and its fields, which the editors' drafts read. */
-function readRecordOf<R>(codec: RecordCodec<R>, record: R, stored: Pick<ReadRecord<R>, 'id' | 'label'> | null): ReadRecord<R> {
+function readRecordOf<R>(codec: RecordCodec<R, unknown>, record: R, stored: Pick<ReadRecord<R>, 'id' | 'label'> | null): ReadRecord<R> {
   return { record, id: stored?.id ?? identityOf(codec, record), label: stored?.label ?? labelOfRecord(codec, record), fields: storedFieldsOfValues(codec.fieldsOf(record)) }
 }
 
@@ -57,8 +57,8 @@ export function cardRecords<Records>(read: Records, access: CardRecordsAccess<Re
     staged.find((entry) => entry.rules.kind.name === kind && entry.current !== null && (entry.current === record || sameRecord(entry.current, record)))
 
   const unit: UnitOfWork = {
-    of<R>(rules: WriteRules<R>): Repository<R> {
-      const ruled = rules as WriteRules<unknown>
+    of<R, P>(rules: WriteRules<R, P>): Repository<R, P> {
+      const ruled = rules as WriteRules<unknown, unknown>
       if (!access.holds(read, rules.kind)) throw new StepRefused(`The chat writes no ${rules.kind.noun.en.many} from this card.`)
       return {
         add: (record) => {
@@ -84,7 +84,7 @@ export function cardRecords<Records>(read: Records, access: CardRecordsAccess<Re
     },
   }
 
-  function kindNow<R>(kind: RecordKind<R>): RecordsRead<R> {
+  function kindNow<R, P>(kind: RecordKind<R, P>): RecordsRead<R, P> {
     const records = access.of(read, kind)
     const codec = access.codecOf(kind)
     const ofKind = staged.filter((entry) => entry.rules.kind.name === kind.name)

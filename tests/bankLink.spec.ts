@@ -64,7 +64,7 @@ describe("a book's links", () => {
     })
     const book = readSpendingBook(
       spendingRecordsOf(
-        <R>(kind: { readonly name: string }) => (kind.name === BANK_LINK_RECORDS.name ? read([OTP]) : kind.name === SETTING_RECORDS.name ? read(OLD_SETTINGS) : NO_RECORDS) as RecordsRead<R>,
+        <R, P>(kind: { readonly name: string }) => (kind.name === BANK_LINK_RECORDS.name ? read([OTP]) : kind.name === SETTING_RECORDS.name ? read(OLD_SETTINGS) : NO_RECORDS) as RecordsRead<R, P>,
       ),
     )
     expect(book.bankLinks).toEqual([OTP])

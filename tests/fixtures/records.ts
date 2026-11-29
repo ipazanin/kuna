@@ -9,7 +9,7 @@ import type { Cells } from '../../src/apps/company/workbook/infrastructure/sprea
 import { COMPANY } from './writeBack'
 import type { AppUnderTest } from './writeBack'
 
-function readOf<R>(kind: RecordKind<R>, cells: Cells): RecordsRead<R> {
+function readOf<R, P>(kind: RecordKind<R, P>, cells: Cells): RecordsRead<R, P> {
   const filled = Object.fromEntries(Object.entries(cells).filter(([, cell]) => cellText(cell) !== ''))
   return recordsOfRows(spreadsheetTabOfKind(kind), [{ sheetRow: 2, cells: filled }])
 }
@@ -25,7 +25,7 @@ export function recordOf<R>(kind: RecordKind<R>, cells: Cells): R {
 }
 
 /** What the copy on screen holds of a kind. */
-export function recordsOnScreen<R, Books extends BooksRead = CompanyBooks>(store: WorkbookStore<Books>, kind: RecordKind<R>, app = COMPANY as AppUnderTest<Books>): RecordsRead<R> {
+export function recordsOnScreen<R, P, Books extends BooksRead = CompanyBooks>(store: WorkbookStore<Books>, kind: RecordKind<R, P>, app = COMPANY as AppUnderTest<Books>): RecordsRead<R, P> {
   return app.recordsOfKind(store.state.records!, kind)
 }
 

@@ -72,20 +72,31 @@ export function storedFieldsOfValues(fields: RecordFields): StoredFields {
   return Object.fromEntries(Object.entries(fields).map(([name, value]) => [name, storedFieldOfValue(value)]))
 }
 
-/** Why a kind's factory refuses a stored record. `refuse` throws it, and the reader of the records catches it. */
-class RecordRefused extends Error {}
+/** A problem the shared field readers and the shared record readers find with a stored record, such as a blank required field. Still a sentence for now. */
+export type BookFault = string
 
-export function refuse(reason: string): never {
+/** Why a kind's factory refuses a stored record. `refuse` throws it, and the reader of the records catches it. */
+class RecordRefused extends Error {
+  readonly reason: unknown
+
+  constructor(reason: unknown) {
+    super(typeof reason === 'string' ? reason : 'A stored record was refused.')
+    this.reason = reason
+  }
+}
+
+/** Refuses the stored record being made, for this problem. Name `P` to check the problem against a kind's problems. */
+export function refuse<P = BookFault>(reason: P): never {
   throw new RecordRefused(reason)
 }
 
-/** The record a factory makes, or the reason it refuses the fields. */
-export function refusalOr<Made>(make: () => Made): { readonly made: Made } | { readonly refused: string } {
+/** The record a factory makes, or the problem it refuses the fields for. `P` is what the factory refuses with, which only the caller knows. */
+export function refusalOr<Made, P = BookFault>(make: () => Made): { readonly made: Made } | { readonly refused: P } {
   try {
     return { made: make() }
   } catch (failure) {
     if (failure instanceof RecordRefused) {
-      return { refused: failure.message }
+      return { refused: failure.reason as P }
     }
     throw failure
   }

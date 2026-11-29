@@ -28,6 +28,7 @@ import type { RecordKind } from '../../../../shared/storage/domain/recordKind'
 import { NO_RECORDS } from '../../../../shared/storage/domain/recordsRead'
 import type { ReadRecord, RecordsRead, RefusedRecord } from '../../../../shared/storage/domain/recordsRead'
 import { decimalOf, refusalOr } from '../../../../shared/storage/domain/storedFields'
+import type { BookFault } from '../../../../shared/storage/domain/storedFields'
 import type { Workbook } from '../domain/workbook'
 import { byColumn, numberFormatOfCell } from './cellFormats'
 import type { CellFormat, CellFormatOf } from './cellFormats'
@@ -39,9 +40,9 @@ import type { CellValue, CoreTab, SheetRow, WorkbookSnapshot, WorkbookTab } from
 export type Cells = Readonly<Record<string, CellValue>>
 
 /** How one tab holds one kind of record: the kind, and the cell format of each column a record's fields are written to as numbers. */
-export interface SpreadsheetTab<R> {
+export interface SpreadsheetTab<R, P = BookFault> {
   readonly tab: WorkbookTab
-  readonly kind: RecordKind<R>
+  readonly kind: RecordKind<R, P>
   readonly formatOf: CellFormatOf
 }
 
@@ -83,12 +84,12 @@ export const CORE_TABS: { readonly [Tab in CoreTab]: SpreadsheetTab<WorkbookReco
 }
 
 /** The mapping of a kind, core's or the installed pack's. Throws for a kind no tab holds. */
-export function spreadsheetTabOfKind<R>(kind: RecordKind<R>): SpreadsheetTab<R> {
+export function spreadsheetTabOfKind<R, P>(kind: RecordKind<R, P>): SpreadsheetTab<R, P> {
   const mapping = [...Object.values(CORE_TABS), ...installedPackTabs()].find((candidate) => candidate.kind.name === kind.name)
   if (mapping === undefined) {
     throw new Error(`No tab holds ${kind.noun.en.many}.`)
   }
-  return mapping as SpreadsheetTab<unknown> as SpreadsheetTab<R>
+  return mapping as SpreadsheetTab<unknown> as SpreadsheetTab<R, P>
 }
 
 /** The mapping of a tab, core's or the installed pack's, or null for a pack tab no installed pack maps. */
@@ -115,7 +116,7 @@ export function cellsOfFields(mapping: SpreadsheetTab<unknown>, fields: RecordFi
 }
 
 /** A record as the cells of its row. */
-export function cellsOfRecord<R>(mapping: SpreadsheetTab<R>, record: R): Cells {
+export function cellsOfRecord<R>(mapping: SpreadsheetTab<R, unknown>, record: R): Cells {
   return cellsOfFields(mapping as SpreadsheetTab<unknown>, codecOfKind(mapping.kind).fieldsOf(record))
 }
 
@@ -135,16 +136,16 @@ export function isDateCell(tab: WorkbookTab, column: string, cellOf: (column: st
 }
 
 /** The records a tab's rows hold by the tab's mapping, and the rows the kind's domain refuses, in the order of the rows. */
-export function recordsOfRows<R>(mapping: SpreadsheetTab<R>, rows: readonly SheetRow[]): RecordsRead<R> {
+export function recordsOfRows<R, P>(mapping: SpreadsheetTab<R, P>, rows: readonly SheetRow[]): RecordsRead<R, P> {
   const codec = codecOfKind(mapping.kind)
   const records: ReadRecord<R>[] = []
-  const refused: RefusedRecord[] = []
+  const refused: RefusedRecord<P>[] = []
   for (const { cells } of rows) {
     const fields = storedFieldsOfCells(cells)
     const key = codec.key(fields)
     const id = key === null ? null : recordIdOf(codec.kind, key)
     const label = codec.label(fields)
-    const read = refusalOr(() => codec.make(fields, id))
+    const read = refusalOr<R, P>(() => codec.make(fields, id))
     if ('made' in read) {
       records.push({ record: read.made, id, label, fields })
     } else {
@@ -156,7 +157,7 @@ export function recordsOfRows<R>(mapping: SpreadsheetTab<R>, rows: readonly Shee
 
 /** The records of every tab of a workbook's tabs. A tab the workbook lacks reads as empty. */
 function recordsOfTabs(tabs: Readonly<Record<WorkbookTab, readonly SheetRow[]>>): WorkbookRecords {
-  return workbookRecordsOf(<R>(kind: RecordKind<R>): RecordsRead<R> => {
+  return workbookRecordsOf(<R, P>(kind: RecordKind<R, P>): RecordsRead<R, P> => {
     const mapping = spreadsheetTabOfKind(kind)
     const rows = tabs[mapping.tab]
     return rows === undefined ? NO_RECORDS : recordsOfRows(mapping, rows)

@@ -98,12 +98,12 @@ const CORE_PARTS: ReadonlyMap<string, keyof WorkbookRecordTypes> = new Map([
 ])
 
 /** The records of a kind, from a fresh read or from the records on screen. */
-export type RecordsOfKind = (kind: RecordKind<unknown>) => RecordsRead<unknown>
+export type RecordsOfKind = (kind: RecordKind<unknown>) => RecordsRead<unknown, unknown>
 
 /** What the records hold of a kind, core's or the installed pack's. */
-export function recordsOfKindIn<R>(records: WorkbookRecords, kind: RecordKind<R>): RecordsRead<R> {
+export function recordsOfKindIn<R, P>(records: WorkbookRecords, kind: RecordKind<R, P>): RecordsRead<R, P> {
   const part = CORE_PARTS.get(kind.name)
-  return part === undefined ? recordsOfKind(records.pack, kind) : (records[part] as RecordsRead<unknown> as RecordsRead<R>)
+  return part === undefined ? recordsOfKind(records.pack, kind) : (records[part] as RecordsRead<unknown, unknown> as RecordsRead<R, P>)
 }
 
 /** Whether the records hold a kind, core's or the installed pack's. */
@@ -112,13 +112,13 @@ export function holdsKind(records: WorkbookRecords, kind: RecordKind<unknown>): 
 }
 
 /** The records with what they hold of one kind put in place, core's or the installed pack's. */
-export function withRecordsOfKind<R>(records: WorkbookRecords, kind: RecordKind<R>, read: RecordsRead<R>): WorkbookRecords {
+export function withRecordsOfKind<R, P>(records: WorkbookRecords, kind: RecordKind<R, P>, read: RecordsRead<R, P>): WorkbookRecords {
   const part = CORE_PARTS.get(kind.name)
-  return part === undefined ? { ...records, pack: new Map([...records.pack, [kind.name, read as RecordsRead<unknown>]]) } : { ...records, [part]: read }
+  return part === undefined ? { ...records, pack: new Map([...records.pack, [kind.name, read as RecordsRead<unknown, unknown>]]) } : { ...records, [part]: read }
 }
 
 /** The records of every kind, core's and the pack's, as `of` gives each kind. */
-export function workbookRecordsOf(of: <R>(kind: RecordKind<R>) => RecordsRead<R>, pack: PackPart<unknown, unknown> | null): WorkbookRecords {
+export function workbookRecordsOf(of: <R, P>(kind: RecordKind<R, P>) => RecordsRead<R, P>, pack: PackPart<unknown, unknown> | null): WorkbookRecords {
   return {
     ledger: of(LEDGER_RECORDS),
     categories: of(CATEGORY_RECORDS),

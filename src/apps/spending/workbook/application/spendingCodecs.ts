@@ -74,10 +74,10 @@ const SPENDING_CODECS = [
 ] as readonly RecordCodec<unknown>[]
 
 /** The codec of a Spending kind. Throws for a kind the Spending file does not keep. */
-export function codecOfSpendingKind<R>(kind: RecordKind<R>): RecordCodec<R> {
+export function codecOfSpendingKind<R, P>(kind: RecordKind<R, P>): RecordCodec<R, P> {
   const codec = SPENDING_CODECS.find((candidate) => candidate.kind.name === kind.name)
   if (codec === undefined) {
     throw new Error(`The Spending file keeps no ${kind.noun.en.many}.`)
   }
-  return codec as RecordCodec<R>
+  return codec as RecordCodec<R, P>
 }

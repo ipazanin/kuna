@@ -20,7 +20,7 @@ export interface MovedRecord<R> {
 /** The records of one of a pack's kinds that name categories, as read. */
 export interface PackNamedRecords {
   readonly naming: CategoryNaming
-  readonly records: RecordsRead<unknown>
+  readonly records: RecordsRead<unknown, unknown>
 }
 
 /** What a move does to one of a pack's kinds, with the rules its records are written by. */

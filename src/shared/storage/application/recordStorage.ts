@@ -9,16 +9,16 @@ export type RecordChange<R = unknown> =
   | { readonly kind: RecordKind<R>; readonly verb: 'change'; readonly before: R; readonly after: R }
   | { readonly kind: RecordKind<R>; readonly verb: 'remove'; readonly before: R }
   /** A refused record stored as a valid one. One without an identity is found by its fields. */
-  | { readonly kind: RecordKind<R>; readonly verb: 'repair'; readonly refused: RefusedRecord; readonly after: R }
+  | { readonly kind: RecordKind<R>; readonly verb: 'repair'; readonly refused: RefusedRecord<unknown>; readonly after: R }
   /** A refused record taken out. One without an identity is found by its fields. */
-  | { readonly kind: RecordKind<R>; readonly verb: 'discard'; readonly refused: RefusedRecord }
+  | { readonly kind: RecordKind<R>; readonly verb: 'discard'; readonly refused: RefusedRecord<unknown> }
 
 /** What a write would leave in the storage, worked out on its last read with nothing written. */
 export interface StoragePreview {
   /** The kinds of the last read as the changes would leave them. */
   readonly records: FreshRecords
   /** Each change's record as the storage would hold it, null for a removal, in the order of the changes. */
-  readonly written: readonly (StoredRecord<unknown> | null)[]
+  readonly written: readonly (StoredRecord<unknown, unknown> | null)[]
 }
 
 /** What a write's checks need of a storage: a read, a record's identity and words, and what changes would leave on that read. */

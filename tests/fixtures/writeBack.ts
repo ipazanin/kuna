@@ -121,7 +121,7 @@ function documentOfSeed(seed: Grids | WorkbookDocument): WorkbookDocument {
 export interface AppUnderTest<Books extends BooksRead> {
   readonly app: string
   readonly document: AppDocument<Books>
-  recordsOfKind<R>(records: Books['records'], kind: RecordKind<R>): RecordsRead<R>
+  recordsOfKind<R, P>(records: Books['records'], kind: RecordKind<R, P>): RecordsRead<R, P>
 }
 
 export const COMPANY: AppUnderTest<CompanyBooks> = { app: COMPANY_APP, document: COMPANY_DOCUMENT, recordsOfKind: recordsOfKindIn }
@@ -129,48 +129,48 @@ export const COMPANY: AppUnderTest<CompanyBooks> = { app: COMPANY_APP, document:
 export const LOANS: AppUnderTest<LoansBooks> = {
   app: LOANS_APP,
   document: LOANS_DOCUMENT,
-  recordsOfKind<R>(records: LoansRecords, kind: RecordKind<R>): RecordsRead<R> {
+  recordsOfKind<R, P>(records: LoansRecords, kind: RecordKind<R, P>): RecordsRead<R, P> {
     const part = (Object.keys(LOAN_PARTS) as (keyof LoansRecords)[]).find((candidate) => LOAN_PARTS[candidate].name === kind.name)
     if (part === undefined) {
       throw new Error(`The Loans file keeps no ${kind.noun.en.many}.`)
     }
-    return records[part] as RecordsRead<unknown> as RecordsRead<R>
+    return records[part] as RecordsRead<unknown, unknown> as RecordsRead<R, P>
   },
 }
 
 export const INVESTMENTS: AppUnderTest<InvestmentsBooks> = {
   app: INVESTMENTS_APP,
   document: INVESTMENTS_DOCUMENT,
-  recordsOfKind<R>(records: InvestmentsRecords, kind: RecordKind<R>): RecordsRead<R> {
+  recordsOfKind<R, P>(records: InvestmentsRecords, kind: RecordKind<R, P>): RecordsRead<R, P> {
     const part = (Object.keys(INVESTMENT_PARTS) as (keyof InvestmentsRecords)[]).find((candidate) => INVESTMENT_PARTS[candidate].name === kind.name)
     if (part === undefined) {
       throw new Error(`The Investments file keeps no ${kind.noun.en.many}.`)
     }
-    return records[part] as RecordsRead<unknown> as RecordsRead<R>
+    return records[part] as RecordsRead<unknown, unknown> as RecordsRead<R, P>
   },
 }
 
 export const ASSETS: AppUnderTest<AssetsBooks> = {
   app: ASSETS_APP,
   document: ASSETS_DOCUMENT,
-  recordsOfKind<R>(records: AssetsRecords, kind: RecordKind<R>): RecordsRead<R> {
+  recordsOfKind<R, P>(records: AssetsRecords, kind: RecordKind<R, P>): RecordsRead<R, P> {
     const part = (Object.keys(ASSET_PARTS) as (keyof AssetsRecords)[]).find((candidate) => ASSET_PARTS[candidate].name === kind.name)
     if (part === undefined) {
       throw new Error(`The Assets file keeps no ${kind.noun.en.many}.`)
     }
-    return records[part] as RecordsRead<unknown> as RecordsRead<R>
+    return records[part] as RecordsRead<unknown, unknown> as RecordsRead<R, P>
   },
 }
 
 export const SPENDING: AppUnderTest<SpendingBooks> = {
   app: SPENDING_APP,
   document: SPENDING_DOCUMENT,
-  recordsOfKind<R>(records: SpendingRecords, kind: RecordKind<R>): RecordsRead<R> {
+  recordsOfKind<R, P>(records: SpendingRecords, kind: RecordKind<R, P>): RecordsRead<R, P> {
     const part = (Object.keys(SPENDING_PARTS) as (keyof SpendingRecords)[]).find((candidate) => SPENDING_PARTS[candidate].name === kind.name)
     if (part === undefined) {
       throw new Error(`The Spending file keeps no ${kind.noun.en.many}.`)
     }
-    return records[part] as RecordsRead<unknown> as RecordsRead<R>
+    return records[part] as RecordsRead<unknown, unknown> as RecordsRead<R, P>
   },
 }
 

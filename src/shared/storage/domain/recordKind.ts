@@ -1,3 +1,5 @@
+import type { BookFault } from './storedFields'
+
 /** What one record is called in an English sentence, such as "an invoice" and "3 invoices". */
 export interface EnglishNoun {
   readonly one: string
@@ -22,13 +24,17 @@ export interface RecordNoun {
   readonly hr: CroatianNoun
 }
 
-/** A kind of record the workbook holds, whose records are of type `R`. Its name starts every `RecordId` of the kind. */
-export interface RecordKind<R = unknown> {
+/**
+ * A kind of record the workbook holds, whose records are of type `R` and whose stored records are refused or doubted for problems of type `P`.
+ * Its name starts every `RecordId` of the kind. A bare `RecordKind` is any kind.
+ */
+export interface RecordKind<R = unknown, P = unknown> {
   readonly name: string
   readonly noun: RecordNoun
   /** The kind whose records these are parts of, such as an entry's items, and the field of a part that names its whole. */
   readonly partOf?: WholeOfPart
   readonly __record?: R
+  readonly __problem?: P
 }
 
 /** The kind of the whole a part belongs to, by name and noun, and the field of the part that holds the whole's id, empty on a part of no whole. */
@@ -38,6 +44,6 @@ export interface WholeOfPart {
   readonly field: string
 }
 
-export function recordKind<R>(name: string, noun: RecordNoun, partOf?: { readonly kind: RecordKind; readonly field: keyof R & string }): RecordKind<R> {
+export function recordKind<R, P = BookFault>(name: string, noun: RecordNoun, partOf?: { readonly kind: RecordKind; readonly field: keyof R & string }): RecordKind<R, P> {
   return partOf === undefined ? { name, noun } : { name, noun, partOf: { kind: partOf.kind.name, noun: partOf.kind.noun, field: partOf.field } }
 }

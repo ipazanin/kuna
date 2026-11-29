@@ -43,7 +43,7 @@ export interface LoansRecords {
 }
 
 /** The kind each part of the records holds. */
-export const LOAN_PARTS: { readonly [Part in keyof LoansRecords]: RecordKind<LoansRecords[Part]['records'][number]['record']> } = {
+export const LOAN_PARTS: { readonly [Part in keyof LoansRecords]: RecordKind<LoansRecords[Part]['records'][number]['record'], LoansRecords[Part]['refused'][number]['reason']> } = {
   bankLoans: BANK_LOAN_RECORDS,
   ratePeriods: RATE_PERIOD_RECORDS,
   extraPayments: EXTRA_PAYMENT_RECORDS,
@@ -56,7 +56,7 @@ export const LOAN_PARTS: { readonly [Part in keyof LoansRecords]: RecordKind<Loa
 }
 
 /** The records of every Loans kind, as `of` gives each kind. */
-export function loansRecordsOf(of: <R>(kind: RecordKind<R>) => RecordsRead<R>): LoansRecords {
+export function loansRecordsOf(of: <R, P>(kind: RecordKind<R, P>) => RecordsRead<R, P>): LoansRecords {
   return {
     bankLoans: of(LOAN_PARTS.bankLoans),
     ratePeriods: of(LOAN_PARTS.ratePeriods),

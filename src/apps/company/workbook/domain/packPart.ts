@@ -22,11 +22,11 @@ export interface PackKey<Part> {
 }
 
 /** What a storage holds of a pack's kinds, by the kind's name. */
-export type PackRecords = ReadonlyMap<string, RecordsRead<unknown>>
+export type PackRecords = ReadonlyMap<string, RecordsRead<unknown, unknown>>
 
 /** The records a storage holds of one of a pack's kinds, none when it holds none. */
-export function recordsOfKind<R>(records: PackRecords, kind: RecordKind<R>): RecordsRead<R> {
-  return (records.get(kind.name) ?? NO_RECORDS) as RecordsRead<R>
+export function recordsOfKind<R, P>(records: PackRecords, kind: RecordKind<R, P>): RecordsRead<R, P> {
+  return (records.get(kind.name) ?? NO_RECORDS) as RecordsRead<R, P>
 }
 
 /** The screen and tab where a person changes a kind's records, as a link opens it. The pack's words name it. */
@@ -52,7 +52,7 @@ export interface CategoryNaming<R = unknown> {
    * The records that name `from`, each moved to name `into` and take what `into` gives it, such as its owner share. A record
    * the kind refuses stays as it is, since only its own screen can fix it.
    */
-  movedInto(records: RecordsRead<R>, from: string, into: string, categories: readonly ShareDefault[]): NamedRecordsMove<R>
+  movedInto(records: RecordsRead<R, unknown>, from: string, into: string, categories: readonly ShareDefault[]): NamedRecordsMove<R>
 }
 
 /** A way a pack counts a category, which the category takes by carrying its role, with the VAT treatments and buckets it allows. */
@@ -134,7 +134,7 @@ export interface PackPart<Part, Values> {
 }
 
 /** The records of these kinds as a pack part takes them, by the kind's name. */
-export function packRecordsOf(kinds: readonly RecordKind<unknown>[], of: (kind: RecordKind<unknown>) => RecordsRead<unknown>): PackRecords {
+export function packRecordsOf(kinds: readonly RecordKind<unknown>[], of: (kind: RecordKind<unknown>) => RecordsRead<unknown, unknown>): PackRecords {
   return new Map(kinds.map((kind) => [kind.name, of(kind)]))
 }
 

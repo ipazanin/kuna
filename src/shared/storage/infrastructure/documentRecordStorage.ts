@@ -23,33 +23,33 @@ export interface DocumentCopy extends WorkbookCopy {
 }
 
 /** One record of the document as its kind's factory reads it, or refuses it. */
-function storedOfDocument<R>(kind: RecordKind<R>, record: DocumentRecord, codecOf: CodecOfKind): StoredRecord<R> {
+function storedOfDocument<R, P>(kind: RecordKind<R, P>, record: DocumentRecord, codecOf: CodecOfKind): StoredRecord<R, P> {
   const codec = codecOf(kind)
   const fields = storedFieldsOfDocument(record)
   const key = codec.key(fields)
   const id = key === null ? null : recordIdOf(kind, key)
   const label = codec.label(fields)
-  const read = refusalOr(() => codec.make(fields, id))
+  const read = refusalOr<R, P>(() => codec.make(fields, id))
   return 'made' in read ? { record: read.made, id, label, fields } : { id, label, fields, reason: read.refused }
 }
 
 /** What the document holds of a kind, in the order it holds them. */
-export function recordsOfDocument<R>(document: WorkbookDocument, kind: RecordKind<R>, codecOf: CodecOfKind): RecordsRead<R> {
+export function recordsOfDocument<R, P>(document: WorkbookDocument, kind: RecordKind<R, P>, codecOf: CodecOfKind): RecordsRead<R, P> {
   const stored = (document.records[kind.name] ?? []).map((record) => storedOfDocument(kind, record, codecOf))
   return {
     records: stored.filter((candidate) => 'record' in candidate),
-    refused: stored.filter((candidate): candidate is RefusedRecord => !('record' in candidate)),
+    refused: stored.filter((candidate): candidate is RefusedRecord<P> => !('record' in candidate)),
   }
 }
 
 /** The records of a document as a write reads them, each kind read once. */
 function freshRecordsOf(document: WorkbookDocument, codecOf: CodecOfKind): FreshRecords {
-  const read = new Map<string, RecordsRead<unknown>>()
+  const read = new Map<string, RecordsRead<unknown, unknown>>()
   return {
-    of<R>(kind: RecordKind<R>): RecordsRead<R> {
+    of<R, P>(kind: RecordKind<R, P>): RecordsRead<R, P> {
       const records = read.get(kind.name) ?? recordsOfDocument(document, kind, codecOf)
       read.set(kind.name, records)
-      return records as RecordsRead<R>
+      return records as RecordsRead<R, P>
     },
   }
 }
@@ -59,7 +59,7 @@ function freshRecordsOf(document: WorkbookDocument, codecOf: CodecOfKind): Fresh
  * thousands of records in a write and reading them all for each would take minutes.
  */
 function recordFinder(kind: RecordKind<unknown>, records: readonly DocumentRecord[], codecOf: CodecOfKind) {
-  const byId = new Map<RecordId | null, { readonly record: DocumentRecord; readonly stored: StoredRecord<unknown> }[]>()
+  const byId = new Map<RecordId | null, { readonly record: DocumentRecord; readonly stored: StoredRecord<unknown, unknown> }[]>()
   const index = (record: DocumentRecord): void => {
     const stored = storedOfDocument(kind, record, codecOf)
     byId.set(stored.id, [...(byId.get(stored.id) ?? []), { record, stored }])

@@ -6,8 +6,8 @@ import type { RecordsRead } from '../../../../shared/storage/domain/recordsRead'
 import type { FreshRecords } from '../../../../shared/storage/domain/writeRules'
 
 /** The book the records make, with the kind's records as `read` gives them. */
-export function bookWith<R>(kind: RecordKind<R>, read: RecordsRead<R>, records: FreshRecords): AssetBook {
-  return readAssetBook(assetsRecordsOf(<K>(other: RecordKind<K>) => (other.name === kind.name ? (read as RecordsRead<unknown> as RecordsRead<K>) : records.of(other))))
+export function bookWith<R, P>(kind: RecordKind<R, P>, read: RecordsRead<R, P>, records: FreshRecords): AssetBook {
+  return readAssetBook(assetsRecordsOf(<K, Q>(other: RecordKind<K, Q>) => (other.name === kind.name ? (read as RecordsRead<unknown, unknown> as RecordsRead<K, Q>) : records.of(other))))
 }
 
 /** Why a write would harm records of the asset parts that read the written kind. */

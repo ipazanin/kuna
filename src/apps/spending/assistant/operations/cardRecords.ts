@@ -19,7 +19,7 @@ function partHolding(kind: RecordKind<unknown>): keyof SpendingRecords {
 /** How a card reaches the Spending file's records, by the part that holds each kind. */
 export const SPENDING_CARD_RECORDS: CardRecordsAccess<SpendingRecords> = {
   holds: (_records, kind) => partOf(kind) !== undefined,
-  of: <R>(records: SpendingRecords, kind: RecordKind<R>) => records[partHolding(kind)] as RecordsRead<unknown> as RecordsRead<R>,
-  with: <R>(records: SpendingRecords, kind: RecordKind<R>, read: RecordsRead<R>) => ({ ...records, [partHolding(kind)]: read }),
+  of: <R, P>(records: SpendingRecords, kind: RecordKind<R, P>) => records[partHolding(kind)] as RecordsRead<unknown, unknown> as RecordsRead<R, P>,
+  with: <R, P>(records: SpendingRecords, kind: RecordKind<R, P>, read: RecordsRead<R, P>) => ({ ...records, [partHolding(kind)]: read }),
   codecOf: codecOfSpendingKind,
 }

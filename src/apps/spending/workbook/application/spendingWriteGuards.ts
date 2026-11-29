@@ -9,8 +9,8 @@ import type { FreshRecords } from '../../../../shared/storage/domain/writeRules'
 export const SPENDING_KINDS = Object.values(SPENDING_PARTS) as readonly RecordKind<unknown>[]
 
 /** The book the records make, with the kind's records as `read` gives them. */
-export function bookWith<R>(kind: RecordKind<R>, read: RecordsRead<R>, records: FreshRecords): SpendingBook {
-  return readSpendingBook(spendingRecordsOf(<K>(other: RecordKind<K>) => (other.name === kind.name ? (read as RecordsRead<unknown> as RecordsRead<K>) : records.of(other))))
+export function bookWith<R, P>(kind: RecordKind<R, P>, read: RecordsRead<R, P>, records: FreshRecords): SpendingBook {
+  return readSpendingBook(spendingRecordsOf(<K, Q>(other: RecordKind<K, Q>) => (other.name === kind.name ? (read as RecordsRead<unknown, unknown> as RecordsRead<K, Q>) : records.of(other))))
 }
 
 /** Why a write would harm records of the Spending parts that read the written kind. */

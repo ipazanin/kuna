@@ -1,4 +1,4 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="Problem">
 import { computed } from 'vue'
 import UAlert from '@nuxt/ui/components/Alert.vue'
 
@@ -7,13 +7,17 @@ import type { RecordProblem } from '../domain/recordsRead'
 import { words } from './words'
 import { TONE_ICONS } from '../../ui/toneText'
 
-/** The records an app's file holds that its reading leaves out or doubts, one line each, so the person can fix them in the file. */
+/**
+ * The records an app's file holds that its reading leaves out or doubts, one line each, so the person can fix them in the file.
+ * `worded` words a problem in the app's language, and a problem without it shows as it is.
+ */
 const props = defineProps<{
   title: string
-  problems: readonly (RecordProblem & { readonly noun: RecordNoun })[]
+  problems: readonly (RecordProblem<Problem> & { readonly noun: RecordNoun })[]
+  worded?: (problem: Problem) => string
 }>()
 
-const lines = computed(() => props.problems.map((problem) => words.recordProblem(problem.noun, problem.label, problem.reason)))
+const lines = computed(() => props.problems.map((problem) => words.recordProblem(problem.noun, problem.label, (props.worded ?? String)(problem.reason))))
 </script>
 
 <template>

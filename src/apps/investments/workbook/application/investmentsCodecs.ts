@@ -41,10 +41,10 @@ const INVESTMENTS_CODECS = [
 ] as readonly RecordCodec<unknown>[]
 
 /** The codec of an Investments kind. Throws for a kind the Investments file does not keep. */
-export function codecOfInvestmentsKind<R>(kind: RecordKind<R>): RecordCodec<R> {
+export function codecOfInvestmentsKind<R, P>(kind: RecordKind<R, P>): RecordCodec<R, P> {
   const codec = INVESTMENTS_CODECS.find((candidate) => candidate.kind.name === kind.name)
   if (codec === undefined) {
     throw new Error(`The Investments file keeps no ${kind.noun.en.many}.`)
   }
-  return codec as RecordCodec<R>
+  return codec as RecordCodec<R, P>
 }

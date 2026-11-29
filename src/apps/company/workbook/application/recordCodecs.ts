@@ -39,10 +39,10 @@ function installedCodecs(): readonly RecordCodec<unknown>[] {
 }
 
 /** The codec of a kind, core's or the installed pack's. Throws for a kind nothing stores. */
-export function codecOfKind<R>(kind: RecordKind<R>): RecordCodec<R> {
+export function codecOfKind<R, P>(kind: RecordKind<R, P>): RecordCodec<R, P> {
   const codec = installedCodecs().find((candidate) => candidate.kind.name === kind.name)
   if (codec === undefined) {
     throw new Error(`Nothing stores ${kind.noun.en.many}.`)
   }
-  return codec as RecordCodec<R>
+  return codec as RecordCodec<R, P>
 }

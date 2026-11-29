@@ -6,6 +6,7 @@ import { vatOnPrivateShare } from '../domain/vat/vatSplit'
 import { CATEGORY_RECORDS, ITEM_RECORDS, LABEL_RECORDS, LEDGER_RECORDS } from '../../../workbook/domain/coreKinds'
 import { displayNamesOf } from '../../../workbook/domain/displayName'
 import { recordsOfKindIn } from '../../../workbook/domain/readWorkbook'
+import type { RecordKind } from '../../../../../shared/storage/domain/recordKind'
 import { bookingOfAdvance } from '../../../workbook/domain/workbook'
 import type { Workbook } from '../../../workbook/domain/workbook'
 import { assetRegister } from '../domain/assets/assetRegister'
@@ -401,7 +402,7 @@ function taxesReport(yearBooks: YearBooks, period: string | null): readonly Repo
  * of a pay scenario, names the person, so the shared read keeps it on the device while Anonymise is on.
  */
 export function hrDooReader(reading: CompanyReading): PackReader {
-  const recordsOf = <R>(kind: Parameters<typeof recordsOfKindIn<R>>[1]): readonly R[] => {
+  const recordsOf = <R>(kind: RecordKind<R>): readonly R[] => {
     const records = reading.records()
     return records === null ? [] : recordsOfKindIn(records, kind).records.map(({ record }) => record)
   }

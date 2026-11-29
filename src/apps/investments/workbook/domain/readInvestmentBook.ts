@@ -64,7 +64,9 @@ export interface InvestmentsRecords {
 }
 
 /** The kind each part of the records holds. */
-export const INVESTMENT_PARTS: { readonly [Part in keyof InvestmentsRecords]: RecordKind<InvestmentsRecords[Part]['records'][number]['record']> } = {
+export const INVESTMENT_PARTS: {
+  readonly [Part in keyof InvestmentsRecords]: RecordKind<InvestmentsRecords[Part]['records'][number]['record'], InvestmentsRecords[Part]['refused'][number]['reason']>
+} = {
   accounts: INVESTMENT_ACCOUNT_RECORDS,
   instruments: INSTRUMENT_RECORDS,
   trades: TRADE_RECORDS,
@@ -83,7 +85,7 @@ export const INVESTMENT_PARTS: { readonly [Part in keyof InvestmentsRecords]: Re
 }
 
 /** The records of every Investments kind, as `of` gives each kind. */
-export function investmentsRecordsOf(of: <R>(kind: RecordKind<R>) => RecordsRead<R>): InvestmentsRecords {
+export function investmentsRecordsOf(of: <R, P>(kind: RecordKind<R, P>) => RecordsRead<R, P>): InvestmentsRecords {
   return {
     accounts: of(INVESTMENT_PARTS.accounts),
     instruments: of(INVESTMENT_PARTS.instruments),

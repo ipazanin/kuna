@@ -17,14 +17,14 @@ export interface AssetsRecords {
 }
 
 /** The kind each part of the records holds. */
-export const ASSET_PARTS: { readonly [Part in keyof AssetsRecords]: RecordKind<AssetsRecords[Part]['records'][number]['record']> } = {
+export const ASSET_PARTS: { readonly [Part in keyof AssetsRecords]: RecordKind<AssetsRecords[Part]['records'][number]['record'], AssetsRecords[Part]['refused'][number]['reason']> } = {
   assets: ASSET_RECORDS,
   valuations: VALUATION_RECORDS,
   assetShares: ASSET_SHARE_RECORDS,
 }
 
 /** The records of every Assets kind, as `of` gives each kind. */
-export function assetsRecordsOf(of: <R>(kind: RecordKind<R>) => RecordsRead<R>): AssetsRecords {
+export function assetsRecordsOf(of: <R, P>(kind: RecordKind<R, P>) => RecordsRead<R, P>): AssetsRecords {
   return { assets: of(ASSET_PARTS.assets), valuations: of(ASSET_PARTS.valuations), assetShares: of(ASSET_PARTS.assetShares) }
 }
 
