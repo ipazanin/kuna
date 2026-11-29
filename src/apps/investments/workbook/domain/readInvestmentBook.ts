@@ -8,6 +8,7 @@ import type { Instrument } from './instrument'
 import type { InvestmentAccount } from './investmentAccount'
 import type { MailReader } from './mailReader'
 import type { InvestmentBook } from './investmentBook'
+import type { InvestmentBookProblem } from './investmentBookProblem'
 import { HUNDRED_PERCENT, groupField } from './investmentFields'
 import {
   CASH_MOVEMENT_RECORDS,
@@ -31,7 +32,6 @@ import type { Split } from './split'
 import type { Target } from './target'
 import type { Trade } from './trade'
 import type { Transfer } from './transfer'
-import { words } from './words'
 import { EURO } from '../../../../shared/money/currencyCode'
 import { DECIMAL_ZERO, addDecimal } from '../../../../shared/money/decimal'
 import type { Decimal } from '../../../../shared/money/decimal'
@@ -40,27 +40,26 @@ import type { RecordKind, RecordNoun } from '../../../../shared/storage/domain/r
 import { readEach } from '../../../../shared/storage/domain/recordsRead'
 import type { Reading, RecordProblem, RecordsRead } from '../../../../shared/storage/domain/recordsRead'
 import { readSettingRows } from '../../../../shared/storage/domain/settingRows'
-import { words as recordWords } from '../../../../shared/storage/domain/words'
 import type { SettingChecks, SettingRow } from '../../../../shared/storage/domain/settingRows'
 import { sharedKeys } from '../../../../shared/storage/domain/sharedKeys'
 
 /** What the Investments file holds of each kind. */
 export interface InvestmentsRecords {
-  readonly accounts: RecordsRead<InvestmentAccount>
-  readonly instruments: RecordsRead<Instrument>
-  readonly trades: RecordsRead<Trade>
-  readonly income: RecordsRead<Income>
-  readonly cashMovements: RecordsRead<CashMovement>
-  readonly exchanges: RecordsRead<Exchange>
-  readonly transfers: RecordsRead<Transfer>
-  readonly splits: RecordsRead<Split>
-  readonly spinOffs: RecordsRead<SpinOff>
-  readonly prices: RecordsRead<HandPrice>
-  readonly fundMixes: RecordsRead<FundMixLine>
-  readonly targets: RecordsRead<Target>
-  readonly checks: RecordsRead<CheckSetting>
-  readonly mailReaders: RecordsRead<MailReader>
-  readonly settings: RecordsRead<SettingRow>
+  readonly accounts: RecordsRead<InvestmentAccount, InvestmentBookProblem>
+  readonly instruments: RecordsRead<Instrument, InvestmentBookProblem>
+  readonly trades: RecordsRead<Trade, InvestmentBookProblem>
+  readonly income: RecordsRead<Income, InvestmentBookProblem>
+  readonly cashMovements: RecordsRead<CashMovement, InvestmentBookProblem>
+  readonly exchanges: RecordsRead<Exchange, InvestmentBookProblem>
+  readonly transfers: RecordsRead<Transfer, InvestmentBookProblem>
+  readonly splits: RecordsRead<Split, InvestmentBookProblem>
+  readonly spinOffs: RecordsRead<SpinOff, InvestmentBookProblem>
+  readonly prices: RecordsRead<HandPrice, InvestmentBookProblem>
+  readonly fundMixes: RecordsRead<FundMixLine, InvestmentBookProblem>
+  readonly targets: RecordsRead<Target, InvestmentBookProblem>
+  readonly checks: RecordsRead<CheckSetting, InvestmentBookProblem>
+  readonly mailReaders: RecordsRead<MailReader, InvestmentBookProblem>
+  readonly settings: RecordsRead<SettingRow, InvestmentBookProblem>
 }
 
 /** The kind each part of the records holds. */
@@ -106,10 +105,10 @@ export function investmentsRecordsOf(of: <R, P>(kind: RecordKind<R, P>) => Recor
 }
 
 /** Which records of each kind count, and why the rest do not or are doubted. */
-export type InvestmentReadings = { readonly [Part in keyof InvestmentsRecords]: Reading<InvestmentsRecords[Part]['records'][number]['record']> }
+export type InvestmentReadings = { readonly [Part in keyof InvestmentsRecords]: Reading<InvestmentsRecords[Part]['records'][number]['record'], InvestmentBookProblem> }
 
 /** A record problem with the kind of the record it is about, by its name and by what a sentence calls it. */
-export interface InvestmentProblem extends RecordProblem {
+export interface InvestmentProblem extends RecordProblem<InvestmentBookProblem> {
   readonly kind: string
   readonly noun: RecordNoun
 }
@@ -132,26 +131,28 @@ export interface InvestmentBookReading {
  * Whether a sale or a transfer is within what its account holds waits for the lots, so the write rules refuse it and the
  * figures leave it out.
  */
-export function readInvestmentBook(records: InvestmentsRecords, settingChecks: SettingChecks, retiredSettings: ReadonlySet<string>): InvestmentBookReading {
+export function readInvestmentBook(records: InvestmentsRecords, settingChecks: SettingChecks<InvestmentBookProblem>, retiredSettings: ReadonlySet<string>): InvestmentBookReading {
   const accountReading = readEach(records.accounts, () => [])
   const accountIds = new Set(accountReading.facts.map((account) => account.id))
-  const accountReasons = (field: string, account: RecordId): string[] => (accountIds.has(account) ? [] : [words.noAccount(field)])
+  const accountReasons = (field: string, account: RecordId): InvestmentBookProblem[] => (accountIds.has(account) ? [] : [{ kind: 'no-account', field }])
 
   const isinsShared = sharedKeys(
     records.instruments.records.filter((stored) => stored.record.isin !== null),
     (stored) => stored.record.isin!,
   )
-  const instrumentReading = readEach(records.instruments, ({ record }) => (record.isin !== null && isinsShared.has(record.isin) ? [words.isinShared(record.isin)] : []))
+  const instrumentReading = readEach(records.instruments, ({ record }): InvestmentBookProblem[] =>
+    record.isin !== null && isinsShared.has(record.isin) ? [{ kind: 'isin-shared', isin: record.isin }] : [],
+  )
   const instruments = new Map(instrumentReading.facts.map((instrument) => [instrument.id, instrument]))
-  const instrumentReasons = (field: string, instrument: RecordId): string[] => (instruments.has(instrument) ? [] : [words.noInstrument(field)])
+  const instrumentReasons = (field: string, instrument: RecordId): InvestmentBookProblem[] => (instruments.has(instrument) ? [] : [{ kind: 'no-instrument', field }])
 
-  const trades = readEach(records.trades, ({ record: trade }) => {
+  const trades = readEach(records.trades, ({ record: trade }): InvestmentBookProblem[] => {
     const instrument = instruments.get(trade.instrument)
-    if (instrument === undefined) return [...accountReasons('account', trade.account), words.noInstrument('instrument')]
+    if (instrument === undefined) return [...accountReasons('account', trade.account), ...instrumentReasons('instrument', trade.instrument)]
     const reasons = accountReasons('account', trade.account)
-    if (instrument.currency === EURO && trade.rate !== null) reasons.push(words.rateForEuroInstrument(instrument.name))
-    if (instrument.currency !== EURO && trade.rate === null) reasons.push(words.noRateForInstrument(instrument.name, instrument.currency))
-    if (trade.accrued !== null && instrument.quoted.kind !== 'percent') reasons.push(words.accruedNotBond(instrument.name))
+    if (instrument.currency === EURO && trade.rate !== null) reasons.push({ kind: 'rate-for-euro-instrument', instrument: instrument.name })
+    if (instrument.currency !== EURO && trade.rate === null) reasons.push({ kind: 'no-rate-for-instrument', instrument: instrument.name, currency: instrument.currency })
+    if (trade.accrued !== null && instrument.quoted.kind !== 'percent') reasons.push({ kind: 'accrued-not-bond', instrument: instrument.name })
     return reasons
   })
 
@@ -167,17 +168,17 @@ export function readInvestmentBook(records: InvestmentsRecords, settingChecks: S
     ...(transfer.moved.kind === 'units' ? instrumentReasons('instrument', transfer.moved.instrument) : []),
   ])
   const splits = readEach(records.splits, ({ record: split }) => instrumentReasons('instrument', split.instrument))
-  const spinOffs = readEach(records.spinOffs, ({ record: spinOff }) => {
+  const spinOffs = readEach(records.spinOffs, ({ record: spinOff }): InvestmentBookProblem[] => {
     const parent = instruments.get(spinOff.instrument)
     const received = instruments.get(spinOff.received)
     if (parent === undefined || received === undefined) return [...instrumentReasons('instrument', spinOff.instrument), ...instrumentReasons('received', spinOff.received)]
-    return received.currency === parent.currency ? [] : [words.receivedInOtherCurrency(received.name, received.currency, parent.currency)]
+    return received.currency === parent.currency ? [] : [{ kind: 'received-in-other-currency', received: received.name, currency: received.currency, parentCurrency: parent.currency }]
   })
   const pricesSharingDay = sharedKeys(records.prices.records, (stored) => `${stored.record.instrument} ${stored.record.date}`)
-  const prices = readEach(records.prices, ({ record: price }) => {
+  const prices = readEach(records.prices, ({ record: price }): InvestmentBookProblem[] => {
     const instrument = instruments.get(price.instrument)
-    if (instrument === undefined) return [words.noInstrument('instrument')]
-    return pricesSharingDay.has(`${price.instrument} ${price.date}`) ? [words.priceSharesDay(instrument.name, price.date)] : []
+    if (instrument === undefined) return instrumentReasons('instrument', price.instrument)
+    return pricesSharingDay.has(`${price.instrument} ${price.date}`) ? [{ kind: 'price-shares-day', instrument: instrument.name, date: price.date }] : []
   })
 
   const fundMixKey = (line: FundMixLine): string => `${line.instrument} ${line.slice.mix}`
@@ -187,13 +188,13 @@ export function readInvestmentBook(records: InvestmentsRecords, settingChecks: S
     ({ record }) => fundMixKey(record),
     ({ record }) => record.percent,
   )
-  const fundMixes = readEach(records.fundMixes, ({ record: line }) => {
+  const fundMixes = readEach(records.fundMixes, ({ record: line }): InvestmentBookProblem[] => {
     const instrument = instruments.get(line.instrument)
-    if (instrument === undefined) return [words.noInstrument('instrument')]
+    if (instrument === undefined) return instrumentReasons('instrument', line.instrument)
     const sum = fundMixSums.get(fundMixKey(line))!
     return [
-      ...(fundMixGroupsShared.has(`${fundMixKey(line)} ${line.slice.group}`) ? [words.fundMixGroupShared(instrument.name, line.slice.group)] : []),
-      ...(sum === HUNDRED_PERCENT ? [] : [words.fundMixNotWhole(instrument.name, line.slice.mix, sum)]),
+      ...(fundMixGroupsShared.has(`${fundMixKey(line)} ${line.slice.group}`) ? [{ kind: 'fund-mix-group-shared' as const, instrument: instrument.name, group: line.slice.group }] : []),
+      ...(sum === HUNDRED_PERCENT ? [] : [{ kind: 'fund-mix-not-whole' as const, instrument: instrument.name, mix: line.slice.mix, sum }]),
     ]
   })
 
@@ -203,22 +204,22 @@ export function readInvestmentBook(records: InvestmentsRecords, settingChecks: S
     ({ record }) => record.slice.mix,
     ({ record }) => record.percent,
   )
-  const targets = readEach(records.targets, ({ record: { slice } }) => {
+  const targets = readEach(records.targets, ({ record: { slice } }): InvestmentBookProblem[] => {
     const sum = targetSums.get(slice.mix)!
     return [
       ...(slice.mix === 'account' ? accountReasons('group', slice.group) : []),
-      ...(targetGroupsShared.has(`${slice.mix} ${slice.group}`) ? [words.targetGroupShared(groupField(slice))] : []),
-      ...(sum === HUNDRED_PERCENT ? [] : [words.targetsNotWhole(slice.mix, sum)]),
+      ...(targetGroupsShared.has(`${slice.mix} ${slice.group}`) ? [{ kind: 'target-group-shared' as const, group: groupField(slice) }] : []),
+      ...(sum === HUNDRED_PERCENT ? [] : [{ kind: 'targets-not-whole' as const, mix: slice.mix, sum }]),
     ]
   })
 
   const checksShared = sharedKeys(records.checks.records, ({ record }) => record.check)
-  const checks = readEach(records.checks, ({ record: setting }) => (checksShared.has(setting.check) ? [words.checkShared(setting.check)] : []))
+  const checks = readEach(records.checks, ({ record: setting }): InvestmentBookProblem[] => (checksShared.has(setting.check) ? [{ kind: 'check-shared', check: setting.check }] : []))
 
   const readersShared = sharedKeys(records.mailReaders.records, ({ record }) => record.recipe)
-  const mailReaders = readEach(records.mailReaders, ({ record: reader }) => (readersShared.has(reader.recipe) ? [words.mailReaderShared(reader.recipe)] : []))
+  const mailReaders = readEach(records.mailReaders, ({ record: reader }): InvestmentBookProblem[] => (readersShared.has(reader.recipe) ? [{ kind: 'mail-reader-shared', recipe: reader.recipe }] : []))
 
-  const settings = readSettingRows(records.settings, settingChecks, retiredSettings, recordWords.settingUnknown)
+  const settings = readSettingRows(records.settings, settingChecks, retiredSettings, (key): InvestmentBookProblem => ({ kind: 'setting-unknown', key }))
 
   const readings: InvestmentReadings = {
     accounts: accountReading,

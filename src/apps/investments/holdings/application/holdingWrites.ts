@@ -6,6 +6,7 @@ import type { HandPrice } from '../../workbook/domain/handPrice'
 import type { Instrument } from '../../workbook/domain/instrument'
 import type { InvestmentAccount } from '../../workbook/domain/investmentAccount'
 import { INSTRUMENT_RECORDS, INVESTMENT_ACCOUNT_RECORDS, PRICE_RECORDS } from '../../workbook/domain/investmentKinds'
+import type { InvestmentBookProblem } from '../../workbook/domain/investmentBookProblem'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import type { FreshRecords, WriteRules } from '../../../../shared/storage/domain/writeRules'
 
@@ -13,7 +14,7 @@ import type { FreshRecords, WriteRules } from '../../../../shared/storage/domain
  * An account keeps the records that name it: trades, income, cash movements, exchanges, transfers and targets of the
  * account mix. A start day that gives the mail more days may not reach into a filed tax year or over records by hand.
  */
-export const INVESTMENT_ACCOUNT_WRITES: WriteRules<InvestmentAccount> = {
+export const INVESTMENT_ACCOUNT_WRITES: WriteRules<InvestmentAccount, InvestmentBookProblem> = {
   kind: INVESTMENT_ACCOUNT_RECORDS,
   reads: INVESTMENT_KINDS,
   undoable: true,
@@ -44,7 +45,7 @@ function quoteCurrencyRefusals(fresh: FreshRecords, after: FreshRecords): string
 }
 
 /** An instrument keeps the records that name it, its own mix among them, and the quote currency they are read in. */
-export const INSTRUMENT_WRITES: WriteRules<Instrument> = {
+export const INSTRUMENT_WRITES: WriteRules<Instrument, InvestmentBookProblem> = {
   kind: INSTRUMENT_RECORDS,
   reads: INVESTMENT_KINDS,
   undoable: true,
@@ -52,7 +53,7 @@ export const INSTRUMENT_WRITES: WriteRules<Instrument> = {
   refusals: (_change, fresh, after) => [...quoteCurrencyRefusals(fresh, after), ...dependentRefusals(['trades', 'income', 'transfers', 'splits', 'spinOffs', 'prices', 'fundMixes'], fresh, after)],
 }
 
-export const HAND_PRICE_WRITES: WriteRules<HandPrice> = {
+export const HAND_PRICE_WRITES: WriteRules<HandPrice, InvestmentBookProblem> = {
   kind: PRICE_RECORDS,
   reads: INVESTMENT_KINDS,
   undoable: true,

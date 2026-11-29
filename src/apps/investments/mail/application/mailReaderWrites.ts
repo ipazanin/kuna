@@ -5,12 +5,13 @@ import { INVESTMENT_KINDS, bookWith } from '../../workbook/application/investmen
 import type { InvestmentBook } from '../../workbook/domain/investmentBook'
 import { MAIL_READER_RECORDS } from '../../workbook/domain/investmentKinds'
 import type { MailReader } from '../../workbook/domain/mailReader'
+import type { InvestmentBookProblem } from '../../workbook/domain/investmentBookProblem'
 import type { UnitOfWork } from '../../../../shared/storage/application/repository'
 import { newRecordId, recordIdOf } from '../../../../shared/storage/domain/recordId'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import type { WriteRules } from '../../../../shared/storage/domain/writeRules'
 
-export const MAIL_READER_WRITES: WriteRules<MailReader> = {
+export const MAIL_READER_WRITES: WriteRules<MailReader, InvestmentBookProblem> = {
   kind: MAIL_READER_RECORDS,
   reads: INVESTMENT_KINDS,
   undoable: true,

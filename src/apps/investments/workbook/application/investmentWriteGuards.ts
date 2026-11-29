@@ -5,6 +5,7 @@ import type { InvestmentBookReading } from '../domain/readInvestmentBook'
 import type { RecordKind } from '../../../../shared/storage/domain/recordKind'
 import type { RecordsRead } from '../../../../shared/storage/domain/recordsRead'
 import type { FreshRecords } from '../../../../shared/storage/domain/writeRules'
+import { words } from './words'
 
 /** Every kind of the Investments file. Each kind's reading reads them all, since the book is read across records. */
 export const INVESTMENT_KINDS = Object.values(INVESTMENT_PARTS) as readonly RecordKind<unknown>[]
@@ -27,4 +28,4 @@ export function bookOf(records: FreshRecords): InvestmentBookReading {
 }
 
 /** Why a write would harm records of the investment parts that read the written kind. */
-export const dependentRefusals = dependentRefusalsOf(bookOf, INVESTMENT_PARTS)
+export const dependentRefusals = dependentRefusalsOf(bookOf, INVESTMENT_PARTS, words.bookProblem)

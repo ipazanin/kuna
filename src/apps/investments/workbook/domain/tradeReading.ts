@@ -1,4 +1,5 @@
 import { decimalField, importKeysOf, importKeysText, namedAccount, namedInstrument, optionalUnsigned, positiveDecimal, requiredDecimal } from './investmentFields'
+import type { InvestmentBookProblem } from './investmentBookProblem'
 import { INSTRUMENT_RECORDS, INVESTMENT_ACCOUNT_RECORDS, TRADE_RECORDS } from './investmentKinds'
 import { TRADE_SIDES } from './trade'
 import type { Trade } from './trade'
@@ -29,7 +30,7 @@ function settlesOf(fields: StoredFields): { readonly settles?: CivilDate } {
  */
 export function tradeOf(fields: StoredFields, id: RecordId | null): Trade {
   const price = requiredDecimal(fields, 'price')
-  if (price < DECIMAL_ZERO) refuse(words.belowZero('price'))
+  if (price < DECIMAL_ZERO) refuse<InvestmentBookProblem>({ kind: 'below-zero', field: 'price' })
   return {
     id: ownId(id),
     account: namedAccount(fields, 'account'),
@@ -48,7 +49,7 @@ export function tradeOf(fields: StoredFields, id: RecordId | null): Trade {
   }
 }
 
-export const TRADE_CODEC: RecordCodec<Trade> = withIdField(TRADE_RECORDS, words.labels.trade, tradeOf, (trade) =>
+export const TRADE_CODEC: RecordCodec<Trade, InvestmentBookProblem> = withIdField(TRADE_RECORDS, words.labels.trade, tradeOf, (trade) =>
   filledFields({
     account: keyOfRecordId(INVESTMENT_ACCOUNT_RECORDS, trade.account),
     instrument: keyOfRecordId(INSTRUMENT_RECORDS, trade.instrument),

@@ -15,7 +15,6 @@ import { dryRunGroups } from '../src/apps/investments/imports/presentation/dryRu
 import { words } from '../src/apps/investments/imports/domain/words'
 import { transactionCount } from '../src/apps/investments/transactions/domain/listedTransactions'
 import type { InvestmentBook } from '../src/apps/investments/workbook/domain/investmentBook'
-import { words as recordWords } from '../src/apps/investments/workbook/domain/words'
 import { emptyInvestmentsDocument } from '../src/apps/investments/workbook/infrastructure/investmentsDocument'
 import { serialFromCivilDate } from '../src/shared/calendar/civilDate'
 import { EURO } from '../src/shared/money/currencyCode'
@@ -705,24 +704,24 @@ describe('a row Kuna cannot keep as booked', () => {
     expect((await written(dryRun)).trades).toHaveLength(1)
   })
 
-  it('skips a trade whose fees fall below zero with the words of the write rules, so the rest imports', async () => {
+  it('skips a trade whose fees fall below zero with the problem its reader finds, so the rest imports', async () => {
     const dryRun = await dryRunOf([
       line('2025-11-04', { ...MAIN, ...ABC, Type: 'BUY', 'Quantity (as executed)': 2, 'Price (as executed)': 100, Currency: 'USD', 'Net cash': -199.5 }),
       line('2025-06-02', { ...MAIN, Type: 'DEPOSIT', Currency: 'EUR', 'Net cash': 100 }),
     ])
-    expect(dryRun.skipped).toEqual([{ fileRow: 2, reason: { kind: 'refused', reason: recordWords.belowZero('fees') } }])
+    expect(dryRun.skipped).toEqual([{ fileRow: 2, reason: { kind: 'refused', reason: { kind: 'below-zero', field: 'fees' } } }])
     expect(dryRun.commissionDifferences).toEqual([])
     const stored = await written(dryRun)
     expect([stored.trades.length, stored.cashMovements.length]).toEqual([0, 1])
   })
 
-  it('still skips a refund that takes more tax back than its income had withheld, with the words of the write rules', async () => {
+  it('still skips a refund that takes more tax back than its income had withheld, with the problem its reader finds', async () => {
     const dryRun = await dryRunOf([
       line('2025-03-14', { ...MAIN, ...ABC, Type: 'DIVIDEND', Currency: 'USD', 'Gross amount': 2, 'Net cash': 2, Note: DIVIDEND_NOTE }),
       line('2025-03-14', { ...MAIN, ...ABC, Type: 'WITHHOLDING TAX', Currency: 'USD', 'Net cash': -0.3, Note: `${DIVIDEND_NOTE} - US Tax` }),
       line('2025-03-14', { ...MAIN, ...ABC, Type: 'WITHHOLDING TAX', Currency: 'USD', 'Net cash': 0.5, Note: `${DIVIDEND_NOTE} - US Tax refund` }),
     ])
-    expect(dryRun.skipped).toEqual([{ fileRow: 2, reason: { kind: 'refused', reason: recordWords.belowZero('withheld') } }])
+    expect(dryRun.skipped).toEqual([{ fileRow: 2, reason: { kind: 'refused', reason: { kind: 'below-zero', field: 'withheld' } } }])
     expect(dryRun.reversals).toEqual([])
   })
 })

@@ -7,18 +7,18 @@ import type { WriteRules } from '../domain/writeRules'
 import { words } from '../domain/words'
 
 /** How an app's settings are written. They read nothing else and keep Undo. A retired key's row is kept as it is. */
-export function settingWrites(kind: RecordKind<SettingRow, BookFault>, checks: SettingChecks, retired: ReadonlySet<string>): WriteRules<SettingRow> {
+export function settingWrites<P>(kind: RecordKind<SettingRow, P>, checks: SettingChecks<P>, retired: ReadonlySet<string>): WriteRules<SettingRow, P | BookFault> {
   return {
     kind,
     reads: [],
     undoable: true,
-    read: (read) => readSettingRows(read, checks, retired, words.settingUnknown),
+    read: (read) => readSettingRows<P | BookFault>(read, checks, retired, words.settingUnknown),
     refusals: () => [],
   }
 }
 
 /** The key holds this value, or no row at all for a blank one. `rows` are the rows as stored, so a value the reader refused is changed or cleared too. */
-export function setSetting(unit: UnitOfWork, writes: WriteRules<SettingRow>, rows: readonly SettingRow[], key: string, value: string): void {
+export function setSetting<P>(unit: UnitOfWork, writes: WriteRules<SettingRow, P>, rows: readonly SettingRow[], key: string, value: string): void {
   const held = rows.find((row) => row.key === key)
   const settings = unit.of(writes)
   if (held === undefined) {

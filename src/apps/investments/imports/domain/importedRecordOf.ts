@@ -16,6 +16,7 @@ import type { Income } from '../../workbook/domain/income'
 import { INCOME_CODEC } from '../../workbook/domain/incomeReading'
 import type { Instrument } from '../../workbook/domain/instrument'
 import type { InvestmentAccount } from '../../workbook/domain/investmentAccount'
+import type { InvestmentBookProblem } from '../../workbook/domain/investmentBookProblem'
 import { CASH_MOVEMENT_RECORDS, EXCHANGE_RECORDS, INCOME_RECORDS, SPIN_OFF_RECORDS, SPLIT_RECORDS, TRADE_RECORDS, TRANSFER_RECORDS } from '../../workbook/domain/investmentKinds'
 import type { SpinOff } from '../../workbook/domain/spinOff'
 import { SPIN_OFF_CODEC } from '../../workbook/domain/spinOffReading'
@@ -51,7 +52,7 @@ const REVERSED: Partial<Record<WorkbookType, { readonly kind: CashMovementKind; 
   WITHDRAWAL: { kind: 'deposit', note: words.againstSign('WITHDRAWAL') },
 }
 
-const CODECS: { readonly [Kind in ImportedRecord['kind']]: RecordCodec<Extract<ImportedRecord, { readonly kind: Kind }>['record']> } = {
+const CODECS: { readonly [Kind in ImportedRecord['kind']]: RecordCodec<Extract<ImportedRecord, { readonly kind: Kind }>['record'], InvestmentBookProblem> } = {
   trade: TRADE_CODEC,
   income: INCOME_CODEC,
   'cash-movement': CASH_MOVEMENT_CODEC,
@@ -93,8 +94,8 @@ export interface Mapping {
 /** The entry's record, skipped when the write rules of its kind would refuse it, so Import never fails on one row. */
 export function importedRecord(entry: RowEntry, mapping: Mapping): ImportedRecord {
   const imported = recordOf(entry, mapping)
-  const codec = CODECS[imported.kind] as RecordCodec<ImportedRecord['record']>
-  const read = refusalOr(() => codec.make(storedFieldsOfValues(codec.fieldsOf(imported.record)), imported.record.id))
+  const codec = CODECS[imported.kind] as RecordCodec<ImportedRecord['record'], InvestmentBookProblem>
+  const read = refusalOr<ImportedRecord['record'], InvestmentBookProblem>(() => codec.make(storedFieldsOfValues(codec.fieldsOf(imported.record)), imported.record.id))
   if ('refused' in read) {
     throw new EntrySkipped(entry.rows[0].fileRow, { kind: 'refused', reason: read.refused })
   }

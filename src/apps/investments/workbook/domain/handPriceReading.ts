@@ -1,5 +1,6 @@
 import type { HandPrice } from './handPrice'
 import { decimalField, namedInstrument, positiveDecimal } from './investmentFields'
+import type { InvestmentBookProblem } from './investmentBookProblem'
 import { INSTRUMENT_RECORDS, PRICE_RECORDS } from './investmentKinds'
 import { words } from './words'
 import { withIdField } from '../../../../shared/storage/domain/recordCodec'
@@ -20,7 +21,7 @@ export function handPriceOf(fields: StoredFields, id: RecordId | null): HandPric
   }
 }
 
-export const HAND_PRICE_CODEC: RecordCodec<HandPrice> = withIdField(PRICE_RECORDS, words.labels.price, handPriceOf, (price) =>
+export const HAND_PRICE_CODEC: RecordCodec<HandPrice, InvestmentBookProblem> = withIdField(PRICE_RECORDS, words.labels.price, handPriceOf, (price) =>
   filledFields({
     instrument: keyOfRecordId(INSTRUMENT_RECORDS, price.instrument),
     date: price.date,

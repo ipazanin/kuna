@@ -1,6 +1,7 @@
 import { CASH_MOVEMENT_KINDS } from './cashMovement'
 import type { CashMovement } from './cashMovement'
 import { decimalField, importKeysOf, importKeysText, namedAccount, positiveDecimal, rateFor, requiredCurrency } from './investmentFields'
+import type { InvestmentBookProblem } from './investmentBookProblem'
 import { CASH_MOVEMENT_RECORDS, INVESTMENT_ACCOUNT_RECORDS } from './investmentKinds'
 import { words } from './words'
 import { withIdField } from '../../../../shared/storage/domain/recordCodec'
@@ -26,7 +27,7 @@ export function cashMovementOf(fields: StoredFields, id: RecordId | null): CashM
   }
 }
 
-export const CASH_MOVEMENT_CODEC: RecordCodec<CashMovement> = withIdField(CASH_MOVEMENT_RECORDS, words.labels.cashMovement, cashMovementOf, (movement) =>
+export const CASH_MOVEMENT_CODEC: RecordCodec<CashMovement, InvestmentBookProblem> = withIdField(CASH_MOVEMENT_RECORDS, words.labels.cashMovement, cashMovementOf, (movement) =>
   filledFields({
     account: keyOfRecordId(INVESTMENT_ACCOUNT_RECORDS, movement.account),
     kind: movement.kind,

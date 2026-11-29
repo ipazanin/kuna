@@ -2,12 +2,13 @@ import { INVESTMENT_KINDS, bookWith } from '../../workbook/application/investmen
 import { CHECK_DEFAULTS } from '../../workbook/domain/checkSetting'
 import type { CheckName, CheckSetting } from '../../workbook/domain/checkSetting'
 import { CHECK_RECORDS } from '../../workbook/domain/investmentKinds'
+import type { InvestmentBookProblem } from '../../workbook/domain/investmentBookProblem'
 import type { UnitOfWork } from '../../../../shared/storage/application/repository'
 import type { Decimal } from '../../../../shared/money/decimal'
 import { newRecordId, recordIdOf } from '../../../../shared/storage/domain/recordId'
 import type { WriteRules } from '../../../../shared/storage/domain/writeRules'
 
-export const CHECK_WRITES: WriteRules<CheckSetting> = {
+export const CHECK_WRITES: WriteRules<CheckSetting, InvestmentBookProblem> = {
   kind: CHECK_RECORDS,
   reads: INVESTMENT_KINDS,
   undoable: true,

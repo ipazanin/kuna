@@ -1,6 +1,7 @@
 import { INCOME_KINDS } from './income'
 import type { DividendFacts, Income } from './income'
 import { decimalField, importKeysOf, importKeysText, namedAccount, namedInstrument, optionalDecimal, rateFor, requiredCurrency, requiredDecimal } from './investmentFields'
+import type { InvestmentBookProblem } from './investmentBookProblem'
 import { INCOME_RECORDS, INSTRUMENT_RECORDS, INVESTMENT_ACCOUNT_RECORDS } from './investmentKinds'
 import { words } from './words'
 import { DECIMAL_ZERO } from '../../../../shared/money/decimal'
@@ -10,7 +11,6 @@ import { filledFields } from '../../../../shared/storage/domain/recordFields'
 import { keyOfRecordId } from '../../../../shared/storage/domain/recordId'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import { optionalDate, ownId, refuse, requiredChoice, requiredDate, textOf } from '../../../../shared/storage/domain/storedFields'
-import { words as storedWords } from '../../../../shared/storage/domain/words'
 import type { StoredFields } from '../../../../shared/storage/domain/storedFields'
 
 /** A dividend's facts from a broker's report, or nothing when the record holds none. */
@@ -32,16 +32,16 @@ function dividendFactsOf(fields: StoredFields): { readonly dividend?: DividendFa
  */
 export function incomeOf(fields: StoredFields, id: RecordId | null): Income {
   const kind = requiredChoice(fields, 'kind', INCOME_KINDS, 'kind of income')
-  if ((kind === 'dividend' || kind === 'coupon') && fields.instrument === undefined) refuse(words.instrumentNeeded(kind))
+  if ((kind === 'dividend' || kind === 'coupon') && fields.instrument === undefined) refuse<InvestmentBookProblem>({ kind: 'instrument-needed', income: kind })
   const currency = requiredCurrency(fields, 'currency')
   const gross = requiredDecimal(fields, 'gross')
-  if (gross === DECIMAL_ZERO) refuse(storedWords.reasons.notAboveZero('gross'))
+  if (gross === DECIMAL_ZERO) refuse<InvestmentBookProblem>({ kind: 'not-above-zero', field: 'gross' })
   const reverses = gross < DECIMAL_ZERO
-  if (reverses && textOf(fields.note).trim() === '') refuse(words.reversalWithoutNote)
+  if (reverses && textOf(fields.note).trim() === '') refuse<InvestmentBookProblem>({ kind: 'reversal-without-note' })
   const withheld = optionalDecimal(fields, 'withheld') ?? DECIMAL_ZERO
-  if (!reverses && withheld < DECIMAL_ZERO) refuse(words.belowZero('withheld'))
-  if (reverses && withheld > DECIMAL_ZERO) refuse(words.withheldAgainstGross)
-  if (reverses ? withheld < gross : withheld > gross) refuse(words.withheldOverGross)
+  if (!reverses && withheld < DECIMAL_ZERO) refuse<InvestmentBookProblem>({ kind: 'below-zero', field: 'withheld' })
+  if (reverses && withheld > DECIMAL_ZERO) refuse<InvestmentBookProblem>({ kind: 'withheld-against-gross' })
+  if (reverses ? withheld < gross : withheld > gross) refuse<InvestmentBookProblem>({ kind: 'withheld-over-gross' })
   return {
     id: ownId(id),
     account: namedAccount(fields, 'account'),
@@ -58,7 +58,7 @@ export function incomeOf(fields: StoredFields, id: RecordId | null): Income {
   }
 }
 
-export const INCOME_CODEC: RecordCodec<Income> = withIdField(INCOME_RECORDS, words.labels.income, incomeOf, (income) =>
+export const INCOME_CODEC: RecordCodec<Income, InvestmentBookProblem> = withIdField(INCOME_RECORDS, words.labels.income, incomeOf, (income) =>
   filledFields({
     account: keyOfRecordId(INVESTMENT_ACCOUNT_RECORDS, income.account),
     kind: income.kind,

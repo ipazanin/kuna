@@ -1,29 +1,23 @@
 import { CLASS_OF_TYPE, FUND_DISTRIBUTIONS, INSTRUMENT_CLASSES, INSTRUMENT_TYPES, PRICE_SOURCES, QUOTING_KINDS, TYPE_OF_QUOTING } from './instrument'
 import type { FundDistribution, Instrument, InstrumentClass, InstrumentType, Quoting } from './instrument'
-import { decimalField, optionalCountry, optionalUnsigned, requiredCurrency } from './investmentFields'
+import type { InvestmentBookProblem } from './investmentBookProblem'
+import { decimalField, optionalCountry, optionalUnsigned, requiredCurrency, requiredUnsigned } from './investmentFields'
 import { INSTRUMENT_RECORDS } from './investmentKinds'
 import { SECTORS } from './mixGroup'
 import type { Sector } from './mixGroup'
-import { words } from './words'
 import { labelWords, withIdField } from '../../../../shared/storage/domain/recordCodec'
 import type { RecordCodec } from '../../../../shared/storage/domain/recordCodec'
 import { filledFields } from '../../../../shared/storage/domain/recordFields'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
-import { booleanOf, optionalDate, ownId, refuse, requiredChoice, textOf } from '../../../../shared/storage/domain/storedFields'
+import { booleanOf, optionalDate, ownId, refuse, requiredChoice, requiredDate, requiredText, textOf } from '../../../../shared/storage/domain/storedFields'
 import type { StoredFields } from '../../../../shared/storage/domain/storedFields'
-import { words as storedWords } from '../../../../shared/storage/domain/words'
 
 /** Two letters of the country, nine of the security and a check digit. */
 export const ISIN = /^[A-Z]{2}[A-Z0-9]{9}\d$/
 /** A market identifier code, ISO 10383. */
 export const MIC = /^[A-Z0-9]{4}$/
 
-function requiredText(fields: StoredFields, name: string): string {
-  const text = textOf(fields[name])
-  return text === '' ? refuse(storedWords.reasons.none(name, '')) : text
-}
-
-function optionalMatching(fields: StoredFields, name: string, pattern: RegExp, refusal: (text: string) => string): string | null {
+function optionalMatching(fields: StoredFields, name: string, pattern: RegExp, refusal: (text: string) => InvestmentBookProblem): string | null {
   const text = textOf(fields[name]).toUpperCase()
   if (text === '') return null
   return pattern.test(text) ? text : refuse(refusal(textOf(fields[name])))
@@ -34,19 +28,19 @@ function quotingOf(fields: StoredFields): Quoting {
   const coupon = optionalUnsigned(fields, 'coupon')
   const maturity = optionalDate(fields, 'maturity')
   if (kind !== 'percent') {
-    return coupon === null && maturity === null ? { kind } : refuse(words.bondFieldsWithout)
+    return coupon === null && maturity === null ? { kind } : refuse<InvestmentBookProblem>({ kind: 'bond-fields-without' })
   }
   return {
     kind,
-    coupon: coupon ?? refuse(storedWords.reasons.none('coupon', '')),
-    maturity: maturity ?? refuse(storedWords.reasons.noDate('maturity')),
+    coupon: requiredUnsigned(fields, 'coupon'),
+    maturity: requiredDate(fields, 'maturity'),
   }
 }
 
 /** Blank is false, so only an instrument with the flag on carries the field. */
 function flagOf(fields: StoredFields, name: string): boolean {
   const field = fields[name]
-  return field === undefined ? false : (booleanOf(field) ?? refuse(words.notAFlag(name, field.text)))
+  return field === undefined ? false : (booleanOf(field) ?? refuse<InvestmentBookProblem>({ kind: 'not-a-flag', field: name, text: field.text }))
 }
 
 function optionalSector(fields: StoredFields): Sector | null {
@@ -58,8 +52,8 @@ function optionalType(fields: StoredFields, instrumentClass: InstrumentClass, qu
   const type = textOf(fields.type) === '' ? null : requiredChoice(fields, 'type', INSTRUMENT_TYPES, 'type')
   if (type === null) return null
   const held = CLASS_OF_TYPE[type]
-  if (held !== null && held !== instrumentClass) refuse(words.typeOfOtherClass(type, held))
-  if (quoted.kind !== 'unit' && TYPE_OF_QUOTING[quoted.kind] !== type) refuse(words.quotingOfOtherType(quoted.kind, TYPE_OF_QUOTING[quoted.kind]))
+  if (held !== null && held !== instrumentClass) refuse<InvestmentBookProblem>({ kind: 'type-of-other-class', type, instrumentClass: held })
+  if (quoted.kind !== 'unit' && TYPE_OF_QUOTING[quoted.kind] !== type) refuse<InvestmentBookProblem>({ kind: 'quoting-of-other-type', quoted: quoted.kind, type: TYPE_OF_QUOTING[quoted.kind] })
   return type
 }
 
@@ -67,21 +61,21 @@ function optionalType(fields: StoredFields, instrumentClass: InstrumentClass, qu
 function optionalDistribution(fields: StoredFields, type: InstrumentType | null): FundDistribution | null {
   if (textOf(fields.distribution) === '') return null
   const distribution = requiredChoice(fields, 'distribution', FUND_DISTRIBUTIONS, 'distribution')
-  return type === 'fund' ? distribution : refuse(words.distributionOfFundOnly)
+  return type === 'fund' ? distribution : refuse<InvestmentBookProblem>({ kind: 'distribution-of-fund-only' })
 }
 
 export function instrumentOf(fields: StoredFields, id: RecordId | null): Instrument {
   const prices = requiredChoice(fields, 'prices', PRICE_SOURCES, 'price source')
   const sourceSymbol = textOf(fields.source_symbol)
-  if (prices === 'manual' && sourceSymbol !== '') refuse(words.sourceSymbolByHand)
-  if (prices !== 'manual' && sourceSymbol === '') refuse(storedWords.reasons.none('source_symbol', ''))
+  if (prices === 'manual' && sourceSymbol !== '') refuse<InvestmentBookProblem>({ kind: 'source-symbol-by-hand' })
+  if (prices !== 'manual') requiredText(fields, 'source_symbol')
   const read = {
     id: ownId(id),
     name: requiredText(fields, 'name'),
     class: requiredChoice(fields, 'class', INSTRUMENT_CLASSES, 'class'),
-    isin: optionalMatching(fields, 'isin', ISIN, words.notAnIsin),
+    isin: optionalMatching(fields, 'isin', ISIN, (text) => ({ kind: 'not-an-isin', text })),
     symbol: requiredText(fields, 'symbol'),
-    exchange: optionalMatching(fields, 'exchange', MIC, words.notAnExchange),
+    exchange: optionalMatching(fields, 'exchange', MIC, (text) => ({ kind: 'not-an-exchange', text })),
     currency: requiredCurrency(fields, 'currency'),
     quoted: quotingOf(fields),
     prices,
@@ -97,7 +91,7 @@ export function instrumentOf(fields: StoredFields, id: RecordId | null): Instrum
   return { ...read, type, distribution: optionalDistribution(fields, type) }
 }
 
-export const INSTRUMENT_CODEC: RecordCodec<Instrument> = withIdField(
+export const INSTRUMENT_CODEC: RecordCodec<Instrument, InvestmentBookProblem> = withIdField(
   INSTRUMENT_RECORDS,
   (fields) => labelWords([textOf(fields.name), textOf(fields.symbol)]),
   instrumentOf,

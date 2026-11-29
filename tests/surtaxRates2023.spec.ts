@@ -4,6 +4,7 @@ import { cityOf2023 } from '../src/apps/investments/tax/domain/citySurtax'
 import { SURTAX_CITIES_2023, surtaxCity2023 } from '../src/apps/investments/tax/domain/surtaxRates2023'
 import { surtaxCityChoices } from '../src/apps/investments/tax/presentation/surtaxCityChoices'
 import { INVESTMENT_RETIRED_SETTING_KEYS, INVESTMENT_SETTING_CHECKS } from '../src/apps/investments/workbook/application/settingWrites'
+import { en } from '../src/apps/investments/workbook/application/words'
 import { SETTING_RECORDS } from '../src/apps/investments/workbook/domain/investmentKinds'
 import { SURTAX_CITY_2023_KEY } from '../src/apps/investments/workbook/domain/investmentSettings'
 import { writtenPercent } from '../src/shared/money/percent'
@@ -71,7 +72,7 @@ describe("the owner's 2023 city", () => {
 
   it('lists a stored city that is neither a code of the table nor none, and leaves it out', () => {
     const reading = read([settingRow(SETTING_RECORDS, SURTAX_CITY_2023_KEY, '999')])
-    expect([reading.facts, reading.problems.map((problem) => problem.reason)]).toEqual([[], ['surtax_city_2023 "999" is neither a code of Porezna\'s 2023 surtax table nor none']])
+    expect([reading.facts, reading.problems.map((problem) => en.bookProblem(problem.reason))]).toEqual([[], ['surtax_city_2023 "999" is neither a code of Porezna\'s 2023 surtax table nor none']])
   })
 })
 

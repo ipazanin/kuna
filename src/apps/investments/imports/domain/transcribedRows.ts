@@ -6,6 +6,7 @@ import type { SkippedRow, WorkbookColumn, WorkbookRow, WorkbookType } from './po
 import { accountScopeOf, transcribedRowKey } from './reportKey'
 import { workbookEntries } from './workbookEntries'
 import type { InvestmentBook } from '../../workbook/domain/investmentBook'
+import type { InvestmentBookProblem } from '../../workbook/domain/investmentBookProblem'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import type { AccountMoney } from '../../../../shared/money/accountMoney'
 import { currencyCodeOf } from '../../../../shared/money/currencyCode'
@@ -60,7 +61,7 @@ export interface TranscribedFile {
 export type CopiedRowProblem =
   | { readonly kind: 'unreadable' | 'missing'; readonly field: string }
   | { readonly kind: 'commission-below-zero' | 'commission-currency' | 'against-sign' | 'below-a-cent' | 'unknown-type' }
-  | { readonly kind: 'refused'; readonly reason: string }
+  | { readonly kind: 'refused'; readonly reason: InvestmentBookProblem }
   | { readonly kind: 'mail-owns'; readonly account: string }
 
 export interface CopiedRowRefusal {

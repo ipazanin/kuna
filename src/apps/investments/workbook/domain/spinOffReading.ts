@@ -1,4 +1,5 @@
 import { decimalField, importKeysOf, importKeysText, namedInstrument, positiveDecimal, requiredDecimal } from './investmentFields'
+import type { InvestmentBookProblem } from './investmentBookProblem'
 import { INSTRUMENT_RECORDS, SPIN_OFF_RECORDS } from './investmentKinds'
 import type { SpinOff } from './spinOff'
 import { words } from './words'
@@ -14,9 +15,9 @@ import type { StoredFields } from '../../../../shared/storage/domain/storedField
 export function spinOffOf(fields: StoredFields, id: RecordId | null): SpinOff {
   const instrument = namedInstrument(fields, 'instrument')
   const received = namedInstrument(fields, 'received')
-  if (instrument === received) refuse(words.sameInstruments)
+  if (instrument === received) refuse<InvestmentBookProblem>({ kind: 'same-instruments' })
   const costShare = requiredDecimal(fields, 'cost_share')
-  if (costShare < DECIMAL_ZERO || costShare > DECIMAL_ONE) refuse(words.costShareOutside(textOf(fields.cost_share)))
+  if (costShare < DECIMAL_ZERO || costShare > DECIMAL_ONE) refuse<InvestmentBookProblem>({ kind: 'cost-share-outside', text: textOf(fields.cost_share) })
   return {
     id: ownId(id),
     instrument,
@@ -29,7 +30,7 @@ export function spinOffOf(fields: StoredFields, id: RecordId | null): SpinOff {
   }
 }
 
-export const SPIN_OFF_CODEC: RecordCodec<SpinOff> = withIdField(SPIN_OFF_RECORDS, words.labels.spinOff, spinOffOf, (spinOff) =>
+export const SPIN_OFF_CODEC: RecordCodec<SpinOff, InvestmentBookProblem> = withIdField(SPIN_OFF_RECORDS, words.labels.spinOff, spinOffOf, (spinOff) =>
   filledFields({
     instrument: keyOfRecordId(INSTRUMENT_RECORDS, spinOff.instrument),
     received: keyOfRecordId(INSTRUMENT_RECORDS, spinOff.received),

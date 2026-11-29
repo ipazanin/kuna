@@ -15,6 +15,7 @@ import { keyOf, textsOf, transactionDraft } from '../src/apps/investments/transa
 import { transactionErrors } from '../src/apps/investments/transactions/presentation/words'
 import { BY_HAND_SOURCES } from '../src/apps/investments/workbook/domain/investmentAccount'
 import type { InvestmentPeriod } from '../src/apps/investments/workbook/domain/investmentAccount'
+import { en as bookWords } from '../src/apps/investments/workbook/application/words'
 import { INVESTMENTS_DOCUMENT, emptyInvestmentsDocument } from '../src/apps/investments/workbook/infrastructure/investmentsDocument'
 import { INVESTMENTS_APP } from '../src/apps/investments/workbook/domain/investmentsApp'
 import { parseCivilDate } from '../src/shared/calendar/civilDate'
@@ -138,7 +139,7 @@ describe('an account that does not say how its rows come in', () => {
     [{ rows_from: 'mail', starts_on: '2026-03-01', also_from: 'typing' }, '"typing" is not a other origin of its rows'],
     [{ rows_from: 'bank-link' }, '"bank-link" is not a way its rows come in'],
   ])('refuses %o', (fields, reason) => {
-    expect(booksOf({ 'investment-account': [{ id: ONE, name: 'IBKR', ...fields }] }).problems.map((problem) => problem.reason)).toEqual([expect.stringContaining(reason)])
+    expect(booksOf({ 'investment-account': [{ id: ONE, name: 'IBKR', ...fields }] }).problems.map((problem) => bookWords.bookProblem(problem.reason))).toEqual([expect.stringContaining(reason)])
   })
 })
 

@@ -4,6 +4,7 @@ import { FUND_MIX_RECORDS, TARGET_RECORDS } from '../../workbook/domain/investme
 import { MIXES } from '../../workbook/domain/mixGroup'
 import type { Mix } from '../../workbook/domain/mixGroup'
 import type { Target } from '../../workbook/domain/target'
+import type { InvestmentBookProblem } from '../../workbook/domain/investmentBookProblem'
 import { words } from './words'
 import type { UnitOfWork } from '../../../../shared/storage/application/repository'
 import { newRecordId, recordIdOf } from '../../../../shared/storage/domain/recordId'
@@ -14,7 +15,7 @@ import { pickedEdits, pickedUntouched } from '../../../../shared/storage/domain/
 import type { WriteRules } from '../../../../shared/storage/domain/writeRules'
 
 /** The lines of one fund and mix add up to 100%, so they are written together. */
-export const FUND_MIX_WRITES: WriteRules<FundMixLine> = {
+export const FUND_MIX_WRITES: WriteRules<FundMixLine, InvestmentBookProblem> = {
   kind: FUND_MIX_RECORDS,
   reads: INVESTMENT_KINDS,
   undoable: true,
@@ -26,7 +27,7 @@ export const FUND_MIX_WRITES: WriteRules<FundMixLine> = {
  * The targets of a mix add up to 100%, so they are written together. Targets are set for one mix at a time, so a write
  * that brings in a mix the file does not hold yet must replace every target of the others. Undo puts back what was there.
  */
-export const TARGET_WRITES: WriteRules<Target> = {
+export const TARGET_WRITES: WriteRules<Target, InvestmentBookProblem> = {
   kind: TARGET_RECORDS,
   reads: INVESTMENT_KINDS,
   undoable: true,
@@ -51,7 +52,7 @@ function byMix(mix: string): string {
  * the rows held now take them in order, wanted rows beyond them are added with ids of their own, and held rows beyond
  * the wanted ones are removed.
  */
-export function replaceRows<Row extends { readonly id: RecordId }>(unit: UnitOfWork, rules: WriteRules<Row>, held: readonly Row[], wanted: readonly Omit<Row, 'id'>[]): void {
+export function replaceRows<Row extends { readonly id: RecordId }, P>(unit: UnitOfWork, rules: WriteRules<Row, P>, held: readonly Row[], wanted: readonly Omit<Row, 'id'>[]): void {
   const rows = unit.of(rules)
   wanted.forEach((row, index) => {
     const before = held[index]

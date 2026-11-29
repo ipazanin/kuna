@@ -1,8 +1,8 @@
 import { surtaxCity2023 } from './surtaxRates2023'
 import type { SurtaxCity } from './surtaxRates2023'
 import type { CapitalTaxRules } from './taxRules'
+import type { InvestmentBookProblem } from '../../workbook/domain/investmentBookProblem'
 import { SURTAX_CITY_2023_KEY } from '../../workbook/domain/investmentSettings'
-import { words } from '../../workbook/domain/words'
 import { sumMoney } from '../../../../shared/money/money'
 import type { Money } from '../../../../shared/money/money'
 import { moneyAt, percentFromBasisPoints } from '../../../../shared/money/percent'
@@ -27,7 +27,7 @@ export function cityOfValue(value: string): CityOf2023 | null {
 }
 
 /** A stored 2023 city counts only when it names a place. */
-export const SURTAX_CITY_2023_CHECK: SettingValueCheck = (value) => (cityOfValue(value) === null ? [words.settingNotACity(SURTAX_CITY_2023_KEY, value)] : [])
+export const SURTAX_CITY_2023_CHECK: SettingValueCheck<InvestmentBookProblem> = (value) => (cityOfValue(value) === null ? [{ kind: 'not-a-city', key: SURTAX_CITY_2023_KEY, text: value }] : [])
 
 /** The city the settings name for 2023, or null when they name none. */
 export function cityOf2023(settings: readonly SettingRow[]): CityOf2023 | null {

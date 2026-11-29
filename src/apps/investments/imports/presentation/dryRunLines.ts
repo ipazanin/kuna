@@ -3,7 +3,9 @@ import type { WaitReason, WorkbookDryRun } from '../domain/importDryRun'
 import type { ImportedRecord } from '../domain/importedRecords'
 import { WORKBOOK_COLUMNS } from '../domain/portfolioWorkbook'
 import type { RoundedCell, SkipReason, WorkbookRow } from '../domain/portfolioWorkbook'
+import { askedColumns } from './askedColumns'
 import { words } from './words'
+import { words as bookWords } from '../../workbook/application/words'
 import type { RateBook } from '../../../../shared/money/rateBook'
 import { listedTransactions } from '../../transactions/domain/listedTransactions'
 import type { ListedTransaction } from '../../transactions/domain/listedTransactions'
@@ -178,11 +180,6 @@ function rowLine(key: string, row: WorkbookRow, rowsWords: string, accountName: 
   }
 }
 
-/** The columns a report's recipe shows of a row it asks about, as its file writes them, which the import's Questions step and the chat both name the row by. */
-export function askedColumns(row: Pick<AskedRow, 'shown'>): string {
-  return row.shown.map(([column, text]) => `${column} ${text}`).join(' · ')
-}
-
 /** A row a report's recipe asks about, in the words its file writes it, with why it asks. */
 export function askedLine(row: AskedRow): ImportLine {
   return { key: row.key, title: row.section, caption: askedColumns(row), euros: null, flows: false, figure: '', note: askedText(row.why) }
@@ -269,7 +266,7 @@ function skipText(reason: SkipReason): string {
     case 'against-sign':
       return words.skips.againstSign
     case 'refused':
-      return words.skips.refused(reason.reason)
+      return words.skips.refused(bookWords.bookProblem(reason.reason))
     case 'below-a-cent':
       return words.skips.belowACent
     case 'mail-owns':

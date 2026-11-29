@@ -28,6 +28,7 @@ import { useFetchToday } from '../../prices/presentation/useFetchToday'
 import { words as pricesWords } from '../../prices/presentation/words'
 import { words as importWords } from '../../imports/presentation/words'
 import { words as transactionWords } from '../../transactions/presentation/words'
+import { words as bookWords } from '../../workbook/application/words'
 import { useTaxShown } from '../../tax/presentation/useTaxShown'
 import { INVESTMENTS_PRICES_ROUTE } from './investmentLinks'
 import { investmentsSetUp } from './investmentsSetUp'
@@ -104,7 +105,13 @@ const importing = ref(false)
     <template v-else-if="state.workbook !== null">
       <PricesStatus />
       <MailReportReview />
-      <RecordProblemsAlert v-if="problems.length > 0" :title="plural(words.problems.title(problems.length), problems.length)" :problems="problems" data-testid="investments-problems" />
+      <RecordProblemsAlert
+        v-if="problems.length > 0"
+        :title="plural(words.problems.title(problems.length), problems.length)"
+        :problems="problems"
+        :worded="bookWords.bookProblem"
+        data-testid="investments-problems"
+      />
       <EmptyState v-if="noTransactions" icon="i-lucide-trending-up" :title="words.empty.title" data-testid="investments-empty">
         <template #description>
           <span class="block">{{ words.empty.description }}</span>

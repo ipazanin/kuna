@@ -1,8 +1,7 @@
+import type { InvestmentBookProblem } from './investmentBookProblem'
 import { MAIL_READER_RECORDS } from './investmentKinds'
 import type { MailReader } from './mailReader'
-import { words } from './words'
 import { mailAddressesFault, mailAddressesOf, mailPhraseFault } from '../../../../shared/mail/domain/mailSource'
-import { words as mailWords } from '../../../../shared/mail/domain/words'
 import { labelWords, withIdField } from '../../../../shared/storage/domain/recordCodec'
 import type { RecordCodec } from '../../../../shared/storage/domain/recordCodec'
 import { filledFields } from '../../../../shared/storage/domain/recordFields'
@@ -13,14 +12,14 @@ import type { StoredFields } from '../../../../shared/storage/domain/storedField
 /** A reader that is on names its senders, and its phrases are ones Gmail can search for. */
 export function mailReaderOf(fields: StoredFields, id: RecordId | null): MailReader {
   const recipe = textOf(fields.recipe).trim()
-  if (recipe === '') refuse(words.mailReaderNoRecipe)
-  const on = fields.on === undefined ? false : (booleanOf(fields.on) ?? refuse(words.notAFlag('on', fields.on.text)))
+  if (recipe === '') refuse<InvestmentBookProblem>({ kind: 'mail-reader-no-recipe' })
+  const on = fields.on === undefined ? false : (booleanOf(fields.on) ?? refuse<InvestmentBookProblem>({ kind: 'not-a-flag', field: 'on', text: fields.on.text }))
   const senders = mailAddressesOf(textOf(fields.senders))
   const subject = textOf(fields.subject)
   const contents = textOf(fields.contents)
-  if (on && senders.length === 0) refuse(words.mailReaderNoSender)
+  if (on && senders.length === 0) refuse<InvestmentBookProblem>({ kind: 'mail-reader-no-sender' })
   const fault = mailAddressesFault(senders) ?? mailPhraseFault('subject', subject) ?? mailPhraseFault('contents', contents)
-  if (fault !== null) refuse(mailWords.searchFault(fault))
+  if (fault !== null) refuse<InvestmentBookProblem>({ kind: 'unsearchable', search: fault })
   const leftOut = textOf(fields.left_out)
   return {
     id: ownId(id),
@@ -34,7 +33,7 @@ export function mailReaderOf(fields: StoredFields, id: RecordId | null): MailRea
   }
 }
 
-export const MAIL_READER_CODEC: RecordCodec<MailReader> = withIdField(
+export const MAIL_READER_CODEC: RecordCodec<MailReader, InvestmentBookProblem> = withIdField(
   MAIL_READER_RECORDS,
   (fields) => labelWords([textOf(fields.recipe)]),
   mailReaderOf,

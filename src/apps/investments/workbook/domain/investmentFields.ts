@@ -1,7 +1,7 @@
 import { INSTRUMENT_RECORDS, INVESTMENT_ACCOUNT_RECORDS } from './investmentKinds'
 import { CLASS_GROUPS, SECTORS, countryOf } from './mixGroup'
 import type { Country, Mix, MixGroup } from './mixGroup'
-import { words } from './words'
+import type { InvestmentBookProblem } from './investmentBookProblem'
 import { EURO, currencyCodeOf } from '../../../../shared/money/currencyCode'
 import type { CurrencyCode } from '../../../../shared/money/currencyCode'
 import { DECIMAL_ZERO, decimalOfText, decimalText } from '../../../../shared/money/decimal'
@@ -9,24 +9,23 @@ import type { Decimal } from '../../../../shared/money/decimal'
 import { keyOfRecordId, recordIdOf } from '../../../../shared/storage/domain/recordId'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import type { RecordKind } from '../../../../shared/storage/domain/recordKind'
-import { refuse, requiredChoice, textOf } from '../../../../shared/storage/domain/storedFields'
+import { refuse, requiredChoice, requiredText, textOf } from '../../../../shared/storage/domain/storedFields'
 import type { StoredFields } from '../../../../shared/storage/domain/storedFields'
-import { words as storedWords } from '../../../../shared/storage/domain/words'
 
 /** A decimal read from the field's text, never through a JavaScript number, or null for a blank field. */
 export function optionalDecimal(fields: StoredFields, name: string): Decimal | null {
-  const field = fields[name]
-  if (field === undefined) return null
-  return decimalOfText(field.text) ?? refuse(words.notADecimal(name, field.text))
+  return fields[name] === undefined ? null : requiredDecimal(fields, name)
 }
 
+/** A decimal read from the field's text, refused when the field is blank. */
 export function requiredDecimal(fields: StoredFields, name: string): Decimal {
-  return optionalDecimal(fields, name) ?? refuse(storedWords.reasons.none(name, ''))
+  const text = requiredText(fields, name)
+  return decimalOfText(text) ?? refuse<InvestmentBookProblem>({ kind: 'not-a-decimal', field: name, text })
 }
 
 export function positiveDecimal(fields: StoredFields, name: string): Decimal {
   const value = requiredDecimal(fields, name)
-  return value > DECIMAL_ZERO ? value : refuse(storedWords.reasons.notAboveZero(name))
+  return value > DECIMAL_ZERO ? value : refuse<InvestmentBookProblem>({ kind: 'not-above-zero', field: name })
 }
 
 /** The whole, which a fund's mix and the targets add up to. */
@@ -40,13 +39,18 @@ export function fitsPercent(value: Decimal): boolean {
 /** A percent above zero and at most 100. */
 export function percentField(fields: StoredFields, name: string): Decimal {
   const value = positiveDecimal(fields, name)
-  return value <= HUNDRED_PERCENT ? value : refuse(words.overHundred(name))
+  return value <= HUNDRED_PERCENT ? value : refuse<InvestmentBookProblem>({ kind: 'over-hundred', field: name })
+}
+
+/** Zero or more, refused when the field is blank. */
+export function requiredUnsigned(fields: StoredFields, name: string): Decimal {
+  const value = requiredDecimal(fields, name)
+  return value >= DECIMAL_ZERO ? value : refuse<InvestmentBookProblem>({ kind: 'below-zero', field: name })
 }
 
 /** Zero or more, or null for a blank field. */
 export function optionalUnsigned(fields: StoredFields, name: string): Decimal | null {
-  const value = optionalDecimal(fields, name)
-  return value === null || value >= DECIMAL_ZERO ? value : refuse(words.belowZero(name))
+  return fields[name] === undefined ? null : requiredUnsigned(fields, name)
 }
 
 /** A decimal as the record stores it, or blank for none. */
@@ -55,22 +59,20 @@ export function decimalField(value: Decimal | null): string {
 }
 
 export function requiredCurrency(fields: StoredFields, name: string): CurrencyCode {
-  const text = textOf(fields[name])
-  if (text === '') refuse(storedWords.reasons.none(name, ''))
-  return currencyCodeOf(text) ?? refuse(words.notACurrency(name, text))
+  const text = requiredText(fields, name)
+  return currencyCodeOf(text) ?? refuse<InvestmentBookProblem>({ kind: 'not-a-currency', field: name, text })
 }
 
 /** Units of the currency per euro, above zero, filled exactly when the currency is not the euro. */
 export function rateFor(fields: StoredFields, currency: CurrencyCode): Decimal | null {
   if (currency === EURO) {
-    return fields.rate === undefined ? null : refuse(words.rateForEuros)
+    return fields.rate === undefined ? null : refuse<InvestmentBookProblem>({ kind: 'rate-for-euros' })
   }
-  return fields.rate === undefined ? refuse(words.noRate(currency)) : positiveDecimal(fields, 'rate')
+  return fields.rate === undefined ? refuse<InvestmentBookProblem>({ kind: 'no-rate', currency }) : positiveDecimal(fields, 'rate')
 }
 
 function namedId(fields: StoredFields, field: string, kind: RecordKind): RecordId {
-  const key = textOf(fields[field])
-  return key === '' ? refuse(storedWords.reasons.none(field, '')) : recordIdOf(kind, key)
+  return recordIdOf(kind, requiredText(fields, field))
 }
 
 /** The account a record names by the account's bare UUID in `field`. */
@@ -98,9 +100,13 @@ export function importKeysText(keys: readonly string[]): string {
 
 /** A country by its code or a region, or null for a blank field. */
 export function optionalCountry(fields: StoredFields, name: string): Country | null {
-  const text = textOf(fields[name])
-  if (text === '') return null
-  return countryOf(text) ?? refuse(words.notACountry(name, text))
+  return textOf(fields[name]) === '' ? null : requiredCountry(fields, name)
+}
+
+/** A country by its code or a region, refused when the field is blank. */
+function requiredCountry(fields: StoredFields, name: string): Country {
+  const text = requiredText(fields, name)
+  return countryOf(text) ?? refuse<InvestmentBookProblem>({ kind: 'not-a-country', field: name, text })
 }
 
 /** The mix in `mix`, one of `mixes`, and its group in `group`. An account is named by its bare UUID. */
@@ -112,7 +118,7 @@ export function mixGroupOf<Allowed extends Mix>(fields: StoredFields, mixes: rea
       slice = { mix, group: requiredChoice(fields, 'group', SECTORS, 'sector') }
       break
     case 'country':
-      slice = { mix, group: optionalCountry(fields, 'group') ?? refuse(storedWords.reasons.none('group', '')) }
+      slice = { mix, group: requiredCountry(fields, 'group') }
       break
     case 'class':
       slice = { mix, group: requiredChoice(fields, 'group', CLASS_GROUPS, 'class') }

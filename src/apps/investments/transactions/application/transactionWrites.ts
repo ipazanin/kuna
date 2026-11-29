@@ -11,6 +11,7 @@ import type { SpinOff } from '../../workbook/domain/spinOff'
 import type { Split } from '../../workbook/domain/split'
 import type { Trade } from '../../workbook/domain/trade'
 import type { Transfer } from '../../workbook/domain/transfer'
+import type { InvestmentBookProblem } from '../../workbook/domain/investmentBookProblem'
 import type { UnitOfWork } from '../../../../shared/storage/application/repository'
 import type { RecordKind } from '../../../../shared/storage/domain/recordKind'
 import type { WriteRules } from '../../../../shared/storage/domain/writeRules'
@@ -19,7 +20,7 @@ import type { WriteRules } from '../../../../shared/storage/domain/writeRules'
  * A trade moves units, so no write of it may leave a sale beyond what its account holds. Like every record on an account, one by hand stays off
  * the days the mail fills it. Like every record an import writes, it takes no import key another record holds.
  */
-export const TRADE_WRITES: WriteRules<Trade> = {
+export const TRADE_WRITES: WriteRules<Trade, InvestmentBookProblem> = {
   kind: TRADE_RECORDS,
   reads: INVESTMENT_KINDS,
   undoable: true,
@@ -27,7 +28,7 @@ export const TRADE_WRITES: WriteRules<Trade> = {
   refusals: (change, fresh, after) => [...mailOwnedRefusals(change, after), ...importKeyRefusals(change, after), ...heldRefusals(fresh, after)],
 }
 
-export const INCOME_WRITES: WriteRules<Income> = {
+export const INCOME_WRITES: WriteRules<Income, InvestmentBookProblem> = {
   kind: INCOME_RECORDS,
   reads: INVESTMENT_KINDS,
   undoable: true,
@@ -35,7 +36,7 @@ export const INCOME_WRITES: WriteRules<Income> = {
   refusals: (change, _fresh, after) => [...mailOwnedRefusals(change, after), ...importKeyRefusals(change, after)],
 }
 
-export const CASH_MOVEMENT_WRITES: WriteRules<CashMovement> = {
+export const CASH_MOVEMENT_WRITES: WriteRules<CashMovement, InvestmentBookProblem> = {
   kind: CASH_MOVEMENT_RECORDS,
   reads: INVESTMENT_KINDS,
   undoable: true,
@@ -43,7 +44,7 @@ export const CASH_MOVEMENT_WRITES: WriteRules<CashMovement> = {
   refusals: (change, _fresh, after) => [...mailOwnedRefusals(change, after), ...importKeyRefusals(change, after)],
 }
 
-export const EXCHANGE_WRITES: WriteRules<Exchange> = {
+export const EXCHANGE_WRITES: WriteRules<Exchange, InvestmentBookProblem> = {
   kind: EXCHANGE_RECORDS,
   reads: INVESTMENT_KINDS,
   undoable: true,
@@ -52,7 +53,7 @@ export const EXCHANGE_WRITES: WriteRules<Exchange> = {
 }
 
 /** A transfer of units may not move more than its account holds on its day. */
-export const TRANSFER_WRITES: WriteRules<Transfer> = {
+export const TRANSFER_WRITES: WriteRules<Transfer, InvestmentBookProblem> = {
   kind: TRANSFER_RECORDS,
   reads: INVESTMENT_KINDS,
   undoable: true,
@@ -61,7 +62,7 @@ export const TRANSFER_WRITES: WriteRules<Transfer> = {
 }
 
 /** A split changes the units every later sale and transfer counts on, and may not empty a lot. */
-export const SPLIT_WRITES: WriteRules<Split> = {
+export const SPLIT_WRITES: WriteRules<Split, InvestmentBookProblem> = {
   kind: SPLIT_RECORDS,
   reads: INVESTMENT_KINDS,
   undoable: true,
@@ -70,7 +71,7 @@ export const SPLIT_WRITES: WriteRules<Split> = {
 }
 
 /** A spin-off gives the units a later sale of the received instrument counts on. */
-export const SPIN_OFF_WRITES: WriteRules<SpinOff> = {
+export const SPIN_OFF_WRITES: WriteRules<SpinOff, InvestmentBookProblem> = {
   kind: SPIN_OFF_RECORDS,
   reads: INVESTMENT_KINDS,
   undoable: true,
@@ -79,7 +80,7 @@ export const SPIN_OFF_WRITES: WriteRules<SpinOff> = {
 }
 
 /** The rules of each kind of record the transaction dialog writes. */
-const TRANSACTION_WRITES: { readonly [Kind in TransactionKind]: WriteRules<Extract<TransactionRecord, { readonly kind: Kind }>['record']> } = {
+const TRANSACTION_WRITES: { readonly [Kind in TransactionKind]: WriteRules<Extract<TransactionRecord, { readonly kind: Kind }>['record'], InvestmentBookProblem> } = {
   trade: TRADE_WRITES,
   income: INCOME_WRITES,
   'cash-movement': CASH_MOVEMENT_WRITES,
@@ -102,7 +103,7 @@ export function writeTransaction(unit: UnitOfWork, before: TransactionRecord | n
   if (before !== null && after !== null && before.kind !== after.kind) {
     throw new Error(`A ${before.kind} cannot become a ${after.kind}.`)
   }
-  const records = unit.of(TRANSACTION_WRITES[kind] as WriteRules<unknown>)
+  const records = unit.of(TRANSACTION_WRITES[kind] as WriteRules<unknown, InvestmentBookProblem>)
   if (before === null) records.add(after!.record)
   else if (after === null) records.remove(before.record)
   else records.change(before.record, after.record)

@@ -1,21 +1,20 @@
 import { INVESTMENT_SOURCES } from './investmentAccount'
 import type { InvestmentAccount, InvestmentPeriod } from './investmentAccount'
+import type { InvestmentBookProblem } from './investmentBookProblem'
 import { INVESTMENT_ACCOUNT_RECORDS } from './investmentKinds'
-import { words } from './words'
 import { labelWords, withIdField } from '../../../../shared/storage/domain/recordCodec'
 import type { RecordCodec } from '../../../../shared/storage/domain/recordCodec'
 import { filledFields } from '../../../../shared/storage/domain/recordFields'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import { datedPeriodsRefusal, periodsOfIntake, periodsOfText, periodsText } from '../../../../shared/app/accountSource'
 import { parseCivilDate } from '../../../../shared/calendar/civilDate'
-import { choiceList, optionalDate, ownId, refuse, requiredChoice, textOf } from '../../../../shared/storage/domain/storedFields'
+import { choiceList, optionalDate, ownId, refuse, requiredChoice, requiredText, textOf } from '../../../../shared/storage/domain/storedFields'
 import type { StoredFields } from '../../../../shared/storage/domain/storedFields'
-import { words as storedWords } from '../../../../shared/storage/domain/words'
 
 /** The periods a `sources` cell holds, which refuses text that is not a list of them, or one whose first period of the mail has no day. */
 function sourcesOfText(text: string): readonly InvestmentPeriod[] {
   const periods = periodsOfText(text, INVESTMENT_SOURCES, parseCivilDate, 'may-have-day')
-  return periods !== null && datedPeriodsRefusal(periods, ['mail']) === null ? periods : refuse(words.notSources(text))
+  return periods !== null && datedPeriodsRefusal(periods, ['mail']) === null ? periods : refuse<InvestmentBookProblem>({ kind: 'not-sources', text })
 }
 
 /**
@@ -27,19 +26,22 @@ function storedSourcesOf(fields: StoredFields): readonly InvestmentPeriod[] | nu
   const alsoFrom = choiceList(fields, 'also_from', ['provider-file'] as const, 'other origin of its rows')
   const rowsFrom = fields.rows_from === undefined ? null : requiredChoice(fields, 'rows_from', ['mail', 'by-hand'] as const, 'way its rows come in')
   if (rowsFrom !== 'mail') {
-    if (startsOn !== null || alsoFrom.length > 0) refuse(words.startWithoutMail)
+    if (startsOn !== null || alsoFrom.length > 0) refuse<InvestmentBookProblem>({ kind: 'start-without-mail' })
     return rowsFrom === null ? null : periodsOfIntake(null)
   }
-  return periodsOfIntake({ source: 'mail', startsOn: startsOn ?? refuse(words.mailWithoutStart), takesFile: alsoFrom.length > 0 })
+  return periodsOfIntake({ source: 'mail', startsOn: startsOn ?? refuse<InvestmentBookProblem>({ kind: 'mail-without-start' }), takesFile: alsoFrom.length > 0 })
 }
 
 export function investmentAccountOf(fields: StoredFields, id: RecordId | null): InvestmentAccount {
-  const name = textOf(fields.name)
-  if (name === '') refuse(storedWords.reasons.none('name', ''))
-  return { id: ownId(id), name, note: textOf(fields.note), sources: fields.sources === undefined ? storedSourcesOf(fields) : sourcesOfText(textOf(fields.sources)) }
+  return {
+    id: ownId(id),
+    name: requiredText(fields, 'name'),
+    note: textOf(fields.note),
+    sources: fields.sources === undefined ? storedSourcesOf(fields) : sourcesOfText(textOf(fields.sources)),
+  }
 }
 
-export const INVESTMENT_ACCOUNT_CODEC: RecordCodec<InvestmentAccount> = withIdField(
+export const INVESTMENT_ACCOUNT_CODEC: RecordCodec<InvestmentAccount, InvestmentBookProblem> = withIdField(
   INVESTMENT_ACCOUNT_RECORDS,
   (fields) => labelWords([textOf(fields.name)]),
   investmentAccountOf,

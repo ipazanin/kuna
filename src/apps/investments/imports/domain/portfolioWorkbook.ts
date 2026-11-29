@@ -9,6 +9,7 @@ import { cellText } from '../../../../shared/text/cellText'
 import { factKey } from '../../../../shared/text/factKey'
 import { fold } from '../../../../shared/text/fold'
 import type { DividendFacts } from '../../workbook/domain/income'
+import type { InvestmentBookProblem } from '../../workbook/domain/investmentBookProblem'
 
 /** A cell as a spreadsheet file gives it: text, a number, a date as a serial number, or a flag. */
 export type WorkbookCell = string | number | boolean
@@ -147,8 +148,8 @@ export type SkipReason =
   | { readonly kind: 'missing'; readonly column: WorkbookColumn }
   /** An amount signed the other way from what its type moves that Kuna has no record for, such as a buy that pays in. */
   | { readonly kind: 'against-sign' }
-  /** A record the write rules of its kind would refuse, with their words. */
-  | { readonly kind: 'refused'; readonly reason: string }
+  /** A record the reader of its kind would refuse, with its problem. */
+  | { readonly kind: 'refused'; readonly reason: InvestmentBookProblem }
   /** An exchange of less than a cent, such as a broker's conversion of a currency's dust. */
   | { readonly kind: 'below-a-cent' }
   /** A row of an account IBKR's mailed report fills, which only the report brings. */

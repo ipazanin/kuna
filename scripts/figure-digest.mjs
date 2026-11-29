@@ -142,6 +142,7 @@ import { fakeLoansDocument } from '../src/apps/loans/workbook/infrastructure/fak
 import { LOANS_APP } from '../src/apps/loans/workbook/domain/loansApp.ts'
 import { LOANS_DOCUMENT } from '../src/apps/loans/workbook/infrastructure/loansDocument.ts'
 import { en as loansBookWords } from '../src/apps/loans/workbook/application/words.ts'
+import { en as investmentsBookWords } from '../src/apps/investments/workbook/application/words.ts'
 import { moneyFromAmount } from '../src/shared/money/money.ts'
 import { closedPositions } from '../src/apps/investments/holdings/domain/closedPositions.ts'
 import { accountSources } from '../src/apps/investments/imports/domain/accountIntake.ts'
@@ -648,10 +649,10 @@ function investmentsGroups(addGroup) {
   const add = (name, figures) => addGroup(name, typeof figures === 'function' ? () => investmentsFiguresOf(figures()) : investmentsFiguresOf(figures))
   const document = options.investments === undefined ? fakeInvestmentsDocument(AT, 'sample', today) : decodeDocument(readFileSync(options.investments, 'utf8'))
   const { records, workbook } = INVESTMENTS_DOCUMENT.read({ meta: { id: 'figures', source: 'browser', title: 'figures', syncedAt: AT }, document })
-  add('investments.read.records', records)
+  add('investments.read.records', Object.fromEntries(Object.entries(records).map(([part, read]) => [part, wordedRead(read, investmentsBookWords.bookProblem)])))
   // How each account's rows come in, as the file says or Kuna reads it, has a group of its own, so the records keep their digest.
   addGroup('investments.read.sources', [...accountSources(workbook.book).values()])
-  add('investments.read.problems', workbook.problems)
+  add('investments.read.problems', wordedProblems(workbook.problems, investmentsBookWords.bookProblem))
   cashMovements = cashMovementTargetsOf(workbook.book)
   add('investments.published.targets', cashMovements)
   const prices = pricesOfInput()

@@ -1,5 +1,6 @@
 import type { Exchange, ExchangeFees } from './exchange'
 import { decimalField, importKeysOf, importKeysText, namedAccount, optionalUnsigned, positiveDecimal, requiredCurrency } from './investmentFields'
+import type { InvestmentBookProblem } from './investmentBookProblem'
 import { EXCHANGE_RECORDS, INVESTMENT_ACCOUNT_RECORDS } from './investmentKinds'
 import { words } from './words'
 import { withIdField } from '../../../../shared/storage/domain/recordCodec'
@@ -9,19 +10,18 @@ import { keyOfRecordId } from '../../../../shared/storage/domain/recordId'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import { ownId, refuse, requiredDate, textOf } from '../../../../shared/storage/domain/storedFields'
 import type { StoredFields } from '../../../../shared/storage/domain/storedFields'
-import { words as storedWords } from '../../../../shared/storage/domain/words'
 
 function feesOf(fields: StoredFields): ExchangeFees | null {
   const amount = optionalUnsigned(fields, 'fees')
   if (amount === null && fields.fee_currency === undefined) return null
-  if (amount === null || fields.fee_currency === undefined) refuse(storedWords.reasons.goTogether('fees', 'fee_currency'))
+  if (amount === null || fields.fee_currency === undefined) refuse<InvestmentBookProblem>({ kind: 'fees-incomplete' })
   return { amount, currency: requiredCurrency(fields, 'fee_currency') }
 }
 
 export function exchangeOf(fields: StoredFields, id: RecordId | null): Exchange {
   const soldCurrency = requiredCurrency(fields, 'sold_currency')
   const boughtCurrency = requiredCurrency(fields, 'bought_currency')
-  if (soldCurrency === boughtCurrency) refuse(words.sameCurrencies)
+  if (soldCurrency === boughtCurrency) refuse<InvestmentBookProblem>({ kind: 'same-currencies' })
   return {
     id: ownId(id),
     account: namedAccount(fields, 'account'),
@@ -36,7 +36,7 @@ export function exchangeOf(fields: StoredFields, id: RecordId | null): Exchange 
   }
 }
 
-export const EXCHANGE_CODEC: RecordCodec<Exchange> = withIdField(EXCHANGE_RECORDS, words.labels.exchange, exchangeOf, (exchange) =>
+export const EXCHANGE_CODEC: RecordCodec<Exchange, InvestmentBookProblem> = withIdField(EXCHANGE_RECORDS, words.labels.exchange, exchangeOf, (exchange) =>
   filledFields({
     account: keyOfRecordId(INVESTMENT_ACCOUNT_RECORDS, exchange.account),
     date: exchange.date,

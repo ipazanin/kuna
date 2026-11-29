@@ -21,6 +21,7 @@ import { transactionRecordKind } from '../../transactions/application/transactio
 import type { InvestmentBook } from '../../workbook/domain/investmentBook'
 import { INSTRUMENT_RECORDS, INVESTMENT_ACCOUNT_RECORDS, MAIL_READER_RECORDS } from '../../workbook/domain/investmentKinds'
 import { words } from '../words'
+import { words as bookWords } from '../../workbook/application/words'
 import { ATTACHMENT_REF } from '../../../../shared/app/assistantOperations'
 import type { CardNote, ProposalStep } from '../../../../shared/app/assistantOperations'
 import { copiedInKunaText, copiedRowsSource, lookAlikesNote } from '../../../../shared/ai/presentation/copiedRowsWords'
@@ -287,7 +288,7 @@ function copiedProblemText(problem: CopiedRowRefusal['problem']): string {
     case 'unknown-type':
       return 'type is not one Kuna reads'
     case 'refused':
-      return problem.reason
+      return bookWords.bookProblem(problem.reason)
     case 'mail-owns':
       return `IBKR report by mail brings the rows of ${problem.account}, so a copied row does not go on it`
   }

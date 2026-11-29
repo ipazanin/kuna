@@ -63,7 +63,7 @@ function textsOf(value: unknown): string[] {
 /** A snake_case key, such as bank_sync_keep_mine, which no screen shows. */
 const SNAKE_KEY = /\b[a-z0-9]+(?:_[a-z0-9]+)+\b/
 
-function labelOfKey(codec: RecordCodec<SettingRow>, key: string): string {
+function labelOfKey(codec: RecordCodec<SettingRow, unknown>, key: string): string {
   return labelOfRecord(codec, { id: 'setting-1' as SettingRow['id'], key, value: '' })
 }
 

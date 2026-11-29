@@ -1108,7 +1108,7 @@ const LOANS_WRITES = [BANK_LOAN_WRITES, RATE_PERIOD_WRITES, EXTRA_PAYMENT_WRITES
 
 const LOANS_KINDS = LOANS_WRITES.map((rules) => [rules.kind.name, rules as WriteRules<unknown>] as const)
 
-const INVESTMENTS_WRITES: readonly WriteRules<unknown>[] = [
+const INVESTMENTS_WRITES = [
   INVESTMENT_ACCOUNT_WRITES,
   INSTRUMENT_WRITES,
   TRADE_WRITES,
@@ -1124,7 +1124,7 @@ const INVESTMENTS_WRITES: readonly WriteRules<unknown>[] = [
   CHECK_WRITES,
 ]
 
-const INVESTMENTS_KINDS = INVESTMENTS_WRITES.map((rules) => [rules.kind.name, rules] as const)
+const INVESTMENTS_KINDS = INVESTMENTS_WRITES.map((rules) => [rules.kind.name, rules as WriteRules<unknown>] as const)
 
 const ASSETS_KINDS = [ASSET_WRITES, VALUATION_WRITES].map((rules) => [rules.kind.name, rules as WriteRules<unknown>] as const)
 
