@@ -5,6 +5,7 @@
  */
 
 import { en as analysisEnglish, hr as analysisCroatian } from '../../src/apps/spending/analytics/presentation/words.ts'
+import { openTab } from './flowHelpers.mjs'
 
 const WORDS = { en: analysisEnglish.analysis, hr: analysisCroatian.analysis }
 
@@ -16,17 +17,6 @@ async function waitForQuery(page, key, wanted, what) {
     .catch(() => {
       throw new Error(`${what} left the address at ${page.url()}`)
     })
-}
-
-async function openTab(page, press, label) {
-  const tab = await page
-    .waitForFunction((wanted) => [...document.querySelectorAll('[role="tab"]')].find((element) => element.textContent?.trim().startsWith(wanted)) ?? null, { timeout: 10_000 }, label)
-    .then((handle) => handle.asElement())
-    .catch(() => {
-      throw new Error(`no tab reading "${label}"`)
-    })
-  await tab.evaluate((element) => element.scrollIntoView({ block: 'center' }))
-  await press(tab)
 }
 
 async function chartsDrawn(page, selector) {

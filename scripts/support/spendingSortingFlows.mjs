@@ -23,7 +23,6 @@ import {
   elementSays,
   fill,
   goTo,
-  openCard,
   pressButton,
   shootAt,
   toast,
@@ -83,7 +82,7 @@ export function spendingRuleFlowIn(language) {
     await inspect?.('To review after a rule')
     await dismissToasts(page)
     await page.evaluate(() => {
-      window.location.hash = '#/spending/sorting#rules'
+      window.location.hash = '#/spending/sorting?tab=rules'
     })
     await page.waitForSelector('[data-testid="spending-rule"]', { visible: true, timeout: 10_000 })
     await countOf(page, '[data-testid="spending-rule"]', 5, 'Sorting should list the five rules')
@@ -976,37 +975,32 @@ export function spendingLoanRuleFlowIn(language) {
   }
 }
 
-/** An old address of Spending's labels or of Settings' Rules tab, kept from before Sorting held them, opens Sorting with that card in view. */
-export function spendingOldAddressFlowIn(language, card) {
+/** An old address of Spending's labels or of Settings' Rules tab, kept from before Sorting held them, opens that tab of Sorting. */
+export function spendingOldAddressFlowIn(language, tab) {
   return async (page, { shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     await page
-      .waitForFunction((wanted) => window.location.hash.startsWith('#/spending/sorting') && window.location.hash.endsWith(`#${wanted}`), { timeout: 10_000 }, card)
-      .catch(async () => {
-        throw new Error(`the old address did not land on Sorting's ${card} card but on ${await page.evaluate(() => window.location.hash)}`)
-      })
-    await page.waitForSelector(`[id="${card}"]`, { visible: true, timeout: 10_000 })
-    await page
       .waitForFunction(
-        (wanted) => {
-          const top = document.getElementById(wanted)?.getBoundingClientRect().top
-          return top !== undefined && top >= 0 && top < window.innerHeight - 80
-        },
-        { timeout: 5_000 },
-        card,
+        (wanted) => window.location.hash.startsWith('#/spending/sorting') && new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('tab') === wanted,
+        { timeout: 10_000 },
+        tab,
       )
-      .catch(() => {
-        throw new Error(`Sorting's ${card} card is not in view after the old address`)
+      .catch(async () => {
+        throw new Error(`the old address did not land on Sorting's ${tab} tab but on ${await page.evaluate(() => window.location.hash)}`)
       })
+    await page.waitForSelector(`[data-testid="spending-${tab}"], [data-testid="spending-${tab}-empty"]`, { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error(`Sorting's ${tab} tab does not show its card after the old address`)
+    })
     await delay(300)
-    await inspect?.(`Sorting from the old ${card} address`)
-    await shoot(`spending-old-${card}-address`)
+    await inspect?.(`Sorting from the old ${tab} address`)
+    await shoot(`spending-old-${tab}-address`)
   }
 }
 
 /**
- * On Sorting with the statements set: the Categories card starts folded on a first visit, and once opened, Groceries' rule count
- * opens the Rules card with only its rule and a chip, and the chip shows every rule again.
+ * On Sorting with the statements set: every group of categories starts open, Food folds on its own with its count of categories
+ * and stays folded after a reload, and opens again. Then Groceries' rule count opens the Rules tab with only its rule and a chip,
+ * and the chip shows every rule again.
  */
 export function spendingRulesForFlowIn(language) {
   const words = SCREEN_WORDS[language]
@@ -1015,16 +1009,35 @@ export function spendingRulesForFlowIn(language) {
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     const RULE = '[data-testid="spending-rule"]'
-    await countOf(page, RULE, 4, 'the set should start with four rules')
-    const categories = await page.waitForSelector('[data-testid="spending-categories"]', { timeout: 10_000 })
-    if ((await categories.evaluate((card) => card.dataset.collapsed)) !== 'true') throw new Error('the Categories card should start folded on a first visit')
-    await openCard(page, press, 'spending-categories')
-    const link = await page.waitForSelector(`[data-testid="spending-rules-link"][aria-label="${rules.countOf(rules.count(1).one, groceries)}"]`, { visible: true, timeout: 10_000 }).catch(() => {
+    const FOLD = '[data-testid="spending-categories"] [data-testid="spending-category-fold"]'
+    const GROCERIES = `[data-testid="spending-rules-link"][aria-label="${rules.countOf(rules.count(1).one, groceries)}"]`
+    await page.waitForSelector(FOLD, { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error('the groups of categories have no fold')
+    })
+    await countOf(page, `${FOLD}[aria-expanded="false"]`, 0, 'every group should start open on a first visit')
+    const food = await page.$(FOLD)
+    await press(food)
+    await page.waitForSelector(GROCERIES, { hidden: true, timeout: 5_000 }).catch(() => {
+      throw new Error(`folding the first group left ${groceries} on screen`)
+    })
+    await page.waitForSelector('[data-testid="spending-category-fold-summary"]', { visible: true, timeout: 5_000 }).catch(() => {
+      throw new Error('a folded group does not count its categories')
+    })
+    await delay(300)
+    await inspect?.('Sorting with the first group folded')
+    await shoot('spending-category-group-folded')
+    await page.reload({ waitUntil: 'load' })
+    await page.waitForSelector(`${FOLD}[aria-expanded="false"]`, { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error('the folded group opened again after a reload')
+    })
+    await countOf(page, `${FOLD}[aria-expanded="false"]`, 1, 'only the folded group should stay folded')
+    await pressSelector(page, press, `${FOLD}[aria-expanded="false"]`)
+    const link = await page.waitForSelector(GROCERIES, { visible: true, timeout: 10_000 }).catch(() => {
       throw new Error(`${groceries} does not say 1 rule`)
     })
     await press(link)
     await page
-      .waitForFunction(() => window.location.hash.includes('category=') && window.location.hash.endsWith('#rules'), { timeout: 10_000 })
+      .waitForFunction(() => window.location.hash.includes('category=') && window.location.hash.includes('tab=rules'), { timeout: 10_000 })
       .catch(async () => {
         throw new Error(`the count did not open the rules of ${groceries} but ${await page.evaluate(() => window.location.hash)}`)
       })
@@ -1037,6 +1050,7 @@ export function spendingRulesForFlowIn(language) {
     await pressSelector(page, press, `[aria-label="${rules.showAll(groceries)}"]`)
     await countOf(page, RULE, 4, 'the chip should show every rule again')
     if (await page.evaluate(() => window.location.hash.includes('category='))) throw new Error('the chip left the category in the address')
+    if (!(await page.evaluate(() => window.location.hash.includes('tab=rules')))) throw new Error('the chip left the Rules tab')
   }
 }
 

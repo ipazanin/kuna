@@ -11,7 +11,7 @@ import MoveButtons from '../../../../shared/ui/MoveButtons.vue'
 import RemovableChip from '../../../../shared/ui/RemovableChip.vue'
 import ShowAllButton, { FIRST_SHOWN } from '../../../../shared/ui/ShowAllButton.vue'
 import { rulesFiling } from '../../../../shared/categorising/domain/rulesFiling'
-import { labelIdNamed, SORTING_CARDS } from '../../sorting/presentation/sortingLinks'
+import { labelIdNamed } from '../../sorting/presentation/sortingLinks'
 import { displayNamesOf } from '../../workbook/domain/displayName'
 import { ruleTargetsOf } from '../domain/ruleTargets'
 import ProblemList from '../../workbook-files/presentation/ProblemList.vue'
@@ -49,10 +49,6 @@ const { state } = useWorkbook()
 const workbook = computed(() => state.workbook)
 const ordered = computed(() => inTryingOrder(workbook.value?.rules ?? []))
 const problems = computed(() => (workbook.value?.problems ?? []).filter((problem) => problem.tab === 'rules'))
-const summary = computed(() => {
-  const on = ordered.value.filter((rule) => rule.enabled).length
-  return words.tab.summary(ordered.value.length, on)
-})
 const bucketBySlug = computed(() => new Map((workbook.value?.categories ?? []).map((category) => [category.slug, category.bucket])))
 const labelNames = computed(() => new Map((workbook.value?.labels ?? []).map((label) => [label.id, label.name])))
 
@@ -90,7 +86,7 @@ const shown = computed(() => (shownFor.value === null ? ordered.value : rulesFil
 
 function showEveryRule(): void {
   const { category: _category, label: _label, ...query } = route.query
-  void router.replace({ query, hash: `#${SORTING_CARDS.rules}` })
+  void router.replace({ query })
 }
 
 /** A link such as `?rule=accountant` marks that rule and scrolls to it. */
@@ -178,15 +174,7 @@ function moveRule(rule: Rule, way: 'earlier' | 'later'): void {
 </script>
 
 <template>
-  <AppCard
-    :id="SORTING_CARDS.rules"
-    :title="words.tab.title"
-    :subtitle="words.tab.subtitle"
-    collapse-id="company-sorting.rules"
-    :summary="summary"
-    :reveal="highlightedId !== null || route.hash === `#${SORTING_CARDS.rules}`"
-    data-testid="company-rules"
-  >
+  <AppCard :title="words.tab.title" :subtitle="words.tab.subtitle" data-testid="company-rules">
     <template #actions>
       <UButton :label="words.tab.add" icon="i-lucide-plus" color="neutral" variant="outline" size="sm" data-testid="add-rule" @click="addRule" />
     </template>

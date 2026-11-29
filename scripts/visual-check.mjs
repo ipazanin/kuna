@@ -297,14 +297,14 @@ const VISITS = [
 
 /**
  * The only cards that may scroll sideways: editors whose every column is an input, on a phone, and the grid of monthly
- * returns, which reads as a table. Each names its card, the widest content room in px it may scroll at, and why. The room
+ * returns, which reads as a table. Each names its card by its collapse id, or by its test id where it does not fold, the widest content room in px it may scroll at, and why. The room
  * is what the shell gives the page's content, so a docked chat or a sidebar narrows it as a narrower window does.
  */
 const SIDEWAYS_SCROLL_ALLOWED = [
   {
-    card: 'company-sorting.categories',
+    card: 'company-categories',
     roomUpTo: Infinity,
-    reason: 'Seven input columns at their narrowest are wider than the 100rem measure the Settings screen keeps.',
+    reason: 'Seven input columns at their narrowest are wider than the 100rem measure the Sorting screen keeps.',
   },
   { card: 'settings.accounts', roomUpTo: 959, reason: 'Every column is an input, and they fit beside each other only from 960 px of content.' },
   { card: 'invoicing.clients', roomUpTo: Infinity, reason: 'Nine input columns, with the invoice details, are wider than any card.' },
@@ -903,7 +903,7 @@ function readPage(page) {
         }
         if (widest !== null) {
           found.push({
-            card: card.dataset.card ?? null,
+            card: card.dataset.card ?? card.dataset.testid ?? null,
             title: (card.querySelector('h2, h3')?.textContent ?? card.getAttribute('aria-label') ?? card.dataset.testid ?? '').trim().replace(/\s+/g, ' ').slice(0, 48),
             width: Math.round(edge.width),
             content: Math.round(widest.content),
@@ -993,10 +993,10 @@ function linkedPartLanded(id) {
   return (top >= band && top <= band + 40) || (atFoot && top >= band && top < window.innerHeight)
 }
 
-/** Runs in the page: the linked row is in an open card and inside the window. */
+/** Runs in the page: the linked row is inside the window, in an open card where its card folds. */
 function linkedRowShown(selector) {
   const row = document.querySelector(selector)
-  if (row === null || row.closest('[data-card]')?.dataset.collapsed !== 'false') return false
+  if (row === null || row.closest('[data-card]')?.dataset.collapsed === 'true') return false
   const box = row.getBoundingClientRect()
   return box.height > 0 && box.top >= 0 && box.bottom <= window.innerHeight
 }

@@ -5,31 +5,34 @@ import { keyOfRecordId, recordIdOf } from '../../../../shared/storage/domain/rec
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import { LABEL_RECORDS } from '../../workbook/domain/coreKinds'
 
-/** Categories, labels and the rules that file under them, on one screen with an anchor on each card. */
+/** Categories, labels and the rules that file under them, each on a tab of its own. */
 export const COMPANY_SORTING_ROUTE = '/company/sorting'
 
-/** The anchors of the Sorting screen's cards. */
-export const SORTING_CARDS = { categories: 'categories', labels: 'labels', rules: 'rules' } as const
+/** The tabs of Sorting in `?tab=`, Categories first, which stays out of the address. */
+export const SORTING_TABS = { categories: 'categories', labels: 'labels', rules: 'rules' } as const
 
-/** The Categories card of Sorting. */
-export const CATEGORIES_LINK = { path: COMPANY_SORTING_ROUTE, hash: `#${SORTING_CARDS.categories}` } as const satisfies RouteLocationRaw
+/** The Categories tab of Sorting. */
+export const CATEGORIES_LINK = COMPANY_SORTING_ROUTE
 
-/** The Rules card of Sorting. */
-export const RULES_LINK = { path: COMPANY_SORTING_ROUTE, hash: `#${SORTING_CARDS.rules}` } as const satisfies RouteLocationRaw
+/** The Labels tab of Sorting. */
+export const LABELS_LINK = `${COMPANY_SORTING_ROUTE}?tab=${SORTING_TABS.labels}` as const
 
-/** One rule on the Rules card of Sorting, named by its id in `?rule=`, marked and scrolled to. It names no card anchor, which would scroll to the card's top instead. */
+/** The Rules tab of Sorting. */
+export const RULES_LINK = `${COMPANY_SORTING_ROUTE}?tab=${SORTING_TABS.rules}` as const
+
+/** One rule on the Rules tab of Sorting, named by its id in `?rule=`, marked and scrolled to. */
 export function categoryRuleLink(ruleId: string): RouteLocationRaw {
-  return { path: COMPANY_SORTING_ROUTE, query: { rule: ruleId } }
+  return { path: COMPANY_SORTING_ROUTE, query: { tab: SORTING_TABS.rules, rule: ruleId } }
 }
 
-/** The Rules card showing only the rules that file under the category, named by its short name in `?category=`. */
+/** The Rules tab showing only the rules that file under the category, named by its short name in `?category=`. */
 export function rulesIntoCategoryLink(slug: string): RouteLocationRaw {
-  return { ...RULES_LINK, query: { category: slug } }
+  return { path: COMPANY_SORTING_ROUTE, query: { tab: SORTING_TABS.rules, category: slug } }
 }
 
-/** The Rules card showing only the rules that put the label on, named by its bare id in `?label=`. */
+/** The Rules tab showing only the rules that put the label on, named by its bare id in `?label=`. */
 export function rulesOfLabelLink(label: Pick<Label, 'id'>): RouteLocationRaw {
-  return { ...RULES_LINK, query: { label: keyOfRecordId(LABEL_RECORDS, label.id) } }
+  return { path: COMPANY_SORTING_ROUTE, query: { tab: SORTING_TABS.rules, label: keyOfRecordId(LABEL_RECORDS, label.id) } }
 }
 
 /** The label id a page's `?label=` names, or null. */

@@ -385,13 +385,14 @@ export const NO_FIELD_PATHS: readonly NoFieldPaths[] = [
     ],
   },
   {
-    reason: 'What this browser keeps by itself: request counts, the last account used, folded cards, secrets kept in step and what Google granted.',
+    reason: 'What this browser keeps by itself: request counts, the last account used, folded cards and groups of categories, secrets kept in step and what Google granted.',
     paths: [
       'src/apps/investments/prices/infrastructure/vendorUsage.ts#countRequest',
       'src/apps/investments/prices/infrastructure/vendorUsage.ts#setRequestsToday',
       'src/apps/spending/entries/infrastructure/lastAccount.ts#forgetLastAccount',
       'src/apps/spending/entries/infrastructure/lastAccount.ts#rememberLastAccount',
       'shared: src/shared/ui/cardCollapse.ts#rememberCollapse',
+      'spending: src/shared/ui/cardCollapse.ts#rememberCollapse',
       'shared: src/shared/secrets/infrastructure/browserSecrets.ts#keepSecretChanges',
       'company: src/shared/google/googleAuth.ts#requestAccess',
       'company: src/shared/google/withGoogleAccess.ts#withGoogleAccess',

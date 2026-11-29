@@ -431,7 +431,7 @@ const SCREENS = [
   { name: 'year-pay', hash: '#/company/year?year=2027&tab=pay&p=all', title: 'Year', ready: '[data-testid="scenario-editor"]' },
   { hash: '#/company/owner?tab=owed&p=all', title: 'Owner', ready: '[data-testid="loan-list"]' },
   { name: 'transactions-review', hash: '#/company/transactions?tab=review&p=all', title: 'Transactions', ready: '[data-testid="open-filters"]' },
-  { name: 'company-sorting-labels', hash: '#/company/sorting#labels', title: 'Sorting', ready: '[data-testid="company-labels"]' },
+  { name: 'company-sorting-labels', hash: '#/company/sorting?tab=labels', title: 'Sorting', ready: '[data-testid="company-labels"]', cards: false },
   {
     name: 'transactions-labelled',
     hash: '#/company/transactions?p=all&lb=label:00000000-0000-4000-8000-000900000001',
@@ -440,7 +440,7 @@ const SCREENS = [
     cards: false,
   },
   { name: 'company-settings', hash: '#/company/settings', title: 'Settings', ready: '[data-testid="settings-tabs"]' },
-  { name: 'company-sorting-rules', hash: '#/company/sorting#rules', title: 'Sorting', ready: '[data-testid="company-rules"]' },
+  { name: 'company-sorting-rules', hash: '#/company/sorting?tab=rules', title: 'Sorting', ready: '[data-testid="company-rules"]' },
   { name: 'company-settings-tax-rules', hash: '#/company/settings?tab=tax-rules', title: 'Settings', ready: '[data-testid="rule-row"]' },
   { name: 'company-settings-books', hash: '#/company/settings?tab=books', title: 'Settings', ready: '[data-testid="data-source-card"]', cards: false },
   { name: 'kuna-settings', hash: '#/settings', title: settingsEnglish.menu, ready: '[data-testid="sync-card"]', cards: false },
@@ -1716,10 +1716,10 @@ async function checkWidth(session, width) {
     ['browser', '&fake=browser'],
   ]) {
     for (const [name, hash, title, run, variant] of [
-      ['categories', '#/company/sorting#categories', 'Sorting', categoryFlow],
-      ['categories-filters', '#/company/sorting#categories', 'Sorting', categoryFiltersFlow],
-      ['spending-category-colour', '#/spending/sorting#categories', 'Sorting', spendingCategoryColourFlowIn('en'), `${query}&spending=sample`],
-      ['spending-category-colour-croatian', '#/spending/sorting#categories', 'Razvrstavanje', spendingCategoryColourFlowIn('hr'), `${query}&spending=sample&lang=hr`],
+      ['categories', '#/company/sorting', 'Sorting', categoryFlow],
+      ['categories-filters', '#/company/sorting', 'Sorting', categoryFiltersFlow],
+      ['spending-category-colour', '#/spending/sorting', 'Sorting', spendingCategoryColourFlowIn('en'), `${query}&spending=sample`],
+      ['spending-category-colour-croatian', '#/spending/sorting', 'Razvrstavanje', spendingCategoryColourFlowIn('hr'), `${query}&spending=sample&lang=hr`],
       ['settings-card-ibans', '#/company/settings', 'Settings', cardSettlementIbansFlow],
       ['clients-ibans', '#/company/invoicing?tab=clients', 'Invoicing', clientIbansFlow],
       ['client-dialog', '#/company/invoicing?tab=clients', 'Invoicing', clientDialogFlow],
@@ -1781,13 +1781,13 @@ async function checkWidth(session, width) {
       ],
       ['change-category', '#/company/transactions?p=all&q=CODE%20HOST', 'Transactions', changeCategoryFlow],
       ['owner-share', '#/company/transactions?p=all&q=purchase%2C%20laptop', 'Transactions', ownerShareFlow],
-      ['share-fill', '#/company/sorting#categories', 'Sorting', shareFillFlow],
+      ['share-fill', '#/company/sorting', 'Sorting', shareFillFlow],
       ['owner-share-croatian', '#/company/transactions?p=all&q=purchase%2C%20laptop', 'Transakcije', ownerShareFlowIn('hr'), `${query}&lang=hr`],
-      ['share-fill-croatian', '#/company/sorting#categories', 'Razvrstavanje', shareFillFlowIn('hr'), `${query}&lang=hr`],
-      ['dismiss', '#/company/sorting#rules', 'Sorting', dismissFlow],
+      ['share-fill-croatian', '#/company/sorting', 'Razvrstavanje', shareFillFlowIn('hr'), `${query}&lang=hr`],
+      ['dismiss', '#/company/sorting?tab=rules', 'Sorting', dismissFlow],
       ['newer-class', '#/company/sorting', 'Sorting', newerClassFlow, mode === 'drive' ? '&fake=older-interest' : '&fake=browser-older-interest'],
-      ['rules-editor', '#/company/sorting#rules', 'Sorting', rulesEditorFlow],
-      ['rule-labels', '#/company/sorting#rules', 'Sorting', ruleLabelsFlowIn('en')],
+      ['rules-editor', '#/company/sorting?tab=rules', 'Sorting', rulesEditorFlow],
+      ['rule-labels', '#/company/sorting?tab=rules', 'Sorting', ruleLabelsFlowIn('en')],
       ['missing-category', '#/company/sorting', 'Sorting', missingCategoryFlowIn('en')],
       ['import-camt', '#/company/transactions?tab=import', 'Transactions', importCamtFlow(IMPORT_SAMPLES.camt)],
       ['import-camt-lookalike', '#/company/transactions?tab=import', 'Transactions', importCamtLookAlikeFlowIn('en', IMPORT_SAMPLES.camt), mode === 'drive' ? '&fake=copied' : '&fake=browser-copied'],
@@ -1797,16 +1797,16 @@ async function checkWidth(session, width) {
       ['invoices-croatian', '#/company/invoicing?p=all', 'Računi', invoiceFlowIn('hr'), `${query}&lang=hr`],
       ['invoice-run-croatian', '#/company/invoicing?p=all', 'Računi', invoiceRunFlowIn('hr'), `${query}&lang=hr`],
       ['settings-card-ibans-croatian', '#/company/settings', 'Postavke', cardSettlementIbansFlowIn('hr'), `${query}&lang=hr`],
-      ['categories-croatian', '#/company/sorting#categories', 'Razvrstavanje', categoryFlowIn('hr'), `${query}&lang=hr`],
-      ['categories-filters-croatian', '#/company/sorting#categories', 'Razvrstavanje', categoryFiltersFlowIn('hr'), `${query}&lang=hr`],
+      ['categories-croatian', '#/company/sorting', 'Razvrstavanje', categoryFlowIn('hr'), `${query}&lang=hr`],
+      ['categories-filters-croatian', '#/company/sorting', 'Razvrstavanje', categoryFiltersFlowIn('hr'), `${query}&lang=hr`],
       ['split-croatian', '#/company/transactions?p=all&q=GADGET', 'Transakcije', splitFlowIn('hr'), `${query}&lang=hr`],
       ['split-review-croatian', '#/company/transactions?tab=review', 'Transakcije', reviewSplitFlowIn('hr'), `${query}&lang=hr`],
       ['row-ids-croatian', '#/company', 'Pregled', rowIdsFlowIn('hr'), mode === 'drive' ? '&fake=no-row-ids&lang=hr' : '&fake=browser-no-row-ids&lang=hr'],
       ['change-category-croatian', '#/company/transactions?p=all&q=CODE%20HOST', 'Transakcije', changeCategoryFlowIn('hr'), `${query}&lang=hr`],
-      ['dismiss-croatian', '#/company/sorting#rules', 'Razvrstavanje', dismissFlowIn('hr'), `${query}&lang=hr`],
+      ['dismiss-croatian', '#/company/sorting?tab=rules', 'Razvrstavanje', dismissFlowIn('hr'), `${query}&lang=hr`],
       ['newer-class-croatian', '#/company/sorting', 'Razvrstavanje', newerClassFlowIn('hr'), mode === 'drive' ? '&fake=older-interest&lang=hr' : '&fake=browser-older-interest&lang=hr'],
-      ['rules-editor-croatian', '#/company/sorting#rules', 'Razvrstavanje', rulesEditorFlowIn('hr'), `${query}&lang=hr`],
-      ['rule-labels-croatian', '#/company/sorting#rules', 'Razvrstavanje', ruleLabelsFlowIn('hr'), `${query}&lang=hr`],
+      ['rules-editor-croatian', '#/company/sorting?tab=rules', 'Razvrstavanje', rulesEditorFlowIn('hr'), `${query}&lang=hr`],
+      ['rule-labels-croatian', '#/company/sorting?tab=rules', 'Razvrstavanje', ruleLabelsFlowIn('hr'), `${query}&lang=hr`],
       ['missing-category-croatian', '#/company/sorting', 'Razvrstavanje', missingCategoryFlowIn('hr'), `${query}&lang=hr`],
       ['dialogs-rows-croatian', '#/company/transactions?p=all&q=GADGET', 'Transakcije', rowsDialogsFlowIn('hr'), `${query}&lang=hr`],
       ['assets-croatian', '#/company/year?tab=assets#asset-rows', 'Godina', assetFlowIn('hr'), `${query}&lang=hr`],
@@ -2309,7 +2309,7 @@ async function checkWidth(session, width) {
   })
 
   await step('coverage-split', async () => {
-    await openFreshBrowser(page, '#/company/sorting#rules', 'Sorting')
+    await openFreshBrowser(page, '#/company/sorting?tab=rules', 'Sorting')
     await openCoverage(page)
     const split = await waitForText(page, '[data-testid="coverage-gap"]', 'STATE BUDGET')
     await expect(
@@ -2367,7 +2367,7 @@ async function checkWidth(session, width) {
   })
 
   await step('category-move-delete', async () => {
-    await openFreshBrowser(page, '#/company/sorting#categories', 'Sorting')
+    await openFreshBrowser(page, '#/company/sorting', 'Sorting')
     const row = await page.waitForFunction(() => [...document.querySelectorAll('[data-testid="category-row"]')].find((candidate) => candidate.querySelector('input')?.value === 'bank-fees') ?? null)
     await row.evaluate((element) => element.scrollIntoView({ block: 'center' }))
     await delay(200)
@@ -2397,7 +2397,7 @@ async function checkWidth(session, width) {
   })
 
   await step('rules-tab-edit', async () => {
-    await openFreshBrowser(page, '#/company/sorting#rules', 'Sorting')
+    await openFreshBrowser(page, '#/company/sorting?tab=rules', 'Sorting')
     await page.waitForSelector('[data-testid="rule-row"]')
     await inspect(page, `${width}px rules tab`)
     await shoot('rules-tab')
@@ -3476,14 +3476,14 @@ async function checkWidth(session, width) {
     ['spending-select-label', 'drive&spending=sample', spendingSelectLabelFlowIn('en'), '#/spending/transactions', 'Entries'],
     ['spending-select-event', 'drive&spending=sample', spendingSelectEventFlowIn('en'), '#/spending/transactions', 'Entries'],
     ['spending-entry-event', 'drive&spending=sample', spendingEntryEventFlowIn('en'), '#/spending/transactions', 'Entries'],
-    ['spending-labels', 'drive&spending=sample', spendingLabelsFlowIn('en'), '#/spending/sorting#labels', 'Sorting'],
+    ['spending-labels', 'drive&spending=sample', spendingLabelsFlowIn('en'), '#/spending/sorting?tab=labels', 'Sorting'],
     ['spending-old-labels-address', 'drive&spending=sample', spendingOldAddressFlowIn('en', 'labels'), '#/spending/labels', 'Sorting'],
     ['spending-old-rules-address', 'drive&spending=statements', spendingOldAddressFlowIn('en', 'rules'), '#/spending/settings?tab=rules', 'Sorting'],
     ['spending-rules-for', 'drive&spending=statements', spendingRulesForFlowIn('en'), '#/spending/sorting', 'Sorting'],
-    ['company-labels-editor', 'drive', companyLabelsFlowIn('en'), '#/company/sorting#labels', 'Sorting'],
+    ['company-labels-editor', 'drive', companyLabelsFlowIn('en'), '#/company/sorting?tab=labels', 'Sorting'],
     ['company-old-rules-address', 'drive', companyOldAddressFlowIn('en', 'rules'), '#/company/settings?tab=category-rules', 'Sorting'],
-    ['company-rules-for', 'drive', companyRulesForFlowIn('en'), '#/company/sorting', 'Sorting'],
-    ['company-rule-delete-focus', 'drive', companyRuleDeleteFocusFlow, '#/company/sorting#rules', 'Sorting'],
+    ['company-rules-for', 'drive', companyRulesForFlowIn('en'), '#/company/sorting?tab=rules', 'Sorting'],
+    ['company-rule-delete-focus', 'drive', companyRuleDeleteFocusFlow, '#/company/sorting?tab=rules', 'Sorting'],
     ['company-select-label', 'drive', companySelectLabelFlowIn('en'), '#/company/transactions?p=all', 'Transactions'],
     ['spending-events', 'drive&spending=sample', spendingEventsFlowIn('en'), '#/spending/events', 'Events'],
     ['spending-entry-filters', 'drive&spending=sample', spendingEntryFiltersFlowIn('en'), '#/spending/transactions', 'Entries'],
@@ -3672,15 +3672,9 @@ async function checkWidth(session, width) {
     ['spending-rule', 'drive&spending=statements', spendingRuleFlowIn('en'), '#/spending/transactions?tab=review', 'Entries'],
     ['spending-review-select', 'drive&spending=statements', spendingReviewSelectFlowIn('en'), '#/spending/transactions?tab=review', 'Entries'],
     ['spending-review-pick-all', 'drive&spending=statements', spendingReviewPickAllFlowIn('en', SPENDING_IMPORT_SAMPLES), '#/spending/transactions?tab=import', 'Entries'],
-    ['spending-rules-add', 'drive&spending=statements', spendingRulesAddFlowIn('en'), '#/spending/sorting#rules', 'Sorting'],
-    ['spending-rules-move', 'drive&spending=statements', spendingRulesMoveFlowIn('en'), '#/spending/sorting#rules', 'Sorting'],
-    [
-      'spending-category-move-focus',
-      'drive&spending=sample',
-      moveToTopKeepsFocusFlow('[data-testid="spending-categories"] .group-row', 'spending-category'),
-      '#/spending/sorting#categories',
-      'Sorting',
-    ],
+    ['spending-rules-add', 'drive&spending=statements', spendingRulesAddFlowIn('en'), '#/spending/sorting?tab=rules', 'Sorting'],
+    ['spending-rules-move', 'drive&spending=statements', spendingRulesMoveFlowIn('en'), '#/spending/sorting?tab=rules', 'Sorting'],
+    ['spending-category-move-focus', 'drive&spending=sample', moveToTopKeepsFocusFlow('[data-testid="spending-categories"] .group-row', 'spending-category'), '#/spending/sorting', 'Sorting'],
     [
       'spending-shortcut-move-focus',
       'drive&spending=sample',
@@ -3691,9 +3685,9 @@ async function checkWidth(session, width) {
       '#/spending/transactions',
       'Entries',
     ],
-    ['spending-rules-conditions', 'drive&spending=statements', spendingRulesConditionsFlowIn('en'), '#/spending/sorting#rules', 'Sorting'],
-    ['spending-rules-withdrawal', 'drive&spending=statements', spendingRuleWithdrawalFlowIn('en'), '#/spending/sorting#rules', 'Sorting'],
-    ['spending-rules-loan', 'drive&spending=sample&loans=sample', spendingLoanRuleFlowIn('en'), '#/spending/sorting#rules', 'Sorting'],
+    ['spending-rules-conditions', 'drive&spending=statements', spendingRulesConditionsFlowIn('en'), '#/spending/sorting?tab=rules', 'Sorting'],
+    ['spending-rules-withdrawal', 'drive&spending=statements', spendingRuleWithdrawalFlowIn('en'), '#/spending/sorting?tab=rules', 'Sorting'],
+    ['spending-rules-loan', 'drive&spending=sample&loans=sample', spendingLoanRuleFlowIn('en'), '#/spending/sorting?tab=rules', 'Sorting'],
     ['spending-review-extra-payment', 'drive&spending=statements&loans=sample', spendingExtraPaymentFlowIn('en'), '#/spending/transactions?tab=review', 'Entries'],
     ['spending-review-extra-payment-with-instalment', 'drive&spending=statements&loans=sample', spendingExtraPaymentWithInstalmentFlowIn('en'), '#/spending/transactions?tab=review', 'Entries'],
     ['spending-asset-link', 'drive&spending=assets&assets=sample', spendingAssetLinkFlowIn('en'), '#/spending/transactions', 'Entries'],

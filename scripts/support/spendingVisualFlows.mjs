@@ -1273,7 +1273,7 @@ export function spendingVisualFlows({ SPENDING_IMPORT_SAMPLES, SPENDING_RECEIPT_
     {
       name: 'spending-rules-withdrawal',
       viewports: DESIGN_REVIEW_VIEWPORTS,
-      hash: '#/spending/sorting#rules',
+      hash: '#/spending/sorting?tab=rules',
       title: 'Sorting',
       run: spendingRuleWithdrawalFlowIn('en'),
       modes: ['drive'],
@@ -1300,7 +1300,7 @@ export function spendingVisualFlows({ SPENDING_IMPORT_SAMPLES, SPENDING_RECEIPT_
     {
       name: 'spending-rules-withdrawal-croatian',
       viewports: DESIGN_REVIEW_VIEWPORTS,
-      hash: '#/spending/sorting#rules',
+      hash: '#/spending/sorting?tab=rules',
       title: 'Razvrstavanje',
       run: spendingRuleWithdrawalFlowIn('hr'),
       modes: ['drive'],
@@ -1309,7 +1309,7 @@ export function spendingVisualFlows({ SPENDING_IMPORT_SAMPLES, SPENDING_RECEIPT_
     {
       name: 'spending-rules-loan',
       viewports: DESIGN_REVIEW_VIEWPORTS,
-      hash: '#/spending/sorting#rules',
+      hash: '#/spending/sorting?tab=rules',
       title: 'Sorting',
       run: spendingLoanRuleFlowIn('en'),
       modes: ['drive'],
@@ -1318,7 +1318,7 @@ export function spendingVisualFlows({ SPENDING_IMPORT_SAMPLES, SPENDING_RECEIPT_
     {
       name: 'spending-rules-loan-croatian',
       viewports: DESIGN_REVIEW_VIEWPORTS,
-      hash: '#/spending/sorting#rules',
+      hash: '#/spending/sorting?tab=rules',
       title: 'Razvrstavanje',
       run: spendingLoanRuleFlowIn('hr'),
       modes: ['drive'],
@@ -1781,7 +1781,7 @@ export function spendingVisualFlows({ SPENDING_IMPORT_SAMPLES, SPENDING_RECEIPT_
     {
       name: 'spending-rules-conditions',
       viewports: DESIGN_REVIEW_VIEWPORTS,
-      hash: '#/spending/sorting#rules',
+      hash: '#/spending/sorting?tab=rules',
       title: 'Sorting',
       run: spendingRulesConditionsFlowIn('en'),
       modes: ['drive'],
@@ -1790,7 +1790,7 @@ export function spendingVisualFlows({ SPENDING_IMPORT_SAMPLES, SPENDING_RECEIPT_
     {
       name: 'spending-rules-conditions-croatian',
       viewports: DESIGN_REVIEW_VIEWPORTS,
-      hash: '#/spending/sorting#rules',
+      hash: '#/spending/sorting?tab=rules',
       title: 'Razvrstavanje',
       run: spendingRulesConditionsFlowIn('hr'),
       modes: ['drive'],
@@ -1798,7 +1798,7 @@ export function spendingVisualFlows({ SPENDING_IMPORT_SAMPLES, SPENDING_RECEIPT_
     },
     {
       name: 'spending-rules-add',
-      hash: '#/spending/sorting#rules',
+      hash: '#/spending/sorting?tab=rules',
       title: 'Sorting',
       run: spendingRulesAddFlowIn('en'),
       viewports: ['phone', 'small-tablet', 'tablet-wide', 'desktop'],
@@ -1860,7 +1860,7 @@ export function spendingVisualFlows({ SPENDING_IMPORT_SAMPLES, SPENDING_RECEIPT_
     },
     {
       name: 'spending-category-editor',
-      hash: '#/spending/sorting#categories',
+      hash: '#/spending/sorting',
       title: 'Sorting',
       run: spendingCategoryFlowIn('en'),
       modes: ['drive'],
@@ -1868,7 +1868,7 @@ export function spendingVisualFlows({ SPENDING_IMPORT_SAMPLES, SPENDING_RECEIPT_
     },
     {
       name: 'spending-category-colour',
-      hash: '#/spending/sorting#categories',
+      hash: '#/spending/sorting',
       title: 'Sorting',
       run: spendingCategoryColourFlowIn('en'),
       modes: ['drive'],
@@ -1877,7 +1877,7 @@ export function spendingVisualFlows({ SPENDING_IMPORT_SAMPLES, SPENDING_RECEIPT_
     },
     {
       name: 'spending-category-colour-croatian',
-      hash: '#/spending/sorting#categories',
+      hash: '#/spending/sorting',
       title: 'Razvrstavanje',
       run: spendingCategoryColourFlowIn('hr'),
       modes: ['drive'],
@@ -2126,7 +2126,7 @@ export function spendingVisualFlows({ SPENDING_IMPORT_SAMPLES, SPENDING_RECEIPT_
     },
     {
       name: 'spending-rules-add-croatian',
-      hash: '#/spending/sorting#rules',
+      hash: '#/spending/sorting?tab=rules',
       title: 'Razvrstavanje',
       run: spendingRulesAddFlowIn('hr'),
       viewports: ['phone', 'small-tablet', 'tablet-wide', 'desktop'],
@@ -2135,7 +2135,7 @@ export function spendingVisualFlows({ SPENDING_IMPORT_SAMPLES, SPENDING_RECEIPT_
     },
     {
       name: 'spending-rules-move',
-      hash: '#/spending/sorting#rules',
+      hash: '#/spending/sorting?tab=rules',
       title: 'Sorting',
       run: spendingRulesMoveFlowIn('en'),
       viewports: DESIGN_REVIEW_VIEWPORTS,
@@ -2144,7 +2144,7 @@ export function spendingVisualFlows({ SPENDING_IMPORT_SAMPLES, SPENDING_RECEIPT_
     },
     {
       name: 'spending-rules-move-croatian',
-      hash: '#/spending/sorting#rules',
+      hash: '#/spending/sorting?tab=rules',
       title: 'Razvrstavanje',
       run: spendingRulesMoveFlowIn('hr'),
       viewports: DESIGN_REVIEW_VIEWPORTS,
@@ -2185,7 +2185,7 @@ export function spendingVisualFlows({ SPENDING_IMPORT_SAMPLES, SPENDING_RECEIPT_
     },
     {
       name: 'spending-category-editor-croatian',
-      hash: '#/spending/sorting#categories',
+      hash: '#/spending/sorting',
       title: 'Razvrstavanje',
       run: spendingCategoryFlowIn('hr'),
       modes: ['drive'],
@@ -2193,7 +2193,7 @@ export function spendingVisualFlows({ SPENDING_IMPORT_SAMPLES, SPENDING_RECEIPT_
     },
     {
       name: 'spending-labels-editor',
-      hash: '#/spending/sorting#labels',
+      hash: '#/spending/sorting?tab=labels',
       title: 'Sorting',
       run: spendingLabelsFlowIn('en'),
       modes: ['drive'],
@@ -2202,7 +2202,7 @@ export function spendingVisualFlows({ SPENDING_IMPORT_SAMPLES, SPENDING_RECEIPT_
     },
     {
       name: 'spending-labels-editor-croatian',
-      hash: '#/spending/sorting#labels',
+      hash: '#/spending/sorting?tab=labels',
       title: 'Razvrstavanje',
       run: spendingLabelsFlowIn('hr'),
       modes: ['drive'],

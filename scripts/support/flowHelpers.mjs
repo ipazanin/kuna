@@ -136,6 +136,7 @@ export const SCREEN_WORDS = {
     company: companyEnglish.name,
     companySettings: companySettingsEnglish.title,
     companySorting: companySortingEnglish.title,
+    companySortingTabs: companySortingEnglish.tabs,
     loans: loansEnglish.name,
     investments: investmentsEnglish.name,
     overview: overviewEnglish.title,
@@ -235,6 +236,7 @@ export const SCREEN_WORDS = {
     company: companyCroatian.name,
     companySettings: companySettingsCroatian.title,
     companySorting: companySortingCroatian.title,
+    companySortingTabs: companySortingCroatian.tabs,
     loans: loansCroatian.name,
     investments: investmentsCroatian.name,
     overview: overviewCroatian.title,
@@ -617,6 +619,18 @@ export async function openCard(page, press, testId) {
   await delay(200)
   await press(toggle)
   await delay(300)
+}
+
+/** Presses the tab of the page's tab strip whose text starts with `label`, scrolled to the middle first. */
+export async function openTab(page, press, label) {
+  const tab = await page
+    .waitForFunction((wanted) => [...document.querySelectorAll('[role="tab"]')].find((element) => element.textContent?.trim().startsWith(wanted)) ?? null, { timeout: 10_000 }, label)
+    .then((handle) => handle.asElement())
+    .catch(() => {
+      throw new Error(`no tab reading "${label}"`)
+    })
+  await tab.evaluate((element) => element.scrollIntoView({ block: 'center' }))
+  await press(tab)
 }
 
 /** Presses the visible button under `selector` whose text starts with `label`. */

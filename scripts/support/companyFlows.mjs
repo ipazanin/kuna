@@ -1337,7 +1337,7 @@ export function rowsDialogsFlowIn(language) {
     await page.keyboard.press('Escape')
     await dialogGone(page, '[data-testid="owner-share"]')
 
-    await goTo(page, '#/company/sorting#rules', words.companySorting)
+    await goTo(page, '#/company/sorting?tab=rules', words.companySorting)
     await editRule(page, press, 'merchant-airline')
     await elementSays(page, '[role="dialog"]', [words.rules.form.conditions, words.rules.editor.backtest], 'the rule editor is not in its language')
     await shoot('dialog-rule-editor')
@@ -1362,7 +1362,7 @@ export function rowsDialogsFlowIn(language) {
     await shoot('review-row-open')
     await lookAtSheet(page, press, shoot, '[data-testid="open-filters"]', 'sheet-review-filters')
 
-    await goTo(page, '#/company/sorting#categories', words.companySorting)
+    await goTo(page, '#/company/sorting', words.companySorting)
     await lookAtSheet(page, press, shoot, '[data-testid="open-category-filters"]', 'sheet-category-filters')
   }
 }
@@ -1407,7 +1407,7 @@ export function companyDialogsFlowIn(language) {
     await goTo(page, '#/company/year?year=2027&tab=pay', words.pack.screens.year)
     await openCard(page, press, 'scenario-editor')
     await lookAtDialog(page, press, shoot, '[data-scenario="floor-salary"] [data-testid="scenario-add-component"]', '[data-testid="scenario-component-form"]', 'dialog-component')
-    await goTo(page, '#/company/sorting#rules', words.companySorting)
+    await goTo(page, '#/company/sorting?tab=rules', words.companySorting)
     await editRule(page, press, 'merchant-airline')
     await shoot('dialog-rule')
     await page.keyboard.press('Escape')

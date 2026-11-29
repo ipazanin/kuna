@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { useRoute } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 
 import { dayLabel } from '../../../../shared/calendar/dayLabel'
@@ -18,7 +17,7 @@ import { DEFAULT_FILTERS } from '../../filters/domain/filterState'
 import { installedPack } from '../../packs/packContribution'
 import { ruleTargetsOf } from '../../rules/domain/ruleTargets'
 import { rulesCountLink } from '../../rules/presentation/rulesCountLink'
-import { rulesOfLabelLink, SORTING_CARDS } from '../../sorting/presentation/sortingLinks'
+import { rulesOfLabelLink } from '../../sorting/presentation/sortingLinks'
 import { useSettings } from '../../settings/application/useSettings'
 import { lineLabel, lineShown } from '../../settings/domain/profitAndLossLabels'
 import { countedLedger } from '../../transactions/domain/countedLedger'
@@ -33,8 +32,6 @@ import { words } from './words'
 /** The Labels card of Sorting: every label with its result, income less costs, or only its costs in ink when it has no income, and the lines under it, a label nothing carries first, then the newest. Each opens its rows of every month on Transactions. */
 const { state } = useWorkbook()
 const settings = useSettings()
-
-const route = useRoute()
 
 const beforeItems = computed(() => state.records !== null && !storesItems(state.records))
 const rulesOn = computed(() => ruleCounts(state.workbook?.rules ?? [], ruleTargetsOf))
@@ -71,7 +68,6 @@ function openDialog(label: Label | null): void {
   <div v-if="state.workbook !== null">
     <EmptyState
       v-if="lines.length === 0"
-      :id="SORTING_CARDS.labels"
       icon="i-lucide-tag"
       :title="words.empty.title"
       :description="beforeItems ? words.empty.beforeItems : words.empty.description"
@@ -81,16 +77,7 @@ function openDialog(label: Label | null): void {
         <UButton :label="words.add" icon="i-lucide-plus" data-testid="company-label-add" @click="openDialog(null)" />
       </template>
     </EmptyState>
-    <AppCard
-      v-else
-      :id="SORTING_CARDS.labels"
-      :title="words.title"
-      :subtitle="words.subtitle"
-      collapse-id="company-sorting.labels"
-      :summary="plural(words.count(lines.length), lines.length)"
-      :reveal="route.hash === `#${SORTING_CARDS.labels}`"
-      data-testid="company-labels"
-    >
+    <AppCard v-else :title="words.title" :subtitle="words.subtitle" data-testid="company-labels">
       <template v-if="!beforeItems" #actions>
         <UButton :label="words.add" icon="i-lucide-plus" color="neutral" variant="outline" size="sm" data-testid="company-label-add" @click="openDialog(null)" />
       </template>

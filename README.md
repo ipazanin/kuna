@@ -517,8 +517,8 @@ Undo in the toast. `OwnerShareDialog` in `src/apps/company/owner-share/presentat
 **To review**, with its count, holds the filters, the rows that wait for a person, the
 reimbursements with no cost on file and "Changes in this session", collapsed. A row of the queue
 opens to Confirm, Recategorise, Make this a rule and Split, which opens the split editor of
-_Split rows_. The rules that decide the other rows live on the Rules card of Sorting at
-`#/company/sorting`, beside the Categories and Labels cards.
+_Split rows_. The rules that decide the other rows live on the Rules tab of Sorting at
+`#/company/sorting?tab=rules`, beside the Categories and Labels tabs.
 
 **Analysis** says where the money goes and whether it is getting better or worse. One filter bar sits
 above its three tabs, since each follows it, and on a phone its Filters button ends the tab row.
@@ -1810,15 +1810,14 @@ the rows out whole.
 ## Sorting
 
 Company's Sorting at `#/company/sorting` is where its ledger rows get their category. It is in the
-menu beside Transactions and has four cards, each with an anchor in the address. A `?rule=` marks
-one rule and opens its card. The period filters stay out of the address.
+menu beside Transactions and has three tabs, Categories, Labels and Rules, kept in `?tab=` with Categories
+first and out of the address. A `?rule=` on the Rules tab marks one rule and scrolls to it. The period filters stay out of the address.
 
-- **Categories to sort** shows only while something is listed: the categories that do not count one way yet or not as new books count them, and the starting categories the books lack, with Add. The suggestions you dismissed sit below with Restore.
-- **Categories** is a table of fields, edited as _Settings screen_ describes for a table, with the details below.
+- **Categories** starts with **Categories to sort** while something is listed: the categories that do not count one way yet or not as new books count them, and the starting categories the books lack, with Add. The suggestions you dismissed sit below with Restore. Under it the categories are a table of fields, edited as _Settings screen_ describes for a table, with the details below.
 - **Labels** lists each label with its result, income less costs, and the lines under it. A label opens its rows of every month on Transactions, and Add label makes one.
 - **Rules** holds the rules tab, tried from the top, with each rule's switch, order, editor and the rows it files. `?category=` or `?label=` shows only the rules that file under that category or put that label on. "Confirmed rows no rule repeats", collapsed, reads the whole ledger. Each group there can be made a rule or dismissed. A dismissal is a row on the `dismissed` tab, so the group stays hidden as new rows join it, and "Dismissed suggestions (N)" lists each one with Restore, which deletes its row. Both write through the record path with Undo.
 
-Spending's Sorting at `#/spending/sorting` has three cards: Categories, the groups and categories its entries go in, Labels and Rules, which file its statement rows.
+Spending's Sorting at `#/spending/sorting` has the same three tabs: Categories, the groups and categories its entries go in, Labels and Rules, which file its statement rows. Each group of categories folds on its own from the chevron at the end of its heading, and this device remembers it as it remembers a card. Every group starts open, so a category is found by reading down the list or with the browser's search.
 
 The colour on the Categories card is a swatch button that opens a pop-up, `ColourSwatchPicker` in
 `src/shared/ui/`: Bucket colour first, then the thirteen swatches, each a 44 px target named for a

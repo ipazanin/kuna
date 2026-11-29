@@ -5,7 +5,7 @@ import { ASSISTANT_SETTINGS_LINK, BOOKS_FILE_LINK } from '../settings/presentati
 import { PERSON_PAYEES_KEY, SETTING_DEFINITIONS } from '../settings/domain/settings'
 import { words as settingsWords } from '../settings/presentation/words'
 import { decodePeriod } from '../filters/domain/filterQuery'
-import { COMPANY_SORTING_ROUTE } from '../sorting/presentation/sortingLinks'
+import { COMPANY_SORTING_ROUTE, LABELS_LINK, RULES_LINK } from '../sorting/presentation/sortingLinks'
 import { words as sortingWords } from '../sorting/presentation/words'
 import { REVIEW_LINK } from '../transactions/presentation/transactionsLinks'
 import { words as transactionWords } from '../transactions/presentation/words'
@@ -67,9 +67,11 @@ const PLACES: readonly AssistantPlace[] = [
   { route: '/company/analysis?tab=breakdown', title: analysisWords.tabs.breakdown, params: LEDGER_FILTERS },
   { route: '/company/analysis?tab=over-time', title: analysisWords.tabs.overTime, params: LEDGER_FILTERS },
   { route: '/company/analysis?tab=compare', title: analysisWords.tabs.compare, params: LEDGER_FILTERS },
+  { route: COMPANY_SORTING_ROUTE, title: sortingWords.title },
+  { route: LABELS_LINK, title: sortingWords.tabs.labels },
   {
-    route: COMPANY_SORTING_ROUTE,
-    title: sortingWords.title,
+    route: RULES_LINK,
+    title: sortingWords.tabs.rules,
     params: { category: { kind: coreKinds.CATEGORY_RECORDS.name }, label: { kind: coreKinds.LABEL_RECORDS.name }, rule: { kind: coreKinds.RULE_RECORDS.name } },
   },
   { route: GENERAL_SETTINGS_LINK, title: settingsWords.tabNames.general },
@@ -130,7 +132,7 @@ export function companyAssistant(
         body: words.guides.setUp.body,
         places: [GENERAL_SETTINGS_LINK, COMPANY_SORTING_ROUTE, '/company/transactions?tab=import'],
       },
-      { id: 'review', title: words.guides.review.title, body: words.guides.review.body(LABELS), places: [REVIEW_LINK, COMPANY_SORTING_ROUTE] },
+      { id: 'review', title: words.guides.review.title, body: words.guides.review.body(LABELS), places: [REVIEW_LINK, RULES_LINK] },
     ],
     automations: [
       {

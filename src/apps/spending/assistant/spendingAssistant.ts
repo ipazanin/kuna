@@ -10,7 +10,9 @@ import {
   SPENDING_OVERVIEW_ROUTE,
   SPENDING_PAYEE_ROUTE,
   SPENDING_PAYEES_ROUTE,
+  SPENDING_LABELS_LINK,
   SPENDING_REVIEW_LINK,
+  SPENDING_RULES_LINK,
   SPENDING_SETTINGS_ROUTE,
   SPENDING_SORTING_ROUTE,
   SPENDING_TRANSACTIONS_ROUTE,
@@ -21,9 +23,10 @@ import { words as receiptWords } from '../receipts/presentation/words'
 import { words as workbookWords } from '../workbook/domain/words'
 import { words as screenWords } from '../screenWords'
 import { words as settingsWords } from '../settings/presentation/words'
+import { words as sortingWords } from '../sorting/presentation/words'
 import { words as statementWords } from '../statements/presentation/words'
 import * as spendingKinds from '../workbook/domain/spendingKinds'
-import { ACCOUNT_RECORDS, CATEGORY_RECORDS } from '../workbook/domain/spendingKinds'
+import { ACCOUNT_RECORDS, CATEGORY_RECORDS, LABEL_RECORDS } from '../workbook/domain/spendingKinds'
 import { BANK_SYNC_APPLICATION_KEY } from '../workbook/domain/spendingSettings'
 import type { AppAssistant, AssistantPlace, PeriodParam } from '../../../shared/app/appContribution'
 import type { AppAcceptance, AppProposer } from '../../../shared/app/assistantOperations'
@@ -65,6 +68,8 @@ const PLACES: readonly AssistantPlace[] = [
   },
   { route: SPENDING_BUDGETS_ROUTE, title: screenWords.limits, params: { month: 'month' } },
   { route: SPENDING_SORTING_ROUTE, title: screenWords.sorting },
+  { route: SPENDING_LABELS_LINK, title: sortingWords.tabs.labels },
+  { route: SPENDING_RULES_LINK, title: sortingWords.tabs.rules, params: { category: { kind: CATEGORY_RECORDS.name }, label: { kind: LABEL_RECORDS.name } } },
   { route: SPENDING_PAYEES_ROUTE, title: screenWords.payees },
   { route: SPENDING_PAYEE_ROUTE, title: screenWords.payee, params: { payee: { kind: PAYEE_LINES.name }, period: PAYEE_PERIOD } },
   { route: SPENDING_ANALYSIS_ROUTE, title: screenWords.analysis, params: { period: BREAKDOWN_PERIOD } },
@@ -94,7 +99,7 @@ export const spendingAssistant = (reading: SpendingReading, changes: { readonly 
   settings: [{ key: BANK_SYNC_APPLICATION_KEY, note: words.settings.bankSyncApplication, neverPropose: true }],
   guides: [
     { id: 'set-up', label: words.guides.setUp.label, title: words.guides.setUp.title, body: words.guides.setUp.body, places: [SPENDING_OVERVIEW_ROUTE, SPENDING_ACCOUNTS_ROUTE, IMPORT_LINK] },
-    { id: 'first-rules', title: words.guides.rules.title, body: words.guides.rules.body(LABELS), places: [SPENDING_REVIEW_LINK, IMPORT_LINK, SPENDING_SORTING_ROUTE] },
+    { id: 'first-rules', title: words.guides.rules.title, body: words.guides.rules.body(LABELS), places: [SPENDING_REVIEW_LINK, IMPORT_LINK, SPENDING_RULES_LINK] },
     { id: 'first-import', title: words.guides.import.title, body: words.guides.import.body(LABELS), places: [IMPORT_LINK, SPENDING_REVIEW_LINK] },
     { id: 'link-a-bank', title: words.guides.bankSync.title, body: words.guides.bankSync.body(LABELS), places: [SPENDING_BANK_SYNC_LINK] },
     { id: 'first-limit', title: words.guides.limits.title, body: words.guides.limits.body(LABELS), places: [SPENDING_BUDGETS_ROUTE] },

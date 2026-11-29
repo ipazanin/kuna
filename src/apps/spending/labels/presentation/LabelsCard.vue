@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { useRoute } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 
 import { labelTotals } from '../domain/labelTotals'
 import LabelDialog from './LabelDialog.vue'
 import { words } from './words'
-import { labelLink, rulesOfLabelLink, SORTING_CARDS } from '../../overview/presentation/spendingLinks'
+import { labelLink, rulesOfLabelLink } from '../../overview/presentation/spendingLinks'
 import { countedRows } from '../../analytics/domain/countedRow'
 import { waitsForRates } from '../../rates/presentation/waitsForRates'
 import { words as rateWords } from '../../rates/presentation/words'
@@ -32,7 +31,6 @@ import MoneyText from '../../../../shared/ui/MoneyText.vue'
  */
 const { state } = useSpendingBooks()
 const rates = useRates()
-const route = useRoute()
 
 const waiting = computed(() => waitsForRates(state.workbook?.accounts ?? [], rates.value))
 const beforeItems = computed(() => state.workbook !== null && isBeforeItems(state.workbook.stored))
@@ -61,7 +59,6 @@ function openDialog(label: Label | null): void {
   <div v-if="state.workbook !== null">
     <EmptyState
       v-if="lines.length === 0"
-      :id="SORTING_CARDS.labels"
       icon="i-lucide-tag"
       :title="words.empty.title"
       :description="beforeItems ? words.empty.beforeItems : words.empty.description"
@@ -71,16 +68,7 @@ function openDialog(label: Label | null): void {
         <UButton :label="words.add" icon="i-lucide-plus" data-testid="spending-label-add" @click="openDialog(null)" />
       </template>
     </EmptyState>
-    <AppCard
-      v-else
-      :id="SORTING_CARDS.labels"
-      :title="words.title"
-      :subtitle="waiting ? rateWords.loading : words.subtitle"
-      collapse-id="spending-sorting.labels"
-      :summary="plural(words.count(lines.length), lines.length)"
-      :reveal="route.hash === `#${SORTING_CARDS.labels}`"
-      data-testid="spending-labels"
-    >
+    <AppCard v-else :title="words.title" :subtitle="waiting ? rateWords.loading : words.subtitle" data-testid="spending-labels">
       <template #actions>
         <UButton :label="words.add" icon="i-lucide-plus" color="neutral" variant="outline" size="sm" data-testid="spending-label-add" @click="openDialog(null)" />
       </template>

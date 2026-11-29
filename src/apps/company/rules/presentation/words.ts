@@ -10,7 +10,6 @@ export const en = {
   tab: {
     title: 'Rules',
     subtitle: 'Tried from the top. The first enabled rule whose conditions all hold decides a row.',
-    summary: (count: number, on: number) => `${count} ${count === 1 ? 'rule' : 'rules'}, ${on} switched on`,
     add: 'Add rule',
     unreadable: (count: number): EnglishForms => ({ one: `${count} row on the rules tab cannot be read`, other: `${count} rows on the rules tab cannot be read` }),
     unreadableHelp: 'Each is left out, so the rules below it decide its rows instead. Fix them in the workbook.',
@@ -169,8 +168,6 @@ export const hr: Translation<typeof en> = {
   tab: {
     title: 'Pravila',
     subtitle: 'Isprobavaju se odozgo. O stavci odlučuje prvo uključeno pravilo čiji su svi uvjeti ispunjeni.',
-    summary: (count, on) =>
-      `${plural({ one: `${count} pravilo`, few: `${count} pravila`, other: `${count} pravila` }, count)}, ${plural({ one: `${on} uključeno`, few: `${on} uključena`, other: `${on} uključenih` }, on)}`,
     add: 'Dodaj pravilo',
     unreadable: (count) => ({
       one: `${count} redak pravila ne može se pročitati`,

@@ -53,14 +53,14 @@ async function landingOf(address: string) {
 }
 
 describe("an old link to Spending's labels or rules", () => {
-  it('opens the Labels card of Sorting from the old Labels screen, with the query it came with', async () => {
-    expect(await landingOf('/spending/labels')).toEqual({ path: '/spending/sorting', query: {}, hash: '#labels' })
-    expect(await landingOf('/spending/labels?label=renovation')).toEqual({ path: '/spending/sorting', query: { label: 'renovation' }, hash: '#labels' })
+  it('opens the Labels tab of Sorting from the old Labels screen, with the query it came with', async () => {
+    expect(await landingOf('/spending/labels')).toEqual({ path: '/spending/sorting', query: { tab: 'labels' }, hash: '' })
+    expect(await landingOf('/spending/labels?label=renovation')).toEqual({ path: '/spending/sorting', query: { label: 'renovation', tab: 'labels' }, hash: '' })
   })
 
-  it("opens the Rules card of Sorting from Settings' old Rules tab, without the tab", async () => {
-    expect(await landingOf('/spending/settings?tab=rules')).toEqual({ path: '/spending/sorting', query: {}, hash: '#rules' })
-    expect(await landingOf('/spending/settings?tab=rules&category=fuel')).toEqual({ path: '/spending/sorting', query: { category: 'fuel' }, hash: '#rules' })
+  it("opens the Rules tab of Sorting from Settings' old Rules tab, with the query it came with", async () => {
+    expect(await landingOf('/spending/settings?tab=rules')).toEqual({ path: '/spending/sorting', query: { tab: 'rules' }, hash: '' })
+    expect(await landingOf('/spending/settings?tab=rules&category=fuel')).toEqual({ path: '/spending/sorting', query: { tab: 'rules', category: 'fuel' }, hash: '' })
   })
 
   it("leaves Settings' other tabs where they are", async () => {
@@ -70,18 +70,18 @@ describe("an old link to Spending's labels or rules", () => {
 })
 
 describe("an old link to Company's labels, categories or rules", () => {
-  it('opens the Labels card of Sorting from the old Labels screen, without the filters Sorting does not read', async () => {
-    expect(await landingOf('/company/labels')).toEqual({ path: '/company/sorting', query: {}, hash: '#labels' })
-    expect(await landingOf('/company/labels?p=l12&cat=fuel&theme=dark')).toEqual({ path: '/company/sorting', query: { theme: 'dark' }, hash: '#labels' })
+  it('opens the Labels tab of Sorting from the old Labels screen, without the filters Sorting does not read', async () => {
+    expect(await landingOf('/company/labels')).toEqual({ path: '/company/sorting', query: { tab: 'labels' }, hash: '' })
+    expect(await landingOf('/company/labels?p=l12&cat=fuel&theme=dark')).toEqual({ path: '/company/sorting', query: { theme: 'dark', tab: 'labels' }, hash: '' })
   })
 
-  it("opens the Categories card of Sorting from Settings' old Categories tab, without the tab", async () => {
-    expect(await landingOf('/company/settings?tab=categories')).toEqual({ path: '/company/sorting', query: {}, hash: '#categories' })
+  it("opens Sorting on its first tab, Categories, from Settings' old Categories tab, without the tab", async () => {
+    expect(await landingOf('/company/settings?tab=categories')).toEqual({ path: '/company/sorting', query: {}, hash: '' })
   })
 
-  it("opens the Rules card of Sorting from Settings' old Category rules tab, keeping the rule it marks and scrolls to", async () => {
-    expect(await landingOf('/company/settings?tab=category-rules')).toEqual({ path: '/company/sorting', query: {}, hash: '#rules' })
-    expect(await landingOf('/company/settings?tab=category-rules&rule=accountant')).toEqual({ path: '/company/sorting', query: { rule: 'accountant' }, hash: '' })
+  it("opens the Rules tab of Sorting from Settings' old Category rules tab, keeping the rule it marks and scrolls to", async () => {
+    expect(await landingOf('/company/settings?tab=category-rules')).toEqual({ path: '/company/sorting', query: { tab: 'rules' }, hash: '' })
+    expect(await landingOf('/company/settings?tab=category-rules&rule=accountant')).toEqual({ path: '/company/sorting', query: { tab: 'rules', rule: 'accountant' }, hash: '' })
   })
 
   it("leaves Settings' other tabs where they are", async () => {

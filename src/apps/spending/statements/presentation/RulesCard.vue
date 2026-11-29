@@ -22,7 +22,7 @@ import type { SpendingRuleCondition } from '../../workbook/domain/spendingRule'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import { paidLoansIn, sameRecord } from '../../links/domain/linkTarget'
 import { ruleLinks } from '../../links/presentation/ruleLinks'
-import { categoryIdNamed, labelNamed, SORTING_CARDS } from '../../overview/presentation/spendingLinks'
+import { categoryIdNamed, labelNamed } from '../../overview/presentation/spendingLinks'
 import { useSpendingBooks } from '../../workbook/application/spendingStore'
 import type { SpendingRule } from '../../workbook/domain/spendingRule'
 import { words as spendingWords } from '../../words'
@@ -65,14 +65,9 @@ const shownFor = computed(() => {
   return label === null ? null : { id: label.id, name: label.name }
 })
 
-const summary = computed(() => {
-  const count = book.value?.rules.length ?? 0
-  return plural(words.rules.count(count), count)
-})
-
 function showEveryRule(): void {
   const { category: _category, label: _label, ...query } = route.query
-  void router.replace({ query, hash: `#${SORTING_CARDS.rules}` })
+  void router.replace({ query })
 }
 
 /** A rule the card offers: rows to a payee pay a loan, or are linked to an asset, under a category. */
@@ -196,7 +191,6 @@ async function remove(rule: SpendingRule, name: string): Promise<void> {
   <div>
     <EmptyState
       v-if="(book?.rules.length ?? 0) === 0 && offers.length === 0"
-      :id="SORTING_CARDS.rules"
       icon="i-lucide-list-ordered"
       :title="words.rules.empty"
       :description="words.rules.emptyDescription"
@@ -206,16 +200,7 @@ async function remove(rule: SpendingRule, name: string): Promise<void> {
         <UButton :label="words.rules.add" icon="i-lucide-plus" data-testid="spending-rules-add" @click="openDialog(null)" />
       </template>
     </EmptyState>
-    <AppCard
-      v-else
-      :id="SORTING_CARDS.rules"
-      :title="words.rules.title"
-      :subtitle="words.rules.subtitle"
-      collapse-id="spending-sorting.rules"
-      :summary="summary"
-      :reveal="route.hash === `#${SORTING_CARDS.rules}`"
-      data-testid="spending-rules"
-    >
+    <AppCard v-else :title="words.rules.title" :subtitle="words.rules.subtitle" data-testid="spending-rules">
       <template #actions>
         <UButton :label="words.rules.add" icon="i-lucide-plus" color="neutral" variant="outline" size="sm" data-testid="spending-rules-add" @click="openDialog(null)" />
       </template>

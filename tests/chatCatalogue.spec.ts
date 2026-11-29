@@ -329,6 +329,7 @@ describe('the catalogue', () => {
       '/loans/settings': 'src/apps/loans/settings/presentation',
       '/spending/settings': 'src/apps/spending/settings/presentation',
       '/spending/transactions': 'src/apps/spending/entries/presentation',
+      '/spending/sorting': 'src/apps/spending/overview/presentation',
       '/spending/analysis': 'src/apps/spending/analytics/presentation',
     }
     for (const app of APPS) {

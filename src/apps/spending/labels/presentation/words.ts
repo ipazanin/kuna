@@ -8,7 +8,6 @@ export const en = {
   title: 'Labels',
   subtitle:
     'A name that groups money across categories and months, such as a renovation or a new car. A stretch of days, such as a trip, is an event. A label counts as Spending counts its months, and changes no category.',
-  count: (count: number): EnglishForms => ({ one: '1 label', other: `${count} labels` }),
   add: 'Add a label',
   empty: {
     title: 'No labels yet',
@@ -30,7 +29,6 @@ export const hr: Translation<typeof en> = {
   title: 'Oznake',
   subtitle:
     'Naziv koji grupira novac preko kategorija i mjeseci, kao obnova ili novi auto. Razdoblje dana, kao putovanje, događaj je. Oznaka se broji kao što Potrošnja broji svoje mjesece i ne mijenja kategoriju.',
-  count: (count): CroatianForms => ({ one: `${count} oznaka`, few: `${count} oznake`, other: `${count} oznaka` }),
   add: 'Dodaj oznaku',
   empty: {
     title: 'Još nema oznaka',

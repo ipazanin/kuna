@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { useRoute } from 'vue-router'
 
 import { ruleCounts } from '../../../../shared/categorising/domain/rulesFiling'
 import AppCard from '../../../../shared/ui/AppCard.vue'
@@ -21,15 +20,13 @@ import type { RecordsOfKind } from '../../workbook/domain/readWorkbook'
 import { knownRoles } from '../domain/categoryGuards'
 import CategoriesEditor from './CategoriesEditor.vue'
 import CategoryMoveDialog from './CategoryMoveDialog.vue'
-import { storedCount } from '../../workbook/presentation/storedCount'
 import { words } from './words'
 import { plural } from '../../../../shared/text/translation'
 import { ruleTargetsOf } from '../../rules/domain/ruleTargets'
-import { rulesIntoCategoryLink, SORTING_CARDS } from '../../sorting/presentation/sortingLinks'
+import { rulesIntoCategoryLink } from '../../sorting/presentation/sortingLinks'
 
 const { state } = useWorkbook()
 const settings = useSettings()
-const route = useRoute()
 const rulesInto = computed(() => ruleCounts(state.workbook?.rules ?? [], ruleTargetsOf))
 const writes = useRecordWrites(useWorkbook())
 
@@ -99,15 +96,7 @@ function writeCategories(made: MadeCategories, fills: readonly ShareFill[]): voi
 </script>
 
 <template>
-  <AppCard
-    :id="SORTING_CARDS.categories"
-    :title="words.categories.title"
-    collapse-id="company-sorting.categories"
-    :summary="plural(words.categories.count(storedCount(categories)), storedCount(categories))"
-    start-collapsed
-    :reveal="route.hash === `#${SORTING_CARDS.categories}`"
-    data-testid="company-categories"
-  >
+  <AppCard :title="words.categories.title" data-testid="company-categories">
     <template #subtitle>{{ classes.length > 0 ? `${words.categories.subtitle} ${words.categories.classesNote}` : words.categories.subtitle }}</template>
     <CategoriesEditor
       :records="categories"

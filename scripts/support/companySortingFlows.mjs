@@ -21,6 +21,7 @@ import {
   goTo,
   lookAtDialog,
   openCard,
+  openTab,
   pickLabel,
   pressButton,
   queueRow,
@@ -916,41 +917,42 @@ export function companySelectLabelFlowIn(language) {
   }
 }
 
-/** An old address of Company's labels or of Settings' Categories or Category rules tab, kept from before Sorting held them, opens Sorting with that card open and in view. */
-export function companyOldAddressFlowIn(language, card) {
+/** The card each tab of Sorting opens with, or its empty state. */
+const SORTING_TAB_CARDS = {
+  categories: '[data-testid="company-categories"]',
+  labels: '[data-testid="company-labels"], [data-testid="company-labels-empty"]',
+  rules: '[data-testid="company-rules"]',
+}
+
+/** An old address of Company's labels or of Settings' Categories or Category rules tab, kept from before Sorting held them, opens that tab of Sorting, Categories without `?tab=` as the first tab. */
+export function companyOldAddressFlowIn(language, tab) {
   return async (page, { shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
-    await page
-      .waitForFunction((wanted) => window.location.hash.startsWith('#/company/sorting') && window.location.hash.endsWith(`#${wanted}`), { timeout: 10_000 }, card)
-      .catch(async () => {
-        throw new Error(`the old address did not land on Sorting's ${card} card but on ${await page.evaluate(() => window.location.hash)}`)
-      })
-    const landed = await page.waitForSelector(`[id="${card}"]`, { visible: true, timeout: 10_000 })
-    if ((await landed.evaluate((element) => element.dataset.collapsed)) === 'true') throw new Error(`Sorting's ${card} card stays folded after the old address`)
+    const wanted = tab === 'categories' ? null : tab
     await page
       .waitForFunction(
-        (wanted) => {
-          const top = document.getElementById(wanted)?.getBoundingClientRect().top
-          return top !== undefined && top >= 0 && top < window.innerHeight - 80
-        },
-        { timeout: 5_000 },
-        card,
+        (named) => window.location.hash.startsWith('#/company/sorting') && new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('tab') === named,
+        { timeout: 10_000 },
+        wanted,
       )
-      .catch(() => {
-        throw new Error(`Sorting's ${card} card is not in view after the old address`)
+      .catch(async () => {
+        throw new Error(`the old address did not land on Sorting's ${tab} tab but on ${await page.evaluate(() => window.location.hash)}`)
       })
+    await page.waitForSelector(SORTING_TAB_CARDS[tab], { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error(`Sorting's ${tab} tab does not show its card after the old address`)
+    })
     await delay(300)
-    await inspect?.(`Sorting from the old ${card} address`)
-    await shoot(`company-old-${card}-address`)
+    await inspect?.(`Sorting from the old ${tab} address`)
+    await shoot(`company-old-${tab}-address`)
   }
 }
 
-/** Presses a rule count and checks the Rules card then shows that many rules, its chip and no move arrows, and that the chip shows every rule again. */
+/** Presses a rule count and checks the Rules tab then shows that many rules, its chip and no move arrows, and that the chip shows every rule again. */
 async function companyRulesShownFor(page, press, link, name, words, every, shoot, inspect, shot) {
   const counted = Number.parseInt((await link.evaluate((element) => element.textContent ?? '')).trim(), 10)
   await press(link)
   await page
-    .waitForFunction(() => /[?&](category|label)=/.test(window.location.hash) && window.location.hash.endsWith('#rules'), { timeout: 10_000 })
+    .waitForFunction(() => /[?&](category|label)=/.test(window.location.hash) && window.location.hash.includes('tab=rules'), { timeout: 10_000 })
     .catch(async () => {
       throw new Error(`the count of ${name} did not open its rules but ${await page.evaluate(() => window.location.hash)}`)
     })
@@ -961,15 +963,16 @@ async function companyRulesShownFor(page, press, link, name, words, every, shoot
   await inspect?.(`the rules for ${name}`)
   await shoot(shot)
   await pressSelector(page, press, `[aria-label="${words.rules.tab.showAll(name)}"]`)
+  if (await page.$(EVERY_RULE)) await pressSelector(page, press, EVERY_RULE)
   await countOf(page, '[data-testid="rule-row"]', every, 'the chip should show every rule again')
   if (await page.evaluate(() => /[?&](category|label)=/.test(window.location.hash))) throw new Error('the chip left the category or label in the address')
 }
 
 /**
- * On Company's Sorting: the Categories card starts folded on a first visit, and once opened, a category's rule count opens the Rules
- * card with only the rules that file under it, a chip and no move arrows, and the chip shows every rule again. Then Berlin conference
- * goes on a rule, and its count on the Labels card does the same for the rules that put it on. The rule keeps the label, since
- * each flow reads the fake books afresh.
+ * On Company's Sorting, from the Rules tab: on the Categories tab a category's rule count opens the Rules tab with only the rules
+ * that file under it, a chip and no move arrows, and the chip shows every rule again. Then Berlin conference goes on a rule, and
+ * its count on the Labels tab does the same for the rules that put it on. The rule keeps the label, since each flow reads the
+ * fake books afresh.
  */
 export function companyRulesForFlowIn(language) {
   const words = SCREEN_WORDS[language]
@@ -981,9 +984,7 @@ export function companyRulesForFlowIn(language) {
     if (await page.$(EVERY_RULE)) await pressSelector(page, press, EVERY_RULE)
     const every = await page.$$eval('[data-testid="rule-row"]', (rows) => rows.length)
     if (every < 2) throw new Error('the set should start with more than one rule')
-    const categories = await page.waitForSelector('[data-testid="company-categories"]', { timeout: 10_000 })
-    if ((await categories.evaluate((card) => card.dataset.collapsed)) !== 'true') throw new Error('the Categories card should start folded on a first visit')
-    await openCard(page, press, 'company-categories')
+    await openTab(page, press, words.companySortingTabs.categories)
     const categoryLink = await page.waitForSelector('[data-testid="company-categories"] [data-testid="company-rules-link"]', { visible: true, timeout: 10_000 }).catch(() => {
       throw new Error('no category counts its rules')
     })
@@ -1000,6 +1001,8 @@ export function companyRulesForFlowIn(language) {
     await acceptBacktest(page, press)
     await pressSelector(page, press, '[data-testid="save-rule"]')
     await page.waitForFunction(() => !document.querySelector('[role="dialog"]'), { timeout: 10_000 })
+    await dismissToasts(page)
+    await openTab(page, press, words.companySortingTabs.labels)
     const labelLink = await page
       .waitForSelector(`[data-testid="company-labels"] [data-testid="company-rules-link"][aria-label="${words.rules.tab.countOf(words.rules.tab.count(1).one, label)}"]`, {
         visible: true,

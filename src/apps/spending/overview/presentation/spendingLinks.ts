@@ -23,10 +23,14 @@ export const SPENDING_REVIEW_TAB = 'review'
 /** The rows that wait for you, on the To review tab of Entries. */
 export const SPENDING_REVIEW_LINK = `${SPENDING_TRANSACTIONS_ROUTE}?tab=${SPENDING_REVIEW_TAB}`
 export const SPENDING_BUDGETS_ROUTE = '/spending/budgets'
-/** Categories, labels and rules on one screen, each card with its anchor. */
+/** Categories, labels and rules, each on a tab of its own. */
 export const SPENDING_SORTING_ROUTE = '/spending/sorting'
-/** The anchors of the Sorting screen's cards. */
-export const SORTING_CARDS = { categories: 'categories', labels: 'labels', rules: 'rules' } as const
+/** The tabs of Sorting in `?tab=`, Categories first, which stays out of the address. */
+export const SORTING_TABS = { categories: 'categories', labels: 'labels', rules: 'rules' } as const
+/** The Labels tab of Sorting. */
+export const SPENDING_LABELS_LINK = `${SPENDING_SORTING_ROUTE}?tab=${SORTING_TABS.labels}` as const
+/** The Rules tab of Sorting. */
+export const SPENDING_RULES_LINK = `${SPENDING_SORTING_ROUTE}?tab=${SORTING_TABS.rules}` as const
 export const SPENDING_EVENTS_ROUTE = '/spending/events'
 export const SPENDING_PAYEES_ROUTE = '/spending/payees'
 /** One payee's page, named by their key in `?payee=` with the Payees period in `?period=`. */
@@ -113,14 +117,14 @@ export function labelLink(label: Label): RouteLocationRaw {
   return entriesLink(ALL_MONTHS, { label })
 }
 
-/** The Rules card of the Sorting screen with only the rules that file under the category, named by its bare UUID in `?category=`. */
+/** The Rules tab of Sorting with only the rules that file under the category, named by its bare UUID in `?category=`. */
 export function rulesIntoCategoryLink(category: Category): RouteLocationRaw {
-  return { path: SPENDING_SORTING_ROUTE, query: { category: keyOfRecordId(CATEGORY_RECORDS, category.id) }, hash: `#${SORTING_CARDS.rules}` }
+  return { path: SPENDING_SORTING_ROUTE, query: { tab: SORTING_TABS.rules, category: keyOfRecordId(CATEGORY_RECORDS, category.id) } }
 }
 
-/** The Rules card of the Sorting screen with only the rules that put the label on, named by its bare UUID in `?label=`. */
+/** The Rules tab of Sorting with only the rules that put the label on, named by its bare UUID in `?label=`. */
 export function rulesOfLabelLink(label: Label): RouteLocationRaw {
-  return { path: SPENDING_SORTING_ROUTE, query: { label: keyOfRecordId(LABEL_RECORDS, label.id) }, hash: `#${SORTING_CARDS.rules}` }
+  return { path: SPENDING_SORTING_ROUTE, query: { tab: SORTING_TABS.rules, label: keyOfRecordId(LABEL_RECORDS, label.id) } }
 }
 
 /** The label the page's `?label=` names, or null when the file has none by that id. */
