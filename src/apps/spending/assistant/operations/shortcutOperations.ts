@@ -17,12 +17,12 @@ import type { UnitOfWork } from '../../../../shared/storage/application/reposito
 const KIND: StrictSchema = { type: 'string', enum: ['out', 'in'], description: 'out for money out, in for money in.' }
 const PARTS: StrictSchema = { type: 'array', items: inputOf({ amount: NUMBER, category: TEXT, note: TEXT }) }
 
-/** What Quick add on Entries and Settings, Quick add do: make, change, move and delete a quick add, and write its entry. */
+/** What the Quick add card on Overview and Entries and its dialogs do: make, change, move and delete a quick add, and write its entry. */
 export const SHORTCUT_OPERATIONS: readonly AssistantOperation[] = [
   {
     name: 'add-shortcut',
     about: [
-      'A new quick add: a button on Entries that writes the same typed entry for today in one tap, such as the morning coffee in cash.',
+      'A new quick add: a button on Overview and Entries that writes the same typed entry for today in one tap, such as the morning coffee in cash.',
       "With entry, it is made from that entry, its account, payee and parts, every other field but name is null and parts is []. Otherwise account, payee, kind and parts give it. Each part's amount is above zero in the account's currency, and kind signs them all.",
       'Two parts or more write one entry split into them, such as a coffee and its tip. A part goes under any category a row may take, but never under a group with categories under it or under Between my accounts. name is what the button says, or "" to show the payee.',
     ].join(' '),
@@ -35,7 +35,7 @@ export const SHORTCUT_OPERATIONS: readonly AssistantOperation[] = [
   {
     name: 'change-shortcut',
     about:
-      'A new name, account, payee, way or parts for a quick add. Null leaves a field as it is, and parts [] keeps its parts. Given parts take the place of all of its parts, with no labels, which Settings, Quick add sets. A new way signs every part again. Entries it already wrote stay as they are.',
+      'A new name, account, payee, way or parts for a quick add. Null leaves a field as it is, and parts [] keeps its parts. Given parts take the place of all of its parts, with no labels, which the dialog of the quick add sets. A new way signs every part again. Entries it already wrote stay as they are.',
     input: inputOf({ shortcut: TEXT, name: TEXT_OR_NULL, account: TEXT_OR_NULL, payee: TEXT_OR_NULL, kind: { ...KIND, type: ['string', 'null'], enum: ['out', 'in', null] }, parts: PARTS }),
     refs: { shortcut: SHORTCUT_RECORDS.name, account: ACCOUNT_RECORDS.name, 'parts.category': CATEGORY_RECORDS.name },
     creates: null,
@@ -44,7 +44,7 @@ export const SHORTCUT_OPERATIONS: readonly AssistantOperation[] = [
   },
   {
     name: 'move-shortcut',
-    about: 'Moves a quick add one place up or down among the buttons on Entries.',
+    about: 'Moves a quick add one place up or down among the Quick add buttons on Overview and Entries.',
     input: inputOf({ shortcut: TEXT, direction: { type: 'string', enum: ['up', 'down'] } }),
     refs: { shortcut: SHORTCUT_RECORDS.name },
     creates: null,
@@ -106,7 +106,7 @@ function checked(book: SpendingBook, draft: ShortcutDraft): ShortcutDraft {
 }
 
 /**
- * Writes a quick add step through the writes Settings and Entries use, and gives what an add-shortcut or use-shortcut step made
+ * Writes a quick add step through the writes the Quick add card and its dialogs use, and gives what an add-shortcut or use-shortcut step made
  * so a later step names it by `$`.
  */
 export function writeShortcutStep(

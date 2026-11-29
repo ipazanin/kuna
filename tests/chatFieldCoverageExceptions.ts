@@ -53,7 +53,7 @@ export const FIELD_EXCEPTIONS: readonly FieldException[] = [
     fields: ['spending: LinkTarget.assetKind', 'spending: LinkTarget.bought'],
   },
   {
-    reason: 'The labels on a part of a quick add, which Settings, Quick add sets. A label goes on the entry the quick add wrote through label-entries.',
+    reason: 'The labels on a part of a quick add, which the dialog of the quick add sets. A label goes on the entry the quick add wrote through label-entries.',
     fields: ['spending: ShortcutPart.labels'],
   },
   {

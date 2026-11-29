@@ -302,14 +302,14 @@ switcher, keyboard shortcut or bottom bar.
 Each app's menu, with Settings apart at its foot, and the tabs of its Settings, which `tests/readmeMenus.spec.ts` compares
 with the apps. While `owner_pay_module` is on, the d.o.o. pack's screens follow Analysis and its tab comes before Assistant.
 
-| App                  | Menu                                                                   | Settings tabs                                      |
-| -------------------- | ---------------------------------------------------------------------- | -------------------------------------------------- |
-| Spending             | Overview, Entries, Limits, Sorting, Events, Payees, Analysis, Accounts | General, Quick add, Bank sync, Receipts, Assistant |
-| Company              | Overview, Transactions, Sorting, Invoicing, Analysis                   | General, Accounts, Assistant, Books file           |
-| Investments          | Overview, Holdings, Transactions, Performance, Tax                     | General, Prices, Checks, Assistant                 |
-| Loans                | Overview, Scenarios                                                    | General, Assistant                                 |
-| Assets               | Overview                                                               | General, Assistant                                 |
-| Company, d.o.o. pack | Owner, Year, Salaries, Trips                                           | Tax rules                                          |
+| App                  | Menu                                                                   | Settings tabs                            |
+| -------------------- | ---------------------------------------------------------------------- | ---------------------------------------- |
+| Spending             | Overview, Entries, Limits, Sorting, Events, Payees, Analysis, Accounts | General, Bank sync, Receipts, Assistant  |
+| Company              | Overview, Transactions, Sorting, Invoicing, Analysis                   | General, Accounts, Assistant, Books file |
+| Investments          | Overview, Holdings, Transactions, Performance, Tax                     | General, Prices, Checks, Assistant       |
+| Loans                | Overview, Scenarios                                                    | General, Assistant                       |
+| Assets               | Overview                                                               | General, Assistant                       |
+| Company, d.o.o. pack | Owner, Year, Salaries, Trips                                           | Tax rules                                |
 
 The Net worth screen at `#/overview` leads with the figure itself: Bank and cash, the Investments value, the
 Assets value and what others owe you, less what you owe. Bank and cash is Spending's part, the open
@@ -1905,8 +1905,8 @@ The Investments Settings at `#/investments/settings` has four tabs. General hold
 IBKR report by mail, the benchmark and your history, Prices where the prices come from, Checks the portfolio checks' thresholds, and Assistant
 switches the chat's help on for Investments.
 
-Spending's Settings at `#/spending/settings` has five tabs. General holds the Spending file, with its
-export and "Switch storage", and the statement recipes Import reads a bank's file with. Quick add, Bank sync
+Spending's Settings at `#/spending/settings` has four tabs. General holds the Spending file, with its
+export and "Switch storage", and the statement recipes Import reads a bank's file with. Bank sync
 and Receipts hold their own cards, and Assistant switches the chat's help on for Spending.
 
 Kuna settings at `#/settings` is for every app on this device. While some app's file is on Drive it

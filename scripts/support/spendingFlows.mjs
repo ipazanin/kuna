@@ -1554,6 +1554,37 @@ export function spendingQuickAddFlowIn(language) {
   }
 }
 
+/**
+ * On the sample Spending file's Overview: the Quick add card sits directly above Latest entries, and the coffee's button adds
+ * today's entry, which Latest entries then leads with.
+ */
+export function spendingOverviewQuickAddFlowIn(language) {
+  const quick = language === 'en' ? quickAddEnglish : quickAddCroatian
+  const coffee = language === 'en' ? 'Coffee' : 'Kava'
+  return async (page, { press, shoot: shootAs, inspect }) => {
+    const shoot = (name) => shootAs?.(language === 'en' ? name : `${name}-${language}`)
+    await page.waitForSelector('[data-testid="spending-quick-add"]', { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error('Overview shows no Quick add card')
+    })
+    const placed = await page.evaluate(() => {
+      const card = document.querySelector('[data-testid="spending-quick-add"]')
+      const latest = document.querySelector('[data-testid="spending-latest"]')
+      const grid = card?.parentElement
+      return latest !== null && grid !== null && grid !== undefined && grid.nextElementSibling === latest.parentElement
+    })
+    if (!placed) throw new Error('the Quick add card is not directly above Latest entries')
+    await inspect?.('Overview with its Quick add card above Latest entries')
+    await shoot('spending-overview-quick-add')
+    await press(await quickAddButton(page, coffee))
+    await toast(page, quick.added(coffee))
+    await page
+      .waitForFunction(() => document.querySelector('[data-testid="spending-latest-row"]')?.textContent?.includes('Café on the square') ?? false, { timeout: 10_000 })
+      .catch(() => {
+        throw new Error('Latest entries does not lead with the quick add Overview just wrote')
+      })
+  }
+}
+
 /** On the sample Spending file's Entries: a third entry like two before it offers Make a Quick add, whose button then shows on the Quick add card. */
 export function spendingShortcutOfferFlowIn(language) {
   const words = SCREEN_WORDS[language]
@@ -1584,13 +1615,21 @@ export function spendingShortcutOfferFlowIn(language) {
   }
 }
 
-/** On Settings, Quick add of the sample Spending file: the coffee's dialog with its two parts, a third part added and taken off again. */
+/** Opens the list of quick adds from Change on the Quick add card. */
+export async function openQuickAdds(page, press) {
+  await pressSelector(page, press, '[data-testid="spending-quick-add-change"]')
+  await page.waitForSelector('[data-testid="spending-quick-adds-dialog"] [data-testid="spending-shortcuts"]', { visible: true, timeout: 10_000 })
+  await delay(300)
+}
+
+/** On the sample Spending file's Entries: Change on the Quick add card lists the quick adds, and the coffee's dialog over it shows its two parts, a third part added and taken off again. */
 export function spendingShortcutDialogFlowIn(language) {
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs?.(language === 'en' ? name : `${name}-${language}`)
-    await page.waitForSelector('[data-testid="spending-shortcuts"]', { visible: true, timeout: 10_000 })
-    await inspect?.('Settings, Quick add')
-    await shoot('spending-settings-quick-add')
+    await page.waitForSelector('[data-testid="spending-quick-add"]', { visible: true, timeout: 10_000 })
+    await openQuickAdds(page, press)
+    await inspect?.('the list of quick adds')
+    await shoot('spending-quick-adds-dialog')
     await pressSelector(page, press, '[data-testid="spending-shortcut-edit"]')
     await page.waitForSelector('[data-testid="spending-shortcut-dialog"]', { visible: true, timeout: 10_000 })
     await delay(300)

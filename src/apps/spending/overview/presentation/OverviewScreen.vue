@@ -30,6 +30,7 @@ import { words as bookWords } from '../../workbook/application/words'
 import AvailableTiles from './AvailableTiles.vue'
 import EventCards from './EventCards.vue'
 import LatestEntriesCard from './LatestEntriesCard.vue'
+import QuickAddCard from '../../shortcuts/presentation/QuickAddCard.vue'
 import LimitsCard from './LimitsCard.vue'
 import { SPENDING_ANALYSIS_ROUTE, SPENDING_BUDGETS_ROUTE, SPENDING_OVERVIEW_ROUTE, categoryIdNamed, transactionsLink } from './spendingLinks'
 import AccountDialog from '../../accounts/presentation/AccountDialog.vue'
@@ -209,6 +210,9 @@ function openGroupMonth(selection: ChartPointSelection): void {
           </KpiTile>
         </DashboardGrid>
         <p v-if="unratedLine !== null" class="type-caption" data-testid="spending-unrated">{{ unratedLine }}</p>
+        <DashboardGrid class="empty:hidden">
+          <QuickAddCard />
+        </DashboardGrid>
         <DashboardGrid v-if="state.workbook.transactions.length > 0">
           <LatestEntriesCard :book="state.workbook" :rates="everydayRates(rates)" :day="day" />
         </DashboardGrid>

@@ -4,7 +4,7 @@ import type { ShortcutPartProblem } from '../domain/shortcuts'
 import { en as entryEnglish, hr as entryCroatian } from '../../entries/presentation/words'
 
 // Croatian addresses the reader as vi, written lowercase inside a sentence. Buttons take the short imperative: Spremi, Poništi, Obriši.
-// A quick add is brzi unos, masculine, and Quick add the card and the tab, Brzi unos.
+// A quick add is brzi unos, masculine, and Quick add the card, Brzi unos.
 
 export const en = {
   title: 'Quick add',
@@ -15,8 +15,13 @@ export const en = {
   added: (name: string) => `${name} added`,
   make: 'Make a Quick add',
   made: 'Quick add made',
-  card: {
-    subtitle: 'Each one is a button at the top of Entries that adds the same entry for today in one tap.',
+  /** What the card says in place of its buttons, when there is no quick add yet or none can write today. */
+  none: 'No quick adds yet. Make a button for something you pay again and again.',
+  noneShown: 'None of your quick adds can write today. Change shows why.',
+  list: {
+    title: 'Quick adds',
+    description: 'Each one is a button on Overview and Entries that adds the same entry for today in one tap. Changes here save right away.',
+    done: 'Done',
     empty: 'No quick adds yet',
     emptyDescription: 'Make one for something you pay again and again, such as the morning coffee in cash. Kuna also offers one when you add the same entry for the third time in a month.',
     add: 'Add a quick add',
@@ -29,7 +34,7 @@ export const en = {
   dialog: {
     addTitle: 'Add a quick add',
     changeTitle: 'Change the quick add',
-    description: 'One tap on Entries adds this entry for today, on its account and to its payee. Parts split the entry, such as a coffee and its tip.',
+    description: 'One tap on Overview or Entries adds this entry for today, on its account and to its payee. Parts split the entry, such as a coffee and its tip.',
     name: 'Button',
     nameHelp: 'Leave it blank to show the payee.',
     total: 'One tap writes',
@@ -54,8 +59,12 @@ export const hr: Translation<typeof en> = {
   added: (name) => `Dodano: ${name}`,
   make: 'Napravi brzi unos',
   made: 'Brzi unos je napravljen',
-  card: {
-    subtitle: 'Svaki je gumb na vrhu Unosa koji jednim dodirom dodaje isti unos za danas.',
+  none: 'Još nema brzih unosa. Napravite gumb za ono što plaćate iznova.',
+  noneShown: 'Nijedan brzi unos danas ne može upisati unos. Promijeni pokazuje zašto.',
+  list: {
+    title: 'Brzi unosi',
+    description: 'Svaki je gumb u Pregledu i Unosima koji jednim dodirom dodaje isti unos za danas. Promjene se ovdje odmah spremaju.',
+    done: 'Gotovo',
     empty: 'Još nema brzih unosa',
     emptyDescription: 'Napravite ga za ono što plaćate iznova, poput jutarnje kave u gotovini. Kuna ga nudi i kad isti unos dodate treći put u mjesecu.',
     add: 'Dodaj brzi unos',
@@ -68,7 +77,7 @@ export const hr: Translation<typeof en> = {
   dialog: {
     addTitle: 'Dodaj brzi unos',
     changeTitle: 'Promijeni brzi unos',
-    description: 'Jedan dodir na Unosima dodaje ovaj unos za danas, na njegov račun i njegovom primatelju. Dijelovi dijele unos, poput kave i napojnice.',
+    description: 'Jedan dodir u Pregledu ili Unosima dodaje ovaj unos za danas, na njegov račun i njegovom primatelju. Dijelovi dijele unos, poput kave i napojnice.',
     name: 'Gumb',
     nameHelp: 'Ostavite prazno da se vidi primatelj.',
     total: 'Jedan dodir upisuje',

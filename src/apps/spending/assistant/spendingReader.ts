@@ -309,7 +309,7 @@ const ruleFields = (targetsOf: (app: string) => AppTargets<LinkTarget>, accounts
 
 const SHORTCUT_FIELDS: FieldDocs<Shortcut> = {
   id: { exposure: 'ref', to: SHORTCUT_RECORDS.name, meaning: 'The quick add.' },
-  order: { exposure: 'plain', meaning: 'Its place among the Quick add buttons on Entries, lowest first.' },
+  order: { exposure: 'plain', meaning: 'Its place among the Quick add buttons on Overview and Entries, lowest first.' },
   name: { exposure: 'free-text', meaning: 'What its button says, or empty to show the payee.' },
   account: { exposure: 'ref', to: ACCOUNT_RECORDS.name, meaning: 'The account its entry goes on. One on a closed account shows no button.' },
   payee: { exposure: 'party', meaning: 'Who its entry pays or is paid by. An alias for a person Kuna knows.' },

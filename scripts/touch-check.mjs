@@ -300,6 +300,8 @@ import {
   spendingPayeePickFlow,
   spendingPayeesFlowIn,
   spendingQuickAddFlowIn,
+  spendingOverviewQuickAddFlowIn,
+  openQuickAdds,
   spendingSharedCostFlowIn,
   spendingShortcutOfferFlowIn,
   spendingSplitFlowIn,
@@ -3501,6 +3503,7 @@ async function checkWidth(session, width) {
     ['optional-select', '', optionalSelectFlow(), '#/gallery', 'Gallery'],
     ['spending-quick-add', 'drive&spending=sample', spendingQuickAddFlowIn('en'), '#/spending/transactions', 'Entries'],
     ['spending-quick-add-croatian', 'drive&spending=sample&lang=hr', spendingQuickAddFlowIn('hr'), '#/spending/transactions', 'Unosi'],
+    ['spending-overview-quick-add', 'drive&spending=sample', spendingOverviewQuickAddFlowIn('en'), '#/spending', 'Overview'],
     ['spending-shortcut-offer', 'drive&spending=sample', spendingShortcutOfferFlowIn('en'), '#/spending/transactions', 'Entries'],
     ['spending-shortcut-offer-croatian', 'drive&spending=sample&lang=hr', spendingShortcutOfferFlowIn('hr'), '#/spending/transactions', 'Unosi'],
     ['spending-entry-labels', 'drive&spending=receipts', spendingEntryLabelsFlowIn('en'), '#/spending/transactions', 'Entries'],
@@ -3678,7 +3681,16 @@ async function checkWidth(session, width) {
       '#/spending/sorting#categories',
       'Sorting',
     ],
-    ['spending-shortcut-move-focus', 'drive&spending=sample', moveToTopKeepsFocusFlow('[data-testid="spending-shortcut"]', 'spending-shortcut'), '#/spending/settings?tab=quick-add', 'Settings'],
+    [
+      'spending-shortcut-move-focus',
+      'drive&spending=sample',
+      async (page, context) => {
+        await openQuickAdds(page, context.press)
+        await moveToTopKeepsFocusFlow('[data-testid="spending-shortcut"]', 'spending-shortcut')(page, context)
+      },
+      '#/spending/transactions',
+      'Entries',
+    ],
     ['spending-rules-conditions', 'drive&spending=statements', spendingRulesConditionsFlowIn('en'), '#/spending/sorting#rules', 'Sorting'],
     ['spending-rules-withdrawal', 'drive&spending=statements', spendingRuleWithdrawalFlowIn('en'), '#/spending/sorting#rules', 'Sorting'],
     ['spending-rules-loan', 'drive&spending=sample&loans=sample', spendingLoanRuleFlowIn('en'), '#/spending/sorting#rules', 'Sorting'],
