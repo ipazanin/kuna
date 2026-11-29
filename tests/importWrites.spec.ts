@@ -295,7 +295,7 @@ describe('a tabular import through its recipe', () => {
     const elsewhere = dryRunFor(statementReadings(file, workbook, tableRecipe(draft, 'Other banka')), companyBooksOf(store.state)!, new Map())
     expect(elsewhere.statements[0]?.refusal).toMatchObject({
       kind: 'unreadable',
-      reason: 'No account of Other banka keeps EUR. Give the account the file is of the bank Other banka on Settings, Accounts.',
+      reason: 'No account of Other banka keeps EUR. Give the account the file is of the bank Other banka on Accounts.',
     })
     const twice = { ...workbook, accounts: workbook.accounts.map((account) => ({ ...account, bank: 'Primjer banka' })) }
     expect(statementReadings(file, twice, tableRecipe(draft, 'primjer BANKA'))[0]).toMatchObject({

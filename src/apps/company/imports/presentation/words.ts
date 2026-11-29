@@ -34,7 +34,7 @@ export const en = {
     readsInto: (bank: string, currency: string) => `Reads into the account of ${bank} in ${currency}.`,
     notImported: 'Not imported',
     dryRun: 'Dry run',
-    addsAccounts: (accounts: readonly string[]) => `Confirming adds the account ${accounts.join(' and the account ')} to Settings, Accounts.`,
+    addsAccounts: (accounts: readonly string[]) => `Confirming adds the account ${accounts.join(' and the account ')} to Accounts.`,
     addsRows: (count: number): EnglishForms => ({
       one: 'Confirming adds 1 row to the ledger, each statement where its dates belong.',
       other: `Confirming adds ${count} rows to the ledger, each statement where its dates belong.`,
@@ -174,8 +174,7 @@ export const hr: Translation<typeof en> = {
     readsInto: (bank, currency) => `Upisuje u račun banke ${bank} u valuti ${currency}.`,
     notImported: 'Nije uvezeno',
     dryRun: 'Probni uvoz',
-    addsAccounts: (accounts) =>
-      accounts.length === 1 ? `Potvrda dodaje račun ${accounts[0]} u Postavke, Računi u banci.` : `Potvrda dodaje račune ${listInWords(accounts)} u Postavke, Računi u banci.`,
+    addsAccounts: (accounts) => (accounts.length === 1 ? `Potvrda dodaje račun ${accounts[0]} u Račune u banci.` : `Potvrda dodaje račune ${listInWords(accounts)} u Račune u banci.`),
     addsRows: (count) => ({
       one: `Potvrda dodaje ${count} stavku u evidenciju, svaki izvod ondje gdje mu pripadaju datumi.`,
       few: `Potvrda dodaje ${count} stavke u evidenciju, svaki izvod ondje gdje mu pripadaju datumi.`,

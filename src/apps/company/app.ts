@@ -18,6 +18,8 @@ import { HR_DOO_TABS } from './packs/hr-doo/infrastructure/hrDooTabs'
 import { installPack, installedPack, shownPack } from './packs/packContribution'
 import { useSettings } from './settings/application/useSettings'
 import { moneyFormatOf } from './settings/domain/settings'
+import { COMPANY_ACCOUNT_ROUTE, COMPANY_ACCOUNTS_ROUTE } from './accounts/presentation/accountLinks'
+import { words as accountWords } from './accounts/presentation/words'
 import { words as analysisWords } from './analysis/presentation/words'
 import { mailDraftsOn, switchMailDrafts } from './invoicing/infrastructure/mailDraftSwitch'
 import { words as invoicingWords } from './invoicing/presentation/words'
@@ -42,8 +44,11 @@ import { COMPANY_SORTING_ROUTE } from './sorting/presentation/sortingLinks'
 import { publishedMoneyWithOwner } from './transactions/application/publishedMoneyWithOwner'
 import { readSightingsThrough } from './transactions/application/spendingSightings'
 
+const ACCOUNTS: AppScreen = { path: COMPANY_ACCOUNTS_ROUTE, title: accountWords.title, icon: 'i-lucide-landmark', component: () => import('./accounts/presentation/AccountsScreen.vue') }
+
 const CORE_SCREENS: readonly AppScreen[] = [
   { path: '/company', title: overviewWords.title, icon: 'i-lucide-layout-dashboard', component: () => import('./overview/presentation/OverviewScreen.vue') },
+  ACCOUNTS,
   { path: '/company/transactions', title: transactionWords.title, icon: 'i-lucide-list', component: () => import('./transactions/presentation/TransactionsScreen.vue') },
   { path: COMPANY_SORTING_ROUTE, title: sortingWords.title, icon: 'i-lucide-tags', component: () => import('./sorting/presentation/SortingScreen.vue') },
   { path: '/company/invoicing', title: invoicingWords.title, icon: 'i-lucide-receipt-text', component: () => import('./invoicing/presentation/InvoicingScreen.vue') },
@@ -87,6 +92,14 @@ export const companyApp: AppContribution = {
   },
   screens: [
     ...CORE_SCREENS,
+    {
+      path: COMPANY_ACCOUNT_ROUTE,
+      needsRecord: true,
+      under: COMPANY_ACCOUNTS_ROUTE,
+      title: accountWords.account,
+      icon: 'i-lucide-landmark',
+      component: () => import('./accounts/presentation/AccountScreen.vue'),
+    },
     ...hrDooPack.screens,
     SETTINGS,
     { path: ONBOARDING_ROUTE, title: onboardingWords.start, icon: 'i-lucide-door-open', component: () => import('./onboarding/presentation/OnboardingScreen.vue'), bare: true },

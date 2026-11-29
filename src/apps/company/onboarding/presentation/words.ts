@@ -1,5 +1,5 @@
 import { en as settingsEn, hr as settingsHr } from '../../settings/domain/words'
-import { en as settingsScreenEn, hr as settingsScreenHr } from '../../settings/presentation/words'
+import { en as accountsEn, hr as accountsHr } from '../../accounts/presentation/words'
 import { language } from '../../../../shared/text/language'
 import { listed, plural } from '../../../../shared/text/translation'
 import type { EnglishForms, Translation } from '../../../../shared/text/translation'
@@ -92,7 +92,7 @@ export const en = {
     dropNote: 'or click to choose one',
     sample: "The made-up company's camt.053 statement",
     table: 'A bank export needs its columns named first',
-    tableNote: 'Transactions, Import reads its columns with you once Settings, Accounts names the account. Finish here and import it there.',
+    tableNote: 'Transactions, Import reads its columns with you once Accounts names the account. Finish here and import it there.',
     notImported: 'Not imported',
     skip: 'Skip for now',
     addAndImport: 'Add and import',
@@ -143,7 +143,7 @@ export const en = {
     bankMail: (senders: readonly string[], subject: string) => `Mail from ${senders.join(', ')} with ${subject} in the subject.`,
     typeBelow: 'Type its address and subject words below.',
     anotherBank: 'Another bank',
-    since: settingsScreenEn.accounts.columns.startsOn,
+    since: accountsEn.dialog.startsOn,
     sinceHelp: "The day the bank's statements start filling your accounts.",
     from: settingsEn.settingLabels.statementsMailFrom,
     subject: settingsEn.settingLabels.statementsMailSubject,
@@ -241,7 +241,7 @@ export const hr: Translation<typeof en> = {
     dropNote: 'ili klikni i odaberi je',
     sample: 'Izvod camt.053 izmišljene tvrtke',
     table: 'Izvozu iz banke najprije treba imenovati stupce',
-    tableNote: 'Kad račun dobije naziv u Postavkama, pod Računi u banci, na kartici Uvoz u Transakcijama zajedno ćete odrediti stupce izvoza. Završite ovdje i uvezite ga ondje.',
+    tableNote: 'Kad račun dobije naziv pod Računi u banci, na kartici Uvoz u Transakcijama zajedno ćete odrediti stupce izvoza. Završite ovdje i uvezite ga ondje.',
     notImported: 'Nije uvezeno',
     skip: 'Preskoči zasad',
     addAndImport: 'Dodaj i uvezi',
@@ -297,7 +297,7 @@ export const hr: Translation<typeof en> = {
     bankMail: (senders, subject) => `Pošta ${listed({ one: 's adrese', other: 's adresa' }, senders.length)} ${senders.join(', ')} s riječima „${subject}” u predmetu.`,
     typeBelow: 'Upišite njezinu adresu i riječi u predmetu ispod.',
     anotherBank: 'Druga banka',
-    since: settingsScreenHr.accounts.columns.startsOn,
+    since: accountsHr.dialog.startsOn,
     sinceHelp: 'Dan od kojeg izvodi banke pune vaše račune.',
     from: settingsHr.settingLabels.statementsMailFrom,
     subject: settingsHr.settingLabels.statementsMailSubject,

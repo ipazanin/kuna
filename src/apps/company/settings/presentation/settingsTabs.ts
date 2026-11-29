@@ -1,4 +1,4 @@
-import type { Component, InjectionKey, Ref } from 'vue'
+import type { Component } from 'vue'
 
 /** The Books file tab's value in `?tab=` on Settings, the tab of the card where the books are kept. */
 export const BOOKS_FILE_TAB = 'books'
@@ -19,6 +19,3 @@ export interface SettingsTab {
   readonly icon: string
   readonly component: Component
 }
-
-/** The Settings tab a link from another screen opened, until another tab is picked, so its cards open even where this device keeps them collapsed. */
-export const LINKED_SETTINGS_TAB: InjectionKey<Readonly<Ref<string | null>>> = Symbol('linked settings tab')

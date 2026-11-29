@@ -24,12 +24,13 @@ import type { Workbook } from '../../workbook/domain/workbook'
 import { readStatementMail } from '../application/statementMail'
 import type { KnownAttachment, StatementMailPlan } from '../application/statementMail'
 import { words } from './words'
+import { COMPANY_ACCOUNTS_ROUTE } from '../../accounts/presentation/accountLinks'
 
 /** Where the step's line links, the mail card on Settings, General, which lists what the last run found. */
 export const MAIL_LIST_LINK = { label: words.step.seeList, to: '/company/settings#mail' } as const
 
-/** Where the step's line links while no account takes the bank's statements, the Accounts tab of Settings. */
-export const ACCOUNTS_LINK = { label: words.step.seeAccounts, to: '/company/settings?tab=accounts' } as const
+/** Where the step's line links while no account takes the bank's statements, the accounts. */
+export const ACCOUNTS_LINK = { label: words.step.seeAccounts, to: COMPANY_ACCOUNTS_ROUTE } as const
 
 const MAIL_SCOPE: GoogleScope = 'gmail.readonly'
 

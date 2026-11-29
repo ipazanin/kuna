@@ -306,7 +306,6 @@ const SIDEWAYS_SCROLL_ALLOWED = [
     roomUpTo: Infinity,
     reason: 'Seven input columns at their narrowest are wider than the 100rem measure the Sorting screen keeps.',
   },
-  { card: 'settings.accounts', roomUpTo: 959, reason: 'Every column is an input, and they fit beside each other only from 960 px of content.' },
   { card: 'invoicing.clients', roomUpTo: Infinity, reason: 'Nine input columns, with the invoice details, are wider than any card.' },
   { card: 'year.asset-rows', roomUpTo: Infinity, reason: 'Ten input columns are wider than the 100rem measure the Year screen keeps.' },
   { card: 'year.grant-rows', roomUpTo: Infinity, reason: 'Twelve input columns are wider than the 100rem measure the Year screen keeps.' },

@@ -1,32 +1,16 @@
 import { language } from '../../../../shared/text/language'
-import type { EnglishForms, Translation } from '../../../../shared/text/translation'
 import { en as settingsEn, hr as settingsHr } from '../domain/words'
-import { en as editorEn, hr as editorHr } from '../../workbook/presentation/words'
-import type { DraftFieldProblem } from '../../workbook/domain/recordDrafts'
-import type { CurrencyFault } from '../domain/settings'
-import type { AccountFieldProblem } from '../domain/accountDrafts'
+import type { EnglishForms, Translation } from '../../../../shared/text/translation'
 
 // Croatian addresses the reader as vi, written lowercase inside a sentence. Buttons take the short imperative: Spremi, Poništi, Obriši.
 // A category is kategorija, a family grupa and a bucket skupina. A role keeps its name as the tab stores it, and a bucket takes its Croatian name in quotes.
-
-/** A field problem of the accounts editor in one language's words. */
-function accountFieldIn(said: typeof en.fields, draftField: (problem: DraftFieldProblem) => string, currencyFault: (fault: CurrencyFault) => string, problem: AccountFieldProblem): string {
-  switch (problem.kind) {
-    case 'period':
-      return said.period[problem.problem]
-    case 'currency':
-      return currencyFault(problem.fault)
-    default:
-      return draftField(problem)
-  }
-}
 
 export const en = {
   title: 'Settings',
   description: "How the company's books are set up and where they are kept. A save writes what you changed to the books, on Drive or in this browser, checks it reads back, and offers Undo.",
   tabs: 'Parts of the settings',
   booksFile: 'Books file',
-  /** Why a category or an account in use cannot be renamed or deleted, as its locked field says. */
+  /** Why a category in use cannot be renamed or deleted, as its locked field says. */
   inUse: (users: string) => `Used by ${users}, so it keeps its name and its row`,
   saved: 'Settings saved',
   notSaved: 'Not saved',
@@ -74,43 +58,6 @@ export const en = {
     removedNote: (key: string) => `${key} is off the settings tab. Settings keep no Undo.`,
     notRemoved: 'Not removed',
   },
-  accounts: {
-    title: 'Accounts',
-    count: (count: number): EnglishForms => ({ one: `${count} account`, other: `${count} accounts` }),
-    subtitle: (currency: string) =>
-      `Your bank accounts, by the names ledger rows use. A blank currency means ${currency}. An account the bank's statements fill takes them from the statements folder, by mail or dropped there, and no sheet or copied row.`,
-    columns: { account: 'Account', label: 'Shown as', iban: 'IBAN', currency: 'Currency', bank: 'Bank', rowsFrom: 'Rows come in', startsOn: 'From', delete: 'Delete' },
-    rowsFrom: { mail: "Bank's statements", providerFile: 'Camt file you import', byHand: 'By hand' },
-    sources: {
-      firstFrom: 'From, blank for its start',
-      then: 'Then',
-      add: 'Add a later source',
-      remove: 'Remove this source',
-      source: (place: number) => (place === 1 ? 'Rows come in' : `Source ${place}`),
-      fromDay: (day: string) => `from ${day}`,
-    },
-    handover: {
-      title: (count: number): EnglishForms => ({ one: `Saving takes out ${count} row`, other: `Saving takes out ${count} rows` }),
-      more: (count: number) => `And ${count} more.`,
-      paying: (row: string) => `${row}, pays an invoice`,
-      paysInvoice: (count: number): EnglishForms => ({
-        one: `${count} of them pays an invoice, which shows unpaid until the new row pays it.`,
-        other: `${count} of them pay invoices, which show unpaid until the new rows pay them.`,
-      }),
-      brings: 'The new source brings its own rows. Undo puts these back until it does.',
-    },
-    none: 'No accounts yet. Add the accounts your ledger rows name.',
-    sharedBank: (bank: string, currency: string, count: number): EnglishForms => ({
-      one: `${bank} holds ${count} ${currency} account, so a recipe cannot tell which one a file is for.`,
-      other: `${bank} holds ${count} ${currency} accounts, so a recipe cannot tell which one a file is for.`,
-    }),
-    removeNew: 'Remove this new account',
-    deleteName: (name: string) => `Delete ${name || 'this account'}`,
-    add: 'Add account',
-    discard: 'Discard changes',
-    save: 'Save accounts',
-    saved: 'Accounts saved',
-  },
   /** Settings, Books file. */
   books: {
     title: 'Company books',
@@ -121,17 +68,7 @@ export const en = {
     switch: 'Switch data source',
     keepOnDrive: 'Keep on Google Drive',
   },
-  tabNames: { general: 'General', accounts: 'Accounts', assistant: 'Assistant' },
-  /** What the accounts editor says beside a sources field it cannot save. */
-  fields: {
-    period: {
-      'day-needed': "Each later source, and the bank's statement mail first, needs the day it starts on.",
-      'not-a-day': 'A day, such as 1 Jan 2026',
-      'after-earlier': 'Each source starts after the one above.',
-      'same-as-earlier': 'A source follows another source, not itself.',
-    },
-  },
-  accountField: (problem: AccountFieldProblem): string => accountFieldIn(en.fields, editorEn.draftField, settingsEn.settings.currencyFault, problem),
+  tabNames: { general: 'General', assistant: 'Assistant' },
 }
 
 export const hr: Translation<typeof en> = {
@@ -185,45 +122,6 @@ export const hr: Translation<typeof en> = {
     removedNote: (key) => `${key} više nije na listu „settings”. Postavke se ne mogu poništiti.`,
     notRemoved: 'Nije uklonjeno',
   },
-  accounts: {
-    title: 'Računi u banci',
-    count: (count) => ({ one: `${count} račun`, few: `${count} računa`, other: `${count} računa` }),
-    subtitle: (currency) =>
-      `Vaši računi u banci, po nazivima koje koriste stavke evidencije. Prazna valuta znači ${currency}. Račun koji pune izvodi banke dobiva ih iz mape izvoda, poštom ili spremljene ondje, a ne prima tablicu ni prepisane stavke.`,
-    columns: { account: 'Račun', label: 'Prikazuje se kao', iban: 'IBAN', currency: 'Valuta', bank: 'Banka', rowsFrom: 'Stavke dolaze', startsOn: 'Od', delete: 'Obriši' },
-    rowsFrom: { mail: 'Izvodi banke', providerFile: 'Camt datoteka koju uvezete', byHand: 'Ručno' },
-    sources: {
-      firstFrom: 'Od, prazno za njegov početak',
-      then: 'Zatim',
-      add: 'Dodaj kasniji izvor',
-      remove: 'Ukloni ovaj izvor',
-      source: (place) => (place === 1 ? 'Stavke dolaze' : `Izvor ${place}`),
-      fromDay: (day) => `od ${day}`,
-    },
-    handover: {
-      title: (count) => ({ one: `Spremanje uklanja ${count} stavku`, few: `Spremanje uklanja ${count} stavke`, other: `Spremanje uklanja ${count} stavki` }),
-      more: (count) => `I još ${count}.`,
-      paying: (row) => `${row}, plaća račun`,
-      paysInvoice: (count) => ({
-        one: `${count} od njih plaća račun, koji se prikazuje neplaćenim dok ga nova stavka ne plati.`,
-        few: `${count} od njih plaćaju račune, koji se prikazuju neplaćenima dok ih nove stavke ne plate.`,
-        other: `${count} od njih plaća račune, koji se prikazuju neplaćenima dok ih nove stavke ne plate.`,
-      }),
-      brings: 'Novi izvor donosi svoje stavke. Poništavanje vraća ove dok ih ne donese.',
-    },
-    none: 'Još nema računa. Dodajte račune koje navode stavke evidencije.',
-    sharedBank: (bank, currency, count) => ({
-      one: `${bank} ima ${count} račun u valuti ${currency}, pa recept ne može razaznati za koji je datoteka.`,
-      few: `${bank} ima ${count} računa u valuti ${currency}, pa recept ne može razaznati za koji je datoteka.`,
-      other: `${bank} ima ${count} računa u valuti ${currency}, pa recept ne može razaznati za koji je datoteka.`,
-    }),
-    removeNew: 'Ukloni ovaj novi račun',
-    deleteName: (name) => (name === '' ? 'Obriši ovaj račun' : `Obriši „${name}”`),
-    add: 'Dodaj račun',
-    discard: 'Odbaci promjene',
-    save: 'Spremi račune',
-    saved: 'Računi su spremljeni',
-  },
   books: {
     title: 'Datoteka tvrtke',
     newBooks: 'Nova datoteka',
@@ -233,16 +131,7 @@ export const hr: Translation<typeof en> = {
     switch: 'Promijeni izvor podataka',
     keepOnDrive: 'Čuvaj na Google Driveu',
   },
-  tabNames: { general: 'Općenito', accounts: 'Računi u banci', assistant: 'Asistent' },
-  fields: {
-    period: {
-      'day-needed': 'Svaki sljedeći izvor, i pošta banke s izvodima na prvom mjestu, treba dan od kojega počinje.',
-      'not-a-day': 'Dan, na primjer 1. 1. 2026.',
-      'after-earlier': 'Svaki izvor počinje nakon onoga iznad.',
-      'same-as-earlier': 'Izvor slijedi drugi izvor, ne sebe.',
-    },
-  },
-  accountField: (problem) => accountFieldIn(hr.fields, editorHr.draftField, settingsHr.settings.currencyFault, problem),
+  tabNames: { general: 'Općenito', assistant: 'Asistent' },
 }
 
 export const words = language === 'hr' ? hr : en

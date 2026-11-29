@@ -53,6 +53,7 @@ import { capitalised } from '../../../../shared/text/capitalised'
 import { plural } from '../../../../shared/text/translation'
 import type { CroatianForms, EnglishForms } from '../../../../shared/text/translation'
 import { words } from './words'
+import { accountLink } from '../../accounts/presentation/accountLinks'
 import { negateMoney, subtractMoney } from '../../../../shared/money/money'
 
 const ledger = useFilteredLedger()
@@ -201,7 +202,7 @@ const overview = computed(() => {
       name: names.value.account(account.account),
       colour: colours.get(account.account) ?? 'var(--chart-ink)',
       balance: account.balance.amount,
-      to: drillLocation(account.balance.drill),
+      to: accountLink(account.account),
       note: [
         ...(account.closed ? [words.accounts.closed] : []),
         plural(words.accounts.asOf(dayLabel(account.asOf), account.transactionCount, dayLabel(account.firstSeen)), account.transactionCount),
@@ -296,7 +297,7 @@ const overview = computed(() => {
           >
             <ul class="mt-3 flex flex-col border-t border-default">
               <li v-for="account in overview.accounts" :key="account.account" class="border-t border-default first:border-t-0">
-                <ListRow v-bind="account.to === null ? { as: 'div' as const } : { to: account.to }" :title="account.name" :quiet="account.closed">
+                <ListRow :to="account.to" :title="account.name" :quiet="account.closed">
                   <template #amount>
                     <MoneyText v-if="account.closed" :cents="account.balance" class="font-semibold text-muted" />
                     <MoneyText v-else :cents="account.balance" tone="balance" class="font-semibold" />

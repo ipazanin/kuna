@@ -1,3 +1,4 @@
+import { COMPANY_ACCOUNTS_ROUTE } from './accounts/presentation/accountLinks'
 import { withoutFilterKeys } from './filters/domain/filterQuery'
 import { COMPANY_SORTING_ROUTE, SORTING_TABS } from './sorting/presentation/sortingLinks'
 import type { MovedScreen } from '../../shared/app/appContribution'
@@ -24,4 +25,11 @@ const CATEGORY_RULES_TAB: MovedScreen = {
   to: (query) => ({ path: COMPANY_SORTING_ROUTE, query: { ...query, tab: SORTING_TABS.rules } }),
 }
 
-export const COMPANY_MOVED_SCREENS: readonly MovedScreen[] = [LABELS, CATEGORIES_TAB, CATEGORY_RULES_TAB]
+/** Settings' Accounts tab, whose accounts are now a screen of their own with a page and a dialog for each. */
+const ACCOUNTS_TAB: MovedScreen = {
+  path: SETTINGS_ROUTE,
+  tab: 'accounts',
+  to: ({ tab: _tab, ...query }) => ({ path: COMPANY_ACCOUNTS_ROUTE, query }),
+}
+
+export const COMPANY_MOVED_SCREENS: readonly MovedScreen[] = [LABELS, CATEGORIES_TAB, CATEGORY_RULES_TAB, ACCOUNTS_TAB]

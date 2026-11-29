@@ -32,14 +32,14 @@ import type { CompanyBookProblem } from '../../workbook/domain/companyBookProble
 
 /** What names each account outside its tab, which is the ledger's rows. */
 export function accountUses(records: RecordsOfKind): SlugUses {
-  return usesOf([countedBy(storedFieldsOf(records(LEDGER_RECORDS)), (fields) => [slugOf(fields.account)], counted(words.uses.ledgerRows))])
+  return usesOf([countedBy(storedFieldsOf(records(LEDGER_RECORDS)), (fields) => [slugOf(fields.account)], counted(words.ledgerRows))])
 }
 
 function accountOfFields(fields: StoredFields): { readonly slug: string; readonly iban: string } {
   return { slug: slugOf(fields.account), iban: normaliseIban(textOf(fields.iban)) }
 }
 
-/** The sentence of a refused change of periods, for the accounts editor, the chat and the write alike. */
+/** The sentence of a refused change of periods, for the account dialog, the chat and the write alike. */
 export function periodsRefusalText(refusal: PeriodsChangeRefusal, undoing: boolean): string {
   if (refusal.kind === 'filed') return words.sources.filed(refusal.firstOpen)
   return undoing ? words.sources.undoAfterHandover : words.sources.rowsOfAnotherSource(refusal.count)
@@ -74,30 +74,26 @@ function periodsRefusals(change: KindChange<AccountRecord, CompanyBookProblem>, 
   })
 }
 
-/** What each account's new periods carry out of the ledger, by the account's name: none for an account whose days keep their source. */
-export function accountHandovers(
-  books: { readonly workbook: { readonly accounts: readonly Account[]; readonly transactions: readonly Transaction[] } },
-  made: readonly { readonly record: AccountRecord }[],
-): readonly SourceHandover[] {
-  return made.flatMap(({ record }) => {
-    const was = books.workbook.accounts.find((account) => account.slug === record.slug)
-    const handover = was === undefined || record.sources === null ? null : sourceHandover(was, record.sources, books.workbook.transactions)
-    return handover === null || handover.rows.length === 0 ? [] : [handover]
-  })
+/** What the account's new periods carry out of the ledger, or null when its days keep their source. */
+function accountHandover(books: { readonly workbook: { readonly accounts: readonly Account[]; readonly transactions: readonly Transaction[] } }, record: AccountRecord): SourceHandover | null {
+  const was = books.workbook.accounts.find((account) => account.slug === record.slug)
+  return was === undefined || record.sources === null ? null : sourceHandover(was, record.sources, books.workbook.transactions)
 }
 
 /**
- * Writes the accounts as an editor made them, and in the same write carries out the ledger rows each new list of periods gives to
- * another source, with their items, so one Undo puts all of it back.
+ * Writes one account as the account dialog made it, adding it when nothing was stored and deleting it when `after` is null, and
+ * leaves every other account as stored. In the same write it carries out the ledger rows its new periods give to another source,
+ * with their items, so one Undo puts all of it back.
  */
-export function writeAccounts(
+export function writeAccount(
   unit: UnitOfWork,
   books: { readonly records: WorkbookRecords; readonly workbook: { readonly accounts: readonly Account[]; readonly transactions: readonly Transaction[] } },
-  stored: readonly StoredRecord<AccountRecord, CompanyBookProblem>[],
-  made: readonly { readonly saved: number | null; readonly record: AccountRecord }[],
+  before: StoredRecord<AccountRecord, CompanyBookProblem> | null,
+  after: AccountRecord | null,
 ): void {
-  writeDrafts(unit.of(ACCOUNT_WRITES), stored, made)
-  const going = accountHandovers(books, made).flatMap((handover) => handover.rows.flatMap((row) => recordWithId(books.records.ledger, row.id)?.record ?? []))
+  writeDrafts(unit.of(ACCOUNT_WRITES), before === null ? [] : [before], after === null ? [] : [{ saved: before === null ? null : 0, record: after }])
+  const handover = after === null ? null : accountHandover(books, after)
+  const going = (handover?.rows ?? []).flatMap((row) => recordWithId(books.records.ledger, row.id)?.record ?? [])
   if (going.length > 0) replaceLedgerRows(unit, books.records, going, [])
 }
 

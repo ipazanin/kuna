@@ -13,14 +13,14 @@ import type { StoredRecord } from '../../../../shared/storage/domain/recordsRead
 import { madeOfDrafts } from '../../workbook/domain/recordDrafts'
 import type { DraftFieldProblem, MadeDraft } from '../../workbook/domain/recordDrafts'
 import type { CompanyBookProblem } from '../../workbook/domain/companyBookProblem'
-import { currencyFault } from './settings'
-import type { CurrencyFault } from './settings'
+import { currencyFault } from '../../settings/domain/settings'
+import type { CurrencyFault } from '../../settings/domain/settings'
 
-/** One row of the accounts editor, as text. */
+/** One account as the account dialog holds it, as text. */
 export interface AccountDraft {
-  /** Where the row this draft was read from stands among the rows the editor opened with, or null for a row added in the editor. */
+  /** Where the account this draft was read from stands among the stored accounts, or null for a new one. */
   readonly saved: number | null
-  /** The name the row had when the editor opened, which ledger rows may use. */
+  /** The name the account had when the dialog opened, which ledger rows may use. */
   readonly savedName: string
   readonly account: string
   /** What the screens call it. Blank shows the account name. */

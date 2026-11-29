@@ -45,6 +45,13 @@ describe("the Company menu's Transactions item", () => {
   })
 })
 
+describe("the Company menu's Accounts item", () => {
+  it('comes right before Transactions, the rows on those accounts', () => {
+    const paths = companyApp.menu().map((screen) => screen.path)
+    expect(paths[paths.indexOf('/company/transactions') - 1]).toBe('/company/accounts')
+  })
+})
+
 describe("the Company menu's Sorting item", () => {
   it('comes right after Transactions', () => {
     const paths = companyApp.menu().map((screen) => screen.path)

@@ -2,10 +2,9 @@ import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { firstVatOpenDay, vatReturnDue } from '../src/apps/company/packs/hr-doo/domain/vatFiledDays'
-import { ACCOUNT_WRITES, writeAccounts } from '../src/apps/company/settings/application/accountWrites'
+import { ACCOUNT_WRITES, writeAccount } from '../src/apps/company/accounts/application/accountWrites'
 import { derivedSources, folderFiledOnSync, statementMailReach } from '../src/apps/company/workbook/domain/accountSources'
 import { companyBooksOf } from '../src/apps/company/workbook/domain/readWorkbook'
-import { storedOf } from '../src/shared/storage/domain/recordsRead'
 import { BY_HAND_SOURCES } from '../src/apps/company/workbook/domain/workbook'
 import type { CompanyPeriod } from '../src/apps/company/workbook/domain/workbook'
 import { isBankStatementRow } from '../src/apps/company/workbook/domain/rowOrigin'
@@ -186,12 +185,11 @@ describe("the writes of an account's source", () => {
 
   it('carries the rows by hand on the days it gives the mail out in the same write, which Undo puts back', async () => {
     const store = await storeOf()
-    const stored = storedOf(store.state.records!.accounts)
     const main = store.state.records!.accounts.records[0]!
     const before = store.state.workbook!.transactions.filter((row) => row.account === main.record.slug)
     const onFifth = before.filter((row) => row.date === '2026-10-05').length
 
-    await store.write('Mail', (unit) => writeAccounts(unit, companyBooksOf(store.state)!, stored, [{ saved: 0, record: mailFrom(main.record, '2026-10-05') }]))
+    await store.write('Mail', (unit) => writeAccount(unit, companyBooksOf(store.state)!, main, mailFrom(main.record, '2026-10-05')))
     expect(store.state.workbook!.transactions.filter((row) => row.account === main.record.slug)).toHaveLength(before.length - onFifth)
 
     await store.undo(store.state.writes[0]!)

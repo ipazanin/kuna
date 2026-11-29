@@ -105,7 +105,7 @@ const OPERATIONS: readonly AssistantOperation[] = [
     name: 'save-recipe',
     about: [
       "Saves how one bank's export reads, as Import's recipe editor does, so Import reads the next one with no AI: the columns by their header text, the bank and currency of the account it fills, how the day is written and the decimal mark.",
-      "bank is the bank of the account that takes the rows, as Settings, Accounts names it, and currency that account's currency. Import refuses a file when no account or two accounts have that bank and currency.",
+      "bank is the bank of the account that takes the rows, as Accounts names it, and currency that account's currency. Import refuses a file when no account or two accounts have that bank and currency.",
       'amountColumn holds one amount, money out below zero, or is null when debitColumn and creditColumn hold money out and money in. A sheet writes a day cell as yyyy-MM-dd and a number cell with a point.',
       'kinds are tried in order, the first a row passes taking it. A kind with column null takes every row, equals takes a row whose column holds one of the values in any case, and equals null a row whose column is filled. entry is a row that comes in, and left-out a row only counted.',
     ].join(' '),

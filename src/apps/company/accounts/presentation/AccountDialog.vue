@@ -1,0 +1,326 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import UButton from '@nuxt/ui/components/Button.vue'
+import UFormField from '@nuxt/ui/components/FormField.vue'
+import UInput from '@nuxt/ui/components/Input.vue'
+
+import { handoverWords } from './sourceHandoverWords'
+import { SOURCE_NAMES } from './sourcesInWords'
+import { words } from './words'
+import { installedPack } from '../../packs/packContribution'
+import { accountUses, periodsRefusalText, writeAccount } from '../application/accountWrites'
+import { words as refusalWords } from '../application/words'
+import { NEW_ACCOUNT_DRAFT, accountDraftErrors, accountDraftsOf, accountsOfDrafts, sourcesOfDraft } from '../domain/accountDrafts'
+import type { AccountDraft } from '../domain/accountDrafts'
+import { accountChangeRefusals } from '../domain/accountGuards'
+import { sourceHandover } from '../domain/sourceHandover'
+import { useWorkbook } from '../../workbook/application/workbookStore'
+import { words as bookWords } from '../../workbook/application/words'
+import { sharedBanks, accountBankNames } from '../../workbook/domain/accountBanks'
+import { datedOriginsOf } from '../../workbook/domain/accountSources'
+import { companyBooksOf, recordsOfKindIn } from '../../workbook/domain/readWorkbook'
+import type { RecordsOfKind } from '../../workbook/domain/readWorkbook'
+import { draftErrorsInWords } from '../../workbook/domain/recordDrafts'
+import { storedItemsOfRow } from '../../workbook/domain/rowItems'
+import { slugInWords } from '../../workbook/domain/slugInWords'
+import { COMPANY_SOURCES } from '../../workbook/domain/workbook'
+import type { Account, CompanySource } from '../../workbook/domain/workbook'
+import { periodsChangeRefusal } from '../../../../shared/app/accountSource'
+import type { PeriodDraft } from '../../../../shared/app/periodDrafts'
+import { today } from '../../../../shared/calendar/civilDate'
+import { NO_RECORDS, storedOf } from '../../../../shared/storage/domain/recordsRead'
+import { useRecordWrites } from '../../../../shared/storage/presentation/useRecordWrites'
+import { listInWords } from '../../../../shared/text/listInWords'
+import { normaliseIban } from '../../../../shared/text/fold'
+import { plural } from '../../../../shared/text/translation'
+import AppDialog from '../../../../shared/ui/AppDialog.vue'
+import BankNameField from '../../../../shared/ui/BankNameField.vue'
+import ChoiceButtons from '../../../../shared/ui/ChoiceButtons.vue'
+import CurrencySelect from '../../../../shared/ui/CurrencySelect.vue'
+import DayField from '../../../../shared/ui/DayField.vue'
+import FormGrid from '../../../../shared/ui/FormGrid.vue'
+import NoteLine from '../../../../shared/ui/NoteLine.vue'
+import SourceHandoverAlert from '../../../../shared/ui/SourceHandoverAlert.vue'
+import { useTried } from '../../../../shared/ui/useTried'
+
+/**
+ * One bank account of the company: the name its ledger rows use, what the screens call it, its IBAN, currency and bank, and where
+ * its rows come from on which days. It is checked against every other account, and saving writes it alone.
+ */
+const open = defineModel<boolean>('open', { required: true })
+
+const props = defineProps<{
+  /** The account to change, or null to add one or to open `startingName`. */
+  account: Account | null
+  /** The name of an account the ledger names that the workbook does not read, such as one the accounts tab lacks or holds refused. */
+  startingName?: string
+  /** The place of the source to change, whose first day takes focus. Otherwise the dialog opens at the top. */
+  period?: number
+}>()
+
+const emit = defineEmits<{
+  /** The account's name in the ledger once saved, which a rename changes, or null once deleted. */
+  saved: [slug: string | null]
+}>()
+
+const store = useWorkbook()
+const { state } = store
+const writes = useRecordWrites(store)
+const { tried, markTried } = useTried(open)
+
+const SOURCE_OPTIONS: readonly { readonly value: CompanySource; readonly label: string }[] = COMPANY_SOURCES.map((source) => ({ value: source, label: SOURCE_NAMES[source] }))
+
+/** The accounts as stored, refused ones included, so a refused one can be fixed here. */
+const stored = computed(() => storedOf(state.records?.accounts ?? NO_RECORDS))
+const savedDrafts = computed(() => accountDraftsOf(stored.value, state.workbook?.accounts ?? []))
+
+/** Where the account stands among the saved drafts, or null for a new one. */
+const place = ref<number | null>(null)
+const draft = ref<AccountDraft>(NEW_ACCOUNT_DRAFT)
+
+/** Why the kind refuses the account as typed, said under its name, once Save tried it. */
+const kindRefusal = ref<string | null>(null)
+
+watch(open, (opened) => {
+  if (!opened) return
+  const slug = (props.account?.slug ?? props.startingName ?? '').trim().toLowerCase()
+  const at = slug === '' ? -1 : savedDrafts.value.findIndex((saved) => saved.savedName.trim().toLowerCase() === slug)
+  place.value = at < 0 ? null : at
+  draft.value = at < 0 ? { ...NEW_ACCOUNT_DRAFT, account: slug } : savedDrafts.value[at]!
+  kindRefusal.value = null
+})
+
+/** Every account with this one as typed, which the checks across accounts read. */
+const drafts = computed(() => (place.value === null ? [...savedDrafts.value, draft.value] : savedDrafts.value.map((saved, at) => (at === place.value ? draft.value : saved))))
+const index = computed(() => place.value ?? savedDrafts.value.length)
+
+const recordsOnScreen: RecordsOfKind = (kind) => (state.records === null ? NO_RECORDS : recordsOfKindIn(state.records, kind))
+const uses = computed(() => accountUses(recordsOnScreen))
+const usedNames = computed(() => new Set(uses.value.keys()))
+const savedName = computed(() => draft.value.savedName.trim().toLowerCase())
+/** An account ledger rows name keeps its name, and the words that say what uses it. */
+const inUse = computed(() => (savedName.value !== '' && usedNames.value.has(savedName.value) ? words.dialog.inUse(listInWords(uses.value.get(savedName.value) ?? [])) : null))
+
+const banks = computed(() => accountBankNames(state.workbook?.accounts ?? []))
+const booksCurrency = computed(() => state.workbook?.settings.currency ?? '')
+
+const typedPeriods = computed(() => sourcesOfDraft(draft.value))
+
+/**
+ * What saving the account's new periods does: why the write would refuse them, or the rows it takes out of the ledger for the new
+ * source to bring again. The write takes those rows out with the periods, so only a filed day refuses.
+ */
+const periodsCheck = computed(() => {
+  const workbook = state.workbook
+  const after = typedPeriods.value.periods
+  const was = workbook?.accounts.find((account) => account.slug === savedName.value)
+  if (workbook === null || after === null || was === undefined || draft.value.saved === null) return { fault: null, warning: null }
+  const handover = sourceHandover(was, after, workbook.transactions)
+  const going = new Set(handover?.rows.map((row) => row.id) ?? [])
+  const left = workbook.transactions.filter((row) => !going.has(row.id))
+  const refusal = periodsChangeRefusal(was.sources, after, datedOriginsOf(was, was.sources, left), installedPack().firstOpenDay(today()))
+  if (refusal !== null) return { fault: periodsRefusalText(refusal, false), warning: null }
+  const items = state.records?.items ?? NO_RECORDS
+  return { fault: null, warning: handover === null ? null : handoverWords(handover, (row) => storedItemsOfRow(items, row).some((item) => item.invoice !== null)) }
+})
+
+/** Why the write would refuse the IBAN as typed: not one, kept while ledger rows name the account, or another account's or a client's. */
+const ibanRefusal = computed(() => {
+  const cells = (typed: AccountDraft) => ({ slug: typed.account.trim().toLowerCase(), iban: normaliseIban(typed.iban) })
+  const before = place.value === null ? null : { slug: savedName.value, iban: normaliseIban(savedDrafts.value[place.value]!.iban) }
+  const others = drafts.value.filter((_, at) => at !== index.value).map(cells)
+  const clientIbans = new Map((state.workbook?.clients ?? []).flatMap((client) => client.ibans.map((iban) => [iban, client.slug] as const)))
+  const refusal = accountChangeRefusals([{ before, after: cells(draft.value) }], others, { named: uses.value, clientIbans }).find((found) => found.kind !== 'name')
+  return refusal === undefined ? null : refusalWords.accountRefusal(refusal)
+})
+
+const errors = computed(() => {
+  const found = draftErrorsInWords(accountDraftErrors(drafts.value, usedNames.value), words.accountField).get(index.value) ?? {}
+  // A period's own problem is said under that period, so the field as a whole says only why the write would refuse the periods.
+  return { account: found.account ?? null, currency: found.currency ?? null, iban: ibanRefusal.value, sources: periodsCheck.value.fault }
+})
+
+const periodErrors = computed(() => typedPeriods.value.problems.map((problem) => (tried.value && problem !== null ? words.fields.period[problem] : null)))
+
+/** Beside the bank, when another account shares its bank and currency as typed, why a recipe for that bank would refuse its files. */
+const sharedBankLine = computed(() => {
+  const shared = sharedBanks(
+    drafts.value.map((typed) => ({ bank: typed.bank.trim(), currency: typed.currency.trim() })),
+    booksCurrency.value,
+  )[index.value]
+  return shared === null || shared === undefined ? null : plural(words.sharedBank(shared.bank, shared.currency, shared.accounts), shared.accounts)
+})
+
+function change<Field extends 'account' | 'label' | 'iban' | 'currency' | 'bank' | 'periods'>(field: Field, value: AccountDraft[Field]): void {
+  draft.value = { ...draft.value, [field]: value }
+}
+
+function changePeriod(at: number, changed: Partial<PeriodDraft<CompanySource>>): void {
+  change(
+    'periods',
+    draft.value.periods.map((period, where) => (where === at ? { ...period, ...changed } : period)),
+  )
+}
+
+function addPeriod(): void {
+  const last = draft.value.periods[draft.value.periods.length - 1]
+  const source = COMPANY_SOURCES.find((option) => option !== last?.source) ?? 'by-hand'
+  change('periods', [...draft.value.periods, { source, from: '' }])
+}
+
+function removePeriod(at: number): void {
+  change(
+    'periods',
+    draft.value.periods.filter((_period, where) => where !== at),
+  )
+}
+
+/** The id of a source's first day, which a Change about that source focuses. */
+function periodFieldId(at: number): string {
+  return `company-account-period-${at}`
+}
+
+async function save(): Promise<void> {
+  markTried()
+  kindRefusal.value = null
+  if (Object.values(errors.value).some((error) => error !== null) || typedPeriods.value.periods === null) return
+  const books = companyBooksOf(state)
+  if (books === null) return
+  const [made] = accountsOfDrafts(stored.value, [draft.value])
+  if (made === undefined) return
+  if ('refused' in made) {
+    kindRefusal.value = bookWords.bookProblem(made.refused)
+    return
+  }
+  const before = draft.value.saved === null ? null : (stored.value[draft.value.saved] ?? null)
+  const written = await writes.write(before === null ? words.dialog.added : words.dialog.saved, (unit) => writeAccount(unit, books, before, made.record), {
+    failedTitle: before === null ? words.dialog.notAdded : words.dialog.notSaved,
+  })
+  if (!written) return
+  emit('saved', made.record.slug)
+  open.value = false
+}
+
+async function remove(): Promise<void> {
+  const books = companyBooksOf(state)
+  const before = draft.value.saved === null ? null : (stored.value[draft.value.saved] ?? null)
+  if (books === null || before === null) return
+  if (await writes.write(words.dialog.deleted, (unit) => writeAccount(unit, books, before, null), { key: 'delete', failedTitle: words.dialog.notDeleted })) {
+    emit('saved', null)
+    open.value = false
+  }
+}
+</script>
+
+<template>
+  <AppDialog
+    v-model:open="open"
+    changes
+    :title="draft.saved === null ? words.dialog.addTitle : words.dialog.changeTitle"
+    :description="words.dialog.description"
+    :focus="period === undefined ? undefined : periodFieldId(period)"
+  >
+    <FormGrid id="company-account" as="form" data-testid="company-account-dialog" @submit.prevent="save">
+      <UFormField :label="words.dialog.name" :help="inUse ?? words.dialog.nameHelp" :error="(tried && (errors.account ?? kindRefusal)) || false">
+        <UInput
+          :model-value="draft.account"
+          :disabled="inUse !== null"
+          autocomplete="off"
+          spellcheck="false"
+          class="w-full"
+          data-testid="company-account-name"
+          @update:model-value="change('account', String($event))"
+        />
+      </UFormField>
+      <UFormField :label="words.dialog.label">
+        <UInput :model-value="draft.label" :placeholder="slugInWords(draft.account)" class="w-full" data-testid="company-account-label" @update:model-value="change('label', String($event))" />
+      </UFormField>
+      <UFormField :label="words.dialog.iban" :error="(tried && errors.iban) || false" class="sm:col-span-2">
+        <UInput :model-value="draft.iban" autocomplete="off" spellcheck="false" class="identifier w-full" data-testid="company-account-iban" @update:model-value="change('iban', String($event))" />
+      </UFormField>
+      <UFormField :label="words.dialog.currency" :error="(tried && errors.currency) || false">
+        <CurrencySelect
+          :model-value="draft.currency"
+          :search="words.dialog.findCurrency"
+          :first="[booksCurrency]"
+          :blank-choice="words.dialog.booksCurrency(booksCurrency)"
+          class="w-full"
+          data-testid="company-account-currency"
+          @update:model-value="change('currency', $event)"
+        />
+      </UFormField>
+      <UFormField :label="words.dialog.bank">
+        <BankNameField :model-value="draft.bank" :banks="banks" :iban="draft.iban" data-testid="company-account-bank" @update:model-value="change('bank', $event)" />
+        <NoteLine v-if="sharedBankLine !== null" tone="warning" class="mt-1" data-testid="company-account-shared-bank">{{ sharedBankLine }}</NoteLine>
+      </UFormField>
+      <UFormField :label="words.dialog.rowsFrom" :help="words.dialog.sourcesHelp" :error="(tried && errors.sources) || false" class="sm:col-span-2">
+        <div class="flex flex-col gap-3" data-testid="company-account-sources">
+          <div v-for="(source, at) in draft.periods" :key="at" class="flex flex-col gap-2" role="group" :aria-label="words.dialog.sourceOf(at + 1)">
+            <UFormField v-bind="at === 0 ? {} : { label: words.dialog.sourceOf(at + 1) }">
+              <ChoiceButtons
+                :model-value="source.source"
+                :options="SOURCE_OPTIONS"
+                :label="words.dialog.sourceOf(at + 1)"
+                :data-testid="at === 0 ? 'company-account-rows-from' : 'company-account-source'"
+                @update:model-value="changePeriod(at, { source: $event })"
+              />
+            </UFormField>
+            <UFormField
+              :id="periodFieldId(at)"
+              :label="at === 0 ? words.dialog.firstFrom : words.dialog.startsOn"
+              v-bind="at === 0 ? { help: words.dialog.firstFromHelp } : {}"
+              :error="periodErrors[at] ?? false"
+            >
+              <div class="flex items-center gap-2">
+                <DayField
+                  :model-value="source.from"
+                  class="min-w-0 flex-1"
+                  :data-testid="at === 0 ? 'company-account-starts-on' : 'company-account-source-from'"
+                  @update:model-value="changePeriod(at, { from: $event })"
+                />
+                <UButton
+                  v-if="at > 0"
+                  icon="i-lucide-x"
+                  color="neutral"
+                  variant="ghost"
+                  class="min-h-11 min-w-11 shrink-0 justify-center"
+                  :aria-label="words.dialog.removeSource"
+                  data-testid="company-account-source-remove"
+                  @click="removePeriod(at)"
+                />
+              </div>
+            </UFormField>
+          </div>
+          <UButton :label="words.dialog.addSource" icon="i-lucide-plus" color="neutral" variant="outline" size="sm" class="self-start" data-testid="company-account-source-add" @click="addPeriod" />
+          <SourceHandoverAlert v-if="periodsCheck.warning !== null" :handover="periodsCheck.warning" data-testid="company-account-handover" />
+        </div>
+      </UFormField>
+    </FormGrid>
+    <template #start>
+      <UButton
+        v-if="draft.saved !== null && inUse === null"
+        :label="words.dialog.delete"
+        icon="i-lucide-trash-2"
+        color="error"
+        variant="ghost"
+        :loading="writes.saving('delete')"
+        :disabled="writes.busy.value || writes.refused.value"
+        data-testid="company-account-delete"
+        @click="remove"
+      />
+    </template>
+    <template #end>
+      <UButton :label="words.dialog.cancel" color="neutral" variant="ghost" @click="open = false" />
+      <UButton
+        type="submit"
+        form="company-account"
+        :label="draft.saved === null ? words.dialog.add : periodsCheck.warning !== null ? words.dialog.saveTakingOut : words.dialog.save"
+        :icon="draft.saved === null ? 'i-lucide-plus' : periodsCheck.warning !== null ? 'i-lucide-trash-2' : 'i-lucide-save'"
+        :color="periodsCheck.warning !== null ? 'error' : 'primary'"
+        :loading="writes.saving('save')"
+        :disabled="writes.busy.value || writes.refused.value"
+        data-testid="company-account-save"
+      />
+    </template>
+  </AppDialog>
+</template>

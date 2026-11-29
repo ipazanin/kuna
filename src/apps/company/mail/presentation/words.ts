@@ -1,5 +1,5 @@
 import { en as settingsEn, hr as settingsHr } from '../../settings/domain/words'
-import { en as settingsScreenEn, hr as settingsScreenHr } from '../../settings/presentation/words'
+import { en as accountsEn, hr as accountsHr } from '../../accounts/presentation/words'
 import { withFullStop } from '../../../../shared/text/withFullStop'
 import { language } from '../../../../shared/text/language'
 import { listInWords } from '../../../../shared/text/listInWords'
@@ -39,7 +39,7 @@ export const en = {
     subject: settingsEn.settingLabels.statementsMailSubject,
     subjectHelp: 'The words before the statement number, such as Izvadak.',
     accounts: 'Accounts it fills',
-    accountFrom: (day: string) => `${settingsScreenEn.accounts.columns.startsOn} ${day}`,
+    accountFrom: (day: string) => `${accountsEn.dialog.startsOn} ${day}`,
     noAccount: "No account takes the bank's statements yet.",
     lastSync: 'What the last sync found',
     syncToRead: 'Sync to read what is new.',
@@ -79,7 +79,7 @@ export const hr: Translation<typeof en> = {
     subject: settingsHr.settingLabels.statementsMailSubject,
     subjectHelp: 'Riječi ispred broja izvoda, na primjer Izvadak.',
     accounts: 'Računi koje puni',
-    accountFrom: (day) => `${settingsScreenHr.accounts.columns.startsOn} ${day}`,
+    accountFrom: (day) => `${accountsHr.dialog.startsOn} ${day}`,
     noAccount: 'Nijedan račun još ne uzima izvode banke.',
     lastSync: 'Što je pronašla zadnja sinkronizacija',
     syncToRead: 'Sinkronizirajte da se pročita ono što je novo.',

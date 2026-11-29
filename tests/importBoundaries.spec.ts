@@ -232,6 +232,9 @@ const COMPANY_CLIENT_WRITES = 'src/apps/company/invoicing/application/clientWrit
 /** The invoicing file Company's settings check the invoice terms through. */
 const COMPANY_INVOICE_TERMS = 'src/apps/company/invoicing/domain/invoiceTerms.ts'
 
+/** Settings' check of a currency code and the words that say its faults, which an account's currency takes too. */
+const COMPANY_CURRENCY_CHECK: readonly string[] = ['src/apps/company/settings/domain/settings.ts', 'src/apps/company/settings/domain/words.ts']
+
 /** The one file of Company's chat operations that plans a step through the category writes. */
 const COMPANY_CATEGORY_OPERATIONS = 'src/apps/company/assistant/operations/categoryOperations.ts'
 
@@ -499,6 +502,15 @@ describe('import boundaries', () => {
     expect(
       broken(
         (entry) => !entry.from.startsWith('src/apps/company/settings/') || entry.target === null || !entry.target.startsWith('src/apps/company/invoicing/') || entry.target === COMPANY_INVOICE_TERMS,
+      ),
+    ).toEqual([])
+  })
+
+  it("keeps Company's accounts off Settings, but for the currency check and its words", () => {
+    expect(
+      broken(
+        (entry) =>
+          !entry.from.startsWith('src/apps/company/accounts/') || entry.target === null || !entry.target.startsWith('src/apps/company/settings/') || COMPANY_CURRENCY_CHECK.includes(entry.target),
       ),
     ).toEqual([])
   })

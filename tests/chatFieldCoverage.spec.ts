@@ -160,14 +160,14 @@ const FIELD_SOURCES: readonly FieldSource[] = [
     ],
   },
   {
-    path: 'src/apps/company/settings/application/accountWrites.ts#writeAccounts',
+    path: 'src/apps/company/accounts/application/accountWrites.ts#writeAccount',
     operations: [
       { name: 'add-account', renames: { slug: 'account' } },
       { name: 'change-account', renames: { slug: 'name' } },
     ],
   },
   {
-    path: 'src/apps/company/settings/application/accountWrites.ts#ACCOUNT_WRITES.change',
+    path: 'src/apps/company/accounts/application/accountWrites.ts#ACCOUNT_WRITES.change',
     operations: [{ name: 'change-account', renames: { slug: 'name' } }],
   },
   {

@@ -23,13 +23,14 @@ const spending = {
   startPath: '/spending/start',
 } as unknown as AppContribution
 
-/** The company app as the router reads it: Settings, the Sorting screen its old addresses now open, and its moved addresses. */
+/** The company app as the router reads it: Settings, the Sorting and Accounts screens its old addresses now open, and its moved addresses. */
 const company = {
   id: 'company',
   name: 'Company',
   install: () => Promise.resolve(),
   screens: [
     { path: '/company/sorting', title: 'Sorting', icon: 'i-lucide-tags', component: BLANK },
+    { path: '/company/accounts', title: 'Accounts', icon: 'i-lucide-landmark', component: BLANK },
     { path: '/company/settings', title: 'Settings', icon: 'i-lucide-settings', component: BLANK },
   ],
   moved: COMPANY_MOVED_SCREENS,
@@ -69,7 +70,7 @@ describe("an old link to Spending's labels or rules", () => {
   })
 })
 
-describe("an old link to Company's labels, categories or rules", () => {
+describe("an old link to Company's labels, categories, rules or accounts", () => {
   it('opens the Labels tab of Sorting from the old Labels screen, without the filters Sorting does not read', async () => {
     expect(await landingOf('/company/labels')).toEqual({ path: '/company/sorting', query: { tab: 'labels' }, hash: '' })
     expect(await landingOf('/company/labels?p=l12&cat=fuel&theme=dark')).toEqual({ path: '/company/sorting', query: { theme: 'dark', tab: 'labels' }, hash: '' })
@@ -84,7 +85,11 @@ describe("an old link to Company's labels, categories or rules", () => {
     expect(await landingOf('/company/settings?tab=category-rules&rule=accountant')).toEqual({ path: '/company/sorting', query: { tab: 'rules', rule: 'accountant' }, hash: '' })
   })
 
+  it("opens Accounts from Settings' old Accounts tab, without the tab", async () => {
+    expect(await landingOf('/company/settings?tab=accounts')).toEqual({ path: '/company/accounts', query: {}, hash: '' })
+  })
+
   it("leaves Settings' other tabs where they are", async () => {
-    expect(await landingOf('/company/settings?tab=accounts')).toEqual({ path: '/company/settings', query: { tab: 'accounts' }, hash: '' })
+    expect(await landingOf('/company/settings?tab=assistant')).toEqual({ path: '/company/settings', query: { tab: 'assistant' }, hash: '' })
   })
 })

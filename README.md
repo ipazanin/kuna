@@ -181,7 +181,7 @@ The step never marks, labels or moves a mail. `readStatementMail` in
 and `statements_mail_from` names a sender. Settings, General turns the switch on or off on the Mail card,
 and turning it on asks for `gmail.readonly` in the same tap as Save. While no account takes
 the bank's statements it searches nothing, asks for no Gmail access, and its line says so with a link
-to Settings, Accounts. It asks for `gmail.readonly` alone. The books' own `drive.file` covers the
+to Accounts. It asks for `gmail.readonly` alone. The books' own `drive.file` covers the
 write of a file on Drive, and books kept in this browser need none.
 
 **The window.** The search starts 7 days before the day of the newest statement mail a sync filed or held,
@@ -302,14 +302,14 @@ switcher, keyboard shortcut or bottom bar.
 Each app's menu, with Settings apart at its foot, and the tabs of its Settings, which `tests/readmeMenus.spec.ts` compares
 with the apps. While `owner_pay_module` is on, the d.o.o. pack's screens follow Analysis and its tab comes before Assistant.
 
-| App                  | Menu                                                                   | Settings tabs                            |
-| -------------------- | ---------------------------------------------------------------------- | ---------------------------------------- |
-| Spending             | Overview, Entries, Limits, Sorting, Events, Payees, Analysis, Accounts | General, Bank sync, Receipts, Assistant  |
-| Company              | Overview, Transactions, Sorting, Invoicing, Analysis                   | General, Accounts, Assistant, Books file |
-| Investments          | Overview, Holdings, Transactions, Performance, Tax                     | General, Prices, Checks, Assistant       |
-| Loans                | Overview, Scenarios                                                    | General, Assistant                       |
-| Assets               | Overview                                                               | General, Assistant                       |
-| Company, d.o.o. pack | Owner, Year, Salaries, Trips                                           | Tax rules                                |
+| App                  | Menu                                                                   | Settings tabs                           |
+| -------------------- | ---------------------------------------------------------------------- | --------------------------------------- |
+| Spending             | Overview, Entries, Limits, Sorting, Events, Payees, Analysis, Accounts | General, Bank sync, Receipts, Assistant |
+| Company              | Overview, Accounts, Transactions, Sorting, Invoicing, Analysis         | General, Assistant, Books file          |
+| Investments          | Overview, Holdings, Transactions, Performance, Tax                     | General, Prices, Checks, Assistant      |
+| Loans                | Overview, Scenarios                                                    | General, Assistant                      |
+| Assets               | Overview                                                               | General, Assistant                      |
+| Company, d.o.o. pack | Owner, Year, Salaries, Trips                                           | Tax rules                               |
 
 The Net worth screen at `#/overview` leads with the figure itself: Bank and cash, the Investments value, the
 Assets value and what others owe you, less what you owe. Bank and cash is Spending's part, the open
@@ -487,7 +487,19 @@ in its caption), the typical month three ways, income and costs by month, the ba
 end over the last 12 months and the month so far, and "Every euro earned" as a ring of the last 12
 months with the month so far: each cost bucket and what was kept. A loss keeps nothing, so the ring then splits every euro
 spent and its middle says how much more went out than came in. "Accounts", collapsed, gives each
-account's newest balance.
+account's newest balance, and each opens its page.
+
+**Accounts** at `#/company/accounts` lists every bank account with the balance of its newest row and
+its day, under the cash on hand. The accounts tab's come first in its order, then any account the
+ledger names that the tab does not hold, and closed ones sit in a card of their own. Each opens its
+page at `#/company/account?account=<name>`: the balance, the balance on each of the last 90 days,
+where its rows come from with each source's days and how many rows it brought, and the five rows the
+bank booked last with a link to all of them on Transactions. Add account and Edit open the account
+dialog, which holds every field of the account: the name its ledger rows use, what the screens call
+it, its IBAN, currency and bank, and its sources with their days. A Change on a source opens it at
+that source's day. The dialog checks the account against every other one and writes it alone, with
+the ledger rows a new source takes over in the same write and one Undo. An account ledger rows name
+keeps its name and has no Delete. The old address of Settings' Accounts tab opens Accounts.
 
 **Transactions** has three tabs. Rows is the filtered list of every row behind the figures, To review
 holds the rows that wait for a person, and Import adds a statement, as _Import_ describes. A click on any figure opens Rows with the filters that
@@ -1878,13 +1890,12 @@ Each app has its own Settings, set apart at the foot of its menu, and Kuna has i
 the home.
 
 The company's Settings at `#/company/settings` holds how its books are set up, the law behind the
-figures and where the books are kept, one tab each. Core gives General, Accounts and Assistant, the pack
+figures and where the books are kept, one tab each. Core gives General and Assistant, the pack
 adds Tax rules, and Books file holds the Company books card. The period filters stay out of its address.
 
 | Tab        | What it holds                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | General    | The settings tab as four cards: the workbook (name, currency, number locale, review label, card settlement IBANs and the owner-pay module) open, then the mail (the bank's senders and subject, the accounts its statements fill, each from the day its mail period starts, and what the last mail step found), the company and owner facts, and the bucket labels, collapsed, with one Save under them, which writes only what changed. Then the loan switch and the rows the app could not use, which opens itself while there are any |
-| Accounts   | The accounts tab                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | Assistant  | The company's assistant card, which switches the chat's help on for this app                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | Tax rules  | The law the d.o.o. pack computes with, while `owner_pay_module` is on, as _Ruleset_ describes                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | Books file | Company books, where the company's books are kept, with export, import, the move to Drive and the switch                                                                                                                                                                                                                                                                                                                                                                                                                                 |
@@ -1915,7 +1926,7 @@ Then Privacy, with the privacy notes.
 The tabs are `PageTabs` in `src/shared/ui/`, which any screen with inner tabs uses: the tab is
 `?tab=` in the address and the first tab stays out of it, picking a tab adds a step to the history
 so Back returns to the tab before, and the arrow keys move between tabs without opening them. The
-browser tab reads "Settings, Accounts, Company – Kuna". A strip wider than the screen scrolls inside
+browser tab reads "Settings, Assistant, Company – Kuna". A strip wider than the screen scrolls inside
 itself, with its open tab brought into view and its cut edges faded, and a phone shares its width
 between four tabs or fewer. What every tab follows, such as the filter bar of Analysis, goes in its
 `above` slot, so a phone still finds the Filters button at the end of the tab row. A bar of one tab

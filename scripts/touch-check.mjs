@@ -2072,14 +2072,14 @@ async function checkWidth(session, width) {
     await waitForTitle(page, 'Settings')
     await waitForText(page, 'button', 'Save settings')
     await shoot('settings-general')
-    for (const [label, query, ready] of [['Accounts', 'tab=accounts', 'Save accounts']]) {
+    for (const [label, query, ready] of [['Books file', 'tab=books', 'Import a file']]) {
       const tab = await waitForText(page, '[role="tab"]', label)
       await tab.tap()
       await page.waitForFunction((wanted) => window.location.hash.includes(wanted), {}, query)
       await waitForText(page, 'button', ready)
       await inspect(page, `${width}px settings ${label.toLowerCase()}`)
     }
-    await shoot('settings-accounts')
+    await shoot('settings-books')
   })
 
   await step('settings-tabs-croatian', async () => {
@@ -2088,10 +2088,7 @@ async function checkWidth(session, width) {
     await waitForText(page, 'button', 'Spremi postavke')
     await inspect(page, `${width}px settings general in Croatian`)
     await shoot('settings-general-croatian')
-    for (const [label, query, ready] of [
-      ['Računi u banci', 'tab=accounts', 'Spremi račune'],
-      ['Datoteka', 'tab=books', 'Uvezi datoteku'],
-    ]) {
+    for (const [label, query, ready] of [['Datoteka', 'tab=books', 'Uvezi datoteku']]) {
       const tab = await waitForText(page, '[role="tab"]', label)
       await tab.tap()
       await page.waitForFunction((wanted) => window.location.hash.includes(wanted), {}, query)
@@ -2099,6 +2096,19 @@ async function checkWidth(session, width) {
       await inspect(page, `${width}px settings ${query} in Croatian`)
     }
     await shoot('settings-books-croatian')
+  })
+
+  await step('company-accounts', async () => {
+    await page.goto(`${BASE}?theme=dark&fake=browser#/company/accounts`, { waitUntil: 'networkidle0' })
+    await waitForTitle(page, 'Accounts')
+    const add = await waitForText(page, 'button', 'Add account')
+    await inspect(page, `${width}px accounts`)
+    await shoot('company-accounts')
+    await add.tap()
+    await page.waitForSelector('[data-testid="company-account-dialog"]', { visible: true, timeout: 10_000 })
+    await delay(300)
+    await inspect(page, `${width}px account dialog`)
+    await shoot('company-account-dialog')
   })
 
   await step('year-editors', async () => {

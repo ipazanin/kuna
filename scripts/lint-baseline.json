@@ -51,7 +51,6 @@
     "src/apps/company/rules/presentation/RuleChangeReview.vue",
     "src/apps/company/rules/presentation/RuleCoverage.vue",
     "src/apps/company/rules/presentation/RuleForm.vue",
-    "src/apps/company/settings/presentation/AccountsEditor.vue",
     "src/apps/company/spending/presentation/BreakdownPanel.vue",
     "src/apps/company/spending/presentation/CostByCategory.vue",
     "src/apps/company/spending/presentation/MonthStrip.vue",
@@ -83,7 +82,6 @@
     "src/apps/company/packs/hr-doo/presentation/yearEnd/ComparisonTable.vue",
     "src/apps/company/packs/hr-doo/ruleset/presentation/RuleDetail.vue",
     "src/apps/company/packs/hr-doo/ruleset/presentation/RuleTable.vue",
-    "src/apps/company/settings/presentation/AccountsEditor.vue",
     "src/apps/company/workbook/presentation/FactTabEditor.vue"
   ],
   "formatting": [

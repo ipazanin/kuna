@@ -1,9 +1,11 @@
+import { addDays, daysBetween } from '../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import { isCompleteMonth } from '../../../../shared/calendar/ledgerWindow'
 import type { LedgerWindow } from '../../../../shared/calendar/ledgerWindow'
 import { lastDayOf, monthOf, monthsFrom } from '../../../../shared/calendar/monthKey'
 import type { MonthKey } from '../../../../shared/calendar/monthKey'
 import { sumMoney } from '../../../../shared/money/money'
+import type { Money } from '../../../../shared/money/money'
 import { drillToTransactions, monthPeriod } from '../../filters/domain/drillTarget'
 import type { Figure } from '../../filters/domain/drillTarget'
 import type { Transaction } from '../../workbook/domain/workbook'
@@ -96,6 +98,19 @@ export function balanceSeries(accountTransactions: readonly Transaction[], windo
     }
   })
   return { accounts, months }
+}
+
+/**
+ * The account's closing balance on each day from its first row or `from`, whichever is later, through `to`. A day without rows
+ * carries the balance before it. Empty when the account has no row on or before `to`. The same row rule as `latestBalances`
+ * applies to what to pass.
+ */
+export function dayBalances(accountTransactions: readonly Transaction[], account: string, from: CivilDate, to: CivilDate): readonly Money[] {
+  const rows = rowsByAccount(accountTransactions.filter((transaction) => transaction.account === account)).get(account) ?? []
+  const first = rows[0]
+  if (first === undefined || first.date > to) return []
+  const start = first.date > from ? first.date : from
+  return Array.from({ length: daysBetween(start, to) + 1 }, (_, offset) => closingRowBy(rows, addDays(start, offset))!.balance)
 }
 
 /** Each account's rows in booking order, oldest first. Accounts sorted by name. */

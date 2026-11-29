@@ -1,5 +1,5 @@
 import { en as importsEn, hr as importsHr } from '../../imports/presentation/words'
-import { en as settingsEn, hr as settingsHr } from '../../settings/presentation/words'
+import { en as accountsEn, hr as accountsHr } from '../../accounts/presentation/words'
 import { language } from '../../../../shared/text/language'
 import type { Translation } from '../../../../shared/text/translation'
 
@@ -33,8 +33,8 @@ export const en = {
     invoice: 'Invoice',
     labels: 'Labels',
     name: 'Name',
-    bank: settingsEn.accounts.columns.bank,
-    sources: settingsEn.accounts.columns.rowsFrom,
+    bank: accountsEn.dialog.bank,
+    sources: accountsEn.dialog.rowsFrom,
     recipe: importsEn.panel.recipe,
     attachment: 'File',
     mailedOn: 'Mailed',
@@ -109,8 +109,8 @@ export const hr: Translation<typeof en> = {
     invoice: 'Račun',
     labels: 'Oznake',
     name: 'Naziv',
-    bank: settingsHr.accounts.columns.bank,
-    sources: settingsHr.accounts.columns.rowsFrom,
+    bank: accountsHr.dialog.bank,
+    sources: accountsHr.dialog.rowsFrom,
     recipe: importsHr.panel.recipe,
     attachment: 'Datoteka',
     mailedOn: 'Stiglo poštom',

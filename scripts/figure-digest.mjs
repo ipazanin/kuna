@@ -32,7 +32,7 @@ import { expectedInvoices } from '../src/apps/company/billingPlan/domain/expecte
 import { fillRestOfYear } from '../src/apps/company/billingPlan/domain/fillRestOfYear.ts'
 import { itemStatistics } from '../src/apps/company/billingPlan/domain/itemStatistics.ts'
 import { plannedAgainstInvoiced } from '../src/apps/company/billingPlan/domain/plannedAgainstInvoiced.ts'
-import { balanceSeries, latestBalances } from '../src/apps/company/cash/domain/balances.ts'
+import { balanceSeries, dayBalances, latestBalances } from '../src/apps/company/cash/domain/balances.ts'
 import { DEFAULT_FILTERS, transactionsInPeriod } from '../src/apps/company/filters/domain/filterState.ts'
 import { periodRange } from '../src/shared/calendar/period.ts'
 import { priorEqualPeriod } from '../src/apps/company/filters/domain/periodComparison.ts'
@@ -54,7 +54,7 @@ import { withoutDismissed } from '../src/apps/company/rules/domain/dismissedSugg
 import { categorise } from '../src/apps/company/rules/domain/categorise.ts'
 import { ruleCoverage } from '../src/apps/company/rules/domain/ruleCoverage.ts'
 import { categorisationContextOf } from '../src/apps/company/rules/domain/categorisationContext.ts'
-import { accountUses } from '../src/apps/company/settings/application/accountWrites.ts'
+import { accountUses } from '../src/apps/company/accounts/application/accountWrites.ts'
 import { categoryUses } from '../src/apps/company/categories/application/categoryWrites.ts'
 import { amountLocaleOf, unreadSettingKeys } from '../src/apps/company/settings/domain/settings.ts'
 import { categoryTotals } from '../src/apps/company/spending/domain/categoryTotals.ts'
@@ -113,7 +113,7 @@ import { compareYearEnd } from '../src/apps/company/packs/hr-doo/domain/yearEnd/
 import { yearEndOpenItems } from '../src/apps/company/packs/hr-doo/domain/yearEnd/yearEndOpenItems.ts'
 import { fakeStaffOf } from '../src/apps/company/packs/hr-doo/infrastructure/fake/fakeStaff.ts'
 import { ruleValue } from '../src/apps/company/packs/hr-doo/ruleset/ruleset.ts'
-import { civilDate, parseCivilDate, yearOf } from '../src/shared/calendar/civilDate.ts'
+import { addDays, civilDate, parseCivilDate, yearOf } from '../src/shared/calendar/civilDate.ts'
 import { addMonths, monthOf, monthsFrom, yearOfMonth } from '../src/shared/calendar/monthKey.ts'
 import { setMoneyFormat } from '../src/shared/money/moneyFormat.ts'
 import { paidSoFar, paymentsByYear, splitOfRows } from '../src/apps/loans/bankLoans/domain/loanFigures.ts'
@@ -375,6 +375,7 @@ if (companyAsked) {
   group('overview.averages', averages)
   group('overview.recent-change', () => Object.keys(averages.last3.lines).map((line) => recentChange(averages.last3.lines[line].perMonth, averages.last12.lines[line].perMonth)))
   group('overview.balances', [balances, balanceSeries(cash.transactions, window)])
+  group('accounts.day-balances', () => balances.accounts.map((account) => [account.account, dayBalances(cash.transactions, account.account, addDays(asOf, -89), asOf)]))
   group('overview.runway', () => [runway(balances.cashOnHand, averages.last3), runway(balances.cashOnHand, averages.last12)])
   group('overview.months', months)
   group('overview.headline', () => headline(months))

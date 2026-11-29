@@ -5,7 +5,7 @@
  */
 
 import { en as companyEnglish, hr as companyCroatian } from '../../src/apps/company/words.ts'
-import { en as companySettingsEnglish, hr as companySettingsCroatian } from '../../src/apps/company/settings/presentation/words.ts'
+import { en as companyAccountsEnglish, hr as companyAccountsCroatian } from '../../src/apps/company/accounts/presentation/words.ts'
 import { en as invoicingEnglish, hr as invoicingCroatian } from '../../src/apps/company/invoicing/application/words.ts'
 import { capitalised } from '../../src/shared/text/capitalised.ts'
 import { en as uiEnglish, hr as uiCroatian } from '../../src/shared/ui/words.ts'
@@ -26,6 +26,7 @@ import {
   dismissToasts,
   dropFile,
   elementSays,
+  focusIsIn,
   goTo,
   goToRoute,
   lookAtDialog,
@@ -34,14 +35,15 @@ import {
   pickRowNamed,
   pickedCountIs,
   pressButton,
-  pressLabelled,
   queueRow,
+  scrollIntoDialogView,
   setField,
   shootAt,
   switchSays,
   toast,
   toastMatching,
   undoIn,
+  waitForTextIn,
 } from './flowHelpers.mjs'
 
 /** The row of an editor table whose first field reads `name`. */
@@ -1628,49 +1630,99 @@ export function companyReviewSelectFlowIn(language) {
   }
 }
 
+const ACCOUNT_DIALOG = '[data-testid="company-account-dialog"]'
+
 /**
- * Settings, Accounts: main's list of where its rows come from, mail and then its camt file, and a camt file's day moved earlier
- * over days the mail filled, which warns of the rows saving takes out. Nothing is saved.
+ * Accounts lists main, whose row opens its page. Its card of where its rows come from lists the mail and then its camt file, and the
+ * camt file's Change opens the account dialog at that source's day. Moving that day earlier over days the mail filled warns of the rows
+ * saving takes out, and Save says it takes them out. Nothing is saved.
  */
 export function companyAccountSourcesFlowIn(language) {
+  const words = language === 'en' ? companyAccountsEnglish : companyAccountsCroatian
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     await page.evaluate(() => {
-      window.location.hash = '#/company/settings?tab=accounts'
+      window.location.hash = '#/company/accounts'
     })
-    await page.waitForSelector('[data-testid="accounts-editor"] [data-testid="account-source-from"]', { visible: true, timeout: 10_000 })
-    await shootAt(page, shoot, '[data-testid="account-sources"] .sources', 'company-account-sources')
-    await typeDay(await page.$('[data-testid="account-source-from"]'), '2026-10-01')
-    await page.waitForSelector('[data-testid="account-handover"]', { visible: true, timeout: 5_000 }).catch(() => {
+    await page.waitForSelector('[data-testid="company-accounts-list"]', { visible: true, timeout: 10_000 })
+    await pressSelector(page, press, '[data-testid="company-accounts-list"] a[href*="account=main"]')
+    await page.waitForSelector('[data-testid="company-account-sources-card"]', { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error("main's row on Accounts does not open its page with where its rows come from")
+    })
+    await waitForTextIn(page, '[data-testid="company-account-sources-card"]', words.rowsFrom.providerFile)
+    await shootAt(page, shoot, '[data-testid="company-account-sources-card"]', 'company-account-sources')
+    await pressSelector(page, press, '[data-testid="company-account-sources-card"] [data-testid="change-line"]:nth-child(2) [data-testid="change-edit"]')
+    await page.waitForSelector(ACCOUNT_DIALOG, { visible: true, timeout: 10_000 })
+    await focusIsIn(page, '#company-account-period-1', "the camt file's Change does not focus the day it starts on")
+    await typeDay(await page.$('[data-testid="company-account-source-from"]'), '2026-10-01')
+    await page.waitForSelector('[data-testid="company-account-handover"]', { visible: true, timeout: 5_000 }).catch(() => {
       throw new Error('moving the camt file over days the mail filled warns of no rows')
     })
+    const save = await page.$eval('[data-testid="company-account-save"]', (button) => button.textContent?.trim() ?? '')
+    if (save !== words.dialog.saveTakingOut) throw new Error(`the dialog saves the handover with "${save}"`)
+    await scrollIntoDialogView(page, '[data-testid="company-account-handover"]')
+    await delay(300)
     await inspect?.('the warning of the rows saving the periods takes out')
-    await shootAt(page, shoot, '[data-testid="account-handover"]', 'company-account-handover')
-    await pressLabelled(page, press, 'body', language === 'en' ? companySettingsEnglish.accounts.discard : companySettingsCroatian.accounts.discard)
+    await shoot('company-account-handover')
+    await page.keyboard.press('Escape')
+    await page.waitForSelector(ACCOUNT_DIALOG, { hidden: true, timeout: 5_000 })
   }
 }
 
 /**
- * Settings, Accounts: a new account given a Croatian IBAN offers the bank its bank code names first in the Bank field, marked as from the
- * IBAN. Nothing is saved.
+ * On main's page, Edit opens the account dialog with every field of the account, and a new name to show it as is saved with Undo. The
+ * page then goes by the new name, and Undo puts the old one back.
+ */
+export function companyAccountEditFlowIn(language) {
+  const words = language === 'en' ? companyAccountsEnglish : companyAccountsCroatian
+  return async (page, { press, shoot: shootAs, inspect }) => {
+    const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
+    await page.evaluate(() => {
+      window.location.hash = '#/company/account?account=main'
+    })
+    await pressSelector(page, press, '[data-testid="company-account-edit"]')
+    await page.waitForSelector(ACCOUNT_DIALOG, { visible: true, timeout: 10_000 })
+    for (const field of ['name', 'label', 'iban', 'currency', 'bank', 'rows-from', 'starts-on', 'source', 'source-from']) {
+      if ((await page.$(`[data-testid="company-account-${field}"]`)) === null) throw new Error(`the account dialog has no ${field} field`)
+    }
+    await inspect?.('the account dialog with every field of the account')
+    await shoot('company-account-dialog')
+    const label = await page.$('[data-testid="company-account-label"] input, input[data-testid="company-account-label"]')
+    await setField(label, 'Operating')
+    await pressSelector(page, press, '[data-testid="company-account-save"]')
+    await toast(page, words.dialog.saved)
+    await page
+      .waitForFunction(() => document.querySelector('[data-testid="screen-title"]')?.textContent?.trim() === 'Operating', { timeout: 5_000 })
+      .catch(() => {
+        throw new Error('the account page does not go by the name saved to show it as')
+      })
+    await undoIn(page, press, SCREEN_WORDS[language])
+    await page
+      .waitForFunction(() => document.querySelector('[data-testid="screen-title"]')?.textContent?.trim() === 'Main', { timeout: 5_000 })
+      .catch(() => {
+        throw new Error('Undo does not put the account page back to its old name')
+      })
+    await dismissToasts(page)
+  }
+}
+
+/**
+ * On Accounts, Add account opens the account dialog, and a Croatian IBAN offers the bank its bank code names first in the Bank field,
+ * marked as from the IBAN. Nothing is saved.
  */
 export function companyAccountBankFromIbanFlowIn(language) {
-  const settingsWords = language === 'en' ? companySettingsEnglish : companySettingsCroatian
   const ui = language === 'en' ? uiEnglish : uiCroatian
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     await page.evaluate(() => {
-      window.location.hash = '#/company/settings?tab=accounts'
+      window.location.hash = '#/company/accounts'
     })
-    await page.waitForSelector('[data-testid="accounts-editor"]', { visible: true, timeout: 10_000 })
-    await pressLabelled(page, press, 'body', settingsWords.accounts.add)
-    const rows = await page.$$('[data-testid="account-row"]')
-    const added = rows[rows.length - 1]
-    const iban = await added.$(`input[aria-label="${settingsWords.accounts.columns.iban}"]`)
-    await iban.evaluate((input) => input.scrollIntoView({ block: 'center', inline: 'nearest' }))
+    await pressSelector(page, press, '[data-testid="company-add-account"]')
+    await page.waitForSelector(ACCOUNT_DIALOG, { visible: true, timeout: 10_000 })
+    const iban = await page.$('[data-testid="company-account-iban"] input, input[data-testid="company-account-iban"]')
     await press(iban)
     await page.keyboard.type('HR12 1001 0051 8630 0016 0')
-    const bank = await added.$('[data-testid="account-bank"] input, input[data-testid="account-bank"]')
+    const bank = await page.$('[data-testid="company-account-bank"] input, input[data-testid="company-account-bank"]')
     await bank.evaluate((input) => input.scrollIntoView({ block: 'center', inline: 'nearest' }))
     await press(bank)
     const offered = await page
@@ -1683,7 +1735,9 @@ export function companyAccountBankFromIbanFlowIn(language) {
     await inspect?.("the bank field offering the bank the IBAN's bank code names")
     await shoot('company-account-bank-from-iban')
     await page.keyboard.press('Escape')
-    await pressLabelled(page, press, 'body', settingsWords.accounts.discard)
+    await delay(200)
+    await page.keyboard.press('Escape')
+    await page.waitForSelector(ACCOUNT_DIALOG, { hidden: true, timeout: 5_000 })
   }
 }
 

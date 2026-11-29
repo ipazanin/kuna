@@ -4,7 +4,7 @@
  * under a name. A failure throws with what was missing.
  */
 
-import { en as companySettingsEnglish, hr as companySettingsCroatian } from '../../src/apps/company/settings/presentation/words.ts'
+import { en as companyAccountsEnglish, hr as companyAccountsCroatian } from '../../src/apps/company/accounts/presentation/words.ts'
 import { en as mailEnglish, hr as mailCroatian } from '../../src/apps/company/mail/presentation/words.ts'
 import { en as writesEnglish, hr as writesCroatian } from '../../src/shared/storage/presentation/words.ts'
 import { delay, pressSelector } from './pressing.mjs'
@@ -31,7 +31,6 @@ import {
   openKunaSettings,
   pageSays,
   pressButton,
-  pressLabelled,
   savingControl,
   scrollToTop,
   setField,
@@ -150,12 +149,12 @@ export async function heldStatementFlow(page, { press, shoot, inspect }) {
       throw new Error('the held statement still offers its account after it was filed')
     })
   await page.evaluate(() => {
-    window.location.hash = '#/company/settings?tab=accounts'
+    window.location.hash = '#/company/accounts'
   })
   await page
-    .waitForFunction(() => [...document.querySelectorAll('input')].some((input) => input.value === 'second'), { timeout: 10_000 })
+    .waitForFunction(() => document.querySelector('[data-testid="company-accounts-list"] a[href*="account=second"]') !== null, { timeout: 10_000 })
     .catch(() => {
-      throw new Error('Settings, Accounts does not list the account the import added')
+      throw new Error('Accounts does not list the account the import added')
     })
 }
 
@@ -653,26 +652,22 @@ export function mailSaveAsksFlowIn(language) {
 export const mailSaveAsksFlow = mailSaveAsksFlowIn('en')
 
 /**
- * With no account taking the bank's statements, the mail card's Accounts it fills says so and links to the Accounts tab, and the
- * mail step asks for no Gmail access and links there too.
+ * With no account taking the bank's statements, the mail card's Accounts it fills says so and links to Accounts, and the
+ * mail step asks for no Gmail access and links there too. Main stops taking the mail in its account dialog.
  */
 export function mailNoAccountFlowIn(language) {
-  const settingsWords = language === 'en' ? companySettingsEnglish : companySettingsCroatian
+  const accountWords = language === 'en' ? companyAccountsEnglish : companyAccountsCroatian
   const mailWords = language === 'en' ? mailEnglish : mailCroatian
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     await page.evaluate(() => {
-      window.location.hash = '#/company/settings?tab=accounts'
+      window.location.hash = '#/company/account?account=main'
     })
-    await page.waitForSelector('[data-testid="accounts-editor"]', { visible: true, timeout: 10_000 })
-    const byBank = await page.waitForFunction(
-      (wanted) => [...document.querySelectorAll('[data-testid="account-rows-from"]')].find((select) => select.textContent?.includes(wanted)) ?? null,
-      { timeout: 5_000 },
-      settingsWords.accounts.rowsFrom.mail,
-    )
-    await choose(page, press, byBank.asElement(), settingsWords.accounts.rowsFrom.byHand)
-    await pressLabelled(page, press, 'body', settingsWords.accounts.save)
-    await toast(page, settingsWords.accounts.saved)
+    await pressSelector(page, press, '[data-testid="company-account-edit"]')
+    await page.waitForSelector('[data-testid="company-account-dialog"]', { visible: true, timeout: 10_000 })
+    await pressSelector(page, press, '[data-testid="company-account-rows-from"] [data-value="by-hand"]')
+    await pressSelector(page, press, '[data-testid="company-account-save"]')
+    await toast(page, accountWords.dialog.saved)
     await dismissToasts(page)
     await page.evaluate(() => {
       window.location.hash = '#/company/settings#mail'

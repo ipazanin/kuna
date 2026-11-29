@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
 import { exportReminderDue } from '../src/shared/storage/domain/exportReminder'
-import { accountDraftErrors as accountDraftErrorsFacts, accountsOfDrafts } from '../src/apps/company/settings/domain/accountDrafts'
-import { en as accountEditorWords } from '../src/apps/company/settings/presentation/words'
-import type { AccountDraft } from '../src/apps/company/settings/domain/accountDrafts'
+import { accountDraftErrors as accountDraftErrorsFacts, accountsOfDrafts } from '../src/apps/company/accounts/domain/accountDrafts'
+import { en as accountEditorWords } from '../src/apps/company/accounts/presentation/words'
+import type { AccountDraft } from '../src/apps/company/accounts/domain/accountDrafts'
 import { categoriesOfDrafts, categoryDraftErrors as categoryDraftErrorsFacts } from '../src/apps/company/categories/domain/categoryDrafts'
 import { draftErrorsInWords } from '../src/apps/company/workbook/domain/recordDrafts'
 import { en as categoryEditorWords } from '../src/apps/company/categories/presentation/words'

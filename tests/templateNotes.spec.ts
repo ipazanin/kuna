@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { en as accountWords } from '../src/apps/company/accounts/presentation/words'
 import { en as analysisWords } from '../src/apps/company/analysis/presentation/words'
 import { en as categoryWords } from '../src/apps/company/categories/presentation/words'
 import { en as invoicingWords } from '../src/apps/company/invoicing/presentation/words'
@@ -23,7 +24,7 @@ const SCREEN_NAMES = [
   analysisWords.title,
   settingsWords.title,
   settingsWords.tabNames.general,
-  settingsWords.tabNames.accounts,
+  accountWords.title,
   settingsWords.tabNames.assistant,
   settingsWords.booksFile,
 ]

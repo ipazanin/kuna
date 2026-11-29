@@ -52,7 +52,7 @@ async function pressTab(page, press, label) {
 /**
  * On the company's Settings: two tabs picked in turn, each in the address and the browser title, then Back twice
  * through them to the default tab, which stays out of the address. Last, a fresh load of a link
- * to the last tab must show that tab inside the strip, which a phone scrolls for its five tabs.
+ * to the last tab must show that tab inside the strip.
  */
 export function pageTabsFlowIn(language) {
   const { company, settings } = TAB_WORDS[language]
@@ -61,14 +61,14 @@ export function pageTabsFlowIn(language) {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     await until(page, (state) => state.name === settings.tabs, 'the tab strip has no accessible name')
 
-    await pressTab(page, press, settings.tabNames.accounts)
-    await until(page, (state) => state.hash.includes('tab=accounts') && state.open?.startsWith(settings.tabNames.accounts), 'Accounts did not open with tab=accounts in the address')
     await pressTab(page, press, settings.tabNames.assistant)
-    await until(page, (state) => state.hash.includes('tab=assistant') && state.title === titleOf(settings.tabNames.assistant), 'Assistant did not reach the address and the browser title')
-    await shoot('page-tabs-assistant')
+    await until(page, (state) => state.hash.includes('tab=assistant') && state.open?.startsWith(settings.tabNames.assistant), 'Assistant did not open with tab=assistant in the address')
+    await pressTab(page, press, settings.booksFile)
+    await until(page, (state) => state.hash.includes('tab=books') && state.title === titleOf(settings.booksFile), 'Books file did not reach the address and the browser title')
+    await shoot('page-tabs-books')
 
     await page.evaluate(() => history.back())
-    await until(page, (state) => state.hash.includes('tab=accounts') && state.open?.startsWith(settings.tabNames.accounts), 'Back did not return to Accounts')
+    await until(page, (state) => state.hash.includes('tab=assistant') && state.open?.startsWith(settings.tabNames.assistant), 'Back did not return to Assistant')
     await page.evaluate(() => history.back())
     await until(
       page,

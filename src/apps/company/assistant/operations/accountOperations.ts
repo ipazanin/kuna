@@ -1,11 +1,11 @@
 import { fieldsOf, madeOrRefused, textOrKept } from './companyCard'
 import type { CompanyCard, CompanyOperationSet } from './companyCard'
-import { accountUses, writeAccounts } from '../../settings/application/accountWrites'
-import { words as settingsWords } from '../../settings/presentation/words'
+import { accountUses, writeAccount } from '../../accounts/application/accountWrites'
+import { words as accountWords } from '../../accounts/presentation/words'
 import { words as bookWords } from '../../workbook/application/words'
 import { draftErrorsInWords } from '../../workbook/domain/recordDrafts'
-import { NEW_ACCOUNT_DRAFT, accountDraftErrors, accountDraftsOf, accountsOfDrafts } from '../../settings/domain/accountDrafts'
-import type { AccountDraft } from '../../settings/domain/accountDrafts'
+import { NEW_ACCOUNT_DRAFT, accountDraftErrors, accountDraftsOf, accountsOfDrafts } from '../../accounts/domain/accountDrafts'
+import type { AccountDraft } from '../../accounts/domain/accountDrafts'
 import { ACCOUNT_RECORDS } from '../../workbook/domain/coreKinds'
 import { recordsOfKindIn } from '../../workbook/domain/readWorkbook'
 import { COMPANY_SOURCES } from '../../workbook/domain/workbook'
@@ -18,6 +18,7 @@ import { StepRefused } from '../../../../shared/app/proposedWrites'
 import { storedOf } from '../../../../shared/storage/domain/recordsRead'
 import type { StoredRecord } from '../../../../shared/storage/domain/recordsRead'
 import type { CompanyBookProblem } from '../../workbook/domain/companyBookProblem'
+import type { AccountRecord } from '../../workbook/domain/accountsReading'
 
 const ACCOUNT = ACCOUNT_RECORDS.name
 
@@ -29,7 +30,7 @@ const ROWS_FROM_ABOUT =
 const OPERATIONS: readonly AssistantOperation[] = [
   {
     name: 'add-account',
-    about: `A new bank account as Settings, Accounts adds it: a short name in lower case with hyphens, a name on screen, its IBAN, its currency or "" for the books' own, and the bank that keeps it or "". ${ROWS_FROM_ABOUT} ${BANK_ABOUT}`,
+    about: `A new bank account as Accounts adds it: a short name in lower case with hyphens, a name on screen, its IBAN, its currency or "" for the books' own, and the bank that keeps it or "". ${ROWS_FROM_ABOUT} ${BANK_ABOUT}`,
     input: inputOf({ account: TEXT, label: TEXT, iban: TEXT, currency: TEXT, bank: TEXT, sources: TEXT_OR_NULL }),
     refs: {},
     creates: ACCOUNT,
@@ -38,7 +39,7 @@ const OPERATIONS: readonly AssistantOperation[] = [
   },
   {
     name: 'change-account',
-    about: `Changes an account's short name, name on screen, IBAN, currency, bank or where its rows come from. An account ledger rows name keeps its short name and IBAN. Null leaves a field as it is. ${ROWS_FROM_ABOUT} The rows another source brought on the days a change gives away go, with what the card lists, as Settings, Accounts takes them out, and the new source brings its own. Undo puts them back until it does. ${BANK_ABOUT}`,
+    about: `Changes an account's short name, name on screen, IBAN, currency, bank or where its rows come from. An account ledger rows name keeps its short name and IBAN. Null leaves a field as it is. ${ROWS_FROM_ABOUT} The rows another source brought on the days a change gives away go, with what the card lists, as the account dialog takes them out, and the new source brings its own. Undo puts them back until it does. ${BANK_ABOUT}`,
     input: inputOf({
       account: TEXT,
       name: TEXT_OR_NULL,
@@ -64,18 +65,20 @@ const OPERATIONS: readonly AssistantOperation[] = [
   },
 ]
 
-/** Saves the accounts as Settings, Accounts saves its editor's rows, after its checks, with the rows a handover takes out. */
-function saveAccounts(card: CompanyCard, edit: (drafts: readonly AccountDraft[]) => readonly AccountDraft[]): void {
+/** The accounts as stored, refused ones included, with the drafts the account dialog would open them as. */
+function accountsOnFile(card: CompanyCard): { readonly stored: readonly StoredRecord<AccountRecord, CompanyBookProblem>[]; readonly drafts: readonly AccountDraft[] } {
+  const stored = storedOf(card.records().accounts)
+  return { stored, drafts: accountDraftsOf(stored, card.workbook.accounts) }
+}
+
+/** Saves the draft at `at` as the account dialog saves it, after its checks against every account, with the rows a handover takes out. */
+function saveAccount(card: CompanyCard, stored: readonly StoredRecord<AccountRecord, CompanyBookProblem>[], drafts: readonly AccountDraft[], at: number): void {
   const records = card.records()
-  const stored: readonly StoredRecord<unknown, CompanyBookProblem>[] = storedOf(records.accounts)
-  const drafts = edit(accountDraftsOf(stored, card.workbook.accounts))
   const used = new Set(accountUses((kind) => recordsOfKindIn(records, kind)).keys())
-  writeAccounts(
-    card.unit,
-    { records, workbook: card.workbook },
-    storedOf(records.accounts),
-    madeOrRefused(draftErrorsInWords(accountDraftErrors(drafts, used), settingsWords.accountField), accountsOfDrafts(stored, drafts), bookWords.bookProblem),
-  )
+  const errors = draftErrorsInWords(accountDraftErrors(drafts, used), accountWords.accountField)
+  const draft = drafts[at]!
+  const [made] = madeOrRefused(new Map([...errors].filter(([index]) => index === at)), accountsOfDrafts(stored, [draft]), bookWords.bookProblem)
+  writeAccount(card.unit, { records, workbook: card.workbook }, draft.saved === null ? null : (stored[draft.saved] ?? null), made!.record)
 }
 
 function accountAt(drafts: readonly AccountDraft[], slug: string): number {
@@ -84,7 +87,7 @@ function accountAt(drafts: readonly AccountDraft[], slug: string): number {
   return at
 }
 
-/** The periods a step lists, as the accounts editor would hold them, or `kept` on null. */
+/** The periods a step lists, as the account dialog would hold them, or `kept` on null. */
 function sourcesField(text: string | null, kept: AccountDraft['periods']): AccountDraft['periods'] {
   if (text === null) return kept
   const periods = periodsOfText(text, COMPANY_SOURCES, parseCivilDate, 'may-have-day')
@@ -97,33 +100,45 @@ function addAccount(card: CompanyCard, step: ProposalStep): void {
   const field = fieldsOf(step)
   const slug = String(field['account']).trim().toLowerCase()
   const periods = sourcesField(field['sources'] ?? null, NEW_ACCOUNT_DRAFT.periods)
-  saveAccounts(card, (drafts) => [...drafts, { ...NEW_ACCOUNT_DRAFT, account: slug, label: field['label']!, iban: field['iban']!, currency: field['currency']!, bank: field['bank']!, periods }])
+  const { stored, drafts } = accountsOnFile(card)
+  saveAccount(
+    card,
+    stored,
+    [...drafts, { ...NEW_ACCOUNT_DRAFT, account: slug, label: field['label']!, iban: field['iban']!, currency: field['currency']!, bank: field['bank']!, periods }],
+    drafts.length,
+  )
   card.made(step.as, slug)
 }
 
 function changeAccount(card: CompanyCard, step: ProposalStep): void {
   const field = fieldsOf(step)
   const slug = card.idOf(field['account']).toLowerCase()
-  saveAccounts(card, (drafts) => {
-    const at = accountAt(drafts, slug)
-    const before = drafts[at]!
-    const after: AccountDraft = {
-      ...before,
-      account: textOrKept(field['name'], before.account),
-      label: textOrKept(field['label'], before.label),
-      iban: textOrKept(field['iban'], before.iban),
-      currency: textOrKept(field['currency'], before.currency),
-      bank: textOrKept(field['bank'], before.bank),
-      periods: sourcesField(field['sources'] ?? null, before.periods),
-    }
-    return drafts.map((draft, place) => (place === at ? after : draft))
-  })
+  const { stored, drafts } = accountsOnFile(card)
+  const at = accountAt(drafts, slug)
+  const before = drafts[at]!
+  const after: AccountDraft = {
+    ...before,
+    account: textOrKept(field['name'], before.account),
+    label: textOrKept(field['label'], before.label),
+    iban: textOrKept(field['iban'], before.iban),
+    currency: textOrKept(field['currency'], before.currency),
+    bank: textOrKept(field['bank'], before.bank),
+    periods: sourcesField(field['sources'] ?? null, before.periods),
+  }
+  saveAccount(
+    card,
+    stored,
+    drafts.map((draft, place) => (place === at ? after : draft)),
+    at,
+  )
 }
 
 function deleteAccount(card: CompanyCard, step: ProposalStep): void {
   const slug = card.idOf(fieldsOf(step)['account']).toLowerCase()
   if (accountUses((kind) => recordsOfKindIn(card.records(), kind)).has(slug)) throw new StepRefused('Ledger rows name that account, so it stays.')
-  saveAccounts(card, (drafts) => drafts.filter((_, place) => place !== accountAt(drafts, slug)))
+  const { stored, drafts } = accountsOnFile(card)
+  const { saved } = drafts[accountAt(drafts, slug)]!
+  writeAccount(card.unit, { records: card.records(), workbook: card.workbook }, saved === null ? null : (stored[saved] ?? null), null)
 }
 
 const PLANS: Readonly<Record<string, (card: CompanyCard, step: ProposalStep) => void>> = {
@@ -132,7 +147,7 @@ const PLANS: Readonly<Record<string, (card: CompanyCard, step: ProposalStep) => 
   'delete-account': deleteAccount,
 }
 
-/** What the chat can do to Company's bank accounts, through Settings, Accounts' own drafts and writes. */
+/** What the chat can do to Company's bank accounts, through the account dialog's own drafts and writes. */
 export const ACCOUNT_OPERATIONS: CompanyOperationSet = {
   operations: OPERATIONS,
   planStep: (card, step) => PLANS[step.operation]!(card, step),

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import type { RouteLocationRaw } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 
 import { useFilters } from '../../filters/application/filterStore'
@@ -24,13 +25,21 @@ import RecordRow from '../../../../shared/ui/RecordRow.vue'
  * The five rows the bank booked last on the accounts in view, each opening its row on Transactions, with a link to all of them. The card
  * spans its row, so from 42rem, the room a 1024 px window leaves beside the sidebar, it is a table with the columns of Transactions.
  */
-const props = defineProps<{
-  /** Every row of the accounts in view, as the bank booked it. */
-  booked: readonly Transaction[]
-  /** The rows as Transactions lists them, split and shared rows as their parts. */
-  counted: readonly Transaction[]
-  names: DisplayNames
-}>()
+const props = withDefaults(
+  defineProps<{
+    /** Every row of the accounts in view, as the bank booked it. */
+    booked: readonly Transaction[]
+    /** The rows as Transactions lists them, split and shared rows as their parts. */
+    counted: readonly Transaction[]
+    names: DisplayNames
+    subtitle?: string
+    /** The link to all the rows, and its words. Transactions with its filters otherwise. */
+    all?: { readonly to: RouteLocationRaw | null; readonly label: string }
+    /** False on the rows of one account, which needs no account column. */
+    showAccount?: boolean
+  }>(),
+  { subtitle: words.latest.subtitle, all: () => ({ to: '/company/transactions', label: words.latest.allRows }), showAccount: true },
+)
 
 const SHOWN = 5
 
@@ -47,7 +56,7 @@ const lines = computed(() =>
       row,
       ...shown,
       title: row.counterparty || transactionWords.noCounterparty,
-      caption: [shown.day, shown.account, shown.category].join(' · '),
+      caption: (props.showAccount ? [shown.day, shown.account, shown.category] : [shown.day, shown.category]).join(' · '),
       to: listed === null ? null : drillLocation(rowDrill(listed)),
     }
   }),
@@ -55,14 +64,14 @@ const lines = computed(() =>
 </script>
 
 <template>
-  <AppCard v-if="lines.length > 0" :title="words.latest.title" :subtitle="words.latest.subtitle" data-testid="company-latest">
+  <AppCard v-if="lines.length > 0" :title="words.latest.title" :subtitle="subtitle" data-testid="company-latest">
     <FigureTable v-if="table" class="mt-2 px-1 sm:px-2" :label="words.latest.title">
       <thead>
         <tr>
           <th scope="col" class="text-start">{{ transactionWords.columns.date }}</th>
           <th scope="col" class="text-start">{{ transactionWords.columns.counterparty }}</th>
           <th scope="col" class="text-start">{{ transactionWords.columns.category }}</th>
-          <th scope="col" class="text-start">{{ transactionWords.columns.account }}</th>
+          <th v-if="showAccount" scope="col" class="text-start">{{ transactionWords.columns.account }}</th>
           <th scope="col" class="text-end">{{ transactionWords.columns.amount }}</th>
         </tr>
       </thead>
@@ -73,7 +82,7 @@ const lines = computed(() =>
             <DrillLink :to="line.to" class="text-highlighted" data-testid="company-latest-row">{{ line.title }}</DrillLink>
           </th>
           <td class="cell-wraps align-top text-toned">{{ line.category }}</td>
-          <td class="cell-wraps align-top text-toned">{{ line.account }}</td>
+          <td v-if="showAccount" class="cell-wraps align-top text-toned">{{ line.account }}</td>
           <td class="text-end align-top"><MoneyText :cents="line.row.amount" tone="flow" /></td>
         </RecordRow>
       </tbody>
@@ -88,8 +97,8 @@ const lines = computed(() =>
         </ListRow>
       </li>
     </ul>
-    <div class="px-4 pb-4 sm:px-5">
-      <UButton to="/company/transactions" :label="words.latest.allRows" trailing-icon="i-lucide-arrow-right" color="neutral" variant="link" class="px-0" data-testid="company-latest-all" />
+    <div v-if="all.to !== null" class="px-4 pb-4 sm:px-5">
+      <UButton :to="all.to" :label="all.label" trailing-icon="i-lucide-arrow-right" color="neutral" variant="link" class="px-0" data-testid="company-latest-all" />
     </div>
   </AppCard>
 </template>

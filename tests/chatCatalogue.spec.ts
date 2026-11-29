@@ -75,6 +75,8 @@ const APPS: readonly CatalogueApp[] = [
   appOf('company', COMPANY, [
     '/company',
     '/company/transactions',
+    '/company/accounts',
+    '/company/account',
     '/company/sorting',
     '/company/invoicing',
     '/company/analysis',
@@ -316,6 +318,8 @@ describe('the catalogue', () => {
     const owners: Readonly<Record<string, string>> = {
       '/company/settings': 'src/apps/company/settings/presentation',
       '/company/sorting': 'src/apps/company/sorting/presentation',
+      '/company/accounts': 'src/apps/company/accounts/presentation',
+      '/company/account': 'src/apps/company/accounts/presentation',
       '/company/transactions': 'src/apps/company/transactions/presentation',
       '/company/invoicing': 'src/apps/company/invoicing/presentation',
       '/company/analysis': 'src/apps/company/analysis/presentation',

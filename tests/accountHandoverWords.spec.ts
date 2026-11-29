@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { sourceHandover as companyHandover } from '../src/apps/company/settings/domain/sourceHandover'
-import { handoverWords as companyWords } from '../src/apps/company/settings/presentation/sourceHandoverWords'
+import { sourceHandover as companyHandover } from '../src/apps/company/accounts/domain/sourceHandover'
+import { handoverWords as companyWords } from '../src/apps/company/accounts/presentation/sourceHandoverWords'
 import { sourceHandover as investmentHandover, landingRecords } from '../src/apps/investments/imports/domain/accountIntake'
 import { handoverWords as investmentWords } from '../src/apps/investments/settings/presentation/sourceHandoverWords'
 import { BY_HAND_SOURCES } from '../src/apps/investments/workbook/domain/investmentAccount'

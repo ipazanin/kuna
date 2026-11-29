@@ -8,7 +8,7 @@ import { INVOICE_WRITES } from '../src/apps/company/receivables/application/invo
 import { DISMISSAL_WRITES } from '../src/apps/company/rules/application/dismissalWrites'
 import { RULE_WRITES } from '../src/apps/company/rules/application/ruleWrites'
 import { SETTING_WRITES } from '../src/apps/company/settings/application/settingWrites'
-import { ACCOUNT_WRITES } from '../src/apps/company/settings/application/accountWrites'
+import { ACCOUNT_WRITES } from '../src/apps/company/accounts/application/accountWrites'
 import { CLIENT_WRITES } from '../src/apps/company/invoicing/application/clientWrites'
 import { CATEGORY_WRITES } from '../src/apps/company/categories/application/categoryWrites'
 import { SPLIT_WRITES } from '../src/apps/company/transactions/application/splitWrites'

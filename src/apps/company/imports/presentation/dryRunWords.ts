@@ -22,8 +22,8 @@ export const en = {
   intake: {
     otherSource: (account: string, day: CivilDate, source: CompanySource, origin: RowOrigin) =>
       origin === 'automation'
-        ? `${account} takes its rows of ${dayLabel(day)} ${SOURCE_EN[source]}, so the sync leaves this statement to you. Import its file on Import, or give those days to the bank's statement mail in Settings, Accounts.`
-        : `${account} takes its rows of ${dayLabel(day)} ${SOURCE_EN[source]}, so ${origin === 'provider-file' ? 'a camt file you bring' : 'a sheet or a copied statement'} does not go on it. Nothing of it is written. Settings, Accounts says which source takes which days.`,
+        ? `${account} takes its rows of ${dayLabel(day)} ${SOURCE_EN[source]}, so the sync leaves this statement to you. Import its file on Import, or give those days to the bank's statement mail on Accounts.`
+        : `${account} takes its rows of ${dayLabel(day)} ${SOURCE_EN[source]}, so ${origin === 'provider-file' ? 'a camt file you bring' : 'a sheet or a copied statement'} does not go on it. Nothing of it is written. Accounts says which source takes which days.`,
     beforeStart: (account: string, startsOn: CivilDate, first: CivilDate) =>
       `It starts on ${dayLabel(first)}, before ${dayLabel(startsOn)}, the first day ${account} takes rows on, so nothing of it is written.`,
   },
@@ -71,8 +71,8 @@ export const hr: Translation<typeof en> = {
   intake: {
     otherSource: (account, day, source, origin) =>
       origin === 'automation'
-        ? `Račun „${account}” stavke za ${dayLabel(day)} dobiva ${SOURCE_HR[source]}, pa sinkronizacija ovaj izvod ostavlja vama. Uvezite njegovu datoteku u Uvozu ili u Postavkama, Računi, dajte te dane pošti banke s izvodima.`
-        : `Račun „${account}” stavke za ${dayLabel(day)} dobiva ${SOURCE_HR[source]}, pa ${origin === 'provider-file' ? 'camt datoteka koju donesete ne ide' : 'tablica ili prepisani izvod ne idu'} na njega. Ništa se ne upisuje. Postavke, Računi kažu koji izvor puni koje dane.`,
+        ? `Račun „${account}” stavke za ${dayLabel(day)} dobiva ${SOURCE_HR[source]}, pa sinkronizacija ovaj izvod ostavlja vama. Uvezite njegovu datoteku u Uvozu ili pod Računi u banci dajte te dane pošti banke s izvodima.`
+        : `Račun „${account}” stavke za ${dayLabel(day)} dobiva ${SOURCE_HR[source]}, pa ${origin === 'provider-file' ? 'camt datoteka koju donesete ne ide' : 'tablica ili prepisani izvod ne idu'} na njega. Ništa se ne upisuje. Računi u banci kažu koji izvor puni koje dane.`,
     beforeStart: (account, startsOn, first) => `Počinje ${dayLabel(first)}, prije ${dayLabel(startsOn)}, prvog dana od kojega račun „${account}” prima stavke, pa se ništa ne upisuje.`,
   },
   dryRun: {

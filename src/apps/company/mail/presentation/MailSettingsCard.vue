@@ -18,6 +18,7 @@ import { displayNamesOf } from '../../workbook/domain/displayName'
 import { mailAddressesOf } from '../../../../shared/mail/domain/mailSource'
 import StatementMailList from './StatementMailList.vue'
 import { ACCOUNTS_LINK, useMailSync } from './useMailSync'
+import { accountLink } from '../../accounts/presentation/accountLinks'
 import { words } from './words'
 
 /**
@@ -111,7 +112,7 @@ function updateSenders(text: string): void {
         <h3 class="type-card-title">{{ words.card.accounts }}</h3>
         <ul v-if="filled.length > 0" class="row-list flex flex-col">
           <li v-for="account in filled" :key="account.slug" class="border-t border-default first:border-t-0">
-            <ListRow :to="ACCOUNTS_LINK.to" flush :title="account.name">
+            <ListRow :to="accountLink(account.slug)" flush :title="account.name">
               <template #caption>
                 <CutText class="block">{{ account.caption }}</CutText>
               </template>

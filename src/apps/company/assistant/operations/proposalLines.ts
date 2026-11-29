@@ -9,7 +9,7 @@ import type { PackOperations } from '../companyAssistant'
 import { ownerShareText } from '../../owner-share/domain/ownerShare'
 import { classSharesDay, installedPack } from '../../packs/packContribution'
 import { vatTreatmentLabel } from '../../categories/presentation/words'
-import { sourcesInWords } from '../../settings/presentation/sourcesInWords'
+import { sourcesInWords } from '../../accounts/presentation/sourcesInWords'
 import { TABLE_RECIPE_FIELDS } from '../../imports/domain/tableRecipes'
 import { words as importWords } from '../../imports/presentation/words'
 import { statementInWords } from '../../imports/presentation/statementInWords'
@@ -108,7 +108,7 @@ function ruleInWords(row: RuleTabRow, workbook: Workbook, ruleLabels: RuleLabelI
 
 /**
  * A value as a person reads it on screen: money in the books' format, days in words, categories and accounts by their names, a category's bucket, VAT and tax class as the
- * categories editor names them, where an account's rows come in from as the accounts editor says it, and a recipe in plain words.
+ * categories editor names them, where an account's rows come in from as the account dialog says it, and a recipe in plain words.
  */
 function shownValue(kind: RecordKind<unknown>, field: string, record: ProposedRecord, workbook: Workbook, ruleLabels: RuleLabelIds, names: DisplayNames): string | null {
   const value = record[field]

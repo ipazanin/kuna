@@ -2,6 +2,8 @@ import { words as analysisWords } from '../analysis/presentation/words'
 import { words as invoicingWords } from '../invoicing/presentation/words'
 import { words as mailWords } from '../mail/presentation/words'
 import { ASSISTANT_SETTINGS_LINK, BOOKS_FILE_LINK } from '../settings/presentation/settingsTabs'
+import { COMPANY_ACCOUNT_ROUTE, COMPANY_ACCOUNTS_ROUTE } from '../accounts/presentation/accountLinks'
+import { words as accountWords } from '../accounts/presentation/words'
 import { PERSON_PAYEES_KEY, SETTING_DEFINITIONS } from '../settings/domain/settings'
 import { words as settingsWords } from '../settings/presentation/words'
 import { decodePeriod } from '../filters/domain/filterQuery'
@@ -57,6 +59,8 @@ const PLACES: readonly AssistantPlace[] = [
   { route: '/company/transactions?tab=rows', title: transactionWords.tabs.rows, params: LEDGER_FILTERS },
   { route: REVIEW_LINK, title: transactionWords.tabs.review, params: { acc: { kind: coreKinds.ACCOUNT_RECORDS.name }, cat: { kind: coreKinds.CATEGORY_RECORDS.name } } },
   { route: '/company/transactions?tab=import', title: transactionWords.tabs.import },
+  { route: COMPANY_ACCOUNTS_ROUTE, title: accountWords.title },
+  { route: COMPANY_ACCOUNT_ROUTE, title: accountWords.account, params: { account: { kind: coreKinds.ACCOUNT_RECORDS.name } } },
   {
     route: '/company/invoicing?tab=invoices',
     title: invoicingWords.tabs.invoices,
@@ -75,7 +79,6 @@ const PLACES: readonly AssistantPlace[] = [
     params: { category: { kind: coreKinds.CATEGORY_RECORDS.name }, label: { kind: coreKinds.LABEL_RECORDS.name }, rule: { kind: coreKinds.RULE_RECORDS.name } },
   },
   { route: GENERAL_SETTINGS_LINK, title: settingsWords.tabNames.general },
-  { route: `${SETTINGS_ROUTE}?tab=accounts`, title: settingsWords.tabNames.accounts },
   { route: ASSISTANT_SETTINGS_LINK, title: settingsWords.tabNames.assistant },
   { route: BOOKS_FILE_LINK, title: settingsWords.booksFile },
 ]
