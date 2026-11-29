@@ -25,13 +25,13 @@ export function assetOf(fields: StoredFields, id: RecordId | null): Asset {
   if (name === '') refuse(packProblem({ kind: 'no-asset-name' }))
   const bought = requiredDate(fields, 'bought')
   const inUse = optionalDate(fields, 'in_use') ?? bought
-  if (inUse < bought) refuse(packProblem({ kind: 'before', later: 'in_use', laterDay: inUse, earlier: 'bought', earlierDay: bought }))
+  if (inUse < bought) refuse({ kind: 'field-before', later: 'in_use', laterDay: inUse, earlier: 'bought', earlierDay: bought })
   const costNet = positiveMoney(fields, 'cost_net')
   const group = requiredChoice(fields, 'group', ASSET_GROUPS)
   const doubledRate =
     fields.doubled === undefined ? NEW_ASSET_DEFAULTS.doubledRate : (booleanOf(fields.doubled) ?? refuse(packProblem({ kind: 'not-a-flag', field: 'doubled', text: fields.doubled.text })))
   const disposed = optionalDate(fields, 'disposed')
-  if (disposed !== null && disposed < inUse) refuse(packProblem({ kind: 'before', later: 'disposed', laterDay: disposed, earlier: 'in_use', earlierDay: inUse }))
+  if (disposed !== null && disposed < inUse) refuse({ kind: 'field-before', later: 'disposed', laterDay: disposed, earlier: 'in_use', earlierDay: inUse })
   return {
     name,
     bought,

@@ -1,7 +1,6 @@
 import { currentToken, forgetGoogleSignIn, prepareGoogleIdentity } from '../../google/googleAuth'
 import { createWorkbookStore } from '../application/createWorkbookStore'
 import type { BooksRead, WorkbookStore } from '../application/createWorkbookStore'
-import type { BookFault } from '../domain/storedFields'
 import type { WorkbookDocument } from './documentFormat'
 import type { DocumentCopy } from './documentRecordStorage'
 import { documentStorePorts } from './documentStorePorts'
@@ -16,11 +15,11 @@ const now = (): string => new Date().toISOString()
  * sign-in. `pickFileTitle` heads the Picker that opens the app's file, and `problemInWords` words a
  * problem the app's readers find.
  */
-export function pageWorkbookStore<Books extends BooksRead, P = BookFault>(
+export function pageWorkbookStore<Books extends BooksRead, P>(
   app: string,
   document: AppDocument<Books>,
   pickFileTitle: string,
-  problemInWords: (problem: P) => string = String,
+  problemInWords: (problem: P) => string,
 ): WorkbookStore<Books, DocumentCopy, WorkbookDocument> {
   const google = googleDriveAccess(pickFileTitle)
 

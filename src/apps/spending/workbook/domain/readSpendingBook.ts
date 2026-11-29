@@ -199,7 +199,7 @@ export interface SpendingBook {
  * the old link settings once a bank-link record counts.
  */
 function readSettings(read: RecordsRead<SettingRow, SpendingBookProblem>, payees: readonly Payee[], links: readonly BankLink[]): Reading<SettingRow, SpendingBookProblem> {
-  const reading = readSettingRows(read, SPENDING_SETTING_CHECKS, SPENDING_RETIRED_SETTING_KEYS, (key): SpendingBookProblem => ({ kind: 'setting-unknown', key }))
+  const reading = readSettingRows(read, SPENDING_SETTING_CHECKS, SPENDING_RETIRED_SETTING_KEYS)
   const ofPayees = oldMarksCount(payees) ? reading : doubted(reading, read, (row): SpendingBookProblem | null => (row.key === PERSON_PAYEES_KEY ? { kind: 'person-payees-moved' } : null))
   return oldLinksCount(links) ? ofPayees : doubted(ofPayees, read, (row): SpendingBookProblem | null => (OLD_LINK_SETTING_KEYS.includes(row.key) ? { kind: 'old-bank-link-moved' } : null))
 }

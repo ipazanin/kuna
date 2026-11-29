@@ -330,7 +330,7 @@ describe('countedSplits', () => {
 
     expect(workbook.splits).toHaveLength(1)
     expect(counted.splits).toEqual([])
-    expect(counted.problems).toEqual([
+    expect(counted.problems.map((problem) => ({ ...problem, reason: companyBookWords.bookProblem(problem.reason) }))).toEqual([
       {
         tab: 'splits',
         id: recordIdOf(SPLIT_PART_RECORDS, 'split-2'),
@@ -366,7 +366,7 @@ describe('countedSplits', () => {
     expect(
       presentedWorkbook(workbook)
         .problems.filter((problem) => problem.tab === 'splits')
-        .map((problem) => problem.reason),
+        .map((problem) => companyBookWords.bookProblem(problem.reason)),
     ).toEqual([
       'the main row of 9 Mar 2026 stays whole, since the assets "Shredder" and "Bin" claim it as payment',
       'the main row of 9 Mar 2026 stays whole, since the assets "Shredder" and "Bin" claim it as payment',

@@ -35,7 +35,6 @@ export type HrDooProblem =
   | { readonly kind: 'advance-bucket'; readonly category: string; readonly bucket: string }
   | { readonly kind: 'advance-item'; readonly problem: AdvanceItemProblem }
   | { readonly kind: 'no-asset-name' }
-  | { readonly kind: 'before'; readonly later: string; readonly laterDay: CivilDate; readonly earlier: string; readonly earlierDay: CivilDate }
   | { readonly kind: 'not-a-flag'; readonly field: string; readonly text: string }
   | { readonly kind: 'no-grant-on-tab'; readonly grant: string }
   | { readonly kind: 'asset-payment-unchecked'; readonly byDateAndAmount: boolean; readonly day: CivilDate }

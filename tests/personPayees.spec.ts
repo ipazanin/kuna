@@ -13,11 +13,11 @@ import { flaggedAsPerson, personPayeesOf } from '../src/shared/privacy/domain/pe
 import { withPayeeAsPerson } from '../src/apps/company/settings/domain/personPayeesSetting'
 import { changesOf } from '../src/shared/storage/application/recordWrites'
 import { readSettingRows, settingRow } from '../src/shared/storage/domain/settingRows'
-import { words as recordWords } from '../src/shared/storage/domain/words'
 import type { SettingRow } from '../src/shared/storage/domain/settingRows'
 import type { RecordsRead } from '../src/shared/storage/domain/recordsRead'
 import { storedFieldOf } from '../src/shared/storage/domain/storedFields'
 import { NO_RATES } from '../src/shared/money/rateBook'
+import { en as spendingBookWords } from '../src/apps/spending/workbook/application/words'
 
 function spendingRead(rows: readonly SettingRow[]): RecordsRead<SettingRow> {
   return { records: rows.map((row) => ({ record: row, id: row.id, label: row.key, fields: { key: storedFieldOf(row.key), value: storedFieldOf(row.value) } })), refused: [] }
@@ -50,12 +50,12 @@ describe('the payees flagged as people', () => {
 describe("Spending's person_payees setting", () => {
   it('is a retired key that reads silently, while a key it does not know is still refused', () => {
     const rows = [settingRow(SETTING_RECORDS, PERSON_PAYEES_KEY, 'Ana Horvat\n\nMarko Kovač\n')]
-    expect(readSettingRows(spendingRead(rows), SPENDING_SETTING_CHECKS, SPENDING_RETIRED_SETTING_KEYS, recordWords.settingUnknown)).toEqual({ facts: rows, problems: [] })
+    expect(readSettingRows(spendingRead(rows), SPENDING_SETTING_CHECKS, SPENDING_RETIRED_SETTING_KEYS)).toEqual({ facts: rows, problems: [] })
     expect(SPENDING_SETTING_CHECKS.has(PERSON_PAYEES_KEY)).toBe(false)
 
-    const reading = readSettingRows(spendingRead([settingRow(SETTING_RECORDS, 'person_payee', 'Ana Horvat')]), SPENDING_SETTING_CHECKS, SPENDING_RETIRED_SETTING_KEYS, recordWords.settingUnknown)
+    const reading = readSettingRows(spendingRead([settingRow(SETTING_RECORDS, 'person_payee', 'Ana Horvat')]), SPENDING_SETTING_CHECKS, SPENDING_RETIRED_SETTING_KEYS)
     expect(reading.facts).toEqual([])
-    expect(reading.problems.map((problem) => problem.reason)).toEqual(['this Kuna knows no setting person_payee'])
+    expect(reading.problems.map((problem) => spendingBookWords.bookProblem(problem.reason))).toEqual(['this Kuna knows no setting person_payee'])
   })
 
   it('is no key the chat may propose', () => {

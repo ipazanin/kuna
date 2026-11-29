@@ -61,7 +61,7 @@ export function scenarioRowOf(fields: StoredFields, id: RecordId | null): Scenar
   ] as const) {
     if (date !== null && Number(date.slice(0, 4)) !== year) refuse(packProblem({ kind: 'outside-year', field: name, day: date, year }))
   }
-  if (from !== null && to !== null && to < from) refuse(packProblem({ kind: 'before', later: 'to', laterDay: to, earlier: 'from', earlierDay: from }))
+  if (from !== null && to !== null && to < from) refuse({ kind: 'field-before', later: 'to', laterDay: to, earlier: 'from', earlierDay: from })
   const span = { from, to, id: keyedId(id) }
   const written = slugOf(fields.component)
   const component = written.startsWith(NONTAXABLE_PREFIX)

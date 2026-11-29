@@ -14,14 +14,14 @@ export interface ImportSummary {
   readonly categoryCount: number
   readonly problems: readonly WorkbookProblem[]
   /** The categories the pack cannot count one way yet, which are no reading problem. */
-  readonly categoriesToSort: readonly WorkbookProblem[]
+  readonly categoriesToSort: readonly WorkbookProblem<string>[]
   /** Optional tabs the file lacks, whose defaults apply. */
   readonly defaultedTabs: readonly WorkbookTabName[]
   /** Why the file cannot be imported at all, or null. */
   readonly refusal: string | null
 }
 
-export function importSummary(workbook: Workbook, missingTabs: readonly WorkbookTabName[], categoriesToSort: readonly WorkbookProblem[]): ImportSummary {
+export function importSummary(workbook: Workbook, missingTabs: readonly WorkbookTabName[], categoriesToSort: readonly WorkbookProblem<string>[]): ImportSummary {
   const dates = workbook.transactions.map((transaction) => transaction.date).sort()
   const first = dates[0]
   const last = dates[dates.length - 1]

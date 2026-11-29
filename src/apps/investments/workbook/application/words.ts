@@ -5,7 +5,8 @@ import type { MailSearchFault } from '../../../../shared/mail/domain/mailSource'
 import { decimalText } from '../../../../shared/money/decimal'
 import type { Decimal } from '../../../../shared/money/decimal'
 import { formatQuantity } from '../../../../shared/money/moneyFormat'
-import { en as storedEn, hr as storedHr } from '../../../../shared/storage/domain/words'
+import { bookFaultIn, en as storedEn, hr as storedHr } from '../../../../shared/storage/application/words'
+import { isBookFault } from '../../../../shared/storage/domain/storedFields'
 import { language } from '../../../../shared/text/language'
 import type { Translation } from '../../../../shared/text/translation'
 import type { IncomeKind } from '../domain/income'
@@ -17,12 +18,10 @@ import { LABEL_PLACES, hr as recordHr } from '../domain/words'
 
 /** A problem the Investments file's reading finds, in one language's words. */
 function investmentBookProblemIn(said: typeof en.problems, problem: InvestmentBookProblem): string {
-  if (typeof problem === 'string') return problem
+  if (isBookFault(problem)) return bookFaultIn(said.faults, problem)
   switch (problem.kind) {
     case 'not-a-decimal':
       return said.notADecimal(problem.field, problem.text)
-    case 'not-above-zero':
-      return said.notAboveZero(problem.field)
     case 'below-zero':
       return said.belowZero(problem.field)
     case 'over-hundred':
@@ -59,8 +58,6 @@ function investmentBookProblemIn(said: typeof en.problems, problem: InvestmentBo
       return said.withheldAgainstGross
     case 'withheld-over-gross':
       return said.withheldOverGross
-    case 'fees-incomplete':
-      return said.feesIncomplete
     case 'same-currencies':
       return said.sameCurrencies
     case 'units-or-cash':
@@ -117,8 +114,6 @@ function investmentBookProblemIn(said: typeof en.problems, problem: InvestmentBo
       return said.checkShared(problem.check)
     case 'mail-reader-shared':
       return said.mailReaderShared(problem.recipe)
-    case 'setting-unknown':
-      return said.settingUnknown(problem.key)
     case 'not-a-city':
       return said.settingNotACity(problem.key, problem.text)
   }
@@ -127,6 +122,7 @@ function investmentBookProblemIn(said: typeof en.problems, problem: InvestmentBo
 export const en = {
   /** Why the Investments file's reading leaves a record out or doubts it. */
   problems: {
+    faults: storedEn.faults,
     notADecimal: (name: string, text: string) => `${name} "${text}" is not a decimal number with at most twelve decimals, such as 12.5`,
     belowZero: (name: string) => `${name} is below zero`,
     notACurrency: (name: string, text: string) => `${name} "${text}" is not a currency code such as USD`,
@@ -175,16 +171,14 @@ export const en = {
     notSources: (text: string) =>
       `sources "${text}" is not a list of where its rows come from: mail, provider-file or by-hand in order, each later one with the day it takes over, after the day above, and mail first with its day`,
     checkChangesNothing: 'threshold is blank or the default, and off is not true, so it changes nothing',
-    notAboveZero: (name: string) => storedEn.reasons.notAboveZero(name),
-    feesIncomplete: storedEn.reasons.goTogether('fees', 'fee_currency'),
     unsearchable: (search: MailSearchFault) => mailEn.searchFault(search),
-    settingUnknown: (key: string) => storedEn.settingUnknown(key),
   },
   bookProblem: (problem: InvestmentBookProblem): string => investmentBookProblemIn(en.problems, problem),
 }
 
 export const hr: Translation<typeof en> = {
   problems: {
+    faults: storedHr.faults,
     notADecimal: (name, text) => `${name} „${text}” nije decimalni broj s najviše dvanaest decimala, na primjer 12.5`,
     belowZero: (name) => `polje ${name} je manje od nule`,
     notACurrency: (name, text) => `${name} „${text}” nije oznaka valute, na primjer USD`,
@@ -233,10 +227,7 @@ export const hr: Translation<typeof en> = {
     notSources: (text) =>
       `sources "${text}" nije popis odakle stižu njegovi retci: mail, provider-file ili by-hand redom, svaki sljedeći s danom od kojega preuzima, nakon dana iznad, i mail na prvom mjestu sa svojim danom`,
     checkChangesNothing: 'polje threshold je prazno ili jednako zadanom, a off nije true, pa zapis ništa ne mijenja',
-    notAboveZero: (name) => storedHr.reasons.notAboveZero(name),
-    feesIncomplete: storedHr.reasons.goTogether('fees', 'fee_currency'),
     unsearchable: (search) => mailHr.searchFault(search),
-    settingUnknown: (key) => storedHr.settingUnknown(key),
   },
   bookProblem: (problem) => investmentBookProblemIn(hr.problems, problem),
 }

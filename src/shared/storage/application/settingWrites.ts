@@ -4,7 +4,6 @@ import { readSettingRows, settingRow } from '../domain/settingRows'
 import type { SettingChecks, SettingRow } from '../domain/settingRows'
 import type { BookFault } from '../domain/storedFields'
 import type { WriteRules } from '../domain/writeRules'
-import { words } from '../domain/words'
 
 /** How an app's settings are written. They read nothing else and keep Undo. A retired key's row is kept as it is. */
 export function settingWrites<P>(kind: RecordKind<SettingRow, P>, checks: SettingChecks<P>, retired: ReadonlySet<string>): WriteRules<SettingRow, P | BookFault> {
@@ -12,7 +11,7 @@ export function settingWrites<P>(kind: RecordKind<SettingRow, P>, checks: Settin
     kind,
     reads: [],
     undoable: true,
-    read: (read) => readSettingRows<P | BookFault>(read, checks, retired, words.settingUnknown),
+    read: (read) => readSettingRows(read, checks, retired),
     refusals: () => [],
   }
 }

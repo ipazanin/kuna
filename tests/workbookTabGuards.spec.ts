@@ -264,7 +264,7 @@ describe('an editor save', () => {
     readonly name: string
   }
   const read = (name: string): ReadRecord<Item> => ({ record: { name }, id: null, label: name, fields: {} })
-  const refused = (label: string): RefusedRecord => ({ id: null, label, fields: {}, reason: 'broken' })
+  const refused = (label: string): RefusedRecord => ({ id: null, label, fields: {}, reason: { kind: 'no-id' } })
 
   it('changes the records whose drafts differ, repairs a refused one, adds new drafts, and takes out what no draft holds', () => {
     const calls: string[] = []

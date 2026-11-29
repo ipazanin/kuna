@@ -3,11 +3,13 @@ import { join, relative } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { codecOfSpendingKind } from '../src/apps/spending/workbook/application/spendingCodecs'
+import { en as bookWords } from '../src/apps/spending/workbook/application/words'
+import type { SpendingBookProblem } from '../src/apps/spending/workbook/domain/spendingBookProblem'
 import { CATEGORY_RECORDS } from '../src/apps/spending/workbook/domain/spendingKinds'
 import type { Category } from '../src/apps/spending/workbook/domain/category'
 import { recordIdOf } from '../src/shared/storage/domain/recordId'
 import type { RecordFields } from '../src/shared/storage/domain/recordFields'
-import { storedFieldsOfValues } from '../src/shared/storage/domain/storedFields'
+import { refusalOr, storedFieldsOfValues } from '../src/shared/storage/domain/storedFields'
 
 const GROUP = '5e000000-0000-4000-8000-000000000001'
 const codec = codecOfSpendingKind(CATEGORY_RECORDS)
@@ -46,7 +48,9 @@ describe('the role of a category Kuna fills', () => {
   })
 
   it('is refused when the file names a role Kuna does not know', () => {
-    expect(() => read(child('Fees', { role: 'fees' }))).toThrow('role of category')
+    const refused = refusalOr<Category, SpendingBookProblem>(() => read(child('Fees', { role: 'fees' })))
+
+    expect('refused' in refused && bookWords.bookProblem(refused.refused)).toContain('role of category')
   })
 })
 

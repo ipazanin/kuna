@@ -219,7 +219,7 @@ export function readInvestmentBook(records: InvestmentsRecords, settingChecks: S
   const readersShared = sharedKeys(records.mailReaders.records, ({ record }) => record.recipe)
   const mailReaders = readEach(records.mailReaders, ({ record: reader }): InvestmentBookProblem[] => (readersShared.has(reader.recipe) ? [{ kind: 'mail-reader-shared', recipe: reader.recipe }] : []))
 
-  const settings = readSettingRows(records.settings, settingChecks, retiredSettings, (key): InvestmentBookProblem => ({ kind: 'setting-unknown', key }))
+  const settings = readSettingRows(records.settings, settingChecks, retiredSettings)
 
   const readings: InvestmentReadings = {
     accounts: accountReading,

@@ -3,13 +3,15 @@ import { dayLabel } from '../../../../shared/calendar/dayLabel'
 import { language } from '../../../../shared/text/language'
 import type { Translation } from '../../../../shared/text/translation'
 import type { AssetBookProblem } from '../domain/assetBookProblem'
+import { bookFaultIn, en as storedEn, hr as storedHr } from '../../../../shared/storage/application/words'
+import { isBookFault } from '../../../../shared/storage/domain/storedFields'
 
 // Croatian addresses the reader as vi, written lowercase inside a sentence. A field keeps its name as the file stores it, such as first_registration.
 // English keeps the file's dates, and Croatian writes them its own way.
 
 /** A problem the Assets file's reading finds, in one language's words. */
 function assetBookProblemIn(said: typeof en.problems, problem: AssetBookProblem): string {
-  if (typeof problem === 'string') return problem
+  if (isBookFault(problem)) return bookFaultIn(said.faults, problem)
   switch (problem.kind) {
     case 'price-without-bought':
       return said.priceWithoutBought
@@ -39,6 +41,7 @@ function assetBookProblemIn(said: typeof en.problems, problem: AssetBookProblem)
 export const en = {
   /** Why the Assets file's reading leaves a record out or doubts it. */
   problems: {
+    faults: storedEn.faults,
     priceWithoutBought: 'price is filled without bought, the day it was paid',
     regionNotHome: 'region is for a flat or house only',
     registrationNotCar: 'first_registration is for a car only',
@@ -56,6 +59,7 @@ export const en = {
 
 export const hr: Translation<typeof en> = {
   problems: {
+    faults: storedHr.faults,
     priceWithoutBought: 'price je popunjen bez polja bought, dana plaćanja',
     regionNotHome: 'region vrijedi samo za stan ili kuću',
     registrationNotCar: 'first_registration vrijedi samo za automobil',

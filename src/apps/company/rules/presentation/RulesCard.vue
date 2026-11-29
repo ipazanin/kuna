@@ -36,6 +36,7 @@ import type { RuleEditorSource } from './RuleEditor.vue'
 import { words } from './words'
 import { plural } from '../../../../shared/text/translation'
 import EmptyState from '../../../../shared/ui/EmptyState.vue'
+import { words as bookWords } from '../../workbook/application/words'
 
 /**
  * The Rules card of Sorting in the order rules are tried, each with what it files and the labels it puts on, and each switched, moved, edited, deleted or added
@@ -192,7 +193,7 @@ function moveRule(rule: Rule, way: 'earlier' | 'later'): void {
 
     <div v-if="problems.length" class="flex flex-col gap-3 px-4 pt-4 sm:px-5">
       <UAlert icon="i-lucide-octagon-x" color="error" variant="subtle" :title="plural(words.tab.unreadable(problems.length), problems.length)" :description="words.tab.unreadableHelp" />
-      <ProblemList :problems="problems" />
+      <ProblemList :problems="problems" :worded="bookWords.bookProblem" />
     </div>
 
     <div v-if="shownFor !== null" class="flex flex-wrap items-center gap-2 px-4 pt-3 sm:px-5" data-testid="company-rules-shown-for">

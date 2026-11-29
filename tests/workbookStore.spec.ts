@@ -12,6 +12,7 @@ import { WorkbookWriteRefused } from '../src/shared/storage/application/workbook
 import { createWorkbookStore } from '../src/shared/storage/application/createWorkbookStore'
 import type { WorkbookStore, WorkbookStorePorts } from '../src/shared/storage/application/createWorkbookStore'
 import type { CompanyBooks } from '../src/apps/company/workbook/domain/readWorkbook'
+import { words as companyBookWords } from '../src/apps/company/workbook/application/words'
 import type { WorkbookChoice } from '../src/shared/storage/application/workbookPorts'
 import { deleteBrowserDocument } from '../src/shared/storage/infrastructure/browserDocument'
 import { decodeDocument, encodeDocument } from '../src/shared/storage/infrastructure/documentFormat'
@@ -180,7 +181,7 @@ async function storedCopy(id: string): Promise<DocumentCopy | null> {
 }
 
 function storeOf(ports: WorkbookStorePorts<CompanyBooks, DocumentCopy, WorkbookDocument>): WorkbookStore<CompanyBooks, DocumentCopy, WorkbookDocument> {
-  return createWorkbookStore(ports)
+  return createWorkbookStore(ports, companyBookWords.bookProblem)
 }
 
 afterEach(async () => {

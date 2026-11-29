@@ -35,7 +35,7 @@ export function incomeOf(fields: StoredFields, id: RecordId | null): Income {
   if ((kind === 'dividend' || kind === 'coupon') && fields.instrument === undefined) refuse<InvestmentBookProblem>({ kind: 'instrument-needed', income: kind })
   const currency = requiredCurrency(fields, 'currency')
   const gross = requiredDecimal(fields, 'gross')
-  if (gross === DECIMAL_ZERO) refuse<InvestmentBookProblem>({ kind: 'not-above-zero', field: 'gross' })
+  if (gross === DECIMAL_ZERO) refuse({ kind: 'field-not-above-zero', field: 'gross' })
   const reverses = gross < DECIMAL_ZERO
   if (reverses && textOf(fields.note).trim() === '') refuse<InvestmentBookProblem>({ kind: 'reversal-without-note' })
   const withheld = optionalDecimal(fields, 'withheld') ?? DECIMAL_ZERO

@@ -213,8 +213,8 @@ export function bookingOfAdvance(advance: OwnerAdvance): Booking {
   return advance.ownerPart === undefined ? booking : { ...booking, ownerPart: advance.ownerPart }
 }
 
-/** A record the reader could not turn into a fact, or doubts, kept so the screen can say what was left out. */
-export interface WorkbookProblem extends RecordProblem<CompanyBookProblem> {
+/** A record the reader could not turn into a fact, or doubts, kept so the screen can say what was left out. A line a pack already words has a sentence for `P`. */
+export interface WorkbookProblem<P = CompanyBookProblem> extends RecordProblem<P> {
   readonly tab:
     | 'ledger'
     | 'categories'
@@ -243,7 +243,7 @@ export interface WorkbookProblem extends RecordProblem<CompanyBookProblem> {
 }
 
 /** A tab's record problems as the workbook lists them. */
-export function tabProblems<Problem extends RecordProblem<CompanyBookProblem>>(tab: WorkbookProblem['tab'], problems: readonly Problem[]): (Problem & WorkbookProblem)[] {
+export function tabProblems<Problem extends RecordProblem<unknown>>(tab: WorkbookProblem['tab'], problems: readonly Problem[]): (Problem & Pick<WorkbookProblem, 'tab'>)[] {
   return problems.map((problem) => ({ tab, ...problem }))
 }
 

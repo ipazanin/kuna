@@ -4,8 +4,9 @@ import { changesOf } from '../src/shared/storage/application/recordWrites'
 import { setSetting, settingWrites } from '../src/shared/storage/application/settingWrites'
 import { recordKind } from '../src/shared/storage/domain/recordKind'
 import { ANY_VALUE, readSettingRows, settingRow, settingValue } from '../src/shared/storage/domain/settingRows'
-import { words as recordWords } from '../src/shared/storage/domain/words'
+import { bookFaultIn, en } from '../src/shared/storage/application/words'
 import type { SettingRow } from '../src/shared/storage/domain/settingRows'
+import type { BookFault } from '../src/shared/storage/domain/storedFields'
 
 const KIND = recordKind<SettingRow>('setting', {
   en: { one: 'setting', many: 'settings', article: 'a' },
@@ -13,7 +14,7 @@ const KIND = recordKind<SettingRow>('setting', {
 })
 const CHECKS = new Map([
   ['note', ANY_VALUE],
-  ['size', (value: string) => (/^\d+$/.test(value) ? [] : [`size "${value}" is not a number`])],
+  ['size', (value: string): BookFault[] => (/^\d+$/.test(value) ? [] : [{ kind: 'field-not-a-number', field: 'size', text: value }])],
 ])
 const RETIRED = new Set(['old_size'])
 const WRITES = settingWrites(KIND, CHECKS, RETIRED)
@@ -25,9 +26,9 @@ function changes(rows: readonly SettingRow[], key: string, value: string) {
 describe("an app's setting rows", () => {
   it('reads a known key and a retired one silently, and lists an unknown key and a value its check refuses', () => {
     const rows = [settingRow(KIND, 'note', 'anything'), settingRow(KIND, 'size', 'big'), settingRow(KIND, 'constructor', 'x'), settingRow(KIND, 'old_size', 'any')]
-    const reading = readSettingRows({ records: rows.map((row) => ({ record: row, id: row.id, label: row.key, fields: {} })), refused: [] }, CHECKS, RETIRED, recordWords.settingUnknown)
+    const reading = readSettingRows({ records: rows.map((row) => ({ record: row, id: row.id, label: row.key, fields: {} })), refused: [] }, CHECKS, RETIRED)
 
-    expect([reading.facts.map((row) => row.key), reading.problems.map((problem) => problem.reason)]).toEqual([
+    expect([reading.facts.map((row) => row.key), reading.problems.map((problem) => bookFaultIn(en.faults, problem.reason))]).toEqual([
       ['note', 'old_size'],
       ['size "big" is not a number', 'this Kuna knows no setting constructor'],
     ])

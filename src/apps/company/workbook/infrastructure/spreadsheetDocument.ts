@@ -52,7 +52,7 @@ function documentRecordOfRow(mapping: SpreadsheetTab<unknown>, row: SheetRow): D
   }
   const codec = codecOfKind(mapping.kind)
   const key = codec.key(fields)
-  const read = refusalOr(() => codec.make(fields, key === null ? null : recordIdOf(mapping.kind, key)))
+  const read = refusalOr<unknown, unknown>(() => codec.make(fields, key === null ? null : recordIdOf(mapping.kind, key)))
   return 'made' in read ? { ...record, [ID_FIELD]: newRecordId() } : record
 }
 

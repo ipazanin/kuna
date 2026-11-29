@@ -27,6 +27,7 @@ import { ruleValue } from '../src/apps/company/packs/hr-doo/ruleset/ruleset.ts'
 import { presentedWorkbook } from '../src/apps/company/transactions/domain/presentedWorkbook.ts'
 import { readSnapshot } from '../src/apps/company/workbook/infrastructure/spreadsheetTab.ts'
 import { readWorkbookFile } from '../src/apps/company/workbook/infrastructure/workbookFile.ts'
+import { en as bookWords } from '../src/apps/company/workbook/application/words.ts'
 import { amountOf, sumMoney } from '../src/shared/money/money.ts'
 import { hrDooWorkbook } from '../src/apps/company/packs/hr-doo/domain/hrDooPart.ts'
 import { installHrDooPack } from './support/installPack.mjs'
@@ -52,7 +53,7 @@ if (accountant.length === 0) {
   process.exit(2)
 }
 for (const problem of workbook.problems) {
-  console.log(`problem  ${problem.tab}: ${problem.reason}`)
+  console.log(`problem  ${problem.tab}: ${bookWords.bookProblem(problem.reason)}`)
 }
 
 const accrual = accrualYear(workbook, year, { depreciation: workbook.companyFacts, citAdvancesPaid: null }, ruleValue)

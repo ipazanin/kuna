@@ -133,7 +133,7 @@ export function classSharesDay(workbook: Workbook | null): CivilDate {
  * A line of Categories to sort. A line that suggests the tax class new books give a category names that category, and the person
  * may dismiss it. A line that offers a starting category the books lack carries it with its rules, to add or dismiss.
  */
-export interface CategoryToSort extends RecordProblem {
+export interface CategoryToSort extends RecordProblem<string> {
   readonly newerClassOf?: string
   readonly missing?: MissingStartingCategory
 }

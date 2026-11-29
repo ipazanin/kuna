@@ -1,7 +1,6 @@
 import { ZERO, addMoney, negateMoney, subtractMoney } from '../../../../shared/money/money'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import type { Money } from '../../../../shared/money/money'
-import { listInWords } from '../../../../shared/text/listInWords'
 import type { Bucket } from '../../workbook/domain/bucket'
 import type { Category, Workbook, WorkbookProblem } from '../../workbook/domain/workbook'
 import { OWNER_SHARE_ROLES, ownerPartOf } from './ownerShare'
@@ -163,19 +162,6 @@ export function ownerShareProblems(workbook: Workbook): WorkbookProblem[] {
     return []
   }
   const role = OWNER_SHARE_ROLES.ownerBenefit
-  const carrying = workbook.categories.filter((category) => category.roles.includes(role))
-  const why =
-    carrying.length === 0
-      ? words.noRoleCarrier(role)
-      : carrying.length > 1
-        ? words.severalCarriers(role, listInWords(carrying.map((category) => `"${category.slug}"`)))
-        : words.wrongBucket(role, carrying[0]!.slug, carrying[0]!.bucket)
-  return [
-    {
-      tab: 'categories',
-      id: null,
-      label: role,
-      reason: words.sharesCountAsZero(held, why),
-    },
-  ]
+  const carriers = workbook.categories.filter((category) => category.roles.includes(role)).map(({ slug, bucket }) => ({ slug, bucket }))
+  return [{ tab: 'categories', id: null, label: role, reason: { kind: 'owner-shares-count-as-zero', held, role, carriers } }]
 }

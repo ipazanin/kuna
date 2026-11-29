@@ -87,9 +87,9 @@ function idOf(app: AppUnderTest<BooksRead>, kind: RecordKind<unknown>, fields: R
 
 /** The record these fields make, a blank field left out, which fails the test when the kind's factory refuses them. */
 function recordOf<R>(app: AppUnderTest<BooksRead>, kind: RecordKind<R>, fields: RecordFields): R {
-  const made = refusalOr(() => app.document.codecOf(kind).make(storedFieldsOfValues(filledFields(fields)), idOf(app, kind, fields)))
+  const made = refusalOr<R, unknown>(() => app.document.codecOf(kind).make(storedFieldsOfValues(filledFields(fields)), idOf(app, kind, fields)))
   if ('refused' in made) {
-    throw new Error(`The fixture's ${kind.noun.en.one} is refused: ${made.refused}`)
+    throw new Error(`The fixture's ${kind.noun.en.one} is refused: ${app.problemInWords(made.refused)}`)
   }
   return made.made
 }

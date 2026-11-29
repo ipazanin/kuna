@@ -3,7 +3,8 @@ import { dayLabel } from '../../../../shared/calendar/dayLabel'
 import type { MonthKey } from '../../../../shared/calendar/monthKey'
 import { monthLabel } from '../../../../shared/calendar/monthLabel'
 import { plainAmount } from '../../../../shared/money/money'
-import { en as storedEn, hr as storedHr } from '../../../../shared/storage/domain/words'
+import { bookFaultIn, en as storedEn, hr as storedHr } from '../../../../shared/storage/application/words'
+import { isBookFault } from '../../../../shared/storage/domain/storedFields'
 import { language } from '../../../../shared/text/language'
 import { listInWords } from '../../../../shared/text/listInWords'
 import type { Translation } from '../../../../shared/text/translation'
@@ -66,7 +67,7 @@ function memberIn(said: ProblemWords, problem: MemberProblem): string {
 
 /** A problem the Spending file's reading finds, in one language's words, with a payee's problem in the words a refused payee write uses. */
 function spendingBookProblemIn(said: ProblemWords, record: typeof recordEn, problem: SpendingBookProblem): string {
-  if (typeof problem === 'string') return problem
+  if (isBookFault(problem)) return bookFaultIn(said.faults, problem)
   switch (problem.kind) {
     case 'not-a-currency':
       return said.notACurrency(problem.text)
@@ -220,14 +221,13 @@ function spendingBookProblemIn(said: ProblemWords, record: typeof recordEn, prob
       return said.settingNotABankAccount(problem.key, problem.line)
     case 'setting-not-a-put-off':
       return said.settingNotAPutOff(problem.key, problem.line)
-    case 'setting-unknown':
-      return said.settingUnknown(problem.key)
   }
 }
 
 export const en = {
   /** Why the Spending file's reading leaves a record out or doubts it. */
   problems: {
+    faults: storedEn.faults,
     notACurrency: (text: string) => `currency "${text}" is not a currency code such as EUR or USD`,
     bankOnCash: 'bank is for a bank or savings account, not cash',
     ibanOnCash: 'iban is for a bank or savings account, not cash',
@@ -323,13 +323,13 @@ export const en = {
     settingNotATime: (key: string, text: string) => `${key} "${text}" is not a UTC time such as 2026-11-09T07:40:00.000Z`,
     settingNotABankAccount: (key: string, line: string) => `${key} line "${line}" is not an IBAN and a currency such as LT000000000000000001 USD`,
     settingNotAPutOff: (key: string, line: string) => `${key} line "${line}" is not a loan's key and a day such as fa4e0000-0000-4000-8000-000000000001 2026-10-20`,
-    settingUnknown: (key: string) => storedEn.settingUnknown(key),
   },
   bookProblem: (problem: SpendingBookProblem): string => spendingBookProblemIn(en.problems, recordEn, problem),
 }
 
 export const hr: Translation<typeof en> = {
   problems: {
+    faults: storedHr.faults,
     notACurrency: (text) => `currency „${text}” nije oznaka valute kao EUR ili USD`,
     bankOnCash: 'bank vrijedi za bankovni ili štedni račun, ne za gotovinu',
     ibanOnCash: 'iban vrijedi za bankovni ili štedni račun, ne za gotovinu',
@@ -425,7 +425,6 @@ export const hr: Translation<typeof en> = {
     settingNotATime: (key, text) => `${key} „${text}” nije UTC vrijeme kao 2026-11-09T07:40:00.000Z`,
     settingNotABankAccount: (key, line) => `${key} redak „${line}” nije IBAN i valuta kao LT000000000000000001 USD`,
     settingNotAPutOff: (key, line) => `${key} redak „${line}” nije ključ kredita i dan kao fa4e0000-0000-4000-8000-000000000001 2026-10-20`,
-    settingUnknown: (key) => storedHr.settingUnknown(key),
   },
   bookProblem: (problem) => spendingBookProblemIn(hr.problems, recordHr, problem),
 }

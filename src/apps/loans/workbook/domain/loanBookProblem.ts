@@ -4,7 +4,6 @@ import type { BookFault } from '../../../../shared/storage/domain/storedFields'
 /** Why the Loans file's reading leaves a record out or doubts it. A loan or a scenario is named by its name as the file stores it, and a field by its name in the file. */
 export type LoanBookProblem =
   | { readonly kind: 'not-a-count'; readonly field: string; readonly text: string }
-  | { readonly kind: 'interim-incomplete' }
   | { readonly kind: 'interim-outside'; readonly date: CivilDate; readonly drawdown: CivilDate; readonly firstInstalment: CivilDate }
   | { readonly kind: 'payer-without-subsidy' }
   | { readonly kind: 'subsidy-incomplete' }

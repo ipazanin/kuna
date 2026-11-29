@@ -14,7 +14,7 @@ import type { StoredFields } from '../../../../shared/storage/domain/storedField
 function feesOf(fields: StoredFields): ExchangeFees | null {
   const amount = optionalUnsigned(fields, 'fees')
   if (amount === null && fields.fee_currency === undefined) return null
-  if (amount === null || fields.fee_currency === undefined) refuse<InvestmentBookProblem>({ kind: 'fees-incomplete' })
+  if (amount === null || fields.fee_currency === undefined) refuse({ kind: 'fields-go-together', first: 'fees', second: 'fee_currency' })
   return { amount, currency: requiredCurrency(fields, 'fee_currency') }
 }
 

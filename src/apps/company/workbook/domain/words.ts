@@ -113,7 +113,6 @@ export const en = {
   /** What a category or family is called while the file gives it no label: Kuna's name for one new books start with, else its slug in words. */
   unlabelled: (slug: string) => slugInWords(slug),
   splits: {
-    keptWhole: (account: string, date: CivilDate, why: string) => `the ${account} row of ${dayLabel(date)} stays whole, since ${why}`,
     refusedKeptWhole: (account: string, date: CivilDate, amount: Money, why: string) => `The ${account} row of ${dayLabel(date)} for ${formatMoney(amount)} stays whole, since ${why}.`,
     refusedItemNamed: (account: string, date: CivilDate, amount: Money, why: string) => `The ${account} row of ${dayLabel(date)} for ${formatMoney(amount)} stays as ${why}.`,
     refusedPlacedMoney: (account: string, date: CivilDate, amount: Money, invoices: readonly string[]) =>
@@ -165,7 +164,6 @@ export const hr: Translation<typeof en> = {
   },
   unlabelled: croatianName,
   splits: {
-    keptWhole: (account, date, why) => `stavka računa „${account}” od ${dayLabel(date)} ostaje cijela jer ${why}`,
     refusedKeptWhole: (account, date, amount, why) => `Stavka računa „${account}” od ${dayLabel(date)} na ${formatMoney(amount)} ostaje cijela jer ${why}.`,
     refusedItemNamed: (account, date, amount, why) => `Stavka računa „${account}” od ${dayLabel(date)} na ${formatMoney(amount)} ostaje kako ${why}.`,
     refusedPlacedMoney: (account, date, amount, invoices) =>

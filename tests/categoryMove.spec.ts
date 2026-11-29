@@ -131,7 +131,7 @@ describe('deleting a category into another', () => {
   })
 
   it('keeps a category while a record its kind refuses names it, with the screen that fixes it', () => {
-    const refused: RefusedRecord = { id: null, label: '2027 travel', fields: { year: storedFieldOf(2027), item: storedFieldOf('Travel') }, reason: 'no amount' }
+    const refused: RefusedRecord = { id: null, label: '2027 travel', fields: { year: storedFieldOf(2027), item: storedFieldOf('Travel') }, reason: { kind: 'field-blank', field: 'amount' } }
     const plan = namingOf(PLAN_RECORDS)
 
     expect(plan.movedInto(readOf([], [refused]), 'travel', 'office', [])).toEqual({ changed: [], removed: [] })

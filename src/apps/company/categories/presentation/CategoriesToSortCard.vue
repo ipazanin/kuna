@@ -29,7 +29,7 @@ const { state } = store
 const writes = useRecordWrites(store)
 
 /** A line of the card, or a suggestion the person dismissed, which Restore shows again. */
-type ToSortLine = WorkbookProblem & CategoryToSort & { readonly dismissal?: Dismissal }
+type ToSortLine = WorkbookProblem<string> & CategoryToSort & { readonly dismissal?: Dismissal }
 
 const DISMISSED_KINDS: readonly Dismissal['kind'][] = ['newer-class', 'missing-category']
 
@@ -88,7 +88,7 @@ function restore(dismissal: Dismissal): void {
 <template>
   <AppCard v-if="toSort.length > 0" :title="words.categoriesToSort.title" :subtitle="words.categoriesToSort.help" collapse-id="company-sorting.categories-to-sort" data-testid="categories-to-sort">
     <div class="px-4 pt-3 pb-4 sm:px-5 sm:pb-5">
-      <ProblemList :problems="toSort">
+      <ProblemList :problems="toSort" :worded="(line) => line">
         <template #tag="{ problem }">{{ tagOf(problem) }}</template>
         <template #action="{ problem }">
           <span v-if="problem.missing !== undefined" class="flex shrink-0 gap-1 self-start sm:self-auto">

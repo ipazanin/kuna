@@ -11,6 +11,7 @@ import ProblemList from './ProblemList.vue'
 import { words } from './words'
 import { words as toSortWords } from '../../categories/presentation/words'
 import { TONE_ICONS } from '../../../../shared/ui/toneText'
+import { words as bookWords } from '../../workbook/application/words'
 
 /** What a file opened as books holds, its record counts by tab and the rows the app could not use, or why it was refused. */
 const props = defineProps<{
@@ -77,7 +78,7 @@ const facts = computed(() => {
 
         <section v-if="preview.summary.problems.length" class="flex flex-col gap-2">
           <h3 class="type-card-title">{{ plural(words.summary.problems(preview.summary.problems.length), preview.summary.problems.length) }}</h3>
-          <ProblemList :problems="preview.summary.problems" />
+          <ProblemList :problems="preview.summary.problems" :worded="bookWords.bookProblem" />
         </section>
         <p v-else class="flex items-center gap-2 type-body">
           <UIcon name="i-lucide-check" class="size-4 text-success" aria-hidden="true" />
@@ -86,7 +87,7 @@ const facts = computed(() => {
         <section v-if="preview.summary.categoriesToSort.length" class="flex flex-col gap-2" data-testid="import-categories-to-sort">
           <h3 class="type-card-title">{{ toSortWords.categoriesToSort.title }}</h3>
           <p class="type-aside">{{ toSortWords.categoriesToSort.help }}</p>
-          <ProblemList :problems="preview.summary.categoriesToSort" />
+          <ProblemList :problems="preview.summary.categoriesToSort" :worded="(line) => line" />
         </section>
         <slot />
       </template>

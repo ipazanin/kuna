@@ -1,6 +1,7 @@
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import type { Money } from '../../../../shared/money/money'
 import type { BookFault } from '../../../../shared/storage/domain/storedFields'
+import type { Bucket } from './bucket'
 import type { RegisterLinesProblem } from '../../invoicing/domain/invoiceLine'
 import type { TemplateProblem } from '../../invoicing/domain/invoiceTemplate'
 import type { LabelsClash, SettingProblem } from '../../settings/domain/settingProblem'
@@ -105,6 +106,9 @@ export type CompanyBookProblem =
   | { readonly kind: 'rule-no-label'; readonly label: string }
   | { readonly kind: 'rule-no-labels-before-items' }
   | { readonly kind: 'unreadable-owner-share'; readonly text: string }
+  | { readonly kind: 'owner-shares-count-as-zero'; readonly held: number; readonly role: string; readonly carriers: readonly { readonly slug: string; readonly bucket: Bucket }[] }
+  /** `why` is the pack's own sentence for keeping the row whole. */
+  | { readonly kind: 'split-kept-whole'; readonly account: string; readonly date: CivilDate; readonly why: string }
   | SettingRefusal
   | { readonly kind: 'setting-set-twice' }
   | { readonly kind: 'setting-default-used'; readonly problem: SettingRefusal }

@@ -16,6 +16,7 @@ import { plural } from '../../../../shared/text/translation'
 import { words } from './words'
 import { useSettingsSave } from './useSettingsSave'
 import EmptyState from '../../../../shared/ui/EmptyState.vue'
+import { words as bookWords } from '../../workbook/application/words'
 
 const { state } = useWorkbook()
 const { settings, facts: packFacts, saving: savingSettings, refused, saveGeneral } = useSettingsSave()
@@ -52,7 +53,7 @@ function removeKey(key: string): void {
       :summary="problems.length > 0 ? plural(words.problems.count(problems.length), problems.length) : words.problems.none"
     >
       <div v-if="problems.length > 0" class="px-4 pt-3 pb-4 sm:px-5 sm:pb-5">
-        <ProblemList :problems="problems">
+        <ProblemList :problems="problems" :worded="bookWords.bookProblem">
           <template #action="{ problem }">
             <UButton
               v-if="problem.tab === 'settings' && unreadKeys.get(problem.label) === 1"

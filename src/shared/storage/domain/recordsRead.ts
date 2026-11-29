@@ -1,7 +1,6 @@
 import type { RecordId } from './recordId'
 import type { BookFault, StoredFields } from './storedFields'
 import { sharedKeys } from './sharedKeys'
-import { words } from './words'
 
 /** Where the workbook document is kept: a file on Google Drive, or this browser. */
 export type WorkbookSource = 'drive' | 'browser'
@@ -115,7 +114,7 @@ export function idSharing(read: RecordsRead<unknown, unknown>): (stored: ReadRec
   return (stored) => stored.id !== null && shared.has(stored.id)
 }
 
-export const SHARED_ID_REASON: BookFault = words.reasons.sharedId
+export const SHARED_ID_REASON: BookFault = { kind: 'shared-id' }
 
 /** The records the reasons leave in, the rest as problems, after the problems of records the factory refused and of ids two records share. */
 export function readEach<R, P>(read: RecordsRead<R, P>, reasonsOf: (stored: ReadRecord<R>) => readonly P[]): Reading<R, P | BookFault> {

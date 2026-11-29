@@ -14,7 +14,6 @@ import type { BookFault } from '../../../../shared/storage/domain/storedFields'
  */
 export type InvestmentBookProblem =
   | { readonly kind: 'not-a-decimal'; readonly field: string; readonly text: string }
-  | { readonly kind: 'not-above-zero'; readonly field: string }
   | { readonly kind: 'below-zero'; readonly field: string }
   | { readonly kind: 'over-hundred'; readonly field: string }
   | { readonly kind: 'not-a-currency'; readonly field: string; readonly text: string }
@@ -33,7 +32,6 @@ export type InvestmentBookProblem =
   | { readonly kind: 'reversal-without-note' }
   | { readonly kind: 'withheld-against-gross' }
   | { readonly kind: 'withheld-over-gross' }
-  | { readonly kind: 'fees-incomplete' }
   | { readonly kind: 'same-currencies' }
   | { readonly kind: 'units-or-cash' }
   | { readonly kind: 'same-accounts' }
@@ -62,6 +60,5 @@ export type InvestmentBookProblem =
   | { readonly kind: 'targets-not-whole'; readonly mix: Mix; readonly sum: Decimal }
   | { readonly kind: 'check-shared'; readonly check: CheckName }
   | { readonly kind: 'mail-reader-shared'; readonly recipe: string }
-  | { readonly kind: 'setting-unknown'; readonly key: string }
   | { readonly kind: 'not-a-city'; readonly key: string; readonly text: string }
   | BookFault

@@ -27,6 +27,7 @@ import TripSettlementPanel from './TripSettlementPanel.vue'
 import { destinationText, travellerName, tripDates, tripWarningTexts } from './tripsView'
 import { words } from './words'
 import { TONE_ICONS } from '../../../../../../shared/ui/toneText'
+import { words as bookWords } from '../../../../workbook/application/words'
 
 /** The travel orders by issue year, and one order's page with its order and its settlement. */
 const settings = useSettings()
@@ -92,7 +93,7 @@ function allOrders(): void {
     <template v-else-if="workbook">
       <div v-if="problems.length > 0" class="flex flex-col gap-3" data-testid="trips-problems">
         <UAlert icon="i-lucide-octagon-x" color="error" variant="subtle" :title="plural(words.screen.unreadable(problems.length), problems.length)" :description="words.screen.unreadableHelp" />
-        <ProblemList :problems="problems" />
+        <ProblemList :problems="problems" :worded="bookWords.bookProblem" />
       </div>
 
       <template v-if="file">

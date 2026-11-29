@@ -144,8 +144,6 @@ function hrDooProblemIn(said: ProblemWords, problem: HrDooProblem): string {
       return said.advanceItem(problem.problem)
     case 'no-asset-name':
       return said.noAssetName
-    case 'before':
-      return said.before(problem.later, problem.laterDay, problem.earlier, problem.earlierDay)
     case 'not-a-flag':
       return said.notAFlag(problem.field, problem.text)
     case 'no-grant-on-tab':
@@ -277,7 +275,6 @@ export const en = {
     advanceBucket: (slug: string, bucket: string) => `"${slug}" is in the ${bucket} bucket, and an advance counts as an operating cost or a tax`,
     advanceItem: (problem: AdvanceItemProblem) => advanceItemIn(domainEn.reading, problem),
     noAssetName: 'no asset name',
-    before: (later: string, laterDay: string, earlier: string, earlierDay: string) => `${later} ${laterDay} is before ${earlier} ${earlierDay}`,
     notAFlag: (name: string, text: string) => `${name} "${text}" is neither TRUE nor FALSE`,
     noGrantOnTab: (grant: string) => `${grant} is not on the grants tab, so the asset's depreciation releases no grant`,
     unchecked: (byDate: boolean, day: CivilDate) =>
@@ -398,7 +395,6 @@ export const hr: Translation<typeof en> = {
     advanceBucket: (slug, bucket) => `„${slug}” je u skupini ${croatianBucket(bucket)}, a predujam se broji kao poslovni rashod ili porez`,
     advanceItem: (problem) => advanceItemIn(domainHr.reading, problem),
     noAssetName: 'sredstvo nema naziv',
-    before: (later, laterDay, earlier, earlierDay) => `${later} ${laterDay} je prije ${earlier} ${earlierDay}`,
     notAFlag: (name, text) => `${name} „${text}” nije ni TRUE ni FALSE`,
     noGrantOnTab: (grant) => `„${grant}” nije na listu „grants”, pa amortizacija sredstva ne priznaje nikakvu potporu`,
     unchecked: (byDate, day) =>

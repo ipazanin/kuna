@@ -2,7 +2,6 @@ import type { RecordId } from '../domain/recordId'
 import type { RecordKind } from '../domain/recordKind'
 import { readingLookup, storedOf } from '../domain/recordsRead'
 import type { Reading } from '../domain/recordsRead'
-import type { BookFault } from '../domain/storedFields'
 import type { FreshRecords } from '../domain/writeRules'
 import { words } from './words'
 
@@ -16,10 +15,10 @@ function outcomeOf<P>(reading: Reading<{ readonly id: RecordId }, P>, id: Record
  * parts whose reading reads the written kind, which the write leaves in the file: one that counts would be left out or
  * read with a new problem. Records the write removes are gone after it, so they are no reason. Problems compare in words.
  */
-export function dependentRefusalsOf<Part extends string, P = BookFault>(
+export function dependentRefusalsOf<Part extends string, P>(
   readBook: (records: FreshRecords) => { readonly readings: Readonly<Record<Part, Reading<{ readonly id: RecordId }, P>>> },
   kinds: Readonly<Record<Part, RecordKind<unknown>>>,
-  problemInWords: (problem: P) => string = String,
+  problemInWords: (problem: P) => string,
 ): (parts: readonly Part[], fresh: FreshRecords, after: FreshRecords) => string[] {
   return (parts, fresh, after) => {
     const before = readBook(fresh)

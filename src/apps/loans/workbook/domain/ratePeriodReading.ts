@@ -12,7 +12,6 @@ import { keyOfRecordId } from '../../../../shared/storage/domain/recordId'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import { ownId, refuse, requiredChoice, requiredDate, textOf } from '../../../../shared/storage/domain/storedFields'
 import type { StoredFields } from '../../../../shared/storage/domain/storedFields'
-import { words as storedWords } from '../../../../shared/storage/domain/words'
 import { words } from './words'
 
 /** A yearly percent kept as text, such as `3.18`, or null for a blank field. */
@@ -23,7 +22,7 @@ export function optionalRate(fields: StoredFields, name: string): YearlyRate | n
 }
 
 export function requiredRate(fields: StoredFields, name: string): YearlyRate {
-  return optionalRate(fields, name) ?? refuse(storedWords.reasons.none(name, ''))
+  return optionalRate(fields, name) ?? refuse({ kind: 'field-blank', field: name })
 }
 
 export function ratePeriodOf(fields: StoredFields, id: RecordId | null): RatePeriod {

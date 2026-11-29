@@ -47,7 +47,7 @@ function category(name: string, overrides: Partial<CategoryDraft> = {}): Categor
 
 /** A stored record the editor opened with: the fields given, refused, as a row with other columns would be. */
 function storedWith(fields: Readonly<Record<string, string>>): RefusedRecord {
-  return { id: null, label: 'stored', fields: Object.fromEntries(Object.entries(fields).map(([name, text]) => [name, storedFieldOf(text)])), reason: 'stored' }
+  return { id: null, label: 'stored', fields: Object.fromEntries(Object.entries(fields).map(([name, text]) => [name, storedFieldOf(text)])), reason: { kind: 'field-blank', field: 'value' } }
 }
 
 /** The records the drafts make, each refused one as its reason. */
@@ -221,7 +221,7 @@ describe('the assets, grants and year-end editors', () => {
     const assets = made(drafts, columns, assetOfFields)
     const fields = fieldsOfDrafts(drafts, columns, [])
 
-    expect(assets.map((draft) => ('record' in draft ? [draft.record.name, draft.record.inUse, draft.record.costNet] : draft.refused))).toEqual([
+    expect(assets.map((draft) => ('record' in draft ? [draft.record.name, draft.record.inUse, draft.record.costNet] : companyBookWords.bookProblem(draft.refused)))).toEqual([
       ['Laptop', '2026-01-09', 74950],
       'cost_net must be more than zero',
     ])

@@ -34,7 +34,7 @@ export function employeeOf(fields: StoredFields, id: RecordId | null): Employee 
   if (city !== null) refuse(packProblem({ kind: 'residence-city', problem: city }))
   const from = requiredDate(fields, 'from')
   const to = optionalDate(fields, 'to')
-  if (to !== null && to < from) refuse(packProblem({ kind: 'before', later: 'to', laterDay: to, earlier: 'from', earlierDay: from }))
+  if (to !== null && to < from) refuse({ kind: 'field-before', later: 'to', laterDay: to, earlier: 'from', earlierDay: from })
   const agreedGross = optionalMoney(fields, 'agreed_gross')
   if (agreedGross !== null && agreedGross <= 0) refuse(packProblem({ kind: 'agreed-gross-above-zero' }))
   return {

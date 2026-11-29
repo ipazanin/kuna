@@ -9,15 +9,15 @@ import { TONE_ICONS } from '../../ui/toneText'
 
 /**
  * The records an app's file holds that its reading leaves out or doubts, one line each, so the person can fix them in the file.
- * `worded` words a problem in the app's language, and a problem without it shows as it is.
+ * `worded` words a problem in the app's language.
  */
 const props = defineProps<{
   title: string
   problems: readonly (RecordProblem<Problem> & { readonly noun: RecordNoun })[]
-  worded?: (problem: Problem) => string
+  worded: (problem: Problem) => string
 }>()
 
-const lines = computed(() => props.problems.map((problem) => words.recordProblem(problem.noun, problem.label, (props.worded ?? String)(problem.reason))))
+const lines = computed(() => props.problems.map((problem) => words.recordProblem(problem.noun, problem.label, props.worded(problem.reason))))
 </script>
 
 <template>

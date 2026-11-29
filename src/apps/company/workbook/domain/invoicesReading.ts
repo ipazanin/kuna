@@ -1,3 +1,4 @@
+import type { DateRange } from '../../../../shared/calendar/dateRange'
 import { INVOICE_RECORDS } from './coreKinds'
 import { labelWords } from '../../../../shared/storage/domain/recordCodec'
 import type { RecordCodec } from '../../../../shared/storage/domain/recordCodec'
@@ -8,7 +9,7 @@ import { problemOf, refusedProblems } from '../../../../shared/storage/domain/re
 import type { Reading, RecordProblem, RecordsRead } from '../../../../shared/storage/domain/recordsRead'
 import { sharedKeys } from '../../../../shared/storage/domain/sharedKeys'
 import { keyedId, optionalPeriod, refusalOr, refuse, slugOf, textOf } from '../../../../shared/storage/domain/storedFields'
-import type { StoredFields } from '../../../../shared/storage/domain/storedFields'
+import type { BookFault, StoredFields } from '../../../../shared/storage/domain/storedFields'
 import { linesOfText, registerLinesProblems, textOfLines } from '../../invoicing/domain/invoiceLine'
 import type { Invoice } from './workbook'
 import type { CompanyBookProblem } from './companyBookProblem'
@@ -84,7 +85,7 @@ export const INVOICE_CODEC: RecordCodec<Invoice, CompanyBookProblem> = {
 }
 
 function deliveryPeriodOf(fields: StoredFields) {
-  return refusalOr(() => optionalPeriod(fields, 'period_from', 'period_to'))
+  return refusalOr<DateRange | null, BookFault>(() => optionalPeriod(fields, 'period_from', 'period_to'))
 }
 
 /**

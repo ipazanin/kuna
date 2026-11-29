@@ -93,5 +93,4 @@ export type SpendingBookProblem =
   | { readonly kind: 'setting-not-a-time'; readonly key: string; readonly text: string }
   | { readonly kind: 'setting-not-a-bank-account'; readonly key: string; readonly line: string }
   | { readonly kind: 'setting-not-a-put-off'; readonly key: string; readonly line: string }
-  | { readonly kind: 'setting-unknown'; readonly key: string }
   | BookFault

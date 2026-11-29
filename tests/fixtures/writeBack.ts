@@ -132,7 +132,7 @@ export interface AppUnderTest<Books extends BooksRead> {
   readonly app: string
   readonly document: AppDocument<Books>
   recordsOfKind<R, P>(records: Books['records'], kind: RecordKind<R, P>): RecordsRead<R, P>
-  readonly problemInWords?: (problem: unknown) => string
+  readonly problemInWords: (problem: unknown) => string
 }
 
 export const COMPANY: AppUnderTest<CompanyBooks> = {
@@ -265,7 +265,7 @@ export async function driveHarness<Books extends BooksRead = CompanyBooks>(
 /** A second device's store on the same file of the same Drive, which read the file as it stands now. */
 export async function secondDevice(used: Set<string>, drive: FakeDrive, fileId: string): Promise<WorkbookStore<CompanyBooks, DocumentCopy, WorkbookDocument>> {
   const name = documentName(COMPANY_APP)
-  const store = createWorkbookStore({ ...storePorts({ source: 'drive', id: fileId, name }, drive, used, COMPANY), openCache: () => memoryCache() })
+  const store = createWorkbookStore({ ...storePorts({ source: 'drive', id: fileId, name }, drive, used, COMPANY), openCache: () => memoryCache() }, COMPANY.problemInWords)
   await store.open()
   await store.sync()
   return store

@@ -19,7 +19,6 @@ import { keyOfRecordId } from '../../../../shared/storage/domain/recordId'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import { optionalDate, ownId, positiveMoney, refuse, requiredChoice, requiredDate, textOf } from '../../../../shared/storage/domain/storedFields'
 import type { StoredFields } from '../../../../shared/storage/domain/storedFields'
-import { words as storedWords } from '../../../../shared/storage/domain/words'
 import { words } from './words'
 
 function loanChangeOf(fields: StoredFields): LoanChange {
@@ -32,7 +31,7 @@ function loanChangeOf(fields: StoredFields): LoanChange {
       return { kind, date, amount: positiveMoney(fields, 'amount'), effect: effect() }
     case 'regular-extra-payment': {
       const until = optionalDate(fields, 'until')
-      if (until !== null && until < date) refuse(storedWords.reasons.before('until', until, 'date', date))
+      if (until !== null && until < date) refuse({ kind: 'field-before', later: 'until', laterDay: until, earlier: 'date', earlierDay: date })
       return { kind, from: date, every: requiredChoice(fields, 'every', REPEATS, 'repeat'), until, amount: positiveMoney(fields, 'amount'), effect: effect() }
     }
     case 'rate-change':

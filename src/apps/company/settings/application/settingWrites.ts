@@ -9,7 +9,6 @@ import type { SettingRow } from '../../../../shared/storage/domain/settingRows'
 import { personPayeesOf } from '../../../../shared/privacy/domain/personPayees'
 import { personPayeesText, withPayeeAsPerson } from '../domain/personPayeesSetting'
 import { slugOf } from '../../../../shared/storage/domain/storedFields'
-import { words as recordWords } from '../../../../shared/storage/domain/words'
 import type { WriteRules } from '../../../../shared/storage/domain/writeRules'
 import { COMPANY_RETIRED_SETTING_KEYS, PERSON_PAYEES_KEY, bucketLabelsClash, companySettingChecks, heldSettingValue } from '../domain/settings'
 import type { SettingEntry } from '../domain/settings'
@@ -33,7 +32,6 @@ export const SETTING_WRITES: WriteRules<SettingRow, CompanyBookProblem> = {
         installedPack().workbook?.settings ?? null,
       ),
       COMPANY_RETIRED_SETTING_KEYS,
-      recordWords.settingUnknown,
     ),
   refusals: (change) => {
     const stored = storedOf(change.before)

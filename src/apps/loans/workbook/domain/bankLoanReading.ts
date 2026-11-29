@@ -40,7 +40,7 @@ function interimInterestOf(fields: StoredFields, drawdown: BankLoan['drawdown'],
   const amount = optionalMoney(fields, 'interim_interest')
   const date = optionalDate(fields, 'interim_interest_date')
   if (amount === null && date === null) return null
-  if (amount === null || date === null) refuse<LoanBookProblem>({ kind: 'interim-incomplete' })
+  if (amount === null || date === null) refuse({ kind: 'fields-go-together', first: 'interim_interest', second: 'interim_interest_date' })
   const positive = positiveMoney(fields, 'interim_interest')
   if (date < drawdown || date > firstInstalment) refuse<LoanBookProblem>({ kind: 'interim-outside', date, drawdown, firstInstalment })
   return { amount: positive, date }

@@ -4,6 +4,7 @@ import { formatMoney } from '../../../../shared/money/moneyFormat'
 import type { Money } from '../../../../shared/money/money'
 import { capitalised } from '../../../../shared/text/capitalised'
 import { language } from '../../../../shared/text/language'
+import { listInWords } from '../../../../shared/text/listInWords'
 import type { Language } from '../../../../shared/text/language'
 import { plural } from '../../../../shared/text/translation'
 import type { EnglishForms, Translation } from '../../../../shared/text/translation'
@@ -14,7 +15,10 @@ import { installedPack } from '../../packs/packContribution'
 import { en as mailEn, hr as mailHr } from '../../../../shared/mail/domain/words'
 import type { SettingProblem } from '../../settings/domain/settingProblem'
 import { en as settingsEn, hr as settingsHr } from '../../settings/domain/words'
+import { croatianBucket } from '../domain/bucketNames'
 import type { CompanyBookProblem, NamedRow, PartsProblem, SettingRefusal } from '../domain/companyBookProblem'
+import { bookFaultIn, en as storedEn, hr as storedHr } from '../../../../shared/storage/application/words'
+import { isBookFault } from '../../../../shared/storage/domain/storedFields'
 
 // Croatian addresses the reader as vi, written lowercase inside a sentence. A ledger row on screen is stavka and a row of a tab in the file redak.
 // A field keeps its name as the file stores it, such as owner_share. The ledger's shared keys and unchained balances have English words only.
@@ -115,13 +119,20 @@ function settingProblemIn(said: ProblemWords, problem: SettingProblem): string {
   }
 }
 
+/** Why no single category carries the owner-benefit role, from the categories that carry it. */
+function ownerShareCarriersIn(said: ProblemWords, role: string, carriers: readonly { readonly slug: string; readonly bucket: string }[]): string {
+  const [only] = carriers
+  if (only === undefined) return said.noRoleCarrier(role)
+  return carriers.length > 1 ? said.severalCarriers(role, listInWords(carriers.map((carrier) => `"${carrier.slug}"`))) : said.wrongBucket(role, only.slug, only.bucket)
+}
+
 function settingRefusalIn(said: ProblemWords, saidIn: Language, problem: SettingRefusal): string {
   return problem.kind === 'pack' ? installedPack().problemInWords(problem.problem, saidIn) : settingProblemIn(said, problem)
 }
 
 /** A problem the Company file's reading finds, in one language's words, with a pack's problem in the pack's words. */
 function companyBookProblemIn(said: ProblemWords, saidIn: Language, problem: CompanyBookProblem): string {
-  if (typeof problem === 'string') return problem
+  if (isBookFault(problem)) return bookFaultIn(said.faults, problem)
   const partsIn = (reasons: readonly PartsProblem[]): string => reasons.map((reason) => partsProblemIn(said, reason)).join(', ')
   switch (problem.kind) {
     case 'category-not-all-filled':
@@ -244,6 +255,10 @@ function companyBookProblemIn(said: ProblemWords, saidIn: Language, problem: Com
       return said.rules.noLabelsBeforeItems
     case 'unreadable-owner-share':
       return said.unreadableShare(problem.text)
+    case 'owner-shares-count-as-zero':
+      return said.sharesCountAsZero(problem.held, ownerShareCarriersIn(said, problem.role, problem.carriers))
+    case 'split-kept-whole':
+      return said.keptWhole(problem.account, problem.date, problem.why)
     case 'setting-not-a-version':
     case 'setting-newer-version':
     case 'setting-not-a-flag':
@@ -285,8 +300,15 @@ function companyBookProblemIn(said: ProblemWords, saidIn: Language, problem: Com
 export const en = {
   /** Why the Company file's reading leaves a record out or doubts it. */
   problems: {
+    faults: storedEn.faults,
     notAllFilled: 'category, family and bucket are not all filled',
     unreadableShare: (text: string) => `owner_share "${text}" is not a whole number from 0 to 100, so it reads as blank`,
+    noRoleCarrier: (role: string) => `no category carries the ${role} role`,
+    severalCarriers: (role: string, categories: string) => `the ${role} role is on ${categories}, and only one category may carry it`,
+    wrongBucket: (role: string, slug: string, bucket: string) => `the ${role} role is on "${slug}" in the ${bucket} bucket, and only an owner-pay category may carry it`,
+    sharesCountAsZero: (held: number, why: string) =>
+      `${held} ${held === 1 ? 'row holds' : 'rows hold'} an owner share, but ${why}. So every share counts as 0 until one owner-pay category carries the role.`,
+    keptWhole: (account: string, date: CivilDate, why: string) => `the ${account} row of ${dayLabel(date)} stays whole, since ${why}`,
     notABucket: (bucket: string) => `"${bucket}" is not a bucket`,
     unknownVat: (vat: string, slug: string) => `vat "${vat}" is not a VAT treatment, so ${slug} reads as none`,
     definedTwice: (slug: string) => `"${slug}" is defined on more than one row, so none of them counts`,
@@ -380,8 +402,15 @@ export const en = {
 
 export const hr: Translation<typeof en> = {
   problems: {
+    faults: storedHr.faults,
     notAllFilled: 'category, family i bucket nisu svi popunjeni',
     unreadableShare: (text) => `owner_share „${text}” nije cijeli broj od 0 do 100, pa se čita kao prazno`,
+    noRoleCarrier: (role) => `nijedna kategorija nema ulogu ${role}`,
+    severalCarriers: (role, categories) => `ulogu ${role} imaju ${categories}, a smije je imati samo jedna kategorija`,
+    wrongBucket: (role, slug, bucket) => `ulogu ${role} ima „${slug}” u skupini ${croatianBucket(bucket)}, a smije je imati samo kategorija skupine ${croatianBucket('owner-pay')}`,
+    sharesCountAsZero: (held, why) =>
+      `${plural({ one: `${held} stavka ima`, few: `${held} stavke imaju`, other: `${held} stavki ima` }, held)} udio vlasnika, ali ${why}. Zato se svaki udio broji kao 0 dok ulogu ne preuzme jedna kategorija skupine ${croatianBucket('owner-pay')}.`,
+    keptWhole: (account, date, why) => `stavka računa „${account}” od ${dayLabel(date)} ostaje cijela jer ${why}`,
     notABucket: (bucket) => `„${bucket}” nije skupina`,
     unknownVat: (vat, slug) => `polje vat „${vat}” nije PDV tretman, pa se za „${slug}” čita kao „none”`,
     definedTwice: (slug) => `„${slug}” je definirana u više redaka, pa se nijedan ne broji`,

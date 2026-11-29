@@ -10,7 +10,6 @@ import { keyOfRecordId, recordIdOf } from './recordId'
 import type { RecordId } from './recordId'
 import type { RecordKind } from './recordKind'
 import type { FieldValue, RecordFields } from './recordFields'
-import { words } from './words'
 
 /**
  * One filled field of a stored record: its text, and what it holds where the storage keeps it as a
@@ -72,15 +71,56 @@ export function storedFieldsOfValues(fields: RecordFields): StoredFields {
   return Object.fromEntries(Object.entries(fields).map(([name, value]) => [name, storedFieldOfValue(value)]))
 }
 
-/** A problem the shared field readers and the shared record readers find with a stored record, such as a blank required field. Still a sentence for now. */
-export type BookFault = string
+/** A problem the shared field readers find with one stored record's fields. A field is named as the file stores it. */
+export type StoredFieldFault =
+  | { readonly kind: 'field-not-a-date-cell'; readonly field: string; readonly text: string }
+  | { readonly kind: 'field-no-date'; readonly field: string }
+  | { readonly kind: 'fields-go-together'; readonly first: string; readonly second: string }
+  | { readonly kind: 'field-before'; readonly later: string; readonly laterDay: CivilDate; readonly earlier: string; readonly earlierDay: CivilDate }
+  | { readonly kind: 'field-not-a-number'; readonly field: string; readonly text: string }
+  /** `noun` names what the field holds where the reader names it, the field's name otherwise. */
+  | { readonly kind: 'field-blank'; readonly field: string; readonly noun?: string }
+  | { readonly kind: 'field-not-above-zero'; readonly field: string }
+  | { readonly kind: 'field-not-a-part'; readonly field: string; readonly text: string }
+  | { readonly kind: 'field-not-a-year'; readonly field: string; readonly text: string }
+  | { readonly kind: 'field-not-a-choice'; readonly word: string; readonly field: string; readonly noun?: string; readonly choices: readonly string[] }
+  | { readonly kind: 'field-not-readable'; readonly field: string }
+  | { readonly kind: 'no-id' }
 
-/** Why a kind's factory refuses a stored record. `refuse` throws it, and the reader of the records catches it. */
+/** A problem the shared readers find with a stored record: one of its fields, an id another record holds too, or a setting the app does not know. */
+export type BookFault = StoredFieldFault | { readonly kind: 'shared-id' } | { readonly kind: 'setting-unknown'; readonly key: string }
+
+const BOOK_FAULT_KINDS: ReadonlySet<string> = new Set(
+  Object.keys({
+    'field-not-a-date-cell': true,
+    'field-no-date': true,
+    'fields-go-together': true,
+    'field-before': true,
+    'field-not-a-number': true,
+    'field-blank': true,
+    'field-not-above-zero': true,
+    'field-not-a-part': true,
+    'field-not-a-year': true,
+    'field-not-a-choice': true,
+    'field-not-readable': true,
+    'no-id': true,
+    'shared-id': true,
+    'setting-unknown': true,
+  } satisfies Record<BookFault['kind'], true>),
+)
+
+/** Whether an app's problem is one the shared readers found, which the shared words say. */
+export function isBookFault<P extends { readonly kind: string }>(problem: P | BookFault): problem is BookFault {
+  return BOOK_FAULT_KINDS.has(problem.kind)
+}
+
+/** Why a kind's factory refuses a stored record. `refuse` throws it, and `refusalOr` catches it. */
 class RecordRefused extends Error {
   readonly reason: unknown
 
   constructor(reason: unknown) {
-    super(typeof reason === 'string' ? reason : 'A stored record was refused.')
+    // Every reason is a fact that only application words say, so this message shows only when a factory is called outside refusalOr.
+    super('A stored record was refused outside refusalOr.')
     this.reason = reason
   }
 }
@@ -90,8 +130,11 @@ export function refuse<P = BookFault>(reason: P): never {
   throw new RecordRefused(reason)
 }
 
-/** The record a factory makes, or the problem it refuses the fields for. `P` is what the factory refuses with, which only the caller knows. */
-export function refusalOr<Made, P = BookFault>(make: () => Made): { readonly made: Made } | { readonly refused: P } {
+/**
+ * The record a factory makes, or the problem it refuses the fields for. `P` is what the factory refuses with, which only the caller
+ * knows. `P` has no default, so a call that does not name it gets an unknown refusal that no wording or sentence accepts.
+ */
+export function refusalOr<Made, P>(make: () => Made): { readonly made: Made } | { readonly refused: P } {
   try {
     return { made: make() }
   } catch (failure) {
@@ -109,7 +152,7 @@ export function textOf(field: StoredField | undefined): string {
 /** A field's text, refused when the field is blank. */
 export function requiredText(fields: StoredFields, name: string): string {
   const text = textOf(fields[name])
-  return text === '' ? refuse(words.reasons.none(name, '')) : text
+  return text === '' ? refuse({ kind: 'field-blank', field: name }) : text
 }
 
 export function slugOf(field: StoredField | undefined): string {
@@ -161,11 +204,11 @@ export function booleanOf(field: StoredField): boolean | null {
 export function optionalDate(fields: StoredFields, name: string): CivilDate | null {
   const field = fields[name]
   if (field === undefined) return null
-  return field.date ?? refuse(words.reasons.notADateCell(name, field.text))
+  return field.date ?? refuse({ kind: 'field-not-a-date-cell', field: name, text: field.text })
 }
 
 export function requiredDate(fields: StoredFields, name: string): CivilDate {
-  return optionalDate(fields, name) ?? refuse(words.reasons.noDate(name))
+  return optionalDate(fields, name) ?? refuse({ kind: 'field-no-date', field: name })
 }
 
 /** Two optional dates that together make a period. Both blank is no period. */
@@ -173,24 +216,24 @@ export function optionalPeriod(fields: StoredFields, fromName: string, toName: s
   const from = optionalDate(fields, fromName)
   const to = optionalDate(fields, toName)
   if (from === null && to === null) return null
-  if (from === null || to === null) refuse(words.reasons.goTogether(fromName, toName))
-  if (to < from) refuse(words.reasons.before(toName, to, fromName, from))
+  if (from === null || to === null) refuse({ kind: 'fields-go-together', first: fromName, second: toName })
+  if (to < from) refuse({ kind: 'field-before', later: toName, laterDay: to, earlier: fromName, earlierDay: from })
   return { from, to }
 }
 
 export function optionalMoney(fields: StoredFields, name: string): Money | null {
   const field = fields[name]
   if (field === undefined) return null
-  return field.money ?? refuse(words.reasons.notANumber(name, field.text))
+  return field.money ?? refuse({ kind: 'field-not-a-number', field: name, text: field.text })
 }
 
 export function requiredMoney(fields: StoredFields, name: string): Money {
-  return optionalMoney(fields, name) ?? refuse(words.reasons.none(name, ''))
+  return optionalMoney(fields, name) ?? refuse({ kind: 'field-blank', field: name })
 }
 
 export function positiveMoney(fields: StoredFields, name: string): Money {
   const money = requiredMoney(fields, name)
-  return money > 0 ? money : refuse(words.reasons.notAboveZero(name))
+  return money > 0 ? money : refuse({ kind: 'field-not-above-zero', field: name })
 }
 
 /** Your part of something you hold with others, written as a percent with no sign, so 50 is a half and 0.8 is 0.8%. Null for a blank field. */
@@ -198,18 +241,18 @@ export function optionalPart(fields: StoredFields, name: string): Percent | null
   const field = fields[name]
   if (field === undefined) return null
   const part = field.number === null ? null : percentFromWritten(field.number)
-  return part !== null && isPartOfWhole(part) ? part : refuse(words.reasons.notAPart(name, field.text))
+  return part !== null && isPartOfWhole(part) ? part : refuse({ kind: 'field-not-a-part', field: name, text: field.text })
 }
 
 export function requiredPart(fields: StoredFields, name: string): Percent {
-  return optionalPart(fields, name) ?? refuse(words.reasons.none(name, ''))
+  return optionalPart(fields, name) ?? refuse({ kind: 'field-blank', field: name })
 }
 
 /** A year such as 2026, from a number or text. */
 export function requiredYear(fields: StoredFields, name: string): number {
   const year = wholeNumberOf(fields[name])
   if (year === null || year < 1900 || year > 2100) {
-    refuse(fields[name] === undefined ? words.reasons.none(name, '') : words.reasons.notAYear(name, textOf(fields[name])))
+    refuse(fields[name] === undefined ? { kind: 'field-blank', field: name } : { kind: 'field-not-a-year', field: name, text: textOf(fields[name]) })
   }
   return year
 }
@@ -217,15 +260,15 @@ export function requiredYear(fields: StoredFields, name: string): number {
 /** One of a fixed set of lower-case words. `noun` names what the word is in English, the field's name by default. */
 export function requiredChoice<Choice extends string>(fields: StoredFields, name: string, choices: readonly Choice[], noun = ''): Choice {
   const word = slugOf(fields[name])
-  if (word === '') refuse(words.reasons.none(name, noun))
-  return (choices as readonly string[]).includes(word) ? (word as Choice) : refuse(words.reasons.notAChoice(word, name, noun, choices.join(', ')))
+  if (word === '') refuse({ kind: 'field-blank', field: name, noun })
+  return (choices as readonly string[]).includes(word) ? (word as Choice) : refuse({ kind: 'field-not-a-choice', word, field: name, noun, choices })
 }
 
 /** A field `read` makes sense of, refused when it is blank or `read` gives null, as for a recipe's sections written as JSON. */
 export function requiredRead<Value>(fields: StoredFields, name: string, read: (text: string) => Value | null): Value {
   const text = textOf(fields[name])
-  if (text.trim() === '') refuse(words.reasons.none(name, ''))
-  return read(text) ?? refuse(words.reasons.notReadable(name))
+  if (text.trim() === '') refuse({ kind: 'field-blank', field: name })
+  return read(text) ?? refuse({ kind: 'field-not-readable', field: name })
 }
 
 /** The choices a cell lists, such as `a, b`, each once in the order given. A blank cell lists none, and a word that is not a choice is refused. */
@@ -234,13 +277,13 @@ export function choiceList<Choice extends string>(fields: StoredFields, name: st
     .split(/[\s,;]+/)
     .filter((entry) => entry !== '')
     .map((entry) => entry.toLowerCase())
-  const listed = entries.map((word) => choices.find((choice) => choice === word) ?? refuse(words.reasons.notAChoice(word, name, noun, choices.join(', '))))
+  const listed = entries.map((word) => choices.find((choice) => choice === word) ?? refuse({ kind: 'field-not-a-choice', word, field: name, noun, choices }))
   return [...new Set(listed)]
 }
 
 /** The id of a record of a kind without a business key, refused when the record has none. */
 export function ownId(id: RecordId | null): RecordId {
-  return id ?? refuse(words.reasons.noId)
+  return id ?? refuse({ kind: 'no-id' })
 }
 
 /** The id a record's business key makes, which every record the factory accepts has. */

@@ -1,7 +1,6 @@
 import { shallowReactive, shallowReadonly } from 'vue'
 
 import { backoff } from '../../google/googleApi'
-import type { BookFault } from '../domain/storedFields'
 import { BooksAlreadyOnDrive } from './booksAlreadyOnDrive'
 import { DriveFileMissing } from './driveFileMissing'
 import { changesOf, checkWrite, isUndoable, receiptOf, undoOf } from './recordWrites'
@@ -258,9 +257,9 @@ const MOVED_RETRIES = 3
  * Cache first: the copy this browser holds is on screen at once, and a sync or an import replaces it. `problemInWords` words a problem
  * the readers of the app's kinds find, as a refused write names it.
  */
-export function createWorkbookStore<Books extends BooksRead, Copy extends WorkbookCopy, Contents, P = BookFault>(
+export function createWorkbookStore<Books extends BooksRead, Copy extends WorkbookCopy, Contents, P>(
   ports: WorkbookStorePorts<Books, Copy, Contents>,
-  problemInWords: (problem: P) => string = String,
+  problemInWords: (problem: P) => string,
 ): WorkbookStore<Books, Copy, Contents> {
   // The store writes only the app's own kinds, whose readers find problems of type P.
   const checkWords = problemInWords as (problem: unknown) => string

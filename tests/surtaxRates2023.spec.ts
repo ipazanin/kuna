@@ -9,7 +9,6 @@ import { SETTING_RECORDS } from '../src/apps/investments/workbook/domain/investm
 import { SURTAX_CITY_2023_KEY } from '../src/apps/investments/workbook/domain/investmentSettings'
 import { writtenPercent } from '../src/shared/money/percent'
 import { readSettingRows, settingRow } from '../src/shared/storage/domain/settingRows'
-import { words as recordWords } from '../src/shared/storage/domain/words'
 import type { SettingRow } from '../src/shared/storage/domain/settingRows'
 
 function rateOf(code: string): number | null {
@@ -53,12 +52,7 @@ describe("Porezna's table of surtax rates for 2023", () => {
 
 describe("the owner's 2023 city", () => {
   const read = (rows: readonly SettingRow[]) =>
-    readSettingRows(
-      { records: rows.map((row) => ({ record: row, id: row.id, label: row.key, fields: {} })), refused: [] },
-      INVESTMENT_SETTING_CHECKS,
-      INVESTMENT_RETIRED_SETTING_KEYS,
-      recordWords.settingUnknown,
-    )
+    readSettingRows({ records: rows.map((row) => ({ record: row, id: row.id, label: row.key, fields: {} })), refused: [] }, INVESTMENT_SETTING_CHECKS, INVESTMENT_RETIRED_SETTING_KEYS)
 
   it('reads a code of the table, none for a city the table leaves out, and nothing for a code it lacks', () => {
     const of = (value: string) => cityOf2023([settingRow(SETTING_RECORDS, SURTAX_CITY_2023_KEY, value)])
@@ -67,7 +61,7 @@ describe("the owner's 2023 city", () => {
 
   it('lists a setting key this Kuna does not know and leaves it out', () => {
     const reading = read([settingRow(SETTING_RECORDS, SURTAX_CITY_2023_KEY, '133'), settingRow(SETTING_RECORDS, 'later_setting', 'x')])
-    expect([reading.facts.map((row) => row.key), reading.problems.map((problem) => problem.reason)]).toEqual([[SURTAX_CITY_2023_KEY], ['this Kuna knows no setting later_setting']])
+    expect([reading.facts.map((row) => row.key), reading.problems.map((problem) => en.bookProblem(problem.reason))]).toEqual([[SURTAX_CITY_2023_KEY], ['this Kuna knows no setting later_setting']])
   })
 
   it('lists a stored city that is neither a code of the table nor none, and leaves it out', () => {

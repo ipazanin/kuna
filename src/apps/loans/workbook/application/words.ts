@@ -1,6 +1,7 @@
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import { dayLabel } from '../../../../shared/calendar/dayLabel'
-import { en as storedEn, hr as storedHr } from '../../../../shared/storage/domain/words'
+import { bookFaultIn, en as storedEn, hr as storedHr } from '../../../../shared/storage/application/words'
+import { isBookFault } from '../../../../shared/storage/domain/storedFields'
 import { language } from '../../../../shared/text/language'
 import type { Translation } from '../../../../shared/text/translation'
 import type { LoanBookProblem } from '../domain/loanBookProblem'
@@ -10,12 +11,10 @@ import type { LoanBookProblem } from '../domain/loanBookProblem'
 
 /** A problem the Loans file's reading finds, in one language's words. */
 function loanBookProblemIn(said: typeof en.problems, problem: LoanBookProblem): string {
-  if (typeof problem === 'string') return problem
+  if (isBookFault(problem)) return bookFaultIn(said.faults, problem)
   switch (problem.kind) {
     case 'not-a-count':
       return said.notACount(problem.field, problem.text)
-    case 'interim-incomplete':
-      return said.interimIncomplete
     case 'interim-outside':
       return said.interimOutside(problem.date, problem.drawdown, problem.firstInstalment)
     case 'payer-without-subsidy':
@@ -76,8 +75,8 @@ function loanBookProblemIn(said: typeof en.problems, problem: LoanBookProblem): 
 export const en = {
   /** Why the Loans file's reading leaves a record out or doubts it. */
   problems: {
+    faults: storedEn.faults,
     notACount: (name: string, text: string) => `${name} "${text}" is not a whole number above zero`,
-    interimIncomplete: storedEn.reasons.goTogether('interim_interest', 'interim_interest_date'),
     interimOutside: (date: CivilDate, drawdown: CivilDate, firstInstalment: CivilDate) =>
       `interim_interest_date ${date} is not from the drawdown ${drawdown} to the first instalment ${firstInstalment}`,
     payerWithoutSubsidy: 'subsidy_payer names a payer of no subsidy',
@@ -112,8 +111,8 @@ export const en = {
 
 export const hr: Translation<typeof en> = {
   problems: {
+    faults: storedHr.faults,
     notACount: (name, text) => `${name} „${text}” nije cijeli broj veći od nule`,
-    interimIncomplete: storedHr.reasons.goTogether('interim_interest', 'interim_interest_date'),
     interimOutside: (date, drawdown, firstInstalment) => `interim_interest_date ${dayLabel(date)} nije između isplate ${dayLabel(drawdown)} i prve rate ${dayLabel(firstInstalment)}`,
     payerWithoutSubsidy: 'subsidy_payer navodi platitelja, a subvencije nema',
     subsidyIncomplete: 'subsidy_monthly, subsidy_first_instalment i subsidy_instalments idu zajedno, a nisu sva popunjena',

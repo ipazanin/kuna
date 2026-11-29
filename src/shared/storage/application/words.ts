@@ -2,6 +2,7 @@ import { language } from '../../text/language'
 import type { EnglishForms, Translation } from '../../text/translation'
 import { withFullStop } from '../../text/withFullStop'
 import type { RecordNoun } from '../domain/recordKind'
+import type { BookFault } from '../domain/storedFields'
 import { agreeing, en as domainEnglish, hr as domainCroatian } from '../domain/words'
 
 // Croatian addresses the reader as vi, written lowercase inside a sentence. Buttons take the short imperative: Spremi, Poništi, Obriši.
@@ -48,6 +49,24 @@ export const en = {
     stillHeld: (noun: RecordNoun, label: string | null) => `The write reached the workbook, but it still holds ${enNamed(noun, label)}. Check it in the workbook.`,
     notReadBack: (noun: RecordNoun, label: string | null) => `The write reached the workbook, but ${enNamed(noun, label)} does not read back as written. Check it in the workbook.`,
   },
+  /** What the shared readers find with a stored record. A field keeps its name as the file stores it, such as first_instalment, since that is what the file shows. */
+  faults: {
+    notADateCell: (name: string, text: string) => `${name} "${text}" is not a date cell`,
+    noDate: (name: string) => `no ${name} date`,
+    goTogether: (first: string, second: string) => `${first} and ${second} go together, and only one is filled`,
+    before: (laterName: string, later: string, earlierName: string, earlier: string) => `${laterName} ${later} is before ${earlierName} ${earlier}`,
+    notANumber: (name: string, text: string) => `${name} "${text}" is not a number`,
+    /** A blank field, named as the reader names what it holds. */
+    none: (name: string, what: string) => `no ${what === '' ? name : what}`,
+    notAboveZero: (name: string) => `${name} must be more than zero`,
+    notAPart: (name: string, text: string) => `${name} "${text}" is not a part above 0 and at most 100, with two decimals at most, such as 50 or 33.33`,
+    notAYear: (name: string, text: string) => `${name} "${text}" is not a year`,
+    notAChoice: (word: string, name: string, what: string, choices: string) => `"${word}" is not a ${what === '' ? name : what}. Use ${choices}`,
+    notReadable: (name: string) => `${name} cannot be read`,
+    noId: 'no id, so it is left out. Give it an id in the workbook that no other row holds, or delete the row and add it in the app',
+    sharedId: 'the same id as another row, so it is left out. Give the copied row an id of its own in the workbook, or delete it and add it in the app',
+    settingUnknown: (key: string) => `this Kuna knows no setting ${key}`,
+  },
 }
 
 export const hr: Translation<typeof en> = {
@@ -91,6 +110,56 @@ export const hr: Translation<typeof en> = {
     stillHeld: (noun, label) => `Upis je stigao u datoteku, ali u njoj je još ${hrNamed(noun, label)}. Provjerite to u datoteci.`,
     notReadBack: (noun, label) => `Upis je stigao u datoteku, ali se ${hrNamed(noun, label)} ne čita onako kako je ${agreeing(noun.hr, 'upisan', 'upisana', 'upisano')}. Provjerite to u datoteci.`,
   },
+  faults: {
+    notADateCell: (name, text) => `${name} „${text}” nije ćelija s datumom`,
+    noDate: (name) => `nema datuma ${name}`,
+    goTogether: (first, second) => `${first} i ${second} idu zajedno, a popunjeno je samo jedno`,
+    before: (laterName, later, earlierName, earlier) => `${laterName} ${later} je prije ${earlierName} ${earlier}`,
+    notANumber: (name, text) => `${name} „${text}” nije broj`,
+    none: (name) => `polje ${name} je prazno`,
+    notAboveZero: (name) => `polje ${name} mora biti veće od nule`,
+    notAPart: (name, text) => `${name} „${text}” nije dio veći od 0 i najviše 100, s najviše dvije decimale, poput 50 ili 33.33`,
+    notAYear: (name, text) => `${name} „${text}” nije godina`,
+    notAChoice: (word, name, _what, choices) => `„${word}” nije dopuštena vrijednost polja ${name}. Upotrijebite ${choices}`,
+    notReadable: (name) => `polje ${name} ne može se pročitati`,
+    noId: 'nema id-a, pa je redak izostavljen. U datoteci mu dajte id koji nema nijedan drugi redak ili obrišite redak i dodajte ga u aplikaciji',
+    sharedId: 'ima isti id kao drugi redak, pa je redak izostavljen. U datoteci kopiranom retku dajte vlastiti id ili ga obrišite i dodajte u aplikaciji',
+    settingUnknown: (key) => `ova Kuna ne poznaje postavku ${key}`,
+  },
 }
 
 export const words = language === 'hr' ? hr : en
+
+/** A problem the shared readers find, in one language's words. */
+export function bookFaultIn(said: typeof en.faults, fault: BookFault): string {
+  switch (fault.kind) {
+    case 'field-not-a-date-cell':
+      return said.notADateCell(fault.field, fault.text)
+    case 'field-no-date':
+      return said.noDate(fault.field)
+    case 'fields-go-together':
+      return said.goTogether(fault.first, fault.second)
+    case 'field-before':
+      return said.before(fault.later, fault.laterDay, fault.earlier, fault.earlierDay)
+    case 'field-not-a-number':
+      return said.notANumber(fault.field, fault.text)
+    case 'field-blank':
+      return said.none(fault.field, fault.noun ?? '')
+    case 'field-not-above-zero':
+      return said.notAboveZero(fault.field)
+    case 'field-not-a-part':
+      return said.notAPart(fault.field, fault.text)
+    case 'field-not-a-year':
+      return said.notAYear(fault.field, fault.text)
+    case 'field-not-a-choice':
+      return said.notAChoice(fault.word, fault.field, fault.noun ?? '', fault.choices.join(', '))
+    case 'field-not-readable':
+      return said.notReadable(fault.field)
+    case 'no-id':
+      return said.noId
+    case 'shared-id':
+      return said.sharedId
+    case 'setting-unknown':
+      return said.settingUnknown(fault.key)
+  }
+}

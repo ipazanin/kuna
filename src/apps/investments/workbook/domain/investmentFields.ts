@@ -25,7 +25,7 @@ export function requiredDecimal(fields: StoredFields, name: string): Decimal {
 
 export function positiveDecimal(fields: StoredFields, name: string): Decimal {
   const value = requiredDecimal(fields, name)
-  return value > DECIMAL_ZERO ? value : refuse<InvestmentBookProblem>({ kind: 'not-above-zero', field: name })
+  return value > DECIMAL_ZERO ? value : refuse({ kind: 'field-not-above-zero', field: name })
 }
 
 /** The whole, which a fund's mix and the targets add up to. */

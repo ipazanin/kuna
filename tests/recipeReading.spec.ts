@@ -4,6 +4,8 @@ import { statementOfFile, statementRecipesOf } from '../src/apps/spending/statem
 import { en } from '../src/apps/spending/statements/domain/words'
 import { refusalLine } from '../src/apps/spending/statements/presentation/readingLines'
 import { codecOfSpendingKind } from '../src/apps/spending/workbook/application/spendingCodecs'
+import { en as bookWords } from '../src/apps/spending/workbook/application/words'
+import type { SpendingBookProblem } from '../src/apps/spending/workbook/domain/spendingBookProblem'
 import { RECIPE_RECORDS } from '../src/apps/spending/workbook/domain/spendingKinds'
 import { fakeRecipes } from '../src/apps/spending/workbook/infrastructure/fake/fakeRecipes'
 import { accountMoneyFromAmount } from '../src/shared/money/accountMoney'
@@ -20,7 +22,8 @@ const CODEC = codecOfSpendingKind(RECIPE_RECORDS)
 const ID = recordIdOf(RECIPE_RECORDS, 'r1')
 
 function made(fields: Readonly<Record<string, string>>) {
-  return refusalOr(() => CODEC.make(storedFieldsOfValues(fields), ID))
+  const read = refusalOr<SavedRecipe, SpendingBookProblem>(() => CODEC.make(storedFieldsOfValues(fields), ID))
+  return 'refused' in read ? { refused: bookWords.bookProblem(read.refused) } : read
 }
 
 describe('a saved recipe', () => {
