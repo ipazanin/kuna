@@ -4,6 +4,7 @@ import UButton from '@nuxt/ui/components/Button.vue'
 import UIcon from '@nuxt/ui/components/Icon.vue'
 
 import AccountDialog from './AccountDialog.vue'
+import OverdrawnTile from './OverdrawnTile.vue'
 import AccountMoneyText from './AccountMoneyText.vue'
 import { accountsOnDay } from './accountsOnDay'
 import { euroLine } from './euroLine'
@@ -35,7 +36,6 @@ import PageHeader from '../../../../shared/ui/PageHeader.vue'
 import ListRow from '../../../../shared/ui/ListRow.vue'
 import RecordRow from '../../../../shared/ui/RecordRow.vue'
 import ScreenSkeleton from '../../../../shared/ui/ScreenSkeleton.vue'
-import { TONE_ICONS } from '../../../../shared/ui/toneText'
 
 /**
  * Every account with what it holds today in its currency, and in euros beside a foreign one, under what the open ones hold and owe in all.
@@ -110,19 +110,7 @@ const adding = ref(false)
             <MoneyText v-else-if="held !== null" :cents="held.cents" tone="balance" />
           </template>
         </KpiTile>
-        <KpiTile
-          v-if="owed !== null"
-          :label="homeWords.overdrawn"
-          :value="formatMoney(negateMoney(owed.cents))"
-          :to="null"
-          :icon="TONE_ICONS.warning"
-          icon-tone="warning"
-          data-testid="spending-overdrawn"
-        >
-          <template #value>
-            <MoneyText :cents="negateMoney(owed.cents)" tone="balance" />
-          </template>
-        </KpiTile>
+        <OverdrawnTile v-if="owed !== null" :owed="negateMoney(owed.cents)" :rates="rates" :day="day" :to="null" />
       </DashboardGrid>
       <p v-if="unconverted > 0" class="type-caption" data-testid="spending-not-converted">{{ plural(homeWords.notConverted(unconverted), unconverted) }}</p>
       <AppCard v-for="section in sections" :key="section.key" :title="section.title" :data-testid="section.testid">

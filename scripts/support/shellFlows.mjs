@@ -1323,17 +1323,9 @@ export function homeFlowIn(language) {
     await pressSelector(page, press, '[data-testid="home-card"][data-app="spending"]')
     await screenTitled(page, words.spendingScreens.overview)
     const held = await page
-      .waitForFunction(
-        (label) =>
-          [...document.querySelectorAll('[data-testid="spending-accounts-total"]')]
-            .find((total) => total.querySelector('th')?.textContent?.trim() === label)
-            ?.querySelector('td')
-            ?.textContent?.trim() ?? null,
-        { timeout: 10_000 },
-        words.spendingHome.bankAndCash,
-      )
+      .waitForFunction(() => document.querySelector('[data-testid="spending-available"] .text-figure-lg')?.textContent?.trim() ?? null, { timeout: 10_000 })
       .then((handle) => handle.jsonValue())
-    if (held !== spending.figure) throw new Error(`the Spending card says ${spending.figure} in bank and cash, the Spending Overview's accounts ${held}`)
+    if (held !== spending.figure) throw new Error(`the Spending card says ${spending.figure} in bank and cash, the Spending Overview's Available tile ${held}`)
 
     if (menu === null) return
     await goHome(page, press, words)

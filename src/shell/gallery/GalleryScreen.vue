@@ -278,6 +278,16 @@ const payeesTotal = sumMoney(PAYEES.slice(0, 5).map((payee) => payee.cents))
         <KpiTile label="Passed checks" value="41" caption="since the last run" icon="i-lucide-circle-check" icon-tone="success" :to="null" />
         <KpiTile label="Accounts" value="3" caption="An icon in no tone, beside a link" icon="i-lucide-landmark" :to="galleryLink" />
       </DashboardGrid>
+      <DashboardGrid layout="tiles">
+        <KpiTile label="Available" :value="formatMoney(moneyFromCents(216218))" :to="galleryLink">
+          <FactGrid
+            :facts="[
+              { label: 'Current account', amount: { cents: moneyFromCents(185000), tone: 'balance' } },
+              { label: 'Cash', amount: { cents: moneyFromCents(31218), tone: 'balance' } },
+            ]"
+          />
+        </KpiTile>
+      </DashboardGrid>
       <div class="flex flex-wrap items-center gap-4 type-caption">
         <SparkLine :points="[2.6, 3.1, 1.9, 2.2, 3.2, 3.4, 3.9, 3.5, 0.4, 1.4, 3.9, 1.9]" />
         <SparkLine :points="[12, 11, 9, 9.5, 8, 6]" :width="120" :height="36" />

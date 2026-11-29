@@ -3138,7 +3138,10 @@ open ones and a closed one that still holds money,
 in euros at the day's rate with how many accounts it adds up, and Overdrawn on the side you owe when
 an account is below zero. Both open Accounts. An account in another currency the rates did not reach
 is left out with a note under the sum, and while the rates load for one, the sum waits. It is built in
-`home/presentation/spendingHubFigures.ts`, and Spending publishes nothing to another app.
+`home/presentation/spendingHubFigures.ts`, and Spending publishes nothing to another app. Spending's
+Overview leads with the same sum as Available, with a row under it for each account it counts, a
+foreign one in euros at the ECB rate, and Overdrawn beside it with the accounts below zero, as on
+Accounts. A tile opens Accounts and an account's row opens that account.
 
 The fake build's `?spending=` keeps `drive`, a new file with the starter categories on the fake
 Drive, `browser`, one in this browser nine days past its export, `sample`, four accounts, one of them

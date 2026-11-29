@@ -27,7 +27,7 @@ import { words as rateWords } from '../../rates/presentation/words'
 import { words as screenWords } from '../../screenWords'
 import { useSpendingBooks } from '../../workbook/application/spendingStore'
 import { words as bookWords } from '../../workbook/application/words'
-import AccountsCard from './AccountsCard.vue'
+import AvailableTiles from './AvailableTiles.vue'
 import EventCards from './EventCards.vue'
 import LatestEntriesCard from './LatestEntriesCard.vue'
 import LimitsCard from './LimitsCard.vue'
@@ -61,7 +61,7 @@ import { moneyToneClass } from '../../../../shared/ui/moneyTone'
 import PageHeader from '../../../../shared/ui/PageHeader.vue'
 import ScreenSkeleton from '../../../../shared/ui/ScreenSkeleton.vue'
 
-/** This month's spending by group and against its limits, the newest entries, income and saving month by month, and the accounts. */
+/** The money the accounts hold, this month's spending by group and against its limits, the newest entries, and income and saving month by month. */
 const { state } = useSpendingBooks()
 const rates = useRates()
 const route = useRoute()
@@ -169,6 +169,7 @@ function openGroupMonth(selection: ChartPointSelection): void {
             <AskChatButton :text="chatWords.ask.setUp" data-testid="set-up-chat" @ask="askChat(assistantWords.guides.setUp.title)" />
           </template>
         </GettingSetUpCard>
+        <AvailableTiles :book="state.workbook" :rates="rates" :day="day" />
         <DashboardGrid layout="tiles" data-testid="spending-tiles">
           <KpiTile :label="figureWords.spent" :value="formatMoney(spent, 'always')" :caption="monthLabel(month)" :to="transactionsLink(month)" data-testid="spending-spent">
             <template #value>
@@ -259,7 +260,6 @@ function openGroupMonth(selection: ChartPointSelection): void {
             </template>
           </ChartCard>
           <MonthFlowCard :title="words.flow.title" :subtitle="words.flow.subtitle" :chart="flowChart" :loading="waiting" data-testid="spending-flow" />
-          <AccountsCard :book="state.workbook" :rates="rates" :day="day" />
         </DashboardGrid>
       </template>
     </template>

@@ -60,9 +60,9 @@ const deltaPresentation = computed(() => {
 </script>
 
 <template>
-  <AppCard as="article" class="kpi-tile stretched-card group gap-3 p-4 transition-colors hover:border-accented">
+  <AppCard as="article" class="kpi-tile stretched-card gap-3 p-4 transition-colors has-[.kpi-link:hover]:border-accented">
     <div class="flex items-start justify-between gap-2">
-      <RouterLink v-if="to !== null" :to="to" class="kpi-link stretched-link min-w-0 type-aside transition-colors group-hover:text-toned">
+      <RouterLink v-if="to !== null" :to="to" class="kpi-link stretched-link min-w-0 type-aside transition-colors hover:text-toned">
         <span class="flex min-w-0 items-start gap-1.5">
           <UIcon v-if="icon" :name="icon" class="mt-0.5 size-4 shrink-0" :class="iconClass" aria-hidden="true" />
           <CutText class="block min-w-0">{{ label }}</CutText>
@@ -92,9 +92,11 @@ const deltaPresentation = computed(() => {
           </span>
           <span>{{ delta.comparison }}</span>
         </p>
-        <p v-if="$slots.default" class="mt-1.5 type-caption"><slot /></p>
       </div>
       <SparkLine v-if="trend" :points="trend" class="kpi-trend mb-0.5" />
+    </div>
+    <div v-if="$slots.default" class="border-t border-default pt-3">
+      <slot />
     </div>
   </AppCard>
 </template>

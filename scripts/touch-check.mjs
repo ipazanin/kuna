@@ -927,7 +927,7 @@ async function checkWidth(session, width) {
     '#cut-text',
   )
 
-  // A row of a list that opens a page: an account, and a completed loan once its card is open.
+  // A row of a list that opens a page: an account on Accounts and under Overview's Available, and a completed loan once its card is open.
   await step('link-rows', async () => {
     await open(page, `&spending=sample&load=${Date.now()}#/spending/accounts`, 'Accounts')
     const account = await page.waitForSelector('[data-testid="spending-account-row"]', { visible: true })
@@ -935,6 +935,15 @@ async function checkWidth(session, width) {
     await account.tap()
     await waitForTitle(page, name)
     await shoot('spending-account-from-list')
+
+    await open(page, `&spending=sample&load=${Date.now()}#/spending`, 'Overview')
+    const line = await page.waitForSelector('[data-testid="spending-available"] [data-testid="spending-account-line"]', { visible: true })
+    const lineName = await line.evaluate((element) => element.querySelector('.list-row-title')?.textContent?.trim() ?? '')
+    const lineHeight = await line.evaluate((element) => element.getBoundingClientRect().height)
+    if (lineHeight < 44) throw new Error(`the Available tile's line for ${lineName} is ${lineHeight} px tall, under the 44 px a thumb needs`)
+    await line.tap()
+    await waitForTitle(page, lineName)
+    await shoot('spending-account-from-available')
 
     await open(page, `&loans=sample&load=${Date.now()}#/loans`, 'Overview')
     await (await page.waitForSelector('[data-card="loans.completed"] [data-testid="card-toggle"][aria-expanded="false"]')).tap()

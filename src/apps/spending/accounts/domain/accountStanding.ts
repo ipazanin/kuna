@@ -14,11 +14,15 @@ export interface AccountStanding {
   readonly unconverted: number
 }
 
+/** Whether the account is below zero, in euros, or in its own currency while it has no euro figure. An overdrawn account counts toward what is owed and never toward what is held. */
+export function isOverdrawn(shown: AccountOnDay): boolean {
+  return (shown.euros ?? shown.balance) < 0
+}
+
 /** The standing of the accounts `countedAccounts` counts on the day. */
 export function accountStanding(counted: readonly AccountOnDay[]): AccountStanding {
-  const converted = counted.flatMap((shown) => (shown.euros === null ? [] : [shown.euros]))
-  const held = converted.filter((amount) => amount >= 0)
-  const owed = converted.filter((amount) => amount < 0)
+  const held = counted.flatMap((shown) => (shown.euros === null || isOverdrawn(shown) ? [] : [shown.euros]))
+  const owed = counted.flatMap((shown) => (shown.euros !== null && isOverdrawn(shown) ? [shown.euros] : []))
   return {
     held: sumMoney(held),
     heldAccounts: held.length,

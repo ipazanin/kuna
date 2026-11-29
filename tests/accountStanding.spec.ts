@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import { accountStanding } from '../src/apps/spending/accounts/domain/accountStanding'
+import { accountStanding, isOverdrawn } from '../src/apps/spending/accounts/domain/accountStanding'
 import { countedAccounts } from '../src/apps/spending/rates/domain/euroRows'
 import { NO_RATES } from '../src/shared/money/rateBook'
 import { euros } from './fixtures/ledger'
-import { ACCOUNTS, CASH, DAY, RATES, ROWS, row } from './fixtures/spending'
+import { ACCOUNTS, CASH, DAY, RATES, REVOLUT_USD, ROWS, row } from './fixtures/spending'
 
 describe('what the accounts hold and owe', () => {
   it("holds the worked example's €2,390.46 across 4 accounts, with nothing owed", () => {
@@ -26,5 +26,17 @@ describe('what the accounts hold and owe', () => {
 
   it('holds nothing across no accounts', () => {
     expect(accountStanding([])).toEqual({ held: euros(0), heldAccounts: 0, owed: null, unconverted: 0 })
+  })
+
+  it('reads an account as overdrawn by its euros, or by its own balance while it has no rate', () => {
+    const overdrawn = [...ROWS, row(CASH, '2026-11-03', -94, 'Food/Eating out'), row(REVOLUT_USD, '2026-11-03', -200, 'Food/Eating out')]
+    const below = (rates: typeof RATES) =>
+      countedAccounts({ accounts: ACCOUNTS, transactions: overdrawn }, DAY, rates)
+        .filter(isOverdrawn)
+        .map((shown) => shown.account.name)
+
+    // Cash 64.00 − 94.00 and the dollars 170.00 − 200.00 are both below zero, with a rate and without one.
+    expect(below(RATES)).toEqual(below(NO_RATES))
+    expect(below(RATES)).toHaveLength(2)
   })
 })

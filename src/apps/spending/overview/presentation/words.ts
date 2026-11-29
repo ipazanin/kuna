@@ -4,7 +4,7 @@ import type { CroatianForms, EnglishForms, Translation } from '../../../../share
 // Croatian addresses the reader as vi, written lowercase inside a sentence. Buttons take the short imperative: Spremi, Poništi, Obriši.
 
 export const en = {
-  description: 'What you spent this month by group and against your limits, the months before, and your accounts.',
+  description: 'The money in your accounts, what you spent this month by group and against your limits, and the months before.',
   empty: {
     title: 'Start with one account',
     description: 'The account you use most, with what it held on the first of this month. Then import a Revolut export on Import or type a few entries. The other accounts can wait.',
@@ -75,17 +75,13 @@ export const en = {
     columns: { day: 'Day', payee: 'Payee', category: 'Category', account: 'Account', amount: 'Amount' },
     splitEntry: 'Split',
   },
-  accounts: {
-    title: 'Accounts',
-    account: 'Account',
-    balance: 'Balance',
-    inEuros: 'In euros',
-    allAccounts: 'All accounts',
+  available: {
+    title: 'Available',
   },
 }
 
 export const hr: Translation<typeof en> = {
-  description: 'Što ste ovaj mjesec potrošili po skupinama i prema ograničenjima, prethodni mjeseci i vaši računi.',
+  description: 'Novac na vašim računima, što ste ovaj mjesec potrošili po skupinama i prema ograničenjima te prethodni mjeseci.',
   empty: {
     title: 'Počni s jednim računom',
     description: 'Račun kojim se najviše služite i njegovo stanje prvog u mjesecu. Zatim u Uvozu uvezite izvoz iz Revoluta ili upišite nekoliko unosa. Ostali računi mogu pričekati.',
@@ -160,12 +156,8 @@ export const hr: Translation<typeof en> = {
     columns: { day: 'Dan', payee: 'Primatelj ili platitelj', category: 'Kategorija', account: 'Račun', amount: 'Iznos' },
     splitEntry: 'Podijeljen',
   },
-  accounts: {
-    title: 'Računi',
-    account: 'Račun',
-    balance: 'Stanje',
-    inEuros: 'U eurima',
-    allAccounts: 'Svi računi',
+  available: {
+    title: 'Na raspolaganju',
   },
 }
 
