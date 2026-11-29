@@ -11,7 +11,7 @@ import { monthAxisLabel, monthLabel } from '../../../../shared/calendar/monthLab
 import { moneyAxisLabel, stripeDecal } from '../../../../shared/charts/chartTheme'
 import { tokenColour } from '../../../../shared/charts/chartTokens'
 import type { ChartTokens } from '../../../../shared/charts/chartTokens'
-import { axisTooltip } from '../../../../shared/charts/chartTooltip'
+import { axisTooltip, sectionTooltip } from '../../../../shared/charts/chartTooltip'
 import type { BarSeries, ChartOption, LineSeries } from '../../../../shared/charts/echarts'
 import { monthAxisLabels, shownPoints, yearStep } from '../../../../shared/charts/monthAxis'
 import { ZERO, sumMoney } from '../../../../shared/money/money'
@@ -33,7 +33,7 @@ export function incomeByMonthChart(months: readonly MonthIncome[], tokens: Chart
   const last = months.at(-1)
   const largest = months.reduce<MonthIncome | null>((most, entry) => (most === null || entry.received > most.received ? entry : most), null)
   return {
-    option: monthBars(keys, [received], tokens, phone),
+    option: monthBars(keys, [received], tokens, phone, axisMonthTooltip(tokens)),
     description:
       first === undefined || last === undefined || largest === null
         ? ''
@@ -58,7 +58,7 @@ export function comingChart(forecast: IncomeForecast, tokens: ChartTokens, phone
   const first = keys[0]
   const last = keys.at(-1)
   return {
-    option: monthBars(keys, [announced, copied], tokens, phone),
+    option: monthBars(keys, [announced, copied], tokens, phone, sectionTooltip({ tokens, categoryLabel: monthAxisLabel('long') })),
     description: first === undefined || last === undefined ? '' : words.coming.description(formatMoney(forecast.received), dayLabel(firstDayOf(first)), dayLabel(lastDayOf(last))),
   }
 }
@@ -70,7 +70,7 @@ export function savingChart(rhythm: InvestingRhythm, tokens: ChartTokens, phone:
   const first = keys[0]
   const last = keys.at(-1)
   return {
-    option: monthBars(keys, [putIn], tokens, phone),
+    option: monthBars(keys, [putIn], tokens, phone, axisMonthTooltip(tokens)),
     description:
       first === undefined || last === undefined
         ? ''
@@ -105,14 +105,19 @@ export function projectionChart(projected: Projection, monthly: Money, yearlyRet
   }
 }
 
-function monthBars(months: readonly MonthKey[], series: readonly BarSeries[], tokens: ChartTokens, phone: boolean): ChartOption {
+/** A chart of one series a month reads its month wherever the pointer is in the month's column. */
+function axisMonthTooltip(tokens: ChartTokens): NonNullable<ChartOption['tooltip']> {
+  return {
+    trigger: 'axis',
+    axisPointer: { type: 'shadow' },
+    formatter: (points: unknown) => axisTooltip({ tokens, categoryLabel: monthAxisLabel('long') })(shownPoints(points)),
+  }
+}
+
+function monthBars(months: readonly MonthKey[], series: readonly BarSeries[], tokens: ChartTokens, phone: boolean, tooltip: NonNullable<ChartOption['tooltip']>): ChartOption {
   return {
     grid: { top: 16, right: 16 },
-    tooltip: {
-      trigger: 'axis',
-      axisPointer: { type: 'shadow' },
-      formatter: (points: unknown) => axisTooltip({ tokens, categoryLabel: monthAxisLabel('long') })(shownPoints(points)),
-    },
+    tooltip,
     xAxis: { type: 'category', data: [...months], axisLabel: monthAxisLabels(months, tokens, phone) },
     yAxis: { type: 'value', axisLabel: moneyAxisLabel(tokens) },
     series: [...series],

@@ -5,7 +5,7 @@ import type { words } from './words'
 import { BAR_END_UP, moneyAxisLabel, stackGap, stripeDecal } from '../../../../shared/charts/chartTheme'
 import { tokenColour } from '../../../../shared/charts/chartTokens'
 import type { ChartTokens } from '../../../../shared/charts/chartTokens'
-import { axisTooltip } from '../../../../shared/charts/chartTooltip'
+import { sectionTooltip } from '../../../../shared/charts/chartTooltip'
 import type { BarSeries, ChartOption, LineSeries } from '../../../../shared/charts/echarts'
 import { sumMoney } from '../../../../shared/money/money'
 import { formatMoney } from '../../../../shared/money/moneyFormat'
@@ -103,16 +103,11 @@ export function paymentsChart(
   return {
     option: {
       grid: { top: 24, right: 16 },
-      tooltip: {
-        trigger: 'axis',
-        axisPointer: { type: 'shadow' },
-        formatter: (points: unknown) =>
-          axisTooltip({
-            tokens,
-            categoryLabel: (year) => plural(loanWords.payments.year(year, yearsByLabel.get(year)?.instalments ?? 0), yearsByLabel.get(year)?.instalments ?? 0),
-            footnotes: footnotesOf,
-          })((Array.isArray(points) ? points : [points]).filter((point: { seriesName?: string; value?: unknown }) => point.seriesName !== '' && typeof point.value === 'number' && point.value > 0)),
-      },
+      tooltip: sectionTooltip({
+        tokens,
+        categoryLabel: (year) => plural(loanWords.payments.year(year, yearsByLabel.get(year)?.instalments ?? 0), yearsByLabel.get(year)?.instalments ?? 0),
+        footnotes: footnotesOf,
+      }),
       xAxis: {
         type: 'category',
         data: categories,

@@ -5,7 +5,8 @@ import VChart from 'vue-echarts'
 import '../charts/echarts'
 import type { ChartOption } from '../charts/echarts'
 import { categoryData, isCategoryAxis } from '../charts/chartAxes'
-import { scatterDots, snappedDot } from '../charts/chartDots'
+import { sectionNear, sectionsAt, stacksAreas } from '../charts/chartSections'
+import { pointerReach, scatterDots, snappedDot } from '../charts/chartDots'
 import { buildChartTheme } from '../charts/chartTheme'
 import { chartTokens } from '../charts/chartTokens'
 import { usePhoneLayout } from '../layout/viewport'
@@ -87,6 +88,11 @@ function onChartClick(event: { seriesName?: string; name?: string; dataIndex?: n
  */
 function onBandClick(event: { target?: unknown; offsetX: number; offsetY: number }): void {
   snapTooltip(event)
+  const section = showSection(event)
+  if (section !== null) {
+    emit('select', section)
+    return
+  }
   const instance = chart.value
   const pixel = [event.offsetX, event.offsetY]
   if (event.target || instance === null || !instance.containPixel({ gridIndex: 0 }, pixel)) {
@@ -127,6 +133,66 @@ function snapTooltip(event: { offsetX: number; offsetY: number }): void {
   }
 }
 
+function onPointerMove(event: { target?: unknown; offsetX: number; offsetY: number }): void {
+  snapTooltip(event)
+  showSection(event)
+}
+
+/** The section a snap or an area's band shows, lit on the chart as a hovered bar is, so the chart says which section and month the tooltip is about. */
+let litSection: { readonly seriesIndex: number; readonly dataIndex: number } | null = null
+
+function lightSection(section: { readonly seriesIndex: number; readonly dataIndex: number } | null): void {
+  const instance = chart.value
+  if (instance === null || (section?.seriesIndex === litSection?.seriesIndex && section?.dataIndex === litSection?.dataIndex)) return
+  if (litSection !== null) instance.dispatchAction({ type: 'downplay', ...litSection })
+  if (section !== null) instance.dispatchAction({ type: 'highlight', ...section })
+  litSection = section
+}
+
+const areas = computed(() => stacksAreas(props.option))
+
+function sectionFormatter(option: ChartOption): ((point: unknown) => string) | null {
+  const tooltip = option.tooltip as { trigger?: unknown; formatter?: unknown } | undefined
+  return tooltip?.trigger === 'item' && typeof tooltip.formatter === 'function' ? (tooltip.formatter as (point: unknown) => string) : null
+}
+
+/**
+ * On a chart of sections, a pointer or a tap off every section shows the section nearest it in its column, within the reach a
+ * dot has, so a thin section is easy to hit with a finger. A stacked area has no item of its own to hover, so its band under
+ * the pointer shows the same way. The section shown is the one a tap selects. A bar under the pointer shows through the
+ * chart's own handling. Null when no section is near.
+ */
+function showSection(event: { target?: unknown; offsetX: number; offsetY: number }): ChartPointSelection | null {
+  const instance = chart.value
+  const formatter = sectionFormatter(props.option)
+  const pixel = [event.offsetX, event.offsetY]
+  if (formatter === null || instance === null || (event.target && !areas.value) || !instance.containPixel({ gridIndex: 0 }, pixel)) {
+    lightSection(null)
+    return null
+  }
+  const alongX = isCategoryAxis(props.option.xAxis)
+  const categoryAxis = alongX ? { xAxisIndex: 0 } : { yAxisIndex: 0 }
+  const valueAxis = alongX ? { yAxisIndex: 0 } : { xAxisIndex: 0 }
+  const [across, up] = alongX ? [event.offsetX, event.offsetY] : [event.offsetY, event.offsetX]
+  const categories = categoryData(alongX ? props.option.xAxis : props.option.yAxis)
+  const first = instance.convertToPixel(categoryAxis, String(categories[0])) as number
+  const second = categories.length > 1 ? (instance.convertToPixel(categoryAxis, String(categories[1])) as number) : first
+  const place = second === first ? 0 : (across - first) / (second - first)
+  const section = sectionNear(sectionsAt(props.option, place), up, (value) => instance.convertToPixel(valueAxis, value) as number, pointerReach(phone.value))
+  const series = section === null ? undefined : (Array.isArray(props.option.series) ? props.option.series : [])[section.series]
+  if (section === null || series === undefined) {
+    lightSection(null)
+    return null
+  }
+  lightSection({ seriesIndex: section.series, dataIndex: section.dataIndex })
+  const seriesName = String(series.name ?? '')
+  const category = String(categories[section.dataIndex] ?? '')
+  const html = formatter({ seriesName, name: category, value: section.value, color: section.colour })
+  // The chart's own pointer handling finds no item here and hides the tooltip, so the section's tooltip follows it.
+  queueMicrotask(() => instance.dispatchAction({ type: 'showTip', x: event.offsetX, y: event.offsetY, tooltip: { formatter: () => html } }))
+  return { seriesName, category, dataIndex: section.dataIndex }
+}
+
 /** The slider reports percentages. The axis indexes it settled on are read back from the chart. */
 function onDataZoom(): void {
   const [zoom] = (chart.value?.getOption() as { dataZoom?: { startValue?: number; endValue?: number }[] } | undefined)?.dataZoom ?? []
@@ -145,7 +211,8 @@ function onDataZoom(): void {
     autoresize
     @click="onChartClick"
     @zr:click="onBandClick"
-    @zr:mousemove="snapTooltip"
+    @zr:mousemove="onPointerMove"
+    @zr:globalout="lightSection(null)"
     @datazoom="onDataZoom"
   />
 </template>

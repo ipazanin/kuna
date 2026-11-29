@@ -3,7 +3,7 @@ import { BAR_END_DOWN, BAR_END_RIGHT, BAR_END_UP, markIncomplete, moneyAxisLabel
 import { tokenColour } from '../../shared/charts/chartTokens'
 import type { ChartTokens } from '../../shared/charts/chartTokens'
 import { DOT_SIZE, RING_SIZE } from '../../shared/charts/chartDots'
-import { axisTooltip } from '../../shared/charts/chartTooltip'
+import { axisTooltip, sectionTooltip } from '../../shared/charts/chartTooltip'
 import { changeTreemap, changeTreemapTooltip } from '../../shared/charts/treemap'
 import { formatChartMoney, formatCompactMoney, formatPercent } from '../../shared/money/moneyFormat'
 import { moneyFromCents } from '../../shared/money/money'
@@ -83,16 +83,16 @@ export function incomeAgainstCosts(tokens: ChartTokens): ChartOption {
   }
   return {
     grid: { top: 16 },
-    tooltip: {
-      trigger: 'axis',
-      axisPointer: { type: 'shadow' },
-      formatter: axisTooltip({
-        tokens,
-        incompleteCategories: INCOMPLETE_MONTHS,
-        // Costs read positive. Only the net keeps its sign.
-        formatAmount: (amount, seriesName) => formatChartMoney(amount, seriesName === 'Net' ? 'negative' : 'magnitude'),
-      }),
-    },
+    tooltip: sectionTooltip({
+      tokens,
+      incompleteCategories: INCOMPLETE_MONTHS,
+      // Costs read positive. Only the net keeps its sign.
+      formatAmount: (amount, seriesName) => formatChartMoney(amount, seriesName === 'Net' ? 'negative' : 'magnitude'),
+      footnotes: (month, seriesName) => {
+        const net = netByMonth()[SAMPLE_MONTHS.indexOf(month)]
+        return net === undefined || seriesName === 'Net' ? [] : [`Net ${formatChartMoney(net, 'negative')}`]
+      },
+    }),
     xAxis: { ...monthAxis(tokens), axisLine: { onZero: true, lineStyle: { color: tokens.axis } } },
     yAxis: { type: 'value', axisLabel: moneyAxisLabel(tokens) },
     series: [
@@ -234,11 +234,7 @@ export function everyEuroEarned(tokens: ChartTokens): ChartOption {
   })
   return {
     grid: { top: 4, right: 8 },
-    tooltip: {
-      trigger: 'axis',
-      axisPointer: { type: 'shadow' },
-      formatter: axisTooltip({ tokens, formatAmount: (share) => formatPercent(shareFromRatio(share)) }),
-    },
+    tooltip: sectionTooltip({ tokens, formatAmount: (share) => formatPercent(shareFromRatio(share)) }),
     xAxis: { type: 'value', max: 1, axisLabel: { formatter: (share: number) => formatPercent(shareFromRatio(share)) } },
     yAxis: { type: 'category', data: [...WINDOWS].reverse(), axisLine: { show: false }, axisLabel: { color: tokens.inkSecondary, fontSize: 12 } },
     series: [

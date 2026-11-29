@@ -2,7 +2,7 @@ import { monthAxisLabel } from '../../../../../../shared/calendar/monthLabel'
 import { BAR_END_UP, markIncomplete, moneyAxisLabel, stackGap } from '../../../../../../shared/charts/chartTheme'
 import type { ChartTokens } from '../../../../../../shared/charts/chartTokens'
 import { tokenColour } from '../../../../../../shared/charts/chartTokens'
-import { axisTooltip } from '../../../../../../shared/charts/chartTooltip'
+import { sectionTooltip } from '../../../../../../shared/charts/chartTooltip'
 import type { BarSeries } from '../../../../../../shared/charts/echarts'
 import { formatChartMoney, formatMoney } from '../../../../../../shared/money/moneyFormat'
 import type { LegendEntry } from '../../../../../../shared/ui/ChartLegend.vue'
@@ -37,15 +37,11 @@ export function salaryMonthsChart(rows: readonly SalaryMonthRow[], tokens: Chart
   return {
     option: {
       grid: { top: 16 },
-      tooltip: {
-        trigger: 'axis',
-        axisPointer: { type: 'shadow' },
-        formatter: axisTooltip({
-          tokens,
-          incompleteCategories: rows.filter((row) => row.unpaid).map((row) => row.payday),
-          categoryLabel: monthAxisLabel('long'),
-        }),
-      },
+      tooltip: sectionTooltip({
+        tokens,
+        incompleteCategories: rows.filter((row) => row.unpaid).map((row) => row.payday),
+        categoryLabel: monthAxisLabel('long'),
+      }),
       xAxis: {
         type: 'category',
         data: rows.map((row) => row.payday),

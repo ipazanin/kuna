@@ -1,7 +1,7 @@
 import { monthAxisLabel, monthLabel, monthRangeLabel } from '../../../../shared/calendar/monthLabel'
 import { BAR_END_DOWN, BAR_END_UP, markIncomplete, moneyAxisLabel, stackGap } from '../../../../shared/charts/chartTheme'
 import type { ChartTokens } from '../../../../shared/charts/chartTokens'
-import { axisTooltip } from '../../../../shared/charts/chartTooltip'
+import { sectionTooltip } from '../../../../shared/charts/chartTooltip'
 import type { BarSeries, ChartOption, LineSeries } from '../../../../shared/charts/echarts'
 import { formatChartMoney, formatMoney } from '../../../../shared/money/moneyFormat'
 import type { LegendEntry } from '../../../../shared/ui/ChartLegend.vue'
@@ -83,18 +83,21 @@ export function profitAndLossChart(months: readonly MonthOfProfitAndLoss[], toke
         },
       ]
   const zoom = settings.zoom
+  const netHidden = net.length === 0
+  const netByMonth = new Map<string, number | null>(months.map((month) => [month.month, settings.netLine.amountOf(month)]))
   const option: ChartOption = {
     grid: { top: 16, ...(zoom === undefined ? {} : { bottom: 48 }) },
-    tooltip: {
-      trigger: 'axis',
-      axisPointer: { type: 'shadow' },
-      formatter: axisTooltip({
-        tokens,
-        incompleteCategories: months.filter((month) => !month.complete).map((month) => month.month),
-        categoryLabel: monthAxisLabel('long'),
-        formatAmount: (amount, seriesName) => formatChartMoney(amount, settings.series.some((series) => series.name === seriesName) ? 'magnitude' : 'negative'),
-      }),
-    },
+    tooltip: sectionTooltip({
+      tokens,
+      incompleteCategories: months.filter((month) => !month.complete).map((month) => month.month),
+      categoryLabel: monthAxisLabel('long'),
+      formatAmount: (amount, seriesName) => formatChartMoney(amount, settings.series.some((series) => series.name === seriesName) ? 'magnitude' : 'negative'),
+      // The net line's dot is small and often sits on a bar, so every section names the month's net under it.
+      footnotes: (category, seriesName) => {
+        const net = netByMonth.get(category)
+        return net === undefined || net === null || seriesName === settings.netLine.name || netHidden ? [] : [`${settings.netLine.name} ${formatChartMoney(net, 'negative')}`]
+      },
+    }),
     xAxis: {
       type: 'category',
       data: months.map((month) => month.month),

@@ -1,6 +1,6 @@
 import { BAR_END_RIGHT, moneyAxisLabel, stackGap } from '../../../../shared/charts/chartTheme'
 import type { ChartTokens } from '../../../../shared/charts/chartTokens'
-import { axisTooltip } from '../../../../shared/charts/chartTooltip'
+import { sectionTooltip } from '../../../../shared/charts/chartTooltip'
 import type { BarSeries } from '../../../../shared/charts/echarts'
 import { sumMoney } from '../../../../shared/money/money'
 import type { Money } from '../../../../shared/money/money'
@@ -39,11 +39,7 @@ export function ageingChart(clients: readonly ClientAgeing[], tokens: ChartToken
   return {
     option: {
       grid: { top: 8, right: 16 },
-      tooltip: {
-        trigger: 'axis',
-        axisPointer: { type: 'shadow' },
-        formatter: axisTooltip({ tokens }),
-      },
+      tooltip: sectionTooltip({ tokens }),
       xAxis: { type: 'value', axisLabel: { ...moneyAxisLabel(tokens), hideOverlap: true } },
       yAxis: { type: 'category', inverse: true, data: clients.map((client) => client.name), axisLabel: { color: tokens.inkSecondary } },
       series: bars,

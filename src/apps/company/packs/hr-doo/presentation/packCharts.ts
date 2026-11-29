@@ -6,7 +6,8 @@ import type { ChartTokens } from '../../../../../shared/charts/chartTokens'
 import { paintToken } from '../../../../../shared/charts/ownColours'
 import { CHART_SLOTS, slotsTakenBy } from '../../../../../shared/charts/swatches'
 import type { Swatch } from '../../../../../shared/charts/swatches'
-import { axisTooltip } from '../../../../../shared/charts/chartTooltip'
+import { axisTooltip, sectionTooltip } from '../../../../../shared/charts/chartTooltip'
+import type { ChartTooltipSettings } from '../../../../../shared/charts/chartTooltip'
 import type { BarSeries, ChartOption, LineSeries } from '../../../../../shared/charts/echarts'
 import { negateMoney, sumMoney } from '../../../../../shared/money/money'
 import type { Money } from '../../../../../shared/money/money'
@@ -242,13 +243,14 @@ function drillOf(month: CategoryMonth, series: CategorySeries | undefined): Dril
   return drillToTransactions({ ...month.total.drill.filters, categories: series.categories })
 }
 
-function monthTooltip(months: readonly { readonly month: MonthKey; readonly complete: boolean }[], tokens: ChartTokens, sign: 'magnitude' | 'negative') {
-  return axisTooltip({
+/** How a month chart's tooltip names its month and writes an amount, below zero with its minus. */
+function monthTooltip(months: readonly { readonly month: MonthKey; readonly complete: boolean }[], tokens: ChartTokens): ChartTooltipSettings {
+  return {
     tokens,
     incompleteCategories: months.filter((month) => !month.complete).map((month) => month.month),
     categoryLabel: monthAxisLabel('long'),
-    formatAmount: (amount) => formatChartMoney(amount, sign),
-  })
+    formatAmount: (amount) => formatChartMoney(amount, 'negative'),
+  }
 }
 
 function monthAxis(months: readonly { readonly month: MonthKey }[], tokens: ChartTokens, boundaryGap: boolean) {
@@ -288,7 +290,7 @@ export function taxByTypeChart(months: readonly CategoryMonth[], series: readonl
   }))
   const option: ChartOption = {
     grid: { top: 16, right: 16 },
-    tooltip: { trigger: 'axis', formatter: monthTooltip(months, tokens, 'negative') },
+    tooltip: sectionTooltip(monthTooltip(months, tokens)),
     xAxis: monthAxis(months, tokens, false),
     yAxis: { type: 'value', axisLabel: moneyAxisLabel(tokens) },
     series: areas,
@@ -333,7 +335,7 @@ export function ownerDrawsChart(months: readonly OwnerTakeMonth[], series: reado
   return {
     option: {
       grid: { top: 16 },
-      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: monthTooltip(months, tokens, 'negative') },
+      tooltip: sectionTooltip(monthTooltip(months, tokens)),
       xAxis: monthAxis(months, tokens, true),
       yAxis: { type: 'value', axisLabel: moneyAxisLabel(tokens) },
       series: bars,
@@ -397,7 +399,7 @@ export function loanTimelineChart(months: readonly LoanMonth[], colours: LoanCol
   return {
     option: {
       grid: { top: 16 },
-      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: monthTooltip(months, tokens, 'negative') },
+      tooltip: sectionTooltip(monthTooltip(months, tokens)),
       xAxis: monthAxis(months, tokens, true),
       yAxis: { type: 'value', axisLabel: moneyAxisLabel(tokens) },
       series: bars,
@@ -423,7 +425,7 @@ export function loanBalanceChart(months: readonly LoanMonth[], colour: string, t
   return {
     option: {
       grid: { top: 16, right: 8 },
-      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: monthTooltip(months, tokens, 'negative') },
+      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: axisTooltip(monthTooltip(months, tokens)) },
       xAxis: monthAxis(months, tokens, true),
       yAxis: { type: 'value', axisLabel: moneyAxisLabel(tokens) },
       series: [

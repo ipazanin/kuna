@@ -2,7 +2,7 @@
  * Drives the fake-mode build with touch at the two phone widths, as a thumb would: the top app bar
  * with its one-line Sync button and its navigation drawer of the whole menu under the link home, ending with the company's footer and its lines, the arrow in it showing another app's pages with the drawer open and one of those pages closing it, the
  * home's top bar with its menu button and no Net worth or Kuna settings button beside the cards, Net worth opened from the drawer with each
- * tile opening its app and Back, Assets value among them, and the company's figure opening Year's Pay tab on the kept profit, a fresh device's home with every app in Set up, the tabs of Settings with Back through them, a link to Year's Statements tab alone kept in its year through two tabs and Back, the review and corporate tax lines of Overview's waiting card, the review line again in Croatian, a chart's tap-then-drill, a row of each first screen's newest entries opening its dialog in place or its row on Transactions, an account and a completed loan opening their pages, the filter sheet with a
+ * tile opening its app and Back, Assets value among them, and the company's figure opening Year's Pay tab on the kept profit, a fresh device's home with every app in Set up, the tabs of Settings with Back through them, a link to Year's Statements tab alone kept in its year through two tabs and Back, the review and corporate tax lines of Overview's waiting card, the review line again in Croatian, a chart's tap-then-drill, a tap just beside a stacked bar on Spending's months by group showing the section beside it, a row of each first screen's newest entries opening its dialog in place or its row on Transactions, an account and a completed loan opening their pages, the filter sheet with a
  * filter added and removed,
  * grouped transactions that collapse and expand, a payee's category breakdown in English and Croatian, Analysis and its Compare tab in Croatian, an owner share changed and cleared and a new default share's fill, each undone, in Croatian, an xlsx file opened and kept in this browser,
  * confirming and recategorising a row on the To review tab of Transactions with Undo, the session's changes with Undo from
@@ -846,6 +846,45 @@ async function checkWidth(session, width) {
     await page.goBack({ waitUntil: 'networkidle0' })
     await page.waitForFunction((group) => window.location.hash === `#/spending?group=${group}`, { timeout: 10_000 }, SAMPLE_FOOD)
     await waitForText(page, '[data-testid="spending-donut"] h2', 'Food by category')
+  })
+
+  // A tap in a stacked bar's column but just beside the bar shows the section beside it, as a tap near a dot shows the dot.
+  await step('stacked-section-snap', async () => {
+    await open(page, `&spending=sample&load=${Date.now()}#/spending`, 'Overview')
+    const canvas = '[data-testid="spending-months"] .chart-body canvas'
+    await (await page.waitForSelector(canvas)).evaluate((element) => element.scrollIntoView({ block: 'center' }))
+    await settleCharts(page)
+    // The first coloured run along a row just above the axis is the first month's bar, read from the canvas in CSS pixels. The tap
+    // lands 26 px right of it, past the 22 px a phone's own pointer reaches around a tap but still in the bar's column.
+    const beside = await page.$eval(canvas, (element) => {
+      const scale = element.width / element.getBoundingClientRect().width
+      const row = Math.round(element.height - 45 * scale)
+      const pixels = element.getContext('2d').getImageData(0, row, element.width, 1).data
+      const coloured = (x) => Math.max(pixels[x * 4], pixels[x * 4 + 1], pixels[x * 4 + 2]) - Math.min(pixels[x * 4], pixels[x * 4 + 1], pixels[x * 4 + 2]) > 60
+      const start = [...Array(element.width).keys()].find(coloured)
+      if (start === undefined) return null
+      let end = start
+      while (end + 1 < element.width && coloured(end + 1)) end += 1
+      const box = element.getBoundingClientRect()
+      return { x: box.left + (end + 1) / scale + 26, y: box.top + row / scale }
+    })
+    if (beside === null) throw new Error("no bar drawn on Spending's months by group")
+    await page.touchscreen.tap(beside.x, beside.y)
+    await expect(
+      page
+        .waitForFunction(
+          () => {
+            const tooltip = document.querySelector('.chart-tooltip')
+            return tooltip !== null && getComputedStyle(tooltip).display !== 'none' && getComputedStyle(tooltip).visibility !== 'hidden' && tooltip.textContent.includes('€')
+          },
+          { timeout: 3_000 },
+        )
+        .then(() => page.$eval('.chart-tooltip', (tooltip) => tooltip.textContent))
+        .catch(() => ''),
+      (text) => text.includes('2026'),
+      'a tap just beside a stacked bar showed no section',
+    )
+    await shoot('stacked-section-snap')
   })
 
   // Each first screen's newest entries: Spending's and Investments' open their dialog in place, and Company's go to the row on Transactions.

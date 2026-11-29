@@ -1,7 +1,7 @@
 import { monthAxisLabel, monthLabel, monthRangeLabel } from '../../../../shared/calendar/monthLabel'
 import { incompleteBand, moneyAxisLabel } from '../../../../shared/charts/chartTheme'
 import type { ChartTokens } from '../../../../shared/charts/chartTokens'
-import { axisTooltip } from '../../../../shared/charts/chartTooltip'
+import { sectionTooltip } from '../../../../shared/charts/chartTooltip'
 import type { LineSeries } from '../../../../shared/charts/echarts'
 import { formatMoney } from '../../../../shared/money/moneyFormat'
 import type { DrillChart } from '../../filters/presentation/chartDrill'
@@ -44,17 +44,19 @@ export function balanceChart(
     }
   })
   const last = months[months.length - 1]
+  const totals = new Map<string, BalanceMonth['total']['amount']>(months.map((month) => [month.month, month.total.amount]))
   return {
     option: {
       grid: { top: 16, right: 16 },
-      tooltip: {
-        trigger: 'axis',
-        formatter: axisTooltip({
-          tokens,
-          incompleteCategories: categories.filter((_, index) => incomplete[index]),
-          categoryLabel: monthAxisLabel('long'),
-        }),
-      },
+      tooltip: sectionTooltip({
+        tokens,
+        incompleteCategories: categories.filter((_, index) => incomplete[index]),
+        categoryLabel: monthAxisLabel('long'),
+        footnotes: (month) => {
+          const total = totals.get(month)
+          return total === undefined ? [] : [words.totalLine(formatMoney(total))]
+        },
+      }),
       xAxis: {
         type: 'category',
         boundaryGap: false,

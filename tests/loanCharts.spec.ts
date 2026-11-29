@@ -47,6 +47,13 @@ function tooltipOf(chart: { option: unknown }, label: string): string {
   return formatter([{ seriesName: 'Principal you pay', axisValueLabel: label, value: 100, color: 'red' }])
 }
 
+/** The tooltip of one hovered section, which a chart of sections shows alone. */
+function sectionTooltipOf(chart: { option: unknown }, label: string): string {
+  const tooltip = (chart.option as { tooltip: { trigger: string; formatter: (point: unknown) => string } }).tooltip
+  expect(tooltip.trigger).toBe('item')
+  return tooltip.formatter({ seriesName: 'Principal you pay', name: label, value: 100, color: 'red' })
+}
+
 // The charts read their loan colours from the page, which a spec has none of, so each token reads as its own name.
 vi.stubGlobal('document', { documentElement: {} })
 vi.stubGlobal('getComputedStyle', () => ({ getPropertyValue: (token: string) => token }))
@@ -99,11 +106,11 @@ describe('the payments chart', () => {
     const first = years[0]!
     const youPay = formatMoney(moneyFromCents(first.principal + first.interest + first.extra))
 
-    expect(tooltipOf(chart, '2026')).toContain(`You pay ${youPay}`)
-    expect(tooltipOf(chart, '2026')).toContain('APN pays')
-    expect(tooltipOf(chart, '2026')).not.toContain('estimate')
-    expect(tooltipOf(chart, '2027')).toContain('Includes an estimate at the variable rate')
-    expect(tooltipOf(chart, '2027')).not.toContain('APN pays')
+    expect(sectionTooltipOf(chart, '2026')).toContain(`You pay ${youPay}`)
+    expect(sectionTooltipOf(chart, '2026')).toContain('APN pays')
+    expect(sectionTooltipOf(chart, '2026')).not.toContain('estimate')
+    expect(sectionTooltipOf(chart, '2027')).toContain('Includes an estimate at the variable rate')
+    expect(sectionTooltipOf(chart, '2027')).not.toContain('APN pays')
   })
 
   it('keys the subsidy by the part it pays', () => {

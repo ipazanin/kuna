@@ -1,5 +1,5 @@
 import type { LoansMonth, PlannedLoan } from '../domain/loansTogether'
-import { monthAxisLabels, shownPoints } from '../../../../shared/charts/monthAxis'
+import { monthAxisLabels } from '../../../../shared/charts/monthAxis'
 import { payoffDate } from '../../bankLoans/domain/loanFigures'
 import { words } from './words'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
@@ -9,7 +9,7 @@ import { monthAxisLabel, monthLabel, monthRangeLabel } from '../../../../shared/
 import { moneyAxisLabel } from '../../../../shared/charts/chartTheme'
 import { tokenColour } from '../../../../shared/charts/chartTokens'
 import type { ChartTokens } from '../../../../shared/charts/chartTokens'
-import { axisTooltip } from '../../../../shared/charts/chartTooltip'
+import { sectionTooltip } from '../../../../shared/charts/chartTooltip'
 import type { ChartOption, LineSeries } from '../../../../shared/charts/echarts'
 import { formatMoney } from '../../../../shared/money/moneyFormat'
 
@@ -59,18 +59,14 @@ function optionOf(months: readonly LoansMonth[], series: LineSeries[], tokens: C
   const totals = new Map<string, LoansMonth['total']>(months.map((entry) => [entry.month, entry.total]))
   return {
     grid: { top: 24, right: 16 },
-    tooltip: {
-      trigger: 'axis',
-      formatter: (points: unknown) =>
-        axisTooltip({
-          tokens,
-          categoryLabel: monthAxisLabel('long'),
-          footnotes: (month) => {
-            const total = totals.get(month)
-            return [...(total === undefined ? [] : [totalLine(formatMoney(total))]), ...(estimateFrom !== null && month >= estimateFrom ? [words.together.estimate] : [])]
-          },
-        })(shownPoints(points)),
-    },
+    tooltip: sectionTooltip({
+      tokens,
+      categoryLabel: monthAxisLabel('long'),
+      footnotes: (month) => {
+        const total = totals.get(month)
+        return [...(total === undefined ? [] : [totalLine(formatMoney(total))]), ...(estimateFrom !== null && month >= estimateFrom ? [words.together.estimate] : [])]
+      },
+    }),
     xAxis: {
       type: 'category',
       boundaryGap: false,

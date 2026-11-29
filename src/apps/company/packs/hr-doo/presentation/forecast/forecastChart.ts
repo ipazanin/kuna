@@ -3,7 +3,7 @@ import { parseMonthKey } from '../../../../../../shared/calendar/monthKey'
 import type { MonthKey } from '../../../../../../shared/calendar/monthKey'
 import { BAR_END_DOWN, BAR_END_UP, markIncomplete, moneyAxisLabel } from '../../../../../../shared/charts/chartTheme'
 import type { ChartTokens } from '../../../../../../shared/charts/chartTokens'
-import { axisTooltip } from '../../../../../../shared/charts/chartTooltip'
+import { sectionTooltip } from '../../../../../../shared/charts/chartTooltip'
 import type { BarSeries, ChartOption, LineSeries } from '../../../../../../shared/charts/echarts'
 import { sumMoney } from '../../../../../../shared/money/money'
 import type { Money } from '../../../../../../shared/money/money'
@@ -87,24 +87,26 @@ export function forecastChart(months: readonly ForecastChartMonth[], running: Mo
     data: months.map((month) => month.profit),
     z: 4,
   }
+  const profitOf = new Map<string, number>(months.map((month) => [month.month, month.profit]))
   const basisOf = new Map(months.map((month) => [month.month as string, month.basis]))
   const option: ChartOption = {
     grid: { top: 16 },
-    tooltip: {
-      trigger: 'axis',
-      axisPointer: { type: 'shadow' },
-      formatter: axisTooltip({
-        tokens,
-        categoryLabel: (category) => {
-          const month = parseMonthKey(category)
-          if (month === null) {
-            return category
-          }
-          return [monthLabel(month), month === running ? words.chart.runningInTooltip : null, basisOf.get(category) ?? null].filter((part) => part !== null).join(', ')
-        },
-        formatAmount: (amount, seriesName) => formatChartMoney(amount, seriesName === PROFIT ? 'negative' : 'magnitude'),
-      }),
-    },
+    tooltip: sectionTooltip({
+      tokens,
+      categoryLabel: (category) => {
+        const month = parseMonthKey(category)
+        if (month === null) {
+          return category
+        }
+        return [monthLabel(month), month === running ? words.chart.runningInTooltip : null, basisOf.get(category) ?? null].filter((part) => part !== null).join(', ')
+      },
+      formatAmount: (amount, seriesName) => formatChartMoney(amount, seriesName === PROFIT ? 'negative' : 'magnitude'),
+      // Income, costs and profit are read together, and the profit line's dot is small, so a bar's tooltip names the month's profit too.
+      footnotes: (category, seriesName) => {
+        const profit = profitOf.get(category)
+        return profit === undefined || seriesName === PROFIT ? [] : [`${PROFIT} ${formatChartMoney(profit, 'negative')}`]
+      },
+    }),
     xAxis: {
       type: 'category',
       data: months.map((month) => month.month),

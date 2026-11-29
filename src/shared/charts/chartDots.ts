@@ -9,9 +9,13 @@ export const RING_SIZE = DOT_SIZE + 8
 /** The entries of a dot its tooltip names one by one, before a line for the rest. */
 const ENTRIES_NAMED = 3
 
-/** How far from a dot's centre, in pixels, a pointer still opens that dot's tooltip: past the dot's edge for a cursor, and half of a 44 px target for a finger. */
-const DOT_REACH = 12
-const DOT_REACH_ON_A_PHONE = 22
+/**
+ * How far from a mark, in pixels, a pointer still opens that mark's tooltip: past a dot's edge for a cursor, and half of a
+ * 44 px target for a finger. A dot and a section of a stacked chart share it.
+ */
+export function pointerReach(phone: boolean): number {
+  return phone ? 22 : 12
+}
 
 /**
  * Where a dot sits against its place, in pixels across and down. Two kinds of dot at one place sit side by side,
@@ -52,7 +56,7 @@ export interface DotCentre {
 
 /** The dot whose centre lies nearest the pointer, the one listed first of two as near, or null when none lies within reach. */
 export function snappedDot(pointer: { readonly x: number; readonly y: number }, dots: readonly DotCentre[], phone: boolean): DotCentre | null {
-  const reach = phone ? DOT_REACH_ON_A_PHONE : DOT_REACH
+  const reach = pointerReach(phone)
   const distance = (dot: DotCentre): number => Math.hypot(dot.x - pointer.x, dot.y - pointer.y)
   return dots.filter((dot) => distance(dot) <= reach).sort((one, other) => distance(one) - distance(other))[0] ?? null
 }

@@ -6,8 +6,7 @@ import { monthAxisLabel, monthLabel } from '../../../../shared/calendar/monthLab
 import { markIncomplete, moneyAxisLabel, stackGap } from '../../../../shared/charts/chartTheme'
 import { tokenColour } from '../../../../shared/charts/chartTokens'
 import type { ChartTokens } from '../../../../shared/charts/chartTokens'
-import { axisTooltip } from '../../../../shared/charts/chartTooltip'
-import { shownPoints } from '../../../../shared/charts/monthAxis'
+import { sectionTooltip } from '../../../../shared/charts/chartTooltip'
 import type { BarSeries, ChartOption } from '../../../../shared/charts/echarts'
 import { formatMoney } from '../../../../shared/money/moneyFormat'
 import type { LegendEntry } from '../../../../shared/ui/ChartLegend.vue'
@@ -58,11 +57,7 @@ export function keptMoneyChart(months: readonly KeptMonth[], current: MonthKey, 
   return {
     option: {
       grid: { top: 16 },
-      tooltip: {
-        trigger: 'axis',
-        axisPointer: { type: 'shadow' },
-        formatter: (points: unknown) => axisTooltip({ tokens, incompleteCategories: [current], categoryLabel: monthAxisLabel('long') })(shownPoints(points)),
-      },
+      tooltip: sectionTooltip({ tokens, incompleteCategories: [current], categoryLabel: monthAxisLabel('long') }),
       xAxis: { type: 'category', data: months.map((month) => month.month), axisLabel: { color: tokens.inkMuted, formatter: monthAxisLabel('short') } },
       yAxis: { type: 'value', axisLabel: moneyAxisLabel(tokens) },
       series,

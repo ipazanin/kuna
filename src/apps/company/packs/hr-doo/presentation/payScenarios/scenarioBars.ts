@@ -1,6 +1,6 @@
 import { BAR_END_RIGHT, stackGap } from '../../../../../../shared/charts/chartTheme'
 import type { ChartTokens } from '../../../../../../shared/charts/chartTokens'
-import { axisTooltip } from '../../../../../../shared/charts/chartTooltip'
+import { sectionTooltip } from '../../../../../../shared/charts/chartTooltip'
 import type { BarSeries, ChartOption } from '../../../../../../shared/charts/echarts'
 import { formatMoney, formatPercent } from '../../../../../../shared/money/moneyFormat'
 import { shareFromPercent } from '../../../../../../shared/money/percent'
@@ -54,11 +54,7 @@ export function scenarioBars(splits: readonly ScenarioSplit[], tokens: ChartToke
   }))
   const option: ChartOption = {
     grid: { top: 8, right: 16, left: 8, containLabel: true },
-    tooltip: {
-      trigger: 'axis',
-      axisPointer: { type: 'shadow' },
-      formatter: axisTooltip({ tokens, formatAmount: (share) => formatPercent(shareFromPercent(share)) }),
-    },
+    tooltip: sectionTooltip({ tokens, formatAmount: (share) => formatPercent(shareFromPercent(share)) }),
     xAxis: { type: 'value', max: 100, axisLabel: { color: tokens.inkMuted, fontSize: 11, formatter: (share: number) => formatPercent(shareFromPercent(share)), hideOverlap: true } },
     yAxis: { type: 'category', inverse: true, data: splits.map((split) => split.label), axisLabel: { color: tokens.inkSecondary, width: narrow ? 88 : 140, overflow: narrow ? 'truncate' : 'break' } },
     series,
