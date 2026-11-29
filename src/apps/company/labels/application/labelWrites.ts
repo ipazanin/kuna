@@ -18,9 +18,10 @@ import type { ItemRecord } from '../../workbook/domain/splitsReading'
 import { storedItemsOfRow, storesItems } from '../../workbook/domain/rowItems'
 import type { Transaction } from '../../workbook/domain/workbook'
 import { words } from '../../workbook/domain/words'
+import type { CompanyBookProblem } from '../../workbook/domain/companyBookProblem'
 
 /** A label keeps a name no other label has once folded, and stays while an item, a rule or a record of the pack carries it. Undo takes back one a write added. */
-export const LABEL_WRITES: WriteRules<Label> = {
+export const LABEL_WRITES: WriteRules<Label, CompanyBookProblem> = {
   kind: LABEL_RECORDS,
   get reads() {
     return [ITEM_RECORDS, RULE_RECORDS, ...installedPack().labelCarriers.map((carrier) => carrier.writes.kind)]

@@ -513,13 +513,13 @@ describe('import boundaries', () => {
   })
 
   it("writes Company's categories in one file under categories", () => {
-    const writes = /WriteRules<\s*CategoryRecord\s*>/
+    const writes = /WriteRules<\s*CategoryRecord\s*[,>]/
     expect(linesHolding(writes, () => false).map((line) => line.split(':')[0])).toContain(COMPANY_CATEGORY_WRITES)
     expect(linesHolding(writes, (file) => file === COMPANY_CATEGORY_WRITES)).toEqual([])
   })
 
   it("writes Company's clients in one file under invoicing", () => {
-    const writes = /WriteRules<\s*ClientRecord\s*>/
+    const writes = /WriteRules<\s*ClientRecord\s*[,>]/
     expect(linesHolding(writes, () => false).map((line) => line.split(':')[0])).toContain(COMPANY_CLIENT_WRITES)
     expect(linesHolding(writes, (file) => file === COMPANY_CLIENT_WRITES)).toEqual([])
   })

@@ -17,6 +17,7 @@ import { DESK_IBAN, LEDGER_ROWS, browserHarness, forgetCaches, driveHarness, wor
 import type { WriteBackHarness } from './fixtures/writeBack'
 import { withIds } from './fixtures/rowIds'
 import { recordIdOf } from '../src/shared/storage/domain/recordId'
+import { en as companyBookWords } from '../src/apps/company/workbook/application/words'
 
 const used = new Set<string>()
 
@@ -62,7 +63,7 @@ describe('the dismissed tab', () => {
     )
 
     expect(reading.facts).toEqual([{ kind: 'exception', key: 'name:corner shop', category: '', dismissedOn: null, id: recordIdOf(DISMISSAL_RECORDS, 'dismissal-3') }])
-    expect(reading.problems.map((problem) => [problem.label, problem.reason])).toEqual([
+    expect(reading.problems.map((problem) => [problem.label, companyBookWords.bookProblem(problem.reason)])).toEqual([
       ['name:kiosk', '"rule" is not a kind of suggestion. Use not-covered, exception, newer-class, missing-category'],
       ['unnamed', 'no key'],
       ['name:bakery, Tuesday', 'dismissed_on "Tuesday" is not a date cell'],

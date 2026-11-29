@@ -1,5 +1,6 @@
 import { normaliseIban } from '../../../../shared/text/fold'
-import { currencyProblem } from '../../settings/domain/settings'
+import { currencyFault } from '../../settings/domain/settings'
+import type { CompanyBookProblem } from './companyBookProblem'
 import { ACCOUNT_RECORDS } from './coreKinds'
 import { filledKey, labelWords } from '../../../../shared/storage/domain/recordCodec'
 import type { RecordCodec } from '../../../../shared/storage/domain/recordCodec'
@@ -15,7 +16,6 @@ import { choiceList, keyedId, optionalDate, refuse, requiredChoice, slugOf, text
 import type { StoredFields } from '../../../../shared/storage/domain/storedFields'
 import { COMPANY_SOURCES } from './workbook'
 import type { Account, CompanyPeriod } from './workbook'
-import { words } from './words'
 
 /** An account as the accounts tab holds it, with the id its name makes. Its periods are null in a file from before each account said how its rows come in. */
 export type AccountRecord = Omit<Account, 'sources'> & { readonly sources: readonly CompanyPeriod[] | null; readonly id: RecordId }
@@ -23,7 +23,7 @@ export type AccountRecord = Omit<Account, 'sources'> & { readonly sources: reado
 /** The periods a `sources` cell holds, which refuses text that is not a list of them. */
 function sourcesOfText(text: string): readonly CompanyPeriod[] {
   const periods = periodsOfText(text, COMPANY_SOURCES, parseCivilDate, 'may-have-day')
-  return periods !== null && datedPeriodsRefusal(periods, ['mail']) === null ? periods : refuse(words.accounts.notSources(text))
+  return periods !== null && datedPeriodsRefusal(periods, ['mail']) === null ? periods : refuse<CompanyBookProblem>({ kind: 'not-sources', text })
 }
 
 /**
@@ -35,16 +35,16 @@ function storedSourcesOf(fields: StoredFields): readonly CompanyPeriod[] | null 
   const alsoFrom = choiceList(fields, 'also_from', ['provider-file'] as const, 'other origin of its rows')
   const rowsFrom = fields.rows_from === undefined ? null : requiredChoice(fields, 'rows_from', ['mail', 'by-hand'] as const, 'way its rows come in')
   if (rowsFrom !== 'mail') {
-    if (startsOn !== null || alsoFrom.length > 0) refuse(words.accounts.startWithoutMail)
+    if (startsOn !== null || alsoFrom.length > 0) refuse<CompanyBookProblem>({ kind: 'start-without-mail' })
     return rowsFrom === null ? null : periodsOfIntake(null)
   }
-  return periodsOfIntake({ source: 'mail', startsOn: startsOn ?? refuse(words.accounts.mailWithoutStart), takesFile: alsoFrom.length > 0 })
+  return periodsOfIntake({ source: 'mail', startsOn: startsOn ?? refuse<CompanyBookProblem>({ kind: 'mail-without-start' }), takesFile: alsoFrom.length > 0 })
 }
 
 export function accountOf(fields: StoredFields, id: RecordId | null): AccountRecord {
   const slug = slugOf(fields.account)
   if (slug === '') {
-    refuse(words.accounts.noName)
+    refuse<CompanyBookProblem>({ kind: 'no-account-name' })
   }
   return {
     slug,
@@ -57,7 +57,7 @@ export function accountOf(fields: StoredFields, id: RecordId | null): AccountRec
   }
 }
 
-export const ACCOUNT_CODEC: RecordCodec<AccountRecord> = {
+export const ACCOUNT_CODEC: RecordCodec<AccountRecord, CompanyBookProblem> = {
   kind: ACCOUNT_RECORDS,
   key: (fields) => filledKey(slugOf(fields.account)),
   label: (fields) => labelWords([textOf(fields.account)]),
@@ -83,20 +83,20 @@ export function accountOfFields(fields: StoredFields): AccountRecord {
  * workbook's. With no workbook currency given, only a currency that is not one is reported. An
  * account named on more than one record is read from none of them.
  */
-export function readAccounts(read: RecordsRead<AccountRecord>, workbookCurrency: string | null): Reading<AccountRecord> {
-  const problems: RecordProblem[] = refusedProblems(read)
+export function readAccounts(read: RecordsRead<AccountRecord, CompanyBookProblem>, workbookCurrency: string | null): Reading<AccountRecord, CompanyBookProblem> {
+  const problems: RecordProblem<CompanyBookProblem>[] = refusedProblems(read)
   for (const stored of read.records) {
     const { slug, currency } = stored.record
-    const invalid = currency === '' ? null : currencyProblem(currency)
-    if (invalid !== null) {
-      problems.push(problemOf(stored, invalid))
+    const fault = currency === '' ? null : currencyFault(currency)
+    if (fault !== null) {
+      problems.push(problemOf<CompanyBookProblem>(stored, { kind: 'account-currency', fault }))
     } else if (currency !== '' && workbookCurrency !== null && currency !== workbookCurrency) {
-      problems.push(problemOf(stored, words.accounts.otherCurrency(slug, currency, workbookCurrency)))
+      problems.push(problemOf<CompanyBookProblem>(stored, { kind: 'other-currency', account: slug, currency, workbook: workbookCurrency }))
     }
   }
   const shared = sharedKeys(read.records, (stored) => stored.record.slug)
   for (const stored of read.records.filter((candidate) => shared.has(candidate.record.slug))) {
-    problems.push(problemOf(stored, words.accounts.namedTwice(stored.record.slug)))
+    problems.push(problemOf<CompanyBookProblem>(stored, { kind: 'account-named-twice', account: stored.record.slug }))
   }
   return { facts: read.records.map((stored) => stored.record).filter((account) => !shared.has(account.slug)), problems }
 }

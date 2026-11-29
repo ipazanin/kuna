@@ -9,6 +9,7 @@ import { withIds } from './fixtures/rowIds'
 import { recordIdOf } from '../src/shared/storage/domain/recordId'
 import { ASSET_RECORDS, GRANT_RECORDS, PLAN_RECORDS, SCENARIO_RECORDS } from '../src/apps/company/packs/hr-doo/domain/hrDooKinds'
 import { hrDooWorkbook } from '../src/apps/company/packs/hr-doo/domain/hrDooPart'
+import { en as companyBookWords } from '../src/apps/company/workbook/application/words'
 
 /** Serial numbers of the date cells the rows below use. */
 const DAY = {
@@ -51,7 +52,7 @@ function scenarioId(scenario: string, component: string, from = '', to = '') {
 }
 
 function problemsOn(workbook: ReturnType<typeof workbookWith>, tab: WorkbookTab): [string, string][] {
-  return workbook.problems.filter((problem) => problem.tab === tab).map((problem) => [problem.label, problem.reason])
+  return workbook.problems.filter((problem) => problem.tab === tab).map((problem) => [problem.label, companyBookWords.bookProblem(problem.reason)])
 }
 
 describe('the vat column of categories', () => {

@@ -29,6 +29,7 @@ import { DEFAULT_SETTINGS } from '../src/apps/company/settings/domain/settings'
 import { NO_SIGNALS } from './fixtures/ledger'
 import { browserHarness, driveHarness, forgetCaches, ruleRow, workbookGrids } from './fixtures/writeBack'
 import type { CellValue } from '../src/apps/company/workbook/infrastructure/workbookSnapshot'
+import { en as companyBookWords } from '../src/apps/company/workbook/application/words'
 
 const used = new Set<string>()
 afterEach(async () => forgetCaches(used))
@@ -59,21 +60,21 @@ describe("reading a rule's labels", () => {
     const { rules, problems } = readRules([stored({ rule: 'flights', label_ids: 'berlin | prague' })], CATEGORIES, LABELS)
 
     expect(rules[0]!.labels).toEqual([BERLIN])
-    expect(problems.map((problem) => [problem.label, problem.reason])).toEqual([['flights', 'the labels tab holds no label prague, so the rule puts on none of it']])
+    expect(problems.map((problem) => [problem.label, companyBookWords.bookProblem(problem.reason)])).toEqual([['flights', 'the labels tab holds no label prague, so the rule puts on none of it']])
   })
 
   it('reads no labels on books from before items, with a problem on the rule', () => {
     const { rules, problems } = readRules([stored({ rule: 'flights', label_ids: 'berlin' })], CATEGORIES, null)
 
     expect(rules[0]!.labels).toBeUndefined()
-    expect(problems.map((problem) => problem.reason)).toEqual(['books from before items keep no labels, so the rule puts on none'])
+    expect(problems.map((problem) => companyBookWords.bookProblem(problem.reason))).toEqual(['books from before items keep no labels, so the rule puts on none'])
   })
 
   it('refuses an enabled rule that labels rows and files them under no category', () => {
     const { rules, problems } = readRules([stored({ rule: 'flights', category: '', confidence: 'review', label_ids: 'berlin' })], CATEGORIES, LABELS)
 
     expect(rules).toEqual([])
-    expect(problems.map((problem) => problem.reason)).toEqual(['it puts labels on rows and files them under no category, so it needs a category'])
+    expect(problems.map((problem) => companyBookWords.bookProblem(problem.reason))).toEqual(['it puts labels on rows and files them under no category, so it needs a category'])
   })
 
   it('writes the labels back into the column it reads them from', () => {
@@ -152,7 +153,16 @@ describe('saving a rule with labels', () => {
     const labels = ruleLabelIdsIn(workbook.labels, storesItems(records))
     const before = filedRows.map((row) => storedItemsOfRow(records.items, row).map((item) => item.labels))
 
-    const preview = previewRulesChange(recordsOf(records.rules), change, new Set(workbook.categories.map((category) => category.slug)), labels, workbook.rules, filedRows, context)
+    const preview = previewRulesChange(
+      recordsOf(records.rules),
+      change,
+      new Set(workbook.categories.map((category) => category.slug)),
+      labels,
+      workbook.rules,
+      filedRows,
+      context,
+      companyBookWords.bookProblem,
+    )
     expect(preview.labelsGained).toEqual([{ ruleId: rule.id, labels: [conference.id] }])
     expect(preview.backtest.settled).toEqual([])
 

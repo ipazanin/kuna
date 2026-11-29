@@ -13,6 +13,7 @@ import { linesOfText, registerLinesProblems, textOfLines } from '../../invoicing
 import { lineProblemsInWords } from '../../invoicing/domain/words'
 import type { Invoice } from './workbook'
 import { words } from './words'
+import type { CompanyBookProblem } from './companyBookProblem'
 
 /** What an invoice is kept by: its client and its number. */
 export function invoiceKeyOf(invoice: Pick<Invoice, 'client' | 'number'>): string {
@@ -61,7 +62,7 @@ export function invoiceOf(fields: StoredFields, id: RecordId | null): Invoice {
   }
 }
 
-export const INVOICE_CODEC: RecordCodec<Invoice> = {
+export const INVOICE_CODEC: RecordCodec<Invoice, CompanyBookProblem> = {
   kind: INVOICE_RECORDS,
   key: (fields) => {
     const client = slugOf(fields.client)
@@ -93,14 +94,14 @@ function deliveryPeriodOf(fields: StoredFields) {
  * the invoice twice. A client the clients tab lacks, a delivery period that cannot be read and lines
  * that do not add up to the amount are reported, and the invoice kept.
  */
-export function readInvoices(read: RecordsRead<Invoice>, clientSlugs: ReadonlySet<string>): Reading<Invoice> {
+export function readInvoices(read: RecordsRead<Invoice, CompanyBookProblem>, clientSlugs: ReadonlySet<string>): Reading<Invoice, CompanyBookProblem> {
   const keyOf = (invoice: Invoice): string => `${invoice.client} ${invoice.number}`
   const shared = sharedKeys(
     read.records.map((stored) => stored.record),
     keyOf,
   )
   const invoices: Invoice[] = []
-  const problems: RecordProblem[] = refusedProblems(read)
+  const problems: RecordProblem<CompanyBookProblem>[] = refusedProblems(read)
   for (const stored of read.records) {
     const invoice = stored.record
     if (shared.has(keyOf(invoice))) {

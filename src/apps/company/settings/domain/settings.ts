@@ -27,6 +27,7 @@ import { words as recordWords } from '../../../../shared/storage/domain/words'
 import { personPayeesOf } from '../../../../shared/privacy/domain/personPayees'
 import { personPayeesText } from './personPayeesSetting'
 import { words } from './words'
+import type { CompanyBookProblem } from '../../workbook/domain/companyBookProblem'
 
 /** The workbook format this app writes. A higher number comes from a newer app. */
 export const TEMPLATE_VERSION = 1
@@ -646,7 +647,7 @@ function settingValueOf(field: StoredField | undefined, type: SettingType): stri
  * How settings are stored, each value typed by its key, core's or those of the pack `packSettings`
  * gives: a flag the app wrote as TRUE or FALSE is stored as a flag, and anything else as text.
  */
-export function companySettingCodec(packSettings: () => PackSettings<unknown> | null): RecordCodec<SettingRow> {
+export function companySettingCodec(packSettings: () => PackSettings<unknown> | null): RecordCodec<SettingRow, CompanyBookProblem> {
   const typeOf = (key: string): SettingType => settingTypeOf(key.trim().toLowerCase(), packSettings())
   return settingCodec(SETTING_RECORDS, (key) => settingLabel(key, packSettings()), {
     read: (field, key) => settingValueOf(field, typeOf(key)),
@@ -787,7 +788,7 @@ function definitionCheck<Values>(definition: SettingDefinition<Values>, defaults
 }
 
 /** The value the settings hold for a key, which a write of it checks is still there, or null when no setting has the key. */
-export function heldSettingValue(read: RecordsRead<SettingRow>, key: string): string | null {
+export function heldSettingValue(read: RecordsRead<SettingRow, unknown>, key: string): string | null {
   const held = read.records.find((stored) => stored.record.key.trim().toLowerCase() === key)
   return held === undefined ? null : held.record.value
 }

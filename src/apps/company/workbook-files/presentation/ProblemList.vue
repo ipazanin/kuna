@@ -1,4 +1,5 @@
 <script setup lang="ts" generic="Problem extends WorkbookProblem">
+import { words as bookWords } from '../../workbook/application/words'
 import type { WorkbookProblem } from '../../workbook/domain/workbook'
 
 defineProps<{
@@ -22,7 +23,7 @@ defineSlots<{
       >
       <span class="min-w-0 flex-1 text-toned"
         ><span class="text-highlighted">{{ problem.label }}</span
-        >: {{ problem.reason }}</span
+        >: {{ bookWords.bookProblem(problem.reason) }}</span
       >
       <slot name="action" :problem="problem" />
     </li>

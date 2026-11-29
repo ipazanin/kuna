@@ -10,6 +10,7 @@ import type { Rule } from './rule'
 import { rulesTabAfter } from './rulesTabChange'
 import type { RulesTabChange } from './rulesTabChange'
 import type { CategorisationContext } from './companyFacts'
+import type { CompanyBookProblem } from '../../workbook/domain/companyBookProblem'
 
 /** A rule a change gives labels it did not put on rows before, which the rows it files from then on take. */
 export interface RuleLabelsGained {
@@ -28,8 +29,8 @@ export interface RulesChangePreview<Row> {
 /**
  * What a change to the rules tab would do, worked out on the copy on screen before anything is
  * written: the rows it changes must still hold what the app read, every rule it writes must read,
- * and every row whose verdict moves is listed, with each rule that gains labels. A rule may name the labels in `labels`. The save
- * repeats the checks on a fresh read.
+ * and every row whose verdict moves is listed, with each rule that gains labels. A rule may name the labels in `labels`. A problem
+ * of a written rule is refused as `worded` says it. The save repeats the checks on a fresh read.
  */
 export function previewRulesChange<Row extends BacktestTransaction>(
   rows: readonly RuleTabRow[],
@@ -39,6 +40,7 @@ export function previewRulesChange<Row extends BacktestTransaction>(
   current: readonly Rule[],
   transactions: readonly Row[],
   context: CategorisationContext,
+  worded: (problem: CompanyBookProblem) => string,
 ): RulesChangePreview<Row> {
   const after = rulesTabAfter(rows, change)
   const { rules: proposed, problems } = readRules(after.rows, definedCategories, labels)
@@ -49,7 +51,7 @@ export function previewRulesChange<Row extends BacktestTransaction>(
       return [id === '' ? null : recordIdOf(RULE_RECORDS, id)]
     }),
   )
-  const refusals = [...after.refusals, ...problems.filter((problem) => written.has(problem.id)).map((problem) => `${problem.label}: ${problem.reason}`)]
+  const refusals = [...after.refusals, ...problems.filter((problem) => written.has(problem.id)).map((problem) => `${problem.label}: ${worded(problem.reason)}`)]
   return { refusals: [...new Set(refusals)], backtest: backtestRuleChange(current, proposed, transactions, context), labelsGained: labelsGained(change, current, proposed) }
 }
 

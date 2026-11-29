@@ -35,6 +35,7 @@ import { moneyFromAmount } from '../../../../shared/money/money'
 import type { ReadRecord, RecordsRead } from '../../../../shared/storage/domain/recordsRead'
 import { refusalOr } from '../../../../shared/storage/domain/storedFields'
 import type { StoredFields } from '../../../../shared/storage/domain/storedFields'
+import type { CompanyBookProblem } from '../../workbook/domain/companyBookProblem'
 
 const DAY_OR_NULL: StrictSchema = { type: ['string', 'null'], description: 'A day such as 2026-10-31, "" for none, or null to leave it.' }
 
@@ -332,7 +333,7 @@ function clientMadeOf(fields: StoredFields): ClientRecord {
 }
 
 /** The record a step names, as the card's earlier steps left the books, refused once it is gone. */
-function heldRecord<R>(read: RecordsRead<R>, matches: (stored: ReadRecord<R>) => boolean, gone: string): ReadRecord<R> {
+function heldRecord<R>(read: RecordsRead<R, CompanyBookProblem>, matches: (stored: ReadRecord<R>) => boolean, gone: string): ReadRecord<R> {
   const stored = read.records.find(matches)
   if (stored === undefined) throw new StepRefused(gone)
   return stored

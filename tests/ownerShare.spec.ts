@@ -9,6 +9,7 @@ import { readSnapshot } from '../src/apps/company/workbook/infrastructure/spread
 import { EMPTY_TABS, sheetRowsFromValues } from '../src/apps/company/workbook/infrastructure/workbookSnapshot'
 import type { CellValue, WorkbookSnapshot } from '../src/apps/company/workbook/infrastructure/workbookSnapshot'
 import { withIds } from './fixtures/rowIds'
+import { en as companyBookWords } from '../src/apps/company/workbook/application/words'
 
 /** categoryShareRefusals with each refusal as the write gives it. */
 function categoryShareRefusals(...args: Parameters<typeof categoryShareRefusalsFacts>): string[] {
@@ -128,7 +129,11 @@ describe('reading the owner share', () => {
   })
 
   it('reads a cell that is not a whole number from 0 to 100 as blank, with a problem naming the row, and the row still counts', () => {
-    expect(workbook.problems.filter((problem) => problem.reason.includes('owner_share')).map((problem) => [problem.tab, problem.label, problem.reason])).toEqual([
+    expect(
+      workbook.problems
+        .filter((problem) => companyBookWords.bookProblem(problem.reason).includes('owner_share'))
+        .map((problem) => [problem.tab, problem.label, companyBookWords.bookProblem(problem.reason)]),
+    ).toEqual([
       ['categories', 'travel', 'owner_share "most" is not a whole number from 0 to 100, so it reads as blank'],
       ['ledger', '2026-10-02, Kiosk, -5, balance 1110', 'owner_share "lots" is not a whole number from 0 to 100, so it reads as blank'],
       ['splits', 'travel, -40, 2026-10-04', 'owner_share "120" is not a whole number from 0 to 100, so it reads as blank'],

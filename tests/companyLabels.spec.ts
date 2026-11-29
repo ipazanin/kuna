@@ -26,6 +26,7 @@ import { recordIdOf } from '../src/shared/storage/domain/recordId'
 import { recordsOf } from '../src/shared/storage/domain/recordsRead'
 import { euros } from './fixtures/ledger'
 import { browserHarness, forgetCaches } from './fixtures/writeBack'
+import { en as companyBookWords } from '../src/apps/company/workbook/application/words'
 
 const used = new Set<string>()
 afterEach(async () => forgetCaches(used))
@@ -53,7 +54,7 @@ describe('Company labels as the books read them', () => {
     const document = fakeWorkbookDocument(SAVED, 'browser')
     const { store } = await browserHarness(used, { ...document, records: { ...document.records, label: [] } })
     expect(store.state.workbook!.itemLabels.size).toBe(0)
-    expect(store.state.workbook!.problems.filter((problem) => problem.tab === 'items' && problem.reason.includes('no label'))).toHaveLength(4)
+    expect(store.state.workbook!.problems.filter((problem) => problem.tab === 'items' && companyBookWords.bookProblem(problem.reason).includes('no label'))).toHaveLength(4)
   })
 
   it('counts each label as the cash screens count profit and loss, a label nothing carries first', async () => {
@@ -267,7 +268,7 @@ describe('labels on the costs the owner paid', () => {
     const document = fakeWorkbookDocument(SAVED, 'browser')
     const { store } = await browserHarness(used, { ...document, records: { ...document.records, label: [] } })
     expect(store.state.workbook!.ownerAdvances[0]!.labels).toBeUndefined()
-    expect(store.state.workbook!.problems.filter((problem) => problem.tab === 'owner-advances' && problem.reason.includes('no label'))).toHaveLength(1)
+    expect(store.state.workbook!.problems.filter((problem) => problem.tab === 'owner-advances' && companyBookWords.bookProblem(problem.reason).includes('no label'))).toHaveLength(1)
   })
 })
 

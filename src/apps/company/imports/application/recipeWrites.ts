@@ -5,9 +5,10 @@ import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import type { WriteRules } from '../../../../shared/storage/domain/writeRules'
 import { RECIPE_RECORDS } from '../../workbook/domain/coreKinds'
 import { readRecipes } from '../../workbook/domain/recipesReading'
+import type { CompanyBookProblem } from '../../workbook/domain/companyBookProblem'
 
 /** A saved recipe reads as `readRecipe` says. Nothing else names one, so deleting it leaves its bank on any account that has it. */
-export const RECIPE_WRITES: WriteRules<SavedRecipe> = {
+export const RECIPE_WRITES: WriteRules<SavedRecipe, CompanyBookProblem> = {
   kind: RECIPE_RECORDS,
   reads: [],
   undoable: true,

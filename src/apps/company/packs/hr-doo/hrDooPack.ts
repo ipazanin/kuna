@@ -74,6 +74,8 @@ export const hrDooPack: PackContribution = {
   categoriesToSort,
   missingCategoriesToSort,
   categoryNamingWords,
+  // The pack's readers still find problems as sentences in the language on screen.
+  problemInWords: (problem) => String(problem),
   onboarding: packWords.onboarding,
   // The records, not the workbook's employees, which drop an IBAN two of them share and a row listed twice.
   linkToRows: linkAssetsToRows,

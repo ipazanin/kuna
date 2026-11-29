@@ -9,6 +9,7 @@ import { accountsWithSources, folderFiledOnSync } from './accountSources'
 import type { BillingItem } from './billingPlan'
 import { readBillingPlan } from './billingPlanReading'
 import type { CategoryRecord } from './categoriesReading'
+import type { CompanyBookProblem } from './companyBookProblem'
 import { readCategories, withoutIds } from './categoriesReading'
 import { readClients } from './clientsReading'
 import type { ClientRecord } from './clientsReading'
@@ -74,7 +75,7 @@ export interface WorkbookRecordTypes {
 }
 
 /** What a storage holds of every kind of record. */
-export type WorkbookRecords = { readonly [Part in keyof WorkbookRecordTypes]: RecordsRead<WorkbookRecordTypes[Part]> } & {
+export type WorkbookRecords = { readonly [Part in keyof WorkbookRecordTypes]: RecordsRead<WorkbookRecordTypes[Part], CompanyBookProblem> } & {
   /** The records of the installed pack's kinds. */
   readonly pack: PackRecords
 }
@@ -98,12 +99,12 @@ const CORE_PARTS: ReadonlyMap<string, keyof WorkbookRecordTypes> = new Map([
 ])
 
 /** The records of a kind, from a fresh read or from the records on screen. */
-export type RecordsOfKind = (kind: RecordKind<unknown>) => RecordsRead<unknown, unknown>
+export type RecordsOfKind = <R, P>(kind: RecordKind<R, P>) => RecordsRead<R, P>
 
 /** What the records hold of a kind, core's or the installed pack's. */
 export function recordsOfKindIn<R, P>(records: WorkbookRecords, kind: RecordKind<R, P>): RecordsRead<R, P> {
   const part = CORE_PARTS.get(kind.name)
-  return part === undefined ? recordsOfKind(records.pack, kind) : (records[part] as RecordsRead<unknown, unknown> as RecordsRead<R, P>)
+  return part === undefined ? recordsOfKind(records.pack, kind) : (records[part] as RecordsRead<unknown, CompanyBookProblem> as RecordsRead<R, P>)
 }
 
 /** Whether the records hold a kind, core's or the installed pack's. */
@@ -114,7 +115,7 @@ export function holdsKind(records: WorkbookRecords, kind: RecordKind<unknown>): 
 /** The records with what they hold of one kind put in place, core's or the installed pack's. */
 export function withRecordsOfKind<R, P>(records: WorkbookRecords, kind: RecordKind<R, P>, read: RecordsRead<R, P>): WorkbookRecords {
   const part = CORE_PARTS.get(kind.name)
-  return part === undefined ? { ...records, pack: new Map([...records.pack, [kind.name, read as RecordsRead<unknown, unknown>]]) } : { ...records, [part]: read }
+  return part === undefined ? { ...records, pack: new Map([...records.pack, [kind.name, read as RecordsRead<unknown, CompanyBookProblem>]]) } : { ...records, [part]: read }
 }
 
 /** The records of every kind, core's and the pack's, as `of` gives each kind. */
@@ -216,7 +217,7 @@ export interface CompanyBooks {
  */
 export function readWorkbook(identity: WorkbookIdentity, records: WorkbookRecords, pack: PackPart<unknown, unknown> | null): Workbook {
   const problems: WorkbookProblem[] = []
-  const keep = <Fact>(tab: WorkbookProblem['tab'], reading: Reading<Fact>): readonly Fact[] => {
+  const keep = <Fact>(tab: WorkbookProblem['tab'], reading: Reading<Fact, CompanyBookProblem>): readonly Fact[] => {
     problems.push(...tabProblems(tab, reading.problems))
     return reading.facts
   }
@@ -281,7 +282,7 @@ function placesPayments(records: ItemRecords, settings: Pick<Settings, 'clientPa
 
 /** The invoice each counted item pays, by the item's id, with a problem on the items tab for each item that names an invoice the books lack. */
 function paidInvoicesOf(
-  read: RecordsRead<ItemRecord>,
+  read: RecordsRead<ItemRecord, CompanyBookProblem>,
   itemsByRow: ReadonlyMap<RecordId, readonly SplitPart[]>,
   invoices: readonly Invoice[],
   problems: WorkbookProblem[],
@@ -294,7 +295,7 @@ function paidInvoicesOf(
 
 /** The labels each counted item carries, by the item's id, with a problem on the items tab for each label it names that the books lack. */
 function itemLabelsOf(
-  read: RecordsRead<ItemRecord>,
+  read: RecordsRead<ItemRecord, CompanyBookProblem>,
   itemsByRow: ReadonlyMap<RecordId, readonly SplitPart[]>,
   labels: readonly Label[],
   problems: WorkbookProblem[],

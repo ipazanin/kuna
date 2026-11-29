@@ -15,6 +15,7 @@ import type { RecordCodec } from '../../../../shared/storage/domain/recordCodec'
 import type { RecordKind } from '../../../../shared/storage/domain/recordKind'
 import { ITEM_CODEC } from '../domain/splitsReading'
 import { SPLIT_PART_CODEC } from '../domain/splitsReading'
+import type { CompanyBookProblem } from '../domain/companyBookProblem'
 
 const CORE_CODECS = [
   LEDGER_CODEC,
@@ -31,10 +32,10 @@ const CORE_CODECS = [
   DISMISSAL_CODEC,
   HELD_STATEMENT_CODEC,
   RECIPE_CODEC,
-] as readonly RecordCodec<unknown>[]
+] as readonly RecordCodec<unknown, CompanyBookProblem>[]
 
 /** How every kind is stored: core's kinds, then the installed pack's. */
-function installedCodecs(): readonly RecordCodec<unknown>[] {
+function installedCodecs(): readonly RecordCodec<unknown, CompanyBookProblem>[] {
   return [...CORE_CODECS, ...(installedPack().workbook?.codecs ?? [])]
 }
 

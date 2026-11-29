@@ -17,8 +17,8 @@ import { idsOf, idsText, ownId, refusalOr, refuse, requiredDate, requiredMoney, 
 import type { StoredFields } from '../../../../shared/storage/domain/storedFields'
 import type { Category, Transaction } from './workbook'
 import { words } from './words'
-import { plural } from '../../../../shared/text/translation'
 import { UNCLASSIFIED } from './bucket'
+import type { CompanyBookProblem, PartsProblem } from './companyBookProblem'
 
 /** One record of the `splits` tab: the key of a ledger row and one part of it. */
 export interface SplitTabRow {
@@ -31,7 +31,7 @@ export interface SplitTabRow {
   readonly id: RecordId
 }
 
-interface SplitsReading extends Reading<SplitTabRow> {
+interface SplitsReading extends Reading<SplitTabRow, CompanyBookProblem> {
   /** Each split whose guards pass, in the order its first part comes, its parts larger first. */
   readonly splits: readonly LedgerSplit[]
 }
@@ -50,7 +50,7 @@ export function splitPartOf(fields: StoredFields, id: RecordId | null): SplitTab
   return { key, amount: requiredMoney(fields, 'amount'), category: slugOf(fields.category), note: textOf(fields.note), ownerShare: storedOwnerShare(fields.owner_share), id: ownId(id) }
 }
 
-export const SPLIT_PART_CODEC: RecordCodec<SplitTabRow> = withIdField(SPLIT_PART_RECORDS, words.labels.splitPart, splitPartOf, (part) =>
+export const SPLIT_PART_CODEC: RecordCodec<SplitTabRow, CompanyBookProblem> = withIdField(SPLIT_PART_RECORDS, words.labels.splitPart, splitPartOf, (part) =>
   filledFields({
     date: part.key.date,
     account: part.key.account,
@@ -67,13 +67,13 @@ export const SPLIT_PART_CODEC: RecordCodec<SplitTabRow> = withIdField(SPLIT_PART
 function keyOfFields(fields: StoredFields): SplitKey {
   const date = requiredDate(fields, 'date')
   const account = slugOf(fields.account)
-  if (account === '') refuse(words.splits.noAccount)
+  if (account === '') refuse<CompanyBookProblem>({ kind: 'no-account' })
   return { date, account, rowAmount: requiredMoney(fields, 'row_amount'), rowBalance: requiredMoney(fields, 'row_balance'), rowId: textOf(fields.row_id) || null }
 }
 
 /** The key a stored part names its bank row by, or null for one whose key cannot be read. */
 export function storedSplitKey(fields: StoredFields): SplitKey | null {
-  const key = refusalOr(() => keyOfFields(fields))
+  const key = refusalOr<SplitKey, CompanyBookProblem>(() => keyOfFields(fields))
   return 'made' in key ? key.made : null
 }
 
@@ -86,8 +86,8 @@ export function storedSplitKey(fields: StoredFields): SplitKey | null {
  * part's category is not on the categories tab, or a part has no id or one another part holds. The
  * bank row then counts whole. A part whose owner share cannot be read is reported and counts with none.
  */
-export function readSplits(read: RecordsRead<SplitTabRow>, transactions: readonly Transaction[], categories: readonly Category[]): SplitsReading {
-  const problems: RecordProblem[] = []
+export function readSplits(read: RecordsRead<SplitTabRow, CompanyBookProblem>, transactions: readonly Transaction[], categories: readonly Category[]): SplitsReading {
+  const problems: RecordProblem<CompanyBookProblem>[] = []
   const groups = new Map<Transaction | string, SplitParts>()
   const groupOf = (key: SplitKey): SplitParts => {
     const found = rowsOfSplitKey(transactions, key)
@@ -124,8 +124,7 @@ export function readSplits(read: RecordsRead<SplitTabRow>, transactions: readonl
     const { found } = group
     const reasons = [...rowReasons(group, transactions), ...partReasons(group, categoryBySlug)]
     if (reasons.length > 0) {
-      const reason = words.splits.countsWhole(reasons.join(', '))
-      problems.push(...group.parts.map((stored) => problemOf(stored, reason)))
+      problems.push(...group.parts.map((stored) => problemOf<CompanyBookProblem>(stored, { kind: 'split-counts-whole', reasons })))
       continue
     }
     facts.push(...group.parts.map((stored) => stored.record))
@@ -143,7 +142,11 @@ export function readSplits(read: RecordsRead<SplitTabRow>, transactions: readonl
 }
 
 /** The parts the splits tab holds for the row, whether its split is among the counted ones or was refused. */
-export function storedSplitOfTab(read: RecordsRead<SplitTabRow>, splits: readonly LedgerSplit[], row: Pick<Transaction, 'id' | 'date' | 'account' | 'amount' | 'balance' | 'rowId'>): StoredSplit {
+export function storedSplitOfTab(
+  read: RecordsRead<SplitTabRow, unknown>,
+  splits: readonly LedgerSplit[],
+  row: Pick<Transaction, 'id' | 'date' | 'account' | 'amount' | 'balance' | 'rowId'>,
+): StoredSplit {
   const findsRow = (key: SplitKey | null) => key !== null && rowsOfSplitKey([row], key).length === 1
   const parts = read.records
     .map(({ record }) => record)
@@ -157,42 +160,42 @@ export function storedSplitOfTab(read: RecordsRead<SplitTabRow>, splits: readonl
 }
 
 /** A split counts only on a ledger row that no other row shares its key with, since the screens find the split by that key. */
-function rowReasons(group: SplitParts, transactions: readonly Transaction[]): string[] {
+function rowReasons(group: SplitParts, transactions: readonly Transaction[]): PartsProblem[] {
   const { key, found, unreadable } = group
-  const row = [key.account, key.date, key.rowAmount, key.rowBalance] as const
+  const row = { account: key.account, date: key.date, amount: key.rowAmount, balance: key.rowBalance }
   const sharing = found.length === 1 ? transactions.filter((transaction) => transaction.id === found[0]!.id).length : 0
-  return [
-    ...(found.length === 0 ? [key.rowId === null ? words.splits.noRow(...row) : words.splits.noRowWithId(key.rowId, ...row)] : []),
-    ...(found.length > 1 ? [key.rowId === null ? words.splits.severalRows(found.length, ...row) : words.splits.severalRowsWithId(found.length, key.rowId)] : []),
-    ...(sharing > 1 ? [words.splits.sharesKey(...row)] : []),
-    ...(unreadable > 0 ? [plural(words.splits.unreadableParts(unreadable), unreadable)] : []),
-  ]
+  const reasons: PartsProblem[] = []
+  if (found.length === 0) reasons.push(key.rowId === null ? { kind: 'no-row', row } : { kind: 'no-row-with-id', rowId: key.rowId, row })
+  if (found.length > 1) reasons.push(key.rowId === null ? { kind: 'several-rows', count: found.length, row } : { kind: 'several-rows-with-id', count: found.length, rowId: key.rowId })
+  if (sharing > 1) reasons.push({ kind: 'shares-key', row })
+  if (unreadable > 0) reasons.push({ kind: 'unreadable-parts', count: unreadable })
+  return reasons
 }
 
 /** The parts against the row the key finds, or against the row amount the key holds when it finds none or several. */
-function partReasons(group: SplitParts, categoryBySlug: ReadonlyMap<string, Category>): string[] {
+function partReasons(group: SplitParts, categoryBySlug: ReadonlyMap<string, Category>): PartsProblem[] {
   const { parts } = group
   const rowAmount = group.found.length === 1 ? group.found[0]!.amount : group.key.rowAmount
-  const reasons: string[] = []
+  const reasons: PartsProblem[] = []
   if (parts.length + group.unreadable < 2) {
-    reasons.push(words.splits.onePart)
+    reasons.push({ kind: 'one-part' })
   }
   for (const stored of parts) {
     const part = stored.record
     if (part.amount === 0) {
-      reasons.push(words.splits.partZero(stored.label))
+      reasons.push({ kind: 'part-zero', part: stored.label })
     } else if (Math.sign(part.amount) !== Math.sign(rowAmount)) {
-      reasons.push(words.splits.partOtherSign(stored.label))
+      reasons.push({ kind: 'part-other-sign', part: stored.label })
     }
     if (part.category === '') {
-      reasons.push(words.splits.partNoCategory(stored.label))
+      reasons.push({ kind: 'part-no-category', part: stored.label })
     } else if (!categoryBySlug.has(part.category)) {
-      reasons.push(words.splits.partNotOnTab(part.category, stored.label))
+      reasons.push({ kind: 'part-not-on-tab', category: part.category, part: stored.label })
     }
   }
   const amounts = parts.map((stored) => stored.record.amount)
   if (group.unreadable === 0 && parts.length >= 2 && restOfWhole(rowAmount, amounts) !== 0) {
-    reasons.push(words.splits.partsAddUp(sumMoney(amounts), rowAmount))
+    reasons.push({ kind: 'parts-add-up', total: sumMoney(amounts), rowAmount })
   }
   return reasons
 }
@@ -228,7 +231,7 @@ export function newItemRecord(
 
 function itemOf(fields: StoredFields, id: RecordId | null): ItemRecord {
   const row = textOf(fields.row_id)
-  if (row === '') refuse(words.items.noRowId)
+  if (row === '') refuse<CompanyBookProblem>({ kind: 'no-row-id' })
   const invoice = textOf(fields.invoice_id)
   return {
     row,
@@ -242,7 +245,7 @@ function itemOf(fields: StoredFields, id: RecordId | null): ItemRecord {
   }
 }
 
-export const ITEM_CODEC: RecordCodec<ItemRecord> = withIdField(ITEM_RECORDS, words.labels.item, itemOf, (item) =>
+export const ITEM_CODEC: RecordCodec<ItemRecord, CompanyBookProblem> = withIdField(ITEM_RECORDS, words.labels.item, itemOf, (item) =>
   filledFields({
     row_id: item.row,
     amount: amountText(item.amount),
@@ -258,7 +261,7 @@ export const ITEM_CODEC: RecordCodec<ItemRecord> = withIdField(ITEM_RECORDS, wor
 export interface ItemsReading {
   /** The records that count, in the order the tab holds them. */
   readonly facts: readonly ItemRecord[]
-  readonly problems: readonly RecordProblem[]
+  readonly problems: readonly RecordProblem<CompanyBookProblem>[]
   /** Each row whose items pass the guards, by the row's record id, with its items larger first. */
   readonly itemsByRow: ReadonlyMap<RecordId, readonly SplitPart[]>
   /** The rows the tab holds no item of, which count whole and wait on To review. */
@@ -279,8 +282,8 @@ interface RowItems {
  * waits on To review with none or one the tab lacks, and they add up to the row to the cent. Otherwise every item of the row is reported and the row
  * counts whole with no category, so it waits on To review. An item whose owner share cannot be read is reported and counts with none.
  */
-export function readItems(read: RecordsRead<ItemRecord>, transactions: readonly Transaction[], categories: readonly Category[]): ItemsReading {
-  const problems: RecordProblem[] = []
+export function readItems(read: RecordsRead<ItemRecord, CompanyBookProblem>, transactions: readonly Transaction[], categories: readonly Category[]): ItemsReading {
+  const problems: RecordProblem<CompanyBookProblem>[] = []
   const groups = new Map<string, RowItems>()
   const groupOf = (rowId: string): RowItems => {
     const group = groups.get(rowId) ?? { rowId, found: transactions.filter((row) => row.rowId === rowId), items: [], unreadable: 0 }
@@ -310,8 +313,7 @@ export function readItems(read: RecordsRead<ItemRecord>, transactions: readonly 
   for (const group of groups.values()) {
     const reasons = [...itemRowReasons(group, transactions), ...itemReasons(group, categoryBySlug)]
     if (reasons.length > 0) {
-      const reason = words.items.waitsOnReview(reasons.join(', '))
-      problems.push(...group.items.map((stored) => problemOf(stored, reason)))
+      problems.push(...group.items.map((stored) => problemOf<CompanyBookProblem>(stored, { kind: 'items-wait-on-review', reasons })))
       continue
     }
     facts.push(...group.items.map((stored) => stored.record))
@@ -340,18 +342,18 @@ export function readItems(read: RecordsRead<ItemRecord>, transactions: readonly 
 /** The invoice each item pays, by the item's id, and a problem on each item that names an invoice the invoices tab lacks. */
 export interface ItemInvoices {
   readonly paid: ReadonlyMap<RecordId, RecordId>
-  readonly problems: readonly RecordProblem[]
+  readonly problems: readonly RecordProblem<CompanyBookProblem>[]
 }
 
 /** The invoices the counted items pay, of those the invoices tab holds. An item naming any other pays none. */
-export function readItemInvoices(read: RecordsRead<ItemRecord>, counted: ReadonlySet<RecordId>, invoices: ReadonlySet<RecordId>): ItemInvoices {
-  const problems: RecordProblem[] = []
+export function readItemInvoices(read: RecordsRead<ItemRecord, CompanyBookProblem>, counted: ReadonlySet<RecordId>, invoices: ReadonlySet<RecordId>): ItemInvoices {
+  const problems: RecordProblem<CompanyBookProblem>[] = []
   const paid = new Map<RecordId, RecordId>()
   for (const stored of read.records) {
     const { invoice, id } = stored.record
     if (invoice === null || !counted.has(id)) continue
     if (invoices.has(invoice)) paid.set(id, invoice)
-    else problems.push(problemOf(stored, words.items.noInvoice(keyOfRecordId(INVOICE_RECORDS, invoice))))
+    else problems.push(problemOf<CompanyBookProblem>(stored, { kind: 'no-invoice', invoice: keyOfRecordId(INVOICE_RECORDS, invoice) }))
   }
   return { paid, problems }
 }
@@ -359,63 +361,65 @@ export function readItemInvoices(read: RecordsRead<ItemRecord>, counted: Readonl
 /** The labels each counted item carries, by the item's id, and an item that carries none left out. */
 export interface ItemLabels {
   readonly labelled: ReadonlyMap<RecordId, readonly RecordId[]>
-  readonly problems: readonly RecordProblem[]
+  readonly problems: readonly RecordProblem<CompanyBookProblem>[]
 }
 
 /** The labels the counted items carry, of those the labels tab holds. A label it lacks is reported on the item, which carries it no more. */
-export function readItemLabels(read: RecordsRead<ItemRecord>, counted: ReadonlySet<RecordId>, labels: ReadonlySet<RecordId>): ItemLabels {
-  const problems: RecordProblem[] = []
+export function readItemLabels(read: RecordsRead<ItemRecord, CompanyBookProblem>, counted: ReadonlySet<RecordId>, labels: ReadonlySet<RecordId>): ItemLabels {
+  const problems: RecordProblem<CompanyBookProblem>[] = []
   const labelled = new Map<RecordId, readonly RecordId[]>()
   for (const stored of read.records) {
     if (!counted.has(stored.record.id)) continue
     const known = stored.record.labels.filter((label) => labels.has(label))
-    stored.record.labels.filter((label) => !labels.has(label)).forEach((label) => problems.push(problemOf(stored, words.items.noLabel(keyOfRecordId(LABEL_RECORDS, label)))))
+    stored.record.labels
+      .filter((label) => !labels.has(label))
+      .forEach((label) => problems.push(problemOf<CompanyBookProblem>(stored, { kind: 'no-label', label: keyOfRecordId(LABEL_RECORDS, label) })))
     if (known.length > 0) labelled.set(stored.record.id, known)
   }
   return { labelled, problems }
 }
 
 /** Items count only on a ledger row that no other row shares its id or its key with. */
-function itemRowReasons(group: RowItems, transactions: readonly Transaction[]): string[] {
+function itemRowReasons(group: RowItems, transactions: readonly Transaction[]): PartsProblem[] {
   const { rowId, found, unreadable } = group
   const sharing = found.length === 1 ? transactions.filter((transaction) => transaction.id === found[0]!.id).length : 0
   const [row] = found
-  return [
-    ...(found.length === 0 ? [words.items.noRow(rowId)] : []),
-    ...(found.length > 1 ? [words.splits.severalRowsWithId(found.length, rowId)] : []),
-    ...(sharing > 1 && row !== undefined ? [words.splits.sharesKey(row.account, row.date, row.amount, row.balance)] : []),
-    ...(unreadable > 0 ? [plural(words.splits.unreadableParts(unreadable), unreadable)] : []),
-  ]
+  const reasons: PartsProblem[] = []
+  if (found.length === 0) reasons.push({ kind: 'no-item-row', rowId })
+  if (found.length > 1) reasons.push({ kind: 'several-rows-with-id', count: found.length, rowId })
+  if (sharing > 1 && row !== undefined) reasons.push({ kind: 'shares-key', row: { account: row.account, date: row.date, amount: row.amount, balance: row.balance } })
+  if (unreadable > 0) reasons.push({ kind: 'unreadable-parts', count: unreadable })
+  return reasons
 }
 
 /** The items against the one row their id finds. */
-function itemReasons(group: RowItems, categoryBySlug: ReadonlyMap<string, Category>): string[] {
+function itemReasons(group: RowItems, categoryBySlug: ReadonlyMap<string, Category>): PartsProblem[] {
   const [row] = group.found
   if (row === undefined || group.found.length > 1) return []
   const { items } = group
-  const reasons: string[] = []
+  const reasons: PartsProblem[] = []
   for (const stored of items) {
     const item = stored.record
     if (item.amount === 0) {
-      reasons.push(words.splits.partZero(stored.label))
+      reasons.push({ kind: 'part-zero', part: stored.label })
     } else if (Math.sign(item.amount) !== Math.sign(row.amount)) {
-      reasons.push(words.splits.partOtherSign(stored.label))
+      reasons.push({ kind: 'part-other-sign', part: stored.label })
     }
     const alone = items.length + group.unreadable === 1
     if (item.category === '') {
-      if (!alone) reasons.push(words.items.noCategoryBeside(stored.label))
+      if (!alone) reasons.push({ kind: 'no-category-beside', part: stored.label })
     } else if (!alone && !categoryBySlug.has(item.category)) {
-      reasons.push(words.splits.partNotOnTab(item.category, stored.label))
+      reasons.push({ kind: 'part-not-on-tab', category: item.category, part: stored.label })
     }
   }
   const amounts = items.map((stored) => stored.record.amount)
   if (group.unreadable === 0 && restOfWhole(row.amount, amounts) !== 0) {
-    reasons.push(words.splits.partsAddUp(sumMoney(amounts), row.amount))
+    reasons.push({ kind: 'parts-add-up', total: sumMoney(amounts), rowAmount: row.amount })
   }
   return reasons
 }
 
 /** The problem on a ledger row the items tab holds no item of, which counts whole and waits on To review. */
-export function rowWithoutItems(stored: Pick<RecordProblem, 'id' | 'label'>): RecordProblem {
-  return problemOf(stored, words.items.noItems)
+export function rowWithoutItems(stored: Pick<RecordProblem<CompanyBookProblem>, 'id' | 'label'>): RecordProblem<CompanyBookProblem> {
+  return problemOf<CompanyBookProblem>(stored, { kind: 'no-items' })
 }

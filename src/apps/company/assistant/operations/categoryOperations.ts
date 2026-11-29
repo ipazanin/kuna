@@ -11,6 +11,7 @@ import { categoriesOfDrafts, categoryDraftErrors, categoryDraftsOf, rolesOfText 
 import type { CategoryDraft } from '../../categories/domain/categoryDrafts'
 import { knownRoles } from '../../categories/domain/categoryGuards'
 import { words as categoryWords } from '../../categories/presentation/words'
+import { words as bookWords } from '../../workbook/application/words'
 import { draftErrorsInWords } from '../../workbook/domain/recordDrafts'
 import { BUCKETS } from '../../workbook/domain/bucket'
 import { displayNamesOf } from '../../workbook/domain/displayName'
@@ -28,6 +29,7 @@ import { SWATCHES } from '../../../../shared/charts/swatches'
 import { today } from '../../../../shared/calendar/civilDate'
 import { recordsOf, storedOf } from '../../../../shared/storage/domain/recordsRead'
 import type { StoredRecord } from '../../../../shared/storage/domain/recordsRead'
+import type { CompanyBookProblem } from '../../workbook/domain/companyBookProblem'
 
 const CATEGORY = CATEGORY_RECORDS.name
 
@@ -171,12 +173,12 @@ function operationsOf(classes: readonly CategoryClass[]): readonly AssistantOper
 /** Saves the categories as Sorting, Categories saves its editor's rows, after its checks, with the rows a new default fills. */
 function writeCategories(card: CompanyCard, edit: (drafts: readonly CategoryDraft[]) => readonly CategoryDraft[], fillRows: boolean): void {
   const records = card.records()
-  const stored: readonly StoredRecord<unknown>[] = storedOf(records.categories)
+  const stored: readonly StoredRecord<unknown, CompanyBookProblem>[] = storedOf(records.categories)
   const drafts = edit(categoryDraftsOf(stored))
   const used = new Set(categoryUses((kind) => recordsOfKindIn(records, kind)).keys())
   const shares = card.workbook.settings.ownerPayModule
   const errors = draftErrorsInWords(categoryDraftErrors(drafts, used, knownRoles(installedPack().workbook?.categoryRoles ?? []), shares), categoryWords.categoryField)
-  const made = madeOrRefused(errors, categoriesOfDrafts(stored, drafts))
+  const made = madeOrRefused(errors, categoriesOfDrafts(stored, drafts), bookWords.bookProblem)
   writeDrafts(card.unit.of(CATEGORY_WRITES), storedOf(records.categories), made)
   if (!fillRows) return
   if (!shares) throw new StepRefused('Owner shares fill only while owner pay is on.')

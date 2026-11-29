@@ -1,3 +1,4 @@
+import type { CompanyBookProblem } from './companyBookProblem'
 import { DISMISSAL_RECORDS } from './coreKinds'
 import { SUGGESTION_KINDS } from './dismissals'
 import type { Dismissal } from './dismissals'
@@ -15,16 +16,16 @@ import { words } from './words'
 export function dismissalOf(fields: StoredFields, id: RecordId | null): Dismissal {
   const kind = requiredChoice(fields, 'kind', SUGGESTION_KINDS, 'kind of suggestion')
   const key = textOf(fields.key)
-  if (key === '') refuse(words.dismissals.noKey)
+  if (key === '') refuse<CompanyBookProblem>({ kind: 'no-key' })
   return { kind, key, category: slugOf(fields.category), dismissedOn: optionalDate(fields, 'dismissed_on'), id: ownId(id) }
 }
 
-export const DISMISSAL_CODEC: RecordCodec<Dismissal> = withIdField(DISMISSAL_RECORDS, words.labels.dismissal, dismissalOf, (dismissal) =>
+export const DISMISSAL_CODEC: RecordCodec<Dismissal, CompanyBookProblem> = withIdField(DISMISSAL_RECORDS, words.labels.dismissal, dismissalOf, (dismissal) =>
   filledFields({ kind: dismissal.kind, key: dismissal.key, category: dismissal.category, dismissed_on: dismissal.dismissedOn }),
 )
 
 /** The suggestions dismissed. One dismissed on more than one record is left out on every one, so it shows again until one record is cleared. */
-export function readDismissals(read: RecordsRead<Dismissal>): Reading<Dismissal> {
+export function readDismissals(read: RecordsRead<Dismissal, CompanyBookProblem>): Reading<Dismissal, CompanyBookProblem> {
   const sharesId = idSharing(read)
   const unshared = read.records.filter((stored) => !sharesId(stored))
   const keyOf = (dismissal: Dismissal): string => `${dismissal.kind} ${dismissal.key}`
@@ -37,7 +38,7 @@ export function readDismissals(read: RecordsRead<Dismissal>): Reading<Dismissal>
     problems: [
       ...refusedProblems(read),
       ...read.records.filter(sharesId).map((stored) => problemOf(stored, SHARED_ID_REASON)),
-      ...unshared.filter((stored) => twice.has(keyOf(stored.record))).map((stored) => problemOf(stored, words.dismissals.dismissedTwice(stored.record.key))),
+      ...unshared.filter((stored) => twice.has(keyOf(stored.record))).map((stored) => problemOf<CompanyBookProblem>(stored, { kind: 'dismissed-twice', key: stored.record.key })),
     ],
   }
 }

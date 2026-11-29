@@ -11,6 +11,7 @@ import { slugInWords } from '../../workbook/domain/slugInWords'
 import type { SlugUses } from '../../workbook/domain/slug'
 import type { AccountRecord } from '../../workbook/domain/accountsReading'
 import type { RecordsRead } from '../../../../shared/storage/domain/recordsRead'
+import type { CompanyBookProblem } from '../../workbook/domain/companyBookProblem'
 import { NEW_ACCOUNT_DRAFT, accountDraftErrors, accountDraftsOf, accountsOfDrafts, sourcesOfDraft } from '../domain/accountDrafts'
 import type { AccountDraft } from '../domain/accountDrafts'
 import { COMPANY_SOURCES } from '../../workbook/domain/workbook'
@@ -28,7 +29,7 @@ import { SOURCE_NAMES } from './sourcesInWords'
 
 const props = defineProps<{
   /** The accounts as stored, refused ones included, so they can be fixed here. */
-  records: RecordsRead<AccountRecord>
+  records: RecordsRead<AccountRecord, CompanyBookProblem>
   /** What names each account outside the tab. An account in use keeps its name and its row. */
   uses: SlugUses
   /** The workbook's currency, which a blank account currency means. */

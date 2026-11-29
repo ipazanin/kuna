@@ -22,6 +22,7 @@ import type { HeldStatement } from './heldStatements'
 import { recordIdOf } from '../../../../shared/storage/domain/recordId'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import type { RecordProblem, WorkbookSource } from '../../../../shared/storage/domain/recordsRead'
+import type { CompanyBookProblem } from './companyBookProblem'
 import type { VatTreatment } from './vatTreatment'
 import type { LedgerSplit } from './splits'
 import type { Label } from '../../../../shared/categorising/domain/labels'
@@ -213,7 +214,7 @@ export function bookingOfAdvance(advance: OwnerAdvance): Booking {
 }
 
 /** A record the reader could not turn into a fact, or doubts, kept so the screen can say what was left out. */
-export interface WorkbookProblem extends RecordProblem {
+export interface WorkbookProblem extends RecordProblem<CompanyBookProblem> {
   readonly tab:
     | 'ledger'
     | 'categories'
@@ -242,7 +243,7 @@ export interface WorkbookProblem extends RecordProblem {
 }
 
 /** A tab's record problems as the workbook lists them. */
-export function tabProblems<Problem extends RecordProblem>(tab: WorkbookProblem['tab'], problems: readonly Problem[]): (Problem & WorkbookProblem)[] {
+export function tabProblems<Problem extends RecordProblem<CompanyBookProblem>>(tab: WorkbookProblem['tab'], problems: readonly Problem[]): (Problem & WorkbookProblem)[] {
   return problems.map((problem) => ({ tab, ...problem }))
 }
 

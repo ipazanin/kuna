@@ -41,7 +41,7 @@ export function kindOfColumn(column: DraftColumn, fieldOf: FieldReader): DraftFi
 }
 
 /** The drafts of stored records, in the order the records are given. */
-export function draftsOfRecords(stored: readonly StoredRecord<unknown>[], columns: readonly DraftColumn[]): RecordDraft[] {
+export function draftsOfRecords(stored: readonly StoredRecord<unknown, unknown>[], columns: readonly DraftColumn[]): RecordDraft[] {
   return stored.map((record, saved) => {
     const fieldOf: FieldReader = (column) => (record.fields[column]?.text ?? '').toLowerCase()
     return { saved, fields: Object.fromEntries(columns.map((column) => [column.name, draftTextOf(record.fields[column.name], kindOfColumn(column, fieldOf))])) }
@@ -49,7 +49,7 @@ export function draftsOfRecords(stored: readonly StoredRecord<unknown>[], column
 }
 
 /** The fields each draft gives, over the fields its stored record holds, so a field the editor does not show keeps what is stored. A blank field is absent. */
-export function fieldsOfDrafts(drafts: readonly RecordDraft[], columns: readonly DraftColumn[], stored: readonly StoredRecord<unknown>[]): StoredFields[] {
+export function fieldsOfDrafts(drafts: readonly RecordDraft[], columns: readonly DraftColumn[], stored: readonly StoredRecord<unknown, unknown>[]): StoredFields[] {
   return drafts.map((draft) => {
     const fieldOf: FieldReader = (column) => (draft.fields[column] ?? '').trim().toLowerCase()
     const fields: Record<string, StoredField> = { ...(draft.saved === null ? {} : (stored[draft.saved]?.fields ?? {})) }
@@ -128,32 +128,38 @@ export function draftErrorsInWords<Field extends string, Problem>(
   )
 }
 
-/** One draft as its kind's factory takes it: the record it makes, or why it refuses the fields. */
-export type MadeDraft<R> = { readonly saved: number | null; readonly record: R } | { readonly saved: number | null; readonly refused: string }
+/** One draft as its kind's factory takes it: the record it makes, or the problem it refuses the fields for. */
+export type MadeDraft<R, P> = { readonly saved: number | null; readonly record: R } | { readonly saved: number | null; readonly refused: P }
 
-/** Each draft's fields made into a record, keeping the id of the record it was read from. */
-export function madeOfDrafts<R>(drafts: readonly Pick<RecordDraft, 'saved'>[], fields: readonly StoredFields[], stored: readonly StoredRecord<unknown>[], make: DraftFactory<R>): MadeDraft<R>[] {
+/** Each draft's fields made into a record, keeping the id of the record it was read from. `P` is what the factory refuses with. */
+export function madeOfDrafts<R, P>(
+  drafts: readonly Pick<RecordDraft, 'saved'>[],
+  fields: readonly StoredFields[],
+  stored: readonly StoredRecord<unknown, unknown>[],
+  make: DraftFactory<R>,
+): MadeDraft<R, P>[] {
   return drafts.map((draft, index) => {
-    const made = refusalOr(() => make(fields[index]!, draft.saved === null ? null : (stored[draft.saved]?.id ?? null)))
+    const made = refusalOr<R, P>(() => make(fields[index]!, draft.saved === null ? null : (stored[draft.saved]?.id ?? null)))
     return 'made' in made ? { saved: draft.saved, record: made.made } : { saved: draft.saved, refused: made.refused }
   })
 }
 
 /**
  * What the kind's reader says of each draft once saved: whether it counts, and every reason given
- * for it. A draft its factory refuses is left out with that reason. A draft is known to the reader
+ * for it as `worded` says it. A draft its factory refuses is left out with that reason. A draft is known to the reader
  * by its record's id.
  */
-export function draftOutcomes<R extends { readonly id: RecordId }>(
-  made: readonly MadeDraft<R>[],
+export function draftOutcomes<R extends { readonly id: RecordId }, P>(
+  made: readonly MadeDraft<R, P>[],
   fields: readonly StoredFields[],
-  read: (records: RecordsRead<R>) => Reading<{ readonly id: RecordId }>,
+  read: (records: RecordsRead<R, P>) => Reading<{ readonly id: RecordId }, P>,
+  worded: (problem: P) => string,
 ): { readonly kept: boolean; readonly reasons: readonly string[] }[] {
   const records = made.flatMap((draft, index) => ('record' in draft ? [{ record: draft.record, id: draft.record.id, label: `draft ${index + 1}`, fields: fields[index]! }] : []))
   const reading = read({ records, refused: [] })
   return made.map((draft) => {
-    if ('refused' in draft) return { kept: false, reasons: [draft.refused] }
-    const reasons = reading.problems.filter((problem) => problem.id === draft.record.id).map((problem) => problem.reason)
+    if ('refused' in draft) return { kept: false, reasons: [worded(draft.refused)] }
+    const reasons = reading.problems.filter((problem) => problem.id === draft.record.id).map((problem) => worded(problem.reason))
     return { kept: reading.facts.some((fact) => fact.id === draft.record.id), reasons: [...new Set(reasons)] }
   })
 }

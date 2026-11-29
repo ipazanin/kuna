@@ -42,7 +42,7 @@ export interface RowsWrite {
   readonly removed?: readonly number[]
 }
 
-export function writeRows<R>(store: Store, rules: WriteRules<R>, rows: RowsWrite): Promise<WriteReceipt | null> {
+export function writeRows<R, P>(store: Store, rules: WriteRules<R, P>, rows: RowsWrite): Promise<WriteReceipt | null> {
   const kind = rules.kind
   const added = (rows.added ?? []).map((cells) => newRecordOf(kind, cells))
   const changed = (rows.changed ?? []).map(({ sheetRow, cells }) => {
@@ -58,15 +58,15 @@ export function writeRows<R>(store: Store, rules: WriteRules<R>, rows: RowsWrite
   })
 }
 
-export function addRows<R>(store: Store, rules: WriteRules<R>, ...added: Cells[]): Promise<WriteReceipt | null> {
+export function addRows<R, P>(store: Store, rules: WriteRules<R, P>, ...added: Cells[]): Promise<WriteReceipt | null> {
   return writeRows(store, rules, { added })
 }
 
-export function editRow<R>(store: Store, rules: WriteRules<R>, sheetRow: number, cells: Cells): Promise<WriteReceipt | null> {
+export function editRow<R, P>(store: Store, rules: WriteRules<R, P>, sheetRow: number, cells: Cells): Promise<WriteReceipt | null> {
   return writeRows(store, rules, { changed: [{ sheetRow, cells }] })
 }
 
-export function removeRows<R>(store: Store, rules: WriteRules<R>, ...sheetRows: number[]): Promise<WriteReceipt | null> {
+export function removeRows<R, P>(store: Store, rules: WriteRules<R, P>, ...sheetRows: number[]): Promise<WriteReceipt | null> {
   return writeRows(store, rules, { removed: sheetRows })
 }
 

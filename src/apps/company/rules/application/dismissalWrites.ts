@@ -5,9 +5,10 @@ import type { CoverageKind, Dismissal } from '../../workbook/domain/dismissals'
 import { readDismissals } from '../../workbook/domain/dismissalsReading'
 import { newRecordId, recordIdOf } from '../../../../shared/storage/domain/recordId'
 import type { WriteRules } from '../../../../shared/storage/domain/writeRules'
+import type { CompanyBookProblem } from '../../workbook/domain/companyBookProblem'
 
 /** Dismissed suggestions, checked by their own reader. Nothing else reads them, so nothing else can refuse them. */
-export const DISMISSAL_WRITES: WriteRules<Dismissal> = {
+export const DISMISSAL_WRITES: WriteRules<Dismissal, CompanyBookProblem> = {
   kind: DISMISSAL_RECORDS,
   reads: [],
   undoable: true,

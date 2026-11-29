@@ -28,6 +28,7 @@ import type { SpreadsheetTab } from '../src/apps/company/workbook/infrastructure
 import { ASSETS_TAB, GRANTS_TAB, YEAR_END_TAB } from '../src/apps/company/packs/hr-doo/infrastructure/hrDooTabs'
 import { sheetRowsFromValues } from '../src/apps/company/workbook/infrastructure/workbookSnapshot'
 import type { SheetRow } from '../src/apps/company/workbook/infrastructure/workbookSnapshot'
+import { en as companyBookWords } from '../src/apps/company/workbook/application/words'
 
 /** accountDraftErrors with each field problem as the editor says it. */
 function accountDraftErrors(...args: Parameters<typeof accountDraftErrorsFacts>) {
@@ -49,8 +50,8 @@ function storedWith(fields: Readonly<Record<string, string>>): RefusedRecord {
 }
 
 /** The records the drafts make, each refused one as its reason. */
-function made<R>(drafts: readonly RecordDraft[], columns: readonly DraftColumn[], make: DraftFactory<R>): MadeDraft<R>[] {
-  return madeOfDrafts(drafts, fieldsOfDrafts(drafts, columns, []), [], make)
+function made<R>(drafts: readonly RecordDraft[], columns: readonly DraftColumn[], make: DraftFactory<R>): MadeDraft<R, string>[] {
+  return madeOfDrafts<R, string>(drafts, fieldsOfDrafts(drafts, columns, []), [], make)
 }
 
 function account(name: string, overrides: Partial<AccountDraft> = {}): AccountDraft {
@@ -223,17 +224,22 @@ describe('the assets, grants and year-end editors', () => {
       ['Laptop', '2026-01-09', 74950],
       'cost_net must be more than zero',
     ])
-    expect(draftOutcomes(assets, fields, (records) => readAssets(records, new Set()))).toEqual([
+    expect(draftOutcomes(assets, fields, (records) => readAssets(records, new Set()), companyBookWords.bookProblem)).toEqual([
       { kept: true, reasons: [] },
       { kept: false, reasons: ['cost_net must be more than zero'] },
     ])
     const grant = [{ saved: null, fields: { grant: 'Startup', received: '2026-01-09', amount: '100', release: 'fixed-then-assets' } }]
-    expect(draftOutcomes(made(grant, GRANT_COLUMNS, grantOfFields), fieldsOfDrafts(grant, GRANT_COLUMNS, []), (records: RecordsRead<ReturnType<typeof grantOfFields>>) => readGrants(records))).toEqual(
-      [{ kept: false, reasons: ['a fixed-then-assets release needs fixed_part and variable_part'] }],
-    )
+    expect(
+      draftOutcomes(
+        made(grant, GRANT_COLUMNS, grantOfFields),
+        fieldsOfDrafts(grant, GRANT_COLUMNS, []),
+        (records: RecordsRead<ReturnType<typeof grantOfFields>>) => readGrants(records),
+        companyBookWords.bookProblem,
+      ),
+    ).toEqual([{ kept: false, reasons: ['a fixed-then-assets release needs fixed_part and variable_part'] }])
     const [rate] = made([{ saved: null, fields: { year: '2025', statement: 'tax', line: 'rate', amount: '10' } }], YEAR_END_COLUMNS, yearEndLineOfFields)
     expect(rate).toMatchObject({ record: { figure: { kind: 'rate', basisPoints: 1000 } } })
-    expect(draftOutcomes([rate!], [{}], (records) => readYearEnd(records, new Set())).map((outcome) => outcome.kept)).toEqual([true])
+    expect(draftOutcomes([rate!], [{}], (records) => readYearEnd(records, new Set()), companyBookWords.bookProblem).map((outcome) => outcome.kept)).toEqual([true])
   })
 })
 

@@ -2,6 +2,7 @@ import { fieldsOf, madeOrRefused, textOrKept } from './companyCard'
 import type { CompanyCard, CompanyOperationSet } from './companyCard'
 import { accountUses, writeAccounts } from '../../settings/application/accountWrites'
 import { words as settingsWords } from '../../settings/presentation/words'
+import { words as bookWords } from '../../workbook/application/words'
 import { draftErrorsInWords } from '../../workbook/domain/recordDrafts'
 import { NEW_ACCOUNT_DRAFT, accountDraftErrors, accountDraftsOf, accountsOfDrafts } from '../../settings/domain/accountDrafts'
 import type { AccountDraft } from '../../settings/domain/accountDrafts'
@@ -16,6 +17,7 @@ import { parseCivilDate } from '../../../../shared/calendar/civilDate'
 import { StepRefused } from '../../../../shared/app/proposedWrites'
 import { storedOf } from '../../../../shared/storage/domain/recordsRead'
 import type { StoredRecord } from '../../../../shared/storage/domain/recordsRead'
+import type { CompanyBookProblem } from '../../workbook/domain/companyBookProblem'
 
 const ACCOUNT = ACCOUNT_RECORDS.name
 
@@ -65,14 +67,14 @@ const OPERATIONS: readonly AssistantOperation[] = [
 /** Saves the accounts as Settings, Accounts saves its editor's rows, after its checks, with the rows a handover takes out. */
 function saveAccounts(card: CompanyCard, edit: (drafts: readonly AccountDraft[]) => readonly AccountDraft[]): void {
   const records = card.records()
-  const stored: readonly StoredRecord<unknown>[] = storedOf(records.accounts)
+  const stored: readonly StoredRecord<unknown, CompanyBookProblem>[] = storedOf(records.accounts)
   const drafts = edit(accountDraftsOf(stored, card.workbook.accounts))
   const used = new Set(accountUses((kind) => recordsOfKindIn(records, kind)).keys())
   writeAccounts(
     card.unit,
     { records, workbook: card.workbook },
     storedOf(records.accounts),
-    madeOrRefused(draftErrorsInWords(accountDraftErrors(drafts, used), settingsWords.accountField), accountsOfDrafts(stored, drafts)),
+    madeOrRefused(draftErrorsInWords(accountDraftErrors(drafts, used), settingsWords.accountField), accountsOfDrafts(stored, drafts), bookWords.bookProblem),
   )
 }
 

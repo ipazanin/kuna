@@ -1,5 +1,6 @@
 import { ownerShareProblem, ownerShareText, storedOwnerShare } from '../../owner-share/domain/ownerShare'
 import { isDefinedBucket } from './bucket'
+import type { CompanyBookProblem } from './companyBookProblem'
 import { categoryColourOf } from './categoryColour'
 import { CATEGORY_RECORDS } from './coreKinds'
 import { filledKey, labelWords } from '../../../../shared/storage/domain/recordCodec'
@@ -14,7 +15,6 @@ import { keyedId, refuse, slugListOf, slugOf, textOf } from '../../../../shared/
 import type { StoredFields } from '../../../../shared/storage/domain/storedFields'
 import { isVatTreatment } from './vatTreatment'
 import type { Category } from './workbook'
-import { words } from './words'
 
 /** A category as the categories tab holds it, with the id its name makes. */
 export type CategoryRecord = Category & { readonly id: RecordId }
@@ -30,10 +30,10 @@ export function categoryOf(fields: StoredFields, id: RecordId | null): CategoryR
   const family = slugOf(fields.family)
   const bucket = slugOf(fields.bucket)
   if (slug === '' || family === '' || bucket === '') {
-    refuse(words.categories.notAllFilled)
+    refuse<CompanyBookProblem>({ kind: 'category-not-all-filled' })
   }
   if (!isDefinedBucket(bucket)) {
-    refuse(words.categories.notABucket(bucket))
+    refuse<CompanyBookProblem>({ kind: 'not-a-bucket', bucket })
   }
   const vat = slugOf(fields.vat)
   return {
@@ -49,7 +49,7 @@ export function categoryOf(fields: StoredFields, id: RecordId | null): CategoryR
   }
 }
 
-export const CATEGORY_CODEC: RecordCodec<CategoryRecord> = {
+export const CATEGORY_CODEC: RecordCodec<CategoryRecord, CompanyBookProblem> = {
   kind: CATEGORY_RECORDS,
   key: (fields) => filledKey(slugOf(fields.category)),
   label: (fields) => labelWords([textOf(fields.category)]),
@@ -77,12 +77,12 @@ export function categoryOfFields(fields: StoredFields): CategoryRecord {
  * where a row sits decides nothing, and its ledger rows read unclassified. A VAT treatment the app
  * does not know is reported, and so is an owner share it cannot read.
  */
-export function readCategories(read: RecordsRead<CategoryRecord>): Reading<CategoryRecord> {
-  const problems: RecordProblem[] = refusedProblems(read)
+export function readCategories(read: RecordsRead<CategoryRecord, CompanyBookProblem>): Reading<CategoryRecord, CompanyBookProblem> {
+  const problems: RecordProblem<CompanyBookProblem>[] = refusedProblems(read)
   for (const stored of read.records) {
     const vat = slugOf(stored.fields.vat)
     if (vat !== '' && !isVatTreatment(vat)) {
-      problems.push(problemOf(stored, words.categories.unknownVat(vat, stored.record.slug)))
+      problems.push(problemOf<CompanyBookProblem>(stored, { kind: 'unknown-vat', vat, category: stored.record.slug }))
     }
     const share = ownerShareProblem(stored.fields.owner_share)
     if (share !== null) {
@@ -91,17 +91,17 @@ export function readCategories(read: RecordsRead<CategoryRecord>): Reading<Categ
   }
   const shared = sharedKeys(read.records, (stored) => stored.record.slug)
   for (const stored of read.records.filter((candidate) => shared.has(candidate.record.slug))) {
-    problems.push(problemOf(stored, words.categories.definedTwice(stored.record.slug)))
+    problems.push(problemOf<CompanyBookProblem>(stored, { kind: 'category-defined-twice', category: stored.record.slug }))
   }
   return { facts: read.records.map((stored) => stored.record).filter((category) => !shared.has(category.slug)), problems }
 }
 
 /** The categories the workbook defines, as the rest of the app knows them, by name. */
-export function definedCategories(read: RecordsRead<CategoryRecord>): Category[] {
+export function definedCategories(read: RecordsRead<CategoryRecord, CompanyBookProblem>): Category[] {
   return withoutIds(readCategories(read).facts)
 }
 
-export function definedCategorySlugs(read: RecordsRead<CategoryRecord>): ReadonlySet<string> {
+export function definedCategorySlugs(read: RecordsRead<CategoryRecord, CompanyBookProblem>): ReadonlySet<string> {
   return new Set(readCategories(read).facts.map((category) => category.slug))
 }
 

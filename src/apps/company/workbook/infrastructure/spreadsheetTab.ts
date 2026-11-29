@@ -35,6 +35,7 @@ import type { CellFormat, CellFormatOf } from './cellFormats'
 import { storedFieldsOfCells } from './cellReading'
 import { installedPackTabs, packTabOf } from './packTabs'
 import type { CellValue, CoreTab, SheetRow, WorkbookSnapshot, WorkbookTab } from './workbookSnapshot'
+import type { CompanyBookProblem } from '../domain/companyBookProblem'
 
 /** A row's cells, keyed by header. */
 export type Cells = Readonly<Record<string, CellValue>>
@@ -49,7 +50,7 @@ export interface SpreadsheetTab<R, P = BookFault> {
 const SETTING_FORMATS: Readonly<Partial<Record<SettingType, CellFormat>>> = { date: 'date', number: 'number' }
 
 /** The records of each core tab, each by its tab's mapping. */
-export const CORE_TABS: { readonly [Tab in CoreTab]: SpreadsheetTab<WorkbookRecordTypes[Tab]> & { readonly tab: Tab } } = {
+export const CORE_TABS: { readonly [Tab in CoreTab]: SpreadsheetTab<WorkbookRecordTypes[Tab], CompanyBookProblem> & { readonly tab: Tab } } = {
   ledger: {
     tab: 'ledger',
     kind: LEDGER_RECORDS,
@@ -89,11 +90,11 @@ export function spreadsheetTabOfKind<R, P>(kind: RecordKind<R, P>): SpreadsheetT
   if (mapping === undefined) {
     throw new Error(`No tab holds ${kind.noun.en.many}.`)
   }
-  return mapping as SpreadsheetTab<unknown> as SpreadsheetTab<R, P>
+  return mapping as SpreadsheetTab<unknown, unknown> as SpreadsheetTab<R, P>
 }
 
 /** The mapping of a tab, core's or the installed pack's, or null for a pack tab no installed pack maps. */
-function spreadsheetTabOf(tab: WorkbookTab): SpreadsheetTab<unknown> | null {
+function spreadsheetTabOf(tab: WorkbookTab): SpreadsheetTab<unknown, unknown> | null {
   return tab in CORE_TABS ? CORE_TABS[tab as CoreTab] : packTabOf(tab)
 }
 

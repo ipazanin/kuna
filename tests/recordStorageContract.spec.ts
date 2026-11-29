@@ -1089,7 +1089,7 @@ const SPENDING_FIXTURES: Readonly<Record<string, KindFixture>> = {
   },
 }
 
-const CORE_WRITES: readonly WriteRules<unknown>[] = [
+const CORE_WRITES: readonly WriteRules<unknown, unknown>[] = [
   LEDGER_WRITES,
   CATEGORY_WRITES,
   ACCOUNT_WRITES,
@@ -1106,7 +1106,7 @@ const COMPANY_KINDS = [...CORE_WRITES, ...installedPack().workbook!.kinds].map((
 
 const LOANS_WRITES = [BANK_LOAN_WRITES, RATE_PERIOD_WRITES, EXTRA_PAYMENT_WRITES, LATE_INSTALMENT_WRITES, INFORMAL_LOAN_WRITES, MOVEMENT_WRITES, LOAN_SCENARIO_WRITES, SCENARIO_CHANGE_WRITES]
 
-const LOANS_KINDS = LOANS_WRITES.map((rules) => [rules.kind.name, rules as WriteRules<unknown>] as const)
+const LOANS_KINDS = LOANS_WRITES.map((rules) => [rules.kind.name, rules as WriteRules<unknown, unknown>] as const)
 
 const INVESTMENTS_WRITES = [
   INVESTMENT_ACCOUNT_WRITES,
@@ -1124,16 +1124,16 @@ const INVESTMENTS_WRITES = [
   CHECK_WRITES,
 ]
 
-const INVESTMENTS_KINDS = INVESTMENTS_WRITES.map((rules) => [rules.kind.name, rules as WriteRules<unknown>] as const)
+const INVESTMENTS_KINDS = INVESTMENTS_WRITES.map((rules) => [rules.kind.name, rules as WriteRules<unknown, unknown>] as const)
 
-const ASSETS_KINDS = [ASSET_WRITES, VALUATION_WRITES].map((rules) => [rules.kind.name, rules as WriteRules<unknown>] as const)
+const ASSETS_KINDS = [ASSET_WRITES, VALUATION_WRITES].map((rules) => [rules.kind.name, rules as WriteRules<unknown, unknown>] as const)
 
 const SPENDING_KINDS = [SPENDING_ACCOUNT_WRITES, SPENDING_CATEGORY_WRITES, TRANSACTION_WRITES, BUDGET_WRITES, SPENDING_RULE_WRITES, HELD_ROW_WRITES].map(
-  (rules) => [rules.kind.name, rules as WriteRules<unknown>] as const,
+  (rules) => [rules.kind.name, rules as WriteRules<unknown, unknown>] as const,
 )
 
 /** Every kind with the app whose document keeps it and its fixture. */
-const KINDS: readonly (readonly [string, WriteRules<unknown>, AppUnderTest<BooksRead>, KindFixture])[] = [
+const KINDS: readonly (readonly [string, WriteRules<unknown, unknown>, AppUnderTest<BooksRead>, KindFixture])[] = [
   ...COMPANY_KINDS.map(([name, rules]) => [name, rules, COMPANY, COMPANY_FIXTURES[name]!] as const),
   ...LOANS_KINDS.map(([name, rules]) => [name, rules, LOANS, LOANS_FIXTURES[name]!] as const),
   ...INVESTMENTS_KINDS.map(([name, rules]) => [name, rules, INVESTMENTS, INVESTMENTS_FIXTURES[name]!] as const),

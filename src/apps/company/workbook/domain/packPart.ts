@@ -11,6 +11,7 @@ import { NO_RECORDS } from '../../../../shared/storage/domain/recordsRead'
 import type { RecordsRead } from '../../../../shared/storage/domain/recordsRead'
 import type { StoredFields } from '../../../../shared/storage/domain/storedFields'
 import type { DefinedBucket } from './bucket'
+import type { CompanyBookProblem } from './companyBookProblem'
 import type { VatTreatment } from './vatTreatment'
 import type { OwnerAdvance, Workbook, WorkbookProblem } from './workbook'
 import type { WriteRules } from '../../../../shared/storage/domain/writeRules'
@@ -22,7 +23,7 @@ export interface PackKey<Part> {
 }
 
 /** What a storage holds of a pack's kinds, by the kind's name. */
-export type PackRecords = ReadonlyMap<string, RecordsRead<unknown, unknown>>
+export type PackRecords = ReadonlyMap<string, RecordsRead<unknown, CompanyBookProblem>>
 
 /** The records a storage holds of one of a pack's kinds, none when it holds none. */
 export function recordsOfKind<R, P>(records: PackRecords, kind: RecordKind<R, P>): RecordsRead<R, P> {
@@ -44,7 +45,7 @@ export interface NamedRecordsMove<R> {
 
 /** A kind of a pack whose records name categories, so a category they name keeps its name and its row until they move. */
 export interface CategoryNaming<R = unknown> {
-  readonly writes: WriteRules<R>
+  readonly writes: WriteRules<R, CompanyBookProblem>
   /** The categories a record names, from its fields as stored, refused records included. */
   categoriesOf(fields: StoredFields): readonly string[]
   readonly editedOn: EditedOn
@@ -52,7 +53,7 @@ export interface CategoryNaming<R = unknown> {
    * The records that name `from`, each moved to name `into` and take what `into` gives it, such as its owner share. A record
    * the kind refuses stays as it is, since only its own screen can fix it.
    */
-  movedInto(records: RecordsRead<R, unknown>, from: string, into: string, categories: readonly ShareDefault[]): NamedRecordsMove<R>
+  movedInto(records: RecordsRead<R, CompanyBookProblem>, from: string, into: string, categories: readonly ShareDefault[]): NamedRecordsMove<R>
 }
 
 /** A way a pack counts a category, which the category takes by carrying its role, with the VAT treatments and buckets it allows. */
@@ -83,14 +84,15 @@ export interface MissingStartingCategory {
 
 /**
  * How a pack makes its part of the workbook: the settings keys it reads, which core leaves to it,
- * and the part made from its records once core's records are read.
+ * and the part made from its records once core's records are read. Its readers find Company's problems, a problem of
+ * the pack's own as `{ kind: 'pack' }`, so Company's store and screens word every problem of the file through one dictionary.
  */
 export interface PackPart<Part, Values> {
   readonly key: PackKey<Part>
   /** The pack's kinds, each with how its records are written. */
-  readonly kinds: readonly WriteRules<unknown>[]
+  readonly kinds: readonly WriteRules<unknown, CompanyBookProblem>[]
   /** How each of the pack's kinds is stored. */
-  readonly codecs: readonly RecordCodec<unknown>[]
+  readonly codecs: readonly RecordCodec<unknown, CompanyBookProblem>[]
   /** The version of the shape the pack stores its records in. A file saved at a higher one is read and never written. */
   readonly schemaVersion: number
   readonly settings: PackSettings<Values>
@@ -123,18 +125,18 @@ export interface PackPart<Part, Values> {
    */
   rowsKeptWhole(records: PackRecords, ledger: Pick<Workbook, 'transactions' | 'categories'>): ReadonlyMap<RecordId, string>
   /** The pack's kinds `rowsKeptWhole` reads, which a write that splits a ledger row reads too. */
-  readonly keptWholeReads: readonly RecordKind<unknown>[]
+  readonly keptWholeReads: readonly RecordKind<unknown, CompanyBookProblem>[]
   /**
    * The items a record of the pack names, by their id, each with why as what follows "stays as", such as `travel order 1/2026
    * names it` and how to change it. A person cannot take such an item out or change its amount by hand.
    */
   itemsKept(records: PackRecords, ledger: Pick<Workbook, 'transactions' | 'splits'>): ReadonlyMap<RecordId, string>
   /** The pack's kinds `itemsKept` reads, which a write to the items reads too. */
-  readonly itemsKeptReads: readonly RecordKind<unknown>[]
+  readonly itemsKeptReads: readonly RecordKind<unknown, CompanyBookProblem>[]
 }
 
 /** The records of these kinds as a pack part takes them, by the kind's name. */
-export function packRecordsOf(kinds: readonly RecordKind<unknown>[], of: (kind: RecordKind<unknown>) => RecordsRead<unknown, unknown>): PackRecords {
+export function packRecordsOf(kinds: readonly RecordKind<unknown, CompanyBookProblem>[], of: (kind: RecordKind<unknown, CompanyBookProblem>) => RecordsRead<unknown, CompanyBookProblem>): PackRecords {
   return new Map(kinds.map((kind) => [kind.name, of(kind)]))
 }
 

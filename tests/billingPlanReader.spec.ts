@@ -6,6 +6,7 @@ import { EMPTY_TABS, sheetRowsFromValues } from '../src/apps/company/workbook/in
 import type { CellValue } from '../src/apps/company/workbook/infrastructure/workbookSnapshot'
 import { withIds } from './fixtures/rowIds'
 import { recordIdOf } from '../src/shared/storage/domain/recordId'
+import { en as companyBookWords } from '../src/apps/company/workbook/application/words'
 
 /** Serial numbers of the date cells the rows below use. */
 const DAY = {
@@ -61,7 +62,7 @@ describe('the outgoing-plan tab', () => {
     ])
 
     expect(workbook.billingPlan).toEqual([])
-    expect(workbook.problems.map((problem) => [problem.tab, problem.label, problem.reason])).toEqual([
+    expect(workbook.problems.map((problem) => [problem.tab, problem.label, companyBookWords.bookProblem(problem.reason)])).toEqual([
       ['outgoing-plan', 'north, 2025-12-31, 5000', 'no item'],
       ['outgoing-plan', 'Monthly Fee, north, December, 5000', 'date "December" is not a date cell'],
       ['outgoing-plan', 'Monthly Fee, north, 2025-12-31, five thousand', 'amount "five thousand" is not a number'],

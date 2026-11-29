@@ -9,7 +9,7 @@ import { capitalised } from '../../../../shared/text/capitalised'
 import { language } from '../../../../shared/text/language'
 import { numbersInWords } from '../../../../shared/text/numbersInWords'
 import { plural } from '../../../../shared/text/translation'
-import type { EnglishForms, Translation } from '../../../../shared/text/translation'
+import type { Translation } from '../../../../shared/text/translation'
 import { listInWords } from '../../../../shared/text/listInWords'
 import { slugInWords } from './slugInWords'
 import type { SlugNoun, SlugProblem, SlugRefusal } from './slug'
@@ -101,16 +101,6 @@ export function moneyInWords(field: StoredField | undefined): string {
   return money === null ? textOf(field) : formatMoney(money)
 }
 
-/** The ledger row a split is kept by, as English names it. */
-function englishRow(account: string, date: CivilDate, amount: Money, balance: Money): string {
-  return `${account} row of ${dayLabel(date)} with the amount ${formatMoney(amount)} and the balance ${formatMoney(balance)}`
-}
-
-/** The ledger row a split is kept by, as Croatian names it. */
-function croatianRow(account: string, date: CivilDate, amount: Money, balance: Money): string {
-  return `stavka računa ${account} od ${dayLabel(date)} s iznosom ${formatMoney(amount)} i saldom ${formatMoney(balance)}`
-}
-
 export const en = {
   /** The words that name a record of each kind, as its stored fields read. */
   labels: {
@@ -123,35 +113,7 @@ export const en = {
   },
   /** What a category or family is called while the file gives it no label: Kuna's name for one new books start with, else its slug in words. */
   unlabelled: (slug: string) => slugInWords(slug),
-  categories: {
-    notAllFilled: 'category, family and bucket are not all filled',
-    notABucket: (bucket: string) => `"${bucket}" is not a bucket`,
-    unknownVat: (vat: string, slug: string) => `vat "${vat}" is not a VAT treatment, so ${slug} reads as none`,
-    definedTwice: (slug: string) => `"${slug}" is defined on more than one row, so none of them counts`,
-  },
-  ledger: {
-    noDate: 'no date',
-    notADateCell: (text: string) => `the date "${text}" is not a date cell`,
-    noAccount: 'no account',
-    noAmount: (field: string) => `no ${field}`,
-    notANumber: (field: string, text: string) => `the ${field} "${text}" is not a number`,
-  },
   splits: {
-    noAccount: 'no account',
-    noRow: (account: string, date: CivilDate, amount: Money, balance: Money) => `the ledger holds no ${englishRow(account, date, amount, balance)}`,
-    severalRows: (count: number, account: string, date: CivilDate, amount: Money, balance: Money) => `${count} ledger rows are the ${englishRow(account, date, amount, balance)}`,
-    noRowWithId: (rowId: string, account: string, date: CivilDate, amount: Money, balance: Money) =>
-      `the ledger holds no row with the id ${rowId}, which was the ${englishRow(account, date, amount, balance)}`,
-    severalRowsWithId: (count: number, rowId: string) => `${count} ledger rows carry the id ${rowId}`,
-    sharesKey: (account: string, date: CivilDate, amount: Money, balance: Money) => `the ${englishRow(account, date, amount, balance)} shares its key with another ledger row`,
-    unreadableParts: (count: number): EnglishForms => ({ one: 'a part of this split cannot be read', other: `${count} parts of this split cannot be read` }),
-    onePart: 'a split has at least two parts, and this one has one',
-    partZero: (label: string) => `the part "${label}" is zero`,
-    partOtherSign: (label: string) => `the part "${label}" has the other sign to the row`,
-    partNoCategory: (label: string) => `the part "${label}" has no category`,
-    partNotOnTab: (category: string, label: string) => `"${category}" of the part "${label}" is not on the categories tab`,
-    partsAddUp: (total: Money, row: Money) => `the parts add up to ${formatMoney(total)} and the row is ${formatMoney(row)}`,
-    countsWhole: (reasons: string) => `${reasons}, so the ledger row counts whole`,
     keptWhole: (account: string, date: CivilDate, why: string) => `the ${account} row of ${dayLabel(date)} stays whole, since ${why}`,
     refusedKeptWhole: (account: string, date: CivilDate, amount: Money, why: string) => `The ${account} row of ${dayLabel(date)} for ${formatMoney(amount)} stays whole, since ${why}.`,
     refusedItemNamed: (account: string, date: CivilDate, amount: Money, why: string) => `The ${account} row of ${dayLabel(date)} for ${formatMoney(amount)} stays as ${why}.`,
@@ -159,13 +121,6 @@ export const en = {
       `The ${account} row of ${dayLabel(date)} for ${formatMoney(amount)} pays ${invoices.length === 1 ? 'invoice' : 'invoices'} ${numbersInWords(invoices)}. Change what it puts on ${invoices.length === 1 ? 'it' : 'each'} in the invoice dialog.`,
   },
   items: {
-    noRowId: 'no row_id',
-    noRow: (rowId: string) => `the ledger holds no row with the id ${rowId}`,
-    noItems: 'the items tab holds no part of this row, so it waits on To review',
-    noCategoryBeside: (label: string) => `the part "${label}" has no category, which only the one part of a row may lack`,
-    waitsOnReview: (reasons: string) => `${reasons}, so the ledger row counts whole and waits on To review`,
-    noInvoice: (invoice: string) => `the invoices tab holds no invoice ${invoice}, so this item pays none`,
-    noLabel: (label: string) => `the labels tab holds no label ${label}, so this item carries none`,
     noLabelsBeforeItems: 'Books from before items keep no labels. Update the file on Settings, Books file first.',
     fileTheSplit: (account: string, date: CivilDate, amount: Money) =>
       `The ${account} row of ${dayLabel(date)} for ${formatMoney(amount)} is split in parts, each in its own category. Change its split to file it otherwise.`,
@@ -174,19 +129,6 @@ export const en = {
     blankName: 'A label needs a name.',
     nameTaken: (name: string) => `Another label is called ${name} once case and accents are set aside, so use that one.`,
     stillCarried: (name: string) => `The label ${name} stays while a part of a row carries it. Delete it on Labels, which takes it off them too.`,
-  },
-  accounts: {
-    noName: 'no account name',
-    otherCurrency: (slug: string, currency: string, workbook: string) => `${slug} is in ${currency} but the workbook counts in ${workbook}, so its amounts read as ${workbook}`,
-    namedTwice: (slug: string) => `${slug} is named on more than one row, so none of them counts`,
-    mailWithoutStart: "rows_from mail needs starts_on, the first day the bank's statements bring rows of",
-    startWithoutMail: "starts_on and also_from are for an account whose rows come from the bank's statements",
-    notSources: (text: string) =>
-      `sources "${text}" is not a list of where its rows come from: mail, provider-file or by-hand in order, each later one with the day it takes over, after the day above, and mail first with its day`,
-  },
-  dismissals: {
-    noKey: 'no key',
-    dismissedTwice: (key: string) => `${key} is dismissed on more than one row, so none of them counts`,
   },
   invoices: {
     noNumber: 'no invoice number',
@@ -209,12 +151,6 @@ export const en = {
     sharedIban: (iban: string) => `${iban} is on another client too, so a payment from it counts for neither`,
     /** `problems` names each problem of the invoice lines, joined. */
     badLines: (problems: string) => `invoice_lines reads as blank, so each open plan row makes a line of the invoice. ${capitalised(problems)}`,
-  },
-  billing: {
-    noItem: 'no item',
-    noDate: 'no date',
-    noClient: 'no client',
-    clientMissing: (client: string) => `"${client}" is not on the clients tab`,
   },
   slugs: {
     needsName: (noun: SlugNoun) => `${capitalised(withArticle(noun))} needs a name`,
@@ -251,40 +187,7 @@ export const hr: Translation<typeof en> = {
     billingItem: (fields) => labelWords([textOf(fields.item), textOf(fields.client), dayInWords(fields.date), moneyInWords(fields.amount)]),
   },
   unlabelled: croatianName,
-  categories: {
-    notAllFilled: 'category, family i bucket nisu svi popunjeni',
-    notABucket: (bucket) => `„${bucket}” nije skupina`,
-    unknownVat: (vat, slug) => `polje vat „${vat}” nije PDV tretman, pa se za „${slug}” čita kao „none”`,
-    definedTwice: (slug) => `„${slug}” je definirana u više redaka, pa se nijedan ne broji`,
-  },
-  ledger: {
-    noDate: 'polje date je prazno',
-    notADateCell: (text) => `datum „${text}” nije ćelija s datumom`,
-    noAccount: 'polje account je prazno',
-    noAmount: (field) => `polje ${field} je prazno`,
-    notANumber: (field, text) => `${field} „${text}” nije broj`,
-  },
   splits: {
-    noAccount: 'polje account je prazno',
-    noRow: (account, date, amount, balance) => `u evidenciji nema ove stavke: ${croatianRow(account, date, amount, balance)}`,
-    severalRows: (count, account, date, amount, balance) =>
-      `${capitalised(croatianRow(account, date, amount, balance))} u evidenciji je ${count} ${plural({ one: 'put', few: 'puta', other: 'puta' }, count)}`,
-    noRowWithId: (rowId, account, date, amount, balance) => `u evidenciji nema stavke s ID-om ${rowId}, a to je bila ${croatianRow(account, date, amount, balance)}`,
-    severalRowsWithId: (count, rowId) =>
-      `ID ${rowId} ${plural({ one: 'ima', few: 'imaju', other: 'ima' }, count)} ${count} ${plural({ one: 'stavka', few: 'stavke', other: 'stavki' }, count)} evidencije`,
-    sharesKey: (account, date, amount, balance) => `${croatianRow(account, date, amount, balance)} dijeli ključ s drugom stavkom evidencije`,
-    unreadableParts: (count) => ({
-      one: `${count} dio ove podjele ne može se pročitati`,
-      few: `${count} dijela ove podjele ne mogu se pročitati`,
-      other: `${count} dijelova ove podjele ne može se pročitati`,
-    }),
-    onePart: 'podjela ima barem dva dijela, a ova ima jedan',
-    partZero: (label) => `dio „${label}” iznosi nula`,
-    partOtherSign: (label) => `dio „${label}” ima suprotan predznak od stavke`,
-    partNoCategory: (label) => `dio „${label}” nema kategoriju`,
-    partNotOnTab: (category, label) => `kategorija „${category}” dijela „${label}” nije među kategorijama`,
-    partsAddUp: (total, row) => `dijelovi zajedno iznose ${formatMoney(total)}, a stavka ${formatMoney(row)}`,
-    countsWhole: (reasons) => `${reasons}, pa se stavka evidencije broji cijela`,
     keptWhole: (account, date, why) => `stavka računa „${account}” od ${dayLabel(date)} ostaje cijela jer ${why}`,
     refusedKeptWhole: (account, date, amount, why) => `Stavka računa „${account}” od ${dayLabel(date)} na ${formatMoney(amount)} ostaje cijela jer ${why}.`,
     refusedItemNamed: (account, date, amount, why) => `Stavka računa „${account}” od ${dayLabel(date)} na ${formatMoney(amount)} ostaje kako ${why}.`,
@@ -292,13 +195,6 @@ export const hr: Translation<typeof en> = {
       `Stavka računa „${account}” od ${dayLabel(date)} na ${formatMoney(amount)} plaća ${invoices.length === 1 ? 'račun' : 'račune'} ${numbersInWords(invoices)}. Iznos ${invoices.length === 1 ? 'na njemu' : 'na svakome'} promijenite u prozoru računa.`,
   },
   items: {
-    noRowId: 'polje row_id je prazno',
-    noRow: (rowId) => `u evidenciji nema stavke s ID-om ${rowId}`,
-    noItems: 'u kartici items nema nijednog dijela ove stavke, pa čeka provjeru',
-    noCategoryBeside: (label) => `dio „${label}” nema kategoriju, a bez nje smije biti samo jedini dio stavke`,
-    waitsOnReview: (reasons) => `${reasons}, pa se stavka evidencije broji cijela i čeka provjeru`,
-    noInvoice: (invoice) => `u kartici invoices nema računa ${invoice}, pa ovaj dio ne plaća nijedan račun`,
-    noLabel: (label) => `u kartici labels nema oznake ${label}, pa ovaj dio ne nosi nijednu`,
     noLabelsBeforeItems: 'Datoteke iz vremena prije dijelova ne vode oznake. Najprije ažurirajte datoteku u Postavkama, Datoteka.',
     fileTheSplit: (account, date, amount) =>
       `Stavka računa „${account}” od ${dayLabel(date)} na ${formatMoney(amount)} podijeljena je na dijelove, svaki u svojoj kategoriji. Da biste je razvrstali drukčije, promijenite podjelu.`,
@@ -307,19 +203,6 @@ export const hr: Translation<typeof en> = {
     blankName: 'Oznaka treba naziv.',
     nameTaken: (name) => `Već postoji oznaka ${name}, bez obzira na velika slova i kvačice, pa upotrijebite nju.`,
     stillCarried: (name) => `Oznaka ${name} ostaje dok je nosi neki dio stavke. Izbrišite je u Oznakama, što je skida i s njih.`,
-  },
-  accounts: {
-    noName: 'polje account je prazno',
-    otherCurrency: (slug, currency, workbook) => `„${slug}” je u valuti ${currency}, a datoteka broji u valuti ${workbook}, pa se njegovi iznosi čitaju kao ${workbook}`,
-    namedTwice: (slug) => `„${slug}” je naveden u više redaka, pa se nijedan ne broji`,
-    mailWithoutStart: 'rows_from mail traži starts_on, prvi dan od kojega izvodi banke donose retke',
-    startWithoutMail: 'starts_on i also_from vrijede za račun čiji retci stižu iz izvoda banke',
-    notSources: (text: string) =>
-      `sources "${text}" nije popis odakle stižu njegovi retci: mail, provider-file ili by-hand redom, svaki sljedeći s danom od kojega preuzima, nakon dana iznad, i mail na prvom mjestu sa svojim danom`,
-  },
-  dismissals: {
-    noKey: 'polje key je prazno',
-    dismissedTwice: (key) => `${key} je odbačen u više redaka, pa se nijedan ne broji`,
   },
   invoices: {
     noNumber: 'polje number je prazno',
@@ -341,12 +224,6 @@ export const hr: Translation<typeof en> = {
       `„${slug}” je u ${rows} ${plural({ one: 'retku', few: 'retka', other: 'redaka' }, rows)}, pa se nijedan ne broji. Sve njegove IBAN-ove upišite u prvi redak, odvojene zarezima, a ostale retke obrišite`,
     sharedIban: (iban) => `${iban} je i kod drugog klijenta, pa se uplata s njega ne broji ni za jednog`,
     badLines: (problems) => `invoice_lines se čita kao prazno, pa svaki otvoreni redak plana daje jednu stavku računa. ${capitalised(problems)}`,
-  },
-  billing: {
-    noItem: 'polje item je prazno',
-    noDate: 'polje date je prazno',
-    noClient: 'polje client je prazno',
-    clientMissing: (client) => `„${client}” nije u popisu klijenata`,
   },
   slugs: {
     needsName: (noun) => `${capitalised(SLUG_NOUNS[noun].one)} mora imati naziv`,

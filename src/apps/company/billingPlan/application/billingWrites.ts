@@ -5,9 +5,10 @@ import { BILLING_RECORDS, CLIENT_RECORDS } from '../../workbook/domain/coreKinds
 import { newRecordId, recordIdOf } from '../../../../shared/storage/domain/recordId'
 import type { WriteRules } from '../../../../shared/storage/domain/writeRules'
 import type { BillingItemDraft } from '../domain/fillRestOfYear'
+import type { CompanyBookProblem } from '../../workbook/domain/companyBookProblem'
 
 /** Items to invoice, checked by their reader against the clients as they are now. */
-export const BILLING_WRITES: WriteRules<BillingItem> = {
+export const BILLING_WRITES: WriteRules<BillingItem, CompanyBookProblem> = {
   kind: BILLING_RECORDS,
   reads: [CLIENT_RECORDS],
   undoable: true,

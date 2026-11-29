@@ -10,6 +10,7 @@ import { recordIdOf } from '../src/shared/storage/domain/recordId'
 import { OWNER_ADVANCE_RECORDS } from '../src/apps/company/packs/hr-doo/domain/hrDooKinds'
 import { withIds } from './fixtures/rowIds'
 import { BY_HAND_SOURCES } from '../src/apps/company/workbook/domain/workbook'
+import { en as companyBookWords } from '../src/apps/company/workbook/application/words'
 
 const CATEGORIES: CellValue[][] = [
   ['category', 'family', 'bucket', 'colour'],
@@ -114,7 +115,7 @@ describe('readWorkbook', () => {
 
     const clash = 'another ledger row has the same account and reference DUP, so the app cannot tell the two apart'
     expect(workbook.transactions).toHaveLength(2)
-    expect(workbook.problems.filter((problem) => problem.tab === 'ledger').map((problem) => [problem.label, problem.reason])).toEqual([
+    expect(workbook.problems.filter((problem) => problem.tab === 'ledger').map((problem) => [problem.label, companyBookWords.bookProblem(problem.reason)])).toEqual([
       ['2026-10-05, -20, balance 980', clash],
       ['2026-10-04, 1000, balance 1000', clash],
     ])
@@ -131,7 +132,7 @@ describe('readWorkbook', () => {
     ).workbook
 
     expect(workbook.transactions.map((transaction) => transaction.reference)).toEqual(['B', 'A', 'C'])
-    expect(workbook.problems.filter((problem) => problem.tab === 'ledger')).toEqual([
+    expect(workbook.problems.filter((problem) => problem.tab === 'ledger').map((problem) => ({ ...problem, reason: companyBookWords.bookProblem(problem.reason) }))).toEqual([
       {
         tab: 'ledger',
         id: recordIdOf(LEDGER_RECORDS, JSON.stringify(['main', 'B'])),
@@ -175,7 +176,7 @@ describe('readWorkbook', () => {
     const workbook = readSnapshot(snapshotWith([['date']], [...CATEGORIES, ['revenue', 'neutral', 'neutral']])).workbook
 
     expect(workbook.categories.map((category) => [category.slug, category.bucket])).toEqual([['software', 'operating']])
-    expect(workbook.problems).toEqual([
+    expect(workbook.problems.map((problem) => ({ ...problem, reason: companyBookWords.bookProblem(problem.reason) }))).toEqual([
       { tab: 'categories', id: recordIdOf(CATEGORY_RECORDS, 'half-filled'), label: 'half-filled', reason: 'category, family and bucket are not all filled' },
       { tab: 'categories', id: recordIdOf(CATEGORY_RECORDS, 'odd-bucket'), label: 'odd-bucket', reason: '"expenses" is not a bucket' },
       { tab: 'categories', id: recordIdOf(CATEGORY_RECORDS, 'revenue'), label: 'revenue', reason: '"revenue" is defined on more than one row, so none of them counts' },
@@ -195,7 +196,7 @@ describe('readWorkbook', () => {
     }).workbook
 
     expect(workbook.accounts.map((account) => account.slug)).toEqual(['travel'])
-    expect(workbook.problems.filter((problem) => problem.tab === 'accounts').map((problem) => [problem.tab, problem.label, problem.reason])).toEqual([
+    expect(workbook.problems.filter((problem) => problem.tab === 'accounts').map((problem) => [problem.tab, problem.label, companyBookWords.bookProblem(problem.reason)])).toEqual([
       ['accounts', 'main', 'main is named on more than one row, so none of them counts'],
       ['accounts', 'Main', 'main is named on more than one row, so none of them counts'],
     ])
@@ -218,7 +219,7 @@ describe('readWorkbook', () => {
     ).workbook
 
     expect(workbook.transactions).toHaveLength(1)
-    expect(workbook.problems.map((problem) => [problem.label, problem.reason])).toEqual([
+    expect(workbook.problems.map((problem) => [problem.label, companyBookWords.bookProblem(problem.reason)])).toEqual([
       ['2026-10-06, -1, balance 1', 'the date "2026-10-06" is not a date cell'],
       ['2026-10-05, -1,00, balance 1', 'the amount "-1,00" is not a number'],
       ['2026-10-05, -1, balance 1', 'no account'],
@@ -278,7 +279,7 @@ describe('readWorkbook', () => {
 
     expect(workbook.categories[0]?.roles).toEqual(['revenue', 'watched'])
     expect(workbook.accounts.map((account) => account.currency)).toEqual(['EUR', 'GBP'])
-    expect(workbook.problems).toEqual([
+    expect(workbook.problems.map((problem) => ({ ...problem, reason: companyBookWords.bookProblem(problem.reason) }))).toEqual([
       { tab: 'accounts', id: recordIdOf(ACCOUNT_RECORDS, 'travel'), label: 'travel', reason: 'travel is in GBP but the workbook counts in EUR, so its amounts read as EUR' },
     ])
   })
@@ -314,7 +315,7 @@ describe('readWorkbook', () => {
       ['2-1-26', 'north', 30000, '2026-02-27', null],
       ['3-1-26', 'east', 10000, '2026-03-09', null],
     ])
-    expect(workbook.problems.filter((problem) => problem.tab !== 'categories').map((problem) => [problem.tab, problem.label, problem.reason])).toEqual([
+    expect(workbook.problems.filter((problem) => problem.tab !== 'categories').map((problem) => [problem.tab, problem.label, companyBookWords.bookProblem(problem.reason)])).toEqual([
       ['clients', 'Nobody', 'no client name'],
       ['clients', 'empty', 'no IBAN'],
       ['clients', 'west', 'west is on 2 rows, so none of them counts. Put all its IBANs in the first row, separated by commas, and delete the others'],
@@ -356,7 +357,7 @@ describe('readWorkbook', () => {
     expect(workbook.clients).toEqual([])
     expect(workbook.invoices.map((invoice) => invoice.number)).toEqual(['1-1-26'])
     expect(workbook.billingPlan).toEqual([])
-    expect(workbook.problems.filter((problem) => problem.tab !== 'categories').map((problem) => [problem.tab, problem.reason])).toEqual([
+    expect(workbook.problems.filter((problem) => problem.tab !== 'categories').map((problem) => [problem.tab, companyBookWords.bookProblem(problem.reason)])).toEqual([
       ['clients', 'north is on 2 rows, so none of them counts. Put all its IBANs in the first row, separated by commas, and delete the others'],
       ['clients', 'north is on 2 rows, so none of them counts. Put all its IBANs in the first row, separated by commas, and delete the others'],
       ['invoices', 'north is not on the clients tab, so no payment can be matched to invoice 1-1-26'],

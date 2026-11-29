@@ -44,6 +44,7 @@ import { expectCountsOfChanges } from './fixtures/cardCounts'
 import { storedDataOn } from './fixtures/cardValues'
 import { exampleInput } from './fixtures/exampleInput'
 import { NO_RATES } from '../src/shared/money/rateBook'
+import { en as companyBookWords } from '../src/apps/company/workbook/application/words'
 
 const used = new Set<string>()
 afterEach(async () => forgetCaches(used))
@@ -337,7 +338,7 @@ describe('rules', () => {
     const desk = await companyDesk(used)
     const answer = await desk.propose([{ op: 'add-rule', input: ruleInput(desk, { payeeWords: 'MARKET', revenueCode: '123' }) }])
     expect(answer).toMatchObject({ isError: true })
-    expect(answer.text).toContain(ruleWords.reading.revenueCode('123'))
+    expect(answer.text).toContain(companyBookWords.problems.rules.revenueCode('123'))
   })
 
   it('takes a card purchase alone or beside the direction, and says each condition on the card', async () => {

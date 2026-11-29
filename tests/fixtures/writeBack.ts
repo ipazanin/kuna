@@ -7,6 +7,8 @@ import type { AssetsBooks } from '../../src/apps/assets/workbook/domain/assetsBo
 import { ASSETS_DOCUMENT } from '../../src/apps/assets/workbook/infrastructure/assetsDocument'
 import { ASSETS_APP } from '../../src/apps/assets/workbook/domain/assetsApp'
 import { en as assetsBookWords } from '../../src/apps/assets/workbook/application/words'
+import { en as companyBookWords } from '../../src/apps/company/workbook/application/words'
+import type { CompanyBookProblem } from '../../src/apps/company/workbook/domain/companyBookProblem'
 import type { AssetBookProblem } from '../../src/apps/assets/workbook/domain/assetBookProblem'
 import { INVESTMENT_PARTS } from '../../src/apps/investments/workbook/domain/readInvestmentBook'
 import type { InvestmentsRecords } from '../../src/apps/investments/workbook/domain/readInvestmentBook'
@@ -133,7 +135,13 @@ export interface AppUnderTest<Books extends BooksRead> {
   readonly problemInWords?: (problem: unknown) => string
 }
 
-export const COMPANY: AppUnderTest<CompanyBooks> = { app: COMPANY_APP, document: COMPANY_DOCUMENT, recordsOfKind: recordsOfKindIn }
+export const COMPANY: AppUnderTest<CompanyBooks> = {
+  app: COMPANY_APP,
+  document: COMPANY_DOCUMENT,
+  // The store and the specs hand it only problems the Company readers and the installed pack's found.
+  problemInWords: (problem) => companyBookWords.bookProblem(problem as CompanyBookProblem),
+  recordsOfKind: recordsOfKindIn,
+}
 
 export const LOANS: AppUnderTest<LoansBooks> = {
   app: LOANS_APP,

@@ -25,6 +25,7 @@ import type { Account } from '../src/apps/company/workbook/domain/workbook'
 import { emptyCompany } from './fixtures/emptyCompany'
 import { civil } from './fixtures/ledger'
 import { camtFile } from '../src/apps/company/imports/infrastructure/importFiles'
+import { en as companyBookWords } from '../src/apps/company/workbook/application/words'
 
 const used = new Set<string>()
 
@@ -292,7 +293,7 @@ describe.each([
     const withRefused = grids()
     withRefused.ledger!.splice(1, 0, [46301, 'main', '2026-10-06-statement-003', 'Typed by hand', '', 'Half a row', 'abc', 1100, 'revenue', 'human', 'M3-1', '', '', '', '', '', '', ''])
     const { store } = await harnessOf(used, withRefused)
-    expect(store.state.records?.ledger.refused.map((refused) => refused.reason)).toEqual(['the amount "abc" is not a number'])
+    expect(store.state.records?.ledger.refused.map((refused) => companyBookWords.bookProblem(refused.reason))).toEqual(['the amount "abc" is not a number'])
     const before = ledgerOf(store, 'main')
     const outcome = await syncOf(store, [MAIN_003])
 

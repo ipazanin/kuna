@@ -10,9 +10,10 @@ import { readHeldStatements } from '../../workbook/domain/heldStatementsReading'
 import type { CompanyBooks } from '../../workbook/domain/readWorkbook'
 import type { DryRunStatement } from '../domain/importDryRun'
 import type { StatementReading } from '../domain/importedStatement'
+import type { CompanyBookProblem } from '../../workbook/domain/companyBookProblem'
 
 /** The statements the sync holds, checked by their own reader. Nothing else reads them, so nothing else can refuse them. */
-export const HELD_STATEMENT_WRITES: WriteRules<HeldStatement> = {
+export const HELD_STATEMENT_WRITES: WriteRules<HeldStatement, CompanyBookProblem> = {
   kind: HELD_STATEMENT_RECORDS,
   reads: [],
   undoable: true,

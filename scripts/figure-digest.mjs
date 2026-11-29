@@ -188,6 +188,7 @@ import { paidFromAccounts, yearlyNet } from '../src/apps/assets/rows/domain/asse
 import { ASSETS_APP } from '../src/apps/assets/workbook/domain/assetsApp.ts'
 import { ASSET_RECORDS } from '../src/apps/assets/workbook/domain/assetKinds.ts'
 import { en as assetsBookWords } from '../src/apps/assets/workbook/application/words.ts'
+import { en as companyBookWords } from '../src/apps/company/workbook/application/words.ts'
 import { rowLinksOf } from '../src/apps/spending/facts.ts'
 import { NO_RATES } from '../src/shared/money/rateBook.ts'
 import { keyOfRecordId } from '../src/shared/storage/domain/recordId.ts'
@@ -332,12 +333,25 @@ if (companyAsked) {
   // company.labels hashes the labels and what each item carries, so the read groups leave them out.
   const { labels: _labelRecords, recipes: _recipeRecords, ...recordsWithoutLabels } = records
   const { labels: _labels, itemLabels: _itemLabels, recipes: _recipes, ...workbookWithoutLabels } = raw
-  group('read.records', companyFiguresOf(recordsWithoutLabels))
+  const companyWorded = (read) => wordedRead(read, companyBookWords.bookProblem)
+  const { pack: packRecords, ...coreRecords } = recordsWithoutLabels
+  group(
+    'read.records',
+    companyFiguresOf({
+      ...Object.fromEntries(Object.entries(coreRecords).map(([part, read]) => [part, companyWorded(read)])),
+      pack: new Map([...packRecords].map(([kind, read]) => [kind, companyWorded(read)])),
+    }),
+  )
   // The categories' other fields, which the digest of a category leaves out, so a change to the tab still shows here.
   // Where each account's rows come from has a group of its own, so read.workbook stays as it was before accounts said it.
   // The day the bank's statement mail was read up to is where the next search starts, which moves no figure.
   const { statementsMailReadTo: _readTo, ...settingsWithoutReadTo } = raw.settings
-  const withoutSources = { ...workbookWithoutLabels, settings: settingsWithoutReadTo, accounts: raw.accounts.map(({ sources: _sources, bank: _bank, ...account }) => account) }
+  const withoutSources = {
+    ...workbookWithoutLabels,
+    settings: settingsWithoutReadTo,
+    accounts: raw.accounts.map(({ sources: _sources, bank: _bank, ...account }) => account),
+    problems: wordedProblems(raw.problems, companyBookWords.bookProblem),
+  }
   group('read.workbook', [withoutSources, raw.categories.map((category) => [category.label, category.family, category.colour.stored, category.roles])])
   group(
     'read.sources',
@@ -345,7 +359,7 @@ if (companyAsked) {
   )
   // The bank of each account and the recipes Import reads files with move no figure, so read.records and read.workbook leave them out.
   group('read.recipes', [raw.accounts.map((account) => account.bank), raw.recipes])
-  group('settings.problems', booked.problems)
+  group('settings.problems', wordedProblems(booked.problems, companyBookWords.bookProblem))
   group('settings.unread-keys', unreadSettingKeys(recordsOf(records.settings), installedPack().workbook?.settings ?? null))
   group('company.labels', () => [
     raw.labels,

@@ -13,6 +13,7 @@ import { sameClassedFields } from './categoryClasses'
 import type { ClassedFields } from './categoryClasses'
 import { madeOfDrafts } from '../../workbook/domain/recordDrafts'
 import type { DraftFieldProblem, MadeDraft } from '../../workbook/domain/recordDrafts'
+import type { CompanyBookProblem } from '../../workbook/domain/companyBookProblem'
 
 /** One row of the categories editor, as text, the way the tab holds it. */
 export interface CategoryDraft {
@@ -34,7 +35,7 @@ export interface CategoryDraft {
 }
 
 /** The drafts of the stored categories, as the workbook holds their text. */
-export function categoryDraftsOf(stored: readonly StoredRecord<unknown>[]): CategoryDraft[] {
+export function categoryDraftsOf(stored: readonly StoredRecord<unknown, unknown>[]): CategoryDraft[] {
   return stored.map(({ fields }, saved) => {
     const text = (name: string): string => textOf(fields[name])
     return {
@@ -65,15 +66,15 @@ export function draftWithClass(draft: CategoryDraft, classes: readonly CategoryC
 }
 
 /** The colour a draft takes from the picker. Bucket colour on a row stored with a colour outside the palette keeps that colour, since it draws in the bucket's colour too. */
-export function pickedColour(draft: CategoryDraft, picked: string, stored: readonly StoredRecord<unknown>[]): string {
+export function pickedColour(draft: CategoryDraft, picked: string, stored: readonly StoredRecord<unknown, unknown>[]): string {
   const storedColour = draft.saved === null ? '' : textOf(stored[draft.saved]?.fields.colour)
   return picked.trim() === '' && swatchOf(storedColour) === null ? storedColour : picked
 }
 
 /** The categories the drafts make, each over the fields its stored record holds. */
-export function categoriesOfDrafts(stored: readonly StoredRecord<unknown>[], drafts: readonly CategoryDraft[]): MadeDraft<CategoryRecord>[] {
+export function categoriesOfDrafts(stored: readonly StoredRecord<unknown, unknown>[], drafts: readonly CategoryDraft[]): MadeDraft<CategoryRecord, CompanyBookProblem>[] {
   const fields = drafts.map((draft) => categoryFieldsOf(draft, draft.saved === null ? {} : (stored[draft.saved]?.fields ?? {})))
-  return madeOfDrafts(drafts, fields, stored, categoryOfFields)
+  return madeOfDrafts<CategoryRecord, CompanyBookProblem>(drafts, fields, stored, categoryOfFields)
 }
 
 export type CategoryField = 'category' | 'family' | 'bucket' | 'roles' | 'vat' | 'ownerShare'

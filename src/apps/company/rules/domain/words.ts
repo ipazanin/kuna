@@ -59,24 +59,6 @@ export const en = {
     /** What the form calls the labels a rule puts on the rows it files, where an edit names the stored column. */
     labelIds: 'Labels',
   },
-  /** Why a row of the rules tab is left out. */
-  reading: {
-    unknownColumns: (columns: string) => `${columns} is not a column a rule can test`,
-    noId: 'a row without a rule id',
-    sharedId: 'the id is on more than one row, so none of them is tried',
-    notANumber: (order: string) => `the order "${order}" is not a number`,
-    notABoolean: (enabled: string) => `the enabled cell "${enabled}" is neither TRUE nor FALSE`,
-    unknownConfidence: (confidence: string) => `the confidence "${confidence}" is neither rule nor review`,
-    undefinedCategory: (category: string) => `it files rows as "${category}" at rule confidence, and the categories tab does not define it`,
-    noCondition: 'no condition, so it would match every row',
-    direction: (text: string) => `direction is "${text}", and it is credit, debit or blank`,
-    trueFalseOrBlank: (column: string, text: string) => `${column} is "${text}", and it is TRUE, FALSE or blank`,
-    trueOrBlank: (column: string, text: string) => `${column} is "${text}", and it is TRUE or blank`,
-    revenueCode: (code: string) => `revenue_code is "${code}", and it is four digits`,
-    labelsWithoutCategory: 'it puts labels on rows and files them under no category, so it needs a category',
-    noLabel: (label: string) => `the labels tab holds no label ${label}, so the rule puts on none of it`,
-    noLabelsBeforeItems: 'books from before items keep no labels, so the rule puts on none',
-  },
   /** Why a change to the rules tab cannot be made to the rows it holds now. */
   tab: {
     gone: (id: string) => `no row on the rules tab has the id "${id}" any more`,
@@ -133,23 +115,6 @@ export const hr: Translation<typeof en> = {
     switched: (on, id) => `${on ? 'Uključeno' : 'Isključeno'}: ${id}`,
     edited: (id, columns, renumbered) => `Uređeno: ${id} (${columns.map((column) => `„${column}”`).join(', ')})${renumbered}`,
     labelIds: 'Oznake',
-  },
-  reading: {
-    unknownColumns: (columns) => `${columns}: nije stupac koji pravilo može provjeravati`,
-    noId: 'redak bez oznake pravila',
-    sharedId: 'oznaka je u više redaka, pa se nijedan od njih ne isprobava',
-    notANumber: (order) => `redoslijed (order) „${order}” nije broj`,
-    notABoolean: (enabled) => `ćelija enabled „${enabled}” nije ni TRUE ni FALSE`,
-    unknownConfidence: (confidence) => `confidence „${confidence}” nije ni rule ni review`,
-    undefinedCategory: (category) => `razvrstava stavke kao „${category}” uz sigurnost rule, a ta kategorija nije među kategorijama`,
-    noCondition: 'nema uvjeta, pa bi odgovaralo svakoj stavci',
-    direction: (text) => `polje direction je „${text}”, a smije biti „credit”, „debit” ili prazno`,
-    trueFalseOrBlank: (column, text) => `${column} je „${text}”, a smije biti TRUE, FALSE ili prazno`,
-    trueOrBlank: (column, text) => `${column} je „${text}”, a smije biti TRUE ili prazno`,
-    revenueCode: (code) => `revenue_code je „${code}”, a mora imati četiri znamenke`,
-    labelsWithoutCategory: 'stavlja oznake na stavke, a ne razvrstava ih ni u jednu kategoriju, pa mu treba kategorija',
-    noLabel: (label) => `u kartici labels nema oznake ${label}, pa je pravilo ne stavlja`,
-    noLabelsBeforeItems: 'datoteke iz vremena prije dijelova ne vode oznake, pa pravilo ne stavlja nijednu',
   },
   tab: {
     gone: (id) => `nijedan redak pravila više nema oznaku „${id}”`,

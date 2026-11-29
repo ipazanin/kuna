@@ -57,7 +57,7 @@ export function derivedSources(account: Pick<Account, 'slug'>, ledger: readonly 
  * Whether the statements folder was filed on each sync, as a file from before each account said how its rows come in holds it:
  * a folder named, and the sync switch not off. It reads the stored rows, since the switch is no longer a setting.
  */
-export function folderFiledOnSync(settingRows: RecordsRead<SettingRow>): boolean {
+export function folderFiledOnSync(settingRows: RecordsRead<SettingRow, unknown>): boolean {
   const folder = heldSettingValue(settingRows, 'statements_folder') ?? ''
   const sync = heldSettingValue(settingRows, 'statements_sync') ?? ''
   return folder.trim() !== '' && booleanOf(sync) !== false

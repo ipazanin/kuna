@@ -21,9 +21,10 @@ import { isHumanConfirmed } from '../../workbook/domain/needsReview'
 import type { WorkbookRecords } from '../../workbook/domain/readWorkbook'
 import type { Workbook } from '../../workbook/domain/workbook'
 import { rowsOfOneItem, wholeItemId } from '../../workbook/domain/splits'
+import type { CompanyBookProblem } from '../../workbook/domain/companyBookProblem'
 
 /** Rules, checked by their own reader against the categories and labels defined now and whether the books keep items. */
-export const RULE_WRITES: WriteRules<RuleTabRow> = {
+export const RULE_WRITES: WriteRules<RuleTabRow, CompanyBookProblem> = {
   kind: RULE_RECORDS,
   reads: [CATEGORY_RECORDS, LABEL_RECORDS, LEDGER_RECORDS, ITEM_RECORDS],
   undoable: true,

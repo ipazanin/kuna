@@ -26,6 +26,7 @@ import { slugListOf, slugOf, textOf } from '../../../../shared/storage/domain/st
 import type { StoredFields } from '../../../../shared/storage/domain/storedFields'
 import { pickedEdits, pickedUntouched } from '../../../../shared/storage/domain/writeRules'
 import type { WriteRules } from '../../../../shared/storage/domain/writeRules'
+import type { CompanyBookProblem } from '../../workbook/domain/companyBookProblem'
 
 /** The rules that file rows into each category, by id, as "the rule merchant-model". */
 function rulesNaming(rules: readonly StoredFields[]): ReadonlyMap<string, string> {
@@ -172,7 +173,7 @@ function categoryFieldsOf(fields: StoredFields): {
  * given comes from the palette, a role it is given is one the app knows, an owner share it holds
  * keeps to the share guards, and roles, VAT or a bucket it is given keep to the pack's classes.
  */
-export const CATEGORY_WRITES: WriteRules<CategoryRecord> = {
+export const CATEGORY_WRITES: WriteRules<CategoryRecord, CompanyBookProblem> = {
   kind: CATEGORY_RECORDS,
   get reads() {
     return [LEDGER_RECORDS, RULE_RECORDS, SPLIT_PART_RECORDS, ITEM_RECORDS, ...(installedPack().workbook?.categoryNaming.map((naming) => naming.writes.kind) ?? [])]

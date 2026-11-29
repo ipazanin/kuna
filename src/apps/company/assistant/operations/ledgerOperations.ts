@@ -1,6 +1,7 @@
 import { categoryOf, fieldsOf, flagOf, rowOf } from './companyCard'
 import type { CompanyCard, CompanyOperationSet } from './companyCard'
 import { words } from './words'
+import { words as bookWords } from '../../workbook/application/words'
 import { RULE_CONDITION_FIELDS, RULE_CONDITION_INPUTS, conditionsFromInput } from '../ruleConditionFields'
 import { writeOwnerShare } from '../../owner-share/application/ownerShareWrites'
 import { typedOwnerShare } from '../../owner-share/domain/ownerShare'
@@ -264,7 +265,7 @@ function writeRules(card: CompanyCard, change: RulesTabChange, settledBy: string
   const defined = new Set(workbook.categories.map((category) => category.slug))
   const labels = ruleLabelIdsOf(card)
   const context = categorisationContextOf(workbook)
-  const preview = previewRulesChange(rows, change, defined, labels, readRules(rows, defined, labels).rules, rowsOfOneItem(workbook.transactions, workbook.splits), context)
+  const preview = previewRulesChange(rows, change, defined, labels, readRules(rows, defined, labels).rules, rowsOfOneItem(workbook.transactions, workbook.splits), context, bookWords.bookProblem)
   if (preview.refusals.length > 0) throw new StepRefused(preview.refusals.join(' '))
   const refiled = settledBy === null ? [] : confirmedRowsRefiledBy(settledBy, preview.backtest.humanConflicts)
   if (settledBy === null) {

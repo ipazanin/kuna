@@ -12,6 +12,7 @@ import type { StoredField, StoredFields } from '../../../../shared/storage/domai
 import type { StoredRecord } from '../../../../shared/storage/domain/recordsRead'
 import { madeOfDrafts } from '../../workbook/domain/recordDrafts'
 import type { DraftFieldProblem, MadeDraft } from '../../workbook/domain/recordDrafts'
+import type { CompanyBookProblem } from '../../workbook/domain/companyBookProblem'
 import { currencyFault } from './settings'
 import type { CurrencyFault } from './settings'
 
@@ -41,7 +42,7 @@ export function sourcesOfDraft(draft: Pick<AccountDraft, 'periods'>): { readonly
  * The drafts of the stored accounts, as the workbook holds their text, each with where its rows come from and its bank as the
  * workbook reads them by its name.
  */
-export function accountDraftsOf(stored: readonly StoredRecord<unknown>[], accounts: readonly Pick<Account, 'slug' | 'sources' | 'bank'>[]): AccountDraft[] {
+export function accountDraftsOf(stored: readonly StoredRecord<unknown, unknown>[], accounts: readonly Pick<Account, 'slug' | 'sources' | 'bank'>[]): AccountDraft[] {
   const read = new Map(accounts.map((account) => [account.slug, account]))
   return stored.map(({ fields }, saved) => {
     const text = (name: string): string => textOf(fields[name])
@@ -63,9 +64,9 @@ export function accountDraftsOf(stored: readonly StoredRecord<unknown>[], accoun
 export const NEW_ACCOUNT_DRAFT: AccountDraft = { saved: null, savedName: '', account: '', label: '', iban: '', currency: '', bank: '', periods: draftsOfPeriods(BY_HAND_SOURCES) }
 
 /** The accounts the drafts make, each over the fields its stored record holds. */
-export function accountsOfDrafts(stored: readonly StoredRecord<unknown>[], drafts: readonly AccountDraft[]): MadeDraft<AccountRecord>[] {
+export function accountsOfDrafts(stored: readonly StoredRecord<unknown, unknown>[], drafts: readonly AccountDraft[]): MadeDraft<AccountRecord, CompanyBookProblem>[] {
   const fields = drafts.map((draft) => accountFieldsOf(draft, draft.saved === null ? {} : (stored[draft.saved]?.fields ?? {})))
-  return madeOfDrafts(drafts, fields, stored, accountOfFields)
+  return madeOfDrafts<AccountRecord, CompanyBookProblem>(drafts, fields, stored, accountOfFields)
 }
 
 export type AccountField = 'account' | 'currency' | 'sources'

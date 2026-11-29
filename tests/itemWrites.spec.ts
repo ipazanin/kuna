@@ -29,6 +29,7 @@ import { moneyFromAmount } from '../src/shared/money/money'
 import { civil, euros } from './fixtures/ledger'
 import { browserHarness, documentOfGrids, forgetCaches, workbookGrids } from './fixtures/writeBack'
 import type { WriteBackHarness } from './fixtures/writeBack'
+import { en as companyBookWords } from '../src/apps/company/workbook/application/words'
 
 const used = new Set<string>()
 
@@ -241,7 +242,9 @@ describe('the items tab', () => {
         .map((held) => [held.amount, held.category, held.invoice])
     const [item] = recordsOf(store.state.records!.items).filter((held) => held.row === deposit.rowId)
     await store.write('Placed', (unit) => unit.of(ITEM_WRITES).change(item!, { ...item!, invoice }))
-    expect(store.state.workbook!.problems.map((problem) => [problem.tab, problem.reason])).toEqual([['items', 'the invoices tab holds no invoice ["north","1-3-26"], so this item pays none']])
+    expect(store.state.workbook!.problems.map((problem) => [problem.tab, companyBookWords.bookProblem(problem.reason)])).toEqual([
+      ['items', 'the invoices tab holds no invoice ["north","1-3-26"], so this item pays none'],
+    ])
     expect(store.state.workbook!.paidInvoices).toEqual(new Map())
 
     await split(store, 'Cash deposit', [

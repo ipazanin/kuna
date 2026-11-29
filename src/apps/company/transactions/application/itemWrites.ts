@@ -30,6 +30,7 @@ import { invoiceTotals, invoicesMoved, paidWhileRevenue } from '../../receivable
 import type { FreshRecords, KindChange, WriteRules } from '../../../../shared/storage/domain/writeRules'
 import { LEDGER_WRITES } from '../../imports/application/ledgerWrites'
 import { REFUSED_SPLIT_WRITES, SPLIT_WRITES } from './splitWrites'
+import type { CompanyBookProblem } from '../../workbook/domain/companyBookProblem'
 
 /** An item a write leaves on a row: the stored one it keeps, by its id, or a new one with none. */
 export interface ItemDraft {
@@ -85,7 +86,7 @@ function keptItems(records: FreshRecords): ReadonlyMap<RecordId, string> {
  * A write may not split a row the pack keeps whole, and may not take out or change the amount of an item a record of the pack
  * files, unless the same write changes which items that record names, as a trip's own filing does.
  */
-function itemRefusals(change: KindChange<ItemRecord>, fresh: FreshRecords, after: FreshRecords): string[] {
+function itemRefusals(change: KindChange<ItemRecord, CompanyBookProblem>, fresh: FreshRecords, after: FreshRecords): string[] {
   const pack = installedPack().workbook
   if (pack === null || change.undoing) return []
   const ledger = freshLedger(after)
@@ -120,7 +121,7 @@ function itemRefusals(change: KindChange<ItemRecord>, fresh: FreshRecords, after
  * Items of the ledger rows, checked by their reader against the ledger and the categories as they are now, so a row's items
  * that miss its amount or name no category are never written, and against what the pack keeps whole or files.
  */
-export const ITEM_WRITES: WriteRules<ItemRecord> = {
+export const ITEM_WRITES: WriteRules<ItemRecord, CompanyBookProblem> = {
   kind: ITEM_RECORDS,
   get reads() {
     const pack = installedPack().workbook
@@ -135,7 +136,7 @@ export const ITEM_WRITES: WriteRules<ItemRecord> = {
 }
 
 /** The items' rules for the items of a row the guards refused, which keep no Undo, since the guards would refuse to write them back. */
-const REFUSED_ITEM_WRITES: WriteRules<ItemRecord> = {
+const REFUSED_ITEM_WRITES: WriteRules<ItemRecord, CompanyBookProblem> = {
   kind: ITEM_RECORDS,
   get reads() {
     return ITEM_WRITES.reads

@@ -16,16 +16,18 @@ import DrillLink from '../../../../shared/ui/DrillLink.vue'
 import OptionalSelect from '../../../../shared/ui/OptionalSelect.vue'
 import RecordRow from '../../../../shared/ui/RecordRow.vue'
 import type { DraftFieldKind, DraftFactory, FieldReader, RecordDraft } from '../domain/recordDrafts'
+import { words as bookWords } from '../application/words'
+import type { CompanyBookProblem } from '../domain/companyBookProblem'
 import type { ChoiceItem, EditorColumn } from './factTabColumns'
 import IbanTagsField from '../../../../shared/ui/IbanTagsField.vue'
 import { words } from './words'
 
 const props = defineProps<{
   /** The records as stored, refused ones included, so they can be fixed here. */
-  records: RecordsRead<R>
+  records: RecordsRead<R, CompanyBookProblem>
   columns: readonly EditorColumn[]
   /** The kind's own reader, so the editor reports exactly what reading the workbook would. */
-  read: (records: RecordsRead<R>) => Reading<{ readonly id: RecordId }>
+  read(records: RecordsRead<R, CompanyBookProblem>): Reading<{ readonly id: RecordId }, CompanyBookProblem>
   /** The kind's factory, which makes a record of a draft's fields or refuses them. */
   make: DraftFactory<R>
   /** This form's save is running, which spins its Save. */
@@ -55,11 +57,11 @@ const dirty = computed(() => JSON.stringify(drafts.value) !== JSON.stringify(dra
 
 const made = computed(() => {
   const fields = fieldsOfDrafts(drafts.value, props.columns, stored.value)
-  return { fields, made: madeOfDrafts(drafts.value, fields, stored.value, props.make) }
+  return { fields, made: madeOfDrafts<R, CompanyBookProblem>(drafts.value, fields, stored.value, props.make) }
 })
 
 /** What the reader says of each draft, by position, the drafts read as the records they would be saved as. */
-const reading = computed(() => draftOutcomes(made.value.made, made.value.fields, props.read))
+const reading = computed(() => draftOutcomes(made.value.made, made.value.fields, (records) => props.read(records), bookWords.bookProblem))
 
 const leftOut = computed(() => reading.value.some((outcome) => !outcome.kept))
 

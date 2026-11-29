@@ -67,12 +67,16 @@ export function textOrKept(value: string | null, kept: string): string {
   return value === null ? kept : value
 }
 
-/** The drafts as their tab editor would save them, each made into a record, or why the editor would refuse them. */
-export function madeOrRefused<R>(errors: ReadonlyMap<number, Partial<Record<string, string>>>, made: readonly MadeDraft<R>[]): readonly { readonly saved: number | null; readonly record: R }[] {
+/** The drafts as their tab editor would save them, each made into a record, or why the editor would refuse them, a factory's problem as `worded` says it. */
+export function madeOrRefused<R, P>(
+  errors: ReadonlyMap<number, Partial<Record<string, string>>>,
+  made: readonly MadeDraft<R, P>[],
+  worded: (problem: P) => string,
+): readonly { readonly saved: number | null; readonly record: R }[] {
   const refusals = [...errors.values()].flatMap((found) => Object.entries(found).map(([name, reason]) => `${name}: ${reason}`))
   if (refusals.length > 0) throw new StepRefused(refusals.join(' '))
   return made.map((draft) => {
-    if ('refused' in draft) throw new StepRefused(draft.refused)
+    if ('refused' in draft) throw new StepRefused(worded(draft.refused))
     return draft
   })
 }

@@ -11,6 +11,7 @@ import type { WorkbookDocument } from '../src/shared/storage/infrastructure/docu
 import { fakeWorkbookDocument } from '../src/apps/company/workbook/infrastructure/fake/fakeWorkbook'
 import { browserHarness, forgetCaches, driveHarness } from './fixtures/writeBack'
 import type { WriteBackHarness } from './fixtures/writeBack'
+import { en as companyBookWords } from '../src/apps/company/workbook/application/words'
 
 const used = new Set<string>()
 
@@ -33,7 +34,9 @@ describe.each([
     const { store, held } = await harnessOf(used, withMisspeltBucket(source))
     const records = store.state.records!.categories
 
-    expect(records.refused).toEqual([expect.objectContaining({ id: recordIdOf(CATEGORY_RECORDS, 'consulting'), label: 'consulting', reason: '"operatng" is not a bucket' })])
+    expect(records.refused.map((refused) => ({ ...refused, reason: companyBookWords.bookProblem(refused.reason) }))).toEqual([
+      expect.objectContaining({ id: recordIdOf(CATEGORY_RECORDS, 'consulting'), label: 'consulting', reason: '"operatng" is not a bucket' }),
+    ])
     expect(store.state.workbook?.categories.some((category) => category.slug === 'consulting')).toBe(false)
 
     const stored = storedOf(records)

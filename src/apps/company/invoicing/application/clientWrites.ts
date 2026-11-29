@@ -14,6 +14,7 @@ import type { FreshRecords, WriteRules } from '../../../../shared/storage/domain
 import { clientChangeRefusals } from '../domain/clientGuards'
 import type { ClientCells, ClientChecks } from '../domain/clientGuards'
 import { words } from './words'
+import type { CompanyBookProblem } from '../../workbook/domain/companyBookProblem'
 
 /** What names each client outside its tab: invoices, billing plan rows and the billing_client setting. */
 function clientUses(records: RecordsOfKind): SlugUses {
@@ -39,7 +40,7 @@ export function clientChecksOf(records: FreshRecords): ClientChecks {
 }
 
 /** A client keeps to the slug format and to one row, keeps its name while invoices, plan rows or billing_client name it, and its IBANs are valid, its own and none of the accounts'. */
-export const CLIENT_WRITES: WriteRules<ClientRecord> = {
+export const CLIENT_WRITES: WriteRules<ClientRecord, CompanyBookProblem> = {
   kind: CLIENT_RECORDS,
   reads: [ACCOUNT_RECORDS, INVOICE_RECORDS, BILLING_RECORDS, SETTING_RECORDS],
   undoable: true,

@@ -13,7 +13,7 @@ import type { StoredFields } from '../../../../shared/storage/domain/storedField
 import { CONDITION_COLUMNS } from './rule'
 import { inTryingOrder } from '../../../../shared/categorising/domain/ruleOrder'
 import type { Rule, RuleCondition, RuleConfidence } from './rule'
-import { words } from './words'
+import type { CompanyBookProblem } from '../../workbook/domain/companyBookProblem'
 
 /** Every column of the `rules` tab in its seeded order. */
 export const RULE_COLUMNS = ['rule', 'order', 'enabled', ...CONDITION_COLUMNS, 'category', 'label_ids', 'confidence', 'note'] as const
@@ -28,7 +28,7 @@ function ruleRowOf(fields: StoredFields): RuleTabRow {
   return { fields: filledFields(Object.fromEntries(Object.entries(fields).map(([name, field]) => [name, field.flag ?? field.text]))) }
 }
 
-export const RULE_CODEC: RecordCodec<RuleTabRow> = {
+export const RULE_CODEC: RecordCodec<RuleTabRow, CompanyBookProblem> = {
   kind: RULE_RECORDS,
   key: (fields) => filledKey(slugOf(fields.rule)),
   label: (fields) => labelWords([fieldTextOf(fields.rule)]),
@@ -53,10 +53,13 @@ export interface RulesRead {
   /** In the order they are tried. */
   readonly rules: readonly Rule[]
   /** Each names its rule by its id. */
-  readonly problems: readonly RecordProblem[]
+  readonly problems: readonly RecordProblem<CompanyBookProblem>[]
 }
 
 type ConditionColumnName = (typeof CONDITION_COLUMNS)[number]
+
+/** Why a filled condition cell cannot be read. */
+type RuleCellProblem = Extract<CompanyBookProblem, { readonly kind: 'rule-not-a-direction' | 'rule-not-true-false-or-blank' | 'rule-not-true-or-blank' | 'rule-not-a-revenue-code' }>
 
 /**
  * The `rules` tab, with each refusal a problem on its row rather than an error for the tab. A
@@ -71,7 +74,7 @@ type ConditionColumnName = (typeof CONDITION_COLUMNS)[number]
  * the rule names is such a problem, since those books keep no labels.
  */
 export function readRules(rows: readonly RuleTabRow[], definedCategories: ReadonlySet<string>, labels: RuleLabelIds): RulesRead {
-  const problems: RecordProblem[] = []
+  const problems: RecordProblem<CompanyBookProblem>[] = []
   const shared = sharedKeys(
     rows.filter((row) => textOf(row.fields.rule) !== ''),
     (row) => textOf(row.fields.rule).toLowerCase(),
@@ -79,32 +82,32 @@ export function readRules(rows: readonly RuleTabRow[], definedCategories: Readon
   const rules: Rule[] = []
   for (const row of rows) {
     const named = textOf(row.fields.rule)
-    const refuse = (reason: string): void => {
+    const refuse = (reason: CompanyBookProblem): void => {
       problems.push({ id: named === '' ? null : recordIdOf(RULE_RECORDS, named.toLowerCase()), label: labelWords([named]), reason })
     }
     const unknownColumns = Object.keys(row.fields).filter((column) => !(RULE_COLUMNS as readonly string[]).includes(column))
     if (unknownColumns.length > 0) {
-      refuse(words.reading.unknownColumns(unknownColumns.map((column) => `"${column}"`).join(', ')))
+      refuse({ kind: 'rule-unknown-columns', columns: unknownColumns })
       continue
     }
     const id = textOf(row.fields.rule)
     if (id === '') {
-      refuse(words.reading.noId)
+      refuse({ kind: 'rule-no-id' })
       continue
     }
     if (shared.has(id.toLowerCase())) {
-      refuse(words.reading.sharedId)
+      refuse({ kind: 'rule-shared-id' })
       continue
     }
     const orderCell = row.fields.order
     const order = Number(orderCell)
     if (textOf(orderCell) === '' || !Number.isFinite(order)) {
-      refuse(words.reading.notANumber(textOf(orderCell)))
+      refuse({ kind: 'rule-order-not-a-number', text: textOf(orderCell) })
       continue
     }
     const enabled = booleanCell(row.fields.enabled)
     if (enabled === 'unreadable' || enabled === null) {
-      refuse(words.reading.notABoolean(textOf(row.fields.enabled)))
+      refuse({ kind: 'rule-enabled-not-a-flag', text: textOf(row.fields.enabled) })
       continue
     }
     const read = conditionsOf(row.fields)
@@ -119,8 +122,8 @@ export function readRules(rows: readonly RuleTabRow[], definedCategories: Readon
       }
     }
     const known = labels === null ? [] : namedLabels.filter((label) => labels.has(label))
-    if (labels === null && namedLabels.length > 0) refuse(words.reading.noLabelsBeforeItems)
-    if (labels !== null) namedLabels.filter((label) => !labels.has(label)).forEach((label) => refuse(words.reading.noLabel(keyOfRecordId(LABEL_RECORDS, label))))
+    if (labels === null && namedLabels.length > 0) refuse({ kind: 'rule-no-labels-before-items' })
+    if (labels !== null) namedLabels.filter((label) => !labels.has(label)).forEach((label) => refuse({ kind: 'rule-no-label', label: keyOfRecordId(LABEL_RECORDS, label) }))
     const confidence: RuleConfidence = confidenceText === 'rule' ? 'rule' : 'review'
     rules.push({ id, order, enabled, conditions: read.conditions, category, confidence, note: textOf(row.fields.note), ...(known.length === 0 ? {} : { labels: known }) })
   }
@@ -128,37 +131,38 @@ export function readRules(rows: readonly RuleTabRow[], definedCategories: Readon
 }
 
 /** Why an enabled rule cannot be tried, the first check that fails, or none. */
-function enabledRuleRefusals(confidence: string, category: string, labelled: boolean, read: ReturnType<typeof conditionsOf>, definedCategories: ReadonlySet<string>): string[] {
+function enabledRuleRefusals(confidence: string, category: string, labelled: boolean, read: ReturnType<typeof conditionsOf>, definedCategories: ReadonlySet<string>): CompanyBookProblem[] {
   if (confidence !== 'rule' && confidence !== 'review') {
-    return [words.reading.unknownConfidence(confidence)]
+    return [{ kind: 'rule-unknown-confidence', text: confidence }]
   }
   if (confidence === 'rule' && !definedCategories.has(category)) {
-    return [words.reading.undefinedCategory(category)]
+    return [{ kind: 'rule-undefined-category', category }]
   }
   if (labelled && category === '') {
-    return [words.reading.labelsWithoutCategory]
+    return [{ kind: 'rule-labels-without-category' }]
   }
   if (read.unreadable.length > 0) {
     return read.unreadable
   }
   if (read.conditions.length === 0) {
-    return [words.reading.noCondition]
+    return [{ kind: 'rule-no-condition' }]
   }
   return []
 }
 
-function conditionsOf(fields: RecordFields): { readonly conditions: RuleCondition[]; readonly unreadable: string[] } {
+function conditionsOf(fields: RecordFields): { readonly conditions: RuleCondition[]; readonly unreadable: CompanyBookProblem[] } {
   const conditions: RuleCondition[] = []
-  const unreadable: string[] = []
+  const unreadable: CompanyBookProblem[] = []
   for (const column of CONDITION_COLUMNS) {
     const cell = fields[column]
     if (cell === undefined || textOf(cell) === '') {
       continue
     }
     const condition = conditionOf(column, cell)
-    if (typeof condition === 'string') {
+    if (condition === null) continue
+    if ('kind' in condition) {
       unreadable.push(condition)
-    } else if (condition !== null) {
+    } else {
       conditions.push(condition)
     }
   }
@@ -166,18 +170,18 @@ function conditionsOf(fields: RecordFields): { readonly conditions: RuleConditio
 }
 
 /** The condition one filled cell states, null for a cell that states none, or why it cannot be read. */
-function conditionOf(column: ConditionColumnName, cell: FieldValue): RuleCondition | null | string {
+function conditionOf(column: ConditionColumnName, cell: FieldValue): RuleCondition | null | RuleCellProblem {
   switch (column) {
     case 'direction': {
       const direction = textOf(cell).toLowerCase()
-      return direction === 'credit' || direction === 'debit' ? { column, direction } : words.reading.direction(textOf(cell))
+      return direction === 'credit' || direction === 'debit' ? { column, direction } : { kind: 'rule-not-a-direction', text: textOf(cell) }
     }
     case 'counterparty_iban':
       return { column, iban: normaliseIban(textOf(cell)) }
     case 'has_counterparty_iban': {
       const present = booleanCell(cell)
       if (present === 'unreadable') {
-        return words.reading.trueFalseOrBlank(column, textOf(cell))
+        return { kind: 'rule-not-true-false-or-blank', column, text: textOf(cell) }
       }
       return present === null ? null : { column, present }
     }
@@ -187,9 +191,11 @@ function conditionOf(column: ConditionColumnName, cell: FieldValue): RuleConditi
     case 'foreign_currency': {
       const wanted = booleanCell(cell)
       if (wanted === 'unreadable' || wanted === false) {
-        return words.reading.trueOrBlank(column, textOf(cell))
+        return { kind: 'rule-not-true-or-blank', column, text: textOf(cell) }
       }
-      return wanted === null ? null : { column }
+      if (wanted === null) return null
+      const condition: RuleCondition = { column }
+      return condition
     }
     case 'counterparty_contains':
     case 'description_contains':
@@ -203,7 +209,7 @@ function conditionOf(column: ConditionColumnName, cell: FieldValue): RuleConditi
     case 'revenue_code': {
       // Four digits and nothing else: a number drops a leading zero, and a three-digit code would match nothing.
       const code = textOf(cell)
-      return /^\d{4}$/.test(code) ? { column, code } : words.reading.revenueCode(code)
+      return /^\d{4}$/.test(code) ? { column, code } : { kind: 'rule-not-a-revenue-code', code }
     }
   }
 }

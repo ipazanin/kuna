@@ -15,6 +15,7 @@ import type { StoredFields } from '../../../../shared/storage/domain/storedField
 import type { CompanyPeriod, Transaction } from '../../workbook/domain/workbook'
 import type { FreshRecords, KindChange, WriteRules } from '../../../../shared/storage/domain/writeRules'
 import { words } from './words'
+import type { CompanyBookProblem } from '../../workbook/domain/companyBookProblem'
 
 /** Where each account's rows come from on which days, by its name, as the reader reads the accounts tab over the ledger before the write. */
 function sourcesOfRecords(fresh: FreshRecords, ledger: readonly Transaction[]): ReadonlyMap<string, readonly CompanyPeriod[]> {
@@ -109,7 +110,7 @@ function byHandRefusals(added: readonly StoredFields[], sources: ReadonlyMap<str
  * A verdict names a category the categories tab defines, unless it puts back what an earlier write replaced. Giving a row its id
  * files nothing, and neither does a row left without a category, as books with an items tab keep every row, since its items hold it.
  */
-function verdictRefusals(change: KindChange<LedgerEntry>, definedCategories: ReadonlySet<string>): string[] {
+function verdictRefusals(change: KindChange<LedgerEntry, CompanyBookProblem>, definedCategories: ReadonlySet<string>): string[] {
   if (change.undoing) return []
   return change.edits.flatMap((edit) => {
     if (edit.before === null || edit.after === null || changesOnly(edit.before.fields, edit.after.fields, ID_FIELD)) return []
@@ -119,7 +120,7 @@ function verdictRefusals(change: KindChange<LedgerEntry>, definedCategories: Rea
 }
 
 /** A row keeps the id it was given, unless the write puts back what an earlier write replaced. */
-function rowIdRefusals(change: KindChange<LedgerEntry>): string[] {
+function rowIdRefusals(change: KindChange<LedgerEntry, CompanyBookProblem>): string[] {
   if (change.undoing) return []
   return change.edits.flatMap((edit) => {
     if (edit.before === null || edit.after === null) return []
@@ -138,7 +139,7 @@ function rowIdRefusals(change: KindChange<LedgerEntry>): string[] {
  * record of its account booked after it left in. A verdict names a defined category. A row without an id may be given one, and keeps it.
  * A row by hand goes on no account the bank's statements fill. Undo puts back what was there.
  */
-export const LEDGER_WRITES: WriteRules<LedgerEntry> = {
+export const LEDGER_WRITES: WriteRules<LedgerEntry, CompanyBookProblem> = {
   kind: LEDGER_RECORDS,
   reads: [CATEGORY_RECORDS, ACCOUNT_RECORDS, SETTING_RECORDS],
   changeable: ['category', 'flaggedBy', 'ownerShare', 'rowId'] satisfies (keyof LedgerEntry)[],

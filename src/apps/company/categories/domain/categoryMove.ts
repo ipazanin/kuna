@@ -10,6 +10,7 @@ import { cellText } from '../../../../shared/text/cellText'
 import type { RecordKind } from '../../../../shared/storage/domain/recordKind'
 import type { RecordsRead } from '../../../../shared/storage/domain/recordsRead'
 import type { WriteRules } from '../../../../shared/storage/domain/writeRules'
+import type { CompanyBookProblem } from '../../workbook/domain/companyBookProblem'
 
 /** One record a move changes, as read and as it is written. */
 export interface MovedRecord<R> {
@@ -20,12 +21,12 @@ export interface MovedRecord<R> {
 /** The records of one of a pack's kinds that name categories, as read. */
 export interface PackNamedRecords {
   readonly naming: CategoryNaming
-  readonly records: RecordsRead<unknown, unknown>
+  readonly records: RecordsRead<unknown, CompanyBookProblem>
 }
 
 /** What a move does to one of a pack's kinds, with the rules its records are written by. */
 export interface PackRecordsMove extends NamedRecordsMove<unknown> {
-  readonly writes: WriteRules<unknown>
+  readonly writes: WriteRules<unknown, CompanyBookProblem>
 }
 
 /** What deleting a category into another changes besides the category itself. */

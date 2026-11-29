@@ -12,13 +12,14 @@ import { pickedEdits, pickedUntouched } from '../../../../shared/storage/domain/
 import type { WriteRules } from '../../../../shared/storage/domain/writeRules'
 import { invoiceChangeRefusals } from '../domain/invoiceGuards'
 import { words } from './words'
+import type { CompanyBookProblem } from '../../workbook/domain/companyBookProblem'
 
 function invoiceOfFields(fields: StoredFields): { readonly number: string; readonly amount: string | number; readonly lines: string } {
   return { number: textOf(fields.number), amount: fields.amount?.number ?? textOf(fields.amount), lines: textOf(fields.lines) }
 }
 
 /** An invoice's number is on no other record, whatever the client, its amount is above zero and its lines add up to it, and its client is on the clients tab. */
-export const INVOICE_WRITES: WriteRules<Invoice> = {
+export const INVOICE_WRITES: WriteRules<Invoice, CompanyBookProblem> = {
   kind: INVOICE_RECORDS,
   reads: [CLIENT_RECORDS],
   undoable: true,
@@ -31,7 +32,7 @@ export const INVOICE_WRITES: WriteRules<Invoice> = {
 }
 
 /** Deletes the invoice, and the payments placed on it wait to be placed again. */
-export function removeInvoice(unit: UnitOfWork, items: RecordsRead<ItemRecord>, invoice: Invoice): void {
+export function removeInvoice(unit: UnitOfWork, items: RecordsRead<ItemRecord, CompanyBookProblem>, invoice: Invoice): void {
   unit.of(INVOICE_WRITES).remove(invoice)
   for (const { record } of items.records) {
     if (record.invoice === invoice.id) unit.of(ITEM_WRITES).change(record, { ...record, invoice: null })

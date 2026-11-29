@@ -15,6 +15,7 @@ import { words } from './words'
 import { templateOfText, templateProblems, textOfTemplate } from '../../invoicing/domain/invoiceTemplate'
 import type { InvoiceTemplateLine } from '../../invoicing/domain/invoiceTemplate'
 import { templateProblemsInWords } from '../../invoicing/domain/words'
+import type { CompanyBookProblem } from './companyBookProblem'
 
 /** A client as the clients tab holds it, with the id its name makes. */
 export type ClientRecord = Client & { readonly id: RecordId }
@@ -29,7 +30,7 @@ export function clientOf(fields: StoredFields, id: RecordId | null): ClientRecor
   return { slug, name: textOf(fields.name), ibans, invoicing: invoicingOf(fields).invoicing, id: keyedId(id) }
 }
 
-export const CLIENT_CODEC: RecordCodec<ClientRecord> = {
+export const CLIENT_CODEC: RecordCodec<ClientRecord, CompanyBookProblem> = {
   kind: CLIENT_RECORDS,
   key: (fields) => filledKey(slugOf(fields.client)),
   label: (fields) => labelWords([textOf(fields.client) || textOf(fields.name)]),
@@ -130,8 +131,8 @@ function knownLanguage(tag: string): boolean {
  * One record per client. A client named on more than one record is read from none of them. An IBAN
  * on two clients would attribute a payment by where a row sits, so it counts for neither.
  */
-export function readClients(read: RecordsRead<ClientRecord>): Reading<ClientRecord> {
-  const problems: RecordProblem[] = refusedProblems(read)
+export function readClients(read: RecordsRead<ClientRecord, CompanyBookProblem>): Reading<ClientRecord, CompanyBookProblem> {
+  const problems: RecordProblem<CompanyBookProblem>[] = refusedProblems(read)
   for (const stored of read.records) {
     problems.push(...invoicingOf(stored.fields).doubts.map((doubt) => problemOf(stored, doubt)))
   }
@@ -157,6 +158,6 @@ export function readClients(read: RecordsRead<ClientRecord>): Reading<ClientReco
 }
 
 /** The clients the records name, by the same rule the reader applies. */
-export function definedClientSlugs(read: RecordsRead<ClientRecord>): ReadonlySet<string> {
+export function definedClientSlugs(read: RecordsRead<ClientRecord, CompanyBookProblem>): ReadonlySet<string> {
   return new Set(readClients(read).facts.map((client) => client.slug))
 }

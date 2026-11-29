@@ -24,6 +24,7 @@ import { recordIdOf } from '../src/shared/storage/domain/recordId'
 import { OWNER_ADVANCE_RECORDS } from '../src/apps/company/packs/hr-doo/domain/hrDooKinds'
 import { hrDooWorkbook } from '../src/apps/company/packs/hr-doo/domain/hrDooPart'
 import { BUCKET_COLOUR } from '../src/apps/company/workbook/domain/categoryColour'
+import { en as companyBookWords } from '../src/apps/company/workbook/application/words'
 
 const ROWS = withPackBuckets(
   ledger([
@@ -113,7 +114,7 @@ function read(...rows: CellValue[][]) {
 }
 
 function reasons(reading: ReturnType<typeof read>): string[] {
-  return reading.problems.map((problem) => `${problem.label}: ${problem.reason}`)
+  return reading.problems.map((problem) => `${problem.label}: ${companyBookWords.bookProblem(problem.reason)}`)
 }
 
 describe('readSplits', () => {
@@ -157,7 +158,9 @@ describe('readSplits', () => {
     const reading = readSplits(recordsOfRows(CORE_TABS.splits, sheetRowsFromValues(withIds('split', [SPLIT_HEADER, [...KEY, -45, 'office-supplies'], [...KEY, -15, 'travel']]))), rows, CATEGORIES)
 
     expect(reading.splits).toEqual([])
-    expect(reading.problems[0]?.reason).toBe('the main row of 9 Mar 2026 with the amount −€60.00 and the balance €940.00 shares its key with another ledger row, so the ledger row counts whole')
+    expect(companyBookWords.bookProblem(reading.problems[0]!.reason)).toBe(
+      'the main row of 9 Mar 2026 with the amount −€60.00 and the balance €940.00 shares its key with another ledger row, so the ledger row counts whole',
+    )
   })
 
   it('refuses a key that finds two ledger rows', () => {
@@ -170,7 +173,9 @@ describe('readSplits', () => {
     const reading = readSplits(recordsOfRows(CORE_TABS.splits, sheetRowsFromValues(withIds('split', [SPLIT_HEADER, [...KEY, -45, 'office-supplies'], [...KEY, -15, 'travel']]))), twins, CATEGORIES)
 
     expect(reading.splits).toEqual([])
-    expect(reading.problems[0]?.reason).toBe('2 ledger rows are the main row of 9 Mar 2026 with the amount −€60.00 and the balance €940.00, so the ledger row counts whole')
+    expect(companyBookWords.bookProblem(reading.problems[0]!.reason)).toBe(
+      '2 ledger rows are the main row of 9 Mar 2026 with the amount −€60.00 and the balance €940.00, so the ledger row counts whole',
+    )
   })
 
   it('finds a part’s row by the row id it holds, even after the row’s amount and balance are corrected', () => {
@@ -211,7 +216,7 @@ describe('readSplits', () => {
     )
 
     expect(reading.splits).toEqual([])
-    expect(reading.problems[0]?.reason).toBe(
+    expect(companyBookWords.bookProblem(reading.problems[0]!.reason)).toBe(
       'the ledger holds no row with the id row-gone, which was the main row of 9 Mar 2026 with the amount −€60.00 and the balance €940.00, so the ledger row counts whole',
     )
   })

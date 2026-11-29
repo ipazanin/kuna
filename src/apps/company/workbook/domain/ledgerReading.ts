@@ -4,6 +4,7 @@ import { normaliseIban } from '../../../../shared/text/fold'
 import { ownerShareProblem, ownerShareText, storedOwnerShare } from '../../owner-share/domain/ownerShare'
 import { bookingOrder } from './bookingOrder'
 import { UNCLASSIFIED } from './bucket'
+import type { CompanyBookProblem } from './companyBookProblem'
 import { LEDGER_RECORDS } from './coreKinds'
 import { ID_FIELD } from '../../../../shared/storage/domain/recordCodec'
 import type { RecordCodec } from '../../../../shared/storage/domain/recordCodec'
@@ -55,10 +56,10 @@ export function ledgerIdOf(entry: Pick<LedgerEntry, 'account' | 'reference' | 'd
  * formulas derive them.
  */
 export function ledgerEntryOf(fields: StoredFields, id: RecordId | null): LedgerEntry {
-  const date = fields.date === undefined ? refuse(words.ledger.noDate) : (fields.date.date ?? refuse(words.ledger.notADateCell(fields.date.text)))
+  const date = fields.date === undefined ? refuse<CompanyBookProblem>({ kind: 'no-date' }) : (fields.date.date ?? refuse<CompanyBookProblem>({ kind: 'not-a-date-cell', text: fields.date.text }))
   const account = slugOf(fields.account)
   if (account === '') {
-    refuse(words.ledger.noAccount)
+    refuse<CompanyBookProblem>({ kind: 'no-account' })
   }
   return {
     account,
@@ -113,7 +114,7 @@ function ledgerKey(fields: StoredFields): string | null {
   return ledgerKeyOf({ account, reference, date, amount, balance, description: textOf(fields.description) })
 }
 
-export const LEDGER_CODEC: RecordCodec<LedgerEntry> = {
+export const LEDGER_CODEC: RecordCodec<LedgerEntry, CompanyBookProblem> = {
   kind: LEDGER_RECORDS,
   key: ledgerKey,
   label: words.labels.ledgerRow,
@@ -145,9 +146,9 @@ export const LEDGER_CODEC: RecordCodec<LedgerEntry> = {
 
 function amountOf(field: StoredField | undefined, name: string): Transaction['amount'] {
   if (field === undefined) {
-    refuse(words.ledger.noAmount(name))
+    refuse<CompanyBookProblem>({ kind: 'no-amount', field: name })
   }
-  return field.money ?? refuse(words.ledger.notANumber(name, field.text))
+  return field.money ?? refuse<CompanyBookProblem>({ kind: 'not-a-number', field: name, text: field.text })
 }
 
 /** The statement parser's reasons, joined with `|` in one field. */
@@ -164,9 +165,9 @@ function reviewReasonsOf(field: StoredField | undefined): string[] {
  * guessed order closes it with. Rows that share their key still count, each with a problem, and so
  * does a row whose owner share cannot be read, which reads as none.
  */
-export function readLedger(read: RecordsRead<LedgerEntry>, categories: readonly Category[]): Reading<Transaction> {
+export function readLedger(read: RecordsRead<LedgerEntry, CompanyBookProblem>, categories: readonly Category[]): Reading<Transaction, CompanyBookProblem> {
   const categoryBySlug = new Map(categories.map((category) => [category.slug, category]))
-  const problems: RecordProblem[] = refusedProblems(read)
+  const problems: RecordProblem<CompanyBookProblem>[] = refusedProblems(read)
   const storedOf = new Map<Omit<Transaction, 'sequence'>, ReadRecord<LedgerEntry>>()
   const entries = read.records.map((stored) => {
     const share = ownerShareProblem(stored.fields.owner_share)
@@ -180,18 +181,12 @@ export function readLedger(read: RecordsRead<LedgerEntry>, categories: readonly 
   })
   const shared = sharedKeys(entries, (entry) => entry.id)
   for (const entry of entries.filter((candidate) => shared.has(candidate.id))) {
-    const same = entry.reference === '' ? 'the same account, day, amount, balance and description' : `the same account and reference ${entry.reference}`
-    problems.push(problemOf(storedOf.get(entry)!, `another ledger row has ${same}, so the app cannot tell the two apart`))
+    problems.push(problemOf<CompanyBookProblem>(storedOf.get(entry)!, { kind: 'ledger-key-shared', reference: entry.reference }))
   }
   const order = bookingOrder(entries)
   const sequenceOf = new Map(order.entries.map((entry, index) => [entry, index + 1]))
   for (const day of order.unchained) {
-    problems.push(
-      problemOf(
-        storedOf.get(day.closing)!,
-        `the balances of the ${day.account} rows of ${day.date} do not follow from one another, so they are ordered by reference and this row's balance closing the day is a guess`,
-      ),
-    )
+    problems.push(problemOf<CompanyBookProblem>(storedOf.get(day.closing)!, { kind: 'balances-unchained', account: day.account, date: day.date }))
   }
   return { facts: entries.map((entry): Transaction => ({ ...entry, sequence: sequenceOf.get(entry)! })), problems }
 }

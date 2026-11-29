@@ -23,6 +23,7 @@ import type { VatTreatment } from '../../workbook/domain/vatTreatment'
 import { displayName } from '../../workbook/domain/displayName'
 import type { CategoryRecord } from '../../workbook/domain/categoriesReading'
 import type { RecordsRead } from '../../../../shared/storage/domain/recordsRead'
+import type { CompanyBookProblem } from '../../workbook/domain/companyBookProblem'
 import { classOf, rolesBesideClass } from '../domain/categoryClasses'
 import { draftErrorsInWords } from '../../workbook/domain/recordDrafts'
 import { categoriesOfDrafts, categoryDraftErrors, categoryDraftsOf, draftWithClass, keepsItsName, pickedColour, rolesOfText } from '../domain/categoryDrafts'
@@ -39,7 +40,7 @@ import { vatTreatmentLabel, words } from './words'
 
 const props = defineProps<{
   /** The categories as stored, refused ones included, so they can be fixed here. */
-  records: RecordsRead<CategoryRecord>
+  records: RecordsRead<CategoryRecord, CompanyBookProblem>
   /** What names each category outside the tab. A category in use keeps its name, and deleting it moves what names it to another. */
   uses: SlugUses
   /** The roles core and the pack pick categories by. */

@@ -12,6 +12,7 @@ import type { RecordsRead } from '../../../../shared/storage/domain/recordsRead'
 import type { WriteRules } from '../../../../shared/storage/domain/writeRules'
 import type { OwnerShare, ShareFill, ShareTarget } from '../domain/ownerShare'
 import { words } from '../domain/words'
+import type { CompanyBookProblem } from '../../workbook/domain/companyBookProblem'
 
 interface SharedRecord {
   readonly id: RecordId
@@ -21,7 +22,7 @@ interface SharedRecord {
 /** The share a record takes, from the one it holds. */
 type ShareFrom = (held: OwnerShare | null) => OwnerShare | null
 
-function changeShare<R extends SharedRecord>(repository: Repository<R>, read: RecordsRead<R>, id: RecordId, shareFrom: ShareFrom): void {
+function changeShare<R extends SharedRecord>(repository: Repository<R>, read: RecordsRead<R, CompanyBookProblem>, id: RecordId, shareFrom: ShareFrom): void {
   const held = recordWithId(read, id)?.record
   if (held === undefined) {
     throw new Error(words.rowGone)
@@ -33,12 +34,12 @@ function changeShare<R extends SharedRecord>(repository: Repository<R>, read: Re
 }
 
 /** The installed pack's owner advances. Their records carry the share as core's `OwnerAdvance` does. */
-function ownerAdvances(records: WorkbookRecords): { readonly rules: WriteRules<SharedRecord>; readonly read: RecordsRead<SharedRecord> } {
+function ownerAdvances(records: WorkbookRecords): { readonly rules: WriteRules<SharedRecord, CompanyBookProblem>; readonly read: RecordsRead<SharedRecord, CompanyBookProblem> } {
   const naming = installedPack().workbook?.ownerAdvanceNaming
   if (naming === undefined) {
     throw new Error(words.noAdvances)
   }
-  return { rules: naming.writes as WriteRules<SharedRecord>, read: recordsOfKindIn(records, naming.writes.kind) as RecordsRead<SharedRecord> }
+  return { rules: naming.writes as WriteRules<SharedRecord, CompanyBookProblem>, read: recordsOfKindIn(records, naming.writes.kind) as RecordsRead<SharedRecord, CompanyBookProblem> }
 }
 
 function changeShareOf(unit: UnitOfWork, records: WorkbookRecords, target: ShareTarget, shareFrom: ShareFrom): void {

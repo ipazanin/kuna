@@ -1,0 +1,81 @@
+import type { CivilDate } from '../../../../shared/calendar/civilDate'
+import type { Money } from '../../../../shared/money/money'
+import type { BookFault } from '../../../../shared/storage/domain/storedFields'
+import type { CurrencyFault } from '../../settings/domain/settings'
+
+/** The ledger row a split or a row's items name, by the account, day, amount and balance that keep it. */
+export interface NamedRow {
+  readonly account: string
+  readonly date: CivilDate
+  readonly amount: Money
+  readonly balance: Money
+}
+
+/** Why the parts of a split, or the items of a row, do not count. A part is named by its label. */
+export type PartsProblem =
+  | { readonly kind: 'no-row'; readonly row: NamedRow }
+  | { readonly kind: 'no-row-with-id'; readonly rowId: string; readonly row: NamedRow }
+  | { readonly kind: 'several-rows'; readonly count: number; readonly row: NamedRow }
+  | { readonly kind: 'several-rows-with-id'; readonly count: number; readonly rowId: string }
+  | { readonly kind: 'shares-key'; readonly row: NamedRow }
+  | { readonly kind: 'unreadable-parts'; readonly count: number }
+  | { readonly kind: 'one-part' }
+  | { readonly kind: 'part-zero'; readonly part: string }
+  | { readonly kind: 'part-other-sign'; readonly part: string }
+  | { readonly kind: 'part-no-category'; readonly part: string }
+  | { readonly kind: 'part-not-on-tab'; readonly category: string; readonly part: string }
+  | { readonly kind: 'parts-add-up'; readonly total: Money; readonly rowAmount: Money }
+  | { readonly kind: 'no-item-row'; readonly rowId: string }
+  | { readonly kind: 'no-category-beside'; readonly part: string }
+
+/**
+ * Why the Company file's reading leaves a record out or doubts it. A field and a rule's column are named as the file stores them,
+ * and a category, an account, a client and a rule by their names. A pack's problem is the pack's own, which only the pack words.
+ */
+export type CompanyBookProblem =
+  | { readonly kind: 'category-not-all-filled' }
+  | { readonly kind: 'not-a-bucket'; readonly bucket: string }
+  | { readonly kind: 'unknown-vat'; readonly vat: string; readonly category: string }
+  | { readonly kind: 'category-defined-twice'; readonly category: string }
+  | { readonly kind: 'no-date' }
+  | { readonly kind: 'not-a-date-cell'; readonly text: string }
+  | { readonly kind: 'no-account' }
+  | { readonly kind: 'no-amount'; readonly field: string }
+  | { readonly kind: 'not-a-number'; readonly field: string; readonly text: string }
+  | { readonly kind: 'ledger-key-shared'; readonly reference: string }
+  | { readonly kind: 'balances-unchained'; readonly account: string; readonly date: CivilDate }
+  | { readonly kind: 'split-counts-whole'; readonly reasons: readonly PartsProblem[] }
+  | { readonly kind: 'no-row-id' }
+  | { readonly kind: 'no-items' }
+  | { readonly kind: 'items-wait-on-review'; readonly reasons: readonly PartsProblem[] }
+  | { readonly kind: 'no-invoice'; readonly invoice: string }
+  | { readonly kind: 'no-label'; readonly label: string }
+  | { readonly kind: 'no-account-name' }
+  | { readonly kind: 'not-sources'; readonly text: string }
+  | { readonly kind: 'start-without-mail' }
+  | { readonly kind: 'mail-without-start' }
+  | { readonly kind: 'account-currency'; readonly fault: CurrencyFault }
+  | { readonly kind: 'other-currency'; readonly account: string; readonly currency: string; readonly workbook: string }
+  | { readonly kind: 'account-named-twice'; readonly account: string }
+  | { readonly kind: 'no-key' }
+  | { readonly kind: 'dismissed-twice'; readonly key: string }
+  | { readonly kind: 'no-item' }
+  | { readonly kind: 'no-client' }
+  | { readonly kind: 'client-not-on-tab'; readonly client: string }
+  | { readonly kind: 'rule-unknown-columns'; readonly columns: readonly string[] }
+  | { readonly kind: 'rule-no-id' }
+  | { readonly kind: 'rule-shared-id' }
+  | { readonly kind: 'rule-order-not-a-number'; readonly text: string }
+  | { readonly kind: 'rule-enabled-not-a-flag'; readonly text: string }
+  | { readonly kind: 'rule-unknown-confidence'; readonly text: string }
+  | { readonly kind: 'rule-undefined-category'; readonly category: string }
+  | { readonly kind: 'rule-no-condition' }
+  | { readonly kind: 'rule-not-a-direction'; readonly text: string }
+  | { readonly kind: 'rule-not-true-false-or-blank'; readonly column: string; readonly text: string }
+  | { readonly kind: 'rule-not-true-or-blank'; readonly column: string; readonly text: string }
+  | { readonly kind: 'rule-not-a-revenue-code'; readonly code: string }
+  | { readonly kind: 'rule-labels-without-category' }
+  | { readonly kind: 'rule-no-label'; readonly label: string }
+  | { readonly kind: 'rule-no-labels-before-items' }
+  | { readonly kind: 'pack'; readonly problem: unknown }
+  | BookFault

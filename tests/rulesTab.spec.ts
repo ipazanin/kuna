@@ -5,6 +5,7 @@ import { needsReview } from '../src/apps/company/workbook/domain/needsReview'
 import { readSnapshot } from '../src/apps/company/workbook/infrastructure/spreadsheetTab'
 import { sheetRowsFromValues } from '../src/apps/company/workbook/infrastructure/workbookSnapshot'
 import type { CellValue, WorkbookSnapshot } from '../src/apps/company/workbook/infrastructure/workbookSnapshot'
+import { en as companyBookWords } from '../src/apps/company/workbook/application/words'
 
 const HEADER = [...RULE_COLUMNS] as string[]
 
@@ -136,7 +137,7 @@ describe('reading the rules tab', () => {
     ).workbook
 
     expect(workbook.rules.map((rule) => rule.id)).toEqual(['kept'])
-    expect(workbook.problems.map((problem) => [problem.tab, problem.label, problem.reason])).toEqual([
+    expect(workbook.problems.map((problem) => [problem.tab, problem.label, companyBookWords.bookProblem(problem.reason)])).toEqual([
       ['rules', 'odd', '"colour" is not a column a rule can test'],
       ['rules', 'unnamed', 'a row without a rule id'],
       ['rules', 'same', 'the id is on more than one row, so none of them is tried'],

@@ -11,6 +11,7 @@ import { storedOf } from '../../../../shared/storage/domain/recordsRead'
 import type { WriteRules } from '../../../../shared/storage/domain/writeRules'
 import { useRecordWrites } from '../../../../shared/storage/presentation/useRecordWrites'
 import { writeDrafts } from '../application/draftWrites'
+import type { CompanyBookProblem } from '../domain/companyBookProblem'
 import type { DraftFactory } from '../domain/recordDrafts'
 import type { EditorColumn } from './factTabColumns'
 import FactTabEditor from './FactTabEditor.vue'
@@ -19,13 +20,13 @@ import { words } from './words'
 /** A kind a person keeps by hand, as a card with its editor, on the page that reads the kind. */
 const props = withDefaults(
   defineProps<{
-    rules: WriteRules<R>
+    rules: WriteRules<R, CompanyBookProblem>
     title: string
     /** What the kind holds, under the title. */
     description: string
     collapseId: string
     columns: readonly EditorColumn[]
-    read: (records: RecordsRead<R>) => Reading<{ readonly id: RecordId }>
+    read(records: RecordsRead<R, CompanyBookProblem>): Reading<{ readonly id: RecordId }, CompanyBookProblem>
     make: DraftFactory<R>
     newRow?: () => Readonly<Record<string, string>>
     /** The toast once a save went through, such as "Assets saved". */

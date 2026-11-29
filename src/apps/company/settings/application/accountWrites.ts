@@ -28,6 +28,7 @@ import { installedPack } from '../../packs/packContribution'
 import type { RecordsOfKind, WorkbookRecords } from '../../workbook/domain/readWorkbook'
 import type { UnitOfWork } from '../../../../shared/storage/application/repository'
 import { words } from './words'
+import type { CompanyBookProblem } from '../../workbook/domain/companyBookProblem'
 
 /** What names each account outside its tab, which is the ledger's rows. */
 export function accountUses(records: RecordsOfKind): SlugUses {
@@ -55,7 +56,7 @@ function accountsOfRecords(fresh: FreshRecords, ledger: readonly Transaction[]):
  * some other way is refused. Each row's origin is read by the periods it came in under: one already in by the old periods, one
  * the write puts back by the new. So an Undo after the new source brought a row on the handed days is refused.
  */
-function periodsRefusals(change: KindChange<AccountRecord>, fresh: FreshRecords, after: FreshRecords): string[] {
+function periodsRefusals(change: KindChange<AccountRecord, CompanyBookProblem>, fresh: FreshRecords, after: FreshRecords): string[] {
   const categories = definedCategories(fresh.of(CATEGORY_RECORDS))
   const ledgerBefore = readLedger(fresh.of(LEDGER_RECORDS), categories).facts
   const ledgerAfter = readLedger(after.of(LEDGER_RECORDS), categories).facts
@@ -92,7 +93,7 @@ export function accountHandovers(
 export function writeAccounts(
   unit: UnitOfWork,
   books: { readonly records: WorkbookRecords; readonly workbook: { readonly accounts: readonly Account[]; readonly transactions: readonly Transaction[] } },
-  stored: readonly StoredRecord<AccountRecord>[],
+  stored: readonly StoredRecord<AccountRecord, CompanyBookProblem>[],
   made: readonly { readonly saved: number | null; readonly record: AccountRecord }[],
 ): void {
   writeDrafts(unit.of(ACCOUNT_WRITES), stored, made)
@@ -104,7 +105,7 @@ export function writeAccounts(
  * An account keeps to the slug format, keeps its name and IBAN while ledger rows name it, and its IBAN is valid, its own and no
  * client's. Periods that give days to another source reach no filed day and leave no row there the new source would not take.
  */
-export const ACCOUNT_WRITES: WriteRules<AccountRecord> = {
+export const ACCOUNT_WRITES: WriteRules<AccountRecord, CompanyBookProblem> = {
   kind: ACCOUNT_RECORDS,
   reads: [LEDGER_RECORDS, CLIENT_RECORDS, CATEGORY_RECORDS, SETTING_RECORDS],
   undoable: true,

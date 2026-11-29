@@ -5,6 +5,7 @@ import type { AppScreen } from '../../../shared/app/appContribution'
 import type { KnownPerson } from '../../../shared/privacy/domain/pseudonyms'
 import { today } from '../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../shared/calendar/civilDate'
+import type { Language } from '../../../shared/text/language'
 import type { WaitingJob } from '../overview/presentation/waitingForYou'
 import type { Settings } from '../settings/domain/settings'
 import type { SettingsTab } from '../settings/presentation/settingsTabs'
@@ -13,6 +14,7 @@ import { NO_VAT_ON_PRIVATE_SHARE } from '../owner-share/domain/ownerParts'
 import type { VatOnPrivateShare } from '../owner-share/domain/ownerParts'
 import type { Dismissal } from '../workbook/domain/dismissals'
 import type { MissingStartingCategory, PackPart } from '../workbook/domain/packPart'
+import type { CompanyBookProblem } from '../workbook/domain/companyBookProblem'
 import type { CompanyBooks, WorkbookRecords } from '../workbook/domain/readWorkbook'
 import type { ItemRecord } from '../workbook/domain/splitsReading'
 import type { LedgerEntry } from '../workbook/domain/ledgerReading'
@@ -146,7 +148,7 @@ export interface MovedItems {
 
 /** A kind of the pack's records that carries Company's labels, such as a cost the owner paid privately, with how to read and set them. */
 export interface LabelCarrier<R> {
-  readonly writes: WriteRules<R>
+  readonly writes: WriteRules<R, CompanyBookProblem>
   idOf(record: R): RecordId
   labelsOf(record: R): readonly RecordId[]
   withLabels(record: R, labels: readonly RecordId[]): R
@@ -193,6 +195,8 @@ export interface PackContribution {
   missingCategoriesToSort(workbook: Pick<Workbook, 'categories' | 'rules' | 'dismissals'>, on: CivilDate): readonly CategoryToSort[]
   /** The words for the records of one of the kinds the pack's part names categories with, by the kind's name. */
   categoryNamingWords(kind: string): CategoryNamingWords
+  /** A problem the pack's readers find with its records, as Company's problems carry it, in the language given. */
+  problemInWords(problem: unknown, language: Language): string
   readonly onboarding: PackOnboarding | null
   /** The employees from their records, each with the IBANs they are paid into, so a row that names one or pays one can be kept from a model. */
   employees(records: WorkbookRecords): readonly KnownPerson[]
@@ -240,6 +244,9 @@ const NO_PACK: PackContribution = {
   missingCategoriesToSort: () => [],
   categoryNamingWords: (kind) => {
     throw new Error(`No pack is installed, so no ${kind} record names a category.`)
+  },
+  problemInWords: () => {
+    throw new Error('No pack is installed, so no record of a pack has a problem.')
   },
   onboarding: null,
   employees: () => [],

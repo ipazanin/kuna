@@ -25,6 +25,7 @@ import type { Transaction } from '../src/apps/company/workbook/domain/workbook'
 import { browserHarness, forgetCaches, driveHarness, ruleRow, workbookGrids } from './fixtures/writeBack'
 import type { WriteBackHarness } from './fixtures/writeBack'
 import { hrDooWorkbook } from '../src/apps/company/packs/hr-doo/domain/hrDooPart'
+import { en as companyBookWords } from '../src/apps/company/workbook/application/words'
 
 const used = new Set<string>()
 
@@ -201,7 +202,9 @@ describe.each([
     await changeRules(store, { appended: { rule: 'fine', order: '300', enabled: true, description_contains: 'Y', category: 'equipment', confidence: 'rule' }, edited: [], removed: null })
 
     expect(store.state.workbook!.rules.map((rule) => rule.id)).toEqual(['merchant-model', 'fine'])
-    expect(store.state.workbook!.problems.filter((problem) => problem.tab === 'rules').map((problem) => [problem.label, problem.reason])).toEqual([['broken', 'the order "soon" is not a number']])
+    expect(store.state.workbook!.problems.filter((problem) => problem.tab === 'rules').map((problem) => [problem.label, companyBookWords.bookProblem(problem.reason)])).toEqual([
+      ['broken', 'the order "soon" is not a number'],
+    ])
   })
 
   it('lets two enabled rules share an order and tries them by id', async () => {
@@ -269,6 +272,7 @@ describe.each([
       workbook.rules,
       workbook.transactions,
       categorisationContextOf(workbook),
+      companyBookWords.bookProblem,
     )
     expect(preview.refusals).toEqual([])
     expect(preview.backtest.brokenAgreements.map((change) => change.transaction.counterparty)).toEqual(['MODEL API INC'])
