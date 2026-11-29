@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { en as bookProblemsEn } from '../src/apps/company/workbook/application/words'
 import { en } from '../src/apps/company/workbook/domain/words'
 import type { SlugProblem, SlugRefusal } from '../src/apps/company/workbook/domain/slug'
 import { moneyFromCents } from '../src/shared/money/money'
@@ -10,6 +11,7 @@ function argumentOf(name: string): unknown {
   if (['amount', 'balance', 'total', 'row'].includes(name)) return moneyFromCents(-6000)
   if (['count', 'rows'].includes(name)) return 2
   if (name === 'invoices') return ['1-3-26']
+  if (name === 'problems') return []
   if (name === 'deleted') return false
   if (name === 'problem') return { kind: 'not-a-slug', slug: 'word', noun: 'category' } satisfies SlugProblem
   if (name === 'refusal') return { kind: 'in-use', slug: 'word', deleted: false, uses: ['2 ledger rows'] } satisfies SlugRefusal
@@ -25,7 +27,7 @@ function parameterNames(sentence: (...args: never[]) => unknown): string[] {
     .filter((name) => name !== '')
 }
 
-/** Every sentence of the English words but the record labels, which quote the file's cells, each rendered with made-up arguments, by its path. */
+/** Every sentence of the words but the record labels, which quote the file's cells, each rendered with made-up arguments, by its path. */
 function sentences(words: object, path = ''): [string, string][] {
   return Object.entries(words).flatMap(([key, value]): [string, string][] => {
     const at = path === '' ? key : `${path}.${key}`
@@ -41,7 +43,7 @@ function sentences(words: object, path = ''): [string, string][] {
 
 describe("Company's English problem reasons", () => {
   it('show a day and an amount as people read them, never an ISO day or a bare amount', () => {
-    const said = sentences(en)
+    const said = sentences({ ...en, invoices: bookProblemsEn.problems.invoices, clients: bookProblemsEn.problems.clients })
 
     expect(said.length).toBeGreaterThan(30)
     expect(said.filter(([, sentence]) => /\d{4}-\d{2}-\d{2}/.test(sentence) || /(?<![€\d.,])-?\d+\.\d{2}\b/.test(sentence))).toEqual([])

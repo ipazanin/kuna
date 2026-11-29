@@ -20,7 +20,8 @@ import type { InvoiceLine } from '../../invoicing/domain/invoiceLine'
 import { registerItemOf } from '../../invoicing/domain/invoiceLines'
 import { templateProblems } from '../../invoicing/domain/invoiceTemplate'
 import type { InvoiceTemplateLine } from '../../invoicing/domain/invoiceTemplate'
-import { en as invoicingEn, lineProblemsInWords, templateProblemsInWords } from '../../invoicing/domain/words'
+import { en as invoicingEn, lineProblemsInWords, templateProblemsInWords } from '../../invoicing/application/words'
+import { words as bookWords } from '../../workbook/application/words'
 import { invoiceIdOf } from '../../workbook/domain/invoicesReading'
 import type { Invoice } from '../../workbook/domain/workbook'
 import type { CompanyBooks } from '../../workbook/domain/readWorkbook'
@@ -327,8 +328,8 @@ function clientFieldsOf(stored: StoredFields, input: Readonly<Record<string, unk
 
 /** A client as the clients editor makes one from its fields, refused for the reasons the editor gives. */
 function clientMadeOf(fields: StoredFields): ClientRecord {
-  const made = refusalOr(() => clientOfFields(fields))
-  if ('refused' in made) throw new StepRefused(made.refused)
+  const made = refusalOr<ClientRecord, CompanyBookProblem>(() => clientOfFields(fields))
+  if ('refused' in made) throw new StepRefused(bookWords.bookProblem(made.refused))
   return made.made
 }
 

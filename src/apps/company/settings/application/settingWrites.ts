@@ -14,6 +14,7 @@ import type { WriteRules } from '../../../../shared/storage/domain/writeRules'
 import { COMPANY_RETIRED_SETTING_KEYS, PERSON_PAYEES_KEY, bucketLabelsClash, companySettingChecks, heldSettingValue } from '../domain/settings'
 import type { SettingEntry } from '../domain/settings'
 import { words } from './words'
+import { words as bookWords } from '../../workbook/application/words'
 import type { CompanyBookProblem } from '../../workbook/domain/companyBookProblem'
 
 /**
@@ -45,7 +46,7 @@ export const SETTING_WRITES: WriteRules<SettingRow, CompanyBookProblem> = {
       return twice
     }
     const clash = bucketLabelsClash(recordsOf(change.after))
-    return clash !== null && bucketLabelsClash(recordsOf(change.before)) === null ? [clash] : []
+    return clash !== null && bucketLabelsClash(recordsOf(change.before)) === null ? [bookWords.bookProblem(clash)] : []
   },
 }
 

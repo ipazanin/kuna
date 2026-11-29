@@ -14,8 +14,11 @@ export const DEFAULT_INVOICE_PATTERNS: Readonly<Record<InvoicePatternTerm, strin
   mailBody: DEFAULT_MAIL_BODY,
 }
 
+/** Why invoicing cannot fill in or file by a pattern term, as Settings checks the terms. */
+export type InvoicePatternProblem = PatternProblem
+
 /** What is wrong with a pattern term, or null when invoicing can fill it in. */
-export function invoicePatternProblem(term: InvoicePatternTerm, pattern: string): PatternProblem | null {
+export function invoicePatternProblem(term: InvoicePatternTerm, pattern: string): InvoicePatternProblem | null {
   switch (term) {
     case 'numberPattern':
       return numberPatternProblem(pattern)

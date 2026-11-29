@@ -328,10 +328,10 @@ describe('readWorkbook', () => {
       ['invoices', '1-1-26', expect.any(String)],
       ['invoices', '3-1-26', expect.any(String)],
     ])
-    expect(workbook.problems.find((problem) => problem.tab === 'invoices' && problem.label === '1-1-26')?.reason).toBe(
+    expect(companyBookWords.bookProblem(workbook.problems.find((problem) => problem.tab === 'invoices' && problem.label === '1-1-26')!.reason)).toBe(
       'invoice 1-1-26 for north is listed on more than one row, so none of them counts',
     )
-    expect(workbook.problems.find((problem) => problem.tab === 'invoices' && problem.label === '3-1-26')?.reason).toMatch(/east is not on the clients tab/)
+    expect(companyBookWords.bookProblem(workbook.problems.find((problem) => problem.tab === 'invoices' && problem.label === '3-1-26')!.reason)).toMatch(/east is not on the clients tab/)
   })
 
   it('leaves out both rows of a client on two rows, and with them its invoices’ payments and its plan rows', () => {

@@ -10,7 +10,7 @@ import { mergedLine, registerItemOf, startingLines } from '../src/apps/company/i
 import { invoiceLinesOf, registerInvoiceOf, reexportedInvoice } from '../src/apps/company/invoicing/domain/registerInvoice'
 import { invoiceChangeRefusals } from '../src/apps/company/receivables/domain/invoiceGuards'
 import { en as receivablesEn } from '../src/apps/company/receivables/application/words'
-import { en as invoicingDomainEn } from '../src/apps/company/invoicing/domain/words'
+import { en as invoicingApplicationEn } from '../src/apps/company/invoicing/application/words'
 import type { PatternProblem } from '../src/apps/company/invoicing/domain/templateTokens'
 import { en as invoicingEn } from '../src/apps/company/invoicing/presentation/words'
 import { INVOICE_CODEC, readInvoices } from '../src/apps/company/workbook/domain/invoicesReading'
@@ -20,7 +20,11 @@ import { DEFAULT_MAIL_BODY, filledMail, gmailComposeUrl, mailTemplateProblem, mo
 import { DEFAULT_NUMBER_PATTERN, numberPatternProblem } from '../src/apps/company/invoicing/domain/invoiceNumber'
 import { nextYearlyNumber, numberTaken } from '../src/apps/company/documents/domain/yearlyNumber'
 import { rawInvoiceMessage } from '../src/apps/company/invoicing/infrastructure/invoiceMessage'
-import { DEFAULT_SETTINGS, changedSettings, companyVatId, parseSettings, settingsErrors, typedOib } from '../src/apps/company/settings/domain/settings'
+import { DEFAULT_SETTINGS, changedSettings, companyVatId, parseSettings, typedOib } from '../src/apps/company/settings/domain/settings'
+import { settingsErrorsInWords } from '../src/apps/company/settings/application/words'
+import { en as companyEn } from '../src/apps/company/workbook/application/words'
+import type { CompanyBookProblem } from '../src/apps/company/workbook/domain/companyBookProblem'
+import type { RecordProblem } from '../src/shared/storage/domain/recordsRead'
 import { CLIENT_RECORDS, SETTING_RECORDS } from '../src/apps/company/workbook/domain/coreKinds'
 import type { Client } from '../src/apps/company/workbook/domain/workbook'
 import { NO_CLIENT_INVOICING } from '../src/apps/company/workbook/domain/workbook'
@@ -31,8 +35,12 @@ import { civil, euros } from './fixtures/ledger'
 import { recordIdOf } from '../src/shared/storage/domain/recordId'
 import { serialFromCivilDate } from '../src/shared/calendar/civilDate'
 
+function worded(problem: RecordProblem<CompanyBookProblem>): RecordProblem<string> {
+  return { ...problem, reason: companyEn.bookProblem(problem.reason) }
+}
+
 function patternInWords(problem: PatternProblem | null): string | null {
-  return problem === null ? null : invoicingDomainEn.patternProblem(problem)
+  return problem === null ? null : invoicingApplicationEn.patternProblem(problem)
 }
 
 /** An invented register of the same shape as a real one: a first part month, one invoice a month, a bonus month, and one issued early for the next month's work. */
@@ -265,7 +273,7 @@ describe('the lines cell of the register', () => {
     expect(reading.facts).toHaveLength(1)
     expect(reading.facts[0]).not.toHaveProperty('lines')
     expect(reading.facts[0]!.amount).toBe(euros(3620))
-    expect(reading.problems.map((problem) => problem.reason)).toEqual([
+    expect(reading.problems.map((problem) => companyEn.bookProblem(problem.reason))).toEqual([
       'lines reads as blank, so a re-export starts from one line of the item at the amount. The lines add up to €3,600.00, not the amount of €3,620.00.',
     ])
   })
@@ -342,10 +350,10 @@ describe('invoice settings and client details', () => {
       filePath: DEFAULT_FILE_PATH,
       mailSubject: 'Invoice {month}',
     })
-    expect(problems).toEqual([
+    expect(problems.map(worded)).toEqual([
       { id: recordIdOf(SETTING_RECORDS, 'invoice_file_path'), label: 'invoice_file_path', reason: 'the path ends in a file name such as {yyyy}-{mm}-{client}-invoice.pdf, so the default is used' },
     ])
-    expect(settingsErrors({ ...DEFAULT_SETTINGS, invoicing: { ...DEFAULT_SETTINGS.invoicing, iban: 'HR00', oib: 'HR 1234 5678', numberPattern: '{yy}' } })).toEqual({
+    expect(settingsErrorsInWords({ ...DEFAULT_SETTINGS, invoicing: { ...DEFAULT_SETTINGS.invoicing, iban: 'HR00', oib: 'HR 1234 5678', numberPattern: '{yy}' } })).toEqual({
       iban: '"HR00" is not an IBAN',
       oib: '"12345678" is not an OIB, which is eleven digits ending in its check digit',
       numberPattern: 'the pattern needs {n}, the sequence, exactly once',
@@ -378,7 +386,7 @@ describe('invoice settings and client details', () => {
       ],
       ['up', NO_CLIENT_INVOICING],
     ])
-    expect(reading.problems).toEqual([
+    expect(reading.problems.map(worded)).toEqual([
       { id: recordIdOf(CLIENT_RECORDS, 'south'), label: 'south', reason: '"not a language tag" is not a language such as en or hr, so the mail is written in English' },
       { id: recordIdOf(CLIENT_RECORDS, 'south'), label: 'south', reason: 'reverse_charge "maybe" is neither TRUE nor FALSE, so it reads as FALSE' },
       {
@@ -414,9 +422,9 @@ describe("the company's VAT ID", () => {
     expect(settings.invoicing.oib).toBe('12345678903')
     expect(problems).toEqual([])
     expect(typedOib(' HR12345678903 ')).toBe('12345678903')
-    expect(settingsErrors({ ...DEFAULT_SETTINGS, invoicing: { ...DEFAULT_SETTINGS.invoicing, oib: 'HR 123 456 789 03' } })).toEqual({})
+    expect(settingsErrorsInWords({ ...DEFAULT_SETTINGS, invoicing: { ...DEFAULT_SETTINGS.invoicing, oib: 'HR 123 456 789 03' } })).toEqual({})
     expect(changedSettings(DEFAULT_SETTINGS, { ...DEFAULT_SETTINGS, invoicing: { ...DEFAULT_SETTINGS.invoicing, oib: 'HR 123 456 789 03' } })).toEqual([{ key: 'invoice_oib', value: '12345678903' }])
-    expect(settingsErrors({ ...DEFAULT_SETTINGS, invoicing: { ...DEFAULT_SETTINGS.invoicing, oib: '12345678901' } })).toEqual({
+    expect(settingsErrorsInWords({ ...DEFAULT_SETTINGS, invoicing: { ...DEFAULT_SETTINGS.invoicing, oib: '12345678901' } })).toEqual({
       oib: '"12345678901" is not an OIB, which is eleven digits ending in its check digit',
     })
   })

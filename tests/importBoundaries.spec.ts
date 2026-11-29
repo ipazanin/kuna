@@ -229,8 +229,8 @@ const COMPANY_CATEGORY_WRITES = 'src/apps/company/categories/application/categor
 /** The one file that holds the write rules of Company's clients. */
 const COMPANY_CLIENT_WRITES = 'src/apps/company/invoicing/application/clientWrites.ts'
 
-/** The invoicing files Company's settings check the invoice terms through. */
-const COMPANY_INVOICE_TERMS = ['src/apps/company/invoicing/domain/invoiceTerms.ts', 'src/apps/company/invoicing/domain/words.ts']
+/** The invoicing file Company's settings check the invoice terms through. */
+const COMPANY_INVOICE_TERMS = 'src/apps/company/invoicing/domain/invoiceTerms.ts'
 
 /** The one file of Company's chat operations that plans a step through the category writes. */
 const COMPANY_CATEGORY_OPERATIONS = 'src/apps/company/assistant/operations/categoryOperations.ts'
@@ -494,12 +494,11 @@ describe('import boundaries', () => {
     expect(kept.filter((entry) => !oneApp.some(([name]) => name.startsWith(entry))).map((entry) => `${entry} is called by two apps now, so it leaves the list`)).toEqual([])
   })
 
-  it("keeps Company's settings off its categories, which read the settings, and off invoicing but for the invoice terms' checks and their words", () => {
+  it("keeps Company's settings off its categories, which read the settings, and off invoicing but for the invoice terms' checks", () => {
     expect(broken((entry) => !entry.from.startsWith('src/apps/company/settings/') || entry.target === null || !entry.target.startsWith('src/apps/company/categories/'))).toEqual([])
     expect(
       broken(
-        (entry) =>
-          !entry.from.startsWith('src/apps/company/settings/') || entry.target === null || !entry.target.startsWith('src/apps/company/invoicing/') || COMPANY_INVOICE_TERMS.includes(entry.target),
+        (entry) => !entry.from.startsWith('src/apps/company/settings/') || entry.target === null || !entry.target.startsWith('src/apps/company/invoicing/') || entry.target === COMPANY_INVOICE_TERMS,
       ),
     ).toEqual([])
   })

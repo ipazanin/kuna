@@ -2,7 +2,7 @@ import { formatMoney } from '../../../../shared/money/moneyFormat'
 import { moneyFromAmount } from '../../../../shared/money/money'
 import { language } from '../../../../shared/text/language'
 import type { Translation } from '../../../../shared/text/translation'
-import { en as invoicingEn, hr as invoicingHr, lineProblemsInWords } from '../../invoicing/domain/words'
+import { en as invoicingEn, hr as invoicingHr, lineProblemsInWords } from '../../invoicing/application/words'
 import type { InvoiceRefusal } from '../domain/invoiceGuards'
 
 // Croatian addresses the reader as vi, written lowercase inside a sentence. Buttons take the short imperative: Spremi, Poništi, Obriši.

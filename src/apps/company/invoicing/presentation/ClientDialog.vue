@@ -25,7 +25,6 @@ import { openRowsFor, templatedLines } from '../domain/invoiceLines'
 import { monthInLanguage } from '../domain/invoiceMail'
 import { templateOfText, templateProblems } from '../domain/invoiceTemplate'
 import type { InvoiceTemplateLine } from '../domain/invoiceTemplate'
-import { words as domainWords } from '../domain/words'
 import ClientLinesField from './ClientLinesField.vue'
 import { words } from './words'
 import { useTried } from '../../../../shared/ui/useTried'
@@ -107,7 +106,7 @@ const errors = computed(() => ({
   client: texts.value.client.trim() === '' ? words.clientDialog.needsName : refusalOf('client'),
   iban: ibanListOf(ibans.value.join(', ')).length === 0 ? words.clientDialog.needsIban : refusalOf('iban'),
   lines: lines.value.map((_, index) => {
-    const found = lineProblems.value.filter((problem) => problem.line === index).map((problem) => domainWords.templateProblem(problem))
+    const found = lineProblems.value.filter((problem) => problem.line === index).map((problem) => writeWords.templateProblem(problem))
     return found.length === 0 ? null : capitalised(found.join(', '))
   }),
 }))

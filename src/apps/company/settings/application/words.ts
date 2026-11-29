@@ -5,8 +5,12 @@ import { withFullStop } from '../../../../shared/text/withFullStop'
 import { plural } from '../../../../shared/text/translation'
 import type { EnglishForms, Translation } from '../../../../shared/text/translation'
 import type { SlugRefusal } from '../../workbook/domain/slug'
+import { words as bookProblemWords } from '../../workbook/application/words'
 import { en as bookEn, hr as bookHr } from '../../workbook/domain/words'
 import type { AccountRefusal } from '../domain/accountGuards'
+import { settingsErrors } from '../domain/settings'
+import type { Settings, SettingsField } from '../domain/settings'
+import type { SettingProblem } from '../domain/settingProblem'
 
 // Croatian addresses the reader as vi, written lowercase inside a sentence. Buttons take the short imperative: Spremi, Poništi, Obriši.
 
@@ -82,3 +86,12 @@ export const hr: Translation<typeof en> = {
 }
 
 export const words = language === 'hr' ? hr : en
+
+/** What is wrong with settings typed in the app, by field, in the screen's words. */
+export function settingsErrorsInWords(settings: Settings): Partial<Record<SettingsField, string>> {
+  const worded: Partial<Record<SettingsField, string>> = {}
+  for (const [field, problem] of Object.entries(settingsErrors(settings)) as [SettingsField, SettingProblem][]) {
+    worded[field] = bookProblemWords.bookProblem(problem)
+  }
+  return worded
+}

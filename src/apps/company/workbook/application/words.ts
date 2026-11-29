@@ -7,9 +7,14 @@ import { language } from '../../../../shared/text/language'
 import type { Language } from '../../../../shared/text/language'
 import { plural } from '../../../../shared/text/translation'
 import type { EnglishForms, Translation } from '../../../../shared/text/translation'
+import { en as invoicingEn, hr as invoicingHr, lineProblemsInWords, templateProblemsInWords } from '../../invoicing/application/words'
+import type { RegisterLinesProblem } from '../../invoicing/domain/invoiceLine'
+import type { TemplateProblem } from '../../invoicing/domain/invoiceTemplate'
 import { installedPack } from '../../packs/packContribution'
+import { en as mailEn, hr as mailHr } from '../../../../shared/mail/domain/words'
+import type { SettingProblem } from '../../settings/domain/settingProblem'
 import { en as settingsEn, hr as settingsHr } from '../../settings/domain/words'
-import type { CompanyBookProblem, NamedRow, PartsProblem } from '../domain/companyBookProblem'
+import type { CompanyBookProblem, NamedRow, PartsProblem, SettingRefusal } from '../domain/companyBookProblem'
 
 // Croatian addresses the reader as vi, written lowercase inside a sentence. A ledger row on screen is stavka and a row of a tab in the file redak.
 // A field keeps its name as the file stores it, such as owner_share. The ledger's shared keys and unchained balances have English words only.
@@ -57,6 +62,61 @@ function partsProblemIn(said: ProblemWords, problem: PartsProblem): string {
     case 'no-category-beside':
       return said.noCategoryBeside(problem.part)
   }
+}
+
+function settingProblemIn(said: ProblemWords, problem: SettingProblem): string {
+  switch (problem.kind) {
+    case 'setting-not-a-version':
+      return said.settings.notAVersion(problem.value)
+    case 'setting-newer-version':
+      return said.settings.newerVersion(problem.version, problem.read)
+    case 'setting-not-a-flag':
+      return said.settings.notAFlag(problem.value)
+    case 'setting-not-a-day':
+      return said.settings.notADay(problem.value)
+    case 'setting-currency':
+      return said.settings.currencyFault(problem.fault)
+    case 'setting-unknown-locale':
+      return said.settings.unknownLocale(problem.locale)
+    case 'setting-not-a-locale':
+      return said.settings.notALocale(problem.locale)
+    case 'setting-label-blank':
+      return said.settings.labelBlank
+    case 'setting-label-too-long':
+      return said.settings.labelTooLong(problem.most)
+    case 'setting-label-reserved':
+      return said.settings.labelReserved(problem.label)
+    case 'setting-label-taken':
+      return said.settings.labelTaken(said.bucketLabels[problem.bucket])
+    case 'setting-labels-clash':
+      return said.settings.labelsClash(problem.taken, problem.bucket, problem.label)
+    case 'setting-not-ibans':
+      return said.settings.notIbans(problem.ibans)
+    case 'setting-review-label-format':
+      return said.settings.reviewLabelFormat
+    case 'setting-review-label-taken':
+      return said.settings.reviewLabelTaken(problem.label)
+    case 'setting-name-the-subject':
+      return said.settings.nameTheSubject
+    case 'setting-mail-search':
+      return said.searchFault(problem.fault)
+    case 'setting-amount-above-zero':
+      return said.terms.amountAboveZero
+    case 'setting-item-too-long':
+      return said.terms.itemTooLong(problem.most)
+    case 'setting-name-the-item':
+      return said.terms.nameTheItem
+    case 'setting-not-an-iban':
+      return said.terms.notAnIban(problem.text)
+    case 'setting-not-an-oib':
+      return said.terms.notAnOib(problem.text)
+    case 'setting-invoice-pattern':
+      return said.patternProblem(problem.problem)
+  }
+}
+
+function settingRefusalIn(said: ProblemWords, saidIn: Language, problem: SettingRefusal): string {
+  return problem.kind === 'pack' ? installedPack().problemInWords(problem.problem, saidIn) : settingProblemIn(said, problem)
 }
 
 /** A problem the Company file's reading finds, in one language's words, with a pack's problem in the pack's words. */
@@ -107,7 +167,7 @@ function companyBookProblemIn(said: ProblemWords, saidIn: Language, problem: Com
     case 'mail-without-start':
       return said.mailWithoutStart
     case 'account-currency':
-      return said.currencyFault(problem.fault)
+      return said.settings.currencyFault(problem.fault)
     case 'other-currency':
       return said.otherCurrency(problem.account, problem.currency, problem.workbook)
     case 'account-named-twice':
@@ -122,6 +182,36 @@ function companyBookProblemIn(said: ProblemWords, saidIn: Language, problem: Com
       return said.noClient
     case 'client-not-on-tab':
       return said.clientNotOnTab(problem.client)
+    case 'invoice-no-number':
+      return said.invoices.noNumber
+    case 'invoice-amount-not-a-number':
+      return said.invoices.notANumber(problem.text)
+    case 'invoice-issued-not-a-date':
+      return said.invoices.issuedNotADate(problem.text)
+    case 'invoice-due-not-a-date':
+      return said.invoices.dueNotADate(problem.text)
+    case 'invoice-listed-twice':
+      return said.invoices.listedTwice(problem.number, problem.client)
+    case 'invoice-client-missing':
+      return said.invoices.clientMissing(problem.client, problem.number)
+    case 'invoice-period-unread':
+      return said.invoices.periodUnread(companyBookProblemIn(said, saidIn, problem.problem))
+    case 'invoice-bad-lines':
+      return said.invoices.badLines(problem.problems)
+    case 'client-no-name':
+      return said.clients.noName
+    case 'client-no-iban':
+      return said.clients.noIban
+    case 'client-unknown-language':
+      return said.clients.unknownLanguage(problem.tag)
+    case 'client-reverse-charge':
+      return said.clients.reverseCharge(problem.text)
+    case 'client-bad-lines':
+      return said.clients.badLines(problem.problems)
+    case 'client-on-several-rows':
+      return said.clients.onSeveralRows(problem.client, problem.rows)
+    case 'client-shared-iban':
+      return said.clients.sharedIban(problem.iban)
     case 'rule-unknown-columns':
       return said.rules.unknownColumns(problem.columns.map((column) => `"${column}"`).join(', '))
     case 'rule-no-id':
@@ -152,8 +242,41 @@ function companyBookProblemIn(said: ProblemWords, saidIn: Language, problem: Com
       return said.rules.noLabel(problem.label)
     case 'rule-no-labels-before-items':
       return said.rules.noLabelsBeforeItems
+    case 'setting-not-a-version':
+    case 'setting-newer-version':
+    case 'setting-not-a-flag':
+    case 'setting-not-a-day':
+    case 'setting-currency':
+    case 'setting-unknown-locale':
+    case 'setting-not-a-locale':
+    case 'setting-label-blank':
+    case 'setting-label-too-long':
+    case 'setting-label-reserved':
+    case 'setting-label-taken':
+    case 'setting-labels-clash':
+    case 'setting-not-ibans':
+    case 'setting-review-label-format':
+    case 'setting-review-label-taken':
+    case 'setting-name-the-subject':
+    case 'setting-mail-search':
+    case 'setting-amount-above-zero':
+    case 'setting-item-too-long':
+    case 'setting-name-the-item':
+    case 'setting-not-an-iban':
+    case 'setting-not-an-oib':
+    case 'setting-invoice-pattern':
     case 'pack':
-      return installedPack().problemInWords(problem.problem, saidIn)
+      return settingRefusalIn(said, saidIn, problem)
+    case 'setting-set-twice':
+      return said.settings.setTwice
+    case 'setting-default-used':
+      return said.settings.defaultUsed(settingRefusalIn(said, saidIn, problem.problem))
+    case 'setting-no-key':
+      return said.settings.noKey
+    case 'setting-unknown-key':
+      return said.settings.unknownKey
+    case 'setting-labels-reset':
+      return said.settings.labelsReset(settingProblemIn(said, problem.clash))
   }
 }
 
@@ -194,7 +317,11 @@ export const en = {
     noInvoice: (invoice: string) => `the invoices tab holds no invoice ${invoice}, so this item pays none`,
     noLabel: (label: string) => `the labels tab holds no label ${label}, so this item carries none`,
     noAccountName: 'no account name',
-    currencyFault: settingsEn.settings.currencyFault,
+    settings: settingsEn.settings,
+    terms: settingsEn.terms,
+    bucketLabels: settingsEn.bucketLabels,
+    searchFault: mailEn.searchFault,
+    patternProblem: invoicingEn.patternProblem,
     otherCurrency: (slug: string, currency: string, workbook: string) => `${slug} is in ${currency} but the workbook counts in ${workbook}, so its amounts read as ${workbook}`,
     namedTwice: (slug: string) => `${slug} is named on more than one row, so none of them counts`,
     mailWithoutStart: "rows_from mail needs starts_on, the first day the bank's statements bring rows of",
@@ -206,6 +333,27 @@ export const en = {
     noItem: 'no item',
     noClient: 'no client',
     clientNotOnTab: (client: string) => `"${client}" is not on the clients tab`,
+    invoices: {
+      noNumber: 'no invoice number',
+      notANumber: (amount: string) => `the amount "${amount}" is not a number`,
+      issuedNotADate: (issued: string) => `the issue date "${issued}" is not a date cell`,
+      dueNotADate: (due: string) => `the due date "${due}" is not a date cell`,
+      listedTwice: (number: string, client: string) => `invoice ${number} for ${client} is listed on more than one row, so none of them counts`,
+      clientMissing: (client: string, number: string) => `${client} is not on the clients tab, so no payment can be matched to invoice ${number}`,
+      periodUnread: (refused: string) => `${refused}, so the issue date stands for the delivery period`,
+      badLines: (problems: readonly RegisterLinesProblem[]) =>
+        `lines reads as blank, so a re-export starts from one line of the item at the amount. ${lineProblemsInWords(problems, invoicingEn).join(' ')}`,
+    },
+    clients: {
+      noName: 'no client name',
+      noIban: 'no IBAN',
+      unknownLanguage: (tag: string) => `"${tag}" is not a language such as en or hr, so the mail is written in English`,
+      reverseCharge: (text: string) => `reverse_charge "${text}" is neither TRUE nor FALSE, so it reads as FALSE`,
+      onSeveralRows: (slug: string, rows: number) => `${slug} is on ${rows} rows, so none of them counts. Put all its IBANs in the first row, separated by commas, and delete the others`,
+      sharedIban: (iban: string) => `${iban} is on another client too, so a payment from it counts for neither`,
+      badLines: (problems: readonly TemplateProblem[]) =>
+        `invoice_lines reads as blank, so each open plan row makes a line of the invoice. ${capitalised(templateProblemsInWords(problems, invoicingEn).join(', '))}`,
+    },
     rules: {
       unknownColumns: (columns: string) => `${columns} is not a column a rule can test`,
       noId: 'a row without a rule id',
@@ -266,7 +414,11 @@ export const hr: Translation<typeof en> = {
     noInvoice: (invoice) => `u kartici invoices nema računa ${invoice}, pa ovaj dio ne plaća nijedan račun`,
     noLabel: (label) => `u kartici labels nema oznake ${label}, pa ovaj dio ne nosi nijednu`,
     noAccountName: 'polje account je prazno',
-    currencyFault: settingsHr.settings.currencyFault,
+    settings: settingsHr.settings,
+    terms: settingsHr.terms,
+    bucketLabels: settingsHr.bucketLabels,
+    searchFault: mailHr.searchFault,
+    patternProblem: invoicingHr.patternProblem,
     otherCurrency: (slug, currency, workbook) => `„${slug}” je u valuti ${currency}, a datoteka broji u valuti ${workbook}, pa se njegovi iznosi čitaju kao ${workbook}`,
     namedTwice: (slug) => `„${slug}” je naveden u više redaka, pa se nijedan ne broji`,
     mailWithoutStart: 'rows_from mail traži starts_on, prvi dan od kojega izvodi banke donose retke',
@@ -278,6 +430,26 @@ export const hr: Translation<typeof en> = {
     noItem: 'polje item je prazno',
     noClient: 'polje client je prazno',
     clientNotOnTab: (client) => `„${client}” nije u popisu klijenata`,
+    invoices: {
+      noNumber: 'polje number je prazno',
+      notANumber: (amount) => `iznos „${amount}” nije broj`,
+      issuedNotADate: (issued) => `datum izdavanja „${issued}” nije ćelija s datumom`,
+      dueNotADate: (due) => `dospijeće „${due}” nije ćelija s datumom`,
+      listedTwice: (number, client) => `račun ${number} za „${client}” naveden je u više redaka, pa se nijedan ne broji`,
+      clientMissing: (client, number) => `„${client}” nije u popisu klijenata, pa se s računom ${number} ne može povezati nijedna uplata`,
+      periodUnread: (refused) => `${refused}, pa datum izdavanja vrijedi i za razdoblje isporuke`,
+      badLines: (problems) => `lines se čita kao prazno, pa ponovni izvoz počinje od jedne stavke s opisom iz polja item i ukupnim iznosom. ${lineProblemsInWords(problems, invoicingHr).join(' ')}`,
+    },
+    clients: {
+      noName: 'polje client je prazno',
+      noIban: 'polje iban je prazno',
+      unknownLanguage: (tag) => `„${tag}” nije jezik poput „en” ili „hr”, pa se poruka piše na engleskom`,
+      reverseCharge: (text) => `reverse_charge „${text}” nije ni TRUE ni FALSE, pa se čita kao FALSE`,
+      onSeveralRows: (slug, rows) =>
+        `„${slug}” je u ${rows} ${plural({ one: 'retku', few: 'retka', other: 'redaka' }, rows)}, pa se nijedan ne broji. Sve njegove IBAN-ove upišite u prvi redak, odvojene zarezima, a ostale retke obrišite`,
+      sharedIban: (iban) => `${iban} je i kod drugog klijenta, pa se uplata s njega ne broji ni za jednog`,
+      badLines: (problems) => `invoice_lines se čita kao prazno, pa svaki otvoreni redak plana daje jednu stavku računa. ${capitalised(templateProblemsInWords(problems, invoicingHr).join(', '))}`,
+    },
     rules: {
       unknownColumns: (columns) => `${columns}: nije stupac koji pravilo može provjeravati`,
       noId: 'redak bez oznake pravila',

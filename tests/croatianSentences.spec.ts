@@ -512,9 +512,12 @@ describe('settings and onboarding in Croatian', () => {
   })
 
   it('refuses a bucket label that names a derived line in Croatian', async () => {
-    const { DEFAULT_SETTINGS, settingsErrors } = await inCroatian(() => import('../src/apps/company/settings/domain/settings'))
+    const { DEFAULT_SETTINGS, settingsErrorsInWords } = await inCroatian(async () => ({
+      ...(await import('../src/apps/company/settings/domain/settings')),
+      ...(await import('../src/apps/company/settings/application/words')),
+    }))
 
-    expect(settingsErrors({ ...DEFAULT_SETTINGS, bucketLabels: { ...DEFAULT_SETTINGS.bucketLabels, neutral: 'Neto' } }).neutral).toBe('„Neto” već je naziv drugog retka')
+    expect(settingsErrorsInWords({ ...DEFAULT_SETTINGS, bucketLabels: { ...DEFAULT_SETTINGS.bucketLabels, neutral: 'Neto' } }).neutral).toBe('„Neto” već je naziv drugog retka')
   })
 
   it('lists the costs with the Croatian conjunction', async () => {

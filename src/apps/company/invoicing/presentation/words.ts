@@ -4,8 +4,6 @@ import { en as settingsDomainEn, hr as settingsDomainHr } from '../../settings/d
 import { language } from '../../../../shared/text/language'
 import { listInWords } from '../../../../shared/text/listInWords'
 import type { InvoiceProblem } from '../domain/invoiceDocument'
-import type { LineProblem } from '../domain/invoiceLine'
-import { en as domainEn, hr as domainHr } from '../domain/words'
 import { plural } from '../../../../shared/text/translation'
 import type { EnglishForms, Translation } from '../../../../shared/text/translation'
 
@@ -172,17 +170,6 @@ export const en = {
     remove: (line: number) => `Remove line ${line}`,
     add: 'Add a line',
     total: 'Total',
-    /** What is wrong with one line of an invoice, said under that line. */
-    problem: (problem: Exclude<LineProblem, { kind: 'no-lines' }>): string => {
-      switch (problem.kind) {
-        case 'blank-text':
-          return 'the line needs a description'
-        case 'not-above-zero':
-          return 'the amount must be above zero'
-        case 'separator':
-          return domainEn.templateProblem(problem)
-      }
-    },
   },
   run: {
     /** What the invoice terms lack, each as the sentence of missing details lists it. */
@@ -422,16 +409,6 @@ export const hr: Translation<typeof en> = {
     remove: (line) => `Ukloni stavku ${line}`,
     add: 'Dodaj stavku',
     total: 'Ukupno',
-    problem: (problem) => {
-      switch (problem.kind) {
-        case 'blank-text':
-          return 'stavka mora imati opis'
-        case 'not-above-zero':
-          return 'iznos mora biti veći od nule'
-        case 'separator':
-          return domainHr.templateProblem(problem)
-      }
-    },
   },
   run: {
     issuer: {

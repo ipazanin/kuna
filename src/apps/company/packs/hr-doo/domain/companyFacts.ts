@@ -56,7 +56,7 @@ export const COMPANY_FACT_SETTINGS: PackSettings<CompanyFacts> = {
       valueOf: (facts) => facts.companyRegistered ?? '',
       apply: (facts, value) => {
         const registered = parseCivilDate(value.trim())
-        return registered === null ? words.facts.notADay(value) : withFacts(facts, { companyRegistered: registered })
+        return registered === null ? { refused: words.facts.notADay(value) } : { values: withFacts(facts, { companyRegistered: registered }) }
       },
     },
     {
@@ -67,7 +67,7 @@ export const COMPANY_FACT_SETTINGS: PackSettings<CompanyFacts> = {
       valueOf: (facts) => facts.citReturn,
       apply: (facts, value) => {
         const citReturn = value.trim().toLowerCase()
-        return isOneOf(citReturn, CIT_RETURNS) ? withFacts(facts, { citReturn }) : words.facts.neither(citReturn, CIT_RETURNS)
+        return isOneOf(citReturn, CIT_RETURNS) ? { values: withFacts(facts, { citReturn }) } : { refused: words.facts.neither(citReturn, CIT_RETURNS) }
       },
     },
     {
@@ -78,7 +78,7 @@ export const COMPANY_FACT_SETTINGS: PackSettings<CompanyFacts> = {
       valueOf: (facts) => facts.vatPrinciple,
       apply: (facts, value) => {
         const vatPrinciple = value.trim().toLowerCase()
-        return isOneOf(vatPrinciple, VAT_PRINCIPLES) ? withFacts(facts, { vatPrinciple }) : words.facts.neither(vatPrinciple, VAT_PRINCIPLES)
+        return isOneOf(vatPrinciple, VAT_PRINCIPLES) ? { values: withFacts(facts, { vatPrinciple }) } : { refused: words.facts.neither(vatPrinciple, VAT_PRINCIPLES) }
       },
     },
     {
@@ -89,7 +89,7 @@ export const COMPANY_FACT_SETTINGS: PackSettings<CompanyFacts> = {
       valueOf: (facts) => flagText(facts.depreciationDoubled),
       apply: (facts, value) => {
         const doubled = booleanOf(value)
-        return doubled === null ? settingsWords.settings.notAFlag(value) : withFacts(facts, { depreciationDoubled: doubled })
+        return doubled === null ? { refused: settingsWords.settings.notAFlag(value) } : { values: withFacts(facts, { depreciationDoubled: doubled }) }
       },
     },
     {
@@ -100,7 +100,7 @@ export const COMPANY_FACT_SETTINGS: PackSettings<CompanyFacts> = {
       valueOf: (facts) => `${writtenPercent(facts.ownerLoanInterest)}%`,
       apply: (facts, value) => {
         const rate = rateOf(value)
-        return typeof rate === 'string' ? rate : withFacts(facts, { ownerLoanInterest: rate })
+        return typeof rate === 'string' ? { refused: rate } : { values: withFacts(facts, { ownerLoanInterest: rate }) }
       },
     },
   ],

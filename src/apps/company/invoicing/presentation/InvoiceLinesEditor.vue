@@ -11,7 +11,7 @@ import { capitalised } from '../../../../shared/text/capitalised'
 import { planItemsOf } from '../../billingPlan/domain/planItems'
 import { useWorkbook } from '../../workbook/application/workbookStore'
 import type { LineProblem } from '../domain/invoiceLine'
-import { lineProblemsInWords } from '../domain/words'
+import { lineProblemsInWords, words as invoicingWords } from '../application/words'
 import { blankLine } from './lineDrafts'
 import type { LineDraft } from './lineDrafts'
 import PlanItemsSelect from './PlanItemsSelect.vue'
@@ -51,11 +51,16 @@ const planItems = computed(() => planItemsOf(store.state.workbook?.billingPlan ?
 const linesItems = computed(() => lines.value.flatMap((line) => line.items))
 const lineErrors = computed(() =>
   lines.value.map((_, index) => {
-    const found = props.problems.flatMap((problem) => (problem.kind !== 'no-lines' && problem.line === index ? [words.lines.problem(problem)] : []))
+    const found = props.problems.flatMap((problem) => (problem.kind !== 'no-lines' && problem.line === index ? [invoicingWords.lineProblem(problem)] : []))
     return found.length === 0 ? null : capitalised(found.join(', '))
   }),
 )
-const listError = computed(() => lineProblemsInWords(props.problems.filter((problem) => problem.kind === 'no-lines')).join(' '))
+const listError = computed(() =>
+  lineProblemsInWords(
+    props.problems.filter((problem) => problem.kind === 'no-lines'),
+    invoicingWords,
+  ).join(' '),
+)
 
 const intro = computed(() => {
   if (!props.planned) return words.lines.introTyped

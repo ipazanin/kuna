@@ -4,6 +4,7 @@ import type { CompanyCard, CompanyOperationSet } from './companyCard'
 import { words } from './words'
 import { installedPack } from '../../packs/packContribution'
 import { removeSettings, setSettings } from '../../settings/application/settingWrites'
+import { settingsErrorsInWords } from '../../settings/application/words'
 import {
   CLIENT_PAYMENTS_PLACED_KEY,
   STATEMENTS_MAIL_READ_TO_KEY,
@@ -13,10 +14,10 @@ import {
   booleanOf,
   TRIP_FOLDER_KEY,
   readSettingsTab,
-  settingsErrors,
   unreadSettingKeys,
 } from '../../settings/domain/settings'
 import { SETTING_RECORDS } from '../../workbook/domain/coreKinds'
+import { words as bookWords } from '../../workbook/application/words'
 import type { WorkbookRecords } from '../../workbook/domain/readWorkbook'
 import type { AssistantOperation, ProposalStep } from '../../../../shared/app/assistantOperations'
 import { TEXT, inputOf } from '../../../../shared/app/operationInput'
@@ -95,14 +96,14 @@ function savedValue(card: CompanyCard, key: string, value: string): string {
   const core = SETTING_DEFINITIONS.find((definition) => definition.key === key)
   if (core !== undefined) {
     const applied = core.apply(settings, value)
-    if (typeof applied === 'string') throw new StepRefused(`${key}: ${applied}`)
-    return core.valueOf(applied)
+    if ('refused' in applied) throw new StepRefused(`${key}: ${bookWords.bookProblem(applied.refused)}`)
+    return core.valueOf(applied.values)
   }
   const pack = installedPack().workbook?.settings.definitions.find((definition) => definition.key === key)
   if (pack === undefined || packValues === null) throw new StepRefused('Only a person sets that key, on its own screen.')
   const applied = pack.apply(packValues, value)
-  if (typeof applied === 'string') throw new StepRefused(`${key}: ${applied}`)
-  return pack.valueOf(applied)
+  if ('refused' in applied) throw new StepRefused(`${key}: ${bookWords.bookProblem({ kind: 'pack', problem: applied.refused })}`)
+  return pack.valueOf(applied.values)
 }
 
 /** Sets a key as Settings, General and the invoicing terms form do, each value checked as the form checks it. Blank clears it. */
@@ -119,8 +120,8 @@ function setSetting(card: CompanyCard, step: ProposalStep): void {
 
 /** Refuses the card when its settings together break a rule the settings forms keep across fields, such as an amount with no item, unless the books broke it already. */
 function refuseWhatTheFormsRefuse(card: CompanyCard): void {
-  const before = settingsErrors(settingsIn(card.books.records).settings)
-  const introduced = Object.entries(settingsErrors(settingsIn(card.records()).settings)).filter(([field, problem]) => before[field as keyof typeof before] !== problem)
+  const before = settingsErrorsInWords(settingsIn(card.books.records).settings)
+  const introduced = Object.entries(settingsErrorsInWords(settingsIn(card.records()).settings)).filter(([field, problem]) => before[field as keyof typeof before] !== problem)
   if (introduced.length > 0) throw new StepRefused(introduced.map(([, problem]) => problem).join(' '))
 }
 

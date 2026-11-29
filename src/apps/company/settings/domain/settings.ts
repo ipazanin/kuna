@@ -19,15 +19,14 @@ import { sharedKeys } from '../../../../shared/storage/domain/sharedKeys'
 import { ANY_VALUE, settingCodec } from '../../../../shared/storage/domain/settingRows'
 import type { SettingChecks, SettingRow, SettingValueCheck } from '../../../../shared/storage/domain/settingRows'
 import { DEFAULT_INVOICE_PATTERNS, invoicePatternProblem } from '../../invoicing/domain/invoiceTerms'
-import { words as invoicingWords } from '../../invoicing/domain/words'
 import { mailAddressesFault, mailAddressesOf, mailPhraseFault } from '../../../../shared/mail/domain/mailSource'
 import type { MailSearchFault } from '../../../../shared/mail/domain/mailSource'
-import { words as mailWords } from '../../../../shared/mail/domain/words'
 import { words as recordWords } from '../../../../shared/storage/domain/words'
 import { personPayeesOf } from '../../../../shared/privacy/domain/personPayees'
 import { personPayeesText } from './personPayeesSetting'
 import { words } from './words'
-import type { CompanyBookProblem } from '../../workbook/domain/companyBookProblem'
+import type { CompanyBookProblem, SettingRefusal } from '../../workbook/domain/companyBookProblem'
+import type { LabelsClash, SettingProblem } from './settingProblem'
 
 /** The workbook format this app writes. A higher number comes from a newer app. */
 export const TEMPLATE_VERSION = 1
@@ -220,11 +219,19 @@ export interface SettingEntry {
 
 type BucketLabelKey = `label_${string}`
 
+/** The values with a setting's value applied, or why the value cannot be used. */
+export type SettingApplied<Values, Problem = SettingProblem> = { readonly values: Values } | { readonly refused: Problem }
+
+/** The values `values` makes, unless there is a problem. */
+function appliedUnless<Values>(problem: SettingProblem | null, values: () => Values): SettingApplied<Values> {
+  return problem === null ? { values: values() } : { refused: problem }
+}
+
 /**
  * One key of the settings, and how its value reads into the values it sets and back. The value is
  * text of the key's type: a day as `yyyy-mm-dd`, a number as decimal text, a flag as TRUE or FALSE.
  */
-export interface SettingDefinition<Values> {
+export interface SettingDefinition<Values, Problem = SettingProblem> {
   readonly key: string
   /** What its screen calls it, in the language of the app, which names it in a change and in any sentence. */
   readonly label: string
@@ -232,13 +239,13 @@ export interface SettingDefinition<Values> {
   readonly note: string
   readonly type: SettingType
   valueOf(values: Values): string
-  /** The values with this key applied, or the reason the value cannot be used. */
-  apply(values: Values, value: string): Values | string
+  /** The values with this key applied, or the problem the value has. */
+  apply(values: Values, value: string): SettingApplied<Values, Problem>
 }
 
-/** The settings keys a pack reads, with the values they hold when blank, which core leaves to the pack. */
+/** The settings keys a pack reads, with the values they hold when blank, which core leaves to the pack. A value's problem is the pack's own, which only the pack words. */
 export interface PackSettings<Values> {
-  readonly definitions: readonly SettingDefinition<Values>[]
+  readonly definitions: readonly SettingDefinition<Values, unknown>[]
   readonly defaults: Values
   /** Keys the pack no longer reads that older books may still hold. They read silently, and a save leaves their rows alone. */
   readonly retired: readonly string[]
@@ -261,8 +268,7 @@ const BUCKET_LABEL_DEFINITIONS: readonly SettingDefinition<Settings>[] = BUCKETS
   valueOf: (settings) => (settings.bucketLabels[bucket] === DEFAULT_BUCKET_LABELS[bucket] ? STORED_BUCKET_LABELS[bucket] : settings.bucketLabels[bucket]),
   apply: (settings, value) => {
     const label = value.trim() === STORED_BUCKET_LABELS[bucket] ? DEFAULT_BUCKET_LABELS[bucket] : value.trim()
-    const problem = labelProblem(label)
-    return problem ?? { ...settings, bucketLabels: { ...settings.bucketLabels, [bucket]: label } }
+    return appliedUnless(labelProblem(label), () => ({ ...settings, bucketLabels: { ...settings.bucketLabels, [bucket]: label } }))
   },
 }))
 
@@ -286,7 +292,7 @@ function billingAmountDefinition(key: string, field: BillingAmountField, note: s
     },
     apply: (settings, value) => {
       const amount = Number(value.trim())
-      return billingAmountProblem(amount) ?? withBilling(settings, { [field]: moneyFromAmount(amount) })
+      return appliedUnless(billingAmountProblem(amount), () => withBilling(settings, { [field]: moneyFromAmount(amount) }))
     },
   }
 }
@@ -303,7 +309,7 @@ function billingItemDefinition(key: string, field: BillingItemField, note: strin
     valueOf: (settings) => settings.billing[field],
     apply: (settings, value) => {
       const item = value.trim()
-      return billingItemProblem(item) ?? withBilling(settings, { [field]: item })
+      return appliedUnless(billingItemProblem(item), () => withBilling(settings, { [field]: item }))
     },
   }
 }
@@ -330,7 +336,7 @@ const BILLING_DEFINITIONS: readonly SettingDefinition<Settings>[] = [
     note: 'The client the filled rows are for, by the client name in the clients tab, such as northwind. Optional.',
     type: 'text',
     valueOf: (settings) => settings.billing.client,
-    apply: (settings, value) => withBilling(settings, { client: value.trim().toLowerCase() }),
+    apply: (settings, value) => ({ values: withBilling(settings, { client: value.trim().toLowerCase() }) }),
   },
 ]
 
@@ -356,18 +362,18 @@ function invoicingText(field: InvoicingField, typed: string): string {
 }
 
 /** What is wrong with one invoicing value, or null. Only the fields the app fills in or files by have a rule. */
-function invoicingProblem(field: InvoicingField, value: string): string | null {
+function invoicingProblem(field: InvoicingField, value: string): SettingProblem | null {
   switch (field) {
     case 'iban':
-      return value === '' || isIban(value) ? null : words.terms.notAnIban(value)
+      return value === '' || isIban(value) ? null : { kind: 'setting-not-an-iban', text: value }
     case 'oib':
-      return value === '' || isValidOib(value) ? null : words.terms.notAnOib(value)
+      return value === '' || isValidOib(value) ? null : { kind: 'setting-not-an-oib', text: value }
     case 'numberPattern':
     case 'filePath':
     case 'mailSubject':
     case 'mailBody': {
       const problem = invoicePatternProblem(field, value)
-      return problem === null ? null : invoicingWords.patternProblem(problem)
+      return problem === null ? null : { kind: 'setting-invoice-pattern', problem }
     }
     default:
       return null
@@ -383,7 +389,7 @@ function invoicingDefinition(key: string, field: InvoicingField, note: string): 
     valueOf: (settings) => invoicingText(field, settings.invoicing[field]),
     apply: (settings, typed) => {
       const text = invoicingText(field, typed)
-      return invoicingProblem(field, text) ?? { ...settings, invoicing: { ...settings.invoicing, [field]: text } }
+      return appliedUnless(invoicingProblem(field, text), () => ({ ...settings, invoicing: { ...settings.invoicing, [field]: text } }))
     },
   }
 }
@@ -451,9 +457,9 @@ export const STATEMENTS_MAIL_READ_TO_KEY = 'statements_mail_read_to'
 /** The key of the counterparties the owner flagged as people. Only a person sets it, from a row in To review. */
 export const PERSON_PAYEES_KEY = 'person_payees'
 
-/** Why Gmail cannot search for what a mail setting holds, worded, or null. */
-function searchProblem(fault: MailSearchFault | null): string | null {
-  return fault === null ? null : mailWords.searchFault(fault)
+/** Why Gmail cannot search for what a mail setting holds, or null. */
+function searchProblem(fault: MailSearchFault | null): SettingProblem | null {
+  return fault === null ? null : { kind: 'setting-mail-search', fault }
 }
 
 /** Every key the app reads, in the order the template lists them. */
@@ -467,12 +473,12 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition<Settings>[] = [
     apply: (settings, value) => {
       const version = Number(value.trim())
       if (!Number.isInteger(version) || version < 1) {
-        return words.settings.notAVersion(value)
+        return { refused: { kind: 'setting-not-a-version', value } }
       }
       if (version > TEMPLATE_VERSION) {
-        return words.settings.newerVersion(version, TEMPLATE_VERSION)
+        return { refused: { kind: 'setting-newer-version', version, read: TEMPLATE_VERSION } }
       }
-      return { ...settings, templateVersion: version }
+      return { values: { ...settings, templateVersion: version } }
     },
   },
   {
@@ -483,7 +489,7 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition<Settings>[] = [
     valueOf: (settings) => flagText(settings.clientPaymentsPlaced),
     apply: (settings, value) => {
       const placed = booleanOf(value)
-      return placed === null ? words.settings.notAFlag(value) : { ...settings, clientPaymentsPlaced: placed }
+      return placed === null ? { refused: { kind: 'setting-not-a-flag', value } } : { values: { ...settings, clientPaymentsPlaced: placed } }
     },
   },
   {
@@ -492,7 +498,7 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition<Settings>[] = [
     note: 'Shown in the app and used in the name of an exported file. Leave it blank to use the file name.',
     type: 'text',
     valueOf: (settings) => settings.companyName,
-    apply: (settings, value) => ({ ...settings, companyName: value.trim() }),
+    apply: (settings, value) => ({ values: { ...settings, companyName: value.trim() } }),
   },
   {
     key: 'currency',
@@ -502,8 +508,7 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition<Settings>[] = [
     valueOf: (settings) => settings.currency,
     apply: (settings, value) => {
       const currency = value.trim().toUpperCase()
-      const problem = currencyProblem(currency)
-      return problem ?? { ...settings, currency }
+      return appliedUnless(currencyProblem(currency), () => ({ ...settings, currency }))
     },
   },
   {
@@ -514,8 +519,7 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition<Settings>[] = [
     valueOf: (settings) => settings.numberLocale,
     apply: (settings, value) => {
       const locale = value.trim()
-      const problem = localeProblem(locale)
-      return problem ?? { ...settings, numberLocale: locale }
+      return appliedUnless(localeProblem(locale), () => ({ ...settings, numberLocale: locale }))
     },
   },
   ...BUCKET_LABEL_DEFINITIONS,
@@ -527,7 +531,7 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition<Settings>[] = [
     valueOf: (settings) => flagText(settings.ownerPayModule),
     apply: (settings, value) => {
       const enabled = booleanOf(value)
-      return enabled === null ? words.settings.notAFlag(value) : { ...settings, ownerPayModule: enabled }
+      return enabled === null ? { refused: { kind: 'setting-not-a-flag', value } } : { values: { ...settings, ownerPayModule: enabled } }
     },
   },
   {
@@ -538,8 +542,7 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition<Settings>[] = [
     valueOf: (settings) => settings.reviewLabel,
     apply: (settings, value) => {
       const label = value.trim().toLowerCase()
-      const problem = reviewLabelProblem(label)
-      return problem ?? { ...settings, reviewLabel: label }
+      return appliedUnless(reviewLabelProblem(label), () => ({ ...settings, reviewLabel: label }))
     },
   },
   {
@@ -550,8 +553,7 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition<Settings>[] = [
     valueOf: (settings) => settings.cardSettlementIbans.join(', '),
     apply: (settings, value) => {
       const ibans = ibanListOf(value)
-      const problem = ibanListProblem(ibans)
-      return problem ?? { ...settings, cardSettlementIbans: ibans }
+      return appliedUnless(ibanListProblem(ibans), () => ({ ...settings, cardSettlementIbans: ibans }))
     },
   },
   ...BILLING_DEFINITIONS,
@@ -562,7 +564,7 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition<Settings>[] = [
     note: 'The Google Drive folder travel orders are filed under, in a folder for each year, as the app’s folder picker sets it. Optional.',
     type: 'text',
     valueOf: (settings) => settings.tripFolderId,
-    apply: (settings, value) => ({ ...settings, tripFolderId: value.trim() }),
+    apply: (settings, value) => ({ values: { ...settings, tripFolderId: value.trim() } }),
   },
   {
     key: STATEMENTS_MAIL_KEY,
@@ -572,7 +574,7 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition<Settings>[] = [
     valueOf: (settings) => flagText(settings.statementsMail),
     apply: (settings, value) => {
       const on = booleanOf(value)
-      return on === null ? words.settings.notAFlag(value) : { ...settings, statementsMail: on }
+      return on === null ? { refused: { kind: 'setting-not-a-flag', value } } : { values: { ...settings, statementsMail: on } }
     },
   },
   {
@@ -584,7 +586,7 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition<Settings>[] = [
     apply: (settings, value) => {
       const trimmed = value.trim()
       const day = trimmed === '' ? null : parseCivilDate(trimmed)
-      return trimmed !== '' && day === null ? words.settings.notADay(value) : { ...settings, statementsMailReadTo: day }
+      return trimmed !== '' && day === null ? { refused: { kind: 'setting-not-a-day', value } } : { values: { ...settings, statementsMailReadTo: day } }
     },
   },
   {
@@ -595,7 +597,7 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition<Settings>[] = [
     valueOf: (settings) => settings.statementsMailFrom.join(', '),
     apply: (settings, value) => {
       const senders = mailAddressesOf(value)
-      return searchProblem(mailAddressesFault(senders)) ?? { ...settings, statementsMailFrom: senders }
+      return appliedUnless(searchProblem(mailAddressesFault(senders)), () => ({ ...settings, statementsMailFrom: senders }))
     },
   },
   {
@@ -606,7 +608,7 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition<Settings>[] = [
     valueOf: (settings) => settings.statementsMailSubject,
     apply: (settings, value) => {
       const subject = value.trim()
-      return searchProblem(mailPhraseFault('subject', subject)) ?? { ...settings, statementsMailSubject: subject }
+      return appliedUnless(searchProblem(mailPhraseFault('subject', subject)), () => ({ ...settings, statementsMailSubject: subject }))
     },
   },
   {
@@ -615,7 +617,7 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition<Settings>[] = [
     note: 'The counterparties that are people, one per line, whose names the assistant sends as aliases. A row in To review flags one. Optional.',
     type: 'text',
     valueOf: (settings) => personPayeesText(settings.personPayees),
-    apply: (settings, value) => ({ ...settings, personPayees: personPayeesOf(value) }),
+    apply: (settings, value) => ({ values: { ...settings, personPayees: personPayeesOf(value) } }),
   },
 ]
 
@@ -656,24 +658,30 @@ export function companySettingCodec(packSettings: () => PackSettings<unknown> | 
 }
 
 /**
- * The values with one row's value applied by its definition, or the problem that leaves the default.
+ * The values with one row's value applied by its definition, or the problem that leaves the default, its value's problem as `refusalOf` names it.
  * A key set on more than one row is used from none of them, since where a row sits decides nothing.
  */
-function applySettingRow<Values>(
+function applySettingRow<Values, Problem>(
   values: Values,
   row: SettingEntry,
-  definition: SettingDefinition<Values>,
+  definition: SettingDefinition<Values, Problem>,
   shared: ReadonlySet<string>,
-): { readonly values: Values; readonly problem: RecordProblem | null } {
+  refusalOf: (problem: Problem) => SettingRefusal,
+): { readonly values: Values; readonly problem: RecordProblem<CompanyBookProblem> | null } {
   const named = { id: recordIdOf(SETTING_RECORDS, definition.key), label: definition.key }
   if (shared.has(definition.key)) {
-    return { values, problem: { ...named, reason: words.settings.setTwice } }
+    return { values, problem: { ...named, reason: { kind: 'setting-set-twice' } } }
   }
   if (row.value.trim() === '') {
     return { values, problem: null }
   }
   const applied = definition.apply(values, row.value)
-  return typeof applied === 'string' ? { values, problem: { ...named, reason: words.settings.defaultUsed(applied) } } : { values: applied, problem: null }
+  return 'refused' in applied ? { values, problem: { ...named, reason: { kind: 'setting-default-used', problem: refusalOf(applied.refused) } } } : { values: applied.values, problem: null }
+}
+
+/** A pack's problem with a setting's value, which only the pack words. */
+function packRefusal(problem: unknown): SettingRefusal {
+  return { kind: 'pack', problem }
 }
 
 /**
@@ -682,31 +690,31 @@ function applySettingRow<Values>(
  * the default and is reported. A key set on more than one row takes its default. The keys a pack
  * reads or retired are left to it, so they are neither read nor reported here.
  */
-export function parseSettings(rows: readonly SettingEntry[], packKeys: ReadonlySet<string> = new Set()): { readonly settings: Settings; readonly problems: RecordProblem[] } {
+export function parseSettings(rows: readonly SettingEntry[], packKeys: ReadonlySet<string> = new Set()): { readonly settings: Settings; readonly problems: RecordProblem<CompanyBookProblem>[] } {
   const { settings, problems } = readCoreKeys(rows, packKeys)
   const clash = labelClash(settings.bucketLabels)
   if (clash === null) {
     return { settings, problems }
   }
   const key = rows.map(keyOfRow).find((candidate) => candidate.startsWith('label_')) ?? null
-  const reset = { id: key === null ? null : recordIdOf(SETTING_RECORDS, key), label: key ?? 'label_', reason: words.settings.labelsReset(clash) }
+  const reset: RecordProblem<CompanyBookProblem> = { id: key === null ? null : recordIdOf(SETTING_RECORDS, key), label: key ?? 'label_', reason: { kind: 'setting-labels-reset', clash } }
   return { settings: { ...settings, bucketLabels: DEFAULT_BUCKET_LABELS }, problems: [...problems, reset] }
 }
 
 /** Why the bucket labels the settings hold would be reset, two of them being the same, or null when each is its own. */
-export function bucketLabelsClash(rows: readonly SettingEntry[]): string | null {
+export function bucketLabelsClash(rows: readonly SettingEntry[]): LabelsClash | null {
   return labelClash(readCoreKeys(rows, new Set()).settings.bucketLabels)
 }
 
 /** Core's settings from each key's row, before the bucket labels are checked against each other. */
-function readCoreKeys(rows: readonly SettingEntry[], packKeys: ReadonlySet<string>): { readonly settings: Settings; readonly problems: RecordProblem[] } {
-  const problems: RecordProblem[] = []
+function readCoreKeys(rows: readonly SettingEntry[], packKeys: ReadonlySet<string>): { readonly settings: Settings; readonly problems: RecordProblem<CompanyBookProblem>[] } {
+  const problems: RecordProblem<CompanyBookProblem>[] = []
   const shared = sharedKeys(rows, keyOfRow)
   let settings = DEFAULT_SETTINGS
   for (const row of rows) {
     const key = keyOfRow(row)
     if (key === '') {
-      problems.push({ id: null, label: recordWords.unnamed, reason: words.settings.noKey })
+      problems.push({ id: null, label: recordWords.unnamed, reason: { kind: 'setting-no-key' } })
       continue
     }
     if (packKeys.has(key) || isRetiredSettingKey(key)) {
@@ -714,12 +722,12 @@ function readCoreKeys(rows: readonly SettingEntry[], packKeys: ReadonlySet<strin
     }
     const definition = DEFINITION_BY_KEY.get(key)
     if (definition !== undefined) {
-      const applied = applySettingRow(settings, row, definition, shared)
+      const applied = applySettingRow(settings, row, definition, shared, (problem) => problem)
       settings = applied.values
       if (applied.problem !== null) problems.push(applied.problem)
       continue
     }
-    problems.push({ id: recordIdOf(SETTING_RECORDS, key), label: key, reason: words.settings.unknownKey })
+    problems.push({ id: recordIdOf(SETTING_RECORDS, key), label: key, reason: { kind: 'setting-unknown-key' } })
   }
   return { settings, problems }
 }
@@ -738,15 +746,15 @@ export function unreadSettingKeys(rows: readonly SettingEntry[], pack: PackSetti
 }
 
 /** The values a pack's settings keys hold, read the way `parseSettings` reads core's, and what in them could not be used. */
-export function readPackSettings<Values>(rows: readonly SettingEntry[], pack: PackSettings<Values>): { readonly values: Values; readonly problems: RecordProblem[] } {
+export function readPackSettings<Values>(rows: readonly SettingEntry[], pack: PackSettings<Values>): { readonly values: Values; readonly problems: RecordProblem<CompanyBookProblem>[] } {
   const definitions = new Map(pack.definitions.map((definition) => [definition.key, definition]))
   const shared = sharedKeys(rows, keyOfRow)
-  const problems: RecordProblem[] = []
+  const problems: RecordProblem<CompanyBookProblem>[] = []
   let values = pack.defaults
   for (const row of rows) {
     const definition = definitions.get(keyOfRow(row))
     if (definition === undefined) continue
-    const applied = applySettingRow(values, row, definition, shared)
+    const applied = applySettingRow(values, row, definition, shared, packRefusal)
     values = applied.values
     if (applied.problem !== null) problems.push(applied.problem)
   }
@@ -757,7 +765,7 @@ export function readPackSettings<Values>(rows: readonly SettingEntry[], pack: Pa
 export function readSettingsTab<Values>(
   rows: readonly SettingEntry[],
   pack: PackSettings<Values> | null,
-): { readonly settings: Settings; readonly packValues: Values | null; readonly problems: RecordProblem[] } {
+): { readonly settings: Settings; readonly packValues: Values | null; readonly problems: RecordProblem<CompanyBookProblem>[] } {
   const core = parseSettings(rows, packSettingKeys(pack))
   const packRead = pack === null ? null : readPackSettings(rows, pack)
   return { settings: core.settings, packValues: packRead?.values ?? null, problems: [...core.problems, ...(packRead?.problems ?? [])] }
@@ -767,23 +775,24 @@ export function readSettingsTab<Values>(
  * The check the value of each of these keys must pass for a write to keep its row: core's and the pack's keys as they read.
  * A retired key, and one nothing reads, which the settings keep unused, take any value.
  */
-export function companySettingChecks(keys: readonly string[], pack: PackSettings<unknown> | null): SettingChecks {
+export function companySettingChecks(keys: readonly string[], pack: PackSettings<unknown> | null): SettingChecks<CompanyBookProblem> {
   return new Map(keys.map((key) => [key, settingCheckOf(key.trim().toLowerCase(), pack)]))
 }
 
-function settingCheckOf(key: string, pack: PackSettings<unknown> | null): SettingValueCheck {
+function settingCheckOf(key: string, pack: PackSettings<unknown> | null): SettingValueCheck<CompanyBookProblem> {
   const core = DEFINITION_BY_KEY.get(key)
-  if (core !== undefined) return definitionCheck(core, DEFAULT_SETTINGS)
+  if (core !== undefined) return definitionCheck(core, DEFAULT_SETTINGS, (problem) => problem)
   const packDefinition = pack?.definitions.find((definition) => definition.key === key)
-  if (pack !== null && packDefinition !== undefined) return definitionCheck(packDefinition, pack.defaults)
+  if (pack !== null && packDefinition !== undefined) return definitionCheck(packDefinition, pack.defaults, packRefusal)
   return ANY_VALUE
 }
 
 /** A blank value means the default, and any other must read by the key's definition. */
-function definitionCheck<Values>(definition: SettingDefinition<Values>, defaults: Values): SettingValueCheck {
+function definitionCheck<Values, Problem>(definition: SettingDefinition<Values, Problem>, defaults: Values, refusalOf: (problem: Problem) => SettingRefusal): SettingValueCheck<CompanyBookProblem> {
   return (value) => {
-    const applied = value.trim() === '' ? defaults : definition.apply(defaults, value)
-    return typeof applied === 'string' ? [applied] : []
+    if (value.trim() === '') return []
+    const applied = definition.apply(defaults, value)
+    return 'refused' in applied ? [refusalOf(applied.refused)] : []
   }
 }
 
@@ -830,8 +839,8 @@ export type SettingsField =
  * What is wrong with settings typed in the app, by field. The same rules as reading the tab, so a
  * workbook saved from the app always reads back without a problem.
  */
-export function settingsErrors(settings: Settings): Partial<Record<SettingsField, string>> {
-  const errors: Partial<Record<SettingsField, string>> = {}
+export function settingsErrors(settings: Settings): Partial<Record<SettingsField, SettingProblem>> {
+  const errors: Partial<Record<SettingsField, SettingProblem>> = {}
   const currency = currencyProblem(settings.currency)
   if (currency !== null) errors.currency = currency
   const locale = localeProblem(settings.numberLocale)
@@ -844,7 +853,7 @@ export function settingsErrors(settings: Settings): Partial<Record<SettingsField
   if (senders !== null) errors.statementsMailFrom = senders
   const subject = searchProblem(mailPhraseFault('subject', settings.statementsMailSubject))
   if (subject !== null) errors.statementsMailSubject = subject
-  else if (settings.statementsMailFrom.length > 0 && settings.statementsMailSubject === '') errors.statementsMailSubject = words.settings.nameTheSubject
+  else if (settings.statementsMailFrom.length > 0 && settings.statementsMailSubject === '') errors.statementsMailSubject = { kind: 'setting-name-the-subject' }
   Object.assign(errors, billingErrors(settings.billing))
   for (const [field, value] of Object.entries(settings.invoicing) as [InvoicingField, string][]) {
     const problem = invoicingProblem(field, invoicingText(field, value))
@@ -858,27 +867,27 @@ export function settingsErrors(settings: Settings): Partial<Record<SettingsField
     if (problem !== null) {
       errors[bucket] = problem
     } else if (taken !== undefined) {
-      errors[bucket] = words.settings.labelTaken(DEFAULT_BUCKET_LABELS[taken])
+      errors[bucket] = { kind: 'setting-label-taken', bucket: taken }
     }
     seen.set(label.toLowerCase(), bucket)
   }
   return errors
 }
 
-function labelProblem(label: string): string | null {
-  if (label === '') return words.settings.labelBlank
-  if (label.length > LABEL_MAX_LENGTH) return words.settings.labelTooLong(LABEL_MAX_LENGTH)
-  if (RESERVED_LABELS.includes(label.toLowerCase())) return words.settings.labelReserved(label)
+function labelProblem(label: string): SettingProblem | null {
+  if (label === '') return { kind: 'setting-label-blank' }
+  if (label.length > LABEL_MAX_LENGTH) return { kind: 'setting-label-too-long', most: LABEL_MAX_LENGTH }
+  if (RESERVED_LABELS.includes(label.toLowerCase())) return { kind: 'setting-label-reserved', label }
   return null
 }
 
-function labelClash(labels: Readonly<Record<DefinedBucket, string>>): string | null {
+function labelClash(labels: Readonly<Record<DefinedBucket, string>>): LabelsClash | null {
   const seen = new Map<string, DefinedBucket>()
   for (const bucket of BUCKETS) {
     const label = labels[bucket].toLowerCase()
     const taken = seen.get(label)
     if (taken !== undefined) {
-      return words.settings.labelsClash(taken, bucket, labels[bucket])
+      return { kind: 'setting-labels-clash', taken, bucket, label: labels[bucket] }
     }
     seen.set(label, bucket)
   }
@@ -906,10 +915,10 @@ export function currencyFault(currency: string): CurrencyFault | null {
   return null
 }
 
-/** Why a currency cannot be used, in words, or null for one that can. */
-export function currencyProblem(currency: string): string | null {
+/** Why a currency cannot be used, or null for one that can. */
+export function currencyProblem(currency: string): SettingProblem | null {
   const fault = currencyFault(currency)
-  return fault === null ? null : words.settings.currencyFault(fault)
+  return fault === null ? null : { kind: 'setting-currency', fault }
 }
 
 /** The locale amounts are written in: the setting's, or the language's while it is blank. */
@@ -922,23 +931,23 @@ export function moneyFormatOf(settings: Pick<Settings, 'currency' | 'numberLocal
   return { currency: settings.currency, locale: amountLocaleOf(settings) }
 }
 
-function localeProblem(locale: string): string | null {
+function localeProblem(locale: string): SettingProblem | null {
   if (locale === '') return null
   try {
-    return Intl.NumberFormat.supportedLocalesOf([locale]).length > 0 ? null : words.settings.unknownLocale(locale)
+    return Intl.NumberFormat.supportedLocalesOf([locale]).length > 0 ? null : { kind: 'setting-unknown-locale', locale }
   } catch {
-    return words.settings.notALocale(locale)
+    return { kind: 'setting-not-a-locale', locale }
   }
 }
 
-function ibanListProblem(ibans: readonly string[]): string | null {
+function ibanListProblem(ibans: readonly string[]): SettingProblem | null {
   const malformed = ibans.filter((iban) => !isIban(iban))
-  return malformed.length === 0 ? null : words.settings.notIbans(malformed)
+  return malformed.length === 0 ? null : { kind: 'setting-not-ibans', ibans: malformed }
 }
 
 /** An amount needs the item its rows carry, or the plan cannot tell which rows it is about. */
-function billingErrors(terms: BillingTerms): Partial<Record<BillingAmountField | BillingItemField, string>> {
-  const errors: Partial<Record<BillingAmountField | BillingItemField, string>> = {}
+function billingErrors(terms: BillingTerms): Partial<Record<BillingAmountField | BillingItemField, SettingProblem>> {
+  const errors: Partial<Record<BillingAmountField | BillingItemField, SettingProblem>> = {}
   const pairs = [
     ['monthlyAmount', 'monthlyItem'],
     ['subscriptionAmount', 'subscriptionItem'],
@@ -950,25 +959,25 @@ function billingErrors(terms: BillingTerms): Partial<Record<BillingAmountField |
     if (amountProblem !== null) errors[amountField] = amountProblem
     const itemProblem = billingItemProblem(terms[itemField])
     if (itemProblem !== null) errors[itemField] = itemProblem
-    else if (amount !== null && terms[itemField] === '') errors[itemField] = words.terms.nameTheItem
+    else if (amount !== null && terms[itemField] === '') errors[itemField] = { kind: 'setting-name-the-item' }
   }
   return errors
 }
 
-function billingAmountProblem(amount: number): string | null {
-  return Number.isFinite(amount) && amount > 0 ? null : words.terms.amountAboveZero
+function billingAmountProblem(amount: number): SettingProblem | null {
+  return Number.isFinite(amount) && amount > 0 ? null : { kind: 'setting-amount-above-zero' }
 }
 
-function billingItemProblem(item: string): string | null {
-  return item.length > BILLING_ITEM_MAX_LENGTH ? words.terms.itemTooLong(BILLING_ITEM_MAX_LENGTH) : null
+function billingItemProblem(item: string): SettingProblem | null {
+  return item.length > BILLING_ITEM_MAX_LENGTH ? { kind: 'setting-item-too-long', most: BILLING_ITEM_MAX_LENGTH } : null
 }
 
-function reviewLabelProblem(label: string): string | null {
+function reviewLabelProblem(label: string): SettingProblem | null {
   if (!/^[a-z0-9][a-z0-9_-]*$/.test(label)) {
-    return words.settings.reviewLabelFormat
+    return { kind: 'setting-review-label-format' }
   }
   if ((MACHINE_FLAGS as readonly string[]).includes(label)) {
-    return words.settings.reviewLabelTaken(label)
+    return { kind: 'setting-review-label-taken', label }
   }
   return null
 }

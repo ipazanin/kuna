@@ -8,7 +8,6 @@ import type { StoredField, StoredFields } from '../../../../shared/storage/domai
 import { capitalised } from '../../../../shared/text/capitalised'
 import { language } from '../../../../shared/text/language'
 import { numbersInWords } from '../../../../shared/text/numbersInWords'
-import { plural } from '../../../../shared/text/translation'
 import type { Translation } from '../../../../shared/text/translation'
 import { listInWords } from '../../../../shared/text/listInWords'
 import { slugInWords } from './slugInWords'
@@ -130,28 +129,6 @@ export const en = {
     nameTaken: (name: string) => `Another label is called ${name} once case and accents are set aside, so use that one.`,
     stillCarried: (name: string) => `The label ${name} stays while a part of a row carries it. Delete it on Labels, which takes it off them too.`,
   },
-  invoices: {
-    noNumber: 'no invoice number',
-    noClient: 'no client',
-    notANumber: (amount: string) => `the amount "${amount}" is not a number`,
-    issuedNotADate: (issued: string) => `the issue date "${issued}" is not a date cell`,
-    dueNotADate: (due: string) => `the due date "${due}" is not a date cell`,
-    listedTwice: (number: string, client: string) => `invoice ${number} for ${client} is listed on more than one row, so none of them counts`,
-    clientMissing: (client: string, number: string) => `${client} is not on the clients tab, so no payment can be matched to invoice ${number}`,
-    periodUnread: (refused: string) => `${refused}, so the issue date stands for the delivery period`,
-    /** `problems` names each problem of the lines, as sentences. */
-    badLines: (problems: string) => `lines reads as blank, so a re-export starts from one line of the item at the amount. ${problems}`,
-  },
-  clients: {
-    noName: 'no client name',
-    noIban: 'no IBAN',
-    unknownLanguage: (tag: string) => `"${tag}" is not a language such as en or hr, so the mail is written in English`,
-    reverseCharge: (text: string) => `reverse_charge "${text}" is neither TRUE nor FALSE, so it reads as FALSE`,
-    onSeveralRows: (slug: string, rows: number) => `${slug} is on ${rows} rows, so none of them counts. Put all its IBANs in the first row, separated by commas, and delete the others`,
-    sharedIban: (iban: string) => `${iban} is on another client too, so a payment from it counts for neither`,
-    /** `problems` names each problem of the invoice lines, joined. */
-    badLines: (problems: string) => `invoice_lines reads as blank, so each open plan row makes a line of the invoice. ${capitalised(problems)}`,
-  },
   slugs: {
     needsName: (noun: SlugNoun) => `${capitalised(withArticle(noun))} needs a name`,
     notAName: (slug: string, noun: SlugNoun) => `"${slug}" is not ${withArticle(noun)} name the app can use: write it in lower-case letters and digits with single hyphens, such as ai-services`,
@@ -203,27 +180,6 @@ export const hr: Translation<typeof en> = {
     blankName: 'Oznaka treba naziv.',
     nameTaken: (name) => `Već postoji oznaka ${name}, bez obzira na velika slova i kvačice, pa upotrijebite nju.`,
     stillCarried: (name) => `Oznaka ${name} ostaje dok je nosi neki dio stavke. Izbrišite je u Oznakama, što je skida i s njih.`,
-  },
-  invoices: {
-    noNumber: 'polje number je prazno',
-    noClient: 'polje client je prazno',
-    notANumber: (amount) => `iznos „${amount}” nije broj`,
-    issuedNotADate: (issued) => `datum izdavanja „${issued}” nije ćelija s datumom`,
-    dueNotADate: (due) => `dospijeće „${due}” nije ćelija s datumom`,
-    listedTwice: (number, client) => `račun ${number} za „${client}” naveden je u više redaka, pa se nijedan ne broji`,
-    clientMissing: (client, number) => `„${client}” nije u popisu klijenata, pa se s računom ${number} ne može povezati nijedna uplata`,
-    periodUnread: (refused) => `${refused}, pa datum izdavanja vrijedi i za razdoblje isporuke`,
-    badLines: (problems) => `lines se čita kao prazno, pa ponovni izvoz počinje od jedne stavke s opisom iz polja item i ukupnim iznosom. ${problems}`,
-  },
-  clients: {
-    noName: 'polje client je prazno',
-    noIban: 'polje iban je prazno',
-    unknownLanguage: (tag) => `„${tag}” nije jezik poput „en” ili „hr”, pa se poruka piše na engleskom`,
-    reverseCharge: (text) => `reverse_charge „${text}” nije ni TRUE ni FALSE, pa se čita kao FALSE`,
-    onSeveralRows: (slug, rows) =>
-      `„${slug}” je u ${rows} ${plural({ one: 'retku', few: 'retka', other: 'redaka' }, rows)}, pa se nijedan ne broji. Sve njegove IBAN-ove upišite u prvi redak, odvojene zarezima, a ostale retke obrišite`,
-    sharedIban: (iban) => `${iban} je i kod drugog klijenta, pa se uplata s njega ne broji ni za jednog`,
-    badLines: (problems) => `invoice_lines se čita kao prazno, pa svaki otvoreni redak plana daje jednu stavku računa. ${capitalised(problems)}`,
   },
   slugs: {
     needsName: (noun) => `${capitalised(SLUG_NOUNS[noun].one)} mora imati naziv`,

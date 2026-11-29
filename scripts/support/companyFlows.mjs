@@ -6,7 +6,7 @@
 
 import { en as companyEnglish, hr as companyCroatian } from '../../src/apps/company/words.ts'
 import { en as companySettingsEnglish, hr as companySettingsCroatian } from '../../src/apps/company/settings/presentation/words.ts'
-import { en as invoicingDomainEnglish, hr as invoicingDomainCroatian } from '../../src/apps/company/invoicing/domain/words.ts'
+import { en as invoicingEnglish, hr as invoicingCroatian } from '../../src/apps/company/invoicing/application/words.ts'
 import { capitalised } from '../../src/shared/text/capitalised.ts'
 import { en as uiEnglish, hr as uiCroatian } from '../../src/shared/ui/words.ts'
 import { en as invoicingEnglish, hr as invoicingCroatian } from '../../src/apps/company/invoicing/presentation/words.ts'
@@ -1697,7 +1697,7 @@ export function companyAccountBankFromIbanFlowIn(language) {
  */
 export function clientDialogFlowIn(language) {
   const words = SCREEN_WORDS[language]
-  const domain = language === 'en' ? invoicingDomainEnglish : invoicingDomainCroatian
+  const invoicingWords = language === 'en' ? invoicingEnglish : invoicingCroatian
   const form = '[data-testid="client-form"]'
   const lineTexts = (page) => page.$$eval(`${form} [data-testid="client-line-text"]`, (inputs) => inputs.map((input) => input.value))
   const northwindRow = (page) => rowNamed(page, FACT_ROW, 'northwind')
@@ -1741,7 +1741,7 @@ export function clientDialogFlowIn(language) {
     await elementSays(
       page,
       form,
-      [words.notAnIban('XX00NOTANIBAN'), capitalised(domain.templateProblem({ kind: 'blank-text', line: 2 }))],
+      [words.notAnIban('XX00NOTANIBAN'), capitalised(invoicingWords.templateProblem({ kind: 'blank-text', line: 2 }))],
       'the client dialog does not say the refusals under their fields',
     )
     await lineMarkedOnlyWhen(page, `${form} [data-testid="client-line"]`, -1, true)

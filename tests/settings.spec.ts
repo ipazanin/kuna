@@ -6,15 +6,18 @@ import {
   amountLocaleOf,
   changedPackSettings,
   packSettingKeys,
-  parseSettings,
-  readPackSettings,
-  readSettingsTab,
+  parseSettings as parseSettingFacts,
+  readPackSettings as readPackSettingFacts,
+  readSettingsTab as readSettingsTabFacts,
   companySettingCodec,
-  settingsErrors,
   settingsTabEntries,
   unreadSettingKeys,
 } from '../src/apps/company/settings/domain/settings'
-import type { PackSettings } from '../src/apps/company/settings/domain/settings'
+import type { PackSettings, SettingEntry } from '../src/apps/company/settings/domain/settings'
+import { settingsErrorsInWords } from '../src/apps/company/settings/application/words'
+import { en as companyEn } from '../src/apps/company/workbook/application/words'
+import type { CompanyBookProblem } from '../src/apps/company/workbook/domain/companyBookProblem'
+import type { RecordProblem } from '../src/shared/storage/domain/recordsRead'
 import type { SettingRow } from '../src/shared/storage/domain/settingRows'
 import { costLabelsInSentence, inSentence, lineLabel, presentedTransactions, shownLines } from '../src/apps/company/settings/domain/profitAndLossLabels'
 import { bucketTotals } from '../src/apps/company/workbook/domain/bucketTotals'
@@ -34,6 +37,23 @@ const SETTINGS = companySettingCodec(() => COMPANY_FACT_SETTINGS as PackSettings
 /** The settings rows a tab of these cells holds, each value typed by its key as reading the workbook types it. */
 function rows(...entries: [string, Cell][]): SettingRow[] {
   return entries.map(([key, value]) => SETTINGS.make(value === undefined ? { key: storedFieldOf(key) } : { key: storedFieldOf(key), value: storedFieldOf(value) }, recordIdOf(SETTING_RECORDS, key)))
+}
+
+/** A read of the settings with each problem in English, as the screens and the figure digest word it. */
+function inEnglish<Read extends { readonly problems: readonly RecordProblem<CompanyBookProblem>[] }>(read: Read): Omit<Read, 'problems'> & { readonly problems: RecordProblem<string>[] } {
+  return { ...read, problems: read.problems.map((problem) => ({ ...problem, reason: companyEn.bookProblem(problem.reason) })) }
+}
+
+function parseSettings(rows: readonly SettingEntry[], packKeys?: ReadonlySet<string>) {
+  return inEnglish(parseSettingFacts(rows, packKeys))
+}
+
+function readPackSettings<Values>(rows: readonly SettingEntry[], pack: PackSettings<Values>) {
+  return inEnglish(readPackSettingFacts(rows, pack))
+}
+
+function readSettingsTab<Values>(rows: readonly SettingEntry[], pack: PackSettings<Values> | null) {
+  return inEnglish(readSettingsTabFacts(rows, pack))
 }
 
 function settingProblem(key: string, reason: string) {
@@ -145,7 +165,7 @@ describe('card_settlement_ibans', () => {
 
     expect(settings.cardSettlementIbans).toEqual([])
     expect(problems).toEqual([settingProblem('card_settlement_ibans', '"CARDACCOUNT", "XX00FAKE0000000098" are not IBANs, so the default is used')])
-    expect(settingsErrors({ ...DEFAULT_SETTINGS, cardSettlementIbans: ['NOPE'] }).cardSettlementIbans).toBe('"NOPE" is not an IBAN')
+    expect(settingsErrorsInWords({ ...DEFAULT_SETTINGS, cardSettlementIbans: ['NOPE'] }).cardSettlementIbans).toBe('"NOPE" is not an IBAN')
   })
 
   it('is empty by default and listed in the template', () => {
@@ -200,10 +220,10 @@ describe('the mail keys', () => {
   })
 
   it('need a subject with a sender when typed in the app, so other mail from the bank is left alone', () => {
-    expect(settingsErrors({ ...DEFAULT_SETTINGS, statementsMailFrom: ['statements@bank.example.com'] })).toEqual({
+    expect(settingsErrorsInWords({ ...DEFAULT_SETTINGS, statementsMailFrom: ['statements@bank.example.com'] })).toEqual({
       statementsMailSubject: 'name the words before the statement number in the subject, so other mail from the bank is left alone',
     })
-    expect(settingsErrors({ ...DEFAULT_SETTINGS, statementsMailFrom: ['statements@bank.example.com'], statementsMailSubject: 'Izvadak' })).toEqual({})
+    expect(settingsErrorsInWords({ ...DEFAULT_SETTINGS, statementsMailFrom: ['statements@bank.example.com'], statementsMailSubject: 'Izvadak' })).toEqual({})
   })
 })
 
@@ -441,7 +461,7 @@ describe('billing terms', () => {
   })
 
   it('need an item beside each amount before the editor saves them', () => {
-    const errors = settingsErrors({ ...DEFAULT_SETTINGS, billing: { ...DEFAULT_SETTINGS.billing, monthlyAmount: euros(5000), bonusItem: 'Bonus', subscriptionAmount: euros(-0.01) } })
+    const errors = settingsErrorsInWords({ ...DEFAULT_SETTINGS, billing: { ...DEFAULT_SETTINGS.billing, monthlyAmount: euros(5000), bonusItem: 'Bonus', subscriptionAmount: euros(-0.01) } })
 
     expect(errors).toEqual({
       monthlyItem: 'name the item its rows carry on the outgoing-plan tab',
@@ -453,11 +473,11 @@ describe('billing terms', () => {
 
 describe('settingsErrors', () => {
   it('finds nothing wrong with the defaults', () => {
-    expect(settingsErrors(DEFAULT_SETTINGS)).toEqual({})
+    expect(settingsErrorsInWords(DEFAULT_SETTINGS)).toEqual({})
   })
 
   it('names each field the editor must not save', () => {
-    const errors = settingsErrors({
+    const errors = settingsErrorsInWords({
       ...DEFAULT_SETTINGS,
       currency: 'EU',
       numberLocale: '??',

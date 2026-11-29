@@ -11,10 +11,8 @@ import { sharedKeys } from '../../../../shared/storage/domain/sharedKeys'
 import { booleanOf, keyedId, refuse, slugOf, storedFieldOfValue, textOf } from '../../../../shared/storage/domain/storedFields'
 import type { StoredField, StoredFields } from '../../../../shared/storage/domain/storedFields'
 import type { Client, ClientInvoicing } from './workbook'
-import { words } from './words'
 import { templateOfText, templateProblems, textOfTemplate } from '../../invoicing/domain/invoiceTemplate'
 import type { InvoiceTemplateLine } from '../../invoicing/domain/invoiceTemplate'
-import { templateProblemsInWords } from '../../invoicing/domain/words'
 import type { CompanyBookProblem } from './companyBookProblem'
 
 /** A client as the clients tab holds it, with the id its name makes. */
@@ -25,7 +23,7 @@ export function clientOf(fields: StoredFields, id: RecordId | null): ClientRecor
   const slug = slugOf(fields.client)
   const ibans = [...new Set(ibanListOf(textOf(fields.iban)))]
   if (slug === '' || ibans.length === 0) {
-    refuse(slug === '' ? words.clients.noName : words.clients.noIban)
+    refuse<CompanyBookProblem>({ kind: slug === '' ? 'client-no-name' : 'client-no-iban' })
   }
   return { slug, name: textOf(fields.name), ibans, invoicing: invoicingOf(fields).invoicing, id: keyedId(id) }
 }
@@ -88,22 +86,22 @@ export function clientOfFields(fields: StoredFields): ClientRecord {
  * The invoice fields of one client. A language the browser does not know, a reverse charge that is not
  * TRUE or FALSE and invoice lines that break a rule are doubted, and read as blank, FALSE and no lines.
  */
-function invoicingOf(fields: StoredFields): { readonly invoicing: ClientInvoicing; readonly doubts: readonly string[] } {
-  const doubts: string[] = []
+function invoicingOf(fields: StoredFields): { readonly invoicing: ClientInvoicing; readonly doubts: readonly CompanyBookProblem[] } {
+  const doubts: CompanyBookProblem[] = []
   let mailLanguage = textOf(fields.mail_language).toLowerCase()
   if (mailLanguage !== '' && !knownLanguage(mailLanguage)) {
-    doubts.push(words.clients.unknownLanguage(mailLanguage))
+    doubts.push({ kind: 'client-unknown-language', tag: mailLanguage })
     mailLanguage = ''
   }
   const stored = fields.reverse_charge
   const reverseCharge = stored === undefined || stored.text === '' ? false : booleanOf(stored)
   if (reverseCharge === null) {
-    doubts.push(words.clients.reverseCharge(stored?.text ?? ''))
+    doubts.push({ kind: 'client-reverse-charge', text: stored?.text ?? '' })
   }
   const template = templateOfText(textOf(fields.invoice_lines))
   const problems = templateProblems(template)
   if (problems.length > 0) {
-    doubts.push(words.clients.badLines(templateProblemsInWords(problems).join(', ')))
+    doubts.push({ kind: 'client-bad-lines', problems })
   }
   return {
     invoicing: {
@@ -139,7 +137,7 @@ export function readClients(read: RecordsRead<ClientRecord, CompanyBookProblem>)
   const sharedSlugs = sharedKeys(read.records, (stored) => stored.record.slug)
   for (const stored of read.records.filter((candidate) => sharedSlugs.has(candidate.record.slug))) {
     const rows = read.records.filter((other) => other.record.slug === stored.record.slug).length
-    problems.push(problemOf(stored, words.clients.onSeveralRows(stored.record.slug, rows)))
+    problems.push(problemOf<CompanyBookProblem>(stored, { kind: 'client-on-several-rows', client: stored.record.slug, rows }))
   }
   const kept = read.records.filter((stored) => !sharedSlugs.has(stored.record.slug))
   const sharedIbans = sharedKeys(
@@ -148,7 +146,7 @@ export function readClients(read: RecordsRead<ClientRecord, CompanyBookProblem>)
   )
   for (const stored of kept) {
     for (const iban of stored.record.ibans.filter((candidate) => sharedIbans.has(candidate))) {
-      problems.push(problemOf(stored, words.clients.sharedIban(iban)))
+      problems.push(problemOf<CompanyBookProblem>(stored, { kind: 'client-shared-iban', iban }))
     }
   }
   return {

@@ -10,9 +10,7 @@ import { sharedKeys } from '../../../../shared/storage/domain/sharedKeys'
 import { keyedId, optionalPeriod, refusalOr, refuse, slugOf, textOf } from '../../../../shared/storage/domain/storedFields'
 import type { StoredFields } from '../../../../shared/storage/domain/storedFields'
 import { linesOfText, registerLinesProblems, textOfLines } from '../../invoicing/domain/invoiceLine'
-import { lineProblemsInWords } from '../../invoicing/domain/words'
 import type { Invoice } from './workbook'
-import { words } from './words'
 import type { CompanyBookProblem } from './companyBookProblem'
 
 /** What an invoice is kept by: its client and its number. */
@@ -37,15 +35,15 @@ export function invoiceNumberOf(id: RecordId): string {
 export function invoiceOf(fields: StoredFields, id: RecordId | null): Invoice {
   const number = textOf(fields.number)
   if (number === '') {
-    refuse(words.invoices.noNumber)
+    refuse<CompanyBookProblem>({ kind: 'invoice-no-number' })
   }
   const client = slugOf(fields.client)
   if (client === '') {
-    refuse(words.invoices.noClient)
+    refuse<CompanyBookProblem>({ kind: 'no-client' })
   }
-  const amount = fields.amount?.money ?? refuse(words.invoices.notANumber(textOf(fields.amount)))
-  const issued = fields.issued?.date ?? refuse(words.invoices.issuedNotADate(textOf(fields.issued)))
-  const due = fields.due === undefined ? null : (fields.due.date ?? refuse(words.invoices.dueNotADate(fields.due.text)))
+  const amount = fields.amount?.money ?? refuse<CompanyBookProblem>({ kind: 'invoice-amount-not-a-number', text: textOf(fields.amount) })
+  const issued = fields.issued?.date ?? refuse<CompanyBookProblem>({ kind: 'invoice-issued-not-a-date', text: textOf(fields.issued) })
+  const due = fields.due === undefined ? null : (fields.due.date ?? refuse<CompanyBookProblem>({ kind: 'invoice-due-not-a-date', text: fields.due.text }))
   const period = deliveryPeriodOf(fields)
   const lines = textOf(fields.lines)
   const kept = lines === '' || registerLinesProblems(lines, amount).length > 0 ? null : linesOfText(lines)
@@ -105,19 +103,19 @@ export function readInvoices(read: RecordsRead<Invoice, CompanyBookProblem>, cli
   for (const stored of read.records) {
     const invoice = stored.record
     if (shared.has(keyOf(invoice))) {
-      problems.push(problemOf(stored, words.invoices.listedTwice(invoice.number, invoice.client)))
+      problems.push(problemOf<CompanyBookProblem>(stored, { kind: 'invoice-listed-twice', number: invoice.number, client: invoice.client }))
       continue
     }
     if (!clientSlugs.has(invoice.client)) {
-      problems.push(problemOf(stored, words.invoices.clientMissing(invoice.client, invoice.number)))
+      problems.push(problemOf<CompanyBookProblem>(stored, { kind: 'invoice-client-missing', client: invoice.client, number: invoice.number }))
     }
     const period = deliveryPeriodOf(stored.fields)
     if ('refused' in period) {
-      problems.push(problemOf(stored, words.invoices.periodUnread(period.refused)))
+      problems.push(problemOf<CompanyBookProblem>(stored, { kind: 'invoice-period-unread', problem: period.refused }))
     }
     const lines = registerLinesProblems(textOf(stored.fields.lines), invoice.amount)
     if (lines.length > 0) {
-      problems.push(problemOf(stored, words.invoices.badLines(lineProblemsInWords(lines).join(' '))))
+      problems.push(problemOf<CompanyBookProblem>(stored, { kind: 'invoice-bad-lines', problems: lines }))
     }
     invoices.push(invoice)
   }

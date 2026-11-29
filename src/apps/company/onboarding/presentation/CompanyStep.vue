@@ -14,6 +14,7 @@ import { currencyProblem, flagText } from '../../settings/domain/settings'
 import { CURRENCY_ITEMS, FOLLOW_LANGUAGE, numberStyleItems } from '../../settings/presentation/moneyChoices'
 import { words as settingsWords } from '../../settings/presentation/words'
 import { useWorkbook } from '../../workbook/application/workbookStore'
+import { words as bookWords } from '../../workbook/application/words'
 import { NO_RECORDS } from '../../../../shared/storage/domain/recordsRead'
 import { useOnboarding } from './useOnboarding'
 import { words } from './words'
@@ -39,7 +40,10 @@ const numberLocale = ref(settings.value?.numberLocale || FOLLOW_LANGUAGE)
 const packOn = ref(settings.value?.ownerPayModule ? 'yes' : 'no')
 
 const numberStyles = computed(() => numberStyleItems(numberLocale.value))
-const currencyError = computed(() => currencyProblem(currency.value))
+const currencyError = computed(() => {
+  const problem = currencyProblem(currency.value)
+  return problem === null ? null : bookWords.bookProblem(problem)
+})
 const answers = computed(() =>
   pack === null
     ? []

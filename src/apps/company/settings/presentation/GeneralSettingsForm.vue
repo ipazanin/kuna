@@ -12,7 +12,8 @@ import { shownPack } from '../../packs/packContribution'
 import { BUCKETS } from '../../workbook/domain/bucket'
 import type { DefinedBucket } from '../../workbook/domain/bucket'
 import MailSettingsCard from '../../mail/presentation/MailSettingsCard.vue'
-import { amountLocaleOf, settingsErrors } from '../domain/settings'
+import { amountLocaleOf } from '../domain/settings'
+import { settingsErrorsInWords } from '../application/words'
 import type { Settings, SettingsField } from '../domain/settings'
 import IbanTagsField from '../../../../shared/ui/IbanTagsField.vue'
 import { CURRENCY_ITEMS } from './moneyChoices'
@@ -44,7 +45,7 @@ const factsDraft = useDraftOf(() => props.facts)
 
 const dirty = computed(() => JSON.stringify(draft.value) !== JSON.stringify(props.settings) || JSON.stringify(factsDraft.value) !== JSON.stringify(props.facts))
 const packFacts = computed(() => shownPack(draft.value).companyFacts)
-const errors = computed(() => settingsErrors(draft.value))
+const errors = computed(() => settingsErrorsInWords(draft.value))
 const factErrors = computed(() => packFacts.value?.errors(factsDraft.value) ?? {})
 const valid = computed(() => Object.keys(errors.value).length === 0 && Object.keys(factErrors.value).length === 0)
 const savable = computed(() => valid.value && dirty.value)

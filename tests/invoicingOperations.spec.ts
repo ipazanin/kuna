@@ -151,6 +151,28 @@ describe('the invoices register', () => {
     expect(bookOf(company).invoices.some((invoice) => invoice.client === 'acme' && invoice.number === 'A-1')).toBe(true)
   })
 
+  it('refuses a client with no IBAN, saying so', async () => {
+    const company = await desk()
+
+    const answer = await company.propose([
+      stepOf(INVOICING_OPERATIONS.operations, 'add-client', {
+        client: 'acme',
+        name: 'Acme Ltd',
+        ibans: '',
+        address: '',
+        country: '',
+        taxId: '',
+        invoiceMail: '',
+        mailLanguage: '',
+        reverseCharge: 'no',
+        lines: [],
+      }),
+    ])
+
+    expect(answer.isError).toBe(true)
+    expect(answer.text).toContain('no IBAN')
+  })
+
   it('refuses to delete a client invoices name', async () => {
     const company = await desk()
 

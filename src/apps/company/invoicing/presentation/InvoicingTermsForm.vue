@@ -10,7 +10,7 @@ import type { Money } from '../../../../shared/money/money'
 import { typedAmount } from '../../../../shared/money/typedAmount'
 import FormGrid from '../../../../shared/ui/FormGrid.vue'
 import OptionalSelect from '../../../../shared/ui/OptionalSelect.vue'
-import { settingsErrors } from '../../settings/domain/settings'
+import { settingsErrorsInWords } from '../../settings/application/words'
 import type { BillingAmountField, BillingItemField, BillingTerms, InvoicingField, Settings } from '../../settings/domain/settings'
 import { words } from './words'
 import { useDraftOf } from '../../../../shared/ui/useDraftOf'
@@ -35,7 +35,7 @@ const emit = defineEmits<{
 const draft = useDraftOf(() => props.settings)
 
 const dirty = computed(() => JSON.stringify(draft.value) !== JSON.stringify(props.settings))
-const errors = computed(() => settingsErrors(draft.value))
+const errors = computed(() => settingsErrorsInWords(draft.value))
 const valid = computed(() => Object.keys(errors.value).length === 0)
 
 const BILLING_TERMS: readonly { readonly label: string; readonly amount: BillingAmountField; readonly item: BillingItemField; readonly help: string }[] = [
