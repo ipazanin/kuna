@@ -27,7 +27,7 @@ import { recordIdOf } from '../src/shared/storage/domain/recordId'
 import { storedFieldOf } from '../src/shared/storage/domain/storedFields'
 import { COMPANY_FACT_SETTINGS, companyFactsErrors, typedLoanInterest } from '../src/apps/company/packs/hr-doo/domain/companyFacts'
 import { percentFromBasisPoints } from '../src/shared/money/percent'
-import { words as hrDooWords } from '../src/apps/company/packs/hr-doo/domain/words'
+import { en as hrDooWords } from '../src/apps/company/packs/hr-doo/application/words'
 
 /** A cell of the value column, undefined for a blank one. */
 type Cell = string | number | boolean | undefined
@@ -350,7 +350,7 @@ describe('company facts', () => {
   it('say what a cell above 1 reads as without float noise', () => {
     const read = readPackSettings(rows(['hr_owner_loan_interest', 2.3]), COMPANY_FACT_SETTINGS)
     expect(read.problems[0]?.reason).toContain('2.3 reads as 230%.')
-    expect(hrDooWords.reading.rateAboveOne(2.3)).toBe('amount 2.3 reads as 230%. Enter the rate as a percentage cell, such as 10%')
+    expect(hrDooWords.problems.rateAboveOne(2.3)).toBe('amount 2.3 reads as 230%. Enter the rate as a percentage cell, such as 10%')
   })
 
   it('refuse a rate with no percent sign, saying both readings, and read back what the app writes', () => {

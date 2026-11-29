@@ -3,6 +3,8 @@ import type { RouteLocationRaw } from 'vue-router'
 
 import type { PackContribution } from '../packContribution'
 import { COMPANY_FACT_SETTINGS, companyFactsErrors } from './domain/companyFacts'
+import { hrDooProblemInWords } from './application/words'
+import type { HrDooProblem } from './domain/hrDooProblem'
 import { recordsOfKindIn } from '../../workbook/domain/readWorkbook'
 import { linkAssetsToRows } from './application/assetLinkWrites'
 import { linkPackToItems } from './application/itemLinkWrites'
@@ -74,8 +76,8 @@ export const hrDooPack: PackContribution = {
   categoriesToSort,
   missingCategoriesToSort,
   categoryNamingWords,
-  // The pack's readers still find problems as sentences in the language on screen.
-  problemInWords: (problem) => String(problem),
+  // Only the pack's readers and fact settings put a problem in Company's pack case, so it is one of the pack's.
+  problemInWords: (problem, saidIn) => hrDooProblemInWords(problem as HrDooProblem, saidIn),
   onboarding: packWords.onboarding,
   // The records, not the workbook's employees, which drop an IBAN two of them share and a row listed twice.
   linkToRows: linkAssetsToRows,

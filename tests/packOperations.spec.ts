@@ -383,6 +383,16 @@ describe('the editors', () => {
     expect(desk.cards).toEqual([])
   })
 
+  it('refuses a trip leg the leg factory refuses, saying why', async () => {
+    const desk = await packDesk()
+    const operation = PACK_OPERATIONS.find((candidate) => candidate.name === 'add-trip-leg')!
+
+    const answer = await desk.propose([{ op: 'add-trip-leg', input: { ...exampleInput(operation, desk, exampleRecords(desk)), km: '0' } }])
+
+    expect(answer).toMatchObject({ isError: true, text: expect.stringContaining('km "0" is not a whole number from 1') })
+    expect(desk.cards).toEqual([])
+  })
+
   it("names the asset on the card and shows its cost in the company's money", async () => {
     const desk = await packDesk()
     const operation = PACK_OPERATIONS.find((candidate) => candidate.name === 'add-asset')!

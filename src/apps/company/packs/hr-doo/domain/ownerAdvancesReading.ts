@@ -1,7 +1,6 @@
 import { ownerShareProblem, ownerShareText, storedOwnerShare } from '../../../owner-share/domain/ownerShare'
 import { withIdField } from '../../../../../shared/storage/domain/recordCodec'
 import type { RecordCodec } from '../../../../../shared/storage/domain/recordCodec'
-import { plainAmount } from '../../../../../shared/money/money'
 import { amountText, filledFields } from '../../../../../shared/storage/domain/recordFields'
 import { keyOfRecordId } from '../../../../../shared/storage/domain/recordId'
 import type { RecordId } from '../../../../../shared/storage/domain/recordId'
@@ -15,6 +14,8 @@ import type { OwnerAdvance, Workbook } from '../../../workbook/domain/workbook'
 import { advanceItemProblems } from './advanceRepayments'
 import type { AdvanceItemProblem } from './advanceRepayments'
 import { OWNER_ADVANCE_RECORDS } from './hrDooKinds'
+import type { CompanyBookProblem } from '../../../workbook/domain/companyBookProblem'
+import { packProblem } from './hrDooProblem'
 import { words } from './words'
 
 /** A cost the owner paid as the owner-advances tab holds it, before its category is looked up. */
@@ -30,7 +31,7 @@ export type OwnerAdvanceEntry = Omit<OwnerAdvance, 'family' | 'bucket'> & {
 export type RepaidBy = ReadonlyMap<RecordId, readonly RecordId[]>
 
 /** The advances that count, and in books that keep items what paid each back. */
-export interface OwnerAdvancesReading extends Reading<OwnerAdvance> {
+export interface OwnerAdvancesReading extends Reading<OwnerAdvance, CompanyBookProblem> {
   readonly repaidBy: RepaidBy | null
 }
 
@@ -39,17 +40,17 @@ export interface OwnerAdvancesReading extends Reading<OwnerAdvance> {
  * it is refused.
  */
 export function ownerAdvanceOf(fields: StoredFields, id: RecordId | null): OwnerAdvanceEntry {
-  const date = fields.date === undefined ? refuse(words.reading.noDate) : (fields.date.date ?? refuse(words.reading.notADateCell(fields.date.text)))
-  const amount = fields.amount === undefined ? refuse(words.reading.noAmount) : (fields.amount.money ?? refuse(words.reading.notANumber(fields.amount.text)))
+  const date = fields.date === undefined ? refuse(packProblem({ kind: 'no-date' })) : (fields.date.date ?? refuse(packProblem({ kind: 'not-a-date-cell', text: fields.date.text })))
+  const amount = fields.amount === undefined ? refuse(packProblem({ kind: 'no-amount' })) : (fields.amount.money ?? refuse(packProblem({ kind: 'not-a-number', text: fields.amount.text })))
   if (amount === 0) {
-    refuse(words.reading.zero)
+    refuse(packProblem({ kind: 'zero' }))
   }
   if (amount < 0) {
-    refuse(words.reading.negativeAdvance)
+    refuse(packProblem({ kind: 'negative-advance' }))
   }
   const category = slugOf(fields.category)
   if (category === '') {
-    refuse(words.reading.noCategory)
+    refuse(packProblem({ kind: 'no-category' }))
   }
   const repaidBy = idsOf(fields.items, ITEM_RECORDS)
   const labels = idsOf(fields.label_ids, LABEL_RECORDS)
@@ -65,7 +66,7 @@ export function ownerAdvanceOf(fields: StoredFields, id: RecordId | null): Owner
   }
 }
 
-export const OWNER_ADVANCE_CODEC: RecordCodec<OwnerAdvanceEntry> = withIdField(OWNER_ADVANCE_RECORDS, words.labels.ownerAdvance, ownerAdvanceOf, (advance) =>
+export const OWNER_ADVANCE_CODEC: RecordCodec<OwnerAdvanceEntry, CompanyBookProblem> = withIdField(OWNER_ADVANCE_RECORDS, words.labels.ownerAdvance, ownerAdvanceOf, (advance) =>
   filledFields({
     date: advance.date,
     amount: amountText(advance.amount),
@@ -84,7 +85,7 @@ export const OWNER_ADVANCE_CODEC: RecordCodec<OwnerAdvanceEntry> = withIdField(O
  * labels tab lacks is reported, and the advance carries the others.
  */
 export function readOwnerAdvances(
-  read: RecordsRead<OwnerAdvanceEntry>,
+  read: RecordsRead<OwnerAdvanceEntry, CompanyBookProblem>,
   categories: readonly { readonly slug: string; readonly family: string; readonly bucket: OwnerAdvance['bucket'] }[],
   itemsStored: boolean,
   labels: ReadonlySet<RecordId>,
@@ -92,7 +93,7 @@ export function readOwnerAdvances(
   const categoryBySlug = new Map(categories.map((category) => [category.slug, category]))
   const sharesId = idSharing(read)
   const advances: OwnerAdvance[] = []
-  const problems: RecordProblem[] = refusedProblems(read)
+  const problems: RecordProblem<CompanyBookProblem>[] = refusedProblems(read)
   for (const stored of read.records) {
     const share = ownerShareProblem(stored.fields.owner_share)
     if (share !== null) {
@@ -101,14 +102,14 @@ export function readOwnerAdvances(
     const { category: slug } = stored.record
     const category = categoryBySlug.get(slug)
     if (category === undefined) {
-      problems.push(problemOf(stored, words.reading.notOnCategories(slug)))
+      problems.push(problemOf(stored, packProblem({ kind: 'not-on-categories', category: slug })))
     } else if (!(ADVANCE_BUCKETS as readonly string[]).includes(category.bucket)) {
-      problems.push(problemOf(stored, words.reading.advanceBucket(slug, category.bucket)))
+      problems.push(problemOf(stored, packProblem({ kind: 'advance-bucket', category: slug, bucket: category.bucket })))
     } else if (sharesId(stored)) {
       problems.push(problemOf(stored, SHARED_ID_REASON))
     } else {
       const { repaidBy: _repaidBy, labels: carried = [], ...advance } = stored.record
-      carried.filter((label) => !labels.has(label)).forEach((label) => problems.push(problemOf(stored, words.reading.noLabel(keyOfRecordId(LABEL_RECORDS, label)))))
+      carried.filter((label) => !labels.has(label)).forEach((label) => problems.push(problemOf(stored, packProblem({ kind: 'no-label', label: keyOfRecordId(LABEL_RECORDS, label) }))))
       const known = carried.filter((label) => labels.has(label))
       advances.push({ ...advance, family: category.family, bucket: category.bucket, ...(known.length === 0 ? {} : { labels: known }) })
     }
@@ -118,21 +119,13 @@ export function readOwnerAdvances(
 }
 
 /** The problems of the items the advances name as what paid them back, each on its advance. */
-export function advanceItemProblemsOf(read: RecordsRead<OwnerAdvanceEntry>, reading: OwnerAdvancesReading, ledger: Pick<Workbook, 'transactions' | 'splits' | 'categories'>): RecordProblem[] {
+export function advanceItemProblemsOf(
+  read: RecordsRead<OwnerAdvanceEntry, CompanyBookProblem>,
+  reading: OwnerAdvancesReading,
+  ledger: Pick<Workbook, 'transactions' | 'splits' | 'categories'>,
+): RecordProblem<AdvanceItemProblem>[] {
   if (reading.repaidBy === null) return []
   return [...advanceItemProblems(reading.facts, reading.repaidBy, ledger)].flatMap(([id, problems]) =>
-    problems.map((problem) => problemOf({ id, label: recordWithId(read, id)?.label ?? id }, advanceItemWords(problem))),
+    problems.map((problem) => problemOf({ id, label: recordWithId(read, id)?.label ?? id }, problem)),
   )
-}
-
-/** Why one item an advance names does not count as what paid it back. */
-export function advanceItemWords(problem: AdvanceItemProblem): string {
-  switch (problem.kind) {
-    case 'not-a-payment':
-      return words.reading.advanceItemNotAPayment(keyOfRecordId(ITEM_RECORDS, problem.item))
-    case 'named-before':
-      return words.reading.advanceItemNamedBefore(keyOfRecordId(ITEM_RECORDS, problem.item))
-    case 'more-than-paid':
-      return words.reading.advanceRepaidMore(plainAmount(problem.repaid))
-  }
 }

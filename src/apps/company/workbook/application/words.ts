@@ -242,6 +242,8 @@ function companyBookProblemIn(said: ProblemWords, saidIn: Language, problem: Com
       return said.rules.noLabel(problem.label)
     case 'rule-no-labels-before-items':
       return said.rules.noLabelsBeforeItems
+    case 'unreadable-owner-share':
+      return said.unreadableShare(problem.text)
     case 'setting-not-a-version':
     case 'setting-newer-version':
     case 'setting-not-a-flag':
@@ -284,6 +286,7 @@ export const en = {
   /** Why the Company file's reading leaves a record out or doubts it. */
   problems: {
     notAllFilled: 'category, family and bucket are not all filled',
+    unreadableShare: (text: string) => `owner_share "${text}" is not a whole number from 0 to 100, so it reads as blank`,
     notABucket: (bucket: string) => `"${bucket}" is not a bucket`,
     unknownVat: (vat: string, slug: string) => `vat "${vat}" is not a VAT treatment, so ${slug} reads as none`,
     definedTwice: (slug: string) => `"${slug}" is defined on more than one row, so none of them counts`,
@@ -378,6 +381,7 @@ export const en = {
 export const hr: Translation<typeof en> = {
   problems: {
     notAllFilled: 'category, family i bucket nisu svi popunjeni',
+    unreadableShare: (text) => `owner_share „${text}” nije cijeli broj od 0 do 100, pa se čita kao prazno`,
     notABucket: (bucket) => `„${bucket}” nije skupina`,
     unknownVat: (vat, slug) => `polje vat „${vat}” nije PDV tretman, pa se za „${slug}” čita kao „none”`,
     definedTwice: (slug) => `„${slug}” je definirana u više redaka, pa se nijedan ne broji`,

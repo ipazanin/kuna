@@ -26,6 +26,8 @@ import { withPackBuckets } from './fixtures/hrDooCategories'
 import { civil, euros, ledger, month } from './fixtures/ledger'
 import type { RowSpec } from './fixtures/ledger'
 import { withSplit } from './fixtures/splits'
+import type { CompanyBookProblem } from '../src/apps/company/workbook/domain/companyBookProblem'
+import { en as bookWords } from '../src/apps/company/workbook/application/words'
 
 const IBAN = 'XX00FAKE0000000000000105'
 const ALEX = director({ employee: 'alex', name: 'Alex Example', iban: IBAN })
@@ -41,13 +43,13 @@ const CATEGORIES: readonly Category[] = [
   category('trip-costs', ['tax-free:business-travel-cost']),
 ]
 
-function tab<R>(codec: RecordCodec<R>, rows: readonly RecordFields[]): RecordsRead<R> {
+function tab<R>(codec: RecordCodec<R, CompanyBookProblem>, rows: readonly RecordFields[]): RecordsRead<R, CompanyBookProblem> {
   return {
     records: rows.map((row) => {
       const fields = storedFieldsOfValues(row)
       const id = recordIdOf(codec.kind, String(row.id))
-      const made = refusalOr(() => codec.make(fields, id))
-      if ('refused' in made) throw new Error(made.refused)
+      const made = refusalOr<R, CompanyBookProblem>(() => codec.make(fields, id))
+      if ('refused' in made) throw new Error(bookWords.bookProblem(made.refused))
       return { record: made.made, id, label: codec.label(fields), fields }
     }),
     refused: [],
@@ -90,7 +92,7 @@ function fileOf(fields: RecordFields = SPLIT_TRIP): TripFile {
     new Set(['alex']),
   )
   const [file] = reading.files
-  if (file === undefined) throw new Error(reading.trips.problems.map((problem) => problem.reason).join(', '))
+  if (file === undefined) throw new Error(reading.trips.problems.map((problem) => bookWords.bookProblem(problem.reason)).join(', '))
   return file
 }
 
@@ -414,7 +416,7 @@ function newYorkFile(): TripFile {
     new Set(['alex']),
   )
   const [file] = reading.files
-  if (file === undefined) throw new Error(reading.trips.problems.map((problem) => problem.reason).join(', '))
+  if (file === undefined) throw new Error(reading.trips.problems.map((problem) => bookWords.bookProblem(problem.reason)).join(', '))
   return file
 }
 

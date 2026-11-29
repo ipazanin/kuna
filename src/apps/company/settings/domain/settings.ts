@@ -244,8 +244,8 @@ export interface SettingDefinition<Values, Problem = SettingProblem> {
 }
 
 /** The settings keys a pack reads, with the values they hold when blank, which core leaves to the pack. A value's problem is the pack's own, which only the pack words. */
-export interface PackSettings<Values> {
-  readonly definitions: readonly SettingDefinition<Values, unknown>[]
+export interface PackSettings<Values, Problem = unknown> {
+  readonly definitions: readonly SettingDefinition<Values, Problem>[]
   readonly defaults: Values
   /** Keys the pack no longer reads that older books may still hold. They read silently, and a save leaves their rows alone. */
   readonly retired: readonly string[]

@@ -17,6 +17,7 @@ import { civil, euros, ledger } from './fixtures/ledger'
 import { recordIdOf } from '../src/shared/storage/domain/recordId'
 import { ASSET_RECORDS } from '../src/apps/company/packs/hr-doo/domain/hrDooKinds'
 import { BUCKET_COLOUR } from '../src/apps/company/workbook/domain/categoryColour'
+import { en as companyBookWords } from '../src/apps/company/workbook/application/words'
 
 const EQUIPMENT: Category = {
   slug: 'equipment',
@@ -100,7 +101,7 @@ describe('assetRegister', () => {
     const linked = { ...asset('Example laptop', 800, '2025-05-02', 'Order 77'), rowId: 'row-gone' }
 
     expect(assetRegister([linked], transactions, CATEGORIES).assets[0]?.payment).toBeNull()
-    expect(assetPaymentProblems([linked], transactions, CATEGORIES).map((problem) => [problem.label, problem.reason])).toEqual([
+    expect(assetPaymentProblems([linked], transactions, CATEGORIES).map((problem) => [problem.label, companyBookWords.bookProblem(problem.reason)])).toEqual([
       ['Example laptop', 'no payment on the ledger carries its row_id row-gone, so it claims no bank row'],
     ])
   })
@@ -197,7 +198,7 @@ describe('a workbook with a capital purchase dated before the ruleset', () => {
     const workbook = hrDooWorkbook(readSnapshot(withEarlyPurchase()).workbook)
 
     expect(workbook.assets.map((asset) => asset.name)).toContain('Example dock')
-    expect(workbook.problems.filter((problem) => problem.tab === 'assets').map((problem) => [problem.label, problem.reason])).toEqual([
+    expect(workbook.problems.filter((problem) => problem.tab === 'assets').map((problem) => [problem.label, companyBookWords.bookProblem(problem.reason)])).toEqual([
       ['Example dock', 'its ledger_reference finds the bank row of 2024-05-24, but the app has no standard VAT rate for that day to check the amount against, so the row is left unclaimed'],
     ])
   })

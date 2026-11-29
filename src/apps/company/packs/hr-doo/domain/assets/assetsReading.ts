@@ -12,7 +12,8 @@ import { ASSET_RECORDS } from '../hrDooKinds'
 import { sharedKeys } from '../../../../../../shared/storage/domain/sharedKeys'
 import { booleanOf, optionalDate, ownId, positiveMoney, refuse, requiredChoice, requiredDate, slugOf, textOf } from '../../../../../../shared/storage/domain/storedFields'
 import type { StoredFields } from '../../../../../../shared/storage/domain/storedFields'
-import { words } from '../words'
+import type { CompanyBookProblem } from '../../../../workbook/domain/companyBookProblem'
+import { packProblem } from '../hrDooProblem'
 
 /** An asset made from its fields as an editor makes one, keeping the id it was stored with, or with one of its own. */
 export function assetOfFields(fields: StoredFields, storedId: RecordId | null): Asset {
@@ -21,15 +22,16 @@ export function assetOfFields(fields: StoredFields, storedId: RecordId | null): 
 
 export function assetOf(fields: StoredFields, id: RecordId | null): Asset {
   const name = textOf(fields.asset)
-  if (name === '') refuse(words.reading.noAssetName)
+  if (name === '') refuse(packProblem({ kind: 'no-asset-name' }))
   const bought = requiredDate(fields, 'bought')
   const inUse = optionalDate(fields, 'in_use') ?? bought
-  if (inUse < bought) refuse(words.reading.before('in_use', inUse, 'bought', bought))
+  if (inUse < bought) refuse(packProblem({ kind: 'before', later: 'in_use', laterDay: inUse, earlier: 'bought', earlierDay: bought }))
   const costNet = positiveMoney(fields, 'cost_net')
   const group = requiredChoice(fields, 'group', ASSET_GROUPS)
-  const doubledRate = fields.doubled === undefined ? NEW_ASSET_DEFAULTS.doubledRate : (booleanOf(fields.doubled) ?? refuse(words.reading.notAFlag('doubled', fields.doubled.text)))
+  const doubledRate =
+    fields.doubled === undefined ? NEW_ASSET_DEFAULTS.doubledRate : (booleanOf(fields.doubled) ?? refuse(packProblem({ kind: 'not-a-flag', field: 'doubled', text: fields.doubled.text })))
   const disposed = optionalDate(fields, 'disposed')
-  if (disposed !== null && disposed < inUse) refuse(words.reading.before('disposed', disposed, 'in_use', inUse))
+  if (disposed !== null && disposed < inUse) refuse(packProblem({ kind: 'before', later: 'disposed', laterDay: disposed, earlier: 'in_use', earlierDay: inUse }))
   return {
     name,
     bought,
@@ -47,7 +49,7 @@ export function assetOf(fields: StoredFields, id: RecordId | null): Asset {
   }
 }
 
-export const ASSET_CODEC: RecordCodec<Asset> = withIdField(
+export const ASSET_CODEC: RecordCodec<Asset, CompanyBookProblem> = withIdField(
   ASSET_RECORDS,
   (fields) => labelWords([textOf(fields.asset)]),
   assetOf,
@@ -73,9 +75,9 @@ export const ASSET_CODEC: RecordCodec<Asset> = withIdField(
  * The assets. A name on more than one record leaves out every record of it, since depreciation
  * would count the asset twice. A grant the grants tab does not hold is reported and the asset kept.
  */
-export function readAssets(read: RecordsRead<Asset>, grantSlugs: ReadonlySet<string>): Reading<Asset> {
+export function readAssets(read: RecordsRead<Asset, CompanyBookProblem>, grantSlugs: ReadonlySet<string>): Reading<Asset, CompanyBookProblem> {
   const sharesId = idSharing(read)
-  const problems: RecordProblem[] = [...refusedProblems(read), ...read.records.filter(sharesId).map((stored) => problemOf(stored, SHARED_ID_REASON))]
+  const problems: RecordProblem<CompanyBookProblem>[] = [...refusedProblems(read), ...read.records.filter(sharesId).map((stored) => problemOf(stored, SHARED_ID_REASON))]
   const unshared = read.records.filter((stored) => !sharesId(stored))
   const keyOf = (asset: Asset): string => asset.name.toLowerCase()
   const listedTwice = sharedKeys(
@@ -86,11 +88,11 @@ export function readAssets(read: RecordsRead<Asset>, grantSlugs: ReadonlySet<str
   for (const stored of unshared) {
     const asset = stored.record
     if (listedTwice.has(keyOf(asset))) {
-      problems.push(problemOf(stored, words.reading.listedTwice(asset.name)))
+      problems.push(problemOf(stored, packProblem({ kind: 'listed-twice', key: asset.name })))
       continue
     }
     if (asset.fundedBy !== '' && !grantSlugs.has(asset.fundedBy)) {
-      problems.push(problemOf(stored, words.reading.noGrantOnTab(asset.fundedBy)))
+      problems.push(problemOf(stored, packProblem({ kind: 'no-grant-on-tab', grant: asset.fundedBy })))
     }
     facts.push(asset)
   }

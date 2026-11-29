@@ -22,6 +22,8 @@ import type { RuleSource } from '../payroll/payrollArithmetic'
 import { vatKeptForPrivateShare, vatSplit } from '../vat/vatSplit'
 import { netCostOf } from './depreciationSchedule'
 import type { AssetCostOf } from './depreciationSchedule'
+import type { CompanyBookProblem } from '../../../../workbook/domain/companyBookProblem'
+import { packProblem } from '../hrDooProblem'
 import { words } from './words'
 
 /** How an asset found its payment: it names the row's item, its `ledger_reference` equals the row's reference or appears in its description, or the amount fits. */
@@ -225,13 +227,15 @@ export function assetsToLink(assets: readonly Asset[], transactions: readonly Tr
  * A problem on each asset that claims no row it would otherwise claim, naming the row's day and the VAT rate the ruleset lacks for
  * it, and on each asset whose `row_id` no debit of the ledger carries.
  */
-export function assetPaymentProblems(assets: readonly Asset[], transactions: readonly Transaction[], categories: readonly Category[]): RecordProblem[] {
+export function assetPaymentProblems(assets: readonly Asset[], transactions: readonly Transaction[], categories: readonly Category[]): RecordProblem<CompanyBookProblem>[] {
   const unchecked = assetRegister(assets, transactions, categories).uncheckedClaims.map(({ asset, row, matchedBy }) =>
-    problemOf({ id: asset.id, label: asset.name }, words.unchecked(matchedBy === 'date-and-amount', row.date)),
+    problemOf({ id: asset.id, label: asset.name }, packProblem({ kind: 'asset-payment-unchecked', byDateAndAmount: matchedBy === 'date-and-amount', day: row.date })),
   )
   const unlinked = assets.flatMap((asset) => {
     const item = assetItemOf(asset)
-    return item !== null && paymentRowsOf(item, transactions).length === 0 ? [problemOf({ id: asset.id, label: asset.name }, words.noLinkedPayment(asset.rowId ?? item))] : []
+    return item !== null && paymentRowsOf(item, transactions).length === 0
+      ? [problemOf({ id: asset.id, label: asset.name }, packProblem({ kind: 'asset-no-linked-payment', row: asset.rowId ?? item }))]
+      : []
   })
   return [...unchecked, ...unlinked]
 }

@@ -15,6 +15,9 @@ import { sharedKeys } from '../../../../../../shared/storage/domain/sharedKeys'
 import { optionalDate, ownId, positiveMoney, refuse, requiredChoice, requiredMoney, requiredYear, slugOf, textOf, wholeNumberOf } from '../../../../../../shared/storage/domain/storedFields'
 import type { StoredFields } from '../../../../../../shared/storage/domain/storedFields'
 import { PLAN_RECORDS } from '../hrDooKinds'
+import type { CompanyBookProblem } from '../../../../workbook/domain/companyBookProblem'
+import { packProblem } from '../hrDooProblem'
+import type { HrDooProblem } from '../hrDooProblem'
 import { words } from './words'
 
 /**
@@ -26,28 +29,28 @@ import { words } from './words'
 export function planLineOf(fields: StoredFields, id: RecordId | null): PlanLine {
   const year = requiredYear(fields, 'year')
   const month = fields.month === undefined ? null : wholeNumberOf(fields.month)
-  if (fields.month !== undefined && (month === null || month < 1 || month > 12)) refuse(words.reading.notAMonth(fields.month.text))
+  if (fields.month !== undefined && (month === null || month < 1 || month > 12)) refuse(packProblem({ kind: 'plan-not-a-month', text: fields.month.text }))
   const note = textOf(fields.note)
   const item = slugOf(fields.item)
-  if (item === '') refuse(words.reading.noItem)
-  if (item === 'revenue') refuse(words.reading.revenueElsewhere)
+  if (item === '') refuse(packProblem({ kind: 'plan-no-item' }))
+  if (item === 'revenue') refuse(packProblem({ kind: 'plan-revenue-elsewhere' }))
   if (item === 'owner_pay_scenario') {
-    if (month !== null) refuse(words.reading.scenarioHasNoMonth)
+    if (month !== null) refuse(packProblem({ kind: 'plan-scenario-has-no-month' }))
     const scenario = slugOf(fields.amount)
-    if (scenario === '') refuse(words.reading.noScenario)
+    if (scenario === '') refuse(packProblem({ kind: 'plan-no-scenario' }))
     const from = optionalDate(fields, 'date')
     return { year, month: null, note, id: ownId(id), kind: 'owner-pay-scenario', scenario, from: from === null ? null : inYear(from, year) }
   }
   if (item === 'purchase') {
-    const date = inYear(optionalDate(fields, 'date') ?? refuse(words.reading.purchaseNeedsDate), year)
+    const date = inYear(optionalDate(fields, 'date') ?? refuse(packProblem({ kind: 'plan-purchase-needs-date' })), year)
     const dateMonth = monthNumber(monthOf(date))
-    if (month !== null && month !== dateMonth) refuse(words.reading.notTheMonthOf(month, date))
+    if (month !== null && month !== dateMonth) refuse(packProblem({ kind: 'plan-not-the-month-of', month, date }))
     const amount = positiveMoney(fields, 'amount')
     const group = requiredChoice(fields, 'group', ASSET_GROUPS, 'asset group')
     return { year, month: dateMonth, note, id: ownId(id), kind: 'purchase', date, amount, group }
   }
   if (item === 'dividend') {
-    if (month === null) refuse(words.reading.dividendNeedsMonth)
+    if (month === null) refuse(packProblem({ kind: 'plan-dividend-needs-month' }))
     const amount = positiveMoney(fields, 'amount')
     return { year, month, note, id: ownId(id), kind: 'amount', item, amount }
   }
@@ -67,7 +70,7 @@ function planLineFields(line: PlanLine): Readonly<Record<string, FieldValue | nu
   }
 }
 
-export const PLAN_CODEC: RecordCodec<PlanLine> = withIdField(
+export const PLAN_CODEC: RecordCodec<PlanLine, CompanyBookProblem> = withIdField(
   PLAN_RECORDS,
   words.label,
   planLineOf,
@@ -76,7 +79,7 @@ export const PLAN_CODEC: RecordCodec<PlanLine> = withIdField(
 )
 
 function inYear(day: CivilDate, year: number): CivilDate {
-  return yearOf(day) === year ? day : refuse(words.reading.notInYear(day, year))
+  return yearOf(day) === year ? day : refuse(packProblem({ kind: 'plan-not-in-year', date: day, year }))
 }
 
 /**
@@ -87,15 +90,15 @@ function inYear(day: CivilDate, year: number): CivilDate {
  * scenarios tab, or the line is left out. Rules across lines, such as one dividend a year, are the
  * plan guards'.
  */
-export function readPlan(read: RecordsRead<PlanLine>, categorySlugs: ReadonlySet<string>, scenarioSlugs: ReadonlySet<string>): Reading<PlanLine> {
+export function readPlan(read: RecordsRead<PlanLine, CompanyBookProblem>, categorySlugs: ReadonlySet<string>, scenarioSlugs: ReadonlySet<string>): Reading<PlanLine, CompanyBookProblem> {
   const sharesId = idSharing(read)
-  const problems: RecordProblem[] = refusedProblems(read)
-  const keyed: { readonly stored: ReadRecord<PlanLine>; readonly key: { readonly text: string; readonly words: string } | null }[] = []
+  const problems: RecordProblem<CompanyBookProblem>[] = refusedProblems(read)
+  const keyed: { readonly stored: ReadRecord<PlanLine>; readonly key: PlanKey | null }[] = []
   for (const stored of read.records) {
     const line = stored.record
     const unknown = unknownReference(line, categorySlugs, scenarioSlugs)
     if (unknown !== null) {
-      problems.push(problemOf(stored, unknown))
+      problems.push(problemOf(stored, packProblem(unknown)))
     } else if (sharesId(stored)) {
       problems.push(problemOf(stored, SHARED_ID_REASON))
     } else {
@@ -108,31 +111,37 @@ export function readPlan(read: RecordsRead<PlanLine>, categorySlugs: ReadonlySet
   )
   for (const { stored, key } of keyed) {
     if (key !== null && twice.has(key.text)) {
-      problems.push(problemOf(stored, words.reading.listedTwice(key.words)))
+      problems.push(problemOf(stored, packProblem(key.listedTwice)))
     }
   }
   return { facts: keyed.filter(({ key }) => key === null || !twice.has(key.text)).map(({ stored }) => stored.record), problems }
 }
 
 /** Why a line names what the workbook lacks: a scenario the scenarios tab does not hold, or an item that is neither a keyword nor a category. */
-function unknownReference(line: PlanLine, categorySlugs: ReadonlySet<string>, scenarioSlugs: ReadonlySet<string>): string | null {
+function unknownReference(line: PlanLine, categorySlugs: ReadonlySet<string>, scenarioSlugs: ReadonlySet<string>): HrDooProblem | null {
   switch (line.kind) {
     case 'owner-pay-scenario':
-      return scenarioSlugs.has(line.scenario) ? null : words.reading.notAScenario(line.scenario)
+      return scenarioSlugs.has(line.scenario) ? null : { kind: 'plan-not-a-scenario', scenario: line.scenario }
     case 'amount':
-      return (PLAN_KEYWORDS as readonly string[]).includes(line.item) || categorySlugs.has(line.item) ? null : words.reading.notAnItem(line.item, PLAN_KEYWORDS)
+      return (PLAN_KEYWORDS as readonly string[]).includes(line.item) || categorySlugs.has(line.item) ? null : { kind: 'plan-not-an-item', item: line.item, keywords: PLAN_KEYWORDS }
     case 'purchase':
       return null
   }
 }
 
-function keyOf(line: PlanLine): { readonly text: string; readonly words: string } | null {
+/** What a line is kept by, with the problem each line of a key listed twice has. */
+interface PlanKey {
+  readonly text: string
+  readonly listedTwice: HrDooProblem
+}
+
+function keyOf(line: PlanLine): PlanKey | null {
   switch (line.kind) {
     case 'purchase':
       return null
     case 'owner-pay-scenario':
-      return { text: `${line.year} owner_pay_scenario ${line.from ?? 'start'}`, words: words.reading.scenarioFrom(line.from, line.year) }
+      return { text: `${line.year} owner_pay_scenario ${line.from ?? 'start'}`, listedTwice: { kind: 'plan-scenario-listed-twice', from: line.from, year: line.year } }
     case 'amount':
-      return { text: `${line.year} ${line.month ?? 'every'} ${line.item}`, words: words.reading.itemFor(line.item, line.month, line.year) }
+      return { text: `${line.year} ${line.month ?? 'every'} ${line.item}`, listedTwice: { kind: 'plan-item-listed-twice', item: line.item, month: line.month, year: line.year } }
   }
 }

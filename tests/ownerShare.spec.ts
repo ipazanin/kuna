@@ -35,7 +35,7 @@ describe('the owner share', () => {
     expect(storedOwnerShare(storedFieldOf('25'))).toBe(25)
     for (const cell of ['half', '30%', 0.3, 150, true]) {
       expect(storedOwnerShare(storedFieldOf(cell)), String(cell)).toBeNull()
-      expect(ownerShareProblem(storedFieldOf(cell)), String(cell)).toContain('is not a whole number from 0 to 100, so it reads as blank')
+      expect(companyBookWords.bookProblem(ownerShareProblem(storedFieldOf(cell))!), String(cell)).toContain('is not a whole number from 0 to 100, so it reads as blank')
     }
     expect(ownerShareProblem(undefined)).toBeNull()
     expect(ownerShareProblem(storedFieldOf(0))).toBeNull()

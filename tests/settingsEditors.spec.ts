@@ -24,6 +24,7 @@ import { readYearEnd, yearEndLineOfFields } from '../src/apps/company/packs/hr-d
 import { CLIENT_COLUMNS } from '../src/apps/company/invoicing/presentation/clientColumns'
 import { clientOfFields } from '../src/apps/company/workbook/domain/clientsReading'
 import { CORE_TABS, recordsOfRows } from '../src/apps/company/workbook/infrastructure/spreadsheetTab'
+import type { CompanyBookProblem } from '../src/apps/company/workbook/domain/companyBookProblem'
 import type { SpreadsheetTab } from '../src/apps/company/workbook/infrastructure/spreadsheetTab'
 import { ASSETS_TAB, GRANTS_TAB, YEAR_END_TAB } from '../src/apps/company/packs/hr-doo/infrastructure/hrDooTabs'
 import { sheetRowsFromValues } from '../src/apps/company/workbook/infrastructure/workbookSnapshot'
@@ -50,8 +51,8 @@ function storedWith(fields: Readonly<Record<string, string>>): RefusedRecord {
 }
 
 /** The records the drafts make, each refused one as its reason. */
-function made<R>(drafts: readonly RecordDraft[], columns: readonly DraftColumn[], make: DraftFactory<R>): MadeDraft<R, string>[] {
-  return madeOfDrafts<R, string>(drafts, fieldsOfDrafts(drafts, columns, []), [], make)
+function made<R>(drafts: readonly RecordDraft[], columns: readonly DraftColumn[], make: DraftFactory<R>): MadeDraft<R, CompanyBookProblem>[] {
+  return madeOfDrafts<R, CompanyBookProblem>(drafts, fieldsOfDrafts(drafts, columns, []), [], make)
 }
 
 function account(name: string, overrides: Partial<AccountDraft> = {}): AccountDraft {
@@ -162,7 +163,7 @@ describe('the assets, grants and year-end editors', () => {
 
   it('draft the fake workbook and make the same records back, so an unchanged tab saves nothing', () => {
     const snapshot = fakeWorkbookSnapshot('2026-10-16T08:00:00.000Z', 'browser')
-    const sameBack = <R extends { readonly id: RecordId }>(tab: SpreadsheetTab<R>, rows: readonly SheetRow[], columns: readonly DraftColumn[], make: DraftFactory<R>) => {
+    const sameBack = <R extends { readonly id: RecordId }>(tab: SpreadsheetTab<R, CompanyBookProblem>, rows: readonly SheetRow[], columns: readonly DraftColumn[], make: DraftFactory<R>) => {
       const stored = storedOf(recordsOfRows(tab, rows))
       const drafts = draftsOfRecords(stored, columns)
       expect(madeOfDrafts(drafts, fieldsOfDrafts(drafts, columns, stored), stored, make)).toEqual(stored.map((read, saved) => ({ saved, record: (read as { readonly record: R }).record })))
@@ -233,7 +234,7 @@ describe('the assets, grants and year-end editors', () => {
       draftOutcomes(
         made(grant, GRANT_COLUMNS, grantOfFields),
         fieldsOfDrafts(grant, GRANT_COLUMNS, []),
-        (records: RecordsRead<ReturnType<typeof grantOfFields>>) => readGrants(records),
+        (records: RecordsRead<ReturnType<typeof grantOfFields>, CompanyBookProblem>) => readGrants(records),
         companyBookWords.bookProblem,
       ),
     ).toEqual([{ kept: false, reasons: ['a fixed-then-assets release needs fixed_part and variable_part'] }])

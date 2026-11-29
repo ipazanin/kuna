@@ -17,15 +17,17 @@ import { refusalOr, storedFieldsOfValues } from '../src/shared/storage/domain/st
 import { director } from './fixtures/employees'
 import { decimalOfText } from '../src/shared/money/decimal'
 import { civil, euros } from './fixtures/ledger'
+import type { CompanyBookProblem } from '../src/apps/company/workbook/domain/companyBookProblem'
+import { en as bookWords } from '../src/apps/company/workbook/application/words'
 
 /** A tab as a storage holds it, each record made by the codec from its fields and the id the row gives. */
-function tab<R>(codec: RecordCodec<R>, rows: readonly RecordFields[]): RecordsRead<R> {
-  const records: RecordsRead<R>['records'][number][] = []
-  const refused: RecordsRead<R>['refused'][number][] = []
+function tab<R>(codec: RecordCodec<R, CompanyBookProblem>, rows: readonly RecordFields[]): RecordsRead<R, CompanyBookProblem> {
+  const records: RecordsRead<R, CompanyBookProblem>['records'][number][] = []
+  const refused: RecordsRead<R, CompanyBookProblem>['refused'][number][] = []
   rows.forEach((row) => {
     const fields = storedFieldsOfValues(row)
     const id = recordIdOf(codec.kind, String(row.id))
-    const made = refusalOr(() => codec.make(fields, id))
+    const made = refusalOr<R, CompanyBookProblem>(() => codec.make(fields, id))
     if ('made' in made) records.push({ record: made.made, id, label: codec.label(fields), fields })
     else refused.push({ id, label: codec.label(fields), fields, reason: made.refused })
   })
@@ -69,12 +71,12 @@ function read(trips: readonly RecordFields[], legs: readonly RecordFields[] = []
 
 function tripOf(fields: RecordFields): Trip {
   const record = tab(TRIP_CODECS.trip, [fields]).records[0]?.record
-  if (record === undefined) throw new Error(tab(TRIP_CODECS.trip, [fields]).refused[0]?.reason)
+  if (record === undefined) throw new Error(bookWords.bookProblem(tab(TRIP_CODECS.trip, [fields]).refused[0]!.reason))
   return record
 }
 
 function problems(reading: TripsReading): string[] {
-  return [...reading.trips.problems, ...reading.legs.problems, ...reading.costs.problems].map((problem) => problem.reason)
+  return [...reading.trips.problems, ...reading.legs.problems, ...reading.costs.problems].map((problem) => bookWords.bookProblem(problem.reason))
 }
 
 /** A day trip at home that leaves at 08:00 and comes back after the given hours and minutes. */

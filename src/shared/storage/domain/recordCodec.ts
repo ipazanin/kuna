@@ -54,9 +54,9 @@ export function withIdField<R extends { readonly id: RecordId }, P>(
   }
 }
 
-/** A label of the parts that are not blank, comma separated. */
-export function labelWords(parts: readonly string[]): string {
-  return parts.filter((part) => part !== '').join(', ') || words.unnamed
+/** A label of the parts that are not blank, comma separated unless another separator is given. */
+export function labelWords(parts: readonly string[], separator = ', '): string {
+  return parts.filter((part) => part !== '').join(separator) || words.unnamed
 }
 
 /** "month 3", or blank for a blank field. */

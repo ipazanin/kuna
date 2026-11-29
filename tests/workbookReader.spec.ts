@@ -393,7 +393,7 @@ describe('readWorkbook', () => {
         id: recordIdOf(OWNER_ADVANCE_RECORDS, 'advance-2'),
       },
     ])
-    expect(workbook.problems.filter((problem) => problem.tab === 'owner-advances').map((problem) => problem.reason)).toEqual([
+    expect(workbook.problems.filter((problem) => problem.tab === 'owner-advances').map((problem) => companyBookWords.bookProblem(problem.reason))).toEqual([
       'a negative amount is the owner’s private share of a company payment, which belongs on the splits tab. Press "Split" on its bank row on Transactions instead',
       'the amount is zero',
       'the amount "twelve" is not a number',

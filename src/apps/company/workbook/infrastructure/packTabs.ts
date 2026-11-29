@@ -1,9 +1,10 @@
+import type { CompanyBookProblem } from '../domain/companyBookProblem'
 import type { SpreadsheetTab } from './spreadsheetTab'
 import type { PackTab } from './workbookSnapshot'
 import type { TemplateColumn } from './workbookTemplate'
 
 /** A tab a pack's records live on: its mapping, and its columns with their notes. */
-export interface PackSpreadsheetTab<R> extends SpreadsheetTab<R> {
+export interface PackSpreadsheetTab<R> extends SpreadsheetTab<R, CompanyBookProblem> {
   readonly tab: PackTab
   readonly columns: readonly TemplateColumn[]
 }

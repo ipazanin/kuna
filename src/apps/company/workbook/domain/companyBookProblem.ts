@@ -104,6 +104,7 @@ export type CompanyBookProblem =
   | { readonly kind: 'rule-labels-without-category' }
   | { readonly kind: 'rule-no-label'; readonly label: string }
   | { readonly kind: 'rule-no-labels-before-items' }
+  | { readonly kind: 'unreadable-owner-share'; readonly text: string }
   | SettingRefusal
   | { readonly kind: 'setting-set-twice' }
   | { readonly kind: 'setting-default-used'; readonly problem: SettingRefusal }

@@ -14,6 +14,8 @@ import { keyedId, optionalDate, refuse, requiredChoice, requiredYear, slugOf, te
 import type { StoredFields } from '../../../../../../shared/storage/domain/storedFields'
 import { SCENARIO_RECORDS } from '../hrDooKinds'
 import type { ComponentDraft } from './startingScenarios'
+import type { CompanyBookProblem } from '../../../../workbook/domain/companyBookProblem'
+import { packProblem } from '../hrDooProblem'
 import { words } from '../words'
 
 const NONTAXABLE_PREFIX = 'nontaxable:'
@@ -49,7 +51,7 @@ export function scenarioRowOfComponent(slug: string, label: string, year: number
 
 export function scenarioRowOf(fields: StoredFields, id: RecordId | null): ScenarioRow {
   const slug = slugOf(fields.scenario)
-  if (slug === '') refuse(words.reading.noScenarioName)
+  if (slug === '') refuse(packProblem({ kind: 'no-scenario-name' }))
   const year = requiredYear(fields, 'year')
   const from = optionalDate(fields, 'from')
   const to = optionalDate(fields, 'to')
@@ -57,9 +59,9 @@ export function scenarioRowOf(fields: StoredFields, id: RecordId | null): Scenar
     ['from', from],
     ['to', to],
   ] as const) {
-    if (date !== null && Number(date.slice(0, 4)) !== year) refuse(words.reading.outsideYear(name, date, year))
+    if (date !== null && Number(date.slice(0, 4)) !== year) refuse(packProblem({ kind: 'outside-year', field: name, day: date, year }))
   }
-  if (from !== null && to !== null && to < from) refuse(words.reading.before('to', to, 'from', from))
+  if (from !== null && to !== null && to < from) refuse(packProblem({ kind: 'before', later: 'to', laterDay: to, earlier: 'from', earlierDay: from }))
   const span = { from, to, id: keyedId(id) }
   const written = slugOf(fields.component)
   const component = written.startsWith(NONTAXABLE_PREFIX)
@@ -92,7 +94,7 @@ function componentFields(component: ScenarioComponent): Readonly<Record<string, 
   }
 }
 
-export const SCENARIO_CODEC: RecordCodec<ScenarioRow> = {
+export const SCENARIO_CODEC: RecordCodec<ScenarioRow, CompanyBookProblem> = {
   kind: SCENARIO_RECORDS,
   key: (fields) => {
     const scenario = slugOf(fields.scenario)
@@ -106,27 +108,28 @@ export const SCENARIO_CODEC: RecordCodec<ScenarioRow> = {
 type Span = Pick<ScenarioComponent, 'from' | 'to' | 'id'>
 
 function nontaxableComponent(item: string, fields: StoredFields, span: Span): ScenarioComponent {
-  if (!ITEM_SHAPE.test(item)) refuse(words.reading.notAnItem(item))
+  if (!ITEM_SHAPE.test(item)) refuse(packProblem({ kind: 'not-a-tax-free-item', item }))
   return { ...span, component: 'nontaxable', item, amount: positiveAmount(fields) }
 }
 
 function namedComponent(component: Exclude<(typeof SCENARIO_COMPONENTS)[number], 'nontaxable'>, fields: StoredFields, span: Span): ScenarioComponent {
   switch (component) {
     case 'salary_gross':
-      return { ...span, component, gross: slugOf(fields.amount) === 'floor' ? 'floor' : positiveAmount(fields, words.reading.orFloor) }
+      return { ...span, component, gross: slugOf(fields.amount) === 'floor' ? 'floor' : positiveAmount(fields, 'floor') }
     case 'rent_monthly':
       return { ...span, component, amount: positiveAmount(fields) }
     case 'dividend':
-      return { ...span, component, amount: slugOf(fields.amount) === 'max' ? 'max' : positiveAmount(fields, words.reading.orMax) }
+      return { ...span, component, amount: slugOf(fields.amount) === 'max' ? 'max' : positiveAmount(fields, 'max') }
     case 'director_basis':
       return { ...span, component, basis: requiredChoice(fields, 'amount', DIRECTOR_BASES, 'director basis') }
   }
 }
 
-function positiveAmount(fields: StoredFields, alternative = ''): Money {
+/** An amount above zero, which the field can name `or` instead. */
+function positiveAmount(fields: StoredFields, or: 'floor' | 'max' | null = null): Money {
   const amount = fields.amount?.money ?? null
   if (amount === null || amount <= 0) {
-    refuse(fields.amount === undefined ? words.reading.noAmount : words.reading.notAnAmountAboveZero(fields.amount.text, alternative))
+    refuse(packProblem(fields.amount === undefined ? { kind: 'no-amount' } : { kind: 'not-an-amount-above-zero', text: fields.amount.text, or }))
   }
   return amount
 }
@@ -136,28 +139,31 @@ function positiveAmount(fields: StoredFields, alternative = ''): Money {
  * records name two years is left out whole. The same component with the same span on more than one
  * record is left out on every one. A label the records give differently reads blank.
  */
-export function readScenarios(read: RecordsRead<ScenarioRow>): { readonly scenarios: readonly OwnerPayScenario[]; readonly problems: readonly RecordProblem[] } {
+export function readScenarios(read: RecordsRead<ScenarioRow, CompanyBookProblem>): {
+  readonly scenarios: readonly OwnerPayScenario[]
+  readonly problems: readonly RecordProblem<CompanyBookProblem>[]
+} {
   const bySlug = new Map<string, ReadRecord<ScenarioRow>[]>()
   for (const stored of read.records) {
     bySlug.set(stored.record.slug, [...(bySlug.get(stored.record.slug) ?? []), stored])
   }
-  const problems: RecordProblem[] = refusedProblems(read)
+  const problems: RecordProblem<CompanyBookProblem>[] = refusedProblems(read)
   const scenarios: OwnerPayScenario[] = []
   for (const [slug, scenarioRows] of bySlug) {
     const years = [...new Set(scenarioRows.map((stored) => stored.record.year))].sort()
     if (years.length > 1) {
-      const reason = words.reading.yearsOfScenario(slug, years)
+      const reason = packProblem({ kind: 'years-of-scenario', scenario: slug, years })
       problems.push(...scenarioRows.map((stored) => problemOf(stored, reason)))
       continue
     }
     const shared = sharedKeys(scenarioRows, (stored) => stored.record.key)
     const kept = scenarioRows.filter((stored) => !shared.has(stored.record.key))
     for (const stored of scenarioRows.filter((candidate) => shared.has(candidate.record.key))) {
-      problems.push(problemOf(stored, words.reading.sameComponent(slug)))
+      problems.push(problemOf(stored, packProblem({ kind: 'same-component', scenario: slug })))
     }
     const labels = [...new Set(scenarioRows.map((stored) => stored.record.label).filter((label) => label !== ''))]
     if (labels.length > 1) {
-      const reason = words.reading.labelsDiffer(slug)
+      const reason = packProblem({ kind: 'labels-differ', scenario: slug })
       problems.push(...scenarioRows.filter((stored) => stored.record.label !== '').map((stored) => problemOf(stored, reason)))
     }
     if (kept.length > 0) {

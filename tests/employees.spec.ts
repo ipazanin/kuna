@@ -17,15 +17,17 @@ import { hrDooPack } from '../src/apps/company/packs/hr-doo/hrDooPack'
 import { director } from './fixtures/employees'
 import { exampleStudio } from './fixtures/exampleStudio'
 import { civil, euros, month } from './fixtures/ledger'
+import type { CompanyBookProblem } from '../src/apps/company/workbook/domain/companyBookProblem'
+import { en as companyBookWords } from '../src/apps/company/workbook/application/words'
 
 /** The employees tab as a storage holds it, each record made by the codec from its fields. */
-function tab(...rows: RecordFields[]): RecordsRead<Employee> {
-  const records: RecordsRead<Employee>['records'][number][] = []
-  const refused: RecordsRead<Employee>['refused'][number][] = []
+function tab(...rows: RecordFields[]): RecordsRead<Employee, CompanyBookProblem> {
+  const records: RecordsRead<Employee, CompanyBookProblem>['records'][number][] = []
+  const refused: RecordsRead<Employee, CompanyBookProblem>['refused'][number][] = []
   rows.forEach((row, index) => {
     const fields = storedFieldsOfValues(row)
     const id = recordIdOf(EMPLOYEE_RECORDS, `${String(row.employee ?? '')}-${index}`)
-    const made = refusalOr(() => employeeOf(fields, id))
+    const made = refusalOr<Employee, CompanyBookProblem>(() => employeeOf(fields, id))
     if ('made' in made) {
       records.push({ record: made.made, id, label: EMPLOYEE_CODEC.label(fields), fields })
     } else {
@@ -84,7 +86,7 @@ describe('the employees tab', () => {
       { employee: 'eva', residence_city: 'Split', from: '2025-03-01', director: 'perhaps' },
       { employee: 'leo', residence_city: 'Split', from: '2025-03-01', dependants: '21' },
       { employee: 'uma', residence_city: 'Split', from: '2025-03-01', agreed_gross: '0' },
-    ).refused.map((refused) => refused.reason)
+    ).refused.map((refused) => companyBookWords.bookProblem(refused.reason))
     expect(reasons).toEqual([
       'no employee name',
       'no from date',
@@ -99,7 +101,7 @@ describe('the employees tab', () => {
   it('reports a row with no city and keeps it, since the payroll leaves it out', () => {
     const reading = readEmployees(tab({ employee: 'dora', from: '2025-01-01', director: true }))
     expect(reading.facts.map((employee) => employee.slug)).toEqual(['dora'])
-    expect(reading.problems.map((problem) => problem.reason)).toEqual(['no residence_city, which sets the income tax rates, so the payroll leaves this employee out'])
+    expect(reading.problems.map((problem) => companyBookWords.bookProblem(problem.reason))).toEqual(['no residence_city, which sets the income tax rates, so the payroll leaves this employee out'])
     expect(reading.director?.slug).toBe('dora')
     expect(payrollDirector(reading)).toBeNull()
   })
@@ -111,7 +113,7 @@ describe('the employees tab', () => {
 
     const directors = readEmployees(tab(DORA, { employee: 'ivo', residence_city: 'Split', from: '2026-01-12', director: true }))
     expect(directors.facts).toEqual([])
-    expect(directors.problems.map((problem) => problem.reason)).toEqual([
+    expect(directors.problems.map((problem) => companyBookWords.bookProblem(problem.reason))).toEqual([
       'more than one row is marked director, so none of them counts. Mark one',
       'more than one row is marked director, so none of them counts. Mark one',
     ])
@@ -126,7 +128,7 @@ describe('the employees tab', () => {
       ['dora', ['XX00FAKE0000000000000105']],
       ['ivo', []],
     ])
-    expect(reading.problems.map((problem) => problem.reason)).toEqual([
+    expect(reading.problems.map((problem) => companyBookWords.bookProblem(problem.reason))).toEqual([
       'XX00FAKE0000000000000107 is on another employee too, so a payment to it counts for neither',
       'XX00FAKE0000000000000107 is on another employee too, so a payment to it counts for neither',
     ])

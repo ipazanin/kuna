@@ -19,23 +19,6 @@ import { en as domainEn, hr as domainHr } from '../words'
 export const en = {
   /** The words that name a plan row, as its stored fields read. */
   label: (fields: StoredFields) => labelWords([textOf(fields.item), textOf(fields.year), labelled('month', textOf(fields.month)), numberText(fields.amount)]),
-  /** Why a row of the plan tab cannot be read. */
-  reading: {
-    notAMonth: (text: string) => `month "${text}" is not a month from 1 to 12`,
-    noItem: 'no item',
-    revenueElsewhere: 'revenue is planned on the outgoing-plan tab, one row per item to invoice, so move this row there',
-    scenarioHasNoMonth: 'an owner pay scenario holds from its date, so leave month blank',
-    noScenario: 'no scenario in amount',
-    purchaseNeedsDate: 'a purchase needs the day it is bought in date',
-    notTheMonthOf: (month: number, date: CivilDate) => `month ${month} is not the month of date ${date}, so leave month blank`,
-    dividendNeedsMonth: 'a dividend is paid in one month, so give its month',
-    notInYear: (date: CivilDate, year: number) => `date ${date} is not in ${year}`,
-    listedTwice: (words: string) => `${words} is listed on more than one row, so none of them counts`,
-    notAScenario: (scenario: string) => `"${scenario}" is not a scenario on the scenarios tab`,
-    notAnItem: (item: string, keywords: readonly string[]) => `"${item}" is neither ${keywords.join(', ')} nor a category on the categories tab`,
-    scenarioFrom: (from: CivilDate | null, year: number) => `An owner pay scenario from ${from ?? `1 January ${year}`}`,
-    itemFor: (item: string, monthNumber: number | null, year: number) => `${item} for ${monthNumber === null ? 'every month of' : `month ${monthNumber} of`} ${year}`,
-  },
   /** What stops the plan tab from being planned with, year by year. */
   guards: {
     oneDividend: (year: number, months: readonly number[]) => `The plan for ${year} pays a dividend in ${listInWords(months.map((month) => `month ${month}`))}. Plan one payout a year.`,
@@ -159,22 +142,6 @@ export const en = {
 
 export const hr: Translation<typeof en> = {
   label: (fields) => labelWords([textOf(fields.item), textOf(fields.year), labelled('mjesec', textOf(fields.month)), moneyInWords(fields.amount)]),
-  reading: {
-    notAMonth: (text) => `month „${text}” nije mjesec od 1 do 12`,
-    noItem: 'polje item je prazno',
-    revenueElsewhere: 'prihod se planira na listu „outgoing-plan”, jedan redak po stavci za fakturiranje, pa premjestite ovaj redak ondje',
-    scenarioHasNoMonth: 'scenarij isplata vlasniku vrijedi od svog datuma, pa ostavite polje month prazno',
-    noScenario: 'polje amount ne navodi scenarij',
-    purchaseNeedsDate: 'nabava treba dan kupnje u polju date',
-    notTheMonthOf: (month, date) => `month ${month} nije mjesec datuma ${date}, pa ostavite polje month prazno`,
-    dividendNeedsMonth: 'dividenda se isplaćuje u jednom mjesecu, pa navedite taj mjesec',
-    notInYear: (date, year) => `datum ${date} nije u ${year}.`,
-    listedTwice: (words) => `${words} naveden je u više redaka, pa se nijedan ne broji`,
-    notAScenario: (scenario) => `„${scenario}” nije scenarij na listu „scenarios”`,
-    notAnItem: (item, keywords) => `„${item}” nije ni ${keywords.join(', ')} ni kategorija na listu „categories”`,
-    scenarioFrom: (from, year) => `Scenarij isplata vlasniku od ${from ?? `1. siječnja ${year}.`}`,
-    itemFor: (item, monthNumber, year) => `${item} za ${monthNumber === null ? `svaki mjesec ${year}.` : `${monthNumber}. mjesec ${year}.`}`,
-  },
   guards: {
     oneDividend: (year, months) => `Plan za ${year}. isplaćuje dividendu u mjesecima ${listInWords(months.map(String))}. Planirajte jednu isplatu godišnje.`,
     switchesOnce: (year, days) => `Isplate vlasniku za ${year}. mijenjaju se ${listInWords(days.map(dayLabel))} Plan godine mijenja se jednom, s jednog scenarija na drugi.`,

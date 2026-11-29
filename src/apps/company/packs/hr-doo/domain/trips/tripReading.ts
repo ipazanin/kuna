@@ -34,6 +34,8 @@ import { tripMomentOf, tripMomentText } from './tripMoment'
 import type { TripMoment } from './tripMoment'
 import { abroadProblem, carProblem, countryProblem, lengthProblem, mealsProblem, odometerProblem, orderOfTimesProblem, reportProblem, travellerProblem, tripOfChildProblem } from './tripRules'
 import type { TripProblem } from './tripRules'
+import type { CompanyBookProblem } from '../../../../workbook/domain/companyBookProblem'
+import { packProblem } from '../hrDooProblem'
 
 /** The field in which a leg or a cost names its trip, by the trip's bare id. */
 export const TRIP_FIELD = 'trip'
@@ -41,7 +43,7 @@ export const TRIP_FIELD = 'trip'
 /** The most meals a line of the per-diem table can cut it by. */
 export const MOST_MEALS = 2
 
-/** Why a stored trip, leg or cost cannot be read at all, as a fact the wording turns into the reason the storage keeps. */
+/** Why a stored trip, leg or cost cannot be read at all. */
 export type TripFault =
   | { readonly kind: 'none'; readonly field: string }
   | { readonly kind: 'not-a-moment'; readonly field: string; readonly text: string }
@@ -53,67 +55,66 @@ export type TripFault =
   | { readonly kind: 'not-foreign-amount'; readonly text: string }
   | { readonly kind: 'not-a-currency'; readonly text: string }
 
-/**
- * How the trip kinds' faults, problems and nameless records are worded. The storage keeps a reason as text, so the reader takes the
- * wording from the pack, which holds the pack's reading words.
- */
-export interface TripWording {
-  fault(fault: TripFault): string
-  problem(problem: TripProblem): string
+/** The labels of a trip, a leg and a cost whose fields name nothing. */
+export interface TripLabels {
   readonly unnumbered: string
   readonly leg: string
   readonly cost: string
 }
 
-function optionalMoment(fields: StoredFields, name: string, say: TripWording): TripMoment | null {
-  const field = fields[name]
-  if (field === undefined) return null
-  return tripMomentOf(field.text) ?? refuse(say.fault({ kind: 'not-a-moment', field: name, text: field.text }))
+function refuseTrip(fault: TripFault): never {
+  return refuse(packProblem({ kind: 'trip-fault', fault }))
 }
 
-function wholeAtLeast(fields: StoredFields, name: string, least: number, say: TripWording): number | null {
+function optionalMoment(fields: StoredFields, name: string): TripMoment | null {
+  const field = fields[name]
+  if (field === undefined) return null
+  return tripMomentOf(field.text) ?? refuseTrip({ kind: 'not-a-moment', field: name, text: field.text })
+}
+
+function wholeAtLeast(fields: StoredFields, name: string, least: number): number | null {
   const field = fields[name]
   if (field === undefined) return null
   const number = wholeNumberOf(field)
-  return number !== null && number >= least ? number : refuse(say.fault({ kind: 'not-whole-from', field: name, text: field.text, least }))
+  return number !== null && number >= least ? number : refuseTrip({ kind: 'not-whole-from', field: name, text: field.text, least })
 }
 
-function requiredWhole(fields: StoredFields, name: string, least: number, say: TripWording): number {
-  return wholeAtLeast(fields, name, least, say) ?? refuse(say.fault({ kind: 'none', field: name }))
+function requiredWhole(fields: StoredFields, name: string, least: number): number {
+  return wholeAtLeast(fields, name, least) ?? refuseTrip({ kind: 'none', field: name })
 }
 
-function carOf(fields: StoredFields, say: TripWording): PrivateCar | null {
+function carOf(fields: StoredFields): PrivateCar | null {
   const make = textOf(fields.car)
   const plate = textOf(fields.plate)
   const kmRate = optionalMoney(fields, 'km_rate')
   if (make === '' && plate === '' && kmRate === null) return null
-  if (kmRate === null || kmRate <= 0) refuse(say.fault({ kind: 'km-rate-above-zero' }))
+  if (kmRate === null || kmRate <= 0) refuseTrip({ kind: 'km-rate-above-zero' })
   return { make, plate, kmRate }
 }
 
-function odometerOf(fields: StoredFields, say: TripWording): Odometer | null {
-  const start = wholeAtLeast(fields, 'odometer_start', 0, say)
-  const end = wholeAtLeast(fields, 'odometer_end', 0, say)
+function odometerOf(fields: StoredFields): Odometer | null {
+  const start = wholeAtLeast(fields, 'odometer_start', 0)
+  const end = wholeAtLeast(fields, 'odometer_end', 0)
   if (start === null && end === null) return null
-  if (start === null || end === null) refuse(say.fault({ kind: 'go-together', first: 'odometer_start', second: 'odometer_end' }))
-  if (end < start) refuse(say.fault({ kind: 'odometer-backwards', start, end }))
+  if (start === null || end === null) refuseTrip({ kind: 'go-together', first: 'odometer_start', second: 'odometer_end' })
+  if (end < start) refuseTrip({ kind: 'odometer-backwards', start, end })
   return { start, end }
 }
 
-function abroadOf(fields: StoredFields, say: TripWording): Abroad | null {
-  const out = optionalMoment(fields, 'border_out', say)
-  const back = optionalMoment(fields, 'border_in', say)
+function abroadOf(fields: StoredFields): Abroad | null {
+  const out = optionalMoment(fields, 'border_out')
+  const back = optionalMoment(fields, 'border_in')
   if (out === null && back === null) return null
-  if (out === null || back === null) refuse(say.fault({ kind: 'go-together', first: 'border_out', second: 'border_in' }))
+  if (out === null || back === null) refuseTrip({ kind: 'go-together', first: 'border_out', second: 'border_in' })
   return { out, back }
 }
 
-function mealsOf(fields: StoredFields, say: TripWording): number[] {
+function mealsOf(fields: StoredFields): number[] {
   const text = textOf(fields.meals)
   if (text === '') return []
   return text.split(',').map((entry) => {
     const meals = Number(entry.trim())
-    return Number.isInteger(meals) && meals >= 0 && meals <= MOST_MEALS ? meals : refuse(say.fault({ kind: 'not-meals', entry: entry.trim(), most: MOST_MEALS }))
+    return Number.isInteger(meals) && meals >= 0 && meals <= MOST_MEALS ? meals : refuseTrip({ kind: 'not-meals', entry: entry.trim(), most: MOST_MEALS })
   })
 }
 
@@ -121,11 +122,11 @@ function positiveOrNull(fields: StoredFields, name: string): Money | null {
   return fields[name] === undefined ? null : positiveMoney(fields, name)
 }
 
-function tripOf(fields: StoredFields, id: RecordId | null, say: TripWording): Trip {
+function tripOf(fields: StoredFields, id: RecordId | null): Trip {
   const number = textOf(fields.number)
-  if (number === '') refuse(say.fault({ kind: 'none', field: 'number' }))
+  if (number === '') refuseTrip({ kind: 'none', field: 'number' })
   const traveller = slugOf(fields.traveller)
-  if (traveller === '') refuse(say.fault({ kind: 'none', field: 'traveller' }))
+  if (traveller === '') refuseTrip({ kind: 'none', field: 'traveller' })
   return {
     id: ownId(id),
     number,
@@ -136,16 +137,16 @@ function tripOf(fields: StoredFields, id: RecordId | null, say: TripWording): Tr
     country: textOf(fields.country).toUpperCase() || HOME_COUNTRY,
     task: textOf(fields.task),
     departs: requiredDate(fields, 'departs'),
-    days: requiredWhole(fields, 'days', 1, say),
+    days: requiredWhole(fields, 'days', 1),
     transport: requiredChoice(fields, 'transport', TRANSPORTS),
-    car: carOf(fields, say),
+    car: carOf(fields),
     advance: positiveOrNull(fields, 'advance'),
     settleBy: optionalDate(fields, 'settle_by'),
-    left: optionalMoment(fields, 'left', say),
-    returned: optionalMoment(fields, 'returned', say),
-    abroad: abroadOf(fields, say),
-    odometer: odometerOf(fields, say),
-    meals: mealsOf(fields, say),
+    left: optionalMoment(fields, 'left'),
+    returned: optionalMoment(fields, 'returned'),
+    abroad: abroadOf(fields),
+    odometer: odometerOf(fields),
+    meals: mealsOf(fields),
     report: textOf(fields.report),
     settledOn: optionalDate(fields, 'settled_on'),
     note: textOf(fields.note),
@@ -168,59 +169,59 @@ function rowIdsOf(field: StoredField | undefined): string[] {
 }
 
 /** The trip a leg or a cost names, read as a trip, so an id of another kind names no trip the reader finds. */
-function namedTrip(fields: StoredFields, say: TripWording): RecordId {
+function namedTrip(fields: StoredFields): RecordId {
   const key = textOf(fields[TRIP_FIELD])
-  return key === '' ? refuse(say.fault({ kind: 'none', field: TRIP_FIELD })) : recordIdOf(TRIP_RECORDS, key)
+  return key === '' ? refuseTrip({ kind: 'none', field: TRIP_FIELD }) : recordIdOf(TRIP_RECORDS, key)
 }
 
-function tripLegOf(fields: StoredFields, id: RecordId | null, say: TripWording): TripLeg {
+function tripLegOf(fields: StoredFields, id: RecordId | null): TripLeg {
   return {
     id: ownId(id),
-    trip: namedTrip(fields, say),
+    trip: namedTrip(fields),
     date: requiredDate(fields, 'date'),
     from: textOf(fields.from),
     to: textOf(fields.to),
-    km: requiredWhole(fields, 'km', 1, say),
+    km: requiredWhole(fields, 'km', 1),
   }
 }
 
-function foreignOf(fields: StoredFields, say: TripWording): ForeignAmount | null {
+function foreignOf(fields: StoredFields): ForeignAmount | null {
   const amountText = textOf(fields.foreign_amount)
   const currencyText = textOf(fields.currency)
   if (amountText === '' && currencyText === '') return null
   const amount = decimalOfText(amountText)
-  if (amount === null || amount <= 0n) refuse(say.fault({ kind: 'not-foreign-amount', text: amountText }))
-  const currency = currencyCodeOf(currencyText) ?? refuse(say.fault({ kind: 'not-a-currency', text: currencyText }))
+  if (amount === null || amount <= 0n) refuseTrip({ kind: 'not-foreign-amount', text: amountText })
+  const currency = currencyCodeOf(currencyText) ?? refuseTrip({ kind: 'not-a-currency', text: currencyText })
   return { amount, currency }
 }
 
-function tripCostOf(fields: StoredFields, id: RecordId | null, say: TripWording): TripCost {
+function tripCostOf(fields: StoredFields, id: RecordId | null): TripCost {
   return {
     id: ownId(id),
-    trip: namedTrip(fields, say),
+    trip: namedTrip(fields),
     date: requiredDate(fields, 'date'),
     kind: requiredChoice(fields, 'kind', TRIP_COST_KINDS),
     description: textOf(fields.description),
     amount: positiveMoney(fields, 'amount'),
-    foreign: foreignOf(fields, say),
+    foreign: foreignOf(fields),
     paidBy: requiredChoice(fields, 'paid_by', TRIP_COST_PAYERS),
   }
 }
 
 /** How the three trip kinds are stored. */
 export interface TripCodecs {
-  readonly trip: RecordCodec<Trip>
-  readonly leg: RecordCodec<TripLeg>
-  readonly cost: RecordCodec<TripCost>
+  readonly trip: RecordCodec<Trip, CompanyBookProblem>
+  readonly leg: RecordCodec<TripLeg, CompanyBookProblem>
+  readonly cost: RecordCodec<TripCost, CompanyBookProblem>
 }
 
-/** The codecs of the trip kinds, their refusals in the wording given. */
-export function tripCodecs(say: TripWording): TripCodecs {
+/** The codecs of the trip kinds, a record whose fields name nothing labelled as given. */
+export function tripCodecs(labels: TripLabels): TripCodecs {
   return {
     trip: withIdField(
       TRIP_RECORDS,
-      (fields) => textOf(fields.number) || say.unnumbered,
-      (fields, id) => tripOf(fields, id, say),
+      (fields) => textOf(fields.number) || labels.unnumbered,
+      (fields, id) => tripOf(fields, id),
       (trip) =>
         filledFields({
           number: trip.number,
@@ -259,14 +260,14 @@ export function tripCodecs(say: TripWording): TripCodecs {
     ),
     leg: withIdField(
       TRIP_LEG_RECORDS,
-      (fields) => [textOf(fields.from), textOf(fields.to)].filter((place) => place !== '').join(' – ') || say.leg,
-      (fields, id) => tripLegOf(fields, id, say),
+      (fields) => [textOf(fields.from), textOf(fields.to)].filter((place) => place !== '').join(' – ') || labels.leg,
+      (fields, id) => tripLegOf(fields, id),
       (leg) => filledFields({ [TRIP_FIELD]: keyOfRecordId(TRIP_RECORDS, leg.trip), date: leg.date, from: leg.from, to: leg.to, km: String(leg.km) }),
     ),
     cost: withIdField(
       TRIP_COST_RECORDS,
-      (fields) => textOf(fields.description) || textOf(fields.kind) || say.cost,
-      (fields, id) => tripCostOf(fields, id, say),
+      (fields) => textOf(fields.description) || textOf(fields.kind) || labels.cost,
+      (fields, id) => tripCostOf(fields, id),
       (cost) =>
         filledFields({
           [TRIP_FIELD]: keyOfRecordId(TRIP_RECORDS, cost.trip),
@@ -284,9 +285,9 @@ export function tripCodecs(say: TripWording): TripCodecs {
 
 /** What the company file holds of the three trip kinds. */
 export interface TripRecords {
-  readonly trips: RecordsRead<Trip>
-  readonly legs: RecordsRead<TripLeg>
-  readonly costs: RecordsRead<TripCost>
+  readonly trips: RecordsRead<Trip, CompanyBookProblem>
+  readonly legs: RecordsRead<TripLeg, CompanyBookProblem>
+  readonly costs: RecordsRead<TripCost, CompanyBookProblem>
 }
 
 /** A trip with its legs and costs, each in the order the file holds them. */
@@ -299,9 +300,9 @@ export interface TripFile {
 /** Which records of each trip kind count, and the trips they make. */
 export interface TripsReading {
   readonly files: readonly TripFile[]
-  readonly trips: Reading<Trip>
-  readonly legs: Reading<TripLeg>
-  readonly costs: Reading<TripCost>
+  readonly trips: Reading<Trip, CompanyBookProblem>
+  readonly legs: Reading<TripLeg, CompanyBookProblem>
+  readonly costs: Reading<TripCost, CompanyBookProblem>
 }
 
 /**
@@ -309,8 +310,8 @@ export interface TripsReading {
  * name them. A number on more than one trip leaves out every trip with it. A leg or a cost counts
  * only beside a trip that counts, and the legs of a trip by private car must fit its odometer.
  */
-export function readTrips(records: TripRecords, employees: ReadonlySet<string>, say: TripWording, rules: RuleSource = ruleValue): TripsReading {
-  const worded = (problems: readonly (TripProblem | null)[]) => problems.flatMap((problem) => (problem === null ? [] : [say.problem(problem)]))
+export function readTrips(records: TripRecords, employees: ReadonlySet<string>, rules: RuleSource = ruleValue): TripsReading {
+  const worded = (problems: readonly (TripProblem | null)[]) => problems.flatMap((problem) => (problem === null ? [] : [packProblem({ kind: 'trip-problem', problem })]))
   const twice = sharedKeys(records.trips.records, (stored) => stored.record.number.trim().toLowerCase())
   const legsOf = (trip: RecordId) => records.legs.records.filter((stored) => stored.record.trip === trip).map((stored) => stored.record)
   const trips = readEach(records.trips, ({ record: trip }) => {

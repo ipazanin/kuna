@@ -20,8 +20,9 @@ import { storedFieldsOfValues } from '../src/shared/storage/domain/storedFields'
 import { readEveryTab } from '../src/shared/xlsx/sheetGrids'
 import { documentFontFiles } from './fixtures/documentFonts'
 import { civil } from './fixtures/ledger'
+import type { CompanyBookProblem } from '../src/apps/company/workbook/domain/companyBookProblem'
 
-function tab<R>(codec: RecordCodec<R>, rows: readonly RecordFields[]): RecordsRead<R> {
+function tab<R>(codec: RecordCodec<R, CompanyBookProblem>, rows: readonly RecordFields[]): RecordsRead<R, CompanyBookProblem> {
   return {
     records: rows.map((row) => {
       const fields = storedFieldsOfValues(row)

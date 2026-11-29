@@ -6,6 +6,8 @@ import { recordsOfKindIn } from '../../../../workbook/domain/readWorkbook'
 import type { CompanyBooks } from '../../../../workbook/domain/readWorkbook'
 import { slugProblem } from '../../../../workbook/domain/slug'
 import { words as bookWords } from '../../../../workbook/domain/words'
+import { words as bookProblemWords } from '../../../../workbook/application/words'
+import type { CompanyBookProblem } from '../../../../workbook/domain/companyBookProblem'
 import { draftsOfRecords, fieldsOfDrafts } from '../../../../workbook/domain/recordDrafts'
 import type { DraftColumn, DraftFactory } from '../../../../workbook/domain/recordDrafts'
 import type { EditorColumn } from '../../../../workbook/presentation/factTabColumns'
@@ -74,11 +76,11 @@ interface EditorInput<R> {
 
 /** A kind a person keeps in an editor on its screen, which the chat changes one row at a time through the editor's own columns and factory. */
 interface EditorKind<R> {
-  readonly rules: WriteRules<R>
+  readonly rules: WriteRules<R, CompanyBookProblem>
   readonly columns: readonly EditorColumn[]
   readonly make: DraftFactory<R>
   /** The record a ref names, as the app read it, by the id the chat reads the kind by. */
-  held(read: RecordsRead<R>, id: string): ReadRecord<R> | undefined
+  held(read: RecordsRead<R, CompanyBookProblem>, id: string): ReadRecord<R> | undefined
   readonly input?: EditorInput<R>
 }
 
@@ -102,8 +104,8 @@ const ASSET_PAYMENT: EditorInput<Asset> = {
   apply: withPayment,
 }
 
-const byRecordId = <R>(read: RecordsRead<R>, id: string): ReadRecord<R> | undefined => read.records.find((stored) => stored.id === id)
-const bySlug = <R extends { readonly slug: string }>(read: RecordsRead<R>, slug: string): ReadRecord<R> | undefined => read.records.find((stored) => stored.record.slug === slug)
+const byRecordId = <R>(read: RecordsRead<R, CompanyBookProblem>, id: string): ReadRecord<R> | undefined => read.records.find((stored) => stored.id === id)
+const bySlug = <R extends { readonly slug: string }>(read: RecordsRead<R, CompanyBookProblem>, slug: string): ReadRecord<R> | undefined => read.records.find((stored) => stored.record.slug === slug)
 
 const YEAR_END_KIND: EditorKind<YearEndLine> = { rules: YEAR_END_WRITES, columns: YEAR_END_COLUMNS, make: yearEndLineOfFields, held: byRecordId }
 const ASSET_KIND: EditorKind<Asset> = { rules: ASSET_WRITES, columns: assetColumns([]), make: assetOfFields, held: byRecordId, input: ASSET_PAYMENT }
@@ -457,7 +459,7 @@ function dayInYear(text: string, year: number, what: string): CivilDate {
   return day
 }
 
-function heldOf<R>(read: RecordsRead<R>, what: string, matches: (record: R) => boolean): R {
+function heldOf<R>(read: RecordsRead<R, CompanyBookProblem>, what: string, matches: (record: R) => boolean): R {
   const record = read.records.find((stored) => matches(stored.record))?.record
   if (record === undefined) throw new StepRefused(`That ${what} is no longer in the file, or the file cannot read it.`)
   return record
@@ -513,14 +515,14 @@ function newScenarioSlug(books: CompanyBooks, from: string, text: string): strin
 }
 
 /** A row as the editor makes it from its columns over what the row holds: the typed columns win, and a null one keeps the row's. */
-function editorRowOf<R>(kind: EditorKind<R>, name: EditorName, held: StoredRecord<R> | undefined, field: Readonly<Record<string, never>>): R {
+function editorRowOf<R>(kind: EditorKind<R>, name: EditorName, held: StoredRecord<R, CompanyBookProblem> | undefined, field: Readonly<Record<string, never>>): R {
   const stored = held === undefined ? [] : [held]
   const [draft] = held === undefined ? [{ saved: null, fields: {} }] : draftsOfRecords(stored, kind.columns)
   const typed = Object.fromEntries(kind.columns.flatMap((column) => (field[column.name] === null ? [] : [[column.name, field[column.name] as string]])))
   const fields = { ...draft!.fields, ...(name === 'employee' && held === undefined && field['pension_pillar_2'] === null ? { pension_pillar_2: 'TRUE' } : {}), ...typed }
   const [rowFields] = fieldsOfDrafts([{ saved: draft!.saved, fields }], kind.columns, stored)
-  const made = refusalOr(() => kind.make(rowFields!, held?.id ?? null))
-  if ('refused' in made) throw new StepRefused(made.refused)
+  const made = refusalOr<R, CompanyBookProblem>(() => kind.make(rowFields!, held?.id ?? null))
+  if ('refused' in made) throw new StepRefused(bookProblemWords.bookProblem(made.refused))
   return made.made
 }
 

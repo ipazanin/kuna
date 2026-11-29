@@ -4,7 +4,7 @@ import { percentFromBasisPoints, percentFromWhole, percentFromWritten, writtenPe
 import type { Percent } from '../../../../../shared/money/percent'
 import { booleanOf, flagText } from '../../../settings/domain/settings'
 import type { PackSettings } from '../../../settings/domain/settings'
-import { words as settingsWords } from '../../../settings/domain/words'
+import type { HrDooProblem } from './hrDooProblem'
 import { words } from './words'
 
 const HIGHEST_LOAN_INTEREST = percentFromWhole(100)
@@ -39,7 +39,7 @@ export interface CompanyFacts {
 export type CompanyFactsDraft = Omit<CompanyFacts, 'ownerLoanInterest'> & { readonly ownerLoanInterest: Percent | null }
 
 /** The pack's settings keys, read and checked whatever the owner-pay switch says. */
-export const COMPANY_FACT_SETTINGS: PackSettings<CompanyFacts> = {
+export const COMPANY_FACT_SETTINGS: PackSettings<CompanyFacts, HrDooProblem> = {
   defaults: {
     companyRegistered: null,
     citReturn: 'pd',
@@ -56,7 +56,7 @@ export const COMPANY_FACT_SETTINGS: PackSettings<CompanyFacts> = {
       valueOf: (facts) => facts.companyRegistered ?? '',
       apply: (facts, value) => {
         const registered = parseCivilDate(value.trim())
-        return registered === null ? { refused: words.facts.notADay(value) } : { values: withFacts(facts, { companyRegistered: registered }) }
+        return registered === null ? { refused: { kind: 'fact-not-a-day', value } } : { values: withFacts(facts, { companyRegistered: registered }) }
       },
     },
     {
@@ -67,7 +67,7 @@ export const COMPANY_FACT_SETTINGS: PackSettings<CompanyFacts> = {
       valueOf: (facts) => facts.citReturn,
       apply: (facts, value) => {
         const citReturn = value.trim().toLowerCase()
-        return isOneOf(citReturn, CIT_RETURNS) ? { values: withFacts(facts, { citReturn }) } : { refused: words.facts.neither(citReturn, CIT_RETURNS) }
+        return isOneOf(citReturn, CIT_RETURNS) ? { values: withFacts(facts, { citReturn }) } : { refused: { kind: 'fact-neither', value: citReturn, choices: CIT_RETURNS } }
       },
     },
     {
@@ -78,7 +78,7 @@ export const COMPANY_FACT_SETTINGS: PackSettings<CompanyFacts> = {
       valueOf: (facts) => facts.vatPrinciple,
       apply: (facts, value) => {
         const vatPrinciple = value.trim().toLowerCase()
-        return isOneOf(vatPrinciple, VAT_PRINCIPLES) ? { values: withFacts(facts, { vatPrinciple }) } : { refused: words.facts.neither(vatPrinciple, VAT_PRINCIPLES) }
+        return isOneOf(vatPrinciple, VAT_PRINCIPLES) ? { values: withFacts(facts, { vatPrinciple }) } : { refused: { kind: 'fact-neither', value: vatPrinciple, choices: VAT_PRINCIPLES } }
       },
     },
     {
@@ -89,7 +89,7 @@ export const COMPANY_FACT_SETTINGS: PackSettings<CompanyFacts> = {
       valueOf: (facts) => flagText(facts.depreciationDoubled),
       apply: (facts, value) => {
         const doubled = booleanOf(value)
-        return doubled === null ? { refused: settingsWords.settings.notAFlag(value) } : { values: withFacts(facts, { depreciationDoubled: doubled }) }
+        return doubled === null ? { refused: { kind: 'fact-not-a-flag', value } } : { values: withFacts(facts, { depreciationDoubled: doubled }) }
       },
     },
     {
@@ -100,7 +100,7 @@ export const COMPANY_FACT_SETTINGS: PackSettings<CompanyFacts> = {
       valueOf: (facts) => `${writtenPercent(facts.ownerLoanInterest)}%`,
       apply: (facts, value) => {
         const rate = rateOf(value)
-        return typeof rate === 'string' ? { refused: rate } : { values: withFacts(facts, { ownerLoanInterest: rate }) }
+        return typeof rate === 'object' ? { refused: rate } : { values: withFacts(facts, { ownerLoanInterest: rate }) }
       },
     },
   ],
@@ -135,14 +135,14 @@ export function companyFactsErrors(facts: CompanyFactsDraft): Partial<Record<Com
  * A rate from text with a percent sign, such as 2% or 2,5 %, or a plain 0. A number above zero with no
  * sign is refused, since 0.5 could be 0.5% or 50%, and a percentage cell holds the same number as a plain one.
  */
-function rateOf(value: string): Percent | string {
+function rateOf(value: string): Percent | HrDooProblem {
   const text = value.trim().replace(/\s+/g, '').replace(',', '.')
   const percent = text.endsWith('%')
   const number = Number(percent ? text.slice(0, -1) : text)
-  if (!Number.isFinite(number) || text === '' || text === '%') return words.facts.notARate(value)
-  if (!percent && number > 1) return words.facts.rateAboveOne(number)
-  if (!percent && number > 0) return words.facts.rateNeedsSign(number)
-  return loanInterestOf(number) ?? words.facts.rateRange
+  if (!Number.isFinite(number) || text === '' || text === '%') return { kind: 'fact-not-a-rate', value }
+  if (!percent && number > 1) return { kind: 'fact-rate-above-one', number }
+  if (!percent && number > 0) return { kind: 'fact-rate-needs-sign', number }
+  return loanInterestOf(number) ?? { kind: 'fact-rate-range' }
 }
 
 /** The rate the facts card's field holds, typed as a percent with no sign, so 2.5 and 0.8 are 2.5% and 0.8%. A blank field is 0%. Null for what is no rate the loans can carry. */

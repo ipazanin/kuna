@@ -1,5 +1,3 @@
-import type { CivilDate } from '../../../../../../shared/calendar/civilDate'
-import { dayLabel } from '../../../../../../shared/calendar/dayLabel'
 import { language } from '../../../../../../shared/text/language'
 import { plural } from '../../../../../../shared/text/translation'
 import type { Translation } from '../../../../../../shared/text/translation'
@@ -40,11 +38,6 @@ export const en = {
     depreciationInBasis: (year: number, basis: string) => `Depreciation in ${year} ${basis}`,
     grantInBasis: (year: number, basis: string) => `Grant released in ${year} ${basis}`,
   },
-  /** Why an asset claims no bank row it would otherwise claim. */
-  unchecked: (byDate: boolean, day: CivilDate) =>
-    `${byDate ? `the capital purchase of ${day} may pay for it` : `its ledger_reference finds the bank row of ${day}`}, but the app has no standard VAT rate for that day to check the amount against, so the row is left unclaimed`,
-  /** Why an asset linked to a bank row has no payment. */
-  noLinkedPayment: (rowId: string) => `no payment on the ledger carries its row_id ${rowId}, so it claims no bank row`,
 }
 
 export const hr: Translation<typeof en> = {
@@ -78,9 +71,6 @@ export const hr: Translation<typeof en> = {
     depreciationInBasis: (year, basis) => `Amortizacija u ${year}. ${basis}`,
     grantInBasis: (year, basis) => `Potpora priznata u ${year}. ${basis}`,
   },
-  unchecked: (byDate, day) =>
-    `${byDate ? `nabava dugotrajne imovine od ${dayLabel(day)} možda ga plaća` : `njegovo polje ledger_reference pronalazi bankovnu stavku od ${dayLabel(day)}`}, ali aplikacija za taj dan nema opću stopu PDV-a za provjeru iznosa, pa stavka ostaje nepovezana`,
-  noLinkedPayment: (rowId) => `nijedno plaćanje u evidenciji nema njegov row_id ${rowId}, pa nije povezano ni s jednom bankovnom stavkom`,
 }
 
 export const words = language === 'hr' ? hr : en

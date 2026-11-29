@@ -42,7 +42,6 @@ import {
   TRIP_LEG_WRITES,
   TRIP_WRITES,
   YEAR_END_WRITES,
-  tripRowProblemText,
   tripsOf,
 } from './hrDooWrites'
 import { tripRowProblems } from './trips/tripBankRows'
@@ -58,6 +57,8 @@ import { YEAR_END_CODEC, readYearEnd } from './yearEnd/yearEndReading'
 import { STARTING_CATEGORIES } from '../preset/domain/startingCategories'
 import { startingRules } from '../preset/domain/startingRules'
 import { CATEGORY_CLASSES } from '../preset/domain/taxClassOf'
+import type { CompanyBookProblem } from '../../../workbook/domain/companyBookProblem'
+import { packProblem } from './hrDooProblem'
 import { words } from './words'
 
 /** The pack's part of the workbook: the records only the pack reads, the costs it hands core, and the facts its settings keys hold. */
@@ -107,18 +108,10 @@ export function hrDooWorkbook(workbook: Workbook): HrDooWorkbook {
 export const HR_DOO_PART: PackPart<HrDooPart, CompanyFacts> = {
   key: HR_DOO,
   kinds: [OWNER_ADVANCE_WRITES, ASSET_WRITES, GRANT_WRITES, YEAR_END_WRITES, PLAN_WRITES, SCENARIO_WRITES, EMPLOYEE_WRITES, TRIP_WRITES, TRIP_LEG_WRITES, TRIP_COST_WRITES],
-  codecs: [
-    OWNER_ADVANCE_CODEC,
-    ASSET_CODEC,
-    GRANT_CODEC,
-    YEAR_END_CODEC,
-    PLAN_CODEC,
-    SCENARIO_CODEC,
-    EMPLOYEE_CODEC,
-    TRIP_CODECS.trip,
-    TRIP_CODECS.leg,
-    TRIP_CODECS.cost,
-  ] as readonly RecordCodec<unknown>[],
+  codecs: [OWNER_ADVANCE_CODEC, ASSET_CODEC, GRANT_CODEC, YEAR_END_CODEC, PLAN_CODEC, SCENARIO_CODEC, EMPLOYEE_CODEC, TRIP_CODECS.trip, TRIP_CODECS.leg, TRIP_CODECS.cost] as readonly RecordCodec<
+    unknown,
+    CompanyBookProblem
+  >[],
   schemaVersion: 2,
   settings: COMPANY_FACT_SETTINGS,
   categoryNaming: CATEGORY_NAMING,
@@ -159,14 +152,19 @@ export const HR_DOO_PART: PackPart<HrDooPart, CompanyFacts> = {
       problems: [
         ...tabProblems('grants', grants.problems),
         ...tabProblems('scenarios', scenarios.problems),
-        ...tabProblems('owner-advances', [...ownerAdvances.problems, ...advanceItemProblemsOf(recordsOfKind(records, OWNER_ADVANCE_RECORDS), ownerAdvances, core)]),
+        ...tabProblems('owner-advances', [
+          ...ownerAdvances.problems,
+          ...advanceItemProblemsOf(recordsOfKind(records, OWNER_ADVANCE_RECORDS), ownerAdvances, core).map(({ reason, ...named }) =>
+            problemOf(named, packProblem({ kind: 'advance-item', problem: reason })),
+          ),
+        ]),
         ...tabProblems('assets', [...assets.problems, ...assetPaymentProblems(assets.facts, core.transactions, core.categories)]),
         ...tabProblems('year-end', yearEndLines.problems),
         ...tabProblems('plan', planLines.problems),
         ...tabProblems('employees', employees.problems),
         ...tabProblems('trips', [
           ...trips.trips.problems,
-          ...tripRowProblems(trips.trips.facts, core).map(({ trip, problem }) => problemOf({ id: trip.id, label: trip.number }, tripRowProblemText(problem))),
+          ...tripRowProblems(trips.trips.facts, core).map(({ trip, problem }) => problemOf({ id: trip.id, label: trip.number }, packProblem({ kind: 'trip-row', problem }))),
         ]),
         ...tabProblems('trip-legs', trips.legs.problems),
         ...tabProblems('trip-costs', trips.costs.problems),

@@ -14,14 +14,16 @@ import type { RecordsRead } from '../src/shared/storage/domain/recordsRead'
 import { refusalOr, storedFieldsOfValues } from '../src/shared/storage/domain/storedFields'
 import { director } from './fixtures/employees'
 import { civil, euros } from './fixtures/ledger'
+import type { CompanyBookProblem } from '../src/apps/company/workbook/domain/companyBookProblem'
+import { en as bookWords } from '../src/apps/company/workbook/application/words'
 
-function tab<R>(codec: RecordCodec<R>, rows: readonly RecordFields[]): RecordsRead<R> {
+function tab<R>(codec: RecordCodec<R, CompanyBookProblem>, rows: readonly RecordFields[]): RecordsRead<R, CompanyBookProblem> {
   return {
     records: rows.map((row) => {
       const fields = storedFieldsOfValues(row)
       const id = recordIdOf(codec.kind, String(row.id))
-      const made = refusalOr(() => codec.make(fields, id))
-      if ('refused' in made) throw new Error(made.refused)
+      const made = refusalOr<R, CompanyBookProblem>(() => codec.make(fields, id))
+      if ('refused' in made) throw new Error(bookWords.bookProblem(made.refused))
       return { record: made.made, id, label: codec.label(fields), fields }
     }),
     refused: [],
@@ -55,7 +57,7 @@ const COSTS: readonly RecordFields[] = [
 function zadar(fields: RecordFields = ZADAR): TripFile {
   const reading = tripsOf({ trips: tab(TRIP_CODECS.trip, [fields]), legs: tab(TRIP_CODECS.leg, []), costs: tab(TRIP_CODECS.cost, COSTS) }, new Set(['alex', 'mia']))
   const [file] = reading.files
-  if (file === undefined) throw new Error(reading.trips.problems.map((problem) => problem.reason).join(', '))
+  if (file === undefined) throw new Error(reading.trips.problems.map((problem) => bookWords.bookProblem(problem.reason)).join(', '))
   return file
 }
 

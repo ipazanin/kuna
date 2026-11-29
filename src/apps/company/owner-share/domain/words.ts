@@ -7,7 +7,6 @@ import { croatianBucket } from '../../workbook/domain/bucketNames'
 // A role keeps its name as the categories tab stores it, such as owner-benefit. A bucket takes its Croatian name in quotes.
 
 export const en = {
-  unreadableShare: (text: string) => `owner_share "${text}" is not a whole number from 0 to 100, so it reads as blank`,
   origin: (share: number, category: string) => `${share}% to owner, from ${category}`,
   originWithVat: (share: number, vat: string, category: string) => `${share}% to owner, with ${vat} VAT, from ${category}`,
   noRoleCarrier: (role: string) => `no category carries the ${role} role`,
@@ -20,7 +19,6 @@ export const en = {
 }
 
 export const hr: Translation<typeof en> = {
-  unreadableShare: (text) => `owner_share „${text}” nije cijeli broj od 0 do 100, pa se čita kao prazno`,
   origin: (share, category) => `${share}\u00a0% vlasniku, iz kategorije „${category}”`,
   originWithVat: (share, vat, category) => `${share}\u00a0% vlasniku, s ${vat} PDV-a, iz kategorije „${category}”`,
   noRoleCarrier: (role) => `nijedna kategorija nema ulogu ${role}`,
