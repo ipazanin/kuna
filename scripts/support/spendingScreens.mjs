@@ -8,7 +8,6 @@ import { euroLine } from '../../src/apps/spending/accounts/presentation/euroLine
 import { spendingFigures } from '../../src/apps/spending/analytics/domain/spendingFigures.ts'
 import { leftToSpend } from '../../src/apps/spending/budgets/domain/budgetCarry.ts'
 import { en as budgetsEnglish, hr as budgetsCroatian } from '../../src/apps/spending/budgets/presentation/words.ts'
-import { en as spendingOverviewEnglish, hr as spendingOverviewCroatian } from '../../src/apps/spending/overview/presentation/words.ts'
 import { spendingHubFigures } from '../../src/apps/spending/home/presentation/spendingHubFigures.ts'
 import { ratesNeeded } from '../../src/apps/spending/rates/domain/ratesNeeded.ts'
 import { fakeSpendingDocument } from '../../src/apps/spending/workbook/infrastructure/fake/fakeSpending.ts'
@@ -61,17 +60,25 @@ async function fakeSpendingShows(sample) {
   return {
     spent: both(totals.spent),
     left: both(leftToSpend(limits)),
-    food: { available: both(food.available), left: both(food.left), carriedIn: both(food.carriedIn, 'always') },
+    food: {
+      available: both(food.available),
+      left: both(food.left),
+      carriedIn: both(food.carriedIn, 'always'),
+      meter: {
+        english: budgetsEnglish.meters.spentOf(formatMoney(food.spent), formatMoney(food.available)),
+        croatian: budgetsCroatian.meters.spentOf(formatMoney(food.spent, 'negative', CROATIAN_MONEY), formatMoney(food.available, 'negative', CROATIAN_MONEY)),
+      },
+    },
     yearly: {
       english: [
         budgetsEnglish.table.setAsideAmount(formatMoney(yearly.limit)),
         budgetsEnglish.table.setAsideInAll,
-        spendingOverviewEnglish.limits.setAsideOf(formatMoney(yearly.available), formatMoney(yearly.yearly.amount)),
+        budgetsEnglish.meters.setAsideOf(formatMoney(yearly.available), formatMoney(yearly.yearly.amount)),
       ],
       croatian: [
         budgetsCroatian.table.setAsideAmount(formatMoney(yearly.limit, 'negative', CROATIAN_MONEY)),
         budgetsCroatian.table.setAsideInAll,
-        spendingOverviewCroatian.limits.setAsideOf(formatMoney(yearly.available, 'negative', CROATIAN_MONEY), formatMoney(yearly.yearly.amount, 'negative', CROATIAN_MONEY)),
+        budgetsCroatian.meters.setAsideOf(formatMoney(yearly.available, 'negative', CROATIAN_MONEY), formatMoney(yearly.yearly.amount, 'negative', CROATIAN_MONEY)),
       ],
     },
     held: { ...both(held.cents), caption: held.caption },
@@ -628,8 +635,8 @@ export const spendingSourceScreens = [
     query: 'spending=sample',
     hash: '#/spending/budgets',
     title: 'Limits',
-    charts: 0,
-    shows: ['Food', SPENDING.food.available.english, SPENDING.food.left.english, SPENDING.food.carriedIn.english],
+    charts: 1,
+    shows: ['Food', SPENDING.food.available.english, SPENDING.food.left.english, SPENDING.food.carriedIn.english, budgetsEnglish.meters.title, budgetsEnglish.pace.title, SPENDING.food.meter.english],
     cards: false,
   },
   {
@@ -637,22 +644,30 @@ export const spendingSourceScreens = [
     query: 'spending=sample&lang=hr',
     hash: '#/spending/budgets',
     title: 'Ograničenja',
-    charts: 0,
-    shows: ['Hrana', SPENDING.food.available.croatian, SPENDING.food.left.croatian, SPENDING.food.carriedIn.croatian],
+    charts: 1,
+    shows: [
+      'Hrana',
+      SPENDING.food.available.croatian,
+      SPENDING.food.left.croatian,
+      SPENDING.food.carriedIn.croatian,
+      budgetsCroatian.meters.title,
+      budgetsCroatian.pace.title,
+      SPENDING.food.meter.croatian,
+    ],
     cards: false,
   },
-  { name: 'spending-budgets-yearly', query: 'spending=sample', hash: '#/spending/budgets', title: 'Limits', charts: 0, shows: SPENDING.yearly.english.slice(0, 2), cards: false },
+  { name: 'spending-budgets-yearly', query: 'spending=sample', hash: '#/spending/budgets', title: 'Limits', charts: 1, shows: SPENDING.yearly.english.slice(0, 2), cards: false },
   {
     name: 'spending-budgets-yearly-croatian',
     query: 'spending=sample&lang=hr',
     hash: '#/spending/budgets',
     title: 'Ograničenja',
-    charts: 0,
+    charts: 1,
     shows: SPENDING.yearly.croatian.slice(0, 2),
     cards: false,
   },
-  { name: 'spending-budgets-over', query: 'spending=over', hash: '#/spending/budgets', title: 'Limits', charts: 0, shows: SPENDING.over.english, cards: false },
-  { name: 'spending-budgets-over-croatian', query: 'spending=over&lang=hr', hash: '#/spending/budgets', title: 'Ograničenja', charts: 0, shows: SPENDING.over.croatian, cards: false },
+  { name: 'spending-budgets-over', query: 'spending=over', hash: '#/spending/budgets', title: 'Limits', charts: 1, shows: SPENDING.over.english, cards: false },
+  { name: 'spending-budgets-over-croatian', query: 'spending=over&lang=hr', hash: '#/spending/budgets', title: 'Ograničenja', charts: 1, shows: SPENDING.over.croatian, cards: false },
   {
     name: 'spending-labels',
     query: 'spending=sample',

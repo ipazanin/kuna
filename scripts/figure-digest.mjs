@@ -885,6 +885,7 @@ async function spendingGroups(addGroup, loansBook) {
       return [byCategory, byGroup]
     })
     add(`spending.budgets.${month}`, () => figures.limitsIn(month))
+    add(`spending.pace.${month}`, () => figures.limitPaceIn(month, today))
   }
   add('spending.hub', () => (workbook.accounts.length === 0 ? null : accountStanding(countedAccounts(workbook, today, rates.everyday))))
   add('spending.review', () => reviewQueue(workbook, today))

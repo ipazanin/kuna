@@ -25,7 +25,6 @@ import MoneyText from '../../shared/ui/MoneyText.vue'
 import PageHeader from '../../shared/ui/PageHeader.vue'
 import PageTabs from '../../shared/ui/PageTabs.vue'
 import WriteProgress from '../../shared/ui/WriteProgress.vue'
-import ProgressMeter from '../../shared/ui/ProgressMeter.vue'
 import RemovableChip from '../../shared/ui/RemovableChip.vue'
 import ScreenSkeleton from '../../shared/ui/ScreenSkeleton.vue'
 import ShowAllButton, { FIRST_SHOWN } from '../../shared/ui/ShowAllButton.vue'
@@ -38,6 +37,7 @@ import IbanTagsFieldSpecimen from './IbanTagsFieldSpecimen.vue'
 import TableRecipeEditorSpecimen from './TableRecipeEditorSpecimen.vue'
 import ChangeListSpecimens from './ChangeListSpecimens.vue'
 import ChartSpecimens from './ChartSpecimens.vue'
+import MeterSpecimens from './MeterSpecimens.vue'
 import ChatElementSpecimens from './ChatElementSpecimens.vue'
 import CutTextSpecimens from './CutTextSpecimens.vue'
 import DialogSpecimens from './DialogSpecimens.vue'
@@ -310,25 +310,10 @@ const payeesTotal = sumMoney(PAYEES.slice(0, 5).map((payee) => payee.cents))
     <GallerySection
       id="progress-meter"
       title="ProgressMeter and FactGrid"
-      description="A bar split into parts, striped where someone else pays, read out as one sentence, and labelled figures two to a row or in one, a wide fact on a row of its own for a list or a sentence, with a form's own field names marked Croatian and an amount in the look of its kind."
+      description="A bar split into parts, striped where someone else pays, with a tick where a limit runs out, at the start when nothing was left to spend, read out as one sentence, and labelled figures two to a row or in one, a wide fact on a row of its own for a list or a sentence, with a form's own field names marked Croatian and an amount in the look of its kind."
     >
       <AppCard class="gap-4 p-4 sm:p-5">
-        <ProgressMeter
-          :parts="[
-            { value: 25_725, colour: 'var(--loan-principal)' },
-            { value: 154_274, colour: 'var(--loan-ahead)' },
-          ]"
-          label="14% of €180,000.00 paid back"
-        />
-        <ProgressMeter
-          :parts="[
-            { value: 154_274, colour: 'var(--loan-principal)' },
-            { value: 1_050, colour: 'var(--loan-interest)', striped: true },
-            { value: 69_552, colour: 'var(--loan-interest)' },
-          ]"
-          label="€154,274.21 principal and €70,602.32 interest, of which the subsidy pays €1,050.00"
-          :height="10"
-        />
+        <MeterSpecimens />
         <FactGrid :facts="FOUR_FACTS" />
         <FactGrid :facts="[...FOUR_FACTS.slice(0, 3), ...WIDE_FACTS]" class="border-t border-default pt-4" />
         <FactGrid :facts="FORM_FACTS" class="border-t border-default pt-4" />
