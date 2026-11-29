@@ -1,5 +1,6 @@
 import { bookWith, dependentRefusals } from '../../workbook/application/loanWriteGuards'
 import type { InformalLoan } from '../../workbook/domain/informalLoan'
+import type { LoanBookProblem } from '../../workbook/domain/loanBookProblem'
 import { INFORMAL_LOAN_RECORDS, MOVEMENT_RECORDS } from '../../workbook/domain/loanKinds'
 import type { Movement } from '../../workbook/domain/movement'
 import type { LoansRecords } from '../../workbook/domain/readLoanBook'
@@ -10,7 +11,7 @@ import type { WriteRules } from '../../../../shared/storage/domain/writeRules'
 const INFORMAL_LOAN_KINDS = [INFORMAL_LOAN_RECORDS, MOVEMENT_RECORDS]
 
 /** An informal loan keeps the movements that name it. */
-export const INFORMAL_LOAN_WRITES: WriteRules<InformalLoan> = {
+export const INFORMAL_LOAN_WRITES: WriteRules<InformalLoan, LoanBookProblem> = {
   kind: INFORMAL_LOAN_RECORDS,
   reads: INFORMAL_LOAN_KINDS,
   undoable: true,
@@ -18,7 +19,7 @@ export const INFORMAL_LOAN_WRITES: WriteRules<InformalLoan> = {
   refusals: (_change, fresh, after) => dependentRefusals(['movements'], fresh, after),
 }
 
-export const MOVEMENT_WRITES: WriteRules<Movement> = {
+export const MOVEMENT_WRITES: WriteRules<Movement, LoanBookProblem> = {
   kind: MOVEMENT_RECORDS,
   reads: INFORMAL_LOAN_KINDS,
   undoable: true,

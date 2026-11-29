@@ -1,3 +1,4 @@
+import type { LoanBookProblem } from './loanBookProblem'
 import { INFORMAL_LOAN_RECORDS, MOVEMENT_RECORDS } from './loanKinds'
 import { LOAN_FIELD, namedLoanId } from './loanReference'
 import { MOVEMENT_KINDS } from './movement'
@@ -22,7 +23,7 @@ export function movementOf(fields: StoredFields, id: RecordId | null): Movement 
   }
 }
 
-export const MOVEMENT_CODEC: RecordCodec<Movement> = withIdField(MOVEMENT_RECORDS, words.labels.movement, movementOf, (movement) =>
+export const MOVEMENT_CODEC: RecordCodec<Movement, LoanBookProblem> = withIdField(MOVEMENT_RECORDS, words.labels.movement, movementOf, (movement) =>
   filledFields({
     [LOAN_FIELD]: keyOfRecordId(INFORMAL_LOAN_RECORDS, movement.loan),
     date: movement.date,

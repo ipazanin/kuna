@@ -1,3 +1,4 @@
+import type { LoanBookProblem } from './loanBookProblem'
 import { BANK_LOAN_RECORDS, LOAN_SHARE_RECORDS } from './loanKinds'
 import { LOAN_FIELD, namedLoanId } from './loanReference'
 import type { LoanShare } from './loanShare'
@@ -13,7 +14,7 @@ export function loanShareOf(fields: StoredFields, id: RecordId | null): LoanShar
   return { id: ownId(id), loan: namedLoanId(fields, BANK_LOAN_RECORDS), from: requiredDate(fields, 'from'), share: requiredPart(fields, 'share'), note: textOf(fields.note) }
 }
 
-export const LOAN_SHARE_CODEC: RecordCodec<LoanShare> = withIdField(
+export const LOAN_SHARE_CODEC: RecordCodec<LoanShare, LoanBookProblem> = withIdField(
   LOAN_SHARE_RECORDS,
   (fields) => labelWords([dayText(fields.from), textOf(fields.share)]),
   loanShareOf,

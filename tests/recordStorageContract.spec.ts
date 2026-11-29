@@ -1104,18 +1104,9 @@ const CORE_WRITES: readonly WriteRules<unknown>[] = [
 
 const COMPANY_KINDS = [...CORE_WRITES, ...installedPack().workbook!.kinds].map((rules) => [rules.kind.name, rules] as const)
 
-const LOANS_WRITES: readonly WriteRules<unknown>[] = [
-  BANK_LOAN_WRITES,
-  RATE_PERIOD_WRITES,
-  EXTRA_PAYMENT_WRITES,
-  LATE_INSTALMENT_WRITES,
-  INFORMAL_LOAN_WRITES,
-  MOVEMENT_WRITES,
-  LOAN_SCENARIO_WRITES,
-  SCENARIO_CHANGE_WRITES,
-]
+const LOANS_WRITES = [BANK_LOAN_WRITES, RATE_PERIOD_WRITES, EXTRA_PAYMENT_WRITES, LATE_INSTALMENT_WRITES, INFORMAL_LOAN_WRITES, MOVEMENT_WRITES, LOAN_SCENARIO_WRITES, SCENARIO_CHANGE_WRITES]
 
-const LOANS_KINDS = LOANS_WRITES.map((rules) => [rules.kind.name, rules] as const)
+const LOANS_KINDS = LOANS_WRITES.map((rules) => [rules.kind.name, rules as WriteRules<unknown>] as const)
 
 const INVESTMENTS_WRITES: readonly WriteRules<unknown>[] = [
   INVESTMENT_ACCOUNT_WRITES,

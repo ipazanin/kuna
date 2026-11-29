@@ -1,5 +1,6 @@
 import { EXTRA_PAYMENT_EFFECTS } from './extraPayment'
 import type { ExtraPayment } from './extraPayment'
+import type { LoanBookProblem } from './loanBookProblem'
 import { BANK_LOAN_RECORDS, EXTRA_PAYMENT_RECORDS } from './loanKinds'
 import { LOAN_FIELD, namedLoanId } from './loanReference'
 import { withIdField } from '../../../../shared/storage/domain/recordCodec'
@@ -21,7 +22,7 @@ export function extraPaymentOf(fields: StoredFields, id: RecordId | null): Extra
   }
 }
 
-export const EXTRA_PAYMENT_CODEC: RecordCodec<ExtraPayment> = withIdField(EXTRA_PAYMENT_RECORDS, words.labels.extraPayment, extraPaymentOf, (payment) =>
+export const EXTRA_PAYMENT_CODEC: RecordCodec<ExtraPayment, LoanBookProblem> = withIdField(EXTRA_PAYMENT_RECORDS, words.labels.extraPayment, extraPaymentOf, (payment) =>
   filledFields({
     [LOAN_FIELD]: keyOfRecordId(BANK_LOAN_RECORDS, payment.loan),
     date: payment.date,

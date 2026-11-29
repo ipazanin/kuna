@@ -3,6 +3,7 @@ import { bookWith, dependentRefusals } from '../../workbook/application/loanWrit
 import type { BankLoan } from '../../workbook/domain/bankLoan'
 import type { ExtraPayment } from '../../workbook/domain/extraPayment'
 import type { LateInstalment } from '../../workbook/domain/lateInstalment'
+import type { LoanBookProblem } from '../../workbook/domain/loanBookProblem'
 import {
   BANK_LOAN_RECORDS,
   EXTRA_PAYMENT_RECORDS,
@@ -23,7 +24,7 @@ import type { WriteRules } from '../../../../shared/storage/domain/writeRules'
 const BANK_LOAN_KINDS = [BANK_LOAN_RECORDS, RATE_PERIOD_RECORDS, EXTRA_PAYMENT_RECORDS, LATE_INSTALMENT_RECORDS, LOAN_SHARE_RECORDS]
 
 /** A bank loan keeps the rate periods, extra payments, late instalments, share changes and scenarios that name it. */
-export const BANK_LOAN_WRITES: WriteRules<BankLoan> = {
+export const BANK_LOAN_WRITES: WriteRules<BankLoan, LoanBookProblem> = {
   kind: BANK_LOAN_RECORDS,
   reads: [...BANK_LOAN_KINDS, LOAN_SCENARIO_RECORDS, SCENARIO_CHANGE_RECORDS],
   undoable: true,
@@ -32,7 +33,7 @@ export const BANK_LOAN_WRITES: WriteRules<BankLoan> = {
 }
 
 /** A rate period leaves its loan with a rate from its first instalment, and keeps the due dates late instalments name. */
-export const RATE_PERIOD_WRITES: WriteRules<RatePeriod> = {
+export const RATE_PERIOD_WRITES: WriteRules<RatePeriod, LoanBookProblem> = {
   kind: RATE_PERIOD_RECORDS,
   reads: BANK_LOAN_KINDS,
   undoable: true,
@@ -41,7 +42,7 @@ export const RATE_PERIOD_WRITES: WriteRules<RatePeriod> = {
 }
 
 /** An extra payment keeps the due dates late instalments name, which a shorter term could end before. */
-export const EXTRA_PAYMENT_WRITES: WriteRules<ExtraPayment> = {
+export const EXTRA_PAYMENT_WRITES: WriteRules<ExtraPayment, LoanBookProblem> = {
   kind: EXTRA_PAYMENT_RECORDS,
   reads: BANK_LOAN_KINDS,
   undoable: true,
@@ -49,7 +50,7 @@ export const EXTRA_PAYMENT_WRITES: WriteRules<ExtraPayment> = {
   refusals: (_change, fresh, after) => dependentRefusals(['lateInstalments'], fresh, after),
 }
 
-export const LOAN_SHARE_WRITES: WriteRules<LoanShare> = {
+export const LOAN_SHARE_WRITES: WriteRules<LoanShare, LoanBookProblem> = {
   kind: LOAN_SHARE_RECORDS,
   reads: BANK_LOAN_KINDS,
   undoable: true,
@@ -57,7 +58,7 @@ export const LOAN_SHARE_WRITES: WriteRules<LoanShare> = {
   refusals: () => [],
 }
 
-export const LATE_INSTALMENT_WRITES: WriteRules<LateInstalment> = {
+export const LATE_INSTALMENT_WRITES: WriteRules<LateInstalment, LoanBookProblem> = {
   kind: LATE_INSTALMENT_RECORDS,
   reads: BANK_LOAN_KINDS,
   undoable: true,

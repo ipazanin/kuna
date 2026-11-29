@@ -3,6 +3,7 @@ import type { ExtraPayment } from './extraPayment'
 import { beforeLoanStarts } from './informalLoan'
 import type { InformalLoan } from './informalLoan'
 import type { LateInstalment } from './lateInstalment'
+import type { LoanBookProblem } from './loanBookProblem'
 import type { LoanShare } from './loanShare'
 import {
   BANK_LOAN_RECORDS,
@@ -27,19 +28,18 @@ import { problemOf, readEach } from '../../../../shared/storage/domain/recordsRe
 import type { Reading, RecordProblem, RecordsRead } from '../../../../shared/storage/domain/recordsRead'
 import { sharedKeys } from '../../../../shared/storage/domain/sharedKeys'
 import { partChangeDoubt } from '../../../../shared/money/yourPart'
-import { words } from './words'
 
 /** What the Loans file holds of each kind. */
 export interface LoansRecords {
-  readonly bankLoans: RecordsRead<BankLoan>
-  readonly ratePeriods: RecordsRead<RatePeriod>
-  readonly extraPayments: RecordsRead<ExtraPayment>
-  readonly lateInstalments: RecordsRead<LateInstalment>
-  readonly informalLoans: RecordsRead<InformalLoan>
-  readonly movements: RecordsRead<Movement>
-  readonly loanScenarios: RecordsRead<LoanScenario>
-  readonly scenarioChanges: RecordsRead<ScenarioChange>
-  readonly loanShares: RecordsRead<LoanShare>
+  readonly bankLoans: RecordsRead<BankLoan, LoanBookProblem>
+  readonly ratePeriods: RecordsRead<RatePeriod, LoanBookProblem>
+  readonly extraPayments: RecordsRead<ExtraPayment, LoanBookProblem>
+  readonly lateInstalments: RecordsRead<LateInstalment, LoanBookProblem>
+  readonly informalLoans: RecordsRead<InformalLoan, LoanBookProblem>
+  readonly movements: RecordsRead<Movement, LoanBookProblem>
+  readonly loanScenarios: RecordsRead<LoanScenario, LoanBookProblem>
+  readonly scenarioChanges: RecordsRead<ScenarioChange, LoanBookProblem>
+  readonly loanShares: RecordsRead<LoanShare, LoanBookProblem>
 }
 
 /** The kind each part of the records holds. */
@@ -71,7 +71,7 @@ export function loansRecordsOf(of: <R, P>(kind: RecordKind<R, P>) => RecordsRead
 }
 
 /** Which records of each kind count, and why the rest do not or are doubted. */
-export type LoanReadings = { readonly [Part in keyof LoansRecords]: Reading<LoansRecords[Part]['records'][number]['record']> }
+export type LoanReadings = { readonly [Part in keyof LoansRecords]: Reading<LoansRecords[Part]['records'][number]['record'], LoanBookProblem> }
 
 /** A bank loan with the records that name it, and its plan, null while no rate period starts at its first instalment. */
 export interface BankLoanBook {
@@ -96,7 +96,7 @@ export interface InformalLoanBook {
 }
 
 /** A record problem with the kind of the record it is about, by its name and by what a sentence calls it. */
-export interface LoanProblem extends RecordProblem {
+export interface LoanProblem extends RecordProblem<LoanBookProblem> {
   readonly kind: string
   readonly noun: RecordNoun
 }
@@ -116,7 +116,7 @@ function dueDates(loan: BankLoan): Set<CivilDate> {
 }
 
 /** The pairs of a loan and a day, as `day` picks it, that more than one record of `read` holds. */
-function sharingDay<R extends { readonly loan: RecordId }>(read: RecordsRead<R>, day: (record: R) => CivilDate): ReadonlySet<string> {
+function sharingDay<R extends { readonly loan: RecordId }>(read: RecordsRead<R, LoanBookProblem>, day: (record: R) => CivilDate): ReadonlySet<string> {
   return sharedKeys(read.records, (stored) => `${stored.record.loan} ${day(stored.record)}`)
 }
 
@@ -141,21 +141,21 @@ export function readLoanBook(records: LoansRecords): LoanBook {
     const held = earliestFrom.get(record.loan)
     if (held === undefined || record.from < held) earliestFrom.set(record.loan, record.from)
   }
-  const ratePeriods = readEach(records.ratePeriods, ({ record: period }) => {
+  const ratePeriods = readEach(records.ratePeriods, ({ record: period }): LoanBookProblem[] => {
     const loan = bankLoans.get(period.loan)
-    if (loan === undefined) return [words.noBankLoan]
-    if (!dueDates(loan).has(period.from)) return [words.notADueDate('from', period.from, loan.name)]
-    if (periodsSharingDay.has(`${period.loan} ${period.from}`)) return [words.rateSharesDay(loan.name, period.from)]
+    if (loan === undefined) return [{ kind: 'no-bank-loan' }]
+    if (!dueDates(loan).has(period.from)) return [{ kind: 'not-a-due-date', field: 'from', date: period.from, loan: loan.name }]
+    if (periodsSharingDay.has(`${period.loan} ${period.from}`)) return [{ kind: 'rate-shares-day', loan: loan.name, from: period.from }]
     if (period.from === earliestFrom.get(period.loan) && period.from !== loan.firstInstalment) {
-      return [words.leavesWithoutRate(period.from, loan.name, loan.firstInstalment)]
+      return [{ kind: 'leaves-without-rate', from: period.from, loan: loan.name, firstInstalment: loan.firstInstalment }]
     }
     return []
   })
 
-  const extraPayments = readEach(records.extraPayments, ({ record: payment }) => {
+  const extraPayments = readEach(records.extraPayments, ({ record: payment }): LoanBookProblem[] => {
     const loan = bankLoans.get(payment.loan)
-    if (loan === undefined) return [words.noBankLoan]
-    return payment.date < loan.drawdown ? [words.beforeDrawdown(payment.date, loan.name, loan.drawdown)] : []
+    if (loan === undefined) return [{ kind: 'no-bank-loan' }]
+    return payment.date < loan.drawdown ? [{ kind: 'before-drawdown', date: payment.date, loan: loan.name, drawdown: loan.drawdown }] : []
   })
 
   const plans = new Map(
@@ -174,45 +174,49 @@ export function readLoanBook(records: LoansRecords): LoanBook {
       ] as const
     }),
   )
-  const unplanned = records.bankLoans.records.filter((stored) => plans.get(stored.record.id) === null).map((stored) => problemOf(stored, words.noPlan(stored.record.firstInstalment)))
+  const unplanned = records.bankLoans.records
+    .filter((stored) => plans.get(stored.record.id) === null)
+    .map((stored) => problemOf<LoanBookProblem>(stored, { kind: 'no-plan', firstInstalment: stored.record.firstInstalment }))
 
   const latesSharingDue = sharingDay(records.lateInstalments, (late) => late.due)
-  const lateInstalments = readEach(records.lateInstalments, ({ record: late }) => {
+  const lateInstalments = readEach(records.lateInstalments, ({ record: late }): LoanBookProblem[] => {
     const loan = bankLoans.get(late.loan)
-    if (loan === undefined) return [words.noBankLoan]
+    if (loan === undefined) return [{ kind: 'no-bank-loan' }]
     const plan = plans.get(loan.id) ?? null
     const due = plan === null ? dueDates(loan) : new Set(plan.filter((row) => row.kind === 'instalment').map((row) => row.date))
-    if (!due.has(late.due)) return [words.notADueDate('due', late.due, loan.name)]
-    return latesSharingDue.has(`${late.loan} ${late.due}`) ? [words.lateSharesDue(loan.name, late.due)] : []
+    if (!due.has(late.due)) return [{ kind: 'not-a-due-date', field: 'due', date: late.due, loan: loan.name }]
+    return latesSharingDue.has(`${late.loan} ${late.due}`) ? [{ kind: 'late-shares-due', loan: loan.name, due: late.due }] : []
   })
 
   const informalLoanReading = readEach(records.informalLoans, () => [])
   const informalLoans = new Map(informalLoanReading.facts.map((loan) => [loan.id, loan]))
-  const movements = readEach(records.movements, ({ record: movement }) => {
+  const movements = readEach(records.movements, ({ record: movement }): LoanBookProblem[] => {
     const loan = informalLoans.get(movement.loan)
-    if (loan === undefined) return [words.noInformalLoan]
-    return beforeLoanStarts(loan, movement.date) ? [words.beforeStart(movement.date, loan.name, loan.start)] : []
+    if (loan === undefined) return [{ kind: 'no-informal-loan' }]
+    return beforeLoanStarts(loan, movement.date) ? [{ kind: 'before-start', date: movement.date, loan: loan.name, start: loan.start }] : []
   })
 
-  const loanScenarios = readEach(records.loanScenarios, ({ record: scenario }) => (scenario.start.kind === 'loan' && !bankLoans.has(scenario.start.loan) ? [words.noBankLoan] : []))
+  const loanScenarios = readEach(records.loanScenarios, ({ record: scenario }): LoanBookProblem[] =>
+    scenario.start.kind === 'loan' && !bankLoans.has(scenario.start.loan) ? [{ kind: 'no-bank-loan' }] : [],
+  )
   const scenarios = new Map(loanScenarios.facts.map((scenario) => [scenario.id, scenario]))
   const movingTwice = sharedKeys(
     records.scenarioChanges.records.filter((stored) => stored.record.kind === 'move'),
     (stored) => stored.record.scenario,
   )
-  const scenarioChanges = readEach(records.scenarioChanges, ({ record: change }) => {
+  const scenarioChanges = readEach(records.scenarioChanges, ({ record: change }): LoanBookProblem[] => {
     const scenario = scenarios.get(change.scenario)
-    if (scenario === undefined) return [words.noScenario]
-    return change.kind === 'move' && movingTwice.has(change.scenario) ? [words.secondMove(scenario.name)] : []
+    if (scenario === undefined) return [{ kind: 'no-scenario' }]
+    return change.kind === 'move' && movingTwice.has(change.scenario) ? [{ kind: 'second-move', scenario: scenario.name }] : []
   })
 
   const sharesChangingDay = sharingDay(records.loanShares, (change) => change.from)
-  const loanShares = readEach(records.loanShares, ({ record: change }) => {
+  const loanShares = readEach(records.loanShares, ({ record: change }): LoanBookProblem[] => {
     const loan = bankLoans.get(change.loan)
-    if (loan === undefined) return [words.noBankLoan]
+    if (loan === undefined) return [{ kind: 'no-bank-loan' }]
     const doubt = partChangeDoubt(change.from, loan.drawdown, sharesChangingDay.has(`${change.loan} ${change.from}`))
-    if (doubt === 'before-start') return [words.shareBeforeDrawdown(change.from, loan.name, loan.drawdown)]
-    return doubt === 'same-day' ? [words.shareChangesSameDay(loan.name, change.from)] : []
+    if (doubt === 'before-start') return [{ kind: 'share-before-drawdown', from: change.from, loan: loan.name, drawdown: loan.drawdown }]
+    return doubt === 'same-day' ? [{ kind: 'share-changes-same-day', loan: loan.name, from: change.from }] : []
   })
 
   const readings: LoanReadings = {

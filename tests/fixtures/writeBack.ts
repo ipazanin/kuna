@@ -18,6 +18,8 @@ import type { LoansRecords } from '../../src/apps/loans/workbook/domain/readLoan
 import type { LoansBooks } from '../../src/apps/loans/workbook/domain/loansBooks'
 import { LOANS_APP } from '../../src/apps/loans/workbook/domain/loansApp'
 import { LOANS_DOCUMENT } from '../../src/apps/loans/workbook/infrastructure/loansDocument'
+import { en as loansBookWords } from '../../src/apps/loans/workbook/application/words'
+import type { LoanBookProblem } from '../../src/apps/loans/workbook/domain/loanBookProblem'
 import { SPENDING_PARTS } from '../../src/apps/spending/workbook/domain/readSpendingBook'
 import type { SpendingRecords } from '../../src/apps/spending/workbook/domain/readSpendingBook'
 import type { SpendingBooks } from '../../src/apps/spending/workbook/domain/spendingBooks'
@@ -132,6 +134,8 @@ export const COMPANY: AppUnderTest<CompanyBooks> = { app: COMPANY_APP, document:
 export const LOANS: AppUnderTest<LoansBooks> = {
   app: LOANS_APP,
   document: LOANS_DOCUMENT,
+  // The store and the specs hand it only problems the Loans readers found.
+  problemInWords: (problem) => loansBookWords.bookProblem(problem as LoanBookProblem),
   recordsOfKind<R, P>(records: LoansRecords, kind: RecordKind<R, P>): RecordsRead<R, P> {
     const part = (Object.keys(LOAN_PARTS) as (keyof LoansRecords)[]).find((candidate) => LOAN_PARTS[candidate].name === kind.name)
     if (part === undefined) {

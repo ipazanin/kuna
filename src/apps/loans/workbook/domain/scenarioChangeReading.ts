@@ -1,6 +1,7 @@
 import { instalmentsOf } from './bankLoanReading'
 import { EXTRA_PAYMENT_EFFECTS } from './extraPayment'
 import type { ExtraPayment } from './extraPayment'
+import type { LoanBookProblem } from './loanBookProblem'
 import { LOAN_SCENARIO_RECORDS, SCENARIO_CHANGE_RECORDS } from './loanKinds'
 import { loanCostsFields, loanCostsOf } from './loanScenarioReading'
 import { SCENARIO_FIELD, namedScenarioId } from './loanReference'
@@ -65,7 +66,7 @@ function changeFields(change: LoanChange): Readonly<Record<string, FieldValue | 
   }
 }
 
-export const SCENARIO_CHANGE_CODEC: RecordCodec<ScenarioChange> = withIdField(SCENARIO_CHANGE_RECORDS, words.labels.scenarioChange, scenarioChangeOf, (change) =>
+export const SCENARIO_CHANGE_CODEC: RecordCodec<ScenarioChange, LoanBookProblem> = withIdField(SCENARIO_CHANGE_RECORDS, words.labels.scenarioChange, scenarioChangeOf, (change) =>
   filledFields({
     [SCENARIO_FIELD]: keyOfRecordId(LOAN_SCENARIO_RECORDS, change.scenario),
     change: change.kind,

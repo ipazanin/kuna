@@ -1,14 +1,25 @@
 import { LOAN_DIRECTIONS } from './informalLoan'
 import type { ExpectedPlan, InformalLoan } from './informalLoan'
+import type { LoanBookProblem } from './loanBookProblem'
 import { INFORMAL_LOAN_RECORDS } from './loanKinds'
 import { labelWords, withIdField } from '../../../../shared/storage/domain/recordCodec'
 import type { RecordCodec } from '../../../../shared/storage/domain/recordCodec'
 import { amountText, filledFields } from '../../../../shared/storage/domain/recordFields'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
-import { optionalDate, optionalMoney, ownId, refuse, requiredChoice, requiredDate, requiredMoney, textOf, wholeNumberOf } from '../../../../shared/storage/domain/storedFields'
+import {
+  optionalDate,
+  optionalMoney,
+  ownId,
+  positiveMoney,
+  refuse,
+  requiredChoice,
+  requiredDate,
+  requiredMoney,
+  requiredText,
+  textOf,
+  wholeNumberOf,
+} from '../../../../shared/storage/domain/storedFields'
 import type { StoredFields } from '../../../../shared/storage/domain/storedFields'
-import { words as storedWords } from '../../../../shared/storage/domain/words'
-import { words } from './words'
 
 /** The plan the three fields keep, all filled or none, from the loan's start on. */
 function expectedPlanOf(fields: StoredFields, start: InformalLoan['start']): ExpectedPlan | null {
@@ -16,18 +27,17 @@ function expectedPlanOf(fields: StoredFields, start: InformalLoan['start']): Exp
   const from = optionalDate(fields, 'expected_from')
   const day = fields.expected_day === undefined ? null : wholeNumberOf(fields.expected_day)
   if (monthly === null && from === null && fields.expected_day === undefined) return null
-  if (monthly === null || from === null || fields.expected_day === undefined) refuse(words.expectedIncomplete)
-  if (monthly <= 0) refuse(storedWords.reasons.notAboveZero('expected_monthly'))
-  if (day === null || day < 1 || day > 31) refuse(words.notADayOfMonth('expected_day', textOf(fields.expected_day)))
-  if (from < start) refuse(words.expectedBeforeStart(from, start))
-  return { monthly, from, day }
+  if (monthly === null || from === null || fields.expected_day === undefined) refuse<LoanBookProblem>({ kind: 'expected-incomplete' })
+  const positive = positiveMoney(fields, 'expected_monthly')
+  if (day === null || day < 1 || day > 31) refuse<LoanBookProblem>({ kind: 'not-a-day-of-month', field: 'expected_day', text: textOf(fields.expected_day) })
+  if (from < start) refuse<LoanBookProblem>({ kind: 'expected-before-start', from, start })
+  return { monthly: positive, from, day }
 }
 
 export function informalLoanOf(fields: StoredFields, id: RecordId | null): InformalLoan {
-  const name = textOf(fields.name)
-  if (name === '') refuse(storedWords.reasons.none('name', ''))
+  const name = requiredText(fields, 'name')
   const openingBalance = requiredMoney(fields, 'opening_balance')
-  if (openingBalance < 0) refuse(words.openingBelowZero)
+  if (openingBalance < 0) refuse<LoanBookProblem>({ kind: 'opening-below-zero' })
   const start = requiredDate(fields, 'start')
   return {
     id: ownId(id),
@@ -41,7 +51,7 @@ export function informalLoanOf(fields: StoredFields, id: RecordId | null): Infor
   }
 }
 
-export const INFORMAL_LOAN_CODEC: RecordCodec<InformalLoan> = withIdField(
+export const INFORMAL_LOAN_CODEC: RecordCodec<InformalLoan, LoanBookProblem> = withIdField(
   INFORMAL_LOAN_RECORDS,
   (fields) => labelWords([textOf(fields.name)]),
   informalLoanOf,

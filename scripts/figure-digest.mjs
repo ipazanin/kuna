@@ -141,6 +141,7 @@ import { loansNetWorthParts } from '../src/apps/loans/home/domain/loansNetWorthP
 import { fakeLoansDocument } from '../src/apps/loans/workbook/infrastructure/fake/fakeLoans.ts'
 import { LOANS_APP } from '../src/apps/loans/workbook/domain/loansApp.ts'
 import { LOANS_DOCUMENT } from '../src/apps/loans/workbook/infrastructure/loansDocument.ts'
+import { en as loansBookWords } from '../src/apps/loans/workbook/application/words.ts'
 import { moneyFromAmount } from '../src/shared/money/money.ts'
 import { closedPositions } from '../src/apps/investments/holdings/domain/closedPositions.ts'
 import { accountSources } from '../src/apps/investments/imports/domain/accountIntake.ts'
@@ -535,9 +536,9 @@ function loansGroups(add) {
   const statements = statementsOfRun()
   // The share changes have a group of their own, so a file with none keeps the records' digest.
   const { loanShares, ...kept } = records
-  add('loans.read.records', kept)
-  add('loans.read.shares', loanShares)
-  add('loans.read.problems', workbook.problems)
+  add('loans.read.records', Object.fromEntries(Object.entries(kept).map(([part, read]) => [part, wordedRead(read, loansBookWords.bookProblem)])))
+  add('loans.read.shares', wordedRead(loanShares, loansBookWords.bookProblem))
+  add('loans.read.problems', wordedProblems(workbook.problems, loansBookWords.bookProblem))
   for (const [index, book] of workbook.bankLoans.entries()) {
     const at = `loans.bank-loan-${index + 1}`
     add(`${at}.plan`, book.plan)

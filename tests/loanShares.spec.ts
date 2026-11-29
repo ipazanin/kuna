@@ -10,6 +10,7 @@ import { loansNetWorthParts } from '../src/apps/loans/home/domain/loansNetWorthP
 import { owedByMonth, plannedLoans } from '../src/apps/loans/overview/domain/loansTogether'
 import { owedOnDay } from '../src/apps/loans/overview/domain/owedTotals'
 import { codecOfLoansKind } from '../src/apps/loans/workbook/application/loansCodecs'
+import { en } from '../src/apps/loans/workbook/application/words'
 import { BANK_LOAN_RECORDS, LOAN_SHARE_RECORDS } from '../src/apps/loans/workbook/domain/loanKinds'
 import { LOANS_APP } from '../src/apps/loans/workbook/domain/loansApp'
 import { LOANS_DOCUMENT } from '../src/apps/loans/workbook/infrastructure/loansDocument'
@@ -65,7 +66,7 @@ describe('your part of a bank loan you took out with others', () => {
     })
 
     expect(books.bankLoans[0]?.shares.map((change) => change.from)).toEqual(['2026-06-01', '2026-09-01'])
-    expect(books.problems.map((problem) => [problem.kind, problem.label, problem.reason])).toEqual([
+    expect(books.problems.map((problem) => [problem.kind, problem.label, en.bookProblem(problem.reason)])).toEqual([
       ['loan-share', '2025-12-31, 40', 'from 2025-12-31 is before "Car loan" was drawn on 2026-01-05'],
       ['loan-share', '2026-06-01, 40', 'names no bank loan in the file'],
       ['loan-share', '2026-07-01, 70', 'another share change of "Car loan" is from 2026-07-01 too'],

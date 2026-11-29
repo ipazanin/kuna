@@ -1,4 +1,5 @@
 import { LOAN_TERM_FIELDS, loanTermsFields, loanTermsOf } from './bankLoanReading'
+import type { LoanBookProblem } from './loanBookProblem'
 import { BANK_LOAN_RECORDS, LOAN_SCENARIO_RECORDS } from './loanKinds'
 import { LOAN_FIELD } from './loanReference'
 import { optionalRate } from './ratePeriodReading'
@@ -12,10 +13,8 @@ import { amountText, filledFields } from '../../../../shared/storage/domain/reco
 import type { FieldValue } from '../../../../shared/storage/domain/recordFields'
 import { keyOfRecordId, recordIdOf } from '../../../../shared/storage/domain/recordId'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
-import { optionalMoney, ownId, refuse, textOf } from '../../../../shared/storage/domain/storedFields'
+import { optionalMoney, ownId, refuse, requiredText, textOf } from '../../../../shared/storage/domain/storedFields'
 import type { StoredFields } from '../../../../shared/storage/domain/storedFields'
-import { words as storedWords } from '../../../../shared/storage/domain/words'
-import { words } from './words'
 
 const COST_FIELDS = { upfront: 'upfront_costs', monthly: 'monthly_costs', yearly: 'yearly_costs' } as const
 
@@ -24,7 +23,7 @@ const OFFER_FIELDS = [...LOAN_TERM_FIELDS, ...Object.values(COST_FIELDS), 'bank_
 
 function costOf(fields: StoredFields, name: string): Money {
   const amount = optionalMoney(fields, name) ?? ZERO
-  return amount < 0 ? refuse(words.costBelowZero(name)) : amount
+  return amount < 0 ? refuse<LoanBookProblem>({ kind: 'cost-below-zero', field: name }) : amount
 }
 
 /** The one-off, monthly and yearly costs, a blank field costing nothing. */
@@ -39,18 +38,17 @@ export function loanCostsFields(costs: LoanCosts): Readonly<Record<string, Field
 
 /** A scenario of the bank loan its `loan` names, or, with `loan` blank, an offer with a bank loan's terms and its costs. */
 export function loanScenarioOf(fields: StoredFields, id: RecordId | null): LoanScenario {
-  const name = textOf(fields.name)
-  if (name === '') refuse(storedWords.reasons.none('name', ''))
+  const name = requiredText(fields, 'name')
   const loan = textOf(fields[LOAN_FIELD])
   if (loan !== '') {
     const filled = OFFER_FIELDS.filter((field) => fields[field] !== undefined)
-    if (filled.length > 0) refuse(words.offerFieldsOnLoan(filled.join(', ')))
+    if (filled.length > 0) refuse<LoanBookProblem>({ kind: 'offer-fields-on-loan', fields: filled })
     return { id: ownId(id), name, start: { kind: 'loan', loan: recordIdOf(BANK_LOAN_RECORDS, loan) } }
   }
   return { id: ownId(id), name, start: { kind: 'offer', terms: { ...loanTermsOf(fields), costs: loanCostsOf(fields), bankEks: optionalRate(fields, 'bank_eks') } } }
 }
 
-export const LOAN_SCENARIO_CODEC: RecordCodec<LoanScenario> = withIdField(
+export const LOAN_SCENARIO_CODEC: RecordCodec<LoanScenario, LoanBookProblem> = withIdField(
   LOAN_SCENARIO_RECORDS,
   (fields) => labelWords([textOf(fields.name)]),
   loanScenarioOf,

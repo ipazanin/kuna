@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { codecOfLoansKind } from '../src/apps/loans/workbook/application/loansCodecs'
+import { en } from '../src/apps/loans/workbook/application/words'
 import {
   BANK_LOAN_RECORDS,
   EXTRA_PAYMENT_RECORDS,
@@ -52,9 +53,9 @@ function booksOf(records: Records) {
   }).workbook
 }
 
-/** Each problem as its kind, the record's label and the reason. */
+/** Each problem as its kind, the record's label and the reason in English. */
 function problemsOf(records: Records): [string, string, string][] {
-  return booksOf(records).problems.map((problem) => [problem.kind, problem.label, problem.reason])
+  return booksOf(records).problems.map((problem) => [problem.kind, problem.label, en.bookProblem(problem.reason)])
 }
 
 function roundTrip<R>(kind: RecordKind<R>, fields: RecordFields): RecordFields {
@@ -176,7 +177,7 @@ describe('the Loans file', () => {
       ['Boat loan', 'equal-principal'],
     ])
     expect(books.scenarios[0]!.scenario.start).toMatchObject({ kind: 'offer', terms: { repayment: 'equal-principal' } })
-    expect(books.problems.map((problem) => [problem.kind, problem.label, problem.reason])).toEqual([
+    expect(books.problems.map((problem) => [problem.kind, problem.label, en.bookProblem(problem.reason)])).toEqual([
       ['bank-loan', 'Van loan', '"linear" is not a repayment type. Use annuity, equal-principal'],
       ['loan-scenario', 'Pay less', 'a scenario of a bank loan holds no offer terms, but it fills repayment'],
     ])
