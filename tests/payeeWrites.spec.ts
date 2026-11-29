@@ -14,6 +14,7 @@ import type { RecordKind } from '../src/shared/storage/domain/recordKind'
 import { recordIdOf } from '../src/shared/storage/domain/recordId'
 import { settingRow } from '../src/shared/storage/domain/settingRows'
 import { SPENDING, browserHarness, forgetCaches } from './fixtures/writeBack'
+import { en as spendingBookWords } from '../src/apps/spending/workbook/application/words'
 
 const MARKET_IBAN = 'HR6212345670000000001'
 
@@ -174,7 +175,9 @@ describe('the move of the old person setting', () => {
   it('leaves a setting row found beside payees out of the marks, doubted', async () => {
     const store = await spendingStore([payee('bakery', ['Bakery'])], 'Ana Horvat')
 
-    expect(store.state.workbook!.problems).toMatchObject([{ kind: 'setting', reason: 'is read no more, since each payee now says whether they are a person' }])
+    expect(store.state.workbook!.problems.map((problem) => [problem.kind, spendingBookWords.bookProblem(problem.reason)])).toEqual([
+      ['setting', 'is read no more, since each payee now says whether they are a person'],
+    ])
   })
 })
 

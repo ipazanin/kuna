@@ -29,7 +29,9 @@ import type { WorkbookStore } from '../src/shared/storage/application/createWork
 import type { RecordKind } from '../src/shared/storage/domain/recordKind'
 import { recordIdOf } from '../src/shared/storage/domain/recordId'
 import type { RecordId } from '../src/shared/storage/domain/recordId'
-import { storedFieldOf } from '../src/shared/storage/domain/storedFields'
+import { refusalOr, storedFieldOf } from '../src/shared/storage/domain/storedFields'
+import { en } from '../src/apps/spending/workbook/application/words'
+import type { SpendingBookProblem } from '../src/apps/spending/workbook/domain/spendingBookProblem'
 import { civil, month } from './fixtures/ledger'
 import type { Account } from '../src/apps/spending/workbook/domain/account'
 import { ACCOUNTS, CATEGORIES, OTP, category, row, addEntries, filedRows, itemized, spendingBook, wholeItems, wholeReceiptLines, ACCOUNTS_FROM_FILES } from './fixtures/spending'
@@ -110,6 +112,12 @@ function figures(store: WorkbookStore<SpendingBooks>) {
   const book = store.state.workbook!
   const totals = spendingFigures(book, NO_RATES).totalsOf(month('2026-11'))
   return { balance: accountBalance(OTP, book.transactions, civil('2026-11-30')), spent: [totals.byCategory.get(GROCERIES.id), totals.byCategory.get(HOUSEHOLD.id)] }
+}
+
+/** Why the factory refuses its fields, in English, or blank when it makes the record. */
+function refusalIn(make: () => unknown): string {
+  const made = refusalOr<unknown, SpendingBookProblem>(make)
+  return 'refused' in made ? en.bookProblem(made.refused) : ''
 }
 
 describe('a receipt for a card payment the bank has not brought yet', () => {
@@ -344,7 +352,7 @@ describe('a stored receipt', () => {
   const id = recordIdOf(RECEIPT_RECORDS, '5e000000-0000-4000-8000-000000000002')
 
   it('names its entry or the account it waits on, never both and never neither', () => {
-    expect(() => receiptOf(fields({}), id)).toThrow(/neither/)
+    expect(refusalIn(() => receiptOf(fields({}), id))).toMatch(/neither/)
     expect(() => receiptOf(fields({ transaction: key, account: key }), id)).toThrow()
     expect(receiptOf(fields({ account: key }), id)).toMatchObject({ transaction: null, account: recordIdOf(ACCOUNT_RECORDS, key) })
     expect(receiptOf(fields({ transaction: key }), id)).toMatchObject({ transaction: recordIdOf(TRANSACTION_RECORDS, key), account: null })
@@ -361,7 +369,7 @@ describe('a stored receipt', () => {
     const { store } = await browserHarness(used, document, SPENDING)
     const book = store.state.workbook!
     expect(book.items).toEqual([])
-    expect(book.problems.map((problem) => problem.reason)).toEqual([
+    expect(book.problems.map((problem) => en.bookProblem(problem.reason))).toEqual([
       'the parts of its entry add up to -23.47, and the entry says -23.49',
       'the parts of its entry add up to -23.47, and the entry says -23.49',
     ])

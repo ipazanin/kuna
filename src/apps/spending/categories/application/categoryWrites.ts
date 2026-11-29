@@ -14,9 +14,10 @@ import type { UnitOfWork } from '../../../../shared/storage/application/reposito
 import { newRecordId, recordIdOf } from '../../../../shared/storage/domain/recordId'
 import { recordsOf } from '../../../../shared/storage/domain/recordsRead'
 import type { WriteRules } from '../../../../shared/storage/domain/writeRules'
+import type { SpendingBookProblem } from '../../workbook/domain/spendingBookProblem'
 
 /** A category keeps its children, entries, parts of entries, limits, rules, parts of quick adds and shared costs, and a fixed one is never deleted, but Undo takes back one a write added. */
-export const CATEGORY_WRITES: WriteRules<Category> = {
+export const CATEGORY_WRITES: WriteRules<Category, SpendingBookProblem> = {
   kind: CATEGORY_RECORDS,
   reads: SPENDING_KINDS,
   undoable: true,

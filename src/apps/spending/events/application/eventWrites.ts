@@ -15,9 +15,10 @@ import type { UnitOfWork } from '../../../../shared/storage/application/reposito
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import { recordsOf } from '../../../../shared/storage/domain/recordsRead'
 import type { WriteRules } from '../../../../shared/storage/domain/writeRules'
+import type { SpendingBookProblem } from '../../workbook/domain/spendingBookProblem'
 
 /** An event keeps a name and days that end on or after they start, and stays while an item names it, but Undo takes back one a write added. */
-export const EVENT_WRITES: WriteRules<SpendingEvent> = {
+export const EVENT_WRITES: WriteRules<SpendingEvent, SpendingBookProblem> = {
   kind: EVENT_RECORDS,
   reads: SPENDING_KINDS,
   undoable: true,

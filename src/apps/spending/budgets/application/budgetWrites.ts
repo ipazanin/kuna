@@ -9,9 +9,10 @@ import { newRecordId, recordIdOf } from '../../../../shared/storage/domain/recor
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import { recordsOf } from '../../../../shared/storage/domain/recordsRead'
 import type { WriteRules } from '../../../../shared/storage/domain/writeRules'
+import type { SpendingBookProblem } from '../../workbook/domain/spendingBookProblem'
 
 /** A limit is read against its category and the limits of its group and children. */
-export const BUDGET_WRITES: WriteRules<Budget> = {
+export const BUDGET_WRITES: WriteRules<Budget, SpendingBookProblem> = {
   kind: BUDGET_RECORDS,
   reads: SPENDING_KINDS,
   undoable: true,

@@ -10,10 +10,8 @@ import { readEvents } from './eventReading'
 import { readLabels } from './labelReading'
 import { readPayees } from './payeeReading'
 import { readSharedCosts, withMembers } from './sharedCostReading'
-import type { SharedCostProblem } from './sharedCostReading'
 import type { SharedCost } from './sharedCost'
 import { readShortcutParts, readShortcuts, withParts } from './shortcutReading'
-import type { ShortcutPartReasons } from './shortcutReading'
 import type { TransactionItem } from './transactionItem'
 import { itemsBeforeItems, readParts, withItems, withKnownNames } from './transactionItemReading'
 import { isBeforeItems } from './beforeItems'
@@ -24,7 +22,7 @@ import type { SavedRecipe } from '../../../../shared/recipes/domain/savedRecipe'
 import type { Payee } from './payee'
 import type { SpendingEvent } from './event'
 import type { Receipt } from './receipt'
-import { OLD_LINK_SETTING_KEYS, bankLinksOf, oldLinkSettingChecks, oldLinksCount } from './bankLinkReading'
+import { OLD_LINK_SETTING_CHECKS, OLD_LINK_SETTING_KEYS, bankLinksOf, oldLinksCount } from './bankLinkReading'
 import type { BankLink } from '../../../../shared/bank-sync/domain/bankLink'
 import { readReceipts } from './receiptReading'
 import {
@@ -51,22 +49,20 @@ import {
 import type { SpendingRule } from './spendingRule'
 import { readRules } from './ruleReading'
 import type { Shortcut, ShortcutPart } from './shortcut'
-import { PERSON_PAYEES_KEY, spendingSettingChecks, spendingSettingsOf } from './spendingSettings'
+import { PERSON_PAYEES_KEY, SPENDING_SETTING_KEY_CHECKS, spendingSettingsOf } from './spendingSettings'
 import type { SpendingSettings } from './spendingSettings'
 import type { StoredRow, Transaction } from './transaction'
 import { readDropped, readHeld, readTransactions } from './transactionReading'
-import { payeeReason, words } from './words'
+import type { SpendingBookProblem } from './spendingBookProblem'
 import { oldMarksCount } from '../../payees/domain/payeeDirectory'
-import type { MemberProblem } from '../../sharedCosts/domain/sharedCostMembers'
 import type { RecordKind, RecordNoun } from '../../../../shared/storage/domain/recordKind'
 import { doubted, readEach } from '../../../../shared/storage/domain/recordsRead'
 import type { Reading, RecordProblem, RecordsRead } from '../../../../shared/storage/domain/recordsRead'
 import { readSettingRows } from '../../../../shared/storage/domain/settingRows'
-import { words as recordWords } from '../../../../shared/storage/domain/words'
 import type { SettingChecks, SettingRow } from '../../../../shared/storage/domain/settingRows'
 
 /** Each key Spending knows, and of a book from before bank-link records the old link settings. */
-export const SPENDING_SETTING_CHECKS: SettingChecks = new Map([...spendingSettingChecks(words), ...oldLinkSettingChecks(words)])
+export const SPENDING_SETTING_CHECKS: SettingChecks<SpendingBookProblem> = new Map([...SPENDING_SETTING_KEY_CHECKS, ...OLD_LINK_SETTING_CHECKS])
 
 /**
  * Keys Spending no longer reads that older files may still hold. Company's OIB is read from Company now, the bank sync script is
@@ -76,27 +72,27 @@ export const SPENDING_RETIRED_SETTING_KEYS: ReadonlySet<string> = new Set(['comp
 
 /** What the Spending file holds of each kind. */
 export interface SpendingRecords {
-  readonly accounts: RecordsRead<Account>
-  readonly categories: RecordsRead<Category>
-  readonly labels: RecordsRead<Label>
-  readonly events: RecordsRead<SpendingEvent>
-  readonly transactions: RecordsRead<StoredRow>
-  readonly budgets: RecordsRead<Budget>
-  readonly rules: RecordsRead<SpendingRule>
-  readonly shortcuts: RecordsRead<Shortcut>
-  readonly shortcutParts: RecordsRead<ShortcutPart>
-  readonly receipts: RecordsRead<Receipt>
+  readonly accounts: RecordsRead<Account, SpendingBookProblem>
+  readonly categories: RecordsRead<Category, SpendingBookProblem>
+  readonly labels: RecordsRead<Label, SpendingBookProblem>
+  readonly events: RecordsRead<SpendingEvent, SpendingBookProblem>
+  readonly transactions: RecordsRead<StoredRow, SpendingBookProblem>
+  readonly budgets: RecordsRead<Budget, SpendingBookProblem>
+  readonly rules: RecordsRead<SpendingRule, SpendingBookProblem>
+  readonly shortcuts: RecordsRead<Shortcut, SpendingBookProblem>
+  readonly shortcutParts: RecordsRead<ShortcutPart, SpendingBookProblem>
+  readonly receipts: RecordsRead<Receipt, SpendingBookProblem>
   /** The parts of entries as a file from before items keeps them. */
-  readonly lines: RecordsRead<StoredLine>
+  readonly lines: RecordsRead<StoredLine, SpendingBookProblem>
   /** The items of transactions, every row's in a file moved to items. */
-  readonly items: RecordsRead<TransactionItem>
-  readonly held: RecordsRead<HeldBankRow>
-  readonly dropped: RecordsRead<DroppedRow>
-  readonly recipes: RecordsRead<SavedRecipe>
-  readonly payees: RecordsRead<Payee>
-  readonly bankLinks: RecordsRead<BankLink>
-  readonly sharedCosts: RecordsRead<SharedCost>
-  readonly settings: RecordsRead<SettingRow>
+  readonly items: RecordsRead<TransactionItem, SpendingBookProblem>
+  readonly held: RecordsRead<HeldBankRow, SpendingBookProblem>
+  readonly dropped: RecordsRead<DroppedRow, SpendingBookProblem>
+  readonly recipes: RecordsRead<SavedRecipe, SpendingBookProblem>
+  readonly payees: RecordsRead<Payee, SpendingBookProblem>
+  readonly bankLinks: RecordsRead<BankLink, SpendingBookProblem>
+  readonly sharedCosts: RecordsRead<SharedCost, SpendingBookProblem>
+  readonly settings: RecordsRead<SettingRow, SpendingBookProblem>
 }
 
 /** The kind each part of the records holds. */
@@ -148,10 +144,10 @@ export function spendingRecordsOf(of: <R, P>(kind: RecordKind<R, P>) => RecordsR
 }
 
 /** Which records of each kind count, and why the rest do not or are doubted. */
-export type SpendingReadings = { readonly [Part in keyof SpendingRecords]: Reading<SpendingRecords[Part]['records'][number]['record']> }
+export type SpendingReadings = { readonly [Part in keyof SpendingRecords]: Reading<SpendingRecords[Part]['records'][number]['record'], SpendingBookProblem> }
 
 /** A record problem with the kind of the record it is about, by its name and by what a sentence calls it. */
-export interface SpendingProblem extends RecordProblem {
+export interface SpendingProblem extends RecordProblem<SpendingBookProblem> {
   readonly kind: string
   readonly noun: RecordNoun
 }
@@ -198,43 +194,14 @@ export interface SpendingBook {
   readonly problems: readonly SpendingProblem[]
 }
 
-const SHORTCUT_PART_REASONS: ShortcutPartReasons = {
-  problems: {
-    zero: words.amountIsZero,
-    'mixed-ways': words.shortcutMixedWays,
-    'unknown-category': words.noCategory,
-    'between-accounts': words.shortcutBetweenAccounts,
-    'shared-cost': words.sharedCostCategoryAlone,
-    'unknown-label': words.shortcutNoLabel,
-  },
-  noShortcut: words.noShortcut,
-  leftOut: words.shortcutPartLeftOut,
-  withoutPart: words.shortcutWithoutPart,
-}
-
-const SHARED_COST_REASONS: { readonly [Problem in SharedCostProblem]: string } = {
-  'no-category': words.noCategory,
-  'not-spending-or-income': words.sharedCostNotSpendingOrIncome,
-  'unknown-label': words.shortcutNoLabel,
-  'unknown-event': words.sharedCostNoEvent,
-}
-
-const MEMBER_REASONS: { readonly [Problem in MemberProblem]: string } = {
-  'no-row': words.memberNoRow,
-  'not-filed-in': words.memberNotFiledIn,
-  linked: words.memberLinked,
-  unknown: words.memberNoSharedCost,
-  'without-shared-cost': words.sharedCostCategoryAlone,
-}
-
 /**
  * The settings, of which the old marks of payees as people are doubted once payees count, since the payees say it now, and
  * the old link settings once a bank-link record counts.
  */
-function readSettings(read: RecordsRead<SettingRow>, payees: readonly Payee[], links: readonly BankLink[]): Reading<SettingRow> {
-  const reading = readSettingRows(read, SPENDING_SETTING_CHECKS, SPENDING_RETIRED_SETTING_KEYS, recordWords.settingUnknown)
-  const ofPayees = oldMarksCount(payees) ? reading : doubted(reading, read, (row) => (row.key === PERSON_PAYEES_KEY ? words.personPayeesMoved : null))
-  return oldLinksCount(links) ? ofPayees : doubted(ofPayees, read, (row) => (OLD_LINK_SETTING_KEYS.includes(row.key) ? words.oldBankLinkMoved : null))
+function readSettings(read: RecordsRead<SettingRow, SpendingBookProblem>, payees: readonly Payee[], links: readonly BankLink[]): Reading<SettingRow, SpendingBookProblem> {
+  const reading = readSettingRows(read, SPENDING_SETTING_CHECKS, SPENDING_RETIRED_SETTING_KEYS, (key): SpendingBookProblem => ({ kind: 'setting-unknown', key }))
+  const ofPayees = oldMarksCount(payees) ? reading : doubted(reading, read, (row): SpendingBookProblem | null => (row.key === PERSON_PAYEES_KEY ? { kind: 'person-payees-moved' } : null))
+  return oldLinksCount(links) ? ofPayees : doubted(ofPayees, read, (row): SpendingBookProblem | null => (OLD_LINK_SETTING_KEYS.includes(row.key) ? { kind: 'old-bank-link-moved' } : null))
 }
 
 /**
@@ -260,14 +227,14 @@ export function readSpendingBook(records: SpendingRecords): SpendingBook {
   const rows = readTransactions(records.transactions, accountsById, categoryIds, beforeItems)
   const budgets = readBudgets(records.budgets, categories.facts)
   const receipts = readReceipts(records.receipts, new Set(rows.facts.map((row) => row.id)), accountsById)
-  const lines = beforeItems ? readParts(records.lines, rows.facts, receipts.facts, categoryIds, true) : readEach(records.lines, () => [words.lineAfterMove])
-  const labels = readLabels(records.labels, words.labelNameShared)
+  const lines = beforeItems ? readParts(records.lines, rows.facts, receipts.facts, categoryIds, true) : readEach(records.lines, (): SpendingBookProblem[] => [{ kind: 'line-after-move' }])
+  const labels = readLabels(records.labels)
   const rules = readRules(records.rules, categories.facts, accounts.facts, labels.facts)
-  const events = readEvents(records.events, { blank: words.eventNameBlank, 'ends-before': words.eventEndsBefore })
-  const ownShortcuts = readShortcuts(records.shortcuts, accountsById, words.noAccount)
-  const shortcutParts = readShortcutParts(records.shortcutParts, ownShortcuts.facts, { categories: categories.facts, labels: labels.facts }, SHORTCUT_PART_REASONS)
-  const shortcuts = withParts(ownShortcuts, records.shortcuts, shortcutParts.facts, SHORTCUT_PART_REASONS)
-  const sharedCosts = readSharedCosts(records.sharedCosts, { categories: categories.facts, labels: labels.facts, events: events.facts }, SHARED_COST_REASONS)
+  const events = readEvents(records.events)
+  const ownShortcuts = readShortcuts(records.shortcuts, accountsById)
+  const shortcutParts = readShortcutParts(records.shortcutParts, ownShortcuts.facts, { categories: categories.facts, labels: labels.facts })
+  const shortcuts = withParts(ownShortcuts, records.shortcuts, shortcutParts.facts)
+  const sharedCosts = readSharedCosts(records.sharedCosts, { categories: categories.facts, labels: labels.facts, events: events.facts })
   const items = withMembers(
     withKnownNames(
       readParts(records.items, rows.facts, receipts.facts, categoryIds, beforeItems),
@@ -277,13 +244,12 @@ export function readSpendingBook(records: SpendingRecords): SpendingBook {
     ),
     records.items,
     { sharedCosts: sharedCosts.facts, categories: categories.facts },
-    MEMBER_REASONS,
   )
   const transactions = beforeItems ? rows : withItems(rows, records.transactions, items, records.items)
   const held = readHeld(records.held, accountsById, transactions.facts)
   const dropped = readDropped(records.dropped, accountsById)
   const recipes = readEach(records.recipes, () => [])
-  const payees = readPayees(records.payees, payeeReason)
+  const payees = readPayees(records.payees)
   const bankLinks = readEach(records.bankLinks, () => [])
   const settings = readSettings(records.settings, payees.facts, bankLinks.facts)
   const readings: SpendingReadings = {

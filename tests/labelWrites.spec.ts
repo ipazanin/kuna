@@ -24,6 +24,7 @@ import { storedFieldsOfValues } from '../src/shared/storage/domain/storedFields'
 import { DESK_ACCOUNTS, WAITING_LINE, WAITING_RECEIPT } from './fixtures/spendingDesk'
 import { ACCOUNTS_BY_HAND, CATEGORIES, category, row, wholeItems } from './fixtures/spending'
 import { SPENDING, browserHarness, forgetCaches } from './fixtures/writeBack'
+import { en as spendingBookWords } from '../src/apps/spending/workbook/application/words'
 
 const [OTP] = ACCOUNTS_BY_HAND
 
@@ -160,7 +161,9 @@ describe('writing labels', () => {
     const book = store.state.workbook!
 
     expect(book.transactions).toHaveLength(1)
-    expect(book.problems.map((problem) => [problem.kind, problem.reason])).toEqual([['item', 'names a label prague that is not in the file, so it shows under no label']])
+    expect(book.problems.map((problem) => [problem.kind, spendingBookWords.bookProblem(problem.reason)])).toEqual([
+      ['item', 'names a label prague that is not in the file, so it shows under no label'],
+    ])
   })
 })
 

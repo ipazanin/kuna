@@ -16,6 +16,7 @@ import type { WriteRules } from '../src/shared/storage/domain/writeRules'
 import type { SettingRow } from '../src/shared/storage/domain/settingRows'
 import { civil } from './fixtures/ledger'
 import { spendingBook } from './fixtures/spending'
+import { en as spendingBookWords } from '../src/apps/spending/workbook/application/words'
 
 const FETCHED = Date.parse('2026-11-20T08:00:00.000Z')
 const OTP: BankLink = { id: bankLinkId({ bank: 'OTP banka', usage: 'personal' }), bank: 'OTP banka', usage: 'personal', endsOn: civil('2027-05-03'), fetchedAt: FETCHED }
@@ -68,7 +69,7 @@ describe("a book's links", () => {
       ),
     )
     expect(book.bankLinks).toEqual([OTP])
-    expect(book.problems.filter((problem) => problem.kind === 'setting').map(({ reason }) => reason)).toEqual(
+    expect(book.problems.filter((problem) => problem.kind === 'setting').map(({ reason }) => spendingBookWords.bookProblem(reason))).toEqual(
       OLD_SETTINGS.map(() => 'is read no more, since the book keeps each bank link as a record of its own'),
     )
   })

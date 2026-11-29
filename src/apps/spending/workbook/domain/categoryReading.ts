@@ -3,7 +3,7 @@ import type { Category, CategoryKind, CategoryRole } from './category'
 import { flagOf, orderOf } from './fieldReading'
 import { optionalReference } from './recordReference'
 import { CATEGORY_RECORDS } from './spendingKinds'
-import { words } from './words'
+import type { SpendingBookProblem } from './spendingBookProblem'
 import { labelWords, withIdField } from '../../../../shared/storage/domain/recordCodec'
 import type { RecordCodec } from '../../../../shared/storage/domain/recordCodec'
 import { filledFields } from '../../../../shared/storage/domain/recordFields'
@@ -36,12 +36,12 @@ export function categoryOf(fields: StoredFields, id: RecordId | null): Category 
   const name = requiredText(fields, 'name')
   const kind = requiredChoice(fields, 'kind', CATEGORY_KINDS, 'kind of category')
   const parent = optionalReference(fields, 'parent', CATEGORY_RECORDS)
-  if (parent !== null && isFixedKind(kind)) refuse(words.fixedWithParent)
+  if (parent !== null && isFixedKind(kind)) refuse<SpendingBookProblem>({ kind: 'fixed-with-parent' })
   const role = fields.role === undefined ? roleBeforeRoles(name, kind, parent) : requiredChoice(fields, 'role', CATEGORY_ROLES, 'role of category')
   return { id: ownId(id), name, kind, parent, order: orderOf(fields, 'order'), colour: textOf(fields.colour), hidden: flagOf(fields, 'hidden'), role }
 }
 
-export const CATEGORY_CODEC: RecordCodec<Category> = withIdField(
+export const CATEGORY_CODEC: RecordCodec<Category, SpendingBookProblem> = withIdField(
   CATEGORY_RECORDS,
   (fields) => labelWords([textOf(fields.name)]),
   categoryOf,
@@ -57,18 +57,18 @@ export const CATEGORY_CODEC: RecordCodec<Category> = withIdField(
     }),
 )
 
-export function readCategories(read: RecordsRead<Category>): Reading<Category> {
+export function readCategories(read: RecordsRead<Category, SpendingBookProblem>): Reading<Category, SpendingBookProblem> {
   const byId = new Map(read.records.map((stored) => [stored.id, stored.record]))
   const fixedShared = sharedKeys(
     read.records.filter((stored) => isFixedKind(stored.record.kind)),
     (stored) => stored.record.kind,
   )
-  const reading = readEach(read, ({ record: category }) => {
+  const reading = readEach(read, ({ record: category }): SpendingBookProblem[] => {
     if (category.parent === null) return []
     const parent = byId.get(category.parent)
-    if (parent === undefined) return [words.noParent]
-    if (parent.parent !== null) return [words.parentHasParent]
-    return parent.kind === category.kind ? [] : [words.parentOfOtherKind]
+    if (parent === undefined) return [{ kind: 'no-parent' }]
+    if (parent.parent !== null) return [{ kind: 'parent-has-parent' }]
+    return parent.kind === category.kind ? [] : [{ kind: 'parent-of-other-kind' }]
   })
-  return doubted(reading, read, (category) => (isFixedKind(category.kind) && fixedShared.has(category.kind) ? words.fixedShared(category.kind) : null))
+  return doubted(reading, read, (category): SpendingBookProblem | null => (isFixedKind(category.kind) && fixedShared.has(category.kind) ? { kind: 'fixed-shared', fixed: category.kind } : null))
 }

@@ -23,6 +23,7 @@ import { storedFieldsOfValues } from '../src/shared/storage/domain/storedFields'
 import { civil } from './fixtures/ledger'
 import { CASH, OTP, row, spendingBook } from './fixtures/spending'
 import { SPENDING, browserHarness, forgetCaches } from './fixtures/writeBack'
+import { en as spendingBookWords } from '../src/apps/spending/workbook/application/words'
 
 const used = new Set<string>()
 afterEach(async () => forgetCaches(used))
@@ -75,7 +76,7 @@ async function storeWith(shortcuts: readonly Shortcut[], parts: readonly Shortcu
 }
 
 const heldOf = (store: WorkbookStore<SpendingBooks>): readonly ShortcutWithParts[] => shortcutsWithParts(store.state.workbook!)
-const problemsOf = (store: WorkbookStore<SpendingBooks>) => store.state.workbook!.problems.map((problem) => [problem.kind, problem.reason])
+const problemsOf = (store: WorkbookStore<SpendingBooks>) => store.state.workbook!.problems.map((problem) => [problem.kind, spendingBookWords.bookProblem(problem.reason)])
 
 describe('a quick add as the file stores it', () => {
   it('round-trips a quick add and its part', () => {

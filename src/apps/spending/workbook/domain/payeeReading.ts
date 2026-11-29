@@ -11,7 +11,7 @@ import { ibanListOf } from '../../../../shared/text/iban'
 import { readEach } from '../../../../shared/storage/domain/recordsRead'
 import type { Reading, RecordsRead } from '../../../../shared/storage/domain/recordsRead'
 import { payeeProblem } from '../../payees/domain/payeeDetails'
-import type { PayeeProblem } from '../../payees/domain/payeeDetails'
+import type { SpendingBookProblem } from './spendingBookProblem'
 
 /** The names a field holds, one per line, trimmed, blank lines left out. A name may hold a comma, so lines part them. */
 function namesOf(text: string): readonly string[] {
@@ -34,7 +34,7 @@ export function payeeOf(fields: StoredFields, id: RecordId | null): Payee {
   }
 }
 
-export const PAYEE_CODEC: RecordCodec<Payee> = withIdField(
+export const PAYEE_CODEC: RecordCodec<Payee, SpendingBookProblem> = withIdField(
   PAYEE_RECORDS,
   (fields) => labelWords([namesOf(textOf(fields.names))[0] ?? '']),
   payeeOf,
@@ -50,10 +50,10 @@ export const PAYEE_CODEC: RecordCodec<Payee> = withIdField(
 )
 
 /** Payees count as `payeeProblem` says, each against every other stored payee, so two that share a name or an IBAN both stay out. */
-export function readPayees(read: RecordsRead<Payee>, reasonOf: (problem: PayeeProblem) => string): Reading<Payee> {
+export function readPayees(read: RecordsRead<Payee, SpendingBookProblem>): Reading<Payee, SpendingBookProblem> {
   const payees = read.records.map((stored) => stored.record)
-  return readEach(read, ({ record: payee }) => {
+  return readEach(read, ({ record: payee }): SpendingBookProblem[] => {
     const problem = payeeProblem(payee, payees)
-    return problem === null ? [] : [reasonOf(problem)]
+    return problem === null ? [] : [{ kind: 'payee', problem }]
   })
 }

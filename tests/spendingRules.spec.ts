@@ -16,7 +16,9 @@ import type { UnitOfWork } from '../src/shared/storage/application/repository'
 import { accountMoneyFromAmount, accountMoneyFromCents } from '../src/shared/money/accountMoney'
 import { currencyCodeOf } from '../src/shared/money/currencyCode'
 import { recordIdOf } from '../src/shared/storage/domain/recordId'
-import { storedFieldsOfValues } from '../src/shared/storage/domain/storedFields'
+import { refusalOr, storedFieldsOfValues } from '../src/shared/storage/domain/storedFields'
+import { en } from '../src/apps/spending/workbook/application/words'
+import type { SpendingBookProblem } from '../src/apps/spending/workbook/domain/spendingBookProblem'
 import { OTP, REVOLUT_EUR, REVOLUT_USD, category, payeeContains, row, spendingBook } from './fixtures/spending'
 
 const GROCERIES = category('Food/Groceries').id
@@ -38,6 +40,12 @@ const bankRow = (fields: Partial<Omit<StoredRow, 'amount' | 'date'>> & { readonl
 
 function holds(condition: SpendingRuleCondition, held: StoredRow = bankRow()): boolean {
   return rulesOutcome([ruleOf([condition])], spendingBook([]))(held).filing !== null
+}
+
+/** Why the factory refuses its fields, in English, or blank when it makes the record. */
+function refusalIn(make: () => unknown): string {
+  const made = refusalOr<unknown, SpendingBookProblem>(make)
+  return 'refused' in made ? en.bookProblem(made.refused) : ''
 }
 
 describe('a condition of a Spending rule', () => {
@@ -136,7 +144,7 @@ describe('a stored Spending rule', () => {
   it.each(['direction', 'has_counterparty_iban', 'counterparty_is_own', 'counterparty_is_client', 'tx_domain', 'tx_family', 'tx_sub_family', 'purpose', 'revenue_code', 'is_card', 'foreign_currency'])(
     'refuses a rule holding %s, a condition only Company reads',
     (column) => {
-      expect(() => make({ payee_contains: 'a', category: 'x', [column]: 'credit' })).toThrow(`Spending's rules read no ${column}`)
+      expect(refusalIn(() => make({ payee_contains: 'a', category: 'x', [column]: 'credit' }))).toContain(`Spending's rules read no ${column}`)
     },
   )
 
@@ -150,7 +158,7 @@ describe('a stored Spending rule', () => {
     [{ currencies: 'EUR | XYZ', category: 'x' }, 'XYZ'],
   ])('refuses what cannot be kept: %o', (fields, reason) => {
     if (reason === '') expect(() => make(fields)).not.toThrow()
-    else expect(() => make(fields)).toThrow(reason)
+    else expect(refusalIn(() => make(fields))).toContain(reason)
   })
 
   it('refuses a test made twice the same way, and takes it once more turned around', () => {

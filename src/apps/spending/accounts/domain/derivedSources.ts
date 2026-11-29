@@ -37,7 +37,7 @@ export function derivedSources(account: Pick<Account, 'id' | 'sources'>, rows: r
 }
 
 /** The accounts with the periods of each one a file from before periods keeps worked out from its rows, and the ids of those. */
-export function withDerivedSources(read: RecordsRead<Account>, rows: RecordsRead<SourceRow>): { readonly read: RecordsRead<Account>; readonly ids: ReadonlySet<Account['id']> } {
+export function withDerivedSources<P>(read: RecordsRead<Account, P>, rows: RecordsRead<SourceRow, unknown>): { readonly read: RecordsRead<Account, P>; readonly ids: ReadonlySet<Account['id']> } {
   const unstored = read.records.filter((stored) => stored.fields.sources === undefined)
   if (unstored.length === 0) return { read, ids: new Set() }
   const rowRecords = rows.records.map((stored) => stored.record)

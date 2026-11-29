@@ -42,6 +42,7 @@ import type { RecordKind } from '../src/shared/storage/domain/recordKind'
 import { month } from './fixtures/ledger'
 import { ACCOUNTS, CATEGORIES, OTP, REVOLUT_USD, bookItems, category, filedRows, row, wholeItems } from './fixtures/spending'
 import { SPENDING, browserHarness, forgetCaches } from './fixtures/writeBack'
+import { en as spendingBookWords } from '../src/apps/spending/workbook/application/words'
 
 const used = new Set<string>()
 afterEach(async () => forgetCaches(used))
@@ -276,7 +277,7 @@ describe('the file with parts no receipt split', () => {
     const store = await storeWith([spend], [handParts[0]!, { ...handParts[1]!, amount: accountMoneyFromAmount(-60) }])
     const book = store.state.workbook!
     expect(book.items).toEqual(wholeItems([spend]))
-    expect(book.problems.map((problem) => problem.reason)).toEqual([
+    expect(book.problems.map((problem) => spendingBookWords.bookProblem(problem.reason))).toEqual([
       'the parts of its entry add up to -90.00, and the entry says -100.00',
       'the parts of its entry add up to -90.00, and the entry says -100.00',
     ])

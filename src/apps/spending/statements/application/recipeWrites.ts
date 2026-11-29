@@ -5,9 +5,10 @@ import type { UnitOfWork } from '../../../../shared/storage/application/reposito
 import { newRecordId, recordIdOf } from '../../../../shared/storage/domain/recordId'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import type { WriteRules } from '../../../../shared/storage/domain/writeRules'
+import type { SpendingBookProblem } from '../../workbook/domain/spendingBookProblem'
 
 /** A saved recipe reads as `readRecipe` says. Nothing else names one, so deleting it leaves its bank on any account that has it. */
-export const RECIPE_WRITES: WriteRules<SavedRecipe> = {
+export const RECIPE_WRITES: WriteRules<SavedRecipe, SpendingBookProblem> = {
   kind: RECIPE_RECORDS,
   reads: SPENDING_KINDS,
   undoable: true,

@@ -246,7 +246,7 @@ export function spendingBook(transactions: readonly Transaction[], parts: Partia
     ...given,
   }
   const counting = <R>(facts: readonly R[]): Reading<R> => ({ facts, problems: [] })
-  const storedOf = <R>(read: RecordsRead<R>): readonly R[] => read.records.map((stored) => stored.record)
+  const storedOf = <R>(read: RecordsRead<R, unknown>): readonly R[] => read.records.map((stored) => stored.record)
   return {
     ...book,
     transactions,

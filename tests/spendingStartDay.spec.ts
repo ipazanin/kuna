@@ -27,6 +27,7 @@ import { civil } from './fixtures/ledger'
 import { ACCOUNTS_BY_HAND, CATEGORIES, DAY, ROWS, category, row, addEntries } from './fixtures/spending'
 
 import { SPENDING, browserHarness, forgetCaches } from './fixtures/writeBack'
+import { en as spendingBookWords } from '../src/apps/spending/workbook/application/words'
 
 /** The fixture's accounts kept by hand, since these checks type rows, which an account the bank fills refuses. */
 const [OTP, REVOLUT_EUR] = ACCOUNTS_BY_HAND
@@ -138,7 +139,7 @@ describe("an account's start day", () => {
     expect(book.transactions.map((kept) => kept.id)).not.toContain(early.id)
     expect(book.held.map((kept) => kept.importKey)).toEqual([])
     expect(reviewCount(book)).toBe(0)
-    expect(book.problems.map((problem) => [problem.kind, problem.reason])).toEqual([
+    expect(book.problems.map((problem) => [problem.kind, spendingBookWords.bookProblem(problem.reason)])).toEqual([
       [TRANSACTION_RECORDS.name, "is from before its account's start day 2026-09-01, so it counts nowhere"],
       [HELD_ROW_RECORDS.name, "is from before its account's start day 2026-09-01, so it counts nowhere"],
     ])

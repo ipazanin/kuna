@@ -16,7 +16,9 @@ import type { RowLink } from '../src/apps/spending/workbook/domain/rowLink'
 import { accountMoneyFromAmount } from '../src/shared/money/accountMoney'
 import { moneyFromAmount } from '../src/shared/money/money'
 import { recordIdOf } from '../src/shared/storage/domain/recordId'
-import { storedFieldsOfValues } from '../src/shared/storage/domain/storedFields'
+import { refusalOr, storedFieldsOfValues } from '../src/shared/storage/domain/storedFields'
+import { en } from '../src/apps/spending/workbook/application/words'
+import type { SpendingBookProblem } from '../src/apps/spending/workbook/domain/spendingBookProblem'
 import { civil } from './fixtures/ledger'
 import { CATEGORIES, OTP, category, row, fileBook } from './fixtures/spending'
 
@@ -77,6 +79,12 @@ function statementRow(date: string, amount: number): StatementRow {
 const statementOf = (...rows: StatementRow[]): StatementRows => ({ label: 'export.csv', rows, fileNotes: [] })
 const principal = CATEGORIES.find((held) => held.kind === 'repayment')!
 const interest = category('Money and fees/Loan interest')
+
+/** Why the factory refuses its fields, in English, or blank when it makes the record. */
+function refusalIn(make: () => unknown): string {
+  const made = refusalOr<unknown, SpendingBookProblem>(make)
+  return 'refused' in made ? en.bookProblem(made.refused) : ''
+}
 
 describe('a rule whose rows pay a loan', () => {
   it("links a new row to the loan's nearest instalment no row is linked to, within a tenth of its share, and splits it into the interest under the rule's category and the principal", () => {
@@ -148,7 +156,7 @@ describe('a rule whose rows pay a loan', () => {
     const fields = RULE_CODEC.fieldsOf(carRule())
     expect(fields['link']).toBe(`loans/bank-loan/${CAR_LOAN.key}`)
     expect(RULE_CODEC.make(storedFieldsOfValues(fields), carRule().id).link).toEqual(CAR_LOAN)
-    expect(() => RULE_CODEC.make(storedFieldsOfValues({ ...fields, link: `loans/bank-loan/${CAR_LOAN.key}/2026-11-15` }), carRule().id)).toThrow('with no due date')
+    expect(refusalIn(() => RULE_CODEC.make(storedFieldsOfValues({ ...fields, link: `loans/bank-loan/${CAR_LOAN.key}/2026-11-15` }), carRule().id))).toContain('with no due date')
   })
 })
 

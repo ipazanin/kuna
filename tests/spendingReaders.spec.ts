@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { codecOfSpendingKind } from '../src/apps/spending/workbook/application/spendingCodecs'
+import { en } from '../src/apps/spending/workbook/application/words'
 import { ACCOUNT_RECORDS, BUDGET_RECORDS, CATEGORY_RECORDS, DROPPED_ROW_RECORDS, RULE_RECORDS, TRANSACTION_RECORDS } from '../src/apps/spending/workbook/domain/spendingKinds'
 import { SPENDING_APP } from '../src/apps/spending/workbook/domain/spendingBooks'
 import { SPENDING_DOCUMENT } from '../src/apps/spending/workbook/infrastructure/spendingDocument'
@@ -48,7 +49,7 @@ function bookOf(records: Records) {
 
 /** Each problem as its kind, the record's label and the reason. */
 function problemsOf(records: Records): [string, string, string][] {
-  return bookOf(records).problems.map((problem) => [problem.kind, problem.label, problem.reason])
+  return bookOf(records).problems.map((problem) => [problem.kind, problem.label, en.bookProblem(problem.reason)])
 }
 
 function roundTrip<R>(kind: RecordKind<R>, fields: RecordFields): RecordFields {
@@ -234,7 +235,7 @@ describe('problems in the Spending file, listed by kind', () => {
     const book = bookOf({ account: [...ACCOUNTS, { ...ACCOUNTS[1]!, id: uuid(5), name: 'Revolut EUR again', iban: 'lt00 0000 0000 0000 0001' }] })
 
     expect(book.accounts.map((account) => account.name)).toEqual(['OTP current', 'Revolut EUR', 'Revolut USD', 'Cash', 'Revolut EUR again'])
-    expect(book.problems.map((problem) => [problem.kind, problem.label, problem.reason])).toEqual([
+    expect(book.problems.map((problem) => [problem.kind, problem.label, en.bookProblem(problem.reason)])).toEqual([
       [
         'account',
         'Revolut EUR',
@@ -271,7 +272,7 @@ describe('problems in the Spending file, listed by kind', () => {
     const book = bookOf({ category: [...CATEGORIES, { id: uuid(20), name: 'Broker transfers', kind: 'saving' }] })
 
     expect(book.categories.filter((category) => category.kind === 'saving').map((category) => category.name)).toEqual(['Saved to investments', 'Broker transfers'])
-    expect(book.problems.map((problem) => [problem.label, problem.reason])).toEqual([
+    expect(book.problems.map((problem) => [problem.label, en.bookProblem(problem.reason)])).toEqual([
       ['Saved to investments', 'another category is of kind saving too. Each of transfer, saving, company, repayment, informal-loan, asset and shared-cost is one category'],
       ['Broker transfers', 'another category is of kind saving too. Each of transfer, saving, company, repayment, informal-loan, asset and shared-cost is one category'],
     ])
@@ -291,7 +292,7 @@ describe('problems in the Spending file, listed by kind', () => {
       ],
     })
 
-    expect(book.problems.filter((problem) => problem.kind === 'transaction').map((problem) => [problem.label, problem.reason])).toEqual([
+    expect(book.problems.filter((problem) => problem.kind === 'transaction').map((problem) => [problem.label, en.bookProblem(problem.reason)])).toEqual([
       ['12 Oct 2026, 0.00, Nothing', 'amount is zero'],
       ['12 Oct 2026, −45.30, Lost account', 'names no account in the file'],
       ['12 Oct 2026, −45.30, Refused account', 'names no account in the file'],
@@ -319,7 +320,7 @@ describe('problems in the Spending file, listed by kind', () => {
     })
 
     expect(book.transactions.map((transaction) => transaction.payee)).toEqual(['Top-up', 'Top-up'])
-    expect(book.problems.map((problem) => [problem.label, problem.reason])).toEqual([
+    expect(book.problems.map((problem) => [problem.label, en.bookProblem(problem.reason)])).toEqual([
       ['12 Oct 2026, −200.00, Same account', 'names as its other leg a row on the same account'],
       ['12 Oct 2026, 200.00, Same account', 'names as its other leg a row on the same account'],
       ['12 Oct 2026, −50.00, Not named back', 'names as its other leg a row that does not name it back'],

@@ -1,6 +1,6 @@
 import { BANK_LINK_RECORDS } from './spendingKinds'
 import { dayCheck, utcTimeOf } from './spendingSettings'
-import type { SpendingSettingWords } from './spendingSettings'
+import type { SpendingBookProblem } from './spendingBookProblem'
 import { BANK_USAGES, OLD_BANK_KEYS, linkKey } from '../../../../shared/bank-sync/domain/bankLink'
 import type { BankLink } from '../../../../shared/bank-sync/domain/bankLink'
 import { parseCivilDate } from '../../../../shared/calendar/civilDate'
@@ -30,7 +30,7 @@ export function bankLinkOf(fields: StoredFields, id: RecordId | null): BankLink 
   }
 }
 
-export const BANK_LINK_CODEC: RecordCodec<BankLink> = {
+export const BANK_LINK_CODEC: RecordCodec<BankLink, SpendingBookProblem> = {
   kind: BANK_LINK_RECORDS,
   key: (fields) => (textOf(fields.bank).trim() === '' || textOf(fields.usage).trim() === '' ? null : filledKey(`${textOf(fields.usage).trim()} ${textOf(fields.bank).trim()}`)),
   label: (fields) => textOf(fields.bank).trim(),
@@ -52,17 +52,15 @@ export function oldLinkFetchedKey(oldKey: string): string {
 export const OLD_LINK_SETTING_KEYS: readonly string[] = Object.values(OLD_BANK_KEYS).flatMap((oldKey) => [oldLinkEndKey(oldKey), oldLinkFetchedKey(oldKey)])
 
 /** The old link settings of a book from before bank-link records, each bank's link ending only on a day and its last fetch only at a UTC time. */
-export function oldLinkSettingChecks(said: SpendingSettingWords): SettingChecks {
-  return new Map(
-    Object.values(OLD_BANK_KEYS).flatMap((oldKey) => {
-      const fetchedKey = oldLinkFetchedKey(oldKey)
-      return [
-        [oldLinkEndKey(oldKey), dayCheck(oldLinkEndKey(oldKey), said)],
-        [fetchedKey, (value: string) => (utcTimeOf(value) === null ? [said.settingNotATime(fetchedKey, value)] : [])],
-      ] as const
-    }),
-  )
-}
+export const OLD_LINK_SETTING_CHECKS: SettingChecks<SpendingBookProblem> = new Map(
+  Object.values(OLD_BANK_KEYS).flatMap((oldKey) => {
+    const fetchedKey = oldLinkFetchedKey(oldKey)
+    return [
+      [oldLinkEndKey(oldKey), dayCheck(oldLinkEndKey(oldKey))],
+      [fetchedKey, (value: string): SpendingBookProblem[] => (utcTimeOf(value) === null ? [{ kind: 'setting-not-a-time', key: fetchedKey, text: value }] : [])],
+    ] as const
+  }),
+)
 
 /**
  * Whether the old link settings still say which banks are linked: while no bank-link record counts. The reader and the

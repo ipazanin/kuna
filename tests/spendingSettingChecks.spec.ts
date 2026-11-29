@@ -1,15 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import { oldLinkSettingChecks } from '../src/apps/spending/workbook/domain/bankLinkReading'
+import { en, hr } from '../src/apps/spending/workbook/application/words'
 import { SPENDING_SETTING_CHECKS } from '../src/apps/spending/workbook/domain/readSpendingBook'
-import { spendingSettingChecks } from '../src/apps/spending/workbook/domain/spendingSettings'
-import type { SpendingSettingWords } from '../src/apps/spending/workbook/domain/spendingSettings'
-import { en, hr } from '../src/apps/spending/workbook/domain/words'
 
-function refusals(said: SpendingSettingWords, key: string, value: string): readonly string[] {
-  const check = spendingSettingChecks(said).get(key) ?? oldLinkSettingChecks(said).get(key)
+function refusals(said: typeof en, key: string, value: string): readonly string[] {
+  const check = SPENDING_SETTING_CHECKS.get(key)
   if (check === undefined) throw new Error(`No check for ${key}`)
-  return check(value)
+  return check(value).map(said.bookProblem)
 }
 
 const REASONS: readonly { key: string; value: string; en: string; hr: string }[] = [

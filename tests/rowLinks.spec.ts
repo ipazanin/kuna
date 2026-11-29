@@ -31,7 +31,9 @@ import { moneyFromAmount } from '../src/shared/money/money'
 import { codecOfSpendingKind } from '../src/apps/spending/workbook/application/spendingCodecs'
 import { ACCOUNT_RECORDS, CATEGORY_RECORDS, ITEM_RECORDS, LABEL_RECORDS, TRANSACTION_RECORDS } from '../src/apps/spending/workbook/domain/spendingKinds'
 import { recordIdOf } from '../src/shared/storage/domain/recordId'
-import { storedFieldsOfValues } from '../src/shared/storage/domain/storedFields'
+import { refusalOr, storedFieldsOfValues } from '../src/shared/storage/domain/storedFields'
+import { en } from '../src/apps/spending/workbook/application/words'
+import type { SpendingBookProblem } from '../src/apps/spending/workbook/domain/spendingBookProblem'
 import { rowLinksOf } from '../src/apps/spending/facts'
 import { DESK_LOAN_TARGETS } from './fixtures/spendingDesk'
 import { ACCOUNTS_FROM_FILES, CATEGORIES, OTP, REVOLUT_USD, category, row, fileBook, wholeItems } from './fixtures/spending'
@@ -44,6 +46,12 @@ import type { StatementRow } from '../src/apps/spending/statements/domain/statem
 
 const on = (date: string) => parseCivilDate(date)!
 const LOAN = '3f6c1e2a-0000-4000-8000-000000000001'
+
+/** Why the factory refuses its fields, in English, or blank when it makes the record. */
+function refusalIn(make: () => unknown): string {
+  const made = refusalOr<unknown, SpendingBookProblem>(make)
+  return 'refused' in made ? en.bookProblem(made.refused) : ''
+}
 
 describe("a Spending row's link", () => {
   it('reads app/kind/key with a due date for an instalment, and writes it back as it read it', () => {
@@ -67,7 +75,7 @@ describe("a Spending row's link", () => {
     const fields = { account: LOAN, date: '2026-11-15', amount: '-650.00', payee: 'Example Bank', source: 'statement', link: `loans/bank-loan/${LOAN}/2026-11-15` }
     const read = (link: string) => codec.make(storedFieldsOfValues({ ...fields, link }), recordIdOf(TRANSACTION_RECORDS, LOAN))
     expect(codec.fieldsOf(read(fields.link))).toMatchObject({ link: fields.link })
-    expect(() => read('loans/bank-loan')).toThrow('loans/bank-loan')
+    expect(refusalIn(() => read('loans/bank-loan'))).toContain('loans/bank-loan')
   })
 
   it('reads as the record Loans has, as Loans still opening, failed or not set up, and as gone when Loans has no such record or the app is not Loans', () => {

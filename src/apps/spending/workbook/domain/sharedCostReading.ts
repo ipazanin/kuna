@@ -7,7 +7,7 @@ import { CATEGORY_RECORDS, LABEL_RECORDS, SHARED_COST_RECORDS } from './spending
 import type { TransactionItem } from './transactionItem'
 import { eventChoiceOf, eventChoiceText } from './transactionItemReading'
 import { memberProblem } from '../../sharedCosts/domain/sharedCostMembers'
-import type { MemberProblem } from '../../sharedCosts/domain/sharedCostMembers'
+import type { SpendingBookProblem } from './spendingBookProblem'
 import { labelWords, withIdField } from '../../../../shared/storage/domain/recordCodec'
 import type { RecordCodec } from '../../../../shared/storage/domain/recordCodec'
 import { filledFields } from '../../../../shared/storage/domain/recordFields'
@@ -31,7 +31,7 @@ export function sharedCostOf(fields: StoredFields, id: RecordId | null): SharedC
   }
 }
 
-export const SHARED_COST_CODEC: RecordCodec<SharedCost> = withIdField(
+export const SHARED_COST_CODEC: RecordCodec<SharedCost, SpendingBookProblem> = withIdField(
   SHARED_COST_RECORDS,
   (fields) => labelWords([textOf(fields.payee), textOf(fields.day)]),
   sharedCostOf,
@@ -52,10 +52,9 @@ export type SharedCostProblem = 'no-category' | 'not-spending-or-income' | 'unkn
 
 /** The shared costs, each counting, doubted for the first problem it has, so its money is never dropped from the file's problems unseen. */
 export function readSharedCosts(
-  read: RecordsRead<SharedCost>,
+  read: RecordsRead<SharedCost, SpendingBookProblem>,
   book: { readonly categories: readonly Category[]; readonly labels: readonly { readonly id: RecordId }[]; readonly events: readonly { readonly id: RecordId }[] },
-  reasons: { readonly [Problem in SharedCostProblem]: string },
-): Reading<SharedCost> {
+): Reading<SharedCost, SpendingBookProblem> {
   const categories = new Map(book.categories.map((category) => [category.id, category]))
   const labels = new Set(book.labels.map((label) => label.id))
   const events = new Set(book.events.map((event) => event.id))
@@ -70,22 +69,21 @@ export function readSharedCosts(
   return doubted(
     readEach(read, () => []),
     read,
-    (sharedCost) => {
+    (sharedCost): SpendingBookProblem | null => {
       const problem = problemOf(sharedCost)
-      return problem === null ? null : reasons[problem]
+      return problem === null ? null : { kind: 'shared-cost', problem }
     },
   )
 }
 
 /** The items, each one that breaks the rule of a member doubted for it, so a write that would break it is refused. */
 export function withMembers(
-  reading: Reading<TransactionItem>,
-  read: RecordsRead<TransactionItem>,
+  reading: Reading<TransactionItem, SpendingBookProblem>,
+  read: RecordsRead<TransactionItem, SpendingBookProblem>,
   book: { readonly sharedCosts: readonly SharedCost[]; readonly categories: readonly Category[] },
-  reasons: { readonly [Problem in MemberProblem]: string },
-): Reading<TransactionItem> {
-  return doubted(reading, read, (item) => {
+): Reading<TransactionItem, SpendingBookProblem> {
+  return doubted(reading, read, (item): SpendingBookProblem | null => {
     const problem = memberProblem(item, book)
-    return problem === null ? null : reasons[problem]
+    return problem === null ? null : { kind: 'member', problem }
   })
 }

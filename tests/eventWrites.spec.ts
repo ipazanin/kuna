@@ -26,6 +26,7 @@ import { civil } from './fixtures/ledger'
 import { DESK_ACCOUNTS, WAITING_LINE, WAITING_RECEIPT } from './fixtures/spendingDesk'
 import { ACCOUNTS_BY_HAND, CATEGORIES, category, row, wholeItems } from './fixtures/spending'
 import { SPENDING, browserHarness, forgetCaches } from './fixtures/writeBack'
+import { en as spendingBookWords } from '../src/apps/spending/workbook/application/words'
 
 const [OTP] = ACCOUNTS_BY_HAND
 
@@ -73,7 +74,7 @@ describe('an event as the file stores it', () => {
     const book = store.state.workbook!
 
     expect(book.events).toEqual([])
-    expect(book.problems.map((problem) => [problem.kind, problem.reason])).toEqual([['event', 'its last day is before its first']])
+    expect(book.problems.map((problem) => [problem.kind, spendingBookWords.bookProblem(problem.reason)])).toEqual([['event', 'its last day is before its first']])
   })
 
   it("keeps an item's choice in its event field: none by its days, out, or the event's key", () => {
@@ -166,7 +167,9 @@ describe('writing events', () => {
     const book = store.state.workbook!
 
     expect(book.transactions).toHaveLength(1)
-    expect(book.problems.map((problem) => [problem.kind, problem.reason])).toEqual([['item', 'names an event prague that is not in the file, so it joins an event by its day']])
+    expect(book.problems.map((problem) => [problem.kind, spendingBookWords.bookProblem(problem.reason)])).toEqual([
+      ['item', 'names an event prague that is not in the file, so it joins an event by its day'],
+    ])
   })
 })
 

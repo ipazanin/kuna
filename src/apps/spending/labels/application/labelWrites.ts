@@ -14,9 +14,10 @@ import type { UnitOfWork } from '../../../../shared/storage/application/reposito
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import { recordsOf } from '../../../../shared/storage/domain/recordsRead'
 import type { WriteRules } from '../../../../shared/storage/domain/writeRules'
+import type { SpendingBookProblem } from '../../workbook/domain/spendingBookProblem'
 
 /** A label keeps a name no other label has once folded, and stays while an item names it, but Undo takes back one a write added. */
-export const LABEL_WRITES: WriteRules<Label> = {
+export const LABEL_WRITES: WriteRules<Label, SpendingBookProblem> = {
   kind: LABEL_RECORDS,
   reads: SPENDING_KINDS,
   undoable: true,

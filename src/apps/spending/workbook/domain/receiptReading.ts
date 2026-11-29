@@ -1,6 +1,7 @@
 import { optionalReference } from './recordReference'
 import type { Receipt } from './receipt'
 import { ACCOUNT_RECORDS, RECEIPT_RECORDS, TRANSACTION_RECORDS } from './spendingKinds'
+import type { SpendingBookProblem } from './spendingBookProblem'
 import { words } from './words'
 import { parseCivilDate } from '../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
@@ -21,16 +22,16 @@ const ISSUED_AT = /^(\d{4}-\d{2}-\d{2})(?: (\d{2}:\d{2}))?$/
 function issuedOf(text: string): { readonly issuedOn: CivilDate; readonly issuedTime: string } {
   const [, day, time] = ISSUED_AT.exec(text) ?? []
   const issuedOn = day === undefined ? null : parseCivilDate(day)
-  return issuedOn === null ? refuse(words.notIssuedAt(text)) : { issuedOn, issuedTime: time ?? '' }
+  return issuedOn === null ? refuse<SpendingBookProblem>({ kind: 'not-issued-at', text }) : { issuedOn, issuedTime: time ?? '' }
 }
 
 /** A receipt names its entry, or the account it waits on until the bank brings its row, and never both. */
 export function receiptOf(fields: StoredFields, id: RecordId | null): Receipt {
   const total = requiredMoney(fields, 'total')
-  if (total <= 0) refuse(words.totalNotAboveZero)
+  if (total <= 0) refuse<SpendingBookProblem>({ kind: 'total-not-above-zero' })
   const transaction = optionalReference(fields, 'transaction', TRANSACTION_RECORDS)
   const account = optionalReference(fields, 'account', ACCOUNT_RECORDS)
-  if ((transaction === null) === (account === null)) refuse(words.receiptEntryOrAccount)
+  if ((transaction === null) === (account === null)) refuse<SpendingBookProblem>({ kind: 'receipt-entry-or-account' })
   return {
     id: ownId(id),
     transaction,
@@ -49,7 +50,7 @@ export function receiptOf(fields: StoredFields, id: RecordId | null): Receipt {
   }
 }
 
-export const RECEIPT_CODEC: RecordCodec<Receipt> = withIdField(RECEIPT_RECORDS, words.receiptLabel, receiptOf, (receipt) =>
+export const RECEIPT_CODEC: RecordCodec<Receipt, SpendingBookProblem> = withIdField(RECEIPT_RECORDS, words.receiptLabel, receiptOf, (receipt) =>
   filledFields({
     transaction: receipt.transaction === null ? null : keyOfRecordId(TRANSACTION_RECORDS, receipt.transaction),
     account: receipt.account === null ? null : keyOfRecordId(ACCOUNT_RECORDS, receipt.account),
@@ -67,20 +68,20 @@ export const RECEIPT_CODEC: RecordCodec<Receipt> = withIdField(RECEIPT_RECORDS, 
   }),
 )
 
-export function readReceipts(read: RecordsRead<Receipt>, transactions: ReadonlySet<string>, accounts: ReadonlyMap<string, Account>): Reading<Receipt> {
+export function readReceipts(read: RecordsRead<Receipt, SpendingBookProblem>, transactions: ReadonlySet<string>, accounts: ReadonlyMap<string, Account>): Reading<Receipt, SpendingBookProblem> {
   const sharingRow = sharedKeys(
     read.records.filter((stored) => stored.record.transaction !== null),
     (stored) => stored.record.transaction ?? '',
   )
   const codes = read.records.flatMap(({ record }) => [record.jir, record.zki].filter((code) => code !== ''))
   const sharingCode = sharedKeys(codes, (code) => code)
-  return readEach(read, ({ record: receipt }) => {
+  return readEach(read, ({ record: receipt }): SpendingBookProblem[] => {
     if (receipt.transaction === null) {
-      if (receipt.account === null || !accounts.has(receipt.account)) return [words.waitingOnNoAccount]
+      if (receipt.account === null || !accounts.has(receipt.account)) return [{ kind: 'waiting-on-no-account' }]
     } else {
-      if (!transactions.has(receipt.transaction)) return [words.noEntry]
-      if (sharingRow.has(receipt.transaction)) return [words.entryHasReceipt]
+      if (!transactions.has(receipt.transaction)) return [{ kind: 'no-entry' }]
+      if (sharingRow.has(receipt.transaction)) return [{ kind: 'entry-has-receipt' }]
     }
-    return sharingCode.has(receipt.jir) || sharingCode.has(receipt.zki) ? [words.fiscalCodeShared] : []
+    return sharingCode.has(receipt.jir) || sharingCode.has(receipt.zki) ? [{ kind: 'fiscal-code-shared' }] : []
   })
 }

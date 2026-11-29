@@ -8,6 +8,7 @@ import { rowLinkText } from './rowLink'
 import { CATEGORISED_BY, TRANSACTION_SOURCES } from './transaction'
 import type { StoredRow, Transaction } from './transaction'
 import { linkOf } from './transactionItemReading'
+import type { SpendingBookProblem } from './spendingBookProblem'
 import { words } from './words'
 import { withIdField } from '../../../../shared/storage/domain/recordCodec'
 import type { RecordCodec } from '../../../../shared/storage/domain/recordCodec'
@@ -26,7 +27,7 @@ import { sharedKeys } from '../../../../shared/storage/domain/sharedKeys'
 /** A row's amount, which is never zero. */
 function amountOf(fields: StoredFields): Transaction['amount'] {
   const amount = requiredAccountMoney(fields, 'amount')
-  if (amount === 0) refuse(words.amountIsZero)
+  if (amount === 0) refuse<SpendingBookProblem>({ kind: 'amount-is-zero' })
   return amount
 }
 
@@ -55,7 +56,7 @@ export function transactionOf(fields: StoredFields, id: RecordId | null): Stored
   }
 }
 
-export const TRANSACTION_CODEC: RecordCodec<StoredRow> = withIdField(TRANSACTION_RECORDS, words.entryLabel, transactionOf, (transaction) =>
+export const TRANSACTION_CODEC: RecordCodec<StoredRow, SpendingBookProblem> = withIdField(TRANSACTION_RECORDS, words.entryLabel, transactionOf, (transaction) =>
   filledFields({
     account: keyOfRecordId(ACCOUNT_RECORDS, transaction.account),
     date: transaction.date,
@@ -93,7 +94,7 @@ function heldBankRowOf(fields: StoredFields, id: RecordId | null): HeldBankRow {
 }
 
 /** A bank row on hold, stored as the entry it would be, with the entry it looks like. */
-export const HELD_ROW_CODEC: RecordCodec<HeldBankRow> = withIdField(HELD_ROW_RECORDS, words.entryLabel, heldBankRowOf, (held) =>
+export const HELD_ROW_CODEC: RecordCodec<HeldBankRow, SpendingBookProblem> = withIdField(HELD_ROW_RECORDS, words.entryLabel, heldBankRowOf, (held) =>
   filledFields({
     account: keyOfRecordId(ACCOUNT_RECORDS, held.account),
     date: held.date,
@@ -118,7 +119,7 @@ function droppedRowFields(fields: StoredFields, id: RecordId | null): DroppedRow
 }
 
 /** A payment the bank dropped, stored with the row it was and how it was filed. */
-export const DROPPED_ROW_CODEC: RecordCodec<DroppedRow> = withIdField(DROPPED_ROW_RECORDS, words.entryLabel, droppedRowFields, (dropped) =>
+export const DROPPED_ROW_CODEC: RecordCodec<DroppedRow, SpendingBookProblem> = withIdField(DROPPED_ROW_RECORDS, words.entryLabel, droppedRowFields, (dropped) =>
   filledFields({
     account: keyOfRecordId(ACCOUNT_RECORDS, dropped.account),
     date: dropped.date,
@@ -129,28 +130,33 @@ export const DROPPED_ROW_CODEC: RecordCodec<DroppedRow> = withIdField(DROPPED_RO
 )
 
 /** Why a row of an account is not on it: the account is not in the file, or the row is from before the account's start day. */
-function accountReason(accounts: ReadonlyMap<string, Account>, row: Pick<Transaction, 'account' | 'date'>): string | null {
+function accountReason(accounts: ReadonlyMap<string, Account>, row: Pick<Transaction, 'account' | 'date'>): SpendingBookProblem | null {
   const account = accounts.get(row.account)
-  if (account === undefined) return words.noAccount
-  return beforeStartDay(account, row.date) ? words.beforeStartDay(account.openedOn) : null
+  if (account === undefined) return { kind: 'no-account' }
+  return beforeStartDay(account, row.date) ? { kind: 'before-start-day', day: account.openedOn } : null
 }
 
 /** The rows, of which a file from before items checks the category each keeps on itself. */
-export function readTransactions(read: RecordsRead<StoredRow>, accounts: ReadonlyMap<string, Account>, categories: ReadonlySet<string>, beforeItems: boolean): Reading<StoredRow> {
+export function readTransactions(
+  read: RecordsRead<StoredRow, SpendingBookProblem>,
+  accounts: ReadonlyMap<string, Account>,
+  categories: ReadonlySet<string>,
+  beforeItems: boolean,
+): Reading<StoredRow, SpendingBookProblem> {
   const byId = new Map(read.records.map((stored) => [stored.id, stored.record]))
   const sharingKey = sharedKeys(
     read.records.filter((stored) => stored.record.importKey !== ''),
     (stored) => rowKey(stored.record),
   )
-  const reading = readEach(read, ({ record: transaction }) => {
+  const reading = readEach(read, ({ record: transaction }): SpendingBookProblem[] => {
     const onAccount = accountReason(accounts, transaction)
     if (onAccount !== null) return [onAccount]
-    if (transaction.importKey !== '' && sharingKey.has(rowKey(transaction))) return [words.importKeyShared(transaction.importKey)]
-    if (beforeItems && transaction.category !== null && !categories.has(transaction.category)) return [words.noCategory]
+    if (transaction.importKey !== '' && sharingKey.has(rowKey(transaction))) return [{ kind: 'import-key-shared', key: transaction.importKey }]
+    if (beforeItems && transaction.category !== null && !categories.has(transaction.category)) return [{ kind: 'no-category' }]
     if (transaction.pair === null) return []
     const other = byId.get(transaction.pair)
-    if (other?.pair !== transaction.id) return [words.pairNotBack]
-    return other.account === transaction.account ? [words.pairOnSameAccount] : []
+    if (other?.pair !== transaction.id) return [{ kind: 'pair-not-back' }]
+    return other.account === transaction.account ? [{ kind: 'pair-on-same-account' }] : []
   })
   return { ...reading, facts: [...reading.facts].sort((earlier, later) => earlier.date.localeCompare(later.date)) }
 }
@@ -160,20 +166,20 @@ export function readTransactions(read: RecordsRead<StoredRow>, accounts: Readonl
  * that account's start day, or an entry or another held row of its account already has its import key. One whose look-alike
  * is gone still counts, and To review says so. The write of a held row reads the same.
  */
-export function readHeld(read: RecordsRead<HeldBankRow>, accounts: ReadonlyMap<string, Account>, transactions: readonly Transaction[]): Reading<HeldBankRow> {
+export function readHeld(read: RecordsRead<HeldBankRow, SpendingBookProblem>, accounts: ReadonlyMap<string, Account>, transactions: readonly Transaction[]): Reading<HeldBankRow, SpendingBookProblem> {
   const booked = new Set(transactions.filter((row) => row.importKey !== '').map(rowKey))
   const sharingKey = sharedKeys(read.records, (stored) => rowKey(stored.record))
-  return readEach(read, ({ record: held }) => {
-    if (held.importKey === '') return [words.heldRowNoKey]
+  return readEach(read, ({ record: held }): SpendingBookProblem[] => {
+    if (held.importKey === '') return [{ kind: 'held-row-no-key' }]
     const onAccount = accountReason(accounts, held)
     if (onAccount !== null) return [onAccount]
-    if (booked.has(rowKey(held))) return [words.heldRowBooked(held.importKey)]
-    return sharingKey.has(rowKey(held)) ? [words.heldRowShared(held.importKey)] : []
+    if (booked.has(rowKey(held))) return [{ kind: 'held-row-booked', key: held.importKey }]
+    return sharingKey.has(rowKey(held)) ? [{ kind: 'held-row-shared', key: held.importKey }] : []
   })
 }
 
 /** Why a payment the bank dropped does not count: it names an account that does not count or is from before that account's start day. */
-export function readDropped(read: RecordsRead<DroppedRow>, accounts: ReadonlyMap<string, Account>): Reading<DroppedRow> {
+export function readDropped(read: RecordsRead<DroppedRow, SpendingBookProblem>, accounts: ReadonlyMap<string, Account>): Reading<DroppedRow, SpendingBookProblem> {
   return readEach(read, ({ record }) => {
     const onAccount = accountReason(accounts, record)
     return onAccount === null ? [] : [onAccount]

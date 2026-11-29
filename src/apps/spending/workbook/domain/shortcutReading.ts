@@ -15,7 +15,7 @@ import type { Account } from './account'
 import type { Category } from './category'
 import type { Label } from '../../../../shared/categorising/domain/labels'
 import { shortcutPartProblem } from '../../shortcuts/domain/shortcuts'
-import type { ShortcutPartProblem } from '../../shortcuts/domain/shortcuts'
+import type { SpendingBookProblem } from './spendingBookProblem'
 
 function shortcutOf(fields: StoredFields, id: RecordId | null): Shortcut {
   return {
@@ -27,7 +27,7 @@ function shortcutOf(fields: StoredFields, id: RecordId | null): Shortcut {
   }
 }
 
-export const SHORTCUT_CODEC: RecordCodec<Shortcut> = withIdField(
+export const SHORTCUT_CODEC: RecordCodec<Shortcut, SpendingBookProblem> = withIdField(
   SHORTCUT_RECORDS,
   (fields) => labelWords([textOf(fields.name), textOf(fields.payee)]),
   shortcutOf,
@@ -51,7 +51,7 @@ function shortcutPartOf(fields: StoredFields, id: RecordId | null): ShortcutPart
   }
 }
 
-export const SHORTCUT_PART_CODEC: RecordCodec<ShortcutPart> = withIdField(
+export const SHORTCUT_PART_CODEC: RecordCodec<ShortcutPart, SpendingBookProblem> = withIdField(
   SHORTCUT_PART_RECORDS,
   (fields) => labelWords([textOf(fields.note), numberText(fields.amount)]),
   shortcutPartOf,
@@ -65,47 +65,38 @@ export const SHORTCUT_PART_CODEC: RecordCodec<ShortcutPart> = withIdField(
     }),
 )
 
-/** Why a shortcut does not count: it names no account in the file, worded as `noAccount`. */
-export function readShortcuts(read: RecordsRead<Shortcut>, accounts: ReadonlyMap<string, Account>, noAccount: string): Reading<Shortcut> {
-  return readEach(read, ({ record: shortcut }) => (accounts.has(shortcut.account) ? [] : [noAccount]))
-}
-
-/** The words of the reasons a part of a shortcut, or a shortcut for its parts, does not count. */
-export interface ShortcutPartReasons {
-  readonly problems: { readonly [Problem in ShortcutPartProblem]: string }
-  readonly noShortcut: string
-  readonly leftOut: string
-  readonly withoutPart: string
+/** Why a shortcut does not count: it names no account in the file. */
+export function readShortcuts(read: RecordsRead<Shortcut, SpendingBookProblem>, accounts: ReadonlyMap<string, Account>): Reading<Shortcut, SpendingBookProblem> {
+  return readEach(read, ({ record: shortcut }): SpendingBookProblem[] => (accounts.has(shortcut.account) ? [] : [{ kind: 'no-account' }]))
 }
 
 /** The parts of shortcuts as `shortcutPartProblem` says, each of a shortcut that counts, all of a shortcut's or none. */
 export function readShortcutParts(
-  read: RecordsRead<ShortcutPart>,
+  read: RecordsRead<ShortcutPart, SpendingBookProblem>,
   shortcuts: readonly Shortcut[],
   book: { readonly categories: readonly Category[]; readonly labels: readonly Label[] },
-  reasons: ShortcutPartReasons,
-): Reading<ShortcutPart> {
+): Reading<ShortcutPart, SpendingBookProblem> {
   const counted = new Set(shortcuts.map((shortcut) => shortcut.id))
   const siblingsOf = (part: ShortcutPart): readonly ShortcutPart[] => read.records.map((stored) => stored.record).filter((other) => other.shortcut === part.shortcut && other !== part)
-  const ownReason = (part: ShortcutPart): string | null => {
-    if (!counted.has(part.shortcut)) return reasons.noShortcut
+  const ownReason = (part: ShortcutPart): SpendingBookProblem | null => {
+    if (!counted.has(part.shortcut)) return { kind: 'no-shortcut' }
     const problem = shortcutPartProblem(part, siblingsOf(part), book)
-    return problem === null ? null : reasons.problems[problem]
+    return problem === null ? null : { kind: 'shortcut-part', problem }
   }
   const broken = new Set(read.records.filter((stored) => ownReason(stored.record) !== null).map((stored) => stored.record.shortcut))
-  return readEach(read, ({ record: part }) => {
+  return readEach(read, ({ record: part }): SpendingBookProblem[] => {
     const own = ownReason(part)
     if (own !== null) return [own]
-    return broken.has(part.shortcut) ? [reasons.leftOut] : []
+    return broken.has(part.shortcut) ? [{ kind: 'shortcut-part-left-out' }] : []
   })
 }
 
 /** The shortcuts with a part that counts, in order, and those without as left out. */
-export function withParts(reading: Reading<Shortcut>, read: RecordsRead<Shortcut>, parts: readonly ShortcutPart[], reasons: Pick<ShortcutPartReasons, 'withoutPart'>): Reading<Shortcut> {
+export function withParts(reading: Reading<Shortcut, SpendingBookProblem>, read: RecordsRead<Shortcut, SpendingBookProblem>, parts: readonly ShortcutPart[]): Reading<Shortcut, SpendingBookProblem> {
   const held = new Set(parts.map((part) => part.shortcut))
   const left = read.records.filter((stored) => reading.facts.includes(stored.record) && !held.has(stored.record.id))
   return {
     facts: reading.facts.filter((shortcut) => held.has(shortcut.id)).sort((earlier, later) => earlier.order - later.order),
-    problems: [...reading.problems, ...left.map((stored) => problemOf(stored, reasons.withoutPart))],
+    problems: [...reading.problems, ...left.map((stored) => problemOf<SpendingBookProblem>(stored, { kind: 'shortcut-without-part' }))],
   }
 }

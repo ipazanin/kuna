@@ -228,6 +228,7 @@ import { accountStanding } from '../src/apps/spending/accounts/domain/accountSta
 import { fakeSpendingDocument } from '../src/apps/spending/workbook/infrastructure/fake/fakeSpending.ts'
 import { SPENDING_APP } from '../src/apps/spending/workbook/domain/spendingBooks.ts'
 import { SPENDING_DOCUMENT } from '../src/apps/spending/workbook/infrastructure/spendingDocument.ts'
+import { en as spendingBookWords } from '../src/apps/spending/workbook/application/words.ts'
 import { decodeRatesFile, emptyRatesFile } from '../src/shared/rates/domain/ratesFile.ts'
 import { everydayBook } from '../src/shared/rates/domain/rateBooks.ts'
 import { fakeRatesState } from '../src/shared/rates/infrastructure/fake/fakeRatesState.ts'
@@ -825,9 +826,10 @@ async function spendingGroups(addGroup, loansBook) {
   const { records, workbook } = SPENDING_DOCUMENT.read({ meta: { id: 'figures', source: 'browser', title: 'figures', syncedAt: AT }, document })
   // The bank's fields and the kinds only statements use have a group of their own, so a file with none of them keeps this digest.
   const { accounts, categories, transactions, budgets, rules } = records
-  add('spending.read.records', { accounts, categories, budgets, transactions })
+  const worded = (read) => wordedRead(read, spendingBookWords.bookProblem)
+  add('spending.read.records', { accounts: worded(accounts), categories: worded(categories), budgets: worded(budgets), transactions: worded(transactions) })
   add('spending.read.statements', {
-    rules,
+    rules: worded(rules),
     // A row the bank marks as a withdrawal or as not booked yet adds the mark, so a file with none keeps this digest.
     bankFields: transactions.records.map(({ record: { description, counterpartyIban, importKey, statement, categorisedBy, movedAt, pocket, cashWithdrawal, pending } }) => [
       description,
@@ -851,7 +853,7 @@ async function spendingGroups(addGroup, loansBook) {
       'spending.read.cards',
       accounts.records.map(({ record }) => record.cards),
     )
-  add('spending.read.problems', workbook.problems)
+  add('spending.read.problems', wordedProblems(workbook.problems, spendingBookWords.bookProblem))
   add('spending.published.links', () => rowLinksOf(workbook, rates.everyday))
   const rates = await ratesOfInput(ratesNeeded(workbook), options['fake-spending'] !== undefined)
   for (const [place, account] of workbook.accounts.entries()) {

@@ -11,9 +11,10 @@ import type { UnitOfWork } from '../../../../shared/storage/application/reposito
 import { setSetting } from '../../../../shared/storage/application/settingWrites'
 import { readEach, sameRecord } from '../../../../shared/storage/domain/recordsRead'
 import type { WriteRules } from '../../../../shared/storage/domain/writeRules'
+import type { SpendingBookProblem } from '../../workbook/domain/spendingBookProblem'
 
 /** A link reads on its own, and Undo takes back what a write did. No other record names a link. */
-export const BANK_LINK_WRITES: WriteRules<BankLink> = {
+export const BANK_LINK_WRITES: WriteRules<BankLink, SpendingBookProblem> = {
   kind: BANK_LINK_RECORDS,
   reads: [],
   undoable: true,

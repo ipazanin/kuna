@@ -27,6 +27,8 @@ import type { SpendingRecords } from '../../src/apps/spending/workbook/domain/re
 import type { SpendingBooks } from '../../src/apps/spending/workbook/domain/spendingBooks'
 import { SPENDING_APP } from '../../src/apps/spending/workbook/domain/spendingBooks'
 import { SPENDING_DOCUMENT } from '../../src/apps/spending/workbook/infrastructure/spendingDocument'
+import { en as spendingBookWords } from '../../src/apps/spending/workbook/application/words'
+import type { SpendingBookProblem } from '../../src/apps/spending/workbook/domain/spendingBookProblem'
 import { createWorkbookStore } from '../../src/shared/storage/application/createWorkbookStore'
 import type { BooksRead, WorkbookStore, WorkbookStorePorts } from '../../src/shared/storage/application/createWorkbookStore'
 import { recordsOfKindIn } from '../../src/apps/company/workbook/domain/readWorkbook'
@@ -178,6 +180,8 @@ export const ASSETS: AppUnderTest<AssetsBooks> = {
 export const SPENDING: AppUnderTest<SpendingBooks> = {
   app: SPENDING_APP,
   document: SPENDING_DOCUMENT,
+  // The store and the specs hand it only problems the Spending readers found.
+  problemInWords: (problem) => spendingBookWords.bookProblem(problem as SpendingBookProblem),
   recordsOfKind<R, P>(records: SpendingRecords, kind: RecordKind<R, P>): RecordsRead<R, P> {
     const part = (Object.keys(SPENDING_PARTS) as (keyof SpendingRecords)[]).find((candidate) => SPENDING_PARTS[candidate].name === kind.name)
     if (part === undefined) {

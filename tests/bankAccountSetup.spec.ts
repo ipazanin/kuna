@@ -37,6 +37,7 @@ import { settingRow } from '../src/shared/storage/domain/settingRows'
 import { civil } from './fixtures/ledger'
 import { ACCOUNTS, CATEGORIES, OTP, REVOLUT_EUR, REVOLUT_USD, USD, category, filedRows } from './fixtures/spending'
 import { SPENDING, browserHarness, forgetCaches } from './fixtures/writeBack'
+import { en as spendingBookWords } from '../src/apps/spending/workbook/application/words'
 
 const DAY = civil('2026-10-30')
 
@@ -403,6 +404,8 @@ describe("Spending's bank_sync_not_in_kuna setting", () => {
   })
 
   it('refuses a line that is not an IBAN and a currency', () => {
-    expect(check('LT000000000000000003 USD\nRevolut dollars')).toEqual(['bank_sync_not_in_kuna line "Revolut dollars" is not an IBAN and a currency such as LT000000000000000001 USD'])
+    expect(check('LT000000000000000003 USD\nRevolut dollars').map(spendingBookWords.bookProblem)).toEqual([
+      'bank_sync_not_in_kuna line "Revolut dollars" is not an IBAN and a currency such as LT000000000000000001 USD',
+    ])
   })
 })

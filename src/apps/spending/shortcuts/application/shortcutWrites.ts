@@ -14,9 +14,10 @@ import type { UnitOfWork } from '../../../../shared/storage/application/reposito
 import { newRecordId, recordIdOf } from '../../../../shared/storage/domain/recordId'
 import { recordsOf } from '../../../../shared/storage/domain/recordsRead'
 import type { WriteRules } from '../../../../shared/storage/domain/writeRules'
+import type { SpendingBookProblem } from '../../workbook/domain/spendingBookProblem'
 
 /** A shortcut names an account that counts and keeps at least one part. */
-export const SHORTCUT_WRITES: WriteRules<Shortcut> = {
+export const SHORTCUT_WRITES: WriteRules<Shortcut, SpendingBookProblem> = {
   kind: SHORTCUT_RECORDS,
   reads: SPENDING_KINDS,
   undoable: true,
@@ -25,7 +26,7 @@ export const SHORTCUT_WRITES: WriteRules<Shortcut> = {
 }
 
 /** A part of a shortcut reads as `shortcutPartProblem` says. */
-export const SHORTCUT_PART_WRITES: WriteRules<ShortcutPart> = {
+export const SHORTCUT_PART_WRITES: WriteRules<ShortcutPart, SpendingBookProblem> = {
   kind: SHORTCUT_PART_RECORDS,
   reads: SPENDING_KINDS,
   undoable: true,

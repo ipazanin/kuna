@@ -6,6 +6,7 @@ import { optionalReference } from './recordReference'
 import { ACCOUNT_RECORDS, CATEGORY_RECORDS, LABEL_RECORDS, RULE_RECORDS } from './spendingKinds'
 import { AMOUNT_TESTS, CONDITION_TESTS, FLAG_TESTS, TEXT_TESTS, ruleProblem } from './spendingRule'
 import type { ConditionTest, RuleWithdrawal, SpendingRule, SpendingRuleCondition } from './spendingRule'
+import type { SpendingBookProblem } from './spendingBookProblem'
 import { words } from './words'
 import { currencyCodeOf } from '../../../../shared/money/currencyCode'
 import type { CurrencyCode } from '../../../../shared/money/currencyCode'
@@ -63,7 +64,7 @@ function currenciesOf(column: string, text: string): readonly CurrencyCode[] {
     .split(/[|,]/)
     .map((code) => code.trim())
     .filter((code) => code !== '')
-    .map((code) => currencyCodeOf(code) ?? refuse(words.notARuleCurrency(column, code)))
+    .map((code) => currencyCodeOf(code) ?? refuse<SpendingBookProblem>({ kind: 'not-a-rule-currency', field: column, text: code }))
 }
 
 const DAYS = /^(\d{1,2})\s*-\s*(\d{1,2})$/
@@ -76,14 +77,15 @@ function conditionIn(fields: StoredFields, test: ConditionTest, not: boolean): S
     const values = linesOf(text)
     return { test: test as (typeof TEXT_TESTS)[number], values: test === 'iban_is' ? values.map(ibanKey) : values, not }
   }
-  if ((FLAG_TESTS as readonly string[]).includes(test)) return flagOf(fields, column) ? { test: test as (typeof FLAG_TESTS)[number], not } : refuse(words.notAFlag(column, text))
+  if ((FLAG_TESTS as readonly string[]).includes(test))
+    return flagOf(fields, column) ? { test: test as (typeof FLAG_TESTS)[number], not } : refuse<SpendingBookProblem>({ kind: 'not-a-flag', field: column, text })
   if ((AMOUNT_TESTS as readonly string[]).includes(test)) {
     return { test: test as (typeof AMOUNT_TESTS)[number], amount: requiredAccountMoney(fields, column), not }
   }
   if (test === 'accounts') return { test, accounts: idsOf(fields[column], ACCOUNT_RECORDS), not }
   if (test === 'currencies') return { test, currencies: currenciesOf(column, text), not }
   const days = DAYS.exec(text)
-  return days === null ? refuse(words.notDays(column, text)) : { test: 'days', days: { from: Number(days[1]), to: Number(days[2]) }, not }
+  return days === null ? refuse<SpendingBookProblem>({ kind: 'not-days', field: column, text }) : { test: 'days', days: { from: Number(days[1]), to: Number(days[2]) }, not }
 }
 
 /**
@@ -92,7 +94,7 @@ function conditionIn(fields: StoredFields, test: ConditionTest, not: boolean): S
  */
 function conditionsOf(fields: StoredFields): readonly SpendingRuleCondition[] {
   const other = COMPANY_ONLY_CONDITIONS.find((column) => fields[column] !== undefined)
-  if (other !== undefined) refuse(words.ruleOtherCondition(other))
+  if (other !== undefined) refuse<SpendingBookProblem>({ kind: 'rule-other-condition', column: other })
   const older = Object.entries(OLDER_TESTS).flatMap(([column, test]): SpendingRuleCondition[] => {
     const text = textOf(fields[column])
     return text === '' ? [] : [{ test, values: [test === 'iban_is' ? ibanKey(text) : text], not: false }]
@@ -104,7 +106,7 @@ function conditionsOf(fields: StoredFields): readonly SpendingRuleCondition[] {
 /** A withdrawal flag, with the cash account named only beside it. */
 function withdrawalOf(fields: StoredFields): RuleWithdrawal | null {
   const cashAccount = optionalReference(fields, 'cash_account', ACCOUNT_RECORDS)
-  if (!flagOf(fields, 'withdrawal')) return cashAccount === null ? null : refuse(words.cashAccountWithoutWithdrawal)
+  if (!flagOf(fields, 'withdrawal')) return cashAccount === null ? null : refuse<SpendingBookProblem>({ kind: 'cash-account-without-withdrawal' })
   return { cashAccount }
 }
 
@@ -113,7 +115,7 @@ function ruleLinkOf(fields: StoredFields): RowLink | null {
   if (fields.link === undefined) return null
   const text = textOf(fields.link)
   const link = rowLinkOf(text)
-  return link === null || link.due !== null ? refuse(words.notARuleLink(text)) : link
+  return link === null || link.due !== null ? refuse<SpendingBookProblem>({ kind: 'not-a-rule-link', text }) : link
 }
 
 function ruleOf(fields: StoredFields, id: RecordId | null): SpendingRule {
@@ -128,7 +130,7 @@ function ruleOf(fields: StoredFields, id: RecordId | null): SpendingRule {
     link: ruleLinkOf(fields),
   }
   const problem = ruleProblem(rule)
-  return problem === null ? rule : refuse(words.ruleProblem[problem])
+  return problem === null ? rule : refuse<SpendingBookProblem>({ kind: 'rule', problem })
 }
 
 /** The field a condition is stored in, with what it holds. */
@@ -142,7 +144,7 @@ function conditionField(condition: SpendingRuleCondition): readonly [string, Fie
   return [column, true]
 }
 
-export const RULE_CODEC: RecordCodec<SpendingRule> = withIdField(RULE_RECORDS, words.ruleLabel, ruleOf, (rule) =>
+export const RULE_CODEC: RecordCodec<SpendingRule, SpendingBookProblem> = withIdField(RULE_RECORDS, words.ruleLabel, ruleOf, (rule) =>
   filledFields({
     order: String(rule.order),
     ...Object.fromEntries(rule.conditions.map(conditionField)),
@@ -159,20 +161,25 @@ export const RULE_CODEC: RecordCodec<SpendingRule> = withIdField(RULE_RECORDS, w
  * Why a rule does not count: it names a category, a label or an account that does not count, it files into In a shared cost, or it spots a withdrawal off Between
  * my accounts or into an account that is not cash.
  */
-export function readRules(read: RecordsRead<SpendingRule>, categories: readonly Category[], accounts: readonly Account[], labels: readonly Label[]): Reading<SpendingRule> {
+export function readRules(
+  read: RecordsRead<SpendingRule, SpendingBookProblem>,
+  categories: readonly Category[],
+  accounts: readonly Account[],
+  labels: readonly Label[],
+): Reading<SpendingRule, SpendingBookProblem> {
   const categoryOf = new Map(categories.map((category) => [category.id, category]))
   const cash = new Set(accounts.filter((account) => account.kind === 'cash').map((account) => account.id))
   const accountIds = new Set(accounts.map((account) => account.id))
   const labelIds = new Set(labels.map((label) => label.id))
-  const reading = readEach(read, ({ record: rule }) => {
+  const reading = readEach(read, ({ record: rule }): SpendingBookProblem[] => {
     const category = rule.category === null ? null : categoryOf.get(rule.category)
-    if (category === undefined) return [words.noCategory]
-    if (category?.kind === 'shared-cost') return [words.ruleSharedCost]
-    if (rule.labels.some((label) => !labelIds.has(label))) return [words.shortcutNoLabel]
-    if (rule.conditions.some((condition) => 'accounts' in condition && condition.accounts.some((account) => !accountIds.has(account)))) return [words.noAccount]
+    if (category === undefined) return [{ kind: 'no-category' }]
+    if (category?.kind === 'shared-cost') return [{ kind: 'rule-shared-cost' }]
+    if (rule.labels.some((label) => !labelIds.has(label))) return [{ kind: 'unknown-label' }]
+    if (rule.conditions.some((condition) => 'accounts' in condition && condition.accounts.some((account) => !accountIds.has(account)))) return [{ kind: 'no-account' }]
     if (rule.withdrawal === null) return []
-    if (category === null || !isTransferCategory(category)) return [words.withdrawalNotTransfer]
-    return rule.withdrawal.cashAccount === null || cash.has(rule.withdrawal.cashAccount) ? [] : [words.withdrawalNotCash]
+    if (category === null || !isTransferCategory(category)) return [{ kind: 'withdrawal-not-transfer' }]
+    return rule.withdrawal.cashAccount === null || cash.has(rule.withdrawal.cashAccount) ? [] : [{ kind: 'withdrawal-not-cash' }]
   })
   return { ...reading, facts: [...reading.facts].sort((earlier, later) => earlier.order - later.order) }
 }

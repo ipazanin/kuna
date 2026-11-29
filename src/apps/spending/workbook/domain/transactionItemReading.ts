@@ -7,6 +7,7 @@ import { optionalReference, requiredReference } from './recordReference'
 import { rowLinkOf, rowLinkText } from './rowLink'
 import type { RowLink } from './rowLink'
 import { CATEGORY_RECORDS, EVENT_RECORDS, ITEM_RECORDS, LABEL_RECORDS, LINE_RECORDS, RECEIPT_RECORDS, SHARED_COST_RECORDS, TRANSACTION_RECORDS } from './spendingKinds'
+import type { SpendingBookProblem } from './spendingBookProblem'
 import { words } from './words'
 import { withIdField } from '../../../../shared/storage/domain/recordCodec'
 import type { RecordCodec } from '../../../../shared/storage/domain/recordCodec'
@@ -22,17 +23,16 @@ import type { StoredRow, Transaction } from './transaction'
 import { accountMoneyOfEuros, negateAccountMoney, sumAccountMoney } from '../../../../shared/money/accountMoney'
 import type { AccountMoney } from '../../../../shared/money/accountMoney'
 import { restOfWhole } from '../../../../shared/money/partsOfWhole'
-import { plainAmount } from '../../../../shared/money/money'
 import { doubted, problemOf, readEach } from '../../../../shared/storage/domain/recordsRead'
 import type { Reading, RecordsRead } from '../../../../shared/storage/domain/recordsRead'
 
 /** The fields an item and a line share: what it is part of, as the till printed it, its amount, never zero, and its category. */
 function partOf(fields: StoredFields, id: RecordId | null, categoryOf: () => RecordId | null): Omit<StoredLine, 'text'> {
   const amount = requiredAccountMoney(fields, 'amount')
-  if (amount === 0) refuse(words.amountIsZero)
+  if (amount === 0) refuse<SpendingBookProblem>({ kind: 'amount-is-zero' })
   const transaction = optionalReference(fields, 'transaction', TRANSACTION_RECORDS)
   const receipt = optionalReference(fields, 'receipt', RECEIPT_RECORDS)
-  if (transaction === null && receipt === null) refuse(words.partEntryOrReceipt)
+  if (transaction === null && receipt === null) refuse<SpendingBookProblem>({ kind: 'part-entry-or-receipt' })
   return { id: ownId(id), transaction, receipt, printed: textOf(fields.printed), amount, category: categoryOf() }
 }
 
@@ -48,7 +48,7 @@ function partFields(part: Omit<StoredLine, 'id' | 'text'>): Readonly<Record<stri
 export function linkOf(fields: StoredFields): RowLink | null {
   if (fields.link === undefined) return null
   const text = textOf(fields.link)
-  return rowLinkOf(text) ?? refuse(words.notALink(text))
+  return rowLinkOf(text) ?? refuse<SpendingBookProblem>({ kind: 'not-a-link', text })
 }
 
 /** An item's `event` field: blank while it joins an event by its day, `out` when taken out of every event, or the key of the event it was put in. */
@@ -91,7 +91,7 @@ export function transactionItemOf(fields: StoredFields, id: RecordId | null): Tr
   }
 }
 
-export const ITEM_CODEC: RecordCodec<TransactionItem> = withIdField(ITEM_RECORDS, words.partLabel, transactionItemOf, (item): RecordFields =>
+export const ITEM_CODEC: RecordCodec<TransactionItem, SpendingBookProblem> = withIdField(ITEM_RECORDS, words.partLabel, transactionItemOf, (item): RecordFields =>
   filledFields({
     ...partFields(item),
     note: item.note,
@@ -113,7 +113,7 @@ function storedLineOf(fields: StoredFields, id: RecordId | null): StoredLine {
 }
 
 /** A part of an entry as a file from before items keeps it. */
-export const LINE_CODEC: RecordCodec<StoredLine> = withIdField(LINE_RECORDS, words.partLabel, storedLineOf, (line): RecordFields =>
+export const LINE_CODEC: RecordCodec<StoredLine, SpendingBookProblem> = withIdField(LINE_RECORDS, words.partLabel, storedLineOf, (line): RecordFields =>
   filledFields({
     ...partFields(line),
     text: line.text,
@@ -126,12 +126,17 @@ export const LINE_CODEC: RecordCodec<StoredLine> = withIdField(LINE_RECORDS, wor
  * Items that count keep counting when they name a label or an event the file lacks, doubted for it. The screens show them under
  * no label, and in the event their day falls in.
  */
-export function withKnownNames(reading: Reading<TransactionItem>, read: RecordsRead<TransactionItem>, labels: ReadonlySet<RecordId>, events: ReadonlySet<RecordId>): Reading<TransactionItem> {
-  return doubted(reading, read, (item) => {
+export function withKnownNames(
+  reading: Reading<TransactionItem, SpendingBookProblem>,
+  read: RecordsRead<TransactionItem, SpendingBookProblem>,
+  labels: ReadonlySet<RecordId>,
+  events: ReadonlySet<RecordId>,
+): Reading<TransactionItem, SpendingBookProblem> {
+  return doubted(reading, read, (item): SpendingBookProblem | null => {
     const unknown = item.labels.find((label) => !labels.has(label))
-    if (unknown !== undefined) return words.noLabel(keyOfRecordId(LABEL_RECORDS, unknown))
+    if (unknown !== undefined) return { kind: 'no-label', key: keyOfRecordId(LABEL_RECORDS, unknown) }
     const event = eventPutIn(item.event)
-    return event === null || events.has(event) ? null : words.noEvent(keyOfRecordId(EVENT_RECORDS, event))
+    return event === null || events.has(event) ? null : { kind: 'no-event', key: keyOfRecordId(EVENT_RECORDS, event) }
   })
 }
 
@@ -151,7 +156,13 @@ type Part = Pick<TransactionItem, 'transaction' | 'receipt' | 'amount' | 'catego
  * entry's receipt, and a category that counts. The parts of a whole add up to it and count all or none. A file moved to items
  * also lets a part of a row waiting on review go without a category, such as one a deleted shared cost sent back, and never splits a transfer's leg.
  */
-export function readParts<P extends Part>(read: RecordsRead<P>, transactions: readonly Transaction[], receipts: readonly Receipt[], categories: ReadonlySet<string>, beforeItems: boolean): Reading<P> {
+export function readParts<P extends Part>(
+  read: RecordsRead<P, SpendingBookProblem>,
+  transactions: readonly Transaction[],
+  receipts: readonly Receipt[],
+  categories: ReadonlySet<string>,
+  beforeItems: boolean,
+): Reading<P, SpendingBookProblem> {
   const wholes = wholeOfParts(transactions, receipts)
   const receiptOf = new Map(receipts.map((receipt) => [receipt.id, receipt]))
   const legs = new Set(transactions.filter((row) => row.pair !== null).map((row) => row.id))
@@ -159,32 +170,32 @@ export function readParts<P extends Part>(read: RecordsRead<P>, transactions: re
   const wholeOf = (part: Part): RecordId | null => part.transaction ?? part.receipt
   const siblings = new Map<RecordId | null, Part[]>()
   for (const { record: part } of read.records) siblings.set(wholeOf(part), [...(siblings.get(wholeOf(part)) ?? []), part])
-  const ownReason = (part: Part): string | null => {
+  const ownReason = (part: Part): SpendingBookProblem | null => {
     const whole = wholeOf(part)
-    if (whole === null || !wholes.has(whole)) return part.transaction === null ? words.noReceipt : words.noEntry
-    if (part.receipt !== null && receiptOf.get(part.receipt)?.transaction !== part.transaction) return words.noReceipt
+    if (whole === null || !wholes.has(whole)) return part.transaction === null ? { kind: 'no-receipt' } : { kind: 'no-entry' }
+    if (part.receipt !== null && receiptOf.get(part.receipt)?.transaction !== part.transaction) return { kind: 'no-receipt' }
     const many = (siblings.get(whole)?.length ?? 0) > 1
-    if (!beforeItems && many && part.transaction !== null && legs.has(part.transaction)) return words.transferLegSplit
-    if (part.category === null) return beforeItems || part.transaction === null ? words.uncategorisedNotAlone : null
-    return categories.has(part.category) ? null : words.noCategory
+    if (!beforeItems && many && part.transaction !== null && legs.has(part.transaction)) return { kind: 'transfer-leg-split' }
+    if (part.category === null) return beforeItems || part.transaction === null ? { kind: 'uncategorised-not-alone' } : null
+    return categories.has(part.category) ? null : { kind: 'no-category' }
   }
   const brokenWholes = new Set<RecordId | null>()
   for (const { record: part } of read.records) {
     if (ownReason(part) !== null) brokenWholes.add(wholeOf(part))
   }
-  return readEach(read, ({ record: part }) => {
+  return readEach(read, ({ record: part }): SpendingBookProblem[] => {
     const own = ownReason(part)
     if (own !== null) return [own]
     // All or none, since parts left counting without their sibling would drop its money from every figure.
-    if (brokenWholes.has(wholeOf(part))) return [beforeItems ? words.siblingPartLeftOut : words.itemLeftOut]
+    if (brokenWholes.has(wholeOf(part))) return [beforeItems ? { kind: 'sibling-part-left-out' } : { kind: 'item-left-out' }]
     const amounts = (siblings.get(wholeOf(part)) ?? []).map((sibling) => sibling.amount)
     const whole = wholes.get(wholeOf(part)!)!
-    return restOfWhole(whole, amounts) === 0 ? [] : [words.partsDoNotAddUp(plainAmount(sumAccountMoney(amounts)), plainAmount(whole))]
+    return restOfWhole(whole, amounts) === 0 ? [] : [{ kind: 'parts-do-not-add-up', sum: sumAccountMoney(amounts), amount: whole }]
   })
 }
 
 /** Every row and waiting receipt's items as a file from before items holds them, in the order of the file's rows and then of its lines. */
-export function itemsBeforeItems(read: RecordsRead<StoredRow>, rows: readonly StoredRow[], lines: readonly StoredLine[]): readonly TransactionItem[] {
+export function itemsBeforeItems(read: RecordsRead<StoredRow, SpendingBookProblem>, rows: readonly StoredRow[], lines: readonly StoredLine[]): readonly TransactionItem[] {
   const counted = new Set(rows)
   const linesOf = new Map<RecordId, StoredLine[]>()
   for (const line of lines) {
@@ -200,9 +211,14 @@ export function itemsBeforeItems(read: RecordsRead<StoredRow>, rows: readonly St
  * The rows of a file moved to items that have an item that counts, and those without as left out: for the reason their items
  * are, or for having none.
  */
-export function withItems(reading: Reading<StoredRow>, read: RecordsRead<StoredRow>, items: Reading<TransactionItem>, stored: RecordsRead<TransactionItem>): Reading<StoredRow> {
+export function withItems(
+  reading: Reading<StoredRow, SpendingBookProblem>,
+  read: RecordsRead<StoredRow, SpendingBookProblem>,
+  items: Reading<TransactionItem, SpendingBookProblem>,
+  stored: RecordsRead<TransactionItem, SpendingBookProblem>,
+): Reading<StoredRow, SpendingBookProblem> {
   const itemized = new Set(items.facts.map((item) => item.transaction))
-  const reasonOf = new Map<RecordId | null, string>()
+  const reasonOf = new Map<RecordId | null, SpendingBookProblem>()
   for (const { id, record } of stored.records) {
     const reason = items.problems.find((problem) => problem.id === id)?.reason
     if (reason !== undefined && !reasonOf.has(record.transaction)) reasonOf.set(record.transaction, reason)
@@ -211,6 +227,6 @@ export function withItems(reading: Reading<StoredRow>, read: RecordsRead<StoredR
   const left = read.records.filter((stored) => reading.facts.includes(stored.record) && !kept.has(stored.record))
   return {
     facts: reading.facts.filter((row) => kept.has(row)),
-    problems: [...reading.problems, ...left.map((stored) => problemOf(stored, reasonOf.get(stored.record.id) ?? words.entryWithoutPart))],
+    problems: [...reading.problems, ...left.map((stored) => problemOf<SpendingBookProblem>(stored, reasonOf.get(stored.record.id) ?? { kind: 'entry-without-part' }))],
   }
 }

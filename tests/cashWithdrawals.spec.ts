@@ -14,7 +14,9 @@ import { ACCOUNT_RECORDS, CATEGORY_RECORDS, RULE_RECORDS, TRANSACTION_RECORDS } 
 import type { RuleWithdrawal, SpendingRule } from '../src/apps/spending/workbook/domain/spendingRule'
 import type { StoredRow, Transaction } from '../src/apps/spending/workbook/domain/transaction'
 import { SPENDING_DOCUMENT, spendingDocumentOf } from '../src/apps/spending/workbook/infrastructure/spendingDocument'
-import { storedFieldsOfValues } from '../src/shared/storage/domain/storedFields'
+import { refusalOr, storedFieldsOfValues } from '../src/shared/storage/domain/storedFields'
+import { en } from '../src/apps/spending/workbook/application/words'
+import type { SpendingBookProblem } from '../src/apps/spending/workbook/domain/spendingBookProblem'
 import { accountMoneyFromAmount } from '../src/shared/money/accountMoney'
 import type { WorkbookStore } from '../src/shared/storage/application/createWorkbookStore'
 import { recordIdOf } from '../src/shared/storage/domain/recordId'
@@ -89,6 +91,12 @@ function counting(): () => string {
 const onFile = (on: Account, amount: number, payee: string, fields: Partial<StoredRow> = {}) =>
   row(on, '2026-10-20', amount, null, { source: 'statement', payee, description: payee, importKey: `earlier-${payee}`, ...fields })
 
+/** Why the factory refuses its fields, in English, or blank when it makes the record. */
+function refusalIn(make: () => unknown): string {
+  const made = refusalOr<unknown, SpendingBookProblem>(make)
+  return 'refused' in made ? en.bookProblem(made.refused) : ''
+}
+
 describe('a rule that spots cash taken out', () => {
   it('reads back as it was written, with or without the cash account it names', () => {
     for (const rule of [bankomat(), bankomat({ cashAccount: CASH.id }), bankomat(null)]) {
@@ -99,13 +107,13 @@ describe('a rule that spots cash taken out', () => {
   it('refuses a cash account named without the withdrawal it belongs to', () => {
     const { withdrawal: _flag, ...fields } = RULE_CODEC.fieldsOf(bankomat({ cashAccount: CASH.id }))
 
-    expect(() => RULE_CODEC.make(storedFieldsOfValues(fields), bankomat().id)).toThrow('cash_account names where a withdrawal goes')
+    expect(refusalIn(() => RULE_CODEC.make(storedFieldsOfValues(fields), bankomat().id))).toContain('cash_account names where a withdrawal goes')
   })
 
   it('counts only into Between my accounts, and into a cash account or none', () => {
     const problems = (rule: SpendingRule) => {
       const document = spendingDocumentOf('2026-11-04T09:00:00.000Z', { ...stored(ACCOUNT_RECORDS, ACCOUNTS_FROM_FILES), ...stored(CATEGORY_RECORDS, CATEGORIES), ...stored(RULE_RECORDS, [rule]) })
-      return SPENDING_DOCUMENT.read({ meta: META, revision: '1', document }).workbook.problems.map((problem) => problem.reason)
+      return SPENDING_DOCUMENT.read({ meta: META, revision: '1', document }).workbook.problems.map((problem) => en.bookProblem(problem.reason))
     }
 
     expect(problems(bankomat())).toEqual([])

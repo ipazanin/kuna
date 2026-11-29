@@ -15,6 +15,7 @@ import { recordsOf, sameRecord } from '../../../../shared/storage/domain/records
 import type { RecordsRead } from '../../../../shared/storage/domain/recordsRead'
 import { textOf } from '../../../../shared/storage/domain/storedFields'
 import { pickedEdits } from '../../../../shared/storage/domain/writeRules'
+import type { SpendingBookProblem } from '../../workbook/domain/spendingBookProblem'
 import type { FreshRecords, KindChange, WriteRules } from '../../../../shared/storage/domain/writeRules'
 
 /**
@@ -22,7 +23,7 @@ import type { FreshRecords, KindChange, WriteRules } from '../../../../shared/st
  * stays on its account, and a row a person made goes on no account the bank fills. A row split into parts keeps the amount its
  * parts add up to, and one a bank row on hold looks like stays.
  */
-export const TRANSACTION_WRITES: WriteRules<StoredRow> = {
+export const TRANSACTION_WRITES: WriteRules<StoredRow, SpendingBookProblem> = {
   kind: TRANSACTION_RECORDS,
   reads: SPENDING_KINDS,
   undoable: true,
@@ -37,7 +38,7 @@ export const TRANSACTION_WRITES: WriteRules<StoredRow> = {
 }
 
 /** Each row the write puts on an account the bank fills, newly or by moving it there, that a person made. */
-function byHandOnBankAccounts(change: KindChange<StoredRow>, after: FreshRecords): readonly string[] {
+function byHandOnBankAccounts(change: KindChange<StoredRow, SpendingBookProblem>, after: FreshRecords): readonly string[] {
   const accounts = new Map(recordsOf(after.of(ACCOUNT_RECORDS)).map((account) => [account.id, account]))
   return change.edits.flatMap((edit) => {
     if (edit.after === null || !('record' in edit.after)) return []
@@ -50,7 +51,7 @@ function byHandOnBankAccounts(change: KindChange<StoredRow>, after: FreshRecords
 }
 
 /** The items of an entry add up to its amount, so a write changes them together or not at all, and the entry keeps at least one. */
-export const ITEM_WRITES: WriteRules<TransactionItem> = {
+export const ITEM_WRITES: WriteRules<TransactionItem, SpendingBookProblem> = {
   kind: ITEM_RECORDS,
   reads: SPENDING_KINDS,
   undoable: true,
@@ -59,7 +60,7 @@ export const ITEM_WRITES: WriteRules<TransactionItem> = {
 }
 
 /** The lines of a file from before items add up to their entry's amount as items do. */
-export const LINE_WRITES: WriteRules<StoredLine> = {
+export const LINE_WRITES: WriteRules<StoredLine, SpendingBookProblem> = {
   kind: LINE_RECORDS,
   reads: SPENDING_KINDS,
   undoable: true,
@@ -91,7 +92,7 @@ interface StoredParts<P extends Part> {
   readonly byId: ReadonlyMap<RecordId, P>
 }
 
-function partsByOwner<P extends Part>(read: RecordsRead<P>): StoredParts<P> {
+function partsByOwner<P extends Part>(read: RecordsRead<P, unknown>): StoredParts<P> {
   const ofRow = new Map<RecordId, P[]>()
   const ofWaiting = new Map<RecordId, P[]>()
   for (const part of recordsOf(read)) {
@@ -111,7 +112,7 @@ interface EntryIndex {
   readonly items: StoredParts<TransactionItem>
 }
 
-const INDEXES = new WeakMap<RecordsRead<StoredRow>, { readonly lines: RecordsRead<StoredLine>; readonly items: RecordsRead<TransactionItem>; readonly index: EntryIndex }>()
+const INDEXES = new WeakMap<RecordsRead<StoredRow, unknown>, { readonly lines: RecordsRead<StoredLine, unknown>; readonly items: RecordsRead<TransactionItem, unknown>; readonly index: EntryIndex }>()
 
 function indexOf(records: StoredEntries): EntryIndex {
   const held = INDEXES.get(records.transactions)

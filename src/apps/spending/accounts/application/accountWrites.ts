@@ -21,6 +21,7 @@ import type { UnitOfWork } from '../../../../shared/storage/application/reposito
 import { newRecordId, recordIdOf } from '../../../../shared/storage/domain/recordId'
 import { recordsOf } from '../../../../shared/storage/domain/recordsRead'
 import type { FreshRecords, KindChange, WriteRules } from '../../../../shared/storage/domain/writeRules'
+import type { SpendingBookProblem } from '../../workbook/domain/spendingBookProblem'
 
 /**
  * An account keeps the entries that name it, so one with entries is closed rather than deleted, and keeps the currency their
@@ -28,7 +29,7 @@ import type { FreshRecords, KindChange, WriteRules } from '../../../../shared/st
  * change of where its rows come from leaves no row on a day whose new source would not take it, so the write that gives days
  * to another source carries those rows out, and an Undo after the new source brought rows there is refused.
  */
-export const ACCOUNT_WRITES: WriteRules<Account> = {
+export const ACCOUNT_WRITES: WriteRules<Account, SpendingBookProblem> = {
   kind: ACCOUNT_RECORDS,
   reads: SPENDING_KINDS,
   undoable: true,
@@ -46,7 +47,7 @@ export const ACCOUNT_WRITES: WriteRules<Account> = {
 }
 
 /** Each account whose new periods leave a row on a day its new source would not take, as `periodsChangeRefusal` says. */
-function handedRowsLeft(change: KindChange<Account>, fresh: FreshRecords, after: FreshRecords): readonly string[] {
+function handedRowsLeft(change: KindChange<Account, SpendingBookProblem>, fresh: FreshRecords, after: FreshRecords): readonly string[] {
   const edits = change.edits.flatMap((edit) => (edit.before !== null && edit.after !== null && 'record' in edit.after ? [edit.after] : []))
   if (edits.length === 0) return []
   const before = new Map(readSpendingBook(spendingRecordsOf((kind) => fresh.of(kind))).accounts.map((account) => [account.id, account]))

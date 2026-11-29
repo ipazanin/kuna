@@ -13,9 +13,10 @@ import { personPayeesOf } from '../../../../shared/privacy/domain/personPayees'
 import type { UnitOfWork } from '../../../../shared/storage/application/repository'
 import { recordsOf, sameRecord } from '../../../../shared/storage/domain/recordsRead'
 import type { WriteRules } from '../../../../shared/storage/domain/writeRules'
+import type { SpendingBookProblem } from '../../workbook/domain/spendingBookProblem'
 
 /** A payee keeps a name and no name or IBAN another payee holds, and Undo takes back what a write did. No other record names a payee. */
-export const PAYEE_WRITES: WriteRules<Payee> = {
+export const PAYEE_WRITES: WriteRules<Payee, SpendingBookProblem> = {
   kind: PAYEE_RECORDS,
   reads: SPENDING_KINDS,
   undoable: true,

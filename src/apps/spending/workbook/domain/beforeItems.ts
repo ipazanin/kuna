@@ -21,9 +21,9 @@ const NOTE_JOIN = ' · '
 
 /** What a file stores of rows, lines and items. */
 export interface StoredEntries {
-  readonly transactions: RecordsRead<unknown>
-  readonly lines: RecordsRead<unknown>
-  readonly items: RecordsRead<unknown>
+  readonly transactions: RecordsRead<unknown, unknown>
+  readonly lines: RecordsRead<unknown, unknown>
+  readonly items: RecordsRead<unknown, unknown>
 }
 
 /** Whether a file is from before items: it holds rows or lines and no item. A new or empty file is in the shape with items. */
