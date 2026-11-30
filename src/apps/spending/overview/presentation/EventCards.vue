@@ -19,7 +19,7 @@ import DashboardGrid from '../../../../shared/ui/DashboardGrid.vue'
 import { negateMoney } from '../../../../shared/money/money'
 import MoneyText from '../../../../shared/ui/MoneyText.vue'
 
-/** A card for each event that runs on the day or ended at most a week before, shortest first: what it spent so far, by group, with a link to its entries. */
+/** A card for each event that runs on the day or ended at most a week before, shortest first: what it spent so far, by group, with a link to its page. */
 const props = defineProps<{
   book: SpendingBook
   rates: RateBook
@@ -60,7 +60,7 @@ const cards = computed(() => {
         <TotalsLines :totals="card.totals" :categories="book.categories" :rated="rated" />
         <UButton
           :to="eventLink(card.totals.event)"
-          :label="words.event.allEntries"
+          :label="words.event.open"
           trailing-icon="i-lucide-arrow-right"
           color="neutral"
           variant="link"

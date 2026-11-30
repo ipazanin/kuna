@@ -744,9 +744,12 @@ export function spendingLabelsFlowIn(language) {
 }
 
 /**
- * On the sample Spending file's Events: a blank name is refused, an event ahead is added and says when it starts, then renamed
- * with new days, Prague's dialog says Delete puts its hand-picked parts back on their days, Delete is undone, and Prague's row
- * opens its entries of every month with its total and split by group above them.
+ * On the sample Spending file's Events: a blank name is refused, an event ahead is added and says when it starts, and its row opens
+ * its own page, where Edit renames it with new days. Prague's row opens its page with what it spent as the row says, its split by
+ * group and by payee, each payee opening their page, and its entries, the flight put in by hand among them and the subscription
+ * taken out left out. An entry there opens its page, whose event links back to Prague's. Prague's dialog says Delete puts its
+ * hand-picked part back on its day, Delete leaves the page for Events with no not-found state between, and Undo brings it back.
+ * An address that names no event says so, and Overview's card of Prague opens its page.
  */
 export function spendingEventsFlowIn(language) {
   const words = SCREEN_WORDS[language]
@@ -754,6 +757,7 @@ export function spendingEventsFlowIn(language) {
   const added = language === 'en' ? 'Ski week' : 'Skijanje'
   const renamed = language === 'en' ? 'Ski fortnight' : 'Dva tjedna skijanja'
   const prague = language === 'en' ? 'Prague' : 'Prag'
+  const EVENT_PAGE = '[data-testid="spending-event-page"]'
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     const says = async (wanted, problem) => {
@@ -763,6 +767,37 @@ export function spendingEventsFlowIn(language) {
           throw new Error(problem)
         })
     }
+    const eventRow = async (name) => {
+      await page.waitForSelector('[data-testid="spending-events"]', { visible: true, timeout: 10_000 })
+      const links = await page.$$('[data-testid="spending-event-open"]')
+      const named = await Promise.all(links.map((link) => link.evaluate((element) => element.textContent ?? '')))
+      const row = links[named.findIndex((text) => text.includes(name))]
+      if (row === undefined) throw new Error(`Events lists no ${name}`)
+      return row
+    }
+    const openEvent = async (name) => {
+      await press(await eventRow(name))
+      await page.waitForSelector(`${EVENT_PAGE} [data-testid="spending-event-edit"]`, { visible: true, timeout: 10_000 }).catch(() => {
+        throw new Error(`the row of ${name} opened no page of the event`)
+      })
+      if (!page.url().includes('#/spending/event?event=')) throw new Error(`the row of ${name} opened ${page.url()}, not the event's page`)
+      await says(name, `the page of ${name} does not name it`)
+      await delay(300)
+    }
+    const editEvent = async () => {
+      await pressSelector(page, press, `${EVENT_PAGE} [data-testid="spending-event-edit"]`)
+      await page.waitForSelector('[data-testid="spending-event-dialog"]', { visible: true, timeout: 10_000 })
+      await delay(300)
+    }
+    const backToEvents = async () => {
+      await pressSelector(page, press, `${EVENT_PAGE} [data-testid="details-back"]`)
+      await page
+        .waitForFunction(() => window.location.hash === '#/spending/events', { timeout: 10_000 })
+        .catch(() => {
+          throw new Error("All events on an event's page did not lead to Events")
+        })
+    }
+
     await page.waitForSelector('[data-testid="spending-events"]', { visible: true, timeout: 10_000 })
     await pressSelector(page, press, '[data-testid="spending-event-add"]')
     await page.waitForSelector('[data-testid="spending-event-dialog"]', { visible: true, timeout: 10_000 })
@@ -778,42 +813,87 @@ export function spendingEventsFlowIn(language) {
     await toast(page, events.added)
     await dismissToasts(page)
     await says(events.starts('').trim(), 'Events does not say when an event ahead starts')
-    await pressSelector(page, press, `[data-testid="spending-event-change"][aria-label="${events.change(added)}"]`)
-    await page.waitForSelector('[data-testid="spending-event-dialog"]', { visible: true, timeout: 10_000 })
+    await openEvent(added)
+    await page.waitForSelector(`${EVENT_PAGE} [data-testid="spending-event-no-entries"]`, { visible: true, timeout: 5_000 }).catch(() => {
+      throw new Error('the page of an event with nothing in it does not say so')
+    })
+    await editEvent()
     await fill(page, 'spending-event-name', renamed)
     await fill(page, 'spending-event-to', '2027-02-23')
     await pressSelector(page, press, '[data-testid="spending-event-save"]')
     await toast(page, events.saved)
     await dismissToasts(page)
+    await says(renamed, "the event's page does not show its new name")
+    await backToEvents()
     await says(renamed, 'Events does not show the renamed event')
-    await pressSelector(page, press, `[data-testid="spending-event-change"][aria-label="${events.change(prague)}"]`)
-    await page.waitForSelector('[data-testid="spending-event-dialog"]', { visible: true, timeout: 10_000 })
+
+    const listed = await (await eventRow(prague)).evaluate((row) => row.querySelector('[data-spent]')?.dataset.spent ?? '')
+    await openEvent(prague)
+    const spent = await page.$eval(`${EVENT_PAGE} [data-testid="spending-event-spent"] [data-spent]`, (element) => element.dataset.spent).catch(() => null)
+    if (spent !== listed) throw new Error(`${prague}'s page shows ${spent} cents spent, its row on Events ${listed}`)
+    const groups = await page.$$(`${EVENT_PAGE} [data-testid="spending-event-group"]`)
+    if (groups.length !== 2) throw new Error(`${prague}'s page splits its spending into ${groups.length} groups, not Travel and Food`)
+    const payees = await page.$$eval(`${EVENT_PAGE} [data-testid="spending-payees-paid"] [data-testid="spending-payee-open"]`, (links) => links.map((link) => link.getAttribute('href') ?? ''))
+    if (payees.length !== 3 || !payees.every((target) => target.includes('/spending/payee?payee='))) throw new Error(`${prague}'s payees open ${payees.join(', ')}, not three payee pages`)
+    const entries = await page.$$eval(`${EVENT_PAGE} [data-testid="spending-event-entries"] [data-testid="spending-row"]`, (rows) => rows.map((row) => row.textContent ?? ''))
+    if (!entries.some((text) => text.includes('Airline')) || !entries.some((text) => text.includes('Hotel Old Town')))
+      throw new Error(`${prague}'s entries leave out the flight put in by hand or the hotel: ${entries.join(' | ')}`)
+    if (entries.some((text) => text.includes('Streaming service'))) throw new Error(`${prague}'s entries list the subscription taken out of every event`)
+    await inspect?.("an event's page")
+    await shoot('spending-event-page')
+
+    await openSpendingRow(page, press, 'Hotel Old Town', -24000)
+    await page.waitForSelector(`[data-testid="spending-entry-page"] [data-testid="spending-entry-edit"]`, { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error("an entry on the event's page opened no page of the entry")
+    })
+    const targets = await page.$$eval('[data-testid="spending-entry-page"] [data-testid="fact-link"]', (links) => links.map((link) => link.getAttribute('href') ?? ''))
+    if (!targets.some((target) => target.includes('/spending/event?event='))) throw new Error(`the hotel's page does not link its event's page: ${targets.join(', ')}`)
+    await page.goBack()
+    await page.waitForSelector(`${EVENT_PAGE} [data-testid="spending-event-edit"]`, { visible: true, timeout: 10_000 })
+    await delay(300)
+
+    await editEvent()
     await says(events.dialog.deleteHelp(events.dialog.parts(1).one), 'the dialog of an event with a part put in by hand does not say Delete puts it back on its day')
     await inspect?.('the dialog of an event with a part put in by hand')
     await shoot('spending-event-dialog-change')
+    await page.evaluate(() => {
+      window.kunaSawMissing = false
+      new MutationObserver(() => {
+        if (document.querySelector('[data-testid="details-missing"]') !== null) window.kunaSawMissing = true
+      }).observe(document.body, { childList: true, subtree: true })
+    })
     await pressSelector(page, press, '[data-testid="spending-event-delete"]')
     await toast(page, events.deleted)
+    await page
+      .waitForFunction(() => window.location.hash === '#/spending/events', { timeout: 10_000 })
+      .catch(() => {
+        throw new Error(`deleting an event from its page left it on ${page.url()}, not Events`)
+      })
+    if (await page.evaluate(() => window.kunaSawMissing)) throw new Error('deleting an event from its page showed that no such event exists before the page left')
     await undoIn(page, press, words)
-    await says(prague, 'Undo did not bring the deleted event back')
+    await eventRow(prague).catch(() => {
+      throw new Error('Undo did not bring the deleted event back')
+    })
     await dismissToasts(page)
     await inspect?.('Events after Undo')
     await shoot('spending-events-after-undo')
 
-    const links = await page.$$('[data-testid="spending-event-open"]')
-    const named = await Promise.all(links.map((link) => link.evaluate((element) => element.textContent ?? '')))
-    const pragueRow = links[named.findIndex((text) => text.includes(prague))]
-    if (pragueRow === undefined) throw new Error(`Events lists no ${prague}`)
-    await press(pragueRow)
-    await page
-      .waitForFunction(() => window.location.hash.includes('event=') && window.location.hash.includes('month=all'), { timeout: 10_000 })
-      .catch(() => {
-        throw new Error("the event's row did not open its entries of every month")
-      })
-    await page.waitForSelector('[data-testid="spending-filter-total"]', { visible: true, timeout: 10_000 })
-    const total = await page.$eval('[data-testid="spending-filter-total"]', (row) => row.textContent ?? '')
-    if (!total.includes(prague)) throw new Error(`Entries filtered by ${prague} sums up another: ${total}`)
-    await inspect?.('Entries filtered by an event')
-    await shoot('spending-entries-by-event')
+    await page.evaluate(() => (window.location.hash = '#/spending/event?event=00000000-0000-4000-8000-000000000000'))
+    await page.waitForSelector('[data-testid="details-missing"]', { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error('an address that names no event does not say so')
+    })
+    await shoot('spending-event-page-missing')
+
+    await page.evaluate(() => (window.location.hash = '#/spending'))
+    const cards = await page.waitForSelector('[data-testid="spending-event-card"]', { visible: true, timeout: 10_000 }).then(() => page.$$('[data-testid="spending-event-card"]'))
+    const titles = await Promise.all(cards.map((card) => card.evaluate((element) => element.textContent ?? '')))
+    const card = cards[titles.findIndex((text) => text.includes(prague))]
+    if (card === undefined) throw new Error(`Overview shows no card of ${prague}`)
+    await press(await card.$('[data-testid="spending-event-card-all"]'))
+    await page.waitForSelector(`${EVENT_PAGE} [data-testid="spending-event-edit"]`, { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error(`Overview's card of ${prague} opened no page of the event`)
+    })
+    await says(prague, `Overview's card of ${prague} opened another event's page`)
   }
 }
 

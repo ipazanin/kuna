@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { eventMembership } from '../src/apps/spending/events/domain/eventMembership'
 import { eventProblem } from '../src/apps/spending/events/domain/events'
-import { eventTotals } from '../src/apps/spending/events/domain/eventTotals'
+import { eventSplit, eventTotals } from '../src/apps/spending/events/domain/eventTotals'
 import { countedRows } from '../src/apps/spending/analytics/domain/countedRow'
 import { BY_DAYS, OUT_OF_EVENTS } from '../src/apps/spending/workbook/domain/event'
 import type { EventChoice, SpendingEvent } from '../src/apps/spending/workbook/domain/event'
@@ -93,5 +93,34 @@ describe("an event's totals", () => {
       ['Prague', euros(260)],
       ['Autumn holidays', euros(300)],
     ])
+  })
+})
+
+describe("an event's split by payee", () => {
+  // The hotel's 324 USD is 300 EUR at the 1.08 of 10 October.
+  const hotel = row(REVOLUT_USD, '2026-10-10', -324, 'Travel/Accommodation', { payee: 'Hotel Old Town' })
+  const dinner = row(OTP, '2026-10-11', -80, 'Food/Eating out', { payee: 'Beer hall' })
+  const secondDinner = row(OTP, '2026-10-12', -40, 'Food/Eating out', { payee: 'BEER HALL' })
+  const refund = row(OTP, '2026-10-13', 30, 'Food/Eating out', { payee: 'Beer hall' })
+  const kiosk = row(OTP, '2026-10-12', -5, 'Food/Eating out')
+  const flight = row(OTP, '2026-09-02', -150, 'Travel/Travel tickets and car hire', { payee: 'Airline' })
+  const before = row(OTP, '2026-10-01', -60, 'Food/Eating out', { payee: 'Beer hall' })
+  const salary = row(OTP, '2026-10-12', 2_400, 'Income/Salary', { payee: 'Employer' })
+  const transactions = [flight, before, hotel, dinner, secondDinner, kiosk, salary, refund]
+  const items = [chosen(flight, PRAGUE.id), ...wholeItems([before, hotel, dinner, secondDinner, kiosk, salary, refund])]
+  const rows = countedRows({ sharedCosts: [], accounts: ACCOUNTS, transactions, items }, RATES)
+
+  it('counts each payee over the parts in the event alone, as the event counts them, and a part with no payee under none', () => {
+    const split = eventSplit(rows, CATEGORIES, { payees: [] }, [PRAGUE], PRAGUE)
+
+    expect(split.totals).toEqual(eventTotals(rows, CATEGORIES, [PRAGUE])[0])
+    // The beer hall's 80 + 40 - 30 on Prague's days, not the 60 before them. The salary on its days counts in no event.
+    expect(split.payees.map((payee) => [payee.name, payee.spent, payee.rows])).toEqual([
+      ['Airline', euros(150), 1],
+      ['Beer hall', euros(90), 3],
+      ['Hotel Old Town', euros(300), 1],
+    ])
+    // 150 + 90 + 300 by payee, and the kiosk's 5 with no payee.
+    expect(split.totals.spent).toBe(euros(545))
   })
 })

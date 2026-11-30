@@ -57,7 +57,7 @@ export const en = {
   },
   event: {
     spent: 'Spent so far',
-    allEntries: 'All entries of the event',
+    open: 'Open the event',
   },
   latest: {
     title: 'Latest entries',
@@ -129,7 +129,7 @@ export const hr: Translation<typeof en> = {
   },
   event: {
     spent: 'Dosad potrošeno',
-    allEntries: 'Svi unosi događaja',
+    open: 'Otvori događaj',
   },
   latest: {
     title: 'Zadnji unosi',

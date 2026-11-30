@@ -103,6 +103,7 @@ const APPS: readonly CatalogueApp[] = [
     '/spending/transaction',
     '/spending/budgets',
     '/spending/sorting',
+    '/spending/event',
     '/spending/payees',
     '/spending/payee',
     '/spending/analysis',

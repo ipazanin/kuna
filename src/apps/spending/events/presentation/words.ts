@@ -18,7 +18,6 @@ export const en = {
   ended: (days: number): EnglishForms => ({ one: `ended ${days} day ago`, other: `ended ${days} days ago` }),
   entries: (count: number): EnglishForms => ({ one: '1\u00a0entry', other: `${count}\u00a0entries` }),
   noEntries: 'no entries yet',
-  change: (name: string) => `Change the event ${name}`,
   dialog: {
     addTitle: 'Add an event',
     changeTitle: 'Change the event',
@@ -36,6 +35,23 @@ export const en = {
   added: 'Event added',
   saved: 'Event saved',
   deleted: 'Event deleted',
+  page: {
+    allEvents: 'All events',
+    edit: 'Edit',
+    spent: 'Spent',
+    details: 'Details',
+    length: 'Length',
+    days: (count: number): EnglishForms => ({ one: '1\u00a0day', other: `${count}\u00a0days` }),
+    entryCount: 'Entries',
+    newest: 'Newest entry',
+    received: 'Received',
+    byGroup: 'Spent by group',
+    byPayee: 'Spent by payee',
+    entries: 'Entries',
+    noEntries: 'Nothing spent in this event yet.',
+    missing: 'No such event',
+    missingHelp: 'It may have been deleted. Events lists every event you keep.',
+  },
 }
 
 export const hr: Translation<typeof en> = {
@@ -52,7 +68,6 @@ export const hr: Translation<typeof en> = {
   ended: (days): CroatianForms => ({ one: `završio prije ${days} dan`, few: `završio prije ${days} dana`, other: `završio prije ${days} dana` }),
   entries: (count): CroatianForms => ({ one: `${count}\u00a0unos`, few: `${count}\u00a0unosa`, other: `${count}\u00a0unosa` }),
   noEntries: 'još nema unosa',
-  change: (name) => `Promijeni događaj ${name}`,
   dialog: {
     addTitle: 'Dodaj događaj',
     changeTitle: 'Promijeni događaj',
@@ -70,6 +85,23 @@ export const hr: Translation<typeof en> = {
   added: 'Događaj dodan',
   saved: 'Događaj spremljen',
   deleted: 'Događaj obrisan',
+  page: {
+    allEvents: 'Svi događaji',
+    edit: 'Uredi',
+    spent: 'Potrošeno',
+    details: 'Pojedinosti',
+    length: 'Trajanje',
+    days: (count): CroatianForms => ({ one: `${count}\u00a0dan`, few: `${count}\u00a0dana`, other: `${count}\u00a0dana` }),
+    entryCount: 'Unosi',
+    newest: 'Zadnji unos',
+    received: 'Primljeno',
+    byGroup: 'Potrošeno po skupinama',
+    byPayee: 'Potrošeno po primateljima',
+    entries: 'Unosi',
+    noEntries: 'U ovom događaju još ništa nije potrošeno.',
+    missing: 'Nema takvog događaja',
+    missingHelp: 'Možda je obrisan. Događaji navode svaki događaj koji vodite.',
+  },
 }
 
 export const words = language === 'hr' ? hr : en

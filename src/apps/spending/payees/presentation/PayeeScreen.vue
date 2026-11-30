@@ -14,6 +14,7 @@ import type { CategoryMonth } from '../../analytics/domain/categoryMonths'
 import { countedRows } from '../../analytics/domain/countedRow'
 import { categoryMonthsChart } from '../../analytics/presentation/categoryMonthsChart'
 import EntryList from '../../entries/presentation/EntryList.vue'
+import { words as entryWords } from '../../entries/presentation/words'
 import { entriesLink, payeeLink, payeePageLink, payeesLink } from '../../overview/presentation/spendingLinks'
 import ReceiptPhotoPicker from '../../receipts/presentation/ReceiptPhotoPicker.vue'
 import { useReceiptRows } from '../../receipts/presentation/useReceiptRows'
@@ -234,7 +235,7 @@ function openSharedCost(picked: SharedCost): void {
         :actions="[{ label: words.page.openEntries, to: periodEntries, trailingIcon: 'i-lucide-arrow-right', color: 'neutral', variant: 'link' }]"
         data-testid="spending-payee-no-entries"
       />
-      <AppCard v-else :title="words.page.entries" :subtitle="words.page.entriesSubtitle" data-testid="spending-payee-entries">
+      <AppCard v-else :title="words.page.entries" :subtitle="entryWords.newestFirst" data-testid="spending-payee-entries">
         <EntryList
           :lines="listed"
           :categories="state.workbook.categories"

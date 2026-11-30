@@ -43,15 +43,15 @@ interface PayeeParts {
  * Every payee with a part filed under spending or income. A part counts under its own payee, or the entry's while it has none, so
  * one entry can count under two payees, each with its own parts only. A payee you keep details of gathers the parts of each of its
  * names and IBANs, as `payeeOfRow` finds them, a part with no name included. A part no payee finds counts under its own name, and
- * one with no name names none.
+ * one with no name names none. With `keeps`, only the parts it picks count, such as an event's.
  */
-export function payeeTotals(rows: readonly CountedRow[], categories: readonly Category[], directory: Pick<PayeeDirectory, 'payees'>): readonly PayeeTotals[] {
+export function payeeTotals(rows: readonly CountedRow[], categories: readonly Category[], directory: Pick<PayeeDirectory, 'payees'>, keeps: KeepsPart = SPENT_OR_RECEIVED): readonly PayeeTotals[] {
   const byId = new Map(categories.map((category) => [category.id, category]))
   const byKey = new Map<string, PayeeParts[]>()
   for (const row of rows) {
     rowSide(row, byId).forEach((side, place) => {
       const key = rowPayeeKey(directory, row.parts[place]!)
-      if (key === '' || !SPENT_OR_RECEIVED(row, side, place)) return
+      if (key === '' || !SPENT_OR_RECEIVED(row, side, place) || !keeps(row, side, place)) return
       const held = byKey.get(key)
       const last = held?.at(-1)
       if (last?.row === row) last.places.add(place)

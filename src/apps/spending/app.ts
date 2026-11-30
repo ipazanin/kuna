@@ -8,6 +8,7 @@ import {
   SPENDING_ANALYSIS_ROUTE,
   SPENDING_BUDGETS_ROUTE,
   SPENDING_ENTRY_ROUTE,
+  SPENDING_EVENT_ROUTE,
   SPENDING_EVENTS_ROUTE,
   SPENDING_OVERVIEW_ROUTE,
   SPENDING_PAYEE_ROUTE,
@@ -104,6 +105,14 @@ export const spendingApp: AppContribution = {
     BUDGETS,
     SORTING,
     EVENTS,
+    {
+      path: SPENDING_EVENT_ROUTE,
+      needsRecord: true,
+      under: SPENDING_EVENTS_ROUTE,
+      title: screenWords.event,
+      icon: 'i-lucide-calendar-range',
+      component: () => import('./events/presentation/EventScreen.vue'),
+    },
     PAYEES,
     {
       path: SPENDING_PAYEE_ROUTE,

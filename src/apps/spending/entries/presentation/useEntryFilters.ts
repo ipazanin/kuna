@@ -5,9 +5,8 @@ import { useRoute, useRouter } from 'vue-router'
 import { filterCategoryChoices } from './categoryChoices'
 import { words } from './words'
 import { countedRowOf } from '../../analytics/domain/countedRow'
-import { keepsAnyPart } from '../../analytics/domain/partTotals'
 import { categoriesOfRow } from '../../categories/domain/rowSide'
-import { partsInEvent } from '../../events/domain/eventMembership'
+import { holdsPartOf } from '../../events/domain/eventMembership'
 import { eventsNewestFirst } from '../../events/domain/events'
 import { dayRangeLabel } from '../../../../shared/calendar/dayLabel'
 import { ALL_MONTHS, LAST_12_MONTHS, accountNamed, categoryIdNamed, entriesMonthsNamed, entriesSpanNamed, eventNamed, labelNamed } from '../../overview/presentation/spendingLinks'
@@ -190,8 +189,7 @@ export function useEntryFilters(book: () => SpendingBook | null) {
     const under = picked === null ? null : new Set(categories.value.filter((candidate) => candidate.id === picked.id || candidate.parent === picked.id).map((candidate) => candidate.id))
     const carried = pickedLabel.value
     const during = pickedEvent.value
-    const byId = new Map(categories.value.map((candidate) => [candidate.id, candidate]))
-    const inEvent = during === null ? null : partsInEvent(events.value, during.id)
+    const inEvent = during === null ? null : holdsPartOf(events.value, during.id, categories.value)
     const paid = pickedPayee.value
     const directory = book() ?? { payees: [] }
     return (row: EuroRow): boolean =>
@@ -199,7 +197,7 @@ export function useEntryFilters(book: () => SpendingBook | null) {
       (onAccount === null || row.transaction.account === onAccount.id) &&
       (under === null || categoriesOfRow(row).some((id) => under.has(id))) &&
       (carried === null || labelsOf(row.items).includes(carried.id)) &&
-      (inEvent === null || keepsAnyPart(countedRowOf(row), byId, inEvent)) &&
+      (inEvent === null || inEvent(countedRowOf(row))) &&
       (paid === null || countsUnderPayee(countedRowOf(row), paid.key, directory))
   })
 
@@ -213,9 +211,8 @@ export function useEntryFilters(book: () => SpendingBook | null) {
     const picked = pickedCategory.value
     const under = picked === null ? null : new Set(categories.value.filter((candidate) => candidate.id === picked.id || candidate.parent === picked.id).map((candidate) => candidate.id))
     const carried = pickedLabel.value
-    const byId = new Map(categories.value.map((candidate) => [candidate.id, candidate]))
     const during = pickedEvent.value
-    const inEvent = during === null ? null : partsInEvent(events.value, during.id)
+    const inEvent = during === null ? null : holdsPartOf(events.value, during.id, categories.value)
     const paid = pickedPayee.value
     const directory = book() ?? { payees: [] }
     return ({ sharedCost, counted, members }: SharedCostEntry): boolean =>
@@ -223,7 +220,7 @@ export function useEntryFilters(book: () => SpendingBook | null) {
       (onAccount === null || members.some(({ row }) => row.transaction.account === onAccount.id)) &&
       (under === null || under.has(sharedCost.category) || picked?.kind === 'shared-cost') &&
       (carried === null || sharedCost.labels.includes(carried.id)) &&
-      (inEvent === null || keepsAnyPart(counted, byId, inEvent)) &&
+      (inEvent === null || inEvent(counted)) &&
       (paid === null || countsUnderPayee(counted, paid.key, directory))
   })
 

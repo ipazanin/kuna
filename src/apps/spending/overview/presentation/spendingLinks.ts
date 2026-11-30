@@ -35,6 +35,8 @@ export const SPENDING_LABELS_LINK = `${SPENDING_SORTING_ROUTE}?tab=${SORTING_TAB
 /** The Rules tab of Sorting. */
 export const SPENDING_RULES_LINK = `${SPENDING_SORTING_ROUTE}?tab=${SORTING_TABS.rules}` as const
 export const SPENDING_EVENTS_ROUTE = '/spending/events'
+/** One event's page, named by its bare UUID in `?event=`. */
+export const SPENDING_EVENT_ROUTE = '/spending/event'
 export const SPENDING_PAYEES_ROUTE = '/spending/payees'
 /** One payee's page, named by their key in `?payee=` with the Payees period in `?period=`. */
 export const SPENDING_PAYEE_ROUTE = '/spending/payee'
@@ -78,7 +80,7 @@ export function entryNamed(entries: readonly Transaction[], key: unknown): Trans
 }
 
 /** The one group of entries a link to Entries narrows to, besides its months. */
-export type EntriesGroup = { readonly category: Category } | { readonly payee: string } | { readonly label: Label } | { readonly event: SpendingEvent } | { readonly account: Pick<Account, 'id'> }
+export type EntriesGroup = { readonly category: Category } | { readonly payee: string } | { readonly label: Label } | { readonly account: Pick<Account, 'id'> }
 
 /** The address of a group's key, each by the bare UUID of its record, a payee by their key. */
 function groupQuery(group: EntriesGroup | null): Readonly<Record<string, string>> {
@@ -86,7 +88,6 @@ function groupQuery(group: EntriesGroup | null): Readonly<Record<string, string>
   if ('category' in group) return { category: keyOfRecordId(CATEGORY_RECORDS, group.category.id) }
   if ('payee' in group) return { payee: group.payee }
   if ('label' in group) return { label: keyOfRecordId(LABEL_RECORDS, group.label.id) }
-  if ('event' in group) return { event: keyOfRecordId(EVENT_RECORDS, group.event.id) }
   return { account: keyOfRecordId(ACCOUNT_RECORDS, group.account.id) }
 }
 
@@ -145,12 +146,12 @@ export function labelNamed(labels: readonly Label[], key: unknown): Label | null
   return typeof key === 'string' && key !== '' ? (labels.find((label) => label.id === recordIdOf(LABEL_RECORDS, key)) ?? null) : null
 }
 
-/** Entries of every month with a part in the event, named by its bare UUID in `?event=`, since a flight bought months before can be put in a trip. */
-export function eventLink(event: SpendingEvent): RouteLocationRaw {
-  return entriesLink(ALL_MONTHS, { event })
+/** An event's page, which names the event by its bare UUID in `?event=`. */
+export function eventLink(event: Pick<SpendingEvent, 'id'>): RouteLocationRaw {
+  return { path: SPENDING_EVENT_ROUTE, query: { event: keyOfRecordId(EVENT_RECORDS, event.id) } }
 }
 
-/** The event the page's `?event=` names, or null when the file has none by that id. */
+/** The event the page's or Entries' `?event=` names, or null when the file has none by that id. */
 export function eventNamed(events: readonly SpendingEvent[], key: unknown): SpendingEvent | null {
   return typeof key === 'string' && key !== '' ? (events.find((event) => event.id === recordIdOf(EVENT_RECORDS, key)) ?? null) : null
 }

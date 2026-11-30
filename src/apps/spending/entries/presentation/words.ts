@@ -18,6 +18,8 @@ export const en = {
   waitsOnReview: 'Waits on review',
   /** The mark on a row the bank has not booked yet. */
   notBookedYet: 'Not booked yet',
+  /** The line under a card of entries on a record's page, such as a payee's, an account's or an event's. */
+  newestFirst: 'Newest first.',
   filters: {
     month: 'Month',
     account: 'Account',
@@ -189,6 +191,7 @@ export const hr: Translation<typeof en> = {
   noMatch: 'Nijedan unos ne odgovara ovim filtrima.',
   waitsOnReview: 'Čeka pregled',
   notBookedYet: 'Još nije proknjiženo',
+  newestFirst: 'Najnoviji prvo.',
   filters: {
     month: 'Mjesec',
     account: 'Račun',

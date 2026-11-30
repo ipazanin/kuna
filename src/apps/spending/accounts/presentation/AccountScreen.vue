@@ -10,6 +10,7 @@ import { words } from './words'
 import { accountBalance } from '../domain/accountBalance'
 import { sharedCostHomes } from '../../sharedCosts/presentation/sharedCostNames'
 import EntryList from '../../entries/presentation/EntryList.vue'
+import { words as entryWords } from '../../entries/presentation/words'
 import ReceiptPhotoPicker from '../../receipts/presentation/ReceiptPhotoPicker.vue'
 import { useReceiptRows } from '../../receipts/presentation/useReceiptRows'
 import { accountNamed, SPENDING_ACCOUNTS_ROUTE } from '../../overview/presentation/spendingLinks'
@@ -159,7 +160,7 @@ function edit(period: number | null): void {
         data-testid="spending-account-sources-card"
         @change="edit(Number($event))"
       />
-      <AppCard :title="words.entries" :subtitle="words.entriesSubtitle" data-testid="spending-account-entries">
+      <AppCard :title="words.entries" :subtitle="entryWords.newestFirst" data-testid="spending-account-entries">
         <EmptyState v-if="rows.length === 0" line :title="words.noEntries" />
         <template v-else>
           <EntryList

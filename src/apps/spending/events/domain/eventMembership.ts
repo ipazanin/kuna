@@ -1,5 +1,10 @@
 import { shortestFirst } from './events'
+import { countedRowOf } from '../../analytics/domain/countedRow'
+import type { CountedRow } from '../../analytics/domain/countedRow'
+import { keepsAnyPart } from '../../analytics/domain/partTotals'
 import type { KeepsPart } from '../../analytics/domain/partTotals'
+import type { EntriesLine } from '../../sharedCosts/domain/sharedCostEntries'
+import type { Category } from '../../workbook/domain/category'
 import type { Side } from '../../categories/domain/rowSide'
 import { BY_DAYS, OUT_OF_EVENTS } from '../../workbook/domain/event'
 import type { SpendingEvent } from '../../workbook/domain/event'
@@ -32,4 +37,17 @@ export function eventMembership(events: readonly SpendingEvent[]): EventOfPart {
 export function partsInEvent(events: readonly SpendingEvent[], event: RecordId): KeepsPart {
   const eventOf = eventMembership(events)
   return (row, part, place) => eventOf(row.parts[place]!, row.day, part.side) === event
+}
+
+/** Whether a row, an entry's or a shared cost's, has a part in the event, so Entries filtered to it and the event's page list it. */
+export function holdsPartOf(events: readonly SpendingEvent[], event: RecordId, categories: readonly Category[]): (row: CountedRow) => boolean {
+  const byId = new Map(categories.map((category) => [category.id, category]))
+  const keeps = partsInEvent(events, event)
+  return (row) => keepsAnyPart(row, byId, keeps)
+}
+
+/** The lines of Entries with a part in the event, in the order given. */
+export function eventEntryLines(lines: readonly EntriesLine[], events: readonly SpendingEvent[], event: RecordId, categories: readonly Category[]): EntriesLine[] {
+  const holds = holdsPartOf(events, event, categories)
+  return lines.filter((line) => holds(line.kind === 'entry' ? countedRowOf(line.row) : line.entry.counted))
 }

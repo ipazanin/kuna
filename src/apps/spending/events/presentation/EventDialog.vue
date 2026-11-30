@@ -27,6 +27,8 @@ const props = defineProps<{
   event: SpendingEvent | null
 }>()
 
+const emit = defineEmits<{ deleted: [] }>()
+
 const store = useSpendingBooks()
 const writes = useRecordWrites(store)
 
@@ -79,7 +81,9 @@ async function remove(): Promise<void> {
   const event = props.event
   const records = store.state.records
   if (event === null || records === null) return
-  if (await writes.write(words.deleted, (unit) => deleteEvent(unit, records, event), { key: 'delete', failedTitle: spendingWords.form.notDeleted })) open.value = false
+  if (!(await writes.write(words.deleted, (unit) => deleteEvent(unit, records, event), { key: 'delete', failedTitle: spendingWords.form.notDeleted }))) return
+  open.value = false
+  emit('deleted')
 }
 </script>
 
