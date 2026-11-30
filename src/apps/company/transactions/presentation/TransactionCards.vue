@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import type { RouteLocationRaw } from 'vue-router'
 import { formatMoney } from '../../../../shared/money/moneyFormat'
 import UBadge from '@nuxt/ui/components/Badge.vue'
 import UButton from '@nuxt/ui/components/Button.vue'
@@ -87,6 +88,15 @@ function badgeOf(row: ListedRow): { label: string; color: 'warning' | 'info' | '
   return null
 }
 
+/**
+ * How a card opens: a checkbox as a whole while rows are being picked, a bank row's words as the link to its page, and a cost the
+ * owner paid, which has no page yet, opening its Owner share in place where it takes one.
+ */
+function cardLook(row: ListedRow): { picked: boolean } | { page: RouteLocationRaw } | { opens: boolean } {
+  if (props.picked !== null) return { picked: isPicked(row) }
+  return row.kind === 'bank' ? { page: transactionLink(row) } : { opens: props.shareTargetOf(row) !== null }
+}
+
 function accountOf(row: ListedRow): string {
   return row.kind === 'bank' ? names.value.account(row.account) : words.noBankAccount
 }
@@ -129,8 +139,8 @@ function ownerPartNote(row: ListedRow): string | null {
             <span class="flex min-w-0 flex-1 flex-col gap-0.5 py-1.5">
               <span class="flex items-baseline justify-between gap-3">
                 <DrillLink
-                  v-if="entry.whole.kind === 'bank'"
-                  :to="picked === null ? transactionLink(entry.whole) : null"
+                  v-if="entry.whole.kind === 'bank' && picked === null"
+                  :to="transactionLink(entry.whole)"
                   class="min-w-0 font-medium text-highlighted max-sm:-my-3"
                   data-testid="shared-heading-link"
                   ><CutText>{{ entry.whole.counterparty || words.noCounterparty }}</CutText></DrillLink
@@ -161,9 +171,10 @@ function ownerPartNote(row: ListedRow): string | null {
           <RecordRow v-else-if="entry.kind === 'split'" as="li" :to="picked === null ? transactionLink(entry.whole) : null" class="card split-heading" data-testid="split-heading">
             <span class="flex min-w-0 flex-1 flex-col gap-0.5 py-1.5">
               <span class="flex items-baseline justify-between gap-3">
-                <DrillLink :to="picked === null ? transactionLink(entry.whole) : null" class="min-w-0 font-medium text-highlighted max-sm:-my-3" data-testid="split-heading-link"
+                <DrillLink v-if="picked === null" :to="transactionLink(entry.whole)" class="min-w-0 font-medium text-highlighted max-sm:-my-3" data-testid="split-heading-link"
                   ><CutText>{{ entry.whole.counterparty || words.noCounterparty }}</CutText></DrillLink
                 >
+                <CutText v-else class="min-w-0 font-medium text-highlighted">{{ entry.whole.counterparty || words.noCounterparty }}</CutText>
                 <MoneyText :cents="entry.whole.amount" class="shrink-0 text-muted" />
               </span>
               <span class="flex items-center gap-2 type-caption">
@@ -180,10 +191,11 @@ function ownerPartNote(row: ListedRow): string | null {
             v-else
             :title="partLabel(entry.row) ?? (entry.row.counterparty || words.noCounterparty)"
             :nested="partLabel(entry.row) !== null"
-            v-bind="picked !== null ? { picked: isPicked(entry.row) } : entry.row.kind === 'bank' ? { page: transactionLink(entry.row) } : {}"
+            v-bind="cardLook(entry.row)"
             class="card"
             data-testid="transaction-card"
             @pick="emit('pick', pickedRecordOf(entry.row))"
+            @open="emit('ownerShare', entry.row)"
           >
             <template #lead><span class="size-2 rounded-[2px]" :style="{ background: colours(entry.row.category, entry.row.bucket) }" /></template>
             <template #amount><MoneyText :cents="entry.row.amount" tone="flow" /></template>
@@ -205,16 +217,6 @@ function ownerPartNote(row: ListedRow): string | null {
               <span v-if="entry.row.kind === 'owner-advance' && entry.row.description" class="type-caption">{{ entry.row.description }}</span>
               <NoteLine v-if="labelsOf(entry.row) !== ''" as="span" tone="muted" icon="i-lucide-tag" data-testid="company-row-labels">{{ labelsOf(entry.row) }}</NoteLine>
               <SeenInSpending v-if="partLabel(entry.row) === null && isLinkedElsewhere(seenRows, entry.row)" as="span" />
-            </template>
-            <template v-if="entry.row.kind === 'owner-advance' && shareTargetOf(entry.row) !== null" #trailing>
-              <UButton
-                icon="i-lucide-hand-coins"
-                color="neutral"
-                variant="ghost"
-                :aria-label="words.ownerShareOf(words.rowName(entry.row.counterparty))"
-                data-testid="owner-share-row"
-                @click="emit('ownerShare', entry.row)"
-              />
             </template>
           </ListRow>
         </template>

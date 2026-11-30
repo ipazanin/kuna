@@ -875,7 +875,8 @@ export function companySelectLabelFlowIn(language) {
       await delay(100)
       if ((await pickedCount()) !== 1) throw new Error('a click on a table row did not pick it')
     }
-    for (const tick of await page.$$('[data-testid="pick-row"]')) {
+    // A table row's tick, or a phone's card, which is a checkbox as a whole while picking.
+    for (const tick of await page.$$('[data-testid="pick-row"], [data-testid="transaction-card"] [data-testid="list-row-pick"]')) {
       if ((await pickedCount()) >= 3) break
       const before = await pickedCount()
       await press(tick)

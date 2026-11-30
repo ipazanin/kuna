@@ -1453,8 +1453,9 @@ async function checkWidth(session, width) {
     await page.waitForSelector('[data-testid="invoice-list"]')
     await screenshotWholePage(page, shots.path(`${width}-invoicing.png`))
     await page.tap('[data-testid="invoice-list"] ol a')
-    await waitForTitle(page, 'Transactions')
-    await expect(filterCount(page), (count) => Number(count) >= 1, 'the payment opened Transactions without its filters')
+    await page.waitForSelector('[data-testid="company-transaction-details"]', { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error("the payment did not open its row's page")
+    })
   })
 
   await step('owner-pay-mixes', async () => {
