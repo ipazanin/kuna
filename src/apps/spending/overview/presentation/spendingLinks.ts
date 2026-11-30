@@ -34,6 +34,8 @@ export const SORTING_TABS = { categories: 'categories', labels: 'labels', rules:
 export const SPENDING_LABELS_LINK = `${SPENDING_SORTING_ROUTE}?tab=${SORTING_TABS.labels}` as const
 /** The Rules tab of Sorting. */
 export const SPENDING_RULES_LINK = `${SPENDING_SORTING_ROUTE}?tab=${SORTING_TABS.rules}` as const
+/** One label's page, named by its bare UUID in `?label=`. */
+export const SPENDING_LABEL_ROUTE = '/spending/label'
 export const SPENDING_EVENTS_ROUTE = '/spending/events'
 /** One event's page, named by its bare UUID in `?event=`. */
 export const SPENDING_EVENT_ROUTE = '/spending/event'
@@ -126,9 +128,9 @@ export function categoryIdNamed(key: unknown): RecordId | null {
   return typeof key === 'string' && key !== '' ? recordIdOf(CATEGORY_RECORDS, key) : null
 }
 
-/** Entries of every month that carry the label, named by its bare UUID in `?label=`. */
-export function labelLink(label: Label): RouteLocationRaw {
-  return entriesLink(ALL_MONTHS, { label })
+/** A label's page, which names the label by its bare UUID in `?label=`. */
+export function labelLink(label: Pick<Label, 'id'>): RouteLocationRaw {
+  return { path: SPENDING_LABEL_ROUTE, query: { label: keyOfRecordId(LABEL_RECORDS, label.id) } }
 }
 
 /** The Rules tab of Sorting with only the rules that file under the category, named by its bare UUID in `?category=`. */
@@ -141,7 +143,7 @@ export function rulesOfLabelLink(label: Label): RouteLocationRaw {
   return { path: SPENDING_SORTING_ROUTE, query: { tab: SORTING_TABS.rules, label: keyOfRecordId(LABEL_RECORDS, label.id) } }
 }
 
-/** The label the page's `?label=` names, or null when the file has none by that id. */
+/** The label the page's, Entries' or the Rules tab's `?label=` names, or null when the file has none by that id. */
 export function labelNamed(labels: readonly Label[], key: unknown): Label | null {
   return typeof key === 'string' && key !== '' ? (labels.find((label) => label.id === recordIdOf(LABEL_RECORDS, key)) ?? null) : null
 }

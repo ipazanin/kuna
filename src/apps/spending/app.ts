@@ -10,6 +10,7 @@ import {
   SPENDING_ENTRY_ROUTE,
   SPENDING_EVENT_ROUTE,
   SPENDING_EVENTS_ROUTE,
+  SPENDING_LABEL_ROUTE,
   SPENDING_OVERVIEW_ROUTE,
   SPENDING_PAYEE_ROUTE,
   SPENDING_PAYEES_ROUTE,
@@ -104,6 +105,14 @@ export const spendingApp: AppContribution = {
     },
     BUDGETS,
     SORTING,
+    {
+      path: SPENDING_LABEL_ROUTE,
+      needsRecord: true,
+      under: SPENDING_SORTING_ROUTE,
+      title: screenWords.label,
+      icon: 'i-lucide-tag',
+      component: () => import('./labels/presentation/LabelScreen.vue'),
+    },
     EVENTS,
     {
       path: SPENDING_EVENT_ROUTE,

@@ -782,8 +782,12 @@ export function categoryPickerFlowIn(language) {
 }
 
 /**
- * On the fake Company books' Labels: a label added, renamed and deleted with Undo, then Berlin conference opening its rows on
- * Transactions, filtered by the label.
+ * On the fake Company books' Labels: a blank or taken name is refused, a label is added and its row opens its own page, which says
+ * no row carries it yet, and Edit there renames it. Berlin conference's row opens its page with the figure its row shows, its split
+ * by category and by month, its costs listed once, and the five parts that carry it, a bank row among them opening its page,
+ * whose label links back, the owner's repayment saying it counts in no line, and the cost the owner paid listed with no link.
+ * Delete from Berlin's page, whose dialog says what it takes the label off, leaves for Labels with no not-found state between,
+ * and Undo brings it back. An address that names no label says so.
  */
 export function companyLabelsFlowIn(language) {
   const words = SCREEN_WORDS[language]
@@ -791,6 +795,7 @@ export function companyLabelsFlowIn(language) {
   const added = language === 'en' ? 'Trade fair' : 'Sajam'
   const renamed = language === 'en' ? 'Trade fair 2027' : 'Sajam 2027'
   const berlin = 'Berlin conference'
+  const LABEL_PAGE = '[data-testid="company-label-page"]'
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     const says = async (wanted, problem) => {
@@ -800,6 +805,37 @@ export function companyLabelsFlowIn(language) {
           throw new Error(problem)
         })
     }
+    const labelRow = async (name) => {
+      await page.waitForSelector('[data-testid="company-labels"]', { visible: true, timeout: 10_000 })
+      const rows = await page.$$('[data-testid="company-label-open"]')
+      const named = await Promise.all(rows.map((row) => row.evaluate((element) => element.textContent ?? '')))
+      const row = rows[named.findIndex((text) => text.includes(name))]
+      if (row === undefined) throw new Error(`Labels lists no ${name}`)
+      return row
+    }
+    const openLabel = async (name) => {
+      await press(await labelRow(name))
+      await page.waitForSelector(`${LABEL_PAGE} [data-testid="company-label-edit"]`, { visible: true, timeout: 10_000 }).catch(() => {
+        throw new Error(`the row of ${name} opened no page of the label`)
+      })
+      if (!page.url().includes('#/company/label?label=')) throw new Error(`the row of ${name} opened ${page.url()}, not the label's page`)
+      await says(name, `the page of ${name} does not name it`)
+      await delay(300)
+    }
+    const editLabel = async () => {
+      await pressSelector(page, press, `${LABEL_PAGE} [data-testid="company-label-edit"]`)
+      await page.waitForSelector('[data-testid="label-dialog"]', { visible: true, timeout: 10_000 })
+      await delay(300)
+    }
+    const backToLabels = async () => {
+      await pressSelector(page, press, `${LABEL_PAGE} [data-testid="details-back"]`)
+      await page
+        .waitForFunction(() => window.location.hash === '#/company/sorting?tab=labels', { timeout: 10_000 })
+        .catch(() => {
+          throw new Error("All labels on a label's page did not lead to the Labels tab")
+        })
+    }
+
     await page.waitForSelector('[data-testid="company-labels"]', { visible: true, timeout: 10_000 })
     await pressSelector(page, press, '[data-testid="company-label-add"]')
     await page.waitForSelector('[data-testid="label-dialog"]', { visible: true, timeout: 10_000 })
@@ -815,40 +851,86 @@ export function companyLabelsFlowIn(language) {
     await pressSelector(page, press, '[data-testid="label-save"]')
     await toast(page, labels.added)
     await dismissToasts(page)
-    await pressSelector(page, press, `[data-testid="company-label-change"][aria-label="${labels.change(added)}"]`)
-    await page.waitForSelector('[data-testid="label-dialog"]', { visible: true, timeout: 10_000 })
+    await openLabel(added)
+    await page.waitForSelector(`${LABEL_PAGE} [data-testid="company-label-no-rows"]`, { visible: true, timeout: 5_000 }).catch(() => {
+      throw new Error('the page of a label no row carries does not say so')
+    })
+    await editLabel()
     await fill(page, 'label-name', renamed)
     await pressSelector(page, press, '[data-testid="label-save"]')
     await toast(page, labels.saved)
     await dismissToasts(page)
-    await pressSelector(page, press, `[data-testid="company-label-change"][aria-label="${labels.change(berlin)}"]`)
-    await page.waitForSelector('[data-testid="label-dialog"]', { visible: true, timeout: 10_000 })
+    await says(renamed, "the label's page does not show its new name")
+    await backToLabels()
+    await labelRow(renamed)
+
+    const listed = await (await labelRow(berlin)).evaluate((row) => row.querySelector('[data-amount]')?.dataset.amount ?? '')
+    await openLabel(berlin)
+    const figure = await page.$eval(`${LABEL_PAGE} [data-testid="company-label-figure"] [data-amount]`, (element) => element.dataset.amount).catch(() => null)
+    if (figure !== listed) throw new Error(`${berlin}'s page shows ${figure} cents, its row on Labels ${listed}`)
+    const categories = await page.$$(`${LABEL_PAGE} [data-testid="company-label-category"]`)
+    if (categories.length !== 3) throw new Error(`${berlin}'s page splits its costs into ${categories.length} categories, not travel, representation and equipment`)
+    const months = await page.$$(`${LABEL_PAGE} [data-testid="company-label-month"]`)
+    if (months.length < 2) throw new Error(`${berlin}'s page splits its costs into ${months.length} months`)
+    const rows = await page.$$(`${LABEL_PAGE} [data-testid="company-label-row-open"]`)
+    if (rows.length !== 5) throw new Error(`${berlin}'s page lists ${rows.length} parts, not the five that carry it`)
+    const inNoLine = await page.$$eval(`${LABEL_PAGE} [data-testid="company-label-row-open"]`, (shown, words) => shown.filter((row) => row.textContent?.includes(words)).length, labels.page.inNoLine)
+    if (inNoLine !== 1) throw new Error(`${berlin}'s page marks ${inNoLine} parts as counting in no line, not the owner's repayment`)
+    const unlinked = await page.$$eval(`${LABEL_PAGE} [data-testid="company-label-row-open"]`, (shown) =>
+      shown.filter((row) => row.tagName !== 'A' && row.querySelector('a') === null).map((row) => row.tagName),
+    )
+    if (unlinked.length !== 1 || unlinked[0] !== 'DIV') throw new Error(`${berlin}'s page lists the cost the owner paid as ${unlinked.join(', ')}, not one row with no link inside its list item`)
+    const facts = await page.$$eval(`${LABEL_PAGE} [data-testid="company-label-details"] dt`, (terms) => terms.map((term) => term.textContent?.trim() ?? ''))
+    if (facts.length !== 2) throw new Error(`${berlin}'s details list ${facts.join(', ')}, repeating the costs its tile shows`)
+    await inspect?.("a label's page")
+    await shoot('company-label-page')
+
+    const bistro = await page.waitForFunction(
+      (selector) => [...document.querySelectorAll(selector)].find((row) => row.textContent?.includes('BISTRO HARBOUR')) ?? null,
+      { timeout: 10_000 },
+      `${LABEL_PAGE} [data-testid="company-label-row-open"]`,
+    )
+    await bistro.asElement().evaluate((element) => element.scrollIntoView({ block: 'center' }))
+    await press(bistro.asElement())
+    await page.waitForSelector('[data-testid="company-transaction-page"] [data-testid="company-transaction-details"]', { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error("a row on the label's page opened no page of the row")
+    })
+    const targets = await page.$$eval('[data-testid="company-transaction-page"] a', (links) => links.map((link) => link.getAttribute('href') ?? ''))
+    if (!targets.some((target) => target.includes('/company/label?label='))) throw new Error(`the row's page does not link its label's page: ${targets.join(', ')}`)
+    await page.goBack()
+    await page.waitForSelector(`${LABEL_PAGE} [data-testid="company-label-edit"]`, { visible: true, timeout: 10_000 })
     await delay(300)
+
+    await page.evaluate(() => {
+      window.kunaSawMissing = false
+      new MutationObserver(() => {
+        if (document.querySelector('[data-testid="details-missing"]') !== null) window.kunaSawMissing = true
+      }).observe(document.body, { childList: true, subtree: true })
+    })
+    await editLabel()
     await inspect?.('the label dialog of a label rows carry')
     await shoot('company-label-dialog-carried')
     await pressSelector(page, press, '[data-testid="label-delete"]')
     await toast(page, labels.deleted)
+    await page
+      .waitForFunction(() => window.location.hash === '#/company/sorting?tab=labels', { timeout: 10_000 })
+      .catch(() => {
+        throw new Error(`deleting a label from its page left it on ${page.url()}, not Labels`)
+      })
+    if (await page.evaluate(() => window.kunaSawMissing)) throw new Error('deleting a label from its page showed that no such label exists before the page left')
     await undoIn(page, press, words)
-    await says(berlin, 'Undo did not bring the deleted label back')
+    await labelRow(berlin).catch(() => {
+      throw new Error('Undo did not bring the deleted label back')
+    })
     await dismissToasts(page)
     await inspect?.('Labels after Undo')
     await shoot('company-labels-after-undo')
 
-    const links = await page.$$('[data-testid="company-label-open"]')
-    const named = await Promise.all(links.map((link) => link.evaluate((element) => element.textContent ?? '')))
-    const berlinRow = links[named.findIndex((text) => text.includes(berlin))]
-    if (berlinRow === undefined) throw new Error(`Labels lists no ${berlin}`)
-    await press(berlinRow)
-    await page
-      .waitForFunction(() => window.location.hash.includes('lb='), { timeout: 10_000 })
-      .catch(() => {
-        throw new Error("the label's row did not open its rows on Transactions")
-      })
-    await page.waitForSelector('[data-testid="company-row-labels"]', { visible: true, timeout: 10_000 })
-    const shown = await page.$$eval('[data-testid="company-row-labels"]', (lines) => lines.map((line) => line.textContent ?? ''))
-    if (shown.some((line) => !line.includes(berlin))) throw new Error(`Transactions filtered by ${berlin} shows rows without it: ${shown.join(' | ')}`)
-    await inspect?.('Transactions filtered by a label')
-    await shoot('company-transactions-by-label')
+    await page.evaluate(() => (window.location.hash = '#/company/label?label=00000000-0000-4000-8000-000000000000'))
+    await page.waitForSelector('[data-testid="details-missing"]', { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error('an address that names no label does not say so')
+    })
+    await shoot('company-label-page-missing')
   }
 }
 

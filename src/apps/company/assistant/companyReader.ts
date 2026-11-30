@@ -51,6 +51,7 @@ import { labelTotals } from '../labels/domain/labelTotals'
 import { ruleConditionValues } from './ruleConditionFields'
 import type { RuleConditionValues } from './ruleConditionFields'
 import { words } from './words'
+import { COMPANY_LABEL_ROUTE } from '../sorting/presentation/sortingLinks'
 import { COMPANY_TRANSACTION_ROUTE } from '../transactions/presentation/transactionsLinks'
 import { lineWithItems } from '../invoicing/domain/invoiceLines'
 import { installedPack } from '../packs/packContribution'
@@ -678,7 +679,15 @@ export function companyReader(reading: CompanyReading, pack: PackReader | null):
           rows((workbook) => workbook.recipes.map((saved) => ({ id: String(saved.id), name: saved.recipe.name, bank: saved.bank, currency: saved.currency ?? '', format: saved.recipe.file.format }))),
         currencyOf: currency,
       }),
-      readableKind({ kind: LABEL_RECORDS, about: words.reads.label, fields: LABEL_FIELDS, dated: null, rows: () => rows((workbook) => workbook.labels), currencyOf: currency }),
+      readableKind({
+        kind: LABEL_RECORDS,
+        about: words.reads.label,
+        fields: LABEL_FIELDS,
+        dated: null,
+        rows: () => rows((workbook) => workbook.labels),
+        currencyOf: currency,
+        page: COMPANY_LABEL_ROUTE,
+      }),
       readableKind({
         kind: CATEGORY_RECORDS,
         about: words.reads.category,

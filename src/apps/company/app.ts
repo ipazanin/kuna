@@ -28,6 +28,7 @@ import { words as overviewWords } from './overview/presentation/words'
 import { words as settingsWords } from './settings/presentation/words'
 import { words as transactionWords } from './transactions/presentation/words'
 import { words as sortingWords } from './sorting/presentation/words'
+import { words as labelWords } from './labels/presentation/words'
 import { COMPANY_MOVED_SCREENS } from './movedScreens'
 import { companySyncGroup } from './sync/presentation/useSync'
 import { words } from './words'
@@ -40,7 +41,7 @@ import { COMPANY_APP } from './workbook/domain/companyApp'
 import { installPackTabs } from './workbook/infrastructure/packTabs'
 import { useGoogleReturn } from './workbook/presentation/useGoogleReturn'
 import { COMPANY_TRANSACTION_ROUTE, COMPANY_TRANSACTIONS_ROUTE, REVIEW_LINK } from './transactions/presentation/transactionsLinks'
-import { COMPANY_SORTING_ROUTE } from './sorting/presentation/sortingLinks'
+import { COMPANY_LABEL_ROUTE, COMPANY_SORTING_ROUTE } from './sorting/presentation/sortingLinks'
 import { publishedMoneyWithOwner } from './transactions/application/publishedMoneyWithOwner'
 import { readSightingsThrough } from './transactions/application/spendingSightings'
 
@@ -107,6 +108,14 @@ export const companyApp: AppContribution = {
       title: transactionWords.page.transaction,
       icon: 'i-lucide-list',
       component: () => import('./transactions/presentation/TransactionScreen.vue'),
+    },
+    {
+      path: COMPANY_LABEL_ROUTE,
+      needsRecord: true,
+      under: COMPANY_SORTING_ROUTE,
+      title: labelWords.page.label,
+      icon: 'i-lucide-tag',
+      component: () => import('./labels/presentation/LabelScreen.vue'),
     },
     ...hrDooPack.screens,
     SETTINGS,

@@ -101,3 +101,8 @@ export function labelFigure(income: Money, cost: Money): LabelFigure {
   if (income === ZERO) return { counts: 'costs', amount: cost }
   return { counts: 'result', amount: subtractMoney(income, cost) }
 }
+
+/** The figure of some of a label's parts, such as one month's, counted the way the whole label leads, so its months read alike. */
+export function labelFigureAs(whole: LabelFigure, income: Money, cost: Money): LabelFigure {
+  return whole.counts === 'result' ? { counts: 'result', amount: subtractMoney(income, cost) } : { counts: 'costs', amount: cost }
+}

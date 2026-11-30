@@ -15,7 +15,7 @@ import RecordRow from '../../../../shared/ui/RecordRow.vue'
 
 /**
  * Every line of a span's breakdown, a group of categories as a group row with its children indented under it, each row opening
- * the line's entries over the span. A line with no money received, spent or saved, such as a loan's principal or a move between
+ * the line's entries over the span, or a label's page. A line with no money received, spent or saved, such as a loan's principal or a move between
  * your accounts, is left out. The column headings name the direction, so the amounts stay in ink. Label lines can overlap, so
  * they have no total. A span with no line shows no card, since the chart above says it is empty.
  */
@@ -62,7 +62,7 @@ const heading = words.analysis.breakdown.heading
         >
           <th scope="row" class="cell-wraps text-start" :class="child ? 'font-normal' : 'font-medium'">
             <span class="block" :class="{ 'ps-5': child }">
-              <DrillLink :to="linkOf(line)" :label="words.analysis.breakdown.openEntries(nameOf(line))" class="text-highlighted">{{ nameOf(line) }}</DrillLink>
+              <DrillLink :to="linkOf(line)" v-bind="grouping === 'label' ? {} : { label: words.analysis.breakdown.openEntries(nameOf(line)) }" class="text-highlighted">{{ nameOf(line) }}</DrillLink>
             </span>
           </th>
           <td class="figure hidden text-end text-muted @md:table-cell">{{ formatCount(line.rows) }}</td>

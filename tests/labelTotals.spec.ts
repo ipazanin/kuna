@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { Label } from '../src/shared/categorising/domain/labels'
 
-import { labelTotals } from '../src/apps/spending/labels/domain/labelTotals'
+import { labelEntryLines, labelSplit, labelTotals } from '../src/apps/spending/labels/domain/labelTotals'
+import { entriesAndSharedCosts } from '../src/apps/spending/sharedCosts/domain/sharedCostEntries'
 import { countedRows } from '../src/apps/spending/analytics/domain/countedRow'
 import { ITEM_RECORDS, LABEL_RECORDS } from '../src/apps/spending/workbook/domain/spendingKinds'
 import type { TransactionItem } from '../src/apps/spending/workbook/domain/transactionItem'
@@ -67,5 +68,37 @@ describe("a label's totals", () => {
 
     expect(prague.spent).toBe(euros(70))
     expect(prague.unrated).toBe(2)
+  })
+})
+
+describe("a label's page", () => {
+  const book = { sharedCosts: [], accounts: ACCOUNTS, transactions, items }
+
+  it('splits the figures labelTotals gives by month, newest first, each read as the label leads', () => {
+    const split = labelSplit(countedRows(book, RATES), CATEGORIES, PRAGUE)
+    const totals = totalsOf(RATES).find((held) => held.label.id === PRAGUE.id)!
+
+    expect(split.totals).toEqual(totals)
+    expect(split.figure).toEqual({ counts: 'costs', amount: euros(380) })
+    // October: 300 hotel + 120 dinners - 60 paid back + 10 souvenir. November: the last day's 10.
+    expect(split.months).toEqual([
+      { month: '2026-11', figure: { counts: 'costs', amount: euros(10) } },
+      { month: '2026-10', figure: { counts: 'costs', amount: euros(370) } },
+    ])
+  })
+
+  it('reads every month as a result once the label has income anywhere', () => {
+    const sold = row(OTP, '2026-11-20', 100, 'Income/Salary')
+    const withIncome = { ...book, transactions: [...transactions, sold], items: [...items, labelled(sold, FLAT)] }
+    const split = labelSplit(countedRows(withIncome, RATES), CATEGORIES, FLAT)
+
+    expect(split.figure.counts).toBe('result')
+    expect(split.months.map((month) => month.figure.counts)).toEqual(['result', 'result'])
+  })
+
+  it('lists the entries with a part that carries the label, the labelled part of a split row among them', () => {
+    const lines = labelEntryLines(entriesAndSharedCosts(book, RATES), PRAGUE.id, CATEGORIES)
+
+    expect(lines.map((line) => (line.kind === 'entry' ? line.row.transaction.id : null))).toEqual([lastDay.id, shop.id, paidBack.id, dinners.id, hotel.id, toRevolut.id])
   })
 })

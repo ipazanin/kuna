@@ -7,8 +7,9 @@ import { words as accountWords } from '../accounts/presentation/words'
 import { PERSON_PAYEES_KEY, SETTING_DEFINITIONS } from '../settings/domain/settings'
 import { words as settingsWords } from '../settings/presentation/words'
 import { decodePeriod } from '../filters/domain/filterQuery'
-import { COMPANY_SORTING_ROUTE, LABELS_LINK, RULES_LINK } from '../sorting/presentation/sortingLinks'
+import { COMPANY_LABEL_ROUTE, COMPANY_SORTING_ROUTE, LABELS_LINK, RULES_LINK } from '../sorting/presentation/sortingLinks'
 import { words as sortingWords } from '../sorting/presentation/words'
+import { words as labelWords } from '../labels/presentation/words'
 import { COMPANY_TRANSACTION_ROUTE, REVIEW_LINK } from '../transactions/presentation/transactionsLinks'
 import { words as transactionWords } from '../transactions/presentation/words'
 import * as coreKinds from '../workbook/domain/coreKinds'
@@ -74,6 +75,7 @@ const PLACES: readonly AssistantPlace[] = [
   { route: '/company/analysis?tab=compare', title: analysisWords.tabs.compare, params: LEDGER_FILTERS },
   { route: COMPANY_SORTING_ROUTE, title: sortingWords.title },
   { route: LABELS_LINK, title: sortingWords.tabs.labels },
+  { route: COMPANY_LABEL_ROUTE, title: labelWords.page.label, params: { label: { kind: coreKinds.LABEL_RECORDS.name } } },
   {
     route: RULES_LINK,
     title: sortingWords.tabs.rules,

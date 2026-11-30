@@ -84,6 +84,23 @@ export const companyScreens = [
     cards: false,
   },
   {
+    name: 'company-label',
+    hash: '#/company/label?label=00000000-0000-4000-8000-000900000001',
+    title: 'Berlin conference',
+    charts: 0,
+    shows: ['All labels', 'Costs by category', 'Costs by month', 'AIRLINE EXAMPLE', 'Counts in no line'],
+    cards: false,
+  },
+  {
+    name: 'company-label-croatian',
+    query: 'lang=hr',
+    hash: '#/company/label?label=00000000-0000-4000-8000-000900000001',
+    title: 'Berlin conference',
+    charts: 0,
+    shows: ['Sve oznake', 'Troškovi po kategorijama', 'Troškovi po mjesecima', 'AIRLINE EXAMPLE', 'Ne ulazi ni u jedan redak'],
+    cards: false,
+  },
+  {
     name: 'company-labels-before-items',
     query: 'fake=no-row-ids',
     hash: '#/company/sorting?tab=labels',

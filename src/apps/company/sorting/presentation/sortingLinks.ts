@@ -17,6 +17,9 @@ export const CATEGORIES_LINK = COMPANY_SORTING_ROUTE
 /** The Labels tab of Sorting. */
 export const LABELS_LINK = `${COMPANY_SORTING_ROUTE}?tab=${SORTING_TABS.labels}` as const
 
+/** One label's page, named by its bare id in `?label=`. */
+export const COMPANY_LABEL_ROUTE = '/company/label'
+
 /** The Rules tab of Sorting. */
 export const RULES_LINK = `${COMPANY_SORTING_ROUTE}?tab=${SORTING_TABS.rules}` as const
 
@@ -33,6 +36,17 @@ export function rulesIntoCategoryLink(slug: string): RouteLocationRaw {
 /** The Rules tab showing only the rules that put the label on, named by its bare id in `?label=`. */
 export function rulesOfLabelLink(label: Pick<Label, 'id'>): RouteLocationRaw {
   return { path: COMPANY_SORTING_ROUTE, query: { tab: SORTING_TABS.rules, label: keyOfRecordId(LABEL_RECORDS, label.id) } }
+}
+
+/** A label's page, which names the label by its bare id in `?label=`. */
+export function labelLink(label: Pick<Label, 'id'>): RouteLocationRaw {
+  return { path: COMPANY_LABEL_ROUTE, query: { label: keyOfRecordId(LABEL_RECORDS, label.id) } }
+}
+
+/** The label a page's `?label=` names, or null when the books hold none by that id. */
+export function labelNamed(labels: readonly Label[], key: unknown): Label | null {
+  const id = labelIdNamed(key)
+  return id === null ? null : (labels.find((label) => label.id === id) ?? null)
 }
 
 /** The label id a page's `?label=` names, or null. */

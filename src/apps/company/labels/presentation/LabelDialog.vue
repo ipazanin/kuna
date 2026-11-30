@@ -19,6 +19,8 @@ const props = defineProps<{
   label: Label | null
 }>()
 
+const emit = defineEmits<{ deleted: [] }>()
+
 const store = useWorkbook()
 const writes = useRecordWrites(store)
 
@@ -43,7 +45,9 @@ async function remove(): Promise<void> {
   const label = props.label
   const records = store.state.records
   if (label === null || records === null) return
-  if (await writes.write(words.deleted, (unit) => deleteLabel(unit, records, label), { key: 'delete', failedTitle: words.notDeleted })) open.value = false
+  if (!(await writes.write(words.deleted, (unit) => deleteLabel(unit, records, label), { key: 'delete', failedTitle: words.notDeleted }))) return
+  open.value = false
+  emit('deleted')
 }
 </script>
 

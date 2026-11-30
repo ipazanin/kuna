@@ -676,8 +676,11 @@ export async function spendingFoodLimitFlow(page, { press, shoot, inspect }) {
 }
 
 /**
- * On the sample Spending file's Labels: a label added, renamed and deleted with Undo, then the trip's row opening its entries of
- * every month on Entries, filtered by the label.
+ * On the sample Spending file's Labels: a blank or taken name is refused, a label is added and its row opens its own page, which
+ * says nothing carries it yet, and Edit there renames it. The trip's row opens its page with the figure its row shows and its
+ * four entries, which leave the page's own label off their rows, and an entry there opens its page, whose label links back to the trip's page. New flat's page splits
+ * what it spent by month. Delete from the trip's page leaves for Labels with no not-found state between, and Undo brings it
+ * back. An address that names no label says so, and Analysis grouped by label opens the trip's page from its row.
  */
 export function spendingLabelsFlowIn(language) {
   const words = SCREEN_WORDS[language]
@@ -685,6 +688,8 @@ export function spendingLabelsFlowIn(language) {
   const added = language === 'en' ? 'Summer house' : 'Vikendica'
   const renamed = language === 'en' ? 'Summer cottage' : 'Kuća za odmor'
   const trip = language === 'en' ? 'Boston trip' : 'Put u Boston'
+  const flat = language === 'en' ? 'New flat' : 'Novi stan'
+  const LABEL_PAGE = '[data-testid="spending-label-page"]'
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     const says = async (wanted, problem) => {
@@ -694,6 +699,37 @@ export function spendingLabelsFlowIn(language) {
           throw new Error(problem)
         })
     }
+    const labelRow = async (name) => {
+      await page.waitForSelector('[data-testid="spending-labels"]', { visible: true, timeout: 10_000 })
+      const rows = await page.$$('[data-testid="spending-label-open"]')
+      const named = await Promise.all(rows.map((row) => row.evaluate((element) => element.textContent ?? '')))
+      const row = rows[named.findIndex((text) => text.includes(name))]
+      if (row === undefined) throw new Error(`Labels lists no ${name}`)
+      return row
+    }
+    const openLabel = async (name) => {
+      await press(await labelRow(name))
+      await page.waitForSelector(`${LABEL_PAGE} [data-testid="spending-label-edit"]`, { visible: true, timeout: 10_000 }).catch(() => {
+        throw new Error(`the row of ${name} opened no page of the label`)
+      })
+      if (!page.url().includes('#/spending/label?label=')) throw new Error(`the row of ${name} opened ${page.url()}, not the label's page`)
+      await says(name, `the page of ${name} does not name it`)
+      await delay(300)
+    }
+    const editLabel = async () => {
+      await pressSelector(page, press, `${LABEL_PAGE} [data-testid="spending-label-edit"]`)
+      await page.waitForSelector('[data-testid="label-dialog"]', { visible: true, timeout: 10_000 })
+      await delay(300)
+    }
+    const backToLabels = async () => {
+      await pressSelector(page, press, `${LABEL_PAGE} [data-testid="details-back"]`)
+      await page
+        .waitForFunction(() => window.location.hash === '#/spending/sorting?tab=labels', { timeout: 10_000 })
+        .catch(() => {
+          throw new Error("All labels on a label's page did not lead to the Labels tab")
+        })
+    }
+
     await page.waitForSelector('[data-testid="spending-labels"]', { visible: true, timeout: 10_000 })
     await pressSelector(page, press, '[data-testid="spending-label-add"]')
     await page.waitForSelector('[data-testid="label-dialog"]', { visible: true, timeout: 10_000 })
@@ -709,37 +745,88 @@ export function spendingLabelsFlowIn(language) {
     await pressSelector(page, press, '[data-testid="label-save"]')
     await toast(page, labels.added)
     await dismissToasts(page)
-    await pressSelector(page, press, `[data-testid="spending-label-change"][aria-label="${labels.change(added)}"]`)
-    await page.waitForSelector('[data-testid="label-dialog"]', { visible: true, timeout: 10_000 })
+    await openLabel(added)
+    await page.waitForSelector(`${LABEL_PAGE} [data-testid="spending-label-no-entries"]`, { visible: true, timeout: 5_000 }).catch(() => {
+      throw new Error('the page of a label nothing carries does not say so')
+    })
+    await editLabel()
     await fill(page, 'label-name', renamed)
     await pressSelector(page, press, '[data-testid="label-save"]')
     await toast(page, labels.saved)
     await dismissToasts(page)
-    await pressSelector(page, press, `[data-testid="spending-label-change"][aria-label="${labels.change(renamed)}"]`)
-    await page.waitForSelector('[data-testid="label-dialog"]', { visible: true, timeout: 10_000 })
+    await says(renamed, "the label's page does not show its new name")
+    await backToLabels()
+    await labelRow(renamed)
+
+    const listed = await (await labelRow(trip)).evaluate((row) => row.querySelector('[data-amount]')?.dataset.amount ?? '')
+    await openLabel(trip)
+    const figure = await page.$eval(`${LABEL_PAGE} [data-testid="spending-label-figure"] [data-amount]`, (element) => element.dataset.amount).catch(() => null)
+    if (figure !== listed) throw new Error(`${trip}'s page shows ${figure} cents, its row on Labels ${listed}`)
+    const entries = await page.$$(`${LABEL_PAGE} [data-testid="spending-label-entries"] [data-testid="spending-row"]`)
+    if (entries.length !== 4) throw new Error(`${trip}'s page lists ${entries.length} entries, not the four that carry it`)
+    const named = await page.$$eval(`${LABEL_PAGE} [data-testid="spending-label-entries"] [data-testid="spending-row-labels"]`, (lines) => lines.map((line) => line.textContent ?? ''))
+    if (named.some((line) => line.includes(trip))) throw new Error(`${trip}'s entries each repeat the page's own label: ${named.join(' | ')}`)
+    await inspect?.("a label's page")
+    await shoot('spending-label-page')
+
+    const bistro = await page.waitForFunction(
+      (selector) => [...document.querySelectorAll(selector)].find((row) => row.textContent?.includes('Harbour bistro')) ?? null,
+      { timeout: 10_000 },
+      `${LABEL_PAGE} [data-testid="spending-row"]`,
+    )
+    await bistro.asElement().evaluate((element) => element.scrollIntoView({ block: 'center' }))
+    await press(bistro.asElement())
+    await page.waitForSelector('[data-testid="spending-entry-page"] [data-testid="spending-entry-edit"]', { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error("an entry on the label's page opened no page of the entry")
+    })
+    const targets = await page.$$eval('[data-testid="spending-entry-page"] [data-testid="fact-link"]', (links) => links.map((link) => link.getAttribute('href') ?? ''))
+    if (!targets.some((target) => target.includes('/spending/label?label='))) throw new Error(`the entry's page does not link its label's page: ${targets.join(', ')}`)
+    await page.goBack()
+    await page.waitForSelector(`${LABEL_PAGE} [data-testid="spending-label-edit"]`, { visible: true, timeout: 10_000 })
+    await delay(300)
+
+    await page.evaluate(() => {
+      window.kunaSawMissing = false
+      new MutationObserver(() => {
+        if (document.querySelector('[data-testid="details-missing"]') !== null) window.kunaSawMissing = true
+      }).observe(document.body, { childList: true, subtree: true })
+    })
+    await editLabel()
     await pressSelector(page, press, '[data-testid="label-delete"]')
     await toast(page, labels.deleted)
+    await page
+      .waitForFunction(() => window.location.hash === '#/spending/sorting?tab=labels', { timeout: 10_000 })
+      .catch(() => {
+        throw new Error(`deleting a label from its page left it on ${page.url()}, not Labels`)
+      })
+    if (await page.evaluate(() => window.kunaSawMissing)) throw new Error('deleting a label from its page showed that no such label exists before the page left')
     await undoIn(page, press, words)
-    await says(renamed, 'Undo did not bring the deleted label back')
+    await labelRow(trip).catch(() => {
+      throw new Error('Undo did not bring the deleted label back')
+    })
     await dismissToasts(page)
     await inspect?.('Labels after Undo')
     await shoot('spending-labels-after-undo')
 
-    const links = await page.$$('[data-testid="spending-label-open"]')
-    const named = await Promise.all(links.map((link) => link.evaluate((element) => element.textContent ?? '')))
-    const tripRow = links[named.findIndex((text) => text.includes(trip))]
-    if (tripRow === undefined) throw new Error(`Labels lists no ${trip}`)
-    await press(tripRow)
-    await page
-      .waitForFunction(() => window.location.hash.includes('label=') && window.location.hash.includes('month=all'), { timeout: 10_000 })
+    await openLabel(flat)
+    const months = await page.$$(`${LABEL_PAGE} [data-testid="spending-label-months"] [data-testid="spending-label-month"]`)
+    if (months.length < 2) throw new Error(`${flat}'s page splits what it spent into ${months.length} months, not the three its entries fall in`)
+    await shoot('spending-label-page-months')
+
+    await page.evaluate(() => (window.location.hash = '#/spending/label?label=00000000-0000-4000-8000-000000000000'))
+    await page.waitForSelector('[data-testid="details-missing"]', { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error('an address that names no label does not say so')
+    })
+    await shoot('spending-label-page-missing')
+
+    await page.evaluate(() => (window.location.hash = '#/spending/analysis?grouping=label&period=l12'))
+    const tripLine = await page
+      .waitForFunction((wanted) => [...document.querySelectorAll('[data-testid="spending-analysis-row"] a')].find((link) => link.textContent?.includes(wanted)) ?? null, { timeout: 10_000 }, trip)
       .catch(() => {
-        throw new Error("the label's row did not open its entries of every month")
+        throw new Error(`Analysis grouped by label lists no ${trip}`)
       })
-    await page.waitForSelector('[data-testid="spending-row-labels"]', { visible: true, timeout: 10_000 })
-    const shown = await page.$$eval('[data-testid="spending-row-labels"]', (lines) => lines.map((line) => line.textContent ?? ''))
-    if (shown.some((line) => !line.includes(trip))) throw new Error(`Entries filtered by ${trip} shows rows without it: ${shown.join(' | ')}`)
-    await inspect?.('Entries filtered by a label')
-    await shoot('spending-entries-by-label')
+    const target = await tripLine.asElement().evaluate((link) => link.getAttribute('href') ?? '')
+    if (!target.includes('/spending/label?label=')) throw new Error(`${trip}'s row on Analysis opens ${target}, not the label's page`)
   }
 }
 

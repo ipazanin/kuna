@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Label } from '../src/shared/categorising/domain/labels'
 
-import { ALL_MONTHS, entriesLink, entriesSpanNamed, labelLink, transactionsLink } from '../src/apps/spending/overview/presentation/spendingLinks'
+import { entriesLink, entriesSpanNamed, labelLink, transactionsLink } from '../src/apps/spending/overview/presentation/spendingLinks'
 import { ACCOUNT_RECORDS, LABEL_RECORDS } from '../src/apps/spending/workbook/domain/spendingKinds'
 import { keyOfRecordId, recordIdOf } from '../src/shared/storage/domain/recordId'
 import { civil, month } from './fixtures/ledger'
@@ -19,7 +19,10 @@ describe('a link to Entries over a span', () => {
   it('leaves this month out of the address, and builds the older links the same way', () => {
     expect(entriesLink(null, { payee: 'landlord' })).toEqual({ path: '/spending/transactions', query: { payee: 'landlord' } })
     expect(transactionsLink(month('2026-10'), category('Food'))).toEqual(entriesLink(month('2026-10'), { category: category('Food') }))
-    expect(labelLink(TRIP)).toEqual(entriesLink(ALL_MONTHS, { label: TRIP }))
+  })
+
+  it("opens a label's own page, which names it by its bare UUID, rather than its entries", () => {
+    expect(labelLink(TRIP)).toEqual({ path: '/spending/label', query: { label: 'trip' } })
   })
 
   it('reads a span back only when both ends are days in order', () => {

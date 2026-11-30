@@ -1,5 +1,4 @@
 import { computed, reactive } from 'vue'
-import { labelsOf } from '../../../../shared/categorising/domain/labels'
 import { useRoute, useRouter } from 'vue-router'
 
 import { filterCategoryChoices } from './categoryChoices'
@@ -8,6 +7,7 @@ import { countedRowOf } from '../../analytics/domain/countedRow'
 import { categoriesOfRow } from '../../categories/domain/rowSide'
 import { holdsPartOf } from '../../events/domain/eventMembership'
 import { eventsNewestFirst } from '../../events/domain/events'
+import { holdsLabel } from '../../labels/domain/labelTotals'
 import { dayRangeLabel } from '../../../../shared/calendar/dayLabel'
 import { ALL_MONTHS, LAST_12_MONTHS, accountNamed, categoryIdNamed, entriesMonthsNamed, entriesSpanNamed, eventNamed, labelNamed } from '../../overview/presentation/spendingLinks'
 import type { EntriesMonths } from '../../overview/presentation/spendingLinks'
@@ -181,13 +181,14 @@ export function useEntryFilters(book: () => SpendingBook | null) {
     })),
   ])
 
-  /** Whether a row shows under the filters: a group of categories takes its children, and an event or a payee any row with a part in it or under them. */
+  /** Whether a row shows under the filters: a group of categories takes its children, and a label, an event or a payee any row with a part that carries it, in it or under them. */
   const shows = computed(() => {
     const shown = inMonths.value
     const onAccount = pickedAccount.value
     const picked = pickedCategory.value
     const under = picked === null ? null : new Set(categories.value.filter((candidate) => candidate.id === picked.id || candidate.parent === picked.id).map((candidate) => candidate.id))
     const carried = pickedLabel.value
+    const carries = carried === null ? null : holdsLabel(carried.id, categories.value)
     const during = pickedEvent.value
     const inEvent = during === null ? null : holdsPartOf(events.value, during.id, categories.value)
     const paid = pickedPayee.value
@@ -196,7 +197,7 @@ export function useEntryFilters(book: () => SpendingBook | null) {
       shown(row.transaction.date) &&
       (onAccount === null || row.transaction.account === onAccount.id) &&
       (under === null || categoriesOfRow(row).some((id) => under.has(id))) &&
-      (carried === null || labelsOf(row.items).includes(carried.id)) &&
+      (carries === null || carries(countedRowOf(row))) &&
       (inEvent === null || inEvent(countedRowOf(row))) &&
       (paid === null || countsUnderPayee(countedRowOf(row), paid.key, directory))
   })
@@ -211,6 +212,7 @@ export function useEntryFilters(book: () => SpendingBook | null) {
     const picked = pickedCategory.value
     const under = picked === null ? null : new Set(categories.value.filter((candidate) => candidate.id === picked.id || candidate.parent === picked.id).map((candidate) => candidate.id))
     const carried = pickedLabel.value
+    const carries = carried === null ? null : holdsLabel(carried.id, categories.value)
     const during = pickedEvent.value
     const inEvent = during === null ? null : holdsPartOf(events.value, during.id, categories.value)
     const paid = pickedPayee.value
@@ -219,7 +221,7 @@ export function useEntryFilters(book: () => SpendingBook | null) {
       shown(sharedCost.day) &&
       (onAccount === null || members.some(({ row }) => row.transaction.account === onAccount.id)) &&
       (under === null || under.has(sharedCost.category) || picked?.kind === 'shared-cost') &&
-      (carried === null || sharedCost.labels.includes(carried.id)) &&
+      (carries === null || carries(counted)) &&
       (inEvent === null || inEvent(counted)) &&
       (paid === null || countsUnderPayee(counted, paid.key, directory))
   })

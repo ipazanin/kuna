@@ -15,7 +15,6 @@ import { useSpendingBooks } from '../../workbook/application/spendingStore'
 import { isBeforeItems } from '../../workbook/domain/beforeItems'
 import { dayLabel } from '../../../../shared/calendar/dayLabel'
 import { labelFigure } from '../../../../shared/categorising/domain/labels'
-import type { Label } from '../../../../shared/categorising/domain/labels'
 import { useRates } from '../../../../shared/rates/application/pageRates'
 import { everydayRates } from '../../../../shared/rates/domain/ratesState'
 import { plural } from '../../../../shared/text/translation'
@@ -27,7 +26,7 @@ import MoneyText from '../../../../shared/ui/MoneyText.vue'
 
 /**
  * Every label with one figure: what it spent, in ink, or its result, income less spending, once it has income. A label no entry
- * carries comes first, then the newest. Each opens its entries of every month on Entries, which split the figure by group.
+ * carries comes first, then the newest. Each opens its own page, where it is edited, and its rule count opens its rules.
  */
 const { state } = useSpendingBooks()
 const rates = useRates()
@@ -46,13 +45,7 @@ const lines = computed(() => {
   }))
 })
 
-const editing = ref<Label | null>(null)
-const dialogOpen = ref(false)
-
-function openDialog(label: Label | null): void {
-  editing.value = label
-  dialogOpen.value = true
-}
+const adding = ref(false)
 </script>
 
 <template>
@@ -65,36 +58,25 @@ function openDialog(label: Label | null): void {
       data-testid="spending-labels-empty"
     >
       <template #actions>
-        <UButton :label="words.add" icon="i-lucide-plus" data-testid="spending-label-add" @click="openDialog(null)" />
+        <UButton :label="words.add" icon="i-lucide-plus" data-testid="spending-label-add" @click="adding = true" />
       </template>
     </EmptyState>
     <AppCard v-else :title="words.title" :subtitle="waiting ? rateWords.loading : words.subtitle" data-testid="spending-labels">
       <template #actions>
-        <UButton :label="words.add" icon="i-lucide-plus" color="neutral" variant="outline" size="sm" data-testid="spending-label-add" @click="openDialog(null)" />
+        <UButton :label="words.add" icon="i-lucide-plus" color="neutral" variant="outline" size="sm" data-testid="spending-label-add" @click="adding = true" />
       </template>
       <ul class="near-figures flex flex-col py-2">
         <li v-for="line in lines" :key="line.totals.label.id" class="flex flex-col border-t border-default first:border-t-0" data-testid="spending-label-row">
-          <div class="flex items-start">
-            <ListRow :to="labelLink(line.totals.label)" :title="line.totals.label.name" :caption="line.caption" class="min-w-0 flex-1" data-testid="spending-label-open">
-              <template v-if="line.totals.rows > 0" #amount>
-                <MoneyText v-if="line.figure.counts === 'result'" :cents="line.figure.amount" tone="outcome" />
-                <MoneyText v-else :cents="line.figure.amount" />
-              </template>
-            </ListRow>
-            <UButton
-              icon="i-lucide-pencil"
-              color="neutral"
-              variant="ghost"
-              :aria-label="words.change(line.totals.label.name)"
-              class="me-2 mt-2 shrink-0 sm:me-3"
-              data-testid="spending-label-change"
-              @click="openDialog(line.totals.label)"
-            />
-          </div>
+          <ListRow :to="labelLink(line.totals.label)" :title="line.totals.label.name" :caption="line.caption" data-testid="spending-label-open">
+            <template v-if="line.totals.rows > 0" #amount>
+              <MoneyText v-if="line.figure.counts === 'result'" :cents="line.figure.amount" tone="outcome" :data-amount="line.figure.amount" />
+              <MoneyText v-else :cents="line.figure.amount" :data-amount="line.figure.amount" />
+            </template>
+          </ListRow>
           <CountLink v-bind="rulesCountLink(rulesOn.get(line.totals.label.id) ?? 0, line.totals.label.name)" :to="rulesOfLabelLink(line.totals.label)" class="-mt-3 mb-2 ms-4 self-start sm:ms-5" />
         </li>
       </ul>
     </AppCard>
-    <LabelDialog v-model:open="dialogOpen" :label="editing" />
+    <LabelDialog v-model:open="adding" :label="null" />
   </div>
 </template>

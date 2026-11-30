@@ -1,6 +1,5 @@
 import type { RouteLocationRaw } from 'vue-router'
 
-import type { Label } from '../../../../shared/categorising/domain/labels'
 import { keyOfRecordId, recordIdOf } from '../../../../shared/storage/domain/recordId'
 import { encodeFilters } from '../../filters/domain/filterQuery'
 import { DEFAULT_FILTERS } from '../../filters/domain/filterState'
@@ -32,11 +31,6 @@ export function categoryLink(slug: string): RouteLocationRaw {
 
 function everyMonthLink(narrowing: Partial<FilterState>): RouteLocationRaw {
   return { path: COMPANY_TRANSACTIONS_ROUTE, query: encodeFilters({ ...DEFAULT_FILTERS, ...narrowing, period: { preset: 'all' } }, { explicitPeriod: true }) }
-}
-
-/** Every row of every month that carries the label, since a label spans any months and Company opens on the last twelve. */
-export function labelLink(label: Pick<Label, 'id'>): RouteLocationRaw {
-  return everyMonthLink({ labels: [label.id] })
 }
 
 /** The page of the bank row a listed row or part belongs to, since every part keeps its row's id. */

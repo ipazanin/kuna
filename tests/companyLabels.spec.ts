@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { LABEL_WRITES, addLabel, deleteLabel, labelPackRecords, labelRows, relabelItem, renameLabel } from '../src/apps/company/labels/application/labelWrites'
 import { newLabel } from '../src/apps/company/labels/domain/labels'
-import { labelTotals } from '../src/apps/company/labels/domain/labelTotals'
+import { labelSplit, labelTotals } from '../src/apps/company/labels/domain/labelTotals'
 import { labelFigure } from '../src/shared/categorising/domain/labels'
 import { bucketTotals } from '../src/apps/company/workbook/domain/bucketTotals'
 import { DEFAULT_FILTERS } from '../src/apps/company/filters/domain/filterState'
@@ -69,6 +69,24 @@ describe('Company labels as the books read them', () => {
     expect(conference).toMatchObject({ label: { name: 'Berlin conference' }, parts: 5, latest: '2026-10-05' })
     expect(conference!.profitAndLoss.operating).toBe(euros(669.49))
     expect(conference!.profitAndLoss.income).toBe(0)
+  })
+
+  it("splits a label's figures by category and month, adding up to what labelTotals gives it, and lists what carries it", async () => {
+    const { store, conference } = await itemsBooks()
+    const workbook = store.state.workbook!
+    const ledger = countedLedger(workbook, DEFAULT_FILTERS, installedPack().vatOnPrivateShare)!
+    const totals = labelTotals(ledger.workbook.transactions, ledger.workbook.ownerAdvances, workbook.itemLabels, workbook.labels).find((held) => held.label.id === conference.id)!
+    const split = labelSplit(ledger.workbook.transactions, ledger.workbook.ownerAdvances, workbook.itemLabels, conference, ledger.window)
+
+    expect(split.totals).toEqual(totals)
+    expect(split.figure).toEqual({ counts: 'costs', amount: euros(669.49) })
+    expect(split.categories.reduce((sum, category) => sum + category.amount.amount, 0)).toBe(euros(669.49))
+    expect(split.months.reduce((sum, month) => sum + month.figure.amount, 0)).toBe(euros(669.49))
+    expect(split.months.map((month) => month.month)).toEqual([...split.months.map((month) => month.month)].sort().reverse())
+    // October holds only the owner's repayment part, which profit and loss counts nowhere, so it is no month of the split.
+    expect(split.months.map((month) => month.month)).not.toContain('2026-10')
+    // Four parts of bank rows, the owner's repayment among them, and the train tickets the owner paid privately.
+    expect([split.carriers.rows.length, split.carriers.advances.length]).toEqual([4, 1])
   })
 })
 

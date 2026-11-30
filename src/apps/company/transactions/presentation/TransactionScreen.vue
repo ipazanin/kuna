@@ -7,7 +7,7 @@ import ChangeCategoryDialog from './ChangeCategoryDialog.vue'
 import SeenInSpending from './SeenInSpending.vue'
 import SplitDialog from './SplitDialog.vue'
 import { transactionFacts } from './transactionFacts'
-import { COMPANY_TRANSACTIONS_ROUTE, categoryLink, labelLink, transactionNamed } from './transactionsLinks'
+import { COMPANY_TRANSACTIONS_ROUTE, categoryLink, transactionNamed } from './transactionsLinks'
 import { words } from './words'
 import { isLinkedElsewhere, linkedElsewhere } from '../application/spendingSightings'
 import { useFilteredLedger } from '../application/useFilteredLedger'
@@ -18,6 +18,7 @@ import { shownShareTarget } from '../domain/ownerShareChange'
 import type { ShareTarget } from '../../owner-share/domain/ownerShare'
 import { ownerPartOrigin } from '../../owner-share/domain/ownerParts'
 import OwnerShareDialog from '../../owner-share/presentation/OwnerShareDialog.vue'
+import { labelLink } from '../../sorting/presentation/sortingLinks'
 import { useDisplayNames } from '../../workbook/application/useDisplayNames'
 import { useWorkbook } from '../../workbook/application/workbookStore'
 import { needsReview } from '../../workbook/domain/needsReview'
@@ -118,7 +119,7 @@ function partCaption(part: ListedRow): string {
   return [note, origin ?? ''].filter((said) => said !== '').join(' · ')
 }
 
-/** The labels a part carries, each opening its rows. */
+/** The labels a part carries, each opening its page. */
 function partLabels(part: ListedRow): readonly Label[] {
   const workbook = state.workbook
   if (workbook === null || part.kind !== 'bank') return []

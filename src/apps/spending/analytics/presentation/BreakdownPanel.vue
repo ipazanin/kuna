@@ -10,7 +10,7 @@ import { BREAKDOWN_PRESETS, breakdownPeriodOf } from '../domain/breakdownPeriod'
 import type { SpendingFigures } from '../domain/spendingFigures'
 import type { BreakdownLine, Grouping } from '../domain/spanBreakdown'
 import { categoryColours } from '../../categories/presentation/categoryColours'
-import { entriesLink } from '../../overview/presentation/spendingLinks'
+import { entriesLink, labelLink } from '../../overview/presentation/spendingLinks'
 import type { EntriesGroup } from '../../overview/presentation/spendingLinks'
 import { unratedNote } from '../../rates/presentation/unratedNote'
 import { words as rateWords } from '../../rates/presentation/words'
@@ -106,6 +106,12 @@ function linkOf(line: BreakdownLine): RouteLocationRaw | null {
   return group === null ? null : entriesLink(range.value, group)
 }
 
+/** A table row opens a label's page, since a label is a record of its own, and every other group's entries over the span. */
+function rowLink(line: BreakdownLine): RouteLocationRaw | null {
+  const group = groupOf(line)
+  return group !== null && 'label' in group ? labelLink(group.label) : linkOf(line)
+}
+
 function barLink(selection: ChartPointSelection): RouteLocationRaw | null {
   const line = chart.value.lineAt(selection.dataIndex)
   return line === null ? null : linkOf(line)
@@ -141,6 +147,6 @@ const subtitle = computed(() => (props.waiting ? rateWords.loading : (unratedNot
       data-testid="spending-analysis-chart"
       @select="openBar"
     />
-    <BreakdownTable :breakdown="breakdown" :grouping="grouping" :link-of="linkOf" :subtitle="subtitle" />
+    <BreakdownTable :breakdown="breakdown" :grouping="grouping" :link-of="rowLink" :subtitle="subtitle" />
   </div>
 </template>
