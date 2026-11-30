@@ -79,6 +79,11 @@ export function linkLineOf(link: RowLink, targets: AppTargets<ShownTarget>, sour
   return { text: read.state === 'there' ? targetLineOf(read.target, row) : linkText(read, source), ...LOOKS[read.state], to: read.state === 'there' ? read.target.to : null, source }
 }
 
+/** The words of the button that opens a link's record in its app, such as Open in Loans. */
+export function linkOpenLabel(source: TargetSource): string {
+  return source === 'company' ? words.company.open : source === 'investments' ? words.investments.open : source === 'assets' ? words.assets.open : words.open
+}
+
 /** The tone of a link's line by its look: muted while Loans waits, a warning while its record is missing. */
 export const LINK_TONE: Readonly<Record<LinkLook, 'muted' | 'warning' | undefined>> = { there: undefined, waiting: 'muted', missing: 'warning' }
 

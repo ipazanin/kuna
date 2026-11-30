@@ -68,7 +68,7 @@ defineProps<{
   takesReceipt: (entry: Transaction) => boolean
 }>()
 
-const emit = defineEmits<{ receipt: [entry: AskedElement]; open: [entry: Transaction] }>()
+const emit = defineEmits<{ receipt: [entry: AskedElement] }>()
 
 const book = computed(() => store.state.workbook)
 const held = useHeldRows()
@@ -363,8 +363,8 @@ async function pair({ row, maybeTransfer }: WaitingRow): Promise<void> {
         </div>
       </AppCard>
     </template>
-    <CompanyPaymentsCard v-if="company.past.length > 0" :offers="company.past" @open="emit('open', $event)" />
-    <InstalmentsCard v-for="card in instalments.past" :key="card.loan" :card="card" @open="emit('open', $event)" />
+    <CompanyPaymentsCard v-if="company.past.length > 0" :offers="company.past" />
+    <InstalmentsCard v-for="card in instalments.past" :key="card.loan" :card="card" />
     <ExtraPaymentsCard v-if="instalments.extraPayments.length > 0" :offers="instalments.extraPayments" />
     <TransfersCard v-if="queue.pairs.length > 0 || queue.loneLegs.length > 0" :pairs="queue.pairs" :lone-legs="queue.loneLegs" />
     <WaitingReceiptsCard v-if="receipts.length > 0 && !receiptsAsk" ref="receiptsBelow" :waiting="receipts" />

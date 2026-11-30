@@ -26,8 +26,18 @@ export function euroRows(book: Pick<SpendingBook, 'accounts' | 'transactions' | 
   const itemsOf = rowItemsOf(book)
   return book.transactions.flatMap((transaction) => {
     const account = accounts.get(transaction.account)
-    return account === undefined ? [] : [{ transaction, account, euros: eurosOfAccountMoney(transaction.amount, account.currency, transaction.date, rates), items: itemsOf(transaction) }]
+    return account === undefined ? [] : [euroRowOn(transaction, account, itemsOf(transaction), rates)]
   })
+}
+
+/** One entry of the book in euros at the rate of its day, or null when the book holds no account of it. */
+export function euroRowOf(book: Pick<SpendingBook, 'accounts' | 'items'>, transaction: Transaction, rates: RateBook): EuroRow | null {
+  const account = book.accounts.find((held) => held.id === transaction.account)
+  return account === undefined ? null : euroRowOn(transaction, account, rowItemsOf(book)(transaction), rates)
+}
+
+function euroRowOn(transaction: Transaction, account: Account, items: readonly TransactionItem[], rates: RateBook): EuroRow {
+  return { transaction, account, euros: eurosOfAccountMoney(transaction.amount, account.currency, transaction.date, rates), items }
 }
 
 /** Every entry of the book in euros, newest first: by day, and the last added first within a day, since the book keeps its entries by day in the order they were added. */

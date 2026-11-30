@@ -28,7 +28,7 @@ import { assetUseOf, filedAsBought, isPayLink, linkStateOf, paidLoansIn, sameRec
 import type { AppTargets, LinkTarget, TargetSource } from '../links/domain/linkTarget'
 import { receiptMatches } from '../receipts/domain/receiptMatch'
 import { waitsForBank } from '../receipts/domain/waitingReceipts'
-import { SPENDING_ACCOUNT_ROUTE } from '../overview/presentation/spendingLinks'
+import { SPENDING_ACCOUNT_ROUTE, SPENDING_ENTRY_ROUTE } from '../overview/presentation/spendingLinks'
 import { bankLinkOffered } from '../workbook/domain/account'
 import { periodsText } from '../../../shared/app/accountSource'
 import type { Account } from '../workbook/domain/account'
@@ -778,6 +778,7 @@ export function spendingReader(reading: SpendingReading): AppReader {
         dated: 'date',
         rows: () => rows((book) => book.transactions),
         currencyOf: (row) => accountCurrency(row.account),
+        page: SPENDING_ENTRY_ROUTE,
         payCheck: () => {
           const book = reading.book()
           const isPay = payCheck()

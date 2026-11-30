@@ -1,4 +1,4 @@
-import { isBankSyncKey, isTranscribedKey } from '../../statements/domain/statementRows'
+import { isBankSyncKey, isTranscribedKey, rowSource } from '../../statements/domain/statementRows'
 import { takesRowOn } from '../../../../shared/app/accountSource'
 import type { RowOrigin } from '../../../../shared/app/accountSource'
 import { takesRowsByHand } from '../../workbook/domain/account'
@@ -17,6 +17,12 @@ export function madeByHand(row: Pick<Transaction, 'importKey'>): boolean {
 export function originOf(row: Pick<Transaction, 'importKey'>): RowOrigin {
   if (madeByHand(row)) return 'by-hand'
   return isBankSyncKey(row.importKey) ? 'automation' : 'provider-file'
+}
+
+/** Where an entry came from as a person tells it: typed, made from a receipt, copied by the chat, the bank sync or a statement file. */
+export function entryOrigin(row: Pick<Transaction, 'importKey' | 'source'>): 'typed' | 'receipt' | 'copied' | 'sync' | 'file' {
+  if (row.importKey === '') return row.source === 'receipt' ? 'receipt' : 'typed'
+  return rowSource(row.importKey)
 }
 
 /**

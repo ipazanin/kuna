@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
 import UAlert from '@nuxt/ui/components/Alert.vue'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UFormField from '@nuxt/ui/components/FormField.vue'
@@ -17,7 +16,6 @@ import { draftsOf, periodsOfDrafts } from '../domain/periodDrafts'
 import type { PeriodDraft, PeriodDraftProblem } from '../domain/periodDrafts'
 import { sourceHandover } from '../domain/sourceHandover'
 import { deletesRecords, startDayMove } from '../domain/startDayMove'
-import { SPENDING_ACCOUNTS_ROUTE } from '../../overview/presentation/spendingLinks'
 import { useSpendingBooks } from '../../workbook/application/spendingStore'
 import { ACCOUNT_KINDS, BY_HAND_SOURCES, NEW_ACCOUNT_DEFAULTS, SPENDING_SOURCES, bankLinkOffered, cardsOfText, cardsText, periodsSince, sourcesRefusal } from '../../workbook/domain/account'
 import type { Account, AccountKind, SpendingSource } from '../../workbook/domain/account'
@@ -60,9 +58,10 @@ const props = defineProps<{
   period?: number
 }>()
 
+const emit = defineEmits<{ deleted: [] }>()
+
 const store = useSpendingBooks()
 const writes = useRecordWrites(store)
-const router = useRouter()
 
 const KIND_OPTIONS = ACCOUNT_KINDS.map((kind) => ({ value: kind, label: words.kinds[kind] }))
 
@@ -229,7 +228,7 @@ async function remove(): Promise<void> {
   if (before === null) return
   if (await writes.write(words.dialog.deleted, (unit) => unit.of(ACCOUNT_WRITES).remove(before), { key: 'delete', failedTitle: spendingWords.form.notDeleted })) {
     open.value = false
-    await router.push(SPENDING_ACCOUNTS_ROUTE)
+    emit('deleted')
   }
 }
 </script>

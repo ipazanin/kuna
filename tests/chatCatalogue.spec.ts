@@ -99,6 +99,7 @@ const APPS: readonly CatalogueApp[] = [
   appOf('spending', SPENDING_ASSISTANT, [
     '/spending',
     '/spending/transactions',
+    '/spending/transaction',
     '/spending/budgets',
     '/spending/sorting',
     '/spending/payees',

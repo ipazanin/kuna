@@ -1,6 +1,7 @@
 import { TEXT, TEXT_OR_NULL, inputOf } from '../../../../shared/app/operationInput'
 import { joinWithTyped, notAPair, notCash, pairRows, writeCashLegs } from '../../statements/application/statementWrites'
 import { reviewQueue } from '../../statements/domain/reviewQueue'
+import { otherLeg } from '../../entries/domain/transfer'
 import type { SpendingBook } from '../../workbook/domain/readSpendingBook'
 import type { Account } from '../../workbook/domain/account'
 import { transferCategoryOf } from '../../workbook/domain/category'
@@ -77,8 +78,8 @@ function refuseCash(): never {
 
 /** The other leg of the transfer a statement paired, the money-out leg first, as To review lists it. */
 function statementPair(book: SpendingBook, row: Transaction): { readonly debit: Transaction; readonly credit: Transaction } {
-  const other = row.pair === null ? undefined : book.transactions.find((candidate) => candidate.id === row.pair)
-  if (other === undefined) throw new StepRefused('That row is no transfer’s leg.')
+  const other = otherLeg(book.transactions, row)
+  if (other === null) throw new StepRefused('That row is no transfer’s leg.')
   const [debit, credit] = row.amount < 0 ? [row, other] : [other, row]
   if (debit.source !== 'statement') throw new StepRefused('Only a transfer a statement paired can be undone this way. Change a typed transfer with change-entry.')
   return { debit, credit }

@@ -918,6 +918,41 @@ export async function pickLabel(page, press, field, name, create, dialog = SPEND
 
 export const SPENDING_ENTRY_DIALOG = '[data-testid="spending-entry-dialog"]'
 
+/** The page of one Spending entry, which a tap on its row opens. */
+export const SPENDING_ENTRY_PAGE = '[data-testid="spending-entry-page"]'
+
+/**
+ * After a tap on an entry's row: waits for the entry's own page, checks it shows the amount in cents when given, and opens the entry
+ * dialog through the page's Edit.
+ */
+export async function editOpenedEntry(page, press, cents = null) {
+  const edit = await page.waitForSelector(`${SPENDING_ENTRY_PAGE} [data-testid="spending-entry-edit"]`, { visible: true, timeout: 10_000 }).catch(() => {
+    throw new Error("a tap on an entry's row opened no page of the entry with Edit")
+  })
+  if (cents !== null) {
+    const shown = await page.$eval(`${SPENDING_ENTRY_PAGE} [data-testid="spending-entry-amount-tile"] [data-amount]`, (element) => element.dataset.amount).catch(() => null)
+    if (shown !== String(cents)) throw new Error(`the entry's page shows an amount of ${shown} cents, not the ${cents} of the row tapped`)
+  }
+  await edit.evaluate((element) => element.scrollIntoView({ block: 'center' }))
+  await delay(200)
+  await press(edit)
+  await page.waitForSelector(SPENDING_ENTRY_DIALOG, { visible: true, timeout: 10_000 })
+  await delay(300)
+}
+
+/** Waits until the entry dialog closes and, when an entry's page that still shows the entry opened it, goes back to the screen the entry was opened from. */
+export async function entryDialogDone(page) {
+  await dialogGone(page, SPENDING_ENTRY_DIALOG)
+  if ((await page.$(`${SPENDING_ENTRY_PAGE} [data-testid="spending-entry-edit"]`)) === null) return
+  await page.goBack()
+  await page
+    .waitForFunction((selector) => !document.querySelector(selector), { timeout: 10_000 }, SPENDING_ENTRY_PAGE)
+    .catch(() => {
+      throw new Error("Back did not leave the entry's page")
+    })
+  await delay(300)
+}
+
 /** The choice that lets a file's row take the place of the row the AI copied, third after Decide later and Keep both. */
 export const USE_FILE_ROW = 'button:nth-child(3)'
 

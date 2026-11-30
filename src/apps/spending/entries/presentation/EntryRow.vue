@@ -16,10 +16,11 @@ import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import type { AskedElement } from '../../../../shared/ai/presentation/chatDock'
 import { useChatElement } from '../../../../shared/ai/presentation/chatDock'
 import AccountMoneyText from '../../accounts/presentation/AccountMoneyText.vue'
+import { entryLink } from '../../overview/presentation/spendingLinks'
 import ListRow from '../../../../shared/ui/ListRow.vue'
 import NoteLine from '../../../../shared/ui/NoteLine.vue'
 
-/** One entry: a row that opens it, or ticks it while rows are being selected, and at its end the camera for its receipt, or a mark that a receipt is attached. */
+/** One entry: a row that opens its page, or ticks it while rows are being selected, and at its end the camera for its receipt, or a mark that a receipt is attached. */
 const props = defineProps<{
   row: EuroRow
   categories: readonly Category[]
@@ -31,7 +32,7 @@ const props = defineProps<{
   link: LinkLine | null
   /** The names of its labels, or blank. */
   labels: string
-  /** Whether it is picked while rows are being selected, or null while a tap opens it. */
+  /** Whether it is picked while rows are being selected, or null while a tap opens its page. */
   picked: boolean | null
   takesReceipt: boolean
   /** Whether a row of the list holds a receipt, so every row keeps the box its mark sits in. */
@@ -40,7 +41,7 @@ const props = defineProps<{
   homes: ReadonlyMap<RecordId, string>
 }>()
 
-const emit = defineEmits<{ open: [entry: Transaction]; pick: [entry: Transaction]; receipt: [entry: AskedElement] }>()
+const emit = defineEmits<{ pick: [entry: Transaction]; receipt: [entry: AskedElement] }>()
 
 const asked = computed(() => entryAsked(props.row.transaction, props.row.account))
 const { marked } = useChatElement(asked, 'row')
@@ -51,11 +52,10 @@ const { marked } = useChatElement(asked, 'row')
     :title="title"
     :caption="details"
     :picked="picked"
-    opens
+    :page="entryLink(row.transaction)"
     v-bind="marked"
     data-testid="spending-row"
     :data-amount="row.transaction.amount"
-    @open="emit('open', row.transaction)"
     @pick="emit('pick', row.transaction)"
   >
     <template #lead><span class="size-2.5 rounded-full" :style="{ background: colour }" /></template>

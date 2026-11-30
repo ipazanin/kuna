@@ -24,7 +24,7 @@ import { EURO } from '../../../../shared/money/currencyCode'
 import { formatMoney } from '../../../../shared/money/moneyFormat'
 import type { AskedElement } from '../../../../shared/ai/presentation/chatDock'
 
-/** Entries and shared costs by day in the order given, a shared cost with its entries under it, each entry a row that opens it, or picks it while rows are being selected, with a camera for its receipt: who was paid or paid you, its category with its colour, its account, the record in another app it is linked to, its labels, and its amount in the account's currency, with euros under a foreign one. */
+/** Entries and shared costs by day in the order given, a shared cost with its entries under it, each entry a row that opens its page, or picks it while rows are being selected, with a camera for its receipt: who was paid or paid you, its category with its colour, its account, the record in another app it is linked to, its labels, and its amount in the account's currency, with euros under a foreign one. */
 const props = withDefaults(
   defineProps<{
     /** Newest first. */
@@ -32,7 +32,7 @@ const props = withDefaults(
     categories: readonly Category[]
     /** The file's labels, which each row names in its caption. */
     labels: readonly Label[]
-    /** The entries picked while rows are being selected, or null while a tap opens an entry. */
+    /** The entries picked while rows are being selected, or null while a tap opens an entry's page. */
     picked?: ReadonlySet<RecordId> | null
     /** False on an account's own page, where every row is on that account. */
     showAccount?: boolean
@@ -47,7 +47,7 @@ const props = withDefaults(
   { showAccount: true, heading: 'h2', picked: null, homes: () => new Map(), lead: 'payee' },
 )
 
-const emit = defineEmits<{ open: [entry: Transaction]; pick: [entry: Transaction]; receipt: [entry: AskedElement]; openSharedCost: [sharedCost: SharedCost] }>()
+const emit = defineEmits<{ pick: [entry: Transaction]; receipt: [entry: AskedElement]; openSharedCost: [sharedCost: SharedCost] }>()
 
 const colours = computed(() => categoryColours(props.categories))
 const receiptBoxes = computed(() => props.lines.some((line) => line.kind === 'entry' && holdsReceipt(line.row.items)))
@@ -116,7 +116,7 @@ const days = computed(() => {
   <div class="near-figures pb-2">
     <section v-for="group in days" :key="group.day">
       <component :is="heading" class="group-row px-4 py-2.5 type-body sm:px-5" data-testid="spending-day">{{ dayLabel(group.day) }}</component>
-      <ul class="divide-y divide-default">
+      <ul class="row-list divide-y divide-default">
         <template v-for="line in group.lines" :key="line.kind === 'entry' ? line.row.transaction.id : line.entry.sharedCost.id">
           <SharedCostRow
             v-if="line.kind === 'shared-cost'"
@@ -128,7 +128,6 @@ const days = computed(() => {
             :show-account="showAccount"
             :receipt-boxes="receiptBoxes"
             @open="emit('openSharedCost', $event)"
-            @open-entry="emit('open', $event)"
           />
           <EntryRow
             v-else
@@ -144,7 +143,6 @@ const days = computed(() => {
             :takes-receipt="takesReceipt(line.row.transaction)"
             :receipt-boxes="receiptBoxes"
             :homes="homes"
-            @open="emit('open', $event)"
             @pick="emit('pick', $event)"
             @receipt="emit('receipt', $event)"
           />

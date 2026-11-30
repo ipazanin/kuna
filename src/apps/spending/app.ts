@@ -7,6 +7,7 @@ import {
   SPENDING_ACCOUNTS_ROUTE,
   SPENDING_ANALYSIS_ROUTE,
   SPENDING_BUDGETS_ROUTE,
+  SPENDING_ENTRY_ROUTE,
   SPENDING_EVENTS_ROUTE,
   SPENDING_OVERVIEW_ROUTE,
   SPENDING_PAYEE_ROUTE,
@@ -92,6 +93,14 @@ export const spendingApp: AppContribution = {
   screens: [
     OVERVIEW,
     TRANSACTIONS,
+    {
+      path: SPENDING_ENTRY_ROUTE,
+      needsRecord: true,
+      under: SPENDING_TRANSACTIONS_ROUTE,
+      title: screenWords.entry,
+      icon: 'i-lucide-receipt-text',
+      component: () => import('./entries/presentation/EntryScreen.vue'),
+    },
     BUDGETS,
     SORTING,
     EVENTS,

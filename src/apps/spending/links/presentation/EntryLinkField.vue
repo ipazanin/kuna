@@ -16,7 +16,7 @@ import { linkFiling, wholeKindOf } from '../domain/linkFiling'
 import { choiceKeyOf, filedAsBought, mayAddToCompany, targetsFor } from '../domain/linkTarget'
 import type { InformalLoanTarget } from '../domain/linkTarget'
 import type { AddInApp } from './addInApp'
-import { LINK_TONE, useLinkLines } from './linkLine'
+import { LINK_TONE, linkOpenLabel, useLinkLines } from './linkLine'
 import { choiceText, words } from './words'
 import { fixedCategoryIn, loanInterestCategoryIn } from '../../categories/domain/starterCategories'
 import { useSpendingBooks } from '../../workbook/application/spendingStore'
@@ -202,16 +202,7 @@ async function removeLink(link: RowLink): Promise<void> {
       <div class="flex flex-col items-start gap-1">
         <NoteLine as="span" size="body" :tone="LINK_TONE[line.look]" :icon="line.icon">{{ line.text }}</NoteLine>
         <div class="flex flex-wrap gap-2">
-          <UButton
-            v-if="line.to !== null"
-            :to="line.to"
-            :label="line.source === 'company' ? words.company.open : line.source === 'investments' ? words.investments.open : line.source === 'assets' ? words.assets.open : words.open"
-            color="neutral"
-            variant="link"
-            :disabled="unsaved"
-            class="px-0"
-            data-testid="spending-entry-link-open"
-          />
+          <UButton v-if="line.to !== null" :to="line.to" :label="linkOpenLabel(line.source)" color="neutral" variant="link" :disabled="unsaved" class="px-0" data-testid="spending-entry-link-open" />
           <UButton
             :label="words.remove"
             icon="i-lucide-unlink"

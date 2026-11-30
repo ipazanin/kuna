@@ -1,4 +1,5 @@
 import type { EntrySplit } from '../domain/entrySplit'
+import { otherLeg } from '../domain/transfer'
 import type { TypedTransfer } from '../domain/transfer'
 import { CATEGORY_WRITES } from '../../categories/application/categoryWrites'
 import { carriedFields } from '../../workbook/domain/carriedChoices'
@@ -195,7 +196,7 @@ export function deleteComesBack(rows: readonly Transaction[]): boolean {
 
 /** The entry's other leg in the file, or null for an entry that is no transfer's leg. */
 export function otherLegOf(records: Pick<SpendingRecords, 'transactions'>, entry: Transaction): Transaction | null {
-  return entry.pair === null ? null : (recordsOf(records.transactions).find((other) => other.id === entry.pair) ?? null)
+  return otherLeg(recordsOf(records.transactions), entry)
 }
 
 /** Deletes the entry with its other leg, their items and their receipts in one write, so one Undo puts them all back. A photo kept on Drive stays there. */

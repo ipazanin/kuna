@@ -22,7 +22,9 @@ import {
   dialogGone,
   dismissToasts,
   elementSays,
+  entryDialogDone,
   fill,
+  focusIsIn,
   goTo,
   pickLabel,
   pressButton,
@@ -31,7 +33,8 @@ import {
   toast,
   undoIn,
   waitForTextIn,
-  focusIsIn,
+  editOpenedEntry,
+  SPENDING_ENTRY_PAGE,
 } from './flowHelpers.mjs'
 
 /** The labels the Entries row of this payee and amount names in its caption, or blank. */
@@ -74,6 +77,7 @@ export function spendingEntryLabelsFlowIn(language) {
     await shoot('spending-entry-part-labelled')
     await pressSelector(page, press, '[data-testid="spending-entry-save"]')
     await toast(page, dialog.saved)
+    await entryDialogDone(page)
     const labelled = await rowLabels(page, 'Corner market', -6120)
     if (!labelled.includes(garden) || !labelled.includes(flat)) throw new Error(`the receipt's row names "${labelled}", not ${garden} and ${flat}`)
     await undoIn(page, press, words)
@@ -126,6 +130,7 @@ export async function spendingRowShown(page, title, cents, shown) {
     })
 }
 
+/** Taps the row reading `title` with this amount in cents on Entries, and opens its dialog through Edit on the entry's page. */
 export async function openSpendingRow(page, press, title, cents) {
   const row = await page
     .waitForFunction(
@@ -139,8 +144,7 @@ export async function openSpendingRow(page, press, title, cents) {
   await row.evaluate((element) => element.scrollIntoView({ block: 'center' }))
   await delay(200)
   await press(row)
-  await page.waitForSelector(SPENDING_ENTRY_DIALOG, { visible: true, timeout: 10_000 })
-  await delay(300)
+  await editOpenedEntry(page, press, cents)
 }
 
 /** Opens a new entry on Transactions and picks its kind by the label of its button. */
@@ -171,6 +175,7 @@ async function typeTransfer(page, press, words) {
 export async function saveSpendingEntry(page, press, title) {
   await pressSelector(page, press, '[data-testid="spending-entry-save"]')
   await toast(page, title)
+  await entryDialogDone(page)
 }
 
 /** What the sample Spending file's entry dialog lists for `ex`: the text as typed, then the known payees most recently paid first. */
@@ -283,7 +288,7 @@ export function spendingSplitFlowIn(language) {
     await pressSelector(page, press, '[data-testid="spending-split-save"]')
     await toast(page, split.saved)
     await dialogGone(page, SPENDING_SPLIT_DIALOG)
-    await dialogGone(page, SPENDING_ENTRY_DIALOG)
+    await entryDialogDone(page)
     await dismissToasts(page)
     await rowLinesAre(page, 'Corner market', -4530, 3)
     if (!(await rowLabels(page, 'Corner market', -4530)).includes(treat)) throw new Error(`the split row does not name ${treat}, the label typed on its part`)
@@ -299,7 +304,7 @@ export function spendingSplitFlowIn(language) {
     await shoot('spending-split-entry')
     await pressSelector(page, press, '[data-testid="spending-entry-remove-split"]')
     await toast(page, split.removed)
-    await dialogGone(page, SPENDING_ENTRY_DIALOG)
+    await entryDialogDone(page)
     await rowLinesAre(page, 'Corner market', -4530, 0)
     await undoIn(page, press, words)
     await rowLinesAre(page, 'Corner market', -4530, 3)
@@ -318,7 +323,7 @@ export function spendingSplitFlowIn(language) {
     await shoot('spending-split-part-amount')
     await pressSelector(page, press, '[data-testid="spending-entry-save"]')
     await toast(page, words.spendingEntries.dialog.saved)
-    await dialogGone(page, SPENDING_ENTRY_DIALOG)
+    await entryDialogDone(page)
     await rowLinesAre(page, 'Corner market', -4630, 3)
     await dismissToasts(page)
 
@@ -366,7 +371,7 @@ export function spendingHalfAndHalfFlowIn(language) {
     await pressSelector(page, press, '[data-testid="spending-split-save"]')
     await toast(page, split.saved)
     await dialogGone(page, SPENDING_SPLIT_DIALOG)
-    await dialogGone(page, SPENDING_ENTRY_DIALOG)
+    await entryDialogDone(page)
     await dismissToasts(page)
     await rowLinesAre(page, `Corner market · ${ana}`, -4530, 2)
     await inspect?.('Entries with a part counting under Ana Horvat')
@@ -380,7 +385,7 @@ export function spendingHalfAndHalfFlowIn(language) {
     await shoot('spending-half-and-half-entry')
     await pressSelector(page, press, '[data-testid="spending-entry-remove-split"]')
     await toast(page, split.removed)
-    await dialogGone(page, SPENDING_ENTRY_DIALOG)
+    await entryDialogDone(page)
     await rowLinesAre(page, 'Corner market', -4530, 0)
     await dismissToasts(page)
   }
@@ -428,8 +433,7 @@ export function spendingSharedCostFlowIn(language) {
     await dismissToasts(page)
 
     await pressSelector(page, press, SPENDING_ROW)
-    await page.waitForSelector(SPENDING_ENTRY_DIALOG, { visible: true, timeout: 10_000 })
-    await delay(300)
+    await editOpenedEntry(page, press)
     const entryCategory = await page.$(`${SPENDING_ENTRY_DIALOG} [data-testid="spending-entry-category"]`)
     await entryCategory.evaluate((element) => element.scrollIntoView({ block: 'center' }))
     await press(entryCategory)
@@ -447,7 +451,7 @@ export function spendingSharedCostFlowIn(language) {
     await page.keyboard.press('Escape')
     await page.waitForFunction(() => !document.querySelector('[role="listbox"]'), { timeout: 5_000 })
     await page.keyboard.press('Escape')
-    await dialogGone(page, SPENDING_ENTRY_DIALOG)
+    await entryDialogDone(page)
 
     await pressSelector(page, press, '[data-testid="spending-select"]')
     const out = []
@@ -692,7 +696,7 @@ export function spendingEntryDialogFlowIn(language, kind) {
       await payeeTyped(field, SPENDING_PAYEES_EX[1], 'Down and Enter on the payee list')
     }
     await page.keyboard.press('Escape')
-    await dialogGone(page, SPENDING_ENTRY_DIALOG)
+    await entryDialogDone(page)
   }
 }
 
@@ -711,7 +715,7 @@ export async function spendingPayeePickFlow(page, { press, shoot, inspect }) {
   await payeeTyped(field, 'Café on the square', 'Picking a payee')
   await shoot('spending-payee-picked')
   await page.keyboard.press('Escape')
-  await dialogGone(page, SPENDING_ENTRY_DIALOG)
+  await entryDialogDone(page)
 }
 
 /**
@@ -800,7 +804,7 @@ export function spendingLinkFlowIn(language, goneMonth) {
       await openSpendingRow(page, press, 'Example Bank', -65000)
       await shootAt(page, shoot, '[data-testid="spending-entry-link"]', state === 'there' ? 'spending-entry-link' : 'spending-entry-link-gone')
       await page.keyboard.press('Escape')
-      await dialogGone(page, SPENDING_ENTRY_DIALOG)
+      await entryDialogDone(page)
     }
     await shootLinked('there')
     await page.evaluate((month) => (location.hash = `#/spending/transactions?month=${month}`), goneMonth)
@@ -810,6 +814,7 @@ export function spendingLinkFlowIn(language, goneMonth) {
     await openSpendingRow(page, press, 'Example Bank', -65000)
     await press(await page.waitForSelector('[data-testid="spending-entry-link-remove"]', { visible: true }))
     await toast(page, links.removed)
+    await entryDialogDone(page)
     await dismissToasts(page)
     await openSpendingRow(page, press, 'Example Bank', -65000)
     const picker = await page.waitForSelector('[data-testid="spending-entry-link-target"]', { visible: true })
@@ -824,6 +829,7 @@ export function spendingLinkFlowIn(language, goneMonth) {
     await shootAt(page, shoot, '[data-testid="spending-entry-link-pick"]', 'spending-entry-link-pick')
     await press(await page.waitForSelector('[data-testid="spending-entry-link-add"]:not([disabled])', { visible: true }))
     await toast(page, links.linked)
+    await entryDialogDone(page)
     await dismissToasts(page)
     await openSpendingRow(page, press, 'Example Bank', -65000)
     await waitForTextIn(page, '[data-testid="spending-entry-lines"]', words.spendingStarter['Loan principal'])
@@ -831,7 +837,7 @@ export function spendingLinkFlowIn(language, goneMonth) {
     await shootAt(page, shoot, '[data-testid="spending-entry-link"]', 'spending-entry-linked')
     await shootAt(page, shoot, '[data-testid="spending-entry-lines"]', 'spending-entry-linked-split')
     await page.keyboard.press('Escape')
-    await dialogGone(page, SPENDING_ENTRY_DIALOG)
+    await entryDialogDone(page)
   }
 }
 
@@ -852,7 +858,7 @@ export function spendingCompanyLinkFlowIn(language) {
     await openSpendingRow(page, press, 'Example Studio', 103626)
     await shootAt(page, shoot, '[data-testid="spending-entry-link"]', 'spending-entry-company-link')
     await page.keyboard.press('Escape')
-    await dialogGone(page, SPENDING_ENTRY_DIALOG)
+    await entryDialogDone(page)
     await page.evaluate(() => (location.hash = '#/spending/transactions?month=2026-03'))
     await openSpendingRow(page, press, 'Example Studio', 38340)
     const picker = await page.waitForSelector('[data-testid="spending-entry-link-target"]', { visible: true })
@@ -867,12 +873,13 @@ export function spendingCompanyLinkFlowIn(language) {
     await shootAt(page, shoot, '[data-testid="spending-entry-link-pick"]', 'spending-entry-company-pick')
     await press(await page.waitForSelector('[data-testid="spending-entry-link-add"]:not([disabled])', { visible: true }))
     await toast(page, links.linked)
+    await entryDialogDone(page)
     await dismissToasts(page)
     await openSpendingRow(page, press, 'Example Studio', 38340)
     await waitForTextIn(page, '[data-testid="spending-entry-lines"]', words.spendingStarter['Travel allowances'])
     await shootAt(page, shoot, '[data-testid="spending-entry-lines"]', 'spending-entry-company-linked')
     await page.keyboard.press('Escape')
-    await dialogGone(page, SPENDING_ENTRY_DIALOG)
+    await entryDialogDone(page)
   }
 }
 
@@ -899,7 +906,7 @@ export function spendingAddToCompanyFlowIn(language) {
     await shootAt(page, shoot, '[data-testid="spending-add-to-company"]', 'spending-entry-add-to-company')
     await press(await page.waitForSelector('[data-testid="spending-add-to-company-save"]:not([disabled])', { visible: true }))
     await toast(page, links.company.add.done)
-    await dialogGone(page, SPENDING_ENTRY_DIALOG)
+    await entryDialogDone(page)
     await undoIn(page, press, words)
     await dismissToasts(page)
 
@@ -908,7 +915,7 @@ export function spendingAddToCompanyFlowIn(language) {
     await waitForTextIn(page, '[data-testid="spending-entry-link"]', 'Printer paper')
     await shootAt(page, shoot, '[data-testid="spending-entry-link"]', 'spending-entry-company-cost-link')
     await page.keyboard.press('Escape')
-    await dialogGone(page, SPENDING_ENTRY_DIALOG)
+    await entryDialogDone(page)
   }
 }
 
@@ -937,7 +944,7 @@ export function spendingBrokerLinkFlowIn(language, rowMonth) {
     await waitForTextIn(page, '[data-testid="spending-entry-link"]', language === 'en' ? '2.32' : '2,32')
     await shootAt(page, shoot, '[data-testid="spending-entry-link"]', 'spending-entry-broker-link')
     await page.keyboard.press('Escape')
-    await dialogGone(page, SPENDING_ENTRY_DIALOG)
+    await entryDialogDone(page)
   }
 }
 
@@ -996,7 +1003,7 @@ export function spendingAddToLoansFlowIn(language, movementMonth) {
     await shootAt(page, shoot, '[data-testid="spending-add-to-loans"]', 'spending-entry-add-to-loans')
     await press(await page.waitForSelector('[data-testid="spending-add-to-loans-save"]:not([disabled])', { visible: true }))
     await toast(page, links.add.done)
-    await dialogGone(page, SPENDING_ENTRY_DIALOG)
+    await entryDialogDone(page)
     await waitForTextIn(page, '[data-testid="spending-row-link"]', 'From Marko')
     await undoIn(page, press, words)
     await dismissToasts(page)
@@ -1007,7 +1014,7 @@ export function spendingAddToLoansFlowIn(language, movementMonth) {
     await waitForTextIn(page, '[data-testid="spending-entry-link"]', 'From Marko')
     await shootAt(page, shoot, '[data-testid="spending-entry-link"]', 'spending-entry-link-movement')
     await page.keyboard.press('Escape')
-    await dialogGone(page, SPENDING_ENTRY_DIALOG)
+    await entryDialogDone(page)
   }
 }
 
@@ -1023,6 +1030,7 @@ export function spendingLinkMovementFlowIn(language) {
     await openSpendingRow(page, press, 'Marko', -150000)
     await press(await page.waitForSelector('[data-testid="spending-entry-link-remove"]', { visible: true }))
     await toast(page, links.removed)
+    await entryDialogDone(page)
     await dismissToasts(page)
     await openSpendingRow(page, press, 'Marko', -150000)
     const picker = await page.waitForSelector('[data-testid="spending-entry-link-target"]', { visible: true })
@@ -1038,7 +1046,7 @@ export function spendingLinkMovementFlowIn(language) {
     await waitForTextIn(page, '[data-testid="spending-entry-link-note"]', words.spendingStarter['Loans to and from people'])
     await shootAt(page, shoot, '[data-testid="spending-entry-link-pick"]', 'spending-entry-link-pick-movement')
     await page.keyboard.press('Escape')
-    await dialogGone(page, SPENDING_ENTRY_DIALOG)
+    await entryDialogDone(page)
   }
 }
 
@@ -1099,7 +1107,7 @@ export function spendingDeleteNoteFlowIn(language) {
     await delay(300)
     await inspect?.('a statement row in the entry dialog')
     await page.keyboard.press('Escape')
-    await dialogGone(page, SPENDING_ENTRY_DIALOG)
+    await entryDialogDone(page)
   }
 }
 
@@ -1779,7 +1787,7 @@ export function spendingPayeeNewFlowIn(language) {
     await payeeListGone(page)
     await payeeTyped(field, 'Bakery by the port', 'Enter on a new payee')
     await page.keyboard.press('Escape')
-    await dialogGone(page, SPENDING_ENTRY_DIALOG)
+    await entryDialogDone(page)
   }
 }
 
@@ -1808,7 +1816,7 @@ export function spendingPayeeMemoryFlowIn(language) {
     await choose(page, press, await page.$('[data-testid="spending-entry-category"]'), screen.spendingStarter['Eating out'])
     if ((await help()).includes(words.filledFromPayee)) throw new Error('a category picked by hand still says the payee filled it')
     await page.keyboard.press('Escape')
-    await dialogGone(page, SPENDING_ENTRY_DIALOG)
+    await entryDialogDone(page)
   }
 }
 
@@ -1867,6 +1875,7 @@ export function spendingAssetLinkFlowIn(language) {
     await shootAt(page, shoot, '[data-testid="spending-entry-link-pick"]', 'spending-entry-asset-bought')
     await press(await page.waitForSelector('[data-testid="spending-entry-link-add"]:not([disabled])', { visible: true }))
     await toast(page, links.linked)
+    await entryDialogDone(page)
     await dismissToasts(page)
     await openSpendingRow(page, press, 'Example Insurance', -6240)
     await pickLinkTarget(page, press, links.assets.uses.cost('Family car'))
@@ -1884,6 +1893,7 @@ export function spendingAssetLinkFlowIn(language) {
     await fill(page, 'spending-entry-note', note)
     await press(await page.waitForSelector('[data-testid="spending-entry-link-add"]:not([disabled])', { visible: true }))
     await toast(page, links.linked)
+    await entryDialogDone(page)
     await dismissToasts(page)
     await openSpendingRow(page, press, 'Example Car Service', -30000)
     await pickLinkTarget(page, press, links.assets.uses.cost('Family car'))
@@ -1897,7 +1907,7 @@ export function spendingAssetLinkFlowIn(language) {
     await page.keyboard.press('Escape')
     await delay(200)
     await page.keyboard.press('Escape')
-    await dialogGone(page, SPENDING_ENTRY_DIALOG)
+    await entryDialogDone(page)
   }
 }
 
@@ -1956,14 +1966,13 @@ async function addressQuery(page, key) {
 
 /**
  * On the people Spending file's page of Corner market: the average tile opens Entries over the whole months it reads for them,
- * and a saved entry opened from the page has no link back to the page it is on. Edit details opens the dialog filled from the
+ * and an entry tapped on the page opens its own page, which Back leaves for the payee's page again. Edit details opens the dialog filled from the
  * record, a note saved shows on the page and one Undo takes it off, the spelling CORNER MARKET D.O.O. shows as a tag with how
  * many entries leave with it and, taken off, goes from the page until one Undo, a rename keeps the page and its old name among the other
  * names until Undo, and Same payee as joins Ana Horvat in until Undo. On Entries filtered to Corner market, the name in the
- * totals line opens the page on the period Entries shows, and a saved entry's dialog links its payee's page and closes.
+ * totals line opens the page on the period Entries shows, and a saved entry's page links its payee's page.
  */
 export function spendingPayeeDetailsFlowIn(language) {
-  const words = SPENDING_PAYEE_WORDS[language]
   const shared = SCREEN_WORDS[language]
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
@@ -1976,11 +1985,13 @@ export function spendingPayeeDetailsFlowIn(language) {
       throw new Error(`the average tile opens ${average}, not Corner market's entries over the months it reads`)
 
     await pressSelector(page, press, '[data-testid="spending-payee-entries"] [data-testid="spending-row"]')
-    await page.waitForSelector('[data-testid="spending-entry-dialog"]', { visible: true, timeout: 10_000 })
-    await delay(300)
-    if ((await page.$('[data-testid="spending-entry-payee-page"]')) !== null) throw new Error("a saved entry opened on its payee's page links to that same page")
-    await page.keyboard.press('Escape')
-    await page.waitForFunction(() => !document.querySelector('[data-testid="spending-entry-dialog"]'), { timeout: 5_000 })
+    await page.waitForSelector(`${SPENDING_ENTRY_PAGE} [data-testid="spending-entry-edit"]`, { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error("an entry on the payee's page opened no page of its own")
+    })
+    await page.goBack()
+    await page.waitForSelector('[data-testid="spending-payee-average"]', { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error("Back on the entry's page did not return to the payee's page")
+    })
 
     await pressSelector(page, press, '[data-testid="spending-payee-edit"]')
     await page.waitForSelector('[data-testid="spending-payee-dialog"]', { visible: true, timeout: 10_000 })
@@ -2092,29 +2103,127 @@ export function spendingPayeeDetailsFlowIn(language) {
     await shoot('spending-entries-payee-link')
 
     await pressSelector(page, press, '[data-testid="spending-row"]')
-    const link = await page.waitForSelector('[data-testid="spending-entry-payee-page"]', { visible: true, timeout: 10_000 }).catch(() => {
-      throw new Error("a saved entry's dialog on Entries has no link to its payee's page")
-    })
-    if ((await link.evaluate((element) => element.textContent?.trim())) !== words.page.open('Corner market')) throw new Error("the entry dialog's payee link does not name Corner market")
-    await delay(300)
-    await inspect?.("the entry dialog's link to its payee's page")
-    await shoot('spending-entry-payee-link')
-    const savedNote = await page.$eval('[data-testid="spending-entry-note"]', (input) => input.value)
-    await fill(page, 'spending-entry-note', `${savedNote} changed`)
-    await page.waitForSelector('[data-testid="spending-entry-payee-page"]', { hidden: true, timeout: 5_000 }).catch(() => {
-      throw new Error('the entry dialog kept its payee page link while it held a change that leaving would lose')
-    })
-    await fill(page, 'spending-entry-note', savedNote)
-    const unchanged = await page.waitForSelector('[data-testid="spending-entry-payee-page"]', { visible: true, timeout: 5_000 }).catch(() => {
-      throw new Error('the entry dialog did not bring back its payee page link once the change was undone')
-    })
-    await unchanged.evaluate((element) => element.scrollIntoView({ block: 'center' }))
-    await press(unchanged)
-    await page
-      .waitForFunction(() => window.location.hash.startsWith('#/spending/payee?') && !document.querySelector('[data-testid="spending-entry-dialog"]'), { timeout: 10_000 })
+    const link = await page
+      .waitForFunction(
+        (selector) => [...document.querySelectorAll(`${selector} [data-testid="fact-link"]`)].find((element) => element.getAttribute('href')?.includes('/spending/payee?')) ?? null,
+        { timeout: 10_000 },
+        SPENDING_ENTRY_PAGE,
+      )
+      .then((handle) => handle.asElement())
       .catch(() => {
-        throw new Error("the entry dialog's payee link did not open the page and close the dialog")
+        throw new Error("a saved entry's page has no link to its payee's page")
       })
-    if ((await addressQuery(page, 'payee')) !== 'CORNER MARKET') throw new Error(`the entry dialog's payee link opened ${page.url()}`)
+    if ((await link.evaluate((element) => element.textContent?.trim())) !== 'Corner market') throw new Error("the entry's page does not name Corner market as its payee")
+    await delay(300)
+    await inspect?.("the entry's page with its payee as a link")
+    await shoot('spending-entry-payee-link')
+    await link.evaluate((element) => element.scrollIntoView({ block: 'center' }))
+    await press(link)
+    await page
+      .waitForFunction(() => window.location.hash.startsWith('#/spending/payee?'), { timeout: 10_000 })
+      .catch(() => {
+        throw new Error("the payee link on the entry's page did not open the payee's page")
+      })
+    if ((await addressQuery(page, 'payee')) !== 'CORNER MARKET') throw new Error(`the payee link on the entry's page opened ${page.url()}`)
+  }
+}
+
+/**
+ * On the sample's Entries of every month: a tap on the home loan's instalment opens the entry's own page with its amount, its
+ * account, payee and category each linking to their pages and its link to Loans with Open in Loans, and Back returns to Entries.
+ * The standing order split by hand shows its two parts on its page, each linking its category. An address that names no entry says
+ * so. Delete in the dialog that Edit opens leaves the page for Entries with no not-found state between, and the entry is gone until
+ * Undo brings it back.
+ */
+export function spendingEntryPageFlowIn(language) {
+  const words = SCREEN_WORDS[language]
+  return async (page, { press, shoot: shootAs, inspect }) => {
+    const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
+    const everyMonth = async () => {
+      await page.evaluate(() => (window.location.hash = '#/spending/transactions?month=all'))
+      await page.waitForSelector(SPENDING_ROW, { visible: true, timeout: 10_000 })
+      const all = await page.$('[data-testid="show-all"]')
+      if (all !== null) await press(all)
+      await delay(300)
+    }
+    /** Opens the last row of the amount whose row holds the mark, such as its link or its parts. */
+    const openRow = async (cents, mark, what) => {
+      const row = await page.evaluateHandle(
+        (selector, amount, inside) => [...document.querySelectorAll(selector)].findLast((element) => element.dataset.amount === amount && element.querySelector(inside) !== null) ?? null,
+        SPENDING_ROW,
+        String(cents),
+        mark,
+      )
+      if ((await row.evaluate((element) => element === null)) === true) throw new Error(`Entries of every month lists no ${what}`)
+      await row.evaluate((element) => element.scrollIntoView({ block: 'center' }))
+      await delay(200)
+      await press(row)
+      await page.waitForSelector(`${SPENDING_ENTRY_PAGE} [data-testid="spending-entry-edit"]`, { visible: true, timeout: 10_000 }).catch(() => {
+        throw new Error(`a tap on the ${what} opened no page of the entry`)
+      })
+      if (!page.url().includes('#/spending/transaction?entry=')) throw new Error(`the ${what} opened ${page.url()}, not the entry's page`)
+      await delay(300)
+    }
+    const backToEntries = async () => {
+      await page.goBack()
+      await page.waitForSelector(SPENDING_ROW, { visible: true, timeout: 10_000 })
+      await delay(300)
+    }
+
+    await everyMonth()
+    await openRow(-65000, '[data-testid="spending-row-link"]', "home loan's instalment")
+    const amount = await page.$eval(`${SPENDING_ENTRY_PAGE} [data-testid="spending-entry-amount-tile"] [data-amount]`, (element) => element.dataset.amount)
+    if (amount !== '-65000') throw new Error(`the instalment's page shows an amount of ${amount} cents`)
+    const targets = await page.$$eval(`${SPENDING_ENTRY_PAGE} [data-testid="fact-link"]`, (links) => links.map((link) => link.getAttribute('href') ?? ''))
+    for (const [what, path] of [
+      ['account', '/spending/account?account='],
+      ['payee', '/spending/payee?payee='],
+      ['category', '&category='],
+    ])
+      if (!targets.some((target) => target.includes(path))) throw new Error(`the instalment's page links no ${what}: ${targets.join(', ')}`)
+    const open = await page.waitForSelector(`${SPENDING_ENTRY_PAGE} [data-testid="spending-entry-page-link-open"]`, { visible: true, timeout: 5_000 }).catch(() => {
+      throw new Error("the instalment's page does not offer to open its loan in Loans")
+    })
+    if (!(await open.evaluate((link) => link.getAttribute('href') ?? '')).includes('/loans/')) throw new Error("the instalment's Open in Loans does not lead to Loans")
+    await inspect?.("an entry's page with its link to Loans")
+    await shoot('spending-entry-page-loan')
+    await backToEntries()
+
+    await everyMonth()
+    await openRow(-60000, '[data-testid="spending-row-lines"]', 'standing order split by hand')
+    const parts = await page.$$(`${SPENDING_ENTRY_PAGE} [data-testid="spending-entry-parts"] [data-testid="spending-row-line"]`)
+    if (parts.length !== 2) throw new Error(`the split standing order's page lists ${parts.length} parts, not two`)
+    const partLinks = await page.$$eval(`${SPENDING_ENTRY_PAGE} [data-testid="spending-entry-part-link"]`, (links) => links.map((link) => link.getAttribute('href') ?? ''))
+    if (partLinks.length !== 2 || !partLinks.every((target) => target.includes('&category='))) throw new Error(`the split standing order's parts link their categories as ${partLinks.join(', ')}`)
+    await inspect?.("a split entry's page with its parts")
+    await shoot('spending-entry-page-split')
+    await backToEntries()
+
+    await page.evaluate(() => (window.location.hash = '#/spending/transaction?entry=00000000-0000-4000-8000-000000000000'))
+    await page.waitForSelector('[data-testid="details-missing"]', { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error('an address that names no entry does not say so')
+    })
+    await shoot('spending-entry-page-missing')
+
+    await page.evaluate(() => (window.location.hash = '#/spending/transactions'))
+    await openSpendingRow(page, press, 'Beer hall', -3860)
+    await page.evaluate(() => {
+      window.kunaSawMissing = false
+      new MutationObserver(() => {
+        if (document.querySelector('[data-testid="details-missing"]') !== null) window.kunaSawMissing = true
+      }).observe(document.body, { childList: true, subtree: true })
+    })
+    await pressSelector(page, press, '[data-testid="spending-entry-delete"]')
+    await toast(page, words.spendingEntries.dialog.deleted)
+    await page
+      .waitForFunction(() => window.location.hash.startsWith('#/spending/transactions'), { timeout: 10_000 })
+      .catch(() => {
+        throw new Error(`deleting an entry from its page left it on ${page.url()}, not Entries`)
+      })
+    if (await page.evaluate(() => window.kunaSawMissing)) throw new Error('deleting an entry from its page showed that no such entry exists before the page left')
+    await spendingRowShown(page, 'Beer hall', -3860, false)
+    await undoIn(page, press, words)
+    await spendingRowShown(page, 'Beer hall', -3860, true)
+    await dismissToasts(page)
   }
 }

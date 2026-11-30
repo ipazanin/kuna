@@ -4,10 +4,10 @@ import { computed } from 'vue'
 import { sharedCostName } from './sharedCostNames'
 import { words } from './words'
 import type { SharedCostEntry } from '../domain/sharedCostEntries'
+import { entryLink } from '../../overview/presentation/spendingLinks'
 import AccountMoneyText from '../../accounts/presentation/AccountMoneyText.vue'
 import ReceiptCameraButton from '../../receipts/presentation/ReceiptCameraButton.vue'
 import type { Category } from '../../workbook/domain/category'
-import type { Transaction } from '../../workbook/domain/transaction'
 import type { SharedCost } from '../../workbook/domain/sharedCost'
 import type { Label } from '../../../../shared/categorising/domain/labels'
 import { dayLabel } from '../../../../shared/calendar/dayLabel'
@@ -19,7 +19,7 @@ import NoteLine from '../../../../shared/ui/NoteLine.vue'
 
 /**
  * A shared cost on Entries: a row that opens it, with its name, category, what it counts in euros and its labels, and under
- * it each of its entries on its own day, which opens that entry. While entries are being picked neither opens, and a dashed box
+ * it each of its entries on its own day, which opens that entry's page. While entries are being picked neither opens, and a dashed box
  * says the shared cost is no entry to pick.
  */
 const props = defineProps<{
@@ -36,7 +36,7 @@ const props = defineProps<{
   receiptBoxes: boolean
 }>()
 
-const emit = defineEmits<{ open: [sharedCost: SharedCost]; openEntry: [entry: Transaction] }>()
+const emit = defineEmits<{ open: [sharedCost: SharedCost] }>()
 
 const sharedCost = computed(() => props.entry.sharedCost)
 const name = computed(() => sharedCostName(sharedCost.value, props.categories))
@@ -79,9 +79,8 @@ const members = computed(() =>
         nested
         :picked="picking ? false : null"
         unpickable
-        opens
+        :page="entryLink(member.row.transaction)"
         data-testid="spending-shared-cost-member"
-        @open="emit('openEntry', member.row.transaction)"
       >
         <template #amount><AccountMoneyText :cents="member.amount" :currency="member.row.account.currency" tone="flow" /></template>
         <template #trailing><ReceiptCameraButton label="" :available="false" :boxed="receiptBoxes" testid="spending-shared-cost-box" /></template>

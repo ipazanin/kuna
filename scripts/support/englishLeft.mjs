@@ -30,7 +30,7 @@ import { fakeLoansDocument } from '../../src/apps/loans/workbook/infrastructure/
 import { fakeAssetsDocument } from '../../src/apps/assets/workbook/infrastructure/fake/fakeAssets.ts'
 import { starterCategories } from '../../src/apps/spending/categories/domain/starterCategories.ts'
 import { sampleManyShopsRows, sampleMissingAccountsRows, sampleRevolutRows } from '../../src/apps/spending/statements/infrastructure/fake/sampleRevolutFiles.ts'
-import { fakeBeforeItemsDocument, fakeSpendingDocument } from '../../src/apps/spending/workbook/infrastructure/fake/fakeSpending.ts'
+import { FAKE_SPENDING_SETS, fakeBeforeItemsDocument, fakeSpendingDocument } from '../../src/apps/spending/workbook/infrastructure/fake/fakeSpending.ts'
 import { fakeInvestmentsDocument } from '../../src/apps/investments/workbook/infrastructure/fake/fakeInvestments.ts'
 import { fakePricesFile } from '../../src/apps/investments/prices/infrastructure/fake/fakePrices.ts'
 import { sampleWorkbookGrid } from '../../src/apps/investments/imports/infrastructure/fake/sampleWorkbook.ts'
@@ -167,7 +167,7 @@ const FAKE_DOCUMENTS = [
   ...['sample', 'one-loan', 'house-and-car', 'equal-principal', 'co-owned', 'four-loans'].map((set) => fakeLoansDocument(FAKE_SAVED_AT, set)),
   ...['sample', 'cash-below-zero'].map((variant) => fakeInvestmentsDocument(FAKE_SAVED_AT, variant)),
   ...['sample', 'house-and-car', 'loan-gone', 'co-owned'].map((set) => fakeAssetsDocument(FAKE_SAVED_AT, set)),
-  ...['sample', 'foreign', 'over', 'statements', 'cash', 'receipts', 'assets'].map((set) => fakeSpendingDocument(FAKE_SAVED_AT, set)),
+  ...FAKE_SPENDING_SETS.map((set) => fakeSpendingDocument(FAKE_SAVED_AT, set)),
   fakeBeforeItemsDocument(FAKE_SAVED_AT),
 ]
 

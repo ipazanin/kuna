@@ -1,6 +1,14 @@
 <script lang="ts">
+import type { RouteLocationRaw } from 'vue-router'
+
 import type { ShownAmount } from '../money/moneyFormat'
 import type { SwatchMark } from './ChartLegend.vue'
+
+/** A record a fact names, which opens that record's page. */
+export interface FactLink {
+  readonly text: string
+  readonly to: RouteLocationRaw
+}
 
 export type Fact = {
   readonly label: string
@@ -13,17 +21,26 @@ export type Fact = {
   readonly swatch?: { readonly colour: string; readonly mark?: SwatchMark }
   /** Takes the whole row and reads as text, line by line, for a list or a sentence such as IBANs, an address or a note. */
   readonly wide?: boolean
+  /** The records the value names, such as an account or labels, each a link to its page. The value is their names in a row. */
+  readonly links?: readonly FactLink[]
 } & ({ readonly value: string; readonly amount?: undefined } | { readonly amount: ShownAmount; readonly value?: undefined })
 </script>
 
 <script setup lang="ts" generic="Shown extends Fact">
 import { computed } from 'vue'
 
+import DrillLink from './DrillLink.vue'
 import MoneyText from './MoneyText.vue'
 
-/** Labelled figures two to a row, and all in one row once the space around them fits them, with a wide fact on a row of its own. A fact's amount shows as `MoneyText`, and the value slot draws a value that is not a figure, such as a chip or a key. */
+/**
+ * Labelled figures two to a row, and all in one row once the space around them fits them, with a wide fact on a row of its own.
+ * A fact's amount shows as `MoneyText`, a fact that names records links each to its page, and the value slot draws a value that
+ * is not a figure, such as a chip or a key.
+ */
 const props = defineProps<{
   facts: readonly Shown[]
+  /** Whether the values read as running text, as a record's details do on its page, rather than as figures. */
+  text?: boolean
 }>()
 const slots = defineSlots<{ value?: (props: { fact: Shown }) => unknown }>()
 
@@ -42,9 +59,16 @@ const columns = computed(() => {
           {{ fact.label }}
         </dt>
         <dd v-if="slots.value" class="mt-0.5"><slot name="value" :fact="fact" /></dd>
-        <dd v-else-if="fact.amount" class="mt-0.5 type-figure-secondary"><MoneyText v-bind="fact.amount" /></dd>
+        <dd v-else-if="fact.links" class="mt-0.5 type-body break-words">
+          <template v-for="(link, linkPlace) in fact.links" :key="linkPlace">
+            <template v-if="linkPlace > 0">, </template>
+            <!-- On a phone the link is 44 px tall, and the margin keeps the line its text's height. -->
+            <DrillLink :to="link.to" marked class="text-highlighted max-sm:-my-3" data-testid="fact-link">{{ link.text }}</DrillLink>
+          </template>
+        </dd>
+        <dd v-else-if="fact.amount" class="mt-0.5" :class="text ? 'type-body' : 'type-figure-secondary'"><MoneyText v-bind="fact.amount" /></dd>
         <dd v-else-if="fact.wide" class="mt-0.5 max-w-prose type-body break-words whitespace-pre-line">{{ fact.value }}</dd>
-        <dd v-else class="mt-0.5 type-figure-secondary">{{ fact.value }}</dd>
+        <dd v-else class="mt-0.5" :class="text ? 'type-body break-words whitespace-pre-line' : 'type-figure-secondary'">{{ fact.value }}</dd>
         <dd v-if="fact.caption" class="mt-0.5 type-caption">{{ fact.caption }}</dd>
         <dd v-if="fact.note" class="type-caption">{{ fact.note }}</dd>
       </div>

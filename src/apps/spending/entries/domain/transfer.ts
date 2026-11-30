@@ -118,3 +118,8 @@ export function newTransfer(
   }
   return { legs, fee: { row: fee, items: [wholeItemOf(fee, { category: categoryWithRole(categories, 'bank-fees')?.id ?? null, note: '', link: null, labels: [] })] } }
 }
+
+/** The other leg of a move between your own accounts, or null for an entry that is no leg or whose other leg the book lacks. */
+export function otherLeg<Row extends Pick<Transaction, 'id'>>(entries: readonly Row[], entry: Pick<Transaction, 'pair'>): Row | null {
+  return entry.pair === null ? null : (entries.find((candidate) => candidate.id === entry.pair) ?? null)
+}

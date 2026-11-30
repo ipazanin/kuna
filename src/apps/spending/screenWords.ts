@@ -7,6 +7,7 @@ import type { Translation } from '../../shared/text/translation'
 export const en = {
   overview: 'Overview',
   entries: 'Entries',
+  entry: 'Entry',
   limits: 'Limits',
   sorting: 'Sorting',
   events: 'Events',
@@ -21,6 +22,7 @@ export const en = {
 export const hr: Translation<typeof en> = {
   overview: 'Pregled',
   entries: 'Unosi',
+  entry: 'Unos',
   limits: 'Ograničenja',
   sorting: 'Razvrstavanje',
   events: 'Događaji',

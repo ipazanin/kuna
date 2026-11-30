@@ -8,6 +8,7 @@ import type { OwnerPaymentOffer } from '../domain/ownerPaymentOffers'
 import { choiceText, words } from './words'
 import { linkEntries } from '../../entries/application/entryWrites'
 import AccountMoneyText from '../../accounts/presentation/AccountMoneyText.vue'
+import { entryLink } from '../../overview/presentation/spendingLinks'
 import { rowCaption, rowTitle } from '../../statements/presentation/rowParts'
 import { words as statementWords } from '../../statements/presentation/words'
 import { useSpendingBooks } from '../../workbook/application/spendingStore'
@@ -21,10 +22,8 @@ import AppCard from '../../../../shared/ui/AppCard.vue'
 import ListRow from '../../../../shared/ui/ListRow.vue'
 import ShowAllButton, { FIRST_SHOWN } from '../../../../shared/ui/ShowAllButton.vue'
 
-/** The rows filed already that are payments between your company and you: each opens its entry, Link all links them in one write, and Not now stops offering them. */
+/** The rows filed already that are payments between your company and you: each opens its entry's page, Link all links them in one write, and Not now stops offering them. */
 const props = defineProps<{ offers: readonly OwnerPaymentOffer<ShownOwnerPayment>[] }>()
-
-const emit = defineEmits<{ open: [entry: Transaction] }>()
 
 const store = useSpendingBooks()
 const writes = useRecordWrites(store)
@@ -56,7 +55,7 @@ async function notNow(): Promise<void> {
     <div class="flex flex-col gap-4 pt-1 pb-4">
       <ul class="divide-y divide-default">
         <li v-for="{ row, target } in shown" :key="row.id">
-          <ListRow as="button" :title="rowTitle(row)" :caption="rowCaption(row, accountOf(row))" data-testid="spending-review-company-payments-row" @click="emit('open', row)">
+          <ListRow :to="entryLink(row)" :title="rowTitle(row)" :caption="rowCaption(row, accountOf(row))" data-testid="spending-review-company-payments-row">
             <template #amount>
               <AccountMoneyText :cents="row.amount" :currency="EURO" tone="flow" />
             </template>

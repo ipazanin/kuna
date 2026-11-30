@@ -4,9 +4,10 @@ import type { Label } from '../../../../shared/categorising/domain/labels'
 import type { Account } from '../../workbook/domain/account'
 import type { Category } from '../../workbook/domain/category'
 import type { SpendingEvent } from '../../workbook/domain/event'
+import type { Transaction } from '../../workbook/domain/transaction'
 import { OPENING_PERIOD, PAYEE_PERIODS } from '../../payees/domain/payeePeriod'
 import type { PayeePeriod } from '../../payees/domain/payeePeriod'
-import { ACCOUNT_RECORDS, CATEGORY_RECORDS, EVENT_RECORDS, LABEL_RECORDS } from '../../workbook/domain/spendingKinds'
+import { ACCOUNT_RECORDS, CATEGORY_RECORDS, EVENT_RECORDS, LABEL_RECORDS, TRANSACTION_RECORDS } from '../../workbook/domain/spendingKinds'
 import { parseCivilDate } from '../../../../shared/calendar/civilDate'
 import type { DateRange } from '../../../../shared/calendar/dateRange'
 import { parseMonthKey } from '../../../../shared/calendar/monthKey'
@@ -18,6 +19,8 @@ export const SPENDING_OVERVIEW_ROUTE = '/spending'
 /** The Spending first run, with its step in the query. */
 export const SPENDING_START_ROUTE = '/spending/start'
 export const SPENDING_TRANSACTIONS_ROUTE = '/spending/transactions'
+/** One entry's page, named by its bare UUID in `?entry=`. */
+export const SPENDING_ENTRY_ROUTE = '/spending/transaction'
 /** The To review tab's value in `?tab=`. */
 export const SPENDING_REVIEW_TAB = 'review'
 /** The rows that wait for you, on the To review tab of Entries. */
@@ -62,6 +65,16 @@ export function accountLink(account: Account): RouteLocationRaw {
 /** The account the page's `?account=` names, or null when the file has none by that id. */
 export function accountNamed(accounts: readonly Account[], key: unknown): Account | null {
   return typeof key === 'string' ? (accounts.find((account) => account.id === recordIdOf(ACCOUNT_RECORDS, key)) ?? null) : null
+}
+
+/** An entry's page, which names the entry by its bare UUID in `?entry=`. */
+export function entryLink(entry: Pick<Transaction, 'id'>): RouteLocationRaw {
+  return { path: SPENDING_ENTRY_ROUTE, query: { entry: keyOfRecordId(TRANSACTION_RECORDS, entry.id) } }
+}
+
+/** The entry the page's `?entry=` names, or null when the file has none by that id. */
+export function entryNamed(entries: readonly Transaction[], key: unknown): Transaction | null {
+  return typeof key === 'string' && key !== '' ? (entries.find((entry) => entry.id === recordIdOf(TRANSACTION_RECORDS, key)) ?? null) : null
 }
 
 /** The one group of entries a link to Entries narrows to, besides its months. */

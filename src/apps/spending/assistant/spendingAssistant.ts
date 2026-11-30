@@ -7,6 +7,7 @@ import {
   SPENDING_ASSISTANT_LINK,
   SPENDING_BANK_SYNC_LINK,
   SPENDING_BUDGETS_ROUTE,
+  SPENDING_ENTRY_ROUTE,
   SPENDING_OVERVIEW_ROUTE,
   SPENDING_PAYEE_ROUTE,
   SPENDING_PAYEES_ROUTE,
@@ -26,7 +27,7 @@ import { words as settingsWords } from '../settings/presentation/words'
 import { words as sortingWords } from '../sorting/presentation/words'
 import { words as statementWords } from '../statements/presentation/words'
 import * as spendingKinds from '../workbook/domain/spendingKinds'
-import { ACCOUNT_RECORDS, CATEGORY_RECORDS, LABEL_RECORDS } from '../workbook/domain/spendingKinds'
+import { ACCOUNT_RECORDS, CATEGORY_RECORDS, LABEL_RECORDS, TRANSACTION_RECORDS } from '../workbook/domain/spendingKinds'
 import { BANK_SYNC_APPLICATION_KEY } from '../workbook/domain/spendingSettings'
 import type { AppAssistant, AssistantPlace, PeriodParam } from '../../../shared/app/appContribution'
 import type { AppAcceptance, AppProposer } from '../../../shared/app/assistantOperations'
@@ -66,6 +67,7 @@ const PLACES: readonly AssistantPlace[] = [
     title: screenWords.entries,
     params: { month: 'month', from: 'day', to: 'day', account: { kind: ACCOUNT_RECORDS.name }, category: { kind: CATEGORY_RECORDS.name }, payee: { kind: PAYEE_LINES.name } },
   },
+  { route: SPENDING_ENTRY_ROUTE, title: screenWords.entry, params: { entry: { kind: TRANSACTION_RECORDS.name } } },
   { route: SPENDING_BUDGETS_ROUTE, title: screenWords.limits, params: { month: 'month' } },
   { route: SPENDING_SORTING_ROUTE, title: screenWords.sorting },
   { route: SPENDING_LABELS_LINK, title: sortingWords.tabs.labels },

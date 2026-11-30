@@ -16,11 +16,11 @@ import {
   chooseCategory,
   chooseStartingWith,
   clearChoice,
-  countOf,
   countedIn,
-  dialogGone,
+  countOf,
   dismissToasts,
   elementSays,
+  entryDialogDone,
   fill,
   goTo,
   pressButton,
@@ -936,6 +936,7 @@ export function spendingEntryEventFlowIn(language) {
     await chooseStartingWith(page, press, '[data-testid="spending-entry-event"]', dialog.byDays(prague))
     await pressSelector(page, press, '[data-testid="spending-entry-save"]')
     await toast(page, dialog.saved)
+    await entryDialogDone(page)
     await undoIn(page, press, words)
     await dismissToasts(page)
   }
@@ -1244,6 +1245,6 @@ export function spendingCategoryClearFlowIn(language) {
     await payeeListGone(page)
     await triggerReads(page, trigger, dialog.noCategory)
     await page.keyboard.press('Escape')
-    await dialogGone(page, SPENDING_ENTRY_DIALOG)
+    await entryDialogDone(page)
   }
 }

@@ -2,7 +2,7 @@ import { NUMBER, NUMBER_OR_NULL, TEXT, TEXT_OR_NULL, dayOf, found, inputOf } fro
 import { openedBy } from './accountOperations'
 import { writeTransfer } from '../../entries/application/entryWrites'
 import { fixedByBank } from '../../entries/domain/bankRows'
-import { newTransfer } from '../../entries/domain/transfer'
+import { newTransfer, otherLeg } from '../../entries/domain/transfer'
 import type { TransferRefusal, TypedTransfer } from '../../entries/domain/transfer'
 import { words as entryWords } from '../../entries/presentation/words'
 import type { Account } from '../../workbook/domain/account'
@@ -52,8 +52,8 @@ export function isTransferStep(operation: string): boolean {
 
 /** A transfer's legs from either one with their items, the money-out leg first, or null for a plain entry. */
 export function legsOf(book: SpendingBook, row: Transaction): readonly [ItemizedRow, ItemizedRow] | null {
-  const other = row.pair === null ? undefined : book.transactions.find((candidate) => candidate.id === row.pair)
-  if (other === undefined) return null
+  const other = otherLeg(book.transactions, row)
+  if (other === null) return null
   const [out, into] = row.amount < 0 ? [row, other] : [other, row]
   return [itemizedRow(book, out), itemizedRow(book, into)]
 }

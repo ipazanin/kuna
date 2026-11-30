@@ -288,6 +288,7 @@ import {
   spendingEntriesSpanFlowIn,
   spendingEntryFiltersFlowIn,
   spendingEntryLabelsFlowIn,
+  spendingEntryPageFlowIn,
   spendingExtraPaymentFlowIn,
   spendingExtraPaymentWithInstalmentFlowIn,
   spendingFirstAccountFlow,
@@ -889,7 +890,7 @@ async function checkWidth(session, width) {
     await shoot('stacked-section-snap')
   })
 
-  // Each first screen's newest entries: Spending's and Investments' open their dialog in place, and Company's go to the row on Transactions.
+  // Each first screen's newest entries: Spending's open the entry's page, Investments' open their dialog in place, and Company's go to the row on Transactions.
   await step('latest-entries', async () => {
     const tapFirst = async (selector) => {
       const row = await page.waitForSelector(selector, { visible: true })
@@ -899,11 +900,11 @@ async function checkWidth(session, width) {
     }
     await open(page, `&spending=sample&load=${Date.now()}#/spending`, 'Overview')
     await tapFirst('[data-testid="spending-latest-row"]')
-    await page.waitForSelector('[data-testid="spending-entry-dialog"]', { visible: true })
-    await expect(hashOf(page), (hash) => hash === '#/spending', 'a Spending row left the Overview')
+    await page.waitForSelector('[data-testid="spending-entry-page"] [data-testid="spending-entry-edit"]', { visible: true })
+    await expect(hashOf(page), (hash) => hash.startsWith('#/spending/transaction?entry='), "a Spending row did not open the entry's page")
     await shoot('spending-latest-entry')
-    await page.keyboard.press('Escape')
-    await page.waitForSelector('[data-testid="spending-entry-dialog"]', { hidden: true })
+    await page.goBack()
+    await page.waitForSelector('[data-testid="spending-latest-row"]', { visible: true })
 
     await open(page, `&investments=sample&load=${Date.now()}#/investments`, 'Overview')
     await tapFirst('[data-testid="investments-latest-row"]')
@@ -3517,6 +3518,7 @@ async function checkWidth(session, width) {
     ['spending-shortcut-offer', 'drive&spending=sample', spendingShortcutOfferFlowIn('en'), '#/spending/transactions', 'Entries'],
     ['spending-shortcut-offer-croatian', 'drive&spending=sample&lang=hr', spendingShortcutOfferFlowIn('hr'), '#/spending/transactions', 'Unosi'],
     ['spending-entry-labels', 'drive&spending=receipts', spendingEntryLabelsFlowIn('en'), '#/spending/transactions', 'Entries'],
+    ['spending-transactions-entry-page', 'drive&spending=sample&loans=sample', spendingEntryPageFlowIn('en'), '#/spending/transactions', 'Entries'],
     ['spending-credit-transfer', 'drive&spending=sample', spendingCreditToTransferFlowIn('en'), '#/spending/transactions', 'Entries'],
     ['spending-delete-note', 'drive&spending=statements', spendingDeleteNoteFlowIn('en'), '#/spending/transactions', 'Entries'],
     ['spending-bank-sync', 'drive&spending=statements', spendingBankSyncFlowIn('en'), '#/spending/settings?tab=bank-sync', 'Settings'],

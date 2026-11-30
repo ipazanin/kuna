@@ -40,6 +40,7 @@ import ChartSpecimens from './ChartSpecimens.vue'
 import MeterSpecimens from './MeterSpecimens.vue'
 import ChatElementSpecimens from './ChatElementSpecimens.vue'
 import CutTextSpecimens from './CutTextSpecimens.vue'
+import DetailsPageSpecimens from './DetailsPageSpecimens.vue'
 import DialogSpecimens from './DialogSpecimens.vue'
 import EmptyStateSpecimens from './EmptyStateSpecimens.vue'
 import GettingSetUpCardSpecimen from './GettingSetUpCardSpecimen.vue'
@@ -87,6 +88,7 @@ const CONTENTS = [
   ['notices', 'Notices'],
   ['getting-set-up-card', 'GettingSetUpCard'],
   ['screen-skeleton', 'ScreenSkeleton'],
+  ['details-page', 'DetailsPage'],
   ['form-grid', 'FormGrid'],
   ['dialog', 'AppDialog'],
   ['split-editor', 'SplitEditor'],
@@ -345,6 +347,8 @@ const payeesTotal = sumMoney(PAYEES.slice(0, 5).map((payee) => payee.cents))
     <GallerySection id="screen-skeleton" title="ScreenSkeleton" description="Stands in for a screen while its code or its books load, with its heading or below a header that already shows.">
       <ScreenSkeleton :heading="false" :cards="2" />
     </GallerySection>
+
+    <DetailsPageSpecimens />
 
     <DialogSpecimens />
 

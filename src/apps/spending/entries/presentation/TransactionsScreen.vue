@@ -48,7 +48,7 @@ import PageTabs from '../../../../shared/ui/PageTabs.vue'
 import ScreenSkeleton from '../../../../shared/ui/ScreenSkeleton.vue'
 import ShowAllButton, { FIRST_SHOWN } from '../../../../shared/ui/ShowAllButton.vue'
 
-/** The entries of a month or of every month by day, newest first, found by account, category, label, event and payee, each opening the entry dialog and, while a key is kept, taking a receipt photo to the chat, with each shared cost and its entries under it, or picked to be labelled, put in an event or made a shared cost while rows are being selected, with the rows to review and the statement import on tabs of their own. */
+/** The entries of a month or of every month by day, newest first, found by account, category, label, event and payee, each opening the entry's page and, while a key is kept, taking a receipt photo to the chat, with each shared cost and its entries under it, or picked to be labelled, put in an event or made a shared cost while rows are being selected, with the rows to review and the statement import on tabs of their own. */
 const { state } = useSpendingBooks()
 const rates = useRates()
 const filters = useEntryFilters(() => state.workbook)
@@ -116,8 +116,7 @@ const allFromBank = computed(() => !canAdd.value && accounts.value.some((candida
 const canAddReceipt = computed(() => receiptAccounts(accounts.value).length > 0)
 
 const receiptOpen = ref(false)
-const dialogOpen = ref(false)
-const editing = ref<Transaction | null>(null)
+const adding = ref(false)
 
 const receiptPicker = useTemplateRef('receiptPicker')
 const takesReceipt = useReceiptRows()
@@ -130,11 +129,6 @@ const receiptChoices = [
 function addReceipt(way: (typeof receiptChoices)[number]['value']): void {
   if (way === 'type') receiptOpen.value = true
   else receiptPicker.value?.take(null)
-}
-
-function openEntry(entry: Transaction | null): void {
-  editing.value = entry
-  dialogOpen.value = true
 }
 </script>
 
@@ -149,7 +143,7 @@ function openEntry(entry: Transaction | null): void {
           <MenuButton :label="receiptWords.add" icon="i-lucide-receipt" :choices="receiptChoices" data-testid="spending-add-receipt" @pick="addReceipt" />
         </template>
         <UButton v-else-if="canAddReceipt" :label="receiptWords.add" icon="i-lucide-receipt" color="neutral" variant="outline" data-testid="spending-add-receipt" @click="receiptOpen = true" />
-        <UButton :label="words.add" icon="i-lucide-plus" data-testid="spending-add-entry" @click="openEntry(null)" />
+        <UButton :label="words.add" icon="i-lucide-plus" data-testid="spending-add-entry" @click="adding = true" />
       </template>
     </PageHeader>
     <ItemsMoveNotice />
@@ -167,7 +161,7 @@ function openEntry(entry: Transaction | null): void {
             data-testid="spending-transactions-empty"
           >
             <template #actions>
-              <UButton v-if="canAdd" :label="words.add" icon="i-lucide-plus" data-testid="spending-add-entry" @click="openEntry(null)" />
+              <UButton v-if="canAdd" :label="words.add" icon="i-lucide-plus" data-testid="spending-add-entry" @click="adding = true" />
               <UButton v-else :label="accountWords.add" icon="i-lucide-landmark" :to="SPENDING_ACCOUNTS_ROUTE" data-testid="spending-go-to-accounts" />
             </template>
           </EmptyState>
@@ -225,7 +219,6 @@ function openEntry(entry: Transaction | null): void {
                 :takes-receipt="takesReceipt"
                 class="pt-3"
                 data-testid="spending-transactions-list"
-                @open="openEntry"
                 @pick="pick"
                 @open-shared-cost="openSharedCost"
                 @receipt="receiptPicker?.take($event)"
@@ -236,13 +229,13 @@ function openEntry(entry: Transaction | null): void {
         </div>
       </template>
       <template #review>
-        <ReviewPanel :takes-receipt="takesReceipt" @receipt="receiptPicker?.take($event)" @open="openEntry" />
+        <ReviewPanel :takes-receipt="takesReceipt" @receipt="receiptPicker?.take($event)" />
       </template>
       <template #import>
         <ImportPanel />
       </template>
     </PageTabs>
-    <EntryDialog v-if="state.workbook !== null" v-model:open="dialogOpen" :entry="editing" />
+    <EntryDialog v-if="state.workbook !== null" v-model:open="adding" :entry="null" />
     <ReceiptDialog v-if="state.workbook !== null" v-model:open="receiptOpen" />
     <SharedCostDialog v-if="state.workbook !== null" v-model:open="sharedCostOpen" :shared-cost="openedSharedCost" :rows="openedSharedCost === null ? pickedRows : []" @made="picked = null" />
     <LabelPicker v-if="state.workbook !== null" v-model:open="pickerOpen" :rows="pickedRows" @done="picked = null" />

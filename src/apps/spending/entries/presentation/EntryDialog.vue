@@ -29,7 +29,6 @@ import EntryLinkField from '../../links/presentation/EntryLinkField.vue'
 import { words as linkWords } from '../../links/presentation/words'
 import CountsUnderField from '../../payees/presentation/CountsUnderField.vue'
 import PayeeField from '../../payees/presentation/PayeeField.vue'
-import SavedPayeeLink from '../../payees/presentation/SavedPayeeLink.vue'
 import { usePayeeMemory } from '../../payees/presentation/usePayeeMemory'
 import { words as payeeWords } from '../../payees/presentation/words'
 import { lineFilingOf, lineRefilesOf, refiledReceiptLines } from '../../receipts/domain/receiptLines'
@@ -76,9 +75,9 @@ const open = defineModel<boolean>('open', { required: true })
 const props = defineProps<{
   /** The entry to change, either leg of a transfer, or null to add one. */
   entry: Transaction | null
-  /** The key of the payee whose page the dialog opens on, which leaves out the link to that page. */
-  fromPayee?: string
 }>()
+
+const emit = defineEmits<{ deleted: [] }>()
 
 const store = useSpendingBooks()
 const writes = useRecordWrites(store)
@@ -140,9 +139,6 @@ const formNow = computed(() =>
 const openedAs = ref('')
 /** Whether the form holds changes apart from Category not saved yet, which leaving for Loans would lose. */
 const edited = computed(() => formNow.value !== openedAs.value)
-const openedCategory = ref('')
-/** Whether the form holds no change at all, so leaving for the payee's page loses nothing. */
-const unchanged = computed(() => !edited.value && category.value === openedCategory.value)
 
 /** The entry and its other leg as the file holds them, the money-out leg first. */
 const legs = computed((): readonly [Transaction, Transaction] | null => {
@@ -234,7 +230,6 @@ watch(open, (opened) => {
   adding.value = null
   memory.start()
   openedAs.value = formNow.value
-  openedCategory.value = category.value
 })
 
 /** A row stays on its own side as its kind changes: money in stays the To side of a transfer, and any row goes back to its account as a plain entry. */
@@ -398,19 +393,21 @@ async function treatPayee(): Promise<void> {
   })
 }
 
-/** Takes off the parts you split the entry into, and closes the dialog. */
-async function removeSplit(): Promise<void> {
+/** Takes off the parts you split the entry into, or the receipt and its lines, so the entry goes back to one part under the category most of its money was in, and closes the dialog. */
+async function removeSplit(title: string, key: 'remove-split' | 'remove-receipt'): Promise<void> {
   const entry = props.entry
   const records = store.state.records
   if (entry === null || records === null) return
-  if (await writes.write(words.split.removed, (unit) => removeSplitOf(unit, records, entry), { key: 'remove-split', failedTitle: spendingWords.form.notSaved })) open.value = false
+  if (await writes.write(title, (unit) => removeSplitOf(unit, records, entry), { key, failedTitle: spendingWords.form.notSaved })) open.value = false
 }
 
 async function remove(): Promise<void> {
   const entry = props.entry
   const records = store.state.records
   if (entry === null || records === null) return
-  if (await writes.write(words.dialog.deleted, (unit) => removeEntry(unit, records, entry), { key: 'delete', failedTitle: spendingWords.form.notDeleted })) open.value = false
+  if (!(await writes.write(words.dialog.deleted, (unit) => removeEntry(unit, records, entry), { key: 'delete', failedTitle: spendingWords.form.notDeleted }))) return
+  open.value = false
+  emit('deleted')
 }
 </script>
 
@@ -460,7 +457,6 @@ async function remove(): Promise<void> {
       <template v-else>
         <UFormField :label="words.dialog.payee">
           <PayeeField v-model="payee" @update:model-value="memory.fill($event, kind)" />
-          <SavedPayeeLink v-if="unchanged" :entry="entry" v-bind="fromPayee === undefined ? {} : { fromPayee }" class="mt-1" @opened="open = false" />
         </UFormField>
         <UFormField
           v-if="!split"
@@ -525,7 +521,7 @@ async function remove(): Promise<void> {
             />
           </template>
         </RowLines>
-        <EntryReceipt v-if="receipt !== null && entry !== null" :entry="entry" :receipt="receipt" @removed="open = false" />
+        <EntryReceipt v-if="receipt !== null && entry !== null" :receipt="receipt" @remove="removeSplit(receiptWords.removed, 'remove-receipt')" />
         <div v-else class="flex flex-wrap gap-2">
           <UButton :label="words.split.change" icon="i-lucide-split" color="neutral" variant="outline" data-testid="spending-entry-change-split" @click="splitOpen = true" />
           <UButton
@@ -536,7 +532,7 @@ async function remove(): Promise<void> {
             :loading="writes.saving('remove-split')"
             :disabled="writes.busy.value || writes.refused.value"
             data-testid="spending-entry-remove-split"
-            @click="removeSplit"
+            @click="removeSplit(words.split.removed, 'remove-split')"
           />
         </div>
       </div>

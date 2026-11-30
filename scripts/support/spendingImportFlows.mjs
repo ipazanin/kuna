@@ -18,16 +18,17 @@ import {
   chooseBySearch,
   chooseStartingWith,
   controlShows,
-  countOf,
   countedIn,
+  countOf,
   dialogGone,
   dismissToasts,
   elementSays,
+  entryDialogDone,
   fill,
   openKunaSettings,
+  pickedCountIs,
   pickLabel,
   pickRowNamed,
-  pickedCountIs,
   pressButton,
   setField,
   shootAt,
@@ -71,7 +72,7 @@ export function spendingBankRowFlowIn(language) {
     await inspect?.("the bank's row in the entry dialog")
     await shoot('spending-entry-bank-row')
     await page.keyboard.press('Escape')
-    await dialogGone(page, SPENDING_ENTRY_DIALOG)
+    await entryDialogDone(page)
     await pressSelector(page, press, '[data-testid="spending-add-entry"]')
     await page.waitForSelector(SPENDING_ENTRY_DIALOG, { visible: true, timeout: 10_000 })
     await delay(300)
@@ -94,7 +95,7 @@ export function spendingBankRowFlowIn(language) {
     await page.waitForFunction(() => document.querySelector('[role="listbox"]') === null, { timeout: 5_000 })
     await delay(300)
     await page.keyboard.press('Escape')
-    await dialogGone(page, SPENDING_ENTRY_DIALOG)
+    await entryDialogDone(page)
   }
 }
 
@@ -305,6 +306,7 @@ export function spendingReceiptFlowIn(language, photos) {
     await inspect?.('a split row in the entry dialog')
     await pressSelector(page, press, '[data-testid="spending-entry-remove-receipt"]')
     await toast(page, receipt.removed)
+    await entryDialogDone(page)
     await rowMarksReceipt(page, 'Corner market', -2349, false)
     await undoIn(page, press, words)
     await rowMarksReceipt(page, 'Corner market', -2349, true)
@@ -464,11 +466,11 @@ export function spendingReceiptPlaceFlowIn(language, photos) {
     await inspect?.('an entry with a place')
     await shoot('spending-entry-place')
     await page.keyboard.press('Escape')
-    await dialogGone(page, SPENDING_ENTRY_DIALOG)
+    await entryDialogDone(page)
     await openSpendingRow(page, press, 'Corner market', -6120)
     await waitForTextIn(page, '[data-testid="spending-entry-place"]', '43.508100')
     await page.keyboard.press('Escape')
-    await dialogGone(page, SPENDING_ENTRY_DIALOG)
+    await entryDialogDone(page)
   }
 }
 
@@ -1259,6 +1261,7 @@ export function spendingReceiptRefileFlowIn(language) {
     await shoot('spending-entry-receipt-refile')
     await pressSelector(page, press, '[data-testid="spending-entry-save"]')
     await toast(page, words.spendingEntries.dialog.saved)
+    await entryDialogDone(page)
     await rowLinesAre(page, 'Corner market', -6120, 2)
     await page
       .waitForFunction(
@@ -1427,7 +1430,7 @@ export function spendingPendingRowFlowIn(language) {
     await inspect?.('the dialog of a row the bank has not booked yet')
     await shoot('spending-entry-pending')
     await page.keyboard.press('Escape')
-    await dialogGone(page, SPENDING_ENTRY_DIALOG)
+    await entryDialogDone(page)
   }
 }
 

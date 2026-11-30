@@ -13,7 +13,6 @@ import { payeeEntryLines, payeeSummary } from '../domain/payeeSummary'
 import type { CategoryMonth } from '../../analytics/domain/categoryMonths'
 import { countedRows } from '../../analytics/domain/countedRow'
 import { categoryMonthsChart } from '../../analytics/presentation/categoryMonthsChart'
-import EntryDialog from '../../entries/presentation/EntryDialog.vue'
 import EntryList from '../../entries/presentation/EntryList.vue'
 import { entriesLink, payeeLink, payeePageLink, payeesLink } from '../../overview/presentation/spendingLinks'
 import ReceiptPhotoPicker from '../../receipts/presentation/ReceiptPhotoPicker.vue'
@@ -27,7 +26,6 @@ import SharedCostDialog from '../../sharedCosts/presentation/SharedCostDialog.vu
 import { sharedCostHomes } from '../../sharedCosts/presentation/sharedCostNames'
 import { useSpendingBooks } from '../../workbook/application/spendingStore'
 import type { SharedCost } from '../../workbook/domain/sharedCost'
-import type { Transaction } from '../../workbook/domain/transaction'
 import { assistKeyKept } from '../../../../shared/ai/presentation/aiProvider'
 import { today } from '../../../../shared/calendar/civilDate'
 import { monthRange } from '../../../../shared/calendar/dateRange'
@@ -50,13 +48,13 @@ import EmptyState from '../../../../shared/ui/EmptyState.vue'
 import FactGrid from '../../../../shared/ui/FactGrid.vue'
 import KpiTile from '../../../../shared/ui/KpiTile.vue'
 import MoneyText from '../../../../shared/ui/MoneyText.vue'
-import PageHeader from '../../../../shared/ui/PageHeader.vue'
-import ScreenSkeleton from '../../../../shared/ui/ScreenSkeleton.vue'
+import DetailsPage from '../../../../shared/ui/DetailsPage.vue'
+import type { DetailsState } from '../../../../shared/ui/DetailsPage.vue'
 import ShowAllButton, { FIRST_SHOWN } from '../../../../shared/ui/ShowAllButton.vue'
 
 /**
  * One payee over the Payees period it was opened from: money out and in, which open the same entries on Entries, the average
- * month, the details you keep of them, each side's last 12 months and the entries newest first, each opening its dialog.
+ * month, the details you keep of them, each side's last 12 months and the entries newest first, each opening its page.
  */
 const { state } = useSpendingBooks()
 const rates = useRates()
@@ -78,11 +76,13 @@ const summary = computed(() => (state.workbook === null || payee.value === null 
 
 const description = computed(() => {
   const held = record.value
-  if (held === null) return null
+  if (held === null) return ''
   const party = held.party === 'person' ? words.person : held.party === 'business' ? words.page.business : ''
   const others = held.names.slice(1).join(', ')
-  return party === '' && others === '' ? null : words.page.about(party, others)
+  return party === '' && others === '' ? '' : words.page.about(party, others)
 })
+const pageState = computed((): DetailsState => (state.workbook === null ? (state.status === 'error' ? 'failed' : 'opening') : payee.value !== null && summary.value !== null ? 'found' : 'missing'))
+const missing = { title: screenWords.payee, line: words.page.missing.title, description: words.page.missing.description, icon: 'i-lucide-user-round-x' }
 
 const periodEntries = computed(() => payeeLink(payee.value?.key ?? '', period.value))
 const spent = computed(() => summary.value?.totals?.spent ?? ZERO)
@@ -149,17 +149,10 @@ watch(period, () => (expanded.value = false))
 const listed = computed(() => (expanded.value ? lines.value : lines.value.slice(0, FIRST_SHOWN)))
 const homes = computed(() => sharedCostHomes(state.workbook))
 
-const entryOpen = ref(false)
-const entry = ref<Transaction | null>(null)
 const sharedCostOpen = ref(false)
 const openedSharedCost = ref<SharedCost | null>(null)
 const takesReceipt = useReceiptRows()
 const receiptPicker = useTemplateRef('receiptPicker')
-
-function openEntry(picked: Transaction): void {
-  entry.value = picked
-  entryOpen.value = true
-}
 
 function openSharedCost(picked: SharedCost): void {
   openedSharedCost.value = picked
@@ -168,15 +161,11 @@ function openSharedCost(picked: SharedCost): void {
 </script>
 
 <template>
-  <section class="flex max-w-measure flex-col gap-6">
-    <UButton :to="payeesLink(period)" :label="words.page.allPayees" icon="i-lucide-arrow-left" color="neutral" variant="link" class="-mb-4 self-start px-0" data-testid="spending-back-to-payees" />
-    <ScreenSkeleton v-if="state.workbook === null && state.status !== 'error'" />
-    <template v-else-if="state.workbook !== null && payee !== null && summary !== null">
-      <PageHeader :title="payee.name" v-bind="description === null ? {} : { description }">
-        <template #actions>
-          <UButton :label="words.dialog.edit" icon="i-lucide-pencil" color="neutral" variant="outline" data-testid="spending-payee-edit" @click="editing = true" />
-        </template>
-      </PageHeader>
+  <DetailsPage :back="{ to: payeesLink(period), label: words.page.allPayees }" :state="pageState" :title="payee?.name ?? ''" :description="description" :missing="missing" class="max-w-measure">
+    <template #actions>
+      <UButton :label="words.dialog.edit" icon="i-lucide-pencil" color="neutral" variant="outline" data-testid="spending-payee-edit" @click="editing = true" />
+    </template>
+    <template v-if="state.workbook !== null && payee !== null && summary !== null">
       <ChoiceButtons v-model="period" :options="periodOptions" :label="words.period.label" data-testid="spending-payee-period" />
       <DashboardGrid layout="tiles">
         <KpiTile
@@ -254,7 +243,6 @@ function openSharedCost(picked: SharedCost): void {
           heading="h3"
           lead="category"
           :takes-receipt="takesReceipt"
-          @open="openEntry"
           @open-shared-cost="openSharedCost"
           @receipt="receiptPicker?.take($event)"
         />
@@ -263,14 +251,11 @@ function openSharedCost(picked: SharedCost): void {
           <UButton :to="periodEntries" :label="words.page.openEntries" trailing-icon="i-lucide-arrow-right" color="neutral" variant="link" class="px-0" data-testid="spending-payee-open-entries" />
         </div>
       </AppCard>
-      <EntryDialog v-model:open="entryOpen" :entry="entry" :from-payee="payee.key" />
-      <PayeeDialog v-model:open="editing" :payee="payee" />
-      <SharedCostDialog v-model:open="sharedCostOpen" :shared-cost="openedSharedCost" :rows="[]" />
+    </template>
+    <template #dialogs>
+      <PayeeDialog v-if="payee !== null" v-model:open="editing" :payee="payee" />
+      <SharedCostDialog v-if="state.workbook !== null" v-model:open="sharedCostOpen" :shared-cost="openedSharedCost" :rows="[]" />
       <ReceiptPhotoPicker v-if="assistKeyKept" ref="receiptPicker" />
     </template>
-    <template v-else-if="state.workbook !== null">
-      <PageHeader :title="screenWords.payee" />
-      <EmptyState icon="i-lucide-user-round-x" :title="words.page.missing.title" :description="words.page.missing.description" data-testid="spending-payee-missing" />
-    </template>
-  </section>
+  </DetailsPage>
 </template>

@@ -112,8 +112,8 @@ function pick(key: string): void {
         </ul>
       </AppCard>
       <AppCard title="Rows that open with a control at their end">
-        <ul class="divide-y divide-default">
-          <ListRow title="Harbour bistro" caption="Eating out · Current account" opens>
+        <ul class="row-list divide-y divide-default">
+          <ListRow title="Harbour bistro" caption="Eating out · Current account" :page="recordLink">
             <template #lead><span class="size-2.5 rounded-full bg-primary" /></template>
             <template #amount><MoneyText :cents="moneyFromCents(-3_300)" tone="flow" /></template>
             <template #trailing><UButton icon="i-lucide-camera" aria-label="Add a photo" color="neutral" variant="ghost" size="sm" /></template>
@@ -126,18 +126,20 @@ function pick(key: string): void {
               <template #trailing><UButton icon="i-lucide-camera" aria-hidden="true" tabindex="-1" class="invisible" color="neutral" variant="ghost" size="sm" /></template>
             </ListRow>
             <ul class="pb-1.5">
-              <ListRow title="3 Mar 2026 · Toy shop" nested opens>
+              <ListRow title="3 Mar 2026 · Toy shop" nested :page="recordLink">
                 <template #amount><MoneyText :cents="moneyFromCents(-12_000)" tone="flow" /></template>
                 <template #trailing><UButton icon="i-lucide-camera" aria-hidden="true" tabindex="-1" class="invisible" color="neutral" variant="ghost" size="sm" /></template>
               </ListRow>
-              <ListRow title="5 Mar 2026 · Petra" nested opens>
+              <ListRow title="5 Mar 2026 · Petra" nested :page="recordLink">
                 <template #amount><MoneyText :cents="moneyFromCents(3_000)" tone="flow" /></template>
                 <template #trailing><UButton icon="i-lucide-camera" aria-hidden="true" tabindex="-1" class="invisible" color="neutral" variant="ghost" size="sm" /></template>
               </ListRow>
             </ul>
           </li>
         </ul>
-        <p class="px-4 pb-4 type-aside sm:px-5">A tap on the words opens the row, the camera stays its own control, and every amount ends at one edge.</p>
+        <p class="px-4 pb-4 type-aside sm:px-5">
+          A tap on the words opens the entry's page, ending with the arrow, or the shared cost in place. The camera stays its own control, and every amount ends at one edge.
+        </p>
       </AppCard>
       <AppCard title="Values with Copy beside them">
         <ul class="divide-y divide-default">
@@ -173,7 +175,7 @@ function pick(key: string): void {
           <ListRow title="Hardware store" caption="Split into parts, so each part is filed on its own" :picked="false" unpickable>
             <template #amount><MoneyText :cents="moneyFromCents(-12_000)" tone="flow" /></template>
           </ListRow>
-          <ListRow title="Harbour bistro" caption="Opens when not picking, and its camera hides while picking" opens :picked="picked.has('bistro')" @pick="pick('bistro')">
+          <ListRow title="Harbour bistro" caption="Opens its page when not picking, and its camera hides while picking" :page="recordLink" :picked="picked.has('bistro')" @pick="pick('bistro')">
             <template #lead><span class="size-2.5 rounded-full bg-primary" /></template>
             <template #amount><MoneyText :cents="moneyFromCents(-3_300)" tone="flow" /></template>
             <template #trailing><UButton icon="i-lucide-camera" aria-label="Add a photo" color="neutral" variant="ghost" size="sm" /></template>

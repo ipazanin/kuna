@@ -13,7 +13,7 @@ import { en as spendingReceiptDomainEnglish, hr as spendingReceiptDomainCroatian
 import { acceptLooksReady, allowIfAsked, forgetAssist, giveThePageBack, keepAiKey, newChat, openChat, panelSettled, savedCardEnded, savedChatAnswered, sendInChat } from './chatFlows.mjs'
 import { delay, pressSelector } from './pressing.mjs'
 import { scrollbarGutter, shellRoom } from './shellFlows.mjs'
-import { ASSIST_WORDS, CHAT_CONSENT, SCREEN_WORDS, SPENDING_ENTRY_DIALOG, attachToChat, dialogGone, dismissToasts, elementSays, shootAt, toast } from './flowHelpers.mjs'
+import { ASSIST_WORDS, CHAT_CONSENT, SCREEN_WORDS, attachToChat, dialogGone, dismissToasts, elementSays, entryDialogDone, shootAt, toast } from './flowHelpers.mjs'
 import { SPENDING_RECEIPT_FORM, SPENDING_ROW, openSpendingRow, rowLinesAre, uploadReceiptPhoto } from './spendingFlows.mjs'
 
 /** The choice of Entries' Add a receipt menu, which shows only with a key kept. */
@@ -220,7 +220,7 @@ export function spendingFlagPersonFlowIn(language) {
     await openSpendingRow(page, press, PERSON_PAYEE, PERSON_PAYEE_CENTS)
     if (await page.$('[data-testid="spending-entry-person"]')) throw new Error('the entry dialog offers the person flag with no AI key kept')
     await page.keyboard.press('Escape')
-    await dialogGone(page, SPENDING_ENTRY_DIALOG)
+    await entryDialogDone(page)
     await keepAiKey(page)
     try {
       await flagSpendingPayee(page, press, dialog, shoot, inspect)
@@ -239,7 +239,7 @@ async function flagSpendingPayee(page, press, dialog, shoot, inspect) {
   await inspect?.('the entry dialog with its payee flagged as a person')
   await shoot('spending-flag-person-done')
   await page.keyboard.press('Escape')
-  await dialogGone(page, SPENDING_ENTRY_DIALOG)
+  await entryDialogDone(page)
 }
 
 /**
@@ -273,7 +273,7 @@ export function chatReadFlowIn(language) {
       await openSpendingRow(page, press, PERSON_PAYEE, PERSON_PAYEE_CENTS)
       await treatSpendingPayeeAsPerson(page, press, dialog)
       await page.keyboard.press('Escape')
-      await dialogGone(page, SPENDING_ENTRY_DIALOG)
+      await entryDialogDone(page)
       await dismissToasts(page)
       await openChat(page, press)
       await send()

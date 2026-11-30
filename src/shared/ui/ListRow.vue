@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** One row of a list: what it is, its amount in a column of its own beside the title, and the lines under it running on under the amount. A row that asks something of a person offers its actions underneath, a control that acts on the row's words, such as Copy, sits beside them, and a row that opens a page ends with an arrow on the title's line. In a `row-list` with such a row, a row that opens nothing leaves the arrow's column empty. While rows are being picked, the row is a checkbox as a whole and hides its actions and its trailing control. */
+/** One row of a list: what it is, its amount in a column of its own beside the title, and the lines under it running on under the amount. A row that asks something of a person offers its actions underneath, a control that acts on the row's words, such as Copy, sits beside them, and a row that opens a page ends with an arrow on the title's line, before its trailing control when it has one. In a `row-list` with such a row, a row that opens nothing leaves the arrow's column empty. While rows are being picked, the row is a checkbox as a whole and hides its actions and its trailing control. */
 import { computed } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import UIcon from '@nuxt/ui/components/Icon.vue'
@@ -22,6 +22,8 @@ type RowProps = {
       to?: never
       /** Whether a tap on the row opens it, emitting `open`, while its trailing control stays its own. It then takes no actions underneath. */
       opens?: boolean
+      /** The page a tap on the row's words opens, as a link that ends with the arrow, while its trailing control stays its own and picking still makes the row a checkbox. It then takes no actions underneath. */
+      page?: RouteLocationRaw
       /** Whether the row is picked while rows are being picked, or null while it is not being picked. */
       picked?: boolean | null
       /** Whether the row cannot be picked while the others can, so its box stays dashed and a tap does nothing. */
@@ -32,6 +34,7 @@ type RowProps = {
       as: 'button'
       to?: never
       opens?: never
+      page?: never
       picked?: never
       unpickable?: never
     }
@@ -40,6 +43,7 @@ type RowProps = {
       /** The page the whole row opens, which then takes no actions underneath. */
       to: RouteLocationRaw
       opens?: never
+      page?: never
       picked?: never
       unpickable?: never
     }
@@ -59,8 +63,10 @@ const slots = defineSlots<{
 }>()
 
 const picking = computed(() => props.picked !== null)
-/** Whether the row's words sit in a button of their own inside the row, which a tap on them presses. */
-const pressable = computed(() => picking.value || props.opens)
+/** Whether the row's words sit in a button or a link of their own inside the row, which a tap on them presses. */
+const pressable = computed(() => picking.value || props.opens || props.page !== undefined)
+/** Whether the row's words are a link to the row's page, which picking turns back into a checkbox. */
+const linksPage = computed(() => props.page !== undefined && !picking.value)
 /** Whether the row stands out of the picking, as the lines under a row that cannot be picked either: no box shows and the row is no checkbox. */
 const outOfPicking = computed(() => picking.value && props.nested && props.unpickable)
 const gutter = computed(() => {
@@ -91,27 +97,29 @@ function press(): void {
       to !== undefined ? 'items-start gap-3' : pressable ? '' : 'flex-col gap-2',
       pressable ? '' : [height, gutter],
       { 'w-full text-start': as === 'button', 'focus-inset transition-colors not-disabled:hover:bg-elevated disabled:cursor-not-allowed': as === 'button' || to !== undefined },
-      { 'transition-colors not-data-chat-tagged:hover:bg-elevated': opens && !picking },
+      { 'transition-colors not-data-chat-tagged:hover:bg-elevated': (opens || page !== undefined) && !picking },
     ]"
   >
     <span :class="pressable ? 'list-row-frame flex min-w-0 flex-1 items-start' : trails() ? 'list-row-frame flex min-w-0 items-center gap-3' : 'contents'">
       <component
-        :is="pressable ? 'button' : 'span'"
+        :is="linksPage ? RouterLink : pressable ? 'button' : 'span'"
         v-bind="
           outOfPicking
             ? { type: 'button', disabled: true }
             : picking
               ? { type: 'button', role: 'checkbox', 'aria-checked': picked === true, disabled: unpickable, 'data-testid': 'list-row-pick' }
-              : pressable
-                ? { type: 'button' }
-                : {}
+              : linksPage
+                ? { to: page }
+                : pressable
+                  ? { type: 'button' }
+                  : {}
         "
         class="flex items-start gap-3"
         :class="[
           pressable ? ['focus-inset min-w-0 flex-1 text-start', height, gutter] : to !== undefined || trails() ? 'min-w-0 flex-1' : '',
           { 'transition-colors not-disabled:hover:bg-elevated disabled:cursor-not-allowed max-sm:min-h-11': picking },
         ]"
-        @click="pressable && press()"
+        @click="pressable && !linksPage && press()"
       >
         <PickBox v-if="picking" :picked="picked === true" :unpickable="unpickable" :class="{ invisible: outOfPicking }" />
         <span v-if="$slots.lead" class="flex h-5 w-2.5 shrink-0 items-center" aria-hidden="true">
@@ -128,6 +136,9 @@ function press(): void {
           <span v-if="$slots.details" class="list-row-details flex flex-col gap-0.5">
             <slot name="details" />
           </span>
+        </span>
+        <span v-if="linksPage" class="flex shrink-0 items-center" :class="nested ? 'h-4' : 'h-5'" data-row-arrow>
+          <UIcon name="i-lucide-chevron-right" class="size-4 text-muted" aria-hidden="true" />
         </span>
       </component>
       <span v-if="trails()" class="flex shrink-0 items-center empty:hidden" :class="pressable ? ['me-2 sm:me-3', { 'mt-3 h-5': !nested }] : ''">

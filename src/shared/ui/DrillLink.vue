@@ -16,13 +16,15 @@ withDefaults(
      * line with `inline-target` instead.
      */
     inProse?: boolean
+    /** A faint underline at rest, for a link among values that do not open, such as a record a page's facts name. */
+    marked?: boolean
   }>(),
-  { inProse: false, open: null },
+  { inProse: false, marked: false, open: null },
 )
 </script>
 
 <template>
-  <RouterLink v-if="to !== null" :to="to" :aria-label="label" class="drill-link" :class="{ 'in-prose': inProse }">
+  <RouterLink v-if="to !== null" :to="to" :aria-label="label" class="drill-link" :class="{ 'in-prose': inProse, marked }">
     <slot />
   </RouterLink>
   <button v-else-if="open !== null" type="button" :aria-label="label" class="drill-link opens-in-place" :class="{ 'in-prose': inProse }" @click="open()">
@@ -41,9 +43,10 @@ withDefaults(
   transition: text-decoration-color 120ms ease;
 }
 
-/* A link that opens in place stands among fields, such as a client's name in the clients grid, and a link in running text reads as text, so a faint underline shows they open. */
+/* A link that opens in place stands among fields, such as a client's name in the clients grid, and a link in running text or among plain values reads as text, so a faint underline shows they open. */
 .drill-link.opens-in-place,
-.drill-link.in-prose {
+.drill-link.in-prose,
+.drill-link.marked {
   text-decoration-color: var(--border-strong);
 }
 
