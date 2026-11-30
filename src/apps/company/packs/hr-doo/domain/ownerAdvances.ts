@@ -41,7 +41,6 @@ export interface UnaccountedReimbursement {
   readonly payment: Transaction
   /** What no cost accounts for, read positive. The payment itself may be larger when it also repaid a cost. */
   readonly amount: Money
-  readonly drill: DrillTarget
 }
 
 export interface OwnerAdvanceBook {
@@ -138,7 +137,7 @@ export function storedRepayments(advances: readonly OwnerAdvance[], repaidBy: Re
   const unaccounted = netReimbursements(
     transactions.filter((row) => !named.has(row)),
     categories,
-  ).toOwner.map((repayment): UnaccountedReimbursement => ({ ...repayment, drill: rowDrill(repayment.payment) }))
+  ).toOwner
   return { shares, named, unaccounted }
 }
 
@@ -168,7 +167,7 @@ function matchedRepayments(advances: readonly OwnerAdvance[], transactions: read
   )
   const unaccounted = placed.flatMap((repayment): UnaccountedReimbursement[] => {
     const left = repayment.shares.reduce((rest, share) => subtractMoney(rest, share.applied), repayment.amount)
-    return left > 0 ? [{ payment: repayment.payment, amount: left, drill: rowDrill(repayment.payment) }] : []
+    return left > 0 ? [{ payment: repayment.payment, amount: left }] : []
   })
   return { shares, named: new Set(), unaccounted }
 }

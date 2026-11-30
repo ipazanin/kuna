@@ -9,7 +9,7 @@ import { words as settingsWords } from '../settings/presentation/words'
 import { decodePeriod } from '../filters/domain/filterQuery'
 import { COMPANY_SORTING_ROUTE, LABELS_LINK, RULES_LINK } from '../sorting/presentation/sortingLinks'
 import { words as sortingWords } from '../sorting/presentation/words'
-import { REVIEW_LINK } from '../transactions/presentation/transactionsLinks'
+import { COMPANY_TRANSACTION_ROUTE, REVIEW_LINK } from '../transactions/presentation/transactionsLinks'
 import { words as transactionWords } from '../transactions/presentation/words'
 import * as coreKinds from '../workbook/domain/coreKinds'
 import type { AppAssistant, AssistantPlace, PeriodParam } from '../../../shared/app/appContribution'
@@ -59,6 +59,7 @@ const PLACES: readonly AssistantPlace[] = [
   { route: '/company/transactions?tab=rows', title: transactionWords.tabs.rows, params: LEDGER_FILTERS },
   { route: REVIEW_LINK, title: transactionWords.tabs.review, params: { acc: { kind: coreKinds.ACCOUNT_RECORDS.name }, cat: { kind: coreKinds.CATEGORY_RECORDS.name } } },
   { route: '/company/transactions?tab=import', title: transactionWords.tabs.import },
+  { route: COMPANY_TRANSACTION_ROUTE, title: transactionWords.page.transaction, params: { transaction: { kind: coreKinds.LEDGER_RECORDS.name } } },
   { route: COMPANY_ACCOUNTS_ROUTE, title: accountWords.title },
   { route: COMPANY_ACCOUNT_ROUTE, title: accountWords.account, params: { account: { kind: coreKinds.ACCOUNT_RECORDS.name } } },
   {

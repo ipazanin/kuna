@@ -9,6 +9,8 @@
 import { computed } from 'vue'
 import { useRouter, type RouteLocationRaw } from 'vue-router'
 
+import { clickOpensRecord } from './recordRow'
+
 const props = withDefaults(
   defineProps<{
     /** The record the row opens, or null for a row that opens nothing, such as a total or a cash line. */
@@ -25,18 +27,9 @@ const router = useRouter()
 
 const opens = computed(() => props.to !== null || props.open !== null)
 
-const CONTROLS =
-  'a, button, input, select, textarea, label, summary, [contenteditable], [role="button"], [role="checkbox"], [role="combobox"], [role="link"], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="option"], [role="radio"], [role="slider"], [role="spinbutton"], [role="switch"], [role="tab"], [role="textbox"]'
-
 function openRecord(event: MouseEvent): void {
-  if (!opens.value || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-  // The path kept at dispatch still holds a control whose pressed part re-rendered away, such as a button's icon swapped for its spinner.
   const row = event.currentTarget
-  if (row === null) return
-  const path = event.composedPath()
-  const inside = path.slice(0, path.indexOf(row))
-  if (inside.some((node) => node instanceof Element && node.matches(CONTROLS))) return
-  if ((window.getSelection()?.toString() ?? '') !== '') return
+  if (!opens.value || row === null || !clickOpensRecord(event, row)) return
   if (props.open !== null) props.open()
   else if (props.to !== null) void router.push(props.to)
 }

@@ -22,3 +22,8 @@ export function ownerShareChangeOf(row: ListedRow): ShareTarget | null {
   }
   return needsReview(booked) ? null : { holder: 'ledger', id: booked.id }
 }
+
+/** Where Transactions and a row's page set a listed row's owner share, which they offer only while the owner-pay module is on. */
+export function shownShareTarget(row: ListedRow, ownerPayModule: boolean): ShareTarget | null {
+  return ownerPayModule ? ownerShareChangeOf(row) : null
+}

@@ -36,6 +36,7 @@ import {
   pickedCountIs,
   pressButton,
   queueRow,
+  screenTitled,
   scrollIntoDialogView,
   setField,
   shootAt,
@@ -437,12 +438,34 @@ export function invoiceRunFlowIn(language) {
 
 export const invoiceRunFlow = invoiceRunFlowIn('en')
 
-/** The Split action of the one row in view: in the table's last column, or inside its card on a phone once the card is open. */
+const ROW_PAGE = '[data-testid="company-transaction-page"]'
+
+/**
+ * Opens the page of a row on Transactions with a tap on the row away from its link, which the whole row answers: the first row's,
+ * or with `link` the heading of a split or shared row. Does nothing while a row's page is open.
+ */
+export async function openRowPage(page, press, link = 'transaction-row-link') {
+  if ((await page.$(ROW_PAGE)) !== null) return
+  // A phone's card is a ListRow, whose words are the link.
+  const selector = link === 'transaction-row-link' ? '[data-testid="transaction-row-link"], [data-testid="transaction-card"] a[href]' : `[data-testid="${link}"]`
+  const named = await page.waitForSelector(selector, { visible: true, timeout: 10_000 }).catch(() => {
+    throw new Error(`Transactions shows no row with a link to its page (${link})`)
+  })
+  const row = await named.evaluateHandle((element) => element.closest('tr, li'))
+  await row.evaluate((element) => element.scrollIntoView({ block: 'center' }))
+  await delay(200)
+  await press(row.asElement())
+  await page.waitForSelector(`${ROW_PAGE} [data-testid="company-transaction-details"]`, { visible: true, timeout: 10_000 }).catch(() => {
+    throw new Error(`a tap on a row (${link}) did not open its page`)
+  })
+}
+
+/** The Split action of the one row in view: on its page, or in place where the row offers it, as To review does. */
 async function openSplitOfRow(page, press) {
   const button = await page.$('[data-testid="split-row"]')
   const visible = button !== null && (await button.evaluate((element) => element.getBoundingClientRect().width > 0))
   if (!visible) {
-    await pressSelector(page, press, '[data-testid="transaction-card"] .card-summary')
+    await openRowPage(page, press)
   }
   await pressSelector(page, press, '[data-testid="split-row"]')
   await page.waitForSelector('[data-testid="split-form"]')
@@ -469,11 +492,22 @@ async function restIs(page, index, shown) {
   return part
 }
 
+/** Whether the row in view shows as split: Edit split on its page or in To review, or its heading over its parts on Transactions. */
 async function waitForSplit(page, present) {
   await page
-    .waitForFunction((wanted) => (document.querySelector('[data-testid="edit-split"]') !== null) === wanted, { timeout: 10_000 }, present)
+    .waitForFunction((wanted) => (document.querySelector('[data-testid="edit-split"], [data-testid="split-heading-link"]') !== null) === wanted, { timeout: 10_000 }, present)
     .catch(() => {
       throw new Error(present ? 'the split row is not listed with its parts' : 'the split row is still listed with its parts')
+    })
+}
+
+/** A row's page lists the parts of a split or shared row, `count` of them. Elsewhere, such as in To review, it checks nothing. */
+async function partsListed(page, count) {
+  if ((await page.$(ROW_PAGE)) === null) return
+  await page
+    .waitForFunction((wanted) => document.querySelectorAll('[data-testid="company-transaction-part"]').length === wanted, { timeout: 10_000 }, count)
+    .catch(async () => {
+      throw new Error(`the row's page lists ${(await page.$$('[data-testid="company-transaction-part"]')).length} parts, not ${count}`)
     })
 }
 
@@ -500,6 +534,7 @@ export function splitFlowIn(language) {
     await toast(page, countedIn(words, said.splitInParts(2), 2))
     await dialogGone(page, '[data-testid="split-form"]')
     await waitForSplit(page, true)
+    await partsListed(page, 2)
     await shoot('split-added')
     await dismissToasts(page)
 
@@ -573,6 +608,7 @@ export function placedSplitFlowIn(language) {
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     const words = SCREEN_WORDS[language]
+    await openRowPage(page, press, 'split-heading-link')
     await pressSelector(page, press, '[data-testid="edit-split"]')
     await page.waitForSelector('[data-testid="split-form"]')
     await elementSays(page, '[data-testid="split-delete-refused"]', ['3\u20111\u201126', '4\u20111\u201126'], 'Split does not say the payment pays two invoices')
@@ -587,21 +623,15 @@ export function placedSplitFlowIn(language) {
 }
 
 /**
- * The same client payment, whose two parts are both revenue: a part's Change category opens on the whole payment, which a refile
- * takes off both invoices, rather than the split editor.
+ * The same client payment, whose two parts are both revenue: its page lists both parts, and Change category opens on the whole
+ * payment, which a refile takes off both invoices, rather than the split editor.
  */
 export function placedRefileFlowIn(language) {
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
-    await page.waitForSelector('[data-testid="edit-split"]', { timeout: 10_000 })
-    // The payment's parts come after the day's other Northwind row, so its part's Change category is the last one shown.
-    const shown = async () => {
-      const buttons = await page.$$('[data-testid="change-category-row"]')
-      const visible = await Promise.all(buttons.map((button) => button.evaluate((element) => element.getBoundingClientRect().width > 0)))
-      return buttons.filter((_, index) => visible[index])
-    }
-    if ((await shown()).length === 0) await press(await page.$('[data-testid="transaction-card"].part .card-summary'))
-    await press((await shown()).at(-1))
+    await openRowPage(page, press, 'split-heading-link')
+    await partsListed(page, 2)
+    await pressSelector(page, press, '[data-testid="change-category-row"]')
     await page.waitForSelector('[data-testid="change-category"]')
     await elementSays(page, '[data-testid="change-category"]', [language === 'en' ? '6,834.43' : '6.834,43'], 'Change category does not open on the whole payment')
     if ((await page.$('[data-testid="split-form"]')) !== null) throw new Error('a part of a payment in one category opened the split editor')
@@ -687,29 +717,16 @@ export function itemsMoveBlockedFlowIn(language) {
 
 export const rowIdsFlow = rowIdsFlowIn('en')
 
-/**
- * The Change category action of the first row in view, or with `words` of the first part of a split
- * row: in the table's last column, or inside its card on a phone once the card is open.
- */
-export async function openChangeOfRow(page, press, words = null) {
-  // The label around the row's counterparty, which differs per row.
-  const [before, after] = words === null ? [] : words.transactions.changeCategoryOf(words.transactions.partName(1, '\u0000')).split('\u0000')
-  const button = words === null ? '[data-testid="change-category-row"]' : `[data-testid="change-category-row"][aria-label^="${before}"]${after === '' ? '' : `[aria-label$="${after}"]`}`
-  const card = words === null ? '[data-testid="transaction-card"]' : '[data-testid="transaction-card"].part'
-  const found = await page.waitForSelector(`${button}, ${card}`, { timeout: 10_000 })
-  const visible = await found.evaluate((element, wanted) => element.matches(wanted) && element.getBoundingClientRect().width > 0, button)
-  if (!visible) {
-    await pressSelector(page, press, `${card} .card-summary`)
-    await pressSelector(page, press, `${card} [data-testid="change-category-row"]`)
-  } else {
-    await pressSelector(page, press, button)
-  }
+/** The Change category action of the first row in view, on its page. */
+export async function openChangeOfRow(page, press) {
+  await openRowPage(page, press)
+  await pressSelector(page, press, '[data-testid="change-category-row"]')
 }
 
 /**
  * Transactions: the newest code host plan, which a rule files as a software subscription, filed as
- * office supplies with the rule named first, then undone. A part of a split row opens the split
- * editor instead, since the splits tab holds its category.
+ * office supplies with the rule named first, then undone. The page of a row split across categories
+ * offers only Edit split, since the splits tab holds its parts' categories.
  */
 export function changeCategoryFlowIn(language) {
   const words = SCREEN_WORDS[language]
@@ -739,9 +756,11 @@ export function changeCategoryFlowIn(language) {
       window.location.hash = '#/company/transactions?p=all&q=INK%20STORE'
     })
     await waitForSplit(page, true)
-    await openChangeOfRow(page, press, words)
+    await openRowPage(page, press, 'split-heading-link')
+    if ((await page.$('[data-testid="change-category-row"]')) !== null) throw new Error('the page of a row split across categories offers Change category beside Edit split')
+    await pressSelector(page, press, '[data-testid="edit-split"]')
     await page.waitForSelector('[data-testid="split-form"]', { timeout: 5_000 }).catch(() => {
-      throw new Error('Change category on a part of a split row did not open the split editor')
+      throw new Error('Edit split on the page of a split row did not open the split editor')
     })
     await delay(400)
     await shoot('change-category-part')
@@ -752,21 +771,11 @@ export function changeCategoryFlowIn(language) {
 
 export const changeCategoryFlow = changeCategoryFlowIn('en')
 
-/**
- * Opens the Owner share dialog of the shared row in view: from the pencil on its heading, or from
- * its first part, in the table's last column or inside the part's card on a phone.
- */
-async function openShareOfRow(page, press, from = 'heading') {
-  if (from === 'heading') {
-    await pressSelector(page, press, '[data-testid="edit-owner-share"]')
-  } else {
-    await page.waitForSelector('[data-testid="owner-share-row"], [data-testid="transaction-card"].part', { timeout: 10_000 })
-    const visible = await page.evaluate(() => [...document.querySelectorAll('[data-testid="owner-share-row"]')].some((element) => element.getBoundingClientRect().width > 0))
-    if (!visible) {
-      await pressSelector(page, press, '[data-testid="transaction-card"].part .card-summary')
-    }
-    await pressSelector(page, press, '[data-testid="owner-share-row"]')
-  }
+/** Opens the Owner share dialog of the shared row in view, from its page, which lists its company's and owner's parts. */
+async function openShareOfRow(page, press) {
+  await openRowPage(page, press, 'shared-heading-link')
+  await partsListed(page, 2)
+  await pressSelector(page, press, '[data-testid="owner-share-row"]')
   await page.waitForSelector('[data-testid="owner-share"]', { visible: true })
   await delay(400)
 }
@@ -775,9 +784,9 @@ async function shareTyped(page) {
   return page.$eval('[data-testid="owner-share-input"]', (input) => input.value)
 }
 
-/** Reopens the dialog from the row's first part and checks it starts on the share of the row as booked, then closes it. */
+/** Reopens the dialog and checks it starts on the share of the row as booked, then closes it. */
 async function shareReads(page, press, wanted) {
-  await openShareOfRow(page, press, 'part')
+  await openShareOfRow(page, press)
   const typed = await shareTyped(page)
   if (typed !== wanted) throw new Error(`the Owner share dialog starts on "${typed}", not "${wanted}"`)
   await page.keyboard.press('Escape')
@@ -790,9 +799,10 @@ export function eurosIn(words, amount) {
 }
 
 /**
- * Transactions: the laptop, which holds a 30% share of its own and so heads its two parts, changed
- * to 45% from its heading with the company's and the owner's parts shown, then undone, and cleared
- * through its category's default, which is none, then undone. Each Undo is checked from a part.
+ * Transactions: the laptop, which holds a 30% share of its own and so heads its two parts, opens its
+ * page from its heading, which lists both parts. Its share is changed to 45% with the company's and
+ * the owner's parts shown, then undone, and cleared through its category's default, which is none,
+ * then undone. Each Undo is checked by reopening the dialog.
  */
 export function ownerShareFlowIn(language) {
   const words = SCREEN_WORDS[language]
@@ -833,6 +843,60 @@ export function ownerShareFlowIn(language) {
 }
 
 export const ownerShareFlow = ownerShareFlowIn('en')
+
+/** The texts of the links among a row page's facts. */
+function factLinks(page) {
+  return page.$$eval(`${ROW_PAGE} [data-testid="fact-link"]`, (links) => links.map((link) => link.textContent?.trim() ?? ''))
+}
+
+/**
+ * A row's own page, opened by a tap on the row: the client payment that a split places on two invoices names both invoices and its
+ * account, lists its two parts, and its account opens the account's page. Its link back leads to Transactions. The gadget purchase,
+ * a row not split, shows its amount, and while rows are being picked a tap on it picks it and opens nothing. An address that names
+ * no row says so.
+ */
+export function transactionPageFlowIn(language) {
+  const words = SCREEN_WORDS[language]
+  const said = words.transactions.page
+  return async (page, { press, shoot: shootAs, inspect }) => {
+    const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
+    await openRowPage(page, press, 'split-heading-link')
+    await partsListed(page, 2)
+    const invoice = said.invoice('\u0000').split('\u0000')[0]
+    const invoices = (await factLinks(page)).filter((text) => text.startsWith(invoice))
+    if (invoices.length !== 2) throw new Error(`the page of a payment placed on two invoices links ${invoices.length} invoices: ${invoices.join(' | ')}`)
+    await inspect?.('the page of a payment placed on two invoices')
+    await shoot('transaction-page-invoices')
+    await pressSelector(page, press, `${ROW_PAGE} [data-testid="fact-link"][href*="company/account"]`)
+    await page.waitForSelector('[data-testid="company-account-edit"]', { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error("the row's account did not open the account's page")
+    })
+    await page.goBack()
+    await page.waitForSelector(`${ROW_PAGE} [data-testid="company-transaction-details"]`, { visible: true, timeout: 10_000 })
+    await pressSelector(page, press, '[data-testid="details-back"]')
+    await screenTitled(page, words.transactions.title)
+
+    await goTo(page, '#/company/transactions?p=all&q=GADGET', words.transactions.title)
+    await openRowPage(page, press)
+    const amount = await page.$eval(`${ROW_PAGE} [data-testid="company-transaction-amount"] [data-amount]`, (element) => element.dataset.amount)
+    if (amount !== '-3890') throw new Error(`the gadget purchase's page shows ${amount} cents, not -3890`)
+    await shoot('transaction-page-plain')
+
+    await goTo(page, '#/company/transactions?p=all&q=GADGET', words.transactions.title)
+    await pressSelector(page, press, '[data-testid="company-select-rows"]')
+    // A phone's card is a checkbox as a whole while picking, and a table row keeps its link.
+    await press(await page.waitForSelector('[data-testid="transaction-card"], tbody tr:has([data-testid="transaction-row-link"])', { visible: true }))
+    await page
+      .waitForFunction(() => document.querySelector('[data-testid="company-selection-label"]')?.disabled === false, { timeout: 5_000 })
+      .catch(() => {
+        throw new Error('a tap on a row while picking did not pick it')
+      })
+    if ((await page.$(ROW_PAGE)) !== null) throw new Error("a tap on a row while picking opened the row's page")
+
+    await goToRoute(page, '#/company/transaction?transaction=none', '[data-testid="details-missing"]')
+    await elementSays(page, '[data-testid="details-missing"]', [said.missing], 'the page of a row the books do not hold does not say so')
+  }
+}
 
 /**
  * Sorting, Categories: a 40% default on software subscriptions, saved with the fill offer, which

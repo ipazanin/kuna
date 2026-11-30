@@ -75,6 +75,7 @@ const APPS: readonly CatalogueApp[] = [
   appOf('company', COMPANY, [
     '/company',
     '/company/transactions',
+    '/company/transaction',
     '/company/accounts',
     '/company/account',
     '/company/sorting',

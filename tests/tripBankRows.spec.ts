@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { TRIP_CODECS, TRIP_WRITES, tripsOf } from '../src/apps/company/packs/hr-doo/domain/hrDooWrites'
 import { salaryReconciliation } from '../src/apps/company/packs/hr-doo/domain/salaries/salaryReconciliation'
-import { filedBySettlement, paidOutsideTrip, tripRowProblem, tripRowSuggestions, tripRowsSplit } from '../src/apps/company/packs/hr-doo/domain/trips/tripBankRows'
+import { filedBySettlement, paidOutsideTrip, tripRowProblem, tripLinksOfRow, tripRowSuggestions, tripRowsSplit } from '../src/apps/company/packs/hr-doo/domain/trips/tripBankRows'
 import type { TripBooks } from '../src/apps/company/packs/hr-doo/domain/trips/tripBankRows'
 import type { TripFile } from '../src/apps/company/packs/hr-doo/domain/trips/tripReading'
 import { code17Amount, reportWaiting, tripReports, tripReportsOfMonth, tripsWaiting } from '../src/apps/company/packs/hr-doo/domain/trips/tripPayments'
@@ -176,6 +176,17 @@ describe('a trip linked to its bank rows', () => {
     const twice = { ...linkedFile.trip, number: '2/2026', id: recordIdOf(TRIP_CODECS.trip.kind, 'twice') }
     expect(tripRowProblem(linkedFile.trip, 'payout', [linkedFile.trip, twice], books(transactions))).toEqual({ kind: 'linked-twice', link: 'payout', number: '2/2026' })
     expect(tripRowProblem(linkedFile.trip, 'payout', [linkedFile.trip], books(transactions))).toBeNull()
+  })
+
+  it("names the trip and the link on each row it links, which the row's page shows, and on no other row", () => {
+    // Each row its own id, since the two payouts of 9 March share the fixture's.
+    const transactions = rows().map((row, place) => ({ ...row, rowId: `row-${place}` }))
+    const linkedFile = linked(fileOf(), transactions)
+    const named = (row: Transaction) => tripLinksOfRow([linkedFile.trip], row, books(transactions)).map(({ trip, link }) => [trip.number, link])
+    const advance = transactions.find((row) => row.date === '2026-02-27')!
+    const payout = transactions.find((row) => row.date === '2026-03-09' && row.counterpartyIban === IBAN)!
+    const other = transactions.find((row) => row.date === '2026-03-09' && row.counterpartyIban !== IBAN)!
+    expect([advance, payout, other].map(named)).toEqual([[[linkedFile.trip.number, 'advance']], [[linkedFile.trip.number, 'payout']], []])
   })
 
   it('reads the trip with its links through the trips write rules', () => {

@@ -51,6 +51,7 @@ import { labelTotals } from '../labels/domain/labelTotals'
 import { ruleConditionValues } from './ruleConditionFields'
 import type { RuleConditionValues } from './ruleConditionFields'
 import { words } from './words'
+import { COMPANY_TRANSACTION_ROUTE } from '../transactions/presentation/transactionsLinks'
 import { lineWithItems } from '../invoicing/domain/invoiceLines'
 import { installedPack } from '../packs/packContribution'
 
@@ -645,6 +646,7 @@ export function companyReader(reading: CompanyReading, pack: PackReader | null):
         dated: 'date',
         rows: () => rows((workbook) => workbook.transactions.map(ledgerRowOf)),
         currencyOf: currency,
+        page: COMPANY_TRANSACTION_ROUTE,
         sets: [{ name: 'waiting', about: 'The rows waiting on To review.', holds: (row) => row.waits }],
       }),
       readableKind({

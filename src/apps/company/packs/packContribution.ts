@@ -106,6 +106,13 @@ export interface NewOwnerAdvance {
   readonly category: string
 }
 
+/** One of the pack's records a bank row pays, as the row's page names it: what the record is, its name and its page. */
+export interface PackRowRecord {
+  readonly label: string
+  readonly name: string
+  readonly to: RouteLocationRaw
+}
+
 /** How the categories editor explains a class: its name, what Kuna counts with it, and where the rule behind it shows. */
 export interface CategoryClassHelp {
   readonly name: string
@@ -184,6 +191,8 @@ export interface PackContribution {
   readonly companyFacts: PackCompanyFacts<unknown> | null
   /** Where the spending breakdown links a cost group the pack breaks down further. */
   costGroupLinks(group: string): { readonly label: string; readonly to: RouteLocationRaw } | null
+  /** The pack's records a bank row as booked pays, such as the travel order whose advance it paid, each named with its page. */
+  rowRecords(workbook: Workbook, row: Transaction): readonly PackRowRecord[]
   /** The help for the class a role carries, with the law's figures in force on the day, or null for a role that carries none. */
   categoryClassHelp(role: string, on: CivilDate): CategoryClassHelp | null
   /**
@@ -239,6 +248,7 @@ const NO_PACK: PackContribution = {
   settingsCards: [],
   companyFacts: null,
   costGroupLinks: () => null,
+  rowRecords: () => [],
   categoryClassHelp: () => null,
   categoriesToSort: () => [],
   missingCategoriesToSort: () => [],

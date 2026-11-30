@@ -39,7 +39,7 @@ import { reviewCount } from './workbook/domain/needsReview'
 import { COMPANY_APP } from './workbook/domain/companyApp'
 import { installPackTabs } from './workbook/infrastructure/packTabs'
 import { useGoogleReturn } from './workbook/presentation/useGoogleReturn'
-import { REVIEW_LINK } from './transactions/presentation/transactionsLinks'
+import { COMPANY_TRANSACTION_ROUTE, COMPANY_TRANSACTIONS_ROUTE, REVIEW_LINK } from './transactions/presentation/transactionsLinks'
 import { COMPANY_SORTING_ROUTE } from './sorting/presentation/sortingLinks'
 import { publishedMoneyWithOwner } from './transactions/application/publishedMoneyWithOwner'
 import { readSightingsThrough } from './transactions/application/spendingSightings'
@@ -49,7 +49,7 @@ const ACCOUNTS: AppScreen = { path: COMPANY_ACCOUNTS_ROUTE, title: accountWords.
 const CORE_SCREENS: readonly AppScreen[] = [
   { path: '/company', title: overviewWords.title, icon: 'i-lucide-layout-dashboard', component: () => import('./overview/presentation/OverviewScreen.vue') },
   ACCOUNTS,
-  { path: '/company/transactions', title: transactionWords.title, icon: 'i-lucide-list', component: () => import('./transactions/presentation/TransactionsScreen.vue') },
+  { path: COMPANY_TRANSACTIONS_ROUTE, title: transactionWords.title, icon: 'i-lucide-list', component: () => import('./transactions/presentation/TransactionsScreen.vue') },
   { path: COMPANY_SORTING_ROUTE, title: sortingWords.title, icon: 'i-lucide-tags', component: () => import('./sorting/presentation/SortingScreen.vue') },
   { path: '/company/invoicing', title: invoicingWords.title, icon: 'i-lucide-receipt-text', component: () => import('./invoicing/presentation/InvoicingScreen.vue') },
   { path: '/company/analysis', title: analysisWords.title, icon: 'i-lucide-chart-bar', component: () => import('./analysis/presentation/AnalysisScreen.vue') },
@@ -100,6 +100,14 @@ export const companyApp: AppContribution = {
       icon: 'i-lucide-landmark',
       component: () => import('./accounts/presentation/AccountScreen.vue'),
     },
+    {
+      path: COMPANY_TRANSACTION_ROUTE,
+      needsRecord: true,
+      under: COMPANY_TRANSACTIONS_ROUTE,
+      title: transactionWords.page.transaction,
+      icon: 'i-lucide-list',
+      component: () => import('./transactions/presentation/TransactionScreen.vue'),
+    },
     ...hrDooPack.screens,
     SETTINGS,
     { path: ONBOARDING_ROUTE, title: onboardingWords.start, icon: 'i-lucide-door-open', component: () => import('./onboarding/presentation/OnboardingScreen.vue'), bare: true },
@@ -109,7 +117,7 @@ export const companyApp: AppContribution = {
   moved: COMPANY_MOVED_SCREENS,
   // Transactions counts every row that waits for review, whatever the filters, since the queue has no period.
   menuCount: (screen) => {
-    const count = screen.path === '/company/transactions' ? reviewCount(state.workbook?.transactions ?? []) : 0
+    const count = screen.path === COMPANY_TRANSACTIONS_ROUTE ? reviewCount(state.workbook?.transactions ?? []) : 0
     return count === 0 ? null : { count, opens: REVIEW_LINK }
   },
   subtitle: () => state.workbook?.settings.companyName || null,

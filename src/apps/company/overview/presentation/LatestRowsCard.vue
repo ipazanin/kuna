@@ -3,9 +3,8 @@ import { computed } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 
-import { useFilters } from '../../filters/application/filterStore'
-import { rowDrill } from '../../filters/domain/drillTarget'
-import { countedRowOf, latestBooked } from '../../transactions/domain/latestBooked'
+import { latestBooked } from '../../transactions/domain/latestBooked'
+import { COMPANY_TRANSACTIONS_ROUTE, transactionLink } from '../../transactions/presentation/transactionsLinks'
 import { words as transactionWords } from '../../transactions/presentation/words'
 import type { DisplayNames } from '../../workbook/domain/displayName'
 import { needsReview } from '../../workbook/domain/needsReview'
@@ -22,15 +21,13 @@ import ListRow from '../../../../shared/ui/ListRow.vue'
 import RecordRow from '../../../../shared/ui/RecordRow.vue'
 
 /**
- * The five rows the bank booked last on the accounts in view, each opening its row on Transactions, with a link to all of them. The card
+ * The five rows the bank booked last on the accounts in view, each opening its page, with a link to all of them on Transactions. The card
  * spans its row, so from 42rem, the room a 1024 px window leaves beside the sidebar, it is a table with the columns of Transactions.
  */
 const props = withDefaults(
   defineProps<{
     /** Every row of the accounts in view, as the bank booked it. */
     booked: readonly Transaction[]
-    /** The rows as Transactions lists them, split and shared rows as their parts. */
-    counted: readonly Transaction[]
     names: DisplayNames
     subtitle?: string
     /** The link to all the rows, and its words. Transactions with its filters otherwise. */
@@ -38,26 +35,24 @@ const props = withDefaults(
     /** False on the rows of one account, which needs no account column. */
     showAccount?: boolean
   }>(),
-  { subtitle: words.latest.subtitle, all: () => ({ to: '/company/transactions', label: words.latest.allRows }), showAccount: true },
+  { subtitle: words.latest.subtitle, all: () => ({ to: COMPANY_TRANSACTIONS_ROUTE, label: words.latest.allRows }), showAccount: true },
 )
 
 const SHOWN = 5
 
-const { drillLocation } = useFilters()
 const day = today()
 
 const table = roomAtLeast(42)
 
 const lines = computed(() =>
   latestBooked(props.booked, SHOWN).map((row) => {
-    const listed = countedRowOf(row, props.counted)
     const shown = { day: recentDayLabel(row.date, day), account: props.names.account(row.account), category: needsReview(row) ? transactionWords.tabs.review : props.names.category(row.category) }
     return {
       row,
       ...shown,
       title: row.counterparty || transactionWords.noCounterparty,
       caption: (props.showAccount ? [shown.day, shown.account, shown.category] : [shown.day, shown.category]).join(' · '),
-      to: listed === null ? null : drillLocation(rowDrill(listed)),
+      to: transactionLink(row),
     }
   }),
 )
@@ -89,10 +84,7 @@ const lines = computed(() =>
     </FigureTable>
     <ul v-else class="row-list flex flex-col py-2">
       <li v-for="line in lines" :key="line.row.id" class="border-t border-default first:border-t-0">
-        <ListRow v-if="line.to !== null" :to="line.to" :title="line.title" :caption="line.caption" data-testid="company-latest-row">
-          <template #amount><MoneyText :cents="line.row.amount" tone="flow" /></template>
-        </ListRow>
-        <ListRow v-else as="div" :title="line.title" :caption="line.caption" data-testid="company-latest-row">
+        <ListRow :to="line.to" :title="line.title" :caption="line.caption" data-testid="company-latest-row">
           <template #amount><MoneyText :cents="line.row.amount" tone="flow" /></template>
         </ListRow>
       </li>

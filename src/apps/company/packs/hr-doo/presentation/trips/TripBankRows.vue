@@ -12,8 +12,7 @@ import FigureTable from '../../../../../../shared/ui/FigureTable.vue'
 import MoneyText from '../../../../../../shared/ui/MoneyText.vue'
 import NoteLine from '../../../../../../shared/ui/NoteLine.vue'
 import ListRow from '../../../../../../shared/ui/ListRow.vue'
-import { useFilters } from '../../../../filters/application/filterStore'
-import { rowDrill } from '../../../../filters/domain/drillTarget'
+import { transactionLink } from '../../../../transactions/presentation/transactionsLinks'
 import { useBookedWorkbook } from '../../../../transactions/application/useBookedWorkbook'
 import { useWorkbook } from '../../../../workbook/application/workbookStore'
 import { displayNamesOf } from '../../../../workbook/domain/displayName'
@@ -38,7 +37,6 @@ const props = defineProps<{
 
 const store = useWorkbook()
 const writes = useRecordWrites(store)
-const { drillLocation } = useFilters()
 
 const said = words.bankRows
 const booked = useBookedWorkbook()
@@ -151,10 +149,6 @@ const refusal = computed(() => {
   return planned !== null && 'refused' in planned ? refusalText(planned.refused) : null
 })
 
-function rowLink(row: Transaction) {
-  return drillLocation(rowDrill(row))
-}
-
 async function link(line: LinkLine, row: Transaction | null): Promise<void> {
   const before = trip.value
   const current = store.state.records
@@ -192,11 +186,11 @@ async function fileRows(): Promise<void> {
       <ListRow v-for="line in lines" :key="line.link" :title="line.label" :caption="line.linked || line.found ? '' : line.empty" :data-link="line.link" data-testid="trip-bank-row">
         <template #details>
           <span v-if="line.linked" class="type-caption">
-            <DrillLink :to="rowLink(line.linked)">{{ said.paidOn(shortDayLabel(line.linked.date), line.linked.counterparty || name) }}</DrillLink>
+            <DrillLink :to="transactionLink(line.linked)">{{ said.paidOn(shortDayLabel(line.linked.date), line.linked.counterparty || name) }}</DrillLink>
           </span>
           <NoteLine v-if="line.linked && paidMore.has(line.link)" tone="info" data-testid="trip-bank-row-more">
             {{ said.paidMore(line.link, formatMoney(paidMore.get(line.link)!)) }}
-            <DrillLink :to="rowLink(line.linked)">{{ said.fileOnTransactions }}</DrillLink>
+            <DrillLink :to="transactionLink(line.linked)">{{ said.openToFile }}</DrillLink>
           </NoteLine>
           <span v-else-if="line.found" class="break-words type-caption" data-testid="trip-bank-row-found">{{ said.found(shortDayLabel(line.found.date), line.found.counterparty || name) }}</span>
         </template>

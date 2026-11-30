@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { AGEING_BUCKETS, ageingOf } from '../src/apps/company/receivables/domain/ageing'
 import { daysToPaid, medianInWholeDays } from '../src/apps/company/receivables/domain/daysToPaid'
-import { receivablesOf } from '../src/apps/company/receivables/domain/invoiceMatching'
+import { invoicesPaidBy, receivablesOf } from '../src/apps/company/receivables/domain/invoiceMatching'
 import type { ClientReceivables, Receivables } from '../src/apps/company/receivables/domain/invoiceMatching'
 import { INVOICE_RECORDS, ITEM_RECORDS } from '../src/apps/company/workbook/domain/coreKinds'
 import { wholeItemId } from '../src/apps/company/workbook/domain/splits'
@@ -113,11 +113,17 @@ describe('invoice matching', () => {
       const allocated = matched.allocations.reduce((total, allocation) => total + allocation.amount, 0)
       expect(allocated).toBe(matched.invoice.amount - matched.remaining)
     }
-    expect(north.invoices[0]?.allocations[0]?.payment.drill.filters).toMatchObject({
-      period: { preset: 'custom', range: { from: civil('2026-02-10'), to: civil('2026-02-10') } },
-      categories: ['fees'],
-      amount: { min: euros(600), max: euros(600) },
-    })
+  })
+
+  it('says what one payment pays of each invoice it reaches, which its page lists', () => {
+    const receivables = match([paid('2026-02-10', 600), paid('2026-03-10', 900)], [invoice('1', 1000, '2026-01-31'), invoice('2', 800, '2026-02-28')])
+    const spanning = client(receivables, 'north').payments[1]!.payment.transaction
+
+    // 400 fills the rest of invoice 1 and the other 500 goes towards invoice 2.
+    expect(invoicesPaidBy(receivables, spanning).map(({ invoice, amount }) => [invoice.number, amount])).toEqual([
+      ['1', euros(400)],
+      ['2', euros(500)],
+    ])
   })
 
   it('lists the invoices in the order given, and settles nothing on an invoice of nothing', () => {

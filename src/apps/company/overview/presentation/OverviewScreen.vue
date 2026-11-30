@@ -249,7 +249,7 @@ const overview = computed(() => {
         </DashboardGrid>
 
         <DashboardGrid v-if="booked.length > 0">
-          <LatestRowsCard :booked="booked" :counted="ledger.workbook.transactions" :names="names" />
+          <LatestRowsCard :booked="booked" :names="names" />
         </DashboardGrid>
 
         <DashboardGrid>

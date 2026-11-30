@@ -174,6 +174,7 @@ import {
   shareFillFlowIn,
   splitFlow,
   splitFlowIn,
+  transactionPageFlowIn,
 } from './support/companyFlows.mjs'
 import {
   categoryFiltersFlow,
@@ -915,8 +916,9 @@ async function checkWidth(session, width) {
 
     await open(page, '#/company', 'Overview')
     await tapFirst('[data-testid="company-latest-row"]')
-    await waitForTitle(page, 'Transactions')
-    await expect(page.$$('[data-testid="transaction-card"]'), (cards) => cards.length > 0, 'a Company row opened Transactions with no row')
+    await page.waitForSelector('[data-testid="company-transaction-details"]', { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error('a Company row did not open its page')
+    })
     await shoot('company-latest-row')
   })
 
@@ -969,8 +971,10 @@ async function checkWidth(session, width) {
     await page.setViewport({ width: 1024, height: 800, deviceScaleFactor: 2, isMobile: true, hasTouch: true })
     try {
       await open(page, `&load=${Date.now()}#/company`, 'Overview')
-      await tapLastCell(await page.waitForSelector('[data-testid="company-latest"] tr[data-record-row]', { visible: true }))
-      await waitForTitle(page, 'Transactions')
+      const latest = await page.waitForSelector('[data-testid="company-latest"] tr[data-record-row]', { visible: true })
+      const latestName = await linkName(latest)
+      await tapLastCell(latest)
+      await waitForTitle(page, latestName)
 
       await open(page, `&investments=sample&load=${Date.now()}#/investments/holdings`, 'Holdings')
       const holding = await page.waitForSelector('tr[data-testid="holding-line"][data-record-row]', { visible: true })
@@ -1736,6 +1740,7 @@ async function checkWidth(session, width) {
       ['plan', '#/company/year?year=2027&tab=plan', 'Year', planFlow],
       ['plan-tab', '#/company/year?year=2027&tab=plan', 'Year', planTabFlow, mode === 'drive' ? '&fake=no-plan' : '&fake=browser-no-plan'],
       ['split', '#/company/transactions?p=all&q=GADGET', 'Transactions', splitFlow],
+      ['company-transactions-row-page', '#/company/transactions?p=2026-04-04..2026-04-04&q=Northwind', 'Transactions', transactionPageFlowIn('en')],
       ['split-review', '#/company/transactions?tab=review', 'Transactions', reviewSplitFlow],
       [
         'split-refused',
@@ -1801,6 +1806,7 @@ async function checkWidth(session, width) {
       ['categories-croatian', '#/company/sorting', 'Razvrstavanje', categoryFlowIn('hr'), `${query}&lang=hr`],
       ['categories-filters-croatian', '#/company/sorting', 'Razvrstavanje', categoryFiltersFlowIn('hr'), `${query}&lang=hr`],
       ['split-croatian', '#/company/transactions?p=all&q=GADGET', 'Transakcije', splitFlowIn('hr'), `${query}&lang=hr`],
+      ['company-transactions-row-page-croatian', '#/company/transactions?p=2026-04-04..2026-04-04&q=Northwind', 'Transakcije', transactionPageFlowIn('hr'), `${query}&lang=hr`],
       ['split-review-croatian', '#/company/transactions?tab=review', 'Transakcije', reviewSplitFlowIn('hr'), `${query}&lang=hr`],
       ['row-ids-croatian', '#/company', 'Pregled', rowIdsFlowIn('hr'), mode === 'drive' ? '&fake=no-row-ids&lang=hr' : '&fake=browser-no-row-ids&lang=hr'],
       ['change-category-croatian', '#/company/transactions?p=all&q=CODE%20HOST', 'Transakcije', changeCategoryFlowIn('hr'), `${query}&lang=hr`],

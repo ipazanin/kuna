@@ -5,7 +5,7 @@ import { addDays } from '../../../../../shared/calendar/civilDate'
 import { dayLabel } from '../../../../../shared/calendar/dayLabel'
 import DrillLink from '../../../../../shared/ui/DrillLink.vue'
 import MoneyText from '../../../../../shared/ui/MoneyText.vue'
-import { useFilters } from '../../../filters/application/filterStore'
+import { transactionLink } from '../../../transactions/presentation/transactionsLinks'
 import { itemIdOfRow, listedRowKey } from '../../../workbook/domain/splits'
 import type { UnaccountedReimbursement } from '../domain/ownerAdvances'
 import type { AdvancePrefill } from './AdvanceDialog.vue'
@@ -21,8 +21,6 @@ const props = defineProps<{
 const emit = defineEmits<{
   addCost: [prefill: AdvancePrefill]
 }>()
-
-const { drillLocation } = useFilters()
 
 /** The cost is dated the day before the payment that reimbursed it, for the amount the payment left unaccounted, and paid back by it. */
 function addCost(line: UnaccountedReimbursement): void {
@@ -40,7 +38,7 @@ function addCost(line: UnaccountedReimbursement): void {
           }}<template v-if="line.amount !== -line.payment.amount">, <MoneyText :cents="line.amount" /> {{ words.unaccounted.partOf }} <MoneyText :cents="negateMoney(line.payment.amount)" /></template>
         </CutText>
       </div>
-      <DrillLink :to="drillLocation(line.drill)" :label="words.unaccounted.openRow(dayLabel(line.payment.date))" class="text-end">
+      <DrillLink :to="transactionLink(line.payment)" :label="words.unaccounted.openRow(dayLabel(line.payment.date))" class="text-end">
         <MoneyText :cents="line.amount" class="type-card-title" />
       </DrillLink>
       <UButton

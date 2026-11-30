@@ -53,6 +53,7 @@ import InvoiceList from './InvoiceList.vue'
 import type { InvoiceLine, InvoicePaymentLine } from './InvoiceList.vue'
 import { ageingChart, ageingLegend } from './receivablesCharts'
 import { words } from './words'
+import { transactionLink } from '../../transactions/presentation/transactionsLinks'
 
 /** Every invoice and what is owed on it, matched against the revenue credits client by client. */
 const emit = defineEmits<{
@@ -157,7 +158,7 @@ const view = computed(() => {
       key: `${prefix}-${listedRowKey(allocation.payment.transaction)}-${index}`,
       date: dayLabel(allocation.payment.transaction.date),
       amount: allocation.amount,
-      to: drillLocation(allocation.payment.drill),
+      to: transactionLink(allocation.payment.transaction),
     })
 
   const listed = matched
@@ -212,12 +213,12 @@ const view = computed(() => {
   ]
 
   const unplaced = inView.flatMap((entry) =>
-    (entry.unplaced ?? []).map(({ transaction, drill }) => ({
+    (entry.unplaced ?? []).map(({ transaction }) => ({
       key: listedRowKey(transaction),
       client: clientName(entry),
       date: dayLabel(transaction.date),
       amount: transaction.amount,
-      to: drillLocation(drill),
+      to: transactionLink(transaction),
       invoice: invoiceToPlace(workbook, entry.client.slug, transaction)?.id ?? null,
       prefill: { client: entry.client.slug, amount: transaction.amount, payment: paymentChoiceKey(itemIdOfRow(transaction), false) },
     })),
@@ -249,7 +250,7 @@ const view = computed(() => {
       date: dayLabel(credit.transaction.date),
       counterparty: credit.transaction.counterparty || words.panel.noCounterparty,
       amount: credit.transaction.amount,
-      to: drillLocation(credit.drill),
+      to: transactionLink(credit.transaction),
     })),
   }
 })

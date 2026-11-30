@@ -148,7 +148,6 @@ function saved(renamed: string | null): void {
       <LatestRowsCard
         v-if="ledger !== null && allRows !== null"
         :booked="booked"
-        :counted="ledger.workbook.transactions"
         :names="names"
         :subtitle="words.rows.subtitle"
         :all="allRows"

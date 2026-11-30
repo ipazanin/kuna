@@ -375,6 +375,11 @@ export const ENGLISH_ALLOWED = [
     texts: ['Svalbard i Jan Mayen'],
   },
   {
+    name: 'an IBAN grouped by four',
+    reason: "An IBAN is data the bank sends, shown in groups of four as on a transaction's page, and the fake files write FAKE in theirs.",
+    pattern: /\b[A-Z]{2}\d{2}(?: [0-9A-Z]{4})+(?: [0-9A-Z]{1,3})?\b/gu,
+  },
+  {
     name: 'currency codes in the currency menus',
     reason: 'A currency menu lists ISO codes, and some read as English words in capitals.',
     pattern: /^(ALL|TOP|TRY)$/gu,

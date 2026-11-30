@@ -85,6 +85,11 @@ export function linkedPayment(trip: Trip, link: TripRowLink, books: TripBooks): 
   return null
 }
 
+/** The links of the trips that name the bank row as booked, each with its trip. */
+export function tripLinksOfRow(trips: readonly Trip[], row: Pick<Transaction, 'id'>, books: TripBooks): readonly { readonly trip: Trip; readonly link: TripRowLink }[] {
+  return trips.flatMap((trip) => TRIP_ROW_LINKS.flatMap((link) => (linkedPayment(trip, link, books)?.row.id === row.id ? [{ trip, link }] : [])))
+}
+
 /** Every item of the payments a trip set aside: those it lists, and in books from before items every item of each row it set aside. */
 function dismissedItems(trip: Trip, books: TripBooks): ReadonlySet<RecordId> {
   const itemsOf = rowItemsOf(books.splits)

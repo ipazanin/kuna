@@ -29,18 +29,14 @@ import LedgerGate from '../../workbook/presentation/LedgerGate.vue'
 import { useCollapsedGroups } from '../application/collapsedGroups'
 import { transactionsCsv } from '../application/transactionsCsv'
 import { useFilteredLedger } from '../application/useFilteredLedger'
-import { categoryChangeOf, filedInOneCategory } from '../domain/categoryChange'
-import { itemIdOfRow, rowFiledAs, rowItemsOf } from '../../workbook/domain/splits'
-import { ownerShareChangeOf } from '../domain/ownerShareChange'
+import { itemIdOfRow } from '../../workbook/domain/splits'
+import { shownShareTarget } from '../domain/ownerShareChange'
 import { advancesLeftOutByBankFilters, scopeTransactions, wholeRowLabels } from '../domain/filterTransactions'
 import { bookedRowOf, inBookingOrder, listedRows, pickedRecordOf } from '../domain/listedRows'
-import type { ListedBankRow, ListedRow } from '../domain/listedRows'
+import type { ListedRow } from '../domain/listedRows'
 import { groupTransactions } from '../domain/transactionGroups'
 import type { Grouping, TransactionGroup } from '../domain/transactionGroups'
-import type { Transaction } from '../../workbook/domain/workbook'
-import ChangeCategoryDialog from './ChangeCategoryDialog.vue'
 import ReviewQueue from './ReviewQueue.vue'
-import SplitDialog from './SplitDialog.vue'
 import TransactionCards from './TransactionCards.vue'
 import TransactionsTable from './TransactionsTable.vue'
 import { REVIEW_TAB } from './transactionsLinks'
@@ -166,49 +162,12 @@ function labelsOf(row: ListedRow): string {
   return carried.flatMap((id) => labelNames.value.get(id) ?? []).join(', ')
 }
 
-/** The payment the split editor is open on. */
-const splitting = ref<Transaction | null>(null)
-const splitOpen = ref(false)
-
-function openSplit(row: Transaction): void {
-  splitting.value = row
-  splitOpen.value = true
-}
-
-/** The settled row whose category is being changed. */
-const changing = ref<Transaction | null>(null)
-const changeOpen = ref(false)
-
-/**
- * A part of a split row opens the split editor on the row as booked, since its category lives on the
- * splits tab, unless every part is in one category, which Change category then changes for all of them.
- * A part of a shared row changes the row it comes from.
- */
-function changeCategory(row: ListedBankRow): void {
-  const change = categoryChangeOf(row)
-  if (change === 'split') {
-    const workbook = state.workbook
-    const whole = workbook?.transactions.find((transaction) => transaction.id === row.id)
-    if (whole === undefined || workbook === undefined || workbook === null) return
-    const parts = rowItemsOf(workbook.splits)(whole)
-    const filed = filedInOneCategory(parts) ? rowFiledAs(whole, parts) : null
-    if (filed !== null) {
-      changing.value = filed
-      changeOpen.value = true
-    } else openSplit(whole)
-  } else if (change === 'ledger') {
-    changing.value = row.ownerPart?.whole ?? row
-    changeOpen.value = true
-  }
-}
-
 /** The row as booked whose owner share is being set, with the record that holds it. */
 const sharing = ref<{ readonly target: ShareTarget; readonly row: ListedRow } | null>(null)
 const shareOpen = ref(false)
 
-/** Owner shares show only while the owner-pay module is on. */
 function shareTargetOf(row: ListedRow): ShareTarget | null {
-  return ledger.value?.workbook.settings.ownerPayModule === true ? ownerShareChangeOf(row) : null
+  return shownShareTarget(row, ledger.value?.workbook.settings.ownerPayModule === true)
 }
 
 function setOwnerShare(row: ListedRow): void {
@@ -307,8 +266,6 @@ function exportCsv(): void {
                 :labels-of="labelsOf"
                 :picked="picked"
                 @toggle="collapsed.toggle"
-                @split="openSplit"
-                @change-category="changeCategory"
                 @owner-share="setOwnerShare"
                 @pick="pick"
               />
@@ -324,14 +281,10 @@ function exportCsv(): void {
                 :labels-of="labelsOf"
                 :picked="picked"
                 @toggle="collapsed.toggle"
-                @split="openSplit"
-                @change-category="changeCategory"
                 @owner-share="setOwnerShare"
                 @pick="pick"
               />
               <LabelPicker v-model:open="pickerOpen" :rows="pickedRows" :advances="pickedAdvances" @done="picked = null" />
-              <SplitDialog v-if="splitting" v-model:open="splitOpen" :row="splitting" :categories="ledger.workbook.categories" />
-              <ChangeCategoryDialog v-if="changing" v-model:open="changeOpen" :row="changing" />
               <OwnerShareDialog
                 v-if="sharing"
                 v-model:open="shareOpen"

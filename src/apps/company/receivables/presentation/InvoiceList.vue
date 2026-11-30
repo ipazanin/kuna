@@ -8,7 +8,8 @@ export interface InvoicePaymentLine {
   readonly key: string
   readonly date: string
   readonly amount: Money
-  readonly to: RouteLocationRaw | null
+  /** The page of the bank row that paid it. */
+  readonly to: RouteLocationRaw
 }
 
 export interface InvoiceLine {

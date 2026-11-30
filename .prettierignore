@@ -4,6 +4,7 @@ dist-fake
 visual-check
 coverage
 spike.local
+scratch.local
 .claude/worktrees
 package-lock.json
 src/apps/company/packs/hr-doo/ruleset/rules/generatedLocalRates.ts

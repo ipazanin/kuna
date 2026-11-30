@@ -18,26 +18,28 @@ import MoneyText from '../../../../shared/ui/MoneyText.vue'
 import NoteLine from '../../../../shared/ui/NoteLine.vue'
 import { words as uiWords } from '../../../../shared/ui/words'
 import { plural } from '../../../../shared/text/translation'
-import { useFilters } from '../../filters/application/filterStore'
-import { drillToTransactions } from '../../filters/domain/drillTarget'
 import type { ShareTarget } from '../../owner-share/domain/ownerShare'
 import { ownerPartOrigin } from '../../owner-share/domain/ownerParts'
 import { useDisplayNames } from '../../workbook/application/useDisplayNames'
 import { UNCLASSIFIED } from '../../workbook/domain/bucket'
 import type { DefinedBucket } from '../../workbook/domain/bucket'
-import { counterpartyIdentity } from '../../workbook/domain/counterpartyIdentity'
 import type { Transaction } from '../../workbook/domain/workbook'
 import { useCategoryColours } from '../../workbook/presentation/categoryColours'
-import { categoryChangeOf } from '../domain/categoryChange'
 import { listedOwnerPart, partPlace, pickedRecordOf, withPartHeadings } from '../domain/listedRows'
-import type { ListedAdvanceRow, ListedBankRow, ListedEntry, ListedRow } from '../domain/listedRows'
+import type { ListedAdvanceRow, ListedEntry, ListedRow } from '../domain/listedRows'
 import type { TransactionGroup } from '../domain/transactionGroups'
 import { isLinkedElsewhere, linkedElsewhere } from '../application/spendingSightings'
 import SeenInSpending from './SeenInSpending.vue'
 import TransactionGroupHeading from './TransactionGroupHeading.vue'
+import { transactionLink } from './transactionsLinks'
 import { words } from './words'
+import { clickOpensRecord } from '../../../../shared/ui/recordRow'
 
-/** The wide form of the transaction table, with the same rows, groups and actions as the phone's cards. */
+/**
+ * The wide form of the transaction table, with the same rows and groups as the phone's cards. A tap anywhere on a bank row or one
+ * of its parts opens the row's page through the link on its name, and picks it while rows are being picked. A cost the owner paid
+ * has no page yet, so its row keeps its Owner share button.
+ */
 const props = defineProps<{
   /** Already in display order. */
   rows: readonly ListedRow[]
@@ -56,15 +58,12 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   toggle: [key: string]
-  split: [row: Transaction]
-  changeCategory: [row: ListedBankRow]
   ownerShare: [row: ListedRow]
   pick: [id: string]
 }>()
 
 const sorting = defineModel<SortingState>('sorting', { required: true })
 
-const { drillLocation } = useFilters()
 const names = useDisplayNames()
 const colours = useCategoryColours()
 const seenRows = computed(linkedElsewhere)
@@ -92,10 +91,6 @@ function sortableHeader(label: string, alignEnd = false) {
       onClick: () => column.toggleSorting(sorted === 'asc'),
     })
   }
-}
-
-function narrowTo(narrowing: Parameters<typeof drillToTransactions>[0]) {
-  return drillLocation(drillToTransactions(narrowing))
 }
 
 type EntryCell = { readonly row: { readonly original: TableEntry } }
@@ -132,7 +127,7 @@ function categoryOf(listed: ListedRow) {
   return h('span', { class: 'inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-toned' }, [
     h('span', { class: 'inline-flex items-center gap-1.5' }, [
       h('span', { class: 'size-2 shrink-0 rounded-[2px]', style: { background: colours.value(listed.category, listed.bucket) }, 'aria-hidden': 'true' }),
-      listed.category === '' ? h('span', { class: 'text-muted' }, words.noCategory) : h(DrillLink, { to: narrowTo({ categories: [listed.category] }) }, () => names.value.category(listed.category)),
+      listed.category === '' ? h('span', { class: 'text-muted' }, words.noCategory) : names.value.category(listed.category),
     ]),
     ownerPartNote(listed),
     reviewBadge(listed),
@@ -150,31 +145,16 @@ function seenLine(row: ListedRow | Transaction) {
   return isLinkedElsewhere(seenRows.value, row) ? h(SeenInSpending) : null
 }
 
-/** A bank row's counterparty opens its rows. An advance has no counterparty in the ledger, so a counterparty filter would leave it out. */
-function counterpartyName(row: Transaction | ListedAdvanceRow) {
-  return 'kind' in row && row.kind === 'owner-advance'
+/** A bank row's counterparty is the row's one link, to its page, which a tap anywhere on the row follows. An advance has no page yet. */
+function counterpartyName(row: Transaction | ListedAdvanceRow, testid = 'transaction-row-link') {
+  return !('id' in row)
     ? h('span', { class: 'inline-flex items-center gap-2 text-highlighted' }, [row.counterparty, h(UBadge, { label: words.ownerAdvance, color: 'neutral', variant: 'subtle', size: 'sm' })])
-    : h(DrillLink, { to: narrowTo({ counterparties: [counterpartyIdentity(row).key] }), class: 'text-highlighted' }, () => row.counterparty || words.noCounterparty)
+    : h(DrillLink, { to: transactionLink(row), class: 'text-highlighted', 'data-row-link': '', 'data-testid': testid }, () => row.counterparty || words.noCounterparty)
 }
 
 /** Below a container width the category column drops out and the category moves under the row's name. */
 function categoryBelowName(listed: ListedRow) {
   return h('div', { class: 'mt-1 @2xl:hidden' }, [categoryOf(listed)])
-}
-
-/** Split on a payment that is not split yet. A shared payment offers it on its heading, since a split divides the payment as booked. */
-function splitButton(payment: Transaction) {
-  return payment.amount === 0
-    ? null
-    : h(UButton, {
-        icon: 'i-lucide-split',
-        color: 'neutral',
-        variant: 'ghost',
-        size: 'xs',
-        'aria-label': words.splitPayment(payment.counterparty),
-        'data-testid': 'split-row',
-        onClick: () => emit('split', payment),
-      })
 }
 
 /** While rows are being picked, a tick before each row, a part's ticking the row it belongs to. A heading fills its row, which leaves this cell out. */
@@ -234,7 +214,7 @@ const COLUMNS: TableColumn<TableEntry>[] = [
       if (entry.kind !== 'row') {
         const { whole } = entry
         return h('div', { class: 'min-w-40 max-w-48 @3xl:max-w-56 @4xl:max-w-96' }, [
-          h('span', { class: 'inline-flex flex-wrap items-center gap-2 text-highlighted' }, [counterpartyName(whole), headingBadge(entry)]),
+          h('span', { class: 'inline-flex flex-wrap items-center gap-2 text-highlighted' }, [counterpartyName(whole, `${entry.kind}-heading-link`), headingBadge(entry)]),
           whole.description === '' ? null : h(CutText, { as: 'p', class: 'type-caption' }, () => whole.description),
           seenLine(whole),
         ])
@@ -246,7 +226,9 @@ const COLUMNS: TableColumn<TableEntry>[] = [
         return h('div', { class: 'min-w-40 max-w-48 ps-4 @3xl:max-w-56 @4xl:max-w-96' }, [
           h('span', { class: 'inline-flex items-center gap-1.5 text-toned' }, [
             h(UIcon, { name: 'i-lucide-corner-down-right', class: 'size-3.5 shrink-0 text-muted', 'aria-hidden': 'true' }),
-            words.part(place.number, place.count),
+            listed.kind === 'bank'
+              ? h(DrillLink, { to: transactionLink(listed), 'data-row-link': '', 'data-testid': 'transaction-row-link' }, () => words.part(place.number, place.count))
+              : words.part(place.number, place.count),
           ]),
           note === '' ? null : h(CutText, { as: 'p', class: 'type-caption' }, () => note),
           labelLine(listed),
@@ -319,72 +301,48 @@ const COLUMNS: TableColumn<TableEntry>[] = [
     meta: { class: { th: 'w-0 px-0', ...besideHeading('w-0 ps-0 pe-2').class } },
     cell: ({ row }) => {
       const entry = row.original
-      if (entry.kind === 'split') {
-        return h(UButton, {
-          icon: 'i-lucide-pencil',
-          color: 'neutral',
-          variant: 'ghost',
-          size: 'xs',
-          'aria-label': words.editSplit(entry.whole.counterparty),
-          'data-testid': 'edit-split',
-          onClick: () => emit('split', entry.whole),
-        })
-      }
-      if (entry.kind === 'shared') {
-        const { whole } = entry
-        return h('span', { class: 'flex justify-end' }, [
-          props.shareTargetOf(whole) === null
-            ? null
-            : h(UButton, {
-                icon: 'i-lucide-pencil',
-                color: 'neutral',
-                variant: 'ghost',
-                size: 'xs',
-                'aria-label': words.editOwnerShare(whole.counterparty),
-                'data-testid': 'edit-owner-share',
-                onClick: () => emit('ownerShare', whole),
-              }),
-          whole.kind === 'bank' ? splitButton(whole) : null,
-        ])
-      }
-      if (entry.kind !== 'row') return ''
-      const listed = entry.row
-      const place = partPlace(listed)
-      const named = place === null ? words.rowName(listed.counterparty) : words.partName(place.number, listed.counterparty)
-      return h('span', { class: 'flex justify-end' }, [
-        listed.kind !== 'bank' || categoryChangeOf(listed) === null
-          ? null
-          : h(UButton, {
-              icon: 'i-lucide-tag',
-              color: 'neutral',
-              variant: 'ghost',
-              size: 'xs',
-              'aria-label': words.changeCategoryOf(named),
-              'data-testid': 'change-category-row',
-              onClick: () => emit('changeCategory', listed),
-            }),
-        listed.kind !== 'bank' || listed.split !== undefined || listed.ownerPart !== undefined ? null : splitButton(listed),
-        props.shareTargetOf(listed) === null
-          ? null
-          : h(UButton, {
-              icon: 'i-lucide-hand-coins',
-              color: 'neutral',
-              variant: 'ghost',
-              size: 'xs',
-              'aria-label': words.ownerShareOf(named),
-              'data-testid': 'owner-share-row',
-              onClick: () => emit('ownerShare', listed),
-            }),
-      ])
+      const listed = entry.kind === 'row' ? entry.row : entry.kind === 'shared' ? entry.whole : null
+      if (listed === null || listed.kind !== 'owner-advance' || props.shareTargetOf(listed) === null) return ''
+      const place = entry.kind === 'row' ? partPlace(listed) : null
+      return h(UButton, {
+        icon: entry.kind === 'shared' ? 'i-lucide-pencil' : 'i-lucide-hand-coins',
+        color: 'neutral',
+        variant: 'ghost',
+        size: 'xs',
+        'aria-label':
+          entry.kind === 'shared'
+            ? words.editOwnerShare(listed.counterparty)
+            : words.ownerShareOf(place === null ? words.rowName(listed.counterparty) : words.partName(place.number, listed.counterparty)),
+        'data-testid': entry.kind === 'shared' ? 'edit-owner-share' : 'owner-share-row',
+        onClick: () => emit('ownerShare', listed),
+      })
     },
   },
 ]
 
-const columns = computed(() => (props.picked === null ? COLUMNS : [PICK_COLUMN, ...COLUMNS]))
+/** The actions column shows only while a cost the owner paid, which has no page yet, offers its owner share. */
+const columns = computed(() => {
+  const shown = props.rows.some((listed) => listed.kind === 'owner-advance' && props.shareTargetOf(listed) !== null) ? COLUMNS : COLUMNS.filter((column) => column.id !== 'actions')
+  return props.picked === null ? shown : [PICK_COLUMN, ...shown]
+})
+
+/** Whether a table entry stands for a bank row, which opens its page: a row or a part of one, or the heading of a split or shared bank row. */
+function opensPage(entry: TableEntry): boolean {
+  return entry.kind === 'split' || (entry.kind === 'row' && entry.row.kind === 'bank') || (entry.kind === 'shared' && entry.whole.kind === 'bank')
+}
 
 function rowClass(row: EntryCell['row']): string {
   if (row.original.kind === 'group') return 'bg-elevated'
-  return props.picked !== null && row.original.kind === 'row' ? 'cursor-pointer hover:bg-elevated/40' : ''
+  if (props.picked !== null) return row.original.kind === 'row' ? 'cursor-pointer hover:bg-elevated/40' : ''
+  return opensPage(row.original) ? 'cursor-pointer transition-colors hover:bg-elevated' : ''
+}
+
+/** Outside picking, a tap anywhere on a bank row opens its page through the row's link, which the keyboard and Open in new tab use too. */
+function openRow(event: MouseEvent): void {
+  if (props.picked !== null || !(event.target instanceof Element)) return
+  const row = event.target.closest('tbody tr')
+  const link = row?.querySelector<HTMLElement>('[data-row-link]')
+  if (row && link && clickOpensRecord(event, row)) link.click()
 }
 
 /** While rows are being picked, a click anywhere on a row picks it, as its tick does. */
@@ -394,7 +352,7 @@ function pickRow(_event: Event, row: EntryCell['row']): void {
 </script>
 
 <template>
-  <AppCard as="div" class="@container overflow-hidden">
+  <AppCard as="div" class="@container overflow-hidden" @click="openRow">
     <UTable
       v-model:sorting="sorting"
       :data="tableEntries"

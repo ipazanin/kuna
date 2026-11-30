@@ -95,6 +95,7 @@ import {
   shareFillFlowIn,
   splitFlow,
   splitFlowIn,
+  transactionPageFlowIn,
 } from './companyFlows.mjs'
 import {
   categoryFiltersFlow,
@@ -628,6 +629,20 @@ export function companyVisualFlows({ IMPORT_FILE, IMPORT_SAMPLES }) {
       run: planTabFlowIn('hr'),
       viewports: DESIGN_REVIEW_VIEWPORTS,
       queries: { drive: '&fake=no-plan&lang=hr', browser: '&fake=browser-no-plan&lang=hr' },
+    },
+    {
+      name: 'company-transactions-row-page',
+      hash: '#/company/transactions?p=2026-04-04..2026-04-04&q=Northwind',
+      title: 'Transactions',
+      run: transactionPageFlowIn('en'),
+      viewports: DESIGN_REVIEW_VIEWPORTS,
+    },
+    {
+      name: 'company-transactions-row-page-croatian',
+      hash: '#/company/transactions?p=2026-04-04..2026-04-04&q=Northwind',
+      title: 'Transakcije',
+      run: transactionPageFlowIn('hr'),
+      queries: { drive: '&lang=hr', browser: '&fake=browser&lang=hr' },
     },
     { name: 'split', hash: '#/company/transactions?p=all&q=GADGET', title: 'Transactions', run: splitFlow, viewports: DESIGN_REVIEW_VIEWPORTS },
     { name: 'split-review', hash: '#/company/transactions?tab=review', title: 'Transactions', run: reviewSplitFlow, viewports: ['phone', 'phone-large', 'desktop'] },

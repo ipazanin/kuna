@@ -1,9 +1,6 @@
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import { ZERO, addMoney, maxMoney, minMoney, negateMoney, subtractMoney, sumMoney } from '../../../../shared/money/money'
 import type { Money } from '../../../../shared/money/money'
-import { drillToTransactions } from '../../filters/domain/drillTarget'
-import type { DrillTarget } from '../../filters/domain/drillTarget'
-import { counterpartyIdentity } from '../../workbook/domain/counterpartyIdentity'
 import { itemIdOfRow } from '../../workbook/domain/splits'
 import type { Category, Client, Invoice, Transaction, Workbook } from '../../workbook/domain/workbook'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
@@ -17,10 +14,9 @@ export const RECEIVABLE_ROLES = {
 
 export type InvoiceStatus = 'paid' | 'partial' | 'outstanding'
 
-/** One bank row the matching used, with the drill that opens it on Transactions. */
+/** One bank row the matching used. */
 export interface PaymentRow {
   readonly transaction: Transaction
-  readonly drill: DrillTarget
 }
 
 /** The part of one payment that went towards one invoice. */
@@ -226,6 +222,16 @@ export function invoiceSharesOf(receivables: Receivables): ReadonlyMap<Transacti
   return shares
 }
 
+/** What a bank row as booked pays of each invoice, through any of its parts, in the order the invoices are given. */
+export function invoicesPaidBy(receivables: Receivables, row: Pick<Transaction, 'id'>): readonly { readonly invoice: Invoice; readonly amount: Money }[] {
+  return receivables.clients.flatMap((client) =>
+    client.invoices.flatMap((matched) => {
+      const paid = matched.allocations.filter((allocation) => allocation.payment.transaction.id === row.id)
+      return paid.length === 0 ? [] : [{ invoice: matched.invoice, amount: sumMoney(paid.map((allocation) => allocation.amount)) }]
+    }),
+  )
+}
+
 /**
  * The scan for one client. Invoices are filled in the order they were issued, by issue date and
  * then by number. Each payment, oldest first, can fill only the invoices already issued on its
@@ -307,15 +313,6 @@ function oldestFirst(rows: readonly Transaction[]): Transaction[] {
   return [...rows].sort((earlier, later) => earlier.date.localeCompare(later.date) || earlier.sequence - later.sequence)
 }
 
-/** The one row, found again by its day, category, counterparty and exact amount. */
 function paymentRow(transaction: Transaction): PaymentRow {
-  return {
-    transaction,
-    drill: drillToTransactions({
-      period: { preset: 'custom', range: { from: transaction.date, to: transaction.date } },
-      categories: [transaction.category],
-      counterparties: [counterpartyIdentity(transaction).key],
-      amount: { min: transaction.amount, max: transaction.amount },
-    }),
-  }
+  return { transaction }
 }

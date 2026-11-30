@@ -9,7 +9,7 @@ import { categoryTotals } from '../src/apps/company/spending/domain/categoryTota
 import { monthlyProfitAndLoss } from '../src/apps/company/trends/domain/monthlyProfitAndLoss'
 import { DEFAULT_FILTERS, EVERY_OWNER_ADVANCE } from '../src/apps/company/filters/domain/filterState'
 import type { FilterState } from '../src/apps/company/filters/domain/filterState'
-import { advancesLeftOutByBankFilters, filterTransactions, scopeOwnerAdvances, scopeTransactions } from '../src/apps/company/transactions/domain/filterTransactions'
+import { advancesLeftOutByBankFilters, scopeOwnerAdvances, scopeTransactions } from '../src/apps/company/transactions/domain/filterTransactions'
 import type { ItemLabels } from '../src/apps/company/transactions/domain/filterTransactions'
 import { exampleStudio } from './fixtures/exampleStudio'
 import { PACK_CATEGORIES, withPackBuckets } from './fixtures/hrDooCategories'
@@ -124,16 +124,14 @@ describe('owner advances', () => {
     expect(inView({ ...DEFAULT_FILTERS, accounts: ['erste'] })).toEqual([])
   })
 
-  it('drills each unaccounted reimbursement to its own row', () => {
+  it('names each unaccounted reimbursement by its own row', () => {
     const ledgerRows = rows([
       { date: '2026-02-15', amount: -100, category: 'reimbursement-to-owner' },
       { date: '2026-02-16', amount: -100, category: 'reimbursement-to-owner' },
     ])
     const book = ownerAdvances([advance('2026-01-20', 100)], ledgerRows, PACK_CATEGORIES, undefined)
 
-    const window = windowOf('2026-02-01', '2026-02-28')
-
-    expect(book.unaccounted.map((line) => filterTransactions(ledgerRows, { ...DEFAULT_FILTERS, ...line.drill.filters }, NO_LABELS, window).map((row) => row.date))).toEqual([[civil('2026-02-16')]])
+    expect(book.unaccounted.map((line) => line.payment.date)).toEqual([civil('2026-02-16')])
   })
 
   it('reads a payment to the owner on a day the owner paid in as returning that payment first, so only the rest repays costs or counts as reimbursed', () => {

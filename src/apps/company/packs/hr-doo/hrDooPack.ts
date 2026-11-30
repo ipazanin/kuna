@@ -22,7 +22,9 @@ import { ownerTakeOut } from './presentation/ownerTakeOut'
 import { ownerPayments } from './domain/ownerPayments'
 import { publishedOwnerPayments } from './application/moneyWithOwner'
 import { packWaitingJobs } from './presentation/packWaitingJobs'
-import { TRIPS_ROUTE } from './presentation/trips/tripLinks'
+import { TRIPS_ROUTE, tripLink } from './presentation/trips/tripLinks'
+import { words as tripWords } from './presentation/trips/words'
+import { tripLinksOfRow } from './domain/trips/tripBankRows'
 import { categoriesToSort, missingCategoriesToSort } from './preset/presentation/categoriesToSort'
 import { categoryClassHelp } from './preset/presentation/categoryClassHelp'
 import { categoryNamingWords } from './presentation/categoryNamingWords'
@@ -72,6 +74,12 @@ export const hrDooPack: PackContribution = {
     errors: companyFactsErrors,
   },
   costGroupLinks: (group) => COST_GROUP_LINKS[group] ?? null,
+  rowRecords: (workbook, row) =>
+    tripLinksOfRow(
+      hrDooWorkbook(workbook).trips.map((file) => file.trip),
+      row,
+      workbook,
+    ).map(({ trip, link }) => ({ label: tripWords.bankRows.order, name: `${trip.number}, ${tripWords.bankRows.links[link].toLowerCase()}`, to: tripLink(trip.id) })),
   categoryClassHelp,
   categoriesToSort,
   missingCategoriesToSort,
