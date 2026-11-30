@@ -44,6 +44,10 @@ export const CHAT_EXCEPTIONS: readonly ChatException[] = [
     paths: ['src/apps/spending/statements/application/ruleRecords.ts#DROPPED_ROW_WRITES.remove'],
   },
   {
+    reason: 'Folding a group of categories on Sorting. It only changes what this browser shows, and the chat does not show the screen.',
+    paths: ['spending: src/shared/ui/cardCollapse.ts#rememberCollapse'],
+  },
+  {
     reason: "Secrets and key-holding settings. AI keys, price vendor keys and the bank sync's key and sessions are brought by the person and never pass through the chat.",
     paths: [
       'shared: src/shared/secrets/infrastructure/browserSecrets.ts#storeSecret',

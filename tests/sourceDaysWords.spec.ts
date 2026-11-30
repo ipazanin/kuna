@@ -58,7 +58,7 @@ describe('the line for a run of days that changes source', () => {
 })
 
 describe('the apps that warn of a source handover', () => {
-  const APP_FILES = ['spending/accounts', 'company/settings', 'investments/settings'].map((folder) => `../src/apps/${folder}/presentation`)
+  const APP_FILES = ['spending/accounts', 'company/accounts', 'investments/settings'].map((folder) => `../src/apps/${folder}/presentation`)
 
   it('word their runs of days through the shared line and keep no day-run sentence of their own', () => {
     for (const folder of APP_FILES) {
