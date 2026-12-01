@@ -100,6 +100,7 @@ import { en as transactionsEnglish, hr as transactionsCroatian } from '../src/ap
 import { en as invoicingEnglish, hr as invoicingCroatian } from '../src/apps/company/invoicing/presentation/words.ts'
 import { en as writesEnglish, hr as writesCroatian } from '../src/shared/storage/presentation/words.ts'
 import { chromeLaunch, floatPhoneScrollbars, withBrowser } from './support/browsers.mjs'
+import { onSampleDay, SAMPLE_DAY } from './support/pageClock.mjs'
 import { collapseAndExpand } from './support/cardFlows.mjs'
 import { pageTabsFlow, yearTabLinkFlow } from './support/pageTabFlows.mjs'
 import { assetsEditorFlow, assetsValuationFlow, sharesDialogsFlowIn } from './support/assetsFlows.mjs'
@@ -368,7 +369,7 @@ import { appChatCardFlowIn } from './support/appsChatFlows.mjs'
 import { onFreshDevice, setUpChatGoesOnFlowIn, setUpChatHomeFlowIn } from './support/setUpChatFlows.mjs'
 import { writeChatAttachmentSamples } from './support/chatAttachmentFiles.mjs'
 import { keptInBrowserClearsChatFlow, signOutClearsChatFlow } from './support/chatForgottenFlows.mjs'
-import { SAMPLE_DAY, writeImportSamples, writeSpendingImportSamples, writeSpendingReceiptSamples } from './support/importSampleFiles.mjs'
+import { writeImportSamples, writeSpendingImportSamples, writeSpendingReceiptSamples } from './support/importSampleFiles.mjs'
 import { writeClosesSamples } from './support/closesSampleFiles.mjs'
 import { writeWorkbookSamples } from './support/workbookSampleFile.mjs'
 import { writeFakeTemplateFile } from './support/fakeTemplateFile.mjs'
@@ -381,7 +382,7 @@ import { screenshotWholePage } from './support/wholePage.mjs'
 import { delay, typeDay } from './support/pressing.mjs'
 import { cutTextTouchStep } from './support/cutTextFlows.mjs'
 import { FAKE_HOME_LOAN } from '../src/shared/storage/infrastructure/fake/fakeLoanKeys.ts'
-import { today, addDays } from '../src/shared/calendar/civilDate.ts'
+import { addDays } from '../src/shared/calendar/civilDate.ts'
 import { addMonths, monthOf } from '../src/shared/calendar/monthKey.ts'
 import { spendingAnalysisFlowIn } from './support/analysisFlows.mjs'
 
@@ -485,6 +486,7 @@ console.log(selection.limited ? `\nevery step of this limited run clean (${selec
 async function checkWidth(session, width) {
   const context = await session.browser.createBrowserContext()
   const page = await context.newPage()
+  await onSampleDay(page)
   if (selection.classicScrollbars) await floatPhoneScrollbars(page)
   const errors = []
   page.on('console', (message) => {
@@ -2177,6 +2179,7 @@ async function checkWidth(session, width) {
 
   await step('write-leaving-warns', async () => {
     const leaving = await context.newPage()
+    await onSampleDay(leaving)
     if (selection.classicScrollbars) await floatPhoneScrollbars(leaving)
     await leaving.setViewport({ width, height: 800, deviceScaleFactor: 2, isMobile: true, hasTouch: true })
     const dialogs = []
@@ -3672,12 +3675,12 @@ async function checkWidth(session, width) {
     ['spending-review-near', 'drive&spending=statements', spendingReviewNearFlowIn('en', SPENDING_IMPORT_SAMPLES), '#/spending/transactions?tab=import', 'Entries'],
     ['spending-review', 'drive&spending=statements', spendingReviewFlowIn('en'), '#/spending/transactions?tab=review', 'Entries'],
     ['spending-instalment-offers', 'drive&spending=statements&loans=sample', spendingInstalmentOffersFlowIn('en'), '#/spending/transactions?tab=review', 'Entries'],
-    ['spending-add-to-company', 'drive&spending=company&fake=one-employee', spendingAddToCompanyFlowIn('en'), `#/spending/transactions?month=${addMonths(monthOf(today()), -1)}`, 'Entries'],
+    ['spending-add-to-company', 'drive&spending=company&fake=one-employee', spendingAddToCompanyFlowIn('en'), `#/spending/transactions?month=${addMonths(monthOf(SAMPLE_DAY), -1)}`, 'Entries'],
     [
       'spending-add-to-loans',
       'drive&spending=sample&loans=sample',
-      spendingAddToLoansFlowIn('en', addMonths(monthOf(today()), -2)),
-      `#/spending/transactions?month=${addMonths(monthOf(today()), -1)}`,
+      spendingAddToLoansFlowIn('en', addMonths(monthOf(SAMPLE_DAY), -2)),
+      `#/spending/transactions?month=${addMonths(monthOf(SAMPLE_DAY), -1)}`,
       'Entries',
     ],
     // The same saves and Undo once the page's Google token has lapsed, as on a phone after an hour: each asks Google and goes again. The screens are spending-review's, so it takes no shots.
@@ -3710,7 +3713,7 @@ async function checkWidth(session, width) {
     ['spending-review-extra-payment', 'drive&spending=statements&loans=sample', spendingExtraPaymentFlowIn('en'), '#/spending/transactions?tab=review', 'Entries'],
     ['spending-review-extra-payment-with-instalment', 'drive&spending=statements&loans=sample', spendingExtraPaymentWithInstalmentFlowIn('en'), '#/spending/transactions?tab=review', 'Entries'],
     ['spending-asset-link', 'drive&spending=assets&assets=sample', spendingAssetLinkFlowIn('en'), '#/spending/transactions', 'Entries'],
-    ['spending-broker-link', 'drive&spending=broker&investments=sample', spendingBrokerLinkFlowIn('en', monthOf(addDays(today(), -6))), '#/spending/transactions?tab=review', 'Entries'],
+    ['spending-broker-link', 'drive&spending=broker&investments=sample', spendingBrokerLinkFlowIn('en', monthOf(addDays(SAMPLE_DAY, -6))), '#/spending/transactions?tab=review', 'Entries'],
     ['spending-review-cash', 'drive&spending=cash', spendingReviewCashFlowIn('en'), '#/spending/transactions?tab=review', 'Entries'],
     ['spending-bank-sync-withdrawal', 'drive&spending=statements&banksync=withdrawal', spendingBankSyncWithdrawalFlowIn('en'), '#/spending/settings?tab=bank-sync', 'Settings'],
     ['investments-start', 'drive', investmentsDriveFlow, '#/investments', 'Investments'],

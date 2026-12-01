@@ -1,7 +1,8 @@
 import { answered, answersSince, findRecordsArgs, lookup, proposedStep, registerFakeChat, settingUp } from '../../../../../shared/ai/infrastructure/fake/fakeChatReply'
 import type { FakeChatTurn } from '../../../../../shared/ai/infrastructure/fake/fakeChatReply'
 import type { ModelReply } from '../../../../../shared/ai/application/modelPort'
-import { addDays, today } from '../../../../../shared/calendar/civilDate'
+import { addDays } from '../../../../../shared/calendar/civilDate'
+import { fakeDayHere } from '../../../../../shared/calendar/infrastructure/fake/fakeDay'
 import { language } from '../../../../../shared/text/language'
 import { LOANS_OPERATIONS } from '../../operations/loansOperations'
 
@@ -37,7 +38,7 @@ function offerStep(): ReturnType<typeof proposedStep> {
     rate: '3.18',
     instalments: 360,
     repayment: 'annuity',
-    payout: today(),
+    payout: fakeDayHere(),
     fixedYears: 5,
     thenVariable: '3.9',
     subsidyPayer: '',
@@ -56,8 +57,8 @@ function loanStep(): ReturnType<typeof proposedStep> {
     name: 'Car loan',
     lender: 'Example Bank d.d.',
     principal: 15000,
-    drawdown: today(),
-    firstInstalment: addDays(today(), 30),
+    drawdown: fakeDayHere(),
+    firstInstalment: addDays(fakeDayHere(), 30),
     instalments: 60,
     repayment: 'annuity',
     rate: '4.5',
@@ -87,7 +88,7 @@ function loanReply({ request, tokens }: FakeChatTurn, says: Says): ModelReply {
   return answered(request, says.loanProposed, tokens)
 }
 
-/** Reads the bank loans and proposes an extra payment on the first, a week from today. */
+/** Reads the bank loans and proposes an extra payment on the first, a week from the fake day. */
 function extraReply({ request, tokens }: FakeChatTurn, says: Says): ModelReply {
   const answers = answersSince(request)
   if (answers.length === 0) return lookup(0, 'find_records', findRecordsArgs('loans', 'bank-loan', { limit: 5 }), tokens)
@@ -95,7 +96,7 @@ function extraReply({ request, tokens }: FakeChatTurn, says: Says): ModelReply {
     const { records } = JSON.parse(answers[0]!.text) as { readonly records: readonly { readonly ref: string }[] }
     const [loan] = records
     if (loan === undefined) return answered(request, says.noLoan, tokens)
-    const step = proposedStep(LOANS_OPERATIONS, 'add-extra-payment', { loan: loan.ref, date: addDays(today(), 7), amount: 1000, effect: 'shorter-term' })
+    const step = proposedStep(LOANS_OPERATIONS, 'add-extra-payment', { loan: loan.ref, date: addDays(fakeDayHere(), 7), amount: 1000, effect: 'shorter-term' })
     return lookup(1, 'propose_changes', { app: 'loans', title: says.extraTitle, steps: [step], next: settingUp(request) }, tokens)
   }
   return answered(request, says.extraProposed, tokens)

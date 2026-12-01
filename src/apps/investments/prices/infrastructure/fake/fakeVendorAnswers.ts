@@ -1,7 +1,7 @@
 import type { VendorAnswer, VendorFetch } from '../../application/priceVendor'
 import { FAKE_SERIES, fakeClose, isWeekday } from './fakePrices'
 import { MARKET_SUFFIXES, alphaVantageSymbol } from '../../domain/marketSuffixes'
-import { addDays, parseCivilDate, today } from '../../../../../shared/calendar/civilDate'
+import { addDays, parseCivilDate } from '../../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../../shared/calendar/civilDate'
 import { fakeEcbFetch } from '../../../../../shared/rates/infrastructure/fake/fakeEcbRates'
 
@@ -12,10 +12,9 @@ function json(status: number, body: unknown): VendorAnswer {
   return { status, text: JSON.stringify(body) }
 }
 
-/** The weekdays from the day to today, both included. */
-function weekdaysFrom(from: string): CivilDate[] {
+/** The weekdays from the day to the last, both included. */
+function weekdaysFrom(from: string, last: CivilDate): CivilDate[] {
   const days: CivilDate[] = []
-  const last = today()
   for (let day = parseCivilDate(from > EARLIEST ? from : EARLIEST)!; day <= last; day = addDays(day, 1)) {
     if (isWeekday(day)) {
       days.push(day)
@@ -91,10 +90,10 @@ function twelveDataSearch(query: URLSearchParams): VendorAnswer {
   return json(200, { data, status: 'ok' })
 }
 
-function twelveData(query: URLSearchParams): VendorAnswer {
+function twelveData(query: URLSearchParams, today: CivilDate): VendorAnswer {
   const symbol = query.get('symbol') ?? ''
   const through = query.get('end_date') ?? '9999-12-31'
-  const days = weekdaysFrom(query.get('start_date') ?? EARLIEST).filter((day) => day <= through)
+  const days = weekdaysFrom(query.get('start_date') ?? EARLIEST, today).filter((day) => day <= through)
   if (days.length === 0) {
     return json(400, { code: 400, message: 'No data is available on the specified dates.', status: 'error' })
   }
@@ -110,14 +109,14 @@ function quotedClose(series: string, symbol: string, day: CivilDate, base: numbe
  * The fake Twelve Data's quote: a session today that is still open, priced where the made-up series walks to today, with
  * its last trade a few minutes ago. On a weekend the session is Friday's, at its close.
  */
-function twelveDataQuote(query: URLSearchParams): VendorAnswer {
+function twelveDataQuote(query: URLSearchParams, today: CivilDate): VendorAnswer {
   const symbol = query.get('symbol') ?? ''
-  const day = weekdaysFrom(addDays(today(), -6)).at(-1)!
+  const day = weekdaysFrom(addDays(today, -6), today).at(-1)!
   return json(200, {
     symbol,
     datetime: day,
     close: quotedClose(`twelvedata:${symbol}`, symbol, day, 100),
-    is_market_open: day === today(),
+    is_market_open: day === today,
     last_quote_at: Math.floor(Date.now() / 1000) - 240,
   })
 }
@@ -173,7 +172,7 @@ function alphaVantageListingSymbol(listing: FakeListing & { readonly symbol: str
   return market === undefined ? listing.symbol : alphaVantageSymbol(listing.symbol, market)
 }
 
-function alphaVantage(query: URLSearchParams): VendorAnswer {
+function alphaVantage(query: URLSearchParams, today: CivilDate): VendorAnswer {
   const symbol = query.get('symbol') ?? ''
   if (query.get('function') === 'SPLITS') {
     return json(200, { symbol, data: FAKE_SPLITS[symbol] ?? [] })
@@ -185,7 +184,7 @@ function alphaVantage(query: URLSearchParams): VendorAnswer {
     return json(200, { symbol, data: FAKE_DIVIDENDS[symbol] ?? [] })
   }
   if (query.get('function') === 'GLOBAL_QUOTE') {
-    const day = weekdaysFrom(addDays(today(), -6)).at(-1)!
+    const day = weekdaysFrom(addDays(today, -6), today).at(-1)!
     return json(200, { 'Global Quote': { '01. symbol': symbol, '05. price': quotedClose(`alphavantage:${symbol}`, symbol, day, 90), '07. latest trading day': day } })
   }
   if (query.get('function') === 'SYMBOL_SEARCH') {
@@ -199,7 +198,7 @@ function alphaVantage(query: URLSearchParams): VendorAnswer {
     }))
     return json(200, { bestMatches })
   }
-  const days = weekdaysFrom(EARLIEST)
+  const days = weekdaysFrom(EARLIEST, today)
   const rows = (picked: readonly CivilDate[]): Record<string, Record<string, string>> => Object.fromEntries(picked.map((day) => [day, { '4. close': madeUpClose(symbol, day, 90) }]))
   if (query.get('function') === 'TIME_SERIES_DAILY') {
     return json(200, { 'Meta Data': { '2. Symbol': symbol }, 'Time Series (Daily)': rows(days.slice(-100)) })
@@ -240,18 +239,22 @@ function finnhub(url: string, query: URLSearchParams): VendorAnswer {
   return json(200, { count: result.length, result })
 }
 
-/** The fake build's vendors: made-up closes and facts for any symbol and any key, so no request leaves the page. */
-export const fakeVendorFetch: VendorFetch = async (url) => {
+/** The fake build's vendors: made-up closes and facts for any symbol and any key up to `today`, so no request leaves the page. */
+export function fakeVendorFetch(today: () => CivilDate): VendorFetch {
+  return async (url) => fakeVendorAnswer(url, today())
+}
+
+async function fakeVendorAnswer(url: string, today: CivilDate): Promise<VendorAnswer> {
   const query = new URL(url).searchParams
   const limited = minuteLimitOnce(url, query)
   if (limited !== null) {
     return limited
   }
   if (url.startsWith('https://api.twelvedata.com/time_series?')) {
-    return twelveData(query)
+    return twelveData(query, today)
   }
   if (url.startsWith('https://api.twelvedata.com/quote?')) {
-    return twelveDataQuote(query)
+    return twelveDataQuote(query, today)
   }
   if (url.startsWith('https://api.twelvedata.com/symbol_search?')) {
     return twelveDataSearch(query)
@@ -260,10 +263,10 @@ export const fakeVendorFetch: VendorFetch = async (url) => {
     return finnhub(url, query)
   }
   if (url.startsWith('https://www.alphavantage.co/query?')) {
-    return alphaVantage(query)
+    return alphaVantage(query, today)
   }
   if (url.startsWith('https://data-api.ecb.europa.eu/service/data/EXR/D.')) {
-    return fakeEcbFetch(today)(url)
+    return fakeEcbFetch(() => today)(url)
   }
   return json(404, { message: 'The fake build knows no such vendor address.' })
 }

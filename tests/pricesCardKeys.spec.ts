@@ -163,7 +163,7 @@ describe('the Test of a vendor', () => {
         vendor,
         (url) => {
           asked.push(url)
-          return fakeVendorFetch(url)
+          return fakeVendorFetch(() => today)(url)
         },
         vendor.needsKey ? LONG_KEY : null,
         today,

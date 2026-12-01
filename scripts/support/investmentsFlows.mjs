@@ -54,6 +54,7 @@ import {
   undo,
   undoIn,
 } from './flowHelpers.mjs'
+import { onSampleDay } from './pageClock.mjs'
 
 /** Investments, Settings, with saves that take seconds: the benchmark select shows the choice at once, with a spinner at full colour. */
 export async function savesWaitingBenchmarkFlow(page, { press, shoot }) {
@@ -429,6 +430,7 @@ export async function deleteDataBrowserFlow(page, { press, shoot, inspect }) {
     if (!before.includes(name)) throw new Error(`this browser holds no ${name} before the delete, only ${before.join(', ')}`)
   }
   const otherTab = await page.browserContext().newPage()
+  await onSampleDay(otherTab)
   try {
     await otherTab.goto(page.url().replace('#/investments/settings', '#/investments'), { waitUntil: 'networkidle0' })
     await otherTab.waitForSelector('[data-testid="investments-cards"]', { visible: true, timeout: 10_000 })

@@ -30,10 +30,8 @@ import {
 } from '../../src/apps/spending/statements/infrastructure/fake/sampleRevolutFiles.ts'
 import { SAMPLE_RECEIPT_TOTALS, jpegWithMadeUpPlace, sampleFiscalQrText, sampleReceiptPng } from '../../src/apps/spending/receipts/infrastructure/fake/sampleReceiptPhoto.ts'
 import { sampleFlexReport } from '../../src/apps/investments/mail/infrastructure/fake/sampleFlexReport.ts'
-import { addDays, today } from '../../src/shared/calendar/civilDate.ts'
-
-/** The day the sample files are made for. The checks pass it to the page as `?day=`, so the fake app seeds its rows from the same day. */
-export const SAMPLE_DAY = today()
+import { addDays } from '../../src/shared/calendar/civilDate.ts'
+import { SAMPLE_DAY } from './pageClock.mjs'
 
 export async function writeImportSamples(folder) {
   const camt = join(folder, SAMPLE_CAMT_FILE_NAME)
@@ -47,7 +45,7 @@ export async function writeImportSamples(folder) {
 
 /** Writes a made-up IBKR Activity Flex report of the three days before yesterday, as a person saves it from IBKR, and one that no longer fits its recipe. */
 export function writeFlexReportSamples(folder) {
-  const days = [-4, -3, -2].map((day) => addDays(today(), day))
+  const days = [-4, -3, -2].map((day) => addDays(SAMPLE_DAY, day))
   const flexReport = join(folder, 'kuna-daily.xml')
   const misfit = join(folder, 'kuna-daily-misfit.xml')
   writeFileSync(flexReport, sampleFlexReport(days))
@@ -79,7 +77,7 @@ export function writeSpendingReceiptSamples(folder) {
     writeFileSync(path, sampleReceiptPng(qrText))
     return path
   }
-  const coded = Object.entries(SAMPLE_RECEIPT_TOTALS).map(([name, cents]) => [name, write(`sample-receipt-${name}.png`, sampleFiscalQrText(today(), cents))])
+  const coded = Object.entries(SAMPLE_RECEIPT_TOTALS).map(([name, cents]) => [name, write(`sample-receipt-${name}.png`, sampleFiscalQrText(SAMPLE_DAY, cents))])
   return { ...Object.fromEntries(coded), noCode: write('sample-receipt-no-code.png', null) }
 }
 

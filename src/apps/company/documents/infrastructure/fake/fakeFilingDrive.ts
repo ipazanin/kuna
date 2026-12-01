@@ -1,4 +1,6 @@
 import type { DriveEntry, FilingDrive } from '../../application/driveFiling'
+import { yearOf } from '../../../../../shared/calendar/civilDate'
+import { fakeDayHere } from '../../../../../shared/calendar/infrastructure/fake/fakeDay'
 
 /** The folder the fake build's Picker offers in My Drive, which invoices and travel orders are filed in. */
 export const FAKE_INVOICE_FOLDER: DriveEntry = { id: 'fake-invoice-folder', name: 'invoices', folder: true }
@@ -84,7 +86,7 @@ let session: FakeFilingDrive | null = null
 export function fakeFilingDriveSession(): FakeFilingDrive {
   session ??= createFakeFilingDrive(
     (title, offered) => (window.confirm(`Fake Google Picker\n\n${title}\n\nOK picks every folder shown, Cancel closes the Picker.`) ? offered : []),
-    new Date().getFullYear(),
+    yearOf(fakeDayHere()),
   )
   return session
 }

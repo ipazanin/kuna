@@ -1,7 +1,7 @@
 import { answered, answersSince, findRecordsArgs, lookup, proposedStep, registerFakeChat } from '../../../../../shared/ai/infrastructure/fake/fakeChatReply'
 import type { FakeChatTurn } from '../../../../../shared/ai/infrastructure/fake/fakeChatReply'
 import type { ModelReply } from '../../../../../shared/ai/application/modelPort'
-import { today } from '../../../../../shared/calendar/civilDate'
+import { fakeDayHere } from '../../../../../shared/calendar/infrastructure/fake/fakeDay'
 import { language } from '../../../../../shared/text/language'
 import { ASSETS_OPERATIONS } from '../../operations/assetsOperations'
 
@@ -31,7 +31,7 @@ function valuationReply({ request, tokens }: FakeChatTurn): ModelReply {
     const { records } = JSON.parse(answers[0]!.text) as { readonly records: readonly { readonly ref: string }[] }
     const [asset] = records
     if (asset === undefined) return answered(request, says.noAsset, tokens)
-    const step = proposedStep(ASSETS_OPERATIONS, 'add-valuation', { asset: asset.ref, date: today(), value: 210000, note: '' })
+    const step = proposedStep(ASSETS_OPERATIONS, 'add-valuation', { asset: asset.ref, date: fakeDayHere(), value: 210000, note: '' })
     return lookup(1, 'propose_changes', { app: 'assets', title: says.title, steps: [step], next: false }, tokens)
   }
   return answered(request, says.proposed, tokens)

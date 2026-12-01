@@ -2,7 +2,8 @@ import { answered, answersSince, findRecordsArgs, goOnsInto, lookup, proposedSte
 import type { FakeChatTurn } from '../../../../../shared/ai/infrastructure/fake/fakeChatReply'
 import type { ModelReply, ModelRequest } from '../../../../../shared/ai/application/modelPort'
 import { aboutEmployeesPay } from '../../../../../shared/ai/application/chatReads'
-import { addDays, today } from '../../../../../shared/calendar/civilDate'
+import { addDays } from '../../../../../shared/calendar/civilDate'
+import { fakeDayHere } from '../../../../../shared/calendar/infrastructure/fake/fakeDay'
 import { language } from '../../../../../shared/text/language'
 import type { AssistantOperation } from '../../../../../shared/app/assistantOperations'
 import { importOperations } from '../../operations/importOperations'
@@ -321,7 +322,7 @@ function statementReply({ request, tokens }: FakeChatTurn, says: Says): ModelRep
   if (answers.length === 1) {
     const [account] = recordsOf(answers[0]!.text)
     if (account === undefined) return answered(request, says.noAccount, tokens)
-    const day = today()
+    const day = fakeDayHere()
     const rows = [
       { date: addDays(day, -6), amount: -12.5, counterparty: 'Corner market', description: 'REF 1001' },
       { date: addDays(day, -5), amount: -40, counterparty: 'Harbour bistro', description: 'REF 1002' },

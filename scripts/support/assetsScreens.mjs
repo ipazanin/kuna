@@ -13,10 +13,10 @@ import { valueCaption } from '../../src/apps/assets/values/presentation/valueCap
 import { ASSETS_DOCUMENT } from '../../src/apps/assets/workbook/infrastructure/assetsDocument.ts'
 import { fakeAssetsDocument } from '../../src/apps/assets/workbook/infrastructure/fake/fakeAssets.ts'
 import { bankLoansOf } from '../../src/apps/loans/facts.ts'
-import { today } from '../../src/shared/calendar/civilDate.ts'
 import { formatMoney } from '../../src/shared/money/moneyFormat.ts'
 import { MADE_UP_ANTHROPIC_KEY } from './chatFlows.mjs'
 import { CROATIAN_MONEY, INVESTMENTS_DAY } from './visualCommon.mjs'
+import { SAMPLE_DAY } from './pageClock.mjs'
 
 /** The ids of the sample Assets file's flat, linked to the sample Home loan, and its car, `?assets=sample`. */
 const SAMPLE_FLAT = 'fa4e2000-0000-4000-8000-000000000001'
@@ -33,7 +33,7 @@ export function fakeAssets(set = 'sample') {
   const meta = { id: 'visual', source: 'browser', title: 'visual', syncedAt: at }
   return {
     book: ASSETS_DOCUMENT.read({ meta, document: fakeAssetsDocument(at, set) }).workbook,
-    loans: assetLoansOf(bankLoansOf(LOANS_DOCUMENT.read({ meta, document: fakeLoansDocument(at) }).workbook, today())),
+    loans: assetLoansOf(bankLoansOf(LOANS_DOCUMENT.read({ meta, document: fakeLoansDocument(at) }).workbook, SAMPLE_DAY)),
   }
 }
 
@@ -44,12 +44,12 @@ export function fakeAssets(set = 'sample') {
  */
 function fakeAssetsShows() {
   const { book, loans } = fakeAssets()
-  const total = assetsTotal(book, today(), FAKE_HOUSE_INDEX, loans)
-  const [flat, car] = assetsOnDay(book, today(), FAKE_HOUSE_INDEX, loans)
+  const total = assetsTotal(book, SAMPLE_DAY, FAKE_HOUSE_INDEX, loans)
+  const [flat, car] = assetsOnDay(book, SAMPLE_DAY, FAKE_HOUSE_INDEX, loans)
   const both = (cents) => ({ english: formatMoney(cents), croatian: formatMoney(cents, 'negative', CROATIAN_MONEY) })
   return {
     total: both(total.value),
-    alone: both(assetsTotal(book, today(), FAKE_HOUSE_INDEX, null).value),
+    alone: both(assetsTotal(book, SAMPLE_DAY, FAKE_HOUSE_INDEX, null).value),
     yours: yoursCaption(total.yoursAfter),
     flat: { value: both(flat.value.cents), caption: valueCaption(flat.value), owed: both(flat.equity.owed), yours: both(flat.equity.yours), price: both(flat.asset.price) },
     car: { value: both(car.value.cents), caption: valueCaption(car.value) },

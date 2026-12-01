@@ -43,6 +43,8 @@ import {
   toastMatching,
   undoIn,
 } from './flowHelpers.mjs'
+import { yearOf } from '../../src/shared/calendar/civilDate.ts'
+import { SAMPLE_DAY } from './pageClock.mjs'
 
 /** A pattern for a counted phrase of the app's words with any count, given its forms as they read for 1000. */
 function anyCount(forms) {
@@ -979,7 +981,7 @@ export function onboardingDeliveryFlowIn(language) {
     await delay(400)
     if (!(await fields.evaluate((element) => element.textContent ?? '')).includes('netbanking.support@erstebank.hr')) throw new Error('the Erste preset does not name the address it mails from')
     const since = await page.$eval('[data-testid="statement-delivery-since"] input', (input) => input.value)
-    if (since !== `${new Date().getFullYear()}-01-01`) throw new Error(`the statements start on ${since}, not the first day of this year`)
+    if (since !== `${yearOf(SAMPLE_DAY)}-01-01`) throw new Error(`the statements start on ${since}, not the first day of this year`)
     await inspect?.('the delivery dialog with mail from Erste')
     await shoot('onboarding-delivery')
     await choose(page, press, await page.waitForSelector('[data-testid="statement-delivery-bank"]'), delivery.anotherBank)

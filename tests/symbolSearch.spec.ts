@@ -5,6 +5,7 @@ import { withListing } from '../src/apps/investments/holdings/presentation/instr
 import { createSymbolSearch } from '../src/apps/investments/prices/application/symbolSearch'
 import type { SearchedListing } from '../src/apps/investments/prices/application/symbolSearch'
 import type { VendorAnswer } from '../src/apps/investments/prices/application/priceVendor'
+import { today } from '../src/shared/calendar/civilDate'
 import { fakeVendorFetch } from '../src/apps/investments/prices/infrastructure/fake/fakeVendorAnswers'
 import { PRICE_VENDORS } from '../src/apps/investments/prices/infrastructure/vendors/priceVendors'
 
@@ -17,7 +18,7 @@ function searchWith(keys: Readonly<Record<string, string>>, answers: ReadonlyMap
     async fetch(url) {
       const address = new URL(url)
       asked.push(`${address.hostname}${address.pathname} ${address.searchParams.get('function') ?? ''}`.trim())
-      return [...answers].find(([part]) => url.includes(part))?.[1] ?? fakeVendorFetch(url)
+      return [...answers].find(([part]) => url.includes(part))?.[1] ?? fakeVendorFetch(today)(url)
     },
     pause: async () => {},
     key: (vendorId) => keys[vendorId] ?? null,

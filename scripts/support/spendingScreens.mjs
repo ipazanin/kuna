@@ -15,10 +15,10 @@ import { SPENDING_DOCUMENT } from '../../src/apps/spending/workbook/infrastructu
 import { monthOf } from '../../src/shared/calendar/monthKey.ts'
 import { EURO } from '../../src/shared/money/currencyCode.ts'
 import { fakeRatesState } from '../../src/shared/rates/infrastructure/fake/fakeRatesState.ts'
-import { today } from '../../src/shared/calendar/civilDate.ts'
 import { formatAccountMoney, formatMoney } from '../../src/shared/money/moneyFormat.ts'
 import { MADE_UP_ANTHROPIC_KEY } from './chatFlows.mjs'
 import { CROATIAN_MONEY } from './visualCommon.mjs'
+import { SAMPLE_DAY, SAMPLE_INSTANT } from './pageClock.mjs'
 
 /** The sample Spending file's USD account, `?spending=sample`, which the made-up ECB rates turn into euros. */
 const SAMPLE_USD_ACCOUNT = 'fa4e3000-0000-4000-8000-000000001003'
@@ -26,10 +26,10 @@ export const SAMPLE_OTP_ACCOUNT = 'fa4e3000-0000-4000-8000-000000001001'
 
 /** A fake Spending set as its screens read it on the check's day, with the made-up ECB rates its foreign accounts need, or with the rates failed. */
 async function fakeSpending(set, ratesFailed = false) {
-  const at = new Date().toISOString()
+  const at = SAMPLE_INSTANT
   const meta = { id: 'visual', source: 'browser', title: 'visual', syncedAt: at }
-  const book = SPENDING_DOCUMENT.read({ meta, document: fakeSpendingDocument(at, set) }).workbook
-  return { book, rates: await fakeRatesState(ratesNeeded(book), today(), ratesFailed) }
+  const book = SPENDING_DOCUMENT.read({ meta, document: fakeSpendingDocument(at, set, SAMPLE_DAY) }).workbook
+  return { book, rates: await fakeRatesState(ratesNeeded(book), SAMPLE_DAY, ratesFailed) }
 }
 
 /**
@@ -41,7 +41,7 @@ async function fakeSpending(set, ratesFailed = false) {
 async function fakeSpendingShows(sample) {
   const failed = await fakeSpending('sample', true)
   const over = await fakeSpending('over')
-  const day = today()
+  const day = SAMPLE_DAY
   const month = monthOf(day)
   const both = (cents, sign = 'negative') => ({ english: formatMoney(cents, sign), croatian: formatMoney(cents, sign, CROATIAN_MONEY) })
   const figures = spendingFigures(sample.book, sample.rates.everyday)

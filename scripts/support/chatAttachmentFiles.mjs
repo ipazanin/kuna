@@ -11,6 +11,8 @@ import { PDFDocument } from 'pdf-lib'
 
 import { sampleTableFile } from '../../src/apps/company/imports/infrastructure/fake/sampleImportFiles.ts'
 import { sampleReceiptPng } from '../../src/apps/spending/receipts/infrastructure/fake/sampleReceiptPhoto.ts'
+import { addDays } from '../../src/shared/calendar/civilDate.ts'
+import { SAMPLE_DAY } from './pageClock.mjs'
 
 export async function writeChatAttachmentSamples(folder) {
   const photo = join(folder, 'chat-sample-receipt.png')
@@ -27,7 +29,7 @@ export async function writeChatAttachmentSamples(folder) {
   const unsafe = join(folder, 'chat-sample-entities.xml')
   writeFileSync(unsafe, '<?xml version="1.0"?><!DOCTYPE report [<!ENTITY row "made-up">]><report><line>&row;</line></report>')
   const deposits = join(folder, 'chat-sample-deposits.csv')
-  const daysAgo = (days) => new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10)
+  const daysAgo = (days) => addDays(SAMPLE_DAY, -days)
   writeFileSync(deposits, `Booked,Kind,Amount,Currency\n${daysAgo(9)},Deposit,500.00,EUR\n${daysAgo(6)},Deposit,300.00,EUR\n`)
   const revolut = join(folder, 'chat-sample-revolut.csv')
   const revolutRow = (type, days, payee, amount, state, balance) => `${type},Current,${daysAgo(days)} 10:00:00,${daysAgo(days)} 10:01:00,${payee},${amount},0.00,EUR,${state},${balance}`

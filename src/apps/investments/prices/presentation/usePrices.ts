@@ -36,8 +36,8 @@ export async function pagePricesDrive(): Promise<PricesDrive> {
 async function vendorFetch(): Promise<VendorFetch> {
   // Inline, not hoisted into a constant, so a production build folds it away with the fixture.
   if (import.meta.env.VITE_FAKE_WORKBOOK === 'true') {
-    const { fakeVendorFetch } = await import('../infrastructure/fake/fakeVendorAnswers')
-    return fakeVendorFetch
+    const [{ fakeVendorFetch }, { fakeDayHere }] = await Promise.all([import('../infrastructure/fake/fakeVendorAnswers'), import('../../../../shared/calendar/infrastructure/fake/fakeDay')])
+    return fakeVendorFetch(fakeDayHere)
   }
   return browserFetch
 }

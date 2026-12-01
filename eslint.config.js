@@ -294,6 +294,25 @@ export function kunaConfig(exempt) {
     { name: 'kuna/domain-classes', ...domainCode, rules: { 'kuna/domain-classes': 'error' } },
     { name: 'kuna/assistant-operations', files: ['src/apps/**/assistant/operations/**/*.ts'], rules: { 'kuna/proposal-work': 'error', 'kuna/card-reasons': 'error' } },
     { name: 'kuna/seeded-reduce', files: ['src/**/*.{ts,vue}'], rules: { 'kuna/seeded-reduce': 'error' } },
+    {
+      name: 'kuna/fake-day',
+      files: ['src/**/infrastructure/fake/**/*.ts'],
+      ignores: ['src/shared/calendar/infrastructure/fake/fakeDay.ts'],
+      rules: {
+        'no-restricted-imports': [
+          'error',
+          {
+            patterns: [
+              {
+                group: ['**/calendar/civilDate'],
+                importNames: ['today'],
+                message: "A fake world dates from fakeDayHere(), or from a day its caller passes, so it follows ?day= and the checks' fixed day.",
+              },
+            ],
+          },
+        ],
+      },
+    },
     { name: 'kuna/window-queries', files: ['src/**/*.{ts,vue}'], rules: { 'kuna/window-queries': 'error' } },
     { name: 'kuna/device-storage', files: ['src/**/*.{ts,vue}'], ignores: ['src/shared/device/deviceChoice.ts'], rules: { 'kuna/device-storage': 'error' } },
     { name: 'kuna/worded-refusals', files: ['src/apps/spending/*/application/*Writes.ts'], rules: { 'kuna/worded-refusals': 'error' } },

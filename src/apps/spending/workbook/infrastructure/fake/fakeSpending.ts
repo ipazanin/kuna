@@ -63,7 +63,7 @@ import { BANK_SYNC_LABEL } from '../../../bankSync/domain/bankSyncRows'
 import { FAKE_HOME_LOAN, FAKE_HOME_LOAN_EXTRA_PAYMENT, FAKE_MARKO_REPAID } from '../../../../../shared/storage/infrastructure/fake/fakeLoanKeys'
 import { fakePaidDepositDay } from '../../../../../shared/storage/infrastructure/fake/fakeInvestmentKeys'
 import { FAKE_BOAT, FAKE_CAR, FAKE_PLOT } from '../../../../../shared/storage/infrastructure/fake/fakeAssetKeys'
-import { addDays, parseCivilDate, today } from '../../../../../shared/calendar/civilDate'
+import { addDays, parseCivilDate } from '../../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../../shared/calendar/civilDate'
 import { addMonths, firstDayOf, monthKey, monthOf, yearOfMonth } from '../../../../../shared/calendar/monthKey'
 import type { MonthKey } from '../../../../../shared/calendar/monthKey'
@@ -1155,7 +1155,7 @@ function loanRows(twoBack: MonthKey, oneBack: MonthKey, day: CivilDate, idOf: (p
 }
 
 /** A fake set as Spending stores it: every row with its items, a row a receipt split with the receipt's lines and every other with one item. */
-export function fakeSpendingDocument(savedAt: string, set: FakeSpendingSet = 'sample', day: CivilDate = today(), bankSync: string | null = null): WorkbookDocument {
+export function fakeSpendingDocument(savedAt: string, set: FakeSpendingSet, day: CivilDate, bankSync: string | null = null): WorkbookDocument {
   if (set === 'years') return fakeYearsDocument(savedAt, day)
   const { records, rows, lines } = fakeEntries(set, day, bankSync)
   const linesOf = rowItemsOf({ items: lines })
@@ -1175,7 +1175,7 @@ export function fakeSpendingDocument(savedAt: string, set: FakeSpendingSet = 'sa
  * `line` records, with a note on the row the receipt split, which the move to items puts on its largest line. With
  * `splitTransfer` the top-up's money-out leg is split in two too, which an older Kuna let through and keeps the file from moving.
  */
-export function fakeBeforeItemsDocument(savedAt: string, day: CivilDate = today(), splitTransfer = false): WorkbookDocument {
+export function fakeBeforeItemsDocument(savedAt: string, day: CivilDate, splitTransfer = false): WorkbookDocument {
   const { records, rows, lines } = fakeEntries('receipts', day, null)
   const split = new Set(lines.map((line) => line.transaction))
   const noted = rows.map((row) => storedRowOf(row, split.has(row.id) ? { ...row, note: 'Weekly shop' } : row))
@@ -1321,7 +1321,7 @@ function fakeRules(idOf: (path: string) => RecordId): readonly SpendingRule[] {
 }
 
 /** The starter categories alone, with fixed keys, as a new file on the fake Drive holds them, and the bank sync's settings `?banksync=` names. */
-export function fakeStarterDocument(savedAt: string, bankSync: string | null = null, day: CivilDate = today()): WorkbookDocument {
+export function fakeStarterDocument(savedAt: string, bankSync: string | null, day: CivilDate): WorkbookDocument {
   return spendingDocumentOf(savedAt, {
     ...stored(CATEGORY_RECORDS, fakeCategories().categories),
     ...stored(SETTING_RECORDS, fakeBankSyncSettings(bankSync, day)),

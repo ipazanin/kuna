@@ -226,12 +226,13 @@ import { templateColumnNames } from '../src/apps/company/workbook/infrastructure
 import { PROVIDER_PRESETS } from '../src/shared/ai/domain/providerPresets.ts'
 import { installHrDooPack } from './support/installPack.mjs'
 import { chromeLaunch, floatPhoneScrollbars, withBrowser } from './support/browsers.mjs'
+import { onSampleDay, SAMPLE_DAY } from './support/pageClock.mjs'
 import { collapseAndExpand } from './support/cardFlows.mjs'
 import { englishLeftOn } from './support/englishLeft.mjs'
 import { textOverlapsOn } from './support/textOverlap.mjs'
 import { writeChatAttachmentSamples } from './support/chatAttachmentFiles.mjs'
 import { MADE_UP_ANTHROPIC_KEY } from './support/chatFlows.mjs'
-import { SAMPLE_DAY, writeFlexReportSamples, writeImportSamples, writeSpendingImportSamples, writeSpendingReceiptSamples } from './support/importSampleFiles.mjs'
+import { writeFlexReportSamples, writeImportSamples, writeSpendingImportSamples, writeSpendingReceiptSamples } from './support/importSampleFiles.mjs'
 import { writeClosesSamples } from './support/closesSampleFiles.mjs'
 import { writeWorkbookSamples } from './support/workbookSampleFile.mjs'
 import { runSelection } from './support/runSelection.mjs'
@@ -1112,6 +1113,7 @@ await withBrowser(chromeLaunch(selection.classicScrollbars), async (session) => 
   async function shellGutter() {
     const context = await session.browser.createBrowserContext()
     const page = await context.newPage()
+    await onSampleDay(page)
     if (selection.classicScrollbars) await floatPhoneScrollbars(page)
     await page.setViewport({ width: 1024, height: 768 })
     await openScreen(page, BASE, { waitUntil: 'load' })
@@ -1131,6 +1133,7 @@ await withBrowser(chromeLaunch(selection.classicScrollbars), async (session) => 
       shots.begin(visit.name)
       const context = await session.browser.createBrowserContext()
       const page = await context.newPage()
+      await onSampleDay(page)
       if (selection.classicScrollbars) await floatPhoneScrollbars(page)
       const errors = watchForErrors(page)
       const foreignRequests = watchForForeignRequests(page)
@@ -1352,6 +1355,7 @@ await withBrowser(chromeLaunch(selection.classicScrollbars), async (session) => 
           shots.begin(flow.name)
           const context = await session.browser.createBrowserContext()
           const page = await context.newPage()
+          await onSampleDay(page)
           if (selection.classicScrollbars) await floatPhoneScrollbars(page)
           const errors = watchForErrors(page)
           const foreignRequests = watchForForeignRequests(page)

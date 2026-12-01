@@ -8,7 +8,7 @@ import { en as writesEnglish, hr as writesCroatian } from '../../src/shared/stor
 import { en as quickAddEnglish, hr as quickAddCroatian } from '../../src/apps/spending/shortcuts/presentation/words.ts'
 import { en as uiEnglish, hr as uiCroatian } from '../../src/shared/ui/words.ts'
 import { en as spendingPayeesEnglish, hr as spendingPayeesCroatian } from '../../src/apps/spending/payees/presentation/words.ts'
-import { addDays, today } from '../../src/shared/calendar/civilDate.ts'
+import { addDays } from '../../src/shared/calendar/civilDate.ts'
 import { monthOf } from '../../src/shared/calendar/monthKey.ts'
 import { MADE_UP_ANTHROPIC_KEY } from './chatFlows.mjs'
 import { delay, pressSelector } from './pressing.mjs'
@@ -36,6 +36,7 @@ import {
   editOpenedEntry,
   SPENDING_ENTRY_PAGE,
 } from './flowHelpers.mjs'
+import { SAMPLE_DAY } from './pageClock.mjs'
 
 /** The labels the Entries row of this payee and amount names in its caption, or blank. */
 export async function rowLabels(page, title, cents) {
@@ -620,7 +621,7 @@ export function spendingAccountStartDayFlowIn(language) {
     await openAccountDialog(page, press)
     const opening = () => page.$eval('[data-testid="spending-account-opening"]', (input) => input.value)
     const typedOpening = await opening()
-    await fill(page, 'spending-account-opened-on', addDays(today(), -30))
+    await fill(page, 'spending-account-opened-on', addDays(SAMPLE_DAY, -30))
     await page.waitForSelector('[data-testid="spending-account-cutover"]', { visible: true, timeout: 5_000 }).catch(() => {
       throw new Error('a later start day does not list what goes')
     })
@@ -640,7 +641,7 @@ export function spendingAccountStartDayFlowIn(language) {
     await dismissToasts(page)
 
     await openAccountDialog(page, press)
-    await fill(page, 'spending-account-opened-on', addDays(today(), -400))
+    await fill(page, 'spending-account-opened-on', addDays(SAMPLE_DAY, -400))
     await page
       .waitForFunction((selector, wanted) => document.querySelector(selector)?.textContent?.includes(wanted) ?? false, { timeout: 5_000 }, SPENDING_ACCOUNT_DIALOG, dialog.earlierStart)
       .catch(() => {
@@ -1093,7 +1094,7 @@ export function spendingInstalmentOffersFlowIn(language) {
 export function spendingDeleteNoteFlowIn(language) {
   const words = SCREEN_WORDS[language]
   return async (page, { press, inspect }) => {
-    const month = monthOf(addDays(today(), -2))
+    const month = monthOf(addDays(SAMPLE_DAY, -2))
     await page.evaluate((wanted) => {
       window.location.hash = `#/spending/transactions?month=${wanted}`
     }, month)

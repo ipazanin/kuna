@@ -1,7 +1,8 @@
 import { answered, answersSince, findRecordsArgs, lookup, proposedStep, registerFakeChat } from '../../../../../shared/ai/infrastructure/fake/fakeChatReply'
 import type { FakeChatTurn } from '../../../../../shared/ai/infrastructure/fake/fakeChatReply'
 import type { ModelReply } from '../../../../../shared/ai/application/modelPort'
-import { addDays, today } from '../../../../../shared/calendar/civilDate'
+import { addDays } from '../../../../../shared/calendar/civilDate'
+import { fakeDayHere } from '../../../../../shared/calendar/infrastructure/fake/fakeDay'
 import { language } from '../../../../../shared/text/language'
 import { INVESTMENTS_OPERATIONS } from '../../operations/investmentsOperations'
 
@@ -75,7 +76,7 @@ function tradeReply({ request, tokens }: FakeChatTurn, says: Says, side: 'buy' |
       side,
       account,
       instrument,
-      date: addDays(today(), -7),
+      date: addDays(fakeDayHere(), -7),
       quantity: side === 'buy' ? '1' : '1000000',
       price: '100',
       fees: '1',
@@ -110,8 +111,8 @@ function copyReply({ request, tokens }: FakeChatTurn, says: Says, again: boolean
   if (answers.length === 1) {
     const account = firstRef(answers[0]!.text)
     if (account === null) return answered(request, says.noAccount, tokens)
-    const first = deposit(addDays(today(), -9), '500')
-    const rows = again ? [first, deposit(addDays(today(), -8), '200')] : [first]
+    const first = deposit(addDays(fakeDayHere(), -9), '500')
+    const rows = again ? [first, deposit(addDays(fakeDayHere(), -8), '200')] : [first]
     const balances = [{ currency: 'EUR', opening: '0', closing: again ? '700' : '500' }]
     const step = proposedStep(INVESTMENTS_OPERATIONS, 'import-transcribed', { account, broker: 'Example Broker', lookAlikes: 'ask', lookAlikeAnswers: [], rows, balances })
     return lookup(1, 'propose_changes', { app: 'investments', title: says.copyTitle, steps: [step], next: false }, tokens)
@@ -136,7 +137,7 @@ function fileCopyReply(turn: FakeChatTurn, says: Says, personAnswered: boolean):
     const account = firstRef(answers[reads]!.text)
     if (account === null) return answered(request, says.noAccount, tokens)
     const lookAlikeAnswers = personAnswered ? [{ row: 1, answer: 'another-record' }] : []
-    const rows = [deposit(addDays(today(), -9), '500'), deposit(addDays(today(), -6), '300')]
+    const rows = [deposit(addDays(fakeDayHere(), -9), '500'), deposit(addDays(fakeDayHere(), -6), '300')]
     const step = proposedStep(INVESTMENTS_OPERATIONS, 'import-transcribed', { file, account, broker: 'Example Broker', lookAlikes: 'ask', lookAlikeAnswers, rows, balances: [] })
     const title = personAnswered ? says.lookAlikeTitle : says.fileTitle
     return lookup(reads + 1, 'propose_changes', { app: 'investments', title, steps: [step], next: false }, tokens)

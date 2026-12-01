@@ -1,13 +1,14 @@
 import { sampleFlexReport } from './sampleFlexReport'
 import type { SampleFlexShape } from './sampleFlexReport'
-import { addDays, today } from '../../../../../shared/calendar/civilDate'
+import { addDays } from '../../../../../shared/calendar/civilDate'
+import { fakeDayHere } from '../../../../../shared/calendar/infrastructure/fake/fakeDay'
 import type { Mailbox } from '../../../../../shared/mail/application/mailReading'
 import { fakeMailboxOf } from '../../../../../shared/mail/infrastructure/fake/fakeMail'
 import type { FakeMail } from '../../../../../shared/mail/infrastructure/fake/fakeMail'
 
 /** Two made-up daily mails whose files overlap by a day, as a rolling report's do. */
 function reportMails(shape: SampleFlexShape): FakeMail[] {
-  const now = today()
+  const now = fakeDayHere()
   const [first, second, third] = [addDays(now, -4), addDays(now, -3), addDays(now, -2)]
   const mail = (id: string, day: string, days: readonly string[]): FakeMail => ({
     id,

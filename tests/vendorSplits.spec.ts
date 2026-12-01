@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { createSplitLookup } from '../src/apps/investments/prices/application/splitLookup'
 import type { VendorFetch } from '../src/apps/investments/prices/application/priceVendor'
 import { splitRatioOf } from '../src/apps/investments/prices/domain/splitFactor'
+import { today } from '../src/shared/calendar/civilDate'
 import { fakeVendorFetch } from '../src/apps/investments/prices/infrastructure/fake/fakeVendorAnswers'
 import { alphaVantage } from '../src/apps/investments/prices/infrastructure/vendors/alphaVantage'
 
@@ -64,7 +65,7 @@ describe("Alpha Vantage's splits", () => {
 
 describe('the split lookup', () => {
   it("asks the fake build's vendor for each symbol, counting each, and the made-up workbook's split is listed", async () => {
-    const lookup = createSplitLookup(alphaVantage, { fetch: fakeVendorFetch, pause: async () => {}, key: () => 'MADEUPKEY01' })
+    const lookup = createSplitLookup(alphaVantage, { fetch: fakeVendorFetch(today), pause: async () => {}, key: () => 'MADEUPKEY01' })
     const counted: [number, number][] = []
     const found = await lookup.lookUp(['ABC', 'DEF'], (asked, of) => counted.push([asked, of]))
     expect([...found]).toEqual([

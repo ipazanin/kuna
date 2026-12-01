@@ -16,7 +16,6 @@ import { assetsHubFigures } from '../../src/apps/assets/home/presentation/assets
 import { spendingHubFigures } from '../../src/apps/spending/home/presentation/spendingHubFigures.ts'
 import { en as netWorthEnglish } from '../../src/shell/netWorth/words.ts'
 import { personalNet } from '../../src/shared/app/personalNet.ts'
-import { today } from '../../src/shared/calendar/civilDate.ts'
 import { formatMoney } from '../../src/shared/money/moneyFormat.ts'
 import { installHrDooPack } from './installPack.mjs'
 import { MADE_UP_ANTHROPIC_KEY } from './chatFlows.mjs'
@@ -25,6 +24,7 @@ import { fakePortfolio, LATE_INVESTMENTS, SAMPLE_INVESTMENTS } from './investmen
 import { LENDING } from './loansScreens.mjs'
 import { SPENDING, SPENDING_SAMPLE } from './spendingScreens.mjs'
 import { CROATIAN_MONEY, INVESTMENTS_DAY } from './visualCommon.mjs'
+import { SAMPLE_DAY } from './pageClock.mjs'
 
 /**
  * Net worth on the fake sets, worked out with the functions its screen calls: the sum of the sample Loans,
@@ -36,12 +36,12 @@ import { CROATIAN_MONEY, INVESTMENTS_DAY } from './visualCommon.mjs'
 function fakeOverviewShows(spendingSample) {
   const at = `${INVESTMENTS_DAY}T09:00:00.000Z`
   const meta = { id: 'visual', source: 'browser', title: 'visual', syncedAt: at }
-  const loans = loansHubFigures(LOANS_DOCUMENT.read({ meta, document: fakeLoansDocument(at) }).workbook, today())
+  const loans = loansHubFigures(LOANS_DOCUMENT.read({ meta, document: fakeLoansDocument(at) }).workbook, SAMPLE_DAY)
   const investments = investmentsHubFigures(fakePortfolio('sample', 'sample').figures)
   const sample = fakeAssets()
-  const assets = assetsHubFigures(sample.book, today(), FAKE_HOUSE_INDEX, sample.loans)
-  const assetsAlone = assetsHubFigures(sample.book, today(), FAKE_HOUSE_INDEX, null)
-  const spending = spendingHubFigures(spendingSample.book, spendingSample.rates, today())
+  const assets = assetsHubFigures(sample.book, SAMPLE_DAY, FAKE_HOUSE_INDEX, sample.loans)
+  const assetsAlone = assetsHubFigures(sample.book, SAMPLE_DAY, FAKE_HOUSE_INDEX, null)
+  const spending = spendingHubFigures(spendingSample.book, spendingSample.rates, SAMPLE_DAY)
   const netOf = (figures) => personalNet(figures.map((counted) => ({ name: 'visual', notSetUp: false, currency: 'EUR', figures: counted })))
   const sumOf = (figures) => netOf(figures).sum.cents
   const leavesOut = (figures) => netWorthEnglish.leavesOut(netOf(figures).leavesOut)

@@ -10,6 +10,7 @@ import type { VendorAnswer } from '../src/apps/investments/prices/application/pr
 import { fetchedFactsBook } from '../src/apps/investments/prices/domain/factsBook'
 import { NO_FETCHED_FACTS, decodePricesFile, emptyPricesFile, encodePricesFile } from '../src/apps/investments/prices/domain/pricesFile'
 import type { PricesFile } from '../src/apps/investments/prices/domain/pricesFile'
+import { today } from '../src/shared/calendar/civilDate'
 import { fakeVendorFetch } from '../src/apps/investments/prices/infrastructure/fake/fakeVendorAnswers'
 import { alphaVantage } from '../src/apps/investments/prices/infrastructure/vendors/alphaVantage'
 import { PRICE_VENDORS } from '../src/apps/investments/prices/infrastructure/vendors/priceVendors'
@@ -67,7 +68,7 @@ function browser(answers: ReadonlyMap<string, VendorAnswer> = new Map(), keys: R
       const ports: PriceFetchPorts = {
         async fetch(url) {
           self.asked.push(url)
-          return [...answers].find(([part]) => url.includes(part))?.[1] ?? fakeVendorFetch(url)
+          return [...answers].find(([part]) => url.includes(part))?.[1] ?? fakeVendorFetch(today)(url)
         },
         pause: async () => {},
         key: (vendorId) => keys[vendorId] ?? null,
@@ -269,7 +270,7 @@ describe('the facts a day’s fetch asks for after the closes', () => {
   it('leaves the facts after the request that spends Kuna’s own daily count of Alpha Vantage to tomorrow, unasked and with no warning', async () => {
     const sent: string[] = []
     const pacing = { sentAt: Array.from({ length: alphaVantage.limits.perDay! - 1 }, () => 0), stopped: false }
-    const fetch = pacedFetch({ fetch: async (url) => (sent.push(url), fakeVendorFetch(url)), pause: async () => {} }, alphaVantage, { elapsed: 0 }, pacing)
+    const fetch = pacedFetch({ fetch: async (url) => (sent.push(url), fakeVendorFetch(today)(url)), pause: async () => {} }, alphaVantage, { elapsed: 0 }, pacing)
     const work = factWork([{ vendor: alphaVantage, key: 'av-key-made-up', pacing, fetch }], NO_FETCHED_FACTS, records(), '2026-11-02')
     for (const { ask } of work.asks) await ask()
 

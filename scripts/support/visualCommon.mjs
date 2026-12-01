@@ -4,6 +4,7 @@
  */
 
 import { pricesDay } from '../../src/apps/investments/prices/application/pricesUpdate.ts'
+import { SAMPLE_INSTANT } from './pageClock.mjs'
 
 /**
  * Every screen renders at each width. A width with a `theme` renders in that theme only, since the
@@ -26,7 +27,7 @@ export const VIEWPORTS = [
 ]
 
 /** The day the fake build seeds its prices for, so the expected figures are the ones on screen. */
-export const INVESTMENTS_DAY = pricesDay(new Date().toISOString())
+export const INVESTMENTS_DAY = pricesDay(SAMPLE_INSTANT)
 export const CROATIAN_MONEY = { currency: 'EUR', locale: 'hr-HR' }
 
 /** The dialog flows run at every width, so the uneven form row rule sees each dialog as every width lays it out. */

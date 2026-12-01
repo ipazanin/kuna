@@ -3,7 +3,7 @@
  */
 
 import { addMonths, monthOf } from '../../src/shared/calendar/monthKey.ts'
-import { today, addDays } from '../../src/shared/calendar/civilDate.ts'
+import { addDays } from '../../src/shared/calendar/civilDate.ts'
 import { firstRunBrowserFlowIn, firstRunOnDriveFlowIn } from './sharedFlows.mjs'
 import {
   chatBackOnDaysFlowIn,
@@ -133,6 +133,7 @@ import { screenMenusFlow } from './menuFlows.mjs'
 import { spendingAnalysisFlowIn } from './analysisFlows.mjs'
 import { SAMPLE_OTP_ACCOUNT } from './spendingScreens.mjs'
 import { DESIGN_REVIEW_VIEWPORTS, EVERY_VIEWPORT, MENU_VIEWPORTS } from './visualCommon.mjs'
+import { SAMPLE_DAY } from './pageClock.mjs'
 
 export function spendingVisualFlows({ SPENDING_IMPORT_SAMPLES, SPENDING_RECEIPT_SAMPLES, CHAT_ATTACHMENT_SAMPLES }) {
   return [
@@ -903,18 +904,18 @@ export function spendingVisualFlows({ SPENDING_IMPORT_SAMPLES, SPENDING_RECEIPT_
     },
     {
       name: 'spending-link',
-      hash: `#/spending/transactions?month=${addMonths(monthOf(today()), -2)}`,
+      hash: `#/spending/transactions?month=${addMonths(monthOf(SAMPLE_DAY), -2)}`,
       title: 'Entries',
-      run: spendingLinkFlowIn('en', addMonths(monthOf(today()), -1)),
+      run: spendingLinkFlowIn('en', addMonths(monthOf(SAMPLE_DAY), -1)),
       modes: ['drive'],
       viewports: DESIGN_REVIEW_VIEWPORTS,
       queries: { drive: '&spending=sample&loans=sample' },
     },
     {
       name: 'spending-link-croatian',
-      hash: `#/spending/transactions?month=${addMonths(monthOf(today()), -2)}`,
+      hash: `#/spending/transactions?month=${addMonths(monthOf(SAMPLE_DAY), -2)}`,
       title: 'Unosi',
-      run: spendingLinkFlowIn('hr', addMonths(monthOf(today()), -1)),
+      run: spendingLinkFlowIn('hr', addMonths(monthOf(SAMPLE_DAY), -1)),
       modes: ['drive'],
       viewports: DESIGN_REVIEW_VIEWPORTS,
       queries: { drive: '&spending=sample&loans=sample&lang=hr' },
@@ -941,7 +942,7 @@ export function spendingVisualFlows({ SPENDING_IMPORT_SAMPLES, SPENDING_RECEIPT_
       name: 'spending-broker-link',
       hash: '#/spending/transactions?tab=review',
       title: 'Entries',
-      run: spendingBrokerLinkFlowIn('en', monthOf(addDays(today(), -6))),
+      run: spendingBrokerLinkFlowIn('en', monthOf(addDays(SAMPLE_DAY, -6))),
       modes: ['drive'],
       viewports: DESIGN_REVIEW_VIEWPORTS,
       queries: { drive: '&spending=broker&investments=sample' },
@@ -950,14 +951,14 @@ export function spendingVisualFlows({ SPENDING_IMPORT_SAMPLES, SPENDING_RECEIPT_
       name: 'spending-broker-link-croatian',
       hash: '#/spending/transactions?tab=review',
       title: 'Unosi',
-      run: spendingBrokerLinkFlowIn('hr', monthOf(addDays(today(), -6))),
+      run: spendingBrokerLinkFlowIn('hr', monthOf(addDays(SAMPLE_DAY, -6))),
       modes: ['drive'],
       viewports: DESIGN_REVIEW_VIEWPORTS,
       queries: { drive: '&spending=broker&investments=sample&lang=hr' },
     },
     {
       name: 'spending-add-to-company',
-      hash: `#/spending/transactions?month=${addMonths(monthOf(today()), -1)}`,
+      hash: `#/spending/transactions?month=${addMonths(monthOf(SAMPLE_DAY), -1)}`,
       title: 'Entries',
       run: spendingAddToCompanyFlowIn('en'),
       modes: ['drive'],
@@ -966,7 +967,7 @@ export function spendingVisualFlows({ SPENDING_IMPORT_SAMPLES, SPENDING_RECEIPT_
     },
     {
       name: 'spending-add-to-company-croatian',
-      hash: `#/spending/transactions?month=${addMonths(monthOf(today()), -1)}`,
+      hash: `#/spending/transactions?month=${addMonths(monthOf(SAMPLE_DAY), -1)}`,
       title: 'Unosi',
       run: spendingAddToCompanyFlowIn('hr'),
       modes: ['drive'],
@@ -975,25 +976,25 @@ export function spendingVisualFlows({ SPENDING_IMPORT_SAMPLES, SPENDING_RECEIPT_
     },
     {
       name: 'spending-add-to-loans',
-      hash: `#/spending/transactions?month=${addMonths(monthOf(today()), -1)}`,
+      hash: `#/spending/transactions?month=${addMonths(monthOf(SAMPLE_DAY), -1)}`,
       title: 'Entries',
-      run: spendingAddToLoansFlowIn('en', addMonths(monthOf(today()), -2)),
+      run: spendingAddToLoansFlowIn('en', addMonths(monthOf(SAMPLE_DAY), -2)),
       modes: ['drive'],
       viewports: DESIGN_REVIEW_VIEWPORTS,
       queries: { drive: '&spending=sample&loans=sample' },
     },
     {
       name: 'spending-add-to-loans-croatian',
-      hash: `#/spending/transactions?month=${addMonths(monthOf(today()), -1)}`,
+      hash: `#/spending/transactions?month=${addMonths(monthOf(SAMPLE_DAY), -1)}`,
       title: 'Unosi',
-      run: spendingAddToLoansFlowIn('hr', addMonths(monthOf(today()), -2)),
+      run: spendingAddToLoansFlowIn('hr', addMonths(monthOf(SAMPLE_DAY), -2)),
       modes: ['drive'],
       viewports: DESIGN_REVIEW_VIEWPORTS,
       queries: { drive: '&spending=sample&loans=sample&lang=hr' },
     },
     {
       name: 'spending-link-movement',
-      hash: `#/spending/transactions?month=${addMonths(monthOf(today()), -2)}`,
+      hash: `#/spending/transactions?month=${addMonths(monthOf(SAMPLE_DAY), -2)}`,
       title: 'Entries',
       run: spendingLinkMovementFlowIn('en'),
       modes: ['drive'],
@@ -1002,7 +1003,7 @@ export function spendingVisualFlows({ SPENDING_IMPORT_SAMPLES, SPENDING_RECEIPT_
     },
     {
       name: 'spending-link-movement-croatian',
-      hash: `#/spending/transactions?month=${addMonths(monthOf(today()), -2)}`,
+      hash: `#/spending/transactions?month=${addMonths(monthOf(SAMPLE_DAY), -2)}`,
       title: 'Unosi',
       run: spendingLinkMovementFlowIn('hr'),
       modes: ['drive'],

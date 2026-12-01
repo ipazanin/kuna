@@ -24,7 +24,7 @@ import { monthOf } from '../src/shared/calendar/monthKey'
 import { NO_RATES } from '../src/shared/money/rateBook'
 import { civil, euros, month } from './fixtures/ledger'
 import { addDays } from '../src/shared/calendar/civilDate'
-import { SAMPLE_DAY } from '../scripts/support/importSampleFiles.mjs'
+import { SAMPLE_DAY } from '../scripts/support/pageClock.mjs'
 import { accountMoneyFromAmount } from '../src/shared/money/accountMoney'
 
 const SAVED_AT = '2026-11-04T09:00:00.000Z'
@@ -225,7 +225,7 @@ describe("the fake build's Spending sets", () => {
   })
 
   it('make a new file on the fake Drive with the starter categories alone', () => {
-    const book = bookOf(fakeStarterDocument(SAVED_AT))
+    const book = bookOf(fakeStarterDocument(SAVED_AT, null, civil('2026-11-04')))
 
     expect([book.problems, book.accounts, book.transactions, book.budgets]).toEqual([[], [], [], []])
     expect(book.categories).toHaveLength(66)

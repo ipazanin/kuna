@@ -2,6 +2,7 @@ import { en as homeEnglish, hr as homeCroatian } from '../../src/apps/investment
 import { en as holdingsEnglish, hr as holdingsCroatian } from '../../src/apps/investments/holdings/presentation/words.ts'
 import { en as overviewEnglish, hr as overviewCroatian } from '../../src/apps/investments/overview/presentation/words.ts'
 import { en as pricesEnglish, hr as pricesCroatian } from '../../src/apps/investments/prices/presentation/words.ts'
+import { shiftPageClock } from './pageClock.mjs'
 
 const VISIBLE = { visible: true, timeout: 10_000 }
 /** A made-up Twelve Data key, which the fake vendor takes like any other. */
@@ -16,22 +17,12 @@ export const WEEKDAY_CLOCK = { name: 'live', instant: '2026-11-18T15:40:00Z', we
 export const EVENING_CLOCK = { name: 'evening', instant: '2026-11-18T17:30:00Z', weekend: false, closedHoldings: ['Example World ETF', 'Example Money Fund'], alphaVantageKey: 'MADEUPKEY01' }
 export const SATURDAY_CLOCK = { name: 'weekend', instant: '2026-11-21T11:00:00Z', weekend: true }
 
-/** Makes every document the page loads from now on start at the clock's instant and run on from there. */
-async function pinClock(page, clock) {
-  await page.evaluateOnNewDocument((instant) => {
-    const RealDate = Date
-    const offset = RealDate.parse(instant) - RealDate.now()
-    globalThis.Date = class PinnedDate extends RealDate {
-      constructor(...parts) {
-        if (parts.length === 0) super(RealDate.now() + offset)
-        else super(...parts)
-      }
-
-      static now() {
-        return RealDate.now() + offset
-      }
-    }
-  }, clock.instant)
+/** Opens the page again at the clock's instant, with the fake world on the clock's day, and the clock runs on from there. */
+async function reopenAt(page, clock) {
+  await shiftPageClock(page, Date.parse(clock.instant) - Date.now())
+  const address = new URL(page.url())
+  address.searchParams.set('day', clock.instant.slice(0, 10))
+  await page.goto(address.href, { waitUntil: 'networkidle0' })
 }
 
 /**
@@ -54,8 +45,7 @@ export function fetchTodayFlowIn(language, clock = WEEKDAY_CLOCK) {
 
     await page.evaluate((key) => localStorage.setItem('kuna.secret.twelvedata', key), MADE_UP_KEY)
     if (clock.alphaVantageKey !== undefined) await page.evaluate((key) => localStorage.setItem('kuna.secret.alphavantage', key), clock.alphaVantageKey)
-    await pinClock(page, clock)
-    await page.reload({ waitUntil: 'networkidle0' })
+    await reopenAt(page, clock)
     await page.waitForFunction((selector) => document.querySelector(selector)?.disabled === false, { timeout: 10_000 }, button)
     await press(await page.$(button))
     if (clock.weekend) {
@@ -106,8 +96,7 @@ export function homeFetchTodayFlowIn(language, clock = WEEKDAY_CLOCK) {
     if (clock === WEEKDAY_CLOCK) await shoot(`home-fetch-today-no-key-${language}`)
 
     await page.evaluate((key) => localStorage.setItem('kuna.secret.twelvedata', key), MADE_UP_KEY)
-    await pinClock(page, clock)
-    await page.reload({ waitUntil: 'networkidle0' })
+    await reopenAt(page, clock)
     await press(await page.waitForSelector(button, VISIBLE))
     const label = clock.weekend ? words.home.lastDay : words.home.today
     await page.waitForFunction((selector, wanted) => [...document.querySelectorAll(`${selector} dt`)].some((term) => term.textContent?.trim() === wanted), { timeout: 15_000 }, card, label)
