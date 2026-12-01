@@ -1,4 +1,6 @@
 import { StepRefused } from './proposedWrites'
+import { workOf } from '../storage/application/recordWrites'
+import type { CheckedWrite } from '../storage/application/recordWrites'
 import type { Repository, UnitOfWork } from '../storage/application/repository'
 import { identityOf, labelOfRecord } from '../storage/domain/recordCodec'
 import type { CodecOfKind, RecordCodec } from '../storage/domain/recordCodec'
@@ -28,6 +30,22 @@ export interface CardRecordsAccess<Records> {
   of<R, P>(records: Records, kind: RecordKind<R, P>): RecordsRead<R, P>
   with<R, P>(records: Records, kind: RecordKind<R, P>, read: RecordsRead<R, P>): Records
   readonly codecOf: CodecOfKind
+}
+
+/** How a card reaches the records of an app that keeps each kind in a part of its own, by the table of the kind each part holds. */
+export function partsAccess<Records extends object>(parts: { readonly [Part in keyof Records]: RecordKind<unknown, unknown> }, codecOf: CodecOfKind): CardRecordsAccess<Records> {
+  const partOf = (kind: RecordKind<unknown>): keyof Records | undefined => (Object.keys(parts) as (keyof Records)[]).find((part) => parts[part].name === kind.name)
+  const partHolding = (kind: RecordKind<unknown>): keyof Records => {
+    const part = partOf(kind)
+    if (part === undefined) throw new Error(`The file keeps no ${kind.noun.en.many}.`)
+    return part
+  }
+  return {
+    holds: (_records, kind) => partOf(kind) !== undefined,
+    of: <R, P>(records: Records, kind: RecordKind<R, P>) => records[partHolding(kind)] as RecordsRead<R, P>,
+    with: <R, P>(records: Records, kind: RecordKind<R, P>, read: RecordsRead<R, P>) => ({ ...records, [partHolding(kind)]: read }),
+    codecOf,
+  }
 }
 
 /** The record as a storage holds it: its identity, its label and its fields, which the editors' drafts read. */
@@ -116,4 +134,17 @@ export function cardRecords<Records>(read: Records, access: CardRecordsAccess<Re
       }
     },
   }
+}
+
+/** The records as a checked write leaves them, which a card names the records it touches from. */
+export function recordsAfter<Records>(read: Records, access: CardRecordsAccess<Records>, checked: CheckedWrite): Records {
+  const staged = cardRecords(read, access)
+  workOf(checked.changes)(staged.unit)
+  return staged.records()
+}
+
+/** The records a card names: those `after` holds, then each of `before` it no longer holds by its key, so a record the card removes still reads by its name. */
+export function withRemoved<R>(after: readonly R[], before: readonly R[], keyOf: (record: R) => unknown): readonly R[] {
+  const kept = new Set(after.map(keyOf))
+  return [...after, ...before.filter((record) => !kept.has(keyOf(record)))]
 }

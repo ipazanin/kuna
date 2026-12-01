@@ -1,5 +1,5 @@
 import { COMPANY_CARD_RECORDS } from './cardRecords'
-import { cardRecords } from '../../../../shared/app/cardRecords'
+import { cardRecords, recordsAfter } from '../../../../shared/app/cardRecords'
 import { acceptingBrowserFileCards, withBrowserFileCards } from '../../../../shared/app/browserFileCards'
 import type { BrowserFile } from '../../../../shared/app/browserFileCards'
 import type { CompanyCard, CompanyOperationSet } from './companyCard'
@@ -95,11 +95,10 @@ function planned(unit: UnitOfWork, books: OpenBooks<CompanyBooks>, sets: readonl
     if (set === undefined) throw new StepRefused('There is no such operation.')
     set.planStep(cardOn(at === 0 ? books.workbook : readWorkbook(books.workbook, records.records(), pack)), step)
   })
-  const after = readWorkbook(books.workbook, records.records(), pack)
-  const card = cardOn(after)
+  const card = cardOn(readWorkbook(books.workbook, records.records(), pack))
   sets.forEach((set) => set.finish?.(card))
   records.writeInto(unit)
-  return { notes, heldBack, movedRules, after }
+  return { notes, heldBack, movedRules }
 }
 
 /** What a planned card shows beside its write, and what the model hears it holds back. */
@@ -108,8 +107,6 @@ interface CardTold {
   readonly heldBack: readonly string[]
   /** The rules a step moves, by their names before the card in lower case. */
   readonly movedRules: ReadonlySet<string>
-  /** The books as the card's steps leave them, which the card names records from. */
-  readonly after: Workbook
 }
 
 /** How the chat's steps become one write of the company's books. The card's notes come from its own plan, so each check gets its own. */
@@ -118,7 +115,7 @@ function companyWork(appName: string, sets: readonly CompanyOperationSet[], pack
     appName,
     plan: (unit, books, steps) => planned(unit, books, sets, steps),
     card: (checked, books, told) => ({
-      groups: proposalGroupsOf(checked, books, told.after, told.notes, pack, told.movedRules),
+      groups: proposalGroupsOf(checked, books, readWorkbook(books.workbook, recordsAfter(books.records, COMPANY_CARD_RECORDS, checked), installedPack().workbook), told.notes, pack, told.movedRules),
       outside: [],
       heldBack: told.heldBack.length === 0 ? null : told.heldBack.join(' '),
     }),

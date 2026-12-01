@@ -1,4 +1,9 @@
 import type { InvestmentsBooks } from '../../workbook/domain/investmentsBooks'
+import { INVESTMENT_PARTS, readInvestmentBook } from '../../workbook/domain/readInvestmentBook'
+import type { InvestmentsRecords } from '../../workbook/domain/readInvestmentBook'
+import { codecOfInvestmentsKind } from '../../workbook/application/investmentsCodecs'
+import { INVESTMENT_RETIRED_SETTING_KEYS, INVESTMENT_SETTING_CHECKS } from '../../workbook/application/settingWrites'
+import { partsAccess, recordsAfter } from '../../../../shared/app/cardRecords'
 import { acceptingBrowserFileCards, withBrowserFileCards } from '../../../../shared/app/browserFileCards'
 import type { BrowserFile } from '../../../../shared/app/browserFileCards'
 import { words } from '../words'
@@ -88,13 +93,21 @@ function planned(unit: UnitOfWork, books: OpenBooks<InvestmentsBooks>, steps: re
   return { fetches, notes, heldBack }
 }
 
+/** How a card reaches the Investments file's records, by the part that holds each kind. */
+const INVESTMENTS_CARD_RECORDS = partsAccess<InvestmentsRecords>(INVESTMENT_PARTS, codecOfInvestmentsKind)
+
 /** How the chat's steps become one write of the Investments file. The card says which holdings' prices Accept fetches and what an import leaves, from its own plan. */
 function investmentsWork(appName: string, ports: InvestmentsPorts): ProposalWork<InvestmentsBooks, never, Planned> {
   return {
     appName,
     plan: (unit, books, steps) => planned(unit, books, steps, ports),
-    card: (checked, { workbook }, { fetches, notes, heldBack }) => ({
-      groups: proposalGroupsOf(checked, workbook.book, notes),
+    card: (checked, { workbook, records }, { fetches, notes, heldBack }) => ({
+      groups: proposalGroupsOf(
+        checked,
+        workbook.book,
+        readInvestmentBook(recordsAfter(records, INVESTMENTS_CARD_RECORDS, checked), INVESTMENT_SETTING_CHECKS, INVESTMENT_RETIRED_SETTING_KEYS).book,
+        notes,
+      ),
       outside: fetches.length === 0 ? [] : [words.proposals.pricesFetched([...new Set(fetches)])],
       heldBack: heldBack.length === 0 ? null : heldBack.join(' '),
     }),

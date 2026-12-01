@@ -1,5 +1,5 @@
 import type { PackDescriber } from '../../../../assistant/companyAssistant'
-import { withRemoved } from '../../../../assistant/operations/namingBooks'
+import { withRemoved } from '../../../../../../shared/app/cardRecords'
 import { packPart } from '../../../../workbook/domain/packPart'
 import { HR_DOO } from '../../domain/hrDooPart'
 import type { HrDooPart } from '../../domain/hrDooPart'

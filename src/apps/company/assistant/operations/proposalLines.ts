@@ -251,7 +251,7 @@ export function fieldsInLabel(kind: RecordKind<unknown>): ReadonlySet<string> {
 
 /**
  * What a checked write does, grouped by verb and kind in the order it does it, in Kuna's words, with the card's notes on the group of their kind.
- * Each kind reads through its own screens' describer. `after` is the books as the card's steps leave them, which names what the card adds.
+ * Each kind reads through its own screens' describer. `after` is the books as the card's write leaves them, which names what the card adds.
  */
 export function proposalGroupsOf(
   checked: CheckedWrite,

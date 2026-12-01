@@ -1,10 +1,5 @@
 import type { Workbook } from '../../workbook/domain/workbook'
-
-/** The records `after` holds, then those of `before` it no longer holds by their key. */
-export function withRemoved<R>(after: readonly R[], before: readonly R[], keyOf: (record: R) => unknown): readonly R[] {
-  const kept = new Set(after.map(keyOf))
-  return [...after, ...before.filter((record) => !kept.has(keyOf(record)))]
-}
+import { withRemoved } from '../../../../shared/app/cardRecords'
 
 /**
  * The books a card names records from: as its steps leave them, so a label or category an earlier step adds reads by its name,

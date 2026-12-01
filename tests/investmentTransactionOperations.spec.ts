@@ -3,6 +3,7 @@ import 'fake-indexeddb/auto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { INVESTMENTS_OPERATIONS } from '../src/apps/investments/assistant/operations/investmentsOperations'
+import { TRADE_RECORDS } from '../src/apps/investments/workbook/domain/investmentKinds'
 import { words as settingsWords } from '../src/apps/investments/settings/presentation/words'
 import { words as transactionWords } from '../src/apps/investments/transactions/presentation/words'
 import { parseCivilDate } from '../src/shared/calendar/civilDate'
@@ -244,13 +245,26 @@ describe('add-holding', () => {
 })
 
 describe('accounts and instruments', () => {
-  it('trades in an account the same card adds, by its $ name', async () => {
+  it('trades in an account the same card adds, by its $ name, and names that account on the trade', async () => {
     const desk = await investmentsDesk(used)
     const answer = await desk.propose([stepOf(INVESTMENTS_OPERATIONS, 'add-account', { name: 'New broker', note: '', sources: null }, '$new'), addTrade(desk, { account: '$new', side: 'buy' })])
     expect(answer.isError).toBe(false)
+    const trade = desk.cards[0]!.groups.find((group) => group.noun === TRADE_RECORDS.noun)!.lines[0]!
+    expect(trade.fields.map((field) => field.after)).toContain('New broker')
     await desk.accept()
     const added = bookOf(desk).accounts.find((account) => account.name === 'New broker')!
     expect(bookOf(desk).trades.at(-1)!.account).toBe(added.id)
+  })
+
+  it('names an account the same card renames by its new name on a trade in it', async () => {
+    const desk = await investmentsDesk(used)
+    const answer = await desk.propose([
+      stepOf(INVESTMENTS_OPERATIONS, 'change-account', { account: desk.ref('investment-account', DESK.ONE.id), name: 'Renamed broker', note: null, sources: null }),
+      addTrade(desk),
+    ])
+    expect(answer.isError, answer.text).toBe(false)
+    const trade = desk.cards[0]!.groups.find((group) => group.noun === TRADE_RECORDS.noun)!.lines[0]!
+    expect(trade.fields.map((field) => field.after)).toContain('Renamed broker')
   })
 
   it('adds an account the mailed report fills from its start day, refuses moving that day into a filed tax year, and refuses mail first with no day', async () => {

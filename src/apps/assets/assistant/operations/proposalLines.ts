@@ -3,11 +3,12 @@ import { words as valueWords } from '../../values/presentation/words'
 import type { LoansOnScreen } from '../../loans/application/assetLoans'
 import type { Asset } from '../../workbook/domain/asset'
 import type { AssetShare } from '../../workbook/domain/assetShare'
-import { ASSET_RECORDS, ASSET_SHARE_RECORDS, VALUATION_RECORDS } from '../../workbook/domain/assetKinds'
+import { ASSET_SHARE_RECORDS, VALUATION_RECORDS } from '../../workbook/domain/assetKinds'
 import type { AssetBook } from '../../workbook/domain/readAssetBook'
 import type { Valuation } from '../../workbook/domain/valuation'
 import { words as assetsWords } from '../../words'
 import type { ProposalGroup } from '../../../../shared/app/assistantOperations'
+import { withRemoved } from '../../../../shared/app/cardRecords'
 import { fieldNameIn, proposalGroups } from '../../../../shared/app/proposalGroups'
 import type { CardField, ProposalDescriber, ProposedRecord } from '../../../../shared/app/proposalGroups'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
@@ -58,13 +59,13 @@ export function fieldName(field: string): string {
   return fieldNameIn(FIELD_NAMES, field)
 }
 
-/** What a checked write does, grouped by verb and kind in the order it does it, in Kuna's words and never the model's. A loan shows by the name Loans lists it under. */
-export function proposalGroupsOf(checked: CheckedWrite, book: AssetBook, loans: LoansOnScreen): readonly ProposalGroup[] {
-  const namesOf = new Map<unknown, string>(book.readings.assets.facts.map((asset) => [asset.id, asset.name]))
-  for (const { change } of checked.changes) {
-    if ((change.verb === 'add' || change.verb === 'change') && change.kind.name === ASSET_RECORDS.name)
-      namesOf.set((change.after as ProposedRecord)['id'], (change.after as ProposedRecord)['name'] as string)
-  }
+/**
+ * What a checked write does, grouped by verb and kind in the order it does it, in Kuna's words and never the model's. A loan shows by the name Loans lists it under.
+ * `after` is the book as the card's write leaves it, which names what the card adds or renames, while an asset the card removes reads as it was.
+ */
+export function proposalGroupsOf(checked: CheckedWrite, before: AssetBook, after: AssetBook, loans: LoansOnScreen): readonly ProposalGroup[] {
+  const assets = withRemoved(after.readings.assets.facts, before.readings.assets.facts, (asset) => asset.id)
+  const namesOf = new Map<unknown, string>(assets.map((asset) => [asset.id, asset.name]))
   for (const loan of Array.isArray(loans) ? loans : []) namesOf.set(loan.key, loan.name)
   const describer: ProposalDescriber = {
     keptByKuna: KEPT_BY_KUNA,

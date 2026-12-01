@@ -37,7 +37,9 @@ import { words as linkWords } from '../../links/presentation/words'
 import { words as statementWords } from '../../statements/presentation/words'
 import { importWithRules, rowsRulesWouldChange, writeRules } from '../../statements/application/statementWrites'
 import type { Account } from '../../workbook/domain/account'
+import { SPENDING_PARTS, readSpendingBook } from '../../workbook/domain/readSpendingBook'
 import type { SpendingBook, SpendingRecords } from '../../workbook/domain/readSpendingBook'
+import { codecOfSpendingKind } from '../../workbook/application/spendingCodecs'
 import type { ItemizedRow } from '../../workbook/domain/rowItems'
 import type { SpendingBooks } from '../../workbook/domain/spendingBooks'
 import type { Transaction } from '../../workbook/domain/transaction'
@@ -50,9 +52,8 @@ import { today } from '../../../../shared/calendar/civilDate'
 import { language } from '../../../../shared/text/language'
 import type { WorkbookStore } from '../../../../shared/storage/application/createWorkbookStore'
 import type { UnitOfWork } from '../../../../shared/storage/application/repository'
-import { cardRecords } from '../../../../shared/app/cardRecords'
+import { cardRecords, partsAccess, recordsAfter } from '../../../../shared/app/cardRecords'
 import { recordsOf } from '../../../../shared/storage/domain/recordsRead'
-import { SPENDING_CARD_RECORDS } from './cardRecords'
 
 /** Every change the chat can propose in Spending. Each calls the write functions the screens use. A setting that is not listed here cannot be proposed, whatever a model asks. */
 export const SPENDING_OPERATIONS: readonly AssistantOperation[] = [
@@ -90,6 +91,9 @@ function withEntry(book: SpendingBook, entry: ItemizedRow): SpendingBook {
     items: [...book.items.filter((part) => part.transaction !== entry.row.id), ...entry.items],
   }
 }
+
+/** How a card reaches the Spending file's records, by the part that holds each kind. */
+const SPENDING_CARD_RECORDS = partsAccess<SpendingRecords>(SPENDING_PARTS, codecOfSpendingKind)
 
 /**
  * Plans the steps into one write, in order. A `$` name stands for what an earlier step made, and the rules are re-run once,
@@ -301,8 +305,8 @@ function spendingWork(appName: string, ports: SpendingPorts): ProposalWork<Spend
       return planned(unit, books, steps, ports, ports.loanTargets(), kept, onlyNew)
     },
     narrower: (warnings) => (warnings.refiled === 0 ? null : statementWords.rules.apply.onlyNew),
-    card: (checked, { workbook }, warnings, steps) => ({
-      groups: proposalGroupsOf(checked, workbook, ports.linkTargets, ports.linkSource, warnings),
+    card: (checked, { workbook, records }, warnings, steps) => ({
+      groups: proposalGroupsOf(checked, workbook, readSpendingBook(recordsAfter(records, SPENDING_CARD_RECORDS, checked)), ports.linkTargets, ports.linkSource, warnings),
       outside: receiptsOutside(steps),
       heldBack: statementHeldBack(warnings.leftOut),
     }),

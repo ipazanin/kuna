@@ -1639,6 +1639,7 @@ describe('the values a card reads in words', () => {
     const [group] = proposalGroupsOf(
       checked,
       bookOf(desk),
+      bookOf(desk),
       () => DESK_LOAN_TARGETS,
       () => 'loans',
       NO_WARNINGS,

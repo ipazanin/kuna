@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { ASSETS_OPERATIONS } from '../src/apps/assets/assistant/operations/assetsOperations'
 import { KEPT_BY_KUNA, fieldName } from '../src/apps/assets/assistant/operations/proposalLines'
+import { VALUATION_RECORDS } from '../src/apps/assets/workbook/domain/assetKinds'
 import type { RuledChange } from '../src/shared/storage/application/recordWrites'
 import { CAR_LOAN_KEY, EXAMPLE_RECORDS, HOME_LOAN_KEY, assetsDesk } from './fixtures/assetsDesk'
 import type { AssetsDesk } from './fixtures/assetsDesk'
@@ -197,7 +198,7 @@ describe('one write, one Undo', () => {
     expect(recordsOf(desk)).toBe(before)
   })
 
-  it('adds an asset and a valuation of it by its $ name, on one card', async () => {
+  it('adds an asset and a valuation of it by its $ name, on one card that names the valuation by the new asset', async () => {
     const desk = await assetsDesk(used)
     const answer = await desk.propose([
       { op: 'add-asset', input: { ...operation('add-asset').example, loan: null }, as: '$car' },
@@ -205,14 +206,17 @@ describe('one write, one Undo', () => {
       stepOf(ASSETS_OPERATIONS, 'add-valuation', { asset: '$car', date: '2024-06-01', value: 18_000, note: '' }),
     ])
     expect(answer.text).toContain('Another valuation is on this day')
+    const added = await desk.propose([
+      { op: 'add-asset', input: { ...operation('add-asset').example, loan: null }, as: '$car' },
+      stepOf(ASSETS_OPERATIONS, 'add-valuation', { asset: '$car', date: '2024-06-01', value: 19_000, note: '' }),
+    ])
+    expect(added.isError, added.text).toBe(false)
     expect(
-      (
-        await desk.propose([
-          { op: 'add-asset', input: { ...operation('add-asset').example, loan: null }, as: '$car' },
-          stepOf(ASSETS_OPERATIONS, 'add-valuation', { asset: '$car', date: '2024-06-01', value: 19_000, note: '' }),
-        ])
-      ).isError,
-    ).toBe(false)
+      desk.cards
+        .at(-1)!
+        .groups.find((group) => group.noun === VALUATION_RECORDS.noun)!
+        .lines.map((line) => line.label),
+    ).toEqual(['Car'])
     await desk.accept()
     expect(bookOf(desk).assets.find(({ asset }) => asset.name === 'Car')!.valuations).toMatchObject([{ date: '2024-06-01', value: 1_900_000 }])
   })

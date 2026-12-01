@@ -1,3 +1,7 @@
+import { partsAccess, recordsAfter } from '../../../../shared/app/cardRecords'
+import { ASSET_PARTS, readAssetBook } from '../../workbook/domain/readAssetBook'
+import type { AssetsRecords } from '../../workbook/domain/readAssetBook'
+import { codecOfAssetsKind } from '../../workbook/application/assetsCodecs'
 import { proposalGroupsOf } from './proposalLines'
 import { acceptingBrowserFileCards, withBrowserFileCards } from '../../../../shared/app/browserFileCards'
 import type { BrowserFile } from '../../../../shared/app/browserFileCards'
@@ -306,6 +310,9 @@ function planned(unit: UnitOfWork, { workbook, records }: OpenBooks<AssetsBooks>
   }
 }
 
+/** How a card reaches the Assets file's records, by the part that holds each kind. */
+const ASSETS_CARD_RECORDS = partsAccess<AssetsRecords>(ASSET_PARTS, codecOfAssetsKind)
+
 type AssetsStore = Pick<WorkbookStore<AssetsBooks>, 'state' | 'check' | 'write' | 'undo'>
 
 /** How the chat's steps become one write of the Assets file, with the bank loans Loans lists on the day, which the card reads as the plan read them. */
@@ -317,7 +324,11 @@ function assetsWork(appName: string, loans: () => LoansOnScreen): ProposalWork<A
       planned(unit, books, steps, onScreen)
       return onScreen
     },
-    card: (checked, { workbook }, onScreen) => ({ groups: proposalGroupsOf(checked, workbook, onScreen), outside: [], heldBack: null }),
+    card: (checked, { workbook, records }, onScreen) => ({
+      groups: proposalGroupsOf(checked, workbook, readAssetBook(recordsAfter(records, ASSETS_CARD_RECORDS, checked)), onScreen),
+      outside: [],
+      heldBack: null,
+    }),
   }
 }
 

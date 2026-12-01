@@ -1,3 +1,6 @@
+import { partsAccess, recordsAfter } from '../../../../shared/app/cardRecords'
+import { LOAN_PARTS, readLoanBook } from '../../workbook/domain/readLoanBook'
+import { codecOfLoansKind } from '../../workbook/application/loansCodecs'
 import { OFFER_OPERATIONS, planOfferStep } from './offerOperation'
 import { acceptingBrowserFileCards, withBrowserFileCards } from '../../../../shared/app/browserFileCards'
 import type { BrowserFile } from '../../../../shared/app/browserFileCards'
@@ -51,7 +54,7 @@ import type { LoansBooks } from '../../workbook/domain/loansBooks'
 import { MOVEMENT_KINDS } from '../../workbook/domain/movement'
 import { RATE_TYPES } from '../../workbook/domain/ratePeriod'
 import type { RatePeriod } from '../../workbook/domain/ratePeriod'
-import type { BankLoanBook, LoanBook, ScenarioBook } from '../../workbook/domain/readLoanBook'
+import type { BankLoanBook, LoanBook, LoansRecords, ScenarioBook } from '../../workbook/domain/readLoanBook'
 import { NUMBER, NUMBER_OR_NULL, TEXT, TEXT_OR_NULL, choiceOf, dayOf, found, inputOf } from '../../../../shared/app/operationInput'
 import { amountText, choiceOrNull, moneyOf, refuseOnErrors } from '../../../../shared/app/operationTexts'
 import type { AppAcceptance, AppProposer, AssistantOperation, ProposalStep } from '../../../../shared/app/assistantOperations'
@@ -753,13 +756,16 @@ function planned(unit: UnitOfWork, { workbook, records }: OpenBooks<LoansBooks>,
   return printed
 }
 
+/** How a card reaches the Loans file's records, by the part that holds each kind. */
+const LOANS_CARD_RECORDS = partsAccess<LoansRecords>(LOAN_PARTS, codecOfLoansKind)
+
 /** How the chat's steps become one write of the Loans file. Beside the count of the card's warnings, the model hears what to check when an instalment differs. */
 function loansWork(appName: string): ProposalWork<LoansBooks, never, ReadonlyMap<string, Money>> {
   return {
     appName,
     plan: planned,
-    card: (checked, { workbook }, printed) => {
-      const { groups, instalmentsDiffering } = loansCardOf(checked, workbook, printed)
+    card: (checked, { workbook, records }, printed) => {
+      const { groups, instalmentsDiffering } = loansCardOf(checked, workbook, readLoanBook(recordsAfter(records, LOANS_CARD_RECORDS, checked)), printed)
       return { groups, outside: [], heldBack: instalmentsHeldBack(instalmentsDiffering) }
     },
   }

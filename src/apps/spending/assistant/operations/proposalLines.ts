@@ -37,7 +37,6 @@ import {
   RECEIPT_RECORDS,
   RULE_RECORDS,
   SHARED_COST_RECORDS,
-  SHORTCUT_RECORDS,
   TRANSACTION_RECORDS,
 } from '../../workbook/domain/spendingKinds'
 import { RECIPE_RECORDS } from '../../workbook/domain/spendingKinds'
@@ -54,6 +53,7 @@ import type { Payee } from '../../workbook/domain/payee'
 import { NO_RATES } from '../../../../shared/money/rateBook'
 import type { CardStatement, CopiedRows } from './statementImport'
 import type { CardNote, ProposalGroup, ProposalNote } from '../../../../shared/app/assistantOperations'
+import { withRemoved } from '../../../../shared/app/cardRecords'
 import { fieldNameIn, proposalGroups, withNotes } from '../../../../shared/app/proposalGroups'
 import type { CardField, ProposalDescriber, ProposedRecord } from '../../../../shared/app/proposalGroups'
 import type { Label } from '../../../../shared/categorising/domain/labels'
@@ -385,44 +385,43 @@ export function defaultsOnAdd(kind: RecordKind<unknown>): ProposedRecord {
   return kind.name === CATEGORY_RECORDS.name ? NEW_CATEGORY_DEFAULTS : kind.name === ACCOUNT_RECORDS.name ? NEW_ACCOUNT_DEFAULTS : {}
 }
 
-/** What a checked write does, grouped by verb and kind in the order it does it, in Kuna's words and never the model's. An import that leaves rows out warns on its group of entries, and a receipt on its group of receipts. */
+/**
+ * What a checked write does, grouped by verb and kind in the order it does it, in Kuna's words and never the model's. An import that leaves rows out warns on its group of entries, and a receipt on its group of receipts.
+ * `after` is the book as the card's write leaves it, which names what the card adds or renames, while a record the card removes reads as it was.
+ */
 export function proposalGroupsOf(
   checked: CheckedWrite,
   before: SpendingBook,
+  after: SpendingBook,
   targetsOf: (app: string) => AppTargets<LinkTarget>,
   sourceOf: (app: string) => TargetSource,
   { leftOut, receipts, moves, handovers, refiled }: CardWarnings,
 ): readonly ProposalGroup[] {
-  // An entry on an account the same card adds, such as a bank account's held rows, shows its amount in that account's currency.
-  const added = checked.changes.flatMap(({ change }) => (change.verb === 'add' && change.kind.name === ACCOUNT_RECORDS.name ? [change.after as Account] : []))
-  const book = { ...before, accounts: [...before.accounts, ...added] }
-  const writtenRows = checked.changes.flatMap(({ change }) => ((change.verb === 'add' || change.verb === 'change') && change.kind.name === TRANSACTION_RECORDS.name ? [change.after as StoredRow] : []))
+  const book: SpendingBook = {
+    ...after,
+    accounts: withRemoved(after.accounts, before.accounts, (account) => account.id),
+    categories: withRemoved(after.categories, before.categories, (category) => category.id),
+    labels: withRemoved(after.labels, before.labels, (label) => label.id),
+    events: withRemoved(after.events, before.events, (event) => event.id),
+    transactions: withRemoved(after.transactions, before.transactions, (row) => row.id),
+    items: withRemoved(after.items, before.items, (item) => item.id),
+    sharedCosts: withRemoved(after.sharedCosts, before.sharedCosts, (sharedCost) => sharedCost.id),
+    shortcuts: withRemoved(after.shortcuts, before.shortcuts, (shortcut) => shortcut.id),
+  }
   const namesOf = new Map<unknown, string>([
     ...[...book.categories, ...book.accounts, ...book.labels, ...book.events].map((record): [unknown, string] => [record.id, record.name]),
-    ...[...book.transactions, ...writtenRows].map((row): [unknown, string] => [row.id, rowName(row)]),
+    ...book.transactions.map((row): [unknown, string] => [row.id, rowName(row)]),
     ...book.sharedCosts.map((sharedCost): [unknown, string] => [sharedCost.id, sharedCostName(sharedCost)]),
     ...book.shortcuts.map((shortcut): [unknown, string] => [shortcut.id, shortcut.name || shortcut.payee]),
   ])
-  checked.changes.forEach(({ change }) => {
-    if (change.verb !== 'add') return
-    if (change.kind.name === SHARED_COST_RECORDS.name) namesOf.set((change.after as SharedCost).id, sharedCostName(change.after as SharedCost))
-    else if (change.kind.name === SHORTCUT_RECORDS.name) namesOf.set((change.after as Shortcut).id, (change.after as Shortcut).name || (change.after as Shortcut).payee)
-    else if ('name' in (change.after as object) && 'id' in (change.after as object)) namesOf.set((change.after as { id: string }).id, (change.after as { name: string }).name)
-  })
-  // A row of a file moved to items keeps its category on its items, which the write gives with it or the file holds.
-  const written = checked.changes.flatMap(({ change }) => ((change.verb === 'add' || change.verb === 'change') && change.kind.name === ITEM_RECORDS.name ? [change.after as TransactionItem] : []))
-  const itemsOf = rowItemsOf({ items: [...written, ...book.items] })
+  // A row of a file moved to items keeps its category on its items.
+  const itemsOf = rowItemsOf(book)
   const categoryOf = (row: RecordId): RecordId | null => itemsOf({ id: row })[0]?.category ?? null
-  const payees = new Map([...book.transactions, ...writtenRows].map((row) => [row.id, row.payee.trim()]))
+  const payees = new Map(book.transactions.map((row) => [row.id, row.payee.trim()]))
   const payeeOf = (row: RecordId | null): string => (row === null ? '' : (payees.get(row) ?? ''))
-  const daysOf = new Map([...book.transactions, ...writtenRows].map((row) => [row.id, row.date]))
+  const daysOf = new Map(book.transactions.map((row) => [row.id, row.date]))
   // A part on its days reads with the event they give it once the card is written, so an event the card adds, moves or deletes counts as it will be.
-  const eventsAfter = checked.changes.reduce<readonly SpendingEvent[]>((events, { change }) => {
-    if (change.kind.name !== EVENT_RECORDS.name || (change.verb !== 'add' && change.verb !== 'change' && change.verb !== 'remove')) return events
-    const kept = change.verb === 'add' ? events : events.filter((event) => event.id !== (change.before as SpendingEvent).id)
-    return change.verb === 'remove' ? kept : [...kept, change.after as SpendingEvent]
-  }, book.events)
-  const eventOf = eventMembership(eventsAfter)
+  const eventOf = eventMembership(after.events)
   const byDaysOf = (part: TransactionItem): string | null => {
     const day = part.transaction === null ? undefined : daysOf.get(part.transaction)
     const event = day === undefined ? null : eventOf(part, day, sideOf(book.categories.find((category) => category.id === part.category) ?? null))

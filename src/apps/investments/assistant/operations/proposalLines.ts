@@ -49,6 +49,7 @@ import { words as recordWords } from '../../workbook/domain/words'
 import { words as transactionWords } from '../../transactions/presentation/words'
 import { words } from '../words'
 import type { CardNote, ProposalGroup } from '../../../../shared/app/assistantOperations'
+import { withRemoved } from '../../../../shared/app/cardRecords'
 import { fieldNameIn, proposalGroups, withNotes } from '../../../../shared/app/proposalGroups'
 import type { CardField, ProposalDescriber, ProposedRecord } from '../../../../shared/app/proposalGroups'
 import { parseCivilDate } from '../../../../shared/calendar/civilDate'
@@ -335,11 +336,17 @@ function labelOf(kind: RecordKind<unknown>, record: ProposedRecord, fallback: st
   return fallback
 }
 
-/** What a checked write does, grouped by verb and kind in the order it does it, in Kuna's words and never the model's. Each step's notes sit on the group of its records. */
-export function proposalGroupsOf(checked: CheckedWrite, before: InvestmentBook, notes: readonly CardNote[] = []): readonly ProposalGroup[] {
-  // A trade or a price of an instrument the same card adds shows in that instrument's currency, and each added record by its name.
-  const added = <R>(kind: RecordKind<R>): R[] => checked.changes.flatMap(({ change }) => (change.verb === 'add' && change.kind.name === kind.name ? [change.after as R] : []))
-  const book: InvestmentBook = { ...before, accounts: [...before.accounts, ...added(INVESTMENT_ACCOUNT_RECORDS)], instruments: [...before.instruments, ...added(INSTRUMENT_RECORDS)] }
+/**
+ * What a checked write does, grouped by verb and kind in the order it does it, in Kuna's words and never the model's. Each step's notes sit on the group of its records.
+ * `after` is the book as the card's write leaves it, so a trade or a price of an instrument the card adds shows in that instrument's currency and each record the card adds or renames by its name,
+ * while one the card removes reads as it was.
+ */
+export function proposalGroupsOf(checked: CheckedWrite, before: InvestmentBook, after: InvestmentBook, notes: readonly CardNote[] = []): readonly ProposalGroup[] {
+  const book: InvestmentBook = {
+    ...after,
+    accounts: withRemoved(after.accounts, before.accounts, (account) => account.id),
+    instruments: withRemoved(after.instruments, before.instruments, (instrument) => instrument.id),
+  }
   const namesOf = new Map<unknown, string>([...book.accounts, ...book.instruments].map((record) => [record.id, record.name]))
   const originals: Originals = new WeakMap()
   const comparableWrite: CheckedWrite = { ...checked, changes: checked.changes.map((ruled) => ({ ...ruled, change: comparableChange(ruled.change, originals) })) }

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { LOANS_OPERATIONS } from '../src/apps/loans/assistant/operations/loansOperations'
 import { KEPT_BY_KUNA, proposalFieldName } from '../src/apps/loans/assistant/operations/proposalLines'
 import { words } from '../src/apps/loans/assistant/words'
-import { BANK_LOAN_RECORDS, LOAN_SCENARIO_RECORDS, RATE_PERIOD_RECORDS } from '../src/apps/loans/workbook/domain/loanKinds'
+import { BANK_LOAN_RECORDS, EXTRA_PAYMENT_RECORDS, LOAN_SCENARIO_RECORDS, RATE_PERIOD_RECORDS } from '../src/apps/loans/workbook/domain/loanKinds'
 import type { ProposalGroup, ProposalLine } from '../src/shared/app/assistantOperations'
 import { formatMoney } from '../src/shared/money/moneyFormat'
 import type { RuledChange } from '../src/shared/storage/application/recordWrites'
@@ -457,7 +457,7 @@ describe('one write, one Undo', () => {
     expect(recordsOf(desk)).toBe(before)
   })
 
-  it('adds a bank loan and an extra payment on it by its $ name, on one card', async () => {
+  it('adds a bank loan and an extra payment on it by its $ name, on one card that names the payment by the new loan', async () => {
     const desk = await loansDesk(used)
     const add = LOANS_OPERATIONS.find((operation) => operation.name === 'add-bank-loan')!
     const answer = await desk.propose([
@@ -465,6 +465,12 @@ describe('one write, one Undo', () => {
       stepOf(LOANS_OPERATIONS, 'add-extra-payment', { loan: '$car', date: '2027-01-02', amount: 1000, effect: 'shorter-term' }),
     ])
     expect(answer.isError).toBe(false)
+    expect(
+      desk.cards
+        .at(-1)!
+        .groups.find((group) => group.noun === EXTRA_PAYMENT_RECORDS.noun)!
+        .lines.map((line) => line.label),
+    ).toEqual(['Car loan'])
     await desk.accept()
     const car = bookOf(desk).bankLoans.find((loanBook) => loanBook.loan.drawdown === '2026-11-02')!
     expect(car.extraPayments.map((payment) => payment.amount)).toEqual([100000])

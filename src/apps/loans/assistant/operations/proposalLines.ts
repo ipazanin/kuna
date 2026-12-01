@@ -24,6 +24,7 @@ import type { RatePeriod } from '../../workbook/domain/ratePeriod'
 import type { LoanBook } from '../../workbook/domain/readLoanBook'
 import { words } from '../words'
 import type { ProposalField, ProposalGroup, ProposalLine } from '../../../../shared/app/assistantOperations'
+import { withRemoved } from '../../../../shared/app/cardRecords'
 import { fieldNameIn, proposalGroups } from '../../../../shared/app/proposalGroups'
 import type { CardField, ProposalDescriber, ProposedRecord } from '../../../../shared/app/proposalGroups'
 import { dayLabel } from '../../../../shared/calendar/dayLabel'
@@ -213,20 +214,19 @@ export interface LoansCard {
  * What a checked write does, grouped by verb and kind in the order it does it, in Kuna's words and never the model's. Each offer the card writes
  * says how Kuna's EKS stands against the printed one. Each loan, rate period or offer `printed` names by its id sets Kuna's instalment beside the printed one:
  * a loan's or offer's first, and a rate period's first at its rate, each worked out from the file as the card leaves it.
+ * `after` is the book as the card's write leaves it, which names what the card adds or renames, while a loan or scenario the card removes reads as it was.
  */
-export function loansCardOf(checked: CheckedWrite, book: LoanBook, printed: ReadonlyMap<string, Money>): LoansCard {
-  const named = [...book.readings.bankLoans.facts, ...book.readings.informalLoans.facts, ...book.readings.loanScenarios.facts]
+export function loansCardOf(checked: CheckedWrite, before: LoanBook, after: LoanBook, printed: ReadonlyMap<string, Money>): LoansCard {
+  const named = [
+    ...withRemoved(after.readings.bankLoans.facts, before.readings.bankLoans.facts, (loan) => loan.id),
+    ...withRemoved(after.readings.informalLoans.facts, before.readings.informalLoans.facts, (loan) => loan.id),
+    ...withRemoved(after.readings.loanScenarios.facts, before.readings.loanScenarios.facts, (scenario) => scenario.id),
+  ]
   const namesOf = new Map<unknown, string>(named.map((record) => [record.id, record.name]))
-  for (const { change } of checked.changes) {
-    if ((change.verb === 'add' || change.verb === 'change') && [BANK_LOAN_RECORDS.name, INFORMAL_LOAN_RECORDS.name, LOAN_SCENARIO_RECORDS.name].includes(change.kind.name)) {
-      const record = change.after as ProposedRecord
-      namesOf.set(record['id'], record['name'] as string)
-    }
-  }
-  const loans = heldAfter(book.readings.bankLoans.facts, BANK_LOAN_RECORDS, checked)
-  const periods = heldAfter(book.readings.ratePeriods.facts, RATE_PERIOD_RECORDS, checked)
-  const extraPayments = heldAfter(book.readings.extraPayments.facts, EXTRA_PAYMENT_RECORDS, checked)
-  const scenarioChanges = heldAfter(book.readings.scenarioChanges.facts, SCENARIO_CHANGE_RECORDS, checked)
+  const loans = heldAfter(before.readings.bankLoans.facts, BANK_LOAN_RECORDS, checked)
+  const periods = heldAfter(before.readings.ratePeriods.facts, RATE_PERIOD_RECORDS, checked)
+  const extraPayments = heldAfter(before.readings.extraPayments.facts, EXTRA_PAYMENT_RECORDS, checked)
+  const scenarioChanges = heldAfter(before.readings.scenarioChanges.facts, SCENARIO_CHANGE_RECORDS, checked)
   const planOf = (loan: BankLoan): readonly PlanRow[] => {
     const own = periods.filter((period) => period.loan === loan.id)
     if (!own.some((period) => period.from === loan.firstInstalment)) return []
