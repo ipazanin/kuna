@@ -90,7 +90,7 @@ function grantedScopes(): readonly GoogleScope[] {
 function keepToken(token: GoogleToken, asked: readonly GoogleScope[], ask: RedirectAsk): void {
   pageToken = token
   access.value = { scopes: token.scopes, refusal: null }
-  saveGrantedScopes([...grantedScopes().filter((scope) => !asked.includes(scope)), ...token.scopes])
+  saveGrantedScopes([...(loadGrantedScopes() ?? []).filter((scope) => !asked.includes(scope)), ...token.scopes])
   if (ask === 'silent' || loadSilentRefusal() !== INTERACTION_REQUIRED) {
     forgetSilentRefusal()
   }

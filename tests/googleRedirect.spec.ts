@@ -270,6 +270,14 @@ describe('coming back to the app', () => {
     expect(loadGrantedScopes()).toEqual(['drive.file', 'gmail.compose'])
   })
 
+  it('notes only what Google granted on the first grant, with no books file the books in the browser never asked for', () => {
+    savePendingRedirect({ ...PENDING, scopes: ['gmail.readonly'] })
+    comeBackWith(tokenFragment('https://www.googleapis.com/auth/gmail.readonly openid'))
+
+    expect(takeGoogleRedirect()).toMatchObject({ kind: 'granted', token: { scopes: ['gmail.readonly'] } })
+    expect(loadGrantedScopes()).toEqual(['gmail.readonly'])
+  })
+
   it('lets the token run out a minute early', () => {
     vi.useFakeTimers({ now: BACK_AT })
     savePendingRedirect(PENDING)
