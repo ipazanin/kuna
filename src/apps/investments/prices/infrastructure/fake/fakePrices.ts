@@ -8,9 +8,10 @@ import type { CivilDate } from '../../../../../shared/calendar/civilDate'
  * `sample` has the closes up to the day before, `late-prices` stops four weekdays back with every vendor failing on the
  * last fetch, `no-benchmark` is the sample without the benchmark's series, which its vendor did not know, and
  * `refused-symbol` is the sample with the dividend payer's closes stopped four weekdays back, the last fetch told its
- * vendor does not know the symbol.
+ * vendor does not know the symbol, and `unknown-listing` is the sample with the last fetch told Twelve Data does not
+ * know the symbol the `wrong-symbol` books give the dividend payer.
  */
-export type FakePricesVariant = 'sample' | 'late-prices' | 'no-benchmark' | 'refused-symbol'
+export type FakePricesVariant = 'sample' | 'late-prices' | 'no-benchmark' | 'refused-symbol' | 'unknown-listing'
 
 /**
  * The made-up series of the fake prices file: two US shares, a Xetra ETF and the US index fund the sample compares with,
@@ -25,6 +26,9 @@ export const FAKE_SERIES = {
   compared: seriesKey('twelvedata', 'EXQ'),
   indexFund: seriesKey('twelvedata', 'SPY'),
 } as const
+
+/** The dividend payer's symbol at Twelve Data in the `wrong-symbol` books, which Twelve Data does not know. */
+export const FAKE_WRONG_SYMBOL = 'DEF.US'
 
 /** A fall in a straight line over the weekdays from place `from` to place `bottom`, by `steps`, and back up by place `to`. */
 interface Dip {
@@ -195,7 +199,9 @@ export function fakePricesFile(variant: FakePricesVariant, today: CivilDate): Pr
         ? [{ series: FAKE_SERIES.benchmark, day: today, reason: 'unknown-symbol' }]
         : variant === 'refused-symbol'
           ? [{ series: FAKE_SERIES.shareB, day: today, reason: 'unknown-symbol' }]
-          : []
+          : variant === 'unknown-listing'
+            ? [{ series: seriesKey('twelvedata', FAKE_WRONG_SYMBOL), day: today, reason: 'unknown-symbol' }]
+            : []
   const kept = Object.keys(WALKS).filter((key) => variant !== 'no-benchmark' || key !== FAKE_SERIES.benchmark)
   return {
     writtenAt: `${today}T05:41:00.000Z`,

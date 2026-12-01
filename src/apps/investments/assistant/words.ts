@@ -65,6 +65,8 @@ export const en = {
     setting: 'The Investments settings.',
     surtaxCity2023: "Porezna's table of surtax rates for 2023, each place with its code, its office and its rate. Search it by the place's name.",
     waitingRow: "The rows of IBKR's last mailed report that wait for an answer, numbered as an add's askedRow takes them. Empty until a sync reads the mail.",
+    priceGap:
+      'Each held instrument whose price is missing, late or refused, with why, as the prices notice on the Overview lists them. fixedByListing says whether another listing at a vendor fixes it, which change-price-listing proposes. The other reasons wait for a key, a rate or the next fetch.',
   },
   reports: {
     portfolio: {
@@ -190,6 +192,9 @@ export const en = {
     requestsToday: 'Requests today',
     countChanged: 'Nothing was changed. Kuna asked the vendor again since the card was made.',
     otherFile: 'Another Investments file is on screen now, and the answer belongs to the one the card was for.',
+    foundWhere: 'Where it was found',
+    foundBySearch: (vendors: readonly string[], asked: string) => `The symbol search of ${listInWords(vendors)} finds it for ${asked}.`,
+    foundOnWeb: (address: string) => `The AI found it on ${address} by searching the web. Check it there before you accept.`,
   },
 }
 
@@ -244,6 +249,8 @@ export const hr: Translation<typeof en> = {
     setting: 'Postavke Ulaganja.',
     surtaxCity2023: 'Tablica stopa prireza Porezne za 2023., svako mjesto sa šifrom, ispostavom i stopom. Pretražite je po imenu mjesta.',
     waitingRow: 'Redci zadnjeg IBKR-ova izvješća poštom koji čekaju odgovor, s brojem koji askedRow pri dodavanju uzima. Prazno dok sinkronizacija ne pročita poštu.',
+    priceGap:
+      'Svaki instrument koji držite, a cijena mu nedostaje, kasni ili je odbijena, s razlogom, kako ih navodi obavijest o cijenama na zaslonu Pregled. fixedByListing kaže popravlja li to druga kotacija kod izvora, koju predlaže change-price-listing. Ostali razlozi čekaju ključ, tečaj ili sljedeće dohvaćanje.',
   },
   reports: {
     portfolio: {
@@ -378,6 +385,9 @@ export const hr: Translation<typeof en> = {
     requestsToday: 'Današnji zahtjevi',
     countChanged: 'Ništa nije promijenjeno. Kuna je ponovno pitala izvor nakon što je kartica napravljena.',
     otherFile: 'Sada je otvorena druga datoteka ulaganja, a odgovor pripada onoj za koju je kartica napravljena.',
+    foundWhere: 'Gdje je pronađeno',
+    foundBySearch: (vendors, asked) => `Pretraga oznaka izvora ${listInWords(vendors)} pronalazi ga za ${asked}.`,
+    foundOnWeb: (address) => `AI ga je pronašao na ${address} pretraživanjem weba. Provjerite ondje prije nego što prihvatite.`,
   },
 }
 

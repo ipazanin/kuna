@@ -37,6 +37,7 @@ function readingOf(taxShown: boolean, sources: PortfolioSources | null = SOURCES
     vendors: () => [],
     prices: () => null,
     mailReader: () => null,
+    gaps: () => null,
   }
 }
 
@@ -56,9 +57,9 @@ function centsOf(entry: ReportFigure | undefined): number | null {
 describe('the Investments reader', () => {
   const reader = investmentsReader(readingOf(true))
 
-  it('reads every kind but the mail reader, which holds a mailbox’s senders, Porezna’s 2023 surtax table, the waiting rows of the mailed report and the outside services', () => {
+  it('reads every kind but the mail reader, which holds a mailbox’s senders, Porezna’s 2023 surtax table, the waiting rows of the mailed report, the price gaps and the outside services', () => {
     const kinds = Object.values(investmentKinds).map((kind) => kind.name)
-    expect(reader.kinds.map((kind) => kind.name).sort()).toEqual([...kinds.filter((name) => name !== MAIL_READER_RECORDS.name), SURTAX_TABLE, WAITING_ROWS, OUTSIDE_SERVICES.name].sort())
+    expect(reader.kinds.map((kind) => kind.name).sort()).toEqual([...kinds.filter((name) => name !== MAIL_READER_RECORDS.name), SURTAX_TABLE, WAITING_ROWS, 'price-gap', OUTSIDE_SERVICES.name].sort())
   })
 
   it('numbers the rows of the last mailed report that wait, with their section and columns, and says which an add can book', () => {

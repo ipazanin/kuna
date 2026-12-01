@@ -88,7 +88,7 @@ export const investmentsAssistant = (reading: InvestmentsReading, changes: { rea
     { key: 'first-holdings', about: 'The file has no transaction yet.', operations: ['add-account', 'import-transcribed', 'add-holding'] },
     { key: 'cash-below-zero', about: 'Cash is below zero, so a deposit is missing.', operations: ['import-transcribed'] },
     { key: 'history', about: 'The person has not said the history is complete.', operations: ['confirm-history'] },
-    { key: 'prices', about: 'Some holdings have no price.', operations: ['fetch-prices'] },
+    { key: 'prices', about: 'Some holdings have no price.', operations: ['fetch-prices', 'change-price-listing'] },
   ],
   reader: investmentsReader(reading),
   proposer: changes?.proposer ?? null,

@@ -13,7 +13,9 @@ import { HISTORY_OPERATIONS, historyCards } from './historyOperations'
 import type { HistoryAnswer } from './historyOperations'
 import { IMPORTING, IMPORT_STEPS, importTooLarge, withRowsRead } from './importOperations'
 import { INSTRUMENT_STEPS } from './instrumentOperations'
-import type { CardBooks, InvestmentSteps, SideCards } from './investmentSteps'
+import { PRICE_LISTING_STEPS, withListingsFound } from './priceListingOperations'
+import type { ListingPorts } from './priceListingOperations'
+import type { CardBooks, InvestmentSteps, PricesFetched, SideCards } from './investmentSteps'
 import { PRICES_OPERATIONS, pricesCards } from './pricesOperations'
 import { SETTING_STEPS } from './settingOperations'
 import type { PricesPorts } from './pricesOperations'
@@ -32,12 +34,14 @@ import { recordsOf } from '../../../../shared/storage/domain/recordsRead'
 
 /**
  * What `app.ts` hands in from outside the books: the rates a new record's rate is filled from, the prices file and its
- * runs, the report the last sync read from mail, the answer this device keeps that the history is complete, and this browser's requests to each price vendor today.
+ * runs, the vendors' symbol search and the price gaps, the report the last sync read from mail, the answer this device keeps that the history is complete, and this browser's requests to each price vendor today.
  */
-export interface InvestmentsPorts extends PricesPorts {
+export interface InvestmentsPorts extends PricesPorts, ListingPorts {
   rates(): RateBook | null
-  /** Starts the fetch of the series the books just gained, as the holding dialog does after a save. */
+  /** Starts the fetch of the series the books just gained, as the holding dialog does after adding a holding. */
   fetchAddedPrices(): void
+  /** Starts asking again for these series, as the holding dialog does after changing a holding. */
+  askPricesAgain(keys: readonly string[]): void
   /** The rows of IBKR's report the last sync read from Gmail, or null before one did. */
   mailReport(): WorkbookRows | null
   readonly history: HistoryAnswer
@@ -47,7 +51,7 @@ export interface InvestmentsPorts extends PricesPorts {
 type InvestmentsStore = Pick<WorkbookStore<InvestmentsBooks>, 'state' | 'check' | 'write' | 'undo'>
 
 /** Each part of the operations, which a later part joins by a line here. */
-const PARTS: readonly InvestmentSteps[] = [ACCOUNT_STEPS, INSTRUMENT_STEPS, TRANSACTION_STEPS, HOLDING_STEPS, IMPORT_STEPS, SETTING_STEPS]
+const PARTS: readonly InvestmentSteps[] = [ACCOUNT_STEPS, INSTRUMENT_STEPS, PRICE_LISTING_STEPS, TRANSACTION_STEPS, HOLDING_STEPS, IMPORT_STEPS, SETTING_STEPS]
 
 /** The cards that write nothing to the books, each over the ports that do their work. */
 function sideCards(appName: string, ports: InvestmentsPorts): readonly SideCards[] {
@@ -59,12 +63,12 @@ export const INVESTMENTS_OPERATIONS: readonly AssistantOperation[] = [...PARTS.f
 
 const PART_OF = new Map(PARTS.flatMap((part) => part.operations.map((operation) => [operation.name, part] as const)))
 
-/** The cards whose Accept starts a price fetch, as the holding dialog starts one after saving a priced holding. */
-const FETCHING = new WeakSet<CheckedProposal>()
+/** The cards whose Accept starts a price fetch, as the holding dialog starts one after saving a priced holding, with the series it asks again. */
+const FETCHING = new WeakMap<CheckedProposal, readonly string[]>()
 
 /** What a plan leaves beside the write: the holdings whose prices Accept fetches, the card's notes, and what it holds back, for the model. */
 interface Planned {
-  readonly fetches: readonly string[]
+  readonly fetches: readonly PricesFetched[]
   readonly notes: readonly CardNote[]
   readonly heldBack: readonly string[]
 }
@@ -76,7 +80,7 @@ function planned(unit: UnitOfWork, books: OpenBooks<InvestmentsBooks>, steps: re
   let book = books.workbook.book
   const storedSettings = recordsOf(books.records.settings)
   const made = new Map<string, string>()
-  const fetches: string[] = []
+  const fetches: PricesFetched[] = []
   const notes: CardNote[] = []
   const heldBack: string[] = []
   for (const step of steps) {
@@ -97,20 +101,23 @@ function planned(unit: UnitOfWork, books: OpenBooks<InvestmentsBooks>, steps: re
 const INVESTMENTS_CARD_RECORDS = partsAccess<InvestmentsRecords>(INVESTMENT_PARTS, codecOfInvestmentsKind)
 
 /** How the chat's steps become one write of the Investments file. The card says which holdings' prices Accept fetches and what an import leaves, from its own plan. */
-function investmentsWork(appName: string, ports: InvestmentsPorts): ProposalWork<InvestmentsBooks, never, Planned> {
+function investmentsWork(appName: string, ports: InvestmentsPorts, fetching: (fetches: readonly PricesFetched[]) => void = () => {}): ProposalWork<InvestmentsBooks, never, Planned> {
   return {
     appName,
     plan: (unit, books, steps) => planned(unit, books, steps, ports),
-    card: (checked, { workbook, records }, { fetches, notes, heldBack }) => ({
-      groups: proposalGroupsOf(
-        checked,
-        workbook.book,
-        readInvestmentBook(recordsAfter(records, INVESTMENTS_CARD_RECORDS, checked), INVESTMENT_SETTING_CHECKS, INVESTMENT_RETIRED_SETTING_KEYS).book,
-        notes,
-      ),
-      outside: fetches.length === 0 ? [] : [words.proposals.pricesFetched([...new Set(fetches)])],
-      heldBack: heldBack.length === 0 ? null : heldBack.join(' '),
-    }),
+    card: (checked, { workbook, records }, { fetches, notes, heldBack }) => {
+      fetching(fetches)
+      return {
+        groups: proposalGroupsOf(
+          checked,
+          workbook.book,
+          readInvestmentBook(recordsAfter(records, INVESTMENTS_CARD_RECORDS, checked), INVESTMENT_SETTING_CHECKS, INVESTMENT_RETIRED_SETTING_KEYS).book,
+          notes,
+        ),
+        outside: fetches.length === 0 ? [] : [words.proposals.pricesFetched([...new Set(fetches.map(({ name }) => name))])],
+        heldBack: heldBack.length === 0 ? null : heldBack.join(' '),
+      }
+    },
     overLimit: importTooLarge,
   }
 }
@@ -131,8 +138,16 @@ export function investmentsProposer(store: InvestmentsStore, ports: InvestmentsP
         }
         const read = await withRowsRead(steps, ports.mailReport)
         if ('refused' in read) return read
-        const checked = await proposedWrites(store, investmentsWork(file.appName, ports)).check(title, read)
-        if ('held' in checked && checked.outside.length > 0) FETCHING.add(checked)
+        const found = await withListingsFound(read, store.state.workbook?.book ?? null, ports)
+        if ('refused' in found) return found
+        let fetches: readonly PricesFetched[] = []
+        const checked = await proposedWrites(
+          store,
+          investmentsWork(file.appName, ports, (planned) => {
+            fetches = planned
+          }),
+        ).check(title, found)
+        if ('held' in checked && fetches.length > 0) FETCHING.set(checked, [...new Set(fetches.flatMap(({ askedAgain }) => (askedAgain === null ? [] : [askedAgain])))])
         return checked
       },
     },
@@ -150,7 +165,11 @@ export function investmentsAcceptance(store: InvestmentsStore, ports: Investment
         const side = sides.map((cards) => cards.acceptOwn(proposal)).find((accepted) => accepted !== null)
         if (side !== undefined) return side
         const result = await accept(proposal)
-        if (result.kind === 'done' && FETCHING.has(proposal)) ports.fetchAddedPrices()
+        const askedAgain = FETCHING.get(proposal)
+        if (result.kind === 'done' && askedAgain !== undefined) {
+          if (askedAgain.length > 0) ports.askPricesAgain(askedAgain)
+          else ports.fetchAddedPrices()
+        }
         return result
       },
     },

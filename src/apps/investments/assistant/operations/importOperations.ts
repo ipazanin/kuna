@@ -262,7 +262,7 @@ function importedRows(
       ? [`${dryRun.skipped.length} ${dryRun.skipped.length === 1 ? 'row' : 'rows'} Kuna cannot read ${dryRun.skipped.length === 1 ? 'stays' : 'stay'} out.`]
       : []),
   ]
-  const fetchesPricesOf = dryRun.added.instruments.filter((instrument) => instrument.prices !== 'manual').map((instrument) => instrument.name)
+  const fetchesPricesOf = dryRun.added.instruments.filter((instrument) => instrument.prices !== 'manual').map((instrument) => ({ name: instrument.name, askedAgain: null }))
   return { written: { book: dryRun.planned, made: null, fetchesPricesOf, notes: [...questions, ...skippedInKuna, ...warned], heldBack }, leftOut }
 }
 

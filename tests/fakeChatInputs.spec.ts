@@ -68,6 +68,7 @@ const RECORDS: Readonly<Record<string, readonly object[]>> = {
   'loans/bank-loan': [{ ref: 'bank-loan-1' }],
   'investments/investment-account': [{ ref: 'investment-account-1' }],
   'investments/instrument': [{ ref: 'instrument-1' }],
+  'investments/price-gap': [{ ref: 'price-gap-1', instrument: 'instrument-1', state: 'missing', reason: 'unknown-symbol', fixedByListing: true }],
   'assets/asset': [{ ref: 'asset-1' }],
 }
 
@@ -199,6 +200,7 @@ const FLOWS: readonly Flow[] = [
   { name: 'investments file', said: ['Copy the deposits from the file'], context: CSV, proposes: ['import-transcribed'] },
   { name: 'investments look-alike answered', said: ['It is another record'], context: CSV, proposes: ['import-transcribed'] },
   { name: 'investments portfolio', said: ['What is my portfolio worth?'], proposes: [] },
+  { name: 'investments listing', said: ['Find a price for the holding that has none'], proposes: ['change-price-listing'] },
   { name: 'assets valuation', said: ['Valuation of the flat'], proposes: ['add-valuation'] },
   { name: 'kuna theme', said: ['Use the dark look'], proposes: ['set-theme'] },
   { name: 'feature request', said: ['How do I ask for a feature?'], proposes: [] },

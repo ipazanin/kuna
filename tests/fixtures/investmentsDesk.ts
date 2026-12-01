@@ -11,6 +11,8 @@ import { IBKR_FLEX_RECIPE } from '../../src/apps/investments/mail/domain/ibkrFle
 import type { PricesFetchRun } from '../../src/apps/investments/prices/application/pricesUpdate'
 import type { QuotesFetched, QuotesOff } from '../../src/apps/investments/prices/application/quoteFetch'
 import { NO_FETCHED_FACTS, emptyPricesFile } from '../../src/apps/investments/prices/domain/pricesFile'
+import type { PriceGap } from '../../src/apps/investments/holdings/domain/priceGaps'
+import type { SearchedListing } from '../../src/apps/investments/prices/application/symbolSearch'
 import type { PricesFile } from '../../src/apps/investments/prices/domain/pricesFile'
 import { writeTransaction } from '../../src/apps/investments/transactions/application/transactionWrites'
 import type { TransactionRecord } from '../../src/apps/investments/transactions/domain/listedTransactions'
@@ -134,12 +136,22 @@ export interface PricesRuns {
   quotesOff: QuotesOff | null
 }
 
+/** What the listing cards reach: the gaps the prices notice lists, what the vendors' symbol search finds and the texts it was asked for. */
+export interface DeskListings {
+  gaps: readonly PriceGap[] | null
+  found: readonly SearchedListing[]
+  canSearch: boolean
+  readonly asked: string[]
+}
+
 /** An Investments file where every operation's example has what it needs, with the chat's refs, the cards it was shown, the fetches Accept started, the prices runs, and the history answer and request counts of this device. */
 export interface InvestmentsDesk {
   readonly store: WorkbookStore<InvestmentsBooks>
   readonly reads: ChatReads
   readonly cards: CheckedProposal[]
-  readonly fetches: { count: number }
+  /** How many fetches of added series Accept started, and the series each ask again was for. */
+  readonly fetches: { count: number; readonly askedAgain: (readonly string[])[] }
+  readonly listings: DeskListings
   readonly runs: PricesRuns
   /** This device's answer, and the id of the file on screen it belongs to. */
   readonly history: { complete: boolean; file: string | null }
@@ -170,7 +182,13 @@ export async function investmentsDesk(used: Set<string>, rates: RateBook | null 
     unit.of(MAIL_READER_WRITES).add(READER)
   })
   const typed = store as unknown as WorkbookStore<InvestmentsBooks>
-  const fetches = { count: 0 }
+  const fetches = { count: 0, askedAgain: [] as (readonly string[])[] }
+  const listings: DeskListings = {
+    gaps: [{ instrument: SHARE, state: 'missing', reason: 'unknown-symbol', close: null }],
+    found: [{ symbol: 'SHARE.US', name: 'Example Tech', mic: null, market: 'NASDAQ', currency: 'USD', type: 'Common Stock', foundBy: ['Twelve Data'], sources: ['twelvedata'], proposedType: 'share' }],
+    canSearch: true,
+    asked: [],
+  }
   const runs: PricesRuns = {
     asked: [],
     answer: { kind: 'written', file: PRICES_FILE },
@@ -186,6 +204,15 @@ export async function investmentsDesk(used: Set<string>, rates: RateBook | null 
   const ports: InvestmentsPorts = {
     rates: () => rates,
     fetchAddedPrices: () => (fetches.count += 1),
+    askPricesAgain: (keys) => fetches.askedAgain.push(keys),
+    listings: {
+      canSearch: () => listings.canSearch,
+      search: (text) => {
+        listings.asked.push(text)
+        return Promise.resolve({ listings: listings.found, failures: [] })
+      },
+    },
+    gaps: () => listings.gaps,
     pricesFile: () => PRICES_FILE,
     prices: {
       fetchNow: () => run('now'),
@@ -210,6 +237,7 @@ export async function investmentsDesk(used: Set<string>, rates: RateBook | null 
     reads,
     cards,
     fetches,
+    listings,
     runs,
     history,
     requests,

@@ -45,13 +45,20 @@ export interface CardBooks {
   idOf(value: unknown): string
 }
 
+/** A holding whose closes Accept fetches: a new one's with the series the books gained, or a changed one's series asked again, as the holding dialog does after a save. */
+export interface PricesFetched {
+  readonly name: string
+  /** The series asked again, or null for a new holding. */
+  readonly askedAgain: string | null
+}
+
 /** What a step leaves for the steps after it, and the holding whose prices Accept fetches. */
 export interface StepWritten {
   readonly book: InvestmentBook
   /** The id of the record it made, which a later step names by the step's `$` name, or null. */
   readonly made: string | null
-  /** The priced holdings the step adds or reprices, by name, whose closes Accept fetches as the holding dialog and the import do. */
-  readonly fetchesPricesOf: readonly string[]
+  /** The priced holdings the step adds or reprices, whose closes Accept fetches as the holding dialog and the import do. */
+  readonly fetchesPricesOf: readonly PricesFetched[]
   /** Notes the card shows beside the changes, such as rows an import leaves waiting. */
   readonly notes: readonly CardNote[]
   /** What the step holds back from the write, each a sentence for the model. */

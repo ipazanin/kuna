@@ -53,7 +53,7 @@ const TAX: AppScreen = { path: TAX_ROUTE, title: taxWords.title, icon: 'i-lucide
 const SETTINGS: AppScreen = { path: INVESTMENTS_SETTINGS_ROUTE, title: settingsWords.title, icon: 'i-lucide-settings', component: () => import('./settings/presentation/SettingsScreen.vue') }
 
 const { state } = useInvestmentsBooks()
-const { figures, sources } = usePortfolio()
+const { figures, sources, gaps } = usePortfolio()
 const taxShown = useTaxShown()
 
 /** The investments kept in a file of their own: every trade, income, deposit, exchange and transfer of the brokers' accounts. */
@@ -92,10 +92,11 @@ export const investmentsApp: AppContribution = {
   // Every figure leaves the app in euros, so it shows them in the language's format.
   moneyFormat: () => DEFAULT_MONEY_FORMAT,
   assistant: async () => {
-    const [{ investmentsAssistant }, { investmentsProposer, investmentsAcceptance }, { fetchAddedInBackground }] = await Promise.all([
+    const [{ investmentsAssistant }, { investmentsProposer, investmentsAcceptance }, { askAgainInBackground, fetchAddedInBackground }, { useSymbolSearch }] = await Promise.all([
       import('./assistant/investmentsAssistant'),
       import('./assistant/operations/investmentsOperations'),
       import('./prices/presentation/pricesStep'),
+      import('./prices/presentation/useSymbolSearch'),
     ])
     const store = useInvestmentsBooks()
     const [{ browserFileOf }, { newInvestmentsFileContents }] = await Promise.all([import('../../shared/app/browserFileCards'), import('./workbook/presentation/investmentsFile')])
@@ -105,6 +106,9 @@ export const investmentsApp: AppContribution = {
     const ports: InvestmentsPorts = {
       rates: () => sources.value?.rates ?? null,
       fetchAddedPrices: () => fetchAddedInBackground(prices),
+      askPricesAgain: (keys) => askAgainInBackground(prices, keys),
+      listings: useSymbolSearch(),
+      gaps: () => gaps.value,
       prices,
       pricesFile: () => prices.state.copy?.file ?? null,
       now: () => new Date().toISOString(),
@@ -130,6 +134,7 @@ export const investmentsApp: AppContribution = {
           })),
         prices: () => prices.state.copy?.file ?? null,
         mailReader: () => (mailReader.value === null ? null : { on: mailReader.value.on, readAt: mailState.readAt, stopped: mailState.stopped !== null }),
+        gaps: () => gaps.value,
       },
       { proposer: investmentsProposer(store, ports, file), acceptance: investmentsAcceptance(store, ports, file) },
     )

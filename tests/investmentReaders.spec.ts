@@ -24,8 +24,13 @@ import { fakeInvestmentsDocument } from '../src/apps/investments/workbook/infras
 import { INVESTMENTS_DOCUMENT } from '../src/apps/investments/workbook/infrastructure/investmentsDocument'
 import { INVESTMENTS_APP } from '../src/apps/investments/workbook/domain/investmentsApp'
 import { investmentLots } from '../src/apps/investments/holdings/domain/lots'
-import { pricesFileRateBook } from '../src/apps/investments/prices/domain/pricesFileBooks'
-import { fakePricesFile } from '../src/apps/investments/prices/infrastructure/fake/fakePrices'
+import { pricesFileBook, pricesFileRateBook } from '../src/apps/investments/prices/domain/pricesFileBooks'
+import { FAKE_WRONG_SYMBOL, fakePricesFile } from '../src/apps/investments/prices/infrastructure/fake/fakePrices'
+import { fakeVendorFetch } from '../src/apps/investments/prices/infrastructure/fake/fakeVendorAnswers'
+import { PRICE_VENDORS } from '../src/apps/investments/prices/infrastructure/vendors/priceVendors'
+import { createSymbolSearch } from '../src/apps/investments/prices/application/symbolSearch'
+import { fixedByAListing, priceGaps } from '../src/apps/investments/holdings/domain/priceGaps'
+import { portfolioFigures } from '../src/apps/investments/holdings/domain/portfolioFigures'
 import { capitalGainsYear } from '../src/apps/investments/tax/domain/taxYear'
 import { civilDate } from '../src/shared/calendar/civilDate'
 import { decimalOfText } from '../src/shared/money/decimal'
@@ -584,6 +589,20 @@ describe('the Investments file', () => {
     expect(books.problems).toEqual([])
     const year = capitalGainsYear(books.book, rates, 2023)
     expect([year.gainsLine, year.surtax.kind, [...investmentLots(books.book).values()].flatMap((lots) => lots.refused)]).toEqual([true, 'no-city', []])
+  })
+
+  it("gives the fake build's wrong symbol one gap that a listing fixes, which the fake Twelve Data search finds by its ISIN", async () => {
+    const today = civilDate(2026, 10, 30)
+    const books = booksOf(fakeInvestmentsDocument('2026-10-30T09:00:00.000Z', 'wrong-symbol', today).records)
+    const file = fakePricesFile('unknown-listing', today)
+    const prices = pricesFileBook(file, books.book.prices)
+    const figures = portfolioFigures({ book: books.book, prices, rates: pricesFileRateBook(file), today })
+    const search = createSymbolSearch(PRICE_VENDORS, { fetch: fakeVendorFetch(() => today), pause: async () => {}, key: (vendor) => (vendor === 'twelvedata' ? 'made-up-key' : null) })
+
+    const gaps = priceGaps(figures, prices, file)
+
+    expect(gaps.map((gap) => [gap.instrument.sourceSymbol, gap.state, gap.reason, fixedByAListing(gap)])).toEqual([[FAKE_WRONG_SYMBOL, 'missing', 'unknown-symbol', true]])
+    expect((await search.search(gaps[0]!.instrument.isin!)).listings.map((listing) => [listing.symbol, listing.sources])).toEqual([['DEF', ['twelvedata']]])
   })
 
   it('leaves out every record of an id another record holds too', () => {

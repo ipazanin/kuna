@@ -36,7 +36,7 @@ import { emptyInvestmentsDocument } from '../investmentsDocument'
 import { reportRowKey } from '../../../imports/domain/reportKey'
 import { pricesDay } from '../../../prices/application/pricesUpdate'
 import { rateSeriesKey } from '../../../prices/domain/pricesFile'
-import { FAKE_SERIES, fakeClose, isWeekday } from '../../../prices/infrastructure/fake/fakePrices'
+import { FAKE_SERIES, FAKE_WRONG_SYMBOL, fakeClose, isWeekday } from '../../../prices/infrastructure/fake/fakePrices'
 import { addDays, parseCivilDate } from '../../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../../shared/calendar/civilDate'
 import { addMonths, dayMonthsLater, lastDayOf, monthOf } from '../../../../../shared/calendar/monthKey'
@@ -500,8 +500,16 @@ function fakeMailReader(): MailReader {
  * withdrawal typed by hand, kept from before the account took the report, so the report's rows look like them. `mail-known`
  * is `mail` with a deposit an earlier report brought, so a sync imports the report by itself, and `mail-symbol` is that with
  * Example Dividend Co's ISIN left blank, so its rows match it by symbol alone and the report waits for the person.
+ * `wrong-symbol` is the sample with Example Dividend Co's symbol at Twelve Data typed as DEF.US, which Twelve Data does
+ * not know, while its search finds the holding's ISIN as DEF.
  */
-export type FakeInvestmentsVariant = 'sample' | 'cash-below-zero' | 'young' | 'mail' | 'mail-typed' | 'mail-known' | 'mail-symbol' | 'sale-2023'
+export type FakeInvestmentsVariant = 'sample' | 'cash-below-zero' | 'young' | 'mail' | 'mail-typed' | 'mail-known' | 'mail-symbol' | 'sale-2023' | 'wrong-symbol'
+
+/** Example Dividend Co as the variant holds it: with no ISIN for `mail-symbol`, and with a symbol Twelve Data does not know for `wrong-symbol`. */
+function shareBOf(variant: FakeInvestmentsVariant): Instrument {
+  if (variant === 'mail-symbol') return { ...SHARE_B, isin: null }
+  return variant === 'wrong-symbol' ? { ...SHARE_B, sourceSymbol: FAKE_WRONG_SYMBOL } : SHARE_B
+}
 
 /** The euro rows of the first day the fake mail's report gives, as typed by hand into the first account, with no import key. */
 function typedReportMovements(today: CivilDate): CashMovement[] {
@@ -572,7 +580,7 @@ export function fakeInvestmentsDocument(savedAt: string, variant: FakeInvestment
     ...emptyInvestmentsDocument(savedAt),
     records: {
       ...stored(INVESTMENT_ACCOUNT_RECORDS, [mailed ? mailedBrokerOne(today) : BROKER_ONE, BROKER_TWO]),
-      ...stored(INSTRUMENT_RECORDS, [SHARE_A, variant === 'mail-symbol' ? { ...SHARE_B, isin: null } : SHARE_B, WORLD_ETF, MONEY_FUND, SPIN_CO, INDEX_FUND, RETIRED_CO]),
+      ...stored(INSTRUMENT_RECORDS, [SHARE_A, shareBOf(variant), WORLD_ETF, MONEY_FUND, SPIN_CO, INDEX_FUND, RETIRED_CO]),
       ...stored(TRADE_RECORDS, [...TRADES, ...LATER_TRADES, ...TAX_TRADES, ...(variant === 'sale-2023' ? [sale2023()] : [])]),
       ...stored(INCOME_RECORDS, [...INCOME, ...LATER_INCOME, ...TAX_INCOME]),
       ...stored(CASH_MOVEMENT_RECORDS, movements),

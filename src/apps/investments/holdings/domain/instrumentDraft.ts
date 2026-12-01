@@ -1,4 +1,4 @@
-import { CLASS_OF_TYPE, TYPE_OF_QUOTING } from '../../workbook/domain/instrument'
+import { CLASS_OF_TYPE, INSTRUMENT_TYPES, PRICE_SOURCES, TYPE_OF_QUOTING } from '../../workbook/domain/instrument'
 import type { FundDistribution, Instrument, InstrumentClass, InstrumentType, PriceSource, Quoting } from '../../workbook/domain/instrument'
 import { ISIN, MIC } from '../../workbook/domain/instrumentReading'
 import { countryOf } from '../../workbook/domain/mixGroup'
@@ -88,6 +88,48 @@ export function fieldsProposeTypedFactsOnly(texts: InstrumentTexts): boolean {
 /** The one type a bond or gold quoting allows, or null for a quoting per unit. */
 function typeOfQuoting(quoted: Quoting['kind']): InstrumentType | null {
   return quoted === 'unit' ? null : TYPE_OF_QUOTING[quoted]
+}
+
+/** The types the quoting allows: only a bond is quoted in percent and only gold in grams. */
+export function typesOfQuoting(quoted: Quoting['kind']): readonly InstrumentType[] {
+  const only = typeOfQuoting(quoted)
+  return only === null ? INSTRUMENT_TYPES : [only]
+}
+
+/** A listing a search of the price vendors found, as the fields take it. */
+export interface PickedListing {
+  readonly symbol: string
+  readonly name: string
+  /** The market identifier code, where the vendor gives one. */
+  readonly mic: string | null
+  readonly currency: string | null
+  /** The type Kuna reads in the vendor's words, or null where it reads none. */
+  readonly proposedType: InstrumentType | null
+  /** The vendors that found it and whose free key gives its closes, in the order they were asked. */
+  readonly sources: readonly string[]
+}
+
+/**
+ * The fields with a listing a search found: its symbol where none is typed, its name where none is typed, the type
+ * its vendor's words propose where the quoting allows it, and its market's code and currency where the vendor gives
+ * them. Where a vendor that found it gives its closes on a free key, that vendor becomes the price source with the
+ * listing's symbol at the source, the source already chosen first. Otherwise the price source stays as it was.
+ * Don't fetch facts turns on where the listing is one no vendor sends facts for, and stays as it was otherwise.
+ */
+export function withListing(texts: InstrumentTexts, listing: PickedListing): InstrumentTexts {
+  const sources = listing.sources.flatMap((vendorId) => PRICE_SOURCES.filter((known) => known === vendorId))
+  const source = sources.find((known) => known === texts.prices) ?? sources[0]
+  const proposed = listing.proposedType
+  const listed: InstrumentTexts = {
+    ...texts,
+    symbol: texts.symbol.trim() === '' ? listing.symbol : texts.symbol,
+    name: texts.name.trim() === '' ? listing.name : texts.name,
+    type: proposed !== null && typesOfQuoting(texts.quoted).includes(proposed) ? proposed : texts.type,
+    exchange: listing.mic ?? texts.exchange,
+    currency: listing.currency !== null && currencyCodeOf(listing.currency) !== null ? listing.currency : texts.currency,
+    ...(source === undefined ? {} : { prices: source, sourceSymbol: listing.symbol }),
+  }
+  return { ...listed, typedFactsOnly: texts.typedFactsOnly || fieldsProposeTypedFactsOnly(listed) }
 }
 
 /**

@@ -1,4 +1,5 @@
 import { en as investmentsEnglish, hr as investmentsCroatian } from '../../src/apps/investments/words.ts'
+import { en as investmentsChatEnglish, hr as investmentsChatCroatian } from '../../src/apps/investments/assistant/words.ts'
 import { en as companyEnglish, hr as companyCroatian } from '../../src/apps/company/assistant/operations/words.ts'
 import { en as loansEnglish, hr as loansCroatian } from '../../src/apps/loans/assistant/words.ts'
 import { en as statementsEnglish, hr as statementsCroatian } from '../../src/apps/spending/statements/presentation/words.ts'
@@ -10,6 +11,7 @@ const COMPANY_WORDS = { en: companyEnglish, hr: companyCroatian }
 const LOANS_WORDS = { en: loansEnglish, hr: loansCroatian }
 const RULE_WORDS = { en: statementsEnglish.rules, hr: statementsCroatian.rules }
 const INVESTMENTS_NAME = { en: investmentsEnglish.name, hr: investmentsCroatian.name }
+const INVESTMENTS_CARDS = { en: investmentsChatEnglish.cards, hr: investmentsChatCroatian.cards }
 
 /** What the person types for each card, which the fake Loans, Investments and Assets chats answer. */
 const PROMPTS = {
@@ -19,6 +21,7 @@ const PROMPTS = {
   buy: { en: 'Buy one unit of my first instrument', hr: 'Kupi jednu jedinicu mog prvog instrumenta' },
   sell: { en: 'Sell a million units of it', hr: 'Prodaj milijun jedinica toga' },
   copy: { en: 'Copy these rows into my first account', hr: 'Prepiši ove retke u moj prvi račun' },
+  listing: { en: 'Find a price for the holding that has none', hr: 'Nađi cijenu za poziciju koja je nema' },
   copyAgain: { en: 'Copy them again with one more', hr: 'Prepiši ih ponovno s još jednim' },
   zero: { en: 'Import this statement', hr: 'Uvezi ovaj izvod' },
   file: { en: 'Copy the rows of this file into my first account', hr: 'Prepiši retke ove datoteke u moj prvi račun' },
@@ -124,6 +127,24 @@ const CARDS = {
       await delay(300)
       await inspect?.('the sale over the units held, refused')
       await shoot('investments-chat-trade-refused')
+    },
+  },
+  listing: {
+    name: 'investments-chat-listing',
+    accept: true,
+    before: async (page) => {
+      await page.evaluate(() => localStorage.setItem('kuna.secret.twelvedata', 'made-up-twelve-data-key-0042'))
+    },
+    shows: async (page, card, language) => {
+      await elementSays(
+        page,
+        '[data-testid="chat-proposal-note"]',
+        [INVESTMENTS_CARDS[language].foundBySearch(['Twelve Data'], 'US000000DEF2')],
+        'the listing card does not say the symbol search found the listing by its ISIN',
+      )
+    },
+    after: async (page) => {
+      await page.evaluate(() => localStorage.removeItem('kuna.secret.twelvedata'))
     },
   },
   copy: {
@@ -239,7 +260,7 @@ async function attachToChat(page, path) {
 /**
  * A chat in Spending, Loans, Investments or Assets with a made-up key kept: a Revolut export goes to the AI as cells, and its copied rows become an import card with Undo, a loan offer is a card that sets Kuna's EKS and first instalment beside the
  * printed ones and warns where they differ, a bank loan from its contract warns where its first instalment differs, an extra payment on a bank loan, a buy of one unit and an Assets valuation are
- * cards with one Undo, a sale over the units held is refused, and rows the AI copied from an attached file ask about a
+ * cards with one Undo, a listing for a holding whose vendor does not know its symbol says the symbol search found it by its ISIN and lands with one Undo, a sale over the units held is refused, and rows the AI copied from an attached file ask about a
  * row that looks like a record Kuna has until the person answers for it. `files` holds the paths a card puts on the prompt.
  */
 export function appChatCardFlowIn(language, card, files = {}) {

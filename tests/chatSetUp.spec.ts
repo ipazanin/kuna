@@ -57,6 +57,7 @@ const APPS: readonly { readonly id: string; readonly source: string; readonly as
       vendors: () => [],
       prices: () => null,
       mailReader: () => null,
+      gaps: () => null,
     }),
     operations: INVESTMENTS_OPERATIONS,
   },

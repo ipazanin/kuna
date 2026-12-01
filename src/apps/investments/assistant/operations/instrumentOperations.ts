@@ -17,6 +17,8 @@ import { newRecordId, recordIdOf } from '../../../../shared/storage/domain/recor
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import { countryOfStep, decimalOf, unchanged } from './investmentSteps'
 import type { CardBooks, InvestmentSteps, StepWritten } from './investmentSteps'
+import { seriesKey } from '../../prices/domain/pricesFile'
+import type { UnitOfWork } from '../../../../shared/storage/application/repository'
 
 function choices(values: readonly string[], blank: string): StrictSchema {
   return { type: ['string', 'null'], enum: [...values, '', null], description: `One of these, ${blank}` }
@@ -132,14 +134,22 @@ function refusals(texts: InstrumentTexts, mixTexts: FundMixTexts, others: readon
   return [...fields, ...mixes]
 }
 
-/** Writes the instrument and its mix as the holding dialog saves them, in one write. */
-function savedInstrument(unit: Parameters<InvestmentSteps['write']>[0], card: CardBooks, before: Instrument | null, field: Readonly<Record<string, unknown>>): StepWritten {
+/** Writes the instrument with the step's fields and its mix as the holding dialog saves them, in one write. */
+function savedInstrument(unit: UnitOfWork, card: CardBooks, before: Instrument | null, field: Readonly<Record<string, unknown>>): StepWritten {
+  const held = fundMixTexts(card.book.fundMixes.filter((line) => line.instrument === before?.id))
+  return savedTexts(unit, card, before, textsOfStep(before, field), mixTextsOfStep(held, field))
+}
+
+/**
+ * Writes the instrument and its mix from the dialog's fields as the holding dialog saves them, in one write, refused
+ * with each field the dialog would mark. Accept fetches the closes of a priced instrument that is new or whose source
+ * changed, asking a changed one's series again as the dialog does.
+ */
+export function savedTexts(unit: UnitOfWork, card: CardBooks, before: Instrument | null, texts: InstrumentTexts, mixTexts: FundMixTexts): StepWritten {
   const { book } = card
   const id: RecordId = before?.id ?? recordIdOf(INSTRUMENT_RECORDS, newRecordId())
   const others = book.instruments.filter((other) => other.id !== id)
   const heldLines = book.fundMixes.filter((line) => line.instrument === id)
-  const texts = textsOfStep(before, field)
-  const mixTexts = mixTextsOfStep(fundMixTexts(heldLines), field)
   const refused = refusals(texts, mixTexts, others)
   if (refused.length > 0) throw new StepRefused(refused.join(' '))
   const record = instrumentOfTexts(texts, others, id, before ?? NEW_INSTRUMENT_DEFAULTS)!
@@ -150,7 +160,7 @@ function savedInstrument(unit: Parameters<InvestmentSteps['write']>[0], card: Ca
   return {
     book: before === null ? { ...book, instruments: [...book.instruments, record] } : book,
     made: before === null ? id : null,
-    fetchesPricesOf: startsAPriceSeries(before, record) ? [record.name] : [],
+    fetchesPricesOf: startsAPriceSeries(before, record) ? [{ name: record.name, askedAgain: before === null ? null : seriesKey(record.prices, record.sourceSymbol) }] : [],
     notes: [],
     heldBack: [],
   }

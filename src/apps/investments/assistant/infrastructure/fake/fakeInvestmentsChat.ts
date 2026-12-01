@@ -23,6 +23,10 @@ const ANSWERS = {
     lookAlikeTitle: 'Import the deposit you said is another one',
     lookAlikeProposed: 'The card imports row 1 as another deposit, as you said. Kuna skips the row it has already.',
     noFile: 'Attach the file with the paperclip, and I will copy its rows.',
+    listingTitle: 'Fix the price of the holding',
+    listingProposed: "The card gives the holding the listing the vendor's symbol search found for its ISIN, and asks for its closes again once you accept.",
+    listingRefused: 'Kuna found no listing to propose. Search the vendor for its symbol, or tell me where you saw it.',
+    noGap: 'Every holding has a current price, so there is nothing to fix.',
   },
   hr: {
     worth: (value: string, gain: string) => `Vaš portfelj vrijedi ${value}, uz ukupnu dobit od ${gain} na uloženo.`,
@@ -40,6 +44,10 @@ const ANSWERS = {
     lookAlikeTitle: 'Uvezi uplatu za koju ste rekli da je druga',
     lookAlikeProposed: 'Kartica uvozi redak 1 kao drugu uplatu, kako ste rekli. Kuna preskače redak koji već ima.',
     noFile: 'Priložite datoteku spajalicom i prepisat ću njezine retke.',
+    listingTitle: 'Popravi cijenu pozicije',
+    listingProposed: 'Kartica poziciji daje kotaciju koju je pretraga oznaka izvora pronašla za njezin ISIN i nakon prihvaćanja ponovno traži njezine zaključne cijene.',
+    listingRefused: 'Kuna nije pronašla kotaciju koju bi predložila. Potražite njezinu oznaku kod izvora ili mi recite gdje ste je vidjeli.',
+    noGap: 'Sve pozicije imaju aktualnu cijenu, pa nema što popraviti.',
   },
 }
 
@@ -85,6 +93,20 @@ function tradeReply({ request, tokens }: FakeChatTurn, says: Says, side: 'buy' |
     return lookup(2, 'propose_changes', { app: 'investments', title: side === 'buy' ? says.buyTitle : says.sellTitle, steps: [step], next: false }, tokens)
   }
   return answered(request, answers[2]!.isError ? says.sellRefused : says.buyProposed, tokens)
+}
+
+/** Reads the price gaps and proposes a listing for the first one a listing fixes, leaving the search to Kuna. */
+function listingReply({ request, tokens }: FakeChatTurn, says: Says): ModelReply {
+  const answers = answersSince(request)
+  if (answers.length === 0) return lookup(0, 'find_records', findRecordsArgs('investments', 'price-gap', { limit: 20 }), tokens)
+  if (answers.length === 1) {
+    const { records } = JSON.parse(answers[0]!.text) as { readonly records: readonly { readonly instrument?: string; readonly fixedByListing?: boolean }[] }
+    const instrument = records.find((record) => record.fixedByListing === true)?.instrument
+    if (instrument === undefined) return answered(request, says.noGap, tokens)
+    const step = proposedStep(INVESTMENTS_OPERATIONS, 'change-price-listing', { instrument, prices: null, sourceSymbol: null, foundAt: null })
+    return lookup(1, 'propose_changes', { app: 'investments', title: says.listingTitle, steps: [step], next: false }, tokens)
+  }
+  return answered(request, answers[1]!.isError ? says.listingRefused : says.listingProposed, tokens)
 }
 
 /** A deposit row as a model copies it into the workbook's columns. */
@@ -156,7 +178,8 @@ function attached({ request }: FakeChatTurn, kind: 'csv'): string | null {
 /**
  * Investments' part of the fake chat: one that starts with buy or sell proposes a trade, one that starts with copy imports
  * deposit rows onto the first account, from the attached CSV when it names the file, one that says a row is another record
- * imports the file's rows again with that answer for it, and a question about the portfolio reads its figures.
+ * imports the file's rows again with that answer for it, one that asks to find a price proposes a listing for the
+ * holding whose vendor does not know it, and a question about the portfolio reads its figures.
  */
 function investmentsChat(turn: FakeChatTurn): ModelReply | null {
   const says = ANSWERS[language === 'hr' ? 'hr' : 'en']
@@ -165,6 +188,7 @@ function investmentsChat(turn: FakeChatTurn): ModelReply | null {
   if (/^copy|^prepi/i.test(turn.typed) && /file|datotek/i.test(turn.typed)) return fileCopyReply(turn, says, false)
   if (/another record|drugi zapis/i.test(turn.typed)) return fileCopyReply(turn, says, true)
   if (/^copy|^prepi/i.test(turn.typed)) return copyReply(turn, says, /again|ponovno/i.test(turn.typed))
+  if (/find a price|nađi cijenu/i.test(turn.typed)) return listingReply(turn, says)
   if (/portfolio|portfelj/i.test(turn.typed)) return worthReply(turn, says)
   return null
 }

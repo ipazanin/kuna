@@ -3768,6 +3768,7 @@ async function checkWidth(session, width) {
     ['loans-chat-bank-loan', 'drive&loans=sample', appChatCardFlowIn('en', 'contract'), '#/loans', 'Overview'],
     ['investments-chat-trade', 'drive&investments=sample', appChatCardFlowIn('en', 'buy'), '#/investments', 'Overview'],
     ['investments-chat-file-copy', 'drive&investments=sample', appChatCardFlowIn('en', 'file', CHAT_ATTACHMENT_SAMPLES), '#/investments', 'Overview'],
+    ['investments-chat-listing', 'drive&investments=wrong-symbol&prices=unknown-listing', appChatCardFlowIn('en', 'listing'), '#/investments', 'Overview'],
     ['assets-chat-valuation', 'drive&assets=sample&loans=sample', appChatCardFlowIn('en', 'valuation'), '#/assets', 'Overview'],
     ['assist-key', 'drive', assistKeyFlow, '#/settings', settingsEnglish.menu],
     ['assist-switch', 'drive', assistSwitchFlow, '#/company/settings?tab=assistant', 'Settings'],

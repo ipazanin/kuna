@@ -8,6 +8,8 @@ import { waitingRows } from '../mail/domain/waitingRows'
 import type { WaitingRow } from '../mail/domain/waitingRows'
 import type { PricesFile } from '../prices/domain/pricesFile'
 import type { PortfolioSources } from '../holdings/domain/holding'
+import { fixedByAListing } from '../holdings/domain/priceGaps'
+import type { PriceGap, PriceGapReason, PriceGapState } from '../holdings/domain/priceGaps'
 import { portfolioFigures } from '../holdings/domain/portfolioFigures'
 import type { LastDay } from '../holdings/domain/portfolioFigures'
 import { incomeByYear } from '../income/domain/incomeHistory'
@@ -84,6 +86,8 @@ export interface InvestmentsReading {
   prices(): PricesFile | null
   /** The IBKR mail reader, or null while the books hold none. */
   mailReader(): MailReaderStanding | null
+  /** The held instruments whose price is missing, late or refused, as the prices notice lists them, or null while the books or prices are being read. */
+  gaps(): readonly PriceGap[] | null
 }
 
 /** A place in Porezna's surtax table for 2023, which the chat looks up by name before it proposes the 2023 city. */
@@ -170,6 +174,44 @@ function readWaitingRow({ number, question, start }: WaitingRow): ReadWaitingRow
     columns: askedColumns(question),
     bookable: start !== null,
   }
+}
+
+/** A held instrument whose price is missing, late or refused, as the chat reads it. */
+interface ReadPriceGap {
+  readonly id: string
+  readonly instrument: string
+  readonly state: PriceGapState
+  readonly reason: PriceGapReason
+  readonly closeDay: CivilDate | null
+  readonly fixedByListing: boolean
+}
+
+const PRICE_GAP: Pick<RecordKind<ReadPriceGap>, 'name' | 'noun'> = {
+  name: 'price-gap',
+  noun: {
+    en: { one: 'price gap', many: 'price gaps', article: 'a' },
+    hr: { one: 'praznina u cijenama', of: 'praznine u cijenama', few: 'praznine u cijenama', other: 'praznina u cijenama', gender: 'feminine' },
+  },
+}
+
+const PRICE_GAP_FIELDS: FieldDocs<ReadPriceGap> = {
+  id: { exposure: 'never', meaning: 'The gap.' },
+  instrument: { exposure: 'ref', to: INSTRUMENT_RECORDS.name, meaning: 'The held instrument.' },
+  state: {
+    exposure: 'plain',
+    meaning: 'missing when the value leaves it out, stale when it is valued at a late close, refused when its close is current but the last fetch failed for a reason only the person can fix.',
+  },
+  reason: {
+    exposure: 'plain',
+    meaning:
+      'Why: no-key, unknown-symbol, not-on-free-key, limit, refused, unreadable or message from the last fetch, by-hand for a price typed by hand, no-symbol for a vendor with no symbol at it, no-rate for a close with no ECB rate for its day, no-newer-close when the vendor answered with no newer close, or not-asked when no fetch asked since its close turned late.',
+  },
+  closeDay: { exposure: 'plain', meaning: 'The day of the close it is valued at, or null when the value counts none.' },
+  fixedByListing: { exposure: 'plain', meaning: 'Whether another listing at a vendor fixes it, which change-price-listing proposes.' },
+}
+
+function readPriceGap(gap: PriceGap): ReadPriceGap {
+  return { id: `gap-${gap.instrument.id}`, instrument: gap.instrument.id, state: gap.state, reason: gap.reason, closeDay: gap.close?.date ?? null, fixedByListing: fixedByAListing(gap) }
 }
 
 function decimalOrNull(value: Decimal | null): string | null {
@@ -520,7 +562,7 @@ function taxReport(sources: PortfolioSources, period: string | null, shown: bool
   ]
 }
 
-/** What the chat can read of Investments: every kind but the mail reader, with every field classified, Porezna's 2023 surtax table, the rows of the last mailed report that wait, and the figures the screens show, from the same functions. Nothing here writes. */
+/** What the chat can read of Investments: every kind but the mail reader, with every field classified, Porezna's 2023 surtax table, the rows of the last mailed report that wait, the price gaps, and the figures the screens show, from the same functions. Nothing here writes. */
 export function investmentsReader(reading: InvestmentsReading): AppReader {
   const fields = fieldsOf(() => reading.book())
   const rows = <R>(of: (book: InvestmentBook) => readonly R[]): readonly R[] => {
@@ -594,6 +636,7 @@ export function investmentsReader(reading: InvestmentsReading): AppReader {
         rows: () => rows((book) => waitingRows(reading.mailReport(), book).map(readWaitingRow)),
         currencyOf: euro,
       }),
+      readableKind({ kind: PRICE_GAP, about: words.reads.priceGap, fields: PRICE_GAP_FIELDS, dated: null, rows: () => (reading.gaps() ?? []).map(readPriceGap), currencyOf: euro }),
       outsideServicesKind(() => [...priceVendorServices(reading.vendors(), reading.prices()), ...mailReaderServices(reading.mailReader())]),
     ],
     reports: [
