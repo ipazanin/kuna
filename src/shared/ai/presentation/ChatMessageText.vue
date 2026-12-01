@@ -51,6 +51,9 @@ const sourcesAfter = computed(() => parts.value.map((part) => citationsIn(part).
         <NoteLine v-if="part.ownKnowledge" tone="muted" icon="i-lucide-message-circle-question-mark">{{ words.answer.ownKnowledge }}</NoteLine>
         <template v-for="(block, index) in part.blocks" :key="index">
           <p v-if="block.kind === 'paragraph'" class="wrap-anywhere"><ChatInlines :inlines="block.inlines" :refs="refs" :cited="citedRefs" /></p>
+          <ol v-else-if="block.kind === 'numbered'" :start="block.start" class="flex list-decimal flex-col gap-1 ps-5" data-testid="chat-numbered-list">
+            <li v-for="(item, itemAt) in block.items" :key="itemAt" class="wrap-anywhere"><ChatInlines :inlines="item" :refs="refs" :cited="citedRefs" /></li>
+          </ol>
           <ul v-else class="flex list-disc flex-col gap-1 ps-5">
             <li v-for="(item, itemAt) in block.items" :key="itemAt" class="wrap-anywhere"><ChatInlines :inlines="item" :refs="refs" :cited="citedRefs" /></li>
           </ul>

@@ -16,8 +16,20 @@ describe('a model text in the chat', () => {
               { kind: 'plain', text: ' first.' },
             ],
           },
-          { kind: 'list', items: [[{ kind: 'code', text: 'one' }], [{ kind: 'plain', text: 'two' }]] },
+          { kind: 'list', items: [[{ kind: 'code', text: 'one' }]] },
+          { kind: 'numbered', start: 2, items: [[{ kind: 'plain', text: 'two' }]] },
         ],
+      },
+    ])
+  })
+
+  it('keeps the number a numbered list starts at', () => {
+    expect(chatBlocksOf('Pick one:\n3. Savings\n4. Cash')[0]!.blocks).toEqual([
+      { kind: 'paragraph', inlines: [{ kind: 'plain', text: 'Pick one:' }] },
+      {
+        kind: 'numbered',
+        start: 3,
+        items: [[{ kind: 'plain', text: 'Savings' }], [{ kind: 'plain', text: 'Cash' }]],
       },
     ])
   })

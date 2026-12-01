@@ -7,8 +7,11 @@ export interface ChatInline {
   readonly text: string
 }
 
-/** A paragraph, or a list with one entry per item. */
-export type ChatTextBlock = { readonly kind: 'paragraph'; readonly inlines: readonly ChatInline[] } | { readonly kind: 'list'; readonly items: readonly (readonly ChatInline[])[] }
+/** A paragraph, a bullet list, or a numbered list that counts on from the number its first item was written with. */
+export type ChatTextBlock =
+  | { readonly kind: 'paragraph'; readonly inlines: readonly ChatInline[] }
+  | { readonly kind: 'list'; readonly items: readonly (readonly ChatInline[])[] }
+  | { readonly kind: 'numbered'; readonly start: number; readonly items: readonly (readonly ChatInline[])[] }
 
 /** A run of blocks, set apart as the model's own knowledge when its lines start with `>`. */
 export interface ChatBlock {
@@ -17,7 +20,7 @@ export interface ChatBlock {
 }
 
 const INLINE = /\*\*([^*]+)\*\*|`([^`]+)`/g
-const LIST_ITEM = /^\s*(?:[-*]|\d+\.)\s+/
+const LIST_ITEM = /^\s*(?:([-*])|(\d+)\.)\s+/
 const QUOTED = /^\s*>\s?/
 const REF = /\[(f\d+|law-\d+)\]/g
 
@@ -53,12 +56,17 @@ function inlinesOf(line: string): readonly ChatInline[] {
 function textBlocksOf(lines: readonly string[]): readonly ChatTextBlock[] {
   const blocks: ChatTextBlock[] = []
   let items: (readonly ChatInline[])[] = []
+  let start: number | null = null
   const endList = (): void => {
-    if (items.length > 0) blocks.push({ kind: 'list', items })
+    if (items.length > 0) blocks.push(start === null ? { kind: 'list', items } : { kind: 'numbered', start, items })
     items = []
   }
   for (const line of lines) {
-    if (LIST_ITEM.test(line)) {
+    const marker = LIST_ITEM.exec(line)
+    if (marker !== null) {
+      const number = marker[2] === undefined ? null : Number(marker[2])
+      if (items.length > 0 && (number === null) !== (start === null)) endList()
+      if (items.length === 0) start = number
       items.push(inlinesOf(line.replace(LIST_ITEM, '')))
     } else {
       endList()
