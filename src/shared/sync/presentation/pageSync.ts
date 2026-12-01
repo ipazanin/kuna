@@ -2,7 +2,7 @@ import { computed, ref, watch } from 'vue'
 import type { Component, ComputedRef, Ref } from 'vue'
 
 import type { AppContribution } from '../../app/appContribution'
-import { currentToken, googleAccess, needScopes, requestAccess, signsInByRedirect } from '../../google/googleAuth'
+import { currentToken, googleAccess, needScopes, requestAccess, signsInByRedirect, whenGoogleIsNeeded } from '../../google/googleAuth'
 import type { GoogleScope } from '../../google/googleScopes'
 import { canUndo } from '../../storage/application/createWorkbookStore'
 import type { BooksRead, SessionWrite, WorkbookStore } from '../../storage/application/createWorkbookStore'
@@ -150,6 +150,9 @@ export function startPageSync(apps: readonly Pick<AppContribution, 'id' | 'name'
     },
     { immediate: true },
   )
+
+  // The sign-in stays while a sync runs some group, a file on Drive or books kept in this browser that read the mail.
+  whenGoogleIsNeeded(() => syncedGroups().length > 0)
 
   const sync = createSync({
     groups: (): SyncGroup[] => syncedGroups().map((group) => ({ app: group.app, name: group.name, books: onDrive(group) ? booksStep(group) : KEPT_BOOKS_STEP, steps: () => stepsOf(group) })),

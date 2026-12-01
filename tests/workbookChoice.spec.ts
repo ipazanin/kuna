@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest'
 
-import { loadWorkbookChoice, saveWorkbookChoice, someWorkbookOnDrive } from '../src/shared/storage/infrastructure/workbookChoice'
+import { loadWorkbookChoice, saveWorkbookChoice } from '../src/shared/storage/infrastructure/workbookChoice'
 
 beforeEach(() => {
   localStorage.clear()
@@ -32,13 +32,5 @@ describe('the file each app chose on this device', () => {
 
     expect(loadWorkbookChoice('company')).toBeNull()
     expect(loadWorkbookChoice('loans')).toBeNull()
-  })
-
-  it('tells whether some app keeps its file on Drive', () => {
-    saveWorkbookChoice('company', { source: 'browser', id: 'local-1', name: 'New books' })
-    expect(someWorkbookOnDrive()).toBe(false)
-
-    saveWorkbookChoice('loans', { source: 'drive', id: 'loans-file', name: 'kuna-loans.json' })
-    expect(someWorkbookOnDrive()).toBe(true)
   })
 })

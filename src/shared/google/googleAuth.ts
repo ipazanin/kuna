@@ -272,6 +272,21 @@ export function forgetWithGoogleSignIn(forget: () => void): void {
   forgottenWithSignIn.push(forget)
 }
 
+/** Says whether some part of the page still needs Google, or null before any part said. */
+let googleIsNeeded: (() => boolean) | null = null
+
+/** Registers how the page tells whether it still needs the Google sign-in, which `forgetGoogleSignInUnlessNeeded` asks. */
+export function whenGoogleIsNeeded(needed: () => boolean): void {
+  googleIsNeeded = needed
+}
+
+/** Forgets the sign-in unless the page still needs Google. It stays while nothing has said, since keeping it is the safe side. */
+export function forgetGoogleSignInUnlessNeeded(): void {
+  if (googleIsNeeded !== null && !googleIsNeeded()) {
+    forgetGoogleSignIn()
+  }
+}
+
 /** Forgets the token, the account and its grants on this device, and what goes with them, as moving the last file on Drive into this browser does. What the books need stays. */
 export function forgetGoogleSignIn(): void {
   pageToken = null

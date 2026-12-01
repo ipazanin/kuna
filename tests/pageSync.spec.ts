@@ -3,8 +3,9 @@ import { nextTick, shallowReactive } from 'vue'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import type { AppContribution } from '../src/shared/app/appContribution'
+import { forgetGoogleSignInUnlessNeeded } from '../src/shared/google/googleAuth'
 import type { GoogleScope } from '../src/shared/google/googleScopes'
-import { loadNeededScopes } from '../src/shared/google/googleSession'
+import { loadGrantedScopes, loadNeededScopes, saveGrantedScopes } from '../src/shared/google/googleSession'
 import type { SyncStep } from '../src/shared/sync/application/sync'
 import type { AppSyncGroup } from '../src/shared/sync/presentation/pageSync'
 import { startPageSync } from '../src/shared/sync/presentation/pageSync'
@@ -212,5 +213,43 @@ describe('which books a sync runs', () => {
       ['books', { kind: 'done', line: 'Kept in this browser', writeId: null, link: null }],
       ['mail', { kind: 'done', line: '', writeId: null, link: null }],
     ])
+  })
+})
+
+describe('forgetting the Google sign-in', () => {
+  function signedIn(): void {
+    saveGrantedScopes(['gmail.readonly'])
+  }
+
+  it('forgets it when no app keeps a file on Drive and no books kept in this browser read the mail', () => {
+    signedIn()
+    const company = appOf('company', 'browser', [], null, [stepOf('mail', ['gmail.readonly'], true, false)])
+    company.state.workbook = {}
+    startPageSync([company.app])
+
+    forgetGoogleSignInUnlessNeeded()
+
+    expect(loadGrantedScopes()).toBeNull()
+  })
+
+  it('keeps it while books kept in this browser read the mail', () => {
+    signedIn()
+    const company = appOf('company', 'browser', [], null, [mailStep])
+    company.state.workbook = {}
+    startPageSync([company.app])
+
+    forgetGoogleSignInUnlessNeeded()
+
+    expect(loadGrantedScopes()).toEqual(['gmail.readonly'])
+  })
+
+  it('keeps it while some app keeps its file on Drive', () => {
+    signedIn()
+    const loans = appOf('loans', 'drive', [])
+    startPageSync([loans.app])
+
+    forgetGoogleSignInUnlessNeeded()
+
+    expect(loadGrantedScopes()).toEqual(['gmail.readonly'])
   })
 })

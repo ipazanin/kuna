@@ -1,5 +1,5 @@
 import type { WorkbookChoice } from '../application/workbookPorts'
-import { jsonChoice, keptKeys, onChoiceKeptElsewhere } from '../../device/deviceChoice'
+import { jsonChoice, onChoiceKeptElsewhere } from '../../device/deviceChoice'
 
 /** Each app remembers its own workbook on this device, under one key per app. */
 const KEY_PREFIX = 'kuna.workbook-file.'
@@ -20,11 +20,6 @@ export function onChoiceChangedElsewhere(app: string, changed: { forgotten(): vo
     if (key === null || kept === null) changed.forgotten()
     else changed.chosen()
   })
-}
-
-/** Whether some app keeps its workbook on Drive on this device. */
-export function someWorkbookOnDrive(): boolean {
-  return keptKeys(KEY_PREFIX).some((key) => loadWorkbookChoice(key.slice(KEY_PREFIX.length))?.source === 'drive')
 }
 
 function choiceOf(candidate: unknown): WorkbookChoice | null {

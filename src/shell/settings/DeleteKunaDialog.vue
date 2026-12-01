@@ -83,7 +83,7 @@ const PORTS: KunaDeletionPorts = {
   syncing: () => sync.running(),
   forgetBrowserKeys: forgetKeysHere,
   deleteGoogleKeys: deleteKeysFromGoogle,
-  forgetBrowserSettings: () => forgetBrowserSettings(installedApps().some((app) => app.data.held()?.source === 'drive')),
+  forgetBrowserSettings,
 }
 
 function linesOf(report: KunaDeletionReport, heldBefore: ReadonlyMap<string, HeldData | null>): readonly RemovalLine[] {

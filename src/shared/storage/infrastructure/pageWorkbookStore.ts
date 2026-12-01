@@ -1,4 +1,4 @@
-import { currentToken, forgetGoogleSignIn, prepareGoogleIdentity } from '../../google/googleAuth'
+import { currentToken, forgetGoogleSignInUnlessNeeded, prepareGoogleIdentity } from '../../google/googleAuth'
 import { createWorkbookStore } from '../application/createWorkbookStore'
 import type { BooksRead, WorkbookStore } from '../application/createWorkbookStore'
 import type { WorkbookDocument } from './documentFormat'
@@ -6,7 +6,7 @@ import type { DocumentCopy } from './documentRecordStorage'
 import { documentStorePorts } from './documentStorePorts'
 import type { AppDocument, DriveAccess } from './documentStorePorts'
 import { googleDriveAccess } from './googleDriveAccess'
-import { loadWorkbookChoice, onChoiceChangedElsewhere, saveWorkbookChoice, someWorkbookOnDrive } from './workbookChoice'
+import { loadWorkbookChoice, onChoiceChangedElsewhere, saveWorkbookChoice } from './workbookChoice'
 
 const now = (): string => new Date().toISOString()
 
@@ -45,10 +45,8 @@ export function pageWorkbookStore<Books extends BooksRead, P>(
         }
       },
       hasLiveAccessToken: () => currentToken('drive.file') !== null,
-      // The page's Google sign-in serves every app, so it goes only with the last file on Drive.
-      keptInBrowser() {
-        if (!someWorkbookOnDrive()) forgetGoogleSignIn()
-      },
+      // The page's Google sign-in serves every app, so it goes only when no sync group needs it.
+      keptInBrowser: forgetGoogleSignInUnlessNeeded,
       newLocalId: () => `local-${crypto.randomUUID()}`,
       now,
       pause: (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),

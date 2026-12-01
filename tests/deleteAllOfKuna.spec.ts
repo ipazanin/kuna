@@ -11,7 +11,7 @@ import type { KunaDeletionPorts } from '../src/shell/settings/deleteAllOfKuna'
 const forgotten = vi.hoisted(() => [] as string[])
 vi.mock('../src/shared/app/kunaStart', () => ({ forgetKunaStart: () => forgotten.push('start') }))
 vi.mock('../src/shared/ai/application/assistSettings', () => ({ forgetAssistChoices: () => forgotten.push('assistant') }))
-vi.mock('../src/shared/google/googleAuth', () => ({ forgetGoogleSignIn: () => forgotten.push('google sign-in') }))
+vi.mock('../src/shared/google/googleAuth', () => ({ forgetGoogleSignInUnlessNeeded: () => forgotten.push('google sign-in unless needed') }))
 vi.mock('../src/shared/sync/infrastructure/autoSyncSwitch', () => ({ switchAutoSync: () => forgotten.push('auto sync') }))
 
 function appOf(id: string, source: HeldData['source'], { busy = false, refused = null }: { busy?: boolean; refused?: string | null } = {}, calls: string[] = []): AppData {
@@ -154,7 +154,7 @@ describe('deleting all of Kuna', () => {
     expect(calls).toEqual(['syncs over'])
   })
 
-  it("forgets this browser's settings and the chats it saved, and keeps the Google sign-in while an app keeps a file on Drive", async () => {
+  it("forgets this browser's settings and the chats it saved, and leaves the Google sign-in to the page's sync", async () => {
     await saveChat('chat-earlier', {
       lines: [{ role: 'user', at: Date.now(), text: 'Made-up question', note: false, chips: [], strayFigure: false, failure: null, proposals: [] }],
       spent: { dollars: 0, unknown: false, any: false },
@@ -162,11 +162,9 @@ describe('deleting all of Kuna', () => {
     expect(await savedChats()).toHaveLength(1)
     forgotten.splice(0)
 
-    await forgetBrowserSettings(true)
+    await forgetBrowserSettings()
 
     expect(await savedChats()).toEqual([])
-    expect(forgotten).toEqual(['start', 'assistant', 'auto sync'])
-    await forgetBrowserSettings(false)
-    expect(forgotten).toContain('google sign-in')
+    expect(forgotten).toEqual(['start', 'assistant', 'auto sync', 'google sign-in unless needed'])
   })
 })
