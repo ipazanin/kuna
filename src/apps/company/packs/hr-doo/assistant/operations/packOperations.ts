@@ -50,6 +50,7 @@ import { TRIP_OPERATIONS, plannedTripStep } from './tripOperations'
 import type { AssistantOperation, ProposalStep } from '../../../../../../shared/app/assistantOperations'
 import { NUMBER, NUMBER_OR_NULL, TEXT, TEXT_OR_NULL, dayOf, inputOf } from '../../../../../../shared/app/operationInput'
 import { StepRefused } from '../../../../../../shared/app/proposedWrites'
+import { words } from '../words'
 import type { StrictSchema } from '../../../../../../shared/ai/domain/strictSchema'
 import { civilDate, yearOf } from '../../../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../../../shared/calendar/civilDate'
@@ -90,11 +91,11 @@ function withPayment(asset: Asset, field: Readonly<Record<string, never>>, books
   if (value === null) return asset
   const id = idOf(value)
   const row = books.workbook.transactions.find((candidate) => candidate.id === id)
-  if (row === undefined) throw new StepRefused('That ledger row is no longer in the books.')
-  if (row.rowId === null) throw new StepRefused('That ledger row has no id yet. Give the ledger rows their ids on Settings, Books file, first.')
-  if (row.amount >= 0) throw new StepRefused('An asset is paid by money going out, and that row brings money in.')
+  if (row === undefined) throw new StepRefused(words.refusals.ledgerRowGone)
+  if (row.rowId === null) throw new StepRefused(words.refusals.ledgerRowWithoutId)
+  if (row.amount >= 0) throw new StepRefused(words.refusals.assetNeedsPaymentOut)
   const paid = assetPaidBy(asset, row, books)
-  if (paid === null) throw new StepRefused('That row is split in parts. An asset is linked to a row of one part, which it keeps whole.')
+  if (paid === null) throw new StepRefused(words.refusals.assetRowSplit)
   return paid
 }
 
@@ -439,29 +440,26 @@ const PAYS_A_PERSON: ReadonlySet<string> = new Set([
   'copy-scenario',
 ])
 
-const ANONYMISING =
-  'Employees and the pay a scenario plans stay on this device while Anonymise is on, so the chat cannot change them. Ask the person to turn Anonymise off for this AI company, or to make the change on the screen.'
-
 function monthOf(value: number): number {
-  if (!Number.isInteger(value) || value < 1 || value > 12) throw new StepRefused('A month is a whole number from 1 to 12.')
+  if (!Number.isInteger(value) || value < 1 || value > 12) throw new StepRefused(words.refusals.monthIsWhole)
   return value
 }
 
 function aboveZero(amount: number, what: string): Money {
   const money = moneyFromAmount(amount)
-  if (money <= 0) throw new StepRefused(`${what} is above zero.`)
+  if (money <= 0) throw new StepRefused(words.refusals.aboveZero(what))
   return money
 }
 
 function dayInYear(text: string, year: number, what: string): CivilDate {
   const day = dayOf(text)
-  if (yearOf(day) !== year) throw new StepRefused(`${what} is a day of ${year}.`)
+  if (yearOf(day) !== year) throw new StepRefused(words.refusals.dayOfYear(what, year))
   return day
 }
 
-function heldOf<R>(read: RecordsRead<R, CompanyBookProblem>, what: string, matches: (record: R) => boolean): R {
+function heldOf<R>(read: RecordsRead<R, CompanyBookProblem>, what: keyof typeof words.refusals.noLongerInFile, matches: (record: R) => boolean): R {
   const record = read.records.find((stored) => matches(stored.record))?.record
-  if (record === undefined) throw new StepRefused(`That ${what} is no longer in the file, or the file cannot read it.`)
+  if (record === undefined) throw new StepRefused(words.refusals.noLongerInFile[what])
   return record
 }
 
@@ -471,7 +469,7 @@ function componentOf(field: Readonly<Record<string, never>>): ComponentDraft {
   const span = { from: field['from'] === null ? null : dayOf(field['from']), to: field['to'] === null ? null : dayOf(field['to']) }
   const money = amount === null ? null : aboveZero(amount, 'amount')
   const needed = (): Money => {
-    if (money === null) throw new StepRefused('That part needs an amount.')
+    if (money === null) throw new StepRefused(words.refusals.partNeedsAmount)
     return money
   }
   switch (field['kind'] as ComponentDraft['component']) {
@@ -479,7 +477,7 @@ function componentOf(field: Readonly<Record<string, never>>): ComponentDraft {
       return { component: 'salary_gross', gross: money ?? 'floor', ...span }
     case 'nontaxable': {
       const item = (field['item'] as string | null)?.trim() ?? ''
-      if (item === '') throw new StepRefused('A tax-free part names its item.')
+      if (item === '') throw new StepRefused(words.refusals.taxFreePartNeedsItem)
       return { component: 'nontaxable', item, amount: needed(), from: span.from, to: null }
     }
     case 'rent_monthly':
@@ -488,7 +486,7 @@ function componentOf(field: Readonly<Record<string, never>>): ComponentDraft {
       return { component: 'dividend', amount: money ?? 'max', from: null, to: null }
     case 'director_basis': {
       const basis = DIRECTOR_BASES.find((candidate) => candidate === field['basis'])
-      if (basis === undefined) throw new StepRefused(`basis is one of ${DIRECTOR_BASES.join(', ')}.`)
+      if (basis === undefined) throw new StepRefused(words.refusals.basisIsOneOf(DIRECTOR_BASES.join(', ')))
       return { component: 'director_basis', basis: basis satisfies DirectorBasis, ...span }
     }
   }
@@ -497,7 +495,7 @@ function componentOf(field: Readonly<Record<string, never>>): ComponentDraft {
 /** The rows of a scenario by its short name, as the app read them. */
 function scenarioRows(books: CompanyBooks, slug: string): readonly ScenarioRow[] {
   const rows = recordsOf(recordsOfKindIn(books.records, SCENARIO_RECORDS)).filter((row) => row.slug === slug.trim())
-  if (rows.length === 0) throw new StepRefused(`${slug} is not the short name of a pay scenario.`)
+  if (rows.length === 0) throw new StepRefused(words.refusals.noSuchScenario(slug))
   return rows
 }
 
@@ -510,7 +508,7 @@ function newScenarioSlug(books: CompanyBooks, from: string, text: string): strin
   const slug = text.trim()
   const problem = slugProblem(slug, 'scenario')
   if (problem !== null) throw new StepRefused(bookWords.slugProblem(problem))
-  if (slug !== from && scenarioSlugs(books).has(slug)) throw new StepRefused(`${slug} is already the short name of a scenario.`)
+  if (slug !== from && scenarioSlugs(books).has(slug)) throw new StepRefused(words.refusals.scenarioNameTaken(slug))
   return slug
 }
 
@@ -534,7 +532,7 @@ function writeEditorRow(unit: UnitOfWork, books: CompanyBooks, name: EditorName,
   const kind = EDITOR_KINDS[name] as EditorKind<unknown>
   const read = recordsOfKindIn(books.records, kind.rules.kind)
   const held = verb === 'add' ? undefined : kind.held(read, field['row'])
-  if (verb !== 'add' && held === undefined) throw new StepRefused(`That ${kind.rules.kind.noun.en.one} is no longer in the file, or the file cannot read it.`)
+  if (verb !== 'add' && held === undefined) throw new StepRefused(words.refusals.recordNoLongerInFile(kind.rules.kind.noun))
   const rowOf = (record: unknown): unknown => (kind.input === undefined ? record : kind.input.apply(record, field, books, idOf))
   if (verb === 'delete') unit.of(kind.rules).remove(held!.record)
   else if (held === undefined) unit.of(kind.rules).add(rowOf(editorRowOf(kind, name, undefined, field)))
@@ -548,7 +546,7 @@ function writeUnreadableRow(unit: UnitOfWork, books: CompanyBooks, name: EditorN
   const place = field['row'] as number
   const refused = unreadable[place - 1]
   if (!Number.isInteger(place) || refused === undefined) {
-    throw new StepRefused(unreadable.length === 0 ? `Kuna reads every ${kind.rules.kind.noun.en.one} row.` : `row is a whole number from 1 to ${unreadable.length}.`)
+    throw new StepRefused(unreadable.length === 0 ? words.refusals.everyRowReadable(kind.rules.kind.noun) : words.refusals.rowIsWholeUpTo(unreadable.length))
   }
   if (verb === 'remove') unit.of(kind.rules).discard(refused)
   else unit.of(kind.rules).repair(refused, editorRowOf(kind, name, refused, field))
@@ -556,10 +554,10 @@ function writeUnreadableRow(unit: UnitOfWork, books: CompanyBooks, name: EditorN
 
 /** The owner share an advance takes, as Transactions sets it on the advance's line: only while owner pay is on, and on an operating cost. */
 function advanceShare(books: CompanyBooks, category: string, text: string): OwnerShare | null {
-  if (!books.workbook.settings.ownerPayModule) throw new StepRefused('Owner shares show only while owner pay is on, on Settings, General.')
-  if (books.workbook.categories.find((candidate) => candidate.slug === category)?.bucket !== 'operating') throw new StepRefused('An owner share sits only on operating cost.')
+  if (!books.workbook.settings.ownerPayModule) throw new StepRefused(words.refusals.ownerShareNeedsOwnerPay)
+  if (books.workbook.categories.find((candidate) => candidate.slug === category)?.bucket !== 'operating') throw new StepRefused(words.refusals.ownerShareOnOperatingCost)
   const share = typedOwnerShare(text)
-  if (share === undefined) throw new StepRefused('A share is a whole number from 0 to 100.')
+  if (share === undefined) throw new StepRefused(words.refusals.shareIsWhole)
   return share
 }
 
@@ -575,21 +573,18 @@ function yearLines(books: CompanyBooks, year: number, matches: (line: PlanLine) 
  */
 function chosenRepayments(books: CompanyBooks, before: OwnerAdvanceEntry | null, advance: OwnerAdvanceEntry, named: readonly string[] | null, idOf: (value: unknown) => string): RepaymentChoice[] {
   const choices = repaymentChoices(hrDooWorkbook(presentedWorkbook(books.workbook)), before, advance.date)
-  if (named !== null && named.length > 0 && !storesItems(books.records))
-    throw new StepRefused('These books are from before items and match payments to the owner by themselves, so paidBackBy is an empty list.')
+  if (named !== null && named.length > 0 && !storesItems(books.records)) throw new StepRefused(words.refusals.repaymentsBeforeItems)
   const chosen =
     named === null
       ? choices.filter((choice) => choice.named)
       : named.map((item) => {
           const choice = choices.find((candidate) => candidate.item === idOf(item))
-          if (choice === undefined)
-            throw new StepRefused('Each paidBackBy item is a payment to the owner on a reimbursement category, paid on or after the cost, that this advance names already or no advance accounts for.')
+          if (choice === undefined) throw new StepRefused(words.refusals.repaymentNotOnOffer)
           return choice
         })
   const applied = placedShares(advance.amount, chosen)
-  if (repaidMoreThanPaid(advance.amount, applied) !== null)
-    throw new StepRefused('The payments the advance names already add up to more than this amount, so raise the amount or set paidBackBy without one of them.')
-  if (applied.some((share) => share <= 0)) throw new StepRefused('The cost is paid back in full without a payment paidBackBy names, so leave that one out.')
+  if (repaidMoreThanPaid(advance.amount, applied) !== null) throw new StepRefused(words.refusals.repaymentsAboveCost)
+  if (applied.some((share) => share <= 0)) throw new StepRefused(words.refusals.repaymentNotNeeded)
   return chosen
 }
 
@@ -606,15 +601,15 @@ function replaceLine(unit: UnitOfWork, held: readonly PlanLine[], key: string, l
 function labelsOf(books: CompanyBooks, given: readonly string[], idOf: (value: unknown) => string): readonly RecordId[] {
   const ids = given.map((label) => {
     const held = books.workbook.labels.find((candidate) => candidate.id === idOf(label))
-    if (held === undefined) throw new StepRefused('That label is no longer in the books.')
+    if (held === undefined) throw new StepRefused(words.refusals.labelGone)
     return held.id
   })
-  if (ids.length > 0 && !storesItems(books.records)) throw new StepRefused('These books keep their rows the way older versions of Kuna did, so they keep no labels. Propose move-to-items first.')
+  if (ids.length > 0 && !storesItems(books.records)) throw new StepRefused(words.refusals.labelsNeedItems)
   return ids
 }
 
 function planned(unit: UnitOfWork, books: CompanyBooks, { operation, input }: ProposalStep, idOf: (value: unknown) => string, anonymising: boolean, rates: RateBook): void {
-  if (anonymising && PAYS_A_PERSON.has(operation)) throw new StepRefused(ANONYMISING)
+  if (anonymising && PAYS_A_PERSON.has(operation)) throw new StepRefused(words.refusals.payStaysOnDevice)
   // The chat checked the input against this operation's schema, so each field has the type the schema gives it.
   const field = input as Readonly<Record<string, never>>
   const advances = () => recordsOfKindIn(books.records, OWNER_ADVANCE_RECORDS)
@@ -644,8 +639,8 @@ function planned(unit: UnitOfWork, books: CompanyBooks, { operation, input }: Pr
     case 'label-advances':
     case 'unlabel-advances': {
       const label = books.workbook.labels.find((held) => held.id === idOf(field['label']))?.id
-      if (label === undefined) throw new StepRefused('That label is no longer in the books.')
-      if (!storesItems(books.records)) throw new StepRefused('These books keep their rows the way older versions of Kuna did, so they keep no labels. Propose move-to-items first.')
+      if (label === undefined) throw new StepRefused(words.refusals.labelGone)
+      if (!storesItems(books.records)) throw new StepRefused(words.refusals.labelsNeedItems)
       const ids = (field['advances'] as readonly string[]).map((advance) => heldOf(advances(), 'advance', (held) => held.id === idOf(advance)).id)
       labelPackRecords(unit, books.records, new Set(ids), label, operation === 'label-advances')
       return
@@ -659,7 +654,7 @@ function planned(unit: UnitOfWork, books: CompanyBooks, { operation, input }: Pr
       const month = field['month'] === null ? null : monthOf(field['month'])
       const amount = moneyFromAmount(field['amount'])
       // The plan's dialog takes zero or more, read positive for income and costs alike.
-      if (amount < 0) throw new StepRefused('amount is zero or more, read positive for income and costs alike.')
+      if (amount < 0) throw new StepRefused(words.refusals.planAmountNotNegative)
       const held = yearLines(books, year, (line) => line.kind === 'amount' && line.item === category && line.month === month)
       replaceLine(unit, held, 'category', categoryPlanLine(year, month, category, amount, held[0]?.note ?? ''))
       return
@@ -672,11 +667,11 @@ function planned(unit: UnitOfWork, books: CompanyBooks, { operation, input }: Pr
     }
     case 'plan-purchase': {
       const year = field['year'] as number
-      const before = field['purchase'] === null ? null : heldOf(recordsOfKindIn(books.records, PLAN_RECORDS), 'plan row', (line) => line.id === field['purchase'])
-      if (before !== null && before.kind !== 'purchase') throw new StepRefused('purchase names a plan row of a purchase.')
-      if (before !== null && before.year !== year) throw new StepRefused(`That purchase is planned for ${before.year}, so year is ${before.year}.`)
+      const before = field['purchase'] === null ? null : heldOf(recordsOfKindIn(books.records, PLAN_RECORDS), 'planRow', (line) => line.id === field['purchase'])
+      if (before !== null && before.kind !== 'purchase') throw new StepRefused(words.refusals.purchaseNamesPurchaseRow)
+      if (before !== null && before.year !== year) throw new StepRefused(words.refusals.purchasePlannedForYear(before.year))
       const name = (field['name'] as string).trim()
-      if (name === '') throw new StepRefused('A purchase has a name.')
+      if (name === '') throw new StepRefused(words.refusals.purchaseNeedsName)
       const line = purchasePlanLine(year, dayInYear(field['date'], year, 'date'), aboveZero(field['amount'], 'amount'), field['group'] as AssetGroup, name)
       replaceLine(unit, before === null ? [] : [before], 'purchase', line)
       return
@@ -685,15 +680,15 @@ function planned(unit: UnitOfWork, books: CompanyBooks, { operation, input }: Pr
       const year = field['year'] as number
       const ofYear = new Set(recordsOf(recordsOfKindIn(books.records, SCENARIO_RECORDS)).flatMap((row) => (row.year === year ? [row.slug] : [])))
       const scenarioOf = (text: string): string => {
-        if (!ofYear.has(text.trim())) throw new StepRefused(`${text} is not the short name of a pay scenario of ${year}.`)
+        if (!ofYear.has(text.trim())) throw new StepRefused(words.refusals.noSuchScenarioInYear(text, year))
         return text.trim()
       }
       const first = scenarioOf(field['scenario'])
       const switchTo = field['switchTo'] === null ? null : scenarioOf(field['switchTo'])
-      if ((switchTo === null) !== (field['switchOn'] === null)) throw new StepRefused('switchTo and switchOn go together.')
-      if (switchTo === first) throw new StepRefused('switchTo is another scenario than the one from 1 January.')
+      if ((switchTo === null) !== (field['switchOn'] === null)) throw new StepRefused(words.refusals.switchGoesTogether)
+      if (switchTo === first) throw new StepRefused(words.refusals.switchToAnotherScenario)
       const switchOn = switchTo === null ? null : dayInYear(field['switchOn'], year, 'switchOn')
-      if (switchOn === civilDate(year, 1, 1)) throw new StepRefused('switchOn is a day after 1 January.')
+      if (switchOn === civilDate(year, 1, 1)) throw new StepRefused(words.refusals.switchOnAfterNewYear)
       const held = yearLines(books, year, (line) => line.kind === 'owner-pay-scenario')
       replacePlanLines(
         unit.of(PLAN_WRITES),
@@ -703,7 +698,7 @@ function planned(unit: UnitOfWork, books: CompanyBooks, { operation, input }: Pr
       return
     }
     case 'clear-plan': {
-      const line = heldOf(recordsOfKindIn(books.records, PLAN_RECORDS), 'plan row', (candidate) => candidate.id === field['line'])
+      const line = heldOf(recordsOfKindIn(books.records, PLAN_RECORDS), 'planRow', (candidate) => candidate.id === field['line'])
       const cleared = line.kind === 'owner-pay-scenario' ? yearLines(books, line.year, (candidate) => candidate.kind === 'owner-pay-scenario') : [line]
       cleared.forEach((each) => unit.of(PLAN_WRITES).remove(each))
       return
@@ -713,7 +708,7 @@ function planned(unit: UnitOfWork, books: CompanyBooks, { operation, input }: Pr
       const { drafts } = startingScenarios(field['year'] as number, hrDooWorkbook(books.workbook).grants, rent)
       const taken = scenarioSlugs(books)
       const clash = drafts.filter((draft) => taken.has(draft.slug)).map((draft) => draft.slug)
-      if (clash.length > 0) throw new StepRefused(`These short names are taken already: ${clash.join(', ')}.`)
+      if (clash.length > 0) throw new StepRefused(words.refusals.scenarioNamesTaken(clash.join(', ')))
       scenarioRowsOf(drafts).forEach((row) => unit.of(SCENARIO_WRITES).add(row))
       return
     }
@@ -725,7 +720,7 @@ function planned(unit: UnitOfWork, books: CompanyBooks, { operation, input }: Pr
     case 'change-component':
     case 'delete-component': {
       const read = recordsOfKindIn(books.records, SCENARIO_RECORDS)
-      const before = heldOf(read, 'scenario part', (row) => row.component.id === field['component'])
+      const before = heldOf(read, 'scenarioPart', (row) => row.component.id === field['component'])
       if (operation === 'delete-component') unit.of(SCENARIO_WRITES).remove(before)
       else unit.of(SCENARIO_WRITES).change(before, scenarioRowOfComponent(before.slug, before.label, before.year, componentOf(field)))
       return
@@ -740,7 +735,7 @@ function planned(unit: UnitOfWork, books: CompanyBooks, { operation, input }: Pr
     case 'copy-scenario': {
       const rows = scenarioRows(books, field['scenario'])
       const slug = newScenarioSlug(books, rows[0]!.slug, field['slug'])
-      if (slug === rows[0]!.slug) throw new StepRefused('A copy takes a short name of its own.')
+      if (slug === rows[0]!.slug) throw new StepRefused(words.refusals.copyNeedsOwnName)
       const label = (field['label'] as string | null)?.trim() ?? scenarioWords.nameDialog.copyLabel(scenarioName(rows[0]!))
       copyScenario(unit.of(SCENARIO_WRITES), rows, slug, label)
       return
@@ -758,7 +753,7 @@ function planned(unit: UnitOfWork, books: CompanyBooks, { operation, input }: Pr
         return
       }
       if (plannedTripStep(unit, books, { operation, input, as: null }, idOf, anonymising, rates)) return
-      throw new StepRefused('There is no such operation.')
+      throw new StepRefused(words.refusals.noSuchOperation)
     }
   }
 }

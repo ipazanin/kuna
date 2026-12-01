@@ -34,6 +34,7 @@ import type { TripFile } from '../../domain/trips/tripReading'
 import type { AssistantOperation, ProposalStep } from '../../../../../../shared/app/assistantOperations'
 import { TEXT, dayOf, inputOf } from '../../../../../../shared/app/operationInput'
 import { StepRefused } from '../../../../../../shared/app/proposedWrites'
+import { words } from '../words'
 import type { StrictSchema } from '../../../../../../shared/ai/domain/strictSchema'
 import type { UnitOfWork } from '../../../../../../shared/storage/application/repository'
 import { storesItems } from '../../../../workbook/domain/rowItems'
@@ -252,9 +253,6 @@ const NAMES_A_PERSON: ReadonlySet<string> = new Set([
   'file-trip-rows',
 ])
 
-const ANONYMISING =
-  'A travel order names its traveller, an employee, so it stays on this device while Anonymise is on and the chat cannot change it. Ask the person to turn Anonymise off for this AI company, or to make the change on the Trips screen.'
-
 type Field = Readonly<Record<string, never>>
 
 /** The typed fields over the draft: a null field keeps what the draft holds. */
@@ -265,7 +263,7 @@ function typedOver<Draft extends object>(draft: Draft, field: Field): Draft {
 
 function fileOf(books: CompanyBooks, id: string): TripFile {
   const file = hrDooWorkbook(books.workbook).trips.find((candidate) => candidate.trip.id === id)
-  if (file === undefined) throw new StepRefused('That travel order is no longer in the file, or the file cannot read it.')
+  if (file === undefined) throw new StepRefused(words.refusals.noLongerInFile.travelOrder)
   return file
 }
 
@@ -276,28 +274,29 @@ function madeOrRefused<R>(made: { readonly made: R } | { readonly refused: strin
 
 function linkOf(field: Field): TripRowLink {
   const link = TRIP_ROW_LINKS.find((candidate) => candidate === String(field['link']))
-  if (link === undefined) throw new StepRefused('A link is advance or payout.')
+  if (link === undefined) throw new StepRefused(words.refusals.linkIsAdvanceOrPayout)
   return link
 }
 
 function splitRefusalText(refusal: TripSplitRefusal): string {
+  const said = words.refusals.split
   switch (refusal.kind) {
     case 'not-settled':
-      return 'The rows are filed once the trip is settled.'
+      return said.notSettled
     case 'nothing-linked':
-      return 'The trip links no row yet. Link its advance or payout row first.'
+      return said.nothingLinked
     case 'row-gone':
-      return `The ${refusal.link} row is no longer in the ledger.`
+      return said.rowGone(said.links[refusal.link])
     case 'no-category':
-      return `No category has the role tax-free:${refusal.payment}. Give one that role on Sorting, Categories, first.`
+      return said.noCategory(refusal.payment)
     case 'advance-differs':
-      return `The advance row pays ${amountText(refusal.row)}, and the order's advance is ${amountText(refusal.advance)}.`
+      return said.advanceDiffers(amountText(refusal.row), amountText(refusal.advance))
     case 'payout-differs':
-      return `The payout row pays ${amountText(refusal.row)}, and the settlement pays out ${amountText(refusal.payout)}.`
+      return said.payoutDiffers(amountText(refusal.row), amountText(refusal.payout))
     case 'no-category-for-return':
-      return 'The advance row has no category to keep what the traveller returns in. File it on Transactions first.'
+      return said.noCategoryForReturn
     case 'no-category-for-rest':
-      return `The ${refusal.link} row has no category to keep what it paid outside the travel order in. File it on Transactions first.`
+      return said.noCategoryForRest(said.links[refusal.link])
   }
 }
 
@@ -324,7 +323,7 @@ const BLANK_COST: TripCostDraft = { date: '', kind: '', description: '', amount:
 
 /** One trip step through the Trips screen's writes, or false for an operation that is not a trip's. */
 export function plannedTripStep(unit: UnitOfWork, books: CompanyBooks, { operation, input }: ProposalStep, idOf: (value: unknown) => string, anonymising: boolean, rates: RateBook): boolean {
-  if (anonymising && NAMES_A_PERSON.has(operation)) throw new StepRefused(ANONYMISING)
+  if (anonymising && NAMES_A_PERSON.has(operation)) throw new StepRefused(words.refusals.tripsStayOnDevice)
   // The chat checked the input against this operation's schema, so each field has the type the schema gives it.
   const field = input as Field
   const trips = () => hrDooWorkbook(books.workbook).trips.map((file) => file.trip)
@@ -357,8 +356,8 @@ export function plannedTripStep(unit: UnitOfWork, books: CompanyBooks, { operati
     case 'link-trip-row': {
       const { trip } = fileOf(books, idOf(field['trip']))
       const row = books.workbook.transactions.find((candidate) => candidate.id === idOf(field['row']))
-      if (row === undefined) throw new StepRefused('That ledger row is no longer in the books.')
-      if (row.rowId === null) throw new StepRefused('That ledger row has no id yet. Give the ledger rows their ids on Settings, Books file, first.')
+      if (row === undefined) throw new StepRefused(words.refusals.ledgerRowGone)
+      if (row.rowId === null) throw new StepRefused(words.refusals.ledgerRowWithoutId)
       const link = linkOf(field)
       const linked = link === 'advance' ? { ...trip, advanceRow: row.rowId, advanceItems: [] } : { ...trip, payoutRow: row.rowId, payoutItems: [] }
       const problem = tripRowProblem(linked, link, trips(), books.workbook)
@@ -369,15 +368,15 @@ export function plannedTripStep(unit: UnitOfWork, books: CompanyBooks, { operati
     case 'dismiss-trip-row': {
       const { trip } = fileOf(books, idOf(field['trip']))
       const row = books.workbook.transactions.find((candidate) => candidate.id === idOf(field['row']))
-      if (row === undefined) throw new StepRefused('That ledger row is no longer in the books.')
-      if (row.rowId === null) throw new StepRefused('That ledger row has no id yet. Give the ledger rows their ids on Settings, Books file, first.')
+      if (row === undefined) throw new StepRefused(words.refusals.ledgerRowGone)
+      if (row.rowId === null) throw new StepRefused(words.refusals.ledgerRowWithoutId)
       dismissTripRow(unit, books, trip, row)
       return true
     }
     case 'mark-trip-reported': {
       const { trip } = fileOf(books, idOf(field['trip']))
       const typed = String(field['reportedOn']).trim()
-      if (typed !== '' && trip.settledOn === null) throw new StepRefused('Only a settled travel order has a code 17 line to report.')
+      if (typed !== '' && trip.settledOn === null) throw new StepRefused(words.refusals.reportNeedsSettledOrder)
       markTripReported(unit, trip, typed === '' ? null : dayOf(typed))
       return true
     }
@@ -389,7 +388,7 @@ export function plannedTripStep(unit: UnitOfWork, books: CompanyBooks, { operati
     case 'file-trip-rows': {
       const file = fileOf(books, idOf(field['trip']))
       const settlement = tripSettlement(file, ruleValue, rates)
-      if (settlement.kind === 'waiting') throw new StepRefused(`The settlement still waits for ${settlement.gaps.join(', ')}, so its rows cannot be filed by it yet.`)
+      if (settlement.kind === 'waiting') throw new StepRefused(words.refusals.settlementWaits(settlement.gaps.join(', ')))
       const split = tripRowsSplit(file, settlement, books.workbook, books.workbook.categories, storesItems(books.records))
       if ('refused' in split) throw new StepRefused(splitRefusalText(split.refused))
       fileTripRows(unit, books, file.trip, split.rows, books.workbook.settings.reviewLabel)
@@ -406,7 +405,7 @@ export function plannedTripStep(unit: UnitOfWork, books: CompanyBooks, { operati
     case 'delete-trip-leg': {
       const file = hrDooWorkbook(books.workbook).trips.find((candidate) => candidate.legs.some((leg) => leg.id === idOf(field['leg'])))
       const before = file?.legs.find((leg) => leg.id === idOf(field['leg']))
-      if (file === undefined || before === undefined) throw new StepRefused('That leg is no longer in the file, or the file cannot read it.')
+      if (file === undefined || before === undefined) throw new StepRefused(words.refusals.noLongerInFile.leg)
       if (operation === 'delete-trip-leg') {
         removeTripLeg(unit, before)
         return true
@@ -427,7 +426,7 @@ export function plannedTripStep(unit: UnitOfWork, books: CompanyBooks, { operati
     case 'delete-trip-cost': {
       const file = hrDooWorkbook(books.workbook).trips.find((candidate) => candidate.costs.some((cost) => cost.id === idOf(field['cost'])))
       const before = file?.costs.find((cost) => cost.id === idOf(field['cost']))
-      if (file === undefined || before === undefined) throw new StepRefused('That cost is no longer in the file, or the file cannot read it.')
+      if (file === undefined || before === undefined) throw new StepRefused(words.refusals.noLongerInFile.cost)
       if (operation === 'delete-trip-cost') {
         removeTripCost(unit, before)
         return true

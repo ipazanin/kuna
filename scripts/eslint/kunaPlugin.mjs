@@ -674,6 +674,10 @@ export const kunaPlugin = {
       ["ThrowStatement > NewExpression[callee.name='Error'] > Literal.arguments", "ThrowStatement > NewExpression[callee.name='Error'] > TemplateLiteral.arguments"],
       "A refused write reaches the person as the error's message, so it reads from the module's domain words in the person's language, never from a sentence written here.",
     ),
+    'worded-step-refusals': refusedSyntax(
+      ["NewExpression[callee.name='StepRefused'] > Literal.arguments", "NewExpression[callee.name='StepRefused'] > TemplateLiteral.arguments"],
+      "A refused step reaches the chat as the refusal's message, so it reads from the pack's assistant words in the chat's language, never from a sentence written here.",
+    ),
     'device-storage': refusedSyntax(
       ["Identifier[name='localStorage']"],
       'A choice kept on this device goes through src/shared/device/deviceChoice.ts, which gives the default where a private window denies the storage.',
