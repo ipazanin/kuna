@@ -1,9 +1,9 @@
 import { decimalField, importKeysOf, importKeysText, namedInstrument, positiveDecimal, requiredDecimal } from './investmentFields'
 import type { InvestmentBookProblem } from './investmentBookProblem'
 import { INSTRUMENT_RECORDS, SPIN_OFF_RECORDS } from './investmentKinds'
+import { isCostShare } from './spinOff'
 import type { SpinOff } from './spinOff'
 import { words } from './words'
-import { DECIMAL_ONE, DECIMAL_ZERO } from '../../../../shared/money/decimal'
 import { withIdField } from '../../../../shared/storage/domain/recordCodec'
 import type { RecordCodec } from '../../../../shared/storage/domain/recordCodec'
 import { filledFields } from '../../../../shared/storage/domain/recordFields'
@@ -17,7 +17,7 @@ export function spinOffOf(fields: StoredFields, id: RecordId | null): SpinOff {
   const received = namedInstrument(fields, 'received')
   if (instrument === received) refuse<InvestmentBookProblem>({ kind: 'same-instruments' })
   const costShare = requiredDecimal(fields, 'cost_share')
-  if (costShare < DECIMAL_ZERO || costShare > DECIMAL_ONE) refuse<InvestmentBookProblem>({ kind: 'cost-share-outside', text: textOf(fields.cost_share) })
+  if (!isCostShare(costShare)) refuse<InvestmentBookProblem>({ kind: 'cost-share-outside', text: textOf(fields.cost_share) })
   return {
     id: ownId(id),
     instrument,

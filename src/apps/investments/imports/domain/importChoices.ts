@@ -3,6 +3,7 @@ import type { PeriodsChangeRefusal } from '../../../../shared/app/accountSource'
 import { NO_ANSWERS, workbookDryRun } from './importDryRun'
 import type { LookAlikeAnswer, SpinOffAnswer, WorkbookAnswers, WorkbookDryRun, WorkbookRows } from './importDryRun'
 import type { AccountQuestion, InstrumentQuestion, SpinOffQuestion, SplitQuestion, SplitRatio } from './importQuestions'
+import { isCostShare } from '../../workbook/domain/spinOff'
 import { costShareFromCloses, proposedCostShare } from './spinOffCostShare'
 import type { WorkbookRow } from './portfolioWorkbook'
 import type { RecordNotes } from './recordNotes'
@@ -18,7 +19,7 @@ import type { InvestmentBook } from '../../workbook/domain/investmentBook'
 import { INSTRUMENT_RECORDS, INVESTMENT_ACCOUNT_RECORDS } from '../../workbook/domain/investmentKinds'
 import { daysBetween, parseCivilDate, today } from '../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
-import { DECIMAL_ZERO, decimalOfText, decimalShown, roundedDecimal, scaledDecimal, timesDecimal, typedDecimal } from '../../../../shared/money/decimal'
+import { decimalOfText, decimalShown, roundedDecimal, scaledDecimal, timesDecimal, typedDecimal } from '../../../../shared/money/decimal'
 import type { Decimal } from '../../../../shared/money/decimal'
 import { recordIdOf } from '../../../../shared/storage/domain/recordId'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
@@ -403,7 +404,8 @@ function spinOffStep(
   const shownProposal = unclear === null && proposed !== null ? roundedDecimal(timesDecimal(proposed, PERCENT), SHOWN_PERCENT_PLACES) : null
   const costShare = typed ?? decimalShown(fromRow !== null ? timesDecimal(fromRow, PERCENT) : shownProposal)
   const percent = typed === null ? null : typedDecimal(typed)
-  const fraction = typed === null ? (unclear === null ? (fromRow ?? proposed) : null) : percent === null || percent <= DECIMAL_ZERO || percent > PERCENT ? null : scaledDecimal(percent, 1n, 100n)
+  const typedFraction = percent === null ? null : scaledDecimal(percent, 1n, 100n)
+  const fraction = typed === null ? (unclear === null ? (fromRow ?? proposed) : null) : typedFraction !== null && isCostShare(typedFraction) ? typedFraction : null
   const rowFault: SpinOffRowFault | null =
     question.from !== '' && named === null
       ? { kind: 'parent-not-found', from: question.from }

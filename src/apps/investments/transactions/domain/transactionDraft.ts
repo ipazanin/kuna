@@ -5,6 +5,7 @@ import type { RateBook } from '../../../../shared/money/rateBook'
 import type { CashMovementKind } from '../../workbook/domain/cashMovement'
 import type { IncomeKind } from '../../workbook/domain/income'
 import type { Instrument } from '../../workbook/domain/instrument'
+import { isCostShare } from '../../workbook/domain/spinOff'
 import type { InvestmentBook } from '../../workbook/domain/investmentBook'
 import { CASH_MOVEMENT_RECORDS, EXCHANGE_RECORDS, INCOME_RECORDS, PRICE_RECORDS, SPIN_OFF_RECORDS, SPLIT_RECORDS, TRADE_RECORDS, TRANSFER_RECORDS } from '../../workbook/domain/investmentKinds'
 import { parseCivilDate } from '../../../../shared/calendar/civilDate'
@@ -493,7 +494,8 @@ export function transactionDraft(texts: TransactionTexts, book: InvestmentBook, 
       else if (parent !== null && received !== null && received.currency !== parent.currency) fail('received', { kind: 'receivedCurrency', currency: parent.currency })
       const quantity = positiveDecimal(texts.quantity) ?? fail<Decimal>('quantity', 'units')
       const percent = typedDecimal(texts.costShare)
-      const costShare = percent === null || percent > PERCENT_DECIMAL ? fail<Decimal>('costShare', 'share') : scaledDecimal(percent, 1n, PERCENT)
+      const typedShare = percent === null ? null : scaledDecimal(percent, 1n, PERCENT)
+      const costShare = typedShare !== null && isCostShare(typedShare) ? typedShare : fail<Decimal>('costShare', 'share')
       if (parent === null || received === null || date === null || quantity === null || costShare === null) return { faults, record: null }
       return done({ kind: 'spin-off', record: { id: recordIdOf(SPIN_OFF_RECORDS, key), instrument: parent.id, received: received.id, date, quantity, costShare, importKeys: [], note } })
     }

@@ -177,6 +177,11 @@ describe('a spin-off whose row names its parent and its share of the cost', () =
     }
   })
 
+  it('imports a spin-off that moves all of the cost, whether the cell says 100 or 100%', () => {
+    const shares = [100, '100%'].map((costShare) => spinOffWith({ spinOffFrom: 'ABC', costShare }).dryRun.added.spinOffs.map((spinOff) => decimalText(spinOff.costShare)))
+    expect(shares).toEqual([['1'], ['1']])
+  })
+
   it('reads 1.2, 1 and 0.8% as they say, so the scale does not flip at 1', () => {
     const shares = [1.2, 1, '0.8%'].map((costShare) => spinOffWith({ spinOffFrom: 'ABC', costShare }).dryRun.added.spinOffs.map((spinOff) => decimalText(spinOff.costShare)))
     expect(shares).toEqual([['0.012'], ['0.01'], ['0.008']])

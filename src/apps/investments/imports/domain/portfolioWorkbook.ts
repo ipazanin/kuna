@@ -9,6 +9,7 @@ import { cellText } from '../../../../shared/text/cellText'
 import { factKey } from '../../../../shared/text/factKey'
 import { fold } from '../../../../shared/text/fold'
 import type { DividendFacts } from '../../workbook/domain/income'
+import { isCostShare } from '../../workbook/domain/spinOff'
 import type { InvestmentBookProblem } from '../../workbook/domain/investmentBookProblem'
 
 /** A cell as a spreadsheet file gives it: text, a number, a date as a serial number, or a flag. */
@@ -307,7 +308,7 @@ const HUNDRED = decimalOfText('100')!
 /**
  * A cost share as a fraction. A number from 1 up, and any number with a percent sign, is a percent. A number above 0
  * and below 1 with no sign could be a percent or the fraction a percent cell keeps, so it goes to the person as unclear.
- * The share is null for a blank cell, anything unreadable, and a share not above zero and below one.
+ * The share is null for a blank cell, anything unreadable, and anything that is not a cost share.
  */
 function costShareOf(cell: WorkbookCell | undefined): { readonly costShare: Decimal | null; readonly costShareUnclear: Decimal | null } {
   const written = typeof cell === 'number' ? String(cell) : cellText(cell).replace(',', '.')
@@ -320,7 +321,7 @@ function costShareOf(cell: WorkbookCell | undefined): { readonly costShare: Deci
     return { costShare: null, costShareUnclear: value }
   }
   const share = dividedDecimal(value, HUNDRED)
-  return { costShare: share > DECIMAL_ZERO && share < DECIMAL_ONE ? share : null, costShareUnclear: null }
+  return { costShare: isCostShare(share) ? share : null, costShareUnclear: null }
 }
 
 function dateOf(cell: WorkbookCell | undefined): CivilDate {

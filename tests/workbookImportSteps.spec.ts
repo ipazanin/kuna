@@ -142,6 +142,8 @@ describe('the steps with choices', () => {
     const key = first.spinOffs[0]!.question.key
     const typed = settle({ ...parented, spinOffs: { [key]: { ...parented.spinOffs[key]!, costShare: '2.5' } } })
     expect(typed.dryRun.added.spinOffs.map((spinOff) => decimalText(spinOff.costShare))).toEqual(['0.025'])
+    const whole = settle({ ...parented, spinOffs: { [key]: { ...parented.spinOffs[key]!, costShare: '100' } } })
+    expect(whole.dryRun.added.spinOffs.map((spinOff) => decimalText(spinOff.costShare))).toEqual(['1'])
     const over = settle({ ...parented, spinOffs: { [key]: { ...parented.spinOffs[key]!, costShare: '120' } } })
     expect(over.spinOffs[0]!.costShareFault).toBe('out-of-range')
     expect(outcomeAt(over, 16)).toBe('waiting: spin-off')
