@@ -6,6 +6,7 @@ import { dayAndTime } from '../../calendar/dateFormat'
 import { listedSteps } from '../application/syncRun'
 import type { SyncRun } from '../application/syncRun'
 import SyncStepRow from './SyncStepRow.vue'
+import { syncButtonLabel } from './syncButtonLabel'
 import { words } from './words'
 
 /** The steps of the last sync, each with its line, and Undo or a link where the step left one. A run over several apps names each app over its steps. */
@@ -38,7 +39,7 @@ const when = computed(() => {
       </section>
     </div>
     <div v-if="!running" class="flex justify-end">
-      <UButton :label="words.steps.again" icon="i-lucide-refresh-cw" color="neutral" variant="outline" size="sm" data-testid="sync-again" @click="emit('sync')" />
+      <UButton :label="syncButtonLabel(run)" icon="i-lucide-refresh-cw" color="neutral" variant="outline" size="sm" data-testid="sync-again" @click="emit('sync')" />
     </div>
   </div>
 </template>
