@@ -6,11 +6,11 @@
  *   npm run check:figures -- --fake <drive, browser, browser-donations, one-employee or five-employees> [--today yyyy-mm-dd]
  *   npm run check:figures -- --workbook <path to an xlsx export or a Kuna file> [--rates <path to a Kuna exchange rates file>] [--today yyyy-mm-dd]
  *   npm run check:figures -- --loans <path to a Kuna Loans file> [--today yyyy-mm-dd]
- *   npm run check:figures -- --fake-loans <sample, house-and-car, equal-principal, lending, co-owned or four-loans> [--today yyyy-mm-dd]
+ *   npm run check:figures -- --fake-loans <a set of fakeLoans.ts> [--today yyyy-mm-dd]
  *   npm run check:figures -- --investments <path to a Kuna Investments file> [--investments-prices <path to its prices file>] [--today yyyy-mm-dd]
  *   npm run check:figures -- --fake-investments sample [--today yyyy-mm-dd]
  *   npm run check:figures -- --assets <path to a Kuna Assets file> [--house-index <path to a saved answer of the DZS>] [--today yyyy-mm-dd]
- *   npm run check:figures -- --fake-assets <sample, house-and-car, loan-gone or co-owned> [--today yyyy-mm-dd]
+ *   npm run check:figures -- --fake-assets <a set of fakeAssets.ts> [--today yyyy-mm-dd]
  *   npm run check:figures -- --spending <path to a Kuna Spending file> [--rates <path to a Kuna exchange rates file>] [--today yyyy-mm-dd]
  *   npm run check:figures -- --fake-spending <sample, foreign, over, statements, cash, receipts, company, broker, assets, years or people> [--today yyyy-mm-dd]
  *
@@ -138,7 +138,7 @@ import { debtFreeOn, estimateFrom, interestAfter, interestInYear, outgoingByMont
 import { owedOnDay } from '../src/apps/loans/overview/domain/owedTotals.ts'
 import { bankLoansOf, loanTargetsOf } from '../src/apps/loans/facts.ts'
 import { loansNetWorthParts } from '../src/apps/loans/home/domain/loansNetWorthParts.ts'
-import { fakeLoansDocument } from '../src/apps/loans/workbook/infrastructure/fake/fakeLoans.ts'
+import { FAKE_LOANS_SETS, fakeLoansDocument } from '../src/apps/loans/workbook/infrastructure/fake/fakeLoans.ts'
 import { LOANS_APP } from '../src/apps/loans/workbook/domain/loansApp.ts'
 import { LOANS_DOCUMENT } from '../src/apps/loans/workbook/infrastructure/loansDocument.ts'
 import { en as loansBookWords } from '../src/apps/loans/workbook/application/words.ts'
@@ -182,7 +182,7 @@ import { FAKE_HOUSE_INDEX_ANSWER } from '../src/apps/assets/houseIndex/infrastru
 import { assetLoansOf } from '../src/apps/assets/loans/application/assetLoans.ts'
 import { assetsOnDay, assetsTotal } from '../src/apps/assets/values/domain/assetsOnDay.ts'
 import { ASSETS_DOCUMENT } from '../src/apps/assets/workbook/infrastructure/assetsDocument.ts'
-import { fakeAssetsDocument } from '../src/apps/assets/workbook/infrastructure/fake/fakeAssets.ts'
+import { FAKE_ASSETS_SETS, fakeAssetsDocument } from '../src/apps/assets/workbook/infrastructure/fake/fakeAssets.ts'
 import { assetTargetsOf } from '../src/apps/assets/asset/application/publishedAssets.ts'
 import { assetRowsFrom } from '../src/apps/assets/rows/application/linkedRows.ts'
 import { paidFromAccounts, yearlyNet } from '../src/apps/assets/rows/domain/assetMoney.ts'
@@ -276,14 +276,14 @@ if (
   (options.rates !== undefined && options.spending === undefined) ||
   (!companyAsked && !loansAsked && !investmentsAsked && !assetsAsked && !spendingAsked) ||
   (options.fake !== undefined && !knownFake) ||
-  (options['fake-loans'] !== undefined && !['sample', 'house-and-car', 'equal-principal', 'lending', 'co-owned', 'four-loans'].includes(options['fake-loans'])) ||
+  (options['fake-loans'] !== undefined && !FAKE_LOANS_SETS.includes(options['fake-loans'])) ||
   (options['fake-investments'] !== undefined && options['fake-investments'] !== 'sample') ||
-  (options['fake-assets'] !== undefined && !['sample', 'house-and-car', 'loan-gone', 'co-owned'].includes(options['fake-assets'])) ||
+  (options['fake-assets'] !== undefined && !FAKE_ASSETS_SETS.includes(options['fake-assets'])) ||
   (options['fake-spending'] !== undefined && !['sample', 'foreign', 'over', 'statements', 'cash', 'receipts', 'company', 'broker', 'assets', 'years', 'people'].includes(options['fake-spending'])) ||
   today === null
 ) {
   console.error(
-    'Usage: npm run check:figures -- [--fake <drive, browser, browser-donations, one-employee or five-employees> | --workbook <path to .xlsx or .json>] [--loans <path to .json> | --fake-loans <sample, house-and-car, equal-principal, lending, co-owned or four-loans>] [--investments <path to .json> [--investments-prices <path to .json>] | --fake-investments sample] [--assets <path to .json> [--house-index <path to .json>] | --fake-assets <sample, house-and-car, loan-gone or co-owned>] [--spending <path to .json> [--rates <path to kuna-rates.json>] | --fake-spending <sample, foreign, over, statements, cash, receipts, company, broker, assets, years or people>] [--today yyyy-mm-dd]',
+    `Usage: npm run check:figures -- [--fake <drive, browser, browser-donations, one-employee or five-employees> | --workbook <path to .xlsx or .json>] [--loans <path to .json> | --fake-loans <${FAKE_LOANS_SETS.join(', ')}>] [--investments <path to .json> [--investments-prices <path to .json>] | --fake-investments sample] [--assets <path to .json> [--house-index <path to .json>] | --fake-assets <${FAKE_ASSETS_SETS.join(', ')}>] [--spending <path to .json> [--rates <path to kuna-rates.json>] | --fake-spending <sample, foreign, over, statements, cash, receipts, company, broker, assets, years or people>] [--today yyyy-mm-dd]`,
   )
   process.exit(2)
 }

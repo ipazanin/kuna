@@ -26,8 +26,8 @@ import { fakeStaffOf } from '../../src/apps/company/packs/hr-doo/infrastructure/
 import { en as scenariosEnglish } from '../../src/apps/company/packs/hr-doo/domain/scenarios/words.ts'
 import { OPEN_ITEMS, RULES } from '../../src/apps/company/packs/hr-doo/ruleset/ruleset.ts'
 import { CROATIAN_TERM_LABELS } from '../../src/apps/company/packs/hr-doo/ruleset/presentation/termLabels.ts'
-import { fakeLoansDocument } from '../../src/apps/loans/workbook/infrastructure/fake/fakeLoans.ts'
-import { fakeAssetsDocument } from '../../src/apps/assets/workbook/infrastructure/fake/fakeAssets.ts'
+import { FAKE_LOANS_SETS, fakeLoansDocument } from '../../src/apps/loans/workbook/infrastructure/fake/fakeLoans.ts'
+import { FAKE_ASSETS_SETS, fakeAssetsDocument } from '../../src/apps/assets/workbook/infrastructure/fake/fakeAssets.ts'
 import { starterCategories } from '../../src/apps/spending/categories/domain/starterCategories.ts'
 import { sampleManyShopsRows, sampleMissingAccountsRows, sampleRevolutRows } from '../../src/apps/spending/statements/infrastructure/fake/sampleRevolutFiles.ts'
 import { FAKE_SPENDING_SETS, fakeBeforeItemsDocument, fakeSpendingDocument } from '../../src/apps/spending/workbook/infrastructure/fake/fakeSpending.ts'
@@ -165,9 +165,9 @@ const FAKE_DOCUMENTS = [
   fakeWorkbookDocument(FAKE_SAVED_AT, 'browser'),
   GIVING_DOCUMENT,
   ...['one-employee', 'five-employees'].map((variant) => fakeWorkbookDocument(FAKE_SAVED_AT, 'drive', fakeStaffOf(variant))),
-  ...['sample', 'one-loan', 'house-and-car', 'equal-principal', 'co-owned', 'four-loans'].map((set) => fakeLoansDocument(FAKE_SAVED_AT, set)),
+  ...FAKE_LOANS_SETS.map((set) => fakeLoansDocument(FAKE_SAVED_AT, set)),
   ...['sample', 'cash-below-zero'].map((variant) => fakeInvestmentsDocument(FAKE_SAVED_AT, variant)),
-  ...['sample', 'house-and-car', 'loan-gone', 'co-owned'].map((set) => fakeAssetsDocument(FAKE_SAVED_AT, set)),
+  ...FAKE_ASSETS_SETS.map((set) => fakeAssetsDocument(FAKE_SAVED_AT, set)),
   ...FAKE_SPENDING_SETS.map((set) => fakeSpendingDocument(FAKE_SAVED_AT, set, SAMPLE_DAY)),
   fakeBeforeItemsDocument(FAKE_SAVED_AT, SAMPLE_DAY),
 ]

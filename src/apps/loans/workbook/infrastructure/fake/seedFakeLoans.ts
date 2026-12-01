@@ -6,7 +6,7 @@ import { keepChosenCopy } from '../../../../../shared/storage/infrastructure/cho
 import { saveWorkbookChoice } from '../../../../../shared/storage/infrastructure/workbookChoice'
 import { LOANS_APP } from '../../domain/loansApp'
 import { emptyLoansDocument } from '../loansDocument'
-import { fakeLoansDocument, fakeTwinNamedLoansDocument } from './fakeLoans'
+import { FAKE_LOANS_SETS, fakeLoansDocument, fakeTwinNamedLoansDocument } from './fakeLoans'
 import type { FakeLoansSet } from './fakeLoans'
 
 /**
@@ -17,10 +17,8 @@ const FAKE_LOANS_ID = 'FAKE-WORKBOOK-ONLY-DO-NOT-SHIP-LOANS'
 
 const DAY = 86_400_000
 
-const SETS: readonly FakeLoansSet[] = ['sample', 'one-loan', 'house-and-car', 'equal-principal', 'lending', 'co-owned', 'four-loans']
-
 function isSet(variant: string | null): variant is FakeLoansSet {
-  return (SETS as readonly (string | null)[]).includes(variant)
+  return (FAKE_LOANS_SETS as readonly (string | null)[]).includes(variant)
 }
 
 /**

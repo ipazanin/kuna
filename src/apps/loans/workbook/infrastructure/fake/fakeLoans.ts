@@ -322,7 +322,9 @@ const DORA_MOVEMENTS: readonly Movement[] = movementsOf(FROM_DORA, 61, [
  * `co-owned` is `one-loan` with the home loan taken out with someone else, half of it yours from its drawdown.
  * `four-loans` holds the home, car, flat and renovation loans and nothing else, so the Overview stacks a fourth band.
  */
-export type FakeLoansSet = 'sample' | 'one-loan' | 'house-and-car' | 'equal-principal' | 'lending' | 'co-owned' | 'four-loans'
+export const FAKE_LOANS_SETS = ['sample', 'one-loan', 'house-and-car', 'equal-principal', 'lending', 'co-owned', 'four-loans'] as const
+
+export type FakeLoansSet = (typeof FAKE_LOANS_SETS)[number]
 
 /** The Loans file of the set, which the fake build keeps on the fake Drive. Every figure in it is made up, and its scenarios and offers are never counted as loans. */
 export function fakeLoansDocument(savedAt: string, set: FakeLoansSet = 'sample'): WorkbookDocument {

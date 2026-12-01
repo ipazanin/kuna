@@ -112,7 +112,9 @@ function stored<R>(kind: RecordKind<R>, records: readonly R[]): WorkbookDocument
  * the sample with the flat naming a loan no fake Loans file holds, and `co-owned` the flat at a half from the day it was
  * bought and all yours from 1 March 2026, a flat on the coast still at a half and linked to the fake Home loan, and the car all yours.
  */
-export type FakeAssetsSet = 'sample' | 'house-and-car' | 'loan-gone' | 'co-owned'
+export const FAKE_ASSETS_SETS = ['sample', 'house-and-car', 'loan-gone', 'co-owned'] as const
+
+export type FakeAssetsSet = (typeof FAKE_ASSETS_SETS)[number]
 
 export function fakeAssetsDocument(savedAt: string, set: FakeAssetsSet = 'sample'): WorkbookDocument {
   if (set === 'co-owned') {
