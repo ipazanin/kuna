@@ -39,6 +39,7 @@ describe('what a request costs', () => {
       runTool: async () => ({ text: '', parts: [], isError: false }),
       effort: 'low',
       rounds: 2,
+      outOfRounds: 'No more lookups.',
     })
     // Two requests of 60,000 at $0.10 a million, under the step each, not 120,000 at five times.
     expect(end.usage?.dollars).toBeCloseTo(0.012)
@@ -96,6 +97,7 @@ describe('the loop with a tool result that carries a photo', () => {
       runTool: async () => ({ text: 'Paid from HR1723600001101234565.', parts: [photo], isError: false }),
       effort: 'low',
       rounds: 2,
+      outOfRounds: 'No more lookups.',
     })
     expect(end.kind).toBe('answer')
     expect(sent[1]).toEqual({ role: 'tool-results', results: [{ callId: 'a', text: expect.not.stringContaining('HR1723600001101234565') as unknown, parts: [photo], isError: false }] })

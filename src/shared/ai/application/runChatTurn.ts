@@ -15,8 +15,16 @@ import type { ModelPort, ModelRequest, ModelTurn } from './modelPort'
 import { runModelLoop } from './runModelLoop'
 import type { LoopEnd } from './runModelLoop'
 
-/** The most lookups one message may take. */
-const MOST_ROUNDS = 8
+/**
+ * The most rounds of lookups one message may take, and the hard ceiling on what a looping model can cost. Setting up an app takes about
+ * 15 rounds when each call is its own round: its guide, the page of the make-file operation and of four more it uses, a read of the
+ * accounts and categories that exist, a match of the rows, about four reads of an attached statement and the card itself. A refused
+ * card adds a page and a second card. Calls made together share a round, so this leaves room.
+ */
+const MOST_ROUNDS = 20
+
+/** What the model reads in place of a lookup once the rounds are used. */
+const OUT_OF_ROUNDS = 'Lookup limit reached, so this was not run. Answer now from what you found: say what you found, what is left to look up, and offer to go on if the person says so. Call no tool.'
 
 /**
  * An app the person uses that is still new: it has no file on this device, or its file has a set-up line left that only an empty file shows.
@@ -200,5 +208,6 @@ export function runChatTurn(turn: ChatTurn): Promise<LoopEnd> {
     signal: turn.signal,
     onDelta: turn.onDelta,
     rounds: MOST_ROUNDS,
+    outOfRounds: OUT_OF_ROUNDS,
   })
 }

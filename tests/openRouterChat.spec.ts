@@ -300,6 +300,7 @@ describe('the Chat Completions reply', () => {
       runTool: async () => ({ text: 'A rule.', parts: [], isError: false }),
       effort: 'low',
       rounds: 6,
+      outOfRounds: 'No more lookups.',
     })
     expect(result).toMatchObject({ kind: 'answer', usage: { dollars: 0.0123 + 0.0077 } })
   })
@@ -319,6 +320,7 @@ describe('the Chat Completions reply', () => {
       runTool: () => Promise.reject(new Error('no tool here')),
       effort: 'low',
       rounds: 1,
+      outOfRounds: 'No more lookups.',
     })
     expect(end).toEqual({ kind: 'cut-off', reason: '', usage: null })
   })
@@ -419,6 +421,7 @@ describe('a model loop over the OpenRouter adapter', () => {
       runTool: async () => ({ text: 'Rule pdv-25: the standard rate is 25 percent.', parts: [], isError: false }),
       effort: 'medium',
       rounds: 6,
+      outOfRounds: 'No more lookups.',
     })
   }
 

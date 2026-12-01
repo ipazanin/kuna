@@ -194,7 +194,7 @@ export const en = {
   result: {
     refused: (reason: string) => `The model declined this request: ${reason}`,
     declined: 'The model declined this request.',
-    timedOut: 'The provider did not answer within five minutes.',
+    timedOut: 'The provider did not answer within ten minutes.',
     cutOff: 'The answer was cut off. Try again, or pick a larger model.',
     holdsSecret: 'This request holds a key or a token, so Kuna did not send it.',
     failed: (reason: string) => `The assistant could not answer: ${reason}`,
@@ -407,7 +407,7 @@ export const hr: Translation<typeof en> = {
   result: {
     refused: (reason) => `Model je odbio ovaj zahtjev: ${reason}`,
     declined: 'Model je odbio ovaj zahtjev.',
-    timedOut: 'Pružatelj nije odgovorio u roku od pet minuta.',
+    timedOut: 'Pružatelj nije odgovorio u roku od deset minuta.',
     cutOff: 'Odgovor je prekinut. Pokušajte ponovno ili odaberite veći model.',
     holdsSecret: 'Ovaj zahtjev sadrži ključ ili token, pa ga Kuna nije poslala.',
     failed: (reason) => `Asistent nije mogao odgovoriti: ${reason}`,

@@ -49,6 +49,7 @@ function loopOver(model: ModelPort, parts: readonly AiPart[], change: Partial<Mo
     runTool: lookup,
     effort: 'low',
     rounds: ROUNDS,
+    outOfRounds: 'No more lookups.',
     ...change,
   })
 }
@@ -186,9 +187,17 @@ describe('the tool rounds of a loop', () => {
     expect(JSON.stringify(end.kind === 'answer' && end.turns)).not.toContain('/9j/4AAQ')
   })
 
-  it(`stops after ${ROUNDS} rounds of lookups`, async () => {
-    const model = modelOf(Array.from({ length: ROUNDS + 1 }, () => calls('hr.vat.rates')))
-    expect(await loopOver(model, [ROW])).toMatchObject({ kind: 'failed', reason: `more than ${ROUNDS} rounds of lookups` })
-    expect(model.sent).toHaveLength(ROUNDS + 1)
+  it(`answers from what it found when ${ROUNDS} rounds of lookups are used, the unrun calls told so, and adds every request to the usage`, async () => {
+    const model = modelOf([...Array.from({ length: ROUNDS + 1 }, () => calls('hr.vat.rates')), answer('Found one rule. Say go on for the rest.')])
+    const end = await loopOver(model, [ROW])
+    expect(end).toMatchObject({ kind: 'answer', text: 'Found one rule. Say go on for the rest.', usage: { inputTokens: (ROUNDS + 2) * 1000, outputTokens: (ROUNDS + 2) * 200 } })
+    expect(model.sent).toHaveLength(ROUNDS + 2)
+    expect(model.sent.at(-1)!.turns.at(-1)).toEqual({ role: 'tool-results', results: [{ callId: 'call-0', text: 'No more lookups.', parts: [], isError: true }] })
+  })
+
+  it('fails when the model asks for a lookup after being told the rounds are used', async () => {
+    const model = modelOf(Array.from({ length: ROUNDS + 2 }, () => calls('hr.vat.rates')))
+    expect(await loopOver(model, [ROW])).toMatchObject({ kind: 'failed', reason: `more than ${ROUNDS} rounds of lookups`, usage: { inputTokens: (ROUNDS + 2) * 1000 } })
+    expect(model.sent).toHaveLength(ROUNDS + 2)
   })
 })

@@ -19,6 +19,8 @@ export interface ModelLoop {
   readonly onDelta?: ((text: string) => void) | undefined
   /** The most tool rounds it may take. */
   readonly rounds: number
+  /** What the model reads in place of the tool results once those rounds are used, so it ends with an answer from what it found. */
+  readonly outOfRounds: string
 }
 
 /** How a loop ended: the model's answer with every turn to keep, its photos and PDF pages left out, or a reply or a failure that gave no answer. */
@@ -39,7 +41,8 @@ export async function runModelLoop(loop: ModelLoop): Promise<LoopEnd> {
   }
   const usageSoFar = (): AiUsage | null => (spentNothing(used) ? null : usageOf(model.model, used, listDollars))
 
-  for (let round = 0; round <= loop.rounds; round += 1) {
+  // One request past the rounds lets the model answer from what it found. Another tool call then ends the loop.
+  for (let round = 0; round <= loop.rounds + 1; round += 1) {
     // A person may stop a run while a tool waits for their answer, and then nothing more may go.
     if (loop.signal?.aborted === true) {
       return { kind: 'failed', reason: loop.signal.reason instanceof Error ? loop.signal.reason.message : '', usage: usageSoFar() }
@@ -67,13 +70,16 @@ export async function runModelLoop(loop: ModelLoop): Promise<LoopEnd> {
       case 'answer':
         return { kind: 'answer', text: reply.text, turns: [...turns.map(withoutWholeParts), { role: 'assistant', calls: [], raw: reply.raw }], usage }
       case 'tool-calls': {
-        if (round === loop.rounds) break
-        const results = await Promise.all(
-          reply.calls.map(async (call) => {
-            const answer = await loop.runTool(call)
-            return { callId: call.id, text: maskIdentifiers(answer.text, 'books'), parts: answer.parts, isError: answer.isError }
-          }),
-        )
+        if (round > loop.rounds) break
+        const results =
+          round === loop.rounds
+            ? reply.calls.map((call) => ({ callId: call.id, text: loop.outOfRounds, parts: [], isError: true }))
+            : await Promise.all(
+                reply.calls.map(async (call) => {
+                  const answer = await loop.runTool(call)
+                  return { callId: call.id, text: maskIdentifiers(answer.text, 'books'), parts: answer.parts, isError: answer.isError }
+                }),
+              )
         turns.push({ role: 'assistant', calls: reply.calls, raw: reply.raw }, { role: 'tool-results', results })
       }
     }

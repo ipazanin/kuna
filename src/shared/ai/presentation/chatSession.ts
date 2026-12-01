@@ -103,8 +103,8 @@ interface Spent {
   any: boolean
 }
 
-/** How long one message may take, its rounds together, which also ends a stream that stalls. */
-const MOST_RUN_MILLISECONDS = 5 * 60_000
+/** How long one message may take, its rounds together, which also ends a stream that stalls. A message takes up to 20 rounds of a few seconds each, and the closing answer. */
+const MOST_RUN_MILLISECONDS = 10 * 60_000
 /** The most messages the chat sends by itself, one after each card accepted that another card follows, before it waits for the person to write. */
 const MOST_GOING_ON = 10
 

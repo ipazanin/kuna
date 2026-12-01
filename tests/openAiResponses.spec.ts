@@ -270,6 +270,7 @@ describe('a model loop over the Responses adapter', () => {
       runTool: async () => ({ text: 'Rule pdv-25.', parts: [], isError: false }),
       effort: 'medium',
       rounds: 6,
+      outOfRounds: 'No more lookups.',
     })
 
   it('replays every item of the last reply, encrypted reasoning first, then the tool output, with nothing kept at OpenAI', async () => {

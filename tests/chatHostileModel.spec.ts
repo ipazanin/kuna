@@ -545,7 +545,7 @@ describe('a hostile model and the attached files', () => {
   it('reads every fixture as data, sends a photo or a PDF whole under its id, and never a file name or a sheet, an XML or a CSV', async () => {
     const files = [...(await fixtureAttachments()), PHOTO]
     const bodies: string[] = []
-    // A message takes at most eight rounds, so the files go seven to a message.
+    // The files go seven to a message.
     for (let start = 0; start < files.length; start += 7) {
       const model = {
         ...hijackedModel(files.slice(start, start + 7).map((file) => call('read_attachment', { attachment: file.id, pages: file.pages > 20 ? '1-20' : null, sheet: null, rows: null }))),

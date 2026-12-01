@@ -442,6 +442,7 @@ describe('a model loop over the Anthropic adapter', () => {
       runTool: async () => ({ text: 'Rule pdv-25: the standard rate is 25 percent.', parts: [], isError: false }),
       effort: 'medium',
       rounds: 6,
+      outOfRounds: 'No more lookups.',
     })
   }
 
