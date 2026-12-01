@@ -4,7 +4,14 @@ import { dirname, join } from 'node:path'
 
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { realBooksPath, realSyncDefine } from '../scripts/devRealBooks'
+import { REAL_BOOKS_APPS, realBooksPath, realSyncDefine } from '../scripts/devRealBooks'
+import { APP_ORDER } from '../src/shell/routing/appRegistry'
+
+describe('the apps npm run dev:real serves', () => {
+  it('are every app the registry orders, so a new app is never left out', () => {
+    expect([...REAL_BOOKS_APPS].sort()).toEqual([...APP_ORDER].sort())
+  })
+})
 
 describe('KUNA_REAL_SYNC on npm run dev:real', () => {
   it('adds nothing to the env while the variable is unset or empty', () => {

@@ -4,7 +4,7 @@ import { join, relative, resolve } from 'node:path'
 import type { Logger, Plugin } from 'vite'
 
 /** The apps whose books the real books folder holds, by app id. */
-const REAL_BOOKS_APPS: readonly string[] = ['company', 'loans', 'investments', 'assets', 'spending']
+export const REAL_BOOKS_APPS: readonly string[] = ['company', 'loans', 'investments', 'assets', 'spending']
 
 /**
  * The files the dev server serves from the real books folder, each with the app folder the Drive keeps it in: an app's book and
