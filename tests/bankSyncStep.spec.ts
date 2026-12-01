@@ -53,6 +53,7 @@ function openedWithOtpFetchedAt(fetchedAt: number): void {
 afterEach(() => {
   vi.useRealTimers()
   vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
   fetchAndImport.mockClear()
   store.state.workbook = null
 })
@@ -77,6 +78,23 @@ describe('the bank step across devices', () => {
     openedWithOtpFetchedAt(NOW - HOUR)
     await BANK_SYNC_STEP.run(() => undefined, '', 'now')
     expect(fetchAndImport).toHaveBeenCalledWith(true)
+  })
+
+  it('asks the banks inside six hours as a person on the fake build that dev:real makes with KUNA_REAL_BANK_NOW', async () => {
+    stubStorage()
+    vi.stubEnv('VITE_FAKE_WORKBOOK', 'true')
+    vi.stubEnv('VITE_REAL_BANK_NOW', 'true')
+    openedWithOtpFetchedAt(NOW - HOUR)
+    await BANK_SYNC_STEP.run(() => undefined, '', 'due')
+    expect(fetchAndImport).toHaveBeenCalledWith(true)
+  })
+
+  it('keeps holding when the bank-now flag is set outside the fake build', async () => {
+    stubStorage()
+    vi.stubEnv('VITE_REAL_BANK_NOW', 'true')
+    openedWithOtpFetchedAt(NOW - HOUR)
+    await BANK_SYNC_STEP.run(() => undefined, '', 'due')
+    expect(fetchAndImport).not.toHaveBeenCalled()
   })
 
   it('keeps saying what the last fetch on this device left, so a failure is not hidden for six hours', async () => {

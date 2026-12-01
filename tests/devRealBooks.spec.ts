@@ -29,6 +29,22 @@ describe('KUNA_REAL_SYNC on npm run dev:real', () => {
   it('refuses a name that is no app with books, such as the rates file', () => {
     expect(() => realSyncDefine('rates')).toThrow('KUNA_REAL_SYNC names no app: rates.')
   })
+
+  it('lets the bank step ask at once only when KUNA_REAL_BANK_NOW is true', () => {
+    expect(realSyncDefine('spending', 'true')).toEqual({
+      'import.meta.env.VITE_FAKE_WORKBOOK': '"true"',
+      'import.meta.env.VITE_REAL_SYNC': '"spending"',
+      'import.meta.env.VITE_REAL_BANK_NOW': '"true"',
+    })
+    expect(realSyncDefine('spending', '')).toEqual(realSyncDefine('spending'))
+    expect(realSyncDefine(undefined, '')).toEqual({})
+  })
+
+  it('refuses KUNA_REAL_BANK_NOW without an app on the fake Drive, and a value other than true', () => {
+    expect(() => realSyncDefine(undefined, 'true')).toThrow('KUNA_REAL_BANK_NOW needs KUNA_REAL_SYNC to name an app.')
+    expect(() => realSyncDefine('', 'true')).toThrow('KUNA_REAL_BANK_NOW needs KUNA_REAL_SYNC to name an app.')
+    expect(() => realSyncDefine('spending', '1')).toThrow('KUNA_REAL_BANK_NOW is 1.')
+  })
 })
 
 describe('where npm run dev:real finds a real books file', () => {

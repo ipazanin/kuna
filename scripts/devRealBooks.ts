@@ -51,25 +51,36 @@ async function logRealBooks(folder: string, logger: Logger): Promise<void> {
 /**
  * What `npm run dev:real` adds to the page's env when KUNA_REAL_SYNC names an app: the fake build's Drive, Google, banks and
  * mail, so a sync runs and its steps show without reaching Google, and the app whose real books go on that fake Drive.
+ * KUNA_REAL_BANK_NOW=true then lets the bank step ask the banks at once instead of holding for six hours. It needs an app named,
+ * since only the fake build reads it.
  */
-export function realSyncDefine(app: string | undefined): Record<string, string> {
-  if (app === undefined || app === '') return {}
+export function realSyncDefine(app: string | undefined, bankNow?: string): Record<string, string> {
+  if (bankNow !== undefined && bankNow !== '' && bankNow !== 'true') throw new Error(`KUNA_REAL_BANK_NOW is ${bankNow}. Use true, or leave it unset.`)
+  const asksBanksNow = bankNow === 'true'
+  if (app === undefined || app === '') {
+    if (asksBanksNow) throw new Error('KUNA_REAL_BANK_NOW needs KUNA_REAL_SYNC to name an app.')
+    return {}
+  }
   if (!REAL_BOOKS_APPS.includes(app)) throw new Error(`KUNA_REAL_SYNC names no app: ${app}. Use one of ${REAL_BOOKS_APPS.join(', ')}.`)
-  return { 'import.meta.env.VITE_FAKE_WORKBOOK': JSON.stringify('true'), 'import.meta.env.VITE_REAL_SYNC': JSON.stringify(app) }
+  return {
+    'import.meta.env.VITE_FAKE_WORKBOOK': JSON.stringify('true'),
+    'import.meta.env.VITE_REAL_SYNC': JSON.stringify(app),
+    ...(asksBanksNow ? { 'import.meta.env.VITE_REAL_BANK_NOW': JSON.stringify('true') } : {}),
+  }
 }
 
 /**
  * Serves a copy of real books to `npm run dev:real` at `/kuna/__real-books/<file>`, from the folder KUNA_REAL_BOOKS_DIR names,
  * and names at startup which files it found there. It answers GET for the known file names only, and never writes. The folder
  * is a scratch copy, never the Drive folder itself. Without the variable every request gets 404, so the apps start on their
- * first run. KUNA_REAL_SYNC adds `realSyncDefine` in that mode only.
+ * first run. KUNA_REAL_SYNC and KUNA_REAL_BANK_NOW add `realSyncDefine` in that mode only.
  */
 export function devRealBooks(): Plugin {
   return {
     name: 'kuna:dev-real-books',
     apply: 'serve',
     config(_, { mode }) {
-      return mode === 'real' ? { define: realSyncDefine(process.env.KUNA_REAL_SYNC) } : {}
+      return mode === 'real' ? { define: realSyncDefine(process.env.KUNA_REAL_SYNC, process.env.KUNA_REAL_BANK_NOW) } : {}
     },
     configureServer(server) {
       const variable = process.env.KUNA_REAL_BOOKS_DIR

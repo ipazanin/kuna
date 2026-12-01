@@ -19,4 +19,6 @@ interface ImportMetaEnv {
   readonly VITE_REAL_BOOKS?: 'true'
   /** The app whose real books `npm run dev:real` puts on the fake build's Drive, set by KUNA_REAL_SYNC alongside VITE_FAKE_WORKBOOK. */
   readonly VITE_REAL_SYNC?: string
+  /** Set by KUNA_REAL_BANK_NOW=true on `npm run dev:real` beside VITE_REAL_SYNC, so the bank step asks the banks at once instead of holding. */
+  readonly VITE_REAL_BANK_NOW?: 'true'
 }

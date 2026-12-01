@@ -2179,10 +2179,13 @@ it at a scratch copy, never at the Drive folder. A file the folder lacks leaves 
 `KUNA_REAL_SYNC=spending`, or another app's id, puts that app's books on the fake build's Drive instead,
 so the sync control runs and lists its steps. The whole page then uses the fake build's Google, Drive,
 banks and mail, as `npm run dev:fake` does, so a sync reaches nothing outside the page and its bank
-step answers with the fake banks' accounts. The rates still start from `kuna-rates.json`:
+step answers with the fake banks' accounts. The bank step holds for six hours after a fetch, so
+`KUNA_REAL_BANK_NOW=true` beside `KUNA_REAL_SYNC` lets it ask at once on every sync. Without an app
+named by `KUNA_REAL_SYNC` it is refused, and a production build never reads it. The rates still start
+from `kuna-rates.json`:
 
 ```sh
-KUNA_REAL_BOOKS_DIR=/scratch/copy KUNA_REAL_SYNC=spending npm run dev:real -- --port 4420
+KUNA_REAL_BOOKS_DIR=/scratch/copy KUNA_REAL_SYNC=spending KUNA_REAL_BANK_NOW=true npm run dev:real -- --port 4420
 ```
 
 The DZS refuses the house price index to a page on localhost, so the dev server asks for it under `/dzs`
