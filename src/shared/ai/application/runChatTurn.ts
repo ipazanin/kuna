@@ -27,7 +27,7 @@ const MOST_ROUNDS = 20
 const MOST_SEARCHES = 3
 
 /** What the model reads in place of a lookup once the rounds are used. */
-const OUT_OF_ROUNDS = 'Lookup limit reached, so this was not run. Answer now from what you found: say what you found, what is left to look up, and offer to go on if the person says so. Call no tool.'
+const OUT_OF_ROUNDS = 'Lookup limit reached, so this was not run. Answer now from what you found: say what you found, what is left to look up, and say the person can tap Go on to go on. Call no tool.'
 
 /**
  * An app the person uses that is still new: it has no file on this device, or its file has a set-up line left that only an empty file shows.

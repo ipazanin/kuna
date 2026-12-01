@@ -66,6 +66,8 @@ export interface ChatLine {
   byKuna: boolean
   /** What the answer searched the web for and the pages it cites. */
   web: WebFound
+  /** The answer ended on the limit of lookups, so it offers Go on until the person sends another message. It is not kept with the chat. */
+  endedOnLimit: boolean
 }
 
 /**
@@ -182,6 +184,7 @@ function added(role: ChatLine['role'], text: string, note = false, at = Date.now
     stopped: false,
     byKuna: false,
     web: FOUND_NOTHING,
+    endedOnLimit: false,
   })
   return lines[lines.length - 1]!
 }
@@ -420,7 +423,7 @@ function sendWaitingTask(): void {
 }
 
 /** Sends Go on once nothing is under way, unless no panel is open to send it. */
-function goOn(): void {
+export function goOn(): void {
   if (sendFromPanel === null) return
   if (status.value !== 'ready') {
     goOnWaiting = true
@@ -539,6 +542,7 @@ export async function sendChatMessage(message: string, where: ChatWhere, knowled
   }
   // Switching web search starts a new chain, as a request without the search tool may be refused for the searches in its history.
   if (preset !== null) startChainOn(`${preset.id}/${modelOf(preset.id).id}${webSearchOn(preset.id) ? '/web' : ''}`)
+  for (const earlier of lines) earlier.endedOnLimit = false
   const question = added('user', message)
   question.byKuna = origin !== 'person'
   question.attachments = origin === 'goOn' ? [] : sentFiles().map((attachment) => attachment.name)
@@ -612,6 +616,7 @@ export async function sendChatMessage(message: string, where: ChatWhere, knowled
     if (end.kind === 'answer') {
       line.text = end.text
       line.web = end.web
+      line.endedOnLimit = end.ranOutOfRounds
       line.strayFigure = refs.holdsStrayFigure(end.text)
       history = end.turns
       lastContext = contextNow

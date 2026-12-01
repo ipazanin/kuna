@@ -9,7 +9,7 @@ import ChatMessageText from './ChatMessageText.vue'
 import ProposalCard from './ProposalCard.vue'
 import NoteLine from '../../ui/NoteLine.vue'
 import SentRow from './SentRow.vue'
-import { shownOnScreen, shownRefs } from './chatSession'
+import { goOn, shownOnScreen, shownRefs } from './chatSession'
 import type { ChatLine } from './chatSession'
 import { words } from './words'
 
@@ -66,6 +66,18 @@ const emit = defineEmits<{ retry: [message: string] }>()
       />
     </template>
   </div>
+  <UButton
+    v-if="line.endedOnLimit"
+    :label="words.chat.goOnButton"
+    trailing-icon="i-lucide-arrow-right"
+    color="neutral"
+    variant="outline"
+    size="sm"
+    class="mt-2"
+    :disabled="streaming"
+    data-testid="chat-go-on"
+    @click="goOn"
+  />
   <div v-if="line.failure" class="flex flex-col items-start gap-1.5">
     <NoteLine size="body" tone="error" data-testid="chat-failure">{{ line.failure }}</NoteLine>
     <UButton v-if="line.retry" :label="words.answer.tryAgain" color="neutral" variant="outline" size="sm" :disabled="streaming" data-testid="chat-retry" @click="emit('retry', line.retry)" />

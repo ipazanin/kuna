@@ -191,7 +191,7 @@ describe('the tool rounds of a loop', () => {
   it(`answers from what it found when ${ROUNDS} rounds of lookups are used, the unrun calls told so, and adds every request to the usage`, async () => {
     const model = modelOf([...Array.from({ length: ROUNDS + 1 }, () => calls('hr.vat.rates')), answer('Found one rule. Say go on for the rest.')])
     const end = await loopOver(model, [ROW])
-    expect(end).toMatchObject({ kind: 'answer', text: 'Found one rule. Say go on for the rest.', usage: { inputTokens: (ROUNDS + 2) * 1000, outputTokens: (ROUNDS + 2) * 200 } })
+    expect(end).toMatchObject({ kind: 'answer', text: 'Found one rule. Say go on for the rest.', ranOutOfRounds: true, usage: { inputTokens: (ROUNDS + 2) * 1000, outputTokens: (ROUNDS + 2) * 200 } })
     expect(model.sent).toHaveLength(ROUNDS + 2)
     expect(model.sent.at(-1)!.turns.at(-1)).toEqual({ role: 'tool-results', results: [{ callId: 'call-0', text: 'No more lookups.', parts: [], isError: true }] })
   })

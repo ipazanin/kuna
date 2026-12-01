@@ -14,6 +14,7 @@ const ANSWERS = {
     other: 'Kuna keeps each app in a file of its own, and I can tell you how any of them works.',
     readFile: 'I read the first rows of the file.',
     noFile: 'Attach a file with the paperclip first.',
+    foundSoFar: 'I read the pages I could in one go and there are more to read. Say go on and I will carry on.',
   },
   hr: {
     cannot: 'Kuna ne prati kriptovalute.',
@@ -21,6 +22,7 @@ const ANSWERS = {
     other: 'Kuna svaku aplikaciju čuva u zasebnoj datoteci i mogu vam reći kako koja radi.',
     readFile: 'Pročitao sam prve retke datoteke.',
     noFile: 'Najprije priložite datoteku spajalicom.',
+    foundSoFar: 'Pročitao sam stranice koje sam mogao odjednom, a ima ih još za pročitati. Recite nastavi i idem dalje.',
   },
 }
 
@@ -129,6 +131,9 @@ export function fakeChatReply(request: ModelRequest, tokens: ModelTokens, invent
   }
   const says = ANSWERS[language === 'hr' ? 'hr' : 'en']
   if (/^read the file|^pročitaj datoteku/i.test(typed)) return readFileReply(request, tokens, lookups, says)
+  if (/^look everything up|^potraži sve/i.test(typed)) {
+    return answersSince(request).some((answer) => answer.isError) ? answered(request, says.foundSoFar, tokens) : lookup(lookups, 'kuna_docs', { path: 'spending' }, tokens)
+  }
   if (/crypto|kripto/i.test(typed)) return answered(request, says.cannot, tokens)
   if (/feature|značajk/i.test(typed)) {
     if (lookups === 0) return lookup(lookups, 'show_screen', { route: 'issues', params: [] }, tokens)

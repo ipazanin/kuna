@@ -36,7 +36,7 @@ import {
   twinDebtSlicesFlow,
 } from './shellFlows.mjs'
 import { spendingBankSyncHeldNoteFlowIn } from './spendingImportFlows.mjs'
-import { setUpOpenersFlowIn, chatOutOfCreditFlowIn } from './setUpChatFlows.mjs'
+import { setUpOpenersFlowIn, chatOutOfCreditFlowIn, chatGoOnButtonFlowIn } from './setUpChatFlows.mjs'
 import { kunaChatThemeFlowIn } from './companyChatFlows.mjs'
 import { screenMenusFlow } from './menuFlows.mjs'
 import { kunaMailFlowIn } from './mailFlows.mjs'
@@ -267,6 +267,23 @@ export function shellVisualFlows({ CHAT_ATTACHMENT_SAMPLES }) {
       modes: ['drive'],
       viewports: DESIGN_REVIEW_VIEWPORTS,
       queries: { drive: '&ai=out-of-credit&lang=hr' },
+    },
+    {
+      name: 'chat-go-on-button',
+      hash: '#/?chat=1',
+      title: homeEnglish.title,
+      run: chatGoOnButtonFlowIn('en'),
+      modes: ['drive'],
+      viewports: DESIGN_REVIEW_VIEWPORTS,
+    },
+    {
+      name: 'chat-go-on-button-croatian',
+      hash: '#/?chat=1',
+      title: homeCroatian.title,
+      run: chatGoOnButtonFlowIn('hr'),
+      modes: ['drive'],
+      viewports: DESIGN_REVIEW_VIEWPORTS,
+      queries: { drive: '&lang=hr' },
     },
     {
       name: 'spending-bank-sync-held-note',

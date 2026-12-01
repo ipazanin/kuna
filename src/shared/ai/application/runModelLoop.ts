@@ -27,7 +27,15 @@ export interface ModelLoop {
 
 /** How a loop ended: the model's answer with every turn to keep, its photos and PDF pages left out, or a reply or a failure that gave no answer. */
 export type LoopEnd =
-  | { readonly kind: 'answer'; readonly text: string; readonly turns: readonly ModelTurn[]; readonly usage: AiUsage | null; readonly web: WebFound }
+  | {
+      readonly kind: 'answer'
+      readonly text: string
+      readonly turns: readonly ModelTurn[]
+      readonly usage: AiUsage | null
+      readonly web: WebFound
+      /** The loop took the model's last lookups back for want of rounds, so the answer says what it found so far. */
+      readonly ranOutOfRounds: boolean
+    }
   | { readonly kind: 'refused' | 'cut-off' | 'failed' | 'holds-secret' | 'out-of-credit' | 'key-refused'; readonly reason: string; readonly usage: AiUsage | null }
 
 /** Masks what it was given, sends it, runs the tools the model asks for and adds up what the requests spent. */
@@ -38,6 +46,7 @@ export async function runModelLoop(loop: ModelLoop): Promise<LoopEnd> {
   let used: ModelTokens = NO_TOKENS
   let listDollars = 0
   const queries: string[] = []
+  let ranOutOfRounds = false
   const spend = (tokens: ModelTokens): void => {
     used = addedTokens(used, tokens)
     if (model.model.price !== null) listDollars += costOfRequest(tokens, model.model.price)
@@ -79,6 +88,7 @@ export async function runModelLoop(loop: ModelLoop): Promise<LoopEnd> {
           turns: [...turns.map(withoutWholeParts), { role: 'assistant', calls: [], raw: reply.raw }],
           usage,
           web: { queries, sources: shownSources(reply.web?.sources ?? []) },
+          ranOutOfRounds,
         }
       case 'paused':
         if (round > loop.rounds) break
@@ -86,15 +96,15 @@ export async function runModelLoop(loop: ModelLoop): Promise<LoopEnd> {
         break
       case 'tool-calls': {
         if (round > loop.rounds) break
-        const results =
-          round === loop.rounds
-            ? reply.calls.map((call) => ({ callId: call.id, text: loop.outOfRounds, parts: [], isError: true }))
-            : await Promise.all(
-                reply.calls.map(async (call) => {
-                  const answer = await loop.runTool(call)
-                  return { callId: call.id, text: maskIdentifiers(answer.text, 'books'), parts: answer.parts, isError: answer.isError }
-                }),
-              )
+        ranOutOfRounds = round === loop.rounds
+        const results = ranOutOfRounds
+          ? reply.calls.map((call) => ({ callId: call.id, text: loop.outOfRounds, parts: [], isError: true }))
+          : await Promise.all(
+              reply.calls.map(async (call) => {
+                const answer = await loop.runTool(call)
+                return { callId: call.id, text: maskIdentifiers(answer.text, 'books'), parts: answer.parts, isError: answer.isError }
+              }),
+            )
         turns.push({ role: 'assistant', calls: reply.calls, raw: reply.raw }, { role: 'tool-results', results })
       }
     }

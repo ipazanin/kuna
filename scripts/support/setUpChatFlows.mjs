@@ -421,3 +421,36 @@ export function chatOutOfCreditFlowIn(language) {
     }
   }
 }
+
+/** A message that keeps the fake model looking things up until the limit of lookups ends its answer shows Go on, and Go on sends the next step. */
+export function chatGoOnButtonFlowIn(language) {
+  return async (page, { press, shoot: shootAs, inspect }) => {
+    const shoot = named(shootAs, language)
+    const words = CHAT_WORDS[language]
+    try {
+      await keepAiKey(page)
+      await openChat(page, press)
+      await sendInChat(page, press, language === 'en' ? 'Look everything up' : 'Potraži sve')
+      await allowIfAsked(page, press)
+      const button = await page.waitForSelector('[data-testid="chat-go-on"]', { visible: true, timeout: 30_000 }).catch(() => {
+        throw new Error('an answer that ended on the limit of lookups shows no Go on button')
+      })
+      const said = await button.evaluate((element) => element.textContent?.trim() ?? '')
+      if (said !== words.chat.goOnButton) throw new Error(`the Go on button says "${said}"`)
+      await page.mouse.move(0, 0)
+      await delay(300)
+      await inspect?.('the answer that ended on the limit of lookups, with Go on')
+      await shoot('chat-go-on-button')
+      await pressSelector(page, press, '[data-testid="chat-go-on"]')
+      await page
+        .waitForFunction((goOn) => [...document.querySelectorAll('[data-testid="chat-question"]')].some((element) => element.textContent?.trim() === goOn), { timeout: 15_000 }, words.chat.goOn)
+        .catch(() => {
+          throw new Error('Go on did not send the next step')
+        })
+      await page.waitForSelector('[data-testid="chat-send"]:not([disabled])', { timeout: 15_000 }).catch(() => null)
+      if ((await page.$('[data-testid="chat-go-on"]')) !== null) throw new Error('Go on stays after it was sent')
+    } finally {
+      await forgetAssist(page)
+    }
+  }
+}

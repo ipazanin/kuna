@@ -98,6 +98,7 @@ export const en = {
   chat: {
     open: 'Chat',
     goOn: 'Go on with the next step.',
+    goOnButton: 'Go on',
     sentByKuna: 'Sent by Kuna',
     close: 'Close the chat',
     panel: 'Chat with the assistant',
@@ -321,6 +322,7 @@ export const hr: Translation<typeof en> = {
   chat: {
     open: 'Razgovor',
     goOn: 'Nastavi sa sljedećim korakom.',
+    goOnButton: 'Nastavi',
     sentByKuna: 'Poslala Kuna',
     close: 'Zatvori razgovor',
     panel: 'Razgovor s asistentom',

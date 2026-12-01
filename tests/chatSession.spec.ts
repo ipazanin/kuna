@@ -38,6 +38,7 @@ const {
   chatSpent,
   chatStatus,
   clearChat,
+  goOn,
   sendChatFrom,
   sendChatMessage,
   sendTask,
@@ -590,6 +591,24 @@ describe('the chat going on with a job of several cards', () => {
     await sendChatMessage('Next please', SETTING_UP, async () => WITH_TIDY)
 
     expect(chatLines.at(-1)!.proposals[0]!.goesOn).toBe(true)
+  })
+
+  it('marks an answer that ended on the limit of lookups, and Go on sends the next step and takes the mark away', async () => {
+    port.current = scripted([...Array.from({ length: 21 }, (_, at) => lookup('kuna_docs', { path: 'spending' }, `docs-${at}`)), answer('Found some. Say go on for the rest.'), answer('The rest.')])
+    await sendChatMessage('Look everything up', SETTING_UP, async () => WITH_TIDY)
+    expect(chatLines.at(-1)!.endedOnLimit).toBe(true)
+
+    goOn()
+    await vi.waitFor(() => expect(chatStatus.value).toBe('ready'))
+
+    expect(wentOn).toEqual([words.chat.goOn])
+    expect(chatLines.map((line) => line.endedOnLimit)).toEqual([false, false, false, false])
+  })
+
+  it('leaves no mark on an answer that did not use the lookups up', async () => {
+    port.current = scripted([answer('Plain.')])
+    await sendChatMessage('Hello', SETTING_UP, async () => WITH_TIDY)
+    expect(chatLines.at(-1)!.endedOnLimit).toBe(false)
   })
 
   it('leaves the files on the prompt when it goes on by itself, as the person never sent them', async () => {
