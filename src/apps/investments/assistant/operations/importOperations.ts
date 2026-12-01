@@ -21,7 +21,7 @@ import { transactionRecordKind } from '../../transactions/application/transactio
 import type { InvestmentBook } from '../../workbook/domain/investmentBook'
 import { INSTRUMENT_RECORDS, INVESTMENT_ACCOUNT_RECORDS, MAIL_READER_RECORDS } from '../../workbook/domain/investmentKinds'
 import { words } from '../words'
-import { words as bookWords } from '../../workbook/application/words'
+import { en as bookWordsEnglish } from '../../workbook/application/words'
 import { ATTACHMENT_REF } from '../../../../shared/app/assistantOperations'
 import type { CardNote, ProposalStep } from '../../../../shared/app/assistantOperations'
 import { copiedInKunaText, copiedRowsSource, lookAlikesNote } from '../../../../shared/ai/presentation/copiedRowsWords'
@@ -267,7 +267,7 @@ function importedRows(
 }
 
 /** Why copied rows cannot go in, row by row and by field, so the AI can copy them again. It quotes nothing that was copied. */
-function copiedRowsText(refusals: readonly CopiedRowRefusal[]): string {
+export function copiedRowsText(refusals: readonly CopiedRowRefusal[]): string {
   return refusals.map(({ fileRow, problem }) => `Row ${fileRow}: ${copiedProblemText(problem)}.`).join(' ')
 }
 
@@ -288,7 +288,7 @@ function copiedProblemText(problem: CopiedRowRefusal['problem']): string {
     case 'unknown-type':
       return 'type is not one Kuna reads'
     case 'refused':
-      return bookWords.bookProblem(problem.reason)
+      return bookWordsEnglish.bookProblem(problem.reason)
     case 'mail-owns':
       return `IBKR report by mail brings the rows of ${problem.account}, so a copied row does not go on it`
   }

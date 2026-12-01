@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { DESK, investmentsDesk } from './fixtures/investmentsDesk'
 import type { InvestmentsDesk } from './fixtures/investmentsDesk'
@@ -322,6 +322,16 @@ describe('rows the AI copied from a file', () => {
     expect(answer.isError).toBe(true)
     expect(answer.text).toContain('Row 2: netCash cannot be read.')
     expect(answer.text).not.toContain('five hundred')
+  })
+
+  it('words a row the book refuses in English even when the app is in Croatian', async () => {
+    vi.resetModules()
+    vi.doMock('../src/shared/text/language', async (original) => ({ ...(await original<object>()), language: 'hr' }))
+    const croatian = await import('../src/apps/investments/assistant/operations/importOperations')
+    vi.doUnmock('../src/shared/text/language')
+
+    const refusal = { fileRow: 3, problem: { kind: 'refused', reason: { kind: 'below-zero', field: 'price' } } } as const
+    expect(croatian.copiedRowsText([refusal])).toBe('Row 3: price is below zero.')
   })
 
   it('refuses a type or a look-alike answer outside its list, naming every value it takes', async () => {
