@@ -11,6 +11,10 @@ The lead keeps decisions, Git, integration and review. Agents research, build an
 
 Keep the drive's state in the project memory file `drive-ledger.md`: each issue and stage, its worktree, its base SHA, what is done and the next step. Update it after every step that changes state. A session that dies leaves the next one a ledger and committed lane branches, not uncommitted worktrees.
 
+## Scratch
+
+Every scratch file, screenshot, brief and report goes under the gitignored `scratch.local/` folder at the repo root. The lead and every agent never copy, write or delete anything outside the repo, the session scratchpad and `/tmp` included. Each brief says so.
+
 ## Steps
 
 1. **Research.** Up to four read-only agents in disjoint lanes, such as domain, screens, chat and law (with the `law-research` skill). Check their key claims yourself.
@@ -18,13 +22,13 @@ Keep the drive's state in the project memory file `drive-ledger.md`: each issue 
 3. **Waves.** Run `.claude/workflows/build-wave.js` with up to four lanes and a read-only scratch copy of the real books, so the design review runs on them too. Push main first and create each lane's worktree yourself at the pushed SHA, so no agent builds on a stale base. For every lane that changes something a person sees, take before shots of the screens it names in a clean detached worktree at that SHA, with its visual flows at 360, 640, 1024 and 1440 px, into `<scratch>/before/<lane>/`, before the builders start. Builders and reviewers compare against that folder. Lanes that touch the same files go in different waves. Every wave carries at least one open `tech-debt` issue as a lane of its own, picked from those that touch the wave's files, or the oldest one when none does. Each lane builds, takes screenshots when something visible changes, gets reviewed (`design-reviewer` for anything a person sees, a correctness reviewer always, a domain reviewer for money, law and models) and fixed in the same run.
 4. **Commit the lanes.** Commit each finished lane on its own branch at once, so a dead session loses nothing.
 5. **Integrate.** Bring lanes onto main one at a time in a fixed order, with conflicts resolved by the lead. Then run once on main: `npm run check`, the one full local test run, since lanes meet here for the first time, both builds and `npm run check:figures` against the previous main, on the fake sets and the copy of the real books. Leave the visual and touch runs to CI, whose deploy waits on them, and fix forward when one fails. Shared budgets, such as the chat's instructions, are checked here, since two lanes can each fit alone.
-6. **Real data.** Copy the owner's Kuna files from Google Drive into the session scratchpad and run the figure digest on the copies. Only the groups a commit names may move. Never write to the real files, and keep real figures out of issues and commits.
+6. **Real data.** Run the figure digest on the read-only copy of the owner's books in `scratch.local/books`. If it is missing or stale, ask the owner for a fresh copy. Only the groups a commit names may move. Never write to that copy or to the real files, and keep real figures out of issues and commits.
 7. **Push and deploy.** Push to `origin/main` and watch the run with `gh run watch <id> --exit-status`. Do not push again while a run is red, since each push cancels the one before. Fix forward with a new commit. Close each issue whose work is complete once the deploy is green.
 8. **Clean up.** Leave the machine as the wave found it, then bring the batch's out-of-scope proposals to the owner as one picker: create, drop or merge into an existing issue.
    - Each builder and reviewer stops every server it started, by its port, and says so in its report. A check run with `--serve fake` stops its own.
    - A reviewer that ran the real books removes its real-book screenshots once the lead has read the findings.
    - Each lane ends with `npm run check:leftovers` in its worktree, and what it lists is removed before the lane reports.
-   - After integration, remove each lane's worktree, its branch and its `node_modules` link, and move the wave's scratch folder to the trash with `trash <path>`, the real-book copies included.
+   - After integration, remove each lane's worktree, its branch and its `node_modules` link, and move the wave's scratch folder under `scratch.local/` to the trash with `trash <path>`. `scratch.local/books` stays.
    - Nothing is removed with a recursive `rm`. A folder goes through `trash` or the scripts' own code, such as `npm run clean`.
    - Kuna runs no container. A check that ever needs one starts it with `--rm` or through Testcontainers with Ryuk on, labels it `kuna`, and stops it and its volumes in `finally`, with `docker compose down -v` for a compose file. A sweep removes only what is labelled `kuna`, and nothing runs `docker system prune` or touches a container Kuna did not start.
 
