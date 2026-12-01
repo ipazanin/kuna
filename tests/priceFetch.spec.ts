@@ -19,6 +19,7 @@ import type { InvestmentBook } from '../src/apps/investments/workbook/domain/inv
 import { addDays, weekdaysBetween } from '../src/shared/calendar/civilDate'
 import type { CivilDate } from '../src/shared/calendar/civilDate'
 import { EURO, currencyCodeOf } from '../src/shared/money/currencyCode'
+import { decimalText, scaledDecimal } from '../src/shared/money/decimal'
 import { USD, account, book, cashMovement, decimal, exchange, instrument, spinOff, split, trade, unitTransfer } from './fixtures/investments'
 import { civil } from './fixtures/ledger'
 
@@ -924,6 +925,17 @@ describe('the closes of a ticker a chart compares with', () => {
     await compare(browser, '2026-11-02', listed)
     expect(browser.asked('function=SPLITS')).toHaveLength(1)
     expect(browser.prices().splits).toEqual([{ series: 'alphavantage:QQQ.DEX', date: '2026-06-10', newUnits: '2', oldUnits: '1' }])
+  })
+
+  it('stores the closes Alpha Vantage sends in pence for a London listing priced in pounds as pounds, and a London listing in dollars as sent', async () => {
+    const browser = device()
+    await browser.run('2026-10-30')
+    await compare(browser, '2026-10-30', { source: 'alphavantage', symbol: 'GBS.LON', currency: 'GBP', from: '2026-09-01' })
+    await compare(browser, '2026-10-30', { source: 'alphavantage', symbol: 'USS.LON', currency: 'USD', from: '2026-09-01' })
+    const [day, inDollars] = closesOf(browser.prices(), 'alphavantage:USS.LON').at(-1)!
+    // Both get the same made-up answer, so the pound close is the dollar one moved two places.
+    expect(closesOf(browser.prices(), 'alphavantage:GBS.LON').at(-1)).toEqual([day, decimalText(scaledDecimal(decimal(inDollars), 1n, 100n))])
+    expect(inDollars).toMatch(/^\d+\.\d{4}$/)
   })
 
   it("asks a ticker's splits again on the next day when the first ask meets the daily limit", async () => {

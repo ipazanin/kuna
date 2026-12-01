@@ -4,10 +4,11 @@ import type { PriceVendor, VendorFetch } from './priceVendor'
 import { seriesKey } from '../domain/pricesFile'
 import type { CloseRow } from '../domain/pricesFile'
 
-/** A listing whose closes are looked up from a day on. */
+/** A listing whose closes are looked up from a day on, with the currency it is priced in. */
 export interface CloseLookupAsk {
   readonly source: string
   readonly symbol: string
+  readonly currency: string
   readonly from: string
 }
 
@@ -37,7 +38,10 @@ export function createCloseLookup(vendors: readonly PriceVendor[], ports: Pick<P
         if (vendor !== undefined && vendor.prices !== 'facts' && (!vendor.needsKey || key !== null)) {
           const fetched = await vendor.closes(fetchOf(vendor), key, ask.symbol, ask.from)
           if (fetched.kind === 'closes') {
-            found.set(seriesKey(ask.source, ask.symbol), fetched.closes)
+            found.set(
+              seriesKey(ask.source, ask.symbol),
+              fetched.closes.map(([day, close]): CloseRow => [day, vendor.priceIn?.(ask.symbol, ask.currency, close) ?? close]),
+            )
           }
         }
         progress(index + 1, asks.length)

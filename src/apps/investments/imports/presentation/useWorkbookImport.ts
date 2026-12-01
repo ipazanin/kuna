@@ -147,7 +147,7 @@ export function useWorkbookImport(): WorkbookImport {
       for (const instrument of pair) {
         if (instrument === undefined || instrument.prices === 'manual' || instrument.sourceSymbol === '') continue
         const key = seriesKey(instrument.prices, instrument.sourceSymbol)
-        if (!closesAsked.has(key)) asks.set(key, { source: instrument.prices, symbol: instrument.sourceSymbol, from: step.question.date })
+        if (!closesAsked.has(key)) asks.set(key, { source: instrument.prices, symbol: instrument.sourceSymbol, currency: instrument.currency, from: step.question.date })
       }
     }
     return [...asks.values()]

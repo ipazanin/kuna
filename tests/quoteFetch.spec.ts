@@ -7,7 +7,7 @@ import { alphaVantage } from '../src/apps/investments/prices/infrastructure/vend
 import { PRICE_VENDORS } from '../src/apps/investments/prices/infrastructure/vendors/priceVendors'
 import { twelveData } from '../src/apps/investments/prices/infrastructure/vendors/twelveData'
 import type { InvestmentBook } from '../src/apps/investments/workbook/domain/investmentBook'
-import { account, book, cashMovement, decimal, instrument, trade } from './fixtures/investments'
+import { GBP, USD, account, book, cashMovement, decimal, instrument, trade } from './fixtures/investments'
 import { civil } from './fixtures/ledger'
 
 const BROKER = account('broker', 'Broker')
@@ -128,6 +128,25 @@ describe('fetchQuotes', () => {
     // The day's three are spent, so the fourth European listing waits for tomorrow's fetch.
     expect(asked).toEqual(['ABC'])
     expect(second.quoted.quotes).toHaveLength(3)
+  })
+
+  it('reads the pence Alpha Vantage quotes a London share traded in pounds in as pounds, and a London fund in dollars as sent', async () => {
+    const [inPounds, inDollars] = [
+      instrument('gbs', { currency: GBP, prices: 'alphavantage', sourceSymbol: 'GBS.LON' }),
+      instrument('uss', { currency: USD, prices: 'alphavantage', sourceSymbol: 'USS.LON' }),
+    ]
+    const london = book({
+      accounts: [BROKER],
+      instruments: [inPounds, inDollars],
+      cashMovements: [cashMovement('deposit', BROKER, '2026-01-02', '50000')],
+      trades: [inPounds, inDollars].map((listing) => trade('buy', BROKER, listing, '2026-01-06', '5', '90', '0')),
+    })
+    const { quoted } = await fetchQuotes(answering([]), PRICE_VENDORS, london, mondayAt('18:05'), null)
+
+    expect(quoted.quotes.map((quote) => [quote.series, quote.price])).toEqual([
+      ['alphavantage:GBS.LON', decimal('0.915')],
+      ['alphavantage:USS.LON', decimal('91.5')],
+    ])
   })
 
   it('starts afresh on a new day', async () => {

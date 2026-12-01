@@ -387,7 +387,7 @@ describe('the first dry run, before any answer', () => {
       buy('XYZ.DE'),
       buy('XYZB.AS'),
       buy('GHI'),
-      buy('JKL.L'),
+      buy('JKL.SW'),
       line('2025-11-05', {
         ...MAIN,
         'Symbol (Yahoo)': 'MNO.DE',
@@ -405,7 +405,7 @@ describe('the first dry run, before any answer', () => {
       ['XYZ.DE', null, 'alphavantage', true],
       ['XYZB.AS', null, 'alphavantage', true],
       ['GHI', null, 'twelvedata', false],
-      ['JKL.L', null, 'manual', false],
+      ['JKL.SW', null, 'manual', false],
       ['MNO.DE', 'share', 'alphavantage', false],
     ])
   })

@@ -197,6 +197,7 @@ export interface HeldListing {
   readonly vendor: ClosesVendor
   readonly series: string
   readonly symbol: string
+  readonly currency: string
 }
 
 /** The listings of the holdings held today, vendor by vendor in the order given. */
@@ -208,7 +209,7 @@ export function heldListings(vendors: readonly PriceVendor[], book: InvestmentBo
     .flatMap((vendor) =>
       wantedOf(vendor, demand, spans, day)
         .filter((series) => series.held)
-        .map((series) => ({ vendor, series: series.key, symbol: series.symbol })),
+        .map((series) => ({ vendor, series: series.key, symbol: series.symbol, currency: series.currency })),
     )
 }
 
@@ -318,7 +319,7 @@ async function fetchSeries(plan: SeriesAsk['plan'], series: WantedSeries, stored
     failed(fetched.earlierFailure)
   }
   // A close of today may still move while its market is open, so it waits for the next day's fetch.
-  const settled = fetched.closes.filter(([day]) => day < clock.day)
+  const settled = fetched.closes.filter(([day]) => day < clock.day).map(([day, close]): CloseRow => [day, plan.vendor.priceIn?.(series.symbol, series.currency, close) ?? close])
   // A new series keeps the last close before its start, so a month-end close covers the days until the first daily one.
   const startIndex = settled.findIndex(([day]) => day >= from)
   const firstAtStart = startIndex < 0 ? settled.length : startIndex

@@ -102,7 +102,7 @@ export interface VendorSearch {
 /** A listing's latest price as the vendor quotes it, during its session or after its close. */
 export interface VendorQuote {
   readonly kind: 'quote'
-  /** Decimal text in the listing's quote currency. */
+  /** Decimal text as the vendor sent it. */
   readonly price: string
   /** The session's day, as ISO text. */
   readonly day: string
@@ -165,6 +165,8 @@ export interface ClosesVendor extends VendorEntry {
   readonly prices: 'listings' | 'rates'
   /** The closes of a symbol, or the rates of a currency, from the day on. The key is null for a vendor that needs none. */
   closes(fetch: VendorFetch, key: string | null, symbol: string, from: string): Promise<Fetched<VendorCloses>>
+  /** A close or quote it sent for a listing, in units of the currency the listing is priced in. A vendor without it sends every price in those units. */
+  priceIn?(symbol: string, currency: string, price: string): string
 }
 
 /** A vendor of facts alone, such as company profiles, which prices nothing and whose Test asks for its test symbol's profile. */

@@ -109,10 +109,10 @@ export async function fetchQuotes(ports: QuoteFetchPorts, vendors: readonly Pric
   }
   const quotes = new Map(today.quotes.map((quote) => [quote.series, quote]))
   let failed = 0
-  for (const { vendor, series, symbol } of asks) {
+  for (const { vendor, series, symbol, currency } of asks) {
     const answer = await vendor.quote!(fetchOf(vendor), vendor.needsKey ? ports.key(vendor.id) : null, symbol)
     const day = answer.kind === 'quote' ? parseCivilDate(answer.day) : null
-    const price = answer.kind === 'quote' ? decimalOfText(answer.price) : null
+    const price = answer.kind === 'quote' ? decimalOfText(vendor.priceIn?.(symbol, currency, answer.price) ?? answer.price) : null
     if (answer.kind !== 'quote' || day === null || price === null) {
       failed += 1
       continue

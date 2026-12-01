@@ -18,7 +18,7 @@ import type {
   VendorSplits,
 } from '../../application/priceVendor'
 import { splitRatioOf } from '../../domain/splitFactor'
-import { marketOfSuffix, symbolParts } from '../../domain/marketSuffixes'
+import { alphaVantageListingCurrency, alphaVantagePriceIn, marketOfSuffix, symbolParts } from '../../domain/marketSuffixes'
 
 // The field names of ETF_PROFILE (`net_expense_ratio`, `net_assets`, `inception_date`, `leveraged`, `dividend_yield`,
 // `holdings` and `sectors` of `sector` and `weight`), DIVIDENDS (`data` of `ex_dividend_date`,
@@ -290,7 +290,7 @@ async function alphaVantageSearch(fetch: VendorFetch, key: string | null, text: 
         name: textOrNull(found['2. name']) ?? symbol,
         mic: marketOfSuffix('alphaVantage', symbolParts(symbol).suffix)?.mic ?? null,
         market: textOrNull(found['4. region']),
-        currency: textOrNull(found['8. currency']),
+        currency: alphaVantageListingCurrency(symbol, textOrNull(found['8. currency'])),
         type: textOrNull(found['3. type']),
         freeCloses: true,
       },
@@ -313,8 +313,9 @@ export const alphaVantage: ClosesVendor & Required<Pick<ClosesVendor, 'splits' |
   // The symbol of Alpha Vantage's own examples.
   testSymbol: 'IBM',
   closes: alphaVantageCloses,
+  priceIn: alphaVantagePriceIn,
   quote: alphaVantageQuote,
-  // XETRA and Euronext close at 17:30 in Zagreb. Three a day keeps the 25 free requests for the next day's fetch.
+  // XETRA, Euronext and London close at 17:30 in Zagreb. Three a day keeps the 25 free requests for the next day's fetch.
   quoteAfterClose: { fromHour: 18, perDay: 3 },
   splits: alphaVantageSplits,
   fundProfile: alphaVantageFundProfile,
