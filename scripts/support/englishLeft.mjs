@@ -37,6 +37,7 @@ import { sampleWorkbookGrid } from '../../src/apps/investments/imports/infrastru
 import { IBKR_FLEX_RECIPE } from '../../src/apps/investments/mail/domain/ibkrFlexRecipe.ts'
 import { civilDate } from '../../src/shared/calendar/civilDate.ts'
 import { installHrDooPack } from './installPack.mjs'
+import { SAMPLE_DAY } from './pageClock.mjs'
 
 const SOURCE = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'src')
 
@@ -167,8 +168,8 @@ const FAKE_DOCUMENTS = [
   ...['sample', 'one-loan', 'house-and-car', 'equal-principal', 'co-owned', 'four-loans'].map((set) => fakeLoansDocument(FAKE_SAVED_AT, set)),
   ...['sample', 'cash-below-zero'].map((variant) => fakeInvestmentsDocument(FAKE_SAVED_AT, variant)),
   ...['sample', 'house-and-car', 'loan-gone', 'co-owned'].map((set) => fakeAssetsDocument(FAKE_SAVED_AT, set)),
-  ...FAKE_SPENDING_SETS.map((set) => fakeSpendingDocument(FAKE_SAVED_AT, set)),
-  fakeBeforeItemsDocument(FAKE_SAVED_AT),
+  ...FAKE_SPENDING_SETS.map((set) => fakeSpendingDocument(FAKE_SAVED_AT, set, SAMPLE_DAY)),
+  fakeBeforeItemsDocument(FAKE_SAVED_AT, SAMPLE_DAY),
 ]
 
 /** The words of the field names of the Company, Loans, Investments, Assets and Spending files, which a Croatian reason writes in lower case as the file stores them. */
@@ -284,15 +285,24 @@ function unseededCategoryLabels() {
   return [...slugs].filter((slug) => companyBooksCroatian.unlabelled(slug) === companyBooksEnglish.unlabelled(slug)).map((slug) => companyBooksEnglish.unlabelled(slug))
 }
 
-/** The default subject of the invoice mail as a pattern, its placeholders filled in English as the client's mail language asks. */
-function invoiceMailSubject() {
+/** A template of the invoice mail or lines as a pattern, its placeholders filled in English as the client's mail language asks. */
+function filledInClientLanguage(templates) {
   const fills = { '{number}': '[\\w./-]+', '{month}': '\\p{L}+ \\d{4}' }
-  return new RegExp(
-    DEFAULT_MAIL_SUBJECT.split(/(\{\w+\})/)
+  const patterns = templates.map((template) =>
+    template
+      .split(/(\{\w+\})/)
       .map((part) => fills[part] ?? (part.startsWith('{') ? '.+?' : escaped(part)))
       .join(''),
-    'gu',
   )
+  return new RegExp(patterns.join('|'), 'gu')
+}
+
+/** The text of each invoice line the fake clients start from that names the month. */
+function monthlyInvoiceLines() {
+  return FAKE_DOCUMENTS.flatMap((document) => document.records.client ?? [])
+    .flatMap((client) => (typeof client.invoice_lines === 'string' ? client.invoice_lines.split('\n') : []))
+    .map((line) => line.split(' | ')[0])
+    .filter((text, index, texts) => text.includes('{month}') && texts.indexOf(text) === index)
 }
 
 /** The research notes of every rule version and every open item. */
@@ -423,7 +433,12 @@ export const ENGLISH_ALLOWED = [
   {
     name: 'invoice mail in the client language',
     reason: 'An invoice mail leaves Kuna in the language the client reads, so its subject stays English for an English client on a Croatian screen.',
-    pattern: invoiceMailSubject(),
+    pattern: filledInClientLanguage([DEFAULT_MAIL_SUBJECT]),
+  },
+  {
+    name: 'invoice lines in the client language',
+    reason: 'An invoice line names its month in the language the client reads, so it stays English for an English client on a Croatian screen.',
+    pattern: filledInClientLanguage(monthlyInvoiceLines()),
   },
   {
     name: 'category labels Kuna did not seed',

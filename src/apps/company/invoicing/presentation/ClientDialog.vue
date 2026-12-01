@@ -6,6 +6,8 @@ import UInput from '@nuxt/ui/components/Input.vue'
 import USwitch from '@nuxt/ui/components/Switch.vue'
 
 import { today } from '../../../../shared/calendar/civilDate'
+import { monthLabel } from '../../../../shared/calendar/monthLabel'
+import { monthOf } from '../../../../shared/calendar/monthKey'
 import { useRecordWrites } from '../../../../shared/storage/presentation/useRecordWrites'
 import { capitalised } from '../../../../shared/text/capitalised'
 import { ibanListOf } from '../../../../shared/text/iban'
@@ -22,7 +24,6 @@ import { CLIENT_WRITES, clientCellsOf, clientChecksOf } from '../application/cli
 import { words as writeWords } from '../application/words'
 import { clientChangeRefusals } from '../domain/clientGuards'
 import { openRowsFor, templatedLines } from '../domain/invoiceLines'
-import { monthInLanguage } from '../domain/invoiceMail'
 import { templateOfText, templateProblems } from '../domain/invoiceTemplate'
 import type { InvoiceTemplateLine } from '../domain/invoiceTemplate'
 import ClientLinesField from './ClientLinesField.vue'
@@ -120,7 +121,7 @@ const preview = computed(() => {
   const open = openRowsFor(expectedInvoices(workbook.billingPlan, workbook.invoices), props.slug, previewDay)
   return templatedLines(open, lines.value, texts.value.mail_language, previewDay)
 })
-const previewMonth = computed(() => monthInLanguage(previewDay, texts.value.mail_language))
+const previewMonth = monthLabel(monthOf(previewDay))
 const planItems = computed(() => planItemsOf(store.state.workbook?.billingPlan ?? [], props.slug))
 
 async function save(): Promise<void> {

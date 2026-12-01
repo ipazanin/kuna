@@ -22,7 +22,7 @@ defineProps<{
   errors: readonly (string | null)[]
   /** What the lines give for this month's open plan rows. */
   preview: readonly InvoiceLine[]
-  /** The month the preview is for, as the client reads it. */
+  /** The month the preview is for, in the screen's language, while the lines stay in the client's. */
   month: string
   disabled: boolean
 }>()
