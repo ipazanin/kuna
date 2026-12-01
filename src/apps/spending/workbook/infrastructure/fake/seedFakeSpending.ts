@@ -6,7 +6,7 @@ import type { CivilDate } from '../../../../../shared/calendar/civilDate'
 import { encodeDocument } from '../../../../../shared/storage/infrastructure/documentFormat'
 import type { WorkbookDocument } from '../../../../../shared/storage/infrastructure/documentFormat'
 import { createDriveDocument, documentName } from '../../../../../shared/storage/infrastructure/driveDocument'
-import { fakeBooksFolder, fakeDriveSession, holdReadsOf } from '../../../../../shared/storage/infrastructure/fake/fakeDriveSession'
+import { fakeBooksFolder, fakeDriveCopy, fakeDriveSession, holdReadsOf } from '../../../../../shared/storage/infrastructure/fake/fakeDriveSession'
 import { keepChosenCopy } from '../../../../../shared/storage/infrastructure/chosenCopy'
 import { saveWorkbookChoice } from '../../../../../shared/storage/infrastructure/workbookChoice'
 
@@ -64,8 +64,7 @@ export async function seedFakeSpending(variant: string | null, bankSync: string 
       if (variant === 'opening') holdReadsOf(created.fileId)
       else await fakeDriveSession().trash(created.fileId)
     } else if (variant !== 'other-device') {
-      const meta = { id: created.fileId, source: 'drive', title: documentName(SPENDING_APP), syncedAt: savedAt, lastExportedAt: null, unexportedSince: null } as const
-      await keepChosenCopy(SPENDING_APP, { meta, revision: created.document.revision, document })
+      await keepChosenCopy(SPENDING_APP, fakeDriveCopy(SPENDING_APP, created, document, savedAt))
     } else {
       saveWorkbookChoice(SPENDING_APP, null)
     }

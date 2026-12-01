@@ -5,8 +5,8 @@ import type { DocumentCopy } from '../../../../../shared/storage/infrastructure/
 import type { WorkbookDocument } from '../../../../../shared/storage/infrastructure/documentFormat'
 import { ID_FIELD } from '../../../../../shared/storage/domain/recordCodec'
 import { COMPANY_APP } from '../../domain/companyApp'
-import { createDriveDocument, documentName } from '../../../../../shared/storage/infrastructure/driveDocument'
-import { failNextUpload, fakeBooksFolder, fakeDriveSession, raceTheNextSave, seedFakeBackups, slowUploads } from '../../../../../shared/storage/infrastructure/fake/fakeDriveSession'
+import { createDriveDocument } from '../../../../../shared/storage/infrastructure/driveDocument'
+import { failNextUpload, fakeBooksFolder, fakeDriveCopy, fakeDriveSession, raceTheNextSave, seedFakeBackups, slowUploads } from '../../../../../shared/storage/infrastructure/fake/fakeDriveSession'
 import { keepChosenCopy } from '../../../../../shared/storage/infrastructure/chosenCopy'
 import { saveWorkbookChoice } from '../../../../../shared/storage/infrastructure/workbookChoice'
 import { FAKE_MAIL_SETTINGS, bankStillMails } from '../../../mail/infrastructure/fake/fakeMailbox'
@@ -181,9 +181,5 @@ function otherDeviceSave(text: string): string {
 
 async function onFakeDrive(text: string, savedAt: string, document: DocumentCopy['document']): Promise<DocumentCopy> {
   const created = await createDriveDocument(fakeDriveSession(), await fakeBooksFolder(), COMPANY_APP, text)
-  return {
-    meta: { id: created.fileId, source: 'drive', title: documentName(COMPANY_APP), syncedAt: savedAt, lastExportedAt: null, unexportedSince: null },
-    revision: created.document.revision,
-    document,
-  }
+  return fakeDriveCopy(COMPANY_APP, created, document, savedAt)
 }

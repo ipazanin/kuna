@@ -4,7 +4,7 @@ import { keepChosenCopy } from '../chosenCopy'
 import { decodeDocument } from '../documentFormat'
 import type { DocumentCopy } from '../documentRecordStorage'
 import { createDriveDocument, documentName } from '../driveDocument'
-import { fakeBooksFolder, fakeDriveSession } from '../fake/fakeDriveSession'
+import { fakeBooksFolder, fakeDriveCopy, fakeDriveSession } from '../fake/fakeDriveSession'
 import { saveWorkbookChoice } from '../workbookChoice'
 
 /**
@@ -37,11 +37,7 @@ export async function seedRealBook(app: string): Promise<DocumentCopy | null> {
   const document = decodeDocument(text)
   if (import.meta.env.VITE_REAL_SYNC === app) {
     const created = await createDriveDocument(fakeDriveSession(), await fakeBooksFolder(), app, text)
-    const copy: DocumentCopy = {
-      meta: { id: created.fileId, source: 'drive', title: documentName(app), syncedAt, lastExportedAt: null, unexportedSince: null },
-      revision: created.document.revision,
-      document,
-    }
+    const copy = fakeDriveCopy(app, created, document, syncedAt)
     await keepChosenCopy(app, copy)
     answerFromFirstRun('drive', app, false)
     return copy

@@ -3,7 +3,9 @@ import { GoogleApiError } from '../../../google/googleApi'
 import { currentToken, tokenFor } from '../../../google/googleAuth'
 import type { DriveAccess } from '../documentStorePorts'
 import { APP_PROPERTY } from '../../domain/driveMarks'
-import { BACKUPS_FOLDER } from '../driveDocument'
+import type { DocumentCopy } from '../documentRecordStorage'
+import { BACKUPS_FOLDER, documentName } from '../driveDocument'
+import type { createDriveDocument } from '../driveDocument'
 import { createFakeDrive } from './fakeDrive'
 import type { FakeDrive } from './fakeDrive'
 
@@ -29,6 +31,15 @@ export async function fakeBooksFolder(): Promise<string> {
   const drive = fakeDriveSession()
   const existing = (await drive.children('root')).find((entry) => entry.mimeType === FOLDER_MIME_TYPE && entry.name === FAKE_BOOKS_FOLDER)
   return existing?.id ?? (await drive.createFolder('root', FAKE_BOOKS_FOLDER))
+}
+
+/** The copy this browser holds of the app's file once it is on the fake Drive and was read at `syncedAt`, with nothing exported yet. */
+export function fakeDriveCopy(app: string, created: Awaited<ReturnType<typeof createDriveDocument>>, document: DocumentCopy['document'], syncedAt: string): DocumentCopy {
+  return {
+    meta: { id: created.fileId, source: 'drive', title: documentName(app), syncedAt, lastExportedAt: null, unexportedSince: null },
+    revision: created.document.revision,
+    document,
+  }
 }
 
 /**

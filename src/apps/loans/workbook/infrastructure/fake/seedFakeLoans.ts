@@ -1,7 +1,7 @@
 import { replaceBrowserDocument } from '../../../../../shared/storage/infrastructure/browserDocument'
 import { encodeDocument } from '../../../../../shared/storage/infrastructure/documentFormat'
 import { createDriveDocument, documentName } from '../../../../../shared/storage/infrastructure/driveDocument'
-import { fakeBooksFolder, fakeDriveSession, holdReadsOf } from '../../../../../shared/storage/infrastructure/fake/fakeDriveSession'
+import { fakeBooksFolder, fakeDriveCopy, fakeDriveSession, holdReadsOf } from '../../../../../shared/storage/infrastructure/fake/fakeDriveSession'
 import { keepChosenCopy } from '../../../../../shared/storage/infrastructure/chosenCopy'
 import { saveWorkbookChoice } from '../../../../../shared/storage/infrastructure/workbookChoice'
 import { LOANS_APP } from '../../domain/loansApp'
@@ -54,8 +54,7 @@ export async function seedFakeLoans(variant: string | null): Promise<void> {
       if (variant === 'opening') holdReadsOf(created.fileId)
       else await fakeDriveSession().trash(created.fileId)
     } else if (variant !== 'other-device') {
-      const meta = { id: created.fileId, source: 'drive', title: documentName(LOANS_APP), syncedAt: savedAt, lastExportedAt: null, unexportedSince: null } as const
-      await keepChosenCopy(LOANS_APP, { meta, revision: created.document.revision, document })
+      await keepChosenCopy(LOANS_APP, fakeDriveCopy(LOANS_APP, created, document, savedAt))
     } else {
       saveWorkbookChoice(LOANS_APP, null)
     }

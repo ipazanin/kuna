@@ -1,7 +1,7 @@
 import { replaceBrowserDocument } from '../../../../../shared/storage/infrastructure/browserDocument'
 import { encodeDocument } from '../../../../../shared/storage/infrastructure/documentFormat'
 import { createDriveDocument, documentName } from '../../../../../shared/storage/infrastructure/driveDocument'
-import { fakeBooksFolder, fakeDriveSession, holdReadsOf } from '../../../../../shared/storage/infrastructure/fake/fakeDriveSession'
+import { fakeBooksFolder, fakeDriveCopy, fakeDriveSession, holdReadsOf } from '../../../../../shared/storage/infrastructure/fake/fakeDriveSession'
 import { keepChosenCopy } from '../../../../../shared/storage/infrastructure/chosenCopy'
 import { saveWorkbookChoice } from '../../../../../shared/storage/infrastructure/workbookChoice'
 import { emptyInvestmentsDocument } from '../investmentsDocument'
@@ -77,18 +77,8 @@ export async function seedFakeInvestments(variant: string | null, pricesVariant:
     holdReadsOf(created.fileId)
     return
   }
-  await keepChosenCopy(INVESTMENTS_APP, {
-    meta: {
-      id: created.fileId,
-      source: 'drive',
-      title: choice.name,
-      syncedAt: keysSeeded || variant === 'binned' ? new Date(Date.parse(savedAt) - AUTO_SYNC_INTERVAL_MS - 60_000).toISOString() : savedAt,
-      lastExportedAt: null,
-      unexportedSince: null,
-    },
-    revision: created.document.revision,
-    document,
-  })
+  const syncedAt = keysSeeded || variant === 'binned' ? new Date(Date.parse(savedAt) - AUTO_SYNC_INTERVAL_MS - 60_000).toISOString() : savedAt
+  await keepChosenCopy(INVESTMENTS_APP, fakeDriveCopy(INVESTMENTS_APP, created, document, syncedAt))
   if (variant === 'given') {
     fakeDriveSession().file(created.fileId).ownedByMe = false
   }
