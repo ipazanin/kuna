@@ -56,7 +56,7 @@ export function useBankKey(host: BankSyncHost) {
     }
   }
 
-  /** Signs one call with the typed key and keeps it only when Enable Banking answers. Another application's key ends the sessions of the one before and forgets them. Call it first in a click handler. */
+  /** Signs one call with the typed key, writes the application id to the book, and keeps the key only once both went through. Another application's key then ends the sessions of the one before and forgets them. Call it first in a click handler. */
   async function bring(applicationId: string, pem: string): Promise<boolean> {
     const before = host.applicationId()
     const id = applicationId.trim()
@@ -66,12 +66,14 @@ export function useBankKey(host: BankSyncHost) {
       return await withGoogleAccess([BANK_SYNC_SCOPE, 'drive.appdata'], async () => {
         const application = await answered(async () => (await bankSyncPortWithKey(id, pem, host.usage)).application())
         if (application === null) return false
-        if (before !== id) await closeSessions(before)
-        keepKey(BANK_SECRETS, before, id, pem)
-        return await writes.write(before === '' ? words.key.saved : words.key.replaced, (unit) => host.saveApplication(unit, id), {
+        const written = await writes.write(before === '' ? words.key.saved : words.key.replaced, (unit) => host.saveApplication(unit, id), {
           failedTitle: words.notSaved,
           undoable: before === '' || before === id,
         })
+        if (!written) return false
+        if (before !== id) await closeSessions(before)
+        keepKey(BANK_SECRETS, before, id, pem)
+        return true
       })
     } finally {
       busy.value = false

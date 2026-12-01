@@ -1,7 +1,27 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { bankKeyId, bankSessionId, forgetBankSecrets, forgetSession, keepKey, keepSession, keyOf, sessionsOf } from '../src/shared/bank-sync/application/bankSecrets'
 import type { BankSecretStore } from '../src/shared/bank-sync/application/bankSecrets'
+import type { BankSyncHost } from '../src/shared/bank-sync/presentation/bankSyncHost'
+import { useBankKey } from '../src/shared/bank-sync/presentation/useBankKey'
+
+const bank = vi.hoisted(() => ({ kept: new Map<string, string>(), closed: [] as string[] }))
+
+vi.mock('../src/shared/google/withGoogleAccess', () => ({ withGoogleAccess: (_scopes: unknown, action: () => Promise<unknown>) => action() }))
+vi.mock('../src/shared/bank-sync/application/pageBankSync', () => ({
+  BANK_SYNC_SCOPE: 'script.external_request',
+  BANK_SECRETS: {
+    read: (id: string) => bank.kept.get(id) ?? null,
+    write: (id: string, value: string | null) => {
+      if (value === null) bank.kept.delete(id)
+      else bank.kept.set(id, value)
+    },
+    ids: () => [...bank.kept.keys()],
+  },
+  bankRedirectUrl: () => 'https://kuna.example/return',
+  bankSyncPort: async () => ({ closeSession: async (sessionId: string) => void bank.closed.push(sessionId) }),
+  bankSyncPortWithKey: async () => ({ application: async () => ({ name: 'Made up', environment: 'PRODUCTION', redirectUrls: ['https://kuna.example/return'], active: true }) }),
+}))
 
 function storeOver(first: Record<string, string> = {}): BankSecretStore & { readonly kept: Map<string, string> } {
   const kept = new Map(Object.entries(first))
@@ -96,5 +116,45 @@ describe('the bank secrets', () => {
     expect(forgetSession(store, REVOLUT)).toEqual(['s1', 's0'])
     expect([...store.kept.keys()]).toEqual(['enable-banking made-up-app', 'enable-banking-session personal OTP banka'])
     expect(forgetSession(store, REVOLUT)).toEqual([])
+  })
+
+  describe('bringing a key', () => {
+    function hostWriting(before: string, written: boolean): BankSyncHost {
+      return {
+        usage: 'personal',
+        applicationLabel: 'Application',
+        applicationId: () => before,
+        writes: { write: async () => written, refused: { value: false } as never },
+        saveApplication: () => undefined,
+        forgetBankSync: () => undefined,
+      }
+    }
+
+    function keptBefore(): void {
+      bank.kept.clear()
+      bank.closed.length = 0
+      bank.kept.set(bankKeyId('old-app'), PEM)
+      bank.kept.set(bankSessionId(OTP), 'old-session')
+    }
+
+    it('keeps the old key and its sessions when the book refuses the new application id', async () => {
+      keptBefore()
+
+      const brought = await useBankKey(hostWriting('old-app', false)).bring('new-app', PEM)
+
+      expect(brought).toBe(false)
+      expect([...bank.kept.keys()].sort()).toEqual([bankKeyId('old-app'), bankSessionId(OTP)].sort())
+      expect(bank.closed).toEqual([])
+    })
+
+    it('keeps the new key and forgets the old one once the book names the new application', async () => {
+      keptBefore()
+
+      const brought = await useBankKey(hostWriting('old-app', true)).bring('new-app', PEM)
+
+      expect(brought).toBe(true)
+      expect([...bank.kept.keys()]).toEqual([bankKeyId('new-app')])
+      expect(bank.closed).toEqual(['old-session'])
+    })
   })
 })
