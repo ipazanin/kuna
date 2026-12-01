@@ -509,7 +509,7 @@ describe('the routing of a Chat Completions request', () => {
 })
 
 describe('OpenRouter web search', () => {
-  it('sends the web plugin while the question has searches left, and leaves it out once they are spent', async () => {
+  it('sends the web plugin pinned to one Exa search while the question has searches left, and leaves it out once they are spent', async () => {
     const requests = stubFetch(completion('stop', { content: 'Hi' }), completion('stop', { content: 'Hi' }), completion('stop', { content: 'Hi' }))
     const model = openRouterChat(BASE_URL, KEY, SOL)
 
@@ -517,7 +517,7 @@ describe('OpenRouter web search', () => {
     await model.send(request({ searches: { most: 3, spent: 3 } }))
     await model.send(request())
 
-    expect(requests[0]!.body?.plugins).toEqual([{ id: 'web', search_prompt: expect.stringContaining('write no link') }])
+    expect(requests[0]!.body?.plugins).toEqual([{ id: 'web', engine: 'exa', max_results: 5, search_prompt: expect.stringContaining('write no link') }])
     expect(requests[1]!.body?.plugins).toBeUndefined()
     expect(requests[2]!.body?.plugins).toBeUndefined()
   })

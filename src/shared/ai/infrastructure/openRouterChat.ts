@@ -7,6 +7,9 @@ import type { ModelChoice } from '../domain/providerPresets'
 
 const MAX_OUTPUT_TOKENS = 16_000
 
+/** The pages one Exa search brings back, OpenRouter's default, priced in its flat fee a request. */
+const SEARCH_RESULTS = 5
+
 /** Replaces OpenRouter's own line before web results, which asks for Markdown links the chat shows as plain text. */
 const SEARCH_PROMPT = 'Web results follow. Kuna lists the pages you cite under your answer, so name a source in words and write no link.'
 
@@ -64,7 +67,10 @@ function requestHeaders(key: string, modelId: string, request: ModelRequest): Re
   return strictToClaude ? { ...bearerHeaders(key), 'x-anthropic-beta': 'structured-outputs-2025-11-13' } : bearerHeaders(key)
 }
 
-/** The web plugin searches on OpenRouter's side and reports no query, so each request it goes with counts as one search. */
+/**
+ * The web plugin searches on OpenRouter's side and reports no query. Pinned to Exa it runs one search a request, where a
+ * model's native search could run several, so each request it goes with counts as one search.
+ */
 function completionsBody(modelId: string, request: ModelRequest, searching: boolean): object {
   const system = request.system.map((part) => part.text).join('\n\n')
   return {
@@ -73,7 +79,7 @@ function completionsBody(modelId: string, request: ModelRequest, searching: bool
     messages: [...(system === '' ? [] : [{ role: 'system', content: system }]), ...request.turns.flatMap(messages)],
     // Only endpoints that take every parameter, tools among them, and none that keeps or trains on prompts.
     provider: { require_parameters: true, data_collection: 'deny' },
-    ...(searching ? { plugins: [{ id: 'web', search_prompt: SEARCH_PROMPT }] } : {}),
+    ...(searching ? { plugins: [{ id: 'web', engine: 'exa', max_results: SEARCH_RESULTS, search_prompt: SEARCH_PROMPT }] } : {}),
     ...(request.tools.length === 0
       ? {}
       : {

@@ -108,10 +108,20 @@ export async function runModelLoop(loop: ModelLoop): Promise<LoopEnd> {
  */
 function shownSources(sources: readonly WebSource[]): readonly WebSource[] {
   const pages = sources.flatMap((source) => {
-    const address = URL.parse(source.url)
-    return address !== null && (address.protocol === 'https:' || address.protocol === 'http:') ? [{ url: address.href, title: source.title.trim() === '' ? address.hostname : source.title }] : []
+    const address = webAddress(source.url)
+    return address === undefined ? [] : [{ url: address.href, title: source.title.trim() === '' ? address.hostname : source.title }]
   })
   return [...new Map(pages.map((page) => [page.url, page])).values()]
+}
+
+/** The address when it is an http or https one. `URL.parse` is missing on Safari before 18, so this catches the constructor's throw. */
+function webAddress(text: string): URL | undefined {
+  try {
+    const address = new URL(text)
+    return address.protocol === 'https:' || address.protocol === 'http:' ? address : undefined
+  } catch {
+    return undefined
+  }
 }
 
 /** What a tool result says in place of a photo or PDF pages the model has read and answered on, which the history no longer carries. */

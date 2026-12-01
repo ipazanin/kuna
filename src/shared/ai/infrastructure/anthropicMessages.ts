@@ -113,7 +113,8 @@ function toolsOf(request: ModelRequest): readonly object[] {
 
 /**
  * A chat's turns with a cache breakpoint on the last block of the last turn, so a long history and what it read are read
- * from the cache in the next request. The turn is always a person's or a tool's, whose blocks can carry it.
+ * from the cache in the next request. Only a person's or a tool's turn takes the breakpoint. A paused assistant turn
+ * can come last, and then the request carries none on the turns.
  */
 function messagesOf(request: ModelRequest): readonly object[] {
   const messages = request.turns.map(message) as { readonly role: string; readonly content: readonly object[] }[]
