@@ -176,8 +176,9 @@ export async function giveThePageBack(page, press) {
 
 /**
  * Plays a keyboard as iOS Safari reports one on the chat in the page's place: the visible part of the page shrinks and is
- * scrolled down by the keyboard's height. The top bar stays at the top, the prompt ends above the keyboard, and once the
- * keyboard goes the chat takes the room back.
+ * scrolled down by the keyboard's height until the page scrolls to its top. The top bar stays in the visible part, the
+ * prompt ends at the keyboard, and once the keyboard goes the chat takes the room back. Places are read against the
+ * visible part, since the page's own top can sit out of sight above it.
  */
 export async function topBarStaysOverKeyboard(page) {
   const KEYBOARD = 300
@@ -185,14 +186,24 @@ export async function topBarStaysOverKeyboard(page) {
     page.evaluate(() => {
       const bar = document.querySelector('header.top-bar').getBoundingClientRect()
       const pane = document.querySelector('[data-testid="chat-pane"]').getBoundingClientRect()
-      return { barTop: bar.top, paneBottom: pane.bottom, scrollY: window.scrollY, room: window.visualViewport.height }
+      const viewport = window.visualViewport
+      return { barTop: bar.top, paneBottom: pane.bottom, shownTop: viewport.offsetTop, shownBottom: viewport.offsetTop + viewport.height }
     })
   const before = await place()
   await page.evaluate((keyboard) => {
     const viewport = window.visualViewport
     const height = viewport.height - keyboard
+    let offsetTop = keyboard
     Object.defineProperty(viewport, 'height', { configurable: true, get: () => height })
-    Object.defineProperty(viewport, 'offsetTop', { configurable: true, get: () => keyboard })
+    Object.defineProperty(viewport, 'offsetTop', { configurable: true, get: () => offsetTop })
+    const scrollPage = window.scrollTo
+    window.scrollTo = Object.assign(
+      (...place) => {
+        offsetTop = 0
+        scrollPage.apply(window, place)
+      },
+      { scrollPage },
+    )
     viewport.dispatchEvent(new Event('resize'))
   }, KEYBOARD)
   await delay(100)
@@ -201,11 +212,12 @@ export async function topBarStaysOverKeyboard(page) {
     const viewport = window.visualViewport
     delete viewport.height
     delete viewport.offsetTop
+    window.scrollTo = window.scrollTo.scrollPage
     viewport.dispatchEvent(new Event('resize'))
   })
   await delay(100)
   const after = await place()
-  if (open.barTop !== 0 || open.scrollY !== 0) throw new Error(`with the keyboard open the top bar sits at ${open.barTop} and the page is scrolled ${open.scrollY}`)
-  if (Math.abs(open.paneBottom - open.room) > 1) throw new Error(`with the keyboard open the chat ends at ${open.paneBottom}, not at the keyboard's top ${open.room}`)
+  if (open.barTop < open.shownTop) throw new Error(`with the keyboard open the top bar sits at ${open.barTop}, above the visible part that starts at ${open.shownTop}`)
+  if (Math.abs(open.paneBottom - open.shownBottom) > 1) throw new Error(`with the keyboard open the chat ends at ${open.paneBottom}, not at the keyboard's top ${open.shownBottom}`)
   if (Math.abs(after.paneBottom - before.paneBottom) > 1) throw new Error(`once the keyboard goes the chat ends at ${after.paneBottom}, not ${before.paneBottom}`)
 }

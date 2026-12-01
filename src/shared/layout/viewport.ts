@@ -48,7 +48,8 @@ export function usePhoneLayout(): Readonly<Ref<boolean>> {
  * The height from an element's place on the page down to what a phone's keyboard leaves showing, in pixels, or null where
  * the browser cannot say, while the element shows. It holds the page at its top meanwhile, since iOS Safari scrolls the page
  * to keep a focused field above its keyboard, which carries a sticky top bar out of sight. `dvh` does not follow the
- * keyboard, and `interactive-widget` would change every screen. A page zoomed in by a pinch is left to pan.
+ * keyboard, and `interactive-widget` would change every screen. Where the page stays short of its top, the height still
+ * ends at the keyboard. A page zoomed in by a pinch is left to pan.
  */
 export function useHeightAboveKeyboardAtPageTop(element: Readonly<Ref<HTMLElement | null>>): Readonly<Ref<number | null>> {
   const height = ref<number | null>(null)
@@ -66,7 +67,7 @@ export function useHeightAboveKeyboardAtPageTop(element: Readonly<Ref<HTMLElemen
         }
         const top = shown.getBoundingClientRect().top + window.scrollY
         if (window.scrollY !== 0 || viewport.offsetTop !== 0) window.scrollTo(0, 0)
-        height.value = viewport.height - top
+        height.value = window.scrollY + viewport.offsetTop + viewport.height - top
       }
       measure()
       viewport.addEventListener('resize', measure)
