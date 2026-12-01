@@ -7,6 +7,7 @@ import App from './shell/App.vue'
 import { holdProviderInUse } from './shared/ai/presentation/aiProvider'
 import { askSilentlyOnOpen, takeGoogleRedirect } from './shared/google/googleAuth'
 import { moveBrowserSecrets } from './shared/secrets/infrastructure/browserSecrets'
+import { autoSyncOn } from './shared/sync/infrastructure/autoSyncSwitch'
 import { forgetChatWithGoogle } from './shell/assistant/forgetChatWithGoogle'
 import { startServiceWorker } from './shell/pwa/appUpdate'
 import { installApp, installedApps } from './shell/routing/appRegistry'
@@ -40,7 +41,9 @@ async function start(): Promise<void> {
   }
   holdProviderInUse()
   const googleReturn = takeGoogleRedirect()
-  if (googleReturn === null && navigator.onLine && installedApps().some((app) => app.asksGoogleOnOpen()) && askSilentlyOnOpen()) {
+  // A device that syncs as it opens fetches the page's one token first, so the sync on open needs no tap.
+  const kept = installedApps().flatMap((app) => app.booksKeptIn() ?? [])
+  if (googleReturn === null && navigator.onLine && autoSyncOn.value && kept.length > 0 && askSilentlyOnOpen(kept.includes('drive'))) {
     return
   }
   createApp(App, { googleReturn }).use(createAppRouter()).use(ui).mount('#app')

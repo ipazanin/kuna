@@ -617,6 +617,34 @@ export async function browserMailFlow(page, { press, shoot, inspect }) {
 }
 
 /**
+ * Books kept in this browser that read the mail, after Allow access gave Gmail read once: a reload fetches Gmail read alone on the
+ * way in, so the timed sync files the mail with no tap. A device whose silent trip Google refused, as Firefox does, waits for the tap.
+ */
+export async function browserMailOnOpenFlow(page, { press, inspect }) {
+  await controlShows(page, 'ready')
+  await syncAndSettle(page, press)
+  await controlShows(page, 'allow-access')
+  await syncAndSettle(page, press)
+  await controlShows(page, 'ready')
+  const granted = await page.evaluate(() => JSON.parse(localStorage.getItem('kuna.google-granted') ?? 'null'))
+  if (JSON.stringify(granted) !== JSON.stringify(['gmail.readonly'])) throw new Error(`Allow access left the grants ${JSON.stringify(granted)}, not Gmail read alone`)
+
+  await page.reload({ waitUntil: 'networkidle0' })
+  await openKunaSettings(page)
+  await stepSays(page, SYNC_CARD, 'books', 'done', /Kept in this browser/)
+  await stepSays(page, SYNC_CARD, 'mail', 'done', /./)
+  const synced = await controlShows(page, 'ready')
+  if (/Not synced yet/.test(synced.name)) throw new Error(`after the sync on open the control still says "${synced.name}"`)
+  await inspect?.('the Sync card after the timed sync on open of books kept in this browser')
+
+  await page.evaluate(() => localStorage.setItem('kuna.google-silent-refused', 'interaction_required'))
+  await page.reload({ waitUntil: 'networkidle0' })
+  await controlShows(page, 'allow-access')
+  if (await page.$(`${SYNC_CARD} ${SYNC_STEPS} [data-step]`)) throw new Error('a sync ran on open on a device whose silent trip Google refused')
+  await page.evaluate(() => localStorage.removeItem('kuna.google-silent-refused'))
+}
+
+/**
  * A token without Gmail read and the mail step off: saving a sender and subject on the Mail card
  * asks Google in that same tap, so the sync control never shows Allow access, and the sync that
  * follows the save reads the bank's mail.

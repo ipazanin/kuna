@@ -324,14 +324,14 @@ describe('the silent trip as the app opens', () => {
   it('asks only for the scopes Google granted that the books still need, and before any grant for the books file', () => {
     configureGoogle()
     needScopes(['drive.file', 'drive.appdata'])
-    expect(askSilentlyOnOpen()).toBe(true)
+    expect(askSilentlyOnOpen(true)).toBe(true)
     expect(askLeftWith()).toMatchObject({ scopes: ['drive.file'], resume: 'none', ask: 'silent' })
     takePendingRedirect()
     localStorage.clear()
 
     localStorage.setItem('kuna.google-granted', JSON.stringify(['drive.file', 'drive.appdata', 'gmail.compose']))
     needScopes(['drive.file', 'drive.appdata'])
-    expect(askSilentlyOnOpen()).toBe(true)
+    expect(askSilentlyOnOpen(true)).toBe(true)
     expect(askLeftWith()).toMatchObject({ scopes: ['drive.file', 'drive.appdata'], ask: 'silent' })
   })
 
@@ -339,8 +339,46 @@ describe('the silent trip as the app opens', () => {
     configureGoogle()
     localStorage.setItem('kuna.google-granted', JSON.stringify(['drive.file', 'drive.appdata']))
     needScopes([])
-    expect(askSilentlyOnOpen()).toBe(true)
+    expect(askSilentlyOnOpen(true)).toBe(true)
     expect(askLeftWith()).toMatchObject({ scopes: ['drive.file'], ask: 'silent' })
+  })
+
+  it('asks for the granted Gmail scopes alone while no books are on Drive, so books kept in this browser that read the mail sync on open', () => {
+    configureGoogle()
+    localStorage.setItem('kuna.google-granted', JSON.stringify(['drive.file', 'gmail.readonly', 'gmail.compose']))
+    needScopes(['gmail.readonly'])
+
+    expect(askSilentlyOnOpen(false)).toBe(true)
+    expect(askLeftWith()).toMatchObject({ scopes: ['gmail.readonly'], resume: 'none', ask: 'silent' })
+  })
+
+  it('stays while no books are on Drive and Google granted nothing the books need', () => {
+    for (const [granted, needs] of [
+      [null, ['gmail.readonly']],
+      [['gmail.compose'], ['gmail.readonly']],
+      [['gmail.readonly'], []],
+    ] as const) {
+      localStorage.clear()
+      configureGoogle()
+      if (granted !== null) {
+        localStorage.setItem('kuna.google-granted', JSON.stringify(granted))
+      }
+      needScopes(needs)
+
+      expect(askSilentlyOnOpen(false)).toBe(false)
+      expect(takePendingRedirect()).toBeNull()
+      expect(loadSilentRefusal()).toBeNull()
+    }
+  })
+
+  it('stays on a device whose silent trip Google refused, also for books kept in this browser that read the mail', () => {
+    configureGoogle()
+    localStorage.setItem('kuna.google-granted', JSON.stringify(['gmail.readonly']))
+    localStorage.setItem('kuna.google-silent-refused', 'interaction_required')
+    needScopes(['gmail.readonly'])
+
+    expect(askSilentlyOnOpen(false)).toBe(false)
+    expect(takePendingRedirect()).toBeNull()
   })
 
   it('stays when Google never granted the books file, since that token could not sync', () => {
@@ -348,7 +386,7 @@ describe('the silent trip as the app opens', () => {
     localStorage.setItem('kuna.google-granted', JSON.stringify(['drive.appdata']))
     needScopes(['drive.file', 'drive.appdata'])
 
-    expect(askSilentlyOnOpen()).toBe(false)
+    expect(askSilentlyOnOpen(true)).toBe(false)
     expect(takePendingRedirect()).toBeNull()
     expect(loadSilentRefusal()).toBeNull()
   })
@@ -357,7 +395,7 @@ describe('the silent trip as the app opens', () => {
     configureGoogle()
     localStorage.setItem('kuna.google-granted', JSON.stringify(['drive.file', 'drive.appdata']))
     needScopes(['drive.file', 'drive.appdata', 'gmail.compose'])
-    expect(askSilentlyOnOpen()).toBe(true)
+    expect(askSilentlyOnOpen(true)).toBe(true)
     comeBackWith(tokenFragment(`${DRIVE_FILE} ${DRIVE_APPDATA} openid`, askLeftWith()!.state))
 
     expect(takeGoogleRedirect()).toMatchObject({ kind: 'granted', ask: 'silent' })
@@ -369,23 +407,23 @@ describe('the silent trip as the app opens', () => {
     for (const error of ['interaction_required', 'login_required', 'consent_required']) {
       localStorage.clear()
       configureGoogle()
-      expect(askSilentlyOnOpen()).toBe(true)
+      expect(askSilentlyOnOpen(true)).toBe(true)
       comeBackWith(`error=${error}&state=${askLeftWith()!.state}`)
 
       expect(takeGoogleRedirect()).toMatchObject({ kind: 'refused', error, ask: 'silent' })
       expect(loadSilentRefusal()).toBe(error)
       expect(googleAccess()).toEqual({ scopes: null, refusal: error })
-      expect(askSilentlyOnOpen()).toBe(false)
+      expect(askSilentlyOnOpen(true)).toBe(false)
       expect(takePendingRedirect()).toBeNull()
     }
   })
 
   it("stops going round when the tab came back without Google's answer", () => {
     configureGoogle()
-    expect(askSilentlyOnOpen()).toBe(true)
+    expect(askSilentlyOnOpen(true)).toBe(true)
     takePendingRedirect()
 
-    expect(askSilentlyOnOpen()).toBe(false)
+    expect(askSilentlyOnOpen(true)).toBe(false)
     expect(takePendingRedirect()).toBeNull()
   })
 
@@ -409,10 +447,10 @@ describe('the silent trip as the app opens', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => {
       throw new Error('denied')
     })
-    expect(askSilentlyOnOpen()).toBe(false)
+    expect(askSilentlyOnOpen(true)).toBe(false)
 
     vi.stubEnv('VITE_GOOGLE_CLIENT_ID', '')
-    expect(askSilentlyOnOpen()).toBe(false)
+    expect(askSilentlyOnOpen(true)).toBe(false)
     expect(loadSilentRefusal()).toBeNull()
     expect(takePendingRedirect()).toBeNull()
   })

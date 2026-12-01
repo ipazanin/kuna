@@ -4,7 +4,6 @@ import { isFirstRun } from '../../shared/app/isFirstRun'
 import { investmentsData } from './workbook/presentation/investmentsData'
 import { DEFAULT_MONEY_FORMAT } from '../../shared/money/moneyFormat'
 import { loadWorkbookChoice } from '../../shared/storage/infrastructure/workbookChoice'
-import { autoSyncOn } from '../../shared/sync/infrastructure/autoSyncSwitch'
 import { INVESTMENTS_HOME_CARD } from './home/presentation/investmentsHomeCard'
 import { investmentsHubFigures } from './home/presentation/investmentsHubFigures'
 import { shownPortfolio } from './home/presentation/shownPortfolio'
@@ -149,7 +148,7 @@ export const investmentsApp: AppContribution = {
   cashMovements: publishedCashMovements,
   // Written inline so the production build folds it away with the gallery's chunk.
   ...(import.meta.env.DEV || import.meta.env.VITE_FAKE_WORKBOOK === 'true' ? { gallery: async () => (await import('./gallery/InvestmentsGallery.vue')).default } : {}),
-  asksGoogleOnOpen: () => loadWorkbookChoice(INVESTMENTS_APP)?.source === 'drive' && autoSyncOn.value,
+  booksKeptIn: () => loadWorkbookChoice(INVESTMENTS_APP)?.source ?? null,
   // The shell hands over only a find or a pick the Investments file asked Google for. The page's sync resumes a sync.
   // The prices of the file on screen come on screen with it, and a file kept in this browser fetches the day's prices once it is read.
   start(router, googleReturn) {

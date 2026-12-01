@@ -6,7 +6,6 @@ import { today } from '../../shared/calendar/civilDate'
 import { DEFAULT_MONEY_FORMAT } from '../../shared/money/moneyFormat'
 import { loadWorkbookChoice } from '../../shared/storage/infrastructure/workbookChoice'
 import { resumeFileLookup } from '../../shared/storage/presentation/resumeFileLookup'
-import { autoSyncOn } from '../../shared/sync/infrastructure/autoSyncSwitch'
 import { words as assetWords } from './asset/presentation/words'
 import { ASSETS_HOME_CARD } from './home/presentation/assetsHomeCard'
 import { assetsHubFigures } from './home/presentation/assetsHubFigures'
@@ -82,7 +81,7 @@ export const assetsApp: AppContribution = {
   setUpOrder: { after: 'loans', why: words.setUpAfterLoans },
   syncGroup: assetsSyncGroup,
   assets: publishedAssets,
-  asksGoogleOnOpen: () => loadWorkbookChoice(ASSETS_APP)?.source === 'drive' && autoSyncOn.value,
+  booksKeptIn: () => loadWorkbookChoice(ASSETS_APP)?.source ?? null,
   // The shell hands over only a find or a pick the Assets file asked Google for. The page's sync resumes a sync.
   start(router, googleReturn) {
     const stopIndex = startHouseIndex()

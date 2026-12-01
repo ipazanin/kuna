@@ -6,7 +6,6 @@ import { isFirstRun } from '../../shared/app/isFirstRun'
 import { forgetSetUpAnswer, hasSetUpAnswer, keepSetUpAnswer } from '../../shared/app/setUpAnswer'
 import { tokenFor } from '../../shared/google/googleAuth'
 import { loadWorkbookChoice } from '../../shared/storage/infrastructure/workbookChoice'
-import { autoSyncOn } from '../../shared/sync/infrastructure/autoSyncSwitch'
 import { useRates } from '../../shared/rates/application/pageRates'
 import { everydayRates } from '../../shared/rates/domain/ratesState'
 import { bindFiltersToRouter } from './filters/application/filterStore'
@@ -188,8 +187,7 @@ export const companyApp: AppContribution = {
   ratesDemand: () => (state.workbook === null ? null : installedPack().ratesDemand(state.workbook)),
   // Written inline so the production build folds it away with the gallery's chunk.
   ...(import.meta.env.DEV || import.meta.env.VITE_FAKE_WORKBOOK === 'true' ? { gallery: async () => (await import('./gallery/CompanyGallery.vue')).default } : {}),
-  // Each open of the books on Drive on a device that syncs as it opens fetches the page's one token first.
-  asksGoogleOnOpen: () => loadWorkbookChoice(COMPANY_APP)?.source === 'drive' && autoSyncOn.value,
+  booksKeptIn: () => loadWorkbookChoice(COMPANY_APP)?.source ?? null,
   start(router, googleReturn) {
     const unbindFilters = bindFiltersToRouter(router)
     void useGoogleReturn(googleReturn).then(async (opened) => {

@@ -49,7 +49,6 @@ import { today } from '../../shared/calendar/civilDate'
 import { DEFAULT_MONEY_FORMAT } from '../../shared/money/moneyFormat'
 import { loadWorkbookChoice } from '../../shared/storage/infrastructure/workbookChoice'
 import { resumeFileLookup } from '../../shared/storage/presentation/resumeFileLookup'
-import { autoSyncOn } from '../../shared/sync/infrastructure/autoSyncSwitch'
 
 const OVERVIEW: AppScreen = { path: SPENDING_OVERVIEW_ROUTE, title: screenWords.overview, icon: 'i-lucide-layout-dashboard', component: () => import('./overview/presentation/OverviewScreen.vue') }
 const TRANSACTIONS: AppScreen = { path: SPENDING_TRANSACTIONS_ROUTE, title: screenWords.entries, icon: 'i-lucide-list', component: () => import('./entries/presentation/TransactionsScreen.vue') }
@@ -223,7 +222,7 @@ export const spendingApp: AppContribution = {
   startPath: SPENDING_START_ROUTE,
   syncGroup: spendingSyncGroup,
   ratesDemand: () => (state.workbook === null ? null : ratesNeeded(state.workbook)),
-  asksGoogleOnOpen: () => loadWorkbookChoice(SPENDING_APP)?.source === 'drive' && autoSyncOn.value,
+  booksKeptIn: () => loadWorkbookChoice(SPENDING_APP)?.source ?? null,
   // The shell hands over only a find or a pick the Spending file asked Google for. The page's sync resumes a sync.
   start(router, googleReturn) {
     openBankSyncAfterReturn(router)

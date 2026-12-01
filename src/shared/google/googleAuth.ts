@@ -81,9 +81,12 @@ export function needScopes(scopes: readonly GoogleScope[]): void {
   saveNeededScopes(needed)
 }
 
-/** The scopes Google granted, as each one's last ask said. Before any, the books file, since a Drive file chosen means a sign-in, and every scope in the fake build. */
-function grantedScopes(): readonly GoogleScope[] {
-  return loadGrantedScopes() ?? (import.meta.env.VITE_FAKE_WORKBOOK === 'true' ? GOOGLE_SCOPES : ['drive.file'])
+/**
+ * The scopes Google granted, as each one's last ask said. Before any, the books file while some books are on Drive, since a Drive
+ * file chosen means a sign-in, and then every scope in the fake build. Books kept in this browser mean no grant before an ask.
+ */
+function grantedScopes(booksFile: readonly GoogleScope[]): readonly GoogleScope[] {
+  return loadGrantedScopes() ?? (booksFile.length > 0 && import.meta.env.VITE_FAKE_WORKBOOK === 'true' ? GOOGLE_SCOPES : booksFile)
 }
 
 /** Holds the token, notes which of the scopes asked Google granted, and reads the account email for the login hint when this device has none yet. */
@@ -150,19 +153,21 @@ export function takeGoogleRedirect(): RedirectReturn | null {
 }
 
 /**
- * Moves the tab to Google with `prompt=none` for the books file and every other scope Google granted
- * that the books need, so Google shows no screen and sends the tab straight back with one token. A
- * scope never granted would fail the whole trip, so a scope switched on since goes through a tap.
+ * Moves the tab to Google with `prompt=none` for every scope Google granted that the books need, the
+ * books file among them while some books are on Drive, so Google shows no screen and sends the tab
+ * straight back with one token. For books kept in this browser that read the mail, that is Gmail alone.
+ * A scope never granted would fail the whole trip, so a scope switched on since goes through a tap.
  * Stays, and returns false, on a device whose silent trip Google refused, so it stops going round
- * there, when Google never granted the books file, or when the trip could not be noted or made. The
- * fake build holds a made-up token for those scopes instead.
+ * there, when Google never granted the books file of books on Drive, when nothing granted is needed,
+ * or when the trip could not be noted or made. The fake build holds a made-up token for those scopes instead.
  */
-export function askSilentlyOnOpen(): boolean {
+export function askSilentlyOnOpen(booksOnDrive: boolean): boolean {
   if (loadSilentRefusal() !== null) {
     return false
   }
-  const scopes = scopesOf(grantedScopes().filter((scope) => scope === 'drive.file' || needed === null || needed.includes(scope)))
-  if (!scopes.includes('drive.file')) {
+  const booksFile: readonly GoogleScope[] = booksOnDrive ? ['drive.file'] : []
+  const scopes = scopesOf(grantedScopes(booksFile).filter((scope) => booksFile.includes(scope) || needed === null || needed.includes(scope)))
+  if (scopes.length === 0 || !booksFile.every((scope) => scopes.includes(scope))) {
     return false
   }
   // Inline, not hoisted, so a production build folds the fake away. `?google=expired` opens with a token that has already lapsed.

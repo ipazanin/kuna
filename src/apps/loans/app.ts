@@ -6,7 +6,6 @@ import { isFirstRun } from '../../shared/app/isFirstRun'
 import { today } from '../../shared/calendar/civilDate'
 import { DEFAULT_MONEY_FORMAT } from '../../shared/money/moneyFormat'
 import { loadWorkbookChoice } from '../../shared/storage/infrastructure/workbookChoice'
-import { autoSyncOn } from '../../shared/sync/infrastructure/autoSyncSwitch'
 import { readStatementsThrough, statementPayments, statementPaymentsFrom } from './bankLoans/application/statementPayments'
 import { words as bankLoanWords } from './bankLoans/presentation/words'
 import { LOANS_HOME_CARD } from './home/presentation/loansHomeCard'
@@ -95,7 +94,7 @@ export const loansApp: AppContribution = {
   startPath: LOANS_START_ROUTE,
   syncGroup: loansSyncGroup,
   loanTargets: publishedLoanTargets,
-  asksGoogleOnOpen: () => loadWorkbookChoice(LOANS_APP)?.source === 'drive' && autoSyncOn.value,
+  booksKeptIn: () => loadWorkbookChoice(LOANS_APP)?.source ?? null,
   // The shell hands over only a find or a pick the Loans file asked Google for. The page's sync resumes a sync.
   start(router, googleReturn) {
     resumeFileLookup({ store: useLoansBooks(), words: fileWords, startRoute: LOANS_START_ROUTE, overviewRoute: LOANS_OVERVIEW_ROUTE }, router, googleReturn)

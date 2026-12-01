@@ -12,6 +12,7 @@ import type { AppLoanTargets, LoanTargetsOfApp } from './loanTargets'
 import type { AppCashMovements, CashMovementsOfApp } from './cashMovements'
 import type { AppAssets, AssetsOfApp } from './assetTargets'
 import type { RecordKind } from '../storage/domain/recordKind'
+import type { WorkbookSource } from '../storage/domain/recordsRead'
 import type { AppSyncGroup } from '../sync/presentation/pageSync'
 import type { Money } from '../money/money'
 import type { KnownPerson } from '../privacy/domain/pseudonyms'
@@ -276,8 +277,8 @@ export interface AppContribution {
   readonly assets?: () => AppAssets
   /** The exchange rates the app's records need, for an app that holds other currencies, or null before its file is read. */
   readonly ratesDemand?: () => RatesDemand | null
-  /** Whether the page should fetch its Google token on the way in, with no screen at Google. */
-  asksGoogleOnOpen(): boolean
+  /** Where this device keeps the app's books, as remembered here before the page opens them, or null while it keeps none. */
+  booksKeptIn(): WorkbookSource | null
   /**
    * Starts what runs while the page is open, from the shell's setup. `googleReturn` is Google's
    * answer to a trip the app's own find or pick asked for, or null. Returns the function that stops it.
