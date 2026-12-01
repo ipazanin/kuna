@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { gainSources } from '../src/apps/investments/holdings/domain/gainSources'
 import { noticeIsEmpty, pricesNotice } from '../src/apps/investments/holdings/domain/pricesNotice'
+import { fixedByAListing, gapsInFigures, priceGaps } from '../src/apps/investments/holdings/domain/priceGaps'
+import type { GapsFile } from '../src/apps/investments/holdings/domain/priceGaps'
 import { incomeAgainstLastYear } from '../src/apps/investments/overview/domain/overviewFigures'
 import { shownValueOverTime, valueOverTime } from '../src/apps/investments/overview/domain/valueOverTime'
 import { rangeWindow } from '../src/shared/charts/chartRange'
@@ -22,6 +24,9 @@ import type { CloseRow } from './fixtures/investments'
 import { civil, euros } from './fixtures/ledger'
 
 const TODAY = civil('2026-10-29')
+
+/** A prices file no fetch has answered, nor failed. */
+const NO_FETCH: GapsFile = { series: {}, failures: [] }
 
 function figuresOf(records: InvestmentBook, prices: PriceBook = WORKED_PRICES): PortfolioFigures {
   return portfolioFigures({ book: records, prices, rates: WORKED_RATES, today: TODAY })
@@ -54,7 +59,7 @@ describe("the worked portfolio's Overview on 29 Oct 2026", () => {
 
   it('is at the close of 29 Oct, with nothing to name in the notice', () => {
     expect(figuresClose(figures)).toBe('2026-10-29')
-    expect(noticeIsEmpty(pricesNotice(figures))).toBe(true)
+    expect(noticeIsEmpty(pricesNotice(figures, priceGaps(figures, WORKED_PRICES, NO_FETCH)))).toBe(true)
   })
 
   it('makes up the total gain of €414.75 from five parts, with the €5.80 of trading fees inside them', () => {
@@ -108,18 +113,19 @@ describe("the Overview's notice", () => {
     const late = instrument('late-fund', { prices: 'alphavantage' })
     const byHand = instrument('hand-fund', { prices: 'manual' })
     const unpriced = instrument('new-fund', { prices: 'manual' })
-    const lateFigures = figuresOf(workedWith(late, '20', '10'), pricesWith(late, [['2026-10-20', '10.5']]))
+    const latePrices = pricesWith(late, [['2026-10-20', '10.5']])
+    const lateFigures = figuresOf(workedWith(late, '20', '10'), latePrices)
     const handFigures = figuresOf(workedWith(byHand, '20', '10'), pricesWith(byHand, [['2026-10-01', '10.2', 'by hand']]))
     const unpricedFigures = figuresOf(workedWith(unpriced, '2', '50'))
     const records = workedPortfolio()
     const belowZero = figuresOf({ ...records, trades: [...records.trades, trade('buy', BROKER, WORLD_ETF, '2026-03-02', '10', '120', '0')] })
 
-    expect(pricesNotice(lateFigures).late.map((holding) => holding.instrument)).toEqual([late])
-    expect(pricesNotice(handFigures)).toMatchObject({ late: [], unpriced: [], cashBelowZero: [] })
-    expect(pricesNotice(handFigures).byHand.map((holding) => holding.instrument)).toEqual([byHand])
-    expect(pricesNotice(unpricedFigures).unpriced).toEqual([unpriced])
+    expect(pricesNotice(lateFigures, priceGaps(lateFigures, latePrices, NO_FETCH)).gaps.map((gap) => [gap.instrument, gap.state])).toEqual([[late, 'stale']])
+    expect(pricesNotice(handFigures, priceGaps(handFigures, WORKED_PRICES, NO_FETCH))).toMatchObject({ gaps: [], cashBelowZero: [] })
+    expect(pricesNotice(handFigures, []).byHand.map((holding) => holding.instrument)).toEqual([byHand])
+    expect(priceGaps(unpricedFigures, WORKED_PRICES, NO_FETCH).map((gap) => [gap.instrument, gap.state, gap.reason])).toEqual([[unpriced, 'missing', 'by-hand']])
     // 446.00 of euro cash less a buy of 1,200.00 leaves −754.00.
-    expect(pricesNotice(belowZero).cashBelowZero.map((balance) => [balance.currency, balance.value])).toEqual([[EURO, euros(-754)]])
+    expect(pricesNotice(belowZero, []).cashBelowZero.map((balance) => [balance.currency, balance.value])).toEqual([[EURO, euros(-754)]])
   })
 
   it('names no cash below zero for a buy whose quantity × price runs past the cent', () => {
@@ -127,7 +133,7 @@ describe("the Overview's notice", () => {
     // 446.00 of euro cash less a buy of 1 × 446.004, which the broker books as 446.00, leaves nothing.
     const dust = figuresOf({ ...records, trades: [...records.trades, trade('buy', BROKER, WORLD_ETF, '2026-03-02', '1', '446.004', '0')] })
 
-    expect(pricesNotice(dust).cashBelowZero).toEqual([])
+    expect(pricesNotice(dust, []).cashBelowZero).toEqual([])
     expect(dust.cash.find((balance) => balance.currency === EURO)?.balance).toBe(0n)
   })
 
@@ -136,6 +142,55 @@ describe("the Overview's notice", () => {
     const sources = gainSources(figuresOf(workedWith(instrument('new-fund', { prices: 'manual' }), '2', '50')))
     expect(sources.total).toBe(euros(314.75))
     expect(sources.addsUp).toBe(false)
+  })
+})
+
+describe('the held instruments whose price is missing, stale or refused', () => {
+  const FUND = instrument('fund', { prices: 'twelvedata' })
+  const KEY = 'twelvedata:FUND'
+  const bought = workedWith(FUND, '20', '10')
+
+  function gapsOf(rows: readonly CloseRow[], file: GapsFile, what: Instrument = FUND, records: InvestmentBook = bought) {
+    const prices = pricesWith(what, rows)
+    return priceGaps(figuresOf(records, prices), prices, file)
+  }
+
+  it('says a missing price waits for a fetch that never asked, or for the reason the last one failed', () => {
+    expect(gapsOf([], NO_FETCH).map((gap) => [gap.state, gap.reason])).toEqual([['missing', 'not-asked']])
+    expect(gapsOf([], { series: {}, failures: [{ series: KEY, day: '2026-10-29', reason: 'no-key' }] }).map((gap) => gap.reason)).toEqual(['no-key'])
+    expect(gapsOf([], { series: {}, failures: [{ series: KEY, day: '2026-10-29', reason: 'limit' }] }).map((gap) => gap.reason)).toEqual(['limit'])
+  })
+
+  it('says a listed holding with no symbol at its source names none', () => {
+    const unnamed = instrument('unnamed', { sourceSymbol: '' })
+    expect(gapsOf([], NO_FETCH, unnamed, workedWith(unnamed, '20', '10')).map((gap) => [gap.state, gap.reason])).toEqual([['missing', 'no-symbol']])
+  })
+
+  it('tells a late close the vendor had nothing newer for from one no fetch asked about since it turned late', () => {
+    // The close of Tue 20 Oct is late once Wed 21, Thu 22 and Fri 23 Oct have passed without a newer one.
+    const rows: CloseRow[] = [['2026-10-20', '10.5']]
+    const answered = (checked: string): GapsFile => ({ series: { [KEY]: { currency: 'EUR', from: '2025-05-05', checked, closes: [['2026-10-20', '10.5']] } }, failures: [] })
+    expect(gapsOf(rows, answered('2026-10-28')).map((gap) => [gap.state, gap.reason, gap.close?.date])).toEqual([['stale', 'no-newer-close', '2026-10-20']])
+    expect(gapsOf(rows, answered('2026-10-21')).map((gap) => gap.reason)).toEqual(['not-asked'])
+  })
+
+  it('lists a current close as refused only when the failure waits for the person', () => {
+    const rows: CloseRow[] = [['2026-10-28', '10.5']]
+    const failed = (reason: 'unknown-symbol' | 'limit'): GapsFile => ({ series: {}, failures: [{ series: KEY, day: '2026-10-29', reason }] })
+    expect(gapsOf(rows, failed('unknown-symbol')).map((gap) => [gap.state, gap.reason])).toEqual([['refused', 'unknown-symbol']])
+    expect(gapsOf(rows, failed('limit'))).toEqual([])
+  })
+
+  it('leaves a refused but current price out of the figures that are not current, and offers a listing for an unknown symbol but not for a key', () => {
+    const refused = gapsOf([['2026-10-28', '10.5']], { series: {}, failures: [{ series: KEY, day: '2026-10-29', reason: 'unknown-symbol' }] })
+    expect(gapsInFigures(refused)).toEqual([])
+    expect(refused.map(fixedByAListing)).toEqual([true])
+    expect(gapsOf([], { series: {}, failures: [{ series: KEY, day: '2026-10-29', reason: 'no-key' }] }).map(fixedByAListing)).toEqual([false])
+  })
+
+  it('names no holding sold in full', () => {
+    const sold = { ...bought, trades: [...bought.trades, trade('sell', BROKER, FUND, '2026-06-01', '20', '11', '0')] }
+    expect(gapsOf([], NO_FETCH, FUND, sold)).toEqual([])
   })
 })
 

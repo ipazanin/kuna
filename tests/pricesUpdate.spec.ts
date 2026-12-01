@@ -626,6 +626,17 @@ describe('a day whose fetch already wrote the prices file', () => {
     }
   })
 
+  it('asks again for a series that failed today for its own reason once the person changed its holding, and for nothing else', async () => {
+    const world = await worldOf()
+    await pricesOnDrive(world, failedToday('unknown-symbol'))
+    await world.update.read()
+    const run = await world.update.askAgain(['twelvedata:ABC'])
+
+    expect(run).toMatchObject({ kind: 'written' })
+    expect(world.asked).toEqual(['twelvedata:ABC'])
+    expect(world.update.state.copy?.file.failures).toEqual([])
+  })
+
   it('fetches the series an import added once the fetch under way is over, without waiting for the next day', async () => {
     const world = await worldOf()
     await pricesOnDrive(world, fakePricesFile('sample', civil('2026-10-29')))

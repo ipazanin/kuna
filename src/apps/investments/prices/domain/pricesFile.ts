@@ -60,6 +60,13 @@ export interface PriceFailure {
   readonly reason: FailureReason
 }
 
+/** Failures that wait for the person: a key to add, a symbol to check, or another source to pick. The others clear when Kuna asks again. */
+const ASKS_THE_PERSON: readonly FailureReason[] = ['no-key', 'unknown-symbol', 'not-on-free-key']
+
+export function needsThePerson(failure: PriceFailure): boolean {
+  return ASKS_THE_PERSON.includes(failure.reason)
+}
+
 /** What the last fetch did: the series it asked for, those it left because their closes were up to date, and the facts it asked for and left to a later day by a vendor's daily limit. */
 export interface LastFetch {
   readonly asked: number

@@ -17,6 +17,9 @@ export const en = {
   taxOnPayments: (count: number, day: string): EnglishForms => ({ one: `Tax on 1 payment by ${day}`, other: `Tax on ${count} payments by ${day}` }),
   investmentsValue: 'Investments value',
   unpriced: (count: number): EnglishForms => ({ one: `${count} holding without a price`, other: `${count} holdings without a price` }),
+  /** Some held holdings have no price or a late one, though the newest close is not late. */
+  pricesToCheck: (count: number): EnglishForms => ({ one: `${count} price to check`, other: `${count} prices to check` }),
+  latePrices: (count: number): EnglishForms => ({ one: `${count} holding at a late price`, other: `${count} holdings at a late price` }),
 }
 
 export const hr: Translation<typeof en> = {
@@ -35,6 +38,8 @@ export const hr: Translation<typeof en> = {
   }),
   investmentsValue: 'Vrijednost ulaganja',
   unpriced: (count) => ({ one: `${count} ulaganje bez cijene`, few: `${count} ulaganja bez cijene`, other: `${count} ulaganja bez cijene` }),
+  pricesToCheck: (count) => ({ one: `${count} cijena za provjeru`, few: `${count} cijene za provjeru`, other: `${count} cijena za provjeru` }),
+  latePrices: (count) => ({ one: `${count} ulaganje po zakašnjeloj cijeni`, few: `${count} ulaganja po zakašnjeloj cijeni`, other: `${count} ulaganja po zakašnjeloj cijeni` }),
 }
 
 export const words = language === 'hr' ? hr : en

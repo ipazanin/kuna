@@ -19,7 +19,7 @@ import type { InvestmentBook } from '../src/apps/investments/workbook/domain/inv
 import { addDays, weekdaysBetween } from '../src/shared/calendar/civilDate'
 import type { CivilDate } from '../src/shared/calendar/civilDate'
 import { EURO, currencyCodeOf } from '../src/shared/money/currencyCode'
-import { USD, account, book, cashMovement, decimal, exchange, instrument, spinOff, trade } from './fixtures/investments'
+import { USD, account, book, cashMovement, decimal, exchange, instrument, spinOff, split, trade, unitTransfer } from './fixtures/investments'
 import { civil } from './fixtures/ledger'
 
 const BROKER = account('broker', 'Broker')
@@ -31,7 +31,7 @@ const MONEY_FUND = instrument('fund', { class: 'money-market', prices: 'manual',
 /** Made-up records: a US share, a Xetra ETF, a benchmark with no trades and a fund priced by hand. */
 function investments(extra: Partial<InvestmentBook> = {}): InvestmentBook {
   return book({
-    accounts: [BROKER],
+    accounts: [BROKER, ...(extra.accounts ?? [])],
     instruments: [SHARE_A, WORLD_ETF, INDEX_FUND, MONEY_FUND, ...(extra.instruments ?? [])],
     cashMovements: [cashMovement('deposit', BROKER, '2025-01-02', '5000'), ...(extra.cashMovements ?? [])],
     exchanges: [exchange(BROKER, '2025-03-03', '1000', EURO, '1050', USD), ...(extra.exchanges ?? [])],
@@ -43,6 +43,8 @@ function investments(extra: Partial<InvestmentBook> = {}): InvestmentBook {
     ],
     income: extra.income ?? [],
     spinOffs: extra.spinOffs ?? [],
+    transfers: extra.transfers ?? [],
+    splits: extra.splits ?? [],
   })
 }
 
@@ -787,6 +789,25 @@ describe('asking only for what is missing', () => {
     await browser.run('2027-03-01')
     expect(browser.asked('symbol=OLD')).toEqual([])
     expect(browser.prices().lastFetch).toEqual({ asked: 6, upToDate: 1, factsAsked: 0, factsLeft: 0, factsKeyless: [] })
+  })
+
+  it('asks every weekday for a holding still held after its units moved to another account, split, or came in a spin-off, though its last trade is long past', async () => {
+    const other = account('other', 'Other broker')
+    const moved = instrument('moved', { currency: USD })
+    const received = instrument('spinco', { currency: USD })
+    const parent = instrument('parent', { currency: USD })
+    const records = investments({
+      accounts: [other],
+      instruments: [moved, parent, received],
+      trades: [trade('buy', BROKER, moved, '2025-04-01', '2', '20', '0', '1.08'), trade('buy', BROKER, parent, '2025-04-01', '4', '30', '0', '1.08')],
+      transfers: [unitTransfer(BROKER, other, '2025-09-01', moved, '2')],
+      splits: [split(moved, '2026-02-02', 2, 1)],
+      spinOffs: [spinOff(parent, received, '2025-10-01', '1', '0.1')],
+    })
+    const browser = device(KEYS, records)
+    await browser.run('2026-10-30')
+    await browser.run('2026-11-02')
+    expect([browser.asked('symbol=MOVED'), browser.asked('symbol=SPINCO')].map((asked) => asked.length)).toEqual([1, 1])
   })
 
   it('asks for a weekday with no close, as a market holiday, once, and learns that it has none', async () => {

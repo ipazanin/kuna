@@ -543,6 +543,45 @@ export function investmentsInstrumentSearchFlowIn(language) {
 export const investmentsInstrumentSearchFlow = investmentsInstrumentSearchFlowIn('en')
 
 /**
+ * The Overview of the sample whose dividend payer's closes stopped four weekdays back, the last fetch told Twelve Data
+ * does not know its symbol, with a made-up Twelve Data key kept. The notice names the late close and why, and Find a
+ * listing opens the holding's dialog already searching its ISIN. Picking the listing and saving asks for its closes
+ * again, and the notice goes once they come.
+ */
+export function investmentsPriceFixFlowIn(language) {
+  const croatian = language === 'hr'
+  return async (page, { press, shoot: shootAs, inspect }) => {
+    const shoot = (name) => shootAs(croatian ? `${name}-${language}` : name)
+    await page.evaluate(() => localStorage.setItem('kuna.secret.twelvedata', 'made-up-twelve-data-key-0042'))
+    await elementSays(
+      page,
+      '[data-testid="investments-notice"]',
+      ['Example Dividend Co (DEF)', croatian ? 'oznaka nije poznata' : 'does not know the symbol'],
+      'the notice does not name the refused holding',
+    )
+    await inspect?.('the notice of a holding whose vendor does not know its symbol')
+    await shoot('investments-price-fix-notice')
+    await pressSelector(page, press, '[data-testid="investments-notice-fix"]')
+    await elementSays(page, '[data-testid="instrument-search-results"]', ['DEF · Example Dividend Co'], 'the dialog does not search the holding by its ISIN')
+    const asked = await page.evaluate(() => document.querySelector('[data-testid="instrument-search-text"]')?.value)
+    if (asked !== 'US000000DEF2') throw new Error(`the dialog searched for ${asked}`)
+    await inspect?.('the holding dialog searching the refused holding by its ISIN')
+    await shoot('investments-price-fix-search')
+    await pressSelector(page, press, '[data-testid="instrument-search-result"]')
+    await pressSelector(page, press, '[data-testid="instrument-save"]')
+    await dialogGone(page, '[data-testid="instrument-form"]')
+    // The fake vendor answers the first ask for closes with its minute's limit, so the fetch waits out a tenth of a minute.
+    await page
+      .waitForFunction(() => !document.querySelector('[data-testid="investments-notice"]')?.textContent?.includes('Example Dividend Co'), { timeout: 30_000 })
+      .catch(() => {
+        throw new Error('the notice still names the holding after its closes were asked again')
+      })
+    await shoot('investments-price-fix-fetched')
+    await page.evaluate(() => localStorage.removeItem('kuna.secret.twelvedata'))
+  }
+}
+
+/**
  * Investments Settings on the sample: Add a benchmark opens the holding dialog, whose Price is menu turns it into a bond
  * priced in percent. The coupon and maturity appear, the type becomes Bond, and a save without them marks both.
  */

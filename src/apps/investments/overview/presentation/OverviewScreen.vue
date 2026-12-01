@@ -50,7 +50,7 @@ import PricesStatus from '../../prices/presentation/PricesStatus.vue'
 
 /** The day first: its change and what the investments are worth and earned, then each holding held with its day's change, the value over time and the latest transactions. */
 const { state } = useInvestmentsBooks()
-const { sources, figures } = usePortfolio()
+const { sources, figures, gaps } = usePortfolio()
 
 const fileNote = computed(() => fileKeptNote(state.choice, words.empty))
 const problems = computed(() => state.workbook?.problems ?? [])
@@ -135,7 +135,7 @@ const importing = ref(false)
             <AskChatButton :text="chatWords.ask.setUp" data-testid="set-up-chat" @ask="askChat(assistantWords.guides.setUp.title)" />
           </template>
         </GettingSetUpCard>
-        <PricesNotice :book="sources.book" :figures="figures" />
+        <PricesNotice :book="sources.book" :figures="figures" :gaps="gaps ?? []" />
         <NoteLine v-if="fetchToday.outcome.value !== null" tone="warning" role="status" data-testid="investments-fetch-today-note">{{ fetchToday.outcome.value }}</NoteLine>
         <NoteLine v-else-if="fetchToday.blocked.value !== null" :tone="fetchToday.blocked.value.opensPrices ? 'info' : 'muted'" data-testid="investments-fetch-today-note">
           {{ fetchToday.blocked.value.line }}

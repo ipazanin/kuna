@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UFormField from '@nuxt/ui/components/FormField.vue'
 import UInput from '@nuxt/ui/components/Input.vue'
@@ -20,6 +20,8 @@ const props = withDefaults(
     help?: string
     /** The listings that can be picked, such as those with a vendor whose free key gives their closes. Every listing found by default. */
     pickable?: (listing: SearchedListing) => boolean
+    /** Text searched for as soon as the search shows, such as a holding's ISIN. */
+    asked?: string | undefined
   }>(),
   { label: words.instrumentDialog.search, help: words.instrumentDialog.searchHelp, pickable: () => true },
 )
@@ -31,7 +33,7 @@ const emit = defineEmits<{
 const search = useSymbolSearch()
 const text = words.instrumentDialog
 const available = search.canSearch()
-const typed = ref('')
+const typed = ref(props.asked ?? '')
 const searching = ref(false)
 const result = ref<SymbolSearchResult | null>(null)
 
@@ -57,6 +59,10 @@ async function find(): Promise<void> {
   }
 }
 
+onMounted(() => {
+  if (available && props.asked !== undefined) void find()
+})
+
 function pick(listing: SearchedListing): void {
   emit('pick', listing)
   result.value = null
@@ -67,7 +73,7 @@ function pick(listing: SearchedListing): void {
   <div v-if="available" class="flex flex-col gap-2 sm:col-span-2" data-testid="instrument-search">
     <UFormField :label="label" :help="help">
       <div class="flex gap-2">
-        <UInput v-model="typed" autocapitalize="characters" :spellcheck="false" class="w-full" data-testid="instrument-search-text" @keydown.enter.prevent="find" />
+        <UInput id="instrument-search" v-model="typed" autocapitalize="characters" :spellcheck="false" class="w-full" data-testid="instrument-search-text" @keydown.enter.prevent="find" />
         <UButton :label="text.searchButton" icon="i-lucide-search" color="neutral" variant="outline" class="shrink-0" :loading="searching" data-testid="instrument-search-button" @click="find" />
       </div>
     </UFormField>

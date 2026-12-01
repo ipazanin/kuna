@@ -6,9 +6,11 @@ import type { CivilDate } from '../../../../../shared/calendar/civilDate'
 
 /**
  * `sample` has the closes up to the day before, `late-prices` stops four weekdays back with every vendor failing on the
- * last fetch, and `no-benchmark` is the sample without the benchmark's series, which its vendor did not know.
+ * last fetch, `no-benchmark` is the sample without the benchmark's series, which its vendor did not know, and
+ * `refused-symbol` is the sample with the dividend payer's closes stopped four weekdays back, the last fetch told its
+ * vendor does not know the symbol.
  */
-export type FakePricesVariant = 'sample' | 'late-prices' | 'no-benchmark'
+export type FakePricesVariant = 'sample' | 'late-prices' | 'no-benchmark' | 'refused-symbol'
 
 /**
  * The made-up series of the fake prices file: two US shares, a Xetra ETF and the US index fund the sample compares with,
@@ -178,7 +180,8 @@ function fakeFacts(today: CivilDate): FetchedFacts {
 /** A made-up prices file as a fetch would have written it on `today`, every figure invented. */
 export function fakePricesFile(variant: FakePricesVariant, today: CivilDate): PricesFile {
   const last = variant === 'late-prices' ? lateDay(today) : addDays(today, -1)
-  const days = weekdays(last)
+  // The refused listing stops where every listing stops in `late-prices`, the others run to the day before.
+  const lastOf = (key: string): CivilDate => (variant === 'refused-symbol' && key === FAKE_SERIES.shareB ? lateDay(today) : last)
   const failures: PriceFailure[] =
     variant === 'late-prices'
       ? [
@@ -190,7 +193,9 @@ export function fakePricesFile(variant: FakePricesVariant, today: CivilDate): Pr
         ]
       : variant === 'no-benchmark'
         ? [{ series: FAKE_SERIES.benchmark, day: today, reason: 'unknown-symbol' }]
-        : []
+        : variant === 'refused-symbol'
+          ? [{ series: FAKE_SERIES.shareB, day: today, reason: 'unknown-symbol' }]
+          : []
   const kept = Object.keys(WALKS).filter((key) => variant !== 'no-benchmark' || key !== FAKE_SERIES.benchmark)
   return {
     writtenAt: `${today}T05:41:00.000Z`,
@@ -202,8 +207,8 @@ export function fakePricesFile(variant: FakePricesVariant, today: CivilDate): Pr
         // A fetch asks the ECB from 2015 and keeps that start, though the made-up rates begin later.
         const from = key.startsWith(`${ECB_SOURCE}:`) ? RATES_FROM : FIRST_DAY
         // A series the last fetch failed for was last answered on the day of its last close.
-        const checked = failures.some((failure) => failure.series === key) ? addDays(last, 1) : today
-        return [key, { currency: walk.currency, from, checked, closes: days.map((day, place): CloseRow => [day, walkedClose(walk, place)]) }]
+        const checked = failures.some((failure) => failure.series === key) ? addDays(lastOf(key), 1) : today
+        return [key, { currency: walk.currency, from, checked, closes: weekdays(lastOf(key)).map((day, place): CloseRow => [day, walkedClose(walk, place)]) }]
       }),
     ),
     splits: [],

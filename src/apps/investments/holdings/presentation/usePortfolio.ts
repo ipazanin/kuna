@@ -4,6 +4,8 @@ import type { ComputedRef } from 'vue'
 import type { PortfolioSources } from '../domain/holding'
 import { portfolioFigures } from '../domain/portfolioFigures'
 import type { PortfolioFigures } from '../domain/portfolioFigures'
+import { priceGaps } from '../domain/priceGaps'
+import type { PriceGap } from '../domain/priceGaps'
 import { fetchedFactsBook } from '../../prices/domain/factsBook'
 import type { FactsBook } from '../../prices/domain/factsBook'
 import { emptyPricesFile } from '../../prices/domain/pricesFile'
@@ -34,17 +36,21 @@ const sources = computed((): PortfolioSources | null => {
 
 const figures = computed(() => (sources.value === null ? null : portfolioFigures(sources.value)))
 
+const gaps = computed(() => (sources.value === null || figures.value === null ? null : priceGaps(figures.value, sources.value.prices, prices.state.copy?.file ?? emptyPricesFile())))
+
 const facts = computed(() => fetchedFactsBook((prices.state.copy?.file ?? emptyPricesFile()).facts))
 
 export interface Portfolio {
   /** The Investments file on screen with its prices, on today's day in Zagreb, or null while either is being read. */
   readonly sources: ComputedRef<PortfolioSources | null>
   readonly figures: ComputedRef<PortfolioFigures | null>
+  /** The held instruments whose price is missing, stale or refused, with why. */
+  readonly gaps: ComputedRef<readonly PriceGap[] | null>
   /** What the vendors answered about the instruments, as this browser's copy of the prices file holds it. */
   readonly facts: ComputedRef<FactsBook>
 }
 
 /** The figures of the Investments file on screen, worked out once for every screen and the home card. */
 export function usePortfolio(): Portfolio {
-  return { sources, figures, facts }
+  return { sources, figures, gaps, facts }
 }

@@ -25,6 +25,13 @@ export function fetchAddedInBackground(prices: PricesUpdate): void {
   })
 }
 
+/** Starts asking again for the series a holding's change named, though they failed today, without waiting for it. */
+export function askAgainInBackground(prices: PricesUpdate, keys: readonly string[]): void {
+  prices.askAgain(keys).catch(() => {
+    // Nothing was written, so the next fetch asks for what is still missing.
+  })
+}
+
 /**
  * The Prices step of the Investments sync: reads the prices file on Drive into this browser's copy, then starts the
  * day's fetch when it is due. It counts the holdings a vendor sent nothing usable for and links to the one, or to the

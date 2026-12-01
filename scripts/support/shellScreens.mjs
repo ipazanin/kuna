@@ -37,7 +37,8 @@ function fakeOverviewShows(spendingSample) {
   const at = `${INVESTMENTS_DAY}T09:00:00.000Z`
   const meta = { id: 'visual', source: 'browser', title: 'visual', syncedAt: at }
   const loans = loansHubFigures(LOANS_DOCUMENT.read({ meta, document: fakeLoansDocument(at) }).workbook, SAMPLE_DAY)
-  const investments = investmentsHubFigures(fakePortfolio('sample', 'sample').figures)
+  const portfolio = fakePortfolio('sample', 'sample')
+  const investments = investmentsHubFigures(portfolio.figures, portfolio.gaps)
   const sample = fakeAssets()
   const assets = assetsHubFigures(sample.book, SAMPLE_DAY, FAKE_HOUSE_INDEX, sample.loans)
   const assetsAlone = assetsHubFigures(sample.book, SAMPLE_DAY, FAKE_HOUSE_INDEX, null)
@@ -488,7 +489,7 @@ export const shellSourceScreens = [
     title: homeEnglish.title,
     charts: 0,
     ready: '[data-app="investments"] dl',
-    shows: ['Investments', 'Value', 'Total gain', ...SAMPLE_INVESTMENTS.home, ...(SAMPLE_INVESTMENTS.badge.startsWith('Prices') ? [] : [SAMPLE_INVESTMENTS.badge])],
+    shows: ['Investments', 'Value', 'Total gain', ...SAMPLE_INVESTMENTS.home, ...(SAMPLE_INVESTMENTS.badge === null ? [] : [SAMPLE_INVESTMENTS.badge])],
     cards: false,
   },
   {

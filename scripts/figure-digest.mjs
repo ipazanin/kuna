@@ -156,6 +156,7 @@ import { figuresClose, portfolioFigures } from '../src/apps/investments/holdings
 import { incomeAgainstLastYear } from '../src/apps/investments/overview/domain/overviewFigures.ts'
 import { gainSources } from '../src/apps/investments/holdings/domain/gainSources.ts'
 import { pricesNotice } from '../src/apps/investments/holdings/domain/pricesNotice.ts'
+import { priceGaps } from '../src/apps/investments/holdings/domain/priceGaps.ts'
 import { portfolioChecks } from '../src/apps/investments/checks/domain/portfolioChecks.ts'
 import { valueOverTime } from '../src/apps/investments/overview/domain/valueOverTime.ts'
 import { benchmarkState, comparedBenchmark } from '../src/apps/investments/performance/domain/benchmark.ts'
@@ -687,7 +688,13 @@ function investmentsGroups(addGroup) {
   const { holdings, cash, lastDay, ...portfolio } = figures
   add('investments.portfolio', portfolio)
   add('investments.last-day', lastDay)
-  add('investments.overview', [figuresClose(figures), pricesNotice(figures), gainSources(figures), incomeAgainstLastYear(workbook.book, today), latestRecords(workbook.book, sources.rates, 5)])
+  add('investments.overview', [
+    figuresClose(figures),
+    pricesNotice(figures, priceGaps(figures, sources.prices, prices)),
+    gainSources(figures),
+    incomeAgainstLastYear(workbook.book, today),
+    latestRecords(workbook.book, sources.rates, 5),
+  ])
   for (const mix of MIXES) {
     add(`investments.holdings.mix.${mix}`, holdingMix(figures, workbook.book, facts, mix))
   }

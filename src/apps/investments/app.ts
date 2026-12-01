@@ -135,7 +135,7 @@ export const investmentsApp: AppContribution = {
     )
   },
   homeCard: INVESTMENTS_HOME_CARD,
-  hub: { counts: true, figures: () => shownPortfolio(({ figures }) => investmentsHubFigures(figures)) },
+  hub: { counts: true, figures: () => shownPortfolio(({ figures, gaps }) => investmentsHubFigures(figures, gaps)) },
   setUpLines: () => (state.workbook === null ? [] : investmentsSetUp(state.workbook.book, figures.value, taxShown.value)),
   data: investmentsData,
   firstRun: () => isFirstRun(state),

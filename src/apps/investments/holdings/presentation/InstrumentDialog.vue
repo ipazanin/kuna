@@ -5,7 +5,8 @@ import UButton from '@nuxt/ui/components/Button.vue'
 import { INSTRUMENT_WRITES } from '../application/holdingWrites'
 import { FUND_MIX_WRITES, replaceRows } from '../application/mixWrites'
 import { benchmarkChanges } from '../../performance/domain/benchmark'
-import { fetchAddedInBackground } from '../../prices/presentation/pricesStep'
+import { askAgainInBackground, fetchAddedInBackground } from '../../prices/presentation/pricesStep'
+import { seriesKey } from '../../prices/domain/pricesFile'
 import { usePrices } from '../../prices/presentation/usePrices'
 import { useInvestmentsBooks } from '../../workbook/application/investmentsStore'
 import InstrumentFields from './InstrumentFields.vue'
@@ -40,6 +41,8 @@ const props = withDefaults(
     asBenchmark?: boolean
     /** The field the dialog opens at, for a Change about that field. Otherwise it opens at the top. */
     focus?: InstrumentFocus | undefined
+    /** What the search of the price sources asks for as the dialog opens, such as the holding's ISIN when its price is missing. */
+    searchFor?: string | undefined
   }>(),
   { asBenchmark: false },
 )
@@ -100,7 +103,10 @@ async function save(): Promise<void> {
           { failedTitle: text.notSaved },
         )
   if (!written) return
-  if (record.prices !== 'manual') fetchAddedInBackground(prices)
+  if (record.prices !== 'manual') {
+    if (before === null) fetchAddedInBackground(prices)
+    else askAgainInBackground(prices, [seriesKey(record.prices, record.sourceSymbol)])
+  }
   emit('saved', record)
   open.value = false
 }
@@ -130,7 +136,7 @@ async function remove(): Promise<void> {
     :focus="focus === undefined ? undefined : `instrument-${focus}`"
   >
     <FormGrid id="instrument" as="form" data-testid="instrument-form" @submit.prevent="save">
-      <InstrumentSearch @pick="texts = withListing(texts, $event)" />
+      <InstrumentSearch :asked="searchFor" @pick="texts = withListing(texts, $event)" />
       <InstrumentFields v-model="texts" :errors="errors" :tried="tried" :book="book" :instrument="instrument" />
       <InstrumentMixRows v-model="mixTexts" :faults="mixFaults" :tried="tried" />
     </FormGrid>

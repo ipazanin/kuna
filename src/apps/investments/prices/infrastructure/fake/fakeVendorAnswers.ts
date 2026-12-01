@@ -64,9 +64,16 @@ const FAKE_LISTINGS: Readonly<Record<string, FakeListing>> = {
   EXQ: { name: 'Example Quality Fund', mic: 'XNAS', market: 'NASDAQ', country: 'United States', currency: 'USD', type: 'ETF' },
 }
 
-/** The fake search: the made-up listing of the text when there is one, else a made-up share and a made-up fund of that symbol. */
+/** The made-up ISINs of the sample's shares, which a search finds as their listings. */
+const FAKE_ISINS: Readonly<Record<string, string>> = {
+  XX000000ABC1: 'ABC',
+  US000000DEF2: 'DEF',
+}
+
+/** The fake search: the made-up listing of the text or of its ISIN when there is one, else a made-up share and a made-up fund of that symbol. */
 function fakeListings(text: string): (FakeListing & { readonly symbol: string })[] {
-  const symbol = text.trim().toUpperCase()
+  const asked = text.trim().toUpperCase()
+  const symbol = FAKE_ISINS[asked] ?? asked
   const known = FAKE_LISTINGS[symbol]
   return known !== undefined
     ? [{ symbol, ...known }]

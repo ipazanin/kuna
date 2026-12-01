@@ -19,13 +19,6 @@ export interface FailureLine {
   readonly link: { readonly label: string; readonly to: RouteLocationRaw } | null
 }
 
-/** Failures that wait for the person: a key to add, a symbol to check, or another source to pick. */
-const ASKS_THE_PERSON: readonly FailureReason[] = ['no-key', 'unknown-symbol', 'not-on-free-key']
-
-export function needsThePerson(failure: PriceFailure): boolean {
-  return ASKS_THE_PERSON.includes(failure.reason)
-}
-
 function linkOf(reason: FailureReason, named: readonly Instrument[]): FailureLine['link'] {
   if (reason === 'no-key') {
     return { label: words.advice.toSettings, to: INVESTMENTS_PRICES_ROUTE }

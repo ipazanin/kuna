@@ -16,8 +16,8 @@ export function typeItems(quoted: Quoting['kind']): { readonly value: Instrument
   return allowed.map((value) => ({ value, label: words.types[value] }))
 }
 
-/** A field of the holding dialog that a Change about it opens at. */
-export type InstrumentFocus = 'typed-facts-only'
+/** A field of the holding dialog that a Change about it, or a fix of its price, opens at. */
+export type InstrumentFocus = 'typed-facts-only' | 'search'
 
 export const DISTRIBUTION_ITEMS: { readonly value: FundDistribution; readonly label: string }[] = FUND_DISTRIBUTIONS.map((value) => ({ value, label: words.distributions[value] }))
 

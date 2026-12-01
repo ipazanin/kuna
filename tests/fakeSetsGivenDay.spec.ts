@@ -20,7 +20,7 @@ const WALL_CLOCKS = ['2026-11-20T22:59:00.000Z', '2027-09-03T23:01:00.000Z']
 
 const INVESTMENTS_VARIANTS: readonly FakeInvestmentsVariant[] = ['sample', 'cash-below-zero', 'young', 'mail', 'mail-typed', 'mail-known', 'mail-symbol', 'sale-2023']
 
-const PRICES_VARIANTS: readonly FakePricesVariant[] = ['sample', 'late-prices', 'no-benchmark']
+const PRICES_VARIANTS: readonly FakePricesVariant[] = ['sample', 'late-prices', 'no-benchmark', 'refused-symbol']
 
 async function onEachWallClock(build: () => unknown): Promise<unknown[]> {
   vi.useFakeTimers({ toFake: ['Date'] })

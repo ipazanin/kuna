@@ -10,6 +10,8 @@ import { holdingsList } from '../../src/apps/investments/holdings/domain/holding
 import { targetGaps } from '../../src/apps/investments/holdings/domain/targetMix.ts'
 import { latestRecords } from '../../src/apps/investments/holdings/domain/latestRecords.ts'
 import { figuresClose, portfolioFigures } from '../../src/apps/investments/holdings/domain/portfolioFigures.ts'
+import { gapsInFigures, priceGaps } from '../../src/apps/investments/holdings/domain/priceGaps.ts'
+import { pricesAge } from '../../src/apps/investments/prices/domain/priceBook.ts'
 import { averageCostText } from '../../src/apps/investments/holdings/presentation/holdingText.ts'
 import { incomeForecast } from '../../src/apps/investments/income/domain/incomeForecast.ts'
 import { fetchedFactsBook } from '../../src/apps/investments/prices/domain/factsBook.ts'
@@ -45,7 +47,7 @@ import { SAMPLE_INDEX_FUND, SAMPLE_MONEY_FUND, SAMPLE_SHARE_A, SAMPLE_SHARE_B, S
  * screens use, as `?investments=` and `?prices=` name the fake sets. Money comes in English and in Croatian.
  */
 function fakeInvestmentsShows(variant, pricesVariant) {
-  const { workbook, rates, figures } = fakePortfolio(variant, pricesVariant)
+  const { workbook, rates, figures, gaps } = fakePortfolio(variant, pricesVariant)
   const income = incomeAgainstLastYear(workbook.book, INVESTMENTS_DAY)
   const sources = gainSources(figures)
   const newestFlow = latestRecords(workbook.book, rates, 5).find((entry) => entry.kind === 'trade' || entry.kind === 'income' || entry.kind === 'cash-movement')
@@ -64,15 +66,29 @@ function fakeInvestmentsShows(variant, pricesVariant) {
     tradingFees: formatMoney(sources.tradingFees),
     home: [formatMoney(figures.value), formatMoney(figures.totalGain, 'always')],
     homeCroatian: [formatMoney(figures.value, 'negative', CROATIAN_MONEY), formatMoney(figures.totalGain, 'always', CROATIAN_MONEY)],
-    ...homeBadge(workbook.book, rates, figuresClose(figures)),
+    ...homeBadge(workbook.book, rates, figures, gaps),
   }
 }
 
-/** The home card's badge on the check's day: the nearest tax date, or else the late prices, in English in full and in Croatian by its first words. */
-function homeBadge(book, rates, newestClose) {
+/**
+ * The home card's badge on the check's day: when every price is late, the prices to check, or else the nearest tax
+ * date, in English in full and in Croatian by its first words. Null when it shows none.
+ */
+function homeBadge(book, rates, figures, gaps) {
+  const age = pricesAge(
+    figures.holdings.flatMap((holding) => holding.valuation?.close ?? []),
+    INVESTMENTS_DAY,
+  )
+  if (age?.late === true) {
+    return { badge: `Prices from ${shortDayLabel(age.newest)}`, badgeCroatian: 'Cijene od' }
+  }
+  const toCheck = gapsInFigures(gaps).length
+  if (toCheck > 0) {
+    return { badge: toCheck === 1 ? '1 price to check' : `${toCheck} prices to check`, badgeCroatian: `${toCheck} cijen` }
+  }
   const reminder = taxReminder(book, rates, INVESTMENTS_DAY)
   if (reminder === null) {
-    return { badge: `Prices from ${shortDayLabel(newestClose)}`, badgeCroatian: 'Cijene od' }
+    return { badge: null, badgeCroatian: null }
   }
   const day = shortDayLabel(reminder.due)
   switch (reminder.kind) {
@@ -91,8 +107,9 @@ export function fakePortfolio(variant, pricesVariant) {
   const { workbook } = INVESTMENTS_DOCUMENT.read({ meta: { id: 'visual', source: 'browser', title: 'visual', syncedAt: at }, document: fakeInvestmentsDocument(at, variant) })
   const prices = fakePricesFile(pricesVariant, INVESTMENTS_DAY)
   const rates = pricesFileRateBook(prices)
-  const figures = portfolioFigures({ book: workbook.book, prices: pricesFileBook(prices, workbook.book.prices), rates, today: INVESTMENTS_DAY })
-  return { workbook, rates, figures }
+  const priceBook = pricesFileBook(prices, workbook.book.prices)
+  const figures = portfolioFigures({ book: workbook.book, prices: priceBook, rates, today: INVESTMENTS_DAY })
+  return { workbook, rates, figures, gaps: priceGaps(figures, priceBook, prices) }
 }
 
 /** The sample's Holdings figures: the value, the holdings' cost and their gain, in English and in Croatian. */

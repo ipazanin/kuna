@@ -173,6 +173,11 @@ export interface PricesUpdate {
   fetchNow(): Promise<PricesFetchRun | 'running' | 'no-books'>
   /** Fetches what is due once a fetch of this page under way is over, such as the series of holdings an import or a new instrument adds. */
   fetchAdded(): Promise<PricesFetchVerdict | 'no-books'>
+  /**
+   * Asks again for the closes of these series, though the last fetch failed for them today, once a fetch of this page
+   * under way is over, such as after the person changed a holding's price source. Asks nothing for one that is up to date.
+   */
+  askAgain(keys: readonly string[]): Promise<PricesFetchRun | 'no-books'>
   /** Writes closes imported from files into their holdings' series, once a fetch of this page under way is over. */
   importCloses(lines: readonly ClosesImportLine[]): Promise<PricesFetchRun | 'no-books'>
   /** Fetches the ECB rates wanted beside those the records need, and no closes, once a fetch of this page under way is over. The day's fetch stays due. */
@@ -195,10 +200,11 @@ export interface PricesUpdate {
   whileStopped<Result>(work: () => Promise<Result>): Promise<Result>
 }
 
-/** What a run was started for: the fetch of what is due, of everything now, of the ECB rates an import wants, of a listing a chart compares with or of one holding's facts, or closes imported from files. */
+/** What a run was started for: the fetch of what is due, of everything now, of a few series asked again, of the ECB rates an import wants, of a listing a chart compares with or of one holding's facts, or closes imported from files. */
 type FetchRequest =
   | { readonly kind: 'if-due' }
   | { readonly kind: 'now' }
+  | { readonly kind: 'series'; readonly keys: readonly string[] }
   | { readonly kind: 'rates'; readonly wanted: RatesWanted }
   | { readonly kind: 'compared'; readonly compared: ComparedListing }
   | { readonly kind: 'facts'; readonly instrument: RecordId }
@@ -252,6 +258,9 @@ export function createPricesUpdate(ports: PricesUpdatePorts): PricesUpdate {
   function scopeOf(request: Exclude<FetchRequest, { readonly kind: 'closes' }>, text: string, book: InvestmentBook, at: string): PriceFetchScope | null {
     if (request.kind === 'rates') {
       return { kind: 'rates', wanted: request.wanted }
+    }
+    if (request.kind === 'series') {
+      return { kind: 'series', keys: request.keys }
     }
     if (request.kind === 'facts') {
       return { kind: 'facts', instrument: request.instrument }
@@ -372,6 +381,16 @@ export function createPricesUpdate(ports: PricesUpdatePorts): PricesUpdate {
     return place === null || book === null ? null : { place, book }
   }
 
+  async function fetchAdded(): Promise<PricesFetchVerdict | 'no-books'> {
+    for (;;) {
+      await afterRun()
+      const verdict = await fetchIfDue()
+      if (verdict !== 'running') {
+        return verdict
+      }
+    }
+  }
+
   async function fetchIfDue(): Promise<PricesFetchVerdict | 'no-books'> {
     const found = await opened()
     if (found === null) {
@@ -453,12 +472,21 @@ export function createPricesUpdate(ports: PricesUpdatePorts): PricesUpdate {
       return running ? 'running' : runFetch(found.place, found.book, { kind: 'now' })
     },
 
-    async fetchAdded() {
+    fetchAdded,
+
+    async askAgain(keys) {
+      // The day's fetch comes first when it is due, since a run of a few series counts as the day's and would leave its facts unasked.
+      if ((await fetchAdded()) === 'no-books') {
+        return 'no-books'
+      }
       for (;;) {
         await afterRun()
-        const verdict = await fetchIfDue()
-        if (verdict !== 'running') {
-          return verdict
+        const found = await opened()
+        if (found === null) {
+          return 'no-books'
+        }
+        if (!running) {
+          return runFetch(found.place, found.book, { kind: 'series', keys })
         }
       }
     },
