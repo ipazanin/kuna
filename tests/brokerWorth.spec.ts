@@ -14,6 +14,7 @@ import { runRecipe } from '../src/shared/recipes/domain/runRecipe'
 import { readRecipeFile } from '../src/shared/recipes/infrastructure/recipeFile'
 import { storedFieldsOfValues } from '../src/shared/storage/domain/storedFields'
 import { USD, account, book, decimal, instrument, rateBookOf, trade } from './fixtures/investments'
+import { RECORD_NOTES } from '../src/apps/investments/imports/application/recordNotes'
 
 const UNIT = { kind: 'unit' } as const
 const DAY = parseCivilDate('2026-10-05')!
@@ -64,7 +65,12 @@ describe('an import that knows the worth the broker booked', () => {
     if (run.kind !== 'read') throw new Error(`It does not fit: ${run.misfit.kind}`)
     const rows = reportRows(IBKR_FLEX_RECIPE, [{ fileName: 'report.xml', run }], { leftOut: [] }, { kind: 'mailed', since: null })
     const held = book({ accounts: [ACCOUNT], instruments: [PFE], trades: [trade('buy', ACCOUNT, PFE, '2024-01-05', '10', '30', '1', '1.1')] })
-    const dryRun = workbookDryRun(rows, { book: held, rates: RATES, answers: { ...NO_ANSWERS, accounts: new Map([['U0000001', ACCOUNT]]), instruments: new Map([['US7170811035', PFE]]) } })
+    const dryRun = workbookDryRun(rows, {
+      book: held,
+      rates: RATES,
+      notes: RECORD_NOTES,
+      answers: { ...NO_ANSWERS, accounts: new Map([['U0000001', ACCOUNT]]), instruments: new Map([['US7170811035', PFE]]) },
+    })
     const made = dryRun.entries.flatMap((entry) => (entry.outcome.kind === 'new' && entry.outcome.imported.kind === 'trade' ? [entry.outcome.imported.record] : []))
     return made[0]!
   }

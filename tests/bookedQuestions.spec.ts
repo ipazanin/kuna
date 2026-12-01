@@ -18,6 +18,7 @@ import type { CivilDate } from '../src/shared/calendar/civilDate'
 import { runRecipe } from '../src/shared/recipes/domain/runRecipe'
 import { readRecipeFile } from '../src/shared/recipes/infrastructure/recipeFile'
 import { USD, account, book, instrument, rateBookOf, trade } from './fixtures/investments'
+import { RECORD_NOTES } from '../src/apps/investments/imports/application/recordNotes'
 
 const DAY = parseCivilDate('2026-10-05')!
 const SINCE = parseCivilDate('2026-01-01')!
@@ -47,11 +48,11 @@ function unseenRows(days: readonly CivilDate[] = [DAY]): WorkbookRows {
 /** The report's rows already imported, with the holding it sells bought before. */
 function imported(): InvestmentBook {
   const kept = book({ accounts: [ACCOUNT], instruments: [ABC, DEF], trades: [trade('buy', ACCOUNT, ABC, '2026-01-05', '10', '90', '1', '1.1')] })
-  return workbookDryRun(unseenRows(), { book: kept, rates: RATES, answers: ANSWERS }).planned
+  return workbookDryRun(unseenRows(), { book: kept, rates: RATES, notes: RECORD_NOTES, answers: ANSWERS }).planned
 }
 
 function questionsOf(records: InvestmentBook): readonly ReportQuestion[] {
-  return workbookDryRun(unseenRows(), { book: records, rates: RATES, answers: NO_ANSWERS }).report!.asked
+  return workbookDryRun(unseenRows(), { book: records, rates: RATES, notes: RECORD_NOTES, answers: NO_ANSWERS }).report!.asked
 }
 
 /** The first question of a section, or of the section's rows whose buy or sell reads `buySell`. */
@@ -109,7 +110,7 @@ describe('a question booked from IBKR’s report', () => {
 
   it('is not asked again once booked, and comes back once the record is gone, as Undo leaves it', () => {
     expect(questionsOf(booked()).map((asked) => asked.key)).not.toContain(question.key)
-    expect(reportNews(unseenRows(), booked(), RATES).asked).toBe(questionsOf(records).length - 1)
+    expect(reportNews(unseenRows(), booked(), RATES, RECORD_NOTES).asked).toBe(questionsOf(records).length - 1)
     expect(questionsOf(records).map((asked) => asked.key)).toContain(question.key)
   })
 
@@ -123,7 +124,7 @@ describe('a question booked from IBKR’s report', () => {
 
   it('is neither asked about nor listed as gone by a workbook import', () => {
     const workbook: WorkbookRows = { rows: [], skipped: [], rounded: [] }
-    const run = workbookDryRun(workbook, { book: booked(), rates: RATES, answers: NO_ANSWERS })
+    const run = workbookDryRun(workbook, { book: booked(), rates: RATES, notes: RECORD_NOTES, answers: NO_ANSWERS })
     expect(run.gone).toEqual([])
     expect(run.questions.lookAlikes).toEqual([])
   })

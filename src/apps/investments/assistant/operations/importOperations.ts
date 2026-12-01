@@ -1,3 +1,4 @@
+import { RECORD_NOTES } from '../../imports/application/recordNotes'
 import { writeWorkbookImport } from '../../imports/application/workbookImport'
 import { accountSources, sourcesSaid } from '../../imports/domain/accountIntake'
 import { importableRecords } from '../../imports/domain/importedRecords'
@@ -204,9 +205,11 @@ function importedRows(
   const closesOf: ClosesOf = (instrument) => card.pricesFile?.series[seriesKey(instrument.prices, instrument.sourceSymbol)]?.closes ?? []
   const leftOut = asked === 'leave-out' ? (rows.report?.asked ?? []).map((row) => row.key) : []
   const choices: ImportChoices = { ...NO_CHOICES, accounts, asked: Object.fromEntries(leftOut.map((key) => [key, asked])) }
-  const unanswered = settledImport(rows, card.book, rates, choices, newIds, NO_SPLIT_LOOKUP, closesOf)
+  const unanswered = settledImport(rows, card.book, rates, RECORD_NOTES, choices, newIds, NO_SPLIT_LOOKUP, closesOf)
   const settled =
-    lookAlikes.length === 0 ? unanswered : settledImport(rows, card.book, rates, { ...choices, lookAlikes: lookAlikeChoices(unanswered.dryRun, lookAlikes) }, newIds, NO_SPLIT_LOOKUP, closesOf)
+    lookAlikes.length === 0
+      ? unanswered
+      : settledImport(rows, card.book, rates, RECORD_NOTES, { ...choices, lookAlikes: lookAlikeChoices(unanswered.dryRun, lookAlikes) }, newIds, NO_SPLIT_LOOKUP, closesOf)
   const askedAbout = holdingsAskedAbout(settled, card.book)
   if (askedAbout.length > 0) {
     const holdings = askedAbout.join(', ')

@@ -5,6 +5,7 @@ import type { LookAlikeAnswer, SpinOffAnswer, WorkbookAnswers, WorkbookDryRun, W
 import type { AccountQuestion, InstrumentQuestion, SpinOffQuestion, SplitQuestion, SplitRatio } from './importQuestions'
 import { costShareFromCloses, proposedCostShare } from './spinOffCostShare'
 import type { WorkbookRow } from './portfolioWorkbook'
+import type { RecordNotes } from './recordNotes'
 import { instrumentFaults, instrumentOfTexts, instrumentTexts } from '../../holdings/domain/instrumentDraft'
 import type { InstrumentFaults, InstrumentTexts } from '../../holdings/domain/instrumentDraft'
 import type { CloseRow } from '../../prices/domain/pricesFile'
@@ -225,16 +226,17 @@ export function settledImport(
   reading: WorkbookRows,
   book: InvestmentBook,
   rates: RateBook,
+  notes: RecordNotes,
   choices: ImportChoices,
   newIds: NewIds,
   splitsOf: SplitsOf = NO_SPLIT_LOOKUP,
   closesOf: ClosesOf = NO_CLOSES,
 ): SettledImport {
   const mail: MailAccounts = reading.report?.mailed === true ? accountSources(book) : null
-  let dryRun = workbookDryRun(reading, { book, rates, answers: NO_ANSWERS })
+  let dryRun = workbookDryRun(reading, { book, rates, notes, answers: NO_ANSWERS })
   let answered = answersOf(dryRun, book, choices, newIds, splitsOf, closesOf, mail)
   for (let pass = 0; pass < MOST_PASSES; pass += 1) {
-    dryRun = workbookDryRun(reading, { book, rates, answers: answered.answers })
+    dryRun = workbookDryRun(reading, { book, rates, notes, answers: answered.answers })
     const next = answersOf(dryRun, book, choices, newIds, splitsOf, closesOf, mail)
     const settled = answersKey(next.answers) === answersKey(answered.answers)
     answered = next

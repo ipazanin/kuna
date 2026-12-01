@@ -8,6 +8,7 @@ import type { LikelyAccount, LookAlikeQuestion, ReportFacts, ReportQuestion, Spl
 import { accountsOfReportScope, importedByKey, knownAccountsOf, knownInstrumentsOf, matchedWithKey, withMatchedKeys } from './importKeys'
 import { likelyAccounts, lookAlikesOffered, lostWorkbookKey, recordLike, sameAmount } from './lookAlikes'
 import type { RoundedCell, SkippedRow, WorkbookRow } from './portfolioWorkbook'
+import type { RecordNotes } from './recordNotes'
 import { workbookEntries } from './workbookEntries'
 import type { RowEntry } from './workbookEntries'
 import { investmentLots } from '../../holdings/domain/lots'
@@ -60,6 +61,7 @@ export interface DryRunInputs {
   /** The ECB rates of the prices file, which every foreign row but a Revolut top-up carries. */
   readonly rates: RateBook
   readonly answers: WorkbookAnswers
+  readonly notes: RecordNotes
 }
 
 /** Why an entry is not imported yet. Each clears once the person answers, the missing row arrives or the job writes the rate. */
@@ -284,7 +286,7 @@ export function workbookDryRun(reading: WorkbookRows, inputs: DryRunInputs): Wor
       lookAlikes,
     },
     commissionDifferences: commissionDifferences(outcomes),
-    reversals: reversedRows(outcomes),
+    reversals: reversedRows(outcomes, inputs.notes),
     report:
       reading.report === undefined
         ? null

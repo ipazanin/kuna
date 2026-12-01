@@ -21,6 +21,7 @@ import { runRecipe } from '../src/shared/recipes/domain/runRecipe'
 import { fileNameFits, readRecipeFile } from '../src/shared/recipes/infrastructure/recipeFile'
 import { GBP, USD, account, book, exchange, instrument, rateBookOf, trade } from './fixtures/investments'
 import { testMailbox } from './fixtures/mailbox'
+import { RECORD_NOTES } from '../src/apps/investments/imports/application/recordNotes'
 
 const DAY = parseCivilDate('2026-10-05')!
 const NEXT_DAY = parseCivilDate('2026-10-06')!
@@ -91,7 +92,7 @@ describe("IBKR's built-in recipe", () => {
   })
 
   it('reads the made-up report into records of every kind seen so far, passing over rows of other levels', () => {
-    const run = workbookDryRun(rowsOf(), { book: kept(), rates: RATES, answers: ANSWERS })
+    const run = workbookDryRun(rowsOf(), { book: kept(), rates: RATES, notes: RECORD_NOTES, answers: ANSWERS })
     const records = recordsOf(run.entries)
     expect(records.map((imported) => imported.kind).sort()).toEqual(
       ['cash-movement', 'cash-movement', 'cash-movement', 'cash-movement', 'cash-movement', 'exchange', 'income', 'income', 'trade', 'trade'].sort(),
@@ -101,7 +102,7 @@ describe("IBKR's built-in recipe", () => {
   })
 
   it("keeps a fractional quantity and IBKR's worth for it, and takes the fee from the net cash", () => {
-    const records = recordsOf(workbookDryRun(rowsOf(), { book: kept(), rates: RATES, answers: ANSWERS }).entries)
+    const records = recordsOf(workbookDryRun(rowsOf(), { book: kept(), rates: RATES, notes: RECORD_NOTES, answers: ANSWERS }).entries)
     const buy = records.find((imported) => imported.kind === 'trade' && imported.record.side === 'buy')
     expect(buy?.record).toMatchObject({ quantity: decimal('1.2345'), price: decimal('100.5'), brokerWorth: decimal('124.06725'), fees: decimal('0.35'), date: DAY })
   })
@@ -110,12 +111,12 @@ describe("IBKR's built-in recipe", () => {
     const commission = { ibCommission: '-5.001193617', ibCommissionCurrency: 'USD' }
     const buy = { ...STOCK_BUY, quantity: '81', tradePrice: '122.6733', proceeds: '-9936.54', netCash: '-9941.541193617', ...commission }
     const deposit = { transactionID: '2', type: 'Deposits/Withdrawals', currency: 'EUR', dateTime: compactDay, amount: '600.000001' }
-    const records = recordsOf(workbookDryRun(rowsOfReport(flexReportOf(DAY, { trades: [buy], cash: [deposit] })), { book: kept(), rates: RATES, answers: ANSWERS }).entries)
+    const records = recordsOf(workbookDryRun(rowsOfReport(flexReportOf(DAY, { trades: [buy], cash: [deposit] })), { book: kept(), rates: RATES, notes: RECORD_NOTES, answers: ANSWERS }).entries)
     expect(records.map((imported) => imported.record)).toMatchObject([{ fees: decimal('5.001193617') }, { amount: decimal('600.000001') }])
   })
 
   it('books a commission in another currency as its own fee, leaving its trade to the cash it moved', () => {
-    const records = recordsOf(workbookDryRun(rowsOf(), { book: kept(), rates: RATES, answers: ANSWERS }).entries)
+    const records = recordsOf(workbookDryRun(rowsOf(), { book: kept(), rates: RATES, notes: RECORD_NOTES, answers: ANSWERS }).entries)
     const sale = records.find((imported) => imported.kind === 'trade' && imported.record.side === 'sell')
     expect(sale?.record).toMatchObject({ quantity: decimal('0.5'), fees: decimal('0') })
     const fee = records.find((imported) => imported.kind === 'cash-movement' && imported.record.kind === 'fee' && imported.record.currency === EUR)
@@ -123,7 +124,7 @@ describe("IBKR's built-in recipe", () => {
   })
 
   it('keeps the day the report says a buy or a sale settles', () => {
-    const records = recordsOf(workbookDryRun(rowsOf(), { book: kept(), rates: RATES, answers: ANSWERS }).entries)
+    const records = recordsOf(workbookDryRun(rowsOf(), { book: kept(), rates: RATES, notes: RECORD_NOTES, answers: ANSWERS }).entries)
     const trades = records.flatMap((imported) => (imported.kind === 'trade' ? [[imported.record.side, imported.record.settles]] : []))
     expect(trades.sort()).toEqual([
       ['buy', NEXT_DAY],
@@ -132,7 +133,7 @@ describe("IBKR's built-in recipe", () => {
   })
 
   it('books a CASH row with no ISIN as an exchange from its quantity and proceeds, though its net cash is zero', () => {
-    const records = recordsOf(workbookDryRun(rowsOf(), { book: kept(), rates: RATES, answers: ANSWERS }).entries)
+    const records = recordsOf(workbookDryRun(rowsOf(), { book: kept(), rates: RATES, notes: RECORD_NOTES, answers: ANSWERS }).entries)
     expect(records.find((imported) => imported.kind === 'exchange')?.record).toMatchObject({
       sold: decimal('550'),
       soldCurrency: USD,
@@ -156,7 +157,7 @@ describe("IBKR's built-in recipe", () => {
   })
 
   it('pairs withholding with its dividend by action id, keeping its ex date, pay date, country and type', () => {
-    const records = recordsOf(workbookDryRun(rowsOf(), { book: kept(), rates: RATES, answers: ANSWERS }).entries)
+    const records = recordsOf(workbookDryRun(rowsOf(), { book: kept(), rates: RATES, notes: RECORD_NOTES, answers: ANSWERS }).entries)
     expect(records.find((imported) => imported.kind === 'income' && imported.record.kind === 'dividend')?.record).toMatchObject({
       gross: decimal('30'),
       withheld: decimal('4.5'),
@@ -166,12 +167,12 @@ describe("IBKR's built-in recipe", () => {
   })
 
   it('pairs withholding with no ISIN with the broker interest of its day and currency', () => {
-    const records = recordsOf(workbookDryRun(rowsOf(), { book: kept(), rates: RATES, answers: ANSWERS }).entries)
+    const records = recordsOf(workbookDryRun(rowsOf(), { book: kept(), rates: RATES, notes: RECORD_NOTES, answers: ANSWERS }).entries)
     expect(records.find((imported) => imported.kind === 'income' && imported.record.kind === 'interest')?.record).toMatchObject({ gross: decimal('2.1'), withheld: decimal('0.21'), instrument: null })
   })
 
   it('books deposits, withdrawals and other fees by the sign of their amount', () => {
-    const records = recordsOf(workbookDryRun(rowsOf(), { book: kept(), rates: RATES, answers: ANSWERS }).entries)
+    const records = recordsOf(workbookDryRun(rowsOf(), { book: kept(), rates: RATES, notes: RECORD_NOTES, answers: ANSWERS }).entries)
     const movements = records.flatMap((imported) => (imported.kind === 'cash-movement' ? [[imported.record.kind, imported.record.amount, imported.record.currency]] : []))
     expect(movements).toEqual(
       expect.arrayContaining([
@@ -196,7 +197,7 @@ describe("IBKR's built-in recipe", () => {
         ['Transfers', 'no-kind'],
       ].sort(),
     )
-    const run = workbookDryRun(rows, { book: kept(), rates: RATES, answers: ANSWERS })
+    const run = workbookDryRun(rows, { book: kept(), rates: RATES, notes: RECORD_NOTES, answers: ANSWERS })
     expect(recordsOf(run.entries)).toHaveLength(10)
     expect(run.report?.asked).toHaveLength(6)
   })
@@ -226,7 +227,7 @@ const CONVERSION: Fields = {
 /** What a record of the conversion says, for reading a case at a glance. */
 function conversionOutcome(conversion: Fields): readonly string[] {
   const rows = rowsOfReport(flexReportOf(DAY, { trades: [{ ...CONVERSION, ...conversion }] }))
-  const run = workbookDryRun(rows, { book: kept(), rates: RATES, answers: ANSWERS })
+  const run = workbookDryRun(rows, { book: kept(), rates: RATES, notes: RECORD_NOTES, answers: ANSWERS })
   return [
     ...recordsOf(run.entries).map((imported) => {
       if (imported.kind === 'exchange') {
@@ -306,14 +307,14 @@ describe("a report's fractions against a record kept to the cent", () => {
     ['114.42', 'waiting'],
     ['114.4098', 'waiting'],
   ])('takes a record that sold %s USD as %s', (sold, outcome) => {
-    const planned = workbookDryRun(rows(), { book: kept(), rates: RATES, answers: ANSWERS }).planned
-    const again = workbookDryRun(rows(), { book: withSold(planned, sold), rates: RATES, answers: ANSWERS })
+    const planned = workbookDryRun(rows(), { book: kept(), rates: RATES, notes: RECORD_NOTES, answers: ANSWERS }).planned
+    const again = workbookDryRun(rows(), { book: withSold(planned, sold), rates: RATES, notes: RECORD_NOTES, answers: ANSWERS })
     expect(again.entries.map((entry) => entry.outcome.kind)).toEqual([outcome])
   })
 
   it('asks whether a conversion typed by hand to the cent is the same one', () => {
     const typed = { ...kept(), exchanges: [exchange(ACCOUNT, DAY, '114.41', USD, '104.30', EUR)] }
-    const run = workbookDryRun(rows(), { book: typed, rates: RATES, answers: ANSWERS })
+    const run = workbookDryRun(rows(), { book: typed, rates: RATES, notes: RECORD_NOTES, answers: ANSWERS })
     expect(run.entries.map((entry) => entry.outcome)).toMatchObject([{ kind: 'waiting', reason: { kind: 'looks-in-kuna' } }])
   })
 })
@@ -328,23 +329,23 @@ describe('a rolling report', () => {
   })
 
   it('keeps the same keys from an overlapping file, so a second import adds nothing', () => {
-    const first = workbookDryRun(rowsOf([DAY]), { book: kept(), rates: RATES, answers: ANSWERS })
-    const second = workbookDryRun(rowsOf([DAY, NEXT_DAY]), { book: first.planned, rates: RATES, answers: ANSWERS })
+    const first = workbookDryRun(rowsOf([DAY]), { book: kept(), rates: RATES, notes: RECORD_NOTES, answers: ANSWERS })
+    const second = workbookDryRun(rowsOf([DAY, NEXT_DAY]), { book: first.planned, rates: RATES, notes: RECORD_NOTES, answers: ANSWERS })
     expect(second.entries.filter((entry) => entry.outcome.kind === 'in-kuna')).toHaveLength(first.entries.length)
     expect(recordsOf(second.entries)).toHaveLength(first.entries.length)
   })
 
   it('lists nothing as gone, since absence from a rolling file means nothing', () => {
-    const first = workbookDryRun(rowsOf([DAY]), { book: kept(), rates: RATES, answers: ANSWERS })
-    const later = workbookDryRun(rowsOf([NEXT_DAY]), { book: first.planned, rates: RATES, answers: ANSWERS })
+    const first = workbookDryRun(rowsOf([DAY]), { book: kept(), rates: RATES, notes: RECORD_NOTES, answers: ANSWERS })
+    const later = workbookDryRun(rowsOf([NEXT_DAY]), { book: first.planned, rates: RATES, notes: RECORD_NOTES, answers: ANSWERS })
     expect(later.gone).toEqual([])
-    const overlapping = workbookDryRun(rowsOf([DAY, NEXT_DAY]), { book: first.planned, rates: RATES, answers: ANSWERS })
+    const overlapping = workbookDryRun(rowsOf([DAY, NEXT_DAY]), { book: first.planned, rates: RATES, notes: RECORD_NOTES, answers: ANSWERS })
     expect(overlapping.gone).toEqual([])
   })
 
   it('finds its account from an older record of the same report, however little a file overlaps', () => {
-    const first = workbookDryRun(rowsOf([DAY]), { book: kept(), rates: RATES, answers: ANSWERS })
-    const later = workbookDryRun(rowsOf([NEXT_DAY]), { book: first.planned, rates: RATES, answers: NO_ANSWERS })
+    const first = workbookDryRun(rowsOf([DAY]), { book: kept(), rates: RATES, notes: RECORD_NOTES, answers: ANSWERS })
+    const later = workbookDryRun(rowsOf([NEXT_DAY]), { book: first.planned, rates: RATES, notes: RECORD_NOTES, answers: NO_ANSWERS })
     expect(later.questions.accounts).toMatchObject([{ account: 'U0000001', known: ACCOUNT.id }])
   })
 
@@ -365,9 +366,9 @@ describe('a rolling report', () => {
   it('says a dividend accepted one day waits again once its withholding arrives in the next file', () => {
     const whole = fileOf([DAY])
     const noTax = { ...whole, run: { ...whole.run, rows: whole.run.rows.filter((row) => !(row.kind === 'WITHHOLDING TAX' && row.texts.isin !== null)) } }
-    const accepted = workbookDryRun(reportRows(IBKR_FLEX_RECIPE, [noTax], { leftOut: [] }, MAILED), { book: kept(), rates: RATES, answers: ANSWERS }).planned
+    const accepted = workbookDryRun(reportRows(IBKR_FLEX_RECIPE, [noTax], { leftOut: [] }, MAILED), { book: kept(), rates: RATES, notes: RECORD_NOTES, answers: ANSWERS }).planned
     const nextDay = reportRows(IBKR_FLEX_RECIPE, [noTax, whole], { leftOut: [] }, MAILED)
-    expect(reportNews(nextDay, accepted, RATES)).toEqual({ fresh: 0, changed: 1, asked: 0 })
+    expect(reportNews(nextDay, accepted, RATES, RECORD_NOTES)).toEqual({ fresh: 0, changed: 1, asked: 0 })
   })
 
   it('leaves out questions dated before the earliest start day of the accounts the mail fills, and counts them as left out', () => {
@@ -381,7 +382,12 @@ describe('a rolling report', () => {
   it("leaves out a mailed report's rows before their account's start day, and says how many", () => {
     const later = account('kuna-ibkr', 'Kuna IBKR', [{ source: 'mail', from: NEXT_DAY }])
     const rows = rowsOf([DAY, NEXT_DAY])
-    const dryRun = workbookDryRun(rows, { book: book({ accounts: [later], instruments: [ABC, DEF] }), rates: RATES, answers: { ...ANSWERS, accounts: new Map([['U0000001', later]]) } })
+    const dryRun = workbookDryRun(rows, {
+      book: book({ accounts: [later], instruments: [ABC, DEF] }),
+      rates: RATES,
+      notes: RECORD_NOTES,
+      answers: { ...ANSWERS, accounts: new Map([['U0000001', later]]) },
+    })
     expect(dryRun.entries.length).toBeGreaterThan(0)
     expect(dryRun.entries.every((entry) => entry.rows.every((row) => row.date === NEXT_DAY))).toBe(true)
     expect(dryRun.report?.beforeStart).toBe(rows.rows.filter((row) => row.date === DAY).length)
@@ -390,7 +396,12 @@ describe('a rolling report', () => {
   it('leaves out every mailed row of an account kept by hand, and says how many', () => {
     const byHand = account('kuna-ibkr', 'Kuna IBKR')
     const rows = rowsOf([DAY])
-    const dryRun = workbookDryRun(rows, { book: book({ accounts: [byHand], instruments: [ABC, DEF] }), rates: RATES, answers: { ...ANSWERS, accounts: new Map([['U0000001', byHand]]) } })
+    const dryRun = workbookDryRun(rows, {
+      book: book({ accounts: [byHand], instruments: [ABC, DEF] }),
+      rates: RATES,
+      notes: RECORD_NOTES,
+      answers: { ...ANSWERS, accounts: new Map([['U0000001', byHand]]) },
+    })
     expect(dryRun.entries).toEqual([])
     expect(dryRun.report).toMatchObject({ byHand: rows.rows.length, beforeStart: 0 })
   })
@@ -399,13 +410,13 @@ describe('a rolling report', () => {
     const byHand = account('kuna-ibkr-by-hand', 'Kuna IBKR by hand')
     const uploaded = reportRows(IBKR_FLEX_RECIPE, [fileOf([DAY])], { leftOut: [] }, { kind: 'uploaded' })
     const before = book({ accounts: [ACCOUNT, byHand], instruments: [ABC, DEF], trades: [trade('buy', byHand, ABC, '2026-01-05', '10', '90', '1', '1.1')] })
-    const kept = workbookDryRun(uploaded, { book: before, rates: RATES, answers: { ...ANSWERS, accounts: new Map([['U0000001', byHand]]) } }).planned
+    const kept = workbookDryRun(uploaded, { book: before, rates: RATES, notes: RECORD_NOTES, answers: { ...ANSWERS, accounts: new Map([['U0000001', byHand]]) } }).planned
     const rows = rowsOf([DAY, NEXT_DAY])
-    const dryRun = workbookDryRun(rows, { book: kept, rates: RATES, answers: NO_ANSWERS })
+    const dryRun = workbookDryRun(rows, { book: kept, rates: RATES, notes: RECORD_NOTES, answers: NO_ANSWERS })
     expect(dryRun.questions.accounts).toEqual([])
     expect(dryRun.entries).toEqual([])
     expect(dryRun.report?.byHand).toBe(rows.rows.length)
-    const settled = settledImport(rows, kept, RATES, NO_CHOICES, (key) => `new-${key}`)
+    const settled = settledImport(rows, kept, RATES, RECORD_NOTES, NO_CHOICES, (key) => `new-${key}`)
     expect(settled.accounts).toEqual([])
     expect(settled.dryRun.entries).toEqual([])
   })
@@ -414,7 +425,7 @@ describe('a rolling report', () => {
     const rows = reportRows(IBKR_FLEX_RECIPE, [fileOf([DAY, NEXT_DAY])], { leftOut: [] }, { kind: 'uploaded' })
     const dryRunOn = (sources: readonly InvestmentPeriod[]) => {
       const later = account('kuna-ibkr', 'Kuna IBKR', sources)
-      return workbookDryRun(rows, { book: book({ accounts: [later], instruments: [ABC, DEF] }), rates: RATES, answers: { ...ANSWERS, accounts: new Map([['U0000001', later]]) } })
+      return workbookDryRun(rows, { book: book({ accounts: [later], instruments: [ABC, DEF] }), rates: RATES, notes: RECORD_NOTES, answers: { ...ANSWERS, accounts: new Map([['U0000001', later]]) } })
     }
     const mailOnly: readonly InvestmentPeriod[] = [{ source: 'mail', from: NEXT_DAY }]
     expect(dryRunOn(mailOnly).entries).toEqual([])
@@ -427,8 +438,8 @@ describe('a rolling report', () => {
   it('holds a record back when tax withheld arrives after its dividend was booked, rather than book it twice or lose the tax', () => {
     const whole = rowsOf([DAY])
     const noTax = { ...whole, rows: whole.rows.filter((row) => !(row.type === 'WITHHOLDING TAX' && row.isin !== '')) }
-    const first = workbookDryRun(noTax, { book: kept(), rates: RATES, answers: ANSWERS })
-    const later = workbookDryRun(whole, { book: first.planned, rates: RATES, answers: ANSWERS })
+    const first = workbookDryRun(noTax, { book: kept(), rates: RATES, notes: RECORD_NOTES, answers: ANSWERS })
+    const later = workbookDryRun(whole, { book: first.planned, rates: RATES, notes: RECORD_NOTES, answers: ANSWERS })
     const dividend = later.entries.find((entry) => entry.rows[0].type === 'DIVIDEND')
     expect(dividend?.outcome).toEqual({ kind: 'waiting', reason: { kind: 'differs-from-kuna' } })
     expect(recordsOf(later.entries)).toEqual([])
@@ -437,15 +448,15 @@ describe('a rolling report', () => {
   it('leaves a withholding row with no dividend in any file waiting', () => {
     const whole = rowsOf([DAY])
     const lone = { ...whole, rows: whole.rows.filter((row) => row.type !== 'DIVIDEND') }
-    const run = workbookDryRun(lone, { book: kept(), rates: RATES, answers: ANSWERS })
+    const run = workbookDryRun(lone, { book: kept(), rates: RATES, notes: RECORD_NOTES, answers: ANSWERS })
     expect(run.entries.filter((entry) => entry.outcome.kind === 'waiting').map((entry) => entry.outcome)).toEqual([{ kind: 'waiting', reason: { kind: 'no-partner' } }])
   })
 
   it('says what waits for the person, and nothing once all of it is booked', () => {
     const rows = rowsOf([DAY], 'unseen')
-    expect(reportNews(rows, kept(), RATES)).toEqual({ fresh: 10, changed: 0, asked: 6 })
-    const planned = workbookDryRun(rows, { book: kept(), rates: RATES, answers: ANSWERS }).planned
-    expect(reportNews(rows, planned, RATES)).toEqual({ fresh: 0, changed: 0, asked: 6 })
+    expect(reportNews(rows, kept(), RATES, RECORD_NOTES)).toEqual({ fresh: 10, changed: 0, asked: 6 })
+    const planned = workbookDryRun(rows, { book: kept(), rates: RATES, notes: RECORD_NOTES, answers: ANSWERS }).planned
+    expect(reportNews(rows, planned, RATES, RECORD_NOTES)).toEqual({ fresh: 0, changed: 0, asked: 6 })
     expect(newestReportDay(planned)).toBe(DAY)
     expect(newestReportDay(kept())).toBeNull()
   })
@@ -461,7 +472,7 @@ describe("a mailed report's rows before a start day", () => {
 
   it('leaves out the rows of an unlinked account dated before the earliest start day, asking nothing', () => {
     const rows = rowsOf([DAY])
-    const dryRun = workbookDryRun(rows, { book: book({ accounts: [LATER], instruments: [ABC, DEF] }), rates: RATES, answers: NO_ANSWERS })
+    const dryRun = workbookDryRun(rows, { book: book({ accounts: [LATER], instruments: [ABC, DEF] }), rates: RATES, notes: RECORD_NOTES, answers: NO_ANSWERS })
     expect(dryRun.questions.accounts).toEqual([])
     expect(dryRun.entries).toEqual([])
     expect(dryRun.report?.beforeStart).toBe(rows.rows.length)
@@ -469,7 +480,7 @@ describe("a mailed report's rows before a start day", () => {
 
   it('still asks for the account of an unlinked row on the earliest start day', () => {
     const rows = rowsOf([DAY, NEXT_DAY])
-    const dryRun = workbookDryRun(rows, { book: book({ accounts: [LATER], instruments: [ABC, DEF] }), rates: RATES, answers: NO_ANSWERS })
+    const dryRun = workbookDryRun(rows, { book: book({ accounts: [LATER], instruments: [ABC, DEF] }), rates: RATES, notes: RECORD_NOTES, answers: NO_ANSWERS })
     expect(dryRun.questions.accounts).toMatchObject([{ account: 'U0000001', firstDay: NEXT_DAY, rows: rows.rows.filter((row) => row.date === NEXT_DAY).length }])
     expect(dryRun.entries.every((entry) => entry.rows[0].date === NEXT_DAY && entry.outcome.kind === 'waiting')).toBe(true)
     expect(dryRun.report?.beforeStart).toBe(rows.rows.filter((row) => row.date === DAY).length)
@@ -477,7 +488,14 @@ describe("a mailed report's rows before a start day", () => {
 
   it('never reads a choice for an account it does not ask about, when every row falls before the earliest start day', () => {
     const rows = rowsOf([DAY])
-    const settled = settledImport(rows, book({ accounts: [LATER], instruments: [ABC, DEF] }), RATES, { ...NO_CHOICES, accounts: { U0000001: { kind: 'existing', account: LATER.id } } }, KEYED_IDS)
+    const settled = settledImport(
+      rows,
+      book({ accounts: [LATER], instruments: [ABC, DEF] }),
+      RATES,
+      RECORD_NOTES,
+      { ...NO_CHOICES, accounts: { U0000001: { kind: 'existing', account: LATER.id } } },
+      KEYED_IDS,
+    )
     expect(waiting(settled.dryRun.entries)).toEqual([])
     expect(settled.dryRun.report?.beforeStart).toBe(rows.rows.length)
   })
@@ -486,7 +504,7 @@ describe("a mailed report's rows before a start day", () => {
     const rows = rowsOf([DAY])
     const kept = book({ accounts: [ACCOUNT, LATER], instruments: [ABC, DEF] })
     const picked = { ...NO_CHOICES, accounts: { U0000001: { kind: 'existing', account: LATER.id } } } as const
-    const settled = settledImport(rows, kept, RATES, picked, KEYED_IDS)
+    const settled = settledImport(rows, kept, RATES, RECORD_NOTES, picked, KEYED_IDS)
     expect(settled.accounts).toMatchObject([{ question: { account: 'U0000001' }, choice: { kind: 'existing', account: LATER.id } }])
     expect(waiting(settled.dryRun.entries)).toEqual([])
     expect(settled.dryRun.entries).toEqual([])
@@ -496,9 +514,9 @@ describe("a mailed report's rows before a start day", () => {
   it('reaches a fixed point between two start days: the answer keeps its own question, so the next pass gives the same dry run', () => {
     const rows = rowsOf([DAY])
     const kept = book({ accounts: [ACCOUNT, LATER], instruments: [ABC, DEF] })
-    const settled = settledImport(rows, kept, RATES, { ...NO_CHOICES, accounts: { U0000001: { kind: 'existing', account: LATER.id } } }, KEYED_IDS)
-    const unanswered = workbookDryRun(rows, { book: kept, rates: RATES, answers: NO_ANSWERS })
-    const answered = workbookDryRun(rows, { book: kept, rates: RATES, answers: { ...NO_ANSWERS, accounts: new Map([['U0000001', LATER]]) } })
+    const settled = settledImport(rows, kept, RATES, RECORD_NOTES, { ...NO_CHOICES, accounts: { U0000001: { kind: 'existing', account: LATER.id } } }, KEYED_IDS)
+    const unanswered = workbookDryRun(rows, { book: kept, rates: RATES, notes: RECORD_NOTES, answers: NO_ANSWERS })
+    const answered = workbookDryRun(rows, { book: kept, rates: RATES, notes: RECORD_NOTES, answers: { ...NO_ANSWERS, accounts: new Map([['U0000001', LATER]]) } })
     expect(answered.questions.accounts).toEqual(unanswered.questions.accounts)
     expect(settled.dryRun).toEqual(answered)
   })

@@ -22,6 +22,7 @@ import { USD, account, rateBookOf } from './fixtures/investments'
 import { investmentsDesk } from './fixtures/investmentsDesk'
 import type { InvestmentsDesk } from './fixtures/investmentsDesk'
 import { forgetCaches } from './fixtures/writeBack'
+import { RECORD_NOTES } from '../src/apps/investments/imports/application/recordNotes'
 
 const used = new Set<string>()
 afterEach(async () => forgetCaches(used))
@@ -46,7 +47,7 @@ function bookOf(desk: InvestmentsDesk): InvestmentBook {
 function settledOf(desk: InvestmentsDesk, choices: ImportChoices = NO_CHOICES) {
   const ids = new Map<string, string>()
   const newIds = (key: string): string => ids.get(key) ?? ids.set(key, newRecordId()).get(key)!
-  return settledImport(reportOf(), bookOf(desk), RATES, choices, newIds)
+  return settledImport(reportOf(), bookOf(desk), RATES, RECORD_NOTES, choices, newIds)
 }
 
 async function accept(desk: InvestmentsDesk, choices: ImportChoices = NO_CHOICES): Promise<void> {

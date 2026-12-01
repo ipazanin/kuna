@@ -2,9 +2,9 @@ import type { DryRunEntry, DryRunInputs, ReversedRow, WaitReason } from './impor
 import type { ImportedRecord } from './importedRecords'
 import type { SpinOffQuestion } from './importQuestions'
 import type { SkipReason, WorkbookColumn, WorkbookRow, WorkbookType } from './portfolioWorkbook'
+import type { RecordNotes } from './recordNotes'
 import { isIncomeReversal, isWithheldRefund } from './workbookEntries'
 import type { RowEntry } from './workbookEntries'
-import { words } from './words'
 import { bookedWorth, brokerWorthKept } from '../../holdings/domain/lots'
 import { priceOfWorth, tradeWorth } from '../../holdings/domain/quoting'
 import { addsCash } from '../../workbook/domain/cashMovement'
@@ -44,12 +44,21 @@ const CASH_KINDS: Partial<Record<WorkbookRow['type'], CashMovementKind>> = { DEP
 const PAID_IN: ReadonlySet<CashMovementKind> = new Set(['deposit', 'fee-refund'])
 
 /** What a lone row signed against its type imports as, with the words its note starts with. */
-const REVERSED: Partial<Record<WorkbookType, { readonly kind: CashMovementKind; readonly note: string }>> = {
-  INTEREST: { kind: 'fee', note: words.debitInterest },
-  FEE: { kind: 'fee-refund', note: words.againstSign('FEE') },
-  'FEE REFUND': { kind: 'fee', note: words.againstSign('FEE REFUND') },
-  DEPOSIT: { kind: 'withdrawal', note: words.againstSign('DEPOSIT') },
-  WITHDRAWAL: { kind: 'deposit', note: words.againstSign('WITHDRAWAL') },
+function reversedAs(type: WorkbookType, notes: RecordNotes): { readonly kind: CashMovementKind; readonly note: string } | undefined {
+  switch (type) {
+    case 'INTEREST':
+      return { kind: 'fee', note: notes.debitInterest }
+    case 'FEE':
+      return { kind: 'fee-refund', note: notes.againstSign('FEE') }
+    case 'FEE REFUND':
+      return { kind: 'fee', note: notes.againstSign('FEE REFUND') }
+    case 'DEPOSIT':
+      return { kind: 'withdrawal', note: notes.againstSign('DEPOSIT') }
+    case 'WITHDRAWAL':
+      return { kind: 'deposit', note: notes.againstSign('WITHDRAWAL') }
+    default:
+      return undefined
+  }
 }
 
 const CODECS: { readonly [Kind in ImportedRecord['kind']]: RecordCodec<Extract<ImportedRecord, { readonly kind: Kind }>['record'], InvestmentBookProblem> } = {
@@ -104,7 +113,7 @@ export function importedRecord(entry: RowEntry, mapping: Mapping): ImportedRecor
 
 export function recordOf(entry: RowEntry, mapping: Mapping): ImportedRecord {
   const row = entry.rows[0]
-  const reversed = reversalOf(entry)
+  const reversed = reversalOf(entry, mapping.inputs.notes)
   if (reversed !== null) {
     return { kind: 'cash-movement', record: cashMovementOf(row, reversed.kind, entry.key, mapping, reversed.note) }
   }
@@ -142,9 +151,9 @@ export function recordOf(entry: RowEntry, mapping: Mapping): ImportedRecord {
 }
 
 /** The kind a lone row signed against its type imports as, null for a row signed as its type moves money or one with partners. */
-function reversalOf(entry: RowEntry): { readonly kind: CashMovementKind; readonly note: string } | null {
+function reversalOf(entry: RowEntry, notes: RecordNotes): { readonly kind: CashMovementKind; readonly note: string } | null {
   const [row, ...partners] = entry.rows
-  const reversed = REVERSED[row.type]
+  const reversed = reversedAs(row.type, notes)
   const amount = row.netCash ?? row.gross
   if (reversed === undefined || partners.length > 0 || amount === null || amount === DECIMAL_ZERO) {
     return null
@@ -154,28 +163,28 @@ function reversalOf(entry: RowEntry): { readonly kind: CashMovementKind; readonl
 }
 
 /** The rows of the new entries signed against their type, with the words each gives its record's note. */
-export function reversedRows(entries: readonly DryRunEntry[]): ReversedRow[] {
+export function reversedRows(entries: readonly DryRunEntry[], notes: RecordNotes): ReversedRow[] {
   return entries.flatMap((entry) => {
     if (entry.outcome.kind !== 'new') {
       return []
     }
     const record = entry.outcome.imported.record.id
     const [lead, ...partners] = entry.rows
-    const reversed = incomeReversalNote(lead)
-    const leadNote = reversalOf(entry)?.note ?? (isWithheldRefund(lead) ? words.withheldRefund : reversed)
+    const reversed = incomeReversalNote(lead, notes)
+    const leadNote = reversalOf(entry, notes)?.note ?? (isWithheldRefund(lead) ? notes.withheldRefund : reversed)
     return [
       ...(leadNote === null ? [] : [{ fileRow: lead.fileRow, record, note: leadNote }]),
-      ...(reversed === null ? partners.filter(isWithheldRefund).map((row) => ({ fileRow: row.fileRow, record, note: words.withheldLowered })) : []),
+      ...(reversed === null ? partners.filter(isWithheldRefund).map((row) => ({ fileRow: row.fileRow, record, note: notes.withheldLowered })) : []),
     ]
   })
 }
 
 /** The words that start the note of income whose row pays out, reversing an earlier payment, null for any other row. */
-function incomeReversalNote(row: WorkbookRow): string | null {
+function incomeReversalNote(row: WorkbookRow, notes: RecordNotes): string | null {
   if (!isIncomeReversal(row)) {
     return null
   }
-  return row.type === 'DIVIDEND' ? words.reversesDividend : words.reversesPayment
+  return row.type === 'DIVIDEND' ? notes.reversesDividend : notes.reversesPayment
 }
 
 function required<Column extends WorkbookColumn & keyof WorkbookRow>(row: WorkbookRow, column: Column): NonNullable<WorkbookRow[Column]> {
@@ -284,7 +293,7 @@ function incomeOf(entry: RowEntry, mapping: Mapping): Income {
   const [row, ...withholdings] = entry.rows
   const currency = required(row, 'currency')
   const amount = row.gross ?? required(row, 'netCash')
-  const reversal = incomeReversalNote(row)
+  const reversal = incomeReversalNote(row, mapping.inputs.notes)
   const received = reversal === null ? directed(row, amount, true) : amount
   const withheld = negateDecimal(sumDecimal(withholdings.map((withholding) => withholding.netCash ?? required(withholding, 'gross'))))
   const isDividend = row.type === 'DIVIDEND'
@@ -292,8 +301,9 @@ function incomeOf(entry: RowEntry, mapping: Mapping): Income {
   const account = accountFor(row, mapping)
   const instrument = isDividend ? instrumentFor(row, mapping) : null
   const rate = ecbRate(currency, row.date, mapping)
-  const label = row.type === 'STOCK YIELD INCOME' ? words.stockYieldIncome : row.type === 'REFERRAL CREDIT' ? words.referralCredit : bookedNet ? words.bookedNet : ''
-  const lowered = reversal === null && withholdings.some(isWithheldRefund) ? words.withheldLowered : ''
+  const label =
+    row.type === 'STOCK YIELD INCOME' ? mapping.inputs.notes.stockYieldIncome : row.type === 'REFERRAL CREDIT' ? mapping.inputs.notes.referralCredit : bookedNet ? mapping.inputs.notes.bookedNet : ''
+  const lowered = reversal === null && withholdings.some(isWithheldRefund) ? mapping.inputs.notes.withheldLowered : ''
   return {
     id: recordIdOf(INCOME_RECORDS, newRecordId()),
     account: account.id,
@@ -326,7 +336,7 @@ function withheldRefundOf(row: WorkbookRow, key: string, mapping: Mapping): Inco
     withheld: DECIMAL_ZERO,
     rate: ecbRate(currency, row.date, mapping),
     importKeys: [key],
-    note: [words.withheldRefund, row.note].filter((part) => part !== '').join('. '),
+    note: [mapping.inputs.notes.withheldRefund, row.note].filter((part) => part !== '').join('. '),
   }
 }
 

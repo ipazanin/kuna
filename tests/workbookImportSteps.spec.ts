@@ -13,6 +13,7 @@ import { transactionCount } from '../src/apps/investments/transactions/domain/li
 import type { InvestmentBook } from '../src/apps/investments/workbook/domain/investmentBook'
 import { decimalText } from '../src/shared/money/decimal'
 import { USD, account, book, instrument, rateBookOf } from './fixtures/investments'
+import { RECORD_NOTES } from '../src/apps/investments/imports/application/recordNotes'
 
 /** The fake build's made-up workbook, read as the import reads it. */
 function sampleRows(): WorkbookRows {
@@ -29,7 +30,7 @@ const RATES = rateBookOf(new Map([[USD, [['2024-12-31', '1.04']]]]))
 const KEYED_IDS: NewIds = (key) => `new-${key}`
 
 function settle(choices: ImportChoices = NO_CHOICES, kept: InvestmentBook = book({})): SettledImport {
-  return settledImport(sampleRows(), kept, RATES, choices, KEYED_IDS)
+  return settledImport(sampleRows(), kept, RATES, RECORD_NOTES, choices, KEYED_IDS)
 }
 
 function outcomeAt(settled: SettledImport, fileRow: number): string {
@@ -177,7 +178,7 @@ describe('the dry run on screen', () => {
     const edited = sampleWorkbookGrid().map((row, index) => (index === 2 ? row.map((cell) => (cell === 5000 ? 5200 : cell)) : row))
     const reading = readPortfolioWorkbook([{ name: 'Transactions', grid: edited }])
     if (reading.kind !== 'read') throw new Error('refused')
-    const again = settledImport(reading, kept, RATES, NO_CHOICES, KEYED_IDS)
+    const again = settledImport(reading, kept, RATES, RECORD_NOTES, NO_CHOICES, KEYED_IDS)
     const groups = dryRunGroups(again.dryRun, kept, RATES, (row) => row.account)
     expect(groups.fresh.map((line) => line.title)).toEqual(['Deposit · IBKR'])
     expect(groups.gone.map((gone) => [gone.line.euros, gone.now?.euros])).toEqual([[500_000, 520_000]])

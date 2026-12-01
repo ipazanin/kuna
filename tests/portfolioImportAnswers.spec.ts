@@ -18,6 +18,7 @@ import { serialFromCivilDate } from '../src/shared/calendar/civilDate'
 import { decimalText, roundedDecimal } from '../src/shared/money/decimal'
 import { USD, account, book, decimal, instrument, rateBookOf } from './fixtures/investments'
 import { civil } from './fixtures/ledger'
+import { RECORD_NOTES } from '../src/apps/investments/imports/application/recordNotes'
 
 type Column = keyof typeof WORKBOOK_COLUMNS | keyof typeof OPTIONAL_COLUMNS
 type Cells = Partial<Record<Column, string | number>>
@@ -79,7 +80,7 @@ describe('a trade whose price the broker rounded to the cent', () => {
     // A dollar off is no rounding of a price to the cent on ten units.
     line('2025-02-04', { ...MAIN, ...ABC, type: 'BUY', quantity: 10, price: 50, currency: 'USD', gross: -500, netCash: -499 }),
   )
-  const dryRun = workbookDryRun(rows, { book: book({}), rates: RATES, answers: answers() })
+  const dryRun = workbookDryRun(rows, { book: book({}), rates: RATES, notes: RECORD_NOTES, answers: answers() })
 
   it('takes a buy at its net cash, with no fees, so its cost lands on the cent the statement took', () => {
     const buy = tradeAt(dryRun.entries, 3)
@@ -102,7 +103,7 @@ describe('a trade whose price the broker rounded to the cent', () => {
 describe('an exchange of less than a cent', () => {
   it('is skipped with a plain reason, not the reader of exchanges', () => {
     const rows = rowsOf(line('2025-03-03', { ...MAIN, type: 'FX', currency: 'USD', netCash: -0.0037, counterCurrency: 'EUR', counterAmount: 0.0034 }))
-    const dryRun = workbookDryRun(rows, { book: book({}), rates: RATES, answers: answers() })
+    const dryRun = workbookDryRun(rows, { book: book({}), rates: RATES, notes: RECORD_NOTES, answers: answers() })
     expect(dryRun.skipped).toEqual([{ fileRow: 2, reason: { kind: 'below-a-cent' } }])
     expect(dryRunGroups(dryRun, book({}), RATES, () => 'Broker').skipped[0]?.note).toBe(words.skips.belowACent)
   })
@@ -137,7 +138,7 @@ describe("a spin-off's share proposed from the market closes of both holdings", 
           ['2025-07-14', '91'],
         ] as const)
       : ([[newcoFrom, '25']] as const)
-  const settle = (cells: Cells, newcoFrom: string) => settledImport(rows(cells), book({}), RATES, NO_CHOICES, keyed(new Map()), undefined, marketCloses(newcoFrom))
+  const settle = (cells: Cells, newcoFrom: string) => settledImport(rows(cells), book({}), RATES, RECORD_NOTES, NO_CHOICES, keyed(new Map()), undefined, marketCloses(newcoFrom))
 
   it('proposes the new units at their close over them and the parent units held at theirs, on the first day both closed', () => {
     const step = settle({}, '2025-07-01').spinOffs[0]!
@@ -165,7 +166,7 @@ describe('a spin-off whose row names its parent and its share of the cost', () =
       line('2025-01-06', { ...MAIN, ...ABC, type: 'BUY', quantity: 10, price: 100, currency: 'USD', gross: -1000, commission: 1, netCash: -1001 }),
       line('2025-07-01', { ...MAIN, ...NEWCO, type: 'SPINOFF', quantity: 4, price: 12, currency: 'USD', ...cells }),
     )
-    return settledImport(rows, book({}), RATES, NO_CHOICES, keyed(new Map()))
+    return settledImport(rows, book({}), RATES, RECORD_NOTES, NO_CHOICES, keyed(new Map()))
   }
 
   it('reads the share as a percent from 1 up, and as a percent in text with a percent sign, whatever its size', () => {
@@ -204,9 +205,14 @@ describe('a spin-off whose row names its parent and its share of the cost', () =
       line('2025-07-01', { ...MAIN, ...NEWCO, type: 'SPINOFF', quantity: 4, price: 12, currency: 'USD', spinOffFrom: 'ABC', costShare: 0.8 }),
     )
     const answered = (reading: string) =>
-      settledImport(rows, book({}), RATES, { ...NO_CHOICES, spinOffs: { [asked.question.key]: { parent: asked.parent, costShare: reading } } }, keyed(new Map())).dryRun.added.spinOffs.map((spinOff) =>
-        decimalText(spinOff.costShare),
-      )
+      settledImport(
+        rows,
+        book({}),
+        RATES,
+        RECORD_NOTES,
+        { ...NO_CHOICES, spinOffs: { [asked.question.key]: { parent: asked.parent, costShare: reading } } },
+        keyed(new Map()),
+      ).dryRun.added.spinOffs.map((spinOff) => decimalText(spinOff.costShare))
     expect(answered(asked.costShareReadings![0])).toEqual(['0.008'])
     expect(answered(asked.costShareReadings![1])).toEqual(['0.8'])
   })
@@ -239,7 +245,8 @@ describe('a split answered from the splits its vendor lists', () => {
     // The rows add 30 to the 10 held, which a lookup can still call 3 for 1 as the vendor lists it.
     line('2025-06-10', { ...MAIN, ...ABC, type: 'SPLIT', quantity: 30 }),
   )
-  const settle = (answer: SplitsAnswer) => settledImport(rows, book({}), RATES, NO_CHOICES, keyed(new Map()), (symbol) => (symbol === 'ABC' ? answer : { kind: 'failed', reason: 'unknown-symbol' }))
+  const settle = (answer: SplitsAnswer) =>
+    settledImport(rows, book({}), RATES, RECORD_NOTES, NO_CHOICES, keyed(new Map()), (symbol) => (symbol === 'ABC' ? answer : { kind: 'failed', reason: 'unknown-symbol' }))
 
   it('takes the ratio of a split listed within a few days of the row, so the question is not asked', () => {
     const settled = settle({ kind: 'splits', splits: [{ date: '2025-06-13', newUnits: '3', oldUnits: '1' }] })
@@ -267,7 +274,7 @@ describe('the price source guessed for a listing', () => {
       line('2025-01-06', { ...MAIN, yahooSymbol: 'FUND.AS', brokerSymbol: 'FUND', type: 'BUY', quantity: 1, price: 10, currency: 'EUR', netCash: -10 }),
       line('2025-01-06', { ...MAIN, yahooSymbol: 'ETF.DE', brokerSymbol: 'ETF', type: 'BUY', quantity: 1, price: 10, currency: 'EUR', netCash: -10 }),
     )
-    const { instruments } = workbookDryRun(rows, { book: book({}), rates: RATES, answers: NO_ANSWERS }).questions
+    const { instruments } = workbookDryRun(rows, { book: book({}), rates: RATES, notes: RECORD_NOTES, answers: NO_ANSWERS }).questions
     expect(instruments.map(({ proposal }) => [proposal.exchange, proposal.prices, proposal.sourceSymbol])).toEqual([
       ['XAMS', 'alphavantage', 'FUND.AMS'],
       ['XETR', 'alphavantage', 'ETF.DEX'],
@@ -277,7 +284,7 @@ describe('the price source guessed for a listing', () => {
   it('proposes for every market of the suffix table the symbol whose Alpha Vantage listing names the same market', async () => {
     for (const market of MARKET_SUFFIXES) {
       const rows = rowsOf(line('2025-01-06', { ...MAIN, yahooSymbol: `fund.${market.yahoo.toLowerCase()}`, brokerSymbol: 'FUND', type: 'BUY', quantity: 1, price: 10, currency: 'EUR', netCash: -10 }))
-      const [question] = workbookDryRun(rows, { book: book({}), rates: RATES, answers: NO_ANSWERS }).questions.instruments
+      const [question] = workbookDryRun(rows, { book: book({}), rates: RATES, notes: RECORD_NOTES, answers: NO_ANSWERS }).questions.instruments
       const match = { '1. symbol': question!.proposal.sourceSymbol, '2. name': 'Example Fund', '3. type': 'ETF', '8. currency': 'EUR' }
       const searched = await alphaVantage.search(async () => ({ status: 200, text: JSON.stringify({ bestMatches: [match] }) }), 'made-up-key', 'FUND')
       expect([question!.proposal.exchange, question!.proposal.prices]).toEqual([market.mic, 'alphavantage'])
@@ -293,7 +300,7 @@ describe('the type the workbook shows', () => {
       line('2025-01-06', { ...MAIN, yahooSymbol: 'ETF.DE', brokerSymbol: 'ETF', type: 'BUY', quantity: 1, price: 10, currency: 'EUR', netCash: -10 }),
       line('2025-07-01', { ...MAIN, ...NEWCO, type: 'SPINOFF', quantity: 2, price: 12, currency: 'USD', spinOffFrom: 'abc' }),
     )
-    const { instruments } = workbookDryRun(rows, { book: book({}), rates: RATES, answers: NO_ANSWERS }).questions
+    const { instruments } = workbookDryRun(rows, { book: book({}), rates: RATES, notes: RECORD_NOTES, answers: NO_ANSWERS }).questions
     expect(instruments.map(({ identity, proposal }) => [identity, proposal.type, proposal.class])).toEqual([
       ['US0000000001', 'share', 'stocks'],
       ['ETF.DE', null, 'stocks'],
@@ -314,7 +321,7 @@ describe('the template download', () => {
     const spinOff = reading.rows.at(-1)!
     expect([spinOff.spinOffFrom, spinOff.costShare === null ? null : decimalText(spinOff.costShare)]).toEqual(['ABC', '0.052051'])
 
-    const settled = settledImport(reading, book({}), RATES, NO_CHOICES, keyed(new Map()))
+    const settled = settledImport(reading, book({}), RATES, RECORD_NOTES, NO_CHOICES, keyed(new Map()))
     expect(settled.spinOffs[0]?.answeredByRow).toBe(true)
     expect(settled.splits[0]?.texts).toEqual({ newUnits: '4', oldUnits: '1' })
     expect(settled.dryRun.entries.every((entry) => entry.outcome.kind === 'new')).toBe(true)

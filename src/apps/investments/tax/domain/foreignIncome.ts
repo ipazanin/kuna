@@ -4,7 +4,7 @@ import { inoDohDue, inoIzjavaDue, thirtyDaysDue } from './taxDeadlines'
 import type { InoDohDue } from './taxDeadlines'
 import { JOPPD_CODES, joppdReportMark, rulesOf } from './taxRules'
 import type { YearRules } from './taxRules'
-import { en as importEnglish, hr as importCroatian } from '../../imports/domain/words'
+import { CROATIAN_RECORD_NOTES, ENGLISH_RECORD_NOTES } from '../../imports/domain/recordNotes'
 import type { RateBook } from '../../../../shared/money/rateBook'
 import type { Income, IncomeKind } from '../../workbook/domain/income'
 import type { Instrument } from '../../workbook/domain/instrument'
@@ -97,7 +97,7 @@ export interface ForeignIncomeYear {
   readonly rules: YearRules
 }
 
-const IMPORT_LABELS = [importEnglish, importCroatian]
+const IMPORT_LABELS = [ENGLISH_RECORD_NOTES, CROATIAN_RECORD_NOTES]
 
 /** Labels an earlier import wrote into the note of stock lending or a referral credit it stored as other income. */
 const NOTED_KINDS: readonly (readonly [string, IncomeKind])[] = IMPORT_LABELS.flatMap((labels) => [[labels.stockYieldIncome, 'lending'] as const, [labels.referralCredit, 'referral'] as const])

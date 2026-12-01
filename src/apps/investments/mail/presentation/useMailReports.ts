@@ -1,6 +1,7 @@
 import { computed, shallowReactive, shallowReadonly, watch } from 'vue'
 import type { ComputedRef } from 'vue'
 
+import { RECORD_NOTES } from '../../imports/application/recordNotes'
 import { readingKeeper, runsOfPlan } from '../application/keptReading'
 import { readMailReports } from '../application/mailReports'
 import type { MailReportPlan, MailReportPorts } from '../application/mailReports'
@@ -148,7 +149,7 @@ export function useMailReports(): MailReports {
     state: shallowReadonly(state),
     reader,
     reading,
-    news: computed(() => (reading.value === null || book.value === null ? null : reportNews(reading.value, book.value, sources.value?.rates ?? NO_RATES))),
+    news: computed(() => (reading.value === null || book.value === null ? null : reportNews(reading.value, book.value, sources.value?.rates ?? NO_RATES, RECORD_NOTES))),
     confirmed: computed(() => (book.value !== null && newestReportDay(book.value) !== null) || (state.plan?.mails.some((mail) => mail.kind === 'read') ?? false)),
   }
 }
@@ -244,7 +245,7 @@ async function readReports(): Promise<StepResult> {
   })
   imports.add(outcome)
   const book = books.state.workbook?.book ?? workbook.book
-  const news = reportNews(rowsOfPlan(plan, reader, book), book, usePortfolio().sources.value?.rates ?? NO_RATES)
+  const news = reportNews(rowsOfPlan(plan, reader, book), book, usePortfolio().sources.value?.rates ?? NO_RATES, RECORD_NOTES)
   const writeId = outcome.kind === 'imported' ? (books.state.writes.find((written) => written.receipt === outcome.receipt)?.id ?? null) : null
   return mailStepResult(plan, outcome, news, writeId)
 }

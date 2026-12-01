@@ -2,6 +2,7 @@ import { computed, ref, shallowRef, watch } from 'vue'
 import type { ComputedRef, Ref } from 'vue'
 
 import { readPortfolioWorkbookFile } from '../application/portfolioWorkbookFile'
+import { RECORD_NOTES } from '../application/recordNotes'
 import type { LookAlikeAnswer, WorkbookRows } from '../domain/importDryRun'
 import { ratesWanted } from '../domain/workbookRates'
 import { NO_CHOICES, settledImport } from '../domain/importChoices'
@@ -110,7 +111,7 @@ export function useWorkbookImport(): WorkbookImport {
   }
   const splitsOf = (symbol: string): SplitsAnswer => (!splitLookup.hasKey() ? { kind: 'no-key' } : (lookedUp.value.get(symbol) ?? { kind: 'pending' }))
   const settled = computed(() =>
-    reading.value === null || ratesFetch.value !== null || book.value === null ? null : settledImport(reading.value, book.value, rates.value, choices.value, newId, splitsOf, closesOf),
+    reading.value === null || ratesFetch.value !== null || book.value === null ? null : settledImport(reading.value, book.value, rates.value, RECORD_NOTES, choices.value, newId, splitsOf, closesOf),
   )
   const symbolsToLookUp = computed(() => {
     // The splits come first, so the lookup follows them even while this browser holds no key, which is read as it is asked.

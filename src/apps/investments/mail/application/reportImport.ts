@@ -1,6 +1,7 @@
 import { writeLeftOut } from './mailReaderWrites'
 import { unattendedWaits } from '../domain/unattendedImport'
 import type { ImportWait } from '../domain/unattendedImport'
+import { RECORD_NOTES } from '../../imports/application/recordNotes'
 import { writeWorkbookImport } from '../../imports/application/workbookImport'
 import { NO_CHOICES, settledImport } from '../../imports/domain/importChoices'
 import type { WorkbookRows } from '../../imports/domain/importDryRun'
@@ -58,7 +59,7 @@ export async function importMailedReport(ports: MailedImportPorts): Promise<Mail
     return id
   }
   // A split or a spin-off waits for the person, so no split or close is looked up to answer one.
-  const settled = settledImport(reading, book, rates, NO_CHOICES, newIds)
+  const settled = settledImport(reading, book, rates, RECORD_NOTES, NO_CHOICES, newIds)
   const waits = unattendedWaits(settled, book, { misfit: ports.misfit, lackingRates: ratesWanted(reading.rows, rates)?.currencies ?? [], undone: ports.undone })
   if (waits.length > 0) return { kind: 'waits', waits }
   const { added } = settled.dryRun

@@ -20,6 +20,7 @@ import { runRecipe } from '../src/shared/recipes/domain/runRecipe'
 import { readRecipeFile } from '../src/shared/recipes/infrastructure/recipeFile'
 import { USD, account, book, exchange, instrument, rateBookOf, trade } from './fixtures/investments'
 import { civil } from './fixtures/ledger'
+import { RECORD_NOTES } from '../src/apps/investments/imports/application/recordNotes'
 
 const DAY = parseCivilDate('2026-10-05')!
 const NEXT_DAY = parseCivilDate('2026-10-06')!
@@ -55,7 +56,7 @@ function rowsOfReport(report: string): WorkbookRows {
 /** The book once the report of the first day was accepted, so its account and holdings are known from an earlier import. */
 function known(extra: Partial<InvestmentBook> = {}): InvestmentBook {
   const before = book({ accounts: [ACCOUNT], instruments: [ABC, DEF], trades: [trade('buy', ACCOUNT, ABC, '2026-01-05', '10', '90', '1', '1.1')] })
-  const planned = workbookDryRun(rowsOfReport(sampleFlexReport([DAY])), { book: before, rates: RATES, answers: ANSWERS }).planned
+  const planned = workbookDryRun(rowsOfReport(sampleFlexReport([DAY])), { book: before, rates: RATES, notes: RECORD_NOTES, answers: ANSWERS }).planned
   return { ...planned, ...extra, instruments: [...planned.instruments, ...(extra.instruments ?? [])] }
 }
 
@@ -86,7 +87,7 @@ function nextDay(rows: { readonly trades?: readonly Fields[]; readonly cash?: re
 }
 
 function waitsOf(rows: WorkbookRows, held: InvestmentBook, facts: Partial<UnattendedFacts> = {}): string[] {
-  const settled = settledImport(rows, held, RATES, NO_CHOICES, (key) => `new-${key}`)
+  const settled = settledImport(rows, held, RATES, RECORD_NOTES, NO_CHOICES, (key) => `new-${key}`)
   return unattendedWaits(settled, held, { ...NOTHING_ELSE, ...facts }).map((wait) => wait.kind)
 }
 
@@ -113,7 +114,7 @@ describe('a report a sync imports by itself', () => {
     const rows = nextDay({ trades: [buyOf({ symbol: 'GHI', isin: GHI_ISIN })] })
     const held = known({ instruments: [ghi] })
     expect(waitsOf(rows, held)).toEqual([])
-    const settled = settledImport(rows, held, RATES, NO_CHOICES, (key) => `new-${key}`)
+    const settled = settledImport(rows, held, RATES, RECORD_NOTES, NO_CHOICES, (key) => `new-${key}`)
     expect(settled.dryRun.added.trades.map((added) => added.instrument)).toEqual([ghi.id])
   })
 
@@ -242,7 +243,7 @@ describe('a report a sync imports by itself', () => {
 
   it('waits for a row signed against its type, which it would book as what it reverses', () => {
     const rows = workbookRows({ broker: 'Made-up Broker', account: 'MADE-UP-1', date: '2026-10-06', type: 'INTEREST', currency: 'EUR', netCash: -1.2 })
-    const settled = settledImport(rows, book({}), RATES, NO_CHOICES, (key) => `new-${key}`)
+    const settled = settledImport(rows, book({}), RATES, RECORD_NOTES, NO_CHOICES, (key) => `new-${key}`)
     expect(settled.dryRun.reversals).toHaveLength(1)
     expect(waitsOf(rows, book({}))).toContain('worth-a-look')
   })
@@ -253,7 +254,7 @@ describe('a report a sync imports by itself', () => {
 
   it('waits for rows a sync imported and Undo took back', () => {
     const rows = nextDay({ trades: [buyOf()] })
-    const keys = new Set(settledImport(rows, known(), RATES, NO_CHOICES, (key) => `new-${key}`).dryRun.added.trades.flatMap((added) => added.importKeys))
+    const keys = new Set(settledImport(rows, known(), RATES, RECORD_NOTES, NO_CHOICES, (key) => `new-${key}`).dryRun.added.trades.flatMap((added) => added.importKeys))
     expect(waitsOf(rows, known(), { undone: keys })).toEqual(['undone'])
   })
 
@@ -261,9 +262,9 @@ describe('a report a sync imports by itself', () => {
     const whole = rowsOfReport(sampleFlexReport([DAY]))
     const noTax = { ...whole, rows: whole.rows.filter((row) => !(row.type === 'WITHHOLDING TAX' && row.isin !== '')) }
     const before = book({ accounts: [ACCOUNT], instruments: [ABC, DEF], trades: [trade('buy', ACCOUNT, ABC, '2026-01-05', '10', '90', '1', '1.1')] })
-    const accepted = workbookDryRun(noTax, { book: before, rates: RATES, answers: ANSWERS }).planned
+    const accepted = workbookDryRun(noTax, { book: before, rates: RATES, notes: RECORD_NOTES, answers: ANSWERS }).planned
     const later = rowsOfReport(sampleFlexReport([DAY, NEXT_DAY]))
-    const settled = settledImport(later, accepted, RATES, NO_CHOICES, (key) => `new-${key}`)
+    const settled = settledImport(later, accepted, RATES, RECORD_NOTES, NO_CHOICES, (key) => `new-${key}`)
     expect(unattendedWaits(settled, accepted, NOTHING_ELSE)).toEqual([])
     expect(settled.dryRun.entries.filter((entry) => entry.outcome.kind === 'waiting').map((entry) => entry.outcome)).toEqual([{ kind: 'waiting', reason: { kind: 'differs-from-kuna' } }])
     expect(settled.dryRun.added.trades.length).toBeGreaterThan(0)
@@ -274,7 +275,7 @@ describe('the questions a review asks', () => {
   const rows = nextDay({ trades: [buyOf({ symbol: 'GHI', isin: GHI_ISIN })] })
   const askedOf = (held: InvestmentBook) =>
     reviewQuestions(
-      settledImport(rows, held, RATES, NO_CHOICES, (key) => `new-${key}`),
+      settledImport(rows, held, RATES, RECORD_NOTES, NO_CHOICES, (key) => `new-${key}`),
       held,
     ).instruments.map(({ question }) => instrumentAsked(question, held))
 
@@ -293,7 +294,7 @@ describe('the questions a review asks', () => {
   it('asks nothing of a holding an earlier import wrote to', () => {
     expect(
       reviewQuestions(
-        settledImport(nextDay({ trades: [buyOf()] }), known(), RATES, NO_CHOICES, (key) => `new-${key}`),
+        settledImport(nextDay({ trades: [buyOf()] }), known(), RATES, RECORD_NOTES, NO_CHOICES, (key) => `new-${key}`),
         known(),
       ).instruments,
     ).toEqual([])

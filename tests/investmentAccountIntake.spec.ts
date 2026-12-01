@@ -26,6 +26,7 @@ import type { DocumentRecord } from '../src/shared/storage/infrastructure/docume
 import { account, book, cashMovement, instrument, rateBookOf, trade } from './fixtures/investments'
 import { workbookGrid } from './fixtures/investmentsDesk'
 import { INVESTMENTS, browserHarness, forgetCaches } from './fixtures/writeBack'
+import { RECORD_NOTES } from '../src/apps/investments/imports/application/recordNotes'
 
 const used = new Set<string>()
 afterEach(async () => forgetCaches(used))
@@ -323,7 +324,7 @@ describe('a workbook import', () => {
       },
     ])
     if (read.kind !== 'read') throw new Error('The workbook was refused.')
-    const dryRun = workbookDryRun(read, { book: book({ accounts: [IBKR] }), rates: rateBookOf(new Map()), answers: { ...NO_ANSWERS, accounts: new Map([['U0000001', IBKR]]) } })
+    const dryRun = workbookDryRun(read, { book: book({ accounts: [IBKR] }), rates: rateBookOf(new Map()), notes: RECORD_NOTES, answers: { ...NO_ANSWERS, accounts: new Map([['U0000001', IBKR]]) } })
     expect(dryRun.entries).toEqual([])
     expect(dryRun.skipped).toEqual([
       { fileRow: 2, reason: { kind: 'mail-owns', account: 'IBKR' } },

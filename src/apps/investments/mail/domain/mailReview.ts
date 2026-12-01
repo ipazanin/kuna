@@ -2,6 +2,7 @@ import { latestOf } from '../../../../shared/calendar/civilDate'
 import { NO_ANSWERS, workbookDryRun } from '../../imports/domain/importDryRun'
 import { importableRecords } from '../../imports/domain/importedRecords'
 import type { DryRunEntry, WorkbookRows } from '../../imports/domain/importDryRun'
+import type { RecordNotes } from '../../imports/domain/recordNotes'
 import { holdsReportKey, isAskedKey } from '../../imports/domain/reportKey'
 import type { InvestmentBook } from '../../workbook/domain/investmentBook'
 import type { RateBook } from '../../../../shared/money/rateBook'
@@ -21,8 +22,8 @@ function changedInReport(entry: DryRunEntry): boolean {
 }
 
 /** Read off the dry run before any answer, at the ECB rates of the prices file, since a foreign record's figures need them to compare. */
-export function reportNews(reading: WorkbookRows, book: InvestmentBook, rates: RateBook): ReportNews {
-  const { entries, report } = workbookDryRun(reading, { book, rates, answers: NO_ANSWERS })
+export function reportNews(reading: WorkbookRows, book: InvestmentBook, rates: RateBook, notes: RecordNotes): ReportNews {
+  const { entries, report } = workbookDryRun(reading, { book, rates, notes, answers: NO_ANSWERS })
   const changed = entries.filter(changedInReport).length
   return { fresh: entries.filter((entry) => entry.outcome.kind !== 'in-kuna').length - changed, changed, asked: report?.asked.length ?? 0 }
 }

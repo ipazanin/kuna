@@ -12,7 +12,6 @@ import { proposedCostShare } from '../src/apps/investments/imports/domain/spinOf
 import type { ImportedRecord } from '../src/apps/investments/imports/domain/importedRecords'
 import { WORKBOOK_TYPES, readPortfolioWorkbook } from '../src/apps/investments/imports/domain/portfolioWorkbook'
 import { dryRunGroups } from '../src/apps/investments/imports/presentation/dryRunLines'
-import { words } from '../src/apps/investments/imports/domain/words'
 import { transactionCount } from '../src/apps/investments/transactions/domain/listedTransactions'
 import type { InvestmentBook } from '../src/apps/investments/workbook/domain/investmentBook'
 import { emptyInvestmentsDocument } from '../src/apps/investments/workbook/infrastructure/investmentsDocument'
@@ -22,6 +21,7 @@ import { decimalText, sumDecimal } from '../src/shared/money/decimal'
 import { USD, account, book, decimal, instrument, rateBookOf } from './fixtures/investments'
 import { civil } from './fixtures/ledger'
 import { INVESTMENTS, browserHarness, forgetCaches } from './fixtures/writeBack'
+import { RECORD_NOTES } from '../src/apps/investments/imports/application/recordNotes'
 
 const used = new Set<string>()
 
@@ -272,7 +272,7 @@ function outcomesByRow(dryRun: WorkbookDryRun): Record<number, string> {
 
 /** Every answer the first dry run asks for, with the split and the spin-off answered as proposed. */
 function fullAnswers(rows: WorkbookRows): WorkbookAnswers {
-  const asked = workbookDryRun(rows, { book: book({}), rates: RATES, answers: NO_ANSWERS }).questions
+  const asked = workbookDryRun(rows, { book: book({}), rates: RATES, notes: RECORD_NOTES, answers: NO_ANSWERS }).questions
   return {
     accounts: new Map([
       ['U0000001', IBKR_MAIN],
@@ -294,7 +294,7 @@ function fullAnswers(rows: WorkbookRows): WorkbookAnswers {
 async function importedBook(): Promise<{ readonly rows: WorkbookRows; readonly answers: WorkbookAnswers; readonly dryRun: WorkbookDryRun }> {
   const rows = await readRows()
   const answers = fullAnswers(rows)
-  return { rows, answers, dryRun: workbookDryRun(rows, { book: book({}), rates: RATES, answers }) }
+  return { rows, answers, dryRun: workbookDryRun(rows, { book: book({}), rates: RATES, notes: RECORD_NOTES, answers }) }
 }
 
 describe('reading the portfolio workbook', () => {
@@ -349,7 +349,7 @@ describe('reading the portfolio workbook', () => {
 
 describe('the first dry run, before any answer', () => {
   it('asks once per account and per instrument, finding a fund booked under two symbols by its ISIN', async () => {
-    const dryRun = workbookDryRun(await readRows(), { book: book({}), rates: RATES, answers: NO_ANSWERS })
+    const dryRun = workbookDryRun(await readRows(), { book: book({}), rates: RATES, notes: RECORD_NOTES, answers: NO_ANSWERS })
     expect(dryRun.questions.accounts.map((question) => [question.account, question.proposedName, question.known])).toEqual([
       ['U0000001', 'IBKR', null],
       ['U0000002', 'IBKR 2', null],
@@ -399,7 +399,7 @@ describe('the first dry run, before any answer', () => {
         Note: 'MNO spun off from XYZ',
       }),
     ])
-    const dryRun = workbookDryRun(rows, { book: book({}), rates: RATES, answers: NO_ANSWERS })
+    const dryRun = workbookDryRun(rows, { book: book({}), rates: RATES, notes: RECORD_NOTES, answers: NO_ANSWERS })
 
     expect(dryRun.questions.instruments.map(({ proposal }) => [proposal.symbol, proposal.type, proposal.prices, proposal.typedFactsOnly])).toEqual([
       ['XYZ.DE', null, 'alphavantage', true],
@@ -411,7 +411,7 @@ describe('the first dry run, before any answer', () => {
   })
 
   it('asks for the split and the spin-off, and holds every row until its account or instrument is named', async () => {
-    const dryRun = workbookDryRun(await readRows(), { book: book({}), rates: RATES, answers: NO_ANSWERS })
+    const dryRun = workbookDryRun(await readRows(), { book: book({}), rates: RATES, notes: RECORD_NOTES, answers: NO_ANSWERS })
     expect(dryRun.questions.splits.map((question) => [question.date, decimalText(question.added), question.held, question.proposal])).toEqual([['2025-06-10', '14.5', null, null]])
     expect(dryRun.questions.spinOffs.map((question) => [question.identity, decimalText(question.quantity), decimalText(question.worth)])).toEqual([['NEWCO', '2', '24']])
     const outcomes = outcomesByRow(dryRun)
@@ -422,7 +422,7 @@ describe('the first dry run, before any answer', () => {
   })
 
   it('skips a buy without its price as soon as it maps the row', async () => {
-    const dryRun = workbookDryRun(await readRows(), { book: book({}), rates: RATES, answers: NO_ANSWERS })
+    const dryRun = workbookDryRun(await readRows(), { book: book({}), rates: RATES, notes: RECORD_NOTES, answers: NO_ANSWERS })
     expect(dryRun.skipped.map((row) => [row.fileRow, row.reason.kind])).toEqual([
       [36, 'unknown-type'],
       [37, 'missing'],
@@ -472,18 +472,18 @@ describe('the dry run with every answer', () => {
     expect(importedAt(dryRun, 7).record).toMatchObject({ kind: 'dividend', instrument: ABC_SHARE.id, gross: decimal('2.5'), withheld: decimal('0.38'), rate: decimal('1.04') })
     expect(importedAt(dryRun, 8).record).toMatchObject({ kind: 'dividend', gross: decimal('0.5'), withheld: decimal('0') })
     expect(importedAt(dryRun, 12).record).toMatchObject({ kind: 'interest', instrument: null, gross: decimal('3.2'), withheld: decimal('0.32'), rate: null })
-    expect(importedAt(dryRun, 30).record).toMatchObject({ kind: 'lending', gross: decimal('0.12'), withheld: decimal('0.01'), note: `${words.stockYieldIncome}. Stock lending income` })
+    expect(importedAt(dryRun, 30).record).toMatchObject({ kind: 'lending', gross: decimal('0.12'), withheld: decimal('0.01'), note: `${RECORD_NOTES.stockYieldIncome}. Stock lending income` })
   })
 
   it('imports a dividend Revolut booked net at its net with a note, never asking for the tax', async () => {
     const { dryRun } = await importedBook()
-    expect(importedAt(dryRun, 29).record).toMatchObject({ gross: decimal('1.7'), withheld: decimal('0'), note: words.bookedNet })
+    expect(importedAt(dryRun, 29).record).toMatchObject({ gross: decimal('1.7'), withheld: decimal('0'), note: RECORD_NOTES.bookedNet })
     expect(Object.keys(dryRun.questions)).toEqual(['accounts', 'instruments', 'splits', 'spinOffs', 'lookAlikes'])
   })
 
   it('makes two equal referral credits two income records', async () => {
     const { dryRun } = await importedBook()
-    const credits = dryRun.added.income.filter((payment) => payment.note === words.referralCredit)
+    const credits = dryRun.added.income.filter((payment) => payment.note === RECORD_NOTES.referralCredit)
     expect(credits.map((payment) => [payment.kind, decimalText(payment.gross)])).toEqual([
       ['referral', '10'],
       ['referral', '10'],
@@ -542,7 +542,7 @@ describe('the dry run with every answer', () => {
       line('2025-11-05', { ...REVOLUT, ...ghi, Type: 'BUY', 'Quantity (as executed)': 0.123, 'Price (as executed)': 81.41, Currency: 'USD', Commission: 0.01, 'Net cash': -10.02 }),
     ])
     const answers: WorkbookAnswers = { ...NO_ANSWERS, accounts: new Map([['RVL-1', REVOLUT_ACCOUNT]]), instruments: new Map([['GHI', instrument('ghi', { name: 'GHI', currency: USD })]]) }
-    const dryRun = workbookDryRun(rows, { book: book({}), rates: RATES, answers })
+    const dryRun = workbookDryRun(rows, { book: book({}), rates: RATES, notes: RECORD_NOTES, answers })
 
     // The net cash adds up to 20.02 − 10.00 − 10.02 = 0. The first buy takes its price from its net cash, 10 ÷ 6 to
     // twelve places, so 6 × 1.666666666667 is 10.000000000002. The second keeps 0.123 × 81.41 = 10.01343 with its fees
@@ -552,7 +552,7 @@ describe('the dry run with every answer', () => {
 
   it('holds a transfer whose two accounts are answered as one', async () => {
     const { rows, answers } = await importedBook()
-    const oneAccount = workbookDryRun(rows, { book: book({}), rates: RATES, answers: { ...answers, accounts: new Map([...answers.accounts, ['U0000002', IBKR_MAIN]]) } })
+    const oneAccount = workbookDryRun(rows, { book: book({}), rates: RATES, notes: RECORD_NOTES, answers: { ...answers, accounts: new Map([...answers.accounts, ['U0000002', IBKR_MAIN]]) } })
     expect([outcomesByRow(oneAccount)[19], outcomesByRow(oneAccount)[21]]).toEqual(['waiting: same-account', 'waiting: same-account'])
   })
 })
@@ -564,7 +564,7 @@ describe('importing the workbook again', () => {
   }
 
   it('adds nothing from the same file, and needs no answer for rows already in Kuna', async () => {
-    const again = workbookDryRun(await readRows(), { book: await afterFirstImport(), rates: RATES, answers: NO_ANSWERS })
+    const again = workbookDryRun(await readRows(), { book: await afterFirstImport(), rates: RATES, notes: RECORD_NOTES, answers: NO_ANSWERS })
     expect(again.entries.filter((entry) => entry.outcome.kind === 'in-kuna')).toHaveLength(23)
     expect(Object.entries(outcomesByRow(again)).filter(([, outcome]) => outcome !== 'in-kuna')).toEqual([
       ['10', 'waiting: no-partner'],
@@ -592,7 +592,7 @@ describe('importing the workbook again', () => {
       cashMovements: withReportKey(before.cashMovements),
       exchanges: withReportKey(before.exchanges),
     }
-    const again = workbookDryRun(await readRows(), { book: keyed, rates: RATES, answers: NO_ANSWERS })
+    const again = workbookDryRun(await readRows(), { book: keyed, rates: RATES, notes: RECORD_NOTES, answers: NO_ANSWERS })
     expect(again.entries.filter((entry) => entry.outcome.kind === 'in-kuna')).toHaveLength(23)
     expect(again.added).toEqual(book({}))
     expect(again.gone).toEqual([])
@@ -602,14 +602,14 @@ describe('importing the workbook again', () => {
     const before = await afterFirstImport()
     // As a report's Same record left it before a record kept one key per source: the report's key in place of the workbook's.
     const reportKeyed = { ...before, trades: before.trades.map((trade, index) => ({ ...trade, importKeys: [`ibkr-flex:made-up:${index}`] })) }
-    const asked = workbookDryRun(await readRows(), { book: reportKeyed, rates: RATES, answers: NO_ANSWERS })
+    const asked = workbookDryRun(await readRows(), { book: reportKeyed, rates: RATES, notes: RECORD_NOTES, answers: NO_ANSWERS })
     const questions = asked.questions.lookAlikes
     expect(questions.length).toBeGreaterThan(0)
     expect(questions.every((question) => question.like.kind === 'trade')).toBe(true)
     expect(asked.gone).toEqual([])
 
     const lookAlikes = new Map(questions.map((question) => [question.key, { like: question.like.record.id, same: true }]))
-    const answered = workbookDryRun(await readRows(), { book: reportKeyed, rates: RATES, answers: { ...NO_ANSWERS, lookAlikes } })
+    const answered = workbookDryRun(await readRows(), { book: reportKeyed, rates: RATES, notes: RECORD_NOTES, answers: { ...NO_ANSWERS, lookAlikes } })
     expect(answered.matched).toHaveLength(questions.length)
     expect(answered.matched.every(({ keyed }) => keyed.record.importKeys.length === 2 && keyed.record.importKeys[0]!.startsWith('ibkr-flex:'))).toBe(true)
     expect(answered.planned.trades.filter((trade) => trade.importKeys.length === 2)).toHaveLength(questions.length)
@@ -619,7 +619,7 @@ describe('importing the workbook again', () => {
   it('asks nothing of a record typed by hand, which holds no key', async () => {
     const before = await afterFirstImport()
     const typed = { ...before, trades: before.trades.map((trade) => ({ ...trade, importKeys: [] })) }
-    const again = workbookDryRun(await readRows(), { book: typed, rates: RATES, answers: NO_ANSWERS })
+    const again = workbookDryRun(await readRows(), { book: typed, rates: RATES, notes: RECORD_NOTES, answers: NO_ANSWERS })
     expect(again.questions.lookAlikes).toEqual([])
   })
 
@@ -628,7 +628,7 @@ describe('importing the workbook again', () => {
     const edited = TRANSACTIONS.map((row) =>
       row.at(-1) === 'row 18' ? line('2025-08-01', { ...MAIN, ...ABC, Type: 'SELL', 'Quantity (as executed)': -5, 'Price (as executed)': 31, Currency: 'USD', Commission: 1, 'Net cash': 154 }) : row,
     )
-    const again = workbookDryRun(await readRows(edited), { book: before, rates: RATES, answers: NO_ANSWERS })
+    const again = workbookDryRun(await readRows(edited), { book: before, rates: RATES, notes: RECORD_NOTES, answers: NO_ANSWERS })
     expect(importedAt(again, 18).record).toMatchObject({ price: decimal('31'), fees: decimal('1') })
     const oldSale = before.trades.find((trade) => trade.side === 'sell' && trade.price === decimal('30'))!
     expect(again.gone).toEqual([{ kind: 'trade', record: oldSale }])
@@ -639,7 +639,7 @@ describe('importing the workbook again', () => {
   it('imports a row added since, beside everything already in Kuna', async () => {
     const before = await afterFirstImport()
     const added = [...TRANSACTIONS, line('2026-02-02', { ...REVOLUT, Type: 'DEPOSIT', Currency: 'EUR', 'Net cash': 300 })]
-    const again = workbookDryRun(await readRows(added), { book: before, rates: RATES, answers: NO_ANSWERS })
+    const again = workbookDryRun(await readRows(added), { book: before, rates: RATES, notes: RECORD_NOTES, answers: NO_ANSWERS })
     expect(again.added.cashMovements.map((movement) => [movement.account, movement.date, decimalText(movement.amount)])).toEqual([[REVOLUT_ACCOUNT.id, '2026-02-02', '300']])
     expect(again.added.accounts).toEqual([])
   })
@@ -662,16 +662,16 @@ describe('a day of several dividends and withholding rows', () => {
 
   async function dayOfDividends(): Promise<WorkbookDryRun> {
     const answers: WorkbookAnswers = { ...NO_ANSWERS, accounts: new Map([['U0000001', IBKR_MAIN]]), instruments: new Map([['US0000000001', ABC_SHARE]]) }
-    return workbookDryRun(await readRows(DAY_OF_DIVIDENDS), { book: book({}), rates: RATES, answers })
+    return workbookDryRun(await readRows(DAY_OF_DIVIDENDS), { book: book({}), rates: RATES, notes: RECORD_NOTES, answers })
   }
 
   it('joins a reversed and rebooked withholding to the dividend whose note it repeats, as the sum of its signed rows', async () => {
     const dryRun = await dayOfDividends()
     // −0.38 + 0.38 − 0.38 leaves 0.38 withheld from the dividend, and nothing from the return of capital.
     expect(entryOf(dryRun, 2).rows.map((row) => row.fileRow)).toEqual([2, 4, 5, 6])
-    expect(importedAt(dryRun, 2).record).toMatchObject({ gross: decimal('2.5'), withheld: decimal('0.38'), note: `${words.withheldLowered}. ${DIVIDEND_NOTE} (Ordinary Dividend)` })
+    expect(importedAt(dryRun, 2).record).toMatchObject({ gross: decimal('2.5'), withheld: decimal('0.38'), note: `${RECORD_NOTES.withheldLowered}. ${DIVIDEND_NOTE} (Ordinary Dividend)` })
     expect(importedAt(dryRun, 3).record).toMatchObject({ gross: decimal('0.5'), withheld: decimal('0') })
-    expect(dryRun.reversals).toEqual([{ fileRow: 5, record: importedAt(dryRun, 2).record.id, note: words.withheldLowered }])
+    expect(dryRun.reversals).toEqual([{ fileRow: 5, record: importedAt(dryRun, 2).record.id, note: RECORD_NOTES.withheldLowered }])
   })
 
   it('gives each of two dividends with the same note one withholding row', async () => {
@@ -687,7 +687,7 @@ describe('a row Kuna cannot keep as booked', () => {
   const answers: WorkbookAnswers = { ...NO_ANSWERS, accounts: new Map([['U0000001', IBKR_MAIN]]), instruments: new Map([['US0000000001', ABC_SHARE]]) }
 
   async function dryRunOf(lines: readonly (string | number)[][]): Promise<WorkbookDryRun> {
-    return workbookDryRun(await readRows([[...HEADER], ...lines]), { book: book({}), rates: RATES, answers })
+    return workbookDryRun(await readRows([[...HEADER], ...lines]), { book: book({}), rates: RATES, notes: RECORD_NOTES, answers })
   }
 
   async function written(dryRun: WorkbookDryRun): Promise<InvestmentBook> {
@@ -730,7 +730,7 @@ describe('a row signed against its type', () => {
   const answers: WorkbookAnswers = { ...NO_ANSWERS, accounts: new Map([['U0000001', IBKR_MAIN]]), instruments: new Map([['US0000000001', ABC_SHARE]]) }
 
   async function dryRunOf(lines: readonly (string | number)[][]): Promise<WorkbookDryRun> {
-    return workbookDryRun(await readRows([[...HEADER], ...lines]), { book: book({}), rates: RATES, answers })
+    return workbookDryRun(await readRows([[...HEADER], ...lines]), { book: book({}), rates: RATES, notes: RECORD_NOTES, answers })
   }
 
   function reversalNotes(dryRun: WorkbookDryRun): [number, string][] {
@@ -744,13 +744,13 @@ describe('a row signed against its type', () => {
     ])
     expect(importedAt(dryRun, 2)).toMatchObject({
       kind: 'cash-movement',
-      record: { kind: 'fee', currency: EURO, amount: decimal('4.2'), rate: null, note: `${words.debitInterest}. EUR Debit Interest for Jan-2025` },
+      record: { kind: 'fee', currency: EURO, amount: decimal('4.2'), rate: null, note: `${RECORD_NOTES.debitInterest}. EUR Debit Interest for Jan-2025` },
     })
     // The latest USD rate on or before 4 February 2025 is the one of 2 January.
     expect(importedAt(dryRun, 3)).toMatchObject({ kind: 'cash-movement', record: { kind: 'fee', currency: USD, amount: decimal('1.04'), rate: decimal('1.04') } })
     expect(reversalNotes(dryRun)).toEqual([
-      [2, words.debitInterest],
-      [3, words.debitInterest],
+      [2, RECORD_NOTES.debitInterest],
+      [3, RECORD_NOTES.debitInterest],
     ])
     expect(dryRun.skipped).toEqual([])
   })
@@ -763,16 +763,16 @@ describe('a row signed against its type', () => {
       line('2025-02-07', { ...MAIN, Type: 'FEE REFUND', Currency: 'EUR', 'Net cash': -1, Note: 'Market data refund taken back' }),
     ])
     expect([2, 3, 4, 5].map((fileRow) => importedAt(dryRun, fileRow).record)).toMatchObject([
-      { kind: 'fee-refund', amount: decimal('2'), note: `${words.againstSign('FEE')}. Market data` },
-      { kind: 'withdrawal', amount: decimal('50'), note: words.againstSign('DEPOSIT') },
-      { kind: 'deposit', amount: decimal('20'), note: words.againstSign('WITHDRAWAL') },
-      { kind: 'fee', amount: decimal('1'), note: `${words.againstSign('FEE REFUND')}. Market data refund taken back` },
+      { kind: 'fee-refund', amount: decimal('2'), note: `${RECORD_NOTES.againstSign('FEE')}. Market data` },
+      { kind: 'withdrawal', amount: decimal('50'), note: RECORD_NOTES.againstSign('DEPOSIT') },
+      { kind: 'deposit', amount: decimal('20'), note: RECORD_NOTES.againstSign('WITHDRAWAL') },
+      { kind: 'fee', amount: decimal('1'), note: `${RECORD_NOTES.againstSign('FEE REFUND')}. Market data refund taken back` },
     ])
     expect(reversalNotes(dryRun)).toEqual([
-      [2, words.againstSign('FEE')],
-      [3, words.againstSign('DEPOSIT')],
-      [4, words.againstSign('WITHDRAWAL')],
-      [5, words.againstSign('FEE REFUND')],
+      [2, RECORD_NOTES.againstSign('FEE')],
+      [3, RECORD_NOTES.againstSign('DEPOSIT')],
+      [4, RECORD_NOTES.againstSign('WITHDRAWAL')],
+      [5, RECORD_NOTES.againstSign('FEE REFUND')],
     ])
   })
 
@@ -784,8 +784,8 @@ describe('a row signed against its type', () => {
     ])
     // 0.30 withheld less 0.10 refunded leaves 0.20.
     expect(entryOf(dryRun, 2).rows.map((row) => row.fileRow)).toEqual([2, 3, 4])
-    expect(importedAt(dryRun, 2).record).toMatchObject({ kind: 'dividend', gross: decimal('2'), withheld: decimal('0.2'), note: `${words.withheldLowered}. ${DIVIDEND_NOTE}` })
-    expect(reversalNotes(dryRun)).toEqual([[4, words.withheldLowered]])
+    expect(importedAt(dryRun, 2).record).toMatchObject({ kind: 'dividend', gross: decimal('2'), withheld: decimal('0.2'), note: `${RECORD_NOTES.withheldLowered}. ${DIVIDEND_NOTE}` })
+    expect(reversalNotes(dryRun)).toEqual([[4, RECORD_NOTES.withheldLowered]])
   })
 
   it('keeps a refund of withheld tax on its own line when no income of its day had tax withheld', async () => {
@@ -801,12 +801,12 @@ describe('a row signed against its type', () => {
       currency: EURO,
       gross: decimal('0.5'),
       withheld: decimal('0'),
-      note: `${words.withheldRefund}. EUR Credit Interest for Apr-2025 - Tax refund`,
+      note: `${RECORD_NOTES.withheldRefund}. EUR Credit Interest for Apr-2025 - Tax refund`,
     })
     expect(importedAt(dryRun, 4).record).toMatchObject({ kind: 'other', currency: USD, gross: decimal('0.15'), rate: decimal('1.13') })
     expect(reversalNotes(dryRun)).toEqual([
-      [3, words.withheldRefund],
-      [4, words.withheldRefund],
+      [3, RECORD_NOTES.withheldRefund],
+      [4, RECORD_NOTES.withheldRefund],
     ])
     const stored = await written(dryRun)
     expect(stored.income.map((payment) => payment.kind)).toEqual(['interest', 'other', 'other'])
@@ -838,12 +838,12 @@ describe('a row signed against its type', () => {
       instrument: ABC_SHARE.id,
       gross: decimal('-10'),
       withheld: decimal('-1.5'),
-      note: `${words.reversesDividend}. ${DIVIDEND_NOTE}`,
+      note: `${RECORD_NOTES.reversesDividend}. ${DIVIDEND_NOTE}`,
     })
-    expect(reversalNotes(dryRun)).toEqual([[4, words.reversesDividend]])
+    expect(reversalNotes(dryRun)).toEqual([[4, RECORD_NOTES.reversesDividend]])
     const groups = dryRunGroups(dryRun, book({}), RATES, (row) => row.account)
-    expect(groups.fresh[1]?.note.startsWith(words.reversesDividend)).toBe(true)
-    expect(groups.reversals).toEqual([`Row 4: ${words.reversesDividend}. Imports as dividend`])
+    expect(groups.fresh[1]?.note.startsWith(RECORD_NOTES.reversesDividend)).toBe(true)
+    expect(groups.reversals).toEqual([`Row 4: ${RECORD_NOTES.reversesDividend}. Imports as dividend`])
     expect(dryRun.skipped).toEqual([])
     const stored = await written(dryRun)
     // 10.00 − 10.00 + 10.50 gross and 1.50 − 1.50 + 1.58 withheld.
@@ -852,8 +852,8 @@ describe('a row signed against its type', () => {
 
   it('notes other income paid out as reversing an earlier payment', async () => {
     const dryRun = await dryRunOf([line('2025-04-02', { ...MAIN, Type: 'STOCK YIELD INCOME', Currency: 'EUR', 'Gross amount': -0.4, 'Net cash': -0.4 })])
-    expect(importedAt(dryRun, 2).record).toMatchObject({ kind: 'lending', gross: decimal('-0.4'), note: `${words.reversesPayment}. ${words.stockYieldIncome}` })
-    expect(reversalNotes(dryRun)).toEqual([[2, words.reversesPayment]])
+    expect(importedAt(dryRun, 2).record).toMatchObject({ kind: 'lending', gross: decimal('-0.4'), note: `${RECORD_NOTES.reversesPayment}. ${RECORD_NOTES.stockYieldIncome}` })
+    expect(reversalNotes(dryRun)).toEqual([[2, RECORD_NOTES.reversesPayment]])
   })
 
   it('skips a buy or a sale whose cash goes the other way from its units', async () => {
@@ -886,7 +886,7 @@ describe('the import through the write rules', () => {
     const written = store.state.workbook!.book
     expect([written.accounts.length, written.instruments.length, transactionCount(written)]).toEqual([3, 4, 23])
 
-    const again = workbookDryRun(rows, { book: written, rates: RATES, answers: NO_ANSWERS })
+    const again = workbookDryRun(rows, { book: written, rates: RATES, notes: RECORD_NOTES, answers: NO_ANSWERS })
     expect(again.added).toEqual(book({}))
     expect(again.entries.filter((entry) => entry.outcome.kind === 'in-kuna')).toHaveLength(23)
 
@@ -899,7 +899,7 @@ describe('the import through the write rules', () => {
     const { store, dryRun } = await emptyStore()
     await store.write('Workbook imported', (unit) => writeWorkbookImport(unit, dryRun.added, [], []))
     const withoutRefund = TRANSACTIONS.filter((row) => row.at(-1) !== 'row 15')
-    const again = workbookDryRun(await readRows(withoutRefund), { book: store.state.workbook!.book, rates: RATES, answers: NO_ANSWERS })
+    const again = workbookDryRun(await readRows(withoutRefund), { book: store.state.workbook!.book, rates: RATES, notes: RECORD_NOTES, answers: NO_ANSWERS })
     const [refund] = again.gone
     expect(refund).toMatchObject({ kind: 'cash-movement', record: { kind: 'fee-refund' } })
 

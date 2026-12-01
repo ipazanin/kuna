@@ -30,6 +30,7 @@ import { recordIdOf } from '../src/shared/storage/domain/recordId'
 import { CASH_MOVEMENT_RECORDS, TRADE_RECORDS } from '../src/apps/investments/workbook/domain/investmentKinds'
 import { USD, account, book, cashMovement, instrument, rateBookOf, trade } from './fixtures/investments'
 import { INVESTMENTS, browserHarness, forgetCaches } from './fixtures/writeBack'
+import { RECORD_NOTES } from '../src/apps/investments/imports/application/recordNotes'
 
 const used = new Set<string>()
 
@@ -70,7 +71,7 @@ async function storeAfterFirstDay(): Promise<WorkbookStore<InvestmentsBooks>> {
     writeTransaction(unit, null, { kind: 'trade', record: trade('buy', ACCOUNT, ABC, '2026-01-05', '10', '90', '1', '1.1') })
     writeReader(unit, store.state.workbook!.book, null, { ...heldOrNewReader(null), on: true })
   })
-  const first = workbookDryRun(rowsOf([DAY]), { book: store.state.workbook!.book, rates: RATES, answers: ANSWERS })
+  const first = workbookDryRun(rowsOf([DAY]), { book: store.state.workbook!.book, rates: RATES, notes: RECORD_NOTES, answers: ANSWERS })
   await store.write('First day', (unit) => writeWorkbookImport(unit, first.added, [], []))
   return store
 }
@@ -134,7 +135,7 @@ describe("a sync's import of a mailed report", () => {
 
   it('says why when another device imported the same rows first', async () => {
     const store = await storeAfterFirstDay()
-    const elsewhere = workbookDryRun(rowsOf([DAY, NEXT_DAY]), { book: store.state.workbook!.book, rates: RATES, answers: ANSWERS })
+    const elsewhere = workbookDryRun(rowsOf([DAY, NEXT_DAY]), { book: store.state.workbook!.book, rates: RATES, notes: RECORD_NOTES, answers: ANSWERS })
     const racing: MailedImportPorts['store'] = {
       state: store.state,
       async write(title, work) {
@@ -153,6 +154,7 @@ describe('an import key held by a second record', () => {
     const again = workbookDryRun(rowsOf([DAY]), {
       book: book({ accounts: [ACCOUNT], instruments: [ABC, DEF], trades: [trade('buy', ACCOUNT, ABC, '2026-01-05', '10', '90', '1', '1.1')] }),
       rates: RATES,
+      notes: RECORD_NOTES,
       answers: ANSWERS,
     })
     const fresh = importableRecords(again.added).filter((imported) => imported.kind === 'cash-movement')
