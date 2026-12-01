@@ -8,7 +8,8 @@ import { catalogueOf, placeAt } from '../application/catalogue'
 import type { Catalogue } from '../application/catalogue'
 import type { ChatReads } from '../application/chatReads'
 import type { ChatChip } from '../application/chatTools'
-import type { ModelTurn } from '../application/modelPort'
+import { FOUND_NOTHING } from '../application/modelPort'
+import type { ModelTurn, WebFound } from '../application/modelPort'
 import { NOTHING_TAGGED, contextLine, elementLine, runChatTurn } from '../application/runChatTurn'
 import type { ChatContext, SentRead } from '../application/runChatTurn'
 import type { LoopEnd } from '../application/runModelLoop'
@@ -26,7 +27,7 @@ import type { ChatElementAbout } from '../domain/chatElement'
 import { forgetSavedChats, saveChat } from '../application/savedChat'
 import type { ProposalState, SavedLine, SavedProposal } from '../application/savedChat'
 import { modelPort } from '../application/modelAccess'
-import { anonymiseOn, assistAllowed, modelOf } from '../application/assistSettings'
+import { anonymiseOn, assistAllowed, modelOf, webSearchOn } from '../application/assistSettings'
 import type { ProviderId, ProviderPreset } from '../domain/providerPresets'
 import type { KunaChat } from './chatApps'
 import { askChat, chatOpenings, openChat, openChatAbout, removeChatElement } from './chatDock'
@@ -61,6 +62,8 @@ export interface ChatLine {
   stopped: boolean
   /** Kuna sent this message for the person, from a button that names a task or as Go on, so it is not what they typed. */
   byKuna: boolean
+  /** What the answer searched the web for and the pages it cites. */
+  web: WebFound
 }
 
 /**
@@ -161,7 +164,23 @@ let openedAs = chatOpenings.value
 
 function added(role: ChatLine['role'], text: string, note = false, at = Date.now()): ChatLine {
   nextId += 1
-  lines.push({ id: `chat-${nextId}`, role, at, text, chips: [], failure: null, retry: null, note, sent: [], strayFigure: false, proposals: [], attachments: [], stopped: false, byKuna: false })
+  lines.push({
+    id: `chat-${nextId}`,
+    role,
+    at,
+    text,
+    chips: [],
+    failure: null,
+    retry: null,
+    note,
+    sent: [],
+    strayFigure: false,
+    proposals: [],
+    attachments: [],
+    stopped: false,
+    byKuna: false,
+    web: FOUND_NOTHING,
+  })
   return lines[lines.length - 1]!
 }
 
@@ -251,6 +270,7 @@ function savedLine(line: ChatLine): SavedLine {
     ...(line.attachments.length === 0 ? {} : { attachments: [...line.attachments] }),
     ...(line.stopped ? { stopped: true as const } : {}),
     ...(line.byKuna ? { byKuna: true as const } : {}),
+    ...(line.web.queries.length + line.web.sources.length === 0 ? {} : { web: line.web }),
   }
 }
 
@@ -439,7 +459,8 @@ export async function sendChatMessage(message: string, where: ChatWhere, knowled
     wentOnBySelf = 0
     goOnWaiting = false
   }
-  if (preset !== null) startChainOn(`${preset.id}/${modelOf(preset.id).id}`)
+  // Switching web search starts a new chain, as a request without the search tool may be refused for the searches in its history.
+  if (preset !== null) startChainOn(`${preset.id}/${modelOf(preset.id).id}${webSearchOn(preset.id) ? '/web' : ''}`)
   const question = added('user', message)
   question.byKuna = origin !== 'person'
   question.attachments = origin === 'goOn' ? [] : sentFiles().map((attachment) => attachment.name)
@@ -474,6 +495,7 @@ export async function sendChatMessage(message: string, where: ChatWhere, knowled
       context: changed.length === 0 ? null : changed.join('\n'),
       attachments: [...attached],
       message,
+      searchesWeb: webSearchOn(preset.id),
       signal: controller.signal,
       onDelta: (delta) => {
         if (current === controller) line.text += delta
@@ -511,6 +533,7 @@ export async function sendChatMessage(message: string, where: ChatWhere, knowled
     addSpending(end)
     if (end.kind === 'answer') {
       line.text = end.text
+      line.web = end.web
       line.strayFigure = refs.holdsStrayFigure(end.text)
       history = end.turns
       lastContext = contextNow

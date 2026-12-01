@@ -13,7 +13,7 @@ import { shownOnScreen, shownRefs } from './chatSession'
 import type { ChatLine } from './chatSession'
 import { words } from './words'
 
-/** One line of a chat: what it read, a message, what is coming back for it, the cards and links under it, or why nothing came. An answer shows with aliases back as what they stand for. */
+/** One line of a chat: what it read, a message, what is coming back for it, what it searched the web for and the pages it cites, the cards and links under it, or why nothing came. An answer shows with aliases back as what they stand for. */
 defineProps<{
   line: DeepReadonly<ChatLine>
   /** True while a message is under way, which an empty line then waits for. */
@@ -40,6 +40,13 @@ const emit = defineEmits<{ retry: [message: string] }>()
     </ul>
   </template>
   <ChatMessageText v-else-if="line.text !== ''" :text="shownOnScreen(line.text)" :refs="shownRefs" data-testid="chat-answer" />
+  <NoteLine v-if="line.web.queries.length > 0" tone="muted" icon="i-lucide-search" class="mt-1.5" data-testid="chat-web-queries">{{ words.answer.searchedFor(line.web.queries) }}</NoteLine>
+  <ul v-if="line.web.sources.length > 0" class="mt-1 flex flex-col gap-0.5" :aria-label="words.answer.webSources" data-testid="chat-web-sources">
+    <li v-for="source in line.web.sources" :key="source.url" class="flex min-w-0 items-center gap-1 type-caption">
+      <UIcon name="i-lucide-globe" class="size-3.5 shrink-0" aria-hidden="true" />
+      <a :href="source.url" target="_blank" rel="noopener noreferrer" class="quiet-link wrap-anywhere">{{ source.title }}</a>
+    </li>
+  </ul>
   <NoteLine v-if="line.strayFigure" tone="warning" class="mt-1.5" data-testid="chat-stray">{{ words.answer.strayFigure }}</NoteLine>
   <ProposalCard v-for="proposal in line.proposals" :key="proposal.id" :proposal="proposal" />
   <div v-if="line.chips.length > 0" class="mt-2 flex flex-wrap gap-1.5">

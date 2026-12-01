@@ -5,6 +5,8 @@ export interface ModelTokens {
   readonly cacheRead: number
   readonly cacheWrite: number
   readonly output: number
+  /** The web searches the provider ran and bills apart from tokens. Absent counts none. */
+  readonly webSearches?: number
   /** What the provider says it charged, where it says so. A sum holds it only if every request reported one. */
   readonly chargedDollars?: number
 }
@@ -15,6 +17,8 @@ export interface ModelPrice {
   readonly cacheReadPerMillion: number
   readonly cacheWritePerMillion: number
   readonly outputPerMillion: number
+  /** What one web search costs on top of the tokens its results add. */
+  readonly perSearch: number
   /** The dearer rates of a request whose prompt runs over a size, cached tokens counted, which a provider prices whole. */
   readonly longPrompt?: { readonly overTokens: number; readonly inputTimes: number; readonly outputTimes: number }
 }
@@ -33,18 +37,20 @@ export interface AiUsage {
 export const NO_TOKENS: ModelTokens = { input: 0, cacheRead: 0, cacheWrite: 0, output: 0, chargedDollars: 0 }
 
 export function addedTokens(left: ModelTokens, right: ModelTokens): ModelTokens {
+  const webSearches = (left.webSearches ?? 0) + (right.webSearches ?? 0)
   return {
     input: left.input + right.input,
     cacheRead: left.cacheRead + right.cacheRead,
     cacheWrite: left.cacheWrite + right.cacheWrite,
     output: left.output + right.output,
+    ...(webSearches === 0 ? {} : { webSearches }),
     ...(left.chargedDollars === undefined || right.chargedDollars === undefined ? {} : { chargedDollars: left.chargedDollars + right.chargedDollars }),
   }
 }
 
 /** Whether these tokens show no spending at all, as with a reply that reports no usage. */
 export function spentNothing(tokens: ModelTokens): boolean {
-  return promptTokens(tokens) + tokens.output + (tokens.chargedDollars ?? 0) === 0
+  return promptTokens(tokens) + tokens.output + (tokens.webSearches ?? 0) + (tokens.chargedDollars ?? 0) === 0
 }
 
 /** The size of the prompt these tokens came from, which a provider's limits and price steps count whole. */
@@ -61,7 +67,8 @@ export function costOfRequest(tokens: ModelTokens, price: ModelPrice): number {
   return (
     ((tokens.input * price.inputPerMillion + tokens.cacheRead * price.cacheReadPerMillion + tokens.cacheWrite * price.cacheWritePerMillion) * inputTimes +
       tokens.output * price.outputPerMillion * outputTimes) /
-    1_000_000
+      1_000_000 +
+    (tokens.webSearches ?? 0) * price.perSearch
   )
 }
 

@@ -8,7 +8,7 @@ import type { ModelChoice } from '../src/shared/ai/domain/providerPresets'
 import { eventsAsStream, streamCutByAbort, streamFixture, streamResponse } from './support/sseResponse'
 
 const KEY = 'made-up-anthropic-key-0042'
-const SONNET_PRICE = { inputPerMillion: 2, cacheReadPerMillion: 0.1, cacheWritePerMillion: 2.5, outputPerMillion: 10 }
+const SONNET_PRICE = { inputPerMillion: 2, cacheReadPerMillion: 0.1, cacheWritePerMillion: 2.5, outputPerMillion: 10, perSearch: 0.01 }
 const SONNET: ModelChoice = { id: 'claude-sonnet-5-5', name: 'Sonnet 5.5', price: SONNET_PRICE }
 
 interface SentRequest {
@@ -48,14 +48,24 @@ const USAGE = { input_tokens: 412, cache_creation_input_tokens: 1800, cache_read
 const TOKENS = { input: 412, cacheRead: 0, cacheWrite: 1800, output: 96 }
 
 /** The stream Anthropic sends for a message of these blocks, one piece of each at a time. */
-function message(fields: { readonly content: readonly Record<string, unknown>[]; readonly stop_reason: string; readonly stop_details?: unknown; readonly usage?: Record<string, number> }): Response {
+function message(fields: {
+  readonly content: readonly Record<string, unknown>[]
+  readonly stop_reason: string
+  readonly stop_details?: unknown
+  readonly usage?: Record<string, number>
+  readonly searches?: number
+}): Response {
   const usage = fields.usage ?? USAGE
   return streamResponse(
     eventsAsStream([
       { type: 'message_start', message: { id: 'msg_01MadeUp', type: 'message', role: 'assistant', content: [], model: 'claude-sonnet-5-5', usage: { ...usage, output_tokens: 1 } } },
       { type: 'ping' },
       ...fields.content.flatMap((block, index) => blockEvents(block, index)),
-      { type: 'message_delta', delta: { stop_reason: fields.stop_reason, stop_sequence: null, stop_details: fields.stop_details ?? null }, usage: { output_tokens: usage.output_tokens } },
+      {
+        type: 'message_delta',
+        delta: { stop_reason: fields.stop_reason, stop_sequence: null, stop_details: fields.stop_details ?? null },
+        usage: { output_tokens: usage.output_tokens, ...(fields.searches === undefined ? {} : { server_tool_use: { web_search_requests: fields.searches } }) },
+      },
       { type: 'message_stop' },
     ]),
   )
@@ -63,9 +73,10 @@ function message(fields: { readonly content: readonly Record<string, unknown>[];
 
 function blockEvents(block: Record<string, unknown>, index: number): { readonly type: string; readonly [field: string]: unknown }[] {
   const pieces = {
-    text: [{ type: 'text_delta', text: block['text'] }],
+    text: [{ type: 'text_delta', text: block['text'] }, ...((block['citations'] as unknown[] | undefined) ?? []).map((citation) => ({ type: 'citations_delta', citation }))],
     thinking: [{ type: 'signature_delta', signature: block['signature'] }],
     tool_use: [{ type: 'input_json_delta', partial_json: JSON.stringify(block['input']) }],
+    server_tool_use: [{ type: 'input_json_delta', partial_json: JSON.stringify(block['input']) }],
   }[String(block['type'])]
   const started = block['type'] === 'text' ? { type: 'text', text: '' } : block['type'] === 'thinking' ? { type: 'thinking', thinking: '' } : { ...block, input: {} }
   return [{ type: 'content_block_start', index, content_block: started }, ...(pieces ?? []).map((delta) => ({ type: 'content_block_delta', index, delta })), { type: 'content_block_stop', index }]
@@ -302,6 +313,7 @@ describe('the Anthropic Messages reply', () => {
       ],
       raw: TOOL_USE_CONTENT,
       tokens: TOKENS,
+      web: { queries: [], sources: [] },
     })
   })
 
@@ -339,7 +351,7 @@ describe('the Anthropic Messages reply', () => {
   })
 
   it('fails on a stop reason it does not know', async () => {
-    stubFetch(message({ content: [], stop_reason: 'pause_turn' }))
+    stubFetch(message({ content: [], stop_reason: 'made_up_reason' }))
 
     await expect(anthropicMessages(KEY, SONNET).send(request())).rejects.toMatchObject({ name: 'ModelRequestFailed', status: 200 })
   })
@@ -443,6 +455,7 @@ describe('a model loop over the Anthropic adapter', () => {
       effort: 'medium',
       rounds: 6,
       outOfRounds: 'No more lookups.',
+      searches: 0,
     })
   }
 
@@ -669,5 +682,50 @@ describe('the cache breakpoint on the tail of a chat', () => {
     const messages = requests[1]!.body['messages'] as { content: Record<string, unknown>[] }[]
     expect(messages[0]!.content[0]!['cache_control']).toBeUndefined()
     expect(lastBlock(requests[1]!.body)['cache_control']).toEqual({ type: 'ephemeral' })
+  })
+})
+
+const SEARCH_CALL = { type: 'server_tool_use', id: 'srvtoolu_01MadeUp', name: 'web_search', input: { query: 'Example Bank swift code' } }
+const SEARCH_RESULT = {
+  type: 'web_search_tool_result',
+  tool_use_id: 'srvtoolu_01MadeUp',
+  content: [{ type: 'web_search_result', url: 'https://bank.example/codes', title: 'Codes', encrypted_content: 'EqgfMadeUp', page_age: null }],
+}
+const CITATION = { type: 'web_search_result_location', url: 'https://bank.example/codes', title: 'Codes', encrypted_index: 'Eo8BMadeUp', cited_text: 'The code is EXAMPLE22.' }
+
+describe('Anthropic web search', () => {
+  it('offers the search tool with the whole budget of the question while the request may search', async () => {
+    const requests = stubFetch(message({ content: [{ type: 'text', text: 'Hi' }], stop_reason: 'end_turn' }), message({ content: [{ type: 'text', text: 'Hi' }], stop_reason: 'end_turn' }))
+
+    await anthropicMessages(KEY, SONNET).send(request({ searches: { most: 3, spent: 2 } }))
+    await anthropicMessages(KEY, SONNET).send(request())
+
+    expect(requests[0]!.body.tools).toEqual([{ type: 'web_search_20250305', name: 'web_search', max_uses: 3 }])
+    expect(requests[0]!.body.tool_choice).toEqual({ type: 'auto' })
+    expect(requests[1]!.body.tools).toBeUndefined()
+  })
+
+  it('reads the queries, the cited pages and the searches billed, and keeps the citations to send back', async () => {
+    stubFetch(message({ content: [SEARCH_CALL, SEARCH_RESULT, { type: 'text', text: 'The code is EXAMPLE22.', citations: [CITATION] }], stop_reason: 'end_turn', searches: 1 }))
+
+    const reply = await anthropicMessages(KEY, SONNET).send(request({ searches: { most: 3, spent: 0 } }))
+
+    expect(reply).toMatchObject({
+      kind: 'answer',
+      text: 'The code is EXAMPLE22.',
+      tokens: { webSearches: 1 },
+      web: { queries: ['Example Bank swift code'], sources: [{ url: 'https://bank.example/codes', title: 'Codes' }] },
+    })
+    const raw = (reply as { readonly raw: readonly Record<string, unknown>[] }).raw
+    expect(raw[0]).toMatchObject({ type: 'server_tool_use', input: { query: 'Example Bank swift code' } })
+    expect(raw[2]).toMatchObject({ citations: [CITATION] })
+  })
+
+  it('hands back a turn paused while it searched, to go on with as it came', async () => {
+    stubFetch(message({ content: [SEARCH_CALL], stop_reason: 'pause_turn' }))
+
+    const reply = await anthropicMessages(KEY, SONNET).send(request({ searches: { most: 3, spent: 0 } }))
+
+    expect(reply).toMatchObject({ kind: 'paused', web: { queries: ['Example Bank swift code'], sources: [] } })
   })
 })

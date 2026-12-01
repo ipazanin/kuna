@@ -52,10 +52,32 @@ export interface ModelTool {
   readonly input: StrictSchema
 }
 
+/** A page a web search the provider ran turned up, by its address and title as the provider reported them. */
+export interface WebSource {
+  readonly url: string
+  readonly title: string
+}
+
+/** What the provider's web search did for one reply: the queries the model wrote, where the provider reports them, and the pages the answer cites. */
+export interface WebFound {
+  readonly queries: readonly string[]
+  readonly sources: readonly WebSource[]
+}
+
+export const FOUND_NOTHING: WebFound = { queries: [], sources: [] }
+
+/** How many web searches one question may run, and how many its earlier requests ran. */
+export interface SearchBudget {
+  readonly most: number
+  readonly spent: number
+}
+
 export interface ModelRequest {
   readonly system: readonly AiTextPart[]
   readonly turns: readonly ModelTurn[]
   readonly tools: readonly ModelTool[]
+  /** Lets the model search the web through the provider's own search within this budget. Absent, it does not search. An adapter whose provider cannot search ignores it. */
+  readonly searches?: SearchBudget | undefined
   readonly effort: 'low' | 'medium' | 'high'
   /** Aborts the request once its result no longer matters or it took too long. */
   readonly signal?: AbortSignal | undefined
@@ -65,11 +87,13 @@ export interface ModelRequest {
 
 /**
  * What one request came back with, after the adapter read its stop reason: the final answer as the text the model
- * wrote, tools to run, a refusal with the provider's explanation, or an answer cut off at the length limit.
+ * wrote, tools to run, a turn the provider paused while it searched, which goes back as it came to go on, a refusal with
+ * the provider's explanation, or an answer cut off at the length limit. `web` is absent from an adapter whose provider cannot search.
  */
 export type ModelReply =
-  | { readonly kind: 'answer'; readonly text: string; readonly raw: unknown; readonly tokens: ModelTokens }
-  | { readonly kind: 'tool-calls'; readonly calls: readonly ToolCall[]; readonly raw: unknown; readonly tokens: ModelTokens }
+  | { readonly kind: 'answer'; readonly text: string; readonly raw: unknown; readonly tokens: ModelTokens; readonly web?: WebFound }
+  | { readonly kind: 'tool-calls'; readonly calls: readonly ToolCall[]; readonly raw: unknown; readonly tokens: ModelTokens; readonly web?: WebFound }
+  | { readonly kind: 'paused'; readonly raw: unknown; readonly tokens: ModelTokens; readonly web?: WebFound }
   | { readonly kind: 'refused'; readonly reason: string; readonly tokens: ModelTokens }
   | { readonly kind: 'cut-off'; readonly tokens: ModelTokens }
 

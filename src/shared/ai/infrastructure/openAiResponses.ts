@@ -1,4 +1,4 @@
-import type { ModelPort, ModelReply, ModelRequest, ModelTurn, ToolCall, ToolResult } from '../application/modelPort'
+import type { ModelPort, ModelReply, ModelRequest, ModelTurn, ToolCall, ToolResult, WebFound } from '../application/modelPort'
 import { ModelRequestFailed, resultParts } from '../application/modelPort'
 import type { AiPart } from '../domain/aiPart'
 import type { ModelTokens } from '../domain/modelUsage'
@@ -15,7 +15,16 @@ interface OutputItem {
   readonly call_id?: string
   readonly name?: string
   readonly arguments?: string
-  readonly content?: readonly { readonly type: string; readonly text?: string; readonly refusal?: string }[]
+  readonly content?: readonly OutputPart[]
+  /** What a web search call did: a search, with its query or queries, or opening or reading a page. */
+  readonly action?: { readonly type?: string; readonly query?: string; readonly queries?: readonly string[] }
+}
+
+interface OutputPart {
+  readonly type: string
+  readonly text?: string
+  readonly refusal?: string
+  readonly annotations?: readonly { readonly type?: string; readonly url?: string; readonly title?: string }[]
 }
 
 interface Usage {
@@ -80,7 +89,13 @@ export function openAiResponses(baseUrl: string, key: string, model: ModelChoice
   }
 }
 
+/** Web search is OpenAI's only built-in tool here, so `max_tool_calls`, which counts built-in calls alone, caps the searches of a request. */
 function responsesBody(modelId: string, request: ModelRequest): object {
+  const searchesLeft = request.searches === undefined ? 0 : request.searches.most - request.searches.spent
+  const tools = [
+    ...request.tools.map((tool) => ({ type: 'function', name: tool.name, description: tool.description, parameters: tool.input, strict: tool.strict })),
+    ...(searchesLeft > 0 ? [{ type: 'web_search' }] : []),
+  ]
   return {
     model: modelId,
     store: false,
@@ -89,12 +104,8 @@ function responsesBody(modelId: string, request: ModelRequest): object {
     reasoning: { effort: request.effort },
     instructions: request.system.map((part) => part.text).join('\n\n'),
     input: request.turns.flatMap(inputItems),
-    ...(request.tools.length === 0
-      ? {}
-      : {
-          tools: request.tools.map((tool) => ({ type: 'function', name: tool.name, description: tool.description, parameters: tool.input, strict: tool.strict })),
-          tool_choice: 'auto',
-        }),
+    ...(tools.length === 0 ? {} : { tools, tool_choice: 'auto' }),
+    ...(searchesLeft > 0 ? { max_tool_calls: searchesLeft } : {}),
   }
 }
 
@@ -139,21 +150,25 @@ function completedReply(response: FinishedResponse): ModelReply {
     throw new ModelRequestFailed(200, 'OpenAI answered with a reply Kuna cannot read.')
   }
   const items: readonly OutputItem[] = output
-  const tokens = tokensOf(response.usage)
+  const searches = items.filter((item) => item.type === 'web_search_call' && (item.action?.type ?? 'search') === 'search')
+  const tokens = { ...tokensOf(response.usage), ...(searches.length === 0 ? {} : { webSearches: searches.length }) }
   const parts = items.filter((item) => item.type === 'message' && item.phase !== 'commentary').flatMap((item) => item.content ?? [])
   const refusal = parts.find((part) => part.type === 'refusal')
   if (refusal !== undefined) {
     return { kind: 'refused', reason: refusal.refusal ?? '', tokens }
   }
   const calls: ToolCall[] = items.filter((item) => item.type === 'function_call').map((item) => ({ id: item.call_id ?? '', name: item.name ?? '', args: parsedArguments(item.arguments ?? '') }))
-  if (calls.length > 0) {
-    return { kind: 'tool-calls', calls, raw: items, tokens }
+  const texts = parts.filter((part) => part.type === 'output_text')
+  const web: WebFound = {
+    queries: searches.flatMap((item) => item.action?.queries ?? (item.action?.query === undefined ? [] : [item.action.query])),
+    sources: texts.flatMap((part) =>
+      (part.annotations ?? []).flatMap((annotation) => (annotation.type === 'url_citation' && annotation.url !== undefined ? [{ url: annotation.url, title: annotation.title ?? '' }] : [])),
+    ),
   }
-  const text = parts
-    .filter((part) => part.type === 'output_text')
-    .map((part) => part.text ?? '')
-    .join('')
-  return { kind: 'answer', text, raw: items, tokens }
+  if (calls.length > 0) {
+    return { kind: 'tool-calls', calls, raw: items, tokens, web }
+  }
+  return { kind: 'answer', text: texts.map((part) => part.text ?? '').join(''), raw: items, tokens, web }
 }
 
 function incompleteReply(response: FinishedResponse): ModelReply {

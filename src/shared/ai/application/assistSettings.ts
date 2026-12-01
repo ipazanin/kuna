@@ -6,7 +6,8 @@ import { deviceText, keptKeys, onChoiceKeptElsewhere } from '../../device/device
 
 /**
  * This device's choices for the assistant, each under its own key: the yes for each AI company to read and send in every app
- * without asking, the provider in use, the model of each provider, and the one AI company Anonymise was switched off for.
+ * without asking, the provider in use, the model of each provider, the one AI company Anonymise was switched off for, and
+ * each AI company web search was switched off for.
  * Every screen reads these choices here and keeps no copy, and a change in another tab arrives here. Absent or denied
  * storage means off and the defaults, and a choice made while storage is denied holds for the visit.
  */
@@ -18,6 +19,7 @@ const RETIRED_TASK_PREFIX = 'kuna.assist-task.'
 const PROVIDER_KEY = 'kuna.assist-provider'
 const MODEL_PREFIX = 'kuna.assist-model.'
 const ANONYMISE_KEY = 'kuna.assist-anonymise'
+const WEB_SEARCH_PREFIX = 'kuna.assist-web.'
 const ASSIST_KEYS = /^kuna\.assist[.-]/
 
 /** What this visit read or chose, by storage key, so a switch shows its new state at once. */
@@ -72,6 +74,16 @@ export function anonymiseOn(provider: ProviderId): boolean {
 /** Switches Anonymise for the AI company. Off names the company it holds for, and on forgets the choice. */
 export function switchAnonymise(provider: ProviderId, on: boolean): void {
   choose(ANONYMISE_KEY, on ? null : provider)
+}
+
+/** Whether the chat may search the web through the AI company. On until switched off for that company. */
+export function webSearchOn(provider: ProviderId): boolean {
+  return choice(`${WEB_SEARCH_PREFIX}${provider}`) !== 'off'
+}
+
+/** Switches web search for the AI company, and on forgets the choice. */
+export function switchWebSearch(provider: ProviderId, on: boolean): void {
+  choose(`${WEB_SEARCH_PREFIX}${provider}`, on ? null : 'off')
 }
 
 /** The provider picked on this device, or null while none was picked. */

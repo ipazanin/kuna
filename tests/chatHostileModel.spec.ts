@@ -129,6 +129,7 @@ const TURN = {
   showChip: () => undefined,
   showProposal: () => undefined,
   onSent: () => undefined,
+  searchesWeb: false,
 }
 
 /** A hijacked model: it asks for one call after another, and answers once it has asked for them all. */

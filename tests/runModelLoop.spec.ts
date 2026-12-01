@@ -7,7 +7,7 @@ import type { LoopEnd, ModelLoop } from '../src/shared/ai/application/runModelLo
 import type { AiPart } from '../src/shared/ai/domain/aiPart'
 
 const TOKENS = { input: 1000, cacheRead: 0, cacheWrite: 0, output: 200 }
-const SONNET = { name: 'Sonnet 5.5', price: { inputPerMillion: 2, cacheReadPerMillion: 0.1, cacheWritePerMillion: 2.5, outputPerMillion: 10 } }
+const SONNET = { name: 'Sonnet 5.5', price: { inputPerMillion: 2, cacheReadPerMillion: 0.1, cacheWritePerMillion: 2.5, outputPerMillion: 10, perSearch: 0.01 } }
 const ROUNDS = 6
 
 const LOOKUP: ModelTool = {
@@ -50,6 +50,7 @@ function loopOver(model: ModelPort, parts: readonly AiPart[], change: Partial<Mo
     effort: 'low',
     rounds: ROUNDS,
     outOfRounds: 'No more lookups.',
+    searches: 0,
     ...change,
   })
 }
@@ -199,5 +200,66 @@ describe('the tool rounds of a loop', () => {
     const model = modelOf(Array.from({ length: ROUNDS + 2 }, () => calls('hr.vat.rates')))
     expect(await loopOver(model, [ROW])).toMatchObject({ kind: 'failed', reason: `more than ${ROUNDS} rounds of lookups`, usage: { inputTokens: (ROUNDS + 2) * 1000 } })
     expect(model.sent).toHaveLength(ROUNDS + 2)
+  })
+})
+
+describe('web search in the model loop', () => {
+  const call: ToolCall = { id: 'call-1', name: 'lookup', args: { id: '25' } }
+
+  it('hands each request the searches spent so far and prices each search on top of its tokens', async () => {
+    const model = modelOf([
+      { kind: 'tool-calls', calls: [call], raw: null, tokens: { ...TOKENS, webSearches: 2 }, web: { queries: ['bank code', 'bank code example'], sources: [] } },
+      { kind: 'answer', text: 'Done.', raw: null, tokens: TOKENS, web: { queries: [], sources: [] } },
+    ])
+
+    const end = await loopOver(model, [ROW], { searches: 3 })
+
+    expect(model.sent.map((request) => request.searches)).toEqual([
+      { most: 3, spent: 0 },
+      { most: 3, spent: 2 },
+    ])
+    // Two requests at 0.004 dollars of tokens each, and two searches at a cent each.
+    expect(end).toMatchObject({ kind: 'answer', usage: { dollars: 0.028 }, web: { queries: ['bank code', 'bank code example'] } })
+  })
+
+  it('offers no search when the loop has none', async () => {
+    const model = modelOf([answer('software')])
+
+    await loopOver(model, [ROW])
+
+    expect(model.sent[0]!.searches).toBeUndefined()
+  })
+
+  it('goes on with a paused turn by sending it back as it came, before the answer', async () => {
+    const paused = [{ type: 'server_tool_use', id: 'srvtoolu_01', name: 'web_search', input: { query: 'bank code' } }]
+    const model = modelOf([
+      { kind: 'paused', raw: paused, tokens: TOKENS, web: { queries: ['bank code'], sources: [] } },
+      { kind: 'answer', text: 'Done.', raw: null, tokens: TOKENS, web: { queries: [], sources: [] } },
+    ])
+
+    const end = await loopOver(model, [ROW], { searches: 3 })
+
+    expect(model.sent[1]!.turns.at(-1)).toEqual({ role: 'assistant', calls: [], raw: paused })
+    expect(end).toMatchObject({ kind: 'answer', text: 'Done.', web: { queries: ['bank code'] } })
+  })
+
+  it('lists each cited web page once, under its host when it has no title, and drops an address that is not a web page', async () => {
+    const sources = [
+      { url: 'https://bank.example/codes', title: 'Codes' },
+      { url: 'https://bank.example/codes', title: 'Codes' },
+      { url: 'https://rates.example/today', title: ' ' },
+      { url: 'javascript:alert(1)', title: 'Click' },
+      { url: 'not an address', title: 'Broken' },
+    ]
+    const model = modelOf([{ kind: 'answer', text: 'Done.', raw: null, tokens: TOKENS, web: { queries: [], sources } }])
+
+    expect(await loopOver(model, [ROW], { searches: 3 })).toMatchObject({
+      web: {
+        sources: [
+          { url: 'https://bank.example/codes', title: 'Codes' },
+          { url: 'https://rates.example/today', title: 'rates.example' },
+        ],
+      },
+    })
   })
 })

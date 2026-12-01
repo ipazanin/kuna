@@ -1,4 +1,4 @@
-import type { ModelPort, ModelReply, ModelRequest, ModelTurn, ToolCall, ToolResult } from '../application/modelPort'
+import type { ModelPort, ModelReply, ModelRequest, ModelTurn, ToolCall, ToolResult, WebFound } from '../application/modelPort'
 import { ModelRequestFailed, resultParts } from '../application/modelPort'
 import type { AiPart } from '../domain/aiPart'
 import type { ModelTokens } from '../domain/modelUsage'
@@ -6,6 +6,9 @@ import { bearerHeaders, jsonAnswer } from './providerFetch'
 import type { ModelChoice } from '../domain/providerPresets'
 
 const MAX_OUTPUT_TOKENS = 16_000
+
+/** Replaces OpenRouter's own line before web results, which asks for Markdown links the chat shows as plain text. */
+const SEARCH_PROMPT = 'Web results follow. Kuna lists the pages you cite under your answer, so name a source in words and write no link.'
 
 interface FunctionCall {
   readonly id: string
@@ -18,6 +21,7 @@ interface AssistantMessage {
   readonly content: string | null
   readonly refusal?: string | null
   readonly tool_calls?: readonly FunctionCall[]
+  readonly annotations?: readonly { readonly type?: string; readonly url_citation?: { readonly url?: string; readonly title?: string } }[]
 }
 
 interface ChatResponse {
@@ -38,12 +42,14 @@ export function openRouterChat(baseUrl: string, key: string, model: ModelChoice)
     model,
     readsPdf: false,
     send: async (request) => {
+      const searching = request.searches !== undefined && request.searches.spent < request.searches.most
       return replyOf(
+        searching,
         (await jsonAnswer({
           address: `${baseUrl}/chat/completions`,
           method: 'POST',
           headers: requestHeaders(key, model.id, request),
-          body: completionsBody(model.id, request),
+          body: completionsBody(model.id, request, searching),
           key,
           signal: request.signal,
         })) as ChatResponse,
@@ -58,7 +64,8 @@ function requestHeaders(key: string, modelId: string, request: ModelRequest): Re
   return strictToClaude ? { ...bearerHeaders(key), 'x-anthropic-beta': 'structured-outputs-2025-11-13' } : bearerHeaders(key)
 }
 
-function completionsBody(modelId: string, request: ModelRequest): object {
+/** The web plugin searches on OpenRouter's side and reports no query, so each request it goes with counts as one search. */
+function completionsBody(modelId: string, request: ModelRequest, searching: boolean): object {
   const system = request.system.map((part) => part.text).join('\n\n')
   return {
     model: modelId,
@@ -66,6 +73,7 @@ function completionsBody(modelId: string, request: ModelRequest): object {
     messages: [...(system === '' ? [] : [{ role: 'system', content: system }]), ...request.turns.flatMap(messages)],
     // Only endpoints that take every parameter, tools among them, and none that keeps or trains on prompts.
     provider: { require_parameters: true, data_collection: 'deny' },
+    ...(searching ? { plugins: [{ id: 'web', search_prompt: SEARCH_PROMPT }] } : {}),
     ...(request.tools.length === 0
       ? {}
       : {
@@ -113,16 +121,22 @@ function contentPart(part: AiPart): object {
   }
 }
 
-function replyOf(response: ChatResponse): ModelReply {
+function replyOf(searched: boolean, response: ChatResponse): ModelReply {
   const choice = response.choices?.[0]
   if (typeof choice?.message !== 'object' || choice.message === null) {
     throw new ModelRequestFailed(200, 'The provider answered with no choice.')
   }
   const message = choice.message
-  const tokens = tokensOf(response.usage)
+  const tokens = { ...tokensOf(response.usage), ...(searched ? { webSearches: 1 } : {}) }
+  const web: WebFound = {
+    queries: [],
+    sources: (message.annotations ?? []).flatMap((annotation) =>
+      annotation.type === 'url_citation' && annotation.url_citation?.url !== undefined ? [{ url: annotation.url_citation.url, title: annotation.url_citation.title ?? '' }] : [],
+    ),
+  }
   switch (choice.finish_reason) {
     case 'stop': {
-      return typeof message.refusal === 'string' ? { kind: 'refused', reason: message.refusal, tokens } : { kind: 'answer', text: message.content ?? '', raw: message, tokens }
+      return typeof message.refusal === 'string' ? { kind: 'refused', reason: message.refusal, tokens } : { kind: 'answer', text: message.content ?? '', raw: message, tokens, web }
     }
     case 'tool_calls': {
       const functionCalls = message.tool_calls ?? []
@@ -130,7 +144,7 @@ function replyOf(response: ChatResponse): ModelReply {
         throw new ModelRequestFailed(200, 'The provider stopped for tool calls but sent none.', tokens)
       }
       const calls: ToolCall[] = functionCalls.map((call) => ({ id: call.id, name: call.function.name, args: parsedArguments(call.function.arguments) }))
-      return { kind: 'tool-calls', calls, raw: message, tokens }
+      return { kind: 'tool-calls', calls, raw: message, tokens, web }
     }
     case 'length': {
       return { kind: 'cut-off', tokens }

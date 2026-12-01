@@ -610,8 +610,11 @@ describe('import boundaries', () => {
     expect(globs).toEqual(["'../../../../docs/law/*/*.md', { query: '?raw', import: 'default' }"])
   })
 
-  it('offers no model the web, and names the suffix that would turn it on only where a typed model is refused for it', () => {
-    expect(linesHolding(/web_search|web_fetch|:online\b/, (file) => file === 'src/shared/ai/domain/providerPresets.ts')).toEqual([])
+  it('offers web search only in the adapters, which take it from the request, never web fetch, and names the suffix that would turn search on only where a typed model is refused for it', () => {
+    const searchingAdapters = ['src/shared/ai/infrastructure/anthropicMessages.ts', 'src/shared/ai/infrastructure/openAiResponses.ts']
+    expect(linesHolding(/web_fetch/, () => false)).toEqual([])
+    expect(linesHolding(/web_search/, (file) => searchingAdapters.includes(file))).toEqual([])
+    expect(linesHolding(/:online\b/, (file) => file === 'src/shared/ai/domain/providerPresets.ts')).toEqual([])
   })
 
   describe('what a chat can reach', () => {

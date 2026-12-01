@@ -10,7 +10,7 @@ import { streamCutByAbort } from './support/sseResponse'
 
 const KEY = 'made-up-openrouter-key-0042'
 const BASE_URL = 'https://openrouter.ai/api/v1'
-const SOL_PRICE = { inputPerMillion: 2, cacheReadPerMillion: 0.1, cacheWritePerMillion: 2.5, outputPerMillion: 10 }
+const SOL_PRICE = { inputPerMillion: 2, cacheReadPerMillion: 0.1, cacheWritePerMillion: 2.5, outputPerMillion: 10, perSearch: 0.01 }
 const SOL: ModelChoice = { id: 'openai/gpt-6.1-sol', name: 'GPT-6.1 Sol', price: SOL_PRICE }
 
 interface SentRequest {
@@ -254,6 +254,7 @@ describe('the Chat Completions reply', () => {
       ],
       raw: { role: 'assistant', content: null, refusal: null, annotations: [], tool_calls: toolCalls },
       tokens: { input: 812, cacheRead: 0, cacheWrite: 0, output: 64 },
+      web: { queries: [], sources: [] },
     })
   })
 
@@ -301,6 +302,7 @@ describe('the Chat Completions reply', () => {
       effort: 'low',
       rounds: 6,
       outOfRounds: 'No more lookups.',
+      searches: 0,
     })
     expect(result).toMatchObject({ kind: 'answer', usage: { dollars: 0.0123 + 0.0077 } })
   })
@@ -321,6 +323,7 @@ describe('the Chat Completions reply', () => {
       effort: 'low',
       rounds: 1,
       outOfRounds: 'No more lookups.',
+      searches: 0,
     })
     expect(end).toEqual({ kind: 'cut-off', reason: '', usage: null })
   })
@@ -422,6 +425,7 @@ describe('a model loop over the OpenRouter adapter', () => {
       effort: 'medium',
       rounds: 6,
       outOfRounds: 'No more lookups.',
+      searches: 0,
     })
   }
 
@@ -485,5 +489,29 @@ describe('the routing of a Chat Completions request', () => {
     const { signal } = new AbortController()
     await openRouterChat(BASE_URL, KEY, SOL).send(request({ signal }))
     expect(seen).toEqual([signal])
+  })
+})
+
+describe('OpenRouter web search', () => {
+  it('sends the web plugin while the question has searches left, and leaves it out once they are spent', async () => {
+    const requests = stubFetch(completion('stop', { content: 'Hi' }), completion('stop', { content: 'Hi' }), completion('stop', { content: 'Hi' }))
+    const model = openRouterChat(BASE_URL, KEY, SOL)
+
+    await model.send(request({ searches: { most: 3, spent: 2 } }))
+    await model.send(request({ searches: { most: 3, spent: 3 } }))
+    await model.send(request())
+
+    expect(requests[0]!.body?.plugins).toEqual([{ id: 'web', search_prompt: expect.stringContaining('write no link') }])
+    expect(requests[1]!.body?.plugins).toBeUndefined()
+    expect(requests[2]!.body?.plugins).toBeUndefined()
+  })
+
+  it('counts a request that went with the plugin as one search and reads its url citations as the cited pages', async () => {
+    const annotations = [{ type: 'url_citation', url_citation: { url: 'https://bank.example/codes', title: 'Codes', content: 'The code is EXAMPLE22.', start_index: 0, end_index: 9 } }]
+    stubFetch(completion('stop', { content: 'EXAMPLE22', annotations }))
+
+    const reply = await openRouterChat(BASE_URL, KEY, SOL).send(request({ searches: { most: 3, spent: 0 } }))
+
+    expect(reply).toMatchObject({ kind: 'answer', tokens: { webSearches: 1 }, web: { queries: [], sources: [{ url: 'https://bank.example/codes', title: 'Codes' }] } })
   })
 })

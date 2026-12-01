@@ -299,6 +299,7 @@ function systemOf(apps: readonly CatalogueApp[], kuna: CatalogueApp): string {
     "- find_records, get_record and read_figures read the person's records and Kuna's figures in an app whose page lists them. find_records takes filters on any field a kind's page lists, a sort, the fields to return, refs, a set with only, and pages of up to 200.",
     '- Before you propose rows from a file or a paste, check them with match_records for those already in the books.',
     '- For tax or law, read the law an app page lists and cite it as its page says.',
+    "- When you are offered web search, search for what Kuna's pages and the books cannot answer, such as an instrument's symbol, a bank or a rate. Never put a name, an alias, an amount, an IBAN or anything else read from the person's records into a query. Kuna lists the pages you cite under your answer, so write no links.",
     '',
     '# What you cannot do',
     '- You cannot change anything yourself. In an app listed under Changes you can propose, propose them. Elsewhere say what to do and link the screen.',

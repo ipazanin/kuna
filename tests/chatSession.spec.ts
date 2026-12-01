@@ -71,7 +71,7 @@ const lookup = (name: string, args: unknown, id = 'call'): ModelReply => ({ kind
 
 function scripted(
   replies: readonly (ModelReply | ((request: ModelRequest) => Promise<ModelReply>))[],
-  price = { inputPerMillion: 2, cacheReadPerMillion: 0.1, cacheWritePerMillion: 2.5, outputPerMillion: 10 } as ModelPort['model']['price'],
+  price = { inputPerMillion: 2, cacheReadPerMillion: 0.1, cacheWritePerMillion: 2.5, outputPerMillion: 10, perSearch: 0.01 } as ModelPort['model']['price'],
 ): ModelPort & { readonly requests: ModelRequest[] } {
   const requests: ModelRequest[] = []
   let at = 0

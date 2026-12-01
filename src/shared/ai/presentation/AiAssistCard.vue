@@ -9,7 +9,7 @@ import { useKeyUndo } from '../../secrets/presentation/useKeyUndo'
 import { words as secretWords } from '../../secrets/presentation/words'
 import AppCard from '../../ui/AppCard.vue'
 import AppDialog from '../../ui/AppDialog.vue'
-import { allowAssist, anonymiseOn, assistAllowed, switchAnonymise } from '../application/assistSettings'
+import { allowAssist, anonymiseOn, assistAllowed, switchAnonymise, switchWebSearch, webSearchOn } from '../application/assistSettings'
 import { turnsOnWebSearch } from '../domain/providerPresets'
 import AssistKeyForm from './AssistKeyForm.vue'
 import { assistKeyKept } from './aiProvider'
@@ -17,7 +17,7 @@ import { useAssistantCard } from './useAssistantCard'
 import { useSavedChatLine } from './useSavedChatLine'
 import { words } from './words'
 
-/** Kuna settings' assistant: one company at a time, its key, its model, and whether the chat may read and send to it without asking. `useAssistantCard` holds its rules. */
+/** Kuna settings' assistant: one company at a time, its key, its model, whether the chat may read and send to it without asking, and whether it may search the web. `useAssistantCard` holds its rules. */
 defineProps<{
   /** Whether some app's file on Drive has a sync that carries the keys. */
   keysSync: boolean
@@ -177,6 +177,13 @@ const showsAllModels = computed(() => modelIds.value.includes(modelText.value))
           :description="anonymiseOn(shownId) ? words.card.anonymiseOn(shown.name) : words.card.anonymiseOff(shown.name)"
           data-testid="assist-anonymise"
           @update:model-value="switchAnonymise(shownId, $event)"
+        />
+        <USwitch
+          :model-value="webSearchOn(shownId)"
+          :label="words.card.searchWeb"
+          :description="webSearchOn(shownId) ? words.card.searchWebOn(shown.name) : words.card.searchWebOff"
+          data-testid="assist-web-search"
+          @update:model-value="switchWebSearch(shownId, $event)"
         />
       </div>
 

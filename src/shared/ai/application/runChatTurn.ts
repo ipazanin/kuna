@@ -23,6 +23,9 @@ import type { LoopEnd } from './runModelLoop'
  */
 const MOST_ROUNDS = 20
 
+/** The most web searches one message may run, each billed apart from the tokens its pages add. */
+const MOST_SEARCHES = 3
+
 /** What the model reads in place of a lookup once the rounds are used. */
 const OUT_OF_ROUNDS = 'Lookup limit reached, so this was not run. Answer now from what you found: say what you found, what is left to look up, and offer to go on if the person says so. Call no tool.'
 
@@ -148,6 +151,8 @@ export interface ChatTurn {
   /** Every file attached to this chat, held in memory with it. Only `read_attachment` sends one: a photo or a PDF whole, any other file as cells. */
   readonly attachments: readonly ChatAttachment[]
   readonly message: string
+  /** Whether the model may search the web through the provider. */
+  readonly searchesWeb: boolean
   readonly signal: AbortSignal
   readonly onDelta: (text: string) => void
   /** A lookup started, so what the model wrote before it is not part of the answer. */
@@ -209,5 +214,6 @@ export function runChatTurn(turn: ChatTurn): Promise<LoopEnd> {
     onDelta: turn.onDelta,
     rounds: MOST_ROUNDS,
     outOfRounds: OUT_OF_ROUNDS,
+    searches: turn.searchesWeb ? MOST_SEARCHES : 0,
   })
 }

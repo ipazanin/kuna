@@ -14,7 +14,8 @@ export class SecretInRequest extends Error {
 
 /**
  * The model behind a check of every request before it can leave the page. It reads what this page sends and nothing a
- * provider does on its own side, so a search the provider runs needs its own rule.
+ * provider does on its own side. A web search the provider runs is written by the model from what it already received,
+ * which passed this check and the masking, so an alias stays an alias in a query too.
  */
 export function guardedModel(model: ModelPort, secrets: () => readonly string[]): ModelPort {
   return {

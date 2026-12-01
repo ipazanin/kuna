@@ -10,7 +10,7 @@ import { eventsAsStream, streamCutByAbort, streamFixture, streamResponse } from 
 
 const KEY = 'made-up-openai-key-0042'
 const BASE_URL = 'https://api.openai.com/v1'
-const SOL: ModelChoice = { id: 'gpt-6.1-sol', name: 'GPT-6.1 Sol', price: { inputPerMillion: 2, cacheReadPerMillion: 0.1, cacheWritePerMillion: 2.5, outputPerMillion: 10 } }
+const SOL: ModelChoice = { id: 'gpt-6.1-sol', name: 'GPT-6.1 Sol', price: { inputPerMillion: 2, cacheReadPerMillion: 0.1, cacheWritePerMillion: 2.5, outputPerMillion: 10, perSearch: 0.01 } }
 const RULE_INPUT: StrictSchema = { type: 'object', properties: { id: { type: 'string' } }, required: ['id'], additionalProperties: false }
 const TOKENS = { input: 400, cacheRead: 3000, cacheWrite: 1800, output: 96 }
 
@@ -271,6 +271,7 @@ describe('a model loop over the Responses adapter', () => {
       effort: 'medium',
       rounds: 6,
       outOfRounds: 'No more lookups.',
+      searches: 0,
     })
 
   it('replays every item of the last reply, encrypted reasoning first, then the tool output, with nothing kept at OpenAI', async () => {
@@ -298,5 +299,46 @@ describe('a model loop over the Responses adapter', () => {
       { id: 'fc_made_up', type: 'function_call', status: 'completed', call_id: 'call_made_up_1', name: 'rule', arguments: '{"id":"pdv-25"}' },
       { type: 'function_call_output', call_id: 'call_made_up_1', output: 'Rule pdv-25.' },
     ])
+  })
+})
+
+describe('OpenAI web search', () => {
+  const completed = (output: readonly Record<string, unknown>[]): Response =>
+    streamResponse(eventsAsStream([{ type: 'response.completed', response: { output, usage: { input_tokens: 400, output_tokens: 96 } } }]))
+
+  it('offers web search capped at the searches the question has left, and nothing once they are spent', async () => {
+    const answer = [{ type: 'message', content: [{ type: 'output_text', text: 'Hi', annotations: [] }] }]
+    const requests = stubFetch(completed(answer), completed(answer))
+    const model = openAiResponses(BASE_URL, KEY, SOL)
+
+    await model.send(request({ searches: { most: 3, spent: 1 } }))
+    await model.send(request({ searches: { most: 3, spent: 3 } }))
+
+    expect(requests[0]!.body.tools).toEqual([{ type: 'web_search' }])
+    expect(requests[0]!.body.max_tool_calls).toBe(2)
+    expect(requests[1]!.body.tools).toBeUndefined()
+    expect(requests[1]!.body.max_tool_calls).toBeUndefined()
+  })
+
+  it('counts each search call, reads its queries and the url citations of the answer', async () => {
+    const output = [
+      { type: 'web_search_call', id: 'ws_01', status: 'completed', action: { type: 'search', query: 'Example Bank swift code' } },
+      { type: 'web_search_call', id: 'ws_02', status: 'completed', action: { type: 'open_page', url: 'https://bank.example/codes' } },
+      {
+        type: 'message',
+        content: [{ type: 'output_text', text: 'EXAMPLE22', annotations: [{ type: 'url_citation', url: 'https://bank.example/codes', title: 'Codes', start_index: 0, end_index: 9 }] }],
+      },
+    ]
+    stubFetch(completed(output))
+
+    const reply = await openAiResponses(BASE_URL, KEY, SOL).send(request({ searches: { most: 3, spent: 0 } }))
+
+    expect(reply).toMatchObject({
+      kind: 'answer',
+      text: 'EXAMPLE22',
+      raw: output,
+      tokens: { webSearches: 1 },
+      web: { queries: ['Example Bank swift code'], sources: [{ url: 'https://bank.example/codes', title: 'Codes' }] },
+    })
   })
 })

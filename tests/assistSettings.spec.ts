@@ -24,6 +24,19 @@ describe("this device's assistant settings", () => {
     expect(modelOf('anthropic').id).toBe('claude-sonnet-5-5')
   })
 
+  it('searches the web for every AI company until switched off for one, and keeps that for the next visit', async () => {
+    const first = await settings()
+    expect(first.webSearchOn('anthropic')).toBe(true)
+    first.switchWebSearch('anthropic', false)
+    expect(localStorage.getItem('kuna.assist-web.anthropic')).toBe('off')
+    vi.resetModules()
+    const next = await settings()
+    expect(next.webSearchOn('anthropic')).toBe(false)
+    expect(next.webSearchOn('openai')).toBe(true)
+    next.switchWebSearch('anthropic', true)
+    expect(localStorage.getItem('kuna.assist-web.anthropic')).toBeNull()
+  })
+
   it('allows one AI company and keeps it for the next visit, leaving the others asking', async () => {
     const first = await settings()
     first.allowAssist('anthropic', true)

@@ -1,4 +1,5 @@
 import { language } from '../../text/language'
+import { listInWords } from '../../text/listInWords'
 import type { EnglishForms, Translation } from '../../text/translation'
 import type { ProviderId } from '../domain/providerPresets'
 
@@ -46,6 +47,10 @@ export const en = {
     allow: 'Always allow the chat',
     allowOn: (company: string) => `The chat reads your records in every app and sends to ${company} without asking first.`,
     allowOff: (company: string) => `Kuna asks once in each chat before it reads your records and sends to ${company}.`,
+    searchWeb: 'Search the web',
+    searchWebOn: (company: string) =>
+      `The chat may search the web through ${company} for what your records and Kuna's pages cannot answer, at most 3 searches a question. Each search costs $0.01, plus the pages it reads. The model writes the search words from what it already received, and Kuna tells it to leave your records out.`,
+    searchWebOff: 'The chat answers without searching the web.',
     model: 'Model',
     defaultModel: (model: string) => `${model} (default)`,
     typedModel: {
@@ -53,7 +58,7 @@ export const en = {
       openai: 'Kuna knows no price for this model, so its runs say price unknown.',
       openrouter: 'OpenRouter reports what each run cost, and Kuna shows that. A typed model may search the web on its own side, which Kuna cannot see.',
     } satisfies Record<ProviderId, string>,
-    searchesWeb: 'This model id turns on web search, which Kuna keeps off, so runs stay on the default model.',
+    searchesWeb: 'This model id turns on web search past the Search the web switch, so runs stay on the default model.',
     getKey: 'Get a key',
     refused: (provider: string) => `${provider} refused this key. Copy it again, or make a new one.`,
     testFailed: (reason: string) => `The test did not finish: ${reason}`,
@@ -110,7 +115,7 @@ export const en = {
     noAliases: (company: string) => `Anonymise is off for ${company}, so rows about employees and every name go as written. IBANs, OIBs and card numbers stay hidden.`,
     thinking: 'Looking it up…',
     spent: (cost: string) => `Spent so far: ${cost}`,
-    chainChanged: 'You changed the AI company or model, so the assistant no longer sees the messages above.',
+    chainChanged: 'You changed the AI company, the model or web search, so the assistant no longer sees the messages above.',
     report: 'Suggest it on GitHub',
     removeTag: (label: string) => `Remove the tag: ${label}`,
     placeholderAbout: (label: string) => `Ask about this: ${label}`,
@@ -212,6 +217,9 @@ export const en = {
     /** What a screen reader hears for the numbered mark where an answer cites a section. */
     source: (number: string) => `source ${number}`,
     ownKnowledge: "Not from Kuna's rules",
+    searchedFor: (queries: readonly string[]) => `Searched the web for ${listInWords(queries.map((query) => `“${query}”`))}`,
+    /** What a screen reader hears for the list of web pages under an answer. */
+    webSources: 'Pages from the web',
   },
 }
 
@@ -257,6 +265,10 @@ export const hr: Translation<typeof en> = {
     allow: 'Uvijek dopusti razgovoru',
     allowOn: (company) => `Razgovor čita vaše zapise u svim aplikacijama i šalje ih tvrtki ${company} bez pitanja.`,
     allowOff: (company) => `Kuna jednom u svakom razgovoru pita prije nego što pročita vaše zapise i pošalje ih tvrtki ${company}.`,
+    searchWeb: 'Pretraži web',
+    searchWebOn: (company) =>
+      `Razgovor smije pretraživati web preko tvrtke ${company} za ono na što vaši zapisi i Kunine stranice ne odgovaraju, najviše 3 pretraživanja po pitanju. Svako pretraživanje stoji 0,01 USD, uz stranice koje pročita. Model piše pojmove za pretraživanje iz onoga što je već primio, a Kuna mu kaže da vaše zapise izostavi.`,
+    searchWebOff: 'Razgovor odgovara bez pretraživanja weba.',
     model: 'Model',
     defaultModel: (model) => `${model} (zadano)`,
     typedModel: {
@@ -264,7 +276,7 @@ export const hr: Translation<typeof en> = {
       openai: 'Kuna ne zna cijenu ovog modela, pa uz njegova pokretanja piše cijena nepoznata.',
       openrouter: 'OpenRouter javlja koliko je svako pokretanje koštalo i Kuna to prikazuje. Upisani model može sam pretraživati web, a Kuna to ne vidi.',
     },
-    searchesWeb: 'Ovaj naziv modela uključuje pretraživanje weba, koje Kuna drži isključenim, pa pokretanja ostaju na zadanom modelu.',
+    searchesWeb: 'Ovaj naziv modela uključuje pretraživanje weba mimo prekidača Pretraži web, pa pokretanja ostaju na zadanom modelu.',
     getKey: 'Nabavi ključ',
     refused: (provider) => `Tvrtka ${provider} odbila je ovaj ključ. Ponovno ga kopirajte ili napravite novi.`,
     testFailed: (reason) => `Provjera nije završila: ${reason}`,
@@ -321,7 +333,7 @@ export const hr: Translation<typeof en> = {
     noAliases: (company) => `Anonimizacija je isključena za tvrtku ${company}, pa se retci o zaposlenicima i sva imena šalju kako su zapisani. IBAN-ovi, OIB-ovi i brojevi kartica ostaju skriveni.`,
     thinking: 'Tražim…',
     spent: (cost) => `Dosad potrošeno: ${cost}`,
-    chainChanged: 'Promijenili ste AI tvrtku ili model, pa asistent više ne vidi poruke iznad.',
+    chainChanged: 'Promijenili ste AI tvrtku, model ili pretraživanje weba, pa asistent više ne vidi poruke iznad.',
     report: 'Predloži to na GitHubu',
     removeTag: (label) => `Ukloni oznaku: ${label}`,
     placeholderAbout: (label) => `Pitaj o ovome: ${label}`,
@@ -422,6 +434,8 @@ export const hr: Translation<typeof en> = {
     sources: 'Izvori',
     source: (number) => `izvor ${number}`,
     ownKnowledge: 'Nije iz Kuninih pravila',
+    searchedFor: (queries) => `Pretraženo na webu: ${listInWords(queries.map((query) => `„${query}“`))}`,
+    webSources: 'Stranice s weba',
   },
 }
 

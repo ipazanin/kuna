@@ -8,8 +8,11 @@ export interface ModelChoice {
   readonly price: ModelPrice | null
 }
 
+/** Anthropic and OpenAI each charge 10 dollars per 1,000 web searches. OpenRouter passes on the price of the model's own company. */
+const PER_SEARCH = 0.01
+
 function priced(inputPerMillion: number, cacheReadPerMillion: number, cacheWritePerMillion: number, outputPerMillion: number, longPrompt?: ModelPrice['longPrompt']): ModelPrice {
-  return { inputPerMillion, cacheReadPerMillion, cacheWritePerMillion, outputPerMillion, ...(longPrompt === undefined ? {} : { longPrompt }) }
+  return { inputPerMillion, cacheReadPerMillion, cacheWritePerMillion, outputPerMillion, perSearch: PER_SEARCH, ...(longPrompt === undefined ? {} : { longPrompt }) }
 }
 
 /** From each company's pricing page: Haiku costs five times as much over 100,000 tokens a request, and GPT-6 twice for input and one and a half times for output over 272,000. */
@@ -37,7 +40,7 @@ export interface ProviderPreset {
   readonly readsPdf: boolean
 }
 
-// No preset lists a model that searches the web, OpenRouter's web variants among them.
+// No preset lists OpenRouter's web variants, as the Search the web switch turns search on for every model.
 export const PROVIDER_PRESETS: readonly ProviderPreset[] = [
   {
     id: 'anthropic',

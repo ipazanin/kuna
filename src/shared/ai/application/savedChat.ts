@@ -1,6 +1,7 @@
 import type { AliasMap } from '../../privacy/domain/pseudonyms'
 import type { RefsHandedOut } from '../domain/chatRefs'
 import type { ChatChip } from './chatTools'
+import type { WebFound } from './modelPort'
 
 /** How long a line stays in this browser, as long as what a provider may keep. */
 const KEPT_FOR_MILLISECONDS = 30 * 86_400_000
@@ -36,6 +37,8 @@ export interface SavedLine {
   readonly stopped?: true
   /** Kuna sent this message for the person, from a button or as Go on. Absent for one they typed. */
   readonly byKuna?: true
+  /** What the answer searched the web for and the pages it cites. Absent when it searched nothing. */
+  readonly web?: WebFound
 }
 
 /**
