@@ -11,6 +11,7 @@ import type { AssistantQuickAction } from '../../app/assistantOperations'
 import { kunaStart } from '../../app/kunaStart'
 import { appSetUpOf } from '../application/runChatTurn'
 import type { AppSetUp } from '../application/runChatTurn'
+import type { EarlierSession } from '../application/earlierSessions'
 import { usePhoneLayout } from '../../layout/viewport'
 import AppMark from '../../ui/AppMark.vue'
 import RemovableChip from '../../ui/RemovableChip.vue'
@@ -21,6 +22,7 @@ import { CHAT_APPS } from './chatApps'
 import type { KunaChat } from './chatApps'
 import GrantCard from './GrantCard.vue'
 import ChatLineView from './ChatLineView.vue'
+import EarlierChats from './EarlierChats.vue'
 import PromptFiles from './PromptFiles.vue'
 import { chatElement, chatRequest, closeChat, removeChatElement, takeChatRequest } from './chatDock'
 import {
@@ -33,6 +35,8 @@ import {
   chatPromptFiles,
   chatSpent,
   chatStatus,
+  continueEarlierChat,
+  earlierChats,
   loadCatalogue,
   promptPdfsRefused,
   promptFileNotes,
@@ -73,16 +77,44 @@ const asking = ref<{ readonly message: string; readonly origin: MessageOrigin } 
 /** Whether the chat can read the books on screen: the app's, which its lazy assistant says, or on Kuna's own screens every app's. */
 const readsHere = ref(false)
 const quickActions = ref<readonly AssistantQuickAction[]>([])
+/** The chats this browser keeps besides the one on screen, and whether the panel shows them in place of the conversation. */
+const earlier = ref<readonly EarlierSession[]>([])
+const browsingEarlier = ref(false)
 
 // Before the panel takes the task a button left, so the task goes in the session that opening began.
 beginOpenedSession()
 provide(CHAT_APPS, [...props.apps, props.kuna])
 onMounted(() => {
+  void showEarlier()
   void loadCatalogue(props.apps, props.kuna)
   sendChatFrom(send)
 })
 onUnmounted(() => sendChatFrom(null))
 const panel = useTemplateRef<HTMLElement>('panel')
+
+async function showEarlier(): Promise<void> {
+  earlier.value = await earlierChats()
+}
+
+async function toggleEarlier(): Promise<void> {
+  await showEarlier()
+  browsingEarlier.value = !browsingEarlier.value && earlier.value.length > 0
+}
+
+async function carryOn(session: string): Promise<void> {
+  browsingEarlier.value = false
+  await continueEarlierChat(session)
+  await showEarlier()
+}
+
+/** A chat that begins or is sent in gives the list its place back, and a New chat leaves the one it ended among the earlier ones. */
+watch(
+  () => chatLines.length,
+  () => {
+    browsingEarlier.value = false
+    void showEarlier()
+  },
+)
 useCaretInView(() => panel.value?.querySelector('textarea'), chatDraft)
 
 /** The card's buttons leave with the card, so focus goes back to the prompt. A phone keeps its keyboard down. */
@@ -272,6 +304,18 @@ function dropped(event: DragEvent): void {
       <AppMark v-if="app && !phone" :icon="app.homeCard.icon" :colour="app.colour" />
       <CutText as="p" class="min-w-0 flex-1 type-label" data-testid="chat-label">{{ app ? words.chat.inApp(app.name) : words.chat.inKuna }}</CutText>
       <UButton
+        v-if="earlier.length > 0"
+        icon="i-lucide-history"
+        color="neutral"
+        variant="ghost"
+        size="sm"
+        :aria-label="words.chat.earlier"
+        :title="words.chat.earlier"
+        :aria-expanded="browsingEarlier"
+        data-testid="chat-earlier-open"
+        @click="toggleEarlier"
+      />
+      <UButton
         v-if="chatLines.length > 0"
         icon="i-lucide-square-pen"
         color="neutral"
@@ -287,7 +331,8 @@ function dropped(event: DragEvent): void {
 
     <div class="min-h-0 flex-1 overflow-y-auto px-3 py-3" data-testid="chat-messages">
       <div class="mx-auto w-full max-w-2xl">
-        <div v-if="chatLines.length === 0" class="flex flex-col items-start gap-3">
+        <EarlierChats v-if="browsingEarlier" :sessions="earlier" @pick="carryOn" />
+        <div v-else-if="chatLines.length === 0" class="flex flex-col items-start gap-3">
           <p class="type-aside" data-testid="chat-empty">{{ emptyLine() }}</p>
           <div v-if="setUpOpeners.length > 0" class="flex flex-wrap gap-1.5">
             <UButton

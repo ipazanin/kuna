@@ -24,8 +24,10 @@ import { language } from '../../text/language'
 import type { ShownRefs } from '../domain/chatRefs'
 import { citationLabel } from './citationLabel'
 import type { ChatElementAbout } from '../domain/chatElement'
-import { forgetSavedChats, saveChat } from '../application/savedChat'
-import type { ProposalState, SavedLine, SavedProposal } from '../application/savedChat'
+import { earlierSessionsOf } from '../application/earlierSessions'
+import type { EarlierSession } from '../application/earlierSessions'
+import { forgetSavedChats, saveChat, savedChats } from '../application/savedChat'
+import type { ProposalState, SavedChat, SavedLine, SavedProposal } from '../application/savedChat'
 import { modelPort } from '../application/modelAccess'
 import { anonymiseOn, assistAllowed, modelOf, webSearchOn } from '../application/assistSettings'
 import type { ProviderId, ProviderPreset } from '../domain/providerPresets'
@@ -285,6 +287,82 @@ function keepChat(): void {
 /** Resolves once the chat as it stands is written to this browser, so a reload keeps how each card ended. */
 export function chatKept(): Promise<void> {
   return lastKept
+}
+
+/** What a card shows once its chat is opened again: its outcome, as nothing is left to accept or undo. */
+function restoredState(state: ProposalState): ProposalState {
+  if (state === 'open') return 'ended'
+  return state === 'done' ? 'undo-ended' : state
+}
+
+/** What the model hears with the first message of an opened earlier chat, as what it read then is not sent again and new refs number on. */
+const RESTORED_CONTEXT =
+  'The person opened this chat again from an earlier visit. Its cards can no longer be accepted, and the refs handed out in it no longer reach anything, so read again what you need.'
+
+/**
+ * The messages an opened earlier chat sends the model again: each one the model answered, with its answer, since the last change
+ * of model, as the person sees it. A message that failed or that the person stopped never reached the model's turns, so it stays out.
+ */
+function earlierTurns(saved: readonly SavedLine[]): readonly ModelTurn[] {
+  const since = saved.slice(saved.map((line) => line.note).lastIndexOf(true) + 1)
+  return since.flatMap((line, at): ModelTurn[] => {
+    const answer = since[at + 1]
+    if (line.role !== 'user' || answer?.role !== 'assistant' || answer.text === '' || answer.failure !== null || answer.stopped === true) return []
+    return [
+      { role: 'user', parts: [{ kind: 'text', text: line.text }] },
+      { role: 'earlier-answer', text: answer.text },
+    ]
+  })
+}
+
+/**
+ * Shows the saved lines and takes back their alias map, so the model hears them again under the same aliases. New refs
+ * number on from the old ones, and the amounts of an answer that held no stray figure count as known again.
+ */
+function restored(saved: SavedChat): void {
+  for (const line of saved.lines) {
+    const shown = added(line.role, line.text, line.note, line.at)
+    shown.chips = [...line.chips]
+    shown.strayFigure = line.strayFigure
+    shown.failure = line.failure
+    shown.proposals = line.proposals.map((proposal) => ({
+      ...proposal,
+      checked: null,
+      state: restoredState(proposal.state),
+      reason: null,
+      warning: null,
+      undo: null,
+      readFiles: [...(proposal.readFiles ?? [])],
+      goesOn: false,
+    }))
+    shown.attachments = [...(line.attachments ?? [])]
+    shown.stopped = line.stopped === true
+    shown.byKuna = line.byKuna === true
+    shown.web = line.web ?? FOUND_NOTHING
+  }
+  pseudonyms = newPseudonyms(PERSON_WORD, saved.aliases)
+  refs = chatRefs(saved.refsHandedOut)
+  for (const answer of saved.lines.filter((line) => line.role === 'assistant' && !line.strayFigure)) refs.noteFiguresIn(answer.text)
+  history = earlierTurns(saved.lines)
+  outcomes.push(RESTORED_CONTEXT)
+  Object.assign(spent, saved.spent)
+}
+
+/** The chats this browser keeps besides the one on screen, newest first. */
+export async function earlierChats(): Promise<readonly EarlierSession[]> {
+  return earlierSessionsOf(await savedChats(), session)
+}
+
+/**
+ * Carries on an earlier chat in the open chat. The one on screen stays kept as it is, and the earlier chat goes on under its
+ * own key. The model hears its messages again but not what its tools read then.
+ */
+export async function continueEarlierChat(earlier: string): Promise<void> {
+  const saved = (await savedChats()).find(({ session: key }) => key === earlier)
+  if (saved === undefined) return
+  startNewSession()
+  session = earlier
+  restored(saved.chat)
 }
 
 function heldProposal(id: string): ChatProposal | undefined {

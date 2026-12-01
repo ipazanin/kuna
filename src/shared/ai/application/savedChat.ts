@@ -6,8 +6,8 @@ import type { WebFound } from './modelPort'
 /** How long a line stays in this browser, as long as what a provider may keep. */
 const KEPT_FOR_MILLISECONDS = 30 * 86_400_000
 
-/** How a card ended, or `open` while it waits. */
-export type ProposalState = 'open' | 'done' | 'undone' | 'refused' | 'declined'
+/** How a card ended, or `open` while it waits. `ended` and `undo-ended` are what a card shows once its chat is opened again from this browser. */
+export type ProposalState = 'open' | 'done' | 'undone' | 'refused' | 'declined' | 'ended' | 'undo-ended'
 
 /** A card as this browser keeps it: an outcome and nothing to accept. */
 export interface SavedProposal {

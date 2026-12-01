@@ -42,7 +42,18 @@ const noUndo = computed(() => held.value.checked?.undoable === false)
 const summary = computed(() => plural(words.proposal.changes(props.proposal.count), props.proposal.count))
 const title = computed(() => shownOnScreen(props.proposal.title))
 const readFiles = computed(() => (props.proposal.readFiles.length === 0 ? null : words.proposal.madeAfterReading(listInWords(props.proposal.readFiles))))
-const endedWords = computed(() => (props.proposal.state === 'undone' ? words.proposal.undone : words.proposal.declined))
+const endedWords = computed(() => {
+  switch (props.proposal.state) {
+    case 'undone':
+      return words.proposal.undone
+    case 'declined':
+      return words.proposal.declined
+    case 'undo-ended':
+      return words.proposal.undoEnded
+    default:
+      return words.proposal.ended
+  }
+})
 
 function countedNoun(group: ProposalGroup): string {
   const count = group.lines.length
@@ -224,7 +235,7 @@ async function undo(event: Event): Promise<void> {
         <NoteLine v-if="proposal.reason !== null" tone="error" class="basis-full" role="status" data-testid="chat-proposal-undo-refused">{{ proposal.reason }}</NoteLine>
       </div>
       <NoteLine v-else-if="proposal.state === 'refused'" size="body" tone="error" role="status" data-testid="chat-proposal-refused">{{
-        words.proposal.notWritten(proposal.reason ?? words.proposal.failed)
+        proposal.reason === null ? words.proposal.refusedEarlier : words.proposal.notWritten(proposal.reason)
       }}</NoteLine>
       <p v-else class="type-caption" role="status" data-testid="chat-proposal-over">{{ endedWords }}</p>
     </div>

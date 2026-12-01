@@ -404,3 +404,150 @@ describe('the chats kept in this browser', () => {
     expect((await keptChat())!.lines.map((line) => line.text)).toEqual(['Who got the rent?', 'Person 2 got it.'])
   })
 })
+
+describe('an earlier chat carried on', () => {
+  const YESTERDAY = Date.now() - DAY
+  const ANA_SECOND = {
+    identifiers: [],
+    persons: [
+      { number: 1, alias: 'Person 1', name: 'Eva Novak', spellings: ['Eva Novak'] },
+      { number: 2, alias: 'Person 2', name: 'Ana Horvat', spellings: ['Ana Horvat'] },
+    ],
+  }
+
+  it('lists the kept chats but the one on screen, newest first, each by its first question cut short', async () => {
+    const longQuestion = `${'How much did the household spend on groceries '.repeat(4)}in total?`
+    await saveChat('chat-old', { lines: [said('user', 'Oldest question', { at: YESTERDAY - DAY }), said('assistant', 'Old.', { at: YESTERDAY - DAY })], spent: NOTHING_SPENT })
+    await saveChat('chat-new', {
+      lines: [said('user', longQuestion, { at: YESTERDAY }), said('assistant', 'Answer.', { at: YESTERDAY }), said('user', 'Second question', { at: YESTERDAY })],
+      spent: NOTHING_SPENT,
+    })
+    await saveChat('chat-silent', { lines: [said('assistant', 'A note only.', { note: true })], spent: NOTHING_SPENT })
+    const session = await loadSession()
+    port.current = scripted([{ kind: 'answer', text: 'Now.', raw: [], tokens: TOKENS }])
+    await session.sendChatMessage('On screen now', CONTEXT, async () => CATALOGUE)
+    await session.chatKept()
+
+    const listed = await session.earlierChats()
+
+    expect(listed.map(({ session: key }) => key)).toEqual(['chat-new', 'chat-old'])
+    expect(listed[0]!.firstQuestion.length).toBeLessThanOrEqual(80)
+    expect(listed[0]!.firstQuestion.endsWith('…')).toBe(true)
+    expect(listed[1]!.firstQuestion).toBe('Oldest question')
+  })
+
+  it('brings back the lines and the alias map, ends its open cards and tells the model once that its cards and refs are gone', async () => {
+    const card = (id: string, state: 'open' | 'done') => ({ id, app: 'company', title: 'Add a category', count: 1, state })
+    const answer = said('assistant', 'Person 2 got -45.30 EUR.', { proposals: [card('a', 'open'), card('b', 'done')] })
+    await saveChat(EARLIER, { lines: [said('user', 'Who got the rent?'), answer], spent: { dollars: 0.04, unknown: false, any: true }, aliases: ANA_SECOND })
+    const session = await loadSession()
+    await allowSpending(session)
+
+    await session.continueEarlierChat(EARLIER)
+
+    expect(session.chatLines.map((line) => line.text)).toEqual(['Who got the rent?', 'Person 2 got -45.30 EUR.'])
+    expect(session.chatLines.flatMap((line) => line.proposals).map(({ state, checked }) => ({ state, checked }))).toEqual([
+      { state: 'ended', checked: null },
+      { state: 'undo-ended', checked: null },
+    ])
+    expect(session.shownOnScreen('Person 2')).toBe('Ana Horvat')
+    expect(session.chatSpent.value).not.toBeNull()
+    const model = scripted([
+      { kind: 'answer', text: 'Two', raw: [], tokens: TOKENS },
+      { kind: 'answer', text: 'Three', raw: [], tokens: TOKENS },
+    ])
+    port.current = model
+    await session.sendChatMessage('Who was that?', CONTEXT, async () => CATALOGUE)
+    await session.sendChatMessage('And now?', CONTEXT, async () => CATALOGUE)
+    const [user, earlierAnswer, asked] = model.turns[0]!
+    expect(user).toEqual({ role: 'user', parts: [{ kind: 'text', text: 'Who got the rent?' }] })
+    expect(earlierAnswer).toEqual({ role: 'earlier-answer', text: 'Person 2 got -45.30 EUR.' })
+    expect(JSON.stringify(asked)).toContain('opened this chat again')
+    expect(JSON.stringify(model.turns[1]!.at(-1))).not.toContain('opened this chat again')
+  })
+
+  it('goes on under its own key, so the chat is kept once and the one left on screen stays kept', async () => {
+    await saveChat(EARLIER, { lines: [said('user', 'Earlier question', { at: YESTERDAY }), said('assistant', 'Earlier answer.', { at: YESTERDAY })], spent: NOTHING_SPENT })
+    const session = await loadSession()
+    port.current = scripted([
+      { kind: 'answer', text: 'On screen answer.', raw: [], tokens: TOKENS },
+      { kind: 'answer', text: 'Carried on.', raw: [], tokens: TOKENS },
+    ])
+    await session.sendChatMessage('On screen question', CONTEXT, async () => CATALOGUE)
+
+    await session.continueEarlierChat(EARLIER)
+    await session.sendChatMessage('Carry on', CONTEXT, async () => CATALOGUE)
+    await session.chatKept()
+
+    const kept = await savedChats()
+    expect(kept).toHaveLength(2)
+    expect(kept.find(({ session: key }) => key === EARLIER)!.chat.lines.map((line) => line.text)).toEqual(['Earlier question', 'Earlier answer.', 'Carry on', 'Carried on.'])
+    expect(kept.find(({ session: key }) => key !== EARLIER)!.chat.lines.map((line) => line.text)).toEqual(['On screen question', 'On screen answer.'])
+    expect((await session.earlierChats()).map(({ firstQuestion }) => firstQuestion)).toEqual(['On screen question'])
+  })
+
+  it('numbers record refs on from the ones the earlier chat handed out', async () => {
+    const first = await loadSession()
+    await allowSpending(first)
+    const before = scripted([
+      { kind: 'tool-calls', calls: [{ id: 'a', name: 'find_records', args: FIND }], raw: [], tokens: TOKENS },
+      { kind: 'answer', text: 'Read.', raw: [], tokens: TOKENS },
+    ])
+    port.current = before
+    await first.sendChatMessage('Find the rows', CONTEXT, async () => CATALOGUE)
+    await first.chatKept()
+    const [{ session: key }] = await savedChats()
+    const second = await loadSession()
+    await allowSpending(second)
+    await second.continueEarlierChat(key!)
+    const after = scripted([
+      { kind: 'tool-calls', calls: [{ id: 'b', name: 'find_records', args: FIND }], raw: [], tokens: TOKENS },
+      { kind: 'answer', text: 'Read again.', raw: [], tokens: TOKENS },
+    ])
+    port.current = after
+    await second.sendChatMessage('Find them again', CONTEXT, async () => CATALOGUE)
+
+    const refsIn = (model: typeof before) => new Set(JSON.stringify(model.turns[1]!.at(-1)).match(/transaction-\d+/g))
+    const old = refsIn(before)
+    const fresh = refsIn(after)
+    expect(old.size).toBeGreaterThan(0)
+    expect([...fresh].filter((ref) => old.has(ref))).toEqual([])
+  })
+
+  it('does nothing for a chat this browser no longer keeps', async () => {
+    const session = await loadSession()
+    port.current = scripted([{ kind: 'answer', text: 'Here.', raw: [], tokens: TOKENS }])
+    await session.sendChatMessage('Stay here', CONTEXT, async () => CATALOGUE)
+
+    await session.continueEarlierChat('chat-gone')
+
+    expect(session.chatLines.map((line) => line.text)).toEqual(['Stay here', 'Here.'])
+  })
+
+  it('keeps an answer still coming in the chat it leaves, as one the person stopped', async () => {
+    await saveChat(EARLIER, { lines: [said('user', 'Earlier question', { at: YESTERDAY }), said('assistant', 'Earlier answer.', { at: YESTERDAY })], spent: NOTHING_SPENT })
+    const session = await loadSession()
+    port.current = {
+      model: { name: 'Fake', price: null },
+      readsPdf: false,
+      send: (request) =>
+        new Promise((_resolve, reject) => {
+          request.onDelta?.('Half an ans')
+          request.signal?.addEventListener('abort', () => reject(new Error('stopped')))
+        }),
+    }
+    const sending = session.sendChatMessage('Tell me everything', CONTEXT, async () => CATALOGUE)
+    await settled()
+
+    await session.continueEarlierChat(EARLIER)
+    await sending
+    await session.chatKept()
+
+    expect(session.chatLines.map((line) => line.text)).toEqual(['Earlier question', 'Earlier answer.'])
+    const left = (await savedChats()).find(({ session: key }) => key !== EARLIER)!
+    expect(left.chat.lines.map(({ text, stopped }) => ({ text, stopped }))).toEqual([
+      { text: 'Tell me everything', stopped: undefined },
+      { text: 'Half an ans', stopped: true },
+    ])
+  })
+})
