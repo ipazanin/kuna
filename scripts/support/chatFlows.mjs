@@ -3,7 +3,7 @@
  * starting a new chat and giving the page back. `press` clicks or taps an element handle.
  */
 
-import { pressSelector } from './pressing.mjs'
+import { delay, pressSelector } from './pressing.mjs'
 
 /** A made-up Anthropic key the assistant is given, whose whole text must never come back on screen. */
 export const MADE_UP_ANTHROPIC_KEY = 'made-up-anthropic-key-0042'
@@ -172,4 +172,40 @@ export async function giveThePageBack(page, press) {
     await press(close)
     await page.waitForFunction(() => !document.querySelector('[data-testid="chat-panel"]'), { timeout: 5_000 })
   }
+}
+
+/**
+ * Plays a keyboard as iOS Safari reports one on the chat in the page's place: the visible part of the page shrinks and is
+ * scrolled down by the keyboard's height. The top bar stays at the top, the prompt ends above the keyboard, and once the
+ * keyboard goes the chat takes the room back.
+ */
+export async function topBarStaysOverKeyboard(page) {
+  const KEYBOARD = 300
+  const place = () =>
+    page.evaluate(() => {
+      const bar = document.querySelector('header.top-bar').getBoundingClientRect()
+      const pane = document.querySelector('[data-testid="chat-pane"]').getBoundingClientRect()
+      return { barTop: bar.top, paneBottom: pane.bottom, scrollY: window.scrollY, room: window.visualViewport.height }
+    })
+  const before = await place()
+  await page.evaluate((keyboard) => {
+    const viewport = window.visualViewport
+    const height = viewport.height - keyboard
+    Object.defineProperty(viewport, 'height', { configurable: true, get: () => height })
+    Object.defineProperty(viewport, 'offsetTop', { configurable: true, get: () => keyboard })
+    viewport.dispatchEvent(new Event('resize'))
+  }, KEYBOARD)
+  await delay(100)
+  const open = await place()
+  await page.evaluate(() => {
+    const viewport = window.visualViewport
+    delete viewport.height
+    delete viewport.offsetTop
+    viewport.dispatchEvent(new Event('resize'))
+  })
+  await delay(100)
+  const after = await place()
+  if (open.barTop !== 0 || open.scrollY !== 0) throw new Error(`with the keyboard open the top bar sits at ${open.barTop} and the page is scrolled ${open.scrollY}`)
+  if (Math.abs(open.paneBottom - open.room) > 1) throw new Error(`with the keyboard open the chat ends at ${open.paneBottom}, not at the keyboard's top ${open.room}`)
+  if (Math.abs(after.paneBottom - before.paneBottom) > 1) throw new Error(`once the keyboard goes the chat ends at ${after.paneBottom}, not ${before.paneBottom}`)
 }

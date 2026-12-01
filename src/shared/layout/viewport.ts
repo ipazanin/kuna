@@ -45,22 +45,40 @@ export function usePhoneLayout(): Readonly<Ref<boolean>> {
 }
 
 /**
- * The height from an element's top down to what a phone's keyboard leaves showing, in pixels, or null where the browser
- * cannot say. `dvh` does not follow the keyboard, and `interactive-widget` would change every screen.
+ * The height from an element's place on the page down to what a phone's keyboard leaves showing, in pixels, or null where
+ * the browser cannot say, while the element shows. It holds the page at its top meanwhile, since iOS Safari scrolls the page
+ * to keep a focused field above its keyboard, which carries a sticky top bar out of sight. `dvh` does not follow the
+ * keyboard, and `interactive-widget` would change every screen. A page zoomed in by a pinch is left to pan.
  */
-export function useHeightAboveKeyboard(element: Readonly<Ref<HTMLElement | null>>): Readonly<Ref<number | null>> {
+export function useHeightAboveKeyboardAtPageTop(element: Readonly<Ref<HTMLElement | null>>): Readonly<Ref<number | null>> {
   const height = ref<number | null>(null)
   const viewport = window.visualViewport
   if (viewport === null) return readonly(height)
-  const measure = (): void => {
-    height.value = element.value === null ? null : viewport.height + viewport.offsetTop - element.value.getBoundingClientRect().top
-  }
-  viewport.addEventListener('resize', measure)
-  viewport.addEventListener('scroll', measure)
-  watch(element, measure, { flush: 'post' })
-  onScopeDispose(() => {
-    viewport.removeEventListener('resize', measure)
-    viewport.removeEventListener('scroll', measure)
-  })
+  watch(
+    element,
+    (shown, _left, onCleanup) => {
+      height.value = null
+      if (shown === null) return
+      const measure = (): void => {
+        if (Math.abs(viewport.scale - 1) > 0.01) {
+          height.value = null
+          return
+        }
+        const top = shown.getBoundingClientRect().top + window.scrollY
+        if (window.scrollY !== 0 || viewport.offsetTop !== 0) window.scrollTo(0, 0)
+        height.value = viewport.height - top
+      }
+      measure()
+      viewport.addEventListener('resize', measure)
+      viewport.addEventListener('scroll', measure)
+      window.addEventListener('scroll', measure)
+      onCleanup(() => {
+        viewport.removeEventListener('resize', measure)
+        viewport.removeEventListener('scroll', measure)
+        window.removeEventListener('scroll', measure)
+      })
+    },
+    { flush: 'post', immediate: true },
+  )
   return readonly(height)
 }

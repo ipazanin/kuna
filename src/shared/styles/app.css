@@ -685,7 +685,7 @@ section + section > .group-row:not(tr) {
   outline-offset: 1px;
 }
 
-/* The chat in the page's place under the top bar, before the keyboard's height is known and where the browser cannot say. */
+/* The chat in the page's place under the top bar, before the keyboard's height is known, where the browser cannot say and while a pinch zooms the page in. */
 .chat-below-top-bar {
   height: calc(100dvh - var(--top-bar-height));
 }

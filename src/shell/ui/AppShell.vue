@@ -11,7 +11,7 @@ import CompanyFooter from '../../shared/app/CompanyFooter.vue'
 import { words as sharedWords } from '../../shared/app/words'
 import { useStickyBandPart } from '../../shared/layout/stickyBand'
 import { givePageRoom } from '../../shared/layout/pageRoom'
-import { useHeightAboveKeyboard, useMediaQuery, usePhoneLayout, useWindowWidth } from '../../shared/layout/viewport'
+import { useHeightAboveKeyboardAtPageTop, useMediaQuery, usePhoneLayout, useWindowWidth } from '../../shared/layout/viewport'
 import { writesInFlight } from '../../shared/storage/application/writesInFlight'
 import AppBrand from '../../shared/ui/AppBrand.vue'
 import HomeLink from '../../shared/ui/HomeLink.vue'
@@ -241,7 +241,8 @@ function skipToContent(): void {
   }
   ;(main.value?.querySelector<HTMLElement>('.screen-title') ?? main.value)?.focus()
 }
-const paneHeight = useHeightAboveKeyboard(pane)
+/** The chat under the top bar ends where a phone's keyboard starts, with the top bar in sight. */
+const paneHeight = useHeightAboveKeyboardAtPageTop(computed(() => (topBar.value && inPane.value ? pane.value : null)))
 
 /** The screen's name without its app's, as the router gives each route, since the tile and the drawer name the app. */
 const screenTitle = computed(() => route.meta.title ?? props.title)
@@ -350,7 +351,7 @@ const screenTitle = computed(() => route.meta.title ?? props.title)
       ref="pane"
       class="min-w-0 bg-page"
       :class="paneCell"
-      :style="topBar && !docked && paneHeight !== null ? { height: `${paneHeight}px` } : undefined"
+      :style="paneHeight !== null ? { height: `${paneHeight}px` } : undefined"
       :data-chat-place="docked ? 'dock' : 'pane'"
       :data-testid="docked ? 'chat-dock' : 'chat-pane'"
       @click="noteLinkFollowed"

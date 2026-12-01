@@ -10,7 +10,20 @@ import { layoutOf, SIDEBAR_WIDTH } from '../../src/shell/ui/sidebarLayout.ts'
 import { en as spendingAppEnglish, hr as spendingAppCroatian } from '../../src/apps/spending/words.ts'
 import { en as spendingAssistantEnglish, hr as spendingAssistantCroatian } from '../../src/apps/spending/assistant/words.ts'
 import { en as spendingReceiptDomainEnglish, hr as spendingReceiptDomainCroatian } from '../../src/apps/spending/receipts/domain/words.ts'
-import { acceptLooksReady, allowIfAsked, forgetAssist, giveThePageBack, keepAiKey, newChat, openChat, panelSettled, savedCardEnded, savedChatAnswered, sendInChat } from './chatFlows.mjs'
+import {
+  acceptLooksReady,
+  allowIfAsked,
+  forgetAssist,
+  giveThePageBack,
+  keepAiKey,
+  newChat,
+  openChat,
+  panelSettled,
+  savedCardEnded,
+  savedChatAnswered,
+  sendInChat,
+  topBarStaysOverKeyboard,
+} from './chatFlows.mjs'
 import { delay, pressSelector } from './pressing.mjs'
 import { scrollbarGutter, shellRoom } from './shellFlows.mjs'
 import { ASSIST_WORDS, CHAT_CONSENT, SCREEN_WORDS, attachToChat, dialogGone, dismissToasts, elementSays, entryDialogDone, shootAt, toast } from './flowHelpers.mjs'
@@ -80,6 +93,7 @@ export function chatPanelFlowIn(language) {
       await elementSays(page, '[data-testid="chat-label"]', [words.chat.inApp(language === 'en' ? spendingAppEnglish.name : spendingAppCroatian.name)], 'the panel does not name the app on screen')
       await elementSays(page, '[data-testid="chat-empty"]', [words.chat.emptyReads, words.chat.emptyAsks], 'the empty panel does not say what it can do')
       if (!(await wide()) && (await page.$eval('main', (element) => element.offsetParent !== null))) throw new Error('the page stays on screen behind the pane')
+      if (!(await wide()) && (await page.$('header.top-bar'))) await topBarStaysOverKeyboard(page)
       await inspect?.('the empty chat')
       await shoot('chat-empty')
 
