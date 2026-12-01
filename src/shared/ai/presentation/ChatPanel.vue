@@ -307,7 +307,7 @@ function dropped(event: DragEvent): void {
         v-if="earlier.length > 0"
         icon="i-lucide-history"
         color="neutral"
-        variant="ghost"
+        :variant="browsingEarlier ? 'soft' : 'ghost'"
         size="sm"
         :aria-label="words.chat.earlier"
         :title="words.chat.earlier"
@@ -331,7 +331,7 @@ function dropped(event: DragEvent): void {
 
     <div class="min-h-0 flex-1 overflow-y-auto px-3 py-3" data-testid="chat-messages">
       <div class="mx-auto w-full max-w-2xl">
-        <EarlierChats v-if="browsingEarlier" :sessions="earlier" @pick="carryOn" />
+        <EarlierChats v-if="browsingEarlier" :sessions="earlier" :chat-now-kept="chatLines.length > 0" @pick="carryOn" />
         <div v-else-if="chatLines.length === 0" class="flex flex-col items-start gap-3">
           <p class="type-aside" data-testid="chat-empty">{{ emptyLine() }}</p>
           <div v-if="setUpOpeners.length > 0" class="flex flex-wrap gap-1.5">

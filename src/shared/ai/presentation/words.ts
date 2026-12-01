@@ -1,9 +1,14 @@
 import { language } from '../../text/language'
 import { listInWords } from '../../text/listInWords'
+import { plural } from '../../text/translation'
 import type { EnglishForms, Translation } from '../../text/translation'
+import { KEPT_FOR_DAYS } from '../application/savedChat'
 import type { ProviderId } from '../domain/providerPresets'
 
 // Croatian addresses the reader as vi, written lowercase inside a sentence. Buttons take the short imperative: Spremi, Poništi, Obriši.
+
+const KEPT_DAYS_EN = `${KEPT_FOR_DAYS} ${plural({ one: 'day', other: 'days' }, KEPT_FOR_DAYS)}`
+const KEPT_DAYS_HR = `${KEPT_FOR_DAYS} ${plural({ one: 'dan', few: 'dana', other: 'dana' }, KEPT_FOR_DAYS)}`
 
 export const en = {
   card: {
@@ -98,7 +103,7 @@ export const en = {
     panel: 'Chat with the assistant',
     newChat: 'New chat',
     earlier: 'Earlier chats',
-    earlierNote: 'Kept in this browser for 30 days. Pick one to carry on where it stopped. The chat you have now stays kept.',
+    earlierNote: (chatNowKept: boolean) => `Kept in this browser for ${KEPT_DAYS_EN}. Pick one to carry on where it stopped.${chatNowKept ? ' The chat you have now stays kept.' : ''}`,
     allowInChat: 'Allow in this chat',
     allowAlways: (company: string) => `Always allow for ${company}`,
     allowAlwaysNote: 'Always allow lasts in every chat until you turn it off in Kuna settings.',
@@ -192,9 +197,9 @@ export const en = {
     clear: 'Clear chat history',
     cleared: 'Chat history cleared.',
     confirmTitle: 'Clear chat history?',
-    confirmNote: (company: string) => `The last 30 days of chat in this browser go. What ${company} keeps under its own terms stays.`,
+    confirmNote: (company: string) => `The last ${KEPT_DAYS_EN} of chat in this browser go. What ${company} keeps under its own terms stays.`,
     cancel: 'Cancel',
-    kept: 'Each message of your chats stays in this browser for 30 days.',
+    kept: `Each message of your chats stays in this browser for ${KEPT_DAYS_EN}.`,
   },
   usage: {
     about: (cost: string) => `about ${cost}`,
@@ -321,7 +326,7 @@ export const hr: Translation<typeof en> = {
     panel: 'Razgovor s asistentom',
     newChat: 'Novi razgovor',
     earlier: 'Raniji razgovori',
-    earlierNote: 'Čuvaju se u ovom pregledniku 30 dana. Odaberite razgovor da nastavite gdje je stao. Razgovor koji sada imate ostaje sačuvan.',
+    earlierNote: (chatNowKept) => `Čuvaju se u ovom pregledniku ${KEPT_DAYS_HR}. Odaberite razgovor da nastavite gdje je stao.${chatNowKept ? ' Razgovor koji sada imate ostaje sačuvan.' : ''}`,
     allowInChat: 'Dopusti u ovom razgovoru',
     allowAlways: (company) => `Uvijek dopusti za ${company}`,
     allowAlwaysNote: 'Uvijek dopusti vrijedi u svakom razgovoru dok ga ne isključite u postavkama Kune.',
@@ -417,9 +422,9 @@ export const hr: Translation<typeof en> = {
     clear: 'Obriši povijest razgovora',
     cleared: 'Povijest razgovora je obrisana.',
     confirmTitle: 'Obrisati povijest razgovora?',
-    confirmNote: (company) => `Razgovor iz posljednjih 30 dana u ovom pregledniku se briše. Ono što tvrtka ${company} čuva prema svojim uvjetima ostaje.`,
+    confirmNote: (company) => `Razgovor iz posljednjih ${KEPT_DAYS_HR} u ovom pregledniku se briše. Ono što tvrtka ${company} čuva prema svojim uvjetima ostaje.`,
     cancel: 'Odustani',
-    kept: 'Svaka poruka vaših razgovora ostaje u ovom pregledniku 30 dana.',
+    kept: `Svaka poruka vaših razgovora ostaje u ovom pregledniku ${KEPT_DAYS_HR}.`,
   },
   usage: {
     about: (cost) => `oko ${cost}`,

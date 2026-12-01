@@ -9,7 +9,11 @@ import ListRow from '../../ui/ListRow.vue'
 import type { EarlierSession } from '../application/earlierSessions'
 import { words } from './words'
 
-const props = defineProps<{ sessions: readonly EarlierSession[] }>()
+const props = defineProps<{
+  sessions: readonly EarlierSession[]
+  /** Whether the chat behind the list has lines, which the browser keeps beside these. */
+  chatNowKept: boolean
+}>()
 const emit = defineEmits<{ pick: [session: string] }>()
 
 const days = computed(() => {
@@ -29,7 +33,7 @@ const days = computed(() => {
   <div class="flex flex-col gap-3" data-testid="chat-earlier">
     <div class="flex flex-col gap-1">
       <h2 class="type-label">{{ words.chat.earlier }}</h2>
-      <p class="type-aside">{{ words.chat.earlierNote }}</p>
+      <p class="type-aside">{{ words.chat.earlierNote(chatNowKept) }}</p>
     </div>
     <section v-for="day in days" :key="day.label" class="flex flex-col gap-1">
       <h3 class="type-caption">{{ day.label }}</h3>
