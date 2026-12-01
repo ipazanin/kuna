@@ -70,6 +70,7 @@ import { inputOfDraft } from '../../../shared/recipes/domain/draftInput'
 import type { SpendingRule } from '../workbook/domain/spendingRule'
 import type { Shortcut, ShortcutPart } from '../workbook/domain/shortcut'
 import type { Transaction } from '../workbook/domain/transaction'
+import { outsideServicesKind } from '../../../shared/app/outsideServices'
 import { readableKind } from '../../../shared/app/assistantReader'
 import type { AppReader, ReceiptPayments, ReportFigure } from '../../../shared/app/assistantReader'
 import type { FieldDocs } from '../../../shared/privacy/domain/exposure'
@@ -85,6 +86,7 @@ import { nearestBasisPoints, pointsOfShare } from '../../../shared/money/percent
 import type { RateBook } from '../../../shared/money/rateBook'
 import type { RecordId } from '../../../shared/storage/domain/recordId'
 import type { RecordKind } from '../../../shared/storage/domain/recordKind'
+import { bankSyncServices } from './spendingServices'
 import { words } from './words'
 
 /** What the reader reads from, which `app.ts` hands in over the app's own store, so this folder holds no store. */
@@ -100,6 +102,8 @@ export interface SpendingReading {
   linkTargets(app: string): AppTargets<LinkTarget>
   /** Which kind of app the app a link names is: Loans, or a company app whose payments may be an employee's pay. */
   linkSource(app: string): TargetSource
+  /** Whether this browser keeps the private key of the Enable Banking application the bank sync uses. */
+  bankKeyKept(applicationId: string): boolean
 }
 
 /** The payments a receipt may be, as Entries, Add a receipt finds them, on the QR code's date and total when the photo holds one. */
@@ -891,6 +895,7 @@ export function spendingReader(reading: SpendingReading): AppReader {
         rows: () => rows((book) => [{ id: BANK_SYNC_LINES.name, bankLinkOffered: bankLinkOffered('bank', null, book.settings) }]),
         currencyOf: () => EURO,
       }),
+      outsideServicesKind(() => rows((book) => bankSyncServices(book, reading.bankKeyKept(book.settings.bankSyncApplication), today()))),
     ],
     reports: [
       { id: 'month', title: words.reports.month.title, about: words.reports.month.about, period: 'month', figures: report(monthReport) },

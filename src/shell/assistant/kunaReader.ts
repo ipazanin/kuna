@@ -1,10 +1,16 @@
+import { keyKept } from '../../shared/ai/application/modelAccess'
+import { modelOf, webSearchOn } from '../../shared/ai/application/assistSettings'
+import { providerInUse } from '../../shared/ai/presentation/aiProvider'
 import type { AppReader, ReportFigure } from '../../shared/app/assistantReader'
+import { outsideServicesKind } from '../../shared/app/outsideServices'
+import { loadAccountEmail, loadGrantedScopes, loadNeededScopes, loadSilentRefusal } from '../../shared/google/googleSession'
 import { netWorthSides } from '../../shared/app/netWorthSides'
 import { personalNet } from '../../shared/app/personalNet'
 import { parseCivilDate, today } from '../../shared/calendar/civilDate'
 import { currencyCodeOf, EURO } from '../../shared/money/currencyCode'
 import type { Money } from '../../shared/money/money'
 import { countedHubApps } from '../netWorth/hubApps'
+import { aiCompanyService, googleService } from './kunaServices'
 import { words } from './words'
 
 /**
@@ -39,11 +45,19 @@ function netWorthFigures(period: string | null): readonly ReportFigure[] {
   ]
 }
 
-/** What the chat can read of Kuna itself: no records, and Net worth over the apps that add up. */
+/** What the chat can read of Kuna itself: the outside services it holds a key or a sign-in for, and Net worth over the apps that add up. */
 export function kunaReader(): AppReader {
   return {
     status: () => (personalNet(countedHubApps().map((entry) => entry.read())).sum.state === 'opening' ? 'opening' : 'open'),
-    kinds: [],
+    kinds: [
+      outsideServicesKind(() => {
+        const preset = providerInUse()
+        return [
+          googleService({ signedIn: loadAccountEmail() !== null, granted: loadGrantedScopes() ?? [], needed: loadNeededScopes() ?? [], silentRefusal: loadSilentRefusal() !== null }),
+          aiCompanyService({ preset, keyKept: preset !== null && keyKept(preset.id), model: preset === null ? '' : modelOf(preset.id).name, webSearch: preset !== null && webSearchOn(preset.id) }),
+        ]
+      }),
+    ],
     reports: [{ id: 'net_worth', title: words.reports.netWorth.title, about: words.reports.netWorth.about, period: 'day', figures: netWorthFigures }],
   }
 }

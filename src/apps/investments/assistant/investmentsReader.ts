@@ -6,6 +6,7 @@ import type { WorkbookRows } from '../imports/domain/importDryRun'
 import { askedColumns } from '../imports/presentation/askedColumns'
 import { waitingRows } from '../mail/domain/waitingRows'
 import type { WaitingRow } from '../mail/domain/waitingRows'
+import type { PricesFile } from '../prices/domain/pricesFile'
 import type { PortfolioSources } from '../holdings/domain/holding'
 import { portfolioFigures } from '../holdings/domain/portfolioFigures'
 import type { LastDay } from '../holdings/domain/portfolioFigures'
@@ -47,6 +48,7 @@ import type { Split } from '../workbook/domain/split'
 import type { Target } from '../workbook/domain/target'
 import type { Trade } from '../workbook/domain/trade'
 import type { Transfer } from '../workbook/domain/transfer'
+import { outsideServicesKind } from '../../../shared/app/outsideServices'
 import { readableKind } from '../../../shared/app/assistantReader'
 import type { AppReader, ReportFigure } from '../../../shared/app/assistantReader'
 import { parseCivilDate, yearOf } from '../../../shared/calendar/civilDate'
@@ -62,6 +64,8 @@ import type { Percent, Share } from '../../../shared/money/percent'
 import type { FieldDocs } from '../../../shared/privacy/domain/exposure'
 import type { SettingRow } from '../../../shared/storage/domain/settingRows'
 import type { RecordKind } from '../../../shared/storage/domain/recordKind'
+import { mailReaderServices, priceVendorServices } from './investmentsServices'
+import type { MailReaderStanding, VendorStanding } from './investmentsServices'
 import { words } from './words'
 
 /** What the reader reads from, which `app.ts` hands in over the app's own store and prices, so this folder holds no store. */
@@ -74,6 +78,12 @@ export interface InvestmentsReading {
   taxShown(): boolean
   /** The rows of IBKR's report the last sync read from mail, or null before one did. */
   mailReport(): WorkbookRows | null
+  /** The price vendors with what this browser holds for each, never a key. */
+  vendors(): readonly VendorStanding[]
+  /** The prices file as this browser last read or wrote it, or null before one. */
+  prices(): PricesFile | null
+  /** The IBKR mail reader, or null while the books hold none. */
+  mailReader(): MailReaderStanding | null
 }
 
 /** A place in Porezna's surtax table for 2023, which the chat looks up by name before it proposes the 2023 city. */
@@ -584,6 +594,7 @@ export function investmentsReader(reading: InvestmentsReading): AppReader {
         rows: () => rows((book) => waitingRows(reading.mailReport(), book).map(readWaitingRow)),
         currencyOf: euro,
       }),
+      outsideServicesKind(() => [...priceVendorServices(reading.vendors(), reading.prices()), ...mailReaderServices(reading.mailReader())]),
     ],
     reports: [
       { id: 'portfolio', title: words.reports.portfolio.title, about: words.reports.portfolio.about, period: 'day', figures: report(portfolioReport) },

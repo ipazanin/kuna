@@ -32,6 +32,8 @@ import { resumeFileLookup } from '../../shared/storage/presentation/resumeFileLo
 import { words as fileWords } from './workbook/presentation/words'
 import { pageRequestCounts, startPrices, usePrices } from './prices/presentation/usePrices'
 import type { InvestmentsPorts } from './assistant/operations/investmentsOperations'
+import { PRICE_VENDORS } from './prices/infrastructure/vendors/priceVendors'
+import { storedSecret } from '../../shared/secrets/infrastructure/browserSecrets'
 
 const OVERVIEW: AppScreen = { path: INVESTMENTS_OVERVIEW_ROUTE, title: overviewWords.title, icon: 'i-lucide-layout-dashboard', component: () => import('./overview/presentation/OverviewScreen.vue') }
 const HOLDINGS: AppScreen = { path: HOLDINGS_ROUTE, title: holdingsWords.title, icon: 'i-lucide-layers', component: () => import('./holdings/presentation/HoldingsScreen.vue') }
@@ -99,7 +101,7 @@ export const investmentsApp: AppContribution = {
     const [{ browserFileOf }, { newInvestmentsFileContents }] = await Promise.all([import('../../shared/app/browserFileCards'), import('./workbook/presentation/investmentsFile')])
     const file = browserFileOf(store, { id: 'investments', name: words.name }, () => ({ contents: newInvestmentsFileContents(store), title: LOCAL_INVESTMENTS_TITLE }))
     const prices = usePrices()
-    const { reading } = useMailReports()
+    const { reading, reader: mailReader, state: mailState } = useMailReports()
     const ports: InvestmentsPorts = {
       rates: () => sources.value?.rates ?? null,
       fetchAddedPrices: () => fetchAddedInBackground(prices),
@@ -117,6 +119,17 @@ export const investmentsApp: AppContribution = {
         sources: () => sources.value,
         taxShown: () => taxShown.value,
         mailReport: () => reading.value,
+        vendors: () =>
+          PRICE_VENDORS.map((vendor) => ({
+            id: vendor.id,
+            name: vendor.name,
+            needsKey: vendor.needsKey,
+            perDay: vendor.limits.perDay,
+            keyKept: storedSecret(vendor.id) !== null,
+            requestsToday: pageRequestCounts.today(vendor.id),
+          })),
+        prices: () => prices.state.copy?.file ?? null,
+        mailReader: () => (mailReader.value === null ? null : { on: mailReader.value.on, readAt: mailState.readAt, stopped: mailState.stopped !== null }),
       },
       { proposer: investmentsProposer(store, ports, file), acceptance: investmentsAcceptance(store, ports, file) },
     )

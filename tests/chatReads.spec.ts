@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { spendingFigures } from '../src/apps/spending/analytics/domain/spendingFigures'
 import { BANK_ACCOUNT_LINES } from '../src/apps/spending/bankSync/domain/bankAccountSetup'
+import { OUTSIDE_SERVICES } from '../src/shared/app/outsideServices'
 import { BANK_SYNC_LINES, PAYEE_LINES, UNREAD_KINDS, spendingReader } from '../src/apps/spending/assistant/spendingReader'
 import * as spendingKinds from '../src/apps/spending/workbook/domain/spendingKinds'
 import { wholeItemOf } from '../src/apps/spending/workbook/domain/rowItems'
@@ -328,7 +329,7 @@ describe('the figures of a read', () => {
 describe('what Spending lets the chat read', () => {
   it('names every kind it stores, as read or as kept out, reads payees as the Payees tab lists them, and reads the bank set-up list and the bank sync line beside them', () => {
     const reader = spendingReader(CHAT_READING)
-    const lines = [BANK_ACCOUNT_LINES.name, BANK_SYNC_LINES.name]
+    const lines = [BANK_ACCOUNT_LINES.name, BANK_SYNC_LINES.name, OUTSIDE_SERVICES.name]
     const stored = reader.kinds.map((kind) => kind.name).filter((name) => !lines.includes(name))
     expect(reader.kinds.map((kind) => kind.name)).toEqual(expect.arrayContaining([...lines, PAYEE_LINES.name]))
     expect([...stored, ...UNREAD_KINDS].sort()).toEqual(

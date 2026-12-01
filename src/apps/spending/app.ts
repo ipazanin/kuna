@@ -163,6 +163,8 @@ export const spendingApp: AppContribution = {
       { modelOf },
       { heldBankSetup },
       { forgetLastAccount, lastAccountId, rememberLastAccount, startingAccount },
+      { BANK_SECRETS },
+      { keyOf },
     ] = await Promise.all([
       import('./assistant/spendingAssistant'),
       import('./assistant/operations/spendingOperations'),
@@ -171,6 +173,8 @@ export const spendingApp: AppContribution = {
       import('../../shared/ai/application/assistSettings'),
       import('./bankSync/presentation/useBankSync'),
       import('./entries/infrastructure/lastAccount'),
+      import('../../shared/bank-sync/application/pageBankSync'),
+      import('../../shared/bank-sync/application/bankSecrets'),
     ])
     const store = useSpendingBooks()
     const [{ browserFileOf }, { newSpendingFileContents, LOCAL_SPENDING_TITLE }] = await Promise.all([import('../../shared/app/browserFileCards'), import('./workbook/presentation/spendingFile')])
@@ -205,6 +209,7 @@ export const spendingApp: AppContribution = {
         qrTextOn,
         linkTargets: targetsOf,
         linkSource: sourceOf,
+        bankKeyKept: (applicationId) => keyOf(BANK_SECRETS, applicationId) !== null,
       },
       { proposer: spendingProposer(store, ports, file), acceptance: spendingAcceptance(store, ports, file) },
     )

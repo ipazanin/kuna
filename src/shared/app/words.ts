@@ -31,6 +31,8 @@ export const en = {
     handed: (days: string, before: string, after: string) => `${days}: “${before}” gives way to “${after}”.`,
     given: (days: string, after: string) => `${days}: “${after}” brings its rows.`,
   },
+  outsideServices:
+    "The outside services the app uses, each with whether Kuna holds a key for it here and how it stands: a price vendor, a bank link, the Google sign-in, the mail reader or the AI company. A key, a token or a session never leaves. Only whether it is there does. Nothing here says a key was tested and works, as a Test's answer is not kept.",
 }
 
 export const hr: Translation<typeof en> = {
@@ -58,6 +60,8 @@ export const hr: Translation<typeof en> = {
     handed: (days, before, after) => `${capitalised(days)} izvor „${before}” ustupa mjesto izvoru „${after}”.`,
     given: (days, after) => `${capitalised(days)} dane puni izvor „${after}”.`,
   },
+  outsideServices:
+    'Vanjske usluge koje aplikacija koristi, svaka s time drži li Kuna ključ za nju ovdje i kako stoji: dobavljač cijena, veza s bankom, prijava u Google, čitanje pošte ili AI tvrtka. Ključ, token ili sesija nikad ne odlaze. Odlazi samo je li ih ima. Ništa ovdje ne kaže da je ključ provjeren i da radi jer se odgovor testa ne čuva.',
 }
 
 /** The maker's name and contact read the same in both languages. */

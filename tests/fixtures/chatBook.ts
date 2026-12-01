@@ -119,4 +119,5 @@ export const CHAT_READING: SpendingReading = {
   qrTextOn: async () => null,
   linkTargets: () => null,
   linkSource: () => 'loans',
+  bankKeyKept: () => false,
 }

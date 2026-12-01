@@ -16,6 +16,7 @@ import { findRecords } from '../src/shared/ai/application/chatReads'
 import type { ChatReads, FindRecordsInput } from '../src/shared/ai/application/chatReads'
 import { chatRefs } from '../src/shared/ai/domain/chatRefs'
 import type { ReportFigure } from '../src/shared/app/assistantReader'
+import { OUTSIDE_SERVICES } from '../src/shared/app/outsideServices'
 import { decimalOfText } from '../src/shared/money/decimal'
 import { newPseudonyms } from '../src/shared/privacy/domain/pseudonyms'
 import type { WorkbookRows } from '../src/apps/investments/imports/domain/importDryRun'
@@ -27,7 +28,16 @@ import { civil } from './fixtures/ledger'
 const SOURCES: PortfolioSources = { book: workedPortfolio(), prices: WORKED_PRICES, rates: WORKED_RATES, today: civil('2026-10-29') }
 
 function readingOf(taxShown: boolean, sources: PortfolioSources | null = SOURCES, mailReport: WorkbookRows | null = null): InvestmentsReading {
-  return { status: () => 'open', book: () => sources?.book ?? null, sources: () => sources, taxShown: () => taxShown, mailReport: () => mailReport }
+  return {
+    status: () => 'open',
+    book: () => sources?.book ?? null,
+    sources: () => sources,
+    taxShown: () => taxShown,
+    mailReport: () => mailReport,
+    vendors: () => [],
+    prices: () => null,
+    mailReader: () => null,
+  }
 }
 
 /** The kind that reads Porezna's 2023 table, which needs no books. */
@@ -46,9 +56,9 @@ function centsOf(entry: ReportFigure | undefined): number | null {
 describe('the Investments reader', () => {
   const reader = investmentsReader(readingOf(true))
 
-  it('reads every kind but the mail reader, which holds a mailbox’s senders, Porezna’s 2023 surtax table and the waiting rows of the mailed report', () => {
+  it('reads every kind but the mail reader, which holds a mailbox’s senders, Porezna’s 2023 surtax table, the waiting rows of the mailed report and the outside services', () => {
     const kinds = Object.values(investmentKinds).map((kind) => kind.name)
-    expect(reader.kinds.map((kind) => kind.name).sort()).toEqual([...kinds.filter((name) => name !== MAIL_READER_RECORDS.name), SURTAX_TABLE, WAITING_ROWS].sort())
+    expect(reader.kinds.map((kind) => kind.name).sort()).toEqual([...kinds.filter((name) => name !== MAIL_READER_RECORDS.name), SURTAX_TABLE, WAITING_ROWS, OUTSIDE_SERVICES.name].sort())
   })
 
   it('numbers the rows of the last mailed report that wait, with their section and columns, and says which an add can book', () => {
