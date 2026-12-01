@@ -56,6 +56,7 @@ import {
   toast,
   toastMatching,
 } from './flowHelpers.mjs'
+import { onSampleDay } from './pageClock.mjs'
 
 const SHELL_WORDS = { en: shellEnglish, hr: shellCroatian }
 const APP_WORDS = { en: appEnglish, hr: appCroatian }
@@ -915,6 +916,7 @@ export async function setUpInOtherTabFlow(page, { shoot, inspect }) {
   })
   await page.waitForSelector(card('set-up'), { visible: true, timeout: 10_000 })
   const otherTab = await page.browserContext().newPage()
+  await onSampleDay(otherTab)
   try {
     await otherTab.goto(page.url().replace(/#.*$/, '#/assets'), { waitUntil: 'networkidle0' })
     await firstRunAt(otherTab, ASSETS, 'home')
@@ -1519,12 +1521,7 @@ export async function assistKeyFlow(page, { press, shoot, inspect }) {
     await searchingField.evaluate((element) => element.select())
     await searchingField.type('made-up/model:online')
     await page.keyboard.press('Escape')
-    await elementSays(
-      page,
-      OPENROUTER_ROW,
-      ['This model id turns on web search, which Kuna keeps off, so runs stay on the default model.'],
-      'a model id that turns on web search is not refused on the card',
-    )
+    await elementSays(page, OPENROUTER_ROW, [words.card.searchesWeb], 'a model id that turns on web search is not refused on the card')
     await inspect?.('a model id that turns on web search refused')
     await searchingField.evaluate((element) => element.blur())
     await page
