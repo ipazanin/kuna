@@ -217,6 +217,28 @@ describe('the catalogue', () => {
     expect(catalogue.system).toContain('one question at a time, at most three before the first card')
   })
 
+  it('tells the model to propose a clear request at once, and to ask with the ways explained before any card when a request is unclear or has several', () => {
+    const proposing = catalogue.system.split('# Proposing changes\n')[1]!.split('\n# ')[0]!
+    expect(proposing).toContain('- Propose at once when the message says what to change and Kuna has one way to do it.')
+    expect(proposing).toContain('Ask before any card when it is unclear what the person means, or when Kuna has more than one way that ends differently')
+    expect(proposing).toContain('never ask what the books or the files answer')
+    expect(proposing).toContain('list each way as an item that starts with a short bold name and says in one sentence what it leads to, then ask which in one question')
+    expect(proposing).toContain('Propose the card once they pick.')
+  })
+
+  it('names as ways to ask about only what operations of the apps do', () => {
+    const operationsOf = (app: string): readonly string[] => APPS.find((candidate) => candidate.id === app)!.assistant.proposer!.operations.map((operation) => operation.name)
+    expect(catalogue.system).toContain('such as filing one row or adding a rule for every row of its payee, or money given to a friend kept as spending, a shared cost or a loan.')
+    expect(operationsOf('spending')).toEqual(expect.arrayContaining(['change-entry', 'add-rule', 'add-entry', 'add-shared-cost']))
+    expect(operationsOf('loans')).toContain('add-informal-loan')
+  })
+
+  it("tells the model on each app's list of changes to ask which before any card when several could do what the person asks", () => {
+    for (const app of [KUNA, ...APPS]) {
+      expect(catalogue.pages.get(`${app.id}/op`), app.id).toContain('When more than one line here could do what the person asks and they end differently, explain each and ask which before any card.')
+    }
+  })
+
   it('keeps its instructions under their budget of 9,000 tokens at three characters each, with every app main.ts installs and every Company pack', () => {
     const installed = [...readFileSync(join(ROOT, 'src/main.ts'), 'utf8').matchAll(/installApp\((\w+)App\)/g)].map((match) => match[1])
     expect(APPS.map((app) => app.id)).toEqual(installed)

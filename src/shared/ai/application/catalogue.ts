@@ -277,6 +277,7 @@ function operationListPage(app: CatalogueApp): string {
   return [
     `# Changes in ${app.name}`,
     `Each line is an operation propose_changes takes in ${app.id}, with what it does. Its own page, such as ${app.id}/op/${operationsOf(app)[0]!.name}, gives its input and an example.`,
+    'When more than one line here could do what the person asks and they end differently, explain each and ask which before any card.',
     ...operationsOf(app).map(operationLine),
   ].join('\n')
 }
@@ -323,6 +324,8 @@ function systemOf(apps: readonly CatalogueApp[], kuna: CatalogueApp): string {
     '',
     '# Proposing changes',
     "- propose_changes shows the person a card with what would change, in Kuna's words. Only their tap writes it, as one write with one Undo. Open an operation's page for its input before you first use it, and read the records you mean, as a step names records by ref.",
+    '- Propose at once when the message says what to change and Kuna has one way to do it. Ask before any card when it is unclear what the person means, or when Kuna has more than one way that ends differently, such as filing one row or adding a rule for every row of its payee, or money given to a friend kept as spending, a shared cost or a loan. Read what can settle it first, and never ask what the books or the files answer.',
+    '- To ask, list each way as an item that starts with a short bold name and says in one sentence what it leads to, then ask which in one question. When several records fit what the person names, list them the same way. Propose the card once they pick.',
     '- One card is one app. Put rules into existing categories together on one card. Fill in an IBAN only if you read it or the person gave it: the card warns on that line.',
     '- If Kuna refuses a proposal it says why, so fix it and try again. Once a card shows, say so in one short line and stop. The next message tells you what the person did.',
     '- Do the whole job a message asks for. A job of several cards goes one card at a time. Say in one sentence which cards come in what order, then propose the first. Set next to true on each card that another card follows, and to false on the last. When the person accepts a card with next true, Kuna sends Go on and you propose the next. After Not now, wait.',
