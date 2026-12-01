@@ -1,6 +1,7 @@
 import type { PortfolioSources } from '../../holdings/domain/holding'
 import { seriesSplits } from '../../holdings/domain/seriesSplits'
 import { closeIsLate } from '../../prices/domain/priceBook'
+import { tradingDaysOf } from '../../prices/domain/tradingDays'
 import type { Close } from '../../prices/domain/priceBook'
 import type { SplitNote } from '../../prices/domain/pricesFile'
 import type { Instrument } from '../../workbook/domain/instrument'
@@ -28,7 +29,7 @@ export function benchmarkChanges(instruments: readonly Instrument[], chosen: Rec
 
 /**
  * Where the benchmark's closes stand today: none chosen, chosen with no close in the prices file yet, or priced at its
- * latest close, which is late after three weekdays as any fetched close is.
+ * latest close, which is late after three trading days as any fetched close is.
  */
 export type BenchmarkState =
   | { readonly kind: 'none' }
@@ -41,7 +42,7 @@ export function benchmarkState(sources: PortfolioSources): BenchmarkState {
     return { kind: 'none' }
   }
   const close = sources.prices.closeOnOrBefore(instrument, sources.today)
-  return close === null ? { kind: 'no-closes', instrument } : { kind: 'priced', instrument, close, late: closeIsLate(close, sources.today) }
+  return close === null ? { kind: 'no-closes', instrument } : { kind: 'priced', instrument, close, late: closeIsLate(close, sources.today, tradingDaysOf(instrument)) }
 }
 
 /** The instrument the figures compare with, and the splits its closes are counted after. */

@@ -1,7 +1,7 @@
 import type { VendorAnswer, VendorFetch } from '../../application/priceVendor'
 import { FAKE_SERIES, fakeClose, isWeekday } from './fakePrices'
 import { MARKET_SUFFIXES, alphaVantageSymbol } from '../../domain/marketSuffixes'
-import { addDays, parseCivilDate } from '../../../../../shared/calendar/civilDate'
+import { addDays, daysBetween, parseCivilDate } from '../../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../../shared/calendar/civilDate'
 import { fakeEcbFetch } from '../../../../../shared/rates/infrastructure/fake/fakeEcbRates'
 
@@ -214,6 +214,32 @@ function alphaVantage(query: URLSearchParams, today: CivilDate): VendorAnswer {
   return json(200, { 'Meta Data': { '2. Symbol': symbol }, 'Monthly Time Series': rows(monthEnds) })
 }
 
+/** The fake Coinbase's daily candles of any euro pair, newest first: the 350 days to today without a range, else the days asked for, at most 300. */
+function coinbase(url: string, query: URLSearchParams, today: CivilDate): VendorAnswer {
+  const pair = decodeURIComponent(/\/products\/([^/]+)\/candles/.exec(url)?.[1] ?? '')
+  if (!pair.endsWith('-EUR')) {
+    return json(404, { message: 'NotFound' })
+  }
+  const start = query.get('start')?.slice(0, 10) ?? null
+  const end = query.get('end')?.slice(0, 10) ?? null
+  const from = parseCivilDate(start ?? addDays(today, -349))!
+  const through = end === null || end > today ? today : parseCivilDate(end)!
+  if (start !== null && daysBetween(from, through) >= 300) {
+    return json(400, { message: 'granularity too small for the requested time range. Count of aggregations requested exceeds 300' })
+  }
+  const days: CivilDate[] = []
+  for (let day = from > EARLIEST ? from : parseCivilDate(EARLIEST)!; day <= through; day = addDays(day, 1)) {
+    days.unshift(day)
+  }
+  return json(
+    200,
+    days.map((day) => {
+      const close = Number(madeUpClose(pair, day, 50_000))
+      return [Date.parse(`${day}T00:00:00Z`) / 1000, close - 500, close + 500, close, close, 12.5]
+    }),
+  )
+}
+
 /** The made-up companies the fake Finnhub has profiles of, by ISIN or symbol, its test symbol among them, as profile2 answers them. */
 const FAKE_PROFILES: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   XX000000ABC1: {
@@ -271,6 +297,9 @@ async function fakeVendorAnswer(url: string, today: CivilDate): Promise<VendorAn
   }
   if (url.startsWith('https://www.alphavantage.co/query?')) {
     return alphaVantage(query, today)
+  }
+  if (url.startsWith('https://api.exchange.coinbase.com/products/')) {
+    return coinbase(url, query, today)
   }
   if (url.startsWith('https://data-api.ecb.europa.eu/service/data/EXR/D.')) {
     return fakeEcbFetch(() => today)(url)

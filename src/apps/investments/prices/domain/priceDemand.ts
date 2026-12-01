@@ -1,4 +1,6 @@
 import { seriesKey } from './pricesFile'
+import { tradingDaysOf } from './tradingDays'
+import type { TradingDays } from './tradingDays'
 import type { InvestmentBook } from '../../workbook/domain/investmentBook'
 import type { PriceSource } from '../../workbook/domain/instrument'
 import { EURO } from '../../../../shared/money/currencyCode'
@@ -14,6 +16,8 @@ export interface ListingDemand {
   readonly currency: string
   /** The earliest first transaction of its instruments, or the first deposit for one with none and for the benchmark, which Performance compares from it. */
   readonly start: string
+  /** Every day once any of its instruments is a coin, so a fetch on a Sunday brings Saturday's close. */
+  readonly tradingDays: TradingDays
 }
 
 /** What the prices file needs for the Investments records. */
@@ -64,10 +68,13 @@ export function priceDemand(book: InvestmentBook, today: string, wanted: RatesWa
     ])
     const key = seriesKey(instrument.prices, instrument.sourceSymbol)
     const start = firstTransaction === null || (instrument.benchmark && firstDeposit < firstTransaction) ? firstDeposit : firstTransaction
+    const tradingDays = tradingDaysOf(instrument)
     const known = listings.get(key)
     listings.set(
       key,
-      known === undefined ? { key, source: instrument.prices, symbol: instrument.sourceSymbol, currency: instrument.currency, start } : { ...known, start: start < known.start ? start : known.start },
+      known === undefined
+        ? { key, source: instrument.prices, symbol: instrument.sourceSymbol, currency: instrument.currency, start, tradingDays }
+        : { ...known, start: start < known.start ? start : known.start, tradingDays: known.tradingDays === 'every-day' ? known.tradingDays : tradingDays },
     )
   }
 

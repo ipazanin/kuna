@@ -93,6 +93,7 @@ const PERCENT_PLACES = 4
 const VENDOR_NAMES: Readonly<Record<PriceSource, string>> = {
   twelvedata: vendorWords.twelveData.name,
   alphavantage: vendorWords.alphaVantage.name,
+  coinbase: vendorWords.coinbase.name,
   manual: holdingsWords.instrumentDialog.manual,
 }
 

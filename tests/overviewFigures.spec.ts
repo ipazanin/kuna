@@ -174,6 +174,15 @@ describe('the held instruments whose price is missing, stale or refused', () => 
     expect(gapsOf(rows, answered('2026-10-21')).map((gap) => gap.reason)).toEqual(['not-asked'])
   })
 
+  it("counts a coin's days to its vendor's answer every day, weekends included, and a share's on weekdays", () => {
+    const coin = instrument('coin', { type: 'crypto', class: 'crypto', prices: 'coinbase', sourceSymbol: 'COIN-EUR' })
+    const answered = (key: string): GapsFile => ({ series: { [key]: { currency: 'EUR', from: '2025-05-05', checked: '2026-10-27', closes: [['2026-10-23', '10.5']] } }, failures: [] })
+    const rows: CloseRow[] = [['2026-10-23', '10.5']]
+    // Friday's close was late for the coin on Tuesday 27 Oct, once Saturday, Sunday and Monday had passed, and for the share only on Thursday.
+    expect(gapsOf(rows, answered('coinbase:COIN-EUR'), coin, workedWith(coin, '20', '10')).map((gap) => [gap.state, gap.reason])).toEqual([['stale', 'no-newer-close']])
+    expect(gapsOf(rows, answered(KEY)).map((gap) => [gap.state, gap.reason])).toEqual([['stale', 'not-asked']])
+  })
+
   it('lists a current close as refused only when the failure waits for the person', () => {
     const rows: CloseRow[] = [['2026-10-28', '10.5']]
     const failed = (reason: 'unknown-symbol' | 'limit'): GapsFile => ({ series: {}, failures: [{ series: KEY, day: '2026-10-29', reason }] })

@@ -1,5 +1,6 @@
 import type { PortfolioFigures } from './portfolioFigures'
 import { closeIsLate } from '../../prices/domain/priceBook'
+import { tradingDaysOf } from '../../prices/domain/tradingDays'
 import type { Close, PriceBook } from '../../prices/domain/priceBook'
 import { needsThePerson, seriesKey } from '../../prices/domain/pricesFile'
 import type { FailureReason, PricesFile } from '../../prices/domain/pricesFile'
@@ -40,7 +41,7 @@ function staleReason(instrument: Instrument, close: Close, file: GapsFile, failu
   }
   const checked = file.series[seriesKey(instrument.prices, instrument.sourceSymbol)]?.checked ?? null
   const answered = checked === null ? null : parseCivilDate(checked)
-  return answered !== null && closeIsLate(close, answered) ? 'no-newer-close' : 'not-asked'
+  return answered !== null && closeIsLate(close, answered, tradingDaysOf(instrument)) ? 'no-newer-close' : 'not-asked'
 }
 
 function missingReason(instrument: Instrument, prices: PriceBook, failure: FailureReason | null): PriceGapReason {

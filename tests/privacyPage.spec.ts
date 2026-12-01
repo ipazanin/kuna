@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 
 import { describe, expect, it } from 'vitest'
 
+import { PRICE_VENDORS } from '../src/apps/investments/prices/infrastructure/vendors/priceVendors'
 import { GOOGLE_SCOPES, scopeRequest } from '../src/shared/google/googleScopes'
 
 const page = readFileSync(fileURLToPath(new URL('../public/privacy.html', import.meta.url)), 'utf8')
@@ -83,5 +84,16 @@ describe('the privacy page', () => {
     expect(text).toContain(`unpacks past ${MOST_INFLATED_BYTES / 1024 / 1024} MB`)
     expect(text).toContain(`up to ${MOST_PAGES_A_READ} pages a read`)
     expect(text).toContain(`up to ${['', 'one', 'two', 'three', 'four'][MOST_WAITING]} files`)
+  })
+
+  it('names every vendor the page asks for closes or rates, and which of them need no key', () => {
+    const paragraph = section('Where your data goes').replace(/\s+/g, ' ')
+    for (const vendor of PRICE_VENDORS.filter((candidate) => candidate.prices !== 'facts')) {
+      expect(paragraph).toContain(vendor.name)
+    }
+    const needNone = paragraph.split('. ').find((sentence) => sentence.endsWith('need none')) ?? ''
+    for (const vendor of PRICE_VENDORS.filter((candidate) => candidate.prices !== 'facts' && !candidate.needsKey)) {
+      expect(needNone).toContain(vendor.name)
+    }
   })
 })

@@ -4,6 +4,7 @@ import type { HoldingFigures } from '../src/apps/investments/holdings/domain/hol
 import { portfolioFigures } from '../src/apps/investments/holdings/domain/portfolioFigures'
 import type { PortfolioFigures } from '../src/apps/investments/holdings/domain/portfolioFigures'
 import { closeIsLate } from '../src/apps/investments/prices/domain/priceBook'
+import { tradingDaysOf } from '../src/apps/investments/prices/domain/tradingDays'
 import { seriesKey } from '../src/apps/investments/prices/domain/pricesFile'
 import { quotedPriceBook } from '../src/apps/investments/prices/domain/todaysQuotes'
 import type { TodaysQuote } from '../src/apps/investments/prices/domain/todaysQuotes'
@@ -310,14 +311,29 @@ describe('closeIsLate', () => {
   const friday = civil('2026-10-30')
 
   it('lets a fetched close lag up to two weekdays, so an exchange holiday is no alarm', () => {
-    expect(closeIsLate({ date: civil('2026-10-29'), price: decimal('1'), byHand: false }, friday)).toBe(false)
-    expect(closeIsLate({ date: civil('2026-10-27'), price: decimal('1'), byHand: false }, friday)).toBe(false)
+    expect(closeIsLate({ date: civil('2026-10-29'), price: decimal('1'), byHand: false }, friday, 'weekdays')).toBe(false)
+    expect(closeIsLate({ date: civil('2026-10-27'), price: decimal('1'), byHand: false }, friday, 'weekdays')).toBe(false)
     // Tuesday, Wednesday and Thursday passed without a close.
-    expect(closeIsLate({ date: civil('2026-10-26'), price: decimal('1'), byHand: false }, friday)).toBe(true)
+    expect(closeIsLate({ date: civil('2026-10-26'), price: decimal('1'), byHand: false }, friday, 'weekdays')).toBe(true)
+  })
+
+  it("counts every day for a coin, so its Saturday close is late on Wednesday where a share's Friday close is late on Thursday", () => {
+    const saturday = { date: civil('2026-10-31'), price: decimal('1'), byHand: false }
+    expect(closeIsLate(saturday, civil('2026-11-03'), 'every-day')).toBe(false)
+    // Sunday, Monday and Tuesday passed without a close.
+    expect(closeIsLate(saturday, civil('2026-11-04'), 'every-day')).toBe(true)
+    expect(closeIsLate({ ...saturday, date: friday }, civil('2026-11-04'), 'weekdays')).toBe(false)
+    expect(closeIsLate({ ...saturday, date: friday }, civil('2026-11-05'), 'weekdays')).toBe(true)
+  })
+
+  it('counts every day for a coin whose price is entered by hand too, and lets it lag 35 days like any hand price', () => {
+    expect(tradingDaysOf(instrument('btc', { type: 'crypto', class: 'crypto', prices: 'manual', sourceSymbol: '' }))).toBe('every-day')
+    expect([tradingDaysOf(instrument('etp', { type: 'fund', class: 'crypto' })), tradingDaysOf(instrument('untyped'))]).toEqual(['weekdays', 'weekdays'])
+    expect(closeIsLate({ date: civil('2026-09-25'), price: decimal('1'), byHand: true }, friday, 'every-day')).toBe(false)
   })
 
   it('lets a price entered by hand lag 35 days', () => {
-    expect(closeIsLate({ date: civil('2026-09-25'), price: decimal('1'), byHand: true }, friday)).toBe(false)
-    expect(closeIsLate({ date: civil('2026-09-24'), price: decimal('1'), byHand: true }, friday)).toBe(true)
+    expect(closeIsLate({ date: civil('2026-09-25'), price: decimal('1'), byHand: true }, friday, 'weekdays')).toBe(false)
+    expect(closeIsLate({ date: civil('2026-09-24'), price: decimal('1'), byHand: true }, friday, 'weekdays')).toBe(true)
   })
 })

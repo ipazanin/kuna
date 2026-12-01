@@ -2812,9 +2812,11 @@ takes the place of the copy of last year's payment nearest its day within 20 day
 The figures read it through `pricesFileBook` and `pricesFileRateBook` in `pricesFileBooks.ts`. A
 holding takes the latest close on or before the day, from its series or from the prices entered by
 hand in the Investments file, and on a day with both the fetched close wins. A fetched close is late
-after three weekdays and a hand price after 35 days. When even the newest fetched close of the
-holdings is late, the prices themselves are behind, as `pricesAge` says: on Friday 30 Oct a newest
-close of Monday 26 Oct is late, and a Friday close stays current until the next Wednesday. The copy
+after three trading days and a hand price after 35 days. Trading days are weekdays, and every day
+for an instrument typed crypto, fetched or priced by hand (`prices/domain/tradingDays.ts`). So a
+share's Friday close stays current until the next Wednesday, and a coin's Saturday close until
+Tuesday. When every fetched close of the holdings is late, the prices themselves are behind, as
+`pricesAge` says: on Friday 30 Oct a newest close of Monday 26 Oct is late. The copy
 of the file lives in this browser in its own Dexie database, `kuna-prices-<Investments file id>`, with
 the prices file's id on Drive and the revision it read. The fake prices file
 (`prices/infrastructure/fake/fakePrices.ts`) comes as `sample`, closes up to the day before,
@@ -2837,6 +2839,7 @@ profiles, fund profiles, dividends or a search. The adapters are in
 | Twelve Data           | US shares and ETFs, daily from the first trade, as they closed (`adjust=none`), and `symbol_search`                                                     | free, from `twelvedata.com/register`          | 8 requests a minute, 800 a day                                                                                        |
 | Finnhub               | no closes: company profiles (`/stock/profile2`, by ISIN, else symbol) and `/search`                                                                     | free, from `finnhub.io/register`              | 60 requests a minute                                                                                                  |
 | Alpha Vantage         | Xetra, Amsterdam and other European listings: the last 100 daily closes, and month ends before them, and `ETF_PROFILE`, `DIVIDENDS` and `SYMBOL_SEARCH` | free, from `alphavantage.co/support/#api-key` | 25 a day. Kuna keeps to 5 a minute and 1.5 seconds between requests, its earlier free limits, against a refused burst |
+| Coinbase Exchange     | coins by their euro pair, such as `BTC-EUR`: daily candles of `/products/{pair}/candles`, up to 300 days a request, paged back to the first trade       | none                                          | 10 requests a second from one address. Kuna keeps 0.1 seconds between requests                                        |
 | European Central Bank | euro reference rates of USD, GBP, CHF and every other currency the records name, from 2015 or the first record                                          | none                                          | none stated                                                                                                           |
 
 Twelve Data's splits are for paid plans, so no vendor reports splits today and they are entered by
@@ -2912,8 +2915,8 @@ a Finnhub key. Each marks the file read eleven minutes before, so the open syncs
 (`PriceFetchPorts` in `pricesPorts.ts`): fetch an address, pause, read a vendor's key, read the
 Investments records, read the prices file and overwrite it. `browserPricePorts.ts` gives the fetch
 through `window.fetch` with no headers of its own and the pause through `setTimeout`, and
-`vendorKeys.ts` keeps the keys in this browser. The CSP's `connect-src` in `index.html` lets the page reach the four
-vendors' hosts. Once a day, the first device that opens Kuna after a new trading day:
+`vendorKeys.ts` keeps the keys in this browser. The CSP's `connect-src` in `index.html` lets the page reach every
+vendor's host. Once a day, the first device that opens Kuna after a new trading day:
 
 1. Reads the prices file from Drive and leaves it as it is when it is no prices file Kuna can read,
    such as one a newer Kuna wrote.

@@ -1,5 +1,7 @@
+import { tradingDaysBetween } from './tradingDays'
+import type { TradingDays } from './tradingDays'
 import type { Instrument } from '../../workbook/domain/instrument'
-import { addDays, daysBetween, weekdaysBetween } from '../../../../shared/calendar/civilDate'
+import { addDays, daysBetween, latestOf } from '../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import type { Decimal } from '../../../../shared/money/decimal'
 
@@ -31,27 +33,37 @@ export interface PriceBook {
   firstClose(instrument: Instrument): Close | null
 }
 
-/** Weekdays a fetched close may lag before it is late, which leaves room for exchange holidays. */
-const LISTED_WEEKDAYS = 3
+/** Trading days a fetched close may lag before it is late, which leaves room for exchange holidays. */
+const LISTED_TRADING_DAYS = 3
 /** Days a price entered by hand may lag before it is late, about one monthly statement. */
 const BY_HAND_DAYS = 35
 
-/** A fetched close is late once three weekdays have passed between it and today, a close entered by hand after 35 days. */
-export function closeIsLate(close: Close, today: CivilDate): boolean {
+/**
+ * A fetched close is late once three of its instrument's trading days have passed between it and today, so a share's
+ * Friday close is late on Thursday and a coin's Saturday close on Wednesday. A close entered by hand is late after 35 days.
+ */
+export function closeIsLate(close: Close, today: CivilDate, days: TradingDays): boolean {
   if (close.byHand) {
     return daysBetween(close.date, today) > BY_HAND_DAYS
   }
-  return weekdaysBetween(addDays(close.date, 1), addDays(today, -1)) >= LISTED_WEEKDAYS
+  return tradingDaysBetween(days, addDays(close.date, 1), addDays(today, -1)) >= LISTED_TRADING_DAYS
 }
 
-/** The newest fetched close among the holdings' closes, and whether even it is late, so the prices themselves are behind. */
+/** The newest fetched close among the holdings' closes, and whether every fetched close is late, so the prices themselves are behind. */
 export interface PricesAge {
   readonly newest: CivilDate
   readonly late: boolean
 }
 
+/** A holding as the age reads it: the close it is valued at, if any, and whether that close is late by its instrument's trading days. */
+export interface ValuedHolding {
+  readonly valuation: { readonly close: Close } | null
+  readonly late: boolean
+}
+
 /** Null when no holding has a fetched close, as when every price is entered by hand. */
-export function pricesAge(closes: readonly Close[], today: CivilDate): PricesAge | null {
-  const newest = closes.filter((close) => !close.byHand).reduce<Close | null>((found, close) => (found === null || close.date > found.date ? close : found), null)
-  return newest === null ? null : { newest: newest.date, late: closeIsLate(newest, today) }
+export function pricesAge(holdings: readonly ValuedHolding[]): PricesAge | null {
+  const fetched = holdings.flatMap((holding) => (holding.valuation === null || holding.valuation.close.byHand ? [] : [{ date: holding.valuation.close.date, late: holding.late }]))
+  const newest = latestOf(fetched.map((close) => close.date))
+  return newest === null ? null : { newest, late: fetched.every((close) => close.late) }
 }

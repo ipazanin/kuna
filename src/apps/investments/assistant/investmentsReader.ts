@@ -267,7 +267,7 @@ function fieldsOf(book: () => InvestmentBook | null) {
     exchange: { exposure: 'plain', meaning: 'The market identifier code of its listing, such as XETR, or null.' },
     currency: { exposure: 'plain', meaning: 'Its quote currency, which its trades, hand prices and dividends are in.' },
     quoted: { exposure: 'plain', meaning: 'How its price reads.', read: (record) => quotingText(record.quoted) },
-    prices: { exposure: 'plain', meaning: 'Where its daily closes come from: twelvedata, alphavantage, or manual for prices typed by hand.' },
+    prices: { exposure: 'plain', meaning: 'Where its daily closes come from: twelvedata, alphavantage, coinbase for a coin by its euro pair such as BTC-EUR, or manual for prices typed by hand.' },
     sourceSymbol: { exposure: 'plain', meaning: 'Its symbol at the price vendor.' },
     benchmark: { exposure: 'plain', meaning: 'Performance compares the portfolio with it.' },
     sector: { exposure: 'plain', meaning: 'A GICS sector typed by hand, or null.' },

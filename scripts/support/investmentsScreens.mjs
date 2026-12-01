@@ -75,10 +75,7 @@ function fakeInvestmentsShows(variant, pricesVariant) {
  * date, in English in full and in Croatian by its first words. Null when it shows none.
  */
 function homeBadge(book, rates, figures, gaps) {
-  const age = pricesAge(
-    figures.holdings.flatMap((holding) => holding.valuation?.close ?? []),
-    INVESTMENTS_DAY,
-  )
+  const age = pricesAge(figures.holdings)
   if (age?.late === true) {
     return { badge: `Prices from ${shortDayLabel(age.newest)}`, badgeCroatian: 'Cijene od' }
   }

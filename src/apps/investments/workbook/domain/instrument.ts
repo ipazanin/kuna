@@ -38,7 +38,7 @@ export const FUND_DISTRIBUTIONS = ['accumulating', 'distributing'] as const
 export type FundDistribution = (typeof FUND_DISTRIBUTIONS)[number]
 
 /** The price vendor its daily closes come from, by its id in the vendor registry. A manual instrument has only the prices entered by hand. */
-export const PRICE_SOURCES = ['twelvedata', 'alphavantage', 'manual'] as const
+export const PRICE_SOURCES = ['twelvedata', 'alphavantage', 'coinbase', 'manual'] as const
 
 export type PriceSource = (typeof PRICE_SOURCES)[number]
 

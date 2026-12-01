@@ -10,7 +10,7 @@ export const en = {
   /** The day's change while a quote of Fetch today counts. */
   today: 'Today',
   lastDay: 'Last day',
-  /** The newest close is three weekdays old or more. */
+  /** Every fetched close is late, as `pricesAge` finds it. */
   pricesFrom: (day: string) => `Prices from ${day}`,
   inoDohBy: (day: string) => `INO-DOH by ${day}`,
   joppdBy: (day: string) => `JOPPD by ${day}`,

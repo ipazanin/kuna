@@ -3,12 +3,14 @@ import type { PriceFetchPorts } from './pricesPorts'
 import type { ClosesVendor, PriceVendor, VendorAnswer, VendorFetch, VendorLimits } from './priceVendor'
 import { priceDemand } from '../domain/priceDemand'
 import type { ComparedListing, PriceDemand, RatesWanted } from '../domain/priceDemand'
+import { tradingDayBefore } from '../domain/tradingDays'
+import type { TradingDays } from '../domain/tradingDays'
 import { investmentLots } from '../../holdings/domain/lots'
 import type { InvestmentBook } from '../../workbook/domain/investmentBook'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import { decodePricesFile, encodePricesFile, seriesKey } from '../domain/pricesFile'
 import type { CloseRow, FailureReason, PriceFailure, PriceSeries, PricesFile, PricesFileRefusal, SplitNote } from '../domain/pricesFile'
-import { addDays, parseCivilDate, weekdaysBetween } from '../../../../shared/calendar/civilDate'
+import { addDays, parseCivilDate } from '../../../../shared/calendar/civilDate'
 import { EURO } from '../../../../shared/money/currencyCode'
 import { DECIMAL_ZERO } from '../../../../shared/money/decimal'
 
@@ -30,6 +32,8 @@ interface WantedSeries {
   readonly end: string
   /** An instrument on it has units held, so the value on the Overview waits for it. */
   readonly held: boolean
+  /** The days it has a close on. The rates and a listing a chart compares with that no instrument names have weekdays. */
+  readonly tradingDays: TradingDays
 }
 
 /** What a fetch changes in the prices file. */
@@ -161,7 +165,7 @@ function listingSpans(book: InvestmentBook, today: string): ListingSpans {
 
 function wantedOf(vendor: ClosesVendor, demand: PriceDemand, spans: ListingSpans, today: string, compared: ComparedListing | null = null): WantedSeries[] {
   if (vendor.prices === 'rates') {
-    return demand.currencies.map((currency) => ({ key: seriesKey(vendor.id, currency), symbol: currency, currency, start: demand.ratesStart, end: today, held: false }))
+    return demand.currencies.map((currency) => ({ key: seriesKey(vendor.id, currency), symbol: currency, currency, start: demand.ratesStart, end: today, held: false, tradingDays: 'weekdays' }))
   }
   const listings = demand.listings
     .filter((listing) => listing.source === vendor.id)
@@ -172,7 +176,10 @@ function wantedOf(vendor: ClosesVendor, demand: PriceDemand, spans: ListingSpans
   const key = seriesKey(compared.source, compared.symbol)
   const named = listings.find((listing) => listing.key === key)
   const start = named === undefined || compared.from < named.start ? compared.from : named.start
-  return [...listings.filter((listing) => listing.key !== key), { key, symbol: compared.symbol, currency: named?.currency ?? compared.currency, start, end: today, held: named?.held ?? false }]
+  return [
+    ...listings.filter((listing) => listing.key !== key),
+    { key, symbol: compared.symbol, currency: named?.currency ?? compared.currency, start, end: today, held: named?.held ?? false, tradingDays: named?.tradingDays ?? 'weekdays' },
+  ]
 }
 
 /** The rates a compared listing's currency needs from its first day, which the records may not name. */
@@ -216,15 +223,6 @@ export function closesVendors(vendors: readonly PriceVendor[]): ClosesVendor[] {
   return vendors.filter((vendor): vendor is ClosesVendor => vendor.prices !== 'facts')
 }
 
-/** The weekday before the day, the latest whose close a fetch on the day takes. */
-function lastTradingDayBefore(day: string): string {
-  let candidate = addDays(parseCivilDate(day)!, -1)
-  while (weekdaysBetween(candidate, candidate) === 0) {
-    candidate = addDays(candidate, -1)
-  }
-  return candidate
-}
-
 /**
  * Whether the file already holds every close a fetch on the day could bring for the series: its history from the
  * start the records need, and a close of its last trading day, or an answer on a later day that had none for it,
@@ -234,7 +232,7 @@ function upToDate(known: PriceSeries | undefined, series: WantedSeries, day: str
   if (known === undefined || known.from > series.start) {
     return false
   }
-  const lastTradingDay = lastTradingDayBefore(day)
+  const lastTradingDay = tradingDayBefore(series.tradingDays, parseCivilDate(day)!)
   const due = series.end < lastTradingDay ? series.end : lastTradingDay
   const lastClose = known.closes[known.closes.length - 1]?.[0] ?? ''
   return lastClose >= due || (known.checked !== null && known.checked > due)

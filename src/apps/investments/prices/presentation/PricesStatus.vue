@@ -37,13 +37,7 @@ const standing = computed(() => {
   if (sources.value === null || figures.value === null || !sources.value.book.instruments.some((instrument) => instrument.prices !== 'manual')) {
     return null
   }
-  const age =
-    file === undefined
-      ? null
-      : pricesAge(
-          figures.value.holdings.flatMap((holding) => holding.valuation?.close ?? []),
-          sources.value.today,
-        )
+  const age = file === undefined ? null : pricesAge(figures.value.holdings)
   if (file === undefined || age === null) {
     return { kind: 'none' } as const
   }

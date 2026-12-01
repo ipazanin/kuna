@@ -399,7 +399,7 @@ describe('the Investments file', () => {
       ['instrument', 'Example Fund, EMF', 'source_symbol is filled, but the prices are entered by hand'],
       ['instrument', 'Example Bond, EXB', 'no maturity date'],
       ['instrument', 'Example Fund, EMF', 'coupon and maturity belong to a bond quoted in percent only'],
-      ['instrument', 'Example Tech, ABC', '"yahoo" is not a price source. Use twelvedata, alphavantage, manual'],
+      ['instrument', 'Example Tech, ABC', '"yahoo" is not a price source. Use twelvedata, alphavantage, coinbase, manual'],
       ['instrument', 'Example Tech, ABC', 'benchmark "maybe" is not true or false'],
       ['instrument', 'Example Tech, ABC', 'typed_facts_only "maybe" is not true or false'],
     ])

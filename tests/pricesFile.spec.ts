@@ -320,12 +320,7 @@ describe('late prices', () => {
     const { records, today } = fakeBook('2026-10-30')
     const file = fakePricesFile('sample', today)
     const figures = portfolioFigures({ book: records, prices: pricesFileBook(file, records.prices), rates: pricesFileRateBook(file), today })
-    expect(
-      pricesAge(
-        figures.holdings.flatMap((holding) => holding.valuation?.close ?? []),
-        today,
-      ),
-    ).toEqual({ newest: civil('2026-10-29'), late: false })
+    expect(pricesAge(figures.holdings)).toEqual({ newest: civil('2026-10-29'), late: false })
     expect(figures.holdings.filter((holding) => holding.late).map((holding) => holding.instrument.name)).toEqual(['money-fund'])
     expect(file.failures).toEqual([])
   })
@@ -334,12 +329,7 @@ describe('late prices', () => {
     const { records, today } = fakeBook('2026-10-30')
     const file = fakePricesFile('late-prices', today)
     const figures = portfolioFigures({ book: records, prices: pricesFileBook(file, records.prices), rates: pricesFileRateBook(file), today })
-    expect(
-      pricesAge(
-        figures.holdings.flatMap((holding) => holding.valuation?.close ?? []),
-        today,
-      ),
-    ).toEqual({ newest: civil('2026-10-26'), late: true })
+    expect(pricesAge(figures.holdings)).toEqual({ newest: civil('2026-10-26'), late: true })
     expect(figures.holdings.every((holding) => holding.late)).toBe(true)
     expect(figures.unpriced).toEqual([])
     // A day's fetch asks nothing for the series charts compared with.
@@ -348,15 +338,17 @@ describe('late prices', () => {
     expect(file.failures.every((failure) => failure.day === today)).toBe(true)
   })
 
-  it('keeps a Friday close current over the weekend and until Wednesday, and late on Thursday', () => {
-    const friday = { date: civil('2026-10-30'), price: decimal('1'), byHand: false }
-    expect(pricesAge([friday], civil('2026-11-02'))).toEqual({ newest: friday.date, late: false })
-    expect(pricesAge([friday], civil('2026-11-04'))).toEqual({ newest: friday.date, late: false })
-    expect(pricesAge([friday], civil('2026-11-05'))).toEqual({ newest: friday.date, late: true })
+  it("finds the prices behind only once every fetched close is late, so a coin's late close is not hidden by a share's newer one, nor the other way", () => {
+    const close = (date: string, byHand = false) => ({ date: civil(date), price: decimal('1'), byHand })
+    const share = { valuation: { close: close('2026-10-30') }, late: false }
+    const coin = { valuation: { close: close('2026-10-27') }, late: true }
+    expect(pricesAge([share, coin])).toEqual({ newest: civil('2026-10-30'), late: false })
+    expect(pricesAge([{ ...share, late: true }, coin])).toEqual({ newest: civil('2026-10-30'), late: true })
+    expect(pricesAge([coin, { valuation: { close: close('2026-10-31', true) }, late: false }, { valuation: null, late: false }])).toEqual({ newest: civil('2026-10-27'), late: true })
   })
 
   it('has no age when every close is by hand', () => {
-    expect(pricesAge([{ date: civil('2026-01-30'), price: decimal('1'), byHand: true }], civil('2026-10-30'))).toBeNull()
+    expect(pricesAge([{ valuation: { close: { date: civil('2026-01-30'), price: decimal('1'), byHand: true } }, late: true }])).toBeNull()
   })
 
   it("leaves the benchmark's series out of the no-benchmark set, with the failure that says why, and keeps every other close of the sample", () => {

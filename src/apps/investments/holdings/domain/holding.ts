@@ -3,6 +3,7 @@ import { receivedInEuros } from './lots'
 import type { ClosedSale, InstrumentLots, Lot } from './lots'
 import { closePerUnit, heldWorth, priceOfWorth } from './quoting'
 import { closeIsLate } from '../../prices/domain/priceBook'
+import { tradingDaysOf } from '../../prices/domain/tradingDays'
 import type { Close, PriceBook } from '../../prices/domain/priceBook'
 import type { RateBook } from '../../../../shared/money/rateBook'
 import type { Income } from '../../workbook/domain/income'
@@ -167,7 +168,7 @@ export function holdingFigures(instrument: Instrument, lots: InstrumentLots, sou
     sales: lots.sales,
     refused: lots.refused,
     valuation,
-    late: valuation !== null && closeIsLate(valuation.close, today),
+    late: valuation !== null && closeIsLate(valuation.close, today, tradingDaysOf(instrument)),
     cost,
     costInCurrency,
     averageCost: held ? priceOfWorth(instrument.quoted, costInCurrency, quantity) : null,

@@ -156,6 +156,16 @@ function vendorAnswer(url: string, day: string, world: World): VendorAnswer {
     const lines = revised(rows).map(([date, value]) => `EXR.D.${currency}.EUR.SP00.A,D,${currency},EUR,SP00,A,${date},${value}`)
     return { status: 200, text: ['KEY,FREQ,CURRENCY,CURRENCY_DENOM,EXR_TYPE,EXR_SUFFIX,TIME_PERIOD,OBS_VALUE', ...lines].join('\r\n') }
   }
+  if (url.startsWith('https://api.exchange.coinbase.com/products/BTC-EUR/candles?')) {
+    // Coinbase trades every day, sends its latest 300 days without a range, and the day still running is among them.
+    const through = query.get('end')?.slice(0, 10) ?? day
+    const from = query.get('start')?.slice(0, 10) ?? addDays(civil(day), -299)
+    const candles: (readonly number[])[] = []
+    for (let date = civil(through); date >= from; date = addDays(date, -1)) {
+      candles.push([Date.parse(`${date}T00:00:00Z`) / 1000, 1, 3, 2, date === world.revisedDay ? Number(REVISED) : 54_000 + Number(date.slice(8, 10)), 10])
+    }
+    return json(200, candles)
+  }
   throw new Error('No made-up answer for this address')
 }
 
@@ -808,6 +818,21 @@ describe('asking only for what is missing', () => {
     await browser.run('2026-10-30')
     await browser.run('2026-11-02')
     expect([browser.asked('symbol=MOVED'), browser.asked('symbol=SPINCO')].map((asked) => asked.length)).toEqual([1, 1])
+  })
+
+  it("asks every day for a coin, so a Sunday brings Saturday's close, while the shares, which had Friday's close on Saturday, are not asked", async () => {
+    const coin = instrument('btc', { type: 'crypto', class: 'crypto', prices: 'coinbase', sourceSymbol: 'BTC-EUR' })
+    const browser = device(KEYS, investments({ instruments: [coin], trades: [trade('buy', BROKER, coin, '2026-06-01', '0.05', '50000', '1')] }))
+    await browser.run('2026-10-30')
+    await browser.run('2026-10-31')
+    expect(closesOf(browser.prices(), 'coinbase:BTC-EUR').at(-1)).toEqual(['2026-10-30', '54030'])
+
+    await browser.run('2026-11-01')
+    expect([requestsTo(browser, 'coinbase'), requestsTo(browser, 'twelvedata'), requestsTo(browser, 'alphavantage')]).toEqual([1, 0, 0])
+    expect(closesOf(browser.prices(), 'coinbase:BTC-EUR').at(-1)).toEqual(['2026-10-31', '54031'])
+
+    await browser.run('2026-11-01')
+    expect(browser.events).toEqual([])
   })
 
   it('asks for a weekday with no close, as a market holiday, once, and learns that it has none', async () => {

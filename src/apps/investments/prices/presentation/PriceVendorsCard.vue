@@ -63,7 +63,7 @@ const vendorRows = computed(() =>
       vendor,
       kept,
       offers: offers(vendor),
-      limits: words.freeLimits(vendor.limits.perMinute, vendor.limits.perDay),
+      limits: words.freeLimits(vendor.limits.perMinute, vendor.limits.perDay, vendor.needsKey),
       usage: words.usedToday(requestsToday(vendor.id), vendor.limits.perDay),
       keyLine: !kept ? secretWords.keyRow.noKey : ending === null ? secretWords.keyRow.kept : secretWords.keyRow.keptEnding(ending),
       testing: test === 'testing',
