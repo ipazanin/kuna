@@ -40,6 +40,8 @@ const openings = ref(0)
 const width = ref(keptWidth.read())
 const element = shallowRef<AskedElement | null>(null)
 const request = shallowRef<string | null>(null)
+/** Whether the closed chat's conversation waits for the next opening, as one left by following a link from the chat does. */
+let conversationWaits = false
 
 /** Whether the panel shows. The shell's layout follows this, and the address in the pane. */
 export const chatOpen = readonly(open)
@@ -74,12 +76,14 @@ export function chatWidthIn(asked: number, room: number): number | null {
 }
 
 /**
- * The one way the chat opens. A closed chat opens on a new, empty session, about `about` or about nothing. An open chat
- * keeps its conversation, and `about` takes the place of its element.
+ * The one way the chat opens. A closed chat opens on a new, empty session, about `about` or about nothing. An open chat,
+ * and one closed by following a link from it, keeps its conversation, and `about` takes the place of its element.
  */
 function opened(about: AskedElement | null): void {
-  if (open.value) {
+  if (open.value || conversationWaits) {
     if (about !== null) element.value = about
+    conversationWaits = false
+    open.value = true
     return
   }
   openings.value += 1
@@ -110,7 +114,15 @@ export function returnToChat(): void {
   open.value = true
 }
 
+/** Closes the chat, so the next opening begins a new session. */
 export function closeChat(): void {
+  conversationWaits = false
+  open.value = false
+}
+
+/** Closes the chat for a link a person followed from it. The conversation waits, so the next opening returns to it. */
+export function closeChatForLink(): void {
+  conversationWaits = true
   open.value = false
 }
 

@@ -177,6 +177,15 @@ export function chatPanelFlowIn(language) {
           throw new Error('a link left the pane over the screen it opened')
         })
         await inspect?.('the screen a link opened from the pane')
+        await pressSelector(page, press, '[data-testid="chat-open"]')
+        await elementSays(
+          page,
+          '[data-testid="chat-question"]',
+          [language === 'en' ? 'And the rules?' : 'A pravila?'],
+          'the chat button after a link from the pane opened a new session, not the conversation left',
+        )
+        await pressSelector(page, press, '[data-testid="chat-close"]')
+        await page.waitForSelector('[data-testid="chat-panel"]', { hidden: true, timeout: 5_000 })
         await page.goBack()
         await page.waitForSelector('[data-testid="chat-panel"]', { visible: true, timeout: 5_000 }).catch(() => {
           throw new Error('Back did not bring the pane back')

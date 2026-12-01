@@ -15,6 +15,7 @@ import {
   chatWidth,
   chatWidthIn,
   closeChat,
+  closeChatForLink,
   openChat,
   openChatAbout,
   removeChatElement,
@@ -72,6 +73,47 @@ describe('opening the chat', () => {
     expect(chatOpen.value).toBe(true)
     expect(chatOpenings.value).toBe(opened)
     expect(chatElement.value).toEqual(CASH)
+  })
+})
+
+describe('following a link from the chat', () => {
+  it('keeps the conversation for the next way in, so the chat button returns to it without an opening', () => {
+    openChatAbout(CASH)
+    const opened = chatOpenings.value
+    closeChatForLink()
+    expect(chatOpen.value).toBe(false)
+    openChat()
+    expect(chatOpen.value).toBe(true)
+    expect(chatOpenings.value).toBe(opened)
+    expect(chatElement.value).toEqual(CASH)
+  })
+
+  it('lets an ask on the new page join the conversation left, about what it asks', () => {
+    openChat()
+    const opened = chatOpenings.value
+    closeChatForLink()
+    useChatElement(RENT, 'row').ask()
+    expect(chatOpenings.value).toBe(opened)
+    expect(chatElement.value).toEqual(RENT)
+  })
+
+  it('returns to the conversation once, so a chat closed by hand after it opens a new session', () => {
+    openChat()
+    closeChatForLink()
+    openChat()
+    closeChat()
+    const opened = chatOpenings.value
+    openChat()
+    expect(chatOpenings.value).toBe(opened + 1)
+  })
+
+  it('opens a new session after a link when the chat was closed by hand since, as by Back', () => {
+    openChat()
+    closeChatForLink()
+    closeChat()
+    const opened = chatOpenings.value
+    openChat()
+    expect(chatOpenings.value).toBe(opened + 1)
   })
 })
 

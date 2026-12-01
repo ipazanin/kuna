@@ -5,7 +5,7 @@ import UButton from '@nuxt/ui/components/Button.vue'
 import USlideover from '@nuxt/ui/components/Slideover.vue'
 import UTooltip from '@nuxt/ui/components/Tooltip.vue'
 
-import { CHAT_QUERY, chatOpen, chatWidth, closeChat, openChat, returnToChat } from '../../shared/ai/presentation/chatDock'
+import { CHAT_QUERY, chatOpen, chatWidth, closeChat, closeChatForLink, openChat, returnToChat } from '../../shared/ai/presentation/chatDock'
 import { words as chatWords } from '../../shared/ai/presentation/words'
 import CompanyFooter from '../../shared/app/CompanyFooter.vue'
 import { words as sharedWords } from '../../shared/app/words'
@@ -143,6 +143,20 @@ function keepFocusAfterNavigation(event: Event): void {
 
 useStickyBandPart(useTemplateRef<HTMLElement>('topBar'))
 
+/** Set by a click on a link in the chat that the router takes, until the move it starts lands. */
+let linkFollowedFromChat = false
+
+/** A link the router takes stops the browser's own load, which tells it from one that opens a new tab or another site. */
+function noteLinkFollowed(event: MouseEvent): void {
+  linkFollowedFromChat = event.defaultPrevented && event.target instanceof Element && event.target.closest('a[href]') !== null
+}
+
+/** The chat in the page's place gives way to the page a move lands on. A link followed from the chat keeps its conversation for the next opening. */
+function giveWayToPage(): void {
+  if (linkFollowedFromChat) closeChatForLink()
+  else closeChat()
+}
+
 /**
  * While the chat stands in the page's place it is a step in the browser's history, so Back closes it, and any link to a
  * screen does too. Back to that step shows the conversation left there. A dock stays through every move, since the page beside it changes and the chat goes on.
@@ -151,7 +165,8 @@ watch(
   () => route.query[CHAT_QUERY],
   (asked) => {
     if (asked !== undefined) returnToChat()
-    else if (!docks.value) closeChat()
+    else if (!docks.value) giveWayToPage()
+    linkFollowedFromChat = false
   },
   { immediate: true },
 )
@@ -168,7 +183,8 @@ watch(chatOpen, (open) => {
 watch(
   () => route.path,
   () => {
-    if (!docks.value && route.query[CHAT_QUERY] === undefined) closeChat()
+    if (chatOpen.value && !docks.value && route.query[CHAT_QUERY] === undefined) giveWayToPage()
+    linkFollowedFromChat = false
   },
 )
 
@@ -337,6 +353,7 @@ const screenTitle = computed(() => route.meta.title ?? props.title)
       :style="topBar && !docked && paneHeight !== null ? { height: `${paneHeight}px` } : undefined"
       :data-chat-place="docked ? 'dock' : 'pane'"
       :data-testid="docked ? 'chat-dock' : 'chat-pane'"
+      @click="noteLinkFollowed"
     >
       <div class="relative h-full" :class="{ 'border-s border-default': docked }">
         <ChatResizeHandle v-if="dock !== null" :width="dock.width" :widest="dock.widest" :controls="dockId" @drag="drag = $event" @release="drag = null" />
