@@ -4,6 +4,7 @@ import { computed } from 'vue'
 
 import { localDayAt, today } from '../../calendar/civilDate'
 import { recentDayLabel } from '../../calendar/dayLabel'
+import AppCard from '../../ui/AppCard.vue'
 import ListRow from '../../ui/ListRow.vue'
 import type { EarlierSession } from '../application/earlierSessions'
 import { words } from './words'
@@ -32,11 +33,11 @@ const days = computed(() => {
     </div>
     <section v-for="day in days" :key="day.label" class="flex flex-col gap-1">
       <h3 class="type-caption">{{ day.label }}</h3>
-      <ul class="row-list divide-y divide-default overflow-hidden rounded-card border border-default">
+      <AppCard as="ul" class="row-list divide-y divide-default overflow-hidden">
         <li v-for="earlier in day.sessions" :key="earlier.session">
           <ListRow as="button" :title="earlier.firstQuestion" data-testid="chat-earlier-pick" @click="emit('pick', earlier.session)" />
         </li>
-      </ul>
+      </AppCard>
     </section>
   </div>
 </template>
