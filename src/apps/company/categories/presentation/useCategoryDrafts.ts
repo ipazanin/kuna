@@ -5,7 +5,6 @@ import { looksAlike, swatchOf } from '../../../../shared/charts/swatches'
 import { storedOf } from '../../../../shared/storage/domain/recordsRead'
 import type { RecordsRead } from '../../../../shared/storage/domain/recordsRead'
 import type { CategoryClassHelp } from '../../packs/packContribution'
-import { words as settingsWords } from '../../settings/presentation/words'
 import { BUCKETS } from '../../workbook/domain/bucket'
 import type { DefinedBucket } from '../../workbook/domain/bucket'
 import type { CategoryRecord } from '../../workbook/domain/categoriesReading'
@@ -170,7 +169,7 @@ export function useCategoryDrafts(rules: CategoryDraftRules) {
   }
 
   function inUse(draft: CategoryDraft): string {
-    return settingsWords.inUse(listInWords(rules.uses().get(savedSlug(draft)) ?? []))
+    return words.inUse(listInWords(rules.uses().get(savedSlug(draft)) ?? []))
   }
 
   /** The categories the drafts make, or null while a draft is one its kind refuses, which shows with its error, so a save never leaves it out. */

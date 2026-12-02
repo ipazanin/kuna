@@ -34,6 +34,8 @@ function categoryFieldIn(said: typeof en.fields, draftField: (problem: DraftFiel
 export const en = {
   saveBeforeDelete: 'Save or discard your changes first, because deleting a category in use saves right away.',
   saveBeforeOpen: 'Save or discard your changes first, because opening a page leaves them behind.',
+  /** Why a category in use cannot be renamed or deleted, as its locked field says. */
+  inUse: (users: string) => `Used by ${users}, so it keeps its name and its row`,
   categories: {
     title: 'Categories',
     count: (count: number): EnglishForms => ({ one: `${count} category`, other: `${count} categories` }),
@@ -205,6 +207,7 @@ export const en = {
 export const hr: Translation<typeof en> = {
   saveBeforeDelete: 'Najprije spremite ili odbacite promjene, jer se brisanje kategorije u upotrebi sprema odmah.',
   saveBeforeOpen: 'Najprije spremite ili odbacite promjene, jer ih otvaranje stranice ne čuva.',
+  inUse: (users) => `U upotrebi je (${users}), pa zadržava naziv i svoj redak`,
   categories: {
     title: 'Kategorije',
     count: (count) => ({ one: `${count} kategorija`, few: `${count} kategorije`, other: `${count} kategorija` }),

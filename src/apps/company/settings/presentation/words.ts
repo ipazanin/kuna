@@ -10,8 +10,6 @@ export const en = {
   description: "How the company's books are set up and where they are kept. A save writes what you changed to the books, on Drive or in this browser, checks it reads back, and offers Undo.",
   tabs: 'Parts of the settings',
   booksFile: 'Books file',
-  /** Why a category in use cannot be renamed or deleted, as its locked field says. */
-  inUse: (users: string) => `Used by ${users}, so it keeps its name and its row`,
   saved: 'Settings saved',
   notSaved: 'Not saved',
   /** Settings, General: the settings tab's keys as cards, with one Save under them. */
@@ -76,7 +74,6 @@ export const hr: Translation<typeof en> = {
   description: 'Kako je postavljena datoteka tvrtke i gdje se čuva. Spremanje upisuje promjene u datoteku, na Driveu ili u ovom pregledniku, provjerava da se ispravno čita i nudi poništavanje.',
   tabs: 'Dijelovi postavki',
   booksFile: 'Datoteka',
-  inUse: (users) => `U upotrebi je (${users}), pa zadržava naziv i svoj redak`,
   saved: 'Postavke su spremljene',
   notSaved: 'Nije spremljeno',
   general: {

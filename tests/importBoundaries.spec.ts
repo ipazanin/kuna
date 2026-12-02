@@ -523,6 +523,10 @@ describe('import boundaries', () => {
     expect(broken((entry) => !entry.from.startsWith('src/apps/company/categories/') || entry.target === null || !entry.target.startsWith('src/apps/company/settings/domain/'))).toEqual([])
   })
 
+  it("keeps Company's categories off the Settings screens, since they own the words of their editor", () => {
+    expect(broken((entry) => !entry.from.startsWith('src/apps/company/categories/') || entry.target === null || !entry.target.startsWith('src/apps/company/settings/presentation/'))).toEqual([])
+  })
+
   it("writes Company's categories in one file under categories", () => {
     const writes = /WriteRules<\s*CategoryRecord\s*[,>]/
     expect(linesHolding(writes, () => false).map((line) => line.split(':')[0])).toContain(COMPANY_CATEGORY_WRITES)
