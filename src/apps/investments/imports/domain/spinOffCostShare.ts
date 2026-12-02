@@ -13,7 +13,7 @@ import type { RecordId } from '../../../../shared/storage/domain/recordId'
 /**
  * The fraction of a parent's cost that a spin-off's units carry: their worth at the row's price over the cost of the
  * parent's lots open the day before, in the parent's currency. Null when the parent had no cost then, or when the
- * fraction is not a cost share.
+ * fraction is not a share Kuna may propose.
  */
 export function proposedCostShare(planned: InvestmentBook, parent: RecordId, question: SpinOffQuestion): Decimal | null {
   const lots = investmentLots(bookBefore(planned, question.date)).get(parent)
@@ -22,7 +22,12 @@ export function proposedCostShare(planned: InvestmentBook, parent: RecordId, que
     return null
   }
   const share = dividedDecimal(question.worth, cost)
-  return isCostShare(share) ? share : null
+  return isProposable(share) ? share : null
+}
+
+/** A share of 0 leaves the parent all of its cost, so only the person may choose it and Kuna never proposes it. */
+function isProposable(share: Decimal): boolean {
+  return share > DECIMAL_ZERO && isCostShare(share)
 }
 
 /** A spin-off's cost share by market value, and the day of the two closes it comes from. */
@@ -59,6 +64,9 @@ export function costShareFromCloses(
   }
   const receivedWorth = timesDecimal(question.quantity, decimalOfText(received[1])!)
   const total = addDecimal(receivedWorth, timesDecimal(parentUnits, decimalOfText(parentCloseOn.get(received[0])!)!))
-  const share = total <= DECIMAL_ZERO ? DECIMAL_ZERO : dividedDecimal(receivedWorth, total)
-  return isCostShare(share) ? { share, day: parseCivilDate(received[0])! } : null
+  if (total <= DECIMAL_ZERO) {
+    return null
+  }
+  const share = dividedDecimal(receivedWorth, total)
+  return isProposable(share) ? { share, day: parseCivilDate(received[0])! } : null
 }

@@ -222,6 +222,12 @@ describe('a spin-off whose row names its parent and its share of the cost', () =
     expect(answered(asked.costShareReadings![1])).toEqual(['0.8'])
   })
 
+  it('proposes no share for a spin-off row worth nothing and with no closes, so the person answers it before it adds anything', () => {
+    const settled = spinOffWith({ spinOffFrom: 'ABC', price: 0 })
+    expect(settled.spinOffs[0]).toMatchObject({ answeredByRow: false, proposed: null, costShare: '', costShareFault: 'out-of-range' })
+    expect(settled.dryRun.added.spinOffs).toEqual([])
+  })
+
   it('finds the parent by its ISIN as well', () => {
     expect(spinOffWith({ spinOffFrom: 'us0000000001', costShare: 5 }).spinOffs[0]?.answeredByRow).toBe(true)
   })
