@@ -15,6 +15,8 @@ Keep the drive's state in the project memory file `drive-ledger.md`: each issue 
 
 Every scratch file, screenshot, brief and report goes under the gitignored `scratch.local/` folder at the repo root. The lead and every agent never copy, write or delete anything outside the repo, the session scratchpad and `/tmp` included. Each brief says so.
 
+Agents change files only with the Edit and Write tools, never through the shell (`cat >>` with a heredoc, `echo >`, `tee`, `sed -i`, or a python or node one-off that writes), since a shell write stops the owner with a permission prompt. Bash is for checks and reads. Each brief says so.
+
 ## Steps
 
 1. **Research.** Up to four read-only agents in disjoint lanes, such as domain, screens, chat and law (with the `law-research` skill). Check their key claims yourself.
