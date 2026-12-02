@@ -1170,6 +1170,7 @@ export function importTableFlowIn(language, path) {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     await dropFile(page, path)
     await writeRecipe(page, press, RECIPE_NAMES[language])
+    await elementSays(page, '[role="dialog"]', [recipe.addTitle, recipe.save], 'the recipe dialog is not in its language')
     await inspect?.('the new recipe')
     await shoot('import-recipe')
     await pressSelector(page, press, '[data-testid="recipe-save"]')
@@ -1198,40 +1199,6 @@ export function importTableFlowIn(language, path) {
 
 export const importTableFlow = (path) => importTableFlowIn('en', path)
 
-/**
- * The Import tab in a language: the sample camt.053 statement's dry run, confirmed with the rows
- * that wait for review said and undone, then the sample bank export with a recipe guessed from it
- * in its dialog, the recipe left unsaved.
- */
-export function importFlowIn(language, paths) {
-  const words = SCREEN_WORDS[language]
-  const panel = words.imports.panel
-  return async (page, { press, shoot: shootAs, inspect }) => {
-    const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
-    const addsFour = countedIn(words, panel.addsRows(4), 4)
-    await dropFile(page, paths.camt)
-    await dryRunSays(page, addsFour)
-    await inspect?.('the camt dry run')
-    await shoot('import-files-camt-dry-run')
-    await pressSelector(page, press, '[data-testid="import-confirm"]')
-    await dryRunSays(page, panel.writesNothing)
-    await page.waitForSelector('[data-testid="import-waiting"]', { visible: true, timeout: 10_000 }).catch(() => {
-      throw new Error('the confirmed import does not say how many new rows wait for review')
-    })
-    await delay(300)
-    await shoot('import-files-camt-confirmed')
-    await undoIn(page, press, words)
-    await dryRunSays(page, addsFour)
-
-    await dropFile(page, paths.table)
-    await writeRecipe(page, press, RECIPE_NAMES[language])
-    await elementSays(page, '[role="dialog"]', [words.imports.recipe.addTitle, words.imports.recipe.save], 'the recipe dialog is not in its language')
-    await inspect?.('the guessed recipe')
-    await shoot('import-files-recipe')
-  }
-}
-
-/** Waits for a toast whose title matches the pattern, which must be the only one, since earlier ones were dismissed. Returns its text. */
 /**
  * Waits for a toast that reads as `sentence` does for a count the flow cannot know ahead, such as the
  * rows of a statement: it starts with the words `sentence` gives every count and names a number.

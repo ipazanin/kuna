@@ -70,7 +70,6 @@ import {
   importCamtFlow,
   importCamtFlowIn,
   importCamtLookAlikeFlowIn,
-  importFlowIn,
   importRepaymentFlowIn,
   importTableFlow,
   importTableFlowIn,
@@ -930,14 +929,6 @@ export function companyVisualFlows({ IMPORT_FILE, IMPORT_SAMPLES }) {
       viewports: DESIGN_REVIEW_VIEWPORTS,
       modes: ['drive'],
       queries: { drive: '&fake=held-statement&lang=hr' },
-    },
-    {
-      name: 'import-files-croatian',
-      hash: '#/company/transactions?tab=import',
-      title: 'Transakcije',
-      run: importFlowIn('hr', IMPORT_SAMPLES),
-      viewports: DESIGN_REVIEW_VIEWPORTS,
-      queries: { drive: '&lang=hr', browser: '&fake=browser&lang=hr' },
     },
     {
       name: 'mail-list-croatian',
