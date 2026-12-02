@@ -91,6 +91,8 @@ const APPS: readonly CatalogueApp[] = [
     '/company/year',
     '/company/salaries',
     '/company/employee',
+    '/company/asset',
+    '/company/grant',
     '/company/settings',
   ]),
   appOf('loans', LOANS_ASSISTANT, ['/loans', '/loans/scenarios', '/loans/bank-loan', '/loans/informal-loan', '/loans/settings']),

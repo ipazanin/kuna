@@ -481,7 +481,7 @@ export function companyVisualFlows({ IMPORT_FILE, IMPORT_SAMPLES }) {
       queries: { drive: '&lang=hr', browser: '&fake=browser&lang=hr' },
     },
     { name: 'clients-ibans', hash: '#/company/invoicing?tab=clients', title: 'Invoicing', run: clientIbansFlow },
-    { name: 'assets', hash: '#/company/year?tab=assets#asset-rows', title: 'Year', run: assetFlow },
+    { name: 'assets', hash: '#/company/year?tab=assets#asset-rows', title: 'Year', run: assetFlow, viewports: DESIGN_REVIEW_VIEWPORTS },
     { name: 'employees', hash: '#/company/salaries#employee-rows', title: 'Salaries', run: employeeFlow, viewports: DESIGN_REVIEW_VIEWPORTS },
     { name: 'advances', hash: '#/company/owner?tab=owed', title: 'Owner', run: advanceFlow, viewports: DESIGN_REVIEW_VIEWPORTS },
     ...['en', 'hr'].map((language) => ({

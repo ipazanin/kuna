@@ -962,9 +962,20 @@ through the record path with Undo in the toast, in both homes.
 
 The Assets tab of the Year screen, over the `assets` and `grants` tabs, which "Asset rows" and
 "Grant rows" at its foot edit as _Settings screen_ describes for a tab. `#asset-rows` and `#grant-rows`
-open them. The register lists each asset with its yearly rate from `hr.cit.depreciation-rates`, the
-charge of the year picked, the depreciation so far and the book value today. An asset's name opens the ledger debit
-that paid for it: its `ledger_reference` found in a row's reference or description, or else a debit
+open them. Their rows still edit many records at once, and each opens its record's page. "Add asset" and "Add grant"
+open the pages that add one at `/company/asset/new` and `/company/grant/new`.
+
+An asset's page at `/company/asset?asset=`, by its id, gives its book value today, its details, the ledger
+debit that paid for it, which opens that row's page, and its depreciation per year at the rates the workbook asks for.
+Its grant opens the grant's page. A grant's page at `/company/grant?grant=`, by its short name, gives its amount
+with what is not yet income today, its terms, the bank rows on a `grant` category on the day it was received,
+the assets it paid for, each opening its page, and its release per year. Edit on each opens `/company/asset/edit`
+or `/company/grant/edit`, with every field the rows edit and Delete. A grant's Delete stays out while an asset
+names it.
+
+The register lists each asset with its yearly rate from `hr.cit.depreciation-rates`, the
+charge of the year picked, the depreciation so far and the book value today. An asset's name opens its page.
+Its payment is the ledger debit found by its `ledger_reference` in a row's reference or description, or else a debit
 on a `capital-purchase` category of its net cost, with or without VAT at the standard rate. Assets
 with no payment, and capital purchases on no asset row, are listed under the register. So is a
 payment found by a `ledger_reference` that is not what the assets claiming it cost together, with or
@@ -977,7 +988,7 @@ always matches whole bank rows.
 Depreciation is straight-line from the month after an asset is put in use, each year rounded to the
 cent. "Book value over time", collapsed, draws each asset's book value by month until it reaches
 zero, and "Depreciation per year", collapsed, gives every year with each asset's charge behind it.
-"The grant beside it", under the register, shows for each grant what it
+"The grant beside it", under the register, shows for each grant, whose name opens its page, what it
 releases per year, what stays deferred, the day its employment condition ends, and what the
 clawback terms would take back if employment ended today. Book values, what stays deferred and the
 clawback are as of today in every year. The depreciation tile and the register's charge follow the year. When the `year-end` tab has the

@@ -220,38 +220,106 @@ export function advancePaidBackTwiceFlowIn(language) {
   }
 }
 
-/** Assets: add a monitor, note it, delete it, and Undo the delete. */
+/**
+ * Assets: Add asset opens the page that adds one, which says a missing cost under its field after Add, and whose Add writes the
+ * monitor and leads back to Year. The monitor's name on its row opens its page, whose Edit opens the page that edits it. A note
+ * saved there leads back to its page, and the rows still edit a cell in place. Delete on the edit page leads back to Year, and Undo
+ * brings the monitor back. A grant's name on the Assets tab opens its page, whose Edit opens the page that edits it.
+ */
 export function assetFlowIn(language) {
   const words = SCREEN_WORDS[language]
   const columns = words.pack.assetColumns
-  const saved = words.assets.panel.assetsSaved
-  return async (page, { press, shoot: shootAs }) => {
+  const said = words.assets.assetForm
+  const rows = '#asset-rows [data-testid="fact-row"]'
+  const reached = async (page, selector, route, how) => {
+    await page.waitForSelector(selector, { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error(`${how} opened no ${selector}`)
+    })
+    if (!page.url().includes(route)) throw new Error(`${how} opened ${page.url()}, not ${route}`)
+    await delay(400)
+  }
+  const backOnYear = (page, how) =>
+    page
+      .waitForFunction(() => window.location.hash.startsWith('#/company/year'), { timeout: 10_000 })
+      .catch(() => {
+        throw new Error(`${how} left ${page.url()}, not Year`)
+      })
+  const ASSET_PAGE = '[data-testid="asset-page"] [data-testid="asset-details"]'
+  const openEdit = async (page, press) => {
+    await pressSelector(page, press, '[data-testid="asset-page-edit"]')
+    await reached(page, '[data-testid="asset-form"] [data-testid="asset-note"]', '#/company/asset/edit?asset=', 'Edit on the monitor’s page')
+  }
+  return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     await pressSelector(page, press, '#asset-rows [data-testid="add-row"]')
-    const added = (await page.$$('#asset-rows [data-testid="fact-row"]')).at(-1)
-    await setField(await fieldIn(added, columns.asset), 'Monitor')
-    await setField(await fieldIn(added, columns.bought), '2026-10-01')
-    await setField(await fieldIn(added, columns.cost_net), '420')
-    await choose(page, press, await added.$(`[aria-label="${columns.group}"]`), columns.groups.computers)
-    await shoot('assets-draft')
-    await pressSelector(page, press, '#asset-rows [data-testid="save-rows"]')
-    await toast(page, saved)
+    await reached(page, '[data-testid="asset-form"] [data-testid="asset-name"]', '#/company/asset/new', 'Add asset')
+    await setField(await page.$('[data-testid="asset-name"]'), 'Monitor')
+    await setField(await page.$('[data-testid="asset-bought"]'), '2026-10-01')
+    await pressSelector(page, press, '[data-testid="asset-save"]')
+    await page
+      .waitForFunction(
+        (selector) => document.querySelector(selector)?.closest('[data-testid="asset-form"] > *')?.querySelector('[aria-invalid="true"]') != null,
+        { timeout: 5_000 },
+        '[data-testid="asset-cost-net"]',
+      )
+      .catch(() => {
+        throw new Error('a missing cost is not said under its field')
+      })
+    await inspect?.('the page that adds an asset, refusing a missing cost')
+    await shoot('asset-new-page-refused')
+    await setField(await page.$('[data-testid="asset-cost-net"]'), '420')
+    await shoot('asset-new-page')
+    await pressSelector(page, press, '[data-testid="asset-save"]')
+    await toast(page, said.added)
+    await backOnYear(page, 'adding an asset')
     await dismissToasts(page)
 
-    await setField(await fieldIn(await rowNamed(page, '#asset-rows [data-testid="fact-row"]', 'Monitor'), columns.note), 'Second screen')
-    await pressSelector(page, press, '#asset-rows [data-testid="save-rows"]')
-    await toast(page, saved)
-    await shoot('assets-saved')
+    const nameLink = await (await rowNamed(page, rows, 'Monitor')).$('[data-testid="open-row"]')
+    await nameLink.evaluate((element) => element.scrollIntoView({ block: 'center' }))
+    await delay(200)
+    await press(nameLink)
+    await reached(page, ASSET_PAGE, '#/company/asset?asset=', 'the name Monitor')
+    await inspect?.("an asset's page")
+    await shoot('asset-page')
+
+    await openEdit(page, press)
+    await setField(await page.$('[data-testid="asset-note"]'), 'Second screen')
+    await inspect?.("an asset's edit page")
+    await shoot('asset-edit-page')
+    await pressSelector(page, press, '[data-testid="asset-save"]')
+    await toast(page, said.saved)
+    await reached(page, ASSET_PAGE, '#/company/asset?asset=', 'Save on the monitor’s edit page')
     await dismissToasts(page)
 
-    const row = await rowNamed(page, '#asset-rows [data-testid="fact-row"]', 'Monitor')
-    await press(await row.$('[data-testid="remove-row"]'))
-    await pressSelector(page, press, '#asset-rows [data-testid="save-rows"]')
-    await toast(page, saved)
-    await rowGone(page, '#asset-rows [data-testid="fact-row"]', 'Monitor')
+    await openEdit(page, press)
+    await pressSelector(page, press, '[data-testid="asset-delete"]')
+    await toast(page, said.deleted)
+    await backOnYear(page, 'deleting an asset')
+    await rowGone(page, rows, 'Monitor')
     await undoIn(page, press, words)
-    await rowNamed(page, '#asset-rows [data-testid="fact-row"]', 'Monitor')
+    await rowNamed(page, rows, 'Monitor')
     await dismissToasts(page)
+
+    await setField(await fieldIn(await rowNamed(page, rows, 'Monitor'), columns.note), 'Spare screen')
+    await pressSelector(page, press, '#asset-rows [data-testid="save-rows"]')
+    await toast(page, words.assets.panel.assetsSaved)
+    await dismissToasts(page)
+
+    const grantName = await page.waitForSelector('[data-testid="grant-panel"] [data-testid="grant-open"]', { visible: true, timeout: 5_000 }).catch(() => {
+      throw new Error('the Assets tab names no grant that opens its page')
+    })
+    await grantName.evaluate((element) => element.scrollIntoView({ block: 'center' }))
+    await delay(200)
+    await press(grantName)
+    await reached(page, '[data-testid="grant-page"] [data-testid="grant-details"]', '#/company/grant?grant=', 'a grant’s name on the Assets tab')
+    await inspect?.("a grant's page")
+    await shoot('grant-page')
+    await pressSelector(page, press, '[data-testid="grant-page-edit"]')
+    await reached(page, '[data-testid="grant-form"] [data-testid="grant-name"]', '#/company/grant/edit?grant=', 'Edit on a grant’s page')
+    await inspect?.("a grant's edit page")
+    await shoot('grant-edit-page')
+    await pressSelector(page, press, '[data-testid="grant-cancel"]')
+    await reached(page, '[data-testid="grant-page"] [data-testid="grant-details"]', '#/company/grant?grant=', 'Cancel on a grant’s edit page')
   }
 }
 

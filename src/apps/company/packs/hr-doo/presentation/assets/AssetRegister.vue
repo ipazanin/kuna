@@ -4,8 +4,10 @@ import type { RouteLocationRaw } from 'vue-router'
 export interface AssetLine {
   readonly key: string
   readonly name: string
-  /** The ledger row that paid for it, or null when none was found. */
-  readonly payment: RouteLocationRaw | null
+  /** The asset's page. */
+  readonly to: RouteLocationRaw
+  /** Whether a ledger row that paid for it was found. */
+  readonly paymentFound: boolean
   readonly bought: string
   readonly inUse: string
   readonly cost: Money
@@ -53,10 +55,10 @@ const tableFits = roomAtLeast(70)
 <template>
   <div v-if="!tableFits" class="flex flex-col gap-2">
     <ul class="grid gap-2 sm:grid-cols-2" data-testid="asset-register">
-      <RecordRow v-for="line in lines" :key="line.key" as="li" :to="line.payment" class="rounded-control border border-default px-3 py-2.5">
+      <RecordRow v-for="line in lines" :key="line.key" as="li" :to="line.to" class="rounded-control border border-default px-3 py-2.5">
         <div class="flex items-start justify-between gap-3">
           <div class="min-w-0">
-            <DrillLink :to="line.payment" :label="words.register.openPayment(line.name)" class="type-card-title">
+            <DrillLink :to="line.to" :label="words.register.openAsset(line.name)" class="type-card-title">
               <CutText>{{ line.name }}</CutText>
             </DrillLink>
             <p class="type-caption">
@@ -96,7 +98,7 @@ const tableFits = roomAtLeast(70)
             <dd><MoneyText :cents="line.accumulated" /></dd>
           </div>
         </dl>
-        <p v-if="line.payment === null" class="mt-1.5 type-caption text-warning">{{ words.register.noPayment }}</p>
+        <p v-if="!line.paymentFound" class="mt-1.5 type-caption text-warning">{{ words.register.noPayment }}</p>
       </RecordRow>
     </ul>
     <dl class="asset-cells px-3">
@@ -128,11 +130,10 @@ const tableFits = roomAtLeast(70)
         </tr>
       </thead>
       <tbody>
-        <RecordRow v-for="line in lines" :key="line.key" :to="line.payment">
+        <RecordRow v-for="line in lines" :key="line.key" :to="line.to">
           <th scope="row" class="cell-wraps text-start font-normal">
-            <DrillLink v-if="line.payment" :to="line.payment" :label="words.register.openPayment(line.name)" class="text-highlighted">{{ line.name }}</DrillLink>
-            <span v-else class="text-highlighted">{{ line.name }}</span>
-            <span v-if="line.payment === null" class="block type-caption text-warning">{{ words.register.noPayment }}</span>
+            <DrillLink :to="line.to" :label="words.register.openAsset(line.name)" class="text-highlighted">{{ line.name }}</DrillLink>
+            <span v-if="!line.paymentFound" class="block type-caption text-warning">{{ words.register.noPayment }}</span>
           </th>
           <td class="figure text-toned">{{ line.bought }}</td>
           <td class="figure text-toned">{{ line.inUse }}</td>

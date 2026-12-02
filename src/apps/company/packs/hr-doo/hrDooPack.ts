@@ -27,6 +27,16 @@ import { COMPANY_ADVANCE_EDIT_ROUTE, COMPANY_ADVANCE_NEW_ROUTE, COMPANY_ADVANCE_
 import { words as tripWords } from './presentation/trips/words'
 import { COMPANY_EMPLOYEE_EDIT_ROUTE, COMPANY_EMPLOYEE_NEW_ROUTE, COMPANY_EMPLOYEE_ROUTE, SALARIES_ROUTE } from './presentation/salaries/employeeLinks'
 import { words as salaryWords } from './presentation/salaries/words'
+import {
+  COMPANY_ASSET_EDIT_ROUTE,
+  COMPANY_ASSET_NEW_ROUTE,
+  COMPANY_ASSET_ROUTE,
+  COMPANY_GRANT_EDIT_ROUTE,
+  COMPANY_GRANT_NEW_ROUTE,
+  COMPANY_GRANT_ROUTE,
+  YEAR_ROUTE,
+} from './presentation/assets/assetLinks'
+import { words as assetWords } from './presentation/assets/words'
 import { tripLinksOfRow } from './domain/trips/tripBankRows'
 import { categoriesToSort, missingCategoriesToSort } from './preset/presentation/categoriesToSort'
 import { categoryClassHelp } from './preset/presentation/categoryClassHelp'
@@ -47,7 +57,7 @@ export const hrDooPack: PackContribution = {
   workbook: HR_DOO_PART,
   screens: [
     { path: OWNER_ROUTE, title: packWords.screens.owner, icon: 'i-lucide-user-round', component: () => import('./presentation/OwnerScreen.vue') },
-    { path: '/company/year', title: packWords.screens.year, icon: 'i-lucide-calendar-check', component: () => import('./presentation/year/YearScreen.vue') },
+    { path: YEAR_ROUTE, title: packWords.screens.year, icon: 'i-lucide-calendar-check', component: () => import('./presentation/year/YearScreen.vue') },
     { path: SALARIES_ROUTE, title: packWords.screens.salaries, icon: 'i-lucide-users', component: () => import('./presentation/salaries/SalariesScreen.vue') },
     { path: TRIPS_ROUTE, title: packWords.screens.trips, icon: 'i-lucide-plane', component: () => import('./presentation/trips/TripsScreen.vue') },
   ],
@@ -105,6 +115,52 @@ export const hrDooPack: PackContribution = {
       title: salaryWords.employeeForm.editTitle,
       icon: 'i-lucide-user-pen',
       component: () => import('./presentation/salaries/EmployeeEditScreen.vue'),
+    },
+    {
+      path: COMPANY_ASSET_ROUTE,
+      needsRecord: true,
+      under: YEAR_ROUTE,
+      title: assetWords.assetPage.asset,
+      icon: 'i-lucide-package',
+      component: () => import('./presentation/assets/AssetScreen.vue'),
+    },
+    {
+      path: COMPANY_ASSET_NEW_ROUTE,
+      under: YEAR_ROUTE,
+      title: assetWords.assetForm.addTitle,
+      icon: 'i-lucide-package-plus',
+      component: () => import('./presentation/assets/AssetEditScreen.vue'),
+    },
+    {
+      path: COMPANY_ASSET_EDIT_ROUTE,
+      needsRecord: true,
+      under: YEAR_ROUTE,
+      title: assetWords.assetForm.editTitle,
+      icon: 'i-lucide-package-open',
+      component: () => import('./presentation/assets/AssetEditScreen.vue'),
+    },
+    {
+      path: COMPANY_GRANT_ROUTE,
+      needsRecord: true,
+      under: YEAR_ROUTE,
+      title: assetWords.grantPage.grant,
+      icon: 'i-lucide-hand-coins',
+      component: () => import('./presentation/assets/GrantScreen.vue'),
+    },
+    {
+      path: COMPANY_GRANT_NEW_ROUTE,
+      under: YEAR_ROUTE,
+      title: assetWords.grantForm.addTitle,
+      icon: 'i-lucide-file-plus',
+      component: () => import('./presentation/assets/GrantEditScreen.vue'),
+    },
+    {
+      path: COMPANY_GRANT_EDIT_ROUTE,
+      needsRecord: true,
+      under: YEAR_ROUTE,
+      title: assetWords.grantForm.editTitle,
+      icon: 'i-lucide-file-pen',
+      component: () => import('./presentation/assets/GrantEditScreen.vue'),
     },
   ],
   waitingJobs: (workbook, asOf, rates) => packWaitingJobs(hrDooWorkbook(workbook), asOf, rates),

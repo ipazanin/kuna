@@ -199,7 +199,11 @@ const FIELD_SOURCES: readonly FieldSource[] = [
     operations: ['add-owner-advance', { name: 'change-owner-advance', renames: { labels: 'label-advances:label' } }],
   },
   { path: 'src/apps/company/packs/hr-doo/domain/hrDooWrites.ts#ASSET_WRITES', operations: ['add-asset', 'change-asset'].map((name) => ({ name, renames: ASSET_RENAMES })) },
+  { path: 'src/apps/company/packs/hr-doo/domain/hrDooWrites.ts#ASSET_WRITES.add', operations: [{ name: 'add-asset', renames: ASSET_RENAMES }] },
+  { path: 'src/apps/company/packs/hr-doo/domain/hrDooWrites.ts#ASSET_WRITES.change', operations: [{ name: 'change-asset', renames: ASSET_RENAMES }] },
   { path: 'src/apps/company/packs/hr-doo/domain/hrDooWrites.ts#GRANT_WRITES', operations: ['add-grant', 'change-grant'].map((name) => ({ name, renames: GRANT_RENAMES })) },
+  { path: 'src/apps/company/packs/hr-doo/domain/hrDooWrites.ts#GRANT_WRITES.add', operations: [{ name: 'add-grant', renames: GRANT_RENAMES }] },
+  { path: 'src/apps/company/packs/hr-doo/domain/hrDooWrites.ts#GRANT_WRITES.change', operations: [{ name: 'change-grant', renames: GRANT_RENAMES }] },
   {
     path: 'src/apps/company/packs/hr-doo/domain/hrDooWrites.ts#PLAN_WRITES',
     anyOperation: true,

@@ -11,9 +11,9 @@ export interface GrantYearLine {
 export interface GrantLine {
   readonly key: string
   readonly name: string
+  /** The grant's page. */
+  readonly to: RouteLocationRaw
   readonly received: string
-  /** The grant's receipt on the ledger, by its day and the grant categories. */
-  readonly receipt: RouteLocationRaw | null
   readonly amount: Money
   readonly policy: string
   readonly employmentUntil: string | null
@@ -43,7 +43,7 @@ import { words } from './words'
 import type { Money } from '../../../../../../shared/money/money'
 import EmptyState from '../../../../../../shared/ui/EmptyState.vue'
 
-/** Each grant's release beside the assets it paid for, its employment condition and what a broken condition would cost today. */
+/** Each grant's release beside the assets it paid for, its employment condition and what a broken condition would cost today. A grant's name opens its page. */
 defineProps<{
   grants: readonly GrantLine[]
   comparisons: readonly GrantComparisonLine[]
@@ -56,13 +56,10 @@ defineProps<{
     <section v-for="grant in grants" :key="grant.key" :aria-label="grant.name" class="flex min-w-0 flex-col gap-3">
       <div>
         <h3 class="type-card-title">
-          <span class="identifier">{{ grant.name }}</span
+          <DrillLink :to="grant.to" :label="words.grants.openGrant(grant.name)" class="identifier" data-testid="grant-open">{{ grant.name }}</DrillLink
           >, <MoneyText :cents="grant.amount" />
         </h3>
-        <p class="type-caption">
-          {{ words.grants.received }}<DrillLink :to="grant.receipt" in-prose :label="words.grants.receivedRow(grant.received)">{{ grant.received }}</DrillLink
-          >{{ words.grants.receivedEnd }} {{ grant.policy }}
-        </p>
+        <p class="type-caption">{{ words.grants.received }}{{ grant.received }}{{ words.grants.receivedEnd }} {{ grant.policy }}</p>
       </div>
 
       <dl class="grant-facts">

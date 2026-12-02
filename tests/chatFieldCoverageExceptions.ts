@@ -310,6 +310,8 @@ export const NO_FIELD_PATHS: readonly NoFieldPaths[] = [
       'src/apps/company/invoicing/application/clientWrites.ts#CLIENT_WRITES.remove',
       'src/apps/company/packs/hr-doo/domain/hrDooWrites.ts#OWNER_ADVANCE_WRITES.remove',
       'src/apps/company/packs/hr-doo/domain/hrDooWrites.ts#EMPLOYEE_WRITES.remove',
+      'src/apps/company/packs/hr-doo/domain/hrDooWrites.ts#ASSET_WRITES.remove',
+      'src/apps/company/packs/hr-doo/domain/hrDooWrites.ts#GRANT_WRITES.remove',
       'src/apps/company/packs/hr-doo/domain/hrDooWrites.ts#SCENARIO_WRITES.remove',
       'src/apps/company/packs/hr-doo/application/tripWrites.ts#removeTrip',
       'src/apps/company/packs/hr-doo/application/tripWrites.ts#removeTripLeg',

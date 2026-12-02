@@ -14,6 +14,7 @@ import { keyedId, optionalDate, optionalMoney, optionalPeriod, positiveMoney, re
 import type { StoredFields } from '../../../../../../shared/storage/domain/storedFields'
 import type { CompanyBookProblem } from '../../../../workbook/domain/companyBookProblem'
 import { packProblem } from '../hrDooProblem'
+import type { HrDooProblem } from '../hrDooProblem'
 
 const DEFAULT_RELEASE: GrantRelease = 'fixed-then-assets'
 
@@ -44,6 +45,27 @@ export function grantOf(fields: StoredFields, id: RecordId | null): Grant {
     employmentRequiredUntil: optionalDate(fields, 'employment_required_until'),
     note: textOf(fields.note),
     id: keyedId(id),
+  }
+}
+
+/** The field of a grant's row that a problem with it is about, the short name for one about the row as a whole. */
+export function grantFieldOf(problem: CompanyBookProblem): string {
+  if (problem.kind === 'field-before') return problem.later
+  if (problem.kind === 'fields-go-together') return problem.first
+  if (problem.kind !== 'pack') return 'field' in problem ? problem.field : 'grant'
+  const own = problem.problem as HrDooProblem
+  switch (own.kind) {
+    case 'fixed-then-assets-needs-parts':
+    case 'parts-go-together':
+    case 'parts-negative':
+    case 'parts-add-up':
+      return 'fixed_part'
+    case 'straight-line-needs-period':
+      return 'period_from'
+    case 'not-whole-or-amount':
+      return own.field
+    default:
+      return 'grant'
   }
 }
 

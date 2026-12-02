@@ -32,6 +32,12 @@ async function routerAt(location: string): Promise<Router> {
       '/company/employee',
       '/company/employee/new',
       '/company/employee/edit',
+      '/company/asset',
+      '/company/asset/new',
+      '/company/asset/edit',
+      '/company/grant',
+      '/company/grant/new',
+      '/company/grant/edit',
       '/settings',
     ].map((path) => ({
       path,
@@ -163,6 +169,23 @@ describe('filter store', () => {
     await router.push('/company/employee/edit?employee=ana')
     await new Promise((resolve) => setTimeout(resolve, 0))
     expect(router.currentRoute.value.fullPath).toBe('/company/employee/edit?employee=ana')
+  })
+
+  it("keeps the period out of the address of an asset's and a grant's page and the pages that add and edit each, which count every month whatever the period", async () => {
+    await useFilters().setFilters({ ...DEFAULT_FILTERS, accounts: ['erste'] })
+
+    for (const location of [
+      '/company/asset/new',
+      '/company/asset?asset=laptop-id',
+      '/company/asset/edit?asset=laptop-id',
+      '/company/grant/new',
+      '/company/grant?grant=startup-grant',
+      '/company/grant/edit?grant=startup-grant',
+    ]) {
+      await router.push(location)
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      expect(router.currentRoute.value.fullPath).toBe(location)
+    }
   })
 
   it('opens a drill on its screen with the filters narrowed', async () => {

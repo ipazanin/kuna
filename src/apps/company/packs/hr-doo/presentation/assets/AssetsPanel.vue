@@ -22,8 +22,6 @@ import DrillLink from '../../../../../../shared/ui/DrillLink.vue'
 import KpiTile from '../../../../../../shared/ui/KpiTile.vue'
 import MoneyText from '../../../../../../shared/ui/MoneyText.vue'
 import { useFilters } from '../../../../filters/application/filterStore'
-import { drillToTransactions } from '../../../../filters/domain/drillTarget'
-import type { DrillTarget } from '../../../../filters/domain/drillTarget'
 import { ASSET_WRITES, GRANT_WRITES } from '../../domain/hrDooWrites'
 import { GRANT_COLUMNS, assetColumns } from '../editorColumns'
 import FactTabCard from '../../../../workbook/presentation/FactTabCard.vue'
@@ -43,7 +41,7 @@ import type { DepreciationSchedule } from '../../domain/assets/depreciationSched
 import { effectiveTaxRate } from '../../domain/effectiveTaxRate'
 import { clawbackExposure, deferredOn, grantResiduals } from '../../domain/grants/grantRelease'
 import type { GrantReleaseSchedule } from '../../domain/grants/grantRelease'
-import { PACK_ROLES, categoriesWithRole } from '../../domain/packRoles'
+import { assetLink, grantLink, newAssetLink, newGrantLink } from './assetLinks'
 import { bookValueChart, bookValueSpan } from './assetCharts'
 import AssetRegister from './AssetRegister.vue'
 import type { AssetLine } from './AssetRegister.vue'
@@ -128,7 +126,7 @@ function assetsView(workbook: HrDooWorkbook, window: LedgerWindow, year: number)
   const threshold = ruleValue('hr.cit.asset-threshold', civilDate(thisYear, 1, 1)).value.unitCostAbove.cents
   const doublingAllowed = ruleValue('hr.cit.depreciation-rates', civilDate(thisYear, 1, 1)).value.doublingAllowed.holds
 
-  const lines = shown.schedules.map((schedule, index) => assetLine(schedule, register.assets[index]?.payment?.drill ?? null))
+  const lines = shown.schedules.map((schedule, index) => assetLine(schedule, (register.assets[index]?.payment ?? null) !== null))
   const years = depreciationByYear(shown.schedules)
   const yearsDepreciation = years.find((entry) => entry.year === year)?.total.amount ?? ZERO
   const bookValue = sumMoney(lines.map((line) => line.bookValue))
@@ -261,7 +259,7 @@ function assetsView(workbook: HrDooWorkbook, window: LedgerWindow, year: number)
     changesGrant: effect.years.some((entry) => entry.grantReleased.amount !== 0),
   }
 
-  function assetLine(schedule: DepreciationSchedule, paymentDrill: DrillTarget | null): AssetLine {
+  function assetLine(schedule: DepreciationSchedule, paymentFound: boolean): AssetLine {
     const { asset } = schedule
     const yearNow = schedule.years.find((entry) => entry.year === year)
     const rateYear = yearNow ?? schedule.years.at(-1)
@@ -276,7 +274,8 @@ function assetsView(workbook: HrDooWorkbook, window: LedgerWindow, year: number)
     return {
       key: asset.id,
       name: asset.name,
-      payment: paymentDrill === null ? null : drillLocation(paymentDrill),
+      to: assetLink(asset),
+      paymentFound,
       bought: dayLabel(asset.bought),
       inUse: dayLabel(asset.inUse),
       cost: schedule.cost.amount,
@@ -297,8 +296,8 @@ function assetsView(workbook: HrDooWorkbook, window: LedgerWindow, year: number)
     return {
       key: grant.slug,
       name: grant.slug,
+      to: grantLink(grant.slug),
       received: dayLabel(grant.received),
-      receipt: receiptOf(grant),
       amount: grant.amount,
       policy: schedule.policy === 'fixed-then-assets' ? words.fixedThenAssets : words.straightLine(grant.period === null ? null : dayRangeLabel(grant.period)),
       employmentUntil: grant.employmentRequiredUntil === null ? null : dayLabel(grant.employmentRequiredUntil),
@@ -307,11 +306,6 @@ function assetsView(workbook: HrDooWorkbook, window: LedgerWindow, year: number)
       years: schedule.years.map((entry) => ({ year: entry.year, released: entry.released.amount, deferred: entry.deferredAtYearEnd.amount, when: when(entry.year) })),
       neverReleased: schedule.neverReleased.amount,
     }
-  }
-
-  function receiptOf(grant: Grant) {
-    const grantCategories = categoriesWithRole(categories, PACK_ROLES.grant)
-    return grantCategories.length === 0 ? null : drillLocation(drillToTransactions({ period: { preset: 'custom', range: { from: grant.received, to: grant.received } }, categories: grantCategories }))
   }
 }
 
@@ -457,6 +451,8 @@ function employmentState(until: CivilDate | null): string | null {
       :read="readAssetRows"
       :make="assetOfFields"
       :saved-title="words.panel.assetsSaved"
+      :open-to="(kept: Asset) => assetLink(kept)"
+      :add-to="newAssetLink()"
       :start-collapsed="workbook.assets.length > 0"
       :reveal="route.hash === '#asset-rows'"
     />
@@ -469,8 +465,9 @@ function employmentState(until: CivilDate | null): string | null {
       :columns="GRANT_COLUMNS"
       :read="readGrants"
       :make="grantOfFields"
-      :new-row="() => ({ release: 'fixed-then-assets' })"
       :saved-title="words.panel.grantsSaved"
+      :open-to="(kept: Grant) => grantLink(kept.slug)"
+      :add-to="newGrantLink()"
       start-collapsed
       :reveal="route.hash === '#grant-rows'"
     />

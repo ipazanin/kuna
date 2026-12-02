@@ -1270,12 +1270,21 @@ async function checkWidth(session, width) {
     await year.tap()
     await page.waitForFunction(() => document.querySelectorAll('[data-testid="depreciation-year-toggle"][aria-expanded="true"]').length >= 2)
     await inspect(page, `${width}px assets, a year opened`)
-    const payment = await page.waitForSelector('[data-testid="asset-register"] a[aria-label$="open the payment"]')
+    const asset = await page.waitForSelector('[data-testid="asset-register"] a[aria-label$="open the asset"]')
+    await asset.evaluate((element) => element.scrollIntoView({ block: 'center' }))
+    await delay(200)
+    await asset.tap()
+    await page.waitForSelector('[data-testid="asset-page"] [data-testid="asset-details"]', { visible: true, timeout: 10_000 })
+    await expect(hashOf(page), (hash) => hash.startsWith('#/company/asset?asset='), 'an asset in the register did not open its page')
+    const payment = await page.waitForSelector('[data-testid="asset-payment"] [data-testid="asset-payment-open"]')
     await payment.evaluate((element) => element.scrollIntoView({ block: 'center' }))
     await delay(200)
     await payment.tap()
-    await waitForTitle(page, 'Transactions')
-    await expect(filterCount(page), (count) => Number(count) >= 1, 'the asset opened Transactions without its filters')
+    await page
+      .waitForFunction(() => window.location.hash.startsWith('#/company/transaction?transaction='), { timeout: 10_000 })
+      .catch(() => {
+        throw new Error("the asset's payment did not open its row's page")
+      })
   })
 
   await step('year-end-build-up-and-drill', async () => {

@@ -14,6 +14,7 @@ import { booleanOf, optionalDate, ownId, positiveMoney, refuse, requiredChoice, 
 import type { StoredFields } from '../../../../../../shared/storage/domain/storedFields'
 import type { CompanyBookProblem } from '../../../../workbook/domain/companyBookProblem'
 import { packProblem } from '../hrDooProblem'
+import type { HrDooProblem } from '../hrDooProblem'
 
 /** An asset made from its fields as an editor makes one, keeping the id it was stored with, or with one of its own. */
 export function assetOfFields(fields: StoredFields, storedId: RecordId | null): Asset {
@@ -46,6 +47,22 @@ export function assetOf(fields: StoredFields, id: RecordId | null): Asset {
     note: textOf(fields.note),
     id: ownId(id),
     ...(textOf(fields.item) === '' ? {} : { payment: recordIdOf(ITEM_RECORDS, textOf(fields.item)) }),
+  }
+}
+
+/** The field of an asset's row that a problem with it is about, the name for one about the row as a whole. */
+export function assetFieldOf(problem: CompanyBookProblem): string {
+  if (problem.kind === 'field-before') return problem.later
+  if (problem.kind === 'fields-go-together') return problem.first
+  if (problem.kind !== 'pack') return 'field' in problem ? problem.field : 'asset'
+  const own = problem.problem as HrDooProblem
+  switch (own.kind) {
+    case 'not-a-flag':
+      return own.field
+    case 'no-grant-on-tab':
+      return 'funded_by'
+    default:
+      return 'asset'
   }
 }
 
