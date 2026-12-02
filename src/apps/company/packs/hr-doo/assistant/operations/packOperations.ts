@@ -567,7 +567,7 @@ function yearLines(books: CompanyBooks, year: number, matches: (line: PlanLine) 
 }
 
 /**
- * The payments the step names as what paid the advance back, each one a person could choose in the advance's dialog, or for a
+ * The payments the step names as what paid the advance back, each one a person could choose on the advance's edit page, or for a
  * change that names none the ones it names already. Refused when one is not on offer, when they add up to more than the cost,
  * or when the cost is paid back before one of them.
  */

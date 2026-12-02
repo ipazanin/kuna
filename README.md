@@ -781,7 +781,10 @@ the whole ledger, signed. A screen says which role no category carries, and what
 because of that.
 
 Costs the owner paid privately go on the `owner-advances` tab, from an opened file or from "Add advance"
-on Owner. The pencil beside each one on Owner opens it to change or delete it, by its id. Each counts as a cost on its date and in its category on every profit and loss figure:
+on Owner, which opens the page that adds one at `/company/advance/new`. Each one on Owner opens its page at
+`/company/advance?advance=`, with what of it is still owed, its day, category, status and labels, a travel order that pays the
+same cost back, and the reimbursements that paid it back, each opening its bank row's page. Edit there opens its edit page at
+`/company/advance/edit`, which changes or deletes it by its id. Each counts as a cost on its date and in its category on every profit and loss figure:
 bucket totals, the monthly series, the window averages and runway, category totals, period review,
 tax by type, the effective tax rate and the payroll cadence. Transactions lists each one as an
 "Owner advance" row with no bank account, the owner as counterparty, and its category and amount as
@@ -800,8 +803,8 @@ repays costs, and Reimbursed counts only that rest.
 What a payment to the owner repays beyond every cost on the tab is a reimbursement with no cost on
 file. Net owed counts it as money paid to the owner, which it is until its cost is added. The To review
 tab lists each one with its drill, the Net owed tile's build-up names their total, and Owner and
-Overview's "Waiting for you" say how many wait for review. "Add the cost" there opens Add advance on
-the amount left unaccounted, the day before the payment and the payment's description.
+Overview's "Waiting for you" say how many wait for review. "Add the cost" there opens the page that adds an advance on
+the amount left unaccounted, the day before the payment and the payment's description, paid back by that payment.
 
 The owner's private share of a payment the company made is a part of that payment on the `splits`
 tab, in a category with the `owner-loan-out` role, as _Split rows_ describes. The loan book counts it
@@ -869,8 +872,12 @@ by that day, and every cost the owner paid privately that was owed in it, ten at
 heads its list with what was owed at the start, what was lent or paid by the owner in the period,
 what came back in it, and what was owed at the end, which add up. Last are the loans by month,
 collapsed: lent and repaid bars over the period's months, whose month-end balance is beside the ring
-on Taken. A new or changed advance dated outside the period says so in its toast, since the page does
-not list it, and the toast's Open it opens it on Transactions. Add advance starts on the newest booking whatever the period.
+on Taken. A new advance dated outside the period says so in its toast, since the list does
+not show it, and the toast's Open it opens its page. Add advance starts on the newest booking whatever the period.
+Each loan opens its page at `/company/loan?loan=`, named by the part of its loan-out row, with what of it is still owed over
+the whole ledger, its bank row, category and status, the payment it is a part of, and the repayments that closed it, each
+opening its bank row's page. A loan is a bank row, so its row's page edits it. In both lists a row's repayments are listed
+plain, so the row has one target, and the record's page links each of them.
 
 While a category carries the `owner-benefit` role, Taken has one more tile and a card for those
 parts, both named after that category, such as "Benefits from company costs". The tile gives their
@@ -3385,7 +3392,7 @@ session list is held in memory, so a reload clears it.
   | Clients                                               | A name outside the slug format, or one another row holds. Renaming or deleting a client that invoices, plan rows or `billing_client` name. An IBAN the change adds that is not valid, is on another client, or is one of your accounts. A save that merges a client's two rows into one keeps no Undo, as above.                                                                                                                                                                                                                                                                                                                                |
   | Invoices                                              | A number already on the tab for any client, as the invoice generator checks. A client the clients tab lacks. An amount of zero or less.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
   | Grants                                                | A name outside the slug format. Renaming or deleting a grant an asset is funded by.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-  | Owner advances                                        | What their reader refuses: an amount of zero or below, which for a negative one points to the `splits` tab, or a category the categories tab lacks or keeps outside the operating and taxes buckets. "Add advance" on Owner, and "Add the cost" on the To review tab, add one, and the pencil beside an advance on Owner changes or deletes it.                                                                                                                                                                                                                                                                                                 |
+  | Owner advances                                        | What their reader refuses: an amount of zero or below, which for a negative one points to the `splits` tab, or a category the categories tab lacks or keeps outside the operating and taxes buckets. "Add advance" on Owner, and "Add the cost" on the To review tab, add one, and Edit on an advance's page changes or deletes it.                                                                                                                                                                                                                                                                                                             |
   | Split parts                                           | What their reader refuses against the ledger and the categories as they are now, which are the guards of _Split rows_. A split of a row an asset claims, with the asset named.                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
   | Assets, year-end lines, billing plan rows, dismissals | What their readers refuse, such as an asset listed twice, a grant the grants tab lacks, or a konto row naming an unknown category.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
   | Plan lines                                            | What their reader refuses, such as a dividend without its month or a category twice in one month. Then every year the change touches must pass the plan guards of _Forecast_.                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |

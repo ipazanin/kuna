@@ -9,8 +9,8 @@
  * there, the coverage list split into rows no rule settles and exceptions to a rule, a paid month on the payroll calendar of Year, Taxes, the
  * doubled rates, a year's build-up and a payment on Year, Assets, a line's build-up and its rows on Year, Statements, the accountant's lines,
  * asset rows and grant rows on Year, a line's build-up on Year, Forecast, two payout options, the next year and the Plan tab from Year, Pay,
- * a pay scenario's figure, warnings and starting figures on Year, Pay, a paid corporate tax advance on Year, Taxes, a repayment on the Owner loan list, the
- * Taken tab as Owner's default with its net share and monthly net pay tiles, the monthly net with the profit included opening its build-up and Year from it, and reading – without the registration day, Owner's Filters button on the tab row setting the period of both tabs, the owner take under the ring against its tile, a month of the loan balance beside the ring, the tax the benefits from company costs avoided against a dividend full screen, Compare pay mixes and the Add advance form from Owner's header, an advance added outside the period opened from its toast,
+ * a pay scenario's figure, warnings and starting figures on Year, Pay, a paid corporate tax advance on Year, Taxes, a loan's page from the Owner loan list and a repayment on it, the
+ * Taken tab as Owner's default with its net share and monthly net pay tiles, the monthly net with the profit included opening its build-up and Year from it, and reading – without the registration day, Owner's Filters button on the tab row setting the period of both tabs, the owner take under the ring against its tile, a month of the loan balance beside the ring, the tax the benefits from company costs avoided against a dividend full screen, Compare pay mixes and the page that adds an advance from Owner's header, an advance added outside the period opened on its page from its toast,
  * the cost of a reimbursement with no cost on file added from the To review tab,
  * Invoicing's next invoice tile opening its month on the Plan tab, the rest of the year filled from a preview with a description edited, a plan row edited and
  * deleted, and the first row added to an empty billing plan, the clients and the billing and invoice terms on the Clients tab, each with Undo where it has one, a category, with
@@ -1361,9 +1361,15 @@ async function checkWidth(session, width) {
     await settleCharts(page)
     await page.waitForSelector('[data-testid="loan-list"]')
     await screenshotWholePage(page, shots.path(`${width}-owner.png`))
-    await page.tap('[data-testid="loan-list"] ol a')
-    await waitForTitle(page, 'Transactions')
-    await expect(filterCount(page), (count) => Number(count) >= 1, 'the repayment opened Transactions without its filters')
+    await page.tap('[data-testid="loan-list"] [data-testid="loan-row"]:has(.loan-trail) .loan-remaining')
+    await page.waitForSelector('[data-testid="loan-page"] [data-testid="loan-repayments"]', { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error("a tap on a loan's row did not open its page")
+    })
+    await screenshotWholePage(page, shots.path(`${width}-owner-loan.png`))
+    await page.tap('[data-testid="loan-page"] [data-testid="loan-repayment-open"]')
+    await page.waitForSelector('[data-testid="company-transaction-details"]', { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error("the repayment on a loan's page did not open its row's page")
+    })
   })
 
   await step('owner-period', async () => {
@@ -1483,18 +1489,20 @@ async function checkWidth(session, width) {
     await opener.evaluate((element) => element.scrollIntoView({ block: 'center' }))
     await delay(200)
     await opener.tap()
-    await page.waitForSelector('[data-testid="add-advance"]')
+    await page.waitForSelector('[data-testid="advance-form"]')
+    await expect(hashOf(page), (hash) => hash.includes('/company/advance/new'), 'Add advance did not open the page that adds one')
     await delay(300)
-    await page.type('[data-testid="add-advance"] input[inputmode="decimal"]', '48.50')
+    await page.type('[data-testid="advance-form"] input[inputmode="decimal"]', '48.50')
     await page.tap('[data-testid="advance-category"]')
     await page.waitForSelector('[role="listbox"] [role="option"]')
     await page.keyboard.type('travel')
     await (await waitForText(page, '[role="option"]', 'Travel')).tap()
     await delay(200)
-    await inspect(page, `${width}px add advance form`)
+    await inspect(page, `${width}px add advance page`)
     await shoot('owner-add-advance')
-    await page.tap('button[form="add-advance"]')
+    await page.tap('[data-testid="advance-save"]')
     await waitForText(page, '[data-slot="title"]', 'Advance added')
+    await page.waitForSelector('[data-testid="advance-list"]', { visible: true, timeout: 10_000 })
     await expect(advances(), (count) => count === before + 1, 'the advance is not on the list')
     await delay(700)
     await (await waitForText(page, 'button', 'Undo')).tap()
@@ -1503,21 +1511,21 @@ async function checkWidth(session, width) {
   })
 
   await step('owner-advance-outside', async () => {
-    // Add advance starts on the newest booking, 8 Oct 2026, so under 2025 the toast says the page does not list it and opens it.
+    // Add advance starts on the newest booking, 8 Oct 2026, so under 2025 the toast says the list does not show it and opens its page.
     await openFreshBrowser(page, '#/company/owner?tab=owed&p=2025', 'Owner')
     const opener = await page.$('[data-testid="open-add-advance"]')
     await opener.evaluate((element) => element.scrollIntoView({ block: 'center' }))
     await delay(200)
     await opener.tap()
-    await page.waitForSelector('[data-testid="add-advance"]')
+    await page.waitForSelector('[data-testid="advance-form"]')
     await delay(300)
-    await page.type('[data-testid="add-advance"] input[inputmode="decimal"]', '48.50')
+    await page.type('[data-testid="advance-form"] input[inputmode="decimal"]', '48.50')
     await page.tap('[data-testid="advance-category"]')
     await page.waitForSelector('[role="listbox"] [role="option"]')
     await page.keyboard.type('travel')
     await (await waitForText(page, '[role="option"]', 'Travel')).tap()
     await delay(200)
-    await page.tap('button[form="add-advance"]')
+    await page.tap('[data-testid="advance-save"]')
     await waitForText(page, '[data-slot="title"]', 'Advance added')
     await expect(
       page.$eval('li[data-slot="base"] [data-slot="description"]', (element) => element.textContent ?? ''),
@@ -1527,8 +1535,10 @@ async function checkWidth(session, width) {
     await delay(700)
     await shoot('owner-advance-outside')
     await (await waitForText(page, 'li[data-slot="base"] button', 'Open it')).tap()
-    await waitForTitle(page, 'Transactions')
-    await expect(hashOf(page), (hash) => hash.includes('2026-10-08'), 'Open it did not open the day of the advance')
+    await page.waitForSelector('[data-testid="advance-page"] [data-testid="advance-details"]', { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error("Open it did not open the advance's page")
+    })
+    await waitForText(page, '[data-testid="advance-details"]', '8 Oct 2026')
   })
 
   for (const [screen, hash, title] of [['review', '#/company/transactions?tab=review&p=all', 'Transactions']]) {
@@ -1540,10 +1550,10 @@ async function checkWidth(session, width) {
       await adder.evaluate((element) => element.scrollIntoView({ block: 'center' }))
       await delay(200)
       await adder.tap()
-      await page.waitForSelector('[data-testid="add-advance"]')
+      await page.waitForSelector('[data-testid="advance-form"]')
       await delay(300)
       await expect(
-        page.$eval('[data-testid="add-advance"] input[inputmode="decimal"]', (input) => input.value),
+        page.$eval('[data-testid="advance-form"] input[inputmode="decimal"]', (input) => input.value),
         (amount) => amount === '38.50',
         'Add the cost did not start on the amount left unaccounted',
       )
@@ -1554,8 +1564,9 @@ async function checkWidth(session, width) {
       await delay(200)
       await inspect(page, `${width}px add the cost on ${title}`)
       await shoot(`${screen}-add-unaccounted-cost`)
-      await page.tap('button[form="add-advance"]')
+      await page.tap('[data-testid="advance-save"]')
       await waitForText(page, '[data-slot="title"]', 'Advance added')
+      await page.waitForSelector('[data-testid="advance-form"]', { hidden: true, timeout: 10_000 })
       await expect(unaccounted(), (count) => count === 0, 'the reimbursement is still listed once its cost is on file')
       await delay(700)
       await (await waitForText(page, 'button', 'Undo')).tap()

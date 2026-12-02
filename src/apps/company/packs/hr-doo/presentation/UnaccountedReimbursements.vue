@@ -1,31 +1,21 @@
 <script setup lang="ts">
 import UButton from '@nuxt/ui/components/Button.vue'
 
-import { addDays } from '../../../../../shared/calendar/civilDate'
 import { dayLabel } from '../../../../../shared/calendar/dayLabel'
 import DrillLink from '../../../../../shared/ui/DrillLink.vue'
 import MoneyText from '../../../../../shared/ui/MoneyText.vue'
 import { transactionLink } from '../../../transactions/presentation/transactionsLinks'
 import { itemIdOfRow, listedRowKey } from '../../../workbook/domain/splits'
 import type { UnaccountedReimbursement } from '../domain/ownerAdvances'
-import type { AdvancePrefill } from './AdvanceDialog.vue'
+import { newAdvanceLink } from './ownerLinks'
 import { words } from './words'
 import { negateMoney } from '../../../../../shared/money/money'
 import CutText from '../../../../../shared/ui/CutText.vue'
 
-/** Payments to the owner that no cost on the owner-advances tab accounts for, newest first, each with a way to add its cost. */
+/** Payments to the owner that no cost on the owner-advances tab accounts for, newest first, each opening the page that adds its cost. */
 const props = defineProps<{
   payments: readonly UnaccountedReimbursement[]
 }>()
-
-const emit = defineEmits<{
-  addCost: [prefill: AdvancePrefill]
-}>()
-
-/** The cost is dated the day before the payment that reimbursed it, for the amount the payment left unaccounted, and paid back by it. */
-function addCost(line: UnaccountedReimbursement): void {
-  emit('addCost', { date: addDays(line.payment.date, -1), amount: line.amount, description: line.payment.description, paidBackBy: itemIdOfRow(line.payment) })
-}
 </script>
 
 <template>
@@ -49,8 +39,8 @@ function addCost(line: UnaccountedReimbursement): void {
         size="sm"
         class="justify-self-end"
         :aria-label="words.unaccounted.addCostOf(dayLabel(line.payment.date))"
+        :to="newAdvanceLink(itemIdOfRow(line.payment))"
         data-testid="add-unaccounted-cost"
-        @click="addCost(line)"
       />
     </li>
   </ul>

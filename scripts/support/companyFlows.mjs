@@ -1549,7 +1549,7 @@ export function invoicingDialogsFlowIn(language) {
 
 /**
  * The Company dialogs whose fields sit two to a row, opened and closed again in a language: the
- * invoice run on Invoicing, a plan row, an owner advance, the plan dialogs of Year,
+ * invoice run on Invoicing, a plan row, the plan dialogs of Year,
  * a pay scenario's component and a rule's editor.
  */
 export function companyDialogsFlowIn(language) {
@@ -1559,8 +1559,6 @@ export function companyDialogsFlowIn(language) {
     await lookAtDialog(page, press, shoot, '[data-testid="invoice-make"]', '[data-testid="invoice-run-number"]', 'dialog-invoice-run')
     await goTo(page, '#/company/invoicing?tab=plan', words.invoicing.title)
     await lookAtDialog(page, press, shoot, '[data-testid="billing-add"]', '[data-testid="billing-row-form"]', 'dialog-billing-row')
-    await goTo(page, '#/company/owner?tab=owed', words.pack.screens.owner)
-    await lookAtDialog(page, press, shoot, '[data-testid="advance-edit"]', '[data-testid="add-advance"]', 'dialog-advance')
     await goTo(page, '#/company/year?year=2027&tab=plan', words.pack.screens.year)
     await lookAtDialog(page, press, shoot, '[data-testid="plan-category"]:not([disabled])', '[data-testid="category-plan-form"]', 'dialog-category-plan')
     await lookAtDialog(page, press, shoot, '[data-testid="plan-add-purchase"]', '[data-testid="purchase-plan-form"]', 'dialog-purchase-plan')

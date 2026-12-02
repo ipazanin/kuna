@@ -167,6 +167,8 @@ export interface PackContribution {
   readonly workbook: PackPart<unknown, unknown> | null
   /** Screens of the pack's own, listed after the core screens. The routes exist whatever the switch says, and their menu items show only while it is on, like the slots below. */
   readonly screens: readonly AppScreen[]
+  /** Pages of the pack's records, such as one owner advance, which open from its screens and have no menu item of their own. */
+  readonly pages: readonly AppScreen[]
   /** Jobs for Overview's Waiting for you, listed after the core jobs. */
   waitingJobs(workbook: Workbook, asOf: CivilDate, rates: RateBook): readonly WaitingJob[]
   /** What the owner could take out on the newest booking. Null without a pack, which has no such figure. */
@@ -233,6 +235,7 @@ export interface PackContribution {
 const NO_PACK: PackContribution = {
   workbook: null,
   screens: [],
+  pages: [],
   waitingJobs: () => [],
   ownerTakeOut: () => null,
   moneyWithOwner: () => [],

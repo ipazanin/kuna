@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import UButton from '@nuxt/ui/components/Button.vue'
 
 import { yearOf } from '../../../../../shared/calendar/civilDate'
@@ -10,13 +10,11 @@ import { useSettings } from '../../../settings/application/useSettings'
 import { useFilteredLedger } from '../../../transactions/application/useFilteredLedger'
 import { newestBookingOf } from '../../../workbook/domain/workbook'
 import LedgerGate from '../../../workbook/presentation/LedgerGate.vue'
-import { periodRange } from '../../../../../shared/calendar/period'
-import { periodInWords } from '../../../../../shared/calendar/periodInWords'
 import FilterBar from '../../../filters/presentation/FilterBar.vue'
 import { PACK_ROLES, categoriesWithRole } from '../domain/packRoles'
 import type { PackRole } from '../domain/packRoles'
-import AdvanceDialog from './AdvanceDialog.vue'
 import MissingRoles from './MissingRoles.vue'
+import { newAdvanceLink } from './ownerLinks'
 import OwedPanel from './OwedPanel.vue'
 import OwnerPayOff from './OwnerPayOff.vue'
 import TakenPanel from './TakenPanel.vue'
@@ -29,18 +27,11 @@ const TABS: readonly PageTab[] = [
 
 const ledger = useFilteredLedger()
 const settings = useSettings()
-const addingAdvance = ref(false)
 
 const asOf = computed(() => newestBookingOf(ledger.value?.workbook.transactions ?? []))
 
 /** The pay mixes look a year ahead, so the link opens the year after the newest booking. */
 const payMixes = computed(() => ({ path: '/company/year', query: { tab: 'pay', ...(asOf.value === null ? {} : { year: String(yearOf(asOf.value) + 1) }) } }))
-
-/** The days both tabs show, so a new advance outside them says so. */
-const inView = computed(() => {
-  const current = ledger.value
-  return current === null ? null : { range: periodRange(current.filters.period, current.window), words: periodInWords(current.filters.period, current.window) }
-})
 
 /** The roles both tabs read, said once under the header. */
 const missing = computed(() => {
@@ -59,7 +50,7 @@ const missing = computed(() => {
   <section class="flex flex-col gap-6">
     <PageHeader :title="words.screens.owner" :description="words.owner.description">
       <template v-if="settings.ownerPayModule" #actions>
-        <UButton :label="words.owner.addAdvance" icon="i-lucide-plus" size="sm" :disabled="ledger === null" data-testid="open-add-advance" @click="addingAdvance = true" />
+        <UButton :label="words.owner.addAdvance" icon="i-lucide-plus" size="sm" :to="newAdvanceLink()" :disabled="ledger === null" data-testid="open-add-advance" />
         <UButton :label="words.owner.comparePayMixes" icon="i-lucide-scale" :to="payMixes" color="neutral" variant="outline" size="sm" data-testid="owner-pay-scenarios" />
       </template>
     </PageHeader>
@@ -78,7 +69,6 @@ const missing = computed(() => {
             <OwedPanel :ledger="ledger" :as-of="asOf" />
           </template>
         </PageTabs>
-        <AdvanceDialog v-model:open="addingAdvance" :categories="ledger.workbook.categories" :default-date="asOf" :in-view="inView" />
       </template>
     </LedgerGate>
   </section>

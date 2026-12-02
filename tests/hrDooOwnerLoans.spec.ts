@@ -108,7 +108,7 @@ describe('owner loans', () => {
     expect(loans.lent.drill.filters.categories).toEqual(['shareholder-loan'])
   })
 
-  it('drills a loan and each of its repayments to the one row behind it', () => {
+  it('drills a loan to the one row behind it and names the row of each of its repayments', () => {
     const loans = book([
       { date: '2026-01-10', amount: -1000, category: 'owner-loan-out' },
       { date: '2026-03-10', amount: 1000, category: 'owner-loan-repaid' },
@@ -119,7 +119,7 @@ describe('owner loans', () => {
       categories: ['owner-loan-out'],
       amount: { min: euros(-1000), max: euros(-1000) },
     })
-    expect(loans.loans[0]?.repayments[0]?.drill.filters.amount).toEqual({ min: euros(1000), max: euros(1000) })
+    expect(loans.loans[0]?.repayments[0]?.payment).toMatchObject({ date: '2026-03-10', amount: euros(1000), category: 'owner-loan-repaid' })
   })
 
   it('gives each month what was lent and repaid, and the balance at its end since the ledger began', () => {

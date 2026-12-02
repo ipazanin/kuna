@@ -1,8 +1,10 @@
+import { addDays } from '../../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../../shared/calendar/civilDate'
+import type { RecordId } from '../../../../../shared/storage/domain/recordId'
 import { ZERO, absMoney, addMoney, moneyFromCents, subtractMoney } from '../../../../../shared/money/money'
 import type { Money } from '../../../../../shared/money/money'
 import { settlePayments } from '../../../../../shared/money/settleOpenRows'
-import { advanceDrill, drillToTransactions, rowDrill } from '../../../filters/domain/drillTarget'
+import { drillToTransactions } from '../../../filters/domain/drillTarget'
 import type { DrillTarget, Figure } from '../../../filters/domain/drillTarget'
 import { EVERY_OWNER_ADVANCE } from '../../../filters/domain/filterState'
 import type { AmountRange, FilterState } from '../../../filters/domain/filterState'
@@ -22,13 +24,11 @@ export interface AdvanceRepaymentShare {
   readonly repaidOn: CivilDate
   readonly applied: Money
   /** The reimbursement row, whose amount may be larger when it also settled a neighbouring advance. */
-  readonly drill: DrillTarget
+  readonly payment: Transaction
 }
 
 export interface OwnerAdvanceLine {
   readonly advance: OwnerAdvance
-  /** The advance itself on Transactions, found by its day and its exact cost. */
-  readonly drill: DrillTarget
   readonly remaining: Money
   readonly status: 'repaid' | 'open'
   /** The reimbursement that settled it. Null while it is open. */
@@ -132,7 +132,7 @@ export function storedRepayments(advances: readonly OwnerAdvance[], repaidBy: Re
         return [row]
       })
       .sort((earlier, later) => earlier.date.localeCompare(later.date) || earlier.sequence - later.sequence)
-      .map((row): AdvanceRepaymentShare => ({ repaidOn: row.date, applied: absMoney(row.amount), drill: rowDrill(row) })),
+      .map((row): AdvanceRepaymentShare => ({ repaidOn: row.date, applied: absMoney(row.amount), payment: row })),
   )
   const unaccounted = netReimbursements(
     transactions.filter((row) => !named.has(row)),
@@ -160,9 +160,7 @@ function matchedRepayments(advances: readonly OwnerAdvance[], transactions: read
   const placed = matchedPayments(advances, transactions, categories)
   const shares = advances.map((advance) =>
     placed.flatMap((repayment) =>
-      repayment.shares
-        .filter((share) => share.advance === advance)
-        .map((share): AdvanceRepaymentShare => ({ repaidOn: repayment.payment.date, applied: share.applied, drill: rowDrill(repayment.payment) })),
+      repayment.shares.filter((share) => share.advance === advance).map((share): AdvanceRepaymentShare => ({ repaidOn: repayment.payment.date, applied: share.applied, payment: repayment.payment })),
     ),
   )
   const unaccounted = placed.flatMap((repayment): UnaccountedReimbursement[] => {
@@ -186,7 +184,6 @@ export function ownerAdvances(advances: readonly OwnerAdvance[], transactions: r
     const remaining = repaymentShares.reduce((open, share) => subtractMoney(open, share.applied), advance.amount)
     return {
       advance,
-      drill: advanceDrill(advance),
       remaining,
       status: remaining > 0 ? 'open' : 'repaid',
       repaidOn: remaining > 0 ? null : (repaymentShares[repaymentShares.length - 1]?.repaidOn ?? null),
@@ -237,6 +234,21 @@ export function netOwed(loans: OwnerLoanBook, advances: OwnerAdvanceBook, catego
       ],
     }),
   }
+}
+
+/** The cost a reimbursement with no cost on file paid back, as adding it starts. */
+export interface UnaccountedCost {
+  readonly date: CivilDate
+  /** Read positive. */
+  readonly amount: Money
+  readonly description: string
+  /** The item of the payment that paid it back. */
+  readonly paidBackBy: RecordId
+}
+
+/** The cost is dated the day before the payment that reimbursed it, for the amount the payment left unaccounted, and paid back by it. */
+export function unaccountedCost(line: UnaccountedReimbursement): UnaccountedCost {
+  return { date: addDays(line.payment.date, -1), amount: line.amount, description: line.payment.description, paidBackBy: itemIdOfRow(line.payment) }
 }
 
 /**

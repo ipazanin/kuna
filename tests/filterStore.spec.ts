@@ -25,6 +25,10 @@ async function routerAt(location: string): Promise<Router> {
       '/company/label',
       '/company/client',
       '/company/invoice',
+      '/company/advance',
+      '/company/advance/new',
+      '/company/advance/edit',
+      '/company/loan',
       '/settings',
     ].map((path) => ({
       path,
@@ -116,6 +120,30 @@ describe('filter store', () => {
     await router.push('/company/invoice?invoice=northwind-7')
     await new Promise((resolve) => setTimeout(resolve, 0))
     expect(router.currentRoute.value.fullPath).toBe('/company/invoice?invoice=northwind-7')
+  })
+
+  it("keeps the period out of the address of an owner advance's page and the pages that add and edit one, which show the advance whatever the period", async () => {
+    await useFilters().setFilters({ ...DEFAULT_FILTERS, accounts: ['erste'] })
+
+    await router.push('/company/advance/new?payment=row-12')
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(router.currentRoute.value.fullPath).toBe('/company/advance/new?payment=row-12')
+
+    await router.push('/company/advance?advance=train-tickets')
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(router.currentRoute.value.fullPath).toBe('/company/advance?advance=train-tickets')
+
+    await router.push('/company/advance/edit?advance=train-tickets')
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(router.currentRoute.value.fullPath).toBe('/company/advance/edit?advance=train-tickets')
+  })
+
+  it("keeps the period out of the address of a loan to the owner's page, which counts every repayment whatever the period", async () => {
+    await useFilters().setFilters({ ...DEFAULT_FILTERS, accounts: ['erste'] })
+
+    await router.push('/company/loan?loan=row-12')
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(router.currentRoute.value.fullPath).toBe('/company/loan?loan=row-12')
   })
 
   it('opens a drill on its screen with the filters narrowed', async () => {

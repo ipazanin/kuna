@@ -4,10 +4,8 @@ import type { RouteLocationRaw } from 'vue-router'
 
 withDefaults(
   defineProps<{
-    /** Null when no row is behind the figure, which then shows as plain text unless `open` is given. */
+    /** Null when no row is behind the figure, which then shows as plain text. */
     to: RouteLocationRaw | null
-    /** Opens what is behind the text in place, such as a record's dialog, as a button with the link's look and a faint underline at rest. */
-    open?: (() => void) | null
     /** Accessible name when the visible text alone does not say what opens, such as a bare amount. */
     label?: string
     /**
@@ -19,7 +17,7 @@ withDefaults(
     /** A faint underline at rest, for a link among values that do not open, such as a record a page's facts name. */
     marked?: boolean
   }>(),
-  { inProse: false, marked: false, open: null },
+  { inProse: false, marked: false },
 )
 </script>
 
@@ -27,9 +25,6 @@ withDefaults(
   <RouterLink v-if="to !== null" :to="to" :aria-label="label" class="drill-link" :class="{ 'in-prose': inProse, marked }">
     <slot />
   </RouterLink>
-  <button v-else-if="open !== null" type="button" :aria-label="label" class="drill-link opens-in-place" :class="{ 'in-prose': inProse }" @click="open()">
-    <slot />
-  </button>
   <span v-else><slot /></span>
 </template>
 
@@ -43,8 +38,7 @@ withDefaults(
   transition: text-decoration-color 120ms ease;
 }
 
-/* A link that opens in place stands among fields, such as a record's name in an editor table, and a link in running text or among plain values reads as text, so a faint underline shows they open. */
-.drill-link.opens-in-place,
+/* A link in running text or among plain values reads as text, so a faint underline shows it opens. */
 .drill-link.in-prose,
 .drill-link.marked {
   text-decoration-color: var(--border-strong);

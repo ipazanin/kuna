@@ -75,7 +75,7 @@ export interface AddedInCompany {
 
 /**
  * Adds the cost the owner paid to the Company books on screen in a write of its own, under the title the adding app gives, as
- * the advance dialog adds one with no payment back and no labels. Throws with the reason when Company is not open, keeps no
+ * the page that adds an advance adds one with no payment back and no labels. Throws with the reason when Company is not open, keeps no
  * owner pay or refuses it.
  */
 export async function addOwnerAdvance(advance: OwnerAdvanceToAdd, title: string): Promise<AddedInCompany> {

@@ -23,6 +23,7 @@ import { ownerPayments } from './domain/ownerPayments'
 import { publishedOwnerPayments } from './application/moneyWithOwner'
 import { packWaitingJobs } from './presentation/packWaitingJobs'
 import { TRIPS_ROUTE, tripLink } from './presentation/trips/tripLinks'
+import { COMPANY_ADVANCE_EDIT_ROUTE, COMPANY_ADVANCE_NEW_ROUTE, COMPANY_ADVANCE_ROUTE, COMPANY_LOAN_ROUTE, OWNER_ROUTE } from './presentation/ownerLinks'
 import { words as tripWords } from './presentation/trips/words'
 import { tripLinksOfRow } from './domain/trips/tripBankRows'
 import { categoriesToSort, missingCategoriesToSort } from './preset/presentation/categoriesToSort'
@@ -36,17 +37,50 @@ import { firstVatOpenDay } from './domain/vatFiledDays'
 /** The pages that break the taxes and the owner pay further down than the spending breakdown. */
 const COST_GROUP_LINKS: Readonly<Record<string, { readonly label: string; readonly to: RouteLocationRaw }>> = {
   taxes: { label: packWords.links.yearTaxes, to: { path: '/company/year', query: { tab: 'taxes' } } },
-  'owner-pay': { label: packWords.links.ownerTaken, to: { path: '/company/owner' } },
+  'owner-pay': { label: packWords.links.ownerTaken, to: { path: OWNER_ROUTE } },
 }
 
 /** The Croatian d.o.o. pack: owner pay, taxes, the accountant's year end, the assets and the employees, on core's screens and its own. */
 export const hrDooPack: PackContribution = {
   workbook: HR_DOO_PART,
   screens: [
-    { path: '/company/owner', title: packWords.screens.owner, icon: 'i-lucide-user-round', component: () => import('./presentation/OwnerScreen.vue') },
+    { path: OWNER_ROUTE, title: packWords.screens.owner, icon: 'i-lucide-user-round', component: () => import('./presentation/OwnerScreen.vue') },
     { path: '/company/year', title: packWords.screens.year, icon: 'i-lucide-calendar-check', component: () => import('./presentation/year/YearScreen.vue') },
     { path: '/company/salaries', title: packWords.screens.salaries, icon: 'i-lucide-users', component: () => import('./presentation/salaries/SalariesScreen.vue') },
     { path: TRIPS_ROUTE, title: packWords.screens.trips, icon: 'i-lucide-plane', component: () => import('./presentation/trips/TripsScreen.vue') },
+  ],
+  pages: [
+    {
+      path: COMPANY_ADVANCE_ROUTE,
+      needsRecord: true,
+      under: OWNER_ROUTE,
+      title: packWords.advancePage.advance,
+      icon: 'i-lucide-receipt',
+      component: () => import('./presentation/AdvanceScreen.vue'),
+    },
+    {
+      path: COMPANY_ADVANCE_NEW_ROUTE,
+      under: OWNER_ROUTE,
+      title: packWords.advanceForm.addTitle,
+      icon: 'i-lucide-file-plus',
+      component: () => import('./presentation/AdvanceEditScreen.vue'),
+    },
+    {
+      path: COMPANY_ADVANCE_EDIT_ROUTE,
+      needsRecord: true,
+      under: OWNER_ROUTE,
+      title: packWords.advanceForm.editTitle,
+      icon: 'i-lucide-file-pen',
+      component: () => import('./presentation/AdvanceEditScreen.vue'),
+    },
+    {
+      path: COMPANY_LOAN_ROUTE,
+      needsRecord: true,
+      under: OWNER_ROUTE,
+      title: packWords.loanPage.loan,
+      icon: 'i-lucide-hand-coins',
+      component: () => import('./presentation/LoanScreen.vue'),
+    },
   ],
   waitingJobs: (workbook, asOf, rates) => packWaitingJobs(hrDooWorkbook(workbook), asOf, rates),
   ownerTakeOut: (workbook, asOf) => ownerTakeOut(hrDooWorkbook(workbook), asOf),

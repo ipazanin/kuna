@@ -200,6 +200,7 @@ export const companyApp: AppContribution = {
       component: () => import('./labels/presentation/LabelScreen.vue'),
     },
     ...hrDooPack.screens,
+    ...hrDooPack.pages,
     SETTINGS,
     { path: ONBOARDING_ROUTE, title: onboardingWords.start, icon: 'i-lucide-door-open', component: () => import('./onboarding/presentation/OnboardingScreen.vue'), bare: true },
   ],

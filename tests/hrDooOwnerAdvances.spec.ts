@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { netOwed, ownerAdvances, unaccountedInView } from '../src/apps/company/packs/hr-doo/domain/ownerAdvances'
+import { netOwed, ownerAdvances, unaccountedCost, unaccountedInView } from '../src/apps/company/packs/hr-doo/domain/ownerAdvances'
 import { ownerLoans } from '../src/apps/company/packs/hr-doo/domain/ownerLoans'
 import { bucketTotals } from '../src/apps/company/workbook/domain/bucketTotals'
 import { bookingOfAdvance } from '../src/apps/company/workbook/domain/workbook'
@@ -9,6 +9,7 @@ import { categoryTotals } from '../src/apps/company/spending/domain/categoryTota
 import { monthlyProfitAndLoss } from '../src/apps/company/trends/domain/monthlyProfitAndLoss'
 import { DEFAULT_FILTERS, EVERY_OWNER_ADVANCE } from '../src/apps/company/filters/domain/filterState'
 import type { FilterState } from '../src/apps/company/filters/domain/filterState'
+import { advanceDrill } from '../src/apps/company/filters/domain/drillTarget'
 import { advancesLeftOutByBankFilters, scopeOwnerAdvances, scopeTransactions } from '../src/apps/company/transactions/domain/filterTransactions'
 import type { ItemLabels } from '../src/apps/company/transactions/domain/filterTransactions'
 import { exampleStudio } from './fixtures/exampleStudio'
@@ -109,6 +110,13 @@ describe('owner advances', () => {
     const settled = ownerAdvances(settledAdvances, ledgerRows, PACK_CATEGORIES, undefined)
     expect(settled.unaccounted).toEqual([])
     expect(netOwed(ownerLoans(ledgerRows, PACK_CATEGORIES), settled, PACK_CATEGORIES).amount).toBe(euros(1000))
+  })
+
+  it('starts the cost of an unaccounted reimbursement the day before the payment, for what no cost accounts for, paid back by the payment', () => {
+    const ledgerRows = rows([{ date: '2026-02-15', amount: -100, category: 'reimbursement-to-owner', description: 'Refund of a parking fee' }])
+    const line = ownerAdvances([advance('2026-01-20', 80)], ledgerRows, PACK_CATEGORIES, undefined).unaccounted[0]!
+
+    expect(unaccountedCost(line)).toEqual({ date: civil('2026-02-14'), amount: euros(20), description: 'Refund of a parking fee', paidBackBy: itemIdOfRow(ledgerRows[0]!) })
   })
 
   it('matches every cost on file before a filter picks the unaccounted payments in view, so an account filter does not list covered payments', () => {
@@ -275,7 +283,7 @@ describe('owner advances', () => {
 
     expect(listed(book.advanced.drill.filters)).toEqual(['advance 2026-01-20', 'advance 2026-03-01'])
     expect(listed(book.outstanding.drill.filters)).toEqual([`reimbursement-to-owner ${euros(-100)}`, 'advance 2026-01-20', 'advance 2026-03-01'])
-    expect(listed(book.advances[1]!.drill.filters)).toEqual(['advance 2026-03-01'])
+    expect(listed(advanceDrill(book.advances[1]!.advance).filters)).toEqual(['advance 2026-03-01'])
     expect(listed(loans.repaid.drill.filters)).toEqual([`reimbursement-from-owner ${euros(30)}`])
     expect(listed(owed.drill.filters)).toEqual([
       `reimbursement-from-owner ${euros(30)}`,

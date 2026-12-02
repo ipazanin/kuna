@@ -17,6 +17,7 @@ import {
   dialogGone,
   dismissToasts,
   elementSays,
+  goToRoute,
   openCard,
   pressButton,
   screenTitled,
@@ -26,29 +27,67 @@ import {
   undoIn,
 } from './flowHelpers.mjs'
 
-/** Owner: change the newest advance's description, delete it, and Undo the delete. */
+/** Waits until an advance's add or edit page has left for an address holding `route`. */
+async function advanceFormLeftFor(page, route) {
+  await page
+    .waitForFunction((wanted) => !document.querySelector('[data-testid="advance-form"]') && window.location.hash.includes(wanted), { timeout: 10_000 }, route)
+    .catch(() => {
+      throw new Error(`the advance's edit page left for ${page.url()}, not ${route}`)
+    })
+  await delay(300)
+}
+
+/** Opens the newest advance's page from its row on Owner, Who owes whom. */
+async function openNewestAdvance(page, press) {
+  await pressSelector(page, press, '[data-testid="advance-list"] [data-testid="advance-open"]')
+  await page.waitForSelector('[data-testid="advance-page"] [data-testid="advance-details"]', { visible: true, timeout: 10_000 }).catch(() => {
+    throw new Error('the newest advance opened no page')
+  })
+  await delay(300)
+}
+
+/** Opens the edit page from an advance's page. */
+async function editAdvance(page, press) {
+  await pressSelector(page, press, '[data-testid="advance-page-edit"]')
+  await page.waitForSelector('[data-testid="advance-form"] [data-testid="advance-category"]', { visible: true, timeout: 10_000 }).catch(() => {
+    throw new Error("Edit on an advance's page opened no edit page")
+  })
+  await delay(400)
+}
+
+/**
+ * Owner: the newest advance's row opens its page, whose reimbursements each open their bank row's page. Its Edit opens the edit
+ * page: change the description, which Save leads back to the advance's page with, delete it from the edit page, which leads to
+ * the list, and Undo the delete. An address that names no advance says so.
+ */
 export function advanceFlowIn(language) {
   const words = SCREEN_WORDS[language]
-  const said = words.pack.advanceDialog
+  const said = words.pack.advanceForm
   return async (page, { press, shoot: shootAs }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     const first = async () => (await page.waitForSelector('[data-testid="advance-list"] li', { visible: true, timeout: 10_000 })).evaluate((element) => element.textContent ?? '')
-    await pressSelector(page, press, '[data-testid="advance-edit"]')
-    await page.waitForSelector('[data-testid="add-advance"]', { visible: true })
-    const description = await page.waitForSelector(`[data-testid="add-advance"] input[placeholder="${said.forWhatPlaceholder}"]`)
+    const listed = await page.$$eval('[data-testid="advance-list"] [data-testid="advance-open"]', (links) => links.map((link) => link.getAttribute('href') ?? ''))
+    if (listed.length === 0 || !listed.every((target) => target.includes('/company/advance?advance='))) throw new Error(`the advances open ${listed.join(', ')}, not their pages`)
+    if ((await page.$('[data-testid="advance-list"] ol a')) !== null) throw new Error("an advance's row links a reimbursement, so the row has two targets")
+    await openNewestAdvance(page, press)
+    const reimbursements = await page.$$eval('[data-testid="advance-page"] a[data-testid="advance-reimbursement-open"]', (links) => links.map((link) => link.getAttribute('href') ?? ''))
+    if (!reimbursements.every((target) => target.includes('/company/transaction?transaction='))) throw new Error(`the reimbursements open ${reimbursements.join(', ')}, not their bank rows`)
+    await shoot('advance-page')
+    await editAdvance(page, press)
+    const description = await page.waitForSelector(`[data-testid="advance-form"] input[placeholder="${said.forWhatPlaceholder}"]`)
     await setField(description, 'Train tickets, changed')
     await delay(200)
     await shoot('advance-edit')
-    await pressSelector(page, press, 'button[form="add-advance"]')
+    await pressSelector(page, press, '[data-testid="advance-save"]')
     await toast(page, said.changed)
-    await dialogGone(page, '[data-testid="add-advance"]')
-    if (!(await first()).includes('Train tickets, changed')) throw new Error('the changed advance does not show its new description')
+    await advanceFormLeftFor(page, '#/company/advance?advance=')
+    await elementSays(page, '[data-testid="advance-page"]', ['Train tickets, changed'], "the changed advance's page does not show its new description")
     await dismissToasts(page)
 
-    await pressSelector(page, press, '[data-testid="advance-edit"]')
+    await editAdvance(page, press)
     await pressSelector(page, press, '[data-testid="advance-delete"]')
     await toast(page, said.deleted)
-    await dialogGone(page, '[data-testid="add-advance"]')
+    await advanceFormLeftFor(page, '#/company/owner')
     if ((await first()).includes('Train tickets, changed')) throw new Error('the deleted advance is still listed')
     await undoIn(page, press, words)
     await page
@@ -57,25 +96,53 @@ export function advanceFlowIn(language) {
         throw new Error('Undo did not bring the advance back')
       })
     await dismissToasts(page)
+
+    await page.evaluate(() => (window.location.hash = '#/company/advance?advance=no-such-advance'))
+    await page.waitForSelector('[data-testid="details-missing"]', { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error('an address that names no advance does not say so')
+    })
+    await shoot('advance-page-missing')
+    await goToRoute(page, '#/company/owner?tab=owed', '[data-testid="advance-list"]')
   }
 }
 
 export const advanceFlow = advanceFlowIn('en')
 
+/** Owner: the newest loan's row opens its page, whose repayments each open their bank row's page, and no row links a repayment of its own. */
+export function loanFlowIn(language) {
+  return async (page, { press, shoot: shootAs }) => {
+    const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
+    await page.waitForSelector('[data-testid="loan-list"]', { visible: true, timeout: 10_000 })
+    if ((await page.$('[data-testid="loan-list"] ol a')) !== null) throw new Error("a loan's row links a repayment, so the row has two targets")
+    await pressSelector(page, press, '[data-testid="loan-list"] [data-testid="loan-row"]:has(.loan-trail) [data-testid="loan-open"]')
+    await page.waitForSelector('[data-testid="loan-page"] [data-testid="loan-details"]', { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error("a loan's row opened no page")
+    })
+    const repayments = await page.$$eval('[data-testid="loan-page"] a[data-testid="loan-repayment-open"]', (links) => links.map((link) => link.getAttribute('href') ?? ''))
+    if (repayments.length === 0 || !repayments.every((target) => target.includes('/company/transaction?transaction='))) {
+      throw new Error(`the repayments open ${repayments.join(', ')}, not their bank rows`)
+    }
+    await delay(300)
+    await shoot('loan-page')
+  }
+}
+
 /**
- * To review: add the cost of the payment to the owner no cost accounts for. The dialog starts with that payment as what paid the
- * cost back, its menu lists it, and the save takes the payment off the card until Undo.
+ * To review: add the cost of the payment to the owner no cost accounts for. The page that adds it starts with that payment as what
+ * paid the cost back, its menu lists it, and the save leads back to To review with the payment off the card until Undo.
  */
 export function advancePaidBackFlowIn(language) {
   const words = SCREEN_WORDS[language]
-  const said = words.pack.advanceDialog
+  const said = words.pack.advanceForm
   return async (page, { press, shoot: shootAs }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     const unaccounted = () => page.evaluate(() => document.querySelectorAll('[data-testid="unaccounted-reimbursement"]').length)
     await page.waitForSelector('[data-testid="unaccounted-reimbursement"]', { visible: true, timeout: 10_000 })
     const before = await unaccounted()
     await pressSelector(page, press, '[data-testid="add-unaccounted-cost"]')
-    await page.waitForSelector('[data-testid="add-advance"]', { visible: true })
+    await page.waitForSelector('[data-testid="advance-form"] [data-testid="advance-category"]', { visible: true, timeout: 10_000 })
+    if (!page.url().includes('#/company/advance/new?payment=')) throw new Error(`Add the cost opened ${page.url()}, not the page that adds an advance`)
+    await delay(400)
     await elementSays(page, '[data-testid="advance-paid-back-by"]', ['Refund of a parking fee'], 'Add the cost did not start with its payment as what paid it back')
     await chooseCategory(page, press, await page.$('[data-testid="advance-category"]'), words.categoryName('travel'))
     await shoot('advance-paid-back')
@@ -85,10 +152,14 @@ export function advancePaidBackFlowIn(language) {
     await shoot('advance-paid-back-menu')
     await page.keyboard.press('Escape')
     await page.waitForFunction(() => !document.querySelector('[role="listbox"]'), { timeout: 5_000 })
-    await pressSelector(page, press, 'button[form="add-advance"]')
+    await pressSelector(page, press, '[data-testid="advance-save"]')
     await toast(page, said.added)
-    await dialogGone(page, '[data-testid="add-advance"]')
-    if ((await unaccounted()) !== before - 1) throw new Error('the payment is still on the card once its cost is on file')
+    await advanceFormLeftFor(page, '#/company/transactions')
+    await page
+      .waitForFunction((count) => document.querySelectorAll('[data-testid="unaccounted-reimbursement"]').length === count, { timeout: 10_000 }, before - 1)
+      .catch(() => {
+        throw new Error('the payment is still on the card once its cost is on file')
+      })
     await undoIn(page, press, words)
     await page
       .waitForFunction((count) => document.querySelectorAll('[data-testid="unaccounted-reimbursement"]').length === count, { timeout: 10_000 }, before)
@@ -100,17 +171,18 @@ export function advancePaidBackFlowIn(language) {
 }
 
 /**
- * To review: the newest advance names the payment that paid it back. Choosing the payment no cost accounts for as well shows two
- * payments in the field, lowering the amount below the one it names shows the amount's error, and a save in between is undone.
+ * Owner: the newest advance names the payment that paid it back. On its edit page, choosing the payment no cost accounts for as
+ * well shows two payments in the field, lowering the amount below the one it names shows the amount's error, and a save in
+ * between is undone. Cancel then asks before it leaves the change not saved.
  */
 export function advancePaidBackTwiceFlowIn(language) {
   const words = SCREEN_WORDS[language]
-  const said = words.pack.advanceDialog
+  const said = words.pack.advanceForm
   return async (page, { press, shoot: shootAs }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
-    await pressSelector(page, press, '[data-testid="advance-edit"]')
-    await page.waitForSelector('[data-testid="add-advance"]', { visible: true })
-    const amount = await page.waitForSelector(`[data-testid="add-advance"] input[placeholder="${said.amountPlaceholder}"]`)
+    await openNewestAdvance(page, press)
+    await editAdvance(page, press)
+    const amount = await page.waitForSelector(`[data-testid="advance-form"] input[placeholder="${said.amountPlaceholder}"]`)
     await setField(amount, '60')
     await pressSelector(page, press, '[data-testid="advance-paid-back-by"]')
     const parking = await page
@@ -123,27 +195,28 @@ export function advancePaidBackTwiceFlowIn(language) {
     await page.waitForFunction(() => !document.querySelector('[role="listbox"]'), { timeout: 5_000 })
     await elementSays(page, '[data-testid="advance-paid-back-by"]', ['Refund of a parking fee'], 'the field does not show the payment chosen')
     await shootAt(page, shoot, '[data-testid="advance-paid-back-by"]', 'advance-paid-back-two')
-    await pressSelector(page, press, 'button[form="add-advance"]')
+    await pressSelector(page, press, '[data-testid="advance-save"]')
     await toast(page, said.changed)
-    await dialogGone(page, '[data-testid="add-advance"]')
+    await advanceFormLeftFor(page, '#/company/advance?advance=')
     await undoIn(page, press, words)
     await dismissToasts(page)
 
-    await pressSelector(page, press, '[data-testid="advance-edit"]')
-    await page.waitForSelector('[data-testid="add-advance"]', { visible: true })
-    await setField(await page.waitForSelector(`[data-testid="add-advance"] input[placeholder="${said.amountPlaceholder}"]`), '20')
-    await pressSelector(page, press, 'button[form="add-advance"]')
+    await editAdvance(page, press)
+    await setField(await page.waitForSelector(`[data-testid="advance-form"] input[placeholder="${said.amountPlaceholder}"]`), '20')
+    await pressSelector(page, press, '[data-testid="advance-save"]')
     await elementSays(
       page,
-      '[data-testid="add-advance"]',
+      '[data-testid="advance-form"]',
       said
         .repaidMore('|')
         .split('|')
         .map((part) => part.trim()),
       'a lowered amount does not say the payments add up to more',
     )
-    await shootAt(page, shoot, `[data-testid="add-advance"] input[placeholder="${said.amountPlaceholder}"]`, 'advance-repaid-more')
-    await page.keyboard.press('Escape')
+    await shootAt(page, shoot, `[data-testid="advance-form"] input[placeholder="${said.amountPlaceholder}"]`, 'advance-repaid-more')
+    await pressSelector(page, press, '[data-testid="advance-cancel"]')
+    await pressSelector(page, press, '[data-testid="edit-page-leave"]')
+    await advanceFormLeftFor(page, '#/company/advance?advance=')
   }
 }
 

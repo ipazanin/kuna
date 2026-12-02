@@ -18,7 +18,7 @@ export interface LoanRepaymentShare {
   readonly repaidOn: CivilDate
   readonly applied: Money
   /** The repayment row, whose amount may be larger when it also closed a neighbouring loan. */
-  readonly drill: DrillTarget
+  readonly payment: Transaction
 }
 
 export interface OwnerLoan {
@@ -95,7 +95,7 @@ export function ownerLoans(transactions: readonly Transaction[], categories: rea
     const repayment = repayments[payment]!.payment
     for (const { index, applied } of placedShares) {
       open[index] = subtractMoney(open[index]!, applied)
-      shares[index]!.push({ repaidOn: repayment.date, applied, drill: rowDrill(repayment) })
+      shares[index]!.push({ repaidOn: repayment.date, applied, payment: repayment })
     }
   })
   const loans = lent.map((entry, index): OwnerLoan => {

@@ -3,7 +3,9 @@ import type { PackAssistant } from '../../../assistant/companyAssistant'
 import { COMPANY_FACT_SETTINGS } from '../domain/companyFacts'
 import * as hrDooKinds from '../domain/hrDooKinds'
 import { words as salaryWords } from '../presentation/salaries/words'
+import { COMPANY_ADVANCE_ROUTE, COMPANY_LOAN_ROUTE } from '../presentation/ownerLinks'
 import { words as packWords } from '../presentation/words'
+import { ITEM_RECORDS } from '../../../workbook/domain/coreKinds'
 import { words as yearWords } from '../presentation/year/words'
 import { TAX_RULES_TAB } from '../ruleset/presentation/taxRuleLinks'
 import { words as rulesetWords } from '../ruleset/presentation/words'
@@ -14,10 +16,15 @@ import { hrDooReader } from './packReader'
 const YEAR = { year: 'year' } as const satisfies AssistantPlace['params']
 const EMPLOYEE = { kind: hrDooKinds.EMPLOYEE_RECORDS.name }
 
-/** The tabs of the pack's own screens, and its tab on Settings, with the query keys a link may fill. */
+/**
+ * The tabs of the pack's own screens, the pages of an owner advance and of a loan to the owner, and its tab on Settings, with the
+ * query keys a link may fill. A loan is named by the part of its loan-out row.
+ */
 const PLACES: readonly AssistantPlace[] = [
   { route: '/company/owner?tab=taken', title: packWords.owner.tabs.taken, params: { p: LEDGER_PERIOD } },
   { route: '/company/owner?tab=owed', title: packWords.owner.tabs.owed, params: { p: LEDGER_PERIOD } },
+  { route: COMPANY_ADVANCE_ROUTE, title: packWords.advancePage.advance, params: { advance: { kind: hrDooKinds.OWNER_ADVANCE_RECORDS.name } } },
+  { route: COMPANY_LOAN_ROUTE, title: packWords.loanPage.loan, params: { loan: { kind: ITEM_RECORDS.name } } },
   { route: '/company/year?tab=forecast', title: yearWords.tabs.forecast, params: YEAR },
   { route: '/company/year?tab=plan', title: yearWords.tabs.plan, params: YEAR },
   { route: '/company/year?tab=pay', title: yearWords.tabs.pay, params: YEAR },

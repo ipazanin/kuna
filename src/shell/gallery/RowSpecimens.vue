@@ -19,12 +19,6 @@ import GallerySection from './GallerySection.vue'
 
 const picked = ref<ReadonlySet<string>>(new Set(['pharmacy']))
 const reported = ref(false)
-/** How often the row with no page opened in place, which stands in for its dialog. */
-const openedInPlace = ref(0)
-
-function openInPlace(): void {
-  openedInPlace.value += 1
-}
 const copyValues = [
   { label: 'Name', value: 'Kuna' },
   { label: 'Redirect address', value: 'https://books.example.org/kuna/bank-sync/return/after-login' },
@@ -264,7 +258,7 @@ function pick(key: string): void {
   <GallerySection
     id="record-rows"
     title="RecordRow"
-    description="A table row that stands for a record opens it on a tap anywhere on the row, and its name stays the one real link for the keyboard and a new tab. A link in a cell opens only that cell's own details, a control works only itself, and a total opens nothing. A record with no page opens in place, and its name is a DrillLink with open. Where the table does not fit, a card in a list stands in for the row the same way."
+    description="A table row that stands for a record opens it on a tap anywhere on the row, and its name stays the one real link for the keyboard and a new tab. A link in a cell opens only that cell's own details, a control works only itself, and a total opens nothing. Where the table does not fit, a card in a list stands in for the row the same way."
   >
     <AppCard title="Travel orders" subtitle="Made-up trips. Each row opens this gallery again.">
       <FigureTable class="px-1 pt-2 pb-2 sm:px-2" label="Travel orders">
@@ -293,16 +287,9 @@ function pick(key: string): void {
             <td class="cell-wraps">Split, one day</td>
             <td class="text-end"><MoneyText :cents="moneyFromCents(12_800)" /></td>
           </RecordRow>
-          <RecordRow :open="openInPlace" data-testid="gallery-record-row-in-place">
-            <th scope="row" class="text-start font-normal">
-              <DrillLink :to="null" :open="openInPlace" label="Open travel order 5/2026" class="font-medium text-highlighted">5/2026</DrillLink>
-            </th>
-            <td class="cell-wraps">{{ openedInPlace === 0 ? 'No page, so it opens in place' : `Opened in place ${openedInPlace} ${openedInPlace === 1 ? 'time' : 'times'}` }}</td>
-            <td class="text-end"><MoneyText :cents="moneyFromCents(9_600)" /></td>
-          </RecordRow>
           <RecordRow :to="null" class="total-row">
             <th scope="row" class="text-start" colspan="2">Together</th>
-            <td class="text-end"><MoneyText :cents="moneyFromCents(63_650)" /></td>
+            <td class="text-end"><MoneyText :cents="moneyFromCents(54_050)" /></td>
           </RecordRow>
         </tbody>
       </FigureTable>

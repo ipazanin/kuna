@@ -130,6 +130,7 @@ import {
   buildUpFlowIn,
   employeeFlow,
   employeeFlowIn,
+  loanFlowIn,
   ownerNetFlow,
   ownerNetUnregisteredFlow,
   ownerNetUnregisteredFlowIn,
@@ -525,6 +526,15 @@ export function companyVisualFlows({ IMPORT_FILE, IMPORT_SAMPLES }) {
       viewports: DESIGN_REVIEW_VIEWPORTS,
       queries: { drive: '&lang=hr', browser: '&fake=browser&lang=hr' },
     },
+    ...['en', 'hr'].map((language) => ({
+      name: language === 'en' ? 'owner-loans' : 'owner-loans-croatian',
+      hash: '#/company/owner?tab=owed&p=all',
+      title: language === 'en' ? 'Owner' : 'Vlasnik',
+      run: loanFlowIn(language),
+      viewports: DESIGN_REVIEW_VIEWPORTS,
+      modes: ['drive'],
+      queries: { drive: language === 'en' ? '' : '&lang=hr' },
+    })),
     { name: 'invoices', hash: '#/company/invoicing?p=all', title: 'Invoicing', run: invoiceFlow, viewports: DESIGN_REVIEW_VIEWPORTS },
     ...['en', 'hr'].map((language) => ({
       name: language === 'en' ? 'place-payment' : 'place-payment-croatian',

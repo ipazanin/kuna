@@ -23,7 +23,8 @@ export interface FilterStore {
 
 /**
  * The company's screens that no period changes: onboarding, Settings, Sorting with the category and label pages, the accounts with
- * their pages, a transaction's page, a counterparty's, and a client's and an invoice's with the pages that add and edit each.
+ * their pages, a transaction's page, a counterparty's, a client's, an invoice's and an owner advance's with the pages that add and
+ * edit each, and a loan to the owner's.
  */
 const WITHOUT_FILTERS: ReadonlySet<string> = new Set([
   '/company/start',
@@ -43,6 +44,10 @@ const WITHOUT_FILTERS: ReadonlySet<string> = new Set([
   '/company/invoice',
   '/company/invoice/new',
   '/company/invoice/edit',
+  '/company/advance',
+  '/company/advance/new',
+  '/company/advance/edit',
+  '/company/loan',
 ])
 
 /** The company's screens carry the filters in their address, all but the ones no period changes. */

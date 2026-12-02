@@ -5,7 +5,7 @@ import UIcon from '@nuxt/ui/components/Icon.vue'
 import type { CivilDate } from '../../../../../shared/calendar/civilDate'
 import { dayLabel } from '../../../../../shared/calendar/dayLabel'
 import { chartTokens } from '../../../../../shared/charts/chartTokens'
-import { negateMoney, sumMoney } from '../../../../../shared/money/money'
+import { sumMoney } from '../../../../../shared/money/money'
 import { formatMoney } from '../../../../../shared/money/moneyFormat'
 import AppCard from '../../../../../shared/ui/AppCard.vue'
 import ChartLegend from '../../../../../shared/ui/ChartLegend.vue'
@@ -17,17 +17,11 @@ import MoneyText from '../../../../../shared/ui/MoneyText.vue'
 import ShowAllButton, { FIRST_SHOWN } from '../../../../../shared/ui/ShowAllButton.vue'
 import { useFilters } from '../../../filters/application/filterStore'
 import { filterChips } from '../../../filters/presentation/filterChips'
-import { periodRange } from '../../../../../shared/calendar/period'
 import { periodInWords } from '../../../../../shared/calendar/periodInWords'
 import { periodMonths } from '../../../filters/domain/periodPresets'
 import DrillChartCard from '../../../filters/presentation/DrillChartCard.vue'
 import type { FilteredLedger } from '../../../transactions/application/useFilteredLedger'
 import { useDisplayNames } from '../../../workbook/application/useDisplayNames'
-import { useWorkbook } from '../../../workbook/application/workbookStore'
-import { recordsOfKindIn } from '../../../workbook/domain/readWorkbook'
-import type { RecordId } from '../../../../../shared/storage/domain/recordId'
-import { NO_RECORDS, recordWithId } from '../../../../../shared/storage/domain/recordsRead'
-import type { Transaction } from '../../../workbook/domain/workbook'
 import { owedInPeriod } from '../domain/owedInPeriod'
 import type { PeriodBalance } from '../domain/owedInPeriod'
 import { ownerAdvances } from '../domain/ownerAdvances'
@@ -39,12 +33,10 @@ import LoanList from './LoanList.vue'
 import type { LoanLine } from './LoanList.vue'
 import { LENT_SERIES, REPAID_SERIES, loanTimelineChart } from './packCharts'
 import { hrDooWorkbook } from '../domain/hrDooPart'
-import { OWNER_ADVANCE_RECORDS } from '../domain/hrDooKinds'
-import type { OwnerAdvanceEntry } from '../domain/ownerAdvancesReading'
-import AdvanceDialog from './AdvanceDialog.vue'
+import { loanPartOf } from './loanPart'
+import { advanceLink, loanLink } from './ownerLinks'
 import { tripCostsPaidAsAdvances } from '../domain/trips/tripAdvanceMatches'
 import { tripLabel } from './trips/tripsView'
-import { tripLink } from './trips/tripLinks'
 import { plural } from '../../../../../shared/text/translation'
 import { words } from './words'
 
@@ -55,7 +47,7 @@ import { words } from './words'
  */
 const props = defineProps<{
   ledger: FilteredLedger
-  /** The newest booking, the day a new advance defaults to. */
+  /** The newest booking, the day the balances stand on when the period runs past it. */
   asOf: CivilDate
 }>()
 
@@ -63,22 +55,6 @@ const { drillLocation } = useFilters()
 const names = useDisplayNames()
 const showAllLoans = ref(false)
 const showAllAdvances = ref(false)
-const { state } = useWorkbook()
-
-/** The advance the dialog changes, as the tab holds it. */
-const editing = ref<OwnerAdvanceEntry | null>(null)
-const editingOpen = ref(false)
-
-function editAdvance(id: RecordId): void {
-  editing.value = recordWithId(state.records === null ? NO_RECORDS : recordsOfKindIn(state.records, OWNER_ADVANCE_RECORDS), id)?.record ?? null
-  editingOpen.value = editing.value !== null
-}
-
-/** What a loan that is part of a split payment came out of, such as "Part of €60.00 to Paper & Ink on 2 Oct 2025: printer ink". */
-function partOfPayment(whole: Transaction, note: string): string {
-  const paid = words.owed.partOf(formatMoney(negateMoney(whole.amount)), whole.counterparty, dayLabel(whole.date))
-  return note === '' ? paid : `${paid}: ${note}`
-}
 
 const owed = computed(() => {
   const { window, filters } = props.ledger
@@ -104,7 +80,6 @@ const owed = computed(() => {
   return {
     period,
     on,
-    inView: { range: periodRange(filters.period, window), words: period },
     tiles: [
       {
         label: words.owed.netOwed,
@@ -141,7 +116,7 @@ const owed = computed(() => {
       category: names.value.category(line.advance.category),
       labels: (line.advance.labels ?? []).flatMap((id) => workbook.labels.find((label) => label.id === id)?.name ?? []).join(', '),
       amount: line.advance.amount,
-      to: drillLocation(line.drill),
+      to: advanceLink(line.advance),
       remaining: line.remaining,
       open: line.status === 'open',
       repaidOn: line.repaidOn === null ? null : dayLabel(line.repaidOn),
@@ -149,27 +124,22 @@ const owed = computed(() => {
         key: `${share.repaidOn}-${shareIndex}`,
         date: dayLabel(share.repaidOn),
         applied: share.applied,
-        to: drillLocation(share.drill),
       })),
-      onTrips: [...new Map(onTrips.filter((match) => match.advance.id === line.advance.id).map((match) => [match.trip.id, match.trip] as const)).values()].map((trip) => ({
-        trip: tripLabel(trip),
-        to: tripLink(trip.id),
-      })),
+      onTrips: [...new Set(onTrips.filter((match) => match.advance.id === line.advance.id).map((match) => tripLabel(match.trip)))],
     })),
     loans: [...inPeriod.loanList].reverse().map((loan, index): LoanLine => ({
       key: `${loan.lentOn}-${index}`,
       lentOn: dayLabel(loan.lentOn),
-      part: loan.row.split === undefined ? null : partOfPayment(loan.row.split.whole, loan.row.split.note),
+      part: loanPartOf(loan),
       amount: loan.amount,
       remaining: loan.remaining,
       open: loan.status === 'open',
       repaidOn: loan.repaidOn === null ? null : dayLabel(loan.repaidOn),
-      to: drillLocation(loan.drill),
+      to: loanLink(loan.row),
       repayments: loan.repayments.map((share, shareIndex) => ({
         key: `${share.repaidOn}-${shareIndex}`,
         date: dayLabel(share.repaidOn),
         applied: share.applied,
-        to: drillLocation(share.drill),
       })),
     })),
   }
@@ -235,7 +205,7 @@ const shownAdvances = computed(() => (showAllAdvances.value ? owed.value.advance
             </div>
           </dl>
         </template>
-        <AdvanceList :advances="shownAdvances" :empty="words.owed.advances.empty(owed.period)" @edit="editAdvance" />
+        <AdvanceList :advances="shownAdvances" :empty="words.owed.advances.empty(owed.period)" />
         <ShowAllButton v-if="owed.advances.length > FIRST_SHOWN" v-model:expanded="showAllAdvances" :total="owed.advances.length" class="px-4 pb-4 sm:px-5" />
       </AppCard>
     </DashboardGrid>
@@ -254,6 +224,5 @@ const shownAdvances = computed(() => (showAllAdvances.value ? owed.value.advance
     >
       <template #legend><ChartLegend :entries="owed.timelineLegend" /></template>
     </DrillChartCard>
-    <AdvanceDialog v-model:open="editingOpen" :categories="ledger.workbook.categories" :default-date="asOf" :editing="editing" :in-view="owed.inView" />
   </div>
 </template>

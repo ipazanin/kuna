@@ -128,8 +128,8 @@
  *
  * At 360 and 1440 px, in both themes and both modes, it then adds, edits, deletes and undoes a
  * category, with its colour, a label and a role, an asset, an employee on Salaries and an
- * invoice, changes and deletes an owner advance and undoes the delete, and screenshots the editors
- * and the invoice's pages on the way. On Sorting, Categories it searches, filters to a bucket, sorts
+ * invoice, opens an owner advance's page, changes and deletes it on its edit page and undoes the delete, opens a loan
+ * to the owner's page, and screenshots the editors and the invoice's and the advance's pages on the way. On Sorting, Categories it searches, filters to a bucket, sorts
  * by a press and the keyboard, and edits, saves and undoes a row while filtered and sorted. On Settings, General it saves the statements folder the
  * settings lack at the path the app uses, then a new path, and adds, refuses and removes card
  * settlement IBANs as tags. On Invoicing, Clients it gives a client a second IBAN, saves it and

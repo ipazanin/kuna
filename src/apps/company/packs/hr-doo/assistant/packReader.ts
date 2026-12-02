@@ -23,6 +23,7 @@ import { ASSET_RECORDS, EMPLOYEE_RECORDS, GRANT_RECORDS, OWNER_ADVANCE_RECORDS, 
 import { hrDooWorkbook } from '../domain/hrDooPart'
 import type { HrDooWorkbook } from '../domain/hrDooPart'
 import type { OwnerAdvanceEntry } from '../domain/ownerAdvancesReading'
+import { COMPANY_ADVANCE_ROUTE } from '../presentation/ownerLinks'
 import type { ScenarioRow } from '../domain/scenarios/scenariosReading'
 import { taxByType } from '../domain/taxByType'
 import { isOwnerPayCost } from '../domain/packRoles'
@@ -423,7 +424,15 @@ export function hrDooReader(reading: CompanyReading): PackReader {
   }
   return {
     kinds: [
-      readableKind({ kind: OWNER_ADVANCE_RECORDS, about: words.reads.ownerAdvance, fields: OWNER_ADVANCE_FIELDS, dated: 'date', rows: () => recordsOf(OWNER_ADVANCE_RECORDS), currencyOf: currency }),
+      readableKind({
+        kind: OWNER_ADVANCE_RECORDS,
+        about: words.reads.ownerAdvance,
+        fields: OWNER_ADVANCE_FIELDS,
+        dated: 'date',
+        rows: () => recordsOf(OWNER_ADVANCE_RECORDS),
+        currencyOf: currency,
+        page: COMPANY_ADVANCE_ROUTE,
+      }),
       readableKind({ kind: PLAN_RECORDS, about: words.reads.planLine, fields: PLAN_FIELDS, dated: null, rows: () => recordsOf(PLAN_RECORDS).map(planLineOf), currencyOf: currency }),
       readableKind({
         kind: SCENARIO_RECORDS,

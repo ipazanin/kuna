@@ -5,7 +5,6 @@ export interface LoanRepaymentLine {
   readonly key: string
   readonly date: string
   readonly applied: Money
-  readonly to: RouteLocationRaw | null
 }
 
 export interface LoanLine {
@@ -17,7 +16,8 @@ export interface LoanLine {
   readonly remaining: Money
   readonly open: boolean
   readonly repaidOn: string | null
-  readonly to: RouteLocationRaw | null
+  /** The loan's page. */
+  readonly to: RouteLocationRaw
   readonly repayments: readonly LoanRepaymentLine[]
 }
 </script>
@@ -33,7 +33,7 @@ import CutText from '../../../../../shared/ui/CutText.vue'
 import EmptyState from '../../../../../shared/ui/EmptyState.vue'
 import RecordRow from '../../../../../shared/ui/RecordRow.vue'
 
-/** Each loan to the owner, newest first, with the repayments the matching gave it. */
+/** Each loan to the owner, newest first, with the repayments the matching gave it. A row opens the loan's page, which links each repayment. */
 defineProps<{
   loans: readonly LoanLine[]
   /** What the card says when no loan is listed, such as "No loan to the owner had a balance in 2025." */
@@ -44,11 +44,11 @@ defineProps<{
 <template>
   <EmptyState v-if="loans.length === 0" line :title="empty" data-testid="loan-list-empty" />
   <ul v-else class="flex flex-col px-4 pt-1 pb-2 sm:px-5" data-testid="loan-list">
-    <RecordRow v-for="loan in loans" :key="loan.key" as="li" :to="loan.to" class="loan-row">
+    <RecordRow v-for="loan in loans" :key="loan.key" as="li" :to="loan.to" class="loan-row" data-testid="loan-row">
       <div class="loan-head">
-        <DrillLink :to="loan.to" :label="words.loanList.openRow(loan.lentOn)" class="type-row-title">{{ loan.lentOn }}</DrillLink>
+        <DrillLink :to="loan.to" :label="words.loanList.open(loan.lentOn)" class="type-row-title" data-testid="loan-open">{{ loan.lentOn }}</DrillLink>
         <MoneyText :cents="loan.amount" class="type-card-title" />
-        <UBadge :label="loan.open ? words.loanList.open : words.loanList.repaid" :color="loan.open ? 'warning' : 'success'" variant="subtle" size="sm" class="justify-self-start" />
+        <UBadge :label="loan.open ? words.loanList.stillOpen : words.loanList.repaid" :color="loan.open ? 'warning' : 'success'" variant="subtle" size="sm" class="justify-self-start" />
         <p class="loan-remaining type-caption">
           <template v-if="loan.open"> <MoneyText :cents="loan.remaining" class="text-toned" />{{ words.loanList.stillOwed }}</template>
           <template v-else-if="loan.repaidOn">{{ words.loanList.closedOn(loan.repaidOn) }}</template>
@@ -57,11 +57,9 @@ defineProps<{
       </div>
       <CutText v-if="loan.part !== null" as="p" class="type-caption">{{ loan.part }}</CutText>
       <ol v-if="loan.repayments.length > 0" class="loan-trail" :aria-label="words.loanList.matched(loan.lentOn)">
-        <li v-for="repayment in loan.repayments" :key="repayment.key">
-          <DrillLink :to="repayment.to" :label="words.loanList.repaymentRow(repayment.date)" class="loan-share">
-            <span class="text-muted">{{ repayment.date }}</span>
-            <MoneyText :cents="repayment.applied" class="text-toned" />
-          </DrillLink>
+        <li v-for="repayment in loan.repayments" :key="repayment.key" class="loan-share">
+          <span class="text-muted">{{ repayment.date }}</span>
+          <MoneyText :cents="repayment.applied" class="text-toned" />
         </li>
       </ol>
     </RecordRow>
