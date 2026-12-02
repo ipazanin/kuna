@@ -1,6 +1,12 @@
 /** A control that can take focus: enabled, and not taken out of the tab order. */
 export const FOCUSABLE = ':is(input, button, select, textarea, a[href], [tabindex]):not([disabled], [tabindex="-1"])'
 
+/** The field of that id when it takes focus itself, or else the first control inside it, or null when there is none. */
+export function fieldControl(id: string): HTMLElement | null {
+  const field = document.getElementById(id)
+  return field === null ? null : field.matches(FOCUSABLE) ? field : field.querySelector<HTMLElement>(FOCUSABLE)
+}
+
 /** The element that holds focus and the elements it sits in, nearest first, up to the body. */
 export function focusPathOf(focused: Element | null): readonly Element[] {
   const path: Element[] = []

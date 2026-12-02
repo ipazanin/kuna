@@ -62,7 +62,7 @@ export const en = {
   },
   dialog: {
     edit: 'Edit details',
-    title: 'Payee details',
+    title: 'Edit payee details',
     name: 'Name',
     otherNames: 'Other spellings',
     otherNamesHelp: 'Entries spelt any of these ways count under this payee. Take one off and its entries stop counting here.',
@@ -155,7 +155,7 @@ export const hr: Translation<typeof en> = {
   },
   dialog: {
     edit: 'Uredi pojedinosti',
-    title: 'Pojedinosti primatelja ili platitelja',
+    title: 'Uredi pojedinosti primatelja ili platitelja',
     name: 'Naziv',
     otherNames: 'Drugi zapisi naziva',
     otherNamesHelp: 'Unosi napisani na bilo koji od ovih načina vode se pod ovim primateljem ili platiteljem. Uklonite li neki, njegovi se unosi više ne vode ovdje.',

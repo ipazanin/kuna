@@ -11,7 +11,7 @@ export interface PeriodDraft {
 /** Why a typed period cannot be kept: it has no day, its day is not after the one above, or it repeats the source above. */
 export type PeriodDraftProblem = 'day-needed' | 'after-earlier' | 'same-as-earlier'
 
-/** The periods as the account dialog shows them. */
+/** The periods as the account's edit page shows them. */
 export function draftsOf(periods: readonly SpendingPeriod[]): readonly PeriodDraft[] {
   return periods.map((period) => ({ source: period.source, from: period.from ?? '' }))
 }

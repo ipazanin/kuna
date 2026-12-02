@@ -20,7 +20,7 @@ export const en = {
   noEntries: 'no entries yet',
   dialog: {
     addTitle: 'Add an event',
-    changeTitle: 'Change the event',
+    editTitle: 'Edit an event',
     name: 'Name',
     from: 'First day',
     to: 'Last day',
@@ -70,7 +70,7 @@ export const hr: Translation<typeof en> = {
   noEntries: 'još nema unosa',
   dialog: {
     addTitle: 'Dodaj događaj',
-    changeTitle: 'Promijeni događaj',
+    editTitle: 'Uredi događaj',
     name: 'Naziv',
     from: 'Prvi dan',
     to: 'Zadnji dan',

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import UAlert from '@nuxt/ui/components/Alert.vue'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UFormField from '@nuxt/ui/components/FormField.vue'
@@ -16,52 +17,56 @@ import { draftsOf, periodsOfDrafts } from '../domain/periodDrafts'
 import type { PeriodDraft, PeriodDraftProblem } from '../domain/periodDrafts'
 import { sourceHandover } from '../domain/sourceHandover'
 import { deletesRecords, startDayMove } from '../domain/startDayMove'
+import { accountLink, accountNamed, accountPeriodNamed, newAccountStartNamed, SPENDING_ACCOUNT_EDIT_ROUTE, SPENDING_ACCOUNTS_ROUTE } from '../../overview/presentation/spendingLinks'
+import type { NewAccountStart } from '../../overview/presentation/spendingLinks'
+import { words as screenWords } from '../../screenWords'
 import { useSpendingBooks } from '../../workbook/application/spendingStore'
 import { ACCOUNT_KINDS, BY_HAND_SOURCES, NEW_ACCOUNT_DEFAULTS, SPENDING_SOURCES, bankLinkOffered, cardsOfText, cardsText, periodsSince, sourcesRefusal } from '../../workbook/domain/account'
-import type { Account, AccountKind, SpendingSource } from '../../workbook/domain/account'
+import type { AccountKind, SpendingSource } from '../../workbook/domain/account'
 import { bankNamesOf } from '../domain/bankNames'
 import { words as spendingWords } from '../../words'
 import { civilDate, parseCivilDate, today } from '../../../../shared/calendar/civilDate'
-import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import { absAccountMoney, negateAccountMoney, typedAccountAmount, ZERO_ACCOUNT_MONEY } from '../../../../shared/money/accountMoney'
 import type { AccountMoney } from '../../../../shared/money/accountMoney'
 import { CURRENCY_CODES, EURO } from '../../../../shared/money/currencyCode'
-import type { CurrencyCode } from '../../../../shared/money/currencyCode'
 import { amountForTyping } from '../../../../shared/money/typedAmount'
 import { useRecordWrites } from '../../../../shared/storage/presentation/useRecordWrites'
-import AppDialog from '../../../../shared/ui/AppDialog.vue'
 import BankNameField from '../../../../shared/ui/BankNameField.vue'
 import CurrencySelect from '../../../../shared/ui/CurrencySelect.vue'
 import ChoiceButtons from '../../../../shared/ui/ChoiceButtons.vue'
 import DayField from '../../../../shared/ui/DayField.vue'
+import EditPage from '../../../../shared/ui/EditPage.vue'
 import FormGrid from '../../../../shared/ui/FormGrid.vue'
 import MoneyInput from '../../../../shared/ui/MoneyInput.vue'
 import SourceHandoverAlert from '../../../../shared/ui/SourceHandoverAlert.vue'
+import { detailsStateOf, useHeldRecord } from '../../../../shared/ui/detailsPage'
 import { useTried } from '../../../../shared/ui/useTried'
 import { TONE_ICONS } from '../../../../shared/ui/toneText'
 
-/** One of your accounts in one currency: its name, kind, bank, where its rows come from on which days, what it held on the day you start counting from, its IBAN and the cards that pay from it. One with entries is closed rather than deleted. */
-const open = defineModel<boolean>('open', { required: true })
-
-const props = defineProps<{
-  /** The account to change, or null to add one. */
-  account: Account | null
-  /** The day a new account's balance starts from, for a screen that says so. Otherwise today, so a balance typed from the bank's screen is not counted twice. */
-  openingDay?: CivilDate
-  /** The kind a new account starts as, for a screen that asks for one. Otherwise a bank account. */
-  startingKind?: AccountKind
-  /** The currency a new account starts in, for a screen that asks for one. Otherwise euros. */
-  startingCurrency?: CurrencyCode
-  /** Where a new account's rows come from, for a screen that asks for one. Otherwise by hand. */
-  startingSource?: SpendingSource
-  /** The place of the period to change, whose first day takes focus, the start day for the first. Otherwise the dialog opens at the top. */
-  period?: number
-}>()
-
-const emit = defineEmits<{ deleted: [] }>()
-
+/**
+ * Adds an account, starting as the address asks, or edits the one `?account=` names: its name, kind, bank, where its rows come
+ * from on which days, what it held on the day you start counting from, its IBAN and the cards that pay from it. One with entries
+ * is closed rather than deleted. `?period=` opens the page at that period's first day, the start day for the first.
+ */
 const store = useSpendingBooks()
+const { state } = store
 const writes = useRecordWrites(store)
+const route = useRoute()
+const page = useTemplateRef('page')
+
+const adding = computed(() => route.path !== SPENDING_ACCOUNT_EDIT_ROUTE)
+const deleting = ref(false)
+const { record: account } = useHeldRecord(
+  () => (adding.value || state.workbook === null ? null : accountNamed(state.workbook.accounts, route.query.account)),
+  () => deleting.value,
+)
+const pageState = computed(() => detailsStateOf(state, adding.value || account.value !== null))
+const back = computed(() => (adding.value || account.value === null ? { to: SPENDING_ACCOUNTS_ROUTE, label: words.allAccounts } : { to: accountLink(account.value), label: account.value.name }))
+const missing = { title: screenWords.account, line: words.missing, icon: 'i-lucide-landmark' }
+const focus = computed(() => {
+  const period = adding.value ? null : accountPeriodNamed(route.query.period)
+  return period === null ? undefined : periodFieldId(period)
+})
 
 const KIND_OPTIONS = ACCOUNT_KINDS.map((kind) => ({ value: kind, label: words.kinds[kind] }))
 
@@ -76,13 +81,18 @@ const openedOn = ref('')
 const iban = ref('')
 const cards = ref('')
 const periods = ref<readonly PeriodDraft[]>([{ source: 'by-hand', from: '' }])
-const { tried, markTried } = useTried(open)
+const { tried, markTried } = useTried()
+
+const typed = computed(() => JSON.stringify([name.value, kind.value, bank.value, currency.value, opening.value, overdrawn.value, openedOn.value, iban.value, cards.value, periods.value]))
+/** The fields as the page filled them, which `changed` compares against. */
+const filled = ref('')
+const changed = computed(() => typed.value !== filled.value)
 
 /** The banks the book's accounts and saved recipes name, which the bank field suggests. */
-const banks = computed(() => bankNamesOf([...(store.state.workbook?.accounts ?? []), ...(store.state.workbook?.recipes ?? [])]))
+const banks = computed(() => bankNamesOf([...(state.workbook?.accounts ?? []), ...(state.workbook?.recipes ?? [])]))
 
 /** An account that entries name keeps its currency, since their amounts are in it. */
-const hasEntries = computed(() => props.account !== null && (store.state.workbook?.transactions ?? []).some((row) => row.account === props.account?.id))
+const hasEntries = computed(() => account.value !== null && (state.workbook?.transactions ?? []).some((row) => row.account === account.value?.id))
 
 /** Puts the opening into its field as an amount of zero or more, with the switch saying whether it is below zero. */
 function showOpening(amount: AccountMoney): void {
@@ -90,34 +100,41 @@ function showOpening(amount: AccountMoney): void {
   overdrawn.value = amount < 0
 }
 
-watch(open, (opened) => {
-  if (!opened) return
-  const account = props.account
-  name.value = account?.name ?? ''
-  kind.value = account?.kind ?? props.startingKind ?? 'bank'
-  bank.value = account?.bank ?? ''
-  currency.value = account?.currency ?? props.startingCurrency ?? EURO
-  if (account === null) {
-    opening.value = ''
-    overdrawn.value = false
-  } else {
-    showOpening(account.opening)
-  }
-  openedOn.value = account?.openedOn ?? props.openingDay ?? today()
-  iban.value = account?.iban ?? ''
-  cards.value = cardsText(account?.cards ?? NEW_ACCOUNT_DEFAULTS.cards)
-  periods.value = account === null ? [{ source: props.startingSource ?? 'by-hand', from: '' }] : draftsOf(account.sources)
-})
+/** Fills the fields once the books are read, and again for another account, never over what the person typed. */
+watch(
+  () => [state.workbook !== null, account.value?.id] as const,
+  ([read]) => {
+    if (!read || deleting.value) return
+    const shown = account.value
+    const start: NewAccountStart = adding.value ? newAccountStartNamed(route.query) : {}
+    name.value = shown?.name ?? ''
+    kind.value = shown?.kind ?? start.kind ?? 'bank'
+    bank.value = shown?.bank ?? ''
+    currency.value = shown?.currency ?? start.currency ?? EURO
+    if (shown === null) {
+      opening.value = ''
+      overdrawn.value = false
+    } else {
+      showOpening(shown.opening)
+    }
+    openedOn.value = shown?.openedOn ?? start.day ?? today()
+    iban.value = shown?.iban ?? ''
+    cards.value = cardsText(shown?.cards ?? NEW_ACCOUNT_DEFAULTS.cards)
+    periods.value = shown === null ? [{ source: start.source ?? 'by-hand', from: '' }] : draftsOf(shown.sources)
+    filled.value = typed.value
+  },
+  { immediate: true },
+)
 
 const openingAmount = computed(() => {
-  const typed = opening.value.trim() === '' ? ZERO_ACCOUNT_MONEY : typedAccountAmount(opening.value)
-  return typed !== null && overdrawn.value ? negateAccountMoney(typed) : typed
+  const amount = opening.value.trim() === '' ? ZERO_ACCOUNT_MONEY : typedAccountAmount(opening.value)
+  return amount !== null && overdrawn.value ? negateAccountMoney(amount) : amount
 })
 const openedDay = computed(() => parseCivilDate(openedOn.value))
 /** What moving the start day to the day typed does, or null for a new account and for the day it starts on now. */
 const move = computed(() => {
-  const book = store.state.workbook
-  return props.account === null || book === null || openedDay.value === null ? null : startDayMove(book, props.account, openedDay.value)
+  const book = state.workbook
+  return account.value === null || book === null || openedDay.value === null ? null : startDayMove(book, account.value, openedDay.value)
 })
 const cutover = computed(() => (move.value?.direction === 'later' && deletesRecords(move.value) ? move.value : null))
 
@@ -125,25 +142,25 @@ const cutover = computed(() => (move.value?.direction === 'later' && deletesReco
 watch(
   () => move.value?.opening ?? null,
   (worked) => {
-    if (props.account !== null) showOpening(worked ?? props.account.opening)
+    if (account.value !== null) showOpening(worked ?? account.value.opening)
   },
 )
 
 const shownCutover = computed(() => {
-  const book = store.state.workbook
+  const book = state.workbook
   return cutover.value === null || book === null ? null : cutoverWords(cutover.value, book)
 })
 const earlierFromBank = computed(() => move.value?.direction === 'earlier' && kind.value !== 'cash')
 
-const settings = computed(() => store.state.workbook?.settings ?? { bankSyncApplication: '' })
-const offersBankLink = computed(() => bankLinkOffered(kind.value, props.account, settings.value))
+const settings = computed(() => state.workbook?.settings ?? { bankSyncApplication: '' })
+const offersBankLink = computed(() => bankLinkOffered(kind.value, account.value, settings.value))
 /** The sources a person may pick: none but by hand on cash, and the bank link only where it is offered. */
 const sourceOptions = computed<readonly SpendingSource[]>(() => (kind.value === 'cash' ? ['by-hand'] : SPENDING_SOURCES.filter((source) => source !== 'bank-link' || offersBankLink.value)))
 const typedPeriods = computed(() => periodsOfDrafts(kind.value === 'cash' ? BY_HAND_SOURCES.map((period) => ({ source: period.source, from: '' })) : periods.value, openedDay.value))
 /** The periods as typed from the start day typed, or null while one cannot be kept. */
 const pickedSources = computed(() => {
-  const typed = typedPeriods.value.periods
-  return typed === null ? null : periodsSince(typed, openedDay.value ?? today())
+  const periodsTyped = typedPeriods.value.periods
+  return periodsTyped === null ? null : periodsSince(periodsTyped, openedDay.value ?? today())
 })
 const PERIOD_PROBLEMS: Readonly<Record<PeriodDraftProblem, string>> = {
   'day-needed': words.rowsFromChoice.dayNeeded,
@@ -159,14 +176,14 @@ const sourcesHelp = computed(() => {
 })
 /** What giving days to another source deletes, past what moving the start day later already does. */
 const handover = computed(() => {
-  const book = store.state.workbook
+  const book = state.workbook
   const sources = pickedSources.value
-  if (props.account === null || book === null || sources === null) return null
+  if (account.value === null || book === null || sources === null) return null
   const goneBefore = new Set(move.value?.direction === 'later' ? move.value.rows : [])
-  return sourceHandover({ ...book, transactions: book.transactions.filter((row) => !goneBefore.has(row)) }, props.account, sources)
+  return sourceHandover({ ...book, transactions: book.transactions.filter((row) => !goneBefore.has(row)) }, account.value, sources)
 })
 const shownHandover = computed(() => {
-  const book = store.state.workbook
+  const book = state.workbook
   return handover.value === null || book === null ? null : handoverWords(handover.value, book, today())
 })
 /** Whether saving deletes rows, so its button says so. */
@@ -182,7 +199,7 @@ const errors = computed(() => ({
   opening: openingAmount.value === null ? words.dialog.anAmount : null,
   openedOn: openedDay.value === null ? spendingWords.form.aDate(civilDate(2026, 1, 1)) : null,
   cards: typedCards.value === null ? words.dialog.cardsError : null,
-  iban: sourcesRefusal({ kind: kind.value, iban: iban.value, sources: pickedSources.value ?? BY_HAND_SOURCES }, props.account, settings.value) === null ? null : words.rowsFromChoice.ibanNeeded,
+  iban: sourcesRefusal({ kind: kind.value, iban: iban.value, sources: pickedSources.value ?? BY_HAND_SOURCES }, account.value, settings.value) === null ? null : words.rowsFromChoice.ibanNeeded,
   periods: pickedSources.value === null ? words.rowsFromChoice.dayNeeded : null,
 }))
 
@@ -194,7 +211,8 @@ async function save(): Promise<void> {
   const typedCardList = typedCards.value
   const sources = pickedSources.value
   if (Object.values(errors.value).some((error) => error !== null) || amount === null || day === null || code === null || typedCardList === null || sources === null) return
-  const typed = newAccount({
+  const before = account.value
+  const saved = newAccount({
     name: name.value,
     kind: kind.value,
     bank: bank.value.trim() === '' ? null : bank.value.trim(),
@@ -204,44 +222,57 @@ async function save(): Promise<void> {
     iban: iban.value,
     cards: typedCardList,
     sources,
-    closed: props.account?.closed ?? NEW_ACCOUNT_DEFAULTS.closed,
+    closed: before?.closed ?? NEW_ACCOUNT_DEFAULTS.closed,
   })
-  const before = props.account
-  const records = store.state.records
+  const records = state.records
   if (before !== null && records === null) return
   const written =
     before === null || records === null
-      ? await writes.write(words.dialog.added, (unit) => unit.of(ACCOUNT_WRITES).add(typed), { failedTitle: spendingWords.form.notAdded })
-      : await writes.write(words.dialog.saved, (unit) => changeAccount(unit, records, before, { ...typed, id: before.id }, move.value, handover.value), { failedTitle: spendingWords.form.notSaved })
-  if (written) open.value = false
+      ? await writes.write(words.dialog.added, (unit) => unit.of(ACCOUNT_WRITES).add(saved), { failedTitle: spendingWords.form.notAdded })
+      : await writes.write(words.dialog.saved, (unit) => changeAccount(unit, records, before, { ...saved, id: before.id }, move.value, handover.value), { failedTitle: spendingWords.form.notSaved })
+  if (written) page.value?.leave(before === null ? SPENDING_ACCOUNTS_ROUTE : accountLink(before))
 }
 
 async function closeOrReopen(): Promise<void> {
-  const before = props.account
+  const before = account.value
   if (before === null) return
   const title = before.closed ? words.dialog.reopened : words.dialog.closedToast
-  if (await writes.write(title, (unit) => unit.of(ACCOUNT_WRITES).change(before, { ...before, closed: !before.closed }), { key: 'close', failedTitle: spendingWords.form.notSaved })) open.value = false
+  if (await writes.write(title, (unit) => unit.of(ACCOUNT_WRITES).change(before, { ...before, closed: !before.closed }), { key: 'close', failedTitle: spendingWords.form.notSaved }))
+    page.value?.leave(accountLink(before))
 }
 
 async function remove(): Promise<void> {
-  const before = props.account
+  const before = account.value
   if (before === null) return
-  if (await writes.write(words.dialog.deleted, (unit) => unit.of(ACCOUNT_WRITES).remove(before), { key: 'delete', failedTitle: spendingWords.form.notDeleted })) {
-    open.value = false
-    emit('deleted')
-  }
+  deleting.value = true
+  if (await writes.write(words.dialog.deleted, (unit) => unit.of(ACCOUNT_WRITES).remove(before), { key: 'delete', failedTitle: spendingWords.form.notDeleted }))
+    page.value?.leaveTo(SPENDING_ACCOUNTS_ROUTE)
+  else deleting.value = false
 }
 </script>
 
 <template>
-  <AppDialog
-    v-model:open="open"
-    changes
-    :title="account === null ? words.dialog.addTitle : words.dialog.changeTitle"
-    :description="words.dialog.description"
-    :focus="period === undefined ? undefined : periodFieldId(period)"
+  <EditPage
+    ref="page"
+    :back="back"
+    :state="pageState"
+    :title="adding ? words.dialog.addTitle : words.dialog.editTitle"
+    :description="adding ? words.dialog.description : (account?.name ?? '')"
+    :missing="missing"
+    form-id="spending-account"
+    :changed="changed && !deleting"
+    :save-label="adding ? words.dialog.add : deletes ? words.dialog.cutover.save : words.dialog.save"
+    :save-icon="adding ? 'i-lucide-plus' : deletes ? 'i-lucide-trash-2' : 'i-lucide-save'"
+    :save-color="deletes ? 'error' : 'primary'"
+    :loading="writes.saving('save')"
+    :disabled="writes.busy.value || writes.refused.value"
+    test-id="spending-account"
+    :focus="focus"
+    class="max-w-measure"
+    data-testid="spending-account-edit-page"
+    @save="save"
   >
-    <FormGrid id="spending-account" as="form" data-testid="spending-account-dialog" @submit.prevent="save">
+    <FormGrid>
       <UFormField :label="words.dialog.name" :error="(tried && errors.name) || false" class="sm:col-span-2">
         <UInput v-model="name" :placeholder="words.dialog.namePlaceholder" class="w-full" data-testid="spending-account-name" />
       </UFormField>
@@ -309,18 +340,5 @@ async function remove(): Promise<void> {
         @click="closeOrReopen"
       />
     </template>
-    <template #end>
-      <UButton :label="spendingWords.form.cancel" color="neutral" variant="ghost" @click="open = false" />
-      <UButton
-        type="submit"
-        form="spending-account"
-        :label="account === null ? words.dialog.add : deletes ? words.dialog.cutover.save : words.dialog.save"
-        :icon="account === null ? 'i-lucide-plus' : deletes ? 'i-lucide-trash-2' : 'i-lucide-save'"
-        :color="deletes ? 'error' : 'primary'"
-        :loading="writes.saving('save')"
-        :disabled="writes.busy.value || writes.refused.value"
-        data-testid="spending-account-save"
-      />
-    </template>
-  </AppDialog>
+  </EditPage>
 </template>

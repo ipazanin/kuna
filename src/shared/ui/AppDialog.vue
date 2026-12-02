@@ -5,7 +5,7 @@ import UModal from '@nuxt/ui/components/Modal.vue'
 
 import { usePhoneLayout } from '../layout/viewport'
 import { CHANGES_REFUSED } from './changesRefused'
-import { FOCUSABLE, focusNearest, focusPathOf } from './dialogFocus'
+import { fieldControl, focusNearest, focusPathOf } from './dialogFocus'
 import { TONE_ICONS } from './toneText'
 
 /**
@@ -46,8 +46,7 @@ let openerPath: readonly Element[] = []
 function opened(event: Event): void {
   openerPath = focusPathOf(document.activeElement)
   if (props.focus === undefined) return
-  const field = document.getElementById(props.focus)
-  const control = field === null ? null : field.matches(FOCUSABLE) ? field : field.querySelector<HTMLElement>(FOCUSABLE)
+  const control = fieldControl(props.focus)
   if (control === null) return
   event.preventDefault()
   control.focus({ preventScroll: true })

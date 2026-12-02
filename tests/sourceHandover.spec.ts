@@ -120,7 +120,7 @@ describe("giving an account's days to another source", () => {
     const { receipt } = await handOver(store, LINKED_FROM_START)
     const synced = row(FILE_THEN_LINK, '2026-10-14', -4, null, { source: 'statement', importKey: 'bank-otp-1', statement: 'Enable Banking' })
     await store.write('Synced', (unit) => addEntries(unit, store.state.records!, [synced]))
-    await expect(store.undo(store.state.writes.find((write) => write.receipt === receipt)!)).rejects.toThrow('Move the edge back in the account dialog instead')
+    await expect(store.undo(store.state.writes.find((write) => write.receipt === receipt)!)).rejects.toThrow("Move the edge back on the account's edit page instead")
   })
 
   it("hands a typed transfer leg's day to the statement file, whose leg on the other account stays alone", async () => {

@@ -8,13 +8,12 @@ import type { WithdrawalWithoutCash } from '../domain/reviewQueue'
 import { rowCaption, rowTitle } from './rowParts'
 import type { RowQuestion } from './rowParts'
 import { words } from './words'
-import AccountDialog from '../../accounts/presentation/AccountDialog.vue'
 import AccountMoneyText from '../../accounts/presentation/AccountMoneyText.vue'
+import { newAccountLink } from '../../overview/presentation/spendingLinks'
 import { useSpendingBooks } from '../../workbook/application/spendingStore'
 import type { Account } from '../../workbook/domain/account'
 import { transferCategoryOf } from '../../workbook/domain/category'
 import type { Transaction } from '../../workbook/domain/transaction'
-import { today } from '../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import { EURO } from '../../../../shared/money/currencyCode'
 import type { CurrencyCode } from '../../../../shared/money/currencyCode'
@@ -73,15 +72,6 @@ const questions = computed(() =>
   })),
 )
 const saving = shallowRef<{ readonly key: string; readonly choice: string } | null>(null)
-const addingAccount = ref(false)
-const openingDay = ref<CivilDate>(today())
-const addingCurrency = ref<CurrencyCode>(EURO)
-
-function addAccount(currency: CurrencyCode, day: CivilDate): void {
-  addingCurrency.value = currency
-  openingDay.value = day
-  addingAccount.value = true
-}
 
 async function leaveFiled(row: Transaction): Promise<void> {
   const records = store.state.records
@@ -178,7 +168,7 @@ async function answer(key: string, choice: string): Promise<void> {
           variant="subtle"
           icon="i-lucide-wallet"
           :title="words.review.cash.noAccount(currency)"
-          :actions="[{ label: words.review.cash.addAccount, icon: 'i-lucide-plus', color: 'neutral', variant: 'outline', onClick: () => addAccount(currency, firstDay) }]"
+          :actions="[{ label: words.review.cash.addAccount, icon: 'i-lucide-plus', color: 'neutral', variant: 'outline', to: newAccountLink({ kind: 'cash', currency, day: firstDay }) }]"
           class="mx-4 w-auto sm:mx-5"
           data-testid="spending-review-cash-add-account"
         />
@@ -201,6 +191,5 @@ async function answer(key: string, choice: string): Promise<void> {
         </ul>
       </section>
     </div>
-    <AccountDialog v-model:open="addingAccount" :account="null" :opening-day="openingDay" starting-kind="cash" :starting-currency="addingCurrency" />
   </AppCard>
 </template>

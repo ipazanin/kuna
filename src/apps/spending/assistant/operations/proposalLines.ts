@@ -320,7 +320,7 @@ export interface CardWarnings {
 /** A card that warns on nothing beyond its changes. */
 export const NO_WARNINGS: CardWarnings = { leftOut: null, receipts: [], moves: [], handovers: [], refiled: 0 }
 
-/** What moving an account's start day does, as the account dialog says it: what goes and the opening worked out, or that the bank reaches back only about 90 days. */
+/** What moving an account's start day does, as the account's edit page says it: what goes and the opening worked out, or that the bank reaches back only about 90 days. */
 function startDayNote(move: StartDayMove, book: SpendingBook): ProposalNote | null {
   const label = move.account.name
   if (move.direction === 'earlier') return move.account.kind === 'cash' ? null : { label, text: accountWords.dialog.earlierStart, tone: 'neutral' }
@@ -329,7 +329,7 @@ function startDayNote(move: StartDayMove, book: SpendingBook): ProposalNote | nu
   return { label, text: [`${title}: ${listInWords(goes)}.`, ...(loneLegs === null ? [] : [loneLegs]), opening].join(' '), tone: 'warning' }
 }
 
-/** What giving an account's days to another source deletes, as the account dialog warns, or null when it deletes nothing. */
+/** What giving an account's days to another source deletes, as the account's edit page warns, or null when it deletes nothing. */
 function handoverNote(handover: SourceHandover, book: SpendingBook): ProposalNote | null {
   const shown = handoverWords(handover, book, today())
   if (shown === null) return null

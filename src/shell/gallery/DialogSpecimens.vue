@@ -15,7 +15,6 @@ import CurrencySelect from '../../shared/ui/CurrencySelect.vue'
 import DayField from '../../shared/ui/DayField.vue'
 import FigureTable from '../../shared/ui/FigureTable.vue'
 import FormGrid from '../../shared/ui/FormGrid.vue'
-import LabelNameDialog from '../../shared/ui/LabelNameDialog.vue'
 import LabelPickerDialog from '../../shared/ui/LabelPickerDialog.vue'
 import LabelsSelect from '../../shared/ui/LabelsSelect.vue'
 import type { Label } from '../../shared/categorising/domain/labels'
@@ -54,8 +53,6 @@ function withGalleryLabel(picked: readonly RecordId[], name: string): readonly R
 const pickerOpen = ref(false)
 const carriedByAll = ref<ReadonlySet<RecordId>>(new Set([recordIdOf(GALLERY_LABELS, 'berlin')]))
 const pickerChoices = computed(() => galleryLabels.value.map((label) => ({ label, onAll: carriedByAll.value.has(label.id) })))
-const nameDialogOpen = ref(false)
-const namedLabel = ref<Label | null>(null)
 
 /** Puts the label on the gallery's picked rows or takes it off, as a screen's write would. */
 function galleryApply(label: Label, on: boolean): void {
@@ -70,11 +67,6 @@ function galleryAddAndApply(name: string): void {
   const label = { id: recordIdOf(GALLERY_LABELS, String(galleryLabels.value.length)), name: name.trim() }
   galleryLabels.value = [...galleryLabels.value, label]
   galleryApply(label, true)
-}
-
-function openNameDialog(label: Label | null): void {
-  namedLabel.value = label
-  nameDialogOpen.value = true
 }
 const refusedOpen = ref(false)
 // Only a dialog marked `changes` shows it, so the other specimens stay as they are.
@@ -339,28 +331,6 @@ const ROWS = [
       :changes-refused="false"
       @apply="galleryApply"
       @add="galleryAddAndApply"
-    />
-  </GallerySection>
-
-  <GallerySection
-    id="label-name-dialog"
-    title="LabelNameDialog"
-    description="A new label's name, or a label's new name, refused when blank or when another label has it. Delete shows for a label the books hold, with what it takes the label off as help."
-  >
-    <div class="flex flex-wrap gap-2">
-      <UButton label="Add a label" icon="i-lucide-plus" color="neutral" variant="outline" data-testid="gallery-label-add" @click="openNameDialog(null)" />
-      <UButton label="Change Renovation" icon="i-lucide-pencil" color="neutral" variant="outline" @click="openNameDialog(galleryLabels[0] ?? null)" />
-    </div>
-    <LabelNameDialog
-      v-model:open="nameDialogOpen"
-      :label="namedLabel"
-      :labels="galleryLabels"
-      :delete-help="namedLabel === null ? null : 'Deleting it takes it off 4 parts. Their categories stay.'"
-      :saving="() => false"
-      :busy="false"
-      :changes-refused="false"
-      @save="nameDialogOpen = false"
-      @remove="nameDialogOpen = false"
     />
   </GallerySection>
 

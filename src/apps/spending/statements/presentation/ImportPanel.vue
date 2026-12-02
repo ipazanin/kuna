@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import UAlert from '@nuxt/ui/components/Alert.vue'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UIcon from '@nuxt/ui/components/Icon.vue'
@@ -19,16 +20,15 @@ import RecipeMisfitActions from './RecipeMisfitActions.vue'
 import { leftOutLine } from './leftOutLines'
 import { addMissingAccounts, fileNoteLine, refusalLine } from './readingLines'
 import { words } from './words'
-import AccountDialog from '../../accounts/presentation/AccountDialog.vue'
 import AccountMoneyText from '../../accounts/presentation/AccountMoneyText.vue'
 import { loanTargets } from '../../links/application/loanRecords'
 import { ruleLinksOf } from '../../links/domain/linkFiling'
 import { ruleAssets } from '../../links/application/assetTargets'
 import { words as linkWords } from '../../links/presentation/words'
+import { editAccountLink } from '../../overview/presentation/spendingLinks'
 import { useSpendingBooks } from '../../workbook/application/spendingStore'
 import { today } from '../../../../shared/calendar/civilDate'
 import { dayRunInText } from '../../../../shared/calendar/dayLabel'
-import type { Account } from '../../workbook/domain/account'
 import type { LeftOut } from '../domain/leftOut'
 import type { TableCells } from '../../../../shared/recipes/domain/tableRows'
 import { EURO } from '../../../../shared/money/currencyCode'
@@ -46,6 +46,7 @@ import { fileEndingsOf, tableFileCells } from '../../../../shared/recipes/infras
 /** A dropped file's dry run, worked out again as the file changes, so an Undo brings it back. Nothing is written until the button. */
 const store = useSpendingBooks()
 const writes = useRecordWrites(store)
+const router = useRouter()
 
 const picked = ref<File | null>(null)
 const loading = ref(false)
@@ -118,15 +119,7 @@ const dryRun = computed(() => {
   )
 })
 
-/** The account whose dialog a left-out line opens, so it can start earlier. */
-const allowing = ref<Account | null>(null)
-const allowingOpen = computed({
-  get: () => allowing.value !== null,
-  set: (open: boolean) => {
-    if (!open) allowing.value = null
-  },
-})
-/** A line of what the file and the dry run left out, with what its action does: give the days to the statement file, keep them, or open the account to start it earlier. */
+/** A line of what the file and the dry run left out, with what its action does: give the days to the statement file, keep them, or open the account's edit page at its start day to start it earlier. */
 interface DryRunNote {
   readonly line: string
   readonly action: { readonly label: string; readonly icon: string; readonly run: () => void; readonly test: string } | null
@@ -147,9 +140,7 @@ function leftOutNote(left: LeftOut): DryRunNote {
       action: {
         label: words.import.startEarlier(account.name),
         icon: 'i-lucide-calendar',
-        run: () => {
-          allowing.value = account
-        },
+        run: () => void router.push(editAccountLink(account, 0)),
         test: 'spending-dry-run-start-earlier',
       },
     }
@@ -274,6 +265,5 @@ async function confirm(): Promise<void> {
         <p v-else class="type-aside" data-testid="spending-import-nothing">{{ words.import.nothing }}</p>
       </div>
     </AppCard>
-    <AccountDialog v-model:open="allowingOpen" :account="allowing" />
   </div>
 </template>

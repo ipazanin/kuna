@@ -6,7 +6,7 @@ import { formatAccountMoney } from '../../../../shared/money/moneyFormat'
 import { listInWords } from '../../../../shared/text/listInWords'
 import { plural } from '../../../../shared/text/translation'
 
-/** What moving the start day later deletes, in the words the account dialog and the chat's card both show. */
+/** What moving the start day later deletes, in the words the account's edit page and the chat's card both show. */
 export interface CutoverWords {
   readonly title: string
   /** One line for each kind of record that goes. */

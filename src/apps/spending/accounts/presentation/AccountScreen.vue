@@ -1,15 +1,14 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 
-import AccountDialog from './AccountDialog.vue'
 import AccountMoneyText from './AccountMoneyText.vue'
 import { euroLine } from './euroLine'
 import { words } from './words'
 import { accountBalance } from '../domain/accountBalance'
 import EntriesCard from '../../entries/presentation/EntriesCard.vue'
-import { accountNamed, SPENDING_ACCOUNTS_ROUTE } from '../../overview/presentation/spendingLinks'
+import { accountNamed, editAccountLink, SPENDING_ACCOUNTS_ROUTE } from '../../overview/presentation/spendingLinks'
 import { accountOnDay, entriesNewestFirst } from '../../rates/domain/euroRows'
 import { everydayRates } from '../../../../shared/rates/domain/ratesState'
 import { useRates } from '../../../../shared/rates/application/pageRates'
@@ -28,7 +27,7 @@ import AppCard from '../../../../shared/ui/AppCard.vue'
 import DashboardGrid from '../../../../shared/ui/DashboardGrid.vue'
 import KpiTile from '../../../../shared/ui/KpiTile.vue'
 import DetailsPage from '../../../../shared/ui/DetailsPage.vue'
-import { detailsStateOf, useHeldRecord } from '../../../../shared/ui/detailsPage'
+import { detailsStateOf } from '../../../../shared/ui/detailsPage'
 import SparkLine from '../../../../shared/ui/SparkLine.vue'
 import { formatAccountMoney } from '../../../../shared/money/moneyFormat'
 
@@ -36,17 +35,13 @@ import { formatAccountMoney } from '../../../../shared/money/moneyFormat'
 const { state } = useSpendingBooks()
 const rates = useRates()
 const route = useRoute()
+const router = useRouter()
 const day = today()
 
 /** How many days back the balance line reaches, today included. */
 const TREND_DAYS = 90
 
-const editing = ref(false)
-/** The account shown, held while its dialog is open so a Delete leaves without a not-found state between. */
-const { record: account, leave } = useHeldRecord(
-  () => (state.workbook === null ? null : accountNamed(state.workbook.accounts, route.query.account)),
-  () => editing.value,
-)
+const account = computed(() => (state.workbook === null ? null : accountNamed(state.workbook.accounts, route.query.account)))
 const transactions = computed(() => state.workbook?.transactions ?? [])
 
 const onDay = computed(() => (account.value === null ? null : accountOnDay(account.value, transactions.value, day, everydayRates(rates.value))))
@@ -102,19 +97,16 @@ const sourceLines = computed((): readonly ChangeLine[] => {
   })
 })
 
-/** The place of the period whose Change opened the dialog, or null when Edit did. */
-const changingPeriod = ref<number | null>(null)
-
-function edit(period: number | null): void {
-  changingPeriod.value = period
-  editing.value = true
+/** Opens the edit page at the period whose Change was pressed, the start day for the first. */
+function changePeriod(period: number): void {
+  if (account.value !== null) void router.push(editAccountLink(account.value, period))
 }
 </script>
 
 <template>
   <DetailsPage :back="{ to: SPENDING_ACCOUNTS_ROUTE, label: words.allAccounts }" :state="pageState" :title="account?.name ?? ''" :description="description" :missing="missing" class="max-w-measure">
     <template #actions>
-      <UButton :label="words.edit" icon="i-lucide-pencil" color="neutral" variant="outline" data-testid="spending-account-edit" @click="edit(null)" />
+      <UButton v-if="account !== null" :to="editAccountLink(account)" :label="words.edit" icon="i-lucide-pencil" color="neutral" variant="outline" data-testid="spending-account-edit" />
     </template>
     <template v-if="account !== null && onDay !== null">
       <DashboardGrid layout="tiles">
@@ -144,12 +136,9 @@ function edit(period: number | null): void {
         :can-add="false"
         collapse-id="spending-account-sources"
         data-testid="spending-account-sources-card"
-        @change="edit(Number($event))"
+        @change="changePeriod(Number($event))"
       />
       <EntriesCard :lines="rows" :title="words.entries" :empty="words.noEntries" :show-account="false" data-testid="spending-account-entries" />
-    </template>
-    <template #dialogs>
-      <AccountDialog v-if="account !== null" v-model:open="editing" :account="account" v-bind="changingPeriod === null ? {} : { period: changingPeriod }" @deleted="leave(SPENDING_ACCOUNTS_ROUTE)" />
     </template>
   </DetailsPage>
 </template>

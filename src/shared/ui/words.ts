@@ -21,7 +21,6 @@ export const en = {
   bankName: { fresh: (name: string) => `New bank: ${name}`, hint: 'Such as Revolut', fromIban: 'From the IBAN' },
   labelName: { blank: 'Give the label a name', taken: 'Another label has this name' },
   labelPicker: { putOn: 'Put on', takeOff: 'Take off', newLabel: 'New label', add: 'Add', cancel: 'Cancel' },
-  labelDialog: { addTitle: 'Add a label', changeTitle: 'Change the label', name: 'Name', add: 'Add', save: 'Save', cancel: 'Cancel', delete: 'Delete' },
   editPage: {
     cancel: 'Cancel',
     leaveTitle: 'Leave without saving?',
@@ -130,7 +129,6 @@ export const hr: Translation<typeof en> = {
   bankName: { fresh: (name) => `Nova banka: ${name}`, hint: 'Npr. Revolut', fromIban: 'Prema IBAN-u' },
   labelName: { blank: 'Upiši naziv', taken: 'Druga oznaka već ima taj naziv' },
   labelPicker: { putOn: 'Stavi', takeOff: 'Skini', newLabel: 'Nova oznaka', add: 'Dodaj', cancel: 'Odustani' },
-  labelDialog: { addTitle: 'Dodaj oznaku', changeTitle: 'Promijeni oznaku', name: 'Naziv', add: 'Dodaj', save: 'Spremi', cancel: 'Odustani', delete: 'Obriši' },
   editPage: {
     cancel: 'Odustani',
     leaveTitle: 'Izaći bez spremanja?',

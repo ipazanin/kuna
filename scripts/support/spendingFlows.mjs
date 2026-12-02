@@ -549,27 +549,38 @@ export function spendingSharedCostFlowIn(language) {
   }
 }
 
-const SPENDING_ACCOUNT_DIALOG = '[data-testid="spending-account-dialog"]'
+const SPENDING_ACCOUNT_EDIT_PAGE = '[data-testid="spending-account-edit-page"]'
+const PAYEE_EDIT_PAGE = '[data-testid="spending-payee-edit-page"]'
 
-/** Opens the account dialog from the account's own screen and waits for it to settle. */
-async function openAccountDialog(page, press) {
+/** Opens the account's edit page from its own page and waits for it to settle. */
+async function openAccountEditPage(page, press) {
   await pressSelector(page, press, '[data-testid="spending-account-edit"]')
-  await page.waitForSelector(SPENDING_ACCOUNT_DIALOG, { visible: true, timeout: 10_000 })
+  await page.waitForSelector(`${SPENDING_ACCOUNT_EDIT_PAGE} [data-testid="spending-account-name"]`, { visible: true, timeout: 10_000 })
+  if (!page.url().includes('#/spending/account/edit?account=')) throw new Error(`Edit on an account's page opened ${page.url()}, not its edit page`)
   await delay(300)
 }
 
-/** The sample OTP account's dialog as it opens, the shot to compare a change of the dialog against. */
-export function spendingAccountDialogFlowIn(language) {
-  return async (page, { press, shoot: shootAs, inspect }) => {
+/** Leaves the account's edit page by Cancel, saying Leave when it asks about changes not saved. */
+async function cancelAccountEditPage(page, press) {
+  await pressSelector(page, press, '[data-testid="spending-account-cancel"]')
+  const asked = await page.waitForSelector('[data-testid="edit-page-leave"]', { visible: true, timeout: 1_500 }).catch(() => null)
+  if (asked !== null) await press(asked)
+  await dialogGone(page, SPENDING_ACCOUNT_EDIT_PAGE)
+}
+
+/** The sample OTP account's edit page as it opens, the shot to compare a change of the page against. */
+export function spendingAccountEditFlowIn(language) {
+  return async (page, { shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
-    await openAccountDialog(page, press)
-    await inspect?.('the account dialog')
-    await shoot('spending-account-dialog')
+    await page.waitForSelector(`${SPENDING_ACCOUNT_EDIT_PAGE} [data-testid="spending-account-name"]`, { visible: true, timeout: 10_000 })
+    await delay(300)
+    await inspect?.("the account's edit page")
+    await shoot('spending-account-edit')
   }
 }
 
 /**
- * The sample OTP account's cards: the dialog shows its card 3670, refuses a card that is not four digits with its reason under
+ * The sample OTP account's cards: the edit page shows its card 3670, refuses a card that is not four digits with its reason under
  * the field, saves a second card, shows both once opened again, and clears them.
  */
 export function spendingAccountCardsFlowIn(language) {
@@ -577,37 +588,37 @@ export function spendingAccountCardsFlowIn(language) {
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     const cards = () => page.$eval('[data-testid="spending-account-cards"]', (input) => input.value)
-    await openAccountDialog(page, press)
+    await openAccountEditPage(page, press)
     if ((await cards()) !== '3670') throw new Error(`the cards field reads "${await cards()}" over the sample OTP card 3670`)
     await fill(page, 'spending-account-cards', '3670, 12')
     await pressSelector(page, press, '[data-testid="spending-account-save"]')
     await page
-      .waitForFunction((selector, wanted) => document.querySelector(selector)?.textContent?.includes(wanted) ?? false, { timeout: 5_000 }, SPENDING_ACCOUNT_DIALOG, dialog.cardsError)
+      .waitForFunction((selector, wanted) => document.querySelector(selector)?.textContent?.includes(wanted) ?? false, { timeout: 5_000 }, SPENDING_ACCOUNT_EDIT_PAGE, dialog.cardsError)
       .catch(() => {
         throw new Error('a card of two digits is not refused under the field')
       })
     await delay(300)
-    await inspect?.('the account dialog refusing a card that is not four digits')
+    await inspect?.("the account's edit page refusing a card that is not four digits")
     await shoot('spending-account-cards-refused')
     await fill(page, 'spending-account-cards', '3670, 1234')
     await pressSelector(page, press, '[data-testid="spending-account-save"]')
     await toast(page, dialog.saved)
-    await dialogGone(page, SPENDING_ACCOUNT_DIALOG)
-    // The toast lies over the dialog's Save on a phone.
+    await dialogGone(page, SPENDING_ACCOUNT_EDIT_PAGE)
+    // The toast lies over the page's Edit on a phone.
     await dismissToasts(page)
-    await openAccountDialog(page, press)
+    await openAccountEditPage(page, press)
     if ((await cards()) !== '3670, 1234') throw new Error(`the cards field reads "${await cards()}" once saved with 3670, 1234`)
-    await inspect?.('the account dialog with two cards')
+    await inspect?.("the account's edit page with two cards")
     await shoot('spending-account-cards')
     await fill(page, 'spending-account-cards', '')
     await pressSelector(page, press, '[data-testid="spending-account-save"]')
     await toast(page, dialog.saved)
-    await dialogGone(page, SPENDING_ACCOUNT_DIALOG)
+    await dialogGone(page, SPENDING_ACCOUNT_EDIT_PAGE)
   }
 }
 
 /**
- * The sample OTP account's start day moved 30 days back from today: the dialog lists what goes and fills in the opening that
+ * The sample OTP account's start day moved 30 days back from today: the edit page lists what goes and fills in the opening that
  * keeps today's balance, Delete and save writes it, and Undo puts the rows back. Then a start day moved a year earlier says
  * the bank sync reaches back only about 90 days.
  */
@@ -618,7 +629,7 @@ export function spendingAccountStartDayFlowIn(language) {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     const balance = () => page.$eval('[data-testid="spending-account-balance-today"]', (element) => element.textContent?.trim() ?? '')
     const before = await balance()
-    await openAccountDialog(page, press)
+    await openAccountEditPage(page, press)
     const opening = () => page.$eval('[data-testid="spending-account-opening"]', (input) => input.value)
     const typedOpening = await opening()
     await fill(page, 'spending-account-opened-on', addDays(SAMPLE_DAY, -30))
@@ -629,29 +640,28 @@ export function spendingAccountStartDayFlowIn(language) {
     const save = await page.$eval('[data-testid="spending-account-save"]', (button) => button.textContent?.trim() ?? '')
     if (save !== dialog.cutover.save) throw new Error(`the save button reads "${save}" over a start day that deletes rows`)
     await delay(300)
-    await inspect?.('the account dialog listing what a later start day deletes')
+    await inspect?.("the account's edit page listing what a later start day deletes")
     await shoot('spending-account-cutover')
 
     await pressSelector(page, press, '[data-testid="spending-account-save"]')
     await toast(page, dialog.saved)
-    await dialogGone(page, SPENDING_ACCOUNT_DIALOG)
+    await dialogGone(page, SPENDING_ACCOUNT_EDIT_PAGE)
     if ((await balance()) !== before) throw new Error(`today's balance moved from ${before} to ${await balance()} with the start day`)
     await shoot('spending-account-cutover-done')
     await undoIn(page, press, words)
     await dismissToasts(page)
 
-    await openAccountDialog(page, press)
+    await openAccountEditPage(page, press)
     await fill(page, 'spending-account-opened-on', addDays(SAMPLE_DAY, -400))
     await page
-      .waitForFunction((selector, wanted) => document.querySelector(selector)?.textContent?.includes(wanted) ?? false, { timeout: 5_000 }, SPENDING_ACCOUNT_DIALOG, dialog.earlierStart)
+      .waitForFunction((selector, wanted) => document.querySelector(selector)?.textContent?.includes(wanted) ?? false, { timeout: 5_000 }, SPENDING_ACCOUNT_EDIT_PAGE, dialog.earlierStart)
       .catch(() => {
         throw new Error('an earlier start day does not say how far back the bank reaches')
       })
     await delay(300)
-    await inspect?.('the account dialog over an earlier start day')
+    await inspect?.("the account's edit page over an earlier start day")
     await shoot('spending-account-earlier')
-    await page.keyboard.press('Escape')
-    await dialogGone(page, SPENDING_ACCOUNT_DIALOG)
+    await cancelAccountEditPage(page, press)
   }
 }
 
@@ -1282,7 +1292,8 @@ export function newerFileDialogFlowIn(language) {
 /** A new account from Accounts starts today, so a balance typed from the bank's screen is not counted twice. */
 export async function spendingAccountOpensTodayFlow(page, { press }) {
   await pressSelector(page, press, '[data-testid="spending-add-account"]')
-  await page.waitForSelector('[data-testid="spending-account-dialog"]', { visible: true, timeout: 10_000 })
+  await page.waitForSelector(`${SPENDING_ACCOUNT_EDIT_PAGE} [data-testid="spending-account-name"]`, { visible: true, timeout: 10_000 })
+  if (!page.url().includes('#/spending/account/new')) throw new Error(`Add on Accounts opened ${page.url()}, not the page that adds an account`)
   const shown = await page.$eval('[data-testid="spending-account-opened-on"] input', (input) => input.value)
   const local = await page.evaluate(() => {
     const now = new Date()
@@ -1293,8 +1304,8 @@ export async function spendingAccountOpensTodayFlow(page, { press }) {
 }
 
 /**
- * A new Spending file with the bank sync set up offers Link a bank beside Add by hand. Link a bank opens the account
- * dialog with its rows from the bank, and Add asks for the IBAN the bank sync finds the account by.
+ * A new Spending file with the bank sync set up offers Link a bank beside Add by hand. Link a bank opens the page that adds
+ * an account with its rows from the bank, and Add asks for the IBAN the bank sync finds the account by.
  */
 export function spendingFirstAccountBankFlowIn(language) {
   const words = SCREEN_WORDS[language]
@@ -1306,15 +1317,15 @@ export function spendingFirstAccountBankFlowIn(language) {
     await inspect?.('the empty Overview with the bank sync set up')
     await shoot('spending-first-account-bank-empty')
     await pressSelector(page, press, '[data-testid="spending-overview-link-bank"]')
-    await page.waitForSelector(SPENDING_ACCOUNT_DIALOG, { visible: true, timeout: 10_000 })
+    await page.waitForSelector(`${SPENDING_ACCOUNT_EDIT_PAGE} [data-testid="spending-account-name"]`, { visible: true, timeout: 10_000 })
     await delay(300)
     const picked = await page.$eval('[data-testid="spending-account-rows-from"] [aria-pressed="true"]', (button) => button.textContent?.trim() ?? '')
-    if (picked !== words.spendingAccounts.rowsFrom['bank-link']) throw new Error(`Link a bank opens the account dialog with "${picked}" picked`)
+    if (picked !== words.spendingAccounts.rowsFrom['bank-link']) throw new Error(`Link a bank opens the page that adds an account with "${picked}" picked`)
     await fill(page, 'spending-account-name', language === 'en' ? 'Current account' : 'Tekući račun')
     await pressSelector(page, press, '[data-testid="spending-account-save"]')
-    await waitForTextIn(page, SPENDING_ACCOUNT_DIALOG, choice.ibanNeeded)
+    await waitForTextIn(page, SPENDING_ACCOUNT_EDIT_PAGE, choice.ibanNeeded)
     await delay(300)
-    await inspect?.('the account dialog linked to a bank with no IBAN')
+    await inspect?.('the page that adds an account linked to a bank with no IBAN')
     await shoot('spending-first-account-bank')
     // A later source, such as the statement file for days a lapsed link missed, is added under the first.
     await pressSelector(page, press, '[data-testid="spending-account-source-add"]')
@@ -1327,17 +1338,17 @@ export function spendingFirstAccountBankFlowIn(language) {
   }
 }
 
-/** A new Spending file asks for one account in place, then says what comes next and opens Import. */
+/** A new Spending file asks for one account on the page that adds one, then says on Overview what comes next and opens Import. */
 export function spendingFirstAccountFlowIn(language) {
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     await page.waitForSelector('[data-testid="spending-empty"]', { visible: true, timeout: 10_000 })
     await pressSelector(page, press, '[data-testid="spending-overview-add-account"]')
-    await page.waitForSelector('[data-testid="spending-account-dialog"]', { visible: true, timeout: 10_000 })
+    await page.waitForSelector(`${SPENDING_ACCOUNT_EDIT_PAGE} [data-testid="spending-account-name"]`, { visible: true, timeout: 10_000 })
     await delay(300)
     const openedOn = await page.$eval('[data-testid="spending-account-opened-on"] input', (input) => input.value)
     if (!openedOn.endsWith('-01')) throw new Error(`the first account on Overview opens on ${openedOn}, not the first of the month`)
-    await inspect?.('the account dialog on an empty Overview')
+    await inspect?.('the page that adds the first account from an empty Overview')
     await shoot('spending-first-account')
     await fill(page, 'spending-account-name', 'Current account')
     await pressSelector(page, press, '[data-testid="spending-account-save"]')
@@ -1822,17 +1833,17 @@ export function spendingPayeeMemoryFlowIn(language) {
 }
 
 /**
- * The sample OTP account's dialog takes any bank's name: it opens with the bank the file names, offers the book's other bank as
+ * The sample OTP account's edit page takes any bank's name: it opens with the bank the file names, offers the book's other bank as
  * a name is typed, and marks a name no account has as a new bank.
  */
 export function spendingAccountBankNameFlowIn(language) {
   const ui = language === 'en' ? uiEnglish : uiCroatian
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
-    await openAccountDialog(page, press)
+    await openAccountEditPage(page, press)
     const field = '[data-testid="spending-account-bank"]'
     const named = await page.$eval(`input${field}, ${field} input`, (input) => input.value)
-    if (named !== 'OTP banka') throw new Error(`the account dialog names the bank "${named}", not OTP banka`)
+    if (named !== 'OTP banka') throw new Error(`the account's edit page names the bank "${named}", not OTP banka`)
     const input = await pressSelector(page, press, `input${field}, ${field} input`)
     await input.evaluate((element) => element.select())
     await page.keyboard.type('Erste')
@@ -1914,7 +1925,7 @@ export function spendingAssetLinkFlowIn(language) {
 
 /**
  * On OTP's page in the statements set with the bank sync linked and a transfer on hold: the card of where its rows come from lists
- * the statement file and then the bank. Each Change opens the account dialog with that period's first day focused, the start day
+ * the statement file and then the bank. Each Change opens the account's edit page with that period's first day focused, the start day
  * for the first, and giving every day to the bank link warns which file rows go first. Keeping the bank's days by hand deletes
  * only the row on hold, so the warning says so in its title and lists no rows.
  */
@@ -1922,16 +1933,16 @@ export function spendingAccountHandoverFlowIn(language) {
   const words = SCREEN_WORDS[language]
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
+    const editPageOpen = () => page.waitForSelector(`${SPENDING_ACCOUNT_EDIT_PAGE} [data-testid="spending-account-name"]`, { visible: true, timeout: 10_000 })
     await page.waitForSelector('[data-testid="spending-account-sources-card"]', { visible: true, timeout: 10_000 })
     await waitForTextIn(page, '[data-testid="spending-account-sources-card"]', words.spendingAccounts.rowsFrom['provider-file'])
     await shootAt(page, shoot, '[data-testid="spending-account-sources-card"]', 'spending-account-sources')
     await pressSelector(page, press, '[data-testid="spending-account-sources-card"] [data-testid="change-line"]:nth-child(2) [data-testid="change-edit"]')
-    await page.waitForSelector(SPENDING_ACCOUNT_DIALOG, { visible: true, timeout: 10_000 })
+    await editPageOpen()
     await focusIsIn(page, '[data-testid="spending-account-source-from"]', "the bank link's Change does not focus the day it starts on")
-    await page.keyboard.press('Escape')
-    await page.waitForSelector(SPENDING_ACCOUNT_DIALOG, { hidden: true, timeout: 5_000 })
+    await cancelAccountEditPage(page, press)
     await pressSelector(page, press, '[data-testid="spending-account-sources-card"] [data-testid="change-edit"]')
-    await page.waitForSelector(SPENDING_ACCOUNT_DIALOG, { visible: true, timeout: 10_000 })
+    await editPageOpen()
     await focusIsIn(page, '[data-testid="spending-account-opened-on"]', "the statement file's Change does not focus the start day")
     await pressSelector(page, press, '[data-testid="spending-account-source-remove"]')
     await pressSelector(page, press, '[data-testid="spending-account-rows-from"] [data-value="bank-link"]')
@@ -1939,15 +1950,14 @@ export function spendingAccountHandoverFlowIn(language) {
       throw new Error('giving the statement file days to the bank link shows no warning of the rows that go')
     })
     const save = await page.$eval('[data-testid="spending-account-save"]', (button) => button.textContent?.trim() ?? '')
-    if (save !== words.spendingAccounts.dialog.cutover.save) throw new Error(`the dialog saves the handover with "${save}"`)
+    if (save !== words.spendingAccounts.dialog.cutover.save) throw new Error(`the edit page saves the handover with "${save}"`)
     await scrollIntoDialogView(page, '[data-testid="spending-account-handover"]')
     await delay(300)
-    await inspect?.('the account dialog warning which rows go when the bank link takes the statement file days')
+    await inspect?.("the account's edit page warning which rows go when the bank link takes the statement file days")
     await shoot('spending-account-handover')
-    await page.keyboard.press('Escape')
-    await page.waitForSelector(SPENDING_ACCOUNT_DIALOG, { hidden: true, timeout: 5_000 })
+    await cancelAccountEditPage(page, press)
     await pressSelector(page, press, '[data-testid="spending-account-sources-card"] [data-testid="change-line"]:nth-child(2) [data-testid="change-edit"]')
-    await page.waitForSelector(SPENDING_ACCOUNT_DIALOG, { visible: true, timeout: 10_000 })
+    await editPageOpen()
     await pressSelector(page, press, '[data-testid="spending-account-source"] [data-value="by-hand"]')
     await waitForTextIn(page, '[data-testid="spending-account-handover"]', words.spendingAccounts.dialog.handover.heldTitle(1).one).catch(() => {
       throw new Error('keeping the bank days by hand does not warn that the row on hold goes')
@@ -1955,7 +1965,7 @@ export function spendingAccountHandoverFlowIn(language) {
     if ((await page.$('[data-testid="spending-account-handover"] ul')) !== null) throw new Error('the warning of a row on hold alone draws a list of rows')
     await scrollIntoDialogView(page, '[data-testid="spending-account-handover"]')
     await delay(300)
-    await inspect?.('the account dialog warning that only a bank row on hold goes when the bank days are kept by hand')
+    await inspect?.("the account's edit page warning that only a bank row on hold goes when the bank days are kept by hand")
     await shoot('spending-account-handover-held')
   }
 }
@@ -1967,7 +1977,7 @@ async function addressQuery(page, key) {
 
 /**
  * On the people Spending file's page of Corner market: the average tile opens Entries over the whole months it reads for them,
- * and an entry tapped on the page opens its own page, which Back leaves for the payee's page again. Edit details opens the dialog filled from the
+ * and an entry tapped on the page opens its own page, which Back leaves for the payee's page again. Edit details opens their edit page filled from the
  * record, a note saved shows on the page and one Undo takes it off, the spelling CORNER MARKET D.O.O. shows as a tag with how
  * many entries leave with it and, taken off, goes from the page until one Undo, a rename keeps the page and its old name among the other
  * names until Undo, and Same payee as joins Ana Horvat in until Undo. On Entries filtered to Corner market, the name in the
@@ -1979,6 +1989,12 @@ export function spendingPayeeDetailsFlowIn(language) {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     const title = () => page.$eval('[data-testid="screen-title"]', (heading) => heading.textContent?.trim() ?? '')
     const pageHeader = () => page.$eval('[data-testid="screen-title"]', (heading) => heading.closest('header')?.textContent ?? '')
+    const openPayeeEditPage = async () => {
+      await pressSelector(page, press, '[data-testid="spending-payee-edit"]')
+      await page.waitForSelector(`${PAYEE_EDIT_PAGE} [data-testid="spending-payee-name"]`, { visible: true, timeout: 10_000 })
+      if (!page.url().includes('#/spending/payee/edit?payee=')) throw new Error(`Edit details on a payee's page opened ${page.url()}, not their edit page`)
+    }
+    const payeeEditPageGone = () => page.waitForFunction((selector) => !document.querySelector(selector), { timeout: 5_000 }, PAYEE_EDIT_PAGE)
     await page.waitForSelector('[data-testid="spending-payee-average"]', { visible: true, timeout: 10_000 })
     const average = await page.$eval('[data-testid="spending-payee-average"] a', (link) => link.getAttribute('href') ?? '')
     const averaged = new URLSearchParams(average.split('?')[1] ?? '')
@@ -1994,18 +2010,17 @@ export function spendingPayeeDetailsFlowIn(language) {
       throw new Error("Back on the entry's page did not return to the payee's page")
     })
 
-    await pressSelector(page, press, '[data-testid="spending-payee-edit"]')
-    await page.waitForSelector('[data-testid="spending-payee-dialog"]', { visible: true, timeout: 10_000 })
-    const shown = await page.$eval('[data-testid="spending-payee-dialog"]', (dialog) => dialog.textContent ?? '')
+    await openPayeeEditPage()
+    const shown = await page.$eval(PAYEE_EDIT_PAGE, (form) => form.textContent ?? '')
     const name = await page.$eval('[data-testid="spending-payee-name"]', (input) => (input instanceof HTMLInputElement ? input.value : (input.querySelector('input')?.value ?? '')))
     if (name !== 'Corner market' || !shown.includes('CORNER MARKET D.O.O.') || !shown.includes('HR6212345670000000001'))
-      throw new Error(`the details dialog opens on ${name}, not filled from Corner market's record: ${shown.slice(0, 200)}`)
-    const ibanTags = await page.$$eval('[data-testid="spending-payee-dialog"] [data-slot="itemText"]', (tags) => tags.map((tag) => (tag.textContent ?? '').trim().replace(/\s+/g, ' ')))
+      throw new Error(`the details page opens on ${name}, not filled from Corner market's record: ${shown.slice(0, 200)}`)
+    const ibanTags = await page.$$eval(`${PAYEE_EDIT_PAGE} [data-slot="itemText"]`, (tags) => tags.map((tag) => (tag.textContent ?? '').trim().replace(/\s+/g, ' ')))
     if (ibanTags.length === 0 || !ibanTags.every((tag) => /^HR\d{19} · \d+ \S+$/.test(tag)))
       throw new Error(`the IBAN tags read ${ibanTags.join(', ')}, not each IBAN with how many entries leave with it`)
     await delay(300)
-    await inspect?.("a payee's details dialog")
-    await shoot('spending-payee-dialog')
+    await inspect?.("a payee's edit page")
+    await shoot('spending-payee-edit')
 
     const note = await page.$('[data-testid="spending-payee-note"] textarea, textarea[data-testid="spending-payee-note"]')
     await note.evaluate((element) => {
@@ -2017,9 +2032,9 @@ export function spendingPayeeDetailsFlowIn(language) {
     await page
       .waitForFunction(() => document.querySelector('[data-testid="spending-payee-details"]')?.textContent?.includes('Open on Sundays'), { timeout: 10_000 })
       .catch(() => {
-        throw new Error('the note saved in the details dialog does not show on the page')
+        throw new Error("the note saved on the payee's edit page does not show on their page")
       })
-    await page.waitForFunction(() => !document.querySelector('[data-testid="spending-payee-dialog"]'), { timeout: 5_000 })
+    await payeeEditPageGone()
     await undoIn(page, press, shared)
     await page
       .waitForFunction(() => !document.querySelector('[data-testid="spending-payee-details"]')?.textContent?.includes('Open on Sundays'), { timeout: 10_000 })
@@ -2028,9 +2043,9 @@ export function spendingPayeeDetailsFlowIn(language) {
       })
     await dismissToasts(page)
 
-    await pressSelector(page, press, '[data-testid="spending-payee-edit"]')
+    await openPayeeEditPage()
     const spelling = await page.waitForSelector('[data-testid="spending-payee-other-names"] [data-name="CORNER MARKET D.O.O."]', { visible: true, timeout: 10_000 }).catch(() => {
-      throw new Error('the details dialog does not show CORNER MARKET D.O.O. as a spelling to take off')
+      throw new Error("the payee's edit page does not show CORNER MARKET D.O.O. as a spelling to take off")
     })
     const tag = (await spelling.evaluate((chip) => chip.textContent?.trim() ?? '')).replace(/\s+/g, ' ')
     if (!/^CORNER MARKET D\.O\.O\. · \d+ \S+$/.test(tag)) throw new Error(`the spelling's tag reads ${tag}, not the spelling with how many entries leave with it`)
@@ -2044,7 +2059,7 @@ export function spendingPayeeDetailsFlowIn(language) {
       .catch(() => {
         throw new Error('the spelling taken off still shows on the page after Save')
       })
-    await page.waitForFunction(() => !document.querySelector('[data-testid="spending-payee-dialog"]'), { timeout: 5_000 })
+    await payeeEditPageGone()
     await undoIn(page, press, shared)
     await page
       .waitForFunction(() => document.querySelector('[data-testid="screen-title"]')?.closest('header')?.textContent?.includes('CORNER MARKET D.O.O.'), { timeout: 10_000 })
@@ -2053,7 +2068,7 @@ export function spendingPayeeDetailsFlowIn(language) {
       })
     await dismissToasts(page)
 
-    await pressSelector(page, press, '[data-testid="spending-payee-edit"]')
+    await openPayeeEditPage()
     await fill(page, 'spending-payee-name', 'Corner shop')
     await pressSelector(page, press, '[data-testid="spending-payee-save"]')
     await page
@@ -2063,7 +2078,7 @@ export function spendingPayeeDetailsFlowIn(language) {
       })
     const renamed = await pageHeader()
     if (!renamed.includes('Corner market')) throw new Error(`a rename does not keep the old name among the other names: ${renamed}`)
-    await page.waitForFunction(() => !document.querySelector('[data-testid="spending-payee-dialog"]'), { timeout: 5_000 })
+    await payeeEditPageGone()
     await undoIn(page, press, shared)
     await page
       .waitForFunction(() => document.querySelector('[data-testid="screen-title"]')?.textContent?.trim() === 'Corner market', { timeout: 10_000 })
@@ -2072,18 +2087,18 @@ export function spendingPayeeDetailsFlowIn(language) {
       })
     await dismissToasts(page)
 
-    await pressSelector(page, press, '[data-testid="spending-payee-edit"]')
+    await openPayeeEditPage()
     await choose(page, press, await page.$('[data-testid="spending-payee-same-as"]'), 'Ana Horvat')
     await delay(300)
-    await inspect?.('a payee to join picked in the details dialog')
-    await shoot('spending-payee-dialog-join')
+    await inspect?.("a payee to join picked on the payee's edit page")
+    await shoot('spending-payee-edit-join')
     await pressSelector(page, press, '[data-testid="spending-payee-save"]')
     await page
       .waitForFunction(() => document.querySelector('[data-testid="screen-title"]')?.closest('header')?.textContent?.includes('Ana Horvat'), { timeout: 10_000 })
       .catch(() => {
         throw new Error('Same payee as did not join Ana Horvat into Corner market')
       })
-    await page.waitForFunction(() => !document.querySelector('[data-testid="spending-payee-dialog"]'), { timeout: 5_000 })
+    await payeeEditPageGone()
     await undoIn(page, press, shared)
     await page
       .waitForFunction(() => !document.querySelector('[data-testid="screen-title"]')?.closest('header')?.textContent?.includes('Ana Horvat'), { timeout: 10_000 })

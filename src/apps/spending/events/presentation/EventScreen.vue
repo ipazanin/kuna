@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 
-import EventDialog from './EventDialog.vue'
 import { eventCaption } from './eventCaption'
 import { words } from './words'
 import { eventEntryLines } from '../domain/eventMembership'
@@ -14,7 +13,7 @@ import CategorySplitCard from '../../analytics/presentation/CategorySplitCard.vu
 import { groupLines } from '../../analytics/presentation/groupLines'
 import { words as analyticsWords } from '../../analytics/presentation/words'
 import EntriesCard from '../../entries/presentation/EntriesCard.vue'
-import { eventNamed, SPENDING_EVENTS_ROUTE } from '../../overview/presentation/spendingLinks'
+import { editEventLink, eventNamed, SPENDING_EVENTS_ROUTE } from '../../overview/presentation/spendingLinks'
 import { payeesRanked } from '../../payees/domain/payeeTotals'
 import RankedPayeesCard from '../../payees/presentation/RankedPayeesCard.vue'
 import { unratedNote } from '../../rates/presentation/unratedNote'
@@ -38,22 +37,17 @@ import FactGrid from '../../../../shared/ui/FactGrid.vue'
 import type { Fact } from '../../../../shared/ui/FactGrid.vue'
 import KpiTile from '../../../../shared/ui/KpiTile.vue'
 import MoneyText from '../../../../shared/ui/MoneyText.vue'
-import { detailsStateOf, useHeldRecord } from '../../../../shared/ui/detailsPage'
+import { detailsStateOf } from '../../../../shared/ui/detailsPage'
 
 /**
  * One event: what it spent, its days and entries, the split by group and by payee from two lines each, each payee opening their page, and its entries
- * newest first, each opening its page. Edit opens the event dialog, whose Delete leaves the page with Undo in its toast.
+ * newest first, each opening its page. Edit opens the event's edit page.
  */
 const { state } = useSpendingBooks()
 const rates = useRates()
 const route = useRoute()
 
-const editing = ref(false)
-/** The event shown, held while its dialog is open so a Delete leaves without a not-found state between. */
-const { record: event, leave } = useHeldRecord(
-  () => (state.workbook === null ? null : eventNamed(state.workbook.events, route.query.event)),
-  () => editing.value,
-)
+const event = computed(() => (state.workbook === null ? null : eventNamed(state.workbook.events, route.query.event)))
 const pageState = computed(() => detailsStateOf(state, event.value !== null))
 const back = { to: SPENDING_EVENTS_ROUTE, label: words.page.allEvents }
 const missing = { title: screenWords.event, line: words.page.missing, description: words.page.missingHelp, icon: 'i-lucide-calendar-x' }
@@ -97,7 +91,7 @@ const lines = computed(() => {
 <template>
   <DetailsPage :back="back" :state="pageState" :title="event?.name ?? ''" :description="description" :missing="missing" class="max-w-measure" data-testid="spending-event-page">
     <template #actions>
-      <UButton :label="words.page.edit" icon="i-lucide-pencil" color="neutral" variant="outline" data-testid="spending-event-edit" @click="editing = true" />
+      <UButton v-if="event !== null" :to="editEventLink(event)" :label="words.page.edit" icon="i-lucide-pencil" color="neutral" variant="outline" data-testid="spending-event-edit" />
     </template>
     <template v-if="state.workbook !== null && split !== null">
       <DashboardGrid layout="tiles">
@@ -128,9 +122,6 @@ const lines = computed(() => {
       <RankedPayeesCard v-if="splitsByPayee" :totals="split.payees" side="paid" period="all" :title="words.page.byPayee" :subtitle="waiting ? rateWords.loading : null" />
       <EmptyState v-if="lines.length === 0" icon="i-lucide-receipt" :title="words.page.noEntries" data-testid="spending-event-no-entries" />
       <EntriesCard v-else :lines="lines" :title="words.page.entries" data-testid="spending-event-entries" />
-    </template>
-    <template #dialogs>
-      <EventDialog v-if="state.workbook !== null" v-model:open="editing" :event="event" @deleted="leave(back.to)" />
     </template>
   </DetailsPage>
 </template>

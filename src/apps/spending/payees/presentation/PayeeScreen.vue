@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 
-import PayeeDialog from './PayeeDialog.vue'
 import { words } from './words'
 import { payeeNamed } from '../domain/payeeDirectory'
 import { keyOfPayee } from '../domain/payeeDetails'
@@ -14,7 +13,7 @@ import type { CategoryMonth } from '../../analytics/domain/categoryMonths'
 import { countedRows } from '../../analytics/domain/countedRow'
 import { categoryMonthsChart } from '../../analytics/presentation/categoryMonthsChart'
 import EntriesCard from '../../entries/presentation/EntriesCard.vue'
-import { entriesLink, payeeLink, payeePageLink, payeesLink } from '../../overview/presentation/spendingLinks'
+import { editPayeeLink, entriesLink, payeeLink, payeePageLink, payeesLink } from '../../overview/presentation/spendingLinks'
 import { unratedNote } from '../../rates/presentation/unratedNote'
 import { waitsForRates } from '../../rates/presentation/waitsForRates'
 import { words as rateWords } from '../../rates/presentation/words'
@@ -94,7 +93,6 @@ const averageLink = computed(() => {
   const last = months.at(-1)
   return first === undefined || last === undefined || payee.value === null ? null : entriesLink(monthRange(first, last), { payee: payee.value.key })
 })
-const editing = ref(false)
 
 const categoryName = (id: string | null): string => (id === null ? '' : (state.workbook?.categories.find((category) => category.id === id)?.name ?? ''))
 /** The entry facts read the lines the Entries card lists, so they agree with it. */
@@ -142,7 +140,7 @@ const lines = computed(() => {
 <template>
   <DetailsPage :back="{ to: payeesLink(period), label: words.page.allPayees }" :state="pageState" :title="payee?.name ?? ''" :description="description" :missing="missing" class="max-w-measure">
     <template #actions>
-      <UButton :label="words.dialog.edit" icon="i-lucide-pencil" color="neutral" variant="outline" data-testid="spending-payee-edit" @click="editing = true" />
+      <UButton v-if="payee !== null" :to="editPayeeLink(payee.key, period)" :label="words.dialog.edit" icon="i-lucide-pencil" color="neutral" variant="outline" data-testid="spending-payee-edit" />
     </template>
     <template v-if="state.workbook !== null && payee !== null && summary !== null">
       <ChoiceButtons v-model="period" :options="periodOptions" :label="words.period.label" data-testid="spending-payee-period" />
@@ -218,9 +216,6 @@ const lines = computed(() => {
           <UButton :to="periodEntries" :label="words.page.openEntries" trailing-icon="i-lucide-arrow-right" color="neutral" variant="link" class="px-0" data-testid="spending-payee-open-entries" />
         </div>
       </EntriesCard>
-    </template>
-    <template #dialogs>
-      <PayeeDialog v-if="payee !== null" v-model:open="editing" :payee="payee" />
     </template>
   </DetailsPage>
 </template>

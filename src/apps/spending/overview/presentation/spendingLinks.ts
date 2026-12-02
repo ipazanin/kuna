@@ -1,7 +1,8 @@
-import type { RouteLocationRaw } from 'vue-router'
+import type { LocationQuery, RouteLocationRaw } from 'vue-router'
 import type { Label } from '../../../../shared/categorising/domain/labels'
 
-import type { Account } from '../../workbook/domain/account'
+import { ACCOUNT_KINDS, SPENDING_SOURCES } from '../../workbook/domain/account'
+import type { Account, AccountKind, SpendingSource } from '../../workbook/domain/account'
 import type { Category } from '../../workbook/domain/category'
 import type { SpendingEvent } from '../../workbook/domain/event'
 import type { Transaction } from '../../workbook/domain/transaction'
@@ -9,6 +10,9 @@ import { OPENING_PERIOD, PAYEE_PERIODS } from '../../payees/domain/payeePeriod'
 import type { PayeePeriod } from '../../payees/domain/payeePeriod'
 import { ACCOUNT_RECORDS, CATEGORY_RECORDS, EVENT_RECORDS, LABEL_RECORDS, TRANSACTION_RECORDS } from '../../workbook/domain/spendingKinds'
 import { parseCivilDate } from '../../../../shared/calendar/civilDate'
+import type { CivilDate } from '../../../../shared/calendar/civilDate'
+import { CURRENCY_CODES } from '../../../../shared/money/currencyCode'
+import type { CurrencyCode } from '../../../../shared/money/currencyCode'
 import type { DateRange } from '../../../../shared/calendar/dateRange'
 import { parseMonthKey } from '../../../../shared/calendar/monthKey'
 import type { MonthKey } from '../../../../shared/calendar/monthKey'
@@ -36,6 +40,10 @@ export const SPENDING_LABELS_LINK = `${SPENDING_SORTING_ROUTE}?tab=${SORTING_TAB
 export const SPENDING_RULES_LINK = `${SPENDING_SORTING_ROUTE}?tab=${SORTING_TABS.rules}` as const
 /** One label's page, named by its bare UUID in `?label=`. */
 export const SPENDING_LABEL_ROUTE = '/spending/label'
+/** The page that adds a label. */
+export const SPENDING_LABEL_NEW_ROUTE = '/spending/label/new'
+/** The page that edits the label its bare UUID names in `?label=`. */
+export const SPENDING_LABEL_EDIT_ROUTE = '/spending/label/edit'
 /** One category's page, named by its bare UUID in `?category=`. */
 export const SPENDING_CATEGORY_ROUTE = '/spending/category'
 /** The page that adds a group, or a category to the group its bare UUID names in `?group=`. */
@@ -45,9 +53,15 @@ export const SPENDING_CATEGORY_EDIT_ROUTE = '/spending/category/edit'
 export const SPENDING_EVENTS_ROUTE = '/spending/events'
 /** One event's page, named by its bare UUID in `?event=`. */
 export const SPENDING_EVENT_ROUTE = '/spending/event'
+/** The page that adds an event. */
+export const SPENDING_EVENT_NEW_ROUTE = '/spending/event/new'
+/** The page that edits the event its bare UUID names in `?event=`. */
+export const SPENDING_EVENT_EDIT_ROUTE = '/spending/event/edit'
 export const SPENDING_PAYEES_ROUTE = '/spending/payees'
 /** One payee's page, named by their key in `?payee=` with the Payees period in `?period=`. */
 export const SPENDING_PAYEE_ROUTE = '/spending/payee'
+/** The page that edits the details of the payee their key names in `?payee=`, with the Payees period of their page in `?period=`. */
+export const SPENDING_PAYEE_EDIT_ROUTE = '/spending/payee/edit'
 /** Spending's money over any span, grouped, over time, year against year and what stays, each tab in `?tab=`. */
 export const SPENDING_ANALYSIS_ROUTE = '/spending/analysis'
 /** The value of `?month=` that shows every month at once, as a label's and an event's entries do. */
@@ -58,6 +72,10 @@ export const LAST_12_MONTHS = 'last-12-months'
 export type EntriesMonths = MonthKey | typeof ALL_MONTHS | typeof LAST_12_MONTHS
 export const SPENDING_ACCOUNTS_ROUTE = '/spending/accounts'
 export const SPENDING_ACCOUNT_ROUTE = '/spending/account'
+/** The page that adds an account, with what it starts as in `?kind=`, `?currency=`, `?day=` and `?source=`. */
+export const SPENDING_ACCOUNT_NEW_ROUTE = '/spending/account/new'
+/** The page that edits the account its bare UUID names in `?account=`, opened at the period `?period=` names. */
+export const SPENDING_ACCOUNT_EDIT_ROUTE = '/spending/account/edit'
 export const SPENDING_SETTINGS_ROUTE = '/spending/settings'
 /** Settings' Bank sync tab. */
 export const SPENDING_BANK_SYNC_LINK = `${SPENDING_SETTINGS_ROUTE}?tab=bank-sync`
@@ -72,6 +90,40 @@ export function accountLink(account: Pick<Account, 'id'>): RouteLocationRaw {
 /** The account the page's `?account=` names, or null when the file has none by that id. */
 export function accountNamed(accounts: readonly Account[], key: unknown): Account | null {
   return typeof key === 'string' ? (accounts.find((account) => account.id === recordIdOf(ACCOUNT_RECORDS, key)) ?? null) : null
+}
+
+/** What a new account starts as, for a screen that asks for one. A blank part starts as the page's own default. */
+export interface NewAccountStart {
+  readonly kind?: AccountKind
+  readonly currency?: CurrencyCode
+  /** The day its balance starts from. */
+  readonly day?: CivilDate
+  /** Where its rows come from. */
+  readonly source?: SpendingSource
+}
+
+/** The page that adds an account, starting as the screen that opens it asks. */
+export function newAccountLink(start: NewAccountStart = {}): RouteLocationRaw {
+  return { path: SPENDING_ACCOUNT_NEW_ROUTE, query: { ...start } }
+}
+
+/** What the add page's address says a new account starts as, leaving out a part it does not name rightly. */
+export function newAccountStartNamed(query: LocationQuery): NewAccountStart {
+  const kind = ACCOUNT_KINDS.find((known) => known === query.kind)
+  const currency = CURRENCY_CODES.find((known) => known === query.currency)
+  const day = typeof query.day === 'string' ? parseCivilDate(query.day) : null
+  const source = SPENDING_SOURCES.find((known) => known === query.source)
+  return { ...(kind === undefined ? {} : { kind }), ...(currency === undefined ? {} : { currency }), ...(day === null ? {} : { day }), ...(source === undefined ? {} : { source }) }
+}
+
+/** The page that edits an account, by its bare UUID, opened at the place of a period, the start day for the first, or at the top. */
+export function editAccountLink(account: Pick<Account, 'id'>, period: number | null = null): RouteLocationRaw {
+  return { path: SPENDING_ACCOUNT_EDIT_ROUTE, query: { account: keyOfRecordId(ACCOUNT_RECORDS, account.id), ...(period === null ? {} : { period: String(period) }) } }
+}
+
+/** The place of the period the edit page's `?period=` names, or null for none. */
+export function accountPeriodNamed(key: unknown): number | null {
+  return typeof key === 'string' && /^\d+$/.test(key) ? Number(key) : null
 }
 
 /** An entry's page, which names the entry by its bare UUID in `?entry=`. */
@@ -152,6 +204,16 @@ export function labelLink(label: Pick<Label, 'id'>): RouteLocationRaw {
   return { path: SPENDING_LABEL_ROUTE, query: { label: keyOfRecordId(LABEL_RECORDS, label.id) } }
 }
 
+/** The page that adds a label. */
+export function newLabelLink(): RouteLocationRaw {
+  return { path: SPENDING_LABEL_NEW_ROUTE }
+}
+
+/** The page that edits a label, by its bare UUID. */
+export function editLabelLink(label: Pick<Label, 'id'>): RouteLocationRaw {
+  return { path: SPENDING_LABEL_EDIT_ROUTE, query: { label: keyOfRecordId(LABEL_RECORDS, label.id) } }
+}
+
 /** The Rules tab of Sorting with only the rules that file under the category, named by its bare UUID in `?category=`. */
 export function rulesIntoCategoryLink(category: Category): RouteLocationRaw {
   return { path: SPENDING_SORTING_ROUTE, query: { tab: SORTING_TABS.rules, category: keyOfRecordId(CATEGORY_RECORDS, category.id) } }
@@ -170,6 +232,16 @@ export function labelNamed(labels: readonly Label[], key: unknown): Label | null
 /** An event's page, which names the event by its bare UUID in `?event=`. */
 export function eventLink(event: Pick<SpendingEvent, 'id'>): RouteLocationRaw {
   return { path: SPENDING_EVENT_ROUTE, query: { event: keyOfRecordId(EVENT_RECORDS, event.id) } }
+}
+
+/** The page that adds an event. */
+export function newEventLink(): RouteLocationRaw {
+  return { path: SPENDING_EVENT_NEW_ROUTE }
+}
+
+/** The page that edits an event, by its bare UUID. */
+export function editEventLink(event: Pick<SpendingEvent, 'id'>): RouteLocationRaw {
+  return { path: SPENDING_EVENT_EDIT_ROUTE, query: { event: keyOfRecordId(EVENT_RECORDS, event.id) } }
 }
 
 /** The event the page's or Entries' `?event=` names, or null when the file has none by that id. */
@@ -201,6 +273,11 @@ export function payeePeriodShowing(months: EntriesMonths | null, thisMonth: Mont
 /** A payee's page over the period of the Payees tab it came from, which leaves the opening one out of `?period=`. */
 export function payeePageLink(key: string, period: PayeePeriod): RouteLocationRaw {
   return { path: SPENDING_PAYEE_ROUTE, query: { payee: key, ...(period === OPENING_PERIOD ? {} : { period }) } }
+}
+
+/** The page that edits a payee's details, keeping the period of their page for the way back. */
+export function editPayeeLink(key: string, period: PayeePeriod): RouteLocationRaw {
+  return { path: SPENDING_PAYEE_EDIT_ROUTE, query: { payee: key, ...(period === OPENING_PERIOD ? {} : { period }) } }
 }
 
 /** The months a page's `?month=` names, or null when it names none, which Entries reads as this month. */

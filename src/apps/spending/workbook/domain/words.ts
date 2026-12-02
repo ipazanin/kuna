@@ -37,7 +37,7 @@ export const en = {
   /** The words that name a limit, as its stored fields read. */
   budgetLabel: (fields: StoredFields) => labelWords([textOf(fields.from), numberText(fields.amount)]),
   accountOfStatementRow: 'a row a statement brought stays on its account, since the next statement finds it there by its key',
-  byHandOnBankAccount: (account: string) => `${account} takes the rows of that day from another source, so this row cannot go on it. Change where its rows come from in the account dialog`,
+  byHandOnBankAccount: (account: string) => `${account} takes the rows of that day from another source, so this row cannot go on it. Change where its rows come from on the account's edit page`,
   ruleLabel,
   /** The words that name a receipt, as its stored fields read. */
   receiptLabel: (fields: StoredFields) => labelWords([textOf(fields.issued_at), numberText(fields.total), textOf(fields.merchant)]),
@@ -70,7 +70,7 @@ export const hr: Translation<typeof en> = {
   entryLabel,
   budgetLabel: (fields) => labelWords([fields.from === undefined ? '' : monthLabelOf(textOf(fields.from)), numberText(fields.amount)]),
   accountOfStatementRow: 'stavka iz izvoda ostaje na svom računu jer je sljedeći izvod tamo pronalazi po ključu',
-  byHandOnBankAccount: (account) => `${account} retke tog dana dobiva iz drugog izvora, pa ovaj redak ne može ići na njega. Izvor redaka promijenite u prozoru računa`,
+  byHandOnBankAccount: (account) => `${account} retke tog dana dobiva iz drugog izvora, pa ovaj redak ne može ići na njega. Izvor redaka promijenite na stranici za uređivanje računa`,
   ruleLabel,
   receiptLabel: (fields) => labelWords([textOf(fields.issued_at), numberText(fields.total), textOf(fields.merchant)]),
   partLabel: (fields) => labelWords([textOf(fields.note), textOf(fields.text), textOf(fields.printed), numberText(fields.amount)]),

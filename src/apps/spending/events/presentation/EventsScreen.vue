@@ -1,13 +1,12 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import UButton from '@nuxt/ui/components/Button.vue'
 
 import { eventTotals } from '../domain/eventTotals'
-import EventDialog from './EventDialog.vue'
 import { eventCaption } from './eventCaption'
 import { words } from './words'
 import TotalsLines from '../../analytics/presentation/TotalsLines.vue'
-import { eventLink } from '../../overview/presentation/spendingLinks'
+import { eventLink, newEventLink } from '../../overview/presentation/spendingLinks'
 import { countedRows } from '../../analytics/domain/countedRow'
 import { waitsForRates } from '../../rates/presentation/waitsForRates'
 import { words as rateWords } from '../../rates/presentation/words'
@@ -43,15 +42,13 @@ const lines = computed(() => {
     return { totals, caption: `${eventCaption(totals.event, day)} · ${count}` }
   })
 })
-
-const adding = ref(false)
 </script>
 
 <template>
   <section class="flex max-w-measure flex-col gap-6">
     <PageHeader :title="screenWords.events" :description="words.description">
       <template v-if="lines.length > 0" #actions>
-        <UButton :label="words.add" icon="i-lucide-plus" data-testid="spending-event-add" @click="adding = true" />
+        <UButton :label="words.add" icon="i-lucide-plus" data-testid="spending-event-add" :to="newEventLink()" />
       </template>
     </PageHeader>
     <ItemsMoveNotice />
@@ -59,7 +56,7 @@ const adding = ref(false)
     <template v-else-if="state.workbook !== null">
       <EmptyState v-if="lines.length === 0" icon="i-lucide-calendar-range" :title="words.empty.title" :description="words.empty.description" data-testid="spending-events-empty">
         <template #actions>
-          <UButton :label="words.add" icon="i-lucide-plus" data-testid="spending-event-add" @click="adding = true" />
+          <UButton :label="words.add" icon="i-lucide-plus" data-testid="spending-event-add" :to="newEventLink()" />
         </template>
       </EmptyState>
       <AppCard v-else :title="words.list" :subtitle="waiting ? rateWords.loading : undefined" data-testid="spending-events">
@@ -77,6 +74,5 @@ const adding = ref(false)
         </ul>
       </AppCard>
     </template>
-    <EventDialog v-model:open="adding" :event="null" />
   </section>
 </template>

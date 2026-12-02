@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UFormField from '@nuxt/ui/components/FormField.vue'
 import UInput from '@nuxt/ui/components/Input.vue'
@@ -9,10 +10,14 @@ import { words } from './words'
 import { clearPayee, mergePayees, savePayee } from '../application/payeeWrites'
 import { editedPayee, keyOfPayee, mergedPayees, newPayee, payeeEditProblem, saysOnlyItsName, tidiedPayee } from '../domain/payeeDetails'
 import type { PayeeProblem } from '../domain/payeeDetails'
+import { payeeNamed } from '../domain/payeeDirectory'
+import { periodNamed } from '../domain/payeePeriod'
 import { knownPayees } from '../domain/knownPayees'
 import { payeeKey } from '../domain/payeeKey'
 import { payeeIbans, payeeSpellings } from '../domain/payeeSpellings'
 import { countedRows } from '../../analytics/domain/countedRow'
+import { payeePageLink, payeesLink } from '../../overview/presentation/spendingLinks'
+import { words as screenWords } from '../../screenWords'
 import { useSpendingBooks } from '../../workbook/application/spendingStore'
 import { PAYEE_PARTIES } from '../../workbook/domain/payee'
 import type { Payee, PayeeParty } from '../../workbook/domain/payee'
@@ -24,33 +29,41 @@ import { useRecordWrites } from '../../../../shared/storage/presentation/useReco
 import { capitalised } from '../../../../shared/text/capitalised'
 import { plural } from '../../../../shared/text/translation'
 import { withFullStop } from '../../../../shared/text/withFullStop'
-import AppDialog from '../../../../shared/ui/AppDialog.vue'
 import ChoiceButtons from '../../../../shared/ui/ChoiceButtons.vue'
+import EditPage from '../../../../shared/ui/EditPage.vue'
 import FormGrid from '../../../../shared/ui/FormGrid.vue'
 import IbanTagsField from '../../../../shared/ui/IbanTagsField.vue'
 import OptionalSelect from '../../../../shared/ui/OptionalSelect.vue'
 import RemovableChip from '../../../../shared/ui/RemovableChip.vue'
+import { detailsStateOf, useHeldRecord } from '../../../../shared/ui/detailsPage'
 import { useTried } from '../../../../shared/ui/useTried'
 
 /**
- * A payee's name, the other spellings their entries count under and every detail you keep of them, with another payee to join
- * into this one. Save writes the lot in one write with one Undo, and Clear details takes off every detail and keeps the names.
- * No entry changes.
+ * The details of the payee `?payee=` names: their name, the other spellings their entries count under and every detail you keep
+ * of them, with another payee to join into this one. Save writes the lot in one write with one Undo, and Clear details takes off
+ * every detail and keeps the names. No entry changes.
  */
-const open = defineModel<boolean>('open', { required: true })
-
-const props = defineProps<{
-  /** The payee as their page names them, by their key and the name they show under. */
-  payee: { readonly key: string; readonly name: string }
-}>()
-
 const store = useSpendingBooks()
+const { state } = store
 const writes = useRecordWrites(store)
 const rates = useRates()
+const route = useRoute()
+const page = useTemplateRef('page')
 
-const record = computed(() => store.state.workbook?.payees.find((held) => keyOfPayee(held) === props.payee.key) ?? null)
-/** The record the dialog edits: the one you keep, or a new one of the name the entries spell. */
-const base = computed(() => record.value ?? newPayee(props.payee.name))
+const writing = ref(false)
+/** The payee as their page names them, held while a write runs so a join or a rename shows no not-found state before the page leaves. */
+const { record: payee } = useHeldRecord(
+  () => (state.workbook === null ? null : payeeNamed(state.workbook, route.query.payee)),
+  () => writing.value,
+)
+const period = computed(() => periodNamed(route.query.period))
+const pageState = computed(() => detailsStateOf(state, payee.value !== null))
+const back = computed(() => (payee.value === null ? { to: payeesLink(period.value), label: words.page.allPayees } : { to: payeePageLink(payee.value.key, period.value), label: payee.value.name }))
+const missing = { title: screenWords.payee, line: words.page.missing.title, description: words.page.missing.description, icon: 'i-lucide-user-round-x' }
+
+const record = computed(() => state.workbook?.payees.find((held) => payee.value !== null && keyOfPayee(held) === payee.value.key) ?? null)
+/** The record the page edits: the one you keep, or a new one of the name the entries spell. */
+const base = computed(() => record.value ?? newPayee(payee.value?.name ?? ''))
 
 /** No party is said, which `ChoiceButtons` holds as a blank value. */
 const NOT_SAID = ''
@@ -62,31 +75,42 @@ const taxId = ref('')
 const website = ref('')
 const note = ref('')
 const sameAs = ref('')
-const { tried, markTried } = useTried(open)
+const { tried, markTried } = useTried()
 
-watch(open, (opened) => {
-  if (!opened) return
-  const held = base.value
-  name.value = held.names[0] ?? ''
-  otherNames.value = held.names.slice(1)
-  party.value = held.party ?? NOT_SAID
-  ibans.value = [...held.ibans]
-  taxId.value = held.taxId
-  website.value = held.website
-  note.value = held.note
-  sameAs.value = ''
-})
+const typed = computed(() => JSON.stringify([name.value, otherNames.value, party.value, ibans.value, taxId.value, website.value, note.value, sameAs.value]))
+/** The fields as the page filled them, which `changed` compares against. */
+const filled = ref('')
+
+/** Fills the fields once the books are read, and again for another payee, never over what the person typed. */
+watch(
+  () => [state.workbook !== null, payee.value?.key] as const,
+  ([read]) => {
+    if (!read || writing.value) return
+    const held = base.value
+    name.value = held.names[0] ?? ''
+    otherNames.value = held.names.slice(1)
+    party.value = held.party ?? NOT_SAID
+    ibans.value = [...held.ibans]
+    taxId.value = held.taxId
+    website.value = held.website
+    note.value = held.note
+    sameAs.value = ''
+    filled.value = typed.value
+  },
+  { immediate: true },
+)
+const changed = computed(() => typed.value !== filled.value)
 
 const partyOptions = [...PAYEE_PARTIES.map((value) => ({ value, label: value === 'person' ? words.person : words.page.business })), { value: NOT_SAID, label: words.dialog.notSaid }]
 
 const counted = computed(() => {
-  const book = store.state.workbook
+  const book = state.workbook
   return book === null ? [] : countedRows(book, everydayRates(rates.value))
 })
 
 /** Each other spelling still kept, with how many entries stop counting under the payee when it is taken off. */
 const spellings = computed(() => {
-  const book = store.state.workbook
+  const book = state.workbook
   const held = record.value
   if (book === null || held === null) return []
   return payeeSpellings(counted.value, book.payees, held).filter((spelling) => otherNames.value.includes(spelling.name))
@@ -94,7 +118,7 @@ const spellings = computed(() => {
 
 /** How many entries stop counting under the payee when each IBAN it holds is taken off, by the IBAN. */
 const ibansLeaving = computed(() => {
-  const book = store.state.workbook
+  const book = state.workbook
   const held = record.value
   if (book === null || held === null) return new Map<string, number>()
   return new Map(payeeIbans(counted.value, book.payees, held).map(({ iban, leaving }) => [iban, leaving]))
@@ -111,17 +135,17 @@ function takeOff(spelling: string): void {
 
 /** Every other payee, a record by its first name and another by the newest spelling of its entries, as the entry dialog offers them. */
 const others = computed(() => {
-  const book = store.state.workbook
+  const book = state.workbook
   if (book === null) return []
   const names = [...knownPayees(book.transactions, book.payees), ...book.payees.flatMap((held) => held.names.slice(0, 1))]
   return names
     .map((shown) => ({ label: shown, value: payeeKey(shown) }))
-    .filter((choice, place, all) => choice.value !== props.payee.key && all.findIndex((other) => other.value === choice.value) === place)
+    .filter((choice, place, all) => choice.value !== payee.value?.key && all.findIndex((other) => other.value === choice.value) === place)
 })
 const joined = computed((): Payee | null => {
   const key = sameAs.value
   if (key === '') return null
-  const held = store.state.workbook?.payees.find((other) => keyOfPayee(other) === key)
+  const held = state.workbook?.payees.find((other) => keyOfPayee(other) === key)
   return held ?? newPayee(others.value.find((choice) => choice.value === key)?.label ?? key)
 })
 
@@ -139,7 +163,7 @@ const edited = computed(() =>
 const kept = computed(() => (joined.value === null ? edited.value : mergedPayees(edited.value, joined.value)))
 const problem = computed(() => {
   const leaving = joined.value?.id
-  return payeeEditProblem(kept.value, name.value, store.state.workbook?.payees.filter((held) => held.id !== leaving) ?? [])
+  return payeeEditProblem(kept.value, name.value, state.workbook?.payees.filter((held) => held.id !== leaving) ?? [])
 })
 
 /** The problem in the words a refused write uses, with the way out a merge offers when another payee holds the name or IBAN. */
@@ -169,35 +193,60 @@ const unchanged = computed(() => {
 
 const hasDetails = computed(() => record.value !== null && !saysOnlyItsName({ ...record.value, names: record.value.names.slice(0, 1) }))
 
+/** Writes, holding the payee shown until the page leaves, and leaves for their page once the write lands. */
+async function writeAndLeave(write: () => Promise<boolean>): Promise<void> {
+  const shown = payee.value
+  if (shown === null) return
+  writing.value = true
+  if (await write()) page.value?.leave(payeePageLink(shown.key, period.value))
+  else writing.value = false
+}
+
 async function save(): Promise<void> {
   markTried()
-  const records = store.state.records
-  if (records === null || problem.value !== null) return
+  const records = state.records
+  const shown = payee.value
+  if (records === null || shown === null || problem.value !== null) return
   if (unchanged.value) {
-    open.value = false
+    page.value?.leave(payeePageLink(shown.key, period.value))
     return
   }
-  const payee = edited.value
+  const edits = edited.value
   const other = joined.value
-  const done =
+  await writeAndLeave(() =>
     other === null
-      ? await writes.write(words.dialog.saved, (unit) => savePayee(unit, records, payee), { description: payee.names[0] ?? '', failedTitle: spendingWords.form.notSaved })
-      : await writes.write(words.dialog.joined, (unit) => mergePayees(unit, records, payee, other), { description: kept.value.names.join(', '), failedTitle: spendingWords.form.notSaved })
-  if (done) open.value = false
+      ? writes.write(words.dialog.saved, (unit) => savePayee(unit, records, edits), { description: edits.names[0] ?? '', failedTitle: spendingWords.form.notSaved })
+      : writes.write(words.dialog.joined, (unit) => mergePayees(unit, records, edits, other), { description: kept.value.names.join(', '), failedTitle: spendingWords.form.notSaved }),
+  )
 }
 
 async function clear(): Promise<void> {
-  const records = store.state.records
+  const records = state.records
   const held = record.value
   if (records === null || held === null) return
-  const done = await writes.write(words.dialog.cleared, (unit) => clearPayee(unit, records, held), { key: 'clear', description: held.names[0] ?? '', failedTitle: spendingWords.form.notSaved })
-  if (done) open.value = false
+  await writeAndLeave(() => writes.write(words.dialog.cleared, (unit) => clearPayee(unit, records, held), { key: 'clear', description: held.names[0] ?? '', failedTitle: spendingWords.form.notSaved }))
 }
 </script>
 
 <template>
-  <AppDialog v-model:open="open" changes :title="words.dialog.title" width="xl">
-    <FormGrid id="spending-payee" as="form" data-testid="spending-payee-dialog" @submit.prevent="save">
+  <EditPage
+    ref="page"
+    :back="back"
+    :state="pageState"
+    :title="words.dialog.title"
+    :description="payee?.name ?? ''"
+    :missing="missing"
+    form-id="spending-payee"
+    :changed="changed && !writing"
+    :save-label="words.dialog.save"
+    :loading="writes.saving('save')"
+    :disabled="writes.busy.value || writes.refused.value"
+    test-id="spending-payee"
+    class="max-w-measure"
+    data-testid="spending-payee-edit-page"
+    @save="save"
+  >
+    <FormGrid>
       <UFormField :label="words.dialog.name" :error="(tried && errors.name) || false" class="sm:col-span-2">
         <UInput v-model="name" class="w-full" data-testid="spending-payee-name" />
       </UFormField>
@@ -246,17 +295,5 @@ async function clear(): Promise<void> {
         @click="clear"
       />
     </template>
-    <template #end>
-      <UButton :label="spendingWords.form.cancel" color="neutral" variant="ghost" @click="open = false" />
-      <UButton
-        type="submit"
-        form="spending-payee"
-        :label="words.dialog.save"
-        icon="i-lucide-save"
-        :loading="writes.saving('save')"
-        :disabled="writes.busy.value || writes.refused.value"
-        data-testid="spending-payee-save"
-      />
-    </template>
-  </AppDialog>
+  </EditPage>
 </template>

@@ -25,6 +25,7 @@ const DIALOGS_THAT_SAVE_NOTHING: Readonly<Record<string, string>> = {
   'src/apps/company/onboarding/presentation/MadeStep.vue': 'ends the first run',
   'src/apps/investments/compare/presentation/CompareWith.vue': 'picks what to compare with',
   'src/shell/gallery/DialogSpecimens.vue': 'the gallery shows dialogs',
+  'src/shared/ui/EditPage.vue': 'asks before leaving changes not saved',
 }
 
 interface TemplateElement {

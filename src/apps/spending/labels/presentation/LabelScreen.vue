@@ -3,7 +3,6 @@ import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 
-import LabelDialog from './LabelDialog.vue'
 import { words } from './words'
 import { labelEntryLines, labelSplit } from '../domain/labelTotals'
 import { countedRows } from '../../analytics/domain/countedRow'
@@ -12,7 +11,7 @@ import { groupLines } from '../../analytics/presentation/groupLines'
 import { words as analyticsWords } from '../../analytics/presentation/words'
 import EntriesCard from '../../entries/presentation/EntriesCard.vue'
 import { words as entryWords } from '../../entries/presentation/words'
-import { labelNamed, SPENDING_LABELS_LINK } from '../../overview/presentation/spendingLinks'
+import { editLabelLink, labelNamed, SPENDING_LABELS_LINK } from '../../overview/presentation/spendingLinks'
 import { unratedNote } from '../../rates/presentation/unratedNote'
 import { waitsForRates } from '../../rates/presentation/waitsForRates'
 import { words as rateWords } from '../../rates/presentation/words'
@@ -36,22 +35,17 @@ import KpiTile from '../../../../shared/ui/KpiTile.vue'
 import ListRow from '../../../../shared/ui/ListRow.vue'
 import MoneyText from '../../../../shared/ui/MoneyText.vue'
 import ShowAllButton, { FIRST_SHOWN } from '../../../../shared/ui/ShowAllButton.vue'
-import { detailsStateOf, useHeldRecord } from '../../../../shared/ui/detailsPage'
+import { detailsStateOf } from '../../../../shared/ui/detailsPage'
 
 /**
  * One label: its result, or what it spent while it has no income, its split by group and by month from two lines each, and its
- * entries newest first, each opening its page. Edit opens the label dialog, whose Delete leaves the page with Undo in its toast.
+ * entries newest first, each opening its page. Edit opens the label's edit page.
  */
 const { state } = useSpendingBooks()
 const rates = useRates()
 const route = useRoute()
 
-const editing = ref(false)
-/** The label shown, held while its dialog is open so a Delete leaves without a not-found state between. */
-const { record: label, leave } = useHeldRecord(
-  () => (state.workbook === null ? null : labelNamed(state.workbook.labels, route.query.label)),
-  () => editing.value,
-)
+const label = computed(() => (state.workbook === null ? null : labelNamed(state.workbook.labels, route.query.label)))
 const pageState = computed(() => detailsStateOf(state, label.value !== null))
 const back = { to: SPENDING_LABELS_LINK, label: words.page.allLabels }
 const missing = { title: screenWords.label, line: words.page.missing, description: words.page.missingHelp, icon: 'i-lucide-tag' }
@@ -105,7 +99,7 @@ const otherLabels = computed(() => (state.workbook?.labels ?? []).filter((held) 
 <template>
   <DetailsPage :back="back" :state="pageState" :title="label?.name ?? ''" :description="description" :missing="missing" class="max-w-measure" data-testid="spending-label-page">
     <template #actions>
-      <UButton :label="words.page.edit" icon="i-lucide-pencil" color="neutral" variant="outline" data-testid="spending-label-edit" @click="editing = true" />
+      <UButton v-if="label !== null" :to="editLabelLink(label)" :label="words.page.edit" icon="i-lucide-pencil" color="neutral" variant="outline" data-testid="spending-label-edit" />
     </template>
     <template v-if="state.workbook !== null && split !== null">
       <DashboardGrid layout="tiles">
@@ -152,9 +146,6 @@ const otherLabels = computed(() => (state.workbook?.labels ?? []).filter((held) 
       </AppCard>
       <EmptyState v-if="lines.length === 0" icon="i-lucide-receipt" :title="words.page.noEntries" data-testid="spending-label-no-entries" />
       <EntriesCard v-else :lines="lines" :title="words.page.entries" :labels="otherLabels" data-testid="spending-label-entries" />
-    </template>
-    <template #dialogs>
-      <LabelDialog v-if="state.workbook !== null" v-model:open="editing" :label="label" @deleted="leave(back.to)" />
     </template>
   </DetailsPage>
 </template>

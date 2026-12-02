@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref, watch } from 'vue'
+import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
@@ -9,6 +9,7 @@ import AppDialog from './AppDialog.vue'
 import DetailsPage from './DetailsPage.vue'
 import type { DetailsState } from './DetailsPage.vue'
 import { leaveDetailsPage } from './detailsPage'
+import { fieldControl } from './dialogFocus'
 import { words } from './words'
 
 /**
@@ -30,17 +31,36 @@ const props = withDefaults(
     changed: boolean
     saveLabel: string
     saveIcon?: string
+    /** Error for a save that deletes something, such as rows before a later start day. */
+    saveColor?: 'primary' | 'error'
     /** The save's write is running. */
     loading?: boolean
     /** The books take no write now, such as while another write runs. */
     disabled?: boolean
     /** The start of the test ids of its Save and Cancel. */
     testId: string
+    /** The id of the field a Change about it on the record's page opens at, focused in the middle of the page once the record shows. Otherwise the page opens at the top. */
+    focus?: string | undefined
   }>(),
-  { description: '', saveIcon: 'i-lucide-save', loading: false, disabled: false },
+  { description: '', saveIcon: 'i-lucide-save', saveColor: 'primary', loading: false, disabled: false, focus: undefined },
 )
 
 const emit = defineEmits<{ save: [] }>()
+
+/** Runs after the shell focuses the page's title on arriving, so the field keeps focus. */
+watch(
+  () => props.state === 'found',
+  (found) => {
+    const focus = props.focus
+    if (!found || focus === undefined) return
+    void nextTick(() => {
+      const control = fieldControl(focus)
+      control?.focus({ preventScroll: true })
+      control?.scrollIntoView({ block: 'center' })
+    })
+  },
+  { immediate: true, flush: 'post' },
+)
 
 const router = useRouter()
 const asking = ref(false)
@@ -96,7 +116,7 @@ defineExpose({ leave, leaveTo })
         <slot name="start" />
         <span class="flex-1" />
         <UButton :label="words.editPage.cancel" color="neutral" variant="ghost" :data-testid="`${testId}-cancel`" @click="leaveDetailsPage(router, back.to)" />
-        <UButton type="submit" :form="formId" :label="saveLabel" :icon="saveIcon" :loading="loading" :disabled="disabled" :data-testid="`${testId}-save`" />
+        <UButton type="submit" :form="formId" :label="saveLabel" :icon="saveIcon" :color="saveColor" :loading="loading" :disabled="disabled" :data-testid="`${testId}-save`" />
       </div>
     </AppCard>
     <template #dialogs>

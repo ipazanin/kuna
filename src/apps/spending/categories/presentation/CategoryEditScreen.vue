@@ -253,7 +253,7 @@ async function remove(): Promise<void> {
       />
     </template>
     <template #dialogs>
-      <AppDialog v-model:open="deleteOpen" :title="words.dialog.deleteTitle(before?.name ?? '')">
+      <AppDialog v-model:open="deleteOpen" changes :title="words.dialog.deleteTitle(before?.name ?? '')">
         <form id="spending-category-delete" class="flex flex-col gap-3" data-testid="spending-category-delete-dialog" @submit.prevent="remove">
           <UFormField :label="words.dialog.deleteInto" :help="moving" :error="(tried && errors.target) || false">
             <USelect v-model="target" :items="targetItems" :placeholder="words.dialog.pickTarget" class="w-full" data-testid="spending-category-target" />

@@ -4,7 +4,7 @@ import { askChat } from '../../../../shared/ai/presentation/chatDock'
 import { words as chatWords } from '../../../../shared/ai/presentation/words'
 import { stillNew } from '../../../../shared/app/setUpLines'
 import { words as assistantWords } from '../../assistant/words'
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import type { RouteLocationRaw } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
@@ -32,8 +32,7 @@ import EventCards from './EventCards.vue'
 import LatestEntriesCard from './LatestEntriesCard.vue'
 import QuickAddCard from '../../shortcuts/presentation/QuickAddCard.vue'
 import LimitsCard from './LimitsCard.vue'
-import { SPENDING_ANALYSIS_ROUTE, SPENDING_BUDGETS_ROUTE, SPENDING_OVERVIEW_ROUTE, categoryIdNamed, transactionsLink } from './spendingLinks'
-import AccountDialog from '../../accounts/presentation/AccountDialog.vue'
+import { SPENDING_ANALYSIS_ROUTE, SPENDING_BUDGETS_ROUTE, SPENDING_OVERVIEW_ROUTE, categoryIdNamed, newAccountLink, transactionsLink } from './spendingLinks'
 import { bankLinkOffered } from '../../workbook/domain/account'
 import type { SpendingSource } from '../../workbook/domain/account'
 import { spendingRing } from './spendingRing'
@@ -71,14 +70,11 @@ const phone = usePhoneLayout()
 const day = today()
 const month = monthOf(day)
 
-const addingAccount = ref(false)
-/** How the rows of the account the empty file adds come in, as the button that opened the dialog says. */
-const addingSource = ref<SpendingSource>('by-hand')
 const offersBankLink = computed(() => state.workbook !== null && bankLinkOffered('bank', null, state.workbook.settings))
 
-function addAccount(source: SpendingSource): void {
-  addingSource.value = source
-  addingAccount.value = true
+/** The page that adds the empty file's account, its balance from this month's first day and its rows coming in as the button says. */
+function addAccountLink(source: SpendingSource): RouteLocationRaw {
+  return newAccountLink({ day: firstDayOf(month), source })
 }
 
 const loading = computed(() => state.workbook === null && state.status !== 'error')
@@ -154,10 +150,10 @@ function openGroupMonth(selection: ChartPointSelection): void {
           <div class="flex flex-col items-center gap-4">
             <div class="flex flex-wrap justify-center gap-2">
               <template v-if="offersBankLink">
-                <UButton :label="words.empty.linkABank" icon="i-lucide-landmark" data-testid="spending-overview-link-bank" @click="addAccount('bank-link')" />
-                <UButton :label="words.empty.addByHand" icon="i-lucide-plus" color="neutral" variant="outline" data-testid="spending-overview-add-account" @click="addAccount('by-hand')" />
+                <UButton :label="words.empty.linkABank" icon="i-lucide-landmark" data-testid="spending-overview-link-bank" :to="addAccountLink('bank-link')" />
+                <UButton :label="words.empty.addByHand" icon="i-lucide-plus" color="neutral" variant="outline" data-testid="spending-overview-add-account" :to="addAccountLink('by-hand')" />
               </template>
-              <UButton v-else :label="words.empty.addAccount" icon="i-lucide-plus" data-testid="spending-overview-add-account" @click="addAccount('by-hand')" />
+              <UButton v-else :label="words.empty.addAccount" icon="i-lucide-plus" data-testid="spending-overview-add-account" :to="addAccountLink('by-hand')" />
               <AskChatButton :text="chatWords.ask.setUp" size="md" data-testid="set-up-chat" @ask="askChat(assistantWords.guides.setUp.title)" />
             </div>
             <span class="type-caption">{{ fileNote }}</span>
@@ -267,6 +263,5 @@ function openGroupMonth(selection: ChartPointSelection): void {
         </DashboardGrid>
       </template>
     </template>
-    <AccountDialog v-model:open="addingAccount" :account="null" :opening-day="firstDayOf(month)" :starting-source="addingSource" />
   </section>
 </template>

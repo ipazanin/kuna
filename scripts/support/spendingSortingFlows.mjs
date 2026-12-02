@@ -827,10 +827,10 @@ export async function spendingFoodLimitFlow(page, { press, shoot, inspect }) {
 }
 
 /**
- * On the sample Spending file's Labels: a blank or taken name is refused, a label is added and its row opens its own page, which
- * says nothing carries it yet, and Edit there renames it. The trip's row opens its page with the figure its row shows and its
+ * On the sample Spending file's Labels: Add a label opens its add page, where a blank or taken name is refused, a label is added and
+ * its row opens its own page, which says nothing carries it yet, and Edit there opens its edit page, which renames it. The trip's row opens its page with the figure its row shows and its
  * four entries, which leave the page's own label off their rows, and an entry there opens its page, whose label links back to the trip's page. New flat's page splits
- * what it spent by month. Delete from the trip's page leaves for Labels with no not-found state between, and Undo brings it
+ * what it spent by month. Delete on the trip's edit page leaves for Labels with no not-found state between, and Undo brings it
  * back. An address that names no label says so, and Analysis grouped by label opens the trip's page from its row.
  */
 export function spendingLabelsFlowIn(language) {
@@ -841,6 +841,7 @@ export function spendingLabelsFlowIn(language) {
   const trip = language === 'en' ? 'Boston trip' : 'Put u Boston'
   const flat = language === 'en' ? 'New flat' : 'Novi stan'
   const LABEL_PAGE = '[data-testid="spending-label-page"]'
+  const EDIT_PAGE = '[data-testid="spending-label-edit-page"]'
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     const says = async (wanted, problem) => {
@@ -869,7 +870,8 @@ export function spendingLabelsFlowIn(language) {
     }
     const editLabel = async () => {
       await pressSelector(page, press, `${LABEL_PAGE} [data-testid="spending-label-edit"]`)
-      await page.waitForSelector('[data-testid="label-dialog"]', { visible: true, timeout: 10_000 })
+      await page.waitForSelector(`${EDIT_PAGE} [data-testid="label-name"]`, { visible: true, timeout: 10_000 })
+      if (!page.url().includes('#/spending/label/edit?label=')) throw new Error(`Edit on a label's page opened ${page.url()}, not its edit page`)
       await delay(300)
     }
     const backToLabels = async () => {
@@ -883,16 +885,17 @@ export function spendingLabelsFlowIn(language) {
 
     await page.waitForSelector('[data-testid="spending-labels"]', { visible: true, timeout: 10_000 })
     await pressSelector(page, press, '[data-testid="spending-label-add"]')
-    await page.waitForSelector('[data-testid="label-dialog"]', { visible: true, timeout: 10_000 })
+    await page.waitForSelector(`${EDIT_PAGE} [data-testid="label-name"]`, { visible: true, timeout: 10_000 })
+    if (!page.url().includes('#/spending/label/new')) throw new Error(`Add a label opened ${page.url()}, not the page that adds one`)
     await pressSelector(page, press, '[data-testid="label-save"]')
-    await says(words.labelName.blank, 'the label dialog takes a blank name')
+    await says(words.labelName.blank, 'the page that adds a label takes a blank name')
     await fill(page, 'label-name', trip.toUpperCase())
     await pressSelector(page, press, '[data-testid="label-save"]')
-    await says(words.labelName.taken, 'the label dialog takes the name of another label')
+    await says(words.labelName.taken, 'the page that adds a label takes the name of another label')
     await fill(page, 'label-name', added)
     await delay(300)
-    await inspect?.('the label dialog')
-    await shoot('spending-label-dialog')
+    await inspect?.('the page that adds a label')
+    await shoot('spending-label-new')
     await pressSelector(page, press, '[data-testid="label-save"]')
     await toast(page, labels.added)
     await dismissToasts(page)
@@ -982,10 +985,10 @@ export function spendingLabelsFlowIn(language) {
 }
 
 /**
- * On the sample Spending file's Events: a blank name is refused, an event ahead is added and says when it starts, and its row opens
- * its own page, where Edit renames it with new days. Prague's row opens its page with what it spent as the row says, its split by
+ * On the sample Spending file's Events: Add an event opens its add page, where a blank name is refused, an event ahead is added and
+ * says when it starts, and its row opens its own page, where Edit opens its edit page, which renames it with new days. Prague's row opens its page with what it spent as the row says, its split by
  * group and by payee, each payee opening their page, and its entries, the flight put in by hand among them and the subscription
- * taken out left out. An entry there opens its page, whose event links back to Prague's. Prague's dialog says Delete puts its
+ * taken out left out. An entry there opens its page, whose event links back to Prague's. Prague's edit page says Delete puts its
  * hand-picked part back on its day, Delete leaves the page for Events with no not-found state between, and Undo brings it back.
  * An address that names no event says so, and Overview's card of Prague opens its page.
  */
@@ -996,6 +999,7 @@ export function spendingEventsFlowIn(language) {
   const renamed = language === 'en' ? 'Ski fortnight' : 'Dva tjedna skijanja'
   const prague = language === 'en' ? 'Prague' : 'Prag'
   const EVENT_PAGE = '[data-testid="spending-event-page"]'
+  const EDIT_PAGE = '[data-testid="spending-event-edit-page"]'
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     const says = async (wanted, problem) => {
@@ -1024,7 +1028,8 @@ export function spendingEventsFlowIn(language) {
     }
     const editEvent = async () => {
       await pressSelector(page, press, `${EVENT_PAGE} [data-testid="spending-event-edit"]`)
-      await page.waitForSelector('[data-testid="spending-event-dialog"]', { visible: true, timeout: 10_000 })
+      await page.waitForSelector(`${EDIT_PAGE} [data-testid="spending-event-name"]`, { visible: true, timeout: 10_000 })
+      if (!page.url().includes('#/spending/event/edit?event=')) throw new Error(`Edit on an event's page opened ${page.url()}, not its edit page`)
       await delay(300)
     }
     const backToEvents = async () => {
@@ -1038,15 +1043,16 @@ export function spendingEventsFlowIn(language) {
 
     await page.waitForSelector('[data-testid="spending-events"]', { visible: true, timeout: 10_000 })
     await pressSelector(page, press, '[data-testid="spending-event-add"]')
-    await page.waitForSelector('[data-testid="spending-event-dialog"]', { visible: true, timeout: 10_000 })
+    await page.waitForSelector(`${EDIT_PAGE} [data-testid="spending-event-name"]`, { visible: true, timeout: 10_000 })
+    if (!page.url().includes('#/spending/event/new')) throw new Error(`Add an event opened ${page.url()}, not the page that adds one`)
     await pressSelector(page, press, '[data-testid="spending-event-save"]')
-    await says(words.spendingEventRules.blank, 'the event dialog takes a blank name')
+    await says(words.spendingEventRules.blank, 'the page that adds an event takes a blank name')
     await fill(page, 'spending-event-name', added)
     await fill(page, 'spending-event-from', '2027-02-10')
     await fill(page, 'spending-event-to', '2027-02-16')
     await delay(300)
-    await inspect?.('the event dialog')
-    await shoot('spending-event-dialog')
+    await inspect?.('the page that adds an event')
+    await shoot('spending-event-new')
     await pressSelector(page, press, '[data-testid="spending-event-save"]')
     await toast(page, events.added)
     await dismissToasts(page)
@@ -1094,9 +1100,9 @@ export function spendingEventsFlowIn(language) {
     await delay(300)
 
     await editEvent()
-    await says(events.dialog.deleteHelp(events.dialog.parts(1).one), 'the dialog of an event with a part put in by hand does not say Delete puts it back on its day')
-    await inspect?.('the dialog of an event with a part put in by hand')
-    await shoot('spending-event-dialog-change')
+    await says(events.dialog.deleteHelp(events.dialog.parts(1).one), 'the edit page of an event with a part put in by hand does not say Delete puts it back on its day')
+    await inspect?.('the edit page of an event with a part put in by hand')
+    await shoot('spending-event-edit')
     await page.evaluate(() => {
       window.kunaSawMissing = false
       new MutationObserver(() => {

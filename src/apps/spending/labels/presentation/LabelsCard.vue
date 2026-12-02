@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import UButton from '@nuxt/ui/components/Button.vue'
 
 import { labelTotals } from '../domain/labelTotals'
-import LabelDialog from './LabelDialog.vue'
 import { words } from './words'
-import { labelLink, rulesOfLabelLink } from '../../overview/presentation/spendingLinks'
+import { labelLink, newLabelLink, rulesOfLabelLink } from '../../overview/presentation/spendingLinks'
 import { countedRows } from '../../analytics/domain/countedRow'
 import { waitsForRates } from '../../rates/presentation/waitsForRates'
 import { words as rateWords } from '../../rates/presentation/words'
@@ -44,8 +43,6 @@ const lines = computed(() => {
     caption: totals.latest === null ? words.noEntries : `${plural(words.entries(totals.rows), totals.rows)} · ${words.newest(dayLabel(totals.latest))}`,
   }))
 })
-
-const adding = ref(false)
 </script>
 
 <template>
@@ -58,12 +55,12 @@ const adding = ref(false)
       data-testid="spending-labels-empty"
     >
       <template #actions>
-        <UButton :label="words.add" icon="i-lucide-plus" data-testid="spending-label-add" @click="adding = true" />
+        <UButton :label="words.add" icon="i-lucide-plus" data-testid="spending-label-add" :to="newLabelLink()" />
       </template>
     </EmptyState>
     <AppCard v-else :title="words.title" :subtitle="waiting ? rateWords.loading : words.subtitle" data-testid="spending-labels">
       <template #actions>
-        <UButton :label="words.add" icon="i-lucide-plus" color="neutral" variant="outline" size="sm" data-testid="spending-label-add" @click="adding = true" />
+        <UButton :label="words.add" icon="i-lucide-plus" color="neutral" variant="outline" size="sm" data-testid="spending-label-add" :to="newLabelLink()" />
       </template>
       <ul class="near-figures flex flex-col py-2">
         <li v-for="line in lines" :key="line.totals.label.id" class="flex flex-col border-t border-default first:border-t-0" data-testid="spending-label-row">
@@ -77,6 +74,5 @@ const adding = ref(false)
         </li>
       </ul>
     </AppCard>
-    <LabelDialog v-model:open="adding" :label="null" />
   </div>
 </template>

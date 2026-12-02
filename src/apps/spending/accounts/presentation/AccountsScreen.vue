@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UIcon from '@nuxt/ui/components/Icon.vue'
 
-import AccountDialog from './AccountDialog.vue'
 import OverdrawnTile from './OverdrawnTile.vue'
 import AccountMoneyText from './AccountMoneyText.vue'
 import { accountsOnDay } from './accountsOnDay'
@@ -11,7 +10,7 @@ import { euroLine } from './euroLine'
 import { words } from './words'
 import { spendingHubFigures } from '../../home/presentation/spendingHubFigures'
 import { words as homeWords } from '../../home/presentation/words'
-import { accountLink } from '../../overview/presentation/spendingLinks'
+import { accountLink, newAccountLink } from '../../overview/presentation/spendingLinks'
 import { countedAccounts, unconvertedCount } from '../../rates/domain/euroRows'
 import { everydayRates } from '../../../../shared/rates/domain/ratesState'
 import { useRates } from '../../../../shared/rates/application/pageRates'
@@ -79,15 +78,13 @@ function kindParts(account: Account): readonly string[] {
   const byHand = account.kind !== 'cash' && sourceOfDay(account, day) === 'by-hand' ? words.rowsFrom['by-hand'] : ''
   return [words.kinds[account.kind], account.bank ?? '', account.currency, byHand].filter((part) => part !== '')
 }
-
-const adding = ref(false)
 </script>
 
 <template>
   <section class="flex max-w-measure flex-col gap-6">
     <PageHeader :title="screenWords.accounts">
       <template v-if="state.workbook !== null" #actions>
-        <UButton :label="words.add" icon="i-lucide-plus" data-testid="spending-add-account" @click="adding = true" />
+        <UButton :label="words.add" icon="i-lucide-plus" data-testid="spending-add-account" :to="newAccountLink()" />
       </template>
     </PageHeader>
     <ScreenSkeleton v-if="state.workbook === null && state.status !== 'error'" :heading="false" :cards="2" />
@@ -99,7 +96,7 @@ const adding = ref(false)
       data-testid="spending-accounts-empty"
     >
       <template #actions>
-        <UButton :label="words.add" icon="i-lucide-plus" data-testid="spending-add-account" @click="adding = true" />
+        <UButton :label="words.add" icon="i-lucide-plus" data-testid="spending-add-account" :to="newAccountLink()" />
       </template>
     </EmptyState>
     <template v-else-if="state.workbook !== null">
@@ -165,6 +162,5 @@ const adding = ref(false)
         </ul>
       </AppCard>
     </template>
-    <AccountDialog v-if="state.workbook !== null" v-model:open="adding" :account="null" />
   </section>
 </template>

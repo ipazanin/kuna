@@ -806,8 +806,8 @@ export function spendingBankSyncWithdrawalFlowIn(language) {
 /**
  * On To review with the cash set: the withdrawals with no cash leg, two moving to Cash together, one asking which dollar cash
  * account and one offering to add a pound one. Move 2 to cash writes both legs in one write that one Undo takes back, Not cash
- * takes one off the list until Undo, picking a dollar account moves that one, and Add a cash account opens the account dialog
- * as a pound cash account.
+ * takes one off the list until Undo, picking a dollar account moves that one, and Add a cash account opens the page that adds
+ * an account as a pound cash account, whose Cancel leads back to To review.
  */
 export function spendingReviewCashFlowIn(language) {
   const words = SCREEN_WORDS[language]
@@ -838,15 +838,18 @@ export function spendingReviewCashFlowIn(language) {
     await toast(page, countedIn(words, cash.moved(1), 1))
     await page.waitForFunction((where) => document.querySelector(`${where} [data-testid="question"]`) === null, { timeout: 10_000 }, card)
     await dismissToasts(page)
-    await pressSelector(page, press, '[data-testid="spending-review-cash-add-account"] button')
-    await page.waitForSelector('[data-testid="spending-account-dialog"]', { visible: true, timeout: 10_000 })
-    await elementSays(page, '[data-testid="spending-account-currency"]', ['GBP'], "the account dialog does not start in the withdrawal's currency")
-    if ((await page.$('[data-testid="spending-account-bank"]')) !== null) throw new Error('the account dialog does not start as a cash account')
+    await pressSelector(page, press, '[data-testid="spending-review-cash-add-account"] a')
+    await page.waitForSelector('[data-testid="spending-account-edit-page"] [data-testid="spending-account-name"]', { visible: true, timeout: 10_000 })
+    if (!page.url().includes('#/spending/account/new?')) throw new Error(`Add a cash account opened ${page.url()}, not the page that adds an account`)
+    await elementSays(page, '[data-testid="spending-account-currency"]', ['GBP'], "the page that adds an account does not start in the withdrawal's currency")
+    if ((await page.$('[data-testid="spending-account-bank"]')) !== null) throw new Error('the page that adds an account does not start as a cash account')
     await delay(300)
-    await inspect?.('the account dialog To review opens for a cash account')
+    await inspect?.('the page that adds the cash account To review asks for')
     await shoot('spending-review-cash-add-account')
-    await page.keyboard.press('Escape')
-    await page.waitForFunction(() => document.querySelector('[data-testid="spending-account-dialog"]') === null, { timeout: 10_000 })
+    await pressSelector(page, press, '[data-testid="spending-account-cancel"]')
+    await page.waitForSelector('[data-testid="spending-review-cash"]', { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error('Cancel on the page that adds an account did not return to To review')
+    })
   }
 }
 

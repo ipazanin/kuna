@@ -51,7 +51,7 @@ export const en = {
   /** The account page's card of where its rows come from, one line for each source. */
   sources: {
     title: 'Where rows come from',
-    subtitle: 'Each source brings the rows of its days. Change them in the account dialog.',
+    subtitle: "Each source brings the rows of its days. Change them on the account's edit page.",
     empty: 'No source yet',
     span: (from: string, to: string) => `${from} to ${to}`,
     onwards: (from: string) => `From ${from} on`,
@@ -70,7 +70,7 @@ export const en = {
   },
   dialog: {
     addTitle: 'Add an account',
-    changeTitle: 'Change the account',
+    editTitle: 'Edit an account',
     description: 'One account for each currency, so a card that holds euros and dollars is two accounts.',
     name: 'Name',
     namePlaceholder: 'Current account',
@@ -181,7 +181,7 @@ export const hr: Translation<typeof en> = {
   },
   sources: {
     title: 'Odakle dolaze retci',
-    subtitle: 'Svaki izvor donosi retke svojih dana. Mijenjate ih u prozoru računa.',
+    subtitle: 'Svaki izvor donosi retke svojih dana. Mijenjate ih na stranici za uređivanje računa.',
     empty: 'Još nema izvora',
     span: (from, to) => `Od ${from} do ${to}`,
     onwards: (from) => `Od ${from} nadalje`,
@@ -199,7 +199,7 @@ export const hr: Translation<typeof en> = {
   },
   dialog: {
     addTitle: 'Dodaj račun',
-    changeTitle: 'Promijeni račun',
+    editTitle: 'Uredi račun',
     description: 'Jedan račun za svaku valutu, pa je kartica s eurima i dolarima dva računa.',
     name: 'Naziv',
     namePlaceholder: 'Tekući račun',
