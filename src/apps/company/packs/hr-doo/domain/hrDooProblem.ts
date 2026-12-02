@@ -1,6 +1,7 @@
 import type { CivilDate } from '../../../../../shared/calendar/civilDate'
 import type { Money } from '../../../../../shared/money/money'
 import type { CompanyBookProblem } from '../../../workbook/domain/companyBookProblem'
+import type { LocalUnitProblem } from '../ruleset/localUnits'
 import type { AdvanceItemProblem } from './advanceRepayments'
 import type { TripRowProblem } from './trips/tripBankRows'
 import type { TripFault } from './trips/tripReading'
@@ -40,7 +41,7 @@ export type HrDooProblem =
   | { readonly kind: 'asset-payment-unchecked'; readonly byDateAndAmount: boolean; readonly day: CivilDate }
   | { readonly kind: 'asset-no-linked-payment'; readonly row: string }
   | { readonly kind: 'no-employee-name' }
-  | { readonly kind: 'residence-city'; readonly problem: string }
+  | { readonly kind: 'residence-city'; readonly problem: LocalUnitProblem }
   | { readonly kind: 'agreed-gross-above-zero' }
   | { readonly kind: 'not-whole-between'; readonly field: string; readonly text: string; readonly least: number; readonly most: number }
   | { readonly kind: 'director-twice' }

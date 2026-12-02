@@ -157,7 +157,6 @@
     "src/apps/company/packs/hr-doo/domain/yearEnd/yearEnd.ts",
     "src/apps/company/packs/hr-doo/domain/yearEnd/yearEndComparison.ts",
     "src/apps/company/packs/hr-doo/domain/yearEnd/yearEndOpenItems.ts",
-    "src/apps/company/packs/hr-doo/ruleset/localUnits.ts",
     "src/apps/company/rules/domain/ruleSummary.ts",
     "src/apps/company/rules/domain/rulesTabChange.ts",
     "src/apps/company/settings/domain/profitAndLossLabels.ts",

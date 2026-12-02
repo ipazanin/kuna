@@ -5,6 +5,7 @@ import { moneyAt, percentText, shareOfPercent } from '../../../../../../shared/m
 import type { Percent } from '../../../../../../shared/money/percent'
 import { findLocalUnit } from '../../ruleset/localUnits'
 import type { RuleCitation } from '../../ruleset/schema'
+import { localUnitProblemIn, words as localUnitWords } from '../../ruleset/words'
 import type { FigureBasis, TracedFigure } from '../../ruleset/tracedFigure'
 import { tracedFigure } from './payrollArithmetic'
 import type { RuleSource } from './payrollArithmetic'
@@ -32,7 +33,7 @@ export interface LocalRates {
 export function localRates(city: string, on: CivilDate, rules: RuleSource): LocalRates {
   const { unit, problem } = findLocalUnit(city)
   if (unit === null) {
-    throw new RangeError(words.allowance.noLocalRates(on, problem))
+    throw new RangeError(words.allowance.noLocalRates(on, localUnitProblemIn(localUnitWords.localUnit, problem)))
   }
   const lookup = rules('hr.pit.local-rates', on)
   const unitRow = lookup.value.citiesAndMunicipalities.rows.find((row) => row.unit.text === unit.unit && row.county.text === unit.county)

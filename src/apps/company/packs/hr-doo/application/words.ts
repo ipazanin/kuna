@@ -23,6 +23,8 @@ import type { TripRowProblem } from '../domain/trips/tripBankRows'
 import type { TripFault } from '../domain/trips/tripReading'
 import type { TripProblem } from '../domain/trips/tripRules'
 import { en as domainEn, hr as domainHr } from '../domain/words'
+import type { LocalUnitProblem } from '../ruleset/localUnits'
+import { en as rulesetEn, hr as rulesetHr, localUnitProblemIn } from '../ruleset/words'
 
 // Croatian addresses the reader as vi, written lowercase inside a sentence. A field keeps its name as the tab stores it, such as residence_city.
 // A stored choice such as pd-nn, and TRUE and FALSE, stay as the settings tab writes them.
@@ -357,7 +359,7 @@ export const en = {
       `${byDate ? `the capital purchase of ${day} may pay for it` : `its ledger_reference finds the bank row of ${day}`}, but the app has no standard VAT rate for that day to check the amount against, so the row is left unclaimed`,
     noLinkedPayment: (rowId: string) => `no payment on the ledger carries its row_id ${rowId}, so it claims no bank row`,
     noEmployeeName: 'no employee name',
-    residenceCity: (problem: string) => `residence_city ${problem}`,
+    residenceCity: (problem: LocalUnitProblem) => `residence_city ${localUnitProblemIn(rulesetEn.localUnit, problem)}`,
     agreedGrossAboveZero: 'agreed_gross must be more than zero',
     notWholeBetween: (name: string, text: string, least: number, most: number) => `${name} "${text}" is not a whole number from ${least} to ${most}`,
     directorTwice: 'more than one row is marked director, so none of them counts. Mark one',
@@ -488,7 +490,7 @@ export const hr: Translation<typeof en> = {
       `${byDate ? `nabava dugotrajne imovine od ${dayLabel(day)} možda ga plaća` : `njegovo polje ledger_reference pronalazi bankovnu stavku od ${dayLabel(day)}`}, ali aplikacija za taj dan nema opću stopu PDV-a za provjeru iznosa, pa stavka ostaje nepovezana`,
     noLinkedPayment: (rowId) => `nijedno plaćanje u evidenciji nema njegov row_id ${rowId}, pa nije povezano ni s jednom bankovnom stavkom`,
     noEmployeeName: 'zaposlenik nema naziv',
-    residenceCity: (problem) => `residence_city ${problem}`,
+    residenceCity: (problem) => `residence_city ${localUnitProblemIn(rulesetHr.localUnit, problem)}`,
     agreedGrossAboveZero: 'agreed_gross mora biti veći od nule',
     notWholeBetween: (name, text, least, most) => `${name} „${text}” nije cijeli broj od ${least} do ${most}`,
     directorTwice: 'kao direktor označeno je više redaka, pa se nijedan ne broji. Označite jedan',

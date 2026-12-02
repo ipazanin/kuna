@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { hrDooProblemInWords } from '../src/apps/company/packs/hr-doo/application/words'
 import { localRates } from '../src/apps/company/packs/hr-doo/domain/payroll/incomeTax'
 import { LOCAL_UNITS, findLocalUnit } from '../src/apps/company/packs/hr-doo/ruleset/localUnits'
 import { ruleValue } from '../src/apps/company/packs/hr-doo/ruleset/ruleset'
@@ -23,19 +24,29 @@ describe('findLocalUnit', () => {
   })
 
   it('refuses a name two units share until the type or the county tells them apart', () => {
-    expect(findLocalUnit('Otok').problem).toBe('"Otok" could be Općina Otok (Splitsko-dalmatinska) or Grad Otok (Vukovarsko-srijemska), so choose one')
+    expect(findLocalUnit('Otok').problem).toEqual({ kind: 'several', typed: 'Otok', choices: ['Općina Otok (Splitsko-dalmatinska)', 'Grad Otok (Vukovarsko-srijemska)'] })
     expect(labelOf('Grad Otok')).toBe('Grad Otok')
     expect(labelOf('Općina Sveta Nedelja')).toBe('Općina Sveta Nedelja')
-    expect(findLocalUnit('Privlaka').problem).toBe('"Privlaka" could be Općina Privlaka (Vukovarsko-srijemska) or Općina Privlaka (Zadarska), so choose one')
+    expect(findLocalUnit('Privlaka').problem).toEqual({ kind: 'several', typed: 'Privlaka', choices: ['Općina Privlaka (Vukovarsko-srijemska)', 'Općina Privlaka (Zadarska)'] })
     expect(labelOf('Privlaka (Zadarska)')).toBe('Općina Privlaka (Zadarska)')
     expect(labelOf('opcina privlaka (zadarska zupanija)')).toBe('Općina Privlaka (Zadarska)')
   })
 
   it('refuses a name that is no unit, a unit of the wrong type and a blank', () => {
-    expect(findLocalUnit('Atlantis').problem).toBe('"Atlantis" is not a Croatian city or municipality')
-    expect(findLocalUnit('Općina Zagreb').problem).toBe('"Općina Zagreb" is not a Croatian city or municipality')
+    expect(findLocalUnit('Atlantis').problem).toEqual({ kind: 'unknown', typed: 'Atlantis' })
+    expect(findLocalUnit('Općina Zagreb').problem).toEqual({ kind: 'unknown', typed: 'Općina Zagreb' })
     expect(findLocalUnit('Zagreb (Istarska)').unit).toBeNull()
-    expect(findLocalUnit(' ').problem).toBe('name the city or municipality')
+    expect(findLocalUnit(' ').problem).toEqual({ kind: 'blank' })
+  })
+
+  it('words a refusal in either language', () => {
+    const several = findLocalUnit('Otok').problem
+    if (several === null) throw new Error('Otok names two units')
+    expect(hrDooProblemInWords({ kind: 'residence-city', problem: several }, 'en')).toBe(
+      'residence_city "Otok" could be Općina Otok (Splitsko-dalmatinska) or Grad Otok (Vukovarsko-srijemska), so choose one',
+    )
+    expect(hrDooProblemInWords({ kind: 'residence-city', problem: { kind: 'unknown', typed: 'Atlantis' } }, 'hr')).toBe('residence_city „Atlantis” nije hrvatski grad ni općina')
+    expect(hrDooProblemInWords({ kind: 'residence-city', problem: { kind: 'blank' } }, 'en')).toBe('residence_city name the city or municipality')
   })
 
   it('finds every unit by its own label', () => {

@@ -1,7 +1,6 @@
 import { fold } from '../../../../../shared/text/fold'
 import { LOCAL_RATE_TABLES } from './rules/generatedLocalRates'
 import type { LocalUnitType } from './rules/generatedLocalRates'
-import { words } from './words'
 
 /** A Croatian city or municipality, the unit whose decision sets the owner's local income tax rates. */
 export interface LocalUnit {
@@ -13,7 +12,11 @@ export interface LocalUnit {
   readonly label: string
 }
 
-export type LocalUnitMatch = { readonly unit: LocalUnit; readonly problem: null } | { readonly unit: null; readonly problem: string }
+/** Why a typed place names no single city or municipality. Each choice is a unit's label, with its county when the label lacks one. */
+export type LocalUnitProblem =
+  { readonly kind: 'blank' } | { readonly kind: 'unknown'; readonly typed: string } | { readonly kind: 'several'; readonly typed: string; readonly choices: readonly string[] }
+
+export type LocalUnitMatch = { readonly unit: LocalUnit; readonly problem: null } | { readonly unit: null; readonly problem: LocalUnitProblem }
 
 const latestTable = LOCAL_RATE_TABLES.at(-1)
 if (latestTable === undefined) {
@@ -51,7 +54,7 @@ function namesOf(unit: LocalUnit): readonly string[] {
 export function findLocalUnit(typed: string): LocalUnitMatch {
   const written = typed.trim()
   if (written === '') {
-    return { unit: null, problem: words.localUnit.blank }
+    return { unit: null, problem: { kind: 'blank' } }
   }
   const bracketed = /^(.*?)\s*\(([^)]*)\)$/.exec(written)
   const name = nameKey(bracketed?.[1] ?? written)
@@ -63,11 +66,11 @@ export function findLocalUnit(typed: string): LocalUnitMatch {
   )
   const [match] = matches
   if (match === undefined) {
-    return { unit: null, problem: words.localUnit.unknown(written) }
+    return { unit: null, problem: { kind: 'unknown', typed: written } }
   }
   if (matches.length > 1) {
     const choices = matches.map((unit) => (sharedNames.has(unit.unit) ? unit.label : `${unit.label} (${unit.county})`))
-    return { unit: null, problem: words.localUnit.several(written, choices) }
+    return { unit: null, problem: { kind: 'several', typed: written, choices } }
   }
   return { unit: match, problem: null }
 }
