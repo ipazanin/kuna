@@ -290,7 +290,7 @@ describe('an attached file', () => {
     expect(desk.cards).toEqual([])
   })
 
-  it('takes no saved import profile on the card', async () => {
+  it('refuses a card that names a field the import step does not take, such as a profile', async () => {
     const desk = await companyDesk(used)
     const step = transcribed(desk, 720.5)
     const answer = await desk.propose([{ ...step, input: { ...step.input, profile: 'otp-business' } }])
