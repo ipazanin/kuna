@@ -6,8 +6,8 @@ import { ZERO, amountOf } from '../../../../shared/money/money'
 import type { Money } from '../../../../shared/money/money'
 import { INK, embedDocumentFaces } from '../../documents/infrastructure/pdfFaces'
 import type { DocumentFontFiles } from '../../documents/infrastructure/pdfFaces'
-import { companyVatId } from '../../settings/domain/settings'
 import type { InvoiceDocument } from '../domain/invoiceDocument'
+import { companyVatId } from '../domain/invoiceTerms'
 
 const PAGE_WIDTH = 595.28
 const PAGE_HEIGHT = 841.89

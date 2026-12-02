@@ -1,9 +1,9 @@
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import type { DateRange } from '../../../../shared/calendar/dateRange'
 import type { Money } from '../../../../shared/money/money'
-import type { InvoicingTerms } from '../../settings/domain/settings'
 import type { Client } from '../../workbook/domain/workbook'
 import type { InvoiceLine } from './invoiceLine'
+import type { InvoicingTerms } from './invoiceTerms'
 
 /** Who the invoice is for, as it prints them. */
 export interface InvoiceRecipient {

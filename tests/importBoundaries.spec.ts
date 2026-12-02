@@ -497,7 +497,7 @@ describe('import boundaries', () => {
     expect(kept.filter((entry) => !oneApp.some(([name]) => name.startsWith(entry))).map((entry) => `${entry} is called by two apps now, so it leaves the list`)).toEqual([])
   })
 
-  it("keeps Company's settings off its categories, which read the settings, and off invoicing but for the invoice terms' checks", () => {
+  it("keeps Company's settings off its categories, which read the settings, and off invoicing but for its invoice terms", () => {
     expect(broken((entry) => !entry.from.startsWith('src/apps/company/settings/') || entry.target === null || !entry.target.startsWith('src/apps/company/categories/'))).toEqual([])
     expect(
       broken(
@@ -513,6 +513,10 @@ describe('import boundaries', () => {
           !entry.from.startsWith('src/apps/company/accounts/') || entry.target === null || !entry.target.startsWith('src/apps/company/settings/') || COMPANY_CURRENCY_CHECK.includes(entry.target),
       ),
     ).toEqual([])
+  })
+
+  it("keeps Company's invoicing domain off Settings, which reads the invoice terms from it", () => {
+    expect(broken((entry) => !entry.from.startsWith('src/apps/company/invoicing/domain/') || entry.target === null || !entry.target.startsWith('src/apps/company/settings/'))).toEqual([])
   })
 
   it("keeps Company's invoicing off the Settings screens, since it owns its client columns and the tab card is the workbook's", () => {
