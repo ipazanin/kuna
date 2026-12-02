@@ -72,9 +72,8 @@ export interface TripCostDraft {
 
 type Made<R> = { readonly made: R } | { readonly refused: string }
 
-/** The record a trip codec makes, or why it refuses the fields, in the words the dialogs and the chat show. */
-function madeOrWorded<R>(make: () => R): Made<R> {
-  const made = refusalOr<R, CompanyBookProblem>(make)
+/** The record a trip codec made, or why it refused the fields, in the words the dialogs and the chat show. */
+function worded<R>(made: { readonly made: R } | { readonly refused: CompanyBookProblem }): Made<R> {
   return 'refused' in made ? { refused: bookWords.bookProblem(made.refused) } : made
 }
 
@@ -121,17 +120,17 @@ function trimmed(fields: RecordFields): RecordFields {
 export function tripOfOrder(draft: TripOrderDraft, before: Trip | null): Made<Trip> {
   const kept = before === null ? {} : TRIP_CODECS.trip.fieldsOf(before)
   const id = before?.id ?? recordIdOf(TRIP_RECORDS, newRecordId())
-  return madeOrWorded(() => TRIP_CODECS.trip.make(storedFieldsOfValues(trimmed({ ...kept, ...orderFields(draft) })), id))
+  return worded(refusalOr<Trip, CompanyBookProblem>(() => TRIP_CODECS.trip.make(storedFieldsOfValues(trimmed({ ...kept, ...orderFields(draft) })), id)))
 }
 
 /** The trip with its settlement as the form types it. */
 export function tripOfSettlement(before: Trip, draft: TripSettlementDraft): Made<Trip> {
-  return madeOrWorded(() => TRIP_CODECS.trip.make(storedFieldsOfValues(trimmed({ ...TRIP_CODECS.trip.fieldsOf(before), ...settlementFields(draft) })), before.id))
+  return worded(refusalOr<Trip, CompanyBookProblem>(() => TRIP_CODECS.trip.make(storedFieldsOfValues(trimmed({ ...TRIP_CODECS.trip.fieldsOf(before), ...settlementFields(draft) })), before.id)))
 }
 
 export function legOfDraft(trip: Trip, draft: TripLegDraft, before: TripLeg | null): Made<TripLeg> {
   const id = before?.id ?? recordIdOf(TRIP_LEG_RECORDS, newRecordId())
-  return madeOrWorded(() => TRIP_CODECS.leg.make(storedFieldsOfValues(trimmed({ [TRIP_FIELD]: keyOfRecordId(TRIP_RECORDS, trip.id), ...draft })), id))
+  return worded(refusalOr<TripLeg, CompanyBookProblem>(() => TRIP_CODECS.leg.make(storedFieldsOfValues(trimmed({ [TRIP_FIELD]: keyOfRecordId(TRIP_RECORDS, trip.id), ...draft })), id)))
 }
 
 export function costOfDraft(trip: Trip, draft: TripCostDraft, before: TripCost | null): Made<TripCost> {
@@ -146,7 +145,7 @@ export function costOfDraft(trip: Trip, draft: TripCostDraft, before: TripCost |
     currency: draft.currency,
     paid_by: draft.paidBy,
   }
-  return madeOrWorded(() => TRIP_CODECS.cost.make(storedFieldsOfValues(trimmed(fields)), id))
+  return worded(refusalOr<TripCost, CompanyBookProblem>(() => TRIP_CODECS.cost.make(storedFieldsOfValues(trimmed(fields)), id)))
 }
 
 /** Why a draft cannot be saved, which the caller showed before it saves. */

@@ -315,6 +315,7 @@ export function kunaConfig(exempt) {
     },
     { name: 'kuna/window-queries', files: ['src/**/*.{ts,vue}'], rules: { 'kuna/window-queries': 'error' } },
     { name: 'kuna/device-storage', files: ['src/**/*.{ts,vue}'], ignores: ['src/shared/device/deviceChoice.ts'], rules: { 'kuna/device-storage': 'error' } },
+    { name: 'kuna/record-factories', files: ['src/**/*.{ts,vue}'], rules: { 'kuna/record-factories': 'error' } },
     { name: 'kuna/worded-refusals', files: ['src/apps/spending/*/application/*Writes.ts'], rules: { 'kuna/worded-refusals': 'error' } },
     { name: 'kuna/worded-step-refusals', files: ['src/apps/company/packs/hr-doo/assistant/operations/**/*.ts'], rules: { 'kuna/worded-step-refusals': 'error' } },
     { name: 'kuna/choice-buttons', files: ['src/apps/**/*.vue'], rules: { 'kuna/choice-buttons': 'error' } },

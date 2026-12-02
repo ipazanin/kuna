@@ -611,6 +611,37 @@ const dateSpans = {
   },
 }
 
+const factoryMessage = 'A record factory refuses by throwing, so call it inside refusalOr and word what it refuses. Outside it, a refusal reaches the person as an unworded error.'
+
+/** The import a name in scope resolves to, or null for a local one. */
+function importOf(context, node) {
+  for (let scope = context.sourceCode.getScope(node); scope !== null; scope = scope.upper) {
+    const variable = scope.set.get(node.name)
+    if (variable !== undefined) return variable.defs[0]?.type === 'ImportBinding' ? variable.defs[0].parent.source.value : null
+  }
+  return null
+}
+
+/**
+ * Refuses a call to a record factory outside the function refusalOr runs: a codec's make, which takes the fields and an id, and
+ * an editor's `...OfFields` maker from a reading module.
+ */
+const recordFactories = {
+  meta: { type: 'problem', schema: [] },
+  create(context) {
+    const report = (node) => {
+      const guarded = context.sourceCode.getAncestors(node).some((ancestor) => ancestor.type === 'CallExpression' && ancestor.callee.type === 'Identifier' && ancestor.callee.name === 'refusalOr')
+      if (!guarded) context.report({ node, message: factoryMessage })
+    }
+    return {
+      "CallExpression[arguments.length=2]:matches([callee.property.name='make'], [callee.name='make'])": report,
+      'CallExpression[callee.type="Identifier"][callee.name=/OfFields$/]'(node) {
+        if (/Reading$/.test(importOf(context, node.callee) ?? '')) report(node)
+      },
+    }
+  },
+}
+
 const reduceCall = 'CallExpression[callee.property.name=/^reduce(?:Right)?$/]'
 const firstElement = 'MemberExpression.expression[computed=true][property.value=0]'
 
@@ -624,6 +655,7 @@ export const kunaPlugin = {
     ),
     'date-parameters': dateParameters,
     'date-spans': dateSpans,
+    'record-factories': recordFactories,
     'money-tone-colours': moneyToneColours,
     'picker-min-widths': pickerMinWidths,
     'money-casts': refusedSyntax(

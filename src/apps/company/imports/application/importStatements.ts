@@ -3,11 +3,15 @@ import type { Money } from '../../../../shared/money/money'
 import { categorisationContextOf } from '../../rules/domain/categorisationContext'
 import { ACCOUNT_WRITES } from '../../accounts/application/accountWrites'
 import type { UnitOfWork } from '../../../../shared/storage/application/repository'
+import { WorkbookWriteRefused } from '../../../../shared/storage/application/workbookWriteRefused'
 import { accountOfFields } from '../../workbook/domain/accountsReading'
+import type { AccountRecord } from '../../workbook/domain/accountsReading'
+import type { CompanyBookProblem } from '../../workbook/domain/companyBookProblem'
 import { slugProblem } from '../../workbook/domain/slug'
 import { words as bookWords } from '../../workbook/domain/words'
+import { words as problemWords } from '../../workbook/application/words'
 import { recordWithId, recordsOf } from '../../../../shared/storage/domain/recordsRead'
-import { storedFieldOfValue } from '../../../../shared/storage/domain/storedFields'
+import { refusalOr, storedFieldOfValue } from '../../../../shared/storage/domain/storedFields'
 import type { CompanyBooks } from '../../workbook/domain/readWorkbook'
 import type { Workbook } from '../../workbook/domain/workbook'
 import { storesItems } from '../../workbook/domain/rowItems'
@@ -128,9 +132,11 @@ export function writeImport(unit: UnitOfWork, run: ImportDryRun, books: CompanyB
     startPlacingPayments(unit, books)
   }
   for (const account of run.accounts) {
-    unit
-      .of(ACCOUNT_WRITES)
-      .add({ ...accountOfFields({ account: storedFieldOfValue(account.slug), iban: storedFieldOfValue(account.iban), currency: storedFieldOfValue(account.currency) }), sources: account.sources })
+    const made = refusalOr<AccountRecord, CompanyBookProblem>(() =>
+      accountOfFields({ account: storedFieldOfValue(account.slug), iban: storedFieldOfValue(account.iban), currency: storedFieldOfValue(account.currency) }),
+    )
+    if ('refused' in made) throw new WorkbookWriteRefused(problemWords.bookProblem(made.refused))
+    unit.of(ACCOUNT_WRITES).add({ ...made.made, sources: account.sources })
   }
   const removed = run.removed.flatMap((copied) => recordWithId(records.ledger, copied.id)?.record ?? [])
   replaceLedgerRows(unit, records, removed, run.added, run.payments, run.ruleLabels)

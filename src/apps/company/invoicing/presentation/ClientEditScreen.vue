@@ -9,6 +9,7 @@ import USwitch from '@nuxt/ui/components/Switch.vue'
 import { today } from '../../../../shared/calendar/civilDate'
 import { monthLabel } from '../../../../shared/calendar/monthLabel'
 import { monthOf } from '../../../../shared/calendar/monthKey'
+import { refusalOr } from '../../../../shared/storage/domain/storedFields'
 import { useRecordWrites } from '../../../../shared/storage/presentation/useRecordWrites'
 import { capitalised } from '../../../../shared/text/capitalised'
 import { ibanListOf } from '../../../../shared/text/iban'
@@ -20,6 +21,8 @@ import { useTried } from '../../../../shared/ui/useTried'
 import { expectedInvoices } from '../../billingPlan/domain/expectedInvoices'
 import { planItemsOf } from '../../billingPlan/domain/planItems'
 import { useWorkbook } from '../../workbook/application/workbookStore'
+import { words as bookWords } from '../../workbook/application/words'
+import type { CompanyBookProblem } from '../../workbook/domain/companyBookProblem'
 import { clientFieldsWith, clientOfFields } from '../../workbook/domain/clientsReading'
 import type { ClientRecord, ClientTextField } from '../../workbook/domain/clientsReading'
 import { recordsOfKindIn } from '../../workbook/domain/readWorkbook'
@@ -146,14 +149,22 @@ function refusalOf(field: 'client' | 'iban'): string | null {
   return found.length === 0 ? null : found.join(' ')
 }
 
-const errors = computed(() => ({
-  client: (form.value?.texts.client.trim() ?? '') === '' ? words.clientPage.needsName : refusalOf('client'),
-  iban: ibanListOf(form.value?.ibans.join(', ') ?? '').length === 0 ? words.clientPage.needsIban : refusalOf('iban'),
-  lines: (form.value?.lines ?? []).map((_, index) => {
-    const found = lineProblems.value.filter((problem) => problem.line === index).map((problem) => writeWords.templateProblem(problem))
-    return found.length === 0 ? null : capitalised(found.join(', '))
-  }),
-}))
+const made = computed(() => refusalOr<ClientRecord, CompanyBookProblem>(() => clientOfFields(afterFields.value)))
+
+const errors = computed(() => {
+  const client = (form.value?.texts.client.trim() ?? '') === '' ? words.clientPage.needsName : refusalOf('client')
+  const iban = ibanListOf(form.value?.ibans.join(', ') ?? '').length === 0 ? words.clientPage.needsIban : refusalOf('iban')
+  // The fields say a missing name and a missing IBAN at once, while the factory refuses with the first only, so its words show only for a refusal the fields miss.
+  const unsaid = client === null && iban === null && 'refused' in made.value ? bookWords.bookProblem(made.value.refused) : null
+  return {
+    client: client ?? unsaid,
+    iban,
+    lines: (form.value?.lines ?? []).map((_, index) => {
+      const found = lineProblems.value.filter((problem) => problem.line === index).map((problem) => writeWords.templateProblem(problem))
+      return found.length === 0 ? null : capitalised(found.join(', '))
+    }),
+  }
+})
 
 const valid = computed(() => errors.value.client === null && errors.value.iban === null && errors.value.lines.every((error) => error === null))
 const { tried, markTried } = useTried()
@@ -172,9 +183,9 @@ const planItems = computed(() => planItemsOf(state.workbook?.billingPlan ?? [], 
 
 async function save(): Promise<void> {
   markTried()
-  if (!valid.value || form.value === null || state.records === null || state.records === undefined) return
+  if (!valid.value || !('made' in made.value) || form.value === null || state.records === null || state.records === undefined) return
   const before = stored.value
-  const after = clientOfFields(afterFields.value)
+  const after = made.value.made
   const written = await writes.write(
     before === null ? words.clientPage.added : words.clientPage.saved,
     (unit) => (before === null ? unit.of(CLIENT_WRITES).add(after) : unit.of(CLIENT_WRITES).change(before.record, after)),
