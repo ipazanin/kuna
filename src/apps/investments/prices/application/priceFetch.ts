@@ -54,14 +54,15 @@ export interface PausedTime {
   elapsed: number
 }
 
-/** Where one vendor's requests stand: when each went out by the paused clock, and whether its limit stopped it for the day. */
+/** Where one vendor's requests stand: when each went out by the paused clock, whether its limit stopped it for the day, and whether it answered any. */
 export interface VendorPacing {
   readonly sentAt: number[]
   stopped: boolean
+  answered: boolean
 }
 
 export function newPacing(): VendorPacing {
-  return { sentAt: [], stopped: false }
+  return { sentAt: [], stopped: false, answered: false }
 }
 
 /** How long to wait at `clock` before the next request, so no more than the vendor's limits go out in any window. */
@@ -90,7 +91,9 @@ export function pacedFetch(ports: Pick<PriceFetchPorts, 'fetch' | 'pause'>, vend
       await pause(wait)
     }
     pacing.sentAt.push(paused.elapsed)
-    return ports.fetch(url)
+    const answer = await ports.fetch(url)
+    pacing.answered = true
+    return answer
   }
   const daySpent = (): boolean => limits.perDay !== null && pacing.sentAt.length >= limits.perDay
   return async (url) => {
@@ -406,7 +409,8 @@ export function comparedSeriesToAsk(vendors: readonly PriceVendor[], stored: Pri
  *
  * The rates scope fetches the ECB rates alone, those wanted beside those the records need. That is no day's fetch, so
  * the file keeps the time of the last one, as it does for a compared listing and for the facts of one holding, which
- * asks for no closes. Every scope but the day's keeps the failures noted for the series it did not ask for.
+ * asks for no closes. Every scope but the day's keeps the failures noted for the series it did not ask for. Every scope
+ * notes the fetch's time for each vendor that answered any request, a refusal included.
  */
 export async function fetchPrices(ports: PriceFetchPorts, vendors: readonly PriceVendor[], clock: PriceFetchClock, scope: PriceFetchScope = DAY_FETCH): Promise<PriceFetchOutcome> {
   const read = decodePricesFile(await ports.readPrices())
@@ -468,6 +472,7 @@ export async function fetchPrices(ports: PriceFetchPorts, vendors: readonly Pric
   const dayKept = scope.kind === 'rates' || scope.kind === 'compared' || scope.kind === 'facts'
   const written: PricesFile = {
     writtenAt: dayKept ? stored.writtenAt : clock.at,
+    answered: { ...stored.answered, ...Object.fromEntries(plans.filter(({ pacing }) => pacing.answered).map(({ vendor }) => [vendor.id, clock.at])) },
     lastFetch: dayKept
       ? stored.lastFetch
       : {

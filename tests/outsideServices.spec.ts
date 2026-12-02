@@ -38,6 +38,7 @@ describe('the price vendors the chat reads', () => {
     const prices = {
       ...emptyPricesFile(),
       writtenAt: '2026-11-30T08:00:00.000Z',
+      answered: { twelvedata: '2026-11-30T08:00:00.000Z', ecb: '2026-11-27T07:30:00.000Z' },
       failures: [
         { series: 'twelvedata:AAA', day: '2026-11-30', reason: 'refused' as const },
         { series: 'twelvedata:BBB', day: '2026-11-30', reason: 'refused' as const },
@@ -48,7 +49,14 @@ describe('the price vendors the chat reads', () => {
     const [twelve, ecb] = priceVendorServices([TWELVE, ECB], prices)
 
     expect(twelve).toMatchObject({ state: 'last-run-failed', detail: 'last fetch got nothing for refused 2, limit 1', requestsToday: 12, dailyLimit: 800, lastAnswered: '2026-11-30T08:00:00.000Z' })
-    expect(ecb).toMatchObject({ state: 'ready', detail: '' })
+    expect(ecb).toMatchObject({ state: 'ready', detail: '', lastAnswered: '2026-11-27T07:30:00.000Z' })
+  })
+
+  it('says a vendor with no answer in the prices file was never asked', () => {
+    const [twelve] = priceVendorServices([TWELVE], { ...emptyPricesFile(), writtenAt: '2026-11-30T08:00:00.000Z', answered: { ecb: '2026-11-30T08:00:00.000Z' } })
+
+    expect(twelve).toMatchObject({ state: 'ready', lastAnswered: null, detail: 'never asked' })
+    expect(priceVendorServices([TWELVE], null)[0]).toMatchObject({ lastAnswered: null, detail: 'never asked' })
   })
 
   it('reads the IBKR mail as off, ready or stopped, and none without a reader', () => {

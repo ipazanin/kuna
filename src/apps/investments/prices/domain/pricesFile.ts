@@ -150,6 +150,8 @@ export const NO_FETCHED_FACTS: FetchedFacts = { profiles: {}, funds: {}, dividen
 export interface PricesFile {
   /** ISO timestamp of the last fetch's write, null for the empty file Kuna makes. */
   readonly writtenAt: string | null
+  /** When each vendor last answered a fetch, by its id, as the ISO time the fetch started. A vendor never asked, or one that never answered, has none. */
+  readonly answered: Readonly<Record<string, string>>
   /** Null for a file no fetch has written, or one an older Kuna wrote. */
   readonly lastFetch: LastFetch | null
   /** By vendor and its symbol, such as `twelvedata:ABC` or `ecb:USD`, so two instruments on one listing share one. */
@@ -175,7 +177,7 @@ export function rateSeriesKey(currency: string): string {
 }
 
 export function emptyPricesFile(): PricesFile {
-  return { writtenAt: null, lastFetch: null, series: {}, splits: [], failures: [], facts: NO_FETCHED_FACTS }
+  return { writtenAt: null, answered: {}, lastFetch: null, series: {}, splits: [], failures: [], facts: NO_FETCHED_FACTS }
 }
 
 const DAY = /^(\d{4})-(\d{2})-(\d{2})$/
@@ -206,6 +208,11 @@ export function encodePricesFile(file: PricesFile): string {
   const splits = file.splits.map((note) => `    ${JSON.stringify({ series: note.series, date: note.date, new: note.newUnits, old: note.oldUnits })}`)
   const failures = file.failures.map((failure) => `    ${JSON.stringify(failure)}`)
   const { profiles, funds, dividends, types } = file.facts
+  const answered = Object.fromEntries(
+    Object.keys(file.answered)
+      .sort()
+      .map((vendorId) => [vendorId, file.answered[vendorId]]),
+  )
   const lastFetch =
     file.lastFetch === null
       ? null
@@ -240,6 +247,7 @@ export function encodePricesFile(file: PricesFile): string {
     `  "format": ${JSON.stringify(FORMAT)},`,
     `  "version": ${VERSION},`,
     `  "written_at": ${JSON.stringify(file.writtenAt)},`,
+    `  "answered": ${JSON.stringify(answered)},`,
     `  "last_fetch": ${JSON.stringify(lastFetch)},`,
     `  "series": ${objectOf(series, '  ')},`,
     `  "splits": ${listOf(splits)},`,
@@ -273,7 +281,8 @@ function factsBlock<Fact>(kind: keyof FetchedFacts, entries: Readonly<Record<str
 /**
  * The prices file a text holds, or why it is none. Closes must run oldest first with one a day. A version 1 file has
  * no facts. A version 2 file kept a company's industry and country alone and a fund's sector weights alone, so its
- * profiles and weights read with the day `OLDER_SHAPE_ASKED`, which the next day's fetch asks again.
+ * profiles and weights read with the day `OLDER_SHAPE_ASKED`, which the next day's fetch asks again. A file with no
+ * answers by vendor reads them by `answeredBeforeKept`.
  */
 export function decodePricesFile(text: string): PricesFileRead {
   let parsed: unknown
@@ -293,13 +302,13 @@ export function decodePricesFile(text: string): PricesFileRead {
 }
 
 function fileOf(parsed: Readonly<Record<string, unknown>>, version: number): PricesFile | null {
-  const { written_at: writtenAt, last_fetch: lastFetch, series, splits, failures, facts } = parsed
+  const { written_at: writtenAt, answered, last_fetch: lastFetch, series, splits, failures, facts } = parsed
   if ((writtenAt !== null && typeof writtenAt !== 'string') || !isJsonObject(series) || !Array.isArray(splits) || !Array.isArray(failures)) {
     return null
   }
   const readLastFetch = lastFetchOf(lastFetch)
   const readFacts = facts === undefined ? NO_FETCHED_FACTS : factsOf(facts, version)
-  if (readLastFetch === undefined || readFacts === null) {
+  if (readLastFetch === undefined || readFacts === null || (answered !== undefined && !isAnswered(answered))) {
     return null
   }
   const readSeries = Object.keys(series).map((key) => [key, seriesOf(series[key])] as const)
@@ -308,14 +317,38 @@ function fileOf(parsed: Readonly<Record<string, unknown>>, version: number): Pri
   if (readSeries.some(([, read]) => read === null) || readSplits.some((read) => read === null) || readFailures.some((read) => read === null)) {
     return null
   }
+  const readSeriesByKey = Object.fromEntries(readSeries) as Record<string, PriceSeries>
   return {
     writtenAt,
+    answered: answered ?? answeredBeforeKept(writtenAt, readSeriesByKey, readFacts),
     lastFetch: readLastFetch,
-    series: Object.fromEntries(readSeries) as Record<string, PriceSeries>,
+    series: readSeriesByKey,
     splits: readSplits as SplitNote[],
     failures: readFailures as PriceFailure[],
     facts: readFacts,
   }
+}
+
+function isAnswered(candidate: unknown): candidate is Readonly<Record<string, string>> {
+  return isJsonObject(candidate) && Object.values(candidate).every((at) => typeof at === 'string')
+}
+
+/**
+ * A file written before Kuna kept each vendor's answer kept only the last fetch's time. Each vendor with a series it
+ * answered for or a fact it gave reads as answered then, and a vendor with neither as never asked.
+ */
+export function answeredBeforeKept(writtenAt: string | null, series: Readonly<Record<string, PriceSeries>>, facts: FetchedFacts): Readonly<Record<string, string>> {
+  if (writtenAt === null) {
+    return {}
+  }
+  const answeredSeries = Object.keys(series).filter((key) => series[key]!.checked !== null)
+  const factKeys = [facts.profiles, facts.funds, facts.dividends, facts.types].flatMap((kind) => Object.keys(kind))
+  return Object.fromEntries([...answeredSeries, ...factKeys].map((key) => [vendorOfKey(key), writtenAt]))
+}
+
+/** The vendor of a series or fact key, such as `twelvedata` for `twelvedata:ABC`. */
+function vendorOfKey(key: string): string {
+  return key.slice(0, key.indexOf(':'))
 }
 
 function isCount(value: unknown): value is number {

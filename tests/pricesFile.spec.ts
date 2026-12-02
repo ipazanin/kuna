@@ -23,6 +23,7 @@ import { civil, euros } from './fixtures/ledger'
 /** The worked portfolio's closes and rates as a fetch would have written them. */
 const WORKED_FILE: PricesFile = {
   writtenAt: '2026-10-30T05:41:00.000Z',
+  answered: { twelvedata: '2026-10-30T05:41:00.000Z', ecb: '2026-10-28T06:10:00.000Z' },
   lastFetch: { asked: 3, upToDate: 0, factsAsked: 0, factsLeft: 0, factsKeyless: ['finnhub'] },
   series: {
     [seriesKey('alphavantage', 'WORLD-ETF')]: {
@@ -105,7 +106,13 @@ describe('the prices file', () => {
     const text = encodePricesFile(WORKED_FILE)
     expect(read(text)).toEqual(WORKED_FILE)
     const lines = text.split('\n')
-    expect(lines.slice(0, 4)).toEqual(['{', '  "format": "kuna-prices",', '  "version": 3,', '  "written_at": "2026-10-30T05:41:00.000Z",'])
+    expect(lines.slice(0, 5)).toEqual([
+      '{',
+      '  "format": "kuna-prices",',
+      '  "version": 3,',
+      '  "written_at": "2026-10-30T05:41:00.000Z",',
+      '  "answered": {"ecb":"2026-10-28T06:10:00.000Z","twelvedata":"2026-10-30T05:41:00.000Z"},',
+    ])
     expect(lines.filter((line) => /^ {4}"[a-z]+:/.test(line)).map((line) => line.slice(5, line.indexOf('":')))).toEqual(['alphavantage:WORLD-ETF', 'ecb:USD', 'twelvedata:STOCK-B'])
     expect(lines.filter((line) => line.startsWith('      "')).map((line) => line.slice(7, line.indexOf('":')))).toEqual([
       'finnhub:FUND',
@@ -125,6 +132,7 @@ describe('the prices file', () => {
   it('reads the empty file Kuna makes, before a fetch has written it', () => {
     expect(read(encodePricesFile(emptyPricesFile()))).toEqual({
       writtenAt: null,
+      answered: {},
       lastFetch: null,
       series: {},
       splits: [],
@@ -178,6 +186,29 @@ describe('the prices file', () => {
     expect(read(withFacts({ ...empty, profiles: { 'finnhub:ABC': { asked: '2026-10-30', failed: 'refused' } } })).facts.profiles).toEqual({
       'finnhub:ABC': profileFact('2026-10-30', { failed: 'refused' }),
     })
+  })
+
+  it('reads a file written before each vendor’s answer was kept as each vendor with a checked series or a fact answered at its last write, and the others never asked', () => {
+    const before = JSON.stringify({
+      format: 'kuna-prices',
+      version: 3,
+      written_at: '2026-10-30T05:41:00.000Z',
+      series: {
+        'twelvedata:ABC': { currency: 'USD', from: '2026-01-02', checked: '2026-10-30', closes: [] },
+        'coinbase:XYZ-EUR': { currency: 'EUR', from: '2026-01-02', checked: null, closes: [] },
+      },
+      splits: [],
+      failures: [],
+      facts: { profiles: {}, funds: {}, dividends: {}, types: { 'finnhub:ABC': { asked: '2026-10-29', type: 'ETF' } } },
+    })
+    expect(read(before).answered).toEqual({ twelvedata: '2026-10-30T05:41:00.000Z', finnhub: '2026-10-30T05:41:00.000Z' })
+    expect(read(JSON.stringify({ ...JSON.parse(before), written_at: null })).answered).toEqual({})
+  })
+
+  it('refuses answers that are not text by vendor', () => {
+    const withAnswered = (answered: unknown): string => JSON.stringify({ format: 'kuna-prices', version: 3, written_at: null, answered, series: {}, splits: [], failures: [] })
+    expect(decodePricesFile(withAnswered({ ecb: 5 }))).toEqual({ kind: 'refused', reason: 'not-in-shape' })
+    expect(decodePricesFile(withAnswered([]))).toEqual({ kind: 'refused', reason: 'not-in-shape' })
   })
 
   it('refuses a version 4 file as newer', () => {
@@ -407,7 +438,7 @@ describe('the prices cache', () => {
   })
 
   it('reads a copy the first version kept as an object, from before the file had facts, with no facts and no fact counts', async () => {
-    const { facts: _facts, ...withoutFacts } = WORKED_FILE
+    const { facts: _facts, answered: _answered, ...withoutFacts } = WORKED_FILE
     const firstVersion = new Dexie('kuna-prices-investments-old')
     firstVersion.version(1).stores({ copy: 'key' })
     await firstVersion.table('copy').put({ key: 'prices', ...copy, file: { ...withoutFacts, lastFetch: { asked: 3, upToDate: 0 } } })
@@ -415,7 +446,9 @@ describe('the prices cache', () => {
 
     const read = await cacheFor('investments-old').read()
 
-    expect(read?.file).toEqual({ ...WORKED_FILE, lastFetch: { asked: 3, upToDate: 0, factsAsked: 0, factsLeft: 0, factsKeyless: [] }, facts: NO_FETCHED_FACTS })
+    // Every series was checked, so each of its vendors reads as answered when the file was written.
+    const answered = { alphavantage: WORKED_FILE.writtenAt, ecb: WORKED_FILE.writtenAt, twelvedata: WORKED_FILE.writtenAt }
+    expect(read?.file).toEqual({ ...WORKED_FILE, answered, lastFetch: { asked: 3, upToDate: 0, factsAsked: 0, factsLeft: 0, factsKeyless: [] }, facts: NO_FETCHED_FACTS })
     expect(read?.revision).toBe('rev-7')
     expect(() => encodePricesFile(read!.file)).not.toThrow()
   })

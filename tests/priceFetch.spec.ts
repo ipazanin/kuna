@@ -316,6 +316,8 @@ describe('fetching prices for the first time', () => {
     expect(browser.writes).toHaveLength(1)
     expect(outcome).toEqual({ kind: 'written', file })
     expect(file.writtenAt).toBe('2026-10-30T07:41:00.000Z')
+    expect(file.answered).toMatchObject({ twelvedata: '2026-10-30T07:41:00.000Z', alphavantage: '2026-10-30T07:41:00.000Z', ecb: '2026-10-30T07:41:00.000Z' })
+    expect(file.answered).not.toHaveProperty('coinbase')
     expect(file.failures).toEqual([])
   })
 
@@ -364,6 +366,8 @@ describe('fetching prices again', () => {
     const after = browser.prices()
     expect(after.series).toEqual(before.series)
     expect(after.writtenAt).toBe('2026-11-02T07:41:00.000Z')
+    // An error status or a limit is an answer. The ECB gave none, so it keeps the time of the fetch it last answered.
+    expect(after.answered).toMatchObject({ twelvedata: '2026-11-02T07:41:00.000Z', alphavantage: '2026-11-02T07:41:00.000Z', ecb: '2026-10-30T07:41:00.000Z' })
     expect(after.failures).toEqual([
       // A server error is a passing outage, so it reads as no answer.
       { series: 'twelvedata:ABC', day: '2026-11-02', reason: 'no-answer' },
@@ -553,6 +557,7 @@ describe('the vendors without a key, at their limits and on their errors', () =>
       { series: 'twelvedata:IDX', day: '2026-10-30', reason: 'no-key' },
     ])
     expect(browser.prices().series['alphavantage:XYZ.DEX']).toBeDefined()
+    expect(browser.prices().answered).not.toHaveProperty('twelvedata')
     expect(browser.progressed.at(-1)).toEqual([6, 6])
   })
 

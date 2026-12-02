@@ -25,22 +25,23 @@ function reasonCounts(failures: readonly PriceFailure[]): string {
   return [...counts].map(([reason, count]) => `${reason} ${count}`).join(', ')
 }
 
-/** Each price vendor with whether its key is kept, its requests today and what the last fetch got from it. */
+/** Each price vendor with whether its key is kept, its requests today, when it last answered and what the last fetch got from it. */
 export function priceVendorServices(vendors: readonly VendorStanding[], prices: PricesFile | null): readonly OutsideService[] {
   return vendors.map((vendor): OutsideService => {
     const failures = (prices?.failures ?? []).filter(({ series }) => series.startsWith(`${vendor.id}:`))
     const missingKey = vendor.needsKey && !vendor.keyKept
+    const lastAnswered = prices?.answered[vendor.id] ?? null
     return {
       id: vendor.id,
       name: vendor.name,
       kind: 'price-vendor',
       state: missingKey ? 'no-key' : failures.length > 0 ? 'last-run-failed' : 'ready',
       keyKept: vendor.needsKey ? vendor.keyKept : null,
-      lastAnswered: prices?.writtenAt ?? null,
+      lastAnswered,
       endsOn: null,
       requestsToday: vendor.requestsToday,
       dailyLimit: vendor.perDay,
-      detail: failures.length === 0 ? '' : `last fetch got nothing for ${reasonCounts(failures)}`,
+      detail: failures.length > 0 ? `last fetch got nothing for ${reasonCounts(failures)}` : lastAnswered === null ? 'never asked' : '',
     }
   })
 }

@@ -53,7 +53,7 @@ const OUTSIDE_SERVICE_FIELDS: FieldDocs<OutsideService> = {
   keyKept: { exposure: 'plain', meaning: 'Whether this browser keeps the key the service needs, or null where it needs none. The key itself never leaves.' },
   lastAnswered: {
     exposure: 'plain',
-    meaning: 'When it last answered, as an ISO time, or null where Kuna keeps none. A price vendor shows when the last fetch wrote the prices, for every vendor alike.',
+    meaning: 'When it last answered, as an ISO time, or null where Kuna keeps none. A price vendor shows when a fetch it last answered started, and null where it was never asked or never answered.',
   },
   endsOn: { exposure: 'plain', meaning: 'The day a bank link runs out, or null.' },
   requestsToday: { exposure: 'plain', meaning: "This browser's requests to a price vendor on the UTC day, or null." },

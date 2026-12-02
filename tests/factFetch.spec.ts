@@ -269,7 +269,7 @@ describe('the facts a day’s fetch asks for after the closes', () => {
 
   it('leaves the facts after the request that spends Kuna’s own daily count of Alpha Vantage to tomorrow, unasked and with no warning', async () => {
     const sent: string[] = []
-    const pacing = { sentAt: Array.from({ length: alphaVantage.limits.perDay! - 1 }, () => 0), stopped: false }
+    const pacing = { sentAt: Array.from({ length: alphaVantage.limits.perDay! - 1 }, () => 0), stopped: false, answered: false }
     const fetch = pacedFetch({ fetch: async (url) => (sent.push(url), fakeVendorFetch(today)(url)), pause: async () => {} }, alphaVantage, { elapsed: 0 }, pacing)
     const work = factWork([{ vendor: alphaVantage, key: 'av-key-made-up', pacing, fetch }], NO_FETCHED_FACTS, records(), '2026-11-02')
     for (const { ask } of work.asks) await ask()

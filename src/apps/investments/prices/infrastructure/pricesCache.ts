@@ -2,7 +2,7 @@ import Dexie from 'dexie'
 import type { EntityTable } from 'dexie'
 
 import type { PricesCache, PricesCopy } from '../application/pricesPorts'
-import { NO_FETCHED_FACTS, decodePricesFile, encodePricesFile } from '../domain/pricesFile'
+import { NO_FETCHED_FACTS, answeredBeforeKept, decodePricesFile, encodePricesFile } from '../domain/pricesFile'
 import type { LastFetch, PricesFile } from '../domain/pricesFile'
 
 const COPY_KEY = 'prices'
@@ -17,7 +17,7 @@ interface StoredCopy extends Omit<PricesCopy, 'file'> {
 }
 
 /** The prices file as the first database version kept it, an object from before the file had facts. */
-type FirstVersionFile = Omit<PricesFile, 'facts' | 'lastFetch'> & { readonly lastFetch: Pick<LastFetch, 'asked' | 'upToDate'> | null }
+type FirstVersionFile = Omit<PricesFile, 'facts' | 'lastFetch' | 'answered'> & { readonly lastFetch: Pick<LastFetch, 'asked' | 'upToDate'> | null }
 
 /** A row the upgrade rewrites in place, from its `file` to its `text`. */
 interface UpgradedCopy {
@@ -44,7 +44,7 @@ export function openPricesCache(investmentsFileId: string): PricesCache {
           const { file } = copy
           if (file === undefined) return
           const lastFetch = file.lastFetch === null ? null : { ...file.lastFetch, factsAsked: 0, factsLeft: 0, factsKeyless: [] }
-          copy.text = encodePricesFile({ ...file, lastFetch, facts: NO_FETCHED_FACTS })
+          copy.text = encodePricesFile({ ...file, answered: answeredBeforeKept(file.writtenAt, file.series, NO_FETCHED_FACTS), lastFetch, facts: NO_FETCHED_FACTS })
           delete copy.file
         }),
     )

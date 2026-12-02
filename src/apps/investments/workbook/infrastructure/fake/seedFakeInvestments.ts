@@ -101,7 +101,7 @@ async function seedInBrowser(pricesVariant: string | null): Promise<void> {
   const savedAt = new Date().toISOString()
   const document = fakeInvestmentsDocument(savedAt, 'sample')
   const stored = await replaceBrowserDocument(FAKE_LOCAL_INVESTMENTS_ID, encodeDocument(document))
-  const file = { ...fakePricesFile(pricesVariantOf(pricesVariant), pricesDay(savedAt)), writtenAt: savedAt }
+  const file = fakePricesFile(pricesVariantOf(pricesVariant), pricesDay(savedAt), savedAt)
   const prices = openPricesCache(FAKE_LOCAL_INVESTMENTS_ID)
   try {
     await prices.replace({ fileId: null, revision: 'browser-fake', readAt: savedAt, file })
@@ -118,7 +118,7 @@ async function seedInBrowser(pricesVariant: string | null): Promise<void> {
 /** The fake prices file beside the sample, and the same revision in this browser, so a sync finds it unchanged. Gives the file's id. */
 async function seedFakePrices(folder: string, investmentsFileId: string, variant: FakePricesVariant, savedAt: string): Promise<string> {
   // Written as the page opens, so a failure that may clear on its own waits its while before the page asks again.
-  const file = { ...fakePricesFile(variant, pricesDay(savedAt)), writtenAt: savedAt }
+  const file = fakePricesFile(variant, pricesDay(savedAt), savedAt)
   const created = await fakeDriveSession().createFile(folder, PRICES_FILE_NAME, encodePricesFile(file))
   const cache = openPricesCache(investmentsFileId)
   try {
