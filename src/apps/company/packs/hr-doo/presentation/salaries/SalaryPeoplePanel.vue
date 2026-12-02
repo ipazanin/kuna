@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import type { RouteLocationRaw } from 'vue-router'
-
 import { usePhoneLayout } from '../../../../../../shared/layout/viewport'
 import AppCard from '../../../../../../shared/ui/AppCard.vue'
 import DrillLink from '../../../../../../shared/ui/DrillLink.vue'
@@ -8,18 +6,16 @@ import FigureTable from '../../../../../../shared/ui/FigureTable.vue'
 import ListRow from '../../../../../../shared/ui/ListRow.vue'
 import MoneyText from '../../../../../../shared/ui/MoneyText.vue'
 import RecordRow from '../../../../../../shared/ui/RecordRow.vue'
+import { employeeLink } from './employeeLinks'
 import type { PersonRow } from './salariesView'
 import { words } from './words'
 import EmptyState from '../../../../../../shared/ui/EmptyState.vue'
 
-/** Everyone paid on the payday with their total: a table on a wide screen, a card per person on a phone. A person's row opens their month. */
+/** Everyone paid on the payday with their total: a table on a wide screen, a card per person on a phone. A person's row opens their page. */
 defineProps<{
   rows: { readonly people: readonly PersonRow[]; readonly total: PersonRow }
   /** The payday, such as "Sep 2026". */
   label: string
-  payday: string
-  /** The Month tab on a payday for one employee. */
-  monthLink: (payday: string, slug: string) => RouteLocationRaw
 }>()
 
 const phone = usePhoneLayout()
@@ -30,7 +26,7 @@ const phone = usePhoneLayout()
     <EmptyState v-if="rows.people.length === 0" line :title="words.people.noOne(label)" />
     <ul v-else-if="phone" class="row-list flex flex-col py-2">
       <li v-for="person in [...rows.people, rows.total]" :key="person.slug" class="border-t border-default first:border-t-0" :data-person="person.slug">
-        <ListRow v-bind="person.slug === 'total' ? { as: 'div' } : { to: monthLink(payday, person.slug) }" :title="person.name" :class="{ 'font-medium': person.slug === 'total' }">
+        <ListRow v-bind="person.slug === 'total' ? { as: 'div' } : { to: employeeLink(person.slug) }" :title="person.name" :class="{ 'font-medium': person.slug === 'total' }">
           <template #details>
             <dl class="grid grid-cols-3 gap-2">
               <div>
@@ -78,12 +74,12 @@ const phone = usePhoneLayout()
         <RecordRow
           v-for="person in [...rows.people, rows.total]"
           :key="person.slug"
-          :to="person.slug === 'total' ? null : monthLink(payday, person.slug)"
+          :to="person.slug === 'total' ? null : employeeLink(person.slug)"
           :data-person="person.slug"
           :class="{ 'font-medium': person.slug === 'total' }"
         >
           <th scope="row" class="text-start font-normal">
-            <DrillLink v-if="person.slug !== 'total'" :to="monthLink(payday, person.slug)" :label="words.people.openMonth(person.name)" class="text-highlighted">{{ person.name }}</DrillLink>
+            <DrillLink v-if="person.slug !== 'total'" :to="employeeLink(person.slug)" :label="words.people.openEmployee(person.name)" class="text-highlighted">{{ person.name }}</DrillLink>
             <span v-else class="font-medium text-highlighted">{{ person.name }}</span>
           </th>
           <td class="text-end"><MoneyText :cents="person.gross" /></td>

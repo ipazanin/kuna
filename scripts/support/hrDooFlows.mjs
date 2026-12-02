@@ -257,37 +257,91 @@ export function assetFlowIn(language) {
 
 export const assetFlow = assetFlowIn('en')
 
-/** Salaries: add an employee, change the dependants, delete the row, and Undo the delete. */
+/**
+ * Salaries: Add employee opens the page that adds one, whose Add writes it and leads back to the employees table. A city the
+ * ruleset does not know is said under its field after Add. The new employee's name on their row opens their page, whose Edit opens
+ * the page that edits them. A dependants change on it is saved and leads back to their page, and the table still edits a row's
+ * cells in place. Delete on the edit page leads back to the table, and Undo brings the employee back.
+ */
 export function employeeFlowIn(language) {
   const words = SCREEN_WORDS[language]
   const columns = words.pack.employeeColumns
-  const saved = words.salaries.screen.employeesSaved
-  return async (page, { press, shoot: shootAs }) => {
+  const said = words.salaries.employeeForm
+  const rows = '#employee-rows [data-testid="fact-row"]'
+  const form = '[data-testid="employee-form"]'
+  const reached = async (page, selector, route, how) => {
+    await page.waitForSelector(selector, { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error(`${how} opened no ${selector}`)
+    })
+    if (!page.url().includes(route)) throw new Error(`${how} opened ${page.url()}, not ${route}`)
+    await delay(400)
+  }
+  const backOnSalaries = (page, how) =>
+    page
+      .waitForFunction(() => window.location.hash.startsWith('#/company/salaries'), { timeout: 10_000 })
+      .catch(() => {
+        throw new Error(`${how} left ${page.url()}, not Salaries`)
+      })
+  const PAGE = '[data-testid="employee-page"] [data-testid="employee-details"]'
+  const openEdit = async (page, press) => {
+    await pressSelector(page, press, '[data-testid="employee-page-edit"]')
+    await reached(page, `${form} [data-testid="employee-dependants"]`, '#/company/employee/edit?employee=sam', "Edit on sam's page")
+  }
+  return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
-    const rows = '#employee-rows [data-testid="fact-row"]'
     await pressSelector(page, press, '#employee-rows [data-testid="add-row"]')
-    const added = (await page.$$(rows)).at(-1)
-    await setField(await fieldIn(added, columns.employee), 'sam')
-    await setField(await fieldIn(added, columns.residence_city), 'Split')
-    await setField(await fieldIn(added, columns.from), '2026-03-02')
-    await shoot('employees-draft')
-    await pressSelector(page, press, '#employee-rows [data-testid="save-rows"]')
-    await toast(page, saved)
+    await reached(page, `${form} [data-testid="employee-employee"]`, '#/company/employee/new', 'Add employee')
+    await setField(await page.$('[data-testid="employee-employee"]'), 'sam')
+    await setField(await page.$('[data-testid="employee-residence-city"]'), 'Nowhere')
+    await setField(await page.$('[data-testid="employee-from"]'), '2026-03-02')
+    await pressSelector(page, press, '[data-testid="employee-save"]')
+    await page
+      .waitForFunction(
+        (selector) => document.querySelector(selector)?.closest(`[data-testid="employee-form"] > *`)?.querySelector('[aria-invalid="true"]') != null,
+        { timeout: 5_000 },
+        '[data-testid="employee-residence-city"]',
+      )
+      .catch(() => {
+        throw new Error('a city the ruleset does not know is not said under its field')
+      })
+    await inspect?.('the page that adds an employee, refusing a city')
+    await shoot('employee-new-page-refused')
+    await setField(await page.$('[data-testid="employee-residence-city"]'), 'Split')
+    await shoot('employee-new-page')
+    await pressSelector(page, press, '[data-testid="employee-save"]')
+    await toast(page, said.added)
+    await backOnSalaries(page, 'adding an employee')
     await dismissToasts(page)
 
-    await setField(await fieldIn(await rowNamed(page, rows, 'sam'), columns.dependants), '1')
-    await pressSelector(page, press, '#employee-rows [data-testid="save-rows"]')
-    await toast(page, saved)
-    await shoot('employees-saved')
+    const nameLink = await (await rowNamed(page, rows, 'sam')).$('[data-testid="open-row"]')
+    await nameLink.evaluate((element) => element.scrollIntoView({ block: 'center' }))
+    await delay(200)
+    await press(nameLink)
+    await reached(page, PAGE, '#/company/employee?employee=sam', 'the name sam')
+    await inspect?.("an employee's page")
+    await shoot('employee-page')
+
+    await openEdit(page, press)
+    await setField(await page.$('[data-testid="employee-dependants"]'), '1')
+    await inspect?.("an employee's edit page")
+    await shoot('employee-edit-page')
+    await pressSelector(page, press, '[data-testid="employee-save"]')
+    await toast(page, said.saved)
+    await reached(page, PAGE, '#/company/employee?employee=sam', "Save on sam's edit page")
     await dismissToasts(page)
 
-    const row = await rowNamed(page, rows, 'sam')
-    await press(await row.$('[data-testid="remove-row"]'))
-    await pressSelector(page, press, '#employee-rows [data-testid="save-rows"]')
-    await toast(page, saved)
+    await openEdit(page, press)
+    await pressSelector(page, press, '[data-testid="employee-delete"]')
+    await toast(page, said.deleted)
+    await backOnSalaries(page, 'deleting an employee')
     await rowGone(page, rows, 'sam')
     await undoIn(page, press, words)
     await rowNamed(page, rows, 'sam')
+    await dismissToasts(page)
+
+    await setField(await fieldIn(await rowNamed(page, rows, 'sam'), columns.dependants), '2')
+    await pressSelector(page, press, '#employee-rows [data-testid="save-rows"]')
+    await toast(page, words.salaries.screen.employeesSaved)
     await dismissToasts(page)
   }
 }
@@ -598,8 +652,9 @@ const SALARIES_TABS = '[data-testid="salaries-tabs"] [role="tab"]'
 
 /**
  * Salaries with the five made-up employees: the newest payday's health insurance row 10.00 short
- * is the one problem, its build-up opens and its bank figure opens the rows, the People tab opens
- * one employee's month, and a month of the Over time table opens on the Month tab.
+ * is the one problem, its build-up opens and its bank figure opens the rows, a person's row on the
+ * People tab opens their page, whose newest payday opens their month, and a month of the Over time
+ * table opens on the Month tab.
  */
 export function salariesFlowIn(language) {
   const words = SCREEN_WORDS[language]
@@ -637,13 +692,32 @@ export function salariesFlowIn(language) {
     await elementSays(page, '[data-testid="salaries-people"]', ['Mia Primjer', salaries.everyone], 'the People tab does not list everyone paid')
     await inspect?.('the People tab')
     await shoot('salaries-people')
+    const employeePage = async (how) => {
+      await page.waitForSelector('[data-testid="employee-page"] [data-testid="employee-details"]', { visible: true, timeout: 10_000 }).catch(() => {
+        throw new Error(`${how} opened no employee's page`)
+      })
+      if (!page.url().includes('#/company/employee?employee=mia')) throw new Error(`${how} opened ${page.url()}, not Mia's page`)
+      await delay(400)
+    }
+    await pressSelector(page, press, '[data-testid="salaries-people"] [data-person="mia"] :is(td:last-child, dd:last-of-type)')
+    await employeePage('a press on a figure of a person’s row on the People tab')
+    await page.goBack()
+    await screenTitled(page, words.pack.screens.salaries)
+    await pressButton(page, press, SALARIES_TABS, salaries.screen.tabs.people)
     await pressSelector(page, press, '[data-testid="salaries-people"] [data-person="mia"] a')
-    await elementSays(page, '[data-testid="salaries-strip"]', ['Mia Primjer'], 'a name on the People tab did not open that employee’s month')
+    await employeePage('a name on the People tab')
+    await page.waitForSelector('[data-testid="employee-pay-month"]', { visible: true, timeout: 5_000 }).catch(() => {
+      throw new Error("Mia's page lists no payday")
+    })
+    const payments = await page.$$eval('a[data-testid="employee-payment-open"]', (links) => links.map((link) => link.getAttribute('href') ?? ''))
+    if (payments.length === 0 || !payments.every((target) => target.includes('/company/transaction?transaction=')))
+      throw new Error(`Mia's payments open ${payments.join(', ') || 'nothing'}, not their bank rows`)
+    await inspect?.('one employee’s page')
+    await shoot('salaries-employee-page')
+    await pressSelector(page, press, '[data-testid="employee-pay-month"]')
+    await elementSays(page, '[data-testid="salaries-strip"]', ['Mia Primjer'], 'a payday on an employee’s page did not open that employee’s month')
     await inspect?.('one employee’s month')
     await shoot('salaries-employee')
-    await pressButton(page, press, SALARIES_TABS, salaries.screen.tabs.people)
-    await pressSelector(page, press, '[data-testid="salaries-people"] [data-person="mia"] :is(td:last-child, dd:last-of-type)')
-    await elementSays(page, '[data-testid="salaries-strip"]', ['Mia Primjer'], 'a press on a figure of a person’s row on the People tab did not open that employee’s month')
 
     await pressButton(page, press, SALARIES_TABS, salaries.screen.tabs.overTime)
     await page.waitForSelector('[data-testid="salaries-over-time"] canvas', { visible: true, timeout: 10_000 })

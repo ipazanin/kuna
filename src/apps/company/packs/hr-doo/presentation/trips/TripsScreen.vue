@@ -26,6 +26,7 @@ import TripOrderPanel from './TripOrderPanel.vue'
 import TripSettlementPanel from './TripSettlementPanel.vue'
 import { destinationText, travellerName, tripDates, tripWarningTexts } from './tripsView'
 import { words } from './words'
+import { EMPLOYEES_LINK } from '../salaries/employeeLinks'
 import { TONE_ICONS } from '../../../../../../shared/ui/toneText'
 import { words as bookWords } from '../../../../workbook/application/words'
 
@@ -114,7 +115,7 @@ function allOrders(): void {
           icon="i-lucide-user-plus"
           :title="words.screen.emptyTitle"
           :description="words.screen.noEmployees"
-          :actions="[{ label: words.screen.openEmployees, to: { path: '/company/salaries', hash: '#employee-rows' }, color: 'neutral', variant: 'outline' }]"
+          :actions="[{ label: words.screen.openEmployees, to: EMPLOYEES_LINK, color: 'neutral', variant: 'outline' }]"
         />
         <EmptyState
           v-else-if="files.length === 0"

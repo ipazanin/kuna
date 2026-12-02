@@ -1368,8 +1368,13 @@ A pack screen at `#/company/salaries`, after Year in the menu, shown while `owne
 each payday's pay split into where the money went, and sets the app's payroll and the bank against
 each other, as `salaryReconciliation` below works them out. The
 `employees` tab is the card at its foot with its editor, as _Settings screen_ describes for the
-editors, collapsed once a payday shows, and `#employee-rows` opens it. A new row starts with pillar II
-ticked. While no single row is marked director, a line at the top says what the director's row is
+editors, collapsed once a payday shows, and `#employee-rows` opens it. Its rows still edit many employees
+at once, and each opens the employee's page at `/company/employee?employee=`, by their short name. The page
+gives their net pay on the newest payday, their details, their pay by payday, each opening that month on the
+Month tab, their travel orders, for the director the costs the owner paid privately, and the bank rows to
+their accounts, each opening its own page. Edit there opens `/company/employee/edit`, with every field the
+table edits and Delete, which stays out while a travel order names them. "Add employee" opens the page that
+adds one at `/company/employee/new`, which starts with pillar II ticked. While no single row is marked director, a line at the top says what the director's row is
 for, since Year, Pay and the forecast's owner pay wait for it.
 
 Above the tabs sit the years with a payday, the paydays of the year picked and, from two employees,
@@ -1387,7 +1392,7 @@ as nothing, and what was paid then stands for the net.
   own savings, so it sits beside what they were paid and stays out of the state's share. Under the ring
   the paid part splits into the net and what was paid beside it. "Gross to net" is the waterfall of `bridgeChart` from Gross II down
   to the net and up to what was paid, each payee's bar opening its rows. Then the problems, each with
-  how it is worked out, its rows or the employees tab, and "App and bank", every line of each
+  how it is worked out, its rows or the employee's edit page, and "App and bank", every line of each
   employee with both sources and whether they agree, collapsed while all agree. A line only one
   source states, such as what was paid to the employee, shows a dash for the other and no verdict,
   and its summary counts only the lines both state. With more than
@@ -1398,7 +1403,7 @@ as nothing, and what was paid then stands for the net.
   pillar II, the state's share and its problems, and a month opens on the Month tab.
 - **People**, from two employees: everyone paid on the payday with their gross, net, pillar II, the
   state's share, the cost and their problems, and the total, a card each on a phone. A name opens
-  that person's month.
+  that person's page.
 
 The ring and the bars wear the `--pay-*` tokens in `tokens.css`, series slots 1 to 5 once each,
 checked with the dataviz palette validator in that order and around the ring's join against both

@@ -482,7 +482,7 @@ export function companyVisualFlows({ IMPORT_FILE, IMPORT_SAMPLES }) {
     },
     { name: 'clients-ibans', hash: '#/company/invoicing?tab=clients', title: 'Invoicing', run: clientIbansFlow },
     { name: 'assets', hash: '#/company/year?tab=assets#asset-rows', title: 'Year', run: assetFlow },
-    { name: 'employees', hash: '#/company/salaries#employee-rows', title: 'Salaries', run: employeeFlow },
+    { name: 'employees', hash: '#/company/salaries#employee-rows', title: 'Salaries', run: employeeFlow, viewports: DESIGN_REVIEW_VIEWPORTS },
     { name: 'advances', hash: '#/company/owner?tab=owed', title: 'Owner', run: advanceFlow, viewports: DESIGN_REVIEW_VIEWPORTS },
     ...['en', 'hr'].map((language) => ({
       name: language === 'en' ? 'advance-paid-back' : 'advance-paid-back-croatian',

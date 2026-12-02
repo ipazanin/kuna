@@ -19,7 +19,9 @@ import FactTabCard from '../../../../workbook/presentation/FactTabCard.vue'
 import { useBookedWorkbook } from '../../../../transactions/application/useBookedWorkbook'
 import { ledgerWindowOf } from '../../../../workbook/domain/workbook'
 import LedgerGate from '../../../../workbook/presentation/LedgerGate.vue'
+import type { Employee } from '../../domain/employees/employees'
 import { employeeOfFields, readEmployees } from '../../domain/employees/employeesReading'
+import { employeeLink, newEmployeeLink } from './employeeLinks'
 import { hrDooWorkbook } from '../../domain/hrDooPart'
 import { EMPLOYEE_WRITES } from '../../domain/hrDooWrites'
 import { salaryReconciliation } from '../../domain/salaries/salaryReconciliation'
@@ -107,10 +109,10 @@ const overTime = computed(() => {
 
 const people = computed(() => (payday.value === null ? null : peopleRows(payday.value)))
 
-/** The Month tab on a payday, for one employee or everyone. */
-function monthLink(paydayMonth: string, slug: string | null = employee.value) {
-  const { tab: _tab, employee: _employee, ...others } = route.query
-  return { query: { ...others, year: paydayMonth.slice(0, 4), month: paydayMonth, ...(slug === null ? {} : { employee: slug }) } }
+/** The Month tab on a payday, for the employee in view or everyone. */
+function monthLink(paydayMonth: string) {
+  const { tab: _tab, ...others } = route.query
+  return { query: { ...others, year: paydayMonth.slice(0, 4), month: paydayMonth } }
 }
 </script>
 
@@ -160,7 +162,7 @@ function monthLink(paydayMonth: string, slug: string | null = employee.value) {
             <SalaryOverTimePanel v-if="overTime && year !== null" :rows="overTime" :year="year" :month-link="monthLink" />
           </template>
           <template #people>
-            <SalaryPeoplePanel v-if="people" :rows="people" :label="month.label" :payday="month.payday" :month-link="monthLink" />
+            <SalaryPeoplePanel v-if="people" :rows="people" :label="month.label" />
           </template>
         </PageTabs>
         <p v-else-if="employees.length > 0" class="type-body" data-testid="salaries-no-payday">
@@ -176,10 +178,11 @@ function monthLink(paydayMonth: string, slug: string | null = employee.value) {
           :columns="EMPLOYEE_COLUMNS"
           :read="readEmployees"
           :make="employeeOfFields"
-          :new-row="() => ({ pension_pillar_2: 'TRUE' })"
           :saved-title="words.screen.employeesSaved"
           :start-collapsed="employees.length > 0 && month !== null"
           :reveal="route.hash === '#employee-rows'"
+          :open-to="(kept: Employee) => employeeLink(kept.slug)"
+          :add-to="newEmployeeLink()"
         />
       </template>
     </LedgerGate>

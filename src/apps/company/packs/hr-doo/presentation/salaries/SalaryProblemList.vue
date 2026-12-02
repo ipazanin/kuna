@@ -21,8 +21,6 @@ defineProps<{
 defineEmits<{
   open: [detail: AskableDetail]
 }>()
-
-const FACT = { hash: '#employee-rows' }
 </script>
 
 <template>
@@ -40,7 +38,7 @@ const FACT = { hash: '#employee-rows' }
                 <AskChatButton v-if="askLabel" :label="askLabel" icon-only @ask="ask" />
               </span>
               <DrillLink v-if="problem.rows" :to="problem.rows" class="text-highlighted">{{ words.problemList.viewRows }}</DrillLink>
-              <DrillLink v-if="problem.fact" :to="FACT" class="text-highlighted">{{ words.problemList.openEmployees }}</DrillLink>
+              <DrillLink v-if="problem.fact" :to="problem.fact.to" class="text-highlighted" data-testid="salaries-problem-fact">{{ problem.fact.label }}</DrillLink>
             </div>
           </div>
         </li>

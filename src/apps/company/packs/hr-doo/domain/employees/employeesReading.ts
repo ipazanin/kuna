@@ -14,6 +14,7 @@ import { EMPLOYEE_RECORDS } from '../hrDooKinds'
 import type { Employee } from './employees'
 import type { CompanyBookProblem } from '../../../../workbook/domain/companyBookProblem'
 import { packProblem } from '../hrDooProblem'
+import type { HrDooProblem } from '../hrDooProblem'
 
 const EARLIEST_BIRTH_YEAR = 1900
 const LATEST_BIRTH_YEAR = 2100
@@ -50,6 +51,29 @@ export function employeeOf(fields: StoredFields, id: RecordId | null): Employee 
     to,
     director: flagOf(fields, 'director'),
     id: keyedId(id),
+  }
+}
+
+/** The field of an employee's row that a problem with it is about, the short name for one about the row as a whole. */
+export function employeeFieldOf(problem: CompanyBookProblem): string {
+  if (problem.kind === 'field-before') return problem.later
+  if (problem.kind !== 'pack') return 'field' in problem ? problem.field : 'employee'
+  const own = problem.problem as HrDooProblem
+  switch (own.kind) {
+    case 'residence-city':
+    case 'no-city':
+      return 'residence_city'
+    case 'agreed-gross-above-zero':
+      return 'agreed_gross'
+    case 'director-twice':
+      return 'director'
+    case 'shared-iban':
+      return 'iban'
+    case 'not-a-flag':
+    case 'not-whole-between':
+      return own.field
+    default:
+      return 'employee'
   }
 }
 

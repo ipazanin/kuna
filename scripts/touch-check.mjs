@@ -14,7 +14,7 @@
  * the cost of a reimbursement with no cost on file added from the To review tab,
  * Invoicing's next invoice tile opening its month on the Plan tab, the rest of the year filled from a preview with a description edited, a plan row edited and
  * deleted, and the first row added to an empty billing plan, the clients and the billing and invoice terms on the Clients tab, each with Undo where it has one, a category, with
- * its colour, a label and a role, an asset, an employee on Salaries and an invoice added, edited, deleted and brought back with Undo in the fake file on Drive and in a workbook kept in this browser, the statements
+ * its colour, a label and a role, an asset, an employee on their add, details and edit pages and an invoice added, edited, deleted and brought back with Undo in the fake file on Drive and in a workbook kept in this browser, the statements
  * folder the settings lack saved at the path the app uses and then at a new one, the card settlement IBANs and a client's second
  * IBAN typed as tags, refused, removed and saved, the client's with Undo, in both modes, an owner advance
  * changed, deleted and brought back, a payment split, edited, deleted and

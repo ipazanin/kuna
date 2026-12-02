@@ -29,6 +29,9 @@ async function routerAt(location: string): Promise<Router> {
       '/company/advance/new',
       '/company/advance/edit',
       '/company/loan',
+      '/company/employee',
+      '/company/employee/new',
+      '/company/employee/edit',
       '/settings',
     ].map((path) => ({
       path,
@@ -144,6 +147,22 @@ describe('filter store', () => {
     await router.push('/company/loan?loan=row-12')
     await new Promise((resolve) => setTimeout(resolve, 0))
     expect(router.currentRoute.value.fullPath).toBe('/company/loan?loan=row-12')
+  })
+
+  it("keeps the period out of the address of an employee's page and the pages that add and edit one, which count every payday whatever the period", async () => {
+    await useFilters().setFilters({ ...DEFAULT_FILTERS, accounts: ['erste'] })
+
+    await router.push('/company/employee/new')
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(router.currentRoute.value.fullPath).toBe('/company/employee/new')
+
+    await router.push('/company/employee?employee=ana')
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(router.currentRoute.value.fullPath).toBe('/company/employee?employee=ana')
+
+    await router.push('/company/employee/edit?employee=ana')
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(router.currentRoute.value.fullPath).toBe('/company/employee/edit?employee=ana')
   })
 
   it('opens a drill on its screen with the filters narrowed', async () => {

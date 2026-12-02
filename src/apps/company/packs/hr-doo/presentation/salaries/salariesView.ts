@@ -17,6 +17,7 @@ import type { EmployeeLine, EmployeePayday, LineCheck, SalaryPayday, SalaryProbl
 import { figureDetail } from '../tracedFigureView'
 import type { AskableDetail } from '../tracedFigureView'
 import { words as tripWords } from '../trips/words'
+import { EMPLOYEES_LINK, editEmployeeLink } from './employeeLinks'
 import { words } from './words'
 
 type LinkOf = (drill: DrillTarget | null) => RouteLocationRaw | null
@@ -80,8 +81,8 @@ export interface ProblemView {
   readonly detail: AskableDetail | null
   /** The bank rows behind it, when there are any. */
   readonly rows: RouteLocationRaw | null
-  /** The fact to put right on the employees tab, when that is the fix. */
-  readonly fact: boolean
+  /** Where to put a fact right, when that is the fix: the employee's edit page, or the employees table for pay to no one on it. */
+  readonly fact: { readonly label: string; readonly to: RouteLocationRaw } | null
 }
 
 export interface PersonStrip {
@@ -252,9 +253,10 @@ function amountsText(check: LineCheck<string>): string {
 
 function problemView(problem: SalaryProblem, index: number, month: string, linkOf: LinkOf): ProblemView {
   const key = `${problem.kind}-${index}`
-  const plain = { key, detail: null, rows: null, fact: false }
+  const plain = { key, detail: null, rows: null, fact: null }
   const who = problemEmployee(problem)
   const name = who === null ? '' : employeeName(who)
+  const fact = who === null ? { label: words.problemList.openEmployees, to: EMPLOYEES_LINK } : { label: words.problemList.editEmployee(name), to: editEmployeeLink(who.slug) }
   switch (problem.kind) {
     case 'line-differs': {
       const line = LINE_LABELS[problem.check.line]
@@ -267,19 +269,19 @@ function problemView(problem: SalaryProblem, index: number, month: string, linkO
       }
     }
     case 'engine-not-run':
-      return { ...plain, text: words.problems.engineNotRun(name, problem.reason), fact: true }
+      return { ...plain, text: words.problems.engineNotRun(name, problem.reason), fact }
     case 'no-account':
-      return { ...plain, text: words.problems.noAccount(name), fact: true }
+      return { ...plain, text: words.problems.noAccount(name), fact }
     case 'no-pay-rows':
       return { ...plain, text: words.problems.noPayRows(name, month) }
     case 'pay-to-no-employee':
-      return { ...plain, text: words.problems.payToNoEmployee(formatMoney(problem.paid.amount)), rows: linkOf(problem.paid.drill), fact: true }
+      return { ...plain, text: words.problems.payToNoEmployee(formatMoney(problem.paid.amount)), rows: linkOf(problem.paid.drill), fact }
     case 'below-minimum-wage':
       return {
         ...plain,
         text: words.problems.belowMinimum(name, formatMoney(problem.warning.agreed.amount), formatMoney(problem.warning.minimum.amount)),
         detail: figureDetail(problem.warning.minimum, words.problems.minimumIn(name, month), [name, month], linkOf, true),
-        fact: true,
+        fact,
       }
     case 'over-cap':
       return {

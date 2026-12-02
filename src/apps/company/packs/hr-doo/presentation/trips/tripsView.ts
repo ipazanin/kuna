@@ -90,20 +90,23 @@ export function tripRows(files: readonly TripFile[], year: number, employees: re
   return files
     .filter((file) => yearOf(file.trip.issued) === year)
     .sort((first, second) => first.trip.issued.localeCompare(second.trip.issued))
-    .map((file) => {
-      const settlement = settlementOf(file, rates)
-      return {
-        key: file.trip.id,
-        number: file.trip.number,
-        traveller: travellerName(file.trip.traveller, employees),
-        destination: destinationText(file.trip),
-        dates: tripDates(file.trip),
-        status: tripStatus(file.trip, settlement),
-        payout: settlement.kind === 'worked' ? absMoney(settlement.payout) : null,
-        paysBack: settlement.kind === 'worked' && settlement.payout < 0,
-        to: tripLink(file.trip.id),
-      }
-    })
+    .map((file) => tripRowOf(file, employees, rates))
+}
+
+/** One travel order as a list shows it, opening its page. */
+export function tripRowOf(file: TripFile, employees: readonly Employee[], rates: RateBook): TripRow {
+  const settlement = settlementOf(file, rates)
+  return {
+    key: file.trip.id,
+    number: file.trip.number,
+    traveller: travellerName(file.trip.traveller, employees),
+    destination: destinationText(file.trip),
+    dates: tripDates(file.trip),
+    status: tripStatus(file.trip, settlement),
+    payout: settlement.kind === 'worked' ? absMoney(settlement.payout) : null,
+    paysBack: settlement.kind === 'worked' && settlement.payout < 0,
+    to: tripLink(file.trip.id),
+  }
 }
 
 /** What a warning says. */

@@ -25,6 +25,8 @@ import { packWaitingJobs } from './presentation/packWaitingJobs'
 import { TRIPS_ROUTE, tripLink } from './presentation/trips/tripLinks'
 import { COMPANY_ADVANCE_EDIT_ROUTE, COMPANY_ADVANCE_NEW_ROUTE, COMPANY_ADVANCE_ROUTE, COMPANY_LOAN_ROUTE, OWNER_ROUTE } from './presentation/ownerLinks'
 import { words as tripWords } from './presentation/trips/words'
+import { COMPANY_EMPLOYEE_EDIT_ROUTE, COMPANY_EMPLOYEE_NEW_ROUTE, COMPANY_EMPLOYEE_ROUTE, SALARIES_ROUTE } from './presentation/salaries/employeeLinks'
+import { words as salaryWords } from './presentation/salaries/words'
 import { tripLinksOfRow } from './domain/trips/tripBankRows'
 import { categoriesToSort, missingCategoriesToSort } from './preset/presentation/categoriesToSort'
 import { categoryClassHelp } from './preset/presentation/categoryClassHelp'
@@ -46,7 +48,7 @@ export const hrDooPack: PackContribution = {
   screens: [
     { path: OWNER_ROUTE, title: packWords.screens.owner, icon: 'i-lucide-user-round', component: () => import('./presentation/OwnerScreen.vue') },
     { path: '/company/year', title: packWords.screens.year, icon: 'i-lucide-calendar-check', component: () => import('./presentation/year/YearScreen.vue') },
-    { path: '/company/salaries', title: packWords.screens.salaries, icon: 'i-lucide-users', component: () => import('./presentation/salaries/SalariesScreen.vue') },
+    { path: SALARIES_ROUTE, title: packWords.screens.salaries, icon: 'i-lucide-users', component: () => import('./presentation/salaries/SalariesScreen.vue') },
     { path: TRIPS_ROUTE, title: packWords.screens.trips, icon: 'i-lucide-plane', component: () => import('./presentation/trips/TripsScreen.vue') },
   ],
   pages: [
@@ -80,6 +82,29 @@ export const hrDooPack: PackContribution = {
       title: packWords.loanPage.loan,
       icon: 'i-lucide-hand-coins',
       component: () => import('./presentation/LoanScreen.vue'),
+    },
+    {
+      path: COMPANY_EMPLOYEE_ROUTE,
+      needsRecord: true,
+      under: SALARIES_ROUTE,
+      title: salaryWords.employeePage.employee,
+      icon: 'i-lucide-user',
+      component: () => import('./presentation/salaries/EmployeeScreen.vue'),
+    },
+    {
+      path: COMPANY_EMPLOYEE_NEW_ROUTE,
+      under: SALARIES_ROUTE,
+      title: salaryWords.employeeForm.addTitle,
+      icon: 'i-lucide-user-plus',
+      component: () => import('./presentation/salaries/EmployeeEditScreen.vue'),
+    },
+    {
+      path: COMPANY_EMPLOYEE_EDIT_ROUTE,
+      needsRecord: true,
+      under: SALARIES_ROUTE,
+      title: salaryWords.employeeForm.editTitle,
+      icon: 'i-lucide-user-pen',
+      component: () => import('./presentation/salaries/EmployeeEditScreen.vue'),
     },
   ],
   waitingJobs: (workbook, asOf, rates) => packWaitingJobs(hrDooWorkbook(workbook), asOf, rates),

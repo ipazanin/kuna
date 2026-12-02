@@ -127,7 +127,7 @@
  * of an xlsx file it writes from the fake workbook with two problems added.
  *
  * At 360 and 1440 px, in both themes and both modes, it then adds, edits, deletes and undoes a
- * category, with its colour, a label and a role, an asset, an employee on Salaries and an
+ * category, with its colour, a label and a role, an asset, an employee on their add, details and edit pages and an
  * invoice, opens an owner advance's page, changes and deletes it on its edit page and undoes the delete, opens a loan
  * to the owner's page, and screenshots the editors and the invoice's and the advance's pages on the way. On Sorting, Categories it searches, filters to a bucket, sorts
  * by a press and the keyboard, and edits, saves and undoes a row while filtered and sorted. On Settings, General it saves the statements folder the
@@ -175,8 +175,8 @@
  * problem and opens its steps, a popover at 1440 and a bottom sheet at 360, whose link opens Import,
  * which says why. A slow search of the mail shows the control while its step runs and once it
  * is ready. On Salaries with five employees the one problem opens its build-up and its bank rows,
- * the People tab opens one employee's month and a month of the Over time table opens on the Month
- * tab.
+ * a person on the People tab opens their page, whose newest payday opens their month, and a month of the Over time table
+ * opens on the Month tab.
  * The mail step is off until the Mail card on Settings, General saves a sender with the subject it
  * asks for, and the next sync reads the bank's mail. With the fake mailbox it reads the sample
  * statement and files it on the ledger in the same step, the Mail card lists what it read and passed

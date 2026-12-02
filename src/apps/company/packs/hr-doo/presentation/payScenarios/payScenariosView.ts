@@ -15,6 +15,7 @@ import { HUNDRED } from '../../domain/scenarios/marginalEuro'
 import type { ScenarioNote, ScenarioOutcome, ScenarioWarning } from '../../domain/scenarios/scenarioOutcome'
 import { scenarioName } from '../../domain/scenarios/startingScenarios'
 import type { ComparedCell, ComparedColumn, ComparedLine } from '../../../../../../shared/ui/ScenarioComparison.vue'
+import { EMPLOYEES_LINK } from '../salaries/employeeLinks'
 import { figureDetail } from '../tracedFigureView'
 import type { AskableDetail } from '../tracedFigureView'
 import { words } from './words'
@@ -28,7 +29,6 @@ export type PayState =
 
 export function payState(workbook: HrDooWorkbook, year: number, asOf: CivilDate): PayState {
   const need = payScenariosNeed(workbook)
-  const employees = { path: '/company/salaries', hash: '#employee-rows' }
   if (need === 'registration-day') {
     return {
       state: 'needs',
@@ -38,10 +38,10 @@ export function payState(workbook: HrDooWorkbook, year: number, asOf: CivilDate)
     }
   }
   if (need === 'director') {
-    return { state: 'needs', need: words.needs.director, why: words.needs.directorWhy, action: { label: words.needs.addOnSalaries, to: employees } }
+    return { state: 'needs', need: words.needs.director, why: words.needs.directorWhy, action: { label: words.needs.addOnSalaries, to: EMPLOYEES_LINK } }
   }
   if (need === 'director-city') {
-    return { state: 'needs', need: words.needs.city, why: words.needs.cityWhy, action: { label: words.needs.setOnSalaries, to: employees } }
+    return { state: 'needs', need: words.needs.city, why: words.needs.cityWhy, action: { label: words.needs.setOnSalaries, to: EMPLOYEES_LINK } }
   }
   try {
     return { state: 'ready', figures: payScenarios(workbook, year, asOf), staffPay: paysBesidesOwner(workbook) }

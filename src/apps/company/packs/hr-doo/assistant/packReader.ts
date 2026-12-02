@@ -24,6 +24,7 @@ import { hrDooWorkbook } from '../domain/hrDooPart'
 import type { HrDooWorkbook } from '../domain/hrDooPart'
 import type { OwnerAdvanceEntry } from '../domain/ownerAdvancesReading'
 import { COMPANY_ADVANCE_ROUTE } from '../presentation/ownerLinks'
+import { COMPANY_EMPLOYEE_ROUTE } from '../presentation/salaries/employeeLinks'
 import type { ScenarioRow } from '../domain/scenarios/scenariosReading'
 import { taxByType } from '../domain/taxByType'
 import { isOwnerPayCost } from '../domain/packRoles'
@@ -455,7 +456,15 @@ export function hrDooReader(reading: CompanyReading): PackReader {
         currencyOf: currency,
       }),
       readableKind({ kind: GRANT_RECORDS, about: words.reads.grant, fields: GRANT_FIELDS, dated: 'received', rows: () => recordsOf(GRANT_RECORDS).map(grantOf), currencyOf: currency }),
-      readableKind({ kind: EMPLOYEE_RECORDS, about: words.reads.employee, fields: EMPLOYEE_FIELDS, dated: null, rows: () => recordsOf(EMPLOYEE_RECORDS).map(employeeOf), currencyOf: currency }),
+      readableKind({
+        kind: EMPLOYEE_RECORDS,
+        about: words.reads.employee,
+        fields: EMPLOYEE_FIELDS,
+        dated: null,
+        rows: () => recordsOf(EMPLOYEE_RECORDS).map(employeeOf),
+        currencyOf: currency,
+        page: COMPANY_EMPLOYEE_ROUTE,
+      }),
       ...tripKinds(reading, currency),
     ],
     settingKeys: new Set(COMPANY_FACT_SETTINGS.definitions.map(({ key }) => key)),
