@@ -557,11 +557,23 @@ export async function mailAccessFlow(page, { press, shoot, inspect }) {
 }
 
 /**
- * Books kept in this browser whose bank still mails statements: the top bar shows their Export beside Sync, whose first tap finds
- * no Gmail access, and Allow access asks Google for Gmail read alone. The sync then files the statement while the books step reads
+ * Reopens the page as a device that never asked Google. The touch check runs every flow in one page, and a grant an earlier flow
+ * left would have books kept in this browser fetch a token silently on open.
+ */
+async function reopenNeverAskedGoogle(page) {
+  await page.evaluate(() => {
+    for (const key of ['kuna.google-granted', 'kuna.google-needed', 'kuna.google-silent-refused']) localStorage.removeItem(key)
+  })
+  await page.reload({ waitUntil: 'networkidle0' })
+}
+
+/**
+ * Books kept in this browser whose bank still mails statements, on a device that never asked Google: the top bar shows their Export
+ * beside Sync, whose first tap finds no Gmail access, and Allow access asks Google for Gmail read alone. The sync then files the statement while the books step reads
  * nothing and no Drive step runs, its Undo takes it out, Kuna settings shows the Sync and Mail cards, and Import lists what it filed.
  */
 export async function browserMailFlow(page, { press, shoot, inspect }) {
+  await reopenNeverAskedGoogle(page)
   await page.waitForSelector('[data-testid="local-status"]', { visible: true, timeout: 10_000 }).catch(() => {
     throw new Error('books kept in this browser show no Export')
   })
@@ -1303,7 +1315,7 @@ export function moveOntoDriveFlowIn(language) {
 export const moveOntoDriveFlow = moveOntoDriveFlowIn('en')
 
 /**
- * Settings, Books file: the books kept in this browser move to a new file on the fake Drive through
+ * Settings, Books file on a device that never asked Google: the books kept in this browser move to a new file on the fake Drive through
  * onboarding's access and folder steps. The access step asks for the books file alone, since the books
  * name no bank's mail, the folder confirm names the app's subfolder of the Kuna folder, and the sync control
  * shows no Allow access once they are there.
@@ -1312,6 +1324,7 @@ export function moveFromBrowserFlowIn(language) {
   const words = SCREEN_WORDS[language]
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
+    await reopenNeverAskedGoogle(page)
     await pageSays(page, words.writes.localFile.kept, true)
     await pressSelector(page, press, '[data-testid="keep-on-drive"]')
     await onboardingAt(page, 'access')
