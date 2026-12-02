@@ -6,7 +6,8 @@ import { newInvoiceDates } from '../src/apps/company/invoicing/domain/invoiceDat
 import { accountChangeRefusals } from '../src/apps/company/accounts/domain/accountGuards'
 import { categoryChangeRefusals, categoryRoleRefusals, knownRoles } from '../src/apps/company/categories/domain/categoryGuards'
 import { clientChangeRefusals } from '../src/apps/company/invoicing/domain/clientGuards'
-import { en as clientWriteWords } from '../src/apps/company/invoicing/application/words'
+import type { ClientChecks } from '../src/apps/company/invoicing/domain/clientGuards'
+import { en as clientWriteWords, hr as clientWriteHr } from '../src/apps/company/invoicing/application/words'
 import { en as categoryWriteWords } from '../src/apps/company/categories/application/words'
 import { en as accountWriteWords } from '../src/apps/company/accounts/application/words'
 import { en as bookEn } from '../src/apps/company/workbook/domain/words'
@@ -180,7 +181,7 @@ describe('the accounts tab', () => {
 })
 
 describe('the clients tab', () => {
-  const checks = { named: new Map([['acme', ['2 invoices']]]), accountIbans: new Map([['XX23FAKE0000000097', 'main']]) }
+  const checks: ClientChecks = { named: new Map([['acme', [{ kind: 'invoices', count: 2 }]]]), accountIbans: new Map([['XX23FAKE0000000097', 'main']]) }
   const acme = { slug: 'acme', ibans: [VALID_IBAN], lines: '' }
 
   it('takes a second IBAN on the client’s row, and checks only the IBANs a change adds', () => {
@@ -237,6 +238,15 @@ describe('the clients tab', () => {
 
   it('keeps a client with invoices', () => {
     expect(clientReasons([{ before: acme, after: null }], [], checks)).toEqual(['"acme" cannot be deleted, since it is used by 2 invoices.'])
+  })
+
+  it('says each use of a client in the language of the refusal', () => {
+    const named: ClientChecks['named'] = new Map([['acme', [{ kind: 'invoices', count: 1 }, { kind: 'billing-plan-rows', count: 3 }, { kind: 'billing-client' }]]])
+    const [refusal] = clientChangeRefusals([{ before: acme, after: null }], [], { ...checks, named })
+
+    expect(clientWriteWords.clientRefusal(refusal!)).toEqual('"acme" cannot be deleted, since it is used by 1 invoice, 3 billing plan rows and the billing_client setting.')
+    expect(clientWriteHr.clientRefusal(refusal!)).toContain('(1 račun, 3 ')
+    expect(clientWriteHr.clientRefusal(refusal!)).toContain(' postavka billing_client).')
   })
 })
 

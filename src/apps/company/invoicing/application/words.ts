@@ -3,9 +3,11 @@ import type { Money } from '../../../../shared/money/money'
 import { capitalised } from '../../../../shared/text/capitalised'
 import { language } from '../../../../shared/text/language'
 import { listInWords } from '../../../../shared/text/listInWords'
+import { plural } from '../../../../shared/text/translation'
 import type { EnglishForms, Translation } from '../../../../shared/text/translation'
+import type { SlugRefusal } from '../../workbook/domain/slug'
 import { en as bookEn, hr as bookHr } from '../../workbook/domain/words'
-import type { ClientRefusal } from '../domain/clientGuards'
+import type { ClientRefusal, ClientUse } from '../domain/clientGuards'
 import type { LineProblem, RegisterLinesProblem } from '../domain/invoiceLine'
 import type { TemplateProblem } from '../domain/invoiceTemplate'
 import type { PatternProblem } from '../domain/templateTokens'
@@ -86,7 +88,7 @@ export const en = {
   clientRefusal: (refusal: ClientRefusal): string => {
     switch (refusal.kind) {
       case 'name':
-        return bookEn.slugRefusal(refusal.refusal)
+        return bookEn.slugRefusal(clientNameRefusalIn(refusal.refusal, en))
       case 'not-an-iban':
         return bookEn.notAnIban(refusal.iban)
       case 'on-another-client':
@@ -171,7 +173,7 @@ export const hr: Translation<typeof en> = {
   clientRefusal: (refusal) => {
     switch (refusal.kind) {
       case 'name':
-        return bookHr.slugRefusal(refusal.refusal)
+        return bookHr.slugRefusal(clientNameRefusalIn(refusal.refusal, hr))
       case 'not-an-iban':
         return bookHr.notAnIban(refusal.iban)
       case 'on-another-client':
@@ -190,6 +192,23 @@ export const hr: Translation<typeof en> = {
 }
 
 export const words = language === 'hr' ? hr : en
+
+/** What names a client, such as "2 invoices", in the language of the words given. */
+function clientUseIn(use: ClientUse, said: typeof en): string {
+  switch (use.kind) {
+    case 'invoices':
+      return plural(said.uses.invoices(use.count), use.count)
+    case 'billing-plan-rows':
+      return plural(said.uses.billingPlanRows(use.count), use.count)
+    case 'billing-client':
+      return said.uses.billingClient
+  }
+}
+
+/** A client name refusal with each use said in the language of the words given. */
+function clientNameRefusalIn(refusal: SlugRefusal<ClientUse>, said: typeof en): SlugRefusal {
+  return refusal.kind === 'in-use' ? { ...refusal, uses: refusal.uses.map((use) => clientUseIn(use, said)) } : refusal
+}
 
 /** Each problem of a client's invoice lines as a phrase that names its line, in the language of the words given. */
 export function templateProblemsInWords(problems: readonly TemplateProblem[], said: typeof en): string[] {

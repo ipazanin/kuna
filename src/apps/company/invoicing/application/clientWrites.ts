@@ -1,5 +1,5 @@
 import { ACCOUNT_RECORDS, BILLING_RECORDS, CLIENT_RECORDS, INVOICE_RECORDS, SETTING_RECORDS } from '../../workbook/domain/coreKinds'
-import { counted, countedBy, usesOf } from '../../workbook/domain/slug'
+import { countsBy, usesOf } from '../../workbook/domain/slug'
 import type { SlugUses } from '../../workbook/domain/slug'
 import { readAccounts } from '../../workbook/domain/accountsReading'
 import { readClients } from '../../workbook/domain/clientsReading'
@@ -12,18 +12,19 @@ import { storedFieldsOf } from '../../../../shared/storage/domain/recordsRead'
 import { pickedEdits, pickedUntouched } from '../../../../shared/storage/domain/writeRules'
 import type { FreshRecords, WriteRules } from '../../../../shared/storage/domain/writeRules'
 import { clientChangeRefusals } from '../domain/clientGuards'
-import type { ClientCells, ClientChecks } from '../domain/clientGuards'
-import { words } from './words'
+import type { ClientCells, ClientChecks, ClientUse } from '../domain/clientGuards'
 import type { CompanyBookProblem } from '../../workbook/domain/companyBookProblem'
 import type { CompanyWriteRefusal } from '../../workbook/domain/companyWriteRefusal'
 
 /** What names each client outside its tab: invoices, billing plan rows and the billing_client setting. */
-function clientUses(records: RecordsOfKind): SlugUses {
+function clientUses(records: RecordsOfKind): SlugUses<ClientUse> {
   const billingClient = storedFieldsOf(records(SETTING_RECORDS)).find((fields) => slugOf(fields.key) === 'billing_client')
-  return usesOf([
-    countedBy(storedFieldsOf(records(INVOICE_RECORDS)), (fields) => [slugOf(fields.client)], counted(words.uses.invoices)),
-    countedBy(storedFieldsOf(records(BILLING_RECORDS)), (fields) => [slugOf(fields.client)], counted(words.uses.billingPlanRows)),
-    new Map(billingClient === undefined || slugOf(billingClient.value) === '' ? [] : [[slugOf(billingClient.value), words.uses.billingClient]]),
+  const countedClients = (kind: 'invoices' | 'billing-plan-rows', rows: readonly StoredFields[]) =>
+    new Map([...countsBy(rows, (fields) => [slugOf(fields.client)])].map(([slug, count]): [string, ClientUse] => [slug, { kind, count }]))
+  return usesOf<ClientUse>([
+    countedClients('invoices', storedFieldsOf(records(INVOICE_RECORDS))),
+    countedClients('billing-plan-rows', storedFieldsOf(records(BILLING_RECORDS))),
+    new Map(billingClient === undefined || slugOf(billingClient.value) === '' ? [] : [[slugOf(billingClient.value), { kind: 'billing-client' }]]),
   ])
 }
 

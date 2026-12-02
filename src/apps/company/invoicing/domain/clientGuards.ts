@@ -18,9 +18,12 @@ export interface ClientEdit {
   readonly after: ClientCells | null
 }
 
+/** What names a client outside its tab: how many invoices or billing plan rows, or the billing_client setting. */
+export type ClientUse = { readonly kind: 'invoices'; readonly count: number } | { readonly kind: 'billing-plan-rows'; readonly count: number } | { readonly kind: 'billing-client' }
+
 /** Why a change to a client is refused, with the field it is about, so a dialog can show it under that field. */
 export type ClientRefusal =
-  | { readonly field: 'client'; readonly kind: 'name'; readonly refusal: SlugRefusal }
+  | { readonly field: 'client'; readonly kind: 'name'; readonly refusal: SlugRefusal<ClientUse> }
   | { readonly field: 'iban'; readonly kind: 'not-an-iban'; readonly iban: string }
   | { readonly field: 'iban'; readonly kind: 'on-another-client'; readonly iban: string; readonly client: string }
   | { readonly field: 'iban'; readonly kind: 'own-account'; readonly iban: string; readonly account: string }
@@ -28,7 +31,7 @@ export type ClientRefusal =
 
 export interface ClientChecks {
   /** What names each client outside its tab: invoices, plan rows and the billing_client setting. */
-  readonly named: SlugUses
+  readonly named: SlugUses<ClientUse>
   /** Each IBAN on the accounts tab, with the account it is. */
   readonly accountIbans: ReadonlyMap<string, string>
 }
