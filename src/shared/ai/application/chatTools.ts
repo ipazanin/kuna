@@ -21,6 +21,11 @@ import type { ModelTool, ToolCall } from './modelPort'
 /** A link under an answer: a screen of Kuna, or the page where a person writes down what Kuna cannot do. */
 export type ChatChip = { readonly kind: 'screen'; readonly to: string; readonly label: string } | { readonly kind: 'issues' }
 
+/** The fewest and most choices one answer offers, and the longest a choice's name may be, so each fits a button a thumb reads at a glance. */
+const FEWEST_CHOICES = 2
+const MOST_CHOICES = 5
+const LONGEST_CHOICE = 60
+
 const APP: StrictSchema = { type: 'string', description: 'The id of the app, as the instructions list it, such as "spending".' }
 const TEXT_OR_NULL = (description: string): StrictSchema => ({ type: ['string', 'null'], description })
 
@@ -239,6 +244,25 @@ export const CHAT_TOOLS: readonly ModelTool[] = [
     },
   },
   {
+    name: 'offer_choices',
+    title: 'Offer choices as buttons',
+    readOnly: true,
+    strict: false,
+    description: `Puts a button under your answer for each way your answer lists, and a tap sends that way's name back word for word as the person's next message. It writes nothing. ${FEWEST_CHOICES} to ${MOST_CHOICES} choices, each at most ${LONGEST_CHOICE} characters on one line.`,
+    input: {
+      type: 'object',
+      properties: {
+        choices: {
+          type: 'array',
+          items: { type: 'string', description: 'The short bold name of one way, exactly as your answer writes it.' },
+          description: 'The ways, in the order your answer lists them.',
+        },
+      },
+      required: ['choices'],
+      additionalProperties: false,
+    },
+  },
+  {
     name: 'read_build_up',
     title: 'Read how a figure is built',
     readOnly: true,
@@ -258,6 +282,8 @@ export interface ChatTools {
   readonly readsPdf: boolean
   readonly showChip: (chip: ChatChip) => void
   readonly showProposal: (app: string, proposal: CheckedProposal, next: boolean) => void
+  /** Shows the choices as buttons under the answer, in place of any this answer offered before. */
+  readonly showChoices: (choices: readonly string[]) => void
 }
 
 interface ShowInput {
@@ -296,11 +322,24 @@ export async function runChatTool(tools: ChatTools, call: ToolCall): Promise<Cha
       return readAttachment(call.args as AttachmentRead, tools.attachments, tools.readsPdf, tools.reads)
     case 'read_build_up':
       return readBuildUp((call.args as { readonly ref: string }).ref, tools.reads)
+    case 'offer_choices':
+      return offerChoices(tools, (call.args as { readonly choices: readonly string[] }).choices)
     default: {
       const { app, report, period } = call.args as { readonly app: string; readonly report: string; readonly period: string | null }
       return readFigures(app, report, period, tools.reads)
     }
   }
+}
+
+/** Shows choices a button can hold, or refuses them all in a sentence that repeats none of them. */
+function offerChoices({ showChoices }: ChatTools, choices: readonly string[]): ChatToolAnswer {
+  if (choices.length < FEWEST_CHOICES || choices.length > MOST_CHOICES) return refusal(`Offer ${FEWEST_CHOICES} to ${MOST_CHOICES} choices.`)
+  if (choices.some((choice) => choice.trim() === '' || choice.length > LONGEST_CHOICE || /[\r\n]/.test(choice))) {
+    return refusal(`Give each choice a short name of at most ${LONGEST_CHOICE} characters on one line.`)
+  }
+  if (new Set(choices.map((choice) => choice.trim().toLowerCase())).size < choices.length) return refusal('Give each choice a name of its own.')
+  showChoices(choices.map((choice) => choice.trim()))
+  return { text: 'The choices show as buttons under your answer. Ask which in one short question and stop. The pick comes back as the next message.', isError: false }
 }
 
 /** A page of the catalogue, or of the law an app rests on, which loads from its file and gives a section's ref to cite. */

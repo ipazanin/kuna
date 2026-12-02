@@ -38,9 +38,9 @@ const {
   chatSpent,
   chatStatus,
   clearChat,
-  goOn,
   sendChatFrom,
   sendChatMessage,
+  sendOffer,
   sendTask,
   settleProposal,
   shownOnScreen,
@@ -593,22 +593,64 @@ describe('the chat going on with a job of several cards', () => {
     expect(chatLines.at(-1)!.proposals[0]!.goesOn).toBe(true)
   })
 
-  it('marks an answer that ended on the limit of lookups, and Go on sends the next step and takes the mark away', async () => {
+  it('offers Go on under an answer that ended on the limit of lookups, and Go on sends the next step and takes the offer away', async () => {
     port.current = scripted([...Array.from({ length: 21 }, (_, at) => lookup('kuna_docs', { path: 'spending' }, `docs-${at}`)), answer('Found some. Say go on for the rest.'), answer('The rest.')])
     await sendChatMessage('Look everything up', SETTING_UP, async () => WITH_TIDY)
-    expect(chatLines.at(-1)!.endedOnLimit).toBe(true)
+    expect(chatLines.at(-1)!.offers).toEqual([{ kind: 'goOn' }])
 
-    goOn()
+    sendOffer({ kind: 'goOn' })
     await vi.waitFor(() => expect(chatStatus.value).toBe('ready'))
 
     expect(wentOn).toEqual([words.chat.goOn])
-    expect(chatLines.map((line) => line.endedOnLimit)).toEqual([false, false, false, false])
+    expect(chatLines.at(-2)!).toMatchObject({ role: 'user', text: words.chat.goOn, byKuna: true })
+    expect(chatLines.map((line) => line.offers)).toEqual([[], [], [], []])
   })
 
-  it('leaves no mark on an answer that did not use the lookups up', async () => {
+  it('offers nothing under an answer that neither used the lookups up nor offered choices', async () => {
     port.current = scripted([answer('Plain.')])
     await sendChatMessage('Hello', SETTING_UP, async () => WITH_TIDY)
-    expect(chatLines.at(-1)!.endedOnLimit).toBe(false)
+    expect(chatLines.at(-1)!.offers).toEqual([])
+  })
+
+  it("offers the choices an answer gave, and a pick goes as the person's own message, word for word", async () => {
+    port.current = scripted([lookup('offer_choices', { choices: ['Just this payment', 'Every payment to Person 1'] }), answer('Which one?'), answer('Fine.')])
+    await sendChatMessage('Sort this payment out', SETTING_UP, async () => WITH_TIDY)
+    expect(chatLines.at(-1)!.offers).toEqual([
+      { kind: 'choice', name: 'Just this payment' },
+      { kind: 'choice', name: 'Every payment to Person 1' },
+    ])
+
+    sendOffer({ kind: 'choice', name: 'Every payment to Person 1' })
+    await vi.waitFor(() => expect(chatStatus.value).toBe('ready'))
+
+    expect(wentOn).toEqual(['Every payment to Person 1'])
+    expect(chatLines.at(-2)!).toMatchObject({ role: 'user', text: 'Every payment to Person 1', byKuna: false })
+    expect(chatLines.map((line) => line.offers)).toEqual([[], [], [], []])
+  })
+
+  it('sends no pick that names a choice the answer did not offer, nor one taken away by the next message', async () => {
+    port.current = scripted([lookup('offer_choices', { choices: ['Just this payment', 'Every payment to them'] }), answer('Which one?'), answer('Something else.')])
+    await sendChatMessage('Sort this payment out', SETTING_UP, async () => WITH_TIDY)
+
+    sendOffer({ kind: 'choice', name: 'Delete every payment' })
+    sendOffer({ kind: 'choice', name: 'just this payment' })
+    sendOffer({ kind: 'goOn' })
+    expect(wentOn).toEqual([])
+
+    await sendChatMessage('Neither, thanks', SETTING_UP, async () => WITH_TIDY)
+    sendOffer({ kind: 'choice', name: 'Just this payment' })
+
+    expect(wentOn).toEqual([])
+  })
+
+  it('offers Go on alone when an answer that offered choices ran out of lookups', async () => {
+    port.current = scripted([
+      lookup('offer_choices', { choices: ['Just this payment', 'Every payment to them'] }, 'choices'),
+      ...Array.from({ length: 20 }, (_, at) => lookup('kuna_docs', { path: 'spending' }, `docs-${at}`)),
+      answer('Found some.'),
+    ])
+    await sendChatMessage('Sort this payment out', SETTING_UP, async () => WITH_TIDY)
+    expect(chatLines.at(-1)!.offers).toEqual([{ kind: 'goOn' }])
   })
 
   it('leaves the files on the prompt when it goes on by itself, as the person never sent them', async () => {

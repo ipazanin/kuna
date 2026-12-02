@@ -204,6 +204,8 @@ const FLOWS: readonly Flow[] = [
   { name: 'assets valuation', said: ['Valuation of the flat'], proposes: ['add-valuation'] },
   { name: 'kuna theme', said: ['Use the dark look'], proposes: ['set-theme'] },
   { name: 'feature request', said: ['How do I ask for a feature?'], proposes: [] },
+  { name: 'choices offered', said: ['Ask me which way'], proposes: [] },
+  { name: 'a choice picked', said: ['Ask me which way', 'Every payment to them'], proposes: [] },
   { name: 'attached sheet', said: ['Read the file'], context: '<context>Attached: a1 (sheet, 3 rows).</context>', proposes: [] },
 ]
 

@@ -39,6 +39,9 @@ import { anonymisingNow, costWords, providerInUse, resultLine } from './aiProvid
 import { words } from './words'
 import { plural } from '../../text/translation'
 
+/** A reply a button under an answer sends for the person: Go on once the answer ended on the limit of lookups, or a choice the answer offered. */
+export type ReplyOffer = { readonly kind: 'goOn' } | { readonly kind: 'choice'; readonly name: string }
+
 export interface ChatLine {
   readonly id: string
   readonly role: 'user' | 'assistant'
@@ -66,8 +69,8 @@ export interface ChatLine {
   byKuna: boolean
   /** What the answer searched the web for and the pages it cites. */
   web: WebFound
-  /** The answer ended on the limit of lookups, so it offers Go on until the person sends another message. It is not kept with the chat. */
-  endedOnLimit: boolean
+  /** The replies the answer offers as buttons until the person sends another message. They are not kept with the chat. */
+  offers: ReplyOffer[]
 }
 
 /**
@@ -184,7 +187,7 @@ function added(role: ChatLine['role'], text: string, note = false, at = Date.now
     stopped: false,
     byKuna: false,
     web: FOUND_NOTHING,
-    endedOnLimit: false,
+    offers: [],
   })
   return lines[lines.length - 1]!
 }
@@ -423,7 +426,7 @@ function sendWaitingTask(): void {
 }
 
 /** Sends Go on once nothing is under way, unless no panel is open to send it. */
-export function goOn(): void {
+function goOn(): void {
   if (sendFromPanel === null) return
   if (status.value !== 'ready') {
     goOnWaiting = true
@@ -431,6 +434,17 @@ export function goOn(): void {
   }
   goOnWaiting = false
   sendFromPanel(words.chat.goOn, 'goOn')
+}
+
+/**
+ * Sends the reply a button offers, while an answer still offers that very reply, so a pick names a choice the answer gave. A choice
+ * goes as the person's own message, word for word as the model wrote it, aliases and all.
+ */
+export function sendOffer(offer: ReplyOffer): void {
+  const offered = lines.some((line) => line.offers.some((held) => (held.kind === 'goOn' ? offer.kind === 'goOn' : offer.kind === 'choice' && held.name === offer.name)))
+  if (!offered) return
+  if (offer.kind === 'goOn') goOn()
+  else if (status.value === 'ready') sendFromPanel?.(offer.name, 'person')
 }
 
 /**
@@ -542,7 +556,7 @@ export async function sendChatMessage(message: string, where: ChatWhere, knowled
   }
   // Switching web search starts a new chain, as a request without the search tool may be refused for the searches in its history.
   if (preset !== null) startChainOn(`${preset.id}/${modelOf(preset.id).id}${webSearchOn(preset.id) ? '/web' : ''}`)
-  for (const earlier of lines) earlier.endedOnLimit = false
+  for (const earlier of lines) earlier.offers = []
   const question = added('user', message)
   question.byKuna = origin !== 'person'
   question.attachments = origin === 'goOn' ? [] : sentFiles().map((attachment) => attachment.name)
@@ -550,6 +564,7 @@ export async function sendChatMessage(message: string, where: ChatWhere, knowled
   // Links and cards land under the answer once the answer is whole, so text arriving above them never moves them from under a tap.
   const heldChips: ChatChip[] = []
   const heldProposals: ChatProposal[] = []
+  let heldChoices: readonly string[] = []
   current?.abort()
   const controller = new AbortController()
   current = controller
@@ -593,6 +608,9 @@ export async function sendChatMessage(message: string, where: ChatWhere, knowled
         line.sent.push(sent)
         if (sent.read.kind === 'document' || sent.read.kind === 'cells') readThisTurn.add(sent.read.name)
       },
+      showChoices: (choices) => {
+        if (current === controller) heldChoices = choices
+      },
       showProposal: (app, proposal, next) => {
         if (current !== controller) return
         nextId += 1
@@ -616,7 +634,7 @@ export async function sendChatMessage(message: string, where: ChatWhere, knowled
     if (end.kind === 'answer') {
       line.text = end.text
       line.web = end.web
-      line.endedOnLimit = end.ranOutOfRounds
+      line.offers = end.ranOutOfRounds ? [{ kind: 'goOn' }] : heldChoices.map((name) => ({ kind: 'choice', name }))
       line.strayFigure = refs.holdsStrayFigure(end.text)
       history = end.turns
       lastContext = contextNow

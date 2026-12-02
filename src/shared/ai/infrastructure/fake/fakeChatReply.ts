@@ -15,6 +15,10 @@ const ANSWERS = {
     readFile: 'I read the first rows of the file.',
     noFile: 'Attach a file with the paperclip first.',
     foundSoFar: 'I read the pages I could in one go and there are more to read. Say go on and I will carry on.',
+    choices: ['Just this payment', 'Every payment to them'],
+    whichWay:
+      'I can do this two ways.\n\n- **Just this payment**: only this row gets the category.\n- **Every payment to them**: a rule gives it to each of their payments, past and coming.\n\nWhich one?',
+    picked: 'Fine, I will go that way.',
   },
   hr: {
     cannot: 'Kuna ne prati kriptovalute.',
@@ -23,6 +27,10 @@ const ANSWERS = {
     readFile: 'Pročitao sam prve retke datoteke.',
     noFile: 'Najprije priložite datoteku spajalicom.',
     foundSoFar: 'Pročitao sam stranice koje sam mogao odjednom, a ima ih još za pročitati. Recite nastavi i idem dalje.',
+    choices: ['Samo ovo plaćanje', 'Sva plaćanja njima'],
+    whichWay:
+      'To mogu na dva načina.\n\n- **Samo ovo plaćanje**: kategoriju dobiva samo ovaj redak.\n- **Sva plaćanja njima**: jedno je pravilo daje svim njihovim plaćanjima, prošlima i budućima.\n\nKoji odabirete?',
+    picked: 'U redu, idem tim putem.',
   },
 }
 
@@ -120,7 +128,7 @@ function readFileReply(request: ModelRequest, tokens: ModelTokens, lookups: numb
 
 /**
  * The fake build's chat, which walks the tools as a real model would. Each app's fake seed answers what is about the app,
- * one about something Kuna lacks says so and stops, one asking how to request a feature links the issues page, and anything
+ * one asking which way offers its ways as buttons, one about something Kuna lacks says so and stops, one asking how to request a feature links the issues page, and anything
  * else gets a line.
  */
 export function fakeChatReply(request: ModelRequest, tokens: ModelTokens, invents: boolean): ModelReply {
@@ -134,6 +142,10 @@ export function fakeChatReply(request: ModelRequest, tokens: ModelTokens, invent
   if (/^look everything up|^potraži sve/i.test(typed)) {
     return answersSince(request).some((answer) => answer.isError) ? answered(request, says.foundSoFar, tokens) : lookup(lookups, 'kuna_docs', { path: 'spending' }, tokens)
   }
+  if (/^ask me which way|^pitaj me koji način/i.test(typed)) {
+    return lookups === 0 ? lookup(lookups, 'offer_choices', { choices: says.choices }, tokens) : answered(request, says.whichWay, tokens)
+  }
+  if (says.choices.includes(typed)) return answered(request, says.picked, tokens)
   if (/crypto|kripto/i.test(typed)) return answered(request, says.cannot, tokens)
   if (/feature|značajk/i.test(typed)) {
     if (lookups === 0) return lookup(lookups, 'show_screen', { route: 'issues', params: [] }, tokens)

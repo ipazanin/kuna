@@ -217,12 +217,15 @@ describe('the catalogue', () => {
     expect(catalogue.system).toContain('one question at a time, at most three before the first card')
   })
 
-  it('tells the model to propose a clear request at once, and to ask with the ways explained before any card when a request is unclear or has several', () => {
+  it('tells the model to propose a clear request at once, and to ask with the ways explained and offered as buttons before any card when a request is unclear or has several', () => {
     const proposing = catalogue.system.split('# Proposing changes\n')[1]!.split('\n# ')[0]!
     expect(proposing).toContain('- Propose at once when the message says what to change and Kuna has one way to do it.')
     expect(proposing).toContain('Ask before any card when it is unclear what the person means, or when Kuna has more than one way that ends differently')
     expect(proposing).toContain('never ask what the books or the files answer')
-    expect(proposing).toContain('list each way as an item that starts with a short bold name and says in one sentence what it leads to, then ask which in one question')
+    expect(proposing).toContain(
+      'list each way as an item that starts with a short bold name and says in one sentence what it leads to, call offer_choices with those names word for word, then ask which in one question',
+    )
+    expect(proposing).toContain("Each name becomes a button that sends it back as the person's next message.")
     expect(proposing).toContain('Propose the card once they pick.')
   })
 
@@ -463,7 +466,7 @@ describe('the periods a link takes', () => {
   const readsOf = (): ChatReads => ({ readers: catalogue.readers, pseudonyms: newPseudonyms(), refs: chatRefs(), anonymising: () => true, persons: () => [], mayRead: () => false })
   const show = async (reads: ChatReads, route: string, params: readonly { readonly name: string; readonly value: string }[]) => {
     const chips: unknown[] = []
-    const tools = { catalogue, reads, attachments: [], readsPdf: false, showChip: (chip: unknown) => void chips.push(chip), showProposal: () => undefined }
+    const tools = { catalogue, reads, attachments: [], readsPdf: false, showChip: (chip: unknown) => void chips.push(chip), showProposal: () => undefined, showChoices: () => undefined }
     const answer = await runChatTool(tools, { id: 'call', name: 'show_screen', args: { route, params } })
     return { answer, chips }
   }
@@ -548,7 +551,10 @@ describe('the law an app rests on', () => {
       .sort()
   const readsOf = (): ChatReads => ({ readers: catalogue.readers, pseudonyms: newPseudonyms(), refs: chatRefs(), anonymising: () => true, persons: () => [], mayRead: () => false })
   const open = (reads: ChatReads, path: string) =>
-    runChatTool({ catalogue, reads, attachments: [], readsPdf: false, showChip: () => undefined, showProposal: () => undefined }, { id: 'call', name: 'kuna_docs', args: { path } })
+    runChatTool(
+      { catalogue, reads, attachments: [], readsPdf: false, showChip: () => undefined, showProposal: () => undefined, showChoices: () => undefined },
+      { id: 'call', name: 'kuna_docs', args: { path } },
+    )
 
   it.each(Object.entries(LAW_APPS))('lists on the %s page every file of its folder in docs/law, and tells the model to cite what it opened', (app, folder) => {
     const listed = catalogue.pages.get(app)!.split('## Law it rests on\n')[1]!.split('\n## ')[0]!

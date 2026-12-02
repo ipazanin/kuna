@@ -159,6 +159,7 @@ export interface ChatTurn {
   readonly onLookup: () => void
   readonly showChip: (chip: ChatChip) => void
   readonly showProposal: (app: string, proposal: CheckedProposal, next: boolean) => void
+  readonly showChoices: (choices: readonly string[]) => void
   /** A read's result went out in a request. */
   readonly onSent: (sent: SentRead) => void
 }
@@ -203,7 +204,15 @@ export function runChatTurn(turn: ChatTurn): Promise<LoopEnd> {
     runTool: async (call) => {
       turn.onLookup()
       const answer = await runChatTool(
-        { catalogue: turn.catalogue, reads: turn.reads, attachments: turn.attachments, readsPdf: turn.model.readsPdf, showChip: turn.showChip, showProposal: turn.showProposal },
+        {
+          catalogue: turn.catalogue,
+          reads: turn.reads,
+          attachments: turn.attachments,
+          readsPdf: turn.model.readsPdf,
+          showChip: turn.showChip,
+          showProposal: turn.showProposal,
+          showChoices: turn.showChoices,
+        },
         call,
       )
       if (answer.read !== undefined) awaiting.set(call.id, answer.read)

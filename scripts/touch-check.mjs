@@ -26,7 +26,7 @@
  * Ask the chat beside a build-up amount on Owner, Salaries, Year's Pay tab and a closed year's open items opening the chat with the figure's build-up as the tag,
  * Spending's To review asking the chat from its header and from a waiting row, a receipt photo from Entries read by the chat into a
  * category card and then a receipt card, accepted and undone, a receipt two payments may be and one none is, a receipt on a payment picked and split by hand, a cash receipt with one, no and two cash accounts, Company's queue sorted by the chat from Suggest categories, and an
- * Set up with the chat on a first run's home step and the empty overview of a device that keeps nothing, a goes-on card accepted that sends Go on,
+ * Set up with the chat on a first run's home step and the empty overview of a device that keeps nothing, a goes-on card accepted that sends Go on, an answer's choices tapped in Croatian,
  * invoice asked of the chat answered with a link to the Invoices tab, a loan offer, a bank loan from its contract, a buy and an Assets valuation each proposed
  * on a card, accepted and undone, and a sale over the units held refused, a text note beside a photo refused on the chat's
  * prompt, a salary figure's build-up read with Anonymise off and refused with nothing sent once Anonymise is on again, a chat left empty by Sign out on Kuna settings
@@ -366,7 +366,7 @@ import { figureAskFlowIn } from './support/figureAskFlows.mjs'
 import { tripDriveFilingFlowIn, tripsFlow, tripsFlowIn } from './support/tripFlows.mjs'
 import { companyChatAcceptLapsedFlowIn, companyChatAnonymiseFlowIn, companyChatCardFlowIn, companyReviewAskFlowIn } from './support/companyChatFlows.mjs'
 import { appChatCardFlowIn } from './support/appsChatFlows.mjs'
-import { onFreshDevice, setUpChatGoesOnFlowIn, setUpChatHomeFlowIn } from './support/setUpChatFlows.mjs'
+import { chatChoicesFlowIn, onFreshDevice, setUpChatGoesOnFlowIn, setUpChatHomeFlowIn } from './support/setUpChatFlows.mjs'
 import { writeChatAttachmentSamples } from './support/chatAttachmentFiles.mjs'
 import { keptInBrowserClearsChatFlow, signOutClearsChatFlow } from './support/chatForgottenFlows.mjs'
 import { writeImportSamples, writeSpendingImportSamples, writeSpendingReceiptSamples } from './support/importSampleFiles.mjs'
@@ -3813,6 +3813,8 @@ async function checkWidth(session, width) {
     // Setting an app up with the chat on a device that keeps nothing yet: the first run's button and the empty overview's, then a card that goes on.
     ['set-up-chat-home', 'empty', onFreshDevice(setUpChatHomeFlowIn('investments', 'en'), '#/investments'), '#/settings', settingsEnglish.menu],
     ['set-up-chat-goes-on', 'empty', onFreshDevice(setUpChatGoesOnFlowIn('en'), '#/loans'), '#/settings', settingsEnglish.menu],
+    // An answer's choices as buttons, a tap sending the pick, in Croatian, whose names run longest.
+    ['chat-choices-croatian', 'drive&lang=hr', chatChoicesFlowIn('hr'), '#/?chat=1', homeCroatian.title],
   ]) {
     await step(name, async () => {
       await page.goto(`${BASE}?theme=dark&fake=${variant}&day=${SAMPLE_DAY}&load=${Date.now()}${hash}`, { waitUntil: 'networkidle0' })
