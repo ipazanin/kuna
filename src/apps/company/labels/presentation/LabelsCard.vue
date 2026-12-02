@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import UButton from '@nuxt/ui/components/Button.vue'
 
 import { dayLabel } from '../../../../shared/calendar/dayLabel'
@@ -16,7 +16,7 @@ import { DEFAULT_FILTERS } from '../../filters/domain/filterState'
 import { installedPack } from '../../packs/packContribution'
 import { ruleTargetsOf } from '../../rules/domain/ruleTargets'
 import { rulesCountLink } from '../../rules/presentation/rulesCountLink'
-import { labelLink, rulesOfLabelLink } from '../../sorting/presentation/sortingLinks'
+import { labelLink, newLabelLink, rulesOfLabelLink } from '../../sorting/presentation/sortingLinks'
 import { useSettings } from '../../settings/application/useSettings'
 import { lineLabel, lineShown } from '../../settings/domain/profitAndLossLabels'
 import { countedLedger } from '../../transactions/domain/countedLedger'
@@ -24,7 +24,6 @@ import { useWorkbook } from '../../workbook/application/workbookStore'
 import type { ProfitAndLossLine } from '../../workbook/domain/bucketTotals'
 import { storesItems } from '../../workbook/domain/rowItems'
 import { labelTotals } from '../domain/labelTotals'
-import LabelDialog from './LabelDialog.vue'
 import { words } from './words'
 
 /** The Labels card of Sorting: every label with its result, income less costs, or only its costs in ink when it has no income, and the lines under it, a label nothing carries first, then the newest. Each opens its own page, where it is edited, and its rule count opens its rules. */
@@ -52,8 +51,6 @@ const lines = computed(() => {
     })),
   }))
 })
-
-const adding = ref(false)
 </script>
 
 <template>
@@ -66,12 +63,12 @@ const adding = ref(false)
       data-testid="company-labels-empty"
     >
       <template v-if="!beforeItems" #actions>
-        <UButton :label="words.add" icon="i-lucide-plus" data-testid="company-label-add" @click="adding = true" />
+        <UButton :label="words.add" icon="i-lucide-plus" data-testid="company-label-add" :to="newLabelLink()" />
       </template>
     </EmptyState>
     <AppCard v-else :title="words.title" :subtitle="words.subtitle" data-testid="company-labels">
       <template v-if="!beforeItems" #actions>
-        <UButton :label="words.add" icon="i-lucide-plus" color="neutral" variant="outline" size="sm" data-testid="company-label-add" @click="adding = true" />
+        <UButton :label="words.add" icon="i-lucide-plus" color="neutral" variant="outline" size="sm" data-testid="company-label-add" :to="newLabelLink()" />
       </template>
       <ul class="near-figures flex flex-col py-2">
         <li v-for="line in lines" :key="line.totals.label.id" class="flex flex-col border-t border-default first:border-t-0" data-testid="company-label-row">
@@ -93,6 +90,5 @@ const adding = ref(false)
         </li>
       </ul>
     </AppCard>
-    <LabelDialog v-model:open="adding" :label="null" />
   </div>
 </template>

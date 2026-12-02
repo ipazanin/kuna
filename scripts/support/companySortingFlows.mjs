@@ -740,7 +740,7 @@ export function ruleLabelsFlowIn(language) {
 
 /**
  * The category picker wherever it sits: on a queue row, searched down to the category with the longest name and slug,
- * in the rule editor and the split dialog of that row, and in the dialog that changes a settled row's category.
+ * in the rule editor and on the split page of that row, and in the dialog that changes a settled row's category.
  */
 export function categoryPickerFlowIn(language) {
   const words = SCREEN_WORDS[language]
@@ -762,7 +762,15 @@ export function categoryPickerFlowIn(language) {
     await page.keyboard.press('Escape')
     await page.waitForFunction(() => !document.querySelector('[role="listbox"]'), { timeout: 5_000 })
     await lookAtDialog(page, press, shoot, '[data-testid="make-rule"]', '[data-testid="rule-category"]', 'category-picker-rule')
-    await lookAtDialog(page, press, shoot, '[data-testid="split-row"]', '[data-testid="split-part-category"]', 'category-picker-split')
+    await pressSelector(page, press, '[data-testid="split-row"]')
+    await page.waitForSelector('[data-testid="split-form"] [data-testid="split-part-category"]', { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error("Split on a queue row opened no split page with the parts' categories")
+    })
+    await delay(400)
+    await shoot('category-picker-split')
+    await openEachMenuIn(page, press, '[data-testid="split-form"]')
+    await pressSelector(page, press, '[data-testid="split-cancel"]')
+    await dialogGone(page, '[data-testid="split-form"]')
     await goTo(page, '#/company/transactions?p=all&q=CODE%20HOST', words.transactions.title)
     await openChangeOfRow(page, press)
     await page.waitForSelector('[data-testid="change-category"]', { visible: true, timeout: 5_000 })
@@ -774,11 +782,11 @@ export function categoryPickerFlowIn(language) {
 }
 
 /**
- * On the fake Company books' Labels: a blank or taken name is refused, a label is added and its row opens its own page, which says
- * no row carries it yet, and Edit there renames it. Berlin conference's row opens its page with the figure its row shows, its split
+ * On the fake Company books' Labels: Add a label opens its add page, where a blank or taken name is refused, a label is added and
+ * its row opens its own page, which says no row carries it yet, and Edit there opens its edit page, which renames it. Berlin conference's row opens its page with the figure its row shows, its split
  * by category and by month, its costs listed once, and the five parts that carry it, a bank row among them opening its page,
  * whose label links back, the owner's repayment saying it counts in no line, and the cost the owner paid listed with no link.
- * Delete from Berlin's page, whose dialog says what it takes the label off, leaves for Labels with no not-found state between,
+ * Delete on Berlin's edit page, which says what it takes the label off, leaves for Labels with no not-found state between,
  * and Undo brings it back. An address that names no label says so.
  */
 export function companyLabelsFlowIn(language) {
@@ -788,6 +796,7 @@ export function companyLabelsFlowIn(language) {
   const renamed = language === 'en' ? 'Trade fair 2027' : 'Sajam 2027'
   const berlin = 'Berlin conference'
   const LABEL_PAGE = '[data-testid="company-label-page"]'
+  const EDIT_PAGE = '[data-testid="company-label-edit-page"]'
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     const says = async (wanted, problem) => {
@@ -816,7 +825,8 @@ export function companyLabelsFlowIn(language) {
     }
     const editLabel = async () => {
       await pressSelector(page, press, `${LABEL_PAGE} [data-testid="company-label-edit"]`)
-      await page.waitForSelector('[data-testid="label-dialog"]', { visible: true, timeout: 10_000 })
+      await page.waitForSelector(`${EDIT_PAGE} [data-testid="label-name"]`, { visible: true, timeout: 10_000 })
+      if (!page.url().includes('#/company/label/edit?label=')) throw new Error(`Edit on a label's page opened ${page.url()}, not its edit page`)
       await delay(300)
     }
     const backToLabels = async () => {
@@ -830,16 +840,17 @@ export function companyLabelsFlowIn(language) {
 
     await page.waitForSelector('[data-testid="company-labels"]', { visible: true, timeout: 10_000 })
     await pressSelector(page, press, '[data-testid="company-label-add"]')
-    await page.waitForSelector('[data-testid="label-dialog"]', { visible: true, timeout: 10_000 })
+    await page.waitForSelector(`${EDIT_PAGE} [data-testid="label-name"]`, { visible: true, timeout: 10_000 })
+    if (!page.url().includes('#/company/label/new')) throw new Error(`Add a label opened ${page.url()}, not the page that adds one`)
     await pressSelector(page, press, '[data-testid="label-save"]')
-    await says(words.labelName.blank, 'the label dialog takes a blank name')
+    await says(words.labelName.blank, 'the page that adds a label takes a blank name')
     await fill(page, 'label-name', berlin.toUpperCase())
     await pressSelector(page, press, '[data-testid="label-save"]')
-    await says(words.labelName.taken, 'the label dialog takes the name of another label')
+    await says(words.labelName.taken, 'the page that adds a label takes the name of another label')
     await fill(page, 'label-name', added)
     await delay(300)
-    await inspect?.('the label dialog')
-    await shoot('company-label-dialog')
+    await inspect?.('the page that adds a label')
+    await shoot('company-label-new')
     await pressSelector(page, press, '[data-testid="label-save"]')
     await toast(page, labels.added)
     await dismissToasts(page)
@@ -903,8 +914,8 @@ export function companyLabelsFlowIn(language) {
       }).observe(document.body, { childList: true, subtree: true })
     })
     await editLabel()
-    await inspect?.('the label dialog of a label rows carry')
-    await shoot('company-label-dialog-carried')
+    await inspect?.('the edit page of a label rows carry')
+    await shoot('company-label-edit-carried')
     await pressSelector(page, press, '[data-testid="label-delete"]')
     await toast(page, labels.deleted)
     await page

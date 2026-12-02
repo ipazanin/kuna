@@ -528,7 +528,7 @@ Undo in the toast. `OwnerShareDialog` in `src/apps/company/owner-share/presentat
 
 **To review**, with its count, holds the filters, the rows that wait for a person, the
 reimbursements with no cost on file and "Changes in this session", collapsed. A row of the queue
-opens to Confirm, Recategorise, Make this a rule and Split, which opens the split editor of
+opens to Confirm, Recategorise, Make this a rule and Split, which opens the split page of
 _Split rows_. The rules that decide the other rows live on the Rules tab of Sorting at
 `#/company/sorting?tab=rules`, beside the Categories and Labels tabs.
 
@@ -950,11 +950,13 @@ Transactions lists a split row as the bank row, badged with its number of parts,
 under it, larger first, each one a row of its own that filters and drills like any other. A filter that keeps one
 part still shows the bank row above it. The CSV export writes the parts, each with its note and
 `splits` as its tab, and an `owner_share` column with the share of the row, part or advance, which
-both parts of a shared row carry. "Split" on a bank row opens the editor: parts with an amount, a category and a
+both parts of a shared row carry. "Split" on a bank row opens its split page under the row's page, at
+`/company/transaction/split?transaction=`: parts with an amount, a category and a
 note, at least two, typed without a sign since each takes the row's, with what is left to place shown
 as the amounts change. The arrow beside an amount puts the rest of the payment into that part. The
-editor says so up front when an asset claims the row, and saves nothing. The pencil on a split row
-opens the same editor to change, add or remove parts or delete the split. "Split" on a part of a
+page says so up front when an asset claims the row, and saves nothing. Edit split on a split row
+opens the same page to change, add or remove parts or delete the split, and Save, Cancel and Delete split go back to where it
+was opened. "Split" on a part of a
 shared row splits the payment it comes from. Each save is one write
 through the record path with Undo in the toast, in both homes.
 
@@ -1853,7 +1855,7 @@ menu beside Transactions and has three tabs, Categories, Labels and Rules, kept 
 first and out of the address. A `?rule=` on the Rules tab marks one rule and scrolls to it. The period filters stay out of the address.
 
 - **Categories** starts with **Categories to sort** while something is listed: the categories that do not count one way yet or not as new books count them, and the starting categories the books lack, with Add. The suggestions you dismissed sit below with Restore. Under it the categories are a table of fields, edited as _Settings screen_ describes for a table, with the details below.
-- **Labels** lists each label with its result, income less costs, and the lines under it. A label opens its rows of every month on Transactions, and Add label makes one.
+- **Labels** lists each label with its result, income less costs, and the lines under it. A label opens its own page at `#/company/label?label=`, whose Edit opens its edit page at `#/company/label/edit?label=` with Delete, and Add a label opens `#/company/label/new`.
 - **Rules** holds the rules tab, tried from the top, with each rule's switch, order, editor and the rows it files. `?category=` or `?label=` shows only the rules that file under that category or put that label on. "Confirmed rows no rule repeats", collapsed, reads the whole ledger. Each group there can be made a rule or dismissed. A dismissal is a row on the `dismissed` tab, so the group stays hidden as new rows join it, and "Dismissed suggestions (N)" lists each one with Restore, which deletes its row. Both write through the record path with Undo.
 
 Spending's Sorting at `#/spending/sorting` has the same three tabs: Categories, the groups and categories its entries go in, Labels and Rules, which file its statement rows. Each group of categories folds on its own from the chevron at the end of its heading, and this device remembers it as it remembers a card. Every group starts open, so a category is found by reading down the list or with the browser's search.

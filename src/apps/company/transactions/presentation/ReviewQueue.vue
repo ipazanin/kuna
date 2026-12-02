@@ -36,7 +36,6 @@ import type { RowVerdict } from '../domain/verdictChanges'
 import CategoryPicker from './CategoryPicker.vue'
 import ReviewQueueItem from './ReviewQueueItem.vue'
 import SessionChanges from './SessionChanges.vue'
-import SplitDialog from './SplitDialog.vue'
 import { REVIEW_LINK } from './transactionsLinks'
 import { words } from './words'
 
@@ -178,10 +177,6 @@ function makeRule(transaction: Transaction): void {
   editorOpen.value = true
 }
 
-/** The payment the split editor is open on. */
-const splitting = ref<Transaction | null>(null)
-const splitOpen = ref(false)
-
 function splitOf(row: Transaction): LedgerSplit | null {
   return ledger.value?.workbook.splits.find((split) => split.row.id === row.id) ?? null
 }
@@ -195,11 +190,6 @@ async function treatCounterparty(transaction: Transaction): Promise<void> {
     description: counterparty,
     failedTitle: words.review.notWritten,
   })
-}
-
-function openSplit(row: Transaction): void {
-  splitting.value = row
-  splitOpen.value = true
 }
 </script>
 
@@ -272,7 +262,6 @@ function openSplit(row: Transaction): void {
               @confirm="confirm(entry.transaction)"
               @recategorise="recategorise(entry.transaction, $event)"
               @make-rule="makeRule(entry.transaction)"
-              @split="openSplit(entry.transaction)"
               @treat-counterparty="treatCounterparty(entry.transaction)"
               @pick="pick(entry.transaction.id)"
             />
@@ -282,8 +271,6 @@ function openSplit(row: Transaction): void {
         <component :is="card.component" v-for="(card, index) in packCards" :key="index" />
 
         <SessionChanges :writes="sessionWrites" :categories="ledger.workbook.categories" :saving="writes.saving" @undo="writes.undo" />
-
-        <SplitDialog v-if="splitting" v-model:open="splitOpen" :row="splitting" :categories="ledger.workbook.categories" />
       </template>
     </LedgerGate>
 

@@ -219,7 +219,7 @@ async function remove(): Promise<void> {
     :changed="changed && !deleting"
     :save-label="before === null ? words.dialog.add : words.dialog.save"
     :save-icon="before === null ? 'i-lucide-plus' : 'i-lucide-save'"
-    :saving="writes.saving('save')"
+    :loading="writes.saving('save')"
     :disabled="writes.busy.value || writes.refused.value"
     test-id="spending-category"
     class="max-w-measure"

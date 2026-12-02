@@ -271,7 +271,7 @@ async function remove(): Promise<void> {
     :changed="changed"
     :save-label="adding ? words.form.add : words.form.save"
     :save-icon="adding ? 'i-lucide-plus' : 'i-lucide-save'"
-    :saving="writes.saving('save')"
+    :loading="writes.saving('save')"
     :disabled="writes.busy.value || writes.refused.value"
     test-id="invoice"
     class="max-w-measure"

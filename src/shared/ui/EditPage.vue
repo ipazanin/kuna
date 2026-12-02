@@ -31,13 +31,13 @@ const props = withDefaults(
     saveLabel: string
     saveIcon?: string
     /** The save's write is running. */
-    saving?: boolean
+    loading?: boolean
     /** The books take no write now, such as while another write runs. */
     disabled?: boolean
     /** The start of the test ids of its Save and Cancel. */
     testId: string
   }>(),
-  { description: '', saveIcon: 'i-lucide-save', saving: false, disabled: false },
+  { description: '', saveIcon: 'i-lucide-save', loading: false, disabled: false },
 )
 
 const emit = defineEmits<{ save: [] }>()
@@ -96,7 +96,7 @@ defineExpose({ leave, leaveTo })
         <slot name="start" />
         <span class="flex-1" />
         <UButton :label="words.editPage.cancel" color="neutral" variant="ghost" :data-testid="`${testId}-cancel`" @click="leaveDetailsPage(router, back.to)" />
-        <UButton type="submit" :form="formId" :label="saveLabel" :icon="saveIcon" :loading="saving" :disabled="disabled" :data-testid="`${testId}-save`" />
+        <UButton type="submit" :form="formId" :label="saveLabel" :icon="saveIcon" :loading="loading" :disabled="disabled" :data-testid="`${testId}-save`" />
       </div>
     </AppCard>
     <template #dialogs>

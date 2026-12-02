@@ -45,8 +45,16 @@ import { reviewCount } from './workbook/domain/needsReview'
 import { COMPANY_APP } from './workbook/domain/companyApp'
 import { installPackTabs } from './workbook/infrastructure/packTabs'
 import { useGoogleReturn } from './workbook/presentation/useGoogleReturn'
-import { COMPANY_TRANSACTION_ROUTE, COMPANY_TRANSACTIONS_ROUTE, REVIEW_LINK } from './transactions/presentation/transactionsLinks'
-import { COMPANY_CATEGORY_EDIT_ROUTE, COMPANY_CATEGORY_NEW_ROUTE, COMPANY_CATEGORY_ROUTE, COMPANY_LABEL_ROUTE, COMPANY_SORTING_ROUTE } from './sorting/presentation/sortingLinks'
+import { COMPANY_TRANSACTION_ROUTE, COMPANY_TRANSACTION_SPLIT_ROUTE, COMPANY_TRANSACTIONS_ROUTE, REVIEW_LINK } from './transactions/presentation/transactionsLinks'
+import {
+  COMPANY_CATEGORY_EDIT_ROUTE,
+  COMPANY_CATEGORY_NEW_ROUTE,
+  COMPANY_CATEGORY_ROUTE,
+  COMPANY_LABEL_EDIT_ROUTE,
+  COMPANY_LABEL_NEW_ROUTE,
+  COMPANY_LABEL_ROUTE,
+  COMPANY_SORTING_ROUTE,
+} from './sorting/presentation/sortingLinks'
 import { publishedMoneyWithOwner } from './transactions/application/publishedMoneyWithOwner'
 import { readSightingsThrough } from './transactions/application/spendingSightings'
 
@@ -113,6 +121,14 @@ export const companyApp: AppContribution = {
       title: transactionWords.page.transaction,
       icon: 'i-lucide-list',
       component: () => import('./transactions/presentation/TransactionScreen.vue'),
+    },
+    {
+      path: COMPANY_TRANSACTION_SPLIT_ROUTE,
+      needsRecord: true,
+      under: COMPANY_TRANSACTIONS_ROUTE,
+      title: transactionWords.splitPage.addTitle,
+      icon: 'i-lucide-split',
+      component: () => import('./transactions/presentation/SplitScreen.vue'),
     },
     {
       path: COMPANY_COUNTERPARTY_ROUTE,
@@ -198,6 +214,21 @@ export const companyApp: AppContribution = {
       title: labelWords.page.label,
       icon: 'i-lucide-tag',
       component: () => import('./labels/presentation/LabelScreen.vue'),
+    },
+    {
+      path: COMPANY_LABEL_NEW_ROUTE,
+      under: COMPANY_SORTING_ROUTE,
+      title: labelWords.page.addTitle,
+      icon: 'i-lucide-tag',
+      component: () => import('./labels/presentation/LabelEditScreen.vue'),
+    },
+    {
+      path: COMPANY_LABEL_EDIT_ROUTE,
+      needsRecord: true,
+      under: COMPANY_SORTING_ROUTE,
+      title: labelWords.page.editTitle,
+      icon: 'i-lucide-tag',
+      component: () => import('./labels/presentation/LabelEditScreen.vue'),
     },
     ...hrDooPack.screens,
     ...hrDooPack.pages,

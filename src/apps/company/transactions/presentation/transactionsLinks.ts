@@ -10,6 +10,9 @@ export const COMPANY_TRANSACTIONS_ROUTE = '/company/transactions'
 /** One bank row, named by its ledger key in `?transaction=`. */
 export const COMPANY_TRANSACTION_ROUTE = '/company/transaction'
 
+/** The page that splits a bank row, or edits its parts, named by its ledger key in `?transaction=`. */
+export const COMPANY_TRANSACTION_SPLIT_ROUTE = '/company/transaction/split'
+
 /** The To review tab's value in `?tab=`. */
 export const REVIEW_TAB = 'review'
 
@@ -19,6 +22,11 @@ export const REVIEW_LINK = `${COMPANY_TRANSACTIONS_ROUTE}?tab=${REVIEW_TAB}`
 /** The page of the bank row a listed row or part belongs to, since every part keeps its row's id. */
 export function transactionLink(row: Pick<Transaction, 'id'>): RouteLocationRaw {
   return { path: COMPANY_TRANSACTION_ROUTE, query: { transaction: keyOfRecordId(LEDGER_RECORDS, row.id) } }
+}
+
+/** The page that splits a bank row, or edits its parts. */
+export function splitLink(row: Pick<Transaction, 'id'>): RouteLocationRaw {
+  return { path: COMPANY_TRANSACTION_SPLIT_ROUTE, query: { transaction: keyOfRecordId(LEDGER_RECORDS, row.id) } }
 }
 
 /** The bank row as booked that a page's `?transaction=` names, or null when the books hold none by that key. */

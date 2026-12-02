@@ -42,7 +42,7 @@ export interface ItemDraft {
   readonly ownerShare: OwnerShare | null
   /** The labels it carries. A write that sets none passes those of the item it keeps, as `heldLabels` gives them. */
   readonly labels: readonly RecordId[]
-  /** Whether a person set the labels, as the split dialog shows them, so the write keeps them as given and carries none of the parts the item replaces. */
+  /** Whether a person set the labels, as the split page shows them, so the write keeps them as given and carries none of the parts the item replaces. */
   readonly labelsGiven?: boolean
 }
 

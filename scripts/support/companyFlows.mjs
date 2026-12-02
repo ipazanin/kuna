@@ -504,7 +504,7 @@ export async function openRowPage(page, press, link = 'transaction-row-link') {
   })
 }
 
-/** The Split action of the one row in view: on its page, or in place where the row offers it, as To review does. */
+/** The Split action of the one row in view, on its page or where the row offers it, as To review does, which opens the split page. */
 async function openSplitOfRow(page, press) {
   const button = await page.$('[data-testid="split-row"]')
   const visible = button !== null && (await button.evaluate((element) => element.getBoundingClientRect().width > 0))
@@ -594,7 +594,7 @@ export function splitFlowIn(language) {
     await inspect?.('edit a split')
     await shoot('split-edit')
     await pressSelector(page, press, '[data-testid="split-save"]')
-    await toast(page, said.splitDialog.saved)
+    await toast(page, said.splitPage.saved)
     await dialogGone(page, '[data-testid="split-form"]')
     await dismissToasts(page)
 
@@ -602,7 +602,7 @@ export function splitFlowIn(language) {
     await page.waitForSelector('[data-testid="split-form"]')
     await delay(400)
     await pressSelector(page, press, '[data-testid="split-delete"]')
-    await toast(page, said.splitDialog.deleted)
+    await toast(page, said.splitPage.deleted)
     await dialogGone(page, '[data-testid="split-form"]')
     await waitForSplit(page, false)
     await undoIn(page, press, words)
@@ -615,7 +615,7 @@ export function splitFlowIn(language) {
 export const splitFlow = splitFlowIn('en')
 
 /**
- * Books with two splits the guards refuse (`?fake=refused-splits`). On the design invoice the dialog says Save replaces the parts
+ * Books with two splits the guards refuse (`?fake=refused-splits`). On the design invoice the split page says Save replaces the parts
  * that no longer add up, and the toast says the save has no Undo. On the business lunch it names the part that cannot be read, links
  * to the problem list on Settings and offers no split.
  */
@@ -627,7 +627,8 @@ export function refusedSplitFlowIn(language, kind) {
     await openSplitOfRow(page, press)
     if (kind === 'unreadable') {
       await page.waitForSelector('[data-testid="split-unreadable"]')
-      if ((await page.$('[data-testid="split-part"], [data-testid="split-save"]')) !== null) throw new Error('the parts editor or Split shows while a stored part cannot be read')
+      if ((await page.$('[data-testid="split-part"]')) !== null) throw new Error('the parts editor shows while a stored part cannot be read')
+      if (!(await page.$eval('[data-testid="split-save"]', (button) => button.disabled))) throw new Error('Split stays on while a stored part cannot be read')
       await shootAt(page, shoot, '[data-testid="split-unreadable"]', 'split-unreadable', { inspected: () => inspect?.('a split with a part that cannot be read') })
       return
     }
@@ -662,7 +663,7 @@ export function placedSplitFlowIn(language) {
     await pressSelector(page, press, '[data-testid="split-save"]')
     await elementSays(page, '[data-testid="split-refusal"]', ['3\u20111\u201126', '4\u20111\u201126'], 'Save does not refuse a split that moves money between two invoices')
     await shootAt(page, shoot, '[data-testid="split-refusal"]', 'split-placed-refused')
-    if ((await page.$('[data-testid="split-form"]')) === null) throw new Error('the refused split closed its dialog')
+    if ((await page.$('[data-testid="split-form"]')) === null) throw new Error('the refused split left its page')
   }
 }
 
@@ -808,7 +809,7 @@ export function changeCategoryFlowIn(language) {
     })
     await delay(400)
     await shoot('change-category-part')
-    await page.keyboard.press('Escape')
+    await pressSelector(page, press, '[data-testid="split-cancel"]')
     await dialogGone(page, '[data-testid="split-form"]')
   }
 }
@@ -1460,7 +1461,7 @@ async function lookAtSheet(page, press, shoot, opener, name) {
 
 /**
  * The dialogs and sheets of Transactions, its To review tab and Sorting, Categories, opened and closed
- * again: a payment's split, a settled row's change of category with the rule it contradicts named,
+ * again: a payment's split page, a settled row's change of category with the rule it contradicts named,
  * the laptop's owner share, the filter sheets of a phone, a rule's editor, switching a rule off
  * with its back-test, and a row of the To review queue opened.
  */
@@ -1469,9 +1470,9 @@ export function rowsDialogsFlowIn(language) {
   return async (page, { press, shoot: shootAs }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     await openSplitOfRow(page, press)
-    await elementSays(page, '[role="dialog"]', [words.transactions.splitDialog.addTitle, words.splitEditor.addPart], 'the split dialog is not in its language')
-    await shoot('dialog-split')
-    await page.keyboard.press('Escape')
+    await elementSays(page, '[data-testid="company-transaction-split-page"]', [words.transactions.splitPage.addTitle, words.splitEditor.addPart], 'the split page is not in its language')
+    await shoot('split-page')
+    await pressSelector(page, press, '[data-testid="split-cancel"]')
     await dialogGone(page, '[data-testid="split-form"]')
     await lookAtSheet(page, press, shoot, '[data-testid="open-filters"]', 'sheet-transaction-filters')
 

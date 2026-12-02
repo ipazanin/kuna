@@ -25,6 +25,7 @@ import type { Category, Transaction } from '../../workbook/domain/workbook'
 import { COMPANY_APP } from '../../workbook/domain/companyApp'
 import type { TransactionSignals } from '../../workbook/domain/transactionSignals'
 import type { WriteSaving } from '../../../../shared/storage/presentation/useRecordWrites'
+import { splitLink } from './transactionsLinks'
 import { words } from './words'
 
 /** One row waiting for review: what it is, what the rules say about it now, and what a person can do, or a row to pick while rows are being selected, which a split row cannot be. */
@@ -48,7 +49,6 @@ const emit = defineEmits<{
   confirm: []
   recategorise: [category: string]
   makeRule: []
-  split: []
   treatCounterparty: []
   pick: []
 }>()
@@ -177,7 +177,7 @@ function recategorise(category: string | undefined): void {
           variant="outline"
           size="sm"
           :data-testid="split ? 'edit-split' : 'split-row'"
-          @click="emit('split')"
+          :to="splitLink(transaction)"
         />
         <AskChatButton :label="rowName" data-testid="review-row-ask" @ask="ask" />
       </div>

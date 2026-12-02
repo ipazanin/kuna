@@ -21,6 +21,12 @@ export const LABELS_LINK = `${COMPANY_SORTING_ROUTE}?tab=${SORTING_TABS.labels}`
 /** One label's page, named by its bare id in `?label=`. */
 export const COMPANY_LABEL_ROUTE = '/company/label'
 
+/** The page that adds a label. */
+export const COMPANY_LABEL_NEW_ROUTE = '/company/label/new'
+
+/** The page that edits the label its bare id names in `?label=`. */
+export const COMPANY_LABEL_EDIT_ROUTE = '/company/label/edit'
+
 /** One category's page, named by its short name in `?category=`. */
 export const COMPANY_CATEGORY_ROUTE = '/company/category'
 
@@ -71,6 +77,16 @@ export function categoryNamed(categories: readonly Category[], key: unknown): Ca
 /** A label's page, which names the label by its bare id in `?label=`. */
 export function labelLink(label: Pick<Label, 'id'>): RouteLocationRaw {
   return { path: COMPANY_LABEL_ROUTE, query: { label: keyOfRecordId(LABEL_RECORDS, label.id) } }
+}
+
+/** The page that adds a label. */
+export function newLabelLink(): RouteLocationRaw {
+  return { path: COMPANY_LABEL_NEW_ROUTE }
+}
+
+/** The page that edits a label, by its bare id. */
+export function editLabelLink(label: Pick<Label, 'id'>): RouteLocationRaw {
+  return { path: COMPANY_LABEL_EDIT_ROUTE, query: { label: keyOfRecordId(LABEL_RECORDS, label.id) } }
 }
 
 /** The label a page's `?label=` names, or null when the books hold none by that id. */

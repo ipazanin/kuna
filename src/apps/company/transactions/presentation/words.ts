@@ -187,13 +187,12 @@ export const en = {
     choose: 'Choose a category',
     search: 'Search categories',
   },
-  splitDialog: {
+  splitPage: {
     addTitle: 'Split the payment',
     labels: 'Labels',
     labelsOf: (place: number) => `Labels of part ${place}`,
     changeTitle: 'Edit the split',
-    description: (counterparty: string, day: string, account: string) =>
-      `${counterparty || 'No counterparty'}, ${day}, ${account}. The ledger keeps the row as the bank booked it, and the parts count in its place.`,
+    description: (counterparty: string, day: string, account: string) => `${counterparty || 'No counterparty'}, ${day}, ${account}`,
     payment: (moneyIn: boolean) => `The payment, ${moneyIn ? 'money in' : 'money out'}`,
     keptWhole: (why: string) => `This row stays whole, since ${why}.`,
     replacesRefused: (count: number): EnglishForms => ({
@@ -207,10 +206,9 @@ export const en = {
     openProblems: 'Open the problem list',
     noUndo: 'This save keeps no Undo, since the old parts did not count.',
     chooseCategory: 'Choose a category',
-    sign: "Each part takes the row's sign and counts in its own category, with that category's timing, on every figure.",
+    sign: "The ledger keeps the row as the bank booked it, and the parts count in its place. Each part takes the row's sign and counts in its own category, with that category's timing, on every figure.",
     delete: 'Delete split',
     deleteOff: 'Delete split is off for this payment',
-    cancel: 'Cancel',
     split: 'Split',
     save: 'Save split',
     saved: 'Split saved',
@@ -437,12 +435,12 @@ export const hr: Translation<typeof en> = {
     choose: 'Odaberi kategoriju',
     search: 'Pretraži kategorije',
   },
-  splitDialog: {
+  splitPage: {
     addTitle: 'Podijeli plaćanje',
     labels: 'Oznake',
     labelsOf: (place) => `Oznake ${place}. dijela`,
     changeTitle: 'Uredi podjelu',
-    description: (counterparty, day, account) => `${counterparty || 'Bez partnera'}, ${day}, ${account}. Evidencija čuva stavku onako kako ju je knjižila banka, a umjesto nje se broje dijelovi.`,
+    description: (counterparty, day, account) => `${counterparty || 'Bez partnera'}, ${day}, ${account}`,
     payment: (moneyIn) => `Plaćanje, ${moneyIn ? 'uplata' : 'isplata'}`,
     keptWhole: (why) => `Ova stavka ostaje cijela jer ${why}.`,
     replacesRefused: (count) => ({
@@ -458,10 +456,9 @@ export const hr: Translation<typeof en> = {
     openProblems: 'Otvori popis problema',
     noUndo: 'Ovo spremanje ne može se poništiti, jer se stari dijelovi nisu brojali.',
     chooseCategory: 'Odaberi kategoriju',
-    sign: 'Svaki dio preuzima predznak stavke i u svim se izračunima broji u svojoj kategoriji, s vremenom knjiženja te kategorije.',
+    sign: 'Evidencija čuva stavku onako kako ju je knjižila banka, a umjesto nje se broje dijelovi. Svaki dio preuzima predznak stavke i u svim se izračunima broji u svojoj kategoriji, s vremenom knjiženja te kategorije.',
     delete: 'Obriši podjelu',
     deleteOff: 'Podjelu ovog plaćanja nije moguće obrisati',
-    cancel: 'Odustani',
     split: 'Podijeli',
     save: 'Spremi podjelu',
     saved: 'Podjela je spremljena',

@@ -243,7 +243,7 @@ async function remove(): Promise<void> {
     :changed="changed"
     :save-label="adding ? said.add : said.save"
     :save-icon="adding ? 'i-lucide-plus' : 'i-lucide-save'"
-    :saving="writes.saving('save')"
+    :loading="writes.saving('save')"
     :disabled="writes.busy.value || writes.refused.value"
     test-id="grant"
     class="max-w-measure"

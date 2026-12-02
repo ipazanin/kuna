@@ -149,7 +149,7 @@ function moved(): void {
     :changed="changed && !deleting"
     :save-label="adding ? words.page.add : words.page.save"
     :save-icon="adding ? 'i-lucide-plus' : 'i-lucide-save'"
-    :saving="writes.saving('save')"
+    :loading="writes.saving('save')"
     :disabled="writes.busy.value || writes.refused.value"
     test-id="company-category"
     class="max-w-measure"

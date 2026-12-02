@@ -5,9 +5,8 @@ import UButton from '@nuxt/ui/components/Button.vue'
 
 import ChangeCategoryDialog from './ChangeCategoryDialog.vue'
 import SeenInSpending from './SeenInSpending.vue'
-import SplitDialog from './SplitDialog.vue'
 import { transactionFacts } from './transactionFacts'
-import { COMPANY_TRANSACTIONS_ROUTE, transactionNamed } from './transactionsLinks'
+import { COMPANY_TRANSACTIONS_ROUTE, splitLink, transactionNamed } from './transactionsLinks'
 import { words } from './words'
 import { isLinkedElsewhere, linkedElsewhere } from '../application/spendingSightings'
 import { useFilteredLedger } from '../application/useFilteredLedger'
@@ -39,20 +38,20 @@ import { detailsStateOf, useHeldRecord } from '../../../../shared/ui/detailsPage
 
 /**
  * One bank row: its amount as the bank booked it, what Company knows of it with the records it names each opening its page or
- * its rows, and the parts of a split or shared row. Change category, Split and Owner share open their dialogs from here.
+ * its rows, and the parts of a split or shared row. Change category and Owner share open their dialogs from here, and Split
+ * opens the row's split page.
  */
 const { state } = useWorkbook()
 const ledger = useFilteredLedger()
 const names = useDisplayNames()
 const route = useRoute()
 
-const splitOpen = ref(false)
 const changeOpen = ref(false)
 const shareOpen = ref(false)
 
 const { record: row } = useHeldRecord(
   () => (state.workbook === null ? null : transactionNamed(state.workbook.transactions, route.query.transaction)),
-  () => splitOpen.value || changeOpen.value || shareOpen.value,
+  () => changeOpen.value || shareOpen.value,
 )
 const pageState = computed(() => detailsStateOf(state, row.value !== null))
 const back = { to: COMPANY_TRANSACTIONS_ROUTE, label: words.page.allTransactions }
@@ -158,7 +157,7 @@ const partsSubtitle = computed(() => {
         color="neutral"
         variant="outline"
         :data-testid="split ? 'edit-split' : 'split-row'"
-        @click="splitOpen = true"
+        :to="splitLink(row)"
       />
       <UButton
         v-if="wholeShare !== null && listed[0] !== undefined"
@@ -223,7 +222,6 @@ const partsSubtitle = computed(() => {
     </template>
     <template #dialogs>
       <template v-if="row !== null && ledger !== null">
-        <SplitDialog v-model:open="splitOpen" :row="row" :categories="ledger.workbook.categories" />
         <ChangeCategoryDialog v-if="filing !== null" v-model:open="changeOpen" :row="filing" />
         <OwnerShareDialog
           v-if="sharing !== null"
