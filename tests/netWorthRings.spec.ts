@@ -12,7 +12,7 @@ function part(key: string, cents: number, side: CountedHubPart['side'], caption:
 }
 
 function app(id: string, parts: readonly CountedHubPart[]) {
-  return { name: id, notSetUp: false, currency: 'EUR', figures: { parts, notes: [] }, app: { colour: `--app-${id}` as const, homeCard: { icon: `i-${id}` } }, opens: `/${id}` }
+  return { name: id, notSetUp: false, currency: 'EUR', figures: { parts, leavesOut: [], notes: [] }, app: { colour: `--app-${id}` as const, homeCard: { icon: `i-${id}` } }, opens: `/${id}` }
 }
 
 function loans(count: number) {

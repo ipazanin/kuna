@@ -25,6 +25,8 @@ export interface PersonalNet<App> {
   readonly notSetUp: readonly App[]
   /** What the apps' parts leave out. */
   readonly leavesOut: readonly string[]
+  /** The apps' other lines about their parts, such as holdings counted at a late price. */
+  readonly notes: readonly string[]
 }
 
 /**
@@ -48,5 +50,10 @@ export function personalNet<App extends PersonalApp>(apps: readonly App[]): Pers
           : currencies.size > 1
             ? { state: 'currencies' }
             : { state: 'ready', cents: subtractMoney(has.total, owes.total) }
-  return { sum, notSetUp: apps.filter((app) => app.notSetUp), leavesOut: withFigures.flatMap((entry) => entry.figures.notes) }
+  return {
+    sum,
+    notSetUp: apps.filter((app) => app.notSetUp),
+    leavesOut: withFigures.flatMap((entry) => entry.figures.leavesOut),
+    notes: withFigures.flatMap((entry) => entry.figures.notes),
+  }
 }

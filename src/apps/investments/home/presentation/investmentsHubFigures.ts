@@ -12,6 +12,7 @@ export function investmentsHubFigures(figures: Pick<PortfolioFigures, 'value'>, 
   const late = gaps.filter((gap) => gap.state === 'stale').length
   return {
     parts: investmentsNetWorthParts(figures).map((part) => ({ ...part, key: 'investments value', label: words.investmentsValue, caption: null, to: INVESTMENTS_OVERVIEW_ROUTE })),
-    notes: [...(unpriced === 0 ? [] : [plural(words.unpriced(unpriced), unpriced)]), ...(late === 0 ? [] : [plural(words.latePrices(late), late)])],
+    leavesOut: unpriced === 0 ? [] : [plural(words.unpriced(unpriced), unpriced)],
+    notes: late === 0 ? [] : [plural(words.latePrices(late), late)],
   }
 }

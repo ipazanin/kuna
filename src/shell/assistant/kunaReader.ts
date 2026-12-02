@@ -43,6 +43,7 @@ function netWorthFigures(period: string | null): readonly ReportFigure[] {
     ...owes.parts.map(({ app, part }) => amount(`what you owe, ${app.app.id}: ${part.key}`, part.cents)),
     ...net.notSetUp.map((app) => ({ label: `not set up, so counted as nothing: ${app.app.id}`, count: 1 })),
     ...net.leavesOut.map((note) => ({ label: `left out: ${note}`, count: 1 })),
+    ...net.notes.map((note) => ({ label: `note: ${note}`, count: 1 })),
   ]
 }
 

@@ -126,6 +126,7 @@ const balanced = computed(() => personal.value.sum.state === 'ready' && groups.v
           <template v-else-if="personal.sum.state === 'ready'">
             <MoneyText :cents="personal.sum.cents" tone="outcome" :format="sumFormat" class="block text-figure-xl font-semibold" />
             <p v-if="personal.leavesOut.length > 0" class="type-caption">{{ words.leavesOut(personal.leavesOut) }}</p>
+            <p v-for="line in personal.notes" :key="line" class="type-caption">{{ line }}</p>
           </template>
         </div>
 

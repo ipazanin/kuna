@@ -41,6 +41,7 @@ export function loansHubFigures(book: Pick<LoanBook, 'bankLoans' | 'informalLoan
     parts: loansNetWorthParts(book, day).map((part) =>
       part.side === 'has' ? { ...part, key: 'owed to you', label: words.owedToYou, caption: null, to: LOANS_OVERVIEW_ROUTE } : loanPart(book, part, keys, day),
     ),
+    leavesOut: [],
     notes: [],
   }
 }

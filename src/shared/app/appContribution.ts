@@ -116,7 +116,9 @@ export interface CountedHubPart extends HubPart {
 /** What the app shows on Net worth. */
 export interface HubFigures<Part extends HubPart = HubPart> {
   readonly parts: readonly Part[]
-  /** Lines under the parts, such as what they leave out ("1 holding without a price") or why there are none. */
+  /** What the parts leave out, each a phrase such as "1 holding without a price", which Net worth lists after "Leaves out". */
+  readonly leavesOut: readonly string[]
+  /** Lines shown as they are under the parts, such as what they count at a late price or why there are none. */
   readonly notes: readonly string[]
 }
 

@@ -62,11 +62,15 @@ const { tried, markTried } = useTried(open)
 /** The instrument's own mix as the file holds it. */
 const heldLines = computed(() => props.book.fundMixes.filter((line) => line.instrument === props.instrument?.id))
 
-watch(open, (opened) => {
-  if (!opened) return
-  texts.value = instrumentTexts(props.instrument)
-  mixTexts.value = fundMixTexts(heldLines.value)
-})
+watch(
+  open,
+  (opened) => {
+    if (!opened) return
+    texts.value = instrumentTexts(props.instrument)
+    mixTexts.value = fundMixTexts(heldLines.value)
+  },
+  { immediate: true },
+)
 
 const others = computed(() => props.book.instruments.filter((other) => other.id !== props.instrument?.id))
 const errors = computed(() => instrumentErrors(instrumentFaults(texts.value, others.value)))

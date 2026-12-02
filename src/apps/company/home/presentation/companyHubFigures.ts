@@ -9,10 +9,10 @@ import { words } from './words'
 export function companyHubFigures(workbook: Workbook): HubFigures {
   const booked = presentedWorkbook(workbook)
   const asOf = newestBookingOf(booked.transactions)
-  if (asOf === null) return { parts: [], notes: [words.noBooking] }
+  if (asOf === null) return { parts: [], leavesOut: [], notes: [words.noBooking] }
   const takeOut = shownPack(booked.settings).ownerTakeOut(booked, asOf)
-  if (takeOut === null) return { parts: [], notes: [words.ownerPayOff] }
-  if (takeOut.kind === 'missing') return { parts: [], notes: [takeOut.reason] }
+  if (takeOut === null) return { parts: [], leavesOut: [], notes: [words.ownerPayOff] }
+  if (takeOut.kind === 'missing') return { parts: [], leavesOut: [], notes: [takeOut.reason] }
   const { kind: _kind, ...part } = takeOut
-  return { parts: [{ ...part, key: 'owner take out' }], notes: [] }
+  return { parts: [{ ...part, key: 'owner take out' }], leavesOut: [], notes: [] }
 }

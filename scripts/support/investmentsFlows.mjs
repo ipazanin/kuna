@@ -565,6 +565,8 @@ export function investmentsPriceFixFlowIn(language) {
     await elementSays(page, '[data-testid="instrument-search-results"]', ['DEF · Example Dividend Co'], 'the dialog does not search the holding by its ISIN')
     const asked = await page.evaluate(() => document.querySelector('[data-testid="instrument-search-text"]')?.value)
     if (asked !== 'US000000DEF2') throw new Error(`the dialog searched for ${asked}`)
+    const held = await page.evaluate(() => ['instrument-name', 'instrument-isin'].map((field) => document.querySelector(`[data-testid="${field}"]`)?.value))
+    if (held.join(' ') !== 'Example Dividend Co US000000DEF2') throw new Error(`Find a listing opens the dialog with name and ISIN ${held.join(' and ')} instead of the holding's`)
     await inspect?.('the holding dialog searching the refused holding by its ISIN')
     await shoot('investments-price-fix-search')
     await pressSelector(page, press, '[data-testid="instrument-search-result"]')

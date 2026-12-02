@@ -26,7 +26,7 @@ function part(key: string, label: string, cents: number, side: CountedHubPart['s
 }
 
 await installApp(appOf('loans', () => loansFigures))
-await installApp(appOf('investments', () => ({ parts: [part('investments value', 'Investments value', 40_000, 'has')], notes: ['1 holding without a price'] })))
+await installApp(appOf('investments', () => ({ parts: [part('investments value', 'Investments value', 40_000, 'has')], leavesOut: ['1 holding without a price'], notes: [] })))
 
 const report = kunaReader().reports.find((candidate) => candidate.id === 'net_worth')!
 
@@ -42,7 +42,7 @@ describe("the chat's reading of Net worth", () => {
   })
 
   it('reads the sum, each side and each part by its app and key, never by the name a person gave a loan', () => {
-    loansFigures = { parts: [part('bank loan from Example Bank paid out 2021-03-01', 'Our flat', 95_000, 'owes'), part('owed to you', 'Owed to you', 500, 'has')], notes: [] }
+    loansFigures = { parts: [part('bank loan from Example Bank paid out 2021-03-01', 'Our flat', 95_000, 'owes'), part('owed to you', 'Owed to you', 500, 'has')], leavesOut: [], notes: [] }
     const figures = report.figures(null)
 
     expect(kunaReader().status()).toBe('open')
@@ -66,7 +66,7 @@ describe("the chat's reading of Net worth", () => {
   })
 
   it('reads today and refuses any other day', () => {
-    loansFigures = { parts: [], notes: [] }
+    loansFigures = { parts: [], leavesOut: [], notes: [] }
 
     expect(report.figures(today())).toEqual(report.figures(null))
     expect(() => report.figures('2020-01-01')).toThrow(RangeError)

@@ -17,10 +17,11 @@ function app(name: string, figures: PersonalApp['figures'], notSetUp = false): P
 
 const loans = app('Loans', {
   parts: [part('owed to you', 500, 'has'), part('bank loan from Example Bank paid out 2021-03-01', 95_000, 'owes'), part('informal loan started 2025-06-01', 3_000, 'owes')],
+  leavesOut: [],
   notes: [],
 })
-const investments = app('Investments', { parts: [part('investments value', 40_000, 'has')], notes: ['1 holding without a price'] })
-const spending = app('Spending', { parts: [part('bank and cash', 2_390.46, 'has'), part('overdrawn accounts', 30, 'owes')], notes: [] })
+const investments = app('Investments', { parts: [part('investments value', 40_000, 'has')], leavesOut: ['1 holding without a price'], notes: [] })
+const spending = app('Spending', { parts: [part('bank and cash', 2_390.46, 'has'), part('overdrawn accounts', 30, 'owes')], leavesOut: [], notes: [] })
 
 describe('the two sides of Net worth', () => {
   it('splits every part into what you have and what you owe, largest first, each with its app and its total', () => {
