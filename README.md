@@ -1517,15 +1517,16 @@ button. The card settlement IBANs on Settings, General are the same field, `Iban
 `src/apps/company/settings/presentation/`. A client on two rows shows both rows left out, with the
 reason, and Save stays off while both rows are there. Typing the second row's IBANs into the first
 row and deleting the second row, then one Save, merges them. That save has no Undo, since Undo
-never puts back a second row of one client. A saved client's short name in the editor is a button,
-and it and a tap anywhere on the row outside a field open the client dialog, while each field in the
-row still edits only itself. A new row and a row left out keep the short name as a field. The dialog holds every field of the client: the short name, name, IBANs as tags, address, country, tax ID,
+never puts back a second row of one client. A saved client's short name in the editor is a link,
+and it and a tap anywhere on the row outside a field open the client's page, while each field in the
+row still edits only itself. A new row and a row left out keep the short name as a field. The page's
+Edit opens the client's edit page, and Add client opens an add page. The edit page holds every field of the client: the short name, name, IBANs as tags, address, country, tax ID,
 invoice mail, mail language, reverse charge and the invoice lines. Each invoice line has its text,
 the plan items it sums, buttons that move it up or down and one that removes it, and under the lines
 is what this month's open plan rows would give. "Use the billing plan's lines" clears them. The
-dialog starts from the client's stored fields, so nothing it does not show is lost, shows each
-problem under its field, refuses what the editor refuses, and saves in one write with Undo.
-Adding a client stays in the editor.
+edit page starts from the client's stored fields, so nothing it does not show is lost, shows each
+problem under its field, refuses what the grid refuses, asks before leaving unsaved changes, and
+saves in one write with Undo.
 
 Each invoice opens its own page, with its amount and what is still owed, its client, dates and
 status, its lines with their total, and the payments matched to it, each opening its bank row's

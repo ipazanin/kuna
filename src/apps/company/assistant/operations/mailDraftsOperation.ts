@@ -20,7 +20,7 @@ const SWITCH = ['on', 'off'] as const
 export const SWITCH_MAIL_DRAFTS: AssistantOperation = {
   name: 'switch-mail-drafts',
   about: [
-    "Whether an invoice made on this device also saves a Gmail draft with the PDF attached, as the invoice dialog's switch does. Nothing is ever sent.",
+    "Whether an invoice made on this device also saves a Gmail draft with the PDF attached, as Make invoice's switch does. Nothing is ever sent.",
     'Turning it on for books on Drive asks Google to allow Gmail drafts as the person accepts, when the page lacks that, and the card says so.',
     'It goes alone on a card, and Undo puts the switch back.',
   ].join(' '),
@@ -54,7 +54,7 @@ export function mailDraftsCheck(title: string, steps: readonly ProposalStep[], d
   if (before === after) return { refused: [`Invoice drafts are already ${choice} on this device.`] }
   const gmail = after ? drafts.gmail() : 'held'
   if (gmail === 'leaves')
-    return { refused: ["Asking Google for Gmail here would leave the page and drop the card. Link /company/invoicing?tab=invoices, where the invoice dialog's switch turns drafts on."] }
+    return { refused: ["Asking Google for Gmail here would leave the page and drop the card. Link /company/invoicing?tab=invoices, where Make invoice's switch turns drafts on."] }
   const held: HeldSwitch = { mailDrafts: { before, after } }
   return {
     title,
