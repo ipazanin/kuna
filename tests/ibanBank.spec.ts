@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import { bankOfIban } from '../src/shared/text/ibanBank'
+import { BANK_CODES_CHECKED_ON, bankOfIban } from '../src/shared/text/ibanBank'
+
+const DAY_MS = 86_400_000
 
 describe('the bank an IBAN names', () => {
   it('is the Croatian bank its bank code names, however the IBAN is spaced or cased', () => {
@@ -20,5 +22,13 @@ describe('the bank an IBAN names', () => {
     expect(bankOfIban('HR121001005')).toBe('Hrvatska narodna banka')
     expect(bankOfIban('HR12100100')).toBeNull()
     expect(bankOfIban('')).toBeNull()
+  })
+
+  it('was checked against HNB within the last year', () => {
+    const daysSinceCheck = (Date.now() - Date.parse(BANK_CODES_CHECKED_ON)) / DAY_MS
+    expect(
+      daysSinceCheck,
+      `The bank code table in src/shared/text/ibanBank.ts was last checked on ${BANK_CODES_CHECKED_ON}. Recheck it against HNB's list of leading numbers (https://www.hnb.hr/temeljne-funkcije/platni-promet/vodeci-brojevi-pruzatelja-platnih-usluga), then set BANK_CODES_CHECKED_ON to today.`,
+    ).toBeLessThanOrEqual(365)
   })
 })

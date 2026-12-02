@@ -1,8 +1,11 @@
 import { normaliseIban } from './fold'
 
+/** The day the table below was last read against HNB's list. A spec fails once this is more than a year ago. */
+export const BANK_CODES_CHECKED_ON = '2026-11-27'
+
 /**
  * Each Croatian payment service provider's leading number (vodeći broj, VBDI) with the name a person calls it by.
- * The numbers are HNB's list of leading numbers of payment service providers, last updated by HNB on 27 March 2025 and read on 27 November 2026:
+ * The numbers are HNB's list of leading numbers of payment service providers, last updated by HNB on 27 March 2025:
  * https://www.hnb.hr/temeljne-funkcije/platni-promet/vodeci-brojevi-pruzatelja-platnih-usluga
  */
 const BANKS_BY_LEADING_NUMBER: ReadonlyMap<string, string> = new Map([
