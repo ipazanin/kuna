@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="R extends { readonly id: RecordId }">
 import { computed, ref, watch } from 'vue'
+import type { RouteLocationRaw } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UCheckbox from '@nuxt/ui/components/Checkbox.vue'
 import UInput from '@nuxt/ui/components/Input.vue'
@@ -38,13 +39,14 @@ const props = defineProps<{
   noun: RecordNoun
   /** The fields a new record starts with. */
   newRow: () => Readonly<Record<string, string>>
-  /** The name of the button that opens a kept record in its dialog, such as "Open northwind". Without it a row opens nothing. */
-  openLabel?: (record: R) => string
+  /** The page of a kept record, which its row opens. Without it a row opens nothing. */
+  openTo?: (record: R) => RouteLocationRaw
+  /** The page that adds a record, which Add opens in place of a new row. */
+  addTo?: RouteLocationRaw
 }>()
 
 const emit = defineEmits<{
   save: [made: readonly { readonly saved: number | null; readonly record: R }[]]
-  open: [record: R]
 }>()
 
 const stored = computed(() => storedOf(props.records))
@@ -83,16 +85,18 @@ function choicesOf(column: EditorColumn, draft: RecordDraft): ChoiceItem[] | nul
 }
 
 /**
- * The kept record each draft opens, while the editor opens rows. A new or refused record opens nothing, so it stays fixable
- * in its cells. The dialog starts from what is stored, so no row opens while the grid holds changes it would lose.
+ * The page each draft's row opens, while the editor opens rows. A new or refused record opens nothing, so it stays fixable
+ * in its cells. The page shows what is stored, so no row opens while the grid holds changes leaving would lose.
  */
-const openedRecords = computed(() => drafts.value.map((draft) => (props.openLabel === undefined || draft.saved === null ? null : (props.records.records[draft.saved]?.record ?? null))))
+const pages = computed(() =>
+  drafts.value.map((draft) => {
+    const record = props.openTo === undefined || draft.saved === null ? null : (props.records.records[draft.saved]?.record ?? null)
+    return record === null ? null : (props.openTo?.(record) ?? null)
+  }),
+)
 
-const openLabels = computed(() => openedRecords.value.map((record) => (record === null ? null : (props.openLabel?.(record) ?? null))))
-
-function opener(index: number): (() => void) | null {
-  const record = openedRecords.value[index] ?? null
-  return record === null || dirty.value ? null : () => emit('open', record)
+function opened(index: number): RouteLocationRaw | null {
+  return dirty.value ? null : (pages.value[index] ?? null)
 }
 
 function update(index: number, column: string, text: string): void {
@@ -129,10 +133,10 @@ function save(): void {
           <td :colspan="columns.length + 1" class="text-muted">{{ words.factTab.none(noun) }}</td>
         </tr>
         <template v-for="(draft, index) in drafts" :key="draft.saved ?? `new-${index}`">
-          <RecordRow :open="opener(index)" data-testid="fact-row">
+          <RecordRow :to="opened(index)" data-testid="fact-row">
             <td v-for="(column, place) in columns" :key="column.name">
-              <span v-if="place === 0 && openLabels[index] !== null" class="inline-flex min-h-8 items-center" :class="column.width">
-                <DrillLink :to="null" :open="opener(index)" :label="openLabels[index]!" class="font-medium text-highlighted" data-testid="open-row">{{ draft.fields[column.name] }}</DrillLink>
+              <span v-if="place === 0 && pages[index]" class="inline-flex min-h-8 items-center" :class="column.width">
+                <DrillLink :to="opened(index)" marked class="font-medium text-highlighted" data-testid="open-row">{{ draft.fields[column.name] }}</DrillLink>
               </span>
               <OptionalSelect
                 v-else-if="choicesOf(column, draft) && column.blankLabel !== undefined"
@@ -217,7 +221,8 @@ function save(): void {
     </table>
   </div>
   <div class="flex flex-wrap items-center gap-2 px-4 pb-4 sm:px-5">
-    <UButton :label="words.factTab.add(noun)" icon="i-lucide-plus" color="neutral" variant="outline" size="sm" data-testid="add-row" @click="addRow" />
+    <UButton v-if="addTo !== undefined" :to="addTo" :label="words.factTab.add(noun)" icon="i-lucide-plus" color="neutral" variant="outline" size="sm" data-testid="add-row" />
+    <UButton v-else :label="words.factTab.add(noun)" icon="i-lucide-plus" color="neutral" variant="outline" size="sm" data-testid="add-row" @click="addRow" />
     <span class="flex-1" />
     <UButton :label="words.factTab.discard" color="neutral" variant="ghost" size="sm" :disabled="!dirty || saving || refused" @click="drafts = draftsOfRecords(stored, columns)" />
     <UButton :label="words.factTab.save(noun)" icon="i-lucide-save" size="sm" :loading="saving" :disabled="!dirty || leftOut || saving || refused" data-testid="save-rows" @click="save" />

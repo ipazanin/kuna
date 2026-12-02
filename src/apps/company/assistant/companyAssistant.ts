@@ -1,5 +1,6 @@
 import { words as analysisWords } from '../analysis/presentation/words'
 import { words as invoicingWords } from '../invoicing/presentation/words'
+import { COMPANY_CLIENT_ROUTE } from '../invoicing/presentation/invoicingLinks'
 import { words as mailWords } from '../mail/presentation/words'
 import { ASSISTANT_SETTINGS_LINK, BOOKS_FILE_LINK } from '../settings/presentation/settingsTabs'
 import { COMPANY_ACCOUNT_ROUTE, COMPANY_ACCOUNTS_ROUTE } from '../accounts/presentation/accountLinks'
@@ -71,6 +72,7 @@ const PLACES: readonly AssistantPlace[] = [
   },
   { route: '/company/invoicing?tab=plan', title: invoicingWords.tabs.plan, params: { year: 'year', month: 'month' } },
   { route: '/company/invoicing?tab=clients', title: invoicingWords.tabs.clients },
+  { route: COMPANY_CLIENT_ROUTE, title: invoicingWords.clientPage.client, params: { client: { kind: coreKinds.CLIENT_RECORDS.name } } },
   { route: '/company/analysis?tab=breakdown', title: analysisWords.tabs.breakdown, params: LEDGER_FILTERS },
   { route: '/company/analysis?tab=over-time', title: analysisWords.tabs.overTime, params: LEDGER_FILTERS },
   { route: '/company/analysis?tab=compare', title: analysisWords.tabs.compare, params: LEDGER_FILTERS },

@@ -23,6 +23,7 @@ async function routerAt(location: string): Promise<Router> {
       '/company/settings',
       '/company/category',
       '/company/label',
+      '/company/client',
       '/settings',
     ].map((path) => ({
       path,
@@ -98,6 +99,14 @@ describe('filter store', () => {
     await router.push('/company/label?label=trip')
     await new Promise((resolve) => setTimeout(resolve, 0))
     expect(router.currentRoute.value.fullPath).toBe('/company/label?label=trip')
+  })
+
+  it("keeps the period out of the address of a client's page, which counts every month", async () => {
+    await useFilters().setFilters({ ...DEFAULT_FILTERS, accounts: ['erste'] })
+
+    await router.push('/company/client?client=northwind')
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(router.currentRoute.value.fullPath).toBe('/company/client?client=northwind')
   })
 
   it('opens a drill on its screen with the filters narrowed', async () => {

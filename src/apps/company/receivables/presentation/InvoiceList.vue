@@ -42,15 +42,16 @@ import CutText from '../../../../shared/ui/CutText.vue'
 import RecordRow from '../../../../shared/ui/RecordRow.vue'
 
 /** Each invoice, newest first, with the payments the matching gave it. */
-defineProps<{
-  invoices: readonly InvoiceLine[]
-  /** Shows each invoice's client, when more than one is in view. */
-  showClient: boolean
-}>()
-
-const emit = defineEmits<{
-  edit: [id: RecordId]
-}>()
+withDefaults(
+  defineProps<{
+    invoices: readonly InvoiceLine[]
+    /** Shows each invoice's client, when more than one is in view. */
+    showClient: boolean
+    /** Opens an invoice in its dialog. Without it a row opens nothing and only its payments link. */
+    edit?: ((id: RecordId) => void) | null
+  }>(),
+  { edit: null },
+)
 
 const STATUS = {
   paid: { label: words.list.status.paid, color: 'success' },
@@ -61,7 +62,7 @@ const STATUS = {
 
 <template>
   <ul class="flex flex-col @container" data-testid="invoice-list">
-    <RecordRow v-for="invoice in invoices" :key="invoice.id" as="li" :open="() => emit('edit', invoice.id)" class="invoice-row">
+    <RecordRow v-for="invoice in invoices" :key="invoice.id" as="li" :open="edit === null ? null : () => edit?.(invoice.id)" class="invoice-row">
       <div class="invoice-head">
         <div class="invoice-id min-w-0">
           <p class="flex min-w-0 items-baseline gap-2">
@@ -81,6 +82,7 @@ const STATUS = {
           <template v-else><MoneyText :cents="invoice.remaining" class="text-toned" /> {{ words.list.stillOwed }}</template>
         </p>
         <UButton
+          v-if="edit !== null"
           icon="i-lucide-square-pen"
           color="neutral"
           variant="ghost"
@@ -88,7 +90,7 @@ const STATUS = {
           class="invoice-edit"
           :aria-label="words.list.edit(invoice.number)"
           data-testid="invoice-edit"
-          @click="emit('edit', invoice.id)"
+          @click="edit?.(invoice.id)"
         />
       </div>
       <ol v-if="invoice.payments.length > 0 || invoice.overpayments.length > 0" class="invoice-trail" :aria-label="words.list.payments(invoice.number)">

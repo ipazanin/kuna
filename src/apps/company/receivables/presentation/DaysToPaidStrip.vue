@@ -8,7 +8,7 @@ export interface DaysToPaidRow {
   readonly days: readonly number[]
   readonly median: number | null
   readonly mean: number | null
-  /** The client's payments in the period. */
+  /** The client's page. */
   readonly to: RouteLocationRaw | null
 }
 </script>
@@ -62,7 +62,7 @@ function daysText(days: number | null): string {
           </span>
         </span>
         <span class="days-figure text-end">
-          <DrillLink :to="row.to" :label="words.strip.openPayments(row.name, daysText(row.median))">
+          <DrillLink :to="row.to" :label="words.strip.openClient(row.name, daysText(row.median))">
             <span class="figure type-card-title">{{ daysText(row.median) }}</span>
           </DrillLink>
           <span class="figure block type-caption">{{ words.strip.meanOf(daysText(row.mean), row.days.length) }}</span>

@@ -80,7 +80,7 @@ export const en = {
   strip: {
     eachTook: (name: string, days: string) => `${name}, days each invoice took: ${days || 'no invoice paid'}`,
     median: (days: string) => `Median ${days}`,
-    openPayments: (name: string, days: string) => `${name}, median ${days}, open the payments in the period`,
+    openClient: (name: string, days: string) => `${name}, median ${days}, open the client`,
     meanOf: (days: string, paid: number) => `mean ${days}, ${paid} paid`,
   },
   chart: {
@@ -212,7 +212,7 @@ export const hr: Translation<typeof en> = {
   strip: {
     eachTook: (name, days) => `${name}, dani do naplate svakog računa: ${days || 'nijedan račun nije plaćen'}`,
     median: (days) => `Medijan ${days}`,
-    openPayments: (name, days) => `${name}, medijan ${days}, otvori uplate u razdoblju`,
+    openClient: (name, days) => `${name}, medijan ${days}, otvori klijenta`,
     meanOf: (days, paid) => `prosjek ${days}, plaćenih: ${paid}`,
   },
   chart: {

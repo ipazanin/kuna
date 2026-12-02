@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="R extends { readonly id: RecordId }">
 import { computed } from 'vue'
+import type { RouteLocationRaw } from 'vue-router'
 
 import AppCard from '../../../../shared/ui/AppCard.vue'
 import { useWorkbook } from '../application/workbookStore'
@@ -34,15 +35,13 @@ const props = withDefaults(
     startCollapsed?: boolean
     /** True while a link points at the card, so it opens even when this device keeps it collapsed. */
     reveal?: boolean
-    /** The name of the button that opens a kept record in its dialog. Without it a row opens nothing. */
-    openLabel?: (record: R) => string
+    /** The page of a kept record, which its row opens. Without it a row opens nothing. */
+    openTo?: (record: R) => RouteLocationRaw
+    /** The page that adds a record, which Add opens in place of a new row. */
+    addTo?: RouteLocationRaw
   }>(),
   { newRow: () => ({}), startCollapsed: false, reveal: false },
 )
-
-const emit = defineEmits<{
-  open: [record: R]
-}>()
 
 const { state } = useWorkbook()
 const writes = useRecordWrites(useWorkbook())
@@ -70,9 +69,8 @@ function save(made: readonly { readonly saved: number | null; readonly record: R
       :noun="rules.kind.noun"
       :saving="writes.saving('save')"
       :refused="writes.refused.value"
-      v-bind="openLabel === undefined ? {} : { openLabel }"
+      v-bind="{ ...(openTo === undefined ? {} : { openTo }), ...(addTo === undefined ? {} : { addTo }) }"
       @save="save"
-      @open="emit('open', $event)"
     />
   </AppCard>
 </template>

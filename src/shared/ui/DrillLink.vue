@@ -43,7 +43,7 @@ withDefaults(
   transition: text-decoration-color 120ms ease;
 }
 
-/* A link that opens in place stands among fields, such as a client's name in the clients grid, and a link in running text or among plain values reads as text, so a faint underline shows they open. */
+/* A link that opens in place stands among fields, such as a record's name in an editor table, and a link in running text or among plain values reads as text, so a faint underline shows they open. */
 .drill-link.opens-in-place,
 .drill-link.in-prose,
 .drill-link.marked {

@@ -15,7 +15,7 @@ const props = withDefaults(
   defineProps<{
     /** The record the row opens, or null for a row that opens nothing, such as a total or a cash line. */
     to?: RouteLocationRaw | null
-    /** Opens the record in place, such as a client in its dialog, in place of `to`. */
+    /** Opens the record in place, such as in its dialog, in place of `to`. */
     open?: (() => void) | null
     /** `li` for a card in a list that stands in for the table's row where the table does not fit. */
     as?: 'tr' | 'li'

@@ -27,6 +27,7 @@ import {
   dismissToasts,
   dropFile,
   elementSays,
+  fill,
   focusIsIn,
   goTo,
   goToRoute,
@@ -1861,30 +1862,34 @@ export function companyAccountBankFromIbanFlowIn(language) {
 }
 
 /**
- * On Invoicing, Clients the client's name on its row of the clients grid opens every field of the client, and so does a tap on the row
- * outside its cells' fields. A tag that is not an IBAN and an invoice line with no text are each said under their own field after Save,
- * the line's under it and tied to each of its controls, and the new line shows nothing wrong before Save. A
- * line moves down and back up, focus following it to its up arrow at the end. An address change is saved with Undo, and Undo puts the address back. A line added on Lumen, which the
- * billing plan names no item for, offers none of Northwind's plan items.
+ * On Invoicing, Clients Add client opens the page that adds one, whose Add writes it with Undo and leads back to its row. The
+ * client's name on its row of the clients grid opens its page, and so does a tap on the row outside its cells' fields. The page
+ * shows the client's invoices, and its payments each open their bank row's page. Its Edit opens the page that edits it. A tag that
+ * is not an IBAN and an invoice line with no text are each said under their own field after Save, the line's under it and tied to
+ * each of its controls, and the new line shows nothing wrong before Save. A line moves down and back up, focus following it to its
+ * up arrow at the end. An address change is saved with Undo, leads back to the client's page, and Undo puts the address back.
+ * Leaving with a change not saved asks first. A line added on Lumen, which the billing plan names no item for, offers none of
+ * Northwind's plan items. An address that names no client says so, and Days to get paid on the Invoices tab opens each client's page.
  */
-export function clientDialogFlowIn(language) {
+export function clientEditPageFlowIn(language) {
   const words = SCREEN_WORDS[language]
   const invoicingWords = language === 'en' ? invoicingEnglish : invoicingCroatian
   const form = '[data-testid="client-form"]'
+  const CLIENT_PAGE = '[data-testid="client-page"]'
   const lineTexts = (page) => page.$$eval(`${form} [data-testid="client-line-text"]`, (inputs) => inputs.map((input) => input.value))
   const northwindRow = (page) => rowNamed(page, FACT_ROW, 'northwind')
-  const dialogOpened = async (page, how) => {
-    await page.waitForSelector(form, { visible: true, timeout: 10_000 }).catch(() => {
-      throw new Error(`${how} opened no client dialog`)
+  const reached = async (page, selector, route, how) => {
+    await page.waitForSelector(selector, { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error(`${how} opened no ${selector}`)
     })
+    if (!page.url().includes(route)) throw new Error(`${how} opened ${page.url()}, not ${route}`)
     await delay(400)
   }
-  const openByName = async (page, press) => {
-    const row = await northwindRow(page)
-    await row.evaluate((element) => element.scrollIntoView({ block: 'center' }))
-    await delay(200)
-    await press(await row.$('[data-testid="open-row"]'))
-    await dialogOpened(page, 'the name northwind')
+  const pageOpened = (page, how) => reached(page, `${CLIENT_PAGE} [data-testid="client-details"]`, '#/company/client?client=northwind', how)
+  const goToHash = (page, hash) => page.evaluate((to) => (window.location.hash = to), hash)
+  const openEdit = async (page, press) => {
+    await pressSelector(page, press, `${CLIENT_PAGE} [data-testid="client-page-edit"]`)
+    await reached(page, `${form} [data-testid="client-address"]`, '#/company/client/edit?client=northwind', "Edit on Northwind's page")
   }
   const openByRow = async (page) => {
     const row = await northwindRow(page)
@@ -1895,16 +1900,47 @@ export function clientDialogFlowIn(language) {
     const onControl = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('a, button, input, label, [role="combobox"], [role="checkbox"]') !== null, spot)
     if (onControl) throw new Error("the northwind row's corner is a control, so a tap there cannot test the row")
     await page.mouse.click(spot.x, spot.y)
-    await dialogOpened(page, 'a tap on the northwind row outside its fields')
+    await pageOpened(page, 'a tap on the northwind row outside its fields')
   }
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
-    await openByName(page, press)
+    await pressSelector(page, press, '[data-testid="add-row"]')
+    await reached(page, `${form} [data-testid="client-client"]`, '#/company/client/new', 'Add client')
+    await fill(page, 'client-client', 'example')
+    await typeIban(page, press, await page.$('[data-testid="client-ibans"]'), NEW_IBAN)
+    await inspect?.('the page that adds a client')
+    await shoot('client-new-page')
+    await pressSelector(page, press, '[data-testid="client-save"]')
+    await toast(page, words.invoicing.clientPage.added)
+    await page
+      .waitForFunction(() => window.location.hash.includes('tab=clients'), { timeout: 10_000 })
+      .catch(() => {
+        throw new Error(`adding a client left ${page.url()}, not Invoicing, Clients`)
+      })
+    await rowNamed(page, FACT_ROW, 'example')
+    await undoIn(page, press, words)
+    await rowGone(page, FACT_ROW, 'example')
+    await dismissToasts(page)
+
+    const nameLink = await (await northwindRow(page)).$('[data-testid="open-row"]')
+    await nameLink.evaluate((element) => element.scrollIntoView({ block: 'center' }))
+    await delay(200)
+    await press(nameLink)
+    await pageOpened(page, 'the name northwind')
+    await page.waitForSelector(`${CLIENT_PAGE} [data-testid="client-invoices"]`, { visible: true, timeout: 5_000 }).catch(() => {
+      throw new Error("Northwind's page shows no invoices")
+    })
+    const payments = await page.$$eval(`${CLIENT_PAGE} a[data-testid="client-payment-open"]`, (links) => links.map((link) => link.getAttribute('href') ?? ''))
+    if (!payments.every((target) => target.includes('/company/transaction?transaction='))) throw new Error(`Northwind's payments open ${payments.join(', ')}, not their bank rows`)
+    await inspect?.("a client's page")
+    await shoot('client-page')
+
+    await openEdit(page, press)
     const lines = await lineTexts(page)
-    if (lines.length !== 2) throw new Error(`the Northwind dialog shows ${lines.length} invoice lines, not the two of the fake books`)
+    if (lines.length !== 2) throw new Error(`Northwind's edit page shows ${lines.length} invoice lines, not the two of the fake books`)
     const address = await page.$eval('[data-testid="client-address"]', (input) => input.value)
-    await inspect?.('the client dialog on Northwind')
-    await shoot('dialog-client')
+    await inspect?.("a client's edit page on Northwind")
+    await shoot('client-edit-page')
 
     await typeIban(page, press, await page.$('[data-testid="client-ibans"]'), 'XX00 NOT AN IBAN')
     await pressSelector(page, press, '[data-testid="client-line-add"]')
@@ -1914,11 +1950,11 @@ export function clientDialogFlowIn(language) {
       page,
       form,
       [words.notAnIban('XX00NOTANIBAN'), capitalised(invoicingWords.templateProblem({ kind: 'blank-text', line: 2 }))],
-      'the client dialog does not say the refusals under their fields',
+      "the client's edit page does not say the refusals under their fields",
     )
     await lineMarkedOnlyWhen(page, `${form} [data-testid="client-line"]`, -1, true)
-    await inspect?.('the client dialog refusing an IBAN and a blank line')
-    await shoot('dialog-client-refused')
+    await inspect?.("the client's edit page refusing an IBAN and a blank line")
+    await shoot('client-edit-page-refused')
     await removeLastTag(page, press, form)
     const lineButtons = await page.$$(`${form} [data-testid="client-line-remove"]`)
     await press(lineButtons.at(-1))
@@ -1938,29 +1974,58 @@ export function clientDialogFlowIn(language) {
 
     await setField(await page.$('[data-testid="client-address"]'), '2 Example Street, Leeds')
     await pressSelector(page, press, '[data-testid="client-save"]')
-    await toast(page, words.invoicing.clientDialog.saved)
-    await dialogGone(page, form)
+    await toast(page, words.invoicing.clientPage.saved)
+    await pageOpened(page, "Save on Northwind's edit page")
     await undoIn(page, press, words)
     await dismissToasts(page)
-    await openByRow(page)
+    await openEdit(page, press)
     const after = await page.$eval('[data-testid="client-address"]', (input) => input.value)
     if (after !== address) throw new Error(`after Undo the address reads "${after}", not "${address}"`)
-    await page.keyboard.press('Escape')
-    await dialogGone(page, form)
 
-    const lumenRow = await rowNamed(page, FACT_ROW, 'lumen')
-    await lumenRow.evaluate((element) => element.scrollIntoView({ block: 'center' }))
-    await delay(200)
-    await press(await lumenRow.$('[data-testid="open-row"]'))
-    await dialogOpened(page, 'the name lumen')
+    await setField(await page.$('[data-testid="client-address"]'), '3 Example Street, Leeds')
+    await pressSelector(page, press, '[data-testid="details-back"]')
+    await page.waitForSelector('[data-testid="edit-page-keep"]', { visible: true, timeout: 5_000 }).catch(() => {
+      throw new Error('leaving the edit page with a change not saved asks nothing')
+    })
+    await shoot('client-edit-page-leave')
+    await pressSelector(page, press, '[data-testid="edit-page-keep"]')
+    await dialogGone(page, '[data-testid="edit-page-keep"]')
+    if (!page.url().includes('#/company/client/edit?client=northwind')) throw new Error(`Keep editing left the edit page for ${page.url()}`)
+    await pressSelector(page, press, '[data-testid="client-cancel"]')
+    await pressSelector(page, press, '[data-testid="edit-page-leave"]')
+    await pageOpened(page, 'Leave on the question after Cancel')
+    await goToHash(page, '#/company/invoicing?tab=clients')
+    await openByRow(page)
+
+    await goToHash(page, '#/company/client/edit?client=lumen')
+    await reached(page, `${form} [data-testid="client-line-add"]`, '#/company/client/edit?client=lumen', "Lumen's edit address")
     await pressSelector(page, press, `${form} [data-testid="client-line-add"]`)
     await page.waitForSelector(`${form} [data-testid="client-line"]`, { visible: true, timeout: 5_000 })
     if ((await page.$(`${form} [data-testid="client-line-items"]`)) !== null) throw new Error('a new line on Lumen, whose plan names no items, shows a plan items picker')
     await inspect?.('a new line on Lumen, with no plan items picker since its plan names none')
-    await shoot('dialog-client-lumen-line')
-    await page.keyboard.press('Escape')
-    await dialogGone(page, form)
+    await shoot('client-edit-page-lumen-line')
+    await pressSelector(page, press, '[data-testid="client-cancel"]')
+    await pressSelector(page, press, '[data-testid="edit-page-leave"]')
+
+    await goToHash(page, '#/company/client?client=no-such-client')
+    await page.waitForSelector('[data-testid="details-missing"]', { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error('an address that names no client does not say so')
+    })
+    await shoot('client-page-missing')
+
+    await goToHash(page, '#/company/invoicing?p=all#invoices-days')
+    const strip = await page
+      .waitForFunction(
+        () => {
+          const links = [...document.querySelectorAll('[data-testid="days-to-paid"] a')]
+          return links.length > 0 ? links.map((link) => link.getAttribute('href') ?? '') : null
+        },
+        { timeout: 15_000 },
+      )
+      .then((handle) => handle.jsonValue())
+      .catch(() => {
+        throw new Error('Days to get paid shows no link')
+      })
+    if (!strip.every((target) => target.includes('/company/client?client='))) throw new Error(`Days to get paid opens ${strip.join(', ')}, not the clients' pages`)
   }
 }
-
-export const clientDialogFlow = clientDialogFlowIn('en')

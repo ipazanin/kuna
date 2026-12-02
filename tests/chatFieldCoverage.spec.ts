@@ -120,6 +120,10 @@ const FIELD_SOURCES: readonly FieldSource[] = [
     ],
   },
   {
+    path: 'src/apps/company/invoicing/application/clientWrites.ts#CLIENT_WRITES.add',
+    operations: [{ name: 'add-client', renames: { slug: 'client', ...INVOICING_RENAMES } }],
+  },
+  {
     path: 'src/apps/company/invoicing/application/clientWrites.ts#CLIENT_WRITES.change',
     operations: [{ name: 'change-client', renames: { slug: 'shortName', ...INVOICING_RENAMES } }],
   },

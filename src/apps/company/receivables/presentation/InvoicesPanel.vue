@@ -5,13 +5,11 @@ import UButton from '@nuxt/ui/components/Button.vue'
 import USelect from '@nuxt/ui/components/Select.vue'
 
 import { latestOf } from '../../../../shared/calendar/civilDate'
-import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import { rangeContains } from '../../../../shared/calendar/dateRange'
 import { dayLabel } from '../../../../shared/calendar/dayLabel'
 import { chartTokens } from '../../../../shared/charts/chartTokens'
 import { usePhoneLayout } from '../../../../shared/layout/viewport'
 import { ZERO, addMoney, sumMoney } from '../../../../shared/money/money'
-import type { Money } from '../../../../shared/money/money'
 import { formatMoney } from '../../../../shared/money/moneyFormat'
 import AppCard from '../../../../shared/ui/AppCard.vue'
 import ChartLegend from '../../../../shared/ui/ChartLegend.vue'
@@ -28,7 +26,7 @@ import type { FilterState, Period } from '../../filters/domain/filterState'
 import { periodInWords } from '../../../../shared/calendar/periodInWords'
 import DrillChartCard from '../../filters/presentation/DrillChartCard.vue'
 import PeriodBar from '../../../../shared/ui/PeriodBar.vue'
-import { CLIENTS_LINK } from '../../invoicing/presentation/invoicingLinks'
+import { CLIENTS_LINK, clientLink } from '../../invoicing/presentation/invoicingLinks'
 import type { InvoiceRunMode } from '../../invoicing/presentation/useInvoiceRun'
 import { useFilteredLedger } from '../../transactions/application/useFilteredLedger'
 import { useWorkbook } from '../../workbook/application/workbookStore'
@@ -40,17 +38,17 @@ import { itemIdOfRow, listedRowKey } from '../../workbook/domain/splits'
 import { counterpartyIdentity } from '../../workbook/domain/counterpartyIdentity'
 import { invoiceOrder, newestBookingOf } from '../../workbook/domain/workbook'
 import LedgerGate from '../../workbook/presentation/LedgerGate.vue'
-import { ageingOf, amountsOwed, daysPastDue } from '../domain/ageing'
+import { ageingOf, amountsOwed } from '../domain/ageing'
 import { daysToPaid } from '../domain/daysToPaid'
 import { RECEIVABLE_ROLES, receivablesOf } from '../domain/invoiceMatching'
 import { invoiceToPlace, paymentChoiceKey } from '../domain/invoicePayments'
-import type { ClientReceivables, PaymentRow } from '../domain/invoiceMatching'
+import type { ClientReceivables } from '../domain/invoiceMatching'
 import DaysToPaidStrip from './DaysToPaidStrip.vue'
 import type { DaysToPaidRow } from './DaysToPaidStrip.vue'
 import InvoiceDialog from './InvoiceDialog.vue'
 import type { InvoicePrefill } from './InvoiceDialog.vue'
 import InvoiceList from './InvoiceList.vue'
-import type { InvoiceLine, InvoicePaymentLine } from './InvoiceList.vue'
+import { invoiceLineOf } from './invoiceLine'
 import { ageingChart, ageingLegend } from './receivablesCharts'
 import { words } from './words'
 import { transactionLink } from '../../transactions/presentation/transactionsLinks'
@@ -62,7 +60,7 @@ const emit = defineEmits<{
 }>()
 
 const ledger = useFilteredLedger()
-const { filters: shared, setFilters, drillLocation } = useFilters()
+const { filters: shared, setFilters } = useFilters()
 const filters = computed(() => shared.value as FilterState)
 const route = useRoute()
 const router = useRouter()
@@ -120,10 +118,10 @@ function clientName(entry: ClientReceivables): string {
   return entry.client.name || entry.client.slug
 }
 
-/** The revenue rows a client paid from, which is where a figure about what it owes leads. */
-function paymentsDrill(entries: readonly ClientReceivables[], revenue: readonly string[], range: { from: CivilDate; to: CivilDate } | null): DrillTarget {
+/** The revenue rows a client paid from over every month, which is where a figure about what it owes leads. */
+function paymentsDrill(entries: readonly ClientReceivables[], revenue: readonly string[]): DrillTarget {
   return drillToTransactions({
-    period: range === null ? { preset: 'all' } : { preset: 'custom', range },
+    period: { preset: 'all' },
     categories: [...revenue],
     counterparties: entries.flatMap((entry) => entry.client.ibans.map((iban) => counterpartyIdentity({ counterparty: '', counterpartyIban: iban }).key)),
   })
@@ -152,59 +150,19 @@ const view = computed(() => {
   const payers = new Set(unattributed.map((credit) => counterpartyIdentity(credit.transaction).key)).size
   const tokens = chartTokens()
 
-  const paymentLine =
-    (prefix: string) =>
-    (allocation: { payment: PaymentRow; amount: Money }, index: number): InvoicePaymentLine => ({
-      key: `${prefix}-${listedRowKey(allocation.payment.transaction)}-${index}`,
-      date: dayLabel(allocation.payment.transaction.date),
-      amount: allocation.amount,
-      to: transactionLink(allocation.payment.transaction),
-    })
-
   const listed = matched
     .filter(({ invoice }) => invoice.remaining > 0 || range === null || rangeContains(range, invoice.invoice.issued))
     .sort((upper, lower) => invoiceOrder(lower.invoice.invoice, upper.invoice.invoice))
-    .map(({ entry, invoice }): InvoiceLine => {
-      const days = daysPastDue(invoice, asOf)
-      const { due } = invoice.invoice
-      const open = invoice.remaining > 0
-      const timing =
-        !open || days < 0
-          ? due === null
-            ? words.panel.noDueDate
-            : words.panel.due(dayLabel(due))
-          : due === null
-            ? plural(words.panel.sinceIssue(days), days)
-            : days === 0
-              ? words.panel.dueToday
-              : plural(words.panel.pastDue(days), days)
-      return {
-        id: invoice.invoice.id,
-        number: invoice.invoice.number,
-        client: clientName(entry),
-        item: invoice.invoice.item,
-        issued: dayLabel(invoice.invoice.issued),
-        timing,
-        late: open && due !== null && days > 0,
-        amount: invoice.invoice.amount,
-        remaining: invoice.remaining,
-        status: invoice.status,
-        received: invoice.received === null ? null : dayLabel(invoice.received),
-        payments: invoice.allocations.map(paymentLine('paid')),
-        overpayments: invoice.overpayments.map(paymentLine('over')),
-      }
-    })
+    .map(({ entry, invoice }) => invoiceLineOf(invoice, clientName(entry), asOf))
 
   const daysRows = inView
     .filter((entry) => entry.invoices.length > 0)
     .map((entry): DaysToPaidRow => {
       const own = daysToPaid(entry.invoices, range)
-      return { key: entry.client.slug, name: clientName(entry), days: own.days, median: own.median, mean: own.mean, to: drillLocation(paymentsDrill([entry], revenue, range)) }
+      return { key: entry.client.slug, name: clientName(entry), days: own.days, median: own.median, mean: own.mean, to: clientLink(entry.client.slug) }
     })
 
-  const ageingClients = inView
-    .filter((entry) => entry.outstanding > 0)
-    .map((entry) => ({ name: clientName(entry), byBucket: ageingOf(entry.invoices, asOf), drill: paymentsDrill([entry], revenue, null) }))
+  const ageingClients = inView.filter((entry) => entry.outstanding > 0).map((entry) => ({ name: clientName(entry), byBucket: ageingOf(entry.invoices, asOf), drill: paymentsDrill([entry], revenue) }))
 
   const sums = [
     { label: words.panel.overpaid, amount: inView.reduce((total, entry) => addMoney(total, entry.overpaid), ZERO) },
@@ -321,7 +279,7 @@ const noClients = computed(() => (invoiceDialog.value?.clients.length ?? 0) === 
               <EmptyState v-if="view.invoices.length === 0" line :title="words.panel.noneInPeriod" />
               <template v-else>
                 <div class="px-4 pt-1 pb-2 sm:px-5">
-                  <InvoiceList :invoices="shownInvoices" :show-client="view.showClient" @edit="openInvoice" />
+                  <InvoiceList :invoices="shownInvoices" :show-client="view.showClient" :edit="openInvoice" />
                 </div>
                 <ShowAllButton v-if="view.invoices.length > FIRST_SHOWN" v-model:expanded="showAllInvoices" :total="view.invoices.length" class="px-4 pb-4 sm:px-5" />
               </template>

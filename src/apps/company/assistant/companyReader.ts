@@ -56,6 +56,7 @@ import { words } from './words'
 import { COMPANY_CATEGORY_ROUTE, COMPANY_LABEL_ROUTE } from '../sorting/presentation/sortingLinks'
 import { COMPANY_TRANSACTION_ROUTE } from '../transactions/presentation/transactionsLinks'
 import { lineWithItems } from '../invoicing/domain/invoiceLines'
+import { COMPANY_CLIENT_ROUTE } from '../invoicing/presentation/invoicingLinks'
 import { installedPack } from '../packs/packContribution'
 
 /** What the reader reads from, which `app.ts` hands in over the company's store, so this folder holds no store. */
@@ -753,6 +754,7 @@ export function companyReader(reading: CompanyReading, pack: PackReader | null):
             })),
           ),
         currencyOf: currency,
+        page: COMPANY_CLIENT_ROUTE,
       }),
       readableKind({
         kind: INVOICE_RECORDS,

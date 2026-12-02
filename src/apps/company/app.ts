@@ -22,6 +22,7 @@ import { words as accountWords } from './accounts/presentation/words'
 import { words as analysisWords } from './analysis/presentation/words'
 import { mailDraftsOn, switchMailDrafts } from './invoicing/infrastructure/mailDraftSwitch'
 import { words as invoicingWords } from './invoicing/presentation/words'
+import { COMPANY_CLIENT_EDIT_ROUTE, COMPANY_CLIENT_NEW_ROUTE, COMPANY_CLIENT_ROUTE, COMPANY_INVOICING_ROUTE } from './invoicing/presentation/invoicingLinks'
 import { words as onboardingWords } from './onboarding/presentation/words'
 import { words as overviewWords } from './overview/presentation/words'
 import { words as settingsWords } from './settings/presentation/words'
@@ -54,7 +55,7 @@ const CORE_SCREENS: readonly AppScreen[] = [
   ACCOUNTS,
   { path: COMPANY_TRANSACTIONS_ROUTE, title: transactionWords.title, icon: 'i-lucide-list', component: () => import('./transactions/presentation/TransactionsScreen.vue') },
   { path: COMPANY_SORTING_ROUTE, title: sortingWords.title, icon: 'i-lucide-tags', component: () => import('./sorting/presentation/SortingScreen.vue') },
-  { path: '/company/invoicing', title: invoicingWords.title, icon: 'i-lucide-receipt-text', component: () => import('./invoicing/presentation/InvoicingScreen.vue') },
+  { path: COMPANY_INVOICING_ROUTE, title: invoicingWords.title, icon: 'i-lucide-receipt-text', component: () => import('./invoicing/presentation/InvoicingScreen.vue') },
   { path: '/company/analysis', title: analysisWords.title, icon: 'i-lucide-chart-bar', component: () => import('./analysis/presentation/AnalysisScreen.vue') },
 ]
 
@@ -118,6 +119,29 @@ export const companyApp: AppContribution = {
       title: counterpartyWords.page.counterparty,
       icon: 'i-lucide-handshake',
       component: () => import('./counterparties/presentation/CounterpartyScreen.vue'),
+    },
+    {
+      path: COMPANY_CLIENT_ROUTE,
+      needsRecord: true,
+      under: COMPANY_INVOICING_ROUTE,
+      title: invoicingWords.clientPage.client,
+      icon: 'i-lucide-user',
+      component: () => import('./invoicing/presentation/ClientScreen.vue'),
+    },
+    {
+      path: COMPANY_CLIENT_NEW_ROUTE,
+      under: COMPANY_INVOICING_ROUTE,
+      title: invoicingWords.clientPage.addTitle,
+      icon: 'i-lucide-user-plus',
+      component: () => import('./invoicing/presentation/ClientEditScreen.vue'),
+    },
+    {
+      path: COMPANY_CLIENT_EDIT_ROUTE,
+      needsRecord: true,
+      under: COMPANY_INVOICING_ROUTE,
+      title: invoicingWords.clientPage.editTitle,
+      icon: 'i-lucide-user-pen',
+      component: () => import('./invoicing/presentation/ClientEditScreen.vue'),
     },
     {
       path: COMPANY_CATEGORY_ROUTE,
