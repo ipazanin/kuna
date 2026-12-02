@@ -6,6 +6,7 @@ import UIcon from '@nuxt/ui/components/Icon.vue'
 import { dayLabel } from '../../../../../../shared/calendar/dayLabel'
 import AppCard from '../../../../../../shared/ui/AppCard.vue'
 import DrillLink from '../../../../../../shared/ui/DrillLink.vue'
+import ListRow from '../../../../../../shared/ui/ListRow.vue'
 import MoneyText from '../../../../../../shared/ui/MoneyText.vue'
 import type { OwnerPayScenario } from '../../domain/scenarios/ownerPayScenarios'
 import { scenarioName } from '../../domain/scenarios/startingScenarios'
@@ -171,23 +172,22 @@ function editPurchase(purchase: PurchaseLine | null): void {
         <h3 class="type-card-title">{{ words.plan.categories }}</h3>
         <p v-if="entries.length === 0" class="py-2 type-aside">{{ words.plan.noCategory }}</p>
         <ul v-else class="flex flex-col">
-          <li v-for="entry in entries" :key="entry.category.slug">
-            <button
-              type="button"
-              class="plan-row"
+          <li v-for="entry in entries" :key="entry.category.slug" class="border-t border-default first:border-t-0">
+            <ListRow
+              as="button"
+              flush
+              :title="entry.name"
+              :caption="entry.caption"
               :data-category="entry.category.slug"
               :aria-label="words.plan.editCategory(entry.name, entry.caption)"
               :disabled="ownerPaySet && isOwnerPayCost(entry.category)"
               data-testid="plan-category"
               @click="editCategory(entry)"
             >
-              <span class="min-w-0 text-start">
-                <span class="block type-body">{{ entry.name }}</span>
-                <span class="block type-caption">{{ entry.caption }}</span>
-                <span v-for="reason in entry.reasons" :key="reason" class="mt-0.5 block type-caption text-warning">{{ words.plan.notCounted(reason) }}</span>
-              </span>
-              <UIcon v-if="!(ownerPaySet && isOwnerPayCost(entry.category))" name="i-lucide-pencil" class="size-4 shrink-0 text-muted" aria-hidden="true" />
-            </button>
+              <template v-if="entry.reasons.length > 0" #details>
+                <span v-for="reason in entry.reasons" :key="reason" class="type-caption text-warning">{{ words.plan.notCounted(reason) }}</span>
+              </template>
+            </ListRow>
           </li>
         </ul>
       </section>
@@ -199,21 +199,21 @@ function editPurchase(purchase: PurchaseLine | null): void {
         </div>
         <p v-if="purchases.length === 0" class="py-2 type-aside">{{ words.plan.nonePlanned }}</p>
         <ul v-else class="flex flex-col">
-          <li v-for="purchase in purchases" :key="purchase.id">
-            <button
-              type="button"
-              class="plan-row"
+          <li v-for="purchase in purchases" :key="purchase.id" class="border-t border-default first:border-t-0">
+            <ListRow
+              as="button"
+              flush
+              :title="purchase.note || words.plan.purchase"
+              :caption="`${dayLabel(purchase.date)}, ${uncapitalised(GROUP_WORDS[purchase.group])}`"
               :aria-label="words.plan.editPurchase(purchase.note || words.plan.purchase, dayLabel(purchase.date))"
               data-testid="plan-purchase"
               @click="editPurchase(purchase)"
             >
-              <span class="min-w-0 text-start">
-                <span class="block type-body">{{ purchase.note || words.plan.purchase }}</span>
-                <span class="block type-caption">{{ dayLabel(purchase.date) }}, {{ uncapitalised(GROUP_WORDS[purchase.group]) }}</span>
-                <span v-if="notCounted.get(purchase.id)" class="mt-0.5 block type-caption text-warning">{{ words.plan.notCounted(notCounted.get(purchase.id) ?? '') }}</span>
-              </span>
-              <MoneyText :cents="purchase.amount" class="shrink-0 type-body" />
-            </button>
+              <template #amount><MoneyText :cents="purchase.amount" /></template>
+              <template v-if="notCounted.get(purchase.id)" #details>
+                <span class="type-caption text-warning">{{ words.plan.notCounted(notCounted.get(purchase.id) ?? '') }}</span>
+              </template>
+            </ListRow>
           </li>
         </ul>
       </section>
@@ -233,14 +233,21 @@ function editPurchase(purchase: PurchaseLine | null): void {
           />
         </div>
         <p v-if="dividend === null" class="py-2 type-aside">{{ words.plan.noDividend }}</p>
-        <button v-else type="button" class="plan-row" :aria-label="words.plan.editDividend" data-testid="plan-dividend-row" @click="dividendOpen = true">
-          <span class="min-w-0 text-start">
-            <span class="block type-body">{{ words.plan.paidIn(dividend.month === null ? String(year) : monthLabel(monthKey(year, dividend.month))) }}</span>
-            <span v-if="dividend.note" class="block type-caption">{{ dividend.note }}</span>
-            <span v-if="notCounted.get(dividend.id)" class="mt-0.5 block type-caption text-warning">{{ words.plan.notCounted(notCounted.get(dividend.id) ?? '') }}</span>
-          </span>
-          <MoneyText :cents="dividend.amount" class="shrink-0 type-body" />
-        </button>
+        <ListRow
+          v-else
+          as="button"
+          flush
+          :title="words.plan.paidIn(dividend.month === null ? String(year) : monthLabel(monthKey(year, dividend.month)))"
+          :caption="dividend.note"
+          :aria-label="words.plan.editDividend"
+          data-testid="plan-dividend-row"
+          @click="dividendOpen = true"
+        >
+          <template #amount><MoneyText :cents="dividend.amount" /></template>
+          <template v-if="notCounted.get(dividend.id)" #details>
+            <span class="type-caption text-warning">{{ words.plan.notCounted(notCounted.get(dividend.id) ?? '') }}</span>
+          </template>
+        </ListRow>
       </section>
     </div>
 
@@ -259,28 +266,3 @@ function editPurchase(purchase: PurchaseLine | null): void {
     <DividendPlanDialog v-model:open="dividendOpen" :year="year" :dividend="dividend" />
   </AppCard>
 </template>
-
-<style scoped>
-.plan-row {
-  display: flex;
-  width: 100%;
-  min-height: 2.75rem;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.375rem 0.25rem;
-  border-radius: var(--radius-control);
-}
-
-.plan-row:not(:disabled):hover {
-  background: var(--surface-elevated);
-}
-
-.plan-row:disabled {
-  cursor: default;
-}
-
-li + li > .plan-row {
-  border-top: 1px solid var(--border-default);
-}
-</style>

@@ -25,7 +25,6 @@
     "src/apps/company/packs/hr-doo/presentation/forecast/BuildUpList.vue",
     "src/apps/company/packs/hr-doo/presentation/forecast/DividendCard.vue",
     "src/apps/company/packs/hr-doo/presentation/forecast/PlanActualList.vue",
-    "src/apps/company/packs/hr-doo/presentation/forecast/PlanEditor.vue",
     "src/apps/company/packs/hr-doo/presentation/payScenarios/PayPanel.vue",
     "src/apps/company/packs/hr-doo/presentation/payScenarios/ScenarioEditor.vue",
     "src/apps/company/packs/hr-doo/presentation/salaries/SalaryProblemList.vue",
