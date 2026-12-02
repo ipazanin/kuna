@@ -265,7 +265,7 @@ function companyBookProblemIn(said: ProblemWords, saidIn: Language, problem: Com
     case 'owner-shares-count-as-zero':
       return said.sharesCountAsZero(problem.held, ownerShareCarriersIn(said, problem.role, problem.carriers))
     case 'split-kept-whole':
-      return said.keptWhole(problem.account, problem.date, problem.why)
+      return said.keptWhole(problem.account, problem.date, installedPack().keptInWords(problem.why, saidIn))
     case 'setting-not-a-version':
     case 'setting-newer-version':
     case 'setting-not-a-flag':
@@ -343,9 +343,11 @@ function companyWriteRefusalIn(said: ProblemWords, saidIn: Language, refusal: Co
     case 'setting-labels-clash':
       return companyBookProblemIn(said, saidIn, refusal)
     case 'row-kept-whole':
-      return book.splits.refusedKeptWhole(refusal.row.account, refusal.row.date, refusal.row.amount, refusal.why)
+      return book.splits.refusedKeptWhole(refusal.row.account, refusal.row.date, refusal.row.amount, installedPack().keptInWords(refusal.why, saidIn))
     case 'items-kept':
-      return book.splits.refusedItemNamed(refusal.row.account, refusal.row.date, refusal.row.amount, refusal.why)
+      return book.splits.refusedItemNamed(refusal.row.account, refusal.row.date, refusal.row.amount, installedPack().keptInWords(refusal.why, saidIn))
+    case 'placed-money':
+      return book.splits.refusedPlacedMoney(refusal.row.account, refusal.row.date, refusal.row.amount, refusal.invoices)
     case 'pack':
       return installedPack().refusalInWords(refusal.refusal, saidIn)
   }

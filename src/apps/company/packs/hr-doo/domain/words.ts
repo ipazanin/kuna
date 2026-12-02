@@ -1,5 +1,4 @@
 import { language } from '../../../../../shared/text/language'
-import { listInWords } from '../../../../../shared/text/listInWords'
 import { plural } from '../../../../../shared/text/translation'
 import type { EnglishForms, Translation } from '../../../../../shared/text/translation'
 import { dayText, labelWords, labelled, numberText } from '../../../../../shared/storage/domain/recordCodec'
@@ -63,15 +62,6 @@ export const en = {
     },
     sum: 'Sum',
   },
-  /** Why the register keeps a row whole, as `the assets "Desk" and "Lamp" claim it as payment`. */
-  assetsClaiming: (names: readonly string[]) => {
-    const quoted = listInWords(names.map((name) => `"${name}"`))
-    return names.length === 1 ? `the asset ${quoted} claims it as payment` : `the assets ${quoted} claim it as payment`
-  },
-  /** Why an item a travel order names stays as it is, and how to change it, which follows "stays as". */
-  tripFiling: (number: string) => `travel order ${number} names it. Unlink it on the trip's Settlement tab to change it`,
-  /** Why an item an owner advance names as what paid it back stays as it is, and how to change it, which follows "stays as". */
-  advanceRepaid: (advance: string) => `the owner advance "${advance}" names it as paid back. Take it off the advance's Paid back by to change it`,
   /** The labels of what the owner's benefits and loans would cost or save. */
   owner: {
     inYear: (name: string, year: number) => `${name} in ${year}`,
@@ -144,12 +134,6 @@ export const hr: Translation<typeof en> = {
     },
     sum: 'Zbroj',
   },
-  assetsClaiming: (names) => {
-    const quoted = listInWords(names.map((name) => `„${name}”`))
-    return names.length === 1 ? `sredstvo ${quoted} vodi je kao plaćanje` : `sredstva ${quoted} vode je kao plaćanje`
-  },
-  tripFiling: (number) => `je navodi putni nalog ${number}. Da biste je promijenili, uklonite vezu na kartici Obračun putnog naloga`,
-  advanceRepaid: (advance) => `je predujam vlasnika „${advance}” navodi kao povrat. Da biste je promijenili, maknite je iz polja Vraćeno isplatom na predujmu`,
   owner: {
     inYear: (name, year) => `${name}, ${year}.`,
     taxAvoidedIn: (year) => `Ušteda na porezu u ${year}.`,

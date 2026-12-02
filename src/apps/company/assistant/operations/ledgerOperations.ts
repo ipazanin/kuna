@@ -443,7 +443,7 @@ function splitRow(card: CompanyCard, step: ProposalStep): void {
   const kept = drafts.flatMap((draft) => (draft.opened === null ? [] : [draft.opened.id]))
   if (new Set(kept).size < kept.length) throw new StepRefused("Each of the row's split parts is kept by one part at most.")
   const refusal = splitRefusal({ records: card.records(), workbook: card.workbook }, row, stored, drafts)
-  if (refusal !== null) throw new StepRefused(refusal)
+  if (refusal !== null) throw new StepRefused(bookWords.writeRefusal(refusal))
   writeSplit(card.unit, card.records(), row, stored, drafts, card.workbook.categories)
 }
 
@@ -453,7 +453,7 @@ function deleteSplit(card: CompanyCard, step: ProposalStep): void {
   if (stored.parts.length === 0) throw new StepRefused('That row is not split.')
   const books = { records: card.records(), workbook: card.workbook }
   const refusal = splitRefusal(books, row, stored, null)
-  if (refusal !== null) throw new StepRefused(refusal)
+  if (refusal !== null) throw new StepRefused(bookWords.writeRefusal(refusal))
   removeSplit(card.unit, books, row, stored)
 }
 

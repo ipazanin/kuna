@@ -8,6 +8,7 @@ import { LEDGER_WRITES } from '../../imports/application/ledgerWrites'
 import type { CompanyBooks } from '../../workbook/domain/readWorkbook'
 import { NOTHING_STORED, rowItemsOf, wholeItemId } from '../../workbook/domain/splits'
 import { words } from '../../workbook/domain/words'
+import { words as bookWords } from '../../workbook/application/words'
 import type { RowVerdict } from '../domain/verdictChanges'
 import { heldLabels, writeRowItems } from './itemWrites'
 import { itemsKeptRefusal } from './splitWrites'
@@ -37,7 +38,7 @@ export function fileRows(
     const items = itemsOf(row)
     if (items.length > 1 && filedInOneCategory(items) && verdict.category !== items[0]!.category) {
       const kept = itemsKeptRefusal(books, row)
-      refuseOn(kept === null ? [] : [kept])
+      refuseOn(kept === null ? [] : [bookWords.writeRefusal(kept)])
       const labelsOf = heldLabels(records, row)
       const refiled = items.map((item) => {
         const { category, ownerShare } = filedIn(item, verdict.category, categories)

@@ -23,7 +23,7 @@ import type { CompanyBooks, WorkbookRecords } from '../../workbook/domain/readWo
 import { heldLabels, invoicesFreed, placedMoneyRefusal, storedItemIdOf, writeRowItems } from './itemWrites'
 import type { ItemDraft } from './itemWrites'
 import type { FreshRecords, WriteRules } from '../../../../shared/storage/domain/writeRules'
-import { words } from '../../workbook/domain/words'
+import { words as bookWords } from '../../workbook/application/words'
 import type { CompanyBookProblem } from '../../workbook/domain/companyBookProblem'
 import type { CompanyWriteRefusal } from '../../workbook/domain/companyWriteRefusal'
 
@@ -71,10 +71,10 @@ function splitItems(records: WorkbookRecords, row: Pick<Transaction, 'id' | 'row
 }
 
 /**
- * Why the row's split cannot be saved with these parts, or taken off when there are none, in a sentence, or null when it can: a
- * record of the pack files its items, as `itemsKeptRefusal` says, or the change would move money a person placed on an invoice.
+ * Why the row's split cannot be saved with these parts, or taken off when there are none, or null when it can: a record of the
+ * pack files its items, as `itemsKeptRefusal` says, or the change would move money a person placed on an invoice.
  */
-export function splitRefusal(books: CompanyBooks, row: Transaction, stored: StoredSplit, drafts: readonly SplitPartDraft[] | null): string | null {
+export function splitRefusal(books: CompanyBooks, row: Transaction, stored: StoredSplit, drafts: readonly SplitPartDraft[] | null): CompanyWriteRefusal | null {
   if (drafts === null) return itemsKeptRefusal(books, row) ?? placedMoneyRefusal(books.records, row, [oneItemOf(books.records, row, stored)])
   return drafts.length === 0 ? null : placedMoneyRefusal(books.records, row, splitItems(books.records, row, stored, drafts, books.workbook.categories))
 }
@@ -104,15 +104,15 @@ function writeOneItem(
   return partReplacements(stored.parts.length > 0 ? stored.parts : whole, whole)
 }
 
-/** Why a person cannot take the row's split off or file its items in another category, since a record of the pack files them, in a sentence, or null when they can. */
-export function itemsKeptRefusal(books: CompanyBooks, row: Transaction): string | null {
+/** Why a person cannot take the row's split off or file its items in another category, since a record of the pack files them, or null when they can. */
+export function itemsKeptRefusal(books: CompanyBooks, row: Transaction): CompanyWriteRefusal | null {
   const pack = installedPack().workbook
   if (pack === null) return null
   const kept = pack.itemsKept(books.records.pack, books.workbook)
   const why = rowItemsOf(books.workbook.splits)(row)
     .map((item) => kept.get(item.id))
     .find((reason) => reason !== undefined)
-  return why === undefined ? null : words.splits.refusedItemNamed(row.account, row.date, row.amount, why)
+  return why === undefined ? null : { kind: 'items-kept', row: { account: row.account, date: row.date, amount: row.amount }, why }
 }
 
 /**
@@ -123,7 +123,7 @@ export function itemsKeptRefusal(books: CompanyBooks, row: Transaction): string 
  */
 export function removeSplit(unit: UnitOfWork, books: CompanyBooks, row: Transaction, stored: StoredSplit): readonly PartReplacement<RecordId>[] {
   const refusal = itemsKeptRefusal(books, row)
-  refuseOn(refusal === null ? [] : [refusal])
+  refuseOn(refusal === null ? [] : [bookWords.writeRefusal(refusal)])
   const entry = recordWithId(books.records.ledger, row.id)?.record
   const main = oneItemOf(books.records, row, stored)
   const refiled = entry !== undefined && (main.category !== entry.category || main.ownerShare !== entry.ownerShare)
@@ -165,7 +165,7 @@ export const SPLIT_WRITES: WriteRules<SplitTabRow, CompanyBookProblem, CompanyWr
       pack?.rowsKeptWhole(
         packRecordsOf(pack.keptWholeReads, (kind) => fresh.of(kind)),
         { transactions, categories },
-      ) ?? new Map<RecordId, string>()
+      ) ?? new Map<RecordId, unknown>()
     const written = change.edits.flatMap((edit) => {
       if (edit.before !== null && edit.after !== null && changesOnly(edit.before.fields, edit.after.fields, 'row_id')) return []
       const key = edit.after === null ? null : storedSplitKey(edit.after.fields)

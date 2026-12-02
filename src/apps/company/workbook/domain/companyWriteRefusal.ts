@@ -41,7 +41,9 @@ export type CompanyWriteRefusal =
   | { readonly kind: 'label-still-carried'; readonly name: string }
   | { readonly kind: 'setting-key-on-rows'; readonly key: string; readonly rows: number }
   | LabelsClash
-  /** `why` is the pack's own sentence for keeping the row whole or its items as they are. */
-  | { readonly kind: 'row-kept-whole'; readonly row: RefusedRow; readonly why: string }
-  | { readonly kind: 'items-kept'; readonly row: RefusedRow; readonly why: string }
+  /** `why` is the pack's own fact for keeping the row whole or its items as they are, which only the pack words. */
+  | { readonly kind: 'row-kept-whole'; readonly row: RefusedRow; readonly why: unknown }
+  | { readonly kind: 'items-kept'; readonly row: RefusedRow; readonly why: unknown }
+  /** The row pays these invoices, by their numbers, and the change would move money a person placed on them. */
+  | { readonly kind: 'placed-money'; readonly row: RefusedRow; readonly invoices: readonly string[] }
   | PackRefusal

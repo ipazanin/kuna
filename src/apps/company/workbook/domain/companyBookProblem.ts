@@ -107,8 +107,8 @@ export type CompanyBookProblem =
   | { readonly kind: 'rule-no-labels-before-items' }
   | { readonly kind: 'unreadable-owner-share'; readonly text: string }
   | { readonly kind: 'owner-shares-count-as-zero'; readonly held: number; readonly role: string; readonly carriers: readonly { readonly slug: string; readonly bucket: Bucket }[] }
-  /** `why` is the pack's own sentence for keeping the row whole. */
-  | { readonly kind: 'split-kept-whole'; readonly account: string; readonly date: CivilDate; readonly why: string }
+  /** `why` is the pack's own fact for keeping the row whole, which only the pack words. */
+  | { readonly kind: 'split-kept-whole'; readonly account: string; readonly date: CivilDate; readonly why: unknown }
   | SettingRefusal
   | { readonly kind: 'setting-set-twice' }
   | { readonly kind: 'setting-default-used'; readonly problem: SettingRefusal }

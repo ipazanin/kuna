@@ -9,8 +9,8 @@ export interface CountedSplits {
   readonly problems: readonly WorkbookProblem[]
 }
 
-/** The splits of the `splits` tab less those of a row a pack keeps whole. `rowsKeptWhole` says why it keeps each such row, by the row. */
-export function countedSplits(splits: readonly LedgerSplit[], rowsKeptWhole: ReadonlyMap<RecordId, string>): CountedSplits {
+/** The splits of the `splits` tab less those of a row a pack keeps whole. `rowsKeptWhole` holds the pack's fact for why it keeps each such row, by the row. */
+export function countedSplits(splits: readonly LedgerSplit[], rowsKeptWhole: ReadonlyMap<RecordId, unknown>): CountedSplits {
   const problems: WorkbookProblem[] = []
   const counted = splits.filter((split) => {
     const why = rowsKeptWhole.get(split.row.id)

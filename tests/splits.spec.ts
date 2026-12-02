@@ -362,7 +362,7 @@ describe('countedSplits', () => {
       ),
     ).workbook
 
-    expect([...workbook.rowsKeptWhole.values()]).toEqual(['the assets "Shredder" and "Bin" claim it as payment'])
+    expect([...workbook.rowsKeptWhole.values()]).toEqual([{ kind: 'assets-claim', assets: ['Shredder', 'Bin'] }])
     expect(
       presentedWorkbook(workbook)
         .problems.filter((problem) => problem.tab === 'splits')

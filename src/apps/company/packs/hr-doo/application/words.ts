@@ -4,6 +4,7 @@ import { formatRate } from '../../../../../shared/money/moneyFormat'
 import { plainAmount } from '../../../../../shared/money/money'
 import { shareFromPercent, shareFromRatio } from '../../../../../shared/money/percent'
 import type { Language } from '../../../../../shared/text/language'
+import { listInWords } from '../../../../../shared/text/listInWords'
 import type { Translation } from '../../../../../shared/text/translation'
 import { en as settingsEn, hr as settingsHr } from '../../../settings/domain/words'
 import { croatianBucket } from '../../../workbook/domain/bucketNames'
@@ -13,6 +14,7 @@ import { en as bookEn, hr as bookHr } from '../../../workbook/domain/words'
 import { ITEM_RECORDS } from '../../../workbook/domain/coreKinds'
 import { keyOfRecordId } from '../../../../../shared/storage/domain/recordId'
 import type { AdvanceItemProblem } from '../domain/advanceRepayments'
+import type { HrDooKeptReason } from '../domain/hrDooKeptReason'
 import type { HrDooProblem, YearEndTieParts } from '../domain/hrDooProblem'
 import type { HrDooWriteRefusal } from '../domain/hrDooWriteRefusal'
 import { scenarioName } from '../domain/scenarios/startingScenarios'
@@ -158,6 +160,18 @@ function hrDooRefusalIn(said: typeof domainEn, book: typeof bookEn, refusal: HrD
       return said.writes.tripStillNamed(refusal.trip, refusal.count)
     case 'trip-row':
       return `${refusal.trip}: ${tripRowProblemIn(said.tripReading, refusal.problem)}`
+  }
+}
+
+/** Why the pack keeps a row whole or an item as it is, in one language's words. */
+function hrDooKeptIn(said: typeof en.kept, why: HrDooKeptReason): string {
+  switch (why.kind) {
+    case 'assets-claim':
+      return said.assetsClaim(why.assets)
+    case 'trip-files':
+      return said.tripFiles(why.trip)
+    case 'advance-repaid':
+      return said.advanceRepaid(why.description || dayLabel(why.date))
   }
 }
 
@@ -431,8 +445,18 @@ export const en = {
       rateRange: domainEn.facts.rateRange,
     },
   },
+  /** Why the pack keeps a row whole, which follows "since", or an item as it is, which follows "stays as" with how to change it. */
+  kept: {
+    assetsClaim: (names: readonly string[]) => {
+      const quoted = listInWords(names.map((name) => `"${name}"`))
+      return names.length === 1 ? `the asset ${quoted} claims it as payment` : `the assets ${quoted} claim it as payment`
+    },
+    tripFiles: (number: string) => `travel order ${number} names it. Unlink it on the trip's Settlement tab to change it`,
+    advanceRepaid: (advance: string) => `the owner advance "${advance}" names it as paid back. Take it off the advance's Paid back by to change it`,
+  },
   bookProblem: (problem: HrDooProblem): string => hrDooProblemIn(en.problems, problem),
   writeRefusal: (refusal: HrDooWriteRefusal): string => hrDooRefusalIn(domainEn, bookEn, refusal),
+  keptReason: (why: HrDooKeptReason): string => hrDooKeptIn(en.kept, why),
 }
 
 export const hr: Translation<typeof en> = {
@@ -550,8 +574,17 @@ export const hr: Translation<typeof en> = {
       rateRange: domainHr.facts.rateRange,
     },
   },
+  kept: {
+    assetsClaim: (names) => {
+      const quoted = listInWords(names.map((name) => `„${name}”`))
+      return names.length === 1 ? `sredstvo ${quoted} vodi je kao plaćanje` : `sredstva ${quoted} vode je kao plaćanje`
+    },
+    tripFiles: (number) => `je navodi putni nalog ${number}. Da biste je promijenili, uklonite vezu na kartici Obračun putnog naloga`,
+    advanceRepaid: (advance) => `je predujam vlasnika „${advance}” navodi kao povrat. Da biste je promijenili, maknite je iz polja Vraćeno isplatom na predujmu`,
+  },
   bookProblem: (problem) => hrDooProblemIn(hr.problems, problem),
   writeRefusal: (refusal) => hrDooRefusalIn(domainHr, bookHr, refusal),
+  keptReason: (why) => hrDooKeptIn(hr.kept, why),
 }
 
 /** A problem of the pack's own as Company's problems carry it, in the language given. */
@@ -562,4 +595,9 @@ export function hrDooProblemInWords(problem: HrDooProblem, saidIn: Language): st
 /** A refusal of the pack's own as Company's refusals carry it, in the language given. */
 export function hrDooRefusalInWords(refusal: HrDooWriteRefusal, saidIn: Language): string {
   return (saidIn === 'hr' ? hr : en).writeRefusal(refusal)
+}
+
+/** Why the pack keeps a row whole or an item as it is, as its part gives it, in the language given. */
+export function hrDooKeptInWords(why: HrDooKeptReason, saidIn: Language): string {
+  return (saidIn === 'hr' ? hr : en).keptReason(why)
 }

@@ -21,9 +21,10 @@ import type { StoredItem, StoredSplit } from '../../workbook/domain/splits'
 import type { RowPayments } from '../../workbook/domain/rowPayments'
 import type { Transaction, Workbook } from '../../workbook/domain/workbook'
 import { words } from '../../workbook/domain/words'
+import { words as bookWords } from '../../workbook/application/words'
 import { keyOfRecordId, newRecordId, recordIdOf } from '../../../../shared/storage/domain/recordId'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
-import { recordWithId, recordsOf } from '../../../../shared/storage/domain/recordsRead'
+import { recordWithId, recordsOf, sameRecord } from '../../../../shared/storage/domain/recordsRead'
 import { refuseOn } from '../../../../shared/storage/application/workbookWriteRefused'
 import { revenueCategories } from '../../receivables/domain/invoiceMatching'
 import { invoiceTotals, invoicesMoved, paidWhileRevenue } from '../../receivables/domain/invoicePayments'
@@ -74,7 +75,7 @@ function freshLedger(fresh: FreshRecords): Pick<Workbook, 'transactions' | 'spli
 }
 
 /** The items a record of the pack files, which a write leaves as they are unless it also changes what the pack names. */
-function keptItems(records: FreshRecords): ReadonlyMap<RecordId, string> {
+function keptItems(records: FreshRecords): ReadonlyMap<RecordId, unknown> {
   const pack = installedPack().workbook
   if (pack === null) return new Map()
   return pack.itemsKept(
@@ -105,7 +106,7 @@ function itemRefusals(change: KindChange<ItemRecord, CompanyBookProblem>, fresh:
   })
   const before = keptItems(fresh)
   const still = keptItems(after)
-  const keptBy = (kept: ReadonlyMap<RecordId, string>, why: string) => [...kept].flatMap(([id, held]) => (held === why ? [id] : [])).join(' ')
+  const keptBy = (kept: ReadonlyMap<RecordId, unknown>, why: unknown) => [...kept].flatMap(([id, held]) => (sameRecord(held, why) ? [id] : [])).join(' ')
   const keptRefusals = change.edits.flatMap((edit): CompanyWriteRefusal[] => {
     if (edit.before === null || edit.before.id === null || !('record' in edit.before)) return []
     const why = before.get(edit.before.id)
@@ -207,7 +208,7 @@ function writeItemsTab(unit: UnitOfWork, records: WorkbookRecords, row: ItemsRow
   const onTab = itemsOnTab(records, row, items)
   const { held, placed } = onTab
   const refusal = movedMoneyRefusal(records, row, onTab)
-  refuseOn(refusal === null ? [] : [refusal])
+  refuseOn(refusal === null ? [] : [bookWords.writeRefusal(refusal)])
   const carried = carriedLabels<RecordId, ItemRecord | PlacedItem>(held, placed)
   const written = placed
     .map((given, at) => (given.labelsGiven === true ? given : carried[at]!))
@@ -272,10 +273,10 @@ function itemsOnTab(records: WorkbookRecords, row: ItemsRow, items: readonly Ite
 }
 
 /**
- * Why the row may not hold these items, since that would move money a person placed on an invoice, as `invoicesMoved` says, in a
- * sentence, or null when it may. Books from before items place no payment.
+ * Why the row may not hold these items, since that would move money a person placed on an invoice, as `invoicesMoved` says, or
+ * null when it may. Books from before items place no payment.
  */
-export function placedMoneyRefusal(records: WorkbookRecords, row: ItemsRow, items: readonly ItemDraft[]): string | null {
+export function placedMoneyRefusal(records: WorkbookRecords, row: ItemsRow, items: readonly ItemDraft[]): CompanyWriteRefusal | null {
   return !storesItems(records) || row.rowId === null ? null : movedMoneyRefusal(records, row, itemsOnTab(records, row, items))
 }
 
@@ -290,13 +291,13 @@ export function invoicesFreed(records: WorkbookRecords, row: ItemsRow, items: re
     .map((invoice) => invoice.number)
 }
 
-function movedMoneyRefusal(records: WorkbookRecords, row: ItemsRow, { held, kept, revenue }: ItemsOnTab): string | null {
+function movedMoneyRefusal(records: WorkbookRecords, row: ItemsRow, { held, kept, revenue }: ItemsOnTab): CompanyWriteRefusal | null {
   if (invoicesMoved(held, kept, revenue).length === 0) return null
   const paid = new Set(invoiceTotals(held).keys())
-  const numbers = recordsOf(records.invoices)
+  const invoices = recordsOf(records.invoices)
     .filter((invoice) => paid.has(invoice.id))
     .map((invoice) => invoice.number)
-  return words.splits.refusedPlacedMoney(row.account, row.date, row.amount, numbers)
+  return { kind: 'placed-money', row: { account: row.account, date: row.date, amount: row.amount }, invoices }
 }
 
 /**

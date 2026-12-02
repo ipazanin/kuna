@@ -1,6 +1,7 @@
 import { packPart, recordsOfKind } from '../../../workbook/domain/packPart'
 import { recordsOf } from '../../../../../shared/storage/domain/recordsRead'
-import { dayLabel } from '../../../../../shared/calendar/dayLabel'
+import type { RecordId } from '../../../../../shared/storage/domain/recordId'
+import type { HrDooKeptReason } from './hrDooKeptReason'
 import { itemsTripsFile } from './trips/tripBankRows'
 import type { RecordCodec } from '../../../../../shared/storage/domain/recordCodec'
 import type { PackKey, PackPart } from '../../../workbook/domain/packPart'
@@ -178,14 +179,17 @@ export const HR_DOO_PART: PackPart<HrDooPart, CompanyFacts> = {
   // An asset funded by a grant the grants tab lacks still claims its payment, so the grants need no read here.
   rowsKeptWhole: (records, ledger) =>
     new Map(
-      [...assetsClaimingRows(readAssets(recordsOfKind(records, ASSET_RECORDS), new Set()).facts, ledger.transactions, ledger.categories)].map(([row, names]) => [row, words.assetsClaiming(names)]),
+      [...assetsClaimingRows(readAssets(recordsOfKind(records, ASSET_RECORDS), new Set()).facts, ledger.transactions, ledger.categories)].map(([row, assets]): [RecordId, HrDooKeptReason] => [
+        row,
+        { kind: 'assets-claim', assets },
+      ]),
     ),
   keptWholeReads: [ASSET_RECORDS],
   itemsKept: (records, ledger) =>
-    new Map([
-      ...[...itemsTripsFile(recordsOf(recordsOfKind(records, TRIP_RECORDS)), ledger)].map(([item, number]) => [item, words.tripFiling(number)] as const),
+    new Map<RecordId, HrDooKeptReason>([
+      ...[...itemsTripsFile(recordsOf(recordsOfKind(records, TRIP_RECORDS)), ledger)].map(([item, trip]) => [item, { kind: 'trip-files', trip }] as const),
       ...recordsOf(recordsOfKind(records, OWNER_ADVANCE_RECORDS)).flatMap((advance) =>
-        (advance.repaidBy ?? []).map((item) => [item, words.advanceRepaid(advance.description || dayLabel(advance.date))] as const),
+        (advance.repaidBy ?? []).map((item) => [item, { kind: 'advance-repaid', description: advance.description, date: advance.date }] as const),
       ),
     ]),
   itemsKeptReads: [TRIP_RECORDS, OWNER_ADVANCE_RECORDS],

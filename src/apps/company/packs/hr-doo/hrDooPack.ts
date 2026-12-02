@@ -3,7 +3,8 @@ import type { RouteLocationRaw } from 'vue-router'
 
 import type { PackContribution } from '../packContribution'
 import { COMPANY_FACT_SETTINGS, companyFactsErrors } from './domain/companyFacts'
-import { hrDooProblemInWords, hrDooRefusalInWords } from './application/words'
+import { hrDooKeptInWords, hrDooProblemInWords, hrDooRefusalInWords } from './application/words'
+import type { HrDooKeptReason } from './domain/hrDooKeptReason'
 import type { HrDooProblem } from './domain/hrDooProblem'
 import type { HrDooWriteRefusal } from './domain/hrDooWriteRefusal'
 import { recordsOfKindIn } from '../../workbook/domain/readWorkbook'
@@ -203,6 +204,8 @@ export const hrDooPack: PackContribution = {
   // Only the pack's readers and fact settings put a problem in Company's pack case, so it is one of the pack's.
   problemInWords: (problem, saidIn) => hrDooProblemInWords(problem as HrDooProblem, saidIn),
   refusalInWords: (refusal, saidIn) => hrDooRefusalInWords(refusal as HrDooWriteRefusal, saidIn),
+  // Only the pack's part keeps rows whole and items as they are, so each reason is one of the pack's.
+  keptInWords: (why, saidIn) => hrDooKeptInWords(why as HrDooKeptReason, saidIn),
   onboarding: packWords.onboarding,
   // The records, not the workbook's employees, which drop an IBAN two of them share and a row listed twice.
   linkToRows: linkAssetsToRows,

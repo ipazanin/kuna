@@ -211,6 +211,11 @@ export interface PackContribution {
   problemInWords(problem: unknown, language: Language): string
   /** Why a write to the pack's records is refused, as Company's refusals carry it, in the language given. */
   refusalInWords(refusal: unknown, language: Language): string
+  /**
+   * Why the pack keeps a row whole or an item as it is, as its part of the workbook gives it, in the language given. A row's reason
+   * follows "since", such as `the asset "Desk" claims it as payment`, and an item's follows "stays as".
+   */
+  keptInWords(why: unknown, language: Language): string
   readonly onboarding: PackOnboarding | null
   /** The employees from their records, each with the IBANs they are paid into, so a row that names one or pays one can be kept from a model. */
   employees(records: WorkbookRecords): readonly KnownPerson[]
@@ -266,6 +271,9 @@ const NO_PACK: PackContribution = {
   },
   refusalInWords: () => {
     throw new Error('No pack is installed, so no write of a pack is refused.')
+  },
+  keptInWords: () => {
+    throw new Error('No pack is installed, so no row or item is kept by a pack.')
   },
   onboarding: null,
   employees: () => [],

@@ -272,8 +272,8 @@ export interface Workbook {
    * ledger and its readers keep the row whole.
    */
   readonly splits: readonly LedgerSplit[]
-  /** The ledger rows a pack keeps whole, by record id, each with why in the pack's words. */
-  readonly rowsKeptWhole: ReadonlyMap<RecordId, string>
+  /** The ledger rows a pack keeps whole, by record id, each with why as a fact of the pack's own, which only the pack words. */
+  readonly rowsKeptWhole: ReadonlyMap<RecordId, unknown>
   /**
    * The invoice each item pays, by the item's id, on books that store which invoice each client payment pays, as their settings
    * record. Absent on other books, which match a client's payments to its invoices on every read.

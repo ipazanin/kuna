@@ -13,6 +13,7 @@ import { partsOfWhole } from '../../../../shared/money/partsOfWhole'
 import { amountForTyping, typedAmount } from '../../../../shared/money/typedAmount'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import { useRecordWrites } from '../../../../shared/storage/presentation/useRecordWrites'
+import { language } from '../../../../shared/text/language'
 import { plural } from '../../../../shared/text/translation'
 import EditPage from '../../../../shared/ui/EditPage.vue'
 import LabelsSelect from '../../../../shared/ui/LabelsSelect.vue'
@@ -25,7 +26,9 @@ import { TONE_ICONS } from '../../../../shared/ui/toneText'
 import { useTried } from '../../../../shared/ui/useTried'
 import { words as splitWords } from '../../../../shared/ui/words'
 import { useTypedLabels } from '../../labels/presentation/useTypedLabels'
+import { installedPack } from '../../packs/packContribution'
 import { useDisplayNames } from '../../workbook/application/useDisplayNames'
+import { words as bookWords } from '../../workbook/application/words'
 import { useWorkbook } from '../../workbook/application/workbookStore'
 import { storedItemsOfRow, storesItems } from '../../workbook/domain/rowItems'
 import { NOTHING_STORED } from '../../workbook/domain/splits'
@@ -128,8 +131,11 @@ const whole = computed(() => {
   return amount < 0 ? negateMoney(amount) : amount
 })
 
-/** Why a pack keeps the row whole, or null when it may be split. */
-const keptWhole = computed(() => (row.value === null ? null : (booked.value?.rowsKeptWhole.get(row.value.id) ?? null)))
+/** Why a pack keeps the row whole, in the pack's words, or null when it may be split. */
+const keptWhole = computed(() => {
+  const why = row.value === null ? undefined : booked.value?.rowsKeptWhole.get(row.value.id)
+  return why === undefined ? null : installedPack().keptInWords(why, language)
+})
 
 function categoryError(part: SplitField<SplitPart>): string | null {
   return part.category === '' ? words.splitPage.chooseCategory : null
@@ -160,7 +166,9 @@ const drafts = computed((): SplitPartDraft[] | null => {
 function booksRefusal(given: readonly SplitPartDraft[] | null): string | null {
   const { records, workbook } = state
   const shown = row.value
-  return records === null || records === undefined || workbook === null || workbook === undefined || shown === null ? null : splitRefusal({ records, workbook }, shown, stored.value, given)
+  if (records === null || records === undefined || workbook === null || workbook === undefined || shown === null) return null
+  const refused = splitRefusal({ records, workbook }, shown, stored.value, given)
+  return refused === null ? null : bookWords.writeRefusal(refused)
 }
 
 const refusal = computed(() => {

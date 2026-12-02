@@ -9,6 +9,7 @@ import { invoiceIdOf } from '../src/apps/company/workbook/domain/invoicesReading
 import type { Invoice } from '../src/apps/company/workbook/domain/workbook'
 import { removeSplit, splitRefusal, writeSplit } from '../src/apps/company/transactions/application/splitWrites'
 import type { SplitPartDraft } from '../src/apps/company/transactions/application/splitWrites'
+import { words as companyBookWords } from '../src/apps/company/workbook/application/words'
 import { storedSplitsOf } from '../src/apps/company/workbook/domain/storedSplits'
 import { dryRunFor, statementReadings, writeImport } from '../src/apps/company/imports/application/importStatements'
 import type { ImportDryRun } from '../src/apps/company/imports/domain/importDryRun'
@@ -110,11 +111,12 @@ describe('money placed on an invoice', () => {
     const [first, second] = kept
     const cent = moneyFromCents(100)
     const moved = [{ ...first!, amount: subtractMoney(first!.amount, cent) }, { ...second!, amount: addMoney(second!.amount, cent) }, ...kept.slice(2)]
-    const refusal = splitRefusal(booksOf(store), row, stored, moved)
+    const refused = splitRefusal(booksOf(store), row, stored, moved)
+    const refusal = refused === null ? null : companyBookWords.writeRefusal(refused)
 
     expect(refusal).toMatch(/pays invoices? .*\. Change what it puts on (it|each) on the invoice's edit page\.$/)
     await expect(store.write('Split', (unit) => writeSplit(unit, store.state.records!, row, stored, moved, store.state.workbook!.categories))).rejects.toThrow(refusal!)
-    expect(splitRefusal(booksOf(store), row, stored, null)).toBe(refusal)
+    expect(splitRefusal(booksOf(store), row, stored, null)).toEqual(refused)
     await expect(store.write('Taken off', (unit) => removeSplit(unit, booksOf(store), row, stored))).rejects.toThrow(refusal!)
   })
 })

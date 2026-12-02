@@ -121,17 +121,18 @@ export interface PackPart<Part, Values> {
   /** The costs the owner paid privately that the part holds, which profit and loss, Transactions and the filters count beside the bank rows. */
   ownerAdvances(part: Part): readonly OwnerAdvance[]
   /**
-   * The ledger rows the pack keeps whole, by their record id, each with why as a clause that follows
-   * "since", such as `the asset "Desk" claims it as payment`. Applies whatever the owner-pay switch says.
+   * The ledger rows the pack keeps whole, by their record id, each with why as a fact of the pack's own, such as the assets that
+   * claim it as payment, which only the pack words. Applies whatever the owner-pay switch says.
    */
-  rowsKeptWhole(records: PackRecords, ledger: Pick<Workbook, 'transactions' | 'categories'>): ReadonlyMap<RecordId, string>
+  rowsKeptWhole(records: PackRecords, ledger: Pick<Workbook, 'transactions' | 'categories'>): ReadonlyMap<RecordId, unknown>
   /** The pack's kinds `rowsKeptWhole` reads, which a write that splits a ledger row reads too. */
   readonly keptWholeReads: readonly RecordKind<unknown, CompanyBookProblem>[]
   /**
-   * The items a record of the pack names, by their id, each with why as what follows "stays as", such as `travel order 1/2026
-   * names it` and how to change it. A person cannot take such an item out or change its amount by hand.
+   * The items a record of the pack names, by their id, each with why as a fact of the pack's own, such as the travel order that
+   * files it, which only the pack words. The items one record names carry equal facts. A person cannot take such an item out or
+   * change its amount by hand.
    */
-  itemsKept(records: PackRecords, ledger: Pick<Workbook, 'transactions' | 'splits'>): ReadonlyMap<RecordId, string>
+  itemsKept(records: PackRecords, ledger: Pick<Workbook, 'transactions' | 'splits'>): ReadonlyMap<RecordId, unknown>
   /** The pack's kinds `itemsKept` reads, which a write to the items reads too. */
   readonly itemsKeptReads: readonly RecordKind<unknown, CompanyBookProblem>[]
 }
