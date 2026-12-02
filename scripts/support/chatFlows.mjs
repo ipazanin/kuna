@@ -54,7 +54,8 @@ export async function sendInChat(page, press, text) {
 
 /**
  * Scrolls the page beside a docked chat down, sends a message and checks that the page never moved while the chat took it,
- * since a message that scrolled its way into view would carry the page along.
+ * since a message that scrolled its way into view would carry the page along. It presses the prompt and Send where they
+ * stand, because pressSelector's own scroll to the middle would move the page before the chat does anything.
  */
 export async function sendLeavesPageWhereItWas(page, press, text) {
   const scrolledTo = await page.evaluate(async () => {
@@ -65,7 +66,10 @@ export async function sendLeavesPageWhereItWas(page, press, text) {
     return window.scrollY
   })
   if (scrolledTo < 1) throw new Error('the page beside the docked chat has no room to scroll, so a send cannot show whether it moves the page')
-  await sendInChat(page, press, text)
+  const prompt = await page.waitForSelector('textarea[data-testid="chat-prompt"]', { visible: true, timeout: 10_000 })
+  await press(prompt)
+  await prompt.type(text)
+  await press(await page.waitForSelector('[data-testid="chat-send"]', { visible: true, timeout: 10_000 }))
   await delay(800)
   const moves = await page.evaluate(() => window.pageMoves)
   if (moves.length > 0) throw new Error(`sending a message moved the page beside the docked chat from ${scrolledTo} to ${moves.join(', ')}`)
