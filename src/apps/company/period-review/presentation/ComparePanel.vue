@@ -7,11 +7,13 @@ import DashboardGrid from '../../../../shared/ui/DashboardGrid.vue'
 import DrillLink from '../../../../shared/ui/DrillLink.vue'
 import FigureTable from '../../../../shared/ui/FigureTable.vue'
 import MoneyText from '../../../../shared/ui/MoneyText.vue'
+import RecordRow from '../../../../shared/ui/RecordRow.vue'
 import ShowAllButton, { FIRST_SHOWN } from '../../../../shared/ui/ShowAllButton.vue'
 import { dayRangeLabel } from '../../../../shared/calendar/dayLabel'
 import { monthRangeLabel } from '../../../../shared/calendar/monthLabel'
 import { useFilters } from '../../filters/application/filterStore'
 import { useSettings } from '../../settings/application/useSettings'
+import { categoryLink } from '../../sorting/presentation/sortingLinks'
 import { lineLabel, lineShown } from '../../settings/domain/profitAndLossLabels'
 import { useFilteredLedger } from '../../transactions/application/useFilteredLedger'
 import { useDisplayNames } from '../../workbook/application/useDisplayNames'
@@ -169,7 +171,7 @@ const shownSections = computed(() => {
         </FigureTable>
       </AppCard>
 
-      <AppCard :title="words.byCategory" :subtitle="words.biggestFirst" collapse-id="analysis.compare-categories" :summary="review.categoriesSummary">
+      <AppCard :title="words.byCategory" :subtitle="words.biggestFirst" collapse-id="analysis.compare-categories" :summary="review.categoriesSummary" data-testid="company-compare-categories">
         <EmptyState v-if="review.sections.length === 0" line :title="words.noCategorisedRowsSentence" />
         <FigureTable v-else class="px-1 pt-2 pb-2 sm:px-2">
           <template v-for="section in shownSections" :key="section.key">
@@ -183,9 +185,9 @@ const shownSections = computed(() => {
               </tr>
             </thead>
             <tbody>
-              <tr v-for="row in section.rows" :key="row.key">
-                <th scope="row" class="cell-wraps text-start font-normal text-highlighted">
-                  {{ row.category }}
+              <RecordRow v-for="row in section.rows" :key="row.key" :to="categoryLink(row.key)">
+                <th scope="row" class="cell-wraps text-start font-normal">
+                  <DrillLink :to="categoryLink(row.key)" class="text-highlighted">{{ row.category }}</DrillLink>
                   <MoneyText v-if="row.change !== null" :cents="row.change" sign="always" class="block type-caption @md:hidden" />
                 </th>
                 <td class="hidden text-muted @2xl:table-cell">{{ row.family }}</td>
@@ -205,7 +207,7 @@ const shownSections = computed(() => {
                   <MoneyText v-if="row.change !== null" :cents="row.change" sign="always" />
                   <span v-else class="text-muted">–</span>
                 </td>
-              </tr>
+              </RecordRow>
             </tbody>
           </template>
         </FigureTable>

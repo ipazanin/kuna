@@ -2179,7 +2179,7 @@ export function spendingEntryPageFlowIn(language) {
     for (const [what, path] of [
       ['account', '/spending/account?account='],
       ['payee', '/spending/payee?payee='],
-      ['category', '&category='],
+      ['category', '/spending/category?category='],
     ])
       if (!targets.some((target) => target.includes(path))) throw new Error(`the instalment's page links no ${what}: ${targets.join(', ')}`)
     const open = await page.waitForSelector(`${SPENDING_ENTRY_PAGE} [data-testid="spending-entry-page-link-open"]`, { visible: true, timeout: 5_000 }).catch(() => {
@@ -2195,7 +2195,8 @@ export function spendingEntryPageFlowIn(language) {
     const parts = await page.$$(`${SPENDING_ENTRY_PAGE} [data-testid="spending-entry-parts"] [data-testid="spending-row-line"]`)
     if (parts.length !== 2) throw new Error(`the split standing order's page lists ${parts.length} parts, not two`)
     const partLinks = await page.$$eval(`${SPENDING_ENTRY_PAGE} [data-testid="spending-entry-part-link"]`, (links) => links.map((link) => link.getAttribute('href') ?? ''))
-    if (partLinks.length !== 2 || !partLinks.every((target) => target.includes('&category='))) throw new Error(`the split standing order's parts link their categories as ${partLinks.join(', ')}`)
+    if (partLinks.length !== 2 || !partLinks.every((target) => target.includes('/spending/category?category=')))
+      throw new Error(`the split standing order's parts link their categories as ${partLinks.join(', ')}`)
     await inspect?.("a split entry's page with its parts")
     await shoot('spending-entry-page-split')
     await backToEntries()

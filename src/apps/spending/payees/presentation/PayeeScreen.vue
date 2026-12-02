@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 
@@ -13,21 +13,14 @@ import { payeeEntryLines, payeeSummary } from '../domain/payeeSummary'
 import type { CategoryMonth } from '../../analytics/domain/categoryMonths'
 import { countedRows } from '../../analytics/domain/countedRow'
 import { categoryMonthsChart } from '../../analytics/presentation/categoryMonthsChart'
-import EntryList from '../../entries/presentation/EntryList.vue'
-import { words as entryWords } from '../../entries/presentation/words'
+import EntriesCard from '../../entries/presentation/EntriesCard.vue'
 import { entriesLink, payeeLink, payeePageLink, payeesLink } from '../../overview/presentation/spendingLinks'
-import ReceiptPhotoPicker from '../../receipts/presentation/ReceiptPhotoPicker.vue'
-import { useReceiptRows } from '../../receipts/presentation/useReceiptRows'
 import { unratedNote } from '../../rates/presentation/unratedNote'
 import { waitsForRates } from '../../rates/presentation/waitsForRates'
 import { words as rateWords } from '../../rates/presentation/words'
 import { words as screenWords } from '../../screenWords'
 import { dayOfLine, entriesAndSharedCosts } from '../../sharedCosts/domain/sharedCostEntries'
-import SharedCostDialog from '../../sharedCosts/presentation/SharedCostDialog.vue'
-import { sharedCostHomes } from '../../sharedCosts/presentation/sharedCostNames'
 import { useSpendingBooks } from '../../workbook/application/spendingStore'
-import type { SharedCost } from '../../workbook/domain/sharedCost'
-import { assistKeyKept } from '../../../../shared/ai/presentation/aiProvider'
 import { today } from '../../../../shared/calendar/civilDate'
 import { monthRange } from '../../../../shared/calendar/dateRange'
 import { dayLabel } from '../../../../shared/calendar/dayLabel'
@@ -50,8 +43,7 @@ import FactGrid from '../../../../shared/ui/FactGrid.vue'
 import KpiTile from '../../../../shared/ui/KpiTile.vue'
 import MoneyText from '../../../../shared/ui/MoneyText.vue'
 import DetailsPage from '../../../../shared/ui/DetailsPage.vue'
-import type { DetailsState } from '../../../../shared/ui/DetailsPage.vue'
-import ShowAllButton, { FIRST_SHOWN } from '../../../../shared/ui/ShowAllButton.vue'
+import { detailsStateOf } from '../../../../shared/ui/detailsPage'
 
 /**
  * One payee over the Payees period it was opened from: money out and in, which open the same entries on Entries, the average
@@ -82,7 +74,7 @@ const description = computed(() => {
   const others = held.names.slice(1).join(', ')
   return party === '' && others === '' ? '' : words.page.about(party, others)
 })
-const pageState = computed((): DetailsState => (state.workbook === null ? (state.status === 'error' ? 'failed' : 'opening') : payee.value !== null && summary.value !== null ? 'found' : 'missing'))
+const pageState = computed(() => detailsStateOf(state, payee.value !== null && summary.value !== null))
 const missing = { title: screenWords.payee, line: words.page.missing.title, description: words.page.missing.description, icon: 'i-lucide-user-round-x' }
 
 const periodEntries = computed(() => payeeLink(payee.value?.key ?? '', period.value))
@@ -145,20 +137,6 @@ const lines = computed(() => {
   if (book === null || shown === null) return []
   return payeeEntryLines(entriesAndSharedCosts(book, everydayRates(rates.value)), shown.key, book, period.value, day)
 })
-const expanded = ref(false)
-watch(period, () => (expanded.value = false))
-const listed = computed(() => (expanded.value ? lines.value : lines.value.slice(0, FIRST_SHOWN)))
-const homes = computed(() => sharedCostHomes(state.workbook))
-
-const sharedCostOpen = ref(false)
-const openedSharedCost = ref<SharedCost | null>(null)
-const takesReceipt = useReceiptRows()
-const receiptPicker = useTemplateRef('receiptPicker')
-
-function openSharedCost(picked: SharedCost): void {
-  openedSharedCost.value = picked
-  sharedCostOpen.value = true
-}
 </script>
 
 <template>
@@ -235,28 +213,14 @@ function openSharedCost(picked: SharedCost): void {
         :actions="[{ label: words.page.openEntries, to: periodEntries, trailingIcon: 'i-lucide-arrow-right', color: 'neutral', variant: 'link' }]"
         data-testid="spending-payee-no-entries"
       />
-      <AppCard v-else :title="words.page.entries" :subtitle="entryWords.newestFirst" data-testid="spending-payee-entries">
-        <EntryList
-          :lines="listed"
-          :categories="state.workbook.categories"
-          :labels="state.workbook.labels"
-          :homes="homes"
-          heading="h3"
-          lead="category"
-          :takes-receipt="takesReceipt"
-          @open-shared-cost="openSharedCost"
-          @receipt="receiptPicker?.take($event)"
-        />
-        <ShowAllButton v-if="lines.length > FIRST_SHOWN" v-model:expanded="expanded" :total="lines.length" class="px-4 pb-4 sm:px-5" />
+      <EntriesCard v-else :key="period" :lines="lines" :title="words.page.entries" lead="category" data-testid="spending-payee-entries">
         <div class="px-4 pt-1 pb-4 sm:px-5">
           <UButton :to="periodEntries" :label="words.page.openEntries" trailing-icon="i-lucide-arrow-right" color="neutral" variant="link" class="px-0" data-testid="spending-payee-open-entries" />
         </div>
-      </AppCard>
+      </EntriesCard>
     </template>
     <template #dialogs>
       <PayeeDialog v-if="payee !== null" v-model:open="editing" :payee="payee" />
-      <SharedCostDialog v-if="state.workbook !== null" v-model:open="sharedCostOpen" :shared-cost="openedSharedCost" :rows="[]" />
-      <ReceiptPhotoPicker v-if="assistKeyKept" ref="receiptPicker" />
     </template>
   </DetailsPage>
 </template>

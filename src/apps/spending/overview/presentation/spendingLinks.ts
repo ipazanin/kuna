@@ -36,6 +36,12 @@ export const SPENDING_LABELS_LINK = `${SPENDING_SORTING_ROUTE}?tab=${SORTING_TAB
 export const SPENDING_RULES_LINK = `${SPENDING_SORTING_ROUTE}?tab=${SORTING_TABS.rules}` as const
 /** One label's page, named by its bare UUID in `?label=`. */
 export const SPENDING_LABEL_ROUTE = '/spending/label'
+/** One category's page, named by its bare UUID in `?category=`. */
+export const SPENDING_CATEGORY_ROUTE = '/spending/category'
+/** The page that adds a group, or a category to the group its bare UUID names in `?group=`. */
+export const SPENDING_CATEGORY_NEW_ROUTE = '/spending/category/new'
+/** The page that edits the category its bare UUID names in `?category=`. */
+export const SPENDING_CATEGORY_EDIT_ROUTE = '/spending/category/edit'
 export const SPENDING_EVENTS_ROUTE = '/spending/events'
 /** One event's page, named by its bare UUID in `?event=`. */
 export const SPENDING_EVENT_ROUTE = '/spending/event'
@@ -44,9 +50,6 @@ export const SPENDING_PAYEES_ROUTE = '/spending/payees'
 export const SPENDING_PAYEE_ROUTE = '/spending/payee'
 /** Spending's money over any span, grouped, over time, year against year and what stays, each tab in `?tab=`. */
 export const SPENDING_ANALYSIS_ROUTE = '/spending/analysis'
-/** The tabs of Analysis, Breakdown first, which stays out of the address. */
-export const ANALYSIS_TABS = ['breakdown', 'over-time', 'year', 'savings'] as const
-export type AnalysisTab = (typeof ANALYSIS_TABS)[number]
 /** The value of `?month=` that shows every month at once, as a label's and an event's entries do. */
 export const ALL_MONTHS = 'all'
 /** The value of `?month=` that shows the twelve whole months up to this one, as the Payees tab counts them. */
@@ -62,7 +65,7 @@ export const SPENDING_BANK_SYNC_LINK = `${SPENDING_SETTINGS_ROUTE}?tab=bank-sync
 export const SPENDING_ASSISTANT_LINK = `${SPENDING_SETTINGS_ROUTE}?tab=assistant`
 
 /** An account's page, which names the account by its bare UUID in `?account=`. */
-export function accountLink(account: Account): RouteLocationRaw {
+export function accountLink(account: Pick<Account, 'id'>): RouteLocationRaw {
   return { path: SPENDING_ACCOUNT_ROUTE, query: { account: keyOfRecordId(ACCOUNT_RECORDS, account.id) } }
 }
 
@@ -108,11 +111,6 @@ export function entriesSpanNamed(from: unknown, to: unknown): DateRange | null {
   return first === null || last === null || first > last ? null : { from: first, to: last }
 }
 
-/** A tab of Analysis that reads one category, named by its bare UUID in `?category=`. No category is what was spent in all. */
-export function analysisCategoryLink(tab: Extract<AnalysisTab, 'over-time' | 'year'>, category: Category | null): RouteLocationRaw {
-  return { path: SPENDING_ANALYSIS_ROUTE, query: { tab, ...(category === null ? {} : { category: keyOfRecordId(CATEGORY_RECORDS, category.id) }) } }
-}
-
 /** Transactions filtered to a month and, when given, a category and its children. */
 export function transactionsLink(month: MonthKey, category: Category | null = null): RouteLocationRaw {
   return entriesLink(month, category === null ? null : { category })
@@ -121,6 +119,27 @@ export function transactionsLink(month: MonthKey, category: Category | null = nu
 /** The Overview with its spending ring opened on a group's children, named by the group's bare UUID in `?group=`. */
 export function overviewGroupLink(group: Category): RouteLocationRaw {
   return { path: SPENDING_OVERVIEW_ROUTE, query: { group: keyOfRecordId(CATEGORY_RECORDS, group.id) } }
+}
+
+/** A category's page, which names the category by its bare UUID in `?category=`. */
+export function categoryLink(category: Pick<Category, 'id'>): RouteLocationRaw {
+  return { path: SPENDING_CATEGORY_ROUTE, query: { category: keyOfRecordId(CATEGORY_RECORDS, category.id) } }
+}
+
+/** The page that adds a group, or with a group a category in it. */
+export function newCategoryLink(group: Pick<Category, 'id'> | null): RouteLocationRaw {
+  return { path: SPENDING_CATEGORY_NEW_ROUTE, query: group === null ? {} : { group: keyOfRecordId(CATEGORY_RECORDS, group.id) } }
+}
+
+/** The page that edits a category. */
+export function editCategoryLink(category: Pick<Category, 'id'>): RouteLocationRaw {
+  return { path: SPENDING_CATEGORY_EDIT_ROUTE, query: { category: keyOfRecordId(CATEGORY_RECORDS, category.id) } }
+}
+
+/** The category the page's `?category=` names, or null when the file has none by that id. */
+export function categoryNamed(categories: readonly Category[], key: unknown): Category | null {
+  const id = categoryIdNamed(key)
+  return id === null ? null : (categories.find((category) => category.id === id) ?? null)
 }
 
 /** The category a page's `?category=` names by its bare UUID, or null. */

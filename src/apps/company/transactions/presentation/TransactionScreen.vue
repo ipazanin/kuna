@@ -7,7 +7,7 @@ import ChangeCategoryDialog from './ChangeCategoryDialog.vue'
 import SeenInSpending from './SeenInSpending.vue'
 import SplitDialog from './SplitDialog.vue'
 import { transactionFacts } from './transactionFacts'
-import { COMPANY_TRANSACTIONS_ROUTE, categoryLink, transactionNamed } from './transactionsLinks'
+import { COMPANY_TRANSACTIONS_ROUTE, transactionNamed } from './transactionsLinks'
 import { words } from './words'
 import { isLinkedElsewhere, linkedElsewhere } from '../application/spendingSightings'
 import { useFilteredLedger } from '../application/useFilteredLedger'
@@ -18,7 +18,7 @@ import { shownShareTarget } from '../domain/ownerShareChange'
 import type { ShareTarget } from '../../owner-share/domain/ownerShare'
 import { ownerPartOrigin } from '../../owner-share/domain/ownerParts'
 import OwnerShareDialog from '../../owner-share/presentation/OwnerShareDialog.vue'
-import { labelLink } from '../../sorting/presentation/sortingLinks'
+import { categoryLink, labelLink } from '../../sorting/presentation/sortingLinks'
 import { useDisplayNames } from '../../workbook/application/useDisplayNames'
 import { useWorkbook } from '../../workbook/application/workbookStore'
 import { needsReview } from '../../workbook/domain/needsReview'
@@ -30,13 +30,12 @@ import { plural } from '../../../../shared/text/translation'
 import AppCard from '../../../../shared/ui/AppCard.vue'
 import DashboardGrid from '../../../../shared/ui/DashboardGrid.vue'
 import DetailsPage from '../../../../shared/ui/DetailsPage.vue'
-import type { DetailsState } from '../../../../shared/ui/DetailsPage.vue'
 import DrillLink from '../../../../shared/ui/DrillLink.vue'
 import FactGrid from '../../../../shared/ui/FactGrid.vue'
 import KpiTile from '../../../../shared/ui/KpiTile.vue'
 import ListRow from '../../../../shared/ui/ListRow.vue'
 import MoneyText from '../../../../shared/ui/MoneyText.vue'
-import { useHeldRecord } from '../../../../shared/ui/detailsPage'
+import { detailsStateOf, useHeldRecord } from '../../../../shared/ui/detailsPage'
 
 /**
  * One bank row: its amount as the bank booked it, what Company knows of it with the records it names each opening its page or
@@ -55,7 +54,7 @@ const { record: row } = useHeldRecord(
   () => (state.workbook === null ? null : transactionNamed(state.workbook.transactions, route.query.transaction)),
   () => splitOpen.value || changeOpen.value || shareOpen.value,
 )
-const pageState = computed((): DetailsState => (state.workbook === null ? (state.status === 'error' ? 'failed' : 'opening') : row.value === null ? 'missing' : 'found'))
+const pageState = computed(() => detailsStateOf(state, row.value !== null))
 const back = { to: COMPANY_TRANSACTIONS_ROUTE, label: words.page.allTransactions }
 const missing = { title: words.page.transaction, line: words.page.missing, description: words.page.missingHelp, icon: 'i-lucide-search-x' }
 

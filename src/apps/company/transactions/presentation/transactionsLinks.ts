@@ -24,11 +24,6 @@ export function counterpartyLink(key: string): RouteLocationRaw {
   return everyMonthLink({ counterparties: [key] })
 }
 
-/** Every row of every month in the category, until a category has a page of its own. */
-export function categoryLink(slug: string): RouteLocationRaw {
-  return everyMonthLink({ categories: [slug] })
-}
-
 function everyMonthLink(narrowing: Partial<FilterState>): RouteLocationRaw {
   return { path: COMPANY_TRANSACTIONS_ROUTE, query: encodeFilters({ ...DEFAULT_FILTERS, ...narrowing, period: { preset: 'all' } }, { explicitPeriod: true }) }
 }

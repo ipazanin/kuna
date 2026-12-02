@@ -53,7 +53,7 @@ import { statementMailServices } from './companyServices'
 import { ruleConditionValues } from './ruleConditionFields'
 import type { RuleConditionValues } from './ruleConditionFields'
 import { words } from './words'
-import { COMPANY_LABEL_ROUTE } from '../sorting/presentation/sortingLinks'
+import { COMPANY_CATEGORY_ROUTE, COMPANY_LABEL_ROUTE } from '../sorting/presentation/sortingLinks'
 import { COMPANY_TRANSACTION_ROUTE } from '../transactions/presentation/transactionsLinks'
 import { lineWithItems } from '../invoicing/domain/invoiceLines'
 import { installedPack } from '../packs/packContribution'
@@ -711,6 +711,7 @@ export function companyReader(reading: CompanyReading, pack: PackReader | null):
             })),
           ),
         currencyOf: currency,
+        page: COMPANY_CATEGORY_ROUTE,
       }),
       readableKind({
         kind: ACCOUNT_RECORDS,

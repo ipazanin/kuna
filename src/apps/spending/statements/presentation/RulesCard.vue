@@ -22,7 +22,7 @@ import type { SpendingRuleCondition } from '../../workbook/domain/spendingRule'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import { paidLoansIn, sameRecord } from '../../links/domain/linkTarget'
 import { ruleLinks } from '../../links/presentation/ruleLinks'
-import { categoryIdNamed, labelNamed } from '../../overview/presentation/spendingLinks'
+import { categoryNamed, labelNamed } from '../../overview/presentation/spendingLinks'
 import { useSpendingBooks } from '../../workbook/application/spendingStore'
 import type { SpendingRule } from '../../workbook/domain/spendingRule'
 import { words as spendingWords } from '../../words'
@@ -58,9 +58,8 @@ const router = useRouter()
 const shownFor = computed(() => {
   const current = book.value
   if (current === null) return null
-  const categoryId = categoryIdNamed(route.query.category)
-  const category = categoryId === null ? undefined : current.categories.find((held) => held.id === categoryId)
-  if (category !== undefined) return { id: category.id, name: category.name }
+  const category = categoryNamed(current.categories, route.query.category)
+  if (category !== null) return { id: category.id, name: category.name }
   const label = labelNamed(current.labels, route.query.label)
   return label === null ? null : { id: label.id, name: label.name }
 })

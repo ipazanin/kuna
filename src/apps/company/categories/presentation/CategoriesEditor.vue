@@ -1,43 +1,38 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UInput from '@nuxt/ui/components/Input.vue'
 import USelect from '@nuxt/ui/components/Select.vue'
 import type { RouteLocationRaw } from 'vue-router'
 
 import { bucketTone } from '../../../../shared/charts/chartTokens'
-import { listInWords } from '../../../../shared/text/listInWords'
 import ColourSwatchPicker from '../../../../shared/ui/ColourSwatchPicker.vue'
 import CountLink from '../../../../shared/ui/CountLink.vue'
 import DrillLink from '../../../../shared/ui/DrillLink.vue'
 import SortableHeader from '../../../../shared/ui/SortableHeader.vue'
 import type { SortDirection } from '../../../../shared/ui/SortableHeader.vue'
 import type { CategoryClassHelp } from '../../packs/packContribution'
-import { BUCKETS } from '../../workbook/domain/bucket'
-import type { DefinedBucket } from '../../workbook/domain/bucket'
-import type { CategoryClass } from '../../workbook/domain/packPart'
-import { looksAlike, swatchOf } from '../../../../shared/charts/swatches'
 import type { SlugUses } from '../../workbook/domain/slug'
-import { VAT_TREATMENTS, vatCell } from '../../workbook/domain/vatTreatment'
-import type { VatTreatment } from '../../workbook/domain/vatTreatment'
+import { vatCell } from '../../workbook/domain/vatTreatment'
 import { displayName } from '../../workbook/domain/displayName'
 import type { CategoryRecord } from '../../workbook/domain/categoriesReading'
 import type { RecordsRead } from '../../../../shared/storage/domain/recordsRead'
 import type { CompanyBookProblem } from '../../workbook/domain/companyBookProblem'
-import { classOf, rolesBesideClass } from '../domain/categoryClasses'
-import { draftErrorsInWords } from '../../workbook/domain/recordDrafts'
-import { categoriesOfDrafts, categoryDraftErrors, categoryDraftsOf, draftWithClass, keepsItsName, pickedColour, rolesOfText } from '../domain/categoryDrafts'
-import { categoryClassMessages } from './categoryClassMessages'
+import type { CategoryClass } from '../../workbook/domain/packPart'
+import { pickedColour } from '../domain/categoryDrafts'
 import type { CategoryDraft } from '../domain/categoryDrafts'
 import { NO_FILTERS, categoryListing, matchesFilters } from '../domain/categoryListing'
 import type { CategoryFilters, CategorySort, CategorySortColumn } from '../domain/categoryListing'
-import { storedOf } from '../../../../shared/storage/domain/recordsRead'
 import CategoryFilterBar from './CategoryFilterBar.vue'
 import { rulesCountLink } from '../../rules/presentation/rulesCountLink'
 import RolesSelect from './RolesSelect.vue'
-import { words as settingsWords } from '../../settings/presentation/words'
-import { vatTreatmentLabel, words } from './words'
+import { useCategoryDrafts } from './useCategoryDrafts'
+import { words } from './words'
 
+/**
+ * Every category as a row of the categories tab, to filter, sort and change many at once, saved together. Each saved row opens
+ * the category's page and its rules, while no change is waiting, and a category is added on a page of its own.
+ */
 const props = defineProps<{
   /** The categories as stored, refused ones included, so they can be fixed here. */
   records: RecordsRead<CategoryRecord, CompanyBookProblem>
@@ -59,6 +54,10 @@ const props = defineProps<{
   ruleCounts: ReadonlyMap<string, number>
   /** The Rules card showing only the rules that file under a category, by its short name. */
   rulesLink: (slug: string) => RouteLocationRaw
+  /** A category's page, by its short name. */
+  pageLink: (slug: string) => RouteLocationRaw
+  /** The page that adds a category. */
+  addLink: RouteLocationRaw
 }>()
 
 const emit = defineEmits<{
@@ -67,30 +66,38 @@ const emit = defineEmits<{
   moveAndDelete: [slug: string]
 }>()
 
-const stored = computed(() => storedOf(props.records))
-const baseline = computed(() => categoryDraftsOf(stored.value))
-const drafts = ref<CategoryDraft[]>([...baseline.value])
-
-const usedNames = computed(() => new Set(props.uses.keys()))
-const dirty = computed(() => JSON.stringify(drafts.value) !== JSON.stringify(baseline.value))
-const classMessages = computed(() =>
-  categoryClassMessages(drafts.value, baseline.value, props.classes, {
-    className: (role) => props.classHelp(role)?.name ?? role,
-    treatment: vatTreatmentLabel,
-    bucket: words.categories.bucketChoice,
-  }),
-)
-/** The field errors of the rows, a field's own error before what its tax class says. */
-const errors = computed(() => {
-  const found = draftErrorsInWords(categoryDraftErrors(drafts.value, usedNames.value, props.roles, props.shares), words.categoryField)
-  return new Map(
-    drafts.value.flatMap((_, index) => {
-      const merged = { ...classMessages.value.errors.get(index), ...found.get(index) }
-      return Object.keys(merged).length === 0 ? [] : [[index, merged] as const]
-    }),
-  )
+const {
+  stored,
+  baseline,
+  drafts,
+  dirty,
+  errors,
+  hints,
+  modifiers,
+  classChoices,
+  taxClassOf,
+  classItems,
+  bucketItems,
+  vatItems,
+  update,
+  pickClass,
+  modifiersOf,
+  updateModifiers,
+  savedSlug,
+  shownName,
+  colourNote,
+  colourWarning,
+  locked,
+  inUse,
+  made,
+} = useCategoryDrafts({
+  records: () => props.records,
+  uses: () => props.uses,
+  roles: () => props.roles,
+  classes: () => props.classes,
+  classHelp: (role) => props.classHelp(role),
+  shares: () => props.shares,
 })
-const hints = computed(() => classMessages.value.hints)
 
 const filters = ref<CategoryFilters>(NO_FILTERS)
 const sort = ref<CategorySort | null>(null)
@@ -116,10 +123,7 @@ function relist(): void {
 
 relist()
 watch([filters, sort], relist)
-watch(baseline, (reloaded) => {
-  drafts.value = [...reloaded]
-  relist()
-})
+watch(baseline, relist, { flush: 'post' })
 
 /** A row that another row's change puts in error while the filters hide it, such as a name taken twice, joins the foot of the list. */
 watch(errors, (found) => {
@@ -130,7 +134,7 @@ watch(errors, (found) => {
 const rows = computed(() =>
   listed.value.map((index) => {
     const draft = drafts.value[index]!
-    const taxClass = classOf(rolesOfText(draft.roles), props.classes)
+    const taxClass = taxClassOf(draft)
     return { index, draft, taxClass, help: taxClass === null ? null : props.classHelp(taxClass.role) }
   }),
 )
@@ -144,115 +148,6 @@ function directionOf(column: CategorySortColumn): SortDirection | null {
 
 function sortBy(column: CategorySortColumn, direction: SortDirection | null): void {
   sort.value = direction === null ? null : { column, descending: direction === 'descending' }
-}
-
-const modifiers = computed(() => rolesBesideClass(props.roles, props.classes))
-const classChoices = computed(() => props.classes.map((taxClass) => ({ role: taxClass.role, name: props.classHelp(taxClass.role)?.name ?? taxClass.role })))
-
-/** The draft's value as one of the choices, a value the choices lack, such as a contradiction the file holds, offered too so the field shows it. */
-function withValue(choices: readonly string[], value: string): string[] {
-  return value === '' || choices.includes(value) ? [...choices] : [...choices, value]
-}
-
-/** The classes that may sit in the row's bucket, and the class the row has. */
-function classItems(draft: CategoryDraft, taxClass: CategoryClass | null): { value: string; label: string }[] {
-  const bucket = draft.bucket.trim().toLowerCase()
-  const fitting = props.classes.filter((taxClass) => (taxClass.buckets as readonly string[]).includes(bucket)).map((taxClass) => taxClass.role)
-  return withValue(fitting, taxClass?.role ?? '').map((role) => ({ value: role, label: props.classHelp(role)?.name ?? role }))
-}
-
-/** The buckets the row's class allows, or all six while it has none. */
-function bucketItems(draft: CategoryDraft, taxClass: CategoryClass | null): { value: string; label: string }[] {
-  const allowed: readonly DefinedBucket[] = taxClass?.buckets ?? BUCKETS
-  return withValue(allowed, draft.bucket.trim().toLowerCase()).map((bucket) => ({ value: bucket, label: words.categories.bucketChoice(bucket) }))
-}
-
-/** The VAT treatments the row's class allows, or all of them while it has none. */
-function vatItems(draft: CategoryDraft, taxClass: CategoryClass | null): { value: string; label: string }[] {
-  const allowed: readonly VatTreatment[] = taxClass?.vat ?? VAT_TREATMENTS
-  return withValue(allowed, draft.vat.trim().toLowerCase() || 'none').map((treatment) => ({ value: treatment, label: vatTreatmentLabel(treatment) }))
-}
-
-/** Gives the row the class in place of any other. */
-function pickClass(index: number, role: string): void {
-  drafts.value = drafts.value.map((draft, position) => (position === index ? draftWithClass(draft, props.classes, role) : draft))
-}
-
-/** The row's roles that carry no class, which the roles menu edits. */
-function modifiersOf(draft: CategoryDraft): string {
-  return rolesBesideClass(rolesOfText(draft.roles), props.classes).join(', ')
-}
-
-/** Puts the picked roles beside the row's classes. */
-function updateModifiers(index: number, text: string): void {
-  const draft = drafts.value[index]!
-  const carried = rolesOfText(draft.roles)
-  const beside = rolesBesideClass(carried, props.classes)
-  update(index, 'roles', [...carried.filter((role) => !beside.includes(role)), ...rolesOfText(text)].join(', '))
-}
-
-function update(index: number, field: keyof Omit<CategoryDraft, 'saved' | 'savedName'>, text: string): void {
-  drafts.value = drafts.value.map((draft, position) => (position === index ? { ...draft, [field]: text } : draft))
-}
-
-/** The short name the row was saved with, which a rule names, so a name typed but not saved still counts its rules. */
-function savedSlug(draft: CategoryDraft): string {
-  return draft.savedName.trim().toLowerCase()
-}
-
-function shownName(draft: CategoryDraft): string {
-  return displayName(draft.category.trim().toLowerCase(), draft.label)
-}
-
-/**
- * The other categories of the row's bucket whose colour a chart's reader would take for the row's. A blank category is
- * left out, since it wears its bucket's colour, and a chart by category gives it a slot clear of every own colour.
- */
-function lookalikesOf(index: number): readonly string[] {
-  const draft = drafts.value[index]!
-  const swatch = swatchOf(draft.colour)
-  if (swatch === null) return []
-  return drafts.value
-    .filter((other, position) => {
-      const worn = swatchOf(other.colour)
-      return position !== index && other.bucket === draft.bucket && worn !== null && looksAlike(worn.hex, swatch.hex)
-    })
-    .map(shownName)
-}
-
-/** The colour the row wears in words and that no other category of its bucket looks like it, or nothing while the warning names those that do. */
-function colourNote(index: number): string | undefined {
-  const draft = drafts.value[index]!
-  const swatch = swatchOf(draft.colour)
-  if (swatch === null) return words.categories.bucketsColour(draft.bucket)
-  return lookalikesOf(index).length === 0 ? words.categories.colourAlone(swatch.name, draft.bucket) : undefined
-}
-
-/** A warning naming the categories of the row's bucket that look like its colour, so a repeat is a choice. */
-function colourWarning(index: number): string | undefined {
-  const others = lookalikesOf(index)
-  return others.length === 0 ? undefined : words.categories.colourLooksLike(listInWords(others))
-}
-
-function locked(draft: CategoryDraft): boolean {
-  return keepsItsName(draft, drafts.value, usedNames.value)
-}
-
-function inUse(draft: CategoryDraft): string {
-  return settingsWords.inUse(listInWords(props.uses.get(savedSlug(draft)) ?? []))
-}
-
-const body = useTemplateRef<HTMLElement>('body')
-
-/** A new row joins the foot of the list, scrolled into view with its name field focused. */
-async function addCategory(): Promise<void> {
-  drafts.value = [...drafts.value, { saved: null, savedName: '', category: '', label: '', family: '', bucket: 'operating', colour: '', roles: '', vat: '', ownerShare: '' }]
-  const added = drafts.value.length - 1
-  listed.value = [...listed.value, added]
-  await nextTick()
-  const row = body.value?.querySelector<HTMLElement>(`[data-position="${added}"]`)
-  row?.scrollIntoView({ block: 'nearest' })
-  row?.querySelector('input')?.focus({ preventScroll: true })
 }
 
 /** A category in use moves what names it to another as it goes, in a write of its own. Any other row leaves with the next save. */
@@ -272,10 +167,8 @@ function discard(): void {
 }
 
 function save(): void {
-  const made = categoriesOfDrafts(stored.value, drafts.value)
-  const records = made.flatMap((draft) => ('record' in draft ? [draft] : []))
-  // A draft its kind refuses is shown with its error, so a save never leaves it out.
-  if (records.length === made.length) emit('save', records)
+  const records = made()
+  if (records !== null) emit('save', records)
 }
 </script>
 
@@ -299,7 +192,7 @@ function save(): void {
           </th>
         </tr>
       </thead>
-      <tbody ref="body">
+      <tbody>
         <tr v-if="rows.length === 0 && drafts.length > 0">
           <td :colspan="8 + (shares ? 1 : 0) + (classes.length > 0 ? 1 : 0)" class="py-6 text-muted" data-testid="no-category-matches">
             {{ words.categories.noMatch }}
@@ -320,7 +213,26 @@ function save(): void {
               @update:model-value="update(index, 'category', String($event))"
             />
             <p v-if="errors.get(index)?.category" class="field-error">{{ errors.get(index)?.category }}</p>
-            <CountLink v-if="draft.saved !== null" v-bind="rulesCountLink(ruleCounts.get(savedSlug(draft)) ?? 0, shownName(draft))" :to="rulesLink(savedSlug(draft))" class="mt-1 flex" />
+            <div v-if="draft.saved !== null" class="mt-1 flex flex-wrap gap-x-3">
+              <UButton
+                :to="pageLink(savedSlug(draft))"
+                :label="words.categories.openPage"
+                :aria-label="words.categories.openPageOf(shownName(draft))"
+                :disabled="dirty"
+                :title="dirty ? words.saveBeforeOpen : undefined"
+                color="neutral"
+                variant="link"
+                size="xs"
+                class="p-0 font-normal"
+                data-testid="company-category-open"
+              />
+              <CountLink
+                v-bind="rulesCountLink(ruleCounts.get(savedSlug(draft)) ?? 0, shownName(draft))"
+                :to="rulesLink(savedSlug(draft))"
+                :disabled="dirty"
+                :title="dirty ? words.saveBeforeOpen : undefined"
+              />
+            </div>
           </td>
           <td>
             <UInput
@@ -349,7 +261,7 @@ function save(): void {
           <td>
             <USelect
               :model-value="draft.bucket"
-              :items="bucketItems(draft, taxClass)"
+              :items="bucketItems(draft)"
               :color="errors.get(index)?.bucket ? 'error' : 'neutral'"
               :highlight="Boolean(errors.get(index)?.bucket)"
               :placeholder="draft.bucket || words.categories.choose"
@@ -374,7 +286,7 @@ function save(): void {
           <td v-if="classes.length > 0">
             <USelect
               :model-value="taxClass?.role ?? ''"
-              :items="classItems(draft, taxClass)"
+              :items="classItems(draft)"
               :color="errors.get(index)?.class ? 'error' : 'neutral'"
               :highlight="Boolean(errors.get(index)?.class)"
               :placeholder="words.categories.pickClass"
@@ -401,7 +313,7 @@ function save(): void {
           <td>
             <USelect
               :model-value="draft.vat || 'none'"
-              :items="vatItems(draft, taxClass)"
+              :items="vatItems(draft)"
               :disabled="taxClass?.vat.length === 1 && !errors.get(index)?.vat && !hints.get(index)?.vat"
               :color="errors.get(index)?.vat ? 'error' : 'neutral'"
               :highlight="Boolean(errors.get(index)?.vat)"
@@ -442,7 +354,7 @@ function save(): void {
               size="xs"
               :disabled="locked(draft) && dirty"
               :title="locked(draft) && dirty ? words.saveBeforeDelete : undefined"
-              :aria-label="draft.saved === null ? words.categories.removeNew : words.categories.deleteName(shownName(draft))"
+              :aria-label="words.categories.deleteName(shownName(draft))"
               data-testid="remove-category"
               @click="remove(index)"
             />
@@ -452,7 +364,7 @@ function save(): void {
     </table>
   </div>
   <div class="flex flex-wrap items-center gap-2 px-4 pb-4 sm:px-5">
-    <UButton :label="words.categories.add" icon="i-lucide-plus" color="neutral" variant="outline" size="sm" data-testid="add-category" @click="addCategory" />
+    <UButton :to="addLink" :label="words.categories.add" icon="i-lucide-plus" color="neutral" variant="outline" size="sm" data-testid="add-category" />
     <span class="flex-1" />
     <UButton :label="words.categories.discard" color="neutral" variant="ghost" size="sm" :disabled="!dirty || saving || refused" @click="discard" />
     <UButton :label="words.categories.save" icon="i-lucide-save" size="sm" :loading="saving" :disabled="!dirty || errors.size > 0 || saving || refused" data-testid="save-categories" @click="save" />

@@ -11,7 +11,6 @@ import { formatCount, formatMoney } from '../../../../shared/money/moneyFormat'
 import AppCard from '../../../../shared/ui/AppCard.vue'
 import DashboardGrid from '../../../../shared/ui/DashboardGrid.vue'
 import DetailsPage from '../../../../shared/ui/DetailsPage.vue'
-import type { DetailsState } from '../../../../shared/ui/DetailsPage.vue'
 import EmptyState from '../../../../shared/ui/EmptyState.vue'
 import FactGrid from '../../../../shared/ui/FactGrid.vue'
 import type { Fact } from '../../../../shared/ui/FactGrid.vue'
@@ -19,15 +18,16 @@ import KpiTile from '../../../../shared/ui/KpiTile.vue'
 import ListRow from '../../../../shared/ui/ListRow.vue'
 import MoneyText from '../../../../shared/ui/MoneyText.vue'
 import ShowAllButton, { FIRST_SHOWN } from '../../../../shared/ui/ShowAllButton.vue'
-import { useHeldRecord } from '../../../../shared/ui/detailsPage'
+import { detailsStateOf, useHeldRecord } from '../../../../shared/ui/detailsPage'
 import { DEFAULT_FILTERS } from '../../filters/domain/filterState'
 import { installedPack } from '../../packs/packContribution'
 import { useSettings } from '../../settings/application/useSettings'
 import { lineLabel, lineShown } from '../../settings/domain/profitAndLossLabels'
-import { LABELS_LINK, labelNamed } from '../../sorting/presentation/sortingLinks'
+import { LABELS_LINK, categoryLink, labelNamed } from '../../sorting/presentation/sortingLinks'
 import { countedLedger } from '../../transactions/domain/countedLedger'
 import { listedRows } from '../../transactions/domain/listedRows'
-import { transactionLink } from '../../transactions/presentation/transactionsLinks'
+import type { ListedRow } from '../../transactions/domain/listedRows'
+import LedgerRowsCard from '../../transactions/presentation/LedgerRowsCard.vue'
 import { words as transactionWords } from '../../transactions/presentation/words'
 import { useDisplayNames } from '../../workbook/application/useDisplayNames'
 import { useWorkbook } from '../../workbook/application/workbookStore'
@@ -39,7 +39,7 @@ import { words } from './words'
 
 /**
  * One label: its result, or only its costs while it has no income, its lines of profit and loss, its split by category and by
- * month from two lines each, and the parts that carry it newest first, each bank row opening its page and a part that counts in no
+ * month from two lines each, each category opening its page, and the parts that carry it newest first, each bank row opening its page and a part that counts in no
  * line of profit and loss saying so. Edit opens the label
  * dialog, whose Delete leaves the page with Undo in its toast.
  */
@@ -54,7 +54,7 @@ const { record: label, leave } = useHeldRecord(
   () => (state.workbook === null ? null : labelNamed(state.workbook.labels, route.query.label)),
   () => editing.value,
 )
-const pageState = computed((): DetailsState => (state.workbook === null ? (state.status === 'error' ? 'failed' : 'opening') : label.value === null ? 'missing' : 'found'))
+const pageState = computed(() => detailsStateOf(state, label.value !== null))
 const back = { to: LABELS_LINK, label: words.page.allLabels }
 const missing = { title: words.page.label, line: words.page.missing, description: words.page.missingHelp, icon: 'i-lucide-tag' }
 
@@ -68,10 +68,10 @@ const split = computed(() => {
 const result = computed(() => split.value?.figure.counts === 'result')
 /** The months from its oldest part to its newest, as the Rows card lists them. */
 const description = computed(() => {
-  const newest = rows.value[0]
-  const oldest = rows.value.at(-1)
-  if (newest === undefined || oldest === undefined) return ''
-  const [from, to] = [monthOf(oldest.listed.date), monthOf(newest.listed.date)]
+  const days = rows.value.map((row) => row.date).sort()
+  const [oldest, newest] = [days[0], days.at(-1)]
+  if (oldest === undefined || newest === undefined) return ''
+  const [from, to] = [monthOf(oldest), monthOf(newest)]
   return from === to ? monthLabel(to) : monthRangeLabel(from, to)
 })
 
@@ -100,22 +100,16 @@ const listedMonths = computed(() => (monthsExpanded.value ? months.value : month
 
 const rows = computed(() => {
   const carriers = split.value?.carriers
-  if (carriers === undefined) return []
-  return listedRows(carriers.rows, carriers.advances)
-    .sort((one, other) => (one.date < other.date ? 1 : one.date > other.date ? -1 : 0))
-    .map((listed) => ({
-      listed,
-      title: listed.counterparty || transactionWords.noCounterparty,
-      caption: [
-        dayLabel(listed.date),
-        listed.category === '' ? transactionWords.noCategory : names.value.category(listed.category),
-        ...(directionOf(listed.bucket) === null ? [words.page.inNoLine] : []),
-      ].join(' · '),
-      to: listed.kind === 'bank' ? transactionLink(listed) : null,
-    }))
+  return carriers === undefined ? [] : listedRows(carriers.rows, carriers.advances)
 })
-const expanded = ref(false)
-const listed = computed(() => (expanded.value ? rows.value : rows.value.slice(0, FIRST_SHOWN)))
+
+function rowCaption(listed: ListedRow): string {
+  return [
+    dayLabel(listed.date),
+    listed.category === '' ? transactionWords.noCategory : names.value.category(listed.category),
+    ...(directionOf(listed.bucket) === null ? [words.page.inNoLine] : []),
+  ].join(' · ')
+}
 </script>
 
 <template>
@@ -142,17 +136,13 @@ const listed = computed(() => (expanded.value ? rows.value : rows.value.slice(0,
       </AppCard>
       <AppCard v-if="categories.length > 1" :title="result ? words.page.byCategory : words.page.costsByCategory" data-testid="company-label-categories">
         <ul class="near-figures flex flex-col py-2">
-          <ListRow
-            v-for="category in categories"
-            :key="category.category"
-            :title="names.category(category.category)"
-            class="border-t border-default first:border-t-0"
-            data-testid="company-label-category"
-          >
-            <template #amount>
-              <MoneyText :cents="category.direction === 'income' ? category.amount.amount : negateMoney(category.amount.amount)" tone="flow" :data-amount="category.amount.amount" />
-            </template>
-          </ListRow>
+          <li v-for="category in categories" :key="category.category" class="border-t border-default first:border-t-0">
+            <ListRow :to="categoryLink(category.category)" :title="names.category(category.category)" data-testid="company-label-category">
+              <template #amount>
+                <MoneyText :cents="category.direction === 'income' ? category.amount.amount : negateMoney(category.amount.amount)" tone="flow" :data-amount="category.amount.amount" />
+              </template>
+            </ListRow>
+          </li>
         </ul>
       </AppCard>
       <AppCard v-if="months.length > 1" :title="result ? words.page.resultByMonth : words.page.costsByMonth" :subtitle="words.page.newestFirst" data-testid="company-label-months">
@@ -167,16 +157,7 @@ const listed = computed(() => (expanded.value ? rows.value : rows.value.slice(0,
         <ShowAllButton v-if="months.length > FIRST_SHOWN" v-model:expanded="monthsExpanded" :total="months.length" class="px-4 pb-4 sm:px-5" />
       </AppCard>
       <EmptyState v-if="rows.length === 0" icon="i-lucide-list" :title="words.page.noRows" data-testid="company-label-no-rows" />
-      <AppCard v-else :title="words.page.rows" :subtitle="words.page.newestFirst" data-testid="company-label-rows">
-        <ul class="row-list near-figures flex flex-col py-2">
-          <li v-for="row in listed" :key="row.listed.key" class="border-t border-default first:border-t-0">
-            <ListRow v-bind="row.to === null ? { as: 'div' as const } : { to: row.to }" :title="row.title" :caption="row.caption" data-testid="company-label-row-open">
-              <template #amount><MoneyText :cents="row.listed.amount" tone="flow" /></template>
-            </ListRow>
-          </li>
-        </ul>
-        <ShowAllButton v-if="rows.length > FIRST_SHOWN" v-model:expanded="expanded" :total="rows.length" class="px-4 pb-4 sm:px-5" />
-      </AppCard>
+      <LedgerRowsCard v-else :rows="rows" :title="words.page.rows" :subtitle="words.page.newestFirst" :caption="rowCaption" row-test-id="company-label-row-open" data-testid="company-label-rows" />
     </template>
     <EmptyState v-else icon="i-lucide-list" :title="words.page.noRows" data-testid="company-label-no-rows" />
     <template #dialogs>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 
@@ -10,25 +10,19 @@ import { eventEntryLines } from '../domain/eventMembership'
 import { eventLength } from '../domain/events'
 import { eventSplit } from '../domain/eventTotals'
 import { countedRows } from '../../analytics/domain/countedRow'
+import CategorySplitCard from '../../analytics/presentation/CategorySplitCard.vue'
 import { groupLines } from '../../analytics/presentation/groupLines'
 import { words as analyticsWords } from '../../analytics/presentation/words'
-import EntryList from '../../entries/presentation/EntryList.vue'
-import { words as entryWords } from '../../entries/presentation/words'
+import EntriesCard from '../../entries/presentation/EntriesCard.vue'
 import { eventNamed, SPENDING_EVENTS_ROUTE } from '../../overview/presentation/spendingLinks'
 import { payeesRanked } from '../../payees/domain/payeeTotals'
 import RankedPayeesCard from '../../payees/presentation/RankedPayeesCard.vue'
 import { unratedNote } from '../../rates/presentation/unratedNote'
 import { waitsForRates } from '../../rates/presentation/waitsForRates'
 import { words as rateWords } from '../../rates/presentation/words'
-import ReceiptPhotoPicker from '../../receipts/presentation/ReceiptPhotoPicker.vue'
-import { useReceiptRows } from '../../receipts/presentation/useReceiptRows'
 import { words as screenWords } from '../../screenWords'
 import { entriesAndSharedCosts } from '../../sharedCosts/domain/sharedCostEntries'
-import SharedCostDialog from '../../sharedCosts/presentation/SharedCostDialog.vue'
-import { sharedCostHomes } from '../../sharedCosts/presentation/sharedCostNames'
 import { useSpendingBooks } from '../../workbook/application/spendingStore'
-import type { SharedCost } from '../../workbook/domain/sharedCost'
-import { assistKeyKept } from '../../../../shared/ai/presentation/aiProvider'
 import { today } from '../../../../shared/calendar/civilDate'
 import { dayLabel } from '../../../../shared/calendar/dayLabel'
 import { negateMoney } from '../../../../shared/money/money'
@@ -39,15 +33,12 @@ import { plural } from '../../../../shared/text/translation'
 import AppCard from '../../../../shared/ui/AppCard.vue'
 import DashboardGrid from '../../../../shared/ui/DashboardGrid.vue'
 import DetailsPage from '../../../../shared/ui/DetailsPage.vue'
-import type { DetailsState } from '../../../../shared/ui/DetailsPage.vue'
 import EmptyState from '../../../../shared/ui/EmptyState.vue'
 import FactGrid from '../../../../shared/ui/FactGrid.vue'
 import type { Fact } from '../../../../shared/ui/FactGrid.vue'
 import KpiTile from '../../../../shared/ui/KpiTile.vue'
-import ListRow from '../../../../shared/ui/ListRow.vue'
 import MoneyText from '../../../../shared/ui/MoneyText.vue'
-import ShowAllButton, { FIRST_SHOWN } from '../../../../shared/ui/ShowAllButton.vue'
-import { useHeldRecord } from '../../../../shared/ui/detailsPage'
+import { detailsStateOf, useHeldRecord } from '../../../../shared/ui/detailsPage'
 
 /**
  * One event: what it spent, its days and entries, the split by group and by payee from two lines each, each payee opening their page, and its entries
@@ -63,7 +54,7 @@ const { record: event, leave } = useHeldRecord(
   () => (state.workbook === null ? null : eventNamed(state.workbook.events, route.query.event)),
   () => editing.value,
 )
-const pageState = computed((): DetailsState => (state.workbook === null ? (state.status === 'error' ? 'failed' : 'opening') : event.value === null ? 'missing' : 'found'))
+const pageState = computed(() => detailsStateOf(state, event.value !== null))
 const back = { to: SPENDING_EVENTS_ROUTE, label: words.page.allEvents }
 const missing = { title: screenWords.event, line: words.page.missing, description: words.page.missingHelp, icon: 'i-lucide-calendar-x' }
 
@@ -101,19 +92,6 @@ const lines = computed(() => {
   if (book === null || shown === null) return []
   return eventEntryLines(entriesAndSharedCosts(book, everydayRates(rates.value)), book.events, shown.id, book.categories)
 })
-const expanded = ref(false)
-const listed = computed(() => (expanded.value ? lines.value : lines.value.slice(0, FIRST_SHOWN)))
-const homes = computed(() => sharedCostHomes(state.workbook))
-
-const sharedCostOpen = ref(false)
-const openedSharedCost = ref<SharedCost | null>(null)
-const takesReceipt = useReceiptRows()
-const receiptPicker = useTemplateRef('receiptPicker')
-
-function openSharedCost(picked: SharedCost): void {
-  openedSharedCost.value = picked
-  sharedCostOpen.value = true
-}
 </script>
 
 <template>
@@ -139,38 +117,20 @@ function openSharedCost(picked: SharedCost): void {
       <AppCard :title="words.page.details" data-testid="spending-event-details">
         <FactGrid :facts="facts" text class="px-4 pt-3 pb-4 sm:px-5" />
       </AppCard>
-      <AppCard v-if="groups.length > 1" :title="words.page.byGroup" :subtitle="waiting ? rateWords.loading : undefined" data-testid="spending-event-groups">
-        <ul class="near-figures flex flex-col py-2">
-          <ListRow v-for="group in groups" :key="group.id" :title="group.name" class="border-t border-default first:border-t-0" data-testid="spending-event-group">
-            <template #lead>
-              <span class="size-2.5 rounded-full" :style="{ background: group.colour }" aria-hidden="true" />
-            </template>
-            <template #amount>
-              <MoneyText :cents="group.spent" :data-amount="group.spent" />
-            </template>
-          </ListRow>
-        </ul>
-      </AppCard>
+      <CategorySplitCard
+        v-if="groups.length > 1"
+        :groups="groups"
+        :title="words.page.byGroup"
+        :subtitle="waiting ? rateWords.loading : undefined"
+        row-test-id="spending-event-group"
+        data-testid="spending-event-groups"
+      />
       <RankedPayeesCard v-if="splitsByPayee" :totals="split.payees" side="paid" period="all" :title="words.page.byPayee" :subtitle="waiting ? rateWords.loading : null" />
       <EmptyState v-if="lines.length === 0" icon="i-lucide-receipt" :title="words.page.noEntries" data-testid="spending-event-no-entries" />
-      <AppCard v-else :title="words.page.entries" :subtitle="entryWords.newestFirst" data-testid="spending-event-entries">
-        <EntryList
-          :lines="listed"
-          :categories="state.workbook.categories"
-          :labels="state.workbook.labels"
-          :homes="homes"
-          heading="h3"
-          :takes-receipt="takesReceipt"
-          @open-shared-cost="openSharedCost"
-          @receipt="receiptPicker?.take($event)"
-        />
-        <ShowAllButton v-if="lines.length > FIRST_SHOWN" v-model:expanded="expanded" :total="lines.length" class="px-4 pb-4 sm:px-5" />
-      </AppCard>
+      <EntriesCard v-else :lines="lines" :title="words.page.entries" data-testid="spending-event-entries" />
     </template>
     <template #dialogs>
       <EventDialog v-if="state.workbook !== null" v-model:open="editing" :event="event" @deleted="leave(back.to)" />
-      <SharedCostDialog v-if="state.workbook !== null" v-model:open="sharedCostOpen" :shared-cost="openedSharedCost" :rows="[]" />
-      <ReceiptPhotoPicker v-if="assistKeyKept" ref="receiptPicker" />
     </template>
   </DetailsPage>
 </template>

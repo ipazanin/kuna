@@ -1,15 +1,12 @@
 /**
  * The flows of Spending's Analysis on the fake `years` set: each tab draws its charts, a breakdown grouped by payee keeps its
- * grouping in the address and a row opens that payee's entries over the span with the total the row shows, and a growing
- * category opens Over time on itself.
+ * grouping in the address and a row opens that payee's page, and a growing category opens its page.
  */
 
 import { en as analysisEnglish, hr as analysisCroatian } from '../../src/apps/spending/analytics/presentation/words.ts'
 import { openTab } from './flowHelpers.mjs'
 
 const WORDS = { en: analysisEnglish.analysis, hr: analysisCroatian.analysis }
-
-const queryOf = (page) => page.evaluate(() => Object.fromEntries(new URLSearchParams(window.location.hash.split('?')[1] ?? '')))
 
 async function waitForQuery(page, key, wanted, what) {
   await page
@@ -42,15 +39,19 @@ export function spendingAnalysisFlowIn(language) {
     await shoot('spending-analysis-payees')
 
     const row = await page.waitForSelector('[data-testid="spending-analysis-row"][data-spent]:not([data-spent="0"])', { visible: true, timeout: 5_000 })
-    const shown = await row.evaluate((element) => ({ name: element.querySelector('th')?.textContent?.trim() ?? '', spent: element.getAttribute('data-spent') }))
+    const shown = await row.evaluate((element) => ({ name: element.querySelector('th')?.textContent?.trim() ?? '' }))
     await row.evaluate((element) => element.scrollIntoView({ block: 'center' }))
     const cell = await row.$('td:last-of-type')
     await press(cell ?? row)
-    await page.waitForSelector('[data-testid="spending-filter-total"]', { visible: true, timeout: 10_000 })
-    const query = await queryOf(page)
-    if (query.from === undefined || query.to === undefined || query.payee === undefined) throw new Error(`Entries opened from ${shown.name} names no span and payee: ${page.url()}`)
-    const total = await page.$eval('[data-testid="spending-filter-total"]', (line) => line.querySelector('[data-spent]')?.getAttribute('data-spent') ?? null)
-    if (total !== shown.spent) throw new Error(`Entries opened from ${shown.name} sums ${total} where Analysis shows ${shown.spent}`)
+    await page
+      .waitForFunction(
+        (name) => window.location.hash.includes('/spending/payee?payee=') && document.querySelector('[data-testid="screen-title"]')?.textContent?.includes(name),
+        { timeout: 10_000 },
+        shown.name,
+      )
+      .catch(() => {
+        throw new Error(`the row of ${shown.name} opened ${page.url()}, not the payee's page`)
+      })
     await page.goBack()
     await page.waitForSelector('[data-testid="spending-analysis-table"]', { visible: true, timeout: 10_000 })
 
@@ -80,11 +81,14 @@ export function spendingAnalysisFlowIn(language) {
     const category = await trend.evaluate((element) => element.querySelector('.list-row-title')?.textContent?.trim() ?? '')
     await trend.evaluate((element) => element.scrollIntoView({ block: 'center' }))
     await press(trend)
-    await waitForQuery(page, 'tab', 'over-time', category)
     await page
-      .waitForFunction((name) => document.querySelector('[data-testid="spending-analysis-category"]')?.textContent?.includes(name), { timeout: 5_000 }, category)
+      .waitForFunction(
+        (name) => window.location.hash.includes('/spending/category?category=') && document.querySelector('[data-testid="screen-title"]')?.textContent?.includes(name),
+        { timeout: 10_000 },
+        category,
+      )
       .catch(() => {
-        throw new Error(`Over time opened from ${category} picks another category`)
+        throw new Error(`the trend of ${category} opened ${page.url()}, not the category's page`)
       })
   }
 }

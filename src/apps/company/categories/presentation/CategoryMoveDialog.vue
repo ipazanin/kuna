@@ -29,6 +29,8 @@ const props = defineProps<{
 
 const open = defineModel<boolean>('open', { required: true })
 
+const emit = defineEmits<{ deleted: [] }>()
+
 const DELETE_KEY = 'move-and-delete-category'
 
 const store = useWorkbook()
@@ -76,7 +78,9 @@ async function confirm(): Promise<void> {
     (unit) => deleteCategoryInto(unit, records, category, targetSlug, workbook.categories),
     { key: DELETE_KEY, failedTitle: words.categories.moveAndDelete.notDeleted },
   )
-  if (written) open.value = false
+  if (!written) return
+  open.value = false
+  emit('deleted')
 }
 </script>
 

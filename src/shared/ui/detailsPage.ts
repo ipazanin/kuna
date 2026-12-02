@@ -3,6 +3,8 @@ import type { ComputedRef } from 'vue'
 import type { RouteLocationRaw, Router } from 'vue-router'
 import { useRouter } from 'vue-router'
 
+import type { DetailsState } from './DetailsPage.vue'
+
 /** The record a details page shows, and how the page leaves once its dialog deleted the record. */
 export interface HeldRecord<Shown> {
   readonly record: ComputedRef<Shown | null>
@@ -42,4 +44,16 @@ export function useHeldRecord<Shown>(named: () => Shown | null, holding: () => b
 export function leaveDetailsPage(router: Router, list: RouteLocationRaw): void {
   if (typeof window.history.state?.back === 'string') router.back()
   else void router.replace(list)
+}
+
+/** The books a details page reads, as an app's store holds them. */
+interface BooksRead {
+  readonly workbook: object | null
+  readonly status: string
+}
+
+/** What a details page shows: a skeleton while the books open, only the way back when they failed, and the record or its not-found state once they are read. */
+export function detailsStateOf(books: BooksRead, found: boolean): DetailsState {
+  if (books.workbook === null) return books.status === 'error' ? 'failed' : 'opening'
+  return found ? 'found' : 'missing'
 }

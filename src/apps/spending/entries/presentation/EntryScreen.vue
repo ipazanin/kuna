@@ -33,13 +33,12 @@ import { plural } from '../../../../shared/text/translation'
 import AppCard from '../../../../shared/ui/AppCard.vue'
 import DashboardGrid from '../../../../shared/ui/DashboardGrid.vue'
 import DetailsPage from '../../../../shared/ui/DetailsPage.vue'
-import type { DetailsState } from '../../../../shared/ui/DetailsPage.vue'
 import DrillLink from '../../../../shared/ui/DrillLink.vue'
 import FactGrid from '../../../../shared/ui/FactGrid.vue'
 import type { Fact } from '../../../../shared/ui/FactGrid.vue'
 import KpiTile from '../../../../shared/ui/KpiTile.vue'
 import NoteLine from '../../../../shared/ui/NoteLine.vue'
-import { useHeldRecord } from '../../../../shared/ui/detailsPage'
+import { detailsStateOf, useHeldRecord } from '../../../../shared/ui/detailsPage'
 
 /**
  * One entry: its amount, in euros too on a foreign account, what it is filed as with the records it names each opening its page,
@@ -61,7 +60,7 @@ const { record: row, leave } = useHeldRecord(
   () => named.value,
   () => editing.value,
 )
-const pageState = computed((): DetailsState => (state.workbook === null ? (state.status === 'error' ? 'failed' : 'opening') : row.value === null ? 'missing' : 'found'))
+const pageState = computed(() => detailsStateOf(state, row.value !== null))
 const back = computed(() => ({ to: row.value === null ? SPENDING_TRANSACTIONS_ROUTE : transactionsLink(monthOf(row.value.transaction.date)), label: words.page.allEntries }))
 const missing = { title: screenWords.entry, line: words.page.missing, description: words.page.missingHelp, icon: 'i-lucide-search-x' }
 
@@ -93,7 +92,7 @@ const parts = computed(() => {
   return new Map(
     shownRow.items.map((part) => {
       const { labels, event } = partTags(book, shownRow, part)
-      return [part.id, { names: partNames(book, shownRow, part), tags: event === null ? labels : [...labels, event] }]
+      return [part.id, { names: partNames(book, part), tags: event === null ? labels : [...labels, event] }]
     }),
   )
 })

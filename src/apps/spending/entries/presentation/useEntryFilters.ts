@@ -4,12 +4,12 @@ import { useRoute, useRouter } from 'vue-router'
 import { filterCategoryChoices } from './categoryChoices'
 import { words } from './words'
 import { countedRowOf } from '../../analytics/domain/countedRow'
-import { categoriesOfRow } from '../../categories/domain/rowSide'
+import { filedUnder } from '../../categories/domain/categoryEntries'
 import { holdsPartOf } from '../../events/domain/eventMembership'
 import { eventsNewestFirst } from '../../events/domain/events'
 import { holdsLabel } from '../../labels/domain/labelTotals'
 import { dayRangeLabel } from '../../../../shared/calendar/dayLabel'
-import { ALL_MONTHS, LAST_12_MONTHS, accountNamed, categoryIdNamed, entriesMonthsNamed, entriesSpanNamed, eventNamed, labelNamed } from '../../overview/presentation/spendingLinks'
+import { ALL_MONTHS, LAST_12_MONTHS, accountNamed, categoryNamed, entriesMonthsNamed, entriesSpanNamed, eventNamed, labelNamed } from '../../overview/presentation/spendingLinks'
 import type { EntriesMonths } from '../../overview/presentation/spendingLinks'
 import { payeeNamed } from '../../payees/domain/payeeDirectory'
 import { countsUnderPayee } from '../../payees/domain/payeeTotals'
@@ -114,10 +114,7 @@ export function useEntryFilters(book: () => SpendingBook | null) {
     },
   })
 
-  const pickedCategory = computed(() => {
-    const id = categoryIdNamed(route.query.category)
-    return categories.value.find((candidate) => candidate.id === id) ?? null
-  })
+  const pickedCategory = computed(() => categoryNamed(categories.value, route.query.category))
   const category = computed<string>({
     get: () => pickedCategory.value?.id ?? ALL,
     set: (id) => {
@@ -186,7 +183,7 @@ export function useEntryFilters(book: () => SpendingBook | null) {
     const shown = inMonths.value
     const onAccount = pickedAccount.value
     const picked = pickedCategory.value
-    const under = picked === null ? null : new Set(categories.value.filter((candidate) => candidate.id === picked.id || candidate.parent === picked.id).map((candidate) => candidate.id))
+    const filed = picked === null ? null : filedUnder(categories.value, picked)
     const carried = pickedLabel.value
     const carries = carried === null ? null : holdsLabel(carried.id, categories.value)
     const during = pickedEvent.value
@@ -196,7 +193,7 @@ export function useEntryFilters(book: () => SpendingBook | null) {
     return (row: EuroRow): boolean =>
       shown(row.transaction.date) &&
       (onAccount === null || row.transaction.account === onAccount.id) &&
-      (under === null || categoriesOfRow(row).some((id) => under.has(id))) &&
+      (filed === null || filed.row(row)) &&
       (carries === null || carries(countedRowOf(row))) &&
       (inEvent === null || inEvent(countedRowOf(row))) &&
       (paid === null || countsUnderPayee(countedRowOf(row), paid.key, directory))
@@ -210,7 +207,7 @@ export function useEntryFilters(book: () => SpendingBook | null) {
     const shown = inMonths.value
     const onAccount = pickedAccount.value
     const picked = pickedCategory.value
-    const under = picked === null ? null : new Set(categories.value.filter((candidate) => candidate.id === picked.id || candidate.parent === picked.id).map((candidate) => candidate.id))
+    const filed = picked === null ? null : filedUnder(categories.value, picked)
     const carried = pickedLabel.value
     const carries = carried === null ? null : holdsLabel(carried.id, categories.value)
     const during = pickedEvent.value
@@ -220,7 +217,7 @@ export function useEntryFilters(book: () => SpendingBook | null) {
     return ({ sharedCost, counted, members }: SharedCostEntry): boolean =>
       shown(sharedCost.day) &&
       (onAccount === null || members.some(({ row }) => row.transaction.account === onAccount.id)) &&
-      (under === null || under.has(sharedCost.category) || picked?.kind === 'shared-cost') &&
+      (filed === null || filed.sharedCost(sharedCost)) &&
       (carries === null || carries(counted)) &&
       (inEvent === null || inEvent(counted)) &&
       (paid === null || countsUnderPayee(counted, paid.key, directory))

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 
@@ -8,11 +8,7 @@ import AccountMoneyText from './AccountMoneyText.vue'
 import { euroLine } from './euroLine'
 import { words } from './words'
 import { accountBalance } from '../domain/accountBalance'
-import { sharedCostHomes } from '../../sharedCosts/presentation/sharedCostNames'
-import EntryList from '../../entries/presentation/EntryList.vue'
-import { words as entryWords } from '../../entries/presentation/words'
-import ReceiptPhotoPicker from '../../receipts/presentation/ReceiptPhotoPicker.vue'
-import { useReceiptRows } from '../../receipts/presentation/useReceiptRows'
+import EntriesCard from '../../entries/presentation/EntriesCard.vue'
 import { accountNamed, SPENDING_ACCOUNTS_ROUTE } from '../../overview/presentation/spendingLinks'
 import { accountOnDay, entriesNewestFirst } from '../../rates/domain/euroRows'
 import { everydayRates } from '../../../../shared/rates/domain/ratesState'
@@ -32,13 +28,9 @@ import AppCard from '../../../../shared/ui/AppCard.vue'
 import DashboardGrid from '../../../../shared/ui/DashboardGrid.vue'
 import KpiTile from '../../../../shared/ui/KpiTile.vue'
 import DetailsPage from '../../../../shared/ui/DetailsPage.vue'
-import { useHeldRecord } from '../../../../shared/ui/detailsPage'
-import type { DetailsState } from '../../../../shared/ui/DetailsPage.vue'
-import ShowAllButton, { FIRST_SHOWN } from '../../../../shared/ui/ShowAllButton.vue'
+import { detailsStateOf, useHeldRecord } from '../../../../shared/ui/detailsPage'
 import SparkLine from '../../../../shared/ui/SparkLine.vue'
 import { formatAccountMoney } from '../../../../shared/money/moneyFormat'
-import { assistKeyKept } from '../../../../shared/ai/presentation/aiProvider'
-import EmptyState from '../../../../shared/ui/EmptyState.vue'
 
 /** One account: what it holds today, in euros too for a foreign one, its balance over the last 90 days, and its entries newest first, each opening the entry's page and, while a key is kept, taking a receipt photo to the chat. */
 const { state } = useSpendingBooks()
@@ -58,7 +50,7 @@ const { record: account, leave } = useHeldRecord(
 const transactions = computed(() => state.workbook?.transactions ?? [])
 
 const onDay = computed(() => (account.value === null ? null : accountOnDay(account.value, transactions.value, day, everydayRates(rates.value))))
-const pageState = computed((): DetailsState => (state.workbook === null ? (state.status === 'error' ? 'failed' : 'opening') : account.value !== null && onDay.value !== null ? 'found' : 'missing'))
+const pageState = computed(() => detailsStateOf(state, account.value !== null && onDay.value !== null))
 const missing = { title: screenWords.account, line: words.missing, icon: 'i-lucide-landmark' }
 const euro = computed(() => (onDay.value === null ? null : euroLine(onDay.value, rates.value, day)))
 const balanceCaption = computed(() => {
@@ -94,11 +86,8 @@ const rows = computed(() => {
   const book = state.workbook
   const shown = account.value
   if (book === null || shown === null) return []
-  return entriesNewestFirst({ accounts: [shown], transactions: book.transactions, items: book.items }, everydayRates(rates.value))
+  return entriesNewestFirst({ accounts: [shown], transactions: book.transactions, items: book.items }, everydayRates(rates.value)).map((row) => ({ kind: 'entry' as const, row }))
 })
-const expanded = ref(false)
-const listed = computed(() => (expanded.value ? rows.value : rows.value.slice(0, FIRST_SHOWN)).map((row) => ({ kind: 'entry' as const, row })))
-const homes = computed(() => sharedCostHomes(state.workbook))
 
 /** One line for each source of the account's rows, with its days and how many rows each origin brought on them. */
 const sourceLines = computed((): readonly ChangeLine[] => {
@@ -115,9 +104,6 @@ const sourceLines = computed((): readonly ChangeLine[] => {
 
 /** The place of the period whose Change opened the dialog, or null when Edit did. */
 const changingPeriod = ref<number | null>(null)
-
-const takesReceipt = useReceiptRows()
-const receiptPicker = useTemplateRef('receiptPicker')
 
 function edit(period: number | null): void {
   changingPeriod.value = period
@@ -160,25 +146,9 @@ function edit(period: number | null): void {
         data-testid="spending-account-sources-card"
         @change="edit(Number($event))"
       />
-      <AppCard :title="words.entries" :subtitle="entryWords.newestFirst" data-testid="spending-account-entries">
-        <EmptyState v-if="rows.length === 0" line :title="words.noEntries" />
-        <template v-else>
-          <EntryList
-            :lines="listed"
-            :categories="state.workbook?.categories ?? []"
-            :labels="state.workbook?.labels ?? []"
-            :homes="homes"
-            :show-account="false"
-            heading="h3"
-            :takes-receipt="takesReceipt"
-            @receipt="receiptPicker?.take($event)"
-          />
-          <ShowAllButton v-if="rows.length > FIRST_SHOWN" v-model:expanded="expanded" :total="rows.length" class="px-4 pb-4 sm:px-5" />
-        </template>
-      </AppCard>
+      <EntriesCard :lines="rows" :title="words.entries" :empty="words.noEntries" :show-account="false" data-testid="spending-account-entries" />
     </template>
     <template #dialogs>
-      <ReceiptPhotoPicker v-if="assistKeyKept" ref="receiptPicker" />
       <AccountDialog v-if="account !== null" v-model:open="editing" :account="account" v-bind="changingPeriod === null ? {} : { period: changingPeriod }" @deleted="leave(SPENDING_ACCOUNTS_ROUTE)" />
     </template>
   </DetailsPage>

@@ -6,11 +6,9 @@ import UButton from '@nuxt/ui/components/Button.vue'
 import { CATEGORY_WRITES } from '../application/categoryWrites'
 import { categoryTree, fixedCategories } from '../domain/categoryTree'
 import { categoryColours } from './categoryColours'
-import CategoryDialog from './CategoryDialog.vue'
 import CategoryGroupHeading from './CategoryGroupHeading.vue'
-import type { CategoryEditing } from './CategoryDialog.vue'
 import { swappedPlaces } from '../domain/categoryPlaces'
-import { rulesIntoCategoryLink } from '../../overview/presentation/spendingLinks'
+import { categoryLink, newCategoryLink, rulesIntoCategoryLink } from '../../overview/presentation/spendingLinks'
 import { ruleCounts } from '../../../../shared/categorising/domain/rulesFiling'
 import { rulesCountLink } from '../../statements/presentation/rulesCountLink'
 import { useSpendingBooks } from '../../workbook/application/spendingStore'
@@ -22,11 +20,12 @@ import { useRecordWrites } from '../../../../shared/storage/presentation/useReco
 import AppCard from '../../../../shared/ui/AppCard.vue'
 import { rememberCollapse, storedCollapse } from '../../../../shared/ui/cardCollapse'
 import CountLink from '../../../../shared/ui/CountLink.vue'
+import DrillLink from '../../../../shared/ui/DrillLink.vue'
 import MoveButtons from '../../../../shared/ui/MoveButtons.vue'
 import RecordRow from '../../../../shared/ui/RecordRow.vue'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 
-/** The spending groups with their children, then Income, then the fixed categories apart, each to edit, move, hide or delete, with a link to the rules that file under it. */
+/** The spending groups with their children, then Income, then the fixed categories apart, each opening its page and moving up or down, with a link to the rules that file under it. A group and a category are added on a page of their own. */
 const store = useSpendingBooks()
 const writes = useRecordWrites(store)
 
@@ -70,14 +69,6 @@ function movingOf(id: RecordId): 'up' | 'down' | null {
   return writes.saving(`up-${id}`) ? 'up' : writes.saving(`down-${id}`) ? 'down' : null
 }
 
-const editing = ref<CategoryEditing>({ mode: 'add-group' })
-const dialogOpen = ref(false)
-
-function openDialog(next: CategoryEditing): void {
-  editing.value = next
-  dialogOpen.value = true
-}
-
 async function move(siblings: readonly Category[], place: number, step: -1 | 1): Promise<void> {
   const changes = swappedPlaces(siblings, place, step)
   const moving = siblings[place]
@@ -93,7 +84,7 @@ async function move(siblings: readonly Category[], place: number, step: -1 | 1):
 <template>
   <AppCard v-if="store.state.workbook !== null" :title="words.title" :subtitle="words.subtitle" data-testid="spending-categories">
     <template #actions>
-      <UButton :label="words.addGroup" icon="i-lucide-plus" color="neutral" variant="outline" size="sm" data-testid="spending-add-group" @click="openDialog({ mode: 'add-group' })" />
+      <UButton :to="newCategoryLink(null)" :label="words.addGroup" icon="i-lucide-plus" color="neutral" variant="outline" size="sm" data-testid="spending-add-group" />
     </template>
     <div class="flex flex-col pt-3 pb-2">
       <section v-for="section in sections" :key="section.group.id">
@@ -106,6 +97,7 @@ async function move(siblings: readonly Category[], place: number, step: -1 | 1):
               :count="section.children.length"
               :colour="colourOf(section.group)"
               :muted="section.group.hidden"
+              :to="categoryLink(section.group)"
               class="w-full"
               @toggle="toggleFold(section.group.id)"
             />
@@ -123,15 +115,6 @@ async function move(siblings: readonly Category[], place: number, step: -1 | 1):
               @up="move(section.groups, section.place, -1)"
               @down="move(section.groups, section.place, 1)"
             />
-            <UButton
-              icon="i-lucide-pencil"
-              color="neutral"
-              variant="ghost"
-              class="size-11 justify-center"
-              :aria-label="words.edit(section.group.name)"
-              data-testid="spending-category-edit"
-              @click="openDialog({ mode: 'edit', category: section.group })"
-            />
           </div>
         </div>
         <div v-show="!folded(section.group.id)" :id="`${foldsId}-${section.group.id}`">
@@ -140,13 +123,15 @@ async function move(siblings: readonly Category[], place: number, step: -1 | 1):
               v-for="(child, place) in section.children"
               :key="child.id"
               as="li"
-              :open="() => openDialog({ mode: 'edit', category: child })"
+              :to="categoryLink(child)"
               class="flex items-center gap-2 border-b border-default ps-8 pe-4 sm:ps-9 sm:pe-5"
               data-testid="spending-category-row"
             >
               <span class="size-2 shrink-0 rounded-[2px]" :style="{ background: `var(${colourOf(child)})` }" aria-hidden="true" />
               <span class="flex min-w-0 flex-1 flex-col items-start py-2">
-                <span class="break-words" :class="child.hidden ? 'type-aside' : 'type-row-title'">{{ child.name }}</span>
+                <DrillLink :to="categoryLink(child)" class="break-words max-sm:-my-3" :class="child.hidden ? 'type-aside' : 'type-row-title'" data-testid="spending-category-open">{{
+                  child.name
+                }}</DrillLink>
                 <CountLink v-bind="rulesCountLink(rulesInto.get(child.id) ?? 0, child.name)" :to="rulesIntoCategoryLink(child)" />
               </span>
               <UBadge v-if="child.hidden" :label="words.hidden" icon="i-lucide-eye-off" color="neutral" variant="subtle" size="sm" />
@@ -161,15 +146,6 @@ async function move(siblings: readonly Category[], place: number, step: -1 | 1):
                   @up="move(section.children, place, -1)"
                   @down="move(section.children, place, 1)"
                 />
-                <UButton
-                  icon="i-lucide-pencil"
-                  color="neutral"
-                  variant="ghost"
-                  class="size-11 justify-center"
-                  :aria-label="words.edit(child.name)"
-                  data-testid="spending-category-edit"
-                  @click="openDialog({ mode: 'edit', category: child })"
-                />
               </div>
             </RecordRow>
           </ul>
@@ -181,8 +157,8 @@ async function move(siblings: readonly Category[], place: number, step: -1 | 1):
               color="neutral"
               variant="ghost"
               size="sm"
+              :to="newCategoryLink(section.group)"
               data-testid="spending-add-child"
-              @click="openDialog({ mode: 'add-child', group: section.group })"
             />
           </div>
         </div>
@@ -196,29 +172,19 @@ async function move(siblings: readonly Category[], place: number, step: -1 | 1):
             v-for="{ category, kind } in fixed"
             :key="category.id"
             as="li"
-            :open="() => openDialog({ mode: 'edit', category })"
+            :to="categoryLink(category)"
             class="flex items-center gap-2 border-b border-default px-4 last:border-b-0 sm:px-5"
             data-testid="spending-category-row"
           >
             <span class="size-2 shrink-0 rounded-[2px]" :style="{ background: `var(${colourOf(category)})` }" aria-hidden="true" />
             <div class="flex min-w-0 flex-1 flex-col items-start py-2">
-              <span class="break-words type-row-title">{{ category.name }}</span>
+              <DrillLink :to="categoryLink(category)" class="break-words type-row-title max-sm:-my-3" data-testid="spending-category-open">{{ category.name }}</DrillLink>
               <span class="type-caption">{{ words.fixedCounts[kind] }}</span>
               <CountLink v-bind="rulesCountLink(rulesInto.get(category.id) ?? 0, category.name)" :to="rulesIntoCategoryLink(category)" />
             </div>
-            <UButton
-              icon="i-lucide-pencil"
-              color="neutral"
-              variant="ghost"
-              class="size-11 shrink-0 justify-center"
-              :aria-label="words.edit(category.name)"
-              data-testid="spending-category-edit"
-              @click="openDialog({ mode: 'edit', category })"
-            />
           </RecordRow>
         </ul>
       </section>
     </div>
-    <CategoryDialog v-model:open="dialogOpen" :editing="editing" />
   </AppCard>
 </template>

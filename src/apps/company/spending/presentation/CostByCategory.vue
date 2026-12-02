@@ -11,7 +11,8 @@ export interface CostLine {
   readonly current: Money
   readonly prior: Money | null
   readonly change: CostChange | null
-  readonly to: RouteLocationRaw | null
+  /** The category's page. */
+  readonly to: RouteLocationRaw
 }
 
 export interface CostSection {
@@ -44,7 +45,7 @@ import RecordRow from '../../../../shared/ui/RecordRow.vue'
 
 /**
  * Cost by category as a list of bars under their buckets, each against a mark for the period
- * before. Every bar grows from zero on one shared scale, and the change is written out beside it.
+ * before and opening its category's page. Every bar grows from zero on one shared scale, and the change is written out beside it.
  */
 const props = defineProps<{
   sections: readonly CostSection[]

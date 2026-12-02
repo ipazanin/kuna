@@ -9,6 +9,7 @@ import FigureTable from '../../../../shared/ui/FigureTable.vue'
 import MoneyText from '../../../../shared/ui/MoneyText.vue'
 import RecordRow from '../../../../shared/ui/RecordRow.vue'
 import { useFilters } from '../../filters/application/filterStore'
+import { categoryLink } from '../../sorting/presentation/sortingLinks'
 import { shownPack } from '../../packs/packContribution'
 import { priorEqualPeriod } from '../../filters/domain/periodComparison'
 import { periodInWords } from '../../../../shared/calendar/periodInWords'
@@ -68,7 +69,7 @@ const spending = computed(() => {
         current: row.current?.amount ?? ZERO,
         prior: row.prior?.amount ?? null,
         change: row.change,
-        to: row.current === null ? (row.prior === null ? null : drillLocation(row.prior.drill)) : drillLocation(row.current.drill),
+        to: categoryLink(row.category),
       })),
     })),
     priorLabel,

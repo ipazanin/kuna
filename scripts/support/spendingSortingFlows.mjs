@@ -366,9 +366,45 @@ async function spendingCategoryShown(page, name, shown) {
     })
 }
 
+const CATEGORY_PAGE = '[data-testid="spending-category-page"]'
+
+/** Opens a category's page from its name on Sorting's Categories card, and fails unless the name links there. */
+async function openSpendingCategory(page, press, name) {
+  const link = await page
+    .waitForFunction(
+      (wanted) => [...document.querySelectorAll('[data-testid="spending-categories"] [data-testid="spending-category-open"]')].find((found) => found.textContent?.trim() === wanted) ?? null,
+      { timeout: 10_000 },
+      name,
+    )
+    .catch(() => {
+      throw new Error(`the name of ${name} on the categories card links nowhere`)
+    })
+  await link.asElement().evaluate((element) => element.scrollIntoView({ block: 'center' }))
+  await press(link.asElement())
+  await page.waitForSelector(`${CATEGORY_PAGE} [data-testid="spending-category-page-edit"]`, { visible: true, timeout: 10_000 }).catch(() => {
+    throw new Error(`the name of ${name} opened no page of the category`)
+  })
+  if (!page.url().includes('#/spending/category?category=')) throw new Error(`the name of ${name} opened ${page.url()}, not the category's page`)
+  await delay(300)
+}
+
+const CATEGORY_EDIT_PAGE = '[data-testid="spending-category-edit-page"]'
+
+/** Opens the edit page of the category whose page is on screen from its Edit. */
+async function editSpendingCategory(page, press) {
+  await pressSelector(page, press, `${CATEGORY_PAGE} [data-testid="spending-category-page-edit"]`)
+  await page.waitForSelector(`${CATEGORY_EDIT_PAGE} [data-testid="spending-category-name"]`, { visible: true, timeout: 10_000 }).catch(() => {
+    throw new Error("Edit on a category's page opened no page to edit it")
+  })
+  if (!page.url().includes('#/spending/category/edit?category=')) throw new Error(`Edit on a category's page opened ${page.url()}, not its edit page`)
+  await delay(300)
+}
+
 /**
- * On the sample Spending file's Settings: Delivery renamed in its dialog, moved up above Eating out, then deleted with its
- * entries moved to Groceries, which takes it off the card until Undo brings it back.
+ * On the sample Spending file's Sorting: Delivery's name opens its page, whose Edit opens the page that renames it, Cancel with the change
+ * not saved asks first, Save goes back to the category's page, and All categories leads back to Sorting,
+ * where it moves up above Eating out. Its edit page's Delete then moves its entries to Groceries, which leaves for
+ * Sorting with no not-found state between and takes it off the card until Undo brings it back.
  */
 export function spendingCategoryFlowIn(language) {
   const words = SCREEN_WORDS[language]
@@ -376,15 +412,34 @@ export function spendingCategoryFlowIn(language) {
   const starter = words.spendingStarter
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
-    await pressSelector(page, press, `[data-testid="spending-category-edit"][aria-label="${categories.edit(starter.Delivery)}"]`)
-    await page.waitForSelector('[data-testid="spending-category-dialog"]', { visible: true, timeout: 10_000 })
+    await openSpendingCategory(page, press, starter.Delivery)
+    await editSpendingCategory(page, press)
     await fill(page, 'spending-category-name', SPENDING_RENAMED)
     await delay(300)
-    await inspect?.('the category dialog')
-    await shoot('spending-category-dialog')
+    await inspect?.("the category's edit page")
+    await shoot('spending-category-edit-page')
+    await pressSelector(page, press, '[data-testid="spending-category-cancel"]')
+    await page.waitForSelector('[data-testid="edit-page-leave"]', { visible: true, timeout: 5_000 }).catch(() => {
+      throw new Error('Cancel on an edit page with a change not saved left without asking')
+    })
+    await shoot('spending-category-edit-page-leave')
+    await pressSelector(page, press, '[data-testid="edit-page-keep"]')
+    await page.waitForSelector('[data-testid="edit-page-leave"]', { hidden: true, timeout: 5_000 })
+    if (!page.url().includes('#/spending/category/edit?category=')) throw new Error(`Keep editing left the edit page for ${page.url()}`)
     await pressSelector(page, press, '[data-testid="spending-category-save"]')
     await toast(page, categories.saved)
     await dismissToasts(page)
+    await page
+      .waitForFunction((wanted) => document.querySelector('[data-testid="screen-title"]')?.textContent?.includes(wanted), { timeout: 10_000 }, SPENDING_RENAMED)
+      .catch(() => {
+        throw new Error("the category's page does not show its new name")
+      })
+    await pressSelector(page, press, `${CATEGORY_PAGE} [data-testid="details-back"]`)
+    await page
+      .waitForFunction(() => window.location.hash === '#/spending/sorting', { timeout: 10_000 })
+      .catch(() => {
+        throw new Error("All categories on a category's page did not lead to Sorting")
+      })
     await spendingCategoryShown(page, SPENDING_RENAMED, true)
 
     await pressSelector(page, press, `[data-testid="spending-category-up"][aria-label="${categories.moveUp(SPENDING_RENAMED)}"]`)
@@ -393,20 +448,117 @@ export function spendingCategoryFlowIn(language) {
     const order = await spendingCategoryNames(page)
     if (order.indexOf(SPENDING_RENAMED) !== order.indexOf(starter['Eating out']) - 1) throw new Error(`${SPENDING_RENAMED} did not move above ${starter['Eating out']}: ${order.join(', ')}`)
 
-    await pressSelector(page, press, `[data-testid="spending-category-edit"][aria-label="${categories.edit(SPENDING_RENAMED)}"]`)
-    await page.waitForSelector('[data-testid="spending-category-dialog"]', { visible: true, timeout: 10_000 })
+    await openSpendingCategory(page, press, SPENDING_RENAMED)
+    await page.evaluate(() => {
+      window.kunaSawMissing = false
+      new MutationObserver(() => {
+        if (document.querySelector('[data-testid="details-missing"]') !== null) window.kunaSawMissing = true
+      }).observe(document.body, { childList: true, subtree: true })
+    })
+    await editSpendingCategory(page, press)
     await pressSelector(page, press, '[data-testid="spending-category-delete-into"]')
     await choose(page, press, await page.waitForSelector('[data-testid="spending-category-target"]', { visible: true }), starter.Groceries)
     await delay(300)
-    await inspect?.('the category dialog moving its entries')
+    await inspect?.('the delete dialog moving its entries')
     await shoot('spending-category-delete')
     await pressSelector(page, press, '[data-testid="spending-category-delete"]')
     await toast(page, categories.deleted)
+    await page
+      .waitForFunction(() => window.location.hash === '#/spending/sorting', { timeout: 10_000 })
+      .catch(() => {
+        throw new Error(`deleting a category from its page left it on ${page.url()}, not Sorting`)
+      })
+    if (await page.evaluate(() => window.kunaSawMissing)) throw new Error('deleting a category from its page showed that no such category exists before the page left')
     await spendingCategoryShown(page, SPENDING_RENAMED, false)
     await undoIn(page, press, words)
     await spendingCategoryShown(page, SPENDING_RENAMED, true)
     await inspect?.('the categories card after Undo')
     await dismissToasts(page)
+  }
+}
+
+/**
+ * On the sample Spending file's Sorting: Food's name opens the group's page, with its average month, this month's limit, whose
+ * Change limit opens the limit dialog, its three categories each opening its page, what it spent each month and its entries.
+ * Groceries' page names Food as its group with a link back. An address that names no category says so. Analysis's Breakdown
+ * table opens a category's, a payee's and an account's page from their rows, and Limits opens a category's page from its bar.
+ */
+export function spendingCategoryPageFlowIn(language) {
+  const words = SCREEN_WORDS[language]
+  const starter = words.spendingStarter
+  return async (page, { press, shoot: shootAs, inspect }) => {
+    const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
+    const hrefs = (selector) => page.$$eval(selector, (links) => links.map((link) => link.getAttribute('href') ?? ''))
+    await openSpendingCategory(page, press, starter.Food)
+    for (const card of ['spending-category-average', 'spending-category-limit', 'spending-category-children', 'spending-category-months', 'spending-category-entries']) {
+      await page.waitForSelector(`${CATEGORY_PAGE} [data-testid="${card}"]`, { visible: true, timeout: 5_000 }).catch(() => {
+        throw new Error(`Food's page shows no ${card}`)
+      })
+    }
+    const children = await hrefs(`${CATEGORY_PAGE} a[data-testid="spending-category-child"]`)
+    if (children.length !== 3 || !children.every((target) => target.includes('/spending/category?category=')))
+      throw new Error(`Food's categories open ${children.join(', ')}, not three category pages`)
+    await inspect?.("a group's page")
+    await shoot('spending-category-page')
+    await pressSelector(page, press, `${CATEGORY_PAGE} [data-testid="spending-category-limit-change"]`)
+    await page.waitForSelector('[data-testid="spending-limit-dialog"]', { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error("Change limit on a category's page opened no limit dialog")
+    })
+    await page.keyboard.press('Escape')
+    await delay(400)
+
+    await pressSelector(page, press, `${CATEGORY_PAGE} a[data-testid="spending-category-child"]`)
+    await page
+      .waitForFunction(() => document.querySelector('[data-testid="spending-category-page"] [data-testid="fact-link"]') !== null, { timeout: 10_000 })
+      .catch(() => {
+        throw new Error("a category's page names no group to go back to")
+      })
+    const group = await hrefs(`${CATEGORY_PAGE} [data-testid="fact-link"]`)
+    if (!group.every((target) => target.includes('/spending/category?category='))) throw new Error(`a category's group links ${group.join(', ')}, not the group's page`)
+    await shoot('spending-category-page-child')
+
+    await page.evaluate(() => (window.location.hash = '#/spending/category?category=00000000-0000-4000-8000-000000000000'))
+    await page.waitForSelector('[data-testid="details-missing"]', { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error('an address that names no category does not say so')
+    })
+
+    for (const [grouping, route] of [
+      ['category', '/spending/category?category='],
+      ['payee', '/spending/payee?payee='],
+      // The rows on no account are the shared costs, which open their category's page.
+      ['account', /\/spending\/(account\?account|category\?category)=/],
+    ]) {
+      await page.evaluate((query) => (window.location.hash = `#/spending/analysis?grouping=${query}&period=l12`), grouping)
+      const rows = await page
+        .waitForFunction(
+          () => {
+            const links = [...document.querySelectorAll('[data-testid="spending-analysis-row"] a')]
+            return links.length > 0 ? links.map((link) => link.getAttribute('href') ?? '') : null
+          },
+          { timeout: 10_000 },
+        )
+        .then((handle) => handle.jsonValue())
+        .catch(() => {
+          throw new Error(`Analysis grouped by ${grouping} lists no row`)
+        })
+      if (!rows.every((target) => (typeof route === 'string' ? target.includes(route) : route.test(target))))
+        throw new Error(`Analysis grouped by ${grouping} opens ${rows.join(', ')}, not their pages`)
+    }
+
+    await page.evaluate(() => (window.location.hash = '#/spending/budgets'))
+    const bars = await page
+      .waitForFunction(
+        () => {
+          const links = [...document.querySelectorAll('[data-testid="spending-budgets-meters"] [data-testid="spending-limit"] a')]
+          return links.length > 0 ? links.map((link) => link.getAttribute('href') ?? '') : null
+        },
+        { timeout: 10_000 },
+      )
+      .then((handle) => handle.jsonValue())
+      .catch(() => {
+        throw new Error("Limits' bars open no page")
+      })
+    if (!bars.every((target) => target.includes('/spending/category?category='))) throw new Error(`Limits' bars open ${bars.join(', ')}, not category pages`)
   }
 }
 
@@ -448,17 +600,16 @@ export function moveToTopKeepsFocusFlow(rows, testId) {
 
 /**
  * On the sample Spending file's Settings: Coffee's colour pop-up opens Other colour, refuses a code too pale for the light theme and offers a darker one,
- * takes it, warns on a code that looks like Home's orange, and the dialog shows the own colour on its swatch button. Nothing is saved.
+ * takes it, warns on a code that looks like Home's orange, and the edit page shows the own colour on its swatch button. Nothing is saved.
  */
 export function spendingCategoryColourFlowIn(language) {
   const words = SCREEN_WORDS[language]
-  const categories = words.spendingCategories
   const starter = words.spendingStarter
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
-    await pressSelector(page, press, `[data-testid="spending-category-edit"][aria-label="${categories.edit(starter['Eating out'])}"]`)
-    await page.waitForSelector('[data-testid="spending-category-dialog"]', { visible: true, timeout: 10_000 })
-    await pressSelector(page, press, '[data-testid="spending-category-dialog"] [data-testid="colour-swatch-button"]')
+    await openSpendingCategory(page, press, starter['Eating out'])
+    await editSpendingCategory(page, press)
+    await pressSelector(page, press, `${CATEGORY_EDIT_PAGE} [data-testid="colour-swatch-button"]`)
     await page.waitForSelector('[data-testid="colour-swatch-picker"]', { visible: true })
     await pressSelector(page, press, '[data-testid="colour-swatch-other"]')
     await page.waitForSelector('[data-testid="colour-swatch-own"]', { visible: true })
@@ -486,7 +637,7 @@ export function spendingCategoryColourFlowIn(language) {
     })
     await page.keyboard.press('Escape')
     await page.waitForFunction(() => !document.querySelector('[data-testid="colour-swatch-picker"]'), { timeout: 5_000 })
-    const label = await page.$eval('[data-testid="spending-category-dialog"] [data-testid="colour-swatch-button"]', (element) => element.getAttribute('aria-label') ?? '')
+    const label = await page.$eval(`${CATEGORY_EDIT_PAGE} [data-testid="colour-swatch-button"]`, (element) => element.getAttribute('aria-label') ?? '')
     if (!label.endsWith('#DE601C')) throw new Error(`the colour button reads "${label}"`)
     await delay(300)
     await shoot('spending-category-colour-own')
@@ -920,6 +1071,9 @@ export function spendingEventsFlowIn(language) {
     if (spent !== listed) throw new Error(`${prague}'s page shows ${spent} cents spent, its row on Events ${listed}`)
     const groups = await page.$$(`${EVENT_PAGE} [data-testid="spending-event-group"]`)
     if (groups.length !== 2) throw new Error(`${prague}'s page splits its spending into ${groups.length} groups, not Travel and Food`)
+    const groupPages = await page.$$eval(`${EVENT_PAGE} a[data-testid="spending-event-group"]`, (links) => links.map((link) => link.getAttribute('href') ?? ''))
+    if (groupPages.length !== 2 || !groupPages.every((target) => target.includes('/spending/category?category=')))
+      throw new Error(`${prague}'s groups open ${groupPages.join(', ')}, not their category pages`)
     const payees = await page.$$eval(`${EVENT_PAGE} [data-testid="spending-payees-paid"] [data-testid="spending-payee-open"]`, (links) => links.map((link) => link.getAttribute('href') ?? ''))
     if (payees.length !== 3 || !payees.every((target) => target.includes('/spending/payee?payee='))) throw new Error(`${prague}'s payees open ${payees.join(', ')}, not three payee pages`)
     const entries = await page.$$eval(`${EVENT_PAGE} [data-testid="spending-event-entries"] [data-testid="spending-row"]`, (rows) => rows.map((row) => row.textContent ?? ''))

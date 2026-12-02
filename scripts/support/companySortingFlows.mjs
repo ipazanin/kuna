@@ -103,8 +103,8 @@ async function chooseRole(page, press, row, role) {
 }
 
 /**
- * Categories: add stationery, which scrolls the table to the new row under its sticky header and
- * focuses its name and waits on how Kuna counts it, count it as a deductible cost, give it a colour
+ * Categories: add stationery on the page that adds a category, counted as a deductible cost, which leads back to Sorting with
+ * its row in the table, give it a colour
  * from the pop-up, a label on a tab without the column, representation, which sets its VAT and locks
  * it, and a role, delete it, and Undo the delete.
  */
@@ -114,32 +114,24 @@ export function categoryFlowIn(language) {
   return async (page, { press, shoot: shootAs }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     await pressSelector(page, press, '[data-testid="add-category"]')
-    await page
-      .waitForFunction(
-        (name) => {
-          const added = [...document.querySelectorAll('[data-testid="category-row"]')].at(-1)
-          const frame = document.querySelector('[data-testid="categories-frame"]')
-          const header = frame?.querySelector('thead th')
-          if (!added || !frame || !header || document.activeElement !== added.querySelector(`input[aria-label="${name}"]`)) return false
-          const frameBox = frame.getBoundingClientRect()
-          const rowBox = added.getBoundingClientRect()
-          return frame.scrollTop > 0 && Math.abs(header.getBoundingClientRect().top - frameBox.top) < 1 && rowBox.top >= frameBox.top && rowBox.bottom <= frameBox.bottom + 1
-        },
-        { timeout: 5_000 },
-        said.columns.category,
-      )
-      .catch(() => {
-        throw new Error('Add category did not scroll the table to the new row under its header and focus its name')
-      })
-    const added = (await page.$$('[data-testid="category-row"]')).at(-1)
-    await setField(await fieldIn(added, said.columns.category), 'stationery')
-    await setField(await fieldIn(added, said.columns.family), 'operating')
+    await page.waitForSelector('[data-testid="company-category-edit-page"] [data-testid="company-category-slug"]', { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error('Add category opened no page to add one')
+    })
+    if (!page.url().includes('#/company/category/new')) throw new Error(`Add category opened ${page.url()}, not the page that adds one`)
+    await fill(page, 'company-category-slug', 'stationery')
+    await fill(page, 'company-category-family', 'operating')
     await delay(200)
     await shoot('categories-draft')
-    await chooseStartingWith(page, press, await classSelectIn(added), words.classes.deductibleCost)
+    await chooseStartingWith(page, press, '[data-testid="company-category-class"]', words.classes.deductibleCost)
     await shoot('categories-class')
-    await pressSelector(page, press, '[data-testid="save-categories"]')
+    await pressSelector(page, press, '[data-testid="company-category-save"]')
     await toast(page, said.saved)
+    await page
+      .waitForFunction(() => window.location.hash.startsWith('#/company/sorting'), { timeout: 10_000 })
+      .catch(() => {
+        throw new Error(`saving a new category left the page on ${page.url()}, not Sorting`)
+      })
+    await rowNamed(page, '[data-testid="category-row"]', 'stationery')
     await shoot('categories-saved')
     await dismissToasts(page)
 
@@ -870,6 +862,9 @@ export function companyLabelsFlowIn(language) {
     if (figure !== listed) throw new Error(`${berlin}'s page shows ${figure} cents, its row on Labels ${listed}`)
     const categories = await page.$$(`${LABEL_PAGE} [data-testid="company-label-category"]`)
     if (categories.length !== 3) throw new Error(`${berlin}'s page splits its costs into ${categories.length} categories, not travel, representation and equipment`)
+    const categoryPages = await page.$$eval(`${LABEL_PAGE} a[data-testid="company-label-category"]`, (links) => links.map((link) => link.getAttribute('href') ?? ''))
+    if (categoryPages.length !== 3 || !categoryPages.every((target) => target.includes('/company/category?category=')))
+      throw new Error(`${berlin}'s categories open ${categoryPages.join(', ')}, not their pages`)
     const months = await page.$$(`${LABEL_PAGE} [data-testid="company-label-month"]`)
     if (months.length < 2) throw new Error(`${berlin}'s page splits its costs into ${months.length} months`)
     const rows = await page.$$(`${LABEL_PAGE} [data-testid="company-label-row-open"]`)
@@ -1143,4 +1138,95 @@ export async function companyRuleDeleteFocusFlow(page, { press }) {
       const focused = await page.evaluate(() => `${document.activeElement?.tagName} ${document.activeElement?.getAttribute('data-testid') ?? ''}`)
       throw new Error(`focus left the Rules card once the deleted rule's editor closed, and sits on ${focused}`)
     })
+}
+
+/**
+ * On the sample Company books' Sorting: Revenue's Open opens its page, with its income over every month, what it took each month,
+ * its rules, each opening the Rules tab with that rule marked, and its rows, each opening its bank row's page. Its Edit opens the
+ * page that edits it, whose Save goes back to its page with the new name. An address that names
+ * no category says so. Cost by category on Analysis, the categories of Compare and a bank row's category each open a
+ * category's page.
+ */
+export function companyCategoryPageFlowIn(language) {
+  const words = SCREEN_WORDS[language]
+  const CATEGORY_PAGE = '[data-testid="company-category-page"]'
+  return async (page, { press, shoot: shootAs, inspect }) => {
+    const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
+    const hrefs = (selector) => page.$$eval(selector, (links) => links.map((link) => link.getAttribute('href') ?? ''))
+    const linksOn = async (hash, selector, route, problem) => {
+      await page.evaluate((to) => (window.location.hash = to), hash)
+      const found = await page
+        .waitForFunction(
+          (wanted) => {
+            const links = [...document.querySelectorAll(wanted)]
+            return links.length > 0 ? links.map((link) => link.getAttribute('href') ?? '') : null
+          },
+          { timeout: 15_000 },
+          selector,
+        )
+        .then((handle) => handle.jsonValue())
+        .catch(() => {
+          throw new Error(`${problem}: no link found`)
+        })
+      if (!found.every((target) => target.includes(route))) throw new Error(`${problem}: ${found.join(', ')}`)
+    }
+
+    const open = await page.waitForSelector('[data-testid="categories-editor"] [data-testid="company-category-open"]', { visible: true, timeout: 15_000 }).catch(() => {
+      throw new Error("the categories editor offers no way to a category's page")
+    })
+    await open.evaluate((element) => element.scrollIntoView({ block: 'center' }))
+    await press(open)
+    await page.waitForSelector(`${CATEGORY_PAGE} [data-testid="company-category-details"]`, { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error("Open on the categories editor opened no category's page")
+    })
+    if (!page.url().includes('#/company/category?category=revenue')) throw new Error(`Open on revenue opened ${page.url()}, not its page`)
+    for (const card of ['company-category-figure', 'company-category-months', 'company-category-rules', 'company-category-rows']) {
+      await page.waitForSelector(`${CATEGORY_PAGE} [data-testid="${card}"]`, { visible: true, timeout: 5_000 }).catch(() => {
+        throw new Error(`revenue's page shows no ${card}`)
+      })
+    }
+    const rules = await hrefs(`${CATEGORY_PAGE} a[data-testid="company-category-rule"]`)
+    if (rules.length === 0 || !rules.every((target) => target.includes('tab=rules') && target.includes('rule=')))
+      throw new Error(`revenue's rules open ${rules.join(', ')}, not the Rules tab with the rule marked`)
+    const rows = await hrefs(`${CATEGORY_PAGE} a[data-testid="company-category-row-open"]`)
+    if (rows.length === 0 || !rows.every((target) => target.includes('/company/transaction?transaction='))) throw new Error(`revenue's rows open ${rows.join(', ')}, not their pages`)
+    await delay(300)
+    await inspect?.("a category's page")
+    await shoot('company-category-page')
+
+    await pressSelector(page, press, `${CATEGORY_PAGE} [data-testid="company-category-page-edit"]`)
+    await page.waitForSelector('[data-testid="company-category-edit-page"] [data-testid="company-category-label"]', { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error("Edit on a category's page opened no page to edit it")
+    })
+    if (!page.url().includes('#/company/category/edit?category=revenue')) throw new Error(`Edit on revenue's page opened ${page.url()}, not its edit page`)
+    await fill(page, 'company-category-label', 'Sales')
+    await delay(300)
+    await inspect?.("a category's edit page")
+    await shoot('company-category-edit-page')
+    await pressSelector(page, press, '[data-testid="company-category-save"]')
+    await toast(page, words.settings.categories.saved)
+    await dismissToasts(page)
+    await page
+      .waitForFunction(() => window.location.hash.includes('/company/category?category=revenue') && document.querySelector('[data-testid="screen-title"]')?.textContent?.includes('Sales'), {
+        timeout: 10_000,
+      })
+      .catch(() => {
+        throw new Error(`saving revenue's edit page left ${page.url()}, not its page with the new name`)
+      })
+
+    await page.evaluate(() => (window.location.hash = '#/company/category?category=no-such-category'))
+    await page.waitForSelector('[data-testid="details-missing"]', { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error('an address that names no category does not say so')
+    })
+    await shoot('company-category-page-missing')
+
+    await linksOn('#/company/analysis', '[data-testid="cost-by-category"] [data-testid="cost-line"] a', '/company/category?category=', 'Cost by category opens no category page')
+    await linksOn('#/company/analysis?tab=compare', '[data-testid="company-compare-categories"] th a', '/company/category?category=', "Compare's categories open no category page")
+    await page.evaluate((to) => (window.location.hash = to.slice(to.indexOf('#'))), rows[0])
+    await page
+      .waitForFunction(() => document.querySelector('[data-testid="company-transaction-page"] a[href*="/company/category?category="]') !== null, { timeout: 10_000 })
+      .catch(() => {
+        throw new Error("a bank row's category opens no category page")
+      })
+  }
 }

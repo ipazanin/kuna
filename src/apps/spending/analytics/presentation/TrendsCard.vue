@@ -3,14 +3,14 @@ import { computed } from 'vue'
 
 import { words } from './words'
 import type { CategoryTrend, Trend } from '../domain/categoryTrends'
-import { analysisCategoryLink } from '../../overview/presentation/spendingLinks'
+import { categoryLink } from '../../overview/presentation/spendingLinks'
 import { formatMoney } from '../../../../shared/money/moneyFormat'
 import AppCard from '../../../../shared/ui/AppCard.vue'
 import ListRow from '../../../../shared/ui/ListRow.vue'
 import MoneyText from '../../../../shared/ui/MoneyText.vue'
 import EmptyState from '../../../../shared/ui/EmptyState.vue'
 
-/** The categories that grow or shrink, the largest change first, each opening Over time on that category. The change is a difference between two months, so it stays in ink with its sign. */
+/** The categories that grow or shrink, the largest change first, each opening its page. The change is a difference between two months, so it stays in ink with its sign. */
 const props = defineProps<{
   trends: readonly CategoryTrend[]
   trend: Exclude<Trend, 'steady'>
@@ -27,7 +27,7 @@ const none = computed(() => (props.trend === 'growing' ? words.analysis.savings.
     <ul v-else class="near-figures flex flex-col py-2">
       <li v-for="held in shown" :key="held.category.id" class="border-t border-default first:border-t-0">
         <ListRow
-          :to="analysisCategoryLink('over-time', held.category)"
+          :to="categoryLink(held.category)"
           :title="held.category.name"
           :caption="words.analysis.savings.trendCaption(formatMoney(held.recent), formatMoney(held.before))"
           data-testid="spending-analysis-trend"

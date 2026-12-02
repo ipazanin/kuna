@@ -79,6 +79,7 @@ const APPS: readonly CatalogueApp[] = [
     '/company/accounts',
     '/company/account',
     '/company/sorting',
+    '/company/category',
     '/company/label',
     '/company/invoicing',
     '/company/analysis',
@@ -104,6 +105,7 @@ const APPS: readonly CatalogueApp[] = [
     '/spending/transaction',
     '/spending/budgets',
     '/spending/sorting',
+    '/spending/category',
     '/spending/label',
     '/spending/event',
     '/spending/payees',
@@ -450,7 +452,8 @@ describe('what a page says a link and a search take', () => {
   it('names the sets a search keeps to, and says which kind links to its own page', () => {
     expect(catalogue.pages.get('spending/kind/transaction')).toContain('## Sets find_records keeps to with only\n- waiting: ')
     expect(catalogue.pages.get('spending/kind/account')).toContain('A ref of one links to its own page')
-    expect(catalogue.pages.get('spending/kind/category')).not.toContain('own page')
+    expect(catalogue.pages.get('spending/kind/category')).toContain('A ref of one links to its own page')
+    expect(catalogue.pages.get('spending/kind/budget')).not.toContain('own page')
   })
 
   it('tells the model how files, statements and build-ups are read', () => {

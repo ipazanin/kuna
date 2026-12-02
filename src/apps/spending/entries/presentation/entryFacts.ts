@@ -5,7 +5,7 @@ import { entryOrigin } from '../domain/bankRows'
 import { otherLeg } from '../domain/transfer'
 import { sideOf } from '../../categories/domain/rowSide'
 import { eventMembership } from '../../events/domain/eventMembership'
-import { accountLink, entryLink, eventLink, labelLink, payeePageLink, transactionsLink } from '../../overview/presentation/spendingLinks'
+import { accountLink, categoryLink, entryLink, eventLink, labelLink, payeePageLink } from '../../overview/presentation/spendingLinks'
 import { payeeNamed, rowPayeeKey } from '../../payees/domain/payeeDirectory'
 import { OPENING_PERIOD } from '../../payees/domain/payeePeriod'
 import { words as spendingWords } from '../../words'
@@ -16,7 +16,6 @@ import type { Category } from '../../workbook/domain/category'
 import type { SpendingBook } from '../../workbook/domain/readSpendingBook'
 import type { TransactionItem } from '../../workbook/domain/transactionItem'
 import { dayLabel } from '../../../../shared/calendar/dayLabel'
-import { monthOf } from '../../../../shared/calendar/monthKey'
 import { fold } from '../../../../shared/text/fold'
 import { groupedIban } from '../../../../shared/text/iban'
 import type { Fact, FactLink } from '../../../../shared/ui/FactGrid.vue'
@@ -32,9 +31,8 @@ function payeeLinkOf(book: SpendingBook, payee: string, counterpartyIban = ''): 
   return { text: payeeNamed(book, key)?.name ?? payee, to: payeePageLink(key, OPENING_PERIOD) }
 }
 
-/** The page of a category: its entries over the month of the row, until a category has a page of its own. */
-function categoryLinkOf(row: Pick<EuroRow, 'transaction'>, category: Category): FactLink {
-  return { text: category.name, to: transactionsLink(monthOf(row.transaction.date), category) }
+function categoryLinkOf(category: Category): FactLink {
+  return { text: category.name, to: categoryLink(category) }
 }
 
 /** A part of a split entry's line on its page, which opens a record's page when it names one. */
@@ -47,12 +45,12 @@ export interface PartName {
  * How a part of a split entry is named on its page, as `RowLines` names it in a list: its category, its shared cost or who it
  * counts under, and its note. The category and the payee each open their own page.
  */
-export function partNames(book: SpendingBook, row: Pick<EuroRow, 'transaction'>, part: TransactionItem): readonly PartName[] {
+export function partNames(book: SpendingBook, part: TransactionItem): readonly PartName[] {
   const category = book.categories.find((candidate) => candidate.id === part.category) ?? null
   const sharedCost = part.sharedCost === null ? undefined : sharedCostHomes(book).get(part.sharedCost)
   const payee = part.payee.trim()
   return [
-    ...(category === null ? [] : [categoryLinkOf(row, category)]),
+    ...(category === null ? [] : [categoryLinkOf(category)]),
     ...(sharedCost !== undefined ? [{ text: sharedCost, to: null }] : payee === '' ? [] : [payeeLinkOf(book, payee)]),
     ...(part.note === '' ? [] : [{ text: part.note, to: null }]),
   ]
@@ -83,7 +81,7 @@ function wholeFacts(book: SpendingBook, row: EuroRow, part: TransactionItem): re
       ? [{ label: words.dialog.category, value: words.waitsOnReview }]
       : row.transaction.pair !== null && isTransferCategory(category)
         ? []
-        : [linked(words.dialog.category, [categoryLinkOf(row, category)])]),
+        : [linked(words.dialog.category, [categoryLinkOf(category)])]),
     ...(part.payee.trim() === '' ? [] : [linked(words.page.countsUnder, [payeeLinkOf(book, part.payee.trim())])]),
     ...(sharedCost === undefined ? [] : [{ label: words.page.sharedCost, value: sharedCost }]),
     ...(labels.length === 0 ? [] : [linked(words.dialog.labels, labels)]),

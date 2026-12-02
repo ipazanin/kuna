@@ -1,11 +1,16 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import UButton from '@nuxt/ui/components/Button.vue'
+import UFormField from '@nuxt/ui/components/FormField.vue'
+import UInput from '@nuxt/ui/components/Input.vue'
 
 import { moneyFromCents } from '../../shared/money/money'
 import { formatMoney } from '../../shared/money/moneyFormat'
 import AppCard from '../../shared/ui/AppCard.vue'
 import DashboardGrid from '../../shared/ui/DashboardGrid.vue'
 import DetailsPage from '../../shared/ui/DetailsPage.vue'
+import EditPage from '../../shared/ui/EditPage.vue'
+import FormGrid from '../../shared/ui/FormGrid.vue'
 import FactGrid from '../../shared/ui/FactGrid.vue'
 import type { Fact } from '../../shared/ui/FactGrid.vue'
 import KpiTile from '../../shared/ui/KpiTile.vue'
@@ -28,6 +33,7 @@ const FACTS: readonly Fact[] = [
   },
   { label: 'Note', value: 'Weekly shop, with a bag of coffee for the office.', wide: true },
 ]
+const name = ref('Corner market')
 </script>
 
 <template>
@@ -53,5 +59,32 @@ const FACTS: readonly Fact[] = [
       <DetailsPage :back="back" state="missing" :missing="missing" class="max-w-measure" data-testid="gallery-details-missing" />
       <DetailsPage :back="back" state="opening" :missing="missing" class="max-w-measure" data-testid="gallery-details-opening" />
     </div>
+  </GallerySection>
+  <GallerySection
+    id="edit-page"
+    title="EditPage"
+    description="The page that adds or edits one record: a link back to the record's page, the title, the record's fields in one card and its actions under them, Delete at the start and Cancel then Save at the end. Leaving with a change not saved asks first."
+  >
+    <EditPage
+      :back="back"
+      state="found"
+      title="Edit a record"
+      description="Corner market"
+      :missing="missing"
+      form-id="gallery-edit-page"
+      :changed="name !== 'Corner market'"
+      save-label="Save"
+      test-id="gallery-edit-page"
+      class="max-w-measure"
+    >
+      <FormGrid>
+        <UFormField label="Name">
+          <UInput v-model="name" class="w-full" />
+        </UFormField>
+      </FormGrid>
+      <template #start>
+        <UButton label="Delete" icon="i-lucide-trash-2" color="error" variant="ghost" />
+      </template>
+    </EditPage>
   </GallerySection>
 </template>

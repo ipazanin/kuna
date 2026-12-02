@@ -44,7 +44,6 @@ export const en = {
       labelsOverlap: 'An entry part can carry two labels, so the lines can add up to more than was spent.',
       nothingSpent: 'Nothing spent in this span.',
       describe: (span: string, lines: string) => `Spending in ${span}: ${lines}.`,
-      openEntries: (name: string) => `Entries of ${name}`,
     },
     overTime: {
       category: 'Category',
@@ -127,7 +126,6 @@ export const hr: Translation<typeof en> = {
       labelsOverlap: 'Dio unosa može nositi dvije oznake, pa redovi zajedno mogu dati više od potrošenog.',
       nothingSpent: 'U ovom razdoblju nema potrošnje.',
       describe: (span, lines) => `Potrošnja u razdoblju ${span}: ${lines}.`,
-      openEntries: (name) => `Unosi: ${name}`,
     },
     overTime: {
       category: 'Kategorija',

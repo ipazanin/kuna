@@ -10,7 +10,8 @@ import { BREAKDOWN_PRESETS, breakdownPeriodOf } from '../domain/breakdownPeriod'
 import type { SpendingFigures } from '../domain/spendingFigures'
 import type { BreakdownLine, Grouping } from '../domain/spanBreakdown'
 import { categoryColours } from '../../categories/presentation/categoryColours'
-import { entriesLink, labelLink } from '../../overview/presentation/spendingLinks'
+import { accountLink, categoryLink, entriesLink, labelLink, payeePageLink } from '../../overview/presentation/spendingLinks'
+import { OPENING_PERIOD } from '../../payees/domain/payeePeriod'
 import type { EntriesGroup } from '../../overview/presentation/spendingLinks'
 import { unratedNote } from '../../rates/presentation/unratedNote'
 import { words as rateWords } from '../../rates/presentation/words'
@@ -106,10 +107,14 @@ function linkOf(line: BreakdownLine): RouteLocationRaw | null {
   return group === null ? null : entriesLink(range.value, group)
 }
 
-/** A table row opens a label's page, since a label is a record of its own, and every other group's entries over the span. */
+/** A table row opens the page of the record it stands for: a category, a payee, a label or an account. */
 function rowLink(line: BreakdownLine): RouteLocationRaw | null {
   const group = groupOf(line)
-  return group !== null && 'label' in group ? labelLink(group.label) : linkOf(line)
+  if (group === null) return null
+  if ('category' in group) return categoryLink(group.category)
+  if ('payee' in group) return payeePageLink(group.payee, OPENING_PERIOD)
+  if ('label' in group) return labelLink(group.label)
+  return accountLink(group.account)
 }
 
 function barLink(selection: ChartPointSelection): RouteLocationRaw | null {

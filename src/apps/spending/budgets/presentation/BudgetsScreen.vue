@@ -128,7 +128,7 @@ function openDialog(category: Category | null): void {
       <template v-else>
         <DashboardGrid data-testid="spending-budgets-charts">
           <AppCard :title="words.meters.title" data-testid="spending-budgets-meters">
-            <LimitMeters :limits="limitsInOrder" :categories="categoriesById" :colour-of="colourOf" />
+            <LimitMeters :limits="limitsInOrder" :categories="categoriesById" :colour-of="colourOf" opens />
           </AppCard>
           <ChartCard
             v-if="paceChart !== null"

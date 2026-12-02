@@ -12,17 +12,26 @@ import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import ProgressMeter from '../../../../shared/ui/ProgressMeter.vue'
 import type { MeterPart } from '../../../../shared/ui/ProgressMeter.vue'
 import NoteLine from '../../../../shared/ui/NoteLine.vue'
+import DrillLink from '../../../../shared/ui/DrillLink.vue'
+import RecordRow from '../../../../shared/ui/RecordRow.vue'
+import { categoryLink } from '../../overview/presentation/spendingLinks'
 
 /**
  * A bar for each limited category of a month, filled to what it spent in a neutral mark, any overspend in the error tone. A bar
  * gone over has a tick where its limit ran out, at the start when nothing was available as the month began. Within the limit
- * the end of the track is the limit. The category's colour is the swatch beside its name, so red on a bar only ever means over.
+ * the end of the track is the limit. The category's colour is the swatch beside its name, so red on a bar only ever means over. A
+ * bar may open its category's page.
  */
-const props = defineProps<{
-  limits: readonly BudgetMonth[]
-  categories: ReadonlyMap<RecordId, Category>
-  colourOf: (category: Category) => string
-}>()
+const props = withDefaults(
+  defineProps<{
+    limits: readonly BudgetMonth[]
+    categories: ReadonlyMap<RecordId, Category>
+    colourOf: (category: Category) => string
+    /** Whether each bar opens its category's page, which it does everywhere but on that page. */
+    opens?: boolean
+  }>(),
+  { opens: false },
+)
 
 /** What was spent, in one neutral mark on every bar, so a category's own colour never reads as over. */
 const SPENT = 'var(--chart-ink-muted)'
@@ -104,17 +113,17 @@ const rows = computed(() =>
 
 <template>
   <ul class="flex flex-col gap-4 px-4 pt-3 pb-2 sm:px-5">
-    <li v-for="row in rows" :key="row.limit.category" class="flex flex-col gap-1.5" data-testid="spending-limit">
+    <RecordRow v-for="row in rows" :key="row.limit.category" as="li" :to="opens ? categoryLink(row.category) : null" class="flex flex-col gap-1.5" data-testid="spending-limit">
       <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
         <span class="inline-flex min-w-0 items-center gap-1.5 type-row-title">
           <span class="swatch swatch-bar" :style="{ '--swatch': row.swatch }" aria-hidden="true" />
-          {{ row.category.name }}
+          <DrillLink :to="opens ? categoryLink(row.category) : null">{{ row.category.name }}</DrillLink>
         </span>
         <span class="figure type-caption">{{ row.caption }}</span>
       </div>
       <ProgressMeter :parts="row.parts" :label="row.label" :height="8" :marker="row.marker" />
       <NoteLine v-if="row.limit.left < 0" tone="error" data-testid="spending-limit-over">{{ words.overBy(formatMoney(negateMoney(row.limit.left))) }}</NoteLine>
       <p v-else class="type-caption">{{ row.after }}</p>
-    </li>
+    </RecordRow>
   </ul>
 </template>

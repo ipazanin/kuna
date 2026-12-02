@@ -4,6 +4,7 @@ import type { Label } from '../../../../shared/categorising/domain/labels'
 import { keyOfRecordId, recordIdOf } from '../../../../shared/storage/domain/recordId'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import { LABEL_RECORDS } from '../../workbook/domain/coreKinds'
+import type { Category } from '../../workbook/domain/workbook'
 
 /** Categories, labels and the rules that file under them, each on a tab of its own. */
 export const COMPANY_SORTING_ROUTE = '/company/sorting'
@@ -19,6 +20,15 @@ export const LABELS_LINK = `${COMPANY_SORTING_ROUTE}?tab=${SORTING_TABS.labels}`
 
 /** One label's page, named by its bare id in `?label=`. */
 export const COMPANY_LABEL_ROUTE = '/company/label'
+
+/** One category's page, named by its short name in `?category=`. */
+export const COMPANY_CATEGORY_ROUTE = '/company/category'
+
+/** The page that adds a category. */
+export const COMPANY_CATEGORY_NEW_ROUTE = '/company/category/new'
+
+/** The page that edits the category its short name names in `?category=`. */
+export const COMPANY_CATEGORY_EDIT_ROUTE = '/company/category/edit'
 
 /** The Rules tab of Sorting. */
 export const RULES_LINK = `${COMPANY_SORTING_ROUTE}?tab=${SORTING_TABS.rules}` as const
@@ -36,6 +46,26 @@ export function rulesIntoCategoryLink(slug: string): RouteLocationRaw {
 /** The Rules tab showing only the rules that put the label on, named by its bare id in `?label=`. */
 export function rulesOfLabelLink(label: Pick<Label, 'id'>): RouteLocationRaw {
   return { path: COMPANY_SORTING_ROUTE, query: { tab: SORTING_TABS.rules, label: keyOfRecordId(LABEL_RECORDS, label.id) } }
+}
+
+/** A category's page, which names the category by its short name in `?category=`. */
+export function categoryLink(slug: string): RouteLocationRaw {
+  return { path: COMPANY_CATEGORY_ROUTE, query: { category: slug } }
+}
+
+/** The page that adds a category. */
+export function newCategoryLink(): RouteLocationRaw {
+  return { path: COMPANY_CATEGORY_NEW_ROUTE }
+}
+
+/** The page that edits a category, by its short name. */
+export function editCategoryLink(slug: string): RouteLocationRaw {
+  return { path: COMPANY_CATEGORY_EDIT_ROUTE, query: { category: slug } }
+}
+
+/** The category a page's `?category=` names by its short name, or null when the books hold none by that name. */
+export function categoryNamed(categories: readonly Category[], key: unknown): Category | null {
+  return typeof key === 'string' && key !== '' ? (categories.find((category) => category.slug === key) ?? null) : null
 }
 
 /** A label's page, which names the label by its bare id in `?label=`. */

@@ -28,7 +28,7 @@ import { assetUseOf, filedAsBought, isPayLink, linkStateOf, paidLoansIn, sameRec
 import type { AppTargets, LinkTarget, TargetSource } from '../links/domain/linkTarget'
 import { receiptMatches } from '../receipts/domain/receiptMatch'
 import { waitsForBank } from '../receipts/domain/waitingReceipts'
-import { SPENDING_ACCOUNT_ROUTE, SPENDING_ENTRY_ROUTE, SPENDING_EVENT_ROUTE, SPENDING_LABEL_ROUTE } from '../overview/presentation/spendingLinks'
+import { SPENDING_ACCOUNT_ROUTE, SPENDING_CATEGORY_ROUTE, SPENDING_ENTRY_ROUTE, SPENDING_EVENT_ROUTE, SPENDING_LABEL_ROUTE } from '../overview/presentation/spendingLinks'
 import { bankLinkOffered } from '../workbook/domain/account'
 import { periodsText } from '../../../shared/app/accountSource'
 import type { Account } from '../workbook/domain/account'
@@ -811,7 +811,15 @@ export function spendingReader(reading: SpendingReading): AppReader {
         currencyOf: (account) => account.currency,
         page: SPENDING_ACCOUNT_ROUTE,
       }),
-      readableKind({ kind: CATEGORY_RECORDS, about: words.reads.category, fields: CATEGORY_FIELDS, dated: null, rows: () => rows((book) => book.categories), currencyOf: () => EURO }),
+      readableKind({
+        kind: CATEGORY_RECORDS,
+        about: words.reads.category,
+        fields: CATEGORY_FIELDS,
+        dated: null,
+        rows: () => rows((book) => book.categories),
+        currencyOf: () => EURO,
+        page: SPENDING_CATEGORY_ROUTE,
+      }),
       readableKind({ kind: LABEL_RECORDS, about: words.reads.label, fields: LABEL_FIELDS, dated: null, rows: () => rows((book) => book.labels), currencyOf: () => EURO, page: SPENDING_LABEL_ROUTE }),
       readableKind({ kind: EVENT_RECORDS, about: words.reads.event, fields: EVENT_FIELDS, dated: null, rows: () => rows((book) => book.events), currencyOf: () => EURO, page: SPENDING_EVENT_ROUTE }),
       readableKind({ kind: BUDGET_RECORDS, about: words.reads.budget, fields: BUDGET_FIELDS, dated: 'from', rows: () => rows((book) => book.budgets), currencyOf: () => EURO }),
