@@ -431,7 +431,7 @@ function subsidyOf(monthly: number | null, payer: string, firstInstalment: numbe
   return typed.subsidy
 }
 
-/** A part a step names in percent, as the loan dialog reads its field, kept as it is for null. A part of 100 is all of it, which the loan keeps as no part. */
+/** A part a step names in percent, as the loan's edit page reads its field, kept as it is for null. A part of 100 is all of it, which the loan keeps as no part. */
 function partOf(named: number | null, kept: Percent | undefined): Percent | undefined {
   if (named === null) return kept
   const part = typedPart(String(named))
@@ -444,7 +444,7 @@ function partText(named: number | null, kept: Percent): string {
   return String(named ?? writtenPercent(kept))
 }
 
-/** The loan's terms the texts give, through the loan dialog's own check, with its name, subsidy, your part and note. */
+/** The loan's terms the texts give, through the edit page's own check, with its name, subsidy, your part and note. */
 function loanOf(texts: LoanTermsTexts, name: string, subsidy: LoanSubsidy | null, share: Percent | undefined, note: string): Omit<BankLoan, 'id'> {
   if (name.trim() === '') throw new StepRefused('A bank loan needs a name, such as Home loan.')
   const typed = typedLoanTerms(texts)
@@ -459,7 +459,7 @@ function shareTermsOf(texts: PartChangeTexts, loanBook: Pick<BankLoanBook, 'loan
   return typed.change!
 }
 
-/** The expected plan the fields give over what the loan had, through the informal loan dialog's own check, or null for none. */
+/** The expected plan the fields give over what the loan had, through the informal loan's edit page's own check, or null for none. */
 function expectedOf(field: Readonly<Record<string, never>>, kept: ExpectedPlan | null, start: CivilDate): ExpectedPlan | null {
   const [monthly, from, day] = [field['expectedMonthly'] as number | null, field['expectedFrom'] as string | null, field['expectedDay'] as number | null]
   if (monthly === null && from === null && day === null) return kept

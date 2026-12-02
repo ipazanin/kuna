@@ -7,10 +7,9 @@ import UButton from '@nuxt/ui/components/Button.vue'
 import { balanceChart } from '../../balances/presentation/balanceChart'
 import { DIRECTION_LOOKS } from '../../directions/presentation/loanDirection'
 import { planStanding } from '../domain/expectedPlan'
-import { informalLoanNamed, LOANS_OVERVIEW_ROUTE } from '../../overview/presentation/loanLinks'
+import { editInformalLoanLink, informalLoanNamed, LOANS_OVERVIEW_ROUTE } from '../../overview/presentation/loanLinks'
 import { useLoansBooks } from '../../workbook/application/loansStore'
 import type { Movement } from '../../workbook/domain/movement'
-import InformalLoanDialog from './InformalLoanDialog.vue'
 import { informalLoanChartMonths, informalLoanFigures } from '../domain/informalLoanFigures'
 import { informalLoanMoves, movementLines, standingWords, whoOwes } from './informalLoanView'
 import MovementDialog from './MovementDialog.vue'
@@ -104,7 +103,6 @@ const facts = computed((): Fact[] => {
   ]
 })
 
-const editingLoan = ref(false)
 const movementOpen = ref(false)
 const editingMovement = ref<Movement | null>(null)
 
@@ -123,7 +121,7 @@ function openMovement(movement: Movement | null): void {
         :description="[book.loan.counterparty, book.loan.expected === null ? words.noPlan : words.noInterest, book.loan.note].filter((part) => part !== '').join('. ')"
       >
         <template #actions>
-          <UButton :label="words.changeLoan" icon="i-lucide-pencil" color="neutral" variant="outline" data-testid="informal-loan-edit" @click="editingLoan = true" />
+          <UButton :to="editInformalLoanLink(book.loan)" :label="words.changeLoan" icon="i-lucide-pencil" color="neutral" variant="outline" data-testid="informal-loan-edit" />
           <UButton :label="words.addMovement" icon="i-lucide-plus" data-testid="movement-add" @click="openMovement(null)" />
         </template>
       </PageHeader>
@@ -215,7 +213,6 @@ function openMovement(movement: Movement | null): void {
           </div>
         </AppCard>
       </DashboardGrid>
-      <InformalLoanDialog v-model:open="editingLoan" :book="book" />
       <MovementDialog v-model:open="movementOpen" :book="book" :editing="editingMovement" :today="day" />
     </template>
     <ScreenSkeleton v-else-if="state.workbook === null && state.status !== 'error'" />

@@ -6,6 +6,8 @@ import type { EnglishForms, Translation } from '../../../../shared/text/translat
 
 export const en = {
   informalLoan: 'Informal loan',
+  newInformalLoan: 'New informal loan',
+  editInformalLoan: 'Edit informal loan',
   allLoans: 'All loans',
   noPlan: 'No interest and no fixed plan',
   noInterest: 'No interest',
@@ -62,7 +64,7 @@ export const en = {
   },
   loanDialog: {
     addTitle: 'Add an informal loan',
-    changeTitle: 'Change the informal loan',
+    editTitle: 'Edit an informal loan',
     description: 'Money owed between people, with no interest. What was borrowed and repaid after the start goes in as movements, and what the borrower means to repay each month can be noted below.',
     name: 'Name',
     namePlaceholder: 'From Ana',
@@ -118,6 +120,8 @@ export const en = {
 
 export const hr: Translation<typeof en> = {
   informalLoan: 'Pozajmica',
+  newInformalLoan: 'Nova pozajmica',
+  editInformalLoan: 'Uređivanje pozajmice',
   allLoans: 'Svi krediti',
   noPlan: 'Bez kamate i otplatnog plana',
   noInterest: 'Bez kamate',
@@ -174,7 +178,7 @@ export const hr: Translation<typeof en> = {
   },
   loanDialog: {
     addTitle: 'Nova pozajmica',
-    changeTitle: 'Uredi pozajmicu',
+    editTitle: 'Uredi pozajmicu',
     description:
       'Novac koji ljudi duguju jedni drugima, bez kamate. Ono što je posuđeno i vraćeno nakon početka upisuje se kao promjene, a ono što zajmoprimac namjerava vraćati svaki mjesec može se zabilježiti niže.',
     name: 'Naziv',

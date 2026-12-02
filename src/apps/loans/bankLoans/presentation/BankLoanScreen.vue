@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import UAlert from '@nuxt/ui/components/Alert.vue'
 import UButton from '@nuxt/ui/components/Button.vue'
 
@@ -10,12 +10,11 @@ import { subsidyLastCovered } from '../domain/loanFigures'
 import { fractionOf } from '../domain/yearlyRate'
 import { balanceChart } from '../../balances/presentation/balanceChart'
 import { DIRECTION_LOOKS } from '../../directions/presentation/loanDirection'
-import { bankLoanNamed, LOANS_OVERVIEW_ROUTE } from '../../overview/presentation/loanLinks'
+import { bankLoanNamed, editBankLoanLink, LOANS_OVERVIEW_ROUTE } from '../../overview/presentation/loanLinks'
 import { removeScenario } from '../../scenarios/application/scenarioWrites'
 import { useLoansBooks } from '../../workbook/application/loansStore'
 import { LATE_INSTALMENT_WRITES } from '../application/bankLoanWrites'
 import BalanceHero from './BalanceHero.vue'
-import BankLoanDialog from './BankLoanDialog.vue'
 import BankLoanTiles from './BankLoanTiles.vue'
 import { bankLoanFigures, bankLoanMonths } from '../domain/bankLoanFigures'
 import { bankLoanMoves, planYearsOnScreen } from './bankLoanView'
@@ -64,6 +63,7 @@ const store = useLoansBooks()
 const { state } = store
 const writes = useRecordWrites(store)
 const route = useRoute()
+const router = useRouter()
 const day = today()
 
 const book = computed(() => (state.workbook === null ? null : bankLoanNamed(state.workbook, route.query.loan)))
@@ -147,17 +147,17 @@ const lateLines = computed((): ChangeLine[] =>
 )
 
 const part = computed(() => (book.value === null ? null : partOnDay(book.value.loan.share, book.value.shares, day)))
-/** A loan you took out with others at any time, which shows its Your part card. Until then the part is set in the loan dialog. */
+/** A loan you took out with others at any time, which shows its Your part card. Until then the part is set on the loan's edit page. */
 const shared = computed(() => book.value !== null && isShared(book.value.loan.share, book.value.shares))
 
 function partTitle(share: Percent): string {
   return isWhole(share) ? loanWords.value.changes.allOfIt : percentText(share)
 }
 
-/** The line of the part the loan dialog sets, from the payout. */
+/** The line of the part the loan's edit page sets, from the payout. */
 const START = 'start'
 
-/** Your part from the payout, which the loan dialog sets, then each dated change, oldest first. */
+/** Your part from the payout, which the loan's edit page sets, then each dated change, oldest first. */
 const shareLines = computed((): ChangeLine[] => {
   if (book.value === null) return []
   const { loan, shares } = book.value
@@ -167,13 +167,12 @@ const shareLines = computed((): ChangeLine[] => {
   ]
 })
 
-const editingLoan = ref(false)
 const shareOpen = ref(false)
 const editingShare = ref<LoanShare | null>(null)
 
 function openShare(key: string | null): void {
   if (key === START) {
-    editingLoan.value = true
+    if (book.value !== null) void router.push(editBankLoanLink(book.value.loan, true))
     return
   }
   editingShare.value = book.value?.shares.find((change) => change.id === key) ?? null
@@ -244,7 +243,7 @@ function openLate(key: string | null): void {
         :description="[book.loan.lender, plural(loanWords.terms(book.loan.instalments, formatMoney(book.loan.principal)), book.loan.instalments)].filter((part) => part !== '').join(', ')"
       >
         <template #actions>
-          <UButton :label="loanWords.changeLoan" icon="i-lucide-pencil" color="neutral" variant="outline" data-testid="bank-loan-edit" @click="editingLoan = true" />
+          <UButton :to="editBankLoanLink(book.loan)" :label="loanWords.changeLoan" icon="i-lucide-pencil" color="neutral" variant="outline" data-testid="bank-loan-edit" />
         </template>
       </PageHeader>
       <UAlert v-if="figures === null" :icon="TONE_ICONS.warning" color="warning" variant="subtle" :title="loanWords.noPlanTitle" :description="loanWords.noPlan(dayLabel(book.loan.firstInstalment))" />
@@ -355,7 +354,6 @@ function openLate(key: string | null): void {
           @change="openShare"
         />
       </DashboardGrid>
-      <BankLoanDialog v-model:open="editingLoan" :book="book" />
       <RatePeriodDialog v-model:open="rateOpen" :book="book" :editing="editingRate" />
       <SubsidyDialog v-model:open="subsidyOpen" :book="book" />
       <ExtraPaymentDialog v-model:open="extraOpen" :book="book" :start="extraStart" />

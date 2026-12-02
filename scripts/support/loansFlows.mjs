@@ -20,6 +20,7 @@ import {
   goTo,
   inKunaFolder,
   lookAtDialog,
+  lookAtEditPage,
   pageSays,
   pressButton,
   ringSitsInside,
@@ -31,6 +32,20 @@ import {
   undo,
   undoIn,
 } from './flowHelpers.mjs'
+
+/** Waits for a loan's add or edit page with its form `form`, whose address holds `path`, as `opener` opened it. */
+async function loanEditPage(page, form, path, opener) {
+  await page.waitForSelector(`[data-testid="${form}"]`, { visible: true, timeout: 10_000 })
+  if (!page.url().includes(path)) throw new Error(`${opener} opened ${page.url()}, not ${path}`)
+}
+
+/** Leaves a loan's add or edit page by Cancel, saying Leave when it asks about changes not saved. */
+async function cancelLoanEditPage(page, press, testId, form) {
+  await pressSelector(page, press, `[data-testid="${testId}-cancel"]`)
+  const asked = await page.waitForSelector('[data-testid="edit-page-leave"]', { visible: true, timeout: 1_500 }).catch(() => null)
+  if (asked !== null) await press(asked)
+  await dialogGone(page, `[data-testid="${form}"]`)
+}
 
 /** Waits until the switch under the test id is on or off, and returns it. */
 async function switchIs(page, testId, checked) {
@@ -146,7 +161,7 @@ async function addChange(page, press, card) {
  */
 export async function loansEditorFlow(page, { press, shoot, inspect }) {
   await pressSelector(page, press, '[data-testid="add-bank-loan"]')
-  await page.waitForSelector('[data-testid="bank-loan-form"]', { visible: true })
+  await loanEditPage(page, 'bank-loan-form', '#/loans/bank-loan/new', 'Add a bank loan')
   if (await page.$('[data-testid="bank-loan-lender"]')) throw new Error('a new bank loan shows its lender before More details is opened')
   await fill(page, 'bank-loan-name', 'Car loan')
   await fill(page, 'bank-loan-principal', '12000')
@@ -155,7 +170,7 @@ export async function loansEditorFlow(page, { press, shoot, inspect }) {
   await fill(page, 'bank-loan-first-instalment', '2026-02-10')
   await fill(page, 'rate-field', '6.5')
   await delay(200)
-  await inspect?.('the bank loan dialog')
+  await inspect?.('the page that adds a bank loan')
   await shoot('loans-add-bank-loan')
   await pressSelector(page, press, '[data-testid="bank-loan-save"]')
   await toast(page, 'Bank loan added')
@@ -247,6 +262,7 @@ export async function loansEditorFlow(page, { press, shoot, inspect }) {
 
   await openLoanCard(page, press, 'Car loan')
   await pressSelector(page, press, '[data-testid="bank-loan-edit"]')
+  await loanEditPage(page, 'bank-loan-form', '#/loans/bank-loan/edit?loan=', "Change loan on the car loan's page")
   await pressSelector(page, press, '[data-testid="bank-loan-delete"]')
   await toast(page, 'Bank loan deleted')
   await screenTitled(page, 'Overview')
@@ -281,7 +297,7 @@ export function loansEditorFlowIn(language) {
       await dismissToasts(page)
     }
     await pressSelector(page, press, '[data-testid="add-bank-loan"]')
-    await page.waitForSelector('[data-testid="bank-loan-form"]', { visible: true })
+    await loanEditPage(page, 'bank-loan-form', '#/loans/bank-loan/new', 'Add a bank loan')
     await fill(page, 'bank-loan-name', 'Car loan')
     await fill(page, 'bank-loan-principal', '12000')
     await fill(page, 'bank-loan-instalments', '48')
@@ -289,7 +305,7 @@ export function loansEditorFlowIn(language) {
     await fill(page, 'bank-loan-first-instalment', '2026-02-10')
     await fill(page, 'rate-field', '6.5')
     await delay(200)
-    await inspect?.('the bank loan dialog')
+    await inspect?.('the page that adds a bank loan')
     await saved('[data-testid="bank-loan-save"]', 'the bank loan')
     await screenTitled(page, 'Car loan')
 
@@ -325,6 +341,7 @@ export function loansEditorFlowIn(language) {
     await shoot('loans-new-bank-loan')
 
     await pressSelector(page, press, '[data-testid="bank-loan-edit"]')
+    await loanEditPage(page, 'bank-loan-form', '#/loans/bank-loan/edit?loan=', "Change loan on the car loan's page")
     await pressSelector(page, press, '[data-testid="bank-loan-delete"]')
     await screenTitled(page, words.overview)
     await loanCardShown(page, 'Car loan', false)
@@ -691,8 +708,8 @@ export function loansScenariosFlowIn(language, bankLoan) {
 }
 
 /**
- * Every Loans dialog with the sample file, opened and closed again: a new bank loan with and without
- * a subsidy, a new informal loan, each loan's own dialog, an informal loan's with its expected plan,
+ * Every Loans dialog and editor page with the sample file, opened and left again: the pages that add a bank loan, with and
+ * without a subsidy, and an informal loan, each loan's edit page, an informal loan's with its expected plan,
  * the dialog of each change of the bank loan, the subsidy's showing its payer, New scenario with More
  * terms closed and open, and an offer's editor.
  */
@@ -700,19 +717,21 @@ export function loansDialogsFlowIn(language) {
   const words = SCREEN_WORDS[language]
   return async (page, { press, shoot: shootAs }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
-    await lookAtDialog(page, press, shoot, '[data-testid="add-informal-loan"]', '[data-testid="informal-loan-form"]', 'dialog-add-informal-loan')
-    await lookAtDialog(page, press, shoot, '[data-testid="add-bank-loan"]', '[data-testid="bank-loan-form"]', 'dialog-add-bank-loan')
+    const informalPage = { shown: '[data-testid="informal-loan-form"]', testId: 'informal-loan' }
+    const bankPage = { shown: '[data-testid="bank-loan-form"]', testId: 'bank-loan' }
+    await lookAtEditPage(page, press, shoot, { ...informalPage, opener: '[data-testid="add-informal-loan"]', path: '#/loans/informal-loan/new', name: 'informal-loan-new-page' })
+    await lookAtEditPage(page, press, shoot, { ...bankPage, opener: '[data-testid="add-bank-loan"]', path: '#/loans/bank-loan/new', name: 'bank-loan-new-page' })
     await pressSelector(page, press, '[data-testid="add-bank-loan"]')
+    await loanEditPage(page, 'bank-loan-form', '#/loans/bank-loan/new', 'Add a bank loan')
     await pressSelector(page, press, '[data-testid="bank-loan-more-toggle"]')
     await pressSelector(page, press, ':is([data-testid="bank-loan-subsidised"][role="switch"], [data-testid="bank-loan-subsidised"] [role="switch"])')
     await switchIs(page, 'bank-loan-subsidised', true)
     await delay(300)
-    await shoot('dialog-add-bank-loan-subsidy')
-    await page.keyboard.press('Escape')
-    await dialogGone(page, '[data-testid="bank-loan-form"]')
+    await shoot('bank-loan-new-page-subsidy')
+    await cancelLoanEditPage(page, press, 'bank-loan', 'bank-loan-form')
 
     await openLoanCard(page, press, 'Home loan', words.overview)
-    await lookAtDialog(page, press, shoot, '[data-testid="bank-loan-edit"]', '[data-testid="bank-loan-form"]', 'dialog-bank-loan')
+    await lookAtEditPage(page, press, shoot, { ...bankPage, opener: '[data-testid="bank-loan-edit"]', path: '#/loans/bank-loan/edit?loan=', name: 'bank-loan-edit-page' })
     await pressSelector(page, press, '[data-testid="loan-subsidy"] [data-testid="change-edit"]')
     await page.waitForSelector('[data-testid="subsidy-form"]', { visible: true, timeout: 10_000 })
     const payer = await page.$eval('[data-testid="subsidy-payer"]', (input) => input.value)
@@ -731,10 +750,11 @@ export function loansDialogsFlowIn(language) {
     await lookAtDialog(page, press, shoot, '[data-testid="rate-periods"] [data-testid="change-add"]', '[data-testid="rate-period-form"]', 'dialog-add-rate-period', words.laterRateHelp)
 
     await openLoanCard(page, press, 'From Marko', words.overview)
-    await lookAtDialog(page, press, shoot, '[data-testid="informal-loan-edit"]', '[data-testid="informal-loan-form"]', 'dialog-informal-loan')
+    const informalEdit = { ...informalPage, opener: '[data-testid="informal-loan-edit"]', path: '#/loans/informal-loan/edit?loan=' }
+    await lookAtEditPage(page, press, shoot, { ...informalEdit, name: 'informal-loan-edit-page' })
     await lookAtDialog(page, press, shoot, '[data-testid="movement-edit"]', '[data-testid="movement-form"]', 'dialog-movement')
     await openLoanCard(page, press, 'To Petra', words.overview)
-    await lookAtDialog(page, press, shoot, '[data-testid="informal-loan-edit"]', '[data-testid="informal-loan-form"]', 'dialog-informal-loan-plan', words.planFromHelp)
+    await lookAtEditPage(page, press, shoot, { ...informalEdit, name: 'informal-loan-edit-page-plan', says: words.planFromHelp })
 
     await goTo(page, '#/loans/scenarios', words.scenarios)
     await lookAtDialog(page, press, shoot, '[data-testid="scenario-new"]', '[data-testid="scenario-editor"]', 'dialog-new-scenario')

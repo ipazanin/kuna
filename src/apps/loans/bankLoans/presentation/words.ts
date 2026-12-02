@@ -28,6 +28,8 @@ const CROATIAN_EFFECTS: typeof ENGLISH_EFFECTS = {
 
 export const en = {
   bankLoan: 'Bank loan',
+  newBankLoan: 'New bank loan',
+  editBankLoan: 'Edit bank loan',
   allLoans: 'All loans',
   changeLoan: 'Change loan',
   terms: (count: number, principal: string): EnglishForms => ({ one: `${principal} over 1 instalment`, other: `${principal} over ${count} instalments` }),
@@ -181,7 +183,7 @@ export const en = {
   },
   loanDialog: {
     addTitle: 'Add a bank loan',
-    changeTitle: 'Change the bank loan',
+    editTitle: 'Edit a bank loan',
     addDescription: 'Its terms as the contract gives them. Kuna works out the plan from them.',
     changeDescription: "Its terms. Rate periods, the subsidy, extra payments and later changes of your part change on the loan's page.",
     name: 'Name',
@@ -389,6 +391,8 @@ export const en = {
 
 export const hr: Translation<typeof en> = {
   bankLoan: 'Kredit',
+  newBankLoan: 'Novi kredit',
+  editBankLoan: 'Uređivanje kredita',
   allLoans: 'Svi krediti',
   changeLoan: 'Uredi kredit',
   terms: (count, principal) => ({ one: `${principal} u ${count} anuitetu`, few: `${principal} u ${count} anuiteta`, other: `${principal} u ${count} anuiteta` }),
@@ -546,7 +550,7 @@ export const hr: Translation<typeof en> = {
   },
   loanDialog: {
     addTitle: 'Novi kredit',
-    changeTitle: 'Uredi kredit',
+    editTitle: 'Uredi kredit',
     addDescription: 'Uvjeti kako ih navodi ugovor. Kuna iz njih izračunava otplatni plan.',
     changeDescription: 'Uvjeti kredita. Razdoblja kamatne stope, subvencija, prijevremene otplate i kasnije promjene vašeg dijela uređuju se na stranici kredita.',
     name: 'Naziv',
@@ -923,7 +927,7 @@ export type LoanTermsErrors = Readonly<Record<keyof LoanTermsFaults, string | nu
 const EXAMPLE_DRAWDOWN = civilDate(2025, 8, 12)
 const EXAMPLE_FIRST_INSTALMENT = civilDate(2025, 9, 20)
 
-/** What the loan dialog and an offer say under each field of the terms. */
+/** What the loan's edit page and an offer say under each field of the terms. */
 export function loanTermsErrors(faults: LoanTermsFaults): LoanTermsErrors {
   return {
     principal: faults.principal === null ? null : loansWords.form.anAmount,

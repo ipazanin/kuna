@@ -3,10 +3,9 @@ import AskChatButton from '../../../../shared/ai/presentation/AskChatButton.vue'
 import { askChat } from '../../../../shared/ai/presentation/chatDock'
 import { words as chatWords } from '../../../../shared/ai/presentation/words'
 import { words as assistantWords } from '../../assistant/words'
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import UButton from '@nuxt/ui/components/Button.vue'
 
-import AssetDialog from '../../asset/presentation/AssetDialog.vue'
 import { words as homeWords } from '../../home/presentation/words'
 import { yoursCaption } from '../../home/presentation/assetsHubFigures'
 import { useHouseIndex } from '../../houseIndex/presentation/useHouseIndex'
@@ -17,6 +16,7 @@ import { words as valueWords } from '../../values/presentation/words'
 import { useAssetsBooks } from '../../workbook/application/assetsStore'
 import { words as bookWords } from '../../workbook/application/words'
 import AssetCard from './AssetCard.vue'
+import { newAssetLink } from './assetLinks'
 import { words } from './words'
 import { today } from '../../../../shared/calendar/civilDate'
 import { formatMoney } from '../../../../shared/money/moneyFormat'
@@ -49,15 +49,13 @@ const lines = computed(() => {
     ...(counted.indexFailed ? [valueWords.indexFailed] : []),
   ]
 })
-
-const adding = ref(false)
 </script>
 
 <template>
   <section class="flex flex-col gap-6">
     <PageHeader :title="words.title" :description="words.description">
       <template v-if="assets.length > 0" #actions>
-        <UButton :label="words.addAsset" icon="i-lucide-plus" data-testid="add-asset" @click="adding = true" />
+        <UButton :to="newAssetLink()" :label="words.addAsset" icon="i-lucide-plus" data-testid="add-asset" />
       </template>
     </PageHeader>
     <ScreenSkeleton v-if="loading" :heading="false" :cards="2" data-testid="assets-loading" />
@@ -69,7 +67,7 @@ const adding = ref(false)
         <template #actions>
           <div class="flex flex-col items-center gap-4">
             <div class="flex flex-wrap justify-center gap-2">
-              <UButton :label="words.addAsset" icon="i-lucide-plus" data-testid="add-asset" @click="adding = true" />
+              <UButton :to="newAssetLink()" :label="words.addAsset" icon="i-lucide-plus" data-testid="add-asset" />
               <AskChatButton :text="chatWords.ask.setUp" size="md" data-testid="set-up-chat" @ask="askChat(assistantWords.guides.setUp.title)" />
             </div>
             <span class="type-caption">{{ fileNote }}</span>
@@ -105,6 +103,5 @@ const adding = ref(false)
         </DashboardGrid>
       </template>
     </template>
-    <AssetDialog v-model:open="adding" :entry="null" />
   </section>
 </template>

@@ -116,7 +116,10 @@ export function assetsVisualFlows() {
       name: 'menus-assets',
       hash: '#/assets',
       title: 'Overview',
-      run: screenMenusFlow([{ hash: '#/assets', title: 'Overview', dialogs: ['[data-testid="add-asset"]'] }]),
+      run: screenMenusFlow([
+        { hash: '#/assets', title: 'Overview' },
+        { hash: '#/assets/asset/new', shows: '[data-testid="asset-form"]' },
+      ]),
       viewports: MENU_VIEWPORTS,
       modes: ['drive'],
       queries: { drive: '&assets=sample&loans=sample' },

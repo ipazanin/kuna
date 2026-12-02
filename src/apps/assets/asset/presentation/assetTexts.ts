@@ -6,7 +6,7 @@ import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import { typedAmount } from '../../../../shared/money/typedAmount'
 import { isWhole, typedPart } from '../../../../shared/money/yourPart'
 
-/** What the asset dialog's fields hold while they are typed. */
+/** What the fields of the asset's edit page hold while they are typed. */
 export interface AssetTexts {
   readonly name: string
   readonly kind: AssetKind

@@ -54,7 +54,7 @@ const FIELD_NAMES: Readonly<Record<CardField<CardRecord, (typeof KEPT_FIELDS)[nu
   value: assetWords.valuationDialog.value,
 }
 
-/** A field's name on the card, as the dialog that sets it names it. */
+/** A field's name on the card, as the page or dialog that sets it names it. */
 export function fieldName(field: string): string {
   return fieldNameIn(FIELD_NAMES, field)
 }

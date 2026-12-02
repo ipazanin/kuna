@@ -4,7 +4,9 @@
  */
 
 import { delay, pressSelector } from './pressing.mjs'
-import { SCREEN_WORDS, choose, dismissToasts, elementSays, fill, goToRoute, lookAtDialog, pressButton, screenTitled, toast, undoIn } from './flowHelpers.mjs'
+import { SCREEN_WORDS, choose, dismissToasts, elementSays, fill, goToRoute, lookAtDialog, lookAtEditPage, pressButton, screenTitled, toast, undoIn } from './flowHelpers.mjs'
+
+const ASSET_EDIT_PAGE = '[data-testid="asset-edit-page"]'
 
 async function assetCardShown(page, name, shown) {
   await page
@@ -19,10 +21,16 @@ async function assetCardShown(page, name, shown) {
     })
 }
 
+/** Waits for the asset's add or edit page, whose address holds `path`, as `opener` opened it. */
+async function assetEditPage(page, path, opener) {
+  await page.waitForSelector(`${ASSET_EDIT_PAGE} [data-testid="asset-name"]`, { visible: true, timeout: 10_000 })
+  if (!page.url().includes(path)) throw new Error(`${opener} opened ${page.url()}, not ${path}`)
+}
+
 /**
- * On an empty Assets file beside the sample Loans file: a flat added in the asset dialog with its region and the
- * Home loan opens its page, which shows what is owed on the loan and what is yours. Its loan cleared, the page shows
- * neither, and the flat deleted from its dialog leaves the Overview until Undo brings it back.
+ * On an empty Assets file beside the sample Loans file: a flat added on the page that adds an asset, with its region and the
+ * Home loan, opens its page, which shows what is owed on the loan and what is yours. Its loan cleared on its edit page, the page
+ * shows neither, and the flat deleted on its edit page leaves the Overview until Undo brings it back.
  */
 export function assetsEditorFlowIn(language) {
   const words = SCREEN_WORDS[language]
@@ -35,17 +43,16 @@ export function assetsEditorFlowIn(language) {
       await inspect?.(title)
     }
     await pressSelector(page, press, '[data-testid="add-asset"]')
-    await page.waitForSelector('[data-testid="asset-form"]', { visible: true })
+    await assetEditPage(page, '#/assets/asset/new', 'Add an asset')
     await fill(page, 'asset-name', 'Flat by the sea')
     await pressButton(page, press, '[data-testid="asset-kind"] button', words.assetValues.kinds.home)
     await fill(page, 'asset-bought', '2024-05-20')
     await fill(page, 'asset-price', '150000')
     await choose(page, press, await page.$('[data-testid="asset-region"]'), words.assetValues.regions.adriatic)
     await choose(page, press, await page.$('[data-testid="asset-loan"]'), 'Home loan')
-    // The dialog grows into place, so it is measured once it settles.
     await delay(300)
-    await inspect?.('the asset dialog')
-    await shoot('assets-new-flat-dialog')
+    await inspect?.('the page that adds an asset')
+    await shoot('assets-new-flat-page')
     await pressSelector(page, press, '[data-testid="asset-save"]')
     await screenTitled(page, 'Flat by the sea')
     await toastShown(assetDialog.added)
@@ -57,9 +64,10 @@ export function assetsEditorFlowIn(language) {
     await shoot('assets-new-flat')
 
     await pressSelector(page, press, '[data-testid="asset-edit"]')
-    await page.waitForSelector('[data-testid="asset-form"]', { visible: true })
+    await assetEditPage(page, '#/assets/asset/edit?asset=', "Edit on the flat's page")
     await choose(page, press, await page.$('[data-testid="asset-loan"]'), assetDialog.noLoan)
     await pressSelector(page, press, '[data-testid="asset-save"]')
+    await screenTitled(page, 'Flat by the sea')
     await toastShown(assetDialog.saved)
     await dismissToasts(page)
     await page
@@ -69,6 +77,7 @@ export function assetsEditorFlowIn(language) {
       })
 
     await pressSelector(page, press, '[data-testid="asset-edit"]')
+    await assetEditPage(page, '#/assets/asset/edit?asset=', "Edit on the flat's page")
     await pressSelector(page, press, '[data-testid="asset-delete"]')
     await screenTitled(page, words.assetsOverview.title)
     await assetCardShown(page, 'Flat by the sea', false)
@@ -129,15 +138,23 @@ export function assetsValuationFlowIn(language) {
 export const assetsValuationFlow = assetsValuationFlowIn('en')
 
 /**
- * The flat you own with others and the home loan you took out with others on the co-owned books, their dialogs opened and closed again:
- * the asset's own with your part from the day it was bought, a new change of its part, the change that bought out the other owner,
- * the loan's own with your part from the payout, its first line of the Your part card opening that dialog, and a new change of the loan's part.
+ * The flat you own with others and the home loan you took out with others on the co-owned books, their editors opened and left again:
+ * the asset's edit page with your part from the day it was bought, opened by Edit and by the first line of the Your part card at your part,
+ * a new change of its part, the change that bought out the other owner, the loan's edit page with your part from the payout, opened by Edit
+ * and by its first line of the Your part card at your part, and a new change of the loan's part.
  */
 export function sharesDialogsFlowIn(language) {
   return async (page, { press, shoot: shootAs }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     await goToRoute(page, '#/assets/asset?asset=fa4e2000-0000-4000-8000-000000000001', '[data-testid="asset-shares"]')
-    await lookAtDialog(page, press, shoot, '[data-testid="asset-edit"]', '[data-testid="asset-form"]', 'dialog-asset-with-part')
+    const assetEdit = { shown: '[data-testid="asset-form"]', path: '#/assets/asset/edit?asset=', testId: 'asset' }
+    await lookAtEditPage(page, press, shoot, { ...assetEdit, opener: '[data-testid="asset-edit"]', name: 'asset-edit-with-part' })
+    await lookAtEditPage(page, press, shoot, {
+      ...assetEdit,
+      opener: '[data-testid="asset-shares"] [data-testid="change-line"]:nth-child(1) [data-testid="change-edit"]',
+      name: 'asset-edit-from-part',
+      focused: '[data-testid="asset-share"]',
+    })
     await lookAtDialog(page, press, shoot, '[data-testid="asset-shares"] [data-testid="change-add"]', '[data-testid="asset-share-form"]', 'dialog-add-asset-share')
     await lookAtDialog(
       page,
@@ -148,8 +165,14 @@ export function sharesDialogsFlowIn(language) {
       'dialog-asset-share',
     )
     await goToRoute(page, '#/loans/bank-loan?loan=fa4e0000-0000-4000-8000-000000000001', '[data-testid="loan-shares"]')
-    await lookAtDialog(page, press, shoot, '[data-testid="bank-loan-edit"]', '[data-testid="bank-loan-form"]', 'dialog-bank-loan-with-part')
-    await lookAtDialog(page, press, shoot, '[data-testid="loan-shares"] [data-testid="change-edit"]', '[data-testid="bank-loan-form"]', 'dialog-bank-loan-from-part')
+    const loanEdit = { shown: '[data-testid="bank-loan-form"]', path: '#/loans/bank-loan/edit?loan=', testId: 'bank-loan' }
+    await lookAtEditPage(page, press, shoot, { ...loanEdit, opener: '[data-testid="bank-loan-edit"]', name: 'bank-loan-edit-with-part' })
+    await lookAtEditPage(page, press, shoot, {
+      ...loanEdit,
+      opener: '[data-testid="loan-shares"] [data-testid="change-edit"]',
+      name: 'bank-loan-edit-from-part',
+      focused: '[data-testid="bank-loan-share"]',
+    })
     await lookAtDialog(page, press, shoot, '[data-testid="loan-shares"] [data-testid="change-add"]', '[data-testid="loan-share-form"]', 'dialog-add-loan-share')
   }
 }

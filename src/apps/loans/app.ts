@@ -11,7 +11,18 @@ import { words as bankLoanWords } from './bankLoans/presentation/words'
 import { LOANS_HOME_CARD } from './home/presentation/loansHomeCard'
 import { loansHubFigures } from './home/presentation/loansHubFigures'
 import { words as informalLoanWords } from './informalLoans/presentation/words'
-import { BANK_LOAN_ROUTE, INFORMAL_LOAN_ROUTE, LOANS_OVERVIEW_ROUTE, LOANS_SETTINGS_ROUTE, LOANS_START_ROUTE, SCENARIOS_ROUTE } from './overview/presentation/loanLinks'
+import {
+  BANK_LOAN_EDIT_ROUTE,
+  BANK_LOAN_NEW_ROUTE,
+  BANK_LOAN_ROUTE,
+  INFORMAL_LOAN_EDIT_ROUTE,
+  INFORMAL_LOAN_NEW_ROUTE,
+  INFORMAL_LOAN_ROUTE,
+  LOANS_OVERVIEW_ROUTE,
+  LOANS_SETTINGS_ROUTE,
+  LOANS_START_ROUTE,
+  SCENARIOS_ROUTE,
+} from './overview/presentation/loanLinks'
 import { loansSetUp } from './overview/presentation/loansSetUp'
 import { words as overviewWords } from './overview/presentation/words'
 import { words as scenarioWords } from './scenarios/presentation/words'
@@ -61,12 +72,42 @@ export const loansApp: AppContribution = {
       component: () => import('./bankLoans/presentation/BankLoanScreen.vue'),
     },
     {
+      path: BANK_LOAN_NEW_ROUTE,
+      under: LOANS_OVERVIEW_ROUTE,
+      title: bankLoanWords.newBankLoan,
+      icon: 'i-lucide-landmark',
+      component: () => import('./bankLoans/presentation/BankLoanEditScreen.vue'),
+    },
+    {
+      path: BANK_LOAN_EDIT_ROUTE,
+      needsRecord: true,
+      under: LOANS_OVERVIEW_ROUTE,
+      title: bankLoanWords.editBankLoan,
+      icon: 'i-lucide-landmark',
+      component: () => import('./bankLoans/presentation/BankLoanEditScreen.vue'),
+    },
+    {
       path: INFORMAL_LOAN_ROUTE,
       needsRecord: true,
       under: LOANS_OVERVIEW_ROUTE,
       title: informalLoanWords.informalLoan,
       icon: 'i-lucide-handshake',
       component: () => import('./informalLoans/presentation/InformalLoanScreen.vue'),
+    },
+    {
+      path: INFORMAL_LOAN_NEW_ROUTE,
+      under: LOANS_OVERVIEW_ROUTE,
+      title: informalLoanWords.newInformalLoan,
+      icon: 'i-lucide-handshake',
+      component: () => import('./informalLoans/presentation/InformalLoanEditScreen.vue'),
+    },
+    {
+      path: INFORMAL_LOAN_EDIT_ROUTE,
+      needsRecord: true,
+      under: LOANS_OVERVIEW_ROUTE,
+      title: informalLoanWords.editInformalLoan,
+      icon: 'i-lucide-handshake',
+      component: () => import('./informalLoans/presentation/InformalLoanEditScreen.vue'),
     },
     SETTINGS,
     { path: LOANS_START_ROUTE, title: words.start, icon: 'i-lucide-door-open', component: () => import('./onboarding/presentation/StartScreen.vue'), bare: true },

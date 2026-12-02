@@ -1024,6 +1024,26 @@ export async function lookAtDialog(page, press, shoot, opener, shown, name, says
   await dialogGone(page, shown)
 }
 
+/**
+ * Opens an edit page with `opener`, checks the address holds `path`, waits for `shown` on it and for the focus in `focused` when given,
+ * shoots it under `name`, opens each of its menus and leaves it unchanged by its Cancel, `${testId}-cancel`, back to the page it came from.
+ */
+export async function lookAtEditPage(page, press, shoot, { opener, shown, path, testId, name, says = null, focused = null }) {
+  await pressSelector(page, press, opener)
+  await page.waitForSelector(shown, { visible: true, timeout: 10_000 }).catch(() => {
+    throw new Error(`${opener} opened no ${shown}`)
+  })
+  if (!page.url().includes(path)) throw new Error(`${opener} opened ${page.url()}, not ${path}`)
+  if (says !== null) await elementSays(page, shown, [says], `${shown} does not say "${says}"`)
+  if (focused !== null) await focusIsIn(page, focused, `${opener} did not open the page at ${focused}`)
+  await delay(400)
+  await shoot(name)
+  await openEachMenuIn(page, press, shown)
+  await page.keyboard.press('Escape')
+  await pressSelector(page, press, `[data-testid="${testId}-cancel"]`)
+  await dialogGone(page, shown)
+}
+
 /** Moves to another screen of the app without a reload. */
 export async function goTo(page, hash, title) {
   await page.evaluate((target) => {

@@ -9,6 +9,8 @@ import type { EnglishForms, Translation } from '../../../../shared/text/translat
 
 export const en = {
   asset: 'Asset',
+  newAsset: 'New asset',
+  editAsset: 'Edit asset',
   allAssets: 'All assets',
   addValuation: 'Add a valuation',
   edit: 'Edit',
@@ -73,7 +75,7 @@ export const en = {
   },
   assetDialog: {
     addTitle: 'Add an asset',
-    changeTitle: 'Change the asset',
+    editTitle: 'Edit an asset',
     description: "What it is, when you bought it and what you paid. A flat's region and a car's first registration let Kuna estimate what it is worth today.",
     name: 'Name',
     namePlaceholder: 'Flat in Zagreb',
@@ -141,6 +143,8 @@ export const en = {
 
 export const hr: Translation<typeof en> = {
   asset: 'Imovina',
+  newAsset: 'Nova imovina',
+  editAsset: 'Uređivanje imovine',
   allAssets: 'Sva imovina',
   addValuation: 'Dodaj procjenu',
   edit: 'Uredi',
@@ -212,7 +216,7 @@ export const hr: Translation<typeof en> = {
   },
   assetDialog: {
     addTitle: 'Dodaj imovinu',
-    changeTitle: 'Promijeni imovinu',
+    editTitle: 'Uredi imovinu',
     description: 'Što je, kad ste je kupili i koliko ste platili. Uz područje stana i prvu registraciju automobila Kuna procjenjuje koliko danas vrijede.',
     name: 'Naziv',
     namePlaceholder: 'Stan u Zagrebu',

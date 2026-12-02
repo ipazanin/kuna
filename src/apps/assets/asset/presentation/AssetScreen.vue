@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 
 import { useHouseIndex } from '../../houseIndex/presentation/useHouseIndex'
@@ -8,7 +8,7 @@ import { assetRows } from '../../rows/application/linkedRows'
 import { paidFromAccounts, yearlyNet } from '../../rows/domain/assetMoney'
 import { ASSET_RECORDS } from '../../workbook/domain/assetKinds'
 import { assetLoans } from '../../loans/application/assetLoans'
-import { assetNamed, ASSETS_OVERVIEW_ROUTE } from '../../overview/presentation/assetLinks'
+import { assetNamed, ASSETS_OVERVIEW_ROUTE, editAssetLink } from '../../overview/presentation/assetLinks'
 import { carriedByIndex } from '../../values/domain/assetValue'
 import { assetsOnDay } from '../../values/domain/assetsOnDay'
 import { valueCaption } from '../../values/presentation/valueCaption'
@@ -16,7 +16,6 @@ import { words as valueWords } from '../../values/presentation/words'
 import { useAssetsBooks } from '../../workbook/application/assetsStore'
 import type { AssetShare } from '../../workbook/domain/assetShare'
 import type { Valuation } from '../../workbook/domain/valuation'
-import AssetDialog from './AssetDialog.vue'
 import AssetMoneyCard from './AssetMoneyCard.vue'
 import AssetShareDialog from './AssetShareDialog.vue'
 import ValuationDialog from './ValuationDialog.vue'
@@ -43,6 +42,7 @@ import ScreenSkeleton from '../../../../shared/ui/ScreenSkeleton.vue'
 const { state } = useAssetsBooks()
 const index = useHouseIndex()
 const route = useRoute()
+const router = useRouter()
 const day = today()
 
 const entry = computed(() => (state.workbook === null ? null : assetNamed(state.workbook, route.query.asset)))
@@ -108,17 +108,17 @@ const valuationLines = computed((): ChangeLine[] =>
   })),
 )
 
-/** An asset you own with others at any time, which shows its Your part card. Until then the part is set in the asset dialog. */
+/** An asset you own with others at any time, which shows its Your part card. Until then the part is set on the asset's edit page. */
 const shared = computed(() => entry.value !== null && isShared(entry.value.asset.share, entry.value.shares))
 
-/** The line of the part the asset dialog sets, from the day it was bought. */
+/** The line of the part the asset's edit page sets, from the day it was bought. */
 const START = 'start'
 
 function partTitle(share: Percent): string {
   return isWhole(share) ? words.shares.all : percentText(share)
 }
 
-/** Your part from the day it was bought, which the asset dialog sets, then each dated change, oldest first. */
+/** Your part from the day it was bought, which the asset's edit page sets, then each dated change, oldest first. */
 const shareLines = computed((): ChangeLine[] => {
   if (entry.value === null) return []
   const { asset, shares } = entry.value
@@ -128,7 +128,6 @@ const shareLines = computed((): ChangeLine[] => {
   ]
 })
 
-const editing = ref(false)
 const valuationOpen = ref(false)
 const editingValuation = ref<Valuation | null>(null)
 
@@ -137,7 +136,7 @@ const editingShare = ref<AssetShare | null>(null)
 
 function openShare(key: string | null): void {
   if (key === START) {
-    editing.value = true
+    if (entry.value !== null) void router.push(editAssetLink(entry.value.asset, true))
     return
   }
   editingShare.value = entry.value?.shares.find((change) => change.id === key) ?? null
@@ -156,7 +155,7 @@ function openValuation(key: string | null): void {
     <template v-if="entry !== null && shown !== null">
       <PageHeader :title="entry.asset.name" :description="[valueWords.kinds[entry.asset.kind], entry.asset.note].filter((part) => part !== '').join('. ')">
         <template #actions>
-          <UButton :label="words.edit" icon="i-lucide-pencil" color="neutral" variant="outline" data-testid="asset-edit" @click="editing = true" />
+          <UButton :to="editAssetLink(entry.asset)" :label="words.edit" icon="i-lucide-pencil" color="neutral" variant="outline" data-testid="asset-edit" />
           <UButton :label="words.addValuation" icon="i-lucide-plus" data-testid="valuation-add" @click="openValuation(null)" />
         </template>
       </PageHeader>
@@ -223,7 +222,6 @@ function openValuation(key: string | null): void {
         />
       </DashboardGrid>
       <AssetMoneyCard v-if="years !== null" :years="years" :shared="shared" />
-      <AssetDialog v-model:open="editing" :entry="entry" />
       <AssetShareDialog v-model:open="shareOpen" :entry="entry" :editing="editingShare" :today="day" />
       <ValuationDialog v-model:open="valuationOpen" :entry="entry" :editing="editingValuation" :today="day" />
     </template>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, ref, useTemplateRef, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UFormField from '@nuxt/ui/components/FormField.vue'
 import UInput from '@nuxt/ui/components/Input.vue'
@@ -8,40 +8,48 @@ import URadioGroup from '@nuxt/ui/components/RadioGroup.vue'
 import USwitch from '@nuxt/ui/components/Switch.vue'
 
 import { INFORMAL_LOAN_WRITES, newInformalLoan, removeInformalLoan } from '../application/informalLoanWrites'
-import { informalLoanLink, LOANS_OVERVIEW_ROUTE } from '../../overview/presentation/loanLinks'
+import { INFORMAL_LOAN_EDIT_ROUTE, informalLoanLink, informalLoanNamed, LOANS_OVERVIEW_ROUTE } from '../../overview/presentation/loanLinks'
 import { useLoansBooks } from '../../workbook/application/loansStore'
 import { checkedExpectedPlan } from '../domain/expectedPlan'
 import type { InformalLoan } from '../../workbook/domain/informalLoan'
-import type { InformalLoanBook } from '../../workbook/domain/readLoanBook'
 import { civilDate, dayOfMonth, parseCivilDate } from '../../../../shared/calendar/civilDate'
 import { plainAmount } from '../../../../shared/money/money'
 import { typedAmount } from '../../../../shared/money/typedAmount'
 import { typedCount } from '../../../../shared/text/typedCount'
 import { useRecordWrites } from '../../../../shared/storage/presentation/useRecordWrites'
-import AppDialog from '../../../../shared/ui/AppDialog.vue'
 import DayField from '../../../../shared/ui/DayField.vue'
+import EditPage from '../../../../shared/ui/EditPage.vue'
 import FormGrid from '../../../../shared/ui/FormGrid.vue'
 import MoneyInput from '../../../../shared/ui/MoneyInput.vue'
+import { detailsStateOf, useHeldRecord } from '../../../../shared/ui/detailsPage'
 import { words as loansWords } from '../../words'
 import { words } from './words'
 import { useTried } from '../../../../shared/ui/useTried'
 
-/** Money owed between people, with no interest: who owes whom, from when, how much at the start, and what the borrower means to repay each month. */
-const open = defineModel<boolean>('open', { required: true })
-
-const props = defineProps<{
-  /** The loan to change, or null to add one. */
-  book: InformalLoanBook | null
-}>()
-
+/**
+ * Adds money owed between people, with no interest, or edits the loan `?loan=` names: who owes whom, from when, how much at the start,
+ * and what the borrower means to repay each month.
+ */
 const store = useLoansBooks()
+const { state } = store
 const writes = useRecordWrites(store)
-const router = useRouter()
+const route = useRoute()
+const page = useTemplateRef('page')
 
 const DIRECTIONS = [
   { label: words.loanDialog.youOweThem, value: 'you-owe' },
   { label: words.loanDialog.theyOweYou, value: 'owed-to-you' },
 ]
+
+const adding = computed(() => route.path !== INFORMAL_LOAN_EDIT_ROUTE)
+const deleting = ref(false)
+const { record: book } = useHeldRecord(
+  () => (adding.value || state.workbook === null ? null : informalLoanNamed(state.workbook, route.query.loan)),
+  () => deleting.value,
+)
+const pageState = computed(() => detailsStateOf(state, adding.value || book.value !== null))
+const back = computed(() => (adding.value || book.value === null ? { to: LOANS_OVERVIEW_ROUTE, label: words.allLoans } : { to: informalLoanLink(book.value.loan), label: book.value.loan.name }))
+const missing = { title: words.informalLoan, line: words.missing, icon: 'i-lucide-handshake' }
 
 const name = ref('')
 const counterparty = ref('')
@@ -53,23 +61,33 @@ const planned = ref(false)
 const planMonthly = ref('')
 const planFrom = ref('')
 const planDay = ref('')
-const { tried, markTried } = useTried(open)
+const { tried, markTried } = useTried()
 
-watch(open, (opened) => {
-  if (!opened) return
-  const loan = props.book?.loan ?? null
-  name.value = loan?.name ?? ''
-  counterparty.value = loan?.counterparty ?? ''
-  direction.value = loan?.direction ?? 'you-owe'
-  opening.value = loan === null ? '' : plainAmount(loan.openingBalance)
-  start.value = loan?.start ?? ''
-  note.value = loan?.note ?? ''
-  const expected = loan?.expected ?? null
-  planned.value = expected !== null
-  planMonthly.value = expected === null ? '' : plainAmount(expected.monthly)
-  planFrom.value = expected?.from ?? ''
-  planDay.value = expected === null ? '' : String(expected.day)
-})
+const typedFields = computed(() =>
+  JSON.stringify([name.value, counterparty.value, direction.value, opening.value, start.value, note.value, planned.value, planMonthly.value, planFrom.value, planDay.value]),
+)
+const startFields = ref('')
+
+watch(
+  () => book.value?.loan.id,
+  () => {
+    const loan = book.value?.loan ?? null
+    name.value = loan?.name ?? ''
+    counterparty.value = loan?.counterparty ?? ''
+    direction.value = loan?.direction ?? 'you-owe'
+    opening.value = loan === null ? '' : plainAmount(loan.openingBalance)
+    start.value = loan?.start ?? ''
+    note.value = loan?.note ?? ''
+    const expected = loan?.expected ?? null
+    planned.value = expected !== null
+    planMonthly.value = expected === null ? '' : plainAmount(expected.monthly)
+    planFrom.value = expected?.from ?? ''
+    planDay.value = expected === null ? '' : String(expected.day)
+    startFields.value = typedFields.value
+  },
+  { immediate: true },
+)
+const changed = computed(() => typedFields.value !== startFields.value)
 
 watch(planFrom, (from) => {
   const day = parseCivilDate(from)
@@ -109,32 +127,46 @@ async function save(): Promise<void> {
     note: note.value,
     expected: planned.value ? plan.value.expected : null,
   })
-  const book = props.book
-  if (book === null) {
-    if (await writes.write(words.loanDialog.added, (unit) => unit.of(INFORMAL_LOAN_WRITES).add(typed), { failedTitle: loansWords.form.notAdded })) {
-      open.value = false
-      await router.push(informalLoanLink(typed))
-    }
+  const editing = book.value
+  if (editing === null) {
+    if (await writes.write(words.loanDialog.added, (unit) => unit.of(INFORMAL_LOAN_WRITES).add(typed), { failedTitle: loansWords.form.notAdded })) page.value?.leaveTo(informalLoanLink(typed))
     return
   }
-  if (await writes.write(words.loanDialog.saved, (unit) => unit.of(INFORMAL_LOAN_WRITES).change(book.loan, { ...typed, id: book.loan.id }), { failedTitle: loansWords.form.notSaved }))
-    open.value = false
+  if (await writes.write(words.loanDialog.saved, (unit) => unit.of(INFORMAL_LOAN_WRITES).change(editing.loan, { ...typed, id: editing.loan.id }), { failedTitle: loansWords.form.notSaved }))
+    page.value?.leave(informalLoanLink(editing.loan))
 }
 
 async function remove(): Promise<void> {
-  const book = props.book
-  const records = store.state.records
-  if (book === null || records === null) return
-  if (await writes.write(words.loanDialog.deleted, (unit) => removeInformalLoan(unit, records, book.loan), { key: 'delete', failedTitle: loansWords.form.notDeleted })) {
-    open.value = false
-    await router.push(LOANS_OVERVIEW_ROUTE)
-  }
+  const shown = book.value
+  const records = state.records
+  if (shown === null || records === null) return
+  deleting.value = true
+  if (await writes.write(words.loanDialog.deleted, (unit) => removeInformalLoan(unit, records, shown.loan), { key: 'delete', failedTitle: loansWords.form.notDeleted }))
+    page.value?.leaveTo(LOANS_OVERVIEW_ROUTE)
+  else deleting.value = false
 }
 </script>
 
 <template>
-  <AppDialog v-model:open="open" changes :title="book === null ? words.loanDialog.addTitle : words.loanDialog.changeTitle" :description="words.loanDialog.description">
-    <FormGrid id="informal-loan" as="form" data-testid="informal-loan-form" @submit.prevent="save">
+  <EditPage
+    ref="page"
+    :back="back"
+    :state="pageState"
+    :title="adding ? words.loanDialog.addTitle : words.loanDialog.editTitle"
+    :description="adding ? words.loanDialog.description : (book?.loan.name ?? '')"
+    :missing="missing"
+    form-id="informal-loan"
+    :changed="changed && !deleting"
+    :save-label="adding ? words.loanDialog.add : words.loanDialog.save"
+    :save-icon="adding ? 'i-lucide-plus' : 'i-lucide-save'"
+    :loading="writes.saving('save')"
+    :disabled="writes.busy.value || writes.refused.value"
+    test-id="informal-loan"
+    class="max-w-measure"
+    data-testid="informal-loan-edit-page"
+    @save="save"
+  >
+    <FormGrid data-testid="informal-loan-form">
       <UFormField :label="words.loanDialog.name" :error="(tried && errors.name) || false">
         <UInput v-model="name" :placeholder="words.loanDialog.namePlaceholder" class="w-full" data-testid="informal-loan-name" />
       </UFormField>
@@ -166,7 +198,7 @@ async function remove(): Promise<void> {
     </FormGrid>
     <template #start>
       <UButton
-        v-if="book !== null"
+        v-if="!adding && book !== null"
         :label="words.loanDialog.delete"
         icon="i-lucide-trash-2"
         color="error"
@@ -177,17 +209,5 @@ async function remove(): Promise<void> {
         @click="remove"
       />
     </template>
-    <template #end>
-      <UButton :label="loansWords.form.cancel" color="neutral" variant="ghost" @click="open = false" />
-      <UButton
-        type="submit"
-        form="informal-loan"
-        :label="book === null ? words.loanDialog.add : words.loanDialog.save"
-        :icon="book === null ? 'i-lucide-plus' : 'i-lucide-save'"
-        :loading="writes.saving('save')"
-        :disabled="writes.busy.value || writes.refused.value"
-        data-testid="informal-loan-save"
-      />
-    </template>
-  </AppDialog>
+  </EditPage>
 </template>

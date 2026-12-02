@@ -9,7 +9,7 @@ export interface LoanChoice {
 }
 
 /**
- * The loans the asset dialog offers beside No loan: each bank loan Loans lists that no other asset names, since a
+ * The loans the asset's edit page offers beside No loan: each bank loan Loans lists that no other asset names, since a
  * loan goes on one asset. The loan the asset names stays offered, as not in Loans now while Loans does not list it, so
  * a save keeps it.
  */

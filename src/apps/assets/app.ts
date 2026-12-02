@@ -14,7 +14,7 @@ import { assetLoans } from './loans/application/assetLoans'
 import { publishedAssets } from './asset/application/publishedAssets'
 import { assetRows, assetRowsFrom, readAssetRowsThrough } from './rows/application/linkedRows'
 import { ASSET_ROUTE } from './overview/domain/assetRoute'
-import { ASSETS_OVERVIEW_ROUTE, ASSETS_SETTINGS_ROUTE, ASSETS_START_ROUTE } from './overview/presentation/assetLinks'
+import { ASSET_EDIT_ROUTE, ASSET_NEW_ROUTE, ASSETS_OVERVIEW_ROUTE, ASSETS_SETTINGS_ROUTE, ASSETS_START_ROUTE } from './overview/presentation/assetLinks'
 import { assetsSetUp } from './overview/presentation/assetsSetUp'
 import { words as overviewWords } from './overview/presentation/words'
 import { words as settingsWords } from './settings/presentation/words'
@@ -53,6 +53,15 @@ export const assetsApp: AppContribution = {
   screens: [
     OVERVIEW,
     { path: ASSET_ROUTE, needsRecord: true, under: ASSETS_OVERVIEW_ROUTE, title: assetWords.asset, icon: 'i-lucide-house', component: () => import('./asset/presentation/AssetScreen.vue') },
+    { path: ASSET_NEW_ROUTE, under: ASSETS_OVERVIEW_ROUTE, title: assetWords.newAsset, icon: 'i-lucide-house-plus', component: () => import('./asset/presentation/AssetEditScreen.vue') },
+    {
+      path: ASSET_EDIT_ROUTE,
+      needsRecord: true,
+      under: ASSETS_OVERVIEW_ROUTE,
+      title: assetWords.editAsset,
+      icon: 'i-lucide-house',
+      component: () => import('./asset/presentation/AssetEditScreen.vue'),
+    },
     SETTINGS,
     { path: ASSETS_START_ROUTE, title: words.start, icon: 'i-lucide-door-open', component: () => import('./onboarding/presentation/StartScreen.vue'), bare: true },
   ],

@@ -3,12 +3,10 @@ import AskChatButton from '../../../../shared/ai/presentation/AskChatButton.vue'
 import { askChat } from '../../../../shared/ai/presentation/chatDock'
 import { words as chatWords } from '../../../../shared/ai/presentation/words'
 import { words as assistantWords } from '../../assistant/words'
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import UButton from '@nuxt/ui/components/Button.vue'
 
-import BankLoanDialog from '../../bankLoans/presentation/BankLoanDialog.vue'
 import { words as bankWords } from '../../bankLoans/presentation/words'
-import InformalLoanDialog from '../../informalLoans/presentation/InformalLoanDialog.vue'
 import { DIRECTION_LOOKS } from '../../directions/presentation/loanDirection'
 import { useLoansBooks } from '../../workbook/application/loansStore'
 import { words as bookWords } from '../../workbook/application/words'
@@ -17,6 +15,7 @@ import { paymentKindOf } from './paymentWords'
 import BankLoanCard from './BankLoanCard.vue'
 import CompletedLoansCard from './CompletedLoansCard.vue'
 import InformalLoanCard from './InformalLoanCard.vue'
+import { newBankLoanLink, newInformalLoanLink } from './loanLinks'
 import LoansTogether from './LoansTogether.vue'
 import { directionCaption, freeOfAllDebtOn, loansOverview, nextPaymentCaption } from './loansOverview'
 import { words } from './words'
@@ -73,17 +72,14 @@ function interestCaption(subsidy: Money): string {
   const [payer] = payers
   return payers.size === 1 && payer !== undefined ? bankWords.tiles.interestCovered(bankWords.subsidyPays(payer), formatMoney(subsidy)) : words.tiles.subsidiesPay(formatMoney(subsidy))
 }
-
-const addingBank = ref(false)
-const addingInformal = ref(false)
 </script>
 
 <template>
   <section class="flex flex-col gap-6">
     <PageHeader :title="words.title" :description="words.description">
       <template v-if="loanCount > 0" #actions>
-        <UButton :label="words.addBankLoan" icon="i-lucide-landmark" color="neutral" variant="outline" data-testid="add-bank-loan" @click="addingBank = true" />
-        <UButton :label="words.addInformalLoan" icon="i-lucide-handshake" color="neutral" variant="outline" data-testid="add-informal-loan" @click="addingInformal = true" />
+        <UButton :to="newBankLoanLink()" :label="words.addBankLoan" icon="i-lucide-landmark" color="neutral" variant="outline" data-testid="add-bank-loan" />
+        <UButton :to="newInformalLoanLink()" :label="words.addInformalLoan" icon="i-lucide-handshake" color="neutral" variant="outline" data-testid="add-informal-loan" />
       </template>
     </PageHeader>
     <ScreenSkeleton v-if="loading" :heading="false" :cards="2" data-testid="loans-loading" />
@@ -95,8 +91,8 @@ const addingInformal = ref(false)
         <template #actions>
           <div class="flex flex-col items-center gap-4">
             <div class="flex flex-wrap justify-center gap-2">
-              <UButton :label="words.addBankLoan" icon="i-lucide-landmark" data-testid="add-bank-loan" @click="addingBank = true" />
-              <UButton :label="words.addInformalLoan" icon="i-lucide-handshake" color="neutral" variant="outline" data-testid="add-informal-loan" @click="addingInformal = true" />
+              <UButton :to="newBankLoanLink()" :label="words.addBankLoan" icon="i-lucide-landmark" data-testid="add-bank-loan" />
+              <UButton :to="newInformalLoanLink()" :label="words.addInformalLoan" icon="i-lucide-handshake" color="neutral" variant="outline" data-testid="add-informal-loan" />
               <AskChatButton :text="chatWords.ask.setUp" size="md" data-testid="set-up-chat" @ask="askChat(assistantWords.guides.setUp.title)" />
             </div>
             <span class="type-caption">{{ fileNote }}</span>
@@ -190,7 +186,5 @@ const addingInformal = ref(false)
         <CompletedLoansCard v-if="overview.completed.length > 0" :loans="overview.completed" />
       </template>
     </template>
-    <BankLoanDialog v-model:open="addingBank" :book="null" />
-    <InformalLoanDialog v-model:open="addingInformal" :book="null" />
   </section>
 </template>

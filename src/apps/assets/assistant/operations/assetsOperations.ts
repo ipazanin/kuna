@@ -163,7 +163,7 @@ function dayText(named: string | null, kept: CivilDate | null): string {
   return named === null ? (kept ?? '') : named === NONE ? '' : named
 }
 
-/** The bank loan a step names by the name Loans lists it under, through the asset dialog's own choices, or the loan it has for null. */
+/** The bank loan a step names by the name Loans lists it under, through the edit page's own choices, or the loan it has for null. */
 function loanOf(named: string | null, kept: string | null, loans: LoansOnScreen, taken: Pick<AssetBook, 'assets'>, editing: Asset | null): string | null {
   if (named === null) return kept
   const reason = loanReasonOf(loans)
@@ -175,7 +175,7 @@ function loanOf(named: string | null, kept: string | null, loans: LoansOnScreen,
   return free[0]!.value
 }
 
-/** The asset the fields give over what it had, through the asset dialog's own check, with its loan picked as the dialog picks it. */
+/** The asset the fields give over what it had, through the edit page's own check, with its loan picked as the page picks it. */
 function assetOf(field: Fields, before: Asset | null, loans: LoansOnScreen, taken: Pick<AssetBook, 'assets'>): Omit<Asset, 'id'> {
   const kind: AssetKind | undefined = choiceOf(ASSET_KINDS, field['kind'], 'kind') ?? before?.kind
   if (kind === undefined) throw new StepRefused(`kind is one of ${ASSET_KINDS.join(', ')}.`)
