@@ -17,6 +17,7 @@ import {
   fakeWorkbookDocument,
   fakeWorkbookDocumentBeforeItems,
   itemOfLedgerRow,
+  withDirector,
   withOlderInterestCategory,
   withPaymentsMatched,
   withoutRegistrationDay,
@@ -100,7 +101,8 @@ const LEFT_OUT: readonly (readonly [suffix: string, kind: string])[] = [
  * A variant that ends in `copied` adds a ledger row the AI copied that the sample camt statement's client payment looks like, one that ends
  * in `open-advance` adds a cost the owner paid that the sample refund to the owner pays back, with the rule that files that refund, one that ends
  * in `unplaced` leaves a client payment on no invoice, so it waits to be placed, one that ends in `matching` holds books on the items
- * tab from before Kuna placed client payments, which match them to the invoices on every read, and one that
+ * tab from before Kuna placed client payments, which match them to the invoices on every read, one that
+ * ends in `owner-pay-counted` keeps the director on the employees tab, so every owner pay scenario of the 2027 plan is counted and the plan's owner pay categories are disabled, and one that
  * ends in `category-move` adds plan rows a category's move joins or cannot change. One that ends in `donations` adds a donation above its cap and a
  * sponsorship to a listed club, each in a category of its class. The books keep every row's money on the items tab, but for a variant
  * that ends in `no-row-ids`, which holds books from before items and from before every ledger row had an id, and one that ends in
@@ -128,7 +130,9 @@ export async function seedFakeWorkbook(variant: string | null, staffOf: (variant
         ? withUnplacedPayment(seeded)
         : variant?.endsWith('matching')
           ? withPaymentsMatched(seeded)
-          : seeded
+          : variant?.endsWith('owner-pay-counted')
+            ? withDirector(seeded)
+            : seeded
   const missing = LEFT_OUT.find(([suffix]) => variant?.endsWith(suffix))?.[1] ?? null
   const planned = variant?.endsWith('category-move') ? { ...full, records: { ...full.records, 'hr-doo.plan-line': [...(full.records['hr-doo.plan-line'] ?? []), ...categoryMovePlanRecords()] } } : full
   const unlinked = variant?.endsWith('no-row-ids') ? withoutRowIds(planned) : variant?.endsWith('refused-splits') ? withRefusedSplits(planned) : planned

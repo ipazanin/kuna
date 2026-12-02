@@ -18,6 +18,7 @@ import {
   fakeWorkbookDocument,
   fakeWorkbookDocumentBeforeItems,
   fakeWorkbookRecords,
+  withDirector,
   withOlderInterestCategory,
   withPaymentsMatched,
 } from '../src/apps/company/workbook/infrastructure/fake/fakeWorkbook'
@@ -220,6 +221,15 @@ describe('fake workbook', () => {
     expect(forecast.plannedAssets.map((asset) => asset.name)).toEqual(['Replacement laptop, planned'])
     expect(forecast.plannedDividend?.month).toBe('2027-06')
     expect(planAgainstActual(forecastYear(inBrowser, 2026, asOf)).map((line) => line.key)).toContain('ai-services')
+  })
+
+  it('counts every owner pay scenario of the 2027 plan on the Drive books once they keep the director, which the plain Drive books do not', () => {
+    const counted = hrDooWorkbook(readDocument({ id: 'fake', source: 'drive', title: 'Fake workbook', syncedAt: SYNCED }, withDirector(fakeWorkbookDocument(SYNCED, 'drive'))).workbook)
+    const asOf = newestBookingOf(counted.transactions) as CivilDate
+
+    expect(counted.problems).toEqual([])
+    expect(forecastYear(counted, 2027, asOf).notModelled).toEqual([])
+    expect(forecastYear(workbook, 2027, newestBookingOf(workbook.transactions) as CivilDate).notModelled.map((entry) => entry.line.kind)).toContain('owner-pay-scenario')
   })
 
   it('has a director living in Zagreb on the employees tab of its browser variant, and leaves the Drive one without employees', () => {

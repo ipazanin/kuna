@@ -212,6 +212,8 @@ import {
   ownerNetUnregisteredFlow,
   planFlow,
   planFlowIn,
+  planOwnerPayCountedFlow,
+  planOwnerPayCountedFlowIn,
   planTabFlow,
   planTabFlowIn,
   salariesFlow,
@@ -1770,6 +1772,7 @@ async function checkWidth(session, width) {
       ['starting-scenarios', '#/company/year?year=2027&tab=pay', 'Year', startingScenariosFlow, mode === 'drive' ? '&fake=no-scenarios' : '&fake=browser-no-scenarios'],
       ['plan', '#/company/year?year=2027&tab=plan', 'Year', planFlow],
       ['plan-tab', '#/company/year?year=2027&tab=plan', 'Year', planTabFlow, mode === 'drive' ? '&fake=no-plan' : '&fake=browser-no-plan'],
+      ['plan-owner-pay-counted', '#/company/year?year=2027&tab=plan', 'Year', planOwnerPayCountedFlow, mode === 'drive' ? '&fake=owner-pay-counted' : '&fake=browser-owner-pay-counted'],
       ['split', '#/company/transactions?p=all&q=GADGET', 'Transactions', splitFlow],
       ['company-transactions-row-page', '#/company/transactions?p=2026-04-04..2026-04-04&q=Northwind', 'Transactions', transactionPageFlowIn('en')],
       ['company-analysis-counterparty-page', '#/company/analysis?p=l12', 'Analysis', counterpartyPageFlowIn('en')],
@@ -1864,6 +1867,13 @@ async function checkWidth(session, width) {
         mode === 'drive' ? '&fake=no-scenarios&lang=hr' : '&fake=browser-no-scenarios&lang=hr',
       ],
       ['plan-croatian', '#/company/year?year=2027&tab=plan', 'Godina', planFlowIn('hr'), `${query}&lang=hr`],
+      [
+        'plan-owner-pay-counted-croatian',
+        '#/company/year?year=2027&tab=plan',
+        'Godina',
+        planOwnerPayCountedFlowIn('hr'),
+        mode === 'drive' ? '&fake=owner-pay-counted&lang=hr' : '&fake=browser-owner-pay-counted&lang=hr',
+      ],
       ['plan-tab-croatian', '#/company/year?year=2027&tab=plan', 'Godina', planTabFlowIn('hr'), mode === 'drive' ? '&fake=no-plan&lang=hr' : '&fake=browser-no-plan&lang=hr'],
     ]) {
       await step(`${name}-${mode}`, async () => {

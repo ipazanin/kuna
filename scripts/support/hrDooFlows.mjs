@@ -654,6 +654,32 @@ export function planTabFlowIn(language) {
 
 export const planTabFlow = planTabFlowIn('en')
 
+/** Year, Plan for 2027 with every owner pay scenario counted: each owner pay category row is disabled and says the scenario sets it, and pressing one opens nothing. */
+export function planOwnerPayCountedFlowIn(language) {
+  const words = SCREEN_WORDS[language]
+  const setByScenario = words.forecast.plan.setByScenario
+  return async (page, { press, shoot: shootAs, inspect }) => {
+    const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
+    await page.waitForSelector('[data-testid="plan-editor"]')
+    const rows = await page.$$eval('[data-testid="plan-category"]', (buttons) =>
+      buttons.map((button) => ({ slug: button.getAttribute('data-category'), disabled: button.disabled, text: button.textContent?.replace(/\s+/g, ' ') ?? '' })),
+    )
+    const counted = rows.filter((row) => row.disabled)
+    if (counted.length === 0) throw new Error('no plan category is disabled while an owner pay scenario counts')
+    const unexplained = counted.filter((row) => !row.text.includes(setByScenario))
+    if (unexplained.length > 0) throw new Error(`a disabled plan category does not say "${setByScenario}": ${unexplained.map((row) => row.slug).join(', ')}`)
+    const enabledButSet = rows.filter((row) => !row.disabled && row.text.includes(setByScenario))
+    if (enabledButSet.length > 0) throw new Error(`a plan category that says "${setByScenario}" is not disabled: ${enabledButSet.map((row) => row.slug).join(', ')}`)
+    await inspect?.('owner pay categories set by the scenario')
+    await shoot('plan-owner-pay-counted')
+    await pressSelector(page, press, `[data-testid="plan-category"][data-category="${counted[0].slug}"]`)
+    await delay(400)
+    if (await page.$('[data-testid="category-plan-form"]')) throw new Error('a disabled owner pay category opened its plan dialog')
+  }
+}
+
+export const planOwnerPayCountedFlow = planOwnerPayCountedFlowIn('en')
+
 /**
  * Owner, Taken on 2026 in the workbook kept in this browser: "Monthly net, profit included" beside
  * Monthly net pay splits into pay and profit a month, its figure opens the build-up with each part,

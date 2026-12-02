@@ -581,6 +581,28 @@ export function withPaymentsMatched(document: WorkbookDocument): WorkbookDocumen
   return { ...document, records: { ...records, setting: (records.setting ?? []).filter((fields) => fields['key'] !== key), item: items } }
 }
 
+/** The director the browser variant keeps on the employees tab, who sets the income tax rates of the owner pay. */
+const FAKE_DIRECTOR: FakeFields = {
+  employee: 'alex',
+  name: 'Alex Čolić',
+  iban: PAYEES.owner.iban,
+  residence_city: 'Zagreb',
+  pension_pillar_2: true,
+  birth_year: 1990,
+  from: '2025-06-01',
+  director: true,
+}
+
+/**
+ * The books with the director on the employees tab unless it is there, so the owner pay scenarios of the 2027 plan are all counted
+ * and the plan's owner pay categories are set by them.
+ */
+export function withDirector(document: WorkbookDocument): WorkbookDocument {
+  const employees = document.records['hr-doo.employee'] ?? []
+  if (employees.some((fields) => fields.employee === FAKE_DIRECTOR.employee)) return document
+  return { ...document, records: { ...document.records, 'hr-doo.employee': [...employees, recordFields(FAKE_DIRECTOR)] } }
+}
+
 /** The books with bank interest in its starting category on the other income class, as books started before interest counted on financial income keep it. */
 export function withOlderInterestCategory(document: WorkbookDocument): WorkbookDocument {
   const renamed = (fields: DocumentRecord): DocumentRecord => (fields['category'] === 'bank-interest' ? { ...fields, category: 'interest-income' } : fields)
@@ -675,9 +697,7 @@ function fakeKinds(source: WorkbookSource, staff: FakeStaff | null, giving: bool
       : source === 'drive'
         ? {}
         : {
-            'hr-doo.employee': [
-              { employee: 'alex', name: 'Alex Čolić', iban: PAYEES.owner.iban, residence_city: 'Zagreb', pension_pillar_2: true, birth_year: 1990, from: '2025-06-01', director: true },
-            ],
+            'hr-doo.employee': [FAKE_DIRECTOR],
           }),
   }
 }
