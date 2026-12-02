@@ -22,6 +22,7 @@ import {
   savedCardEnded,
   savedChatAnswered,
   sendInChat,
+  sendLeavesPageWhereItWas,
   topBarStaysOverKeyboard,
 } from './chatFlows.mjs'
 import { delay, pressSelector } from './pressing.mjs'
@@ -97,7 +98,9 @@ export function chatPanelFlowIn(language) {
       await inspect?.('the empty chat')
       await shoot('chat-empty')
 
-      await send(language === 'en' ? 'How do I set up rules for my bank?' : 'Kako da postavim pravila za svoju banku?')
+      const rulesQuestion = language === 'en' ? 'How do I set up rules for my bank?' : 'Kako da postavim pravila za svoju banku?'
+      if (await wide()) await sendLeavesPageWhereItWas(page, press, rulesQuestion)
+      else await send(rulesQuestion)
       await page.waitForSelector(CHAT_CONSENT, { visible: true, timeout: 10_000 }).catch(() => {
         throw new Error('the send did not ask with the switch off')
       })

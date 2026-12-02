@@ -53,6 +53,25 @@ export async function sendInChat(page, press, text) {
 }
 
 /**
+ * Scrolls the page beside a docked chat down, sends a message and checks that the page never moved while the chat took it,
+ * since a message that scrolled its way into view would carry the page along.
+ */
+export async function sendLeavesPageWhereItWas(page, press, text) {
+  const scrolledTo = await page.evaluate(async () => {
+    window.scrollTo(0, 200)
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    window.pageMoves = []
+    window.addEventListener('scroll', () => window.pageMoves.push(window.scrollY))
+    return window.scrollY
+  })
+  if (scrolledTo < 1) throw new Error('the page beside the docked chat has no room to scroll, so a send cannot show whether it moves the page')
+  await sendInChat(page, press, text)
+  await delay(800)
+  const moves = await page.evaluate(() => window.pageMoves)
+  if (moves.length > 0) throw new Error(`sending a message moved the page beside the docked chat from ${scrolledTo} to ${moves.join(', ')}`)
+}
+
+/**
  * Moves the pointer off the page, where a press may have left it over Accept, waits until Accept's colour has settled,
  * and checks that every open card's Accept is neither disabled nor hovered, so a screenshot never catches it faded.
  */
