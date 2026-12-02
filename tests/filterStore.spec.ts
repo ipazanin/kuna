@@ -13,7 +13,18 @@ let unbind: () => void
 async function routerAt(location: string): Promise<Router> {
   const created = createRouter({
     history: createMemoryHistory(),
-    routes: ['/company', '/company/transactions', '/company/analysis', '/company/invoicing', '/company/owner', '/company/start', '/company/settings', '/settings'].map((path) => ({
+    routes: [
+      '/company',
+      '/company/transactions',
+      '/company/analysis',
+      '/company/invoicing',
+      '/company/owner',
+      '/company/start',
+      '/company/settings',
+      '/company/category',
+      '/company/label',
+      '/settings',
+    ].map((path) => ({
       path,
       component: SCREEN,
     })),
@@ -75,6 +86,18 @@ describe('filter store', () => {
     await router.push('/company/invoicing')
     await new Promise((resolve) => setTimeout(resolve, 0))
     expect(router.currentRoute.value.fullPath).toBe('/company/invoicing?acc=erste')
+  })
+
+  it('keeps the period out of the address of a category page and a label page, which count every month', async () => {
+    await useFilters().setFilters({ ...DEFAULT_FILTERS, accounts: ['erste'] })
+
+    await router.push('/company/category?category=travel')
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(router.currentRoute.value.fullPath).toBe('/company/category?category=travel')
+
+    await router.push('/company/label?label=trip')
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(router.currentRoute.value.fullPath).toBe('/company/label?label=trip')
   })
 
   it('opens a drill on its screen with the filters narrowed', async () => {
