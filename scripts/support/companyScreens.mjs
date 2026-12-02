@@ -1197,6 +1197,16 @@ export const companySourceScreens = [
     ready: '[data-testid="newer-file-notice"]',
     shows: ['Ovu je datoteku spremila novija verzija', 'Učitaj ponovno', 'Čeka vas'],
   },
+  { name: 'company-overview-failed', query: 'fake=failed', hash: '#/company', title: 'Overview', charts: 0, shows: ['The file on Drive could not be read', 'Try again'], cards: false },
+  {
+    name: 'company-overview-failed-croatian',
+    query: 'fake=failed&lang=hr',
+    hash: '#/company',
+    title: 'Pregled',
+    charts: 0,
+    shows: ['Datoteka na Driveu nije se mogla pročitati', 'Pokušaj ponovno'],
+    cards: false,
+  },
   { name: 'company-sorting', hash: '#/company/sorting', title: 'Sorting', charts: 0, shows: ['Categories to sort', 'Categories', 'Labels', 'Rules', 'Tax class'] },
   {
     name: 'company-sorting-croatian',

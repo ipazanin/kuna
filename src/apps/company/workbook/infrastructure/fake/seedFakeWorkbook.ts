@@ -6,7 +6,7 @@ import type { WorkbookDocument } from '../../../../../shared/storage/infrastruct
 import { ID_FIELD } from '../../../../../shared/storage/domain/recordCodec'
 import { COMPANY_APP } from '../../domain/companyApp'
 import { forgetKeptForEveryFile } from '../keptPerFile'
-import { createDriveDocument } from '../../../../../shared/storage/infrastructure/driveDocument'
+import { createDriveDocument, documentName } from '../../../../../shared/storage/infrastructure/driveDocument'
 import { failNextUpload, fakeBooksFolder, fakeDriveCopy, fakeDriveSession, raceTheNextSave, seedFakeBackups, slowUploads } from '../../../../../shared/storage/infrastructure/fake/fakeDriveSession'
 import { keepChosenCopy } from '../../../../../shared/storage/infrastructure/chosenCopy'
 import { saveWorkbookChoice } from '../../../../../shared/storage/infrastructure/workbookChoice'
@@ -91,7 +91,7 @@ const LEFT_OUT: readonly (readonly [suffix: string, kind: string])[] = [
  * Fills the browser from the synthetic workbook, as a successful sync would, and chooses it: a file
  * on the fake build's Drive, or with `?fake=browser` a workbook kept in this browser with changes nine
  * days past their last export, and `?fake=browser-beside-drive` that workbook with a file another
- * device made on the fake Drive too. `?fake=unregistered` is the file on Drive without the company's registration day, and a variant that ends in `older-interest` keeps bank interest on the other income class as older books do. `?fake=empty` keeps nothing, which is a first run. A variant that ends
+ * device made on the fake Drive too. `?fake=unregistered` is the file on Drive without the company's registration day, and a variant that ends in `older-interest` keeps bank interest on the other income class as older books do. `?fake=empty` keeps nothing, which is a first run, and `?fake=failed` chooses a file on the fake Drive and puts it in the bin, so the first read fails. A variant that ends
  * in `no-billing-plan`, `no-scenarios`, `no-plan` or `no-ledger` starts without those records. `?fake=newer-file`
  * is a file a newer app saved, and with `?fake=race` another device saves at the same moment as the
  * first save, with `?fake=slow-writes` every save takes a few seconds to land, and with `?fake=save-fails` the first of them then fails. Books on the fake Drive name the bank's mail, which the
@@ -153,6 +153,12 @@ export async function seedFakeWorkbook(variant: string | null, staffOf: (variant
     failNextUpload()
   }
   const text = encodeDocument(document)
+  if (variant === 'failed') {
+    const created = await createDriveDocument(fakeDriveSession(), await fakeBooksFolder(), COMPANY_APP, text)
+    saveWorkbookChoice(COMPANY_APP, { source: 'drive', id: created.fileId, name: documentName(COMPANY_APP) })
+    await fakeDriveSession().trash(created.fileId)
+    return
+  }
   if (variant === 'browser-beside-drive') {
     await onFakeDrive(text, savedAt, document)
   }
