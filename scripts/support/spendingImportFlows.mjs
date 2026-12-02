@@ -8,6 +8,8 @@ import { writeJpegWithPlace } from './importSampleFiles.mjs'
 import { linkedAccountEnding } from '../../src/apps/spending/bankSync/domain/bankAccountSetup.ts'
 import { UNKNOWN_IBAN } from '../../src/shared/bank-sync/infrastructure/fake/fakeBankSync.ts'
 import { delay, pressSelector } from './pressing.mjs'
+import { SAMPLE_DAY } from './pageClock.mjs'
+import { addDays } from '../../src/shared/calendar/civilDate.ts'
 import {
   SCREEN_WORDS,
   SPENDING_ENTRY_DIALOG,
@@ -25,6 +27,7 @@ import {
   elementSays,
   entryDialogDone,
   fill,
+  focusIsIn,
   openKunaSettings,
   pickedCountIs,
   pickLabel,
@@ -43,6 +46,7 @@ import {
   SPENDING_ROW,
   centreOn,
   dropSpendingFile,
+  openAccountEditPage,
   openReceiptDialog,
   openSpendingRow,
   reviewRowOf,
@@ -1497,5 +1501,63 @@ export function spendingImportGiveDaysFlowIn(language, paths) {
     await shootAt(page, shoot, '[data-testid="spending-dry-run"]', 'spending-import-given-days')
     await pressSelector(page, press, '[data-testid="spending-dry-run-keep-days"]')
     await page.waitForSelector('[data-testid="spending-dry-run-give-days"]', { visible: true, timeout: 5_000 })
+  }
+}
+
+/**
+ * On Revolut EUR's page in the statements set: its start day moved to five days ago, the export's older rows are left out of
+ * Import's dry run as before the account starts, with Start earlier beside them. It opens the account's edit page at its start
+ * day, whose Cancel returns to the same dry run. A start day a month back saved there returns to the dry run, read again with
+ * those rows new.
+ */
+export function spendingImportStartEarlierFlowIn(language, paths) {
+  const words = SCREEN_WORDS[language]
+  return async (page, { press, shoot: shootAs, inspect }) => {
+    const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
+    const summary = () => page.$eval('[data-testid="spending-dry-run-summary"]', (element) => element.textContent?.trim() ?? '')
+    const startEarlier = '[data-testid="spending-dry-run-start-earlier"]'
+    const editPageOpen = () => page.waitForSelector('[data-testid="spending-account-edit-page"] [data-testid="spending-account-name"]', { visible: true, timeout: 10_000 })
+    await openAccountEditPage(page, press)
+    await fill(page, 'spending-account-opened-on', addDays(SAMPLE_DAY, -5))
+    await pressSelector(page, press, '[data-testid="spending-account-save"]')
+    await toast(page, words.spendingAccounts.dialog.saved)
+    await dismissToasts(page)
+    await page.evaluate(() => (window.location.hash = '#/spending/transactions?tab=import'))
+    await dropSpendingFile(page, paths.revolut)
+    await page.waitForSelector(startEarlier, { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error('the rows before the account starts offer no way to start it earlier')
+    })
+    const before = await summary()
+    await delay(300)
+    await inspect?.('the dry run offering to start an account earlier')
+    await shootAt(page, shoot, '[data-testid="spending-dry-run-notes"]', 'spending-import-start-earlier')
+
+    await pressSelector(page, press, startEarlier)
+    await editPageOpen()
+    await focusIsIn(page, '[data-testid="spending-account-opened-on"]', 'Start earlier does not open the edit page at the start day')
+    await pressSelector(page, press, '[data-testid="spending-account-cancel"]')
+    await page.waitForSelector(startEarlier, { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error('Cancel on the edit page did not return to the dry run')
+    })
+    if ((await summary()) !== before) throw new Error(`the dry run said "${before}" before the edit page and "${await summary()}" after its Cancel`)
+
+    await pressSelector(page, press, startEarlier)
+    await editPageOpen()
+    await fill(page, 'spending-account-opened-on', addDays(SAMPLE_DAY, -30))
+    await pressSelector(page, press, '[data-testid="spending-account-save"]')
+    await toast(page, words.spendingAccounts.dialog.saved)
+    await page.waitForSelector('[data-testid="spending-dry-run-summary"]', { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error('Save on the edit page returned to an import with no dry run')
+    })
+    await page
+      .waitForFunction((selector) => document.querySelector(selector) === null, { timeout: 10_000 }, startEarlier)
+      .catch(() => {
+        throw new Error('the dry run still leaves rows out after the account starts earlier')
+      })
+    if ((await summary()) === before) throw new Error(`the dry run still says "${before}" after the account starts earlier`)
+    await dismissToasts(page)
+    await delay(300)
+    await inspect?.('the dry run read again once the account starts earlier')
+    await shootAt(page, shoot, '[data-testid="spending-dry-run"]', 'spending-import-start-earlier-saved', { block: 'start' })
   }
 }

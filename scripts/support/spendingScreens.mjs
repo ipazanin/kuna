@@ -23,6 +23,8 @@ import { SAMPLE_DAY, SAMPLE_INSTANT } from './pageClock.mjs'
 /** The sample Spending file's USD account, `?spending=sample`, which the made-up ECB rates turn into euros. */
 const SAMPLE_USD_ACCOUNT = 'fa4e3000-0000-4000-8000-000000001003'
 export const SAMPLE_OTP_ACCOUNT = 'fa4e3000-0000-4000-8000-000000001001'
+/** The fake Spending sets' Revolut EUR account, which the sample Revolut export's rows go to. */
+export const SAMPLE_REVOLUT_EUR_ACCOUNT = 'fa4e3000-0000-4000-8000-000000001002'
 
 /** A fake Spending set as its screens read it on the check's day, with the made-up ECB rates its foreign accounts need, or with the rates failed. */
 async function fakeSpending(set, ratesFailed = false) {

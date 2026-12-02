@@ -89,6 +89,7 @@ import {
   spendingImportMissingFlowIn,
   spendingImportMissingSavingsFlowIn,
   spendingImportRefusedFlowIn,
+  spendingImportStartEarlierFlowIn,
   spendingImportSyncedLookAlikeFlowIn,
   spendingPendingRowFlowIn,
   spendingReceiptFlowIn,
@@ -132,7 +133,7 @@ import { setUpChatFolderFlowIn, setUpChatHomeFlowIn, setUpChatNamesFlowIn } from
 import { appChatCardFlowIn } from './appsChatFlows.mjs'
 import { screenMenusFlow } from './menuFlows.mjs'
 import { spendingAnalysisFlowIn } from './analysisFlows.mjs'
-import { SAMPLE_OTP_ACCOUNT } from './spendingScreens.mjs'
+import { SAMPLE_OTP_ACCOUNT, SAMPLE_REVOLUT_EUR_ACCOUNT } from './spendingScreens.mjs'
 import { DESIGN_REVIEW_VIEWPORTS, EVERY_VIEWPORT, MENU_VIEWPORTS } from './visualCommon.mjs'
 import { SAMPLE_DAY } from './pageClock.mjs'
 
@@ -155,6 +156,15 @@ export function spendingVisualFlows({ SPENDING_IMPORT_SAMPLES, SPENDING_RECEIPT_
       modes: ['drive'],
       viewports: DESIGN_REVIEW_VIEWPORTS,
       queries: { drive: '&spending=statements&banksync=linked' },
+    },
+    {
+      name: 'spending-import-start-earlier',
+      hash: `#/spending/account?account=${SAMPLE_REVOLUT_EUR_ACCOUNT}`,
+      title: 'Revolut EUR',
+      run: spendingImportStartEarlierFlowIn('en', SPENDING_IMPORT_SAMPLES),
+      modes: ['drive'],
+      viewports: DESIGN_REVIEW_VIEWPORTS,
+      queries: { drive: '&spending=statements' },
     },
     {
       name: 'spending-account-handover-croatian',

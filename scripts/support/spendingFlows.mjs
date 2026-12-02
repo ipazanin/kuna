@@ -553,7 +553,7 @@ const SPENDING_ACCOUNT_EDIT_PAGE = '[data-testid="spending-account-edit-page"]'
 const PAYEE_EDIT_PAGE = '[data-testid="spending-payee-edit-page"]'
 
 /** Opens the account's edit page from its own page and waits for it to settle. */
-async function openAccountEditPage(page, press) {
+export async function openAccountEditPage(page, press) {
   await pressSelector(page, press, '[data-testid="spending-account-edit"]')
   await page.waitForSelector(`${SPENDING_ACCOUNT_EDIT_PAGE} [data-testid="spending-account-name"]`, { visible: true, timeout: 10_000 })
   if (!page.url().includes('#/spending/account/edit?account=')) throw new Error(`Edit on an account's page opened ${page.url()}, not its edit page`)

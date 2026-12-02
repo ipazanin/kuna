@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef, watch } from 'vue'
+import { computed, onUnmounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import UAlert from '@nuxt/ui/components/Alert.vue'
 import UButton from '@nuxt/ui/components/Button.vue'
@@ -17,6 +17,7 @@ import type { RowQuestion } from './rowParts'
 import MissingAccountsOffer from './MissingAccountsOffer.vue'
 import FileHoldings from './FileHoldings.vue'
 import RecipeMisfitActions from './RecipeMisfitActions.vue'
+import { useHeldImport } from './heldImport'
 import { leftOutLine } from './leftOutLines'
 import { addMissingAccounts, fileNoteLine, refusalLine } from './readingLines'
 import { words } from './words'
@@ -30,46 +31,26 @@ import { useSpendingBooks } from '../../workbook/application/spendingStore'
 import { today } from '../../../../shared/calendar/civilDate'
 import { dayRunInText } from '../../../../shared/calendar/dayLabel'
 import type { LeftOut } from '../domain/leftOut'
-import type { TableCells } from '../../../../shared/recipes/domain/tableRows'
 import { EURO } from '../../../../shared/money/currencyCode'
 import QuestionList from '../../../../shared/ui/QuestionList.vue'
 import { TWIN_CHOICES, twinWords } from '../../../../shared/ai/presentation/copiedRowsWords'
 import type { TwinChoice } from '../../../../shared/ai/presentation/copiedRowsWords'
-import type { TwinAnswer } from '../../../../shared/money/lookAlikeBookings'
 import { useRecordWrites } from '../../../../shared/storage/presentation/useRecordWrites'
 import { language } from '../../../../shared/text/language'
 import { plural } from '../../../../shared/text/translation'
 import AppCard from '../../../../shared/ui/AppCard.vue'
 import FileDrop from '../../../../shared/ui/FileDrop.vue'
-import { fileEndingsOf, tableFileCells } from '../../../../shared/recipes/infrastructure/recipeFile'
+import { fileEndingsOf } from '../../../../shared/recipes/infrastructure/recipeFile'
 
 /** A dropped file's dry run, worked out again as the file changes, so an Undo brings it back. Nothing is written until the button. */
 const store = useSpendingBooks()
 const writes = useRecordWrites(store)
 const router = useRouter()
 
-const picked = ref<File | null>(null)
-const loading = ref(false)
-const unreadable = ref<string | null>(null)
-// Shallow, so the cells stay plain data.
-const loaded = shallowRef<{ readonly name: string; readonly cells: TableCells } | null>(null)
-/** What the person said of the file's rows that look like rows the AI copied, by the row's key. */
-const twinAnswers = ref<Readonly<Record<string, TwinAnswer>>>({})
-
-watch(picked, async (file) => {
-  if (file === null) return
-  loading.value = true
-  unreadable.value = null
-  loaded.value = null
-  twinAnswers.value = {}
-  try {
-    loaded.value = { name: file.name, cells: await tableFileCells(file.name, await file.arrayBuffer()) }
-  } catch (failure) {
-    unreadable.value = words.import.unreadable(failure instanceof Error ? failure.message : String(failure))
-  } finally {
-    loading.value = false
-  }
-})
+const held = useHeldImport()
+const { picked, loading, unreadable, loaded, twinAnswers, giving } = held
+onUnmounted(held.leave)
+watch(() => JSON.stringify(store.state.choice), held.holdFor, { immediate: true })
 
 const reading = computed(() => {
   const book = store.state.workbook
@@ -83,8 +64,6 @@ const accounts = computed(() => store.state.workbook?.accounts ?? [])
 const missingTitle = computed(() => refusal.value ?? addMissingAccounts(missing.value, 'savings'))
 const statement = computed(() => (reading.value !== null && 'statement' in reading.value ? reading.value.statement : null))
 
-/** The accounts whose days the person gives to the statement file with this import, by id. */
-const giving = ref<ReadonlySet<string>>(new Set())
 watch(statement, () => {
   giving.value = new Set()
 })
@@ -195,7 +174,8 @@ const changes = computed(() => (dryRun.value === null ? 0 : dryRun.value.added.l
 async function confirm(): Promise<void> {
   const run = dryRun.value
   const records = store.state.records
-  if (run !== null && records !== null) await writes.write(words.import.imported, (unit) => importGivingDays(unit, records, given.value, run), { key: 'import', failedTitle: words.import.notImported })
+  if (run === null || records === null) return
+  if (await writes.write(words.import.imported, (unit) => importGivingDays(unit, records, given.value, run), { key: 'import', failedTitle: words.import.notImported })) held.imported()
 }
 </script>
 
@@ -203,7 +183,7 @@ async function confirm(): Promise<void> {
   <div class="flex flex-col gap-6">
     <AppCard :title="words.import.title" :subtitle="words.import.subtitle">
       <div class="flex flex-col gap-3 px-4 pt-3 pb-4 sm:px-5" data-testid="spending-import-file">
-        <FileDrop v-model="picked" :accept="fileEndingsOf('table')" :label="words.import.drop" :description="words.import.orChoose" />
+        <FileDrop :model-value="picked" :accept="fileEndingsOf('table')" :label="words.import.drop" :description="words.import.orChoose" @update:model-value="held.take" />
         <p v-if="loading" class="flex items-center gap-2 type-aside">
           <UIcon name="i-lucide-loader-circle" class="size-4 animate-spin" aria-hidden="true" />
           {{ words.import.reading }}
@@ -217,6 +197,16 @@ async function confirm(): Promise<void> {
           :cells="loaded.cells"
           :refusal="reading.refused"
           :said="refusal"
+        />
+        <UButton
+          v-if="loaded !== null || unreadable !== null"
+          class="self-start"
+          :label="words.import.clear"
+          icon="i-lucide-x"
+          color="neutral"
+          variant="ghost"
+          data-testid="spending-import-clear"
+          @click="held.clear()"
         />
       </div>
     </AppCard>

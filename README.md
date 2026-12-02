@@ -1860,6 +1860,13 @@ first and out of the address. A `?rule=` on the Rules tab marks one rule and scr
 
 Spending's Sorting at `#/spending/sorting` has the same three tabs: Categories, the groups and categories its entries go in, Labels and Rules, which file its statement rows. Each group of categories folds on its own from the chevron at the end of its heading, and this device remembers it as it remembers a card. Every group starts open, so a category is found by reading down the list or with the browser's search.
 
+Spending's records each open their own page, and are added and edited on pages beside it:
+
+- **Account**: Accounts at `#/spending/accounts` opens an account's page at `#/spending/account?account=`, whose Edit opens its edit page at `#/spending/account/edit?account=` with Delete, or Close once it has entries, and Add an account opens `#/spending/account/new`.
+- **Payee**: Payees at `#/spending/payees` opens a payee's page at `#/spending/payee?payee=`, whose Edit opens its edit page at `#/spending/payee/edit?payee=` with Clear details. A payee comes from the entries, so there is no page that adds one.
+- **Event**: Events at `#/spending/events` opens an event's page at `#/spending/event?event=`, whose Edit opens its edit page at `#/spending/event/edit?event=` with Delete, and Add an event opens `#/spending/event/new`.
+- **Label**: Sorting's Labels tab opens a label's page at `#/spending/label?label=`, whose Edit opens its edit page at `#/spending/label/edit?label=` with Delete, and Add a label opens `#/spending/label/new`.
+
 The colour on the Categories card is a swatch button that opens a pop-up, `ColourSwatchPicker` in
 `src/shared/ui/`: Bucket colour first, then the thirteen swatches, each a 44 px target named for a
 screen reader, which the arrow keys move through. Other colour below them opens Nuxt UI's colour
