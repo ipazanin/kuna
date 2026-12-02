@@ -2,12 +2,11 @@ import type { RecordId } from '../domain/recordId'
 import type { RecordKind } from '../domain/recordKind'
 import { readingLookup, storedOf } from '../domain/recordsRead'
 import type { Reading } from '../domain/recordsRead'
-import type { FreshRecords } from '../domain/writeRules'
-import { words } from './words'
+import type { DependentRefusal, FreshRecords } from '../domain/writeRules'
 
-function outcomeOf<P>(reading: Reading<{ readonly id: RecordId }, P>, id: RecordId, problemInWords: (problem: P) => string): { readonly kept: boolean; readonly reasons: readonly string[] } {
+function outcomeOf<P>(reading: Reading<{ readonly id: RecordId }, P>, id: RecordId): { readonly kept: boolean; readonly reasons: readonly P[] } {
   const { kept, problems } = readingLookup(reading)
-  return { kept: kept.has(id), reasons: (problems.get(id) ?? []).map((problem) => problemInWords(problem.reason)) }
+  return { kept: kept.has(id), reasons: (problems.get(id) ?? []).map((problem) => problem.reason) }
 }
 
 /**
@@ -19,19 +18,19 @@ export function dependentRefusalsOf<Part extends string, P>(
   readBook: (records: FreshRecords) => { readonly readings: Readonly<Record<Part, Reading<{ readonly id: RecordId }, P>>> },
   kinds: Readonly<Record<Part, RecordKind<unknown>>>,
   problemInWords: (problem: P) => string,
-): (parts: readonly Part[], fresh: FreshRecords, after: FreshRecords) => string[] {
+): (parts: readonly Part[], fresh: FreshRecords, after: FreshRecords) => DependentRefusal<P>[] {
   return (parts, fresh, after) => {
     const before = readBook(fresh)
     const later = readBook(after)
     return parts.flatMap((part) => {
       const kind = kinds[part]
-      return storedOf(after.of(kind)).flatMap((stored) => {
-        if (stored.id === null || !outcomeOf(before.readings[part], stored.id, problemInWords).kept) return []
-        const known = outcomeOf(before.readings[part], stored.id, problemInWords).reasons
-        const { kept, reasons } = outcomeOf(later.readings[part], stored.id, problemInWords)
-        if (!kept) return [words.refusals.leftOutThen(kind.noun, stored.label, reasons.join(', '))]
-        const introduced = reasons.filter((reason) => !known.includes(reason))
-        return introduced.length === 0 ? [] : [words.refusals.problemThen(kind.noun, stored.label, introduced.join(', '))]
+      return storedOf(after.of(kind)).flatMap((stored): DependentRefusal<P>[] => {
+        if (stored.id === null || !outcomeOf(before.readings[part], stored.id).kept) return []
+        const known = outcomeOf(before.readings[part], stored.id).reasons.map(problemInWords)
+        const { kept, reasons } = outcomeOf(later.readings[part], stored.id)
+        if (!kept) return [{ kind: 'dependent-left-out', noun: kind.noun, label: stored.label, reasons }]
+        const introduced = reasons.filter((reason) => !known.includes(problemInWords(reason)))
+        return introduced.length === 0 ? [] : [{ kind: 'dependent-problem', noun: kind.noun, label: stored.label, reasons: introduced }]
       })
     })
   }

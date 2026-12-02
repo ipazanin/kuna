@@ -14,8 +14,8 @@ import { slugOf, textOf } from '../../../../shared/storage/domain/storedFields'
 import type { StoredFields } from '../../../../shared/storage/domain/storedFields'
 import type { CompanyPeriod, Transaction } from '../../workbook/domain/workbook'
 import type { FreshRecords, KindChange, WriteRules } from '../../../../shared/storage/domain/writeRules'
-import { words } from './words'
 import type { CompanyBookProblem } from '../../workbook/domain/companyBookProblem'
+import type { CompanyWriteRefusal } from '../../workbook/domain/companyWriteRefusal'
 
 /** Where each account's rows come from on which days, by its name, as the reader reads the accounts tab over the ledger before the write. */
 function sourcesOfRecords(fresh: FreshRecords, ledger: readonly Transaction[]): ReadonlyMap<string, readonly CompanyPeriod[]> {
@@ -49,9 +49,9 @@ function inBookingOrder(added: readonly StoredFields[]): StoredFields[] {
   return blocks.flatMap((block) => [...block].reverse())
 }
 
-function addedRefusals(added: readonly StoredFields[], before: readonly Transaction[]): string[] {
+function addedRefusals(added: readonly StoredFields[], before: readonly Transaction[]): CompanyWriteRefusal[] {
   if (added.length === 0) return []
-  const refusals: string[] = []
+  const refusals: CompanyWriteRefusal[] = []
   const newest = newestByAccount(before)
   for (const account of new Set(added.map((fields) => slugOf(fields.account)))) {
     const rows = inBookingOrder(added.filter((fields) => slugOf(fields.account) === account))
@@ -63,11 +63,11 @@ function addedRefusals(added: readonly StoredFields[], before: readonly Transact
       const after = fields.balance?.money ?? null
       if (date === null || amount === null || after === null) continue
       if (latest !== undefined && date < latest.date) {
-        refusals.push(words.ledger.beforeNewest(account, date, latest.date))
+        refusals.push({ kind: 'ledger-before-newest', account, date, newest: latest.date })
         break
       }
       if (balance !== null && addMoney(balance, amount) !== after) {
-        refusals.push(words.ledger.opensElsewhere(account, subtractMoney(after, amount), balance))
+        refusals.push({ kind: 'ledger-opens-elsewhere', account, opening: subtractMoney(after, amount), balance })
         break
       }
       balance = after
@@ -76,14 +76,14 @@ function addedRefusals(added: readonly StoredFields[], before: readonly Transact
   return refusals
 }
 
-function removedRefusals(removedRows: ReadonlySet<RecordId | null>, before: readonly Transaction[]): string[] {
+function removedRefusals(removedRows: ReadonlySet<RecordId | null>, before: readonly Transaction[]): CompanyWriteRefusal[] {
   const removed = before.filter((row) => removedRows.has(row.id))
-  const refusals: string[] = []
+  const refusals: CompanyWriteRefusal[] = []
   for (const account of new Set(removed.map((row) => row.account))) {
     const oldest = Math.min(...removed.filter((row) => row.account === account).map((row) => row.sequence))
     const newer = before.find((row) => row.account === account && row.sequence > oldest && !removedRows.has(row.id))
     if (newer !== undefined) {
-      refusals.push(words.ledger.bookedAfter(account, newer.date, newer.balance))
+      refusals.push({ kind: 'ledger-booked-after', account, date: newer.date, balance: newer.balance })
     }
   }
   return refusals
@@ -93,7 +93,7 @@ function removedRefusals(removedRows: ReadonlySet<RecordId | null>, before: read
  * Each account an added row by hand would go on, a sheet's or a copied one, on a day its periods do not keep by hand, as
  * `takesRowOn` says. A camt row's origin the dry run checked, since only it knows whether the statement came from the mail or from the person.
  */
-function byHandRefusals(added: readonly StoredFields[], sources: ReadonlyMap<string, readonly CompanyPeriod[]>): string[] {
+function byHandRefusals(added: readonly StoredFields[], sources: ReadonlyMap<string, readonly CompanyPeriod[]>): CompanyWriteRefusal[] {
   const refused = new Set(
     added.flatMap((fields) => {
       const account = slugOf(fields.account)
@@ -103,29 +103,29 @@ function byHandRefusals(added: readonly StoredFields[], sources: ReadonlyMap<str
       return periods !== undefined && day !== null && byHand && !takesRowOn(periods, day, 'by-hand') ? [account] : []
     }),
   )
-  return [...refused].map((account) => words.ledger.statementsFill(account))
+  return [...refused].map((account) => ({ kind: 'ledger-statements-fill', account }))
 }
 
 /**
  * A verdict names a category the categories tab defines, unless it puts back what an earlier write replaced. Giving a row its id
  * files nothing, and neither does a row left without a category, as books with an items tab keep every row, since its items hold it.
  */
-function verdictRefusals(change: KindChange<LedgerEntry, CompanyBookProblem>, definedCategories: ReadonlySet<string>): string[] {
+function verdictRefusals(change: KindChange<LedgerEntry, CompanyBookProblem>, definedCategories: ReadonlySet<string>): CompanyWriteRefusal[] {
   if (change.undoing) return []
-  return change.edits.flatMap((edit) => {
+  return change.edits.flatMap((edit): CompanyWriteRefusal[] => {
     if (edit.before === null || edit.after === null || changesOnly(edit.before.fields, edit.after.fields, ID_FIELD)) return []
     const category = textOf(edit.after.fields.category)
-    return category === '' || definedCategories.has(category.toLowerCase()) ? [] : [words.ledger.notACategory(category)]
+    return category === '' || definedCategories.has(category.toLowerCase()) ? [] : [{ kind: 'ledger-not-a-category', category }]
   })
 }
 
 /** A row keeps the id it was given, unless the write puts back what an earlier write replaced. */
-function rowIdRefusals(change: KindChange<LedgerEntry, CompanyBookProblem>): string[] {
+function rowIdRefusals(change: KindChange<LedgerEntry, CompanyBookProblem>): CompanyWriteRefusal[] {
   if (change.undoing) return []
-  return change.edits.flatMap((edit) => {
+  return change.edits.flatMap((edit): CompanyWriteRefusal[] => {
     if (edit.before === null || edit.after === null) return []
     const given = textOf(edit.before.fields[ID_FIELD])
-    return given === '' || given === textOf(edit.after.fields[ID_FIELD]) ? [] : [words.ledger.keepsRowId(edit.before.label)]
+    return given === '' || given === textOf(edit.after.fields[ID_FIELD]) ? [] : [{ kind: 'ledger-keeps-row-id', row: edit.before.label }]
   })
 }
 
@@ -139,7 +139,7 @@ function rowIdRefusals(change: KindChange<LedgerEntry, CompanyBookProblem>): str
  * record of its account booked after it left in. A verdict names a defined category. A row without an id may be given one, and keeps it.
  * A row by hand goes on no account the bank's statements fill. Undo puts back what was there.
  */
-export const LEDGER_WRITES: WriteRules<LedgerEntry, CompanyBookProblem> = {
+export const LEDGER_WRITES: WriteRules<LedgerEntry, CompanyBookProblem, CompanyWriteRefusal> = {
   kind: LEDGER_RECORDS,
   reads: [CATEGORY_RECORDS, ACCOUNT_RECORDS, SETTING_RECORDS],
   changeable: ['category', 'flaggedBy', 'ownerShare', 'rowId'] satisfies (keyof LedgerEntry)[],

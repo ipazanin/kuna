@@ -152,7 +152,7 @@ function writeRefusals(after: Employee | null): readonly string[] {
     after: { records: written === null ? others : [...others, written], refused: current.refused },
     undoing: false,
   }
-  return EMPLOYEE_WRITES.refusals(change, fresh, fresh)
+  return EMPLOYEE_WRITES.refusals(change, fresh, fresh).map(bookWords.writeRefusal)
 }
 
 /** What the employees' reading would say of the record once written, leaving out what it says of the stored one today. */

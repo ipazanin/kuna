@@ -3,8 +3,9 @@ import { dayLabel } from '../../../../shared/calendar/dayLabel'
 import { language } from '../../../../shared/text/language'
 import type { Translation } from '../../../../shared/text/translation'
 import type { AssetBookProblem } from '../domain/assetBookProblem'
-import { bookFaultIn, en as storedEn, hr as storedHr } from '../../../../shared/storage/application/words'
+import { bookFaultIn, dependentRefusalIn, en as storedEn, hr as storedHr } from '../../../../shared/storage/application/words'
 import { isBookFault } from '../../../../shared/storage/domain/storedFields'
+import type { DependentRefusal } from '../../../../shared/storage/domain/writeRules'
 
 // Croatian addresses the reader as vi, written lowercase inside a sentence. A field keeps its name as the file stores it, such as first_registration.
 // English keeps the file's dates, and Croatian writes them its own way.
@@ -55,6 +56,7 @@ export const en = {
     shareChangesSameDay: (asset: string, from: CivilDate) => `another share change of "${asset}" is from ${from} too`,
   },
   bookProblem: (problem: AssetBookProblem): string => assetBookProblemIn(en.problems, problem),
+  writeRefusal: (refusal: DependentRefusal<AssetBookProblem>): string => dependentRefusalIn(storedEn.refusals, refusal, en.bookProblem),
 }
 
 export const hr: Translation<typeof en> = {
@@ -73,6 +75,7 @@ export const hr: Translation<typeof en> = {
     shareChangesSameDay: (asset, from) => `i druga promjena udjela „${asset}” vrijedi od ${dayLabel(from)}`,
   },
   bookProblem: (problem) => assetBookProblemIn(hr.problems, problem),
+  writeRefusal: (refusal) => dependentRefusalIn(storedHr.refusals, refusal, hr.bookProblem),
 }
 
 export const words = language === 'hr' ? hr : en

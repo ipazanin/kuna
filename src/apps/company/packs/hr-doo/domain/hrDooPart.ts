@@ -37,7 +37,6 @@ import {
   OWNER_ADVANCE_WRITES,
   PLAN_WRITES,
   SCENARIO_WRITES,
-  TRIP_CODECS,
   TRIP_COST_WRITES,
   TRIP_LEG_WRITES,
   TRIP_WRITES,
@@ -46,7 +45,8 @@ import {
 } from './hrDooWrites'
 import { tripRowProblems } from './trips/tripBankRows'
 import { problemOf } from '../../../../../shared/storage/domain/recordsRead'
-import type { TripFile } from './trips/tripReading'
+import { tripCodecs } from './trips/tripReading'
+import type { TripCodecs, TripFile } from './trips/tripReading'
 import { OWNER_ADVANCE_CODEC, advanceItemProblemsOf, readOwnerAdvances } from './ownerAdvancesReading'
 import type { RepaidBy } from './ownerAdvancesReading'
 import { PACK_ROLES, TAX_FREE_ROLES } from './packRoles'
@@ -90,6 +90,9 @@ export interface HrDooPart {
 export type HrDooWorkbook = Workbook & HrDooPart
 
 export const HR_DOO: PackKey<HrDooPart> = { name: 'hr-doo' }
+
+/** How the three trip kinds are stored, a travel order with no number labelled in the app's language. */
+export const TRIP_CODECS: TripCodecs = tripCodecs(words.tripReading)
 
 /** The workbook with the pack's part. Throws for a workbook read without the pack installed, which no pack screen is shown for. */
 export function hrDooWorkbook(workbook: Workbook): HrDooWorkbook {

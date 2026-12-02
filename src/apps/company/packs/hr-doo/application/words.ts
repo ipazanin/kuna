@@ -7,9 +7,16 @@ import type { Language } from '../../../../../shared/text/language'
 import type { Translation } from '../../../../../shared/text/translation'
 import { en as settingsEn, hr as settingsHr } from '../../../settings/domain/words'
 import { croatianBucket } from '../../../workbook/domain/bucketNames'
+import { counted } from '../../../workbook/domain/slug'
+import type { SlugRefusal } from '../../../workbook/domain/slug'
+import { en as bookEn, hr as bookHr } from '../../../workbook/domain/words'
+import { ITEM_RECORDS } from '../../../workbook/domain/coreKinds'
+import { keyOfRecordId } from '../../../../../shared/storage/domain/recordId'
 import type { AdvanceItemProblem } from '../domain/advanceRepayments'
-import { advanceItemIn, tripRowProblemIn } from '../domain/hrDooWrites'
 import type { HrDooProblem, YearEndTieParts } from '../domain/hrDooProblem'
+import type { HrDooWriteRefusal } from '../domain/hrDooWriteRefusal'
+import { scenarioName } from '../domain/scenarios/startingScenarios'
+import { TRIP_ITEM_FIELDS, TRIP_ROW_FIELDS } from '../domain/trips/tripBankRows'
 import type { TripRowProblem } from '../domain/trips/tripBankRows'
 import type { TripFault } from '../domain/trips/tripReading'
 import type { TripProblem } from '../domain/trips/tripRules'
@@ -96,6 +103,61 @@ function tripProblemIn(said: ProblemWords, problem: TripProblem): string {
       return said.settledWithoutReport
     case 'no-trip':
       return said.noTrip
+  }
+}
+
+/** Why one item an advance names does not count as what paid it back, in the reading words given. */
+function advanceItemIn(said: typeof domainEn.reading, problem: AdvanceItemProblem): string {
+  switch (problem.kind) {
+    case 'not-a-payment':
+      return said.advanceItemNotAPayment(keyOfRecordId(ITEM_RECORDS, problem.item))
+    case 'named-before':
+      return said.advanceItemNamedBefore(keyOfRecordId(ITEM_RECORDS, problem.item))
+    case 'more-than-paid':
+      return said.advanceRepaidMore(plainAmount(problem.repaid))
+  }
+}
+
+/** What a problem with a trip's link to a bank row says, in the trip reading words given. */
+function tripRowProblemIn(said: typeof domainEn.tripReading, problem: TripRowProblem): string {
+  switch (problem.kind) {
+    case 'row-gone':
+      return said.rowGone(problem.byItems ? TRIP_ITEM_FIELDS[problem.link] : TRIP_ROW_FIELDS[problem.link], problem.named)
+    case 'no-advance':
+      return said.noAdvanceToLink
+    case 'linked-twice':
+      return said.rowLinkedTwice(TRIP_ROW_FIELDS[problem.link], problem.number)
+  }
+}
+
+/** A name refusal with each use counted as the phrase given says it, such as "3 assets". */
+function namedUses(refusal: SlugRefusal<number>, phrase: Parameters<typeof counted>[0]): SlugRefusal {
+  return refusal.kind === 'in-use' ? { ...refusal, uses: refusal.uses.map(counted(phrase)) } : refusal
+}
+
+/** Why a write to the pack's records is refused, in one language's words. */
+function hrDooRefusalIn(said: typeof domainEn, book: typeof bookEn, refusal: HrDooWriteRefusal): string {
+  switch (refusal.kind) {
+    case 'advance-item':
+      return `${refusal.advance}: ${advanceItemIn(said.reading, refusal.problem)}`
+    case 'grant-name':
+      return book.slugRefusal(namedUses(refusal.refusal, said.uses.assets))
+    case 'employee-name':
+      return book.slugRefusal(namedUses(refusal.refusal, said.uses.trips))
+    case 'scenario-name':
+      return book.slugRefusal(namedUses(refusal.refusal, said.uses.planTabRows))
+    case 'already-a-scenario':
+      return said.writes.alreadyAScenario(refusal.scenario)
+    case 'scenario-stopped':
+      return said.writes.scenarioStopped(scenarioName(refusal.scenario), refusal.reason)
+    case 'plan-guard':
+      return refusal.reason
+    case 'plan-tab':
+      return said.writes.planTab(refusal.reason)
+    case 'trip-still-named':
+      return said.writes.tripStillNamed(refusal.trip, refusal.count)
+    case 'trip-row':
+      return `${refusal.trip}: ${tripRowProblemIn(said.tripReading, refusal.problem)}`
   }
 }
 
@@ -370,6 +432,7 @@ export const en = {
     },
   },
   bookProblem: (problem: HrDooProblem): string => hrDooProblemIn(en.problems, problem),
+  writeRefusal: (refusal: HrDooWriteRefusal): string => hrDooRefusalIn(domainEn, bookEn, refusal),
 }
 
 export const hr: Translation<typeof en> = {
@@ -488,9 +551,15 @@ export const hr: Translation<typeof en> = {
     },
   },
   bookProblem: (problem) => hrDooProblemIn(hr.problems, problem),
+  writeRefusal: (refusal) => hrDooRefusalIn(domainHr, bookHr, refusal),
 }
 
 /** A problem of the pack's own as Company's problems carry it, in the language given. */
 export function hrDooProblemInWords(problem: HrDooProblem, saidIn: Language): string {
   return (saidIn === 'hr' ? hr : en).bookProblem(problem)
+}
+
+/** A refusal of the pack's own as Company's refusals carry it, in the language given. */
+export function hrDooRefusalInWords(refusal: HrDooWriteRefusal, saidIn: Language): string {
+  return (saidIn === 'hr' ? hr : en).writeRefusal(refusal)
 }

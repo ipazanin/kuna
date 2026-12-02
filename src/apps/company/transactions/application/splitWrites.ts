@@ -25,6 +25,7 @@ import type { ItemDraft } from './itemWrites'
 import type { FreshRecords, WriteRules } from '../../../../shared/storage/domain/writeRules'
 import { words } from '../../workbook/domain/words'
 import type { CompanyBookProblem } from '../../workbook/domain/companyBookProblem'
+import type { CompanyWriteRefusal } from '../../workbook/domain/companyWriteRefusal'
 
 /** A part as the editor gives it, with the row's sign. */
 export interface SplitPartDraft {
@@ -147,7 +148,7 @@ function ledgerOfRecords(fresh: FreshRecords): { readonly transactions: readonly
  * split the guards refuse is never written. A split of a row the pack keeps whole, such as one an
  * asset claims as its whole payment, is refused too, unless the write only gives its parts the row's id.
  */
-export const SPLIT_WRITES: WriteRules<SplitTabRow, CompanyBookProblem> = {
+export const SPLIT_WRITES: WriteRules<SplitTabRow, CompanyBookProblem, CompanyWriteRefusal> = {
   kind: SPLIT_PART_RECORDS,
   get reads() {
     return [LEDGER_RECORDS, CATEGORY_RECORDS, ...(installedPack().workbook?.keptWholeReads ?? [])]
@@ -170,15 +171,15 @@ export const SPLIT_WRITES: WriteRules<SplitTabRow, CompanyBookProblem> = {
       const key = edit.after === null ? null : storedSplitKey(edit.after.fields)
       return key === null ? [] : rowsOfSplitKey(transactions, key)
     })
-    return transactions.flatMap((row) => {
+    return transactions.flatMap((row): CompanyWriteRefusal[] => {
       const why = keptWhole.get(row.id)
-      return why !== undefined && written.includes(row) ? [words.splits.refusedKeptWhole(row.account, row.date, row.amount, why)] : []
+      return why !== undefined && written.includes(row) ? [{ kind: 'row-kept-whole', row: { account: row.account, date: row.date, amount: row.amount }, why }] : []
     })
   },
 }
 
 /** The split parts' rules for the parts of a split the guards refused, which keep no Undo. */
-export const REFUSED_SPLIT_WRITES: WriteRules<SplitTabRow, CompanyBookProblem> = {
+export const REFUSED_SPLIT_WRITES: WriteRules<SplitTabRow, CompanyBookProblem, CompanyWriteRefusal> = {
   kind: SPLIT_PART_RECORDS,
   get reads() {
     return SPLIT_WRITES.reads

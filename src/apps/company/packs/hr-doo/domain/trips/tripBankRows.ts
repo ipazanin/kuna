@@ -22,6 +22,12 @@ export const TRIP_ROW_LINKS = ['advance', 'payout'] as const
 
 export type TripRowLink = (typeof TRIP_ROW_LINKS)[number]
 
+/** The field of a travel order that names each link's bank row. */
+export const TRIP_ROW_FIELDS: Readonly<Record<TripRowLink, string>> = { advance: 'advance_row', payout: 'payout_row' }
+
+/** The field of a travel order that names each link's items. */
+export const TRIP_ITEM_FIELDS: Readonly<Record<TripRowLink, string>> = { advance: 'advance_items', payout: 'payout_items' }
+
 /** The bank rows a trip's links are read against: the ledger, as read or as booked, and its rows of several items. */
 export type TripBooks = Pick<Workbook, 'transactions' | 'splits'>
 

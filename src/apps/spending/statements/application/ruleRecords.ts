@@ -5,9 +5,10 @@ import { DROPPED_ROW_RECORDS, HELD_ROW_RECORDS, RULE_RECORDS } from '../../workb
 import type { SpendingRule } from '../../workbook/domain/spendingRule'
 import type { WriteRules } from '../../../../shared/storage/domain/writeRules'
 import type { SpendingBookProblem } from '../../workbook/domain/spendingBookProblem'
+import type { SpendingWriteRefusal } from '../../workbook/domain/spendingWriteRefusal'
 
 /** A rule names a category that counts. */
-export const RULE_WRITES: WriteRules<SpendingRule, SpendingBookProblem> = {
+export const RULE_WRITES: WriteRules<SpendingRule, SpendingBookProblem, SpendingWriteRefusal> = {
   kind: RULE_RECORDS,
   reads: SPENDING_KINDS,
   undoable: true,
@@ -16,7 +17,7 @@ export const RULE_WRITES: WriteRules<SpendingRule, SpendingBookProblem> = {
 }
 
 /** A bank row on hold reads as `readHeld` says. */
-export const HELD_ROW_WRITES: WriteRules<HeldBankRow, SpendingBookProblem> = {
+export const HELD_ROW_WRITES: WriteRules<HeldBankRow, SpendingBookProblem, SpendingWriteRefusal> = {
   kind: HELD_ROW_RECORDS,
   reads: SPENDING_KINDS,
   undoable: true,
@@ -25,7 +26,7 @@ export const HELD_ROW_WRITES: WriteRules<HeldBankRow, SpendingBookProblem> = {
 }
 
 /** A payment the bank dropped names an account that counts. */
-export const DROPPED_ROW_WRITES: WriteRules<DroppedRow, SpendingBookProblem> = {
+export const DROPPED_ROW_WRITES: WriteRules<DroppedRow, SpendingBookProblem, SpendingWriteRefusal> = {
   kind: DROPPED_ROW_RECORDS,
   reads: SPENDING_KINDS,
   undoable: true,

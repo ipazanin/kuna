@@ -27,8 +27,9 @@ import { readLedger } from '../../workbook/domain/ledgerReading'
 import { installedPack } from '../../packs/packContribution'
 import type { RecordsOfKind, WorkbookRecords } from '../../workbook/domain/readWorkbook'
 import type { UnitOfWork } from '../../../../shared/storage/application/repository'
-import { words } from './words'
+import { periodsRefusalIn, words } from './words'
 import type { CompanyBookProblem } from '../../workbook/domain/companyBookProblem'
+import type { CompanyWriteRefusal } from '../../workbook/domain/companyWriteRefusal'
 
 /** What names each account outside its tab, which is the ledger's rows. */
 export function accountUses(records: RecordsOfKind): SlugUses {
@@ -41,8 +42,7 @@ function accountOfFields(fields: StoredFields): { readonly slug: string; readonl
 
 /** The sentence of a refused change of periods, for the account dialog, the chat and the write alike. */
 export function periodsRefusalText(refusal: PeriodsChangeRefusal, undoing: boolean): string {
-  if (refusal.kind === 'filed') return words.sources.filed(refusal.firstOpen)
-  return undoing ? words.sources.undoAfterHandover : words.sources.rowsOfAnotherSource(refusal.count)
+  return periodsRefusalIn(words, refusal, undoing)
 }
 
 /** The accounts as the records read them, each with the periods it says or derives. */
@@ -56,7 +56,7 @@ function accountsOfRecords(fresh: FreshRecords, ledger: readonly Transaction[]):
  * some other way is refused. Each row's origin is read by the periods it came in under: one already in by the old periods, one
  * the write puts back by the new. So an Undo after the new source brought a row on the handed days is refused.
  */
-function periodsRefusals(change: KindChange<AccountRecord, CompanyBookProblem>, fresh: FreshRecords, after: FreshRecords): string[] {
+function periodsRefusals(change: KindChange<AccountRecord, CompanyBookProblem>, fresh: FreshRecords, after: FreshRecords): CompanyWriteRefusal[] {
   const categories = definedCategories(fresh.of(CATEGORY_RECORDS))
   const ledgerBefore = readLedger(fresh.of(LEDGER_RECORDS), categories).facts
   const ledgerAfter = readLedger(after.of(LEDGER_RECORDS), categories).facts
@@ -70,7 +70,7 @@ function periodsRefusals(change: KindChange<AccountRecord, CompanyBookProblem>, 
     const sources = account.sources
     const rows = ledgerAfter.filter((row) => row.account === account.slug).map((row) => ({ date: row.date, origin: ledgerRowOrigin(row, there.has(row.id) ? was.sources : sources) }))
     const refusal = periodsChangeRefusal(was.sources, sources, rows, firstOpen)
-    return refusal === null ? [] : [`${account.slug}: ${periodsRefusalText(refusal, change.undoing)}`]
+    return refusal === null ? [] : [{ kind: 'account-periods', account: account.slug, refusal, undoing: change.undoing }]
   })
 }
 
@@ -101,7 +101,7 @@ export function writeAccount(
  * An account keeps to the slug format, keeps its name and IBAN while ledger rows name it, and its IBAN is valid, its own and no
  * client's. Periods that give days to another source reach no filed day and leave no row there the new source would not take.
  */
-export const ACCOUNT_WRITES: WriteRules<AccountRecord, CompanyBookProblem> = {
+export const ACCOUNT_WRITES: WriteRules<AccountRecord, CompanyBookProblem, CompanyWriteRefusal> = {
   kind: ACCOUNT_RECORDS,
   reads: [LEDGER_RECORDS, CLIENT_RECORDS, CATEGORY_RECORDS, SETTING_RECORDS],
   undoable: true,
@@ -114,7 +114,7 @@ export const ACCOUNT_WRITES: WriteRules<AccountRecord, CompanyBookProblem> = {
         named: accountUses((kind) => fresh.of(kind)),
         clientIbans: new Map(readClients(fresh.of(CLIENT_RECORDS)).facts.flatMap((client) => client.ibans.map((iban) => [iban, client.slug] as const))),
       },
-    ).map(words.accountRefusal),
+    ).map((refusal): CompanyWriteRefusal => ({ kind: 'account', refusal })),
     ...periodsRefusals(change, fresh, after),
   ],
 }

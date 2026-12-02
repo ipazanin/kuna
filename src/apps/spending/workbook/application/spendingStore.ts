@@ -8,7 +8,7 @@ import { SPENDING_DOCUMENT } from '../infrastructure/spendingDocument'
 import { words } from '../../words'
 import { words as bookWords } from './words'
 
-const spendingStore = pageWorkbookStore(SPENDING_APP, SPENDING_DOCUMENT, words.pickFile, bookWords.bookProblem)
+const spendingStore = pageWorkbookStore(SPENDING_APP, SPENDING_DOCUMENT, words.pickFile, bookWords.bookProblem, bookWords.writeRefusal)
 
 /** The one store the Spending screens share, over the Spending file on Drive or in this browser. */
 export function useSpendingBooks(): WorkbookStore<SpendingBooks, DocumentCopy, WorkbookDocument> {

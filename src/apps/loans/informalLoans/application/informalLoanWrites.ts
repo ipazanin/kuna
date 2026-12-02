@@ -6,12 +6,12 @@ import type { Movement } from '../../workbook/domain/movement'
 import type { LoansRecords } from '../../workbook/domain/readLoanBook'
 import type { UnitOfWork } from '../../../../shared/storage/application/repository'
 import { newRecordId, recordIdOf } from '../../../../shared/storage/domain/recordId'
-import type { WriteRules } from '../../../../shared/storage/domain/writeRules'
+import type { DependentRefusal, WriteRules } from '../../../../shared/storage/domain/writeRules'
 
 const INFORMAL_LOAN_KINDS = [INFORMAL_LOAN_RECORDS, MOVEMENT_RECORDS]
 
 /** An informal loan keeps the movements that name it. */
-export const INFORMAL_LOAN_WRITES: WriteRules<InformalLoan, LoanBookProblem> = {
+export const INFORMAL_LOAN_WRITES: WriteRules<InformalLoan, LoanBookProblem, DependentRefusal<LoanBookProblem>> = {
   kind: INFORMAL_LOAN_RECORDS,
   reads: INFORMAL_LOAN_KINDS,
   undoable: true,

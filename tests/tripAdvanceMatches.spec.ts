@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import { OWNER_ADVANCE_RECORDS } from '../src/apps/company/packs/hr-doo/domain/hrDooKinds'
-import { TRIP_CODECS, tripsOf } from '../src/apps/company/packs/hr-doo/domain/hrDooWrites'
+import { tripsOf } from '../src/apps/company/packs/hr-doo/domain/hrDooWrites'
+import { TRIP_CODECS } from '../src/apps/company/packs/hr-doo/domain/hrDooPart'
 import { tripCostsPaidAsAdvances } from '../src/apps/company/packs/hr-doo/domain/trips/tripAdvanceMatches'
 import type { TripFile } from '../src/apps/company/packs/hr-doo/domain/trips/tripReading'
 import { tripWarnings } from '../src/apps/company/packs/hr-doo/domain/trips/tripWarnings'

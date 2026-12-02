@@ -181,7 +181,7 @@ async function storedCopy(id: string): Promise<DocumentCopy | null> {
 }
 
 function storeOf(ports: WorkbookStorePorts<CompanyBooks, DocumentCopy, WorkbookDocument>): WorkbookStore<CompanyBooks, DocumentCopy, WorkbookDocument> {
-  return createWorkbookStore(ports, companyBookWords.bookProblem)
+  return createWorkbookStore(ports, companyBookWords.bookProblem, companyBookWords.writeRefusal)
 }
 
 afterEach(async () => {

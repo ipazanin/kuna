@@ -1,7 +1,8 @@
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import { dayLabel } from '../../../../shared/calendar/dayLabel'
-import { bookFaultIn, en as storedEn, hr as storedHr } from '../../../../shared/storage/application/words'
+import { bookFaultIn, dependentRefusalIn, en as storedEn, hr as storedHr } from '../../../../shared/storage/application/words'
 import { isBookFault } from '../../../../shared/storage/domain/storedFields'
+import type { DependentRefusal } from '../../../../shared/storage/domain/writeRules'
 import { language } from '../../../../shared/text/language'
 import type { Translation } from '../../../../shared/text/translation'
 import type { LoanBookProblem } from '../domain/loanBookProblem'
@@ -107,6 +108,7 @@ export const en = {
     secondMove: (scenario: string) => `another change of "${scenario}" is a move too, and a scenario moves once`,
   },
   bookProblem: (problem: LoanBookProblem): string => loanBookProblemIn(en.problems, problem),
+  writeRefusal: (refusal: DependentRefusal<LoanBookProblem>): string => dependentRefusalIn(storedEn.refusals, refusal, en.bookProblem),
 }
 
 export const hr: Translation<typeof en> = {
@@ -142,6 +144,7 @@ export const hr: Translation<typeof en> = {
     secondMove: (scenario) => `i druga promjena scenarija „${scenario}” je prelazak u drugu banku, a scenarij ima najviše jedan`,
   },
   bookProblem: (problem) => loanBookProblemIn(hr.problems, problem),
+  writeRefusal: (refusal) => dependentRefusalIn(storedHr.refusals, refusal, hr.bookProblem),
 }
 
 export const words = language === 'hr' ? hr : en

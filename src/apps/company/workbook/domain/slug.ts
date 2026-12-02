@@ -10,12 +10,12 @@ const SLUG_FORMAT = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 /** Why a name cannot serve as what it names: it is blank, or it is not in the slug format. */
 export type SlugProblem = { readonly kind: 'blank'; readonly noun: SlugNoun } | { readonly kind: 'not-a-slug'; readonly slug: string; readonly noun: SlugNoun }
 
-/** Why a change to a named tab is refused: a name it gives cannot be used, or a name it takes away is still in use. */
-export type SlugRefusal =
+/** Why a change to a named tab is refused: a name it gives cannot be used, or a name it takes away is still in use, each use as `Use` says it. */
+export type SlugRefusal<Use = string> =
   | SlugProblem
   | { readonly kind: 'added-twice'; readonly slug: string }
   | { readonly kind: 'already'; readonly slug: string; readonly noun: SlugNoun }
-  | { readonly kind: 'in-use'; readonly slug: string; readonly deleted: boolean; readonly uses: readonly string[] }
+  | { readonly kind: 'in-use'; readonly slug: string; readonly deleted: boolean; readonly uses: readonly Use[] }
 
 /**
  * Why a name cannot serve as a category, account, client or grant, or null when it can. A comma
@@ -29,12 +29,12 @@ export function slugProblem(slug: string, noun: SlugNoun): SlugProblem | null {
   return SLUG_FORMAT.test(slug) ? null : { kind: 'not-a-slug', slug, noun }
 }
 
-/** Where something outside its own tab names a slug, such as "3 ledger rows" or "the rule merchant-model". */
-export type SlugUses = ReadonlyMap<string, readonly string[]>
+/** Where something outside its own tab names a slug, such as "3 ledger rows" or "the rule merchant-model", or how many records of one kind name it. */
+export type SlugUses<Use = string> = ReadonlyMap<string, readonly Use[]>
 
 /** Each slug with what names it, in the order the kinds are given. */
-export function usesOf(kinds: readonly ReadonlyMap<string, string>[]): SlugUses {
-  const uses = new Map<string, string[]>()
+export function usesOf<Use>(kinds: readonly ReadonlyMap<string, Use>[]): SlugUses<Use> {
+  const uses = new Map<string, Use[]>()
   for (const kind of kinds) {
     for (const [slug, use] of kind) {
       uses.set(slug, [...(uses.get(slug) ?? []), use])
@@ -82,8 +82,8 @@ export interface SlugChange {
  * deleted, since those rows would lose what they name. A name that stays on another row of the tab
  * is not gone, so a client keeps its invoices while one of its IBAN rows goes.
  */
-export function slugChangeRefusals(noun: SlugNoun, change: SlugChange, uses: SlugUses, oneRowEach: boolean): SlugRefusal[] {
-  const refusals: SlugRefusal[] = []
+export function slugChangeRefusals<Use>(noun: SlugNoun, change: SlugChange, uses: SlugUses<Use>, oneRowEach: boolean): SlugRefusal<Use>[] {
+  const refusals: SlugRefusal<Use>[] = []
   /** Whether another row holds the name: one already on the tab, or one this change adds. */
   const holder = (slug: string, skip: SlugEdit): 'saved' | 'added' | null => {
     if (change.untouched.some((row) => row.slug === slug)) return 'saved'

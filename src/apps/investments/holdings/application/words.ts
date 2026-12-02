@@ -1,5 +1,7 @@
 import type { CurrencyCode } from '../../../../shared/money/currencyCode'
 import type { Mix } from '../../workbook/domain/mixGroup'
+import type { PeriodsChangeRefusal } from '../../../../shared/app/accountSource'
+import { yearOf } from '../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import { dayLabel } from '../../../../shared/calendar/dayLabel'
 import { language } from '../../../../shared/text/language'
@@ -42,3 +44,9 @@ export const hr: Translation<typeof en> = {
 }
 
 export const words = language === 'hr' ? hr : en
+
+/** A refused change of an account's periods, in one language's words. */
+export function sourcesRefusalIn(said: typeof en, refusal: PeriodsChangeRefusal, undoing: boolean): string {
+  if (refusal.kind === 'filed') return said.startInFiledYear(yearOf(refusal.day ?? refusal.firstOpen), refusal.firstOpen)
+  return undoing ? said.undoAfterHandover : said.rowsOfAnotherSource(refusal.count)
+}

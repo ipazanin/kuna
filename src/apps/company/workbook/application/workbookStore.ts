@@ -8,7 +8,7 @@ import { COMPANY_DOCUMENT } from '../infrastructure/companyDocument'
 import { words } from '../../words'
 import { words as bookWords } from './words'
 
-const workbookStore = pageWorkbookStore(COMPANY_APP, COMPANY_DOCUMENT, words.pickFile, bookWords.bookProblem)
+const workbookStore = pageWorkbookStore(COMPANY_APP, COMPANY_DOCUMENT, words.pickFile, bookWords.bookProblem, bookWords.writeRefusal)
 
 /** The one workbook store the screens share, over the document in a Drive file or in this browser. */
 export function useWorkbook(): WorkbookStore<CompanyBooks, DocumentCopy, WorkbookDocument> {

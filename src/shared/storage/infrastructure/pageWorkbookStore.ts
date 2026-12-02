@@ -12,14 +12,15 @@ const now = (): string => new Date().toISOString()
 
 /**
  * An app's store over its document in a Drive file or in this browser, through the page's one Google
- * sign-in. `pickFileTitle` heads the Picker that opens the app's file, and `problemInWords` words a
- * problem the app's readers find.
+ * sign-in. `pickFileTitle` heads the Picker that opens the app's file, `problemInWords` words a
+ * problem the app's readers find, and `refusalInWords` a refusal its write checks give.
  */
-export function pageWorkbookStore<Books extends BooksRead, P>(
+export function pageWorkbookStore<Books extends BooksRead, P, F>(
   app: string,
   document: AppDocument<Books>,
   pickFileTitle: string,
   problemInWords: (problem: P) => string,
+  refusalInWords: (refusal: F) => string,
 ): WorkbookStore<Books, DocumentCopy, WorkbookDocument> {
   const google = googleDriveAccess(pickFileTitle)
 
@@ -57,6 +58,7 @@ export function pageWorkbookStore<Books extends BooksRead, P>(
       },
     },
     problemInWords,
+    refusalInWords,
   )
   onChoiceChangedElsewhere(app, { forgotten: () => void store.forgottenElsewhere(), chosen: () => void store.chosenElsewhere() })
   return store

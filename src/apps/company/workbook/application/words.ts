@@ -17,6 +17,13 @@ import type { SettingProblem } from '../../settings/domain/settingProblem'
 import { en as settingsEn, hr as settingsHr } from '../../settings/domain/words'
 import { croatianBucket } from '../domain/bucketNames'
 import type { CompanyBookProblem, NamedRow, PartsProblem, SettingRefusal } from '../domain/companyBookProblem'
+import type { CompanyWriteRefusal } from '../domain/companyWriteRefusal'
+import { en as bookEn, hr as bookHr } from '../domain/words'
+import { en as accountsEn, hr as accountsHr, periodsRefusalIn } from '../../accounts/application/words'
+import { en as categoriesEn, hr as categoriesHr } from '../../categories/application/words'
+import { en as importsEn, hr as importsHr } from '../../imports/application/words'
+import { en as receivablesEn, hr as receivablesHr } from '../../receivables/application/words'
+import { en as settingWritesEn, hr as settingWritesHr } from '../../settings/application/words'
 import { bookFaultIn, en as storedEn, hr as storedHr } from '../../../../shared/storage/application/words'
 import { isBookFault } from '../../../../shared/storage/domain/storedFields'
 
@@ -297,6 +304,53 @@ function companyBookProblemIn(said: ProblemWords, saidIn: Language, problem: Com
   }
 }
 
+/** Why a write to the Company file is refused, in one language's words, with a pack's refusal in the pack's words. */
+function companyWriteRefusalIn(said: ProblemWords, saidIn: Language, refusal: CompanyWriteRefusal): string {
+  const hr = saidIn === 'hr'
+  const book = hr ? bookHr : bookEn
+  const ledger = hr ? importsHr.ledger : importsEn.ledger
+  switch (refusal.kind) {
+    case 'client':
+      return (hr ? invoicingHr : invoicingEn).clientRefusal(refusal.refusal)
+    case 'category':
+      return (hr ? categoriesHr : categoriesEn).categoryRefusal(refusal.refusal)
+    case 'invoice':
+      return (hr ? receivablesHr : receivablesEn).refusal(refusal.refusal)
+    case 'account':
+      return (hr ? accountsHr : accountsEn).accountRefusal(refusal.refusal)
+    case 'account-periods':
+      return `${refusal.account}: ${periodsRefusalIn(hr ? accountsHr : accountsEn, refusal.refusal, refusal.undoing)}`
+    case 'ledger-before-newest':
+      return ledger.beforeNewest(refusal.account, refusal.date, refusal.newest)
+    case 'ledger-opens-elsewhere':
+      return ledger.opensElsewhere(refusal.account, refusal.opening, refusal.balance)
+    case 'ledger-booked-after':
+      return ledger.bookedAfter(refusal.account, refusal.date, refusal.balance)
+    case 'ledger-statements-fill':
+      return ledger.statementsFill(refusal.account)
+    case 'ledger-not-a-category':
+      return ledger.notACategory(refusal.category)
+    case 'ledger-keeps-row-id':
+      return ledger.keepsRowId(refusal.row)
+    case 'label-blank-name':
+      return book.labelRecords.blankName
+    case 'label-name-taken':
+      return book.labelRecords.nameTaken(refusal.name)
+    case 'label-still-carried':
+      return book.labelRecords.stillCarried(refusal.name)
+    case 'setting-key-on-rows':
+      return (hr ? settingWritesHr : settingWritesEn).settings.keyOnRows(refusal.key, refusal.rows)
+    case 'setting-labels-clash':
+      return companyBookProblemIn(said, saidIn, refusal)
+    case 'row-kept-whole':
+      return book.splits.refusedKeptWhole(refusal.row.account, refusal.row.date, refusal.row.amount, refusal.why)
+    case 'items-kept':
+      return book.splits.refusedItemNamed(refusal.row.account, refusal.row.date, refusal.row.amount, refusal.why)
+    case 'pack':
+      return installedPack().refusalInWords(refusal.refusal, saidIn)
+  }
+}
+
 export const en = {
   /** Why the Company file's reading leaves a record out or doubts it. */
   problems: {
@@ -398,6 +452,7 @@ export const en = {
     },
   },
   bookProblem: (problem: CompanyBookProblem): string => companyBookProblemIn(en.problems, 'en', problem),
+  writeRefusal: (refusal: CompanyWriteRefusal): string => companyWriteRefusalIn(en.problems, 'en', refusal),
 }
 
 export const hr: Translation<typeof en> = {
@@ -502,6 +557,7 @@ export const hr: Translation<typeof en> = {
     },
   },
   bookProblem: (problem) => companyBookProblemIn(hr.problems, 'hr', problem),
+  writeRefusal: (refusal) => companyWriteRefusalIn(hr.problems, 'hr', refusal),
 }
 
 export const words = language === 'hr' ? hr : en

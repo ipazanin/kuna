@@ -31,6 +31,10 @@ import { SPENDING_APP } from '../../src/apps/spending/workbook/domain/spendingBo
 import { SPENDING_DOCUMENT } from '../../src/apps/spending/workbook/infrastructure/spendingDocument'
 import { en as spendingBookWords } from '../../src/apps/spending/workbook/application/words'
 import type { SpendingBookProblem } from '../../src/apps/spending/workbook/domain/spendingBookProblem'
+import type { SpendingWriteRefusal } from '../../src/apps/spending/workbook/domain/spendingWriteRefusal'
+import type { InvestmentWriteRefusal } from '../../src/apps/investments/workbook/domain/investmentWriteRefusal'
+import type { CompanyWriteRefusal } from '../../src/apps/company/workbook/domain/companyWriteRefusal'
+import type { DependentRefusal } from '../../src/shared/storage/domain/writeRules'
 import { createWorkbookStore } from '../../src/shared/storage/application/createWorkbookStore'
 import type { BooksRead, WorkbookStore, WorkbookStorePorts } from '../../src/shared/storage/application/createWorkbookStore'
 import { recordsOfKindIn } from '../../src/apps/company/workbook/domain/readWorkbook'
@@ -127,27 +131,30 @@ function documentOfSeed(seed: Grids | WorkbookDocument): WorkbookDocument {
   return 'schema' in seed && 'records' in seed ? (seed as WorkbookDocument) : documentOfGrids(seed as Grids)
 }
 
-/** An app whose document a test store keeps, where a kind's records sit among the records it reads, and how its readers' problems read in English. */
+/** An app whose document a test store keeps, where a kind's records sit among the records it reads, and how its readers' problems and its write refusals read in English. */
 export interface AppUnderTest<Books extends BooksRead> {
   readonly app: string
   readonly document: AppDocument<Books>
   recordsOfKind<R, P>(records: Books['records'], kind: RecordKind<R, P>): RecordsRead<R, P>
   readonly problemInWords: (problem: unknown) => string
+  readonly refusalInWords: (refusal: unknown) => string
 }
 
 export const COMPANY: AppUnderTest<CompanyBooks> = {
   app: COMPANY_APP,
   document: COMPANY_DOCUMENT,
-  // The store and the specs hand it only problems the Company readers and the installed pack's found.
+  // The store and the specs hand it only problems the Company readers and the installed pack's found, and refusals of their write checks.
   problemInWords: (problem) => companyBookWords.bookProblem(problem as CompanyBookProblem),
+  refusalInWords: (refusal) => companyBookWords.writeRefusal(refusal as CompanyWriteRefusal),
   recordsOfKind: recordsOfKindIn,
 }
 
 export const LOANS: AppUnderTest<LoansBooks> = {
   app: LOANS_APP,
   document: LOANS_DOCUMENT,
-  // The store and the specs hand it only problems the Loans readers found.
+  // The store and the specs hand it only problems the Loans readers found, and refusals of their write checks.
   problemInWords: (problem) => loansBookWords.bookProblem(problem as LoanBookProblem),
+  refusalInWords: (refusal) => loansBookWords.writeRefusal(refusal as DependentRefusal<LoanBookProblem>),
   recordsOfKind<R, P>(records: LoansRecords, kind: RecordKind<R, P>): RecordsRead<R, P> {
     const part = (Object.keys(LOAN_PARTS) as (keyof LoansRecords)[]).find((candidate) => LOAN_PARTS[candidate].name === kind.name)
     if (part === undefined) {
@@ -160,8 +167,9 @@ export const LOANS: AppUnderTest<LoansBooks> = {
 export const INVESTMENTS: AppUnderTest<InvestmentsBooks> = {
   app: INVESTMENTS_APP,
   document: INVESTMENTS_DOCUMENT,
-  // The store and the specs hand it only problems the Investments readers found.
+  // The store and the specs hand it only problems the Investments readers found, and refusals of their write checks.
   problemInWords: (problem) => investmentsBookWords.bookProblem(problem as InvestmentBookProblem),
+  refusalInWords: (refusal) => investmentsBookWords.writeRefusal(refusal as InvestmentWriteRefusal),
   recordsOfKind<R, P>(records: InvestmentsRecords, kind: RecordKind<R, P>): RecordsRead<R, P> {
     const part = (Object.keys(INVESTMENT_PARTS) as (keyof InvestmentsRecords)[]).find((candidate) => INVESTMENT_PARTS[candidate].name === kind.name)
     if (part === undefined) {
@@ -174,8 +182,9 @@ export const INVESTMENTS: AppUnderTest<InvestmentsBooks> = {
 export const ASSETS: AppUnderTest<AssetsBooks> = {
   app: ASSETS_APP,
   document: ASSETS_DOCUMENT,
-  // The store and the specs hand it only problems the Assets readers found.
+  // The store and the specs hand it only problems the Assets readers found, and refusals of their write checks.
   problemInWords: (problem) => assetsBookWords.bookProblem(problem as AssetBookProblem),
+  refusalInWords: (refusal) => assetsBookWords.writeRefusal(refusal as DependentRefusal<AssetBookProblem>),
   recordsOfKind<R, P>(records: AssetsRecords, kind: RecordKind<R, P>): RecordsRead<R, P> {
     const part = (Object.keys(ASSET_PARTS) as (keyof AssetsRecords)[]).find((candidate) => ASSET_PARTS[candidate].name === kind.name)
     if (part === undefined) {
@@ -188,8 +197,9 @@ export const ASSETS: AppUnderTest<AssetsBooks> = {
 export const SPENDING: AppUnderTest<SpendingBooks> = {
   app: SPENDING_APP,
   document: SPENDING_DOCUMENT,
-  // The store and the specs hand it only problems the Spending readers found.
+  // The store and the specs hand it only problems the Spending readers found, and refusals of their write checks.
   problemInWords: (problem) => spendingBookWords.bookProblem(problem as SpendingBookProblem),
+  refusalInWords: (refusal) => spendingBookWords.writeRefusal(refusal as SpendingWriteRefusal),
   recordsOfKind<R, P>(records: SpendingRecords, kind: RecordKind<R, P>): RecordsRead<R, P> {
     const part = (Object.keys(SPENDING_PARTS) as (keyof SpendingRecords)[]).find((candidate) => SPENDING_PARTS[candidate].name === kind.name)
     if (part === undefined) {
@@ -256,7 +266,7 @@ export async function driveHarness<Books extends BooksRead = CompanyBooks>(
     { meta: { id: fileId, source: 'drive', title: name, syncedAt: '2026-10-16T09:00:00.000Z', lastExportedAt: null, unexportedSince: null }, revision: stored.revision, document },
     used,
   )
-  const store = createWorkbookStore(storePorts({ source: 'drive', id: fileId, name }, drive, used, app), app.problemInWords)
+  const store = createWorkbookStore(storePorts({ source: 'drive', id: fileId, name }, drive, used, app), app.problemInWords, app.refusalInWords)
   await store.open()
   drive.requests.length = 0
   return { store, drive, held: async () => decodeDocument(await drive.download(fileId)) }
@@ -265,7 +275,7 @@ export async function driveHarness<Books extends BooksRead = CompanyBooks>(
 /** A second device's store on the same file of the same Drive, which read the file as it stands now. */
 export async function secondDevice(used: Set<string>, drive: FakeDrive, fileId: string): Promise<WorkbookStore<CompanyBooks, DocumentCopy, WorkbookDocument>> {
   const name = documentName(COMPANY_APP)
-  const store = createWorkbookStore({ ...storePorts({ source: 'drive', id: fileId, name }, drive, used, COMPANY), openCache: () => memoryCache() }, COMPANY.problemInWords)
+  const store = createWorkbookStore({ ...storePorts({ source: 'drive', id: fileId, name }, drive, used, COMPANY), openCache: () => memoryCache() }, COMPANY.problemInWords, COMPANY.refusalInWords)
   await store.open()
   await store.sync()
   return store
@@ -296,7 +306,7 @@ export async function browserHarness<Books extends BooksRead = CompanyBooks>(
   const document = documentOfSeed(seed)
   const stored = await replaceBrowserDocument(id, encodeDocument(document))
   await keepInCache({ meta: { id, source: 'browser', title: 'Books', syncedAt: '2026-10-16T09:00:00.000Z', lastExportedAt: null, unexportedSince: null }, revision: stored.revision, document }, used)
-  const store = createWorkbookStore(storePorts({ source: 'browser', id, name: 'Books' }, createFakeDrive(), used, app), app.problemInWords)
+  const store = createWorkbookStore(storePorts({ source: 'browser', id, name: 'Books' }, createFakeDrive(), used, app), app.problemInWords, app.refusalInWords)
   await store.open()
   return { store, drive: null, held: async () => decodeDocument((await browserDocumentHome(id).read(null)).text) }
 }

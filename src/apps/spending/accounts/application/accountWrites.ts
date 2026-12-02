@@ -1,4 +1,3 @@
-import { words } from './words'
 import { loneLeg } from '../domain/goingRows'
 import type { StartDayMove } from '../domain/startDayMove'
 import type { SourceHandover } from '../domain/sourceHandover'
@@ -22,6 +21,7 @@ import { newRecordId, recordIdOf } from '../../../../shared/storage/domain/recor
 import { recordsOf } from '../../../../shared/storage/domain/recordsRead'
 import type { FreshRecords, KindChange, WriteRules } from '../../../../shared/storage/domain/writeRules'
 import type { SpendingBookProblem } from '../../workbook/domain/spendingBookProblem'
+import type { SpendingWriteRefusal } from '../../workbook/domain/spendingWriteRefusal'
 
 /**
  * An account keeps the entries that name it, so one with entries is closed rather than deleted, and keeps the currency their
@@ -29,25 +29,27 @@ import type { SpendingBookProblem } from '../../workbook/domain/spendingBookProb
  * change of where its rows come from leaves no row on a day whose new source would not take it, so the write that gives days
  * to another source carries those rows out, and an Undo after the new source brought rows there is refused.
  */
-export const ACCOUNT_WRITES: WriteRules<Account, SpendingBookProblem> = {
+export const ACCOUNT_WRITES: WriteRules<Account, SpendingBookProblem, SpendingWriteRefusal> = {
   kind: ACCOUNT_RECORDS,
   reads: SPENDING_KINDS,
   undoable: true,
   read: (read, records) => bookWith(ACCOUNT_RECORDS, read, records).readings.accounts,
   refusals: (change, fresh, after) => {
     const named = new Set(recordsOf(fresh.of(TRANSACTION_RECORDS)).map((entry) => entry.account))
-    const currencyChanged = change.edits.flatMap((edit) =>
+    const currencyChanged = change.edits.flatMap((edit): SpendingWriteRefusal[] =>
       edit.before !== null && edit.after !== null && 'record' in edit.before && 'record' in edit.after && edit.before.record.currency !== edit.after.record.currency && named.has(edit.before.record.id)
-        ? [words.currencyKept(edit.before.label, edit.before.record.currency)]
+        ? [{ kind: 'currency-kept', account: edit.before.label, currency: edit.before.record.currency }]
         : [],
     )
-    const withoutIban = change.edits.flatMap((edit) => (edit.after !== null && 'record' in edit.after && bankLinkWithoutIban(edit.after.record) ? [words.bankLinkWithoutIban(edit.after.label)] : []))
+    const withoutIban = change.edits.flatMap((edit): SpendingWriteRefusal[] =>
+      edit.after !== null && 'record' in edit.after && bankLinkWithoutIban(edit.after.record) ? [{ kind: 'bank-link-without-iban', account: edit.after.label }] : [],
+    )
     return [...currencyChanged, ...withoutIban, ...handedRowsLeft(change, fresh, after), ...dependentRefusals(['transactions', 'held', 'rules', 'shortcuts'], fresh, after)]
   },
 }
 
 /** Each account whose new periods leave a row on a day its new source would not take, as `periodsChangeRefusal` says. */
-function handedRowsLeft(change: KindChange<Account, SpendingBookProblem>, fresh: FreshRecords, after: FreshRecords): readonly string[] {
+function handedRowsLeft(change: KindChange<Account, SpendingBookProblem>, fresh: FreshRecords, after: FreshRecords): readonly SpendingWriteRefusal[] {
   const edits = change.edits.flatMap((edit) => (edit.before !== null && edit.after !== null && 'record' in edit.after ? [edit.after] : []))
   if (edits.length === 0) return []
   const before = new Map(readSpendingBook(spendingRecordsOf((kind) => fresh.of(kind))).accounts.map((account) => [account.id, account]))
@@ -58,7 +60,7 @@ function handedRowsLeft(change: KindChange<Account, SpendingBookProblem>, fresh:
     const dated = rows.filter((row) => row.account === record.id).map((row) => ({ date: row.date, origin: originOf(row) }))
     const refusal = periodsChangeRefusal(was.sources, record.sources, dated, null)
     if (refusal?.kind !== 'rows-of-another-source') return []
-    return [change.undoing ? words.undoAfterHandover(label) : words.rowsOfAnotherSource(label, refusal.count)]
+    return [change.undoing ? { kind: 'undo-after-handover', account: label } : { kind: 'rows-of-another-source', account: label, count: refusal.count }]
   })
 }
 

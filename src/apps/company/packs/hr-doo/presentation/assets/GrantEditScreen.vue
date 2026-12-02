@@ -156,7 +156,7 @@ function writeRefusals(after: Grant | null): readonly string[] {
     after: { records: written === null ? others : [...others, written], refused: current.refused },
     undoing: false,
   }
-  return GRANT_WRITES.refusals(change, fresh, fresh)
+  return GRANT_WRITES.refusals(change, fresh, fresh).map(bookWords.writeRefusal)
 }
 
 /** What the grants' reading would say of the record once written, leaving out what it says of the stored one today. */

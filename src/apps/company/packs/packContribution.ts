@@ -15,6 +15,7 @@ import type { VatOnPrivateShare } from '../owner-share/domain/ownerParts'
 import type { Dismissal } from '../workbook/domain/dismissals'
 import type { MissingStartingCategory, PackPart } from '../workbook/domain/packPart'
 import type { CompanyBookProblem } from '../workbook/domain/companyBookProblem'
+import type { CompanyWriteRefusal } from '../workbook/domain/companyWriteRefusal'
 import type { CompanyBooks, WorkbookRecords } from '../workbook/domain/readWorkbook'
 import type { ItemRecord } from '../workbook/domain/splitsReading'
 import type { LedgerEntry } from '../workbook/domain/ledgerReading'
@@ -155,7 +156,7 @@ export interface MovedItems {
 
 /** A kind of the pack's records that carries Company's labels, such as a cost the owner paid privately, with how to read and set them. */
 export interface LabelCarrier<R> {
-  readonly writes: WriteRules<R, CompanyBookProblem>
+  readonly writes: WriteRules<R, CompanyBookProblem, CompanyWriteRefusal>
   idOf(record: R): RecordId
   labelsOf(record: R): readonly RecordId[]
   withLabels(record: R, labels: readonly RecordId[]): R
@@ -208,6 +209,8 @@ export interface PackContribution {
   categoryNamingWords(kind: string): CategoryNamingWords
   /** A problem the pack's readers find with its records, as Company's problems carry it, in the language given. */
   problemInWords(problem: unknown, language: Language): string
+  /** Why a write to the pack's records is refused, as Company's refusals carry it, in the language given. */
+  refusalInWords(refusal: unknown, language: Language): string
   readonly onboarding: PackOnboarding | null
   /** The employees from their records, each with the IBANs they are paid into, so a row that names one or pays one can be kept from a model. */
   employees(records: WorkbookRecords): readonly KnownPerson[]
@@ -260,6 +263,9 @@ const NO_PACK: PackContribution = {
   },
   problemInWords: () => {
     throw new Error('No pack is installed, so no record of a pack has a problem.')
+  },
+  refusalInWords: () => {
+    throw new Error('No pack is installed, so no write of a pack is refused.')
   },
   onboarding: null,
   employees: () => [],

@@ -12,15 +12,14 @@ import { slugOf } from '../../../../shared/storage/domain/storedFields'
 import type { WriteRules } from '../../../../shared/storage/domain/writeRules'
 import { COMPANY_RETIRED_SETTING_KEYS, PERSON_PAYEES_KEY, bucketLabelsClash, companySettingChecks, heldSettingValue } from '../domain/settings'
 import type { SettingEntry } from '../domain/settings'
-import { words } from './words'
-import { words as bookWords } from '../../workbook/application/words'
 import type { CompanyBookProblem } from '../../workbook/domain/companyBookProblem'
+import type { CompanyWriteRefusal } from '../../workbook/domain/companyWriteRefusal'
 
 /**
  * Settings, core's keys and the installed pack's. A value the key's check refuses, a key on two rows,
  * and bucket labels that would clash are refused. A key nothing reads is kept, so Undo can put one back.
  */
-export const SETTING_WRITES: WriteRules<SettingRow, CompanyBookProblem> = {
+export const SETTING_WRITES: WriteRules<SettingRow, CompanyBookProblem, CompanyWriteRefusal> = {
   kind: SETTING_RECORDS,
   reads: [],
   undoable: true,
@@ -35,16 +34,16 @@ export const SETTING_WRITES: WriteRules<SettingRow, CompanyBookProblem> = {
     ),
   refusals: (change) => {
     const stored = storedOf(change.before)
-    const twice = change.edits.flatMap((edit) => {
+    const twice = change.edits.flatMap((edit): CompanyWriteRefusal[] => {
       const key = slugOf((edit.before ?? edit.after)?.fields.key)
       const holding = stored.filter((other) => slugOf(other.fields.key) === key).length
-      return holding > 1 ? [words.settings.keyOnRows(key, holding)] : []
+      return holding > 1 ? [{ kind: 'setting-key-on-rows', key, rows: holding }] : []
     })
     if (twice.length > 0) {
       return twice
     }
     const clash = bucketLabelsClash(recordsOf(change.after))
-    return clash !== null && bucketLabelsClash(recordsOf(change.before)) === null ? [bookWords.bookProblem(clash)] : []
+    return clash !== null && bucketLabelsClash(recordsOf(change.before)) === null ? [clash] : []
   },
 }
 

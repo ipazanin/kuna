@@ -19,9 +19,10 @@ import { storedItemsOfRow, storesItems } from '../../workbook/domain/rowItems'
 import type { Transaction } from '../../workbook/domain/workbook'
 import { words } from '../../workbook/domain/words'
 import type { CompanyBookProblem } from '../../workbook/domain/companyBookProblem'
+import type { CompanyWriteRefusal } from '../../workbook/domain/companyWriteRefusal'
 
 /** A label keeps a name no other label has once folded, and stays while an item, a rule or a record of the pack carries it. Undo takes back one a write added. */
-export const LABEL_WRITES: WriteRules<Label, CompanyBookProblem> = {
+export const LABEL_WRITES: WriteRules<Label, CompanyBookProblem, CompanyWriteRefusal> = {
   kind: LABEL_RECORDS,
   get reads() {
     return [ITEM_RECORDS, RULE_RECORDS, ...installedPack().labelCarriers.map((carrier) => carrier.writes.kind)]
@@ -31,9 +32,9 @@ export const LABEL_WRITES: WriteRules<Label, CompanyBookProblem> = {
   refusals: (change, _fresh, after) => {
     const labels = recordsOf(change.after)
     const named = change.edits.flatMap((edit) => (edit.after !== null && 'record' in edit.after ? [edit.after.record] : []))
-    const nameRefusals = named.flatMap((label) => {
+    const nameRefusals = named.flatMap((label): CompanyWriteRefusal[] => {
       const problem = labelNameProblem(label.name, labels, label.id)
-      return problem === 'blank' ? [words.labelRecords.blankName] : problem === 'taken' ? [words.labelRecords.nameTaken(label.name.trim())] : []
+      return problem === 'blank' ? [{ kind: 'label-blank-name' }] : problem === 'taken' ? [{ kind: 'label-name-taken', name: label.name.trim() }] : []
     })
     const carriers = installedPack().labelCarriers
     const carried = new Set([
@@ -42,7 +43,7 @@ export const LABEL_WRITES: WriteRules<Label, CompanyBookProblem> = {
       ...carriers.flatMap((carrier) => recordsOf(after.of(carrier.writes.kind)).flatMap((record) => carrier.labelsOf(record))),
     ])
     const removed = change.edits.flatMap((edit) => (edit.after === null && edit.before !== null && 'record' in edit.before ? [edit.before.record] : []))
-    return [...nameRefusals, ...removed.filter((label) => carried.has(label.id)).map((label) => words.labelRecords.stillCarried(label.name))]
+    return [...nameRefusals, ...removed.filter((label) => carried.has(label.id)).map((label): CompanyWriteRefusal => ({ kind: 'label-still-carried', name: label.name }))]
   },
 }
 

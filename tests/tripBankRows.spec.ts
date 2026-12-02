@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { TRIP_CODECS, TRIP_WRITES, tripsOf } from '../src/apps/company/packs/hr-doo/domain/hrDooWrites'
+import { TRIP_WRITES, tripsOf } from '../src/apps/company/packs/hr-doo/domain/hrDooWrites'
+import { TRIP_CODECS } from '../src/apps/company/packs/hr-doo/domain/hrDooPart'
 import { salaryReconciliation } from '../src/apps/company/packs/hr-doo/domain/salaries/salaryReconciliation'
 import { filedBySettlement, paidOutsideTrip, tripRowProblem, tripLinksOfRow, tripRowSuggestions, tripRowsSplit } from '../src/apps/company/packs/hr-doo/domain/trips/tripBankRows'
 import type { TripBooks } from '../src/apps/company/packs/hr-doo/domain/trips/tripBankRows'

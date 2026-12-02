@@ -1,5 +1,4 @@
 import { accountSourcesRefusals } from './intakeRefusals'
-import { words } from './words'
 import { INVESTMENT_KINDS, bookOf, bookWith, dependentRefusals } from '../../workbook/application/investmentWriteGuards'
 import type { InvestmentBook } from '../../workbook/domain/investmentBook'
 import type { HandPrice } from '../../workbook/domain/handPrice'
@@ -7,6 +6,7 @@ import type { Instrument } from '../../workbook/domain/instrument'
 import type { InvestmentAccount } from '../../workbook/domain/investmentAccount'
 import { INSTRUMENT_RECORDS, INVESTMENT_ACCOUNT_RECORDS, PRICE_RECORDS } from '../../workbook/domain/investmentKinds'
 import type { InvestmentBookProblem } from '../../workbook/domain/investmentBookProblem'
+import type { InvestmentWriteRefusal } from '../../workbook/domain/investmentWriteRefusal'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import type { FreshRecords, WriteRules } from '../../../../shared/storage/domain/writeRules'
 
@@ -14,7 +14,7 @@ import type { FreshRecords, WriteRules } from '../../../../shared/storage/domain
  * An account keeps the records that name it: trades, income, cash movements, exchanges, transfers and targets of the
  * account mix. A start day that gives the mail more days may not reach into a filed tax year or over records by hand.
  */
-export const INVESTMENT_ACCOUNT_WRITES: WriteRules<InvestmentAccount, InvestmentBookProblem> = {
+export const INVESTMENT_ACCOUNT_WRITES: WriteRules<InvestmentAccount, InvestmentBookProblem, InvestmentWriteRefusal> = {
   kind: INVESTMENT_ACCOUNT_RECORDS,
   reads: INVESTMENT_KINDS,
   undoable: true,
@@ -35,17 +35,17 @@ function pricedInstruments(book: InvestmentBook): ReadonlySet<RecordId> {
 }
 
 /** Why the write would change the quote currency of an instrument that records name, which would read them all again in another currency. */
-function quoteCurrencyRefusals(fresh: FreshRecords, after: FreshRecords): string[] {
+function quoteCurrencyRefusals(fresh: FreshRecords, after: FreshRecords): InvestmentWriteRefusal[] {
   const { book } = bookOf(fresh)
   const named = pricedInstruments(book)
   const later = new Map(bookOf(after).book.instruments.map((instrument) => [instrument.id, instrument.currency]))
   return book.instruments
     .filter((instrument) => named.has(instrument.id) && later.has(instrument.id) && later.get(instrument.id) !== instrument.currency)
-    .map((instrument) => words.quoteCurrencyKept(instrument.name, instrument.currency))
+    .map((instrument): InvestmentWriteRefusal => ({ kind: 'quote-currency-kept', instrument: instrument.name, currency: instrument.currency }))
 }
 
 /** An instrument keeps the records that name it, its own mix among them, and the quote currency they are read in. */
-export const INSTRUMENT_WRITES: WriteRules<Instrument, InvestmentBookProblem> = {
+export const INSTRUMENT_WRITES: WriteRules<Instrument, InvestmentBookProblem, InvestmentWriteRefusal> = {
   kind: INSTRUMENT_RECORDS,
   reads: INVESTMENT_KINDS,
   undoable: true,

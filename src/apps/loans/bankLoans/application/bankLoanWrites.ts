@@ -18,13 +18,13 @@ import type { RatePeriod } from '../../workbook/domain/ratePeriod'
 import type { LoansRecords } from '../../workbook/domain/readLoanBook'
 import type { UnitOfWork } from '../../../../shared/storage/application/repository'
 import { newRecordId, recordIdOf } from '../../../../shared/storage/domain/recordId'
-import type { WriteRules } from '../../../../shared/storage/domain/writeRules'
+import type { DependentRefusal, WriteRules } from '../../../../shared/storage/domain/writeRules'
 
 /** Every bank loan kind, since the plan that a late instalment's due date must be on reads them all. */
 const BANK_LOAN_KINDS = [BANK_LOAN_RECORDS, RATE_PERIOD_RECORDS, EXTRA_PAYMENT_RECORDS, LATE_INSTALMENT_RECORDS, LOAN_SHARE_RECORDS]
 
 /** A bank loan keeps the rate periods, extra payments, late instalments, share changes and scenarios that name it. */
-export const BANK_LOAN_WRITES: WriteRules<BankLoan, LoanBookProblem> = {
+export const BANK_LOAN_WRITES: WriteRules<BankLoan, LoanBookProblem, DependentRefusal<LoanBookProblem>> = {
   kind: BANK_LOAN_RECORDS,
   reads: [...BANK_LOAN_KINDS, LOAN_SCENARIO_RECORDS, SCENARIO_CHANGE_RECORDS],
   undoable: true,
@@ -33,7 +33,7 @@ export const BANK_LOAN_WRITES: WriteRules<BankLoan, LoanBookProblem> = {
 }
 
 /** A rate period leaves its loan with a rate from its first instalment, and keeps the due dates late instalments name. */
-export const RATE_PERIOD_WRITES: WriteRules<RatePeriod, LoanBookProblem> = {
+export const RATE_PERIOD_WRITES: WriteRules<RatePeriod, LoanBookProblem, DependentRefusal<LoanBookProblem>> = {
   kind: RATE_PERIOD_RECORDS,
   reads: BANK_LOAN_KINDS,
   undoable: true,
@@ -42,7 +42,7 @@ export const RATE_PERIOD_WRITES: WriteRules<RatePeriod, LoanBookProblem> = {
 }
 
 /** An extra payment keeps the due dates late instalments name, which a shorter term could end before. */
-export const EXTRA_PAYMENT_WRITES: WriteRules<ExtraPayment, LoanBookProblem> = {
+export const EXTRA_PAYMENT_WRITES: WriteRules<ExtraPayment, LoanBookProblem, DependentRefusal<LoanBookProblem>> = {
   kind: EXTRA_PAYMENT_RECORDS,
   reads: BANK_LOAN_KINDS,
   undoable: true,

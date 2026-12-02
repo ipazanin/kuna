@@ -1,11 +1,9 @@
 import { INVESTMENT_KINDS, bookWith } from '../../workbook/application/investmentWriteGuards'
 import type { FundMixLine } from '../../workbook/domain/fundMix'
 import { FUND_MIX_RECORDS, TARGET_RECORDS } from '../../workbook/domain/investmentKinds'
-import { MIXES } from '../../workbook/domain/mixGroup'
-import type { Mix } from '../../workbook/domain/mixGroup'
 import type { Target } from '../../workbook/domain/target'
 import type { InvestmentBookProblem } from '../../workbook/domain/investmentBookProblem'
-import { words } from './words'
+import type { InvestmentWriteRefusal } from '../../workbook/domain/investmentWriteRefusal'
 import type { UnitOfWork } from '../../../../shared/storage/application/repository'
 import { newRecordId, recordIdOf } from '../../../../shared/storage/domain/recordId'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
@@ -27,7 +25,7 @@ export const FUND_MIX_WRITES: WriteRules<FundMixLine, InvestmentBookProblem> = {
  * The targets of a mix add up to 100%, so they are written together. Targets are set for one mix at a time, so a write
  * that brings in a mix the file does not hold yet must replace every target of the others. Undo puts back what was there.
  */
-export const TARGET_WRITES: WriteRules<Target, InvestmentBookProblem> = {
+export const TARGET_WRITES: WriteRules<Target, InvestmentBookProblem, InvestmentWriteRefusal> = {
   kind: TARGET_RECORDS,
   reads: INVESTMENT_KINDS,
   undoable: true,
@@ -39,12 +37,8 @@ export const TARGET_WRITES: WriteRules<Target, InvestmentBookProblem> = {
     const written = pickedEdits(change, mixOf).flatMap((edit) => (edit.after === null ? [] : [edit.after]))
     const added = written.find((mix) => !kept.has(mix))
     const other = [...kept, ...written].find((mix) => mix !== added)
-    return added === undefined || other === undefined ? [] : [words.targetsOfTwoMixes(byMix(added), byMix(other))]
+    return added === undefined || other === undefined ? [] : [{ kind: 'targets-of-two-mixes', added, kept: other }]
   },
-}
-
-function byMix(mix: string): string {
-  return (MIXES as readonly string[]).includes(mix) ? words.byMix[mix as Mix] : mix
 }
 
 /**

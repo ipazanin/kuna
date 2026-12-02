@@ -12,6 +12,7 @@ import type { RecordsRead } from '../../../../shared/storage/domain/recordsRead'
 import type { StoredFields } from '../../../../shared/storage/domain/storedFields'
 import type { DefinedBucket } from './bucket'
 import type { CompanyBookProblem } from './companyBookProblem'
+import type { CompanyWriteRefusal } from './companyWriteRefusal'
 import type { VatTreatment } from './vatTreatment'
 import type { OwnerAdvance, Workbook, WorkbookProblem } from './workbook'
 import type { WriteRules } from '../../../../shared/storage/domain/writeRules'
@@ -45,7 +46,7 @@ export interface NamedRecordsMove<R> {
 
 /** A kind of a pack whose records name categories, so a category they name keeps its name and its row until they move. */
 export interface CategoryNaming<R = unknown> {
-  readonly writes: WriteRules<R, CompanyBookProblem>
+  readonly writes: WriteRules<R, CompanyBookProblem, CompanyWriteRefusal>
   /** The categories a record names, from its fields as stored, refused records included. */
   categoriesOf(fields: StoredFields): readonly string[]
   readonly editedOn: EditedOn
@@ -90,7 +91,7 @@ export interface MissingStartingCategory {
 export interface PackPart<Part, Values> {
   readonly key: PackKey<Part>
   /** The pack's kinds, each with how its records are written. */
-  readonly kinds: readonly WriteRules<unknown, CompanyBookProblem>[]
+  readonly kinds: readonly WriteRules<unknown, CompanyBookProblem, CompanyWriteRefusal>[]
   /** How each of the pack's kinds is stored. */
   readonly codecs: readonly RecordCodec<unknown, CompanyBookProblem>[]
   /** The version of the shape the pack stores its records in. A file saved at a higher one is read and never written. */

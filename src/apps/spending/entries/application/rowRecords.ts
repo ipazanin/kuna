@@ -8,7 +8,6 @@ import { ACCOUNT_RECORDS, ITEM_RECORDS, LINE_RECORDS, TRANSACTION_RECORDS } from
 import { BLANK_CELLS, storedRowOf } from '../../workbook/domain/transaction'
 import type { StoredRow, Transaction } from '../../workbook/domain/transaction'
 import type { TransactionItem } from '../../workbook/domain/transactionItem'
-import { words } from '../../workbook/domain/words'
 import type { Repository, UnitOfWork } from '../../../../shared/storage/application/repository'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import { recordsOf, sameRecord } from '../../../../shared/storage/domain/recordsRead'
@@ -16,6 +15,7 @@ import type { RecordsRead } from '../../../../shared/storage/domain/recordsRead'
 import { textOf } from '../../../../shared/storage/domain/storedFields'
 import { pickedEdits } from '../../../../shared/storage/domain/writeRules'
 import type { SpendingBookProblem } from '../../workbook/domain/spendingBookProblem'
+import type { SpendingWriteRefusal } from '../../workbook/domain/spendingWriteRefusal'
 import type { FreshRecords, KindChange, WriteRules } from '../../../../shared/storage/domain/writeRules'
 
 /**
@@ -23,14 +23,14 @@ import type { FreshRecords, KindChange, WriteRules } from '../../../../shared/st
  * stays on its account, and a row a person made goes on no account the bank fills. A row split into parts keeps the amount its
  * parts add up to, and one a bank row on hold looks like stays.
  */
-export const TRANSACTION_WRITES: WriteRules<StoredRow, SpendingBookProblem> = {
+export const TRANSACTION_WRITES: WriteRules<StoredRow, SpendingBookProblem, SpendingWriteRefusal> = {
   kind: TRANSACTION_RECORDS,
   reads: SPENDING_KINDS,
   undoable: true,
   read: (read, records) => bookWith(TRANSACTION_RECORDS, read, records).readings.transactions,
   refusals: (change, fresh, after) => [
-    ...pickedEdits(change, (fields) => ({ account: textOf(fields.account), importKey: textOf(fields.import_key) })).flatMap(({ before, after: changed }) =>
-      before !== null && changed !== null && before.importKey !== '' && before.account !== changed.account ? [words.accountOfStatementRow] : [],
+    ...pickedEdits(change, (fields) => ({ account: textOf(fields.account), importKey: textOf(fields.import_key) })).flatMap(({ before, after: changed }): SpendingWriteRefusal[] =>
+      before !== null && changed !== null && before.importKey !== '' && before.account !== changed.account ? [{ kind: 'statement-row-account' }] : [],
     ),
     ...byHandOnBankAccounts(change, after),
     ...dependentRefusals(['transactions', 'receipts', 'lines', 'items', 'held'], fresh, after),
@@ -38,7 +38,7 @@ export const TRANSACTION_WRITES: WriteRules<StoredRow, SpendingBookProblem> = {
 }
 
 /** Each row the write puts on an account the bank fills, newly or by moving it there, that a person made. */
-function byHandOnBankAccounts(change: KindChange<StoredRow, SpendingBookProblem>, after: FreshRecords): readonly string[] {
+function byHandOnBankAccounts(change: KindChange<StoredRow, SpendingBookProblem>, after: FreshRecords): readonly SpendingWriteRefusal[] {
   const accounts = new Map(recordsOf(after.of(ACCOUNT_RECORDS)).map((account) => [account.id, account]))
   return change.edits.flatMap((edit) => {
     if (edit.after === null || !('record' in edit.after)) return []
@@ -46,12 +46,12 @@ function byHandOnBankAccounts(change: KindChange<StoredRow, SpendingBookProblem>
     const before = edit.before !== null && 'record' in edit.before ? edit.before.record : null
     const account = accounts.get(row.account)
     if (account === undefined || before?.account === row.account || !refusedOnAccount(row, account)) return []
-    return [words.byHandOnBankAccount(account.name)]
+    return [{ kind: 'by-hand-on-bank-account', account: account.name }]
   })
 }
 
 /** The items of an entry add up to its amount, so a write changes them together or not at all, and the entry keeps at least one. */
-export const ITEM_WRITES: WriteRules<TransactionItem, SpendingBookProblem> = {
+export const ITEM_WRITES: WriteRules<TransactionItem, SpendingBookProblem, SpendingWriteRefusal> = {
   kind: ITEM_RECORDS,
   reads: SPENDING_KINDS,
   undoable: true,
@@ -60,7 +60,7 @@ export const ITEM_WRITES: WriteRules<TransactionItem, SpendingBookProblem> = {
 }
 
 /** The lines of a file from before items add up to their entry's amount as items do. */
-export const LINE_WRITES: WriteRules<StoredLine, SpendingBookProblem> = {
+export const LINE_WRITES: WriteRules<StoredLine, SpendingBookProblem, SpendingWriteRefusal> = {
   kind: LINE_RECORDS,
   reads: SPENDING_KINDS,
   undoable: true,

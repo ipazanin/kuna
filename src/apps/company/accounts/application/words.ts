@@ -1,3 +1,4 @@
+import type { PeriodsChangeRefusal } from '../../../../shared/app/accountSource'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import { dayLabel } from '../../../../shared/calendar/dayLabel'
 import { language } from '../../../../shared/text/language'
@@ -62,3 +63,9 @@ export const hr: Translation<typeof en> = {
 }
 
 export const words = language === 'hr' ? hr : en
+
+/** A refused change of an account's periods, in one language's words. */
+export function periodsRefusalIn(said: typeof en, refusal: PeriodsChangeRefusal, undoing: boolean): string {
+  if (refusal.kind === 'filed') return said.sources.filed(refusal.firstOpen)
+  return undoing ? said.sources.undoAfterHandover : said.sources.rowsOfAnotherSource(refusal.count)
+}

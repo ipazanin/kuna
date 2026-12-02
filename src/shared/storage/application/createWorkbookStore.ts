@@ -255,14 +255,15 @@ const MOVED_RETRIES = 3
 
 /**
  * Cache first: the copy this browser holds is on screen at once, and a sync or an import replaces it. `problemInWords` words a problem
- * the readers of the app's kinds find, as a refused write names it.
+ * the readers of the app's kinds find, and `refusalInWords` a refusal their write checks give, as a refused write names them.
  */
-export function createWorkbookStore<Books extends BooksRead, Copy extends WorkbookCopy, Contents, P>(
+export function createWorkbookStore<Books extends BooksRead, Copy extends WorkbookCopy, Contents, P, F>(
   ports: WorkbookStorePorts<Books, Copy, Contents>,
   problemInWords: (problem: P) => string,
+  refusalInWords: (refusal: F) => string,
 ): WorkbookStore<Books, Copy, Contents> {
-  // The store writes only the app's own kinds, whose readers find problems of type P.
-  const checkWords = problemInWords as (problem: unknown) => string
+  // The store writes only the app's own kinds, whose readers find problems of type P and whose checks refuse with facts of type F.
+  const checkWords = { problemInWords: problemInWords as (problem: unknown) => string, refusalInWords: refusalInWords as (refusal: unknown) => string }
 
   const state = shallowReactive<{ -readonly [Field in keyof WorkbookState<Books, Copy>]: WorkbookState<Books, Copy>[Field] }>({
     workbook: null,
@@ -479,7 +480,7 @@ export function createWorkbookStore<Books extends BooksRead, Copy extends Workbo
 
   /** The checks every write meets first, against the copy on screen with the queued changes made on it. Null when nothing differs. */
   function checkOnScreen(current: Copy, title: string, changes: readonly RuledChange[], undoing: boolean): Promise<CheckedWrite | null> {
-    return checkWrite(ports.viewOf(shownCopy(current)), title, changes, { undoing, problemInWords: checkWords })
+    return checkWrite(ports.viewOf(shownCopy(current)), title, changes, { undoing, ...checkWords })
   }
 
   /**
@@ -508,7 +509,7 @@ export function createWorkbookStore<Books extends BooksRead, Copy extends Workbo
    */
   async function writeInTurn(queued: QueuedWrite, asked: Promise<unknown>): Promise<WriteReceipt | null> {
     const { title, changes, undid, keys, shownAtOnce, undoable } = queued
-    const options: CheckOptions = { undoing: undid !== null, problemInWords: checkWords }
+    const options: CheckOptions = { undoing: undid !== null, ...checkWords }
     let storage: CopyStorage<Copy> | null = null
     let sent = false
     const current = state.snapshot

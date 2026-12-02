@@ -8,7 +8,7 @@ import { ASSETS_APP } from '../domain/assetsApp'
 import { words } from '../../words'
 import { words as bookWords } from './words'
 
-const assetsStore = pageWorkbookStore(ASSETS_APP, ASSETS_DOCUMENT, words.pickFile, bookWords.bookProblem)
+const assetsStore = pageWorkbookStore(ASSETS_APP, ASSETS_DOCUMENT, words.pickFile, bookWords.bookProblem, bookWords.writeRefusal)
 
 /** The one store the Assets screens share, over the Assets file on Drive or in this browser. */
 export function useAssetsBooks(): WorkbookStore<AssetsBooks, DocumentCopy, WorkbookDocument> {

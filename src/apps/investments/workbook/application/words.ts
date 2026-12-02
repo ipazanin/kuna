@@ -5,16 +5,46 @@ import type { MailSearchFault } from '../../../../shared/mail/domain/mailSource'
 import { decimalText } from '../../../../shared/money/decimal'
 import type { Decimal } from '../../../../shared/money/decimal'
 import { formatQuantity } from '../../../../shared/money/moneyFormat'
-import { bookFaultIn, en as storedEn, hr as storedHr } from '../../../../shared/storage/application/words'
+import { bookFaultIn, dependentRefusalIn, en as storedEn, hr as storedHr } from '../../../../shared/storage/application/words'
 import { isBookFault } from '../../../../shared/storage/domain/storedFields'
 import { language } from '../../../../shared/text/language'
 import type { Translation } from '../../../../shared/text/translation'
 import type { IncomeKind } from '../domain/income'
 import type { InvestmentBookProblem } from '../domain/investmentBookProblem'
+import type { InvestmentWriteRefusal } from '../domain/investmentWriteRefusal'
+import { MIXES } from '../domain/mixGroup'
+import type { Mix } from '../domain/mixGroup'
+import { en as holdingsEn, hr as holdingsHr, sourcesRefusalIn } from '../../holdings/application/words'
 import { LABEL_PLACES, hr as recordHr } from '../domain/words'
 
 // Croatian addresses the reader as vi, written lowercase inside a sentence. A field keeps its name as the file stores it, such as source_symbol.
 // English keeps the file's dates and decimals, and Croatian writes them its own way.
+
+/** Why an Investments write is refused, in one language's words, a problem of a record it would harm as `bookProblem` words it. */
+function investmentWriteRefusalIn(said: typeof holdingsEn, saidOfStorage: typeof storedEn.refusals, bookProblem: (problem: InvestmentBookProblem) => string, refusal: InvestmentWriteRefusal): string {
+  const byMix = (mix: string): string => ((MIXES as readonly string[]).includes(mix) ? said.byMix[mix as Mix] : mix)
+  switch (refusal.kind) {
+    case 'sale-beyond':
+      return said.saleBeyond(refusal.instrument, refusal.date)
+    case 'transfer-beyond':
+      return said.transferBeyond(refusal.instrument, refusal.date)
+    case 'split-empties':
+      return said.splitEmpties(refusal.instrument, refusal.date)
+    case 'quote-currency-kept':
+      return said.quoteCurrencyKept(refusal.instrument, refusal.currency)
+    case 'targets-of-two-mixes':
+      return said.targetsOfTwoMixes(byMix(refusal.added), byMix(refusal.kept))
+    case 'mail-owns-account':
+      return said.mailOwnsAccount(refusal.account)
+    case 'import-key-held':
+      return said.importKeyHeld
+    case 'account-sources':
+      return `${refusal.account}: ${sourcesRefusalIn(said, refusal.refusal, refusal.undoing)}`
+    case 'dependent-left-out':
+    case 'dependent-problem':
+      return dependentRefusalIn(saidOfStorage, refusal, bookProblem)
+  }
+}
 
 /** A problem the Investments file's reading finds, in one language's words. */
 function investmentBookProblemIn(said: typeof en.problems, problem: InvestmentBookProblem): string {
@@ -174,6 +204,7 @@ export const en = {
     unsearchable: (search: MailSearchFault) => mailEn.searchFault(search),
   },
   bookProblem: (problem: InvestmentBookProblem): string => investmentBookProblemIn(en.problems, problem),
+  writeRefusal: (refusal: InvestmentWriteRefusal): string => investmentWriteRefusalIn(holdingsEn, storedEn.refusals, en.bookProblem, refusal),
 }
 
 export const hr: Translation<typeof en> = {
@@ -230,6 +261,7 @@ export const hr: Translation<typeof en> = {
     unsearchable: (search) => mailHr.searchFault(search),
   },
   bookProblem: (problem) => investmentBookProblemIn(hr.problems, problem),
+  writeRefusal: (refusal) => investmentWriteRefusalIn(holdingsHr, storedHr.refusals, hr.bookProblem, refusal),
 }
 
 export const words = language === 'hr' ? hr : en

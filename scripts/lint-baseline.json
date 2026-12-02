@@ -135,7 +135,6 @@
     "src/apps/company/packs/hr-doo/domain/forecast/words.ts",
     "src/apps/company/packs/hr-doo/domain/grants/grantRelease.ts",
     "src/apps/company/packs/hr-doo/domain/hrDooPart.ts",
-    "src/apps/company/packs/hr-doo/domain/hrDooWrites.ts",
     "src/apps/company/packs/hr-doo/domain/ownerAdvancesReading.ts",
     "src/apps/company/packs/hr-doo/domain/ownerBenefits.ts",
     "src/apps/company/packs/hr-doo/domain/ownerLoanInterest.ts",

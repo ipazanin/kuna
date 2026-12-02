@@ -3,7 +3,8 @@ import { PDFArray, PDFDict, PDFDocument, PDFName, PDFRawStream, PDFRef } from 'p
 import type { PDFObject } from 'pdf-lib'
 import { describe, expect, it } from 'vitest'
 
-import { TRIP_CODECS, tripsOf } from '../src/apps/company/packs/hr-doo/domain/hrDooWrites'
+import { tripsOf } from '../src/apps/company/packs/hr-doo/domain/hrDooWrites'
+import { TRIP_CODECS } from '../src/apps/company/packs/hr-doo/domain/hrDooPart'
 import type { TripFile } from '../src/apps/company/packs/hr-doo/domain/trips/tripReading'
 import { tripSettlement } from '../src/apps/company/packs/hr-doo/domain/trips/tripSettlement'
 import { tripFileName } from '../src/apps/company/packs/hr-doo/infrastructure/tripDocument'

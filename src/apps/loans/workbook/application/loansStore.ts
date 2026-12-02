@@ -8,7 +8,7 @@ import { LOANS_DOCUMENT } from '../infrastructure/loansDocument'
 import { words } from '../../words'
 import { words as bookWords } from './words'
 
-const loansStore = pageWorkbookStore(LOANS_APP, LOANS_DOCUMENT, words.pickFile, bookWords.bookProblem)
+const loansStore = pageWorkbookStore(LOANS_APP, LOANS_DOCUMENT, words.pickFile, bookWords.bookProblem, bookWords.writeRefusal)
 
 /** The one store the Loans screens share, over the Loans file on Drive or in this browser. */
 export function useLoansBooks(): WorkbookStore<LoansBooks, DocumentCopy, WorkbookDocument> {

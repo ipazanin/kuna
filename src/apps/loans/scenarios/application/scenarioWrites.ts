@@ -5,13 +5,13 @@ import { BANK_LOAN_RECORDS, LOAN_SCENARIO_RECORDS, SCENARIO_CHANGE_RECORDS } fro
 import type { LoansRecords, ScenarioBook } from '../../workbook/domain/readLoanBook'
 import type { UnitOfWork } from '../../../../shared/storage/application/repository'
 import { newRecordId, recordIdOf } from '../../../../shared/storage/domain/recordId'
-import type { WriteRules } from '../../../../shared/storage/domain/writeRules'
+import type { DependentRefusal, WriteRules } from '../../../../shared/storage/domain/writeRules'
 
 /** The kinds a scenario's reading reads: the bank loan it names, the scenarios, and the changes that name them. */
 const SCENARIO_KINDS = [BANK_LOAN_RECORDS, LOAN_SCENARIO_RECORDS, SCENARIO_CHANGE_RECORDS]
 
 /** A scenario keeps the changes that name it. */
-export const LOAN_SCENARIO_WRITES: WriteRules<LoanScenario, LoanBookProblem> = {
+export const LOAN_SCENARIO_WRITES: WriteRules<LoanScenario, LoanBookProblem, DependentRefusal<LoanBookProblem>> = {
   kind: LOAN_SCENARIO_RECORDS,
   reads: SCENARIO_KINDS,
   undoable: true,
@@ -20,7 +20,7 @@ export const LOAN_SCENARIO_WRITES: WriteRules<LoanScenario, LoanBookProblem> = {
 }
 
 /** A change keeps its scenario's other changes counting, so a second move is refused. */
-export const SCENARIO_CHANGE_WRITES: WriteRules<ScenarioChange, LoanBookProblem> = {
+export const SCENARIO_CHANGE_WRITES: WriteRules<ScenarioChange, LoanBookProblem, DependentRefusal<LoanBookProblem>> = {
   kind: SCENARIO_CHANGE_RECORDS,
   reads: SCENARIO_KINDS,
   undoable: true,

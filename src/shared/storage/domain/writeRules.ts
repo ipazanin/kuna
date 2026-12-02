@@ -1,5 +1,5 @@
 import type { RecordId } from './recordId'
-import type { RecordKind } from './recordKind'
+import type { RecordKind, RecordNoun } from './recordKind'
 import type { Reading, RecordsRead, StoredRecord } from './recordsRead'
 import type { BookFault, StoredFields } from './storedFields'
 
@@ -30,11 +30,24 @@ export interface KindChange<R, P = BookFault> {
 }
 
 /**
+ * Why a write would harm a record of a kind whose reading reads the written kind, which the write leaves in the file: one that
+ * counts would then be left out, or read with problems it does not have today.
+ */
+export interface DependentRefusal<P> {
+  readonly kind: 'dependent-left-out' | 'dependent-problem'
+  readonly noun: RecordNoun
+  readonly label: string
+  /** Every problem the record would be left out for, or only the problems it would gain. */
+  readonly reasons: readonly P[]
+}
+
+/**
  * How one kind's records are written: which other kinds its checks read, what keeps the workbook
  * and what reads it valid, and whether a write of it can be undone. The reader finds problems of
- * type `P`. Storage terms such as tabs, columns and cells stay with the storage.
+ * type `P`, and the checks refuse with facts of type `F`, which the app's store words. Storage terms
+ * such as tabs, columns and cells stay with the storage.
  */
-export interface WriteRules<R, P = BookFault> {
+export interface WriteRules<R, P = BookFault, F = unknown> {
   readonly kind: RecordKind<R, P>
   /** Kinds whose fresh records the reader and the checks need, such as categories for a verdict. */
   readonly reads: readonly RecordKind<unknown>[]
@@ -45,11 +58,11 @@ export interface WriteRules<R, P = BookFault> {
   /** The kind's own reader against the other kinds as given: which records count, and why the rest do not or are doubted. */
   read(read: RecordsRead<R, P>, records: FreshRecords): Reading<{ readonly id: RecordId }, P>
   /**
-   * Why the change would break the workbook or what reads it, each a sentence. Empty when it may go
+   * Why the change would break the workbook or what reads it, each a fact. Empty when it may go
    * ahead. `after` holds the kinds of `fresh` as the whole write would leave them, so a check can see
    * what the write does to records of other kinds.
    */
-  refusals(change: KindChange<R, P>, fresh: FreshRecords, after: FreshRecords): readonly string[]
+  refusals(change: KindChange<R, P>, fresh: FreshRecords, after: FreshRecords): readonly F[]
 }
 
 /** Each record the change touches as the kind's checks take it, picked from its stored fields: before, null for an add, and after, null for a remove. */

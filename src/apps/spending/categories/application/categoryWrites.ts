@@ -9,22 +9,24 @@ import type { Category } from '../../workbook/domain/category'
 import type { SpendingRecords } from '../../workbook/domain/readSpendingBook'
 import type { TransactionItem } from '../../workbook/domain/transactionItem'
 import { CATEGORY_RECORDS } from '../../workbook/domain/spendingKinds'
-import { words } from './words'
 import type { UnitOfWork } from '../../../../shared/storage/application/repository'
 import { newRecordId, recordIdOf } from '../../../../shared/storage/domain/recordId'
 import { recordsOf } from '../../../../shared/storage/domain/recordsRead'
 import type { WriteRules } from '../../../../shared/storage/domain/writeRules'
 import type { SpendingBookProblem } from '../../workbook/domain/spendingBookProblem'
+import type { SpendingWriteRefusal } from '../../workbook/domain/spendingWriteRefusal'
 
 /** A category keeps its children, entries, parts of entries, limits, rules, parts of quick adds and shared costs, and a fixed one is never deleted, but Undo takes back one a write added. */
-export const CATEGORY_WRITES: WriteRules<Category, SpendingBookProblem> = {
+export const CATEGORY_WRITES: WriteRules<Category, SpendingBookProblem, SpendingWriteRefusal> = {
   kind: CATEGORY_RECORDS,
   reads: SPENDING_KINDS,
   undoable: true,
   read: (read, records) => bookWith(CATEGORY_RECORDS, read, records).readings.categories,
   refusals: (change, fresh, after) => [
-    ...change.edits.flatMap((edit) =>
-      !change.undoing && edit.after === null && edit.before !== null && 'record' in edit.before && isFixedKind(edit.before.record.kind) ? [words.fixedKept(edit.before.label)] : [],
+    ...change.edits.flatMap((edit): SpendingWriteRefusal[] =>
+      !change.undoing && edit.after === null && edit.before !== null && 'record' in edit.before && isFixedKind(edit.before.record.kind)
+        ? [{ kind: 'fixed-category-kept', category: edit.before.label }]
+        : [],
     ),
     ...dependentRefusals(['categories', 'transactions', 'budgets', 'rules', 'shortcutParts', 'lines', 'items', 'sharedCosts'], fresh, after),
   ],

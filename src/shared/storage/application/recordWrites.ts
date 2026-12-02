@@ -153,10 +153,11 @@ function findStored(storage: StorageView, fresh: FreshRecords, change: Exclude<R
   return sameId.length === 0 ? words.refusals.gone(noun, label) : words.refusals.changedSince(noun, label)
 }
 
-/** What a write's checks need beside the changes: whether it undoes an earlier write, and the words of a problem the kinds' readers find. */
+/** What a write's checks need beside the changes: whether it undoes an earlier write, the words of a problem the kinds' readers find, and of a refusal their checks give. */
 export interface CheckOptions {
   readonly undoing: boolean
   readonly problemInWords: (problem: unknown) => string
+  readonly refusalInWords: (refusal: unknown) => string
 }
 
 /**
@@ -282,7 +283,9 @@ export async function checkWrite(storage: StorageView, title: string, ruled: rea
       after: preview.records.of(rules.kind),
       undoing: options.undoing,
     }
-    kindRefusals.push(...rules.refusals(change, fresh, preview.records).filter((sentence) => !kindRefusals.includes(sentence)))
+    for (const sentence of rules.refusals(change, fresh, preview.records).map(options.refusalInWords)) {
+      if (!kindRefusals.includes(sentence)) kindRefusals.push(sentence)
+    }
     readRefusals.push(...readerRefusals(rules, change, fresh, preview.records, options.problemInWords))
   }
   // A kind's own checks name the cause, so the reader's account of the same record is held back until they pass.

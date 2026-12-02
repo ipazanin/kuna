@@ -15,7 +15,6 @@ import { ITEM_WRITES } from '../../transactions/application/itemWrites'
 import { SPLIT_WRITES } from '../../transactions/application/splitWrites'
 import type { RecordsOfKind } from '../../workbook/domain/readWorkbook'
 import { words } from '../../settings/application/words'
-import { words as categoryWords } from './words'
 import { categoryChangeRefusals, categoryClassRefusals, categoryColourRefusals, categoryRoleRefusals, categoryShareRefusals, knownRoles } from '../domain/categoryGuards'
 import { categoryMove, keptByMove } from '../domain/categoryMove'
 import type { CategoryMove, KeptByMove, PackNamedRecords } from '../domain/categoryMove'
@@ -27,6 +26,7 @@ import type { StoredFields } from '../../../../shared/storage/domain/storedField
 import { pickedEdits, pickedUntouched } from '../../../../shared/storage/domain/writeRules'
 import type { WriteRules } from '../../../../shared/storage/domain/writeRules'
 import type { CompanyBookProblem } from '../../workbook/domain/companyBookProblem'
+import type { CompanyWriteRefusal } from '../../workbook/domain/companyWriteRefusal'
 
 /** The rules that file rows into each category, by id, as "the rule merchant-model". */
 function rulesNaming(rules: readonly StoredFields[]): ReadonlyMap<string, string> {
@@ -173,7 +173,7 @@ function categoryFieldsOf(fields: StoredFields): {
  * given comes from the palette, a role it is given is one the app knows, an owner share it holds
  * keeps to the share guards, and roles, VAT or a bucket it is given keep to the pack's classes.
  */
-export const CATEGORY_WRITES: WriteRules<CategoryRecord, CompanyBookProblem> = {
+export const CATEGORY_WRITES: WriteRules<CategoryRecord, CompanyBookProblem, CompanyWriteRefusal> = {
   kind: CATEGORY_RECORDS,
   get reads() {
     return [LEDGER_RECORDS, RULE_RECORDS, SPLIT_PART_RECORDS, ITEM_RECORDS, ...(installedPack().workbook?.categoryNaming.map((naming) => naming.writes.kind) ?? [])]
@@ -203,6 +203,6 @@ export const CATEGORY_WRITES: WriteRules<CategoryRecord, CompanyBookProblem> = {
             ),
             ...categoryClassRefusals(edits, installedPack().workbook?.categoryClasses ?? []),
           ]),
-    ].map(categoryWords.categoryRefusal)
+    ].map((refusal) => ({ kind: 'category', refusal }))
   },
 }

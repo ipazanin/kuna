@@ -31,6 +31,7 @@ import type { FreshRecords, KindChange, WriteRules } from '../../../../shared/st
 import { LEDGER_WRITES } from '../../imports/application/ledgerWrites'
 import { REFUSED_SPLIT_WRITES, SPLIT_WRITES } from './splitWrites'
 import type { CompanyBookProblem } from '../../workbook/domain/companyBookProblem'
+import type { CompanyWriteRefusal } from '../../workbook/domain/companyWriteRefusal'
 
 /** An item a write leaves on a row: the stored one it keeps, by its id, or a new one with none. */
 export interface ItemDraft {
@@ -86,7 +87,7 @@ function keptItems(records: FreshRecords): ReadonlyMap<RecordId, string> {
  * A write may not split a row the pack keeps whole, and may not take out or change the amount of an item a record of the pack
  * files, unless the same write changes which items that record names, as a trip's own filing does.
  */
-function itemRefusals(change: KindChange<ItemRecord, CompanyBookProblem>, fresh: FreshRecords, after: FreshRecords): string[] {
+function itemRefusals(change: KindChange<ItemRecord, CompanyBookProblem>, fresh: FreshRecords, after: FreshRecords): CompanyWriteRefusal[] {
   const pack = installedPack().workbook
   if (pack === null || change.undoing) return []
   const ledger = freshLedger(after)
@@ -97,31 +98,31 @@ function itemRefusals(change: KindChange<ItemRecord, CompanyBookProblem>, fresh:
   )
   const split = new Set(ledger.splits.map((held) => held.row.id))
   const touched = new Set(change.edits.flatMap((edit) => [edit.before, edit.after].flatMap((stored) => (stored === null || !('record' in stored) ? [] : [stored.record.row]))))
-  const wholeRefusals = [...touched].flatMap((rowId) => {
+  const wholeRefusals = [...touched].flatMap((rowId): CompanyWriteRefusal[] => {
     const row = rowOf(rowId)
     const why = row === null ? undefined : keptWhole.get(row.id)
-    return row !== null && why !== undefined && split.has(row.id) ? [words.splits.refusedKeptWhole(row.account, row.date, row.amount, why)] : []
+    return row !== null && why !== undefined && split.has(row.id) ? [{ kind: 'row-kept-whole', row: { account: row.account, date: row.date, amount: row.amount }, why }] : []
   })
   const before = keptItems(fresh)
   const still = keptItems(after)
   const keptBy = (kept: ReadonlyMap<RecordId, string>, why: string) => [...kept].flatMap(([id, held]) => (held === why ? [id] : [])).join(' ')
-  const keptRefusals = change.edits.flatMap((edit) => {
+  const keptRefusals = change.edits.flatMap((edit): CompanyWriteRefusal[] => {
     if (edit.before === null || edit.before.id === null || !('record' in edit.before)) return []
     const why = before.get(edit.before.id)
     if (why === undefined || keptBy(before, why) !== keptBy(still, why)) return []
     const item = edit.before.record
     if (edit.after !== null && 'record' in edit.after && edit.after.record.amount === item.amount) return []
     const row = rowOf(item.row)
-    return row === null ? [] : [words.splits.refusedItemNamed(row.account, row.date, row.amount, why)]
+    return row === null ? [] : [{ kind: 'items-kept', row: { account: row.account, date: row.date, amount: row.amount }, why }]
   })
-  return [...new Set([...wholeRefusals, ...keptRefusals])]
+  return [...wholeRefusals, ...keptRefusals]
 }
 
 /**
  * Items of the ledger rows, checked by their reader against the ledger and the categories as they are now, so a row's items
  * that miss its amount or name no category are never written, and against what the pack keeps whole or files.
  */
-export const ITEM_WRITES: WriteRules<ItemRecord, CompanyBookProblem> = {
+export const ITEM_WRITES: WriteRules<ItemRecord, CompanyBookProblem, CompanyWriteRefusal> = {
   kind: ITEM_RECORDS,
   get reads() {
     const pack = installedPack().workbook
@@ -136,7 +137,7 @@ export const ITEM_WRITES: WriteRules<ItemRecord, CompanyBookProblem> = {
 }
 
 /** The items' rules for the items of a row the guards refused, which keep no Undo, since the guards would refuse to write them back. */
-const REFUSED_ITEM_WRITES: WriteRules<ItemRecord, CompanyBookProblem> = {
+const REFUSED_ITEM_WRITES: WriteRules<ItemRecord, CompanyBookProblem, CompanyWriteRefusal> = {
   kind: ITEM_RECORDS,
   get reads() {
     return ITEM_WRITES.reads

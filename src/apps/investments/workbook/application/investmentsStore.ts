@@ -8,7 +8,7 @@ import { INVESTMENTS_APP } from '../domain/investmentsApp'
 import { words } from '../../words'
 import { words as bookWords } from './words'
 
-const investmentsStore = pageWorkbookStore(INVESTMENTS_APP, INVESTMENTS_DOCUMENT, words.pickFile, bookWords.bookProblem)
+const investmentsStore = pageWorkbookStore(INVESTMENTS_APP, INVESTMENTS_DOCUMENT, words.pickFile, bookWords.bookProblem, bookWords.writeRefusal)
 
 /** The one store the Investments screens share, over the Investments file on Drive or in this browser. */
 export function useInvestmentsBooks(): WorkbookStore<InvestmentsBooks, DocumentCopy, WorkbookDocument> {

@@ -3,11 +3,8 @@ import { CATEGORY_RECORDS, ITEM_RECORDS, LABEL_RECORDS, LEDGER_RECORDS, SPLIT_PA
 import { readLabels } from '../../../workbook/domain/labelReading'
 import { ledgerOfRecords } from '../../../workbook/domain/readWorkbook'
 import { storedFieldsOf } from '../../../../../shared/storage/domain/recordsRead'
-import { counted, countedBy, slugChangeRefusals, usesOf } from '../../../workbook/domain/slug'
-import { words } from './words'
-import type { en } from './words'
-import { words as bookWords } from '../../../workbook/domain/words'
-import type { SlugEdit } from '../../../workbook/domain/slug'
+import { countsBy, slugChangeRefusals, usesOf } from '../../../workbook/domain/slug'
+import type { SlugEdit, SlugUses } from '../../../workbook/domain/slug'
 import { idsOf, idsText, slugOf, textOf, wholeNumberOf } from '../../../../../shared/storage/domain/storedFields'
 import type { StoredField, StoredFields } from '../../../../../shared/storage/domain/storedFields'
 import { recordIdOf } from '../../../../../shared/storage/domain/recordId'
@@ -35,24 +32,21 @@ import {
   TRIP_RECORDS,
   YEAR_END_RECORDS,
 } from './hrDooKinds'
+import { packRefusal } from './hrDooWriteRefusal'
 import { advanceItemProblemsOf, readOwnerAdvances } from './ownerAdvancesReading'
-import type { AdvanceItemProblem } from './advanceRepayments'
 import type { CompanyBookProblem } from '../../../workbook/domain/companyBookProblem'
-import { keyOfRecordId } from '../../../../../shared/storage/domain/recordId'
-import { plainAmount } from '../../../../../shared/money/money'
+import type { CompanyWriteRefusal } from '../../../workbook/domain/companyWriteRefusal'
 import { storesItems } from '../../../workbook/domain/rowItems'
 import type { OwnerAdvanceEntry } from './ownerAdvancesReading'
 import { scenarioGuards } from './scenarios/scenarioGuards'
 import { readScenarios } from './scenarios/scenariosReading'
-import { scenarioName } from './scenarios/startingScenarios'
 import type { ScenarioRow } from './scenarios/scenariosReading'
 import type { YearEndLine } from './yearEnd/yearEnd'
 import { readYearEndLines } from './yearEnd/yearEndReading'
 import type { Trip, TripCost, TripLeg } from './trips/trip'
-import { TRIP_FIELD, readTrips, tripCodecs } from './trips/tripReading'
-import type { TripCodecs } from './trips/tripReading'
-import { TRIP_ROW_LINKS, tripRowProblem } from './trips/tripBankRows'
-import type { TripRowLink, TripRowProblem } from './trips/tripBankRows'
+import { TRIP_FIELD, readTrips } from './trips/tripReading'
+import { TRIP_ITEM_FIELDS, TRIP_ROW_FIELDS, TRIP_ROW_LINKS, tripRowProblem } from './trips/tripBankRows'
+import type { TripRowLink } from './trips/tripBankRows'
 import type { TripRecords, TripsReading } from './trips/tripReading'
 import type { RecordKind } from '../../../../../shared/storage/domain/recordKind'
 import type { RecordsRead } from '../../../../../shared/storage/domain/recordsRead'
@@ -81,32 +75,20 @@ function advancesOf(read: RecordsRead<OwnerAdvanceEntry, CompanyBookProblem>, re
 }
 
 /** An advance a write adds or changes names as what paid it back only payments to the owner that no older advance names, and no more than the owner paid. */
-function advanceItemRefusals(change: KindChange<OwnerAdvanceEntry, CompanyBookProblem>, after: FreshRecords): string[] {
+function advanceItemRefusals(change: KindChange<OwnerAdvanceEntry, CompanyBookProblem>, after: FreshRecords): CompanyWriteRefusal[] {
   if (change.undoing) return []
   const written = new Set(change.edits.flatMap((edit) => (edit.after !== null && edit.after.id !== null ? [edit.after.id] : [])))
   if (written.size === 0) return []
   return advanceItemProblemsOf(change.after, advancesOf(change.after, after), ledgerOf(after))
     .filter((problem) => problem.id !== null && written.has(problem.id))
-    .map((problem) => `${problem.label}: ${advanceItemIn(words.reading, problem.reason)}`)
-}
-
-/** Why one item an advance names does not count as what paid it back, in the reading words given. */
-export function advanceItemIn(said: (typeof en)['reading'], problem: AdvanceItemProblem): string {
-  switch (problem.kind) {
-    case 'not-a-payment':
-      return said.advanceItemNotAPayment(keyOfRecordId(ITEM_RECORDS, problem.item))
-    case 'named-before':
-      return said.advanceItemNamedBefore(keyOfRecordId(ITEM_RECORDS, problem.item))
-    case 'more-than-paid':
-      return said.advanceRepaidMore(plainAmount(problem.repaid))
-  }
+    .map((problem) => packRefusal({ kind: 'advance-item', advance: problem.label, problem: problem.reason }))
 }
 
 /**
  * A cost the owner paid, checked by its reader against the categories: an amount above zero, in an operating or taxes category,
  * and against the ledger for the items that paid it back.
  */
-export const OWNER_ADVANCE_WRITES: WriteRules<OwnerAdvanceEntry, CompanyBookProblem> = {
+export const OWNER_ADVANCE_WRITES: WriteRules<OwnerAdvanceEntry, CompanyBookProblem, CompanyWriteRefusal> = {
   kind: OWNER_ADVANCE_RECORDS,
   reads: [CATEGORY_RECORDS, LEDGER_RECORDS, SPLIT_PART_RECORDS, ITEM_RECORDS, LABEL_RECORDS],
   undoable: true,
@@ -118,7 +100,7 @@ function grantSlugs(records: FreshRecords): ReadonlySet<string> {
   return new Set(readGrants(records.of(GRANT_RECORDS)).facts.map((grant) => grant.slug))
 }
 
-export const ASSET_WRITES: WriteRules<Asset, CompanyBookProblem> = {
+export const ASSET_WRITES: WriteRules<Asset, CompanyBookProblem, CompanyWriteRefusal> = {
   kind: ASSET_RECORDS,
   reads: [GRANT_RECORDS],
   undoable: true,
@@ -126,22 +108,24 @@ export const ASSET_WRITES: WriteRules<Asset, CompanyBookProblem> = {
   refusals: () => [],
 }
 
+/** How many records of a kind name each slug in a field, as a name still in use counts them. */
+function countedUses(records: RecordsRead<unknown, unknown>, field: string): SlugUses<number> {
+  return usesOf([countsBy(storedFieldsOf(records), (fields) => [slugOf(fields[field])])])
+}
+
 /** A grant keeps to the slug format, once on its tab, and keeps its name while an asset is funded by it. */
-export const GRANT_WRITES: WriteRules<Grant, CompanyBookProblem> = {
+export const GRANT_WRITES: WriteRules<Grant, CompanyBookProblem, CompanyWriteRefusal> = {
   kind: GRANT_RECORDS,
   reads: [ASSET_RECORDS],
   undoable: true,
   read: (read) => readGrants(read),
   refusals: (change, fresh) =>
-    slugChangeRefusals(
-      'grant',
-      { edits: slugEdits(change, 'grant'), untouched: untouchedSlugs(change, 'grant') },
-      usesOf([countedBy(storedFieldsOf(fresh.of(ASSET_RECORDS)), (fields) => [slugOf(fields.funded_by)], counted(words.uses.assets))]),
-      true,
-    ).map(bookWords.slugRefusal),
+    slugChangeRefusals('grant', { edits: slugEdits(change, 'grant'), untouched: untouchedSlugs(change, 'grant') }, countedUses(fresh.of(ASSET_RECORDS), 'funded_by'), true).map((refusal) =>
+      packRefusal({ kind: 'grant-name', refusal }),
+    ),
 }
 
-export const YEAR_END_WRITES: WriteRules<YearEndLine, CompanyBookProblem> = {
+export const YEAR_END_WRITES: WriteRules<YearEndLine, CompanyBookProblem, CompanyWriteRefusal> = {
   kind: YEAR_END_RECORDS,
   reads: [CATEGORY_RECORDS],
   undoable: true,
@@ -162,7 +146,7 @@ function yearOf(field: StoredField | undefined): number | null {
 }
 
 /** The reader checks each line against the categories and scenarios, then the plan guards check every year the change touches. */
-export const PLAN_WRITES: WriteRules<PlanLine, CompanyBookProblem> = {
+export const PLAN_WRITES: WriteRules<PlanLine, CompanyBookProblem, CompanyWriteRefusal> = {
   kind: PLAN_RECORDS,
   reads: [CATEGORY_RECORDS, SCENARIO_RECORDS],
   undoable: true,
@@ -172,17 +156,16 @@ export const PLAN_WRITES: WriteRules<PlanLine, CompanyBookProblem> = {
       change.edits.flatMap((edit) => [edit.before, edit.after].flatMap((touched) => (touched === null ? [] : [yearOf(touched.fields.year)]))).filter((year): year is number => year !== null),
     )
     const lines = readPlanLines(change.after, fresh).facts.filter((line) => years.has(line.year))
-    return planGuards(lines, readScenarios(fresh.of(SCENARIO_RECORDS)).scenarios).map((guard) => guard.reason)
+    return planGuards(lines, readScenarios(fresh.of(SCENARIO_RECORDS)).scenarios).map((guard) => packRefusal({ kind: 'plan-guard', reason: guard.reason }))
   },
 }
 
 /** How many plan rows name each scenario. */
-function planUses(fresh: FreshRecords): ReadonlyMap<string, readonly string[]> {
+function planUses(fresh: FreshRecords): SlugUses<number> {
   return usesOf([
-    countedBy(
+    countsBy(
       storedFieldsOf(fresh.of(PLAN_RECORDS)).filter((fields) => slugOf(fields.item) === SCENARIO_ON_PLAN),
       (fields) => [slugOf(fields.amount)],
-      counted(words.uses.planTabRows),
     ),
   ])
 }
@@ -192,23 +175,23 @@ function planUses(fresh: FreshRecords): ReadonlyMap<string, readonly string[]> {
  * and is kept while plan rows name it. Each scenario the change touches must then pass its guards,
  * and so must the owner pay of every plan year that names one of them.
  */
-function scenarioRefusals(change: KindChange<ScenarioRow, CompanyBookProblem>, fresh: FreshRecords): string[] {
+function scenarioRefusals(change: KindChange<ScenarioRow, CompanyBookProblem>, fresh: FreshRecords): CompanyWriteRefusal[] {
   const edits = slugEdits(change, 'scenario')
   const untouched = untouchedSlugs(change, 'scenario')
-  const refusals = slugChangeRefusals('scenario', { edits, untouched }, planUses(fresh), false).map(bookWords.slugRefusal)
+  const refusals = slugChangeRefusals('scenario', { edits, untouched }, planUses(fresh), false).map((refusal) => packRefusal({ kind: 'scenario-name', refusal }))
   for (const edit of edits) {
     if (edit.from !== null && edit.to !== null && edit.from !== edit.to && untouched.some((row) => row.slug === edit.to)) {
-      refusals.push(words.writes.alreadyAScenario(edit.to))
+      refusals.push(packRefusal({ kind: 'already-a-scenario', scenario: edit.to }))
     }
   }
   if (refusals.length > 0) {
-    return [...new Set(refusals)]
+    return refusals
   }
   const touched = new Set(edits.flatMap((edit) => [edit.from, edit.to]).filter((slug): slug is string => slug !== null))
   const after = readScenarios(change.after).scenarios
   const stopped = after
     .filter((scenario) => touched.has(scenario.slug))
-    .flatMap((scenario) => scenarioGuards(scenario).map((guard) => words.writes.scenarioStopped(scenarioName(scenario), guard.reason)))
+    .flatMap((scenario) => scenarioGuards(scenario).map((guard) => packRefusal({ kind: 'scenario-stopped', scenario: { slug: scenario.slug, label: scenario.label }, reason: guard.reason })))
   if (stopped.length > 0) {
     return stopped
   }
@@ -217,11 +200,11 @@ function scenarioRefusals(change: KindChange<ScenarioRow, CompanyBookProblem>, f
   return planGuards(
     plan.filter((line) => years.has(line.year)),
     after,
-  ).map((guard) => words.writes.planTab(guard.reason))
+  ).map((guard) => packRefusal({ kind: 'plan-tab', reason: guard.reason }))
 }
 
 /** The reader checks each row, then the scenario guards check each scenario the change touches. */
-export const SCENARIO_WRITES: WriteRules<ScenarioRow, CompanyBookProblem> = {
+export const SCENARIO_WRITES: WriteRules<ScenarioRow, CompanyBookProblem, CompanyWriteRefusal> = {
   kind: SCENARIO_RECORDS,
   reads: [PLAN_RECORDS, CATEGORY_RECORDS],
   undoable: true,
@@ -233,23 +216,18 @@ export const SCENARIO_WRITES: WriteRules<ScenarioRow, CompanyBookProblem> = {
 }
 
 /** An employee keeps to the slug format, is on its tab once, and keeps the name travel orders give as their traveller. */
-export const EMPLOYEE_WRITES: WriteRules<Employee, CompanyBookProblem> = {
+export const EMPLOYEE_WRITES: WriteRules<Employee, CompanyBookProblem, CompanyWriteRefusal> = {
   kind: EMPLOYEE_RECORDS,
   reads: [TRIP_RECORDS],
   undoable: true,
   read: (read) => readEmployees(read),
   refusals: (change, fresh) =>
-    slugChangeRefusals(
-      'employee',
-      { edits: slugEdits(change, 'employee'), untouched: untouchedSlugs(change, 'employee') },
-      usesOf([countedBy(storedFieldsOf(fresh.of(TRIP_RECORDS)), (fields) => [slugOf(fields.traveller)], counted(words.uses.trips))]),
-      true,
-    ).map(bookWords.slugRefusal),
+    slugChangeRefusals('employee', { edits: slugEdits(change, 'employee'), untouched: untouchedSlugs(change, 'employee') }, countedUses(fresh.of(TRIP_RECORDS), 'traveller'), true).map((refusal) =>
+      packRefusal({ kind: 'employee-name', refusal }),
+    ),
 }
 
 const TRIP_KINDS = [TRIP_RECORDS, TRIP_LEG_RECORDS, TRIP_COST_RECORDS, EMPLOYEE_RECORDS]
-
-export const TRIP_CODECS: TripCodecs = tripCodecs(words.tripReading)
 
 /** The trips the records make, against the employees they name. */
 export function tripsOf(records: TripRecords, employees: ReadonlySet<string>): TripsReading {
@@ -264,11 +242,11 @@ function tripsWith<R>(kind: RecordKind<R, CompanyBookProblem>, read: RecordsRead
 }
 
 /** A travel order the write removes keeps no leg or cost that names it, which goes in the same write. */
-function tripsStillNamed(change: KindChange<Trip, CompanyBookProblem>, after: FreshRecords): string[] {
+function tripsStillNamed(change: KindChange<Trip, CompanyBookProblem>, after: FreshRecords): CompanyWriteRefusal[] {
   const removed = change.edits.flatMap((edit) => (edit.before !== null && edit.after === null && edit.before.id !== null ? [{ id: edit.before.id, label: edit.before.label }] : []))
   return removed.flatMap(({ id, label }) => {
     const named = [...storedFieldsOf(after.of(TRIP_LEG_RECORDS)), ...storedFieldsOf(after.of(TRIP_COST_RECORDS))].filter((fields) => keyOfTrip(fields) === id)
-    return named.length === 0 ? [] : [words.writes.tripStillNamed(label, named.length)]
+    return named.length === 0 ? [] : [packRefusal({ kind: 'trip-still-named', trip: label, count: named.length })]
   })
 }
 
@@ -276,31 +254,11 @@ function keyOfTrip(fields: StoredFields): RecordId {
   return recordIdOf(TRIP_RECORDS, textOf(fields[TRIP_FIELD]))
 }
 
-/** What a problem with a trip's link to a bank row says in a refused write and in the chat. */
-export function tripRowProblemText(problem: TripRowProblem): string {
-  return tripRowProblemIn(words.tripReading, problem)
-}
-
-/** What a problem with a trip's link to a bank row says, in the trip reading words given. */
-export function tripRowProblemIn(said: (typeof en)['tripReading'], problem: TripRowProblem): string {
-  switch (problem.kind) {
-    case 'row-gone':
-      return said.rowGone(problem.byItems ? ITEM_FIELDS[problem.link] : ROW_FIELDS[problem.link], problem.named)
-    case 'no-advance':
-      return said.noAdvanceToLink
-    case 'linked-twice':
-      return said.rowLinkedTwice(ROW_FIELDS[problem.link], problem.number)
-  }
-}
-
-const ROW_FIELDS: Readonly<Record<TripRowLink, string>> = { advance: 'advance_row', payout: 'payout_row' }
-const ITEM_FIELDS: Readonly<Record<TripRowLink, string>> = { advance: 'advance_items', payout: 'payout_items' }
-
 /** A link the write sets or changes holds against the ledger and the other trips' links. */
-function linkRefusals(change: KindChange<Trip, CompanyBookProblem>, after: FreshRecords): string[] {
+function linkRefusals(change: KindChange<Trip, CompanyBookProblem>, after: FreshRecords): CompanyWriteRefusal[] {
   const named = (edit: RecordEdit<Trip, CompanyBookProblem>, link: TripRowLink, stored: 'before' | 'after') => {
     const fields = edit[stored]?.fields
-    return `${textOf(fields?.[ROW_FIELDS[link]])} ${idsText(idsOf(fields?.[ITEM_FIELDS[link]], ITEM_RECORDS), ITEM_RECORDS)}`
+    return `${textOf(fields?.[TRIP_ROW_FIELDS[link]])} ${idsText(idsOf(fields?.[TRIP_ITEM_FIELDS[link]], ITEM_RECORDS), ITEM_RECORDS)}`
   }
   const linked = (edit: RecordEdit<Trip, CompanyBookProblem>, link: TripRowLink) => named(edit, link, 'after').trim() !== '' && named(edit, link, 'after') !== named(edit, link, 'before')
   const set = change.edits.flatMap((edit) => {
@@ -312,12 +270,12 @@ function linkRefusals(change: KindChange<Trip, CompanyBookProblem>, after: Fresh
   const trips = change.after.records.map((stored) => stored.record)
   return set.flatMap(({ trip, link }) => {
     const problem = tripRowProblem(trip, link, trips, books)
-    return problem === null ? [] : [`${trip.number}: ${tripRowProblemText(problem)}`]
+    return problem === null ? [] : [packRefusal({ kind: 'trip-row', trip: trip.number, problem })]
   })
 }
 
 /** A travel order is checked by the trips reader against the employees and its legs, is removed only with its legs and costs, and links only a bank row that can be its. */
-export const TRIP_WRITES: WriteRules<Trip, CompanyBookProblem> = {
+export const TRIP_WRITES: WriteRules<Trip, CompanyBookProblem, CompanyWriteRefusal> = {
   kind: TRIP_RECORDS,
   reads: [...TRIP_KINDS, LEDGER_RECORDS, CATEGORY_RECORDS, SPLIT_PART_RECORDS, ITEM_RECORDS],
   undoable: true,
@@ -326,7 +284,7 @@ export const TRIP_WRITES: WriteRules<Trip, CompanyBookProblem> = {
 }
 
 /** A leg names a travel order that counts, and the legs of a trip by private car fit its odometer. */
-export const TRIP_LEG_WRITES: WriteRules<TripLeg, CompanyBookProblem> = {
+export const TRIP_LEG_WRITES: WriteRules<TripLeg, CompanyBookProblem, CompanyWriteRefusal> = {
   kind: TRIP_LEG_RECORDS,
   reads: TRIP_KINDS,
   undoable: true,
@@ -335,7 +293,7 @@ export const TRIP_LEG_WRITES: WriteRules<TripLeg, CompanyBookProblem> = {
 }
 
 /** A cost names a travel order that counts. */
-export const TRIP_COST_WRITES: WriteRules<TripCost, CompanyBookProblem> = {
+export const TRIP_COST_WRITES: WriteRules<TripCost, CompanyBookProblem, CompanyWriteRefusal> = {
   kind: TRIP_COST_RECORDS,
   reads: TRIP_KINDS,
   undoable: true,

@@ -16,6 +16,7 @@ import type { Repository } from '../src/shared/storage/application/repository'
 import type { ReadRecord, RefusedRecord } from '../src/shared/storage/domain/recordsRead'
 import { isIban } from '../src/shared/text/iban'
 import { slugChangeRefusals, slugProblem } from '../src/apps/company/workbook/domain/slug'
+import type { SlugChange, SlugNoun, SlugUses } from '../src/apps/company/workbook/domain/slug'
 import { civil } from './fixtures/ledger'
 
 const VALID_IBAN = 'XX66FAKE0000000099'
@@ -33,8 +34,8 @@ function slugText(...args: Parameters<typeof slugProblem>): string | null {
 }
 
 /** Why a change to a named tab is refused, each reason as the write gives it. */
-function slugReasons(...args: Parameters<typeof slugChangeRefusals>): string[] {
-  return slugChangeRefusals(...args).map(bookEn.slugRefusal)
+function slugReasons(noun: SlugNoun, change: SlugChange, uses: SlugUses, oneRowEach: boolean): string[] {
+  return slugChangeRefusals(noun, change, uses, oneRowEach).map(bookEn.slugRefusal)
 }
 
 /** Why a change to the categories is refused, each reason as the write gives it. */

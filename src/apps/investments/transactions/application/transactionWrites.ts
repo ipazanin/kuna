@@ -12,6 +12,7 @@ import type { Split } from '../../workbook/domain/split'
 import type { Trade } from '../../workbook/domain/trade'
 import type { Transfer } from '../../workbook/domain/transfer'
 import type { InvestmentBookProblem } from '../../workbook/domain/investmentBookProblem'
+import type { InvestmentWriteRefusal } from '../../workbook/domain/investmentWriteRefusal'
 import type { UnitOfWork } from '../../../../shared/storage/application/repository'
 import type { RecordKind } from '../../../../shared/storage/domain/recordKind'
 import type { WriteRules } from '../../../../shared/storage/domain/writeRules'
@@ -20,7 +21,7 @@ import type { WriteRules } from '../../../../shared/storage/domain/writeRules'
  * A trade moves units, so no write of it may leave a sale beyond what its account holds. Like every record on an account, one by hand stays off
  * the days the mail fills it. Like every record an import writes, it takes no import key another record holds.
  */
-export const TRADE_WRITES: WriteRules<Trade, InvestmentBookProblem> = {
+export const TRADE_WRITES: WriteRules<Trade, InvestmentBookProblem, InvestmentWriteRefusal> = {
   kind: TRADE_RECORDS,
   reads: INVESTMENT_KINDS,
   undoable: true,
@@ -28,7 +29,7 @@ export const TRADE_WRITES: WriteRules<Trade, InvestmentBookProblem> = {
   refusals: (change, fresh, after) => [...mailOwnedRefusals(change, after), ...importKeyRefusals(change, after), ...heldRefusals(fresh, after)],
 }
 
-export const INCOME_WRITES: WriteRules<Income, InvestmentBookProblem> = {
+export const INCOME_WRITES: WriteRules<Income, InvestmentBookProblem, InvestmentWriteRefusal> = {
   kind: INCOME_RECORDS,
   reads: INVESTMENT_KINDS,
   undoable: true,
@@ -36,7 +37,7 @@ export const INCOME_WRITES: WriteRules<Income, InvestmentBookProblem> = {
   refusals: (change, _fresh, after) => [...mailOwnedRefusals(change, after), ...importKeyRefusals(change, after)],
 }
 
-export const CASH_MOVEMENT_WRITES: WriteRules<CashMovement, InvestmentBookProblem> = {
+export const CASH_MOVEMENT_WRITES: WriteRules<CashMovement, InvestmentBookProblem, InvestmentWriteRefusal> = {
   kind: CASH_MOVEMENT_RECORDS,
   reads: INVESTMENT_KINDS,
   undoable: true,
@@ -44,7 +45,7 @@ export const CASH_MOVEMENT_WRITES: WriteRules<CashMovement, InvestmentBookProble
   refusals: (change, _fresh, after) => [...mailOwnedRefusals(change, after), ...importKeyRefusals(change, after)],
 }
 
-export const EXCHANGE_WRITES: WriteRules<Exchange, InvestmentBookProblem> = {
+export const EXCHANGE_WRITES: WriteRules<Exchange, InvestmentBookProblem, InvestmentWriteRefusal> = {
   kind: EXCHANGE_RECORDS,
   reads: INVESTMENT_KINDS,
   undoable: true,
@@ -53,7 +54,7 @@ export const EXCHANGE_WRITES: WriteRules<Exchange, InvestmentBookProblem> = {
 }
 
 /** A transfer of units may not move more than its account holds on its day. */
-export const TRANSFER_WRITES: WriteRules<Transfer, InvestmentBookProblem> = {
+export const TRANSFER_WRITES: WriteRules<Transfer, InvestmentBookProblem, InvestmentWriteRefusal> = {
   kind: TRANSFER_RECORDS,
   reads: INVESTMENT_KINDS,
   undoable: true,
@@ -62,7 +63,7 @@ export const TRANSFER_WRITES: WriteRules<Transfer, InvestmentBookProblem> = {
 }
 
 /** A split changes the units every later sale and transfer counts on, and may not empty a lot. */
-export const SPLIT_WRITES: WriteRules<Split, InvestmentBookProblem> = {
+export const SPLIT_WRITES: WriteRules<Split, InvestmentBookProblem, InvestmentWriteRefusal> = {
   kind: SPLIT_RECORDS,
   reads: INVESTMENT_KINDS,
   undoable: true,
@@ -71,7 +72,7 @@ export const SPLIT_WRITES: WriteRules<Split, InvestmentBookProblem> = {
 }
 
 /** A spin-off gives the units a later sale of the received instrument counts on. */
-export const SPIN_OFF_WRITES: WriteRules<SpinOff, InvestmentBookProblem> = {
+export const SPIN_OFF_WRITES: WriteRules<SpinOff, InvestmentBookProblem, InvestmentWriteRefusal> = {
   kind: SPIN_OFF_RECORDS,
   reads: INVESTMENT_KINDS,
   undoable: true,

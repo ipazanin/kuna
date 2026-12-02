@@ -7,12 +7,12 @@ import type { AssetsRecords } from '../../workbook/domain/readAssetBook'
 import type { Valuation } from '../../workbook/domain/valuation'
 import type { UnitOfWork } from '../../../../shared/storage/application/repository'
 import { newRecordId, recordIdOf } from '../../../../shared/storage/domain/recordId'
-import type { WriteRules } from '../../../../shared/storage/domain/writeRules'
+import type { DependentRefusal, WriteRules } from '../../../../shared/storage/domain/writeRules'
 
 const ASSET_KINDS = [ASSET_RECORDS, VALUATION_RECORDS, ASSET_SHARE_RECORDS]
 
 /** An asset keeps the valuations and the share changes that name it. */
-export const ASSET_WRITES: WriteRules<Asset, AssetBookProblem> = {
+export const ASSET_WRITES: WriteRules<Asset, AssetBookProblem, DependentRefusal<AssetBookProblem>> = {
   kind: ASSET_RECORDS,
   reads: ASSET_KINDS,
   undoable: true,

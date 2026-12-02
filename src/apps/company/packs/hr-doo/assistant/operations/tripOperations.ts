@@ -2,7 +2,8 @@ import type { CompanyBooks } from '../../../../workbook/domain/readWorkbook'
 import { LEDGER_RECORDS } from '../../../../workbook/domain/coreKinds'
 import { amountText } from '../../../../../../shared/storage/domain/recordFields'
 import { dismissTripRow, fileTripRows, linkTripRow, markTripReported } from '../../application/tripRowWrites'
-import { tripRowProblemText } from '../../domain/hrDooWrites'
+import { hrDooProblemInWords } from '../../application/words'
+import { language } from '../../../../../../shared/text/language'
 import { TRIP_ROW_LINKS, tripRowProblem, tripRowsSplit } from '../../domain/trips/tripBankRows'
 import type { TripRowLink, TripSplitRefusal } from '../../domain/trips/tripBankRows'
 import { tripSettlement } from '../../domain/trips/tripSettlement'
@@ -361,7 +362,7 @@ export function plannedTripStep(unit: UnitOfWork, books: CompanyBooks, { operati
       const link = linkOf(field)
       const linked = link === 'advance' ? { ...trip, advanceRow: row.rowId, advanceItems: [] } : { ...trip, payoutRow: row.rowId, payoutItems: [] }
       const problem = tripRowProblem(linked, link, trips(), books.workbook)
-      if (problem !== null) throw new StepRefused(tripRowProblemText(problem))
+      if (problem !== null) throw new StepRefused(hrDooProblemInWords({ kind: 'trip-row', problem }, language))
       linkTripRow(unit, books, trip, link, row)
       return true
     }

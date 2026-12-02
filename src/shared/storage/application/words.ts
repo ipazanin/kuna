@@ -3,6 +3,7 @@ import type { EnglishForms, Translation } from '../../text/translation'
 import { withFullStop } from '../../text/withFullStop'
 import type { RecordNoun } from '../domain/recordKind'
 import type { BookFault } from '../domain/storedFields'
+import type { DependentRefusal } from '../domain/writeRules'
 import { agreeing, en as domainEnglish, hr as domainCroatian } from '../domain/words'
 
 // Croatian addresses the reader as vi, written lowercase inside a sentence. Buttons take the short imperative: Spremi, Poništi, Obriši.
@@ -162,4 +163,10 @@ export function bookFaultIn(said: typeof en.faults, fault: BookFault): string {
     case 'setting-unknown':
       return said.settingUnknown(fault.key)
   }
+}
+
+/** Why a write would harm a record of another kind, in one language's words, each problem as the app words it in that language. */
+export function dependentRefusalIn<P>(said: typeof en.refusals, refusal: DependentRefusal<P>, problemInWords: (problem: P) => string): string {
+  const reasons = refusal.reasons.map(problemInWords).join(', ')
+  return refusal.kind === 'dependent-left-out' ? said.leftOutThen(refusal.noun, refusal.label, reasons) : said.problemThen(refusal.noun, refusal.label, reasons)
 }

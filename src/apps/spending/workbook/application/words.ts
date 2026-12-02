@@ -3,7 +3,7 @@ import { dayLabel } from '../../../../shared/calendar/dayLabel'
 import type { MonthKey } from '../../../../shared/calendar/monthKey'
 import { monthLabel } from '../../../../shared/calendar/monthLabel'
 import { plainAmount } from '../../../../shared/money/money'
-import { bookFaultIn, en as storedEn, hr as storedHr } from '../../../../shared/storage/application/words'
+import { bookFaultIn, dependentRefusalIn, en as storedEn, hr as storedHr } from '../../../../shared/storage/application/words'
 import { isBookFault } from '../../../../shared/storage/domain/storedFields'
 import { language } from '../../../../shared/text/language'
 import { listInWords } from '../../../../shared/text/listInWords'
@@ -11,6 +11,7 @@ import type { Translation } from '../../../../shared/text/translation'
 import type { DueProblem } from '../domain/budget'
 import type { SharedCostProblem } from '../domain/sharedCostReading'
 import type { SpendingBookProblem } from '../domain/spendingBookProblem'
+import type { SpendingWriteRefusal } from '../domain/spendingWriteRefusal'
 import { en as recordEn, hr as recordHr, payeeReason } from '../domain/words'
 import type { MemberProblem } from '../../sharedCosts/domain/sharedCostMembers'
 import type { ShortcutPartProblem } from '../../shortcuts/domain/shortcuts'
@@ -224,6 +225,29 @@ function spendingBookProblemIn(said: ProblemWords, record: typeof recordEn, prob
   }
 }
 
+/** Why a Spending write is refused, in one language's words, a problem of a record it would harm as `bookProblem` words it. */
+function spendingWriteRefusalIn(said: typeof en.refusals, saidOfStorage: typeof storedEn.refusals, bookProblem: (problem: SpendingBookProblem) => string, refusal: SpendingWriteRefusal): string {
+  switch (refusal.kind) {
+    case 'statement-row-account':
+      return said.statementRowAccount
+    case 'by-hand-on-bank-account':
+      return said.byHandOnBankAccount(refusal.account)
+    case 'fixed-category-kept':
+      return said.fixedCategoryKept(refusal.category)
+    case 'currency-kept':
+      return said.currencyKept(refusal.account, refusal.currency)
+    case 'bank-link-without-iban':
+      return said.bankLinkWithoutIban(refusal.account)
+    case 'rows-of-another-source':
+      return said.rowsOfAnotherSource(refusal.account, refusal.count)
+    case 'undo-after-handover':
+      return said.undoAfterHandover(refusal.account)
+    case 'dependent-left-out':
+    case 'dependent-problem':
+      return dependentRefusalIn(saidOfStorage, refusal, bookProblem)
+  }
+}
+
 export const en = {
   /** Why the Spending file's reading leaves a record out or doubts it. */
   problems: {
@@ -324,7 +348,20 @@ export const en = {
     settingNotABankAccount: (key: string, line: string) => `${key} line "${line}" is not an IBAN and a currency such as LT000000000000000001 USD`,
     settingNotAPutOff: (key: string, line: string) => `${key} line "${line}" is not a loan's key and a day such as fa4e0000-0000-4000-8000-000000000001 2026-10-20`,
   },
+  /** Why a write to the Spending file is refused. */
+  refusals: {
+    statementRowAccount: 'a row a statement brought stays on its account, since the next statement finds it there by its key',
+    byHandOnBankAccount: (account: string) => `${account} takes the rows of that day from another source, so this row cannot go on it. Change where its rows come from on the account's edit page`,
+    fixedCategoryKept: (name: string) => `"${name}" is a fixed category, so it stays. It can be renamed`,
+    currencyKept: (name: string, currency: string) => `"${name}" has entries in ${currency}, so it keeps that currency`,
+    bankLinkWithoutIban: (name: string) => `"${name}" takes its rows from the bank, so it needs the IBAN the bank sync finds it by`,
+    rowsOfAnotherSource: (name: string, count: number) =>
+      `"${name}" holds ${count === 1 ? '1 row' : `${count} rows`} on the days you give another source, which that source would not take. Change the source on the account's edit page, which lists them first.`,
+    undoAfterHandover: (name: string) =>
+      `The new source has brought rows to "${name}" on the days it took since, so Undo would count them twice. Move the edge back on the account's edit page instead.`,
+  },
   bookProblem: (problem: SpendingBookProblem): string => spendingBookProblemIn(en.problems, recordEn, problem),
+  writeRefusal: (refusal: SpendingWriteRefusal): string => spendingWriteRefusalIn(en.refusals, storedEn.refusals, en.bookProblem, refusal),
 }
 
 export const hr: Translation<typeof en> = {
@@ -426,7 +463,19 @@ export const hr: Translation<typeof en> = {
     settingNotABankAccount: (key, line) => `${key} redak „${line}” nije IBAN i valuta kao LT000000000000000001 USD`,
     settingNotAPutOff: (key, line) => `${key} redak „${line}” nije ključ kredita i dan kao fa4e0000-0000-4000-8000-000000000001 2026-10-20`,
   },
+  refusals: {
+    statementRowAccount: 'stavka iz izvoda ostaje na svom računu jer je sljedeći izvod tamo pronalazi po ključu',
+    byHandOnBankAccount: (account) => `${account} retke tog dana dobiva iz drugog izvora, pa ovaj redak ne može ići na njega. Izvor redaka promijenite na stranici za uređivanje računa`,
+    fixedCategoryKept: (name) => `„${name}” je stalna kategorija, pa ostaje. Može joj se promijeniti naziv`,
+    currencyKept: (name, currency) => `„${name}” ima unose u valuti ${currency}, pa zadržava tu valutu`,
+    bankLinkWithoutIban: (name) => `„${name}” dobiva retke iz banke, pa treba IBAN po kojem ga sinkronizacija pronalazi`,
+    rowsOfAnotherSource: (name, count) =>
+      `„${name}” ima ${count === 1 ? '1 redak' : `${count} redaka`} na danima koje dajete drugom izvoru, a taj ih izvor ne bi primio. Promijenite izvor na stranici za uređivanje računa, koja ih najprije navodi.`,
+    undoAfterHandover: (name) =>
+      `Novi je izvor u međuvremenu donio retke na račun „${name}” za dane koje je preuzeo, pa bi ih Poništi brojao dvaput. Umjesto toga vratite granicu na stranici za uređivanje računa.`,
+  },
   bookProblem: (problem) => spendingBookProblemIn(hr.problems, recordHr, problem),
+  writeRefusal: (refusal) => spendingWriteRefusalIn(hr.refusals, storedHr.refusals, hr.bookProblem, refusal),
 }
 
 export const words = language === 'hr' ? hr : en

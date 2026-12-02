@@ -32,7 +32,7 @@ vi.mock('../src/shared/files/downloadFile', () => ({
 /** The Investments store of another device that shares the fake build's Drive: its own copy of the store, with no Investments file chosen yet. */
 function otherDevice() {
   saveWorkbookChoice(INVESTMENTS_APP, null)
-  return pageWorkbookStore(INVESTMENTS_APP, INVESTMENTS_DOCUMENT, 'Pick your Investments file', bookWords.bookProblem)
+  return pageWorkbookStore(INVESTMENTS_APP, INVESTMENTS_DOCUMENT, 'Pick your Investments file', bookWords.bookProblem, bookWords.writeRefusal)
 }
 
 /** The files the fake build's Books folder holds, by name, with the app each is marked for. */
@@ -111,7 +111,7 @@ describe('the Investments first run on the fake Drive', () => {
     await store.open()
 
     await store.replaceLocalWorkbook(newInvestmentsFileContents(store), 'Investments file')
-    const reopened = pageWorkbookStore(INVESTMENTS_APP, INVESTMENTS_DOCUMENT, 'Pick your Investments file', bookWords.bookProblem)
+    const reopened = pageWorkbookStore(INVESTMENTS_APP, INVESTMENTS_DOCUMENT, 'Pick your Investments file', bookWords.bookProblem, bookWords.writeRefusal)
     await reopened.open()
 
     expect(reopened.state.choice).toMatchObject({ source: 'browser', name: 'Investments file' })
@@ -120,7 +120,7 @@ describe('the Investments first run on the fake Drive', () => {
   })
 
   it('exports the file as kuna-investments-export-<day>.json, which reads back as the same document, a pick on Drive takes for the books, and the company import refuses', async () => {
-    const store = pageWorkbookStore(INVESTMENTS_APP, INVESTMENTS_DOCUMENT, 'Pick your Investments file', bookWords.bookProblem)
+    const store = pageWorkbookStore(INVESTMENTS_APP, INVESTMENTS_DOCUMENT, 'Pick your Investments file', bookWords.bookProblem, bookWords.writeRefusal)
     await store.open()
 
     const fileName = await exportAppFile(store, INVESTMENTS_APP, fileWords.nothingToExport)
