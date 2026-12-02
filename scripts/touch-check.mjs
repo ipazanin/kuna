@@ -366,7 +366,7 @@ import { figureAskFlowIn } from './support/figureAskFlows.mjs'
 import { tripDriveFilingFlowIn, tripsFlow, tripsFlowIn } from './support/tripFlows.mjs'
 import { companyChatAcceptLapsedFlowIn, companyChatAnonymiseFlowIn, companyChatCardFlowIn, companyReviewAskFlowIn } from './support/companyChatFlows.mjs'
 import { appChatCardFlowIn } from './support/appsChatFlows.mjs'
-import { chatChoicesFlowIn, onFreshDevice, setUpChatGoesOnFlowIn, setUpChatHomeFlowIn } from './support/setUpChatFlows.mjs'
+import { chatChoicesFlowIn, chatEarlierChatsFlowIn, onFreshDevice, setUpChatGoesOnFlowIn, setUpChatHomeFlowIn } from './support/setUpChatFlows.mjs'
 import { writeChatAttachmentSamples } from './support/chatAttachmentFiles.mjs'
 import { keptInBrowserClearsChatFlow, signOutClearsChatFlow } from './support/chatForgottenFlows.mjs'
 import { writeImportSamples, writeSpendingImportSamples, writeSpendingReceiptSamples } from './support/importSampleFiles.mjs'
@@ -3815,6 +3815,9 @@ async function checkWidth(session, width) {
     ['set-up-chat-goes-on', 'empty', onFreshDevice(setUpChatGoesOnFlowIn('en'), '#/loans'), '#/settings', settingsEnglish.menu],
     // An answer's choices as buttons, a tap sending the pick, in Croatian, whose names run longest.
     ['chat-choices-croatian', 'drive&lang=hr', chatChoicesFlowIn('hr'), '#/?chat=1', homeCroatian.title],
+    // The History button's list of earlier chats and a tap on a row, in both languages.
+    ['chat-earlier-chats', 'drive', chatEarlierChatsFlowIn('en'), '#/?chat=1', homeEnglish.title],
+    ['chat-earlier-chats-croatian', 'drive&lang=hr', chatEarlierChatsFlowIn('hr'), '#/?chat=1', homeCroatian.title],
   ]) {
     await step(name, async () => {
       await page.goto(`${BASE}?theme=dark&fake=${variant}&day=${SAMPLE_DAY}&load=${Date.now()}${hash}`, { waitUntil: 'networkidle0' })

@@ -14,6 +14,7 @@ import { en as loansAssistantEnglish, hr as loansAssistantCroatian } from '../..
 import { en as assetsAssistantEnglish, hr as assetsAssistantCroatian } from '../../src/apps/assets/assistant/words.ts'
 import { allowIfAsked, forgetAssist, keepAiKey, openChat, sendInChat } from './chatFlows.mjs'
 import { delay, pressSelector } from './pressing.mjs'
+import { SAMPLE_INSTANT } from './pageClock.mjs'
 
 const CHAT_WORDS = { en: chatEnglish, hr: chatCroatian }
 const FIRST_RUN_WORDS = { en: storageEnglish.firstRun, hr: storageCroatian.firstRun }
@@ -532,6 +533,101 @@ export function chatWebSearchFlowIn(language) {
       await shoot('chat-web-search')
     } finally {
       await forgetAssist(page)
+    }
+  }
+}
+
+const DAY_IN_MILLISECONDS = 86_400_000
+
+/** The earlier chats the flow keeps in the browser, newest first, with how many days before the sample day each was last written. */
+const EARLIER_CHATS = {
+  en: [
+    { session: 'earlier-card-fees', daysBefore: 1, question: 'What does my card cost abroad?', answer: 'Check the fee line of the card terms.' },
+    { session: 'earlier-savings', daysBefore: 3, question: 'Where do I see my savings rate?', answer: 'The savings rate sits on the account page.' },
+  ],
+  hr: [
+    { session: 'earlier-card-fees', daysBefore: 1, question: 'Koliko me košta kartica u inozemstvu?', answer: 'Provjerite redak naknada u uvjetima kartice.' },
+    { session: 'earlier-savings', daysBefore: 3, question: 'Gdje vidim svoju kamatu na štednju?', answer: 'Kamata na štednju je na stranici računa.' },
+  ],
+}
+
+/** Replaces every chat the browser keeps with the earlier chats, written at the page clock's sample day, in the way the app keeps a chat: one row for each session in Dexie's `kuna-chat` database. */
+async function keepEarlierChats(page, sessions) {
+  const rows = sessions.map(({ session, daysBefore, question, answer }) => {
+    const at = Date.parse(SAMPLE_INSTANT) - daysBefore * DAY_IN_MILLISECONDS
+    const line = (role, text, offset) => ({ role, at: at + offset, text, note: false, chips: [], strayFigure: false, failure: null, proposals: [] })
+    return { key: session, lines: [line('user', question, 0), line('assistant', answer, 1000)], spent: { dollars: 0, unknown: false, any: false } }
+  })
+  await page.evaluate(
+    (kept) =>
+      new Promise((resolve, reject) => {
+        const opening = indexedDB.open('kuna-chat', 10)
+        opening.onupgradeneeded = () => opening.result.createObjectStore('chat', { keyPath: 'key' })
+        opening.onerror = () => reject(new Error('the chat database did not open'))
+        opening.onsuccess = () => {
+          const database = opening.result
+          const writing = database.transaction('chat', 'readwrite')
+          const store = writing.objectStore('chat')
+          store.clear()
+          kept.forEach((row) => store.put(row))
+          writing.oncomplete = () => {
+            database.close()
+            resolve()
+          }
+          writing.onerror = () => reject(new Error('the earlier chats were not kept'))
+        }
+      }),
+    rows,
+  )
+}
+
+/** The History button opens the list of the chats this browser keeps, newest first, and a tap on a row opens that chat with its lines. */
+export function chatEarlierChatsFlowIn(language) {
+  return async (page, { press, shoot: shootAs, inspect }) => {
+    const shoot = named(shootAs, language)
+    const words = CHAT_WORDS[language]
+    const earlier = EARLIER_CHATS[language]
+    try {
+      await keepAiKey(page)
+      await keepEarlierChats(page, earlier)
+      await page.reload({ waitUntil: 'networkidle0' })
+      await openChat(page, press)
+      await pressSelector(page, press, '[data-testid="chat-earlier-open"]')
+      await page.waitForSelector('[data-testid="chat-earlier"]', { visible: true, timeout: 10_000 }).catch(() => {
+        throw new Error('History shows no list of earlier chats')
+      })
+      const heading = await page.$eval('[data-testid="chat-earlier"] h2', (title) => title.textContent?.trim() ?? '')
+      if (heading !== words.chat.earlier) throw new Error(`the list of earlier chats is headed "${heading}"`)
+      const shown = await page.$$eval('[data-testid="chat-earlier-pick"]', (rows) => rows.map((row) => row.textContent?.trim() ?? ''))
+      if (shown.length !== earlier.length || shown.some((row, index) => !row.includes(earlier[index].question))) throw new Error(`the earlier chats read ${JSON.stringify(shown)}`)
+      const outside = await page.$$eval('[data-testid="chat-earlier-pick"]', (rows) => rows.filter((row) => row.getBoundingClientRect().right > document.documentElement.clientWidth).length)
+      if (outside > 0) throw new Error('a row of the earlier chats runs past the edge of the screen')
+      await page.mouse.move(0, 0)
+      await delay(300)
+      await inspect?.('the list of earlier chats, newest first under the day each was written')
+      await shoot('chat-earlier-chats')
+      const chosen = earlier[1]
+      const rows = await page.$$('[data-testid="chat-earlier-pick"]')
+      await press(rows[1])
+      await page
+        .waitForFunction(
+          (question) => [...document.querySelectorAll('[data-testid="chat-question"]')].some((element) => element.textContent?.trim() === question),
+          { timeout: 10_000 },
+          chosen.question,
+        )
+        .catch(() => {
+          throw new Error("the chosen chat's question is not on screen")
+        })
+      const answered = await page.$$eval('[data-testid="chat-answer"]', (lines) => lines.map((line) => line.textContent?.trim() ?? ''))
+      if (!answered.includes(chosen.answer)) throw new Error(`the chosen chat's answer reads ${JSON.stringify(answered)}`)
+      if ((await page.$('[data-testid="chat-earlier"]')) !== null) throw new Error('the list stays over the chat that was chosen')
+      await page.mouse.move(0, 0)
+      await delay(300)
+      await inspect?.('the chosen earlier chat with its lines')
+      await shoot('chat-earlier-chosen')
+    } finally {
+      await forgetAssist(page)
+      await keepEarlierChats(page, [])
     }
   }
 }

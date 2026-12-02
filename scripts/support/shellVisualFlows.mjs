@@ -36,7 +36,7 @@ import {
   twinDebtSlicesFlow,
 } from './shellFlows.mjs'
 import { spendingBankSyncHeldNoteFlowIn } from './spendingImportFlows.mjs'
-import { setUpOpenersFlowIn, chatOutOfCreditFlowIn, chatGoOnButtonFlowIn, chatChoicesFlowIn, chatWebSearchFlowIn } from './setUpChatFlows.mjs'
+import { setUpOpenersFlowIn, chatOutOfCreditFlowIn, chatGoOnButtonFlowIn, chatChoicesFlowIn, chatWebSearchFlowIn, chatEarlierChatsFlowIn } from './setUpChatFlows.mjs'
 import { kunaChatThemeFlowIn } from './companyChatFlows.mjs'
 import { screenMenusFlow } from './menuFlows.mjs'
 import { kunaMailFlowIn } from './mailFlows.mjs'
@@ -315,6 +315,23 @@ export function shellVisualFlows({ CHAT_ATTACHMENT_SAMPLES }) {
       hash: '#/?chat=1',
       title: homeCroatian.title,
       run: chatWebSearchFlowIn('hr'),
+      modes: ['drive'],
+      viewports: DESIGN_REVIEW_VIEWPORTS,
+      queries: { drive: '&lang=hr' },
+    },
+    {
+      name: 'chat-earlier-chats',
+      hash: '#/?chat=1',
+      title: homeEnglish.title,
+      run: chatEarlierChatsFlowIn('en'),
+      modes: ['drive'],
+      viewports: DESIGN_REVIEW_VIEWPORTS,
+    },
+    {
+      name: 'chat-earlier-chats-croatian',
+      hash: '#/?chat=1',
+      title: homeCroatian.title,
+      run: chatEarlierChatsFlowIn('hr'),
       modes: ['drive'],
       viewports: DESIGN_REVIEW_VIEWPORTS,
       queries: { drive: '&lang=hr' },
