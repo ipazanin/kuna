@@ -51,8 +51,8 @@ export function picksStillHeld(chosen: Readonly<Record<string, readonly DataPlac
 }
 
 /**
- * Forgets this browser's settings and the chat it saved, and the Google sign-in unless an app still keeps a file on
- * Drive. The chat's storage loads only now, so it stays out of the first load.
+ * Forgets this browser's settings and the chat it saved, and the Google sign-in unless a sync group still needs it.
+ * The chat's storage loads only now, so it stays out of the first load.
  */
 export async function forgetBrowserSettings(): Promise<void> {
   forgetKunaStart()
