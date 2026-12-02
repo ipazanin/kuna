@@ -256,6 +256,15 @@ describe('the fake chat', () => {
     expect(proposedOps(calls)).toEqual(flow.proposes)
   })
 
+  it.each(['Search the web', 'Pretraži web'])('answers %s with what it searched and the pages it cites, whichever app is open', (typed) => {
+    const request: ModelRequest = { system: [], turns: [{ role: 'user', parts: [{ kind: 'text', text: typed }] }], tools: CHAT_TOOLS, effort: 'low' }
+    const reply = fakeChatReply(request, TOKENS, false)
+    expect(reply.kind).toBe('answer')
+    const web = reply.kind === 'answer' ? reply.web : undefined
+    expect(web?.queries.length).toBeGreaterThan(0)
+    expect(web?.sources.map((source) => new URL(source.url).hostname)).toEqual(['rates.example.com', 'fees.example.org'])
+  })
+
   it('walks every operation the fake chats build a step of', () => {
     const built = new Set(FAKE_SOURCES.flatMap((file) => [...readFileSync(file, 'utf8').matchAll(/proposedStep\(\s*[^,]+,\s*'([a-z-]+)'/g)].map((match) => match[1]!)))
     const walked = new Set(ALL_CALLS.flatMap(([, calls]) => proposedOps(calls)))

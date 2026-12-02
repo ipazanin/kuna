@@ -1,6 +1,6 @@
 import type { FindRecordsInput } from '../../application/chatReads'
 import type { ProposeInput } from '../../application/chatProposals'
-import type { ModelReply, ModelRequest, ToolCall } from '../../application/modelPort'
+import type { ModelReply, ModelRequest, ToolCall, WebFound } from '../../application/modelPort'
 import type { ModelTokens } from '../../domain/modelUsage'
 import type { AssistantOperation } from '../../../app/assistantOperations'
 import { operationInput } from '../../../app/assistantOperations'
@@ -19,6 +19,12 @@ const ANSWERS = {
     whichWay:
       'I can do this two ways.\n\n- **Just this payment**: only this row gets the category.\n- **Every payment to them**: a rule gives it to each of their payments, past and coming.\n\nWhich one?',
     picked: 'Fine, I will go that way.',
+    searched: 'I searched the web and found two pages that answer it. Both are listed under this answer.',
+    searches: ['example savings rates', 'example bank fees for a foreign card payment'],
+    sources: [
+      { url: 'https://rates.example.com/savings', title: 'Example savings rates this year' },
+      { url: 'https://fees.example.org/cards/foreign-payments', title: 'What an example bank charges for a card payment abroad' },
+    ],
   },
   hr: {
     cannot: 'Kuna ne prati kriptovalute.',
@@ -31,6 +37,12 @@ const ANSWERS = {
     whichWay:
       'To mogu na dva načina.\n\n- **Samo ovo plaćanje**: kategoriju dobiva samo ovaj redak.\n- **Sva plaćanja njima**: jedno je pravilo daje svim njihovim plaćanjima, prošlima i budućima.\n\nKoji odabirete?',
     picked: 'U redu, idem tim putem.',
+    searched: 'Pretražio sam web i našao dvije stranice koje odgovaraju na pitanje. Obje su navedene ispod odgovora.',
+    searches: ['primjer kamata na štednju', 'primjer naknade banke za plaćanje stranom karticom'],
+    sources: [
+      { url: 'https://rates.example.com/stednja', title: 'Primjer kamata na štednju ove godine' },
+      { url: 'https://fees.example.org/kartice/placanje-u-inozemstvu', title: 'Što primjer banke naplaćuje za plaćanje karticom u inozemstvu' },
+    ],
   },
 }
 
@@ -112,9 +124,9 @@ export function lookup(lookups: number, name: string, args: unknown, tokens: Mod
   return { kind: 'tool-calls', calls: [call], raw: [call], tokens }
 }
 
-export function answered(request: ModelRequest, text: string, tokens: ModelTokens): ModelReply {
+export function answered(request: ModelRequest, text: string, tokens: ModelTokens, web?: WebFound): ModelReply {
   for (const piece of text.match(/\S+\s*/g) ?? []) request.onDelta?.(piece)
-  return { kind: 'answer', text, raw: [{ text }], tokens }
+  return { kind: 'answer', text, raw: [{ text }], tokens, ...(web === undefined ? {} : { web }) }
 }
 
 /** Reads the first rows of the sheet attached last, by the id its context line gives, and says so. */
@@ -128,7 +140,7 @@ function readFileReply(request: ModelRequest, tokens: ModelTokens, lookups: numb
 
 /**
  * The fake build's chat, which walks the tools as a real model would. Each app's fake seed answers what is about the app,
- * one asking which way offers its ways as buttons, one about something Kuna lacks says so and stops, one asking how to request a feature links the issues page, and anything
+ * one asking to search the web answers with what it searched and the pages it cites, one asking which way offers its ways as buttons, one about something Kuna lacks says so and stops, one asking how to request a feature links the issues page, and anything
  * else gets a line.
  */
 export function fakeChatReply(request: ModelRequest, tokens: ModelTokens, invents: boolean): ModelReply {
@@ -145,6 +157,7 @@ export function fakeChatReply(request: ModelRequest, tokens: ModelTokens, invent
   if (/^ask me which way|^pitaj me koji način/i.test(typed)) {
     return lookups === 0 ? lookup(lookups, 'offer_choices', { choices: says.choices }, tokens) : answered(request, says.whichWay, tokens)
   }
+  if (/^search the web|^pretraži web/i.test(typed)) return answered(request, says.searched, tokens, { queries: says.searches, sources: says.sources })
   if (says.choices.includes(typed)) return answered(request, says.picked, tokens)
   if (/crypto|kripto/i.test(typed)) return answered(request, says.cannot, tokens)
   if (/feature|značajk/i.test(typed)) {

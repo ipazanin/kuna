@@ -496,3 +496,42 @@ export function chatChoicesFlowIn(language) {
     }
   }
 }
+
+/** What the person types for the fake model to answer with a web search and the pages it cites, and what the answer lists. */
+const WEB_SEARCH = {
+  en: { ask: 'Search the web', searched: 'Searched the web for', pages: ['Example savings rates this year', 'What an example bank charges for a card payment abroad'] },
+  hr: {
+    ask: 'Pretraži web',
+    searched: 'Pretraženo na webu:',
+    pages: ['Primjer kamata na štednju ove godine', 'Što primjer banke naplaćuje za plaćanje karticom u inozemstvu'],
+  },
+}
+
+/** An answer that searched the web shows what it searched for and the pages it cites, each page a link that stays inside the screen. */
+export function chatWebSearchFlowIn(language) {
+  return async (page, { press, shoot: shootAs, inspect }) => {
+    const shoot = named(shootAs, language)
+    const { ask, searched, pages } = WEB_SEARCH[language]
+    try {
+      await keepAiKey(page)
+      await openChat(page, press)
+      await sendInChat(page, press, ask)
+      await allowIfAsked(page, press)
+      await page.waitForSelector('[data-testid="chat-web-sources"]', { visible: true, timeout: 30_000 }).catch(() => {
+        throw new Error('an answer that searched the web shows no cited pages')
+      })
+      const queries = await page.$eval('[data-testid="chat-web-queries"]', (line) => line.textContent?.trim() ?? '')
+      if (!queries.startsWith(searched)) throw new Error(`the searched line reads "${queries}"`)
+      const shown = await page.$$eval('[data-testid="chat-web-sources"] a', (links) => links.map((link) => link.textContent?.trim() ?? ''))
+      if (JSON.stringify(shown) !== JSON.stringify(pages)) throw new Error(`the cited pages read ${JSON.stringify(shown)}`)
+      const outside = await page.$$eval('[data-testid="chat-web-sources"] a', (links) => links.filter((link) => link.getBoundingClientRect().right > document.documentElement.clientWidth).length)
+      if (outside > 0) throw new Error('a cited page runs past the edge of the screen')
+      await page.mouse.move(0, 0)
+      await delay(300)
+      await inspect?.('the answer with its searched line and cited pages')
+      await shoot('chat-web-search')
+    } finally {
+      await forgetAssist(page)
+    }
+  }
+}
