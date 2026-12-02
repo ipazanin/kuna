@@ -22,6 +22,7 @@ import { findRecords, getRecord, readFigures } from '../src/shared/ai/applicatio
 import type { FindRecordsInput } from '../src/shared/ai/application/chatReads'
 import type { ReportFigure } from '../src/shared/app/assistantReader'
 import { addMonths, monthOf } from '../src/shared/calendar/monthKey'
+import { OUTSIDE_SERVICES } from '../src/shared/app/outsideServices'
 import { addMoney, moneyFromAmount } from '../src/shared/money/money'
 import type { Money } from '../src/shared/money/money'
 import { companyReaderOf, companyReadsOf, fakeCompanyBooks, readingOf, withSettings } from './fixtures/companyChatBooks'
@@ -62,10 +63,13 @@ const ALL: FindRecordsInput = {
 }
 
 describe("what the chat reads of the company's books", () => {
-  it('reads every core kind the books keep but dismissals, and the splits tab of books from before items as their items, then the pack’s kinds', () => {
-    const core = Object.values(coreKinds)
-      .map((recordKind) => recordKind.name)
-      .filter((name) => name !== coreKinds.DISMISSAL_RECORDS.name && name !== coreKinds.SPLIT_PART_RECORDS.name)
+  it('reads every core kind the books keep but dismissals, and the splits tab of books from before items as their items, then the outside services, then the pack’s kinds', () => {
+    const core = [
+      ...Object.values(coreKinds)
+        .map((recordKind) => recordKind.name)
+        .filter((name) => name !== coreKinds.DISMISSAL_RECORDS.name && name !== coreKinds.SPLIT_PART_RECORDS.name),
+      OUTSIDE_SERVICES.name,
+    ]
     expect([...READER.kinds.map((readable) => readable.name).slice(0, core.length)].sort()).toEqual([...core].sort())
     expect(READER.kinds.slice(core.length).every((readable) => readable.name.startsWith('hr-doo.'))).toBe(true)
   })

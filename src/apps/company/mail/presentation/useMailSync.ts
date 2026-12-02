@@ -1,4 +1,4 @@
-import { shallowReactive, shallowReadonly } from 'vue'
+import { shallowReactive, shallowReadonly, watch } from 'vue'
 
 import { earliestFrom } from '../../../../shared/app/accountSource'
 import { civilDateIn, deviceTimeZone, startOfDayIn } from '../../../../shared/calendar/civilDate'
@@ -21,6 +21,7 @@ import type { Settings } from '../../settings/domain/settings'
 import { useWorkbook } from '../../workbook/application/workbookStore'
 import { statementMailReach } from '../../workbook/domain/accountSources'
 import type { Workbook } from '../../workbook/domain/workbook'
+import { keepMailReadAt, keptMailReadAt } from '../infrastructure/mailReadTimeCache'
 import { readStatementMail } from '../application/statementMail'
 import type { KnownAttachment, StatementMailPlan } from '../application/statementMail'
 import { words } from './words'
@@ -39,9 +40,30 @@ interface MailSyncState {
   readonly plan: StatementMailPlan | null
   /** Why the last mail step stopped before it had a plan, or null. A lost access is not named, since only the sync control asks for it. */
   readonly stopped: string | null
+  /** ISO time of the last sync that read the mail of the books on screen, on this page or an earlier one, or null before one. */
+  readonly readAt: string | null
 }
 
-const state = shallowReactive<{ plan: StatementMailPlan | null; stopped: string | null }>({ plan: null, stopped: null })
+const state = shallowReactive<{ plan: StatementMailPlan | null; stopped: string | null; readAt: string | null }>({ plan: null, stopped: null, readAt: null })
+
+let watching = false
+
+/** Follows the books on screen once for the page, since the read time this browser kept belongs to one file. */
+function followBooks(): void {
+  if (watching) return
+  watching = true
+  const books = useWorkbook()
+  watch(
+    () => books.state.choice?.id ?? null,
+    async (fileId) => {
+      state.readAt = null
+      if (fileId === null) return
+      const kept = await keptMailReadAt(fileId).catch(() => null)
+      if (kept !== null && books.state.choice?.id === fileId && state.readAt === null) state.readAt = kept
+    },
+    { immediate: true },
+  )
+}
 
 /** What this page already read of each attachment. A sync on a timer would otherwise fetch every statement of the window again. */
 const known = new Map<string, KnownAttachment>()
@@ -86,6 +108,7 @@ async function openMailbox(): Promise<Mailbox> {
 
 /** What the mail step last found, shared by the whole page. */
 export function useMailSync(): { readonly state: Readonly<MailSyncState> } {
+  followBooks()
   return { state: shallowReadonly(state) }
 }
 
@@ -95,6 +118,7 @@ export function useMailSync(): { readonly state: Readonly<MailSyncState> } {
  * Nothing is kept on Drive. Gmail still asking to slow down fails it with that alone. `writes` makes the stop that turns the mail off.
  */
 export function statementMailStep(writes: RecordWrites): SyncStep {
+  followBooks()
   const store = useWorkbook()
   const statements = useStatementSync()
 
@@ -120,6 +144,7 @@ export function statementMailStep(writes: RecordWrites): SyncStep {
       if (workbook === null) {
         return { kind: 'done', line: words.step.beforeBooks, writeId: null, link: null }
       }
+      const fileId = store.state.choice?.id ?? null
       const search = statementSearch(workbook.settings)
       const since = earliestFrom(
         workbook.accounts.map((account) => account.sources),
@@ -141,6 +166,8 @@ export function statementMailStep(writes: RecordWrites): SyncStep {
           known,
         })
         state.stopped = null
+        state.readAt = new Date().toISOString()
+        if (fileId !== null) await keepMailReadAt(fileId, state.readAt).catch(() => null)
       } catch (failure) {
         state.plan = null
         state.stopped = isUnauthorized(failure) ? words.step.stopped : failure instanceof Error ? failure.message : String(failure)

@@ -5,6 +5,7 @@ import type { DocumentCopy } from '../../../../../shared/storage/infrastructure/
 import type { WorkbookDocument } from '../../../../../shared/storage/infrastructure/documentFormat'
 import { ID_FIELD } from '../../../../../shared/storage/domain/recordCodec'
 import { COMPANY_APP } from '../../domain/companyApp'
+import { forgetKeptForEveryFile } from '../keptPerFile'
 import { createDriveDocument } from '../../../../../shared/storage/infrastructure/driveDocument'
 import { failNextUpload, fakeBooksFolder, fakeDriveCopy, fakeDriveSession, raceTheNextSave, seedFakeBackups, slowUploads } from '../../../../../shared/storage/infrastructure/fake/fakeDriveSession'
 import { keepChosenCopy } from '../../../../../shared/storage/infrastructure/chosenCopy'
@@ -107,6 +108,8 @@ const LEFT_OUT: readonly (readonly [suffix: string, kind: string])[] = [
  */
 export async function seedFakeWorkbook(variant: string | null, staffOf: (variant: string | null) => FakeStaff | null): Promise<void> {
   seedFakeStart(new URLSearchParams(window.location.search).get('start'))
+  // Each load starts a new fake Drive whose ids repeat, so no read time of an earlier load may stay to name another file.
+  await forgetKeptForEveryFile()
   if (variant === 'empty') {
     saveWorkbookChoice(COMPANY_APP, null)
     return

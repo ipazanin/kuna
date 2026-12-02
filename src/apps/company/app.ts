@@ -134,18 +134,20 @@ export const companyApp: AppContribution = {
   hub: { counts: false, figures: () => homeCardFigures(state, companyHubFigures) },
   moneyWithOwner: () => homeCardFigures(state, publishedMoneyWithOwner),
   assistant: async () => {
-    const [{ companyAssistant }, { HR_DOO_ASSISTANT }, { companyProposer, companyAcceptance }, { hrDooOperations }, { useStatementSync }, { gmailForDrafts }] = await Promise.all([
+    const [{ companyAssistant }, { HR_DOO_ASSISTANT }, { companyProposer, companyAcceptance }, { hrDooOperations }, { useStatementSync }, { gmailForDrafts }, { useMailSync }] = await Promise.all([
       import('./assistant/companyAssistant'),
       import('./packs/hr-doo/assistant/hrDooAssistant'),
       import('./assistant/operations/companyOperations'),
       import('./packs/hr-doo/assistant/operations/packOperations'),
       import('./imports/presentation/useStatementSync'),
       import('./invoicing/application/invoiceGoogle'),
+      import('./mail/presentation/useMailSync'),
     ])
     const store = useWorkbook()
     const [{ browserFileOf }, { newCompanyBooks }] = await Promise.all([import('../../shared/app/browserFileCards'), import('./workbook/presentation/workbookFiles')])
     const file = browserFileOf(store, { id: 'company', name: words.name }, newCompanyBooks)
     const statementSync = useStatementSync()
+    const { state: mailState } = useMailSync()
     const ports = {
       heldStatements: () => statementSync.waiting.value,
       // The answers are kept per file on this device, as the set-up card keeps them, so with no file open none is given.
@@ -173,6 +175,7 @@ export const companyApp: AppContribution = {
         workbook: () => state.workbook,
         records: () => state.records,
         rates: () => everydayRates(rates.value),
+        statementMail: () => ({ readAt: mailState.readAt, stopped: mailState.stopped !== null }),
       },
       () => [...(state.records === null ? [] : installedPack().employees(state.records)), ...(state.workbook?.settings.personPayees ?? []).map((name) => ({ name, employee: false, ibans: [] }))],
       { proposer: companyProposer(store, ports, file), acceptance: companyAcceptance(store, ports, file) },

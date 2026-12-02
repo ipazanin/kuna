@@ -30,7 +30,7 @@ function oneEmployeeBooks(): CompanyBooks {
 
 function newYorkRead(rates: RateBook): ReadableRow {
   const books = oneEmployeeBooks()
-  const reading = { status: () => 'open' as const, workbook: () => books.workbook, records: () => books.records, rates: () => rates }
+  const reading = { status: () => 'open' as const, workbook: () => books.workbook, records: () => books.records, rates: () => rates, statementMail: () => ({ readAt: null, stopped: false }) }
   const trips = tripKinds(reading, () => 'EUR').find((kind) => kind.name === TRIP_RECORDS.name)!
   const newYork = hrDooWorkbook(books.workbook).trips.find((file) => file.trip.number === '4/2026')!
   return trips.rows().find((row) => row.id === newYork.trip.id)!

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest'
 
+import { statementMailServices } from '../src/apps/company/assistant/companyServices'
 import { mailReaderServices, priceVendorServices } from '../src/apps/investments/assistant/investmentsServices'
 import type { VendorStanding } from '../src/apps/investments/assistant/investmentsServices'
 import { emptyPricesFile } from '../src/apps/investments/prices/domain/pricesFile'
@@ -72,6 +73,16 @@ describe('the price vendors the chat reads', () => {
     expect(mailReaderServices({ on: false, readAt: null, stopped: false })[0]!.state).toBe('off')
     expect(mailReaderServices({ on: true, readAt: '2026-11-30T08:00:00.000Z', stopped: false })[0]).toMatchObject({ state: 'ready', lastAnswered: '2026-11-30T08:00:00.000Z' })
     expect(mailReaderServices({ on: true, readAt: null, stopped: true })[0]!.state).toBe('last-run-failed')
+  })
+
+  it("reads Company's statement mail as off, not set up, stopped or ready, with the time it was last read", () => {
+    const readAt = '2026-11-30T08:00:00.000Z'
+    const standing = { on: true, senderNamed: true, readAt: null, stopped: false }
+
+    expect(statementMailServices({ ...standing, on: false })[0]!.state).toBe('off')
+    expect(statementMailServices({ ...standing, senderNamed: false })[0]!.state).toBe('not-set-up')
+    expect(statementMailServices({ ...standing, stopped: true })[0]!.state).toBe('last-run-failed')
+    expect(statementMailServices({ ...standing, readAt })[0]).toMatchObject({ kind: 'mail-reader', state: 'ready', lastAnswered: readAt })
   })
 })
 

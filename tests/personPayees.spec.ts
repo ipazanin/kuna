@@ -101,7 +101,11 @@ describe("Company's person_payees setting", () => {
   })
 
   it('is never told to the chat', () => {
-    const told = companyAssistant(HR_DOO_ASSISTANT, { status: () => 'none', workbook: () => null, records: () => null, rates: () => NO_RATES }, () => []).settings.map((setting) => setting.key)
+    const told = companyAssistant(
+      HR_DOO_ASSISTANT,
+      { status: () => 'none', workbook: () => null, records: () => null, rates: () => NO_RATES, statementMail: () => ({ readAt: null, stopped: false }) },
+      () => [],
+    ).settings.map((setting) => setting.key)
 
     expect(told).toContain('company_name')
     expect(told).not.toContain(COMPANY_PERSON_PAYEES_KEY)

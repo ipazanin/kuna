@@ -456,7 +456,11 @@ describe('clients', () => {
 
 describe('making an invoice', () => {
   it('is a link to the Invoices tab for a client or an invoice, never a card', () => {
-    const company = companyAssistant(HR_DOO_ASSISTANT, { status: () => 'none', workbook: () => null, records: () => null, rates: () => NO_RATES }, () => [])
+    const company = companyAssistant(
+      HR_DOO_ASSISTANT,
+      { status: () => 'none', workbook: () => null, records: () => null, rates: () => NO_RATES, statementMail: () => ({ readAt: null, stopped: false }) },
+      () => [],
+    )
     const invoices = company.places.find((place) => place.route === '/company/invoicing?tab=invoices')!
 
     expect(invoices.params).toMatchObject({ make: { kind: 'client' }, reexport: { kind: 'invoice' } })

@@ -28,7 +28,11 @@ describe("asking the chat from Company's To review", () => {
   })
 
   it('names the To review place for the chat, so a tag on the queue reaches the model', () => {
-    const places = companyAssistant(HR_DOO_ASSISTANT, { status: () => 'none', workbook: () => null, records: () => null, rates: () => NO_RATES }, () => []).places
+    const places = companyAssistant(
+      HR_DOO_ASSISTANT,
+      { status: () => 'none', workbook: () => null, records: () => null, rates: () => NO_RATES, statementMail: () => ({ readAt: null, stopped: false }) },
+      () => [],
+    ).places
     expect(places.map((place) => place.route)).toContain(REVIEW_LINK)
   })
 

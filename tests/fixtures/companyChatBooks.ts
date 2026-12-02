@@ -30,7 +30,7 @@ export function withSettings(books: CompanyBooks, entries: readonly SettingEntry
 }
 
 export function readingOf(books: CompanyBooks): CompanyReading {
-  return { status: () => 'open', workbook: () => books.workbook, records: () => books.records, rates: () => NO_RATES }
+  return { status: () => 'open', workbook: () => books.workbook, records: () => books.records, rates: () => NO_RATES, statementMail: () => ({ readAt: null, stopped: false }) }
 }
 
 /** The company's reader with the pack's, as `app.ts` builds it. */

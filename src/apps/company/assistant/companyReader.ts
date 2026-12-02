@@ -35,6 +35,7 @@ import type { Category, Transaction, Workbook } from '../workbook/domain/workboo
 import { periodsText } from '../../../shared/app/accountSource'
 import type { BillingItem } from '../workbook/domain/billingPlan'
 import { readableKind } from '../../../shared/app/assistantReader'
+import { outsideServicesKind } from '../../../shared/app/outsideServices'
 import type { AppReader, AssistantReport, ReadableKind, ReportFigure, TraceRules } from '../../../shared/app/assistantReader'
 import { parseCivilDate } from '../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../shared/calendar/civilDate'
@@ -48,6 +49,7 @@ import type { FieldDocs } from '../../../shared/privacy/domain/exposure'
 import type { Label } from '../../../shared/categorising/domain/labels'
 import type { RecordId } from '../../../shared/storage/domain/recordId'
 import { labelTotals } from '../labels/domain/labelTotals'
+import { statementMailServices } from './companyServices'
 import { ruleConditionValues } from './ruleConditionFields'
 import type { RuleConditionValues } from './ruleConditionFields'
 import { words } from './words'
@@ -65,6 +67,8 @@ export interface CompanyReading {
   records(): WorkbookRecords | null
   /** The ECB rates a figure in another currency converts at, as the screens read them. */
   rates(): RateBook
+  /** When the statement mail was last read for these books, and whether the last mail step stopped. */
+  statementMail(): { readonly readAt: string | null; readonly stopped: boolean }
 }
 
 /** What a pack adds to what the chat reads of the company: its kinds, its settings keys, its reports, and the rules behind its build-ups. */
@@ -772,6 +776,7 @@ export function companyReader(reading: CompanyReading, pack: PackReader | null):
       }),
       readableKind({ kind: BILLING_RECORDS, about: words.reads.billingItem, fields: BILLING_FIELDS, dated: 'date', rows: () => rows((workbook) => workbook.billingPlan), currencyOf: currency }),
       readableKind({ kind: SETTING_RECORDS, about: words.reads.setting, fields: SETTING_FIELDS, dated: null, rows: settingRows, currencyOf: currency }),
+      outsideServicesKind(() => rows(({ settings }) => statementMailServices({ on: settings.statementsMail, senderNamed: settings.statementsMailFrom.length > 0, ...reading.statementMail() }))),
       ...(pack?.kinds ?? []),
     ],
     reports: [
