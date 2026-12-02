@@ -3,7 +3,6 @@ import { BUCKETS } from '../../workbook/domain/bucket'
 import { categoryOfFields } from '../../workbook/domain/categoriesReading'
 import { swatchOf } from '../../../../shared/charts/swatches'
 import type { CategoryRecord } from '../../workbook/domain/categoriesReading'
-import { slugProblem } from '../../workbook/domain/slug'
 import { slugOf, storedFieldOfValue, textOf } from '../../../../shared/storage/domain/storedFields'
 import type { StoredField, StoredFields } from '../../../../shared/storage/domain/storedFields'
 import type { CategoryClass } from '../../workbook/domain/packPart'
@@ -11,7 +10,7 @@ import { isVatTreatment, vatCell } from '../../workbook/domain/vatTreatment'
 import type { StoredRecord } from '../../../../shared/storage/domain/recordsRead'
 import { sameClassedFields } from './categoryClasses'
 import type { ClassedFields } from './categoryClasses'
-import { madeOfDrafts } from '../../workbook/domain/recordDrafts'
+import { madeOfDrafts, nameFieldProblem } from '../../workbook/domain/recordDrafts'
 import type { DraftFieldProblem, MadeDraft } from '../../workbook/domain/recordDrafts'
 import type { CompanyBookProblem } from '../../workbook/domain/companyBookProblem'
 
@@ -106,14 +105,9 @@ export function categoryDraftErrors(drafts: readonly CategoryDraft[], usedNames:
   drafts.forEach((draft, index) => {
     const found: Partial<Record<CategoryField, CategoryFieldProblem>> = {}
     const name = draft.category.trim().toLowerCase()
-    if (name === '') {
-      found.category = { kind: 'required' }
-    } else if (named.has(name)) {
-      found.category = { kind: 'used-above' }
-    } else if (renamesUsed(draft, drafts, usedNames)) {
-      found.category = { kind: 'keeps-name', name: draft.savedName }
-    } else if (name !== draft.savedName.trim().toLowerCase() && slugProblem(name, 'category') !== null) {
-      found.category = { kind: 'slug-format' }
+    const nameProblem = nameFieldProblem(draft.category, draft.savedName, named, renamesUsed(draft, drafts, usedNames), 'category')
+    if (nameProblem !== null) {
+      found.category = nameProblem
     }
     if (name !== '') {
       named.add(name)

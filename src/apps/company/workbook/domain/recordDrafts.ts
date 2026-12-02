@@ -7,6 +7,8 @@ import type { Reading, RecordsRead } from '../../../../shared/storage/domain/rec
 import { refusalOr, storedFieldOfValue } from '../../../../shared/storage/domain/storedFields'
 import type { StoredField, StoredFields } from '../../../../shared/storage/domain/storedFields'
 import type { StoredRecord } from '../../../../shared/storage/domain/recordsRead'
+import { slugProblem } from './slug'
+import type { SlugNoun } from './slug'
 
 /**
  * What an editor field holds and how its text becomes a record's field. A word is stored in lower
@@ -110,6 +112,27 @@ export function valueOfDraftText(text: string, kind: DraftFieldKind): FieldValue
 
 /** Why a field of a tab editor's row cannot be saved, as each editor checks a row's name and the fields it needs. */
 export type DraftFieldProblem = { readonly kind: 'required' } | { readonly kind: 'used-above' } | { readonly kind: 'keeps-name'; readonly name: string } | { readonly kind: 'slug-format' }
+
+/**
+ * What is wrong with the name a tab editor's row gives, or null. A name is required, is used once among the rows `named` holds,
+ * keeps the name ledger rows use when `renamesUsedName` says it was changed away, and for a new name keeps to the slug format.
+ */
+export function nameFieldProblem(name: string, savedName: string, named: ReadonlySet<string>, renamesUsedName: boolean, noun: SlugNoun): DraftFieldProblem | null {
+  const typed = name.trim().toLowerCase()
+  if (typed === '') {
+    return { kind: 'required' }
+  }
+  if (named.has(typed)) {
+    return { kind: 'used-above' }
+  }
+  if (renamesUsedName) {
+    return { kind: 'keeps-name', name: savedName }
+  }
+  if (typed !== savedName.trim().toLowerCase() && slugProblem(typed, noun) !== null) {
+    return { kind: 'slug-format' }
+  }
+  return null
+}
 
 /** Each row's field problems as `worded` says them, keyed by the draft's position as the problems are. */
 export function draftErrorsInWords<Field extends string, Problem>(

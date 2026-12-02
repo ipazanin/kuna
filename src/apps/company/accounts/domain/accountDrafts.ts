@@ -1,7 +1,6 @@
 import { normaliseIban } from '../../../../shared/text/fold'
 import { accountOfFields } from '../../workbook/domain/accountsReading'
 import type { AccountRecord } from '../../workbook/domain/accountsReading'
-import { slugProblem } from '../../workbook/domain/slug'
 import { slugOf, storedFieldOfValue, textOf } from '../../../../shared/storage/domain/storedFields'
 import { periodsText } from '../../../../shared/app/accountSource'
 import { draftsOfPeriods, periodsOfDrafts } from '../../../../shared/app/periodDrafts'
@@ -10,7 +9,7 @@ import { BY_HAND_SOURCES } from '../../workbook/domain/workbook'
 import type { Account, CompanyPeriod, CompanySource } from '../../workbook/domain/workbook'
 import type { StoredField, StoredFields } from '../../../../shared/storage/domain/storedFields'
 import type { StoredRecord } from '../../../../shared/storage/domain/recordsRead'
-import { madeOfDrafts } from '../../workbook/domain/recordDrafts'
+import { madeOfDrafts, nameFieldProblem } from '../../workbook/domain/recordDrafts'
 import type { DraftFieldProblem, MadeDraft } from '../../workbook/domain/recordDrafts'
 import type { CompanyBookProblem } from '../../workbook/domain/companyBookProblem'
 import { currencyFault } from '../../settings/domain/settings'
@@ -84,14 +83,9 @@ export function accountDraftErrors(drafts: readonly AccountDraft[], usedNames: R
     const found: Partial<Record<AccountField, AccountFieldProblem>> = {}
     const name = draft.account.trim().toLowerCase()
     const saved = draft.savedName.trim().toLowerCase()
-    if (name === '') {
-      found.account = { kind: 'required' }
-    } else if (named.has(name)) {
-      found.account = { kind: 'used-above' }
-    } else if (saved !== '' && saved !== name && usedNames.has(saved)) {
-      found.account = { kind: 'keeps-name', name: draft.savedName }
-    } else if (name !== saved && slugProblem(name, 'account') !== null) {
-      found.account = { kind: 'slug-format' }
+    const nameProblem = nameFieldProblem(draft.account, draft.savedName, named, saved !== '' && saved !== name && usedNames.has(saved), 'account')
+    if (nameProblem !== null) {
+      found.account = nameProblem
     }
     if (name !== '') {
       named.add(name)

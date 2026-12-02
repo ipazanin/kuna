@@ -10,7 +10,7 @@ import { en as categoryEditorWords } from '../src/apps/company/categories/presen
 import type { CategoryDraft } from '../src/apps/company/categories/domain/categoryDrafts'
 import { knownRoles } from '../src/apps/company/categories/domain/categoryGuards'
 import { installedPack } from '../src/apps/company/packs/packContribution'
-import { draftOutcomes, draftTextOf, draftsOfRecords, fieldsOfDrafts, madeOfDrafts, valueOfDraftText } from '../src/apps/company/workbook/domain/recordDrafts'
+import { draftOutcomes, draftTextOf, draftsOfRecords, fieldsOfDrafts, madeOfDrafts, nameFieldProblem, valueOfDraftText } from '../src/apps/company/workbook/domain/recordDrafts'
 import type { DraftColumn, DraftFactory, MadeDraft, RecordDraft } from '../src/apps/company/workbook/domain/recordDrafts'
 import { storedOf } from '../src/shared/storage/domain/recordsRead'
 import type { RecordId } from '../src/shared/storage/domain/recordId'
@@ -241,6 +241,17 @@ describe('the assets, grants and year-end editors', () => {
     const [rate] = made([{ saved: null, fields: { year: '2025', statement: 'tax', line: 'rate', amount: '10' } }], YEAR_END_COLUMNS, yearEndLineOfFields)
     expect(rate).toMatchObject({ record: { figure: { kind: 'rate', basisPoints: 1000 } } })
     expect(draftOutcomes([rate!], [{}], (records) => readYearEnd(records, new Set()), companyBookWords.bookProblem).map((outcome) => outcome.kept)).toEqual([true])
+  })
+})
+
+describe('the name check the categories and accounts editors share', () => {
+  it('needs a name, used once, kept while the ledger uses it, and in the slug format when new', () => {
+    expect(nameFieldProblem(' ', '', new Set(), false, 'account')).toEqual({ kind: 'required' })
+    expect(nameFieldProblem('Main', '', new Set(['main']), false, 'account')).toEqual({ kind: 'used-above' })
+    expect(nameFieldProblem('new', 'old', new Set(), true, 'category')).toEqual({ kind: 'keeps-name', name: 'old' })
+    expect(nameFieldProblem('Two words', '', new Set(), false, 'category')).toEqual({ kind: 'slug-format' })
+    expect(nameFieldProblem('Two words', 'two words', new Set(), false, 'category')).toBeNull()
+    expect(nameFieldProblem('main', '', new Set(), false, 'account')).toBeNull()
   })
 })
 
