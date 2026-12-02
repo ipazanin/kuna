@@ -186,6 +186,26 @@ describe('accrualYear with donations and listed sponsorships', () => {
   })
 })
 
+describe('accrualYear with default interest owed to the owner', () => {
+  const starting = STARTING_CATEGORIES.find((category) => category.slug === 'related-party-default-interest')!
+  const interest: Category = { ...STUDIO_CATEGORIES.find((category) => category.slug === 'software')!, slug: starting.slug, bucket: starting.bucket, roles: starting.roles, vat: starting.vat }
+  const categories = [...STUDIO_CATEGORIES, interest]
+  const rows = [...STUDIO_ROWS, { date: '2025-10-15', amount: -200, category: interest.slug }]
+  const year = accrual(2025, exampleStudio({ categories, transactions: withPackBuckets(ledger(rows), categories) }))
+
+  it('adds the default interest back to the profit tax base in full, so it lowers profit but not the profit tax', () => {
+    // Profit before tax falls from 8,881.70 to 8,681.70, and the increases grow from 118.12 to 318.12, so the base stays 8,999.82.
+    expect(lineAmount(year, 'pl', 'profit-before-tax')).toBe(euros(8681.7))
+    expect(lineAmount(year, 'tax', 'increases')).toBe(euros(318.12))
+    expect(lineAmount(year, 'tax', 'tax-base')).toBe(euros(8999.82))
+    expect(lineAmount(year, 'tax', 'liability')).toBe(euros(899.98))
+  })
+
+  it('counts the default interest on financial expenses', () => {
+    expect(lineAmount(year, 'pl', 'financial-expenses')).toBe(euros(200))
+  })
+})
+
 describe('accrualYear, the line each category counts on', () => {
   const income = (slug: string, roles: readonly string[]): Category => ({ ...STUDIO_CATEGORIES.find((category) => category.slug === 'grant-income')!, slug, roles })
   const categories: readonly Category[] = [
@@ -261,6 +281,8 @@ describe('accrualYear, the line each category counts on', () => {
     ['training', 'other-costs'],
     // 4741 interest on late taxes and contributions sits in group 47.
     ['late-payment-interest', 'financial-expenses'],
+    // 4742 default interest between related parties sits in group 47 too.
+    ['related-party-default-interest', 'financial-expenses'],
     ['local-fees', 'other-costs'],
     // 4100 telephone, 4140 rent and 4164 bookkeeping sit in group 41.
     ['telecom', 'material-costs'],

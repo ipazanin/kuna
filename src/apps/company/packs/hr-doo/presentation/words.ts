@@ -168,7 +168,7 @@ export const en = {
     profitDistribution: 'dividends and their tax count as costs',
     representation: 'no representation is added back to the tax base',
     personalTransport: 'PD line 7 adds back no running costs of a personal car',
-    nonDeductible: 'PD lines 9, 11 and 24 add back no fine or private cost',
+    nonDeductible: 'PD lines 9, 11 and 24 and other increases add back no fine, private cost or default interest between related parties',
   },
   ownerPayOff: {
     title: settingsEn.settingSentences.ownerPayOff,
@@ -683,7 +683,7 @@ export const hr: Translation<typeof en> = {
     profitDistribution: 'dividende i porez na njih broje se kao troškovi',
     representation: 'poreznoj osnovici ne dodaje se nikakva reprezentacija',
     personalTransport: 'redak 7 obrasca PD ne dodaje osnovici troškove korištenja osobnog automobila',
-    nonDeductible: 'retci 9, 11 i 24 obrasca PD ne dodaju osnovici nikakvu kaznu ni privatni trošak',
+    nonDeductible: 'retci 9, 11 i 24 i ostala povećanja obrasca PD ne dodaju osnovici nikakvu kaznu, privatni trošak ni zateznu kamatu između povezanih osoba',
   },
   ownerPayOff: {
     title: settingsHr.settingSentences.ownerPayOff,

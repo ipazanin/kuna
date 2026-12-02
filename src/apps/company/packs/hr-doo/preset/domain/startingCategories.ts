@@ -58,6 +58,7 @@ const FAMILIES: readonly Family[] = [
       ['marketing', [PACK_ROLES.deductibleCost], 'deductible-25'],
       ['bank-fees', [PACK_ROLES.deductibleCost, PACK_ROLES.otherCostsLine], 'none', [PACK_ROLES.deductibleCost]],
       ['fines', [PACK_ROLES.nonDeductible]],
+      ['related-party-default-interest', [PACK_ROLES.nonDeductible, PACK_ROLES.financialExpensesLine]],
       ['other-costs', [PACK_ROLES.deductibleCost]],
     ],
   },

@@ -27,7 +27,7 @@ export const en = {
     representation: (share: string) => `Representation: ${share} added back to the profit tax base, no VAT back`,
     personalTransport: (share: string, vatShare: string) => `Personal car costs: ${share} added back, ${vatShare} of the VAT back`,
     vehicleInsuranceInterestTaxAndFees: 'Car insurance, loan interest, vehicle tax and registration fees: allowed, no VAT',
-    nonDeductible: 'Fines and private costs: all added back',
+    nonDeductible: 'Fines, private costs and default interest between related parties: all added back',
     donation: (share: string) => `Donations for the public good in Croatia: allowed up to ${share} of revenue, the rest added back`,
     listedSponsorship: (decreasesBase: boolean) =>
       decreasesBase ? 'Sponsorships to recipients on a ministry list: allowed, and taken off the base a second time' : 'Sponsorships to recipients on a ministry list: allowed as a cost',
@@ -81,7 +81,7 @@ export const hr: Translation<typeof en> = {
     representation: (share) => `Reprezentacija: ${share} se dodaje poreznoj osnovici, bez odbitka PDV-a`,
     personalTransport: (share, vatShare) => `Troškovi osobnog automobila: ${share} se dodaje osnovici, odbija se ${vatShare} PDV-a`,
     vehicleInsuranceInterestTaxAndFees: 'Osiguranje, kamate, porez na vozila i registracijske naknade za automobil: priznati, bez PDV-a',
-    nonDeductible: 'Kazne i privatni troškovi: sve se dodaje osnovici',
+    nonDeductible: 'Kazne, privatni troškovi i zatezne kamate povezanim osobama: sve se dodaje osnovici',
     donation: (share) => `Donacije za opće dobro u Hrvatskoj: priznaju se do ${share} prihoda, višak se dodaje osnovici`,
     listedSponsorship: (decreasesBase) =>
       decreasesBase ? 'Sponzorstva primateljima s popisa ministarstva: priznaju se i dodatno umanjuju osnovicu' : 'Sponzorstva primateljima s popisa ministarstva: priznaju se kao trošak',

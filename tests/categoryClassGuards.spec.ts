@@ -94,7 +94,8 @@ describe('the categories editor and the tax classes', () => {
 
   it('names two classes on the class field as the editor names them', () => {
     expect(messagesOf([saved[0]!, { ...saved[1]!, roles: 'representation, non-deductible', vat: 'representation' }]).errors.get(1)).toEqual({
-      class: 'Kuna counts a category one way, and this one has "Representation: 50% added back to the profit tax base, no VAT back" and "Fines and private costs: all added back".',
+      class:
+        'Kuna counts a category one way, and this one has "Representation: 50% added back to the profit tax base, no VAT back" and "Fines, private costs and default interest between related parties: all added back".',
     })
   })
 

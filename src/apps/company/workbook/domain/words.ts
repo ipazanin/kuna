@@ -61,6 +61,7 @@ const SEEDED_NAMES: ReadonlyMap<string, string> = new Map([
   ['marketing', 'Marketing'],
   ['bank-fees', 'Bankovne naknade'],
   ['fines', 'Kazne'],
+  ['related-party-default-interest', 'Zatezne kamate povezanim osobama'],
   ['other-costs', 'Ostali troškovi'],
   ['vat', 'PDV'],
   ['corporate-income-tax', 'Porez na dobit'],

@@ -45,7 +45,10 @@ describe('categoriesToSort', () => {
     const twice = { ...representation, roles: ['representation', 'non-deductible'], bucket: 'taxes' } as const
 
     expect(categoriesToSort([twice], day, [])).toEqual([
-      lineOf(twice, `It carries "${representationName}" and "Fines and private costs: all added back". Kuna counts a category one way, so keep one on the Categories card.`),
+      lineOf(
+        twice,
+        `It carries "${representationName}" and "Fines, private costs and default interest between related parties: all added back". Kuna counts a category one way, so keep one on the Categories card.`,
+      ),
       lineOf(twice, `It carries "${representationName}", which sits in operating, and the category sits in taxes. Change one of them on the Categories card.`),
     ])
   })
