@@ -89,7 +89,7 @@ function opened(step: InstrumentStep): boolean {
       <li v-for="step in settled.instruments" :key="step.question.identity" class="flex flex-col gap-3 border-t border-default py-4" data-testid="import-instrument">
         <p class="flex flex-wrap items-baseline justify-between gap-x-3">
           <span class="type-label">{{ [step.question.symbols.join(', '), step.question.proposal.isin].filter((part) => part !== null && part !== '').join(' · ') }}</span>
-          <span class="type-caption">{{ plural(words.instruments.rows(step.question.rows), step.question.rows) }}</span>
+          <span class="type-caption">{{ plural(words.instruments.rows(step.question.fileRows.length), step.question.fileRows.length) }}</span>
         </p>
         <FormGrid>
           <UFormField :label="words.instruments.kunaHolding" class="sm:col-span-2">

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { WorkbookRows } from '../src/apps/investments/imports/domain/importDryRun'
-import { readPortfolioWorkbook } from '../src/apps/investments/imports/domain/portfolioWorkbook'
+import { WORKBOOK_COLUMNS, readPortfolioWorkbook } from '../src/apps/investments/imports/domain/portfolioWorkbook'
 import { sampleWorkbookGrid } from '../src/apps/investments/imports/infrastructure/fake/sampleWorkbook'
 import { dryRunGroups, dryRunSummary } from '../src/apps/investments/imports/presentation/dryRunLines'
 import { NO_CHOICES, settledImport } from '../src/apps/investments/imports/domain/importChoices'
@@ -15,9 +15,9 @@ import { decimalText } from '../src/shared/money/decimal'
 import { USD, account, book, instrument, rateBookOf } from './fixtures/investments'
 import { RECORD_NOTES } from '../src/apps/investments/imports/application/recordNotes'
 
-/** The fake build's made-up workbook, read as the import reads it. */
-function sampleRows(): WorkbookRows {
-  const reading = readPortfolioWorkbook([{ name: 'Transactions', grid: sampleWorkbookGrid() }])
+/** The fake build's made-up workbook, with any rows added after it, read as the import reads it. */
+function sampleRows(added: readonly (string | number)[][] = []): WorkbookRows {
+  const reading = readPortfolioWorkbook([{ name: 'Transactions', grid: [...sampleWorkbookGrid(), ...added] }])
   if (reading.kind !== 'read') {
     throw new Error(`The sample workbook was refused: ${reading.refusal.kind}.`)
   }
@@ -77,6 +77,26 @@ describe('the steps with no choice made', () => {
     expect(settled.spinOffs[0]!.costShare).toBe('2.28')
     expect(outcomeAt(settled, 16)).toBe('new')
     expect(settled.dryRun.added.spinOffs.map((spinOff) => decimalText(spinOff.costShare))).toEqual(['0.022770398482'])
+  })
+
+  it('skips the one row of a new holding that its write rules refuse, keeping the holding asked, instead of leaving the row waiting for it', () => {
+    const cells: Partial<Record<keyof typeof WORKBOOK_COLUMNS, string | number>> = {
+      date: '2025-03-03',
+      broker: 'IBKR',
+      account: 'U0000001',
+      type: 'BUY',
+      yahooSymbol: 'GHI',
+      brokerSymbol: 'GHI',
+      quantity: 2,
+      price: -10,
+      currency: 'USD',
+      netCash: -20,
+    }
+    const buy = (Object.keys(WORKBOOK_COLUMNS) as (keyof typeof WORKBOOK_COLUMNS)[]).map((column) => cells[column] ?? '')
+    const settled = settledImport(sampleRows([buy]), book({}), RATES, RECORD_NOTES, NO_CHOICES, KEYED_IDS)
+    expect(settled.dryRun.skipped.map((skipped) => skipped.reason)).toContainEqual({ kind: 'refused', reason: { kind: 'below-zero', field: 'price' } })
+    expect(settled.dryRun.entries.filter((entry) => entry.outcome.kind === 'waiting' && entry.outcome.reason.kind === 'instrument')).toEqual([])
+    expect(settled.instruments.map((step) => step.question.identity)).toContain('GHI')
   })
 
   it('keeps the ids of new accounts and holdings from one pass to the next', () => {

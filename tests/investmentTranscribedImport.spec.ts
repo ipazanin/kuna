@@ -324,6 +324,49 @@ describe('rows the AI copied from a file', () => {
     expect(answer.text).not.toContain('five hundred')
   })
 
+  it('refuses a row the write rules refuse by its number and reason, alone or beside rows Kuna takes', async () => {
+    const desk = await statementDesk(DOLLAR_RATES)
+    const belowZero = { ...shareTrade('BUY', '2026-04-01', '1', '-100'), price: '-100' }
+    for (const rows of [[belowZero], [deposit('2026-04-01'), belowZero], [{ ...shareTrade('BUY', '2026-04-01', '0', '-100') }]]) {
+      const answer = await desk.propose([transcribed(desk, rows)])
+      expect(answer.isError).toBe(true)
+      expect(answer.text).not.toContain('Nothing would change')
+    }
+    expect((await desk.propose([transcribed(desk, [deposit('2026-04-01'), belowZero])])).text).toBe('Row 2: price is below zero.')
+    expect(desk.cards).toHaveLength(0)
+  })
+
+  it('tells the AI which copied rows wait and why in English when the app is in Croatian, and refuses rows that only wait', async () => {
+    vi.resetModules()
+    vi.doMock('../src/shared/text/language', async (original) => ({ ...(await original<object>()), language: 'hr' }))
+    const croatian = await import('./fixtures/investmentsDesk')
+    vi.doUnmock('../src/shared/text/language')
+
+    const desk = await croatian.investmentsDesk(used, DOLLAR_RATES)
+    statement(desk, 'a4', 'statement.pdf')
+    const sale = shareTrade('SELL', '2026-04-01', '50', '5000')
+    const euroBuy = { ...shareTrade('BUY', '2026-04-02', '1', '-100'), currency: 'EUR' }
+    const beside = await desk.propose([transcribed(desk, [deposit('2026-04-01'), sale])])
+    expect(beside.isError).toBe(false)
+    expect(beside.text).toContain('Row 2 waits and is not imported: Sells or moves more units than its account holds on its day.')
+    expect(warningsOf(desk)).toContain('Prodaje ili prenosi više jedinica')
+    const answer = await desk.propose([transcribed(desk, [sale, euroBuy, { ...sale, date: '2026-04-03' }])])
+    expect(answer.isError).toBe(true)
+    expect(answer.text).toBe(
+      'Rows 1, 3 wait and are not imported: Sells or moves more units than its account holds on its day. Row 2 waits and is not imported: Is in EUR, which its holding does not quote in.',
+    )
+  })
+
+  it('refuses a row whose new holding its fields cannot make, naming the fields', async () => {
+    const desk = await statementDesk(DOLLAR_RATES)
+    const newBuy = { ...BLANK, date: '2026-04-01', type: 'BUY', quantity: '1', price: '100', currency: 'USD', netCash: '-100' }
+    const dividend = { ...BLANK, date: '2026-04-01', type: 'DIVIDEND', symbol: 'NEWCO', isin: 'XX123', currency: 'USD', gross: '5', netCash: '5' }
+    expect((await desk.propose([transcribed(desk, [deposit('2026-04-01'), { ...newBuy, symbol: 'NEWCO', isin: 'XX123' }])])).text).toBe('Row 2: the new holding it names cannot take its isin.')
+    expect((await desk.propose([transcribed(desk, [dividend])])).text).toBe('Row 1: the new holding it names cannot take its isin.')
+    expect((await desk.propose([transcribed(desk, [{ ...newBuy, isin: 'US0000000009' }])])).text).toBe('Row 1: the new holding it names cannot take its name or symbol.')
+    expect(desk.cards).toHaveLength(0)
+  })
+
   it('words a row the book refuses in English even when the app is in Croatian', async () => {
     vi.resetModules()
     vi.doMock('../src/shared/text/language', async (original) => ({ ...(await original<object>()), language: 'hr' }))
@@ -331,7 +374,8 @@ describe('rows the AI copied from a file', () => {
     vi.doUnmock('../src/shared/text/language')
 
     const refusal = { fileRow: 3, problem: { kind: 'refused', reason: { kind: 'below-zero', field: 'price' } } } as const
-    expect(croatian.copiedRowsText([refusal])).toBe('Row 3: price is below zero.')
+    const holding = { fileRow: 4, problem: { kind: 'holding', fields: ['isin'] } } as const
+    expect(croatian.copiedRowsText([refusal, holding])).toBe('Row 3: price is below zero. Row 4: the new holding it names cannot take its isin.')
   })
 
   it('refuses a type or a look-alike answer outside its list, naming every value it takes', async () => {

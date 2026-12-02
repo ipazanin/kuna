@@ -217,6 +217,8 @@ export function workbookDryRun(reading: WorkbookRows, inputs: DryRunInputs): Wor
   const mapping: Mapping = { inputs, accountOf, instrumentOf, identityOf, questions, instruments: instrumentsSoFar }
   const claimed = new Set<RecordId>()
   const lookAlikes: LookAlikeQuestion[] = []
+  // An entry the write rules refuse got that far on its answers, so it keeps asking its questions, or the next pass would drop the answers and leave it waiting for them.
+  const refusedByRules: RowEntry[] = []
 
   const firstPass = taken.flatMap((entry): { entry: RowEntry; outcome: EntryOutcome }[] => {
     if (keyed.has(entry.key)) {
@@ -241,6 +243,7 @@ export function workbookDryRun(reading: WorkbookRows, inputs: DryRunInputs): Wor
       }
       if (failure instanceof EntrySkipped) {
         skipped.push({ fileRow: failure.fileRow, reason: failure.reason })
+        if (failure.reason.kind === 'refused') refusedByRules.push(entry)
         return []
       }
       throw failure
@@ -266,6 +269,7 @@ export function workbookDryRun(reading: WorkbookRows, inputs: DryRunInputs): Wor
   const planned = plannedOf(outcomes)
   // A row the person matched to a record still asks its account, or the answer that made the match would go.
   const toImport = outcomes.filter((entry) => entry.outcome.kind !== 'in-kuna')
+  const answering = [...toImport, ...refusedByRules]
   // An account Kuna does not know yet is asked about by all its rows, so the start day of the account picked for it cannot take its own question away.
   const askingAccount = [
     ...toImport.filter((entry) => knownAccounts.has(entry.rows[0].account)),
@@ -280,8 +284,8 @@ export function workbookDryRun(reading: WorkbookRows, inputs: DryRunInputs): Wor
     gone: rolling || reading.transcribed !== undefined ? [] : goneRecords(reading.rows, entries, keyed, accountOf),
     questions: {
       accounts: accountQuestions(askingAccount, knownAccounts, likely, book.accounts),
-      instruments: instrumentQuestions(toImport, book, knownInstruments, identityOf),
-      splits: toImport.filter((entry) => entry.rows[0].type === 'SPLIT').map((entry) => splitQuestion(entry, planned, instrumentOf, identityOf)),
+      instruments: instrumentQuestions(answering, book, knownInstruments, identityOf),
+      splits: answering.filter((entry) => entry.rows[0].type === 'SPLIT').map((entry) => splitQuestion(entry, planned, instrumentOf, identityOf)),
       spinOffs: questions.spinOffs,
       lookAlikes,
     },

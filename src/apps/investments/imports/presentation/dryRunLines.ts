@@ -251,8 +251,9 @@ function rowsLabel(rows: readonly WorkbookRow[]): string {
   return rows.length === 1 ? words.dryRun.row(rows[0]!.fileRow) : words.dryRun.rows(rows.map((row) => row.fileRow).join(', '))
 }
 
-export function waitText(reason: WaitReason): string {
-  return reason.kind === 'no-rate' || reason.kind === 'other-currency' ? words.waits[reason.kind](reason.currency) : words.waits[reason.kind]
+/** Why a row waits, in the app's language unless the words of another are given, as the chat's AI is told in English. */
+export function waitText(reason: WaitReason, said: Pick<typeof words, 'waits'> = words): string {
+  return reason.kind === 'no-rate' || reason.kind === 'other-currency' ? said.waits[reason.kind](reason.currency) : said.waits[reason.kind]
 }
 
 function skipText(reason: SkipReason): string {

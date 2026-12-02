@@ -3,15 +3,16 @@ import { writeWorkbookImport } from '../../imports/application/workbookImport'
 import { accountSources, sourcesSaid } from '../../imports/domain/accountIntake'
 import { importableRecords } from '../../imports/domain/importedRecords'
 import { LOOK_ALIKES } from '../../../../shared/money/lookAlikeBookings'
-import type { WorkbookDryRun, WorkbookRows } from '../../imports/domain/importDryRun'
+import type { WaitReason, WorkbookDryRun, WorkbookRows } from '../../imports/domain/importDryRun'
 import { WORKBOOK_TYPES } from '../../imports/domain/portfolioWorkbook'
 import type { WorkbookRow } from '../../imports/domain/portfolioWorkbook'
-import { copiedRowRefusal, daysPartlyOnCard, transcribedRows } from '../../imports/domain/transcribedRows'
+import { copiedRowRefusal, daysPartlyOnCard, newHoldingRefusals, transcribedRows } from '../../imports/domain/transcribedRows'
 import type { CashOff, CopiedRowRefusal, TranscribedBalance, TranscribedRow } from '../../imports/domain/transcribedRows'
 import { ratesWanted } from '../../imports/domain/workbookRates'
 import { NO_CHOICES, NO_SPLIT_LOOKUP, reviewQuestions, settledImport } from '../../imports/domain/importChoices'
 import type { AskedChoice, ClosesOf, ImportChoices, SettledImport } from '../../imports/domain/importChoices'
 import { askedLine, lookAlikesOf, waitText } from '../../imports/presentation/dryRunLines'
+import { en as importWordsEnglish } from '../../imports/presentation/words'
 import { heldOrNewReader, writeLeftOut, writeReader } from '../../mail/application/mailReaderWrites'
 import { ibkrMailReader } from '../../mail/domain/ibkrFlexRecipe'
 import { mailReaderFaults, mailReaderTexts, withMailField } from '../../mail/domain/mailReaderTexts'
@@ -175,14 +176,33 @@ function lookAlikesWaitText(rows: readonly number[], nothingElse: boolean): stri
   return nothingElse ? `${named} and nothing else is new. ${ask}.` : `${named} and ${rows.length === 1 ? 'waits' : 'wait'}. ${ask} once this card is answered.`
 }
 
+/** What the model hears of a report's rows that wait, by how many and why. */
+function rowsWaitText(waiting: readonly WaitReason[]): string {
+  const one = waiting.length === 1
+  const reasons = [...new Set(waiting.map((reason) => waitText(reason, importWordsEnglish)))].join('. ')
+  return `${waiting.length} ${one ? 'row waits' : 'rows wait'} and ${one ? 'is' : 'are'} not imported: ${reasons}.`
+}
+
+/** What the model hears of copied rows that wait, by their number among the rows copied and why, or null when none waits. */
+function copiedWaitingText(rows: readonly { readonly fileRow: number; readonly reason: WaitReason }[]): string | null {
+  const rowsOf = new Map<string, number[]>()
+  rows.forEach(({ fileRow, reason }) => {
+    const why = waitText(reason, importWordsEnglish)
+    rowsOf.set(why, [...(rowsOf.get(why) ?? []), fileRow])
+  })
+  const lines = [...rowsOf].map(([why, numbers]) => (numbers.length === 1 ? `Row ${numbers[0]} waits and is not imported: ${why}.` : `Rows ${numbers.join(', ')} wait and are not imported: ${why}.`))
+  return lines.length === 0 ? null : lines.join(' ')
+}
+
 /**
  * What the Import dialog writes with every other question left at its default: an account or holding an earlier import
  * wrote to, else a new one as proposed. Refused while the dialog would ask about a split or a spin-off, since their
  * answers set a holding's cost and so its tax, and while the prices file lacks an ECB rate the rows need, which the
  * dialog fetches first. The rows that still wait, and those Kuna cannot read, are counted on a warned line. A report's
  * row that looks like a record Kuna has waits for its screen with the rest. Rows the AI copied have no screen to answer
- * them, so a row Kuna cannot read is refused, and a row that looks like a record Kuna has takes the person's answer from
- * the chat, or is listed on its own, or refused when nothing else is new so the model asks the person.
+ * them, so a row Kuna cannot read or keep is refused, and so is a row whose new holding its fields cannot make. Copied
+ * rows that only wait are refused by number with why. A row that looks like a record Kuna has takes the person's answer
+ * from the chat, or is listed on its own, or refused when nothing else is new so the model asks the person.
  */
 function importedRows(
   unit: UnitOfWork,
@@ -216,17 +236,22 @@ function importedRows(
     throw new StepRefused(where.place === null ? words.proposals.transcribedHoldingsAsked(holdings) : words.proposals.holdingsAsked(holdings, where.place))
   }
   const { dryRun } = settled
-  if (where.place === null && dryRun.skipped.length > 0) throw new StepRefused(copiedRowsText(dryRun.skipped.map(copiedRowRefusal)))
-  const waits = dryRun.entries.flatMap((entry) => (entry.outcome.kind === 'waiting' ? [entry.outcome.reason] : []))
   const copied = where.place === null
+  const copiedRefused = copied ? [...dryRun.skipped.map(copiedRowRefusal), ...newHoldingRefusals(settled.instruments)].sort((first, second) => first.fileRow - second.fileRow) : []
+  if (copiedRefused.length > 0) throw new StepRefused(copiedRowsText(copiedRefused))
   const stillLookAlike = new Set(dryRun.entries.flatMap((entry) => (copied && entry.outcome.kind === 'waiting' && entry.outcome.reason.kind === 'looks-in-kuna' ? [entry.key] : [])))
-  if (stillLookAlike.size > 0 && importableRecords(dryRun.added).length === 0 && dryRun.matched.length === 0) {
+  const nothingNew = importableRecords(dryRun.added).length === 0 && dryRun.matched.length === 0
+  if (stillLookAlike.size > 0 && nothingNew) {
     const rowsWaiting = dryRun.questions.lookAlikes.filter((question) => stillLookAlike.has(question.key)).map((question) => question.rows[0]!.fileRow)
     throw new StepRefused(lookAlikesWaitText(rowsWaiting, true))
   }
+  const waitingRows = dryRun.entries.flatMap((entry) => (entry.outcome.kind === 'waiting' && !stillLookAlike.has(entry.key) ? [{ fileRow: entry.rows[0].fileRow, reason: entry.outcome.reason }] : []))
+  const waiting = waitingRows.map(({ reason }) => reason)
+  const waitingForTheModel = copied ? copiedWaitingText(waitingRows) : waiting.length === 0 ? null : rowsWaitText(waiting)
+  // A card that writes nothing reaches the model as nothing to change, which would lose why the copied rows wait.
+  if (copied && nothingNew && waitingForTheModel !== null) throw new StepRefused(waitingForTheModel)
   writeWorkbookImport(unit, dryRun.added, dryRun.matched, [])
-  const waiting = copied ? waits.filter((reason) => reason.kind !== 'looks-in-kuna') : waits
-  const reasons = [...new Set(waiting.map(waitText))].join('. ')
+  const reasons = [...new Set(waiting.map((reason) => waitText(reason)))].join('. ')
   const held = asked === 'hold' ? (dryRun.report?.asked.length ?? 0) : 0
   const place = where.place
   const inKuna = dryRun.entries.flatMap((entry) => (entry.outcome.kind === 'in-kuna' ? entry.rows : [])).length
@@ -259,7 +284,7 @@ function importedRows(
         ]
   const heldBack = [
     ...(lookAlikeRows.length === 0 ? [] : [lookAlikesWaitText(lookAlikeRows, false)]),
-    ...(waiting.length === 0 ? [] : [`${waiting.length} ${waiting.length === 1 ? 'row waits' : 'rows wait'} and ${waiting.length === 1 ? 'is' : 'are'} not imported: ${reasons}.`]),
+    ...(waitingForTheModel === null ? [] : [waitingForTheModel]),
     ...(place === null && inKuna > 0 ? [`${inKuna} ${inKuna === 1 ? 'row is' : 'rows are'} in Kuna already and skipped.`] : []),
     ...(place !== null && dryRun.skipped.length > 0
       ? [`${dryRun.skipped.length} ${dryRun.skipped.length === 1 ? 'row' : 'rows'} Kuna cannot read ${dryRun.skipped.length === 1 ? 'stays' : 'stay'} out.`]
@@ -294,6 +319,8 @@ function copiedProblemText(problem: CopiedRowRefusal['problem']): string {
       return bookWordsEnglish.bookProblem(problem.reason)
     case 'mail-owns':
       return `IBKR report by mail brings the rows of ${problem.account}, so a copied row does not go on it`
+    case 'holding':
+      return `the new holding it names cannot take its ${problem.fields.join(' or ')}`
   }
 }
 

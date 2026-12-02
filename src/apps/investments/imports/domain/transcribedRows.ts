@@ -1,5 +1,7 @@
 import { importableRecords } from './importedRecords'
 import type { WorkbookRows } from './importDryRun'
+import type { InstrumentStep } from './importChoices'
+import type { InstrumentFaults } from '../../holdings/domain/instrumentDraft'
 import type { LookAlikes } from '../../../../shared/money/lookAlikeBookings'
 import { WORKBOOK_COLUMNS, readPortfolioWorkbook } from './portfolioWorkbook'
 import type { SkippedRow, WorkbookColumn, WorkbookRow, WorkbookType } from './portfolioWorkbook'
@@ -63,6 +65,8 @@ export type CopiedRowProblem =
   | { readonly kind: 'commission-below-zero' | 'commission-currency' | 'against-sign' | 'below-a-cent' | 'unknown-type' }
   | { readonly kind: 'refused'; readonly reason: InvestmentBookProblem }
   | { readonly kind: 'mail-owns'; readonly account: string }
+  /** The new holding the row names cannot take these of its fields, which come from the row's symbol, isin, name and currency. */
+  | { readonly kind: 'holding'; readonly fields: readonly (keyof InstrumentFaults)[] }
 
 export interface CopiedRowRefusal {
   readonly fileRow: number
@@ -128,6 +132,14 @@ export function copiedRowRefusal({ fileRow, reason }: SkippedRow): CopiedRowRefu
     default:
       return { fileRow, problem: { kind: reason.kind } }
   }
+}
+
+/** Each copied row that names a new holding the rows cannot fill in, which waits for its holding while no screen answers it. */
+export function newHoldingRefusals(steps: readonly InstrumentStep[]): CopiedRowRefusal[] {
+  return steps.flatMap(({ question, faults }) => {
+    const fields = faults === null ? [] : (Object.keys(faults) as (keyof InstrumentFaults)[]).filter((field) => faults[field] !== null)
+    return fields.length === 0 ? [] : question.fileRows.map((fileRow): CopiedRowRefusal => ({ fileRow, problem: { kind: 'holding', fields } }))
+  })
 }
 
 /** The day of a copied row's file and account, which its key starts with, so Kuna can tell which rows of a day it holds. */

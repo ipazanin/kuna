@@ -62,8 +62,8 @@ export interface InstrumentQuestion {
   readonly proposal: Omit<Instrument, 'id'>
   /** Every symbol its rows book it under, such as a fund's two Xetra tickers. */
   readonly symbols: readonly string[]
-  /** The rows still to import that name it. */
-  readonly rows: number
+  /** The rows still to import that name it, or that its write rules refuse once it is answered, by their number in the file. */
+  readonly fileRows: readonly number[]
 }
 
 export interface SplitQuestion {
@@ -193,7 +193,7 @@ export function instrumentQuestions(entries: readonly RowEntry[], book: Investme
       book.instruments.find((instrument) => (isin === null || instrument.isin === null) && symbols.some((symbol) => fold(symbol) === fold(instrument.symbol))) ??
       null
     const booked = [...new Set(rows.map((row) => row.yahooSymbol || row.brokerSymbol).filter((symbol) => symbol !== ''))]
-    return { identity, known: known.get(identity) ?? null, offer, proposal: proposedInstrument(rows, isin, share ? 'share' : null), symbols: booked, rows: rows.length }
+    return { identity, known: known.get(identity) ?? null, offer, proposal: proposedInstrument(rows, isin, share ? 'share' : null), symbols: booked, fileRows: rows.map((row) => row.fileRow) }
   })
 }
 
