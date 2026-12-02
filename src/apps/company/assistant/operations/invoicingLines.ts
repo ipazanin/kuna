@@ -20,13 +20,13 @@ const KEPT_FIELDS = ['id'] as const
 type CardRecord = Invoice | BillingItem | ClientRecord
 
 const FIELD_NAMES: Readonly<Record<CardField<CardRecord, (typeof KEPT_FIELDS)[number]>, string>> = {
-  number: receivablesWords.dialog.number,
-  client: receivablesWords.dialog.client,
-  item: receivablesWords.dialog.item,
-  lines: receivablesWords.dialog.lines,
-  amount: receivablesWords.dialog.amount,
-  issued: receivablesWords.dialog.issued,
-  due: receivablesWords.dialog.due,
+  number: receivablesWords.form.number,
+  client: receivablesWords.form.client,
+  item: receivablesWords.form.item,
+  lines: receivablesWords.form.lines,
+  amount: receivablesWords.form.amount,
+  issued: receivablesWords.form.issued,
+  due: receivablesWords.form.due,
   date: billingWords.dialog.billableFrom,
   description: billingWords.dialog.description,
   slug: invoicingWords.clientColumns.client,

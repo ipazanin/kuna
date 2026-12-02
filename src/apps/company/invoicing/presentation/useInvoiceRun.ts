@@ -233,11 +233,11 @@ export function useInvoiceRun(mode: Ref<InvoiceRunMode>) {
     const typedNumber = number.value.trim()
     const taken = mode.value.kind === 'new' && numberTaken(number.value, workbook.value?.invoices ?? [])
     return {
-      client: chosenClient.value === null ? receivablesScreenWords.dialog.clientError : null,
-      issued: issueDay.value === null ? receivablesScreenWords.dialog.issuedError : null,
+      client: chosenClient.value === null ? receivablesScreenWords.form.clientError : null,
+      issued: issueDay.value === null ? receivablesScreenWords.form.issuedError : null,
       number: typedNumber === '' ? words.run.numberError : taken ? receivablesWords.numberTaken(typedNumber) : null,
-      due: dueDay === null ? receivablesScreenWords.dialog.issuedError : order.due === 'before-issue' ? receivablesScreenWords.dialog.dueBeforeIssue : null,
-      period: from === null || to === null ? receivablesScreenWords.dialog.periodError : order.period === 'order' ? receivablesScreenWords.dialog.periodOrder : null,
+      due: dueDay === null ? receivablesScreenWords.form.issuedError : order.due === 'before-issue' ? receivablesScreenWords.form.dueBeforeIssue : null,
+      period: from === null || to === null ? receivablesScreenWords.form.periodError : order.period === 'order' ? receivablesScreenWords.form.periodOrder : null,
     }
   })
   const linesProblems = computed(() => lineProblems(parsedLines.value))

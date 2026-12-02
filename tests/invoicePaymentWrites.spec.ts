@@ -112,7 +112,7 @@ describe('money placed on an invoice', () => {
     const moved = [{ ...first!, amount: subtractMoney(first!.amount, cent) }, { ...second!, amount: addMoney(second!.amount, cent) }, ...kept.slice(2)]
     const refusal = splitRefusal(booksOf(store), row, stored, moved)
 
-    expect(refusal).toMatch(/pays invoices? .*\. Change what it puts on (it|each) in the invoice dialog\.$/)
+    expect(refusal).toMatch(/pays invoices? .*\. Change what it puts on (it|each) on the invoice's edit page\.$/)
     await expect(store.write('Split', (unit) => writeSplit(unit, store.state.records!, row, stored, moved, store.state.workbook!.categories))).rejects.toThrow(refusal!)
     expect(splitRefusal(booksOf(store), row, stored, null)).toBe(refusal)
     await expect(store.write('Taken off', (unit) => removeSplit(unit, booksOf(store), row, stored))).rejects.toThrow(refusal!)

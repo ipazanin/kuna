@@ -8,6 +8,9 @@ import { DEFAULT_FILTERS } from '../../filters/domain/filterState'
 /** Invoicing, whose tabs hold the invoices, the billing plan and the clients. */
 export const COMPANY_INVOICING_ROUTE = '/company/invoicing'
 
+/** The Invoices tab of Invoicing. */
+export const INVOICES_LINK: RouteLocationRaw = { path: COMPANY_INVOICING_ROUTE, query: { tab: 'invoices' } }
+
 /** The clients editor on the Clients tab of Invoicing. */
 export const CLIENTS_LINK: RouteLocationRaw = { path: COMPANY_INVOICING_ROUTE, query: { tab: 'clients' } }
 

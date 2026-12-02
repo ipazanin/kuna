@@ -34,7 +34,7 @@ export function registerInvoiceOf(made: MadeInvoice): Invoice {
 }
 
 /**
- * The lines a register row stands for, which a re-export and the invoice dialog start from: the lines the invoice went out with, or
+ * The lines a register row stands for, which a re-export, the invoice's page and its edit page start from: the lines the invoice went out with, or
  * one line of its item at its amount for a row that keeps none.
  */
 export function invoiceLinesOf(invoice: Pick<Invoice, 'item' | 'amount' | 'lines'>): readonly InvoiceLine[] {

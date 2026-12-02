@@ -7,6 +7,7 @@ import { listedRowKey } from '../../workbook/domain/splits'
 import { daysPastDue } from '../domain/ageing'
 import type { MatchedInvoice, PaymentRow } from '../domain/invoiceMatching'
 import type { InvoiceLine, InvoicePaymentLine } from './InvoiceList.vue'
+import { invoiceLink } from './invoiceLinks'
 import { words } from './words'
 
 function paymentLine(prefix: string): (allocation: { payment: PaymentRow; amount: Money }, index: number) => InvoicePaymentLine {
@@ -35,6 +36,7 @@ export function invoiceLineOf(invoice: MatchedInvoice, client: string, asOf: Civ
           : plural(words.panel.pastDue(days), days)
   return {
     id: invoice.invoice.id,
+    to: invoiceLink(invoice.invoice),
     number: invoice.invoice.number,
     client,
     item: invoice.invoice.item,

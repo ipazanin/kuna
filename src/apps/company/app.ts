@@ -23,6 +23,8 @@ import { words as analysisWords } from './analysis/presentation/words'
 import { mailDraftsOn, switchMailDrafts } from './invoicing/infrastructure/mailDraftSwitch'
 import { words as invoicingWords } from './invoicing/presentation/words'
 import { COMPANY_CLIENT_EDIT_ROUTE, COMPANY_CLIENT_NEW_ROUTE, COMPANY_CLIENT_ROUTE, COMPANY_INVOICING_ROUTE } from './invoicing/presentation/invoicingLinks'
+import { COMPANY_INVOICE_EDIT_ROUTE, COMPANY_INVOICE_NEW_ROUTE, COMPANY_INVOICE_ROUTE } from './receivables/presentation/invoiceLinks'
+import { words as receivablesWords } from './receivables/presentation/words'
 import { words as onboardingWords } from './onboarding/presentation/words'
 import { words as overviewWords } from './overview/presentation/words'
 import { words as settingsWords } from './settings/presentation/words'
@@ -142,6 +144,29 @@ export const companyApp: AppContribution = {
       title: invoicingWords.clientPage.editTitle,
       icon: 'i-lucide-user-pen',
       component: () => import('./invoicing/presentation/ClientEditScreen.vue'),
+    },
+    {
+      path: COMPANY_INVOICE_ROUTE,
+      needsRecord: true,
+      under: COMPANY_INVOICING_ROUTE,
+      title: receivablesWords.page.invoice,
+      icon: 'i-lucide-receipt-text',
+      component: () => import('./receivables/presentation/InvoiceScreen.vue'),
+    },
+    {
+      path: COMPANY_INVOICE_NEW_ROUTE,
+      under: COMPANY_INVOICING_ROUTE,
+      title: receivablesWords.form.addTitle,
+      icon: 'i-lucide-file-plus',
+      component: () => import('./receivables/presentation/InvoiceEditScreen.vue'),
+    },
+    {
+      path: COMPANY_INVOICE_EDIT_ROUTE,
+      needsRecord: true,
+      under: COMPANY_INVOICING_ROUTE,
+      title: receivablesWords.form.editTitle,
+      icon: 'i-lucide-file-pen',
+      component: () => import('./receivables/presentation/InvoiceEditScreen.vue'),
     },
     {
       path: COMPANY_CATEGORY_ROUTE,

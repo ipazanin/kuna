@@ -27,38 +27,30 @@ import { periodInWords } from '../../../../shared/calendar/periodInWords'
 import DrillChartCard from '../../filters/presentation/DrillChartCard.vue'
 import PeriodBar from '../../../../shared/ui/PeriodBar.vue'
 import { CLIENTS_LINK, clientLink } from '../../invoicing/presentation/invoicingLinks'
-import type { InvoiceRunMode } from '../../invoicing/presentation/useInvoiceRun'
 import { useFilteredLedger } from '../../transactions/application/useFilteredLedger'
 import { useWorkbook } from '../../workbook/application/workbookStore'
-import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import EmptyState from '../../../../shared/ui/EmptyState.vue'
 import { plural } from '../../../../shared/text/translation'
 import CutText from '../../../../shared/ui/CutText.vue'
 import { itemIdOfRow, listedRowKey } from '../../workbook/domain/splits'
 import { counterpartyIdentity } from '../../workbook/domain/counterpartyIdentity'
-import { invoiceOrder, newestBookingOf } from '../../workbook/domain/workbook'
+import { invoiceOrder } from '../../workbook/domain/workbook'
 import LedgerGate from '../../workbook/presentation/LedgerGate.vue'
 import { ageingOf, amountsOwed } from '../domain/ageing'
 import { daysToPaid } from '../domain/daysToPaid'
 import { RECEIVABLE_ROLES, receivablesOf } from '../domain/invoiceMatching'
-import { invoiceToPlace, paymentChoiceKey } from '../domain/invoicePayments'
+import { invoiceToPlace } from '../domain/invoicePayments'
 import type { ClientReceivables } from '../domain/invoiceMatching'
 import DaysToPaidStrip from './DaysToPaidStrip.vue'
 import type { DaysToPaidRow } from './DaysToPaidStrip.vue'
-import InvoiceDialog from './InvoiceDialog.vue'
-import type { InvoicePrefill } from './InvoiceDialog.vue'
 import InvoiceList from './InvoiceList.vue'
 import { invoiceLineOf } from './invoiceLine'
+import { editInvoiceLink, newInvoiceLink } from './invoiceLinks'
 import { ageingChart, ageingLegend } from './receivablesCharts'
 import { words } from './words'
 import { transactionLink } from '../../transactions/presentation/transactionsLinks'
 
 /** Every invoice and what is owed on it, matched against the revenue credits client by client. */
-const emit = defineEmits<{
-  /** Make an invoice, or export a recorded one again. */
-  run: [mode: InvoiceRunMode]
-}>()
-
 const ledger = useFilteredLedger()
 const { filters: shared, setFilters } = useFilters()
 const filters = computed(() => shared.value as FilterState)
@@ -66,34 +58,6 @@ const route = useRoute()
 const router = useRouter()
 const phone = usePhoneLayout()
 const { state } = useWorkbook()
-
-/** The invoice the dialog edits, or null to add one. */
-const editing = ref<RecordId | null>(null)
-const dialogOpen = ref(false)
-/** The payment Place opens the dialog with, or null. */
-const prefill = ref<InvoicePrefill | null>(null)
-
-function openInvoice(id: RecordId | null, placing: InvoicePrefill | null = null): void {
-  editing.value = id
-  prefill.value = placing
-  dialogOpen.value = true
-}
-
-function reexport(id: RecordId): void {
-  dialogOpen.value = false
-  emit('run', { kind: 'reexport', id })
-}
-
-const invoiceDialog = computed(() => {
-  const workbook = state.workbook
-  if (workbook === null) return null
-  const latest = [...workbook.invoices].sort((upper, lower) => invoiceOrder(lower, upper))[0]
-  return {
-    clients: workbook.clients.map((client) => ({ slug: client.slug, name: client.name })),
-    defaultIssued: newestBookingOf(workbook.transactions) ?? latest?.issued,
-    latestNumber: latest?.number ?? '',
-  }
-})
 
 const ALL_CLIENTS = 'all'
 const PRESETS = ['l3', 'l12', 'year', 'all'] as const
@@ -171,15 +135,18 @@ const view = computed(() => {
   ]
 
   const unplaced = inView.flatMap((entry) =>
-    (entry.unplaced ?? []).map(({ transaction }) => ({
-      key: listedRowKey(transaction),
-      client: clientName(entry),
-      date: dayLabel(transaction.date),
-      amount: transaction.amount,
-      to: transactionLink(transaction),
-      invoice: invoiceToPlace(workbook, entry.client.slug, transaction)?.id ?? null,
-      prefill: { client: entry.client.slug, amount: transaction.amount, payment: paymentChoiceKey(itemIdOfRow(transaction), false) },
-    })),
+    (entry.unplaced ?? []).map(({ transaction }) => {
+      const invoice = invoiceToPlace(workbook, entry.client.slug, transaction)
+      const payment = itemIdOfRow(transaction)
+      return {
+        key: listedRowKey(transaction),
+        client: clientName(entry),
+        date: dayLabel(transaction.date),
+        amount: transaction.amount,
+        to: transactionLink(transaction),
+        place: invoice === null ? newInvoiceLink({ client: entry.client.slug, payment }) : editInvoiceLink(invoice, payment),
+      }
+    }),
   )
 
   return {
@@ -218,7 +185,7 @@ const shownInvoices = computed(() => {
   return showAllInvoices.value ? invoices : invoices.slice(0, FIRST_SHOWN)
 })
 
-const noClients = computed(() => (invoiceDialog.value?.clients.length ?? 0) === 0)
+const noClients = computed(() => (state.workbook?.clients.length ?? 0) === 0)
 </script>
 
 <template>
@@ -233,7 +200,7 @@ const noClients = computed(() => (invoiceDialog.value?.clients.length ?? 0) === 
           :actions="
             noClients
               ? [{ label: words.panel.addClient, icon: 'i-lucide-users', color: 'neutral', variant: 'outline', to: CLIENTS_LINK }]
-              : [{ label: words.panel.recordElsewhere, icon: 'i-lucide-plus', color: 'neutral', variant: 'outline', onClick: () => openInvoice(null) }]
+              : [{ label: words.panel.recordElsewhere, icon: 'i-lucide-plus', color: 'neutral', variant: 'outline', to: newInvoiceLink() }]
           "
           data-testid="receivables-empty"
         />
@@ -262,10 +229,10 @@ const noClients = computed(() => (invoiceDialog.value?.clients.length ?? 0) === 
                   color="neutral"
                   variant="outline"
                   size="sm"
+                  :to="newInvoiceLink()"
                   :disabled="noClients"
                   :title="noClients ? words.panel.clientFirst : words.panel.recordHelp"
                   data-testid="invoice-add"
-                  @click="openInvoice(null)"
                 />
               </template>
               <template #header>
@@ -279,7 +246,7 @@ const noClients = computed(() => (invoiceDialog.value?.clients.length ?? 0) === 
               <EmptyState v-if="view.invoices.length === 0" line :title="words.panel.noneInPeriod" />
               <template v-else>
                 <div class="px-4 pt-1 pb-2 sm:px-5">
-                  <InvoiceList :invoices="shownInvoices" :show-client="view.showClient" :edit="openInvoice" />
+                  <InvoiceList :invoices="shownInvoices" :show-client="view.showClient" />
                 </div>
                 <ShowAllButton v-if="view.invoices.length > FIRST_SHOWN" v-model:expanded="showAllInvoices" :total="view.invoices.length" class="px-4 pb-4 sm:px-5" />
               </template>
@@ -310,8 +277,8 @@ const noClients = computed(() => (invoiceDialog.value?.clients.length ?? 0) === 
                       color="neutral"
                       variant="outline"
                       size="sm"
+                      :to="payment.place"
                       data-testid="unplaced-place"
-                      @click="openInvoice(payment.invoice, payment.prefill)"
                     />
                   </ListRow>
                 </ul>
@@ -368,16 +335,6 @@ const noClients = computed(() => (invoiceDialog.value?.clients.length ?? 0) === 
         </template>
       </template>
     </LedgerGate>
-    <InvoiceDialog
-      v-if="invoiceDialog && invoiceDialog.defaultIssued"
-      :id="editing"
-      v-model:open="dialogOpen"
-      :clients="invoiceDialog.clients"
-      :default-issued="invoiceDialog.defaultIssued"
-      :latest-number="invoiceDialog.latestNumber"
-      :prefill="prefill"
-      @reexport="reexport"
-    />
   </div>
 </template>
 

@@ -14,6 +14,8 @@ export interface InvoicePaymentLine {
 
 export interface InvoiceLine {
   readonly id: RecordId
+  /** The invoice's page. */
+  readonly to: RouteLocationRaw
   readonly number: string
   readonly client: string
   readonly item: string
@@ -32,7 +34,6 @@ export interface InvoiceLine {
 
 <script setup lang="ts">
 import UBadge from '@nuxt/ui/components/Badge.vue'
-import UButton from '@nuxt/ui/components/Button.vue'
 
 import DrillLink from '../../../../shared/ui/DrillLink.vue'
 import MoneyText from '../../../../shared/ui/MoneyText.vue'
@@ -41,17 +42,12 @@ import type { Money } from '../../../../shared/money/money'
 import CutText from '../../../../shared/ui/CutText.vue'
 import RecordRow from '../../../../shared/ui/RecordRow.vue'
 
-/** Each invoice, newest first, with the payments the matching gave it. */
-withDefaults(
-  defineProps<{
-    invoices: readonly InvoiceLine[]
-    /** Shows each invoice's client, when more than one is in view. */
-    showClient: boolean
-    /** Opens an invoice in its dialog. Without it a row opens nothing and only its payments link. */
-    edit?: ((id: RecordId) => void) | null
-  }>(),
-  { edit: null },
-)
+/** Each invoice, newest first, with the payments the matching gave it. A row opens the invoice's page, which links each payment. */
+defineProps<{
+  invoices: readonly InvoiceLine[]
+  /** Shows each invoice's client, when more than one is in view. */
+  showClient: boolean
+}>()
 
 const STATUS = {
   paid: { label: words.list.status.paid, color: 'success' },
@@ -62,11 +58,11 @@ const STATUS = {
 
 <template>
   <ul class="flex flex-col @container" data-testid="invoice-list">
-    <RecordRow v-for="invoice in invoices" :key="invoice.id" as="li" :open="edit === null ? null : () => edit?.(invoice.id)" class="invoice-row">
+    <RecordRow v-for="invoice in invoices" :key="invoice.id" as="li" :to="invoice.to" class="invoice-row" data-testid="invoice-row">
       <div class="invoice-head">
         <div class="invoice-id min-w-0">
           <p class="flex min-w-0 items-baseline gap-2">
-            <span class="figure type-card-title whitespace-nowrap">{{ invoice.number }}</span>
+            <DrillLink :to="invoice.to" :label="words.list.open(invoice.number)" class="figure type-card-title whitespace-nowrap" data-testid="invoice-open">{{ invoice.number }}</DrillLink>
             <CutText v-if="showClient" class="type-caption">{{ invoice.client }}</CutText>
           </p>
           <CutText v-if="invoice.item" as="p" class="type-caption">{{ invoice.item }}</CutText>
@@ -81,30 +77,15 @@ const STATUS = {
           <template v-else-if="invoice.status === 'paid'">{{ words.list.nothingToPay }}</template>
           <template v-else><MoneyText :cents="invoice.remaining" class="text-toned" /> {{ words.list.stillOwed }}</template>
         </p>
-        <UButton
-          v-if="edit !== null"
-          icon="i-lucide-square-pen"
-          color="neutral"
-          variant="ghost"
-          size="xs"
-          class="invoice-edit"
-          :aria-label="words.list.edit(invoice.number)"
-          data-testid="invoice-edit"
-          @click="edit?.(invoice.id)"
-        />
       </div>
       <ol v-if="invoice.payments.length > 0 || invoice.overpayments.length > 0" class="invoice-trail" :aria-label="words.list.payments(invoice.number)">
-        <li v-for="payment in invoice.payments" :key="payment.key">
-          <DrillLink :to="payment.to" :label="words.list.openPayment(payment.date, invoice.number)" class="payment-share">
-            <span class="text-muted">{{ payment.date }}</span>
-            <MoneyText :cents="payment.amount" tone="flow" />
-          </DrillLink>
+        <li v-for="payment in invoice.payments" :key="payment.key" class="payment-share">
+          <span class="text-muted">{{ payment.date }}</span>
+          <MoneyText :cents="payment.amount" tone="flow" />
         </li>
-        <li v-for="overpayment in invoice.overpayments" :key="`over-${overpayment.key}`">
-          <DrillLink :to="overpayment.to" :label="words.list.openOverpayment(overpayment.date)" class="payment-share overpaid">
-            <span class="text-muted">{{ words.list.overpaidOn(overpayment.date) }}</span>
-            <MoneyText :cents="overpayment.amount" tone="flow" />
-          </DrillLink>
+        <li v-for="overpayment in invoice.overpayments" :key="`over-${overpayment.key}`" class="payment-share overpaid">
+          <span class="text-muted">{{ words.list.overpaidOn(overpayment.date) }}</span>
+          <MoneyText :cents="overpayment.amount" tone="flow" />
         </li>
       </ol>
     </RecordRow>
@@ -125,8 +106,8 @@ const STATUS = {
 
 .invoice-head {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.2fr) 5.5rem 5.5rem minmax(0, 1fr) auto;
-  grid-template-areas: 'id timing amount status outcome edit';
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.2fr) 5.5rem 5.5rem minmax(0, 1fr);
+  grid-template-areas: 'id timing amount status outcome';
   align-items: center;
   column-gap: 0.75rem;
 }
@@ -150,11 +131,6 @@ const STATUS = {
 .invoice-outcome {
   grid-area: outcome;
   text-align: end;
-}
-
-.invoice-edit {
-  grid-area: edit;
-  justify-self: end;
 }
 
 .invoice-trail {
@@ -184,7 +160,7 @@ const STATUS = {
     grid-template-areas:
       'id amount'
       'timing status'
-      'outcome edit';
+      'outcome outcome';
     row-gap: 0.25rem;
   }
 

@@ -1527,9 +1527,12 @@ dialog starts from the client's stored fields, so nothing it does not show is lo
 problem under its field, refuses what the editor refuses, and saves in one write with Undo.
 Adding a client stays in the editor.
 
-"Record invoice", and the pencil on each invoice, add, edit and delete rows of the
-`invoices` tab in both modes, in the eight columns the invoice generator writes, for an invoice made
-elsewhere. The number is written as text, the amount as a number and each date as a date cell. A
+Each invoice opens its own page, with its amount and what is still owed, its client, dates and
+status, its lines with their total, and the payments matched to it, each opening its bank row's
+page. "Record invoice" adds a row of the `invoices` tab on a page of its own, and the invoice's Edit
+changes or deletes it on its edit page, in both modes, in the eight columns the invoice generator
+writes, for an invoice made elsewhere. Place on a payment no invoice holds opens the edit page of the
+invoice it goes on, or the add page for its client, with the payment ticked under Paid by. The number is written as text, the amount as a number and each date as a date cell. A
 recorded invoice starts on the newest booking, due a month later, for the work of its month, as the
 generator set them.
 
@@ -1597,7 +1600,7 @@ did, and drafts its mail without sending it. The services are in `src/apps/compa
   Google's popup. The draft goes to the client's
   `invoice_mail` with the PDF attached and is never sent. With it off, the PDF downloads and "Write
   the mail in Gmail" opens Gmail's compose window with the recipient, subject and text filled in.
-- **Re-export**, in the editor of an invoice on Invoicing, starts from the lines the invoice went
+- **Re-export**, on an invoice's page, starts from the lines the invoice went
   out with and draws the PDF again with the register's number and dates, replaces the file of the
   same name in view, and saves a fresh draft. A row that keeps no lines starts from one line of its
   item at its amount. The old draft stays in Gmail until it is deleted there. The register row
@@ -1609,9 +1612,9 @@ The register keeps one row per invoice: the lines' descriptions joined by `; ` a
 total as `amount`, with the number, client, dates and delivery period, the eight columns the
 generator wrote. `lines` keeps each line the client read, with its amount and the plan items it
 summed, such as `Software development | 3000.00 | Development`, and a line typed by hand with its
-text and amount alone. A row typed in the sheet or made before Kuna kept lines has none. The invoice
-dialog and the chat's add-invoice and change-invoice edit the lines, and the item and the amount
-follow them. The invoice dialog and the run show each line's plan items, which a line takes on or drops there. A save that leaves the lines as they were writes none of the three, so a row whose
+text and amount alone. A row typed in the sheet or made before Kuna kept lines has none. The invoice's
+edit page and the chat's add-invoice and change-invoice edit the lines, and the item and the amount
+follow them. The invoice's edit page and the run show each line's plan items, which a line takes on or drops there. A save that leaves the lines as they were writes none of the three, so a row whose
 lines were broken in the sheet still takes a new due date. Kuna no longer reads or writes the old
 `plan_items` column, which a sheet that has it keeps as it is.
 

@@ -103,12 +103,35 @@ async function waitForInvoice(page, number, listed) {
     })
 }
 
-async function dialogClosed(page) {
-  await page.waitForFunction(() => !document.querySelector('[data-testid="invoice-form"]'), { timeout: 10_000 })
+/** Waits until the invoice's add or edit page has left for `route`. */
+async function editPageLeftFor(page, route) {
+  await page
+    .waitForFunction((wanted) => !document.querySelector('[data-testid="invoice-form"]') && window.location.hash.includes(wanted), { timeout: 10_000 }, route)
+    .catch(() => {
+      throw new Error(`the invoice's edit page left for ${page.url()}, not ${route}`)
+    })
   await delay(300)
 }
 
-/** The texts and amounts of the invoice dialog's lines, an amount ungrouped with a dot for the decimals whatever the language shows. */
+/** Opens the page of the invoice numbered `number` from its row on the invoices list. */
+async function openInvoicePage(page, press, words, number) {
+  await pressSelector(page, press, `[data-testid="invoice-open"][aria-label="${words.receivables.list.open(number)}"]`)
+  await page.waitForSelector('[data-testid="invoice-page"] [data-testid="invoice-details"]', { visible: true, timeout: 10_000 }).catch(() => {
+    throw new Error(`invoice ${number} opened no page`)
+  })
+  await delay(300)
+}
+
+/** Opens the edit page from an invoice's page. */
+async function editInvoice(page, press) {
+  await pressSelector(page, press, '[data-testid="invoice-page-edit"]')
+  await page.waitForSelector('[data-testid="invoice-form"] [data-testid="invoice-number"]', { visible: true, timeout: 10_000 }).catch(() => {
+    throw new Error("Edit on an invoice's page opened no edit page")
+  })
+  await delay(400)
+}
+
+/** The texts and amounts of the invoice edit page's lines, an amount ungrouped with a dot for the decimals whatever the language shows. */
 async function invoiceLines(page) {
   return page.$$eval('[data-testid="invoice-line"]', (rows) =>
     rows.map((row) => [
@@ -118,7 +141,7 @@ async function invoiceLines(page) {
   )
 }
 
-/** Types a line of the invoice dialog by its place from 0. */
+/** Types a line of the invoice edit page by its place from 0. */
 async function typeInvoiceLine(page, index, text, amount) {
   await setField((await page.$$('[data-testid="invoice-line-text"]'))[index], text)
   await setField((await page.$$('[data-testid="invoice-line-amount"]'))[index], amount)
@@ -176,20 +199,24 @@ async function lineMarkedOnlyWhen(page, lines, index, marked) {
 }
 
 /**
- * Invoices in a language: add one of two lines, with an amount of 0 on the blank second line showing nothing wrong until Save, which says
- * its problems under it alone and connects them to each of its controls by their own ids, change its
- * due date and see both lines kept, change a line, delete it, and Undo the delete.
+ * Invoices in a language: Record invoice opens the page that adds one, of two lines, with an amount of 0 on the blank second line
+ * showing nothing wrong until Save, which says its problems under it alone and connects them to each of its controls by their own
+ * ids. Add leads back to the list. The invoice's row opens its page, whose payments each open their bank row's page, and its Edit
+ * opens the edit page: change its due date and see both lines kept, change a line, each Save leading back to the invoice's page,
+ * delete it from the edit page, which leads to the list, and Undo the delete. An address that names no invoice says so.
  */
 export function invoiceFlowIn(language) {
   const words = SCREEN_WORDS[language]
-  const dialog = words.receivables.dialog
-  const edit = (number) => `[data-testid="invoice-edit"][aria-label="${words.receivables.list.edit(number)}"]`
+  const form = words.receivables.form
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     const number = 'TEST-001'
     if (await invoiceListed(page, number)) throw new Error(`${number} is on the list before the flow adds it`)
+    const listed = await page.$$eval('[data-testid="invoice-list"] [data-testid="invoice-open"]', (links) => links.map((link) => link.getAttribute('href') ?? ''))
+    if (listed.length === 0 || !listed.every((target) => target.includes('/company/invoice?invoice='))) throw new Error(`the invoices open ${listed.join(', ')}, not their pages`)
     await pressSelector(page, press, '[data-testid="invoice-add"]')
-    await page.waitForSelector('[data-testid="invoice-form"]')
+    await page.waitForSelector('[data-testid="invoice-form"] [data-testid="invoice-number"]', { visible: true, timeout: 10_000 })
+    if (!page.url().includes('#/company/invoice/new')) throw new Error(`Record invoice opened ${page.url()}, not the page that adds one`)
     await delay(400)
     await setField(await page.$('[data-testid="invoice-number"]'), number)
     await typeInvoiceLine(page, 0, 'Workshop follow-up', '1250.00')
@@ -206,27 +233,37 @@ export function invoiceFlowIn(language) {
     await shoot('invoice-line-problem')
     await typeInvoiceLine(page, 1, 'Workshop follow-up II', '50.00')
     await choose(page, press, await page.$('[data-testid="invoice-client"]'), 'Lumen Labs')
-    await inspect?.('add an invoice')
+    await inspect?.('the page that adds an invoice')
     await shoot('invoice-add')
     await pressSelector(page, press, '[data-testid="invoice-save"]')
-    await toast(page, dialog.added)
-    await dialogClosed(page)
+    await toast(page, form.added)
+    await editPageLeftFor(page, '#/company/invoicing')
     await waitForInvoice(page, number, true)
     await shoot('invoice-added')
     await dismissToasts(page)
 
-    await pressSelector(page, press, edit(number))
-    await page.waitForSelector('[data-testid="invoice-form"]')
-    await delay(400)
+    await openInvoicePage(page, press, words, '1-1-26')
+    const payments = await page.$$eval('[data-testid="invoice-page"] a[data-testid="invoice-payment-open"]', (links) => links.map((link) => link.getAttribute('href') ?? ''))
+    if (payments.length === 0 || !payments.every((target) => target.includes('/company/transaction?transaction='))) {
+      throw new Error(`the payments on invoice 1-1-26 open ${payments.join(', ')}, not their bank rows`)
+    }
+    const client = await page.$eval('[data-testid="invoice-details"] a', (link) => link.getAttribute('href') ?? '')
+    if (!client.includes('/company/client?client=northwind')) throw new Error(`the client of invoice 1-1-26 opens ${client}, not its page`)
+    await inspect?.("an invoice's page")
+    await shoot('invoice-page')
+    await pressSelector(page, press, '[data-testid="details-back"]')
+    await page.waitForSelector('[data-testid="invoice-list"]', { visible: true, timeout: 10_000 })
+    await delay(300)
+
+    await openInvoicePage(page, press, words, number)
+    await editInvoice(page, press)
     await setField(await page.$('[data-testid="invoice-due"]'), '2030-01-31')
     await pressSelector(page, press, '[data-testid="invoice-save"]')
-    await toast(page, dialog.saved)
-    await dialogClosed(page)
+    await toast(page, form.saved)
+    await editPageLeftFor(page, '#/company/invoice?invoice=')
     await dismissToasts(page)
 
-    await pressSelector(page, press, edit(number))
-    await page.waitForSelector('[data-testid="invoice-form"]')
-    await delay(400)
+    await editInvoice(page, press)
     const kept = JSON.stringify(await invoiceLines(page))
     const typed = JSON.stringify([
       ['Workshop follow-up', '1250.00'],
@@ -234,40 +271,47 @@ export function invoiceFlowIn(language) {
     ])
     if (kept !== typed) throw new Error(`a due date change left the lines ${kept}, not ${typed}`)
     await typeInvoiceLine(page, 1, 'Workshop follow-up II', '100')
-    await inspect?.('edit an invoice')
+    await inspect?.("an invoice's edit page")
     await shoot('invoice-edit')
     await pressSelector(page, press, '[data-testid="invoice-save"]')
-    await toast(page, dialog.saved)
-    await dialogClosed(page)
+    await toast(page, form.saved)
+    await editPageLeftFor(page, '#/company/invoice?invoice=')
     await dismissToasts(page)
 
-    await pressSelector(page, press, edit(number))
-    await page.waitForSelector('[data-testid="invoice-form"]')
-    await delay(400)
+    await editInvoice(page, press)
     await pressSelector(page, press, '[data-testid="invoice-delete"]')
-    await toast(page, dialog.deleted)
-    await dialogClosed(page)
+    await toast(page, form.deleted)
+    await editPageLeftFor(page, '#/company/invoicing')
     await waitForInvoice(page, number, false)
     await undoIn(page, press, words)
     await waitForInvoice(page, number, true)
     await dismissToasts(page)
+
+    await page.evaluate(() => (window.location.hash = '#/company/invoice?invoice=no-such-invoice'))
+    await page.waitForSelector('[data-testid="details-missing"]', { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error('an address that names no invoice does not say so')
+    })
+    await shoot('invoice-page-missing')
+    await goToRoute(page, '#/company/invoicing?p=all', '[data-testid="invoice-list"]')
   }
 }
 
 export const invoiceFlow = invoiceFlowIn('en')
 
 /**
- * A client payment no invoice holds, in a language: Place opens the invoice the import's rule picks with the payment ticked under
- * Paid by, whose menu lists the payments on offer, Save places it, so the card of payments to place goes, and Undo brings it back.
+ * A client payment no invoice holds, in a language: Place opens the edit page of the invoice the import's rule picks with the payment
+ * ticked under Paid by, whose menu lists the payments on offer, Save places it and leads back to Invoicing, so the card of payments to
+ * place goes, and Undo brings it back.
  */
 export function placePaymentFlowIn(language) {
   const words = SCREEN_WORDS[language]
-  const dialog = words.receivables.dialog
+  const form = words.receivables.form
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     await shootAt(page, shoot, '[data-testid="unplaced-place"]', 'unplaced-place')
     await pressSelector(page, press, '[data-testid="unplaced-place"]')
-    await page.waitForSelector('[data-testid="invoice-paid-by"]')
+    await page.waitForSelector('[data-testid="invoice-paid-by"]', { visible: true, timeout: 10_000 })
+    if (!page.url().includes('#/company/invoice/edit?invoice=')) throw new Error(`Place opened ${page.url()}, not the edit page of the invoice it goes on`)
     await delay(400)
     await shootAt(page, shoot, '[data-testid="invoice-paid-by"]', 'invoice-paid-by', { inspected: () => inspect?.('place a payment') })
     await pressSelector(page, press, '[data-testid="invoice-paid-by"]')
@@ -278,10 +322,10 @@ export function placePaymentFlowIn(language) {
     await page.keyboard.press('Escape')
     await page.waitForFunction(() => !document.querySelector('[role="listbox"]'), { timeout: 5_000 })
     await delay(300)
-    if ((await page.$('[data-testid="invoice-form"]')) === null) throw new Error('Escape on the Paid by menu closed the invoice dialog')
+    if ((await page.$('[data-testid="invoice-form"]')) === null) throw new Error("Escape on the Paid by menu left the invoice's edit page")
     await pressSelector(page, press, '[data-testid="invoice-save"]')
-    await toast(page, dialog.saved)
-    await dialogClosed(page)
+    await toast(page, form.saved)
+    await editPageLeftFor(page, '#/company/invoicing')
     await page
       .waitForFunction(() => document.querySelector('[data-testid="unplaced-payments"]') === null, { timeout: 10_000 })
       .catch(() => {
@@ -328,7 +372,7 @@ async function runFinished(page) {
 async function reexportLinkOpensFilled(page, words, shoot) {
   const number = '1-1-26'
   await goTo(page, '#/company/owner?tab=owed', words.pack.screens.owner)
-  await goToRoute(page, `#/company/invoicing?tab=invoices&reexport=${encodeURIComponent(`invoice:${JSON.stringify(['northwind', number])}`)}`, '[data-testid="invoice-run-number"]')
+  await goToRoute(page, `#/company/invoicing?tab=invoices&reexport=${encodeURIComponent(JSON.stringify(['northwind', number]))}`, '[data-testid="invoice-run-number"]')
   await waitForRunStage(page, '[data-testid="invoice-lines"]')
   const shown = await page.$eval('[data-testid="invoice-run-number"]', (input) => input.value)
   if (shown !== number) throw new Error(`the reexport link opened the run with the number "${shown}", not ${number}`)
@@ -352,7 +396,7 @@ function dayIn(field) {
  * shows the due date first. The amount and the due date go back before the run goes on.
  */
 async function fieldProblemsShowAfterCheck(page, press, language, shoot) {
-  const dialog = SCREEN_WORDS[language].receivables.dialog
+  const fields = SCREEN_WORDS[language].receivables.form
   const said = language === 'en' ? invoicingEnglish : invoicingCroatian
   const amountProblem = capitalised(said.lineProblem({ kind: 'not-above-zero', line: 0 }))
   const form = '[data-testid="invoice-run"]'
@@ -365,10 +409,10 @@ async function fieldProblemsShowAfterCheck(page, press, language, shoot) {
   await typeDay(dueField, '2020-01-02')
   await delay(300)
   const early = await page.$eval(form, (element) => element.textContent ?? '')
-  if (early.includes(dialog.dueBeforeIssue) || early.includes(amountProblem)) throw new Error('Make an invoice says the due date or the lines are wrong before Check is pressed')
+  if (early.includes(fields.dueBeforeIssue) || early.includes(amountProblem)) throw new Error('Make an invoice says the due date or the lines are wrong before Check is pressed')
   await lineMarkedOnlyWhen(page, `${form} [data-testid="invoice-line"]`, -1, false)
   await pressSelector(page, press, '[data-testid="invoice-run-check"]')
-  await elementSays(page, form, [dialog.dueBeforeIssue], 'one Check does not say the due date under its field')
+  await elementSays(page, form, [fields.dueBeforeIssue], 'one Check does not say the due date under its field')
   await problemUnderLineOnly(page, form, language, -1, amountProblem)
   await lineMarkedOnlyWhen(page, `${form} [data-testid="invoice-line"]`, -1, true)
   if ((await page.$('[data-testid="invoice-run-ready"]')) !== null) throw new Error('Make an invoice went on to its checks with a line without an amount')
@@ -419,9 +463,7 @@ export function invoiceRunFlowIn(language) {
       if (!google) return
 
       if (asked.length !== 3) throw new Error(`the Picker opened ${asked.length} times on the first run, not 3`)
-      await pressSelector(page, press, `[data-testid="invoice-edit"][aria-label="${words.receivables.list.edit(number)}"]`)
-      await page.waitForSelector('[data-testid="invoice-form"]')
-      await delay(400)
+      await openInvoicePage(page, press, words, number)
       await pressSelector(page, press, '[data-testid="invoice-reexport"]')
       await waitForRunStage(page, '[data-testid="invoice-lines"]')
       await shoot('invoice-reexport-lines')
@@ -1490,15 +1532,13 @@ export function rowsDialogsFlowIn(language) {
 }
 
 /**
- * Invoicing's dialogs in a language, opened and closed again: a new invoice and a recorded one,
- * the invoice run's form, and on the Plan tab a new plan row, a recorded one and the fill of the year.
+ * Invoicing's dialogs in a language, opened and closed again: the invoice run's form, and on the
+ * Plan tab a new plan row, a recorded one and the fill of the year.
  */
 export function invoicingDialogsFlowIn(language) {
   const words = SCREEN_WORDS[language]
   return async (page, { press, shoot: shootAs }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
-    await lookAtDialog(page, press, shoot, '[data-testid="invoice-add"]', '[data-testid="invoice-form"]', 'dialog-invoice', words.receivables.dialog.workFrom)
-    await lookAtDialog(page, press, shoot, '[data-testid="invoice-edit"]', '[data-testid="invoice-form"]', 'dialog-invoice-edit', words.receivables.dialog.periodHelp)
     await lookAtDialog(page, press, shoot, '[data-testid="invoice-make"]', '[data-testid="invoice-run"]', 'dialog-invoice-run', words.invoicing.lines.title)
     await goTo(page, '#/company/invoicing?tab=plan', words.invoicing.title)
     await lookAtDialog(page, press, shoot, '[data-testid="billing-add"]', '[data-testid="billing-row-form"]', 'dialog-billing-row', words.billing.dialog.billableFrom)
@@ -1508,15 +1548,14 @@ export function invoicingDialogsFlowIn(language) {
 }
 
 /**
- * The Company dialogs whose fields sit two to a row, opened and closed again in a language: an
- * invoice and the invoice run on Invoicing, a plan row, an owner advance, the plan dialogs of Year,
+ * The Company dialogs whose fields sit two to a row, opened and closed again in a language: the
+ * invoice run on Invoicing, a plan row, an owner advance, the plan dialogs of Year,
  * a pay scenario's component and a rule's editor.
  */
 export function companyDialogsFlowIn(language) {
   const words = SCREEN_WORDS[language]
   return async (page, { press, shoot: shootAs }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
-    await lookAtDialog(page, press, shoot, '[data-testid="invoice-add"]', '[data-testid="invoice-form"]', 'dialog-invoice')
     await lookAtDialog(page, press, shoot, '[data-testid="invoice-make"]', '[data-testid="invoice-run-number"]', 'dialog-invoice-run')
     await goTo(page, '#/company/invoicing?tab=plan', words.invoicing.title)
     await lookAtDialog(page, press, shoot, '[data-testid="billing-add"]', '[data-testid="billing-row-form"]', 'dialog-billing-row')

@@ -252,7 +252,7 @@ function optionalDay(text: string | null, kept: CivilDate | null): CivilDate | n
   return text.trim() === '' ? null : dayOf(text.trim())
 }
 
-/** The lines a step gives, refused for the reasons the invoice dialog gives. */
+/** The lines a step gives, refused for the reasons the invoice's edit page gives. */
 function linesOfStep(given: readonly { readonly text: string; readonly amount: number; readonly items: readonly string[] }[]): InvoiceLine[] {
   const lines = given.map((line) => ({ description: line.text.trim(), amount: moneyFromAmount(line.amount), items: line.items.map((item) => item.trim()).filter((item) => item !== '') }))
   const problems = lineProblems(lines)
@@ -260,7 +260,7 @@ function linesOfStep(given: readonly { readonly text: string; readonly amount: n
   return lines
 }
 
-/** An invoice whose dates keep the rules the invoice dialog checks. */
+/** An invoice whose dates keep the rules the invoice's edit page checks. */
 function checkedInvoice(invoice: Invoice): Invoice {
   const problems = invoiceDatesProblems(invoice.issued, invoice.due, invoice.deliveryPeriod?.from ?? null, invoice.deliveryPeriod?.to ?? null)
   if (problems.due === 'before-issue') throw new StepRefused('The due day is not before the issue day.')
@@ -279,7 +279,7 @@ function periodOf(from: string | null, to: string | null, kept: Invoice['deliver
 }
 
 /**
- * The payments a step names as what pays the invoice, each one a person could tick under Paid by in the invoice dialog, all of an
+ * The payments a step names as what pays the invoice, each one a person could tick under Paid by on the invoice's edit page, all of an
  * item's money on offer for each item named, or null to leave them as they are, as a step that names none on a new invoice does.
  * Refused when one is not on offer or when the invoice is paid in full without one of them.
  */

@@ -57,6 +57,7 @@ import { COMPANY_CATEGORY_ROUTE, COMPANY_LABEL_ROUTE } from '../sorting/presenta
 import { COMPANY_TRANSACTION_ROUTE } from '../transactions/presentation/transactionsLinks'
 import { lineWithItems } from '../invoicing/domain/invoiceLines'
 import { COMPANY_CLIENT_ROUTE } from '../invoicing/presentation/invoicingLinks'
+import { COMPANY_INVOICE_ROUTE } from '../receivables/presentation/invoiceLinks'
 import { installedPack } from '../packs/packContribution'
 
 /** What the reader reads from, which `app.ts` hands in over the company's store, so this folder holds no store. */
@@ -776,6 +777,7 @@ export function companyReader(reading: CompanyReading, pack: PackReader | null):
             })),
           ),
         currencyOf: currency,
+        page: COMPANY_INVOICE_ROUTE,
       }),
       readableKind({ kind: BILLING_RECORDS, about: words.reads.billingItem, fields: BILLING_FIELDS, dated: 'date', rows: () => rows((workbook) => workbook.billingPlan), currencyOf: currency }),
       readableKind({ kind: SETTING_RECORDS, about: words.reads.setting, fields: SETTING_FIELDS, dated: null, rows: settingRows, currencyOf: currency }),

@@ -18,6 +18,7 @@ import { amountsOwed } from '../../receivables/domain/ageing'
 import { daysToPaid } from '../../receivables/domain/daysToPaid'
 import { receivablesOf } from '../../receivables/domain/invoiceMatching'
 import InvoicesPanel from '../../receivables/presentation/InvoicesPanel.vue'
+import { invoiceNamed } from '../../receivables/presentation/invoiceLinks'
 import { useFilteredLedger } from '../../transactions/application/useFilteredLedger'
 import { useWorkbook } from '../../workbook/application/workbookStore'
 import { newestBookingOf } from '../../workbook/domain/workbook'
@@ -61,9 +62,9 @@ watch(
   ([make, reexport, workbook]) => {
     if (workbook === null || (make === undefined && reexport === undefined)) return
     if (typeof make === 'string' && workbook.clients.some((client) => client.slug === make)) openRun({ kind: 'new', client: make })
-    else if (typeof reexport === 'string') {
-      const invoice = workbook.invoices.find((candidate) => candidate.id === reexport)
-      if (invoice !== undefined) openRun({ kind: 'reexport', id: invoice.id })
+    else {
+      const invoice = invoiceNamed(workbook.invoices, reexport)
+      if (invoice !== null) openRun({ kind: 'reexport', id: invoice.id })
     }
     void router.replace({ query: { ...route.query, make: undefined, reexport: undefined }, hash: route.hash })
   },
@@ -132,7 +133,7 @@ const tiles = computed(() => {
 
     <PageTabs :tabs="TABS" :label="words.tabs.label" @select="clientsLinked = false">
       <template #invoices>
-        <InvoicesPanel @run="openRun" />
+        <InvoicesPanel />
       </template>
       <template #plan>
         <BillingPlanPanel />

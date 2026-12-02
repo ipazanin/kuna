@@ -24,6 +24,7 @@ async function routerAt(location: string): Promise<Router> {
       '/company/category',
       '/company/label',
       '/company/client',
+      '/company/invoice',
       '/settings',
     ].map((path) => ({
       path,
@@ -107,6 +108,14 @@ describe('filter store', () => {
     await router.push('/company/client?client=northwind')
     await new Promise((resolve) => setTimeout(resolve, 0))
     expect(router.currentRoute.value.fullPath).toBe('/company/client?client=northwind')
+  })
+
+  it("keeps the period out of the address of an invoice's page, which shows the invoice whatever the period", async () => {
+    await useFilters().setFilters({ ...DEFAULT_FILTERS, accounts: ['erste'] })
+
+    await router.push('/company/invoice?invoice=northwind-7')
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(router.currentRoute.value.fullPath).toBe('/company/invoice?invoice=northwind-7')
   })
 
   it('opens a drill on its screen with the filters narrowed', async () => {

@@ -94,7 +94,7 @@ describe('every invoicing operation', () => {
 })
 
 describe('the invoices register', () => {
-  it('refuses a due day before the issue day and a work period with one end, as the invoice dialog does', async () => {
+  it("refuses a due day before the issue day and a work period with one end, as the invoice's edit page does", async () => {
     const company = await desk()
     const client = company.ref('client', 'northwind')
     const invoice = { number: '99-1-26', client, lines: [{ text: 'Consulting', amount: 100, items: [] }], issued: '2026-10-31', due: null, periodFrom: null, periodTo: null, paidBy: [] }
@@ -230,7 +230,7 @@ describe('the lines of an invoice', () => {
     expect(bookOf(company).invoices.find((invoice) => invoice.id === held.id)).toMatchObject({ item: 'Software development; Maintenance', amount: euros(3600) })
   })
 
-  it('refuses a line without a text, as the invoice dialog does', async () => {
+  it("refuses a line without a text, as the invoice's edit page does", async () => {
     const { company, held } = await twoLineInvoice()
     const unchanged = { invoice: company.ref('invoice', held.id), number: null, client: null, lines: null, issued: null, due: null, periodFrom: null, periodTo: null, paid: 'keep', paidBy: [] }
 
@@ -274,7 +274,7 @@ describe('the payments that pay an invoice', () => {
     ).toEqual(paying.map((item) => item.amount))
   })
 
-  it('refuses a payment the invoice dialog would not offer, such as a cost', async () => {
+  it("refuses a payment the invoice's edit page would not offer, such as a cost", async () => {
     const company = await desk()
     const { invoice } = paidInvoice(company)
     const cost = recordsOf(company.store.state.records!.items).find((item) => item.amount < 0)!

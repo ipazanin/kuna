@@ -3,7 +3,7 @@ import { REVIEW_LINK } from './transactionsLinks'
 import { counterpartyLink } from '../../counterparties/presentation/counterpartyLinks'
 import { categoryLink, labelLink } from '../../sorting/presentation/sortingLinks'
 import { accountLink } from '../../accounts/presentation/accountLinks'
-import { clientInvoicesLink } from '../../invoicing/presentation/invoicingLinks'
+import { invoiceLink } from '../../receivables/presentation/invoiceLinks'
 import type { PackRowRecord } from '../../packs/packContribution'
 import { installedPack } from '../../packs/packContribution'
 import { invoicesPaidBy, receivablesOf } from '../../receivables/domain/invoiceMatching'
@@ -48,10 +48,10 @@ function filedFacts(workbook: Workbook, row: Transaction, names: DisplayNames, o
   ]
 }
 
-/** Each invoice the row pays, opening its client's invoices, with what the row pays of it. One fact each, so a phone's links never share a line. */
+/** Each invoice the row pays, opening its page, with what the row pays of it. One fact each, so a phone's links never share a line. */
 function paidInvoices(booked: Workbook, row: Transaction): readonly Fact[] {
   return invoicesPaidBy(receivablesOf(booked), row).map(({ invoice, amount }) => ({
-    ...linked(words.page.pays, [{ text: words.page.invoice(invoice.number), to: clientInvoicesLink(invoice.client) }]),
+    ...linked(words.page.pays, [{ text: words.page.invoice(invoice.number), to: invoiceLink(invoice) }]),
     caption: formatMoney(amount),
   }))
 }

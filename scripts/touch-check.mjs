@@ -1457,9 +1457,13 @@ async function checkWidth(session, width) {
     await settleCharts(page)
     await page.waitForSelector('[data-testid="invoice-list"]')
     await screenshotWholePage(page, shots.path(`${width}-invoicing.png`))
-    await page.tap('[data-testid="invoice-list"] ol a')
+    await page.tap('[data-testid="invoice-list"] [data-testid="invoice-row"]:has(.invoice-trail) .invoice-timing')
+    await page.waitForSelector('[data-testid="invoice-page"] [data-testid="invoice-payments"]', { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error("a tap on an invoice's row did not open its page")
+    })
+    await page.tap('[data-testid="invoice-page"] [data-testid="invoice-payment-open"]')
     await page.waitForSelector('[data-testid="company-transaction-details"]', { visible: true, timeout: 10_000 }).catch(() => {
-      throw new Error("the payment did not open its row's page")
+      throw new Error("the payment on an invoice's page did not open its row's page")
     })
   })
 
