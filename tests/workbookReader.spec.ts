@@ -137,7 +137,7 @@ describe('readWorkbook', () => {
         tab: 'ledger',
         id: recordIdOf(LEDGER_RECORDS, JSON.stringify(['main', 'B'])),
         label: '2026-10-12, -250, balance 700',
-        reason: "the balances of the main rows of 2026-10-12 do not follow from one another, so they are ordered by reference and this row's balance closing the day is a guess",
+        reason: "the balances of the main rows of 12 Oct 2026 do not follow from one another, so they are ordered by reference and this row's balance closing the day is a guess",
       },
     ])
   })

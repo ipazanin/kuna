@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { en as bookProblemsEn } from '../src/apps/company/workbook/application/words'
+import { en as bookProblemsEn, hr as bookProblemsHr } from '../src/apps/company/workbook/application/words'
 import { en } from '../src/apps/company/workbook/domain/words'
 import type { SlugProblem, SlugRefusal } from '../src/apps/company/workbook/domain/slug'
 import { moneyFromCents } from '../src/shared/money/money'
@@ -47,5 +47,16 @@ describe("Company's English problem reasons", () => {
 
     expect(said.length).toBeGreaterThan(30)
     expect(said.filter(([, sentence]) => /\d{4}-\d{2}-\d{2}/.test(sentence) || /(?<![€\d.,])-?\d+\.\d{2}\b/.test(sentence))).toEqual([])
+  })
+})
+
+describe("Company's Croatian problem reasons", () => {
+  it('never point at the English function or text of the same problem', () => {
+    const english: Record<string, unknown> = bookProblemsEn.problems
+    const shared = Object.entries(bookProblemsHr.problems)
+      .filter(([problem, croatian]) => typeof croatian !== 'object' && croatian === english[problem])
+      .map(([problem]) => problem)
+
+    expect(shared).toEqual([])
   })
 })

@@ -28,7 +28,7 @@ import { bookFaultIn, en as storedEn, hr as storedHr } from '../../../../shared/
 import { isBookFault } from '../../../../shared/storage/domain/storedFields'
 
 // Croatian addresses the reader as vi, written lowercase inside a sentence. A ledger row on screen is stavka and a row of a tab in the file redak.
-// A field keeps its name as the file stores it, such as owner_share. The ledger's shared keys and unchained balances have English words only.
+// A field keeps its name as the file stores it, such as owner_share.
 
 type ProblemWords = typeof en.problems
 
@@ -376,7 +376,7 @@ export const en = {
     ledgerKeyShared: (reference: string) =>
       `another ledger row has ${reference === '' ? 'the same account, day, amount, balance and description' : `the same account and reference ${reference}`}, so the app cannot tell the two apart`,
     balancesUnchained: (account: string, date: CivilDate) =>
-      `the balances of the ${account} rows of ${date} do not follow from one another, so they are ordered by reference and this row's balance closing the day is a guess`,
+      `the balances of the ${account} rows of ${dayLabel(date)} do not follow from one another, so they are ordered by reference and this row's balance closing the day is a guess`,
     noRow: (row: NamedRow) => `the ledger holds no ${englishRow(row)}`,
     severalRows: (count: number, row: NamedRow) => `${count} ledger rows are the ${englishRow(row)}`,
     noRowWithId: (rowId: string, row: NamedRow) => `the ledger holds no row with the id ${rowId}, which was the ${englishRow(row)}`,
@@ -476,8 +476,10 @@ export const hr: Translation<typeof en> = {
     noAccount: 'polje account je prazno',
     noAmount: (field) => `polje ${field} je prazno`,
     notANumber: (field, text) => `${field} „${text}” nije broj`,
-    ledgerKeyShared: en.problems.ledgerKeyShared,
-    balancesUnchained: en.problems.balancesUnchained,
+    ledgerKeyShared: (reference) =>
+      `druga stavka evidencije ima ${reference === '' ? 'isti račun, dan, iznos, saldo i opis' : `isti račun i referencu „${reference}”`}, pa aplikacija ne može razlikovati te dvije stavke`,
+    balancesUnchained: (account, date) =>
+      `salda stavki računa „${account}” od ${dayLabel(date)} ne proizlaze jedno iz drugoga, pa su stavke poredane po referenci, a saldo kojim ova stavka zatvara dan je pretpostavka`,
     noRow: (row) => `u evidenciji nema ove stavke: ${croatianRow(row)}`,
     severalRows: (count, row) => `${capitalised(croatianRow(row))} u evidenciji je ${count} ${plural({ one: 'put', few: 'puta', other: 'puta' }, count)}`,
     noRowWithId: (rowId, row) => `u evidenciji nema stavke s ID-om ${rowId}, a to je bila ${croatianRow(row)}`,
