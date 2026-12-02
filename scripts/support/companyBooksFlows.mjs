@@ -556,15 +556,27 @@ export async function mailAccessFlow(page, { press, shoot, inspect }) {
   await stepSays(page, SYNC_CARD, 'mail', 'done', FILED)
 }
 
-/**
- * Reopens the page as a device that never asked Google. The touch check runs every flow in one page, and a grant an earlier flow
- * left would have books kept in this browser fetch a token silently on open.
- */
-async function reopenNeverAskedGoogle(page) {
+async function forgetGoogleGrant(page) {
   await page.evaluate(() => {
     for (const key of ['kuna.google-granted', 'kuna.google-needed', 'kuna.google-silent-refused']) localStorage.removeItem(key)
   })
-  await page.reload({ waitUntil: 'networkidle0' })
+}
+
+/**
+ * Runs a flow on a page reopened as a device that never asked Google, and forgets the grant it made once it ends. The touch check
+ * runs every flow in one page: an earlier flow's grant would have books kept in this browser fetch a token silently on open, and
+ * this flow's narrower grant would leave the next flow's Drive books without the scopes the fake build otherwise gives them.
+ */
+function onDeviceThatNeverAskedGoogle(flow) {
+  return async (page, tools) => {
+    await forgetGoogleGrant(page)
+    await page.reload({ waitUntil: 'networkidle0' })
+    try {
+      await flow(page, tools)
+    } finally {
+      await forgetGoogleGrant(page)
+    }
+  }
 }
 
 /**
@@ -572,8 +584,7 @@ async function reopenNeverAskedGoogle(page) {
  * beside Sync, whose first tap finds no Gmail access, and Allow access asks Google for Gmail read alone. The sync then files the statement while the books step reads
  * nothing and no Drive step runs, its Undo takes it out, Kuna settings shows the Sync and Mail cards, and Import lists what it filed.
  */
-export async function browserMailFlow(page, { press, shoot, inspect }) {
-  await reopenNeverAskedGoogle(page)
+export const browserMailFlow = onDeviceThatNeverAskedGoogle(async (page, { press, shoot, inspect }) => {
   await page.waitForSelector('[data-testid="local-status"]', { visible: true, timeout: 10_000 }).catch(() => {
     throw new Error('books kept in this browser show no Export')
   })
@@ -626,7 +637,7 @@ export async function browserMailFlow(page, { press, shoot, inspect }) {
   })
   await delay(300)
   await shoot('mail-browser-filed')
-}
+})
 
 /**
  * Books kept in this browser that read the mail, after Allow access gave Gmail read once: a reload fetches Gmail read alone on the
@@ -1322,9 +1333,8 @@ export const moveOntoDriveFlow = moveOntoDriveFlowIn('en')
  */
 export function moveFromBrowserFlowIn(language) {
   const words = SCREEN_WORDS[language]
-  return async (page, { press, shoot: shootAs, inspect }) => {
+  return onDeviceThatNeverAskedGoogle(async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
-    await reopenNeverAskedGoogle(page)
     await pageSays(page, words.writes.localFile.kept, true)
     await pressSelector(page, press, '[data-testid="keep-on-drive"]')
     await onboardingAt(page, 'access')
@@ -1339,7 +1349,7 @@ export function moveFromBrowserFlowIn(language) {
     await booksShowDriveFile(page, false, words)
     await inspect?.('this device once moved')
     await shoot('moved-from-browser')
-  }
+  })
 }
 
 export const moveFromBrowserFlow = moveFromBrowserFlowIn('en')
