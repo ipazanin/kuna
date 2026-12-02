@@ -4,10 +4,10 @@ import { join } from 'node:path'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import type { PriceVendor } from '../src/apps/investments/prices/application/priceVendor'
-import { testVendor } from '../src/apps/investments/prices/application/vendorTest'
+import { keyOutcomeOf, testVendor } from '../src/apps/investments/prices/application/vendorTest'
 import type { VendorTest } from '../src/apps/investments/prices/application/vendorTest'
 import { fakeVendorFetch } from '../src/apps/investments/prices/infrastructure/fake/fakeVendorAnswers'
-import { keepSecretChanges, storeSecret, storedSecretChanges, storedSecret } from '../src/shared/secrets/infrastructure/browserSecrets'
+import { forgetBrowserSecrets, keepSecretChanges, storeSecret, storedKeyTest, storedSecretChanges, storedSecret } from '../src/shared/secrets/infrastructure/browserSecrets'
 import { alphaVantage } from '../src/apps/investments/prices/infrastructure/vendors/alphaVantage'
 import { ecb } from '../src/apps/investments/prices/infrastructure/vendors/ecb'
 import { finnhub } from '../src/apps/investments/prices/infrastructure/vendors/finnhub'
@@ -29,10 +29,15 @@ beforeEach(() => {
 /** The card's key rows over this browser's storage, with each Test answered as `answer` says and noted. */
 function cardKeys(answer: (vendor: PriceVendor, key: string | null) => VendorTest = () => ({ kind: 'works' })) {
   const tested: (readonly [string, string | null])[] = []
-  const keys = useSecretRows(PRICE_VENDORS, PAGE_SECRET_STORE, async (vendor, key) => {
-    tested.push([vendor.id, key])
-    return answer(vendor, key)
-  })
+  const keys = useSecretRows(
+    PRICE_VENDORS,
+    PAGE_SECRET_STORE,
+    async (vendor, key) => {
+      tested.push([vendor.id, key])
+      return answer(vendor, key)
+    },
+    keyOutcomeOf,
+  )
   return { keys, tested }
 }
 
@@ -105,6 +110,8 @@ describe('the keys of the Prices card', () => {
     keys.reread()
     expect(keys.rows.twelvedata).toEqual({ kept: true, ending: '8642', test: null })
     expect(keys.rows.finnhub).toEqual({ kept: false, ending: null, test: null })
+    expect(storedKeyTest('twelvedata')).toBeNull()
+    expect(storedKeyTest('finnhub')).toBeNull()
   })
 
   it('tests with the key kept for the vendor, and with none for the ECB, showing the answer on the row', async () => {
@@ -126,19 +133,74 @@ describe('the keys of the Prices card', () => {
     expect(keys.rows.twelvedata?.test).toEqual({ kind: 'works' })
     expect(keys.rows.alphavantage?.test).toEqual({ kind: 'failed', reason: 'refused' })
     expect(keys.rows.ecb?.test).toEqual({ kind: 'works' })
+    expect(storedKeyTest('twelvedata')?.outcome).toBe('works')
+    expect(storedKeyTest('alphavantage')?.outcome).toBe('refused')
+    expect(storedKeyTest('ecb')).toBeNull()
+  })
+
+  it('keeps what a Test of a kept key said with when, and nothing of the key', async () => {
+    const { keys } = cardKeys(() => ({ kind: 'failed', reason: 'limit' }))
+    keys.save('twelvedata', LONG_KEY)
+    await keys.test(twelveData)
+
+    const kept = storedKeyTest('twelvedata')
+    expect(kept).toEqual({ outcome: 'failed', testedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/) })
+    expect(localStorage.getItem('kuna.secret-tested.twelvedata')).not.toContain(LONG_KEY.slice(-4))
+  })
+
+  it('forgets the last Test when the key is removed or replaced, and keeps it when the same key is saved again', async () => {
+    const { keys } = cardKeys()
+    keys.save('twelvedata', LONG_KEY)
+    await keys.test(twelveData)
+    keys.save('twelvedata', ` ${LONG_KEY}`)
+    expect(storedKeyTest('twelvedata')?.outcome).toBe('works')
+
+    keys.save('twelvedata', 'made-up-twelve-data-key-8642')
+    expect(storedKeyTest('twelvedata')).toBeNull()
+
+    await keys.test(twelveData)
+    keys.forget('twelvedata')
+    expect(storedKeyTest('twelvedata')).toBeNull()
+    expect(Object.keys(localStorage)).toEqual(['kuna.secret-changed.twelvedata'])
+  })
+
+  it('keeps the Test a Save already passed with the key it keeps', () => {
+    const { keys } = cardKeys()
+    keys.save('twelvedata', LONG_KEY, { kind: 'works' })
+    expect(storedKeyTest('twelvedata')?.outcome).toBe('works')
+  })
+
+  it('forgets every last Test with the keys of this browser', async () => {
+    const { keys } = cardKeys()
+    keys.save('twelvedata', LONG_KEY)
+    await keys.test(twelveData)
+    forgetBrowserSecrets()
+    expect(Object.keys(localStorage)).toEqual([])
   })
 })
 
 describe('a key that changes while it is tested', () => {
   it('drops a result about a key removed or replaced during its Test', async () => {
     let answer: () => void = () => {}
-    const keys = useSecretRows(PRICE_VENDORS, PAGE_SECRET_STORE, () => new Promise<VendorTest>((resolve) => (answer = () => resolve({ kind: 'works' }))))
+    const keys = useSecretRows(PRICE_VENDORS, PAGE_SECRET_STORE, () => new Promise<VendorTest>((resolve) => (answer = () => resolve({ kind: 'works' }))), keyOutcomeOf)
     keys.save('twelvedata', LONG_KEY)
     const running = keys.test(twelveData)
     keys.forget('twelvedata')
     answer()
     await running
     expect(keys.rows.twelvedata).toEqual({ kept: false, ending: null, test: null })
+    expect(storedKeyTest('twelvedata')).toBeNull()
+  })
+
+  it('keeps no result about a key replaced during its Test', async () => {
+    let answer: () => void = () => {}
+    const keys = useSecretRows(PRICE_VENDORS, PAGE_SECRET_STORE, () => new Promise<VendorTest>((resolve) => (answer = () => resolve({ kind: 'works' }))), keyOutcomeOf)
+    keys.save('twelvedata', LONG_KEY)
+    const running = keys.test(twelveData)
+    keys.save('twelvedata', 'made-up-twelve-data-key-8642')
+    answer()
+    await running
+    expect(storedKeyTest('twelvedata')).toBeNull()
   })
 
   it('puts back the key a Save replaced, and leaves a key saved since then as it is', () => {

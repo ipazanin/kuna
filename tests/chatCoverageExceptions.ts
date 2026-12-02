@@ -48,10 +48,12 @@ export const CHAT_EXCEPTIONS: readonly ChatException[] = [
     paths: ['spending: src/shared/ui/cardCollapse.ts#rememberCollapse'],
   },
   {
-    reason: "Secrets and key-holding settings. AI keys, price vendor keys and the bank sync's key and sessions are brought by the person and never pass through the chat.",
+    reason:
+      "Secrets and key-holding settings. AI keys, price vendor keys and the bank sync's key and sessions are brought by the person and never pass through the chat, and only the person's Test of a kept key notes what it said.",
     paths: [
       'shared: src/shared/secrets/infrastructure/browserSecrets.ts#storeSecret',
       'shared: src/shared/secrets/infrastructure/browserSecrets.ts#forgetBrowserSecrets',
+      'shared: src/shared/secrets/infrastructure/browserSecrets.ts#storeKeyTest',
       'src/apps/spending/bankSync/application/bankSync.ts#saveApplicationId',
       'src/apps/spending/bankSync/application/bankSync.ts#forgetBankSync',
       'src/apps/spending/bankSync/application/bankLinkWrites.ts#forgetBankLink',

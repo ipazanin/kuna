@@ -1,10 +1,14 @@
 import { BEFORE_ANY_CHANGE, isChangeTime } from '../domain/secretsFile'
 import type { SecretChange, SecretChanges } from '../domain/secretsFile'
-import { deviceText, keptKeys } from '../../device/deviceChoice'
+import { lastKeyTestOf } from '../domain/lastKeyTest'
+import type { KeyTestOutcome, LastKeyTest } from '../domain/lastKeyTest'
+import { deviceText, jsonChoice, keptKeys } from '../../device/deviceChoice'
 
 /** Each secret is kept in this browser under a key of its own, and when it was last saved or removed under another. */
 const KEY_PREFIX = 'kuna.secret.'
 const CHANGED_PREFIX = 'kuna.secret-changed.'
+/** What the last Test of a kept key said, which stays on this device and never reaches the secrets file. */
+const TESTED_PREFIX = 'kuna.secret-tested.'
 /** Where this browser kept the price vendor keys before one store held every secret. */
 const OLD_KEY_PREFIX = 'kuna.price-vendor-key.'
 const OLD_CHANGED_PREFIX = 'kuna.price-vendor-key-changed.'
@@ -42,11 +46,27 @@ export function namesSecret(name: string): boolean {
   return name.startsWith(KEY_PREFIX) || name.startsWith(CHANGED_PREFIX)
 }
 
-/** Forgets every secret here with its time, leaving no removal behind, so a newer or older key elsewhere can still come back by a sync. */
+/** Forgets every secret here with its time and its last Test, leaving no removal behind, so a newer or older key elsewhere can still come back by a sync. */
 export function forgetBrowserSecrets(): void {
   keptKeys('')
-    .filter(namesSecret)
+    .filter((name) => namesSecret(name) || name.startsWith(TESTED_PREFIX))
     .forEach((name) => deviceText(name).remember(null))
+}
+
+/** What the last Test of the key kept for the secret said, or null when none ran since that key was kept. */
+export function storedKeyTest(id: string): LastKeyTest | null {
+  return keyTestOf(id).read()
+}
+
+/** Keeps what a Test of the key said, only while that key is the one kept, so a key saved or removed during the Test takes no result about another. */
+export function storeKeyTest(id: string, testedKey: string, outcome: KeyTestOutcome, at: string): void {
+  const tested = keyIn(testedKey)
+  if (tested === null || storedSecret(id) !== tested) return
+  keyTestOf(id).remember({ outcome, testedAt: at })
+}
+
+function keyTestOf(id: string) {
+  return jsonChoice(`${TESTED_PREFIX}${id}`, lastKeyTestOf)
 }
 
 /** Keeps each change as it is, its time too. Storage can be denied in a private window, and then no key is kept. */
@@ -71,8 +91,9 @@ export function moveBrowserSecrets(): void {
   }
 }
 
-/** Writes one change, and says whether storage took it. */
+/** Writes one change, and says whether storage took it. A key that changes, by a card, a sync or a removal, takes its last Test with it. */
 function write(id: string, change: SecretChange): boolean {
+  if (keyIn(deviceText(`${KEY_PREFIX}${id}`).read()) !== change.key) keyTestOf(id).remember(null)
   return deviceText(`${KEY_PREFIX}${id}`).remember(change.key) && deviceText(`${CHANGED_PREFIX}${id}`).remember(change.changedAt)
 }
 

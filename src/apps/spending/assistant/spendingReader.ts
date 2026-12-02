@@ -74,6 +74,7 @@ import { outsideServicesKind } from '../../../shared/app/outsideServices'
 import { readableKind } from '../../../shared/app/assistantReader'
 import type { AppReader, ReceiptPayments, ReportFigure } from '../../../shared/app/assistantReader'
 import type { FieldDocs } from '../../../shared/privacy/domain/exposure'
+import type { LastKeyTest } from '../../../shared/secrets/domain/lastKeyTest'
 import { parseCivilDate, today } from '../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../shared/calendar/civilDate'
 import { addMonths, monthOf, parseMonthKey } from '../../../shared/calendar/monthKey'
@@ -104,6 +105,8 @@ export interface SpendingReading {
   linkSource(app: string): TargetSource
   /** Whether this browser keeps the private key of the Enable Banking application the bank sync uses. */
   bankKeyKept(applicationId: string): boolean
+  /** What the last Test of that key said in this browser, or null when none ran since it was kept. */
+  bankKeyTest(applicationId: string): LastKeyTest | null
 }
 
 /** The payments a receipt may be, as Entries, Add a receipt finds them, on the QR code's date and total when the photo holds one. */
@@ -895,7 +898,7 @@ export function spendingReader(reading: SpendingReading): AppReader {
         rows: () => rows((book) => [{ id: BANK_SYNC_LINES.name, bankLinkOffered: bankLinkOffered('bank', null, book.settings) }]),
         currencyOf: () => EURO,
       }),
-      outsideServicesKind(() => rows((book) => bankSyncServices(book, reading.bankKeyKept(book.settings.bankSyncApplication), today()))),
+      outsideServicesKind(() => rows((book) => bankSyncServices(book, reading.bankKeyKept(book.settings.bankSyncApplication), reading.bankKeyTest(book.settings.bankSyncApplication), today()))),
     ],
     reports: [
       { id: 'month', title: words.reports.month.title, about: words.reports.month.about, period: 'month', figures: report(monthReport) },

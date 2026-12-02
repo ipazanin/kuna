@@ -32,7 +32,7 @@ import { words as fileWords } from './workbook/presentation/words'
 import { pageRequestCounts, startPrices, usePrices } from './prices/presentation/usePrices'
 import type { InvestmentsPorts } from './assistant/operations/investmentsOperations'
 import { PRICE_VENDORS } from './prices/infrastructure/vendors/priceVendors'
-import { storedSecret } from '../../shared/secrets/infrastructure/browserSecrets'
+import { storedKeyTest, storedSecret } from '../../shared/secrets/infrastructure/browserSecrets'
 
 const OVERVIEW: AppScreen = { path: INVESTMENTS_OVERVIEW_ROUTE, title: overviewWords.title, icon: 'i-lucide-layout-dashboard', component: () => import('./overview/presentation/OverviewScreen.vue') }
 const HOLDINGS: AppScreen = { path: HOLDINGS_ROUTE, title: holdingsWords.title, icon: 'i-lucide-layers', component: () => import('./holdings/presentation/HoldingsScreen.vue') }
@@ -129,6 +129,7 @@ export const investmentsApp: AppContribution = {
             needsKey: vendor.needsKey,
             perDay: vendor.limits.perDay,
             keyKept: storedSecret(vendor.id) !== null,
+            keyTest: storedKeyTest(vendor.id),
             requestsToday: pageRequestCounts.today(vendor.id),
           })),
         prices: () => prices.state.copy?.file ?? null,

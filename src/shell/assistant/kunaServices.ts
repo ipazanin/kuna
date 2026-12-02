@@ -1,6 +1,8 @@
+import { keyTestFields } from '../../shared/app/outsideServices'
 import type { OutsideService, ServiceState } from '../../shared/app/outsideServices'
 import type { ProviderPreset } from '../../shared/ai/domain/providerPresets'
 import type { GoogleScope } from '../../shared/google/googleScopes'
+import type { LastKeyTest } from '../../shared/secrets/domain/lastKeyTest'
 
 /** What this browser keeps about Google, none of it a secret. */
 export interface GoogleStanding {
@@ -14,6 +16,7 @@ export interface GoogleStanding {
 export interface AiCompanyStanding {
   readonly preset: ProviderPreset | null
   readonly keyKept: boolean
+  readonly keyTest: LastKeyTest | null
   readonly model: string
   readonly webSearch: boolean
 }
@@ -31,6 +34,8 @@ export function googleService(google: GoogleStanding): OutsideService {
     kind: 'google',
     state,
     keyKept: null,
+    keyTest: null,
+    keyTestedAt: null,
     lastAnswered: null,
     endsOn: null,
     requestsToday: null,
@@ -39,13 +44,14 @@ export function googleService(google: GoogleStanding): OutsideService {
   }
 }
 
-export function aiCompanyService({ preset, keyKept, model, webSearch }: AiCompanyStanding): OutsideService {
+export function aiCompanyService({ preset, keyKept, keyTest, model, webSearch }: AiCompanyStanding): OutsideService {
   return {
     id: 'ai-company',
     name: preset?.name ?? 'AI company',
     kind: 'ai-company',
     state: preset === null ? 'not-set-up' : keyKept ? 'ready' : 'no-key',
     keyKept: preset === null ? null : keyKept,
+    ...keyTestFields(keyTest),
     lastAnswered: null,
     endsOn: null,
     requestsToday: null,

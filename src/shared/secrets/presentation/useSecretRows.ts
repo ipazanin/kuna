@@ -1,9 +1,13 @@
 import { reactive } from 'vue'
 
+import type { KeyTestOutcome } from '../domain/lastKeyTest'
+
 /** Where the secrets are kept: this browser's storage, which keeps a trimmed key and forgets on null, noting when. */
 export interface SecretStore {
   read(id: string): string | null
   write(id: string, key: string | null): void
+  /** Keeps what a Test of the key said, while that key is still the one kept. */
+  noteTest(id: string, testedKey: string, outcome: KeyTestOutcome): void
 }
 
 /** What a row of a keys card is about: a price vendor or an AI provider, and whether it takes a key. */
@@ -36,8 +40,16 @@ export interface SecretRows<Owner extends SecretOwner, Test> {
   test(owner: Owner): Promise<void>
 }
 
-/** The key rows of a keys card. A key goes into the store only through `save` and is never read back whole onto the screen. */
-export function useSecretRows<Owner extends SecretOwner, Test>(owners: readonly Owner[], store: SecretStore, request: (owner: Owner, key: string | null) => Promise<Test>): SecretRows<Owner, Test> {
+/**
+ * The key rows of a keys card. A key goes into the store only through `save` and is never read back whole onto the screen.
+ * The store keeps what each Test of a kept key said, by `outcomeOf`.
+ */
+export function useSecretRows<Owner extends SecretOwner, Test>(
+  owners: readonly Owner[],
+  store: SecretStore,
+  request: (owner: Owner, key: string | null) => Promise<Test>,
+  outcomeOf: (test: Test) => KeyTestOutcome,
+): SecretRows<Owner, Test> {
   const rowOf = (id: string, test: SecretRow<Test>['test'] = null): SecretRow<Test> => {
     const key = store.read(id)
     return { kept: key !== null, ending: key === null ? null : keyEnding(key), test }
@@ -60,7 +72,10 @@ export function useSecretRows<Owner extends SecretOwner, Test>(owners: readonly 
   return {
     rows,
     save(id, typed, test) {
-      return typed.trim() === '' ? null : write(id, typed, test ?? null)
+      if (typed.trim() === '') return null
+      const undo = write(id, typed, test ?? null)
+      if (test !== undefined) store.noteTest(id, typed, outcomeOf(test))
+      return undo
     },
     forget(id) {
       return write(id, null)
@@ -76,6 +91,7 @@ export function useSecretRows<Owner extends SecretOwner, Test>(owners: readonly 
       rows[owner.id] = { ...rows[owner.id]!, test: 'testing' }
       const key = owner.needsKey ? store.read(owner.id) : null
       const result = await request(owner, key)
+      if (key !== null) store.noteTest(owner.id, key, outcomeOf(result))
       // A key changed meanwhile is not the key this result is about.
       rows[owner.id] = rowOf(owner.id, !owner.needsKey || store.read(owner.id) === key ? result : null)
     },

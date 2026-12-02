@@ -1,6 +1,6 @@
 import { ref, shallowRef } from 'vue'
 
-import { forgetBankSecrets, keepKey, keyOf, sessionsOf } from '../application/bankSecrets'
+import { bankKeyId, forgetBankSecrets, keepKey, keyOf, sessionsOf } from '../application/bankSecrets'
 import { applicationProblems } from '../domain/bankAnswer'
 import { BANK_USAGES } from '../domain/bankLink'
 import type { ApplicationProblem, BankApplication } from '../domain/bankAnswer'
@@ -9,6 +9,7 @@ import { BANK_SECRETS, BANK_SYNC_SCOPE, bankRedirectUrl, bankSyncPort, bankSyncP
 import type { BankSyncHost } from './bankSyncHost'
 import { words } from './words'
 import { withGoogleAccess } from '../../google/withGoogleAccess'
+import { noteKeyTest } from '../../secrets/presentation/pageSecrets'
 
 /** What the last check of this page found: the application and what keeps it from linking, or why the key failed. */
 export type KeyCheck = { readonly kind: 'answered'; readonly application: BankApplication; readonly problems: readonly ApplicationProblem[] } | { readonly kind: 'failed'; readonly line: string }
@@ -73,6 +74,7 @@ export function useBankKey(host: BankSyncHost) {
         if (!written) return false
         if (before !== id) await closeSessions(before)
         keepKey(BANK_SECRETS, before, id, pem)
+        noteKeyTest(bankKeyId(id), pem, 'works')
         return true
       })
     } finally {
@@ -84,9 +86,11 @@ export function useBankKey(host: BankSyncHost) {
   async function recheck(): Promise<void> {
     const applicationId = host.applicationId()
     if (applicationId === null) return
+    const key = keyOf(BANK_SECRETS, applicationId)
     busy.value = true
     try {
-      await withGoogleAccess([BANK_SYNC_SCOPE], () => answered(async () => (await bankSyncPort(applicationId, host.usage)).application()))
+      const application = await withGoogleAccess([BANK_SYNC_SCOPE], () => answered(async () => (await bankSyncPort(applicationId, host.usage)).application()))
+      if (key !== null) noteKeyTest(bankKeyId(applicationId), key, application === null ? 'failed' : 'works')
     } finally {
       busy.value = false
     }

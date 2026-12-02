@@ -370,6 +370,7 @@ describe('where an account takes its rows from', () => {
         linkTargets: () => DESK_LOAN_TARGETS,
         linkSource: () => 'loans',
         bankKeyKept: () => false,
+        bankKeyTest: () => null,
       })
       return reader.kinds
         .find((kind) => kind.name === 'bank-sync')!
@@ -1264,6 +1265,7 @@ describe('an entry’s link to Loans', () => {
         linkTargets: () => targets,
         linkSource: () => 'loans',
         bankKeyKept: () => false,
+        bankKeyTest: () => null,
       })
         .kinds.find((kind) => kind.name === ITEM_RECORDS.name)!
         .rows()
@@ -1327,6 +1329,7 @@ describe('bank account set-up', () => {
       linkTargets: () => DESK_LOAN_TARGETS,
       linkSource: () => 'loans',
       bankKeyKept: () => false,
+      bankKeyTest: () => null,
     })
     const lines = reader.kinds.find((kind) => kind.name === BANK_ACCOUNT_LINES.name)!.rows()
     const fieldOf = (at: number, name: string) => lines[at]!.fields.find((field) => field.name === name)
@@ -1485,6 +1488,7 @@ describe('labels through the chat', () => {
       linkTargets: () => DESK_LOAN_TARGETS,
       linkSource: () => 'loans',
       bankKeyKept: () => false,
+      bankKeyTest: () => null,
     })
     const labels = reader.reports.find((report) => report.id === 'labels')!
 
@@ -1565,6 +1569,7 @@ describe('events through the chat', () => {
       linkTargets: () => DESK_LOAN_TARGETS,
       linkSource: () => 'loans',
       bankKeyKept: () => false,
+      bankKeyTest: () => null,
     })
     const events = reader.reports.find((report) => report.id === 'events')!
 

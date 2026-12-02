@@ -1,7 +1,8 @@
 import { readonly, ref } from 'vue'
 import type { Ref } from 'vue'
 
-import { forgetBrowserSecrets, keepSecretChanges, namesSecret, storeSecret, storedSecret } from '../infrastructure/browserSecrets'
+import { forgetBrowserSecrets, keepSecretChanges, namesSecret, storeKeyTest, storeSecret, storedSecret } from '../infrastructure/browserSecrets'
+import type { KeyTestOutcome } from '../domain/lastKeyTest'
 import type { SecretChanges } from '../domain/secretsFile'
 import type { SecretStore } from './useSecretRows'
 
@@ -24,6 +25,12 @@ export const PAGE_SECRET_STORE: SecretStore = {
     storeSecret(id, key, new Date().toISOString())
     changed.value += 1
   },
+  noteTest: noteKeyTest,
+}
+
+/** Keeps what a Test of the key said, with the time now, while that key is still the one kept. */
+export function noteKeyTest(id: string, testedKey: string, outcome: KeyTestOutcome): void {
+  storeKeyTest(id, testedKey, outcome, new Date().toISOString())
 }
 
 /** Keeps what a sync brought in this browser. */

@@ -120,4 +120,5 @@ export const CHAT_READING: SpendingReading = {
   linkTargets: () => null,
   linkSource: () => 'loans',
   bankKeyKept: () => false,
+  bankKeyTest: () => null,
 }

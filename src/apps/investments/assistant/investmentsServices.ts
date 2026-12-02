@@ -1,5 +1,7 @@
 import type { FailureReason, PriceFailure, PricesFile } from '../prices/domain/pricesFile'
+import { keyTestFields } from '../../../shared/app/outsideServices'
 import type { OutsideService } from '../../../shared/app/outsideServices'
+import type { LastKeyTest } from '../../../shared/secrets/domain/lastKeyTest'
 
 /** What a price vendor is to the reader: its registry entry's facts and what this browser holds for it, never the key. */
 export interface VendorStanding {
@@ -8,6 +10,7 @@ export interface VendorStanding {
   readonly needsKey: boolean
   readonly perDay: number | null
   readonly keyKept: boolean
+  readonly keyTest: LastKeyTest | null
   readonly requestsToday: number
 }
 
@@ -25,7 +28,7 @@ function reasonCounts(failures: readonly PriceFailure[]): string {
   return [...counts].map(([reason, count]) => `${reason} ${count}`).join(', ')
 }
 
-/** Each price vendor with whether its key is kept, its requests today, when it last answered and what the last fetch got from it. */
+/** Each price vendor with whether its key is kept and what its last Test said, its requests today, when it last answered and what the last fetch got from it. */
 export function priceVendorServices(vendors: readonly VendorStanding[], prices: PricesFile | null): readonly OutsideService[] {
   return vendors.map((vendor): OutsideService => {
     const failures = (prices?.failures ?? []).filter(({ series }) => series.startsWith(`${vendor.id}:`))
@@ -37,6 +40,7 @@ export function priceVendorServices(vendors: readonly VendorStanding[], prices: 
       kind: 'price-vendor',
       state: missingKey ? 'no-key' : failures.length > 0 ? 'last-run-failed' : 'ready',
       keyKept: vendor.needsKey ? vendor.keyKept : null,
+      ...keyTestFields(vendor.keyTest),
       lastAnswered,
       endsOn: null,
       requestsToday: vendor.requestsToday,
@@ -56,6 +60,8 @@ export function mailReaderServices(reader: MailReaderStanding | null): readonly 
       kind: 'mail-reader',
       state: !reader.on ? 'off' : reader.stopped ? 'last-run-failed' : 'ready',
       keyKept: null,
+      keyTest: null,
+      keyTestedAt: null,
       lastAnswered: reader.readAt,
       endsOn: null,
       requestsToday: null,

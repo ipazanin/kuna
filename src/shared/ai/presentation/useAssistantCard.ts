@@ -30,6 +30,7 @@ export function useAssistantCard(announce: AnnounceKeyChange) {
     PROVIDER_PRESETS.map((preset) => ({ ...preset, needsKey: true })),
     PAGE_SECRET_STORE,
     (preset, key): Promise<KeyTest> => testProviderKey(preset, key ?? ''),
+    (test) => test.kind,
   )
   const kept = (id: ProviderId): boolean => keys.rows[id]!.kept
 

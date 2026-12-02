@@ -7,6 +7,7 @@ import { loadAccountEmail, loadGrantedScopes, loadNeededScopes, loadSilentRefusa
 import { netWorthSides } from '../../shared/app/netWorthSides'
 import { personalNet } from '../../shared/app/personalNet'
 import { parseCivilDate, today } from '../../shared/calendar/civilDate'
+import { storedKeyTest } from '../../shared/secrets/infrastructure/browserSecrets'
 import { currencyCodeOf, EURO } from '../../shared/money/currencyCode'
 import type { Money } from '../../shared/money/money'
 import { countedHubApps } from '../netWorth/hubApps'
@@ -54,7 +55,13 @@ export function kunaReader(): AppReader {
         const preset = providerInUse()
         return [
           googleService({ signedIn: loadAccountEmail() !== null, granted: loadGrantedScopes() ?? [], needed: loadNeededScopes() ?? [], silentRefusal: loadSilentRefusal() !== null }),
-          aiCompanyService({ preset, keyKept: preset !== null && keyKept(preset.id), model: preset === null ? '' : modelOf(preset.id).name, webSearch: preset !== null && webSearchOn(preset.id) }),
+          aiCompanyService({
+            preset,
+            keyKept: preset !== null && keyKept(preset.id),
+            keyTest: preset === null ? null : storedKeyTest(preset.id),
+            model: preset === null ? '' : modelOf(preset.id).name,
+            webSearch: preset !== null && webSearchOn(preset.id),
+          }),
         ]
       }),
     ],
