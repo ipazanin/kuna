@@ -176,6 +176,7 @@ import {
   splitFlow,
   splitFlowIn,
   transactionPageFlowIn,
+  counterpartyPageFlowIn,
 } from './support/companyFlows.mjs'
 import {
   categoryFiltersFlow,
@@ -1746,6 +1747,7 @@ async function checkWidth(session, width) {
       ['plan-tab', '#/company/year?year=2027&tab=plan', 'Year', planTabFlow, mode === 'drive' ? '&fake=no-plan' : '&fake=browser-no-plan'],
       ['split', '#/company/transactions?p=all&q=GADGET', 'Transactions', splitFlow],
       ['company-transactions-row-page', '#/company/transactions?p=2026-04-04..2026-04-04&q=Northwind', 'Transactions', transactionPageFlowIn('en')],
+      ['company-analysis-counterparty-page', '#/company/analysis?p=l12', 'Analysis', counterpartyPageFlowIn('en')],
       ['split-review', '#/company/transactions?tab=review', 'Transactions', reviewSplitFlow],
       [
         'split-refused',
@@ -1812,6 +1814,7 @@ async function checkWidth(session, width) {
       ['categories-filters-croatian', '#/company/sorting', 'Razvrstavanje', categoryFiltersFlowIn('hr'), `${query}&lang=hr`],
       ['split-croatian', '#/company/transactions?p=all&q=GADGET', 'Transakcije', splitFlowIn('hr'), `${query}&lang=hr`],
       ['company-transactions-row-page-croatian', '#/company/transactions?p=2026-04-04..2026-04-04&q=Northwind', 'Transakcije', transactionPageFlowIn('hr'), `${query}&lang=hr`],
+      ['company-analysis-counterparty-page-croatian', '#/company/analysis?p=l12', 'Analiza', counterpartyPageFlowIn('hr'), `${query}&lang=hr`],
       ['split-review-croatian', '#/company/transactions?tab=review', 'Transakcije', reviewSplitFlowIn('hr'), `${query}&lang=hr`],
       ['row-ids-croatian', '#/company', 'Pregled', rowIdsFlowIn('hr'), mode === 'drive' ? '&fake=no-row-ids&lang=hr' : '&fake=browser-no-row-ids&lang=hr'],
       ['change-category-croatian', '#/company/transactions?p=all&q=CODE%20HOST', 'Transakcije', changeCategoryFlowIn('hr'), `${query}&lang=hr`],

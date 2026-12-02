@@ -29,6 +29,8 @@ import { words as transactionWords } from './transactions/presentation/words'
 import { words as sortingWords } from './sorting/presentation/words'
 import { words as labelWords } from './labels/presentation/words'
 import { words as categoryWords } from './categories/presentation/words'
+import { COMPANY_COUNTERPARTY_ROUTE } from './counterparties/presentation/counterpartyLinks'
+import { words as counterpartyWords } from './counterparties/presentation/words'
 import { COMPANY_MOVED_SCREENS } from './movedScreens'
 import { companySyncGroup } from './sync/presentation/useSync'
 import { words } from './words'
@@ -108,6 +110,14 @@ export const companyApp: AppContribution = {
       title: transactionWords.page.transaction,
       icon: 'i-lucide-list',
       component: () => import('./transactions/presentation/TransactionScreen.vue'),
+    },
+    {
+      path: COMPANY_COUNTERPARTY_ROUTE,
+      needsRecord: true,
+      under: COMPANY_TRANSACTIONS_ROUTE,
+      title: counterpartyWords.page.counterparty,
+      icon: 'i-lucide-handshake',
+      component: () => import('./counterparties/presentation/CounterpartyScreen.vue'),
     },
     {
       path: COMPANY_CATEGORY_ROUTE,

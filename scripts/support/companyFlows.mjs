@@ -6,6 +6,7 @@
 
 import { en as companyEnglish, hr as companyCroatian } from '../../src/apps/company/words.ts'
 import { en as companyAccountsEnglish, hr as companyAccountsCroatian } from '../../src/apps/company/accounts/presentation/words.ts'
+import { en as counterpartyEnglish, hr as counterpartyCroatian } from '../../src/apps/company/counterparties/presentation/words.ts'
 import { en as invoicingEnglish, hr as invoicingCroatian } from '../../src/apps/company/invoicing/application/words.ts'
 import { capitalised } from '../../src/shared/text/capitalised.ts'
 import { en as uiEnglish, hr as uiCroatian } from '../../src/shared/ui/words.ts'
@@ -895,6 +896,60 @@ export function transactionPageFlowIn(language) {
 
     await goToRoute(page, '#/company/transaction?transaction=none', '[data-testid="details-missing"]')
     await elementSays(page, '[data-testid="details-missing"]', [said.missing], 'the page of a row the books do not hold does not say so')
+  }
+}
+
+const COUNTERPARTY_PAGE = '[data-testid="company-counterparty-page"]'
+
+/**
+ * On Analysis, a tap on the top payee of Who the company paid most opens the counterparty's page: its details, its categories each
+ * opening the category's page and its rows each opening the bank row's page. A bank row's counterparty opens the same page, and an
+ * address that names no counterparty says so.
+ */
+export function counterpartyPageFlowIn(language) {
+  const said = (language === 'en' ? counterpartyEnglish : counterpartyCroatian).page
+  return async (page, { press, shoot: shootAs, inspect }) => {
+    const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
+    const hrefs = (selector) => page.$$eval(selector, (links) => links.map((link) => link.getAttribute('href') ?? ''))
+    await openCard(page, press, 'top-payees')
+    const name = await page.waitForSelector('[data-testid="top-payees"] tbody th a', { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error('Who the company paid most lists no payee')
+    })
+    const row = await name.evaluateHandle((element) => element.closest('tr'))
+    await row.evaluate((element) => element.scrollIntoView({ block: 'center' }))
+    await delay(200)
+    await press(row.asElement())
+    await page.waitForSelector(`${COUNTERPARTY_PAGE} [data-testid="company-counterparty-details"]`, { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error("a tap on the top payee did not open the counterparty's page")
+    })
+    if (!page.url().includes('/company/counterparty?counterparty=')) throw new Error(`the top payee opened ${page.url()}, not its page`)
+    for (const card of ['company-counterparty-categories', 'company-counterparty-rows']) {
+      await page.waitForSelector(`${COUNTERPARTY_PAGE} [data-testid="${card}"]`, { visible: true, timeout: 5_000 }).catch(() => {
+        throw new Error(`the counterparty's page shows no ${card}`)
+      })
+    }
+    const rows = await hrefs(`${COUNTERPARTY_PAGE} a[data-testid="company-counterparty-row-open"]`)
+    if (rows.length === 0 || !rows.every((target) => target.includes('/company/transaction?transaction='))) throw new Error(`the counterparty's rows open ${rows.join(', ')}, not their pages`)
+    await delay(300)
+    await inspect?.("a counterparty's page")
+    await shoot('company-counterparty-page')
+
+    const counterparty = page.url().slice(page.url().indexOf('#'))
+    await pressSelector(page, press, `${COUNTERPARTY_PAGE} a[data-testid="company-counterparty-category"]`)
+    await page.waitForSelector('[data-testid="company-category-page"] [data-testid="company-category-details"]', { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error("a category on the counterparty's page did not open the category's page")
+    })
+
+    await goToRoute(page, rows[0].slice(rows[0].indexOf('#') + 1), `${ROW_PAGE} [data-testid="company-transaction-details"]`)
+    await pressSelector(page, press, `${ROW_PAGE} [data-testid="fact-link"][href*="/company/counterparty?counterparty="]`)
+    await page.waitForSelector(`${COUNTERPARTY_PAGE} [data-testid="company-counterparty-details"]`, { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error("a bank row's counterparty did not open the counterparty's page")
+    })
+    if (page.url().slice(page.url().indexOf('#')) !== counterparty) throw new Error(`the row's counterparty opened ${page.url()}, not ${counterparty}`)
+
+    await goToRoute(page, '#/company/counterparty?counterparty=name:NOBODY', '[data-testid="details-missing"]')
+    await elementSays(page, '[data-testid="details-missing"]', [said.missing], 'the page of a counterparty no row names does not say so')
+    await shoot('company-counterparty-page-missing')
   }
 }
 

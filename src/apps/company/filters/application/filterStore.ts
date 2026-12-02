@@ -21,8 +21,16 @@ export interface FilterStore {
   drillLocation(drill: DrillTarget): RouteLocationRaw | null
 }
 
-/** The company's screens that no period changes: onboarding, Settings, Sorting, the accounts with their pages and a transaction's page. */
-const WITHOUT_FILTERS: ReadonlySet<string> = new Set(['/company/start', '/company/settings', '/company/sorting', '/company/accounts', '/company/account', '/company/transaction'])
+/** The company's screens that no period changes: onboarding, Settings, Sorting, the accounts with their pages, a transaction's page and a counterparty's. */
+const WITHOUT_FILTERS: ReadonlySet<string> = new Set([
+  '/company/start',
+  '/company/settings',
+  '/company/sorting',
+  '/company/accounts',
+  '/company/account',
+  '/company/transaction',
+  '/company/counterparty',
+])
 
 /** The company's screens carry the filters in their address, all but the ones no period changes. */
 function carriesFilters(path: string): boolean {

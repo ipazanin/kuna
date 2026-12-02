@@ -9,7 +9,7 @@ import { transactionsInPeriod } from '../../filters/domain/filterState'
 import { periodRange } from '../../../../shared/calendar/period'
 import type { Period } from '../../filters/domain/filterState'
 import type { Bucket } from '../../workbook/domain/bucket'
-import { counterpartyIdentity } from '../../workbook/domain/counterpartyIdentity'
+import { counterpartyIdentity, mostUsedSpelling } from '../../workbook/domain/counterpartyIdentity'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import type { Transaction } from '../../workbook/domain/workbook'
 
@@ -32,7 +32,7 @@ export interface CounterpartyTotal {
   /** The spelling the rows use most, as written, so a payee reads as the bank wrote it. */
   readonly label: string
   /** What left the company in the period, read positive. */
-  readonly total: Figure
+  readonly total: Money
   /** Bank rows, so the parts of a split row count as one. */
   readonly transactionCount: number
   /**
@@ -97,11 +97,8 @@ export function topCounterparties(transactions: readonly Transaction[], period: 
       const paidMonths = strip.filter((cell) => cell.amount > 0).length
       return {
         key,
-        label: mostUsed(group.spellings),
-        total: {
-          amount: group.total,
-          drill: drillToTransactions({ period, counterparties: [key], buckets: PAYING_BUCKETS, amount: { min: null, max: LARGEST_DEBIT } }),
-        },
+        label: mostUsedSpelling(group.spellings),
+        total: group.total,
         transactionCount: group.payments.size,
         strip,
         rhythm: paidMonths >= 3 && paidMonths >= coveredStripMonths * MONTHLY_SHARE ? 'monthly' : group.payments.size === 1 ? 'one-off' : null,
@@ -118,7 +115,7 @@ export function topCounterparties(transactions: readonly Transaction[], period: 
           .sort((left, right) => right.amount.amount - left.amount.amount || left.category.localeCompare(right.category)),
       }
     })
-    .sort((left, right) => right.total.amount - left.total.amount || left.label.localeCompare(right.label))
+    .sort((left, right) => right.total - left.total || left.label.localeCompare(right.label))
     .slice(0, limit)
 }
 
@@ -136,9 +133,4 @@ function paymentsByMonth(transactions: readonly Transaction[]): Map<string, Mone
     }
   }
   return paid
-}
-
-/** The spelling used most, and of equals the alphabetically first, so the label does not flicker. */
-function mostUsed(spellings: ReadonlyMap<string, number>): string {
-  return [...spellings].sort(([leftName, leftCount], [rightName, rightCount]) => rightCount - leftCount || leftName.localeCompare(rightName))[0]?.[0] ?? ''
 }

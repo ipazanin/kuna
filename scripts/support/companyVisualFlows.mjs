@@ -97,6 +97,7 @@ import {
   splitFlow,
   splitFlowIn,
   transactionPageFlowIn,
+  counterpartyPageFlowIn,
 } from './companyFlows.mjs'
 import {
   categoryFiltersFlow,
@@ -631,6 +632,15 @@ export function companyVisualFlows({ IMPORT_FILE, IMPORT_SAMPLES }) {
       run: planTabFlowIn('hr'),
       viewports: DESIGN_REVIEW_VIEWPORTS,
       queries: { drive: '&fake=no-plan&lang=hr', browser: '&fake=browser-no-plan&lang=hr' },
+    },
+    { name: 'company-analysis-counterparty-page', hash: '#/company/analysis?p=l12', title: 'Analysis', run: counterpartyPageFlowIn('en'), viewports: DESIGN_REVIEW_VIEWPORTS },
+    {
+      name: 'company-analysis-counterparty-page-croatian',
+      hash: '#/company/analysis?p=l12',
+      title: 'Analiza',
+      run: counterpartyPageFlowIn('hr'),
+      viewports: DESIGN_REVIEW_VIEWPORTS,
+      queries: { drive: '&lang=hr', browser: '&fake=browser&lang=hr' },
     },
     {
       name: 'company-transactions-row-page',

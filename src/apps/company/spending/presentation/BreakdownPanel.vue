@@ -10,6 +10,7 @@ import MoneyText from '../../../../shared/ui/MoneyText.vue'
 import RecordRow from '../../../../shared/ui/RecordRow.vue'
 import { useFilters } from '../../filters/application/filterStore'
 import { categoryLink } from '../../sorting/presentation/sortingLinks'
+import { counterpartyLink } from '../../counterparties/presentation/counterpartyLinks'
 import { shownPack } from '../../packs/packContribution'
 import { priorEqualPeriod } from '../../filters/domain/periodComparison'
 import { periodInWords } from '../../../../shared/calendar/periodInWords'
@@ -74,12 +75,12 @@ const spending = computed(() => {
     })),
     priorLabel,
     stripScale,
-    payeesSummary: payees[0] === undefined ? words.breakdown.nothingLeft : plural(words.breakdown.topPayee(payees[0].label, formatMoney(payees[0].total.amount), payees.length), payees.length),
+    payeesSummary: payees[0] === undefined ? words.breakdown.nothingLeft : plural(words.breakdown.topPayee(payees[0].label, formatMoney(payees[0].total), payees.length), payees.length),
     payees: payees.map((payee) => ({
       key: payee.key,
       label: payee.label,
-      to: drillLocation(payee.total.drill),
-      total: payee.total.amount,
+      to: counterpartyLink(payee.key),
+      total: payee.total,
       count: payee.transactionCount,
       strip: payee.strip,
       rhythm: payee.rhythm === 'monthly' ? words.breakdown.monthly : payee.rhythm === 'one-off' ? words.breakdown.oneOff : null,
@@ -130,7 +131,7 @@ const spending = computed(() => {
           <RecordRow v-for="payee in spending.payees" :key="payee.key" :to="payee.to">
             <th scope="row" class="cell-wraps w-full text-start font-normal">
               <div class="payee-cell flex flex-col gap-1">
-                <DrillLink :to="payee.to" :label="words.breakdown.openRows(payee.label)" class="min-w-0 text-highlighted"
+                <DrillLink :to="payee.to" :label="words.breakdown.openPage(payee.label)" class="min-w-0 text-highlighted"
                   ><span class="block break-words">{{ payee.label }}</span></DrillLink
                 >
                 <PayeeCategories :payee="payee.label" :categories="payee.categories">

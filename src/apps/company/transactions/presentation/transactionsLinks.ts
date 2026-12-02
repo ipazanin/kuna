@@ -1,9 +1,6 @@
 import type { RouteLocationRaw } from 'vue-router'
 
 import { keyOfRecordId, recordIdOf } from '../../../../shared/storage/domain/recordId'
-import { encodeFilters } from '../../filters/domain/filterQuery'
-import { DEFAULT_FILTERS } from '../../filters/domain/filterState'
-import type { FilterState } from '../../filters/domain/filterState'
 import { LEDGER_RECORDS } from '../../workbook/domain/coreKinds'
 import type { Transaction } from '../../workbook/domain/workbook'
 
@@ -18,15 +15,6 @@ export const REVIEW_TAB = 'review'
 
 /** The rows that wait for a person, on the To review tab of Transactions. A string, since a sync step's link takes one. */
 export const REVIEW_LINK = `${COMPANY_TRANSACTIONS_ROUTE}?tab=${REVIEW_TAB}`
-
-/** Every row of every month from the counterparty, by its identity's key, until a counterparty has a page of its own. */
-export function counterpartyLink(key: string): RouteLocationRaw {
-  return everyMonthLink({ counterparties: [key] })
-}
-
-function everyMonthLink(narrowing: Partial<FilterState>): RouteLocationRaw {
-  return { path: COMPANY_TRANSACTIONS_ROUTE, query: encodeFilters({ ...DEFAULT_FILTERS, ...narrowing, period: { preset: 'all' } }, { explicitPeriod: true }) }
-}
 
 /** The page of the bank row a listed row or part belongs to, since every part keeps its row's id. */
 export function transactionLink(row: Pick<Transaction, 'id'>): RouteLocationRaw {

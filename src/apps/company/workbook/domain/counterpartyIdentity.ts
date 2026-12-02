@@ -33,6 +33,11 @@ export function counterpartyIdentity(transaction: Pick<Transaction, 'counterpart
   return { key: iban === '' ? `name:${foldedName}` : `iban:${iban}`, foldedName, writtenName, iban }
 }
 
+/** Of the spellings a counterparty's rows use, with how many use each, the one used most, and of equals the alphabetically first, so a name does not flicker. */
+export function mostUsedSpelling(spellings: ReadonlyMap<string, number>): string {
+  return [...spellings].sort(([leftName, leftCount], [rightName, rightCount]) => rightCount - leftCount || leftName.localeCompare(rightName))[0]?.[0] ?? ''
+}
+
 /**
  * The label of every counterparty key the rows carry: the alphabetically first folded spelling,
  * so a label stays put as new rows arrive.

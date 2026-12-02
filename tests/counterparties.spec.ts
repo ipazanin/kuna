@@ -65,7 +65,7 @@ describe('topCounterparties', () => {
   const top = topCounterparties(rows, thirdQuarter, window)
 
   it('ranks debits by counterparty, leaving out neutral and financing but not unclassified rows', () => {
-    expect(top.map((payee) => [payee.label, payee.total.amount, payee.transactionCount])).toEqual([
+    expect(top.map((payee) => [payee.label, payee.total, payee.transactionCount])).toEqual([
       ['Alex Example', euros(1500), 1],
       ['ZUTA TISKARA', euros(300), 2],
       ['Model API', euros(117.36), 2],
@@ -137,15 +137,6 @@ describe('topCounterparties', () => {
       ['office-supplies', euros(90), 1],
       ['travel', euros(30), 1],
     ])
-  })
-
-  it('drills to the same debits it ranked', () => {
-    expect(top[0].total.drill.filters).toEqual({
-      period: thirdQuarter,
-      counterparties: ['iban:XX00FAKE0020'],
-      buckets: ['income', 'operating', 'taxes', 'owner-pay', 'unclassified'],
-      amount: { min: null, max: -1 },
-    })
   })
 
   it('splits each payee by category, largest first, each part drilling to its own debits', () => {

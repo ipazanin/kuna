@@ -14,7 +14,9 @@ const props = defineProps<{
   rows: readonly ListedRow[]
   title: string
   subtitle: string
-  /** The line under a row's counterparty. */
+  /** What a row leads with, its counterparty unless the page is the counterparty's own. */
+  rowTitle?: (row: ListedRow) => string
+  /** The line under a row's title. */
   caption: (row: ListedRow) => string
   /** The test id each row takes. */
   rowTestId: string
@@ -23,7 +25,12 @@ const props = defineProps<{
 const newestFirst = computed(() =>
   [...props.rows]
     .sort((one, other) => (one.date < other.date ? 1 : one.date > other.date ? -1 : 0))
-    .map((listed) => ({ listed, title: listed.counterparty || words.noCounterparty, caption: props.caption(listed), to: listed.kind === 'bank' ? transactionLink(listed) : null })),
+    .map((listed) => ({
+      listed,
+      title: props.rowTitle?.(listed) ?? (listed.counterparty || words.noCounterparty),
+      caption: props.caption(listed),
+      to: listed.kind === 'bank' ? transactionLink(listed) : null,
+    })),
 )
 const expanded = ref(false)
 const listed = computed(() => (expanded.value ? newestFirst.value : newestFirst.value.slice(0, FIRST_SHOWN)))

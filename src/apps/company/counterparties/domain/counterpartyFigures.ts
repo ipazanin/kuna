@@ -1,0 +1,103 @@
+import type { CivilDate } from '../../../../shared/calendar/civilDate'
+import { monthOf } from '../../../../shared/calendar/monthKey'
+import type { MonthKey } from '../../../../shared/calendar/monthKey'
+import { ZERO, addMoney, subtractMoney } from '../../../../shared/money/money'
+import type { Money } from '../../../../shared/money/money'
+import { counterpartyIdentity, mostUsedSpelling } from '../../workbook/domain/counterpartyIdentity'
+import type { Transaction } from '../../workbook/domain/workbook'
+
+/** What came in from a counterparty and went out to it in one month, both read positive. */
+export interface CounterpartyMonth {
+  readonly month: MonthKey
+  readonly moneyIn: Money
+  readonly moneyOut: Money
+}
+
+/** What a counterparty's rows came to under one category, signed as booked. */
+export interface CounterpartyCategory {
+  /** Empty for rows with no category. */
+  readonly category: string
+  readonly amount: Money
+  /** Bank rows, so the parts of a split row count as one. */
+  readonly rowCount: number
+}
+
+/** Everything the books hold with one counterparty, over every month. */
+export interface CounterpartyFigures {
+  /** The spelling its rows use most, as the bank wrote it. */
+  readonly name: string
+  /** Blank when its name decides who it is. */
+  readonly iban: string
+  /** What came in from it, read positive. */
+  readonly moneyIn: Money
+  /** What went out to it, read positive. */
+  readonly moneyOut: Money
+  /** Bank rows. */
+  readonly rowCount: number
+  readonly firstDay: CivilDate
+  readonly lastDay: CivilDate
+  /** Each month that moved money, newest first. */
+  readonly months: readonly CounterpartyMonth[]
+  /** Each category its rows are filed under, the largest amount either way first. */
+  readonly categories: readonly CounterpartyCategory[]
+}
+
+/** The rows, bank rows or their parts, whose other side is the counterparty with this identity key. */
+export function rowsWithCounterparty(rows: readonly Transaction[], key: string): Transaction[] {
+  return rows.filter((row) => counterpartyIdentity(row).key === key)
+}
+
+/**
+ * A counterparty's figures from the bank rows as booked, which give what came in and went out, and the rows as the cash screens
+ * count them, whose parts give the categories. Null when no bank row has that counterparty.
+ */
+export function counterpartyFigures(bankRows: readonly Transaction[], countedRows: readonly Transaction[], key: string): CounterpartyFigures | null {
+  const own = rowsWithCounterparty(bankRows, key)
+  const first = own[0]
+  if (first === undefined) return null
+  const spellings = new Map<string, number>()
+  const byMonth = new Map<MonthKey, { moneyIn: Money; moneyOut: Money }>()
+  let [moneyIn, moneyOut, firstDay, lastDay] = [ZERO, ZERO, first.date, first.date]
+  for (const row of own) {
+    const written = counterpartyIdentity(row).writtenName
+    spellings.set(written, (spellings.get(written) ?? 0) + 1)
+    const month = byMonth.get(monthOf(row.date)) ?? { moneyIn: ZERO, moneyOut: ZERO }
+    if (row.amount > 0) {
+      month.moneyIn = addMoney(month.moneyIn, row.amount)
+      moneyIn = addMoney(moneyIn, row.amount)
+    } else {
+      month.moneyOut = subtractMoney(month.moneyOut, row.amount)
+      moneyOut = subtractMoney(moneyOut, row.amount)
+    }
+    byMonth.set(monthOf(row.date), month)
+    if (row.date < firstDay) firstDay = row.date
+    if (row.date > lastDay) lastDay = row.date
+  }
+  return {
+    name: mostUsedSpelling(spellings),
+    iban: counterpartyIdentity(first).iban,
+    moneyIn,
+    moneyOut,
+    rowCount: own.length,
+    firstDay,
+    lastDay,
+    months: [...byMonth]
+      .filter(([, month]) => month.moneyIn !== ZERO || month.moneyOut !== ZERO)
+      .sort(([one], [other]) => (one < other ? 1 : -1))
+      .map(([month, figures]) => ({ month, ...figures })),
+    categories: categoriesOf(rowsWithCounterparty(countedRows, key)),
+  }
+}
+
+function categoriesOf(parts: readonly Transaction[]): CounterpartyCategory[] {
+  const byCategory = new Map<string, { amount: Money; readonly rows: Set<Transaction['id']> }>()
+  for (const part of parts) {
+    const held = byCategory.get(part.category) ?? { amount: ZERO, rows: new Set() }
+    held.amount = addMoney(held.amount, part.amount)
+    held.rows.add(part.id)
+    byCategory.set(part.category, held)
+  }
+  return [...byCategory]
+    .map(([category, held]) => ({ category, amount: held.amount, rowCount: held.rows.size }))
+    .sort((one, other) => Math.abs(other.amount) - Math.abs(one.amount) || one.category.localeCompare(other.category))
+}

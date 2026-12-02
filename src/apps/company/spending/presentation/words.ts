@@ -27,7 +27,7 @@ export const en = {
     last12Months: 'The last 12 months',
     rows: 'Rows',
     paid: 'Paid',
-    openRows: (name: string) => `${name}, open the rows`,
+    openPage: (name: string) => `Open ${name}`,
   },
   costs: {
     title: 'Cost by category',
@@ -70,7 +70,7 @@ export const hr: Translation<typeof en> = {
     last12Months: 'Zadnjih 12 mjeseci',
     rows: 'Stavke',
     paid: 'Plaćeno',
-    openRows: (name) => `${name}, otvori stavke`,
+    openPage: (name) => `Otvori „${name}”`,
   },
   costs: {
     title: 'Troškovi po kategorijama',

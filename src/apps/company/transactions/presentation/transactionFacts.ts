@@ -1,5 +1,6 @@
 import { words } from './words'
-import { REVIEW_LINK, counterpartyLink } from './transactionsLinks'
+import { REVIEW_LINK } from './transactionsLinks'
+import { counterpartyLink } from '../../counterparties/presentation/counterpartyLinks'
 import { categoryLink, labelLink } from '../../sorting/presentation/sortingLinks'
 import { accountLink } from '../../accounts/presentation/accountLinks'
 import { clientInvoicesLink } from '../../invoicing/presentation/invoicingLinks'
@@ -58,8 +59,8 @@ function paidInvoices(booked: Workbook, row: Transaction): readonly Fact[] {
 /**
  * What a bank row's page lists of it: its day, account and counterparty, what a row not split is filed as, the invoices and the
  * pack's records it pays, the balance after it, where it came from and what the bank said of it, with the bank's text last. The
- * account, the category and a label open their pages. The counterparty opens Transactions narrowed to it over every month,
- * until it has a page of its own. The bank's text is left out where it only repeats the counterparty.
+ * account, the counterparty, the category and a label open their pages. The bank's text is left out where it only repeats the
+ * counterparty.
  */
 export function transactionFacts(workbook: Workbook, booked: Workbook, row: Transaction, split: boolean, names: DisplayNames): readonly Fact[] {
   const account = workbook.accounts.find((candidate) => candidate.slug === row.account)
