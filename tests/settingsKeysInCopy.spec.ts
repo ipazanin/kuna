@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest'
 import { COMPANY_FACT_SETTINGS } from '../src/apps/company/packs/hr-doo/domain/companyFacts'
 import { en, hr } from '../src/apps/company/packs/hr-doo/domain/words'
 import { en as presentationEn, hr as presentationHr } from '../src/apps/company/packs/hr-doo/presentation/words'
+import { hrDooSettingLabels } from '../src/apps/company/packs/hr-doo/application/words'
+import { companySettingLabel } from '../src/apps/company/settings/application/words'
 import { SETTING_DEFINITIONS, companySettingCodec } from '../src/apps/company/settings/domain/settings'
 import type { PackSettings } from '../src/apps/company/settings/domain/settings'
 import { en as companyEn, hr as companyHr } from '../src/apps/company/settings/domain/words'
@@ -23,11 +25,7 @@ import type { SettingRow } from '../src/shared/storage/domain/settingRows'
 const root = join(import.meta.dirname, '..')
 
 /** Files that name a setting by its key because they read, write or map it, and show no copy. */
-const KEEPS_KEYS = new Set([
-  'src/apps/company/packs/hr-doo/domain/companyFacts.ts',
-  'src/apps/company/packs/hr-doo/assistant/operations/proposalLines.ts',
-  'src/apps/company/workbook/infrastructure/fake/fakeWorkbook.ts',
-])
+const KEEPS_KEYS = new Set(['src/apps/company/packs/hr-doo/domain/companyFacts.ts', 'src/apps/company/workbook/infrastructure/fake/fakeWorkbook.ts'])
 
 /** Each app's words that own its settings' labels, with the labels they hold in both languages. */
 const LABEL_OWNERS: readonly { readonly file: string; readonly labels: readonly unknown[] }[] = [
@@ -116,7 +114,10 @@ describe('settings keys in copy', () => {
   })
 
   it("names a setting in a change by its label in the app's language, never by its key", () => {
-    const company = companySettingCodec(() => COMPANY_FACT_SETTINGS as PackSettings<unknown>)
+    const company = companySettingCodec(
+      () => COMPANY_FACT_SETTINGS as PackSettings<unknown>,
+      (key) => companySettingLabel(key, hrDooSettingLabels('en')),
+    )
     const labels = [
       ...[...SETTING_DEFINITIONS, ...COMPANY_FACT_SETTINGS.definitions].map(({ key }) => labelOfKey(company, key)),
       ...[...SPENDING_SETTING_CHECKS.keys()].map((key) => labelOfKey(codecOfSpendingKind(SPENDING_SETTINGS), key)),

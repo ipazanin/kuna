@@ -14,6 +14,8 @@ import { en as bookEn, hr as bookHr } from '../../../workbook/domain/words'
 import { ITEM_RECORDS } from '../../../workbook/domain/coreKinds'
 import { keyOfRecordId } from '../../../../../shared/storage/domain/recordId'
 import type { AdvanceItemProblem } from '../domain/advanceRepayments'
+import { companyFactsErrors } from '../domain/companyFacts'
+import type { CompanyFactsDraft, CompanyFactsField } from '../domain/companyFacts'
 import type { HrDooKeptReason } from '../domain/hrDooKeptReason'
 import type { HrDooProblem, YearEndTieParts } from '../domain/hrDooProblem'
 import type { HrDooWriteRefusal } from '../domain/hrDooWriteRefusal'
@@ -602,4 +604,26 @@ export function hrDooRefusalInWords(refusal: HrDooWriteRefusal, saidIn: Language
 /** Why the pack keeps a row whole or an item as it is, as its part gives it, in the language given. */
 export function hrDooKeptInWords(why: HrDooKeptReason, saidIn: Language): string {
   return (saidIn === 'hr' ? hr : en).keptReason(why)
+}
+
+/** The pack's settings keys by the label the facts card shows them, in the language given. */
+export function hrDooSettingLabels(saidIn: Language): Readonly<Record<string, string>> {
+  const names = (saidIn === 'hr' ? domainHr : domainEn).settingNames
+  return {
+    hr_company_registered: names.registered,
+    hr_cit_return: names.citReturn,
+    hr_vat_principle: names.vatPrinciple,
+    hr_depreciation_doubled: names.doubled,
+    hr_owner_loan_interest: names.loanInterest,
+  }
+}
+
+/** What is wrong with the facts typed in the app, by field, in the language given. */
+export function companyFactsErrorsInWords(facts: CompanyFactsDraft, saidIn: Language): Partial<Record<CompanyFactsField, string>> {
+  const said = saidIn === 'hr' ? hr : en
+  const worded: Partial<Record<CompanyFactsField, string>> = {}
+  for (const [field, problem] of Object.entries(companyFactsErrors(facts)) as [CompanyFactsField, HrDooProblem][]) {
+    worded[field] = said.bookProblem(problem)
+  }
+  return worded
 }

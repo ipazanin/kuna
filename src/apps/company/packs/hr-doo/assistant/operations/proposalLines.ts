@@ -24,6 +24,8 @@ import type { ScenarioRow } from '../../domain/scenarios/scenariosReading'
 import type { Trip, TripCost, TripLeg } from '../../domain/trips/trip'
 import { words as forecastWords } from '../../presentation/forecast/words'
 import { words as packWords } from '../../presentation/words'
+import { hrDooSettingLabels } from '../../application/words'
+import { language } from '../../../../../../shared/text/language'
 import { words } from '../words'
 import { TRIP_KINDS, tripFieldsInLabel, tripLabel, tripShownValue } from './tripProposalLines'
 import { paymentsOfItems } from './paymentLines'
@@ -208,12 +210,6 @@ export function packDescriber(workbook: Workbook): PackDescriber {
     defaultsOf: defaultsOnAdd,
     inLabel: packFieldsInLabel,
     warns: (kind, field) => kind.name === EMPLOYEE_RECORDS.name && field === 'ibans',
-    settingNames: {
-      hr_company_registered: packWords.facts.registered,
-      hr_cit_return: packWords.facts.citReturn,
-      hr_vat_principle: packWords.facts.vatPrinciple,
-      hr_depreciation_doubled: packWords.facts.doubled,
-      hr_owner_loan_interest: packWords.facts.loanInterest,
-    },
+    settingNames: hrDooSettingLabels(language),
   }
 }

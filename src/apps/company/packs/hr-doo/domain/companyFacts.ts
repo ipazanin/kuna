@@ -5,7 +5,6 @@ import type { Percent } from '../../../../../shared/money/percent'
 import { booleanOf, flagText } from '../../../settings/domain/settings'
 import type { PackSettings } from '../../../settings/domain/settings'
 import type { HrDooProblem } from './hrDooProblem'
-import { words } from './words'
 
 const HIGHEST_LOAN_INTEREST = percentFromWhole(100)
 
@@ -50,7 +49,6 @@ export const COMPANY_FACT_SETTINGS: PackSettings<CompanyFacts, HrDooProblem> = {
   definitions: [
     {
       key: 'hr_company_registered',
-      label: words.settingNames.registered,
       note: 'The day the company was registered, as a date or as text such as 2025-05-12. It starts the first tax period.',
       type: 'date',
       valueOf: (facts) => facts.companyRegistered ?? '',
@@ -61,7 +59,6 @@ export const COMPANY_FACT_SETTINGS: PackSettings<CompanyFacts, HrDooProblem> = {
     },
     {
       key: 'hr_cit_return',
-      label: words.settingNames.citReturn,
       note: 'pd for the corporate tax return on the accrual profit, pd-nn for the return on cash received and paid.',
       type: 'text',
       valueOf: (facts) => facts.citReturn,
@@ -72,7 +69,6 @@ export const COMPANY_FACT_SETTINGS: PackSettings<CompanyFacts, HrDooProblem> = {
     },
     {
       key: 'hr_vat_principle',
-      label: words.settingNames.vatPrinciple,
       note: 'invoice when VAT falls due on the invoice date, cash when it falls due on payment.',
       type: 'text',
       valueOf: (facts) => facts.vatPrinciple,
@@ -83,7 +79,6 @@ export const COMPANY_FACT_SETTINGS: PackSettings<CompanyFacts, HrDooProblem> = {
     },
     {
       key: 'hr_depreciation_doubled',
-      label: words.settingNames.doubled,
       note: 'TRUE when the accountant doubles the depreciation rates by default. An asset row can still say otherwise.',
       type: 'flag',
       valueOf: (facts) => flagText(facts.depreciationDoubled),
@@ -94,7 +89,6 @@ export const COMPANY_FACT_SETTINGS: PackSettings<CompanyFacts, HrDooProblem> = {
     },
     {
       key: 'hr_owner_loan_interest',
-      label: words.settingNames.loanInterest,
       note: "The yearly interest rate the owner's loans from the company carry, with its percent sign, such as 2%. Blank means 0%. Below the income tax law's rate the difference is a benefit in kind.",
       type: 'number',
       valueOf: (facts) => `${writtenPercent(facts.ownerLoanInterest)}%`,
@@ -127,8 +121,8 @@ function withFacts(facts: CompanyFacts, changed: Partial<CompanyFacts>): Company
 export type CompanyFactsField = 'ownerLoanInterest'
 
 /** What is wrong with facts typed in the app, by field. The same rules as reading the keys, so facts saved from the app read back without a problem. */
-export function companyFactsErrors(facts: CompanyFactsDraft): Partial<Record<CompanyFactsField, string>> {
-  return facts.ownerLoanInterest === null ? { ownerLoanInterest: words.facts.rateRange } : {}
+export function companyFactsErrors(facts: CompanyFactsDraft): Partial<Record<CompanyFactsField, HrDooProblem>> {
+  return facts.ownerLoanInterest === null ? { ownerLoanInterest: { kind: 'fact-rate-range' } } : {}
 }
 
 /**

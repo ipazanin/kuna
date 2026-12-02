@@ -14,7 +14,7 @@ import {
   unreadSettingKeys,
 } from '../src/apps/company/settings/domain/settings'
 import type { PackSettings, SettingEntry } from '../src/apps/company/settings/domain/settings'
-import { settingsErrorsInWords } from '../src/apps/company/settings/application/words'
+import { companySettingLabel, settingsErrorsInWords } from '../src/apps/company/settings/application/words'
 import { en as companyEn } from '../src/apps/company/workbook/application/words'
 import type { CompanyBookProblem } from '../src/apps/company/workbook/domain/companyBookProblem'
 import type { RecordProblem } from '../src/shared/storage/domain/recordsRead'
@@ -27,12 +27,15 @@ import { recordIdOf } from '../src/shared/storage/domain/recordId'
 import { storedFieldOf } from '../src/shared/storage/domain/storedFields'
 import { COMPANY_FACT_SETTINGS, companyFactsErrors, typedLoanInterest } from '../src/apps/company/packs/hr-doo/domain/companyFacts'
 import { percentFromBasisPoints } from '../src/shared/money/percent'
-import { en as hrDooWords } from '../src/apps/company/packs/hr-doo/application/words'
+import { companyFactsErrorsInWords, en as hrDooWords, hrDooSettingLabels } from '../src/apps/company/packs/hr-doo/application/words'
 
 /** A cell of the value column, undefined for a blank one. */
 type Cell = string | number | boolean | undefined
 
-const SETTINGS = companySettingCodec(() => COMPANY_FACT_SETTINGS as PackSettings<unknown>)
+const SETTINGS = companySettingCodec(
+  () => COMPANY_FACT_SETTINGS as PackSettings<unknown>,
+  (key) => companySettingLabel(key, hrDooSettingLabels('en')),
+)
 
 /** The settings rows a tab of these cells holds, each value typed by its key as reading the workbook types it. */
 function rows(...entries: [string, Cell][]): SettingRow[] {
@@ -344,7 +347,7 @@ describe('company facts', () => {
     expect(rate('0.8%').values.ownerLoanInterest).toBe(80)
     expect(rate('100%').values.ownerLoanInterest).toBe(10_000)
     expect(rate('100.01%').problems[0]?.reason).toBe('use a rate from 0% to 100% with at most two decimals, such as 2%, so the default is used')
-    expect(companyFactsErrors({ ...COMPANY_FACT_SETTINGS.defaults, ownerLoanInterest: null }).ownerLoanInterest).toBe('use a rate from 0% to 100% with at most two decimals, such as 2%')
+    expect(companyFactsErrorsInWords({ ...COMPANY_FACT_SETTINGS.defaults, ownerLoanInterest: null }, 'en').ownerLoanInterest).toBe('use a rate from 0% to 100% with at most two decimals, such as 2%')
   })
 
   it('say what a cell above 1 reads as without float noise', () => {
@@ -489,7 +492,7 @@ describe('settingsErrors', () => {
   })
 
   it('names the company facts the editor must not save', () => {
-    const errors = companyFactsErrors({ ...COMPANY_FACT_SETTINGS.defaults, ownerLoanInterest: null })
+    const errors = companyFactsErrorsInWords({ ...COMPANY_FACT_SETTINGS.defaults, ownerLoanInterest: null }, 'en')
 
     expect(errors).toEqual({ ownerLoanInterest: 'use a rate from 0% to 100% with at most two decimals, such as 2%' })
   })

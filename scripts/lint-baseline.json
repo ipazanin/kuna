@@ -122,7 +122,6 @@
     "src/apps/company/packs/hr-doo/domain/cit/matchCitPayments.ts",
     "src/apps/company/packs/hr-doo/domain/cit/priorReturn.ts",
     "src/apps/company/packs/hr-doo/domain/cit/taxBase.ts",
-    "src/apps/company/packs/hr-doo/domain/companyFacts.ts",
     "src/apps/company/packs/hr-doo/domain/dividend/dividendCapacity.ts",
     "src/apps/company/packs/hr-doo/domain/dividend/dividendRoute.ts",
     "src/apps/company/packs/hr-doo/domain/dividend/owedByOwner.ts",

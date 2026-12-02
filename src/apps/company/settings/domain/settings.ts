@@ -233,8 +233,6 @@ function appliedUnless<Values>(problem: SettingProblem | null, values: () => Val
  */
 export interface SettingDefinition<Values, Problem = SettingProblem> {
   readonly key: string
-  /** What its screen calls it, in the language of the app, which names it in a change and in any sentence. */
-  readonly label: string
   /** What the key means, as the template's note on it says. */
   readonly note: string
   readonly type: SettingType
@@ -262,7 +260,6 @@ export function bucketLabelKey(bucket: DefinedBucket): BucketLabelKey {
 
 const BUCKET_LABEL_DEFINITIONS: readonly SettingDefinition<Settings>[] = BUCKETS.map((bucket) => ({
   key: bucketLabelKey(bucket),
-  label: words.settingLabels.bucketLabel(bucket),
   note: `What the ${bucket} bucket is called on screen. The bucket itself keeps its name in the categories tab.`,
   type: 'text',
   valueOf: (settings) => (settings.bucketLabels[bucket] === DEFAULT_BUCKET_LABELS[bucket] ? STORED_BUCKET_LABELS[bucket] : settings.bucketLabels[bucket]),
@@ -280,10 +277,20 @@ export type BillingAmountField = 'monthlyAmount' | 'subscriptionAmount' | 'bonus
 
 export type BillingItemField = 'monthlyItem' | 'subscriptionItem' | 'bonusItem'
 
-function billingAmountDefinition(key: string, field: BillingAmountField, note: string): SettingDefinition<Settings> {
+/** The settings key of each billing term. */
+export const BILLING_SETTING_KEYS: Readonly<Record<keyof BillingTerms, string>> = {
+  monthlyAmount: 'billing_monthly_amount',
+  monthlyItem: 'billing_monthly_item',
+  subscriptionAmount: 'billing_subscription_amount',
+  subscriptionItem: 'billing_subscription_item',
+  bonusAmount: 'billing_bonus_amount',
+  bonusItem: 'billing_bonus_item',
+  client: 'billing_client',
+}
+
+function billingAmountDefinition(field: BillingAmountField, note: string): SettingDefinition<Settings> {
   return {
-    key,
-    label: words.settingLabels.billing[field],
+    key: BILLING_SETTING_KEYS[field],
     note,
     type: 'number',
     valueOf: (settings) => {
@@ -297,13 +304,9 @@ function billingAmountDefinition(key: string, field: BillingAmountField, note: s
   }
 }
 
-/** The amount whose rows an item names. */
-const AMOUNT_OF_ITEM: Readonly<Record<BillingItemField, BillingAmountField>> = { monthlyItem: 'monthlyAmount', subscriptionItem: 'subscriptionAmount', bonusItem: 'bonusAmount' }
-
-function billingItemDefinition(key: string, field: BillingItemField, note: string): SettingDefinition<Settings> {
+function billingItemDefinition(field: BillingItemField, note: string): SettingDefinition<Settings> {
   return {
-    key,
-    label: words.settingLabels.billingItem(words.settingLabels.billing[AMOUNT_OF_ITEM[field]]),
+    key: BILLING_SETTING_KEYS[field],
     note,
     type: 'text',
     valueOf: (settings) => settings.billing[field],
@@ -316,23 +319,14 @@ function billingItemDefinition(key: string, field: BillingItemField, note: strin
 
 /** The billing plan's terms, for any freelancer or small business. */
 const BILLING_DEFINITIONS: readonly SettingDefinition<Settings>[] = [
-  billingAmountDefinition(
-    'billing_monthly_amount',
-    'monthlyAmount',
-    'The fee invoiced for each worked month, such as 7200. "Fill the rest of the year" adds a row of it for every month to December. Optional.',
-  ),
-  billingItemDefinition('billing_monthly_item', 'monthlyItem', 'The item text of the monthly fee rows on the outgoing-plan tab, written as the tab writes it. Needed with billing_monthly_amount.'),
-  billingAmountDefinition(
-    'billing_subscription_amount',
-    'subscriptionAmount',
-    'Subscriptions re-billed every month, such as 60. "Fill the rest of the year" adds a row of it for every month to December. Optional.',
-  ),
-  billingItemDefinition('billing_subscription_item', 'subscriptionItem', 'The item text of the subscription rows on the outgoing-plan tab. Needed with billing_subscription_amount.'),
-  billingAmountDefinition('billing_bonus_amount', 'bonusAmount', 'The bonus agreed for a whole year, such as 4800. It is shown for reference and never filled in. Optional.'),
-  billingItemDefinition('billing_bonus_item', 'bonusItem', 'The item text of the bonus rows on the outgoing-plan tab. Needed with billing_bonus_amount.'),
+  billingAmountDefinition('monthlyAmount', 'The fee invoiced for each worked month, such as 7200. "Fill the rest of the year" adds a row of it for every month to December. Optional.'),
+  billingItemDefinition('monthlyItem', 'The item text of the monthly fee rows on the outgoing-plan tab, written as the tab writes it. Needed with billing_monthly_amount.'),
+  billingAmountDefinition('subscriptionAmount', 'Subscriptions re-billed every month, such as 60. "Fill the rest of the year" adds a row of it for every month to December. Optional.'),
+  billingItemDefinition('subscriptionItem', 'The item text of the subscription rows on the outgoing-plan tab. Needed with billing_subscription_amount.'),
+  billingAmountDefinition('bonusAmount', 'The bonus agreed for a whole year, such as 4800. It is shown for reference and never filled in. Optional.'),
+  billingItemDefinition('bonusItem', 'The item text of the bonus rows on the outgoing-plan tab. Needed with billing_bonus_amount.'),
   {
-    key: 'billing_client',
-    label: words.settingLabels.billing.client,
+    key: BILLING_SETTING_KEYS.client,
     note: 'The client the filled rows are for, by the client name in the clients tab, such as northwind. Optional.',
     type: 'text',
     valueOf: (settings) => settings.billing.client,
@@ -380,10 +374,34 @@ function invoicingProblem(field: InvoicingField, value: string): SettingProblem 
   }
 }
 
-function invoicingDefinition(key: string, field: InvoicingField, note: string): SettingDefinition<Settings> {
+/** The settings key of each invoicing term. */
+export const INVOICING_SETTING_KEYS: Readonly<Record<InvoicingField, string>> = {
+  name: 'invoice_company_name',
+  address: 'invoice_address',
+  country: 'invoice_country',
+  oib: 'invoice_oib',
+  phone: 'invoice_phone',
+  mail: 'invoice_mail',
+  iban: 'invoice_iban',
+  swift: 'invoice_swift',
+  bank: 'invoice_bank',
+  courtRegister: 'invoice_court_register',
+  shareCapital: 'invoice_share_capital',
+  place: 'invoice_place',
+  issueTime: 'invoice_issue_time',
+  signatory: 'invoice_signatory',
+  signatoryTitle: 'invoice_signatory_title',
+  numberPattern: 'invoice_number_pattern',
+  folderId: 'invoice_folder_id',
+  filePath: 'invoice_file_path',
+  mailSubject: 'invoice_mail_subject',
+  mailBody: 'invoice_mail_body',
+  reverseChargeNote: 'invoice_reverse_charge_note',
+}
+
+function invoicingDefinition(field: InvoicingField, note: string): SettingDefinition<Settings> {
   return {
-    key,
-    label: words.settingLabels.invoicing[field],
+    key: INVOICING_SETTING_KEYS[field],
     note,
     type: 'text',
     valueOf: (settings) => invoicingText(field, settings.invoicing[field]),
@@ -396,39 +414,30 @@ function invoicingDefinition(key: string, field: InvoicingField, note: string): 
 
 /** What an invoice the app makes prints about your company, and how it is numbered, filed and mailed. */
 const INVOICING_DEFINITIONS: readonly SettingDefinition<Settings>[] = [
-  invoicingDefinition('invoice_company_name', 'name', 'Your company’s name as the invoice prints it, such as Example Studio d.o.o. Needed to make an invoice.'),
-  invoicingDefinition('invoice_address', 'address', 'Your street and town, such as Example Street 1, Zagreb. Needed to make an invoice.'),
-  invoicingDefinition('invoice_country', 'country', 'Your country, printed under the address. Optional.'),
-  invoicingDefinition('invoice_oib', 'oib', 'Your company’s OIB, eleven digits, or your VAT ID, whose HR is dropped. The invoice prints HR and the OIB as your VAT ID. Needed to make an invoice.'),
-  invoicingDefinition('invoice_phone', 'phone', 'The phone number the invoice prints. Optional.'),
-  invoicingDefinition('invoice_mail', 'mail', 'The mail address the invoice prints. Optional.'),
-  invoicingDefinition('invoice_iban', 'iban', 'The IBAN the client pays into. Needed to make an invoice.'),
-  invoicingDefinition('invoice_swift', 'swift', 'Your bank’s SWIFT or BIC code. Optional.'),
-  invoicingDefinition('invoice_bank', 'bank', 'The bank the IBAN is with, for the footer. Optional.'),
-  invoicingDefinition('invoice_court_register', 'courtRegister', 'Your court register number, for the footer. Optional.'),
-  invoicingDefinition('invoice_share_capital', 'shareCapital', 'Your share capital as the footer prints it, such as EUR 2,500.00 (fully paid-up). Optional.'),
-  invoicingDefinition('invoice_place', 'place', 'The town the invoice is issued in, printed before its date. Needed to make an invoice.'),
-  invoicingDefinition('invoice_issue_time', 'issueTime', 'The issuing time the invoice prints, such as 17:00h. Blank leaves the line out.'),
-  invoicingDefinition('invoice_signatory', 'signatory', 'Who prepares and signs the invoice, by name. Needed to make an invoice.'),
-  invoicingDefinition('invoice_signatory_title', 'signatoryTitle', 'The signatory’s role, such as director. Optional.'),
+  invoicingDefinition('name', 'Your company’s name as the invoice prints it, such as Example Studio d.o.o. Needed to make an invoice.'),
+  invoicingDefinition('address', 'Your street and town, such as Example Street 1, Zagreb. Needed to make an invoice.'),
+  invoicingDefinition('country', 'Your country, printed under the address. Optional.'),
+  invoicingDefinition('oib', 'Your company’s OIB, eleven digits, or your VAT ID, whose HR is dropped. The invoice prints HR and the OIB as your VAT ID. Needed to make an invoice.'),
+  invoicingDefinition('phone', 'The phone number the invoice prints. Optional.'),
+  invoicingDefinition('mail', 'The mail address the invoice prints. Optional.'),
+  invoicingDefinition('iban', 'The IBAN the client pays into. Needed to make an invoice.'),
+  invoicingDefinition('swift', 'Your bank’s SWIFT or BIC code. Optional.'),
+  invoicingDefinition('bank', 'The bank the IBAN is with, for the footer. Optional.'),
+  invoicingDefinition('courtRegister', 'Your court register number, for the footer. Optional.'),
+  invoicingDefinition('shareCapital', 'Your share capital as the footer prints it, such as EUR 2,500.00 (fully paid-up). Optional.'),
+  invoicingDefinition('place', 'The town the invoice is issued in, printed before its date. Needed to make an invoice.'),
+  invoicingDefinition('issueTime', 'The issuing time the invoice prints, such as 17:00h. Blank leaves the line out.'),
+  invoicingDefinition('signatory', 'Who prepares and signs the invoice, by name. Needed to make an invoice.'),
+  invoicingDefinition('signatoryTitle', 'The signatory’s role, such as director. Optional.'),
   invoicingDefinition(
-    'invoice_number_pattern',
     'numberPattern',
     `How invoice numbers are written: {n} is the sequence, which restarts each year, {yy} and {yyyy} the year. Blank means ${DEFAULT_INVOICE_PATTERNS.numberPattern}.`,
   ),
-  invoicingDefinition('invoice_folder_id', 'folderId', 'The Google Drive folder invoices are filed under, as the app’s folder picker sets it. Optional.'),
-  invoicingDefinition(
-    'invoice_file_path',
-    'filePath',
-    `Where under that folder each invoice is filed, with {yyyy}, {yy}, {mm}, {client} and {number}. Blank means ${DEFAULT_INVOICE_PATTERNS.filePath}.`,
-  ),
-  invoicingDefinition(
-    'invoice_mail_subject',
-    'mailSubject',
-    `The subject of the invoice mail, with {month}, {number}, {client}, {company} and {signatory}. Blank means ${DEFAULT_INVOICE_PATTERNS.mailSubject}.`,
-  ),
-  invoicingDefinition('invoice_mail_body', 'mailBody', 'The text of the invoice mail, with the same words in braces as the subject. Blank means a short note signed by the signatory.'),
-  invoicingDefinition('invoice_reverse_charge_note', 'reverseChargeNote', 'The note a reverse-charge invoice prints under its totals. Blank means the Croatian VAT law’s Article 17 note.'),
+  invoicingDefinition('folderId', 'The Google Drive folder invoices are filed under, as the app’s folder picker sets it. Optional.'),
+  invoicingDefinition('filePath', `Where under that folder each invoice is filed, with {yyyy}, {yy}, {mm}, {client} and {number}. Blank means ${DEFAULT_INVOICE_PATTERNS.filePath}.`),
+  invoicingDefinition('mailSubject', `The subject of the invoice mail, with {month}, {number}, {client}, {company} and {signatory}. Blank means ${DEFAULT_INVOICE_PATTERNS.mailSubject}.`),
+  invoicingDefinition('mailBody', 'The text of the invoice mail, with the same words in braces as the subject. Blank means a short note signed by the signatory.'),
+  invoicingDefinition('reverseChargeNote', 'The note a reverse-charge invoice prints under its totals. Blank means the Croatian VAT law’s Article 17 note.'),
 ]
 
 /** Keys core no longer reads that older books may still hold. They read silently, and a save leaves their rows alone. */
@@ -466,7 +475,6 @@ function searchProblem(fault: MailSearchFault | null): SettingProblem | null {
 export const SETTING_DEFINITIONS: readonly SettingDefinition<Settings>[] = [
   {
     key: 'template_version',
-    label: words.settingLabels.templateVersion,
     note: 'The workbook format. Leave it as the app wrote it.',
     type: 'number',
     valueOf: (settings) => String(settings.templateVersion),
@@ -483,7 +491,6 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition<Settings>[] = [
   },
   {
     key: CLIENT_PAYMENTS_PLACED_KEY,
-    label: words.settingLabels.clientPaymentsPlaced,
     note: 'TRUE once Kuna stores which invoice each client payment pays. Leave it as Kuna wrote it.',
     type: 'flag',
     valueOf: (settings) => flagText(settings.clientPaymentsPlaced),
@@ -494,7 +501,6 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition<Settings>[] = [
   },
   {
     key: 'company_name',
-    label: words.settingLabels.companyName,
     note: 'Shown in the app and used in the name of an exported file. Leave it blank to use the file name.',
     type: 'text',
     valueOf: (settings) => settings.companyName,
@@ -502,7 +508,6 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition<Settings>[] = [
   },
   {
     key: 'currency',
-    label: words.settingLabels.currency,
     note: 'The three-letter ISO code of the money in the ledger, such as EUR, USD or GBP.',
     type: 'text',
     valueOf: (settings) => settings.currency,
@@ -513,7 +518,6 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition<Settings>[] = [
   },
   {
     key: 'number_locale',
-    label: words.settingLabels.numberLocale,
     note: 'How amounts are written: en-GB gives 1,234.56 and de-DE gives 1.234,56. Blank follows the language of the app, and dates always do.',
     type: 'text',
     valueOf: (settings) => settings.numberLocale,
@@ -525,7 +529,6 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition<Settings>[] = [
   ...BUCKET_LABEL_DEFINITIONS,
   {
     key: 'owner_pay_module',
-    label: words.settingLabels.ownerPay,
     note: 'TRUE shows owner pay and owner earns, and the installed pack with them. FALSE, the default, hides them, and the owner-pay rows then count as operating cost.',
     type: 'flag',
     valueOf: (settings) => flagText(settings.ownerPayModule),
@@ -536,7 +539,6 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition<Settings>[] = [
   },
   {
     key: 'review_label',
-    label: words.settingLabels.reviewLabel,
     note: 'What flagged_by says on a row a person confirmed, such as human or your first name. rule and ai are taken.',
     type: 'text',
     valueOf: (settings) => settings.reviewLabel,
@@ -547,7 +549,6 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition<Settings>[] = [
   },
   {
     key: 'card_settlement_ibans',
-    label: words.settingLabels.cardIbans,
     note: 'The bank accounts a card purchase settles against, comma separated. A row with one of them as counterparty reads as a card purchase. Optional.',
     type: 'text',
     valueOf: (settings) => settings.cardSettlementIbans.join(', '),
@@ -560,7 +561,6 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition<Settings>[] = [
   ...INVOICING_DEFINITIONS,
   {
     key: TRIP_FOLDER_KEY,
-    label: words.settingLabels.tripFolderId,
     note: 'The Google Drive folder travel orders are filed under, in a folder for each year, as the app’s folder picker sets it. Optional.',
     type: 'text',
     valueOf: (settings) => settings.tripFolderId,
@@ -568,7 +568,6 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition<Settings>[] = [
   },
   {
     key: STATEMENTS_MAIL_KEY,
-    label: words.settingLabels.statementsMail,
     note: 'TRUE, or blank, reads the bank’s statement mail on each sync while a sender and a subject are set. FALSE stops it, and Kuna then asks Google for no Gmail access for it.',
     type: 'flag',
     valueOf: (settings) => flagText(settings.statementsMail),
@@ -579,7 +578,6 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition<Settings>[] = [
   },
   {
     key: STATEMENTS_MAIL_READ_TO_KEY,
-    label: words.settingLabels.statementsMailReadTo,
     note: 'The day of the newest statement mail a sync filed or held, as a date cell. The next search starts a week before it. Leave it as Kuna wrote it.',
     type: 'text',
     valueOf: (settings) => settings.statementsMailReadTo ?? '',
@@ -591,7 +589,6 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition<Settings>[] = [
   },
   {
     key: 'statements_mail_from',
-    label: words.settingLabels.statementsMailFrom,
     note: 'The addresses the bank mails its statements from, comma separated. Each sync then looks in Gmail for them. Blank leaves the bank’s mail unread.',
     type: 'text',
     valueOf: (settings) => settings.statementsMailFrom.join(', '),
@@ -602,7 +599,6 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition<Settings>[] = [
   },
   {
     key: 'statements_mail_subject',
-    label: words.settingLabels.statementsMailSubject,
     note: 'The words before the statement number in the subject of the bank’s statement mail, such as Izvadak. Needed with statements_mail_from.',
     type: 'text',
     valueOf: (settings) => settings.statementsMailSubject,
@@ -613,7 +609,6 @@ export const SETTING_DEFINITIONS: readonly SettingDefinition<Settings>[] = [
   },
   {
     key: PERSON_PAYEES_KEY,
-    label: words.settingLabels.personPayees,
     note: 'The counterparties that are people, one per line, whose names the assistant sends as aliases. A row in To review flags one. Optional.',
     type: 'text',
     valueOf: (settings) => personPayeesText(settings.personPayees),
@@ -632,11 +627,6 @@ export function settingTypeOf(key: string, pack: PackSettings<unknown> | null): 
   return (DEFINITION_BY_KEY.get(key) ?? pack?.definitions.find((definition) => definition.key === key))?.type ?? 'text'
 }
 
-/** What a key's screen calls it, core's or the pack's, and any other key, such as a retired one, as it is stored. */
-export function settingLabel(key: string, pack: PackSettings<unknown> | null): string {
-  return (DEFINITION_BY_KEY.get(key) ?? pack?.definitions.find((definition) => definition.key === key))?.label ?? key
-}
-
 /** A stored value as text of its key's type: a date cell as its day and a checkbox as TRUE or FALSE. */
 function settingValueOf(field: StoredField | undefined, type: SettingType): string {
   if (field === undefined) return ''
@@ -646,12 +636,12 @@ function settingValueOf(field: StoredField | undefined, type: SettingType): stri
 }
 
 /**
- * How settings are stored, each value typed by its key, core's or those of the pack `packSettings`
- * gives: a flag the app wrote as TRUE or FALSE is stored as a flag, and anything else as text.
+ * How settings are stored, each named by the label `labelOf` gives its key and each value typed by its key, core's or those of the pack
+ * `packSettings` gives: a flag the app wrote as TRUE or FALSE is stored as a flag, and anything else as text.
  */
-export function companySettingCodec(packSettings: () => PackSettings<unknown> | null): RecordCodec<SettingRow, CompanyBookProblem> {
+export function companySettingCodec(packSettings: () => PackSettings<unknown> | null, labelOf: (key: string) => string): RecordCodec<SettingRow, CompanyBookProblem> {
   const typeOf = (key: string): SettingType => settingTypeOf(key.trim().toLowerCase(), packSettings())
-  return settingCodec(SETTING_RECORDS, (key) => settingLabel(key, packSettings()), {
+  return settingCodec(SETTING_RECORDS, labelOf, {
     read: (field, key) => settingValueOf(field, typeOf(key)),
     write: (value, key) => (typeOf(key) === 'flag' && (value === 'TRUE' || value === 'FALSE') ? value === 'TRUE' : value),
   })

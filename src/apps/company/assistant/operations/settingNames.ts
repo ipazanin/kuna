@@ -1,33 +1,9 @@
 import { words as invoicingWords } from '../../invoicing/presentation/words'
 import { words as mailWords } from '../../mail/presentation/words'
-import { DEFAULT_BUCKET_LABELS, bucketLabelKey } from '../../settings/domain/settings'
+import { DEFAULT_BUCKET_LABELS, INVOICING_SETTING_KEYS, bucketLabelKey } from '../../settings/domain/settings'
 import type { InvoicingField } from '../../settings/domain/settings'
 import { words as settingsWords } from '../../settings/presentation/words'
 import { BUCKETS } from '../../workbook/domain/bucket'
-
-const INVOICING_FIELDS: Readonly<Record<string, InvoicingField>> = {
-  invoice_company_name: 'name',
-  invoice_address: 'address',
-  invoice_country: 'country',
-  invoice_oib: 'oib',
-  invoice_phone: 'phone',
-  invoice_mail: 'mail',
-  invoice_iban: 'iban',
-  invoice_swift: 'swift',
-  invoice_bank: 'bank',
-  invoice_court_register: 'courtRegister',
-  invoice_share_capital: 'shareCapital',
-  invoice_place: 'place',
-  invoice_issue_time: 'issueTime',
-  invoice_signatory: 'signatory',
-  invoice_signatory_title: 'signatoryTitle',
-  invoice_number_pattern: 'numberPattern',
-  invoice_folder_id: 'folderId',
-  invoice_file_path: 'filePath',
-  invoice_mail_subject: 'mailSubject',
-  invoice_mail_body: 'mailBody',
-  invoice_reverse_charge_note: 'reverseChargeNote',
-}
 
 /** Each core setting by the name its form shows, so a card names a setting as the screen does. */
 function coreSettingNames(): Readonly<Record<string, string>> {
@@ -50,7 +26,7 @@ function coreSettingNames(): Readonly<Record<string, string>> {
     billing_bonus_amount: terms.bonus,
     billing_bonus_item: terms.item(terms.bonus),
     billing_client: terms.client,
-    ...Object.fromEntries(Object.entries(INVOICING_FIELDS).map(([key, field]) => [key, terms.fields[field].label])),
+    ...Object.fromEntries(Object.entries(INVOICING_SETTING_KEYS).map(([field, key]) => [key, terms.fields[field as InvoicingField].label])),
     ...Object.fromEntries(BUCKETS.map((bucket) => [bucketLabelKey(bucket), `${general.bucketLabels}, ${DEFAULT_BUCKET_LABELS[bucket]}`])),
   }
 }

@@ -2,8 +2,10 @@ import { defineAsyncComponent } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 
 import type { PackContribution } from '../packContribution'
-import { COMPANY_FACT_SETTINGS, companyFactsErrors } from './domain/companyFacts'
-import { hrDooKeptInWords, hrDooProblemInWords, hrDooRefusalInWords } from './application/words'
+import { language } from '../../../../shared/text/language'
+import { COMPANY_FACT_SETTINGS } from './domain/companyFacts'
+import type { CompanyFactsDraft } from './domain/companyFacts'
+import { companyFactsErrorsInWords, hrDooKeptInWords, hrDooProblemInWords, hrDooRefusalInWords, hrDooSettingLabels } from './application/words'
 import type { HrDooKeptReason } from './domain/hrDooKeptReason'
 import type { HrDooProblem } from './domain/hrDooProblem'
 import type { HrDooWriteRefusal } from './domain/hrDooWriteRefusal'
@@ -188,8 +190,9 @@ export const hrDooPack: PackContribution = {
   companyFacts: {
     card: defineAsyncComponent(() => import('./presentation/CompanyFactsCard.vue')),
     factsOf: (workbook) => (workbook === null ? COMPANY_FACT_SETTINGS.defaults : hrDooWorkbook(workbook).companyFacts),
-    errors: companyFactsErrors,
+    errors: (facts: CompanyFactsDraft) => companyFactsErrorsInWords(facts, language),
   },
+  settingLabels: hrDooSettingLabels(language),
   costGroupLinks: (group) => COST_GROUP_LINKS[group] ?? null,
   rowRecords: (workbook, row) =>
     tripLinksOfRow(

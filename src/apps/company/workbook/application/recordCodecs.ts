@@ -1,5 +1,6 @@
 import { installedPack } from '../../packs/packContribution'
 import { RULE_CODEC } from '../../rules/domain/readRules'
+import { companySettingLabel } from '../../settings/application/words'
 import { companySettingCodec } from '../../settings/domain/settings'
 import { ACCOUNT_CODEC } from '../domain/accountsReading'
 import { BILLING_CODEC } from '../domain/billingPlanReading'
@@ -21,7 +22,10 @@ const CORE_CODECS = [
   LEDGER_CODEC,
   CATEGORY_CODEC,
   ACCOUNT_CODEC,
-  companySettingCodec(() => installedPack().workbook?.settings ?? null),
+  companySettingCodec(
+    () => installedPack().workbook?.settings ?? null,
+    (key) => companySettingLabel(key, installedPack().settingLabels),
+  ),
   RULE_CODEC,
   INVOICE_CODEC,
   CLIENT_CODEC,

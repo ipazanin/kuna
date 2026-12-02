@@ -192,6 +192,8 @@ export interface PackContribution {
   /** Cards on Settings, General, under the settings form. */
   readonly settingsCards: readonly Component[]
   readonly companyFacts: PackCompanyFacts<unknown> | null
+  /** The pack's settings keys by the label its screen shows them, in the language of the app, which names a setting in a change and in a problem. */
+  readonly settingLabels: Readonly<Record<string, string>>
   /** Where the spending breakdown links a cost group the pack breaks down further. */
   costGroupLinks(group: string): { readonly label: string; readonly to: RouteLocationRaw } | null
   /** The pack's records a bank row as booked pays, such as the travel order whose advance it paid, each named with its page. */
@@ -258,6 +260,7 @@ const NO_PACK: PackContribution = {
   settingsTabs: [],
   settingsCards: [],
   companyFacts: null,
+  settingLabels: {},
   costGroupLinks: () => null,
   rowRecords: () => [],
   categoryClassHelp: () => null,
