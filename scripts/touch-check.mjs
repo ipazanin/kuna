@@ -1372,7 +1372,7 @@ async function checkWidth(session, width) {
     await settleCharts(page)
     await page.waitForSelector('[data-testid="loan-list"]')
     await screenshotWholePage(page, shots.path(`${width}-owner.png`))
-    await page.tap('[data-testid="loan-list"] [data-testid="loan-row"]:has(.loan-trail) .loan-remaining')
+    await page.tap('[data-testid="loan-list"] [data-testid="loan-row"]:has([data-testid="loan-trail"]) [data-testid="loan-remaining"]')
     await page.waitForSelector('[data-testid="loan-page"] [data-testid="loan-repayments"]', { visible: true, timeout: 10_000 }).catch(() => {
       throw new Error("a tap on a loan's row did not open its page")
     })

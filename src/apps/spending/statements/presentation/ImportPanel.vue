@@ -40,6 +40,7 @@ import { language } from '../../../../shared/text/language'
 import { plural } from '../../../../shared/text/translation'
 import AppCard from '../../../../shared/ui/AppCard.vue'
 import FileDrop from '../../../../shared/ui/FileDrop.vue'
+import RemovableChip from '../../../../shared/ui/RemovableChip.vue'
 import { fileEndingsOf } from '../../../../shared/recipes/infrastructure/recipeFile'
 
 /** A dropped file's dry run, worked out again as the file changes, so an Undo brings it back. Nothing is written until the button. */
@@ -51,6 +52,9 @@ const held = useHeldImport()
 const { picked, loading, unreadable, loaded, twinAnswers, giving } = held
 onUnmounted(held.leave)
 watch(() => JSON.stringify(store.state.choice), held.holdFor, { immediate: true })
+
+/** The name of the file Import holds, read or refused, which the person can remove. An unreadable file has no read name, so it is the picked one's. */
+const heldName = computed(() => loaded.value?.name ?? (unreadable.value === null ? null : (picked.value?.name ?? null)))
 
 const reading = computed(() => {
   const book = store.state.workbook
@@ -184,6 +188,15 @@ async function confirm(): Promise<void> {
     <AppCard :title="words.import.title" :subtitle="words.import.subtitle">
       <div class="flex flex-col gap-3 px-4 pt-3 pb-4 sm:px-5" data-testid="spending-import-file">
         <FileDrop :model-value="picked" :accept="fileEndingsOf('table')" :label="words.import.drop" :description="words.import.orChoose" @update:model-value="held.take" />
+        <RemovableChip
+          v-if="heldName !== null"
+          :label="heldName"
+          :remove-label="words.import.removeFile(heldName)"
+          icon="i-lucide-file-spreadsheet"
+          class="self-start"
+          data-testid="spending-import-held"
+          @remove="held.clear()"
+        />
         <p v-if="loading" class="flex items-center gap-2 type-aside">
           <UIcon name="i-lucide-loader-circle" class="size-4 animate-spin" aria-hidden="true" />
           {{ words.import.reading }}
@@ -197,16 +210,6 @@ async function confirm(): Promise<void> {
           :cells="loaded.cells"
           :refusal="reading.refused"
           :said="refusal"
-        />
-        <UButton
-          v-if="loaded !== null || unreadable !== null"
-          class="self-start"
-          :label="words.import.clear"
-          icon="i-lucide-x"
-          color="neutral"
-          variant="ghost"
-          data-testid="spending-import-clear"
-          @click="held.clear()"
         />
       </div>
     </AppCard>

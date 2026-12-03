@@ -15,6 +15,7 @@ import { plural } from '../../../../shared/text/translation'
 import { useRecordWrites } from '../../../../shared/storage/presentation/useRecordWrites'
 import EmptyState from '../../../../shared/ui/EmptyState.vue'
 import FileDrop from '../../../../shared/ui/FileDrop.vue'
+import RemovableChip from '../../../../shared/ui/RemovableChip.vue'
 import { importTitle, statementReadings, writeImport } from '../application/importStatements'
 import { companyBooksOf } from '../../workbook/domain/readWorkbook'
 import { fittingRecipes, tableRecipesOf } from '../domain/tableRecipes'
@@ -34,6 +35,9 @@ const held = useHeldCompanyImport()
 const { picked, loaded, loading, loadFailure, recipeChoice, imported } = held
 onUnmounted(held.leave)
 watch(() => JSON.stringify(store.state.choice), held.holdFor, { immediate: true })
+
+/** The name of the file Import holds, read or refused, which the person can remove. An unreadable file has no read name, so it is the picked one's. */
+const heldName = computed(() => loaded.value?.fileName ?? (loadFailure.value === null ? null : (picked.value?.name ?? null)))
 
 /** The fake build offers two sample files. The check is written inline, so a production build drops the samples. */
 const offersSamples = import.meta.env.VITE_FAKE_WORKBOOK === 'true'
@@ -116,6 +120,15 @@ const summary = computed(() => {
       <AppCard :title="words.panel.file" :subtitle="words.panel.fileSubtitle">
         <div class="flex flex-col gap-3 px-4 pt-3 pb-4 sm:px-5" data-testid="import-file">
           <FileDrop :model-value="picked" accept=".xml,.xlsx,.xls,.ods,.csv,.txt" :label="words.panel.drop" :description="words.panel.orChoose" @update:model-value="held.take($event, recipes)" />
+          <RemovableChip
+            v-if="heldName !== null"
+            :label="heldName"
+            :remove-label="words.panel.removeFile(heldName)"
+            :icon="loaded?.kind === 'camt' ? 'i-lucide-file-code' : 'i-lucide-file-spreadsheet'"
+            class="self-start"
+            data-testid="import-held"
+            @remove="held.clear()"
+          />
           <div v-if="offersSamples" class="flex flex-wrap items-center gap-2 type-aside">
             <span>{{ words.panel.samples }}</span>
             <UButton :label="words.panel.sampleCamt" icon="i-lucide-file-code" color="neutral" variant="link" size="sm" data-testid="sample-camt" @click="loadSample('camt')" />
@@ -126,10 +139,6 @@ const summary = computed(() => {
             {{ words.panel.reading }}
           </p>
           <UAlert v-if="loadFailure" :icon="TONE_ICONS.error" color="error" variant="subtle" :title="loadFailure" data-testid="import-failure" />
-          <p v-if="loaded" class="flex items-center gap-2 type-body" data-testid="import-loaded">
-            <UIcon :name="loaded.kind === 'camt' ? 'i-lucide-file-code' : 'i-lucide-file-spreadsheet'" class="size-4 shrink-0" aria-hidden="true" />
-            <span class="min-w-0 break-words">{{ words.panel.loaded(loaded.fileName, loaded.kind === 'camt') }}</span>
-          </p>
         </div>
       </AppCard>
 

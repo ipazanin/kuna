@@ -412,7 +412,6 @@ export const en = {
     onTrip: (trip: string) => `Travel order ${trip} also pays this cost back, so the company would pay it back twice.`,
   },
   loanList: {
-    open: (day: string) => `Loan of ${day}, open its page`,
     stillOpen: 'Open',
     repaid: 'Repaid',
     stillOwed: ' still owed ',
@@ -924,7 +923,6 @@ export const hr: Translation<typeof en> = {
     onTrip: (trip) => `Putni nalog ${trip} također vraća ovaj trošak, pa bi ga tvrtka vratila dvaput.`,
   },
   loanList: {
-    open: (day) => `Pozajmica od ${day}, otvori njezinu stranicu`,
     stillOpen: 'Otvorena',
     repaid: 'Vraćena',
     stillOwed: ' još se duguje ',

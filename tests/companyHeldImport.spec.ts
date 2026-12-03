@@ -37,6 +37,20 @@ describe('the import held on Company', () => {
     expect(held.imported.value).toBeNull()
   })
 
+  it('drops the file, the recipe picked and the answers when cleared', async () => {
+    const held = useHeldCompanyImport()
+    await held.take(EXPORT, [])
+    held.recipeChoice.value = 'recipe-1'
+    held.answers.typedOpenings.value = { erste: '100,00' }
+
+    held.clear()
+
+    expect(held.picked.value).toBeNull()
+    expect(held.loaded.value).toBeNull()
+    expect(held.recipeChoice.value).toBe('')
+    expect(held.answers.typedOpenings.value).toEqual({})
+  })
+
   it('drops the file when Import shows other books', async () => {
     const held = useHeldCompanyImport()
     held.holdFor('books-a')

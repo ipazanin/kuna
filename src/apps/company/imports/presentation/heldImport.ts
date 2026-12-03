@@ -43,12 +43,13 @@ export interface HeldCompanyImport {
   pickFirstFitting(recipes: readonly TableRecipe[]): void
   /** Import is left. An import already written is dropped, and one not written yet waits for the person's return. */
   leave(): void
+  clear(): void
   /** Import shows these books. What was held for other books is dropped, so their file's dry run never shows against these. */
   holdFor(booksKey: string): void
 }
 
 export function useHeldCompanyImport(): HeldCompanyImport {
-  return { picked, loading, loadFailure, loaded, recipeChoice, imported, answers, take, load, pickFirstFitting, leave, holdFor }
+  return { picked, loading, loadFailure, loaded, recipeChoice, imported, answers, take, load, pickFirstFitting, leave, clear, holdFor }
 }
 
 async function take(file: File | null, recipes: readonly TableRecipe[]): Promise<void> {

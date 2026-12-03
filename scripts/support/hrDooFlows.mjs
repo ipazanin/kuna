@@ -114,7 +114,7 @@ export function loanFlowIn(language) {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     await page.waitForSelector('[data-testid="loan-list"]', { visible: true, timeout: 10_000 })
     if ((await page.$('[data-testid="loan-list"] ol a')) !== null) throw new Error("a loan's row links a repayment, so the row has two targets")
-    await pressSelector(page, press, '[data-testid="loan-list"] [data-testid="loan-row"]:has(.loan-trail) [data-testid="loan-open"]')
+    await pressSelector(page, press, '[data-testid="loan-list"] [data-testid="loan-row"]:has([data-testid="loan-trail"]) [data-testid="loan-open"]')
     await page.waitForSelector('[data-testid="loan-page"] [data-testid="loan-details"]', { visible: true, timeout: 10_000 }).catch(() => {
       throw new Error("a loan's row opened no page")
     })
