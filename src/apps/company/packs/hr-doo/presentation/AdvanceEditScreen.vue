@@ -47,7 +47,7 @@ import { words } from './words'
 /**
  * Adds a cost the owner paid privately, or edits the one `?advance=` names: its day, amount, category, what it was for, its labels
  * and the payments to the owner that paid it back, saved in one write with Undo. A `?payment=` from To review starts a new one as
- * the cost that payment paid back. A new cost dated outside the period in view says so in its toast, which opens its page.
+ * the cost that payment paid back. A saved cost, new or edited, dated outside the period in view says so in its toast, which opens its page.
  */
 const store = useWorkbook()
 const { state } = store
@@ -185,7 +185,7 @@ const errors = computed(() => ({
 
 const valid = computed(() => Object.values(errors.value).every((error) => error === null))
 
-/** Says that a new cost dated outside the period the list shows is saved but not listed there. */
+/** Says that a saved cost dated outside the period the list shows is saved but not listed there. */
 function outsideView(day: CivilDate): string {
   const current = ledger.value
   if (current === null) return ''
@@ -202,7 +202,7 @@ async function save(): Promise<void> {
   const draft = { date: day, amount: parsedAmount.value, description: shown.description, category: shown.category, ...(labelled.value ? { labels: shown.labels } : {}) }
   const before = stored.value
   const advance = ownerAdvanceOfDraft(draft, booked.value.categories, before)
-  const outside = before === null ? outsideView(advance.date) : ''
+  const outside = outsideView(advance.date)
   const written = await writes.write(
     before === null ? words.advanceForm.added : words.advanceForm.changed,
     (unit) => {
