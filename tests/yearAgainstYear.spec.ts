@@ -1,9 +1,13 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { countedRows } from '../src/apps/spending/analytics/domain/countedRow'
 import { monthTotals } from '../src/apps/spending/analytics/domain/monthTotals'
 import { yearChange, yearAgainstYear } from '../src/apps/spending/analytics/domain/yearAgainstYear'
+import { yearAgainstYearChart } from '../src/apps/spending/analytics/presentation/yearAgainstYearChart'
+import { monthKey } from '../src/shared/calendar/monthKey'
 import type { MonthKey } from '../src/shared/calendar/monthKey'
+import type { ChartTokens } from '../src/shared/charts/chartTokens'
+import type { BarSeries } from '../src/shared/charts/echarts'
 import { NO_RATES } from '../src/shared/money/rateBook'
 import { civil, euros } from './fixtures/ledger'
 import { ACCOUNTS, CATEGORIES, OTP, category, row, wholeItems } from './fixtures/spending'
@@ -54,5 +58,27 @@ describe('a year against the year before', () => {
     ])
     // 90 against 90, so no change.
     expect(yearChange(fuel)).toEqual({ change: euros(0), share: 0 })
+  })
+})
+
+vi.stubGlobal('document', { documentElement: {} })
+vi.stubGlobal('getComputedStyle', () => ({ getPropertyValue: (token: string) => token }))
+
+describe('the chart of a year against the year before', () => {
+  const TOKENS = { series: [], deemphasis: 'deemphasis', hatch: 'hatch', inkSecondary: 'ink-secondary', inkMuted: 'ink-muted' } as unknown as ChartTokens
+  const fuel = yearAgainstYear(rows, CATEGORIES, totalsOf, category('Transport'), 2026, civil('2026-03-10'))
+
+  function coloursOf(colourToken: string) {
+    const chart = yearAgainstYearChart(fuel, 'Transport', colourToken, monthKey(2026, 3), TOKENS)
+    const [thisYear, lastYear] = (chart.option as { series: readonly BarSeries[] }).series
+    return { bars: [thisYear?.color, lastYear?.color], legend: chart.legend.map((entry) => entry.colour) }
+  }
+
+  it('draws this year in muted ink and last year in the faded grey when the category has no colour of its own', () => {
+    expect(coloursOf('--chart-deemphasis')).toEqual({ bars: ['--chart-ink-muted', '--chart-deemphasis'], legend: ['var(--chart-ink-muted)', 'var(--chart-deemphasis)'] })
+  })
+
+  it("draws this year in the category's colour and last year in the faded grey otherwise", () => {
+    expect(coloursOf('--series-2')).toEqual({ bars: ['--series-2', '--chart-deemphasis'], legend: ['var(--series-2)', 'var(--chart-deemphasis)'] })
   })
 })

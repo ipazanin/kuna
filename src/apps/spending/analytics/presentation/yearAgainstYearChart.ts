@@ -29,15 +29,16 @@ const nameOf =
 
 /**
  * Two bars a month: the year's in the colour the token names, the month still filling hatched, and last year's beside it in
- * the faded grey, or in muted ink when the year itself is faded grey.
+ * the faded grey. A category with no colour of its own draws the year in muted ink, so it still stands out from the faded grey.
  */
 export function yearAgainstYearChart(figures: YearAgainstYear, name: string, colourToken: string, current: MonthKey, tokens: ChartTokens): YearAgainstYearChart {
   const { year, months } = figures
-  const lastYearToken = colourToken === '--chart-deemphasis' ? '--chart-ink-muted' : '--chart-deemphasis'
+  const thisYearToken = colourToken === '--chart-deemphasis' ? '--chart-ink-muted' : colourToken
+  const lastYearToken = '--chart-deemphasis'
   const thisYear: BarSeries = {
     type: 'bar',
     name: String(year),
-    color: tokenColour(colourToken),
+    color: tokenColour(thisYearToken),
     data: markIncomplete(
       months.map((month) => month.counted),
       months.map((month) => month.month === current),
@@ -59,7 +60,7 @@ export function yearAgainstYearChart(figures: YearAgainstYear, name: string, col
     },
     description: words.analysis.year.describe(name, year, formatMoney(figures.toDate.counted), formatMoney(figures.lastYearToDate.counted)),
     legend: [
-      { label: String(year), colour: `var(${colourToken})` },
+      { label: String(year), colour: `var(${thisYearToken})` },
       { label: String(year - 1), colour: `var(${lastYearToken})` },
     ],
     categoryLabel: nameOf(monthName),
