@@ -9,7 +9,7 @@ import { ACCOUNTS, ACCOUNTS_BY_HAND, CASH, CATEGORIES, category } from './fixtur
 const [OTP, REVOLUT_EUR, REVOLUT_USD] = ACCOUNTS_BY_HAND
 const [OTP_LINKED, REVOLUT_LINKED] = ACCOUNTS
 const BANK_FEES = category('Money and fees/Bank fees')
-const FEE_WORDS = { bankNames: { otp: 'OTP', revolut: 'Revolut' }, description: 'Fee on a transfer' }
+const FEE_WORDS = { description: 'Fee on a transfer' }
 const DAY = civil('2026-10-03')
 const TYPED = { importKey: '', date: DAY }
 const BANKS_ROW = { importKey: 'statement-row', date: DAY }

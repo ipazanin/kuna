@@ -1,6 +1,6 @@
 import { fixedByBank, refusedOnAccount } from './bankRows'
 import type { Account } from '../../workbook/domain/account'
-import { categoryWithRole } from '../../workbook/domain/category'
+import { bankFeeOf } from '../../workbook/domain/bankFee'
 import type { Category } from '../../workbook/domain/category'
 import { TRANSACTION_RECORDS } from '../../workbook/domain/spendingKinds'
 import { NO_BANK_FACTS } from '../../workbook/domain/transaction'
@@ -86,8 +86,7 @@ export function transferAmounts(draft: TransferDraft): TransferAmounts | { reado
 /**
  * The two legs of a transfer, money out of one account and into the other, each naming the other as its pair and with one item
  * under Between my accounts that holds the note. The money stays yours, so neither leg has a payee. Less arriving in one
- * currency adds a fee row of its own, money out on the side `transferAmounts` names, under the category with the bank fees
- * role, as a bank's file files its fees, or waiting on To review in a book with none.
+ * currency adds a fee row of its own on the side `transferAmounts` names, the same bank fee row a statement file brings.
  */
 export function newTransfer(
   draft: TransferDraft,
@@ -107,16 +106,9 @@ export function newTransfer(
   ] as const
   if (amounts.fee === null) return { legs, fee: null }
   const { bank, id } = (amounts.fee.side === 'to' ? draft.to : draft.from).account
-  const fee: Transaction = {
-    ...shared,
-    id: recordIdOf(TRANSACTION_RECORDS, newRecordId()),
-    account: id,
-    amount: negateAccountMoney(amounts.fee.amount),
-    payee: bank ?? '',
-    description: feeWords.description,
-    pair: null,
-  }
-  return { legs, fee: { row: fee, items: [wholeItemOf(fee, { category: categoryWithRole(categories, 'bank-fees')?.id ?? null, note: '', link: null, labels: [] })] } }
+  const { amount, payee, category } = bankFeeOf(amounts.fee.amount, bank, categories)
+  const fee: Transaction = { ...shared, id: recordIdOf(TRANSACTION_RECORDS, newRecordId()), account: id, amount, payee, description: feeWords.description, pair: null }
+  return { legs, fee: { row: fee, items: [wholeItemOf(fee, { category, note: '', link: null, labels: [] })] } }
 }
 
 /** The other leg of a move between your own accounts, or null for an entry that is no leg or whose other leg the book lacks. */

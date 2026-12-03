@@ -7,11 +7,11 @@ import { REVOLUT_BANK, draftedAccount, revolutIban } from '../../accounts/domain
 import { earliestStart, openingOn } from '../../accounts/domain/bankOpening'
 import { sameBank } from '../../../../shared/recipes/domain/savedRecipe'
 import type { Account } from '../../workbook/domain/account'
-import { categoryWithRole } from '../../workbook/domain/category'
+import { bankFeeOf } from '../../workbook/domain/bankFee'
 import type { SpendingBook } from '../../workbook/domain/readSpendingBook'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import type { DateRange } from '../../../../shared/calendar/dateRange'
-import { absAccountMoney, addAccountMoney, negateAccountMoney, subtractAccountMoney, ZERO_ACCOUNT_MONEY } from '../../../../shared/money/accountMoney'
+import { absAccountMoney, addAccountMoney, subtractAccountMoney, ZERO_ACCOUNT_MONEY } from '../../../../shared/money/accountMoney'
 import type { AccountMoney } from '../../../../shared/money/accountMoney'
 import { currencyCodeOf } from '../../../../shared/money/currencyCode'
 import type { CurrencyCode } from '../../../../shared/money/currencyCode'
@@ -267,7 +267,6 @@ function readRows(source: StatementRecipe, cells: TableCells, fileName: string, 
   const coming = run.rows.filter((row) => row.kind !== 'not-completed' && row.kind !== 'other-product').map((row) => comingRow(row, table.lines[row.place] ?? 0, source.currency))
 
   const ofBank = book.accounts.filter((account) => sameBank(account.bank, source.bank))
-  const feeCategory = categoryWithRole(book.categories, 'bank-fees')?.id ?? null
   const savingsLeftOut: string[] = []
   const pocketTimes = pocketMoves(coming)
   const kept: Omit<StatementRow, 'importKey'>[] = []
@@ -323,9 +322,7 @@ function readRows(source: StatementRecipe, cells: TableCells, fileName: string, 
         : [
             {
               ...row,
-              amount: negateAccountMoney(absAccountMoney(fee)),
-              payee: source.bank,
-              category: feeCategory,
+              ...bankFeeOf(fee, source.bank, book.categories),
               description: feeOn(row.description),
               movedAt: '',
               pocket: false,
