@@ -113,7 +113,7 @@ function pick(key: string): void {
             <template #trailing><UButton icon="i-lucide-camera" aria-label="Add a photo" color="neutral" variant="ghost" size="sm" /></template>
           </ListRow>
           <li class="flex flex-col">
-            <ListRow as="div" title="Gift for Ana" opens>
+            <ListRow as="div" title="Gift for Ana" :page="recordLink">
               <template #lead><span class="size-2.5 rounded-full bg-primary" /></template>
               <template #amount><MoneyText :cents="moneyFromCents(-9_000)" tone="flow" /></template>
               <template #details><NoteLine as="span" tone="muted" icon="i-lucide-users">Gifts · 2 entries</NoteLine></template>
@@ -132,7 +132,7 @@ function pick(key: string): void {
           </li>
         </ul>
         <p class="px-4 pb-4 type-aside sm:px-5">
-          A tap on the words opens the entry's page, ending with the arrow, or the shared cost in place. The camera stays its own control, and every amount ends at one edge.
+          A tap on the words opens the entry's or the shared cost's page, ending with the arrow. The camera stays its own control, and every amount ends at one edge.
         </p>
       </AppCard>
       <AppCard title="Rows that open a page and ask something">
@@ -191,12 +191,12 @@ function pick(key: string): void {
             <template #trailing><UButton icon="i-lucide-camera" aria-label="Add a photo" color="neutral" variant="ghost" size="sm" /></template>
           </ListRow>
           <li class="flex flex-col">
-            <ListRow as="div" title="Gift for Ana" opens :picked="false" unpickable>
+            <ListRow as="div" title="Gift for Ana" :page="recordLink" :picked="false" unpickable>
               <template #lead><span class="size-2.5 rounded-full bg-primary" /></template>
               <template #amount><MoneyText :cents="moneyFromCents(-9_000)" tone="flow" /></template>
             </ListRow>
             <ul class="pb-1.5">
-              <ListRow title="3 Mar 2026 · Toy shop, a line under a row that cannot be picked, with no box" nested opens :picked="false" unpickable>
+              <ListRow title="3 Mar 2026 · Toy shop, a line under a row that cannot be picked, with no box" nested :page="recordLink" :picked="false" unpickable>
                 <template #amount><MoneyText :cents="moneyFromCents(-12_000)" tone="flow" /></template>
               </ListRow>
             </ul>

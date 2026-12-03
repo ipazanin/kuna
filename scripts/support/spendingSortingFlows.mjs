@@ -480,9 +480,10 @@ export function spendingCategoryFlowIn(language) {
 
 /**
  * On the sample Spending file's Sorting: Food's name opens the group's page, with its average month, this month's limit, whose
- * Change limit opens the limit dialog, its three categories each opening its page, what it spent each month and its entries.
- * Groceries' page names Food as its group with a link back. An address that names no category says so. Analysis's Breakdown
- * table opens a category's, a payee's and an account's page from their rows, and Limits opens a category's page from its bar.
+ * bar opens the limit's page and whose Change limit opens the limit's edit page, its three categories each opening its page, what
+ * it spent each month and its entries. Groceries' page names Food as its group with a link back. An address that names no
+ * category says so. Analysis's Breakdown table opens a category's, a payee's and an account's page from their rows, and Limits
+ * opens a limit's page from its bar.
  */
 export function spendingCategoryPageFlowIn(language) {
   const words = SCREEN_WORDS[language]
@@ -501,12 +502,16 @@ export function spendingCategoryPageFlowIn(language) {
       throw new Error(`Food's categories open ${children.join(', ')}, not three category pages`)
     await inspect?.("a group's page")
     await shoot('spending-category-page')
+    const meter = await hrefs(`${CATEGORY_PAGE} [data-testid="spending-limit"] a`)
+    if (meter.length !== 1 || !meter[0].includes('/spending/limit?category=')) throw new Error(`the limit on a category's page opens ${meter.join(', ')}, not the limit's page`)
     await pressSelector(page, press, `${CATEGORY_PAGE} [data-testid="spending-category-limit-change"]`)
-    await page.waitForSelector('[data-testid="spending-limit-dialog"]', { visible: true, timeout: 10_000 }).catch(() => {
-      throw new Error("Change limit on a category's page opened no limit dialog")
+    await page.waitForSelector(`${LIMIT_EDIT_PAGE} [data-testid="spending-limit-amount"]`, { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error("Change limit on a category's page opened no page to change the limit")
     })
-    await page.keyboard.press('Escape')
-    await delay(400)
+    if (!page.url().includes('#/spending/limit/edit?category=')) throw new Error(`Change limit on a category's page opened ${page.url()}, not the limit's edit page`)
+    await page.evaluate(() => window.history.back())
+    await page.waitForSelector(`${CATEGORY_PAGE} [data-testid="spending-category-page-edit"]`, { visible: true, timeout: 10_000 })
+    await delay(300)
 
     await pressSelector(page, press, `${CATEGORY_PAGE} a[data-testid="spending-category-child"]`)
     await page
@@ -559,7 +564,7 @@ export function spendingCategoryPageFlowIn(language) {
       .catch(() => {
         throw new Error("Limits' bars open no page")
       })
-    if (!bars.every((target) => target.includes('/spending/category?category='))) throw new Error(`Limits' bars open ${bars.join(', ')}, not category pages`)
+    if (!bars.every((target) => target.includes('/spending/limit?category='))) throw new Error(`Limits' bars open ${bars.join(', ')}, not limit pages`)
   }
 }
 
@@ -648,16 +653,67 @@ export function spendingCategoryColourFlowIn(language) {
 /** The row of Spending's Limits whose category reads `name`, or null. */
 function spendingLimitRow(page, name) {
   return page.evaluateHandle(
-    (wanted) => [...document.querySelectorAll('[data-testid="spending-budget-row"]')].find((row) => row.querySelector('[data-testid="spending-limit-change"]')?.textContent?.trim() === wanted) ?? null,
+    (wanted) => [...document.querySelectorAll('[data-testid="spending-budget-row"]')].find((row) => row.querySelector('[data-testid="spending-limit-open"]')?.textContent?.trim() === wanted) ?? null,
     name,
   )
+}
+
+const LIMIT_PAGE = '[data-testid="spending-limit-page"]'
+const LIMIT_EDIT_PAGE = '[data-testid="spending-limit-edit-page"]'
+
+/** Opens the page of the limit whose row on Limits reads `name`, and fails unless the row's name links there. */
+async function openSpendingLimit(page, press, name) {
+  const link = await page
+    .waitForFunction(
+      (wanted) => [...document.querySelectorAll('[data-testid="spending-budget-row"] [data-testid="spending-limit-open"]')].find((found) => found.textContent?.trim() === wanted) ?? null,
+      { timeout: 10_000 },
+      name,
+    )
+    .catch(() => {
+      throw new Error(`the name of ${name} on Limits links nowhere`)
+    })
+  await link.asElement().evaluate((element) => element.scrollIntoView({ block: 'center' }))
+  await press(link.asElement())
+  await page.waitForSelector(`${LIMIT_PAGE} [data-testid="spending-limit-page-edit"]`, { visible: true, timeout: 10_000 }).catch(() => {
+    throw new Error(`the name of ${name} on Limits opened no page of the limit`)
+  })
+  if (!page.url().includes('#/spending/limit?category=')) throw new Error(`the name of ${name} on Limits opened ${page.url()}, not the limit's page`)
+  await delay(300)
+}
+
+/** Opens the edit page of the limit whose page is on screen from its Edit. */
+async function editSpendingLimit(page, press) {
+  await pressSelector(page, press, `${LIMIT_PAGE} [data-testid="spending-limit-page-edit"]`)
+  await page.waitForSelector(`${LIMIT_EDIT_PAGE} [data-testid="spending-limit-amount"]`, { visible: true, timeout: 10_000 }).catch(() => {
+    throw new Error("Edit on a limit's page opened no page to change it")
+  })
+  if (!page.url().includes('#/spending/limit/edit?category=')) throw new Error(`Edit on a limit's page opened ${page.url()}, not its edit page`)
+  await delay(300)
+}
+
+/** Opens the page that sets a limit from Limits' Set a limit. */
+async function newSpendingLimit(page, press) {
+  await pressSelector(page, press, '[data-testid="spending-limit-add"]')
+  await page.waitForSelector(`${LIMIT_EDIT_PAGE} [data-testid="spending-limit-category"]`, { visible: true, timeout: 10_000 }).catch(() => {
+    throw new Error('Set a limit opened no page to set one')
+  })
+  if (!page.url().includes('#/spending/limit/new')) throw new Error(`Set a limit opened ${page.url()}, not the page that sets one`)
+  await delay(300)
+}
+
+/** Goes from a limit's page back to Limits through its All limits link. */
+async function backToLimits(page, press) {
+  await pressSelector(page, press, `${LIMIT_PAGE} [data-testid="details-back"]`)
+  await page.waitForSelector('[data-testid="spending-budgets"]', { visible: true, timeout: 10_000 }).catch(() => {
+    throw new Error("All limits on a limit's page did not lead back to Limits")
+  })
+  await delay(300)
 }
 
 async function spendingLimitShown(page, name, shown) {
   await page
     .waitForFunction(
-      (wanted, expected) =>
-        [...document.querySelectorAll('[data-testid="spending-budget-row"] [data-testid="spending-limit-change"]')].some((button) => button.textContent?.trim() === wanted) === expected,
+      (wanted, expected) => [...document.querySelectorAll('[data-testid="spending-budget-row"] [data-testid="spending-limit-open"]')].some((link) => link.textContent?.trim() === wanted) === expected,
       { timeout: 10_000 },
       name,
       shown,
@@ -667,30 +723,44 @@ async function spendingLimitShown(page, name, shown) {
     })
 }
 
-/** On the sample Spending file's Limits: a monthly limit set on Transport, then ended from its dialog, which takes it off until Undo puts it back. */
+/**
+ * On the sample Spending file's Limits: Set a limit opens the page that sets one, whose monthly limit on Transport saves back to
+ * Limits. Its row opens the limit's page, whose Edit opens the page that ends it, which takes it off Limits until Undo puts it back.
+ */
 export function spendingLimitFlowIn(language) {
   const words = SCREEN_WORDS[language]
   const limits = words.spendingBudgets
   const transport = words.spendingStarter.Transport
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
-    await pressSelector(page, press, '[data-testid="spending-limit-add"]')
-    await page.waitForSelector('[data-testid="spending-limit-dialog"]', { visible: true, timeout: 10_000 })
+    await newSpendingLimit(page, press)
     await choose(page, press, await page.$('[data-testid="spending-limit-category"]'), transport)
     await typeAmount(page, press, 'spending-limit-amount', '120')
     await delay(300)
-    await inspect?.('the limit dialog')
-    await shoot('spending-limit-dialog')
+    await inspect?.('the page that sets a limit')
+    await shoot('spending-limit-new')
     await pressSelector(page, press, '[data-testid="spending-limit-save"]')
     await toast(page, limits.dialog.set)
     await dismissToasts(page)
     await spendingLimitShown(page, transport, true)
     await shoot('spending-limit-set')
 
-    await pressSelector(page, press, `[data-testid="spending-limit-change"][aria-label="${limits.table.change(transport)}"]`)
-    await page.waitForSelector('[data-testid="spending-limit-dialog"]', { visible: true, timeout: 10_000 })
+    await openSpendingLimit(page, press, transport)
+    for (const card of ['spending-limit-left', 'spending-limit-this-month', 'spending-limit-details', 'spending-limit-months']) {
+      await page.waitForSelector(`${LIMIT_PAGE} [data-testid="${card}"]`, { visible: true, timeout: 5_000 }).catch(() => {
+        throw new Error(`the page of the limit on ${transport} shows no ${card}`)
+      })
+    }
+    await inspect?.("a limit's page")
+    await shoot('spending-limit-page')
+    await editSpendingLimit(page, press)
+    await shoot('spending-limit-edit')
     await pressSelector(page, press, '[data-testid="spending-limit-end"]')
     await toast(page, limits.dialog.ended)
+    await page.waitForSelector(`${LIMIT_PAGE} [data-testid="spending-limit-page-edit"]`, { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error("End limit did not go back to the limit's page")
+    })
+    await backToLimits(page, press)
     await spendingLimitShown(page, transport, false)
     await undoIn(page, press, words)
     await spendingLimitShown(page, transport, true)
@@ -701,7 +771,7 @@ export function spendingLimitFlowIn(language) {
 
 /**
  * On the sample Spending file's Limits: a yearly cost of 240 on Health, due eleven months on, sets aside
- * a twelfth of it in this month, as the dialog says, and the row says under its name when it is due. Undo takes it off.
+ * a twelfth of it in this month, as the page that sets it says, and the row says under its name when it is due. Undo takes it off.
  */
 export function spendingYearlyCostFlowIn(language) {
   const words = SCREEN_WORDS[language]
@@ -710,19 +780,18 @@ export function spendingYearlyCostFlowIn(language) {
   const setAside = formatMoney(2000, 'negative', MONEY_FORMATS[language])
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
-    await pressSelector(page, press, '[data-testid="spending-limit-add"]')
-    await page.waitForSelector('[data-testid="spending-limit-dialog"]', { visible: true, timeout: 10_000 })
+    await newSpendingLimit(page, press)
     await choose(page, press, await page.$('[data-testid="spending-limit-category"]'), health)
     await pressButton(page, press, '[data-testid="spending-limit-every"] button', limits.dialog.onceAYear)
     await typeAmount(page, press, 'spending-limit-amount', '240')
     await chooseAt(page, press, '[data-testid="spending-limit-due"]', 'last')
     await page
-      .waitForFunction((wanted) => document.querySelector('[data-testid="spending-limit-dialog"]')?.textContent?.includes(wanted), { timeout: 5_000 }, setAside)
+      .waitForFunction((selector, wanted) => document.querySelector(selector)?.textContent?.includes(wanted), { timeout: 5_000 }, LIMIT_EDIT_PAGE, setAside)
       .catch(() => {
-        throw new Error(`the yearly cost dialog does not say it sets aside ${setAside} this month`)
+        throw new Error(`the page that sets a yearly cost does not say it sets aside ${setAside} this month`)
       })
-    await inspect?.('the yearly cost dialog')
-    await shoot('spending-yearly-dialog')
+    await inspect?.('the page that sets a yearly cost')
+    await shoot('spending-yearly-new')
     await pressSelector(page, press, '[data-testid="spending-limit-save"]')
     await toast(page, limits.dialog.set)
     await spendingLimitShown(page, health, true)
@@ -782,7 +851,7 @@ export function spendingFeeTransferFlowIn(language) {
 }
 
 /**
- * On the sample Spending file's Limits by touch: Food's limit raised to 450 from this month keeps what carried in, which
+ * On the sample Spending file's Limits by touch: Food's limit raised to 450 from this month on its limit's edit page keeps what carried in, which
  * the row says under its name on a phone, and its available becomes 450 and that carry.
  */
 export async function spendingFoodLimitFlow(page, { press, shoot, inspect }) {
@@ -799,20 +868,23 @@ export async function spendingFoodLimitFlow(page, { press, shoot, inspect }) {
   }
   const before = await read()
   if (before.carriedIn === 0 || before.carry.length !== 1) throw new Error(`${food} shows no carry on a phone: ${JSON.stringify(before)}`)
-  await pressSelector(page, press, `[data-testid="spending-limit-change"][aria-label="${words.spendingBudgets.table.change(food)}"]`)
-  await page.waitForSelector('[data-testid="spending-limit-dialog"]', { visible: true, timeout: 10_000 })
+  await openSpendingLimit(page, press, food)
+  await editSpendingLimit(page, press)
   await typeAmount(page, press, 'spending-limit-amount', '450')
   await delay(300)
-  await inspect?.('the limit dialog on Food')
+  await inspect?.("the edit page of Food's limit")
   await pressSelector(page, press, '[data-testid="spending-limit-save"]')
   await toast(page, words.spendingBudgets.dialog.set)
   await dismissToasts(page)
+  await page.waitForSelector(`${LIMIT_PAGE} [data-testid="spending-limit-page-edit"]`, { visible: true, timeout: 10_000 }).catch(() => {
+    throw new Error("Save on a limit's edit page did not go back to the limit's page")
+  })
+  await backToLimits(page, press)
   await page
     .waitForFunction(
       (wanted, carried, available) =>
         [...document.querySelectorAll('[data-testid="spending-budget-row"]')].some(
-          (row) =>
-            row.querySelector('[data-testid="spending-limit-change"]')?.textContent?.trim() === wanted && row.dataset.carriedIn === String(carried) && row.dataset.available === String(available),
+          (row) => row.querySelector('[data-testid="spending-limit-open"]')?.textContent?.trim() === wanted && row.dataset.carriedIn === String(carried) && row.dataset.available === String(available),
         ),
       { timeout: 10_000 },
       food,

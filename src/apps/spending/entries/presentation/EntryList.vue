@@ -15,7 +15,6 @@ import type { Transaction } from '../../workbook/domain/transaction'
 import EntryRow from './EntryRow.vue'
 import SharedCostRow from '../../sharedCosts/presentation/SharedCostRow.vue'
 import type { EntriesLine, SharedCostEntry } from '../../sharedCosts/domain/sharedCostEntries'
-import type { SharedCost } from '../../workbook/domain/sharedCost'
 import { entryLine } from './entryLine'
 import type { EntryLead } from './entryLine'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
@@ -24,7 +23,7 @@ import { EURO } from '../../../../shared/money/currencyCode'
 import { formatMoney } from '../../../../shared/money/moneyFormat'
 import type { AskedElement } from '../../../../shared/ai/presentation/chatDock'
 
-/** Entries and shared costs by day in the order given, a shared cost with its entries under it, each entry a row that opens its page, or picks it while rows are being selected, with a camera for its receipt: who was paid or paid you, its category with its colour, its account, the record in another app it is linked to, its labels, and its amount in the account's currency, with euros under a foreign one. */
+/** Entries and shared costs by day in the order given, a shared cost with its entries under it, each entry and shared cost a row that opens its page, or picks it while rows are being selected, with a camera for its receipt: who was paid or paid you, its category with its colour, its account, the record in another app it is linked to, its labels, and its amount in the account's currency, with euros under a foreign one. */
 const props = withDefaults(
   defineProps<{
     /** Newest first. */
@@ -47,7 +46,7 @@ const props = withDefaults(
   { showAccount: true, heading: 'h2', picked: null, homes: () => new Map(), lead: 'payee' },
 )
 
-const emit = defineEmits<{ pick: [entry: Transaction]; receipt: [entry: AskedElement]; openSharedCost: [sharedCost: SharedCost] }>()
+const emit = defineEmits<{ pick: [entry: Transaction]; receipt: [entry: AskedElement] }>()
 
 const colours = computed(() => categoryColours(props.categories))
 const receiptBoxes = computed(() => props.lines.some((line) => line.kind === 'entry' && holdsReceipt(line.row.items)))
@@ -127,7 +126,6 @@ const days = computed(() => {
             :picking="picked !== null"
             :show-account="showAccount"
             :receipt-boxes="receiptBoxes"
-            @open="emit('openSharedCost', $event)"
           />
           <EntryRow
             v-else

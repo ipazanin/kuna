@@ -11,13 +11,17 @@ import {
   SPENDING_EVENT_ROUTE,
   SPENDING_CATEGORY_ROUTE,
   SPENDING_LABEL_ROUTE,
+  SPENDING_LIMIT_ROUTE,
   SPENDING_OVERVIEW_ROUTE,
   SPENDING_PAYEE_ROUTE,
   SPENDING_PAYEES_ROUTE,
   SPENDING_LABELS_LINK,
   SPENDING_REVIEW_LINK,
   SPENDING_RULES_LINK,
+  SPENDING_QUICK_ADD_ROUTE,
+  SPENDING_QUICK_ADDS_ROUTE,
   SPENDING_SETTINGS_ROUTE,
+  SPENDING_SHARED_COST_ROUTE,
   SPENDING_SORTING_ROUTE,
   SPENDING_TRANSACTIONS_ROUTE,
 } from '../overview/presentation/spendingLinks'
@@ -30,7 +34,7 @@ import { words as settingsWords } from '../settings/presentation/words'
 import { words as sortingWords } from '../sorting/presentation/words'
 import { words as statementWords } from '../statements/presentation/words'
 import * as spendingKinds from '../workbook/domain/spendingKinds'
-import { ACCOUNT_RECORDS, CATEGORY_RECORDS, EVENT_RECORDS, LABEL_RECORDS, TRANSACTION_RECORDS } from '../workbook/domain/spendingKinds'
+import { ACCOUNT_RECORDS, CATEGORY_RECORDS, EVENT_RECORDS, LABEL_RECORDS, SHARED_COST_RECORDS, SHORTCUT_RECORDS, TRANSACTION_RECORDS } from '../workbook/domain/spendingKinds'
 import { BANK_SYNC_APPLICATION_KEY } from '../workbook/domain/spendingSettings'
 import type { AppAssistant, AssistantPlace, PeriodParam } from '../../../shared/app/appContribution'
 import type { AppAcceptance, AppProposer } from '../../../shared/app/assistantOperations'
@@ -71,7 +75,11 @@ const PLACES: readonly AssistantPlace[] = [
     params: { month: 'month', from: 'day', to: 'day', account: { kind: ACCOUNT_RECORDS.name }, category: { kind: CATEGORY_RECORDS.name }, payee: { kind: PAYEE_LINES.name } },
   },
   { route: SPENDING_ENTRY_ROUTE, title: screenWords.entry, params: { entry: { kind: TRANSACTION_RECORDS.name } } },
+  { route: SPENDING_SHARED_COST_ROUTE, title: screenWords.sharedCost, params: { cost: { kind: SHARED_COST_RECORDS.name } } },
+  { route: SPENDING_QUICK_ADDS_ROUTE, title: screenWords.quickAdds },
+  { route: SPENDING_QUICK_ADD_ROUTE, title: screenWords.quickAdd, params: { 'quick-add': { kind: SHORTCUT_RECORDS.name } } },
   { route: SPENDING_BUDGETS_ROUTE, title: screenWords.limits, params: { month: 'month' } },
+  { route: SPENDING_LIMIT_ROUTE, title: screenWords.limit, params: { category: { kind: CATEGORY_RECORDS.name } } },
   { route: SPENDING_SORTING_ROUTE, title: screenWords.sorting },
   { route: SPENDING_LABELS_LINK, title: sortingWords.tabs.labels },
   { route: SPENDING_CATEGORY_ROUTE, title: screenWords.category, params: { category: { kind: CATEGORY_RECORDS.name } } },

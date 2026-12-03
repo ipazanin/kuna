@@ -392,15 +392,56 @@ export function spendingHalfAndHalfFlowIn(language) {
   }
 }
 
-const SPENDING_SHARED_COST_DIALOG = '[data-testid="spending-shared-cost-dialog"]'
+const SHARED_COST_PAGE = '[data-testid="spending-shared-cost-page"]'
+const SHARED_COST_EDIT_PAGE = '[data-testid="spending-shared-cost-edit-page"]'
+
+/** Opens the page of the one shared cost on Entries from its row, and fails unless the row links there. */
+async function openSharedCostPage(page, press) {
+  await pressSelector(page, press, '[data-testid="spending-shared-cost-open"] a')
+  await page.waitForSelector(`${SHARED_COST_PAGE} [data-testid="spending-shared-cost-page-edit"]`, { visible: true, timeout: 10_000 }).catch(() => {
+    throw new Error("a shared cost's row on Entries opened no page of the shared cost")
+  })
+  if (!page.url().includes('#/spending/shared-cost?cost=')) throw new Error(`a shared cost's row opened ${page.url()}, not its page`)
+  await delay(300)
+}
+
+/** Opens the edit page of the shared cost whose page is on screen from its Edit. */
+async function editSharedCostPage(page, press) {
+  await pressSelector(page, press, `${SHARED_COST_PAGE} [data-testid="spending-shared-cost-page-edit"]`)
+  await page.waitForSelector(`${SHARED_COST_EDIT_PAGE} [data-testid="spending-shared-cost-day"]`, { visible: true, timeout: 10_000 }).catch(() => {
+    throw new Error("Edit on a shared cost's page opened no page to edit it")
+  })
+  if (!page.url().includes('#/spending/shared-cost/edit?cost=')) throw new Error(`Edit on a shared cost's page opened ${page.url()}, not its edit page`)
+  await delay(300)
+}
+
+/** Waits for Entries' list after a shared cost's page or edit page left for it. */
+async function backOnEntries(page) {
+  await page.waitForSelector('[data-testid="spending-transactions-list"]', { visible: true, timeout: 10_000 }).catch(() => {
+    throw new Error(`the shared cost's page left for ${page.url()}, not Entries`)
+  })
+  await delay(300)
+}
+
+/** Opens the page that makes a shared cost of the entries picked on Entries, and fails unless who it counts under shows open. */
+async function makeSharedCostPage(page, press) {
+  await pressSelector(page, press, '[data-testid="spending-selection-shared-cost"]')
+  await page.waitForSelector(`${SHARED_COST_EDIT_PAGE} [data-testid="spending-shared-cost-category"]`, { visible: true, timeout: 10_000 }).catch(() => {
+    throw new Error('Make a shared cost opened no page to make one')
+  })
+  if (!page.url().includes('#/spending/shared-cost/new?entries=')) throw new Error(`Make a shared cost opened ${page.url()}, not the page that makes one`)
+  await delay(300)
+  if (!(await page.$(`${SHARED_COST_EDIT_PAGE} [data-testid="counts-under-pick"]`))) throw new Error('making a shared cost folds who it counts under, though that names it')
+}
 
 /**
  * On the sample Spending file's Entries of last month: the gift for Ana shows as one shared cost with its five entries under it,
- * Petra's repayment from this month among them. Its dialog, like the one that makes a shared cost, shows who it counts under
- * open. Settled marks it and Undo takes that back. An entry's category picker offers it under Shared costs. Two money-out entries
- * picked with Select, while the shared cost shows a dashed box, then make a shared cost of their own, which Undo takes back too.
- * Delete sends the gift's entries to To review and Undo brings it back. Once deleted for good and a new one made, the only one not
- * settled, To review offers Petra's repayment to it and Put it in joins it.
+ * Petra's repayment from this month among them. Its row opens its page, which lists the five with what each brings. Its edit page,
+ * like the page that makes a shared cost, shows who it counts under open. Settled marks it and Undo takes that back. An entry's
+ * category picker offers it under Shared costs. Two money-out entries picked with Select, while the shared cost shows a dashed
+ * box, then make a shared cost of their own on its page, which Undo takes back too. Delete on the edit page sends the gift's
+ * entries to To review, leaves for Entries of its month, and Undo brings it back. Once deleted for good and a new one made, the
+ * only one not settled, To review offers Petra's repayment to it and Put it in joins it.
  */
 export function spendingSharedCostFlowIn(language) {
   const words = SCREEN_WORDS[language]
@@ -419,16 +460,23 @@ export function spendingSharedCostFlowIn(language) {
     if (!(await row.evaluate((element) => element.textContent ?? '')).includes('Petra')) throw new Error("the gift for Ana does not list Petra's repayment from this month under it")
     await shootAt(page, shoot, row, 'spending-shared-cost', { inspected: () => inspect?.('a shared cost on Entries with its entries under it') })
 
-    await pressSelector(page, press, '[data-testid="spending-shared-cost-open"]')
-    await page.waitForSelector(SPENDING_SHARED_COST_DIALOG, { visible: true, timeout: 10_000 })
-    await delay(300)
-    if (!(await page.$(`${SPENDING_SHARED_COST_DIALOG} [data-testid="counts-under-pick"]`))) throw new Error('the shared cost dialog folds who it counts under, though that names it')
-    await inspect?.('the shared cost dialog')
-    await shoot('spending-shared-cost-dialog')
+    await openSharedCostPage(page, press)
+    const listed = (await page.$$(`${SHARED_COST_PAGE} [data-testid="spending-shared-cost-entry"]`)).length
+    if (listed !== 5) throw new Error(`the page of the gift for Ana lists ${listed} entries, not five`)
+    await inspect?.("a shared cost's page")
+    await shoot('spending-shared-cost-page')
+    await editSharedCostPage(page, press)
+    if (!(await page.$(`${SHARED_COST_EDIT_PAGE} [data-testid="counts-under-pick"]`))) throw new Error("the shared cost's edit page folds who it counts under, though that names it")
+    await inspect?.("the shared cost's edit page")
+    await shoot('spending-shared-cost-edit')
     await pressSelector(page, press, '[data-testid="spending-shared-cost-settled"]')
     await pressSelector(page, press, '[data-testid="spending-shared-cost-save"]')
     await toast(page, shared.dialog.saved)
-    await dialogGone(page, SPENDING_SHARED_COST_DIALOG)
+    await page.waitForSelector(`${SHARED_COST_PAGE} [data-testid="spending-shared-cost-page-edit"]`, { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error("Save on a shared cost's edit page did not go back to its page")
+    })
+    await page.evaluate(() => window.history.back())
+    await backOnEntries(page)
     await page.waitForSelector('[data-testid="spending-shared-cost"] [data-testid="spending-shared-cost-settled"]', { visible: true, timeout: 5_000 })
     await undoIn(page, press, words)
     await dismissToasts(page)
@@ -469,11 +517,8 @@ export function spendingSharedCostFlowIn(language) {
       throw new Error('the shared cost still opens while entries are being picked')
     await shootAt(page, shoot, '[data-testid="spending-shared-cost-open"]', 'spending-shared-cost-picking', { inspected: () => inspect?.('a shared cost on Entries while entries are being picked') })
     await shootAt(page, shoot, '[data-testid="selection-bar"]', 'spending-shared-cost-selection-bar')
-    await pressSelector(page, press, '[data-testid="spending-selection-shared-cost"]')
-    await page.waitForSelector(SPENDING_SHARED_COST_DIALOG, { visible: true, timeout: 10_000 })
-    await delay(300)
-    if (!(await page.$(`${SPENDING_SHARED_COST_DIALOG} [data-testid="counts-under-pick"]`))) throw new Error('making a shared cost folds who it counts under, though that names it')
-    const trigger = await page.$(`${SPENDING_SHARED_COST_DIALOG} [data-testid="spending-shared-cost-category"]`)
+    await makeSharedCostPage(page, press)
+    const trigger = await page.$(`${SHARED_COST_EDIT_PAGE} [data-testid="spending-shared-cost-category"]`)
     await trigger.evaluate((element) => element.scrollIntoView({ block: 'center' }))
     await press(trigger)
     const option = await page.waitForSelector('[role="option"]', { visible: true, timeout: 5_000 })
@@ -484,19 +529,18 @@ export function spendingSharedCostFlowIn(language) {
     await shoot('spending-shared-cost-make')
     await pressSelector(page, press, '[data-testid="spending-shared-cost-save"]')
     await toast(page, shared.dialog.made)
-    await dialogGone(page, SPENDING_SHARED_COST_DIALOG)
+    await backOnEntries(page)
     if ((await sharedRows()) !== 2) throw new Error('making a shared cost did not list a second one on Entries')
     await undoIn(page, press, words)
     if ((await sharedRows()) !== 1) throw new Error('Undo did not take back the shared cost just made')
     await dismissToasts(page)
 
     const deleteGift = async () => {
-      await pressSelector(page, press, '[data-testid="spending-shared-cost-open"]')
-      await page.waitForSelector(SPENDING_SHARED_COST_DIALOG, { visible: true, timeout: 10_000 })
-      await delay(300)
+      await openSharedCostPage(page, press)
+      await editSharedCostPage(page, press)
       await pressSelector(page, press, '[data-testid="spending-shared-cost-delete"]')
       await toast(page, shared.dialog.deleted(5).other)
-      await dialogGone(page, SPENDING_SHARED_COST_DIALOG)
+      await backOnEntries(page)
       if ((await sharedRows()) !== 0) throw new Error('Delete left the gift for Ana on Entries')
     }
     await deleteGift()
@@ -517,17 +561,15 @@ export function spendingSharedCostFlowIn(language) {
       await press(picked)
       await delay(150)
     }
-    await pressSelector(page, press, '[data-testid="spending-selection-shared-cost"]')
-    await page.waitForSelector(SPENDING_SHARED_COST_DIALOG, { visible: true, timeout: 10_000 })
-    await delay(300)
-    const makeCategory = await page.$(`${SPENDING_SHARED_COST_DIALOG} [data-testid="spending-shared-cost-category"]`)
+    await makeSharedCostPage(page, press)
+    const makeCategory = await page.$(`${SHARED_COST_EDIT_PAGE} [data-testid="spending-shared-cost-category"]`)
     await makeCategory.evaluate((element) => element.scrollIntoView({ block: 'center' }))
     await press(makeCategory)
     await press(await page.waitForSelector('[role="option"]', { visible: true, timeout: 5_000 }))
     await page.waitForFunction(() => !document.querySelector('[role="listbox"]'), { timeout: 5_000 })
     await pressSelector(page, press, '[data-testid="spending-shared-cost-save"]')
     await toast(page, shared.dialog.made)
-    await dialogGone(page, SPENDING_SHARED_COST_DIALOG)
+    await backOnEntries(page)
     await dismissToasts(page)
 
     await page.evaluate(() => {
@@ -1662,29 +1704,51 @@ export function spendingShortcutOfferFlowIn(language) {
   }
 }
 
-/** Opens the list of quick adds from Change on the Quick add card. */
+const QUICK_ADD_PAGE = '[data-testid="spending-quick-add-page"]'
+const QUICK_ADD_EDIT_PAGE = '[data-testid="spending-shortcut-edit-page"]'
+
+/** Opens the page of quick adds from Change on the Quick add card. */
 export async function openQuickAdds(page, press) {
   await pressSelector(page, press, '[data-testid="spending-quick-add-change"]')
-  await page.waitForSelector('[data-testid="spending-quick-adds-dialog"] [data-testid="spending-shortcuts"]', { visible: true, timeout: 10_000 })
+  await page.waitForSelector('[data-testid="spending-quick-adds-page"] [data-testid="spending-shortcuts"]', { visible: true, timeout: 10_000 }).catch(() => {
+    throw new Error('Change on the Quick add card opened no page of quick adds')
+  })
+  if (!page.url().includes('#/spending/quick-adds')) throw new Error(`Change on the Quick add card opened ${page.url()}, not the page of quick adds`)
   await delay(300)
 }
 
-/** On the sample Spending file's Entries: Change on the Quick add card lists the quick adds, and the coffee's dialog over it shows its two parts, a third part added and taken off again. */
-export function spendingShortcutDialogFlowIn(language) {
+/**
+ * On the sample Spending file's Entries: Change on the Quick add card opens the page of quick adds, whose first row, the coffee,
+ * opens its page with its two parts. Its Edit opens the page that changes it, where a third part is added and taken off again and
+ * the payee field offers known payees.
+ */
+export function spendingQuickAddPagesFlowIn(language) {
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs?.(language === 'en' ? name : `${name}-${language}`)
     await page.waitForSelector('[data-testid="spending-quick-add"]', { visible: true, timeout: 10_000 })
     await openQuickAdds(page, press)
-    await inspect?.('the list of quick adds')
-    await shoot('spending-quick-adds-dialog')
-    await pressSelector(page, press, '[data-testid="spending-shortcut-edit"]')
-    await page.waitForSelector('[data-testid="spending-shortcut-dialog"]', { visible: true, timeout: 10_000 })
+    await inspect?.('the page of quick adds')
+    await shoot('spending-quick-adds')
+    await pressSelector(page, press, '[data-testid="spending-shortcut"] a')
+    await page.waitForSelector(`${QUICK_ADD_PAGE} [data-testid="spending-quick-add-page-edit"]`, { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error("a quick add's row opened no page of the quick add")
+    })
+    if (!page.url().includes('#/spending/quick-add?quick-add=')) throw new Error(`a quick add's row opened ${page.url()}, not its page`)
+    const shownParts = (await page.$$(`${QUICK_ADD_PAGE} [data-testid="spending-quick-add-part"]`)).length
+    if (shownParts !== 2) throw new Error(`the coffee quick add's page shows ${shownParts} parts, not its coffee and its tip`)
+    await inspect?.("a quick add's page")
+    await shoot('spending-quick-add-page')
+    await pressSelector(page, press, `${QUICK_ADD_PAGE} [data-testid="spending-quick-add-page-edit"]`)
+    await page.waitForSelector(`${QUICK_ADD_EDIT_PAGE} [data-testid="spending-shortcut-name"]`, { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error("Edit on a quick add's page opened no page to change it")
+    })
+    if (!page.url().includes('#/spending/quick-add/edit?quick-add=')) throw new Error(`Edit on a quick add's page opened ${page.url()}, not its edit page`)
     await delay(300)
     const parts = () => page.$$eval('[data-testid="spending-shortcut-part"]', (found) => found.length)
     if ((await parts()) !== 2) throw new Error('the coffee quick add does not show its coffee and its tip')
-    if ((await page.$('[data-testid="spending-shortcut-total"]')) === null) throw new Error('the quick add dialog does not say what a tap writes')
-    await inspect?.('the quick add dialog with two parts')
-    await shoot('spending-shortcut-dialog')
+    if ((await page.$('[data-testid="spending-shortcut-total"]')) === null) throw new Error("the quick add's edit page does not say what a tap writes")
+    await inspect?.("the quick add's edit page with two parts")
+    await shoot('spending-shortcut-edit')
     await pressSelector(page, press, '[data-testid="spending-shortcut-add-part"]')
     if ((await parts()) !== 3) throw new Error('Add a part added no part')
     await pressSelector(page, press, '[data-testid="spending-shortcut-part"]:last-child [data-testid="spending-shortcut-remove-part"]')

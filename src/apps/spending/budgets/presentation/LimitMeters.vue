@@ -14,20 +14,20 @@ import type { MeterPart } from '../../../../shared/ui/ProgressMeter.vue'
 import NoteLine from '../../../../shared/ui/NoteLine.vue'
 import DrillLink from '../../../../shared/ui/DrillLink.vue'
 import RecordRow from '../../../../shared/ui/RecordRow.vue'
-import { categoryLink } from '../../overview/presentation/spendingLinks'
+import { limitLink } from '../../overview/presentation/spendingLinks'
 
 /**
  * A bar for each limited category of a month, filled to what it spent in a neutral mark, any overspend in the error tone. A bar
  * gone over has a tick where its limit ran out, at the start when nothing was available as the month began. Within the limit
  * the end of the track is the limit. The category's colour is the swatch beside its name, so red on a bar only ever means over. A
- * bar may open its category's page.
+ * bar may open its limit's page.
  */
 const props = withDefaults(
   defineProps<{
     limits: readonly BudgetMonth[]
     categories: ReadonlyMap<RecordId, Category>
     colourOf: (category: Category) => string
-    /** Whether each bar opens its category's page, which it does everywhere but on that page. */
+    /** Whether each bar opens its limit's page, which it does everywhere but on that page. */
     opens?: boolean
   }>(),
   { opens: false },
@@ -113,11 +113,11 @@ const rows = computed(() =>
 
 <template>
   <ul class="flex flex-col gap-4 px-4 pt-3 pb-2 sm:px-5">
-    <RecordRow v-for="row in rows" :key="row.limit.category" as="li" :to="opens ? categoryLink(row.category) : null" class="flex flex-col gap-1.5" data-testid="spending-limit">
+    <RecordRow v-for="row in rows" :key="row.limit.category" as="li" :to="opens ? limitLink(row.category) : null" class="flex flex-col gap-1.5" data-testid="spending-limit">
       <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
         <span class="inline-flex min-w-0 items-center gap-1.5 type-row-title">
           <span class="swatch swatch-bar" :style="{ '--swatch': row.swatch }" aria-hidden="true" />
-          <DrillLink :to="opens ? categoryLink(row.category) : null">{{ row.category.name }}</DrillLink>
+          <DrillLink :to="opens ? limitLink(row.category) : null">{{ row.category.name }}</DrillLink>
         </span>
         <span class="figure type-caption">{{ row.caption }}</span>
       </div>

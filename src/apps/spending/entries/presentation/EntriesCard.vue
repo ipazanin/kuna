@@ -7,10 +7,8 @@ import { words } from './words'
 import ReceiptPhotoPicker from '../../receipts/presentation/ReceiptPhotoPicker.vue'
 import { useReceiptRows } from '../../receipts/presentation/useReceiptRows'
 import type { EntriesLine } from '../../sharedCosts/domain/sharedCostEntries'
-import SharedCostDialog from '../../sharedCosts/presentation/SharedCostDialog.vue'
 import { sharedCostHomes } from '../../sharedCosts/presentation/sharedCostNames'
 import { useSpendingBooks } from '../../workbook/application/spendingStore'
-import type { SharedCost } from '../../workbook/domain/sharedCost'
 import { assistKeyKept } from '../../../../shared/ai/presentation/aiProvider'
 import type { Label } from '../../../../shared/categorising/domain/labels'
 import AppCard from '../../../../shared/ui/AppCard.vue'
@@ -19,7 +17,7 @@ import ShowAllButton, { FIRST_SHOWN } from '../../../../shared/ui/ShowAllButton.
 
 /**
  * A record's entries on its page, newest first, the first ten until Show all. Each entry opens its page or takes a receipt photo,
- * and a shared cost opens its dialog. The default slot sits under the list.
+ * and a shared cost opens its page. The default slot sits under the list.
  */
 const props = withDefaults(
   defineProps<{
@@ -41,15 +39,8 @@ const expanded = ref(false)
 const listed = computed(() => (expanded.value ? props.lines : props.lines.slice(0, FIRST_SHOWN)))
 const homes = computed(() => sharedCostHomes(state.workbook))
 
-const sharedCostOpen = ref(false)
-const openedSharedCost = ref<SharedCost | null>(null)
 const takesReceipt = useReceiptRows()
 const receiptPicker = useTemplateRef('receiptPicker')
-
-function openSharedCost(picked: SharedCost): void {
-  openedSharedCost.value = picked
-  sharedCostOpen.value = true
-}
 </script>
 
 <template>
@@ -65,13 +56,11 @@ function openSharedCost(picked: SharedCost): void {
         heading="h3"
         :lead="lead"
         :takes-receipt="takesReceipt"
-        @open-shared-cost="openSharedCost"
         @receipt="receiptPicker?.take($event)"
       />
       <ShowAllButton v-if="lines.length > FIRST_SHOWN" v-model:expanded="expanded" :total="lines.length" class="px-4 pb-4 sm:px-5" />
     </template>
     <slot />
-    <SharedCostDialog v-if="state.workbook !== null" v-model:open="sharedCostOpen" :shared-cost="openedSharedCost" :rows="[]" />
     <ReceiptPhotoPicker v-if="assistKeyKept" ref="receiptPicker" />
   </AppCard>
 </template>

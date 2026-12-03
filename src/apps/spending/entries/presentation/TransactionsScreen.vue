@@ -8,7 +8,7 @@ import FilterTotals from './FilterTotals.vue'
 import { useEntryFilters } from './useEntryFilters'
 import { words } from './words'
 import { words as accountWords } from '../../accounts/presentation/words'
-import { newEntryLink, SPENDING_ACCOUNTS_ROUTE, SPENDING_REVIEW_TAB } from '../../overview/presentation/spendingLinks'
+import { newEntryLink, newSharedCostLink, SPENDING_ACCOUNTS_ROUTE, SPENDING_REVIEW_TAB } from '../../overview/presentation/spendingLinks'
 import EventPicker from './EventPicker.vue'
 import LabelPicker from './LabelPicker.vue'
 import SelectionBar from '../../../../shared/ui/SelectionBar.vue'
@@ -16,10 +16,8 @@ import QuickAddCard from '../../shortcuts/presentation/QuickAddCard.vue'
 import { isBeforeItems } from '../../workbook/domain/beforeItems'
 import { takesNewRowsByHand } from '../../workbook/domain/account'
 import { entriesAndSharedCosts } from '../../sharedCosts/domain/sharedCostEntries'
-import SharedCostDialog from '../../sharedCosts/presentation/SharedCostDialog.vue'
 import { sharedCostHomes } from '../../sharedCosts/presentation/sharedCostNames'
 import { words as sharedCostWords } from '../../sharedCosts/presentation/words'
-import type { SharedCost } from '../../workbook/domain/sharedCost'
 import { usePhoneLayout } from '../../../../shared/layout/viewport'
 import { everydayRates } from '../../../../shared/rates/domain/ratesState'
 import { useRates } from '../../../../shared/rates/application/pageRates'
@@ -71,15 +69,7 @@ const picked = ref<ReadonlySet<RecordId> | null>(null)
 const canLabel = computed(() => state.workbook !== null && !isBeforeItems(state.workbook.stored))
 const pickedRows = computed(() => (picked.value === null ? [] : transactions.value.filter((row) => picked.value!.has(row.id))))
 const pickerOpen = ref(false)
-/** The shared cost its dialog changes, or null while it makes one from the picked entries. */
-const sharedCostOpen = ref(false)
-const openedSharedCost = ref<SharedCost | null>(null)
 const phone = usePhoneLayout()
-
-function openSharedCost(sharedCost: SharedCost | null): void {
-  openedSharedCost.value = sharedCost
-  sharedCostOpen.value = true
-}
 const eventPickerOpen = ref(false)
 const hasEvents = computed(() => (state.workbook?.events.length ?? 0) > 0)
 
@@ -180,9 +170,9 @@ function addReceipt(way: (typeof receiptChoices)[number]['value']): void {
               icon="i-lucide-users"
               color="neutral"
               variant="outline"
+              :to="newSharedCostLink(pickedRows)"
               :disabled="picked.size === 0"
               data-testid="spending-selection-shared-cost"
-              @click="openSharedCost(null)"
             />
             <UButton :label="words.labelling.label" icon="i-lucide-tag" :disabled="picked.size === 0" data-testid="spending-selection-label" @click="pickerOpen = true" />
           </SelectionBar>
@@ -218,7 +208,6 @@ function addReceipt(way: (typeof receiptChoices)[number]['value']): void {
                 class="pt-3"
                 data-testid="spending-transactions-list"
                 @pick="pick"
-                @open-shared-cost="openSharedCost"
                 @receipt="receiptPicker?.take($event)"
               />
               <ShowAllButton v-if="filters.manyMonths && rows.length > FIRST_SHOWN" v-model:expanded="allShown" :total="rows.length" class="px-4 pb-4 sm:px-5" />
@@ -234,7 +223,6 @@ function addReceipt(way: (typeof receiptChoices)[number]['value']): void {
       </template>
     </PageTabs>
     <ReceiptDialog v-if="state.workbook !== null" v-model:open="receiptOpen" />
-    <SharedCostDialog v-if="state.workbook !== null" v-model:open="sharedCostOpen" :shared-cost="openedSharedCost" :rows="openedSharedCost === null ? pickedRows : []" @made="picked = null" />
     <LabelPicker v-if="state.workbook !== null" v-model:open="pickerOpen" :rows="pickedRows" @done="picked = null" />
     <EventPicker v-if="state.workbook !== null && hasEvents" v-model:open="eventPickerOpen" :rows="pickedRows" @done="picked = null" />
     <ReceiptPhotoPicker v-if="assistKeyKept" ref="receiptPicker" />

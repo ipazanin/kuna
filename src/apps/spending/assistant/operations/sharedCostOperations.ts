@@ -30,7 +30,7 @@ const EVENT_RULE: StrictSchema = {
 const SHARED_COST_FIELDS = { day: TEXT_OR_NULL, payee: TEXT_OR_NULL, category: TEXT_OR_NULL, labels: LABELS, event: EVENT, eventRule: EVENT_RULE, note: TEXT_OR_NULL }
 const SHARED_COST_REFS = { category: CATEGORY_RECORDS.name, labels: LABEL_RECORDS.name, event: EVENT_RECORDS.name }
 
-/** What the shared cost dialog and the selection on Entries do: add, change and delete a shared cost, and put entries in one or take them out. */
+/** What a shared cost's edit page and the selection on Entries do: add, change and delete a shared cost, and put entries in one or take them out. */
 export const SHARED_COST_OPERATIONS: readonly AssistantOperation[] = [
   {
     name: 'add-shared-cost',

@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
-import { labelCalled, labelNameProblem } from '../../../../shared/categorising/domain/labels'
-import type { Label } from '../../../../shared/categorising/domain/labels'
+import { computed, ref, useTemplateRef, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UFormField from '@nuxt/ui/components/FormField.vue'
 import UInput from '@nuxt/ui/components/Input.vue'
@@ -9,42 +8,45 @@ import USelect from '@nuxt/ui/components/Select.vue'
 import USelectMenu from '@nuxt/ui/components/SelectMenu.vue'
 
 import { addShortcut, changeShortcut, deleteShortcut, newShortcut } from '../application/shortcutWrites'
-import { shortcutAmount, shortcutPartProblem } from '../domain/shortcuts'
+import { shortcutAmount, shortcutPartProblem, shortcutsWithParts } from '../domain/shortcuts'
 import type { ShortcutDraft, ShortcutPartProblem, ShortcutWithParts } from '../domain/shortcuts'
 import { words } from './words'
+import AccountMoneyText from '../../accounts/presentation/AccountMoneyText.vue'
 import { entryCategoryChoices } from '../../entries/presentation/categoryChoices'
 import { words as entryWords } from '../../entries/presentation/words'
 import { addLabel } from '../../labels/application/labelWrites'
 import { newLabel } from '../../labels/domain/labels'
-import LabelsSelect from '../../../../shared/ui/LabelsSelect.vue'
+import { quickAddLink, quickAddNamed, SPENDING_QUICK_ADD_EDIT_ROUTE, SPENDING_QUICK_ADDS_ROUTE } from '../../overview/presentation/spendingLinks'
 import PayeeField from '../../payees/presentation/PayeeField.vue'
-import AccountMoneyText from '../../accounts/presentation/AccountMoneyText.vue'
+import { words as screenWords } from '../../screenWords'
 import { useSpendingBooks } from '../../workbook/application/spendingStore'
 import { takesNewRowsByHand } from '../../workbook/domain/account'
 import { words as spendingWords } from '../../words'
+import { today } from '../../../../shared/calendar/civilDate'
+import { labelCalled, labelNameProblem } from '../../../../shared/categorising/domain/labels'
+import type { Label } from '../../../../shared/categorising/domain/labels'
 import { absAccountMoney, negateAccountMoney, typedAccountAmount } from '../../../../shared/money/accountMoney'
 import type { AccountMoney } from '../../../../shared/money/accountMoney'
 import { amountForTyping } from '../../../../shared/money/typedAmount'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import { useRecordWrites } from '../../../../shared/storage/presentation/useRecordWrites'
-import AppDialog from '../../../../shared/ui/AppDialog.vue'
 import ChoiceButtons from '../../../../shared/ui/ChoiceButtons.vue'
-import { today } from '../../../../shared/calendar/civilDate'
+import EditPage from '../../../../shared/ui/EditPage.vue'
 import FormGrid from '../../../../shared/ui/FormGrid.vue'
+import LabelsSelect from '../../../../shared/ui/LabelsSelect.vue'
 import MoneyInput from '../../../../shared/ui/MoneyInput.vue'
-import { words as uiWords } from '../../../../shared/ui/words'
+import { detailsStateOf } from '../../../../shared/ui/detailsPage'
 import { useTried } from '../../../../shared/ui/useTried'
+import { words as uiWords } from '../../../../shared/ui/words'
 
-/** Makes a quick add, or changes or deletes one: its button's name, its account and payee, which way the money goes, and its parts. */
-const open = defineModel<boolean>('open', { required: true })
-
-const props = defineProps<{
-  /** The quick add to change, or null to make one. */
-  held: ShortcutWithParts | null
-}>()
-
+/**
+ * Makes a quick add, or changes or deletes the one `?quick-add=` names: its button's name, its account and payee, which way the
+ * money goes, and its parts. Delete leaves for the list of quick adds, with Undo in its toast. Entries it wrote stay.
+ */
 const store = useSpendingBooks()
 const writes = useRecordWrites(store)
+const route = useRoute()
+const page = useTemplateRef('page')
 
 /** One part as typed: its amount above zero, category, note and labels, with a key of its own for the list. */
 interface PartField {
@@ -57,21 +59,35 @@ interface PartField {
 
 let keys = 0
 const partField = (fields: Omit<PartField, 'key'>): PartField => ({ ...fields, key: (keys += 1) })
+const blankPart = (): PartField => partField({ amount: '', category: '', note: '', labels: [] })
+
+const book = computed(() => store.state.workbook)
+const editing = computed(() => route.path === SPENDING_QUICK_ADD_EDIT_ROUTE)
+/** The quick add to change, held while its delete runs so the page shows no not-found state before it leaves. */
+const kept = ref<ShortcutWithParts | null>(null)
+const deleting = ref(false)
+const held = computed(() => {
+  if (!editing.value || book.value === null) return null
+  return quickAddNamed(shortcutsWithParts(book.value), route.query['quick-add']) ?? (deleting.value ? kept.value : null)
+})
+const pageState = computed(() => detailsStateOf(store.state, !editing.value || held.value !== null))
+const heldName = computed(() => (held.value === null ? '' : held.value.shortcut.name === '' ? held.value.shortcut.payee : held.value.shortcut.name))
+const back = computed(() => (held.value === null ? { to: SPENDING_QUICK_ADDS_ROUTE, label: words.page.allQuickAdds } : { to: quickAddLink(held.value.shortcut), label: heldName.value }))
+const missing = { title: screenWords.quickAdd, line: words.page.missing, description: words.page.missingHelp, icon: 'i-lucide-zap' }
 
 const name = ref('')
 const account = ref('')
 const payee = ref('')
 const kind = ref<'out' | 'in'>('out')
-const parts = ref<PartField[]>([])
+const parts = ref<PartField[]>([blankPart()])
 const created = ref<readonly Label[]>([])
-const { tried, markTried } = useTried(open)
+const { tried, markTried } = useTried()
 
-const book = computed(() => store.state.workbook)
 const categories = computed(() => book.value?.categories ?? [])
 const labelChoices = computed(() => [...(book.value?.labels ?? []), ...created.value])
 const accountItems = computed(() =>
   (book.value?.accounts ?? [])
-    .filter((candidate) => takesNewRowsByHand(candidate, today()) || candidate.id === props.held?.shortcut.account)
+    .filter((candidate) => takesNewRowsByHand(candidate, today()) || candidate.id === held.value?.shortcut.account)
     .map((candidate) => ({ label: candidate.name, value: candidate.id as string, description: candidate.currency })),
 )
 const currency = computed(() => book.value?.accounts.find((candidate) => candidate.id === account.value)?.currency ?? '')
@@ -81,19 +97,29 @@ const kindOptions = [
 ]
 const categoryItems = computed(() => entryCategoryChoices(categories.value, kind.value, null))
 
-watch(open, (opened) => {
-  if (!opened) return
-  const held = props.held
-  name.value = held?.shortcut.name ?? ''
-  account.value = held?.shortcut.account ?? accountItems.value[0]?.value ?? ''
-  payee.value = held?.shortcut.payee ?? ''
-  kind.value = (held?.parts[0]?.amount ?? -1) < 0 ? 'out' : 'in'
-  parts.value =
-    held === null
-      ? [partField({ amount: '', category: '', note: '', labels: [] })]
-      : held.parts.map((part) => partField({ amount: amountForTyping(absAccountMoney(part.amount)), category: part.category, note: part.note, labels: part.labels }))
-  created.value = []
-})
+/** The fields as the page starts them, which `changed` compares with. */
+const start = ref('')
+const fieldsNow = (): string => JSON.stringify([name.value, account.value, payee.value, kind.value, parts.value.map((field) => [field.amount, field.category, field.note, field.labels])])
+
+/** Fills the fields once the books are read, and again for another quick add, never over what the person typed. */
+watch(
+  () => [book.value !== null, held.value?.shortcut.id] as const,
+  ([read]) => {
+    if (!read || deleting.value) return
+    const shown = held.value
+    name.value = shown?.shortcut.name ?? ''
+    account.value = shown?.shortcut.account ?? accountItems.value[0]?.value ?? ''
+    payee.value = shown?.shortcut.payee ?? ''
+    kind.value = (shown?.parts[0]?.amount ?? -1) < 0 ? 'out' : 'in'
+    parts.value =
+      shown === null ? [blankPart()] : shown.parts.map((part) => partField({ amount: amountForTyping(absAccountMoney(part.amount)), category: part.category, note: part.note, labels: part.labels }))
+    created.value = []
+    start.value = fieldsNow()
+  },
+  { immediate: true },
+)
+
+const changed = computed(() => fieldsNow() !== start.value)
 
 /** The labels with the one a typed name names: a label already there, or a new one Save adds. A blank name adds none. */
 function withTyped(field: PartField, typed: string): void {
@@ -156,7 +182,7 @@ const draft = computed((): ShortcutDraft | null => {
 })
 
 function addPart(): void {
-  parts.value = [...parts.value, partField({ amount: '', category: '', note: '', labels: [] })]
+  parts.value = [...parts.value, blankPart()]
 }
 
 function removePart(key: number): void {
@@ -166,32 +192,56 @@ function removePart(key: number): void {
 async function save(): Promise<void> {
   markTried()
   const typed = draft.value
-  const held = props.held
+  const shown = held.value
   const records = store.state.records
   if (typed === null || records === null) return
   const carried = new Set(typed.parts.flatMap((part) => part.labels))
   const added = created.value.filter((label) => carried.has(label.id))
   const written = await writes.write(
-    held === null ? words.made : words.dialog.saved,
+    shown === null ? words.made : words.dialog.saved,
     (unit) => {
       added.forEach((label) => addLabel(unit, label))
-      if (held === null) addShortcut(unit, newShortcut(records, typed))
-      else changeShortcut(unit, held, typed)
+      if (shown === null) addShortcut(unit, newShortcut(records, typed))
+      else changeShortcut(unit, shown, typed)
     },
-    { failedTitle: held === null ? spendingWords.form.notAdded : spendingWords.form.notSaved },
+    { failedTitle: shown === null ? spendingWords.form.notAdded : spendingWords.form.notSaved },
   )
-  if (written) open.value = false
+  if (written) page.value?.leave(shown === null ? SPENDING_QUICK_ADDS_ROUTE : quickAddLink(shown.shortcut))
 }
 
 async function remove(): Promise<void> {
-  const held = props.held
-  if (held !== null && (await writes.write(words.dialog.deleted, (unit) => deleteShortcut(unit, held), { key: 'delete', failedTitle: spendingWords.form.notDeleted }))) open.value = false
+  const shown = held.value
+  if (shown === null) return
+  kept.value = shown
+  deleting.value = true
+  if (!(await writes.write(words.dialog.deleted, (unit) => deleteShortcut(unit, shown), { key: 'delete', failedTitle: spendingWords.form.notDeleted }))) {
+    deleting.value = false
+    return
+  }
+  page.value?.leaveTo(SPENDING_QUICK_ADDS_ROUTE)
 }
 </script>
 
 <template>
-  <AppDialog v-model:open="open" changes :title="held === null ? words.dialog.addTitle : words.dialog.changeTitle" :description="words.dialog.description">
-    <FormGrid id="spending-shortcut" as="form" data-testid="spending-shortcut-dialog" @submit.prevent="save">
+  <EditPage
+    ref="page"
+    :back="back"
+    :state="pageState"
+    :title="editing ? words.dialog.changeTitle : words.dialog.addTitle"
+    :description="held === null ? words.dialog.description : heldName"
+    :missing="missing"
+    form-id="spending-shortcut"
+    :changed="changed && !deleting"
+    :save-label="editing ? entryWords.dialog.save : entryWords.dialog.add"
+    :save-icon="editing ? 'i-lucide-save' : 'i-lucide-plus'"
+    :loading="writes.saving('save')"
+    :disabled="writes.busy.value || writes.refused.value"
+    test-id="spending-shortcut"
+    class="max-w-measure"
+    data-testid="spending-shortcut-edit-page"
+    @save="save"
+  >
+    <FormGrid>
       <UFormField :label="words.dialog.name" :help="words.dialog.nameHelp">
         <UInput v-model="name" class="w-full" data-testid="spending-shortcut-name" />
       </UFormField>
@@ -267,7 +317,7 @@ async function remove(): Promise<void> {
     </FormGrid>
     <template #start>
       <UButton
-        v-if="held !== null"
+        v-if="editing"
         :label="entryWords.dialog.delete"
         icon="i-lucide-trash-2"
         color="error"
@@ -278,17 +328,5 @@ async function remove(): Promise<void> {
         @click="remove"
       />
     </template>
-    <template #end>
-      <UButton :label="spendingWords.form.cancel" color="neutral" variant="ghost" @click="open = false" />
-      <UButton
-        type="submit"
-        form="spending-shortcut"
-        :label="held === null ? entryWords.dialog.add : entryWords.dialog.save"
-        :icon="held === null ? 'i-lucide-plus' : 'i-lucide-save'"
-        :loading="writes.saving('save')"
-        :disabled="writes.busy.value || writes.refused.value"
-        data-testid="spending-shortcut-save"
-      />
-    </template>
-  </AppDialog>
+  </EditPage>
 </template>

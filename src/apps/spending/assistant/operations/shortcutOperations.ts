@@ -17,7 +17,7 @@ import type { UnitOfWork } from '../../../../shared/storage/application/reposito
 const KIND: StrictSchema = { type: 'string', enum: ['out', 'in'], description: 'out for money out, in for money in.' }
 const PARTS: StrictSchema = { type: 'array', items: inputOf({ amount: NUMBER, category: TEXT, note: TEXT }) }
 
-/** What the Quick add card on Overview and Entries and its dialogs do: make, change, move and delete a quick add, and write its entry. */
+/** What the Quick add card on Overview and Entries and the quick add pages do: make, change, move and delete a quick add, and write its entry. */
 export const SHORTCUT_OPERATIONS: readonly AssistantOperation[] = [
   {
     name: 'add-shortcut',

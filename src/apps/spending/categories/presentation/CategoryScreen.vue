@@ -10,11 +10,10 @@ import { categoryMonths } from '../../analytics/domain/categoryMonths'
 import { spendingFigures } from '../../analytics/domain/spendingFigures'
 import CategorySplitCard from '../../analytics/presentation/CategorySplitCard.vue'
 import { words as analyticsWords } from '../../analytics/presentation/words'
-import LimitDialog from '../../budgets/presentation/LimitDialog.vue'
 import LimitMeters from '../../budgets/presentation/LimitMeters.vue'
 import EntriesCard from '../../entries/presentation/EntriesCard.vue'
 import { words as entryWords } from '../../entries/presentation/words'
-import { categoryLink, categoryNamed, editCategoryLink, rulesIntoCategoryLink, SPENDING_SORTING_ROUTE } from '../../overview/presentation/spendingLinks'
+import { categoryLink, categoryNamed, editCategoryLink, editLimitLink, rulesIntoCategoryLink, SPENDING_SORTING_ROUTE } from '../../overview/presentation/spendingLinks'
 import { unratedNote } from '../../rates/presentation/unratedNote'
 import { waitsForRates } from '../../rates/presentation/waitsForRates'
 import { words as rateWords } from '../../rates/presentation/words'
@@ -103,7 +102,6 @@ const headlineCaption = computed(() => (headline.value === null ? '' : waiting.v
 const limit = computed(() => (category.value === null ? undefined : figures.value?.limitsIn(current).find((held) => held.category === category.value?.id)))
 const limited = computed(() => new Map(category.value === null ? [] : [[category.value.id, category.value]]))
 const colourOf = computed(() => categoryColours(categories.value))
-const changingLimit = ref(false)
 
 /** A group's categories, each with its average month, or this month's figure while the book has no whole month. */
 const childLines = computed(() =>
@@ -171,9 +169,9 @@ function byMonthTitle(shown: Category['kind']): string {
       </DashboardGrid>
       <AppCard v-if="limit !== undefined" :title="words.page.limit(monthLabel(current))" :subtitle="waiting ? rateWords.loading : undefined" data-testid="spending-category-limit">
         <template #actions>
-          <UButton :label="words.page.changeLimit" icon="i-lucide-gauge" color="neutral" variant="outline" size="sm" data-testid="spending-category-limit-change" @click="changingLimit = true" />
+          <UButton :to="editLimitLink(category, null)" :label="words.page.changeLimit" icon="i-lucide-gauge" color="neutral" variant="outline" size="sm" data-testid="spending-category-limit-change" />
         </template>
-        <LimitMeters :limits="[limit]" :categories="limited" :colour-of="colourOf" />
+        <LimitMeters :limits="[limit]" :categories="limited" :colour-of="colourOf" opens />
       </AppCard>
       <AppCard :title="words.page.details" data-testid="spending-category-details">
         <FactGrid :facts="facts" text class="px-4 pt-3 pb-4 sm:px-5" />
@@ -214,9 +212,6 @@ function byMonthTitle(shown: Category['kind']): string {
       </AppCard>
       <EmptyState v-if="lines.length === 0" icon="i-lucide-receipt" :title="words.page.noEntries" data-testid="spending-category-no-entries" />
       <EntriesCard v-else :lines="lines" :title="words.page.entries" data-testid="spending-category-entries" />
-    </template>
-    <template #dialogs>
-      <LimitDialog v-if="state.workbook !== null" v-model:open="changingLimit" :category="category" :month="current" :current="current" />
     </template>
   </DetailsPage>
 </template>

@@ -5,7 +5,7 @@ import { entryOrigin } from '../domain/bankRows'
 import { otherLeg } from '../domain/transfer'
 import { sideOf } from '../../categories/domain/rowSide'
 import { eventMembership } from '../../events/domain/eventMembership'
-import { accountLink, categoryLink, entryLink, eventLink, labelLink, payeePageLink } from '../../overview/presentation/spendingLinks'
+import { accountLink, categoryLink, entryLink, eventLink, labelLink, payeePageLink, sharedCostLink } from '../../overview/presentation/spendingLinks'
 import { payeeNamed, rowPayeeKey } from '../../payees/domain/payeeDirectory'
 import { OPENING_PERIOD } from '../../payees/domain/payeePeriod'
 import { words as spendingWords } from '../../words'
@@ -26,7 +26,7 @@ function linked(label: string, links: readonly FactLink[]): Fact {
 }
 
 /** The payee page of a row's payee and IBAN, named as that page names the payee. */
-function payeeLinkOf(book: SpendingBook, payee: string, counterpartyIban = ''): FactLink {
+export function payeeLinkOf(book: SpendingBook, payee: string, counterpartyIban = ''): FactLink {
   const key = rowPayeeKey(book, { payee, counterpartyIban })
   return { text: payeeNamed(book, key)?.name ?? payee, to: payeePageLink(key, OPENING_PERIOD) }
 }
@@ -51,7 +51,7 @@ export function partNames(book: SpendingBook, part: TransactionItem): readonly P
   const payee = part.payee.trim()
   return [
     ...(category === null ? [] : [categoryLinkOf(category)]),
-    ...(sharedCost !== undefined ? [{ text: sharedCost, to: null }] : payee === '' ? [] : [payeeLinkOf(book, payee)]),
+    ...(sharedCost !== undefined && part.sharedCost !== null ? [{ text: sharedCost, to: sharedCostLink({ id: part.sharedCost }) }] : payee === '' ? [] : [payeeLinkOf(book, payee)]),
     ...(part.note === '' ? [] : [{ text: part.note, to: null }]),
   ]
 }
@@ -83,7 +83,7 @@ function wholeFacts(book: SpendingBook, row: EuroRow, part: TransactionItem): re
         ? []
         : [linked(words.dialog.category, [categoryLinkOf(category)])]),
     ...(part.payee.trim() === '' ? [] : [linked(words.page.countsUnder, [payeeLinkOf(book, part.payee.trim())])]),
-    ...(sharedCost === undefined ? [] : [{ label: words.page.sharedCost, value: sharedCost }]),
+    ...(sharedCost === undefined || part.sharedCost === null ? [] : [linked(words.page.sharedCost, [{ text: sharedCost, to: sharedCostLink({ id: part.sharedCost }) }])]),
     ...(labels.length === 0 ? [] : [linked(words.dialog.labels, labels)]),
     ...(event === null ? [] : [linked(words.dialog.event, [event])]),
     ...(part.note === '' ? [] : [{ label: spendingWords.form.note, value: part.note, wide: true }]),

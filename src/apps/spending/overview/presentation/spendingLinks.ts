@@ -5,10 +5,12 @@ import { ACCOUNT_KINDS, SPENDING_SOURCES } from '../../workbook/domain/account'
 import type { Account, AccountKind, SpendingSource } from '../../workbook/domain/account'
 import type { Category } from '../../workbook/domain/category'
 import type { SpendingEvent } from '../../workbook/domain/event'
+import type { SharedCost } from '../../workbook/domain/sharedCost'
+import type { Shortcut } from '../../workbook/domain/shortcut'
 import type { Transaction } from '../../workbook/domain/transaction'
 import { OPENING_PERIOD, PAYEE_PERIODS } from '../../payees/domain/payeePeriod'
 import type { PayeePeriod } from '../../payees/domain/payeePeriod'
-import { ACCOUNT_RECORDS, CATEGORY_RECORDS, EVENT_RECORDS, LABEL_RECORDS, TRANSACTION_RECORDS } from '../../workbook/domain/spendingKinds'
+import { ACCOUNT_RECORDS, CATEGORY_RECORDS, EVENT_RECORDS, LABEL_RECORDS, SHARED_COST_RECORDS, SHORTCUT_RECORDS, TRANSACTION_RECORDS } from '../../workbook/domain/spendingKinds'
 import { parseCivilDate } from '../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import { CURRENCY_CODES } from '../../../../shared/money/currencyCode'
@@ -29,11 +31,31 @@ export const SPENDING_ENTRY_ROUTE = '/spending/transaction'
 export const SPENDING_ENTRY_NEW_ROUTE = '/spending/transaction/new'
 /** The page that edits the entry its bare UUID names in `?entry=`. */
 export const SPENDING_ENTRY_EDIT_ROUTE = '/spending/transaction/edit'
+/** One shared cost's page, named by its bare UUID in `?cost=`. */
+export const SPENDING_SHARED_COST_ROUTE = '/spending/shared-cost'
+/** The page that makes a shared cost of the entries whose bare UUIDs `?entries=` names, joined by commas. */
+export const SPENDING_SHARED_COST_NEW_ROUTE = '/spending/shared-cost/new'
+/** The page that edits the shared cost its bare UUID names in `?cost=`. */
+export const SPENDING_SHARED_COST_EDIT_ROUTE = '/spending/shared-cost/edit'
+/** Every quick add in the order of its button. */
+export const SPENDING_QUICK_ADDS_ROUTE = '/spending/quick-adds'
+/** One quick add's page, named by its bare UUID in `?quick-add=`. */
+export const SPENDING_QUICK_ADD_ROUTE = '/spending/quick-add'
+/** The page that makes a quick add. */
+export const SPENDING_QUICK_ADD_NEW_ROUTE = '/spending/quick-add/new'
+/** The page that edits the quick add its bare UUID names in `?quick-add=`. */
+export const SPENDING_QUICK_ADD_EDIT_ROUTE = '/spending/quick-add/edit'
 /** The To review tab's value in `?tab=`. */
 export const SPENDING_REVIEW_TAB = 'review'
 /** The rows that wait for you, on the To review tab of Entries. */
 export const SPENDING_REVIEW_LINK = `${SPENDING_TRANSACTIONS_ROUTE}?tab=${SPENDING_REVIEW_TAB}`
 export const SPENDING_BUDGETS_ROUTE = '/spending/budgets'
+/** The page of one category's limit, named by the category's bare UUID in `?category=`. */
+export const SPENDING_LIMIT_ROUTE = '/spending/limit'
+/** The page that sets a limit, on the category `?category=` names when it names one, from the month in `?month=`. */
+export const SPENDING_LIMIT_NEW_ROUTE = '/spending/limit/new'
+/** The page that changes the limit of the category its bare UUID names in `?category=`, from the month in `?month=`. */
+export const SPENDING_LIMIT_EDIT_ROUTE = '/spending/limit/edit'
 /** Categories, labels and rules, each on a tab of its own. */
 export const SPENDING_SORTING_ROUTE = '/spending/sorting'
 /** The tabs of Sorting in `?tab=`, Categories first, which stays out of the address. */
@@ -150,6 +172,53 @@ export function entryNamed(entries: readonly Transaction[], key: unknown): Trans
   return typeof key === 'string' && key !== '' ? (entries.find((entry) => entry.id === recordIdOf(TRANSACTION_RECORDS, key)) ?? null) : null
 }
 
+/** A shared cost's page, which names it by its bare UUID in `?cost=`. */
+export function sharedCostLink(sharedCost: Pick<SharedCost, 'id'>): RouteLocationRaw {
+  return { path: SPENDING_SHARED_COST_ROUTE, query: { cost: keyOfRecordId(SHARED_COST_RECORDS, sharedCost.id) } }
+}
+
+/** The page that makes a shared cost of the entries, each by its bare UUID. */
+export function newSharedCostLink(entries: readonly Pick<Transaction, 'id'>[]): RouteLocationRaw {
+  return { path: SPENDING_SHARED_COST_NEW_ROUTE, query: { entries: entries.map((entry) => keyOfRecordId(TRANSACTION_RECORDS, entry.id)).join(',') } }
+}
+
+/** The page that edits a shared cost, by its bare UUID. */
+export function editSharedCostLink(sharedCost: Pick<SharedCost, 'id'>): RouteLocationRaw {
+  return { path: SPENDING_SHARED_COST_EDIT_ROUTE, query: { cost: keyOfRecordId(SHARED_COST_RECORDS, sharedCost.id) } }
+}
+
+/** The shared cost the page's `?cost=` names, or null when the file has none by that id. */
+export function sharedCostNamed(sharedCosts: readonly SharedCost[], key: unknown): SharedCost | null {
+  return typeof key === 'string' && key !== '' ? (sharedCosts.find((sharedCost) => sharedCost.id === recordIdOf(SHARED_COST_RECORDS, key)) ?? null) : null
+}
+
+/** The entries the page's `?entries=` names, or null when it names none or one the file does not hold. */
+export function entriesNamed(entries: readonly Transaction[], key: unknown): readonly Transaction[] | null {
+  if (typeof key !== 'string' || key === '') return null
+  const named = key.split(',').map((part) => entryNamed(entries, part))
+  return named.every((entry) => entry !== null) ? named.filter((entry) => entry !== null) : null
+}
+
+/** A quick add's page, which names it by its bare UUID in `?quick-add=`. */
+export function quickAddLink(shortcut: Pick<Shortcut, 'id'>): RouteLocationRaw {
+  return { path: SPENDING_QUICK_ADD_ROUTE, query: { 'quick-add': keyOfRecordId(SHORTCUT_RECORDS, shortcut.id) } }
+}
+
+/** The page that makes a quick add. */
+export function newQuickAddLink(): RouteLocationRaw {
+  return { path: SPENDING_QUICK_ADD_NEW_ROUTE }
+}
+
+/** The page that edits a quick add, by its bare UUID. */
+export function editQuickAddLink(shortcut: Pick<Shortcut, 'id'>): RouteLocationRaw {
+  return { path: SPENDING_QUICK_ADD_EDIT_ROUTE, query: { 'quick-add': keyOfRecordId(SHORTCUT_RECORDS, shortcut.id) } }
+}
+
+/** The quick add the page's `?quick-add=` names, or null when the file has none by that id. */
+export function quickAddNamed<Held extends { readonly shortcut: Shortcut }>(shortcuts: readonly Held[], key: unknown): Held | null {
+  return typeof key === 'string' && key !== '' ? (shortcuts.find((held) => held.shortcut.id === recordIdOf(SHORTCUT_RECORDS, key)) ?? null) : null
+}
+
 /** The one group of entries a link to Entries narrows to, besides its months. */
 export type EntriesGroup = { readonly category: Category } | { readonly payee: string } | { readonly label: Label } | { readonly account: Pick<Account, 'id'> }
 
@@ -211,6 +280,21 @@ export function categoryNamed(categories: readonly Category[], key: unknown): Ca
 /** The category a page's `?category=` names by its bare UUID, or null. */
 export function categoryIdNamed(key: unknown): RecordId | null {
   return typeof key === 'string' && key !== '' ? recordIdOf(CATEGORY_RECORDS, key) : null
+}
+
+/** The page of a category's limit, which names the category by its bare UUID in `?category=`. */
+export function limitLink(category: Pick<Category, 'id'>): RouteLocationRaw {
+  return { path: SPENDING_LIMIT_ROUTE, query: { category: keyOfRecordId(CATEGORY_RECORDS, category.id) } }
+}
+
+/** The page that sets a limit, on a category when one is given, from a month when one is given, which leaves this month out. */
+export function newLimitLink(category: Pick<Category, 'id'> | null, month: MonthKey | null): RouteLocationRaw {
+  return { path: SPENDING_LIMIT_NEW_ROUTE, query: { ...(category === null ? {} : { category: keyOfRecordId(CATEGORY_RECORDS, category.id) }), ...(month === null ? {} : { month }) } }
+}
+
+/** The page that changes a category's limit, from a month when one is given, which leaves this month out. */
+export function editLimitLink(category: Pick<Category, 'id'>, month: MonthKey | null): RouteLocationRaw {
+  return { path: SPENDING_LIMIT_EDIT_ROUTE, query: { category: keyOfRecordId(CATEGORY_RECORDS, category.id), ...(month === null ? {} : { month }) } }
 }
 
 /** A label's page, which names the label by its bare UUID in `?label=`. */

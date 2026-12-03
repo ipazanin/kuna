@@ -28,7 +28,15 @@ import { assetUseOf, filedAsBought, isPayLink, linkStateOf, paidLoansIn, sameRec
 import type { AppTargets, LinkTarget, TargetSource } from '../links/domain/linkTarget'
 import { receiptMatches } from '../receipts/domain/receiptMatch'
 import { waitsForBank } from '../receipts/domain/waitingReceipts'
-import { SPENDING_ACCOUNT_ROUTE, SPENDING_CATEGORY_ROUTE, SPENDING_ENTRY_ROUTE, SPENDING_EVENT_ROUTE, SPENDING_LABEL_ROUTE } from '../overview/presentation/spendingLinks'
+import {
+  SPENDING_ACCOUNT_ROUTE,
+  SPENDING_CATEGORY_ROUTE,
+  SPENDING_ENTRY_ROUTE,
+  SPENDING_EVENT_ROUTE,
+  SPENDING_LABEL_ROUTE,
+  SPENDING_QUICK_ADD_ROUTE,
+  SPENDING_SHARED_COST_ROUTE,
+} from '../overview/presentation/spendingLinks'
 import { bankLinkOffered } from '../workbook/domain/account'
 import { periodsText } from '../../../shared/app/accountSource'
 import type { Account } from '../workbook/domain/account'
@@ -838,6 +846,7 @@ export function spendingReader(reading: SpendingReading): AppReader {
         dated: null,
         rows: () => rows((book) => book.shortcuts),
         currencyOf: (shortcut) => accountCurrency(shortcut.account),
+        page: SPENDING_QUICK_ADD_ROUTE,
       }),
       readableKind({
         kind: SHORTCUT_PART_RECORDS,
@@ -878,6 +887,7 @@ export function spendingReader(reading: SpendingReading): AppReader {
         dated: 'day',
         rows: () => rows((book) => sharedCostLines(book, reading.rates())),
         currencyOf: () => EURO,
+        page: SPENDING_SHARED_COST_ROUTE,
       }),
       readableKind<BankAccountLine>({
         kind: BANK_ACCOUNT_LINES,

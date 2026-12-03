@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 import USelect from '@nuxt/ui/components/Select.vue'
@@ -9,6 +9,7 @@ import type { BudgetMonth } from '../domain/budgetCarry'
 import { spendingFigures } from '../../analytics/domain/spendingFigures'
 import { categoryTree } from '../../categories/domain/categoryTree'
 import { categoryColours } from '../../categories/presentation/categoryColours'
+import { limitLink, newLimitLink } from '../../overview/presentation/spendingLinks'
 import { waitsForRates } from '../../rates/presentation/waitsForRates'
 import { everydayRates } from '../../../../shared/rates/domain/ratesState'
 import { unratedNote } from '../../rates/presentation/unratedNote'
@@ -16,8 +17,6 @@ import { useRates } from '../../../../shared/rates/application/pageRates'
 import { words as rateWords } from '../../rates/presentation/words'
 import { words as screenWords } from '../../screenWords'
 import { useSpendingBooks } from '../../workbook/application/spendingStore'
-import type { Category } from '../../workbook/domain/category'
-import LimitDialog from './LimitDialog.vue'
 import LimitMeters from './LimitMeters.vue'
 import { limitPaceChart } from './limitPaceChart'
 import { words } from './words'
@@ -31,10 +30,12 @@ import AppCard from '../../../../shared/ui/AppCard.vue'
 import ChartCard from '../../../../shared/ui/ChartCard.vue'
 import ChartLegend from '../../../../shared/ui/ChartLegend.vue'
 import DashboardGrid from '../../../../shared/ui/DashboardGrid.vue'
+import DrillLink from '../../../../shared/ui/DrillLink.vue'
 import EmptyState from '../../../../shared/ui/EmptyState.vue'
 import FigureTable from '../../../../shared/ui/FigureTable.vue'
 import MoneyText from '../../../../shared/ui/MoneyText.vue'
 import PageHeader from '../../../../shared/ui/PageHeader.vue'
+import RecordRow from '../../../../shared/ui/RecordRow.vue'
 import ScreenSkeleton from '../../../../shared/ui/ScreenSkeleton.vue'
 import NoteLine from '../../../../shared/ui/NoteLine.vue'
 
@@ -100,14 +101,6 @@ function dueLines(limit: BudgetMonth): readonly string[] {
 }
 
 const unrated = computed(() => (waiting.value ? null : unratedNote(limitsUnrated(limits.value))))
-
-const editing = ref<Category | null>(null)
-const dialogOpen = ref(false)
-
-function openDialog(category: Category | null): void {
-  editing.value = category
-  dialogOpen.value = true
-}
 </script>
 
 <template>
@@ -115,14 +108,14 @@ function openDialog(category: Category | null): void {
     <PageHeader :title="screenWords.limits" :description="words.description">
       <template v-if="rows.length > 0 || months.length > 1" #actions>
         <USelect v-if="months.length > 1" :model-value="shown" :items="monthItems" :aria-label="words.month" class="w-44" data-testid="spending-budgets-month" @update:model-value="showMonth" />
-        <UButton v-if="rows.length > 0" :label="words.setLimit" icon="i-lucide-plus" data-testid="spending-limit-add" @click="openDialog(null)" />
+        <UButton v-if="rows.length > 0" :to="newLimitLink(null, shown === current ? null : shown)" :label="words.setLimit" icon="i-lucide-plus" data-testid="spending-limit-add" />
       </template>
     </PageHeader>
     <ScreenSkeleton v-if="loading" :heading="false" :cards="1" data-testid="spending-budgets-loading" />
     <template v-else-if="state.workbook !== null">
       <EmptyState v-if="rows.length === 0" icon="i-lucide-gauge" :title="words.empty.title" :description="words.empty.description" data-testid="spending-budgets-empty">
         <template #actions>
-          <UButton :label="words.setLimit" icon="i-lucide-plus" data-testid="spending-limit-add" @click="openDialog(null)" />
+          <UButton :to="newLimitLink(null, shown === current ? null : shown)" :label="words.setLimit" icon="i-lucide-plus" data-testid="spending-limit-add" />
         </template>
       </EmptyState>
       <template v-else>
@@ -159,20 +152,18 @@ function openDialog(category: Category | null): void {
               </tr>
             </thead>
             <tbody>
-              <tr v-for="row in rows" :key="row.category.id" :data-carried-in="row.limit.carriedIn" :data-available="row.limit.available" data-testid="spending-budget-row">
+              <RecordRow
+                v-for="row in rows"
+                :key="row.category.id"
+                :to="limitLink(row.category)"
+                :data-carried-in="row.limit.carriedIn"
+                :data-available="row.limit.available"
+                data-testid="spending-budget-row"
+              >
                 <th scope="row" class="cell-wraps text-start font-normal">
                   <span class="inline-flex max-w-full items-center gap-1.5">
                     <span class="swatch swatch-bar shrink-0" :style="{ '--swatch': `var(${colourOf(row.category)})` }" aria-hidden="true" />
-                    <UButton
-                      :label="row.category.name"
-                      :aria-label="words.table.change(row.category.name)"
-                      color="neutral"
-                      variant="link"
-                      class="px-0 text-start text-highlighted"
-                      :ui="{ label: 'whitespace-normal text-start' }"
-                      data-testid="spending-limit-change"
-                      @click="openDialog(row.category)"
-                    />
+                    <DrillLink :to="limitLink(row.category)" class="text-highlighted" data-testid="spending-limit-open">{{ row.category.name }}</DrillLink>
                   </span>
                   <span v-if="row.group !== null" class="block type-caption">{{ row.group.name }}</span>
                   <span v-for="line in dueLines(row.limit)" :key="line" class="block type-caption" data-testid="spending-budget-due">{{ line }}</span>
@@ -190,7 +181,7 @@ function openDialog(category: Category | null): void {
                   }}</NoteLine>
                   <template v-else>{{ formatMoney(row.limit.left) }}</template>
                 </td>
-              </tr>
+              </RecordRow>
             </tbody>
             <tfoot v-if="rows.length > 1">
               <tr v-if="hasMonthly">
@@ -215,6 +206,5 @@ function openDialog(category: Category | null): void {
         </AppCard>
       </template>
     </template>
-    <LimitDialog v-model:open="dialogOpen" :category="editing" :month="shown" :current="current" />
   </section>
 </template>

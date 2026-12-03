@@ -29,7 +29,7 @@ export const ROWS_OPENING_NOTHING = [
     selector: '[data-testid="spending-category-month"], [data-testid="spending-label-month"], [data-testid="company-category-month"], [data-testid="company-label-month"]',
     reason: "A month on a category's or a label's page is a total, not a record.",
   },
-  { selector: '[data-testid="spending-limit"]', reason: "A limit on its own category's page is already on the page it would open." },
+  { selector: '[data-testid="spending-limit"]', reason: 'A limit on its own page is already on the page it would open.' },
   { selector: '[data-testid="spending-analysis-row"]', reason: 'The line of the rows that no group of the breakdown holds stands for no record.' },
   { selector: '[data-testid="company-transaction-part"]', reason: "A part of a bank row is shown on the row's own page and has no page of its own." },
   { selector: '[data-testid="trip-bank-row"]', reason: 'A trip payment not linked to a bank row yet has no bank row to open. A linked one opens its bank row.' },

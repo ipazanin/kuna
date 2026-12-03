@@ -4,11 +4,10 @@ import { computed } from 'vue'
 import { sharedCostName } from './sharedCostNames'
 import { words } from './words'
 import type { SharedCostEntry } from '../domain/sharedCostEntries'
-import { entryLink } from '../../overview/presentation/spendingLinks'
+import { entryLink, sharedCostLink } from '../../overview/presentation/spendingLinks'
 import AccountMoneyText from '../../accounts/presentation/AccountMoneyText.vue'
 import ReceiptCameraButton from '../../receipts/presentation/ReceiptCameraButton.vue'
 import type { Category } from '../../workbook/domain/category'
-import type { SharedCost } from '../../workbook/domain/sharedCost'
 import type { Label } from '../../../../shared/categorising/domain/labels'
 import { dayLabel } from '../../../../shared/calendar/dayLabel'
 import { sumAccountMoney } from '../../../../shared/money/accountMoney'
@@ -18,7 +17,7 @@ import MoneyText from '../../../../shared/ui/MoneyText.vue'
 import NoteLine from '../../../../shared/ui/NoteLine.vue'
 
 /**
- * A shared cost on Entries: a row that opens it, with its name, category, what it counts in euros and its labels, and under
+ * A shared cost on Entries: a row that opens its page, with its name, category, what it counts in euros and its labels, and under
  * it each of its entries on its own day, which opens that entry's page. While entries are being picked neither opens, and a dashed box
  * says the shared cost is no entry to pick.
  */
@@ -35,8 +34,6 @@ const props = defineProps<{
   /** Whether a row of the list holds a receipt, so this row keeps the empty box an entry's camera sits in. */
   receiptBoxes: boolean
 }>()
-
-const emit = defineEmits<{ open: [sharedCost: SharedCost] }>()
 
 const sharedCost = computed(() => props.entry.sharedCost)
 const name = computed(() => sharedCostName(sharedCost.value, props.categories))
@@ -58,7 +55,7 @@ const members = computed(() =>
 
 <template>
   <li class="flex flex-col" data-testid="spending-shared-cost">
-    <ListRow as="div" :title="name" :picked="picking ? false : null" unpickable opens data-testid="spending-shared-cost-open" @open="emit('open', sharedCost)">
+    <ListRow as="div" :title="name" :picked="picking ? false : null" unpickable :page="sharedCostLink(sharedCost)" data-testid="spending-shared-cost-open">
       <template #lead><span class="size-2.5 rounded-full" :style="{ background: colour }" /></template>
       <template #amount>
         <MoneyText v-if="euros !== null" :cents="euros" tone="flow" data-testid="spending-shared-cost-amount" />

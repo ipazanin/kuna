@@ -1,14 +1,13 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import UButton from '@nuxt/ui/components/Button.vue'
 
 import { addEntryFromShortcut } from '../application/shortcutWrites'
 import { shortcutAmount, shortcutsShown } from '../domain/shortcuts'
 import type { ShortcutWithParts } from '../domain/shortcuts'
-import QuickAddsDialog from './QuickAddsDialog.vue'
-import ShortcutDialog from './ShortcutDialog.vue'
 import { words } from './words'
 import AccountMoneyText from '../../accounts/presentation/AccountMoneyText.vue'
+import { newQuickAddLink, SPENDING_QUICK_ADDS_ROUTE } from '../../overview/presentation/spendingLinks'
 import { useSpendingBooks } from '../../workbook/application/spendingStore'
 import { takesNewRowsByHand } from '../../workbook/domain/account'
 import { words as spendingWords } from '../../words'
@@ -23,7 +22,7 @@ import MenuButton from '../../../../shared/ui/MenuButton.vue'
 
 /**
  * A button per quick add, on Overview and at the top of Entries, four on a phone and six on a wider screen with the rest in a menu,
- * each adding its entry for today in one tap. Change opens the list of quick adds, and while there is none Add opens a new one.
+ * each adding its entry for today in one tap. Change opens the page of quick adds, and while there is none Add opens the page that makes one.
  * Nothing shows while no quick add is on file and no account takes typed rows.
  */
 const store = useSpendingBooks()
@@ -46,8 +45,6 @@ const offered = computed(() => {
   return book !== null && (book.shortcuts.length > 0 || book.accounts.some((account) => takesNewRowsByHand(account, today())))
 })
 const none = computed(() => store.state.workbook?.shortcuts.length === 0)
-const managing = ref(false)
-const adding = ref(false)
 /** One row of buttons on a wide card, at least three columns so two buttons keep their width. */
 const WIDE_COLUMNS = ['@4xl:grid-cols-3', '@4xl:grid-cols-4', '@4xl:grid-cols-5', '@4xl:grid-cols-6'] as const
 const room = computed(() => (phone.value ? 4 : 6))
@@ -71,8 +68,8 @@ function addFromMenu(id: string): void {
 <template>
   <AppCard v-if="offered" :title="words.title" data-testid="spending-quick-add">
     <template #actions>
-      <UButton v-if="none" :label="words.list.add" icon="i-lucide-plus" color="neutral" variant="ghost" size="sm" data-testid="spending-quick-add-new" @click="adding = true" />
-      <UButton v-else :label="words.change" icon="i-lucide-pencil" color="neutral" variant="ghost" size="sm" data-testid="spending-quick-add-change" @click="managing = true" />
+      <UButton v-if="none" :to="newQuickAddLink()" :label="words.list.add" icon="i-lucide-plus" color="neutral" variant="ghost" size="sm" data-testid="spending-quick-add-new" />
+      <UButton v-else :to="SPENDING_QUICK_ADDS_ROUTE" :label="words.change" icon="i-lucide-pencil" color="neutral" variant="ghost" size="sm" data-testid="spending-quick-add-change" />
     </template>
     <EmptyState v-if="shown.length === 0" line :title="none ? words.none : words.noneShown" data-testid="spending-quick-add-none" />
     <div v-else class="@container px-4 pt-3 pb-4 sm:px-5">
@@ -103,7 +100,5 @@ function addFromMenu(id: string): void {
         />
       </div>
     </div>
-    <QuickAddsDialog v-model:open="managing" />
-    <ShortcutDialog v-model:open="adding" :held="null" />
   </AppCard>
 </template>
