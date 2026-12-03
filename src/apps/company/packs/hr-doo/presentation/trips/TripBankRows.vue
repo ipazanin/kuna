@@ -7,7 +7,6 @@ import type { Money } from '../../../../../../shared/money/money'
 import { formatMoney } from '../../../../../../shared/money/moneyFormat'
 import { useRecordWrites } from '../../../../../../shared/storage/presentation/useRecordWrites'
 import AppCard from '../../../../../../shared/ui/AppCard.vue'
-import DrillLink from '../../../../../../shared/ui/DrillLink.vue'
 import FigureTable from '../../../../../../shared/ui/FigureTable.vue'
 import MoneyText from '../../../../../../shared/ui/MoneyText.vue'
 import NoteLine from '../../../../../../shared/ui/NoteLine.vue'
@@ -28,7 +27,7 @@ import type { TripSettlement } from '../../domain/trips/tripSettlement'
 import { travellerName } from './tripsView'
 import { words } from './words'
 
-/** A trip's advance and payout rows: each linked row, or the payment Kuna found for a person to link, and the rows filed by the settlement. */
+/** A trip's advance and payout rows: each linked row, which opens its bank row's page, or the payment Kuna found for a person to link, and the rows filed by the settlement. */
 const props = defineProps<{
   file: TripFile
   settlement: TripSettlement
@@ -182,15 +181,20 @@ async function fileRows(): Promise<void> {
 
 <template>
   <AppCard v-if="lines.length > 0" :title="said.title" :subtitle="said.subtitle" data-testid="trip-bank-rows">
-    <ul class="divide-y divide-default">
-      <ListRow v-for="line in lines" :key="line.link" :title="line.label" :caption="line.linked || line.found ? '' : line.empty" :data-link="line.link" data-testid="trip-bank-row">
+    <ul class="row-list divide-y divide-default">
+      <ListRow
+        v-for="line in lines"
+        :key="line.link"
+        :title="line.label"
+        :caption="line.linked || line.found ? '' : line.empty"
+        :page="line.linked ? transactionLink(line.linked) : undefined"
+        :data-link="line.link"
+        data-testid="trip-bank-row"
+      >
         <template #details>
-          <span v-if="line.linked" class="type-caption">
-            <DrillLink :to="transactionLink(line.linked)">{{ said.paidOn(shortDayLabel(line.linked.date), line.linked.counterparty || name) }}</DrillLink>
-          </span>
-          <NoteLine v-if="line.linked && paidMore.has(line.link)" tone="info" data-testid="trip-bank-row-more">
-            {{ said.paidMore(line.link, formatMoney(paidMore.get(line.link)!)) }}
-            <DrillLink :to="transactionLink(line.linked)">{{ said.openToFile }}</DrillLink>
+          <span v-if="line.linked" class="type-caption">{{ said.paidOn(shortDayLabel(line.linked.date), line.linked.counterparty || name) }}</span>
+          <NoteLine v-if="line.linked && paidMore.has(line.link)" as="span" tone="info" data-testid="trip-bank-row-more">
+            {{ said.paidMore(line.link, formatMoney(paidMore.get(line.link)!)) }} {{ said.openToFile }}
           </NoteLine>
           <span v-else-if="line.found" class="break-words type-caption" data-testid="trip-bank-row-found">{{ said.found(shortDayLabel(line.found.date), line.found.counterparty || name) }}</span>
         </template>

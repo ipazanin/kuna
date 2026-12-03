@@ -22,8 +22,8 @@ type RowProps = {
       to?: never
       /** Whether a tap on the row opens it, emitting `open`, while its trailing control stays its own. It then takes no actions underneath. */
       opens?: boolean
-      /** The page a tap on the row's words opens, as a link that ends with the arrow, while its trailing control stays its own and picking still makes the row a checkbox. It then takes no actions underneath. */
-      page?: RouteLocationRaw
+      /** The page a tap on the row's words opens, as a link that ends with the arrow, while its trailing control and its actions underneath stay their own and picking still makes the row a checkbox. */
+      page?: RouteLocationRaw | undefined
       /** Whether the row is picked while rows are being picked, or null while it is not being picked. */
       picked?: boolean | null
       /** Whether the row cannot be picked while the others can, so its box stays dashed and a tap does nothing. */
@@ -69,6 +69,8 @@ const pressable = computed(() => picking.value || props.opens || props.page !== 
 const linksPage = computed(() => props.page !== undefined && !picking.value)
 /** Whether the row stands out of the picking, as the lines under a row that cannot be picked either: no box shows and the row is no checkbox. */
 const outOfPicking = computed(() => picking.value && props.nested && props.unpickable)
+/** Whether the row opens no page and nothing in place while it is not being picked, which the visual check allows only for the rows it names. */
+const opensNothing = computed(() => props.as !== 'button' && props.to === undefined && props.page === undefined && !props.opens && !picking.value)
 const gutter = computed(() => {
   if (props.nested) return props.flush ? 'ps-5.5' : 'ps-9.5 pe-4 sm:ps-10.5 sm:pe-5'
   return props.flush ? '' : 'px-4 sm:px-5'
@@ -79,6 +81,16 @@ const titleLook = computed(() => (props.nested ? 'type-caption' : props.quiet ? 
 /** Whether the row draws a trailing control, which a link or a button row cannot hold and picking hides. A function, since a slot's presence is not reactive. */
 function trails(): boolean {
   return slots.trailing !== undefined && props.to === undefined && props.as !== 'button' && !picking.value
+}
+
+/** Whether the row draws its actions underneath: in a plain row, in a button row, and under the words of a row that links its page while it is not being picked. */
+function actsUnder(): boolean {
+  return slots.default !== undefined && props.to === undefined && (!pressable.value || linksPage.value)
+}
+
+/** Whether the actions sit under a link of the row's words, so only the words light up on hover and the actions keep the row's gutter. */
+function linkActs(): boolean {
+  return linksPage.value && actsUnder()
 }
 
 function press(): void {
@@ -92,12 +104,13 @@ function press(): void {
   <component
     :is="to === undefined ? (as ?? 'li') : RouterLink"
     v-bind="to === undefined ? { type: as === 'button' ? 'button' : undefined } : { to }"
+    :data-opens-nothing="opensNothing ? '' : undefined"
     class="flex"
     :class="[
-      to !== undefined ? 'items-start gap-3' : pressable ? '' : 'flex-col gap-2',
+      to !== undefined ? 'items-start gap-3' : linkActs() ? 'flex-col' : pressable ? '' : 'flex-col gap-2',
       pressable ? '' : [height, gutter],
       { 'w-full text-start': as === 'button', 'focus-inset transition-colors not-disabled:hover:bg-elevated disabled:cursor-not-allowed': as === 'button' || to !== undefined },
-      { 'transition-colors not-data-chat-tagged:hover:bg-elevated': (opens || page !== undefined) && !picking },
+      { 'transition-colors not-data-chat-tagged:hover:bg-elevated': (opens || page !== undefined) && !picking && !linkActs() },
     ]"
   >
     <span :class="pressable ? 'list-row-frame flex min-w-0 flex-1 items-start' : trails() ? 'list-row-frame flex min-w-0 items-center gap-3' : 'contents'">
@@ -116,8 +129,9 @@ function press(): void {
         "
         class="flex items-start gap-3"
         :class="[
-          pressable ? ['focus-inset min-w-0 flex-1 text-start', height, gutter] : to !== undefined || trails() ? 'min-w-0 flex-1' : '',
+          pressable ? ['focus-inset min-w-0 flex-1 text-start', linkActs() ? (nested ? 'pt-1.5 pb-1' : 'pt-3 pb-2') : height, gutter] : to !== undefined || trails() ? 'min-w-0 flex-1' : '',
           { 'transition-colors not-disabled:hover:bg-elevated disabled:cursor-not-allowed max-sm:min-h-11': picking },
+          { 'transition-colors hover:bg-elevated': linkActs() },
         ]"
         @click="pressable && !linksPage && press()"
       >
@@ -148,6 +162,9 @@ function press(): void {
     <span v-if="to !== undefined" class="flex h-5 shrink-0 items-center" data-row-arrow>
       <UIcon name="i-lucide-chevron-right" class="size-4 text-muted" aria-hidden="true" />
     </span>
-    <slot v-if="to === undefined && !pressable" />
+    <div v-if="linkActs()" class="flex flex-col gap-2" :class="[nested ? 'pb-1.5' : 'pb-3', gutter]">
+      <slot />
+    </div>
+    <slot v-else-if="actsUnder()" />
   </component>
 </template>

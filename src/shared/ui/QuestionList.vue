@@ -1,4 +1,6 @@
 <script lang="ts">
+import type { RouteLocationRaw } from 'vue-router'
+
 /** One thing the list asks about: the row in the app's words, a line under it, and the choice so far. */
 export interface QuestionItem<Value extends string> {
   readonly key: string
@@ -9,6 +11,8 @@ export interface QuestionItem<Value extends string> {
   readonly choice: Value
   /** Choices of its own, in place of the list's, as when the row it was asked against is gone. */
   readonly options?: readonly { readonly value: Value; readonly label: string }[]
+  /** The page of the record the row stands for, which a tap on its words opens, left out for a row that is no record yet. */
+  readonly page?: RouteLocationRaw
 }
 </script>
 
@@ -41,7 +45,7 @@ defineSlots<{ amount?: (props: { item: Item }) => unknown; details?: (props: { i
     <h3 v-if="heading" class="type-card-title">{{ heading }}</h3>
     <p class="type-caption">{{ intro }}</p>
     <ul class="flex flex-col divide-y divide-default">
-      <ListRow v-for="item in items" :key="item.key" :title="item.row" :caption="item.caption" flush data-testid="question">
+      <ListRow v-for="item in items" :key="item.key" :title="item.row" :caption="item.caption" :page="item.page" flush data-testid="question">
         <template v-if="item.note || $slots.details" #details>
           <slot name="details" :item="item">
             <span class="break-words type-caption" data-testid="question-note">{{ item.note }}</span>

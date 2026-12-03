@@ -263,11 +263,16 @@ const noClients = computed(() => (state.workbook?.clients.length ?? 0) === 0)
                 data-testid="unplaced-payments"
               >
                 <ul class="near-figures divide-y divide-default">
-                  <ListRow v-for="payment in view.unplaced" :key="payment.key" :title="payment.client" :caption="words.panel.unplacedCaption(payment.date)" data-testid="unplaced-payment">
+                  <ListRow
+                    v-for="payment in view.unplaced"
+                    :key="payment.key"
+                    :title="payment.client"
+                    :caption="words.panel.unplacedCaption(payment.date)"
+                    :page="payment.to"
+                    data-testid="unplaced-payment"
+                  >
                     <template #amount>
-                      <DrillLink :to="payment.to" :label="words.panel.openCredit(payment.date, payment.client)">
-                        <MoneyText :cents="payment.amount" tone="flow" class="font-medium" />
-                      </DrillLink>
+                      <MoneyText :cents="payment.amount" tone="flow" />
                     </template>
                     <UButton
                       class="self-start"

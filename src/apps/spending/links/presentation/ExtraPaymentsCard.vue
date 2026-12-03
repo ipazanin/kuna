@@ -7,6 +7,7 @@ import type { ExtraPaymentOffer } from '../domain/instalmentOffers'
 import ExtraPaymentForm from './ExtraPaymentForm.vue'
 import { instalmentText, words } from './words'
 import AccountMoneyText from '../../accounts/presentation/AccountMoneyText.vue'
+import { entryLink } from '../../overview/presentation/spendingLinks'
 import { rowCaption, rowTitle } from '../../statements/presentation/rowParts'
 import { useSpendingBooks } from '../../workbook/application/spendingStore'
 import type { Account } from '../../workbook/domain/account'
@@ -47,6 +48,7 @@ function record(offer: ExtraPaymentOffer<ShownInstalment>): void {
           :key="offer.row.id"
           :title="rowTitle(offer.row)"
           :caption="rowCaption(offer.row, accountOf(offer.row))"
+          :page="entryLink(offer.row)"
           :data-with-instalment="offer.withInstalment || undefined"
           data-testid="spending-review-extra-payment"
         >

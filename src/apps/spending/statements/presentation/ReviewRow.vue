@@ -19,6 +19,7 @@ import { entryCategoryChoices, pickedFilingOf } from '../../entries/presentation
 import { words as sharedCostWords } from '../../sharedCosts/presentation/words'
 import type { SharedCost } from '../../workbook/domain/sharedCost'
 import { entryAsked } from '../../entries/presentation/entryAsked'
+import { entryLink } from '../../overview/presentation/spendingLinks'
 import { words as entryWords } from '../../entries/presentation/words'
 import ReceiptCameraButton from '../../receipts/presentation/ReceiptCameraButton.vue'
 import type { Account } from '../../workbook/domain/account'
@@ -35,7 +36,7 @@ import ListRow from '../../../../shared/ui/ListRow.vue'
 import NoteLine from '../../../../shared/ui/NoteLine.vue'
 import AccountMoneyText from '../../accounts/presentation/AccountMoneyText.vue'
 
-/** One row waiting for a category: picking one files it, or a tap picks the row while rows are being selected, the chat can be asked about it or given its receipt beside the picker, and what the file offers for it sits underneath. */
+/** One row waiting for a category: a tap on its words opens the entry's page, picking a category files it, or a tap picks the row while rows are being selected, the chat can be asked about it or given its receipt beside the picker, and what the file offers for it sits underneath. */
 const props = defineProps<{
   waiting: WaitingRow
   categories: readonly Category[]
@@ -132,7 +133,15 @@ function chose(id: string | undefined): void {
 </script>
 
 <template>
-  <ListRow :title="rowTitle(waiting.row)" :caption="rowCaption(waiting.row, account)" :picked="picked" v-bind="marked" data-testid="spending-review-row" @pick="emit('pick')">
+  <ListRow
+    :title="rowTitle(waiting.row)"
+    :caption="rowCaption(waiting.row, account)"
+    :page="entryLink(waiting.row)"
+    :picked="picked"
+    v-bind="marked"
+    data-testid="spending-review-row"
+    @pick="emit('pick')"
+  >
     <template #amount>
       <AccountMoneyText :cents="waiting.row.amount" :currency="currency" tone="flow" />
     </template>

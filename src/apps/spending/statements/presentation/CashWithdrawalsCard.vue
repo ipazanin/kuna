@@ -9,7 +9,7 @@ import { rowCaption, rowTitle } from './rowParts'
 import type { RowQuestion } from './rowParts'
 import { words } from './words'
 import AccountMoneyText from '../../accounts/presentation/AccountMoneyText.vue'
-import { newAccountLink } from '../../overview/presentation/spendingLinks'
+import { entryLink, newAccountLink } from '../../overview/presentation/spendingLinks'
 import { useSpendingBooks } from '../../workbook/application/spendingStore'
 import type { Account } from '../../workbook/domain/account'
 import { transferCategoryOf } from '../../workbook/domain/category'
@@ -66,6 +66,7 @@ const questions = computed(() =>
     row: rowTitle(row),
     caption: captionOf(row),
     choice: LATER,
+    page: entryLink(row),
     amount: row.amount,
     currency: accountOf(row)?.currency ?? EURO,
     options: [...cashAccounts.map((account) => ({ value: account.id, label: account.name })), { value: NOT_CASH, label: words.review.cash.notCash }, { value: LATER, label: words.review.cash.later }],
@@ -122,7 +123,7 @@ async function answer(key: string, choice: string): Promise<void> {
     <div class="flex flex-col gap-4 pt-1 pb-4">
       <template v-if="proposed.length > 0">
         <ul class="divide-y divide-default">
-          <ListRow v-for="{ row, cash } in shownProposed" :key="row.id" :title="rowTitle(row)" :caption="captionOf(row)" data-testid="spending-review-cash-row">
+          <ListRow v-for="{ row, cash } in shownProposed" :key="row.id" :title="rowTitle(row)" :caption="captionOf(row)" :page="entryLink(row)" data-testid="spending-review-cash-row">
             <template #amount>
               <AccountMoneyText :cents="row.amount" :currency="accountOf(row)?.currency ?? EURO" tone="flow" />
             </template>
@@ -173,7 +174,7 @@ async function answer(key: string, choice: string): Promise<void> {
           data-testid="spending-review-cash-add-account"
         />
         <ul class="divide-y divide-default">
-          <ListRow v-for="row in rows" :key="row.id" :title="rowTitle(row)" :caption="captionOf(row)" data-testid="spending-review-cash-wanting-row">
+          <ListRow v-for="row in rows" :key="row.id" :title="rowTitle(row)" :caption="captionOf(row)" :page="entryLink(row)" data-testid="spending-review-cash-wanting-row">
             <template #amount>
               <AccountMoneyText :cents="row.amount" :currency="currency" tone="flow" />
             </template>

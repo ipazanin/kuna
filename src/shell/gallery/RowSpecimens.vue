@@ -39,7 +39,7 @@ function pick(key: string): void {
   <GallerySection
     id="list-row"
     title="ListRow"
-    description="A row of a list: its title beside its amount and the lines under it running on under the amount. A row that asks something of a person has its actions underneath, a control that acts on its words, such as Copy, sits beside them on the row's line, and as a button it expands as a whole. With a link it opens a page and ends with an arrow on the title's line, and a caption-sized figure beside the title shares its baseline. A row that opens nothing among rows that do keeps their arrow's column empty, so the amounts end at one edge. It spans a card with the card's gutter, or sits flush inside padding of its own."
+    description="A row of a list: its title beside its amount and the lines under it running on under the amount. A row that asks something of a person has its actions underneath, a control that acts on its words, such as Copy, sits beside them on the row's line, and as a button it expands as a whole. With a link it opens a page and ends with an arrow on the title's line, keeping any actions underneath as controls of their own, and a caption-sized figure beside the title shares its baseline. A row that opens nothing among rows that do keeps their arrow's column empty, so the amounts end at one edge. It spans a card with the card's gutter, or sits flush inside padding of its own."
   >
     <DashboardGrid>
       <AppCard title="Spanning a card">
@@ -134,6 +134,22 @@ function pick(key: string): void {
         <p class="px-4 pb-4 type-aside sm:px-5">
           A tap on the words opens the entry's page, ending with the arrow, or the shared cost in place. The camera stays its own control, and every amount ends at one edge.
         </p>
+      </AppCard>
+      <AppCard title="Rows that open a page and ask something">
+        <ul class="divide-y divide-default">
+          <ListRow title="Corner Market" caption="3 Mar 2026 · Current account" :page="recordLink">
+            <template #amount><MoneyText :cents="moneyFromCents(-4_530)" tone="flow" /></template>
+            <UButton class="self-start" label="Not cash" color="neutral" variant="outline" size="sm" />
+          </ListRow>
+          <ListRow title="Savings → Current account" caption="5 Mar 2026" :page="recordLink">
+            <template #amount><MoneyText :cents="moneyFromCents(120_000)" tone="move" /></template>
+            <div class="flex flex-wrap gap-2">
+              <UButton label="Link" icon="i-lucide-link" color="neutral" variant="outline" size="sm" />
+              <UButton label="Not a pair" color="neutral" variant="outline" size="sm" />
+            </div>
+          </ListRow>
+        </ul>
+        <p class="px-4 pb-4 type-aside sm:px-5">A tap on the words opens the entry's page and only the words light up. The actions underneath stay their own, as on To review.</p>
       </AppCard>
       <AppCard title="Values with Copy beside them">
         <ul class="divide-y divide-default">

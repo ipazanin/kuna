@@ -19,6 +19,7 @@
  * a DrillLink wears the colour of the text class it is given, a row that opens a page has its arrow on its title's first line, and
  * a list where only some rows open a page ends every amount at one edge. No card shows a legend beside its empty state.
  * A table row that opens its record shows the pointer, and a press on any of its cells without a control of its own reaches the row.
+ * On every screen and at every step of a flow, a ListRow or RecordRow that opens nothing fails, other than what `support/rowsOpeningNothing.mjs` names with its reason.
  * A disabled control that is not loading fades, so none shows at full colour.
  * Every step of a sync's step list shows its icon and its line, and no link under a step looks like a step's name.
  * On Company's, Spending's and Investments' Overview, Spending's Accounts, an account's page, Entries, its To review tab and a payee's page up to 1440 px, every list row's figure starts within 40rem of its name,
@@ -229,6 +230,7 @@ import { chromeLaunch, floatPhoneScrollbars, withBrowser } from './support/brows
 import { onSampleDay, SAMPLE_DAY } from './support/pageClock.mjs'
 import { collapseAndExpand } from './support/cardFlows.mjs'
 import { englishLeftOn } from './support/englishLeft.mjs'
+import { rowsOpeningNothingOn } from './support/rowsOpeningNothing.mjs'
 import { textOverlapsOn } from './support/textOverlap.mjs'
 import { writeChatAttachmentSamples } from './support/chatAttachmentFiles.mjs'
 import { MADE_UP_ANTHROPIC_KEY } from './support/chatFlows.mjs'
@@ -1229,6 +1231,7 @@ await withBrowser(chromeLaunch(selection.classicScrollbars), async (session) => 
         if (viewport.chatDocked && rendered && framed && (await page.$('[data-testid="chat-dock"]')) === null) fail(scope, 'the chat did not dock beside the page')
         if (inCroatian(visit.query)) for (const english of await englishLeftOn(page)) fail(scope, english)
         for (const overlap of await textOverlapsOn(page)) fail(scope, overlap)
+        for (const row of await rowsOpeningNothingOn(page)) fail(scope, row)
         if (!rendered) fail(scope, `nothing matched ${ready} within 10 s`)
         if (report.title !== visit.title) fail(scope, `title was ${JSON.stringify(report.title)}, expected "${visit.title}"`)
         if (report.themeClass !== visit.theme) fail(scope, `rendered ${report.themeClass}, expected the ${visit.theme} theme`)
@@ -1371,6 +1374,7 @@ await withBrowser(chromeLaunch(selection.classicScrollbars), async (session) => 
             // A text left in English, an overlap or a card laid out off its rule stays on screen through the states after it, so each is told once.
             const lingering = [
               ...(await textOverlapsOn(page)),
+              ...(await rowsOpeningNothingOn(page)),
               ...(inCroatian(query) ? await englishLeftOn(page) : []),
               ...report.offsetTables,
               ...report.phoneHeaderActions,

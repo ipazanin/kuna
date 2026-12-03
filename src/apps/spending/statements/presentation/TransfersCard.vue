@@ -6,6 +6,7 @@ import UButton from '@nuxt/ui/components/Button.vue'
 import { notAPair } from '../application/statementWrites'
 import { words } from './words'
 import AccountMoneyText from '../../accounts/presentation/AccountMoneyText.vue'
+import { entryLink } from '../../overview/presentation/spendingLinks'
 import type { TransferPair } from '../../pairing/domain/transferPairs'
 import { wantsSavingsAccount } from '../../pairing/domain/wantsSavingsAccount'
 import { useSpendingBooks } from '../../workbook/application/spendingStore'
@@ -16,7 +17,7 @@ import { useRecordWrites } from '../../../../shared/storage/presentation/useReco
 import AppCard from '../../../../shared/ui/AppCard.vue'
 import ListRow from '../../../../shared/ui/ListRow.vue'
 
-/** The transfers the pairing made, each of which Not a pair takes apart, and the lone legs waiting for their other side. */
+/** The transfers the pairing made, each opening its money-out leg's page and taken apart by Not a pair, and the lone legs waiting for their other side, each opening its page. */
 defineProps<{
   pairs: readonly TransferPair[]
   loneLegs: readonly Transaction[]
@@ -43,6 +44,7 @@ async function undoPair(legs: TransferPair): Promise<void> {
         :key="legs.debit.id"
         :title="`${accountOf(legs.debit)?.name ?? ''} → ${accountOf(legs.credit)?.name ?? ''}`"
         :caption="dayLabel(legs.debit.date)"
+        :page="entryLink(legs.debit)"
         data-testid="spending-pair"
       >
         <template #amount>
@@ -58,7 +60,7 @@ async function undoPair(legs: TransferPair): Promise<void> {
           @click="undoPair(legs)"
         />
       </ListRow>
-      <ListRow v-for="leg in loneLegs" :key="leg.id" :title="leg.payee" :caption="`${dayLabel(leg.date)} · ${accountOf(leg)?.name ?? ''}`" data-testid="spending-lone-leg">
+      <ListRow v-for="leg in loneLegs" :key="leg.id" :title="leg.payee" :caption="`${dayLabel(leg.date)} · ${accountOf(leg)?.name ?? ''}`" :page="entryLink(leg)" data-testid="spending-lone-leg">
         <template #amount>
           <AccountMoneyText :cents="leg.amount" :currency="currencyOf(leg)" tone="move" />
         </template>

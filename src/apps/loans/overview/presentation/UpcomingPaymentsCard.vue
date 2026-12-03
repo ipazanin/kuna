@@ -13,6 +13,7 @@ import { loanBandToken } from './togetherCharts'
 import { words } from './words'
 import { shortDayLabel } from '../../../../shared/calendar/dayLabel'
 import AppCard from '../../../../shared/ui/AppCard.vue'
+import DrillLink from '../../../../shared/ui/DrillLink.vue'
 import FigureTable from '../../../../shared/ui/FigureTable.vue'
 import MoneyText from '../../../../shared/ui/MoneyText.vue'
 import EmptyState from '../../../../shared/ui/EmptyState.vue'
@@ -70,12 +71,12 @@ const links = computed((): LoanLink[] => [
           </th>
           <td class="text-start">
             <span v-if="payment.kind === 'bank'" class="inline-flex items-center gap-1.5"
-              ><span class="swatch swatch-bar" :style="{ '--swatch': bandOf(payment.loan) }" aria-hidden="true" />{{ payment.loan.name }}</span
+              ><span class="swatch swatch-bar" :style="{ '--swatch': bandOf(payment.loan) }" aria-hidden="true" /><DrillLink :to="bankLoanLink(payment.loan)">{{ payment.loan.name }}</DrillLink></span
             >
             <span v-else class="inline-flex items-start gap-1.5" data-testid="upcoming-informal">
               <UIcon name="i-lucide-handshake" class="mt-0.5 size-4 shrink-0 text-muted" aria-hidden="true" />
               <span>
-                {{ payment.loan.name }}
+                <DrillLink :to="informalLoanLink(payment.loan)">{{ payment.loan.name }}</DrillLink>
                 <span class="block type-caption">{{ words.card.youOweName(payment.loan.counterparty) }}</span>
               </span>
             </span>

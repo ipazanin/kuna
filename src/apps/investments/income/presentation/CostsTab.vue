@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import { yearlyCosts } from '../domain/yearlyCosts'
 import type { FundTer } from '../../holdings/domain/fundTer'
 import type { PortfolioSources } from '../../holdings/domain/holding'
+import { holdingLink } from '../../holdings/presentation/holdingLinks'
 import { usePortfolio } from '../../holdings/presentation/usePortfolio'
 import type { DayValuer } from '../../performance/domain/portfolioPerformance'
 import { PRICE_VENDORS } from '../../prices/infrastructure/vendors/priceVendors'
@@ -13,8 +14,10 @@ import { shareOfDecimalPercent } from '../../../../shared/money/percent'
 import { formatCostShare, formatMoney } from '../../../../shared/money/moneyFormat'
 import { plural } from '../../../../shared/text/translation'
 import AppCard from '../../../../shared/ui/AppCard.vue'
+import DrillLink from '../../../../shared/ui/DrillLink.vue'
 import FigureTable from '../../../../shared/ui/FigureTable.vue'
 import MoneyText from '../../../../shared/ui/MoneyText.vue'
+import RecordRow from '../../../../shared/ui/RecordRow.vue'
 
 /** Each year's trading, exchange and account fees, the funds' costs estimated from their TER, and the total's share of the year's average value. */
 const props = defineProps<{
@@ -82,15 +85,15 @@ function terOf(ter: FundTer): string {
           </th>
           <td class="text-end align-top"><MoneyText :cents="year.fundCosts" /></td>
         </tr>
-        <tr v-for="fund in year.funds" :key="fund.instrument.id" class="type-caption" data-testid="costs-fund">
+        <RecordRow v-for="fund in year.funds" :key="fund.instrument.id" :to="holdingLink(fund.instrument)" class="type-caption" data-testid="costs-fund">
           <th scope="row" class="cell-wraps text-start font-normal">
             <span class="block ps-4">
-              {{ fund.instrument.name }}
+              <DrillLink :to="holdingLink(fund.instrument)">{{ fund.instrument.name }}</DrillLink>
               <span class="block">{{ terOf(fund.ter) }}</span>
             </span>
           </th>
           <td class="text-end align-top"><MoneyText :cents="fund.cost" /></td>
-        </tr>
+        </RecordRow>
       </tbody>
     </FigureTable>
     <p class="px-4 pb-4 type-caption sm:px-5" data-testid="costs-inside-price">{{ text.insidePrice }}</p>
