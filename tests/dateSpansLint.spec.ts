@@ -31,7 +31,7 @@ describe('the lint rule that words a span of two dates through the shared range 
   })
 
   it('leaves from and to around prices, counts and a single date alone', async () => {
-    expect(await rulesBroken('export const en = { line: (first: string, last: string) => `The close went from ${first} to ${last}.` }')).not.toContain('kuna/date-spans')
+    expect(await rulesBroken('export const en = { line: (firstPrice: string, lastPrice: string) => `The close went from ${firstPrice} to ${lastPrice}.` }')).not.toContain('kuna/date-spans')
     expect(await rulesBroken('export const en = { line: (least: number, most: number) => `A whole number from ${least} to ${most}` }')).not.toContain('kuna/date-spans')
     expect(await rulesBroken('export const en = { line: (day: string, amount: string) => `From ${day} to ${amount}` }')).not.toContain('kuna/date-spans')
   })
