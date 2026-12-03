@@ -910,7 +910,7 @@ export const companySourceScreens = [
     hash: '#/company/owner?tab=owed&p=all',
     title: 'Owner',
     charts: 0,
-    shows: ['Travel order 4/2026 (New York, United States) also pays this cost back.', 'Open travel order 4/2026 (New York, United States)'],
+    shows: ['Travel order 4/2026 (New York, United States) also pays this cost back, so the company would pay it back twice.'],
   },
   {
     name: 'owner-owed-on-trip-croatian',
@@ -918,7 +918,7 @@ export const companySourceScreens = [
     hash: '#/company/owner?tab=owed&p=all',
     title: 'Vlasnik',
     charts: 0,
-    shows: ['Putni nalog 4/2026 (New York, Sjedinjene Američke Države) također vraća ovaj trošak.'],
+    shows: ['Putni nalog 4/2026 (New York, Sjedinjene Američke Države) također vraća ovaj trošak, pa bi ga tvrtka vratila dvaput.'],
   },
   {
     name: 'overview-one-employee',
