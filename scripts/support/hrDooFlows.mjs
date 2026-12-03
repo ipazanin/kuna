@@ -300,6 +300,8 @@ export function assetFlowIn(language) {
     await rowNamed(page, rows, 'Monitor')
     await dismissToasts(page)
 
+    const collapsedRows = '[data-card="year.asset-rows"][data-collapsed="true"] [data-testid="card-toggle"]'
+    if ((await page.$(collapsedRows)) !== null) await pressSelector(page, press, collapsedRows)
     await setField(await fieldIn(await rowNamed(page, rows, 'Monitor'), columns.note), 'Spare screen')
     await pressSelector(page, press, '#asset-rows [data-testid="save-rows"]')
     await toast(page, words.assets.panel.assetsSaved)
