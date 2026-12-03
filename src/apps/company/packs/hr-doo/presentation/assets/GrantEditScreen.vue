@@ -29,9 +29,11 @@ import { GRANT_RELEASES } from '../../domain/grants/grants'
 import type { Grant, GrantRelease } from '../../domain/grants/grants'
 import { GRANT_CODEC, grantFieldOf, grantOfFields, readGrants } from '../../domain/grants/grantsReading'
 import { GRANT_RECORDS } from '../../domain/hrDooKinds'
+import type { HrDooProblem } from '../../domain/hrDooProblem'
 import { GRANT_WRITES } from '../../domain/hrDooWrites'
 import { GRANT_COLUMNS } from '../editorColumns'
 import { words as packWords } from '../words'
+import { clawbackShown, clawbackStored } from './clawbackField'
 import { ASSETS_LINK, COMPANY_GRANT_NEW_ROUTE, grantLink, grantSlugNamed } from './assetLinks'
 import { words } from './words'
 
@@ -71,7 +73,7 @@ function formOf(record: ReadRecord<Grant> | null): GrantForm {
   const typing = (amount: Money | undefined) => (amount === undefined ? '' : amountForTyping(amount))
   const grant = record?.record
   return {
-    texts: { grant: text('grant'), clawback_year1: text('clawback_year1'), clawback_year2: text('clawback_year2'), note: text('note') },
+    texts: { grant: text('grant'), clawback_year1: clawbackShown(text('clawback_year1')), clawback_year2: clawbackShown(text('clawback_year2')), note: text('note') },
     days: { received: text('received'), period_from: text('period_from'), period_to: text('period_to'), employment_required_until: text('employment_required_until') },
     money: { amount: typing(grant?.amount), fixed_part: typing(grant?.parts?.fixed), variable_part: typing(grant?.parts?.variable) },
     release: grant?.release ?? 'fixed-then-assets',
@@ -125,6 +127,8 @@ const afterFields = computed((): StoredFields => {
   const draft = {
     ...shown.texts,
     ...shown.days,
+    clawback_year1: clawbackStored(shown.texts.clawback_year1),
+    clawback_year2: clawbackStored(shown.texts.clawback_year2),
     amount: moneyText('amount'),
     fixed_part: moneyText('fixed_part'),
     variable_part: moneyText('variable_part'),
@@ -178,6 +182,11 @@ const readingProblems = computed((): CompanyBookProblem[] => {
 
 const FIELD_NAMES: ReadonlySet<string> = new Set(GRANT_COLUMNS.map((column) => column.name))
 
+/** A problem in words, with a clawback that is neither the word nor an amount said in the page's own word. */
+function reasonOf(problem: CompanyBookProblem): string {
+  return problem.kind === 'pack' && (problem.problem as HrDooProblem).kind === 'not-whole-or-amount' ? said.clawbackError : bookWords.bookProblem(problem)
+}
+
 /** Each field's problems in words, a problem about a field the page does not show under the short name. */
 const errors = computed(() => {
   const found: Record<string, string[]> = {}
@@ -186,8 +195,8 @@ const errors = computed(() => {
     found[shown] = [...(found[shown] ?? []), reason]
   }
   for (const [field, typed] of Object.entries(typedMoney.value)) if (typed === null) add(field, said.amountError)
-  if ('refused' in made.value) add(grantFieldOf(made.value.refused), bookWords.bookProblem(made.value.refused))
-  for (const problem of readingProblems.value) add(grantFieldOf(problem), bookWords.bookProblem(problem))
+  if ('refused' in made.value) add(grantFieldOf(made.value.refused), reasonOf(made.value.refused))
+  for (const problem of readingProblems.value) add(grantFieldOf(problem), reasonOf(problem))
   if ('made' in made.value) for (const refusal of writeRefusals(made.value.made)) add('grant', refusal)
   return Object.fromEntries(Object.entries(found).map(([field, reasons]) => [field, [...new Set(reasons)].join(' ')]))
 })

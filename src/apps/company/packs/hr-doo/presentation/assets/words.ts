@@ -241,6 +241,7 @@ export const en = {
     grantHelp: 'A short name in lower case, such as startup-grant. An asset names the grant that paid for it by it.',
     partsHelp: 'Both parts or neither. Together they make the amount.',
     clawbackHelp: 'whole, or an amount.',
+    clawbackError: 'whole, or an amount above zero',
   },
 }
 
@@ -484,7 +485,8 @@ export const hr: Translation<typeof en> = {
     amountError: 'Pozitivan iznos s najviše dvije decimale',
     grantHelp: 'Kratki naziv malim slovima, na primjer startup-grant. Sredstvo po njemu navodi potporu koja ga je platila.',
     partsHelp: 'Oba dijela ili nijedan. Zajedno daju iznos.',
-    clawbackHelp: 'whole ili iznos.',
+    clawbackHelp: '„cijeli” ili iznos.',
+    clawbackError: '„cijeli” ili iznos veći od nule',
   },
 }
 
