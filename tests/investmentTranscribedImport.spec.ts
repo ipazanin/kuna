@@ -367,7 +367,7 @@ describe('rows the AI copied from a file', () => {
     expect(desk.cards).toHaveLength(0)
   })
 
-  it('words a row the book refuses in English even when the app is in Croatian', async () => {
+  it("words the rows it refuses in the chat's language, the book's reason as well", async () => {
     vi.resetModules()
     vi.doMock('../src/shared/text/language', async (original) => ({ ...(await original<object>()), language: 'hr' }))
     const croatian = await import('../src/apps/investments/assistant/operations/importOperations')
@@ -375,7 +375,7 @@ describe('rows the AI copied from a file', () => {
 
     const refusal = { fileRow: 3, problem: { kind: 'refused', reason: { kind: 'below-zero', field: 'price' } } } as const
     const holding = { fileRow: 4, problem: { kind: 'holding', fields: ['isin'] } } as const
-    expect(croatian.copiedRowsText([refusal, holding])).toBe('Row 3: price is below zero. Row 4: the new holding it names cannot take its isin.')
+    expect(croatian.copiedRowsText([refusal, holding])).toBe('Redak 3: polje price je manje od nule. Redak 4: nova pozicija koju navodi ne može primiti svoj isin.')
   })
 
   it('refuses a type or a look-alike answer outside its list, naming every value it takes', async () => {

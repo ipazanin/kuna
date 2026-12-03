@@ -17,6 +17,7 @@ import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import { CATEGORY_RECORDS, TRANSACTION_RECORDS } from '../../workbook/domain/spendingKinds'
 import type { AssistantOperation } from '../../../../shared/app/assistantOperations'
 import { StepRefused } from '../../../../shared/app/proposedWrites'
+import { words } from '../words'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import { language } from '../../../../shared/text/language'
 import type { UnitOfWork } from '../../../../shared/storage/application/repository'
@@ -71,9 +72,9 @@ export function isLinkStep(operation: string): boolean {
 
 /** The records Loans lists, or why the chat cannot name one. */
 export function readLoans(loans: AppTargets<LinkTarget>): readonly LinkTarget[] {
-  if (loans === null) throw new StepRefused('Loans is not set up on this device, so nothing in it can be linked.')
-  if (loans === 'opening') throw new StepRefused('Loans is still opening. Propose the link again once it is open.')
-  if (loans === 'failed') throw new StepRefused('Loans did not open, so nothing in it can be linked.')
+  if (loans === null) throw new StepRefused(words.refusals.links.loansNotSetUp)
+  if (loans === 'opening') throw new StepRefused(words.refusals.links.loansOpening)
+  if (loans === 'failed') throw new StepRefused(words.refusals.links.loansFailed)
   return loans
 }
 
@@ -82,12 +83,10 @@ function linkedTarget(loans: AppTargets<LinkTarget>, name: string, due: CivilDat
   const named = readLoans(loans)
     .filter((target) => target.kind === 'instalment' || target.kind === 'movement' || target.kind === 'extra-payment')
     .filter((target) => target.loanName === name && (target.kind === 'instalment' ? target.due : target.day) === due)
-  if (named.length > 1) throw new StepRefused(`More than one record of a loan called ${name} falls on that day. Rename one in Loans, or link it on the entry's edit page.`)
+  if (named.length > 1) throw new StepRefused(words.refusals.links.loanRecordsShareDay(name))
   const [target] = named
   if (target !== undefined) return target
-  throw new StepRefused(
-    `${name} is not a loan Loans lists with an instalment, a movement or an extra payment on ${due}. Add a movement or an extra payment in Loans first, or on the entry's edit page.`,
-  )
+  throw new StepRefused(words.refusals.links.noLoanRecord(name, due))
 }
 
 /** The name a step gives in place of a loan's to link a payment between the person's company and them. */
@@ -101,13 +100,11 @@ function companyPaymentOf(payments: readonly LinkTarget[], row: Transaction, acc
   const named = payments.filter(
     (target) => (target.kind === 'owner-payment' && target.day === day && maybeCompanyPayment(row, account, target)) || (target.kind === 'owner-advance' && target.day === day && row.amount < 0),
   )
-  if (named.length > 1) throw new StepRefused("More than one payment or cost in Company that day can be this entry. The person links it on the entry's edit page.")
+  const said = words.refusals.links
+  if (named.length > 1) throw new StepRefused(said.companyPaymentsShareDay)
   const [payment] = named
   if (payment !== undefined) return payment
-  const adding = mayAddToCompany(row, account.currency, items) ? " The person can add it to Company as a cost they paid with Add to Company on the entry's edit page." : ''
-  throw new StepRefused(
-    `Company has no payment or cost on ${day} that this entry can be: a payment is paid to or from the account's IBAN, in euros, the way the entry's money went, and a cost the person paid for the company is money out. Company may not be open.${adding}`,
-  )
+  throw new StepRefused(mayAddToCompany(row, account.currency, items) ? `${said.noCompanyPayment(day)} ${said.addToCompany}` : said.noCompanyPayment(day))
 }
 
 /**
@@ -118,15 +115,13 @@ function cashMovementOf(movements: readonly LinkTarget[], loans: AppTargets<Link
   const ofAccount = movements.filter((target): target is CashMovementTarget => target.kind === 'cash-movement' && fold(target.accountName) === fold(accountName))
   if (ofAccount.length === 0) return null
   if (Array.isArray(loans) && loans.some((target) => 'loanName' in target && fold(target.loanName) === fold(accountName))) {
-    throw new StepRefused(`Both a loan in Loans and a broker's account in Investments are called ${accountName}. The person renames one, or links the entry on its dialog.`)
+    throw new StepRefused(words.refusals.links.loanAndBrokerAccount(accountName))
   }
   const named = ofAccount.filter((target) => target.day === day && movedInTime(row, target))
-  if (named.length > 1) throw new StepRefused(`More than one movement of ${accountName} that day can be this entry. The person links it on the entry's edit page.`)
+  if (named.length > 1) throw new StepRefused(words.refusals.links.movementsShareDay(accountName))
   const [movement] = named
   if (movement !== undefined) return movement
-  throw new StepRefused(
-    `${accountName} has no deposit or withdrawal on ${day} that this entry can be: money out pays a deposit made from its day to 7 days after, and money in is a withdrawal made up to 7 days before.`,
-  )
+  throw new StepRefused(words.refusals.links.noMovement(accountName, day))
 }
 
 /** What a step asks of a link to an asset: its use, the category of a waiting entry, and the parts by number. */
@@ -148,23 +143,22 @@ function assetOf(targets: LinkTargetsOfStep, book: SpendingBook, entry: Itemized
   const named = targets.assets.filter((target): target is AssetTarget => target.kind === 'asset' && fold(target.name) === fold(name))
   if (named.length === 0) return null
   const [asset] = named
-  if (named.length > 1 || asset === undefined) throw new StepRefused(`More than one asset in Assets is called ${name}. The person renames one, or links the entry on its dialog.`)
+  const said = words.refusals.links
+  if (named.length > 1 || asset === undefined) throw new StepRefused(said.assetsShareName(name))
   const loans = Array.isArray(targets.loans) ? targets.loans : []
   if ([...loans, ...targets.cashMovements].some((target) => ('loanName' in target && fold(target.loanName) === fold(name)) || ('accountName' in target && fold(target.accountName) === fold(name)))) {
-    throw new StepRefused(`Both an asset in Assets and a loan or a broker's account are called ${name}. The person renames one, or links the entry on its dialog.`)
+    throw new StepRefused(said.assetAndOtherShareName(name))
   }
   const chosen = choiceOf(ASSET_USES, ask.use, 'use') ?? (row.amount < 0 ? 'cost' : 'income')
-  if ((chosen === 'income') !== row.amount >= 0) {
-    throw new StepRefused(row.amount < 0 ? `This entry is money out, so it is the purchase of ${name} or a cost of it.` : `This entry is money in, so it is income from ${name}.`)
-  }
+  if ((chosen === 'income') !== row.amount >= 0) throw new StepRefused(row.amount < 0 ? said.moneyOutForAsset(name) : said.moneyInForAsset(name))
   if (chosen === 'bought') return { ...asset, use: chosen }
   const parts = ask.parts === null ? undefined : ask.parts.map((number) => partNumbered(items, number))
   const linked = parts === undefined ? items : items.filter((item) => parts.includes(item.id))
   if (!waitsOnReview(linked)) return { ...asset, use: chosen, ...(parts === undefined ? {} : { parts }) }
   if (ask.category === null) {
     const last = lastAssetCategory(book, asset.link, chosen)
-    const said = last === null ? `No entry is linked to ${name} that way yet.` : `Its last one went under ${book.categories.find((held) => held.id === last)?.name ?? 'a category gone since'}.`
-    throw new StepRefused(`This entry waits for a category, so a ${chosen === 'cost' ? 'cost of' : 'income from'} ${name} needs the category it goes under. ${said}`)
+    const lastSaid = last === null ? said.noAssetLinkYet(name) : said.lastAssetCategory(book.categories.find((held) => held.id === last)?.name ?? said.categoryGone)
+    throw new StepRefused(chosen === 'cost' ? said.costNeedsCategory(name, lastSaid) : said.incomeNeedsCategory(name, lastSaid))
   }
   const category = found(book.categories, ask.category, 'category').id
   return { ...asset, use: chosen, category, ...(parts === undefined ? {} : { parts }) }
@@ -173,7 +167,7 @@ function assetOf(targets: LinkTargetsOfStep, book: SpendingBook, entry: Itemized
 /** The id of the entry's part of that number, counting from 1, refused when the entry has no such part. */
 function partNumbered(items: readonly TransactionItem[], number: number): RecordId {
   const part = Number.isInteger(number) ? items[number - 1] : undefined
-  if (part === undefined) throw new StepRefused(`The entry has ${items.length} parts, so part ${number} is not one of them.`)
+  if (part === undefined) throw new StepRefused(words.refusals.links.noSuchPart(items.length, number))
   return part.id
 }
 
@@ -187,7 +181,7 @@ interface LinkTargetsOfStep {
 
 /** The day a step names, which every link but one to an asset needs. */
 function dayOfStep(due: string | null, name: string): CivilDate {
-  if (due === null) throw new StepRefused(`${name} is not an asset in Assets, so the link needs the day of the record it names.`)
+  if (due === null) throw new StepRefused(words.refusals.links.notAnAsset(name))
   return dayOf(due)
 }
 
@@ -215,8 +209,8 @@ export function writeLinkStep(
     return linkEntry(unit, records, row, target, place)
   }
   const link = linkOfItems(held)
-  if (link === null && holdsLink(held)) throw new StepRefused("That entry's parts link to different records. The person takes each part's link off on the entry's edit page.")
-  if (link === null) throw new StepRefused('That entry has no link.')
+  if (link === null && holdsLink(held)) throw new StepRefused(words.refusals.links.partsLinkApart)
+  if (link === null) throw new StepRefused(words.refusals.links.noLink)
   unlinkEntry(unit, records, row, link)
   return null
 }

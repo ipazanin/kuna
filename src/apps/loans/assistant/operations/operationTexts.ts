@@ -1,6 +1,7 @@
 import type { StrictSchema } from '../../../../shared/ai/domain/strictSchema'
 import { moneyOf } from '../../../../shared/app/operationTexts'
 import { StepRefused } from '../../../../shared/app/proposedWrites'
+import { words } from '../words'
 import type { Money } from '../../../../shared/money/money'
 
 /** A yearly rate as the bank writes it, which the screens' own rate parser reads. */
@@ -18,7 +19,7 @@ export const BANK_INSTALMENT: StrictSchema = {
 export function printedInstalmentOf(amount: number | null): Money | null {
   if (amount === null) return null
   const printed = moneyOf(amount)
-  if (printed <= 0) throw new StepRefused('bankInstalment is above zero, or null.')
+  if (printed <= 0) throw new StepRefused(words.refusals.bankInstalmentAboveZero)
   return printed
 }
 

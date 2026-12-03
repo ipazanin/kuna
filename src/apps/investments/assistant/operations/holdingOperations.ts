@@ -12,7 +12,9 @@ import { CLASS_GROUPS, MIXES, REGIONS, SECTORS } from '../../workbook/domain/mix
 import type { Mix, MixGroup } from '../../workbook/domain/mixGroup'
 import type { Target } from '../../workbook/domain/target'
 import { FLAG_OR_NULL, TEXT_OR_NULL, choiceOf, found, inputOf } from '../../../../shared/app/operationInput'
+import { refuseOnErrors } from '../../../../shared/app/operationTexts'
 import { StepRefused } from '../../../../shared/app/proposedWrites'
+import { words } from '../words'
 import { currencyCodeOf } from '../../../../shared/money/currencyCode'
 import { sumDecimal } from '../../../../shared/money/decimal'
 import type { Decimal } from '../../../../shared/money/decimal'
@@ -30,7 +32,7 @@ interface TargetLine {
 function groupOf(mix: Mix, line: TargetLine, card: CardBooks, at: number): MixGroup {
   const field = `targets.${at}`
   if (mix === 'account') {
-    if (line.account === null) throw new StepRefused(`${field}: the account mix names an account by its ref in account, with group null.`)
+    if (line.account === null) throw new StepRefused(words.refusals.accountMixNamesAccount(field))
     return { mix, group: found(card.book.accounts, card.idOf(line.account), 'account').id }
   }
   const text = (line.group ?? '').trim()
@@ -45,7 +47,7 @@ function groupOf(mix: Mix, line: TargetLine, card: CardBooks, at: number): MixGr
     }
     case 'currency': {
       const group = currencyCodeOf(text)
-      if (group === null) throw new StepRefused(`${field}.group is a currency code such as USD.`)
+      if (group === null) throw new StepRefused(words.refusals.currencyGroup(field))
       return { mix, group }
     }
     case 'country': {
@@ -59,18 +61,18 @@ function wantedTargets(mix: Mix, lines: readonly TargetLine[], card: CardBooks):
   const dialog = holdingsWords.targets.dialog
   const wanted = lines.map((line, at): Omit<Target, 'id'> => {
     const percent = decimalOf(line.percent, `targets.${at}.percent`)
-    if (!fitsPercent(percent)) throw new StepRefused(`targets.${at}.percent: ${dialog.percentError}`)
+    refuseOnErrors({ [`targets.${at}.percent`]: fitsPercent(percent) ? null : dialog.percentError })
     return { slice: groupOf(mix, line, card, at), percent }
   })
   const groups = wanted.map((target) => target.slice.group)
-  if (new Set(groups).size !== groups.length) throw new StepRefused('Each group has one target.')
+  if (new Set(groups).size !== groups.length) throw new StepRefused(words.refusals.oneTargetEach)
   if (sumDecimal(wanted.map((target) => target.percent)) !== HUNDRED_PERCENT) throw new StepRefused(dialog.whole)
   return wanted
 }
 
 function thresholdOf(text: string): Decimal {
   const threshold = decimalOf(text, 'threshold')
-  if (!fitsPercent(threshold)) throw new StepRefused(`threshold: ${settingsWords.checks.error}`)
+  refuseOnErrors({ threshold: fitsPercent(threshold) ? null : settingsWords.checks.error })
   return threshold
 }
 
@@ -143,7 +145,7 @@ export const HOLDING_STEPS: InvestmentSteps = {
         return unchanged(card)
       }
       case 'clear-targets':
-        if (card.book.targets.length === 0) throw new StepRefused('The file holds no targets.')
+        if (card.book.targets.length === 0) throw new StepRefused(words.refusals.noTargets)
         replaceRows(unit, TARGET_WRITES, card.book.targets, [])
         return unchanged(card)
       case 'set-check': {
@@ -155,7 +157,7 @@ export const HOLDING_STEPS: InvestmentSteps = {
         return unchanged(card)
       }
       default: {
-        if (typeof field['instrument'] === 'string' && field['instrument'].startsWith('$')) throw new StepRefused('Set the benchmark on a card after the one that adds the instrument.')
+        if (typeof field['instrument'] === 'string' && field['instrument'].startsWith('$')) throw new StepRefused(words.refusals.benchmarkOnLaterCard)
         const chosen = field['instrument'] === null ? null : found(card.book.instruments, card.idOf(field['instrument']), 'instrument').id
         const changes = benchmarkChanges(card.book.instruments, chosen)
         if (changes.length === 0) throw new StepRefused(chosen === null ? 'There is no benchmark to clear.' : 'That is the benchmark already.')

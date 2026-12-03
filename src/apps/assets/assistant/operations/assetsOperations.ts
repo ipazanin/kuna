@@ -9,7 +9,7 @@ import { ASSET_SHARE_WRITES, ASSET_WRITES, VALUATION_WRITES, newAsset, newAssetS
 import { shareChangeErrors } from '../../asset/presentation/words'
 import { typedAssetTerms } from '../../asset/presentation/assetTexts'
 import type { AssetTexts } from '../../asset/presentation/assetTexts'
-import { loanChoices, loanReasonOf } from '../../asset/presentation/loanChoices'
+import { loanChoices } from '../../asset/presentation/loanChoices'
 import { typedValuationTerms } from '../../asset/presentation/valuationTexts'
 import type { ValuationTexts } from '../../asset/presentation/valuationTexts'
 import type { LoansOnScreen } from '../../loans/application/assetLoans'
@@ -33,6 +33,7 @@ import { typedPartChange } from '../../../../shared/money/yourPart'
 import type { PartChange, PartChangeTexts } from '../../../../shared/money/yourPart'
 import type { WorkbookStore } from '../../../../shared/storage/application/createWorkbookStore'
 import type { UnitOfWork } from '../../../../shared/storage/application/repository'
+import { words } from '../words'
 
 /** What a step writes to take a day, a region, a first registration or a loan off an asset. */
 const NONE = 'none'
@@ -166,22 +167,24 @@ function dayText(named: string | null, kept: CivilDate | null): string {
 /** The bank loan a step names by the name Loans lists it under, through the edit page's own choices, or the loan it has for null. */
 function loanOf(named: string | null, kept: string | null, loans: LoansOnScreen, taken: Pick<AssetBook, 'assets'>, editing: Asset | null): string | null {
   if (named === null) return kept
-  const reason = loanReasonOf(loans)
-  if (reason !== '') throw new StepRefused(`${reason}.`)
+  const said = words.refusals
+  if (loans === null) throw new StepRefused(said.loansNotSetUp)
+  if (loans === 'opening') throw new StepRefused(said.loansOpening)
+  if (loans === 'failed') throw new StepRefused(said.loansFailed)
   if (named === NONE) return null
   const free = loanChoices(loans, taken, editing).filter((choice) => choice.label === named)
-  if (free.length === 0) throw new StepRefused(`${named} is not a bank loan Loans lists that no other asset names.`)
-  if (free.length > 1) throw new StepRefused(`More than one bank loan in Loans is called ${named}. Rename one in Loans first.`)
+  if (free.length === 0) throw new StepRefused(said.noFreeLoan(named))
+  if (free.length > 1) throw new StepRefused(said.loansShareName(named))
   return free[0]!.value
 }
 
 /** The asset the fields give over what it had, through the edit page's own check, with its loan picked as the page picks it. */
 function assetOf(field: Fields, before: Asset | null, loans: LoansOnScreen, taken: Pick<AssetBook, 'assets'>): Omit<Asset, 'id'> {
   const kind: AssetKind | undefined = choiceOf(ASSET_KINDS, field['kind'], 'kind') ?? before?.kind
-  if (kind === undefined) throw new StepRefused(`kind is one of ${ASSET_KINDS.join(', ')}.`)
+  if (kind === undefined) throw new StepRefused(words.refusals.kinds(ASSET_KINDS.join(', ')))
   const [region, firstRegistration] = [field['region'] as string | null, field['firstRegistration'] as string | null]
-  if (region !== null && region !== NONE && kind !== 'home') throw new StepRefused('A region is for a home.')
-  if (firstRegistration !== null && firstRegistration !== NONE && kind !== 'car') throw new StepRefused('A first registration is for a car.')
+  if (region !== null && region !== NONE && kind !== 'home') throw new StepRefused(words.refusals.regionForHome)
+  if (firstRegistration !== null && firstRegistration !== NONE && kind !== 'car') throw new StepRefused(words.refusals.registrationForCar)
   const price = field['price'] as number | null
   const texts: AssetTexts = {
     name: (field['name'] as string | null) ?? before?.name ?? '',
@@ -231,14 +234,14 @@ function planned(unit: UnitOfWork, { workbook, records }: OpenBooks<AssetsBooks>
   })
   const storedAssetOf = (value: unknown): Asset => {
     const id = idOf(value)
-    if (addedAssets.some((asset) => asset.id === id)) throw new StepRefused('Change an asset added on this card on a later card.')
+    if (addedAssets.some((asset) => asset.id === id)) throw new StepRefused(words.refusals.changeOnLaterCard)
     return found(workbook.readings.assets.facts, id, 'asset')
   }
   const entryOf = (value: unknown): AssetWithValuations => {
     const id = idOf(value)
     const added = addedAssets.find((asset) => asset.id === id)
     const base = workbook.assets.find((entry) => entry.asset.id === id) ?? (added === undefined ? undefined : { asset: added, valuations: [], shares: [], loanShared: false })
-    if (base === undefined) throw new StepRefused('That asset is no longer in the file.')
+    if (base === undefined) throw new StepRefused(words.refusals.assetGone)
     return {
       ...base,
       valuations: [...base.valuations, ...addedValuations.filter((valuation) => valuation.asset === id)],
@@ -305,7 +308,7 @@ function planned(unit: UnitOfWork, { workbook, records }: OpenBooks<AssetsBooks>
         unit.of(ASSET_SHARE_WRITES).remove(found(workbook.readings.assetShares.facts, idOf(field['shareChange']), 'change of your part'))
         break
       default:
-        throw new StepRefused('There is no such operation.')
+        throw new StepRefused(words.refusals.noSuchOperation)
     }
   }
 }

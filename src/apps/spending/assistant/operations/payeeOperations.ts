@@ -9,9 +9,10 @@ import { PAYEE_PARTIES } from '../../workbook/domain/payee'
 import type { Payee } from '../../workbook/domain/payee'
 import type { SpendingBook, SpendingRecords } from '../../workbook/domain/readSpendingBook'
 import { PAYEE_RECORDS } from '../../workbook/domain/spendingKinds'
-import { en as bookWords } from '../../workbook/application/words'
+import { words as bookWords } from '../../workbook/application/words'
 import type { AssistantOperation } from '../../../../shared/app/assistantOperations'
 import { StepRefused } from '../../../../shared/app/proposedWrites'
+import { words } from '../words'
 import type { UnitOfWork } from '../../../../shared/storage/application/repository'
 import { groupedIban, ibanListOf } from '../../../../shared/text/iban'
 import { normaliseIban } from '../../../../shared/text/fold'
@@ -96,14 +97,14 @@ function payeeOf(book: SpendingBook, key: string): Payee {
   const record = book.payees.find((payee) => keyOfPayee(payee) === key)
   if (record !== undefined) return record
   const named = payeeNamed(book, key)
-  if (named === null) throw new StepRefused('That payee is no longer in the file.')
+  if (named === null) throw new StepRefused(words.refusals.payees.gone)
   return newPayee(named.name)
 }
 
 /** The payee the key names as a merge takes them, with the IBANs their entries carry, as Payees merges them. */
 function mergedOf(book: SpendingBook, key: string): Payee {
   const payee = payeeToMerge(book, key)
-  if (payee === null) throw new StepRefused('That payee is no longer in the file.')
+  if (payee === null) throw new StepRefused(words.refusals.payees.gone)
   return payee
 }
 
@@ -119,7 +120,7 @@ function refuseProblem(book: SpendingBook, kept: Payee, name: string, leaving: P
     book.payees.filter((payee) => payee.id !== leaving?.id),
   )
   if (problem !== null) throw new StepRefused(bookWords.refusals.payeeRefused(name.trim(), bookWords.payeeProblem(problem)))
-  if (wasPerson && kept.party !== 'person') throw new StepRefused("Only the person takes a person mark off a payee, on the payee's page.")
+  if (wasPerson && kept.party !== 'person') throw new StepRefused(words.refusals.payees.personMarkStays)
 }
 
 /** The details a set-payee-details step gives, each null field kept as the payee has it. */
@@ -138,14 +139,14 @@ function detailsEdit(kept: PayeeEdit, field: Readonly<Record<string, never>>): P
 /** The payee without one of its other spellings, refusing the name it shows under and a spelling it does not hold. */
 function spellingTakenOff(payee: Payee, spelling: string): Payee {
   const name = payee.names[0] ?? ''
-  if (payeeKey(spelling) === keyOfPayee(payee)) throw new StepRefused(`${name} is the name the payee shows under, so it stays. Rename the payee first to take it off.`)
-  if (!holdsName(payee, spelling)) throw new StepRefused(`${spelling.trim()} is not one of ${name}'s spellings.`)
+  if (payeeKey(spelling) === keyOfPayee(payee)) throw new StepRefused(words.refusals.payees.shownNameStays(name))
+  if (!holdsName(payee, spelling)) throw new StepRefused(words.refusals.payees.notASpelling(spelling.trim(), name))
   return withoutSpelling(payee, spelling)
 }
 
 /** The payee without one IBAN you added, refusing one it does not hold. */
 function ibanTakenOff(payee: Payee, iban: string): Payee {
-  if (!payee.ibans.includes(normaliseIban(iban))) throw new StepRefused(`${groupedIban(normaliseIban(iban))} is not an IBAN you added to ${payee.names[0] ?? ''}.`)
+  if (!payee.ibans.includes(normaliseIban(iban))) throw new StepRefused(words.refusals.payees.notAnAddedIban(groupedIban(normaliseIban(iban)), payee.names[0] ?? ''))
   return withoutIban(payee, iban)
 }
 
@@ -161,14 +162,14 @@ export function writePayeeStep(
   const payee = payeeOf(book, idOf(field['payee']))
   const wasPerson = payee.party === 'person'
   if (operation === 'clear-payee-details') {
-    if (wasPerson) throw new StepRefused("Only the person clears a person's details, on the payee's page.")
+    if (wasPerson) throw new StepRefused(words.refusals.payees.personDetailsStay)
     clearPayee(unit, records, payee)
     return
   }
   if (operation === 'merge-payees') {
     const kept = mergedOf(book, keyOfPayee(payee))
     const other = mergedOf(book, idOf(field['other']))
-    if (other.id === kept.id || keyOfPayee(other) === keyOfPayee(kept)) throw new StepRefused('A payee cannot be joined into themselves.')
+    if (other.id === kept.id || keyOfPayee(other) === keyOfPayee(kept)) throw new StepRefused(words.refusals.payees.notIntoItself)
     refuseProblem(book, mergedPayees(kept, [other]), kept.names[0] ?? '', other, wasPerson || other.party === 'person')
     mergePayees(unit, records, kept, [other])
     return

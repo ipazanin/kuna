@@ -1,7 +1,6 @@
 import { NUMBER, TEXT, TEXT_OR_NULL, found, inputOf } from '../../../../shared/app/operationInput'
 import { setLimit } from '../../budgets/application/budgetWrites'
 import { dueProblem } from '../../workbook/domain/budget'
-import type { DueProblem } from '../../workbook/domain/budget'
 import type { SpendingBook, SpendingRecords } from '../../workbook/domain/readSpendingBook'
 import { CATEGORY_RECORDS } from '../../workbook/domain/spendingKinds'
 import type { AssistantOperation } from '../../../../shared/app/assistantOperations'
@@ -9,12 +8,7 @@ import { StepRefused } from '../../../../shared/app/proposedWrites'
 import { parseMonthKey } from '../../../../shared/calendar/monthKey'
 import { moneyFromAmount } from '../../../../shared/money/money'
 import type { UnitOfWork } from '../../../../shared/storage/application/repository'
-
-const DUE_REFUSALS: Readonly<Record<DueProblem, string>> = {
-  'before-from': 'due is from or up to 11 months after it.',
-  'too-far': 'due is within 11 months of from, the first month it falls due.',
-  'on-zero': 'A limit of zero ends it, so it takes no due.',
-}
+import { words } from '../words'
 
 /** What Limits does: set a category's limit or yearly cost from a month on. */
 export const LIMIT_OPERATIONS: readonly AssistantOperation[] = [
@@ -41,9 +35,9 @@ export function isLimitStep(operation: string): boolean {
 export function writeLimitStep(unit: UnitOfWork, book: SpendingBook, records: SpendingRecords, field: Readonly<Record<string, never>>, idOf: (value: unknown) => string): void {
   const from = parseMonthKey(field['from'])
   const due = field['due'] === null ? null : parseMonthKey(field['due'])
-  if (from === null || (field['due'] !== null && due === null)) throw new StepRefused('A month reads as 2026-10.')
+  if (from === null || (field['due'] !== null && due === null)) throw new StepRefused(words.refusals.limits.month)
   const amount = moneyFromAmount(field['amount'])
   const problem = dueProblem({ from, amount, ...(due === null ? {} : { due }) })
-  if (problem !== null) throw new StepRefused(DUE_REFUSALS[problem])
+  if (problem !== null) throw new StepRefused(words.refusals.limits.due[problem])
   setLimit(unit, records, found(book.categories, idOf(field['category']), 'category').id, from, amount, due)
 }

@@ -22,6 +22,7 @@ import type { Transaction } from '../../workbook/domain/transaction'
 import { NONE_REF } from '../../../../shared/app/assistantOperations'
 import type { AssistantOperation } from '../../../../shared/app/assistantOperations'
 import { StepRefused } from '../../../../shared/app/proposedWrites'
+import { words } from '../words'
 import { absAccountMoney, accountMoneyFromAmount, negateAccountMoney } from '../../../../shared/money/accountMoney'
 import type { UnitOfWork } from '../../../../shared/storage/application/repository'
 
@@ -118,10 +119,10 @@ function changeEntry(unit: UnitOfWork, book: SpendingBook, records: SpendingReco
   const legs = legsOf(book, before.row)
   const plain = legs !== null && (kind !== null || (filedUnder !== null && !isTransferCategory(filedUnder)))
   const [whole] = before.items
-  if (isSplit(before.items) && (filedUnder !== null || uncategorised || field['note'] !== null || field['countsUnder'] !== null))
-    throw new StepRefused('That entry is split, so each part keeps its own category, note and payee it counts under. split-entry changes them.')
-  if (uncategorised && legs !== null) throw new StepRefused("That entry is a transfer's leg, so it keeps Between my accounts. A kind of out or in makes it a plain entry first.")
-  if (uncategorised && whole?.link != null) throw new StepRefused('That entry is linked, so it keeps its category until the link is taken off on its dialog.')
+  const said = words.refusals.entries
+  if (isSplit(before.items) && (filedUnder !== null || uncategorised || field['note'] !== null || field['countsUnder'] !== null)) throw new StepRefused(said.splitKeepsFiling)
+  if (uncategorised && legs !== null) throw new StepRefused(said.legKeepsCategory)
+  if (uncategorised && whole?.link != null) throw new StepRefused(said.linkedKeepsCategory)
   if (onlyFiled && filedUnder !== null && legs === null) {
     fileRows(unit, records, [before.row], filedUnder)
     return
@@ -146,13 +147,10 @@ function changeEntry(unit: UnitOfWork, book: SpendingBook, records: SpendingReco
     countsUnder: countsUnderTyped(givenPartPayee(records, field['countsUnder']), typed.payee, whole?.payee ?? ''),
   }
   const onAccount = accountOf(before.row.account)
-  if (fixedByBank(before.row, onAccount) && (typed.date !== before.row.date || typed.amount !== before.row.amount))
-    throw new StepRefused(`The bank booked that row on ${onAccount.name}, so its date and amount stay. Its category, payee, note and split can change.`)
-  if (legs !== null && !plain && (typed.account !== before.row.account || typed.date !== before.row.date || typed.amount !== before.row.amount))
-    throw new StepRefused("That entry is a transfer's leg, so its account, date or amount change through change-transfer, which keeps both legs in step.")
-  if (legs !== null && !plain && (typed.payee !== before.row.payee || partPayeeOf(filing.countsUnder, typed.payee) !== ''))
-    throw new StepRefused("That entry is a transfer's leg, a move between the person's own accounts, so it takes no payee.")
-  if (isSplit(before.items) && typed.amount !== before.row.amount) throw new StepRefused('That entry is split, so its amount stays. remove-split takes the split off first.')
+  if (fixedByBank(before.row, onAccount) && (typed.date !== before.row.date || typed.amount !== before.row.amount)) throw new StepRefused(said.bankBooked(onAccount.name))
+  if (legs !== null && !plain && (typed.account !== before.row.account || typed.date !== before.row.date || typed.amount !== before.row.amount)) throw new StepRefused(said.legMovesTogether)
+  if (legs !== null && !plain && (typed.payee !== before.row.payee || partPayeeOf(filing.countsUnder, typed.payee) !== '')) throw new StepRefused(said.legTakesNoPayee)
+  if (isSplit(before.items) && typed.amount !== before.row.amount) throw new StepRefused(said.splitKeepsAmount)
   if (field['account'] !== null || field['date'] !== null) openedBy(date, [account])
   const otherLeg = plain ? (legs.map(({ row }) => row).find((leg) => leg.id !== before.row.id) ?? null) : null
   writeEntry(unit, records, before, { row: typed, items: [wholeItemOf(typed, filing)] }, otherLeg)
@@ -201,15 +199,16 @@ export function writeEntryStep(
       return null
     case 'flag-person': {
       const entry = rowOf(field['entry'])
-      if (entry.payee.trim() === '') throw new StepRefused('That entry has no payee to flag.')
+      if (entry.payee.trim() === '') throw new StepRefused(words.refusals.entries.noPayeeToFlag)
       setPayeeParty(unit, records, entry.payee.trim(), 'person', entry.counterpartyIban)
       return null
     }
     default: {
-      if (!isBeforeItems(book.stored)) throw new StepRefused('This file stores entries the current way already.')
+      const said = words.refusals.beforeItems
+      if (!isBeforeItems(book.stored)) throw new StepRefused(said.current)
       const { leftOut, splitLegs } = moveBlockers(book)
-      if (leftOut > 0) throw new StepRefused(`${leftOut} entries or parts need fixing first: the person fixes or deletes what Overview lists as left out of the figures.`)
-      if (splitLegs > 0) throw new StepRefused(`${splitLegs} transfers between the person's accounts are split. The person takes the split off them first.`)
+      if (leftOut > 0) throw new StepRefused(said.leftOut(leftOut))
+      if (splitLegs > 0) throw new StepRefused(said.splitTransfers(splitLegs))
       moveToItems(unit, book)
       return null
     }

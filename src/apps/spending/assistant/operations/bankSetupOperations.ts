@@ -9,6 +9,8 @@ import { TEXT, TEXT_OR_NULL, dayOf, found, inputOf } from '../../../../shared/ap
 import type { AssistantOperation, ProposalStep } from '../../../../shared/app/assistantOperations'
 import { StepRefused } from '../../../../shared/app/proposedWrites'
 import { today } from '../../../../shared/calendar/civilDate'
+import { daySpanInText } from '../../../../shared/calendar/dayLabel'
+import { words } from '../words'
 import type { UnitOfWork } from '../../../../shared/storage/application/repository'
 
 const SETUP_ABOUT = 'line is a bank-account ref, and its offers say what it takes. Bank account steps go on a card with no other kind of step.'
@@ -71,35 +73,36 @@ const MARKS: Readonly<Partial<Record<SetupAction, string>>> = { 'keep-mine': 'ke
  * the steps add go in one write with their held rows. One card marks one linked account of each sort and changes each account once.
  */
 export function planBankSetup(unit: UnitOfWork, book: SpendingBook, steps: readonly ProposalStep[], setup: BankSetup | null): void {
-  if (steps.some((step) => !isBankSetupStep(step))) throw new StepRefused('Bank account steps go on a card of their own.')
-  if (setup === null) throw new StepRefused('No bank sync ran on this page or device, so there is no list of bank accounts. The person syncs on Settings, Bank sync first.')
+  const said = words.refusals.bankSetup
+  if (steps.some((step) => !isBankSetupStep(step))) throw new StepRefused(said.ownCard)
+  if (setup === null) throw new StepRefused(said.noSync)
   const lines = setupLines(setup.linked, setup.proposals, book)
   bringsRowsOnce(steps, lines)
   const adding: BankAccountStart[] = []
   const marked = new Set<string>()
   const changed = new Set<string>()
   const changing = (id: string): void => {
-    if (changed.has(id)) throw new StepRefused('One card changes each account once. Propose the next once it is answered.')
+    if (changed.has(id)) throw new StepRefused(said.eachAccountOnce)
     changed.add(id)
   }
   for (const { operation, input } of steps) {
     if (operation === 'fix-opening') {
       const account = found(book.accounts, String(input['account']), 'account')
       const difference = currentDifferences(setup.differences, book.accounts).find((each) => each.account.id === account.id)
-      if (difference?.fixedOpening == null) throw new StepRefused('The last bank sync gave no opening to set for that account. Its fixedOpening on the bank-account line says when it does.')
+      if (difference?.fixedOpening == null) throw new StepRefused(said.noOpening)
       changing(account.id)
       fixOpening(unit, account, difference.fixedOpening)
       continue
     }
     const line = lines.find((each) => setupLineKey(each) === input['line'])
-    if (line === undefined) throw new StepRefused('That bank account is not on the list as it stands. Read the bank-account kind again.')
-    if (operation === 'add-bank-account' && line.kind === 'missing' && line.proposal === null)
-      throw new StepRefused('The page holds no rows for that account since it was reloaded, so the person syncs again on Settings, Bank sync before it can be added.')
-    const action = setupActions(line).find((offered) => ACTIONS[operation]!.includes(offered))
-    if (action === undefined) throw new StepRefused(`That bank account offers ${setupActions(line).join(', ') || 'nothing'}.`)
+    if (line === undefined) throw new StepRefused(said.notListed)
+    if (operation === 'add-bank-account' && line.kind === 'missing' && line.proposal === null) throw new StepRefused(said.noRowsSinceReload)
+    const offered = setupActions(line)
+    const action = offered.find((each) => ACTIONS[operation]!.includes(each))
+    if (action === undefined) throw new StepRefused(offered.length === 0 ? said.offersNothing : said.offers(offered.join(', ')))
     const mark = MARKS[action]
     if (mark !== undefined) {
-      if (marked.has(mark)) throw new StepRefused('One card marks one linked account of each sort. Propose the next once it is answered.')
+      if (marked.has(mark)) throw new StepRefused(said.oneMarkEach)
       marked.add(mark)
     }
     if (action === 'add') {
@@ -119,7 +122,7 @@ function bringsRowsOnce(steps: readonly ProposalStep[], lines: readonly SetupLin
     return operation === 'add-bank-account' || (operation === 'update-bank-account' && line?.kind === 'fits' && line.proposal !== null)
   })
   const writes = new Set(withRows.map(({ operation, input }) => (operation === 'add-bank-account' ? 'add' : String(input['line']))))
-  if (writes.size > 1) throw new StepRefused('Adding accounts and updating an account the fetch holds rows for go on separate cards, so each set of rows is checked against the file as it stands.')
+  if (writes.size > 1) throw new StepRefused(words.refusals.bankSetup.separateCards)
 }
 
 /** The start a step names, on the day of the fetch when it names none, refused outside the days the account can start on. */
@@ -127,7 +130,7 @@ function startOf(proposal: AccountProposal, typed: string | null): BankAccountSt
   const startsOn = typed === null ? proposal.fetchedOn : dayOf(typed)
   if (!canStartOn(proposal, startsOn)) {
     const { earliest, latest } = startDays(proposal)
-    throw new StepRefused(`That account can start from ${earliest} to ${latest}, the days its rows and the bank's balance at the fetch cover.`)
+    throw new StepRefused(words.refusals.bankSetup.startDays(daySpanInText({ from: earliest, to: latest })))
   }
   return { proposal, startsOn }
 }

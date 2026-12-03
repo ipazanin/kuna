@@ -1,4 +1,5 @@
 import type { PackOperations } from '../../../../assistant/companyAssistant'
+import { words as companyOperationWords } from '../../../../assistant/operations/words'
 import { ITEM_RECORDS, LABEL_RECORDS, LEDGER_RECORDS } from '../../../../workbook/domain/coreKinds'
 import { labelPackRecords } from '../../../../labels/application/labelWrites'
 import type { RecordId } from '../../../../../../shared/storage/domain/recordId'
@@ -604,7 +605,7 @@ function labelsOf(books: CompanyBooks, given: readonly string[], idOf: (value: u
     if (held === undefined) throw new StepRefused(words.refusals.labelGone)
     return held.id
   })
-  if (ids.length > 0 && !storesItems(books.records)) throw new StepRefused(words.refusals.labelsNeedItems)
+  if (ids.length > 0 && !storesItems(books.records)) throw new StepRefused(companyOperationWords.labelsNeedItems)
   return ids
 }
 
@@ -640,7 +641,7 @@ function planned(unit: UnitOfWork, books: CompanyBooks, { operation, input }: Pr
     case 'unlabel-advances': {
       const label = books.workbook.labels.find((held) => held.id === idOf(field['label']))?.id
       if (label === undefined) throw new StepRefused(words.refusals.labelGone)
-      if (!storesItems(books.records)) throw new StepRefused(words.refusals.labelsNeedItems)
+      if (!storesItems(books.records)) throw new StepRefused(companyOperationWords.labelsNeedItems)
       const ids = (field['advances'] as readonly string[]).map((advance) => heldOf(advances(), 'advance', (held) => held.id === idOf(advance)).id)
       labelPackRecords(unit, books.records, new Set(ids), label, operation === 'label-advances')
       return

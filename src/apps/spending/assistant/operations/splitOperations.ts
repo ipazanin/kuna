@@ -2,7 +2,7 @@ import { PART_AMOUNT, TEXT, TEXT_OR_NULL, found, inputOf } from '../../../../sha
 import { removeSplitOf, writeEntry, writeEntrySplit } from '../../entries/application/entryWrites'
 import { entrySplit, newPartChoices } from '../../entries/domain/entrySplit'
 import type { ItemDraft, PartChoices } from '../../entries/domain/entrySplit'
-import { en as entriesEnglish } from '../../entries/presentation/words'
+import { words as entryWords } from '../../entries/presentation/words'
 import { refiledReceiptLines } from '../../receipts/domain/receiptLines'
 import { isBeforeItems } from '../../workbook/domain/beforeItems'
 import { BY_DAYS, OUT_OF_EVENTS } from '../../workbook/domain/event'
@@ -16,6 +16,7 @@ import type { TransactionItem } from '../../workbook/domain/transactionItem'
 import type { StrictSchema } from '../../../../shared/ai/domain/strictSchema'
 import type { AssistantOperation } from '../../../../shared/app/assistantOperations'
 import { StepRefused } from '../../../../shared/app/proposedWrites'
+import { words } from '../words'
 import { accountMoneyFromAmount, negateAccountMoney } from '../../../../shared/money/accountMoney'
 import type { AccountMoney } from '../../../../shared/money/accountMoney'
 import type { UnitOfWork } from '../../../../shared/storage/application/repository'
@@ -131,7 +132,7 @@ function signedAs(row: Transaction, amount: AccountMoney): AccountMoney {
 
 /** The event a part's choices name, on its days, out of every event, or the event by its ref, or null to keep the part's own. */
 function eventChoiceOf(book: SpendingBook, { event, eventRule }: PartChoiceInput, idOf: (value: unknown) => string): EventChoice | null {
-  if (event !== null && eventRule !== null) throw new StepRefused('A part takes an event or an eventRule, not both.')
+  if (event !== null && eventRule !== null) throw new StepRefused(words.refusals.splits.eventOrRule)
   if (event !== null) return found(book.events, idOf(event), 'event').id
   if (eventRule === null) return null
   return eventRule === 'on-its-days' ? BY_DAYS : OUT_OF_EVENTS
@@ -148,15 +149,14 @@ export function choicesOf(
 ): PartChoices | null {
   const event = eventChoiceOf(book, given, idOf)
   if (given.labels === null && event === null) return null
-  if (isBeforeItems(records)) throw new StepRefused('This file stores entries the way older versions of Kuna did, so it keeps no labels or events. Propose move-to-items first.')
+  if (isBeforeItems(records)) throw new StepRefused(words.refusals.beforeItems.labelsOrEvents)
   const own = kept ?? newPartChoices(held)
   return { labels: given.labels === null ? own.labels : [...new Set(given.labels.map((label) => found(book.labels, idOf(label), 'label').id))], event: event ?? own.event }
 }
 
 /** The payee a step gives a part, refused on a file from before items, which keeps none. Null keeps the part's own. */
 export function givenPartPayee(records: SpendingRecords, payee: string | null): string | null {
-  if (payee !== null && payee.trim() !== '' && isBeforeItems(records))
-    throw new StepRefused('This file stores entries the way older versions of Kuna did, so no part counts under a payee of its own. Propose move-to-items first.')
+  if (payee !== null && payee.trim() !== '' && isBeforeItems(records)) throw new StepRefused(words.refusals.beforeItems.partPayee)
   return payee
 }
 
@@ -175,7 +175,7 @@ function splitEntry(unit: UnitOfWork, book: SpendingBook, records: SpendingRecor
   const keptPart = (ref: string | null): RecordId | null => {
     if (ref === null) return null
     const part = held.find((candidate) => candidate.id === idOf(ref))
-    if (part === undefined) throw new StepRefused("A part keeps only one of the entry's own parts.")
+    if (part === undefined) throw new StepRefused(words.refusals.splits.keepsOwnPart)
     return part.id
   }
   const drafts = given.map((part): ItemDraft => {
@@ -199,10 +199,10 @@ function splitEntry(unit: UnitOfWork, book: SpendingBook, records: SpendingRecor
     }
   })
   const kept = drafts.flatMap((draft) => (draft.id === null ? [] : [draft.id]))
-  if (new Set(kept).size < kept.length) throw new StepRefused("Each of the entry's parts is kept by one part at most.")
-  if (drafts.filter((draft) => draft.amount === 'rest').length !== 1) throw new StepRefused(entriesEnglish.split.refusals['one-rest'])
+  if (new Set(kept).size < kept.length) throw new StepRefused(words.refusals.splits.keptOnce)
+  if (drafts.filter((draft) => draft.amount === 'rest').length !== 1) throw new StepRefused(entryWords.split.refusals['one-rest'])
   const split = entrySplit(book, row, drafts)
-  if ('refused' in split) throw new StepRefused(entriesEnglish.split.refusals[split.refused])
+  if ('refused' in split) throw new StepRefused(entryWords.split.refusals[split.refused])
   writeEntrySplit(unit, records, split)
   return { row: split.row, items: split.parts }
 }
@@ -210,16 +210,16 @@ function splitEntry(unit: UnitOfWork, book: SpendingBook, records: SpendingRecor
 /** Files a receipt's lines anew as the entry's edit page does, and gives the entry with its refiled lines. */
 function refileReceipt(unit: UnitOfWork, book: SpendingBook, records: SpendingRecords, field: Readonly<Record<string, never>>, idOf: (value: unknown) => string): ItemizedRow {
   const before = itemizedRow(book, found(book.transactions, idOf(field['entry']), 'row'))
-  if (!book.receipts.some((receipt) => receipt.transaction === before.row.id)) throw new StepRefused('That entry has no receipt.')
+  if (!book.receipts.some((receipt) => receipt.transaction === before.row.id)) throw new StepRefused(words.refusals.splits.noReceipt)
   const given = field['lines'] as readonly { readonly line: string; readonly category: string | null; readonly note: string | null; readonly payee: string | null }[]
   const refiles = given.map((line) => {
     const held = before.items.find((item) => item.id === idOf(line.line))
     const category = line.category === null ? held?.category : found(book.categories, idOf(line.category), 'category').id
-    if (held === undefined || category === null || category === undefined) throw new StepRefused("A line names one of the entry's own receipt lines.")
+    if (held === undefined || category === null || category === undefined) throw new StepRefused(words.refusals.splits.ownReceiptLine)
     return { line: held.id, category, note: line.note ?? held.note, payee: givenPartPayee(records, line.payee) ?? held.payee }
   })
   const lines = refiledReceiptLines(book.categories, before.items, refiles)
-  if ('refused' in lines) throw new StepRefused(lines.refused === 'not-a-receipt-line' ? "A line names one of the entry's own receipt lines." : entriesEnglish.split.refusals[lines.refused])
+  if ('refused' in lines) throw new StepRefused(lines.refused === 'not-a-receipt-line' ? words.refusals.splits.ownReceiptLine : entryWords.split.refusals[lines.refused])
   writeEntry(unit, records, before, { row: before.row, items: lines }, null)
   return { row: before.row, items: lines }
 }
@@ -238,10 +238,10 @@ export function writeSplitStep(
   const row = found(book.transactions, idOf(field['entry']), 'row')
   const hasReceipt = book.receipts.some((receipt) => receipt.transaction === row.id)
   if (operation === 'remove-split') {
-    if (hasReceipt) throw new StepRefused('A receipt split that entry, so remove-receipt takes its lines off.')
-    if (!isSplit(itemizedRow(book, row).items)) throw new StepRefused('That entry is not split.')
+    if (hasReceipt) throw new StepRefused(words.refusals.splits.receiptSplit)
+    if (!isSplit(itemizedRow(book, row).items)) throw new StepRefused(words.refusals.splits.notSplit)
   } else if (!hasReceipt) {
-    throw new StepRefused('That entry has no receipt.')
+    throw new StepRefused(words.refusals.splits.noReceipt)
   }
   removeSplitOf(unit, records, row)
   return null

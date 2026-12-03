@@ -5,6 +5,7 @@ import { newLabel } from '../../labels/domain/labels'
 import { ITEM_RECORDS, LABEL_RECORDS, LEDGER_RECORDS } from '../../workbook/domain/coreKinds'
 import { storedItemsOfRow, storesItems } from '../../workbook/domain/rowItems'
 import type { Transaction } from '../../workbook/domain/workbook'
+import { words } from './words'
 import type { AssistantOperation, ProposalStep } from '../../../../shared/app/assistantOperations'
 import { TEXT, found, inputOf } from '../../../../shared/app/operationInput'
 import { StepRefused } from '../../../../shared/app/proposedWrites'
@@ -110,7 +111,7 @@ function planLabelStep(card: CompanyCard, step: ProposalStep): void {
     deleteLabel(card.unit, card.records(), label)
   } else {
     const records = card.records()
-    if (!storesItems(records)) throw new StepRefused('These books keep their rows the way older versions of Kuna did, so they keep no labels. Propose move-to-items first.')
+    if (!storesItems(records)) throw new StepRefused(words.labelsNeedItems)
     const { rows, parts } = pickedRows(card, field['rows'])
     labelRows(card.unit, records, rows, label.id, step.operation === 'label-rows', parts)
   }

@@ -9,6 +9,7 @@ import type { SpendingRecords } from '../../workbook/domain/readSpendingBook'
 import { RECEIPT_RECORDS, TRANSACTION_RECORDS } from '../../workbook/domain/spendingKinds'
 import type { AssistantOperation } from '../../../../shared/app/assistantOperations'
 import { StepRefused } from '../../../../shared/app/proposedWrites'
+import { words } from '../words'
 import type { UnitOfWork } from '../../../../shared/storage/application/repository'
 
 /** What To review offers for a receipt that waits for the bank's row: putting it on a payment it may be, or removing it. */
@@ -36,11 +37,9 @@ export const WAITING_RECEIPT_OPERATIONS: readonly AssistantOperation[] = [
 
 function waitingOf(book: SpendingBook, id: string): WaitingReceipt {
   const receipt = found(book.receipts, id, 'receipt')
-  return waitingReceipts(book).find((waiting) => waiting.receipt === receipt) ?? refuseNotWaiting()
-}
-
-function refuseNotWaiting(): never {
-  throw new StepRefused("That receipt is on an entry already, so remove-receipt takes it off. Only a receipt with no entry waits for the bank's row.")
+  const waiting = waitingReceipts(book).find((candidate) => candidate.receipt === receipt)
+  if (waiting === undefined) throw new StepRefused(words.refusals.receipts.notWaiting)
+  return waiting
 }
 
 /** Writes what To review offers for the waiting receipt, refused when it offers nothing of the kind. */
@@ -59,7 +58,6 @@ export function writeWaitingReceiptStep(
   }
   const entry = idOf(field['entry'])
   const candidate = waiting.matches.kind === 'none' ? undefined : waiting.matches.candidates.find(({ row }) => row.id === entry)
-  if (candidate === undefined)
-    throw new StepRefused("To review offers no such payment for that receipt. It offers the rows on the receipt's account the receipt may be, as match_records with kind receipt finds them.")
+  if (candidate === undefined) throw new StepRefused(words.refusals.receipts.noSuchPayment)
   placeWaitingReceipt(unit, records, receiptOnRow(waiting.receipt, waiting.lines, rowPlace(candidate.row, book.items), receiptWords.difference))
 }

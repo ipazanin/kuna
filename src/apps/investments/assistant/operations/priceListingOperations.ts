@@ -178,7 +178,7 @@ export const PRICE_LISTING_STEPS: InvestmentSteps = {
     const before = found(card.book.instruments, card.idOf(input['instrument']), 'instrument')
     const { listing, where } = input['found'] as ListingFound
     const texts = withListing(instrumentTexts(before), listing)
-    if (texts.prices === before.prices && texts.sourceSymbol === before.sourceSymbol) throw new StepRefused('It has that listing already.')
+    if (texts.prices === before.prices && texts.sourceSymbol === before.sourceSymbol) throw new StepRefused(words.refusals.hasListing)
     const written = savedTexts(unit, card, before, texts, fundMixTexts(card.book.fundMixes.filter((line) => line.instrument === before.id)))
     const note = { label: words.cards.foundWhere, text: whereInWords(where), tone: where.by === 'search' ? 'neutral' : 'warning' } as const
     return { ...written, notes: [...written.notes, { noun: INSTRUMENT_RECORDS.noun, note }] }

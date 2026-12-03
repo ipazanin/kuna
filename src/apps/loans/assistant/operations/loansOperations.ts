@@ -60,6 +60,7 @@ import { amountText, choiceOrNull, moneyOf, refuseOnErrors } from '../../../../s
 import type { AppAcceptance, AppProposer, AssistantOperation, ProposalStep } from '../../../../shared/app/assistantOperations'
 import { StepRefused, proposedWrites } from '../../../../shared/app/proposedWrites'
 import type { OpenBooks, ProposalWork } from '../../../../shared/app/proposedWrites'
+import { words } from '../words'
 import { dayOfMonth, today } from '../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import type { Money } from '../../../../shared/money/money'
@@ -412,13 +413,13 @@ export const LOANS_OPERATIONS: readonly AssistantOperation[] = [...LOAN_OPERATIO
 /** An amount above zero, as every Loans form asks. */
 function positiveOf(amount: number, what: string): Money {
   const cents = moneyOf(amount)
-  if (cents <= 0) throw new StepRefused(`${what} is above zero.`)
+  if (cents <= 0) throw new StepRefused(words.refusals.aboveZero(what))
   return cents
 }
 
 function rateOf(text: string): YearlyRate {
   const rate = typedRate(text)
-  if (rate === null) throw new StepRefused(`${text} does not read as a yearly percent such as 3.18, with at most four decimals.`)
+  if (rate === null) throw new StepRefused(words.refusals.notARate(text))
   return rate
 }
 
@@ -435,7 +436,7 @@ function subsidyOf(monthly: number | null, payer: string, firstInstalment: numbe
 function partOf(named: number | null, kept: Percent | undefined): Percent | undefined {
   if (named === null) return kept
   const part = typedPart(String(named))
-  if (part === null) throw new StepRefused('share is a percent above 0 and at most 100, such as 50.')
+  if (part === null) throw new StepRefused(words.refusals.sharePercent)
   return isWhole(part) ? undefined : part
 }
 
@@ -446,7 +447,7 @@ function partText(named: number | null, kept: Percent): string {
 
 /** The loan's terms the texts give, through the edit page's own check, with its name, subsidy, your part and note. */
 function loanOf(texts: LoanTermsTexts, name: string, subsidy: LoanSubsidy | null, share: Percent | undefined, note: string): Omit<BankLoan, 'id'> {
-  if (name.trim() === '') throw new StepRefused('A bank loan needs a name, such as Home loan.')
+  if (name.trim() === '') throw new StepRefused(words.refusals.bankLoanNeedsName)
   const typed = typedLoanTerms(texts)
   refuseOnErrors(loanTermsErrors(typed.faults))
   return { ...typed.terms!, name, subsidy, ...(share === undefined ? {} : { share }), note }
@@ -468,17 +469,18 @@ function expectedOf(field: Readonly<Record<string, never>>, kept: ExpectedPlan |
     monthly: monthly === null ? kept?.monthly : moneyOf(monthly),
     from: from === null ? kept?.from : dayOf(from),
   }
-  if (planned.monthly === undefined || planned.from === undefined) throw new StepRefused('An expected plan needs expectedMonthly and expectedFrom.')
+  const said = words.refusals
+  if (planned.monthly === undefined || planned.from === undefined) throw new StepRefused(said.expectedPlanFields)
   const { expected, faults } = checkedExpectedPlan(planned.monthly, planned.from, day ?? kept?.day ?? dayOfMonth(planned.from), start)
-  if (faults.monthly) throw new StepRefused('expectedMonthly is above zero.')
-  if (faults.from) throw new StepRefused('expectedFrom is on or after the day the loan starts.')
-  if (faults.day) throw new StepRefused('expectedDay is a day of the month from 1 to 31.')
+  if (faults.monthly) throw new StepRefused(said.expectedMonthlyAboveZero)
+  if (faults.from) throw new StepRefused(said.expectedFromAfterStart)
+  if (faults.day) throw new StepRefused(said.expectedDay)
   return expected
 }
 
 /** The informal loan the fields give, with the name the dialog asks for. */
 function namedInformalLoan(fields: Omit<InformalLoan, 'id'>): Omit<InformalLoan, 'id'> {
-  if (fields.name.trim() === '') throw new StepRefused('An informal loan needs a name, such as From Ana.')
+  if (fields.name.trim() === '') throw new StepRefused(words.refusals.informalLoanNeedsName)
   return fields
 }
 
@@ -486,19 +488,18 @@ function namedInformalLoan(fields: Omit<InformalLoan, 'id'>): Omit<InformalLoan,
 function triedChangeOf(book: BankLoanBook, field: Readonly<Record<string, never>>, day: CivilDate): TriedChange {
   const date = dayOf(field['date'])
   if (field['kind'] === 'extra-payment') {
-    if (field['amount'] === null || field['effect'] === null) throw new StepRefused('An extra payment takes amount and effect.')
-    if (date < book.loan.drawdown) throw new StepRefused('An extra payment falls on or after the payout.')
+    if (field['amount'] === null || field['effect'] === null) throw new StepRefused(words.refusals.extraPaymentFields)
+    if (date < book.loan.drawdown) throw new StepRefused(words.refusals.extraPaymentAfterPayout)
     return { kind: 'extra-payment', date, amount: positiveOf(field['amount'], 'amount'), effect: choiceOf(EXTRA_PAYMENT_EFFECTS, field['effect'], 'effect')! }
   }
-  if (!comingDues(book, day).some((row) => row.date === date)) throw new StepRefused('date is a due date of the loan still to come.')
+  if (!comingDues(book, day).some((row) => row.date === date)) throw new StepRefused(words.refusals.dueStillToCome)
   if (field['kind'] === 'rate-change') {
-    if (field['rate'] === null) throw new StepRefused('A rate change takes rate.')
+    if (field['rate'] === null) throw new StepRefused(words.refusals.rateChangeNeedsRate)
     return triedRate(book, date, rateOf(field['rate']))
   }
   const left = instalmentsLeftFrom(book, day, date)
   const instalments = field['instalments'] as number | null
-  if (instalments === null || !Number.isInteger(instalments) || instalments < 1 || instalments >= left)
-    throw new StepRefused(`instalments is a whole number below the ${left} the loan has left from then.`)
+  if (instalments === null || !Number.isInteger(instalments) || instalments < 1 || instalments >= left) throw new StepRefused(words.refusals.instalmentsBelow(left))
   return { kind: 'term-change', from: date, instalments }
 }
 
@@ -522,14 +523,13 @@ function planned(unit: UnitOfWork, { workbook, records }: OpenBooks<LoansBooks>,
     const id = idOf(value)
     const loanBook = book.bankLoans.find((candidate) => candidate.loan.id === id)
     if (loanBook !== undefined) return loanBook
-    if (addedLoans.some((loan) => loan.id === id)) throw new StepRefused('A bank loan added on this card is changed, and takes its tries and late instalments, on a card after it.')
-    throw new StepRefused('That bank loan is no longer in the file.')
+    throw new StepRefused(addedLoans.some((loan) => loan.id === id) ? words.refusals.addedLoanOnLaterCard : words.refusals.bankLoanGone)
   }
   const informalOf = (value: unknown): InformalLoan => found([...book.readings.informalLoans.facts, ...addedInformal], idOf(value), 'informal loan')
   const scenarioOf = (value: unknown): ScenarioBook => {
     const id = idOf(value)
     const scenario = book.scenarios.find((candidate) => candidate.scenario.id === id)
-    if (scenario === undefined) throw new StepRefused('That scenario is no longer in the file.')
+    if (scenario === undefined) throw new StepRefused(words.refusals.scenarioGone)
     return scenario
   }
   const printedBy = (id: string, amount: number | null): void => {
@@ -594,7 +594,7 @@ function planned(unit: UnitOfWork, { workbook, records }: OpenBooks<LoansBooks>,
           field['monthly'] === null
             ? null
             : subsidyOf(field['monthly'], field['payer'] ?? kept.payer, field['firstInstalment'] ?? Number(kept.firstInstalment), field['instalments'] ?? Number(kept.instalments), loan.instalments)
-        if (subsidy === null && loan.subsidy === null) throw new StepRefused('That loan has no subsidy to take off.')
+        if (subsidy === null && loan.subsidy === null) throw new StepRefused(words.refusals.noSubsidy)
         unit.of(BANK_LOAN_WRITES).change(loan, { ...loan, subsidy })
         break
       }
@@ -646,9 +646,8 @@ function planned(unit: UnitOfWork, { workbook, records }: OpenBooks<LoansBooks>,
         const loanBook = bankBookOf(before === null ? field['loan'] : before.loan)
         const due = field['due'] === null ? before!.due : dayOf(field['due'])
         const paid = field['paid'] === null ? before!.paid : dayOf(field['paid'])
-        if (!lateDues(loanBook, day, before).some((row) => row.date === due))
-          throw new StepRefused("due is the due date of one of the loan's instalments, due by today, that no other late instalment names.")
-        if (!paidLate(due, paid)) throw new StepRefused('paid is after the due date.')
+        if (!lateDues(loanBook, day, before).some((row) => row.date === due)) throw new StepRefused(words.refusals.lateDue)
+        if (!paidLate(due, paid)) throw new StepRefused(words.refusals.paidAfterDue)
         if (before === null) unit.of(LATE_INSTALMENT_WRITES).add(newLateInstalment({ loan: loanBook.loan.id, due, paid }))
         else unit.of(LATE_INSTALMENT_WRITES).change(before, { ...before, due, paid })
         break
@@ -677,7 +676,7 @@ function planned(unit: UnitOfWork, { workbook, records }: OpenBooks<LoansBooks>,
         break
       case 'save-try': {
         const loanBook = bankBookOf(field['loan'])
-        if (loanBook.plan === null) throw new StepRefused("Kuna cannot work that loan's plan out, so it has nothing to try a change against.")
+        if (loanBook.plan === null) throw new StepRefused(words.refusals.noPlan)
         const change = triedChangeOf(loanBook, field, day)
         const scenario = newLoanScenario({ name: tryName(change, wordsFor(loanBook.loan.repayment)), start: { kind: 'loan', loan: loanBook.loan.id } })
         saveScenario(unit, records, scenario, [change], null)
@@ -748,7 +747,7 @@ function planned(unit: UnitOfWork, { workbook, records }: OpenBooks<LoansBooks>,
         break
       default: {
         const scenario = planOfferStep(unit, records, book, operation, field, day, idOf)
-        if (scenario === null) throw new StepRefused('There is no such operation.')
+        if (scenario === null) throw new StepRefused(words.refusals.noSuchOperation)
         printedBy(scenario, field['bankInstalment'])
       }
     }

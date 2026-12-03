@@ -85,7 +85,7 @@ function planned(unit: UnitOfWork, books: OpenBooks<InvestmentsBooks>, steps: re
   const heldBack: string[] = []
   for (const step of steps) {
     const part = PART_OF.get(step.operation)
-    if (part === undefined) throw new StepRefused('There is no such operation.')
+    if (part === undefined) throw new StepRefused(words.refusals.noSuchOperation)
     const card: CardBooks = { book, rates: ports.rates(), pricesFile: ports.pricesFile(), storedSettings, mailReport: ports.mailReport(), idOf: (value) => made.get(String(value)) ?? String(value) }
     const written = part.write(unit, card, step)
     book = written.book

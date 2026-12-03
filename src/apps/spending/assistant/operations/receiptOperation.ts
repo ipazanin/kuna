@@ -184,7 +184,7 @@ function issuedOnOf(input: Readonly<Record<string, unknown>>, photo: PhotoRead):
 
 function photoOf(input: Readonly<Record<string, unknown>>): PhotoRead {
   const photo = input['photo']
-  if (!isPhotoRead(photo)) throw new StepRefused('photo is not a file attached to this chat.')
+  if (!isPhotoRead(photo)) throw new StepRefused(words.refusals.notAttached('photo'))
   return photo
 }
 
@@ -238,38 +238,30 @@ function cashAccountOf(field: Readonly<Record<string, never>>, book: SpendingBoo
   const open = cashAccountsOn(book.accounts, EURO, day)
   if (field['account'] !== null) {
     const account = found(book.accounts, idOf(field['account']), 'account')
-    if (!open.includes(account)) throw new StepRefused('A cash receipt goes on a cash account in euros that is open by its day.')
+    if (!open.includes(account)) throw new StepRefused(words.refusals.receipts.cashAccountOpen)
     return account
   }
   const [only, another] = open
   if (only !== undefined && another === undefined) return only
-  if (only !== undefined) throw new StepRefused(`Spending has ${open.length} cash accounts in euros. Find them with find_records, ask the person which one the cash came from, and name it in account.`)
-  throw new StepRefused(
-    'Spending has no cash account in euros open by that day. Ask the person how much cash they had before paying this receipt. Then propose add-account for one, kind cash, currency EUR, opening that amount and openedOn the receipt\'s day, as the first step of this same card with as "$cash", and this receipt with account "$cash".',
-  )
+  throw new StepRefused(only === undefined ? words.refusals.receipts.noCashAccount : words.refusals.receipts.severalCashAccounts(open.length))
 }
 
 /** The row the receipt splits, which may be any row that can take a receipt on an account paid that way, or the account of the new entry it makes. */
 function placeOf(field: Readonly<Record<string, never>>, book: SpendingBook, receipt: ReceiptFacts, paid: ReceiptPayment, idOf: (value: unknown) => string): ReceiptPlace {
+  const said = words.refusals.receipts
   if (field['entry'] !== null) {
-    if (field['account'] !== null) throw new StepRefused('A receipt splits the entry named, or with entry null makes a new entry, not both.')
+    if (field['account'] !== null) throw new StepRefused(said.entryOrAccount)
     const entry = idOf(field['entry'])
     const row = splittableRows(book).find((candidate) => candidate.id === entry)
-    if (row === undefined) throw new StepRefused('That entry cannot take a receipt: it is not a payment out of a euro account, a receipt split it already, or it moves money between your accounts.')
-    if (!paidOn(paid, found(book.accounts, row.account, 'account')))
-      throw new StepRefused(
-        paid === 'cash'
-          ? 'The receipt says cash, and that entry is not on a cash account. Ask the person which entry it is, or propose entry null for a new cash entry.'
-          : 'The receipt says card, and that entry is on a cash account. Ask the person how it was paid.',
-      )
+    if (row === undefined) throw new StepRefused(said.entryCannotTake)
+    if (!paidOn(paid, found(book.accounts, row.account, 'account'))) throw new StepRefused(paid === 'cash' ? said.cashOnCardEntry : said.cardOnCashEntry)
     return rowPlace(row, book.items)
   }
   if (paid === 'cash') return { account: cashAccountOf(field, book, receipt.issuedOn, idOf) }
-  if (field['account'] === null) throw new StepRefused('A card receipt with entry null makes a new entry on account, the euro account the card is on.')
+  if (field['account'] === null) throw new StepRefused(said.cardNeedsAccount)
   const account: Account = found(book.accounts, idOf(field['account']), 'account')
-  if (!receiptAccounts(book.accounts).includes(account) || !paidOn(paid, account))
-    throw new StepRefused('A fiscal receipt is in euros, so a new card entry goes on an open euro account that is not cash.')
-  if (beforeStartDay(account, receipt.issuedOn)) throw new StepRefused('That day is before the account opened.')
+  if (!receiptAccounts(book.accounts).includes(account) || !paidOn(paid, account)) throw new StepRefused(said.cardAccount)
+  if (beforeStartDay(account, receipt.issuedOn)) throw new StepRefused(words.refusals.dayBeforeOpening)
   return { account }
 }
 
@@ -341,40 +333,30 @@ export function writeReceiptStep(
   photoId: string,
 ): { readonly split: ReceiptSplit; readonly notes: readonly CardNote[] } {
   const photo = photoOf(field)
-  if (field['keepPhoto'] === true && !ports.keepsOnDrive()) throw new StepRefused('The photo is kept only beside a Spending file on Drive. Propose it with keepPhoto false.')
-  if (field['keepPhoto'] === true && !ports.mayKeepNow())
-    throw new StepRefused(
-      'Kuna cannot reach Drive on this device without leaving the page, so it cannot keep the photo now. Propose it with keepPhoto false, or link Entries, where Add a receipt keeps it after a sync.',
-    )
+  const said = words.refusals.receipts
+  if (field['keepPhoto'] === true && !ports.keepsOnDrive()) throw new StepRefused(said.photoOnDriveOnly)
+  if (field['keepPhoto'] === true && !ports.mayKeepNow()) throw new StepRefused(said.driveOutOfReach)
   const paid = RECEIPT_PAYMENTS.find((payment) => payment === field['paid'])
-  if (paid === undefined) throw new StepRefused('paid is "cash" or "card".')
+  if (paid === undefined) throw new StepRefused(said.paid)
   const whose = ANSWERS.find((answer) => answer === field['whose']) ?? null
-  if (whose === null && field['whose'] !== null) throw new StepRefused('whose is "company", "personal" or null.')
+  if (whose === null && field['whose'] !== null) throw new StepRefused(said.whose)
   const answer = answerOf(field)
   const unknown = answer.lines.filter((line) => !book.categories.some((category) => category.id === idOf(line.category)))
-  if (unknown.length > 0) throw new StepRefused('A new category goes on a card of its own first, and this receipt on the next card once that one is accepted.')
+  if (unknown.length > 0) throw new StepRefused(said.categoryFirst)
   const drafted = receiptDraft({ ...answer, lines: answer.lines.map((line) => ({ ...line, category: idOf(line.category) })) }, { qr: photo.qr, book, companyOib: ports.companyOib() })
   const company = companyCategoryOf(book.categories)
   let read = drafted.read
   if (read.r1Asked && company !== null) {
-    if (whose === null) throw new StepRefused("This receipt is marked R1, or names a buyer, with no buyer's OIB readable. Ask the person whether it is for the company, then propose it with whose.")
+    if (whose === null) throw new StepRefused(said.askWhose)
     read = withR1Answer(read, whose, company.id)
-  } else if (whose !== null) throw new StepRefused("whose is null unless the receipt is marked R1, or names a buyer, with no buyer's OIB readable.")
-  if (read.issuedOn === null) throw new StepRefused('The receipt needs its date as printed in issuedOn, as no QR code gives one.')
-  if (read.total === null) throw new StepRefused('The receipt needs its printed total above zero, as no QR code gives one.')
-  if (read.lines.length === 0) throw new StepRefused('A receipt holds its lines as printed, each with an amount.')
+  } else if (whose !== null) throw new StepRefused(said.whoseOnlyForBuyer)
+  if (read.issuedOn === null) throw new StepRefused(said.needsDay)
+  if (read.total === null) throw new StepRefused(said.needsTotal)
+  if (read.lines.length === 0) throw new StepRefused(said.needsLines)
   const unfiled = read.lines.filter((line) => line.category === null)
-  if (unfiled.length > 0)
-    throw new StepRefused(
-      `${unfiled.map((line) => line.printed).join(', ')}: a line goes under a spending category a person can pick, with none under it. For the company comes only through the R1 rule or whose.`,
-    )
+  if (unfiled.length > 0) throw new StepRefused(said.unfiledLines(unfiled.map((line) => line.printed).join(', ')))
   const held = heldReceiptOf(read, book.receipts)
-  if (held !== null)
-    throw new StepRefused(
-      held.transaction === null
-        ? "This fiscal receipt is already on the file, as its JIR or ZKI says, waiting for the bank's row. remove-waiting-receipt takes it off first."
-        : 'This fiscal receipt is already on the file, as its JIR or ZKI says. Removing it from its entry comes first.',
-    )
+  if (held !== null) throw new StepRefused(held.transaction === null ? said.waitingAlready : said.onEntryAlready)
   const place = placeOf(
     field,
     book,

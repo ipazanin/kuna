@@ -1,6 +1,7 @@
 import { FLAG_OR_NULL, TEXT, TEXT_OR_NULL, flagOf, found, inputOf } from '../../../../shared/app/operationInput'
 import { readLoans } from './linkOperations'
-import { CONDITIONS_ABOUT, RULE_CONDITIONS, RULE_PROBLEMS, conditionsOfStep } from './ruleConditionSteps'
+import { CONDITIONS_ABOUT, RULE_CONDITIONS, conditionsOfStep } from './ruleConditionSteps'
+import { words } from '../words'
 import { paidLoansIn } from '../../links/domain/linkTarget'
 import { fold } from '../../../../shared/text/fold'
 import type { AppTargets, LinkTarget } from '../../links/domain/linkTarget'
@@ -113,11 +114,11 @@ function paidLoanOf(loans: AppTargets<LinkTarget>, assets: readonly LinkTarget[]
   if (name === null) return kept
   if (name === 'none') return null
   const asset = assets.filter((target) => target.kind === 'asset' && fold(target.name) === fold(name))
-  if (asset.length > 1) throw new StepRefused(`More than one asset is called ${name}. Rename one in Assets, or set the rule on its edit page.`)
+  if (asset.length > 1) throw new StepRefused(words.refusals.rules.assetsShareName(name))
   if (asset[0] !== undefined) return asset[0].link
   const named = paidLoansIn(readLoans(loans)).filter((loan) => loan.loanName === name)
-  if (named.length > 1) throw new StepRefused(`More than one bank loan is called ${name}. Rename one in Loans, or set the rule on its edit page.`)
-  if (named[0] === undefined) throw new StepRefused(`${name} is not a bank loan Loans lists with a plan.`)
+  if (named.length > 1) throw new StepRefused(words.refusals.rules.loansShareName(name))
+  if (named[0] === undefined) throw new StepRefused(words.refusals.rules.noLoan(name))
   return named[0].link
 }
 
@@ -131,7 +132,7 @@ function withdrawalOf(flag: string | null, cashAccount: Account | null, kept: Ru
 /** The rule a step drafts, refused in a sentence when it cannot be kept. */
 function draftOf(draft: RuleDraft): RuleDraft {
   const problem = ruleProblem(draft)
-  if (problem !== null) throw new StepRefused(RULE_PROBLEMS[problem])
+  if (problem !== null) throw new StepRefused(words.refusals.rules.problems[problem])
   return draft
 }
 
@@ -152,7 +153,7 @@ export function editRuleStep(
     case 'add-rule': {
       const row = field['row'] === null ? null : found(book.transactions, idOf(field['row']), 'row')
       const conditions = row !== null ? [payeeCondition(row)].flatMap((condition) => condition ?? []) : conditionsOfStep(field['conditions'], book.accounts)
-      if (conditions.length === 0) throw new StepRefused('A rule needs a row with a payee or an IBAN, or conditions.')
+      if (conditions.length === 0) throw new StepRefused(words.refusals.rules.needsConditions)
       const draft: RuleDraft = {
         conditions,
         category: field['category'] === null ? null : categoryOf(field['category']),
@@ -181,7 +182,7 @@ export function editRuleStep(
     case 'move-rule': {
       const rule = found(book.rules, idOf(field['rule']), 'rule')
       const tried = inTryingOrder(book.rules)
-      if (tried.at(field['direction'] === 'up' ? 0 : -1) === rule) throw new StepRefused(`That rule is already ${field['direction'] === 'up' ? 'first' : 'last'}.`)
+      if (tried.at(field['direction'] === 'up' ? 0 : -1) === rule) throw new StepRefused(field['direction'] === 'up' ? words.refusals.rules.alreadyFirst : words.refusals.rules.alreadyLast)
       edits.moving = { rule: rule.id, direction: field['direction'] === 'up' ? 'up' : 'down' }
       break
     }

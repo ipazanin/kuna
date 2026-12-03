@@ -4,6 +4,7 @@ import { rowItemsOf } from '../../workbook/domain/rowItems'
 import type { Transaction } from '../../workbook/domain/transaction'
 import type { StrictSchema } from '../../../../shared/ai/domain/strictSchema'
 import { StepRefused } from '../../../../shared/app/proposedWrites'
+import { words } from '../words'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 
 /** Entries a step changes, each whole or with one of its parts alone. */
@@ -26,7 +27,7 @@ export function picked(
     rows.set(row.id, row)
     if (part === null) continue
     const named = itemsOf(row).find((item) => item.id === idOf(part))
-    if (named === undefined) throw new StepRefused("A part is one of its entry's own parts, as get_record of the entry lists them.")
+    if (named === undefined) throw new StepRefused(words.refusals.notOwnPart)
     parts.add(named.id)
   }
   return { rows: [...rows.values()], parts }

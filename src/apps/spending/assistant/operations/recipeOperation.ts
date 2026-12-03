@@ -4,6 +4,7 @@ import { draftOfInput } from '../../../../shared/recipes/domain/draftInput'
 import { ATTACHMENT_REF } from '../../../../shared/app/assistantOperations'
 import type { AssistantOperation, ProposalStep } from '../../../../shared/app/assistantOperations'
 import { StepRefused } from '../../../../shared/app/proposedWrites'
+import { words } from '../words'
 import type { ChatAttachment } from '../../../../shared/ai/domain/chatAttachments'
 import { currencyCodeOf } from '../../../../shared/money/currencyCode'
 import type { CurrencyCode } from '../../../../shared/money/currencyCode'
@@ -129,78 +130,83 @@ export async function withRecipeFilesRead(steps: readonly ProposalStep[]): Promi
       read.push(step)
       continue
     }
-    if (!isAttachment(file)) return { refused: ['file is not a file attached to this chat.'] }
+    if (!isAttachment(file)) return { refused: [words.refusals.notAttached('file')] }
     const refused = unreadFile(file)
     if (refused !== null) return { refused: [refused] }
     try {
       read.push({ ...step, input: { ...step.input, file: { name: file.name, cells: await tableFileCells(file.name, file.bytes.slice().buffer) } satisfies ReadFile } })
     } catch {
-      return { refused: ['Kuna could not read that file as a table. Say so.'] }
+      return { refused: [words.refusals.recipes.unreadableTable] }
     }
   }
   return read
 }
 
 function unreadFile(file: ChatAttachment): string | null {
-  return file.kind === 'csv' || file.kind === 'sheet' ? null : "Import reads a csv or a sheet. Copy any other file's rows with import-statement."
+  return file.kind === 'csv' || file.kind === 'sheet' ? null : words.refusals.recipes.notATable
 }
 
 /** Why a recipe the step drafts cannot be kept, in words the model fixes it by. */
 function problemText(problem: StatementRecipeProblem): string {
+  const said = words.refusals.recipes.problems
   switch (problem.kind) {
     case 'no-name':
-      return 'name names the recipe.'
+      return said.noName
     case 'no-date':
-      return 'dateColumn names the column of the day.'
+      return said.noDate
     case 'no-format':
-      return 'dateFormat says how the day is written.'
+      return said.noFormat
     case 'no-amount':
-      return 'amountColumn names the amount, or debitColumn and creditColumn both name theirs.'
+      return said.noAmount
     case 'no-kind':
-      return 'kinds holds at least one kind.'
+      return said.noKind
     case 'nothing-comes-in':
-      return 'At least one kind brings rows in, such as payment.'
+      return said.nothingComesIn
     case 'unknown-kind':
-      return `${problem.name} is no kind Spending reads.`
+      return said.unknownKind(problem.name)
     case 'test-no-column':
-      return `The ${problem.name} kind tests no column.`
+      return said.testNoColumn(problem.name)
     case 'test-no-value':
-      return `The ${problem.name} kind's equals holds no value.`
+      return said.testNoValue(problem.name)
     case 'doubled-column':
-      return `Two fields read the column ${problem.column}. Each reads a column of its own.`
+      return said.doubledColumn(problem.column)
     case 'no-bank':
-      return 'bank names the bank whose accounts take the rows.'
+      return said.noBank
     case 'no-currency':
-      return 'Give currency, or columns.currency where each row names its own.'
+      return said.noCurrency
     case 'unreadable':
-      return 'Kuna could not keep the recipe as drafted. Check its columns and kinds.'
+      return said.unreadable
   }
 }
 
 /** Why Kuna could not read the file with the recipe, naming only the values no kind took or the one cell it could not read. */
 function readRefusal(refusal: StatementRefusal, { recipe, bank }: StatementRecipe, cells: TableCells): string {
+  const said = words.refusals.recipes.reading
   switch (refusal.kind) {
     case 'no-column':
-      return `None of the first 40 rows holds every column the recipe reads. ${refusal.column} is missing.`
+      return said.noColumn(refusal.column)
     case 'no-kind': {
       const table = tableRows(recipe, cells)
       const run = table.kind === 'read' ? runRecipe(recipe, table) : null
       const [section] = recipe.sections
       const rows = table.kind === 'read' && section !== undefined ? (table.rows.get(section.name) ?? []) : []
       const unclaimed = run === null || run.kind === 'misfit' || section === undefined ? [] : unclaimedValues(section, rows, run.asked)
-      const values = unclaimed.map(({ column, values }) => `${column}: ${values.map(({ value, rows }) => `${value === '' ? '(blank)' : JSON.stringify(value)} on ${rows}`).join(', ')}`)
-      return `No kind takes some rows, from line ${refusal.line}. The values no kind took, with how many rows hold each: ${values.length === 0 ? 'every row, as no kind tests a column' : values.join('. ')}.`
+      const values = unclaimed.map(({ column, values }) => `${column}: ${values.map(({ value, rows }) => said.onRows(value === '' ? said.blank : JSON.stringify(value), rows)).join(', ')}`)
+      return said.noKind(refusal.line, values.length === 0 ? said.everyRow : values.join('. '))
     }
-    case 'unreadable':
-      return `Line ${refusal.line}: the column ${refusal.column} reads ${JSON.stringify(refusal.text.slice(0, 40))}, which is no ${refusal.reads === 'day' ? 'day in dateFormat' : refusal.reads === 'amount' ? 'amount with that decimalMark' : 'text it can be'}.`
+    case 'unreadable': {
+      const text = JSON.stringify(refusal.text.slice(0, 40))
+      if (refusal.reads === 'day') return said.unreadableDay(refusal.line, refusal.column, text)
+      return refusal.reads === 'amount' ? said.unreadableAmount(refusal.line, refusal.column, text) : said.unreadableText(refusal.line, refusal.column, text)
+    }
     case 'not-a-currency':
-      return `Line ${refusal.line}: ${JSON.stringify(refusal.text.slice(0, 12))} is no currency code.`
+      return said.notACurrency(refusal.line, JSON.stringify(refusal.text.slice(0, 12)))
     case 'many-accounts':
-      return `Two open accounts of ${refusal.bank} keep ${refusal.currency}: ${refusal.names.join(', ')}. Ask the person which account of the bank the file is for, and give the other another bank.`
+      return said.manyAccounts(refusal.bank, refusal.currency, refusal.names.join(', '))
     case 'missing-accounts':
-      return `No account of ${bank} keeps the file's rows in their currency. Propose add-account for it with bank ${bank} on a card before this one, once the person says from which day it opens.`
+      return said.missingAccounts(bank)
     case 'no-recipe':
-      return 'Kuna could not read the file with the recipe.'
+      return said.noRecipe
   }
 }
 
@@ -208,7 +214,7 @@ function readRefusal(refusal: StatementRefusal, { recipe, bank }: StatementRecip
 function draftedRecipe(input: Readonly<Record<string, never>>, id: SavedRecipe['id']): SavedRecipe {
   const currencyText: unknown = input['currency']
   const currency: CurrencyCode | null = typeof currencyText === 'string' ? currencyCodeOf(currencyText.toUpperCase()) : null
-  if (typeof currencyText === 'string' && currency === null) throw new StepRefused(`${currencyText} is no currency code.`)
+  if (typeof currencyText === 'string' && currency === null) throw new StepRefused(words.refusals.recipes.notACurrency(currencyText))
   const made = statementRecipeOf(id, draftOfInput(input), input['bank'], currency)
   if ('problems' in made) throw new StepRefused(made.problems.map(problemText).join(' '))
   return made.saved
@@ -216,7 +222,7 @@ function draftedRecipe(input: Readonly<Record<string, never>>, id: SavedRecipe['
 
 /** The rows a recipe reads from a file, or why it cannot, for the model to fix the recipe by. */
 function readWith(saved: SavedRecipe, file: ReadFile, book: SpendingBook): StatementRows {
-  if (saved.recipe.file.format !== 'table') throw new StepRefused('Import reads table recipes.')
+  if (saved.recipe.file.format !== 'table') throw new StepRefused(words.refusals.recipes.tablesOnly)
   const source: StatementRecipe = { recipe: { ...saved.recipe, file: saved.recipe.file }, bank: saved.bank, currency: saved.currency }
   const reading = recipeStatement(source, file.cells, file.name, book, statementWords.feeOn)
   if ('refused' in reading) throw new StepRefused(readRefusal(reading.refused, source, file.cells))
@@ -246,8 +252,8 @@ export function writeRecipeStep(unit: UnitOfWork, book: SpendingBook, operation:
   }
   const saved = draftedRecipe(input, before?.id ?? newRecipeId())
   const file: unknown = input['file']
-  if (file !== null && !isReadFile(file)) throw new StepRefused('file is not a file attached to this chat.')
-  if (file === null && before === null) throw new StepRefused('save-recipe reads the file it is written from. Give the file by its id.')
+  if (file !== null && !isReadFile(file)) throw new StepRefused(words.refusals.notAttached('file'))
+  if (file === null && before === null) throw new StepRefused(words.refusals.recipes.needsFile)
   const statement = file === null ? null : readWithNew(saved, file, book, before)
   saveRecipe(unit, before, saved)
   return statement
@@ -255,6 +261,6 @@ export function writeRecipeStep(unit: UnitOfWork, book: SpendingBook, operation:
 
 function readWithNew(saved: SavedRecipe, file: ReadFile, book: SpendingBook, before: SavedRecipe | null): StatementRows {
   const already = readingAlready(book, file, before?.id ?? null)
-  if (already !== null) throw new StepRefused(`The recipe ${already} reads this file already, so Import reads it with no AI. Tell the person, and copy it with import-statement only when they ask.`)
+  if (already !== null) throw new StepRefused(words.refusals.recipes.readAlready(already))
   return readWith(saved, file, book)
 }

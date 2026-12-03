@@ -9,6 +9,7 @@ import { ACCOUNT_RECORDS, TRANSACTION_RECORDS } from '../../workbook/domain/spen
 import type { Transaction } from '../../workbook/domain/transaction'
 import type { AssistantOperation } from '../../../../shared/app/assistantOperations'
 import { StepRefused } from '../../../../shared/app/proposedWrites'
+import { words } from '../words'
 import { today } from '../../../../shared/calendar/civilDate'
 import type { UnitOfWork } from '../../../../shared/storage/application/repository'
 
@@ -65,36 +66,37 @@ export const REVIEW_OPERATIONS: readonly AssistantOperation[] = [
 /** The cash account a withdrawal To review lists goes to: the one named among those it offers, or the one it proposes. */
 function cashFor(book: SpendingBook, row: Transaction, named: Account | null): Account {
   const withdrawal = reviewQueue(book, today()).withdrawals.find((candidate) => candidate.row.id === row.id)
-  if (withdrawal === undefined) throw new StepRefused('To review lists no cash withdrawal for that row.')
+  if (withdrawal === undefined) throw new StepRefused(words.refusals.review.noWithdrawal)
   const [only, ...others] = withdrawal.cashAccounts
-  if (named !== null) return withdrawal.cashAccounts.find((account) => account.id === named.id) ?? refuseCash()
-  if (only === undefined || others.length > 0) throw new StepRefused('Name the cash account, since the withdrawal’s currency has none or several.')
+  if (named !== null) {
+    const chosen = withdrawal.cashAccounts.find((account) => account.id === named.id)
+    if (chosen === undefined) throw new StepRefused(words.refusals.review.notCashAccount)
+    return chosen
+  }
+  if (only === undefined || others.length > 0) throw new StepRefused(words.refusals.review.nameCashAccount)
   return only
-}
-
-function refuseCash(): never {
-  throw new StepRefused('That is not an open cash account of the withdrawal’s currency.')
 }
 
 /** The other leg of the transfer a statement paired, the money-out leg first, as To review lists it. */
 function statementPair(book: SpendingBook, row: Transaction): { readonly debit: Transaction; readonly credit: Transaction } {
   const other = otherLeg(book.transactions, row)
-  if (other === null) throw new StepRefused('That row is no transfer’s leg.')
+  if (other === null) throw new StepRefused(words.refusals.review.notALeg)
   const [debit, credit] = row.amount < 0 ? [row, other] : [other, row]
-  if (debit.source !== 'statement') throw new StepRefused('Only a transfer a statement paired can be undone this way. Change a typed transfer with change-entry.')
+  if (debit.source !== 'statement') throw new StepRefused(words.refusals.review.onlyStatementPairs)
   return { debit, credit }
 }
 
 /** Writes what To review offers for the row, refused when it offers nothing of the kind. */
 export function writeReviewStep(unit: UnitOfWork, book: SpendingBook, operation: string, row: Transaction, cashAccount: Account | null = null): void {
+  const said = words.refusals.review
   const transfer = transferCategoryOf(book.categories)
   if (operation === 'move-to-cash') {
-    if (transfer === null) throw new StepRefused('The file has no Between my accounts category.')
+    if (transfer === null) throw new StepRefused(said.noTransferCategory)
     writeCashLegs(unit, book.stored, [{ row, cash: cashFor(book, row, cashAccount) }], transfer.id)
     return
   }
   if (operation === 'not-cash') {
-    if (!reviewQueue(book, today()).withdrawals.some((candidate) => candidate.row.id === row.id)) throw new StepRefused('To review lists no cash withdrawal for that row.')
+    if (!reviewQueue(book, today()).withdrawals.some((candidate) => candidate.row.id === row.id)) throw new StepRefused(said.noWithdrawal)
     notCash(unit, book.stored, row)
     return
   }
@@ -103,12 +105,12 @@ export function writeReviewStep(unit: UnitOfWork, book: SpendingBook, operation:
     return
   }
   const waiting = reviewQueue(book, today()).waiting.find((candidate) => candidate.row.id === row.id)
-  if (waiting === undefined) throw new StepRefused('That row does not wait on To review.')
+  if (waiting === undefined) throw new StepRefused(said.notWaiting)
   if (operation === 'join-rows') {
-    if (waiting.maybeTyped === null) throw new StepRefused('To review offers no typed row as the same money for that row.')
+    if (waiting.maybeTyped === null) throw new StepRefused(said.noTypedTwin)
     joinWithTyped(unit, book.stored, waiting.maybeTyped.typed, waiting.maybeTyped.bank)
     return
   }
-  if (waiting.maybeTransfer === null || transfer === null) throw new StepRefused('To review offers no row on another account as the other side of that one.')
+  if (waiting.maybeTransfer === null || transfer === null) throw new StepRefused(said.noOtherSide)
   pairRows(unit, book.stored, waiting.maybeTransfer, transfer.id)
 }

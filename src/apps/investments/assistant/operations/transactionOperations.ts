@@ -27,6 +27,7 @@ import { FLAG_OR_NULL, NUMBER, NUMBER_OR_NULL, TEXT, TEXT_OR_NULL, choiceOf, day
 import type { StrictSchema } from '../../../../shared/ai/domain/strictSchema'
 import type { AssistantOperation, ProposalStep } from '../../../../shared/app/assistantOperations'
 import { StepRefused } from '../../../../shared/app/proposedWrites'
+import { words } from '../words'
 import { today } from '../../../../shared/calendar/civilDate'
 import { amountShown } from '../../../../shared/money/amountTyping'
 import { decimalShown, decimalText } from '../../../../shared/money/decimal'
@@ -396,12 +397,10 @@ function bookedRow(card: CardBooks, asked: unknown): WaitingRow | null {
   const waiting = waitingRows(card.mailReport, card.book)
   const row = waiting.find((candidate) => candidate.number === asked)
   if (row === undefined) {
-    const which = waiting.filter((candidate) => candidate.start !== null).map((candidate) => candidate.number)
-    const those = which.length === 0 ? 'None does.' : which.length === 1 ? `Row ${which[0]} does.` : `Rows ${which.join(', ')} do.`
-    throw new StepRefused(`askedRow ${String(asked)} names no row of IBKR's mailed report that waits to be booked. ${those}`)
+    const bookable = waiting.filter((candidate) => candidate.start !== null).map((candidate) => candidate.number)
+    throw new StepRefused(words.refusals.noBookedRow(String(asked), bookable))
   }
-  if (row.start === null)
-    throw new StepRefused(`Row ${row.number} of IBKR's mailed report cannot be booked. A cancelled trade, or a changed row Kuna holds, takes only hold or leave-out on accept-mail-report.`)
+  if (row.start === null) throw new StepRefused(words.refusals.rowNotBookable(row.number))
   return row
 }
 
@@ -409,7 +408,7 @@ function bookedRow(card: CardBooks, asked: unknown): WaitingRow | null {
 export function refuseRowBookedTwice(steps: readonly ProposalStep[]): void {
   const asked = steps.flatMap((step) => (step.operation.startsWith('add-') && step.input[ASKED_ROW] != null ? [step.input[ASKED_ROW]] : []))
   const twice = asked.find((number, index) => asked.indexOf(number) !== index)
-  if (twice !== undefined) throw new StepRefused(`Row ${String(twice)} of IBKR's mailed report is booked by two steps. Book it once.`)
+  if (twice !== undefined) throw new StepRefused(words.refusals.rowBookedTwice(String(twice)))
 }
 
 const ADD_HOLDING: AssistantOperation = {
@@ -432,7 +431,7 @@ export const TRANSACTION_STEPS: InvestmentSteps = {
   write(unit: UnitOfWork, card: CardBooks, { operation, input }): StepWritten {
     if (operation === ADD_HOLDING.name) {
       const record = drafted(card, TRADE_FORM, null, { ...input, side: 'buy' })
-      if (record.kind !== 'trade') throw new StepRefused('That is not a buy.')
+      if (record.kind !== 'trade') throw new StepRefused(words.refusals.notABuy)
       const instrument = found(card.book.instruments, record.record.instrument, 'instrument')
       const deposit = matchingDeposit(record.record, instrument, recordIdOf(CASH_MOVEMENT_RECORDS, newRecordId()), transactionWords.dialog.alreadyHeldNote)
       writeTransaction(unit, null, record)
@@ -448,7 +447,7 @@ export const TRANSACTION_STEPS: InvestmentSteps = {
     }
     const id = card.idOf(input[RECORD])
     const before = form.held(card.book).find((entry) => entry.record.id === id)
-    if (before === undefined) throw new StepRefused(`That ${form.noun} is no longer in the file.`)
+    if (before === undefined) throw new StepRefused(words.refusals.recordGone(form.noun))
     writeTransaction(unit, before, operation.startsWith('change-') ? withImportFacts(before, drafted(card, form, before, input)) : null)
     return unchanged(card)
   },

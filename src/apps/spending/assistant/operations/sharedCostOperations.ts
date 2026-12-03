@@ -12,6 +12,7 @@ import type { SharedCost } from '../../workbook/domain/sharedCost'
 import { CATEGORY_RECORDS, EVENT_RECORDS, ITEM_RECORDS, LABEL_RECORDS, SHARED_COST_RECORDS, TRANSACTION_RECORDS } from '../../workbook/domain/spendingKinds'
 import type { AssistantOperation } from '../../../../shared/app/assistantOperations'
 import { StepRefused } from '../../../../shared/app/proposedWrites'
+import { words } from '../words'
 import type { StrictSchema } from '../../../../shared/ai/domain/strictSchema'
 import type { UnitOfWork } from '../../../../shared/storage/application/repository'
 import { language } from '../../../../shared/text/language'
@@ -92,7 +93,7 @@ export function isSharedCostStep(operation: string): boolean {
 /** The event the step names, on its day, out of every event, or the event by its ref, or null to keep what it has. */
 function eventChoiceOf(book: SpendingBook, field: Readonly<Record<string, never>>, idOf: (value: unknown) => string): EventChoice | null {
   const rule = choiceOf(EVENT_RULES, field['eventRule'], 'eventRule')
-  if (field['event'] !== null && rule !== null) throw new StepRefused('A shared cost takes an event or an eventRule, not both.')
+  if (field['event'] !== null && rule !== null) throw new StepRefused(words.refusals.sharedCosts.eventOrRule)
   if (field['event'] !== null) return found(book.events, idOf(field['event']), 'event').id
   if (rule === null) return null
   return rule === 'on-its-day' ? BY_DAYS : OUT_OF_EVENTS
@@ -102,7 +103,7 @@ function eventChoiceOf(book: SpendingBook, field: Readonly<Record<string, never>
 function draftOf(book: SpendingBook, field: Readonly<Record<string, never>>, idOf: (value: unknown) => string, held: SharedCostDraft | null): SharedCostDraft {
   const day = field['day'] === null ? held?.day : dayOf(field['day'])
   const category = field['category'] === null ? held?.category : found(book.categories, idOf(field['category']), 'category').id
-  if (day === undefined || category === undefined) throw new StepRefused('A new shared cost needs its day and its category.')
+  if (day === undefined || category === undefined) throw new StepRefused(words.refusals.sharedCosts.needsDayAndCategory)
   const labels = field['labels'] === null ? (held?.labels ?? []) : [...new Set((field['labels'] as readonly string[]).map((label) => found(book.labels, idOf(label), 'label').id))]
   return {
     day,
@@ -154,14 +155,14 @@ export function writeSharedCostStep(
     changeSharedCost(unit, records, sharedCost, { ...draftOf(book, field, idOf, sharedCost), settled: flagOf(field['settled'], sharedCost.settled) })
     return NOTHING_ADDED
   }
-  if (isBeforeItems(records)) throw new StepRefused('This file stores entries the way older versions of Kuna did, so it keeps no shared cost. Propose move-to-items first.')
+  if (isBeforeItems(records)) throw new StepRefused(words.refusals.beforeItems.sharedCost)
   const { rows, parts } = picked(book, field['entries'], idOf)
-  if (rows.some((row) => row.pair !== null)) throw new StepRefused('A move between your accounts stays whole, so it joins no shared cost.')
+  if (rows.some((row) => row.pair !== null)) throw new StepRefused(words.refusals.sharedCosts.transferStaysWhole)
   const itemsOf = rowItemsOf(book)
   const joining = rows.flatMap((row) => {
     const items = itemsOf(row)
     return items.some((item) => parts.has(item.id)) ? items.filter((item) => parts.has(item.id)) : items
   })
-  if (joining.some((item) => item.link !== null)) throw new StepRefused('A part linked to a record in another app would count its money twice. Propose unlink-entry for it first.')
+  if (joining.some((item) => item.link !== null)) throw new StepRefused(words.refusals.sharedCosts.linkedPart)
   return { added: null, categories: joinSharedCost(unit, records, book.categories, rows, sharedCost, language, parts) }
 }

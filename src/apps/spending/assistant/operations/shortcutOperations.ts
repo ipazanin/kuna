@@ -1,7 +1,7 @@
 import { NUMBER, NUMBER_OR_NULL, TEXT, TEXT_OR_NULL, choiceOf, dayOf, found, inputOf } from '../../../../shared/app/operationInput'
 import { addEntryFromShortcut, addShortcut, changeShortcut, deleteShortcut, moveShortcut, newShortcut } from '../../shortcuts/application/shortcutWrites'
 import { shortcutDraftOf, shortcutPartProblem, shortcutsShown } from '../../shortcuts/domain/shortcuts'
-import type { ShortcutDraft, ShortcutPartProblem, ShortcutWithParts } from '../../shortcuts/domain/shortcuts'
+import type { ShortcutDraft, ShortcutWithParts } from '../../shortcuts/domain/shortcuts'
 import type { SpendingBook, SpendingRecords } from '../../workbook/domain/readSpendingBook'
 import { takesNewRowsByHand } from '../../workbook/domain/account'
 import { itemizedRow } from '../../workbook/domain/rowItems'
@@ -9,6 +9,7 @@ import type { ItemizedRow } from '../../workbook/domain/rowItems'
 import { ACCOUNT_RECORDS, CATEGORY_RECORDS, SHORTCUT_RECORDS, TRANSACTION_RECORDS } from '../../workbook/domain/spendingKinds'
 import type { AssistantOperation } from '../../../../shared/app/assistantOperations'
 import { StepRefused } from '../../../../shared/app/proposedWrites'
+import { words } from '../words'
 import { today } from '../../../../shared/calendar/civilDate'
 import { absAccountMoney, accountMoneyFromAmount, negateAccountMoney } from '../../../../shared/money/accountMoney'
 import type { StrictSchema } from '../../../../shared/ai/domain/strictSchema'
@@ -79,15 +80,6 @@ export function isShortcutStep(operation: string): boolean {
   return SHORTCUT_OPERATION_NAMES.has(operation)
 }
 
-const REFUSALS: Readonly<Record<ShortcutPartProblem, string>> = {
-  zero: 'Each part needs an amount above zero.',
-  'mixed-ways': 'Every part of a quick add goes the same way.',
-  'unknown-category': 'A part names a category that is not in the file.',
-  'between-accounts': 'A quick add never writes Between my accounts. add-transfer moves money between two accounts.',
-  'shared-cost': 'A quick add never writes In a shared cost. join-shared-cost puts an entry in one once it is written.',
-  'unknown-label': 'A part names a label that is not in the file.',
-}
-
 /** The step's quick add with its parts as the book holds them. */
 function heldShortcut(book: SpendingBook, ref: unknown, idOf: (value: unknown) => string): ShortcutWithParts {
   const shortcut = found(book.shortcuts, idOf(ref), 'quick add')
@@ -97,11 +89,11 @@ function heldShortcut(book: SpendingBook, ref: unknown, idOf: (value: unknown) =
 /** The draft refused with the chat's words when an account or a part cannot take it, as the reader would. */
 function checked(book: SpendingBook, draft: ShortcutDraft): ShortcutDraft {
   const account = found(book.accounts, draft.account, 'account')
-  if (!takesNewRowsByHand(account, today()))
-    throw new StepRefused('A quick add goes on an open account whose rows you type today, never one that is closed or one whose rows of today come from the bank or its statement file.')
-  if (draft.parts.length === 0) throw new StepRefused('A quick add needs at least one part.')
+  const said = words.refusals.shortcuts
+  if (!takesNewRowsByHand(account, today())) throw new StepRefused(said.account)
+  if (draft.parts.length === 0) throw new StepRefused(said.needsPart)
   const problem = draft.parts.map((part) => shortcutPartProblem(part, draft.parts, book)).find((found) => found !== null) ?? null
-  if (problem !== null) throw new StepRefused(REFUSALS[problem])
+  if (problem !== null) throw new StepRefused(said.parts[problem])
   return draft
 }
 
@@ -131,7 +123,7 @@ export function writeShortcutStep(
         fromEntry === null
           ? { name: field['name'], account: found(book.accounts, idOf(field['account']), 'account').id, payee: field['payee'] ?? '', parts: kind === null ? [] : partsOf(kind, field['parts']) }
           : shortcutDraftOf(fromEntry.row, fromEntry.items)
-      if (draft === null) throw new StepRefused('That entry waits on To review, so it has no category for a quick add yet.')
+      if (draft === null) throw new StepRefused(words.refusals.shortcuts.entryWaits)
       const made = newShortcut(records, checked(book, { ...draft, name: field['name'] }))
       addShortcut(unit, made)
       return { shortcut: made }
@@ -159,15 +151,14 @@ export function writeShortcutStep(
       return null
     default: {
       const held = heldShortcut(book, field['shortcut'], idOf)
-      if (!shortcutsShown(book, today()).some(({ shortcut }) => shortcut.id === held.shortcut.id))
-        throw new StepRefused('That quick add shows no button, since its account is closed or its rows of today come from the bank or its statement file.')
+      if (!shortcutsShown(book, today()).some(({ shortcut }) => shortcut.id === held.shortcut.id)) throw new StepRefused(words.refusals.shortcuts.noButton)
       const [only] = held.parts
-      if (field['amount'] !== null && (held.parts.length !== 1 || only === undefined)) throw new StepRefused('Only a quick add of one part takes another amount. change-entry fixes the entry after.')
+      if (field['amount'] !== null && (held.parts.length !== 1 || only === undefined)) throw new StepRefused(words.refusals.shortcuts.oneAmount)
       const amount = field['amount'] === null || only === undefined ? null : absAccountMoney(accountMoneyFromAmount(field['amount']))
       const parts = amount === null || only === undefined ? held.parts : [{ ...only, amount: only.amount < 0 ? negateAccountMoney(amount) : amount }]
       const day = field['date'] === null ? today() : dayOf(field['date'])
       const account = found(book.accounts, held.shortcut.account, 'account')
-      if (day < account.openedOn) throw new StepRefused(`Its account starts on ${account.openedOn}.`)
+      if (day < account.openedOn) throw new StepRefused(words.refusals.shortcuts.accountStarts(account.openedOn))
       return { entry: addEntryFromShortcut(unit, records, { ...held, parts }, day) }
     }
   }

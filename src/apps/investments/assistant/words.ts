@@ -196,6 +196,61 @@ export const en = {
     foundBySearch: (vendors: readonly string[], asked: string) => `The symbol search of ${listInWords(vendors)} finds it for ${asked}.`,
     foundOnWeb: (address: string) => `The AI found it on ${address} by searching the web. Check it there before you accept.`,
   },
+  refusals: {
+    noSuchOperation: 'There is no such operation.',
+    reportTooLarge: (sharedCard: boolean) =>
+      sharedCard
+        ? 'A report cannot shrink. If other changes share its card, propose them on a card of their own first, and if the import alone is too large, link the review on Settings, General, which accepts a report this size in one write.'
+        : 'A report cannot shrink. So link the review on Settings, General, which accepts a report this size in one write.',
+    copiedTooLarge: (sharedCard: boolean) =>
+      `Rows copied from a file go in parts.${sharedCard ? ' If other changes share its card, propose them on a card of their own first.' : ''} Put the rows of fewer days on this card, keeping a dividend with its tax and both sides of a transfer together, and propose the rest on the next card once this one is accepted. A day that alone makes more changes than a card holds goes in parts too: put its first rows on this card, and give the next card every row of that day again from its first, since Kuna skips the rows it has.`,
+    sources: (sources: string) => `Write sources as ${sources} in order, each later one followed by the day it takes over, and mail first with its day, such as by-hand, mail 2026-03-01.`,
+    countryCode: (field: string, regions: string) => `${field} is a country code such as US, or a region: ${regions}.`,
+    decimal: (field: string) => `${field} is a decimal with a point and no grouping, such as 12.5.`,
+    hasListing: 'It has that listing already.',
+    surtaxCity: (value: string, none: string) => `${value} is no code of Porezna's 2023 table. Look the place up in surtax-city-2023, or write ${none} for a place the table leaves out.`,
+    accountMixNamesAccount: (field: string) => `${field}: the account mix names an account by its ref in account, with group null.`,
+    currencyGroup: (field: string) => `${field}.group is a currency code such as USD.`,
+    oneTargetEach: 'Each group has one target.',
+    noTargets: 'The file holds no targets.',
+    benchmarkOnLaterCard: 'Set the benchmark on a card after the one that adds the instrument.',
+    noBookedRow: (asked: string, waiting: readonly number[]) =>
+      `askedRow ${asked} names no row of IBKR's mailed report that waits to be booked. ${waiting.length === 0 ? 'None does.' : waiting.length === 1 ? `Row ${waiting[0]} does.` : `Rows ${waiting.join(', ')} do.`}`,
+    rowNotBookable: (rowNumber: number) =>
+      `Row ${rowNumber} of IBKR's mailed report cannot be booked. A cancelled trade, or a changed row Kuna holds, takes only hold or leave-out on accept-mail-report.`,
+    rowBookedTwice: (rowNumber: string) => `Row ${rowNumber} of IBKR's mailed report is booked by two steps. Book it once.`,
+    notABuy: 'That is not a buy.',
+    recordGone: (noun: string) => `That ${noun} is no longer in the file.`,
+    answeredTwice: (rowNumber: number) => `lookAlikeAnswers answers row ${rowNumber} twice. Give each row one answer.`,
+    notAsked: (rows: readonly number[]) =>
+      `${rows.length === 1 ? `Row ${rows[0]} does not look` : `Rows ${rows.join(', ')} do not look`} like a record Kuna has, so lookAlikeAnswers takes no answer for it. Answer only the rows a card listed as waiting.`,
+    accountOfBroker: (name: string) =>
+      `Kuna has an account called ${name}. If the rows are on it, name it in account. If the person says they are on another account, give broker a name no account has.`,
+    noRows: 'rows is empty. Copy the rows of the file onto the card.',
+    brokerNotBlank: 'A new account is named after its broker, so broker is not blank.',
+    importAsksNothing: 'lookAlikes import imports every row without asking, so lookAlikeAnswers is [].',
+    balanceUnread: (field: string) => `${field} cannot be read.`,
+    partOfDays: (days: string) =>
+      `Kuna has rows of ${days} from this file that this card does not give, so the card holds only part of those days. Give every row of a day on one card, the ones Kuna has too, since Kuna skips them.`,
+    noMailedReport: 'No mailed report waits.',
+    readerConsent: "Turning the reader on asks Google's consent. Link Settings, General and leave it to the person.",
+    copiedRow: (rowNumber: number, problem: string) => `Row ${rowNumber}: ${problem}.`,
+    copied: {
+      unreadable: (field: string) => `${field} cannot be read`,
+      missing: (field: string) => `${field} is missing`,
+      commissionBelowZero: 'commission is below zero, and a commission is copied above zero',
+      commissionCurrency: "commissionCurrency is neither the row's currency nor, for an FX row, its counterCurrency, so copy the commission as a FEE row of its own",
+      againstSign: 'its amount is signed against its type, and Kuna has no record for that',
+      belowACent: 'it exchanges less than a cent',
+      unknownType: 'type is not one Kuna reads',
+      mailOwns: (account: string) => `IBKR report by mail brings the rows of ${account}, so a copied row does not go on it`,
+      holding: (fields: string) => `the new holding it names cannot take its ${fields}`,
+      or: ' or ',
+    },
+    cashOff: (currency: string, opening: string, reached: string, closing: string, gap: string) =>
+      `Cash in ${currency} does not add up: from the opening ${opening} the rows reach ${reached}, but the closing is ${closing}, a gap of ${gap}.`,
+    copyCashAgain: "Copy the rows of that currency again, or give the balances the file prints before this card's first row and after its last.",
+  },
 }
 
 export const hr: Translation<typeof en> = {
@@ -388,6 +443,61 @@ export const hr: Translation<typeof en> = {
     foundWhere: 'Gdje je pronađeno',
     foundBySearch: (vendors, asked) => `Pretraga oznaka izvora ${listInWords(vendors)} pronalazi ga za ${asked}.`,
     foundOnWeb: (address) => `AI ga je pronašao na ${address} pretraživanjem weba. Provjerite ondje prije nego što prihvatite.`,
+  },
+  refusals: {
+    noSuchOperation: 'Takva operacija ne postoji.',
+    reportTooLarge: (sharedCard) =>
+      sharedCard
+        ? 'Izvješće se ne može smanjiti. Ako druge promjene dijele njegovu karticu, najprije ih predložite na vlastitoj kartici, a ako je i sam uvoz prevelik, uputite osobu na pregled u Postavkama, na kartici Općenito, koji izvješće ove veličine prihvaća jednim zapisom.'
+        : 'Izvješće se ne može smanjiti. Zato uputite osobu na pregled u Postavkama, na kartici Općenito, koji izvješće ove veličine prihvaća jednim zapisom.',
+    copiedTooLarge: (sharedCard) =>
+      `Retci prepisani iz datoteke idu u dijelovima.${sharedCard ? ' Ako druge promjene dijele njegovu karticu, najprije ih predložite na vlastitoj kartici.' : ''} Na ovu karticu stavite retke manjeg broja dana, s dividendom uz njezin porez i objema stranama prijenosa zajedno, a ostatak predložite na sljedećoj kartici kad se ova prihvati. Dan koji sam napravi više promjena nego što kartica sadrži također ide u dijelovima: njegove prve retke stavite na ovu karticu, a sljedećoj kartici dajte ponovno sve retke tog dana od prvog, jer Kuna preskače retke koje ima.`,
+    sources: (sources) => `Upišite „sources” redom kao ${sources}, a iza svakog kasnijeg dan od kojeg preuzima, s „mail” na prvom mjestu uz njegov dan, primjerice „by-hand, mail 2026-03-01”.`,
+    countryCode: (field, regions) => `„${field}” je oznaka države, kao US, ili regija: ${regions}.`,
+    decimal: (field) => `„${field}” je decimalni broj s točkom i bez grupiranja znamenki, kao 12.5.`,
+    hasListing: 'To već ima tu kotaciju.',
+    surtaxCity: (value, none) => `${value} nije oznaka iz tablice Porezne uprave za 2023. Potražite mjesto u „surtax-city-2023” ili upišite ${none} za mjesto koje tablica izostavlja.`,
+    accountMixNamesAccount: (field) => `„${field}”: raspodjela po računima navodi račun po njegovoj oznaci u „account”, uz „group” „null”.`,
+    currencyGroup: (field) => `„${field}.group” je oznaka valute, kao USD.`,
+    oneTargetEach: 'Svaka skupina ima jedan cilj.',
+    noTargets: 'Datoteka nema ciljeva.',
+    benchmarkOnLaterCard: 'Referentni indeks postavite na kartici nakon one koja dodaje instrument.',
+    noBookedRow: (asked, waiting) =>
+      `„askedRow” ${asked} ne navodi redak izvješća IBKR-a poštom koji čeka knjiženje. ${waiting.length === 0 ? 'Nijedan ne čeka.' : `Čekaju retci: ${waiting.join(', ')}.`}`,
+    rowNotBookable: (rowNumber) =>
+      `Redak ${rowNumber} izvješća IBKR-a poštom ne može se proknjižiti. Otkazana trgovina ili promijenjen redak koji Kuna ima prima samo „hold” ili „leave-out” u „accept-mail-report”.`,
+    rowBookedTwice: (rowNumber) => `Redak ${rowNumber} izvješća IBKR-a poštom knjiže dva koraka. Proknjižite ga jednom.`,
+    notABuy: 'To nije kupnja.',
+    recordGone: (noun) => `„${noun}” više nije u datoteci.`,
+    answeredTwice: (rowNumber) => `„lookAlikeAnswers” dvaput odgovara na redak ${rowNumber}. Na svaki redak dajte jedan odgovor.`,
+    notAsked: (rows) =>
+      `Retci koji ne nalikuju zapisu koji Kuna ima: ${rows.join(', ')}, pa „lookAlikeAnswers” za njih ne prima odgovor. Odgovorite samo na retke koje je kartica navela kao one koji čekaju.`,
+    accountOfBroker: (name) =>
+      `Kuna ima račun koji se zove ${name}. Ako su retci na njemu, navedite ga u „account”. Ako osoba kaže da su na drugom računu, dajte „broker” naziv koji nema nijedan račun.`,
+    noRows: '„rows” je prazan. Prepišite retke datoteke na karticu.',
+    brokerNotBlank: 'Novi račun dobiva naziv po brokeru, pa „broker” nije prazan.',
+    importAsksNothing: '„lookAlikes” „import” uvozi svaki redak bez pitanja, pa je „lookAlikeAnswers” [].',
+    balanceUnread: (field) => `„${field}” se ne može pročitati.`,
+    partOfDays: (days) =>
+      `Kuna ima retke ove datoteke za dane ${days} koje ova kartica ne daje, pa kartica sadrži samo dio tih dana. Sve retke jednog dana dajte na jednoj kartici, i one koje Kuna već ima, jer ih Kuna preskače.`,
+    noMailedReport: 'Nijedno izvješće poštom ne čeka.',
+    readerConsent: 'Uključivanje čitača traži Googleovu privolu. Uputite osobu u Postavke, na karticu Općenito, i to prepustite njoj.',
+    copiedRow: (rowNumber, problem) => `Redak ${rowNumber}: ${problem}.`,
+    copied: {
+      unreadable: (field) => `„${field}” se ne može pročitati`,
+      missing: (field) => `„${field}” nedostaje`,
+      commissionBelowZero: '„commission” je manja od nule, a provizija se prepisuje kao iznos veći od nule',
+      commissionCurrency: '„commissionCurrency” nije ni valuta retka ni, za redak „FX”, njegov „counterCurrency”, pa proviziju prepišite kao zaseban redak „FEE”',
+      againstSign: 'predznak iznosa ne odgovara vrsti retka, a Kuna za to nema zapis',
+      belowACent: 'mijenja manje od jednog centa',
+      unknownType: '„type” nije vrsta koju Kuna čita',
+      mailOwns: (account) => `Retke računa ${account} donosi izvješće IBKR-a poštom, pa prepisani redak ne ide na njega`,
+      holding: (fields) => `nova pozicija koju navodi ne može primiti svoj ${fields}`,
+      or: ' ili ',
+    },
+    cashOff: (currency, opening, reached, closing, gap) =>
+      `Novac u valuti ${currency} se ne zbraja: od početnog stanja ${opening} retci dosežu ${reached}, a završno stanje je ${closing}, razlika ${gap}.`,
+    copyCashAgain: 'Ponovno prepišite retke te valute ili navedite stanja koja datoteka ispisuje prije prvog i nakon zadnjeg retka ove kartice.',
   },
 }
 

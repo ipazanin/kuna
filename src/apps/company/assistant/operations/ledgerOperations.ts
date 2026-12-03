@@ -291,7 +291,7 @@ function ruleLabelIdsOf(card: CompanyCard) {
 /** The labels a `labels` field puts on a rule's rows, or `kept` for null. Books from before items keep no labels. */
 function ruleLabelsFrom(card: CompanyCard, refs: readonly string[] | null, kept: readonly RecordId[]): readonly RecordId[] {
   if (refs === null) return kept
-  if (refs.length > 0 && !storesItems(card.records())) throw new StepRefused('These books keep their rows the way older versions of Kuna did, so they keep no labels. Propose move-to-items first.')
+  if (refs.length > 0 && !storesItems(card.records())) throw new StepRefused(words.labelsNeedItems)
   return [...new Set(refs.map((ref) => found(card.workbook.labels, card.idOf(ref), 'label').id))]
 }
 

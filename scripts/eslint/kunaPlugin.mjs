@@ -715,7 +715,7 @@ export const kunaPlugin = {
     ),
     'worded-step-refusals': refusedSyntax(
       ["NewExpression[callee.name='StepRefused'] > Literal.arguments", "NewExpression[callee.name='StepRefused'] > TemplateLiteral.arguments"],
-      "A refused step reaches the chat as the refusal's message, so it reads from the pack's assistant words in the chat's language, never from a sentence written here.",
+      "A refused step reaches the chat as the refusal's message, so it reads from the assistant words of its app or pack in the chat's language, never from a sentence written here.",
     ),
     'device-storage': refusedSyntax(
       ["Identifier[name='localStorage']"],

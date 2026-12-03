@@ -9,6 +9,7 @@ import type { SpendingBook, SpendingRecords } from '../../workbook/domain/readSp
 import { EVENT_RECORDS, ITEM_RECORDS, TRANSACTION_RECORDS } from '../../workbook/domain/spendingKinds'
 import type { AssistantOperation } from '../../../../shared/app/assistantOperations'
 import { StepRefused } from '../../../../shared/app/proposedWrites'
+import { words } from '../words'
 import type { DateRange } from '../../../../shared/calendar/dateRange'
 import type { UnitOfWork } from '../../../../shared/storage/application/repository'
 
@@ -83,8 +84,8 @@ export function isEventStep(operation: string): boolean {
 
 function refuseProblem(name: string, days: DateRange): void {
   const problem = eventProblem(name, days)
-  if (problem === 'blank') throw new StepRefused('An event needs a name.')
-  if (problem === 'ends-before') throw new StepRefused("An event's last day cannot be before its first.")
+  if (problem === 'blank') throw new StepRefused(words.refusals.events.needsName)
+  if (problem === 'ends-before') throw new StepRefused(words.refusals.events.endsBeforeStart)
 }
 
 /** The choice a step that changes entries makes: the event it names, out of every event, or back on their days. */
@@ -125,7 +126,7 @@ export function writeEventStep(
     changeEvent(unit, event, { name, days })
     return null
   }
-  if (isBeforeItems(records)) throw new StepRefused('This file stores entries the way older versions of Kuna did, so it keeps no event chosen by hand. Propose move-to-items first.')
+  if (isBeforeItems(records)) throw new StepRefused(words.refusals.beforeItems.event)
   const { rows, parts } = picked(book, field['entries'], idOf)
   chooseEvent(unit, records, rows, choiceOf(book, operation, field, idOf), parts)
   return null

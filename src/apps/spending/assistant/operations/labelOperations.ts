@@ -9,6 +9,7 @@ import type { SpendingBook, SpendingRecords } from '../../workbook/domain/readSp
 import { ITEM_RECORDS, LABEL_RECORDS, TRANSACTION_RECORDS } from '../../workbook/domain/spendingKinds'
 import type { AssistantOperation } from '../../../../shared/app/assistantOperations'
 import { StepRefused } from '../../../../shared/app/proposedWrites'
+import { words } from '../words'
 import type { UnitOfWork } from '../../../../shared/storage/application/repository'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 
@@ -72,8 +73,8 @@ export function isLabelStep(operation: string): boolean {
 
 function refuseName(name: string, labels: readonly Label[], own: RecordId | null): void {
   const problem = labelNameProblem(name, labels, own)
-  if (problem === 'blank') throw new StepRefused('A label needs a name.')
-  if (problem === 'taken') throw new StepRefused(`Another label is called ${name.trim()} once case and accents are set aside, so use that one.`)
+  if (problem === 'blank') throw new StepRefused(words.refusals.labels.needsName)
+  if (problem === 'taken') throw new StepRefused(words.refusals.labels.nameTaken(name.trim()))
 }
 
 /**
@@ -101,7 +102,7 @@ export function writeLabelStep(
   } else if (operation === 'delete-label') {
     deleteLabel(unit, records, label)
   } else {
-    if (isBeforeItems(records)) throw new StepRefused('This file stores entries the way older versions of Kuna did, so it keeps no labels. Propose move-to-items first.')
+    if (isBeforeItems(records)) throw new StepRefused(words.refusals.beforeItems.labels)
     const { rows, parts } = picked(book, field['entries'], idOf)
     labelRows(unit, records, rows, label.id, operation === 'label-entries', parts)
   }

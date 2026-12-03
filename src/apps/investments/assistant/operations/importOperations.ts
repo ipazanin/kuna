@@ -23,7 +23,7 @@ import { transactionRecordKind } from '../../transactions/application/transactio
 import type { InvestmentBook } from '../../workbook/domain/investmentBook'
 import { INSTRUMENT_RECORDS, INVESTMENT_ACCOUNT_RECORDS, MAIL_READER_RECORDS } from '../../workbook/domain/investmentKinds'
 import { words } from '../words'
-import { en as bookWordsEnglish } from '../../workbook/application/words'
+import { words as bookWords } from '../../workbook/application/words'
 import { ATTACHMENT_REF } from '../../../../shared/app/assistantOperations'
 import type { CardNote, ProposalStep } from '../../../../shared/app/assistantOperations'
 import { copiedInKunaText, copiedRowsSource, lookAlikesNote } from '../../../../shared/ai/presentation/copiedRowsWords'
@@ -87,11 +87,9 @@ export async function withRowsRead(steps: readonly ProposalStep[], mailReport: (
  * any other card.
  */
 export function importTooLarge(steps: readonly ProposalStep[]): string | null {
-  const first = steps.length > 1 ? ' If other changes share its card, propose them on a card of their own first, and if the import alone is too large,' : ''
-  if (steps.some((step) => step.operation === ACCEPT_MAIL_REPORT))
-    return `A report cannot shrink.${first || ' So'} link the review on Settings, General, which accepts a report this size in one write.`
-  if (steps.some((step) => step.operation === IMPORT_TRANSCRIBED))
-    return `Rows copied from a file go in parts.${first ? ' If other changes share its card, propose them on a card of their own first.' : ''} Put the rows of fewer days on this card, keeping a dividend with its tax and both sides of a transfer together, and propose the rest on the next card once this one is accepted. A day that alone makes more changes than a card holds goes in parts too: put its first rows on this card, and give the next card every row of that day again from its first, since Kuna skips the rows it has.`
+  const sharedCard = steps.length > 1
+  if (steps.some((step) => step.operation === ACCEPT_MAIL_REPORT)) return words.refusals.reportTooLarge(sharedCard)
+  if (steps.some((step) => step.operation === IMPORT_TRANSCRIBED)) return words.refusals.copiedTooLarge(sharedCard)
   return null
 }
 
@@ -159,13 +157,10 @@ function holdingsAskedAbout(settled: SettledImport, book: InvestmentBook): strin
 function lookAlikeChoices(dryRun: WorkbookDryRun, answers: readonly LookAlikeRowAnswer[]): ImportChoices['lookAlikes'] {
   const asked = new Map(dryRun.questions.lookAlikes.map((question) => [question.rows[0]!.fileRow, question]))
   const twice = answers.filter((answer, at) => answers.findIndex((other) => other.row === answer.row) !== at).map(({ row }) => row)
-  if (twice.length > 0) throw new StepRefused(`lookAlikeAnswers answers row ${twice[0]} twice. Give each row one answer.`)
+  const [first] = twice
+  if (first !== undefined) throw new StepRefused(words.refusals.answeredTwice(first))
   const unasked = answers.filter(({ row }) => !asked.has(row)).map(({ row }) => row)
-  if (unasked.length > 0) {
-    throw new StepRefused(
-      `${unasked.length === 1 ? `Row ${unasked[0]} does not look` : `Rows ${unasked.join(', ')} do not look`} like a record Kuna has, so lookAlikeAnswers takes no answer for it. Answer only the rows a card listed as waiting.`,
-    )
-  }
+  if (unasked.length > 0) throw new StepRefused(words.refusals.notAsked(unasked))
   return Object.fromEntries(answers.map(({ row, same }) => [asked.get(row)!.key, { like: asked.get(row)!.like.record.id, same }]))
 }
 
@@ -296,42 +291,40 @@ function importedRows(
 
 /** Why copied rows cannot go in, row by row and by field, so the AI can copy them again. It quotes nothing that was copied. */
 export function copiedRowsText(refusals: readonly CopiedRowRefusal[]): string {
-  return refusals.map(({ fileRow, problem }) => `Row ${fileRow}: ${copiedProblemText(problem)}.`).join(' ')
+  return refusals.map(({ fileRow, problem }) => words.refusals.copiedRow(fileRow, copiedProblemText(problem))).join(' ')
 }
 
 function copiedProblemText(problem: CopiedRowRefusal['problem']): string {
+  const said = words.refusals.copied
   switch (problem.kind) {
     case 'unreadable':
-      return `${problem.field} cannot be read`
+      return said.unreadable(problem.field)
     case 'missing':
-      return `${problem.field} is missing`
+      return said.missing(problem.field)
     case 'commission-below-zero':
-      return 'commission is below zero, and a commission is copied above zero'
+      return said.commissionBelowZero
     case 'commission-currency':
-      return "commissionCurrency is neither the row's currency nor, for an FX row, its counterCurrency, so copy the commission as a FEE row of its own"
+      return said.commissionCurrency
     case 'against-sign':
-      return 'its amount is signed against its type, and Kuna has no record for that'
+      return said.againstSign
     case 'below-a-cent':
-      return 'it exchanges less than a cent'
+      return said.belowACent
     case 'unknown-type':
-      return 'type is not one Kuna reads'
+      return said.unknownType
     case 'refused':
-      return bookWordsEnglish.bookProblem(problem.reason)
+      return bookWords.bookProblem(problem.reason)
     case 'mail-owns':
-      return `IBKR report by mail brings the rows of ${problem.account}, so a copied row does not go on it`
+      return said.mailOwns(problem.account)
     case 'holding':
-      return `the new holding it names cannot take its ${problem.fields.join(' or ')}`
+      return said.holding(problem.fields.join(said.or))
   }
 }
 
 /** The printed cash balances the rows do not reach, with how far off each ends. */
 function cashOffText(off: readonly CashOff[]): string {
   const amount = (cents: AccountMoney): string => decimalText(decimalOfAccountMoney(cents))
-  const lines = off.map(
-    ({ currency, tie }) =>
-      `Cash in ${currency} does not add up: from the opening ${amount(tie.statement.opening)} the rows reach ${amount(tie.reached)}, but the closing is ${amount(tie.statement.closing)}, a gap of ${amount(tie.gap)}.`,
-  )
-  return `${lines.join(' ')} Copy the rows of that currency again, or give the balances the file prints before this card's first row and after its last.`
+  const lines = off.map(({ currency, tie }) => words.refusals.cashOff(currency, amount(tie.statement.opening), amount(tie.reached), amount(tie.statement.closing), amount(tie.gap)))
+  return [...lines, words.refusals.copyCashAgain].join(' ')
 }
 
 /**
@@ -341,8 +334,7 @@ function cashOffText(off: readonly CashOff[]): string {
 function transcribedAccount(card: CardBooks, named: unknown, broker: string): RecordId | null {
   if (named !== null) return found(card.book.accounts, card.idOf(named), 'account').id
   const same = card.book.accounts.find((account) => fold(account.name) === fold(broker))
-  if (same !== undefined)
-    throw new StepRefused(`Kuna has an account called ${same.name}. If the rows are on it, name it in account. If the person says they are on another account, give broker a name no account has.`)
+  if (same !== undefined) throw new StepRefused(words.refusals.accountOfBroker(same.name))
   return null
 }
 
@@ -356,10 +348,10 @@ function importedTranscribed(unit: UnitOfWork, card: CardBooks, field: Readonly<
   const file = field['file']
   const fileName = isAttachment(file) ? file.name : ''
   const rows = field['rows'] as readonly TranscribedRow[]
-  if (rows.length === 0) throw new StepRefused('rows is empty. Copy the rows of the file onto the card.')
+  if (rows.length === 0) throw new StepRefused(words.refusals.noRows)
   const broker = String(field['broker']).trim()
   const account = transcribedAccount(card, field['account'], broker)
-  if (account === null && broker === '') throw new StepRefused('A new account is named after its broker, so broker is not blank.')
+  if (account === null && broker === '') throw new StepRefused(words.refusals.brokerNotBlank)
   const accountText = account ?? broker
   const balances = field['balances'] as readonly TranscribedBalance[]
   const lookAlikes = choiceOf(LOOK_ALIKES, field['lookAlikes'] as string, 'lookAlikes')!
@@ -367,16 +359,13 @@ function importedTranscribed(unit: UnitOfWork, card: CardBooks, field: Readonly<
     row,
     same: choiceOf(LOOK_ALIKE_ANSWERS, answer, 'answer') === 'same-record',
   }))
-  if (lookAlikes === 'import' && answers.length > 0) throw new StepRefused('lookAlikes import imports every row without asking, so lookAlikeAnswers is [].')
+  if (lookAlikes === 'import' && answers.length > 0) throw new StepRefused(words.refusals.importAsksNothing)
   const read = transcribedRows({ fileName, broker, account: accountText, rows, balances }, lookAlikes)
   if (read.kind === 'refused') throw new StepRefused(copiedRowsText(read.rows))
-  if (read.kind === 'balance-unread') throw new StepRefused(`${read.field} cannot be read.`)
+  if (read.kind === 'balance-unread') throw new StepRefused(words.refusals.balanceUnread(read.field))
   if (read.kind === 'cash-off') throw new StepRefused(cashOffText(read.off))
   const partDays = daysPartlyOnCard(read.rows, card.book, fileName)
-  if (partDays.length > 0)
-    throw new StepRefused(
-      `Kuna has rows of ${partDays.join(', ')} from this file that this card does not give, so the card holds only part of those days. Give every row of a day on one card, the ones Kuna has too, since Kuna skips them.`,
-    )
+  if (partDays.length > 0) throw new StepRefused(words.refusals.partOfDays(partDays.join(', ')))
   const source = copiedRowsSource(fileName || null)
   const lead = plural(read.cashChecked ? words.proposals.transcribedTied(rows.length, source) : words.proposals.transcribedRead(rows.length, source), rows.length)
   const accounts: ImportChoices['accounts'] = account === null ? {} : { [accountText]: { kind: 'existing', account } }
@@ -492,13 +481,13 @@ export const IMPORT_STEPS: InvestmentSteps = {
     const held = ibkrMailReader(card.book)
     if (operation === ACCEPT_MAIL_REPORT) {
       const read = field['report']
-      if (!isRowsRead(read) || held === null) throw new StepRefused('No mailed report waits.')
+      if (!isRowsRead(read) || held === null) throw new StepRefused(words.refusals.noMailedReport)
       const { written, leftOut } = importedRows(unit, card, read.rows, { ...ANSWERED_BY_DEFAULTS, asked: askedOf(field), where: { ...words.proposals.mailReport, lead: null } })
       writeLeftOut(unit, card.book, held, leftOut)
       return { ...written, book: sourcesSaid(written.book, accountSources(card.book)) }
     }
     const switchedOff = field['on'] !== null && choiceOf(['yes', 'no'], field['on'] as string, 'on') === 'no'
-    if (field['on'] !== null && !switchedOff) throw new StepRefused("Turning the reader on asks Google's consent. Link Settings, General and leave it to the person.")
+    if (field['on'] !== null && !switchedOff) throw new StepRefused(words.refusals.readerConsent)
     const on = held?.on === true && !switchedOff
     const shown = mailReaderTexts(held)
     const given = (name: MailReaderField): string => (field[name] as string | null) ?? shown[name]

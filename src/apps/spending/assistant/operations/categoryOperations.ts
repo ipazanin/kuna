@@ -7,6 +7,7 @@ import type { SpendingBook, SpendingRecords } from '../../workbook/domain/readSp
 import { CATEGORY_RECORDS } from '../../workbook/domain/spendingKinds'
 import type { AssistantOperation } from '../../../../shared/app/assistantOperations'
 import { StepRefused } from '../../../../shared/app/proposedWrites'
+import { words } from '../words'
 import { SWATCHES, swatchOf } from '../../../../shared/charts/swatches'
 import type { StrictSchema } from '../../../../shared/ai/domain/strictSchema'
 import type { UnitOfWork } from '../../../../shared/storage/application/repository'
@@ -69,7 +70,7 @@ function colourOf(text: string | null, kept: string): string {
   if (text === null) return kept
   if (text.trim() === '') return ''
   const swatch = swatchOf(text)
-  if (swatch === null) throw new StepRefused(`colour is a swatch code, ${SWATCHES.map((choice) => choice.hex).join(', ')}, an own colour as #rrggbb that keeps 3:1 in the light theme, or "".`)
+  if (swatch === null) throw new StepRefused(words.refusals.categories.colour(SWATCHES.map((choice) => choice.hex).join(', ')))
   return swatch.hex
 }
 
@@ -77,14 +78,14 @@ function colourOf(text: string | null, kept: string): string {
 function changedCategory(book: SpendingBook, before: Category, field: Readonly<Record<string, never>>, groupOf: (value: unknown) => Category): Category {
   const name = (field['name'] as string | null)?.trim() ?? before.name
   if (isFixedKind(before.kind)) {
-    if (field['group'] !== null || field['colour'] !== null || field['hidden'] !== null) throw new StepRefused('A fixed category takes only a name.')
+    if (field['group'] !== null || field['colour'] !== null || field['hidden'] !== null) throw new StepRefused(words.refusals.categories.fixedTakesName)
     return { ...before, name }
   }
   let { parent, order } = before
   if (field['group'] !== null) {
     const group = groupOf(field['group'])
-    if (before.parent === null) throw new StepRefused('A group stays a group, so it takes no other group.')
-    if (group.parent !== null || group.kind !== before.kind) throw new StepRefused('group is a group of the same kind.')
+    if (before.parent === null) throw new StepRefused(words.refusals.categories.groupStaysGroup)
+    if (group.parent !== null || group.kind !== before.kind) throw new StepRefused(words.refusals.categories.groupOfSameKind)
     if (group.id !== before.parent) {
       parent = group.id
       order = lastOrder(siblingsUnder(book.categories, group.id, before.kind).filter((sibling) => sibling.id !== before.id))
@@ -125,7 +126,7 @@ export function writeCategoryStep(
     const category = categoryOf(field['category'])
     const siblings = siblingsUnder(book.categories, category.parent, category.kind)
     const changes = swappedPlaces(siblings, siblings.indexOf(category), field['direction'] === 'up' ? -1 : 1)
-    if (changes.length === 0) throw new StepRefused(`That category is already ${field['direction'] === 'up' ? 'first' : 'last'} where it is.`)
+    if (changes.length === 0) throw new StepRefused(field['direction'] === 'up' ? words.refusals.categories.alreadyFirst : words.refusals.categories.alreadyLast)
     changes.forEach(([before, after]) => unit.of(CATEGORY_WRITES).change(before, after))
   } else {
     deleteInto(unit, records, categoryOf(field['category']), categoryOf(field['into']))

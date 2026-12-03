@@ -30,6 +30,19 @@ export const en = {
     loanUnknown: 'a bank loan of Loans, which cannot be read now',
     loanNotSetUp: 'a bank loan, but Loans is not set up',
   },
+  refusals: {
+    noSuchOperation: 'There is no such operation.',
+    loansNotSetUp: 'Loans is not set up on this device, so no bank loan can be named.',
+    loansOpening: 'Loans is still opening. Propose the asset again once it is open.',
+    loansFailed: 'Loans did not open, so no bank loan can be named.',
+    noFreeLoan: (name: string) => `${name} is not a bank loan Loans lists that no other asset names.`,
+    loansShareName: (name: string) => `More than one bank loan in Loans is called ${name}. Rename one in Loans first.`,
+    kinds: (kinds: string) => `kind is one of ${kinds}.`,
+    regionForHome: 'A region is for a home.',
+    registrationForCar: 'A first registration is for a car.',
+    changeOnLaterCard: 'Change an asset added on this card on a later card.',
+    assetGone: 'That asset is no longer in the file.',
+  },
   reports: {
     worth: {
       title: 'what the assets are worth',
@@ -64,6 +77,19 @@ export const hr: Translation<typeof en> = {
     loanGone: 'kredit kojeg Krediti više ne navode',
     loanUnknown: 'kredit iz Kredita koji se sada ne može pročitati',
     loanNotSetUp: 'kredit, ali Krediti nisu postavljeni',
+  },
+  refusals: {
+    noSuchOperation: 'Takva operacija ne postoji.',
+    loansNotSetUp: 'Krediti nisu postavljeni na ovom uređaju, pa se ne može navesti nijedan kredit.',
+    loansOpening: 'Krediti se još otvaraju. Ponovno predložite imovinu kad se otvore.',
+    loansFailed: 'Krediti se nisu otvorili, pa se ne može navesti nijedan kredit.',
+    noFreeLoan: (name) => `${name} nije kredit koji Krediti navode, a da ga ne navodi nijedna druga imovina.`,
+    loansShareName: (name) => `Više kredita u Kreditima zove se ${name}. Najprije preimenujte jedan u Kreditima.`,
+    kinds: (kinds) => `„kind” je jedno od: ${kinds}.`,
+    regionForHome: 'Područje vrijedi samo za stan ili kuću.',
+    registrationForCar: 'Prva registracija vrijedi samo za automobil.',
+    changeOnLaterCard: 'Imovinu dodanu na ovoj kartici promijenite na sljedećoj kartici.',
+    assetGone: 'Te imovine više nema u datoteci.',
   },
   reports: {
     worth: {

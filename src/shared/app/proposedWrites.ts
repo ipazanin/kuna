@@ -22,8 +22,7 @@ export class StepRefused extends Error {}
 export function refuseBesideImport(steps: readonly ProposalStep[], importing: ReadonlySet<string>, allowed: ReadonlySet<string> = new Set()): void {
   if (!steps.some((step) => importing.has(step.operation))) return
   const others = [...new Set(steps.filter((step) => !importing.has(step.operation) && !allowed.has(step.operation)).map((step) => step.operation))]
-  if (others.length > 0)
-    throw new StepRefused(`An import card holds only the rows it imports. Propose ${others.join(', ')} on a card of its own first, and the import on the next card once that one is accepted.`)
+  if (others.length > 0) throw new StepRefused(words.importCardAlone(others.join(', ')))
 }
 
 /** The most changes a card may hold. Larger ones go as several cards, so a person can still read them. */
@@ -154,11 +153,9 @@ export function proposedWrites<Books extends BooksRead, Kept, Plan>(
         throw failure
       }
       if (check.status === 'refused') return { refused: [check.reason] }
-      if (check.status === 'nothingToChange') return { refused: ['Nothing would change.'] }
+      if (check.status === 'nothingToChange') return { refused: [words.nothingWouldChange] }
       const { checked } = check
-      if (checked.changes.length > MOST_CHANGES) {
-        return { refused: [`That is ${checked.changes.length} changes. A card holds ${MOST_CHANGES}.`, work.overLimit?.(steps) ?? 'Propose fewer, and then the rest.'] }
-      }
+      if (checked.changes.length > MOST_CHANGES) return { refused: [words.tooManyChanges(checked.changes.length, MOST_CHANGES), work.overLimit?.(steps) ?? words.proposeFewer] }
       const held: HeldWrite<Books> = { title, changes: checked.changes, books, steps, narrower: false }
       const { groups, outside, heldBack } = work.card(checked, books, plans[0]!, steps)
       const proposal: CheckedProposal = { title, count: groups.reduce((sum, group) => sum + group.lines.length, 0), groups, outside, undoable: isUndoable(checked.changes), heldBack, held }

@@ -10,6 +10,7 @@ import type { DateRange } from '../../../../shared/calendar/dateRange'
 import { ATTACHMENT_REF } from '../../../../shared/app/assistantOperations'
 import type { AssistantOperation } from '../../../../shared/app/assistantOperations'
 import { ROWS_A_PART, StepRefused } from '../../../../shared/app/proposedWrites'
+import { words } from '../words'
 import { accountMoneyFromAmount } from '../../../../shared/money/accountMoney'
 import type { AccountMoney } from '../../../../shared/money/accountMoney'
 import type { CurrencyCode } from '../../../../shared/money/currencyCode'
@@ -85,9 +86,6 @@ export interface CardStatement {
   readonly copied: CopiedRows | null
 }
 
-/** What a later part's tie counts, since a row an earlier part found in Kuna already is not among them. */
-const EARLIER_PARTS_COUNTED = 'Its rows are those its parts put in Kuna and this part, so a row of an earlier part that Kuna had already from another source counts as missing.'
-
 /** What a step names of a statement the AI copied: the account, the statement's name, its part, the balances the card gives and the days it brings. */
 interface CopiedPart {
   readonly account: Account | null
@@ -104,17 +102,14 @@ interface CopiedPart {
  * the rows its earlier parts put in Kuna too, and a statement without them goes in with the card warning that Kuna could not check it.
  */
 function copiedStatement({ account, name, part, opening, closing, fromDay, toDay }: CopiedPart, rows: readonly TranscribedRow[], lookAlikes: LookAlikes, book: SpendingBook): StatementRows {
-  if (account === null) throw new StepRefused('Copied rows name the account they are on.')
-  if (name === null || name.trim() === '') throw new StepRefused('statementName names the statement, the same on every part of it.')
-  if (!Number.isInteger(part) || part < 1) throw new StepRefused('part counts from 1.')
-  if (!givesPrintedBalances(opening, closing, part)) {
-    throw new StepRefused(
-      'Give both the opening and the closing balance the statement prints, or neither when it prints none, and in parts the opening alone on part 1 and both on the last part. Never work one out.',
-    )
-  }
-  if (rows.length === 0) throw new StepRefused('The statement has no rows to import.')
-  if (rows.length > ROWS_A_PART) throw new StepRefused(`A card carries at most ${ROWS_A_PART} copied rows. Put the rest on the next part, which starts on the day after this one ends.`)
-  if (rows.some((row) => accountMoneyFromAmount(row.amount) === 0)) throw new StepRefused('Every row has an amount other than zero.')
+  const said = words.refusals.statements
+  if (account === null) throw new StepRefused(said.namesAccount)
+  if (name === null || name.trim() === '') throw new StepRefused(said.namesStatement)
+  if (!Number.isInteger(part) || part < 1) throw new StepRefused(said.partFromOne)
+  if (!givesPrintedBalances(opening, closing, part)) throw new StepRefused(said.balances)
+  if (rows.length === 0) throw new StepRefused(said.noRows)
+  if (rows.length > ROWS_A_PART) throw new StepRefused(said.mostRows(ROWS_A_PART))
+  if (rows.some((row) => accountMoneyFromAmount(row.amount) === 0)) throw new StepRefused(said.zeroAmount)
   const copied = rows.map((row) => ({ date: dayOf(row.date), amount: accountMoneyFromAmount(row.amount), payee: row.payee, iban: row.iban }))
   const statement = { ...copiedStatementRows(account, name, copied, lookAlikes), days: namedDays(fromDay, toDay, copied) }
   const earlier = part === 1 ? [] : earlierPartRows(book.transactions, statement)
@@ -123,11 +118,11 @@ function copiedStatement({ account, name, part, opening, closing, fromDay, toDay
     copied.map((row) => row.date),
     part,
   )
-  if (refusal?.kind === 'parts-before-missing') throw new StepRefused(`No row of ${statement.label} is in Kuna yet. Propose its parts in order from part 1, each once the one before is accepted.`)
-  if (refusal?.kind === 'split') throw new StepRefused(`The parts of ${statement.label} in Kuna reach the first day of part ${part}. A part starts on the day after the one before it ends.`)
+  if (refusal?.kind === 'parts-before-missing') throw new StepRefused(said.partsInOrder(statement.label))
+  if (refusal?.kind === 'split') throw new StepRefused(said.partsOverlap(statement.label, part))
   if (opening !== null && closing !== null) {
     const tie = copiedStatementTie(statement, earlier, accountMoneyFromAmount(opening), accountMoneyFromAmount(closing))
-    if (tie.kind === 'off') throw new StepRefused(part === 1 ? tieRefusal(tie, account.currency) : `${tieRefusal(tie, account.currency)} ${EARLIER_PARTS_COUNTED}`)
+    if (tie.kind === 'off') throw new StepRefused(part === 1 ? tieRefusal(tie, account.currency) : `${tieRefusal(tie, account.currency)} ${said.earlierPartsCounted}`)
   }
   return statement
 }
@@ -137,7 +132,7 @@ function namedDays(fromDay: string | null, toDay: string | null, rows: readonly 
   if (fromDay === null && toDay === null) return undefined
   const days = rows.map((row) => row.date).sort()
   const named = { from: fromDay === null ? days[0]! : dayOf(fromDay), to: toDay === null ? days[days.length - 1]! : dayOf(toDay) }
-  if (named.to < named.from) throw new StepRefused(`toDay ${named.to} comes before fromDay ${named.from}.`)
+  if (named.to < named.from) throw new StepRefused(words.refusals.statements.daysOutOfOrder(named.to, named.from))
   return named
 }
 
@@ -145,7 +140,7 @@ function namedDays(fromDay: string | null, toDay: string | null, rows: readonly 
 export function importedStatement(input: Readonly<Record<string, never>>, book: SpendingBook, accountOf: (value: unknown) => Account): CardStatement {
   const file: unknown = input['file']
   const rows: readonly TranscribedRow[] = input['rows']
-  if (file !== null && !isAttachment(file)) throw new StepRefused('file is not a file attached to this chat.')
+  if (file !== null && !isAttachment(file)) throw new StepRefused(words.refusals.notAttached('file'))
   if (file !== null && rows.length === 0) throw new StepRefused(COPY_THE_FILE)
   const lookAlikes = choiceOf(LOOK_ALIKES, input['lookAlikes'], 'lookAlikes')!
   const account = input['account'] === null ? null : accountOf(input['account'])

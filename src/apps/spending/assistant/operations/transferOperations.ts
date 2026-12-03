@@ -3,7 +3,7 @@ import { openedBy } from './accountOperations'
 import { writeTransfer } from '../../entries/application/entryWrites'
 import { fixedByBank } from '../../entries/domain/bankRows'
 import { newTransfer, otherLeg } from '../../entries/domain/transfer'
-import type { TransferRefusal, TypedTransfer } from '../../entries/domain/transfer'
+import type { TypedTransfer } from '../../entries/domain/transfer'
 import { words as entryWords } from '../../entries/presentation/words'
 import type { Account } from '../../workbook/domain/account'
 import { transferCategoryOf } from '../../workbook/domain/category'
@@ -14,6 +14,7 @@ import { ACCOUNT_RECORDS, TRANSACTION_RECORDS } from '../../workbook/domain/spen
 import type { Transaction } from '../../workbook/domain/transaction'
 import type { AssistantOperation } from '../../../../shared/app/assistantOperations'
 import { StepRefused } from '../../../../shared/app/proposedWrites'
+import { words } from '../words'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import { absAccountMoney, accountMoneyFromAmount } from '../../../../shared/money/accountMoney'
 import type { AccountMoney } from '../../../../shared/money/accountMoney'
@@ -61,15 +62,8 @@ export function legsOf(book: SpendingBook, row: Transaction): readonly [Itemized
 /** An amount above zero, as a transfer's legs are typed. */
 function positiveOf(amount: number): AccountMoney {
   const money = accountMoneyFromAmount(amount)
-  if (money <= 0) throw new StepRefused('A transfer amount is above zero.')
+  if (money <= 0) throw new StepRefused(words.refusals.transfers.aboveZero)
   return money
-}
-
-const REFUSALS: Readonly<Record<TransferRefusal, string>> = {
-  'arrived-missing': "The two accounts' currencies differ, so toAmount says what reached the other one.",
-  'arrived-above-sent': 'In one currency toAmount is not more than amount.',
-  'no-fee-side': 'The bank fills both accounts, so the legs stay as the bank booked them and no fee row can go on either.',
-  'saved-transfer': "A saved transfer's legs stay equal in one currency. A fee is an entry of its own.",
 }
 
 /** The legs of a transfer the step asks for, with the fee row less arriving in one currency writes, refused in a sentence when it cannot be kept. */
@@ -83,12 +77,12 @@ function typedTransfer(
 ): TypedTransfer {
   const { from, to } = sides
   const transfer = transferCategoryOf(book.categories)
-  if (transfer === null) throw new StepRefused('The file has no Between my accounts category to file a transfer under.')
-  if (from.id === to.id) throw new StepRefused('A transfer moves money between two different accounts.')
+  if (transfer === null) throw new StepRefused(words.refusals.transfers.noCategory)
+  if (from.id === to.id) throw new StepRefused(words.refusals.transfers.sameAccount)
   const date = openedBy(day, [from, to])
   const draft = { from: { account: from, row: sides.rowOnFrom, day: date }, to: { account: to, row: sides.rowOnTo, day: date }, sent, arrived }
   const typed = newTransfer(draft, { date, note, category: transfer.id }, book.categories, entryWords.dialog.fee)
-  if ('refused' in typed) throw new StepRefused(REFUSALS[typed.refused])
+  if ('refused' in typed) throw new StepRefused(words.refusals.transfers.refused[typed.refused])
   return typed
 }
 
@@ -111,19 +105,19 @@ export function writeTransferStep(unit: UnitOfWork, book: SpendingBook, records:
   const keptTo = legRows?.[1]?.account ?? (isOut ? null : before.account)
   const fromId = field['from'] === null ? keptFrom : accountOf(field['from']).id
   const toId = field['to'] === null ? keptTo : accountOf(field['to']).id
-  if (fromId === null || toId === null) throw new StepRefused('An entry that is no transfer yet needs the account on its other side.')
+  if (fromId === null || toId === null) throw new StepRefused(words.refusals.transfers.needsOtherAccount)
   const from = accountOf(fromId)
   const to = accountOf(toId)
   const sameCurrency = from.currency === to.currency
   const keptAmount = legs !== null ? absAccountMoney(legs[0].row.amount) : isOut || sameCurrency ? absAccountMoney(before.amount) : null
   const keptArrived = legs !== null ? absAccountMoney(legs[1].row.amount) : !isOut || sameCurrency ? absAccountMoney(before.amount) : null
   const amount = field['amount'] === null ? keptAmount : positiveOf(field['amount'])
-  if (amount === null) throw new StepRefused('amount says what left the other account in its own currency.')
+  if (amount === null) throw new StepRefused(words.refusals.transfers.needsAmount)
   const arrived = field['toAmount'] !== null ? positiveOf(field['toAmount']) : sameCurrency ? null : keptArrived
   const day = field['date'] === null ? (legs?.[0].row.date ?? before.date) : dayOf(field['date'])
   const moved = (row: Transaction): boolean => row.date !== day || absAccountMoney(row.amount) !== (row.amount < 0 ? amount : (arrived ?? amount))
   const booked = (legRows ?? [before]).find((row) => fixedByBank(row, accountOf(row.account)) && moved(row))
-  if (booked !== undefined) throw new StepRefused(`The bank booked that leg on ${accountOf(booked.account).name}, so its date and amount stay.`)
+  if (booked !== undefined) throw new StepRefused(words.refusals.transfers.bankBookedLeg(accountOf(booked.account).name))
   const itemized = itemizedRow(book, before)
   const note = (field['note'] as string | null) ?? largestItem(itemized.items)?.note ?? ''
   const rowOnFrom = legRows?.[0] ?? (isOut ? before : null)

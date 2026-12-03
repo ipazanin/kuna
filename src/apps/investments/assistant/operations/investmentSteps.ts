@@ -4,6 +4,7 @@ import type { InvestmentBook } from '../../workbook/domain/investmentBook'
 import type { StrictSchema } from '../../../../shared/ai/domain/strictSchema'
 import type { AcceptResult, AssistantOperation, CardNote, CheckedProposal, ProposalStep } from '../../../../shared/app/assistantOperations'
 import { StepRefused } from '../../../../shared/app/proposedWrites'
+import { words } from '../words'
 import { decimalOfText } from '../../../../shared/money/decimal'
 import type { Decimal } from '../../../../shared/money/decimal'
 import type { RateBook } from '../../../../shared/money/rateBook'
@@ -16,17 +17,17 @@ import type { Country } from '../../workbook/domain/mixGroup'
 export const DECIMAL: StrictSchema = { type: 'string', description: 'An exact decimal with a point and no grouping, such as 12.5.' }
 export const DECIMAL_OR_NULL: StrictSchema = { type: ['string', 'null'], description: 'An exact decimal with a point and no grouping, such as 12.5, "" for none, or null to leave it.' }
 
-/** The decimal a step names, or a refusal that says how to write one. */
 /** The country or region a step names, refused with the regions when it is neither. */
 export function countryOfStep(text: string, field: string): Country {
   const country = countryOf(text)
-  if (country === null) throw new StepRefused(`${field} is a country code such as US, or a region: ${REGIONS.join(', ')}.`)
+  if (country === null) throw new StepRefused(words.refusals.countryCode(field, REGIONS.join(', ')))
   return country
 }
 
+/** The decimal a step names, or a refusal that says how to write one. */
 export function decimalOf(text: string, field: string): Decimal {
   const value = decimalOfText(text.trim())
-  if (value === null) throw new StepRefused(`${field} is a decimal with a point and no grouping, such as 12.5.`)
+  if (value === null) throw new StepRefused(words.refusals.decimal(field))
   return value
 }
 

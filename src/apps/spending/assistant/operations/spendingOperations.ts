@@ -35,6 +35,7 @@ import type { RuleAssets } from '../../links/domain/linkFiling'
 import type { AppTargets, LinkTarget, TargetSource } from '../../links/domain/linkTarget'
 import { words as linkWords } from '../../links/presentation/words'
 import { words as statementWords } from '../../statements/presentation/words'
+import { words } from '../words'
 import { importWithRules, rowsRulesWouldChange, writeRules } from '../../statements/application/statementWrites'
 import type { Account } from '../../workbook/domain/account'
 import { SPENDING_PARTS, readSpendingBook } from '../../workbook/domain/readSpendingBook'
@@ -131,8 +132,7 @@ function plannedSteps(
   kept: KeptPhotos | undefined,
   onlyNew: boolean,
 ): CardWarnings {
-  if (steps.some((step) => step.operation === ADD_RECEIPT.name) && steps.some((step) => step.operation === 'add-category'))
-    throw new StepRefused('A new category goes on a card before the receipt, and the receipt card files into it once that card is accepted.')
+  if (steps.some((step) => step.operation === ADD_RECEIPT.name) && steps.some((step) => step.operation === 'add-category')) throw new StepRefused(words.refusals.categoryBeforeReceipt)
   let book = workbook
   const links = ruleLinksOf(loans, { language, notes: linkWords.notes }, ports.assets())
   const made = new Map<string, string>()
@@ -235,7 +235,7 @@ function plannedSteps(
     }
     if (isRecipeStep(operation)) {
       const statement = writeRecipeStep(unit, book, operation, field, idOf)
-      if (statement !== null && imported !== null) throw new StepRefused('A card imports one statement.')
+      if (statement !== null && imported !== null) throw new StepRefused(words.refusals.oneStatement)
       if (statement !== null) imported = { statement, copied: null }
       continue
     }
@@ -276,11 +276,11 @@ function plannedSteps(
         writeWaitingReceiptStep(unit, book, records(), operation, field, idOf)
         break
       case 'import-statement':
-        if (imported !== null) throw new StepRefused('A card imports one statement.')
+        if (imported !== null) throw new StepRefused(words.refusals.oneStatement)
         imported = importedStatement(field, book, accountOf)
         break
       default:
-        throw new StepRefused('There is no such operation.')
+        throw new StepRefused(words.refusals.noSuchOperation)
     }
   }
   const rulesEdited = editsRules(edits)
@@ -310,10 +310,7 @@ function spendingWork(appName: string, ports: SpendingPorts): ProposalWork<Spend
       outside: receiptsOutside(steps),
       heldBack: statementHeldBack(warnings.leftOut),
     }),
-    overLimit: (steps) =>
-      steps.some((step) => step.operation === IMPORT_STATEMENT.name)
-        ? 'A part of a statement cannot shrink, so put the rules on a card of their own before the import, then propose the import again.'
-        : null,
+    overLimit: (steps) => (steps.some((step) => step.operation === IMPORT_STATEMENT.name) ? words.refusals.statementPartTooLarge : null),
   }
 }
 

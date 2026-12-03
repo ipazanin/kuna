@@ -8,7 +8,9 @@ import type { InvestmentAccount, InvestmentPeriod } from '../../workbook/domain/
 import { INVESTMENT_ACCOUNT_RECORDS } from '../../workbook/domain/investmentKinds'
 import { TEXT, TEXT_OR_NULL, found, inputOf } from '../../../../shared/app/operationInput'
 import { parseCivilDate } from '../../../../shared/calendar/civilDate'
+import { refuseOnErrors } from '../../../../shared/app/operationTexts'
 import { StepRefused } from '../../../../shared/app/proposedWrites'
+import { words } from '../words'
 import { newRecordId, recordIdOf } from '../../../../shared/storage/domain/recordId'
 import { unchanged } from './investmentSteps'
 import type { InvestmentSteps } from './investmentSteps'
@@ -20,17 +22,14 @@ const SOURCES_ABOUT =
 function sourcesOf(text: string | null, kept: readonly InvestmentPeriod[]): readonly InvestmentPeriod[] {
   if (text === null) return kept
   const periods = periodsOfText(text, INVESTMENT_SOURCES, parseCivilDate, 'may-have-day')
-  if (periods === null || datedPeriodsRefusal(periods, ['mail']) !== null)
-    throw new StepRefused(
-      `Write sources as ${INVESTMENT_SOURCES.join(', ')} in order, each later one followed by the day it takes over, and mail first with its day, such as by-hand, mail 2026-03-01.`,
-    )
+  if (periods === null || datedPeriodsRefusal(periods, ['mail']) !== null) throw new StepRefused(words.refusals.sources(INVESTMENT_SOURCES.join(', ')))
   return periods
 }
 
 /** A name as the account dialog takes it, trimmed and never blank. */
 function nameOf(text: string): string {
   const name = text.trim()
-  if (name === '') throw new StepRefused(`name: ${settingsWords.accountDialog.nameError}`)
+  refuseOnErrors({ name: name === '' ? settingsWords.accountDialog.nameError : null })
   return name
 }
 

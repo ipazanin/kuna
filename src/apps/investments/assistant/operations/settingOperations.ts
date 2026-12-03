@@ -3,6 +3,7 @@ import { SETTING_WRITES } from '../../workbook/application/settingWrites'
 import { SURTAX_CITY_2023_KEY } from '../../workbook/domain/investmentSettings'
 import { TEXT, inputOf } from '../../../../shared/app/operationInput'
 import { StepRefused } from '../../../../shared/app/proposedWrites'
+import { words } from '../words'
 import { setSetting } from '../../../../shared/storage/application/settingWrites'
 import { unchanged } from './investmentSteps'
 import type { InvestmentSteps } from './investmentSteps'
@@ -10,9 +11,7 @@ import type { InvestmentSteps } from './investmentSteps'
 /** The value a step sets, checked as the Tax screen's list allows it: a code of the 2023 table, none, or blank to clear it. */
 function surtaxCityValue(text: string): string {
   const value = text.trim()
-  if (value !== '' && cityOfValue(value) === null) {
-    throw new StepRefused(`${value} is no code of Porezna's 2023 table. Look the place up in surtax-city-2023, or write ${CITY_WITHOUT_SURTAX} for a place the table leaves out.`)
-  }
+  if (value !== '' && cityOfValue(value) === null) throw new StepRefused(words.refusals.surtaxCity(value, CITY_WITHOUT_SURTAX))
   return value
 }
 

@@ -77,6 +77,7 @@ export const en = {
     asksGmail: 'Accept asks Google to let Kuna save drafts in your Gmail, and that permission stays after Undo.',
     changedSince: 'Nothing was changed. Invoice drafts were switched since the card was made.',
   },
+  labelsNeedItems: 'These books keep their rows the way older versions of Kuna did, so they keep no labels. Propose move-to-items first.',
 }
 
 export const hr: Translation<typeof en> = {
@@ -153,6 +154,7 @@ export const hr: Translation<typeof en> = {
     asksGmail: 'Kad prihvatite, Google traži da Kuni dopustite spremanje skica u Gmailu, a to dopuštenje ostaje i nakon poništavanja.',
     changedSince: 'Ništa nije promijenjeno. Skice računa uključene su ili isključene nakon što je kartica napravljena.',
   },
+  labelsNeedItems: 'Ove knjige čuvaju retke kako su to činile starije verzije Kune, pa ne čuvaju oznake. Prvo predložite „move-to-items”.',
 }
 
 export const words = language === 'hr' ? hr : en

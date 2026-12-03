@@ -20,6 +20,7 @@ import { amountText, choiceOrNull, refuseOnErrors } from '../../../../shared/app
 import type { StrictSchema } from '../../../../shared/ai/domain/strictSchema'
 import type { AssistantOperation } from '../../../../shared/app/assistantOperations'
 import { StepRefused } from '../../../../shared/app/proposedWrites'
+import { words } from '../words'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import type { UnitOfWork } from '../../../../shared/storage/application/repository'
 import { typedCount } from '../../../../shared/text/typedCount'
@@ -262,7 +263,7 @@ function listedChanges(listed: readonly Field[], base: ReturnType<typeof offerBa
     const { change, faults } = typedChange(block, { drawdown: base.loan.drawdown, dues: allowed })
     if (change === null) {
       refuseOnErrors(Object.fromEntries(Object.entries(changeErrors(faults)).map(([name, error]) => [`changes ${block.id + 1} ${name}`, error ?? null])))
-      throw new StepRefused(`changes ${block.id + 1} is not a change the offer can take.`)
+      throw new StepRefused(words.refusals.changeNotTaken(block.id + 1))
     }
     return change
   }
@@ -275,7 +276,7 @@ function listedChanges(listed: readonly Field[], base: ReturnType<typeof offerBa
 function writeOffer(unit: UnitOfWork, records: LoansRecords, texts: OfferTexts, field: Field, kept: readonly LoanChange[], editing: LoanScenario | null): string {
   const typed = typedOffer(texts)
   refuseOnErrors(offerErrors(typed.faults))
-  if (typed.terms === null) throw new StepRefused('Those terms are not an offer the Scenarios screen can take.')
+  if (typed.terms === null) throw new StepRefused(words.refusals.termsNotAnOffer)
   const name = texts.name.trim() || offerAutoName(texts)
   const base = offerBase(name, typed.terms)
   const listed = field['changes'] as readonly Field[]
@@ -296,12 +297,12 @@ export function planOfferStep(unit: UnitOfWork, records: LoansRecords, book: Loa
     case 'change-offer': {
       const id = idOf(field['scenario'])
       const kept = book.scenarios.find((candidate) => candidate.scenario.id === id)
-      if (kept === undefined) throw new StepRefused('That scenario is no longer in the file.')
+      if (kept === undefined) throw new StepRefused(words.refusals.scenarioGone)
       const { start } = kept.scenario
-      if (start.kind !== 'offer') throw new StepRefused('That is a try saved on a bank loan, not an offer. Delete it and save another.')
+      if (start.kind !== 'offer') throw new StepRefused(words.refusals.tryNotAnOffer)
       const { texts, later } = offerTexts(kept.scenario.name, start.terms, kept.changes, day)
       const replaced = field['laterTerms'] === 'replace'
-      if (!replaced && (field['changes'] as readonly Field[]).length > 0) throw new StepRefused('changes is [] with laterTerms keep.')
+      if (!replaced && (field['changes'] as readonly Field[]).length > 0) throw new StepRefused(words.refusals.changesWithKeep)
       return writeOffer(unit, records, textsOver(texts, field), field, replaced ? later.filter((change) => change.kind === 'move' || change.kind === 'term-change') : later, kept.scenario)
     }
     default:

@@ -12,6 +12,7 @@ import type { SpendingBook, SpendingRecords } from '../../workbook/domain/readSp
 import { ACCOUNT_RECORDS } from '../../workbook/domain/spendingKinds'
 import type { AssistantOperation } from '../../../../shared/app/assistantOperations'
 import { StepRefused } from '../../../../shared/app/proposedWrites'
+import { words } from '../words'
 import type { StrictSchema } from '../../../../shared/ai/domain/strictSchema'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import { accountMoneyFromAmount } from '../../../../shared/money/accountMoney'
@@ -97,7 +98,7 @@ export interface AccountStepWritten {
 
 /** A day on which both accounts were open, as the entry's edit page asks. */
 export function openedBy(day: CivilDate, accounts: readonly Account[]): CivilDate {
-  if (accounts.some((account) => beforeStartDay(account, day))) throw new StepRefused('That day is before the account opened.')
+  if (accounts.some((account) => beforeStartDay(account, day))) throw new StepRefused(words.refusals.dayBeforeOpening)
   return day
 }
 
@@ -109,28 +110,23 @@ function bankNameOf(typed: unknown): string | null {
 
 /** Why a step's account cannot take its rows from where it says, in the chat's words. */
 function refuseSources(refusal: SourcesRefusal | null): void {
-  if (refusal === 'bank-link-not-offered') throw new StepRefused('A bank link is for a bank or savings account, once the person brings an Enable Banking key on Settings, Bank sync. Make it by-hand.')
-  if (refusal === 'bank-link-without-iban') throw new StepRefused("A bank link needs the account's IBAN, since the bank sync finds the account by it.")
+  if (refusal === 'bank-link-not-offered') throw new StepRefused(words.refusals.accounts.bankLinkNotOffered)
+  if (refusal === 'bank-link-without-iban') throw new StepRefused(words.refusals.accounts.bankLinkWithoutIban)
 }
 
 /** The sources a step lists, by hand when it lists none. */
 function typedSources(text: string | null): readonly SpendingPeriod[] {
   if (text === null) return BY_HAND_SOURCES
-  return (
-    periodsOfText(text, SPENDING_SOURCES, parseCivilDate) ??
-    refused(`Write the sources as ${SPENDING_SOURCES.join(', ')} in order, each later one followed by the day it takes over, such as provider-file, bank-link 2026-06-01.`)
-  )
-}
-
-function refused(reason: string): never {
-  throw new StepRefused(reason)
+  const sources = periodsOfText(text, SPENDING_SOURCES, parseCivilDate)
+  if (sources === null) throw new StepRefused(words.refusals.accounts.sources(SPENDING_SOURCES.join(', ')))
+  return sources
 }
 
 /** The cards a step types, or the ones kept on null. */
 function typedCards(text: string | null, kept: readonly string[]): readonly string[] {
   if (text === null) return kept
   const cards = cardsOfText(text)
-  if (cards === null) throw new StepRefused('Each card is its last four digits, separated by commas, such as 3670, 1234.')
+  if (cards === null) throw new StepRefused(words.refusals.accounts.cards)
   return cards
 }
 
@@ -146,7 +142,7 @@ export function writeAccountStep(
   const accountOf = (value: unknown): Account => found(book.accounts, idOf(value), 'account')
   if (operation === 'add-account') {
     const currency = currencyCodeOf(field['currency'])
-    if (currency === null) throw new StepRefused('That currency is not one Kuna knows. Write its three-letter ISO code, such as EUR or USD.')
+    if (currency === null) throw new StepRefused(words.refusals.unknownCurrency)
     const typed = {
       name: field['name'],
       kind: field['kind'] as AccountKind,
@@ -167,7 +163,7 @@ export function writeAccountStep(
   if (operation === 'change-account') {
     const before = accountOf(field['account'])
     const currency = field['currency'] === null ? before.currency : currencyCodeOf(field['currency'])
-    if (currency === null) throw new StepRefused('That currency is not one Kuna knows. Write its three-letter ISO code, such as EUR or USD.')
+    if (currency === null) throw new StepRefused(words.refusals.unknownCurrency)
     const typedBank = field['bank'] as string | null
     const move = field['openedOn'] === null ? null : startDayMove(book, before, dayOf(field['openedOn']))
     const kind = choiceOf(ACCOUNT_KINDS, field['kind'], 'kind') ?? before.kind
