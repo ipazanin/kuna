@@ -96,7 +96,7 @@ function takeRest(id: number): void {
       <li
         v-for="(field, index) in parts"
         :key="field.id"
-        class="grid items-end gap-x-3 gap-y-2 border-b border-default pb-5 sm:grid-cols-[9rem_minmax(0,1fr)]"
+        class="grid items-start gap-x-3 gap-y-2 border-b border-default pb-5 sm:grid-cols-[9rem_minmax(0,1fr)]"
         data-testid="split-part"
         :data-rest="field.rest"
       >
