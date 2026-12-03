@@ -10,7 +10,7 @@ export interface ChatException {
 export const CHAT_EXCEPTIONS: readonly ChatException[] = [
   {
     reason:
-      "Adding a movement to an informal loan from an entry's dialog, which writes a movement in Loans and then links the entry, two files under one Undo. The chat writes one app's file per card, so it links an entry to a movement already in Loans through link-entry.",
+      "Adding a movement to an informal loan from an entry's edit page, which writes a movement in Loans and then links the entry, two files under one Undo. The chat writes one app's file per card, so it links an entry to a movement already in Loans through link-entry.",
     paths: ['src/apps/spending/links/application/loanTargets.ts#addLoansMovement'],
   },
   {

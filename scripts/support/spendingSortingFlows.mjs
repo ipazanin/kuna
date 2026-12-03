@@ -9,7 +9,7 @@ import { delay, pressSelector } from './pressing.mjs'
 import {
   MONEY_FORMATS,
   SCREEN_WORDS,
-  SPENDING_ENTRY_DIALOG,
+  SPENDING_ENTRY_EDIT_PAGE,
   TOAST,
   choose,
   chooseAt,
@@ -20,7 +20,8 @@ import {
   countOf,
   dismissToasts,
   elementSays,
-  entryDialogDone,
+  cancelEntryEdit,
+  entryEditDone,
   fill,
   goTo,
   pressButton,
@@ -761,11 +762,11 @@ export function spendingFeeTransferFlowIn(language) {
     await pressSelector(page, press, ':is([data-testid="spending-entry-less-arrived"][role="switch"], [data-testid="spending-entry-less-arrived"] [role="switch"])')
     await typeAmount(page, press, 'spending-entry-to-amount', '99.30')
     await page
-      .waitForFunction((wanted) => document.querySelector('[data-testid="spending-entry-dialog"]')?.textContent?.includes(wanted), { timeout: 5_000 }, 'Revolut EUR')
+      .waitForFunction((wanted) => document.querySelector('[data-testid="spending-entry-edit-page"]')?.textContent?.includes(wanted), { timeout: 5_000 }, 'Revolut EUR')
       .catch(() => {
-        throw new Error('the entry dialog does not name Revolut EUR as where the fee goes')
+        throw new Error("the entry's edit page does not name Revolut EUR as where the fee goes")
       })
-    await inspect?.('the entry dialog with less arrived')
+    await inspect?.("the entry's edit page with less arrived")
     await shoot('spending-fee-transfer-dialog')
     await saveSpendingEntry(page, press, dialog.added)
     await spendingRowShown(page, title, -10000, true)
@@ -1258,12 +1259,12 @@ export function spendingEntryEventFlowIn(language) {
     const field = await page.waitForSelector('[data-testid="spending-entry-event"]', { visible: true, timeout: 10_000 })
     const shown = await field.evaluate((element) => element.textContent?.trim() ?? '')
     if (shown !== dialog.noEvent) throw new Error(`the streaming subscription's Event field shows "${shown}", not ${dialog.noEvent}`)
-    await inspect?.("the entry dialog's Event field on a part taken out of every event")
+    await inspect?.("the entry's edit page with the Event field of a part taken out of every event")
     await shoot('spending-entry-event')
     await chooseStartingWith(page, press, '[data-testid="spending-entry-event"]', dialog.byDays(prague))
     await pressSelector(page, press, '[data-testid="spending-entry-save"]')
     await toast(page, dialog.saved)
-    await entryDialogDone(page)
+    await entryEditDone(page)
     await undoIn(page, press, words)
     await dismissToasts(page)
   }
@@ -1530,7 +1531,7 @@ async function waitsOnReview(page, payee) {
 export function spendingCategoryClearFlowIn(language) {
   const words = SCREEN_WORDS[language]
   const dialog = words.spendingEntries.dialog
-  const trigger = `${SPENDING_ENTRY_DIALOG} [data-testid="spending-entry-category"]`
+  const trigger = `${SPENDING_ENTRY_EDIT_PAGE} [data-testid="spending-entry-category"]`
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     await openSpendingRow(page, press, 'Hotel Old Town', -24000)
@@ -1571,7 +1572,6 @@ export function spendingCategoryClearFlowIn(language) {
     await page.keyboard.press('Escape')
     await payeeListGone(page)
     await triggerReads(page, trigger, dialog.noCategory)
-    await page.keyboard.press('Escape')
-    await entryDialogDone(page)
+    await cancelEntryEdit(page, press)
   }
 }

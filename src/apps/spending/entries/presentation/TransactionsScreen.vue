@@ -2,14 +2,13 @@
 import { computed, ref, useTemplateRef, watch } from 'vue'
 import UButton from '@nuxt/ui/components/Button.vue'
 
-import EntryDialog from './EntryDialog.vue'
 import EntryFilters from './EntryFilters.vue'
 import EntryList from './EntryList.vue'
 import FilterTotals from './FilterTotals.vue'
 import { useEntryFilters } from './useEntryFilters'
 import { words } from './words'
 import { words as accountWords } from '../../accounts/presentation/words'
-import { SPENDING_ACCOUNTS_ROUTE, SPENDING_REVIEW_TAB } from '../../overview/presentation/spendingLinks'
+import { newEntryLink, SPENDING_ACCOUNTS_ROUTE, SPENDING_REVIEW_TAB } from '../../overview/presentation/spendingLinks'
 import EventPicker from './EventPicker.vue'
 import LabelPicker from './LabelPicker.vue'
 import SelectionBar from '../../../../shared/ui/SelectionBar.vue'
@@ -116,7 +115,6 @@ const allFromBank = computed(() => !canAdd.value && accounts.value.some((candida
 const canAddReceipt = computed(() => receiptAccounts(accounts.value).length > 0)
 
 const receiptOpen = ref(false)
-const adding = ref(false)
 
 const receiptPicker = useTemplateRef('receiptPicker')
 const takesReceipt = useReceiptRows()
@@ -143,7 +141,7 @@ function addReceipt(way: (typeof receiptChoices)[number]['value']): void {
           <MenuButton :label="receiptWords.add" icon="i-lucide-receipt" :choices="receiptChoices" data-testid="spending-add-receipt" @pick="addReceipt" />
         </template>
         <UButton v-else-if="canAddReceipt" :label="receiptWords.add" icon="i-lucide-receipt" color="neutral" variant="outline" data-testid="spending-add-receipt" @click="receiptOpen = true" />
-        <UButton :label="words.add" icon="i-lucide-plus" data-testid="spending-add-entry" @click="adding = true" />
+        <UButton :label="words.add" icon="i-lucide-plus" :to="newEntryLink()" data-testid="spending-add-entry" />
       </template>
     </PageHeader>
     <ItemsMoveNotice />
@@ -161,7 +159,7 @@ function addReceipt(way: (typeof receiptChoices)[number]['value']): void {
             data-testid="spending-transactions-empty"
           >
             <template #actions>
-              <UButton v-if="canAdd" :label="words.add" icon="i-lucide-plus" data-testid="spending-add-entry" @click="adding = true" />
+              <UButton v-if="canAdd" :label="words.add" icon="i-lucide-plus" :to="newEntryLink()" data-testid="spending-add-entry" />
               <UButton v-else :label="accountWords.add" icon="i-lucide-landmark" :to="SPENDING_ACCOUNTS_ROUTE" data-testid="spending-go-to-accounts" />
             </template>
           </EmptyState>
@@ -235,7 +233,6 @@ function addReceipt(way: (typeof receiptChoices)[number]['value']): void {
         <ImportPanel />
       </template>
     </PageTabs>
-    <EntryDialog v-if="state.workbook !== null" v-model:open="adding" :entry="null" />
     <ReceiptDialog v-if="state.workbook !== null" v-model:open="receiptOpen" />
     <SharedCostDialog v-if="state.workbook !== null" v-model:open="sharedCostOpen" :shared-cost="openedSharedCost" :rows="openedSharedCost === null ? pickedRows : []" @made="picked = null" />
     <LabelPicker v-if="state.workbook !== null" v-model:open="pickerOpen" :rows="pickedRows" @done="picked = null" />

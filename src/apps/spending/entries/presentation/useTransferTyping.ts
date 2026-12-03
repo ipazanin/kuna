@@ -10,7 +10,7 @@ import type { Transaction } from '../../workbook/domain/transaction'
 import { typedAccountAmount } from '../../../../shared/money/accountMoney'
 import type { AccountMoney } from '../../../../shared/money/accountMoney'
 
-/** What the entry dialog's fields give a transfer: both accounts, the rows already on each side, and the amounts as typed. */
+/** What the fields of the entry's edit page give a transfer: both accounts, the rows already on each side, and the amounts as typed. */
 export interface TransferTyping {
   readonly kind: Ref<'out' | 'in' | 'transfer'>
   readonly from: Ref<Account | null>
@@ -31,7 +31,7 @@ export function positiveAmount(text: string): AccountMoney | null {
 }
 
 /**
- * The transfer the entry dialog's fields type, read through the domain's rule: whether the accounts' currencies differ, the
+ * The transfer the fields of the entry's edit page type, read through the domain's rule: whether the accounts' currencies differ, the
  * account a fee row would go on when less arrives in one currency, the draft Save writes, and why the arrived amount cannot be kept.
  */
 export function useTransferTyping(typing: TransferTyping) {

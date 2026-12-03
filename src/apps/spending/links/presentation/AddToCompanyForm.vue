@@ -28,11 +28,10 @@ import { useTried } from '../../../../shared/ui/useTried'
 
 /**
  * Adds a cost you paid for your company to Company as an owner advance from a saved entry of money out, then files the entry
- * under For the company, linked to it, with one Undo for both. The form's own id lets the dialog's footer submit it, and
- * `saving` is true while either write runs.
+ * under For the company, linked to it, with one Undo for both. The entry's edit page holds the fields in its own form and calls
+ * `save`, and `saving` is true while either write runs.
  */
 const props = defineProps<{
-  id: string
   entry: Transaction
   /** True when the entry has parts, which the link replaces with one under For the company. */
   split: boolean
@@ -86,10 +85,12 @@ async function save(): Promise<void> {
     saving.value = false
   }
 }
+
+defineExpose({ save })
 </script>
 
 <template>
-  <FormGrid :id="id" as="form" data-testid="spending-add-to-company" @submit.prevent="save">
+  <FormGrid data-testid="spending-add-to-company">
     <p v-if="split" class="type-caption" data-testid="spending-add-to-company-replaces">{{ words.replacesParts }}</p>
     <UFormField :label="spendingWords.form.date" :error="(tried && errors.date) || false">
       <DayField v-model="date" class="w-full" data-testid="spending-add-to-company-date" />

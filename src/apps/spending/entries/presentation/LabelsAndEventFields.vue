@@ -12,7 +12,7 @@ import NoteLine from '../../../../shared/ui/NoteLine.vue'
 
 /**
  * The labels and event of an entry or one of its parts, side by side from 640 px. The event shows only once the file has events.
- * Compact, they stack small without their headings, as under a line of the entry dialog, where their names say whose they are.
+ * Compact, they stack small without their headings, as under a line of the entry's edit page, where their names say whose they are.
  */
 const labels = defineModel<readonly RecordId[]>('labels', { required: true })
 const event = defineModel<EventChoice>('event', { required: true })

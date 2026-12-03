@@ -1,0 +1,149 @@
+import { computed, ref, watch } from 'vue'
+
+import type { LabelsAndEvents } from './useLabelsAndEvents'
+import { usePartFiling } from './usePartFiling'
+import { words } from './words'
+import { writeEntry, writeEntrySplit } from '../application/entryWrites'
+import { entrySplit, halfAndHalf, newPartChoices } from '../domain/entrySplit'
+import type { ItemDraft, PartChoices } from '../domain/entrySplit'
+import { useSpendingBooks } from '../../workbook/application/spendingStore'
+import { BY_DAYS } from '../../workbook/domain/event'
+import { isSplit } from '../../workbook/domain/rowItems'
+import type { Transaction } from '../../workbook/domain/transaction'
+import type { TransactionItem } from '../../workbook/domain/transactionItem'
+import { mainCategoryOf } from '../../../../shared/categorising/domain/mainCategory'
+import { absAccountMoney, negateAccountMoney, typedAccountAmount, ZERO_ACCOUNT_MONEY } from '../../../../shared/money/accountMoney'
+import type { AccountMoney } from '../../../../shared/money/accountMoney'
+import { amountForTyping } from '../../../../shared/money/typedAmount'
+import type { UnitOfWork } from '../../../../shared/storage/application/repository'
+import type { RecordId } from '../../../../shared/storage/domain/recordId'
+import { givenParts, splitField, sumOfFields } from '../../../../shared/ui/splitFields'
+import type { SplitField } from '../../../../shared/ui/splitFields'
+
+/** What the first part of an entry not split yet starts with: the entry's item, if it has one, and what its fields hold now. */
+export interface WholeStart extends PartChoices {
+  readonly item: RecordId | null
+  /** The picked category or shared cost, blank for none. */
+  readonly category: string
+  readonly note: string
+  readonly payee: string
+}
+
+/** The entry being split, as its edit page holds it. */
+export interface EntryBeingSplit {
+  /** The entry's items as the file holds them, none for a new entry. */
+  readonly held: () => readonly TransactionItem[]
+  /** Whether the entry's amount follows what its parts add up to, as on a split of an entry typed by hand. */
+  readonly follows: () => boolean
+  /** The entry's row as typed, which the parts are placed in, or null while a field it needs does not read. */
+  readonly row: () => Transaction | null
+  /** The entry's amount as typed, above zero, or null while it does not read. */
+  readonly amount: () => AccountMoney | null
+}
+
+/**
+ * The parts typed on an entry's edit page while it is split, each with an amount, a category, who it counts under, an optional
+ * note, labels and an event, and one part that takes the rest unless the entry's amount follows its parts. Save writes the
+ * entry in these parts in its one write.
+ */
+export function useEntrySplit({ held, follows, row, amount }: EntryBeingSplit, kit: LabelsAndEvents) {
+  const store = useSpendingBooks()
+  /** True while the page splits the entry into these parts. */
+  const splitting = ref(false)
+  /** Each part holds the id of the entry's part it opened, which it keeps. */
+  const parts = ref<SplitField<RecordId>[]>([])
+  /** Who each part counts under by the field's id, blank for the entry's payee, and the parts whose picker is open. */
+  const payees = ref<Record<number, string>>({})
+  const payeesOpen = ref<Record<number, boolean>>({})
+  /** Whether the entry is split already, so the parts change the split rather than make one. */
+  const changing = computed(() => isSplit(held()))
+  const partFiling = usePartFiling(() => held().map((part) => part.sharedCost))
+  /** The entry's amount as the parts' whole, or null where it follows what they add up to. */
+  const whole = computed(() => (follows() ? null : (amount() ?? ZERO_ACCOUNT_MONEY)))
+  /** What the typed parts add up to, which the entry's amount follows where it follows its parts. */
+  const sum = computed(() => sumOfFields(parts.value, typedAccountAmount))
+
+  /** A part added in the editor, or the rest of an entry not split yet, starts with what `newPartChoices` gives it. */
+  watch(parts, (fields) => kit.addParts(fields.map((field) => ({ part: field.id, ...newPartChoices(held()) }))))
+
+  /** Starts the parts at the entry's own, or at its whole item and a rest for an entry not split yet. */
+  function begin(start: WholeStart): void {
+    const items = held()
+    if (changing.value) {
+      parts.value = items.map((part, place) => {
+        const rest = !follows() && place === items.length - 1
+        return splitField(rest ? '' : amountForTyping(absAccountMoney(part.amount)), part.sharedCost ?? part.category ?? '', part.note, rest, part.id)
+      })
+      payees.value = Object.fromEntries(parts.value.map((field) => [field.id, items.find((part) => part.id === field.held)?.payee ?? '']))
+      kit.addParts(parts.value.flatMap((field) => items.filter((part) => part.id === field.held).map((part) => ({ part: field.id, labels: part.labels, event: part.event }))))
+    } else {
+      const first = splitField<RecordId>('', start.category, start.note, false, start.item)
+      parts.value = [first, splitField<RecordId>('', '', '', true)]
+      payees.value = { [first.id]: start.payee }
+      kit.addParts([{ part: first.id, labels: start.labels, event: start.event }])
+    }
+    payeesOpen.value = {}
+    splitting.value = true
+  }
+
+  /** Two parts in place of any there were, the first taking the odd cent, both under the entry's category, and part 2's payee open to pick. */
+  function halve(of: AccountMoney): void {
+    const items = held()
+    const [first] = parts.value
+    const category = changing.value ? (mainCategoryOf(items) ?? '') : (first?.category ?? '')
+    const [half, other] = halfAndHalf(of)
+    const halves = [
+      splitField<RecordId>(amountForTyping(half), category, changing.value ? '' : (first?.note ?? ''), false, changing.value ? (items[0]?.id ?? null) : (first?.held ?? null)),
+      splitField<RecordId>(follows() ? amountForTyping(other) : '', category, '', !follows()),
+    ]
+    parts.value = halves
+    payees.value = {}
+    payeesOpen.value = { [halves[1]!.id]: true }
+  }
+
+  function categoryError(part: SplitField<RecordId>): string | null {
+    return partFiling.fieldsOf(part.category) === null ? words.split.refusals['unknown-category'] : null
+  }
+
+  /** The entry as typed in these parts, with the filing that adds a shared cost's category, why it cannot be split, or null while a part or the entry does not read. */
+  const outcome = computed(() => {
+    const book = store.state.workbook
+    const typed = row()
+    const given = givenParts(parts.value, typedAccountAmount)
+    if (!splitting.value || book === null || typed === null || given === null || parts.value.some((part) => categoryError(part) !== null)) return null
+    const signed = (money: AccountMoney): AccountMoney => (typed.amount < 0 ? negateAccountMoney(money) : money)
+    const drafts = parts.value.map((part, place): ItemDraft => {
+      const typedPart = given[place]!
+      return {
+        id: part.held,
+        amount: typedPart === 'rest' ? 'rest' : signed(typedPart),
+        ...partFiling.fieldsOf(part.category)!,
+        note: part.note,
+        payee: payees.value[part.id] ?? '',
+        choices: { labels: kit.partLabels.value[part.id] ?? [], event: kit.partEvents.value[part.id] ?? BY_DAYS },
+      }
+    })
+    const filing = partFiling.filing.value
+    const split = entrySplit({ ...book, categories: filing.categories }, typed, drafts)
+    return 'refused' in split ? split : { ...split, filing }
+  })
+  const refusal = computed(() => (outcome.value !== null && 'refused' in outcome.value ? words.split.refusals[outcome.value.refused] : null))
+
+  /** The entry in these parts in one write: added with them, or changed in place with its parts made or changed. Null while they cannot be written. */
+  function writeOf(adding: boolean): ((unit: UnitOfWork) => void) | null {
+    const split = outcome.value
+    const records = store.state.records
+    if (split === null || 'refused' in split || records === null) return null
+    const carried = new Set(split.parts.flatMap((part) => part.labels))
+    return (unit) => {
+      kit.addCarried(unit, carried)
+      split.filing.addFor(unit, split.parts)
+      if (adding) writeEntry(unit, records, null, { row: split.row, items: split.parts }, null)
+      else writeEntrySplit(unit, records, split)
+    }
+  }
+
+  return { splitting, parts, payees, payeesOpen, partFiling, whole, sum, begin, halve, categoryError, outcome, refusal, writeOf }
+}
+
+export type EntrySplitTyping = ReturnType<typeof useEntrySplit>

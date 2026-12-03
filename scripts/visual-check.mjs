@@ -68,7 +68,7 @@
  * Kuna settings shows the assistant's card with no key, with a made-up Anthropic key kept and Anonymise on, with Anonymise off
  * for Anthropic, with a key refused and after a switch of company, which turns Anonymise back on, in Croatian too, and Company
  * and Spending show their Assistant tabs, Spending's naming only the chat when no key is kept. Loans, Investments and Assets
- * show theirs with a key kept, and Kuna settings lists their lines. Spending's entry dialog and an opened row of Company's To review tab treat a payee
+ * show theirs with a key kept, and Kuna settings lists their lines. Spending's entry edit page and an opened row of Company's To review tab treat a payee
  * as a person, in Croatian too. With a key kept, the build-up amounts on Owner, Salaries, Year's Pay tab
  * and a closed year's open items have Ask the chat beside them, which opens the chat with the figure's build-up as its tag, in Croatian too.
  *
@@ -96,7 +96,7 @@
  * row a receipt split (`?spending=receipts`), each in
  * Croatian too, with its figures worked out from the same fake sets. Net worth renders with the sample Spending
  * file beside the other samples, alone, and while the ECB rates load (`?rates=opening`). At every width it opens the
- * entry dialog for money out and for a move between two currencies. Its flows add, change and delete money out and undo
+ * page that adds an entry for money out and for a move between two currencies. Its flows add, change and delete money out and undo
  * the delete, move money between two accounts and read both balances, rename, move and delete a category into another
  * and undo it, set and end a limit and undo that, read a Revolut export as a dry run, import it and undo it, add the accounts an export in two currencies needs and undo that, refuse an export
  * with a column missing, send a pair back to review and undo it, make a rule from To review and delete it, find the Spending file another device made on Drive and keep a new

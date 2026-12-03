@@ -84,7 +84,7 @@ describe('the dry run of a statement', () => {
     expect(filedDryRun(fileBook([held]), statementOf(statementRow(OTP, '2026-10-20', -5, 'Coffee', { importKey: 'held' })), DAY).newRows).toBe(1)
   })
 
-  it('leaves a row before its account opened out with a note, as the entry dialog refuses one', () => {
+  it("leaves a row before its account opened out with a note, as the entry's edit page refuses one", () => {
     const run = filedDryRun(fileBook([]), statementOf(statementRow(OTP, '2026-08-31', -5, 'Coffee')), DAY)
 
     expect(run).toMatchObject({ newRows: 0, added: [], leftOut: [{ kind: 'before-opening', account: OTP.id, count: 1, openedOn: OTP.openedOn }] })

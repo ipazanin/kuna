@@ -15,14 +15,15 @@ import { delay, pressSelector } from './pressing.mjs'
 import { en as sharedCostEnglish, hr as sharedCostCroatian } from '../../src/apps/spending/sharedCosts/presentation/words.ts'
 import {
   SCREEN_WORDS,
-  SPENDING_ENTRY_DIALOG,
+  SPENDING_ENTRY_EDIT_PAGE,
   TOAST,
   choose,
   chooseStartingWith,
   dialogGone,
   dismissToasts,
   elementSays,
-  entryDialogDone,
+  cancelEntryEdit,
+  entryEditDone,
   fill,
   focusIsIn,
   goTo,
@@ -53,7 +54,7 @@ export async function rowLabels(page, title, cents) {
 }
 
 /**
- * On the receipts Spending file's Entries: the receipt's groceries line labelled Garden in the entry dialog while its other line
+ * On the receipts Spending file's Entries: the receipt's groceries line labelled Garden on the entry's edit page while its other line
  * keeps New flat, and a new entry given a label typed into its labels field, each saved and undone.
  */
 export function spendingEntryLabelsFlowIn(language) {
@@ -66,19 +67,19 @@ export function spendingEntryLabelsFlowIn(language) {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     await openSpendingRow(page, press, 'Corner market', -6120)
     const parts = await page.$$('[data-testid="spending-entry-part-labels"]')
-    if (parts.length !== 2) throw new Error(`the receipt's entry dialog shows ${parts.length} labels fields, not one per line`)
-    if ((await page.$$(`${SPENDING_ENTRY_DIALOG} [data-testid="spending-entry-labels"]`)).length > 0) throw new Error('a split entry shows a labels field for the whole entry beside its parts')
+    if (parts.length !== 2) throw new Error(`the edit page of the receipt's entry shows ${parts.length} labels fields, not one per line`)
+    if ((await page.$$(`${SPENDING_ENTRY_EDIT_PAGE} [data-testid="spending-entry-labels"]`)).length > 0) throw new Error('a split entry shows a labels field for the whole entry beside its parts')
     const held = await parts[1].evaluate((element) => element.textContent ?? '')
     if (!held.includes(flat)) throw new Error(`the receipt's second line shows "${held.trim()}", not its label ${flat}`)
-    await inspect?.("the entry dialog of a receipt's row, a labels field on each line")
+    await inspect?.("the edit page of a receipt's row, a labels field on each line")
     await shoot('spending-entry-part-labels')
     await pickLabel(page, press, parts[0], garden, false)
     await delay(300)
-    await inspect?.('a receipt line labelled in the entry dialog')
+    await inspect?.("a receipt line labelled on the entry's edit page")
     await shoot('spending-entry-part-labelled')
     await pressSelector(page, press, '[data-testid="spending-entry-save"]')
     await toast(page, dialog.saved)
-    await entryDialogDone(page)
+    await entryEditDone(page)
     const labelled = await rowLabels(page, 'Corner market', -6120)
     if (!labelled.includes(garden) || !labelled.includes(flat)) throw new Error(`the receipt's row names "${labelled}", not ${garden} and ${flat}`)
     await undoIn(page, press, words)
@@ -86,7 +87,7 @@ export function spendingEntryLabelsFlowIn(language) {
     await dismissToasts(page)
 
     await typeMoneyOut(page, press, words)
-    const whole = await page.$$(`${SPENDING_ENTRY_DIALOG} [data-testid="spending-entry-labels"]`)
+    const whole = await page.$$(`${SPENDING_ENTRY_EDIT_PAGE} [data-testid="spending-entry-labels"]`)
     if (whole.length !== 1) throw new Error(`a new entry shows ${whole.length} labels fields, not one`)
     await pickLabel(page, press, whole[0], typed, true)
     await delay(300)
@@ -151,7 +152,7 @@ export async function openSpendingRow(page, press, title, cents) {
 /** Opens a new entry on Transactions and picks its kind by the label of its button. */
 export async function newSpendingEntry(page, press, words, kind) {
   await pressSelector(page, press, '[data-testid="spending-add-entry"]')
-  await page.waitForSelector(SPENDING_ENTRY_DIALOG, { visible: true, timeout: 10_000 })
+  await page.waitForSelector(SPENDING_ENTRY_EDIT_PAGE, { visible: true, timeout: 10_000 })
   await delay(300)
   await pressButton(page, press, '[data-testid="spending-entry-kind"] button', words.spendingEntries.dialog.kinds[kind])
 }
@@ -176,10 +177,10 @@ async function typeTransfer(page, press, words) {
 export async function saveSpendingEntry(page, press, title) {
   await pressSelector(page, press, '[data-testid="spending-entry-save"]')
   await toast(page, title)
-  await entryDialogDone(page)
+  await entryEditDone(page)
 }
 
-/** What the sample Spending file's entry dialog lists for `ex`: the text as typed, then the known payees most recently paid first. */
+/** What the sample Spending file's entry edit page lists for `ex`: the text as typed, then the known payees most recently paid first. */
 const SPENDING_PAYEES_EX = ['ex', 'Example Studio d.o.o.', 'Example Broker', 'Example Bank']
 
 /** The payee options the open list shows, once it shows `count` of them. */
@@ -199,7 +200,7 @@ async function payeeOptions(page, count) {
     })
 }
 
-/** Types into the entry dialog's payee field from blank, key by key as a person does, which opens the list of known payees. */
+/** Types into the payee field of the entry's edit page from blank, key by key as a person does, which opens the list of known payees. */
 export async function typePayee(page, press, text) {
   const field = await pressSelector(page, press, '[data-testid="spending-entry-payee"]')
   await field.evaluate((element) => element.select())
@@ -220,11 +221,12 @@ export async function payeeListGone(page) {
     })
 }
 
-const SPENDING_SPLIT_DIALOG = '[data-testid="spending-split-dialog"]'
+/** The parts an entry is split into on its edit page. */
+const SPENDING_SPLIT_PARTS = '[data-testid="spending-entry-split-parts"]'
 
-/** The part at `place` of the split dialog, from 0. */
+/** The part at `place` of the split on the entry's edit page, from 0. */
 async function splitPart(page, place) {
-  const parts = await page.$$(`${SPENDING_SPLIT_DIALOG} [data-testid="split-part"]`)
+  const parts = await page.$$(`${SPENDING_SPLIT_PARTS} [data-testid="split-part"]`)
   const part = parts[place]
   if (part === undefined) throw new Error(`the split has no part ${place + 1}`)
   return part
@@ -249,9 +251,9 @@ async function choosePartCategory(page, press, place, name) {
 
 /**
  * On the sample Spending file's Transactions: the Corner market row of this month split by hand into three parts, one of
- * them For the company, one the rest and one given a label typed in the Split dialog, lands as three parts on the row with
- * that label. Its dialog then shows the parts, and Remove the split takes them off until Undo brings them back. A part's
- * amount typed in the entry dialog moves the entry's amount with it, and Change the split then types every part, the whole following them.
+ * them For the company, one the rest and one given a label typed on the entry's edit page, lands as three parts on the row with
+ * that label in one Save. Its edit page then shows the parts, and Remove the split takes them off until Undo brings them back. A
+ * part's amount typed there moves the entry's amount with it, and Change the split then types every part, the whole following them.
  */
 export function spendingSplitFlowIn(language) {
   const words = SCREEN_WORDS[language]
@@ -261,20 +263,20 @@ export function spendingSplitFlowIn(language) {
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     await openSpendingRow(page, press, 'Corner market', -4530)
-    await page.waitForSelector(SPENDING_ENTRY_DIALOG, { visible: true, timeout: 10_000 })
+    await page.waitForSelector(SPENDING_ENTRY_EDIT_PAGE, { visible: true, timeout: 10_000 })
     await pressSelector(page, press, '[data-testid="spending-entry-split"]')
-    await page.waitForSelector(SPENDING_SPLIT_DIALOG, { visible: true, timeout: 10_000 })
-    if ((await page.$(`${SPENDING_SPLIT_DIALOG} [data-testid="split-two-parts"]`)) === null) throw new Error('a split of two parts says nowhere on screen why a part cannot be removed')
+    await page.waitForSelector(SPENDING_SPLIT_PARTS, { visible: true, timeout: 10_000 })
+    if ((await page.$(`${SPENDING_SPLIT_PARTS} [data-testid="split-two-parts"]`)) === null) throw new Error('a split of two parts says nowhere on screen why a part cannot be removed')
     await typePartAmount(page, press, 0, '20')
     await choosePartCategory(page, press, 1, starter['Eating out'])
     const labels = await (await splitPart(page, 1)).$('[data-testid="split-part-labels"]')
     if (labels === null) throw new Error('part 2 of the split has no labels field')
     await pickLabel(page, press, labels, treat, true)
-    await page.waitForSelector(SPENDING_SPLIT_DIALOG, { visible: true, timeout: 2_000 }).catch(() => {
-      throw new Error('Escape on the labels list closed the Split dialog')
+    await page.waitForSelector(SPENDING_SPLIT_PARTS, { visible: true, timeout: 2_000 }).catch(() => {
+      throw new Error('Escape on the labels list took the split off the page')
     })
     await pressSelector(page, press, '[data-testid="split-add-part"]')
-    if ((await page.$(`${SPENDING_SPLIT_DIALOG} [data-testid="split-two-parts"]`)) !== null) throw new Error('a split of three parts still says a split keeps at least two parts')
+    if ((await page.$(`${SPENDING_SPLIT_PARTS} [data-testid="split-two-parts"]`)) !== null) throw new Error('a split of three parts still says a split keeps at least two parts')
     await typePartAmount(page, press, 2, '15.3')
     await choosePartCategory(page, press, 2, starter['For the company'])
     await page
@@ -286,10 +288,9 @@ export function spendingSplitFlowIn(language) {
     await inspect?.('the split of an entry into three parts')
     await shoot('spending-split')
 
-    await pressSelector(page, press, '[data-testid="spending-split-save"]')
-    await toast(page, split.saved)
-    await dialogGone(page, SPENDING_SPLIT_DIALOG)
-    await entryDialogDone(page)
+    await pressSelector(page, press, '[data-testid="spending-entry-save"]')
+    await toast(page, words.spendingEntries.dialog.saved)
+    await entryEditDone(page)
     await dismissToasts(page)
     await rowLinesAre(page, 'Corner market', -4530, 3)
     if (!(await rowLabels(page, 'Corner market', -4530)).includes(treat)) throw new Error(`the split row does not name ${treat}, the label typed on its part`)
@@ -301,11 +302,11 @@ export function spendingSplitFlowIn(language) {
     if (await page.$('[data-testid="spending-entry-remove-receipt"]')) throw new Error('a row split by hand offers to remove a receipt')
     if (!(await page.$eval('[data-testid="spending-entry-amount"] input, input[data-testid="spending-entry-amount"]', (input) => input.disabled))) throw new Error('a split row lets its amount change')
     await delay(300)
-    await inspect?.('the entry dialog of a row split by hand')
+    await inspect?.("the entry's edit page of a row split by hand")
     await shoot('spending-split-entry')
     await pressSelector(page, press, '[data-testid="spending-entry-remove-split"]')
     await toast(page, split.removed)
-    await entryDialogDone(page)
+    await entryEditDone(page)
     await rowLinesAre(page, 'Corner market', -4530, 0)
     await undoIn(page, press, words)
     await rowLinesAre(page, 'Corner market', -4530, 3)
@@ -324,14 +325,14 @@ export function spendingSplitFlowIn(language) {
     await shoot('spending-split-part-amount')
     await pressSelector(page, press, '[data-testid="spending-entry-save"]')
     await toast(page, words.spendingEntries.dialog.saved)
-    await entryDialogDone(page)
+    await entryEditDone(page)
     await rowLinesAre(page, 'Corner market', -4630, 3)
     await dismissToasts(page)
 
     await openSpendingRow(page, press, 'Corner market', -4630)
     await pressSelector(page, press, '[data-testid="spending-entry-change-split"]')
-    await waitForTextIn(page, `${SPENDING_SPLIT_DIALOG} [data-testid="split-whole"]`, total)
-    if ((await page.$(`${SPENDING_SPLIT_DIALOG} [data-testid="split-rest"]`)) !== null) throw new Error('changing the split of an entry typed by hand still gives one part the rest')
+    await waitForTextIn(page, `${SPENDING_SPLIT_PARTS} [data-testid="split-whole"]`, total)
+    if ((await page.$(`${SPENDING_SPLIT_PARTS} [data-testid="split-rest"]`)) !== null) throw new Error('changing the split of an entry typed by hand still gives one part the rest')
     await delay(300)
     await inspect?.('the split of an entry typed by hand, its whole following its parts')
     await shoot('spending-split-follows')
@@ -341,7 +342,7 @@ export function spendingSplitFlowIn(language) {
 /**
  * On the people Spending file's Entries: Half and half splits this month's Corner market row in two under its category, the
  * first part taking the odd cent and part 2's Counts under open, which Ana Horvat is picked for. The row then reads
- * "Corner market · Ana Horvat" with a part line under her, its entry dialog shows each part's Counts under, and Remove the split takes the parts off.
+ * "Corner market · Ana Horvat" with a part line under her, its edit page shows each part's Counts under, and Remove the split takes the parts off.
  */
 export function spendingHalfAndHalfFlowIn(language) {
   const words = SCREEN_WORDS[language]
@@ -350,13 +351,13 @@ export function spendingHalfAndHalfFlowIn(language) {
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     await openSpendingRow(page, press, 'Corner market', -4530)
-    const folded = await page.$$(`${SPENDING_ENTRY_DIALOG} [data-testid="counts-under"][data-folded="true"]`)
-    if (folded.length !== 1) throw new Error('the entry dialog shows no folded Counts under beside the category of an entry not split')
+    const folded = await page.$$(`${SPENDING_ENTRY_EDIT_PAGE} [data-testid="counts-under"][data-folded="true"]`)
+    if (folded.length !== 1) throw new Error("the entry's edit page shows no folded Counts under beside the category of an entry not split")
     await pressSelector(page, press, '[data-testid="spending-entry-split"]')
-    await page.waitForSelector(SPENDING_SPLIT_DIALOG, { visible: true, timeout: 10_000 })
+    await page.waitForSelector(SPENDING_SPLIT_PARTS, { visible: true, timeout: 10_000 })
     await pressSelector(page, press, '[data-testid="split-half-and-half"]')
     await delay(300)
-    const parts = await page.$$(`${SPENDING_SPLIT_DIALOG} [data-testid="split-part"]`)
+    const parts = await page.$$(`${SPENDING_SPLIT_PARTS} [data-testid="split-part"]`)
     if (parts.length !== 2) throw new Error(`Half and half left ${parts.length} parts, not two`)
     const first = await parts[0].$eval('[data-testid="split-part-amount"] input, input[data-testid="split-part-amount"]', (input) => input.value)
     if (!first.includes('22') || !first.includes('65')) throw new Error(`Half and half gave part 1 "${first}", not 22.65 with the odd cent`)
@@ -369,24 +370,23 @@ export function spendingHalfAndHalfFlowIn(language) {
     await delay(300)
     await inspect?.('part 2 of Half and half counting under Ana Horvat')
     await shoot('spending-half-and-half-picked')
-    await pressSelector(page, press, '[data-testid="spending-split-save"]')
-    await toast(page, split.saved)
-    await dialogGone(page, SPENDING_SPLIT_DIALOG)
-    await entryDialogDone(page)
+    await pressSelector(page, press, '[data-testid="spending-entry-save"]')
+    await toast(page, words.spendingEntries.dialog.saved)
+    await entryEditDone(page)
     await dismissToasts(page)
     await rowLinesAre(page, `Corner market · ${ana}`, -4530, 2)
     await inspect?.('Entries with a part counting under Ana Horvat')
     await shoot('spending-half-and-half-done')
 
     await openSpendingRow(page, press, `Corner market · ${ana}`, -4530)
-    const lineFields = await page.$$(`${SPENDING_ENTRY_DIALOG} [data-testid="spending-entry-part-fields"] [data-testid="counts-under"]`)
-    if (lineFields.length !== 2) throw new Error(`the split entry's dialog shows ${lineFields.length} Counts under fields, not one per part`)
+    const lineFields = await page.$$(`${SPENDING_ENTRY_EDIT_PAGE} [data-testid="spending-entry-part-fields"] [data-testid="counts-under"]`)
+    if (lineFields.length !== 2) throw new Error(`the split entry's edit page shows ${lineFields.length} Counts under fields, not one per part`)
     await delay(300)
-    await inspect?.("the entry dialog of the split entry, each part's Counts under")
+    await inspect?.("the edit page of the split entry, each part's Counts under")
     await shoot('spending-half-and-half-entry')
     await pressSelector(page, press, '[data-testid="spending-entry-remove-split"]')
     await toast(page, split.removed)
-    await entryDialogDone(page)
+    await entryEditDone(page)
     await rowLinesAre(page, 'Corner market', -4530, 0)
     await dismissToasts(page)
   }
@@ -435,7 +435,7 @@ export function spendingSharedCostFlowIn(language) {
 
     await pressSelector(page, press, SPENDING_ROW)
     await editOpenedEntry(page, press)
-    const entryCategory = await page.$(`${SPENDING_ENTRY_DIALOG} [data-testid="spending-entry-category"]`)
+    const entryCategory = await page.$(`${SPENDING_ENTRY_EDIT_PAGE} [data-testid="spending-entry-category"]`)
     await entryCategory.evaluate((element) => element.scrollIntoView({ block: 'center' }))
     await press(entryCategory)
     const group = await page
@@ -451,8 +451,7 @@ export function spendingSharedCostFlowIn(language) {
     await shootAt(page, shoot, group, 'spending-shared-cost-picker', { inspected: () => inspect?.("an entry's category picker with its Shared costs group") })
     await page.keyboard.press('Escape')
     await page.waitForFunction(() => !document.querySelector('[role="listbox"]'), { timeout: 5_000 })
-    await page.keyboard.press('Escape')
-    await entryDialogDone(page)
+    await cancelEntryEdit(page, press)
 
     await pressSelector(page, press, '[data-testid="spending-select"]')
     const out = []
@@ -666,10 +665,10 @@ export function spendingAccountStartDayFlowIn(language) {
 }
 
 /**
- * The entry dialog opened on the sample Spending file's Transactions, as money out or as a move between two accounts in two currencies, and closed again.
+ * The entry's edit page opened on the sample Spending file's Transactions, as money out or as a move between two accounts in two currencies, and closed again.
  * Money out also lists the known payees after two typed letters. Escape closes the list and keeps the letters, so does Enter as the list opens, and Down then Enter picks the newest payee.
  */
-export function spendingEntryDialogFlowIn(language, kind) {
+export function spendingEntryEditFlowIn(language, kind) {
   const words = SCREEN_WORDS[language]
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
@@ -677,7 +676,7 @@ export function spendingEntryDialogFlowIn(language, kind) {
     else await typeMoneyOut(page, press, words)
     // The dialog grows into place, so it is measured once it settles.
     await delay(300)
-    await inspect?.(kind === 'transfer' ? 'the entry dialog between two currencies' : 'the entry dialog')
+    await inspect?.(kind === 'transfer' ? "the entry's edit page between two currencies" : "the entry's edit page")
     await shoot(kind === 'transfer' ? 'spending-transfer' : 'spending-entry')
     if (kind === 'out') {
       const offered = await page.$$eval('[role="listbox"] [role="option"]', (options) => options.map((option) => option.textContent?.trim() ?? ''))
@@ -690,8 +689,8 @@ export function spendingEntryDialogFlowIn(language, kind) {
       await shoot('spending-entry-payees')
       await page.keyboard.press('Escape')
       await payeeListGone(page)
-      await page.waitForSelector(SPENDING_ENTRY_DIALOG, { visible: true, timeout: 2_000 }).catch(() => {
-        throw new Error('Escape on the payee list closed the entry dialog')
+      await page.waitForSelector(SPENDING_ENTRY_EDIT_PAGE, { visible: true, timeout: 2_000 }).catch(() => {
+        throw new Error("Escape on the payee list closed the entry's edit page")
       })
       await payeeTyped(field, 'ex', 'Escape on the payee list')
       await typePayee(page, press, 'ex')
@@ -706,8 +705,7 @@ export function spendingEntryDialogFlowIn(language, kind) {
       await payeeListGone(page)
       await payeeTyped(field, SPENDING_PAYEES_EX[1], 'Down and Enter on the payee list')
     }
-    await page.keyboard.press('Escape')
-    await entryDialogDone(page)
+    await cancelEntryEdit(page, press)
   }
 }
 
@@ -725,12 +723,11 @@ export async function spendingPayeePickFlow(page, { press, shoot, inspect }) {
   await payeeListGone(page)
   await payeeTyped(field, 'Café on the square', 'Picking a payee')
   await shoot('spending-payee-picked')
-  await page.keyboard.press('Escape')
-  await entryDialogDone(page)
+  await cancelEntryEdit(page, press)
 }
 
 /**
- * On the sample Spending file's Transactions: money out typed in the entry dialog, its amount on the number pad, lands
+ * On the sample Spending file's Transactions: money out typed on the entry's edit page, its amount on the number pad, lands
  * on today's list. Changed, it shows its new amount, and deleted from its dialog it leaves the list until Undo brings
  * it back.
  */
@@ -814,8 +811,7 @@ export function spendingLinkFlowIn(language, goneMonth) {
       await shootAt(page, shoot, '[data-testid="spending-row-link"]', state === 'there' ? 'spending-row-link' : 'spending-row-link-gone')
       await openSpendingRow(page, press, 'Example Bank', -65000)
       await shootAt(page, shoot, '[data-testid="spending-entry-link"]', state === 'there' ? 'spending-entry-link' : 'spending-entry-link-gone')
-      await page.keyboard.press('Escape')
-      await entryDialogDone(page)
+      await cancelEntryEdit(page, press)
     }
     await shootLinked('there')
     await page.evaluate((month) => (location.hash = `#/spending/transactions?month=${month}`), goneMonth)
@@ -825,7 +821,7 @@ export function spendingLinkFlowIn(language, goneMonth) {
     await openSpendingRow(page, press, 'Example Bank', -65000)
     await press(await page.waitForSelector('[data-testid="spending-entry-link-remove"]', { visible: true }))
     await toast(page, links.removed)
-    await entryDialogDone(page)
+    await entryEditDone(page)
     await dismissToasts(page)
     await openSpendingRow(page, press, 'Example Bank', -65000)
     const picker = await page.waitForSelector('[data-testid="spending-entry-link-target"]', { visible: true })
@@ -840,15 +836,14 @@ export function spendingLinkFlowIn(language, goneMonth) {
     await shootAt(page, shoot, '[data-testid="spending-entry-link-pick"]', 'spending-entry-link-pick')
     await press(await page.waitForSelector('[data-testid="spending-entry-link-add"]:not([disabled])', { visible: true }))
     await toast(page, links.linked)
-    await entryDialogDone(page)
+    await entryEditDone(page)
     await dismissToasts(page)
     await openSpendingRow(page, press, 'Example Bank', -65000)
     await waitForTextIn(page, '[data-testid="spending-entry-lines"]', words.spendingStarter['Loan principal'])
     await page.waitForSelector('[data-testid="spending-entry-link"]', { visible: true, timeout: 10_000 })
     await shootAt(page, shoot, '[data-testid="spending-entry-link"]', 'spending-entry-linked')
     await shootAt(page, shoot, '[data-testid="spending-entry-lines"]', 'spending-entry-linked-split')
-    await page.keyboard.press('Escape')
-    await entryDialogDone(page)
+    await cancelEntryEdit(page, press)
   }
 }
 
@@ -868,8 +863,7 @@ export function spendingCompanyLinkFlowIn(language) {
     await page.evaluate(() => (location.hash = '#/spending/transactions?month=2026-09'))
     await openSpendingRow(page, press, 'Example Studio', 103626)
     await shootAt(page, shoot, '[data-testid="spending-entry-link"]', 'spending-entry-company-link')
-    await page.keyboard.press('Escape')
-    await entryDialogDone(page)
+    await cancelEntryEdit(page, press)
     await page.evaluate(() => (location.hash = '#/spending/transactions?month=2026-03'))
     await openSpendingRow(page, press, 'Example Studio', 38340)
     const picker = await page.waitForSelector('[data-testid="spending-entry-link-target"]', { visible: true })
@@ -884,13 +878,12 @@ export function spendingCompanyLinkFlowIn(language) {
     await shootAt(page, shoot, '[data-testid="spending-entry-link-pick"]', 'spending-entry-company-pick')
     await press(await page.waitForSelector('[data-testid="spending-entry-link-add"]:not([disabled])', { visible: true }))
     await toast(page, links.linked)
-    await entryDialogDone(page)
+    await entryEditDone(page)
     await dismissToasts(page)
     await openSpendingRow(page, press, 'Example Studio', 38340)
     await waitForTextIn(page, '[data-testid="spending-entry-lines"]', words.spendingStarter['Travel allowances'])
     await shootAt(page, shoot, '[data-testid="spending-entry-lines"]', 'spending-entry-company-linked')
-    await page.keyboard.press('Escape')
-    await entryDialogDone(page)
+    await cancelEntryEdit(page, press)
   }
 }
 
@@ -908,7 +901,7 @@ export function spendingAddToCompanyFlowIn(language) {
     await shootAt(page, shoot, '[data-testid="spending-entry-link-pick"]', 'spending-entry-company-cost-offer')
     await press(await page.waitForSelector('[data-testid="spending-entry-add-to-company"]:not([disabled])', { visible: true }))
     const category = await page.waitForSelector('[data-testid="spending-add-to-company-category"]', { visible: true })
-    if (await page.$('[data-testid="spending-entry-save"]')) throw new Error('the entry dialog still offers its own Save while it adds a cost to Company')
+    if (await page.$('[data-testid="spending-entry-save"]')) throw new Error("the entry's edit page still offers its own Save while it adds a cost to Company")
     await category.evaluate((element) => element.scrollIntoView({ block: 'center' }))
     await press(category)
     const option = await page.waitForSelector('[role="option"]', { visible: true, timeout: 5_000 })
@@ -917,7 +910,7 @@ export function spendingAddToCompanyFlowIn(language) {
     await shootAt(page, shoot, '[data-testid="spending-add-to-company"]', 'spending-entry-add-to-company')
     await press(await page.waitForSelector('[data-testid="spending-add-to-company-save"]:not([disabled])', { visible: true }))
     await toast(page, links.company.add.done)
-    await entryDialogDone(page)
+    await entryEditDone(page)
     await undoIn(page, press, words)
     await dismissToasts(page)
 
@@ -925,8 +918,7 @@ export function spendingAddToCompanyFlowIn(language) {
     await openSpendingRow(page, press, 'Office supplies shop', -3420)
     await waitForTextIn(page, '[data-testid="spending-entry-link"]', 'Printer paper')
     await shootAt(page, shoot, '[data-testid="spending-entry-link"]', 'spending-entry-company-cost-link')
-    await page.keyboard.press('Escape')
-    await entryDialogDone(page)
+    await cancelEntryEdit(page, press)
   }
 }
 
@@ -954,8 +946,7 @@ export function spendingBrokerLinkFlowIn(language, rowMonth) {
     await waitForTextIn(page, '[data-testid="spending-entry-link"]', 'Broker Two')
     await waitForTextIn(page, '[data-testid="spending-entry-link"]', language === 'en' ? '2.32' : '2,32')
     await shootAt(page, shoot, '[data-testid="spending-entry-link"]', 'spending-entry-broker-link')
-    await page.keyboard.press('Escape')
-    await entryDialogDone(page)
+    await cancelEntryEdit(page, press)
   }
 }
 
@@ -1010,11 +1001,11 @@ export function spendingAddToLoansFlowIn(language, movementMonth) {
     await page.waitForFunction(() => !document.querySelector('[role="listbox"]'), { timeout: 5_000 })
     await page.waitForSelector('[data-testid="spending-add-to-loans-kind"]', { visible: true })
     await waitForTextIn(page, '[data-testid="spending-add-to-loans-replaces"]', links.replacesParts)
-    if (await page.$('[data-testid="spending-entry-save"]')) throw new Error('the entry dialog still offers its own Save while it adds a movement')
+    if (await page.$('[data-testid="spending-entry-save"]')) throw new Error("the entry's edit page still offers its own Save while it adds a movement")
     await shootAt(page, shoot, '[data-testid="spending-add-to-loans"]', 'spending-entry-add-to-loans')
     await press(await page.waitForSelector('[data-testid="spending-add-to-loans-save"]:not([disabled])', { visible: true }))
     await toast(page, links.add.done)
-    await entryDialogDone(page)
+    await entryEditDone(page)
     await waitForTextIn(page, '[data-testid="spending-row-link"]', 'From Marko')
     await undoIn(page, press, words)
     await dismissToasts(page)
@@ -1024,8 +1015,7 @@ export function spendingAddToLoansFlowIn(language, movementMonth) {
     await openSpendingRow(page, press, 'Marko', -150000)
     await waitForTextIn(page, '[data-testid="spending-entry-link"]', 'From Marko')
     await shootAt(page, shoot, '[data-testid="spending-entry-link"]', 'spending-entry-link-movement')
-    await page.keyboard.press('Escape')
-    await entryDialogDone(page)
+    await cancelEntryEdit(page, press)
   }
 }
 
@@ -1041,7 +1031,7 @@ export function spendingLinkMovementFlowIn(language) {
     await openSpendingRow(page, press, 'Marko', -150000)
     await press(await page.waitForSelector('[data-testid="spending-entry-link-remove"]', { visible: true }))
     await toast(page, links.removed)
-    await entryDialogDone(page)
+    await entryEditDone(page)
     await dismissToasts(page)
     await openSpendingRow(page, press, 'Marko', -150000)
     const picker = await page.waitForSelector('[data-testid="spending-entry-link-target"]', { visible: true })
@@ -1056,8 +1046,7 @@ export function spendingLinkMovementFlowIn(language) {
     await page.waitForFunction(() => !document.querySelector('[role="listbox"]'), { timeout: 5_000 })
     await waitForTextIn(page, '[data-testid="spending-entry-link-note"]', words.spendingStarter['Loans to and from people'])
     await shootAt(page, shoot, '[data-testid="spending-entry-link-pick"]', 'spending-entry-link-pick-movement')
-    await page.keyboard.press('Escape')
-    await entryDialogDone(page)
+    await cancelEntryEdit(page, press)
   }
 }
 
@@ -1116,9 +1105,8 @@ export function spendingDeleteNoteFlowIn(language) {
         throw new Error('a statement row does not say that deleting it brings it back')
       })
     await delay(300)
-    await inspect?.('a statement row in the entry dialog')
-    await page.keyboard.press('Escape')
-    await entryDialogDone(page)
+    await inspect?.("a statement row on the entry's edit page")
+    await cancelEntryEdit(page, press)
   }
 }
 
@@ -1198,7 +1186,7 @@ export async function spendingMoneyOutFlow(page, { press, shoot, inspect }) {
   const words = SCREEN_WORDS.en
   await typeMoneyOut(page, press, words)
   await delay(300)
-  await inspect?.('the entry dialog with its amount typed')
+  await inspect?.("the entry's edit page with its amount typed")
   await shoot('spending-money-out-dialog')
   await saveSpendingEntry(page, press, words.spendingEntries.dialog.added)
   await spendingRowShown(page, SPENDING_PAYEE, -2500, true)
@@ -1273,19 +1261,20 @@ export function spendingTransferFlowIn(language) {
 export const spendingTransferFlow = spendingTransferFlowIn('en')
 
 /**
- * The Spending entry dialog opened on a file a newer Kuna saved: it opens with the reason at the top of its body, keeps Save off with no spinner,
- * and what was typed stays after the reason shows.
+ * The page that adds a Spending entry opened on a file a newer Kuna saved: the notice above it says why, Save stays off with no
+ * spinner, and Cancel leaves for Entries.
  */
 export function newerFileDialogFlowIn(language) {
   return async (page, { press, shoot: shootAs }) => {
     await pressSelector(page, press, '[data-testid="spending-add-entry"]')
-    await page.waitForSelector('[data-testid="dialog-changes-refused"]', { visible: true, timeout: 10_000 })
+    await page.waitForSelector(SPENDING_ENTRY_EDIT_PAGE, { visible: true, timeout: 10_000 })
+    await page.waitForSelector('[data-testid="newer-file-notice"]', { visible: true, timeout: 10_000 })
     const save = await page.$eval('[data-testid="spending-entry-save"]', (button) => ({ disabled: button.disabled, loading: button.querySelector('.animate-spin') !== null }))
     if (!save.disabled || save.loading) throw new Error(`Save is disabled=${save.disabled} and spinning=${save.loading} on a file a newer Kuna saved`)
     await delay(400)
     await shootAs(language === 'en' ? 'dialog-newer-file-entry' : `dialog-newer-file-entry-${language}`)
-    await page.keyboard.press('Escape')
-    await dialogGone(page, '[data-testid="dialog-changes-refused"]')
+    await pressSelector(page, press, '[data-testid="spending-entry-cancel"]')
+    await dialogGone(page, SPENDING_ENTRY_EDIT_PAGE)
   }
 }
 
@@ -1798,8 +1787,7 @@ export function spendingPayeeNewFlowIn(language) {
     await page.keyboard.press('Enter')
     await payeeListGone(page)
     await payeeTyped(field, 'Bakery by the port', 'Enter on a new payee')
-    await page.keyboard.press('Escape')
-    await entryDialogDone(page)
+    await cancelEntryEdit(page, press)
   }
 }
 
@@ -1820,15 +1808,14 @@ export function spendingPayeeMemoryFlowIn(language) {
     const category = await page.$eval('[data-testid="spending-entry-category"]', (trigger) => trigger.textContent?.trim() ?? '')
     if (category !== screen.spendingStarter.Groceries) throw new Error(`Corner market filled the category with ${category || 'nothing'}, not ${screen.spendingStarter.Groceries}`)
     const help = () =>
-      page.$$eval('[data-testid="spending-entry-dialog"] [id$="-help"], [data-testid="spending-entry-dialog"] [data-slot="help"]', (lines) => lines.map((line) => line.textContent?.trim() ?? ''))
+      page.$$eval('[data-testid="spending-entry-edit-page"] [id$="-help"], [data-testid="spending-entry-edit-page"] [data-slot="help"]', (lines) => lines.map((line) => line.textContent?.trim() ?? ''))
     if (!(await help()).includes(words.filledFromPayee)) throw new Error('the category filled from the payee does not say so')
     await delay(250)
     await inspect?.('a category filled from the payee')
     await shoot('spending-entry-payee-memory')
     await choose(page, press, await page.$('[data-testid="spending-entry-category"]'), screen.spendingStarter['Eating out'])
     if ((await help()).includes(words.filledFromPayee)) throw new Error('a category picked by hand still says the payee filled it')
-    await page.keyboard.press('Escape')
-    await entryDialogDone(page)
+    await cancelEntryEdit(page, press)
   }
 }
 
@@ -1857,7 +1844,7 @@ export function spendingAccountBankNameFlowIn(language) {
   }
 }
 
-/** Picks the link picker's option whose text holds the words, on the entry dialog open. */
+/** Picks the link picker's option whose text holds the words, on the entry's edit page open. */
 async function pickLinkTarget(page, press, wanted) {
   const picker = await page.waitForSelector('[data-testid="spending-entry-link-target"]', { visible: true })
   await picker.evaluate((element) => element.scrollIntoView({ block: 'center' }))
@@ -1883,11 +1870,11 @@ export function spendingAssetLinkFlowIn(language) {
     await openSpendingRow(page, press, 'Land registry', -9500)
     await pickLinkTarget(page, press, links.assets.uses.bought('Plot by the sea'))
     await waitForTextIn(page, '[data-testid="spending-entry-link-note"]', words.spendingStarter['Bought assets'])
-    await inspect?.('the entry dialog linking a row as the purchase of an asset')
+    await inspect?.("the entry's edit page linking a row as the purchase of an asset")
     await shootAt(page, shoot, '[data-testid="spending-entry-link-pick"]', 'spending-entry-asset-bought')
     await press(await page.waitForSelector('[data-testid="spending-entry-link-add"]:not([disabled])', { visible: true }))
     await toast(page, links.linked)
-    await entryDialogDone(page)
+    await entryEditDone(page)
     await dismissToasts(page)
     await openSpendingRow(page, press, 'Example Insurance', -6240)
     await pickLinkTarget(page, press, links.assets.uses.cost('Family car'))
@@ -1895,7 +1882,7 @@ export function spendingAssetLinkFlowIn(language) {
     await page.waitForSelector('[data-testid="spending-entry-link-add"]:not([disabled])', { visible: true, timeout: 5_000 }).catch(() => {
       throw new Error('filling Category from the asset turned Link off')
     })
-    await inspect?.('the entry dialog linking a waiting row as a cost of an asset, with its Category filled')
+    await inspect?.("the entry's edit page linking a waiting row as a cost of an asset, with its Category filled")
     await shootAt(page, shoot, '[data-testid="spending-entry-link-pick"]', 'spending-entry-asset-cost', { block: 'end' })
     const note = await page.$eval('[data-testid="spending-entry-note"]', (input) => input.value)
     await fill(page, 'spending-entry-note', `${note} changed`)
@@ -1905,12 +1892,12 @@ export function spendingAssetLinkFlowIn(language) {
     await fill(page, 'spending-entry-note', note)
     await press(await page.waitForSelector('[data-testid="spending-entry-link-add"]:not([disabled])', { visible: true }))
     await toast(page, links.linked)
-    await entryDialogDone(page)
+    await entryEditDone(page)
     await dismissToasts(page)
     await openSpendingRow(page, press, 'Example Car Service', -30000)
     await pickLinkTarget(page, press, links.assets.uses.cost('Family car'))
     const parts = await page.waitForSelector('[data-testid="spending-entry-link-parts"]', { visible: true, timeout: 5_000 })
-    await inspect?.('the entry dialog linking some parts of a split row to an asset')
+    await inspect?.("the entry's edit page linking some parts of a split row to an asset")
     await shootAt(page, shoot, '[data-testid="spending-entry-link-pick"]', 'spending-entry-asset-parts')
     await press(parts)
     await page.waitForSelector('[role="listbox"]', { visible: true, timeout: 5_000 })
@@ -1918,8 +1905,7 @@ export function spendingAssetLinkFlowIn(language) {
     await shoot('spending-entry-asset-parts-open')
     await page.keyboard.press('Escape')
     await delay(200)
-    await page.keyboard.press('Escape')
-    await entryDialogDone(page)
+    await cancelEntryEdit(page, press)
   }
 }
 

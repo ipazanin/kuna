@@ -12,7 +12,7 @@ import { SAMPLE_DAY } from './pageClock.mjs'
 import { addDays } from '../../src/shared/calendar/civilDate.ts'
 import {
   SCREEN_WORDS,
-  SPENDING_ENTRY_DIALOG,
+  SPENDING_ENTRY_EDIT_PAGE,
   SYNC_CARD,
   TOAST,
   USE_FILE_ROW,
@@ -25,7 +25,8 @@ import {
   dialogGone,
   dismissToasts,
   elementSays,
-  entryDialogDone,
+  cancelEntryEdit,
+  entryEditDone,
   fill,
   focusIsIn,
   openKunaSettings,
@@ -73,12 +74,11 @@ export function spendingBankRowFlowIn(language) {
     await waitForTextIn(page, '[data-testid="spending-entry-source-note"]', dialog.bookedByBank)
     const kinds = await page.$$eval('[data-testid="spending-entry-kind"] button', (buttons) => buttons.map((button) => button.textContent?.trim() ?? ''))
     if (kinds.includes(dialog.kinds.in)) throw new Error(`the bank's money out offers to become money in: ${kinds.join(', ')}`)
-    await inspect?.("the bank's row in the entry dialog")
+    await inspect?.("the bank's row on the entry's edit page")
     await shoot('spending-entry-bank-row')
-    await page.keyboard.press('Escape')
-    await entryDialogDone(page)
+    await cancelEntryEdit(page, press)
     await pressSelector(page, press, '[data-testid="spending-add-entry"]')
-    await page.waitForSelector(SPENDING_ENTRY_DIALOG, { visible: true, timeout: 10_000 })
+    await page.waitForSelector(SPENDING_ENTRY_EDIT_PAGE, { visible: true, timeout: 10_000 })
     await delay(300)
     await pressSelector(page, press, '[data-testid="spending-entry-account"]')
     const listed = await page
@@ -91,15 +91,14 @@ export function spendingBankRowFlowIn(language) {
       )
       .then((handle) => handle.jsonValue())
     if (listed.some((option) => option.startsWith('OTP current') || option.startsWith('Revolut'))) throw new Error(`a new entry lists accounts the bank fills: ${listed.join(', ')}`)
-    await waitForTextIn(page, SPENDING_ENTRY_DIALOG, dialog.bankAccountsHidden)
+    await waitForTextIn(page, SPENDING_ENTRY_EDIT_PAGE, dialog.bankAccountsHidden)
     await delay(300)
     await inspect?.('the accounts a new entry lists')
     await shoot('spending-entry-accounts')
     await page.keyboard.press('Escape')
     await page.waitForFunction(() => document.querySelector('[role="listbox"]') === null, { timeout: 5_000 })
     await delay(300)
-    await page.keyboard.press('Escape')
-    await entryDialogDone(page)
+    await cancelEntryEdit(page, press)
   }
 }
 
@@ -307,10 +306,10 @@ export function spendingReceiptFlowIn(language, photos) {
     await openSpendingRow(page, press, 'Corner market', -2349)
     await page.waitForSelector('[data-testid="spending-entry-lines"]', { visible: true, timeout: 10_000 })
     if (!(await page.$eval('[data-testid="spending-entry-amount"] input, input[data-testid="spending-entry-amount"]', (input) => input.disabled))) throw new Error('a split row lets its amount change')
-    await inspect?.('a split row in the entry dialog')
+    await inspect?.("a split row on the entry's edit page")
     await pressSelector(page, press, '[data-testid="spending-entry-remove-receipt"]')
     await toast(page, receipt.removed)
-    await entryDialogDone(page)
+    await entryEditDone(page)
     await rowMarksReceipt(page, 'Corner market', -2349, false)
     await undoIn(page, press, words)
     await rowMarksReceipt(page, 'Corner market', -2349, true)
@@ -469,12 +468,10 @@ export function spendingReceiptPlaceFlowIn(language, photos) {
     await delay(300)
     await inspect?.('an entry with a place')
     await shoot('spending-entry-place')
-    await page.keyboard.press('Escape')
-    await entryDialogDone(page)
+    await cancelEntryEdit(page, press)
     await openSpendingRow(page, press, 'Corner market', -6120)
     await waitForTextIn(page, '[data-testid="spending-entry-place"]', '43.508100')
-    await page.keyboard.press('Escape')
-    await entryDialogDone(page)
+    await cancelEntryEdit(page, press)
   }
 }
 
@@ -1233,7 +1230,7 @@ export function spendingReviewFlowIn(language) {
 /**
  * On the receipts set's Entries: a receipt of one line reads as a typed entry, its category and words under the payee with one
  * amount and the receipt's mark in the camera's box, which every row keeps so the amounts stay in one column. The Corner market receipt's first line is then filed under Eating out with
- * words of its own in the entry dialog, its amount staying the receipt's, the row's lines show it, and one Undo puts it back.
+ * words of its own on the entry's edit page, its amount staying the receipt's, the row's lines show it, and one Undo puts it back.
  */
 export function spendingReceiptRefileFlowIn(language) {
   const words = SCREEN_WORDS[language]
@@ -1257,18 +1254,18 @@ export function spendingReceiptRefileFlowIn(language) {
 
     await openSpendingRow(page, press, 'Corner market', -6120)
     const filings = await page.$$('[data-testid="spending-entry-line-filing"]')
-    if (filings.length !== 2) throw new Error(`the receipt's entry dialog files ${filings.length} lines, not its two`)
+    if (filings.length !== 2) throw new Error(`the edit page of the receipt's entry files ${filings.length} lines, not its two`)
     await choose(page, press, await filings[0].$('[data-testid="spending-entry-line-category"]'), starter['Eating out'])
     const noteField = await filings[0].$('[data-testid="spending-entry-line-note"]')
     await noteField.evaluate((element) => element.scrollIntoView({ block: 'center' }))
     await press(noteField)
     await page.keyboard.type(note)
     await delay(300)
-    await inspect?.("a receipt's line filed anew in the entry dialog")
+    await inspect?.("a receipt's line filed anew on the entry's edit page")
     await shoot('spending-entry-receipt-refile')
     await pressSelector(page, press, '[data-testid="spending-entry-save"]')
     await toast(page, words.spendingEntries.dialog.saved)
-    await entryDialogDone(page)
+    await entryEditDone(page)
     await rowLinesAre(page, 'Corner market', -6120, 2)
     await page
       .waitForFunction(
@@ -1434,10 +1431,9 @@ export function spendingPendingRowFlowIn(language) {
     await shoot('spending-entry-pending-row')
     await openSpendingRow(page, press, 'City pharmacy', -1890)
     await waitForTextIn(page, '[data-testid="spending-entry-source-note"]', entries.dialog.pending)
-    await inspect?.('the dialog of a row the bank has not booked yet')
+    await inspect?.('the edit page of a row the bank has not booked yet')
     await shoot('spending-entry-pending')
-    await page.keyboard.press('Escape')
-    await entryDialogDone(page)
+    await cancelEntryEdit(page, press)
   }
 }
 

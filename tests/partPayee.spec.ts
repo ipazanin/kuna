@@ -95,7 +95,7 @@ describe('keeping a part payee through other writes', () => {
   const typedFlowers = (countsUnder?: string, note = '', payee = 'Florist') =>
     newEntry({ account: OTP.id, date: civil('2026-11-02'), amount: accountMoneyFromAmount(-30), payee, category: GIFTS.id, note, labels: [], ...(countsUnder === undefined ? {} : { countsUnder }) })
 
-  it('takes who the entry dialog types an entry not split counts under, and blank brings it back to the entry payee', () => {
+  it("takes who the entry's edit page types an entry not split counts under, and blank brings it back to the entry payee", () => {
     const before = typedFlowers('Ana')
 
     expect(retypedEntry(before, typedFlowers('Ana', 'For her birthday')).items.map((item) => [item.note, item.payee])).toEqual([['For her birthday', 'Ana']])
@@ -103,7 +103,7 @@ describe('keeping a part payee through other writes', () => {
     expect(retypedEntry(before, typedFlowers(undefined)).items.map((item) => item.payee)).toEqual([''])
   })
 
-  it('takes the payee the entry dialog types on a part split by hand, and keeps the others', () => {
+  it("takes the payee the entry's edit page types on a part split by hand, and keeps the others", () => {
     const before = { row: meal, items: [yours, hers] }
     const typed = { row: meal, items: [{ ...yours, payee: 'Marko' }, hers] }
 

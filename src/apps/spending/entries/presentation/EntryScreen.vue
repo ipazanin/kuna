@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 
-import EntryDialog from './EntryDialog.vue'
 import { entryFacts, partNames, partTags } from './entryFacts'
 import { otherLeg } from '../domain/transfer'
 import { words } from './words'
@@ -13,7 +12,7 @@ import { filedAsBought } from '../../links/domain/linkTarget'
 import { LINK_TONE, linkOpenLabel, useLinkLines } from '../../links/presentation/linkLine'
 import { words as linkWords } from '../../links/presentation/words'
 import { entryLine } from './entryLine'
-import { entryNamed, SPENDING_TRANSACTIONS_ROUTE, transactionsLink } from '../../overview/presentation/spendingLinks'
+import { editEntryLink, entryNamed, SPENDING_TRANSACTIONS_ROUTE, transactionsLink } from '../../overview/presentation/spendingLinks'
 import { euroRowOf } from '../../rates/domain/euroRows'
 import { mapLinkOf } from '../../receipts/domain/photoPlace'
 import RowLines from '../../receipts/presentation/RowLines.vue'
@@ -38,28 +37,22 @@ import FactGrid from '../../../../shared/ui/FactGrid.vue'
 import type { Fact } from '../../../../shared/ui/FactGrid.vue'
 import KpiTile from '../../../../shared/ui/KpiTile.vue'
 import NoteLine from '../../../../shared/ui/NoteLine.vue'
-import { detailsStateOf, useHeldRecord } from '../../../../shared/ui/detailsPage'
+import { detailsStateOf } from '../../../../shared/ui/detailsPage'
 
 /**
  * One entry: its amount, in euros too on a foreign account, what it is filed as with the records it names each opening its page,
- * the parts of a split entry, its receipt, the records in other apps it is linked to and where it came from. Edit opens the entry
- * dialog, whose Delete leaves the page with Undo in its toast.
+ * the parts of a split entry, its receipt, the records in other apps it is linked to and where it came from. Edit opens the entry's
+ * edit page.
  */
 const { state } = useSpendingBooks()
 const rates = useRates()
 const route = useRoute()
 
-const editing = ref(false)
-const named = computed(() => {
+const row = computed(() => {
   const book = state.workbook
   const entry = book === null ? null : entryNamed(book.transactions, route.query.entry)
   return book === null || entry === null ? null : euroRowOf(book, entry, everydayRates(rates.value))
 })
-/** The entry shown, held while its dialog is open so a Delete leaves without a not-found state between. */
-const { record: row, leave } = useHeldRecord(
-  () => named.value,
-  () => editing.value,
-)
 const pageState = computed(() => detailsStateOf(state, row.value !== null))
 const back = computed(() => ({ to: row.value === null ? SPENDING_TRANSACTIONS_ROUTE : transactionsLink(monthOf(row.value.transaction.date)), label: words.page.allEntries }))
 const missing = { title: screenWords.entry, line: words.page.missing, description: words.page.missingHelp, icon: 'i-lucide-search-x' }
@@ -126,7 +119,7 @@ const links = computed(() => {
 <template>
   <DetailsPage :back="back" :state="pageState" :title="title" :description="kind" :missing="missing" class="max-w-measure" data-testid="spending-entry-page">
     <template #actions>
-      <UButton :label="words.page.edit" icon="i-lucide-pencil" color="neutral" variant="outline" data-testid="spending-entry-edit" @click="editing = true" />
+      <UButton v-if="row !== null" :to="editEntryLink(row.transaction)" :label="words.page.edit" icon="i-lucide-pencil" color="neutral" variant="outline" data-testid="spending-entry-edit" />
     </template>
     <template v-if="row !== null">
       <DashboardGrid layout="tiles">
@@ -173,9 +166,6 @@ const links = computed(() => {
           </li>
         </ul>
       </AppCard>
-    </template>
-    <template #dialogs>
-      <EntryDialog v-if="state.workbook !== null" v-model:open="editing" :entry="row?.transaction ?? null" @deleted="leave(back.to)" />
     </template>
   </DetailsPage>
 </template>

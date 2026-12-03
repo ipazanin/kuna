@@ -230,7 +230,7 @@ describe('transfers', () => {
     expect(rowOf(desk, out!.id)).toMatchObject({ note: 'Rent money', pair: into!.id, date: out!.date, amount: out!.amount })
   })
 
-  it("takes the category off with none, filing a bank row by nobody and keeping a typed row the person's, as the entry dialog does", async () => {
+  it("takes the category off with none, filing a bank row by nobody and keeping a typed row the person's, as the entry's edit page does", async () => {
     const desk = await spendingDesk(used)
     const bankRow = EXAMPLE_RECORDS['transaction-waiting-match']!
     const typedRow = EXAMPLE_RECORDS['transaction']!
@@ -1284,7 +1284,7 @@ describe('an entry’s link to Loans', () => {
     expect(rowOf(desk, linked)).toMatchObject({ link: null, category })
   })
 
-  it("refuses to take a link off an entry whose parts link to different records, and sends the person to the entry's dialog", async () => {
+  it("refuses to take a link off an entry whose parts link to different records, and sends the person to the entry's edit page", async () => {
     const desk = await spendingDesk(used)
     const entry = EXAMPLE_RECORDS['transaction']!
     await desk.propose([stepOf(SPENDING_OPERATIONS, 'link-entry', { entry: desk.ref('transaction', entry), loan: 'Housing loan', due: '2026-11-15' })])

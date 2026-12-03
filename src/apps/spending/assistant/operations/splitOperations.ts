@@ -47,7 +47,7 @@ export interface PartChoiceInput {
   readonly eventRule: (typeof EVENT_RULES)[number] | null
 }
 
-/** What the entry dialog's Split and its receipt lines do: split an entry by hand, take a split or a receipt off, and file a receipt's lines anew. */
+/** What Split and the receipt lines on the entry's edit page do: split an entry by hand, take a split or a receipt off, and file a receipt's lines anew. */
 export const SPLIT_OPERATIONS: readonly AssistantOperation[] = [
   {
     name: 'split-entry',
@@ -103,7 +103,7 @@ export const SPLIT_OPERATIONS: readonly AssistantOperation[] = [
   {
     name: 'refile-receipt',
     about: [
-      "Files lines of the receipt on an entry anew, as the entry dialog does. Each line names one of the receipt's lines by its ref, and takes a category as a part of split-entry does, never a group with categories under it or Between my accounts.",
+      "Files lines of the receipt on an entry anew, as the entry's edit page does. Each line names one of the receipt's lines by its ref, and takes a category as a part of split-entry does, never a group with categories under it or Between my accounts.",
       "note is the owner's words on the line, or null to keep them, category null keeps its category, and payee is who the line counts under as in split-entry. A line's amount, the entry's amount and its account stay the receipt's, and a line not named stays as it is.",
     ].join(' '),
     input: inputOf({
@@ -207,7 +207,7 @@ function splitEntry(unit: UnitOfWork, book: SpendingBook, records: SpendingRecor
   return { row: split.row, items: split.parts }
 }
 
-/** Files a receipt's lines anew as the entry dialog does, and gives the entry with its refiled lines. */
+/** Files a receipt's lines anew as the entry's edit page does, and gives the entry with its refiled lines. */
 function refileReceipt(unit: UnitOfWork, book: SpendingBook, records: SpendingRecords, field: Readonly<Record<string, never>>, idOf: (value: unknown) => string): ItemizedRow {
   const before = itemizedRow(book, found(book.transactions, idOf(field['entry']), 'row'))
   if (!book.receipts.some((receipt) => receipt.transaction === before.row.id)) throw new StepRefused('That entry has no receipt.')
@@ -224,7 +224,7 @@ function refileReceipt(unit: UnitOfWork, book: SpendingBook, records: SpendingRe
   return { row: before.row, items: lines }
 }
 
-/** Writes a split step through the writes the entry dialog uses, and gives the entry with its new parts when they change. */
+/** Writes a split step through the writes the entry's edit page uses, and gives the entry with its new parts when they change. */
 export function writeSplitStep(
   unit: UnitOfWork,
   book: SpendingBook,

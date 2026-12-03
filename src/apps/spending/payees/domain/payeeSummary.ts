@@ -39,7 +39,7 @@ export interface PayeeSummary {
   readonly average: PayeeSides<Money | null>
   /** The whole months the average reads, oldest first. */
   readonly averagedMonths: readonly MonthKey[]
-  /** The category each side usually goes under, which the entry dialog fills in, or null. */
+  /** The category each side usually goes under, which the entry's edit page fills in, or null. */
   readonly usual: PayeeSides<RecordId | null>
 }
 

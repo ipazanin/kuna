@@ -9,7 +9,7 @@ import AccountMoneyText from '../../accounts/presentation/AccountMoneyText.vue'
 import type { CurrencyCode } from '../../../../shared/money/currencyCode'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 
-/** The parts a receipt or you split an entry into, each with its category's colour, who it counts under when that is not the entry's payee or the shared cost it is in, and its amount, or what the `amount` slot puts in its place, its name drawn by the `name` slot when given, such as with links on an entry's page, and under each what the `line` slot holds, such as its labels in the entry dialog, which then sits nearer its own part than the next. Built of spans, so it fits inside a row's button. */
+/** The parts a receipt or you split an entry into, each with its category's colour, who it counts under when that is not the entry's payee or the shared cost it is in, and its amount, or what the `amount` slot puts in its place, its name drawn by the `name` slot when given, such as with links on an entry's page, and under each what the `line` slot holds, such as its labels on the entry's edit page, which then sits nearer its own part than the next. Built of spans, so it fits inside a row's button. */
 const props = defineProps<{
   lines: readonly TransactionItem[]
   categories: readonly Category[]

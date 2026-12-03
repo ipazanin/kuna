@@ -30,11 +30,10 @@ import { language } from '../../../../shared/text/language'
 import { useTried } from '../../../../shared/ui/useTried'
 
 /**
- * Adds a movement to an informal loan in Loans from a saved entry and links the entry to it, with one Undo for both. The form's
- * own id lets the dialog's footer submit it, and `saving` is true while either write runs.
+ * Adds a movement to an informal loan in Loans from a saved entry and links the entry to it, with one Undo for both. The entry's
+ * edit page holds the fields in its own form and calls `save`, and `saving` is true while either write runs.
  */
 const props = defineProps<{
-  id: string
   entry: Transaction
   /** True when the entry has parts, which the link replaces with one under Loan principal. */
   split: boolean
@@ -101,10 +100,12 @@ async function save(): Promise<void> {
     saving.value = false
   }
 }
+
+defineExpose({ save })
 </script>
 
 <template>
-  <FormGrid :id="id" as="form" data-testid="spending-add-to-loans" @submit.prevent="save">
+  <FormGrid data-testid="spending-add-to-loans">
     <p v-if="split" class="type-caption" data-testid="spending-add-to-loans-replaces">{{ words.replacesParts }}</p>
     <UFormField :label="words.add.loan" :error="(tried && errors.loan) || false" class="sm:col-span-2">
       <USelect v-model="loanKey" :items="loanItems" :placeholder="words.add.pickLoan" class="w-full" data-testid="spending-add-to-loans-loan" />

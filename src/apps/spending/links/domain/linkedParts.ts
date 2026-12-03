@@ -15,7 +15,7 @@ export type LinkedPart = readonly [AccountMoney, RecordId | null, string, RowLin
 export interface LinkedSplit {
   /** An instalment's plan leaves out an interest or a difference of nothing. A company payment keeps every part its link note named. */
   readonly dropsEmpty: boolean
-  /** Whether the parts say a link split them off, which the entry dialog's split note reads. A company payment filed in one part is filed whole. */
+  /** Whether the parts say a link split them off, which the split note on the entry's edit page reads. A company payment filed in one part is filed whole. */
   readonly splitByLink: boolean
 }
 

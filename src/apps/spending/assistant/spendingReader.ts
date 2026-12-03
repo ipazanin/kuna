@@ -620,7 +620,7 @@ const PAYEE_FIELDS: FieldDocs<PayeeLine> = {
   note: { exposure: 'free-text', meaning: 'Or empty.' },
   entries: { exposure: 'plain', meaning: 'How many entries under a spending or an income category count under the payee, of all time.' },
   newestDay: { exposure: 'plain', meaning: 'The day of their newest such entry.' },
-  usualOut: { exposure: 'ref', to: CATEGORY_RECORDS.name, meaning: "The category the payee's money out usually goes under, which the entry dialog fills in, or none." },
+  usualOut: { exposure: 'ref', to: CATEGORY_RECORDS.name, meaning: "The category the payee's money out usually goes under, which the entry's edit page fills in, or none." },
   usualIn: { exposure: 'ref', to: CATEGORY_RECORDS.name, meaning: "The category the payee's money in usually goes under, or none." },
 }
 

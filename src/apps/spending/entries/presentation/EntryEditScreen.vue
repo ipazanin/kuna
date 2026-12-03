@@ -1,18 +1,20 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UFormField from '@nuxt/ui/components/FormField.vue'
 import UInput from '@nuxt/ui/components/Input.vue'
 import USelect from '@nuxt/ui/components/Select.vue'
 
 import { entryCategoryChoices } from './categoryChoices'
-import EntryPartFields from './EntryPartFields.vue'
-import PartAmountField from './PartAmountField.vue'
+import EntryLinesField from './EntryLinesField.vue'
+import EntryPersonFlag from './EntryPersonFlag.vue'
+import EntrySplitFields from './EntrySplitFields.vue'
+import { useEntrySplit } from './useEntrySplit'
 import { usePartAmounts } from './usePartAmounts'
 import { usePartFiling } from './usePartFiling'
 import { sharedCostHomes } from '../../sharedCosts/presentation/sharedCostNames'
 import { words as sharedCostWords } from '../../sharedCosts/presentation/words'
-import EntrySplitDialog from './EntrySplitDialog.vue'
 import LabelsAndEventFields from './LabelsAndEventFields.vue'
 import { rememberLastAccount, startingAccount } from '../infrastructure/lastAccount'
 import { words } from './words'
@@ -20,28 +22,22 @@ import { newTransfer } from '../domain/transfer'
 import TransferToFields from './TransferToFields.vue'
 import { positiveAmount, useTransferTyping } from './useTransferTyping'
 import { useLabelsAndEvents } from './useLabelsAndEvents'
-import { newEntry, otherLegOf, deleteComesBack, removeEntry, removeSplitOf, writeEntry, writeTransfer } from '../application/entryWrites'
-import { sourceOf } from '../../links/application/linkTargets'
+import { useEntrySides } from './useEntrySides'
+import { newEntry, removeEntry, removeSplitOf, retypedEntry, writeEntry, writeTransfer } from '../application/entryWrites'
 import { addInAppWords } from '../../links/presentation/addInApp'
 import type { AddInApp } from '../../links/presentation/addInApp'
 import AddInAppForm from '../../links/presentation/AddInAppForm.vue'
 import EntryLinkField from '../../links/presentation/EntryLinkField.vue'
-import { words as linkWords } from '../../links/presentation/words'
+import { entryLink, entryNamed, SPENDING_ENTRY_NEW_ROUTE, SPENDING_TRANSACTIONS_ROUTE, transactionsLink } from '../../overview/presentation/spendingLinks'
 import CountsUnderField from '../../payees/presentation/CountsUnderField.vue'
 import PayeeField from '../../payees/presentation/PayeeField.vue'
 import { usePayeeMemory } from '../../payees/presentation/usePayeeMemory'
 import { words as payeeWords } from '../../payees/presentation/words'
 import { lineFilingOf, lineRefilesOf, refiledReceiptLines } from '../../receipts/domain/receiptLines'
 import type { LineFiling } from '../../receipts/domain/receiptLines'
-import EntryReceipt from '../../receipts/presentation/EntryReceipt.vue'
-import RowLines from '../../receipts/presentation/RowLines.vue'
-import { words as receiptWords } from '../../receipts/presentation/words'
+import { words as screenWords } from '../../screenWords'
 import { shortcutOffer } from '../../shortcuts/presentation/shortcutOffer'
-import { setPayeeParty } from '../../payees/application/payeeWrites'
-import { isPerson, payeeDirectory } from '../../payees/domain/payeeDirectory'
 import { useSpendingBooks } from '../../workbook/application/spendingStore'
-import { amountChangeOf } from '../domain/amountChange'
-import { fixedByBank } from '../domain/bankRows'
 import { beforeStartDay, takesNewRowsByHand } from '../../workbook/domain/account'
 import type { Account } from '../../workbook/domain/account'
 import { BY_DAYS } from '../../workbook/domain/event'
@@ -52,6 +48,7 @@ import { isSplit, itemizedRow, rowItemsOf } from '../../workbook/domain/rowItems
 import { words as spendingWords } from '../../words'
 import { civilDate, parseCivilDate, today } from '../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
+import { monthOf } from '../../../../shared/calendar/monthKey'
 import { assistKeyKept } from '../../../../shared/ai/presentation/aiProvider'
 import { absAccountMoney, negateAccountMoney } from '../../../../shared/money/accountMoney'
 import type { AccountMoney } from '../../../../shared/money/accountMoney'
@@ -59,33 +56,44 @@ import type { UnitOfWork } from '../../../../shared/storage/application/reposito
 import { amountForTyping } from '../../../../shared/money/typedAmount'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import { useRecordWrites } from '../../../../shared/storage/presentation/useRecordWrites'
-import AppDialog from '../../../../shared/ui/AppDialog.vue'
 import ChoiceButtons from '../../../../shared/ui/ChoiceButtons.vue'
 import DayField from '../../../../shared/ui/DayField.vue'
+import EditPage from '../../../../shared/ui/EditPage.vue'
 import FormGrid from '../../../../shared/ui/FormGrid.vue'
 import MoneyInput from '../../../../shared/ui/MoneyInput.vue'
 import OptionalSelect from '../../../../shared/ui/OptionalSelect.vue'
+import { detailsStateOf, useHeldRecord } from '../../../../shared/ui/detailsPage'
 import { words as uiWords } from '../../../../shared/ui/words'
 import { EURO } from '../../../../shared/money/currencyCode'
 import { useTried } from '../../../../shared/ui/useTried'
 
-/** Money out of an account, money into one, or a move between two of your accounts, typed as a positive amount. */
-const open = defineModel<boolean>('open', { required: true })
-
-const props = defineProps<{
-  /** The entry to change, either leg of a transfer, or null to add one. */
-  entry: Transaction | null
-}>()
-
-const emit = defineEmits<{ deleted: [] }>()
-
+/**
+ * Adds an entry, or edits the one `?entry=` names, either leg of a transfer: money out of an account, money into one, or a move
+ * between two of your accounts, typed as a positive amount, with its parts, its links to other apps, its receipt and Delete.
+ * Save writes the entry with the parts it is split into in one write with one Undo.
+ */
 const store = useSpendingBooks()
+const { state } = store
 const writes = useRecordWrites(store)
+const route = useRoute()
+const page = useTemplateRef('page')
 
 type EntryKind = 'out' | 'in' | 'transfer'
 
-const accounts = computed(() => store.state.workbook?.accounts ?? [])
-const categories = computed(() => store.state.workbook?.categories ?? [])
+const adding = computed(() => route.path === SPENDING_ENTRY_NEW_ROUTE)
+/** True while a write runs that the page leaves after, so the entry stays shown and the fields stay as typed. */
+const writing = ref(false)
+const { record: entry } = useHeldRecord(
+  () => (adding.value || state.workbook === null ? null : entryNamed(state.workbook.transactions, route.query.entry)),
+  () => writing.value,
+)
+const pageState = computed(() => detailsStateOf(state, adding.value || entry.value !== null))
+const entryName = computed(() => (entry.value === null || entry.value.payee.trim() === '' ? screenWords.entry : entry.value.payee))
+const back = computed(() => (entry.value === null ? { to: SPENDING_TRANSACTIONS_ROUTE, label: words.page.allEntries } : { to: entryLink(entry.value), label: entryName.value }))
+const missing = { title: screenWords.entry, line: words.page.missing, description: words.page.missingHelp, icon: 'i-lucide-search-x' }
+
+const accounts = computed(() => state.workbook?.accounts ?? [])
+const categories = computed(() => state.workbook?.categories ?? [])
 const transferCategory = computed(() => transferCategoryOf(categories.value))
 
 const kind = ref<EntryKind>('out')
@@ -112,9 +120,9 @@ const lineFilings = ref<Record<string, LineFiling>>({})
 const lineRefiles = computed(() => lineRefilesOf(partFiling.filing.value.categories, partAmounts.retyped.value?.items ?? entryLines.value, lineFilings.value, partFiling.joining.value))
 /** Why Save cannot file a changed receipt line under its category, by the line's id. */
 const lineRefusals = computed(() => new Map([...lineRefiles.value.refused].map(([line, refusal]) => [line, words.split.refusals[refusal]])))
-const { tried, markTried } = useTried(open)
+const { tried, markTried } = useTried()
 
-/** The form's fields apart from Category as one text, to tell whether the person changed any since the dialog opened. The link field compares Category itself. */
+/** The form's fields apart from Category as one text, to tell whether the person changed any since the page filled them. The link field compares Category itself. */
 const formNow = computed(() =>
   JSON.stringify([
     kind.value,
@@ -136,57 +144,47 @@ const formNow = computed(() =>
     partAmounts.typed.value,
   ]),
 )
-const openedAs = ref('')
+const filledAs = ref('')
+const filledCategory = ref('')
 /** Whether the form holds changes apart from Category not saved yet, which leaving for Loans would lose. */
-const edited = computed(() => formNow.value !== openedAs.value)
-
-/** The entry and its other leg as the file holds them, the money-out leg first. */
-const legs = computed((): readonly [Transaction, Transaction] | null => {
-  const records = store.state.records
-  if (props.entry === null || records === null) return null
-  const other = otherLegOf(records, props.entry)
-  if (other === null) return null
-  return props.entry.amount < 0 ? [props.entry, other] : [other, props.entry]
-})
+const edited = computed(() => formNow.value !== filledAs.value || splitting.value)
+const changed = computed(() => edited.value || category.value !== filledCategory.value)
 
 /** The entry's items: the one that holds all of its money, or what a receipt or you split it into. */
-const entryLines = computed(() => (props.entry === null ? [] : rowItemsOf({ items: store.state.workbook?.items ?? [] })(props.entry)))
+const entryLines = computed(() => (entry.value === null ? [] : rowItemsOf({ items: state.workbook?.items ?? [] })(entry.value)))
 const split = computed(() => isSplit(entryLines.value))
+const { accountOf, legs, rowOnFrom, rowOnTo, fromAccountFixed, toAccountFixed, fromBooked, toBooked, amountChange, sourceNote, bookedByBank } = useEntrySides(
+  () => entry.value,
+  () => kind.value === 'transfer',
+  () => entryLines.value,
+)
 /** The shared costs the pickers offer beside the categories, and what a pick files a part under. */
 const partFiling = usePartFiling(() => entryLines.value.map((line) => line.sharedCost))
-const homes = computed(() => sharedCostHomes(store.state.workbook))
+const homes = computed(() => sharedCostHomes(state.workbook))
 /** The one item of an entry not split, whose category and note the form edits. */
 const wholeItem = computed(() => (split.value ? null : (entryLines.value[0] ?? null)))
-const receipt = computed(() => (store.state.workbook?.receipts ?? []).find((held) => held.transaction === props.entry?.id) ?? null)
-const splitOpen = ref(false)
+const receipt = computed(() => (state.workbook?.receipts ?? []).find((held) => held.transaction === entry.value?.id) ?? null)
 
 /** The currency of the account the saved entry is on, which its link compares with Loans' plan in. */
-const entryCurrency = computed(() => (props.entry === null ? EURO : (accountOf(props.entry.account)?.currency ?? EURO)))
+const entryCurrency = computed(() => (entry.value === null ? EURO : (accountOf(entry.value.account)?.currency ?? EURO)))
 
-/** What the entry's parts are: a receipt's lines, the plan's interest and principal its link split it into, or parts you made. */
-const splitNote = computed(() => {
-  if (receipt.value !== null) return receiptWords.splitNote
-  if (partAmounts.editable.value) return words.split.noteByParts
-  const link = entryLines.value.some((line) => line.splitByLink) ? (entryLines.value.find((line) => line.link !== null)?.link ?? null) : null
-  return link === null ? words.split.note : linkWords.splitNote[sourceOf(link.app)]
-})
-
-/** While set, the dialog adds a record in Loans or Company from the saved entry, and its footer goes back or adds and links. */
-const adding = ref<AddInApp | null>(null)
-const addingWords = computed(() => (adding.value === null ? null : addInAppWords(adding.value)))
-const addingSaving = ref(false)
+/** While set, the page adds a record in Loans or Company from the saved entry, and its Save adds and links. */
+const addingInApp = ref<AddInApp | null>(null)
+const addingInAppWords = computed(() => (addingInApp.value === null ? null : addInAppWords(addingInApp.value)))
+const addingInAppSaving = ref(false)
+const addInAppForm = useTemplateRef('addInAppForm')
 
 /** The open accounts that take typed rows on the entry's day, and the ones the entry is already on, closed or filled by the bank or its file. */
 const choosable = computed(() => {
-  const own = new Set([props.entry?.account, ...(legs.value ?? []).map((leg) => leg.account)])
+  const own = new Set([entry.value?.account, ...(legs.value ?? []).map((leg) => leg.account)])
   return accounts.value.filter((candidate) => takesNewRowsByHand(candidate, day.value ?? today()) || own.has(candidate.id))
 })
 const accountItems = computed(() => choosable.value.map((candidate) => ({ label: candidate.name, value: candidate.id as string, description: candidate.currency })))
 
 /** A row the bank booked keeps the way its money went, since out and in set the amount's sign. */
 const kindOptions = computed(() => [
-  ...(props.entry !== null && bookedByBank(props.entry)
-    ? [props.entry.amount < 0 ? { value: 'out' as const, label: words.dialog.kinds.out } : { value: 'in' as const, label: words.dialog.kinds.in }]
+  ...(entry.value !== null && bookedByBank(entry.value)
+    ? [entry.value.amount < 0 ? { value: 'out' as const, label: words.dialog.kinds.out } : { value: 'in' as const, label: words.dialog.kinds.in }]
     : [
         { value: 'out' as const, label: words.dialog.kinds.out },
         { value: 'in' as const, label: words.dialog.kinds.in },
@@ -198,27 +196,23 @@ const categoryItems = computed(() => (kind.value === 'transfer' ? [] : entryCate
 const pickable = computed(() => new Set(categoryItems.value.flat().flatMap((choice) => (choice.value === undefined ? [] : [choice.value]))))
 const memory = usePayeeMemory(category, () => pickable.value)
 
-function accountOf(id: string): Account | null {
-  return accounts.value.find((candidate) => candidate.id === id) ?? null
-}
-
 const from = computed(() => accountOf(account.value))
 const to = computed(() => accountOf(toAccount.value))
 
-watch(open, (opened) => {
-  if (!opened) return
-  const entry = props.entry
+/** Fills the fields once the books are read, and again for another entry, never over what the person typed or while a write runs. */
+function fill(): void {
+  const shown = entry.value
   const pair = legs.value
-  const first = startingAccount(accounts.value, props.entry?.date ?? today())
-  kind.value = pair !== null ? 'transfer' : entry === null || entry.amount < 0 ? 'out' : 'in'
-  account.value = (pair?.[0] ?? entry)?.account ?? first?.id ?? ''
+  const first = startingAccount(accounts.value, shown?.date ?? today())
+  kind.value = pair !== null ? 'transfer' : shown === null || shown.amount < 0 ? 'out' : 'in'
+  account.value = (pair?.[0] ?? shown)?.account ?? first?.id ?? ''
   toAccount.value = pair?.[1].account ?? choosable.value.find((candidate) => candidate.id !== account.value)?.id ?? ''
-  amount.value = entry === null ? '' : amountForTyping(absAccountMoney((pair?.[0] ?? entry).amount))
+  amount.value = shown === null ? '' : amountForTyping(absAccountMoney((pair?.[0] ?? shown).amount))
   toAmount.value = pair === null ? '' : amountForTyping(absAccountMoney(pair[1].amount))
   lessArrived.value = false
   category.value = wholeItem.value?.sharedCost ?? wholeItem.value?.category ?? ''
-  date.value = entry?.date ?? today()
-  payee.value = entry?.payee ?? ''
+  date.value = shown?.date ?? today()
+  payee.value = shown?.payee ?? ''
   note.value = wholeItem.value?.note ?? ''
   countsUnder.value = wholeItem.value?.payee ?? ''
   partPayees.value = Object.fromEntries(entryLines.value.map((line) => [line.id, line.payee]))
@@ -227,44 +221,29 @@ watch(open, (opened) => {
   start(entryLines.value.map((line) => ({ part: line.id, labels: line.labels, event: line.event })))
   lineFilings.value = Object.fromEntries(entryLines.value.flatMap((line) => (line.receipt === null ? [] : [[line.id, lineFilingOf(line)]])))
   partAmounts.start()
-  adding.value = null
+  addingInApp.value = null
+  splitting.value = false
   memory.start()
-  openedAs.value = formNow.value
-})
+  filledAs.value = formNow.value
+  filledCategory.value = category.value
+}
 
 /** A row stays on its own side as its kind changes: money in stays the To side of a transfer, and any row goes back to its account as a plain entry. */
 watch(kind, (picked) => {
   if (memory.filled.value) memory.fill(payee.value, picked)
-  const entry = props.entry
-  if (entry === null || (picked === 'transfer' && legs.value !== null)) return
+  const shown = entry.value
+  if (shown === null || (picked === 'transfer' && legs.value !== null)) return
   if (picked !== 'transfer') {
-    account.value = entry.account
-  } else if (entry.amount > 0) {
-    toAccount.value = entry.account
-    account.value = choosable.value.find((candidate) => candidate.id !== entry.account)?.id ?? ''
+    account.value = shown.account
+  } else if (shown.amount > 0) {
+    toAccount.value = shown.account
+    account.value = choosable.value.find((candidate) => candidate.id !== shown.account)?.id ?? ''
     toAmount.value = amount.value
   }
 })
 
-/** The rows on each side of the form, whose account a statement fixed when it brought them. */
-const rowOnFrom = computed(() => legs.value?.[0] ?? (kind.value !== 'transfer' || (props.entry?.amount ?? 0) < 0 ? props.entry : null))
-const rowOnTo = computed(() => legs.value?.[1] ?? (kind.value === 'transfer' && (props.entry?.amount ?? 0) > 0 ? props.entry : null))
-const fromFixed = computed(() => (rowOnFrom.value?.importKey ?? '') !== '')
-const toFixed = computed(() => (rowOnTo.value?.importKey ?? '') !== '')
-
-/** Whether the bank fixed the amount and day of the row on a side, as on an account it fills, whose balance it checks. */
-function bookedByBank(row: Transaction | null): boolean {
-  const on = row === null ? null : accountOf(row.account)
-  return row !== null && on !== null && fixedByBank(row, on)
-}
-const fromBooked = computed(() => bookedByBank(rowOnFrom.value))
-const toBooked = computed(() => bookedByBank(rowOnTo.value))
-const amountChange = computed(() => {
-  const on = rowOnFrom.value === null ? null : accountOf(rowOnFrom.value.account)
-  return rowOnFrom.value === null || on === null ? 'whole' : amountChangeOf(rowOnFrom.value, on, entryLines.value)
-})
 const partAmounts = usePartAmounts(
-  () => props.entry,
+  () => entry.value,
   () => entryLines.value,
   () => amountChange.value,
 )
@@ -274,17 +253,35 @@ watch(partAmounts.retyped, (retyped) => {
 })
 const { twoCurrencies, feeOn, draft, fee, arrivedError } = useTransferTyping({ kind, from, to, rowOnFrom, rowOnTo, sent: amount, arrived: toAmount, lessArrived, day })
 
-const bankNote = computed(() => (rowOnFrom.value?.pending === true || rowOnTo.value?.pending === true ? words.dialog.pending : fromBooked.value || toBooked.value ? words.dialog.bookedByBank : null))
-/** Where the entry came from, said once under its kind: what the bank fixed on it or that it has not booked it yet, and that a statement brings it back once deleted. */
-const sourceNote = computed(() =>
-  [bankNote.value, deleteComesBack(legs.value ?? (props.entry === null ? [] : [props.entry])) ? words.dialog.comesBack : null].filter((sentence): sentence is string => sentence !== null).join(' '),
+/** The entry's row as the fields type it, over the one on file or as a new one, which a split places its parts in. */
+const typedRow = computed((): Transaction | null => {
+  const typed = positiveAmount(amount.value)
+  const on = day.value
+  if (typed === null || from.value === null || on === null || kind.value === 'transfer') return null
+  const typedEntry = newEntry({ account: from.value.id, date: on, amount: kind.value === 'out' ? negateAccountMoney(typed) : typed, payee: payee.value, category: null, note: '', labels: [] })
+  return entry.value === null ? typedEntry.row : retypedEntry({ row: entry.value, items: entryLines.value }, typedEntry).row
+})
+/** The parts typed while the fields split the entry, which start at the entry's own or at its one item and a rest. */
+const splitTyping = useEntrySplit({ held: () => entryLines.value, follows: () => amountChange.value === 'parts', row: () => typedRow.value, amount: () => positiveAmount(amount.value) }, kit)
+const { splitting, parts: splitParts, payees: splitPayees, payeesOpen: splitPayeesOpen } = splitTyping
+watch(
+  () => (splitting.value && splitTyping.whole.value === null ? splitTyping.sum.value : null),
+  (sum) => {
+    if (sum !== null) amount.value = amountForTyping(sum)
+  },
 )
 
+function beginSplit(): void {
+  splitTyping.begin({ item: wholeItem.value?.id ?? null, category: category.value, note: note.value, payee: countsUnder.value, labels: labels.value, event: event.value })
+}
+
 /** Whether the account can be picked while an open account is left off the list because the bank fills it. */
-const bankAccountsHidden = computed(() => !fromFixed.value && !split.value && accounts.value.some((candidate) => !candidate.closed && !choosable.value.includes(candidate)))
+const bankAccountsHidden = computed(() => !fromAccountFixed.value && !split.value && accounts.value.some((candidate) => !candidate.closed && !choosable.value.includes(candidate)))
 
 /** Labels go on the parts of a file moved to items, and not on a transfer here, whose legs are labelled by selecting them on Entries. */
 const labelling = computed(() => keepsLabels.value && kind.value !== 'transfer')
+/** Whether the fields file the entry as one item: not split, and not being split. */
+const whole = computed(() => !split.value && !splitting.value)
 
 function openedAfter(on: CivilDate, onAccount: Account | null): string | null {
   return onAccount !== null && beforeStartDay(onAccount, on) ? words.dialog.beforeOpened(onAccount.openedOn) : null
@@ -294,16 +291,24 @@ const errors = computed(() => ({
   amount: positiveAmount(amount.value) === null ? words.dialog.anAmount : null,
   toAmount: arrivedError.value,
   category:
-    kind.value !== 'transfer' && !split.value && category.value !== '' && !pickable.value.has(category.value)
+    kind.value !== 'transfer' && whole.value && category.value !== '' && !pickable.value.has(category.value)
       ? words.dialog.pickCategory
-      : partFiling.joins(category.value) && wholeItem.value?.link != null
+      : whole.value && partFiling.joins(category.value) && wholeItem.value?.link != null
         ? sharedCostWords.unlinkFirst
         : null,
   account: from.value === null ? words.dialog.pickAccount : null,
   toAccount: kind.value === 'transfer' && (to.value === null || to.value.id === from.value?.id) ? words.dialog.otherAccount : null,
-  lines: [...lineRefusals.value.values()][0] ?? entryLines.value.map(partAmounts.errorOf).find((error) => error !== null) ?? null,
+  lines: splitting.value ? null : ([...lineRefusals.value.values()][0] ?? entryLines.value.map(partAmounts.errorOf).find((error) => error !== null) ?? null),
+  split: splitting.value && (splitTyping.outcome.value === null || 'refused' in splitTyping.outcome.value) ? (splitTyping.refusal.value ?? words.split.refusals['unknown-category']) : null,
   date: day.value === null ? spendingWords.form.aDate(civilDate(2026, 3, 15)) : (openedAfter(day.value, from.value) ?? (kind.value === 'transfer' ? openedAfter(day.value, to.value) : null)),
 }))
+
+/** Writes, holding the entry and the fields as they are until the page leaves, and leaves once the write lands. */
+async function writeAndLeave(write: () => Promise<boolean>, leave: () => void): Promise<void> {
+  writing.value = true
+  if (await write()) leave()
+  else writing.value = false
+}
 
 async function save(): Promise<void> {
   markTried()
@@ -312,27 +317,31 @@ async function save(): Promise<void> {
   const on = day.value
   if (Object.values(errors.value).some((error) => error !== null) || typed === null || fromAccount === null || on === null) return
   const signed = kind.value === 'out' ? negateAccountMoney(typed) : typed
-  const work = kind.value === 'transfer' ? transferWrite() : entryWrite(fromAccount, signed, on)
+  const work = kind.value === 'transfer' ? transferWrite() : splitting.value ? splitTyping.writeOf(entry.value === null) : entryWrite(fromAccount, signed, on)
   if (work === null) return
-  const adding = props.entry === null
-  const filed = adding && kind.value !== 'transfer' ? categories.value.find((candidate) => candidate.id === category.value) : undefined
+  const shown = entry.value
+  const filed = shown === null && kind.value !== 'transfer' && !splitting.value ? categories.value.find((candidate) => candidate.id === category.value) : undefined
   const typedEntry = filed === undefined ? null : { account: fromAccount.id, payee: payee.value, amount: signed, category: filed.id, note: note.value, labels: labels.value }
-  const follow = typedEntry === null ? {} : shortcutOffer(store.state.workbook, () => store.state.records, writes, typedEntry, on)
-  if (!(await writes.write(adding ? words.dialog.added : words.dialog.saved, work, { failedTitle: adding ? spendingWords.form.notAdded : spendingWords.form.notSaved, ...follow }))) return
-  rememberLastAccount(fromAccount)
-  open.value = false
+  const follow = typedEntry === null ? {} : shortcutOffer(state.workbook, () => state.records, writes, typedEntry, on)
+  await writeAndLeave(
+    () => writes.write(shown === null ? words.dialog.added : words.dialog.saved, work, { failedTitle: shown === null ? spendingWords.form.notAdded : spendingWords.form.notSaved, ...follow }),
+    () => {
+      rememberLastAccount(fromAccount)
+      page.value?.leave(shown === null ? SPENDING_TRANSACTIONS_ROUTE : entryLink(shown))
+    },
+  )
 }
 
 /** One entry of the signed amount added, or changed in place, which drops the other leg of what was a transfer. */
-function entryWrite(fromAccount: Account, amount: AccountMoney, on: CivilDate): ((unit: UnitOfWork) => void) | null {
+function entryWrite(fromAccount: Account, signed: AccountMoney, on: CivilDate): ((unit: UnitOfWork) => void) | null {
   const filing = partFiling.filing.value
   const filed = category.value === '' ? { category: null, sharedCost: null } : partFiling.fieldsOf(category.value)
-  const records = store.state.records
+  const records = state.records
   if ((filed === null && !split.value) || records === null) return null
-  const entry = newEntry({
+  const typedEntry = newEntry({
     account: fromAccount.id,
     date: on,
-    amount,
+    amount: signed,
     payee: payee.value,
     category: filed?.category ?? null,
     sharedCost: filed?.sharedCost ?? null,
@@ -345,14 +354,14 @@ function entryWrite(fromAccount: Account, amount: AccountMoney, on: CivilDate): 
   if ('refused' in lines) return null
   const parts = split.value
     ? lines.map((part) => ({ ...part, labels: partLabels.value[part.id] ?? part.labels, event: partEvents.value[part.id] ?? part.event, payee: partPayees.value[part.id] ?? part.payee }))
-    : entry.items
-  const before = props.entry === null ? null : { row: props.entry, items: entryLines.value }
+    : typedEntry.items
+  const before = entry.value === null ? null : { row: entry.value, items: entryLines.value }
   const other = legs.value?.find((leg) => leg.id !== before?.row.id) ?? null
   const carried = new Set(parts.flatMap((part) => part.labels))
   return (unit) => {
     addCarried(unit, carried)
     filing.addFor(unit, parts)
-    writeEntry(unit, records, before, { row: entry.row, items: parts }, other)
+    writeEntry(unit, records, before, { row: typedEntry.row, items: parts }, other)
   }
 }
 
@@ -363,69 +372,85 @@ function transferWrite(): ((unit: UnitOfWork) => void) | null {
   const on = day.value
   if (typed === null || fixed === null || on === null) return null
   const transfer = newTransfer(typed, { date: on, note: note.value, category: fixed.id }, categories.value, words.dialog.fee)
-  const records = store.state.records
-  const book = store.state.workbook
+  const records = state.records
+  const book = state.workbook
   if ('refused' in transfer || records === null || book === null) return null
-  const before = props.entry === null ? null : itemizedRow(book, props.entry)
+  const before = entry.value === null ? null : itemizedRow(book, entry.value)
   const pair = legs.value
   const itemizedPair = pair === null ? null : ([itemizedRow(book, pair[0]), itemizedRow(book, pair[1])] as const)
   return (unit) => writeTransfer(unit, records, before, itemizedPair, transfer)
 }
 
-/** The payee as the file holds it, which the person flag names, or blank for an entry with none. */
-const savedPayee = computed(() => props.entry?.payee.trim() ?? '')
-const savedIban = computed(() => props.entry?.counterpartyIban ?? '')
-const payeeIsPerson = computed(() => {
-  const book = store.state.workbook
-  return book !== null && savedPayee.value !== '' && isPerson(payeeDirectory(book.payees, book.readings.settings.facts), savedPayee.value, savedIban.value)
-})
-
-async function treatPayee(): Promise<void> {
-  const records = store.state.records
-  const payeeName = savedPayee.value
-  const iban = savedIban.value
-  if (records === null || payeeName === '') return
-  const asPerson = !payeeIsPerson.value
-  await writes.write(asPerson ? words.dialog.treatedAsPerson : words.dialog.treatedAsCompany, (unit) => setPayeeParty(unit, records, payeeName, asPerson ? 'person' : null, iban), {
-    key: 'person-payee',
-    description: payeeName,
-    failedTitle: spendingWords.form.notSaved,
-  })
+/** Takes off the parts you split the entry into, or the receipt and its lines, so the entry goes back to one part under the category most of its money was in, and leaves the page. */
+async function removeSplit(title: string, key: 'remove-split' | 'remove-receipt'): Promise<void> {
+  const shown = entry.value
+  const records = state.records
+  if (shown === null || records === null) return
+  await writeAndLeave(
+    () => writes.write(title, (unit) => removeSplitOf(unit, records, shown), { key, failedTitle: spendingWords.form.notSaved }),
+    () => page.value?.leave(entryLink(shown)),
+  )
 }
 
-/** Takes off the parts you split the entry into, or the receipt and its lines, so the entry goes back to one part under the category most of its money was in, and closes the dialog. */
-async function removeSplit(title: string, key: 'remove-split' | 'remove-receipt'): Promise<void> {
-  const entry = props.entry
-  const records = store.state.records
-  if (entry === null || records === null) return
-  if (await writes.write(title, (unit) => removeSplitOf(unit, records, entry), { key, failedTitle: spendingWords.form.notSaved })) open.value = false
+/** Leaves for the entry's page once a link written on the page lands, as the link's own toast offers its Undo. */
+function linked(): void {
+  const shown = entry.value
+  if (shown === null) return
+  writing.value = true
+  page.value?.leave(entryLink(shown))
 }
 
 async function remove(): Promise<void> {
-  const entry = props.entry
-  const records = store.state.records
-  if (entry === null || records === null) return
-  if (!(await writes.write(words.dialog.deleted, (unit) => removeEntry(unit, records, entry), { key: 'delete', failedTitle: spendingWords.form.notDeleted }))) return
-  open.value = false
-  emit('deleted')
+  const shown = entry.value
+  const records = state.records
+  if (shown === null || records === null) return
+  await writeAndLeave(
+    () => writes.write(words.dialog.deleted, (unit) => removeEntry(unit, records, shown), { key: 'delete', failedTitle: spendingWords.form.notDeleted }),
+    () => page.value?.leaveTo(transactionsLink(monthOf(shown.date))),
+  )
 }
+
+watch(
+  () => [state.workbook !== null, entry.value?.id ?? null, adding.value] as const,
+  ([read]) => {
+    if (read && !writing.value) fill()
+  },
+  { immediate: true },
+)
 </script>
 
 <template>
-  <AppDialog v-model:open="open" changes :title="addingWords?.open ?? (entry === null ? words.dialog.addTitle : words.dialog.changeTitle)" :description="addingWords?.help ?? words.dialog.description">
+  <EditPage
+    ref="page"
+    :back="back"
+    :state="pageState"
+    :title="addingInAppWords?.open ?? (adding ? words.dialog.addTitle : words.dialog.editTitle)"
+    :description="addingInAppWords?.help ?? (adding ? words.dialog.description : entryName)"
+    :missing="missing"
+    form-id="spending-entry"
+    :changed="changed && !writing"
+    :save-label="addingInAppWords?.save ?? (adding ? words.dialog.add : words.dialog.save)"
+    :save-icon="addingInApp !== null ? 'i-lucide-link' : adding ? 'i-lucide-plus' : 'i-lucide-save'"
+    :loading="addingInApp !== null ? addingInAppSaving : writes.saving('save')"
+    :disabled="addingInApp !== null ? addingInAppSaving || writes.refused.value : writes.busy.value || writes.refused.value"
+    :test-id="addingInApp === null ? 'spending-entry' : `spending-add-to-${addingInApp.app}`"
+    class="max-w-measure"
+    data-testid="spending-entry-edit-page"
+    @save="addingInApp === null ? save() : addInAppForm?.save()"
+  >
     <AddInAppForm
-      v-if="adding !== null && entry !== null"
-      id="spending-add-in-app-form"
-      v-model:saving="addingSaving"
+      v-if="addingInApp !== null && entry !== null"
+      ref="addInAppForm"
+      v-model:saving="addingInAppSaving"
       :entry="entry"
       :split="split"
       :currency="entryCurrency"
-      :adding="adding"
+      :adding="addingInApp"
       :categories="categories"
-      @linked="open = false"
+      @linked="linked"
     />
-    <FormGrid v-else id="spending-entry" as="form" data-testid="spending-entry-dialog" @submit.prevent="save">
-      <UFormField v-if="!split" :label="words.dialog.kind" class="sm:col-span-2">
+    <FormGrid v-else data-testid="spending-entry-fields">
+      <UFormField v-if="whole" :label="words.dialog.kind" class="sm:col-span-2">
         <ChoiceButtons v-model="kind" :options="kindOptions" :label="words.dialog.kind" data-testid="spending-entry-kind" />
       </UFormField>
       <p v-if="sourceNote !== ''" class="type-caption sm:col-span-2" data-testid="spending-entry-source-note">{{ sourceNote }}</p>
@@ -437,7 +462,7 @@ async function remove(): Promise<void> {
         :help="bankAccountsHidden ? words.dialog.bankAccountsHidden : ''"
         :error="(tried && errors.account) || false"
       >
-        <USelect v-model="account" :items="accountItems" :disabled="fromFixed || split" class="w-full" data-testid="spending-entry-account" />
+        <USelect v-model="account" :items="accountItems" :disabled="fromAccountFixed || split" class="w-full" data-testid="spending-entry-account" />
       </UFormField>
       <TransferToFields
         v-if="kind === 'transfer'"
@@ -449,7 +474,7 @@ async function remove(): Promise<void> {
         :two-currencies="twoCurrencies"
         :fee-on="feeOn"
         :fee="fee"
-        :to-fixed="toFixed"
+        :to-fixed="toAccountFixed"
         :to-booked="toBooked"
         :errors="errors"
         :tried="tried"
@@ -459,7 +484,7 @@ async function remove(): Promise<void> {
           <PayeeField v-model="payee" @update:model-value="memory.fill($event, kind)" />
         </UFormField>
         <UFormField
-          v-if="!split"
+          v-if="whole"
           :label="words.dialog.category"
           :help="memory.filled.value ? payeeWords.filledFromPayee : ''"
           :error="(tried && errors.category) || false"
@@ -481,12 +506,12 @@ async function remove(): Promise<void> {
       <UFormField :label="words.dialog.date" :error="(tried && errors.date) || false">
         <DayField v-model="date" :disabled="fromBooked || toBooked" class="w-full" data-testid="spending-entry-date" />
       </UFormField>
-      <UFormField v-if="!split" :label="spendingWords.form.note" :class="twoCurrencies || (feeOn !== null && !lessArrived) ? '' : 'sm:col-span-2'">
+      <UFormField v-if="whole" :label="spendingWords.form.note" :class="twoCurrencies || (feeOn !== null && !lessArrived) ? '' : 'sm:col-span-2'">
         <UInput v-model="note" class="w-full" data-testid="spending-entry-note" />
       </UFormField>
-      <LabelsAndEventFields v-if="labelling && !split" v-model:labels="labels" v-model:event="event" :kit="kit" :part="null" :filed-under="category" testid="spending-entry" />
+      <LabelsAndEventFields v-if="labelling && whole" v-model:labels="labels" v-model:event="event" :kit="kit" :part="null" :filed-under="category" testid="spending-entry" />
       <EntryLinkField
-        v-if="entry !== null"
+        v-if="entry !== null && !splitting"
         v-model:category="category"
         :entry="entry"
         :lines="entryLines"
@@ -495,68 +520,70 @@ async function remove(): Promise<void> {
         :categories="categories"
         :linkable="legs === null && kind !== 'transfer'"
         :edited="edited"
-        @done="open = false"
-        @add="adding = $event"
+        @done="linked"
+        @add="addingInApp = $event"
       />
-      <div v-if="split" class="flex flex-col items-start gap-2 sm:col-span-2" data-testid="spending-entry-lines">
-        <p class="type-caption">{{ splitNote }}</p>
-        <RowLines :lines="lineRefiles.lines" :categories="partFiling.filing.value.categories" :currency="from?.currency ?? EURO" :homes="homes" class="w-full">
-          <template v-if="partAmounts.editable.value" #amount="{ line, title }">
-            <PartAmountField :parts="partAmounts" :line="line" :title="title" :tried="tried" />
-          </template>
-          <template #line="{ line, title }">
-            <EntryPartFields
-              v-model:filing="lineFilings[line.id]"
-              :amount-error="(tried && partAmounts.errorOf(line)) || null"
-              :payee="partPayees[line.id] ?? line.payee"
-              :line="line"
-              :title="title"
-              :entry-payee="payee"
-              :categories="categories"
-              :shared-costs="partFiling.offers.value"
-              :kit="kit"
-              :labelling="labelling"
-              :refusal="(tried && lineRefusals.get(line.id)) || null"
-              @update:payee="partPayees[line.id] = $event"
-            />
-          </template>
-        </RowLines>
-        <EntryReceipt v-if="receipt !== null && entry !== null" :receipt="receipt" @remove="removeSplit(receiptWords.removed, 'remove-receipt')" />
-        <div v-else class="flex flex-wrap gap-2">
-          <UButton :label="words.split.change" icon="i-lucide-split" color="neutral" variant="outline" data-testid="spending-entry-change-split" @click="splitOpen = true" />
+      <template v-if="splitting">
+        <EntrySplitFields
+          v-model:parts="splitParts"
+          v-model:payees="splitPayees"
+          v-model:payees-open="splitPayeesOpen"
+          :typing="splitTyping"
+          :kit="kit"
+          :out="kind === 'out'"
+          :currency="from?.currency ?? EURO"
+          :payee="payee"
+          :tried="tried"
+        />
+        <div class="sm:col-span-2">
           <UButton
-            :label="words.split.remove"
-            icon="i-lucide-x"
+            :label="split ? words.split.keepParts : words.split.keepWhole"
+            icon="i-lucide-undo-2"
             color="neutral"
             variant="outline"
-            :loading="writes.saving('remove-split')"
-            :disabled="writes.busy.value || writes.refused.value"
-            data-testid="spending-entry-remove-split"
-            @click="removeSplit(words.split.removed, 'remove-split')"
+            data-testid="spending-entry-keep-whole"
+            @click="splitting = false"
           />
         </div>
+      </template>
+      <EntryLinesField
+        v-else-if="split"
+        v-model:filings="lineFilings"
+        v-model:payees="partPayees"
+        :lines="lineRefiles.lines"
+        :filing-categories="partFiling.filing.value.categories"
+        :categories="categories"
+        :shared-costs="partFiling.offers.value"
+        :homes="homes"
+        :currency="from?.currency ?? EURO"
+        :entry-payee="payee"
+        :parts="partAmounts"
+        :kit="kit"
+        :labelling="labelling"
+        :receipt="receipt"
+        :refusals="lineRefusals"
+        :tried="tried"
+        @change="beginSplit"
+        @remove="removeSplit"
+      />
+      <div v-else-if="legs === null && kind !== 'transfer'" class="sm:col-span-2">
+        <UButton :label="words.split.action" icon="i-lucide-split" color="neutral" variant="outline" data-testid="spending-entry-split" @click="beginSplit" />
       </div>
-      <div v-else-if="entry !== null && legs === null && kind !== 'transfer'" class="sm:col-span-2">
-        <UButton :label="words.split.action" icon="i-lucide-split" color="neutral" variant="outline" data-testid="spending-entry-split" @click="splitOpen = true" />
-      </div>
-      <div v-if="savedPayee !== '' && assistKeyKept && kind !== 'transfer'" class="flex flex-col items-start gap-1 sm:col-span-2" data-testid="spending-entry-person">
-        <UButton
-          :label="payeeIsPerson ? words.dialog.asCompany : words.dialog.asPerson"
-          :icon="payeeIsPerson ? 'i-lucide-store' : 'i-lucide-user-round'"
-          color="neutral"
-          variant="outline"
-          :loading="writes.saving('person-payee')"
-          :disabled="writes.busy.value || writes.refused.value"
-          data-testid="spending-entry-treat-payee"
-          @click="treatPayee"
-        />
-        <p class="type-caption">{{ words.dialog.asPersonHelp }}</p>
-      </div>
+      <EntryPersonFlag v-if="entry !== null && assistKeyKept && kind !== 'transfer'" :entry="entry" />
     </FormGrid>
-    <EntrySplitDialog v-if="entry !== null" v-model:open="splitOpen" :entry="entry" :currency="from?.currency ?? EURO" @saved="open = false" />
     <template #start>
       <UButton
-        v-if="entry !== null && adding === null"
+        v-if="addingInApp !== null"
+        :label="uiWords.back"
+        icon="i-lucide-arrow-left"
+        color="neutral"
+        variant="ghost"
+        :disabled="addingInAppSaving"
+        :data-testid="`spending-add-to-${addingInApp.app}-back`"
+        @click="addingInApp = null"
+      />
+      <UButton
+        v-else-if="entry !== null"
         :label="words.dialog.delete"
         icon="i-lucide-trash-2"
         color="error"
@@ -567,29 +594,5 @@ async function remove(): Promise<void> {
         @click="remove"
       />
     </template>
-    <template v-if="adding !== null" #end>
-      <UButton :label="uiWords.back" icon="i-lucide-arrow-left" color="neutral" variant="ghost" :disabled="addingSaving" :data-testid="`spending-add-to-${adding.app}-back`" @click="adding = null" />
-      <UButton
-        type="submit"
-        form="spending-add-in-app-form"
-        :label="addInAppWords(adding).save"
-        icon="i-lucide-link"
-        :loading="addingSaving"
-        :disabled="addingSaving || writes.refused.value"
-        :data-testid="`spending-add-to-${adding.app}-save`"
-      />
-    </template>
-    <template v-else #end>
-      <UButton :label="spendingWords.form.cancel" color="neutral" variant="ghost" @click="open = false" />
-      <UButton
-        type="submit"
-        form="spending-entry"
-        :label="entry === null ? words.dialog.add : words.dialog.save"
-        :icon="entry === null ? 'i-lucide-plus' : 'i-lucide-save'"
-        :loading="writes.saving('save')"
-        :disabled="writes.busy.value || writes.refused.value"
-        data-testid="spending-entry-save"
-      />
-    </template>
-  </AppDialog>
+  </EditPage>
 </template>

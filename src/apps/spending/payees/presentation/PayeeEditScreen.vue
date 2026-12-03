@@ -133,7 +133,7 @@ function takeOff(spelling: string): void {
   otherNames.value = otherNames.value.filter((kept) => kept !== spelling)
 }
 
-/** Every other payee, a record by its first name and another by the newest spelling of its entries, as the entry dialog offers them. */
+/** Every other payee, a record by its first name and another by the newest spelling of its entries, as the entry's edit page offers them. */
 const others = computed(() => {
   const book = state.workbook
   if (book === null) return []

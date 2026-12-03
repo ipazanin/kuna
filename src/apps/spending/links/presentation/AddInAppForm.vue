@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useTemplateRef } from 'vue'
+
 import type { AddInApp } from './addInApp'
 import AddToCompanyForm from './AddToCompanyForm.vue'
 import AddToLoansForm from './AddToLoansForm.vue'
@@ -6,9 +8,8 @@ import type { Category } from '../../workbook/domain/category'
 import type { Transaction } from '../../workbook/domain/transaction'
 import type { CurrencyCode } from '../../../../shared/money/currencyCode'
 
-/** The form that adds the record in the app the entry dialog picked, Loans or Company, and links the entry to it. */
+/** The fields that add the record in the app the entry's edit page picked, Loans or Company, and link the entry to it once the page's Save calls `save`. */
 defineProps<{
-  id: string
   entry: Transaction
   /** True when the entry has parts, which the link replaces. */
   split: boolean
@@ -19,12 +20,16 @@ defineProps<{
 
 const emit = defineEmits<{ linked: [] }>()
 const saving = defineModel<boolean>('saving', { default: false })
+
+const form = useTemplateRef<{ save: () => Promise<void> }>('form')
+
+defineExpose({ save: () => form.value?.save() })
 </script>
 
 <template>
   <AddToLoansForm
     v-if="adding.app === 'loans'"
-    :id="id"
+    ref="form"
     v-model:saving="saving"
     :entry="entry"
     :split="split"
@@ -35,7 +40,7 @@ const saving = defineModel<boolean>('saving', { default: false })
   />
   <AddToCompanyForm
     v-else
-    :id="id"
+    ref="form"
     v-model:saving="saving"
     :entry="entry"
     :split="split"

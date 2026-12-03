@@ -52,7 +52,7 @@ function keptSharedCost(refile: LineRefile, item: TransactionItem): RecordId | n
   return refile.category === item.category ? item.sharedCost : null
 }
 
-/** A receipt line's category, or the shared cost it is in, and words as the entry dialog holds them while you change them. */
+/** A receipt line's category, or the shared cost it is in, and words as the entry's edit page holds them while you change them. */
 export interface LineFiling {
   /** A category's id, or a shared cost's while the line is in one. */
   readonly category: string

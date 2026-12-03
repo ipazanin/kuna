@@ -9,7 +9,7 @@ import type { TransactionItem } from '../../workbook/domain/transactionItem'
 import { absAccountMoney } from '../../../../shared/money/accountMoney'
 import { amountForTyping } from '../../../../shared/money/typedAmount'
 
-/** The amount typed for each part of a split entry in the entry dialog, by the part's id, while the entry's amount changes through its parts. */
+/** The amount typed for each part of a split entry on the entry's edit page, by the part's id, while the entry's amount changes through its parts. */
 export function usePartAmounts(entry: () => Transaction | null, lines: () => readonly TransactionItem[], change: () => AmountChange) {
   const typed = ref<Record<string, string>>({})
   const editable = computed(() => change() === 'parts')

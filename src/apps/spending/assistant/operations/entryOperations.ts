@@ -32,7 +32,7 @@ const COUNTS_UNDER: StrictSchema = {
     'Who the entry\'s money counts under on the payee report when not its payee, "" for its payee, or null to leave it. A name no payee or entry has yet becomes a payee marked as a person. The payee stays who was paid.',
 }
 
-/** What the entry dialog does to a plain entry: add one, or file or fix one. */
+/** What the entry's edit page does to a plain entry: add one, or file or fix one. */
 export const ENTRY_OPERATIONS: readonly AssistantOperation[] = [
   {
     name: 'add-entry',
@@ -67,7 +67,7 @@ export const ENTRY_OPERATIONS: readonly AssistantOperation[] = [
   },
 ]
 
-/** What the entry dialog's Delete does. */
+/** What Delete on the entry's edit page does. */
 export const DELETE_ENTRY: AssistantOperation = {
   name: 'delete-entry',
   about: 'Deletes an entry, with its other leg and its receipt.',
@@ -78,11 +78,11 @@ export const DELETE_ENTRY: AssistantOperation = {
   example: { entry: 'transaction' },
 }
 
-/** What the entry dialog's person flag and the move notice do. */
+/** What the person flag and the move notice on the entry's edit page do. */
 export const PAYEE_AND_FILE_OPERATIONS: readonly AssistantOperation[] = [
   {
     name: 'flag-person',
-    about: "Flags an entry's payee as a person, so the chat sends the name under an alias from then on. Only a person takes a flag off, on the entry's dialog.",
+    about: "Flags an entry's payee as a person, so the chat sends the name under an alias from then on. Only a person takes a flag off, on the entry's edit page.",
     input: inputOf({ entry: TEXT }),
     refs: { entry: TRANSACTION_RECORDS.name },
     creates: null,
@@ -107,7 +107,7 @@ export function isEntryStep(operation: string): boolean {
   return ENTRY_OPERATION_NAMES.has(operation)
 }
 
-/** Changes a plain entry or a transfer's leg as the entry dialog does, refused where a leg or a bank's row keeps a field. */
+/** Changes a plain entry or a transfer's leg as the entry's edit page does, refused where a leg or a bank's row keeps a field. */
 function changeEntry(unit: UnitOfWork, book: SpendingBook, records: SpendingRecords, field: Readonly<Record<string, never>>, idOf: (value: unknown) => string): void {
   const accountOf = (value: unknown): Account => found(book.accounts, idOf(value), 'account')
   const before = itemizedRow(book, found(book.transactions, idOf(field['entry']), 'row'))
@@ -167,7 +167,7 @@ function countsUnderTyped(given: string | null, entryPayee: string, held: string
   return given.trim() === '' ? entryPayee : given
 }
 
-/** Writes an entry step through the writes the entry dialog uses, and gives the entry an add-entry step made so a later step names it by `$`. */
+/** Writes an entry step through the writes the entry's edit page uses, and gives the entry an add-entry step made so a later step names it by `$`. */
 export function writeEntryStep(
   unit: UnitOfWork,
   book: SpendingBook,

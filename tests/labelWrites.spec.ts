@@ -167,7 +167,7 @@ describe('writing labels', () => {
   })
 })
 
-describe('labels typed in the entry dialog', () => {
+describe("labels typed on the entry's edit page", () => {
   const FLAT: Label = { id: recordIdOf(LABEL_RECORDS, 'flat'), name: 'New flat' }
   const typedAs = (before: { readonly row: Transaction }, labels: readonly RecordId[]) =>
     newEntry({ account: OTP!.id, date: before.row.date, amount: before.row.amount, payee: '', category: category('Food/Eating out').id, note: '', labels })

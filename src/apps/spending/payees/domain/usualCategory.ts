@@ -7,7 +7,7 @@ import type { RecordId } from '../../../../shared/storage/domain/recordId'
 /** How many of the newest entries a category needs, out of how many, to become a payee's usual one. */
 export const TAKES_OVER = { entries: 2, of: 3 } as const
 
-/** Which way an entry's money went, as the entry dialog asks it. */
+/** Which way an entry's money went, as the entry's edit page asks it. */
 export type EntrySide = 'out' | 'in'
 
 /** The category of each entry the memory reads, oldest first: entries on the side that sit under one category with no receipt and have no other leg, whoever filed them. */

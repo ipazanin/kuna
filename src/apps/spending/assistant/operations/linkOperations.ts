@@ -21,7 +21,7 @@ import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import { language } from '../../../../shared/text/language'
 import type { UnitOfWork } from '../../../../shared/storage/application/repository'
 
-/** What the entry dialog's link does: link an entry to its record in Loans, its payment in Company, its deposit or withdrawal in Investments or an asset in Assets, or take the link off. */
+/** What the link on the entry's edit page does: link an entry to its record in Loans, its payment in Company, its deposit or withdrawal in Investments or an asset in Assets, or take the link off. */
 export const LINK_OPERATIONS: readonly AssistantOperation[] = [
   {
     name: 'link-entry',
@@ -82,10 +82,12 @@ function linkedTarget(loans: AppTargets<LinkTarget>, name: string, due: CivilDat
   const named = readLoans(loans)
     .filter((target) => target.kind === 'instalment' || target.kind === 'movement' || target.kind === 'extra-payment')
     .filter((target) => target.loanName === name && (target.kind === 'instalment' ? target.due : target.day) === due)
-  if (named.length > 1) throw new StepRefused(`More than one record of a loan called ${name} falls on that day. Rename one in Loans, or link it on the entry's dialog.`)
+  if (named.length > 1) throw new StepRefused(`More than one record of a loan called ${name} falls on that day. Rename one in Loans, or link it on the entry's edit page.`)
   const [target] = named
   if (target !== undefined) return target
-  throw new StepRefused(`${name} is not a loan Loans lists with an instalment, a movement or an extra payment on ${due}. Add a movement or an extra payment in Loans first, or on the entry's dialog.`)
+  throw new StepRefused(
+    `${name} is not a loan Loans lists with an instalment, a movement or an extra payment on ${due}. Add a movement or an extra payment in Loans first, or on the entry's edit page.`,
+  )
 }
 
 /** The name a step gives in place of a loan's to link a payment between the person's company and them. */
@@ -93,23 +95,23 @@ const COMPANY = 'COMPANY'
 
 /**
  * The payment between the person's company and them on the day that the entry on the account can be, or for money out a cost
- * they paid for the company on that day, as the entry dialog offers them.
+ * they paid for the company on that day, as the entry's edit page offers them.
  */
 function companyPaymentOf(payments: readonly LinkTarget[], row: Transaction, account: Pick<Account, 'currency' | 'iban'>, items: readonly TransactionItem[], day: CivilDate): LinkTarget {
   const named = payments.filter(
     (target) => (target.kind === 'owner-payment' && target.day === day && maybeCompanyPayment(row, account, target)) || (target.kind === 'owner-advance' && target.day === day && row.amount < 0),
   )
-  if (named.length > 1) throw new StepRefused("More than one payment or cost in Company that day can be this entry. The person links it on the entry's dialog.")
+  if (named.length > 1) throw new StepRefused("More than one payment or cost in Company that day can be this entry. The person links it on the entry's edit page.")
   const [payment] = named
   if (payment !== undefined) return payment
-  const adding = mayAddToCompany(row, account.currency, items) ? " The person can add it to Company as a cost they paid with Add to Company on the entry's dialog." : ''
+  const adding = mayAddToCompany(row, account.currency, items) ? " The person can add it to Company as a cost they paid with Add to Company on the entry's edit page." : ''
   throw new StepRefused(
     `Company has no payment or cost on ${day} that this entry can be: a payment is paid to or from the account's IBAN, in euros, the way the entry's money went, and a cost the person paid for the company is money out. Company may not be open.${adding}`,
   )
 }
 
 /**
- * The deposit or withdrawal of the broker's account of that name on the day that the entry can be, as the entry dialog offers it,
+ * The deposit or withdrawal of the broker's account of that name on the day that the entry can be, as the entry's edit page offers it,
  * or null when no account has the name. A name both a broker's account and a loan in Loans have is refused, since either may be meant.
  */
 function cashMovementOf(movements: readonly LinkTarget[], loans: AppTargets<LinkTarget>, row: Transaction, accountName: string, day: CivilDate): LinkTarget | null {
@@ -119,7 +121,7 @@ function cashMovementOf(movements: readonly LinkTarget[], loans: AppTargets<Link
     throw new StepRefused(`Both a loan in Loans and a broker's account in Investments are called ${accountName}. The person renames one, or links the entry on its dialog.`)
   }
   const named = ofAccount.filter((target) => target.day === day && movedInTime(row, target))
-  if (named.length > 1) throw new StepRefused(`More than one movement of ${accountName} that day can be this entry. The person links it on the entry's dialog.`)
+  if (named.length > 1) throw new StepRefused(`More than one movement of ${accountName} that day can be this entry. The person links it on the entry's edit page.`)
   const [movement] = named
   if (movement !== undefined) return movement
   throw new StepRefused(
@@ -189,7 +191,7 @@ function dayOfStep(due: string | null, name: string): CivilDate {
   return dayOf(due)
 }
 
-/** Writes a link step through the writes the entry dialog uses, and gives the linked entry when it links one. */
+/** Writes a link step through the writes the entry's edit page uses, and gives the linked entry when it links one. */
 export function writeLinkStep(
   unit: UnitOfWork,
   book: SpendingBook,
@@ -213,7 +215,7 @@ export function writeLinkStep(
     return linkEntry(unit, records, row, target, place)
   }
   const link = linkOfItems(held)
-  if (link === null && holdsLink(held)) throw new StepRefused("That entry's parts link to different records. The person takes each part's link off on the entry's dialog.")
+  if (link === null && holdsLink(held)) throw new StepRefused("That entry's parts link to different records. The person takes each part's link off on the entry's edit page.")
   if (link === null) throw new StepRefused('That entry has no link.')
   unlinkEntry(unit, records, row, link)
   return null

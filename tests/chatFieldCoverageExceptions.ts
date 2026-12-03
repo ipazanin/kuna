@@ -205,7 +205,7 @@ export const FIELD_EXCEPTIONS: readonly FieldException[] = [
     ],
   },
   {
-    reason: "Flagging a payee as a person. The chat flags the payee of a row it names, and only a person takes a flag off, on the row's dialog.",
+    reason: "Flagging a payee as a person. The chat flags the payee of a row it names, and only a person takes a flag off, on the entry's edit page.",
     fields: [
       'company: treatPayeeAsPerson.payee',
       'company: treatPayeeAsPerson.asPerson',
@@ -285,7 +285,7 @@ export const NO_FIELD_PATHS: readonly NoFieldPaths[] = [
   },
   {
     reason:
-      "Adding a cost you paid for your company from an entry's dialog, which hands what was typed to Company's own write of an owner advance, whose fields Company's add-owner-advance takes. Spending stores none of them.",
+      "Adding a cost you paid for your company from an entry's edit page, which hands what was typed to Company's own write of an owner advance, whose fields Company's add-owner-advance takes. Spending stores none of them.",
     paths: ['src/apps/spending/company/application/companyFacts.ts#addCompanyCost'],
   },
   {

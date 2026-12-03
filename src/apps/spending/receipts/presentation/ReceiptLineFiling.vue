@@ -8,7 +8,7 @@ import { entryCategoryChoices } from '../../entries/presentation/categoryChoices
 import type { Category } from '../../workbook/domain/category'
 import type { SharedCost } from '../../workbook/domain/sharedCost'
 
-/** The category, or the shared cost it is in, and words of one receipt line in the entry dialog, which Save files it under. Its amount stays the receipt's. */
+/** The category, or the shared cost it is in, and words of one receipt line on the entry's edit page, which Save files it under. Its amount stays the receipt's. */
 const filing = defineModel<{ category: string; note: string }>({ required: true })
 
 const props = defineProps<{

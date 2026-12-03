@@ -890,7 +890,7 @@ export function sidebarMatchesCards(menu, cards, words = SCREEN_WORDS.en) {
 }
 
 /** Picks a label in a labels field, the existing one by its name or, with `create`, a new one typed into its search, and closes the list. */
-export async function pickLabel(page, press, field, name, create, dialog = SPENDING_ENTRY_DIALOG) {
+export async function pickLabel(page, press, field, name, create, dialog = SPENDING_ENTRY_EDIT_PAGE) {
   await field.evaluate((element) => element.scrollIntoView({ block: 'center' }))
   await delay(150)
   await press(field)
@@ -923,14 +923,15 @@ export async function pickLabel(page, press, field, name, create, dialog = SPEND
   if (typed !== '') throw new Error(`the labels list keeps "${typed}" in its search after "${name}" was added`)
 }
 
-export const SPENDING_ENTRY_DIALOG = '[data-testid="spending-entry-dialog"]'
+/** The page that adds or edits one Spending entry. */
+export const SPENDING_ENTRY_EDIT_PAGE = '[data-testid="spending-entry-edit-page"]'
 
 /** The page of one Spending entry, which a tap on its row opens. */
 export const SPENDING_ENTRY_PAGE = '[data-testid="spending-entry-page"]'
 
 /**
- * After a tap on an entry's row: waits for the entry's own page, checks it shows the amount in cents when given, and opens the entry
- * dialog through the page's Edit.
+ * After a tap on an entry's row: waits for the entry's own page, checks it shows the amount in cents when given, and opens the entry's
+ * edit page through the page's Edit.
  */
 export async function editOpenedEntry(page, press, cents = null) {
   const edit = await page.waitForSelector(`${SPENDING_ENTRY_PAGE} [data-testid="spending-entry-edit"]`, { visible: true, timeout: 10_000 }).catch(() => {
@@ -943,13 +944,21 @@ export async function editOpenedEntry(page, press, cents = null) {
   await edit.evaluate((element) => element.scrollIntoView({ block: 'center' }))
   await delay(200)
   await press(edit)
-  await page.waitForSelector(SPENDING_ENTRY_DIALOG, { visible: true, timeout: 10_000 })
+  await page.waitForSelector(SPENDING_ENTRY_EDIT_PAGE, { visible: true, timeout: 10_000 })
   await delay(300)
 }
 
-/** Waits until the entry dialog closes and, when an entry's page that still shows the entry opened it, goes back to the screen the entry was opened from. */
-export async function entryDialogDone(page) {
-  await dialogGone(page, SPENDING_ENTRY_DIALOG)
+/** Leaves the entry's edit page by its Cancel, answering Leave when it asks about changes not saved, as `entryEditDone` then finishes. */
+export async function cancelEntryEdit(page, press) {
+  await pressSelector(page, press, `${SPENDING_ENTRY_EDIT_PAGE} [data-testid$="-cancel"]`)
+  const asked = await page.waitForSelector('[data-testid="edit-page-leave"]', { visible: true, timeout: 1_000 }).catch(() => null)
+  if (asked !== null) await press(asked)
+  await entryEditDone(page)
+}
+
+/** Waits until the entry's edit page is left and, when it went back to an entry's page that still shows the entry, goes back to the screen the entry was opened from. */
+export async function entryEditDone(page) {
+  await dialogGone(page, SPENDING_ENTRY_EDIT_PAGE)
   if ((await page.$(`${SPENDING_ENTRY_PAGE} [data-testid="spending-entry-edit"]`)) === null) return
   await page.goBack()
   await page

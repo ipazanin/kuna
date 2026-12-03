@@ -14,21 +14,23 @@ function tagOf(markup: string, testid: string): string {
 }
 
 describe("the person flag on Spending's entry", () => {
-  const dialog = source('spending/entries/presentation/EntryDialog.vue')
+  const page = source('spending/entries/presentation/EntryEditScreen.vue')
+  const flag = source('spending/entries/presentation/EntryPersonFlag.vue')
 
-  it('shows only for an entry whose saved payee is not blank, while an AI key is kept', () => {
-    expect(dialog).toContain("const savedPayee = computed(() => props.entry?.payee.trim() ?? '')")
-    expect(tagOf(dialog, 'spending-entry-person')).toContain(`v-if="savedPayee !== '' && assistKeyKept && kind !== 'transfer'"`)
+  it('shows only for a saved entry whose payee is not blank, while an AI key is kept', () => {
+    expect(page).toContain(`<EntryPersonFlag v-if="entry !== null && assistKeyKept && kind !== 'transfer'" :entry="entry" />`)
+    expect(flag).toContain('const savedPayee = computed(() => props.entry.payee.trim())')
+    expect(tagOf(flag, 'spending-entry-person')).toContain(`v-if="savedPayee !== ''"`)
   })
 
   it('reads as its reverse once the payee is flagged, by the same words in any order', () => {
-    expect(dialog).toContain('isPerson(payeeDirectory(book.payees, book.readings.settings.facts), savedPayee.value, savedIban.value)')
-    expect(dialog).toContain(':label="payeeIsPerson ? words.dialog.asCompany : words.dialog.asPerson"')
+    expect(flag).toContain('isPerson(payeeDirectory(book.payees, book.readings.settings.facts), savedPayee.value, savedIban.value)')
+    expect(flag).toContain(':label="payeeIsPerson ? words.dialog.asCompany : words.dialog.asPerson"')
   })
 
   it('writes the flag with its own key, through the write that keeps an Undo, and says each other spelling needs its own', () => {
-    expect(dialog).toMatch(/async function treatPayee[\s\S]*?writes\.write\([\s\S]*?setPayeeParty\(unit, records, payeeName, asPerson \? 'person' : null, iban\)[\s\S]*?key: 'person-payee'/)
-    expect(dialog).toContain('{{ words.dialog.asPersonHelp }}')
+    expect(flag).toMatch(/async function treatPayee[\s\S]*?writes\.write\([\s\S]*?setPayeeParty\(unit, records, payeeName, asPerson \? 'person' : null, iban\)[\s\S]*?key: 'person-payee'/)
+    expect(flag).toContain('{{ words.dialog.asPersonHelp }}')
     expect(spending.en.dialog.asPersonHelp).toContain('Flag each other spelling too')
     expect(spending.hr.dialog.asPersonHelp).toContain('svaki drugi način pisanja')
   })

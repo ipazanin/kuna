@@ -27,7 +27,7 @@ import {
 } from './chatFlows.mjs'
 import { delay, pressSelector } from './pressing.mjs'
 import { scrollbarGutter, shellRoom } from './shellFlows.mjs'
-import { ASSIST_WORDS, CHAT_CONSENT, SCREEN_WORDS, attachToChat, dialogGone, dismissToasts, elementSays, entryDialogDone, shootAt, toast } from './flowHelpers.mjs'
+import { ASSIST_WORDS, CHAT_CONSENT, SCREEN_WORDS, attachToChat, dialogGone, dismissToasts, cancelEntryEdit, elementSays, shootAt, toast } from './flowHelpers.mjs'
 import { SPENDING_RECEIPT_FORM, SPENDING_ROW, openSpendingRow, rowLinesAre, uploadReceiptPhoto } from './spendingFlows.mjs'
 
 /** The choice of Entries' Add a receipt menu, which shows only with a key kept. */
@@ -228,11 +228,11 @@ export function chatPanelFlowIn(language) {
 const PERSON_PAYEE = 'Ana Horvat'
 const PERSON_PAYEE_CENTS = -25000
 
-/** Taps the button in an open entry dialog that treats its payee as a person, and waits for the write. */
+/** Taps the button on an open entry's edit page that treats its payee as a person, and waits for the write. */
 async function treatSpendingPayeeAsPerson(page, press, dialog) {
   await pressSelector(page, press, '[data-testid="spending-entry-treat-payee"]')
   await toast(page, dialog.treatedAsPerson)
-  await elementSays(page, '[data-testid="spending-entry-person"]', [dialog.asCompany], 'the entry dialog does not offer to treat the payee as a shop or company again')
+  await elementSays(page, '[data-testid="spending-entry-person"]', [dialog.asCompany], "the entry's edit page does not offer to treat the payee as a shop or company again")
 }
 
 /**
@@ -244,9 +244,8 @@ export function spendingFlagPersonFlowIn(language) {
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     await openSpendingRow(page, press, PERSON_PAYEE, PERSON_PAYEE_CENTS)
-    if (await page.$('[data-testid="spending-entry-person"]')) throw new Error('the entry dialog offers the person flag with no AI key kept')
-    await page.keyboard.press('Escape')
-    await entryDialogDone(page)
+    if (await page.$('[data-testid="spending-entry-person"]')) throw new Error("the entry's edit page offers the person flag with no AI key kept")
+    await cancelEntryEdit(page, press)
     await keepAiKey(page)
     try {
       await flagSpendingPayee(page, press, dialog, shoot, inspect)
@@ -259,13 +258,12 @@ export function spendingFlagPersonFlowIn(language) {
 /** Opens the flagged payee's entry, shoots the flag before and after its tap, and closes the dialog. */
 async function flagSpendingPayee(page, press, dialog, shoot, inspect) {
   await openSpendingRow(page, press, PERSON_PAYEE, PERSON_PAYEE_CENTS)
-  await elementSays(page, '[data-testid="spending-entry-person"]', [dialog.asPerson, dialog.asPersonHelp], 'the entry dialog does not offer to treat the payee as a person')
+  await elementSays(page, '[data-testid="spending-entry-person"]', [dialog.asPerson, dialog.asPersonHelp], "the entry's edit page does not offer to treat the payee as a person")
   await shootAt(page, shoot, '[data-testid="spending-entry-person"]', 'spending-flag-person')
   await treatSpendingPayeeAsPerson(page, press, dialog)
-  await inspect?.('the entry dialog with its payee flagged as a person')
+  await inspect?.("the entry's edit page with its payee flagged as a person")
   await shoot('spending-flag-person-done')
-  await page.keyboard.press('Escape')
-  await entryDialogDone(page)
+  await cancelEntryEdit(page, press)
 }
 
 /**
@@ -298,8 +296,7 @@ export function chatReadFlowIn(language) {
       })
       await openSpendingRow(page, press, PERSON_PAYEE, PERSON_PAYEE_CENTS)
       await treatSpendingPayeeAsPerson(page, press, dialog)
-      await page.keyboard.press('Escape')
-      await entryDialogDone(page)
+      await cancelEntryEdit(page, press)
       await dismissToasts(page)
       await openChat(page, press)
       await send()

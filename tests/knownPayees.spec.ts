@@ -4,7 +4,7 @@ import { PAYEE_CHOICES, isNewPayee, knownPayees, payeeChoices } from '../src/app
 import { newPayee } from '../src/apps/spending/payees/domain/payeeDetails'
 import { OTP, REVOLUT_EUR, row, transactionId } from './fixtures/spending'
 
-describe('the payees the entry dialog offers', () => {
+describe("the payees the entry's edit page offers", () => {
   it('lists each payee once, most recently paid first', () => {
     const rows = [
       row(OTP, '2026-10-01', -12, 'Food/Groceries', { payee: 'Corner market' }),

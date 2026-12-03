@@ -95,7 +95,7 @@ export interface AccountStepWritten {
   readonly handover: SourceHandover | null
 }
 
-/** A day on which both accounts were open, as the entry dialog asks. */
+/** A day on which both accounts were open, as the entry's edit page asks. */
 export function openedBy(day: CivilDate, accounts: readonly Account[]): CivilDate {
   if (accounts.some((account) => beforeStartDay(account, day))) throw new StepRefused('That day is before the account opened.')
   return day

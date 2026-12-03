@@ -93,7 +93,7 @@ describe("a receipt's lines filed anew", () => {
   })
 })
 
-describe("a receipt's lines as the entry dialog holds them", () => {
+describe("a receipt's lines as the entry's edit page holds them", () => {
   it('refile only the lines whose category or words changed, and show every line under what was picked', () => {
     const filed = lineRefilesOf(CATEGORIES, [bread!, coffee!], {
       [bread!.id]: { category: groceries.id, note: ' ' },

@@ -19,7 +19,7 @@ import { absAccountMoney, accountMoneyFromAmount } from '../../../../shared/mone
 import type { AccountMoney } from '../../../../shared/money/accountMoney'
 import type { UnitOfWork } from '../../../../shared/storage/application/repository'
 
-/** What the entry dialog's transfer does: move money between two of the person's accounts, or change a transfer through either leg. */
+/** What the transfer on the entry's edit page does: move money between two of the person's accounts, or change a transfer through either leg. */
 export const TRANSFER_OPERATIONS: readonly AssistantOperation[] = [
   {
     name: 'add-transfer',
@@ -92,7 +92,7 @@ function typedTransfer(
   return typed
 }
 
-/** Writes a transfer step through the write the entry dialog uses, so both legs change in step. */
+/** Writes a transfer step through the write the entry's edit page uses, so both legs change in step. */
 export function writeTransferStep(unit: UnitOfWork, book: SpendingBook, records: SpendingRecords, operation: string, field: Readonly<Record<string, never>>, idOf: (value: unknown) => string): void {
   const accountOf = (value: unknown): Account => found(book.accounts, idOf(value), 'account')
   if (operation === 'add-transfer') {

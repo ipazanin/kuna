@@ -132,7 +132,7 @@ export interface StatementDryRun {
 }
 
 /**
- * Works out a statement against the file, row by row: a row before its account opened is left out, as the entry dialog
+ * Works out a statement against the file, row by row: a row before its account opened is left out, as the entry's edit page
  * refuses one, and a row whose key is on the account is skipped. Each day of an account takes its rows from the source of its
  * period, so a row from any other source is left out, as a sync may hold a file's fee inside a row. A left-out row of the file
  * or the sync still claims its twin first. A file's or a sync's row taken is matched against the rows of the other two

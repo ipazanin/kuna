@@ -25,6 +25,10 @@ export const SPENDING_START_ROUTE = '/spending/start'
 export const SPENDING_TRANSACTIONS_ROUTE = '/spending/transactions'
 /** One entry's page, named by its bare UUID in `?entry=`. */
 export const SPENDING_ENTRY_ROUTE = '/spending/transaction'
+/** The page that adds an entry. */
+export const SPENDING_ENTRY_NEW_ROUTE = '/spending/transaction/new'
+/** The page that edits the entry its bare UUID names in `?entry=`. */
+export const SPENDING_ENTRY_EDIT_ROUTE = '/spending/transaction/edit'
 /** The To review tab's value in `?tab=`. */
 export const SPENDING_REVIEW_TAB = 'review'
 /** The rows that wait for you, on the To review tab of Entries. */
@@ -129,6 +133,16 @@ export function accountPeriodNamed(key: unknown): number | null {
 /** An entry's page, which names the entry by its bare UUID in `?entry=`. */
 export function entryLink(entry: Pick<Transaction, 'id'>): RouteLocationRaw {
   return { path: SPENDING_ENTRY_ROUTE, query: { entry: keyOfRecordId(TRANSACTION_RECORDS, entry.id) } }
+}
+
+/** The page that adds an entry. */
+export function newEntryLink(): RouteLocationRaw {
+  return { path: SPENDING_ENTRY_NEW_ROUTE }
+}
+
+/** The page that edits an entry, by its bare UUID. */
+export function editEntryLink(entry: Pick<Transaction, 'id'>): RouteLocationRaw {
+  return { path: SPENDING_ENTRY_EDIT_ROUTE, query: { entry: keyOfRecordId(TRANSACTION_RECORDS, entry.id) } }
 }
 
 /** The entry the page's `?entry=` names, or null when the file has none by that id. */
