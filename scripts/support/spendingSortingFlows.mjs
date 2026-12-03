@@ -987,8 +987,8 @@ export function spendingLabelsFlowIn(language) {
 
 /**
  * On the sample Spending file's Events: Add an event opens its add page, where a blank name is refused, an event ahead is added and
- * says when it starts, and its row opens its own page, where Edit opens its edit page, which renames it with new days. Prague's row opens its page with what it spent as the row says, its split by
- * group and by payee, each payee opening their page, and its entries, the flight put in by hand among them and the subscription
+ * says when it starts, and its row opens its own page, where Edit opens its edit page, which renames it with new days. Prague's row opens its page with what it spent as the row says, a ring by
+ * group whose groups open their categories on the ring, each opening its category's page, a chart by day, its split by payee, each payee opening their page, and its entries, the flight put in by hand among them and the subscription
  * taken out left out. An entry there opens its page, whose event links back to Prague's. Prague's edit page says Delete puts its
  * hand-picked part back on its day, Delete leaves the page for Events with no not-found state between, and Undo brings it back.
  * An address that names no event says so, and Overview's card of Prague opens its page.
@@ -1076,11 +1076,28 @@ export function spendingEventsFlowIn(language) {
     await openEvent(prague)
     const spent = await page.$eval(`${EVENT_PAGE} [data-testid="spending-event-spent"] [data-spent]`, (element) => element.dataset.spent).catch(() => null)
     if (spent !== listed) throw new Error(`${prague}'s page shows ${spent} cents spent, its row on Events ${listed}`)
-    const groups = await page.$$(`${EVENT_PAGE} [data-testid="spending-event-group"]`)
-    if (groups.length !== 2) throw new Error(`${prague}'s page splits its spending into ${groups.length} groups, not Travel and Food`)
-    const groupPages = await page.$$eval(`${EVENT_PAGE} a[data-testid="spending-event-group"]`, (links) => links.map((link) => link.getAttribute('href') ?? ''))
-    if (groupPages.length !== 2 || !groupPages.every((target) => target.includes('/spending/category?category=')))
-      throw new Error(`${prague}'s groups open ${groupPages.join(', ')}, not their category pages`)
+    const RING_LINKS = `${EVENT_PAGE} [data-testid="spending-event-groups"] [data-testid="donut-legend"] a`
+    const ringLinks = () => page.$$eval(RING_LINKS, (links) => links.map((link) => link.getAttribute('href') ?? ''))
+    const groupRings = await ringLinks()
+    if (groupRings.length !== 2 || !groupRings.every((target) => target.includes('/spending/event?event=') && target.includes('group=')))
+      throw new Error(`${prague}'s ring of Travel and Food opens ${groupRings.join(', ')}, not each group's categories on its page`)
+    await pressSelector(page, press, RING_LINKS)
+    await page.waitForSelector(`${EVENT_PAGE} [data-testid="spending-event-groups-back"]`, { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error(`a group on ${prague}'s ring did not open its categories`)
+    })
+    const categoryPages = await ringLinks()
+    if (categoryPages.length === 0 || !categoryPages.every((target) => target.includes('/spending/category?category=')))
+      throw new Error(`the categories on ${prague}'s ring open ${categoryPages.join(', ')}, not their category pages`)
+    await inspect?.("an event's ring opened on a group")
+    await pressSelector(page, press, `${EVENT_PAGE} [data-testid="spending-event-groups-back"]`)
+    await page
+      .waitForFunction(() => !window.location.hash.includes('group='), { timeout: 10_000 })
+      .catch(() => {
+        throw new Error(`All groups on ${prague}'s ring did not open the ring of every group`)
+      })
+    await page.waitForSelector(`${EVENT_PAGE} [data-testid="spending-event-days"]`, { visible: true, timeout: 5_000 }).catch(() => {
+      throw new Error(`${prague}'s page has no chart of what it spent by day`)
+    })
     const payees = await page.$$eval(`${EVENT_PAGE} [data-testid="spending-payees-paid"] [data-testid="spending-payee-open"]`, (links) => links.map((link) => link.getAttribute('href') ?? ''))
     if (payees.length !== 3 || !payees.every((target) => target.includes('/spending/payee?payee='))) throw new Error(`${prague}'s payees open ${payees.join(', ')}, not three payee pages`)
     const entries = await page.$$eval(`${EVENT_PAGE} [data-testid="spending-event-entries"] [data-testid="spending-row"]`, (rows) => rows.map((row) => row.textContent ?? ''))

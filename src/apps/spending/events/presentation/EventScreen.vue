@@ -4,16 +4,18 @@ import { useRoute } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 
 import { eventCaption } from './eventCaption'
+import { eventDaysChart } from './eventDaysChart'
 import { words } from './words'
 import { eventEntryLines } from '../domain/eventMembership'
 import { eventLength } from '../domain/events'
 import { eventSplit } from '../domain/eventTotals'
 import { countedRows } from '../../analytics/domain/countedRow'
-import CategorySplitCard from '../../analytics/presentation/CategorySplitCard.vue'
-import { groupLines } from '../../analytics/presentation/groupLines'
 import { words as analyticsWords } from '../../analytics/presentation/words'
+import { categoryTree } from '../../categories/domain/categoryTree'
+import { categoryColours } from '../../categories/presentation/categoryColours'
 import EntriesCard from '../../entries/presentation/EntriesCard.vue'
-import { editEventLink, eventNamed, SPENDING_EVENTS_ROUTE } from '../../overview/presentation/spendingLinks'
+import { spendingRing } from '../../overview/presentation/spendingRing'
+import { categoryIdNamed, categoryLink, editEventLink, eventGroupLink, eventLink, eventNamed, SPENDING_EVENTS_ROUTE } from '../../overview/presentation/spendingLinks'
 import { payeesRanked } from '../../payees/domain/payeeTotals'
 import RankedPayeesCard from '../../payees/presentation/RankedPayeesCard.vue'
 import { unratedNote } from '../../rates/presentation/unratedNote'
@@ -24,14 +26,19 @@ import { entriesAndSharedCosts } from '../../sharedCosts/domain/sharedCostEntrie
 import { useSpendingBooks } from '../../workbook/application/spendingStore'
 import { today } from '../../../../shared/calendar/civilDate'
 import { dayLabel } from '../../../../shared/calendar/dayLabel'
+import { chartTokens } from '../../../../shared/charts/chartTokens'
+import { dayOfCategory } from '../../../../shared/charts/dayAxis'
 import { negateMoney } from '../../../../shared/money/money'
 import { formatCount, formatMoney } from '../../../../shared/money/moneyFormat'
 import { useRates } from '../../../../shared/rates/application/pageRates'
 import { everydayRates } from '../../../../shared/rates/domain/ratesState'
 import { plural } from '../../../../shared/text/translation'
 import AppCard from '../../../../shared/ui/AppCard.vue'
+import ChartCard from '../../../../shared/ui/ChartCard.vue'
+import ChartLegend from '../../../../shared/ui/ChartLegend.vue'
 import DashboardGrid from '../../../../shared/ui/DashboardGrid.vue'
 import DetailsPage from '../../../../shared/ui/DetailsPage.vue'
+import DonutCard from '../../../../shared/ui/DonutCard.vue'
 import EmptyState from '../../../../shared/ui/EmptyState.vue'
 import FactGrid from '../../../../shared/ui/FactGrid.vue'
 import type { Fact } from '../../../../shared/ui/FactGrid.vue'
@@ -40,8 +47,9 @@ import MoneyText from '../../../../shared/ui/MoneyText.vue'
 import { detailsStateOf } from '../../../../shared/ui/detailsPage'
 
 /**
- * One event: what it spent, its days and entries, the split by group and by payee from two lines each, each payee opening their page, and its entries
- * newest first, each opening its page. Edit opens the event's edit page.
+ * One event: what it spent, its days and entries, a ring of what it spent by group that opens on a group's categories, each
+ * category opening its page, a chart of each day by group with what it received and saved, the split by payee from two
+ * lines, each payee opening their page, and its entries newest first, each opening its page. Edit opens the event's edit page.
  */
 const { state } = useSpendingBooks()
 const rates = useRates()
@@ -78,7 +86,26 @@ const facts = computed((): Fact[] => {
 
 /** A split of one line would only repeat Spent, so each split shows from two lines. */
 const splitsByPayee = computed(() => split.value !== null && payeesRanked(split.value.payees, 'paid').top.length > 1)
-const groups = computed(() => (split.value === null ? [] : groupLines(split.value.totals.groups, categories.value)))
+
+const colourOf = computed(() => categoryColours(categories.value))
+const spendingGroups = computed(() => categoryTree(categories.value, ['spending']).map((entry) => entry.group))
+const openedGroup = computed(() => {
+  const id = categoryIdNamed(route.query.group)
+  return spendingGroups.value.find((group) => group.id === id) ?? null
+})
+const ring = computed(() => {
+  const shown = event.value
+  const counted = split.value
+  if (shown === null || counted === null) return null
+  const byGroup = new Map(counted.totals.groups.map(({ group, spent }) => [group, spent]))
+  return spendingRing({ byGroup, byCategory: counted.byCategory }, categories.value, colourOf.value, openedGroup.value, {
+    drill: (group) => eventGroupLink(shown, group),
+    open: categoryLink,
+    opens: words.page.opensPage,
+    describe: words.page.ring,
+  })
+})
+const daysChart = computed(() => (split.value === null ? null : eventDaysChart(split.value.days, spendingGroups.value, colourOf.value, today(), chartTokens())))
 
 const lines = computed(() => {
   const book = state.workbook
@@ -111,14 +138,34 @@ const lines = computed(() => {
       <AppCard :title="words.page.details" data-testid="spending-event-details">
         <FactGrid :facts="facts" text class="px-4 pt-3 pb-4 sm:px-5" />
       </AppCard>
-      <CategorySplitCard
-        v-if="groups.length > 1"
-        :groups="groups"
-        :title="words.page.byGroup"
-        :subtitle="waiting ? rateWords.loading : undefined"
-        row-test-id="spending-event-group"
+      <DonutCard
+        v-if="ring !== null && event !== null && ring.parts.length > 0"
+        :title="ring.group === null ? words.page.byGroup : words.page.groupByCategory(ring.group.name)"
+        v-bind="waiting ? { subtitle: rateWords.loading } : {}"
+        :description="ring.description"
+        :parts="ring.parts"
+        :total="formatMoney(ring.total)"
+        :total-label="words.page.ringTotal"
+        :opens="ring.opens"
         data-testid="spending-event-groups"
-      />
+      >
+        <template v-if="ring.group !== null" #actions>
+          <UButton :to="eventLink(event)" :label="words.page.allGroups" icon="i-lucide-arrow-left" color="neutral" variant="ghost" size="sm" data-testid="spending-event-groups-back" />
+        </template>
+      </DonutCard>
+      <ChartCard
+        v-if="daysChart !== null && daysChart.legend.length > 0"
+        :title="words.page.byDay.title"
+        :description="daysChart.description"
+        :option="daysChart.option"
+        :loading="waiting"
+        :category-label="dayOfCategory"
+        :height="300"
+        :phone-height="260"
+        data-testid="spending-event-days"
+      >
+        <template #legend><ChartLegend :entries="daysChart.legend" /></template>
+      </ChartCard>
       <RankedPayeesCard v-if="splitsByPayee" :totals="split.payees" side="paid" period="all" :title="words.page.byPayee" :subtitle="waiting ? rateWords.loading : null" />
       <EmptyState v-if="lines.length === 0" icon="i-lucide-receipt" :title="words.page.noEntries" data-testid="spending-event-no-entries" />
       <EntriesCard v-else :lines="lines" :title="words.page.entries" data-testid="spending-event-entries" />

@@ -248,6 +248,11 @@ export function eventLink(event: Pick<SpendingEvent, 'id'>): RouteLocationRaw {
   return { path: SPENDING_EVENT_ROUTE, query: { event: keyOfRecordId(EVENT_RECORDS, event.id) } }
 }
 
+/** An event's page with its spending ring opened on a group's children, named by the group's bare UUID in `?group=`. */
+export function eventGroupLink(event: Pick<SpendingEvent, 'id'>, group: Pick<Category, 'id'>): RouteLocationRaw {
+  return { path: SPENDING_EVENT_ROUTE, query: { event: keyOfRecordId(EVENT_RECORDS, event.id), group: keyOfRecordId(CATEGORY_RECORDS, group.id) } }
+}
+
 /** The page that adds an event. */
 export function newEventLink(): RouteLocationRaw {
   return { path: SPENDING_EVENT_NEW_ROUTE }

@@ -32,7 +32,7 @@ import EventCards from './EventCards.vue'
 import LatestEntriesCard from './LatestEntriesCard.vue'
 import QuickAddCard from '../../shortcuts/presentation/QuickAddCard.vue'
 import LimitsCard from './LimitsCard.vue'
-import { SPENDING_ANALYSIS_ROUTE, SPENDING_BUDGETS_ROUTE, SPENDING_OVERVIEW_ROUTE, categoryIdNamed, newAccountLink, transactionsLink } from './spendingLinks'
+import { SPENDING_ANALYSIS_ROUTE, SPENDING_BUDGETS_ROUTE, SPENDING_OVERVIEW_ROUTE, categoryIdNamed, newAccountLink, overviewGroupLink, transactionsLink } from './spendingLinks'
 import { bankLinkOffered } from '../../workbook/domain/account'
 import type { SpendingSource } from '../../workbook/domain/account'
 import { spendingRing } from './spendingRing'
@@ -100,7 +100,16 @@ const openedGroup = computed(() => {
   const id = categoryIdNamed(route.query.group)
   return spendingGroups.value.find((group) => group.id === id) ?? null
 })
-const ring = computed(() => (totals.value === null ? null : spendingRing(totals.value, categories.value, colourOf.value, month, openedGroup.value)))
+const ring = computed(() =>
+  totals.value === null
+    ? null
+    : spendingRing(totals.value, categories.value, colourOf.value, openedGroup.value, {
+        drill: overviewGroupLink,
+        open: (category) => transactionsLink(month, category),
+        opens: words.donut.opensEntries,
+        describe: (total, parts) => words.donut.description(monthLabel(month), total, parts),
+      }),
+)
 
 /** From the month of the first entry, at most twelve months back, to this month. */
 const chartMonths = computed(() => {

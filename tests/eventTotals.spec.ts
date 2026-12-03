@@ -123,4 +123,30 @@ describe("an event's split by payee", () => {
     // 150 + 90 + 300 by payee, and the kiosk's 5 with no payee.
     expect(split.totals.spent).toBe(euros(545))
   })
+
+  it('counts each category as the event counts its groups, leaving out those with nothing spent', () => {
+    const split = eventSplit(rows, CATEGORIES, { payees: [] }, [PRAGUE], PRAGUE)
+
+    // Eating out is 80 + 40 + 5 - 30 on Prague's days.
+    expect([...split.byCategory]).toEqual([
+      [category('Food/Eating out').id, euros(95)],
+      [category('Travel/Accommodation').id, euros(300)],
+      [category('Travel/Travel tickets and car hire').id, euros(150)],
+    ])
+  })
+
+  it("counts every day of the event, a quiet one too, and the day before it of the flight put in by hand, adding up to the event's figures", () => {
+    const split = eventSplit(rows, CATEGORIES, { payees: [] }, [PRAGUE], PRAGUE)
+
+    expect(split.days.map((day) => [day.day, day.spent, day.rows])).toEqual([
+      [civil('2026-09-02'), euros(150), 1],
+      [civil('2026-10-10'), euros(300), 1],
+      [civil('2026-10-11'), euros(80), 1],
+      [civil('2026-10-12'), euros(45), 2],
+      [civil('2026-10-13'), euros(-30), 1],
+      [civil('2026-10-14'), euros(0), 0],
+    ])
+    expect(split.days[3]!.groups).toEqual([{ group: category('Food').id, spent: euros(45) }])
+    expect(split.days.reduce((sum, day) => sum + day.spent, 0)).toBe(split.totals.spent)
+  })
 })

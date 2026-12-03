@@ -723,8 +723,8 @@ export const spendingSourceScreens = [
     query: 'spending=sample',
     hash: '#/spending/event?event=fa4e3000-0000-4000-8000-000000002101',
     title: 'Prague',
-    charts: 0,
-    shows: ['All events', 'Spent by group', 'Spent by payee', 'Hotel Old Town', 'Airline'],
+    charts: 1,
+    shows: ['All events', 'Spent by group', 'Spent by day', 'Spent by payee', 'Hotel Old Town', 'Airline'],
     cards: false,
   },
   {
@@ -732,8 +732,8 @@ export const spendingSourceScreens = [
     query: 'spending=sample&lang=hr',
     hash: '#/spending/event?event=fa4e3000-0000-4000-8000-000000002101',
     title: 'Prag',
-    charts: 0,
-    shows: ['Svi događaji', 'Potrošeno po skupinama', 'Potrošeno po primateljima', 'Hotel Old Town', 'Airline'],
+    charts: 1,
+    shows: ['Svi događaji', 'Potrošeno po skupinama', 'Potrošeno po danima', 'Potrošeno po primateljima', 'Hotel Old Town', 'Airline'],
     cards: false,
   },
   {
