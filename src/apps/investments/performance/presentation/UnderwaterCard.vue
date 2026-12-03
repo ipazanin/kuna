@@ -5,7 +5,7 @@ import type { PeriodPerformance } from '../domain/portfolioPerformance'
 import { underwater } from '../domain/underwater'
 import { underwaterChart } from './underwaterChart'
 import { words } from './words'
-import { dayLabel } from '../../../../shared/calendar/dayLabel'
+import { dayLabel, daySpanInText } from '../../../../shared/calendar/dayLabel'
 import { chartTokens } from '../../../../shared/charts/chartTokens'
 import { dayOfCategory } from '../../../../shared/charts/dayAxis'
 import { usePhoneLayout } from '../../../../shared/layout/viewport'
@@ -40,7 +40,7 @@ const facts = computed((): Fact[] => {
       : {
           label: text.longest,
           value: plural(text.days(longest.days), longest.days),
-          caption: longest.regained ? text.regained(dayLabel(longest.from), dayLabel(longest.to)) : text.notRegained(dayLabel(longest.from)),
+          caption: longest.regained ? text.regained(daySpanInText(longest)) : text.notRegained(dayLabel(longest.from)),
         },
   ]
 })

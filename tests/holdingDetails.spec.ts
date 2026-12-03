@@ -271,7 +271,7 @@ describe('the fetched facts a holding’s page shows', () => {
     expect(labelled(holdingDetails(sold(TECH), sources(book({}), soldCloses), NOTHING_FETCHED), '52-week range')).toEqual([
       '52-week range',
       '$95.50 to $150.25',
-      '1 Jun 2026 to 1 Sep 2026, under a year',
+      'From 1 Jun to 1 Sep 2026, under a year',
     ])
   })
 

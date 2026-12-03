@@ -17,7 +17,8 @@ import { sourceTallies } from '../../workbook/domain/accountSources'
 import type { RowOrigin } from '../../../../shared/app/accountSource'
 import { sourceOn } from '../../../../shared/app/accountSource'
 import { addDays, today } from '../../../../shared/calendar/civilDate'
-import { dayLabel } from '../../../../shared/calendar/dayLabel'
+import { dayLabel, daySpanInText } from '../../../../shared/calendar/dayLabel'
+import { capitalised } from '../../../../shared/text/capitalised'
 import { formatMoney } from '../../../../shared/money/moneyFormat'
 import { NO_RECORDS, storedOf } from '../../../../shared/storage/domain/recordsRead'
 import { slugOf } from '../../../../shared/storage/domain/storedFields'
@@ -73,8 +74,9 @@ const sourceLines = computed((): readonly ChangeLine[] => {
   const shown = account.value
   if (shown === null || state.workbook === null) return []
   return sourceTallies(shown, state.workbook.transactions).map(({ period, to, counts }, place) => {
-    const from = period.from === null ? null : dayLabel(period.from)
-    const span = from === null ? (to === null ? words.sources.fromStart : words.sources.until(dayLabel(to))) : to === null ? words.sources.onwards(from) : words.sources.span(from, dayLabel(to))
+    const { from } = period
+    const span =
+      from === null ? (to === null ? words.sources.fromStart : words.sources.until(dayLabel(to))) : to === null ? words.sources.onwards(dayLabel(from)) : capitalised(daySpanInText({ from, to }))
     const brought = ORIGINS.filter((origin) => counts[origin] > 0).map((origin) => plural(words.sources.counts[origin](counts[origin]), counts[origin]))
     const title = SOURCE_NAMES[period.source]
     return { key: String(place), title, label: `${title}, ${span}`, detail: [span, ...(brought.length === 0 ? [words.sources.noRows] : brought)].join(' · ') }

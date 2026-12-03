@@ -3,6 +3,7 @@ import type { Category } from '../../workbook/domain/category'
 import { words } from './words'
 import type { MonthKey } from '../../../../shared/calendar/monthKey'
 import { monthAxisLabel, monthLabel } from '../../../../shared/calendar/monthLabel'
+import { monthSpanInText } from '../../../../shared/calendar/monthSpanInText'
 import { BAR_END_UP, markIncomplete, moneyAxisLabel, stackGap } from '../../../../shared/charts/chartTheme'
 import { tokenColour } from '../../../../shared/charts/chartTokens'
 import type { ChartTokens } from '../../../../shared/charts/chartTokens'
@@ -70,7 +71,7 @@ function describe(months: readonly MonthTotals[], current: MonthKey): string {
   const most = months.reduce((largest, month) => (month.spent > largest.spent ? month : largest), first)
   if (most.spent <= 0) return words.groups.nothing
   return [
-    words.groups.span(monthLabel(first.month), monthLabel(last.month)),
+    words.groups.span(monthSpanInText(first.month, last.month)),
     words.groups.most(monthLabel(most.month), formatMoney(most.spent)),
     ...(last.month === current ? [words.groups.running(monthLabel(current))] : []),
   ].join(' ')

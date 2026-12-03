@@ -1,4 +1,4 @@
-import { dayInTextLabel, dayLabel, dayRunInText } from '../../../../shared/calendar/dayLabel'
+import { dayInTextLabel, dayLabel, daySpanInText } from '../../../../shared/calendar/dayLabel'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import type { SpendingRule, SpendingRuleCondition } from '../../workbook/domain/spendingRule'
 import { formatPlainAmount } from '../../../../shared/money/moneyFormat'
@@ -37,7 +37,7 @@ export const en = {
       title: 'What the file holds',
       product: (savings: boolean, currency: string) => (savings ? `Savings in ${currency}` : `Current account in ${currency}`),
       rows: (count: number, from: CivilDate, to: CivilDate): EnglishForms => {
-        const days = from === to ? `on ${dayLabel(from)}` : `from ${dayLabel(from)} to ${dayLabel(to)}`
+        const days = from === to ? `on ${dayLabel(from)}` : daySpanInText({ from, to })
         return { one: `1 row ${days}`, other: `${count} rows ${days}` }
       },
       goesTo: (account: string) => `Goes to ${account}`,
@@ -287,7 +287,7 @@ export const hr: Translation<typeof en> = {
       title: 'Što datoteka sadrži',
       product: (savings, currency) => (savings ? `Štednja u valuti ${currency}` : `Tekući račun u valuti ${currency}`),
       rows: (count, from, to): CroatianForms => {
-        const days = from === to ? `, ${dayInTextLabel(from)}` : ` ${dayRunInText({ from, to })}`
+        const days = from === to ? `, ${dayInTextLabel(from)}` : ` ${daySpanInText({ from, to })}`
         return { one: `${count} redak${days}`, few: `${count} retka${days}`, other: `${count} redaka${days}` }
       },
       goesTo: (account) => `Ide na račun ${account}`,

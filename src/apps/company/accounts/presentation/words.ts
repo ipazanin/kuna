@@ -45,7 +45,6 @@ export const en = {
     subtitle: 'Each source brings the rows of its days. Change them in the account dialog.',
     empty: 'No source yet',
     fromStart: 'From its start',
-    span: (from: string, to: string) => `${from} to ${to}`,
     until: (to: string) => `From its start to ${to}`,
     onwards: (from: string) => `From ${from} on`,
     counts: {
@@ -145,7 +144,6 @@ export const hr: Translation<typeof en> = {
     subtitle: 'Svaki izvor donosi stavke svojih dana. Mijenjate ih u prozoru računa.',
     empty: 'Još nema izvora',
     fromStart: 'Od početka',
-    span: (from, to) => `Od ${from} do ${to}`,
     until: (to) => `Od početka do ${to}`,
     onwards: (from) => `Od ${from} nadalje`,
     counts: {

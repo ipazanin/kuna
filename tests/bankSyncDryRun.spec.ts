@@ -225,7 +225,7 @@ describe('a file for the days it names on an account its files fill', () => {
     const run = filedDryRun(book, { ...file, days: days('2026-10-05', '2026-10-25') }, DAY)
     expect(run.lines.map((line) => line.outcome)).toEqual(['outside-days', 'already-in', 'new', 'already-in', 'outside-days'])
     expect(run.added.map((added) => added.payee)).toEqual(['Pharmacy'])
-    expect(dryRunNotes(run, ACCOUNTS)).toEqual(['2 rows left out, since the file brings only the days from 5 Oct 2026 to 25 Oct 2026.'])
+    expect(dryRunNotes(run, ACCOUNTS)).toEqual(['2 rows left out, since the file brings only the days from 5 to 25 Oct 2026.'])
   })
 
   it('asks about a row on an end of the days that only looks like the synced one, instead of adding it twice', () => {

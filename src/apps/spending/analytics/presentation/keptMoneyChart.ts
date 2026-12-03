@@ -2,7 +2,8 @@ import { keptOver } from '../domain/keptMoney'
 import type { KeptMonth } from '../domain/keptMoney'
 import { words } from './words'
 import type { MonthKey } from '../../../../shared/calendar/monthKey'
-import { monthAxisLabel, monthLabel } from '../../../../shared/calendar/monthLabel'
+import { monthAxisLabel } from '../../../../shared/calendar/monthLabel'
+import { monthSpanInText } from '../../../../shared/calendar/monthSpanInText'
 import { markIncomplete, moneyAxisLabel, stackGap } from '../../../../shared/charts/chartTheme'
 import { tokenColour } from '../../../../shared/charts/chartTokens'
 import type { ChartTokens } from '../../../../shared/charts/chartTokens'
@@ -62,7 +63,7 @@ export function keptMoneyChart(months: readonly KeptMonth[], current: MonthKey, 
       yAxis: { type: 'value', axisLabel: moneyAxisLabel(tokens) },
       series,
     },
-    description: first === undefined || last === undefined ? '' : words.analysis.savings.describeWent(monthLabel(first.month), monthLabel(last.month), partsText),
+    description: first === undefined || last === undefined ? '' : words.analysis.savings.describeWent(monthSpanInText(first.month, last.month), partsText),
     legend: shown.map(({ part, token }) => ({ label: words.analysis.savings.parts[part], colour: `var(${token})` })),
   }
 }

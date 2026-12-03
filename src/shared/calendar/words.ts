@@ -24,6 +24,8 @@ export const en = {
     inOneMonth: (from: string, to: string) => `${from}–${to}`,
     acrossMonths: (from: string, to: string) => `${from} – ${to}`,
   },
+  /** A span inside a sentence, by its two ends. */
+  span: (from: string, to: string) => `from ${from} to ${to}`,
 }
 
 export const hr: Translation<typeof en> = {
@@ -42,6 +44,7 @@ export const hr: Translation<typeof en> = {
     inOneMonth: (from, to) => `od ${from} do ${to}`,
     acrossMonths: (from, to) => `od ${from} do ${to}`,
   },
+  span: (from, to) => `od ${from} do ${to}`,
 }
 
 export const words = language === 'hr' ? hr : en

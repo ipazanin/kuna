@@ -19,7 +19,12 @@ export function monthLabel(month: MonthKey): string {
 /** A run of months, its year once within a year: "Sep – Oct 2026", "Dec 2025 – Feb 2026", or "rujan – listopad 2026." in Croatian. */
 export function monthRangeLabel(from: MonthKey, to: MonthKey): string {
   if (from === to) return monthLabel(to)
-  return `${yearOfMonth(from) === yearOfMonth(to) ? LONG_NO_YEAR(new Date(firstDayOf(from))) : monthLabel(from)} – ${monthLabel(to)}`
+  return `${yearOfMonth(from) === yearOfMonth(to) ? monthNoYearLabel(from) : monthLabel(from)} – ${monthLabel(to)}`
+}
+
+/** "Oct", or "listopad" in Croatian, for the first month of a run whose year follows the last. */
+export function monthNoYearLabel(month: MonthKey): string {
+  return LONG_NO_YEAR(new Date(firstDayOf(month)))
 }
 
 /** "Oct 26", for a month axis where space is tight. */

@@ -1,5 +1,5 @@
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
-import { dayLabel, dayRunInText } from '../../../../shared/calendar/dayLabel'
+import { dayLabel, daySpanInText } from '../../../../shared/calendar/dayLabel'
 import { language } from '../../../../shared/text/language'
 import type { CroatianForms, EnglishForms, Translation } from '../../../../shared/text/translation'
 
@@ -53,7 +53,6 @@ export const en = {
     title: 'Where rows come from',
     subtitle: "Each source brings the rows of its days. Change them on the account's edit page.",
     empty: 'No source yet',
-    span: (from: string, to: string) => `${from} to ${to}`,
     onwards: (from: string) => `From ${from} on`,
     counts: {
       automation: (count: number): EnglishForms => ({ one: '1 from the bank', other: `${count} from the bank` }),
@@ -66,7 +65,7 @@ export const en = {
   startDay: {
     label: 'Track from',
     help: 'Rows before this day stay out of Kuna.',
-    between: (earliest: CivilDate, latest: CivilDate) => `Pick a day from ${dayLabel(earliest)} to ${dayLabel(latest)}.`,
+    between: (earliest: CivilDate, latest: CivilDate) => `Pick a day ${daySpanInText({ from: earliest, to: latest })}.`,
   },
   dialog: {
     addTitle: 'Add an account',
@@ -181,7 +180,6 @@ export const hr: Translation<typeof en> = {
     title: 'Odakle dolaze retci',
     subtitle: 'Svaki izvor donosi retke svojih dana. Mijenjate ih na stranici za uređivanje računa.',
     empty: 'Još nema izvora',
-    span: (from, to) => `Od ${from} do ${to}`,
     onwards: (from) => `Od ${from} nadalje`,
     counts: {
       automation: (count): CroatianForms => ({ one: `${count} iz banke`, few: `${count} iz banke`, other: `${count} iz banke` }),
@@ -193,7 +191,7 @@ export const hr: Translation<typeof en> = {
   startDay: {
     label: 'Prati se od',
     help: 'Retci prije ovog dana ostaju izvan Kune.',
-    between: (earliest, latest) => `Odaberi dan ${dayRunInText({ from: earliest, to: latest })}`,
+    between: (earliest, latest) => `Odaberi dan ${daySpanInText({ from: earliest, to: latest })}`,
   },
   dialog: {
     addTitle: 'Dodaj račun',

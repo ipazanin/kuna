@@ -62,6 +62,6 @@ describe('what a statement file holds', () => {
 
     expect(screenEnglish.import.holdings.rows(2, day, day).other).toBe(`2 rows on ${dayLabel(day)}`)
     expect(screenCroatian.import.holdings.rows(2, day, day).few).toBe(`2 retka, ${dayLabel(day)}`)
-    expect(screenEnglish.import.holdings.rows(2, day, civil('2026-11-20')).other).toBe(`2 rows from ${dayLabel(day)} to ${dayLabel(civil('2026-11-20'))}`)
+    expect(screenEnglish.import.holdings.rows(2, day, civil('2026-11-20')).other).toBe('2 rows from 19 to 20 Nov 2026')
   })
 })

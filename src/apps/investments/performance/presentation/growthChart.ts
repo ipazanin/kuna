@@ -5,7 +5,7 @@ import { percentChange } from '../../compare/domain/comparedLine'
 import type { ComparedLine } from '../../compare/domain/comparedLine'
 import { changeAxisLabel, comparedSeries, formatChartChange } from '../../compare/presentation/comparedSeries'
 import { words as compareWords } from '../../compare/presentation/words'
-import { dayLabel } from '../../../../shared/calendar/dayLabel'
+import { dayLabel, daySpanInText } from '../../../../shared/calendar/dayLabel'
 import { moneyAxisLabel } from '../../../../shared/charts/chartTheme'
 import { tokenColour } from '../../../../shared/charts/chartTokens'
 import type { ChartTokens } from '../../../../shared/charts/chartTokens'
@@ -56,8 +56,7 @@ export function growthChart(growth: readonly GrowthPoint[], benchmarkName: strin
         series: [portfolioLine(change), comparedSeries(compared)],
       },
       description: compareWords.chartDescription(
-        dayLabel(first.date),
-        dayLabel(last.date),
+        daySpanInText({ from: first.date, to: last.date }),
         words.growth.portfolioInSentence,
         formatPercentChange(change.at(-1) ?? ZERO_SHARE),
         compared.name,

@@ -22,7 +22,8 @@ import ChangeListCard from '../../../../shared/ui/ChangeListCard.vue'
 import type { ChangeLine } from '../../../../shared/ui/ChangeListCard.vue'
 import type { RowOrigin } from '../../../../shared/app/accountSource'
 import { plural } from '../../../../shared/text/translation'
-import { dayLabel } from '../../../../shared/calendar/dayLabel'
+import { dayLabel, daySpanInText } from '../../../../shared/calendar/dayLabel'
+import { capitalised } from '../../../../shared/text/capitalised'
 import AppCard from '../../../../shared/ui/AppCard.vue'
 import DashboardGrid from '../../../../shared/ui/DashboardGrid.vue'
 import KpiTile from '../../../../shared/ui/KpiTile.vue'
@@ -89,8 +90,8 @@ const sourceLines = computed((): readonly ChangeLine[] => {
   const shown = account.value
   if (shown === null) return []
   return sourceTallies(shown, transactions.value).map(({ period, to, counts }, place) => {
-    const from = dayLabel(period.from ?? shown.openedOn)
-    const span = to === null ? words.sources.onwards(from) : words.sources.span(from, dayLabel(to))
+    const from = period.from ?? shown.openedOn
+    const span = to === null ? words.sources.onwards(dayLabel(from)) : capitalised(daySpanInText({ from, to }))
     const brought = ORIGINS.filter((origin) => counts[origin] > 0).map((origin) => plural(words.sources.counts[origin](counts[origin]), counts[origin]))
     const title = words.rowsFrom[period.source]
     return { key: String(place), title, label: `${title}, ${span}`, detail: [span, ...(brought.length === 0 ? [words.sources.noRows] : brought)].join(' · ') }

@@ -2,6 +2,7 @@ import type { CategoryMonth } from '../domain/categoryMonths'
 import { words } from './words'
 import type { MonthKey } from '../../../../shared/calendar/monthKey'
 import { monthAxisLabel, monthLabel } from '../../../../shared/calendar/monthLabel'
+import { monthSpanInText } from '../../../../shared/calendar/monthSpanInText'
 import { markIncomplete, moneyAxisLabel } from '../../../../shared/charts/chartTheme'
 import { tokenColour } from '../../../../shared/charts/chartTokens'
 import type { ChartTokens } from '../../../../shared/charts/chartTokens'
@@ -65,7 +66,7 @@ export function categoryMonthsChart(months: readonly CategoryMonth[], name: stri
       first === undefined || last === undefined
         ? ''
         : [
-            words.analysis.overTime.describe(name, monthLabel(first.month), monthLabel(last.month)),
+            words.analysis.overTime.describe(name, monthSpanInText(first.month, last.month)),
             ...(average === null ? [] : [words.analysis.overTime.describeAverage(formatMoney(average))]),
             ...(last.month === current ? [words.groups.running(monthLabel(current))] : []),
           ].join(' '),

@@ -5,7 +5,7 @@ import type { Projection } from '../domain/projection'
 import { words } from './words'
 import { firstDayOf, lastDayOf } from '../../../../shared/calendar/monthKey'
 import type { MonthKey } from '../../../../shared/calendar/monthKey'
-import { dayLabel } from '../../../../shared/calendar/dayLabel'
+import { daySpanInText } from '../../../../shared/calendar/dayLabel'
 import { monthCase } from '../../../../shared/calendar/monthCase'
 import { monthAxisLabel, monthLabel } from '../../../../shared/calendar/monthLabel'
 import { moneyAxisLabel, stripeDecal } from '../../../../shared/charts/chartTheme'
@@ -37,7 +37,7 @@ export function incomeByMonthChart(months: readonly MonthIncome[], tokens: Chart
     description:
       first === undefined || last === undefined || largest === null
         ? ''
-        : words.byMonth.description(formatMoney(sumMoney(months.map((entry) => entry.received))), dayLabel(firstDayOf(first.month)), dayLabel(lastDayOf(last.month))) +
+        : words.byMonth.description(formatMoney(sumMoney(months.map((entry) => entry.received))), daySpanInText({ from: firstDayOf(first.month), to: lastDayOf(last.month) })) +
           words.byMonth.largest(monthCase(monthLabel(largest.month), 'accusative'), formatMoney(largest.received)),
   }
 }
@@ -59,7 +59,7 @@ export function comingChart(forecast: IncomeForecast, tokens: ChartTokens, phone
   const last = keys.at(-1)
   return {
     option: monthBars(keys, [announced, copied], tokens, phone, sectionTooltip({ tokens, categoryLabel: monthAxisLabel('long') })),
-    description: first === undefined || last === undefined ? '' : words.coming.description(formatMoney(forecast.received), dayLabel(firstDayOf(first)), dayLabel(lastDayOf(last))),
+    description: first === undefined || last === undefined ? '' : words.coming.description(formatMoney(forecast.received), daySpanInText({ from: firstDayOf(first), to: lastDayOf(last) })),
   }
 }
 
@@ -74,7 +74,7 @@ export function savingChart(rhythm: InvestingRhythm, tokens: ChartTokens, phone:
     description:
       first === undefined || last === undefined
         ? ''
-        : words.saving.description(formatMoney(sumMoney(rhythm.months.map((entry) => entry.putIn))), dayLabel(firstDayOf(first)), dayLabel(lastDayOf(last))),
+        : words.saving.description(formatMoney(sumMoney(rhythm.months.map((entry) => entry.putIn))), daySpanInText({ from: firstDayOf(first), to: lastDayOf(last) })),
   }
 }
 

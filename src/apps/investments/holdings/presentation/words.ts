@@ -5,6 +5,7 @@ import type { InstrumentFault, InstrumentFaults } from '../domain/instrumentDraf
 import type { FundDistribution, InstrumentType, Quoting } from '../../workbook/domain/instrument'
 import type { Mix, Region, Sector } from '../../workbook/domain/mixGroup'
 import { language } from '../../../../shared/text/language'
+import { capitalised } from '../../../../shared/text/capitalised'
 import { withFullStop } from '../../../../shared/text/withFullStop'
 import type { EnglishForms, Translation } from '../../../../shared/text/translation'
 
@@ -170,7 +171,7 @@ export const en = {
     rangeValue: (low: string, high: string) => `${low} to ${high}`,
     rangeYear: 'Closes of the last year',
     rangeSince: (day: string) => `Since ${day}, under a year`,
-    rangeSpan: (from: string, to: string) => `${from} to ${to}, under a year`,
+    rangeSpan: (days: string) => `${capitalised(days)}, under a year`,
     rangeMonthEnds: 'Partly month-end closes',
     leveraged: (vendor: string) => `${vendor} says this fund is leveraged. It aims at a multiple of its index’s daily move, so over months its return can stray far from that multiple.`,
     leveragedTitle: 'A leveraged fund',
@@ -211,8 +212,8 @@ export const en = {
     averageCost: (price: string) => `Average cost ${price}`,
     buy: 'Buy',
     sale: 'Sale',
-    description: (from: string, to: string, first: string, last: string) => `The close at each month end from ${from} to ${to}, from ${first} to ${last}.`,
-    dailyDescription: (from: string, to: string, first: string, last: string) => `The close of each trading day from ${from} to ${to}, from ${first} to ${last}.`,
+    description: (days: string, first: string, last: string) => `The close at each month end ${days}, from ${first} to ${last}.`,
+    dailyDescription: (days: string, first: string, last: string) => `The close of each trading day ${days}, from ${first} to ${last}.`,
     averageCostLine: (price: string) => ` The average cost is ${price}.`,
     firstBuy: (day: string) => `First buy ${day}`,
     firstBuyLine: (day: string) => ` An upright line marks the first buy on ${day}.`,
@@ -640,7 +641,7 @@ export const hr: Translation<typeof en> = {
     rangeValue: (low, high) => `${low} do ${high}`,
     rangeYear: 'Cijene zadnje godine',
     rangeSince: (day) => `Od ${day}, manje od godine`,
-    rangeSpan: (from, to) => `${from} do ${to}, manje od godine`,
+    rangeSpan: (days) => `${capitalised(days)}, manje od godine`,
     rangeMonthEnds: 'Dijelom mjesečne cijene',
     leveraged: (vendor) => `${vendor} navodi da je ovo fond s polugom. Cilja višekratnik dnevne promjene svog indeksa, pa se kroz mjesece njegov prinos može jako udaljiti od tog višekratnika.`,
     leveragedTitle: 'Fond s polugom',
@@ -681,8 +682,8 @@ export const hr: Translation<typeof en> = {
     averageCost: (price) => `Prosječna nabavna cijena ${price}`,
     buy: 'Kupnja',
     sale: 'Prodaja',
-    description: (from, to, first, last) => `Zaključna cijena na kraju svakog mjeseca od ${from} do ${to}, od ${first} do ${last}.`,
-    dailyDescription: (from, to, first, last) => `Zaključna cijena svakog dana trgovanja od ${from} do ${to}, od ${first} do ${last}.`,
+    description: (days, first, last) => `Zaključna cijena na kraju svakog mjeseca ${days}, od ${first} do ${last}.`,
+    dailyDescription: (days, first, last) => `Zaključna cijena svakog dana trgovanja ${days}, od ${first} do ${last}.`,
     averageCostLine: (price) => ` Prosječna nabavna cijena je ${price}.`,
     firstBuy: (day) => `Prva kupnja ${day}`,
     firstBuyLine: (day) => ` Prvu kupnju ${day} označava okomita crta.`,

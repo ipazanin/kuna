@@ -25,6 +25,17 @@ describe('the lint rule that words a span of two dates through the shared range 
     expect(await rulesBroken('export const hr = { owed: (first: string, last: string) => `razdoblje ${first} – ${last}` }')).toContain('kuna/date-spans')
   })
 
+  it('refuses from and to around two worded dates, in English and Croatian', async () => {
+    expect(await rulesBroken('export const en = { span: (from: string, to: string) => `Pick a day from ${dayLabel(from)} to ${dayLabel(to)}.` }')).toContain('kuna/date-spans')
+    expect(await rulesBroken('export const hr = { span: (from: string, to: string) => `Odaberi dan od ${from} do ${to}.` }')).toContain('kuna/date-spans')
+  })
+
+  it('leaves from and to around prices, counts and a single date alone', async () => {
+    expect(await rulesBroken('export const en = { line: (first: string, last: string) => `The close went from ${first} to ${last}.` }')).not.toContain('kuna/date-spans')
+    expect(await rulesBroken('export const en = { line: (least: number, most: number) => `A whole number from ${least} to ${most}` }')).not.toContain('kuna/date-spans')
+    expect(await rulesBroken('export const en = { line: (day: string, amount: string) => `From ${day} to ${amount}` }')).not.toContain('kuna/date-spans')
+  })
+
   it('refuses a hand-built span in a component script', async () => {
     const component = '<script setup lang="ts">\nconst span = `${monthLabel(first)} – ${monthLabel(last)}`\n</script>'
     expect(await rulesBroken(component, 'src/apps/planted/presentation/PlantedCard.vue')).toContain('kuna/date-spans')

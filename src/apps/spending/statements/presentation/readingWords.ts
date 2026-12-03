@@ -1,5 +1,5 @@
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
-import { dayLabel, dayRunInText } from '../../../../shared/calendar/dayLabel'
+import { daySpanInText } from '../../../../shared/calendar/dayLabel'
 import { language } from '../../../../shared/text/language'
 import type { CroatianForms, EnglishForms, Translation } from '../../../../shared/text/translation'
 
@@ -54,8 +54,8 @@ export const en = {
     /** Where an account's rows of a day come from, as the end of a sentence. */
     sourceOfDays: { 'bank-link': 'from the bank link', 'provider-file': 'from its statement file', 'by-hand': 'by hand' },
     outsideDays: (count: number, from: CivilDate, to: CivilDate): EnglishForms => ({
-      one: `1 row left out, since the file brings only the days from ${dayLabel(from)} to ${dayLabel(to)}.`,
-      other: `${count} rows left out, since the file brings only the days from ${dayLabel(from)} to ${dayLabel(to)}.`,
+      one: `1 row left out, since the file brings only the days ${daySpanInText({ from, to })}.`,
+      other: `${count} rows left out, since the file brings only the days ${daySpanInText({ from, to })}.`,
     }),
   },
 }
@@ -133,7 +133,7 @@ export const hr: Translation<typeof en> = {
     }),
     sourceOfDays: { 'bank-link': 'iz veze s bankom', 'provider-file': 'iz datoteke izvoda', 'by-hand': 'ručnim unosom' },
     outsideDays: (count, from, to): CroatianForms => {
-      const line = `Izostavljeno redaka: ${count}, jer datoteka donosi samo dane ${dayRunInText({ from, to })}`
+      const line = `Izostavljeno redaka: ${count}, jer datoteka donosi samo dane ${daySpanInText({ from, to })}`
       return { one: line, few: line, other: line }
     },
   },

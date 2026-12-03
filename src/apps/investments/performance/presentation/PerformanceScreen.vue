@@ -22,7 +22,7 @@ import ReturnHeatmap from './ReturnHeatmap.vue'
 import ReturnsTab from './ReturnsTab.vue'
 import SourcesTab from './SourcesTab.vue'
 import { words } from './words'
-import { dayLabel } from '../../../../shared/calendar/dayLabel'
+import { daySpanInText } from '../../../../shared/calendar/dayLabel'
 import EmptyState from '../../../../shared/ui/EmptyState.vue'
 import PageHeader from '../../../../shared/ui/PageHeader.vue'
 import PageTabs from '../../../../shared/ui/PageTabs.vue'
@@ -90,7 +90,7 @@ const description = computed(() => {
     return tabDescription
   }
   const shown = onMonths.value ? everything.value : performance.value
-  return shown?.kind !== 'figures' ? words.description : words.span(dayLabel(shown.from), dayLabel(shown.to))
+  return shown?.kind !== 'figures' ? words.description : words.span(daySpanInText(shown))
 })
 const benchmarkName = computed(() => compared.value?.instrument.name ?? null)
 </script>

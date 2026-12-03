@@ -48,10 +48,9 @@ export const en = {
     leftOut: 'A file that matches no holding is left out.',
     noMatch: 'No holding has this symbol. Pick the one it is for.',
     twoMatch: 'More than one holding has this symbol. Pick the one it is for.',
-    adds: (added: number, first: string, last: string, replaced: number) =>
-      `Adds ${added} ${added === 1 ? 'day' : 'days'} from ${first} to ${last}${replaced === 0 ? '' : `, in place of ${replaced} already there`}.`,
+    adds: (added: number, days: string, replaced: number) => `Adds ${added} ${added === 1 ? 'day' : 'days'} ${days}${replaced === 0 ? '' : `, in place of ${replaced} already there`}.`,
     currency: (currency: string) => `Read as closes in ${currency}, the holding's quote currency.`,
-    gap: (bought: string, first: string) => `The file starts after the first buy, so ${bought} to ${first} has no close from it.`,
+    gap: (days: string) => `The file starts after the first buy, so it has no close for the days ${days}.`,
     refused: {
       empty: 'The file holds no closes.',
       'no-columns': 'The file has no Date or no Close column.',
@@ -179,9 +178,9 @@ export const hr: Translation<typeof en> = {
     leftOut: 'Datoteka koja ne odgovara nijednoj poziciji ne uvozi se.',
     noMatch: 'Nijedna pozicija nema ovu oznaku. Odaberite onu za koju je.',
     twoMatch: 'Ovu oznaku ima više pozicija. Odaberite onu za koju je.',
-    adds: (added, first, last, replaced) => withFullStop(`Dodaje dana: ${added}, od ${first} do ${last}${replaced === 0 ? '' : `, umjesto ${replaced} već unesenih`}`),
+    adds: (added, days, replaced) => withFullStop(`Dodaje dana: ${added}, ${days}${replaced === 0 ? '' : `, umjesto ${replaced} već unesenih`}`),
     currency: (currency) => `Čita se kao zaključne cijene u valuti ${currency}, valuti kotacije pozicije.`,
-    gap: (bought, first) => `Datoteka počinje nakon prve kupnje, pa od ${bought} do ${first} nema njezine cijene.`,
+    gap: (days) => withFullStop(`Datoteka počinje nakon prve kupnje, pa za dane ${days} nema njezine cijene`),
     refused: {
       empty: 'Datoteka nema zaključnih cijena.',
       'no-columns': 'Datoteka nema stupac Date ili Close.',

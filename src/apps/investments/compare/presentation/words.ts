@@ -1,4 +1,5 @@
 import type { IndexFundSymbol } from '../domain/indexFunds'
+import { capitalised } from '../../../../shared/text/capitalised'
 import { language } from '../../../../shared/text/language'
 import type { Translation } from '../../../../shared/text/translation'
 
@@ -22,8 +23,7 @@ export const en = {
   noCloseThen: (name: string, day: string) => `No close of ${name} for ${day}, so it has no line.`,
   noRateThen: (name: string, currency: string, day: string) => `No ECB rate of ${currency} for ${day}, so ${name} has no line in euros.`,
   pickAgain: (symbol: string) => `Search for ${symbol} again to fetch its closes.`,
-  chartDescription: (from: string, to: string, ours: string, ourChange: string, theirs: string, theirChange: string) =>
-    `From ${from} to ${to}, ${ours} changed ${ourChange} and ${theirs} ${theirChange}.`,
+  chartDescription: (days: string, ours: string, ourChange: string, theirs: string, theirChange: string) => `${capitalised(days)}, ${ours} changed ${ourChange} and ${theirs} ${theirChange}.`,
 }
 
 export const hr: Translation<typeof en> = {
@@ -44,7 +44,7 @@ export const hr: Translation<typeof en> = {
   noCloseThen: (name, day) => `${name}: nema zaključne cijene za ${day}, pa nema ni linije.`,
   noRateThen: (name, currency, day) => `${name}: nema ECB-ova tečaja valute ${currency} za ${day}, pa nema ni linije u eurima.`,
   pickAgain: (symbol) => `${symbol}: potražite ga ponovno da se dohvate cijene.`,
-  chartDescription: (from, to, ours, ourChange, theirs, theirChange) => `Od ${from} do ${to}: ${ours} ${ourChange}, ${theirs} ${theirChange}.`,
+  chartDescription: (days, ours, ourChange, theirs, theirChange) => `${capitalised(days)}: ${ours} ${ourChange}, ${theirs} ${theirChange}.`,
 }
 
 export const words = language === 'hr' ? hr : en

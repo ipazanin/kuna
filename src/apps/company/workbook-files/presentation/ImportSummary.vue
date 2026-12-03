@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import UAlert from '@nuxt/ui/components/Alert.vue'
 import UIcon from '@nuxt/ui/components/Icon.vue'
 
-import { dayLabel } from '../../../../shared/calendar/dayLabel'
+import { daySpanInText } from '../../../../shared/calendar/dayLabel'
 import type { ImportPreview } from '../../workbook/presentation/workbookFiles'
 import { plural } from '../../../../shared/text/translation'
 import CutText from '../../../../shared/ui/CutText.vue'
@@ -27,7 +27,7 @@ const facts = computed(() => {
   const range = summary.dateRange
   return [
     { label: words.summary.transactions, value: String(summary.transactionCount) },
-    { label: words.summary.dates, value: range === null ? words.summary.noneYet : words.summary.range(dayLabel(range.from), dayLabel(range.to)) },
+    { label: words.summary.dates, value: range === null ? words.summary.noneYet : daySpanInText(range) },
     { label: summary.accounts.length === 1 ? words.summary.account : words.summary.accounts, value: summary.accounts.length === 0 ? words.summary.noneYet : summary.accounts.join(', ') },
     { label: words.summary.categories, value: String(summary.categoryCount) },
   ]

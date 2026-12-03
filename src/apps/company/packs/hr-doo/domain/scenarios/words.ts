@@ -1,5 +1,5 @@
 import type { CivilDate } from '../../../../../../shared/calendar/civilDate'
-import { dayLabel } from '../../../../../../shared/calendar/dayLabel'
+import { dayLabel, daySpanInText } from '../../../../../../shared/calendar/dayLabel'
 import type { MonthKey } from '../../../../../../shared/calendar/monthKey'
 import { monthLabel } from '../../../../../../shared/calendar/monthLabel'
 import { plainAmount } from '../../../../../../shared/money/money'
@@ -18,7 +18,10 @@ import { monthCase } from '../../../../../../shared/calendar/monthCase'
 export const en = {
   /** A scenario row as a guard, a dialog and a chat card name it, such as "the salary of €3,000.00 from 1 Jul 2027". */
   component: {
-    days: (from: CivilDate | null, to: CivilDate | null) => `${from === null ? '' : ` from ${dayLabel(from)}`}${to === null ? '' : ` to ${dayLabel(to)}`}`,
+    days: (from: CivilDate | null, to: CivilDate | null) => {
+      if (from !== null && to !== null) return ` ${daySpanInText({ from, to })}`
+      return `${from === null ? '' : ` from ${dayLabel(from)}`}${to === null ? '' : ` to ${dayLabel(to)}`}`
+    },
     floorSalary: (days: string) => `the floor salary${days}`,
     salary: (amount: Money, days: string) => `the salary of ${formatMoney(amount)}${days}`,
     basis: (basis: string, days: string) => `the ${basis} director basis${days}`,
@@ -142,7 +145,10 @@ export const en = {
 
 export const hr: Translation<typeof en> = {
   component: {
-    days: (from, to) => `${from === null ? '' : ` od ${dayLabel(from)}`}${to === null ? '' : ` do ${dayLabel(to)}`}`,
+    days: (from, to) => {
+      if (from !== null && to !== null) return ` ${daySpanInText({ from, to })}`
+      return `${from === null ? '' : ` od ${dayLabel(from)}`}${to === null ? '' : ` do ${dayLabel(to)}`}`
+    },
     floorSalary: (days) => `najniža plaća${days}`,
     salary: (amount, days) => `plaća od ${formatMoney(amount)}${days}`,
     basis: (basis, days) => `osnova direktora ${basis}${days}`,

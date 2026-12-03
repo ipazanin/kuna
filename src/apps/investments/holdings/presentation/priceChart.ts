@@ -7,7 +7,7 @@ import { words as compareWords } from '../../compare/presentation/words'
 import type { TradeSide } from '../../workbook/domain/trade'
 import { QUANTITY_PLACES, averageCostText } from './holdingText'
 import { words } from './words'
-import { dayLabel } from '../../../../shared/calendar/dayLabel'
+import { dayLabel, daySpanInText } from '../../../../shared/calendar/dayLabel'
 import { monthOf } from '../../../../shared/calendar/monthKey'
 import { monthAxisLabel } from '../../../../shared/calendar/monthLabel'
 import { DOT_SIZE, dotLinesAt, dotOffset, namedFirst } from '../../../../shared/charts/chartDots'
@@ -181,16 +181,14 @@ export function priceChart(
         ? words.chart.emptyDescription
         : (comparing
             ? compareWords.chartDescription(
-                dayLabel(first.date),
-                dayLabel(last.date),
+                daySpanInText({ from: first.date, to: last.date }),
                 lineName,
                 formatPercentChange(ourChange),
                 compared.name,
                 formatPercentChange(compared.change.at(-1) ?? ZERO_SHARE),
               )
             : (daily ? words.chart.dailyDescription : words.chart.description)(
-                dayLabel(first.date),
-                dayLabel(last.date),
+                daySpanInText({ from: first.date, to: last.date }),
                 formatUnitPrice(first.price, currency),
                 formatUnitPrice(last.price, currency),
               ) + (averageText === null ? '' : words.chart.averageCostLine(averageText))) +

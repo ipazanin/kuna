@@ -64,8 +64,8 @@ export const en = {
     value: 'Value',
     putIn: 'Put in less taken out',
     gain: (amount: string) => `Gain ${amount}`,
-    description: (from: string, to: string, value: string, putIn: string) =>
-      `The value at each month end from ${from} to ${to}, against what was put in less what was taken out. On ${to} it is ${value} against ${putIn}.`,
+    description: (days: string, last: string, value: string, putIn: string) =>
+      `The value at each month end ${days}, against what was put in less what was taken out. On ${last} it is ${value} against ${putIn}.`,
     heldBack: (names: string) => ` The months before are left out, since ${names} had no price then.`,
     emptyTitle: 'No month to show yet',
     emptyDescription: 'The chart starts at the first month end every holding has a price for.',
@@ -151,7 +151,7 @@ export const hr: Translation<typeof en> = {
     value: 'Vrijednost',
     putIn: 'Uloženo umanjeno za isplaćeno',
     gain: (amount) => `Dobit ${amount}`,
-    description: (from, to, value, putIn) => `Vrijednost na kraju svakog mjeseca od ${from} do ${to}, prema uloženome umanjenome za isplaćeno. Za ${to} iznosi ${value} prema ${putIn}.`,
+    description: (days, last, value, putIn) => `Vrijednost na kraju svakog mjeseca ${days}, prema uloženome umanjenome za isplaćeno. Za ${last} iznosi ${value} prema ${putIn}.`,
     heldBack: (names) => ` Raniji mjeseci su izostavljeni jer tada nije bilo cijene za: ${names}.`,
     emptyTitle: 'Još nema mjeseca za prikaz',
     emptyDescription: 'Grafikon počinje s prvim krajem mjeseca za koji svaka pozicija ima cijenu.',

@@ -5,7 +5,7 @@ import UButton from '@nuxt/ui/components/Button.vue'
 import UFormField from '@nuxt/ui/components/FormField.vue'
 
 import type { ClosesCsvRefusal } from '../domain/closesCsv'
-import { dayLabel } from '../../../../shared/calendar/dayLabel'
+import { daySpanInText } from '../../../../shared/calendar/dayLabel'
 import { plural } from '../../../../shared/text/translation'
 import AppCard from '../../../../shared/ui/AppCard.vue'
 import FileDrop from '../../../../shared/ui/FileDrop.vue'
@@ -89,9 +89,9 @@ async function importCloses(): Promise<void> {
             </UFormField>
             <p v-else-if="row.line !== null" class="type-row-title">{{ row.line.instrument.name }} ({{ row.line.instrument.symbol }})</p>
             <template v-if="row.line !== null">
-              <p class="type-caption" data-testid="closes-import-adds">{{ text.adds(row.line.added, dayLabel(row.line.first), dayLabel(row.line.last), row.line.replaced) }}</p>
+              <p class="type-caption" data-testid="closes-import-adds">{{ text.adds(row.line.added, daySpanInText({ from: row.line.first, to: row.line.last }), row.line.replaced) }}</p>
               <p class="type-caption">{{ text.currency(row.line.instrument.currency) }}</p>
-              <p v-if="row.line.gapFrom !== null" class="type-caption text-warning" data-testid="closes-import-gap">{{ text.gap(dayLabel(row.line.gapFrom), dayLabel(row.line.first)) }}</p>
+              <p v-if="row.line.gapFrom !== null" class="type-caption text-warning" data-testid="closes-import-gap">{{ text.gap(daySpanInText({ from: row.line.gapFrom, to: row.line.first })) }}</p>
             </template>
           </template>
         </li>

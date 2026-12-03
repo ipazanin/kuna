@@ -120,7 +120,7 @@ describe("Performance's growth chart compared with a ticker", () => {
     expect(series[0]!.data.map((share) => formatPercentChange(shareFromRatio(share)))).toEqual(['0.00%', '+10.00%'])
     expect(chart.title).toBe('Change since 30 Jan 2026')
     expect(chart.formatValue(0.2)).toBe('+20.00%')
-    expect(chart.description).toBe('From 30 Jan 2026 to 27 Feb 2026, your portfolio changed +10.00% and EXQ +20.00%.')
+    expect(chart.description).toBe('From 30 Jan to 27 Feb 2026, your portfolio changed +10.00% and EXQ +20.00%.')
   })
 
   it('keeps €100 and the benchmark with nothing compared', () => {

@@ -2,6 +2,7 @@ import type { MonthFlow } from '../domain/monthFlow'
 import { words } from './words'
 import type { MonthKey } from '../../../../shared/calendar/monthKey'
 import { monthAxisLabel, monthLabel } from '../../../../shared/calendar/monthLabel'
+import { monthSpanInText } from '../../../../shared/calendar/monthSpanInText'
 import { markIncomplete, moneyAxisLabel } from '../../../../shared/charts/chartTheme'
 import type { ChartTokens } from '../../../../shared/charts/chartTokens'
 import { axisTooltip } from '../../../../shared/charts/chartTooltip'
@@ -100,7 +101,7 @@ function describe(months: readonly MonthFlow[], current: MonthKey): string {
   if (first === undefined || last === undefined) return ''
   const shown = monthLabel(last.month)
   return [
-    words.flow.span(monthLabel(first.month), shown),
+    words.flow.span(monthSpanInText(first.month, last.month)),
     words.flow.month(shown, formatMoney(last.income), formatMoney(last.spent), formatMoney(last.saved)),
     last.savingsRate === null ? words.flow.noRate : words.flow.rate(formatShare(last.savingsRate)),
     ...(last.month === current ? [words.flow.running(shown)] : []),

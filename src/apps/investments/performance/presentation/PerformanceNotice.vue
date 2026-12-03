@@ -5,7 +5,7 @@ import UAlert from '@nuxt/ui/components/Alert.vue'
 import type { BenchmarkState } from '../domain/benchmark'
 import type { HeldBack, Performance } from '../domain/portfolioPerformance'
 import { words } from './words'
-import { dayLabel } from '../../../../shared/calendar/dayLabel'
+import { dayLabel, daySpanInText } from '../../../../shared/calendar/dayLabel'
 import { listInWords } from '../../../../shared/text/listInWords'
 import { listed } from '../../../../shared/text/translation'
 import { TONE_ICONS } from '../../../../shared/ui/toneText'
@@ -33,7 +33,7 @@ const problems = computed(() => {
     ...(benchmark.kind === 'no-closes' ? [words.notice.noCloses(benchmark.instrument.name)] : []),
     ...(benchmark.kind === 'priced' && benchmark.late ? [words.notice.lateBenchmark(benchmark.instrument.name, dayLabel(benchmark.close.date))] : []),
     ...(shown === null || benchmark.kind !== 'priced' || shown.benchmark !== null ? [] : [words.notice.benchmarkLater(benchmark.instrument.name, dayLabel(shown.from))]),
-    ...(shown === null || heldBack === '' ? [] : [words.notice.heldBack(heldBack, dayLabel(shown.from), dayLabel(shown.to))]),
+    ...(shown === null || heldBack === '' ? [] : [words.notice.heldBack(heldBack, daySpanInText(shown))]),
     ...(shown === null || shown.belowZeroOn === null ? [] : [words.notice.belowZero(dayLabel(shown.belowZeroOn))]),
   ]
 })

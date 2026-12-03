@@ -55,5 +55,20 @@ export function dayRunInText(range: DateRange): string {
   const { from, to } = range
   if (from === to) return dayInTextLabel(to)
   if (monthOf(from) === monthOf(to)) return words.dayRun.inOneMonth(DAY(new Date(from)), dayInTextLabel(to))
-  return words.dayRun.acrossMonths(yearOf(from) === yearOf(to) ? IN_TEXT_NO_YEAR(new Date(from)) : dayInTextLabel(from), dayInTextLabel(to))
+  return words.dayRun.acrossMonths(firstDayInRun(range), dayInTextLabel(to))
+}
+
+/**
+ * A span of days worded "from X to Y" inside a sentence, its first day as short as the last allows: "from 13 to 17 Nov 2026",
+ * "from 28 Oct to 3 Nov 2026" and "from 30 Dec 2026 to 2 Jan 2027", or "od 13. do 17. studenoga 2026." in Croatian.
+ */
+export function daySpanInText(range: DateRange): string {
+  const { from, to } = range
+  if (from !== to && monthOf(from) === monthOf(to)) return words.span(DAY(new Date(from)), dayInTextLabel(to))
+  return words.span(firstDayInRun(range), dayInTextLabel(to))
+}
+
+function firstDayInRun(range: DateRange): string {
+  const { from, to } = range
+  return yearOf(from) === yearOf(to) && from !== to ? IN_TEXT_NO_YEAR(new Date(from)) : dayInTextLabel(from)
 }

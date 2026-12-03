@@ -1,4 +1,5 @@
 import { monthCase } from '../../../../shared/calendar/monthCase'
+import { capitalised } from '../../../../shared/text/capitalised'
 import { language } from '../../../../shared/text/language'
 import { withFullStop } from '../../../../shared/text/withFullStop'
 import type { EnglishForms, Translation } from '../../../../shared/text/translation'
@@ -31,7 +32,7 @@ export const en = {
   byMonth: {
     title: 'By month',
     subtitle: 'Received, after the tax withheld',
-    description: (amount: string, from: string, to: string) => `${amount} received from ${from} to ${to}.`,
+    description: (amount: string, days: string) => `${amount} received ${days}.`,
     largest: (month: string, amount: string) => ` The most was ${amount} in ${month}.`,
   },
   byYear: {
@@ -46,7 +47,7 @@ export const en = {
     subtitle: (amount: string) => `About ${amount} in the next 12 months`,
     announced: 'Announced',
     fromLastYear: 'From last year',
-    description: (amount: string, from: string, to: string) => `About ${amount} is expected from ${from} to ${to}, from the dividends a vendor announced and the payments of the last 12 months.`,
+    description: (amount: string, days: string) => `About ${amount} is expected ${days}, from the dividends a vendor announced and the payments of the last 12 months.`,
     listTitle: 'Payments to come',
     listSubtitle: 'Each announced dividend, and each payment of the last 12 months a year on, for the units you hold now, at the latest rate',
     summary: (count: number): EnglishForms => ({ one: '1 payment', other: `${count} payments` }),
@@ -81,7 +82,7 @@ export const en = {
     title: 'How regularly you invest',
     subtitle: 'Deposits less withdrawals, the last 24 months',
     putIn: 'Put in',
-    description: (amount: string, from: string, to: string) => `${amount} put in from ${from} to ${to}.`,
+    description: (amount: string, days: string) => `${amount} put in ${days}.`,
     inARow: 'Months in a row',
     longestRun: 'Longest run',
     average: 'A month, last 12 months',
@@ -137,7 +138,7 @@ export const hr: Translation<typeof en> = {
   byMonth: {
     title: 'Po mjesecima',
     subtitle: 'Primljeno, nakon zadržanog poreza',
-    description: (amount, from, to) => `Od ${from} do ${to} primljeno je ${amount}.`,
+    description: (amount, days) => `${capitalised(days)} primljeno je ${amount}.`,
     largest: (month, amount) => ` Najviše je bilo ${amount}, za ${withFullStop(month)}`,
   },
   byYear: {
@@ -152,7 +153,7 @@ export const hr: Translation<typeof en> = {
     subtitle: (amount) => `Oko ${amount} u sljedećih 12 mjeseci`,
     announced: 'Najavljeno',
     fromLastYear: 'Prema prošloj godini',
-    description: (amount, from, to) => `Od ${from} do ${to} očekuje se oko ${amount}, prema najavljenim dividendama i isplatama iz zadnjih 12 mjeseci.`,
+    description: (amount, days) => `${capitalised(days)} očekuje se oko ${amount}, prema najavljenim dividendama i isplatama iz zadnjih 12 mjeseci.`,
     listTitle: 'Isplate koje dolaze',
     listSubtitle: 'Svaka najavljena dividenda i svaka isplata iz zadnjih 12 mjeseci godinu dana kasnije, za jedinice koje sada držite, po zadnjem tečaju',
     summary: (count) => ({ one: `${count} isplata`, few: `${count} isplate`, other: `${count} isplata` }),
@@ -188,7 +189,7 @@ export const hr: Translation<typeof en> = {
     title: 'Koliko redovito ulažete',
     subtitle: 'Uplate umanjene za isplate, zadnja 24 mjeseca',
     putIn: 'Uloženo',
-    description: (amount, from, to) => `Od ${from} do ${to} uloženo je ${amount}.`,
+    description: (amount, days) => `${capitalised(days)} uloženo je ${amount}.`,
     inARow: 'Mjeseci zaredom',
     longestRun: 'Najdulji niz',
     average: 'Mjesečno, zadnjih 12 mjeseci',

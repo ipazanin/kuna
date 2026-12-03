@@ -13,7 +13,7 @@ import type { InvestmentBook } from '../../workbook/domain/investmentBook'
 import { FUND_MIXES, countryOfIsin } from '../../workbook/domain/mixGroup'
 import { addDays, earliestOf } from '../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
-import { dayLabel } from '../../../../shared/calendar/dayLabel'
+import { dayLabel, daySpanInText } from '../../../../shared/calendar/dayLabel'
 import { DECIMAL_ZERO, scaledDecimal } from '../../../../shared/money/decimal'
 import { formatCompactAmount, formatCostShare, formatCount, formatUnitPrice } from '../../../../shared/money/moneyFormat'
 import { shareOfDecimalPercent } from '../../../../shared/money/percent'
@@ -135,13 +135,7 @@ export function holdingDetails(holding: Pick<HoldingFigures, 'instrument' | 'qua
             {
               label: text.yearRange,
               value: text.rangeValue(formatUnitPrice(range.low.price, instrument.currency), formatUnitPrice(range.high.price, instrument.currency)),
-              caption: range.ended
-                ? text.rangeSpan(dayLabel(range.from), dayLabel(range.to))
-                : !range.wholeYear
-                  ? text.rangeSince(dayLabel(range.from))
-                  : range.daily
-                    ? text.rangeYear
-                    : text.rangeMonthEnds,
+              caption: range.ended ? text.rangeSpan(daySpanInText(range)) : !range.wholeYear ? text.rangeSince(dayLabel(range.from)) : range.daily ? text.rangeYear : text.rangeMonthEnds,
             },
           ]),
       vendor === undefined

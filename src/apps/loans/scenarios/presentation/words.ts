@@ -33,7 +33,7 @@ export const en = {
     yearly: (amount: string) => `${amount} a year`,
     extra: (amount: string, day: string, effect: string) => `Extra ${amount} on ${day}, ${effect}.`,
     regular: (amount: string, every: string, day: string, effect: string) => `Extra ${amount} ${every} from ${day}, ${effect}.`,
-    regularUntil: (amount: string, every: string, day: string, until: string, effect: string) => `Extra ${amount} ${every} from ${day} to ${until}, ${effect}.`,
+    regularUntil: (amount: string, every: string, days: string, effect: string) => `Extra ${amount} ${every} ${days}, ${effect}.`,
     every: { month: 'every month', year: 'every year' },
     rateChange: (rate: string, day: string) => `The rate is ${rate} from ${day}.`,
     move: (lender: string, day: string, rate: string, count: number): EnglishForms => ({
@@ -219,7 +219,7 @@ export const hr: Translation<typeof en> = {
     yearly: (amount) => `${amount} godišnje`,
     extra: (amount, day, effect) => `Prijevremena otplata ${amount} ${day}, ${effect}.`,
     regular: (amount, every, day, effect) => `Prijevremena otplata ${amount} ${every} od ${day}, ${effect}.`,
-    regularUntil: (amount, every, day, until, effect) => `Prijevremena otplata ${amount} ${every} od ${day} do ${until}, ${effect}.`,
+    regularUntil: (amount, every, days, effect) => `Prijevremena otplata ${amount} ${every} ${days}, ${effect}.`,
     every: { month: 'svaki mjesec', year: 'svake godine' },
     rateChange: (rate, day) => `Kamatna stopa od ${day} je ${rate}.`,
     move: (lender, day, rate, count) => {

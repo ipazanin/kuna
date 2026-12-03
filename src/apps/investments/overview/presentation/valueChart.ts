@@ -1,6 +1,6 @@
 import type { ValueOverTime } from '../domain/valueOverTime'
 import { words } from './words'
-import { dayLabel } from '../../../../shared/calendar/dayLabel'
+import { dayLabel, daySpanInText } from '../../../../shared/calendar/dayLabel'
 import { monthOf } from '../../../../shared/calendar/monthKey'
 import { monthAxisLabel } from '../../../../shared/calendar/monthLabel'
 import { moneyAxisLabel } from '../../../../shared/charts/chartTheme'
@@ -71,6 +71,7 @@ export function valueChart(over: ValueOverTime, tokens: ChartTokens, phone: bool
     description:
       first === undefined || last === undefined
         ? words.value.emptyDescription
-        : words.value.description(dayLabel(first.date), dayLabel(last.date), formatMoney(last.value ?? ZERO), formatMoney(last.putIn)) + (heldBack === '' ? '' : words.value.heldBack(heldBack)),
+        : words.value.description(daySpanInText({ from: first.date, to: last.date }), dayLabel(last.date), formatMoney(last.value ?? ZERO), formatMoney(last.putIn)) +
+          (heldBack === '' ? '' : words.value.heldBack(heldBack)),
   }
 }

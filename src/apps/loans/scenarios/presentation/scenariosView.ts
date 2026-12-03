@@ -16,7 +16,7 @@ import type { ExtraPayment } from '../../workbook/domain/extraPayment'
 import type { RatePeriod } from '../../workbook/domain/ratePeriod'
 import type { ScenarioBook } from '../../workbook/domain/readLoanBook'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
-import { dayLabel } from '../../../../shared/calendar/dayLabel'
+import { dayLabel, daySpanInText } from '../../../../shared/calendar/dayLabel'
 import { lastDayOf, monthOf } from '../../../../shared/calendar/monthKey'
 import { negateMoney, subtractMoney } from '../../../../shared/money/money'
 import type { Money } from '../../../../shared/money/money'
@@ -78,7 +78,7 @@ export function changeSummary(change: LoanChange, effects: EffectWords, breakEve
       const every = words.summary.every[change.every]
       return change.until === null
         ? words.summary.regular(formatMoney(change.amount), every, dayLabel(change.from), effect(change.effect))
-        : words.summary.regularUntil(formatMoney(change.amount), every, dayLabel(change.from), dayLabel(change.until), effect(change.effect))
+        : words.summary.regularUntil(formatMoney(change.amount), every, daySpanInText({ from: change.from, to: change.until }), effect(change.effect))
     }
     case 'rate-change':
       return words.summary.rateChange(rateWithType(change.rate, change.rateType), dayLabel(change.from))

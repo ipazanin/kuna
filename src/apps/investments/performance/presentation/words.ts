@@ -1,4 +1,5 @@
 import { language } from '../../../../shared/text/language'
+import { capitalised } from '../../../../shared/text/capitalised'
 import { withFullStop } from '../../../../shared/text/withFullStop'
 import type { EnglishForms, Translation } from '../../../../shared/text/translation'
 
@@ -8,7 +9,7 @@ import type { EnglishForms, Translation } from '../../../../shared/text/translat
 export const en = {
   title: 'Performance',
   description: 'How your money grew, with your deposits and withdrawals taken out, against a benchmark.',
-  span: (from: string, to: string) => `From ${from} to ${to}.`,
+  span: (days: string) => `${capitalised(days)}.`,
   periods: 'Period',
   year: 'Year',
   partOfYear: 'Part of the year',
@@ -90,7 +91,7 @@ export const en = {
     deepest: 'Deepest',
     longest: 'Longest below a peak',
     days: (days: number): EnglishForms => ({ one: '1 day', other: `${days} days` }),
-    regained: (from: string, to: string) => `From ${from} to ${to}`,
+    regained: (days: string) => capitalised(days),
     notRegained: (from: string) => `Since ${from}, not regained yet`,
     atPeak: 'At its peak',
     neverFell: 'Never below a peak',
@@ -109,7 +110,7 @@ export const en = {
     title: 'Some figures need a look',
     noCloses: (name: string) => `${name} has no close in the prices file yet, so there is nothing to compare with. Kuna fetches its closes with the day's prices.`,
     lateBenchmark: (name: string, day: string) => `${name} is valued at its close of ${day}, which is late.`,
-    heldBack: (names: string, from: string, to: string) => `${names} had no price on some days, so the figures run from ${from} to ${to}.`,
+    heldBack: (names: string, days: string) => `${names} had no price on some days, so the figures run ${days}.`,
     belowZero: (day: string) => `On ${day} the portfolio was worth less than nothing, so its time-weighted figures are left out. Cash below zero usually means a deposit or a sale is missing.`,
     benchmarkLater: (name: string, day: string) => `${name} has no close for ${day}, where the period starts, so the period is not compared with it.`,
     aboutTitle: 'About these figures',
@@ -208,7 +209,7 @@ export const en = {
 export const hr: Translation<typeof en> = {
   title: 'Uspješnost',
   description: 'Koliko je vaš novac narastao bez vaših uplata i isplata, u usporedbi s referentnim indeksom.',
-  span: (from, to) => withFullStop(`Od ${from} do ${to}`),
+  span: (days) => withFullStop(capitalised(days)),
   periods: 'Razdoblje',
   year: 'Godina',
   partOfYear: 'Dio godine',
@@ -290,7 +291,7 @@ export const hr: Translation<typeof en> = {
     deepest: 'Najdublje',
     longest: 'Najdulje ispod vrha',
     days: (days) => ({ one: `${days} dan`, few: `${days} dana`, other: `${days} dana` }),
-    regained: (from, to) => `Od ${from} do ${to}`,
+    regained: (days) => capitalised(days),
     notRegained: (from) => `Od ${from}, vrh još nije dostignut`,
     atPeak: 'Na vrhu',
     neverFell: 'Nikad ispod vrha',
@@ -309,7 +310,7 @@ export const hr: Translation<typeof en> = {
     title: 'Neke brojke treba provjeriti',
     noCloses: (name) => `${name}: u datoteci cijena još nema zaključne cijene, pa nema usporedbe. Kuna dohvaća cijene indeksa s dnevnim cijenama.`,
     lateBenchmark: (name, day) => `${name}: vrednuje se po zaključnoj cijeni od ${day}, koja kasni.`,
-    heldBack: (names, from, to) => withFullStop(`Nekih dana nije bilo cijene za: ${names}, pa brojke idu od ${from} do ${to}`),
+    heldBack: (names, days) => withFullStop(`Nekih dana nije bilo cijene za: ${names}, pa brojke idu ${days}`),
     belowZero: (day) => `Dana ${day} portfelj je vrijedio manje od ništa, pa su vremenski ponderirane brojke izostavljene. Gotovina ispod nule obično znači da nedostaje uplata ili prodaja.`,
     benchmarkLater: (name, day) => `${name}: nema zaključne cijene za ${day}, kad razdoblje počinje, pa za njega nema usporedbe.`,
     aboutTitle: 'O ovim brojkama',
