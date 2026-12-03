@@ -9,9 +9,9 @@ import { rowsRulesWouldChange, writeRules } from '../application/statementWrites
 import type { RuleEdits } from '../application/statementWrites'
 import { ruleOverlaps } from '../domain/ruleOverlaps'
 import RuleApplyDialog from './RuleApplyDialog.vue'
-import RuleDialog from './RuleDialog.vue'
 import { changesHeldRule } from './ruleAsk'
 import type { RuleAsk } from './ruleAsk'
+import { ruleGoesTo } from './ruleGoesTo'
 import { conditionTestOf, conditionValuesOf, ruleTestOf, words } from './words'
 import { loanTargets } from '../../links/application/loanRecords'
 import { ruleAssets } from '../../links/application/assetTargets'
@@ -20,9 +20,8 @@ import { loanRuleOffers } from '../../links/domain/instalmentOffers'
 import type { RowLink } from '../../workbook/domain/rowLink'
 import type { SpendingRuleCondition } from '../../workbook/domain/spendingRule'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
-import { paidLoansIn, sameRecord } from '../../links/domain/linkTarget'
 import { ruleLinks } from '../../links/presentation/ruleLinks'
-import { categoryNamed, labelNamed } from '../../overview/presentation/spendingLinks'
+import { categoryNamed, labelNamed, newRuleLink, ruleLink } from '../../overview/presentation/spendingLinks'
 import { useSpendingBooks } from '../../workbook/application/spendingStore'
 import type { SpendingRule } from '../../workbook/domain/spendingRule'
 import { words as spendingWords } from '../../words'
@@ -31,6 +30,7 @@ import { rulesFiling } from '../../../../shared/categorising/domain/rulesFiling'
 import { useRecordWrites } from '../../../../shared/storage/presentation/useRecordWrites'
 import { plural } from '../../../../shared/text/translation'
 import AppCard from '../../../../shared/ui/AppCard.vue'
+import DrillLink from '../../../../shared/ui/DrillLink.vue'
 import EmptyState from '../../../../shared/ui/EmptyState.vue'
 import ListRow from '../../../../shared/ui/ListRow.vue'
 import MoveButtons from '../../../../shared/ui/MoveButtons.vue'
@@ -40,9 +40,10 @@ import { TONE_ICONS } from '../../../../shared/ui/toneText'
 
 /**
  * Spending's rules in the order they are tried, each with its conditions, what it files and labels, Stop here, where a
- * withdrawal's cash goes or the loan its rows pay, and buttons to try it earlier or later, change it and delete it. Above them,
- * the rows two rules fit counted on the book, and a rule per loan that no rule names and whose linked rows' payee no rule tests
- * yet, made with one tap. Making, moving or deleting a rule asks whether the rows already in the book follow, when any would change.
+ * withdrawal's cash goes or the loan its rows pay, and buttons to try it earlier or later. A rule opens its page, and Add a rule
+ * opens the add page. Above them, the rows two rules fit counted on the book, and a rule per loan that no rule names and whose
+ * linked rows' payee no rule tests yet, made with one tap. Making or moving a rule asks whether the rows already in the book
+ * follow, when any would change.
  * A `?category=` or `?label=` in the address shows only the rules that file under that category or put that label on, with a chip that shows them all again. The move arrows show only with every rule, since the order means something only there.
  */
 const store = useSpendingBooks()
@@ -108,23 +109,6 @@ const rules = computed(() => {
   if (current === null) return []
   const categories = new Map(current.categories.map((category) => [category.id, category.name]))
   const labels = new Map(current.labels.map((label) => [label.id, label.name]))
-  const targets = loans.value
-  const paidLoans = targets === null || typeof targets === 'string' ? null : paidLoansIn(targets)
-  const assets = ruleAssets()
-  const goesToOf = ({ withdrawal, link }: SpendingRule): string | null => {
-    if (link !== null && assets.apps.includes(link.app)) {
-      const asset = assets.targets.find((target) => target.kind === 'asset' && sameRecord(target.link, link))
-      return asset?.kind === 'asset' ? words.rules.linksAsset(asset.name) : words.rules.assetUnknown
-    }
-    if (link !== null) {
-      if (paidLoans === null) return words.rules.paysUnread
-      const loan = paidLoans.find((paid) => sameRecord(paid.link, link))
-      return loan === undefined ? words.rules.paysGone : words.rules.paysLoan(loan.loanName)
-    }
-    if (withdrawal === null) return null
-    const named = withdrawal.cashAccount === null ? undefined : accountName(withdrawal.cashAccount)
-    return named === undefined || named === '' ? words.rules.withdrawalByCurrency : words.rules.withdrawalTo(named)
-  }
   const ordered = inTryingOrder(current.rules)
   const shown = shownFor.value === null ? ordered : rulesFiling(ordered, shownFor.value.id, (rule) => rule)
   return shown.map((rule) => ({
@@ -135,7 +119,7 @@ const rules = computed(() => {
     name: ruleTestOf(rule, accountName),
     files: rule.category === null ? words.rules.labelsOnly : words.rules.filesUnder(categories.get(rule.category) ?? ''),
     labels: rule.labels.map((label) => labels.get(label) ?? ''),
-    goesTo: goesToOf(rule),
+    goesTo: ruleGoesTo(rule, accountName),
   }))
 })
 
@@ -151,14 +135,6 @@ const warnings = computed(() => {
 /** The move of the rule whose write runs, which its button shows. */
 function movingOf(rule: SpendingRule): 'up' | 'down' | null {
   return writes.saving(`up-${rule.id}`) ? 'up' : writes.saving(`down-${rule.id}`) ? 'down' : null
-}
-
-const dialogOpen = ref(false)
-const editing = ref<SpendingRule | null>(null)
-
-function openDialog(rule: SpendingRule | null): void {
-  editing.value = rule
-  dialogOpen.value = true
 }
 
 const asked = ref<RuleAsk | null>(null)
@@ -180,10 +156,6 @@ async function move(rule: SpendingRule, name: string, direction: 'up' | 'down'):
   const description = direction === 'up' ? words.rules.moveUp(name) : words.rules.moveDown(name)
   await writeOrAsk({ edits: { moving: { rule: rule.id, direction } }, choice: 'refile', title: words.rules.apply.title, description, written: words.rules.moved }, `${direction}-${rule.id}`)
 }
-
-async function remove(rule: SpendingRule, name: string): Promise<void> {
-  await writeOrAsk({ edits: { deleting: [rule] }, choice: 'refile', title: words.rules.apply.title, description: words.rules.delete(name), written: words.rules.deleted }, `delete-${rule.id}`)
-}
 </script>
 
 <template>
@@ -196,12 +168,12 @@ async function remove(rule: SpendingRule, name: string): Promise<void> {
       data-testid="spending-rules-empty"
     >
       <template #actions>
-        <UButton :label="words.rules.add" icon="i-lucide-plus" data-testid="spending-rules-add" @click="openDialog(null)" />
+        <UButton :to="newRuleLink()" :label="words.rules.add" icon="i-lucide-plus" data-testid="spending-rules-add" />
       </template>
     </EmptyState>
     <AppCard v-else :title="words.rules.title" :subtitle="words.rules.subtitle" data-testid="spending-rules">
       <template #actions>
-        <UButton :label="words.rules.add" icon="i-lucide-plus" color="neutral" variant="outline" size="sm" data-testid="spending-rules-add" @click="openDialog(null)" />
+        <UButton :to="newRuleLink()" :label="words.rules.add" icon="i-lucide-plus" color="neutral" variant="outline" size="sm" data-testid="spending-rules-add" />
       </template>
       <div v-if="shownFor !== null" class="flex flex-wrap items-center gap-2 px-4 pt-3 sm:px-5" data-testid="spending-rules-shown-for">
         <RemovableChip :label="words.rules.onlyFor(shownFor.name)" :remove-label="words.rules.showAll(shownFor.name)" icon="i-lucide-filter" @remove="showEveryRule" />
@@ -237,12 +209,15 @@ async function remove(rule: SpendingRule, name: string): Promise<void> {
           v-for="{ rule, first, last, tests, name, files, labels, goesTo } in rules"
           :key="rule.id"
           as="li"
-          :open="() => openDialog(rule)"
+          :to="ruleLink(rule)"
           class="flex items-start gap-2 border-b border-default ps-4 pe-2 last:border-b-0 sm:ps-5 sm:pe-3"
           data-testid="spending-rule"
         >
-          <span class="flex min-w-0 flex-1 flex-col gap-1 py-2">
-            <span v-for="test in tests" :key="test" class="break-words type-row-title" data-testid="spending-rule-test">{{ test }}</span>
+          <span class="flex min-w-0 flex-1 flex-col items-start gap-1 py-2">
+            <template v-for="(test, place) in tests" :key="test">
+              <DrillLink v-if="place === 0" :to="ruleLink(rule)" class="break-words type-row-title" data-testid="spending-rule-test">{{ test }}</DrillLink>
+              <span v-else class="break-words type-row-title" data-testid="spending-rule-test">{{ test }}</span>
+            </template>
             <span class="flex flex-wrap items-center gap-1">
               <span class="break-words type-caption" data-testid="spending-rule-files">{{ files }}</span>
               <UBadge v-for="label in labels" :key="label" :label="label" color="neutral" variant="subtle" size="sm" class="max-w-full" data-testid="spending-rule-label" />
@@ -250,45 +225,21 @@ async function remove(rule: SpendingRule, name: string): Promise<void> {
             </span>
             <span v-if="goesTo !== null" class="break-words type-caption" data-testid="spending-rule-goes-to">{{ goesTo }}</span>
           </span>
-          <div class="flex shrink-0 flex-col @md:flex-row">
-            <MoveButtons
-              v-if="shownFor === null"
-              :up-label="words.rules.moveUp(name)"
-              :down-label="words.rules.moveDown(name)"
-              :first="first"
-              :last="last"
-              :saving="movingOf(rule)"
-              test-id="spending-rule"
-              @up="move(rule, name, 'up')"
-              @down="move(rule, name, 'down')"
-            />
-            <div class="flex">
-              <UButton
-                icon="i-lucide-pencil"
-                color="neutral"
-                variant="ghost"
-                class="size-11 justify-center"
-                :aria-label="words.rules.edit(name)"
-                data-testid="spending-rule-edit"
-                @click="openDialog(rule)"
-              />
-              <UButton
-                icon="i-lucide-trash-2"
-                color="neutral"
-                variant="ghost"
-                class="size-11 justify-center"
-                :aria-label="words.rules.delete(name)"
-                :loading="writes.saving(`delete-${rule.id}`)"
-                data-testid="spending-rule-delete"
-                @click="remove(rule, name)"
-              />
-            </div>
-          </div>
+          <MoveButtons
+            v-if="shownFor === null"
+            :up-label="words.rules.moveUp(name)"
+            :down-label="words.rules.moveDown(name)"
+            :first="first"
+            :last="last"
+            :saving="movingOf(rule)"
+            test-id="spending-rule"
+            @up="move(rule, name, 'up')"
+            @down="move(rule, name, 'down')"
+          />
         </RecordRow>
       </ol>
       <p v-else-if="shownFor !== null" class="px-4 pt-3 pb-4 type-aside sm:px-5" data-testid="spending-rules-none-for">{{ words.rules.noneFor(shownFor.name) }}</p>
     </AppCard>
-    <RuleDialog v-model:open="dialogOpen" :rule="editing" />
     <RuleApplyDialog v-model:open="askOpen" :asked="asked" />
   </div>
 </template>

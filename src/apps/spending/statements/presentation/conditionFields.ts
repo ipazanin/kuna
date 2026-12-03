@@ -6,7 +6,7 @@ import type { CurrencyCode } from '../../../../shared/money/currencyCode'
 import { amountForTyping } from '../../../../shared/money/typedAmount'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 
-/** One condition as the rule dialog types it, with a field for each kind of value, so changing the test keeps what was typed. */
+/** One condition as the rule's edit page types it, with a field for each kind of value, so changing the test keeps what was typed. */
 export interface ConditionField {
   readonly key: number
   test: ConditionTest

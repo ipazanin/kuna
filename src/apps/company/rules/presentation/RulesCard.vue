@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import UAlert from '@nuxt/ui/components/Alert.vue'
 import UBadge from '@nuxt/ui/components/Badge.vue'
@@ -7,11 +7,13 @@ import UButton from '@nuxt/ui/components/Button.vue'
 import USwitch from '@nuxt/ui/components/Switch.vue'
 
 import AppCard from '../../../../shared/ui/AppCard.vue'
+import DrillLink from '../../../../shared/ui/DrillLink.vue'
 import MoveButtons from '../../../../shared/ui/MoveButtons.vue'
+import RecordRow from '../../../../shared/ui/RecordRow.vue'
 import RemovableChip from '../../../../shared/ui/RemovableChip.vue'
 import ShowAllButton, { FIRST_SHOWN } from '../../../../shared/ui/ShowAllButton.vue'
 import { rulesFiling } from '../../../../shared/categorising/domain/rulesFiling'
-import { labelIdNamed } from '../../sorting/presentation/sortingLinks'
+import { labelIdNamed, newRuleLink, ruleLink } from '../../sorting/presentation/sortingLinks'
 import { displayNamesOf } from '../../workbook/domain/displayName'
 import { ruleTargetsOf } from '../domain/ruleTargets'
 import ProblemList from '../../workbook-files/presentation/ProblemList.vue'
@@ -23,7 +25,6 @@ import type { RuleTabRow } from '../domain/readRules'
 import { categorise } from '../domain/categorise'
 import { inTryingOrder } from '../../../../shared/categorising/domain/ruleOrder'
 import type { Rule } from '../domain/rule'
-import { blankDraft, draftOfRule } from '../domain/ruleDraft'
 import { swapWithNeighbour } from '../domain/rulePlacement'
 import { sameId } from '../domain/rulesTabChange'
 import type { RuleRowEdit } from '../domain/rulesTabChange'
@@ -31,18 +32,16 @@ import { conditionInWords } from '../domain/ruleSummary'
 import { categorisationContextOf } from '../domain/categorisationContext'
 import RuleChangeDialog from './RuleChangeDialog.vue'
 import type { PendingRulesChange } from './RuleChangeDialog.vue'
-import RuleEditor from './RuleEditor.vue'
-import type { RuleEditorSource } from './RuleEditor.vue'
 import { words } from './words'
 import { plural } from '../../../../shared/text/translation'
 import EmptyState from '../../../../shared/ui/EmptyState.vue'
 import { words as bookWords } from '../../workbook/application/words'
 
 /**
- * The Rules card of Sorting in the order rules are tried, each with what it files and the labels it puts on, and each switched, moved, edited, deleted or added
- * through the same checked write. A `?category=` or `?label=` in the address shows only the rules that file under that category or put that label on, with a
- * chip that shows them all again. The move arrows show only with every rule, since the order means something only there. The first ten rules show
- * until Show all, or every rule when the rule a `?rule=` marks is further down.
+ * The Rules card of Sorting in the order rules are tried, each with what it files and the labels it puts on, and each switched or
+ * moved through the same checked write. A rule opens its page, and Add rule opens the add page. A `?category=` or `?label=` in the
+ * address shows only the rules that file under that category or put that label on, with a chip that shows them all again. The move
+ * arrows show only with every rule, since the order means something only there. The first ten rules show until Show all.
  */
 const { state } = useWorkbook()
 
@@ -89,35 +88,9 @@ function showEveryRule(): void {
   void router.replace({ query })
 }
 
-/** A link such as `?rule=accountant` marks that rule and scrolls to it. */
-const highlightedId = computed(() => (typeof route.query.rule === 'string' ? route.query.rule.toLowerCase() : null))
-const highlightedRow = ref<HTMLElement | null>(null)
-
-function isHighlighted(rule: Rule): boolean {
-  return rule.id.toLowerCase() === highlightedId.value
-}
-
-function holdIfHighlighted(rule: Rule, element: unknown): void {
-  if (isHighlighted(rule)) highlightedRow.value = element instanceof HTMLElement ? element : null
-}
-
 const allShown = ref(false)
 const listed = computed(() => (allShown.value ? shown.value : shown.value.slice(0, FIRST_SHOWN)))
 
-const highlightedFurtherDown = computed(() => shown.value.findIndex(isHighlighted) >= FIRST_SHOWN)
-watch(
-  highlightedFurtherDown,
-  (furtherDown) => {
-    if (furtherDown) allShown.value = true
-  },
-  { immediate: true },
-)
-
-/** Scrolls once the marked row is on the page, which on a first load comes after the rules arrive. */
-watch(highlightedRow, (row) => row?.scrollIntoView({ block: 'center' }), { flush: 'post' })
-
-const editorOpen = ref(false)
-const editorSource = ref<RuleEditorSource | null>(null)
 const dialogOpen = ref(false)
 const pending = ref<PendingRulesChange | null>(null)
 
@@ -127,18 +100,6 @@ function ruleRows(): readonly RuleTabRow[] {
 
 function rowOf(rule: Rule): RuleRowEdit['expected'] | null {
   return ruleRows().find((row) => sameId(row.fields.rule, rule.id))?.fields ?? null
-}
-
-function addRule(): void {
-  editorSource.value = { title: words.tab.addTitle, draft: blankDraft(workbook.value?.rules ?? []), edited: null }
-  editorOpen.value = true
-}
-
-function editRule(rule: Rule): void {
-  const source = draftOfRule(rule, ruleRows(), workbook.value?.rules ?? [])
-  if (source === null) return
-  editorSource.value = { title: words.tab.editTitle(rule.id), ...source }
-  editorOpen.value = true
 }
 
 function toggleRule(rule: Rule): void {
@@ -176,7 +137,7 @@ function moveRule(rule: Rule, way: 'earlier' | 'later'): void {
 <template>
   <AppCard :title="words.tab.title" :subtitle="words.tab.subtitle" data-testid="company-rules">
     <template #actions>
-      <UButton :label="words.tab.add" icon="i-lucide-plus" color="neutral" variant="outline" size="sm" data-testid="add-rule" @click="addRule" />
+      <UButton :to="newRuleLink()" :label="words.tab.add" icon="i-lucide-plus" color="neutral" variant="outline" size="sm" data-testid="add-rule" />
     </template>
 
     <div v-if="problems.length" class="flex flex-col gap-3 px-4 pt-4 sm:px-5">
@@ -190,13 +151,12 @@ function moveRule(rule: Rule, way: 'earlier' | 'later'): void {
 
     <template v-if="shown.length">
       <ol class="mt-3 divide-y divide-default border-t border-default" data-testid="rules-list">
-        <li
+        <RecordRow
           v-for="rule in listed"
           :key="rule.id"
-          :ref="(element) => holdIfHighlighted(rule, element)"
-          class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 border-s-3 py-3 ps-[calc(1rem-3px)] pe-4 @2xl:grid-cols-[auto_minmax(0,1fr)_15rem_auto] @2xl:items-start @2xl:ps-[calc(1.25rem-3px)] @2xl:pe-5"
-          :class="isHighlighted(rule) ? 'border-s-primary bg-elevated' : 'border-s-transparent'"
-          :aria-current="isHighlighted(rule) ? 'true' : undefined"
+          as="li"
+          :to="ruleLink(rule.id)"
+          class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 py-3 ps-4 pe-4 @2xl:grid-cols-[auto_minmax(0,1fr)_15rem_auto] @2xl:items-start @2xl:ps-5 @2xl:pe-5"
           data-testid="rule-row"
         >
           <USwitch
@@ -208,7 +168,7 @@ function moveRule(rule: Rule, way: 'earlier' | 'later'): void {
           />
           <div :class="{ 'opacity-60': !rule.enabled }">
             <p class="flex flex-wrap items-center gap-2">
-              <span class="identifier text-highlighted">{{ rule.id }}</span>
+              <DrillLink :to="ruleLink(rule.id)" class="identifier text-highlighted" data-testid="rule-open">{{ rule.id }}</DrillLink>
               <UBadge :label="rule.confidence === 'rule' ? words.tab.settles : words.tab.waitsForReview" :color="rule.confidence === 'rule' ? 'neutral' : 'info'" variant="subtle" size="sm" />
             </p>
             <ul class="mt-1.5 flex flex-wrap gap-1.5">
@@ -243,9 +203,8 @@ function moveRule(rule: Rule, way: 'earlier' | 'later'): void {
               @up="moveRule(rule, 'earlier')"
               @down="moveRule(rule, 'later')"
             />
-            <UButton :label="words.tab.edit" icon="i-lucide-pencil" color="neutral" variant="outline" size="sm" class="self-center" data-testid="edit-rule" @click="editRule(rule)" />
           </div>
-        </li>
+        </RecordRow>
       </ol>
       <ShowAllButton v-if="shown.length > FIRST_SHOWN" v-model:expanded="allShown" :total="shown.length" class="px-4 pt-3 sm:px-5" />
       <div class="h-2" />
@@ -253,7 +212,6 @@ function moveRule(rule: Rule, way: 'earlier' | 'later'): void {
     <EmptyState v-else-if="shownFor !== null" line :title="shownFor.none" data-testid="company-rules-none-for" />
     <EmptyState v-else line :title="words.tab.none" />
 
-    <RuleEditor v-model:open="editorOpen" :source="editorSource" />
     <RuleChangeDialog v-model:open="dialogOpen" :pending="pending" />
   </AppCard>
 </template>

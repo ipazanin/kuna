@@ -7,10 +7,11 @@ import type { Category } from '../../workbook/domain/category'
 import type { SpendingEvent } from '../../workbook/domain/event'
 import type { SharedCost } from '../../workbook/domain/sharedCost'
 import type { Shortcut } from '../../workbook/domain/shortcut'
+import type { SpendingRule } from '../../workbook/domain/spendingRule'
 import type { Transaction } from '../../workbook/domain/transaction'
 import { OPENING_PERIOD, PAYEE_PERIODS } from '../../payees/domain/payeePeriod'
 import type { PayeePeriod } from '../../payees/domain/payeePeriod'
-import { ACCOUNT_RECORDS, CATEGORY_RECORDS, EVENT_RECORDS, LABEL_RECORDS, SHARED_COST_RECORDS, SHORTCUT_RECORDS, TRANSACTION_RECORDS } from '../../workbook/domain/spendingKinds'
+import { ACCOUNT_RECORDS, CATEGORY_RECORDS, EVENT_RECORDS, LABEL_RECORDS, RULE_RECORDS, SHARED_COST_RECORDS, SHORTCUT_RECORDS, TRANSACTION_RECORDS } from '../../workbook/domain/spendingKinds'
 import { parseCivilDate } from '../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import { CURRENCY_CODES } from '../../../../shared/money/currencyCode'
@@ -64,6 +65,12 @@ export const SORTING_TABS = { categories: 'categories', labels: 'labels', rules:
 export const SPENDING_LABELS_LINK = `${SPENDING_SORTING_ROUTE}?tab=${SORTING_TABS.labels}` as const
 /** The Rules tab of Sorting. */
 export const SPENDING_RULES_LINK = `${SPENDING_SORTING_ROUTE}?tab=${SORTING_TABS.rules}` as const
+/** One rule's page, named by its bare UUID in `?rule=`. */
+export const SPENDING_RULE_ROUTE = '/spending/rule'
+/** The page that adds a rule. */
+export const SPENDING_RULE_NEW_ROUTE = '/spending/rule/new'
+/** The page that edits the rule its bare UUID names in `?rule=`. */
+export const SPENDING_RULE_EDIT_ROUTE = '/spending/rule/edit'
 /** One label's page, named by its bare UUID in `?label=`. */
 export const SPENDING_LABEL_ROUTE = '/spending/label'
 /** The page that adds a label. */
@@ -320,6 +327,26 @@ export function rulesIntoCategoryLink(category: Category): RouteLocationRaw {
 /** The Rules tab of Sorting with only the rules that put the label on, named by its bare UUID in `?label=`. */
 export function rulesOfLabelLink(label: Label): RouteLocationRaw {
   return { path: SPENDING_SORTING_ROUTE, query: { tab: SORTING_TABS.rules, label: keyOfRecordId(LABEL_RECORDS, label.id) } }
+}
+
+/** A rule's page, which names the rule by its bare UUID in `?rule=`. */
+export function ruleLink(rule: Pick<SpendingRule, 'id'>): RouteLocationRaw {
+  return { path: SPENDING_RULE_ROUTE, query: { rule: keyOfRecordId(RULE_RECORDS, rule.id) } }
+}
+
+/** The page that adds a rule. */
+export function newRuleLink(): RouteLocationRaw {
+  return { path: SPENDING_RULE_NEW_ROUTE }
+}
+
+/** The page that edits a rule, by its bare UUID. */
+export function editRuleLink(rule: Pick<SpendingRule, 'id'>): RouteLocationRaw {
+  return { path: SPENDING_RULE_EDIT_ROUTE, query: { rule: keyOfRecordId(RULE_RECORDS, rule.id) } }
+}
+
+/** The rule the page's `?rule=` names, or null when the file has none by that id. */
+export function ruleNamed(rules: readonly SpendingRule[], key: unknown): SpendingRule | null {
+  return typeof key === 'string' && key !== '' ? (rules.find((rule) => rule.id === recordIdOf(RULE_RECORDS, key)) ?? null) : null
 }
 
 /** The label the page's, Entries' or the Rules tab's `?label=` names, or null when the file has none by that id. */

@@ -35,6 +35,7 @@ import {
   SPENDING_EVENT_ROUTE,
   SPENDING_LABEL_ROUTE,
   SPENDING_QUICK_ADD_ROUTE,
+  SPENDING_RULE_ROUTE,
   SPENDING_SHARED_COST_ROUTE,
 } from '../overview/presentation/spendingLinks'
 import { bankLinkOffered } from '../workbook/domain/account'
@@ -838,6 +839,7 @@ export function spendingReader(reading: SpendingReading): AppReader {
         dated: null,
         rows: () => rows((book) => book.rules),
         currencyOf: () => EURO,
+        page: SPENDING_RULE_ROUTE,
       }),
       readableKind({
         kind: SHORTCUT_RECORDS,

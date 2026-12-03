@@ -167,6 +167,18 @@ export function decidingRule(rules: readonly SpendingRule[], book: Pick<Spending
   return (row) => outcomeOf(row).filing
 }
 
+/**
+ * The rows a rule decides today: of the rows the rules filed, those it files. A rule that only labels decides the labels of the
+ * filed rows it is the first to label, rows you filed yourself among them.
+ */
+export function rowsDecidedBy(book: Pick<SpendingBook, 'rules' | 'accounts' | 'categories' | 'transactions'>, rule: SpendingRule): readonly Transaction[] {
+  const outcomeOf = rulesOutcome(book.rules, book)
+  return book.transactions.filter((row) => {
+    if (rule.category === null) return row.categorisedBy !== null && outcomeOf(row).labelling?.id === rule.id
+    return row.categorisedBy === 'rule' && outcomeOf(row).filing?.id === rule.id
+  })
+}
+
 /** Decides rows by a set of rules: the category of the first rule that holds and files, or null. */
 export function ruleVerdicts(rules: readonly SpendingRule[], book: Pick<SpendingBook, 'accounts' | 'categories'>): (row: RuledRow) => RecordId | null {
   const ruleOf = decidingRule(rules, book)

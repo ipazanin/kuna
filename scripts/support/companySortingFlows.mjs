@@ -643,11 +643,11 @@ async function ruleNoteReads(page, id, note, when) {
     })
 }
 
-/** Ticks the back-test's "I have looked at these rows" when the change needs it. */
-async function acceptBacktest(page, press) {
-  await page.waitForSelector('[data-testid="rule-backtest"]', { visible: true, timeout: 10_000 })
+/** Ticks the back-test's "I have looked at these rows" inside `within` when the change needs it. */
+async function acceptBacktest(page, press, within = '') {
+  await page.waitForSelector(`${within} [data-testid="rule-backtest"]`, { visible: true, timeout: 10_000 })
   await delay(300)
-  const accept = await page.$('[data-testid="accept-backtest"][role="checkbox"], [data-testid="accept-backtest"] [role="checkbox"]')
+  const accept = await page.$(`${within} [data-testid="accept-backtest"][role="checkbox"], ${within} [data-testid="accept-backtest"] [role="checkbox"]`)
   if (accept === null) return
   await accept.evaluate((element) => element.scrollIntoView({ block: 'center' }))
   await delay(200)
@@ -655,9 +655,9 @@ async function acceptBacktest(page, press) {
 }
 
 /**
- * On Sorting, Rules: a rule's note changed in its editor, the toast with Undo once the editor closes,
- * and Undo putting the note back. Then the same rule deleted from its editor after the back-test of
- * taking it off, and brought back with Undo.
+ * On Sorting, Rules: a rule's note changed on its edit page, the toast with Undo on the rule's page it goes back to, and Undo
+ * putting the note back. Then the same rule deleted from its edit page after the back-test of taking it off, the Rules tab
+ * without it, and Undo bringing it back.
  */
 export function rulesEditorFlowIn(language) {
   const words = SCREEN_WORDS[language]
@@ -674,22 +674,26 @@ export function rulesEditorFlowIn(language) {
     await press(note)
     await page.keyboard.type(added)
     await acceptBacktest(page, press)
-    await pressSelector(page, press, '[data-testid="save-rule"]')
-    await page.waitForFunction(() => !document.querySelector('[role="dialog"]'), { timeout: 5_000 })
+    await pressSelector(page, press, '[data-testid="company-rule-form-save"]')
+    await page.waitForSelector('[data-testid="company-rule-page"] [data-testid="company-rule-details"]', { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error("Save on the rule's edit page does not go back to its page")
+    })
     await toast(page, edited)
-    await ruleNoteReads(page, id, added, 'after the save')
+    await elementSays(page, '[data-testid="company-rule-details"]', [added], "the rule's page does not show its new note")
+    await inspect?.("the rule's page after its note changed")
     await shoot('rule-edited')
     await undoIn(page, press, words)
+    await goTo(page, '#/company/sorting?tab=rules', words.companySorting)
     await ruleNoteReads(page, id, '', 'after Undo')
     await dismissToasts(page)
 
     await editRule(page, press, id)
     await pressSelector(page, press, '[data-testid="delete-rule"]')
-    await page.waitForSelector('[role="dialog"] [data-testid="rule-delete"]', { visible: true, timeout: 10_000 })
-    await acceptBacktest(page, press)
+    await page.waitForSelector('[role="dialog"] [data-testid="save-rules-change"]', { visible: true, timeout: 10_000 })
+    await acceptBacktest(page, press, '[role="dialog"]')
     await inspect?.('rule delete back-test')
     await shoot('rule-delete')
-    await pressSelector(page, press, '[data-testid="confirm-delete-rule"]')
+    await pressSelector(page, press, '[role="dialog"] [data-testid="save-rules-change"]')
     await page.waitForFunction(() => !document.querySelector('[role="dialog"]'), { timeout: 10_000 })
     await toast(page, words.ruleChanges.deleted(id))
     await ruleGone(page, id)
@@ -714,13 +718,14 @@ export function ruleLabelsFlowIn(language) {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     await editRule(page, press, id)
     const field = await page.waitForSelector('[data-testid="rule-labels"] [data-testid="labels-select"]', { visible: true, timeout: 10_000 })
-    await pickLabel(page, press, field, label, false, '[role="dialog"] [data-testid="rule-editor"]')
+    await pickLabel(page, press, field, label, false, '[data-testid="company-rule-edit-page"] [data-testid="rule-editor"]')
     await inspect?.('the label a rule gains in its preview')
     await shootAt(page, shoot, '[data-testid="rule-labels-gained"]', 'rule-label-preview')
     await acceptBacktest(page, press)
-    await pressSelector(page, press, '[data-testid="save-rule"]')
-    await page.waitForFunction(() => !document.querySelector('[role="dialog"]'), { timeout: 10_000 })
+    await pressSelector(page, press, '[data-testid="company-rule-form-save"]')
     await toast(page, words.ruleChanges.edited(id, [words.ruleChanges.labelIds], words.ruleChanges.renumbered(0)))
+    await elementSays(page, '[data-testid="company-rule-details"]', [label], `the page of ${id} does not name ${label}`)
+    await goTo(page, '#/company/sorting?tab=rules', words.companySorting)
     await page
       .waitForFunction((wanted) => [...document.querySelectorAll('[data-testid="rule-label"]')].some((badge) => badge.textContent?.trim() === wanted), { timeout: 10_000 }, label)
       .catch(() => {
@@ -1086,11 +1091,12 @@ export function companyRulesForFlowIn(language) {
 
     await editRule(page, press, id)
     const field = await page.waitForSelector('[data-testid="rule-labels"] [data-testid="labels-select"]', { visible: true, timeout: 10_000 })
-    await pickLabel(page, press, field, label, false, '[role="dialog"] [data-testid="rule-editor"]')
+    await pickLabel(page, press, field, label, false, '[data-testid="company-rule-edit-page"] [data-testid="rule-editor"]')
     await acceptBacktest(page, press)
-    await pressSelector(page, press, '[data-testid="save-rule"]')
-    await page.waitForFunction(() => !document.querySelector('[role="dialog"]'), { timeout: 10_000 })
+    await pressSelector(page, press, '[data-testid="company-rule-form-save"]')
+    await page.waitForSelector('[data-testid="company-rule-page"] [data-testid="company-rule-details"]', { visible: true, timeout: 10_000 })
     await dismissToasts(page)
+    await goTo(page, '#/company/sorting?tab=rules', words.companySorting)
     await openTab(page, press, words.companySortingTabs.labels)
     const labelLink = await page
       .waitForSelector(`[data-testid="company-labels"] [data-testid="company-rules-link"][aria-label="${words.rules.tab.countOf(words.rules.tab.count(1).one, label)}"]`, {
@@ -1108,52 +1114,8 @@ export function companyRulesForFlowIn(language) {
 }
 
 /**
- * On Company's Sorting, from the keyboard: a rule's Edit opens its editor, and Escape gives focus back to Edit. Deleted from the
- * editor, the rule's row leaves the page with the Edit that opened it, and focus lands on an enabled control of the Rules card,
- * not on the page's body.
- */
-export async function companyRuleDeleteFocusFlow(page, { press }) {
-  const id = 'merchant-airline'
-  const openEditor = async () => {
-    const edit = await (await ruleRowOf(page, id)).$('[data-testid="edit-rule"]')
-    await edit.evaluate((element) => element.scrollIntoView({ block: 'center' }))
-    await delay(200)
-    await edit.focus()
-    await page.keyboard.press('Enter')
-    await page.waitForSelector('[role="dialog"] [data-testid="rule-editor"]', { visible: true, timeout: 10_000 })
-    await delay(300)
-    return edit
-  }
-
-  const edit = await openEditor()
-  await page.keyboard.press('Escape')
-  await dialogGone(page, '[role="dialog"] [data-testid="rule-editor"]')
-  if (!(await edit.evaluate((element) => document.activeElement === element))) throw new Error("Escape did not give focus back to the rule's Edit")
-
-  await openEditor()
-  await pressSelector(page, press, '[data-testid="delete-rule"]')
-  await page.waitForSelector('[role="dialog"] [data-testid="rule-delete"]', { visible: true, timeout: 10_000 })
-  await acceptBacktest(page, press)
-  await pressSelector(page, press, '[data-testid="confirm-delete-rule"]')
-  await page.waitForFunction(() => !document.querySelector('[role="dialog"]'), { timeout: 10_000 })
-  await ruleGone(page, id)
-  await page
-    .waitForFunction(
-      () => {
-        const focused = document.activeElement
-        return focused instanceof HTMLElement && focused !== document.body && !focused.matches(':disabled') && focused.closest('[data-testid="company-rules"]') !== null
-      },
-      { timeout: 5_000 },
-    )
-    .catch(async () => {
-      const focused = await page.evaluate(() => `${document.activeElement?.tagName} ${document.activeElement?.getAttribute('data-testid') ?? ''}`)
-      throw new Error(`focus left the Rules card once the deleted rule's editor closed, and sits on ${focused}`)
-    })
-}
-
-/**
  * On the sample Company books' Sorting: Revenue's Open opens its page, with its income over every month, what it took each month,
- * its rules, each opening the Rules tab with that rule marked, and its rows, each opening its bank row's page. Its Edit opens the
+ * its rules, each opening the rule's page, and its rows, each opening its bank row's page. Its Edit opens the
  * page that edits it, whose Save goes back to its page with the new name. An address that names
  * no category says so. Cost by category on Analysis, the categories of Compare and a bank row's category each open a
  * category's page.
@@ -1197,8 +1159,7 @@ export function companyCategoryPageFlowIn(language) {
       })
     }
     const rules = await hrefs(`${CATEGORY_PAGE} a[data-testid="company-category-rule"]`)
-    if (rules.length === 0 || !rules.every((target) => target.includes('tab=rules') && target.includes('rule=')))
-      throw new Error(`revenue's rules open ${rules.join(', ')}, not the Rules tab with the rule marked`)
+    if (rules.length === 0 || !rules.every((target) => target.includes('/company/rule?rule='))) throw new Error(`revenue's rules open ${rules.join(', ')}, not their pages`)
     const rows = await hrefs(`${CATEGORY_PAGE} a[data-testid="company-category-row-open"]`)
     if (rows.length === 0 || !rows.every((target) => target.includes('/company/transaction?transaction='))) throw new Error(`revenue's rows open ${rows.join(', ')}, not their pages`)
     await delay(300)

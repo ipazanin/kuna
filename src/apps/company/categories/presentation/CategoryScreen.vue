@@ -26,7 +26,7 @@ import { installedPack } from '../../packs/packContribution'
 import { ruleTargetsOf } from '../../rules/domain/ruleTargets'
 import { conditionInWords } from '../../rules/domain/ruleSummary'
 import { useSettings } from '../../settings/application/useSettings'
-import { CATEGORIES_LINK, categoryNamed, categoryRuleLink, editCategoryLink } from '../../sorting/presentation/sortingLinks'
+import { CATEGORIES_LINK, categoryNamed, editCategoryLink, ruleLink } from '../../sorting/presentation/sortingLinks'
 import { countedLedger } from '../../transactions/domain/countedLedger'
 import { listedRows } from '../../transactions/domain/listedRows'
 import LedgerRowsCard from '../../transactions/presentation/LedgerRowsCard.vue'
@@ -161,7 +161,7 @@ const rules = computed(() => {
       <AppCard v-if="rules.length > 0" :title="words.page.rules" :subtitle="words.page.rulesSubtitle" data-testid="company-category-rules">
         <ul class="flex flex-col py-2">
           <li v-for="rule in rules" :key="rule.id" class="border-t border-default first:border-t-0">
-            <ListRow :to="categoryRuleLink(rule.id)" :title="rule.title" :caption="rule.caption" data-testid="company-category-rule" />
+            <ListRow :to="ruleLink(rule.id)" :title="rule.title" :caption="rule.caption" data-testid="company-category-rule" />
           </li>
         </ul>
       </AppCard>

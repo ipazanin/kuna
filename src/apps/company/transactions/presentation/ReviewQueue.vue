@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 
 import AskChatButton from '../../../../shared/ai/presentation/AskChatButton.vue'
@@ -13,14 +14,11 @@ import { useRecordWrites } from '../../../../shared/storage/presentation/useReco
 import type { RecordWriteOptions } from '../../../../shared/storage/presentation/useRecordWrites'
 import { plural } from '../../../../shared/text/translation'
 import FilterBar from '../../filters/presentation/FilterBar.vue'
-import { installedPack, shownPack } from '../../packs/packContribution'
+import { shownPack } from '../../packs/packContribution'
 import type { Verdict } from '../../rules/domain/categorise'
-import { draftForRow } from '../../rules/domain/ruleDraft'
-import { categorisationContextOf } from '../../rules/domain/categorisationContext'
-import RuleEditor from '../../rules/presentation/RuleEditor.vue'
-import type { RuleEditorSource } from '../../rules/presentation/RuleEditor.vue'
 import { useSettings } from '../../settings/application/useSettings'
 import { treatPayeeAsPerson } from '../../settings/application/settingWrites'
+import { newRuleLink } from '../../sorting/presentation/sortingLinks'
 import { flaggedAsPerson } from '../../../../shared/privacy/domain/personPayees'
 import { useDisplayNames } from '../../workbook/application/useDisplayNames'
 import { useWorkbook } from '../../workbook/application/workbookStore'
@@ -162,19 +160,11 @@ async function confirmPicked(): Promise<void> {
   if (await file(plural(words.review.confirmedRows(verdicts.length), verdicts.length), verdicts, { key: 'confirm-picked' })) picked.value = null
 }
 
-const editorOpen = ref(false)
-const editorSource = ref<RuleEditorSource | null>(null)
+const router = useRouter()
 
+/** Opens the page that adds a rule, drafted from the bank row as the books hold it, with the category it was just filed under. */
 function makeRule(transaction: Transaction): void {
-  const workbook = state.workbook
-  if (workbook === null) return
-  editorSource.value = {
-    title: words.review.makeRuleFromRow,
-    draft: draftForRow(transaction, workbook, categorisationContextOf(workbook), installedPack().workbook?.directionPairedRoles ?? []),
-    edited: null,
-    split: [],
-  }
-  editorOpen.value = true
+  void router.push(newRuleLink({ row: transaction }))
 }
 
 function splitOf(row: Transaction): LedgerSplit | null {
@@ -273,7 +263,5 @@ async function treatCounterparty(transaction: Transaction): Promise<void> {
         <SessionChanges :writes="sessionWrites" :categories="ledger.workbook.categories" :saving="writes.saving" @undo="writes.undo" />
       </template>
     </LedgerGate>
-
-    <RuleEditor v-model:open="editorOpen" :source="editorSource" />
   </div>
 </template>

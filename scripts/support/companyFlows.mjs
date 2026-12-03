@@ -1416,13 +1416,24 @@ export async function ruleRowOf(page, id) {
     })
 }
 
-export async function editRule(page, press, id) {
-  const row = await ruleRowOf(page, id)
-  const edit = await row.$('[data-testid="edit-rule"]')
-  await edit.evaluate((element) => element.scrollIntoView({ block: 'center' }))
+/** Opens the rule's page from its row on the rules tab. */
+export async function openRule(page, press, id) {
+  const open = await (await ruleRowOf(page, id)).$('[data-testid="rule-open"]')
+  await open.evaluate((element) => element.scrollIntoView({ block: 'center' }))
   await delay(200)
-  await press(edit)
-  await page.waitForSelector('[role="dialog"] [data-testid="rule-editor"]', { visible: true, timeout: 10_000 })
+  await press(open)
+  await page.waitForSelector('[data-testid="company-rule-page"] [data-testid="company-rule-page-edit"]', { visible: true, timeout: 10_000 }).catch(() => {
+    throw new Error(`the row of ${id} does not open its page`)
+  })
+}
+
+/** Opens the rule's edit page through its page, from its row on the rules tab. */
+export async function editRule(page, press, id) {
+  await openRule(page, press, id)
+  await pressSelector(page, press, '[data-testid="company-rule-page-edit"]')
+  await page.waitForSelector('[data-testid="company-rule-edit-page"] [data-testid="rule-editor"]', { visible: true, timeout: 10_000 }).catch(() => {
+    throw new Error(`Edit on the page of ${id} does not open its edit page`)
+  })
   await delay(300)
 }
 
@@ -1441,7 +1452,7 @@ async function lookAtSheet(page, press, shoot, opener, name) {
 /**
  * The dialogs and sheets of Transactions, its To review tab and Sorting, Categories, opened and closed
  * again: a payment's split page, a settled row's change of category with the rule it contradicts named,
- * the laptop's owner share, the filter sheets of a phone, a rule's editor, switching a rule off
+ * the laptop's owner share, the filter sheets of a phone, a rule's edit page, switching a rule off
  * with its back-test, and a row of the To review queue opened.
  */
 export function rowsDialogsFlowIn(language) {
@@ -1483,10 +1494,9 @@ export function rowsDialogsFlowIn(language) {
 
     await goTo(page, '#/company/sorting?tab=rules', words.companySorting)
     await editRule(page, press, 'merchant-airline')
-    await elementSays(page, '[role="dialog"]', [words.rules.form.conditions, words.rules.editor.backtest], 'the rule editor is not in its language')
-    await shoot('dialog-rule-editor')
-    await page.keyboard.press('Escape')
-    await dialogGone(page, '[role="dialog"] [data-testid="rule-editor"]')
+    await elementSays(page, '[data-testid="company-rule-edit-page"]', [words.rules.form.conditions, words.rules.editor.backtest], "the rule's edit page is not in its language")
+    await shoot('page-rule-edit')
+    await goTo(page, '#/company/sorting?tab=rules', words.companySorting)
     const row = await ruleRowOf(page, 'merchant-airline')
     const toggle = await row.$('[role="switch"]')
     await toggle.evaluate((element) => element.scrollIntoView({ block: 'center' }))
@@ -1529,8 +1539,7 @@ export function invoicingDialogsFlowIn(language) {
 
 /**
  * The Company dialogs whose fields sit two to a row, opened and closed again in a language: the
- * invoice run on Invoicing, a plan row, the plan dialogs of Year,
- * a pay scenario's component and a rule's editor.
+ * invoice run on Invoicing, a plan row, the plan dialogs of Year and a pay scenario's component.
  */
 export function companyDialogsFlowIn(language) {
   const words = SCREEN_WORDS[language]
@@ -1546,11 +1555,6 @@ export function companyDialogsFlowIn(language) {
     await goTo(page, '#/company/year?year=2027&tab=pay', words.pack.screens.year)
     await openCard(page, press, 'scenario-editor')
     await lookAtDialog(page, press, shoot, '[data-scenario="floor-salary"] [data-testid="scenario-add-component"]', '[data-testid="scenario-component-form"]', 'dialog-component')
-    await goTo(page, '#/company/sorting?tab=rules', words.companySorting)
-    await editRule(page, press, 'merchant-airline')
-    await shoot('dialog-rule')
-    await page.keyboard.press('Escape')
-    await dialogGone(page, '[role="dialog"] [data-testid="rule-editor"]')
   }
 }
 

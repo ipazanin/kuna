@@ -112,7 +112,7 @@ const cutInputs = [
 const cutSelectTriggers = [
   'src/apps/company/transactions/presentation/CategoryPicker.vue',
   'src/apps/company/workbook/presentation/PaymentsSelect.vue',
-  'src/apps/spending/statements/presentation/RuleDialog.vue',
+  'src/apps/spending/statements/presentation/RuleEditScreen.vue',
 ]
 
 // Selects kuna/optional-selects finds that may stay as they are, each with its reason. Keyed by file, then by the select's
@@ -128,7 +128,9 @@ export const optionalSelectsAllowed = {
   'src/apps/spending/links/presentation/EntryLinkField.vue': { 'spending-entry-link-target': 'It picks what the Link button links, not a field the entry keeps.' },
   'src/apps/spending/payees/presentation/CountsUnderField.vue': { 'counts-under-pick': "Picking the entry's payee, first on the list, sets it back to blank." },
   'src/apps/spending/statements/presentation/ReviewPanel.vue': { 'spending-review-file-picked': 'Picking files the picked rows at once and keeps nothing.' },
-  'src/apps/spending/statements/presentation/RuleDialog.vue': { 'words.rules.dialog.noCategory': 'No category is a real choice for a rule that only labels, apart from the blank the dialog refuses.' },
+  'src/apps/spending/statements/presentation/RuleEditScreen.vue': {
+    'words.rules.dialog.noCategory': 'No category is a real choice for a rule that only labels, apart from the blank the page refuses.',
+  },
 }
 
 // Tailwind only knows the classes of its entry point, so a class a stylesheet declares is known where that stylesheet

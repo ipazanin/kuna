@@ -18,6 +18,7 @@ import {
   SPENDING_LABELS_LINK,
   SPENDING_REVIEW_LINK,
   SPENDING_RULES_LINK,
+  SPENDING_RULE_ROUTE,
   SPENDING_QUICK_ADD_ROUTE,
   SPENDING_QUICK_ADDS_ROUTE,
   SPENDING_SETTINGS_ROUTE,
@@ -34,7 +35,7 @@ import { words as settingsWords } from '../settings/presentation/words'
 import { words as sortingWords } from '../sorting/presentation/words'
 import { words as statementWords } from '../statements/presentation/words'
 import * as spendingKinds from '../workbook/domain/spendingKinds'
-import { ACCOUNT_RECORDS, CATEGORY_RECORDS, EVENT_RECORDS, LABEL_RECORDS, SHARED_COST_RECORDS, SHORTCUT_RECORDS, TRANSACTION_RECORDS } from '../workbook/domain/spendingKinds'
+import { ACCOUNT_RECORDS, CATEGORY_RECORDS, EVENT_RECORDS, LABEL_RECORDS, RULE_RECORDS, SHARED_COST_RECORDS, SHORTCUT_RECORDS, TRANSACTION_RECORDS } from '../workbook/domain/spendingKinds'
 import { BANK_SYNC_APPLICATION_KEY } from '../workbook/domain/spendingSettings'
 import type { AppAssistant, AssistantPlace, PeriodParam } from '../../../shared/app/appContribution'
 import type { AppAcceptance, AppProposer } from '../../../shared/app/assistantOperations'
@@ -85,6 +86,7 @@ const PLACES: readonly AssistantPlace[] = [
   { route: SPENDING_CATEGORY_ROUTE, title: screenWords.category, params: { category: { kind: CATEGORY_RECORDS.name } } },
   { route: SPENDING_LABEL_ROUTE, title: screenWords.label, params: { label: { kind: LABEL_RECORDS.name } } },
   { route: SPENDING_RULES_LINK, title: sortingWords.tabs.rules, params: { category: { kind: CATEGORY_RECORDS.name }, label: { kind: LABEL_RECORDS.name } } },
+  { route: SPENDING_RULE_ROUTE, title: screenWords.rule, params: { rule: { kind: RULE_RECORDS.name } } },
   { route: SPENDING_EVENT_ROUTE, title: screenWords.event, params: { event: { kind: EVENT_RECORDS.name } } },
   { route: SPENDING_PAYEES_ROUTE, title: screenWords.payees },
   { route: SPENDING_PAYEE_ROUTE, title: screenWords.payee, params: { payee: { kind: PAYEE_LINES.name }, period: PAYEE_PERIOD } },

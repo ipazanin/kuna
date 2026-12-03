@@ -1790,7 +1790,7 @@ export function spendingVisualFlows({ SPENDING_IMPORT_SAMPLES, SPENDING_RECEIPT_
       queries: { drive: '&spending=statements&banksync=linked&lang=hr' },
     },
     { name: 'spending-review-editor', hash: '#/spending/transactions?tab=review', title: 'Entries', run: spendingReviewFlowIn('en'), modes: ['drive'], queries: { drive: '&spending=statements' } },
-    { name: 'spending-rule-editor', hash: '#/spending/transactions?tab=review', title: 'Entries', run: spendingRuleFlowIn('en'), modes: ['drive'], queries: { drive: '&spending=statements' } },
+    { name: 'spending-review-rule', hash: '#/spending/transactions?tab=review', title: 'Entries', run: spendingRuleFlowIn('en'), modes: ['drive'], queries: { drive: '&spending=statements' } },
     {
       name: 'spending-review-select',
       hash: '#/spending/transactions?tab=review',
@@ -2184,7 +2184,7 @@ export function spendingVisualFlows({ SPENDING_IMPORT_SAMPLES, SPENDING_RECEIPT_
       queries: { drive: '&spending=statements&lang=hr' },
     },
     {
-      name: 'spending-rule-editor-croatian',
+      name: 'spending-review-rule-croatian',
       hash: '#/spending/transactions?tab=review',
       title: 'Unosi',
       run: spendingRuleFlowIn('hr'),

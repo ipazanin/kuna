@@ -15,25 +15,16 @@ import AppDialog from '../../../../shared/ui/AppDialog.vue'
 
 /**
  * Asks before a change to the rules is written whether the rows already in the book follow it, with how many would change. With
- * no row to change it only confirms. A dialog that comes to the question from a step of its own, such as the rule's form, puts that
- * step in the slots, shown while nothing is asked, and gets Back in place of Cancel.
+ * no row to change it only confirms. `written` comes once the change is written, before the dialog closes.
  */
 const open = defineModel<boolean>('open', { required: true })
 
-const props = withDefaults(
-  defineProps<{
-    /** The change to write, or null while nothing is asked. */
-    asked: RuleAsk | null
-    /** The title and description of the step the slots hold. */
-    title?: string
-    description?: string | undefined
-    /** Back to the step the slots hold, in place of Cancel. */
-    back?: boolean
-  }>(),
-  { title: words.rules.apply.title, description: undefined, back: false },
-)
+const props = defineProps<{
+  /** The change to write, or null while nothing is asked. */
+  asked: RuleAsk | null
+}>()
 
-const emit = defineEmits<{ back: [] }>()
+const emit = defineEmits<{ written: [] }>()
 
 const store = useSpendingBooks()
 const writes = useRecordWrites(store)
@@ -73,37 +64,34 @@ async function write(refile: boolean): Promise<void> {
     },
     { key: refile ? 'apply' : 'only-new', failedTitle: spendingWords.form.notSaved },
   )
-  if (written) open.value = false
+  if (!written) return
+  emit('written')
+  open.value = false
 }
 </script>
 
 <template>
-  <AppDialog v-model:open="open" changes :title="asked?.title ?? title" :description="asked === null ? description : asked.description">
-    <div v-if="asked !== null" class="flex flex-col gap-1" data-testid="spending-rule-apply-dialog">
+  <AppDialog v-model:open="open" changes :title="asked?.title ?? words.rules.apply.title" :description="asked?.description">
+    <div class="flex flex-col gap-1" data-testid="spending-rule-apply-dialog">
       <p class="type-row-title" data-testid="spending-rule-files">
         {{ rowsChanged === 0 ? words.rules.apply.nothing : plural(words.rules.apply.changes(rowsChanged), rowsChanged) }}
       </p>
       <p v-if="changesHeld" class="type-caption" data-testid="spending-rule-joins">{{ words.rules.apply.joins }}</p>
       <p v-if="choices.kept !== null" class="type-caption">{{ choices.kept }}</p>
     </div>
-    <slot v-else />
     <template #end>
-      <template v-if="asked !== null">
-        <UButton v-if="back" :label="words.rules.apply.back" color="neutral" variant="ghost" data-testid="spending-rule-back" @click="emit('back')" />
-        <UButton v-else :label="spendingWords.form.cancel" color="neutral" variant="ghost" data-testid="spending-rule-cancel" @click="open = false" />
-        <UButton
-          v-if="choices.none !== null"
-          :label="choices.none"
-          color="neutral"
-          variant="outline"
-          :loading="writes.saving('only-new')"
-          :disabled="writes.refused.value"
-          data-testid="spending-rule-only-new"
-          @click="write(false)"
-        />
-        <UButton :label="choices.all" :icon="choices.icon" :loading="writes.saving('apply')" :disabled="writes.refused.value" data-testid="spending-rule-confirm" @click="write(true)" />
-      </template>
-      <slot v-else name="end" />
+      <UButton :label="spendingWords.form.cancel" color="neutral" variant="ghost" data-testid="spending-rule-cancel" @click="open = false" />
+      <UButton
+        v-if="choices.none !== null"
+        :label="choices.none"
+        color="neutral"
+        variant="outline"
+        :loading="writes.saving('only-new')"
+        :disabled="writes.refused.value"
+        data-testid="spending-rule-only-new"
+        @click="write(false)"
+      />
+      <UButton :label="choices.all" :icon="choices.icon" :loading="writes.saving('apply')" :disabled="writes.refused.value" data-testid="spending-rule-confirm" @click="write(true)" />
     </template>
   </AppDialog>
 </template>

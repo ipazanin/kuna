@@ -25,6 +25,9 @@ async function routerAt(location: string): Promise<Router> {
       '/company/label',
       '/company/label/new',
       '/company/label/edit',
+      '/company/rule',
+      '/company/rule/new',
+      '/company/rule/edit',
       '/company/transaction',
       '/company/transaction/split',
       '/company/client',
@@ -192,10 +195,17 @@ describe('filter store', () => {
     }
   })
 
-  it("keeps the period out of the address of the pages that add and edit a label and of a bank row's split page, which no period changes", async () => {
+  it("keeps the period out of the address of a rule's page, of the pages that add and edit a label or a rule and of a bank row's split page, which no period changes", async () => {
     await useFilters().setFilters({ ...DEFAULT_FILTERS, accounts: ['erste'] })
 
-    for (const location of ['/company/label/new', '/company/label/edit?label=berlin-id', '/company/transaction/split?transaction=row-12']) {
+    for (const location of [
+      '/company/label/new',
+      '/company/label/edit?label=berlin-id',
+      '/company/rule?rule=accountant',
+      '/company/rule/new?row=row-12',
+      '/company/rule/edit?rule=accountant',
+      '/company/transaction/split?transaction=row-12',
+    ]) {
       await router.push(location)
       await new Promise((resolve) => setTimeout(resolve, 0))
       expect(router.currentRoute.value.fullPath).toBe(location)

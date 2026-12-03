@@ -34,6 +34,11 @@ export function categorise(transaction: CompanyRuleRow, rules: readonly Rule[], 
   }
 }
 
+/** The rows the rule decides today, as `categorise` tries the rules on each. */
+export function rowsDecidedBy<Row extends CompanyRuleRow>(rows: readonly Row[], rules: readonly Rule[], context: CategorisationContext, ruleId: string): Row[] {
+  return rows.filter((row) => categorise(row, rules, context).ruleId === ruleId)
+}
+
 function ruleMatches(rule: Rule, facts: CompanyFacts): boolean {
   return rule.conditions.every((condition) => conditionHolds(condition, facts))
 }

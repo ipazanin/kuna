@@ -18,7 +18,6 @@ export const ROWS_OPENING_NOTHING = [
   { selector: '[data-testid="import-line"]', reason: 'A line of an Investments import that is not written yet has no record to open.' },
   { selector: '[data-testid="spending-import-holding"]', reason: "A holding a statement names is the file's line, not a record of Kuna's." },
   { selector: '[data-testid="spending-rule-offer"]', reason: 'A rule Kuna offers is not saved yet, so it has no record to open.' },
-  { selector: '[data-testid="spending-category-rule"]', reason: "A Spending rule opens only in its dialog on Sorting's Rules tab, which the card's All rules link opens, so the row has no page yet." },
   { selector: '[data-testid="spending-recipe"]', reason: 'A recipe that comes with Kuna cannot be edited, so it opens nothing and only offers its Delete.' },
   { selector: '[data-testid="spending-bank-link"]', reason: 'A bank link is a setting with its own actions underneath, not a record with a page.' },
   { selector: '[data-testid="spending-bank-setup-values"] > *', reason: 'A value to copy into the bank is a field of the setup, not a record.' },

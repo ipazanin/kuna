@@ -4,7 +4,7 @@ import { unsplitItem } from '../src/apps/spending/entries/application/entryWrite
 import { rowsRulesWouldChange, writeRules } from '../src/apps/spending/statements/application/statementWrites'
 import type { RuleEdits } from '../src/apps/spending/statements/application/statementWrites'
 import { ruleOverlaps } from '../src/apps/spending/statements/domain/ruleOverlaps'
-import { rulesOutcome, rulesRerun } from '../src/apps/spending/statements/domain/spendingCategorisation'
+import { rowsDecidedBy, rulesOutcome, rulesRerun } from '../src/apps/spending/statements/domain/spendingCategorisation'
 import { RULE_CODEC } from '../src/apps/spending/workbook/domain/ruleReading'
 import { wholeItemOf } from '../src/apps/spending/workbook/domain/rowItems'
 import { ITEM_CODEC } from '../src/apps/spending/workbook/domain/transactionItemReading'
@@ -110,6 +110,18 @@ describe('the order of Spending rules', () => {
     const income = ruleOf([payeeContains('caffe')], { category: category('Income/Other income').id })
     expect(rulesOutcome([income], spendingBook([]))(bankRow()).filing).toBeNull()
     expect(rulesOutcome([income], spendingBook([]))(bankRow({ euros: 5 })).filing).toBe(income)
+  })
+
+  it('names the rows a rule files of those the rules filed, and for a labels-only rule the filed rows it labels first', () => {
+    const labelsOnly = ruleOf([payeeContains('caffe')], { category: null, labels: [COFFEE] })
+    const files = ruleOf([payeeContains('bar')], { category: EATING_OUT })
+    const byRule = bankRow({ categorisedBy: 'rule' })
+    const byYou = bankRow({ categorisedBy: 'person' })
+    const waiting = bankRow({ categorisedBy: null })
+    const other = bankRow({ payee: 'Ina Split', categorisedBy: 'rule' })
+    const book = spendingBook([byRule, byYou, waiting, other], { rules: [labelsOnly, files] })
+    expect(rowsDecidedBy(book, files).map((held) => held.id)).toEqual([byRule.id])
+    expect(rowsDecidedBy(book, labelsOnly).map((held) => held.id)).toEqual([byRule.id, byYou.id])
   })
 })
 

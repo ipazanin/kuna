@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { categorise } from '../src/apps/company/rules/domain/categorise'
+import { categorise, rowsDecidedBy } from '../src/apps/company/rules/domain/categorise'
 import type { Rule, RuleCondition } from '../src/apps/company/rules/domain/rule'
 import { budgetRevenueCode, companyFacts, isCardTransaction, isForeignCurrency, postedCurrency } from '../src/apps/company/rules/domain/companyFacts'
 import { categorisationContextOf } from '../src/apps/company/rules/domain/categorisationContext'
@@ -134,6 +134,16 @@ describe('categorise', () => {
     const lowerRow = rule([{ column: 'description_contains', fragment: 'NAKNADA' }], { id: 'rule-9', order: 100, category: 'first' })
 
     expect(categorise(fee, [upperRow, lowerRow], context).ruleId).toBe('rule-9')
+  })
+
+  it('names the rows a rule decides, leaving those an earlier rule takes', () => {
+    const earlier = rule([{ column: 'description_starts_with', fragment: 'NAKNADA ZA' }], { id: 'earlier', order: 200 })
+    const later = rule([{ column: 'description_contains', fragment: 'NAKNADA' }], { id: 'later', order: 500 })
+    const other = row({ description: 'Naknada za karticu' })
+    const plain = row({ description: 'Mjesečna naknada' })
+
+    expect(rowsDecidedBy([fee, other, plain], [later, earlier], context, 'later')).toEqual([plain])
+    expect(rowsDecidedBy([fee, other, plain], [later, earlier], context, 'earlier')).toEqual([fee, other])
   })
 
   it('skips a disabled rule', () => {

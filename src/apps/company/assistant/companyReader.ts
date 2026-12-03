@@ -53,7 +53,7 @@ import { statementMailServices } from './companyServices'
 import { ruleConditionValues } from './ruleConditionFields'
 import type { RuleConditionValues } from './ruleConditionFields'
 import { words } from './words'
-import { COMPANY_CATEGORY_ROUTE, COMPANY_LABEL_ROUTE } from '../sorting/presentation/sortingLinks'
+import { COMPANY_CATEGORY_ROUTE, COMPANY_LABEL_ROUTE, COMPANY_RULE_ROUTE } from '../sorting/presentation/sortingLinks'
 import { COMPANY_TRANSACTION_ROUTE } from '../transactions/presentation/transactionsLinks'
 import { lineWithItems } from '../invoicing/domain/invoiceLines'
 import { COMPANY_CLIENT_ROUTE } from '../invoicing/presentation/invoicingLinks'
@@ -733,7 +733,15 @@ export function companyReader(reading: CompanyReading, pack: PackReader | null):
           ),
         currencyOf: currency,
       }),
-      readableKind({ kind: RULE_RECORDS, about: words.reads.rule, fields: RULE_FIELDS, dated: null, rows: () => rows((workbook) => workbook.rules.map(ruleOf)), currencyOf: currency }),
+      readableKind({
+        kind: RULE_RECORDS,
+        about: words.reads.rule,
+        fields: RULE_FIELDS,
+        dated: null,
+        rows: () => rows((workbook) => workbook.rules.map(ruleOf)),
+        currencyOf: currency,
+        page: COMPANY_RULE_ROUTE,
+      }),
       readableKind({
         kind: CLIENT_RECORDS,
         about: words.reads.client,

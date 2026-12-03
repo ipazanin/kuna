@@ -14,7 +14,7 @@ import type { Category, Transaction } from '../../workbook/domain/workbook'
 import { plural } from '../../../../shared/text/translation'
 import type { WriteSaving } from '../../../../shared/storage/presentation/useRecordWrites'
 import { words as transactionWords } from '../../transactions/presentation/words'
-import { categoryRuleLink } from '../../sorting/presentation/sortingLinks'
+import { newRuleLink, ruleLink } from '../../sorting/presentation/sortingLinks'
 import { words } from './words'
 
 /**
@@ -34,7 +34,6 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  makeRule: [group: CoverageGroup<Transaction>]
   dismiss: [kind: CoverageKind, group: CoverageGroup<Transaction>]
 }>()
 
@@ -90,7 +89,15 @@ function rowsInWords(count: number): string {
             </ul>
           </div>
           <div class="group-actions">
-            <UButton :label="words.coverage.makeThisARule" icon="i-lucide-list-plus" color="neutral" variant="outline" size="sm" data-testid="coverage-make-rule" @click="emit('makeRule', group)" />
+            <UButton
+              :to="newRuleLink({ group: group.key })"
+              :label="words.coverage.makeThisARule"
+              icon="i-lucide-list-plus"
+              color="neutral"
+              variant="outline"
+              size="sm"
+              data-testid="coverage-make-rule"
+            />
             <UButton
               :label="words.coverage.dismiss"
               icon="i-lucide-eye-off"
@@ -141,7 +148,7 @@ function rowsInWords(count: number): string {
             </p>
           </div>
           <div class="group-actions">
-            <UButton :label="words.coverage.openRule" icon="i-lucide-list-ordered" color="neutral" variant="outline" size="sm" :to="categoryRuleLink(group.ruleId)" data-testid="coverage-open-rule" />
+            <UButton :label="words.coverage.openRule" icon="i-lucide-list-ordered" color="neutral" variant="outline" size="sm" :to="ruleLink(group.ruleId)" data-testid="coverage-open-rule" />
             <UButton
               :label="words.coverage.dismiss"
               icon="i-lucide-eye-off"

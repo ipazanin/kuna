@@ -18,14 +18,20 @@ export interface PendingRulesChange {
   /** The toast once it is written, with Undo, such as "Switched off merchant-telecom". */
   readonly saved: string
   readonly action: string
+  /** The toast's title when the write fails, Not saved unless it says otherwise. */
+  readonly failedTitle?: string
 }
 
-/** Switching a rule on or off, or moving it, with the same back-test and checks as an edit before it is saved. */
+/**
+ * Switching a rule on or off, moving it or deleting it, with the same back-test and checks as an edit before it is saved.
+ * `written` comes once the change is written, before the dialog closes.
+ */
 const props = defineProps<{
   pending: PendingRulesChange | null
 }>()
 
 const open = defineModel<boolean>('open', { required: true })
+const emit = defineEmits<{ written: [] }>()
 
 const store = useWorkbook()
 const { state } = store
@@ -48,8 +54,10 @@ const canSave = computed(() => preview.value !== null && preview.value.refusals.
 
 async function save(): Promise<void> {
   if (props.pending === null || !canSave.value) return
-  const { change, saved } = props.pending
-  if (await rulesWrites.write(saved, (unit) => writeRulesChange(unit, change), { failedTitle: words.editor.notSaved })) open.value = false
+  const { change, saved, failedTitle } = props.pending
+  if (!(await rulesWrites.write(saved, (unit) => writeRulesChange(unit, change), { failedTitle: failedTitle ?? words.editor.notSaved }))) return
+  emit('written')
+  open.value = false
 }
 </script>
 

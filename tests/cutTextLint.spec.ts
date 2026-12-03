@@ -48,14 +48,15 @@ describe('the lint rule that keeps cut text on CutText', { timeout: 120_000 }, (
     expect(await windowRefusals(template('<div class="md:grid-cols-2" />'), file)).toHaveLength(1)
   })
 
-  it.each(['src/apps/company/transactions/presentation/CategoryPicker.vue', 'src/apps/company/workbook/presentation/PaymentsSelect.vue', 'src/apps/spending/statements/presentation/RuleDialog.vue'])(
-    "leaves a select's trigger in %s to cut the choice its open list shows in full, and refuses an ellipsis on anything else",
-    async (file) => {
-      expect(await cutRefusals(template('<span class="truncate">A</span>'), file)).toEqual([])
-      expect(await cutRefusals(template('<UInput :ui="{ base: \'text-ellipsis\' }" />'), file)).toHaveLength(1)
-      expect(await windowRefusals(template('<div class="md:grid-cols-2" />'), file)).toHaveLength(1)
-    },
-  )
+  it.each([
+    'src/apps/company/transactions/presentation/CategoryPicker.vue',
+    'src/apps/company/workbook/presentation/PaymentsSelect.vue',
+    'src/apps/spending/statements/presentation/RuleEditScreen.vue',
+  ])("leaves a select's trigger in %s to cut the choice its open list shows in full, and refuses an ellipsis on anything else", async (file) => {
+    expect(await cutRefusals(template('<span class="truncate">A</span>'), file)).toEqual([])
+    expect(await cutRefusals(template('<UInput :ui="{ base: \'text-ellipsis\' }" />'), file)).toHaveLength(1)
+    expect(await windowRefusals(template('<div class="md:grid-cols-2" />'), file)).toHaveLength(1)
+  })
 
   it('names CutText in what it says, so a builder knows the way to cut text', async () => {
     const [message] = await cutRefusals(template('<p class="truncate">A</p>'))

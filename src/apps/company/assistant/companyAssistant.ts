@@ -10,7 +10,8 @@ import { words as accountWords } from '../accounts/presentation/words'
 import { PERSON_PAYEES_KEY, SETTING_DEFINITIONS } from '../settings/domain/settings'
 import { words as settingsWords } from '../settings/presentation/words'
 import { decodePeriod } from '../filters/domain/filterQuery'
-import { COMPANY_CATEGORY_ROUTE, COMPANY_LABEL_ROUTE, COMPANY_SORTING_ROUTE, LABELS_LINK, RULES_LINK } from '../sorting/presentation/sortingLinks'
+import { COMPANY_CATEGORY_ROUTE, COMPANY_LABEL_ROUTE, COMPANY_RULE_ROUTE, COMPANY_SORTING_ROUTE, LABELS_LINK, RULES_LINK } from '../sorting/presentation/sortingLinks'
+import { words as ruleWords } from '../rules/presentation/words'
 import { words as sortingWords } from '../sorting/presentation/words'
 import { words as labelWords } from '../labels/presentation/words'
 import { words as categoryWords } from '../categories/presentation/words'
@@ -86,8 +87,9 @@ const PLACES: readonly AssistantPlace[] = [
   {
     route: RULES_LINK,
     title: sortingWords.tabs.rules,
-    params: { category: { kind: coreKinds.CATEGORY_RECORDS.name }, label: { kind: coreKinds.LABEL_RECORDS.name }, rule: { kind: coreKinds.RULE_RECORDS.name } },
+    params: { category: { kind: coreKinds.CATEGORY_RECORDS.name }, label: { kind: coreKinds.LABEL_RECORDS.name } },
   },
+  { route: COMPANY_RULE_ROUTE, title: ruleWords.page.rule, params: { rule: { kind: coreKinds.RULE_RECORDS.name } } },
   { route: GENERAL_SETTINGS_LINK, title: settingsWords.tabNames.general },
   { route: ASSISTANT_SETTINGS_LINK, title: settingsWords.tabNames.assistant },
   { route: BOOKS_FILE_LINK, title: settingsWords.booksFile },

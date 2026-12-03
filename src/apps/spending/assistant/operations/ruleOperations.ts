@@ -113,10 +113,10 @@ function paidLoanOf(loans: AppTargets<LinkTarget>, assets: readonly LinkTarget[]
   if (name === null) return kept
   if (name === 'none') return null
   const asset = assets.filter((target) => target.kind === 'asset' && fold(target.name) === fold(name))
-  if (asset.length > 1) throw new StepRefused(`More than one asset is called ${name}. Rename one in Assets, or set the rule on its dialog.`)
+  if (asset.length > 1) throw new StepRefused(`More than one asset is called ${name}. Rename one in Assets, or set the rule on its edit page.`)
   if (asset[0] !== undefined) return asset[0].link
   const named = paidLoansIn(readLoans(loans)).filter((loan) => loan.loanName === name)
-  if (named.length > 1) throw new StepRefused(`More than one bank loan is called ${name}. Rename one in Loans, or set the rule on its dialog.`)
+  if (named.length > 1) throw new StepRefused(`More than one bank loan is called ${name}. Rename one in Loans, or set the rule on its edit page.`)
   if (named[0] === undefined) throw new StepRefused(`${name} is not a bank loan Loans lists with a plan.`)
   return named[0].link
 }

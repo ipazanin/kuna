@@ -186,7 +186,6 @@ import {
   companyLabelsFlowIn,
   companyCategoryPageFlowIn,
   companyOldAddressFlowIn,
-  companyRuleDeleteFocusFlow,
   companyRulesForFlowIn,
   companySelectLabelFlowIn,
   dismissFlow,
@@ -2364,9 +2363,9 @@ async function checkWidth(session, width) {
     await waitForText(page, '[data-testid="rule-files-waiting"]', 'Saving files them')
     await delay(300)
     await inspect(page, `${width}px rule files waiting`)
-    await page.tap('[data-testid="save-rule"]')
+    await page.tap('[data-testid="company-rule-form-save"]')
     await waitForText(page, '[data-slot="description"]', 'Filed 1 row by')
-    await page.waitForFunction(() => !document.querySelector('[role="dialog"] [data-testid="rule-editor"]'))
+    await page.waitForFunction(() => !document.querySelector('[data-testid="company-rule-edit-page"]'))
     await expect(reviewCount(page), (count) => count === 1, 'the row the new rule settles is still waiting')
   })
 
@@ -2386,8 +2385,8 @@ async function checkWidth(session, width) {
     await delay(400)
     await inspect(page, `${width}px rule form from a split group`)
     await shoot('rule-split')
-    await (await waitForText(page, '[role="dialog"] button', 'Cancel')).tap()
-    await page.waitForFunction(() => !document.querySelector('[role="dialog"]'))
+    await page.tap('[data-testid="company-rule-form-cancel"]')
+    await page.waitForFunction(() => !document.querySelector('[data-testid="company-rule-edit-page"]'))
 
     // A rule by the fragment Steady files the Steady Health Plans policy as equipment, against the person's health insurance, so that
     // row turns into an exception. The row is not split, since a split row stays out of rules.
@@ -2402,9 +2401,9 @@ async function checkWidth(session, width) {
     await accept.evaluate((element) => element.scrollIntoView({ block: 'center' }))
     await delay(300)
     await accept.tap()
-    await page.tap('[data-testid="save-rule"]')
-    await page.waitForFunction(() => !document.querySelector('[role="dialog"]'))
-    // The save closes the editor, and its toast would take the taps below.
+    await page.tap('[data-testid="company-rule-form-save"]')
+    await page.waitForFunction(() => !document.querySelector('[data-testid="company-rule-edit-page"]'))
+    // The save goes back to Sorting, and its toast would take the taps below.
     await waitForText(page, '[data-slot="title"]', 'Added merchant-laptop-store')
     await closeToasts(page)
 
@@ -2416,16 +2415,11 @@ async function checkWidth(session, width) {
     )
     await shootAt(page, shoot, '[data-testid="coverage-exceptions"]', 'coverage-split', { block: 'end', inspected: () => inspect(page, `${width}px coverage with exceptions`) })
     await (await exception.$('[data-testid="coverage-open-rule"]')).tap()
-    await page.waitForFunction(() => window.location.hash.includes('rule=merchant-laptop-store'))
-    await page.waitForSelector('[data-testid="rule-row"][aria-current="true"]')
-    await expect(
-      page.evaluate(() => document.querySelector('[data-testid="rule-row"][aria-current="true"]')?.textContent ?? ''),
-      (text) => text.includes('merchant-laptop-store'),
-      'Open the rule does not mark the rule in the rules list',
-    )
+    await page.waitForFunction(() => window.location.hash.includes('/company/rule?rule=merchant-laptop-store'))
+    await page.waitForSelector('[data-testid="company-rule-page"] [data-testid="company-rule-rows"]')
     await delay(300)
-    await inspect(page, `${width}px rule highlighted`)
-    await shoot('rule-highlighted')
+    await inspect(page, `${width}px rule page`)
+    await shoot('rule-page')
   })
 
   await step('category-move-delete', async () => {
@@ -2463,16 +2457,21 @@ async function checkWidth(session, width) {
     await page.waitForSelector('[data-testid="rule-row"]')
     await inspect(page, `${width}px rules tab`)
     await shoot('rules-tab')
-    await page.tap('[data-testid="rule-row"] [data-testid="edit-rule"]')
+    await page.tap('[data-testid="rule-row"] [data-testid="rule-open"]')
+    await page.waitForSelector('[data-testid="company-rule-page-edit"]')
+    await inspect(page, `${width}px rule page`)
+    await page.tap('[data-testid="company-rule-page-edit"]')
     await page.waitForSelector('[data-testid="rule-form"] textarea')
     await page.tap('[data-testid="rule-form"] textarea')
     await page.keyboard.type(' Checked on the phone.')
     await delay(300)
     await inspect(page, `${width}px rule edit`)
-    await page.tap('[data-testid="save-rule"]')
-    await page.waitForFunction(() => !document.querySelector('[role="dialog"]'))
+    await page.tap('[data-testid="company-rule-form-save"]')
+    await waitForText(page, '[data-testid="company-rule-details"]', 'Checked on the phone.')
     await waitForText(page, '[data-slot="title"]', 'Edited own-account: note')
     await closeToasts(page)
+    await page.tap('[data-testid="details-back"]')
+    await page.waitForSelector('[data-testid="rule-row"]')
     await expect(
       page.evaluate(() => document.querySelector('[data-testid="rule-row"]')?.textContent ?? ''),
       (text) => text.includes('Checked on the phone.'),
@@ -3539,7 +3538,6 @@ async function checkWidth(session, width) {
     ['company-sorting-category-page', 'drive', companyCategoryPageFlowIn('en'), '#/company/sorting', 'Sorting'],
     ['company-old-rules-address', 'drive', companyOldAddressFlowIn('en', 'rules'), '#/company/settings?tab=category-rules', 'Sorting'],
     ['company-rules-for', 'drive', companyRulesForFlowIn('en'), '#/company/sorting?tab=rules', 'Sorting'],
-    ['company-rule-delete-focus', 'drive', companyRuleDeleteFocusFlow, '#/company/sorting?tab=rules', 'Sorting'],
     ['company-select-label', 'drive', companySelectLabelFlowIn('en'), '#/company/transactions?p=all', 'Transactions'],
     ['spending-events', 'drive&spending=sample', spendingEventsFlowIn('en'), '#/spending/events', 'Events'],
     ['spending-entry-filters', 'drive&spending=sample', spendingEntryFiltersFlowIn('en'), '#/spending/transactions', 'Entries'],
@@ -3733,7 +3731,7 @@ async function checkWidth(session, width) {
       '#/spending/transactions?tab=review',
       'Entries',
     ],
-    ['spending-rule', 'drive&spending=statements', spendingRuleFlowIn('en'), '#/spending/transactions?tab=review', 'Entries'],
+    ['spending-review-rule', 'drive&spending=statements', spendingRuleFlowIn('en'), '#/spending/transactions?tab=review', 'Entries'],
     ['spending-review-select', 'drive&spending=statements', spendingReviewSelectFlowIn('en'), '#/spending/transactions?tab=review', 'Entries'],
     ['spending-review-pick-all', 'drive&spending=statements', spendingReviewPickAllFlowIn('en', SPENDING_IMPORT_SAMPLES), '#/spending/transactions?tab=import', 'Entries'],
     ['spending-rules-add', 'drive&spending=statements', spendingRulesAddFlowIn('en'), '#/spending/sorting?tab=rules', 'Sorting'],

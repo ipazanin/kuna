@@ -38,7 +38,8 @@ const SPENDING_RENAMED = 'Takeaway and delivery'
 
 /**
  * On To review with the statements set: the first City pharmacy row takes a category, Always for this payee on its toast
- * says it files one row and can be cancelled, and confirmed it files the other row by the same IBAN, and the rule shows on Settings, Rules, where deleting it sends that row back.
+ * says it files one row and can be cancelled, and confirmed it files the other row by the same IBAN. The rule shows on Sorting's
+ * Rules and opens its page with the row it filed, and Delete on its edit page sends that row back.
  */
 export function spendingRuleFlowIn(language) {
   const words = SCREEN_WORDS[language]
@@ -90,8 +91,15 @@ export function spendingRuleFlowIn(language) {
     await delay(300)
     await inspect?.('Sorting with the new rule')
     await shoot('spending-rule-made')
-    const buttons = await page.$$('[data-testid="spending-rule-delete"]')
-    await press(buttons.at(-1))
+    await openSpendingRule(page, press, (await page.$$('[data-testid="spending-rule"]')).at(-1))
+    await page.waitForSelector('[data-testid="spending-rule-entries"] [data-testid="spending-day"]', { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error("the rule's page does not list the row it filed")
+    })
+    await delay(300)
+    await inspect?.("the rule's page with the rows it filed")
+    await shoot('spending-rule-page')
+    await editOpenRule(page, press)
+    await pressSelector(page, press, '[data-testid="spending-rule-form-delete"]')
     // The rule filed a row, so Delete asks whether it follows the rules that are left.
     await page.waitForSelector('[data-testid="spending-rule-apply-dialog"]', { visible: true, timeout: 5_000 }).catch(() => {
       throw new Error('Delete on a rule that filed rows does not ask whether they follow the rules that are left')
@@ -127,11 +135,35 @@ async function spendingRuleOf(page, words) {
     })
 }
 
-/** The condition at `place` in the rule dialog, its test picked and its values typed. */
+/** Opens a rule's page from its row on Sorting's Rules tab. */
+async function openSpendingRule(page, press, row) {
+  await press(await row.$('[data-testid="spending-rule-test"]'))
+  await page.waitForSelector('[data-testid="spending-rule-page"] [data-testid="spending-rule-page-edit"]', { visible: true, timeout: 10_000 }).catch(() => {
+    throw new Error("a rule's row does not open its page")
+  })
+}
+
+/** Opens the edit page of the rule whose page is open. */
+async function editOpenRule(page, press) {
+  await pressSelector(page, press, '[data-testid="spending-rule-page-edit"]')
+  await page.waitForSelector('[data-testid="spending-rule-form"]', { visible: true, timeout: 10_000 }).catch(() => {
+    throw new Error("Edit on a rule's page does not open its edit page")
+  })
+}
+
+/** Opens the page that adds a rule from Sorting's Rules tab. */
+async function addSpendingRule(page, press) {
+  await pressSelector(page, press, '[data-testid="spending-rules-add"]')
+  await page.waitForSelector('[data-testid="spending-rule-form"]', { visible: true, timeout: 10_000 }).catch(() => {
+    throw new Error('Add a rule does not open the page that adds one')
+  })
+}
+
+/** The condition at `place` on the rule's edit page, its test picked and its values typed. */
 async function fillCondition(page, press, place, test, values) {
   const conditions = await page.$$('[data-testid="spending-rule-condition"]')
   const condition = conditions[place]
-  if (condition === undefined) throw new Error(`no condition ${place + 1} in the rule dialog`)
+  if (condition === undefined) throw new Error(`no condition ${place + 1} on the rule's edit page`)
   await choose(page, press, await condition.$('[data-testid="spending-rule-condition-test"]'), test)
   if (values !== null) await setTextArea(await condition.$('textarea'), values)
   return condition
@@ -152,14 +184,13 @@ export function spendingRulesAddFlowIn(language) {
     const RULE = '[data-testid="spending-rule"]'
     const OVERLAP = '[data-testid="spending-rule-overlap"]'
     await countOf(page, RULE, 4, 'the set should start with four rules')
-    await pressSelector(page, press, '[data-testid="spending-rules-add"]')
-    await page.waitForSelector('[data-testid="spending-rule-dialog"]', { visible: true, timeout: 5_000 })
+    await addSpendingRule(page, press)
     await fillCondition(page, press, 0, rules.tests.payee_starts_with, 'Ina Zadar\nIna Pleternica\nIna Kozjak Sjever')
-    await chooseCategory(page, press, await page.$('[data-testid="spending-rule-dialog-category"]'), fuel)
+    await chooseCategory(page, press, await page.$('[data-testid="spending-rule-form-category"]'), fuel)
     await delay(300)
-    await inspect?.('the rule dialog with three payees for Fuel in one condition')
-    await shoot('spending-rules-add-dialog')
-    await pressSelector(page, press, '[data-testid="spending-rule-dialog-save"]')
+    await inspect?.('the page that adds a rule, with three payees for Fuel in one condition')
+    await shoot('spending-rules-add-page')
+    await pressSelector(page, press, '[data-testid="spending-rule-form-save"]')
     await toast(page, rules.dialog.saved)
     await countOf(page, RULE, 5, 'the Fuel rule should join the list')
     await spendingRuleOf(page, 'Ina Kozjak Sjever')
@@ -167,11 +198,10 @@ export function spendingRulesAddFlowIn(language) {
     await countOf(page, RULE, 4, 'one Undo should take the rule back')
     await dismissToasts(page)
 
-    await pressSelector(page, press, '[data-testid="spending-rules-add"]')
-    await page.waitForSelector('[data-testid="spending-rule-dialog"]', { visible: true, timeout: 5_000 })
+    await addSpendingRule(page, press)
     await fillCondition(page, press, 0, rules.tests.payee_contains, 'Corner')
-    await chooseCategory(page, press, await page.$('[data-testid="spending-rule-dialog-category"]'), words.spendingStarter['Eating out'])
-    await pressSelector(page, press, '[data-testid="spending-rule-dialog-save"]')
+    await chooseCategory(page, press, await page.$('[data-testid="spending-rule-form-category"]'), words.spendingStarter['Eating out'])
+    await pressSelector(page, press, '[data-testid="spending-rule-form-save"]')
     await toast(page, rules.dialog.saved)
     await countOf(page, RULE, 5, 'the Corner rule should join the list')
     await page.waitForSelector(OVERLAP, { visible: true, timeout: 10_000 })
@@ -218,11 +248,10 @@ export function spendingRulesMoveFlowIn(language) {
     const RULE = '[data-testid="spending-rule"]'
     const ASKS = '[data-testid="spending-rule-apply-dialog"]'
     await countOf(page, RULE, 4, 'the set should start with four rules')
-    await pressSelector(page, press, '[data-testid="spending-rules-add"]')
-    await page.waitForSelector('[data-testid="spending-rule-dialog"]', { visible: true, timeout: 5_000 })
+    await addSpendingRule(page, press)
     await fillCondition(page, press, 0, rules.tests.payee_contains, 'Corner')
-    await chooseCategory(page, press, await page.$('[data-testid="spending-rule-dialog-category"]'), words.spendingStarter['Eating out'])
-    await pressSelector(page, press, '[data-testid="spending-rule-dialog-save"]')
+    await chooseCategory(page, press, await page.$('[data-testid="spending-rule-form-category"]'), words.spendingStarter['Eating out'])
+    await pressSelector(page, press, '[data-testid="spending-rule-form-save"]')
     await toast(page, rules.dialog.saved)
     await countOf(page, RULE, 5, 'the Corner rule should join the list')
     await dismissToasts(page)
@@ -279,13 +308,12 @@ export function spendingRulesConditionsFlowIn(language) {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     const RULE = '[data-testid="spending-rule"]'
     await countOf(page, RULE, 4, 'the set should start with four rules')
-    await pressSelector(page, press, '[data-testid="spending-rules-add"]')
-    await page.waitForSelector('[data-testid="spending-rule-dialog"]', { visible: true, timeout: 5_000 })
+    await addSpendingRule(page, press)
     await fillCondition(page, press, 0, rules.tests.payee_starts_with, 'City pharmacy')
-    await pressSelector(page, press, '[data-testid="spending-rule-dialog-add-condition"]')
+    await pressSelector(page, press, '[data-testid="spending-rule-form-add-condition"]')
     await countOf(page, '[data-testid="spending-rule-condition"]', 2, 'Add a condition should add a second one')
     await fillCondition(page, press, 1, rules.tests.money_out, null)
-    await pressSelector(page, press, '[data-testid="spending-rule-dialog-add-condition"]')
+    await pressSelector(page, press, '[data-testid="spending-rule-form-add-condition"]')
     const account = await fillCondition(page, press, 2, rules.tests.accounts, null)
     await press(await account.$('[data-testid="spending-rule-condition-accounts"]'))
     const revolut = await page
@@ -298,12 +326,12 @@ export function spendingRulesConditionsFlowIn(language) {
     await press(await account.$('[data-testid="spending-rule-condition-accounts"]'))
     await page.waitForFunction(() => !document.querySelector('[role="listbox"]'), { timeout: 5_000 })
     await press(await account.$('[data-testid="spending-rule-condition-not"]'))
-    await chooseCategory(page, press, await page.$('[data-testid="spending-rule-dialog-category"]'), words.spendingStarter.Pharmacy)
-    await press(await page.$('[data-testid="spending-rule-dialog-stop"]'))
+    await chooseCategory(page, press, await page.$('[data-testid="spending-rule-form-category"]'), words.spendingStarter.Pharmacy)
+    await press(await page.$('[data-testid="spending-rule-form-stop"]'))
     await delay(300)
-    await inspect?.('the rule dialog with three conditions, one turned around, and Stop here')
-    await shoot('spending-rules-conditions-dialog')
-    await pressSelector(page, press, '[data-testid="spending-rule-dialog-save"]')
+    await inspect?.('the page that adds a rule, with three conditions, one turned around, and Stop here')
+    await shoot('spending-rules-conditions-page')
+    await pressSelector(page, press, '[data-testid="spending-rule-form-save"]')
     await page.waitForSelector('[data-testid="spending-rule-apply-dialog"]', { visible: true, timeout: 5_000 })
     await delay(300)
     await inspect?.('the question whether rows already in the book follow the rule')
@@ -324,27 +352,30 @@ export function spendingRulesConditionsFlowIn(language) {
 
 /**
  * On Settings, Rules with the statements set: the Bankomat rule into Between my accounts says its cash goes to the cash account
- * of its currency, and its dialog offers where the money goes. Picking Cash names that account, and one Undo puts it back.
+ * of its currency, and its page says so too. Its edit page offers where the money goes, and picking Cash names that account on
+ * the rule's page it goes back to, where one Undo puts it back.
  */
 export function spendingRuleWithdrawalFlowIn(language) {
   const words = SCREEN_WORDS[language]
   const { rules } = words.spendingStatements
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
+    const DETAILS = '[data-testid="spending-rule-details"]'
     const group = await spendingRuleOf(page, 'Bankomat')
     await elementSays(page, '[data-testid="spending-rule-goes-to"]', [rules.withdrawalByCurrency], 'the Bankomat rule does not say where its cash goes')
     await shootAt(page, shoot, group, 'spending-rules-withdrawal')
-    await press(await group.$('[data-testid="spending-rule-edit"]'))
-    await page.waitForSelector('[data-testid="spending-rule-dialog-goes-to"]', { visible: true, timeout: 5_000 })
-    await chooseCategory(page, press, await page.$('[data-testid="spending-rule-dialog-goes-to"]'), 'Cash')
+    await openSpendingRule(page, press, group)
+    await elementSays(page, DETAILS, [rules.dialog.goesTo, rules.withdrawalByCurrency], "the Bankomat rule's page does not say where its cash goes")
+    await editOpenRule(page, press)
+    await chooseCategory(page, press, await page.$('[data-testid="spending-rule-form-goes-to"]'), 'Cash')
     await delay(300)
-    await inspect?.('the rule dialog with where the money goes')
-    await shoot('spending-rule-dialog-withdrawal')
-    await pressSelector(page, press, '[data-testid="spending-rule-dialog-save"]')
+    await inspect?.("the rule's edit page with where the money goes")
+    await shoot('spending-rule-page-withdrawal')
+    await pressSelector(page, press, '[data-testid="spending-rule-form-save"]')
     await toast(page, rules.dialog.changed)
-    await elementSays(page, '[data-testid="spending-rule-goes-to"]', [rules.withdrawalTo('Cash')], 'the Bankomat rule does not name Cash')
+    await elementSays(page, DETAILS, [rules.withdrawalTo('Cash')], "the Bankomat rule's page does not name Cash")
     await undoIn(page, press, words)
-    await elementSays(page, '[data-testid="spending-rule-goes-to"]', [rules.withdrawalByCurrency], 'Undo did not put the rule back')
+    await elementSays(page, DETAILS, [rules.withdrawalByCurrency], 'Undo did not put the rule back')
     await dismissToasts(page)
   }
 }
@@ -1361,7 +1392,8 @@ export function spendingEntryEventFlowIn(language) {
 
 /**
  * Spending's Rules tab on the sample set with the sample Loans file, which has no rules yet: the card offers rows to Example Bank
- * as paying the home loan, Make rule writes it with its loan named on its line and in its dialog, and deleting it puts the offer back.
+ * as paying the home loan, Make rule writes it with its loan named on its line, on its page and on its edit page, and deleting it
+ * there puts the offer back.
  */
 export function spendingLoanRuleFlowIn(language) {
   const words = SCREEN_WORDS[language]
@@ -1378,14 +1410,14 @@ export function spendingLoanRuleFlowIn(language) {
     await elementSays(page, '[data-testid="spending-rule-goes-to"]', [rules.paysLoan('Home loan')], 'the rule made from the offer does not name the loan')
     await shootAt(page, shoot, '[data-testid="spending-rule-goes-to"]', 'spending-rules-loan-made')
     await dismissToasts(page)
-    await pressSelector(page, press, '[data-testid="spending-rule-edit"]')
-    await elementSays(page, '[data-testid="spending-rule-dialog"]', [rules.dialog.pays, rules.dialog.paysHelp, rules.dialog.interestUnder], 'the rule dialog does not show the loan its rows pay')
+    await openSpendingRule(page, press, await page.$('[data-testid="spending-rule"]'))
+    await elementSays(page, '[data-testid="spending-rule-details"]', [rules.dialog.pays, rules.paysLoan('Home loan')], "the rule's page does not name the loan its rows pay")
+    await editOpenRule(page, press)
+    await elementSays(page, '[data-testid="spending-rule-form"]', [rules.dialog.pays, rules.dialog.paysHelp, rules.dialog.interestUnder], "the rule's edit page does not show the loan its rows pay")
     await delay(300)
-    await inspect?.('the rule dialog of a rule whose rows pay the home loan')
-    await shoot('spending-rule-dialog-loan')
-    await pressSelector(page, press, '[data-testid="spending-rule-dialog-cancel"]')
-    await page.waitForSelector('[data-testid="spending-rule-dialog"]', { hidden: true, timeout: 5_000 })
-    await pressSelector(page, press, '[data-testid="spending-rule-delete"]')
+    await inspect?.('the edit page of a rule whose rows pay the home loan')
+    await shoot('spending-rule-page-loan')
+    await pressSelector(page, press, '[data-testid="spending-rule-form-delete"]')
     await applyIfAsked(page, press, shoot, 'spending-rules-loan-delete-asks')
     await toast(page, rules.deleted)
     await page.waitForSelector('[data-testid="spending-rule-offer"]', { visible: true, timeout: 10_000 })

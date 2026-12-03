@@ -11,7 +11,7 @@ import { recategorisation } from '../domain/verdictChanges'
 import { invoicesRefiledOff } from '../../receivables/domain/invoicePayments'
 import { ruleAgainst } from '../../rules/domain/ruleCoverage'
 import { categorisationContextOf } from '../../rules/domain/categorisationContext'
-import { categoryRuleLink } from '../../sorting/presentation/sortingLinks'
+import { ruleLink } from '../../sorting/presentation/sortingLinks'
 import { useDisplayNames } from '../../workbook/application/useDisplayNames'
 import { useWorkbook } from '../../workbook/application/workbookStore'
 import { isHumanConfirmed } from '../../workbook/domain/needsReview'
@@ -114,7 +114,7 @@ async function change(): Promise<void> {
     ...(contradicting === null
       ? {}
       : {
-          follow: { label: words.changeDialog.openRule, icon: 'i-lucide-list-ordered', run: () => void router.push(categoryRuleLink(contradicting.ruleId)) },
+          follow: { label: words.changeDialog.openRule, icon: 'i-lucide-list-ordered', run: () => void router.push(ruleLink(contradicting.ruleId)) },
         }),
   })
   if (written) open.value = false

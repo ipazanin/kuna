@@ -87,7 +87,7 @@ const OPERATIONS: readonly AssistantOperation[] = [
   {
     name: 'add-rule',
     about: [
-      'A rule as Sorting, Rules makes it. From a row, by its ref, it looks for what the rule editor drafts from that row. Otherwise it looks for the conditions given.',
+      'A rule as Sorting, Rules makes it. From a row, by its ref, it looks for what the page that adds a rule drafts from that row. Otherwise it looks for the conditions given.',
       'The rows waiting on To review that it settles are filed in the same change, and so are rows a person confirmed that it now files elsewhere, each warned on the card. Rows a rule filed, and rows another rule decides, keep their category, and the card warns on each the rules now disagree with.',
       'on no adds it switched off, and null adds it on. before is the rule it is tried just before, or null for after every rule. With name null Kuna names it from the category and the payee or account holder.',
       'Every condition must hold. A rule looks for something beyond the direction, such as words, an IBAN, a bank code or a card purchase.',
@@ -255,7 +255,7 @@ function ruleIdOf(card: CompanyCard, value: unknown): string | null {
 }
 
 /**
- * Writes a change of the rules as the rule editor saves it, after its checks and its back-test. In the same write it files the rows
+ * Writes a change of the rules as a rule's edit page saves it, after its checks and its back-test. In the same write it files the rows
  * still waiting that the rule settles, and re-files the rows a person confirmed that the rule now files elsewhere, each of which the
  * card warns on. A row another rule now decides, or a rule-filed row whose verdict changes, keeps its category with a warning.
  */
@@ -334,7 +334,7 @@ function ruleNameFrom(value: unknown, rules: readonly Rule[], renamed: string | 
   return name
 }
 
-/** The rule a field names as the rule editor opens it, among the rules as the card's earlier steps left them. */
+/** The rule a field names as its edit page opens it, among the rules as the card's earlier steps left them. */
 function openedRule(card: CompanyCard, value: unknown) {
   const rows = recordsOf(card.records().rules)
   const rules = readRules(rows, new Set(card.workbook.categories.map((category) => category.slug)), ruleLabelIdsOf(card)).rules

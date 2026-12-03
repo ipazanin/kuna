@@ -31,6 +31,7 @@ import { words as settingsWords } from './settings/presentation/words'
 import { words as transactionWords } from './transactions/presentation/words'
 import { words as sortingWords } from './sorting/presentation/words'
 import { words as labelWords } from './labels/presentation/words'
+import { words as ruleWords } from './rules/presentation/words'
 import { words as categoryWords } from './categories/presentation/words'
 import { COMPANY_COUNTERPARTY_ROUTE } from './counterparties/presentation/counterpartyLinks'
 import { words as counterpartyWords } from './counterparties/presentation/words'
@@ -53,6 +54,9 @@ import {
   COMPANY_LABEL_EDIT_ROUTE,
   COMPANY_LABEL_NEW_ROUTE,
   COMPANY_LABEL_ROUTE,
+  COMPANY_RULE_EDIT_ROUTE,
+  COMPANY_RULE_NEW_ROUTE,
+  COMPANY_RULE_ROUTE,
   COMPANY_SORTING_ROUTE,
 } from './sorting/presentation/sortingLinks'
 import { publishedMoneyWithOwner } from './transactions/application/publishedMoneyWithOwner'
@@ -229,6 +233,29 @@ export const companyApp: AppContribution = {
       title: labelWords.page.editTitle,
       icon: 'i-lucide-tag',
       component: () => import('./labels/presentation/LabelEditScreen.vue'),
+    },
+    {
+      path: COMPANY_RULE_ROUTE,
+      needsRecord: true,
+      under: COMPANY_SORTING_ROUTE,
+      title: ruleWords.page.rule,
+      icon: 'i-lucide-list-ordered',
+      component: () => import('./rules/presentation/RuleScreen.vue'),
+    },
+    {
+      path: COMPANY_RULE_NEW_ROUTE,
+      under: COMPANY_SORTING_ROUTE,
+      title: ruleWords.page.addTitle,
+      icon: 'i-lucide-list-plus',
+      component: () => import('./rules/presentation/RuleEditScreen.vue'),
+    },
+    {
+      path: COMPANY_RULE_EDIT_ROUTE,
+      needsRecord: true,
+      under: COMPANY_SORTING_ROUTE,
+      title: ruleWords.page.editTitle,
+      icon: 'i-lucide-list-ordered',
+      component: () => import('./rules/presentation/RuleEditScreen.vue'),
     },
     ...hrDooPack.screens,
     ...hrDooPack.pages,

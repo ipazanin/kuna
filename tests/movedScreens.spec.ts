@@ -30,6 +30,7 @@ const company = {
   install: () => Promise.resolve(),
   screens: [
     { path: '/company/sorting', title: 'Sorting', icon: 'i-lucide-tags', component: BLANK },
+    { path: '/company/rule', title: 'Rule', icon: 'i-lucide-list-ordered', component: BLANK },
     { path: '/company/accounts', title: 'Accounts', icon: 'i-lucide-landmark', component: BLANK },
     { path: '/company/settings', title: 'Settings', icon: 'i-lucide-settings', component: BLANK },
   ],
@@ -80,9 +81,9 @@ describe("an old link to Company's labels, categories, rules or accounts", () =>
     expect(await landingOf('/company/settings?tab=categories')).toEqual({ path: '/company/sorting', query: {}, hash: '' })
   })
 
-  it("opens the Rules tab of Sorting from Settings' old Category rules tab, keeping the rule it marks and scrolls to", async () => {
+  it("opens the Rules tab of Sorting from Settings' old Category rules tab, or the page of the rule it names", async () => {
     expect(await landingOf('/company/settings?tab=category-rules')).toEqual({ path: '/company/sorting', query: { tab: 'rules' }, hash: '' })
-    expect(await landingOf('/company/settings?tab=category-rules&rule=accountant')).toEqual({ path: '/company/sorting', query: { tab: 'rules', rule: 'accountant' }, hash: '' })
+    expect(await landingOf('/company/settings?tab=category-rules&rule=accountant')).toEqual({ path: '/company/rule', query: { rule: 'accountant' }, hash: '' })
   })
 
   it("opens Accounts from Settings' old Accounts tab, without the tab", async () => {
