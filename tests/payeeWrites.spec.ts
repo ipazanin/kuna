@@ -213,12 +213,12 @@ describe('a refused payee write', () => {
   it("says the payee's problem in the words the file's problems use, in Croatian too", async () => {
     vi.resetModules()
     vi.doMock('../src/shared/text/language', async (original) => ({ ...(await original<object>()), language: 'hr' }))
-    const croatian = await import('../src/apps/spending/workbook/domain/words')
+    const croatian = await import('../src/apps/spending/workbook/application/words')
     vi.doUnmock('../src/shared/text/language')
 
-    expect(croatian.words.payeeRefused('Pekara', croatian.payeeReason({ kind: 'iban-taken', iban: MARKET_IBAN, holder: 'Corner market' }))).toBe(
+    expect(croatian.words.refusals.payeeRefused('Pekara', croatian.words.payeeProblem({ kind: 'iban-taken', iban: MARKET_IBAN, holder: 'Corner market' }))).toBe(
       'Pekara: i drugi primatelj ili platitelj, Corner market, ima IBAN HR6212345670000000001.',
     )
-    expect(croatian.words.payeeRefused('', croatian.payeeReason({ kind: 'no-name' }))).toBe('Primatelj ili platitelj nema naziv.')
+    expect(croatian.words.refusals.payeeRefused('', croatian.words.payeeProblem({ kind: 'no-name' }))).toBe('Primatelj ili platitelj nema naziv.')
   })
 })

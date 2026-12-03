@@ -7,7 +7,6 @@ import { textOf } from '../../../../shared/storage/domain/storedFields'
 import type { StoredFields } from '../../../../shared/storage/domain/storedFields'
 import { language } from '../../../../shared/text/language'
 import type { Translation } from '../../../../shared/text/translation'
-import type { PayeeProblem } from '../../payees/domain/payeeDetails'
 
 // Croatian addresses the reader as vi, written lowercase inside a sentence. A field keeps its name as the file stores it, such as opened_on.
 // An entry is unos, and a limit ograničenje.
@@ -41,13 +40,6 @@ export const en = {
   receiptLabel: (fields: StoredFields) => labelWords([textOf(fields.issued_at), numberText(fields.total), textOf(fields.merchant)]),
   /** The words that name a part of an entry, as its stored fields read. */
   partLabel: (fields: StoredFields) => labelWords([textOf(fields.note), textOf(fields.text), textOf(fields.printed), numberText(fields.amount)]),
-  payeeNoName: 'has no name',
-  payeeNameTaken: (name: string, holder: string) => `another payee, ${holder}, is also called ${name}, so a row could not tell the two apart`,
-  payeeNotAnIban: (iban: string) => `${iban} is not an IBAN`,
-  payeeIbanTaken: (iban: string, holder: string) => `another payee, ${holder}, holds the IBAN ${iban} too`,
-  payeeNotAnOib: (taxId: string) => `${taxId} has eleven digits but is not a valid OIB`,
-  /** A payee write refused for a problem of the payee, named by its first name. */
-  payeeRefused: (name: string, reason: string) => (name === '' ? `A payee ${reason}.` : `${name}: ${reason}.`),
   /** A write refused because the file keeps rows as files did before items, by what the file cannot keep. */
   beforeItems: (keeps: KeptAfterItems) => `A file from before items keeps no ${{ labels: 'labels', 'shared-cost': 'shared cost', event: 'event chosen by hand' }[keeps]}. Move it to items first.`,
   /** Each setting by the label its screen shows, which a change to it and any sentence naming it read. */
@@ -71,12 +63,6 @@ export const hr: Translation<typeof en> = {
   ruleLabel,
   receiptLabel: (fields) => labelWords([textOf(fields.issued_at), numberText(fields.total), textOf(fields.merchant)]),
   partLabel: (fields) => labelWords([textOf(fields.note), textOf(fields.text), textOf(fields.printed), numberText(fields.amount)]),
-  payeeNoName: 'nema naziv',
-  payeeNameTaken: (name, holder) => `i drugi se primatelj ili platitelj, ${holder}, zove ${name}, pa ih redak ne bi razlikovao`,
-  payeeNotAnIban: (iban) => `${iban} nije IBAN`,
-  payeeIbanTaken: (iban, holder) => `i drugi primatelj ili platitelj, ${holder}, ima IBAN ${iban}`,
-  payeeNotAnOib: (taxId) => `${taxId} ima jedanaest znamenki, ali nije valjan OIB`,
-  payeeRefused: (name, reason) => (name === '' ? `Primatelj ili platitelj ${reason}.` : `${name}: ${reason}.`),
   beforeItems: (keeps) =>
     `Datoteka iz vremena prije dijelova unosa ne čuva ${{ labels: 'oznake', 'shared-cost': 'zajednički trošak', event: 'ručno odabran događaj' }[keeps]}. Najprije je prebacite na dijelove.`,
   settingLabels: {
@@ -103,19 +89,3 @@ export const words = language === 'hr' ? hr : en
 
 /** What a file from before items cannot keep until it moves to items. */
 export type KeptAfterItems = 'labels' | 'shared-cost' | 'event'
-
-/** A payee's problem in the words of the file's problems, which a refused payee write says too, in the language on screen unless the chat's English is asked for. */
-export function payeeReason(problem: PayeeProblem, said: typeof en = words): string {
-  switch (problem.kind) {
-    case 'no-name':
-      return said.payeeNoName
-    case 'name-taken':
-      return said.payeeNameTaken(problem.name, problem.holder)
-    case 'not-an-iban':
-      return said.payeeNotAnIban(problem.iban)
-    case 'iban-taken':
-      return said.payeeIbanTaken(problem.iban, problem.holder)
-    case 'not-an-oib':
-      return said.payeeNotAnOib(problem.taxId)
-  }
-}

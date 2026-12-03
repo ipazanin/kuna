@@ -22,7 +22,7 @@ import { words as screenWords } from '../../screenWords'
 import { useSpendingBooks } from '../../workbook/application/spendingStore'
 import { PAYEE_PARTIES } from '../../workbook/domain/payee'
 import type { Payee, PayeeParty } from '../../workbook/domain/payee'
-import { payeeReason, words as bookWords } from '../../workbook/domain/words'
+import { words as bookWords } from '../../workbook/application/words'
 import { words as spendingWords } from '../../words'
 import { useRates } from '../../../../shared/rates/application/pageRates'
 import { everydayRates } from '../../../../shared/rates/domain/ratesState'
@@ -164,8 +164,8 @@ const problem = computed(() => {
 
 /** The problem in the words a refused write uses, with the way out a merge offers when another payee holds the name or IBAN. */
 function problemWords(found: PayeeProblem): string {
-  const reason = payeeReason(found)
-  if (found.kind === 'no-name') return bookWords.payeeRefused('', reason)
+  const reason = bookWords.payeeProblem(found)
+  if (found.kind === 'no-name') return bookWords.refusals.payeeRefused('', reason)
   const sentence = withFullStop(capitalised(reason))
   return found.kind === 'name-taken' || found.kind === 'iban-taken' ? `${sentence} ${words.dialog.joinInstead(found.holder)}` : sentence
 }

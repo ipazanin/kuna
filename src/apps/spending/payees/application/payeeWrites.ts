@@ -8,7 +8,7 @@ import type { SpendingBook, SpendingRecords } from '../../workbook/domain/readSp
 import type { TransactionItem } from '../../workbook/domain/transactionItem'
 import { PAYEE_RECORDS } from '../../workbook/domain/spendingKinds'
 import { PAYEES_NOT_SAME_KEY, PERSON_PAYEES_KEY, payeesNotSameText } from '../../workbook/domain/spendingSettings'
-import { payeeReason, words } from '../../workbook/domain/words'
+import { words } from '../../workbook/application/words'
 import { personPayeesOf } from '../../../../shared/privacy/domain/personPayees'
 import type { UnitOfWork } from '../../../../shared/storage/application/repository'
 import { setSetting } from '../../../../shared/storage/application/settingWrites'
@@ -42,7 +42,7 @@ function writePayees(unit: UnitOfWork, records: PayeeRecords, change: (payees: r
   const touched = after.filter((payee) => !stored.some((held) => sameRecord(held, payee)))
   for (const payee of touched) {
     const problem = payeeProblem(payee, after)
-    if (problem !== null) throw new Error(words.payeeRefused(payee.names[0] ?? '', payeeReason(problem)))
+    if (problem !== null) throw new Error(words.refusals.payeeRefused(payee.names[0] ?? '', words.payeeProblem(problem)))
   }
   const writes = unit.of(PAYEE_WRITES)
   for (const payee of touched) {

@@ -12,7 +12,7 @@ import type { DueProblem } from '../domain/budget'
 import type { SharedCostProblem } from '../domain/sharedCostReading'
 import type { SpendingBookProblem } from '../domain/spendingBookProblem'
 import type { SpendingWriteRefusal } from '../domain/spendingWriteRefusal'
-import { en as recordEn, hr as recordHr, payeeReason } from '../domain/words'
+import type { PayeeProblem } from '../../payees/domain/payeeDetails'
 import type { MemberProblem } from '../../sharedCosts/domain/sharedCostMembers'
 import type { ShortcutPartProblem } from '../../shortcuts/domain/shortcuts'
 
@@ -66,8 +66,24 @@ function memberIn(said: ProblemWords, problem: MemberProblem): string {
   }
 }
 
-/** A problem the Spending file's reading finds, in one language's words, with a payee's problem in the words a refused payee write uses. */
-function spendingBookProblemIn(said: ProblemWords, record: typeof recordEn, problem: SpendingBookProblem): string {
+/** A payee's problem in one language's words, which the file's reading and a refused payee write both say. */
+function payeeProblemIn(said: ProblemWords, problem: PayeeProblem): string {
+  switch (problem.kind) {
+    case 'no-name':
+      return said.payeeNoName
+    case 'name-taken':
+      return said.payeeNameTaken(problem.name, problem.holder)
+    case 'not-an-iban':
+      return said.payeeNotAnIban(problem.iban)
+    case 'iban-taken':
+      return said.payeeIbanTaken(problem.iban, problem.holder)
+    case 'not-an-oib':
+      return said.payeeNotAnOib(problem.taxId)
+  }
+}
+
+/** A problem the Spending file's reading finds, in one language's words. */
+function spendingBookProblemIn(said: ProblemWords, problem: SpendingBookProblem): string {
   if (isBookFault(problem)) return bookFaultIn(said.faults, problem)
   switch (problem.kind) {
     case 'not-a-currency':
@@ -205,7 +221,7 @@ function spendingBookProblemIn(said: ProblemWords, record: typeof recordEn, prob
     case 'shortcut-without-part':
       return said.shortcutWithoutPart
     case 'payee':
-      return payeeReason(problem.problem, record)
+      return payeeProblemIn(said, problem.problem)
     case 'shared-cost':
       return sharedCostIn(said, problem.problem)
     case 'member':
@@ -341,6 +357,11 @@ export const en = {
     memberLinked: 'names a shared cost and links to a record in another app, so both would count the same money',
     memberNoSharedCost: 'names a shared cost that is not in the file, so its money counts nowhere',
     ruleSharedCost: 'files into In a shared cost, which only joining a shared cost does',
+    payeeNoName: 'has no name',
+    payeeNameTaken: (name: string, holder: string) => `another payee, ${holder}, is also called ${name}, so a row could not tell the two apart`,
+    payeeNotAnIban: (iban: string) => `${iban} is not an IBAN`,
+    payeeIbanTaken: (iban: string, holder: string) => `another payee, ${holder}, holds the IBAN ${iban} too`,
+    payeeNotAnOib: (taxId: string) => `${taxId} has eleven digits but is not a valid OIB`,
     personPayeesMoved: 'is read no more, since each payee now says whether they are a person',
     oldBankLinkMoved: 'is read no more, since the book keeps each bank link as a record of its own',
     settingNotADay: (key: string, text: string) => `${key} "${text}" is not a date such as 2027-05-03`,
@@ -359,8 +380,11 @@ export const en = {
       `"${name}" holds ${count === 1 ? '1 row' : `${count} rows`} on the days you give another source, which that source would not take. Change the source on the account's edit page, which lists them first.`,
     undoAfterHandover: (name: string) =>
       `The new source has brought rows to "${name}" on the days it took since, so Undo would count them twice. Move the edge back on the account's edit page instead.`,
+    /** A payee write refused for a problem of the payee, named by its first name. */
+    payeeRefused: (name: string, reason: string) => (name === '' ? `A payee ${reason}.` : `${name}: ${reason}.`),
   },
-  bookProblem: (problem: SpendingBookProblem): string => spendingBookProblemIn(en.problems, recordEn, problem),
+  bookProblem: (problem: SpendingBookProblem): string => spendingBookProblemIn(en.problems, problem),
+  payeeProblem: (problem: PayeeProblem): string => payeeProblemIn(en.problems, problem),
   writeRefusal: (refusal: SpendingWriteRefusal): string => spendingWriteRefusalIn(en.refusals, storedEn.refusals, en.bookProblem, refusal),
 }
 
@@ -456,6 +480,11 @@ export const hr: Translation<typeof en> = {
     memberLinked: 'navodi zajednički trošak i povezan je sa zapisom u drugoj aplikaciji, pa bi oba brojila isti novac',
     memberNoSharedCost: 'navodi zajednički trošak kojeg nema u datoteci, pa se njegov novac nigdje ne broji',
     ruleSharedCost: 'razvrstava u U zajedničkom trošku, a tamo dio unosa ide samo kad se pridruži zajedničkom trošku',
+    payeeNoName: 'nema naziv',
+    payeeNameTaken: (name, holder) => `i drugi se primatelj ili platitelj, ${holder}, zove ${name}, pa ih redak ne bi razlikovao`,
+    payeeNotAnIban: (iban) => `${iban} nije IBAN`,
+    payeeIbanTaken: (iban, holder) => `i drugi primatelj ili platitelj, ${holder}, ima IBAN ${iban}`,
+    payeeNotAnOib: (taxId) => `${taxId} ima jedanaest znamenki, ali nije valjan OIB`,
     personPayeesMoved: 'više se ne čita, jer sada svaki primatelj ili platitelj sam kaže je li osoba',
     oldBankLinkMoved: 'više se ne čita, jer knjiga svaku vezu s bankom drži kao zaseban zapis',
     settingNotADay: (key, text) => `${key} „${text}” nije datum kao 2027-05-03`,
@@ -473,8 +502,10 @@ export const hr: Translation<typeof en> = {
       `„${name}” ima ${count === 1 ? '1 redak' : `${count} redaka`} na danima koje dajete drugom izvoru, a taj ih izvor ne bi primio. Promijenite izvor na stranici za uređivanje računa, koja ih najprije navodi.`,
     undoAfterHandover: (name) =>
       `Novi je izvor u međuvremenu donio retke na račun „${name}” za dane koje je preuzeo, pa bi ih Poništi brojao dvaput. Umjesto toga vratite granicu na stranici za uređivanje računa.`,
+    payeeRefused: (name, reason) => (name === '' ? `Primatelj ili platitelj ${reason}.` : `${name}: ${reason}.`),
   },
-  bookProblem: (problem) => spendingBookProblemIn(hr.problems, recordHr, problem),
+  bookProblem: (problem) => spendingBookProblemIn(hr.problems, problem),
+  payeeProblem: (problem) => payeeProblemIn(hr.problems, problem),
   writeRefusal: (refusal) => spendingWriteRefusalIn(hr.refusals, storedHr.refusals, hr.bookProblem, refusal),
 }
 

@@ -9,7 +9,7 @@ import { PAYEE_PARTIES } from '../../workbook/domain/payee'
 import type { Payee } from '../../workbook/domain/payee'
 import type { SpendingBook, SpendingRecords } from '../../workbook/domain/readSpendingBook'
 import { PAYEE_RECORDS } from '../../workbook/domain/spendingKinds'
-import { en as bookWords, payeeReason } from '../../workbook/domain/words'
+import { en as bookWords } from '../../workbook/application/words'
 import type { AssistantOperation } from '../../../../shared/app/assistantOperations'
 import { StepRefused } from '../../../../shared/app/proposedWrites'
 import type { UnitOfWork } from '../../../../shared/storage/application/repository'
@@ -118,7 +118,7 @@ function refuseProblem(book: SpendingBook, kept: Payee, name: string, leaving: P
     name,
     book.payees.filter((payee) => payee.id !== leaving?.id),
   )
-  if (problem !== null) throw new StepRefused(bookWords.payeeRefused(name.trim(), payeeReason(problem, bookWords)))
+  if (problem !== null) throw new StepRefused(bookWords.refusals.payeeRefused(name.trim(), bookWords.payeeProblem(problem)))
   if (wasPerson && kept.party !== 'person') throw new StepRefused("Only the person takes a person mark off a payee, on the payee's page.")
 }
 
