@@ -273,7 +273,7 @@ const errors = computed(() => ({
   toAmount: arrivedError.value,
   category:
     kind.value !== 'transfer' && whole.value && category.value !== '' && !pickable.value.has(category.value)
-      ? words.dialog.pickCategory
+      ? words.split.refusals['unknown-category']
       : whole.value && partFiling.joins(category.value) && wholeItem.value?.link != null
         ? sharedCostWords.unlinkFirst
         : null,

@@ -208,7 +208,7 @@ function typeLines(): void {
 
 const lineItems = computed(() => entryCategoryChoices(categories.value, 'out', null, { sharedCosts: sharedCosts.value }))
 const linePickable = computed(() => new Set(lineItems.value.flat().flatMap((choice) => (choice.value === undefined ? [] : [choice.value]))))
-const lineCategoryError = (field: SplitField): string | null => (linePickable.value.has(field.category) ? null : words.pickCategory)
+const lineCategoryError = (field: SplitField): string | null => (linePickable.value.has(field.category) ? null : entryWords.split.refusals['unknown-category'])
 const totalInAccount = computed(() => (total.value === null ? null : accountMoneyOfEuros(total.value)))
 
 /** The receipt's lines as Save writes them: the whole total under one category, or the typed lines. Null while an amount or a category is missing. */
@@ -260,10 +260,10 @@ const errors = computed(() => ({
   category:
     lines.value === null
       ? !pickable.value.has(category.value)
-        ? words.pickCategory
+        ? entryWords.split.refusals['unknown-category']
         : null
       : lines.value.some((field) => lineCategoryError(field) !== null)
-        ? words.pickCategory
+        ? entryWords.split.refusals['unknown-category']
         : chosenItems.value.some((item) => item.link !== null) && lines.value.some((field) => partFiling.joins(field.category))
           ? sharedCostWords.unlinkFirst
           : null,
@@ -360,7 +360,7 @@ function closeAsked(wanted: boolean): void {
         <UInput v-model="merchant" class="w-full" data-testid="spending-receipt-merchant" />
       </UFormField>
       <UFormField v-if="lines === null" :label="words.category" :error="(tried && errors.category) || false" :ui="{ container: 'flex flex-col' }">
-        <USelectMenu v-model="category" :items="categoryItems" value-key="value" :placeholder="words.pickCategory" class="w-full" data-testid="spending-receipt-category" />
+        <USelectMenu v-model="category" :items="categoryItems" value-key="value" :placeholder="entryWords.dialog.pickCategory" class="w-full" data-testid="spending-receipt-category" />
         <CountsUnderField :model-value="payeeOfPart(WHOLE)" :entry-payee="entryPayee" :name="entryWords.dialog.countsUnder" class="order-last mt-1" @update:model-value="partPayees[WHOLE] = $event" />
       </UFormField>
       <LabelsAndEventFields
@@ -396,7 +396,7 @@ function closeAsked(wanted: boolean): void {
               v-model="field.category"
               :items="lineItems"
               value-key="value"
-              :placeholder="words.pickCategory"
+              :placeholder="entryWords.dialog.pickCategory"
               :highlight="invalid"
               class="w-full"
               data-testid="spending-receipt-line-category"

@@ -167,7 +167,7 @@ function amountError(field: PartField, index: number): string | null {
 
 function categoryError(field: PartField, index: number): string | null {
   const problem = problems.value[index]
-  return !pickable.value.has(field.category) ? entryWords.dialog.pickCategory : problem === 'unknown-category' || problem === 'between-accounts' ? words.dialog.refusals[problem] : null
+  return !pickable.value.has(field.category) ? entryWords.split.refusals['unknown-category'] : problem === 'unknown-category' || problem === 'between-accounts' ? words.dialog.refusals[problem] : null
 }
 
 function labelsError(index: number): string | null {
