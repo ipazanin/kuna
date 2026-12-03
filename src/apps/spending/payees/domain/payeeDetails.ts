@@ -60,19 +60,21 @@ export function renamedPayee(payee: Payee, name: string): Payee {
 }
 
 /**
- * The payee with the other's names and IBANs after its own. Each field it has filled stays, an empty one takes the other's, and
- * the two notes join, so nothing either held is lost.
+ * The payee with the others' names and IBANs after its own, in their order. Each field it has filled stays, an empty one takes
+ * the first other's that is filled, and the notes join, so nothing any of them held is lost.
  */
-export function mergedPayees(kept: Payee, other: Payee): Payee {
+export function mergedPayees(kept: Payee, others: readonly Payee[]): Payee {
+  const all = [kept, ...others]
+  const firstFilled = (field: 'taxId' | 'website'): string => all.map((payee) => payee[field]).find((text) => text.trim() !== '') ?? ''
   return tidiedPayee({
     ...kept,
-    names: [...kept.names, ...other.names],
-    ibans: [...kept.ibans, ...other.ibans],
-    party: kept.party ?? other.party,
-    taxId: kept.taxId.trim() === '' ? other.taxId : kept.taxId,
-    website: kept.website.trim() === '' ? other.website : kept.website,
-    note: [kept.note, other.note]
-      .map((note) => note.trim())
+    names: all.flatMap((payee) => payee.names),
+    ibans: all.flatMap((payee) => payee.ibans),
+    party: all.find((payee) => payee.party !== null)?.party ?? null,
+    taxId: firstFilled('taxId'),
+    website: firstFilled('website'),
+    note: all
+      .map((payee) => payee.note.trim())
       .filter((note) => note !== '')
       .join('\n'),
   })

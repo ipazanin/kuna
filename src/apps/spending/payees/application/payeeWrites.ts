@@ -4,13 +4,14 @@ import { payeeKey } from '../domain/payeeKey'
 import { SETTING_WRITES } from '../../workbook/application/settingWrites'
 import { SPENDING_KINDS, bookWith, dependentRefusals } from '../../workbook/application/spendingWriteGuards'
 import type { Payee, PayeeParty } from '../../workbook/domain/payee'
-import type { SpendingRecords } from '../../workbook/domain/readSpendingBook'
+import type { SpendingBook, SpendingRecords } from '../../workbook/domain/readSpendingBook'
 import type { TransactionItem } from '../../workbook/domain/transactionItem'
 import { PAYEE_RECORDS } from '../../workbook/domain/spendingKinds'
-import { PERSON_PAYEES_KEY } from '../../workbook/domain/spendingSettings'
+import { PAYEES_NOT_SAME_KEY, PERSON_PAYEES_KEY, payeesNotSameText } from '../../workbook/domain/spendingSettings'
 import { payeeReason, words } from '../../workbook/domain/words'
 import { personPayeesOf } from '../../../../shared/privacy/domain/personPayees'
 import type { UnitOfWork } from '../../../../shared/storage/application/repository'
+import { setSetting } from '../../../../shared/storage/application/settingWrites'
 import { recordsOf, sameRecord } from '../../../../shared/storage/domain/recordsRead'
 import type { WriteRules } from '../../../../shared/storage/domain/writeRules'
 import type { SpendingBookProblem } from '../../workbook/domain/spendingBookProblem'
@@ -72,14 +73,19 @@ export function savePayee(unit: UnitOfWork, records: PayeeRecords, payee: Payee)
   writePayees(unit, records, (payees, moved) => withPayee(payees, payee, moved))
 }
 
-/** The other payee's names, IBANs and details join the kept one, and the other goes, in one write. No row changes. */
-export function mergePayees(unit: UnitOfWork, records: PayeeRecords, kept: Payee, other: Payee): void {
+/** The other payees' names, IBANs and details join the kept one, and the others go, in one write. No row changes. */
+export function mergePayees(unit: UnitOfWork, records: PayeeRecords, kept: Payee, others: readonly Payee[]): void {
   writePayees(unit, records, (payees) =>
     withPayee(
-      payees.filter((payee) => payee.id !== other.id),
-      mergedPayees(kept, other),
+      payees.filter((payee) => !others.some((other) => other.id === payee.id)),
+      mergedPayees(kept, others),
     ),
   )
+}
+
+/** Stops Payees suggesting any two of the payees, by their keys, as one firm. */
+export function markPayeesNotSame(unit: UnitOfWork, book: Pick<SpendingBook, 'readings' | 'settings'>, keys: readonly string[]): void {
+  setSetting(unit, SETTING_WRITES, book.readings.settings.facts, PAYEES_NOT_SAME_KEY, payeesNotSameText([...book.settings.payeesNotSame, keys]))
 }
 
 /** Takes off every detail you added to the payee. */

@@ -231,6 +231,10 @@ export const FIELD_EXCEPTIONS: readonly FieldException[] = [
     ],
   },
   {
+    reason: "What Payees' card of payees that look like one firm keeps when the person says Not the same, which only that card writes.",
+    fields: ['spending: Setting.payees_not_same'],
+  },
+  {
     reason: "What To review's card of past instalments keeps when the person says Not now, which only that card writes.",
     fields: ['spending: Setting.loan_instalments_not_now'],
   },

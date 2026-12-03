@@ -18,6 +18,8 @@ export interface SpendingSettings {
   readonly companyRolesPutOff: CivilDate | null
   /** The day of the latest payment from your company the card of rows filed already offered when you said Not now, or null. */
   readonly companyPaymentsPutOff: CivilDate | null
+  /** Each group of payees, by their keys, that Payees suggested as one firm and you said are not the same, so no two of a group are suggested together again. */
+  readonly payeesNotSame: readonly (readonly string[])[]
 }
 
 /** A loan whose past instalments To review no longer offers up to a due date. */
@@ -35,6 +37,22 @@ export const BANK_ACCOUNTS_KEEP_MINE_KEY = 'bank_sync_keep_mine'
 export const INSTALMENTS_PUT_OFF_KEY = 'loan_instalments_not_now'
 export const COMPANY_ROLES_PUT_OFF_KEY = 'company_roles_not_now'
 export const COMPANY_PAYMENTS_PUT_OFF_KEY = 'company_payments_not_now'
+export const PAYEES_NOT_SAME_KEY = 'payees_not_same'
+
+/** What sets a payee's key apart on a line of the not-same setting. A key is folded, so it never holds a tab. */
+const KEY_GAP = '\t'
+
+/** The groups of payees as the not-same setting's value holds them, one per line, dropping a line of fewer than two keys. */
+export function payeesNotSameOf(value: string): readonly (readonly string[])[] {
+  return linesOf(value)
+    .map((line) => line.split(KEY_GAP).filter((key) => key.trim() !== ''))
+    .filter((keys) => keys.length > 1)
+}
+
+/** The groups of payees as the not-same setting's value holds them, one per line. */
+export function payeesNotSameText(groups: readonly (readonly string[])[]): string {
+  return groups.map((keys) => keys.join(KEY_GAP)).join('\n')
+}
 
 /** One loan per line: its key, then the last due date put off. */
 const PUT_OFF_LINE = /^(\S+) (\S+)$/
@@ -95,6 +113,7 @@ export function spendingSettingsOf(rows: readonly SettingRow[]): SpendingSetting
     instalmentsPutOff: linesOf(settingValue(rows, INSTALMENTS_PUT_OFF_KEY)).flatMap((line) => instalmentPutOffOf(line) ?? []),
     companyRolesPutOff: parseCivilDate(settingValue(rows, COMPANY_ROLES_PUT_OFF_KEY)),
     companyPaymentsPutOff: parseCivilDate(settingValue(rows, COMPANY_PAYMENTS_PUT_OFF_KEY)),
+    payeesNotSame: payeesNotSameOf(settingValue(rows, PAYEES_NOT_SAME_KEY)),
   }
 }
 
@@ -118,4 +137,5 @@ export const SPENDING_SETTING_KEY_CHECKS: SettingChecks<SpendingBookProblem> = n
   [INSTALMENTS_PUT_OFF_KEY, INSTALMENTS_PUT_OFF_CHECK],
   [COMPANY_ROLES_PUT_OFF_KEY, dayCheck(COMPANY_ROLES_PUT_OFF_KEY)],
   [COMPANY_PAYMENTS_PUT_OFF_KEY, dayCheck(COMPANY_PAYMENTS_PUT_OFF_KEY)],
+  [PAYEES_NOT_SAME_KEY, ANY_VALUE],
 ])

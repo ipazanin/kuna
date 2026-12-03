@@ -28,6 +28,10 @@ export const CHAT_EXCEPTIONS: readonly ChatException[] = [
     paths: ['src/apps/spending/links/application/linkReview.ts#putOffPastInstalments'],
   },
   {
+    reason: "Not the same on Payees' card of payees that look like one firm. It only stops the card suggesting what the person saw on it, and the chat does not show the card.",
+    paths: ['src/apps/spending/payees/application/payeeWrites.ts#markPayeesNotSame'],
+  },
+  {
     reason: "Not now on To review's cards of payments from Company. It only stops a card offering what the person saw on it, and the chat does not show the cards.",
     paths: ['src/apps/spending/links/application/linkReview.ts#putOffPastOwnerPayments', 'src/apps/spending/categories/application/companyRoleWrites.ts#putOffCompanyRoles'],
   },

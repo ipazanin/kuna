@@ -3,6 +3,7 @@ import { clearPayee, mergePayees, savePayee } from '../../payees/application/pay
 import { editedPayee, holdsName, keyOfPayee, mergedPayees, newPayee, payeeEditProblem, withoutIban, withoutSpelling } from '../../payees/domain/payeeDetails'
 import type { PayeeEdit } from '../../payees/domain/payeeDetails'
 import { payeeNamed } from '../../payees/domain/payeeDirectory'
+import { payeeToMerge } from '../../payees/domain/payeeMerge'
 import { payeeKey } from '../../payees/domain/payeeKey'
 import { PAYEE_PARTIES } from '../../workbook/domain/payee'
 import type { Payee } from '../../workbook/domain/payee'
@@ -21,7 +22,7 @@ const PARTY_OR_NULL = { type: ['string', 'null'], enum: [...PAYEE_PARTIES, NOT_S
 
 const PAYEE_REF = { payee: PAYEE_RECORDS.name }
 
-/** What a payee's page does in its details dialog: set the details, rename, join another payee in, take one spelling or IBAN off and clear the details. No entry changes. */
+/** What a payee's edit page and Payees do: set the details, rename, join another payee in, take one spelling or IBAN off and clear the details. No entry changes. */
 export const PAYEE_OPERATIONS: readonly AssistantOperation[] = [
   {
     name: 'set-payee-details',
@@ -45,7 +46,7 @@ export const PAYEE_OPERATIONS: readonly AssistantOperation[] = [
   {
     name: 'merge-payees',
     about:
-      'Joins the other payee into this one: their names, IBANs and the details this one lacks move here, the notes join, and the other goes. No entry changes. Only the person joins a person into a payee that is not one.',
+      "Joins the other payee into this one, as Merge on Payees does: their names, the IBANs they hold or their entries carry and the details this one lacks move here, the notes join, and the other goes. Merge several payees with one step for each. No entry changes, but a new name's rows from one of those IBANs then count here. Only the person joins a person into a payee that is not one.",
     input: inputOf({ payee: TEXT, other: TEXT }),
     refs: { ...PAYEE_REF, other: PAYEE_RECORDS.name },
     creates: null,
@@ -97,6 +98,13 @@ function payeeOf(book: SpendingBook, key: string): Payee {
   const named = payeeNamed(book, key)
   if (named === null) throw new StepRefused('That payee is no longer in the file.')
   return newPayee(named.name)
+}
+
+/** The payee the key names as a merge takes them, with the IBANs their entries carry, as Payees merges them. */
+function mergedOf(book: SpendingBook, key: string): Payee {
+  const payee = payeeToMerge(book, key)
+  if (payee === null) throw new StepRefused('That payee is no longer in the file.')
+  return payee
 }
 
 function editOf(payee: Payee): PayeeEdit {
@@ -158,10 +166,11 @@ export function writePayeeStep(
     return
   }
   if (operation === 'merge-payees') {
-    const other = payeeOf(book, idOf(field['other']))
-    if (other.id === payee.id || keyOfPayee(other) === keyOfPayee(payee)) throw new StepRefused('A payee cannot be joined into themselves.')
-    refuseProblem(book, mergedPayees(payee, other), payee.names[0] ?? '', other, wasPerson || other.party === 'person')
-    mergePayees(unit, records, payee, other)
+    const kept = mergedOf(book, keyOfPayee(payee))
+    const other = mergedOf(book, idOf(field['other']))
+    if (other.id === kept.id || keyOfPayee(other) === keyOfPayee(kept)) throw new StepRefused('A payee cannot be joined into themselves.')
+    refuseProblem(book, mergedPayees(kept, [other]), kept.names[0] ?? '', other, wasPerson || other.party === 'person')
+    mergePayees(unit, records, kept, [other])
     return
   }
   if (operation === 'take-spelling-off-payee' || operation === 'take-iban-off-payee') {

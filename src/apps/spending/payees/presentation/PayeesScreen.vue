@@ -1,14 +1,18 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import AllPayeesCard from './AllPayeesCard.vue'
+import LookalikePayeesCard from './LookalikePayeesCard.vue'
+import MergePayeesDialog from './MergePayeesDialog.vue'
 import RankedPayeesCard from './RankedPayeesCard.vue'
 import { words } from './words'
 import { PAYEE_PERIODS, inPeriod, periodNamed } from '../domain/payeePeriod'
 import type { PayeePeriod } from '../domain/payeePeriod'
 import { isPerson, payeeDirectory } from '../domain/payeeDirectory'
+import { lookalikePayees } from '../domain/payeeLookalikes'
 import { payeeTotals } from '../domain/payeeTotals'
+import type { PayeeTotals } from '../domain/payeeTotals'
 import { payeesLink } from '../../overview/presentation/spendingLinks'
 import { countedRows } from '../../analytics/domain/countedRow'
 import { unratedNote } from '../../rates/presentation/unratedNote'
@@ -58,6 +62,25 @@ const subtitle = computed(() => {
   return unratedNote(totals.value.reduce((sum, payee) => sum + payee.unrated, 0))
 })
 const people = computed(() => new Set(totals.value.filter((payee) => isPerson(directory.value, payee.name)).map((payee) => payee.key)))
+
+/** The payees over all time that look like one firm, as groups. */
+const lookalikes = computed(() => {
+  const book = state.workbook
+  if (book === null) return []
+  const byKey = new Map(everyPayee.value.map((payee) => [payee.key, payee]))
+  const everyPerson = new Set(everyPayee.value.filter((payee) => isPerson(directory.value, payee.name)).map((payee) => payee.key))
+  return lookalikePayees(everyPayee.value, book.payees, everyPerson, book.settings.payeesNotSame).map((keys) => keys.flatMap((key) => byKey.get(key) ?? []))
+})
+
+/** The keys of the payees picked on All payees to merge, or null while a tap opens a payee. */
+const picked = ref<ReadonlySet<string> | null>(null)
+const merging = ref<readonly PayeeTotals[]>([])
+const mergeOpen = ref(false)
+
+function merge(payees: readonly PayeeTotals[]): void {
+  merging.value = payees
+  mergeOpen.value = true
+}
 </script>
 
 <template>
@@ -68,13 +91,15 @@ const people = computed(() => new Set(totals.value.filter((payee) => isPerson(di
     <template v-else-if="state.workbook !== null">
       <EmptyState v-if="everyPayee.length === 0" icon="i-lucide-users-round" :title="words.empty.title" :description="words.empty.description" data-testid="spending-payees-empty" />
       <template v-else>
+        <LookalikePayeesCard v-if="lookalikes.length > 0 && picked === null" :groups="lookalikes" @merge="merge" />
         <ChoiceButtons v-model="period" :options="periodOptions" :label="words.period.label" data-testid="spending-payees-period" />
         <DashboardGrid>
           <RankedPayeesCard :totals="totals" side="paid" :period="period" :subtitle="subtitle" />
           <RankedPayeesCard :totals="totals" side="received" :period="period" :subtitle="subtitle" />
         </DashboardGrid>
-        <AllPayeesCard :totals="totals" :period="period" :people="people" :payees="directory.payees" />
+        <AllPayeesCard v-model:picked="picked" :totals="totals" :period="period" :people="people" :payees="directory.payees" @merge="merge" />
       </template>
+      <MergePayeesDialog v-model:open="mergeOpen" :payees="merging" @merged="picked = null" />
     </template>
   </section>
 </template>

@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { clearPayee, mergePayees, savePayee, setPayeeParty } from '../src/apps/spending/payees/application/payeeWrites'
+import { clearPayee, markPayeesNotSame, mergePayees, savePayee, setPayeeParty } from '../src/apps/spending/payees/application/payeeWrites'
 import { newPayee, renamedPayee } from '../src/apps/spending/payees/domain/payeeDetails'
 import { codecOfSpendingKind } from '../src/apps/spending/workbook/application/spendingCodecs'
 import type { Payee } from '../src/apps/spending/workbook/domain/payee'
@@ -71,9 +71,37 @@ describe('payee writes', () => {
     const short = payee('short', ['CORNER MKT'], { ibans: [MARKET_IBAN], note: 'Cash only' })
     const store = await spendingStore([market, short])
 
-    await store.write('Merged', (unit) => mergePayees(unit, store.state.records!, market, short))
+    await store.write('Merged', (unit) => mergePayees(unit, store.state.records!, market, [short]))
 
     expect(store.state.workbook!.payees).toEqual([{ ...market, names: ['Corner market', 'CORNER MKT'], ibans: [MARKET_IBAN], note: 'Cash only' }])
+  })
+
+  it('merge several payees, records and names alike, into one under the kept name, and take the merge back with one Undo', async () => {
+    const station = payee('station', ['FUEL STATION 12 SPLIT'], { ibans: [MARKET_IBAN] })
+    const card = payee('card', ['FUEL CO D.D.'], { note: 'Card payments' })
+    const store = await spendingStore([station, card])
+    const kept = newPayee('Fuel Co')
+
+    await store.write('Merged', (unit) => mergePayees(unit, store.state.records!, kept, [station, card, newPayee('FUEL STATION 7 ZADAR')]))
+
+    expect(store.state.workbook!.payees).toEqual([{ ...kept, names: ['Fuel Co', 'FUEL STATION 12 SPLIT', 'FUEL CO D.D.', 'FUEL STATION 7 ZADAR'], ibans: [MARKET_IBAN], note: 'Card payments' }])
+
+    await store.undo(store.state.writes[0]!)
+    expect(store.state.workbook!.payees).toEqual([station, card])
+  })
+
+  it('keep the groups of payees said not to be the same, one write each', async () => {
+    const store = await spendingStore([])
+
+    await store.write('Not same', (unit) => markPayeesNotSame(unit, store.state.workbook!, ['FUEL CO', 'FUEL STATION']))
+    await store.write('Not same', (unit) => markPayeesNotSame(unit, store.state.workbook!, ['BAKERY', 'BAKERY 2', 'BAKER STREET']))
+
+    expect(store.state.workbook!.settings.payeesNotSame).toEqual([
+      ['FUEL CO', 'FUEL STATION'],
+      ['BAKERY', 'BAKERY 2', 'BAKER STREET'],
+    ])
+    await store.undo(store.state.writes[0]!)
+    expect(store.state.workbook!.settings.payeesNotSame).toEqual([['FUEL CO', 'FUEL STATION']])
   })
 
   it('clear the details, and remove a payee left with one name and nothing else', async () => {

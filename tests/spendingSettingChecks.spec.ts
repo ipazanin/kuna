@@ -90,6 +90,7 @@ describe("Spending's setting checks", () => {
         'company_payments_not_now',
         'company_roles_not_now',
         'loan_instalments_not_now',
+        'payees_not_same',
       ].sort(),
     )
   })

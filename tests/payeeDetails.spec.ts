@@ -78,7 +78,7 @@ describe("a payee's details", () => {
   it('merge the other payee into the kept one: every name and IBAN, the kept filled fields, and both notes', () => {
     const kept = payee('kept', ['Corner market'], { party: 'business', note: 'Open on Sundays', taxId: '' })
     const other = payee('other', ['CORNER MKT', 'corner market'], { ibans: [SECOND_IBAN], party: 'person', taxId: '12345678903', website: 'example.com', note: 'Cash only' })
-    expect(mergedPayees(kept, other)).toEqual({
+    expect(mergedPayees(kept, [other])).toEqual({
       ...kept,
       names: ['Corner market', 'CORNER MKT'],
       ibans: [SECOND_IBAN],

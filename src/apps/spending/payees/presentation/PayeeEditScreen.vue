@@ -11,6 +11,7 @@ import { clearPayee, mergePayees, savePayee } from '../application/payeeWrites'
 import { editedPayee, keyOfPayee, mergedPayees, newPayee, payeeEditProblem, saysOnlyItsName, tidiedPayee } from '../domain/payeeDetails'
 import type { PayeeProblem } from '../domain/payeeDetails'
 import { payeeNamed } from '../domain/payeeDirectory'
+import { payeeToMerge } from '../domain/payeeMerge'
 import { periodNamed } from '../domain/payeePeriod'
 import { knownPayees } from '../domain/knownPayees'
 import { payeeKey } from '../domain/payeeKey'
@@ -142,12 +143,7 @@ const others = computed(() => {
     .map((shown) => ({ label: shown, value: payeeKey(shown) }))
     .filter((choice, place, all) => choice.value !== payee.value?.key && all.findIndex((other) => other.value === choice.value) === place)
 })
-const joined = computed((): Payee | null => {
-  const key = sameAs.value
-  if (key === '') return null
-  const held = state.workbook?.payees.find((other) => keyOfPayee(other) === key)
-  return held ?? newPayee(others.value.find((choice) => choice.value === key)?.label ?? key)
-})
+const joined = computed((): Payee | null => (sameAs.value === '' || state.workbook === null ? null : payeeToMerge(state.workbook, sameAs.value)))
 
 const edited = computed(() =>
   editedPayee(base.value, {
@@ -160,7 +156,7 @@ const edited = computed(() =>
     note: note.value,
   }),
 )
-const kept = computed(() => (joined.value === null ? edited.value : mergedPayees(edited.value, joined.value)))
+const kept = computed(() => (joined.value === null ? edited.value : mergedPayees(edited.value, [joined.value])))
 const problem = computed(() => {
   const leaving = joined.value?.id
   return payeeEditProblem(kept.value, name.value, state.workbook?.payees.filter((held) => held.id !== leaving) ?? [])
@@ -216,7 +212,7 @@ async function save(): Promise<void> {
   await writeAndLeave(() =>
     other === null
       ? writes.write(words.dialog.saved, (unit) => savePayee(unit, records, edits), { description: edits.names[0] ?? '', failedTitle: spendingWords.form.notSaved })
-      : writes.write(words.dialog.joined, (unit) => mergePayees(unit, records, edits, other), { description: kept.value.names.join(', '), failedTitle: spendingWords.form.notSaved }),
+      : writes.write(words.dialog.joined, (unit) => mergePayees(unit, records, edits, [other]), { description: kept.value.names.join(', '), failedTitle: spendingWords.form.notSaved }),
   )
 }
 

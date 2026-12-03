@@ -17,6 +17,7 @@ import {
   INSTALMENTS_PUT_OFF_KEY,
   COMPANY_ROLES_PUT_OFF_KEY,
   COMPANY_PAYMENTS_PUT_OFF_KEY,
+  PAYEES_NOT_SAME_KEY,
   PERSON_PAYEES_KEY,
 } from '../domain/spendingSettings'
 import { words } from '../domain/words'
@@ -39,6 +40,7 @@ function settingLabel(key: string): string {
     [INSTALMENTS_PUT_OFF_KEY]: labels.instalmentsPutOff,
     [COMPANY_ROLES_PUT_OFF_KEY]: labels.companyRolesPutOff,
     [COMPANY_PAYMENTS_PUT_OFF_KEY]: labels.companyPaymentsPutOff,
+    [PAYEES_NOT_SAME_KEY]: labels.payeesNotSame,
     ...Object.fromEntries(
       Object.entries(OLD_BANK_KEYS).flatMap(([bank, oldKey]) => [
         [oldLinkEndKey(oldKey), labels.bankLink(bank)],
