@@ -233,7 +233,7 @@ async function remove(): Promise<void> {
     :missing="missing"
     form-id="split-row"
     :changed="changed"
-    :save-label="split === null ? words.splitPage.split : words.splitPage.save"
+    :adding="split === null"
     :loading="writes.saving('save')"
     :disabled="writes.busy.value || keptWhole !== null || unreadable || writes.refused.value"
     test-id="split"
@@ -302,7 +302,7 @@ async function remove(): Promise<void> {
           </UFormField>
         </template>
       </SplitEditor>
-      <p v-if="!unreadable" class="max-w-prose type-caption">{{ words.splitPage.sign }}</p>
+      <p v-if="!unreadable" class="max-w-prose type-aside">{{ words.splitPage.sign }}</p>
     </div>
     <template #start>
       <UButton

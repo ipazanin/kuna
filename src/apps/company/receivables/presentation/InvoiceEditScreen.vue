@@ -269,8 +269,7 @@ async function remove(): Promise<void> {
     :missing="missing"
     form-id="invoice-form"
     :changed="changed"
-    :save-label="adding ? words.form.add : words.form.save"
-    :save-icon="adding ? 'i-lucide-plus' : 'i-lucide-save'"
+    :adding="adding"
     :loading="writes.saving('save')"
     :disabled="writes.busy.value || writes.refused.value"
     test-id="invoice"
@@ -298,7 +297,7 @@ async function remove(): Promise<void> {
       <UFormField :label="words.form.workTo">
         <DayField v-model="form.fields.period_to" class="w-full" />
       </UFormField>
-      <p class="-mt-2 max-w-prose type-caption">{{ words.form.periodHelp }}</p>
+      <p class="-mt-2 max-w-prose type-aside">{{ words.form.periodHelp }}</p>
       <UFormField
         v-if="paymentItems.length > 0"
         :label="words.form.paidBy"

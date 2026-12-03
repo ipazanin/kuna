@@ -171,8 +171,7 @@ async function remove(): Promise<void> {
     :missing="missing"
     form-id="bank-loan"
     :changed="changed && !deleting"
-    :save-label="adding ? loanWords.loanDialog.add : loanWords.loanDialog.save"
-    :save-icon="adding ? 'i-lucide-plus' : 'i-lucide-save'"
+    :adding="adding"
     :loading="writes.saving('save')"
     :disabled="writes.busy.value || writes.refused.value"
     test-id="bank-loan"
@@ -182,7 +181,7 @@ async function remove(): Promise<void> {
     @save="save"
   >
     <FormGrid data-testid="bank-loan-form">
-      <p v-if="!adding" class="type-caption sm:col-span-2">{{ loanWords.loanDialog.changeDescription }}</p>
+      <p v-if="!adding" class="type-aside sm:col-span-2">{{ loanWords.loanDialog.changeDescription }}</p>
       <UFormField :label="loanWords.loanDialog.name" :error="(tried && errors.name) || false">
         <UInput v-model="name" :placeholder="loanWords.loanDialog.namePlaceholder" class="w-full" data-testid="bank-loan-name" />
       </UFormField>

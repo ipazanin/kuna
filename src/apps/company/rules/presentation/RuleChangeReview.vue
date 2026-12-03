@@ -106,7 +106,7 @@ function shown(changes: readonly VerdictChange<Transaction>[]): readonly Verdict
         <h3 class="type-card-title">{{ list.title }}</h3>
         <span class="figure type-aside">{{ list.changes.length }}</span>
       </header>
-      <p class="-mt-1 type-caption">{{ list.help }}</p>
+      <p class="-mt-1 type-aside">{{ list.help }}</p>
       <ul v-if="list.changes.length" class="overflow-hidden rounded-control border border-default">
         <li v-for="change in shown(list.changes)" :key="change.transaction.id" class="backtest-row">
           <span class="flex min-w-0 items-baseline justify-between gap-3 type-row-title">

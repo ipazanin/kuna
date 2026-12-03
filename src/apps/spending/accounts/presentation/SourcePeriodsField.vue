@@ -45,7 +45,7 @@ function remove(place: number): void {
         :data-testid="place === 0 ? 'spending-account-rows-from' : 'spending-account-source'"
         @update:model-value="changed(place, { source: $event })"
       />
-      <p v-if="place === 0 && periods.length > 1" class="type-caption">{{ words.rowsFromChoice.fromStart }}</p>
+      <p v-if="place === 0 && periods.length > 1" class="type-aside">{{ words.rowsFromChoice.fromStart }}</p>
       <p v-if="place === 0 && errors[0]" class="type-caption text-error">{{ errors[0] }}</p>
       <UFormField v-if="place > 0" :id="periodFieldId(place)" :label="words.rowsFromChoice.from" :error="errors[place] ?? false">
         <div class="flex items-center gap-2">

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
@@ -29,10 +29,10 @@ const props = withDefaults(
     formId: string
     /** Whether a field holds a change not saved yet. */
     changed: boolean
-    saveLabel: string
-    saveIcon?: string
-    /** Error for a save that deletes something, such as rows before a later start day. */
-    saveColor?: 'primary' | 'error'
+    /** Whether the page adds a new record, which makes Save read Add. */
+    adding: boolean
+    /** A save that writes something other than adding or changing the record, such as deleting rows before a later start day, in error colour. */
+    otherSave?: { readonly label: string; readonly icon: string; readonly color: 'primary' | 'error' } | null
     /** The save's write is running. */
     loading?: boolean
     /** The books take no write now, such as while another write runs. */
@@ -42,7 +42,13 @@ const props = withDefaults(
     /** The id of the field a Change about it on the record's page opens at, focused in the middle of the page once the record shows. Otherwise the page opens at the top. */
     focus?: string | undefined
   }>(),
-  { description: '', saveIcon: 'i-lucide-save', saveColor: 'primary', loading: false, disabled: false, focus: undefined },
+  { description: '', otherSave: null, loading: false, disabled: false, focus: undefined },
+)
+
+const saveButton = computed(
+  () =>
+    props.otherSave ??
+    (props.adding ? { label: words.editPage.add, icon: 'i-lucide-plus', color: 'primary' as const } : { label: words.editPage.save, icon: 'i-lucide-save', color: 'primary' as const }),
 )
 
 const emit = defineEmits<{ save: [] }>()
@@ -118,7 +124,7 @@ defineExpose({ leave, leaveTo })
         <slot name="start" />
         <div class="ms-auto flex gap-2">
           <UButton :label="words.editPage.cancel" color="neutral" variant="ghost" :data-testid="`${testId}-cancel`" @click="leaveDetailsPage(router, back.to)" />
-          <UButton type="submit" :form="formId" :label="saveLabel" :icon="saveIcon" :color="saveColor" :loading="loading" :disabled="disabled" :data-testid="`${testId}-save`" />
+          <UButton type="submit" :form="formId" :label="saveButton.label" :icon="saveButton.icon" :color="saveButton.color" :loading="loading" :disabled="disabled" :data-testid="`${testId}-save`" />
         </div>
       </div>
     </AppCard>

@@ -109,8 +109,7 @@ async function remove(): Promise<void> {
     :missing="missing"
     form-id="spending-event"
     :changed="changed && !deleting"
-    :save-label="adding ? words.dialog.add : words.dialog.save"
-    :save-icon="adding ? 'i-lucide-plus' : 'i-lucide-save'"
+    :adding="adding"
     :loading="writes.saving('save')"
     :disabled="writes.busy.value || writes.refused.value"
     test-id="spending-event"
@@ -128,7 +127,7 @@ async function remove(): Promise<void> {
       <UFormField :label="words.dialog.to" :error="(tried && errors.to) || false">
         <DayField v-model="to" v-bind="from === '' ? {} : { min: from }" class="w-full" data-testid="spending-event-to" />
       </UFormField>
-      <p class="type-caption sm:col-span-2">
+      <p class="type-aside sm:col-span-2">
         {{ !adding && putIn > 0 ? words.dialog.deleteHelp(plural(words.dialog.parts(putIn), putIn)) : words.dialog.help }}
       </p>
     </FormGrid>

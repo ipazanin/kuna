@@ -181,7 +181,7 @@ const kindKeys = useRowKeys(() => draft.value.kinds)
     <section class="flex flex-col gap-3" data-testid="recipe-kinds">
       <div>
         <h3 class="type-card-title">{{ words.kinds }}</h3>
-        <p class="type-caption">{{ words.kindsHelp }}</p>
+        <p class="type-aside">{{ words.kindsHelp }}</p>
       </div>
       <fieldset v-for="(held, at) in draft.kinds" :key="kindKeys[at]" class="flex flex-col gap-2 border-t border-default pt-3" data-testid="recipe-kind">
         <legend class="sr-only">{{ words.kindAt(at + 1) }}</legend>

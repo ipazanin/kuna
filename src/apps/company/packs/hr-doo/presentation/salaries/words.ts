@@ -219,8 +219,6 @@ export const en = {
   employeeForm: {
     addTitle: 'Add an employee',
     editTitle: 'Edit an employee',
-    add: 'Add',
-    save: 'Save',
     delete: 'Delete',
     added: 'Employee added',
     saved: 'Employee saved',
@@ -460,8 +458,6 @@ export const hr: Translation<typeof en> = {
   employeeForm: {
     addTitle: 'Dodaj zaposlenika',
     editTitle: 'Uredi zaposlenika',
-    add: 'Dodaj',
-    save: 'Spremi',
     delete: 'Obriši',
     added: 'Zaposlenik je dodan',
     saved: 'Zaposlenik je spremljen',

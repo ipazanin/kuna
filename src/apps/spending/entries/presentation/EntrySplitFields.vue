@@ -52,7 +52,7 @@ const labelsOf = (part: SplitField<RecordId>) => props.kit.partLabels.value[part
 
 <template>
   <div class="flex flex-col gap-4 sm:col-span-2" data-testid="spending-entry-split-parts">
-    <p class="type-caption">{{ whole === null ? words.split.helpByParts : words.split.help }}</p>
+    <p class="type-aside">{{ whole === null ? words.split.helpByParts : words.split.help }}</p>
     <SplitEditor
       v-model="parts"
       :whole-label="whole === null ? words.split.wholeOfParts : words.split.whole"
@@ -116,6 +116,6 @@ const labelsOf = (part: SplitField<RecordId>) => props.kit.partLabels.value[part
         />
       </template>
     </SplitEditor>
-    <p class="type-caption">{{ words.split.sign }}</p>
+    <p class="type-aside">{{ words.split.sign }}</p>
   </div>
 </template>

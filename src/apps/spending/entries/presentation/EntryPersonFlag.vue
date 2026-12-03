@@ -50,6 +50,6 @@ async function treatPayee(): Promise<void> {
       data-testid="spending-entry-treat-payee"
       @click="treatPayee"
     />
-    <p class="type-caption">{{ words.dialog.asPersonHelp }}</p>
+    <p class="type-aside">{{ words.dialog.asPersonHelp }}</p>
   </div>
 </template>

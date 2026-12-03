@@ -213,7 +213,7 @@ async function end(): Promise<void> {
     :missing="missing"
     form-id="spending-limit"
     :changed="changed"
-    :save-label="words.dialog.save"
+    :adding="!editing"
     :loading="writes.saving('save')"
     :disabled="writes.busy.value || writes.refused.value"
     test-id="spending-limit"

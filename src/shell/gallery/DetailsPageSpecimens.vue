@@ -73,7 +73,7 @@ const name = ref('Corner market')
       :missing="missing"
       form-id="gallery-edit-page"
       :changed="name !== 'Corner market'"
-      save-label="Save"
+      :adding="false"
       test-id="gallery-edit-page"
       class="max-w-measure"
     >

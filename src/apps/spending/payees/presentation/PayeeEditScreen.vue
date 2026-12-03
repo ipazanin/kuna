@@ -234,7 +234,7 @@ async function clear(): Promise<void> {
     :missing="missing"
     form-id="spending-payee"
     :changed="changed && !writing"
-    :save-label="words.dialog.save"
+    :adding="false"
     :loading="writes.saving('save')"
     :disabled="writes.busy.value || writes.refused.value"
     test-id="spending-payee"

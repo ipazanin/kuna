@@ -67,7 +67,7 @@ function refile(line: RecordId, filing: LineFiling | undefined): void {
 
 <template>
   <div class="flex flex-col items-start gap-2 sm:col-span-2" data-testid="spending-entry-lines">
-    <p class="type-caption">{{ note }}</p>
+    <p class="type-aside">{{ note }}</p>
     <RowLines :lines="lines" :categories="filingCategories" :currency="currency" :homes="homes" class="w-full">
       <template v-if="parts.editable.value" #amount="{ line, title }">
         <PartAmountField :parts="parts" :line="line" :title="title" :tried="tried" />

@@ -185,8 +185,7 @@ const bucketBySlug = computed(() => new Map((state.workbook?.categories ?? []).m
     :missing="missing"
     form-id="company-rule-form"
     :changed="changed && !holding"
-    :save-label="adding ? words.editor.add : words.editor.save"
-    :save-icon="adding ? 'i-lucide-plus' : 'i-lucide-save'"
+    :adding="adding"
     :loading="writes.saving('save')"
     :disabled="!canSave || writes.busy.value || writes.refused.value"
     test-id="company-rule-form"
@@ -218,7 +217,7 @@ const bucketBySlug = computed(() => new Map((state.workbook?.categories ?? []).m
       <section class="flex flex-col gap-3 border-t border-default pt-5">
         <header>
           <h2 class="type-card-title">{{ words.editor.backtest }}</h2>
-          <p class="mt-0.5 type-caption">{{ words.editor.backtestHelp }}</p>
+          <p class="mt-0.5 type-aside">{{ words.editor.backtestHelp }}</p>
         </header>
         <RuleChangeReview v-if="preview" v-model:accepted="accepted" :preview="preview" :labels="labelChoices ?? []" />
         <UAlert v-if="waiting.length" icon="i-lucide-inbox" color="info" variant="subtle" :description="words.editor.filedOnSave" data-testid="rule-files-waiting" />

@@ -55,8 +55,6 @@ export const en = {
     reads: 'How it reads',
     edit: 'Edit',
     delete: 'Delete',
-    add: 'Add recipe',
-    save: 'Save recipe',
   },
 }
 
@@ -109,8 +107,6 @@ export const hr: Translation<typeof en> = {
     reads: 'Kako čita',
     edit: 'Uredi',
     delete: 'Obriši',
-    add: 'Dodaj recept',
-    save: 'Spremi recept',
   },
 }
 

@@ -171,7 +171,6 @@ export const en = {
     page: {
       allRules: 'All rules',
       edit: 'Edit',
-      add: 'Add',
       delete: 'Delete',
       details: 'Details',
       place: (place: number, count: number) => `Rule ${place} of ${count}, in the order they are tried`,
@@ -219,7 +218,6 @@ export const en = {
         'no-outcome': 'Pick a category or a label',
         'needs-category': 'Cash taken out and a paid loan need a category',
       },
-      save: 'Save',
       saved: 'Rule saved',
       changed: 'Rule changed',
       goesTo: 'Where the money goes',
@@ -433,7 +431,6 @@ export const hr: Translation<typeof en> = {
     page: {
       allRules: 'Sva pravila',
       edit: 'Uredi',
-      add: 'Dodaj',
       delete: 'Obriši',
       details: 'Pojedinosti',
       place: (place, count) => `Pravilo ${place} od ${count}, redom kojim se provjeravaju`,
@@ -482,7 +479,6 @@ export const hr: Translation<typeof en> = {
         'no-outcome': 'Odaberi kategoriju ili oznaku',
         'needs-category': 'Podignuta gotovina i plaćeni kredit traže kategoriju',
       },
-      save: 'Spremi',
       saved: 'Pravilo je spremljeno',
       changed: 'Pravilo je promijenjeno',
       goesTo: 'Kamo ide novac',

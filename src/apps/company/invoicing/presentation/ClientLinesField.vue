@@ -48,7 +48,7 @@ function move(index: number, by: -1 | 1): void {
   <section class="flex min-w-0 flex-col gap-3 sm:col-span-2" :aria-labelledby="titleId" data-testid="client-lines">
     <div class="flex flex-col gap-1">
       <h3 :id="titleId" class="type-card-title">{{ words.clientLines.title }}</h3>
-      <p class="type-caption max-w-prose">{{ words.clientLines.intro }}</p>
+      <p class="type-aside max-w-prose">{{ words.clientLines.intro }}</p>
     </div>
     <p v-if="lines.length === 0" class="type-aside">{{ words.clientLines.planNote }}</p>
     <ol v-else class="flex flex-col divide-y divide-default border-y border-default">

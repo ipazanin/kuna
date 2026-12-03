@@ -283,7 +283,7 @@ async function removeLink(link: RowLink): Promise<void> {
           @click="emit('add', { app: 'company', costCategories })"
         />
       </div>
-      <p v-if="linkNote !== ''" class="type-caption" data-testid="spending-entry-link-note">{{ linkNote }}</p>
+      <p v-if="linkNote !== ''" class="type-aside" data-testid="spending-entry-link-note">{{ linkNote }}</p>
     </div>
   </UFormField>
 </template>

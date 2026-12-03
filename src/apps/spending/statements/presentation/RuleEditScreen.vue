@@ -280,8 +280,7 @@ function removeCondition(place: number): void {
     :missing="missing"
     form-id="spending-rule-form"
     :changed="changed && !deleting"
-    :save-label="adding ? words.rules.page.add : words.rules.dialog.save"
-    :save-icon="adding ? 'i-lucide-plus' : 'i-lucide-save'"
+    :adding="adding"
     :loading="writes.saving('save')"
     :disabled="writes.busy.value || writes.refused.value"
     test-id="spending-rule-form"
@@ -292,7 +291,7 @@ function removeCondition(place: number): void {
     <div class="flex flex-col gap-6" data-testid="spending-rule-form">
       <section class="flex flex-col gap-2" aria-labelledby="spending-rule-form-conditions">
         <h2 id="spending-rule-form-conditions" class="type-card-title">{{ words.rules.dialog.conditions }}</h2>
-        <p class="type-caption">{{ words.rules.dialog.description }}</p>
+        <p class="type-aside">{{ words.rules.dialog.description }}</p>
         <ol class="flex flex-col gap-3">
           <RuleConditionField
             v-for="(field, place) in conditions"

@@ -68,8 +68,6 @@ export const en = {
     filedOnSave: 'Saving files them, and Undo takes them back with the rule.',
     delete: 'Delete',
     deleteRule: 'Delete rule',
-    save: 'Save rule',
-    add: 'Add rule',
     filedBy: (count: number, id: string): EnglishForms => ({ one: `Filed ${count} row by ${id}`, other: `Filed ${count} rows by ${id}` }),
     notSaved: 'Not saved',
     notDeleted: 'Not deleted',
@@ -241,8 +239,6 @@ export const hr: Translation<typeof en> = {
     filedOnSave: 'Spremanje ih razvrstava, a Poništi ih vraća zajedno s pravilom.',
     delete: 'Obriši',
     deleteRule: 'Obriši pravilo',
-    save: 'Spremi pravilo',
-    add: 'Dodaj pravilo',
     filedBy: (count, id) => ({
       one: `Pravilo „${id}” razvrstalo je ${count} stavku`,
       few: `Pravilo „${id}” razvrstalo je ${count} stavke`,

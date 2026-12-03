@@ -414,8 +414,8 @@ watch(
     :missing="{ title: screenWords.entry, line: words.page.missing, description: words.page.missingHelp, icon: 'i-lucide-search-x' }"
     form-id="spending-entry"
     :changed="changed && !writing"
-    :save-label="addingInAppWords?.save ?? (adding ? words.dialog.add : words.dialog.save)"
-    :save-icon="addingInApp !== null ? 'i-lucide-link' : adding ? 'i-lucide-plus' : 'i-lucide-save'"
+    :adding="adding"
+    :other-save="addingInAppWords === null ? null : { label: addingInAppWords.save, icon: 'i-lucide-link', color: 'primary' }"
     :loading="addingInApp !== null ? addingInAppSaving : writes.saving('save')"
     :disabled="addingInApp !== null ? addingInAppSaving || writes.refused.value : writes.busy.value || writes.refused.value"
     :test-id="addingInApp === null ? 'spending-entry' : `spending-add-to-${addingInApp.app}`"
@@ -439,7 +439,7 @@ watch(
       <UFormField v-if="whole" :label="words.dialog.kind" class="sm:col-span-2">
         <ChoiceButtons v-model="kind" :options="kindOptions" :label="words.dialog.kind" data-testid="spending-entry-kind" />
       </UFormField>
-      <p v-if="sourceNote !== ''" class="type-caption sm:col-span-2" data-testid="spending-entry-source-note">{{ sourceNote }}</p>
+      <p v-if="sourceNote !== ''" class="type-aside sm:col-span-2" data-testid="spending-entry-source-note">{{ sourceNote }}</p>
       <UFormField :label="words.dialog.amountIn(from?.currency ?? '')" :help="partAmounts.editable.value ? words.dialog.partsAddUp : ''" :error="(tried && errors.amount) || false">
         <MoneyInput v-model="amount" :placeholder="spendingWords.form.amountPlaceholder" :disabled="amountChange !== 'whole'" class="w-full" data-testid="spending-entry-amount" />
       </UFormField>

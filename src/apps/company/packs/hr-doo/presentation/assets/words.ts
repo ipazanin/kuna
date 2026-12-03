@@ -191,8 +191,6 @@ export const en = {
   assetForm: {
     addTitle: 'Add an asset',
     editTitle: 'Edit an asset',
-    add: 'Add',
-    save: 'Save',
     delete: 'Delete',
     added: 'Asset added',
     saved: 'Asset saved',
@@ -229,8 +227,6 @@ export const en = {
   grantForm: {
     addTitle: 'Add a grant',
     editTitle: 'Edit a grant',
-    add: 'Add',
-    save: 'Save',
     delete: 'Delete',
     added: 'Grant added',
     saved: 'Grant saved',
@@ -437,8 +433,6 @@ export const hr: Translation<typeof en> = {
   assetForm: {
     addTitle: 'Dodaj sredstvo',
     editTitle: 'Uredi sredstvo',
-    add: 'Dodaj',
-    save: 'Spremi',
     delete: 'Obriši',
     added: 'Sredstvo je dodano',
     saved: 'Sredstvo je spremljeno',
@@ -474,8 +468,6 @@ export const hr: Translation<typeof en> = {
   grantForm: {
     addTitle: 'Dodaj potporu',
     editTitle: 'Uredi potporu',
-    add: 'Dodaj',
-    save: 'Spremi',
     delete: 'Obriši',
     added: 'Potpora je dodana',
     saved: 'Potpora je spremljena',

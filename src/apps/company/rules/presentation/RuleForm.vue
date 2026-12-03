@@ -97,7 +97,7 @@ function presenceOf(value: DraftCondition['value']): string {
 
     <fieldset class="flex flex-col gap-3">
       <legend class="type-card-title">{{ words.form.conditions }}</legend>
-      <p class="-mt-1 type-caption">{{ words.form.conditionsHelp }}</p>
+      <p class="-mt-1 type-aside">{{ words.form.conditionsHelp }}</p>
       <ul v-if="draft.conditions.length" class="flex flex-col gap-2">
         <li v-for="condition in draft.conditions" :key="condition.column" class="condition-row" data-testid="rule-condition">
           <span class="type-body">{{ ruleWords.labels[condition.column] }}</span>

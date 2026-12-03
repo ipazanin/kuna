@@ -244,8 +244,7 @@ async function remove(): Promise<void> {
     :missing="missing"
     form-id="advance-form"
     :changed="changed"
-    :save-label="adding ? words.advanceForm.add : words.advanceForm.save"
-    :save-icon="adding ? 'i-lucide-plus' : 'i-lucide-save'"
+    :adding="adding"
     :loading="writes.saving('save')"
     :disabled="writes.busy.value || writes.refused.value"
     test-id="advance"
@@ -287,7 +286,7 @@ async function remove(): Promise<void> {
       <UFormField v-if="paymentItems.length > 0" :label="words.advanceForm.paidBackBy" :help="words.advanceForm.paidBackHelp" :error="(tried && errors.paidBackBy) || false" class="sm:col-span-2">
         <PaymentsSelect v-model="form.paidBackBy" data-testid="advance-paid-back-by" :payments="paymentItems" :none="words.advanceForm.notPaidBack" :search="words.advanceForm.searchPayments" />
       </UFormField>
-      <p class="type-caption sm:col-span-2">{{ words.advanceForm.splitInstead }}</p>
+      <p class="type-aside sm:col-span-2">{{ words.advanceForm.splitInstead }}</p>
     </FormGrid>
     <template #start>
       <UButton

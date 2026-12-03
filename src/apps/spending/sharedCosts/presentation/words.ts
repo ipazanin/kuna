@@ -45,8 +45,6 @@ export const en = {
     movesFrom: (sharedCost: string) => `Moves here from ${sharedCost}`,
     notRated: 'It counts once the exchange rates reach the day of each of its entries.',
     delete: 'Delete',
-    make: 'Make',
-    save: 'Save',
     made: 'Shared cost made',
     saved: 'Shared cost saved',
     deleted: (count: number): EnglishForms => ({ one: 'Shared cost deleted. Its entry waits on To review', other: `Shared cost deleted. Its ${count} entries wait on To review` }),
@@ -102,8 +100,6 @@ export const hr: Translation<typeof en> = {
     movesFrom: (sharedCost) => `Prelazi ovamo iz: ${sharedCost}`,
     notRated: 'Broji se kad tečajevi stignu do dana svakog njegovog unosa.',
     delete: 'Obriši',
-    make: 'Napravi',
-    save: 'Spremi',
     made: 'Zajednički trošak napravljen',
     saved: 'Zajednički trošak spremljen',
     deleted: (count): CroatianForms => ({

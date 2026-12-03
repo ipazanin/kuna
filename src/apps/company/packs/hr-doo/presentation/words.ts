@@ -363,8 +363,6 @@ export const en = {
     notNeeded: (day: string) => `The cost is paid back in full without the payment of ${day}, so leave that one out`,
     repaidMore: (repaid: string) => `The payments that paid it back add up to ${repaid}, more than this amount`,
     delete: 'Delete advance',
-    save: 'Save advance',
-    add: 'Add advance',
   },
   /** One cost the owner paid privately, on its own page. */
   advancePage: {
@@ -880,8 +878,6 @@ export const hr: Translation<typeof en> = {
     notNeeded: (day) => `Trošak je vraćen u cijelosti i bez isplate od ${day}, pa nju izostavite`,
     repaidMore: (repaid) => `Isplate kojima je vraćen zbrajaju se u ${repaid}, više od ovog iznosa`,
     delete: 'Obriši predujam',
-    save: 'Spremi predujam',
-    add: 'Dodaj predujam',
   },
   advancePage: {
     advance: 'Predujam vlasnika',
