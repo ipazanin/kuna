@@ -64,8 +64,8 @@ export const en = {
   periods: {
     year: (year: number) => String(year),
     onward: (from: string) => `${from} onward`,
-    twoYears: (first: number, second: number) => `${first} and ${second}`,
-    years: (first: number, last: number) => `${first} to ${last}`,
+    twoYears: (firstYear: number, secondYear: number) => `${firstYear} and ${secondYear}`,
+    years: (firstYear: number, lastYear: number) => `${firstYear} to ${lastYear}`,
   },
   articles: {
     ofAmendingAct: (article: string, issues: string) => `Art. ${article} of the amending act in NN ${issues}`,
@@ -162,8 +162,8 @@ export const hr: Translation<typeof en> = {
   periods: {
     year: (year) => `${year}.`,
     onward: (from) => `od ${from}`,
-    twoYears: (first, second) => `${first}. i ${second}.`,
-    years: (first, last) => `${first}. – ${last}.`,
+    twoYears: (firstYear, secondYear) => `${firstYear}. i ${secondYear}.`,
+    years: (firstYear, lastYear) => `${firstYear}. – ${lastYear}.`,
   },
   articles: {
     ofAmendingAct: (article, issues) => `čl. ${article} zakona o izmjenama u NN ${issues}`,

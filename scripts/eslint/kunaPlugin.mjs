@@ -583,9 +583,6 @@ const SPAN_DASH = new Set(['–', ' – '])
 const FROM_TO = /^ (?:to|do) $/
 const spanMessage = 'Two dates joined by a dash name the year twice. Word a run of months with monthRangeLabel and a run of days with dayRangeLabel or dayRunInText.'
 const isDateLabel = (node) => node.type === 'CallExpression' && node.callee.type === 'Identifier' && DATE_LABELS.has(node.callee.name)
-// A words builder names the ends of a span first and last as often as from and to.
-const isWordedDate = (node) => node.type === 'Identifier' && (DATE_PARAMETER.test(node.name) || /^(?:first|last)$/.test(node.name))
-
 const fromToMessage = 'A "from X to Y" span of two dates names a shared year twice. Word it with daySpanInText, or monthSpanInText for months.'
 const isNamedDate = (node) => node.type === 'Identifier' && DATE_PARAMETER.test(node.name)
 
@@ -601,7 +598,7 @@ const dateSpans = {
         node.quasis.slice(1, -1).forEach((quasi, index) => {
           const [before, after] = [node.expressions[index], node.expressions[index + 1]]
           if (!SPAN_DASH.has(quasi.value.cooked) || before === undefined || after === undefined) return
-          if ((isDateLabel(before) && isDateLabel(after)) || (isWordedDate(before) && isWordedDate(after))) context.report({ node: quasi, message: spanMessage })
+          if ((isDateLabel(before) && isDateLabel(after)) || (isNamedDate(before) && isNamedDate(after))) context.report({ node: quasi, message: spanMessage })
         })
         node.quasis.slice(1, -1).forEach((quasi, index) => {
           const [before, after] = [node.expressions[index], node.expressions[index + 1]]

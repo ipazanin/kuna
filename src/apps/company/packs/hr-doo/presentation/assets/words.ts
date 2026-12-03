@@ -34,7 +34,7 @@ export const en = {
   claimedBy: (assets: string, cost: string) => `${assets}, ${cost} without VAT`,
   bookValueSummary: (assets: string, bookValue: string) => `${assets}, ${bookValue} today`,
   noDepreciation: 'No asset is depreciated',
-  yearsSummary: (count: number, first: number, last: number): EnglishForms => ({ one: `${count} year, ${first} to ${last}`, other: `${count} years, ${first} to ${last}` }),
+  yearsSummary: (count: number, firstYear: number, lastYear: number): EnglishForms => ({ one: `${count} year, ${firstYear} to ${lastYear}`, other: `${count} years, ${firstYear} to ${lastYear}` }),
   chargeBasis: (months: number, rate: string, doubled: boolean): EnglishForms => ({
     one: `${months} month at ${rate}${doubled ? ', doubled' : ''}`,
     other: `${months} months at ${rate}${doubled ? ', doubled' : ''}`,
@@ -270,10 +270,10 @@ export const hr: Translation<typeof en> = {
   claimedBy: (assets, cost) => `${assets}, ${cost} bez PDV-a`,
   bookValueSummary: (assets, bookValue) => `${assets}, danas ${bookValue}`,
   noDepreciation: 'Nijedno sredstvo se ne amortizira',
-  yearsSummary: (count, first, last) => ({
-    one: `${count} godina, ${first}. – ${last}.`,
-    few: `${count} godine, ${first}. – ${last}.`,
-    other: `${count} godina, ${first}. – ${last}.`,
+  yearsSummary: (count, firstYear, lastYear) => ({
+    one: `${count} godina, ${firstYear}. – ${lastYear}.`,
+    few: `${count} godine, ${firstYear}. – ${lastYear}.`,
+    other: `${count} godina, ${firstYear}. – ${lastYear}.`,
   }),
   chargeBasis: (months, rate, doubled) => ({
     one: `${months} mjesec po stopi ${rate}${doubled ? ', udvostručeno' : ''}`,

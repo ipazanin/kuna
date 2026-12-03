@@ -45,7 +45,8 @@ export const en = {
       bankInstalment: 'Instalment the bank printed',
     },
     interim: (amount: string, day: string) => `${amount} on ${day}`,
-    subsidy: (monthly: string, first: number, last: number, payer: string) => `${monthly} a month, instalments ${first} to ${last}${payer === '' ? '' : `, ${payer}`}`,
+    subsidy: (monthly: string, firstInstalment: number, lastInstalment: number, payer: string) =>
+      `${monthly} a month, instalments ${firstInstalment} to ${lastInstalment}${payer === '' ? '' : `, ${payer}`}`,
     expected: (monthly: string, dayNumber: number, from: string) => `${monthly} a month on day ${dayNumber}, from ${from}`,
     offer: (lender: string, principal: string, span: string, payout: string) => `${lender === '' ? '' : `${lender}, `}${principal} over ${span}, paid out ${payout}`,
     costs: (upfront: string, monthly: string, yearly: string) => `${upfront} up front, ${monthly} a month, ${yearly} a year`,
@@ -139,7 +140,7 @@ export const hr: Translation<typeof en> = {
       bankInstalment: 'Rata koju je banka navela',
     },
     interim: (amount, day) => `${amount} na dan ${day}`,
-    subsidy: (monthly, first, last, payer) => `${monthly} mjesečno, rate od ${first} do ${last}${payer === '' ? '' : `, ${payer}`}`,
+    subsidy: (monthly, firstInstalment, lastInstalment, payer) => `${monthly} mjesečno, rate od ${firstInstalment} do ${lastInstalment}${payer === '' ? '' : `, ${payer}`}`,
     expected: (monthly, dayNumber, from) => `${monthly} mjesečno, ${dayNumber}. u mjesecu, od ${from}`,
     offer: (lender, principal, span, payout) => `${lender === '' ? '' : `${lender}, `}${principal} na ${span}, isplata ${payout}`,
     costs: (upfront, monthly, yearly) => `${upfront} unaprijed, ${monthly} mjesečno, ${yearly} godišnje`,
