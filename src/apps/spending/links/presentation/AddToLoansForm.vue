@@ -6,10 +6,11 @@ import USelect from '@nuxt/ui/components/Select.vue'
 import { useToast } from '@nuxt/ui/composables/useToast'
 
 import { addAndLink } from '../application/linkWithRecord'
+import type { LinkStep } from '../application/linkWithRecord'
 import { addLoansMovement } from '../application/loanTargets'
 import type { ShownTarget } from '../application/linkTargets'
 import { movementKindsFor } from '../domain/linkTarget'
-import type { InformalLoanTarget, MovementKind } from '../domain/linkTarget'
+import type { InformalLoanTarget, LinkTarget, MovementKind } from '../domain/linkTarget'
 import { toastAddedAndLinked } from './addedAndLinkedToasts'
 import { words } from './words'
 import { useSpendingBooks } from '../../workbook/application/spendingStore'
@@ -30,16 +31,19 @@ import { language } from '../../../../shared/text/language'
 import { useTried } from '../../../../shared/ui/useTried'
 
 /**
- * Adds a movement to an informal loan in Loans from a saved entry and links the entry to it, with one Undo for both. The entry's
+ * Adds a movement to an informal loan in Loans from an entry and links the entry to it, with one Undo for both. The entry's
  * edit page holds the fields in its own form and calls `save`, and `saving` is true while either write runs.
  */
 const props = defineProps<{
+  /** The entry as the file holds it, or as typed while it is added. */
   entry: Transaction
   /** True when the entry has parts, which the link replaces with one under Loan principal. */
   split: boolean
   currency: CurrencyCode
   loans: readonly (ShownTarget & InformalLoanTarget)[]
   categories: readonly Category[]
+  /** How the entry is linked to the movement, in the write Undo takes back with it. A new entry is added with its link there. Left out, `linkEntry`. */
+  link?: LinkStep<LinkTarget> | undefined
 }>()
 
 const emit = defineEmits<{ linked: [] }>()
@@ -94,7 +98,7 @@ async function save(): Promise<void> {
     const place = { currency: props.currency, categories: props.categories, language, notes: words.notes }
     const titles = { added: words.add.inLoans, linked: words.linked }
     const movement = { day: on, kind: kind.value, amount: euros, note: note.value.trim() }
-    const result = await addAndLink(store, props.entry, () => addLoansMovement(picked, movement, titles.added), place, titles)
+    const result = await addAndLink(store, props.entry, () => addLoansMovement(picked, movement, titles.added), place, titles, props.link)
     if (toastAddedAndLinked(toast, result, words.add)) emit('linked')
   } finally {
     saving.value = false

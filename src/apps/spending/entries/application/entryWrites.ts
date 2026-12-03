@@ -48,9 +48,9 @@ export interface TypedFiling {
 }
 
 /** A new typed entry, its text trimmed, with an id of its own and one item with all of its money. */
-export function newEntry(entry: Pick<Transaction, 'account' | 'date' | 'amount' | 'payee'> & TypedFiling): ItemizedRow {
+export function newEntry(entry: Pick<Transaction, 'account' | 'date' | 'amount' | 'payee'> & TypedFiling, newKey: () => string = newRecordId): ItemizedRow {
   const { category, note, labels, event, countsUnder = '', sharedCost = null, ...typed } = entry
-  const row: Transaction = { ...typed, ...NO_BANK_FACTS, payee: entry.payee.trim(), source: 'typed', pair: null, categorisedBy: 'person', id: recordIdOf(TRANSACTION_RECORDS, newRecordId()) }
+  const row: Transaction = { ...typed, ...NO_BANK_FACTS, payee: entry.payee.trim(), source: 'typed', pair: null, categorisedBy: 'person', id: recordIdOf(TRANSACTION_RECORDS, newKey()) }
   const item = wholeItemOf(row, { category, note: note.trim(), link: null, labels, countsUnder: partPayeeOf(countsUnder, row.payee), ...(event === undefined ? {} : { event }) })
   return { row, items: [{ ...item, sharedCost }] }
 }
@@ -150,6 +150,14 @@ export function writeTransfer(unit: UnitOfWork, records: EntryRecords, before: I
 export function linkEntry(unit: UnitOfWork, records: EntryRecords, row: Transaction, target: LinkTarget, place: LinkPlace, newKey: () => string = newRecordId): LinkedEntry {
   const receipt = recordsOf(records.receipts).some((held) => held.transaction === row.id)
   return writeLinked(unit, records, row, linkedEntry({ row, items: heldItemsOf(records)(row) }, target, { ...place, receipt }, newKey))
+}
+
+/** A new entry added already linked to its record in another app, as `linkEntry` links a saved one, with the categories the link needs, in one write. */
+export function addLinkedEntry(unit: UnitOfWork, records: FilingRecords, entry: ItemizedRow, target: LinkTarget, place: LinkPlace, newKey: () => string = newRecordId): LinkedEntry {
+  const linked = linkedEntry(entry, target, { ...place, receipt: false }, newKey)
+  linked.added.forEach((category) => unit.of(CATEGORY_WRITES).add(category))
+  writeEntry(unit, records, null, linked.entry, null)
+  return linked
 }
 
 /** Links the entry to its instalment and to the extra payment it also pays, split as `linkedWithExtraPayment` says, in one write. */

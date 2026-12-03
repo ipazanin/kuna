@@ -37,8 +37,13 @@ import NoteLine from '../../../../shared/ui/NoteLine.vue'
 import { language } from '../../../../shared/text/language'
 import { listInWords } from '../../../../shared/text/listInWords'
 
-/** A saved entry's links to records in other apps: each record its parts name with Remove, or a picker of Loans' records, Company's payments and costs and Investments' deposits and withdrawals to link it to, with Add to Loans and, for money out, Add to Company. */
+/**
+ * An entry's links to records in other apps: each record its parts name with Remove, or a picker of Loans' records, Company's
+ * payments and costs, Investments' deposits and withdrawals and Assets to link it to, with Add to Loans and, for money out, Add
+ * to Company. A saved entry links at once with Undo. A new one holds the pick in `target`, which the page's Save writes with it.
+ */
 const props = defineProps<{
+  /** The entry as the file holds it, or as typed while it is added. */
   entry: Transaction
   /** The entry's items as the file holds them. */
   lines: readonly TransactionItem[]
@@ -49,12 +54,16 @@ const props = defineProps<{
   categories: readonly Category[]
   /** False for a transfer's leg or while the dialog edits a transfer, which links to nothing. */
   linkable: boolean
-  /** True while the dialog holds changes not saved yet apart from its Category, which linking or leaving for Loans would lose. */
+  /** True while the page holds changes not saved yet apart from its Category, which linking or leaving for Loans would lose. */
   edited: boolean
+  /** True while the entry is being added, so the pick waits for the page's Save. */
+  adding: boolean
 }>()
 
-/** The dialog's Category field. Linking a waiting entry to an asset as a cost or income fills it and files the entry under it. */
+/** The page's Category field. Linking a waiting entry to an asset as a cost or income fills it and files the entry under it. */
 const formCategory = defineModel<string>('category', { required: true })
+/** The record picked for an entry being added, which the page's Save links it to, or null. */
+const heldTarget = defineModel<ShownTarget | null>('target', { default: null })
 
 const emit = defineEmits<{
   /** The link was added or taken off, so the dialog closes. */
@@ -124,7 +133,7 @@ const fillsCategory = computed(() => assetUse.value !== null && !split.value && 
 /** The category the entry is stored under, which the dialog's Category starts at. */
 const storedCategory = computed(() => (split.value ? '' : (props.lines[0]?.category ?? '')))
 /** Whether the form holds changes that linking would lose: any but the Category a waiting entry is filed under as it links. */
-const unsaved = computed(() => props.edited || (!fillsCategory.value && formCategory.value !== storedCategory.value))
+const unsaved = computed(() => !props.adding && (props.edited || (!fillsCategory.value && formCategory.value !== storedCategory.value)))
 const pickedParts = ref<RecordId[]>(props.lines.map((line) => line.id))
 const partItems = computed(() =>
   props.lines.map((line) => ({
@@ -159,6 +168,14 @@ const assetLinked = computed((): ShownTarget | null => {
   const parts = props.lines.filter((line) => pickedParts.value.includes(line.id)).map((line) => line.id)
   return { ...picked.target, ...(filed !== undefined ? { category: filed } : {}), ...(split.value ? { parts } : {}) }
 })
+
+watch(
+  assetLinked,
+  (target) => {
+    if (props.adding) heldTarget.value = target
+  },
+  { immediate: true },
+)
 
 /** What linking the picked record does to the entry's money, said before the person links it. */
 const linkNote = computed(() => {
@@ -235,7 +252,7 @@ async function removeLink(link: RowLink): Promise<void> {
       </UFormField>
       <div class="flex flex-wrap gap-2">
         <UButton
-          v-if="linkItems.length > 0"
+          v-if="linkItems.length > 0 && !adding"
           :label="words.link"
           icon="i-lucide-link"
           color="neutral"

@@ -6,8 +6,10 @@ import USelect from '@nuxt/ui/components/Select.vue'
 import { useToast } from '@nuxt/ui/composables/useToast'
 
 import { addAndLink } from '../application/linkWithRecord'
+import type { LinkStep } from '../application/linkWithRecord'
 import { companyTargets } from '../application/companyTargets'
 import { startingCostCategory } from '../domain/linkTarget'
+import type { LinkTarget } from '../domain/linkTarget'
 import { addCompanyCost } from '../../company/application/companyFacts'
 import type { CompanyCostCategory } from '../../company/application/companyFacts'
 import { toastAddedAndLinked } from './addedAndLinkedToasts'
@@ -27,7 +29,7 @@ import { language } from '../../../../shared/text/language'
 import { useTried } from '../../../../shared/ui/useTried'
 
 /**
- * Adds a cost you paid for your company to Company as an owner advance from a saved entry of money out, then files the entry
+ * Adds a cost you paid for your company to Company as an owner advance from an entry of money out, then files the entry
  * under For the company, linked to it, with one Undo for both. The entry's edit page holds the fields in its own form and calls
  * `save`, and `saving` is true while either write runs.
  */
@@ -40,6 +42,8 @@ const props = defineProps<{
   costCategories: readonly CompanyCostCategory[]
   /** Spending's categories, which For the company is found in or added to. */
   categories: readonly Category[]
+  /** How the entry is linked to the cost, in the write Undo takes back with it. A new entry is added with its link there. Left out, `linkEntry`. */
+  link?: LinkStep<LinkTarget> | undefined
 }>()
 
 const emit = defineEmits<{ linked: [] }>()
@@ -79,7 +83,7 @@ async function save(): Promise<void> {
     const place = { currency: props.currency, categories: props.categories, language, notes: words.notes }
     const titles = { added: words.company.add.inCompany, linked: words.linked }
     const cost = { day: on, amount: euros, description: description.value.trim(), category }
-    const result = await addAndLink(store, props.entry, () => addCompanyCost(cost, titles.added), place, titles)
+    const result = await addAndLink(store, props.entry, () => addCompanyCost(cost, titles.added), place, titles, props.link)
     if (toastAddedAndLinked(toast, result, words.company.add)) emit('linked')
   } finally {
     saving.value = false

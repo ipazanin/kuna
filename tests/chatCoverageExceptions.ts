@@ -19,6 +19,11 @@ export const CHAT_EXCEPTIONS: readonly ChatException[] = [
     paths: ['src/apps/spending/links/application/loanTargets.ts#addLoansExtraPayment', 'src/apps/spending/entries/application/entryWrites.ts#linkWithExtraPayment'],
   },
   {
+    reason:
+      'Adding an entry already linked to its record in another app, which the page that adds an entry writes in one Save with one Undo, also beside a record it adds in Loans or Company. The chat adds an entry through add-entry and links it through link-entry, a later step of the same card.',
+    paths: ['src/apps/spending/entries/application/entryWrites.ts#addLinkedEntry'],
+  },
+  {
     reason: "Not now on To review's card of past instalments. It only stops that card offering what the person saw on it, and the chat does not show the card.",
     paths: ['src/apps/spending/links/application/linkReview.ts#putOffPastInstalments'],
   },

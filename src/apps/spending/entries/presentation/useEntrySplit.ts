@@ -3,12 +3,13 @@ import { computed, ref, watch } from 'vue'
 import type { LabelsAndEvents } from './useLabelsAndEvents'
 import { usePartFiling } from './usePartFiling'
 import { words } from './words'
-import { writeEntry, writeEntrySplit } from '../application/entryWrites'
+import { writeEntrySplit } from '../application/entryWrites'
 import { entrySplit, halfAndHalf, newPartChoices } from '../domain/entrySplit'
 import type { ItemDraft, PartChoices } from '../domain/entrySplit'
 import { useSpendingBooks } from '../../workbook/application/spendingStore'
 import { BY_DAYS } from '../../workbook/domain/event'
 import { isSplit } from '../../workbook/domain/rowItems'
+import type { ItemizedRow } from '../../workbook/domain/rowItems'
 import type { Transaction } from '../../workbook/domain/transaction'
 import type { TransactionItem } from '../../workbook/domain/transactionItem'
 import { mainCategoryOf } from '../../../../shared/categorising/domain/mainCategory'
@@ -16,6 +17,7 @@ import { absAccountMoney, negateAccountMoney, typedAccountAmount, ZERO_ACCOUNT_M
 import type { AccountMoney } from '../../../../shared/money/accountMoney'
 import { amountForTyping } from '../../../../shared/money/typedAmount'
 import type { UnitOfWork } from '../../../../shared/storage/application/repository'
+import { newRecordId } from '../../../../shared/storage/domain/recordId'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import { givenParts, splitField, sumOfFields } from '../../../../shared/ui/splitFields'
 import type { SplitField } from '../../../../shared/ui/splitFields'
@@ -27,6 +29,12 @@ export interface WholeStart extends PartChoices {
   readonly category: string
   readonly note: string
   readonly payee: string
+}
+
+/** An entry as its edit page types it, with the work that adds what it needs first in the same write: the labels typed for it and the category In a shared cost. */
+export interface EntryDraft {
+  readonly entry: ItemizedRow
+  readonly prepare: (unit: UnitOfWork) => void
 }
 
 /** The entry being split, as its edit page holds it. */
@@ -101,6 +109,14 @@ export function useEntrySplit({ held, follows, row, amount }: EntryBeingSplit, k
     payeesOpen.value = { [halves[1]!.id]: true }
   }
 
+  /** The id a new part keeps while it is typed, so a link that names some parts still names them once the entry is written. */
+  const partKeys = new Map<number, string>()
+  function keyOf(part: SplitField<RecordId>): string {
+    const key = partKeys.get(part.id) ?? newRecordId()
+    partKeys.set(part.id, key)
+    return key
+  }
+
   function categoryError(part: SplitField<RecordId>): string | null {
     return partFiling.fieldsOf(part.category) === null ? words.split.refusals['unknown-category'] : null
   }
@@ -124,26 +140,39 @@ export function useEntrySplit({ held, follows, row, amount }: EntryBeingSplit, k
       }
     })
     const filing = partFiling.filing.value
-    const split = entrySplit({ ...book, categories: filing.categories }, typed, drafts)
+    const fresh = parts.value.filter((part) => part.held === null).map(keyOf)
+    const split = entrySplit({ ...book, categories: filing.categories }, typed, drafts, () => fresh.shift() ?? newRecordId())
     return 'refused' in split ? split : { ...split, filing }
   })
   const refusal = computed(() => (outcome.value !== null && 'refused' in outcome.value ? words.split.refusals[outcome.value.refused] : null))
 
-  /** The entry in these parts in one write: added with them, or changed in place with its parts made or changed. Null while they cannot be written. */
-  function writeOf(adding: boolean): ((unit: UnitOfWork) => void) | null {
+  /** The entry in these parts, with the labels typed and the category In a shared cost they need, or null while they cannot be written. */
+  const draft = computed((): EntryDraft | null => {
     const split = outcome.value
-    const records = store.state.records
-    if (split === null || 'refused' in split || records === null) return null
+    if (split === null || 'refused' in split) return null
     const carried = new Set(split.parts.flatMap((part) => part.labels))
+    return {
+      entry: { row: split.row, items: split.parts },
+      prepare: (unit) => {
+        kit.addCarried(unit, carried)
+        split.filing.addFor(unit, split.parts)
+      },
+    }
+  })
+
+  /** The saved entry changed in place in these parts, its parts made or changed, in one write. Null while they cannot be written. */
+  function writeOf(): ((unit: UnitOfWork) => void) | null {
+    const split = outcome.value
+    const typed = draft.value
+    const records = store.state.records
+    if (split === null || 'refused' in split || typed === null || records === null) return null
     return (unit) => {
-      kit.addCarried(unit, carried)
-      split.filing.addFor(unit, split.parts)
-      if (adding) writeEntry(unit, records, null, { row: split.row, items: split.parts }, null)
-      else writeEntrySplit(unit, records, split)
+      typed.prepare(unit)
+      writeEntrySplit(unit, records, split)
     }
   }
 
-  return { splitting, parts, payees, payeesOpen, partFiling, whole, sum, begin, halve, categoryError, outcome, refusal, writeOf }
+  return { splitting, parts, payees, payeesOpen, partFiling, whole, sum, begin, halve, categoryError, outcome, refusal, draft, writeOf }
 }
 
 export type EntrySplitTyping = ReturnType<typeof useEntrySplit>

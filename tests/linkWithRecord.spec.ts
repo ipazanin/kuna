@@ -2,12 +2,12 @@ import 'fake-indexeddb/auto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { addCompanyCost } from '../src/apps/spending/company/application/companyFacts'
-import { linkWithExtraPayment } from '../src/apps/spending/entries/application/entryWrites'
+import { addLinkedEntry, linkWithExtraPayment, newEntry } from '../src/apps/spending/entries/application/entryWrites'
 import { addAndLink } from '../src/apps/spending/links/application/linkWithRecord'
 import type { LinkStep } from '../src/apps/spending/links/application/linkWithRecord'
 import { addLoansExtraPayment, addLoansMovement } from '../src/apps/spending/links/application/loanTargets'
 import type { ShownTarget } from '../src/apps/spending/links/application/linkTargets'
-import type { ExtraPaymentTarget, InformalLoanTarget, InstalmentTarget } from '../src/apps/spending/links/domain/linkTarget'
+import type { ExtraPaymentTarget, InformalLoanTarget, InstalmentTarget, LinkTarget } from '../src/apps/spending/links/domain/linkTarget'
 import { codecOfSpendingKind } from '../src/apps/spending/workbook/application/spendingCodecs'
 import { ACCOUNT_RECORDS, CATEGORY_RECORDS, ITEM_RECORDS, TRANSACTION_RECORDS } from '../src/apps/spending/workbook/domain/spendingKinds'
 import { BLANK_CELLS, storedRowOf } from '../src/apps/spending/workbook/domain/transaction'
@@ -16,7 +16,7 @@ import { parseCivilDate } from '../src/shared/calendar/civilDate'
 import { accountMoneyFromAmount } from '../src/shared/money/accountMoney'
 import { moneyFromAmount } from '../src/shared/money/money'
 import type { RecordKind } from '../src/shared/storage/domain/recordKind'
-import { ACCOUNTS, CATEGORIES, OTP, row, wholeItems } from './fixtures/spending'
+import { ACCOUNTS, CASH, CATEGORIES, OTP, row, wholeItems } from './fixtures/spending'
 import { SPENDING, browserHarness, forgetCaches } from './fixtures/writeBack'
 
 const loans = vi.hoisted(() => ({ added: [] as unknown[], undone: 0, refuse: null as string | null, refuseUndo: null as string | null }))
@@ -99,6 +99,24 @@ describe('adding a movement in Loans from a row', () => {
     expect(await result.undo()).toEqual({ kept: false })
     expect(loans.undone).toBe(1)
     expect(store.state.workbook!.items).toEqual(wholeItems([paid]))
+  })
+
+  it('adds a new entry already linked to the movement it adds in Loans, and one Undo takes back the entry and then the movement', async () => {
+    const { store, place } = await fileWithPaid()
+    const typed = newEntry({ account: CASH.id, date: on('2026-11-21'), amount: accountMoneyFromAmount(-300), payee: 'Marko', category: null, note: '', labels: [] })
+    const addLinked: LinkStep<LinkTarget> = (unit, records, _row, target, at) => addLinkedEntry(unit, records, typed, target, at)
+    const result = await addAndLink(store, typed.row, () => addLoansMovement(MARKO, LENT, TITLES.added), place, TITLES, addLinked)
+
+    expect(loans.added).toHaveLength(1)
+    const added = store.state.workbook!.transactions.find((held) => held.id === typed.row.id)
+    expect(added?.amount).toBe(typed.row.amount)
+    const lent = CATEGORIES.find((held) => held.kind === 'informal-loan')!
+    expect(store.state.workbook!.items.filter((part) => part.transaction === typed.row.id).map((part) => [part.category, part.link?.kind])).toEqual([[lent.id, 'movement']])
+    if (result.outcome !== 'linked') throw new Error(result.outcome)
+
+    expect(await result.undo()).toEqual({ kept: false })
+    expect(loans.undone).toBe(1)
+    expect(store.state.workbook!.transactions.map((held) => held.id)).toEqual([paid.id])
   })
 
   it('records an extra payment of the bank loan whose instalment is given, files the row whole under Loan principal linked to it, and one Undo takes back both', async () => {

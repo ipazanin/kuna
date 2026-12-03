@@ -968,6 +968,44 @@ export function spendingCompanyReviewLinkFlowIn(language) {
  * linking it to the instalment would do, then the dialog switches to adding a movement to an informal loan, which says it replaces
  * the parts, adds a repayment to the loan from Marko and links the row in one write each, and one Undo takes both back. Last, the row from `movementMonth` linked to a movement of that loan.
  */
+/**
+ * On the sample Spending file with Loans' sample: cash of 150 paid to Marko, typed on Add entry, adds a movement to the loan
+ * from Marko in the same Save, so the new row shows the link, and one Undo takes back both the entry and the movement.
+ */
+export function spendingAddLinkedFlowIn(language) {
+  const words = SCREEN_WORDS[language]
+  const links = words.spendingLinks
+  return async (page, { press, shoot: shootAs, inspect }) => {
+    const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
+    await newSpendingEntry(page, press, words, 'out')
+    await typeAmount(page, press, 'spending-entry-amount', '150')
+    await fill(page, 'spending-entry-payee', 'Marko')
+    await page.keyboard.press('Escape')
+    await press(await page.waitForSelector('[data-testid="spending-entry-add-to-loans"]:not([disabled])', { visible: true }))
+    const loan = await page.waitForSelector('[data-testid="spending-add-to-loans-loan"]', { visible: true })
+    await loan.evaluate((element) => element.scrollIntoView({ block: 'center' }))
+    await press(loan)
+    const marko = await page
+      .waitForFunction(() => [...document.querySelectorAll('[role="option"]')].find((element) => element.textContent?.trim().startsWith('From Marko')) ?? null, { timeout: 5_000 })
+      .catch(() => {
+        throw new Error('adding a movement from a new entry offers no loan from Marko')
+      })
+    await press(marko.asElement())
+    await page.waitForFunction(() => !document.querySelector('[role="listbox"]'), { timeout: 5_000 })
+    await delay(300)
+    await inspect?.('a new entry adding a movement to a loan in Loans')
+    await shootAt(page, shoot, '[data-testid="spending-add-to-loans"]', 'spending-new-entry-add-to-loans')
+    await press(await page.waitForSelector('[data-testid="spending-add-to-loans-save"]:not([disabled])', { visible: true }))
+    await toast(page, links.add.done)
+    await entryEditDone(page)
+    await waitForTextIn(page, '[data-testid="spending-row-link"]', 'From Marko')
+    await spendingRowShown(page, 'Marko', -15000, true)
+    await undoIn(page, press, words)
+    await dismissToasts(page)
+    await spendingRowShown(page, 'Marko', -15000, false)
+  }
+}
+
 export function spendingAddToLoansFlowIn(language, movementMonth) {
   const words = SCREEN_WORDS[language]
   const links = words.spendingLinks
