@@ -113,9 +113,11 @@ async function editPageLeftFor(page, route) {
   await delay(300)
 }
 
-/** Opens the page of the invoice numbered `number` from its row on the invoices list. */
+/** Opens the page of the invoice numbered `number` from its row on the invoices list, showing every invoice first when the row is past the first few. */
 async function openInvoicePage(page, press, words, number) {
-  await pressSelector(page, press, `[data-testid="invoice-open"][aria-label="${words.receivables.list.open(number)}"]`)
+  const open = `[data-testid="invoice-open"][aria-label="${words.receivables.list.open(number)}"]`
+  if ((await page.$(open)) === null) await pressSelector(page, press, 'div:has(> [data-testid="invoice-list"]) + * [data-testid="show-all"][aria-expanded="false"]')
+  await pressSelector(page, press, open)
   await page.waitForSelector('[data-testid="invoice-page"] [data-testid="invoice-details"]', { visible: true, timeout: 10_000 }).catch(() => {
     throw new Error(`invoice ${number} opened no page`)
   })
@@ -1241,8 +1243,12 @@ export function reviewSplitFlowIn(language) {
       })
     await summary.evaluate((element) => element.scrollIntoView({ block: 'center' }))
     await delay(200)
-    await context.press(summary)
+    await press(summary)
     await page.waitForSelector('[data-testid="review-details"]')
+  }
+  const split = splitFlowIn(language, openGadget)
+  return async (page, context) => {
+    await openGadget(page, context.press)
     await split(page, { ...context, shoot: (name) => context.shoot(`review-${name}`) })
   }
 }

@@ -123,7 +123,7 @@ const runOpen = ref(false)
             <tr v-for="(line, place) in lines" :key="place" data-testid="invoice-page-line">
               <th scope="row" class="cell-wraps text-start font-normal">
                 {{ line.description }}
-                <span v-if="line.items.length > 0" class="block type-caption">{{ words.page.planItems(line.items.join(', ')) }}</span>
+                <span v-if="line.items.length > 0" class="block type-caption">{{ words.page.planItems(line.items) }}</span>
               </th>
               <td class="text-end"><MoneyText :cents="line.amount" /></td>
             </tr>
