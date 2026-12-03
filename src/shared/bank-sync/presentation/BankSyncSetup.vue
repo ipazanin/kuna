@@ -10,6 +10,7 @@ import { bankRedirectUrl } from '../application/pageBankSync'
 import ListRow from '../../ui/ListRow.vue'
 import NoteLine from '../../ui/NoteLine.vue'
 import StepCard, { STEP_FLOW } from '../../ui/StepCard.vue'
+import { addressBreaks } from '../../text/addressBreaks'
 
 /**
  * The walk-through to a person's own Enable Banking application: what it takes, the values its form asks for, its key, and
@@ -87,7 +88,9 @@ async function copy(id: string, value: string): Promise<void> {
       <ul class="divide-y divide-default rounded-control border border-default" data-testid="spending-bank-setup-values">
         <ListRow v-for="{ id, label, value } in values" :key="id" :title="label">
           <template #caption>
-            <span class="font-mono wrap-anywhere">{{ value }}</span>
+            <span class="font-mono wrap-anywhere"
+              ><template v-for="(part, place) in addressBreaks(value)" :key="place">{{ part }}<wbr /></template
+            ></span>
           </template>
           <template #trailing>
             <UButton
