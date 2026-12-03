@@ -560,8 +560,11 @@ function typedIn(words, amount) {
   return words.locale === 'en-GB' ? amount : amount.replace('.', ',')
 }
 
-/** Transactions: split the one gadget purchase in two, change the parts, delete the split, and Undo the delete. */
-export function splitFlowIn(language) {
+/**
+ * Transactions: split the one gadget purchase in two, change the parts, delete the split, and Undo the delete. `rowInView` opens the row
+ * again where the split page goes back to a list that shows it closed, as To review does.
+ */
+export function splitFlowIn(language, rowInView = async () => {}) {
   const words = SCREEN_WORDS[language]
   const said = words.transactions
   return async (page, { press, shoot: shootAs, inspect }) => {
@@ -577,6 +580,7 @@ export function splitFlowIn(language) {
     await pressSelector(page, press, '[data-testid="split-save"]')
     await toast(page, countedIn(words, said.splitInParts(2), 2))
     await dialogGone(page, '[data-testid="split-form"]')
+    await rowInView(page, press)
     await waitForSplit(page, true)
     await partsListed(page, 2)
     await shoot('split-added')
@@ -597,6 +601,7 @@ export function splitFlowIn(language) {
     await toast(page, said.splitPage.saved)
     await dialogGone(page, '[data-testid="split-form"]')
     await dismissToasts(page)
+    await rowInView(page, press)
 
     await pressSelector(page, press, '[data-testid="edit-split"]')
     await page.waitForSelector('[data-testid="split-form"]')
@@ -606,6 +611,7 @@ export function splitFlowIn(language) {
     await dialogGone(page, '[data-testid="split-form"]')
     await waitForSplit(page, false)
     await undoIn(page, press, words)
+    await rowInView(page, press)
     await waitForSplit(page, true)
     await shoot('split-undone')
     await dismissToasts(page)
@@ -1225,8 +1231,8 @@ export async function toastCounted(page, sentence) {
 
 /** Transactions, To review: open the gadget purchase in the queue, then split it, edit and delete the split and Undo, as on Transactions. */
 export function reviewSplitFlowIn(language) {
-  const split = splitFlowIn(language)
-  return async (page, context) => {
+  const openGadget = async (page, press) => {
+    if ((await page.$('[data-testid="review-details"]')) !== null) return
     const summary = await page
       .waitForFunction(() => [...document.querySelectorAll('[data-testid="review-row"] > button')].find((button) => button.textContent?.includes('GADGET CORNER')) ?? null, { timeout: 10_000 })
       .then((handle) => handle.asElement())

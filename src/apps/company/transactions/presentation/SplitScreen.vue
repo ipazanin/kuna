@@ -302,7 +302,7 @@ async function remove(): Promise<void> {
           </UFormField>
         </template>
       </SplitEditor>
-      <p v-if="!unreadable" class="type-caption">{{ words.splitPage.sign }}</p>
+      <p v-if="!unreadable" class="max-w-prose type-caption">{{ words.splitPage.sign }}</p>
     </div>
     <template #start>
       <UButton

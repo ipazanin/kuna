@@ -298,8 +298,15 @@ async function remove(): Promise<void> {
       <UFormField :label="words.form.workTo">
         <DayField v-model="form.fields.period_to" class="w-full" />
       </UFormField>
-      <p class="-mt-2 type-caption">{{ words.form.periodHelp }}</p>
-      <UFormField v-if="paymentItems.length > 0" :label="words.form.paidBy" :help="words.form.paidByHelp" :error="(tried && errors.paidBy) || false" class="sm:col-span-2">
+      <p class="-mt-2 max-w-prose type-caption">{{ words.form.periodHelp }}</p>
+      <UFormField
+        v-if="paymentItems.length > 0"
+        :label="words.form.paidBy"
+        :help="words.form.paidByHelp"
+        :error="(tried && errors.paidBy) || false"
+        :ui="{ help: 'max-w-prose' }"
+        class="sm:col-span-2"
+      >
         <PaymentsSelect v-model="form.paidBy" data-testid="invoice-paid-by" :payments="paymentItems" :none="words.form.notPaid" :search="words.form.searchPayments" />
       </UFormField>
     </FormGrid>

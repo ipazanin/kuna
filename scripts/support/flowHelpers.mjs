@@ -438,11 +438,18 @@ export async function dropFile(page, path) {
   await input.uploadFile(path)
 }
 
-/** Presses Undo in the toast of the last write and waits for the toast that says it was undone, in the language on screen. */
+/**
+ * Presses Undo in the toast of the last write and waits for the toast that says it was undone, in the language on screen. The toast
+ * slides in from below the screen, so Undo is pressed once it sits wholly on the screen.
+ */
 export async function undoIn(page, press, words) {
   const button = await page
     .waitForFunction(
-      (selector, label) => [...document.querySelectorAll(`${selector} button`)].find((element) => element.textContent?.trim() === label) ?? null,
+      (selector, label) =>
+        [...document.querySelectorAll(`${selector} button`)].find((element) => {
+          const box = element.getBoundingClientRect()
+          return element.textContent?.trim() === label && box.top >= 0 && box.bottom <= innerHeight
+        }) ?? null,
       { timeout: 5_000 },
       TOAST,
       words.writes.undo,

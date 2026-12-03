@@ -47,17 +47,19 @@ const props = withDefaults(
 
 const emit = defineEmits<{ save: [] }>()
 
-/** Runs after the shell focuses the page's title on arriving, so the field keeps focus. */
+/** Runs a frame after the shell focuses the page's title and the router scrolls to the top on arriving, so the field keeps focus and stays in view. */
 watch(
   () => props.state === 'found',
   (found) => {
     const focus = props.focus
     if (!found || focus === undefined) return
-    void nextTick(() => {
-      const control = fieldControl(focus)
-      control?.focus({ preventScroll: true })
-      control?.scrollIntoView({ block: 'center' })
-    })
+    void nextTick(() =>
+      requestAnimationFrame(() => {
+        const control = fieldControl(focus)
+        control?.focus({ preventScroll: true })
+        control?.scrollIntoView({ block: 'center' })
+      }),
+    )
   },
   { immediate: true, flush: 'post' },
 )
@@ -114,9 +116,10 @@ defineExpose({ leave, leaveTo })
       </form>
       <div class="flex flex-wrap items-center gap-2 border-t border-default px-4 py-3 sm:px-5">
         <slot name="start" />
-        <span class="flex-1" />
-        <UButton :label="words.editPage.cancel" color="neutral" variant="ghost" :data-testid="`${testId}-cancel`" @click="leaveDetailsPage(router, back.to)" />
-        <UButton type="submit" :form="formId" :label="saveLabel" :icon="saveIcon" :color="saveColor" :loading="loading" :disabled="disabled" :data-testid="`${testId}-save`" />
+        <div class="ms-auto flex gap-2">
+          <UButton :label="words.editPage.cancel" color="neutral" variant="ghost" :data-testid="`${testId}-cancel`" @click="leaveDetailsPage(router, back.to)" />
+          <UButton type="submit" :form="formId" :label="saveLabel" :icon="saveIcon" :color="saveColor" :loading="loading" :disabled="disabled" :data-testid="`${testId}-save`" />
+        </div>
       </div>
     </AppCard>
     <template #dialogs>
