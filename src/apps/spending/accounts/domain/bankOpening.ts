@@ -1,5 +1,5 @@
 import type { Transaction } from '../../workbook/domain/transaction'
-import { addDays } from '../../../../shared/calendar/civilDate'
+import { addDays, earliestOf } from '../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import { subtractAccountMoney, sumAccountMoney, ZERO_ACCOUNT_MONEY } from '../../../../shared/money/accountMoney'
 import type { AccountMoney } from '../../../../shared/money/accountMoney'
@@ -25,7 +25,7 @@ export interface OpeningEvidence {
 }
 
 function firstRowDay(rows: readonly Pick<Transaction, 'date'>[]): CivilDate | null {
-  return rows.map((row) => row.date).reduce<CivilDate | null>((oldest, date) => (oldest === null || date < oldest ? date : oldest), null)
+  return earliestOf(rows.map((row) => row.date))
 }
 
 /**

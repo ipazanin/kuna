@@ -14,7 +14,7 @@ import { useSpendingBooks } from '../../workbook/application/spendingStore'
 import { bankLinkOffered, sourcesRefusal } from '../../workbook/domain/account'
 import type { Account, SpendingSource } from '../../workbook/domain/account'
 import { words as spendingWords } from '../../words'
-import { addDays, parseCivilDate, today } from '../../../../shared/calendar/civilDate'
+import { addDays, latestOf, parseCivilDate, today } from '../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import { formatAccountMoney } from '../../../../shared/money/moneyFormat'
 import { useRecordWrites } from '../../../../shared/storage/presentation/useRecordWrites'
@@ -84,7 +84,7 @@ function typeIban(drafted: DraftedAccount, typed: string): void {
 function sourceOf(drafted: DraftedAccount): Pick<Account, 'iban' | 'sources'> | null {
   const rowsFrom = rowsFromOf(drafted)
   const iban = rowsFrom === 'bank-link' ? typedIban(drafted) : drafted.account.iban
-  const newest = drafted.evidence.rows.map((row) => row.date).reduce<CivilDate | null>((last, date) => (last === null || date > last ? date : last), null)
+  const newest = latestOf(drafted.evidence.rows.map((row) => row.date))
   const sources: Account['sources'] =
     rowsFrom === 'bank-link'
       ? [

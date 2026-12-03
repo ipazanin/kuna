@@ -1,3 +1,4 @@
+import { latestOf } from '../../../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../../../shared/calendar/civilDate'
 import { yearOfMonth } from '../../../../../../shared/calendar/monthKey'
 import type { MonthKey } from '../../../../../../shared/calendar/monthKey'
@@ -250,7 +251,7 @@ export function salaryMonthFigures(payday: SalaryPayday, employee: string | null
 /** The latest day the bank paid the employee, or null before it has. */
 export function lastPaidOn(entry: EmployeePayday): CivilDate | null {
   const paid = entry.lines.find((check) => check.line === 'paidToEmployee')?.bank ?? null
-  return paid?.steps.reduce<CivilDate | null>((latest, step) => (step.on !== null && (latest === null || step.on > latest) ? step.on : latest), null) ?? null
+  return paid === null ? null : latestOf(paid.steps.flatMap((step) => step.on ?? []))
 }
 
 /** One payday of a year for the chart and its table. */

@@ -1,4 +1,5 @@
 import type { PeriodSource, SourcePeriod } from '../../../../shared/app/accountSource'
+import { latestOf } from '../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import type { DateRange } from '../../../../shared/calendar/dateRange'
 import { anchorWindow } from '../../../../shared/calendar/ledgerWindow'
@@ -297,7 +298,7 @@ export interface Workbook {
 
 /** The day of the newest transaction, or null when the ledger holds none. */
 export function newestBookingOf(transactions: readonly Transaction[]): CivilDate | null {
-  return transactions.reduce<CivilDate | null>((newest, transaction) => (newest === null || transaction.date > newest ? transaction.date : newest), null)
+  return latestOf(transactions.map((transaction) => transaction.date))
 }
 
 /** The complete-month window of the whole ledger, or null when it holds no transaction. */

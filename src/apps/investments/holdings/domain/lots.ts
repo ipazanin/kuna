@@ -7,7 +7,7 @@ import type { SpinOff } from '../../workbook/domain/spinOff'
 import type { Split } from '../../workbook/domain/split'
 import type { Trade } from '../../workbook/domain/trade'
 import type { Transfer, TransferredUnits } from '../../workbook/domain/transfer'
-import { addDays, daysBetween } from '../../../../shared/calendar/civilDate'
+import { addDays, daysBetween, earliestOf } from '../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import { dayMonthsLater } from '../../../../shared/calendar/monthKey'
 import {
@@ -121,7 +121,7 @@ export function taxFreeUnits(lots: readonly Lot[], day: CivilDate): TaxFreeUnits
   return {
     taxFree: sumDecimal(lots.filter((lot) => lotIsTaxFree(lot, day)).map((lot) => lot.quantity)),
     held: sumDecimal(lots.map((lot) => lot.quantity)),
-    next: waiting.reduce<CivilDate | null>((first, date) => (first === null || date < first ? date : first), null),
+    next: earliestOf(waiting),
   }
 }
 

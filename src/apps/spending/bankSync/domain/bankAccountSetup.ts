@@ -14,7 +14,7 @@ import type { Account, AccountKind } from '../../workbook/domain/account'
 import { ibanKey } from '../../workbook/domain/accountReading'
 import type { SpendingSettings } from '../../workbook/domain/spendingSettings'
 import type { Transaction } from '../../workbook/domain/transaction'
-import { addDays } from '../../../../shared/calendar/civilDate'
+import { addDays, latestOf } from '../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import { periodsFrom, periodsText } from '../../../../shared/app/accountSource'
 import { ZERO_ACCOUNT_MONEY } from '../../../../shared/money/accountMoney'
@@ -144,7 +144,7 @@ export function withBankDetails(account: Account, linked: LinkedAccount, bank: s
 /** The account's periods once the bank brings its rows: as they are when it brings them now, or with the bank link from the day after its newest row on, or from its start while it has none. */
 function bankLinkedSources(account: Account, rows: readonly Pick<Transaction, 'account' | 'date'>[]): Account['sources'] {
   if (account.sources[account.sources.length - 1]?.source === 'bank-link') return account.sources
-  const newest = rows.filter((row) => row.account === account.id).reduce<CivilDate | null>((last, row) => (last === null || row.date > last ? row.date : last), null)
+  const newest = latestOf(rows.filter((row) => row.account === account.id).map((row) => row.date))
   return periodsFrom(account.sources, 'bank-link', newest === null ? null : addDays(newest, 1))
 }
 

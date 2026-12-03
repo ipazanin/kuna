@@ -18,6 +18,7 @@ import { reviewCount } from '../../statements/domain/reviewQueue'
 import { SETTING_WRITES } from '../../workbook/application/settingWrites'
 import type { SpendingBook } from '../../workbook/domain/readSpendingBook'
 import { COMPANY_PAYMENTS_PUT_OFF_KEY, INSTALMENTS_PUT_OFF_KEY, instalmentsPutOffText } from '../../workbook/domain/spendingSettings'
+import { latestOf } from '../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import { setSetting } from '../../../../shared/storage/application/settingWrites'
 import type { UnitOfWork } from '../../../../shared/storage/application/repository'
@@ -119,13 +120,13 @@ export function toReviewCount(book: SpendingBook, day: CivilDate): number {
 
 /** Stops the card of payments from Company filed already offering the ones it offers now. A later payment is still offered. */
 export function putOffPastOwnerPayments(unit: UnitOfWork, book: Pick<SpendingBook, 'readings'>, past: readonly OwnerPaymentOffer[]): void {
-  const through = past.reduce<CivilDate | null>((last, { target }) => (last === null || target.day > last ? target.day : last), null)
+  const through = latestOf(past.map(({ target }) => target.day))
   if (through !== null) setSetting(unit, SETTING_WRITES, book.readings.settings.facts, COMPANY_PAYMENTS_PUT_OFF_KEY, through)
 }
 
 /** Stops the loan's card offering the instalments it offers now. A later instalment is still offered. */
 export function putOffPastInstalments(unit: UnitOfWork, book: Pick<SpendingBook, 'readings' | 'settings'>, card: PastInstalments): void {
-  const through = card.offers.reduce<CivilDate | null>((last, { target }) => (last === null || target.due > last ? target.due : last), null)
+  const through = latestOf(card.offers.map(({ target }) => target.due))
   if (through === null) return
   const others = book.settings.instalmentsPutOff.filter(({ loan }) => loan !== card.loan)
   setSetting(unit, SETTING_WRITES, book.readings.settings.facts, INSTALMENTS_PUT_OFF_KEY, instalmentsPutOffText([...others, { loan: card.loan, through }]))

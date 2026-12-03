@@ -10,7 +10,7 @@ import type { InvestmentBook } from '../../workbook/domain/investmentBook'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import { decodePricesFile, encodePricesFile, seriesKey } from '../domain/pricesFile'
 import type { CloseRow, FailureReason, PriceFailure, PriceSeries, PricesFile, PricesFileRefusal, SplitNote } from '../domain/pricesFile'
-import { addDays, parseCivilDate } from '../../../../shared/calendar/civilDate'
+import { addDays, latestOf, parseCivilDate } from '../../../../shared/calendar/civilDate'
 import { EURO } from '../../../../shared/money/currencyCode'
 import { DECIMAL_ZERO } from '../../../../shared/money/decimal'
 
@@ -157,7 +157,7 @@ function listingSpans(book: InvestmentBook, today: string): ListingSpans {
       continue
     }
     const held = (lots.get(instrument.id)?.open ?? []).some((lot) => lot.quantity > DECIMAL_ZERO)
-    const lastTrade = book.trades.filter((trade) => trade.instrument === instrument.id).reduce<string | null>((latest, trade) => (latest === null || trade.date > latest ? trade.date : latest), null)
+    const lastTrade = latestOf(book.trades.filter((trade) => trade.instrument === instrument.id).map((trade) => trade.date))
     const end = held || instrument.benchmark || lastTrade === null ? today : lastTrade
     const key = seriesKey(instrument.prices, instrument.sourceSymbol)
     const known = spans.get(key)

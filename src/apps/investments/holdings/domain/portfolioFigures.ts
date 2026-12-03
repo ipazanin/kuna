@@ -7,7 +7,7 @@ import { investmentLots, paidBackOf, receivedInEuros, withheldInEuros } from './
 import type { InstrumentLots } from './lots'
 import { eurosAtRate } from '../../../../shared/money/rateBook'
 import type { Instrument } from '../../workbook/domain/instrument'
-import { addDays } from '../../../../shared/calendar/civilDate'
+import { addDays, latestOf } from '../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import { dayMonthsLater } from '../../../../shared/calendar/monthKey'
 import { DECIMAL_ZERO, inEuros } from '../../../../shared/money/decimal'
@@ -181,11 +181,7 @@ function quotedOn(holdings: readonly HoldingFigures[], dates: LastDayDates): { r
 
 /** The newest close among held instruments, and the latest earlier day on which any of them closed. */
 function lastDayDates(held: readonly Instrument[], sources: PortfolioSources): LastDayDates | null {
-  const newestOn = (day: CivilDate): CivilDate | null =>
-    held
-      .map((instrument) => sources.prices.closeOnOrBefore(instrument, day)?.date ?? null)
-      .filter((date) => date !== null)
-      .reduce<CivilDate | null>((newest, date) => (newest === null || date > newest ? date : newest), null)
+  const newestOn = (day: CivilDate): CivilDate | null => latestOf(held.flatMap((instrument) => sources.prices.closeOnOrBefore(instrument, day)?.date ?? []))
   const to = newestOn(sources.today)
   const from = to === null ? null : newestOn(addDays(to, -1))
   return to === null || from === null ? null : { from, to }

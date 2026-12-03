@@ -9,7 +9,7 @@ import type { LinkedAccount } from '../../../../shared/bank-sync/domain/bankAnsw
 import { sameLink } from '../../../../shared/bank-sync/domain/bankLink'
 import type { BankLink, BankUsage } from '../../../../shared/bank-sync/domain/bankLink'
 import { heldLinks, liveLinks } from '../../../../shared/bank-sync/domain/bankLinkDays'
-import { addDays, daysBetween, latestOf } from '../../../../shared/calendar/civilDate'
+import { addDays, daysBetween, earliestOf, latestOf } from '../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 
 /** Whose logins Spending links and reads. */
@@ -99,6 +99,6 @@ export function olderRowsMissing(start: FetchStart, fetched: readonly Pick<Trans
   const wanted = start.from
   const given = addDays(day, -PERIOD_A_BANK_GIVES_DAYS)
   if (wanted >= given || fetched.some((row) => row.date < given)) return null
-  const reached = fetched.map((row) => row.date).reduce<CivilDate | null>((oldest, date) => (oldest === null || date < oldest ? date : oldest), null)
+  const reached = earliestOf(fetched.map((row) => row.date))
   return { reached }
 }

@@ -2,7 +2,7 @@ import { counterpartyIdentity } from '../../../../workbook/domain/counterpartyId
 import { drillToTransactions, monthPeriod, rowDrill } from '../../../../filters/domain/drillTarget'
 import { ledgerWindowOf } from '../../../../workbook/domain/workbook'
 import type { Transaction } from '../../../../workbook/domain/workbook'
-import { weekdaysBetween, yearOf } from '../../../../../../shared/calendar/civilDate'
+import { latestOf, weekdaysBetween, yearOf } from '../../../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../../../shared/calendar/civilDate'
 import { addMonths, firstDayOf, lastDayOf, monthOf, monthsFrom } from '../../../../../../shared/calendar/monthKey'
 import type { MonthKey } from '../../../../../../shared/calendar/monthKey'
@@ -352,6 +352,6 @@ function uncheckedProblem(pay: TaxFreePart): SalaryProblem | null {
 
 /** The month of the last payment that a cap's period counts. */
 function lastPaidMonth(usage: NontaxableUsage): MonthKey | null {
-  const last = usage.paid.steps.reduce<CivilDate | null>((latest, step) => (step.on !== null && (latest === null || step.on > latest) ? step.on : latest), null)
+  const last = latestOf(usage.paid.steps.flatMap((step) => step.on ?? []))
   return last === null ? null : monthOf(last)
 }

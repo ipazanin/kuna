@@ -3,7 +3,7 @@ import type { CategoryMonth } from './categoryMonths'
 import type { CountedRow } from './countedRow'
 import type { MonthTotals } from './monthTotals'
 import type { Category } from '../../workbook/domain/category'
-import { dayOfMonth } from '../../../../shared/calendar/civilDate'
+import { dayOfMonth, earliestOf } from '../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import { addMonths, lastDayOf, monthOf, monthsFrom } from '../../../../shared/calendar/monthKey'
 import type { MonthKey } from '../../../../shared/calendar/monthKey'
@@ -15,7 +15,7 @@ export const AVERAGED_MONTHS = 12
 
 /** The first month the book covers from its first day, as `LedgerWindow` reads it, or null for a book with no rows. */
 export function firstWholeMonthOf(rows: readonly Pick<CountedRow, 'day'>[]): MonthKey | null {
-  const first = rows.reduce<CivilDate | null>((oldest, row) => (oldest === null || row.day < oldest ? row.day : oldest), null)
+  const first = earliestOf(rows.map((row) => row.day))
   if (first === null) return null
   return dayOfMonth(first) === 1 ? monthOf(first) : addMonths(monthOf(first), 1)
 }

@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 
-import type { CivilDate } from '../../../../shared/calendar/civilDate'
+import { latestOf } from '../../../../shared/calendar/civilDate'
 import { dayLabel } from '../../../../shared/calendar/dayLabel'
 import { monthLabel, monthRangeLabel } from '../../../../shared/calendar/monthLabel'
 import { inTryingOrder } from '../../../../shared/categorising/domain/ruleOrder'
@@ -68,7 +68,7 @@ const figures = computed(() => {
   return categoryFigures([...held.rows, ...held.advances.map(bookingOfAdvance)], category.value.slug, counted.window)
 })
 const rows = computed(() => (filed.value === null ? [] : listedRows(filed.value.rows, filed.value.advances)))
-const newest = computed(() => rows.value.reduce<CivilDate | null>((latest, row) => (latest === null || row.date > latest ? row.date : latest), null))
+const newest = computed(() => latestOf(rows.value.map((row) => row.date)))
 
 const description = computed(() => (category.value === null ? '' : settings.value.bucketLabels[category.value.bucket]))
 

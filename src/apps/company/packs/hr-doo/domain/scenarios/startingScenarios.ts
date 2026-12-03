@@ -1,6 +1,6 @@
 import type { Grant } from '../grants/grants'
 import type { ScenarioComponent } from './ownerPayScenarios'
-import { addDays, civilDate } from '../../../../../../shared/calendar/civilDate'
+import { addDays, civilDate, latestOf } from '../../../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../../../shared/calendar/civilDate'
 import type { Money } from '../../../../../../shared/money/money'
 import { ruleValue } from '../../ruleset/ruleset'
@@ -53,7 +53,7 @@ export interface StartingScenarios {
 export function employmentFreeFrom(year: number, grants: readonly Grant[]): CivilDate | null {
   const yearStart = civilDate(year, 1, 1)
   const required = grants.map((grant) => grant.employmentRequiredUntil).filter((day): day is CivilDate => day !== null)
-  const lastRequired = required.reduce<CivilDate | null>((latest, day) => (latest === null || day > latest ? day : latest), null)
+  const lastRequired = latestOf(required)
   const afterRequired = lastRequired === null ? yearStart : addDays(lastRequired, 1)
   return afterRequired > civilDate(year, 12, 31) ? null : afterRequired < yearStart ? yearStart : afterRequired
 }

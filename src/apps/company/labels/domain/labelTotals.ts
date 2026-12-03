@@ -1,3 +1,4 @@
+import { latestOf } from '../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import type { LedgerWindow } from '../../../../shared/calendar/ledgerWindow'
 import { monthOf } from '../../../../shared/calendar/monthKey'
@@ -58,7 +59,7 @@ function bookingsOf(carriers: LabelCarriers): readonly Booking[] {
 
 function totalsOf(label: Label, carriers: LabelCarriers): LabelTotals {
   const parts = new Set(carriers.rows.map(itemIdOfRow)).size + new Set(carriers.advances.map((advance) => advance.id)).size
-  const latest = [...carriers.rows, ...carriers.advances].reduce<CivilDate | null>((newest, row) => (newest === null || row.date > newest ? row.date : newest), null)
+  const latest = latestOf([...carriers.rows, ...carriers.advances].map((carrier) => carrier.date))
   return { label, profitAndLoss: bucketTotals(bookingsOf(carriers)), parts, latest }
 }
 

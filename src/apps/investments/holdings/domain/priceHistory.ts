@@ -6,7 +6,7 @@ import type { Close } from '../../prices/domain/priceBook'
 import type { SplitNote } from '../../prices/domain/pricesFile'
 import type { Instrument } from '../../workbook/domain/instrument'
 import type { Trade, TradeSide } from '../../workbook/domain/trade'
-import { addDays, daysBetween, weekdaysBetween } from '../../../../shared/calendar/civilDate'
+import { addDays, daysBetween, latestOf, weekdaysBetween } from '../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import type { DateRange } from '../../../../shared/calendar/dateRange'
 import { dayMonthsLater, lastDayOf, monthOf, monthsFrom } from '../../../../shared/calendar/monthKey'
@@ -99,7 +99,7 @@ export function openingWindow(holding: Pick<HoldingFigures, 'firstAcquired'>, sp
 
 /** The day of the instrument's last trade, null for one never traded. */
 function lastTradeOf(instrument: Instrument, trades: readonly Trade[]): CivilDate | null {
-  return trades.reduce<CivilDate | null>((last, trade) => (trade.instrument === instrument.id && (last === null || trade.date > last) ? trade.date : last), null)
+  return latestOf(trades.filter((trade) => trade.instrument === instrument.id).map((trade) => trade.date))
 }
 
 /**

@@ -15,6 +15,7 @@ import { camtStatementOf } from '../../workbook/domain/rowOrigin'
 import { words } from './words'
 import { setSettings } from '../../settings/application/settingWrites'
 import { STATEMENTS_MAIL_READ_TO_KEY } from '../../settings/domain/settings'
+import { latestOf } from '../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 
 /** What filing a sync's statements is doing: checking them against the ledger, or filing this many rows. */
@@ -108,7 +109,7 @@ async function fileReadings(readings: readonly StatementReading[], ports: Statem
 
 /** The day of the newest mail the sync read, when it is later than the day the books say the mail was read up to, or null. */
 function mailReadTo(mailed: readonly MailedStatement[], readTo: CivilDate | null): CivilDate | null {
-  const newest = mailed.reduce<CivilDate | null>((last, mail) => (last === null || mail.mailedOn > last ? mail.mailedOn : last), null)
+  const newest = latestOf(mailed.map((mail) => mail.mailedOn))
   return newest !== null && (readTo === null || newest > readTo) ? newest : null
 }
 

@@ -1,3 +1,4 @@
+import { earliestOf } from '../../calendar/civilDate'
 import type { GoogleScope } from '../../google/googleScopes'
 import { listInWords } from '../../text/listInWords'
 import { words } from './words'
@@ -197,7 +198,8 @@ export interface BooksStanding {
 
 /** The oldest of these reads, or null while one is missing. ISO timestamps sort as text. */
 export function oldestRead(reads: readonly (string | null)[]): string | null {
-  return reads.reduce<string | null>((oldest, read) => (oldest === null || read === null ? null : read < oldest ? read : oldest), reads[0] ?? null)
+  const taken = reads.filter((read) => read !== null)
+  return taken.length < reads.length ? null : earliestOf(taken)
 }
 
 /** A permission the books' steps or this device's settings need, with the name of what needs it, such as Statements. */

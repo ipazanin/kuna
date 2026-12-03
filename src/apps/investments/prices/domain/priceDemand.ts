@@ -3,6 +3,7 @@ import { tradingDaysOf } from './tradingDays'
 import type { TradingDays } from './tradingDays'
 import type { InvestmentBook } from '../../workbook/domain/investmentBook'
 import type { PriceSource } from '../../workbook/domain/instrument'
+import { earliestOf } from '../../../../shared/calendar/civilDate'
 import { EURO } from '../../../../shared/money/currencyCode'
 
 /** A price source a vendor fetches closes for. */
@@ -49,20 +50,16 @@ const ALWAYS_RATED = ['USD', 'GBP', 'CHF']
 /** The day the rates run from when no record is earlier. */
 export const RATES_FROM = '2015-01-01'
 
-function earliest(days: readonly string[]): string | null {
-  return days.reduce<string | null>((found, day) => (found === null || day < found ? day : found), null)
-}
-
 /** Each listed instrument's source and symbol with its first transaction, the currencies the records name and those wanted, and the first deposit. */
 export function priceDemand(book: InvestmentBook, today: string, wanted: RatesWanted | null = null): PriceDemand {
-  const firstDeposit = earliest(book.cashMovements.filter((movement) => movement.kind === 'deposit').map((movement) => movement.date)) ?? today
+  const firstDeposit = earliestOf(book.cashMovements.filter((movement) => movement.kind === 'deposit').map((movement) => movement.date)) ?? today
 
   const listings = new Map<string, ListingDemand>()
   for (const instrument of book.instruments) {
     if (instrument.prices === 'manual' || instrument.sourceSymbol === '') {
       continue
     }
-    const firstTransaction = earliest([
+    const firstTransaction = earliestOf([
       ...book.trades.filter((trade) => trade.instrument === instrument.id).map((trade) => trade.date),
       ...book.spinOffs.filter((spinOff) => spinOff.received === instrument.id).map((spinOff) => spinOff.date),
     ])
@@ -86,7 +83,7 @@ export function priceDemand(book: InvestmentBook, today: string, wanted: RatesWa
     ...book.exchanges.flatMap((exchange) => [exchange.soldCurrency, exchange.boughtCurrency, ...(exchange.fees === null ? [] : [exchange.fees.currency])]),
   ]
   const currencies = [...new Set([...ALWAYS_RATED, ...named, ...(wanted?.currencies ?? [])].filter((currency) => currency !== EURO))]
-  const firstRecord = earliest([
+  const firstRecord = earliestOf([
     ...[book.trades, book.spinOffs, book.cashMovements, book.income, book.exchanges, book.transfers].flatMap((records: readonly { readonly date: string }[]) => records.map((record) => record.date)),
     ...(wanted === null ? [] : [wanted.from]),
   ])
