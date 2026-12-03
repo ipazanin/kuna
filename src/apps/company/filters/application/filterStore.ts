@@ -39,6 +39,7 @@ const WITHOUT_FILTERS: ReadonlySet<string> = new Set([
   '/company/rule',
   '/company/rule/new',
   '/company/rule/edit',
+  '/company/tax-rule',
   '/company/accounts',
   '/company/account',
   '/company/transaction',

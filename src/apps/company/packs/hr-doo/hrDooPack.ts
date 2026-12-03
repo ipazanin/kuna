@@ -46,7 +46,7 @@ import { categoriesToSort, missingCategoriesToSort } from './preset/presentation
 import { categoryClassHelp } from './preset/presentation/categoryClassHelp'
 import { categoryNamingWords } from './presentation/categoryNamingWords'
 import { words as packWords } from './presentation/words'
-import { TAX_RULES_TAB } from './ruleset/presentation/taxRuleLinks'
+import { COMPANY_TAX_RULE_ROUTE, MARKED_TAX_RULE, TAX_RULES_TAB } from './ruleset/presentation/taxRuleLinks'
 import { words as rulesetWords } from './ruleset/presentation/words'
 import { firstVatOpenDay } from './domain/vatFiledDays'
 
@@ -66,6 +66,14 @@ export const hrDooPack: PackContribution = {
     { path: TRIPS_ROUTE, title: packWords.screens.trips, icon: 'i-lucide-plane', component: () => import('./presentation/trips/TripsScreen.vue') },
   ],
   pages: [
+    {
+      path: COMPANY_TAX_RULE_ROUTE,
+      needsRecord: true,
+      under: '/company/settings',
+      title: rulesetWords.page.taxRule,
+      icon: 'i-lucide-scale',
+      component: () => import('./ruleset/presentation/TaxRuleScreen.vue'),
+    },
     {
       path: COMPANY_ADVANCE_ROUTE,
       needsRecord: true,
@@ -167,6 +175,7 @@ export const hrDooPack: PackContribution = {
       component: () => import('./presentation/assets/GrantEditScreen.vue'),
     },
   ],
+  moved: [MARKED_TAX_RULE],
   waitingJobs: (workbook, asOf, rates) => packWaitingJobs(hrDooWorkbook(workbook), asOf, rates),
   ownerTakeOut: (workbook, asOf) => ownerTakeOut(hrDooWorkbook(workbook), asOf),
   moneyWithOwner: (workbook) => publishedOwnerPayments(ownerPayments(hrDooWorkbook(workbook))),

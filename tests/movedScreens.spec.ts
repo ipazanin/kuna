@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import type { Router } from 'vue-router'
 
 import { COMPANY_MOVED_SCREENS } from '../src/apps/company/movedScreens'
+import { MARKED_TAX_RULE } from '../src/apps/company/packs/hr-doo/ruleset/presentation/taxRuleLinks'
 import { SPENDING_MOVED_SCREENS } from '../src/apps/spending/movedScreens'
 import type { AppContribution } from '../src/shared/app/appContribution'
 import { installApp } from '../src/shell/routing/appRegistry'
@@ -31,10 +32,11 @@ const company = {
   screens: [
     { path: '/company/sorting', title: 'Sorting', icon: 'i-lucide-tags', component: BLANK },
     { path: '/company/rule', title: 'Rule', icon: 'i-lucide-list-ordered', component: BLANK },
+    { path: '/company/tax-rule', title: 'Tax rule', icon: 'i-lucide-scale', component: BLANK },
     { path: '/company/accounts', title: 'Accounts', icon: 'i-lucide-landmark', component: BLANK },
     { path: '/company/settings', title: 'Settings', icon: 'i-lucide-settings', component: BLANK },
   ],
-  moved: COMPANY_MOVED_SCREENS,
+  moved: [...COMPANY_MOVED_SCREENS, MARKED_TAX_RULE],
   startPath: '/company/start',
 } as unknown as AppContribution
 
@@ -86,11 +88,21 @@ describe("an old link to Company's labels, categories, rules or accounts", () =>
     expect(await landingOf('/company/settings?tab=category-rules&rule=accountant')).toEqual({ path: '/company/rule', query: { rule: 'accountant' }, hash: '' })
   })
 
+  it("opens a rule's page from an old link that marked it on Sorting's Rules tab, and leaves the Rules tab without one where it is", async () => {
+    expect(await landingOf('/company/sorting?tab=rules&rule=accountant')).toEqual({ path: '/company/rule', query: { rule: 'accountant' }, hash: '' })
+    expect(await landingOf('/company/sorting?tab=rules&category=fuel')).toEqual({ path: '/company/sorting', query: { tab: 'rules', category: 'fuel' }, hash: '' })
+  })
+
   it("opens Accounts from Settings' old Accounts tab, without the tab", async () => {
     expect(await landingOf('/company/settings?tab=accounts')).toEqual({ path: '/company/accounts', query: {}, hash: '' })
   })
 
   it("leaves Settings' other tabs where they are", async () => {
     expect(await landingOf('/company/settings?tab=assistant')).toEqual({ path: '/company/settings', query: { tab: 'assistant' }, hash: '' })
+  })
+
+  it("opens a tax rule's page from an old link that marked it on Settings' Tax rules tab, and leaves the tab without one where it is", async () => {
+    expect(await landingOf('/company/settings?tab=tax-rules&rule=hr.cit.rate')).toEqual({ path: '/company/tax-rule', query: { rule: 'hr.cit.rate' }, hash: '' })
+    expect(await landingOf('/company/settings?tab=tax-rules')).toEqual({ path: '/company/settings', query: { tab: 'tax-rules' }, hash: '' })
   })
 })

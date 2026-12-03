@@ -25,6 +25,14 @@ const CATEGORY_RULES_TAB: MovedScreen = {
   to: ({ rule, ...query }) => (typeof rule === 'string' && rule !== '' ? ruleLink(rule) : { path: COMPANY_SORTING_ROUTE, query: { ...query, tab: SORTING_TABS.rules } }),
 }
 
+/** A rule marked on Sorting's Rules tab, which now has a page of its own. The Rules tab without a `?rule=` stays. */
+const MARKED_RULE: MovedScreen = {
+  path: COMPANY_SORTING_ROUTE,
+  tab: SORTING_TABS.rules,
+  carrying: 'rule',
+  to: ({ rule }) => ruleLink(typeof rule === 'string' ? rule : ''),
+}
+
 /** Settings' Accounts tab, whose accounts are now a screen of their own with a page and a dialog for each. */
 const ACCOUNTS_TAB: MovedScreen = {
   path: SETTINGS_ROUTE,
@@ -32,4 +40,4 @@ const ACCOUNTS_TAB: MovedScreen = {
   to: ({ tab: _tab, ...query }) => ({ path: COMPANY_ACCOUNTS_ROUTE, query }),
 }
 
-export const COMPANY_MOVED_SCREENS: readonly MovedScreen[] = [LABELS, CATEGORIES_TAB, CATEGORY_RULES_TAB, ACCOUNTS_TAB]
+export const COMPANY_MOVED_SCREENS: readonly MovedScreen[] = [LABELS, CATEGORIES_TAB, CATEGORY_RULES_TAB, MARKED_RULE, ACCOUNTS_TAB]

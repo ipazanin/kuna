@@ -10,7 +10,7 @@ import { words as assetWords } from '../presentation/assets/words'
 import { words as packWords } from '../presentation/words'
 import { ITEM_RECORDS } from '../../../workbook/domain/coreKinds'
 import { words as yearWords } from '../presentation/year/words'
-import { TAX_RULES_TAB } from '../ruleset/presentation/taxRuleLinks'
+import { COMPANY_TAX_RULE_ROUTE, TAX_RULES_LINK } from '../ruleset/presentation/taxRuleLinks'
 import { words as rulesetWords } from '../ruleset/presentation/words'
 import type { AssistantPlace } from '../../../../../shared/app/appContribution'
 import { TAX_RULE_KIND } from './buildUpRead'
@@ -41,7 +41,8 @@ const PLACES: readonly AssistantPlace[] = [
   { route: COMPANY_EMPLOYEE_ROUTE, title: salaryWords.employeePage.employee, params: { employee: EMPLOYEE } },
   { route: COMPANY_ASSET_ROUTE, title: assetWords.assetPage.asset, params: { asset: { kind: hrDooKinds.ASSET_RECORDS.name } } },
   { route: COMPANY_GRANT_ROUTE, title: assetWords.grantPage.grant, params: { grant: { kind: hrDooKinds.GRANT_RECORDS.name } } },
-  { route: `/company/settings?tab=${TAX_RULES_TAB}`, title: rulesetWords.tab, params: { rule: { kind: TAX_RULE_KIND } } },
+  { route: TAX_RULES_LINK, title: rulesetWords.tab },
+  { route: COMPANY_TAX_RULE_ROUTE, title: rulesetWords.page.taxRule, params: { rule: { kind: TAX_RULE_KIND } } },
 ]
 
 /** What the Croatian d.o.o. pack adds to what Company tells the chat and to what it reads. */

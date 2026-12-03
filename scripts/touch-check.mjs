@@ -1981,45 +1981,32 @@ async function checkWidth(session, width) {
     await link.evaluate((element) => element.scrollIntoView({ block: 'center' }))
     await delay(200)
     await link.tap()
-    await page.waitForFunction((wanted) => window.location.hash.includes(`rule=${wanted}`), { timeout: 5_000 }, ruleId)
     await page
       .waitForFunction(
-        (wanted) => {
-          const panel = document.querySelector('[role="dialog"]')
-          const panelBox = panel?.getBoundingClientRect()
-          const line = document.getElementById(`rule-${wanted}`)
-          return (
-            panel?.querySelector('[data-testid="rule-detail"]') != null &&
-            panel.textContent.includes(wanted) &&
-            panelBox.left <= 1 &&
-            panelBox.top <= 1 &&
-            panelBox.bottom >= window.innerHeight - 1 &&
-            line?.getAttribute('aria-current') === 'true'
-          )
-        },
+        (wanted) =>
+          window.location.hash.includes(`/company/tax-rule?rule=${wanted}`) &&
+          document.querySelector('[data-testid="tax-rule-page"] [data-testid="rule-detail"]') !== null &&
+          document.querySelector('[data-testid="tax-rule-details"]')?.textContent?.includes(wanted) === true,
         { timeout: 5_000 },
         ruleId,
       )
       .catch(() => {
-        throw new Error(`the watch list link did not open ${ruleId} in a full-height sheet with its line marked`)
+        throw new Error(`the watch list link did not open the page of ${ruleId}`)
       })
     await delay(400)
-    await inspect(page, `${width}px rule detail`)
-    await shoot('tax-rules-linked')
-    await (await page.waitForSelector('[role="dialog"] button[aria-label="Close"]')).tap()
+    await inspect(page, `${width}px tax rule page`)
+    await shoot('tax-rule-page')
+    await page.tap('[data-testid="details-back"]')
     await page
-      .waitForFunction(() => !document.querySelector('[role="dialog"]') && !window.location.hash.includes('rule='), { timeout: 5_000 })
+      .waitForFunction(() => window.location.hash.includes('tab=tax-rules') && document.querySelector('[data-testid="rule-row"]') !== null, { timeout: 5_000 })
       .catch(() => {
-        throw new Error('closing the rule did not take it out of the address')
+        throw new Error('All tax rules on the page did not go back to the Tax rules tab')
       })
-    const list = page.url()
-    await page.goBack({ waitUntil: 'networkidle0' })
-    await expect(page.url(), (address) => address !== list, 'Back after closing the rule showed the same list again')
   })
 
   await step('tax-rules-local-rates', async () => {
-    await open(page, '#/company/settings?tab=tax-rules&rule=hr.pit.local-rates', 'Settings')
-    const card = '[role="dialog"] [data-testid="rule-detail"]'
+    await open(page, '#/company/tax-rule?rule=hr.pit.local-rates', 'Local income tax rates by city and municipality')
+    const card = '[data-testid="tax-rule-page"] [data-testid="rule-detail"]'
     const tableCount = () => page.$eval(`${card} [data-testid="table-count"]`, (element) => element.textContent.trim())
     const rowsShown = (text) => Number(text.split(' ')[0])
     await page.waitForSelector(`${card} [data-testid="table-count"]`)

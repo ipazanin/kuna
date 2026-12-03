@@ -1,7 +1,7 @@
 import type { Component } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 
-import type { AppScreen } from '../../../shared/app/appContribution'
+import type { AppScreen, MovedScreen } from '../../../shared/app/appContribution'
 import type { KnownPerson } from '../../../shared/privacy/domain/pseudonyms'
 import { today } from '../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../shared/calendar/civilDate'
@@ -170,6 +170,8 @@ export interface PackContribution {
   readonly screens: readonly AppScreen[]
   /** Pages of the pack's records, such as one owner advance, which open from its screens and have no menu item of their own. */
   readonly pages: readonly AppScreen[]
+  /** Old addresses of the pack's screens and tabs, which open where they went. */
+  readonly moved: readonly MovedScreen[]
   /** Jobs for Overview's Waiting for you, listed after the core jobs. */
   waitingJobs(workbook: Workbook, asOf: CivilDate, rates: RateBook): readonly WaitingJob[]
   /** What the owner could take out on the newest booking. Null without a pack, which has no such figure. */
@@ -246,6 +248,7 @@ const NO_PACK: PackContribution = {
   workbook: null,
   screens: [],
   pages: [],
+  moved: [],
   waitingJobs: () => [],
   ownerTakeOut: () => null,
   moneyWithOwner: () => [],

@@ -88,7 +88,9 @@ export function createAppRouter(): Router {
 
   /** A moved tab of a screen that stays, such as an old Rules tab, opens where it went. A moved screen is a redirect record above. */
   const movedTabs = apps.flatMap((app) => (app.moved ?? []).filter((moved) => moved.tab !== undefined))
-  router.beforeEach((to) => movedTabs.find((moved) => moved.path === to.path && moved.tab === to.query.tab)?.to(to.query) ?? true)
+  router.beforeEach(
+    (to) => movedTabs.find((moved) => moved.path === to.path && moved.tab === to.query.tab && (moved.carrying === undefined || to.query[moved.carrying] !== undefined))?.to(to.query) ?? true,
+  )
 
   router.beforeEach((to, from) => {
     if (to.path !== from.path) {

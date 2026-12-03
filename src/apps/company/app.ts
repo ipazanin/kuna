@@ -264,7 +264,7 @@ export const companyApp: AppContribution = {
   ],
   menu: () => [...CORE_SCREENS, ...shownPack(settings.value).screens],
   settings: SETTINGS,
-  moved: COMPANY_MOVED_SCREENS,
+  moved: [...COMPANY_MOVED_SCREENS, ...hrDooPack.moved],
   // Transactions counts every row that waits for review, whatever the filters, since the queue has no period.
   menuCount: (screen) => {
     const count = screen.path === COMPANY_TRANSACTIONS_ROUTE ? reviewCount(state.workbook?.transactions ?? []) : 0

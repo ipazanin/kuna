@@ -266,7 +266,7 @@ const CARD_SELECTOR = '.rounded-card'
 
 /**
  * `charts` is how many charts the screen draws from the fake workbook. `shows` is the text, or the
- * texts, that only appear once the fake workbook's rows reached the screen. `linkedRule` is the rule a deep link names.
+ * texts, that only appear once the fake workbook's rows reached the screen.
  * `linkedPart` is the element a deep link's hash names, and `linkedRow` the row a deep link's query
  * marks, each inside a card that has to open for it. `linkedCard` is a card a link from another
  * screen points at, which has to open. `collapsedBefore` names the cards this device
@@ -1003,20 +1003,6 @@ function linkedRowShown(selector) {
   return box.height > 0 && box.top >= 0 && box.bottom <= window.innerHeight
 }
 
-/**
- * Runs in the page: the side panel holds the linked rule, and its line in the list is marked and
- * starts just below the sticky search bar and its area's heading.
- */
-function linkedRuleInView(ruleId) {
-  const line = document.getElementById(`rule-${ruleId}`)
-  const bar = document.querySelector('[data-testid="ruleset-bar"]')
-  const panel = document.querySelector('[role="dialog"] [data-testid="rule-detail"]')
-  const heading = line?.closest('section')?.querySelector('h3')
-  if (line === null || bar === null || panel === null || heading == null || line.getAttribute('aria-current') !== 'true') return false
-  const below = line.getBoundingClientRect().top - heading.getBoundingClientRect().bottom
-  return heading.getBoundingClientRect().top >= bar.getBoundingClientRect().bottom - 1 && below >= -1 && below <= 24
-}
-
 /** Holds back every web font, as a slow runner does, so text reflows after the screen's first frames. */
 async function slowWebFonts(page) {
   await page.setRequestInterception(true)
@@ -1141,7 +1127,7 @@ await withBrowser(chromeLaunch(selection.classicScrollbars), async (session) => 
       const foreignRequests = watchForForeignRequests(page)
 
       try {
-        if (visit.linkedRule || visit.linkedPart) await slowWebFonts(page)
+        if (visit.linkedPart) await slowWebFonts(page)
         // A docked chat needs a key. A visit that keeps a key of its own keeps it alone, so its company stays the one in use.
         const aiKeyKept = PROVIDER_PRESETS.some((preset) => `kuna.secret.${preset.id}` in (visit.stored ?? {}))
         const stored = viewport.chatDocked && !aiKeyKept ? { 'kuna.secret.anthropic': MADE_UP_ANTHROPIC_KEY, ...visit.stored } : visit.stored
@@ -1189,15 +1175,6 @@ await withBrowser(chromeLaunch(selection.classicScrollbars), async (session) => 
             .then(() => true)
             .catch(() => false)
           await new Promise((resolve) => setTimeout(resolve, 600))
-        }
-
-        if (visit.linkedRule && rendered) {
-          await page.evaluate(() => document.fonts.ready.then(() => undefined))
-          const shown = await page
-            .waitForFunction(linkedRuleInView, { timeout: 5_000 }, visit.linkedRule)
-            .then(() => true)
-            .catch(() => false)
-          if (!shown) fail(scope, `the deep link did not open ${visit.linkedRule} in the side panel and bring its line to just below the search bar, marked, once the fonts loaded`)
         }
 
         // The screenshot and the hole of a donut should show where the bars and rings land.
@@ -1293,8 +1270,7 @@ await withBrowser(chromeLaunch(selection.classicScrollbars), async (session) => 
           await firstChart?.screenshot({ path: shots.path(`${viewport.name}-${visit.file}-chart.png`) })
         }
 
-        // A linked rule opens its side panel over the screen, so the plain visit of that tab collapses its card instead.
-        if (viewport.cardFlow && rendered && !visit.linkedRule && !visit.chatOpen) {
+        if (viewport.cardFlow && rendered && !visit.chatOpen) {
           const collapsible = (await page.$('[data-card]')) !== null
           if (visit.cards === false) {
             if (collapsible) fail(scope, 'has a collapsible card, so it should not say cards: false')

@@ -39,6 +39,8 @@ export interface MovedScreen {
   readonly path: `/${string}`
   /** The `?tab=` that moved, when only that tab of a screen moved and the screen with its other tabs stays. */
   readonly tab?: string
+  /** The query key a moved tab's old address carries, when only an address with it moved, such as `rule` while the tab stays. */
+  readonly carrying?: string
   /** Where the old address opens, from the query it came with. */
   readonly to: (query: LocationQuery) => RouteLocationRaw
 }

@@ -1,14 +1,11 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { computed, ref } from 'vue'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UInput from '@nuxt/ui/components/Input.vue'
-import USlideover from '@nuxt/ui/components/Slideover.vue'
 
 import { today } from '../../../../../../shared/calendar/civilDate'
 import { dayLabel } from '../../../../../../shared/calendar/dayLabel'
 import { useStickyBandPart } from '../../../../../../shared/layout/stickyBand'
-import { usePhoneLayout } from '../../../../../../shared/layout/viewport'
 import { fold } from '../../../../../../shared/text/fold'
 import AppCard from '../../../../../../shared/ui/AppCard.vue'
 import ChoiceButtons from '../../../../../../shared/ui/ChoiceButtons.vue'
@@ -16,28 +13,20 @@ import InfoPopover from '../../../../../../shared/ui/InfoPopover.vue'
 import ListRow from '../../../../../../shared/ui/ListRow.vue'
 import { useSettings } from '../../../../settings/application/useSettings'
 import { amountLocaleOf } from '../../../../settings/domain/settings'
-import { useBookedWorkbook } from '../../../../transactions/application/useBookedWorkbook'
-import { hrDooWorkbook } from '../../domain/hrDooPart'
-import { findLocalUnit } from '../localUnits'
 import { RULES, RULES_CHECKED_SINCE, watchItems } from '../ruleset'
 import type { RuleId } from '../ruleset'
 import type { GeneralRule, RuleArea } from '../schema'
 import ConfidenceBadge from './ConfidenceBadge.vue'
-import RuleDetail from './RuleDetail.vue'
 import WatchList from './WatchList.vue'
 import { CONFIDENCE_ORDER, CONFIDENCE_WORDING, openItemView, ruleView, termFormat, watchedVersionView } from './ruleWording'
 import { ruleLink } from './taxRuleLinks'
-import type { TableFocus } from './ruleWording'
 import { words } from './words'
 import { plural } from '../../../../../../shared/text/translation'
 
+/** The ruleset by area with a search over it, and the items on watch. Each rule opens its page. */
 type AreaChoice = RuleArea | 'all'
 
-const route = useRoute()
-const router = useRouter()
 const settings = useSettings()
-const booked = useBookedWorkbook()
-const phone = usePhoneLayout()
 
 const generalRules: readonly GeneralRule[] = RULES
 const areas: readonly RuleArea[] = [...new Set(generalRules.map((rule) => rule.area))]
@@ -48,16 +37,6 @@ const rules = computed(() => {
   const day = today()
   return generalRules.map((rule) => ruleView(rule, format, day))
 })
-
-/** The local rates open on the unit the director lives in, found by its name and its county. */
-const localRatesFocus = computed((): TableFocus => {
-  const { unit } = findLocalUnit((booked.value === null ? null : hrDooWorkbook(booked.value).director)?.residenceCity ?? '')
-  return unit === null ? { cells: null, hint: words.localRatesHint } : { cells: [unit.unit, unit.county], hint: '' }
-})
-
-function tableFocusOf(ruleId: string): TableFocus | null {
-  return ruleId === 'hr.pit.local-rates' ? localRatesFocus.value : null
-}
 
 const watched = watchItems().map((watchItem) => (watchItem.kind === 'version' ? watchedVersionView(watchItem.rule, watchItem.version) : openItemView(watchItem.item)))
 
@@ -85,48 +64,8 @@ const sections = computed(() =>
   areas.map((choice) => ({ area: choice, ...words.areas[choice], rules: rulesShown.value.filter((rule) => rule.area === choice) })).filter((section) => section.rules.length > 0),
 )
 
-const linkedRule = computed(() => (typeof route.query.rule === 'string' ? route.query.rule : null))
-const opened = computed(() => rules.value.find((rule) => rule.id === linkedRule.value) ?? null)
-const linkedMissing = computed(() => linkedRule.value !== null && opened.value === null)
-
-const panelOpen = computed({
-  get: () => opened.value !== null,
-  set: (open: boolean) => {
-    if (open) return
-    const { rule: _closed, ...others } = route.query
-    // A rule opened from the list goes back to that entry, so the next Back leaves the list rather than showing it again.
-    if (window.history.state?.back === router.resolve({ query: others }).fullPath) router.back()
-    else void router.replace({ query: others })
-  },
-})
-
 const filterBar = ref<HTMLElement | null>(null)
 useStickyBandPart(filterBar)
-
-/**
- * A linked rule hidden by the search or the area clears them, and its line scrolls to just below
- * the search bar, so closing the panel leaves the reader on that rule. The router scrolls a newly
- * opened screen to its top after it renders, and the web fonts move every line once they swap in,
- * so the line is scrolled to after both.
- */
-watch(
-  opened,
-  async (rule) => {
-    if (rule === null) {
-      return
-    }
-    if (!rulesShown.value.includes(rule)) {
-      search.value = ''
-      area.value = 'all'
-    }
-    await nextTick()
-    await new Promise((resolve) => requestAnimationFrame(resolve))
-    await new Promise((resolve) => requestAnimationFrame(resolve))
-    await document.fonts.ready
-    document.getElementById(`rule-${rule.id}`)?.scrollIntoView({ block: 'start' })
-  },
-  { immediate: true },
-)
 </script>
 
 <template>
@@ -145,13 +84,6 @@ watch(
         {{ rulesShown.length === rules.length ? plural(words.count(rules.length), rules.length) : words.shownOf(rulesShown.length, rules.length) }}
       </p>
     </div>
-
-    <AppCard v-if="linkedMissing" as="div" class="px-4 py-3" role="status">
-      <p class="type-body">
-        {{ words.linkedMissing.before }} <span class="identifier">{{ linkedRule }}</span
-        >{{ words.linkedMissing.after }}
-      </p>
-    </AppCard>
 
     <WatchList :items="watchShown" :total="watched.length" :checked-on="checkedOn" :searching="searched !== ''" />
 
@@ -179,15 +111,7 @@ watch(
         <p class="area-description type-caption">{{ section.description }}</p>
         <ul>
           <li v-for="rule in section.rules" :key="rule.id" class="border-t border-default first:border-t-0">
-            <ListRow
-              :id="`rule-${rule.id}`"
-              :to="ruleLink(rule.id as RuleId)"
-              :title="rule.title"
-              class="rule-row"
-              :aria-current="rule.id === linkedRule ? 'true' : undefined"
-              :data-rule="rule.id"
-              data-testid="rule-row"
-            >
+            <ListRow :to="ruleLink(rule.id as RuleId)" :title="rule.title" :data-rule="rule.id" data-testid="rule-row">
               <template v-if="rule.inForce.headline" #amount>
                 <span class="figure text-default">{{ rule.inForce.headline.wording }}</span>
               </template>
@@ -201,18 +125,6 @@ watch(
         </ul>
       </section>
     </AppCard>
-
-    <USlideover v-model:open="panelOpen" side="right" :title="opened?.title ?? ''" :ui="{ content: phone ? 'max-w-none' : 'sm:max-w-2xl', header: 'pe-16' }">
-      <template #description>
-        <span v-if="opened" class="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-          <span class="identifier text-toned">{{ opened.id }}</span>
-          <span>{{ opened.appliesBy }}</span>
-        </span>
-      </template>
-      <template #body>
-        <RuleDetail v-if="opened" :rule="opened" :phone="phone" :table-focus="tableFocusOf(opened.id)" />
-      </template>
-    </USlideover>
   </div>
 </template>
 
@@ -262,18 +174,8 @@ watch(
   background: var(--surface-elevated);
 }
 
-/* A linked rule lands below the search bar and its area's heading. */
 .area-description {
   padding: 0.5rem 1rem 0.25rem;
-}
-
-.rule-row {
-  scroll-margin-top: calc(var(--sticky-band) + 3rem);
-}
-
-.rule-row[aria-current='true'] {
-  background: var(--accent-wash);
-  box-shadow: inset 2px 0 0 var(--accent);
 }
 
 @media (min-width: 640px) {
