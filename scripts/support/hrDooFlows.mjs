@@ -360,7 +360,7 @@ export function employeeFlowIn(language) {
     await pressSelector(page, press, '#employee-rows [data-testid="add-row"]')
     await reached(page, `${form} [data-testid="employee-employee"]`, '#/company/employee/new', 'Add employee')
     await setField(await page.$('[data-testid="employee-employee"]'), 'sam')
-    await setField(await page.$('[data-testid="employee-residence-city"]'), 'Nowhere')
+    await setField(await page.$('[data-testid="employee-residence-city"]'), 'Atlantida')
     await setField(await page.$('[data-testid="employee-from"]'), '2026-03-02')
     await pressSelector(page, press, '[data-testid="employee-save"]')
     await page
@@ -374,7 +374,7 @@ export function employeeFlowIn(language) {
       })
     await inspect?.('the page that adds an employee, refusing a city')
     await shoot('employee-new-page-refused')
-    await setField(await page.$('[data-testid="employee-residence-city"]'), 'Split')
+    await setField(await page.$('[data-testid="employee-residence-city"]'), 'Rijeka')
     await shoot('employee-new-page')
     await pressSelector(page, press, '[data-testid="employee-save"]')
     await toast(page, said.added)
