@@ -123,7 +123,8 @@ function relist(): void {
 
 relist()
 watch([filters, sort], relist)
-watch(baseline, relist, { flush: 'post' })
+/** Runs after the drafts follow a reload and before the render, so no listed position outlives its draft. */
+watch(baseline, relist)
 
 /** A row that another row's change puts in error while the filters hide it, such as a name taken twice, joins the foot of the list. */
 watch(errors, (found) => {

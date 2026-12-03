@@ -1210,7 +1210,8 @@ export function companyCategoryPageFlowIn(language) {
       throw new Error("Edit on a category's page opened no page to edit it")
     })
     if (!page.url().includes('#/company/category/edit?category=revenue')) throw new Error(`Edit on revenue's page opened ${page.url()}, not its edit page`)
-    await fill(page, 'company-category-label', 'Sales')
+    const newLabel = language === 'en' ? 'Sales' : 'Prodaja'
+    await fill(page, 'company-category-label', newLabel)
     await delay(300)
     await inspect?.("a category's edit page")
     await shoot('company-category-edit-page')
@@ -1218,9 +1219,11 @@ export function companyCategoryPageFlowIn(language) {
     await toast(page, words.settings.categories.saved)
     await dismissToasts(page)
     await page
-      .waitForFunction(() => window.location.hash.includes('/company/category?category=revenue') && document.querySelector('[data-testid="screen-title"]')?.textContent?.includes('Sales'), {
-        timeout: 10_000,
-      })
+      .waitForFunction(
+        (label) => window.location.hash.includes('/company/category?category=revenue') && document.querySelector('[data-testid="screen-title"]')?.textContent?.includes(label),
+        { timeout: 10_000 },
+        newLabel,
+      )
       .catch(() => {
         throw new Error(`saving revenue's edit page left ${page.url()}, not its page with the new name`)
       })
