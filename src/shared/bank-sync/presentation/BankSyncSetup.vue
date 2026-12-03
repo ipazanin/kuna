@@ -105,6 +105,7 @@ async function copy(id: string, value: string): Promise<void> {
           </template>
         </ListRow>
       </ul>
+      <p role="status" class="sr-only" data-testid="spending-bank-setup-copy-status">{{ copied === null ? '' : words.walk.copied }}</p>
       <NoteLine v-if="copyFailed" tone="error" size="body" data-testid="spending-bank-setup-copy-failed">{{ words.copyFailed }}</NoteLine>
       <template #actions>
         <UButton :label="words.walk.make.open" to="https://enablebanking.com/" target="_blank" rel="noopener noreferrer" trailing-icon="i-lucide-external-link" color="neutral" variant="outline" />

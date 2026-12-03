@@ -61,6 +61,7 @@ async function copy(): Promise<void> {
           @click="copy"
         />
       </div>
+      <p role="status" class="sr-only" data-testid="spending-bank-fields-copy-status">{{ copied ? words.fields.copied : '' }}</p>
       <NoteLine v-if="failure !== null" tone="error" size="body">{{ failure }}</NoteLine>
       <NoteLine v-if="copyFailed" tone="error" size="body" data-testid="spending-bank-fields-copy-failed">{{ bankWords.copyFailed }}</NoteLine>
       <pre v-if="text !== null" tabindex="0" class="max-h-64 overflow-y-auto rounded-control bg-elevated p-2 whitespace-pre-wrap wrap-anywhere type-caption" data-testid="spending-bank-fields-text">{{
