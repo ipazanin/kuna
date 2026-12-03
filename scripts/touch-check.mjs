@@ -1550,7 +1550,7 @@ async function checkWidth(session, width) {
     await page.waitForSelector('[data-testid="advance-page"] [data-testid="advance-details"]', { visible: true, timeout: 10_000 }).catch(() => {
       throw new Error("Open it did not open the advance's page")
     })
-    await waitForText(page, '[data-testid="advance-details"]', '8 Oct 2026')
+    await waitForText(page, '[data-testid="advance-details"] dd', '8 Oct 2026')
   })
 
   for (const [screen, hash, title] of [['review', '#/company/transactions?tab=review&p=all', 'Transactions']]) {
