@@ -54,6 +54,7 @@ import { ruleConditionValues } from './ruleConditionFields'
 import type { RuleConditionValues } from './ruleConditionFields'
 import { words } from './words'
 import { COMPANY_CATEGORY_ROUTE, COMPANY_LABEL_ROUTE, COMPANY_RULE_ROUTE } from '../sorting/presentation/sortingLinks'
+import { COMPANY_RECIPE_ROUTE } from '../imports/presentation/importLinks'
 import { COMPANY_TRANSACTION_ROUTE } from '../transactions/presentation/transactionsLinks'
 import { lineWithItems } from '../invoicing/domain/invoiceLines'
 import { COMPANY_CLIENT_ROUTE } from '../invoicing/presentation/invoicingLinks'
@@ -684,6 +685,7 @@ export function companyReader(reading: CompanyReading, pack: PackReader | null):
         rows: () =>
           rows((workbook) => workbook.recipes.map((saved) => ({ id: String(saved.id), name: saved.recipe.name, bank: saved.bank, currency: saved.currency ?? '', format: saved.recipe.file.format }))),
         currencyOf: currency,
+        page: COMPANY_RECIPE_ROUTE,
       }),
       readableKind({
         kind: LABEL_RECORDS,

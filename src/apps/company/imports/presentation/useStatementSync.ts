@@ -14,6 +14,7 @@ import type { MailedStatement } from '../application/heldStatementWrites'
 import type { DryRunStatement } from '../domain/importDryRun'
 import type { StatementReading } from '../domain/importedStatement'
 import { REVIEW_LINK } from '../../transactions/presentation/transactionsLinks'
+import { COMPANY_IMPORT_LINK } from './importLinks'
 import { words } from './words'
 import { factText, noteText } from './dryRunWords'
 
@@ -71,7 +72,7 @@ export function useStatementSync(): StatementSync {
       .join(' ')
     const writeId = write?.id ?? null
     if (heldCount > 0) {
-      return { kind: 'waits', line, writeId, link: { label: words.step.importLink, to: '/company/transactions?tab=import' } }
+      return { kind: 'waits', line, writeId, link: { label: words.step.importLink, to: COMPANY_IMPORT_LINK } }
     }
     return { kind: 'done', line: line || words.step.nothingNew, writeId, link: waiting > 0 ? { label: words.step.reviewLink, to: REVIEW_LINK } : link }
   }

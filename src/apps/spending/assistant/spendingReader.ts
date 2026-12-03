@@ -35,6 +35,7 @@ import {
   SPENDING_EVENT_ROUTE,
   SPENDING_LABEL_ROUTE,
   SPENDING_QUICK_ADD_ROUTE,
+  SPENDING_RECIPE_ROUTE,
   SPENDING_RULE_ROUTE,
   SPENDING_SHARED_COST_ROUTE,
 } from '../overview/presentation/spendingLinks'
@@ -858,7 +859,15 @@ export function spendingReader(reading: SpendingReading): AppReader {
         rows: () => rows((book) => book.shortcutParts),
         currencyOf: (part) => accountCurrency(rows((book) => book.shortcuts).find((shortcut) => shortcut.id === part.shortcut)?.account ?? ''),
       }),
-      readableKind<SavedRecipe>({ kind: RECIPE_RECORDS, about: words.reads.recipe, fields: RECIPE_FIELDS, dated: null, rows: () => rows((book) => book.recipes), currencyOf: () => EURO }),
+      readableKind<SavedRecipe>({
+        kind: RECIPE_RECORDS,
+        about: words.reads.recipe,
+        fields: RECIPE_FIELDS,
+        dated: null,
+        rows: () => rows((book) => book.recipes),
+        currencyOf: () => EURO,
+        page: SPENDING_RECIPE_ROUTE,
+      }),
       readableKind<Receipt>({
         kind: RECEIPT_RECORDS,
         about: words.reads.receipt,

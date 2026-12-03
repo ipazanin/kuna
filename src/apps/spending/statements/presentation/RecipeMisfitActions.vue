@@ -4,17 +4,16 @@ import UButton from '@nuxt/ui/components/Button.vue'
 
 import { fittingRecipe, statementRecipesOf } from '../domain/recipeStatement'
 import type { StatementRefusal } from '../domain/statementRows'
-import StatementRecipeDialog from './StatementRecipeDialog.vue'
 import { words } from './recipeWords'
+import { editRecipeLink, newRecipeLink } from '../../overview/presentation/spendingLinks'
 import { useSpendingBooks } from '../../workbook/application/spendingStore'
 import type { SavedRecipe } from '../../../../shared/recipes/domain/savedRecipe'
 import AskChatButton from '../../../../shared/ai/presentation/AskChatButton.vue'
-import { likeliestHeaderRow } from '../../../../shared/recipes/domain/headerRow'
 import type { TableCells } from '../../../../shared/recipes/domain/tableRows'
 
 /**
  * What a person can do about a file no recipe reads, or one a saved recipe stopped reading: write a recipe or edit the saved
- * one in the editor, with the file's header row to pick columns from, or ask the chat, which gets the file and what Import said.
+ * one on its page, which picks columns from the file's header row, or ask the chat, which gets the file and what Import said.
  */
 const props = defineProps<{
   file: File
@@ -43,20 +42,6 @@ const outgrown = computed((): readonly SavedRecipe[] => {
 const nothingReads = computed(() => props.refusal.kind === 'no-recipe' || props.refusal.kind === 'no-column')
 const shown = computed(() => failing.value !== null || nothingReads.value)
 
-const header = computed(() => {
-  const { texts } = props.cells
-  const at = likeliestHeaderRow(texts)
-  return at === null ? null : texts[at]!.filter((cell) => cell.trim() !== '')
-})
-
-const editing = ref<SavedRecipe | null>(null)
-const dialogOpen = ref(false)
-
-function edit(saved: SavedRecipe | null): void {
-  editing.value = saved
-  dialogOpen.value = true
-}
-
 const fixing = computed(() => failing.value ?? (outgrown.value.length === 1 ? outgrown.value[0]! : null))
 const asking = ref(false)
 
@@ -81,11 +66,11 @@ async function ask(): Promise<void> {
       color="neutral"
       variant="outline"
       size="sm"
+      :to="editRecipeLink(failing, true)"
       data-testid="spending-import-recipe-edit"
-      @click="edit(failing)"
     />
     <template v-else>
-      <UButton :label="words.import.write" icon="i-lucide-plus" color="neutral" variant="outline" size="sm" data-testid="spending-import-recipe-write" @click="edit(null)" />
+      <UButton :label="words.import.write" icon="i-lucide-plus" color="neutral" variant="outline" size="sm" :to="newRecipeLink(true)" data-testid="spending-import-recipe-write" />
       <UButton
         v-for="saved in outgrown"
         :key="saved.id"
@@ -94,11 +79,10 @@ async function ask(): Promise<void> {
         color="neutral"
         variant="outline"
         size="sm"
+        :to="editRecipeLink(saved, true)"
         data-testid="spending-import-recipe-edit"
-        @click="edit(saved)"
       />
     </template>
     <AskChatButton :text="fixing === null ? words.import.askWrite : words.import.askFix" :loading="asking" @ask="ask" />
-    <StatementRecipeDialog v-model:open="dialogOpen" :recipe="editing" :columns="header" />
   </div>
 </template>

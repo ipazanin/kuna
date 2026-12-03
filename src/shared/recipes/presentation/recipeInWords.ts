@@ -35,8 +35,13 @@ function draftLines(draft: TableRecipeDraft, fields: TableRecipeFields, names: R
   ]
 }
 
-/** A saved recipe in plain words, as a chat card shows it, or the note that it reads as Kuna keeps it where no draft holds it. */
-export function recipeInWords(saved: SavedRecipe, fields: TableRecipeFields, names: RecipeNames): string {
+/** A saved recipe in plain words, a line per field it reads and per kind of row, or the one note that it reads as Kuna keeps it where no draft holds it. */
+export function recipeLines(saved: SavedRecipe, fields: TableRecipeFields, names: RecipeNames): readonly string[] {
   const draft = draftOfRecipe(saved.recipe, fields)
-  return draft === null ? words.inWords.notEditable : draftLines(draft, fields, names).join(' · ')
+  return draft === null ? [words.inWords.notEditable] : draftLines(draft, fields, names)
+}
+
+/** A saved recipe in plain words on one line, as a chat card shows it. */
+export function recipeInWords(saved: SavedRecipe, fields: TableRecipeFields, names: RecipeNames): string {
+  return recipeLines(saved, fields, names).join(' · ')
 }

@@ -1158,19 +1158,22 @@ async function sheetRefused(page) {
 /** The name a flow gives the recipe it writes, in the language on screen. */
 const RECIPE_NAMES = { en: 'Example banka export', hr: 'Izvoz Primjer banke' }
 
-/** Opens the recipe dialog for a new recipe of the file on Import, gives it a name and returns once it shows. */
+/** Opens the page that adds a recipe of the file on Import, gives it a name and returns once it shows. */
 async function writeRecipe(page, press, name) {
   await pressSelector(page, press, '[data-testid="recipe-write"]')
   const input = await page
-    .waitForSelector('[data-testid="recipe-dialog"] [data-testid="recipe-name"] input, [data-testid="recipe-dialog"] input[data-testid="recipe-name"]', { visible: true, timeout: 10_000 })
+    .waitForSelector('[data-testid="recipe-form"] [data-testid="recipe-name"] input, [data-testid="recipe-form"] input[data-testid="recipe-name"]', { visible: true, timeout: 10_000 })
     .catch(() => {
-      throw new Error('no recipe dialog for an export no saved recipe fits')
+      throw new Error('no page that adds a recipe for an export no saved recipe fits')
     })
   await setField(input, name)
   await delay(300)
 }
 
-/** Import: drop the sample bank export, write and save a recipe from the guess, see the dry run refuse it onto main, and delete the recipe. */
+/**
+ * Import: drop the sample bank export, write and save a recipe from the guess on its page, which goes back to Import with the file
+ * still there and the recipe picked, see the dry run refuse it onto main, and delete the recipe from its edit page.
+ */
 export function importTableFlowIn(language, path) {
   const words = SCREEN_WORDS[language]
   const recipe = words.imports.recipe
@@ -1178,7 +1181,7 @@ export function importTableFlowIn(language, path) {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     await dropFile(page, path)
     await writeRecipe(page, press, RECIPE_NAMES[language])
-    await elementSays(page, '[role="dialog"]', [recipe.addTitle, recipe.save], 'the recipe dialog is not in its language')
+    await elementSays(page, '[data-testid="company-recipe-edit-page"]', [recipe.addTitle, words.recipeEditor.page.add], 'the page that adds a recipe is not in its language')
     await inspect?.('the new recipe')
     await shoot('import-recipe')
     await pressSelector(page, press, '[data-testid="recipe-save"]')
@@ -1186,7 +1189,7 @@ export function importTableFlowIn(language, path) {
     await inspect?.('the recipe saved')
     await dismissToasts(page)
     await page.waitForSelector('[data-testid="recipe-reads-into"]', { visible: true, timeout: 10_000 }).catch(() => {
-      throw new Error('the saved recipe is not the one picked')
+      throw new Error('Save of a new recipe did not go back to Import with the file held and the recipe picked')
     })
     await sheetRefused(page)
     await shoot('import-table-dry-run')

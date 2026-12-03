@@ -6,15 +6,16 @@ import type { TwinAnswer } from '../../../../shared/money/lookAlikeBookings'
 import type { TableCells } from '../../../../shared/recipes/domain/tableRows'
 import { tableFileCells } from '../../../../shared/recipes/infrastructure/recipeFile'
 
-/** A dropped statement file read into its cells, under its name. */
+/** A dropped statement file read into its cells, under its name, with the file itself, which the chat gets when asked about it. */
 export interface LoadedStatementFile {
+  readonly file: File
   readonly name: string
   readonly cells: TableCells
 }
 
 /**
  * The statement file dropped on Spending's Import and the person's answers to its dry run, held in page memory. A trip to an
- * account's edit page and back keeps them, and a reload drops them. An import once written stays while Import shows, so its
+ * account's or a recipe's edit page and back keeps them, and a reload drops them. An import once written stays while Import shows, so its
  * Undo brings the dry run back, and goes when the person leaves Import.
  */
 const picked = shallowRef<File | null>(null)
@@ -63,7 +64,7 @@ async function take(file: File | null): Promise<void> {
   clearRead()
   loading.value = true
   try {
-    loaded.value = { name: file.name, cells: await tableFileCells(file.name, await file.arrayBuffer()) }
+    loaded.value = { file, name: file.name, cells: await tableFileCells(file.name, await file.arrayBuffer()) }
   } catch (failure) {
     unreadable.value = words.import.unreadable(failure instanceof Error ? failure.message : String(failure))
   } finally {

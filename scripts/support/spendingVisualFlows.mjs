@@ -1176,7 +1176,7 @@ export function spendingVisualFlows({ SPENDING_IMPORT_SAMPLES, SPENDING_RECEIPT_
       queries: { drive: '&spending=statements' },
     },
     {
-      name: 'spending-recipe-edit',
+      name: 'spending-import-recipe-misfit',
       viewports: DESIGN_REVIEW_VIEWPORTS,
       hash: '#/spending/transactions?tab=import',
       title: 'Entries',
@@ -1185,7 +1185,7 @@ export function spendingVisualFlows({ SPENDING_IMPORT_SAMPLES, SPENDING_RECEIPT_
       queries: { drive: '&spending=statements' },
     },
     {
-      name: 'spending-recipe-edit-croatian',
+      name: 'spending-import-recipe-misfit-croatian',
       viewports: DESIGN_REVIEW_VIEWPORTS,
       hash: '#/spending/transactions?tab=import',
       title: 'Unosi',

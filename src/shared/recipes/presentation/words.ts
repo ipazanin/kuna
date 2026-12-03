@@ -49,6 +49,15 @@ export const en = {
     or: ' or ',
     notEditable: 'Read as Kuna keeps it',
   },
+  /** A recipe's own page and its edit page. */
+  page: {
+    details: 'Details',
+    reads: 'How it reads',
+    edit: 'Edit',
+    delete: 'Delete',
+    add: 'Add recipe',
+    save: 'Save recipe',
+  },
 }
 
 export const hr: Translation<typeof en> = {
@@ -94,6 +103,14 @@ export const hr: Translation<typeof en> = {
     whenIs: (kind, column, values) => `${kind}: gdje je ${column} ${values}`,
     or: ' ili ',
     notEditable: 'Čita se kako ga Kuna čuva',
+  },
+  page: {
+    details: 'Pojedinosti',
+    reads: 'Kako čita',
+    edit: 'Uredi',
+    delete: 'Obriši',
+    add: 'Dodaj recept',
+    save: 'Spremi recept',
   },
 }
 

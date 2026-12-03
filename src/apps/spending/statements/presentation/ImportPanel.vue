@@ -192,8 +192,8 @@ async function confirm(): Promise<void> {
         <MissingAccountsOffer v-if="missing.length > 0" :title="missingTitle" :missing="missing" />
         <UAlert v-else-if="unreadable !== null || refusal !== null" icon="i-lucide-file-x" color="error" variant="subtle" :title="unreadable ?? refusal ?? ''" data-testid="spending-import-refused" />
         <RecipeMisfitActions
-          v-if="missing.length === 0 && refusal !== null && picked !== null && loaded !== null && reading !== null && 'refused' in reading"
-          :file="picked"
+          v-if="missing.length === 0 && refusal !== null && loaded !== null && reading !== null && 'refused' in reading"
+          :file="loaded.file"
           :cells="loaded.cells"
           :refusal="reading.refused"
           :said="refusal"

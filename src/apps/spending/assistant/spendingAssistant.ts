@@ -16,6 +16,8 @@ import {
   SPENDING_PAYEE_ROUTE,
   SPENDING_PAYEES_ROUTE,
   SPENDING_LABELS_LINK,
+  SPENDING_IMPORT_LINK,
+  SPENDING_RECIPE_ROUTE,
   SPENDING_REVIEW_LINK,
   SPENDING_RULES_LINK,
   SPENDING_RULE_ROUTE,
@@ -35,7 +37,17 @@ import { words as settingsWords } from '../settings/presentation/words'
 import { words as sortingWords } from '../sorting/presentation/words'
 import { words as statementWords } from '../statements/presentation/words'
 import * as spendingKinds from '../workbook/domain/spendingKinds'
-import { ACCOUNT_RECORDS, CATEGORY_RECORDS, EVENT_RECORDS, LABEL_RECORDS, RULE_RECORDS, SHARED_COST_RECORDS, SHORTCUT_RECORDS, TRANSACTION_RECORDS } from '../workbook/domain/spendingKinds'
+import {
+  ACCOUNT_RECORDS,
+  CATEGORY_RECORDS,
+  EVENT_RECORDS,
+  LABEL_RECORDS,
+  RECIPE_RECORDS,
+  RULE_RECORDS,
+  SHARED_COST_RECORDS,
+  SHORTCUT_RECORDS,
+  TRANSACTION_RECORDS,
+} from '../workbook/domain/spendingKinds'
 import { BANK_SYNC_APPLICATION_KEY } from '../workbook/domain/spendingSettings'
 import type { AppAssistant, AssistantPlace, PeriodParam } from '../../../shared/app/appContribution'
 import type { AppAcceptance, AppProposer } from '../../../shared/app/assistantOperations'
@@ -44,7 +56,6 @@ import type { SpendingReading } from './spendingReader'
 import { words } from './words'
 import type { GuideLabels } from './words'
 
-const IMPORT_LINK = `${SPENDING_TRANSACTIONS_ROUTE}?tab=import`
 const RECEIPTS_LINK = `${SPENDING_SETTINGS_ROUTE}?tab=receipts`
 
 /** Every Spending screen and tab, the tabs first, since a person on a tab is on that tab and not on its screen. */
@@ -62,7 +73,7 @@ const BREAKDOWN_PERIOD: PeriodParam = {
 
 const PLACES: readonly AssistantPlace[] = [
   { route: SPENDING_REVIEW_LINK, title: statementWords.tabs.review },
-  { route: IMPORT_LINK, title: statementWords.tabs.import },
+  { route: SPENDING_IMPORT_LINK, title: statementWords.tabs.import },
   { route: SPENDING_BANK_SYNC_LINK, title: settingsWords.tabs.bankSync },
   { route: RECEIPTS_LINK, title: settingsWords.tabs.receipts },
   { route: SPENDING_ASSISTANT_LINK, title: settingsWords.tabs.assistant },
@@ -94,6 +105,7 @@ const PLACES: readonly AssistantPlace[] = [
   { route: SPENDING_ACCOUNTS_ROUTE, title: screenWords.accounts },
   { route: SPENDING_ACCOUNT_ROUTE, title: screenWords.account, params: { account: { kind: ACCOUNT_RECORDS.name } } },
   { route: SPENDING_SETTINGS_ROUTE, title: screenWords.settings },
+  { route: SPENDING_RECIPE_ROUTE, title: screenWords.recipe, params: { recipe: { kind: RECIPE_RECORDS.name } } },
 ]
 
 const LABELS: GuideLabels = {
@@ -116,9 +128,9 @@ export const spendingAssistant = (reading: SpendingReading, changes: { readonly 
   automations: [{ id: 'bank-sync', title: words.automations.bankSync.title, what: words.automations.bankSync.what(LABELS), setUpRoute: SPENDING_BANK_SYNC_LINK, guide: 'link-a-bank' }],
   settings: [{ key: BANK_SYNC_APPLICATION_KEY, note: words.settings.bankSyncApplication, neverPropose: true }],
   guides: [
-    { id: 'set-up', label: words.guides.setUp.label, title: words.guides.setUp.title, body: words.guides.setUp.body, places: [SPENDING_OVERVIEW_ROUTE, SPENDING_ACCOUNTS_ROUTE, IMPORT_LINK] },
-    { id: 'first-rules', title: words.guides.rules.title, body: words.guides.rules.body(LABELS), places: [SPENDING_REVIEW_LINK, IMPORT_LINK, SPENDING_RULES_LINK] },
-    { id: 'first-import', title: words.guides.import.title, body: words.guides.import.body(LABELS), places: [IMPORT_LINK, SPENDING_REVIEW_LINK] },
+    { id: 'set-up', label: words.guides.setUp.label, title: words.guides.setUp.title, body: words.guides.setUp.body, places: [SPENDING_OVERVIEW_ROUTE, SPENDING_ACCOUNTS_ROUTE, SPENDING_IMPORT_LINK] },
+    { id: 'first-rules', title: words.guides.rules.title, body: words.guides.rules.body(LABELS), places: [SPENDING_REVIEW_LINK, SPENDING_IMPORT_LINK, SPENDING_RULES_LINK] },
+    { id: 'first-import', title: words.guides.import.title, body: words.guides.import.body(LABELS), places: [SPENDING_IMPORT_LINK, SPENDING_REVIEW_LINK] },
     { id: 'link-a-bank', title: words.guides.bankSync.title, body: words.guides.bankSync.body(LABELS), places: [SPENDING_BANK_SYNC_LINK] },
     { id: 'first-limit', title: words.guides.limits.title, body: words.guides.limits.body(LABELS), places: [SPENDING_BUDGETS_ROUTE] },
     { id: 'categories', title: words.guides.categories.title, body: words.guides.categories.body(LABELS), places: [SPENDING_SORTING_ROUTE] },

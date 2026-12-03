@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef, watch } from 'vue'
+import { computed, onUnmounted, watch } from 'vue'
 import UAlert from '@nuxt/ui/components/Alert.vue'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UFormField from '@nuxt/ui/components/FormField.vue'
@@ -18,14 +18,11 @@ import FileDrop from '../../../../shared/ui/FileDrop.vue'
 import { importTitle, statementReadings, writeImport } from '../application/importStatements'
 import { companyBooksOf } from '../../workbook/domain/readWorkbook'
 import { fittingRecipes, tableRecipesOf } from '../domain/tableRecipes'
-import { accountNamedIn, fileShapeOf } from '../domain/recipeGuess'
-import type { SavedRecipe } from '../../../../shared/recipes/domain/savedRecipe'
-import type { TableRecipeDraft } from '../../../../shared/recipes/domain/tableRecipeDraft'
-import { loadImportFile } from '../infrastructure/importFiles'
-import type { LoadedImportFile } from '../application/importStatements'
+import { fileShapeOf } from '../domain/recipeGuess'
 import DryRunStatementCard from './DryRunStatementCard.vue'
+import { useHeldCompanyImport } from './heldImport'
+import { COMPANY_RECIPE_NEW_ROUTE, editRecipeLink } from './importLinks'
 import MailedStatementsCard from './MailedStatementsCard.vue'
-import TableRecipeDialog from './TableRecipeDialog.vue'
 import { useDryRun } from './useDryRun'
 import { words } from './words'
 import { TONE_ICONS } from '../../../../shared/ui/toneText'
@@ -33,103 +30,40 @@ import { TONE_ICONS } from '../../../../shared/ui/toneText'
 const store = useWorkbook()
 const writes = useRecordWrites(store)
 
-const pickedFile = ref<File | null>(null)
-// Shallow, so the parsed document and the cells stay plain objects.
-const loaded = shallowRef<LoadedImportFile | null>(null)
-const loading = ref(false)
-const loadFailure = ref<string | null>(null)
+const held = useHeldCompanyImport()
+const { picked, loaded, loading, loadFailure, recipeChoice, imported } = held
+onUnmounted(held.leave)
+watch(() => JSON.stringify(store.state.choice), held.holdFor, { immediate: true })
 
 /** The fake build offers two sample files. The check is written inline, so a production build drops the samples. */
 const offersSamples = import.meta.env.VITE_FAKE_WORKBOOK === 'true'
-
-async function load(fileName: string, bytes: () => Promise<ArrayBuffer>): Promise<void> {
-  loading.value = true
-  loadFailure.value = null
-  loaded.value = null
-  try {
-    takeFile(await loadImportFile(fileName, await bytes()))
-  } catch (failure) {
-    loadFailure.value = failure instanceof Error ? failure.message : String(failure)
-  } finally {
-    loading.value = false
-  }
-}
-
-watch(pickedFile, (file) => {
-  if (file !== null) void load(file.name, () => file.arrayBuffer())
-})
 
 async function loadSample(kind: 'camt' | 'table'): Promise<void> {
   if (import.meta.env.VITE_FAKE_WORKBOOK !== 'true') return
   const samples = await import('../infrastructure/fake/sampleImportFiles')
   if (kind === 'camt') {
-    await load(samples.SAMPLE_CAMT_FILE_NAME, async () => new TextEncoder().encode(samples.sampleCamtXml()).buffer as ArrayBuffer)
+    await held.load(samples.SAMPLE_CAMT_FILE_NAME, async () => new TextEncoder().encode(samples.sampleCamtXml()).buffer as ArrayBuffer, recipes.value)
   } else {
-    await load(samples.SAMPLE_TABLE_FILE_NAME, async () => (await samples.sampleTableFile()).slice().buffer as ArrayBuffer)
+    await held.load(samples.SAMPLE_TABLE_FILE_NAME, async () => (await samples.sampleTableFile()).slice().buffer as ArrayBuffer, recipes.value)
   }
 }
 
 const workbook = computed(() => store.state.workbook)
 const recipes = computed(() => (workbook.value === null ? [] : tableRecipesOf(workbook.value.recipes)))
-const kept = computed(() => new Set((workbook.value?.recipes ?? []).map((recipe) => String(recipe.id))))
-
-/** The chosen recipe's id, or blank for none. */
-const recipeChoice = ref('')
-const dialogOpen = ref(false)
-/** Whether the dialog changes the chosen recipe, or writes a new one. */
-const editsChosen = ref(false)
 
 const shape = computed(() => (loaded.value?.kind === 'table' ? fileShapeOf(loaded.value.cells) : null))
 const fitting = computed(() => (loaded.value?.kind === 'table' ? fittingRecipes(loaded.value.cells, recipes.value) : []))
 const chosen = computed(() => recipes.value.find((recipe) => String(recipe.saved.id) === recipeChoice.value) ?? null)
 
-/** The rows the last confirmed import wrote, by account and bank reference, which every imported row carries. */
-const imported = ref<ReadonlySet<string> | null>(null)
 const rowKey = (account: string, reference: string): string => `${account}|${reference}`
-
-/** A newly loaded file starts on the first saved recipe that fits it. */
-function takeFile(file: LoadedImportFile): void {
-  loaded.value = file
-  imported.value = null
-  starts.reset()
-  const fit = file.kind === 'table' ? fittingRecipes(file.cells, recipes.value)[0] : undefined
-  recipeChoice.value = fit === undefined ? '' : String(fit.saved.id)
-}
 
 const recipeItems = computed(() =>
   recipes.value.map((recipe) => ({ label: fitting.value.includes(recipe) ? recipe.recipe.name : words.panel.otherColumns(recipe.recipe.name), value: String(recipe.saved.id) })),
 )
 
-const EMPTY_DRAFT: TableRecipeDraft = { name: '', date: { column: '', format: 'dd.MM.yyyy' }, amount: { column: '' }, mark: 'comma', columns: {}, kinds: [{ kind: 'entry', test: null }] }
-
-/** What a new recipe starts from: the draft the file's look suggests, and the bank and currency of the account the file names. */
-const start = computed(() => {
-  const named = loaded.value?.kind === 'table' ? accountNamedIn(loaded.value.cells, workbook.value?.accounts ?? []) : null
-  const currency = workbook.value?.settings.currency ?? ''
-  return { draft: shape.value?.guess ?? EMPTY_DRAFT, bank: named?.bank ?? '', currency: named?.currency || currency }
-})
-
-function writeRecipe(): void {
-  editsChosen.value = false
-  dialogOpen.value = true
-}
-
-function editRecipe(): void {
-  editsChosen.value = true
-  dialogOpen.value = true
-}
-
-function recipeSaved(recipe: SavedRecipe): void {
-  recipeChoice.value = String(recipe.id)
-}
-
-function recipeDeleted(): void {
-  recipeChoice.value = fitting.value[0] === undefined ? '' : String(fitting.value[0].saved.id)
-}
-
 const readings = computed(() => (loaded.value === null || workbook.value === null ? [] : statementReadings(loaded.value, workbook.value, chosen.value?.saved ?? null)))
 
-const starts = useDryRun(readings)
+const starts = useDryRun(readings, 'provider-file', held.answers)
 const { dryRun, started, typedOpenings, accountNames, accountNameProblems } = starts
 
 const refused = computed(() => dryRun.value?.statements.filter((statement) => statement.refusal !== null).length ?? 0)
@@ -181,7 +115,7 @@ const summary = computed(() => {
 
       <AppCard :title="words.panel.file" :subtitle="words.panel.fileSubtitle">
         <div class="flex flex-col gap-3 px-4 pt-3 pb-4 sm:px-5" data-testid="import-file">
-          <FileDrop v-model="pickedFile" accept=".xml,.xlsx,.xls,.ods,.csv,.txt" :label="words.panel.drop" :description="words.panel.orChoose" />
+          <FileDrop :model-value="picked" accept=".xml,.xlsx,.xls,.ods,.csv,.txt" :label="words.panel.drop" :description="words.panel.orChoose" @update:model-value="held.take($event, recipes)" />
           <div v-if="offersSamples" class="flex flex-wrap items-center gap-2 type-aside">
             <span>{{ words.panel.samples }}</span>
             <UButton :label="words.panel.sampleCamt" icon="i-lucide-file-code" color="neutral" variant="link" size="sm" data-testid="sample-camt" @click="loadSample('camt')" />
@@ -206,19 +140,10 @@ const summary = computed(() => {
             <UFormField v-if="recipes.length" :label="words.panel.savedRecipe" class="w-full sm:w-auto sm:min-w-56 sm:flex-1">
               <USelect v-model="recipeChoice" :items="recipeItems" :placeholder="words.panel.pickRecipe" class="w-full" data-testid="recipe-choice" />
             </UFormField>
-            <UButton v-if="chosen" :label="words.panel.editRecipe" icon="i-lucide-pencil" color="neutral" variant="outline" data-testid="recipe-edit" @click="editRecipe" />
-            <UButton :label="words.panel.writeRecipe" icon="i-lucide-plus" color="neutral" variant="outline" data-testid="recipe-write" @click="writeRecipe" />
+            <UButton v-if="chosen" :label="words.panel.editRecipe" icon="i-lucide-pencil" color="neutral" variant="outline" :to="editRecipeLink(chosen.saved)" data-testid="recipe-edit" />
+            <UButton :label="words.panel.writeRecipe" icon="i-lucide-plus" color="neutral" variant="outline" :to="COMPANY_RECIPE_NEW_ROUTE" data-testid="recipe-write" />
           </div>
           <p v-if="chosen" class="type-aside" data-testid="recipe-reads-into">{{ words.panel.readsInto(chosen.saved.bank, chosen.saved.currency ?? workbook.settings.currency) }}</p>
-          <TableRecipeDialog
-            v-model:open="dialogOpen"
-            :recipe="editsChosen ? (chosen?.saved ?? null) : null"
-            :kept="editsChosen && chosen !== null && kept.has(String(chosen.saved.id))"
-            :start="start"
-            :columns="shape?.headers ?? null"
-            @saved="recipeSaved"
-            @deleted="recipeDeleted"
-          />
         </div>
       </AppCard>
 

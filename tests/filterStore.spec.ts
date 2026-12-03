@@ -31,6 +31,9 @@ async function routerAt(location: string): Promise<Router> {
       '/company/tax-rule',
       '/company/transaction',
       '/company/transaction/split',
+      '/company/recipe',
+      '/company/recipe/new',
+      '/company/recipe/edit',
       '/company/client',
       '/company/invoice',
       '/company/advance',
@@ -121,6 +124,16 @@ describe('filter store', () => {
     await router.push('/company/label?label=trip')
     await new Promise((resolve) => setTimeout(resolve, 0))
     expect(router.currentRoute.value.fullPath).toBe('/company/label?label=trip')
+  })
+
+  it("keeps the period out of the address of an import recipe's page and the pages that add and edit one, which no period changes", async () => {
+    await useFilters().setFilters({ ...DEFAULT_FILTERS, accounts: ['erste'] })
+
+    for (const location of ['/company/recipe?recipe=example-bank', '/company/recipe/new', '/company/recipe/edit?recipe=example-bank']) {
+      await router.push(location)
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      expect(router.currentRoute.value.fullPath).toBe(location)
+    }
   })
 
   it("keeps the period out of the address of a client's page, which counts every month", async () => {

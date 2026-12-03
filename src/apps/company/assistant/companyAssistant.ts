@@ -4,6 +4,8 @@ import { COMPANY_CLIENT_ROUTE } from '../invoicing/presentation/invoicingLinks'
 import { COMPANY_INVOICE_ROUTE } from '../receivables/presentation/invoiceLinks'
 import { words as receivablesWords } from '../receivables/presentation/words'
 import { words as mailWords } from '../mail/presentation/words'
+import { COMPANY_IMPORT_LINK, COMPANY_RECIPE_ROUTE } from '../imports/presentation/importLinks'
+import { words as importWords } from '../imports/presentation/words'
 import { ASSISTANT_SETTINGS_LINK, BOOKS_FILE_LINK } from '../settings/presentation/settingsTabs'
 import { COMPANY_ACCOUNT_ROUTE, COMPANY_ACCOUNTS_ROUTE } from '../accounts/presentation/accountLinks'
 import { words as accountWords } from '../accounts/presentation/words'
@@ -64,7 +66,8 @@ const LEDGER_FILTERS: AssistantPlace['params'] = { p: LEDGER_PERIOD, acc: { kind
 const PLACES: readonly AssistantPlace[] = [
   { route: '/company/transactions?tab=rows', title: transactionWords.tabs.rows, params: LEDGER_FILTERS },
   { route: REVIEW_LINK, title: transactionWords.tabs.review, params: { acc: { kind: coreKinds.ACCOUNT_RECORDS.name }, cat: { kind: coreKinds.CATEGORY_RECORDS.name } } },
-  { route: '/company/transactions?tab=import', title: transactionWords.tabs.import },
+  { route: COMPANY_IMPORT_LINK, title: transactionWords.tabs.import },
+  { route: COMPANY_RECIPE_ROUTE, title: importWords.recipe.title, params: { recipe: { kind: coreKinds.RECIPE_RECORDS.name } } },
   { route: COMPANY_TRANSACTION_ROUTE, title: transactionWords.page.transaction, params: { transaction: { kind: coreKinds.LEDGER_RECORDS.name } } },
   { route: COMPANY_ACCOUNTS_ROUTE, title: accountWords.title },
   { route: COMPANY_ACCOUNT_ROUTE, title: accountWords.account, params: { account: { kind: coreKinds.ACCOUNT_RECORDS.name } } },
@@ -145,7 +148,7 @@ export function companyAssistant(
         label: words.guides.setUp.label,
         title: words.guides.setUp.title,
         body: words.guides.setUp.body,
-        places: [GENERAL_SETTINGS_LINK, COMPANY_SORTING_ROUTE, '/company/transactions?tab=import'],
+        places: [GENERAL_SETTINGS_LINK, COMPANY_SORTING_ROUTE, COMPANY_IMPORT_LINK],
       },
       { id: 'review', title: words.guides.review.title, body: words.guides.review.body(LABELS), places: [REVIEW_LINK, RULES_LINK] },
     ],

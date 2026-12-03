@@ -20,6 +20,16 @@ describe('the import held on Spending', () => {
     expect(held.loading.value).toBe(false)
   })
 
+  it('keeps the read file, the file itself included, when the drop place lets go of it, as when the file picker is cancelled', async () => {
+    const held = useHeldImport()
+    await held.take(STATEMENT)
+
+    await held.take(null)
+
+    expect(held.picked.value).toBeNull()
+    expect(held.loaded.value?.file).toBe(STATEMENT)
+  })
+
   it('keeps the file and the answers when Import is left before importing, as on a trip to an edit page', async () => {
     const leaving = useHeldImport()
     await leaving.take(STATEMENT)

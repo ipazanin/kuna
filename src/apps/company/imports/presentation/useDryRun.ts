@@ -33,6 +33,27 @@ export interface DryRunWithStarts {
   reset(): void
 }
 
+/** What the person said in a dry run, which a page may hold beyond the panel that shows it. */
+export interface DryRunAnswers {
+  readonly started: Ref<Record<string, boolean>>
+  readonly typedOpenings: Ref<Record<string, string>>
+  readonly typedNames: Ref<Record<string, string>>
+  readonly twinAnswers: Ref<Readonly<Record<string, TwinAnswer>>>
+}
+
+/** A dry run with nothing said yet. */
+export function noAnswers(): DryRunAnswers {
+  return { started: ref({}), typedOpenings: ref({}), typedNames: ref({}), twinAnswers: ref({}) }
+}
+
+/** Forgets the starts, openings, names and answers, as a newly loaded file does. */
+export function forgetAnswers(answers: DryRunAnswers): void {
+  answers.started.value = {}
+  answers.typedOpenings.value = {}
+  answers.typedNames.value = {}
+  answers.twinAnswers.value = {}
+}
+
 /** The name the app suggests for the first new account of a workbook with none named so. */
 const SUGGESTED_ACCOUNT = 'main'
 
@@ -45,14 +66,11 @@ function openingOf(text: string): Money | null {
 
 /**
  * The dry run of the statements against the workbook on screen, with each account the person started at its opening, each new
- * account by the name it takes, and what the person said of each entry that looks like a row the AI copied.
+ * account by the name it takes, and what the person said of each entry that looks like a row the AI copied, kept in `answers`.
  */
-export function useDryRun(readings: Readonly<Ref<readonly StatementReading[]>>, camtOrigin: DryRunInputs['camtOrigin'] = 'provider-file'): DryRunWithStarts {
+export function useDryRun(readings: Readonly<Ref<readonly StatementReading[]>>, camtOrigin: DryRunInputs['camtOrigin'] = 'provider-file', answers: DryRunAnswers = noAnswers()): DryRunWithStarts {
   const store = useWorkbook()
-  const started = ref<Record<string, boolean>>({})
-  const typedOpenings = ref<Record<string, string>>({})
-  const typedNames = ref<Record<string, string>>({})
-  const twinAnswers = ref<Readonly<Record<string, TwinAnswer>>>({})
+  const { started, typedOpenings, typedNames, twinAnswers } = answers
 
   /** The IBANs of the new accounts the statements offer, in the order the file gives them. */
   const offered = computed(() => [...new Set(readings.value.flatMap((reading) => ('newAccount' in reading ? [reading.newAccount.iban] : [])))])
@@ -113,10 +131,7 @@ export function useDryRun(readings: Readonly<Ref<readonly StatementReading[]>>, 
       twinAnswers.value = choice === 'later' ? others : { ...others, [question.key]: { booked: question.copied.id, keep: choice } }
     },
     reset() {
-      started.value = {}
-      typedOpenings.value = {}
-      typedNames.value = {}
-      twinAnswers.value = {}
+      forgetAnswers(answers)
     },
   }
 }

@@ -47,6 +47,8 @@ import { COMPANY_APP } from './workbook/domain/companyApp'
 import { installPackTabs } from './workbook/infrastructure/packTabs'
 import { useGoogleReturn } from './workbook/presentation/useGoogleReturn'
 import { COMPANY_TRANSACTION_ROUTE, COMPANY_TRANSACTION_SPLIT_ROUTE, COMPANY_TRANSACTIONS_ROUTE, REVIEW_LINK } from './transactions/presentation/transactionsLinks'
+import { COMPANY_RECIPE_EDIT_ROUTE, COMPANY_RECIPE_NEW_ROUTE, COMPANY_RECIPE_ROUTE } from './imports/presentation/importLinks'
+import { words as importWords } from './imports/presentation/words'
 import {
   COMPANY_CATEGORY_EDIT_ROUTE,
   COMPANY_CATEGORY_NEW_ROUTE,
@@ -133,6 +135,29 @@ export const companyApp: AppContribution = {
       title: transactionWords.splitPage.addTitle,
       icon: 'i-lucide-split',
       component: () => import('./transactions/presentation/SplitScreen.vue'),
+    },
+    {
+      path: COMPANY_RECIPE_ROUTE,
+      needsRecord: true,
+      under: COMPANY_TRANSACTIONS_ROUTE,
+      title: importWords.recipe.title,
+      icon: 'i-lucide-file-spreadsheet',
+      component: () => import('./imports/presentation/RecipeScreen.vue'),
+    },
+    {
+      path: COMPANY_RECIPE_NEW_ROUTE,
+      under: COMPANY_TRANSACTIONS_ROUTE,
+      title: importWords.recipe.addTitle,
+      icon: 'i-lucide-file-plus',
+      component: () => import('./imports/presentation/RecipeEditScreen.vue'),
+    },
+    {
+      path: COMPANY_RECIPE_EDIT_ROUTE,
+      needsRecord: true,
+      under: COMPANY_TRANSACTIONS_ROUTE,
+      title: importWords.recipe.editTitle,
+      icon: 'i-lucide-file-spreadsheet',
+      component: () => import('./imports/presentation/RecipeEditScreen.vue'),
     },
     {
       path: COMPANY_COUNTERPARTY_ROUTE,

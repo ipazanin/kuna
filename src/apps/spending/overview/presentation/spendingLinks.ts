@@ -11,7 +11,18 @@ import type { SpendingRule } from '../../workbook/domain/spendingRule'
 import type { Transaction } from '../../workbook/domain/transaction'
 import { OPENING_PERIOD, PAYEE_PERIODS } from '../../payees/domain/payeePeriod'
 import type { PayeePeriod } from '../../payees/domain/payeePeriod'
-import { ACCOUNT_RECORDS, CATEGORY_RECORDS, EVENT_RECORDS, LABEL_RECORDS, RULE_RECORDS, SHARED_COST_RECORDS, SHORTCUT_RECORDS, TRANSACTION_RECORDS } from '../../workbook/domain/spendingKinds'
+import {
+  ACCOUNT_RECORDS,
+  CATEGORY_RECORDS,
+  EVENT_RECORDS,
+  LABEL_RECORDS,
+  RECIPE_RECORDS,
+  RULE_RECORDS,
+  SHARED_COST_RECORDS,
+  SHORTCUT_RECORDS,
+  TRANSACTION_RECORDS,
+} from '../../workbook/domain/spendingKinds'
+import type { SavedRecipe } from '../../../../shared/recipes/domain/savedRecipe'
 import { parseCivilDate } from '../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import { CURRENCY_CODES } from '../../../../shared/money/currencyCode'
@@ -50,6 +61,15 @@ export const SPENDING_QUICK_ADD_EDIT_ROUTE = '/spending/quick-add/edit'
 export const SPENDING_REVIEW_TAB = 'review'
 /** The rows that wait for you, on the To review tab of Entries. */
 export const SPENDING_REVIEW_LINK = `${SPENDING_TRANSACTIONS_ROUTE}?tab=${SPENDING_REVIEW_TAB}`
+/** The statement import, on the Import tab of Entries. */
+export const SPENDING_IMPORT_LINK = `${SPENDING_TRANSACTIONS_ROUTE}?tab=import`
+/** One statement recipe's page, named by its bare UUID in `?recipe=`. */
+export const SPENDING_RECIPE_ROUTE = '/spending/recipe'
+/** The page that adds a statement recipe, with `?from=import` when Import opened it. */
+export const SPENDING_RECIPE_NEW_ROUTE = '/spending/recipe/new'
+/** The page that edits the statement recipe its bare UUID names in `?recipe=`, with `?from=import` when Import opened it. */
+export const SPENDING_RECIPE_EDIT_ROUTE = '/spending/recipe/edit'
+const FROM_IMPORT = 'import'
 export const SPENDING_BUDGETS_ROUTE = '/spending/budgets'
 /** The page of one category's limit, named by the category's bare UUID in `?category=`. */
 export const SPENDING_LIMIT_ROUTE = '/spending/limit'
@@ -342,6 +362,31 @@ export function newRuleLink(): RouteLocationRaw {
 /** The page that edits a rule, by its bare UUID. */
 export function editRuleLink(rule: Pick<SpendingRule, 'id'>): RouteLocationRaw {
   return { path: SPENDING_RULE_EDIT_ROUTE, query: { rule: keyOfRecordId(RULE_RECORDS, rule.id) } }
+}
+
+/** A statement recipe's page, which names the recipe by its bare UUID in `?recipe=`. */
+export function recipeLink(recipe: Pick<SavedRecipe, 'id'>): RouteLocationRaw {
+  return { path: SPENDING_RECIPE_ROUTE, query: { recipe: keyOfRecordId(RECIPE_RECORDS, recipe.id) } }
+}
+
+/** The page that adds a statement recipe, from Import with the columns of the file it holds. */
+export function newRecipeLink(fromImport: boolean): RouteLocationRaw {
+  return { path: SPENDING_RECIPE_NEW_ROUTE, query: fromImport ? { from: FROM_IMPORT } : {} }
+}
+
+/** The page that edits a statement recipe, by its bare UUID, from Import with the columns of the file it holds. */
+export function editRecipeLink(recipe: Pick<SavedRecipe, 'id'>, fromImport: boolean): RouteLocationRaw {
+  return { path: SPENDING_RECIPE_EDIT_ROUTE, query: { recipe: keyOfRecordId(RECIPE_RECORDS, recipe.id), ...(fromImport ? { from: FROM_IMPORT } : {}) } }
+}
+
+/** Whether a recipe's edit page was opened from Import, so it picks columns from the file Import holds and goes back there. */
+export function recipeFromImport(query: LocationQuery): boolean {
+  return query.from === FROM_IMPORT
+}
+
+/** The statement recipe the page's `?recipe=` names, or null when the file has none by that id. */
+export function recipeNamed(recipes: readonly SavedRecipe[], key: unknown): SavedRecipe | null {
+  return typeof key === 'string' && key !== '' ? (recipes.find((recipe) => recipe.id === recordIdOf(RECIPE_RECORDS, key)) ?? null) : null
 }
 
 /** The rule the page's `?rule=` names, or null when the file has none by that id. */

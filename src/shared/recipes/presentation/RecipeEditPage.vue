@@ -1,34 +1,41 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useTemplateRef } from 'vue'
+import type { RouteLocationRaw } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 
 import { NO_RECIPE_ERRORS } from './recipeErrors'
 import type { RecipeErrors } from './recipeErrors'
 import TableRecipeEditor from './TableRecipeEditor.vue'
+import { words } from './words'
 import type { TableRecipeDraft, TableRecipeFields } from '../domain/tableRecipeDraft'
-import AppDialog from '../../ui/AppDialog.vue'
+import type { DetailsState } from '../../ui/DetailsPage.vue'
+import EditPage from '../../ui/EditPage.vue'
 import NoteLine from '../../ui/NoteLine.vue'
 import { useTried } from '../../ui/useTried'
 
 /**
- * A table recipe in its editor, with Save, and Delete for one the app keeps. The app holds the draft, words what it still
- * lacks as `errors`, and writes it on `save`. The errors show after the first Save.
+ * The page that adds a table recipe or edits one the app keeps, with Delete for a kept one. The app holds the draft, words what
+ * it still lacks as `errors`, which show once Save is tried, and writes it on `save`. Once a write is done it calls `leave` or `leaveTo`.
  */
 const props = withDefaults(
   defineProps<{
+    back: { readonly to: RouteLocationRaw; readonly label: string }
+    state: DetailsState
     title: string
-    description: string
+    description?: string
+    missing: { readonly title: string; readonly line: string; readonly description?: string; readonly icon: string }
+    /** Whether the page adds a recipe, which has no Delete yet. */
+    adding: boolean
     fields: TableRecipeFields
     fieldLabels: Readonly<Record<string, string>>
     kindLabels: Readonly<Record<string, string>>
+    /** The header row of the file Import holds, or null to type the columns. */
     columns: readonly string[] | null
     banks: readonly string[]
     /** What the recipe still lacks, in the app's words, by where it sits. */
     errors: RecipeErrors
-    saveLabel: string
-    cancelLabel: string
-    /** The label of Delete, or null for a recipe the app does not keep yet. */
-    deleteLabel: string | null
+    /** Whether a field holds a change not saved yet. */
+    changed: boolean
     saving: boolean
     deleting: boolean
     /** The app takes no changes now. */
@@ -36,16 +43,16 @@ const props = withDefaults(
     /** Whether a column may name each row's currency, so the currency may be left to it. */
     rowCurrencies?: boolean
   }>(),
-  { rowCurrencies: true },
+  { description: '', rowCurrencies: true },
 )
-const open = defineModel<boolean>('open', { required: true })
 const draft = defineModel<TableRecipeDraft>('draft', { required: true })
 const bank = defineModel<string>('bank', { required: true })
 const currency = defineModel<string>('currency', { required: true })
 
 const emit = defineEmits<{ save: []; delete: [] }>()
 
-const { tried, markTried } = useTried(open)
+const page = useTemplateRef('page')
+const { tried, markTried } = useTried()
 
 const shown = computed(() => (tried.value ? props.errors : NO_RECIPE_ERRORS))
 const fine = computed(() => props.errors.across === null && Object.keys(props.errors.fields).length === 0 && Object.keys(props.errors.kinds).length === 0)
@@ -54,11 +61,33 @@ function save(): void {
   markTried()
   if (fine.value) emit('save')
 }
+
+defineExpose({
+  leave: (fallback: RouteLocationRaw): void => page.value?.leave(fallback),
+  leaveTo: (list: RouteLocationRaw): void => page.value?.leaveTo(list),
+})
 </script>
 
 <template>
-  <AppDialog v-model:open="open" changes width="2xl" :title="title" :description="description">
-    <form id="recipe-dialog" class="flex flex-col gap-4" data-testid="recipe-dialog" @submit.prevent="save">
+  <EditPage
+    ref="page"
+    :back="back"
+    :state="state"
+    :title="title"
+    :description="description"
+    :missing="missing"
+    form-id="recipe-form"
+    :changed="changed && !deleting"
+    :save-label="adding ? words.page.add : words.page.save"
+    :save-icon="adding ? 'i-lucide-plus' : 'i-lucide-save'"
+    :loading="saving"
+    :disabled="saving || deleting || changesRefused"
+    test-id="recipe"
+    class="max-w-measure"
+    data-testid="recipe-edit-page"
+    @save="save"
+  >
+    <div class="flex flex-col gap-4" data-testid="recipe-form">
       <TableRecipeEditor
         v-model="draft"
         v-model:bank="bank"
@@ -72,11 +101,11 @@ function save(): void {
         :row-currencies="rowCurrencies"
       />
       <NoteLine v-if="shown.across !== null" tone="warning" size="body" data-testid="recipe-problem">{{ shown.across }}</NoteLine>
-    </form>
+    </div>
     <template #start>
       <UButton
-        v-if="deleteLabel !== null"
-        :label="deleteLabel"
+        v-if="!adding"
+        :label="words.page.delete"
         icon="i-lucide-trash-2"
         color="error"
         variant="ghost"
@@ -86,9 +115,5 @@ function save(): void {
         @click="emit('delete')"
       />
     </template>
-    <template #end>
-      <UButton :label="cancelLabel" color="neutral" variant="ghost" @click="open = false" />
-      <UButton type="submit" form="recipe-dialog" :label="saveLabel" icon="i-lucide-save" :loading="saving" :disabled="saving || deleting || changesRefused" data-testid="recipe-save" />
-    </template>
-  </AppDialog>
+  </EditPage>
 </template>

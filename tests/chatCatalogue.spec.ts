@@ -76,6 +76,7 @@ const APPS: readonly CatalogueApp[] = [
     '/company',
     '/company/transactions',
     '/company/transaction',
+    '/company/recipe',
     '/company/accounts',
     '/company/account',
     '/company/sorting',
@@ -128,6 +129,7 @@ const APPS: readonly CatalogueApp[] = [
     '/spending/accounts',
     '/spending/account',
     '/spending/settings',
+    '/spending/recipe',
   ]),
 ]
 const KUNA: CatalogueApp = { ...KUNA_CHAT, assistant: kunaAssistant() }

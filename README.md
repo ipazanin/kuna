@@ -1814,9 +1814,11 @@ the one before. A row without a bank reference gets `row-<key>-<n>`: sixteen hex
 account, date, amount, balance and text, and its count among equal rows of the file, so the same row
 in a later, overlapping export gets the same key. The statement column holds the file's name and the
 first eight hex digits of its SHA-256. Import offers the first saved recipe whose columns head a row
-of the file. "Write a recipe" opens the recipe editor with the columns, day format and decimal mark
-guessed from the file and the bank of the account whose IBAN the title lines name. Save keeps it in
-one write with one Undo, and "Edit recipe" changes or deletes it. Books from before recipes may
+of the file. "Write a recipe" opens the page that adds one, with the columns, day format and decimal
+mark guessed from the file and the bank of the account whose IBAN the title lines name. Save keeps it
+in one write with one Undo and goes back to Import, which still holds the file, with the new recipe
+picked and its dry run shown. "Edit recipe" opens its edit page, which changes or deletes it, and
+each recipe has a page of its own with how it reads a file. Books from before recipes may
 still hold `import_profile_*` settings. Kuna no longer reads them, so they read without a problem
 line, and a save leaves their rows alone.
 
@@ -1952,7 +1954,8 @@ IBKR report by mail, the benchmark and your history, Prices where the prices com
 switches the chat's help on for Investments.
 
 Spending's Settings at `#/spending/settings` has four tabs. General holds the Spending file, with its
-export and "Switch storage", and the statement recipes Import reads a bank's file with. Bank sync
+export and "Switch storage", and the statement recipes Import reads a bank's file with, each opening
+its page, where Edit opens the page that changes or deletes it. Bank sync
 and Receipts hold their own cards, and Assistant switches the chat's help on for Spending.
 
 Kuna settings at `#/settings` is for every app on this device. While some app's file is on Drive it

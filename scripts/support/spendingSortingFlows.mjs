@@ -1505,8 +1505,9 @@ export function spendingRulesForFlowIn(language) {
 }
 
 /**
- * Settings, General on the statements set lists its saved recipe by name, bank and format. Its row opens the editor, whose
- * Delete leaves the card with Add recipe and Undo brings the recipe back. Add recipe opens a blank recipe that shows no
+ * Settings, General on the statements set lists its saved recipe by name, bank and format. Its row opens the recipe's page with
+ * how it reads a file, whose Edit opens its edit page. Delete there goes back to Settings, whose card keeps Add recipe, and Undo
+ * brings the recipe back. Add recipe opens the page of a blank recipe that shows no
  * problem until Save shows each one under its field. A second Save keeps them, and typing a name clears the name's. A second
  * kind moves up above the first, with focus kept on the moved kind.
  */
@@ -1520,12 +1521,19 @@ export function spendingSettingsRecipesFlowIn(language) {
     await inspect?.('the saved recipes on Settings')
     await shoot('spending-settings-recipes')
     await pressSelector(page, press, '[data-testid="spending-recipe"]')
-    await page.waitForSelector('[data-testid="recipe-dialog"]', { visible: true, timeout: 10_000 }).catch(() => {
-      throw new Error('a saved recipe row opens no editor')
+    await page.waitForSelector('[data-testid="spending-recipe-page"] [data-testid="recipe-reads-line"]', { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error('a saved recipe row opens no page with how the recipe reads a file')
     })
     await delay(400)
-    await inspect?.('a saved recipe in its editor')
-    await shoot('spending-settings-recipe-dialog')
+    await inspect?.('a saved recipe on its page')
+    await shoot('spending-settings-recipe-page')
+    await pressSelector(page, press, '[data-testid="recipe-page-edit"]')
+    await page.waitForSelector('[data-testid="recipe-form"]', { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error("a recipe's Edit opens no edit page")
+    })
+    await delay(400)
+    await inspect?.('a saved recipe on its edit page')
+    await shoot('spending-settings-recipe-edit')
     await pressSelector(page, press, '[data-testid="recipe-delete"]')
     await page.waitForSelector('[data-testid="spending-recipe"]', { hidden: true, timeout: 10_000 }).catch(() => {
       throw new Error('Delete of the last recipe left its row on Settings')
@@ -1539,28 +1547,28 @@ export function spendingSettingsRecipesFlowIn(language) {
     await countOf(page, '[data-testid="spending-recipe"]', 1, 'Undo should bring the recipe back')
     await dismissToasts(page)
     await pressSelector(page, press, '[data-testid="spending-recipe-add"]')
-    await page.waitForSelector('[data-testid="recipe-dialog"]', { visible: true, timeout: 10_000 })
+    await page.waitForSelector('[data-testid="recipe-form"]', { visible: true, timeout: 10_000 })
     await delay(400)
-    if ((await page.$('[data-testid="recipe-dialog"] [data-slot="error"], [data-testid="recipe-problem"]')) !== null) throw new Error('a new recipe shows a problem before Save')
+    if ((await page.$('[data-testid="recipe-form"] [data-slot="error"], [data-testid="recipe-problem"]')) !== null) throw new Error('a new recipe shows a problem before Save')
     await inspect?.('a blank recipe before Save')
     await shoot('spending-settings-recipe-blank')
     await pressSelector(page, press, '[data-testid="recipe-save"]')
     await page
-      .waitForFunction(() => document.querySelectorAll('[data-testid="recipe-dialog"] [data-slot="error"]').length >= 3, { timeout: 5_000 })
+      .waitForFunction(() => document.querySelectorAll('[data-testid="recipe-form"] [data-slot="error"]').length >= 3, { timeout: 5_000 })
       .catch(() => {
         throw new Error('Save of a blank recipe shows no problem under its name, bank and amount')
       })
     await delay(300)
     await inspect?.('a blank recipe after Save')
     await shoot('spending-settings-recipe-new')
-    const problemCount = () => page.$$eval('[data-testid="recipe-dialog"] [data-slot="error"]', (problems) => problems.length)
+    const problemCount = () => page.$$eval('[data-testid="recipe-form"] [data-slot="error"]', (problems) => problems.length)
     const shown = await problemCount()
     await pressSelector(page, press, '[data-testid="recipe-save"]')
     await delay(300)
     if ((await problemCount()) !== shown) throw new Error('a second Save of a blank recipe changed the problems it shows')
     await fill(page, 'recipe-name', 'Example bank statement')
     await page
-      .waitForFunction((before) => document.querySelectorAll('[data-testid="recipe-dialog"] [data-slot="error"]').length === before - 1, { timeout: 5_000 }, shown)
+      .waitForFunction((before) => document.querySelectorAll('[data-testid="recipe-form"] [data-slot="error"]').length === before - 1, { timeout: 5_000 }, shown)
       .catch(() => {
         throw new Error('typing a name left its problem under the name')
       })
@@ -1603,8 +1611,9 @@ export function spendingSettingsRecipesFlowIn(language) {
 
 /**
  * On Spending's Import: a file of the bank the statements set keeps a recipe for, whose amount column the bank renamed, is
- * refused with Edit beside Ask the chat. Edit opens the recipe with the file's header to pick from, and once the amount
- * reads Iznos EUR and the recipe is saved, Import reads the file and offers the bank's account it lacks.
+ * refused with Edit beside Ask the chat. Edit opens the recipe's edit page with the file's header to pick from, and once the
+ * amount reads Iznos EUR and the recipe is saved, the page goes back to Import, which still holds the file, reads it and offers
+ * the bank's account it lacks.
  */
 export function spendingRecipeEditFlowIn(language, paths) {
   return async (page, { press, shoot: shootAs, inspect }) => {
@@ -1617,10 +1626,10 @@ export function spendingRecipeEditFlowIn(language, paths) {
     await inspect?.('a file a saved recipe stopped reading')
     await shoot('spending-recipe-misfit')
     await pressSelector(page, press, '[data-testid="spending-import-recipe-edit"]')
-    await page.waitForSelector('[data-testid="recipe-dialog"]', { visible: true, timeout: 10_000 })
+    await page.waitForSelector('[data-testid="recipe-form"]', { visible: true, timeout: 10_000 })
     await delay(400)
-    await inspect?.('the recipe editor with the file header')
-    await shoot('spending-recipe-dialog')
+    await inspect?.("the recipe's edit page with the file header")
+    await shoot('spending-recipe-edit-page')
     await choose(page, press, await page.waitForSelector('[data-testid="recipe-amount"]'), 'Iznos EUR')
     await pressSelector(page, press, '[data-testid="recipe-save"]')
     await page.waitForSelector('[data-testid="spending-import-missing-accounts"]', { visible: true, timeout: 10_000 }).catch(() => {
