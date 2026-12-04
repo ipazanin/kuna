@@ -385,6 +385,12 @@ function linked(): void {
   page.value?.leave(entry.value === null ? SPENDING_TRANSACTIONS_ROUTE : entryLink(entry.value))
 }
 
+/** Adds the record in Loans or Company and links the entry to it, holding the entry while the books read the write again. */
+async function saveInApp(): Promise<void> {
+  const form = addInAppForm.value
+  if (form !== null) await writeAndLeave(() => form.save(), linked)
+}
+
 async function remove(): Promise<void> {
   const shown = entry.value
   const records = state.records
@@ -421,7 +427,7 @@ watch(
     :test-id="addingInApp === null ? 'spending-entry' : `spending-add-to-${addingInApp.app}`"
     class="max-w-measure"
     data-testid="spending-entry-edit-page"
-    @save="addingInApp === null ? save() : addInAppForm?.save()"
+    @save="addingInApp === null ? save() : saveInApp()"
   >
     <AddInAppForm
       v-if="addingInApp !== null && linkedEntry !== null"

@@ -263,6 +263,7 @@ async function flagSpendingPayee(page, press, dialog, shoot, inspect) {
   await treatSpendingPayeeAsPerson(page, press, dialog)
   await inspect?.("the entry's edit page with its payee flagged as a person")
   await shoot('spending-flag-person-done')
+  await dismissToasts(page)
   await cancelEntryEdit(page, press)
 }
 
@@ -296,8 +297,9 @@ export function chatReadFlowIn(language) {
       })
       await openSpendingRow(page, press, PERSON_PAYEE, PERSON_PAYEE_CENTS)
       await treatSpendingPayeeAsPerson(page, press, dialog)
-      await cancelEntryEdit(page, press)
+      // On a phone the toast sits over the page's Cancel.
       await dismissToasts(page)
+      await cancelEntryEdit(page, press)
       await openChat(page, press)
       await send()
       await page.waitForSelector(CHAT_CONSENT, { visible: true, timeout: 10_000 })

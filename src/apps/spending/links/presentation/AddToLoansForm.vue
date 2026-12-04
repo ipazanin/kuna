@@ -46,7 +46,6 @@ const props = defineProps<{
   link?: LinkStep<LinkTarget> | undefined
 }>()
 
-const emit = defineEmits<{ linked: [] }>()
 const saving = defineModel<boolean>('saving', { default: false })
 
 const store = useSpendingBooks()
@@ -87,19 +86,20 @@ const errors = computed(() => ({
   amount: typed.value === null ? words.add.anAmount : null,
 }))
 
-async function save(): Promise<void> {
+/** Adds the movement and links the entry, and answers whether the entry ended up linked or added beside a movement it could not link to. */
+async function save(): Promise<boolean> {
   markTried()
   const picked = loan.value
   const on = day.value
   const euros = typed.value
-  if (picked === null || on === null || euros === null || saving.value) return
+  if (picked === null || on === null || euros === null || saving.value) return false
   saving.value = true
   try {
     const place = { currency: props.currency, categories: props.categories, language, notes: words.notes }
     const titles = { added: words.add.inLoans, linked: words.linked }
     const movement = { day: on, kind: kind.value, amount: euros, note: note.value.trim() }
     const result = await addAndLink(store, props.entry, () => addLoansMovement(picked, movement, titles.added), place, titles, props.link)
-    if (toastAddedAndLinked(toast, result, words.add)) emit('linked')
+    return toastAddedAndLinked(toast, result, words.add)
   } finally {
     saving.value = false
   }

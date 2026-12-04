@@ -10,7 +10,10 @@ import type { Category } from '../../workbook/domain/category'
 import type { Transaction } from '../../workbook/domain/transaction'
 import type { CurrencyCode } from '../../../../shared/money/currencyCode'
 
-/** The fields that add the record in the app the entry's page picked, Loans or Company, and link the entry to it once the page's Save calls `save`. */
+/**
+ * The fields that add the record in the app the entry's page picked, Loans or Company, and link the entry to it once the page's
+ * Save calls `save`, which answers whether the entry ended up linked or added beside a record it could not link to.
+ */
 defineProps<{
   entry: Transaction
   /** True when the entry has parts, which the link replaces. */
@@ -22,37 +25,14 @@ defineProps<{
   link?: LinkStep<LinkTarget> | undefined
 }>()
 
-const emit = defineEmits<{ linked: [] }>()
 const saving = defineModel<boolean>('saving', { default: false })
 
-const form = useTemplateRef<{ save: () => Promise<void> }>('form')
+const form = useTemplateRef<{ save: () => Promise<boolean> }>('form')
 
-defineExpose({ save: () => form.value?.save() })
+defineExpose({ save: async (): Promise<boolean> => (await form.value?.save()) ?? false })
 </script>
 
 <template>
-  <AddToLoansForm
-    v-if="adding.app === 'loans'"
-    ref="form"
-    v-model:saving="saving"
-    :entry="entry"
-    :split="split"
-    :currency="currency"
-    :loans="adding.loans"
-    :categories="categories"
-    :link="link"
-    @linked="emit('linked')"
-  />
-  <AddToCompanyForm
-    v-else
-    ref="form"
-    v-model:saving="saving"
-    :entry="entry"
-    :split="split"
-    :currency="currency"
-    :cost-categories="adding.costCategories"
-    :categories="categories"
-    :link="link"
-    @linked="emit('linked')"
-  />
+  <AddToLoansForm v-if="adding.app === 'loans'" ref="form" v-model:saving="saving" :entry="entry" :split="split" :currency="currency" :loans="adding.loans" :categories="categories" :link="link" />
+  <AddToCompanyForm v-else ref="form" v-model:saving="saving" :entry="entry" :split="split" :currency="currency" :cost-categories="adding.costCategories" :categories="categories" :link="link" />
 </template>

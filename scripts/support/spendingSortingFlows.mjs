@@ -1210,7 +1210,13 @@ export function spendingEventsFlowIn(language) {
     await inspect?.("an event's page")
     await shoot('spending-event-page')
 
-    await openSpendingRow(page, press, 'Hotel Old Town', -24000)
+    const hotel = await page.waitForFunction(
+      (selector) => [...document.querySelectorAll(selector)].find((row) => row.dataset.amount === '-24000' && row.textContent?.includes('Hotel Old Town')) ?? null,
+      { timeout: 10_000 },
+      `${EVENT_PAGE} [data-testid="spending-row"]`,
+    )
+    await hotel.asElement().evaluate((element) => element.scrollIntoView({ block: 'center' }))
+    await press(hotel.asElement())
     await page.waitForSelector(`[data-testid="spending-entry-page"] [data-testid="spending-entry-edit"]`, { visible: true, timeout: 10_000 }).catch(() => {
       throw new Error("an entry on the event's page opened no page of the entry")
     })

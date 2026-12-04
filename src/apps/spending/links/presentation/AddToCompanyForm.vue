@@ -46,7 +46,6 @@ const props = defineProps<{
   link?: LinkStep<LinkTarget> | undefined
 }>()
 
-const emit = defineEmits<{ linked: [] }>()
 const saving = defineModel<boolean>('saving', { default: false })
 
 const store = useSpendingBooks()
@@ -72,19 +71,20 @@ const errors = computed(() => ({
   amount: typed.value === null ? words.company.add.anAmount : null,
 }))
 
-async function save(): Promise<void> {
+/** Adds the cost and links the entry, and answers whether the entry ended up linked or added beside a cost it could not link to. */
+async function save(): Promise<boolean> {
   markTried()
   const category = costCategory.value
   const on = day.value
   const euros = typed.value
-  if (category === null || on === null || euros === null || saving.value) return
+  if (category === null || on === null || euros === null || saving.value) return false
   saving.value = true
   try {
     const place = { currency: props.currency, categories: props.categories, language, notes: words.notes }
     const titles = { added: words.company.add.inCompany, linked: words.linked }
     const cost = { day: on, amount: euros, description: description.value.trim(), category }
     const result = await addAndLink(store, props.entry, () => addCompanyCost(cost, titles.added), place, titles, props.link)
-    if (toastAddedAndLinked(toast, result, words.company.add)) emit('linked')
+    return toastAddedAndLinked(toast, result, words.company.add)
   } finally {
     saving.value = false
   }
