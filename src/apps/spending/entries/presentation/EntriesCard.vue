@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 
 import EntryList from './EntryList.vue'
 import type { EntryLead } from './entryLine'
@@ -13,13 +13,15 @@ import { assistKeyKept } from '../../../../shared/ai/presentation/aiProvider'
 import type { Label } from '../../../../shared/categorising/domain/labels'
 import AppCard from '../../../../shared/ui/AppCard.vue'
 import EmptyState from '../../../../shared/ui/EmptyState.vue'
-import ShowAllButton, { FIRST_SHOWN } from '../../../../shared/ui/ShowAllButton.vue'
+import SearchField from '../../../../shared/ui/SearchField.vue'
+import { useAddressSearch } from '../../../../shared/ui/useAddressSearch'
 
 /**
- * A record's entries on its page, newest first, the first ten until Show all. Each entry opens its page or takes a receipt photo,
- * and a shared cost opens its page. The default slot sits under the list.
+ * A record's entries on its page, newest first, found by a search over their payees, notes, categories and amounts, kept in the
+ * address, which a record's page gives only this card. Each entry
+ * opens its page or takes a receipt photo, and a shared cost opens its page. The default slot sits under the list.
  */
-const props = withDefaults(
+withDefaults(
   defineProps<{
     /** Newest first. */
     lines: readonly EntriesLine[]
@@ -35,8 +37,7 @@ const props = withDefaults(
 )
 
 const { state } = useSpendingBooks()
-const expanded = ref(false)
-const listed = computed(() => (expanded.value ? props.lines : props.lines.slice(0, FIRST_SHOWN)))
+const search = useAddressSearch()
 const homes = computed(() => sharedCostHomes(state.workbook))
 
 const takesReceipt = useReceiptRows()
@@ -45,21 +46,23 @@ const receiptPicker = useTemplateRef('receiptPicker')
 
 <template>
   <AppCard :title="title" :subtitle="words.newestFirst">
-    <EmptyState v-if="lines.length === 0 && empty !== null" line :title="empty" />
-    <template v-else>
-      <EntryList
-        :lines="listed"
-        :categories="state.workbook?.categories ?? []"
-        :labels="labels ?? state.workbook?.labels ?? []"
-        :homes="homes"
-        :show-account="showAccount"
-        heading="h3"
-        :lead="lead"
-        :takes-receipt="takesReceipt"
-        @receipt="receiptPicker?.take($event)"
-      />
-      <ShowAllButton v-if="lines.length > FIRST_SHOWN" v-model:expanded="expanded" :total="lines.length" class="px-4 pb-4 sm:px-5" />
+    <template v-if="lines.length > 0" #actions>
+      <SearchField v-model="search" :label="words.search.label" :placeholder="words.search.placeholder" :short="words.search.short" data-testid="spending-entries-search" />
     </template>
+    <EmptyState v-if="lines.length === 0 && empty !== null" line :title="empty" />
+    <EntryList
+      v-else
+      :lines="lines"
+      :search="search"
+      :categories="state.workbook?.categories ?? []"
+      :labels="labels ?? state.workbook?.labels ?? []"
+      :homes="homes"
+      :show-account="showAccount"
+      heading="h3"
+      :lead="lead"
+      :takes-receipt="takesReceipt"
+      @receipt="receiptPicker?.take($event)"
+    />
     <slot />
     <ReceiptPhotoPicker v-if="assistKeyKept" ref="receiptPicker" />
   </AppCard>

@@ -394,7 +394,7 @@ export function categoryFiltersFlowIn(language) {
     await categoriesShow(page, ['reimbursement-to-owner', 'reimbursement-from-owner'], 'a search for reimbursement')
     await categoryCountShows(page, words, 2, 33)
     await shoot('categories-search')
-    await pressSelector(page, press, `[data-testid="category-filters"] button[aria-label="${said.clearSearch}"]`)
+    await pressSelector(page, press, '[data-testid="category-filters"] [data-testid="search-clear"]')
     await categoryCountSays(page, all)
 
     await filterCategories(page, press, words, 'category-class-filter', words.classes.revenue)

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import UButton from '@nuxt/ui/components/Button.vue'
-import UInput from '@nuxt/ui/components/Input.vue'
 
 import { words } from './words'
 import { keyOfPayee } from '../domain/payeeDetails'
@@ -17,6 +16,7 @@ import { groupedIban } from '../../../../shared/text/iban'
 import { plural } from '../../../../shared/text/translation'
 import AppCard from '../../../../shared/ui/AppCard.vue'
 import ListRow from '../../../../shared/ui/ListRow.vue'
+import SearchField from '../../../../shared/ui/SearchField.vue'
 import SelectionBar from '../../../../shared/ui/SelectionBar.vue'
 import ShowAllButton, { FIRST_SHOWN } from '../../../../shared/ui/ShowAllButton.vue'
 import EmptyState from '../../../../shared/ui/EmptyState.vue'
@@ -90,7 +90,7 @@ const pickedTotals = computed(() => props.totals.filter((payee) => picked.value?
     <AppCard :title="words.all.title" :subtitle="totals.some((payee) => payee.ibans.length > 0) ? words.all.subtitle : undefined" data-testid="spending-payees-all">
       <template v-if="totals.length > 0" #header>
         <div class="flex items-center gap-2">
-          <UInput v-model="find" icon="i-lucide-search" :placeholder="words.all.findPlaceholder" :aria-label="words.all.find" class="w-full max-w-sm" data-testid="spending-payees-find" />
+          <SearchField v-model="find" :label="words.all.find" :placeholder="words.all.findPlaceholder" data-testid="spending-payees-find" />
           <UButton
             v-if="picked === null && totals.length > 1"
             v-bind="phone ? {} : { label: words.all.select }"

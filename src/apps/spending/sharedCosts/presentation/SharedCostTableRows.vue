@@ -34,6 +34,8 @@ const props = defineProps<{
   lead: EntryLead
   /** Whether the table has a column for the receipt camera, which a shared cost leaves empty. */
   receiptColumn: boolean
+  /** The table's row this shared cost starts at, counted from its head, which a screen reader reads with the table's length. */
+  firstRow: number
 }>()
 
 const sharedCost = computed(() => props.entry.sharedCost)
@@ -43,8 +45,9 @@ const euros = computed(() => props.entry.counted.parts[0]?.euros ?? null)
 const details = computed(() => [plural(words.row.entries(props.entry.members.length), props.entry.members.length), sharedCost.value.note].filter((part) => part !== '').join(' · '))
 const labelNames = computed(() => sharedCost.value.labels.flatMap((id) => props.labels.find((label) => label.id === id)?.name ?? []).join(', '))
 const members = computed(() =>
-  props.entry.members.map(({ row, parts }) => ({
+  props.entry.members.map(({ row, parts }, place) => ({
     row,
+    rowIndex: props.firstRow + 1 + place,
     amount: sumAccountMoney(parts.map((part) => part.amount)),
     name: [row.transaction.payee, dayLabel(row.transaction.date)].filter((part) => part !== '').join(' · '),
   })),
@@ -53,7 +56,7 @@ const members = computed(() =>
 
 <template>
   <tbody class="ruled-body" data-testid="spending-shared-cost">
-    <RecordRow :to="sharedCostLink(sharedCost)" :picked="picking ? false : null" unpickable :pick-name="name" data-testid="spending-shared-cost-open">
+    <RecordRow :to="sharedCostLink(sharedCost)" :picked="picking ? false : null" unpickable :pick-name="name" :aria-rowindex="firstRow" data-testid="spending-shared-cost-open">
       <td class="align-top text-toned">{{ dayLabel(sharedCost.day) }}</td>
       <th scope="row" class="cell-wraps text-start align-top font-normal">
         <span class="flex items-start gap-2">
@@ -86,6 +89,7 @@ const members = computed(() =>
       :picked="picking ? false : null"
       unpickable
       :pick-name="member.name"
+      :aria-rowindex="member.rowIndex"
       data-testid="spending-shared-cost-member"
     >
       <td class="align-top text-toned">{{ dayLabel(member.row.transaction.date) }}</td>

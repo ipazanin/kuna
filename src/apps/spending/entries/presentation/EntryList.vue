@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { labelsOf } from '../../../../shared/categorising/domain/labels'
 import type { Label } from '../../../../shared/categorising/domain/labels'
 
@@ -19,6 +19,7 @@ import SharedCostTableRows from '../../sharedCosts/presentation/SharedCostTableR
 import type { EntriesLine, SharedCostEntry } from '../../sharedCosts/domain/sharedCostEntries'
 import { entryCells, entryLine } from './entryLine'
 import type { EntryCells, EntryLead } from './entryLine'
+import { entriesFound } from './entrySearch'
 import { words } from './words'
 import { words as screenWords } from '../../screenWords'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
@@ -28,12 +29,16 @@ import { formatMoney } from '../../../../shared/money/moneyFormat'
 import type { AskedElement } from '../../../../shared/ai/presentation/chatDock'
 import { assistKeyKept } from '../../../../shared/ai/presentation/aiProvider'
 import { roomAtLeast } from '../../../../shared/layout/pageRoom'
+import { searchQuery } from '../../../../shared/text/searchQuery'
+import EmptyState from '../../../../shared/ui/EmptyState.vue'
 import FigureTable from '../../../../shared/ui/FigureTable.vue'
+import { useVirtualRows } from '../../../../shared/ui/virtualRows'
 import { words as uiWords } from '../../../../shared/ui/words'
 
 /**
- * Entries and shared costs in the order given, a shared cost with its entries under it, each entry and shared cost a row that opens its page, or picks it while rows are being selected, with a camera for its receipt: who was paid or paid you, its category with its colour, its account, the record in another app it is linked to, its labels, and its amount in the account's currency, with euros under a foreign one.
+ * Entries and shared costs in the order given that the search finds, a shared cost with its entries under it, each entry and shared cost a row that opens its page, or picks it while rows are being selected, with a camera for its receipt: who was paid or paid you, its category with its colour, its account, the record in another app it is linked to, its labels, and its amount in the account's currency, with euros under a foreign one.
  * From 42rem, the room a 1024 px window leaves beside the sidebar, the list spans its card as a table with a column for the day, the payee, the category, the account and the amount. Narrower it runs by day.
+ * A long list renders only the rows near the window as the page scrolls.
  */
 const props = withDefaults(
   defineProps<{
@@ -53,8 +58,10 @@ const props = withDefaults(
     homes?: ReadonlyMap<RecordId, string>
     /** What each row leads with. A payee's own page names the payee, so its rows lead with their category or note, and its table has no Payee column. */
     lead?: EntryLead
+    /** What the search over the list holds, which finds a line by its payees, notes, categories and amounts. */
+    search?: string
   }>(),
-  { showAccount: true, heading: 'h2', picked: null, homes: () => new Map(), lead: 'payee' },
+  { showAccount: true, heading: 'h2', picked: null, homes: () => new Map(), lead: 'payee', search: '' },
 )
 
 const emit = defineEmits<{ pick: [entry: Transaction]; receipt: [entry: AskedElement] }>()
@@ -92,8 +99,10 @@ function dotColour(category: Category | null): string {
   return `var(${category === null ? '--chart-deemphasis' : colours.value(category)})`
 }
 
+const found = computed(() => entriesFound(props.lines, searchQuery(props.search), byId.value))
+
 const shown = computed(() =>
-  props.lines.map((listed): Line | SharedLine => {
+  found.value.map((listed): Line | SharedLine => {
     if (listed.kind === 'shared-cost') return { kind: 'shared-cost', entry: listed.entry, colour: dotColour(byId.value.get(listed.entry.sharedCost.category) ?? null) }
     const { row } = listed
     const { transaction, account } = row
@@ -123,6 +132,9 @@ function keyOf(line: Line | SharedLine): RecordId {
   return line.kind === 'entry' ? line.row.transaction.id : line.entry.sharedCost.id
 }
 
+/** Each line's place in the list from 1, which a screen reader reads with the list's length, since only the rows near the window render. */
+const places = computed(() => new Map(shown.value.map((line, index) => [keyOf(line), index + 1])))
+
 /** The list's days, each with its lines in the order given. */
 const days = computed(() => {
   const groups: { day: CivilDate; lines: (Line | SharedLine)[] }[] = []
@@ -134,22 +146,54 @@ const days = computed(() => {
   return groups
 })
 
-/** The table's bodies: each run of entries in one, and each shared cost in one of its own with its entries' rows. */
-const bodies = computed(() => {
-  const groups: ({ kind: 'entries'; key: RecordId; lines: Line[] } | SharedLine)[] = []
-  for (const line of shown.value) {
-    const last = groups.at(-1)
-    if (line.kind === 'shared-cost') groups.push(line)
-    else if (last?.kind === 'entries') last.lines.push(line)
-    else groups.push({ kind: 'entries', key: line.row.transaction.id, lines: [line] })
-  }
-  return groups
+/** The table's first row of each line, counted from 2 under its head, a shared cost taking a row for itself and one for each of its entries, and the rows in all. */
+const tableRows = computed(() => {
+  let next = 2
+  const firsts = shown.value.map((line) => {
+    const first = next
+    next += line.kind === 'shared-cost' ? 1 + line.entry.members.length : 1
+    return first
+  })
+  return { firsts, count: next - 1 }
 })
+
+const columnCount = computed(() => 4 + Number(props.picked !== null) + Number(props.lead === 'payee') + Number(props.showAccount) + Number(receiptColumn.value))
+
+/** The table renders each line as a body of its own, an entry or a shared cost with its entries, and the list renders each day with its heading. */
+const start = useTemplateRef<HTMLElement>('start')
+const itemKeys = computed((): readonly string[] => (table.value ? shown.value.map(keyOf) : days.value.map((group) => group.day)))
+const { items, before, after, measure, focusIn, focusOut } = useVirtualRows({
+  keys: () => itemKeys.value,
+  estimate: (index) => {
+    if (!table.value) return 44 + 64 * (days.value[index]?.lines.length ?? 1)
+    const line = shown.value[index]
+    return line?.kind === 'shared-cost' ? 46 * (1 + line.entry.members.length) : 58
+  },
+  start,
+  startEdge: () => (table.value ? 'bottom' : 'top'),
+})
+const tableItems = computed(() =>
+  table.value
+    ? items.value.flatMap(({ index }) => {
+        const line = shown.value[index]
+        return line === undefined ? [] : [{ index, line, firstRow: tableRows.value.firsts[index] ?? 0 }]
+      })
+    : [],
+)
+const dayItems = computed(() =>
+  table.value
+    ? []
+    : items.value.flatMap(({ index }) => {
+        const group = days.value[index]
+        return group === undefined ? [] : [{ index, group }]
+      }),
+)
 </script>
 
 <template>
-  <FigureTable v-if="table" class="px-1 pb-2 sm:px-2" :label="screenWords.entries">
-    <thead>
+  <EmptyState v-if="shown.length === 0 && lines.length > 0" line :title="words.search.none" data-testid="spending-search-none" />
+  <FigureTable v-else-if="table" class="px-1 pb-2 sm:px-2" :label="screenWords.entries" :row-count="tableRows.count" @focusin="focusIn" @focusout="focusOut">
+    <thead ref="start">
       <tr>
         <th v-if="picked !== null" scope="col">
           <span class="sr-only">{{ uiWords.selection.column }}</span>
@@ -164,22 +208,29 @@ const bodies = computed(() => {
         </th>
       </tr>
     </thead>
-    <template v-for="body in bodies" :key="body.kind === 'entries' ? body.key : body.entry.sharedCost.id">
+    <tbody v-if="before > 0" aria-hidden="true">
+      <tr>
+        <td :colspan="columnCount" class="p-0" :style="{ height: `${before}px` }" />
+      </tr>
+    </tbody>
+    <template v-for="{ index, line, firstRow } in tableItems" :key="keyOf(line)">
       <SharedCostTableRows
-        v-if="body.kind === 'shared-cost'"
-        :entry="body.entry"
+        v-if="line.kind === 'shared-cost'"
+        :ref="measure"
+        :data-index="index"
+        :entry="line.entry"
         :categories="categories"
         :labels="labels"
-        :colour="body.colour"
+        :colour="line.colour"
         :picking="picked !== null"
         :show-account="showAccount"
         :lead="lead"
         :receipt-column="receiptColumn"
+        :first-row="firstRow"
       />
-      <tbody v-else class="ruled-body">
+      <tbody v-else :ref="measure" :data-index="index" class="ruled-body">
         <EntryTableRow
-          v-for="line in body.lines"
-          :key="line.row.transaction.id"
+          :aria-rowindex="firstRow"
           :row="line.row"
           :categories="categories"
           :title="line.title"
@@ -200,41 +251,52 @@ const bodies = computed(() => {
         />
       </tbody>
     </template>
+    <tbody v-if="after > 0" aria-hidden="true">
+      <tr>
+        <td :colspan="columnCount" class="p-0" :style="{ height: `${after}px` }" />
+      </tr>
+    </tbody>
   </FigureTable>
   <div v-else class="near-figures pb-2">
-    <section v-for="group in days" :key="group.day">
-      <component :is="heading" class="group-row px-4 py-2.5 type-body sm:px-5" data-testid="spending-day">{{ dayLabel(group.day) }}</component>
-      <ul class="row-list divide-y divide-default">
-        <template v-for="line in group.lines" :key="keyOf(line)">
-          <SharedCostRow
-            v-if="line.kind === 'shared-cost'"
-            :entry="line.entry"
-            :categories="categories"
-            :labels="labels"
-            :colour="line.colour"
-            :picking="picked !== null"
-            :show-account="showAccount"
-            :receipt-boxes="receiptBoxes"
-          />
-          <EntryRow
-            v-else
-            :row="line.row"
-            :categories="categories"
-            :title="line.title"
-            :colour="line.colour"
-            :details="line.details"
-            :euros="line.euros"
-            :link="line.link"
-            :labels="line.labels"
-            :picked="picked === null ? null : picked.has(line.row.transaction.id)"
-            :takes-receipt="takesReceipt(line.row.transaction)"
-            :receipt-boxes="receiptBoxes"
-            :homes="homes"
-            @pick="emit('pick', $event)"
-            @receipt="emit('receipt', $event)"
-          />
-        </template>
-      </ul>
-    </section>
+    <div ref="start" :style="{ paddingTop: `${before}px`, paddingBottom: `${after}px` }" @focusin="focusIn" @focusout="focusOut">
+      <section v-for="{ index, group } in dayItems" :key="group.day" :ref="measure" :data-index="index" class="flow-root">
+        <component :is="heading" class="group-row px-4 py-2.5 type-body sm:px-5" data-testid="spending-day">{{ dayLabel(group.day) }}</component>
+        <ul class="row-list divide-y divide-default">
+          <template v-for="line in group.lines" :key="keyOf(line)">
+            <SharedCostRow
+              v-if="line.kind === 'shared-cost'"
+              :aria-setsize="shown.length"
+              :aria-posinset="places.get(keyOf(line))"
+              :entry="line.entry"
+              :categories="categories"
+              :labels="labels"
+              :colour="line.colour"
+              :picking="picked !== null"
+              :show-account="showAccount"
+              :receipt-boxes="receiptBoxes"
+            />
+            <EntryRow
+              v-else
+              :aria-setsize="shown.length"
+              :aria-posinset="places.get(keyOf(line))"
+              :row="line.row"
+              :categories="categories"
+              :title="line.title"
+              :colour="line.colour"
+              :details="line.details"
+              :euros="line.euros"
+              :link="line.link"
+              :labels="line.labels"
+              :picked="picked === null ? null : picked.has(line.row.transaction.id)"
+              :takes-receipt="takesReceipt(line.row.transaction)"
+              :receipt-boxes="receiptBoxes"
+              :homes="homes"
+              @pick="emit('pick', $event)"
+              @receipt="emit('receipt', $event)"
+            />
+          </template>
+        </ul>
+      </section>
+    </div>
   </div>
 </template>

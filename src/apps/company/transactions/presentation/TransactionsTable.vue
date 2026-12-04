@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, h } from 'vue'
 import type { SortingState } from '@tanstack/vue-table'
+import type { Range } from '@tanstack/vue-virtual'
 import UBadge from '@nuxt/ui/components/Badge.vue'
 import UCheckbox from '@nuxt/ui/components/Checkbox.vue'
 import UButton from '@nuxt/ui/components/Button.vue'
@@ -34,6 +35,7 @@ import TransactionGroupHeading from './TransactionGroupHeading.vue'
 import { transactionLink } from './transactionsLinks'
 import { words } from './words'
 import { clickOpensRecord } from '../../../../shared/ui/recordRow'
+import { renderedIndexes, useFocusedItem } from '../../../../shared/ui/virtualRows'
 
 /**
  * The wide form of the transaction table, with the same rows and groups as the phone's cards. A tap anywhere on a bank row or one
@@ -345,6 +347,13 @@ function openRow(event: MouseEvent): void {
   if (row && link && clickOpensRecord(event, row)) link.click()
 }
 
+/**
+ * The table scrolls in its own frame, where a long list renders only the rows near its window by the same rule as every list of
+ * entries, keeping the row that holds the keyboard's focus.
+ */
+const { focused, focusIn, focusOut } = useFocusedItem()
+const virtualRows = { estimateSize: 65, overscan: 6, rangeExtractor: (range: Range) => renderedIndexes(range, focused.value) }
+
 /** While rows are being picked, a click anywhere on a row picks it, as its tick does. */
 function pickRow(_event: Event, row: EntryCell['row']): void {
   if (row.original.kind === 'row') emit('pick', pickedRecordOf(row.original.row))
@@ -352,7 +361,7 @@ function pickRow(_event: Event, row: EntryCell['row']): void {
 </script>
 
 <template>
-  <AppCard as="div" class="@container overflow-hidden" @click="openRow">
+  <AppCard as="div" class="@container overflow-hidden" @click="openRow" @focusin="focusIn" @focusout="focusOut">
     <UTable
       v-model:sorting="sorting"
       :data="tableEntries"
@@ -361,6 +370,7 @@ function pickRow(_event: Event, row: EntryCell['row']): void {
       :meta="{ class: { tr: rowClass } }"
       v-bind="picked === null ? {} : { onSelect: pickRow }"
       :get-row-id="(entry: TableEntry) => (entry.kind === 'group' ? `group:${entry.group.key}` : entry.kind === 'row' ? entry.row.key : entry.key)"
+      :virtualize="virtualRows"
       sticky
       class="max-h-[70dvh]"
     />

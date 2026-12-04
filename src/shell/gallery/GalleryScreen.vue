@@ -27,6 +27,7 @@ import PageTabs from '../../shared/ui/PageTabs.vue'
 import WriteProgress from '../../shared/ui/WriteProgress.vue'
 import RemovableChip from '../../shared/ui/RemovableChip.vue'
 import ScreenSkeleton from '../../shared/ui/ScreenSkeleton.vue'
+import SearchField from '../../shared/ui/SearchField.vue'
 import ShowAllButton, { FIRST_SHOWN } from '../../shared/ui/ShowAllButton.vue'
 import SortableHeader from '../../shared/ui/SortableHeader.vue'
 import type { SortDirection } from '../../shared/ui/SortableHeader.vue'
@@ -188,6 +189,8 @@ const galleryFilterChips = computed(() => galleryChips.value.map((chip) => ({ id
 /** A long list for Show all, of made-up payees. */
 const PAYEES = Array.from({ length: 14 }, (_, index) => ({ name: `Supplier ${index + 1}`, cents: moneyFromCents(-(140_000 - index * 8_500)) }))
 const showAllPayees = ref(false)
+const gallerySearch = ref('')
+const gallerySearchFilled = ref('12,50')
 const droppedFile = ref<File | null>(null)
 const droppedName = ref('')
 const droppedFiles = ref<File[] | null>(null)
@@ -402,7 +405,7 @@ const payeesTotal = sumMoney(PAYEES.slice(0, 5).map((payee) => payee.cents))
     <GallerySection
       id="controls"
       title="Small controls"
-      description="InfoPopover, ChoiceButtons, MenuButton, MoveButtons, CountLink, RemovableChip, FilterChipRow, FiltersSheet, ShowAllButton, ColourSwatchPicker, HomeLink, AppBrand and AppMark."
+      description="InfoPopover, ChoiceButtons, MenuButton, MoveButtons, CountLink, RemovableChip, FilterChipRow, FiltersSheet, SearchField, ShowAllButton, ColourSwatchPicker, HomeLink, AppBrand and AppMark."
     >
       <DashboardGrid>
         <AppCard title="InfoPopover" subtitle="A definition, or richer content such as a legend.">
@@ -501,6 +504,12 @@ const payeesTotal = sumMoney(PAYEES.slice(0, 5).map((payee) => payee.cents))
               />
               <span class="identifier">{{ alikeSwatchColour || 'blank' }}</span>
             </div>
+          </div>
+        </AppCard>
+        <AppCard title="SearchField" subtitle="The search over a list, with a shorter placeholder on a phone and a cross once it holds text.">
+          <div class="flex flex-col gap-3 px-4 pt-3 pb-4 sm:px-5">
+            <SearchField v-model="gallerySearch" label="Search entries" placeholder="Payee, note, category or amount" short="Search" />
+            <SearchField v-model="gallerySearchFilled" label="Search entries" placeholder="Payee, note, category or amount" short="Search" />
           </div>
         </AppCard>
         <AppCard title="ShowAllButton" subtitle="A long list shows its first ten entries." class="@max-8xl:basis-full">

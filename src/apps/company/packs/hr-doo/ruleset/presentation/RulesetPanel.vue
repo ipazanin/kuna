@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import UButton from '@nuxt/ui/components/Button.vue'
-import UInput from '@nuxt/ui/components/Input.vue'
 
 import { today } from '../../../../../../shared/calendar/civilDate'
 import { dayLabel } from '../../../../../../shared/calendar/dayLabel'
@@ -11,6 +10,7 @@ import AppCard from '../../../../../../shared/ui/AppCard.vue'
 import ChoiceButtons from '../../../../../../shared/ui/ChoiceButtons.vue'
 import InfoPopover from '../../../../../../shared/ui/InfoPopover.vue'
 import ListRow from '../../../../../../shared/ui/ListRow.vue'
+import SearchField from '../../../../../../shared/ui/SearchField.vue'
 import { useSettings } from '../../../../settings/application/useSettings'
 import { amountLocaleOf } from '../../../../settings/domain/settings'
 import { RULES, RULES_CHECKED_SINCE, watchItems } from '../ruleset'
@@ -75,11 +75,7 @@ useStickyBandPart(filterBar)
     <ChoiceButtons v-model="area" :options="areaChoices" :label="words.area" />
 
     <div ref="filterBar" role="search" class="ruleset-bar" data-testid="ruleset-bar">
-      <UInput v-model="search" icon="i-lucide-search" enterkeyhint="search" :placeholder="words.search" :aria-label="words.searchLabel" class="ruleset-search" data-testid="ruleset-search">
-        <template v-if="search" #trailing>
-          <UButton icon="i-lucide-x" color="neutral" variant="ghost" size="xs" :aria-label="words.clearSearch" @click="search = ''" />
-        </template>
-      </UInput>
+      <SearchField v-model="search" :label="words.searchLabel" :placeholder="words.search" data-testid="ruleset-search" />
       <p class="figure type-caption" aria-live="polite" data-testid="ruleset-count">
         {{ rulesShown.length === rules.length ? plural(words.count(rules.length), rules.length) : words.shownOf(rulesShown.length, rules.length) }}
       </p>
@@ -151,16 +147,6 @@ useStickyBandPart(filterBar)
 @media (max-width: 639px) {
   .ruleset-bar {
     top: calc(var(--top-bar-height) + var(--page-tab-row, 0px));
-  }
-}
-
-.ruleset-search {
-  width: 100%;
-}
-
-@media (min-width: 640px) {
-  .ruleset-search {
-    width: 20rem;
   }
 }
 

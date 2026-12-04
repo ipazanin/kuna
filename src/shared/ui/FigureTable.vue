@@ -7,12 +7,14 @@
 defineProps<{
   /** What a screen reader calls the table, when no heading or caption names it. */
   label?: string
+  /** Every row of a table that renders only the rows near the window, its head included, so a screen reader says how long it is. */
+  rowCount?: number
 }>()
 </script>
 
 <template>
   <div class="@container relative overflow-x-auto">
-    <table class="data-table w-full" :aria-label="label">
+    <table class="data-table w-full" :aria-label="label" :aria-rowcount="rowCount">
       <slot />
     </table>
   </div>

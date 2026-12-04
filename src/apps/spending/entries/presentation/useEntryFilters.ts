@@ -95,13 +95,6 @@ export function useEntryFilters(book: () => SpendingBook | null) {
     return (date) => monthOf(date) === shown
   })
 
-  /** Whether the list reaches over more than one month, as every month, the last twelve or a span into another month do. */
-  const manyMonths = computed(() => {
-    const days = span.value
-    if (days !== null) return monthOf(days.from) !== monthOf(days.to)
-    return month.value === ALL_MONTHS || month.value === LAST_12_MONTHS
-  })
-
   /** Every month goes with the last label, event or payee taken off, back to this month, and a month picked by hand stays. */
   const monthLeft = (last: boolean): Readonly<Record<string, null>> => (last && month.value === ALL_MONTHS ? { month: null } : {})
 
@@ -258,7 +251,6 @@ export function useEntryFilters(book: () => SpendingBook | null) {
     pickedEvent,
     pickedPayee,
     span,
-    manyMonths,
     inMonths,
     monthItems,
     accountItems,

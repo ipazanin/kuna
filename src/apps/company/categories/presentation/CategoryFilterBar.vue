@@ -3,9 +3,9 @@ import { computed, ref } from 'vue'
 import UBadge from '@nuxt/ui/components/Badge.vue'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UCheckbox from '@nuxt/ui/components/Checkbox.vue'
-import UInput from '@nuxt/ui/components/Input.vue'
 import USelect from '@nuxt/ui/components/Select.vue'
 import USlideover from '@nuxt/ui/components/Slideover.vue'
+import SearchField from '../../../../shared/ui/SearchField.vue'
 
 import { usePhoneLayout } from '../../../../shared/layout/viewport'
 import { BUCKETS } from '../../workbook/domain/bucket'
@@ -82,21 +82,14 @@ const sheetOpen = ref(false)
 <template>
   <div role="search" :aria-label="words.categories.find" class="flex flex-col gap-2 px-4 pt-3 sm:px-5" data-testid="category-filters">
     <div class="flex flex-wrap items-center gap-2">
-      <UInput
+      <SearchField
         :model-value="filters.search"
-        icon="i-lucide-search"
-        enterkeyhint="search"
-        :placeholder="phone ? words.categories.searchShort : words.categories.searchLong"
-        :aria-label="words.categories.searchLabel"
-        size="sm"
-        class="min-w-0 flex-1 sm:w-80 sm:flex-none"
+        :label="words.categories.searchLabel"
+        :placeholder="words.categories.searchLong"
+        :short="words.categories.searchShort"
         data-testid="category-search"
-        @update:model-value="set('search', String($event))"
-      >
-        <template v-if="filters.search" #trailing>
-          <UButton icon="i-lucide-x" color="neutral" variant="ghost" size="xs" :aria-label="words.categories.clearSearch" @click="set('search', '')" />
-        </template>
-      </UInput>
+        @update:model-value="set('search', $event)"
+      />
       <USlideover v-if="phone" v-model:open="sheetOpen" side="bottom" :title="words.categories.sheetTitle" :ui="{ content: 'phone-sheet' }">
         <UButton icon="i-lucide-sliders-horizontal" color="neutral" variant="outline" size="sm" data-testid="open-category-filters">
           <span>{{ words.categories.filters }}</span>

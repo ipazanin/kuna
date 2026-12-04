@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import type { SortingState } from '@tanstack/vue-table'
 import UButton from '@nuxt/ui/components/Button.vue'
-import UInput from '@nuxt/ui/components/Input.vue'
 import USelect from '@nuxt/ui/components/Select.vue'
 
 import { downloadFile } from '../../../../shared/files/downloadFile'
@@ -12,6 +11,8 @@ import PageHeader from '../../../../shared/ui/PageHeader.vue'
 import PageTabs from '../../../../shared/ui/PageTabs.vue'
 import type { PageTab } from '../../../../shared/ui/PageTabs.vue'
 import EmptyState from '../../../../shared/ui/EmptyState.vue'
+import SearchField from '../../../../shared/ui/SearchField.vue'
+import { useAddressSearch } from '../../../../shared/ui/useAddressSearch'
 import { useFilters } from '../../filters/application/filterStore'
 import { DEFAULT_BUCKET_LABELS } from '../../settings/domain/settings'
 import { withoutChips } from '../../filters/presentation/filterChips'
@@ -77,24 +78,8 @@ const groupBy = ref<Grouping>('none')
 const sorting = ref<SortingState>([{ id: 'date', desc: true }])
 const collapsed = useCollapsedGroups(() => groupBy.value)
 
-// The search box writes to the shared filters after a pause, so the URL is not rewritten per key.
-const search = ref(filters.value.text)
-let pendingSearch: ReturnType<typeof setTimeout> | undefined
-watch(search, (text) => {
-  clearTimeout(pendingSearch)
-  pendingSearch = setTimeout(() => {
-    if (text !== filters.value.text) {
-      void setFilters({ ...filters.value, text })
-    }
-  }, 250)
-})
-watch(
-  () => filters.value.text,
-  (text) => {
-    search.value = text
-  },
-)
-onBeforeUnmount(() => clearTimeout(pendingSearch))
+/** The search is the shared filters' text, which they keep in the address as `?q=`, so every Company screen counts the same rows. */
+const search = useAddressSearch({ read: () => filters.value.text, write: (text) => void setFilters({ ...filters.value, text }) })
 
 const rows = computed<ListedRow[]>(() => listedRows(ledger.value?.selected ?? [], ledger.value?.selectedAdvances ?? []))
 const labels = computed(() => counterpartyLabels(ledger.value?.workbook.transactions ?? []))
@@ -194,7 +179,7 @@ function exportCsv(): void {
               <FilterBar :workbook="ledger.workbook" :window="ledger.window" />
 
               <div class="flex flex-wrap items-center gap-2">
-                <UInput v-model="search" icon="i-lucide-search" :placeholder="phone ? words.searchShort : words.search" :aria-label="words.searchLabel" size="sm" class="w-full @2xl:w-96" />
+                <SearchField v-model="search" :label="words.searchLabel" :placeholder="words.search" :short="words.searchShort" data-testid="company-search" />
                 <USelect v-model="groupBy" :items="[...GROUPINGS]" size="sm" :aria-label="words.groupLabel" class="w-44" />
                 <template v-if="groups">
                   <UButton

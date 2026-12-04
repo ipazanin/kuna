@@ -84,7 +84,6 @@ export const en = {
   },
   table: {
     search: (label: string) => `Search ${uncapitalised(label)}`,
-    clearSearch: 'Clear the table search',
     showFewer: 'Show fewer',
     showAll: 'Show all',
     allRows: (count: number) => `All ${count} rows`,
@@ -182,7 +181,6 @@ export const hr: Translation<typeof en> = {
   },
   table: {
     search: (label) => `Pretraži: ${label}`,
-    clearSearch: 'Očisti pretragu tablice',
     showFewer: 'Prikaži manje',
     showAll: 'Prikaži sve',
     allRows: (count) => `Svi redci (${count})`,

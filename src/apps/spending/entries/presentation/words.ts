@@ -15,6 +15,8 @@ export const en = {
   needsAccount: 'Add an account first, then what goes out of it and comes in.',
   allFromBank: 'Your accounts all take their rows from the bank. Add a cash account to type entries.',
   noMatch: 'No entries match these filters.',
+  /** The search over a list of entries, the short placeholder a phone shows, and the line while it finds nothing. */
+  search: { label: 'Search entries', placeholder: 'Payee, note, category or amount', short: 'Search', none: 'No entries match this search.' },
   waitsOnReview: 'Waits on review',
   /** The mark on a row the bank has not booked yet. */
   notBookedYet: 'Not booked yet',
@@ -186,6 +188,7 @@ export const hr: Translation<typeof en> = {
   needsAccount: 'Najprije dodajte račun, a zatim što s njega odlazi i na njega stiže.',
   allFromBank: 'Svi vaši računi dobivaju retke iz banke. Dodajte gotovinski račun da biste upisivali unose.',
   noMatch: 'Nijedan unos ne odgovara ovim filtrima.',
+  search: { label: 'Pretraži unose', placeholder: 'Primatelj, bilješka, kategorija ili iznos', short: 'Pretraži', none: 'Nijedan unos ne odgovara pretrazi.' },
   waitsOnReview: 'Čeka pregled',
   notBookedYet: 'Još nije proknjiženo',
   newestFirst: 'Najnoviji prvo.',

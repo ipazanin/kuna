@@ -1611,6 +1611,77 @@ async function pressToastButton(page, press, label) {
   await press(button.asElement())
 }
 
+/**
+ * On the years set's Entries of every month, over two years of made-up entries: the list has no Show all and renders only the rows
+ * near the window, it scrolls to its oldest entry, the rent of its first month, and a row that holds the keyboard's focus stays in
+ * the page while the list scrolls away from it. Its search finds the car bought for 1,500.00 by the amount typed with either
+ * decimal mark and by its payee, and says so when it finds nothing.
+ */
+export function spendingLongListFlowIn(language) {
+  const grouped = language === 'en' ? '1,500.00' : '1.500,00'
+  const otherMark = language === 'en' ? '1500,00' : '1500.00'
+  return async (page, { shoot: shootAs, inspect }) => {
+    const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
+    const rendered = () => page.$$eval(SPENDING_ROW, (rows) => rows.length)
+    const toBottom = async () => {
+      for (let step = 0; step < 6; step += 1) {
+        await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+        await delay(250)
+      }
+    }
+    await page.waitForSelector(SPENDING_ROW, { visible: true, timeout: 10_000 })
+    if ((await page.$('[data-testid="show-all"]')) !== null) throw new Error('Entries of every month still keeps its older entries behind Show all')
+    if ((await rendered()) >= 100) throw new Error(`Entries renders ${await rendered()} rows of a long list, not only those near the window`)
+
+    await toBottom()
+    const last = await page.$$eval(SPENDING_ROW, (rows) => rows.at(-1)?.dataset.amount ?? '')
+    if (last !== '-60000') throw new Error(`the list scrolled to its end shows ${last} last, not the rent of its first month`)
+    if ((await rendered()) >= 100) throw new Error(`Entries renders ${await rendered()} rows at its end, not only those near the window`)
+    await inspect?.('the end of a long list of entries')
+    await shoot('spending-long-list-end')
+
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await delay(300)
+    const focused = await page.$eval(`${SPENDING_ROW} a[href]`, (link) => {
+      link.focus()
+      return link.getAttribute('href') ?? ''
+    })
+    await toBottom()
+    const kept = await page.evaluate((href) => document.activeElement?.getAttribute('href') === href && document.activeElement.isConnected, focused)
+    if (!kept) throw new Error('the focused row left the page when the list scrolled away from it')
+    await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : undefined))
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await delay(300)
+
+    const finds = async (text, why) => {
+      await fill(page, 'spending-entries-search', text)
+      await page
+        .waitForFunction(
+          (selector) => {
+            const rows = [...document.querySelectorAll(selector)]
+            return rows.length === 1 && rows[0].textContent?.includes('Example Car Dealer')
+          },
+          { timeout: 5_000 },
+          SPENDING_ROW,
+        )
+        .catch(() => {
+          throw new Error(why)
+        })
+    }
+    await finds(grouped, `the search for ${grouped} does not find the car alone`)
+    await inspect?.('a long list of entries searched by an amount')
+    await shoot('spending-long-list-search')
+    await finds(otherMark, `the search for ${otherMark}, with the other decimal mark, does not find the car alone`)
+    await finds('car dealer', 'the search by payee does not find the car alone')
+    await fill(page, 'spending-entries-search', 'no such payee anywhere')
+    await page.waitForSelector('[data-testid="spending-search-none"]', { visible: true, timeout: 5_000 }).catch(() => {
+      throw new Error('a search that finds nothing does not say so')
+    })
+    await fill(page, 'spending-entries-search', '')
+    await page.waitForSelector(SPENDING_ROW, { visible: true, timeout: 5_000 })
+  }
+}
+
 /** On the sample Spending file's Entries: the coffee's Quick add button adds one entry for today, split into the coffee and its tip, and Undo takes it back. */
 export function spendingQuickAddFlowIn(language) {
   const quick = language === 'en' ? quickAddEnglish : quickAddCroatian

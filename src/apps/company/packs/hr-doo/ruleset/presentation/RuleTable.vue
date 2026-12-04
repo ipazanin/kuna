@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import UButton from '@nuxt/ui/components/Button.vue'
-import UInput from '@nuxt/ui/components/Input.vue'
 
 import { fold } from '../../../../../../shared/text/fold'
+import SearchField from '../../../../../../shared/ui/SearchField.vue'
 import type { TableFocus, TableRowView, TableView } from './ruleWording'
 import { words } from './words'
 
@@ -86,19 +86,7 @@ const status = computed(() =>
 
     <div v-if="table.long" class="flex flex-col gap-2" data-testid="long-table-controls">
       <div class="flex flex-wrap items-center gap-2">
-        <UInput
-          v-model="search"
-          icon="i-lucide-search"
-          enterkeyhint="search"
-          :placeholder="words.table.search(table.label)"
-          :aria-label="words.table.search(table.label)"
-          class="table-search"
-          data-testid="table-search"
-        >
-          <template v-if="search" #trailing>
-            <UButton icon="i-lucide-x" color="neutral" variant="ghost" size="xs" :aria-label="words.table.clearSearch" @click="search = ''" />
-          </template>
-        </UInput>
+        <SearchField v-model="search" :label="words.table.search(table.label)" :placeholder="words.table.search(table.label)" data-testid="table-search" />
         <UButton :label="showAll ? words.table.showFewer : words.table.showAll" color="neutral" variant="outline" data-testid="table-show-all" @click="toggleShowAll" />
         <p class="figure type-caption" aria-live="polite" data-testid="table-count">{{ status }}</p>
       </div>
@@ -146,16 +134,6 @@ const status = computed(() =>
 </template>
 
 <style scoped>
-.table-search {
-  width: 100%;
-}
-
-@media (min-width: 640px) {
-  .table-search {
-    width: 18rem;
-  }
-}
-
 /* The focus row, so it stands out among the rows a search or Show all adds. */
 .is-focus,
 tr.is-focus > td {

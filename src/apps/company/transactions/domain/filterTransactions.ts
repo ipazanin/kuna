@@ -1,5 +1,5 @@
 import type { LedgerWindow } from '../../../../shared/calendar/ledgerWindow'
-import { fold } from '../../../../shared/text/fold'
+import { foundBy, searchQuery } from '../../../../shared/text/searchQuery'
 import { EVERY_OWNER_ADVANCE, transactionsInPeriod } from '../../filters/domain/filterState'
 import type { FilterState } from '../../filters/domain/filterState'
 import { counterpartyIdentity } from '../../workbook/domain/counterpartyIdentity'
@@ -32,7 +32,7 @@ export function wholeRowLabels(itemLabels: ItemLabels, splits: readonly LedgerSp
  * applies its own periods, such as the three windows on Overview.
  */
 export function scopeTransactions(transactions: readonly Transaction[], filters: FilterState, itemLabels: ItemLabels): Transaction[] {
-  const text = fold(filters.text)
+  const query = searchQuery(filters.text)
   const { min, max } = filters.amount
   return transactions.filter(
     (transaction) =>
@@ -45,7 +45,7 @@ export function scopeTransactions(transactions: readonly Transaction[], filters:
       (min === null || transaction.amount >= min) &&
       (max === null || transaction.amount <= max) &&
       (!filters.needsReview || needsReview(transaction)) &&
-      (text === '' || searchableText(transaction).includes(text)),
+      foundBy(query, [transaction.counterparty, transaction.description, transaction.category, transaction.reference, transaction.statement], [transaction.amount]),
   )
 }
 
@@ -59,7 +59,7 @@ export function scopeOwnerAdvances(advances: readonly OwnerAdvance[], filters: F
   if (filters.accounts.length > 0 || filters.counterparties.length > 0 || filters.needsReview) {
     return []
   }
-  const text = fold(filters.text)
+  const query = searchQuery(filters.text)
   const { min, max } = filters.amount
   return advances.filter(
     (advance) =>
@@ -69,7 +69,7 @@ export function scopeOwnerAdvances(advances: readonly OwnerAdvance[], filters: F
       (filters.labels.length === 0 || (advance.labels ?? []).some((label) => filters.labels.includes(label))) &&
       (min === null || -advance.amount >= min) &&
       (max === null || -advance.amount <= max) &&
-      (text === '' || fold([words.owner, advance.description, advance.category].join(' ')).includes(text)),
+      foundBy(query, [words.owner, advance.description, advance.category], [advance.amount]),
   )
 }
 
@@ -102,8 +102,4 @@ function carriesLabel(labels: readonly RecordId[], itemLabels: ItemLabels, row: 
 
 function includes<Value>(selection: readonly Value[], candidate: Value): boolean {
   return selection.length === 0 || selection.includes(candidate)
-}
-
-function searchableText(transaction: Transaction): string {
-  return fold([transaction.counterparty, transaction.description, transaction.category, transaction.reference, transaction.statement].join(' '))
 }

@@ -739,6 +739,13 @@ export const kunaPlugin = {
       ],
       'A pair of buttons that moves a row up or down is a MoveButtons, which keeps both at 44 px and alike in every list.',
     ),
+    'search-fields': refusedSyntax(
+      [
+        "VElement[rawName=/^(?:UInput|u-input)$/] > VStartTag > VAttribute[directive=false][key.name='icon'][value.value='i-lucide-search']",
+        "VElement[rawName=/^(?:UInput|u-input)$/] > VStartTag > VAttribute[directive=true][key.argument.name='icon'] > VExpressionContainer Literal[value='i-lucide-search']",
+      ],
+      'A search over a list is a SearchField, which gives every search one look: its icon, its shorter placeholder on a phone, its size, its width and its cross.',
+    ),
     'handover-alerts': refusedSyntax(
       [
         "VElement[rawName=/^(?:UAlert|u-alert)$/] > VStartTag > VAttribute[directive=false][key.name='data-testid'][value.value=/-handover$/]",

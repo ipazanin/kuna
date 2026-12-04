@@ -431,7 +431,7 @@ expanded unless its screen says otherwise, and this device remembers the choice 
 under `kuna.card.` and the card's id, such as `invoicing.months`. Without storage the card keeps
 its state until the page reloads. A link into a collapsed card, such as a tile that opens a month,
 opens it first and is not remembered. A long list, such as the invoices on Invoicing or the
-categories on Analysis, Compare, shows its first ten entries, then "Show all" with the count. Tiles and short summaries do not collapse. A chart that is reference rather than the point of its
+categories on Analysis, Compare, shows its first ten entries, then "Show all" with the count. A list of entries or transactions, which grows without end, shows every row instead, renders only the rows near the window once it holds more than 100 items, and has a search that finds a row by its payee, note, category or amount, typed with either decimal mark. Tiles and short summaries do not collapse. A chart that is reference rather than the point of its
 screen may.
 
 A card fits its content without sideways scroll. Where two cards would not fit side by side, they

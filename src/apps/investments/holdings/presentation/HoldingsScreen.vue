@@ -2,7 +2,6 @@
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
-import UInput from '@nuxt/ui/components/Input.vue'
 import USelect from '@nuxt/ui/components/Select.vue'
 
 import { closedPositions } from '../domain/closedPositions'
@@ -33,7 +32,6 @@ import { words } from './words'
 import { parseCivilDate } from '../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import { dayLabel, shortDayLabel } from '../../../../shared/calendar/dayLabel'
-import { usePhoneLayout } from '../../../../shared/layout/viewport'
 import { DECIMAL_ZERO } from '../../../../shared/money/decimal'
 import { formatMoney } from '../../../../shared/money/moneyFormat'
 import { plural } from '../../../../shared/text/translation'
@@ -44,6 +42,7 @@ import DonutCard from '../../../../shared/ui/DonutCard.vue'
 import EmptyState from '../../../../shared/ui/EmptyState.vue'
 import PageHeader from '../../../../shared/ui/PageHeader.vue'
 import ScreenSkeleton from '../../../../shared/ui/ScreenSkeleton.vue'
+import SearchField from '../../../../shared/ui/SearchField.vue'
 
 /**
  * One mix of the value, picked from five, with the target mix and the portfolio checks of today, a map of the holdings, every holding with its last day, value, cost, gain and weight, and the
@@ -53,7 +52,6 @@ const { state } = useInvestmentsBooks()
 const { sources, figures: today, facts } = usePortfolio()
 const route = useRoute()
 const router = useRouter()
-const phone = usePhoneLayout()
 
 const find = ref('')
 const sort = ref<HoldingsSort | null>(null)
@@ -173,15 +171,7 @@ const description = computed(() => {
       <AppCard data-testid="holdings">
         <template #header>
           <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <UInput
-              v-model="find"
-              icon="i-lucide-search"
-              :placeholder="phone ? words.findShort : words.find"
-              :aria-label="words.find"
-              size="sm"
-              class="min-w-0 flex-1 sm:w-56 sm:flex-none"
-              data-testid="holdings-find"
-            />
+            <SearchField v-model="find" :label="words.find" :placeholder="words.find" :short="words.findShort" data-testid="holdings-find" />
             <USelect v-model="grouping" :items="groupings" size="sm" :aria-label="words.groupBy" class="w-36 shrink-0" data-testid="holdings-group-by" />
           </div>
         </template>

@@ -3970,15 +3970,16 @@ async function tapChart(page, { row, column }, selector = '.chart-body canvas') 
   await page.touchscreen.tap(box.x + box.width * column, box.y + box.height * row)
 }
 
-/** Whether the group of one category is expanded, and how many cards it shows. */
+/** Whether the group of one category is expanded, and how many cards it shows between its heading and the next one. */
 function groupState(page, category) {
   return page.evaluate((wanted) => {
-    const group = [...document.querySelectorAll('[data-testid="transaction-group"]')].find((section) => section.querySelector('.category-chip')?.textContent?.trim() === wanted)
+    const group = [...document.querySelectorAll('[data-testid="transaction-group"]')].find((heading) => heading.querySelector('.category-chip')?.textContent?.trim() === wanted)
     if (!group) return null
-    return {
-      expanded: group.querySelector('[data-testid="group-toggle"]')?.getAttribute('aria-expanded') === 'true',
-      cards: group.querySelectorAll('[data-testid="transaction-card"]').length,
+    let cards = 0
+    for (let next = group.nextElementSibling; next !== null && next.getAttribute('data-testid') !== 'transaction-group'; next = next.nextElementSibling) {
+      if (next.matches('[data-testid="transaction-card"]')) cards += 1
     }
+    return { expanded: group.querySelector('[data-testid="group-toggle"]')?.getAttribute('aria-expanded') === 'true', cards }
   }, category)
 }
 
