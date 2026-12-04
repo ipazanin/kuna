@@ -90,7 +90,7 @@ const pickedTotals = computed(() => props.totals.filter((payee) => picked.value?
     <AppCard :title="words.all.title" :subtitle="totals.some((payee) => payee.ibans.length > 0) ? words.all.subtitle : undefined" data-testid="spending-payees-all">
       <template v-if="totals.length > 0" #header>
         <div class="flex items-center gap-2">
-          <UInput v-model="find" icon="i-lucide-search" :placeholder="words.all.find" :aria-label="words.all.find" class="w-full max-w-sm" data-testid="spending-payees-find" />
+          <UInput v-model="find" icon="i-lucide-search" :placeholder="words.all.findPlaceholder" :aria-label="words.all.find" class="w-full max-w-sm" data-testid="spending-payees-find" />
           <UButton
             v-if="picked === null && totals.length > 1"
             v-bind="phone ? {} : { label: words.all.select }"

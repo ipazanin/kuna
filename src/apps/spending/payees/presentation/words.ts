@@ -21,6 +21,8 @@ export const en = {
     title: 'All payees',
     subtitle: 'Each with their IBANs',
     find: 'Find a payee by name or IBAN',
+    /** Short enough for the field beside Select on a phone. */
+    findPlaceholder: 'Name or IBAN',
     none: 'No payee in this period.',
     unmatched: 'No payee matches.',
     select: 'Select',
@@ -129,6 +131,7 @@ export const hr: Translation<typeof en> = {
     title: 'Svi primatelji i platitelji',
     subtitle: 'Svaki sa svojim IBAN-ima',
     find: 'Pretraži po nazivu ili IBAN-u',
+    findPlaceholder: 'Naziv ili IBAN',
     none: 'U ovom razdoblju nema primatelja ni platitelja.',
     unmatched: 'Nitko ne odgovara.',
     select: 'Odaberi',
