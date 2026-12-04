@@ -217,8 +217,13 @@ watch(
   display: none;
 }
 
-/* A tab that holds one card of words and fields keeps the welcome's measure, max-w-2xl, so its lines stay readable. A card with a table or a chart takes the tab's width. */
-.page-tabs :deep([data-slot='content'] > [data-app-card]:only-child:not(:has(table, canvas))) {
+/*
+ * A tab that holds one card of words and fields, alone or in one wrapper, keeps the welcome's measure, max-w-2xl, so its lines
+ * stay readable. A card with a table, a chart, a list of rows or an empty list's line takes the tab's width. The visual check's
+ * wideLoneCards and narrowFigureCards read the same cards.
+ */
+.page-tabs :deep([data-slot='content'] > [data-app-card]:only-child:not(:has(table, canvas, .row-list, [data-empty-state]))),
+.page-tabs :deep([data-slot='content'] > :not([data-app-card]):only-child > [data-app-card]:only-child:not(:has(table, canvas, .row-list, [data-empty-state]))) {
   max-width: var(--container-2xl);
 }
 

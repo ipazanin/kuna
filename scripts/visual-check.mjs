@@ -15,7 +15,8 @@
  * a collapsed card must open it and land on their row. At 360, 430 and 1440 px each screen
  * collapses and expands one card. The total and the label in the middle of every donut must sit
  * inside the ring's hole with 2 px to spare. In a titled card a table's first cell that shows starts its text where the
- * title does, a card's header actions sit under its title on a phone, a tab's one card of words and fields keeps to 42rem,
+ * title does, a card's header actions sit under its title on a phone, a tab's one card of words and fields keeps to 42rem, also inside
+ * one wrapper, and from a 1024 px window a card of figures alone in its row spans the page,
  * a DrillLink wears the colour of the text class it is given, a row that opens a page has its arrow on its title's first line, and
  * a list where only some rows open a page ends every amount at one edge. No card shows a legend beside its empty state.
  * A table row that opens its record shows the pointer, and a press on any of its cells without a control of its own reaches the row.
@@ -255,6 +256,7 @@ import { loansVisualFlows } from './support/loansVisualFlows.mjs'
 import { assetsScreens, assetsSourceScreens } from './support/assetsScreens.mjs'
 import { assetsVisualFlows } from './support/assetsVisualFlows.mjs'
 import { VIEWPORTS } from './support/visualCommon.mjs'
+import { cardWidthsOn } from './support/cardWidths.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const SCREENSHOT_DIR = process.env.VISUAL_OUTPUT_DIR ?? join(ROOT, 'visual-check')
@@ -434,7 +436,11 @@ function watchForForeignRequests(page) {
   return foreign
 }
 
-function readPage(page) {
+async function readPage(page) {
+  return { ...(await readScreen(page)), ...(await cardWidthsOn(page)) }
+}
+
+function readScreen(page) {
   return page.evaluate((cardSelector) => {
     const doc = document.documentElement
     const name = (element) => `${element.tagName.toLowerCase()}.${element.className?.toString().split(' ')[0] ?? ''}`
@@ -463,7 +469,6 @@ function readPage(page) {
       crowdedDonuts: crowdedDonuts(cardSelector),
       offsetTables: offsetTables(),
       phoneHeaderActions: phoneHeaderActions(),
-      wideLoneCards: wideLoneCards(),
       legendsOverEmpty: legendsOverEmpty(),
       drillLinksOffColour: drillLinksOffColour(),
       misplacedRowArrows: misplacedRowArrows(),
@@ -516,20 +521,6 @@ function readPage(page) {
         const placed = actions.getBoundingClientRect()
         const title = titleBlock.getBoundingClientRect()
         if (placed.top < title.bottom - 1 || Math.abs(placed.left - title.left) > 1) found.push(`"${titleOf(actions.closest('[data-app-card]'))}" keeps its header actions beside its title on a phone`)
-      }
-      return found
-    }
-
-    /** A tab that holds one card of words and fields keeps it to 42rem, the welcome's measure. A card with a table or a chart takes the tab's width. */
-    function wideLoneCards() {
-      const measure = 42 * parseFloat(getComputedStyle(document.documentElement).fontSize)
-      const found = []
-      for (const panel of document.querySelectorAll('[role="tabpanel"]')) {
-        const shown = [...panel.children].filter((child) => child.getClientRects().length > 0)
-        const card = shown[0]
-        if (shown.length !== 1 || !card.matches('[data-app-card]') || card.querySelector('table, canvas') !== null) continue
-        const width = card.getBoundingClientRect().width
-        if (width > measure + 1) found.push(`"${titleOf(card)}", the one card of its tab, is ${Math.round(width)} px wide, past the 42rem measure`)
       }
       return found
     }
@@ -1239,6 +1230,7 @@ await withBrowser(chromeLaunch(selection.classicScrollbars), async (session) => 
           ...report.offsetTables,
           ...report.phoneHeaderActions,
           ...report.wideLoneCards,
+          ...report.narrowFigureCards,
           ...report.legendsOverEmpty,
           ...report.drillLinksOffColour,
           ...report.misplacedRowArrows,
@@ -1359,6 +1351,7 @@ await withBrowser(chromeLaunch(selection.classicScrollbars), async (session) => 
               ...report.offsetTables,
               ...report.phoneHeaderActions,
               ...report.wideLoneCards,
+              ...report.narrowFigureCards,
               ...report.legendsOverEmpty,
               ...report.drillLinksOffColour,
               ...report.misplacedRowArrows,

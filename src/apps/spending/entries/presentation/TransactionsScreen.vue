@@ -138,8 +138,7 @@ function addReceipt(way: (typeof receiptChoices)[number]['value']): void {
     <ScreenSkeleton v-if="state.workbook === null && state.status !== 'error'" :heading="false" :cards="1" />
     <PageTabs v-else-if="state.workbook !== null" :tabs="tabs" :label="statementWords.tabs.label">
       <template #entries>
-        <!-- PageTabs gives the measure only to a lone card, so this stack of cards repeats it. -->
-        <div class="flex max-w-2xl flex-col gap-6">
+        <div class="flex flex-col gap-6">
           <QuickAddCard v-if="picked === null" />
           <EmptyState
             v-if="transactions.length === 0"
@@ -188,7 +187,7 @@ function addReceipt(way: (typeof receiptChoices)[number]['value']): void {
                     size="sm"
                     color="neutral"
                     variant="outline"
-                    class="sm:ms-auto"
+                    class="shrink-0 sm:ms-auto"
                     data-testid="spending-select"
                     @click="picked = new Set()"
                   />

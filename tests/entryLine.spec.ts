@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { entryLine } from '../src/apps/spending/entries/presentation/entryLine'
+import { entryCells, entryLine } from '../src/apps/spending/entries/presentation/entryLine'
+import { words } from '../src/apps/spending/entries/presentation/words'
 import type { EntryLead } from '../src/apps/spending/entries/presentation/entryLine'
 import { euroRows } from '../src/apps/spending/rates/domain/euroRows'
 import type { TransactionItem } from '../src/apps/spending/workbook/domain/transactionItem'
@@ -47,5 +48,33 @@ describe('how an entry reads on Entries', () => {
 
   it("names who was paid on a payee's page when a part counts under someone else", () => {
     expect(lineOf([{ ...whole!, payee: 'Ana' }], 'category')).toMatchObject({ title: 'Eating out', details: 'Harbour bistro' })
+  })
+})
+
+function cellsOf(items: readonly TransactionItem[], payee = 'Harbour bistro') {
+  const [shown] = euroRows({ accounts: ACCOUNTS, transactions: [{ ...meal, payee }], items }, RATES)
+  return entryCells(shown!, byId)
+}
+
+describe('how an entry reads in a table of entries', () => {
+  it('gives the payee, the category and the note their own cells', () => {
+    expect(cellsOf([{ ...whole!, note: 'Team lunch' }])).toEqual({ payee: 'Harbour bistro', category: 'Eating out', note: 'Team lunch' })
+  })
+
+  it('adds each other payee a part counts under to the payee cell', () => {
+    expect(cellsOf([{ ...whole!, payee: 'Ana' }]).payee).toBe('Harbour bistro · Ana')
+  })
+
+  it('leaves the payee cell blank for an entry that names nobody', () => {
+    expect(cellsOf([whole!], '').payee).toBe('')
+  })
+
+  it('says Split in the category cell of an entry that shows its parts, and leaves the note to them', () => {
+    const halves = [
+      { ...whole!, amount: accountMoneyFromAmount(-42), note: 'Lunch' },
+      { ...whole!, id: recordIdOf(ITEM_RECORDS, 'meal-gift'), amount: accountMoneyFromAmount(-42), category: category('Family and gifts/Gifts').id },
+    ]
+
+    expect(cellsOf(halves)).toMatchObject({ category: words.splitEntry, note: '' })
   })
 })

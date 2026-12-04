@@ -27,11 +27,21 @@ const copyValues = [
 /** Where each specimen row opens, which is this specimen again. */
 const recordLink = { path: '/gallery', hash: '#record-rows' }
 
-function pick(key: string): void {
-  const current = new Set(picked.value)
+function toggled(keys: ReadonlySet<string>, key: string): ReadonlySet<string> {
+  const current = new Set(keys)
   if (current.has(key)) current.delete(key)
   else current.add(key)
-  picked.value = current
+  return current
+}
+
+function pick(key: string): void {
+  picked.value = toggled(picked.value, key)
+}
+
+const pickedOrders = ref<ReadonlySet<string>>(new Set(['3/2026']))
+
+function pickOrder(order: string): void {
+  pickedOrders.value = toggled(pickedOrders.value, order)
 }
 </script>
 
@@ -274,7 +284,7 @@ function pick(key: string): void {
   <GallerySection
     id="record-rows"
     title="RecordRow"
-    description="A table row that stands for a record opens it on a tap anywhere on the row, and its name stays the one real link for the keyboard and a new tab. A link in a cell opens only that cell's own details, a control works only itself, and a total opens nothing. Where the table does not fit, a card in a list stands in for the row the same way."
+    description="A table row that stands for a record opens it on a tap anywhere on the row, and its name stays the one real link for the keyboard and a new tab. A link in a cell opens only that cell's own details, a control works only itself, and a total opens nothing. While rows are being picked, each starts with its box and a tap picks it. Where the table does not fit, a card in a list stands in for the row the same way."
   >
     <AppCard title="Travel orders" subtitle="Made-up trips. Each row opens this gallery again.">
       <FigureTable class="px-1 pt-2 pb-2 sm:px-2" label="Travel orders">
@@ -305,6 +315,37 @@ function pick(key: string): void {
           </RecordRow>
           <RecordRow :to="null" class="total-row">
             <th scope="row" class="text-start" colspan="2">Together</th>
+            <td class="text-end"><MoneyText :cents="moneyFromCents(54_050)" /></td>
+          </RecordRow>
+        </tbody>
+      </FigureTable>
+    </AppCard>
+    <AppCard title="While picking" subtitle="Each row starts with its box and a tap anywhere on it picks it. The total cannot be picked.">
+      <FigureTable class="px-1 pt-2 pb-2 sm:px-2" label="Travel orders to pick">
+        <thead>
+          <tr>
+            <th scope="col"><span class="sr-only">Picked</span></th>
+            <th scope="col" class="text-start">Order</th>
+            <th scope="col" class="text-end">Payout</th>
+          </tr>
+        </thead>
+        <tbody>
+          <RecordRow
+            v-for="order in ['3/2026', '4/2026']"
+            :key="order"
+            :to="recordLink"
+            :picked="pickedOrders.has(order)"
+            :pick-name="`Travel order ${order}`"
+            data-testid="gallery-record-pick-row"
+            @pick="pickOrder(order)"
+          >
+            <th scope="row" class="text-start font-normal">
+              <DrillLink :to="null" class="font-medium text-highlighted">{{ order }}</DrillLink>
+            </th>
+            <td class="text-end"><MoneyText :cents="moneyFromCents(order === '3/2026' ? 41_250 : 12_800)" /></td>
+          </RecordRow>
+          <RecordRow :to="recordLink" :picked="false" unpickable pick-name="Together" class="total-row">
+            <th scope="row" class="text-start">Together</th>
             <td class="text-end"><MoneyText :cents="moneyFromCents(54_050)" /></td>
           </RecordRow>
         </tbody>

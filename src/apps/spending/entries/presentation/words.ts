@@ -20,6 +20,9 @@ export const en = {
   notBookedYet: 'Not booked yet',
   /** The line under a card of entries on a record's page, such as a payee's, an account's or an event's. */
   newestFirst: 'Newest first.',
+  /** The headings of a table of entries, and what its Category column says of an entry in parts. */
+  columns: { day: 'Day', payee: 'Payee', category: 'Category', account: 'Account', amount: 'Amount', receipt: 'Receipt' },
+  splitEntry: 'Split',
   filters: {
     month: 'Month',
     account: 'Account',
@@ -186,6 +189,8 @@ export const hr: Translation<typeof en> = {
   waitsOnReview: 'Čeka pregled',
   notBookedYet: 'Još nije proknjiženo',
   newestFirst: 'Najnoviji prvo.',
+  columns: { day: 'Dan', payee: 'Primatelj ili platitelj', category: 'Kategorija', account: 'Račun', amount: 'Iznos', receipt: 'Fiskalni račun' },
+  splitEntry: 'Podijeljen',
   filters: {
     month: 'Mjesec',
     account: 'Račun',

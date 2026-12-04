@@ -92,7 +92,7 @@ export function spendingRuleFlowIn(language) {
     await inspect?.('Sorting with the new rule')
     await shoot('spending-rule-made')
     await openSpendingRule(page, press, (await page.$$('[data-testid="spending-rule"]')).at(-1))
-    await page.waitForSelector('[data-testid="spending-rule-entries"] [data-testid="spending-day"]', { visible: true, timeout: 10_000 }).catch(() => {
+    await page.waitForSelector('[data-testid="spending-rule-entries"] [data-testid="spending-row"]', { visible: true, timeout: 10_000 }).catch(() => {
       throw new Error("the rule's page does not list the row it filed")
     })
     await delay(300)

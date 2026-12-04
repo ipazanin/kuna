@@ -17,22 +17,42 @@ export interface EntryLine {
   readonly category: Category | null
 }
 
+/**
+ * How an entry reads in a table: who was paid or paid you with each other payee a part counts under, blank when it names
+ * nobody, its category with the shared cost it is in or Split when it shows its parts, and its note.
+ */
+export interface EntryCells {
+  readonly payee: string
+  readonly category: string
+  readonly note: string
+}
+
 /** What a row leads with: who was paid or paid you, or on a payee's own page, which names the payee, its note or else its category, with who was paid when a part counts under someone else. */
 export type EntryLead = 'payee' | 'category'
 
 /** An entry of several parts leaves its category and note to them. One part, a receipt's line too, reads as the entry. */
-export function entryLine(row: EuroRow, categories: ReadonlyMap<RecordId, Category>, showAccount: boolean, homes: ReadonlyMap<RecordId, string> = new Map(), lead: EntryLead = 'payee'): EntryLine {
-  const { transaction, account } = row
+function entryParts(row: EuroRow, categories: ReadonlyMap<RecordId, Category>, homes: ReadonlyMap<RecordId, string>) {
+  const { transaction } = row
   const shown = mainCategoryOf(row.items)
   const category = shown === null ? null : (categories.get(shown) ?? null)
   const home = row.items.length === 1 && row.items[0]!.sharedCost !== null ? homes.get(row.items[0]!.sharedCost) : undefined
-  const categoryName = [category?.name ?? words.waitsOnReview, ...(home === undefined ? [] : [home])].join(' · ')
   const split = hasParts(row.items)
-  const note = split ? '' : (row.items[0]?.note ?? '')
-  const accountName = showAccount ? account.name : ''
   const others = row.items
     .map((item) => item.payee.trim())
     .filter((payee, place, all) => payee !== '' && !samePayee(payee, transaction.payee) && all.findIndex((other) => samePayee(other, payee)) === place)
+  return {
+    category,
+    categoryName: [category?.name ?? words.waitsOnReview, ...(home === undefined ? [] : [home])].join(' · '),
+    split,
+    note: split ? '' : (row.items[0]?.note ?? ''),
+    others,
+  }
+}
+
+export function entryLine(row: EuroRow, categories: ReadonlyMap<RecordId, Category>, showAccount: boolean, homes: ReadonlyMap<RecordId, string> = new Map(), lead: EntryLead = 'payee'): EntryLine {
+  const { transaction, account } = row
+  const { category, categoryName, split, note, others } = entryParts(row, categories, homes)
+  const accountName = showAccount ? account.name : ''
   if (lead === 'category') {
     const paid = others.length === 0 ? '' : transaction.payee
     return { title: note === '' ? categoryName : note, details: [note === '' ? '' : categoryName, paid, accountName].filter((part) => part !== '').join(' · '), category }
@@ -41,5 +61,14 @@ export function entryLine(row: EuroRow, categories: ReadonlyMap<RecordId, Catego
     title: [transaction.payee === '' ? categoryName : transaction.payee, ...others].join(' · '),
     details: [transaction.payee === '' || split ? '' : categoryName, accountName, note].filter((part) => part !== '').join(' · '),
     category,
+  }
+}
+
+export function entryCells(row: EuroRow, categories: ReadonlyMap<RecordId, Category>, homes: ReadonlyMap<RecordId, string> = new Map()): EntryCells {
+  const { categoryName, split, note, others } = entryParts(row, categories, homes)
+  return {
+    payee: [row.transaction.payee, ...others].filter((payee) => payee !== '').join(' · '),
+    category: split ? words.splitEntry : categoryName,
+    note,
   }
 }

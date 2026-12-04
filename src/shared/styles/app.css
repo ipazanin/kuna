@@ -201,7 +201,9 @@ body {
   border-bottom: 1px solid var(--border-default);
 }
 
-.data-table tbody tr + tr > * {
+/* A `ruled-body` splits one run of rows into bodies, such as a shared cost with its entries among other entries, and keeps the hairline between them. */
+.data-table tbody tr + tr > *,
+.data-table tbody + tbody.ruled-body > tr:first-child > * {
   border-top: 1px solid var(--border-default);
 }
 

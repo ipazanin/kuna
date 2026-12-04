@@ -52,7 +52,7 @@ const lines = computed(() =>
         day,
         caption: [day, details].join(' · '),
         payee: row.transaction.payee,
-        category: split ? words.latest.splitEntry : (category?.name ?? entryWords.waitsOnReview),
+        category: split ? entryWords.splitEntry : (category?.name ?? entryWords.waitsOnReview),
         note: split ? '' : (row.items[0]?.note ?? ''),
         euros: row.account.currency === EURO || row.euros === null ? '' : formatMoney(row.euros, 'always'),
       }
@@ -65,11 +65,11 @@ const lines = computed(() =>
     <FigureTable v-if="table" class="mt-2 px-1 sm:px-2" :label="words.latest.title">
       <thead>
         <tr>
-          <th scope="col" class="text-start">{{ words.latest.columns.day }}</th>
-          <th scope="col" class="text-start">{{ words.latest.columns.payee }}</th>
-          <th scope="col" class="text-start">{{ words.latest.columns.category }}</th>
-          <th scope="col" class="text-start">{{ words.latest.columns.account }}</th>
-          <th scope="col" class="text-end">{{ words.latest.columns.amount }}</th>
+          <th scope="col" class="text-start">{{ entryWords.columns.day }}</th>
+          <th scope="col" class="text-start">{{ entryWords.columns.payee }}</th>
+          <th scope="col" class="text-start">{{ entryWords.columns.category }}</th>
+          <th scope="col" class="text-start">{{ entryWords.columns.account }}</th>
+          <th scope="col" class="text-end">{{ entryWords.columns.amount }}</th>
         </tr>
       </thead>
       <tbody>

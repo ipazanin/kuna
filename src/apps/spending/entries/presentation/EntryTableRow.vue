@@ -1,0 +1,90 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+
+import { entryAsked } from './entryAsked'
+import type { EntryCells, EntryLead } from './entryLine'
+import { words } from './words'
+import ReceiptCameraButton from '../../receipts/presentation/ReceiptCameraButton.vue'
+import RowLines from '../../receipts/presentation/RowLines.vue'
+import { rowTone } from '../../categories/presentation/amountTone'
+import { LINK_TONE } from '../../links/presentation/linkLine'
+import type { LinkLine } from '../../links/presentation/linkLine'
+import type { EuroRow } from '../../rates/domain/euroRows'
+import type { Category } from '../../workbook/domain/category'
+import { hasParts, holdsReceipt } from '../../workbook/domain/rowItems'
+import type { Transaction } from '../../workbook/domain/transaction'
+import AccountMoneyText from '../../accounts/presentation/AccountMoneyText.vue'
+import { entryLink } from '../../overview/presentation/spendingLinks'
+import type { AskedElement } from '../../../../shared/ai/presentation/chatDock'
+import { useChatElement } from '../../../../shared/ai/presentation/chatDock'
+import { dayLabel } from '../../../../shared/calendar/dayLabel'
+import type { RecordId } from '../../../../shared/storage/domain/recordId'
+import DrillLink from '../../../../shared/ui/DrillLink.vue'
+import NoteLine from '../../../../shared/ui/NoteLine.vue'
+import RecordRow from '../../../../shared/ui/RecordRow.vue'
+
+/** One entry as a row of a table of entries: a row that opens its page, or picks it while rows are being selected, with its marks and parts under its name and the camera for its receipt at its end. */
+const props = defineProps<{
+  row: EuroRow
+  categories: readonly Category[]
+  /** What the row reads as, which names its link and its box. */
+  title: string
+  cells: EntryCells
+  colour: string
+  euros: string
+  /** The record in another app the entry is linked to, or null. */
+  link: LinkLine | null
+  /** The names of its labels, or blank. */
+  labels: string
+  /** Whether it is picked while rows are being selected, or null while a tap opens its page. */
+  picked: boolean | null
+  takesReceipt: boolean
+  /** Whether the table has a column for the receipt camera. */
+  receiptColumn: boolean
+  receiptBoxes: boolean
+  homes: ReadonlyMap<RecordId, string>
+  showAccount: boolean
+  lead: EntryLead
+}>()
+
+const emit = defineEmits<{ pick: [entry: Transaction]; receipt: [entry: AskedElement] }>()
+
+const asked = computed(() => entryAsked(props.row.transaction, props.row.account))
+const { marked } = useChatElement(asked, 'row')
+const page = computed(() => entryLink(props.row.transaction))
+/** The heading cell names the payee, or on a payee's own page the category, which then has no column of its own. */
+const named = computed(() => (props.lead === 'payee' ? props.cells.payee : props.cells.category))
+</script>
+
+<template>
+  <RecordRow :to="page" :picked="picked" :pick-name="title" v-bind="marked" data-testid="spending-row" :data-amount="row.transaction.amount" @pick="emit('pick', row.transaction)">
+    <td class="align-top text-toned">{{ dayLabel(row.transaction.date) }}</td>
+    <th scope="row" class="cell-wraps text-start align-top font-normal">
+      <span class="flex items-start gap-2">
+        <span v-if="lead === 'category'" class="mt-1.5 size-2.5 shrink-0 rounded-full" :style="{ background: colour }" aria-hidden="true" />
+        <span class="flex min-w-0 flex-col gap-0.5">
+          <DrillLink :to="picked === null ? page : null" v-bind="named === '' ? { label: title } : {}" class="text-highlighted">{{ named === '' ? '–' : named }}</DrillLink>
+          <span v-if="cells.note !== ''" class="type-caption">{{ cells.note }}</span>
+          <NoteLine v-if="row.transaction.pending" as="span" tone="muted" icon="i-lucide-clock" data-testid="spending-row-pending">{{ words.notBookedYet }}</NoteLine>
+          <NoteLine v-if="link !== null" as="span" :tone="LINK_TONE[link.look]" :icon="link.icon" data-testid="spending-row-link">{{ link.text }}</NoteLine>
+          <NoteLine v-if="labels !== ''" as="span" tone="muted" icon="i-lucide-tag" data-testid="spending-row-labels">{{ labels }}</NoteLine>
+          <RowLines v-if="hasParts(row.items)" :lines="row.items" :categories="categories" :currency="row.account.currency" :homes="homes" />
+        </span>
+      </span>
+    </th>
+    <td v-if="lead === 'payee'" class="cell-wraps align-top text-toned">
+      <span class="flex items-start gap-2">
+        <span class="mt-1.5 size-2.5 shrink-0 rounded-full" :style="{ background: colour }" aria-hidden="true" />
+        <span class="min-w-0">{{ cells.category }}</span>
+      </span>
+    </td>
+    <td v-if="showAccount" class="cell-wraps align-top text-toned">{{ row.account.name }}</td>
+    <td class="text-end align-top">
+      <AccountMoneyText :cents="row.transaction.amount" :currency="row.account.currency" :tone="rowTone(row.items, categories)" />
+      <span v-if="euros !== ''" class="block figure type-caption">{{ euros }}</span>
+    </td>
+    <td v-if="receiptColumn" class="w-0 align-top">
+      <ReceiptCameraButton :label="asked.label" :available="takesReceipt" :held="holdsReceipt(row.items)" :boxed="receiptBoxes" testid="spending-row-receipt" @take="emit('receipt', asked)" />
+    </td>
+  </RecordRow>
+</template>

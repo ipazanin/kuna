@@ -3,11 +3,15 @@
  * A table row that stands for a record and opens its page on a tap anywhere on the row, or a card in a list that stands in for
  * such a row on a phone. The link in its heading cell or its title stays the row's one link, so the keyboard, a screen
  * reader and Open in new tab use it. A control or a cell's own link inside the row works only itself, and a modified
- * click or a click that ends a text selection opens nothing.
+ * click or a click that ends a text selection opens nothing. While rows are being picked, a table row starts with its box
+ * and a tap anywhere on it picks it instead.
  */
+import { computed } from 'vue'
 import { useRouter, type RouteLocationRaw } from 'vue-router'
 
+import PickBox from './PickBox.vue'
 import { clickOpensRecord } from './recordRow'
+import { words } from './words'
 
 const props = withDefaults(
   defineProps<{
@@ -15,27 +19,52 @@ const props = withDefaults(
     to?: RouteLocationRaw | null
     /** `li` for a card in a list that stands in for the table's row where the table does not fit. */
     as?: 'tr' | 'li'
+    /** Whether a table row is picked while rows are being picked, or null while it is not being picked. */
+    picked?: boolean | null
+    /** Whether the row cannot be picked while the others can, so its box stays dashed and a tap does nothing. */
+    unpickable?: boolean
+    /** What the row's box reads to a screen reader, such as the record's name. */
+    pickName?: string
   }>(),
-  { to: null, as: 'tr' },
+  { to: null, as: 'tr', picked: null, unpickable: false, pickName: '' },
 )
 
-const router = useRouter()
+const emit = defineEmits<{ pick: [] }>()
 
-function openRecord(event: MouseEvent): void {
+const router = useRouter()
+const picking = computed(() => props.picked !== null && props.as === 'tr')
+const pressable = computed(() => (picking.value ? !props.unpickable : props.to !== null))
+
+function press(event: MouseEvent): void {
   const row = event.currentTarget
-  if (props.to === null || row === null || !clickOpensRecord(event, row)) return
-  void router.push(props.to)
+  if (!pressable.value || row === null || !clickOpensRecord(event, row)) return
+  if (picking.value) emit('pick')
+  else if (props.to !== null) void router.push(props.to)
 }
 </script>
 
 <template>
   <component
     :is="as"
-    :data-record-row="to !== null ? '' : undefined"
+    :data-record-row="to !== null && !picking ? '' : undefined"
     :data-opens-nothing="to !== null ? undefined : ''"
-    :class="{ 'cursor-pointer transition-colors hover:bg-elevated': to !== null }"
-    @click="openRecord"
+    :class="{ 'cursor-pointer transition-colors hover:bg-elevated': pressable }"
+    @click="press"
   >
+    <td v-if="picking" class="w-0 align-top">
+      <button
+        type="button"
+        role="checkbox"
+        :aria-checked="picked === true"
+        :aria-label="words.selection.pick(pickName)"
+        :disabled="unpickable"
+        class="flex disabled:cursor-not-allowed"
+        data-testid="list-row-pick"
+        @click="emit('pick')"
+      >
+        <PickBox :picked="picked === true" :unpickable="unpickable" />
+      </button>
+    </td>
     <slot />
   </component>
 </template>

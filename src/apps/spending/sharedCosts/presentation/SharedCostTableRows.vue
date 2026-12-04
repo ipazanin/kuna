@@ -1,0 +1,105 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+
+import { sharedCostName } from './sharedCostNames'
+import { words } from './words'
+import type { SharedCostEntry } from '../domain/sharedCostEntries'
+import { entryLink, sharedCostLink } from '../../overview/presentation/spendingLinks'
+import AccountMoneyText from '../../accounts/presentation/AccountMoneyText.vue'
+import type { EntryLead } from '../../entries/presentation/entryLine'
+import type { Category } from '../../workbook/domain/category'
+import type { Label } from '../../../../shared/categorising/domain/labels'
+import { dayLabel } from '../../../../shared/calendar/dayLabel'
+import { sumAccountMoney } from '../../../../shared/money/accountMoney'
+import { plural } from '../../../../shared/text/translation'
+import DrillLink from '../../../../shared/ui/DrillLink.vue'
+import MoneyText from '../../../../shared/ui/MoneyText.vue'
+import NoteLine from '../../../../shared/ui/NoteLine.vue'
+import RecordRow from '../../../../shared/ui/RecordRow.vue'
+
+/**
+ * A shared cost in a table of entries, in a body of its own: a row that opens its page, with its name, category, what it counts
+ * in euros and its labels, and under it a row for each of its entries on its own day, which opens that entry's page. While
+ * entries are being picked neither opens, and a dashed box says the shared cost is no entry to pick.
+ */
+const props = defineProps<{
+  entry: SharedCostEntry
+  categories: readonly Category[]
+  labels: readonly Label[]
+  /** The colour of its category's dot. */
+  colour: string
+  /** Whether entries are being picked. */
+  picking: boolean
+  showAccount: boolean
+  lead: EntryLead
+  /** Whether the table has a column for the receipt camera, which a shared cost leaves empty. */
+  receiptColumn: boolean
+}>()
+
+const sharedCost = computed(() => props.entry.sharedCost)
+const name = computed(() => sharedCostName(sharedCost.value, props.categories))
+const categoryName = computed(() => props.categories.find((category) => category.id === sharedCost.value.category)?.name ?? '')
+const euros = computed(() => props.entry.counted.parts[0]?.euros ?? null)
+const details = computed(() => [plural(words.row.entries(props.entry.members.length), props.entry.members.length), sharedCost.value.note].filter((part) => part !== '').join(' · '))
+const labelNames = computed(() => sharedCost.value.labels.flatMap((id) => props.labels.find((label) => label.id === id)?.name ?? []).join(', '))
+const members = computed(() =>
+  props.entry.members.map(({ row, parts }) => ({
+    row,
+    amount: sumAccountMoney(parts.map((part) => part.amount)),
+    name: [row.transaction.payee, dayLabel(row.transaction.date)].filter((part) => part !== '').join(' · '),
+  })),
+)
+</script>
+
+<template>
+  <tbody class="ruled-body" data-testid="spending-shared-cost">
+    <RecordRow :to="sharedCostLink(sharedCost)" :picked="picking ? false : null" unpickable :pick-name="name" data-testid="spending-shared-cost-open">
+      <td class="align-top text-toned">{{ dayLabel(sharedCost.day) }}</td>
+      <th scope="row" class="cell-wraps text-start align-top font-normal">
+        <span class="flex items-start gap-2">
+          <span v-if="lead === 'category'" class="mt-1.5 size-2.5 shrink-0 rounded-full" :style="{ background: colour }" aria-hidden="true" />
+          <span class="flex min-w-0 flex-col gap-0.5">
+            <DrillLink :to="picking ? null : sharedCostLink(sharedCost)" class="text-highlighted">{{ name }}</DrillLink>
+            <NoteLine as="span" tone="muted" icon="i-lucide-users">{{ details }}</NoteLine>
+            <NoteLine v-if="sharedCost.settled" as="span" tone="muted" icon="i-lucide-check-check" data-testid="spending-shared-cost-settled">{{ words.row.settled }}</NoteLine>
+            <NoteLine v-if="labelNames !== ''" as="span" tone="muted" icon="i-lucide-tag">{{ labelNames }}</NoteLine>
+          </span>
+        </span>
+      </th>
+      <td v-if="lead === 'payee'" class="cell-wraps align-top text-toned">
+        <span class="flex items-start gap-2">
+          <span class="mt-1.5 size-2.5 shrink-0 rounded-full" :style="{ background: colour }" aria-hidden="true" />
+          <span class="min-w-0">{{ categoryName }}</span>
+        </span>
+      </td>
+      <td v-if="showAccount" />
+      <td class="text-end align-top">
+        <MoneyText v-if="euros !== null" :cents="euros" tone="flow" data-testid="spending-shared-cost-amount" />
+        <span v-else class="cell-wraps type-caption">{{ words.row.notRated }}</span>
+      </td>
+      <td v-if="receiptColumn" />
+    </RecordRow>
+    <RecordRow
+      v-for="member in members"
+      :key="member.row.transaction.id"
+      :to="entryLink(member.row.transaction)"
+      :picked="picking ? false : null"
+      unpickable
+      :pick-name="member.name"
+      data-testid="spending-shared-cost-member"
+    >
+      <td class="align-top text-toned">{{ dayLabel(member.row.transaction.date) }}</td>
+      <th scope="row" class="cell-wraps text-start align-top font-normal">
+        <span class="block ps-4.5">
+          <DrillLink :to="picking ? null : entryLink(member.row.transaction)" :label="member.name" class="text-toned">{{
+            member.row.transaction.payee === '' ? '–' : member.row.transaction.payee
+          }}</DrillLink>
+        </span>
+      </th>
+      <td v-if="lead === 'payee'" />
+      <td v-if="showAccount" class="cell-wraps align-top text-toned">{{ member.row.account.name }}</td>
+      <td class="text-end align-top"><AccountMoneyText :cents="member.amount" :currency="member.row.account.currency" tone="flow" /></td>
+      <td v-if="receiptColumn" />
+    </RecordRow>
+  </tbody>
+</template>

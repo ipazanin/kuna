@@ -385,6 +385,10 @@ tab of Analysis, the Who owes whom tab of Owner, and the bank loan and informal 
 one list, one form or a long report keeps a 100rem measure instead, so its rows stay readable:
 Transactions, Year and every Settings. The other screens simply widen. The widths are the
 `--container-shell`, `--container-measure` and `--container-8xl` tokens in `tokens.css`.
+Inside that, only reading text and forms keep a narrower measure. A list, a table or a chart spans
+the page, and from a 1024 px window Entries shows its list as a table with a column for the day,
+the payee, the category, the account and the amount. `check:visual` fails a card of figures alone
+in its row that is held narrower than the page from a 1024 px window.
 `check:visual` fails a `DashboardGrid` that keeps the same number of cards in each row from 768 to
 1440 px, or from 1440 to 1920 px, while they still take more than one row. It also fails cards set
 side by side by a grid that is not a `DashboardGrid`, outside the gallery.
