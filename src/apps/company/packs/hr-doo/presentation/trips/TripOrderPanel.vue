@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import UButton from '@nuxt/ui/components/Button.vue'
 
 import { dayLabel } from '../../../../../../shared/calendar/dayLabel'
 import { formatMoney } from '../../../../../../shared/money/moneyFormat'
@@ -15,16 +14,12 @@ import TripDownloads from './TripDownloads.vue'
 import { travellerName } from './tripsView'
 import { words } from './words'
 
-/** The travel order as it was approved, with its downloads and Change. */
+/** The travel order as it was approved, with its downloads. */
 const props = defineProps<{
   file: TripFile
   employees: readonly Employee[]
   /** The company as its invoices print it, which heads the downloads. */
   company: InvoicingTerms
-}>()
-
-defineEmits<{
-  change: []
 }>()
 
 const facts = computed((): Fact[] => {
@@ -58,9 +53,6 @@ const facts = computed((): Fact[] => {
 
 <template>
   <AppCard :title="words.order.title" data-testid="trip-order">
-    <template #actions>
-      <UButton :label="words.order.change" icon="i-lucide-pencil" color="neutral" variant="outline" size="sm" data-testid="trip-order-change" @click="$emit('change')" />
-    </template>
     <div class="flex flex-col gap-4 px-4 pt-1 pb-4 sm:px-5">
       <FactGrid :facts="facts" />
       <div class="flex flex-wrap items-center gap-2 border-t border-default pt-4" data-testid="trip-downloads">

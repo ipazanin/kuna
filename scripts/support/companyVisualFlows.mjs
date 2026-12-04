@@ -160,7 +160,7 @@ import {
 } from './shellFlows.mjs'
 import { setUpChatCompanyFolderFlowIn, setUpChatCompanyHomeFlowIn } from './setUpChatFlows.mjs'
 import { figureAskFlowIn } from './figureAskFlows.mjs'
-import { overpaidFilingFlowIn, tripDriveFilingFlowIn, tripsFlow, tripsFlowIn } from './tripFlows.mjs'
+import { overpaidFilingFlowIn, tripAddDeleteFlowIn, tripDriveFilingFlowIn, tripsFlow, tripsFlowIn } from './tripFlows.mjs'
 import { categoriesDonationsFlowIn, yearDonationsFlowIn } from './donationFlows.mjs'
 import { companyChatAnonymiseFlowIn, companyChatCardFlowIn, companyReviewAskFlowIn } from './companyChatFlows.mjs'
 import { appChatCardFlowIn } from './appsChatFlows.mjs'
@@ -1060,8 +1060,16 @@ export function companyVisualFlows({ IMPORT_FILE, IMPORT_SAMPLES }) {
       queries: { drive: '&fake=one-employee&lang=hr' },
     },
     ...['en', 'hr'].map((language) => ({
+      name: language === 'en' ? 'trips-add-delete' : 'trips-add-delete-croatian',
+      hash: '#/company/trips',
+      title: language === 'en' ? 'Trips' : 'Putni nalozi',
+      run: tripAddDeleteFlowIn(language),
+      modes: ['drive'],
+      queries: { drive: `&fake=one-employee${language === 'en' ? '' : '&lang=hr'}` },
+    })),
+    ...['en', 'hr'].map((language) => ({
       name: language === 'en' ? 'trips-overpaid-filing' : 'trips-overpaid-filing-croatian',
-      hash: '#/company/trips?trip=00000000-0000-4000-8000-002000000003&tab=settlement',
+      hash: '#/company/trip?trip=00000000-0000-4000-8000-002000000003&tab=settlement',
       title: language === 'en' ? 'Travel order 2/2026' : 'Putni nalog 2/2026',
       run: overpaidFilingFlowIn(language),
       modes: ['drive'],
@@ -1070,7 +1078,7 @@ export function companyVisualFlows({ IMPORT_FILE, IMPORT_SAMPLES }) {
     })),
     ...['en', 'hr'].map((language) => ({
       name: language === 'en' ? 'trips-drive-filing' : 'trips-drive-filing-croatian',
-      hash: '#/company/trips?trip=00000000-0000-4000-8000-002000000001',
+      hash: '#/company/trip?trip=00000000-0000-4000-8000-002000000001',
       title: language === 'en' ? 'Travel order 1/2026' : 'Putni nalog 1/2026',
       run: tripDriveFilingFlowIn(language),
       modes: ['drive'],

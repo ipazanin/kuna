@@ -26,7 +26,7 @@ import { ownerTakeOut } from './presentation/ownerTakeOut'
 import { ownerPayments } from './domain/ownerPayments'
 import { publishedOwnerPayments } from './application/moneyWithOwner'
 import { packWaitingJobs } from './presentation/packWaitingJobs'
-import { TRIPS_ROUTE, tripLink } from './presentation/trips/tripLinks'
+import { COMPANY_TRIP_EDIT_ROUTE, COMPANY_TRIP_NEW_ROUTE, COMPANY_TRIP_ROUTE, COMPANY_TRIP_SETTLEMENT_ROUTE, TRIPS_ROUTE, tripLink } from './presentation/trips/tripLinks'
 import { COMPANY_ADVANCE_EDIT_ROUTE, COMPANY_ADVANCE_NEW_ROUTE, COMPANY_ADVANCE_ROUTE, COMPANY_LOAN_ROUTE, OWNER_ROUTE, advanceLink } from './presentation/ownerLinks'
 import { words as tripWords } from './presentation/trips/words'
 import { COMPANY_EMPLOYEE_EDIT_ROUTE, COMPANY_EMPLOYEE_NEW_ROUTE, COMPANY_EMPLOYEE_ROUTE, SALARIES_ROUTE } from './presentation/salaries/employeeLinks'
@@ -127,6 +127,37 @@ export const hrDooPack: PackContribution = {
       title: salaryWords.employeeForm.editTitle,
       icon: 'i-lucide-user-pen',
       component: () => import('./presentation/salaries/EmployeeEditScreen.vue'),
+    },
+    {
+      path: COMPANY_TRIP_ROUTE,
+      needsRecord: true,
+      under: TRIPS_ROUTE,
+      title: tripWords.order.title,
+      icon: 'i-lucide-plane',
+      component: () => import('./presentation/trips/TripScreen.vue'),
+    },
+    {
+      path: COMPANY_TRIP_NEW_ROUTE,
+      under: TRIPS_ROUTE,
+      title: tripWords.orderPage.addTitle,
+      icon: 'i-lucide-file-plus',
+      component: () => import('./presentation/trips/TripEditScreen.vue'),
+    },
+    {
+      path: COMPANY_TRIP_EDIT_ROUTE,
+      needsRecord: true,
+      under: TRIPS_ROUTE,
+      title: tripWords.orderPage.editTitle,
+      icon: 'i-lucide-file-pen',
+      component: () => import('./presentation/trips/TripEditScreen.vue'),
+    },
+    {
+      path: COMPANY_TRIP_SETTLEMENT_ROUTE,
+      needsRecord: true,
+      under: TRIPS_ROUTE,
+      title: tripWords.settlementPage.editTitle,
+      icon: 'i-lucide-calculator',
+      component: () => import('./presentation/trips/SettlementEditScreen.vue'),
     },
     {
       path: COMPANY_ASSET_ROUTE,

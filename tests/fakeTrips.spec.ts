@@ -70,7 +70,7 @@ describe('the made-up trips', () => {
     const asOf = newestBookingOf(workbook.transactions)
     if (asOf === null) throw new Error('the fake ledger is empty')
     expect(packWaitingJobs(workbook, asOf, NO_RATES).filter((job) => job.key.startsWith('trip-'))).toEqual([
-      expect.objectContaining({ key: 'trip-3/2026', tone: 'warning', link: expect.objectContaining({ to: expect.objectContaining({ path: '/company/trips' }) }) }),
+      expect.objectContaining({ key: 'trip-3/2026', tone: 'warning', link: expect.objectContaining({ to: expect.objectContaining({ path: '/company/trip' }) }) }),
       expect.objectContaining({ key: 'trip-payout-2/2026', tone: 'info' }),
       expect.objectContaining({ key: 'trip-advance-3/2026', tone: 'info' }),
       expect.objectContaining({ key: 'trip-joppd-2/2026', tone: 'error' }),

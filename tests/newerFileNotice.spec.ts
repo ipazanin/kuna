@@ -28,6 +28,13 @@ const DIALOGS_THAT_SAVE_NOTHING: Readonly<Record<string, string>> = {
   'src/shared/ui/EditPage.vue': 'asks before leaving changes not saved',
 }
 
+/** Dialogs with changes that edit a small part of a record and stay dialogs, so the scan must find them whatever editors move to pages. */
+const DIALOGS_THAT_STAY: readonly string[] = [
+  'src/apps/company/packs/hr-doo/presentation/trips/TripLegDialog.vue',
+  'src/apps/company/packs/hr-doo/presentation/trips/TripCostDialog.vue',
+  'src/apps/loans/bankLoans/presentation/RatePeriodDialog.vue',
+]
+
 interface TemplateElement {
   readonly tag?: string
   readonly props?: readonly { readonly name: string; readonly arg?: { readonly content?: string } }[]
@@ -88,7 +95,7 @@ describe('the notice that a newer Kuna saved the file', () => {
     const named = Object.keys(DIALOGS_THAT_SAVE_NOTHING)
 
     expect(unmarked).toEqual([])
-    expect(dialogFiles.filter(({ dialogs }) => dialogs.some((dialog) => dialog.changes)).length).toBeGreaterThan(40)
+    expect(dialogFiles.filter(({ dialogs }) => dialogs.some((dialog) => dialog.changes)).map(({ file }) => file)).toEqual(expect.arrayContaining([...DIALOGS_THAT_STAY]))
     const saveStaysOn = dialogFiles
       .filter(({ file, dialogs }) => dialogs.some((dialog) => dialog.changes) && !/\.refused\b|[a-z]Refused\b/.test(readFileSync(join(root, file), 'utf8')))
       .map(({ file }) => file)

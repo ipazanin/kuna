@@ -18,6 +18,7 @@ import { tripMomentText } from '../domain/trips/tripMoment'
 import type { TripFile } from '../domain/trips/tripReading'
 import { tripSettlement } from '../domain/trips/tripSettlement'
 import { ruleValue } from '../ruleset/ruleset'
+import { COMPANY_TRIP_ROUTE } from '../presentation/trips/tripLinks'
 import { words } from './words'
 
 /** A travel order as the chat reads it, with its settlement's figures once Kuna can work them out. */
@@ -222,6 +223,7 @@ export function tripKinds(reading: CompanyReading, currency: () => string): read
         return workbook === null ? [] : hrDooWorkbook(workbook).trips.map((file) => tripViewOf(file, nameOf(file.trip.traveller), hrDooWorkbook(workbook), reading.rates()))
       },
       currencyOf: currency,
+      page: COMPANY_TRIP_ROUTE,
     }),
     readableKind({ kind: TRIP_LEG_RECORDS, about: words.reads.tripLeg, fields: TRIP_LEG_FIELDS, dated: 'date', rows: () => files().flatMap((file) => file.legs), currencyOf: currency }),
     readableKind({

@@ -26,15 +26,15 @@ import BuildUpButton from '../BuildUpButton.vue'
 import FigureDialog from '../FigureDialog.vue'
 import { figureDetail } from '../tracedFigureView'
 import type { AskableDetail } from '../tracedFigureView'
-import SettlementDialog from './SettlementDialog.vue'
 import TripBankRows from './TripBankRows.vue'
 import { perDiemLineFigure, settlementBuildUps } from './tripBuildUps'
 import TripCostDialog from './TripCostDialog.vue'
 import TripLegDialog from './TripLegDialog.vue'
+import { settleTripLink } from './tripLinks'
 import { durationText, settlementOf, travellerName } from './tripsView'
 import { words } from './words'
 
-/** A trip's settlement: its times and report, the per diems line by line, what it pays the traveller, and its legs and costs. */
+/** A trip's settlement: its times and report with Change, which opens the settlement's edit page, the per diems line by line, what it pays the traveller, and its legs and costs. */
 const props = defineProps<{
   file: TripFile
   employees: readonly Employee[]
@@ -119,7 +119,6 @@ const legKm = computed(() => legKilometres(props.file.legs))
 const legsSummary = computed(() => plural(words.legs.summary(props.file.legs.length, formatCount(legKm.value)), props.file.legs.length))
 const costsSummary = computed(() => plural(words.costs.summary(props.file.costs.length), props.file.costs.length))
 
-const settlementOpen = ref(false)
 const legOpen = ref(false)
 const editingLeg = ref<TripLeg | null>(null)
 const costOpen = ref(false)
@@ -152,7 +151,7 @@ function route(leg: TripLeg): string {
 
     <AppCard :title="words.settlement.title" data-testid="trip-settlement-facts">
       <template #actions>
-        <UButton :label="words.settlement.change" icon="i-lucide-pencil" color="neutral" variant="outline" size="sm" data-testid="trip-settlement-edit" @click="settlementOpen = true" />
+        <UButton :to="settleTripLink(trip.id)" :label="words.settlement.change" icon="i-lucide-pencil" color="neutral" variant="outline" size="sm" data-testid="trip-settlement-edit" />
       </template>
       <FactGrid :facts="facts" class="px-4 pt-1 pb-4 sm:px-5" />
     </AppCard>
@@ -329,7 +328,6 @@ function route(leg: TripLeg): string {
       </FigureTable>
     </AppCard>
 
-    <SettlementDialog v-model:open="settlementOpen" :trip="trip" />
     <TripLegDialog v-model:open="legOpen" :trip="trip" :editing="editingLeg" />
     <TripCostDialog v-model:open="costOpen" :trip="trip" :editing="editingCost" />
     <FigureDialog v-model:open="figureOpen" :detail="opened" />

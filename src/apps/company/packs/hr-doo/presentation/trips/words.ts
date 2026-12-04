@@ -23,7 +23,6 @@ export const en = {
     listLabel: (year: number) => `Travel orders of ${year}`,
     unreadable: (count: number): EnglishForms => ({ one: `${count} row of the trips cannot be read`, other: `${count} rows of the trips cannot be read` }),
     unreadableHelp: 'Each is left out, and so is every leg and cost of a travel order left out. Fix them in the file.',
-    notFound: 'This travel order is not in the file, or it is left out until its problem is fixed.',
   },
   columns: {
     number: 'No.',
@@ -42,6 +41,9 @@ export const en = {
     title: (number: string) => `Travel order ${number}`,
     description: (traveller: string, destination: string, period: string) => `${traveller}, ${destination}, ${period}`,
     allOrders: 'All travel orders',
+    edit: 'Edit',
+    missing: 'No such travel order',
+    missingHelp: 'This travel order is not in the file, or it is left out until its problem is fixed.',
     tabsLabel: 'Parts of the travel order',
     order: 'Order',
     settlement: 'Settlement',
@@ -214,11 +216,10 @@ export const en = {
     notAMoment: 'Pick a day and a time',
     notAWhole: (least: number) => `Type a whole number from ${least}`,
   },
-  orderDialog: {
-    addTitle: 'New travel order',
-    changeTitle: 'Change the travel order',
+  orderPage: {
+    addTitle: 'Add a travel order',
+    editTitle: 'Edit a travel order',
     addDescription: 'Kuna proposes the next number of the issue year and starts from the traveller’s last order.',
-    changeDescription: 'The settlement, the legs and the costs stay as they are.',
     number: 'Number',
     issued: 'Issued on',
     traveller: 'Traveller',
@@ -244,9 +245,9 @@ export const en = {
     deleted: 'Travel order deleted',
     notDeleted: 'Travel order not deleted',
   },
-  settlementDialog: {
-    title: 'Change the settlement',
-    description: 'Each time is as the clock showed where the traveller was.',
+  settlementPage: {
+    editTitle: 'Edit the settlement',
+    timesHelp: 'Each time is as the clock showed where the traveller was.',
     left: 'Left at',
     returned: 'Back at',
     borderOut: 'Out across the border at',
@@ -347,7 +348,6 @@ export const hr: Translation<typeof en> = {
       other: `${count} redaka putnih naloga ne može se pročitati`,
     }),
     unreadableHelp: 'Ti se redci izostavljaju, kao i svaka dionica i svaki trošak izostavljenog putnog naloga. Ispravite ih u datoteci.',
-    notFound: 'Ovog putnog naloga nema u datoteci ili je izostavljen dok se ne ispravi njegov problem.',
   },
   columns: {
     number: 'Broj',
@@ -366,6 +366,9 @@ export const hr: Translation<typeof en> = {
     title: (number) => `Putni nalog ${number}`,
     description: (traveller, destination, period) => `${traveller}, ${destination}, ${period}`,
     allOrders: 'Svi putni nalozi',
+    edit: 'Uredi',
+    missing: 'Nema takvog putnog naloga',
+    missingHelp: 'Ovog putnog naloga nema u datoteci ili je izostavljen dok se ne ispravi njegov problem.',
     tabsLabel: 'Dijelovi putnog naloga',
     order: 'Nalog',
     settlement: 'Obračun',
@@ -538,11 +541,10 @@ export const hr: Translation<typeof en> = {
     notAMoment: 'Odaberi dan i vrijeme',
     notAWhole: (least) => `Upiši cijeli broj od ${least} naviše`,
   },
-  orderDialog: {
-    addTitle: 'Novi putni nalog',
-    changeTitle: 'Promjena putnog naloga',
+  orderPage: {
+    addTitle: 'Dodaj putni nalog',
+    editTitle: 'Uredi putni nalog',
     addDescription: 'Kuna predlaže sljedeći broj u godini izdavanja i polazi od putnikova zadnjeg naloga.',
-    changeDescription: 'Obračun, dionice i troškovi ostaju kakvi jesu.',
     number: 'Broj',
     issued: 'Datum izdavanja',
     traveller: 'Putnik',
@@ -568,9 +570,9 @@ export const hr: Translation<typeof en> = {
     deleted: 'Putni nalog je obrisan',
     notDeleted: 'Putni nalog nije obrisan',
   },
-  settlementDialog: {
-    title: 'Promjena obračuna',
-    description: 'Svako vrijeme upišite po satu mjesta na kojem je putnik bio.',
+  settlementPage: {
+    editTitle: 'Uredi obračun',
+    timesHelp: 'Svako vrijeme upišite po satu mjesta na kojem je putnik bio.',
     left: 'Polazak',
     returned: 'Povratak',
     borderOut: 'Izlazak preko granice',
