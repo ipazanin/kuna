@@ -120,7 +120,7 @@ const facts = computed((): Fact[] => {
         <FactGrid :facts="facts" text class="px-4 pt-3 pb-4 sm:px-5" />
       </AppCard>
       <AppCard v-if="members.length > 0" :title="words.dialog.entries" :subtitle="words.page.entriesLine" data-testid="spending-shared-cost-entries">
-        <ul class="flex flex-col py-2">
+        <ul class="near-figures flex flex-col py-2">
           <ListRow v-for="member in members" :key="member.id" :title="member.line" :to="member.to" class="border-t border-default first:border-t-0" data-testid="spending-shared-cost-entry">
             <template #amount><AccountMoneyText :cents="member.amount" :currency="member.currency" tone="flow" /></template>
           </ListRow>

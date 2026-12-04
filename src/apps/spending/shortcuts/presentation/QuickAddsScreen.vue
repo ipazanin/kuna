@@ -75,7 +75,7 @@ async function move(shortcut: Shortcut, step: -1 | 1): Promise<void> {
       </template>
     </EmptyState>
     <AppCard v-else :title="words.list.title">
-      <ol class="flex flex-col py-2" data-testid="spending-shortcuts">
+      <ol class="near-figures flex flex-col py-2" data-testid="spending-shortcuts">
         <ListRow
           v-for="({ held, name, caption, amount, currency, hidden }, index) in rows"
           :key="held.shortcut.id"

@@ -50,7 +50,6 @@ const facts = computed((): Fact[] => {
   return [
     ...(account.value === null ? [] : [{ label: words.page.account, value: account.value.name, links: [{ text: account.value.name, to: accountLink(account.value) }] }]),
     ...(payeeLink === null ? [] : [{ label: words.page.payee, value: payeeLink.text, links: [payeeLink] }]),
-    ...(shown.shortcut.name === '' ? [] : [{ label: words.page.button, value: shown.shortcut.name }]),
     ...(hidden.value ? [{ label: words.title, value: words.list.hidden, wide: true }] : []),
   ]
 })
