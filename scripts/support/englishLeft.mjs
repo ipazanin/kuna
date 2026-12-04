@@ -405,9 +405,19 @@ export const ENGLISH_ALLOWED = [
     selector: '[data-testid="cited-text"], [data-testid="cited-own-text"]',
   },
   {
+    name: "the fake chat's pasted statement",
+    reason: "The fake Company chat reads a pasted statement whose rows carry a bank's reference as their description, which is data and shows as the bank printed it.",
+    pattern: /\bREF 100[1-3]\b/gu,
+  },
+  {
     name: 'fake Google failures',
     reason: 'The fake Gmail fails a search with this answer, which stands in for the answer Google sends and a real failure shows as Google wrote it.',
     texts: [FAKE_SEARCH_FAILURE],
+  },
+  {
+    name: "the bank script's failure",
+    reason: "The bank sync script passes on Enable Banking's failure as it wrote it, with its status and the error and message Enable Banking sent, which Kuna quotes after its own Croatian line.",
+    pattern: /Enable Banking answered \d{3}(?::[^.„”]*)?/gu,
   },
   {
     name: "IBKR's section names",

@@ -94,7 +94,8 @@ export function cutTextFlow() {
  * and its full text on hover.
  */
 export function cutSidebarFlowIn(language) {
-  return async (page, { shoot }) => {
+  return async (page, { shoot: shootAs }) => {
+    const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     const field = await page.waitForSelector('input[data-testid="company-name"]', { visible: true, timeout: 10_000 })
     await field.click({ count: 3 })
     await field.type(LONG_COMPANY_NAME)
