@@ -27,7 +27,7 @@ import { ownerPayments } from './domain/ownerPayments'
 import { publishedOwnerPayments } from './application/moneyWithOwner'
 import { packWaitingJobs } from './presentation/packWaitingJobs'
 import { TRIPS_ROUTE, tripLink } from './presentation/trips/tripLinks'
-import { COMPANY_ADVANCE_EDIT_ROUTE, COMPANY_ADVANCE_NEW_ROUTE, COMPANY_ADVANCE_ROUTE, COMPANY_LOAN_ROUTE, OWNER_ROUTE } from './presentation/ownerLinks'
+import { COMPANY_ADVANCE_EDIT_ROUTE, COMPANY_ADVANCE_NEW_ROUTE, COMPANY_ADVANCE_ROUTE, COMPANY_LOAN_ROUTE, OWNER_ROUTE, advanceLink } from './presentation/ownerLinks'
 import { words as tripWords } from './presentation/trips/words'
 import { COMPANY_EMPLOYEE_EDIT_ROUTE, COMPANY_EMPLOYEE_NEW_ROUTE, COMPANY_EMPLOYEE_ROUTE, SALARIES_ROUTE } from './presentation/salaries/employeeLinks'
 import { words as salaryWords } from './presentation/salaries/words'
@@ -181,6 +181,7 @@ export const hrDooPack: PackContribution = {
   moneyWithOwner: (workbook) => publishedOwnerPayments(ownerPayments(hrDooWorkbook(workbook))),
   paysForTrip,
   ownerAdvanceRecords: OWNER_ADVANCE_RECORDS,
+  ownerAdvanceLink: advanceLink,
   addOwnerAdvance,
   vatOnPrivateShare,
   ratesDemand: (workbook) =>

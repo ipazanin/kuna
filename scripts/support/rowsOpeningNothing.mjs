@@ -34,7 +34,7 @@ export const ROWS_OPENING_NOTHING = [
   { selector: '[data-testid="shared-heading"]', reason: 'An owner advance shared with the owner has no page of its own yet, so its heading opens its share when it can.' },
   { selector: '[data-testid="fact-row"]', reason: 'A fact row being edited, or a new one not saved yet, has no page to open until it is saved.' },
   { selector: '[data-testid="holding-row"], [data-testid="holding-line"]', reason: 'Cash at a broker is a balance of an account, and Investments accounts have no page.' },
-  { selector: '[data-person="total"]', reason: 'The total of the people table adds them up and stands for no one person.' },
+  { selector: '[data-person="total"], [data-person="total"] > *', reason: 'The total of the people table adds them up and stands for no one person.' },
 ]
 
 /** Each row on the page now that opens nothing and that no entry of `ROWS_OPENING_NOTHING` names, as a sentence. */

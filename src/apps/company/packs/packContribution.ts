@@ -21,7 +21,7 @@ import type { ItemRecord } from '../workbook/domain/splitsReading'
 import type { LedgerEntry } from '../workbook/domain/ledgerReading'
 import type { RowPayments } from '../workbook/domain/rowPayments'
 import { newestBookingOf } from '../workbook/domain/workbook'
-import type { Category, Transaction, Workbook } from '../workbook/domain/workbook'
+import type { Category, OwnerAdvance, Transaction, Workbook } from '../workbook/domain/workbook'
 import type { UnitOfWork } from '../../../shared/storage/application/repository'
 import type { RecordProblem } from '../../../shared/storage/domain/recordsRead'
 import type { RecordId } from '../../../shared/storage/domain/recordId'
@@ -182,6 +182,8 @@ export interface PackContribution {
   paysForTrip(payment: string): boolean
   /** The kind the pack keeps the costs the owner paid privately in, which a link from another app names. Null without a pack, which keeps none. */
   readonly ownerAdvanceRecords: RecordKind | null
+  /** The page of a cost the owner paid privately. Null without a pack, which keeps none. */
+  ownerAdvanceLink(advance: Pick<OwnerAdvance, 'id'>): RouteLocationRaw | null
   /** Adds a cost the owner paid privately in the write given, with its category's share and no labels, and gives its id. Throws without a pack. */
   addOwnerAdvance(unit: UnitOfWork, records: WorkbookRecords, categories: readonly Category[], advance: NewOwnerAdvance): RecordId
   /** The VAT the company owes beyond a shared row for the owner's private share of it, which the owner's part carries. None without a pack. */
@@ -254,6 +256,7 @@ const NO_PACK: PackContribution = {
   moneyWithOwner: () => [],
   paysForTrip: () => false,
   ownerAdvanceRecords: null,
+  ownerAdvanceLink: () => null,
   addOwnerAdvance: () => {
     throw new Error('Company keeps no costs the owner paid without its pack.')
   },

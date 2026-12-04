@@ -4,12 +4,13 @@ import { computed, ref } from 'vue'
 import { transactionLink } from './transactionsLinks'
 import { words } from './words'
 import type { ListedRow } from '../domain/listedRows'
+import { installedPack } from '../../packs/packContribution'
 import AppCard from '../../../../shared/ui/AppCard.vue'
 import ListRow from '../../../../shared/ui/ListRow.vue'
 import MoneyText from '../../../../shared/ui/MoneyText.vue'
 import ShowAllButton, { FIRST_SHOWN } from '../../../../shared/ui/ShowAllButton.vue'
 
-/** A record's rows and costs the owner paid on its page, newest first, the first ten until Show all, each bank row opening its page. */
+/** A record's rows and costs the owner paid on its page, newest first, the first ten until Show all, each opening its page. */
 const props = defineProps<{
   rows: readonly ListedRow[]
   title: string
@@ -29,7 +30,7 @@ const newestFirst = computed(() =>
       listed,
       title: props.rowTitle?.(listed) ?? (listed.counterparty || words.noCounterparty),
       caption: props.caption(listed),
-      to: listed.kind === 'bank' ? transactionLink(listed) : null,
+      to: listed.kind === 'bank' ? transactionLink(listed) : installedPack().ownerAdvanceLink(listed.advance),
     })),
 )
 const expanded = ref(false)
