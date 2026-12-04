@@ -45,8 +45,8 @@ async function openWorth(): Promise<void> {
 </script>
 
 <template>
-  <InstrumentField v-model="texts.instrument" :label="words.fields.holding" :error="shown('instrument')" :book="book" test-id="transaction-instrument" />
-  <AccountField v-model="texts.account" :label="words.fields.account" :error="shown('account')" :book="book" test-id="transaction-account" />
+  <InstrumentField v-model="texts.instrument" :label="words.fields.holding" :error="shown('instrument')" :book="book" field="instrument" test-id="transaction-instrument" />
+  <AccountField v-model="texts.account" :label="words.fields.account" :error="shown('account')" :book="book" field="account" test-id="transaction-account" />
   <UFormField :label="words.fields.tradeDate" :error="shown('date')">
     <DayField v-model="texts.date" class="w-full" data-testid="transaction-date" />
   </UFormField>

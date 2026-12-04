@@ -6,12 +6,12 @@ import USelect from '@nuxt/ui/components/Select.vue'
 import USelectMenu from '@nuxt/ui/components/SelectMenu.vue'
 
 import { TRANSACTION_KINDS, listedTransactions, passesFilter } from '../domain/listedTransactions'
-import type { ListedTransaction, TransactionKind, TransactionRecord } from '../domain/listedTransactions'
+import type { ListedTransaction, TransactionKind } from '../domain/listedTransactions'
 import { usePortfolio } from '../../holdings/presentation/usePortfolio'
 import { useInvestmentsBooks } from '../../workbook/application/investmentsStore'
 import { hasTransactions } from '../../workbook/domain/investmentBook'
-import TransactionDialog from './TransactionDialog.vue'
 import { transactionLine } from './transactionLine'
+import { newTransactionLink, transactionLink } from './transactionPages'
 import type { TransactionLine } from './transactionLine'
 import { words } from './words'
 import { dayLabel } from '../../../../shared/calendar/dayLabel'
@@ -21,6 +21,7 @@ import { roomAtLeast } from '../../../../shared/layout/pageRoom'
 import { fold } from '../../../../shared/text/fold'
 import { plural } from '../../../../shared/text/translation'
 import AppCard from '../../../../shared/ui/AppCard.vue'
+import DrillLink from '../../../../shared/ui/DrillLink.vue'
 import EmptyState from '../../../../shared/ui/EmptyState.vue'
 import FigureTable from '../../../../shared/ui/FigureTable.vue'
 import MoneyText from '../../../../shared/ui/MoneyText.vue'
@@ -28,7 +29,7 @@ import PageHeader from '../../../../shared/ui/PageHeader.vue'
 import RecordRow from '../../../../shared/ui/RecordRow.vue'
 import ScreenSkeleton from '../../../../shared/ui/ScreenSkeleton.vue'
 
-/** Every record of the Investments file, newest first by month, found by kind, account, holding and words, each opening its dialog. */
+/** Every record of the Investments file, newest first by month, found by kind, account, holding and words, each opening its page. */
 const { state } = useInvestmentsBooks()
 const { sources } = usePortfolio()
 const wide = roomAtLeast(45)
@@ -89,28 +90,19 @@ const months = computed(() => {
   }
   return groups
 })
-
-const adding = ref(false)
-const editing = ref<TransactionRecord | null>(null)
-const changing = ref(false)
-
-function change(entry: ListedTransaction): void {
-  editing.value = entry
-  changing.value = true
-}
 </script>
 
 <template>
   <section class="flex max-w-measure flex-col gap-6">
     <PageHeader :title="words.title" v-bind="listed.length === 0 ? {} : { description: plural(words.description(listed.length), listed.length) }">
       <template v-if="state.workbook !== null && !noTransactions" #actions>
-        <UButton :label="words.add" icon="i-lucide-plus" data-testid="transactions-add" @click="adding = true" />
+        <UButton :to="newTransactionLink()" :label="words.add" icon="i-lucide-plus" data-testid="transactions-add" />
       </template>
     </PageHeader>
     <ScreenSkeleton v-if="loading" :heading="false" :cards="1" data-testid="transactions-loading" />
     <EmptyState v-else-if="noTransactions" icon="i-lucide-arrow-left-right" :title="words.title" :description="words.emptyDescription" data-testid="transactions-empty">
       <template #actions>
-        <UButton :label="words.add" icon="i-lucide-plus" data-testid="transactions-add" @click="adding = true" />
+        <UButton :to="newTransactionLink()" :label="words.add" icon="i-lucide-plus" data-testid="transactions-add" />
       </template>
     </EmptyState>
     <AppCard v-else-if="state.workbook !== null" data-testid="transactions">
@@ -139,24 +131,21 @@ function change(entry: ListedTransaction): void {
             <th scope="col" class="text-start">{{ words.columns.what }}</th>
             <th scope="col" class="text-start">{{ words.columns.account }}</th>
             <th scope="col" class="text-end">{{ words.columns.amount }}</th>
-            <th scope="col" class="w-10">
-              <span class="sr-only">{{ words.columns.change }}</span>
-            </th>
           </tr>
         </thead>
         <tbody v-for="month in months" :key="month.key">
           <tr class="group-row" data-testid="transactions-month">
-            <th scope="rowgroup" colspan="5" class="text-start">
+            <th scope="rowgroup" colspan="4" class="text-start">
               {{ month.label }} <span class="type-caption font-normal">· {{ plural(words.inMonth(month.rows.length), month.rows.length) }}</span>
             </th>
           </tr>
-          <tr v-for="row in month.rows" :key="row.entry.record.id" data-testid="transaction-row" :data-kind="row.entry.kind">
-            <th scope="row" class="text-start align-top font-normal text-toned">{{ row.date }}</th>
-            <td class="cell-wraps text-start">
-              <span class="text-highlighted">{{ row.kind }}</span>
+          <RecordRow v-for="row in month.rows" :key="row.entry.record.id" :to="transactionLink(row.entry)" data-testid="transaction-row" :data-kind="row.entry.kind">
+            <td class="align-top text-toned">{{ row.date }}</td>
+            <th scope="row" class="cell-wraps text-start font-normal">
+              <DrillLink :to="transactionLink(row.entry)" class="text-highlighted" data-testid="transaction-open">{{ row.kind }}</DrillLink>
               <span class="block type-caption">{{ row.subject }}</span>
               <span v-if="row.terms !== ''" class="block type-caption">{{ row.terms }}</span>
-            </td>
+            </th>
             <td class="cell-wraps text-start align-top text-toned">{{ row.account }}</td>
             <td class="cell-wraps text-end align-top">
               <MoneyText v-if="row.euros !== null" :cents="row.euros" v-bind="row.flows ? { tone: 'flow' } : { sign: 'magnitude' }" />
@@ -164,10 +153,7 @@ function change(entry: ListedTransaction): void {
               <span v-if="row.euros !== null && row.moved !== ''" class="block type-caption">{{ row.moved }}</span>
               <span v-if="row.foreign !== ''" class="block type-caption">{{ row.foreign }}</span>
             </td>
-            <td class="align-top">
-              <UButton icon="i-lucide-pencil" color="neutral" variant="ghost" size="sm" :aria-label="words.change(row.kind, row.date)" data-testid="transaction-edit" @click="change(row.entry)" />
-            </td>
-          </tr>
+          </RecordRow>
         </tbody>
       </FigureTable>
       <div v-else class="pt-3 pb-2" data-testid="transactions-rows">
@@ -181,14 +167,14 @@ function change(entry: ListedTransaction): void {
               v-for="row in month.rows"
               :key="row.entry.record.id"
               as="li"
-              :open="() => change(row.entry)"
-              class="flex items-center gap-1 border-t border-default ps-4 pe-2 first:border-t-0"
+              :to="transactionLink(row.entry)"
+              class="flex items-center gap-1 border-t border-default px-4 first:border-t-0"
               data-testid="transaction-row"
               :data-kind="row.entry.kind"
             >
               <span class="flex min-w-0 flex-1 flex-col gap-0.5 py-2.5">
                 <span class="flex items-baseline justify-between gap-3 type-body">
-                  <span class="min-w-0 break-words text-highlighted">{{ row.kind }} · {{ row.subject }}</span>
+                  <DrillLink :to="transactionLink(row.entry)" class="min-w-0 break-words text-highlighted" data-testid="transaction-open">{{ row.kind }} · {{ row.subject }}</DrillLink>
                   <MoneyText v-if="row.euros !== null" :cents="row.euros" v-bind="row.flows ? { tone: 'flow' } : { sign: 'magnitude' }" class="shrink-0" />
                   <span v-else class="figure shrink-0 text-muted">{{ row.moved }}</span>
                 </span>
@@ -201,15 +187,10 @@ function change(entry: ListedTransaction): void {
                   <span v-if="row.foreign !== ''" class="ms-auto">{{ row.foreign }}</span>
                 </span>
               </span>
-              <UButton icon="i-lucide-pencil" color="neutral" variant="ghost" size="sm" :aria-label="words.change(row.kind, row.date)" data-testid="transaction-edit" @click="change(row.entry)" />
             </RecordRow>
           </ul>
         </section>
       </div>
     </AppCard>
-    <template v-if="state.workbook !== null">
-      <TransactionDialog v-model:open="adding" :book="state.workbook.book" :editing="null" />
-      <TransactionDialog v-model:open="changing" :book="state.workbook.book" :editing="editing" />
-    </template>
   </section>
 </template>

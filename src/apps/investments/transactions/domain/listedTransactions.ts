@@ -13,7 +13,7 @@ import type { Trade } from '../../workbook/domain/trade'
 import type { Transfer } from '../../workbook/domain/transfer'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 
-/** A record the transaction dialog adds, changes or deletes, by its kind. */
+/** A record the transaction's edit page adds, changes or deletes, by its kind. */
 export type TransactionRecord =
   | { readonly kind: 'trade'; readonly record: Trade }
   | { readonly kind: 'income'; readonly record: Income }
@@ -33,7 +33,7 @@ export const TRANSACTION_KINDS = ['trade', 'income', 'cash-movement', 'exchange'
 export type ListedTransaction = LatestRecord | { readonly kind: 'price'; readonly record: HandPrice; readonly instrument: Instrument }
 
 /**
- * The record a person's edit makes, keeping what they cannot see in the dialog: the key of the rows it came from, or a
+ * The record a person's edit makes, keeping what they cannot see in the form: the key of the rows it came from, or a
  * report that overlaps would add it again, what a report said about a dividend, a bond trade's accrued interest while it
  * stays a trade of that bond, and the settlement day a report gave a trade while it keeps its trade day.
  */
@@ -61,6 +61,20 @@ export function listedTransactions(book: InvestmentBook, rates: RateBook): Liste
 
 function newestFirst(first: { readonly entry: ListedTransaction; readonly place: number }, second: { readonly entry: ListedTransaction; readonly place: number }): number {
   return second.entry.record.date.localeCompare(first.entry.record.date) || first.place - second.place
+}
+
+/** Every record of what happened and every hand price as the file holds them, which needs no rate and no instrument looked up. */
+export function transactionRecords(book: InvestmentBook): TransactionRecord[] {
+  return [
+    ...book.trades.map((record) => ({ kind: 'trade', record }) as const),
+    ...book.income.map((record) => ({ kind: 'income', record }) as const),
+    ...book.cashMovements.map((record) => ({ kind: 'cash-movement', record }) as const),
+    ...book.exchanges.map((record) => ({ kind: 'exchange', record }) as const),
+    ...book.transfers.map((record) => ({ kind: 'transfer', record }) as const),
+    ...book.splits.map((record) => ({ kind: 'split', record }) as const),
+    ...book.spinOffs.map((record) => ({ kind: 'spin-off', record }) as const),
+    ...book.prices.map((record) => ({ kind: 'price', record }) as const),
+  ]
 }
 
 /** How many records the Transactions screen lists. */

@@ -15,7 +15,7 @@ import { useInvestmentsBooks } from '../../workbook/application/investmentsStore
 import { hasTransactions } from '../../workbook/domain/investmentBook'
 import { MIXES } from '../../workbook/domain/mixGroup'
 import type { Mix } from '../../workbook/domain/mixGroup'
-import TransactionDialog from '../../transactions/presentation/TransactionDialog.vue'
+import { newTransactionLink } from '../../transactions/presentation/transactionPages'
 import { words as transactionWords } from '../../transactions/presentation/words'
 import PortfolioChecksCard from '../../checks/presentation/PortfolioChecksCard.vue'
 import ClosedPositionsCard from './ClosedPositionsCard.vue'
@@ -57,7 +57,6 @@ const phone = usePhoneLayout()
 
 const find = ref('')
 const sort = ref<HoldingsSort | null>(null)
-const adding = ref(false)
 const groupings = HOLDINGS_GROUPINGS.map((value) => ({ value, label: words.groupings[value] }))
 const splits = MIXES.map((value) => ({ value, label: words.mixes.titles[value] }))
 
@@ -133,7 +132,7 @@ const description = computed(() => {
           </div>
           <UButton v-if="on !== null" :label="words.onDay.today" color="neutral" variant="outline" data-testid="holdings-today" @click="picked = sources.today" />
         </template>
-        <UButton :label="transactionWords.add" icon="i-lucide-plus" data-testid="holdings-add-transaction" @click="adding = true" />
+        <UButton :to="newTransactionLink()" :label="transactionWords.add" icon="i-lucide-plus" data-testid="holdings-add-transaction" />
       </template>
     </PageHeader>
     <p class="sr-only" role="status">{{ fetchingAnnouncement(prices.state.fetching) }}</p>
@@ -192,6 +191,5 @@ const description = computed(() => {
       <ClosedPositionsCard v-if="closed.length > 0" :positions="closed" />
       <GainSourcesCard v-if="figures !== null" :figures="figures" />
     </template>
-    <TransactionDialog v-if="state.workbook !== null" v-model:open="adding" :book="state.workbook.book" :editing="null" />
   </section>
 </template>

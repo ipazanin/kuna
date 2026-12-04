@@ -104,6 +104,8 @@ const APPS: readonly CatalogueApp[] = [
     '/investments/holdings',
     '/investments/holding',
     '/investments/transactions',
+    '/investments/transaction',
+    '/investments/account',
     '/investments/performance',
     '/investments/tax',
     '/investments/settings',

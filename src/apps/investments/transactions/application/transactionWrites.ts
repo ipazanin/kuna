@@ -80,7 +80,7 @@ export const SPIN_OFF_WRITES: WriteRules<SpinOff, InvestmentBookProblem, Investm
   refusals: (change, fresh, after) => [...importKeyRefusals(change, after), ...heldRefusals(fresh, after)],
 }
 
-/** The rules of each kind of record the transaction dialog writes. */
+/** The rules of each kind of record the transaction's edit page writes. */
 const TRANSACTION_WRITES: { readonly [Kind in TransactionKind]: WriteRules<Extract<TransactionRecord, { readonly kind: Kind }>['record'], InvestmentBookProblem> } = {
   trade: TRADE_WRITES,
   income: INCOME_WRITES,

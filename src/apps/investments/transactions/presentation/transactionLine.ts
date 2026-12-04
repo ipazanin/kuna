@@ -1,4 +1,6 @@
-import type { ListedTransaction } from '../domain/listedTransactions'
+import type { ListedTransaction, TransactionRecord } from '../domain/listedTransactions'
+import { happeningOf } from '../domain/transactionDraft'
+import { dayLabel } from '../../../../shared/calendar/dayLabel'
 import { tradeTotal } from '../../holdings/domain/lots'
 import { QUANTITY_PLACES } from '../../holdings/presentation/holdingText'
 import { words as recordWords } from '../../workbook/domain/words'
@@ -26,6 +28,11 @@ export interface TransactionLine {
   readonly moved: string
   /** A foreign amount and the rate it was converted at. */
   readonly foreign: string
+}
+
+/** A record named by what happened and its day, such as Buy on 12 Oct 2026, as its page and its edit page name it. */
+export function transactionName(entry: TransactionRecord): string {
+  return words.page.name(words.dialog.happenings[happeningOf(entry)], dayLabel(entry.record.date))
 }
 
 function units(quantity: Decimal): string {

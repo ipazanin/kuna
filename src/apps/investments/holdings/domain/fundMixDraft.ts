@@ -10,7 +10,7 @@ export type FundMix = FundMixGroup['mix']
 
 /** One line of a fund's mix as its fields hold it. */
 export interface MixLineTexts {
-  /** Unique within the dialog, so a removed line takes its fields with it. */
+  /** Unique within the form, so a removed line takes its fields with it. */
   readonly key: number
   group: string
   percent: string

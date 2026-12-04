@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import type { RouteLocationRaw } from 'vue-router'
+import type { RouteLocationNormalized, RouteLocationRaw } from 'vue-router'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 
@@ -41,8 +41,10 @@ const props = withDefaults(
     testId: string
     /** The id of the field a Change about it on the record's page opens at, focused in the middle of the page once the record shows. Otherwise the page opens at the top. */
     focus?: string | undefined
+    /** Whether a way off the page keeps what is typed itself, such as adding another record to pick in a field and coming back, so leaving by it asks nothing. */
+    keepsTyped?: ((to: RouteLocationNormalized) => boolean) | undefined
   }>(),
-  { description: '', otherSave: null, loading: false, disabled: false, focus: undefined },
+  { description: '', otherSave: null, loading: false, disabled: false, focus: undefined, keepsTyped: undefined },
 )
 
 const saveButton = computed(
@@ -76,7 +78,7 @@ let pending: string | null = null
 let leaving = false
 
 onBeforeRouteLeave((to) => {
-  if (leaving || !props.changed) return true
+  if (leaving || !props.changed || props.keepsTyped?.(to) === true) return true
   pending = to.fullPath
   asking.value = true
   return false

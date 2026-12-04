@@ -32,7 +32,7 @@ import {
   firstRunAt,
   goTo,
   googleGrants,
-  lookAtDialog,
+  lookAtEditPage,
   noToast,
   openKunaSettings,
   pageSays,
@@ -55,6 +55,24 @@ import {
   undoIn,
 } from './flowHelpers.mjs'
 import { onSampleDay } from './pageClock.mjs'
+
+/** Leaves an edit page by Cancel without saving, saying Leave when it asks about changes not saved, and waits for its form to go. */
+async function cancelEditPage(page, press, testId, form) {
+  await pressSelector(page, press, `[data-testid="${testId}-cancel"]`)
+  const asked = await page.waitForSelector('[data-testid="edit-page-leave"]', { visible: true, timeout: 2_000 }).catch(() => null)
+  if (asked !== null) await press(asked)
+  await dialogGone(page, form)
+}
+
+/** Opens the first transaction listed on Transactions, then its edit page. */
+async function editFirstTransaction(page, press) {
+  await pressSelector(page, press, '[data-testid="transaction-row"] [data-testid="transaction-open"]')
+  await page.waitForSelector('[data-testid="transaction-page"]', { visible: true, timeout: 10_000 }).catch(() => {
+    throw new Error("a transaction's row opens no page")
+  })
+  await pressSelector(page, press, '[data-testid="transaction-page-edit"]')
+  await page.waitForSelector('[data-testid="transaction-form"]', { visible: true, timeout: 10_000 })
+}
 
 /** Investments, Settings, with saves that take seconds: the benchmark select shows the choice at once, with a spinner at full colour. */
 export async function savesWaitingBenchmarkFlow(page, { press, shoot }) {
@@ -505,9 +523,9 @@ export async function investmentsBinnedFlow(page, { press, shoot, inspect }) {
 }
 
 /**
- * Investments Settings on the sample, with a made-up Twelve Data key kept: Add a benchmark opens the holding dialog,
+ * Investments Settings on the sample, with a made-up Twelve Data key kept: Add a benchmark opens the holding's add page,
  * whose search asks the fake responder for ABC, and picking its listing fills the symbol, the name, the type proposed
- * from the vendor's Common Stock, the exchange and the currency. Escape closes the dialog without saving.
+ * from the vendor's Common Stock, the exchange and the currency. Cancel leaves the page without saving.
  */
 export function investmentsInstrumentSearchFlowIn(language) {
   const croatian = language === 'hr'
@@ -533,8 +551,7 @@ export function investmentsInstrumentSearchFlowIn(language) {
     await elementSays(page, '[data-testid="instrument-type"]', [share], 'the pick does not propose the type')
     await elementSays(page, '[data-testid="instrument-currency"]', ['USD'], 'the pick does not fill the currency')
     await shoot('investments-instrument-search-picked')
-    await page.keyboard.press('Escape')
-    await dialogGone(page, '[data-testid="instrument-form"]')
+    await cancelEditPage(page, press, 'instrument', '[data-testid="instrument-form"]')
     // The import step after this one runs without keys, so its parent pick looks up no closes.
     await page.evaluate(() => localStorage.removeItem('kuna.secret.twelvedata'))
   }
@@ -545,8 +562,8 @@ export const investmentsInstrumentSearchFlow = investmentsInstrumentSearchFlowIn
 /**
  * The Overview of the sample whose dividend payer's closes stopped four weekdays back, the last fetch told Twelve Data
  * does not know its symbol, with a made-up Twelve Data key kept. The notice names the late close and why, and Find a
- * listing opens the holding's dialog already searching its ISIN. Picking the listing and saving asks for its closes
- * again, and the notice goes once they come.
+ * listing opens the holding's edit page already searching its ISIN. Picking the listing and saving goes back to the
+ * Overview and asks for its closes again, and the notice goes once they come.
  */
 export function investmentsPriceFixFlowIn(language) {
   const croatian = language === 'hr'
@@ -562,16 +579,21 @@ export function investmentsPriceFixFlowIn(language) {
     await inspect?.('the notice of a holding whose vendor does not know its symbol')
     await shoot('investments-price-fix-notice')
     await pressSelector(page, press, '[data-testid="investments-notice-fix"]')
-    await elementSays(page, '[data-testid="instrument-search-results"]', ['DEF · Example Dividend Co'], 'the dialog does not search the holding by its ISIN')
+    await elementSays(page, '[data-testid="instrument-search-results"]', ['DEF · Example Dividend Co'], 'the edit page does not search the holding by its ISIN')
     const asked = await page.evaluate(() => document.querySelector('[data-testid="instrument-search-text"]')?.value)
-    if (asked !== 'US000000DEF2') throw new Error(`the dialog searched for ${asked}`)
+    if (asked !== 'US000000DEF2') throw new Error(`the edit page searched for ${asked}`)
     const held = await page.evaluate(() => ['instrument-name', 'instrument-isin'].map((field) => document.querySelector(`[data-testid="${field}"]`)?.value))
-    if (held.join(' ') !== 'Example Dividend Co US000000DEF2') throw new Error(`Find a listing opens the dialog with name and ISIN ${held.join(' and ')} instead of the holding's`)
-    await inspect?.('the holding dialog searching the refused holding by its ISIN')
+    if (held.join(' ') !== 'Example Dividend Co US000000DEF2') throw new Error(`Find a listing opens the edit page with name and ISIN ${held.join(' and ')} instead of the holding's`)
+    await inspect?.("the holding's edit page searching the refused holding by its ISIN")
     await shoot('investments-price-fix-search')
     await pressSelector(page, press, '[data-testid="instrument-search-result"]')
     await pressSelector(page, press, '[data-testid="instrument-save"]')
     await dialogGone(page, '[data-testid="instrument-form"]')
+    await page
+      .waitForFunction(() => window.location.hash === '#/investments', { timeout: 10_000 })
+      .catch(() => {
+        throw new Error('Save on the edit page Find a listing opened does not go back to the Overview')
+      })
     // The fake vendor answers the first ask for closes with its minute's limit, so the fetch waits out a tenth of a minute.
     await page
       .waitForFunction(() => !document.querySelector('[data-testid="investments-notice"]')?.textContent?.includes('Example Dividend Co'), { timeout: 30_000 })
@@ -584,7 +606,7 @@ export function investmentsPriceFixFlowIn(language) {
 }
 
 /**
- * Investments Settings on the sample: Add a benchmark opens the holding dialog, whose Price is menu turns it into a bond
+ * Investments Settings on the sample: Add a benchmark opens the holding's add page, whose Price is menu turns it into a bond
  * priced in percent. The coupon and maturity appear, the type becomes Bond, and a save without them marks both.
  */
 export function investmentsBondFlowIn(language) {
@@ -602,19 +624,18 @@ export function investmentsBondFlowIn(language) {
     await pressSelector(page, press, '[data-testid="instrument-save"]')
     await elementSays(page, '[data-testid="instrument-form"]', [croatian ? 'Odaberi datum' : 'Pick a date'], 'a bond without a maturity is not marked')
     await scrollIntoDialogView(page, '[data-testid="instrument-coupon"]')
-    await inspect?.('the holding dialog for a bond without its coupon and maturity')
+    await inspect?.("the holding's add page for a bond without its coupon and maturity")
     await shoot('investments-instrument-quoted-bond-marked')
     await fill(page, 'instrument-coupon', croatian ? '3,5' : '3.5')
     await fill(page, 'instrument-maturity', '2030-03-02')
     await shoot('investments-instrument-quoted-bond')
-    await page.keyboard.press('Escape')
-    await dialogGone(page, '[data-testid="instrument-form"]')
+    await cancelEditPage(page, press, 'instrument', '[data-testid="instrument-form"]')
   }
 }
 
 /**
  * Example World ETF, whose fund profile Alpha Vantage sent empty, warns on its Details card and in the checks of
- * Holdings. Don't fetch facts, focused and on the screen as the warning's Change opens the dialog, turned on and saved, puts a line with a way to Change on the card
+ * Holdings. Don't fetch facts, focused and on the screen as the warning's Change opens the edit page, turned on and saved, puts a line with a way to Change on the card
  * in place of the warning and Ask again, and takes the holding off the checks' Fetched facts line.
  */
 export function investmentsTypedFactsFlowIn(language) {
@@ -625,12 +646,12 @@ export function investmentsTypedFactsFlowIn(language) {
     await pressSelector(page, press, '[data-testid="holding-fact-problem"] [data-testid="holding-fact-problem-change"]')
     await page.waitForSelector('[data-testid="instrument-form"]', { visible: true, timeout: 10_000 })
     const toggle = ':is([data-testid="instrument-typed-facts-only"][role="switch"], [data-testid="instrument-typed-facts-only"] [role="switch"])'
-    await focusIsIn(page, toggle, 'the warning’s Change does not open the dialog at Don’t fetch facts')
+    await focusIsIn(page, toggle, 'the warning’s Change does not open the edit page at Don’t fetch facts')
     await delay(400)
     await shoot('investments-typed-facts-off')
     await pressSelector(page, press, toggle)
     await page.waitForFunction((selector) => document.querySelector(selector)?.getAttribute('aria-checked') === 'true', { timeout: 5_000 }, toggle)
-    await inspect?.('the holding dialog with Don’t fetch facts on')
+    await inspect?.('the holding’s edit page with Don’t fetch facts on')
     await shoot('investments-typed-facts-on')
     await pressSelector(page, press, '[data-testid="instrument-save"]')
     await dialogGone(page, '[data-testid="instrument-form"]')
@@ -842,9 +863,9 @@ export function investmentsCompareFlowIn(card, shotName) {
 }
 
 /**
- * The sample's world ETF in its holding dialog: a two-word country, a code in brackets and Not set typed into the Country
+ * The sample's world ETF on its holding's edit page: a two-word country, a code in brackets and Not set typed into the Country
  * field, then a two-word country and a code in brackets typed into a new line of the fund's country mix, each picked with
- * Enter. Escape closes the dialog without saving.
+ * Enter. Cancel leaves the page without saving.
  */
 export async function investmentsCountrySearchFlow(page, { press, shoot, inspect }) {
   await goTo(page, `#/investments/holding?instrument=${SAMPLE_WORLD_ETF}`, 'Example World ETF')
@@ -860,8 +881,7 @@ export async function investmentsCountrySearchFlow(page, { press, shoot, inspect
   const line = '[data-testid="instrument-mix-line"]:last-child [data-testid="instrument-mix-group"]'
   await pickTyped(page, press, line, 'South Korea', 'South Korea (KR)')
   await pickTyped(page, press, line, '(US)', 'United States (US)')
-  await page.keyboard.press('Escape')
-  await dialogGone(page, '[data-testid="instrument-form"]')
+  await cancelEditPage(page, press, 'instrument', '[data-testid="instrument-form"]')
 }
 
 /** Opens a searchable list, types the query, waits for the first match to be the one wanted and highlighted, and picks it with Enter. */
@@ -930,9 +950,10 @@ const SAMPLE_INVESTMENT_SHARE = 'fa4e1000-0000-4000-8000-000000000010'
 const SAMPLE_WORLD_ETF = 'fa4e1000-0000-4000-8000-000000000012'
 
 /**
- * The transaction dialogs of the sample Investments file: a buy of a holding and its summary added, changed, deleted and
- * brought back with Undo, a sale beyond what the account holds refused in words, a new holding added from inside
- * the dialog with a price entered by hand for it, and a fund's own mix kept from saving until its lines add up to 100%.
+ * The transaction pages of the sample Investments file: a buy of a holding and its summary added, opened, changed, deleted
+ * and brought back with Undo, a sale beyond what the account holds refused in words, a new holding added on its own page
+ * from the transaction's add page and picked there on the way back with the rest still typed, a price entered by hand for
+ * it, and a fund's own mix kept from saving until its lines add up to 100%.
  */
 export async function investmentsEditorFlow(page, { press, shoot, inspect }) {
   const rows = () => page.evaluate(() => document.querySelectorAll('[data-testid="transaction-row"]').length)
@@ -952,21 +973,27 @@ export async function investmentsEditorFlow(page, { press, shoot, inspect }) {
   await pressSelector(page, press, '[data-testid="transaction-save"]')
   await toast(page, 'Buy added')
   await dialogGone(page, '[data-testid="transaction-form"]')
+  await page.waitForSelector('[data-testid="transaction-row"]', { visible: true, timeout: 10_000 })
   if ((await rows()) !== before + 1) throw new Error('the buy is not listed')
   await dismissToasts(page)
 
-  await pressSelector(page, press, '[data-testid="transaction-row"] [data-testid="transaction-edit"]')
-  await page.waitForSelector('[data-testid="transaction-form"]', { visible: true })
+  await editFirstTransaction(page, press)
   await fill(page, 'transaction-quantity', '3')
   await elementSays(page, '[data-testid="transaction-summary"]', ['$481.00'], 'the summary does not follow the changed units')
   await pressSelector(page, press, '[data-testid="transaction-save"]')
   await toast(page, 'Buy saved')
-  await elementSays(page, '[data-testid="transaction-row"]', ['3 units at $160.00'], 'the changed buy is not listed')
+  await elementSays(page, '[data-testid="transaction-details"]', ['3 units at $160.00'], "the changed buy's page does not show it")
+  await elementSays(page, '[data-testid="transaction-lots"]', ['3 units'], "the buy's page does not show the lot it opened")
+  await inspect?.("a buy's page")
+  await shoot('investments-transaction-page')
   await dismissToasts(page)
+  await pressSelector(page, press, '[data-testid="transaction-page"] [data-testid="details-back"]')
+  await elementSays(page, '[data-testid="transaction-row"]', ['3 units at $160.00'], 'the changed buy is not listed')
 
-  await pressSelector(page, press, '[data-testid="transaction-row"] [data-testid="transaction-edit"]')
+  await editFirstTransaction(page, press)
   await pressSelector(page, press, '[data-testid="transaction-delete"]')
   await toast(page, 'Buy deleted')
+  await page.waitForSelector('[data-testid="transaction-row"]', { visible: true, timeout: 10_000 })
   if ((await rows()) !== before) throw new Error('the deleted buy is still listed')
   await undo(page, press)
   if ((await rows()) !== before + 1) throw new Error('Undo did not bring the buy back')
@@ -990,21 +1017,28 @@ export async function investmentsEditorFlow(page, { press, shoot, inspect }) {
   await dismissToasts(page)
 
   await pressLabelled(page, press, '[data-testid="transaction-happened"]', 'Price by hand')
+  await fill(page, 'transaction-note', 'Typed before the new holding')
   await pressSelector(page, press, '[data-testid="transaction-instrument-new"]')
   await page.waitForSelector('[data-testid="instrument-form"]', { visible: true })
+  if (await page.$('[data-testid="edit-page-leave"]')) throw new Error('New holding asks before it leaves, though the transaction is held')
   await fill(page, 'instrument-name', 'Example Bond Fund')
   await fill(page, 'instrument-symbol', 'EBF')
   await chooseStartingWith(page, press, '[data-testid="instrument-prices"]', 'Entered by hand')
-  await inspect?.('the holding dialog over the transaction dialog')
+  await inspect?.("the holding's add page opened from the transaction's")
   await shoot('investments-new-holding')
   await pressSelector(page, press, '[data-testid="instrument-save"]')
   await toast(page, 'Holding added')
-  await dialogGone(page, '[data-testid="instrument-form"]')
+  await page.waitForSelector('[data-testid="transaction-form"]', { visible: true, timeout: 10_000 }).catch(() => {
+    throw new Error("Save on the holding's add page does not go back to the transaction")
+  })
   await dismissToasts(page)
   await elementSays(page, '[data-testid="transaction-instrument"]', ['Example Bond Fund'], 'the new holding is not picked')
+  const note = await page.$eval('[data-testid="transaction-note"]', (field) => field.value)
+  if (note !== 'Typed before the new holding') throw new Error(`the note typed before New holding came back as "${note}"`)
   await fill(page, 'transaction-price', '10.25')
   await pressSelector(page, press, '[data-testid="transaction-save"]')
   await toast(page, 'Price by hand added')
+  await page.waitForSelector('[data-testid="transaction-row"]', { visible: true, timeout: 10_000 })
   await elementSays(page, '[data-testid="transaction-row"]', ['Example Bond Fund', '€10.25'], 'the hand price is not listed')
   await dismissToasts(page)
 
@@ -1029,10 +1063,11 @@ export async function investmentsEditorFlow(page, { press, shoot, inspect }) {
 }
 
 /**
- * Every Investments dialog with the sample file, opened and closed again: the transaction dialog on each kind of
- * record, a transaction changed, a holding, a fund's own mix by sector and by country, and an account.
+ * Every Investments edit page with the sample file, opened and left again: the transaction's add page on each kind of
+ * record, a transaction's page and its edit page, a holding's, a fund's own mix by sector and by country, and an account's
+ * page and edit page.
  */
-export function investmentsDialogsFlowIn(language) {
+export function investmentsPagesFlowIn(language) {
   const croatian = language === 'hr'
   const kinds = croatian
     ? [
@@ -1059,56 +1094,86 @@ export function investmentsDialogsFlowIn(language) {
     await page.waitForSelector('[data-testid="transaction-form"]', { visible: true })
     await chooseStartingWith(page, press, '[data-testid="transaction-instrument"]', 'Example Tech')
     await delay(300)
-    await shoot('dialog-investments-buy')
+    await shoot('investments-pages-buy')
     for (const [label, name] of kinds) {
       await pressLabelled(page, press, '[data-testid="transaction-happened"]', label)
-      await shoot(`dialog-investments-${name}`)
+      await shoot(`investments-pages-${name}`)
       if (name === 'transfer') {
         await pressLabelled(page, press, '[data-testid="transaction-moves"]', croatian ? 'Novac' : 'Cash')
         await scrollIntoDialogView(page, '[data-testid="transaction-amount"]')
-        await shoot('dialog-investments-transfer-cash')
+        await shoot('investments-pages-transfer-cash')
       }
     }
-    await page.keyboard.press('Escape')
-    await dialogGone(page, '[data-testid="transaction-form"]')
-    await lookAtDialog(page, press, shoot, '[data-testid="transaction-row"] [data-testid="transaction-edit"]', '[data-testid="transaction-form"]', 'dialog-investments-change')
+    await cancelEditPage(page, press, 'transaction', '[data-testid="transaction-form"]')
+    await pressSelector(page, press, '[data-testid="transaction-row"] [data-testid="transaction-open"]')
+    await page.waitForSelector('[data-testid="transaction-page"]', { visible: true, timeout: 10_000 })
+    await delay(300)
+    await shoot('investments-pages-transaction')
+    await lookAtEditPage(page, press, shoot, {
+      opener: '[data-testid="transaction-page-edit"]',
+      shown: '[data-testid="transaction-form"]',
+      path: '#/investments/transaction/edit',
+      testId: 'transaction',
+      name: 'investments-pages-change',
+    })
     await goTo(page, `#/investments/holding?instrument=${SAMPLE_INVESTMENT_SHARE}`, 'Example Tech')
-    await lookAtDialog(page, press, shoot, '[data-testid="holding-change"]', '[data-testid="instrument-form"]', 'dialog-investments-instrument')
+    await lookAtEditPage(page, press, shoot, {
+      opener: '[data-testid="holding-change"]',
+      shown: '[data-testid="instrument-form"]',
+      path: '#/investments/holding/edit',
+      testId: 'instrument',
+      name: 'investments-pages-instrument',
+    })
     await goTo(page, `#/investments/holding?instrument=${SAMPLE_WORLD_ETF}`, 'Example World ETF')
     await pressSelector(page, press, '[data-testid="holding-change"]')
     await page.waitForSelector('[data-testid="instrument-mix"]', { visible: true })
     await scrollIntoDialogView(page, '[data-testid="instrument-mix"]')
-    await shoot('dialog-investments-instrument-mix')
+    await shoot('investments-pages-instrument-mix')
     await pressLabelled(page, press, '[data-testid="instrument-mix-pick"]', croatian ? 'Po državi ili regiji' : 'By country or region')
     await scrollIntoDialogView(page, '[data-testid="instrument-mix"]')
-    await shoot('dialog-investments-instrument-mix-country')
-    await page.keyboard.press('Escape')
-    await dialogGone(page, '[data-testid="instrument-form"]')
+    await shoot('investments-pages-instrument-mix-country')
+    await cancelEditPage(page, press, 'instrument', '[data-testid="instrument-form"]')
     await goTo(page, `#/investments/holding?instrument=${SAMPLE_INVESTMENT_SHARE}`, 'Example Tech')
-    await lookAtDialog(page, press, shoot, '[data-testid="holding-add-transaction"]', '[data-testid="transaction-form"]', 'dialog-investments-holding-buy')
+    await lookAtEditPage(page, press, shoot, {
+      opener: '[data-testid="holding-add-transaction"]',
+      shown: '[data-testid="transaction-form"]',
+      path: '#/investments/transaction/new',
+      testId: 'transaction',
+      name: 'investments-pages-holding-buy',
+    })
     await goTo(page, '#/investments/settings', croatian ? 'Postavke' : 'Settings')
-    await lookAtDialog(page, press, shoot, '[data-testid="account-edit"]', '[data-testid="account-form"]', 'dialog-investments-account')
+    await pressSelector(page, press, '[data-testid="account-open"]')
+    await page.waitForSelector('[data-testid="investments-account-page"] [data-testid="account-details"]', { visible: true, timeout: 10_000 })
+    await delay(300)
+    await shoot('investments-pages-account')
+    await lookAtEditPage(page, press, shoot, {
+      opener: '[data-testid="account-page-edit"]',
+      shown: '[data-testid="account-form"]',
+      path: '#/investments/account/edit',
+      testId: 'account',
+      name: 'investments-pages-account-edit',
+    })
     // The same account taking IBKR's mailed report asks its start day.
-    await pressSelector(page, press, '[data-testid="account-edit"]')
+    await pressSelector(page, press, '[data-testid="account-page-edit"]')
     await page.waitForSelector('[data-testid="account-form"]', { visible: true, timeout: 10_000 })
     await pressSelector(page, press, '[data-testid="account-rows-from"] [data-value="mail"]')
     await page.waitForSelector('[data-testid="account-starts-on"]', { visible: true, timeout: 5_000 }).catch(() => {
       throw new Error('an account taking the mailed report asks no start day')
     })
     await delay(300)
-    await shoot('dialog-investments-account-mail')
+    await shoot('investments-pages-account-mail')
     // The list of where its rows come from, with a later source added that takes over on a day of its own.
     await pressSelector(page, press, '[data-testid="account-source-add"]')
     await scrollIntoDialogView(page, '[data-testid="account-source-add"]')
     await delay(300)
-    await shoot('dialog-investments-account-mail-sources')
+    await shoot('investments-pages-account-mail-sources')
     await pressSelector(page, press, '[data-testid="account-source-remove"]')
     // A start day in a filed tax year is refused under the field once Save is pressed.
     await typeDay(await page.$('[data-testid="account-starts-on"]'), '2024-03-01')
     await pressSelector(page, press, '[data-testid="account-save"]')
     await elementSays(page, '[data-testid="account-form"]', ['2024'], 'the start day in a filed tax year is not refused under its field')
     await delay(300)
-    await shoot('dialog-investments-account-filed')
+    await shoot('investments-pages-account-filed')
     if (await page.$('[data-testid="account-handover"]')) throw new Error('a refused start day still warns of the rows saving takes out')
     // A start day in an open year over rows typed by hand warns of the rows that go, listed by day, what they are and their euros.
     await typeDay(await page.$('[data-testid="account-starts-on"]'), '2026-01-02')
@@ -1117,11 +1182,18 @@ export function investmentsDialogsFlowIn(language) {
     })
     await scrollIntoDialogView(page, '[data-testid="account-handover"]')
     await delay(300)
-    await shoot('dialog-investments-account-handover')
-    // A day after the account's last row by hand goes in, and the list says where its rows come from.
+    await shoot('investments-pages-account-handover')
+    // A day after the account's last row by hand goes in, and its page and the list say where its rows come from.
     await typeDay(await page.$('[data-testid="account-starts-on"]'), '2099-01-04')
     await pressSelector(page, press, '[data-testid="account-save"]')
     await dialogGone(page, '[data-testid="account-form"]')
+    await elementSays(
+      page,
+      '[data-testid="account-details"]',
+      [croatian ? 'Izvješće IBKR-a poštom od' : 'IBKR report by mail from'],
+      "the account's page does not say the account takes the mailed report",
+    )
+    await pressSelector(page, press, '[data-testid="investments-account-page"] [data-testid="details-back"]')
     await elementSays(
       page,
       '[data-testid="investments-accounts"]',
@@ -1131,8 +1203,6 @@ export function investmentsDialogsFlowIn(language) {
     await shootAt(page, shoot, await page.$('[data-testid="investments-accounts"]'), 'investments-accounts-mail')
   }
 }
-
-export const investmentsDialogsFlow = investmentsDialogsFlowIn('en')
 
 /** Waits for the screen header's line to hold the text, such as the prices fetch under way. */
 async function headerSays(page, text, failure, timeout = 10_000) {
@@ -1554,8 +1624,7 @@ export async function investmentsHistoryFlow(page, { press, shoot, inspect }) {
     await page.waitForSelector('[data-testid="transaction-summary"]', { visible: true, timeout: 10_000 })
     await delay(300)
     const says = await page.$eval('[data-testid="transaction-summary"]', (summary) => summary.textContent?.includes('Tax on this sale') === true)
-    await page.keyboard.press('Escape')
-    await dialogGone(page, '[data-testid="transaction-form"]')
+    await cancelEditPage(page, press, 'transaction', '[data-testid="transaction-form"]')
     return says
   }
   if (await holdingSaysTaxFree()) throw new Error('a holding page says what turns tax-free before the history is complete')
@@ -1598,8 +1667,8 @@ export async function investmentsAddHeldFlow(page, { press, shoot, inspect }) {
   await page.waitForSelector('[data-testid="transaction-form"]', { visible: true, timeout: 10_000 })
   if (await page.$('[data-testid="transaction-happened"]')) throw new Error('adding what you hold offers more than a buy')
   await delay(300)
-  await elementSays(page, '[role="dialog"]', ['Kuna also adds a deposit'], 'the dialog does not say it adds a deposit')
-  await inspect?.('the dialog of what you hold')
+  await elementSays(page, '[data-testid="transaction-edit-page"]', ['Kuna also adds a deposit'], 'the page does not say it adds a deposit')
+  await inspect?.('the page of what you hold')
   await shoot('investments-add-held')
   await chooseStartingWith(page, press, '[data-testid="transaction-instrument"]', 'Example World')
   await chooseStartingWith(page, press, '[data-testid="transaction-account"]', 'Broker One')

@@ -22,7 +22,7 @@ const shown = (field: keyof TransactionTexts): string | false => (props.tried &&
 </script>
 
 <template>
-  <InstrumentField v-model="texts.instrument" :label="words.fields.holding" :error="shown('instrument')" :book="book" test-id="transaction-instrument" />
+  <InstrumentField v-model="texts.instrument" :label="words.fields.holding" :error="shown('instrument')" :book="book" field="instrument" test-id="transaction-instrument" />
   <UFormField :label="words.fields.newUnits" :help="words.fields.splitHelp" :error="shown('newUnits')">
     <UInput v-model="texts.newUnits" inputmode="numeric" class="w-full" data-testid="transaction-new-units" />
   </UFormField>

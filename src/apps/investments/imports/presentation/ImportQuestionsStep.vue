@@ -22,7 +22,7 @@ import { twinWords } from '../../../../shared/ai/presentation/copiedRowsWords'
 import FormGrid from '../../../../shared/ui/FormGrid.vue'
 import { bookingStart } from '../../mail/domain/askedRowStart'
 import type { AskedRowStart } from '../../mail/domain/askedRowStart'
-import TransactionDialog from '../../transactions/presentation/TransactionDialog.vue'
+import BookingDialog from './BookingDialog.vue'
 
 /**
  * What the rows cannot say: whether a row like a record Kuna has is that record, the ratio of each split no vendor
@@ -228,7 +228,7 @@ function shareHelp(step: SpinOffStep): string {
         />
       </template>
     </QuestionList>
-    <TransactionDialog v-if="workbookImport.book.value !== null" v-model:open="bookingOpen" :book="workbookImport.book.value" :editing="null" v-bind="booking ?? {}" />
+    <BookingDialog v-if="workbookImport.book.value !== null && booking !== null" v-model:open="bookingOpen" :book="workbookImport.book.value" :start="booking.start" :booking="booking.booking" />
 
     <section v-if="asked.splits.length > 0" class="flex flex-col gap-1" data-testid="import-splits">
       <h3 class="type-card-title">{{ words.questions.splits }}</h3>

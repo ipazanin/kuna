@@ -33,9 +33,17 @@ const shown = (field: keyof TransactionTexts): string | false => (props.tried &&
   <UFormField :label="words.fields.moves" class="sm:col-span-2">
     <ChoiceButtons v-model="texts.moves" :options="MOVES" :label="words.fields.moves" data-testid="transaction-moves" />
   </UFormField>
-  <AccountField v-model="texts.account" :label="words.fields.from" :error="shown('account')" :book="book" test-id="transaction-account" />
-  <AccountField v-model="texts.toAccount" :label="words.fields.to" :error="shown('toAccount')" :book="book" test-id="transaction-to-account" />
-  <InstrumentField v-if="texts.moves === 'units'" v-model="texts.instrument" :label="words.fields.holding" :error="shown('instrument')" :book="book" test-id="transaction-instrument" />
+  <AccountField v-model="texts.account" :label="words.fields.from" :error="shown('account')" :book="book" field="account" test-id="transaction-account" />
+  <AccountField v-model="texts.toAccount" :label="words.fields.to" :error="shown('toAccount')" :book="book" field="toAccount" test-id="transaction-to-account" />
+  <InstrumentField
+    v-if="texts.moves === 'units'"
+    v-model="texts.instrument"
+    :label="words.fields.holding"
+    :error="shown('instrument')"
+    :book="book"
+    field="instrument"
+    test-id="transaction-instrument"
+  />
   <UFormField :label="words.fields.date" :error="shown('date')">
     <DayField v-model="texts.date" class="w-full" data-testid="transaction-date" />
   </UFormField>

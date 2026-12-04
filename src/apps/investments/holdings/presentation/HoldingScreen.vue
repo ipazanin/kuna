@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 
 import { holdingMix } from '../domain/holdingMix'
@@ -11,15 +11,14 @@ import CompareWith from '../../compare/presentation/CompareWith.vue'
 import { useComparison } from '../../compare/presentation/useComparison'
 import { useInvestmentsBooks } from '../../workbook/application/investmentsStore'
 import { hasTransactions } from '../../workbook/domain/investmentBook'
-import TransactionDialog from '../../transactions/presentation/TransactionDialog.vue'
+import { newTransactionLink } from '../../transactions/presentation/transactionPages'
 import HoldingDetailsCard from './HoldingDetailsCard.vue'
 import { holdingDetails } from './holdingDetails'
 import HoldingHero from './HoldingHero.vue'
 import HoldingIncomeCard from './HoldingIncomeCard.vue'
 import HoldingRecordsCard from './HoldingRecordsCard.vue'
-import InstrumentDialog from './InstrumentDialog.vue'
 import type { InstrumentFocus } from './instrumentForm'
-import { HOLDINGS_ROUTE, holdingNamed } from './holdingLinks'
+import { editHoldingLink, HOLDINGS_ROUTE, holdingNamed } from './holdingLinks'
 import { mixDonut } from './mixDonut'
 import OpenLotsCard from './OpenLotsCard.vue'
 import { storedSecret } from '../../../../shared/secrets/infrastructure/browserSecrets'
@@ -91,13 +90,10 @@ const rings = computed(() => {
   return details.value.rings.map((mix) => ({ mix, donut: mixDonut(holdingMix(alone, book, facts.value, mix), book, null, 'holding') }))
 })
 
-const adding = ref(false)
-const changing = ref(false)
-const changingAt = ref<InstrumentFocus>()
+const router = useRouter()
 
 function change(focus?: InstrumentFocus): void {
-  changingAt.value = focus
-  changing.value = true
+  if (holding.value !== null) void router.push(editHoldingLink(holding.value.instrument, focus))
 }
 
 /** Asks the vendors again for this holding's facts, and says whether it could. A run that fails leaves the warning as it was, and the next press asks again. */
@@ -137,8 +133,8 @@ const description = computed(() => {
     <template v-else-if="holding !== null && sources !== null">
       <PageHeader :title="holding.instrument.name" :description="description">
         <template #actions>
-          <UButton :label="words.actions.change" icon="i-lucide-pencil" color="neutral" variant="outline" data-testid="holding-change" @click="change()" />
-          <UButton :label="words.actions.add" icon="i-lucide-plus" data-testid="holding-add-transaction" @click="adding = true" />
+          <UButton :to="editHoldingLink(holding.instrument)" :label="words.actions.change" icon="i-lucide-pencil" color="neutral" variant="outline" data-testid="holding-change" />
+          <UButton :to="newTransactionLink({ happened: 'buy', instrument: holding.instrument })" :label="words.actions.add" icon="i-lucide-plus" data-testid="holding-add-transaction" />
         </template>
       </PageHeader>
       <HoldingHero :holding="holding" :today="sources.today" />
@@ -213,8 +209,6 @@ const description = computed(() => {
         <HoldingRecordsCard :holding="holding" :records="records" />
         <HoldingIncomeCard v-if="hasIncome" :records="records" />
       </DashboardGrid>
-      <InstrumentDialog v-model:open="changing" :instrument="holding.instrument" :book="sources.book" :focus="changingAt" />
-      <TransactionDialog v-model:open="adding" :book="sources.book" :editing="null" :start="{ happened: 'buy', instrument: holding.instrument.id }" />
     </template>
     <template v-else-if="state.workbook !== null">
       <PageHeader :title="words.holding" />

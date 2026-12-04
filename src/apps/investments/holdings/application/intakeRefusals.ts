@@ -47,7 +47,7 @@ export function importKeyRefusals<R extends { readonly id: RecordId; readonly im
   return added.some(({ record, before }) => keysHeldTwice(book, record, before).length > 0) ? [{ kind: 'import-key-held' }] : []
 }
 
-/** The sentence of a refused change of periods, short enough for the field under them, for the account dialog and the write alike. */
+/** The sentence of a refused change of periods, short enough for the field under them, for the account's edit page and the write alike. */
 export function sourcesRefusalText(refusal: PeriodsChangeRefusal, undoing: boolean): string {
   return sourcesRefusalIn(words, refusal, undoing)
 }

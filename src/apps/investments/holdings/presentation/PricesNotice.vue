@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 import UAlert from '@nuxt/ui/components/Alert.vue'
 import UButton from '@nuxt/ui/components/Button.vue'
@@ -15,7 +15,7 @@ import { usePrices } from '../../prices/presentation/usePrices'
 import { PRICE_VENDORS } from '../../prices/infrastructure/vendors/priceVendors'
 import { INVESTMENTS_PRICES_ROUTE } from '../../overview/presentation/investmentLinks'
 import { words as pricesWords } from '../../prices/presentation/words'
-import InstrumentDialog from './InstrumentDialog.vue'
+import { editHoldingLink } from './holdingLinks'
 import { words } from './words'
 import { dayLabel } from '../../../../shared/calendar/dayLabel'
 import { formatCurrencyAmount } from '../../../../shared/money/moneyFormat'
@@ -23,8 +23,8 @@ import { TONE_ICONS } from '../../../../shared/ui/toneText'
 
 /**
  * Every held instrument whose price is missing, stale or refused, with why, the holdings valued at a price entered by
- * hand, and cash below zero, one line each. A line a listing at a price source would fix opens the holding's dialog
- * with a search for it, and a missing key links to the Prices settings. A missing price a fetch under way may still
+ * hand, and cash below zero, one line each. A line a listing at a price source would fix opens the holding's edit page
+ * searching for it, and a missing key links to the Prices settings. A missing price a fetch under way may still
  * bring is left to the header's line.
  */
 const props = defineProps<{
@@ -39,7 +39,7 @@ const prices = usePrices()
 interface NoticeLine {
   readonly text: string
   readonly link: { readonly label: string; readonly to: RouteLocationRaw } | null
-  /** The holding whose dialog a listing found at a price source would fix, or null. */
+  /** The holding a listing found at a price source would fix, or null. */
   readonly fix: Instrument | null
 }
 
@@ -102,12 +102,9 @@ const problems = computed((): NoticeLine[] => [
 const byHand = computed(() => notice.value.byHand.map((holding) => plain(words.notice.byHand(named(holding.instrument), closeDay(holding)))))
 const shownEmpty = computed(() => problems.value.length === 0 && byHand.value.length === 0)
 
-const fixing = ref<Instrument | null>(null)
-const dialogOpen = ref(false)
-
-function fix(instrument: Instrument): void {
-  fixing.value = instrument
-  dialogOpen.value = true
+/** The holding's edit page, searching the price sources for its ISIN or else its name. */
+function fixLink(instrument: Instrument): RouteLocationRaw {
+  return editHoldingLink(instrument, 'search', instrument.isin ?? instrument.name)
 }
 </script>
 
@@ -127,6 +124,7 @@ function fix(instrument: Instrument): void {
           <UButton v-if="line.link !== null" :to="line.link.to" :label="line.link.label" color="neutral" variant="link" size="sm" class="inline-target px-0" data-testid="investments-notice-link" />
           <UButton
             v-if="line.fix !== null"
+            :to="fixLink(line.fix)"
             :label="words.notice.findListing"
             icon="i-lucide-search"
             color="neutral"
@@ -134,11 +132,9 @@ function fix(instrument: Instrument): void {
             size="sm"
             class="inline-target px-0"
             data-testid="investments-notice-fix"
-            @click="fix(line.fix)"
           />
         </li>
       </ul>
     </template>
   </UAlert>
-  <InstrumentDialog v-if="fixing !== null" v-model:open="dialogOpen" :instrument="fixing" :book="book" focus="search" :search-for="fixing.isin ?? fixing.name" />
 </template>

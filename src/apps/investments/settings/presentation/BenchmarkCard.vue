@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UFormField from '@nuxt/ui/components/FormField.vue'
 
 import { INSTRUMENT_WRITES } from '../../holdings/application/holdingWrites'
-import InstrumentDialog from '../../holdings/presentation/InstrumentDialog.vue'
+import { newHoldingLink } from '../../holdings/presentation/holdingLinks'
 import { usePortfolio } from '../../holdings/presentation/usePortfolio'
 import { benchmarkChanges, benchmarkOf, benchmarkState } from '../../performance/domain/benchmark'
 import { useInvestmentsBooks } from '../../workbook/application/investmentsStore'
@@ -30,7 +30,6 @@ const closeLine = computed(() => {
   if (standing === null || standing.kind === 'none') return ''
   return standing.kind === 'no-closes' ? text.noCloses : standing.late ? text.lateClose(dayLabel(standing.close.date)) : text.lastClose(dayLabel(standing.close.date))
 })
-const adding = ref(false)
 
 async function choose(value: string): Promise<void> {
   const picked = instruments.value.find((instrument) => instrument.id === value) ?? null
@@ -64,9 +63,8 @@ async function choose(value: string): Promise<void> {
         />
       </UFormField>
       <div>
-        <UButton :label="text.add" icon="i-lucide-plus" color="neutral" variant="outline" data-testid="benchmark-add" @click="adding = true" />
+        <UButton :to="newHoldingLink({ benchmark: true })" :label="text.add" icon="i-lucide-plus" color="neutral" variant="outline" data-testid="benchmark-add" />
       </div>
     </div>
-    <InstrumentDialog v-model:open="adding" :instrument="null" :book="state.workbook.book" as-benchmark />
   </AppCard>
 </template>

@@ -1,25 +1,26 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import UButton from '@nuxt/ui/components/Button.vue'
 
 import type { PortfolioSources } from '../../holdings/domain/holding'
 import { latestRecords } from '../../holdings/domain/latestRecords'
-import type { TransactionRecord } from '../../transactions/domain/listedTransactions'
-import TransactionDialog from '../../transactions/presentation/TransactionDialog.vue'
 import { TRANSACTIONS_ROUTE } from '../../transactions/domain/transactionLinks'
 import { transactionLine } from '../../transactions/presentation/transactionLine'
+import { transactionLink } from '../../transactions/presentation/transactionPages'
 import { words as transactionWords } from '../../transactions/presentation/words'
 import { words } from './words'
 import { recentDayLabel } from '../../../../shared/calendar/dayLabel'
 import { roomAtLeast } from '../../../../shared/layout/pageRoom'
 import AppCard from '../../../../shared/ui/AppCard.vue'
+import DrillLink from '../../../../shared/ui/DrillLink.vue'
 import FigureTable from '../../../../shared/ui/FigureTable.vue'
 import MoneyText from '../../../../shared/ui/MoneyText.vue'
 import ListRow from '../../../../shared/ui/ListRow.vue'
+import RecordRow from '../../../../shared/ui/RecordRow.vue'
 
 /**
- * The five newest records of every kind, each opening its record's dialog in place, with a link to all of them. The card spans its row,
- * so from 42rem, the room a 1024 px window leaves beside the sidebar, it is a table with the columns of Transactions.
+ * The five newest records of every kind, each opening its page, with a link to all of them. The card spans its row, so from 42rem,
+ * the room a 1024 px window leaves beside the sidebar, it is a table with the columns of Transactions.
  */
 const props = defineProps<{
   sources: PortfolioSources
@@ -41,14 +42,6 @@ const lines = computed(() =>
     }
   }),
 )
-
-const editing = ref<TransactionRecord | null>(null)
-const changing = ref(false)
-
-function change(entry: TransactionRecord): void {
-  editing.value = entry
-  changing.value = true
-}
 </script>
 
 <template>
@@ -63,10 +56,10 @@ function change(entry: TransactionRecord): void {
         </tr>
       </thead>
       <tbody>
-        <tr v-for="line in lines" :key="line.entry.record.id" class="cursor-pointer transition-colors hover:bg-elevated" @click="change(line.entry)">
+        <RecordRow v-for="line in lines" :key="line.entry.record.id" :to="transactionLink(line.entry)">
           <td class="align-top text-toned">{{ line.day }}</td>
           <th scope="row" class="cell-wraps text-start align-top font-normal">
-            <button type="button" class="text-start text-highlighted" data-testid="investments-latest-row">{{ line.kind }}</button>
+            <DrillLink :to="transactionLink(line.entry)" class="text-highlighted" data-testid="investments-latest-row">{{ line.kind }}</DrillLink>
             <span class="block type-caption">{{ line.subject }}</span>
           </th>
           <td class="cell-wraps align-top text-toned">{{ line.account }}</td>
@@ -75,12 +68,12 @@ function change(entry: TransactionRecord): void {
             <span v-else class="figure text-muted">{{ line.moved }}</span>
             <span v-if="line.euros !== null && line.moved !== ''" class="block figure type-caption">{{ line.moved }}</span>
           </td>
-        </tr>
+        </RecordRow>
       </tbody>
     </FigureTable>
     <ul v-else class="near-figures flex flex-col py-2">
       <li v-for="line in lines" :key="line.entry.record.id" class="border-t border-default first:border-t-0">
-        <ListRow as="button" :title="line.kind" :caption="line.caption" data-testid="investments-latest-row" @click="change(line.entry)">
+        <ListRow :to="transactionLink(line.entry)" :title="line.kind" :caption="line.caption" data-testid="investments-latest-row">
           <template #amount>
             <MoneyText v-if="line.euros !== null" :cents="line.euros" v-bind="line.flows ? { tone: 'flow' } : { sign: 'magnitude' }" />
             <span v-else class="figure text-muted">{{ line.moved }}</span>
@@ -100,6 +93,5 @@ function change(entry: TransactionRecord): void {
         data-testid="investments-all-transactions"
       />
     </div>
-    <TransactionDialog v-model:open="changing" :book="sources.book" :editing="editing" />
   </AppCard>
 </template>

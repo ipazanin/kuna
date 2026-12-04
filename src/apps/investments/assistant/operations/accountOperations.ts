@@ -26,7 +26,7 @@ function sourcesOf(text: string | null, kept: readonly InvestmentPeriod[]): read
   return periods
 }
 
-/** A name as the account dialog takes it, trimmed and never blank. */
+/** A name as the account's edit page takes it, trimmed and never blank. */
 function nameOf(text: string): string {
   const name = text.trim()
   refuseOnErrors({ name: name === '' ? settingsWords.accountDialog.nameError : null })
@@ -34,7 +34,7 @@ function nameOf(text: string): string {
 }
 
 /**
- * Accounts at a broker, as the account dialog adds, changes and deletes them, each with where its rows come from. One that
+ * Accounts at a broker, as the account's edit page adds, changes and deletes them, each with where its rows come from. One that
  * records name keeps them, so its deletion is refused. Periods that reach into a filed tax year are refused, and the rows of
  * days a change gives another source go in the same write.
  */

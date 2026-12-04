@@ -1,32 +1,35 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, inject } from 'vue'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UFormField from '@nuxt/ui/components/FormField.vue'
 
-import InstrumentDialog from '../../holdings/presentation/InstrumentDialog.vue'
 import OptionalSelect from '../../../../shared/ui/OptionalSelect.vue'
 import { listingLine } from '../../holdings/presentation/holdingText'
 import type { InvestmentBook } from '../../workbook/domain/investmentBook'
+import { NEW_RECORD_PAGES } from './heldTransaction'
+import type { PickedField } from './heldTransaction'
 import { words } from './words'
 
-/** One of the file's instruments by its id, found by name, symbol or ISIN, or a new one added on the spot. */
+/** One of the file's instruments by its id, found by name, symbol or ISIN, or a new one added on its own page and picked on the way back. */
 const instrument = defineModel<string>({ required: true })
 
 const props = defineProps<{
   label: string
   error: string | false
   book: InvestmentBook
+  /** The transaction's field a new holding goes into. */
+  field: Extract<PickedField, 'instrument' | 'received'>
   /** Whether no holding is a choice too, as for interest. */
   optional?: boolean
   testId: string
 }>()
 
-const adding = ref(false)
+const pages = inject(NEW_RECORD_PAGES, null)
 const items = computed(() => props.book.instruments.map((candidate) => ({ label: candidate.name, value: candidate.id as string, description: listingLine(candidate), isin: candidate.isin ?? '' })))
 </script>
 
 <template>
-  <UFormField :label="label" :help="words.fields.holdingHelp" :error="error" class="sm:col-span-2">
+  <UFormField :label="label" v-bind="pages === null ? {} : { help: words.fields.holdingHelp }" :error="error" class="sm:col-span-2">
     <div class="flex items-center gap-2">
       <OptionalSelect
         v-model="instrument"
@@ -38,8 +41,16 @@ const items = computed(() => props.book.instruments.map((candidate) => ({ label:
         class="min-w-0 flex-1"
         :data-testid="testId"
       />
-      <UButton :label="words.fields.newHolding" icon="i-lucide-plus" color="neutral" variant="outline" class="shrink-0" :data-testid="`${testId}-new`" @click="adding = true" />
+      <UButton
+        v-if="pages !== null"
+        :to="pages.holding(field)"
+        :label="words.fields.newHolding"
+        icon="i-lucide-plus"
+        color="neutral"
+        variant="outline"
+        class="shrink-0"
+        :data-testid="`${testId}-new`"
+      />
     </div>
   </UFormField>
-  <InstrumentDialog v-model:open="adding" :instrument="null" :book="book" @saved="instrument = $event.id" />
 </template>

@@ -8,7 +8,10 @@ import { INVESTMENTS_HOME_CARD } from './home/presentation/investmentsHomeCard'
 import { investmentsHubFigures } from './home/presentation/investmentsHubFigures'
 import { shownPortfolio } from './home/presentation/shownPortfolio'
 import { INVESTMENTS_OVERVIEW_ROUTE, INVESTMENTS_SETTINGS_ROUTE, INVESTMENTS_START_ROUTE } from './overview/presentation/investmentLinks'
-import { HOLDING_ROUTE, HOLDINGS_ROUTE } from './holdings/presentation/holdingLinks'
+import { ACCOUNT_EDIT_ROUTE, ACCOUNT_NEW_ROUTE, ACCOUNT_ROUTE } from './accounts/presentation/accountLinks'
+import { words as accountWords } from './accounts/presentation/words'
+import { HOLDING_EDIT_ROUTE, HOLDING_NEW_ROUTE, HOLDING_ROUTE, HOLDINGS_ROUTE } from './holdings/presentation/holdingLinks'
+import { TRANSACTION_EDIT_ROUTE, TRANSACTION_NEW_ROUTE, TRANSACTION_ROUTE } from './transactions/presentation/transactionPages'
 import { usePortfolio } from './holdings/presentation/usePortfolio'
 import { useMailReports } from './mail/presentation/useMailReports'
 import { TRANSACTIONS_ROUTE } from './transactions/domain/transactionLinks'
@@ -82,6 +85,67 @@ export const investmentsApp: AppContribution = {
     PERFORMANCE,
     TAX,
     { path: HOLDING_ROUTE, needsRecord: true, under: HOLDINGS_ROUTE, title: holdingsWords.holding, icon: 'i-lucide-chart-line', component: () => import('./holdings/presentation/HoldingScreen.vue') },
+    {
+      path: HOLDING_NEW_ROUTE,
+      under: HOLDINGS_ROUTE,
+      title: holdingsWords.instrumentDialog.addTitle,
+      icon: 'i-lucide-chart-line',
+      component: () => import('./holdings/presentation/HoldingEditScreen.vue'),
+    },
+    {
+      path: HOLDING_EDIT_ROUTE,
+      needsRecord: true,
+      under: HOLDINGS_ROUTE,
+      title: holdingsWords.instrumentDialog.changeTitle,
+      icon: 'i-lucide-chart-line',
+      component: () => import('./holdings/presentation/HoldingEditScreen.vue'),
+    },
+    {
+      path: TRANSACTION_ROUTE,
+      needsRecord: true,
+      under: TRANSACTIONS_ROUTE,
+      title: transactionWords.page.title,
+      icon: 'i-lucide-arrow-left-right',
+      component: () => import('./transactions/presentation/TransactionScreen.vue'),
+    },
+    {
+      path: TRANSACTION_NEW_ROUTE,
+      under: TRANSACTIONS_ROUTE,
+      title: transactionWords.dialog.addTitle,
+      icon: 'i-lucide-arrow-left-right',
+      component: () => import('./transactions/presentation/TransactionEditScreen.vue'),
+    },
+    {
+      path: TRANSACTION_EDIT_ROUTE,
+      needsRecord: true,
+      under: TRANSACTIONS_ROUTE,
+      title: transactionWords.dialog.changeTitle,
+      icon: 'i-lucide-arrow-left-right',
+      component: () => import('./transactions/presentation/TransactionEditScreen.vue'),
+    },
+    {
+      path: ACCOUNT_ROUTE,
+      needsRecord: true,
+      under: INVESTMENTS_SETTINGS_ROUTE,
+      title: accountWords.page.title,
+      icon: 'i-lucide-wallet',
+      component: () => import('./accounts/presentation/AccountScreen.vue'),
+    },
+    {
+      path: ACCOUNT_NEW_ROUTE,
+      under: INVESTMENTS_SETTINGS_ROUTE,
+      title: settingsWords.accountDialog.addTitle,
+      icon: 'i-lucide-wallet',
+      component: () => import('./accounts/presentation/AccountEditScreen.vue'),
+    },
+    {
+      path: ACCOUNT_EDIT_ROUTE,
+      needsRecord: true,
+      under: INVESTMENTS_SETTINGS_ROUTE,
+      title: settingsWords.accountDialog.changeTitle,
+      icon: 'i-lucide-wallet',
+      component: () => import('./accounts/presentation/AccountEditScreen.vue'),
+    },
     SETTINGS,
     { path: INVESTMENTS_START_ROUTE, title: words.start, icon: 'i-lucide-door-open', component: () => import('./onboarding/presentation/StartScreen.vue'), bare: true },
   ],

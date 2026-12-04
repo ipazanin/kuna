@@ -898,7 +898,7 @@ async function checkWidth(session, width) {
     await shoot('stacked-section-snap')
   })
 
-  // Each first screen's newest entries: Spending's open the entry's page, Investments' open their dialog in place, and Company's go to the row on Transactions.
+  // Each first screen's newest entries: Spending's open the entry's page, Investments' the transaction's page, and Company's go to the row on Transactions.
   await step('latest-entries', async () => {
     const tapFirst = async (selector) => {
       const row = await page.waitForSelector(selector, { visible: true })
@@ -916,10 +916,9 @@ async function checkWidth(session, width) {
 
     await open(page, `&investments=sample&load=${Date.now()}#/investments`, 'Overview')
     await tapFirst('[data-testid="investments-latest-row"]')
-    await waitForText(page, '[role="dialog"] h2', 'Change a transaction')
-    await expect(hashOf(page), (hash) => hash === '#/investments', 'an Investments row left the Overview')
+    await page.waitForSelector('[data-testid="transaction-page"] [data-testid="transaction-page-edit"]', { visible: true })
+    await expect(hashOf(page), (hash) => hash.startsWith('#/investments/transaction?'), "an Investments row did not open the transaction's page")
     await shoot('investments-latest-record')
-    await page.keyboard.press('Escape')
 
     await open(page, '#/company', 'Overview')
     await tapFirst('[data-testid="company-latest-row"]')
@@ -2917,7 +2916,15 @@ async function checkWidth(session, width) {
     await shoot('investments-holdings-by-currency')
   })
 
-  // A fund with no mix by sector or country offers Type its mix on its Details card, which opens the Change dialog.
+  /** Leaves the holding's edit page by Cancel, tapping Leave when it asks about changes not saved. */
+  const cancelHoldingEdit = async () => {
+    await (await page.waitForSelector('[data-testid="instrument-cancel"]', { visible: true })).tap()
+    const leave = await page.waitForSelector('[data-testid="edit-page-leave"]', { visible: true, timeout: 2_000 }).catch(() => null)
+    if (leave !== null) await leave.tap()
+    await page.waitForFunction(() => !document.querySelector('[data-testid="instrument-form"]'), { timeout: 5_000 })
+  }
+
+  // A fund with no mix by sector or country offers Type its mix on its Details card, which opens its edit page.
   await step('investments-holding-type-mix', async () => {
     await page.goto(`${BASE}?theme=dark&investments=sample&load=${Date.now()}#/investments/holding?instrument=${SAMPLE_INDEX_FUND}`, { waitUntil: 'networkidle0' })
     await waitForTitle(page, 'Example Index Fund')
@@ -2926,15 +2933,13 @@ async function checkWidth(session, width) {
     await typeMix.tap()
     await page.waitForSelector('[data-testid="instrument-form"]', { visible: true })
     await page.waitForSelector('[data-testid="instrument-distribution"]', { visible: true })
-    // The dialog scales in, so its controls reach their size once it has settled.
     await delay(400)
-    await inspect(page, `${width}px the Change dialog of a fund`)
+    await inspect(page, `${width}px the edit page of a fund`)
     await shoot('investments-holding-change-fund')
-    await (await waitForText(page, '[role="dialog"] button', 'Cancel')).tap()
-    await page.waitForFunction(() => !document.querySelector('[role="dialog"]'), { timeout: 5_000 })
+    await cancelHoldingEdit()
   })
 
-  // In the Change dialog of a fund, Paste from factsheet reads a pasted country table in English and Croatian, flags the line it cannot read, and fills the country mix only on Fill. Cancel leaves the file as it was.
+  // On the edit page of a fund, Paste from factsheet reads a pasted country table in English and Croatian, flags the line it cannot read, and fills the country mix only on Fill. Cancel leaves the file as it was.
   await step('investments-holding-paste-factsheet', async () => {
     await page.goto(`${BASE}?theme=dark&investments=sample&load=${Date.now()}#/investments/holding?instrument=${SAMPLE_WORLD_ETF}`, { waitUntil: 'networkidle0' })
     await waitForTitle(page, 'Example World ETF')
@@ -2965,7 +2970,7 @@ async function checkWidth(session, width) {
       (count) => count === typedLines,
       'Paste from factsheet changed the mix before Fill',
     )
-    await inspect(page, `${width}px Paste from factsheet in the Change dialog`)
+    await inspect(page, `${width}px Paste from factsheet on the edit page`)
     await shoot('investments-holding-paste-factsheet')
     const fill = await page.waitForSelector('[data-testid="instrument-mix-paste-fill"]', { visible: true })
     await expect(
@@ -2977,8 +2982,7 @@ async function checkWidth(session, width) {
     await page.waitForFunction(() => !document.querySelector('[data-testid="instrument-mix-paste"]') && document.querySelectorAll('[data-testid="instrument-mix-line"]').length === 4, {
       timeout: 5_000,
     })
-    await (await waitForText(page, '[role="dialog"] button', 'Cancel')).tap()
-    await page.waitForFunction(() => !document.querySelector('[role="dialog"]'), { timeout: 5_000 })
+    await cancelHoldingEdit()
   })
 
   // A fund whose fund profile came back empty warns on its Details card, naming Alpha Vantage and its symbol there. Ask again asks for it at once, with a made-up key this step removes, and the fake Alpha Vantage's answer clears the warning and shows the fund's size.
@@ -2999,7 +3003,7 @@ async function checkWidth(session, width) {
     }
   })
 
-  // Don't fetch facts, focused and on the screen as the fund's fetched-facts warning opens the Change dialog, tapped on and saved, takes the warning of its empty fund profile off its Details card, and the card's typed-only line opens Change at the switch again.
+  // Don't fetch facts, focused and on the screen as the fund's fetched-facts warning opens its edit page, tapped on and saved, takes the warning of its empty fund profile off its Details card, and the card's typed-only line opens Change at the switch again.
   await step('investments-typed-facts', async () => {
     await page.goto(`${BASE}?theme=dark&investments=sample&load=${Date.now()}#/investments/holding?instrument=${SAMPLE_WORLD_ETF}`, { waitUntil: 'networkidle0' })
     await waitForTitle(page, 'Example World ETF')
@@ -3007,11 +3011,11 @@ async function checkWidth(session, width) {
     await (await page.waitForSelector('[data-testid="holding-fact-problem-change"]', { visible: true })).tap()
     await page.waitForSelector('[data-testid="instrument-form"]', { visible: true })
     const switchSelector = ':is([data-testid="instrument-typed-facts-only"][role="switch"], [data-testid="instrument-typed-facts-only"] [role="switch"])'
-    await focusIsIn(page, switchSelector, `${width}px the warning’s Change does not open the dialog at Don’t fetch facts, focused and on the screen`)
+    await focusIsIn(page, switchSelector, `${width}px the warning’s Change does not open the edit page at Don’t fetch facts, focused and on the screen`)
     const toggle = await page.waitForSelector(switchSelector, { visible: true })
     await toggle.tap()
     await page.waitForFunction((element) => element.getAttribute('aria-checked') === 'true', { timeout: 5_000 }, toggle)
-    await inspect(page, `${width}px the holding dialog with Don’t fetch facts on`)
+    await inspect(page, `${width}px the holding’s edit page with Don’t fetch facts on`)
     await shoot('investments-typed-facts')
     await (await page.waitForSelector('[data-testid="instrument-save"]', { visible: true })).tap()
     await page.waitForFunction(() => !document.querySelector('[data-testid="instrument-form"]') && !document.querySelector('[data-testid="holding-fact-problem"]'), { timeout: 10_000 })
@@ -3020,9 +3024,8 @@ async function checkWidth(session, width) {
     await delay(200)
     await change.tap()
     await page.waitForSelector('[data-testid="instrument-form"]', { visible: true, timeout: 5_000 })
-    await focusIsIn(page, switchSelector, `${width}px the typed-only line’s Change does not open the dialog at Don’t fetch facts`)
-    await page.keyboard.press('Escape')
-    await page.waitForFunction(() => !document.querySelector('[data-testid="instrument-form"]'), { timeout: 5_000 })
+    await focusIsIn(page, switchSelector, `${width}px the typed-only line’s Change does not open the edit page at Don’t fetch facts`)
+    await cancelHoldingEdit()
   })
 
   // A closed position's row opens its holding's page, and the link at its top leads back to Holdings.
@@ -3345,7 +3348,7 @@ async function checkWidth(session, width) {
     }
     const fees = await page.waitForSelector('[data-testid="transaction-fees"]')
     await fees.evaluate((element) => element.scrollIntoView({ block: 'center' }))
-    // In Chrome's touch emulation, a tap within about 200 ms of the dialog scrolling focuses the field but places no caret, so its keys insert nothing.
+    // In Chrome's touch emulation, a tap within about 200 ms of the page scrolling focuses the field but places no caret, so its keys insert nothing.
     await delay(700)
     await fees.tap()
     await page.keyboard.type('10')
@@ -3370,6 +3373,9 @@ async function checkWidth(session, width) {
     await shoot('investments-usd-buy')
     await page.tap('[data-testid="transaction-save"]')
     await waitForText(page, '[data-slot="title"]', 'Buy added')
+    await page.waitForSelector('[data-testid="transactions"]', { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error('Save on the add page does not go back to Transactions')
+    })
     await expect(rows(), (count) => count === before + 1, 'the buy is not listed')
     await delay(700)
     await (await waitForText(page, 'button', 'Undo')).tap()
@@ -3411,7 +3417,8 @@ async function checkWidth(session, width) {
     )
     await inspect(page, `${width}px a USD sale typed`)
     await shoot('investments-usd-sell')
-    await page.keyboard.press('Escape')
+    await (await page.waitForSelector('[data-testid="transaction-cancel"]', { visible: true })).tap()
+    await (await page.waitForSelector('[data-testid="edit-page-leave"]', { visible: true, timeout: 5_000 })).tap()
     await page.waitForFunction(() => !document.querySelector('[data-testid="transaction-form"]'), { timeout: 5_000 })
   })
 

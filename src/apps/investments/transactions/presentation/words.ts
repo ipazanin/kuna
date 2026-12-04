@@ -37,8 +37,7 @@ export const en = {
   },
   noMatch: 'No transaction matches these filters.',
   inMonth: (count: number): EnglishForms => ({ one: `${count} record`, other: `${count} records` }),
-  columns: { date: 'Date', what: 'What', account: 'Account', amount: 'Amount', change: 'Change' },
-  change: (kind: string, day: string) => `Change the ${kind.toLowerCase()} of ${day}`,
+  columns: { date: 'Date', what: 'What', account: 'Account', amount: 'Amount' },
   /** What a listed record says beside its kind. */
   lines: {
     exchange: 'Exchange',
@@ -206,6 +205,45 @@ export const en = {
     nearTaxFreeDay: (day: string) => `Within five days of the tax-free day, ${day}. Settlement can move either end.`,
     beyondHeld: (day: string) => `The account holds fewer units on ${day}, so the sale cannot be saved.`,
   },
+  newestFirst: 'Newest first',
+  page: {
+    title: 'Transaction',
+    name: (kind: string, day: string) => `${kind} on ${day}`,
+    missing: 'No transaction by this address. It may have been deleted.',
+    edit: 'Edit',
+    details: 'Details',
+    date: 'Date',
+    terms: 'Terms',
+    moved: {
+      trade: 'Units',
+      income: 'Units',
+      'cash-movement': 'Amount',
+      exchange: 'Amount',
+      transfer: 'Units',
+      split: 'Ratio',
+      'spin-off': 'Units received',
+      price: 'Price',
+    } satisfies Record<TransactionKind, string>,
+    foreign: 'In its currency',
+    backToTransaction: 'Back to the transaction',
+  },
+  lots: {
+    openedTitle: 'The lot it opened',
+    openedSubtitle: 'Sales close the oldest lot first',
+    closedTitle: 'The lots it closed',
+    closedSubtitle: 'Oldest first, each with its gain in euros',
+    units: 'Units',
+    cost: 'Cost',
+    taxFreeFrom: 'Free of tax from',
+    bought: 'Bought',
+    gain: 'Gain',
+  },
+  tax: {
+    title: 'Tax',
+    saleSubtitle: "What the sale adds to its year's capital gains tax",
+    paymentSubtitle: "At HNB's rate of the payment's day",
+    settled: 'How it is settled',
+  },
 }
 
 export const hr: Translation<typeof en> = {
@@ -235,8 +273,7 @@ export const hr: Translation<typeof en> = {
   },
   noMatch: 'Nijedna transakcija ne odgovara ovim filtrima.',
   inMonth: (count) => ({ one: `${count} zapis`, few: `${count} zapisa`, other: `${count} zapisa` }),
-  columns: { date: 'Datum', what: 'Što', account: 'Račun', amount: 'Iznos', change: 'Promijeni' },
-  change: (kind, day) => `Promijeni: ${kind.toLowerCase()}, ${day}`,
+  columns: { date: 'Datum', what: 'Što', account: 'Račun', amount: 'Iznos' },
   lines: {
     exchange: 'Konverzija',
     transfer: 'Prijenos',
@@ -404,11 +441,50 @@ export const hr: Translation<typeof en> = {
     nearTaxFreeDay: (day) => `Unutar pet dana od dana bez poreza (${day}). Namira može pomaknuti oba kraja.`,
     beyondHeld: (day) => `Račun ${day} ima manje jedinica, pa se prodaja ne može spremiti.`,
   },
+  newestFirst: 'Najnovije prvo',
+  page: {
+    title: 'Transakcija',
+    name: (kind, day) => `${kind}, ${day}`,
+    missing: 'Na ovoj adresi nema transakcije. Možda je obrisana.',
+    edit: 'Uredi',
+    details: 'Pojedinosti',
+    date: 'Datum',
+    terms: 'Uvjeti',
+    moved: {
+      trade: 'Količina',
+      income: 'Količina',
+      'cash-movement': 'Iznos',
+      exchange: 'Iznos',
+      transfer: 'Količina',
+      split: 'Omjer',
+      'spin-off': 'Primljena količina',
+      price: 'Cijena',
+    },
+    foreign: 'U svojoj valuti',
+    backToTransaction: 'Natrag na transakciju',
+  },
+  lots: {
+    openedTitle: 'Kupnja koju je otvorila',
+    openedSubtitle: 'Prodaja prvo zatvara najstariju kupnju',
+    closedTitle: 'Kupnje koje je zatvorila',
+    closedSubtitle: 'Najstarije prvo, svaka sa svojom dobiti u eurima',
+    units: 'Količina',
+    cost: 'Trošak',
+    taxFreeFrom: 'Bez poreza od',
+    bought: 'Kupljeno',
+    gain: 'Dobit',
+  },
+  tax: {
+    title: 'Porez',
+    saleSubtitle: 'Što prodaja dodaje porezu na kapitalnu dobit svoje godine',
+    paymentSubtitle: 'Po tečaju HNB-a s dana isplate',
+    settled: 'Kako se podmiruje',
+  },
 }
 
 export const words = language === 'hr' ? hr : en
 
-/** The sentence under each field of the transaction dialog. */
+/** The sentence under each field of the transaction's form. */
 export type TransactionErrors = Partial<Record<keyof TransactionTexts, string>>
 
 const EXAMPLE_DAY = civilDate(2026, 10, 12)
@@ -426,7 +502,7 @@ function faultText(fault: TransactionFault): string {
   }
 }
 
-/** What the dialog says under each field a draft found wrong. */
+/** What the form says under each field a draft found wrong. */
 export function transactionErrors(faults: TransactionFaults): TransactionErrors {
   return Object.fromEntries(Object.entries(faults).map(([field, fault]) => [field, faultText(fault)]))
 }

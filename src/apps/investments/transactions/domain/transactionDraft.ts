@@ -20,7 +20,7 @@ import { keyOfRecordId, recordIdOf } from '../../../../shared/storage/domain/rec
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import type { RecordKind } from '../../../../shared/storage/domain/recordKind'
 
-/** What happened, as the dialog offers it. Each names one kind of record, and a kind with a direction names it too. */
+/** What happened, as the form offers it. Each names one kind of record, and a kind with a direction names it too. */
 export const HAPPENINGS = ['buy', 'sell', 'income', 'deposit', 'withdrawal', 'fee', 'fee-refund', 'exchange', 'transfer', 'split', 'spin-off', 'price'] as const
 
 export type Happening = (typeof HAPPENINGS)[number]
@@ -81,7 +81,7 @@ export function happeningOf(entry: TransactionRecord): Happening {
   }
 }
 
-/** The dialog's fields as typed. Records are named by their ids, blank for none. */
+/** The form's fields as typed. Records are named by their ids, blank for none. */
 export interface TransactionTexts {
   happened: Happening
   account: string
@@ -111,7 +111,7 @@ export interface TransactionTexts {
   reverses: boolean
 }
 
-/** What can be wrong with a field on its own, named for the sentence the dialog shows under it. */
+/** What can be wrong with a field on its own, named for the sentence the form shows under it. */
 type PlainFault =
   | 'holding'
   | 'account'
@@ -156,8 +156,8 @@ function amountText(value: Decimal): string {
 const PERCENT = 100n
 const PERCENT_DECIMAL = decimalOfText('100')!
 
-/** The texts of a new transaction, or of the record the dialog changes. */
-export function textsOf(entry: TransactionRecord | null, start: TransactionStart, book: InvestmentBook): TransactionTexts {
+/** The texts of a new transaction, or of the record the form changes. */
+export function textsOf(entry: TransactionRecord | null, start: TransactionStart, book: Pick<InvestmentBook, 'accounts' | 'instruments'>): TransactionTexts {
   const instrument = start.instrument === null ? null : (book.instruments.find((candidate) => candidate.id === start.instrument) ?? null)
   const blank: TransactionTexts = {
     happened: start.happened,
@@ -281,7 +281,7 @@ export function ecbRateText(rates: RateBook | null, currency: CurrencyCode | nul
   return decimalShown(rate)
 }
 
-/** What the trade dialog says beside the broker's worth. */
+/** What a trade's form says beside the broker's worth. */
 export interface BrokerWorthCheck {
   /** The worth Kuna books from units × price to the cent, null while the holding, units or price cannot be read. */
   readonly booked: Decimal | null

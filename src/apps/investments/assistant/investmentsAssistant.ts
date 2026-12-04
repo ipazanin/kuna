@@ -1,3 +1,5 @@
+import { ACCOUNT_ROUTE } from '../accounts/presentation/accountLinks'
+import { words as accountWords } from '../accounts/presentation/words'
 import { HOLDING_ROUTE, HOLDINGS_ROUTE } from '../holdings/presentation/holdingLinks'
 import { words as holdingsWords } from '../holdings/presentation/words'
 import { words as incomeWords } from '../income/presentation/words'
@@ -17,9 +19,21 @@ import { words as settingsWords } from '../settings/presentation/words'
 import { TAX_ROUTE } from '../tax/presentation/taxLinks'
 import { words as taxWords } from '../tax/presentation/words'
 import { TRANSACTIONS_ROUTE } from '../transactions/domain/transactionLinks'
+import { TRANSACTION_ROUTE } from '../transactions/presentation/transactionPages'
 import { words as transactionWords } from '../transactions/presentation/words'
 import * as investmentKinds from '../workbook/domain/investmentKinds'
-import { INSTRUMENT_RECORDS } from '../workbook/domain/investmentKinds'
+import {
+  CASH_MOVEMENT_RECORDS,
+  EXCHANGE_RECORDS,
+  INCOME_RECORDS,
+  INSTRUMENT_RECORDS,
+  INVESTMENT_ACCOUNT_RECORDS,
+  PRICE_RECORDS,
+  SPIN_OFF_RECORDS,
+  SPLIT_RECORDS,
+  TRADE_RECORDS,
+  TRANSFER_RECORDS,
+} from '../workbook/domain/investmentKinds'
 import { SURTAX_CITY_2023_KEY } from '../workbook/domain/investmentSettings'
 import type { AppAssistant, AssistantPlace, PeriodParam } from '../../../shared/app/appContribution'
 import type { AppAcceptance, AppProposer } from '../../../shared/app/assistantOperations'
@@ -65,6 +79,14 @@ const PLACES: readonly AssistantPlace[] = [
   { route: HOLDINGS_ROUTE, title: holdingsWords.title, params: { on: 'day' } },
   { route: HOLDING_ROUTE, title: holdingsWords.holding, params: { instrument: { kind: INSTRUMENT_RECORDS.name } } },
   { route: TRANSACTIONS_ROUTE, title: transactionWords.title },
+  {
+    route: TRANSACTION_ROUTE,
+    title: transactionWords.page.title,
+    params: Object.fromEntries(
+      [TRADE_RECORDS, INCOME_RECORDS, CASH_MOVEMENT_RECORDS, EXCHANGE_RECORDS, TRANSFER_RECORDS, SPLIT_RECORDS, SPIN_OFF_RECORDS, PRICE_RECORDS].map((kind) => [kind.name, { kind: kind.name }]),
+    ),
+  },
+  { route: ACCOUNT_ROUTE, title: accountWords.page.title, params: { account: { kind: INVESTMENT_ACCOUNT_RECORDS.name } } },
   { route: PERFORMANCE_ROUTE, title: performanceWords.title, params: { period: PERFORMANCE_PERIOD } },
   { route: TAX_ROUTE, title: taxWords.title, params: { year: 'year' } },
   { route: INVESTMENTS_SETTINGS_ROUTE, title: settingsWords.title },

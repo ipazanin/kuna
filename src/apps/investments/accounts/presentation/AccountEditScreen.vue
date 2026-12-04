@@ -1,69 +1,96 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UFormField from '@nuxt/ui/components/FormField.vue'
 import UInput from '@nuxt/ui/components/Input.vue'
 
+import { ACCOUNT_EDIT_ROUTE, accountLink, accountNamed, ACCOUNTS_LINK } from './accountLinks'
+import { words as accountWords } from './words'
 import { INVESTMENT_ACCOUNT_WRITES } from '../../holdings/application/holdingWrites'
 import { accountHandover, writeInvestmentAccount } from '../../holdings/application/accountSourceWrites'
 import { sourcesRefusalText } from '../../holdings/application/intakeRefusals'
 import { accountSources, landingRecords, proposedMailStart, sourcesRefusal } from '../../imports/domain/accountIntake'
 import { ibkrMailReader } from '../../mail/domain/ibkrFlexRecipe'
+import { handoverWords } from '../../settings/presentation/sourceHandoverWords'
+import { words } from '../../settings/presentation/words'
+import { firstUnfiledDay } from '../../tax/domain/taxDeadlines'
+import { heldTransactionPage, pickedFieldOf, pickForTransaction } from '../../transactions/presentation/heldTransaction'
+import { TRANSACTIONS_ROUTE } from '../../transactions/domain/transactionLinks'
+import { words as transactionWords } from '../../transactions/presentation/words'
 import { useInvestmentsBooks } from '../../workbook/application/investmentsStore'
 import { BY_HAND_SOURCES, INVESTMENT_SOURCES } from '../../workbook/domain/investmentAccount'
 import type { InvestmentAccount, InvestmentSource } from '../../workbook/domain/investmentAccount'
 import { INVESTMENT_ACCOUNT_RECORDS } from '../../workbook/domain/investmentKinds'
-import { firstUnfiledDay } from '../../tax/domain/taxDeadlines'
-import { handoverWords } from './sourceHandoverWords'
-import { words } from './words'
 import { draftsOfPeriods, periodsOfDrafts } from '../../../../shared/app/periodDrafts'
 import type { PeriodDraft } from '../../../../shared/app/periodDrafts'
 import { today } from '../../../../shared/calendar/civilDate'
 import { newRecordId, recordIdOf } from '../../../../shared/storage/domain/recordId'
 import { useRecordWrites } from '../../../../shared/storage/presentation/useRecordWrites'
-import AppDialog from '../../../../shared/ui/AppDialog.vue'
 import ChoiceButtons from '../../../../shared/ui/ChoiceButtons.vue'
 import DayField from '../../../../shared/ui/DayField.vue'
+import EditPage from '../../../../shared/ui/EditPage.vue'
 import FormGrid from '../../../../shared/ui/FormGrid.vue'
 import NoteLine from '../../../../shared/ui/NoteLine.vue'
 import SourceHandoverAlert from '../../../../shared/ui/SourceHandoverAlert.vue'
+import { detailsStateOf, useHeldRecord } from '../../../../shared/ui/detailsPage'
 import { useTried } from '../../../../shared/ui/useTried'
 
-/** An account at a broker, added or changed, with where its rows come from on which days. Saving says which account it wrote. */
-const open = defineModel<boolean>('open', { required: true })
-
-const props = defineProps<{
-  /** The account to change, or null to add one. */
-  account: InvestmentAccount | null
-}>()
-
-const emit = defineEmits<{
-  saved: [account: InvestmentAccount]
-}>()
-
+/**
+ * Adds an account at a broker, or edits the one `?account=` names, with where its rows come from on which days. Added for a
+ * transaction's field, Save goes back to the transaction with the account picked. Save and Delete each write once with Undo.
+ */
 const store = useInvestmentsBooks()
+const { state } = store
 const writes = useRecordWrites(store)
+const route = useRoute()
+const page = useTemplateRef('page')
 const text = words.accountDialog
 const SOURCE_OPTIONS = INVESTMENT_SOURCES.map((source) => ({ value: source, label: text.rowsFromOptions[source] }))
 
-const book = computed(() => store.state.workbook?.book ?? null)
+const book = computed(() => state.workbook?.book ?? null)
+const adding = computed(() => route.path !== ACCOUNT_EDIT_ROUTE)
+const picked = computed(() => (adding.value ? pickedFieldOf(route.query) : null))
+const transactionPage = heldTransactionPage()
+const deleting = ref(false)
+const { record: account } = useHeldRecord(
+  () => (adding.value || book.value === null ? null : accountNamed(book.value.accounts, route.query.account)),
+  () => deleting.value,
+)
+const pageState = computed(() => detailsStateOf(state, adding.value || account.value !== null))
+const back = computed(() => {
+  if (picked.value !== null) return { to: transactionPage ?? TRANSACTIONS_ROUTE, label: transactionWords.page.backToTransaction }
+  return account.value === null ? { to: ACCOUNTS_LINK, label: accountWords.page.allAccounts } : { to: accountLink(account.value), label: account.value.name }
+})
+const missing = { title: accountWords.page.title, line: accountWords.page.missing, icon: 'i-lucide-wallet' }
+
 /** Where the account's rows come from now, as the file says or, for one that does not say, as Kuna reads it. Null for a new one. */
-const sourcesBefore = computed(() => (props.account === null || book.value === null ? null : (accountSources(book.value).get(props.account.id) ?? null)))
-/** The id the account is checked and written under: its own, or one made for a new account when the dialog opens. */
-const accountId = ref(recordIdOf(INVESTMENT_ACCOUNT_RECORDS, newRecordId()))
+const sourcesBefore = computed(() => (account.value === null || book.value === null ? null : (accountSources(book.value).get(account.value.id) ?? null)))
+/** The id the account is checked and written under: its own, or one made for a new account as the page opens. */
+const newId = recordIdOf(INVESTMENT_ACCOUNT_RECORDS, newRecordId())
+const accountId = computed(() => account.value?.id ?? newId)
 
 const name = ref('')
 const note = ref('')
 const periods = ref<readonly PeriodDraft<InvestmentSource>[]>(draftsOfPeriods(BY_HAND_SOURCES))
-const { tried, markTried } = useTried(open)
+const { tried, markTried } = useTried()
 
-watch(open, (opened) => {
-  if (!opened) return
-  name.value = props.account?.name ?? ''
-  note.value = props.account?.note ?? ''
-  accountId.value = props.account?.id ?? recordIdOf(INVESTMENT_ACCOUNT_RECORDS, newRecordId())
-  periods.value = draftsOfPeriods(sourcesBefore.value ?? BY_HAND_SOURCES)
-})
+const fieldsKey = (): string => JSON.stringify([name.value, note.value, periods.value])
+const openedKey = ref('')
+
+// The fields start from the account once the books are read, and again when the address names another one.
+watch(
+  [() => book.value !== null, () => account.value?.id],
+  ([read]) => {
+    if (!read || deleting.value) return
+    name.value = account.value?.name ?? ''
+    note.value = account.value?.note ?? ''
+    periods.value = draftsOfPeriods(sourcesBefore.value ?? BY_HAND_SOURCES)
+    openedKey.value = fieldsKey()
+  },
+  { immediate: true },
+)
+const changed = computed(() => fieldsKey() !== openedKey.value)
 
 const nameError = computed(() => (name.value.trim() === '' ? text.nameError : null))
 const typed = computed(() => periodsOfDrafts(periods.value, ['mail']))
@@ -76,7 +103,7 @@ const sourcesError = computed(() => {
   const after = record.value
   const current = book.value
   if (after === null || after.sources === null || current === null) return null
-  const going = new Set(accountHandover(current, props.account, after)?.records ?? [])
+  const going = new Set(accountHandover(current, account.value, after)?.records ?? [])
   const kept = landingRecords(current).filter((landing) => !going.has(landing.id))
   const refusal = sourcesRefusal(accountId.value, sourcesBefore.value ?? BY_HAND_SOURCES, after.sources, { kept, back: [] }, firstUnfiledDay(today()))
   return refusal === null ? null : sourcesRefusalText(refusal, false)
@@ -88,7 +115,7 @@ const handover = computed(() => {
   const after = record.value
   const current = book.value
   if (after === null || current === null || sourcesError.value !== null) return null
-  const taken = accountHandover(current, props.account, after)
+  const taken = accountHandover(current, account.value, after)
   return taken === null ? null : handoverWords(taken, after.id, current)
 })
 
@@ -112,28 +139,45 @@ function removePeriod(place: number): void {
 async function save(): Promise<void> {
   markTried()
   const after = record.value
-  if (nameError.value !== null || sourcesError.value !== null || after === null) return
-  const before = props.account
   const current = book.value
-  if (current === null) return
+  if (nameError.value !== null || sourcesError.value !== null || after === null || current === null) return
+  const before = account.value
   const written = await writes.write(before === null ? text.added : text.saved, (unit) => writeInvestmentAccount(unit, current, before, after), {
     failedTitle: before === null ? text.notAdded : text.notSaved,
   })
   if (!written) return
-  emit('saved', after)
-  open.value = false
+  if (picked.value !== null) pickForTransaction(picked.value, after.id)
+  page.value?.leave(picked.value !== null ? (transactionPage ?? TRANSACTIONS_ROUTE) : accountLink(after))
 }
 
 async function remove(): Promise<void> {
-  const before = props.account
+  const before = account.value
   if (before === null) return
-  if (await writes.write(text.deleted, (unit) => unit.of(INVESTMENT_ACCOUNT_WRITES).remove(before), { key: 'delete', failedTitle: text.notDeleted })) open.value = false
+  deleting.value = true
+  if (await writes.write(text.deleted, (unit) => unit.of(INVESTMENT_ACCOUNT_WRITES).remove(before), { key: 'delete', failedTitle: text.notDeleted })) page.value?.leaveTo(ACCOUNTS_LINK)
+  else deleting.value = false
 }
 </script>
 
 <template>
-  <AppDialog v-model:open="open" changes :title="account === null ? text.addTitle : text.changeTitle" :description="text.description">
-    <FormGrid id="investment-account" as="form" data-testid="account-form" @submit.prevent="save">
+  <EditPage
+    ref="page"
+    :back="back"
+    :state="pageState"
+    :title="adding ? text.addTitle : text.changeTitle"
+    :description="account?.name ?? text.description"
+    :missing="missing"
+    form-id="investment-account"
+    :changed="changed && !deleting"
+    :adding="adding"
+    :loading="writes.saving('save')"
+    :disabled="writes.busy.value || writes.refused.value"
+    test-id="account"
+    class="max-w-measure"
+    data-testid="account-edit-page"
+    @save="save"
+  >
+    <FormGrid data-testid="account-form">
       <UFormField :label="text.name" :help="text.nameHelp" :error="(tried && nameError) || false" class="sm:col-span-2">
         <UInput v-model="name" class="w-full" data-testid="account-name" />
       </UFormField>
@@ -180,7 +224,7 @@ async function remove(): Promise<void> {
     </FormGrid>
     <template #start>
       <UButton
-        v-if="account !== null"
+        v-if="!adding && account !== null"
         :label="text.delete"
         icon="i-lucide-trash-2"
         color="error"
@@ -191,17 +235,5 @@ async function remove(): Promise<void> {
         @click="remove"
       />
     </template>
-    <template #end>
-      <UButton :label="text.cancel" color="neutral" variant="ghost" @click="open = false" />
-      <UButton
-        type="submit"
-        form="investment-account"
-        :label="account === null ? text.add : text.save"
-        :icon="account === null ? 'i-lucide-plus' : 'i-lucide-save'"
-        :loading="writes.saving('save')"
-        :disabled="writes.busy.value || writes.refused.value"
-        data-testid="account-save"
-      />
-    </template>
-  </AppDialog>
+  </EditPage>
 </template>

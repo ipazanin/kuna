@@ -1,5 +1,7 @@
 import { periodsText } from '../../../shared/app/accountSource'
+import { ACCOUNT_ROUTE } from '../accounts/presentation/accountLinks'
 import { HOLDING_ROUTE } from '../holdings/presentation/holdingLinks'
+import { TRANSACTION_ROUTE } from '../transactions/presentation/transactionPages'
 import { accountSources } from '../imports/domain/accountIntake'
 import { BY_HAND_SOURCES } from '../workbook/domain/investmentAccount'
 import type { WorkbookRows } from '../imports/domain/importDryRun'
@@ -577,7 +579,15 @@ export function investmentsReader(reading: InvestmentsReading): AppReader {
   return {
     status: () => reading.status(),
     kinds: [
-      readableKind({ kind: INVESTMENT_ACCOUNT_RECORDS, about: words.reads.account, fields: fields.account, dated: null, rows: () => rows((book) => book.accounts), currencyOf: euro }),
+      readableKind({
+        kind: INVESTMENT_ACCOUNT_RECORDS,
+        about: words.reads.account,
+        fields: fields.account,
+        dated: null,
+        rows: () => rows((book) => book.accounts),
+        currencyOf: euro,
+        page: ACCOUNT_ROUTE,
+      }),
       readableKind({
         kind: INSTRUMENT_RECORDS,
         about: words.reads.instrument,
@@ -594,8 +604,17 @@ export function investmentsReader(reading: InvestmentsReading): AppReader {
         dated: 'date',
         rows: () => rows((book) => book.trades),
         currencyOf: (record) => fields.currencyOf(record.instrument),
+        page: TRANSACTION_ROUTE,
       }),
-      readableKind({ kind: INCOME_RECORDS, about: words.reads.income, fields: fields.income, dated: 'date', rows: () => rows((book) => book.income), currencyOf: (record) => record.currency }),
+      readableKind({
+        kind: INCOME_RECORDS,
+        about: words.reads.income,
+        fields: fields.income,
+        dated: 'date',
+        rows: () => rows((book) => book.income),
+        currencyOf: (record) => record.currency,
+        page: TRANSACTION_ROUTE,
+      }),
       readableKind({
         kind: CASH_MOVEMENT_RECORDS,
         about: words.reads.cashMovement,
@@ -603,6 +622,7 @@ export function investmentsReader(reading: InvestmentsReading): AppReader {
         dated: 'date',
         rows: () => rows((book) => book.cashMovements),
         currencyOf: (record) => record.currency,
+        page: TRANSACTION_ROUTE,
       }),
       readableKind({
         kind: EXCHANGE_RECORDS,
@@ -611,10 +631,27 @@ export function investmentsReader(reading: InvestmentsReading): AppReader {
         dated: 'date',
         rows: () => rows((book) => book.exchanges),
         currencyOf: (record) => record.soldCurrency,
+        page: TRANSACTION_ROUTE,
       }),
-      readableKind({ kind: TRANSFER_RECORDS, about: words.reads.transfer, fields: fields.transfer, dated: 'date', rows: () => rows((book) => book.transfers), currencyOf: euro }),
-      readableKind({ kind: SPLIT_RECORDS, about: words.reads.split, fields: fields.split, dated: 'date', rows: () => rows((book) => book.splits), currencyOf: euro }),
-      readableKind({ kind: SPIN_OFF_RECORDS, about: words.reads.spinOff, fields: fields.spinOff, dated: 'date', rows: () => rows((book) => book.spinOffs), currencyOf: euro }),
+      readableKind({
+        kind: TRANSFER_RECORDS,
+        about: words.reads.transfer,
+        fields: fields.transfer,
+        dated: 'date',
+        rows: () => rows((book) => book.transfers),
+        currencyOf: euro,
+        page: TRANSACTION_ROUTE,
+      }),
+      readableKind({ kind: SPLIT_RECORDS, about: words.reads.split, fields: fields.split, dated: 'date', rows: () => rows((book) => book.splits), currencyOf: euro, page: TRANSACTION_ROUTE }),
+      readableKind({
+        kind: SPIN_OFF_RECORDS,
+        about: words.reads.spinOff,
+        fields: fields.spinOff,
+        dated: 'date',
+        rows: () => rows((book) => book.spinOffs),
+        currencyOf: euro,
+        page: TRANSACTION_ROUTE,
+      }),
       readableKind({
         kind: PRICE_RECORDS,
         about: words.reads.price,
@@ -622,6 +659,7 @@ export function investmentsReader(reading: InvestmentsReading): AppReader {
         dated: 'date',
         rows: () => rows((book) => book.prices),
         currencyOf: (record) => fields.currencyOf(record.instrument),
+        page: TRANSACTION_ROUTE,
       }),
       readableKind({ kind: FUND_MIX_RECORDS, about: words.reads.fundMix, fields: fields.fundMix, dated: null, rows: () => rows((book) => book.fundMixes), currencyOf: euro }),
       readableKind({ kind: TARGET_RECORDS, about: words.reads.target, fields: fields.target, dated: null, rows: () => rows((book) => book.targets), currencyOf: euro }),

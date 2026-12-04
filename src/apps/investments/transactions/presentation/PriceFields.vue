@@ -25,7 +25,7 @@ const currency = computed(() => props.book.instruments.find((instrument) => inst
 </script>
 
 <template>
-  <InstrumentField v-model="texts.instrument" :label="words.fields.holding" :error="shown('instrument')" :book="book" test-id="transaction-instrument" />
+  <InstrumentField v-model="texts.instrument" :label="words.fields.holding" :error="shown('instrument')" :book="book" field="instrument" test-id="transaction-instrument" />
   <UFormField :label="words.fields.date" :error="shown('date')">
     <DayField v-model="texts.date" class="w-full" data-testid="transaction-date" />
   </UFormField>

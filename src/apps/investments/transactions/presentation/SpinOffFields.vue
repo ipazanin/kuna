@@ -22,8 +22,8 @@ const shown = (field: keyof TransactionTexts): string | false => (props.tried &&
 </script>
 
 <template>
-  <InstrumentField v-model="texts.instrument" :label="words.fields.parent" :error="shown('instrument')" :book="book" test-id="transaction-instrument" />
-  <InstrumentField v-model="texts.received" :label="words.fields.received" :error="shown('received')" :book="book" test-id="transaction-received" />
+  <InstrumentField v-model="texts.instrument" :label="words.fields.parent" :error="shown('instrument')" :book="book" field="instrument" test-id="transaction-instrument" />
+  <InstrumentField v-model="texts.received" :label="words.fields.received" :error="shown('received')" :book="book" field="received" test-id="transaction-received" />
   <UFormField :label="words.fields.date" :error="shown('date')">
     <DayField v-model="texts.date" class="w-full" data-testid="transaction-date" />
   </UFormField>

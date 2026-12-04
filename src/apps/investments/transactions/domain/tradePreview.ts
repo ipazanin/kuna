@@ -33,7 +33,7 @@ export interface SaleTax {
   readonly nearTaxFreeDay: CivilDate | null
 }
 
-/** What a buy or a sale typed into the dialog would do, against every other record of the file. */
+/** What a buy or a sale typed into its form would do, against every other record of the file. */
 export interface TradePreview {
   /** What it pays for a buy or receives for a sale, in the instrument's currency, fees included. */
   readonly total: Decimal

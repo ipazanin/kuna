@@ -35,12 +35,13 @@ const shown = (field: keyof TransactionTexts): string | false => (props.tried &&
     :error="shown('instrument')"
     :book="book"
     :optional="texts.incomeKind !== 'dividend' && texts.incomeKind !== 'coupon'"
+    field="instrument"
     test-id="transaction-instrument"
   />
   <UFormField :label="words.fields.incomeKind">
     <USelect v-model="texts.incomeKind" :items="KIND_ITEMS" class="w-full" data-testid="transaction-income-kind" />
   </UFormField>
-  <AccountField v-model="texts.account" :label="words.fields.account" :error="shown('account')" :book="book" test-id="transaction-account" />
+  <AccountField v-model="texts.account" :label="words.fields.account" :error="shown('account')" :book="book" field="account" test-id="transaction-account" />
   <UFormField :label="words.fields.date" :error="shown('date')">
     <DayField v-model="texts.date" class="w-full" data-testid="transaction-date" />
   </UFormField>

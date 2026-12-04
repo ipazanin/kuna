@@ -23,7 +23,7 @@ const shown = (field: keyof TransactionTexts): string | false => (props.tried &&
 </script>
 
 <template>
-  <AccountField v-model="texts.account" :label="words.fields.account" :error="shown('account')" :book="book" test-id="transaction-account" />
+  <AccountField v-model="texts.account" :label="words.fields.account" :error="shown('account')" :book="book" field="account" test-id="transaction-account" />
   <UFormField :label="words.fields.date" :error="shown('date')">
     <DayField v-model="texts.date" class="w-full" data-testid="transaction-date" />
   </UFormField>

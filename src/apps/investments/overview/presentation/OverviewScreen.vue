@@ -14,7 +14,7 @@ import { useInvestmentsBooks } from '../../workbook/application/investmentsStore
 import { hasTransactions } from '../../workbook/domain/investmentBook'
 import WorkbookImportDialog from '../../imports/presentation/WorkbookImportDialog.vue'
 import MailReportReview from '../../mail/presentation/MailReportReview.vue'
-import TransactionDialog from '../../transactions/presentation/TransactionDialog.vue'
+import { newTransactionLink } from '../../transactions/presentation/transactionPages'
 import LatestTransactionsCard from './LatestTransactionsCard.vue'
 import OverviewTiles from './OverviewTiles.vue'
 import ValueOverTimeCard from './ValueOverTimeCard.vue'
@@ -76,8 +76,6 @@ const heldSummary = computed(() => {
   return held.value === null ? '' : plural(words.held.summary(count, formatMoney(held.value.total.value)), count)
 })
 
-const adding = ref(false)
-const addingHeld = ref(false)
 const importing = ref(false)
 </script>
 
@@ -85,7 +83,15 @@ const importing = ref(false)
   <section class="flex flex-col gap-6">
     <PageHeader :title="words.title" :description="description">
       <template v-if="state.workbook !== null && !noTransactions" #actions>
-        <UButton v-if="!taxShown" :label="words.empty.addHoldings" icon="i-lucide-layers-plus" color="neutral" variant="outline" data-testid="investments-add-held" @click="addingHeld = true" />
+        <UButton
+          v-if="!taxShown"
+          :to="newTransactionLink({ alreadyHeld: true })"
+          :label="words.empty.addHoldings"
+          icon="i-lucide-layers-plus"
+          color="neutral"
+          variant="outline"
+          data-testid="investments-add-held"
+        />
         <UButton
           :label="pricesWords.today.fetch"
           icon="i-lucide-refresh-cw"
@@ -98,7 +104,7 @@ const importing = ref(false)
           @click="fetchToday.run()"
         />
         <UButton :label="importWords.open" icon="i-lucide-file-input" color="neutral" variant="outline" data-testid="investments-import" @click="importing = true" />
-        <UButton :label="transactionWords.add" icon="i-lucide-plus" data-testid="investments-add-transaction" @click="adding = true" />
+        <UButton :to="newTransactionLink()" :label="transactionWords.add" icon="i-lucide-plus" data-testid="investments-add-transaction" />
       </template>
     </PageHeader>
     <ScreenSkeleton v-if="loading" :heading="false" :cards="2" data-testid="investments-loading" />
@@ -121,7 +127,7 @@ const importing = ref(false)
         <template #actions>
           <div class="flex flex-col items-center gap-4">
             <div class="flex flex-wrap justify-center gap-2">
-              <UButton :label="words.empty.addHoldings" icon="i-lucide-plus" data-testid="investments-add-held" @click="addingHeld = true" />
+              <UButton :to="newTransactionLink({ alreadyHeld: true })" :label="words.empty.addHoldings" icon="i-lucide-plus" data-testid="investments-add-held" />
               <UButton :label="words.empty.importHistory" icon="i-lucide-file-input" color="neutral" variant="outline" data-testid="investments-import" @click="importing = true" />
               <AskChatButton :text="chatWords.ask.setUp" size="md" data-testid="set-up-chat" @ask="askChat(assistantWords.guides.setUp.title)" />
             </div>
@@ -162,8 +168,6 @@ const importing = ref(false)
           <LatestTransactionsCard :sources="sources" />
         </DashboardGrid>
       </template>
-      <TransactionDialog v-model:open="adding" :book="state.workbook.book" :editing="null" />
-      <TransactionDialog v-model:open="addingHeld" :book="state.workbook.book" :editing="null" already-held />
       <WorkbookImportDialog v-model:open="importing" />
     </template>
   </section>
