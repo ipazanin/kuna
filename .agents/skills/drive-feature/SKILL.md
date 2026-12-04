@@ -34,6 +34,23 @@ Agents change files only with the Edit and Write tools, never through the shell 
    - Nothing is removed with a recursive `rm`. A folder goes through `trash` or the scripts' own code, such as `npm run clean`.
    - Kuna runs no container. A check that ever needs one starts it with `--rm` or through Testcontainers with Ryuk on, labels it `kuna`, and stops it and its volumes in `finally`, with `docker compose down -v` for a compose file. A sweep removes only what is labelled `kuna`, and nothing runs `docker system prune` or touches a container Kuna did not start.
 
+## One task at a time
+
+When the owner asks for the waves in `#257` run one task at a time, this replaces steps 3 to 5.
+
+1. **Build.** Take the wave's tasks in the order `#257` gives, one builder agent each on main, never two at once. Use the strongest tier for features, domain, design and law, and a lighter tier for small tech debt. Builders run only lint, format, typecheck, `test:changed` and the cross-cutting specs their task touches, and report what the end check must look at.
+2. **Commit.** The lead reruns those checks itself and commits the task locally. Read the vitest output for failed tests before committing, and never filter it through `grep` in the same command as the commit.
+3. **Notes.** Keep `scratch.local/drive/wave<n>-endcheck.md` as the wave goes: per task its flows, screens and widths, what the correctness review must look at, owner decisions, figures expected to move, and proposals.
+4. **Base figures.** Export the wave's base with `git archive <base> | tar -x -C scratch.local/base-<sha>`, link `node_modules` into it, and run the figure digest there for each fake set and the copy of the real books on two dates, into `scratch.local/figures/base-<sha>/`. The local `scratch.local/drive/figs-at.sh <root> <out>` does this.
+5. **End check.** Run `.claude/workflows/wave-end-check.js` with `{ wave, base, repo, endcheck, scratch }`. It runs the full checks and figures, the named flows plus a full visual and a full touch run, a design review and a correctness review, then one fixer. The full runs take hours. Rerun every check the fixer reports yourself and commit its fixes per issue.
+6. **Push.** Push once per wave, watch CI in the background with `gh run watch <id> --exit-status -i 90`, and close the issues only when `gh run view <id> --json conclusion` says `success`. Then update `#257`, trash the wave's scratch and bring the proposals as pickers.
+
+Lessons from earlier waves:
+
+- A flow that changes `localStorage` on the shared touch page restores it, and a local rerun includes the flows that run after it.
+- A page that replaces a dialog moves the flows that drove the dialog in the same task, or the full touch run fails at the end.
+- `gh run watch` can exit early on the API rate limit, so read the conclusion before closing anything.
+
 ## Stop and ask
 
 - A change to an aggregate boundary, root identity, table ownership or which record owns a collection.
