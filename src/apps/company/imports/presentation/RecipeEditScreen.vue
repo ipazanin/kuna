@@ -46,6 +46,7 @@ const pageState = computed(() => detailsStateOf(store.state, adding.value || ope
 
 /** Whether the page edits the recipe for the file Import holds: a new one, or the one Import reads the file with. */
 const forHeldFile = computed(() => held.loaded.value?.kind === 'table' && (adding.value || held.recipeChoice.value === String(recipe.value?.id)))
+/** Back and Save both go to Import for a new recipe or the held file's recipe, and otherwise back to the recipe's own page. */
 const back = computed(() =>
   recipe.value === null || forHeldFile.value ? { to: COMPANY_IMPORT_LINK, label: transactionWords.tabs.import } : { to: recipeLink(recipe.value), label: recipe.value.recipe.name },
 )
@@ -87,9 +88,10 @@ const errors = computed(() =>
 async function save(): Promise<void> {
   if (!('saved' in made.value)) return
   const { saved } = made.value
+  const exit = recipe.value === null || forHeldFile.value ? COMPANY_IMPORT_LINK : recipeLink(saved)
   if (await writes.write(words.recipe.saved, (unit) => saveRecipe(unit, recipe.value, saved), { key: 'save', failedTitle: words.recipe.notSaved })) {
     if (forHeldFile.value) held.recipeChoice.value = String(saved.id)
-    page.value?.leave(COMPANY_IMPORT_LINK)
+    page.value?.leave(exit)
   }
 }
 

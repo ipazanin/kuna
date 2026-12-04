@@ -1155,6 +1155,9 @@ async function sheetRefused(page) {
   await delay(300)
 }
 
+/** Moves the app to an address without reloading, so what the page holds in memory stays. */
+const goToHash = (page, hash) => page.evaluate((to) => (window.location.hash = to), hash)
+
 /** The name a flow gives the recipe it writes, in the language on screen. */
 const RECIPE_NAMES = { en: 'Example banka export', hr: 'Izvoz Primjer banke' }
 
@@ -1193,6 +1196,21 @@ export function importTableFlowIn(language, path) {
     })
     await sheetRefused(page)
     await shoot('import-table-dry-run')
+
+    // Import holds no file for the recipe, so Save from the recipe's own page goes back to that page.
+    const editHref = await page.$eval('[data-testid="recipe-edit"]', (link) => link.getAttribute('href') ?? '')
+    await pressSelector(page, press, '[data-testid="import-held"] button')
+    await goToHash(page, editHref.replace('/recipe/edit', '/recipe'))
+    await pressSelector(page, press, '[data-testid="recipe-page-edit"]')
+    await pressSelector(page, press, '[data-testid="recipe-save"]')
+    await toast(page, recipe.saved)
+    await dismissToasts(page)
+    await page.waitForSelector('[data-testid="company-recipe-page"]', { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error("Save on a recipe's edit page opened from its own page did not go back to that page")
+    })
+    await goToHash(page, '#/company/transactions?tab=import')
+    await dropFile(page, path)
+    await page.waitForSelector('[data-testid="recipe-reads-into"]', { visible: true, timeout: 10_000 })
 
     await pressSelector(page, press, '[data-testid="recipe-edit"]')
     await pressSelector(page, press, '[data-testid="recipe-delete"]')
@@ -1982,7 +2000,6 @@ export function clientEditPageFlowIn(language) {
     await delay(400)
   }
   const pageOpened = (page, how) => reached(page, `${CLIENT_PAGE} [data-testid="client-details"]`, '#/company/client?client=northwind', how)
-  const goToHash = (page, hash) => page.evaluate((to) => (window.location.hash = to), hash)
   const openEdit = async (page, press) => {
     await pressSelector(page, press, `${CLIENT_PAGE} [data-testid="client-page-edit"]`)
     await reached(page, `${form} [data-testid="client-address"]`, '#/company/client/edit?client=northwind', "Edit on Northwind's page")
