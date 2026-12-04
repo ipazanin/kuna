@@ -1,12 +1,12 @@
 import { words as bankLoanWords } from '../bankLoans/presentation/words'
 import { words as informalLoanWords } from '../informalLoans/presentation/words'
-import { BANK_LOAN_ROUTE, INFORMAL_LOAN_ROUTE, LOANS_ASSISTANT_LINK, LOANS_OVERVIEW_ROUTE, LOANS_SETTINGS_ROUTE, SCENARIOS_ROUTE } from '../overview/presentation/loanLinks'
+import { BANK_LOAN_ROUTE, INFORMAL_LOAN_ROUTE, LOANS_ASSISTANT_LINK, LOANS_OVERVIEW_ROUTE, LOANS_SETTINGS_ROUTE, MOVEMENT_ROUTE, SCENARIOS_ROUTE } from '../overview/presentation/loanLinks'
 import { words as overviewWords } from '../overview/presentation/words'
 import { words as scenarioWords } from '../scenarios/presentation/words'
 import { words as settingsWords } from '../settings/presentation/words'
 import type { LoanBook } from '../workbook/domain/readLoanBook'
 import * as loanKinds from '../workbook/domain/loanKinds'
-import { BANK_LOAN_RECORDS, INFORMAL_LOAN_RECORDS, LOAN_SCENARIO_RECORDS } from '../workbook/domain/loanKinds'
+import { BANK_LOAN_RECORDS, INFORMAL_LOAN_RECORDS, LOAN_SCENARIO_RECORDS, MOVEMENT_RECORDS } from '../workbook/domain/loanKinds'
 import type { AppAssistant, AssistantPlace } from '../../../shared/app/appContribution'
 import type { AppAcceptance, AppProposer } from '../../../shared/app/assistantOperations'
 import type { KnownPerson } from '../../../shared/privacy/domain/pseudonyms'
@@ -21,6 +21,7 @@ const PLACES: readonly AssistantPlace[] = [
   { route: SCENARIOS_ROUTE, title: scenarioWords.title, params: { compare: { kind: LOAN_SCENARIO_RECORDS.name }, base: { kind: LOAN_SCENARIO_RECORDS.name } } },
   { route: BANK_LOAN_ROUTE, title: bankLoanWords.bankLoan, params: { loan: { kind: BANK_LOAN_RECORDS.name } } },
   { route: INFORMAL_LOAN_ROUTE, title: informalLoanWords.informalLoan, params: { loan: { kind: INFORMAL_LOAN_RECORDS.name } } },
+  { route: MOVEMENT_ROUTE, title: informalLoanWords.movementPage.title, params: { movement: { kind: MOVEMENT_RECORDS.name } } },
   { route: LOANS_SETTINGS_ROUTE, title: settingsWords.title },
 ]
 

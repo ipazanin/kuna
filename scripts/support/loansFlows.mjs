@@ -148,6 +148,22 @@ async function openLoanCard(page, press, name, overview = SCREEN_WORDS.en.overvi
   await screenTitled(page, name)
 }
 
+/** Presses the row of the informal loan's movement whose caption holds `note`, which opens the movement's page. */
+async function pressMovementLine(page, press, note) {
+  const line = await page
+    .waitForFunction((wanted) => [...document.querySelectorAll('[data-testid="movement-line"]')].find((element) => element.textContent?.includes(wanted)) ?? null, { timeout: 10_000 }, note)
+    .catch(() => {
+      throw new Error(`no movement row says ${note}`)
+    })
+  await line.asElement().evaluate((element) => element.scrollIntoView({ block: 'center' }))
+  await delay(200)
+  await press(line.asElement())
+  await page.waitForSelector('[data-testid="movement-page"]', { visible: true, timeout: 10_000 }).catch(() => {
+    throw new Error(`the movement row that says ${note} opened no movement page`)
+  })
+  if (!page.url().includes('#/loans/informal-loan/movement?movement=')) throw new Error(`the movement row opened ${page.url()}, not its page`)
+}
+
 /** Presses Add on the change card with this test id. */
 async function addChange(page, press, card) {
   await pressSelector(page, press, `[data-testid="${card}"] [data-testid="change-add"]`)
@@ -156,7 +172,8 @@ async function addChange(page, press, card) {
 /**
  * Loans with the sample file: a bank loan added with its first rate, which opens its page, a rate
  * period, an extra payment, a late instalment and a subsidy added there, the subsidy named as such
- * and then by the payer its dialog gives, a movement added to the informal loan, and the new bank
+ * and then by the payer its dialog gives, a movement added to the informal loan on its add page, opened on its own page, edited,
+ * deleted and brought back with Undo, and the new bank
  * loan deleted with its records and brought back with Undo.
  */
 export async function loansEditorFlow(page, { press, shoot, inspect }) {
@@ -251,13 +268,32 @@ export async function loansEditorFlow(page, { press, shoot, inspect }) {
 
   await openLoanCard(page, press, 'From Marko')
   await pressSelector(page, press, '[data-testid="movement-add"]')
-  await page.waitForSelector('[data-testid="movement-form"]', { visible: true })
+  await loanEditPage(page, 'movement-form', '#/loans/informal-loan/movement/new?loan=', 'Add movement')
   await fill(page, 'movement-amount', '250')
   await fill(page, 'movement-note', 'Paid back by the flow')
   await shoot('loans-add-movement')
   await pressSelector(page, press, '[data-testid="movement-save"]')
   await toast(page, 'Movement added')
+  await screenTitled(page, 'From Marko')
   await elementSays(page, '[data-testid="movement-list"]', ['Paid back by the flow'], 'the movement is not listed')
+  await dismissToasts(page)
+  await pressMovementLine(page, press, 'Paid back by the flow')
+  await elementSays(page, '[data-testid="movement-details"]', ['Paid back by the flow', 'Owed after it'], "the movement's page does not show its note and what is owed after it")
+  await pressSelector(page, press, '[data-testid="movement-page-edit"]')
+  await loanEditPage(page, 'movement-form', '#/loans/informal-loan/movement/edit?movement=', "Edit on the movement's page")
+  await fill(page, 'movement-note', 'Paid back in two parts')
+  await pressSelector(page, press, '[data-testid="movement-save"]')
+  await toast(page, 'Movement saved')
+  await elementSays(page, '[data-testid="movement-details"]', ['Paid back in two parts'], "the movement's page does not show the saved note")
+  await dismissToasts(page)
+  await pressSelector(page, press, '[data-testid="movement-page-edit"]')
+  await loanEditPage(page, 'movement-form', '#/loans/informal-loan/movement/edit?movement=', "Edit on the movement's page")
+  await pressSelector(page, press, '[data-testid="movement-delete"]')
+  await toast(page, 'Movement deleted')
+  await screenTitled(page, 'From Marko')
+  if (await page.$('[data-testid="details-missing"]')) throw new Error('a deleted movement left its page showing as not found')
+  await undo(page, press)
+  await elementSays(page, '[data-testid="movement-list"]', ['Paid back in two parts'], 'Undo did not bring the movement back')
   await dismissToasts(page)
 
   await openLoanCard(page, press, 'Car loan')
@@ -709,8 +745,8 @@ export function loansScenariosFlowIn(language, bankLoan) {
 
 /**
  * Every Loans dialog and editor page with the sample file, opened and left again: the pages that add a bank loan, with and
- * without a subsidy, and an informal loan, each loan's edit page, an informal loan's with its expected plan,
- * the dialog of each change of the bank loan, the subsidy's showing its payer, New scenario with More
+ * without a subsidy, and an informal loan, each loan's edit page, an informal loan's with its expected plan, a movement's
+ * add page, its own page and its edit page, the dialog of each change of the bank loan, the subsidy's showing its payer, New scenario with More
  * terms closed and open, and an offer's editor.
  */
 export function loansDialogsFlowIn(language) {
@@ -752,7 +788,13 @@ export function loansDialogsFlowIn(language) {
     await openLoanCard(page, press, 'From Marko', words.overview)
     const informalEdit = { ...informalPage, opener: '[data-testid="informal-loan-edit"]', path: '#/loans/informal-loan/edit?loan=' }
     await lookAtEditPage(page, press, shoot, { ...informalEdit, name: 'informal-loan-edit-page' })
-    await lookAtDialog(page, press, shoot, '[data-testid="movement-edit"]', '[data-testid="movement-form"]', 'dialog-movement')
+    const movementPage = { shown: '[data-testid="movement-form"]', testId: 'movement' }
+    await lookAtEditPage(page, press, shoot, { ...movementPage, opener: '[data-testid="movement-add"]', path: '#/loans/informal-loan/movement/new?loan=', name: 'movement-new-page' })
+    await pressSelector(page, press, '[data-testid="movement-line"] a')
+    await page.waitForSelector('[data-testid="movement-page"]', { visible: true, timeout: 10_000 })
+    await delay(400)
+    await shoot('movement-page')
+    await lookAtEditPage(page, press, shoot, { ...movementPage, opener: '[data-testid="movement-page-edit"]', path: '#/loans/informal-loan/movement/edit?movement=', name: 'movement-edit-page' })
     await openLoanCard(page, press, 'To Petra', words.overview)
     await lookAtEditPage(page, press, shoot, { ...informalEdit, name: 'informal-loan-edit-page-plan', says: words.planFromHelp })
 

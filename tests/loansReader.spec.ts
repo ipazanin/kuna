@@ -117,11 +117,12 @@ describe('what the chat reads of Loans', () => {
     expect(reads.refs.holdsStrayFigure('Your rate goes to 4.25%.')).toBe(true)
   })
 
-  it('links a bank loan and an informal loan to their own pages', async () => {
+  it('links a bank loan, an informal loan and a movement to their own pages', async () => {
     const { reader } = await readerOfDesk()
     expect(Object.fromEntries(reader.kinds.flatMap((kind) => (kind.page === undefined ? [] : [[kind.name, kind.page]])))).toEqual({
       'bank-loan': '/loans/bank-loan',
       'informal-loan': '/loans/informal-loan',
+      movement: '/loans/informal-loan/movement',
     })
   })
 })

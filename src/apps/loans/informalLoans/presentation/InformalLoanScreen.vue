@@ -7,12 +7,10 @@ import UButton from '@nuxt/ui/components/Button.vue'
 import { balanceChart } from '../../balances/presentation/balanceChart'
 import { DIRECTION_LOOKS } from '../../directions/presentation/loanDirection'
 import { planStanding } from '../domain/expectedPlan'
-import { editInformalLoanLink, informalLoanNamed, LOANS_OVERVIEW_ROUTE } from '../../overview/presentation/loanLinks'
+import { editInformalLoanLink, informalLoanNamed, LOANS_OVERVIEW_ROUTE, movementLink, newMovementLink } from '../../overview/presentation/loanLinks'
 import { useLoansBooks } from '../../workbook/application/loansStore'
-import type { Movement } from '../../workbook/domain/movement'
 import { informalLoanChartMonths, informalLoanFigures } from '../domain/informalLoanFigures'
 import { informalLoanMoves, movementLines, standingWords, whoOwes } from './informalLoanView'
-import MovementDialog from './MovementDialog.vue'
 import { words } from './words'
 import { today } from '../../../../shared/calendar/civilDate'
 import { dayLabel } from '../../../../shared/calendar/dayLabel'
@@ -27,6 +25,7 @@ import AppCard from '../../../../shared/ui/AppCard.vue'
 import ChartCard from '../../../../shared/ui/ChartCard.vue'
 import ChartLegend from '../../../../shared/ui/ChartLegend.vue'
 import DashboardGrid from '../../../../shared/ui/DashboardGrid.vue'
+import DrillLink from '../../../../shared/ui/DrillLink.vue'
 import FactGrid from '../../../../shared/ui/FactGrid.vue'
 import type { Fact } from '../../../../shared/ui/FactGrid.vue'
 import KpiTile from '../../../../shared/ui/KpiTile.vue'
@@ -102,14 +101,6 @@ const facts = computed((): Fact[] => {
     { label: words.hero.forgiven, value: formatMoney(totals.forgiven) },
   ]
 })
-
-const movementOpen = ref(false)
-const editingMovement = ref<Movement | null>(null)
-
-function openMovement(movement: Movement | null): void {
-  editingMovement.value = movement
-  movementOpen.value = true
-}
 </script>
 
 <template>
@@ -122,7 +113,7 @@ function openMovement(movement: Movement | null): void {
       >
         <template #actions>
           <UButton :to="editInformalLoanLink(book.loan)" :label="words.changeLoan" icon="i-lucide-pencil" color="neutral" variant="outline" data-testid="informal-loan-edit" />
-          <UButton :label="words.addMovement" icon="i-lucide-plus" data-testid="movement-add" @click="openMovement(null)" />
+          <UButton :to="newMovementLink(book.loan)" :label="words.addMovement" icon="i-lucide-plus" data-testid="movement-add" />
         </template>
       </PageHeader>
       <AppCard as="article" class="gap-5 p-4 sm:flex-row sm:gap-0 sm:p-5" data-testid="informal-loan-hero">
@@ -182,13 +173,13 @@ function openMovement(movement: Movement | null): void {
               v-for="line in shown"
               :key="line.movement.id"
               as="li"
-              :open="() => openMovement(line.movement)"
+              :to="movementLink(line.movement)"
               class="flex items-center gap-3 border-t border-default px-4 py-2 first:border-t-0 sm:px-5"
               data-testid="movement-line"
             >
               <div class="min-w-0 flex-1">
                 <p class="flex flex-wrap items-baseline gap-x-2">
-                  <span class="text-highlighted">{{ line.kind }}</span>
+                  <DrillLink :to="movementLink(line.movement)" class="text-highlighted">{{ line.kind }}</DrillLink>
                   <MoneyText v-bind="line.amount" />
                 </p>
                 <p class="type-caption">{{ [dayLabel(line.movement.date), line.movement.note].filter((part) => part !== '').join(', ') }}</p>
@@ -197,15 +188,6 @@ function openMovement(movement: Movement | null): void {
                 {{ whoOwes(line.owedAfter) }}<br />
                 <MoneyText :cents="absMoney(line.owedAfter)" class="type-body" />
               </p>
-              <UButton
-                icon="i-lucide-pencil"
-                color="neutral"
-                variant="ghost"
-                size="sm"
-                :aria-label="words.movements.change(dayLabel(line.movement.date))"
-                data-testid="movement-edit"
-                @click="openMovement(line.movement)"
-              />
             </RecordRow>
           </ul>
           <div v-if="lines.length > FIRST_SHOWN" class="px-4 pb-4 sm:px-5">
@@ -213,7 +195,6 @@ function openMovement(movement: Movement | null): void {
           </div>
         </AppCard>
       </DashboardGrid>
-      <MovementDialog v-model:open="movementOpen" :book="book" :editing="editingMovement" :today="day" />
     </template>
     <ScreenSkeleton v-else-if="state.workbook === null && state.status !== 'error'" />
     <template v-else-if="state.workbook !== null">

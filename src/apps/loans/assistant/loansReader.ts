@@ -5,7 +5,7 @@ import { fractionOf, rateText } from '../bankLoans/domain/yearlyRate'
 import type { YearlyRate } from '../bankLoans/domain/yearlyRate'
 import { planStanding } from '../informalLoans/domain/expectedPlan'
 import { informalLoanFigures } from '../informalLoans/domain/informalLoanFigures'
-import { BANK_LOAN_ROUTE, INFORMAL_LOAN_ROUTE } from '../overview/presentation/loanLinks'
+import { BANK_LOAN_ROUTE, INFORMAL_LOAN_ROUTE, MOVEMENT_ROUTE } from '../overview/presentation/loanLinks'
 import { loanKeys } from '../overview/presentation/loanKeys'
 import { owedOnDay } from '../overview/domain/owedTotals'
 import { changeDate } from '../scenarios/domain/loanScenario'
@@ -383,7 +383,15 @@ export function loansReader(reading: LoansReading): AppReader {
         currencyOf: inEuros,
         page: INFORMAL_LOAN_ROUTE,
       }),
-      readableKind({ kind: MOVEMENT_RECORDS, about: words.reads.movement, fields: MOVEMENT_FIELDS, dated: 'date', rows: () => rows((book) => book.readings.movements.facts), currencyOf: inEuros }),
+      readableKind({
+        kind: MOVEMENT_RECORDS,
+        about: words.reads.movement,
+        fields: MOVEMENT_FIELDS,
+        dated: 'date',
+        rows: () => rows((book) => book.readings.movements.facts),
+        currencyOf: inEuros,
+        page: MOVEMENT_ROUTE,
+      }),
       readableKind({
         kind: LOAN_SCENARIO_RECORDS,
         about: words.reads.loanScenario,
