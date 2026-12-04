@@ -39,7 +39,7 @@ const OPERATIONS: readonly AssistantOperation[] = [
   },
   {
     name: 'change-account',
-    about: `Changes an account's short name, name on screen, IBAN, currency, bank or where its rows come from. An account ledger rows name keeps its short name and IBAN. Null leaves a field as it is. ${ROWS_FROM_ABOUT} The rows another source brought on the days a change gives away go, with what the card lists, as the account dialog takes them out, and the new source brings its own. Undo puts them back until it does. ${BANK_ABOUT}`,
+    about: `Changes an account's short name, name on screen, IBAN, currency, bank or where its rows come from. An account ledger rows name keeps its short name and IBAN. Null leaves a field as it is. ${ROWS_FROM_ABOUT} The rows another source brought on the days a change gives away go, with what the card lists, as the account's edit page takes them out, and the new source brings its own. Undo puts them back until it does. ${BANK_ABOUT}`,
     input: inputOf({
       account: TEXT,
       name: TEXT_OR_NULL,
@@ -65,13 +65,13 @@ const OPERATIONS: readonly AssistantOperation[] = [
   },
 ]
 
-/** The accounts as stored, refused ones included, with the drafts the account dialog would open them as. */
+/** The accounts as stored, refused ones included, with the drafts the account's edit page would open them as. */
 function accountsOnFile(card: CompanyCard): { readonly stored: readonly StoredRecord<AccountRecord, CompanyBookProblem>[]; readonly drafts: readonly AccountDraft[] } {
   const stored = storedOf(card.records().accounts)
   return { stored, drafts: accountDraftsOf(stored, card.workbook.accounts) }
 }
 
-/** Saves the draft at `at` as the account dialog saves it, after its checks against every account, with the rows a handover takes out. */
+/** Saves the draft at `at` as the account's edit page saves it, after its checks against every account, with the rows a handover takes out. */
 function saveAccount(card: CompanyCard, stored: readonly StoredRecord<AccountRecord, CompanyBookProblem>[], drafts: readonly AccountDraft[], at: number): void {
   const records = card.records()
   const used = new Set(accountUses((kind) => recordsOfKindIn(records, kind)).keys())
@@ -87,7 +87,7 @@ function accountAt(drafts: readonly AccountDraft[], slug: string): number {
   return at
 }
 
-/** The periods a step lists, as the account dialog would hold them, or `kept` on null. */
+/** The periods a step lists, as the account's edit page would hold them, or `kept` on null. */
 function sourcesField(text: string | null, kept: AccountDraft['periods']): AccountDraft['periods'] {
   if (text === null) return kept
   const periods = periodsOfText(text, COMPANY_SOURCES, parseCivilDate, 'may-have-day')
@@ -147,7 +147,7 @@ const PLANS: Readonly<Record<string, (card: CompanyCard, step: ProposalStep) => 
   'delete-account': deleteAccount,
 }
 
-/** What the chat can do to Company's bank accounts, through the account dialog's own drafts and writes. */
+/** What the chat can do to Company's bank accounts, through the account edit page's own drafts and writes. */
 export const ACCOUNT_OPERATIONS: CompanyOperationSet = {
   operations: OPERATIONS,
   planStep: (card, step) => PLANS[step.operation]!(card, step),

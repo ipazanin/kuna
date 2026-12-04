@@ -493,13 +493,17 @@ account's newest balance, and each opens its page.
 its day, under the cash on hand. The accounts tab's come first in its order, then any account the
 ledger names that the tab does not hold, and closed ones sit in a card of their own. Each opens its
 page at `#/company/account?account=<name>`: the balance, the balance on each of the last 90 days,
-where its rows come from with each source's days and how many rows it brought, and the five rows the
-bank booked last with a link to all of them on Transactions. Add account and Edit open the account
-dialog, which holds every field of the account: the name its ledger rows use, what the screens call
-it, its IBAN, currency and bank, and its sources with their days. A Change on a source opens it at
-that source's day. The dialog checks the account against every other one and writes it alone, with
-the ledger rows a new source takes over in the same write and one Undo. An account ledger rows name
-keeps its name and has no Delete. The old address of Settings' Accounts tab opens Accounts.
+its bank, its IBAN in groups of four and its currency, where its rows come from with each source's
+days and how many rows it brought, and the five rows the bank booked last with a link to all of them
+on Transactions. Add account opens `#/company/account/new` and Edit opens
+`#/company/account/edit?account=<name>`, each with every field of the account: the name its ledger
+rows use, what the screens call it, its IBAN, currency and bank, and its sources with their days. A
+Change on a source opens the edit page at that source's day, and an account only the ledger names
+offers Add to your accounts, which opens the add page with its name filled in. The page checks the
+account against every other one and writes it alone, with the ledger rows a new source takes over in
+the same write and one Undo. Delete sits on the edit page and leads to Accounts with Undo. An account
+ledger rows name keeps its name and has no Delete. The old address of Settings' Accounts tab opens
+Accounts.
 
 **Transactions** has three tabs. Rows is the filtered list of every row behind the figures, To review
 holds the rows that wait for a person, and Import adds a statement, as _Import_ describes. A click on any figure opens Rows with the filters that

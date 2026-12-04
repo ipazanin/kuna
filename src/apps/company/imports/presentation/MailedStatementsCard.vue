@@ -6,6 +6,8 @@ import UIcon from '@nuxt/ui/components/Icon.vue'
 
 import AppCard from '../../../../shared/ui/AppCard.vue'
 import DrillLink from '../../../../shared/ui/DrillLink.vue'
+import { textAround } from '../../../../shared/text/textAround'
+import { accountLink } from '../../accounts/presentation/accountLinks'
 import { REVIEW_LINK } from '../../transactions/presentation/transactionsLinks'
 import { useDisplayNames } from '../../workbook/application/useDisplayNames'
 import { useWorkbook } from '../../workbook/application/workbookStore'
@@ -61,7 +63,10 @@ const filed = computed(() => {
   return (outcome.value?.filed ?? []).flatMap((statement) => {
     const references = new Set(statement.rows.filter((row) => row.verdict !== null).map((row) => row.reference))
     const rows = transactions.filter((row) => row.account === statement.account && references.has(row.reference))
-    return rows.length === 0 ? [] : [{ label: statement.label, account: statement.account, rows: rows.length, waiting: rows.filter(needsReview).length }]
+    if (rows.length === 0) return []
+    const waiting = rows.filter(needsReview).length
+    const around = textAround((account) => words.mailed.filed(statementInWords(statement.label), account, rows.length, waiting))
+    return [{ label: statement.label, account: statement.account, waiting, around }]
   })
 })
 
@@ -93,7 +98,8 @@ async function confirm(): Promise<void> {
             <li v-for="statement in filed" :key="`${statement.account}-${statement.label}`" class="flex items-start gap-2">
               <UIcon name="i-lucide-check" class="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />
               <span class="min-w-0 flex-1 break-words">
-                {{ words.mailed.filed(statementInWords(statement.label), names.account(statement.account), statement.rows, statement.waiting) }}
+                {{ statement.around.before }}<DrillLink :to="accountLink(statement.account)" in-prose data-testid="mailed-statements-account">{{ names.account(statement.account) }}</DrillLink
+                >{{ statement.around.after }}
               </span>
             </li>
           </ul>

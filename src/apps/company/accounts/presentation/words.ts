@@ -42,7 +42,7 @@ export const en = {
   trendDefinition: 'The balance of its newest row. The line is its balance at the end of each of the last 90 days, from its first row if that came later.',
   sources: {
     title: 'Where its rows come from',
-    subtitle: 'Each source brings the rows of its days. Change them in the account dialog.',
+    subtitle: "Each source brings the rows of its days. Change them on the account's edit page.",
     empty: 'No source yet',
     fromStart: 'From its start',
     until: (to: string) => `From its start to ${to}`,
@@ -59,9 +59,10 @@ export const en = {
     all: (count: number): EnglishForms => ({ one: `All ${count} row`, other: `All ${count} rows` }),
   },
   rowsFrom: { mail: "Bank's statements", providerFile: 'Camt file you import', byHand: 'By hand' },
-  dialog: {
+  details: 'Details',
+  page: {
     addTitle: 'Add an account',
-    changeTitle: 'Change the account',
+    editTitle: 'Edit an account',
     description: 'A bank account of the company, by the name its ledger rows use, with where its rows come from on which days.',
     name: 'Name in the ledger',
     nameHelp: 'Lower case with hyphens, such as main. Ledger rows name the account by it.',
@@ -81,9 +82,6 @@ export const en = {
     addSource: 'Add a later source',
     removeSource: 'Remove this source',
     delete: 'Delete',
-    cancel: 'Cancel',
-    add: 'Add account',
-    save: 'Save',
     saveTakingOut: 'Save and take out rows',
     added: 'Account added',
     saved: 'Account saved',
@@ -107,7 +105,7 @@ export const en = {
     other: `${bank} holds ${count} ${currency} accounts, so a recipe cannot tell which one a file is for.`,
   }),
   fromDay: (day: string) => `from ${day}`,
-  /** What the account dialog says beside a sources field it cannot save. */
+  /** What the account's edit page says beside a sources field it cannot save. */
   fields: {
     period: {
       'day-needed': "Each later source, and the bank's statement mail first, needs the day it starts on.",
@@ -141,7 +139,7 @@ export const hr: Translation<typeof en> = {
   trendDefinition: 'Stanje njegove najnovije stavke. Crta je stanje na kraju svakog od zadnjih 90 dana, od prve stavke ako je došla kasnije.',
   sources: {
     title: 'Odakle dolaze stavke',
-    subtitle: 'Svaki izvor donosi stavke svojih dana. Mijenjate ih u prozoru računa.',
+    subtitle: 'Svaki izvor donosi stavke svojih dana. Mijenjate ih na stranici za uređivanje računa.',
     empty: 'Još nema izvora',
     fromStart: 'Od početka',
     until: (to) => `Od početka do ${to}`,
@@ -158,9 +156,10 @@ export const hr: Translation<typeof en> = {
     all: (count) => ({ one: `Sve stavke (${count})`, few: `Sve stavke (${count})`, other: `Sve stavke (${count})` }),
   },
   rowsFrom: { mail: 'Izvodi banke', providerFile: 'Camt datoteka koju uvezete', byHand: 'Ručno' },
-  dialog: {
+  details: 'Podaci',
+  page: {
     addTitle: 'Dodaj račun u banci',
-    changeTitle: 'Promijeni račun u banci',
+    editTitle: 'Uredi račun u banci',
     description: 'Račun tvrtke u banci, pod nazivom koji koriste njegove stavke evidencije, s izvorom njegovih stavki po danima.',
     name: 'Naziv u evidenciji',
     nameHelp: 'Malim slovima s crticama, na primjer main. Stavke evidencije navode račun po njemu.',
@@ -180,9 +179,6 @@ export const hr: Translation<typeof en> = {
     addSource: 'Dodaj kasniji izvor',
     removeSource: 'Ukloni ovaj izvor',
     delete: 'Obriši',
-    cancel: 'Odustani',
-    add: 'Dodaj račun',
-    save: 'Spremi',
     saveTakingOut: 'Spremi i ukloni stavke',
     added: 'Račun je dodan',
     saved: 'Račun je spremljen',

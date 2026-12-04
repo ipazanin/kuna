@@ -17,7 +17,7 @@ import { HR_DOO_TABS } from './packs/hr-doo/infrastructure/hrDooTabs'
 import { installPack, installedPack, shownPack } from './packs/packContribution'
 import { useSettings } from './settings/application/useSettings'
 import { moneyFormatOf } from './settings/domain/settings'
-import { COMPANY_ACCOUNT_ROUTE, COMPANY_ACCOUNTS_ROUTE } from './accounts/presentation/accountLinks'
+import { COMPANY_ACCOUNT_EDIT_ROUTE, COMPANY_ACCOUNT_NEW_ROUTE, COMPANY_ACCOUNT_ROUTE, COMPANY_ACCOUNTS_ROUTE } from './accounts/presentation/accountLinks'
 import { words as accountWords } from './accounts/presentation/words'
 import { words as analysisWords } from './analysis/presentation/words'
 import { mailDraftsOn, switchMailDrafts } from './invoicing/infrastructure/mailDraftSwitch'
@@ -119,6 +119,21 @@ export const companyApp: AppContribution = {
       title: accountWords.account,
       icon: 'i-lucide-landmark',
       component: () => import('./accounts/presentation/AccountScreen.vue'),
+    },
+    {
+      path: COMPANY_ACCOUNT_NEW_ROUTE,
+      under: COMPANY_ACCOUNTS_ROUTE,
+      title: accountWords.page.addTitle,
+      icon: 'i-lucide-landmark',
+      component: () => import('./accounts/presentation/AccountEditScreen.vue'),
+    },
+    {
+      path: COMPANY_ACCOUNT_EDIT_ROUTE,
+      needsRecord: true,
+      under: COMPANY_ACCOUNTS_ROUTE,
+      title: accountWords.page.editTitle,
+      icon: 'i-lucide-landmark',
+      component: () => import('./accounts/presentation/AccountEditScreen.vue'),
     },
     {
       path: COMPANY_TRANSACTION_ROUTE,

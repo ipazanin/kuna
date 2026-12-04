@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UIcon from '@nuxt/ui/components/Icon.vue'
 
-import AccountDialog from './AccountDialog.vue'
-import { accountLink } from './accountLinks'
+import { accountLink, newAccountLink } from './accountLinks'
 import { SOURCE_NAMES } from './sourcesInWords'
 import { words } from './words'
 import { latestBalances } from '../../cash/domain/balances'
@@ -75,14 +74,13 @@ const open = computed(() => lines.value.filter((line) => line.balance?.closed !=
 const closed = computed(() => lines.value.filter((line) => line.balance?.closed === true))
 
 const table = roomAtLeast(42)
-const adding = ref(false)
 </script>
 
 <template>
   <section class="flex max-w-measure flex-col gap-6">
     <PageHeader :title="words.title" :description="words.description">
       <template v-if="state.workbook !== null" #actions>
-        <UButton :label="words.add" icon="i-lucide-plus" data-testid="company-add-account" @click="adding = true" />
+        <UButton :label="words.add" icon="i-lucide-plus" :to="newAccountLink()" data-testid="company-add-account" />
       </template>
     </PageHeader>
     <ScreenSkeleton v-if="state.workbook === null && state.status === 'opening'" :heading="false" :cards="2" data-testid="company-accounts-loading" />
@@ -94,7 +92,7 @@ const adding = ref(false)
       data-testid="company-accounts-empty"
     >
       <template #actions>
-        <UButton :label="words.add" icon="i-lucide-plus" @click="adding = true" />
+        <UButton :label="words.add" icon="i-lucide-plus" :to="newAccountLink()" />
       </template>
     </EmptyState>
     <template v-else-if="state.workbook !== null && balances !== null">
@@ -172,6 +170,5 @@ const adding = ref(false)
         </AppCard>
       </template>
     </template>
-    <AccountDialog v-if="state.workbook !== null" v-model:open="adding" :account="null" />
   </section>
 </template>

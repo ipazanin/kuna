@@ -40,7 +40,7 @@ function accountOfFields(fields: StoredFields): { readonly slug: string; readonl
   return { slug: slugOf(fields.account), iban: normaliseIban(textOf(fields.iban)) }
 }
 
-/** The sentence of a refused change of periods, for the account dialog, the chat and the write alike. */
+/** The sentence of a refused change of periods, for the account's edit page, the chat and the write alike. */
 export function periodsRefusalText(refusal: PeriodsChangeRefusal, undoing: boolean): string {
   return periodsRefusalIn(words, refusal, undoing)
 }
@@ -81,7 +81,7 @@ function accountHandover(books: { readonly workbook: { readonly accounts: readon
 }
 
 /**
- * Writes one account as the account dialog made it, adding it when nothing was stored and deleting it when `after` is null, and
+ * Writes one account as the account's edit page made it, adding it when nothing was stored and deleting it when `after` is null, and
  * leaves every other account as stored. In the same write it carries out the ledger rows its new periods give to another source,
  * with their items, so one Undo puts all of it back.
  */

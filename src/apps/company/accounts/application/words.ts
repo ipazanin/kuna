@@ -39,10 +39,10 @@ export const en = {
   sources: {
     filed: (firstOpen: CivilDate) => `Those days' VAT return is filed. Give another source days from ${dayLabel(firstOpen)} on.`,
     rowsOfAnotherSource: (count: number) =>
-      `${count === 1 ? 'One row' : `${count} rows`} of the old source would stay on days the new source fills. Save from the account's dialog on Accounts, which takes them out.`,
-    undoAfterHandover: "The new source has brought rows on those days since, so Undo would keep both. Move the day back in the account's dialog on Accounts instead.",
+      `${count === 1 ? 'One row' : `${count} rows`} of the old source would stay on days the new source fills. Save on the account's edit page, which takes them out.`,
+    undoAfterHandover: "The new source has brought rows on those days since, so Undo would keep both. Move the day back on the account's edit page instead.",
   },
-  /** What names an account outside its tab, as a refusal and the dialog's lock say it. */
+  /** What names an account outside its tab, as a refusal and the edit page's lock say it. */
   ledgerRows: (count: number): EnglishForms => ({ one: `${count} ledger row`, other: `${count} ledger rows` }),
 }
 
@@ -56,8 +56,8 @@ export const hr: Translation<typeof en> = {
   sources: {
     filed: (firstOpen) => `Prijava PDV-a za te dane je predana. ${withFullStop(`Drugom izvoru dajte dane od ${dayLabel(firstOpen)}`)}`,
     rowsOfAnotherSource: (count) =>
-      `${plural({ one: `${count} stavka starog izvora ostala bi`, few: `${count} stavke starog izvora ostale bi`, other: `${count} stavki starog izvora ostalo bi` }, count)} na danima koje puni novi izvor. Spremite u prozoru računa pod Računi u banci, koji ih uklanja.`,
-    undoAfterHandover: 'Novi izvor od tada je donio stavke za te dane, pa bi poništavanje zadržalo obje. Umjesto toga vratite dan u prozoru računa pod Računi u banci.',
+      `${plural({ one: `${count} stavka starog izvora ostala bi`, few: `${count} stavke starog izvora ostale bi`, other: `${count} stavki starog izvora ostalo bi` }, count)} na danima koje puni novi izvor. Spremite na stranici za uređivanje računa, koja ih uklanja.`,
+    undoAfterHandover: 'Novi izvor od tada je donio stavke za te dane, pa bi poništavanje zadržalo obje. Umjesto toga vratite dan na stranici za uređivanje računa.',
   },
   ledgerRows: (count) => ({ one: `${count} stavka evidencije`, few: `${count} stavke evidencije`, other: `${count} stavki evidencije` }),
 }

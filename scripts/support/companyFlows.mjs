@@ -1774,12 +1774,29 @@ export function companyReviewSelectFlowIn(language) {
   }
 }
 
-const ACCOUNT_DIALOG = '[data-testid="company-account-dialog"]'
+const ACCOUNT_EDIT_PAGE = '[data-testid="company-account-edit-page"]'
+
+/** Waits for the account's add or edit page to show its fields, at an address that starts with `path`. */
+async function accountEditPageOpen(page, path, what) {
+  await page.waitForSelector(`${ACCOUNT_EDIT_PAGE} [data-testid="company-account-name"]`, { visible: true, timeout: 10_000 }).catch(() => {
+    throw new Error(`${what} does not open a page with the account's fields`)
+  })
+  if (!page.url().includes(path)) throw new Error(`${what} opened ${page.url()}, not ${path}`)
+  await delay(300)
+}
+
+/** Leaves the account's add or edit page by Cancel, saying Leave when it asks about changes not saved. */
+async function cancelAccountEditPage(page, press) {
+  await pressSelector(page, press, '[data-testid="company-account-cancel"]')
+  const asked = await page.waitForSelector('[data-testid="edit-page-leave"]', { visible: true, timeout: 1_500 }).catch(() => null)
+  if (asked !== null) await press(asked)
+  await dialogGone(page, ACCOUNT_EDIT_PAGE)
+}
 
 /**
  * Accounts lists main, whose row opens its page. Its card of where its rows come from lists the mail and then its camt file, and the
- * camt file's Change opens the account dialog at that source's day. Moving that day earlier over days the mail filled warns of the rows
- * saving takes out, and Save says it takes them out. Nothing is saved.
+ * camt file's Change opens the account's edit page at that source's day. Moving that day earlier over days the mail filled warns of
+ * the rows saving takes out, and Save says it takes them out in red. Nothing is saved.
  */
 export function companyAccountSourcesFlowIn(language) {
   const words = language === 'en' ? companyAccountsEnglish : companyAccountsCroatian
@@ -1796,26 +1813,31 @@ export function companyAccountSourcesFlowIn(language) {
     await waitForTextIn(page, '[data-testid="company-account-sources-card"]', words.rowsFrom.providerFile)
     await shootAt(page, shoot, '[data-testid="company-account-sources-card"]', 'company-account-sources')
     await pressSelector(page, press, '[data-testid="company-account-sources-card"] [data-testid="change-line"]:nth-child(2) [data-testid="change-edit"]')
-    await page.waitForSelector(ACCOUNT_DIALOG, { visible: true, timeout: 10_000 })
+    await accountEditPageOpen(page, '#/company/account/edit?account=main&period=1', "The camt file's Change")
     await focusIsIn(page, '#company-account-period-1', "the camt file's Change does not focus the day it starts on")
     await typeDay(await page.$('[data-testid="company-account-source-from"]'), '2026-10-01')
     await page.waitForSelector('[data-testid="company-account-handover"]', { visible: true, timeout: 5_000 }).catch(() => {
       throw new Error('moving the camt file over days the mail filled warns of no rows')
     })
-    const save = await page.$eval('[data-testid="company-account-save"]', (button) => button.textContent?.trim() ?? '')
-    if (save !== words.dialog.saveTakingOut) throw new Error(`the dialog saves the handover with "${save}"`)
+    const save = await page.$eval('[data-testid="company-account-save"]', (button) => ({ label: button.textContent?.trim() ?? '', red: button.className.includes('error') }))
+    if (save.label !== words.page.saveTakingOut || !save.red) throw new Error(`the edit page saves the handover with "${save.label}"${save.red ? '' : ', not in red'}`)
     await scrollIntoDialogView(page, '[data-testid="company-account-handover"]')
     await delay(300)
     await inspect?.('the warning of the rows saving the periods takes out')
     await shoot('company-account-handover')
-    await page.keyboard.press('Escape')
-    await page.waitForSelector(ACCOUNT_DIALOG, { hidden: true, timeout: 5_000 })
+    await cancelAccountEditPage(page, press)
+    await page.waitForSelector('[data-testid="company-account-sources-card"]', { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error("Cancel on the account's edit page does not go back to its page")
+    })
   }
 }
 
 /**
- * On main's page, Edit opens the account dialog with every field of the account, and a new name to show it as is saved with Undo. The
- * page then goes by the new name, and Undo puts the old one back.
+ * On main's page, which shows its bank, its IBAN in groups of four and its currency, Edit opens the account's edit page with every
+ * field of the account, and a new name to show it as is saved with Undo. The page then goes by the new name, and Undo puts the old
+ * one back. Leaving the edit page with a change not saved asks first, and Keep editing stays. Main's ledger rows keep it, so it
+ * offers no Delete. On Accounts, Add account adds spare on its add page with Undo. Spare's page then offers Delete on its edit page,
+ * which goes to Accounts without it, and Undo brings it back.
  */
 export function companyAccountEditFlowIn(language) {
   const words = language === 'en' ? companyAccountsEnglish : companyAccountsCroatian
@@ -1824,22 +1846,38 @@ export function companyAccountEditFlowIn(language) {
     await page.evaluate(() => {
       window.location.hash = '#/company/account?account=main'
     })
+    await page.waitForSelector('[data-testid="company-account-details-card"]', { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error("main's page shows no card of its details")
+    })
+    await elementSays(page, '[data-testid="company-account-details-card"]', ['Example banka', 'XX70 FAKE 0000 0000 0000 02'], "main's page does not show its bank and its IBAN in groups of four")
+    await inspect?.("main's page with its bank, IBAN and currency")
+    await shoot('company-account-details')
     await pressSelector(page, press, '[data-testid="company-account-edit"]')
-    await page.waitForSelector(ACCOUNT_DIALOG, { visible: true, timeout: 10_000 })
+    await accountEditPageOpen(page, '#/company/account/edit?account=main', "Edit on main's page")
     for (const field of ['name', 'label', 'iban', 'currency', 'bank', 'rows-from', 'starts-on', 'source', 'source-from']) {
-      if ((await page.$(`[data-testid="company-account-${field}"]`)) === null) throw new Error(`the account dialog has no ${field} field`)
+      if ((await page.$(`[data-testid="company-account-${field}"]`)) === null) throw new Error(`the account's edit page has no ${field} field`)
     }
-    await inspect?.('the account dialog with every field of the account')
-    await shoot('company-account-dialog')
-    const label = await page.$('[data-testid="company-account-label"] input, input[data-testid="company-account-label"]')
-    await setField(label, 'Operating')
+    if ((await page.$('[data-testid="company-account-delete"]')) !== null) throw new Error("main's edit page offers Delete, though its ledger rows keep it")
+    await inspect?.("the account's edit page with every field of the account")
+    await shoot('company-account-edit-page')
+    const label = () => page.$('[data-testid="company-account-label"] input, input[data-testid="company-account-label"]')
+    await setField(await label(), 'Spending money')
+    await pressSelector(page, press, '[data-testid="details-back"]')
+    await page.waitForSelector('[data-testid="edit-page-keep"]', { visible: true, timeout: 5_000 }).catch(() => {
+      throw new Error("leaving the account's edit page with a change not saved asks nothing")
+    })
+    await pressSelector(page, press, '[data-testid="edit-page-keep"]')
+    await dialogGone(page, '[data-testid="edit-page-keep"]')
+    if (!page.url().includes('#/company/account/edit?account=main')) throw new Error(`Keep editing left the account's edit page for ${page.url()}`)
+    await setField(await label(), 'Operating')
     await pressSelector(page, press, '[data-testid="company-account-save"]')
-    await toast(page, words.dialog.saved)
+    await toast(page, words.page.saved)
     await page
       .waitForFunction(() => document.querySelector('[data-testid="screen-title"]')?.textContent?.trim() === 'Operating', { timeout: 5_000 })
       .catch(() => {
-        throw new Error('the account page does not go by the name saved to show it as')
+        throw new Error('Save does not go back to the account page by the name saved to show it as')
       })
+    if (!page.url().includes('#/company/account?account=main')) throw new Error(`Save on main's edit page went to ${page.url()}, not its page`)
     await undoIn(page, press, SCREEN_WORDS[language])
     await page
       .waitForFunction(() => document.querySelector('[data-testid="screen-title"]')?.textContent?.trim() === 'Main', { timeout: 5_000 })
@@ -1847,12 +1885,39 @@ export function companyAccountEditFlowIn(language) {
         throw new Error('Undo does not put the account page back to its old name')
       })
     await dismissToasts(page)
+
+    await page.evaluate(() => {
+      window.location.hash = '#/company/accounts'
+    })
+    await pressSelector(page, press, '[data-testid="company-add-account"]')
+    await accountEditPageOpen(page, '#/company/account/new', 'Add account on Accounts')
+    await setField(await page.$('[data-testid="company-account-name"] input, input[data-testid="company-account-name"]'), 'spare')
+    await pressSelector(page, press, '[data-testid="company-account-save"]')
+    await toast(page, words.page.added)
+    const spareRow = '[data-testid="company-accounts-list"] a[href*="account=spare"]'
+    await page.waitForSelector(spareRow, { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error('Add on the page that adds an account does not go back to Accounts with the new account')
+    })
+    await dismissToasts(page)
+    await pressSelector(page, press, spareRow)
+    await pressSelector(page, press, '[data-testid="company-account-edit"]')
+    await accountEditPageOpen(page, '#/company/account/edit?account=spare', "Edit on spare's page")
+    await pressSelector(page, press, '[data-testid="company-account-delete"]')
+    await toast(page, words.page.deleted)
+    await page.waitForSelector('[data-testid="company-accounts-list"]', { visible: true, timeout: 10_000 })
+    if (!page.url().includes('#/company/accounts')) throw new Error(`Delete on spare's edit page went to ${page.url()}, not Accounts`)
+    if ((await page.$(spareRow)) !== null) throw new Error('Accounts still lists spare once it is deleted')
+    await undoIn(page, press, SCREEN_WORDS[language])
+    await page.waitForSelector(spareRow, { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error('Undo of the delete does not bring spare back on Accounts')
+    })
+    await dismissToasts(page)
   }
 }
 
 /**
- * On Accounts, Add account opens the account dialog, and a Croatian IBAN offers the bank its bank code names first in the Bank field,
- * marked as from the IBAN. Nothing is saved.
+ * On Accounts, Add account opens the page that adds an account, and a Croatian IBAN offers the bank its bank code names first in the
+ * Bank field, marked as from the IBAN. Cancel asks about the IBAN typed, and Leave goes back to Accounts. Nothing is saved.
  */
 export function companyAccountBankFromIbanFlowIn(language) {
   const ui = language === 'en' ? uiEnglish : uiCroatian
@@ -1862,7 +1927,7 @@ export function companyAccountBankFromIbanFlowIn(language) {
       window.location.hash = '#/company/accounts'
     })
     await pressSelector(page, press, '[data-testid="company-add-account"]')
-    await page.waitForSelector(ACCOUNT_DIALOG, { visible: true, timeout: 10_000 })
+    await accountEditPageOpen(page, '#/company/account/new', 'Add account on Accounts')
     const iban = await page.$('[data-testid="company-account-iban"] input, input[data-testid="company-account-iban"]')
     await press(iban)
     await page.keyboard.type('HR12 1001 0051 8630 0016 0')
@@ -1880,8 +1945,15 @@ export function companyAccountBankFromIbanFlowIn(language) {
     await shoot('company-account-bank-from-iban')
     await page.keyboard.press('Escape')
     await delay(200)
-    await page.keyboard.press('Escape')
-    await page.waitForSelector(ACCOUNT_DIALOG, { hidden: true, timeout: 5_000 })
+    await pressSelector(page, press, '[data-testid="company-account-cancel"]')
+    await page.waitForSelector('[data-testid="edit-page-leave"]', { visible: true, timeout: 5_000 }).catch(() => {
+      throw new Error('Cancel on the page that adds an account asks nothing about the IBAN typed')
+    })
+    await pressSelector(page, press, '[data-testid="edit-page-leave"]')
+    await dialogGone(page, ACCOUNT_EDIT_PAGE)
+    await page.waitForSelector('[data-testid="company-accounts-list"]', { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error('Leave on the page that adds an account does not go back to Accounts')
+    })
   }
 }
 

@@ -8,10 +8,13 @@ import UInput from '@nuxt/ui/components/Input.vue'
 
 import { dayLabel } from '../../../../shared/calendar/dayLabel'
 import { formatMoney } from '../../../../shared/money/moneyFormat'
+import { textAround } from '../../../../shared/text/textAround'
 import AppCard from '../../../../shared/ui/AppCard.vue'
+import DrillLink from '../../../../shared/ui/DrillLink.vue'
 import type { Money } from '../../../../shared/money/money'
 import MoneyText from '../../../../shared/ui/MoneyText.vue'
 import ListRow from '../../../../shared/ui/ListRow.vue'
+import { accountLink } from '../../accounts/presentation/accountLinks'
 import { useDisplayNames } from '../../workbook/application/useDisplayNames'
 import { useWorkbook } from '../../workbook/application/workbookStore'
 import { factText, noteText, refusalText } from './dryRunWords'
@@ -92,11 +95,21 @@ const summary = computed(() => {
   return parts.join(', ') || words.statement.noEntries
 })
 
-const subtitle = computed(() => {
-  const { account, fileName, opening, closing } = props.statement
-  const where = account === '' ? fileName : props.statement.newAccount !== null ? account : names.value.account(account)
+/** The account the statement goes on, which has a page unless the statement names no account or a new one it adds. */
+const linkedAccount = computed(() => (props.statement.account === '' || props.statement.newAccount !== null ? null : props.statement.account))
+
+/** Where the statement goes, with the span of its balances when it gives them. */
+function withRange(where: string): string {
+  const { opening, closing } = props.statement
   return opening === null || closing === null ? where : words.statement.range(where, formatMoney(opening), formatMoney(closing))
+}
+
+const subtitle = computed(() => {
+  const { account, fileName } = props.statement
+  return withRange(linkedAccount.value === null ? account || fileName : names.value.account(linkedAccount.value))
 })
+const subtitleAround = computed(() => textAround(withRange))
+const noRowsYetAround = textAround(words.statement.noRowsYet)
 
 /** One line of what a new entry pays, and whether an invoice is what it pays. */
 interface PaidLine {
@@ -129,6 +142,10 @@ const noteLines = computed(() => [...props.statement.notes.map(noteText), ...pro
 
 <template>
   <AppCard :title="statementInWords(statement.label)" :subtitle="subtitle" :collapse-id="collapseId" :summary="summary" data-testid="dry-run-statement">
+    <template v-if="linkedAccount !== null" #subtitle>
+      {{ subtitleAround.before }}<DrillLink :to="accountLink(linkedAccount)" in-prose data-testid="dry-run-account">{{ names.account(linkedAccount) }}</DrillLink
+      >{{ subtitleAround.after }}
+    </template>
     <template v-if="$slots.actions" #actions>
       <slot name="actions" />
     </template>
@@ -146,7 +163,10 @@ const noteLines = computed(() => [...props.statement.notes.map(noteText), ...pro
       </div>
 
       <div v-else-if="statement.start" class="flex flex-col gap-2 rounded-control border border-default bg-elevated/40 px-3 py-3" data-testid="dry-run-start">
-        <p class="type-body">{{ words.statement.noRowsYet(names.account(statement.start.account)) }}</p>
+        <p class="type-body">
+          {{ noRowsYetAround.before }}<DrillLink :to="accountLink(statement.start.account)" in-prose data-testid="dry-run-start-account">{{ names.account(statement.start.account) }}</DrillLink
+          >{{ noRowsYetAround.after }}
+        </p>
         <UCheckbox
           v-if="statement.start.opening !== null"
           :model-value="started"

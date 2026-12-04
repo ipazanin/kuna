@@ -1006,7 +1006,7 @@ export function companyVisualFlows({ IMPORT_FILE, IMPORT_SAMPLES }) {
       queries: { drive: '&lang=hr' },
     },
     ...['en', 'hr'].map((language) => ({
-      name: language === 'en' ? 'company-account-edit' : 'company-account-edit-croatian',
+      name: language === 'en' ? 'company-account-page' : 'company-account-page-croatian',
       hash: '#/company/account?account=main',
       title: 'Main',
       run: companyAccountEditFlowIn(language),

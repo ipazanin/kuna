@@ -108,7 +108,7 @@ function ruleInWords(row: RuleTabRow, workbook: Workbook, ruleLabels: RuleLabelI
 
 /**
  * A value as a person reads it on screen: money in the books' format, days in words, categories and accounts by their names, a category's bucket, VAT and tax class as the
- * categories editor names them, where an account's rows come in from as the account dialog says it, and a recipe in plain words.
+ * categories editor names them, where an account's rows come in from as the account's edit page says it, and a recipe in plain words.
  */
 function shownValue(kind: RecordKind<unknown>, field: string, record: ProposedRecord, workbook: Workbook, ruleLabels: RuleLabelIds, names: DisplayNames): string | null {
   const value = record[field]

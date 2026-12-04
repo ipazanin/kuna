@@ -25,6 +25,8 @@ async function routerAt(location: string): Promise<Router> {
       '/company/label',
       '/company/label/new',
       '/company/label/edit',
+      '/company/account/new',
+      '/company/account/edit',
       '/company/rule',
       '/company/rule/new',
       '/company/rule/edit',
@@ -209,12 +211,14 @@ describe('filter store', () => {
     }
   })
 
-  it("keeps the period out of the address of a rule's or a tax rule's page, of the pages that add and edit a label or a rule and of a bank row's split page, which no period changes", async () => {
+  it("keeps the period out of the address of a rule's or a tax rule's page, of the pages that add and edit a label, an account or a rule and of a bank row's split page, which no period changes", async () => {
     await useFilters().setFilters({ ...DEFAULT_FILTERS, accounts: ['erste'] })
 
     for (const location of [
       '/company/label/new',
       '/company/label/edit?label=berlin-id',
+      '/company/account/new',
+      '/company/account/edit?account=main',
       '/company/rule?rule=accountant',
       '/company/tax-rule?rule=hr.cit.rate',
       '/company/rule/new?row=row-12',

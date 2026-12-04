@@ -2137,14 +2137,14 @@ async function checkWidth(session, width) {
   await step('company-accounts', async () => {
     await page.goto(`${BASE}?theme=dark&fake=browser#/company/accounts`, { waitUntil: 'networkidle0' })
     await waitForTitle(page, 'Accounts')
-    const add = await waitForText(page, 'button', 'Add account')
+    const add = await waitForText(page, 'a', 'Add account')
     await inspect(page, `${width}px accounts`)
     await shoot('company-accounts')
     await add.tap()
-    await page.waitForSelector('[data-testid="company-account-dialog"]', { visible: true, timeout: 10_000 })
+    await page.waitForSelector('[data-testid="company-account-edit-page"] [data-testid="company-account-name"]', { visible: true, timeout: 10_000 })
     await delay(300)
-    await inspect(page, `${width}px account dialog`)
-    await shoot('company-account-dialog')
+    await inspect(page, `${width}px page that adds an account`)
+    await shoot('company-account-new')
   })
 
   await step('year-editors', async () => {

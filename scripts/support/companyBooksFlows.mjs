@@ -86,6 +86,8 @@ export async function statementSyncFlow(page, { press, shoot }) {
   await page.waitForSelector('[data-testid="mailed-statements-filed"]', { visible: true, timeout: 10_000 }).catch(() => {
     throw new Error('Import does not list the statement the sync filed')
   })
+  const accountHref = await page.$eval('[data-testid="mailed-statements-filed"] [data-testid="mailed-statements-account"]', (link) => link.getAttribute('href') ?? '').catch(() => '')
+  if (!accountHref.includes('#/company/account?account=')) throw new Error(`the filed statement's account does not link to its page, it links "${accountHref}"`)
   await delay(300)
   await shoot('mailed-statements-filed')
 
@@ -706,7 +708,7 @@ export const mailSaveAsksFlow = mailSaveAsksFlowIn('en')
 
 /**
  * With no account taking the bank's statements, the mail card's Accounts it fills says so and links to Accounts, and the
- * mail step asks for no Gmail access and links there too. Main stops taking the mail in its account dialog.
+ * mail step asks for no Gmail access and links there too. Main stops taking the mail on its edit page.
  */
 export function mailNoAccountFlowIn(language) {
   const accountWords = language === 'en' ? companyAccountsEnglish : companyAccountsCroatian
@@ -717,10 +719,10 @@ export function mailNoAccountFlowIn(language) {
       window.location.hash = '#/company/account?account=main'
     })
     await pressSelector(page, press, '[data-testid="company-account-edit"]')
-    await page.waitForSelector('[data-testid="company-account-dialog"]', { visible: true, timeout: 10_000 })
+    await page.waitForSelector('[data-testid="company-account-edit-page"] [data-testid="company-account-rows-from"]', { visible: true, timeout: 10_000 })
     await pressSelector(page, press, '[data-testid="company-account-rows-from"] [data-value="by-hand"]')
     await pressSelector(page, press, '[data-testid="company-account-save"]')
-    await toast(page, accountWords.dialog.saved)
+    await toast(page, accountWords.page.saved)
     await dismissToasts(page)
     await page.evaluate(() => {
       window.location.hash = '#/company/settings#mail'

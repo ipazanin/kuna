@@ -15,7 +15,7 @@ import type { CompanyBookProblem } from '../../workbook/domain/companyBookProble
 import { currencyFault } from '../../settings/domain/settings'
 import type { CurrencyFault } from '../../settings/domain/settings'
 
-/** One account as the account dialog holds it, as text. */
+/** One account as its edit page holds it, as text. */
 export interface AccountDraft {
   /** Where the account this draft was read from stands among the stored accounts, or null for a new one. */
   readonly saved: number | null

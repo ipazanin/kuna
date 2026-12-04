@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 
-import AccountDialog from './AccountDialog.vue'
-import { COMPANY_ACCOUNTS_ROUTE, accountLink, accountSlugNamed } from './accountLinks'
+import { COMPANY_ACCOUNTS_ROUTE, accountSlugNamed, editAccountLink, newAccountLink } from './accountLinks'
 import { SOURCE_NAMES } from './sourcesInWords'
 import { words } from './words'
 import { dayBalances, latestBalances } from '../../cash/domain/balances'
@@ -19,22 +18,26 @@ import { sourceOn } from '../../../../shared/app/accountSource'
 import { addDays, today } from '../../../../shared/calendar/civilDate'
 import { dayLabel, daySpanInText } from '../../../../shared/calendar/dayLabel'
 import { capitalised } from '../../../../shared/text/capitalised'
+import { groupedIban } from '../../../../shared/text/iban'
 import { formatMoney } from '../../../../shared/money/moneyFormat'
 import { NO_RECORDS, storedOf } from '../../../../shared/storage/domain/recordsRead'
 import { slugOf } from '../../../../shared/storage/domain/storedFields'
 import { plural } from '../../../../shared/text/translation'
+import AppCard from '../../../../shared/ui/AppCard.vue'
 import ChangeListCard from '../../../../shared/ui/ChangeListCard.vue'
 import type { ChangeLine } from '../../../../shared/ui/ChangeListCard.vue'
 import DashboardGrid from '../../../../shared/ui/DashboardGrid.vue'
+import DetailsPage from '../../../../shared/ui/DetailsPage.vue'
+import FactGrid from '../../../../shared/ui/FactGrid.vue'
+import type { Fact } from '../../../../shared/ui/FactGrid.vue'
 import KpiTile from '../../../../shared/ui/KpiTile.vue'
 import MoneyText from '../../../../shared/ui/MoneyText.vue'
-import PageHeader from '../../../../shared/ui/PageHeader.vue'
-import ScreenSkeleton from '../../../../shared/ui/ScreenSkeleton.vue'
-import EmptyState from '../../../../shared/ui/EmptyState.vue'
+import { detailsStateOf } from '../../../../shared/ui/detailsPage'
 
 /**
- * One bank account: the balance of its newest row with its line over the last 90 days, where its rows come from on which days with how
- * many each source brought, and the rows the bank booked last on it with a link to all of them on Transactions.
+ * One bank account: the balance of its newest row with its line over the last 90 days, its bank, IBAN and currency, where its rows
+ * come from on which days with how many each source brought, and the rows the bank booked last on it with a link to all of them on
+ * Transactions. Edit opens its edit page, and an account only the ledger names is added from here.
  */
 const { state } = useWorkbook()
 const ledger = useFilteredLedger()
@@ -53,17 +56,28 @@ const ORIGINS: readonly RowOrigin[] = ['automation', 'provider-file', 'by-hand']
 const slug = computed(() => accountSlugNamed(route.query.account))
 const account = computed(() => state.workbook?.accounts.find((candidate) => candidate.slug === slug.value) ?? null)
 const balance = computed(() => (state.workbook === null ? null : (latestBalances(state.workbook.transactions).accounts.find((candidate) => candidate.account === slug.value) ?? null)))
-/** An account the accounts tab holds that the books cannot read, which the dialog opens to fix. */
+/** An account the accounts tab holds that the books cannot read, which its edit page opens to fix. */
 const unread = computed(() => account.value === null && storedOf(state.records?.accounts ?? NO_RECORDS).some(({ fields }) => slugOf(fields.account) === slug.value))
-const found = computed(() => slug.value !== null && (account.value !== null || balance.value !== null || unread.value))
+const pageState = computed(() => detailsStateOf(state, slug.value !== null && (account.value !== null || balance.value !== null || unread.value)))
+const missing = { title: words.account, line: words.missing, icon: 'i-lucide-landmark' }
 
+/** Where its rows come from today and whether it is closed, or why the books hold it only in part. */
 const description = computed(() => {
   const shown = account.value
   if (shown === null) return unread.value ? words.notRead : words.notOnTab
   const source = sourceOn(shown.sources, day)
-  return [shown.bank, shown.currency || (state.workbook?.settings.currency ?? ''), shown.iban, source === null ? '' : SOURCE_NAMES[source], balance.value?.closed ? words.closed : '']
-    .filter((part) => part !== '')
-    .join(' · ')
+  return [source === null ? '' : SOURCE_NAMES[source], balance.value?.closed ? words.closed : ''].filter((part) => part !== '').join(' · ')
+})
+
+const facts = computed((): Fact[] => {
+  const shown = account.value
+  if (shown === null) return []
+  return [
+    ...(shown.bank === '' ? [] : [{ label: words.page.bank, value: shown.bank }]),
+    ...(shown.iban === '' ? [] : [{ label: words.page.iban, value: groupedIban(shown.iban) }]),
+    { label: words.page.currency, value: shown.currency || (state.workbook?.settings.currency ?? '') },
+    ...((shown.label ?? '') === '' ? [] : [{ label: words.page.name, value: shown.slug }]),
+  ]
 })
 
 const trendFrom = addDays(day, 1 - TREND_DAYS)
@@ -88,84 +102,72 @@ const allRows = computed(() =>
   balance.value === null ? null : { to: drillLocation(balance.value.balance.drill), label: plural(words.rows.all(balance.value.transactionCount), balance.value.transactionCount) },
 )
 
-const editing = ref(false)
-/** The place of the source whose Change opened the dialog, or null when Edit did. */
-const changingPeriod = ref<number | null>(null)
-
-function edit(period: number | null): void {
-  changingPeriod.value = period
-  editing.value = true
-}
-
-/** A rename moves the page to the account's new name, and a delete back to the list. */
-function saved(renamed: string | null): void {
-  if (renamed === null) void router.push(COMPANY_ACCOUNTS_ROUTE)
-  else if (renamed !== slug.value) void router.replace(accountLink(renamed))
+/** Opens the edit page at the source whose Change was pressed. */
+function changePeriod(period: number): void {
+  if (slug.value !== null) void router.push(editAccountLink(slug.value, period))
 }
 </script>
 
 <template>
-  <section class="flex max-w-measure flex-col gap-6">
-    <UButton :to="COMPANY_ACCOUNTS_ROUTE" :label="words.allAccounts" icon="i-lucide-arrow-left" color="neutral" variant="link" class="-mb-4 self-start px-0" data-testid="company-back-to-accounts" />
-    <template v-if="found && slug !== null">
-      <PageHeader :title="names.account(slug)" :description="description">
-        <template #actions>
-          <UButton
-            :label="account === null && !unread ? words.addThis : words.edit"
-            :icon="account === null && !unread ? 'i-lucide-plus' : 'i-lucide-pencil'"
-            color="neutral"
-            variant="outline"
-            data-testid="company-account-edit"
-            @click="edit(null)"
-          />
-        </template>
-      </PageHeader>
-      <DashboardGrid layout="tiles">
-        <KpiTile
-          :label="words.balance"
-          :value="balance === null ? words.noRows : formatMoney(balance.balance.amount)"
-          :caption="balance === null ? '' : plural(words.asOf(dayLabel(balance.asOf), balance.transactionCount), balance.transactionCount)"
-          :definition="words.trendDefinition"
-          v-bind="trend.length > 1 ? { trend } : {}"
-          :to="null"
-          data-testid="company-account-balance-today"
-        >
-          <template #value>
-            <MoneyText v-if="balance !== null" :cents="balance.balance.amount" tone="balance" />
-            <span v-else class="block type-body font-normal">{{ words.noRows }}</span>
-          </template>
-        </KpiTile>
-      </DashboardGrid>
-      <ChangeListCard
-        v-if="account !== null"
-        :title="words.sources.title"
-        :subtitle="words.sources.subtitle"
-        :lines="sourceLines"
-        :empty="words.sources.empty"
-        :can-add="false"
-        collapse-id="company-account-sources"
-        data-testid="company-account-sources-card"
-        @change="edit(Number($event))"
+  <DetailsPage
+    :back="{ to: COMPANY_ACCOUNTS_ROUTE, label: words.allAccounts }"
+    :state="pageState"
+    :title="slug === null ? '' : names.account(slug)"
+    :description="description"
+    :missing="missing"
+    class="max-w-measure"
+    data-testid="company-account-page"
+  >
+    <template #actions>
+      <UButton
+        v-if="slug !== null && (account !== null || unread)"
+        :to="editAccountLink(slug)"
+        :label="words.edit"
+        icon="i-lucide-pencil"
+        color="neutral"
+        variant="outline"
+        data-testid="company-account-edit"
       />
-      <LatestRowsCard
-        v-if="ledger !== null && allRows !== null"
-        :booked="booked"
-        :names="names"
-        :subtitle="words.rows.subtitle"
-        :all="allRows"
-        :show-account="false"
-        data-testid="company-account-rows"
-      />
-      <AccountDialog v-model:open="editing" :account="account" :starting-name="slug" v-bind="changingPeriod === null ? {} : { period: changingPeriod }" @saved="saved" />
+      <UButton v-else-if="slug !== null" :to="newAccountLink(slug)" :label="words.addThis" icon="i-lucide-plus" color="neutral" variant="outline" data-testid="company-account-edit" />
     </template>
-    <ScreenSkeleton v-else-if="state.workbook === null && state.status === 'opening'" data-testid="company-account-loading" />
-    <template v-else-if="state.workbook !== null">
-      <PageHeader :title="words.account" />
-      <EmptyState icon="i-lucide-landmark" :title="words.missing" data-testid="company-account-missing">
-        <template #actions>
-          <UButton :to="COMPANY_ACCOUNTS_ROUTE" :label="words.allAccounts" color="neutral" variant="outline" />
+    <DashboardGrid layout="tiles">
+      <KpiTile
+        :label="words.balance"
+        :value="balance === null ? words.noRows : formatMoney(balance.balance.amount)"
+        :caption="balance === null ? '' : plural(words.asOf(dayLabel(balance.asOf), balance.transactionCount), balance.transactionCount)"
+        :definition="words.trendDefinition"
+        v-bind="trend.length > 1 ? { trend } : {}"
+        :to="null"
+        data-testid="company-account-balance-today"
+      >
+        <template #value>
+          <MoneyText v-if="balance !== null" :cents="balance.balance.amount" tone="balance" />
+          <span v-else class="block type-body font-normal">{{ words.noRows }}</span>
         </template>
-      </EmptyState>
-    </template>
-  </section>
+      </KpiTile>
+    </DashboardGrid>
+    <AppCard v-if="account !== null" :title="words.details" data-testid="company-account-details-card">
+      <FactGrid :facts="facts" text class="px-4 pt-3 pb-4 sm:px-5" />
+    </AppCard>
+    <ChangeListCard
+      v-if="account !== null"
+      :title="words.sources.title"
+      :subtitle="words.sources.subtitle"
+      :lines="sourceLines"
+      :empty="words.sources.empty"
+      :can-add="false"
+      collapse-id="company-account-sources"
+      data-testid="company-account-sources-card"
+      @change="changePeriod(Number($event))"
+    />
+    <LatestRowsCard
+      v-if="ledger !== null && allRows !== null"
+      :booked="booked"
+      :names="names"
+      :subtitle="words.rows.subtitle"
+      :all="allRows"
+      :show-account="false"
+      data-testid="company-account-rows"
+    />
+  </DetailsPage>
 </template>
