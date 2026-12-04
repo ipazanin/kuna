@@ -35,11 +35,7 @@ const format = computed(() => (recipe.value === null ? '' : words.page.formats[r
 const facts = computed((): Fact[] => {
   const shown = recipe.value
   if (shown === null) return []
-  return [
-    { label: recipeWords.bank, value: shown.bank },
-    { label: recipeWords.currency, value: shown.currency ?? recipeWords.currencyFromColumn },
-    { label: words.page.file, value: format.value },
-  ]
+  return [{ label: recipeWords.currency, value: shown.currency ?? recipeWords.currencyFromColumn }]
 })
 
 async function remove(): Promise<void> {

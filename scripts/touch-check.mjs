@@ -2450,11 +2450,21 @@ async function checkWidth(session, width) {
     await page.tap('[data-testid="company-rule-page-edit"]')
     await page.waitForSelector('[data-testid="rule-form"] textarea')
     await page.tap('[data-testid="rule-form"] textarea')
+    // A tap puts the caret where the finger lands, so the note gains its sentence at the end.
+    await page.keyboard.down('Control')
+    await page.keyboard.press('End')
+    await page.keyboard.up('Control')
     await page.keyboard.type(' Checked on the phone.')
     await delay(300)
     await inspect(page, `${width}px rule edit`)
     await page.tap('[data-testid="company-rule-form-save"]')
-    await waitForText(page, '[data-testid="company-rule-details"]', 'Checked on the phone.')
+    await page
+      .waitForFunction(() => [...document.querySelectorAll('[data-testid="company-rule-details"] dd')].some((value) => value.textContent?.trim().endsWith('Checked on the phone.')), {
+        timeout: 10_000,
+      })
+      .catch(() => {
+        throw new Error('the rule page does not show the note ending in "Checked on the phone."')
+      })
     await waitForText(page, '[data-slot="title"]', 'Edited own-account: note')
     await closeToasts(page)
     await page.tap('[data-testid="details-back"]')
@@ -3189,7 +3199,7 @@ async function checkWidth(session, width) {
     await page.waitForFunction(() => !document.querySelector('[role="listbox"]'), { timeout: 5_000 })
     await page.waitForFunction(() => document.querySelector('[data-testid="performance-part"]')?.textContent?.trim() === 'Q2', { timeout: 5_000 })
     await expect(periodInAddress(), (period) => period === '2024q2', 'the second quarter of 2024 is not kept in the address')
-    await expect(header(), (text) => text.includes('31 Mar 2024') && text.includes('30 Jun 2024'), 'the header does not run from the close of March to the end of June 2024')
+    await expect(header(), (text) => text.includes('From 31 Mar to 30 Jun 2024.'), 'the header does not run from the close of March to the end of June 2024')
     await page.waitForSelector('[data-testid="performance-growth"] .chart-body canvas')
     await inspect(page, `${width}px Performance on the second quarter of 2024`)
     await shoot('investments-performance-2024q2')

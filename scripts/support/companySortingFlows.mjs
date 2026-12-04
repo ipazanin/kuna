@@ -19,7 +19,7 @@ import {
   elementSays,
   fill,
   goTo,
-  lookAtDialog,
+  lookAtEditPage,
   openCard,
   openTab,
   pickLabel,
@@ -726,13 +726,14 @@ export function ruleLabelsFlowIn(language) {
     await toast(page, words.ruleChanges.edited(id, [words.ruleChanges.labelIds], words.ruleChanges.renumbered(0)))
     await elementSays(page, '[data-testid="company-rule-details"]', [label], `the page of ${id} does not name ${label}`)
     await goTo(page, '#/company/sorting?tab=rules', words.companySorting)
+    const row = await ruleRowOf(page, id)
     await page
-      .waitForFunction((wanted) => [...document.querySelectorAll('[data-testid="rule-label"]')].some((badge) => badge.textContent?.trim() === wanted), { timeout: 10_000 }, label)
+      .waitForFunction((ruleRow, wanted) => [...ruleRow.querySelectorAll('[data-testid="rule-label"]')].some((badge) => badge.textContent?.trim() === wanted), { timeout: 10_000 }, row, label)
       .catch(() => {
         throw new Error(`the rules tab shows no ${label} on ${id}`)
       })
     await inspect?.('the label on the rule')
-    await shootAt(page, shoot, await ruleRowOf(page, id), 'rule-label-saved')
+    await shootAt(page, shoot, row, 'rule-label-saved')
     await undoIn(page, press, words)
     await page
       .waitForFunction(() => document.querySelector('[data-testid="rule-label"]') === null, { timeout: 10_000 })
@@ -745,7 +746,7 @@ export function ruleLabelsFlowIn(language) {
 
 /**
  * The category picker wherever it sits: on a queue row, searched down to the category with the longest name and slug,
- * in the rule editor and on the split page of that row, and in the dialog that changes a settled row's category.
+ * on the page that adds a rule from that row and on its split page, and in the dialog that changes a settled row's category.
  */
 export function categoryPickerFlowIn(language) {
   const words = SCREEN_WORDS[language]
@@ -766,7 +767,14 @@ export function categoryPickerFlowIn(language) {
     await shoot('category-picker-long')
     await page.keyboard.press('Escape')
     await page.waitForFunction(() => !document.querySelector('[role="listbox"]'), { timeout: 5_000 })
-    await lookAtDialog(page, press, shoot, '[data-testid="make-rule"]', '[data-testid="rule-category"]', 'category-picker-rule')
+    await lookAtEditPage(page, press, shoot, {
+      opener: '[data-testid="make-rule"]',
+      shown: '[data-testid="company-rule-edit-page"] [data-testid="rule-category"]',
+      path: '/company/rule/new',
+      testId: 'company-rule-form',
+      name: 'category-picker-rule',
+    })
+    await press(await queueRow(page, 'GADGET CORNER'))
     await pressSelector(page, press, '[data-testid="split-row"]')
     await page.waitForSelector('[data-testid="split-form"] [data-testid="split-part-category"]', { visible: true, timeout: 10_000 }).catch(() => {
       throw new Error("Split on a queue row opened no split page with the parts' categories")
@@ -790,7 +798,7 @@ export function categoryPickerFlowIn(language) {
  * On the fake Company books' Labels: Add a label opens its add page, where a blank or taken name is refused, a label is added and
  * its row opens its own page, which says no row carries it yet, and Edit there opens its edit page, which renames it. Berlin conference's row opens its page with the figure its row shows, its split
  * by category and by month, its costs listed once, and the five parts that carry it, a bank row among them opening its page,
- * whose label links back, the owner's repayment saying it counts in no line, and the cost the owner paid listed with no link.
+ * whose label links back, the owner's repayment saying it counts in no line, and the cost the owner paid opening its own page.
  * Delete on Berlin's edit page, which says what it takes the label off, leaves for Labels with no not-found state between,
  * and Undo brings it back. An address that names no label says so.
  */
@@ -887,10 +895,10 @@ export function companyLabelsFlowIn(language) {
     if (rows.length !== 5) throw new Error(`${berlin}'s page lists ${rows.length} parts, not the five that carry it`)
     const inNoLine = await page.$$eval(`${LABEL_PAGE} [data-testid="company-label-row-open"]`, (shown, words) => shown.filter((row) => row.textContent?.includes(words)).length, labels.page.inNoLine)
     if (inNoLine !== 1) throw new Error(`${berlin}'s page marks ${inNoLine} parts as counting in no line, not the owner's repayment`)
-    const unlinked = await page.$$eval(`${LABEL_PAGE} [data-testid="company-label-row-open"]`, (shown) =>
-      shown.filter((row) => row.tagName !== 'A' && row.querySelector('a') === null).map((row) => row.tagName),
+    const advancePages = await page.$$eval(`${LABEL_PAGE} a[data-testid="company-label-row-open"]`, (links) =>
+      links.map((link) => link.getAttribute('href') ?? '').filter((target) => target.includes('/company/advance?advance=')),
     )
-    if (unlinked.length !== 1 || unlinked[0] !== 'DIV') throw new Error(`${berlin}'s page lists the cost the owner paid as ${unlinked.join(', ')}, not one row with no link inside its list item`)
+    if (advancePages.length !== 1) throw new Error(`${berlin}'s page opens ${advancePages.length} pages of a cost the owner paid, not the one cost that carries it`)
     const facts = await page.$$eval(`${LABEL_PAGE} [data-testid="company-label-details"] dt`, (terms) => terms.map((term) => term.textContent?.trim() ?? ''))
     if (facts.length !== 2) throw new Error(`${berlin}'s details list ${facts.join(', ')}, repeating the costs its tile shows`)
     await inspect?.("a label's page")

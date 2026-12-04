@@ -17,7 +17,6 @@ export const en = {
   } satisfies Record<StatementKind, string>,
   page: {
     description: "How Import reads a bank's statement file, column by column.",
-    file: 'File',
     formats: { table: 'Spreadsheet or CSV', xml: 'XML' },
     caption: (bank: string, format: string) => `${bank} · ${format}`,
     missing: 'No such recipe',
@@ -64,7 +63,6 @@ export const hr: Translation<typeof en> = {
   },
   page: {
     description: 'Kako Uvoz čita datoteku izvoda banke, stupac po stupac.',
-    file: 'Datoteka',
     formats: { table: 'Tablica ili CSV', xml: 'XML' },
     caption: (bank, format) => `${bank} · ${format}`,
     missing: 'Nema takvog recepta',

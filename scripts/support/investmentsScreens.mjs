@@ -36,7 +36,8 @@ import { pricesFileBook, pricesFileRateBook } from '../../src/apps/investments/p
 import { fakePricesFile } from '../../src/apps/investments/prices/infrastructure/fake/fakePrices.ts'
 import { fakeInvestmentsDocument } from '../../src/apps/investments/workbook/infrastructure/fake/fakeInvestments.ts'
 import { INVESTMENTS_DOCUMENT } from '../../src/apps/investments/workbook/infrastructure/investmentsDocument.ts'
-import { dayLabel, shortDayLabel, weekdayDayLabel } from '../../src/shared/calendar/dayLabel.ts'
+import { dayLabel, daySpanInText, shortDayLabel, weekdayDayLabel } from '../../src/shared/calendar/dayLabel.ts'
+import { capitalised } from '../../src/shared/text/capitalised.ts'
 import { formatMoney, formatPercent, formatPercentChange } from '../../src/shared/money/moneyFormat.ts'
 import { MADE_UP_ANTHROPIC_KEY } from './chatFlows.mjs'
 import { CROATIAN_MONEY, INVESTMENTS_DAY } from './visualCommon.mjs'
@@ -193,7 +194,7 @@ function fakePerformanceShows(variant, pricesVariant, period = { kind: 'all' }) 
   const comparison = performance.benchmark
   return {
     english: [
-      `From ${dayLabel(performance.from)} to ${dayLabel(performance.to)}.`,
+      `${capitalised(daySpanInText({ from: performance.from, to: performance.to }))}.`,
       formatPercentChange(timeWeighted.total),
       ...(timeWeighted.yearly === null ? [] : [`time-weighted, ${formatPercentChange(timeWeighted.yearly)} a year`]),
       ...(moneyWeighted.kind === 'rate' ? [formatPercentChange(moneyWeighted.rate)] : []),
@@ -1002,7 +1003,7 @@ export const investmentsSourceScreens = [
     title: 'Performance',
     charts: 1,
     ready: '[data-testid="performance-part"]',
-    shows: ['From 31 Mar 2024 to 30 Jun 2024.', 'Q2', 'Growth of €100.00', 'Under a year', 'Returns by year'],
+    shows: ['From 31 Mar to 30 Jun 2024.', 'Q2', 'Growth of €100.00', 'Under a year', 'Returns by year'],
   },
   {
     name: 'investments-performance-year-croatian',

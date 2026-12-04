@@ -33,7 +33,16 @@ withDefaults(
 
 <template>
   <section class="flex flex-col gap-6">
-    <UButton :to="back.to" :label="back.label" icon="i-lucide-arrow-left" color="neutral" variant="link" class="-mb-4 self-start px-0" data-testid="details-back" />
+    <UButton
+      :to="back.to"
+      :label="back.label"
+      icon="i-lucide-arrow-left"
+      color="neutral"
+      variant="link"
+      :ui="{ label: 'whitespace-normal text-start' }"
+      class="-mb-4 max-w-full self-start px-0"
+      data-testid="details-back"
+    />
     <ScreenSkeleton v-if="state === 'opening'" />
     <template v-else-if="state === 'found'">
       <PageHeader :title="title" :description="description">
