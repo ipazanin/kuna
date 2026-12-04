@@ -15,6 +15,8 @@ import { newTransactionOf, transactionLink, transactionNamed, TRANSACTION_EDIT_R
 import { words } from './words'
 import { ACCOUNT_NEW_ROUTE, newAccountLink } from '../../accounts/presentation/accountLinks'
 import { HOLDING_NEW_ROUTE, newHoldingLink } from '../../holdings/presentation/holdingLinks'
+import { importBooking } from '../../imports/presentation/waitingImport'
+import { words as importWords } from '../../imports/presentation/words'
 import { useInvestmentsBooks } from '../../workbook/application/investmentsStore'
 import EditPage from '../../../../shared/ui/EditPage.vue'
 import { detailsStateOf, useHeldRecord } from '../../../../shared/ui/detailsPage'
@@ -23,7 +25,9 @@ import { useTried } from '../../../../shared/ui/useTried'
 /**
  * Adds a record of what happened, or edits the one the query names: the kind first, then the fields it takes, with the rate at the
  * ECB's for the day and, for a trade, what it does to the account. New holding and New account open their own add pages, which pick
- * the new record here on the way back with nothing typed lost. Save and Delete each write once with Undo.
+ * the new record here on the way back with nothing typed lost. Book on a row an import asks about opens this page with the row's
+ * fields filled in, and Save or Cancel goes back to the import, whose question the saved record answers. Save and Delete each
+ * write once with Undo.
  */
 const store = useInvestmentsBooks()
 const { state } = store
@@ -44,13 +48,20 @@ const { record: editing } = useHeldRecord(
 const pageState = computed(() => detailsStateOf(state, adding.value || editing.value !== null))
 const newStart = computed(() => newTransactionOf(route.query))
 const alreadyHeld = computed(() => adding.value && newStart.value.alreadyHeld)
+/** The import that waits while this page books a row it asks about, or null. A reload drops the import, and the page then adds a plain record. */
+const importing = computed(() => (adding.value ? importBooking(newStart.value.booking) : null))
 
-const back = computed(() =>
-  adding.value || editing.value === null ? { to: TRANSACTIONS_ROUTE, label: words.allTransactions } : { to: transactionLink(editing.value), label: transactionName(editing.value) },
-)
+const back = computed(() => {
+  if (importing.value !== null) return { to: importing.value.page, label: importWords.backToImport }
+  return adding.value || editing.value === null ? { to: TRANSACTIONS_ROUTE, label: words.allTransactions } : { to: transactionLink(editing.value), label: transactionName(editing.value) }
+})
 const missing = { title: words.page.title, line: words.page.missing, icon: 'i-lucide-arrow-left-right' }
-const title = computed(() => (alreadyHeld.value ? words.dialog.alreadyHeldTitle : adding.value ? words.dialog.addTitle : words.dialog.changeTitle))
+const title = computed(() => {
+  if (importing.value !== null) return words.dialog.bookTitle
+  return alreadyHeld.value ? words.dialog.alreadyHeldTitle : adding.value ? words.dialog.addTitle : words.dialog.changeTitle
+})
 const description = computed(() => {
+  if (importing.value !== null) return words.dialog.bookNote
   if (alreadyHeld.value) return words.dialog.alreadyHeld
   return adding.value || editing.value === null ? words.dialog.description : transactionName(editing.value)
 })
@@ -61,6 +72,8 @@ const openedKey = ref('')
 
 function howItStarts(): TransactionFormStart {
   if (!adding.value) return { editing: editing.value }
+  const booked = importing.value?.booking
+  if (booked !== undefined) return { editing: null, start: { happened: booked.start.happened, texts: booked.start.texts }, importKey: booked.importKey }
   const { happened, instrument } = newStart.value
   return { editing: null, start: { happened: happened ?? 'buy', instrument }, alreadyHeld: alreadyHeld.value }
 }
@@ -97,7 +110,7 @@ onBeforeRouteLeave((to) => {
 async function save(): Promise<void> {
   markTried()
   const written = await form.save()
-  if (written !== null) page.value?.leave(transactionLink(written))
+  if (written !== null) page.value?.leave(importing.value?.page ?? transactionLink(written))
 }
 
 async function remove(): Promise<void> {
@@ -126,6 +139,7 @@ async function remove(): Promise<void> {
     data-testid="transaction-edit-page"
     @save="save"
   >
+    <p v-if="importing !== null" class="mb-5 break-words type-caption identifier" data-testid="transaction-booked-row">{{ importing.booking.row }}</p>
     <TransactionFields v-if="book !== null" :form="form" :book="book" :tried="tried" />
     <template #start>
       <UButton

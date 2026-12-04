@@ -18,6 +18,8 @@ export const TRANSACTION_EDIT_ROUTE = '/investments/transaction/edit'
 
 /** The query key of a new transaction's add page that marks a holding already held, written with the deposit that paid for it. */
 const ALREADY_HELD = 'held'
+/** The query key of a new transaction's add page that books a row an import asks about, by the row's import key. */
+const BOOKING = 'book'
 
 function recordQuery(entry: TransactionRecord): Record<string, string> {
   return { [entry.kind]: keyOf(entry) }
@@ -33,11 +35,13 @@ export function editTransactionLink(entry: TransactionRecord): RouteLocationRaw 
   return { path: TRANSACTION_EDIT_ROUTE, query: recordQuery(entry) }
 }
 
-/** Where a new transaction starts: what happened and its holding, or a buy of something already held. */
+/** Where a new transaction starts: what happened and its holding, a buy of something already held, or a row an import asks about. */
 export interface NewTransaction {
   readonly happened?: Happening
   readonly instrument?: Pick<Instrument, 'id'>
   readonly alreadyHeld?: boolean
+  /** The import key of a row of IBKR's report that Book books, whose fields the waiting import holds. */
+  readonly booking?: string
 }
 
 /** The page that adds a transaction, starting as asked. */
@@ -48,17 +52,25 @@ export function newTransactionLink(start: NewTransaction = {}): RouteLocationRaw
       ...(start.happened === undefined ? {} : { happened: start.happened }),
       ...(start.instrument === undefined ? {} : { instrument: keyOfRecordId(INSTRUMENT_RECORDS, start.instrument.id) }),
       ...(start.alreadyHeld === true ? { [ALREADY_HELD]: '1' } : {}),
+      ...(start.booking === undefined ? {} : { [BOOKING]: start.booking }),
     },
   }
 }
 
 /** Where the add page's query says a new transaction starts. */
-export function newTransactionOf(query: LocationQuery): { readonly happened: Happening | undefined; readonly instrument: RecordId | null; readonly alreadyHeld: boolean } {
+export function newTransactionOf(query: LocationQuery): {
+  readonly happened: Happening | undefined
+  readonly instrument: RecordId | null
+  readonly alreadyHeld: boolean
+  readonly booking: string | null
+} {
   const { happened, instrument } = query
+  const booking = query[BOOKING]
   return {
     happened: HAPPENINGS.find((known) => known === happened),
     instrument: typeof instrument === 'string' && instrument !== '' ? recordIdOf(INSTRUMENT_RECORDS, instrument) : null,
     alreadyHeld: query[ALREADY_HELD] === '1',
+    booking: typeof booking === 'string' && booking !== '' ? booking : null,
   }
 }
 

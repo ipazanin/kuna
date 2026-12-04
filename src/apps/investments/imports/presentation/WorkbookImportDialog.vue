@@ -1,19 +1,6 @@
-<script lang="ts">
-import type { WorkbookRows } from '../domain/importDryRun'
-import type { UnitOfWork } from '../../../../shared/storage/application/repository'
-
-/** A report already read, such as one from mail, in place of a file to pick. */
-export interface ReportReview {
-  readonly words: { readonly title: string; readonly description: string; readonly accept: string; readonly accepted: string; readonly notAccepted: string }
-  readonly fileName: string
-  readonly reading: WorkbookRows
-  /** Keeps the keys of the rows the person left out for good, none or some, in the same write as Accept. */
-  writeLeftOut(unit: UnitOfWork, keys: readonly string[]): void
-}
-</script>
-
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 
 import { reviewQuestions } from '../domain/importChoices'
@@ -24,13 +11,16 @@ import ImportFileStep from './ImportFileStep.vue'
 import ImportInstrumentsStep from './ImportInstrumentsStep.vue'
 import ImportQuestionsStep from './ImportQuestionsStep.vue'
 import ImportRatesStatus from './ImportRatesStatus.vue'
-import { useWorkbookImport } from './useWorkbookImport'
+import type { ReportReview } from './reportReview'
+import { heldWorkbookImport, resumeImport, waitWhileBooking } from './waitingImport'
+import type { Booking, ImportHost } from './waitingImport'
 import { words } from './words'
 import type { ImportStep } from './words'
 import { fetchAddedInBackground } from '../../prices/presentation/pricesStep'
 import PricesProgress from '../../prices/presentation/PricesProgress.vue'
 import { usePrices } from '../../prices/presentation/usePrices'
 import { transactionCount } from '../../transactions/domain/listedTransactions'
+import { newTransactionLink } from '../../transactions/presentation/transactionPages'
 import { useInvestmentsBooks } from '../../workbook/application/investmentsStore'
 import { useRecordWrites } from '../../../../shared/storage/presentation/useRecordWrites'
 import AppDialog from '../../../../shared/ui/AppDialog.vue'
@@ -39,29 +29,49 @@ import { useTried } from '../../../../shared/ui/useTried'
 /**
  * The portfolio workbook imported in steps: the file, its accounts, its holdings, the questions its rows leave, and the
  * dry run. Nothing is written until Import, which writes it all in one write, so one Undo takes it back. A report
- * already read starts past the file, and asks only for what its rows and Kuna's records do not answer.
+ * already read starts past the file, and asks only for what its rows and Kuna's records do not answer. Book on a row
+ * opens the transaction's add page while the import waits in page memory, and the dialog opens again at the same step
+ * when the person comes back.
  */
 const open = defineModel<boolean>('open', { required: true })
 const props = defineProps<{
+  /** Which place opened the import, so it opens again there after a booking. */
+  host: ImportHost
   report?: ReportReview | null
 }>()
 
 const store = useInvestmentsBooks()
 const writes = useRecordWrites(store)
 const prices = usePrices()
-const workbookImport = useWorkbookImport()
+const route = useRoute()
+const router = useRouter()
+const workbookImport = heldWorkbookImport()
 const { settled, ready, splitsLookup, closesLookup, splitVendor } = workbookImport
 const step = ref<ImportStep>('file')
 const { tried: triedQuestions, markTried: markQuestionsTried } = useTried(open)
 const { tried: triedAccounts, markTried: markAccountsTried } = useTried(open)
 
-watch(open, (opened) => {
-  if (opened) {
+watch(
+  open,
+  (opened) => {
+    if (!opened) return
+    const resumed = resumeImport(route.fullPath, props.host)
+    if (resumed !== null) {
+      step.value = resumed.step
+      return
+    }
     if (props.report) void workbookImport.loadRows(props.report.fileName, props.report.reading)
     else workbookImport.forget()
     step.value = 'file'
-  }
-})
+  },
+  { immediate: true },
+)
+
+/** Leaves the import waiting at this step and opens the transaction's add page with the row's fields filled in. */
+function book(booking: Booking): void {
+  waitWhileBooking({ page: route.fullPath, host: props.host, step: shown.value, report: props.report ?? null, booking })
+  void router.push(newTransactionLink({ booking: booking.importKey }))
+}
 
 const steps = computed((): ImportStep[] => {
   const run = settled.value
@@ -142,7 +152,7 @@ async function importWorkbook(): Promise<void> {
       <ImportFileStep v-if="shown === 'file'" :workbook-import="workbookImport" />
       <ImportAccountsStep v-else-if="shown === 'accounts' && settled" :workbook-import="workbookImport" :settled="settled" :tried="triedAccounts" />
       <ImportInstrumentsStep v-else-if="shown === 'instruments' && settled" :workbook-import="workbookImport" :settled="settled" />
-      <ImportQuestionsStep v-else-if="shown === 'questions' && settled" :workbook-import="workbookImport" :settled="settled" :tried="triedQuestions" />
+      <ImportQuestionsStep v-else-if="shown === 'questions' && settled" :workbook-import="workbookImport" :settled="settled" :tried="triedQuestions" @book="book" />
       <ImportDryRunStep v-else-if="settled" :workbook-import="workbookImport" :settled="settled" :deleting="toDelete.length" />
     </div>
     <template #end>

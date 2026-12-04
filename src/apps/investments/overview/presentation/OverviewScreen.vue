@@ -12,6 +12,7 @@ import { figuresClose } from '../../holdings/domain/portfolioFigures'
 import { usePortfolio } from '../../holdings/presentation/usePortfolio'
 import { useInvestmentsBooks } from '../../workbook/application/investmentsStore'
 import { hasTransactions } from '../../workbook/domain/investmentBook'
+import { useImportOpen } from '../../imports/presentation/waitingImport'
 import WorkbookImportDialog from '../../imports/presentation/WorkbookImportDialog.vue'
 import MailReportReview from '../../mail/presentation/MailReportReview.vue'
 import { newTransactionLink } from '../../transactions/presentation/transactionPages'
@@ -76,7 +77,7 @@ const heldSummary = computed(() => {
   return held.value === null ? '' : plural(words.held.summary(count, formatMoney(held.value.total.value)), count)
 })
 
-const importing = ref(false)
+const importing = useImportOpen('workbook')
 </script>
 
 <template>
@@ -168,7 +169,7 @@ const importing = ref(false)
           <LatestTransactionsCard :sources="sources" />
         </DashboardGrid>
       </template>
-      <WorkbookImportDialog v-model:open="importing" />
+      <WorkbookImportDialog v-model:open="importing" host="workbook" />
     </template>
   </section>
 </template>

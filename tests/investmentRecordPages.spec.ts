@@ -49,9 +49,10 @@ describe('a transaction page', () => {
     expect(transactionNamed(records, {})).toBeNull()
   })
 
-  it('starts a new record as its link asks, and as a buy of something held when marked so', () => {
-    expect(newTransactionOf(queryOf(newTransactionLink({ happened: 'sell', instrument: WORLD_ETF })))).toEqual({ happened: 'sell', instrument: WORLD_ETF.id, alreadyHeld: false })
-    expect(newTransactionOf(queryOf(newTransactionLink({ alreadyHeld: true })))).toEqual({ happened: undefined, instrument: null, alreadyHeld: true })
+  it('starts a new record as its link asks, as a buy of something held when marked so, and as the row an import books', () => {
+    expect(newTransactionOf(queryOf(newTransactionLink({ happened: 'sell', instrument: WORLD_ETF })))).toEqual({ happened: 'sell', instrument: WORLD_ETF.id, alreadyHeld: false, booking: null })
+    expect(newTransactionOf(queryOf(newTransactionLink({ alreadyHeld: true })))).toEqual({ happened: undefined, instrument: null, alreadyHeld: true, booking: null })
+    expect(newTransactionOf(queryOf(newTransactionLink({ booking: 'report-row-7' }))).booking).toBe('report-row-7')
     expect(newTransactionOf({ happened: 'gift' }).happened).toBeUndefined()
   })
 })

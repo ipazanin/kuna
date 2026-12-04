@@ -1441,15 +1441,18 @@ export function investmentsMailFlowIn(language, variant = 'plain') {
         )
         if (book.asElement() === null) throw new Error(`a row of ${section} not seen yet offers no Book`)
         await press(book.asElement())
-        await page.waitForSelector('[data-testid="transaction-form"]', { visible: true, timeout: 10_000 }).catch(() => {
-          throw new Error(`Book on a row of ${section} opens no form`)
+        await page.waitForSelector('[data-testid="transaction-edit-page"] [data-testid="transaction-booked-row"]', { visible: true, timeout: 10_000 }).catch(() => {
+          throw new Error(`Book on a row of ${section} opens no add page with the row`)
         })
-        // The form fades in over the import dialog, so the picture waits for it to finish.
-        await delay(500)
-        await inspect?.(`the form a row of ${section} starts`)
+        if (!page.url().includes('#/investments/transaction/new?book=')) throw new Error(`Book on a row of ${section} opened ${page.url()}`)
+        await delay(300)
+        await inspect?.(`the add page a row of ${section} starts`)
         await shoot(`investments-mail-book-${section.toLowerCase().replace(' ', '-')}`)
-        await page.keyboard.press('Escape')
-        await page.waitForSelector('[data-testid="transaction-form"]', { hidden: true, timeout: 10_000 })
+        // Cancel goes back to the import, which opens again at its questions with the row still asked.
+        await cancelEditPage(page, press, 'transaction', '[data-testid="transaction-form"]')
+        await importStep(page, 'questions')
+        const asked = await page.$$('[data-testid="import-asked"] [data-testid="question"]')
+        if (asked.length !== 12) throw new Error(`back from Book on a row of ${section}, the import asks about ${asked.length} rows, not 12`)
       }
       const leaveOut = await page.$('[data-testid="import-asked"] [data-testid="question-choice"] button:last-child')
       if (leaveOut === null) throw new Error('a row not seen yet offers no way to leave it out')

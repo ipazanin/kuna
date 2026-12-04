@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UFormField from '@nuxt/ui/components/FormField.vue'
 import UInput from '@nuxt/ui/components/Input.vue'
@@ -21,8 +21,7 @@ import QuestionList from '../../../../shared/ui/QuestionList.vue'
 import { twinWords } from '../../../../shared/ai/presentation/copiedRowsWords'
 import FormGrid from '../../../../shared/ui/FormGrid.vue'
 import { bookingStart } from '../../mail/domain/askedRowStart'
-import type { AskedRowStart } from '../../mail/domain/askedRowStart'
-import BookingDialog from './BookingDialog.vue'
+import type { Booking } from './waitingImport'
 
 /**
  * What the rows cannot say: whether a row like a record Kuna has is that record, the ratio of each split no vendor
@@ -33,6 +32,11 @@ const props = defineProps<{
   settled: SettledImport
   /** True once Next was pressed with a spin-off's parent still unpicked, which is when the parent field shows its error. */
   tried: boolean
+}>()
+
+const emit = defineEmits<{
+  /** Book on a row the report asks about, which its record answers once the transaction's add page saves it. */
+  book: [booking: Booking]
 }>()
 
 /** Each holding of the workbook by its identity, by the name it has in Kuna or will have. */
@@ -111,29 +115,15 @@ const askedItems: { value: AskedChoice; label: string }[] = [
   { value: 'leave-out', label: words.questions.askedLeaveOut },
 ]
 
-/** The form Book opens for a question, which the saved record answers, or null where Book is not offered. */
-interface AskedBooking {
-  readonly start: AskedRowStart
-  readonly booking: { readonly importKey: string; readonly row: string }
-}
-
-/** Each row the report's recipe asks about, its columns as the file writes them, with the form Book opens for it. */
+/** Each row the report's recipe asks about, its columns as the file writes them, with the form Book opens for it, or null where Book is not offered. */
 const askedQuestions = computed(() => {
   const book = props.workbookImport.book.value
   return (props.settled.dryRun.report?.asked ?? []).map((question) => {
     const line = askedLine(question)
     const start = book === null ? null : bookingStart(question, book)
-    const booking: AskedBooking | null = start === null || question.booking === null ? null : { start, booking: { importKey: question.booking, row: line.caption } }
+    const booking: Booking | null = start === null || question.booking === null ? null : { start, importKey: question.booking, row: line.caption }
     return { key: line.key, row: line.title, caption: '', columns: line.caption, note: line.note, choice: props.workbookImport.choices.value.asked[line.key] ?? 'hold', booking }
   })
-})
-
-const booking = ref<AskedBooking | null>(null)
-const bookingOpen = computed({
-  get: () => booking.value !== null,
-  set: (opened: boolean) => {
-    if (!opened) booking.value = null
-  },
 })
 
 function unlistedLine(step: SplitStep): string {
@@ -224,11 +214,10 @@ function shareHelp(step: SpinOffStep): string {
           size="sm"
           class="px-0"
           data-testid="import-asked-book"
-          @click="booking = item.booking"
+          @click="emit('book', item.booking)"
         />
       </template>
     </QuestionList>
-    <BookingDialog v-if="workbookImport.book.value !== null && booking !== null" v-model:open="bookingOpen" :book="workbookImport.book.value" :start="booking.start" :booking="booking.booking" />
 
     <section v-if="asked.splits.length > 0" class="flex flex-col gap-1" data-testid="import-splits">
       <h3 class="type-card-title">{{ words.questions.splits }}</h3>
