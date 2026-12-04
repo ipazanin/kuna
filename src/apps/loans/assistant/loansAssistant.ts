@@ -1,6 +1,15 @@
 import { words as bankLoanWords } from '../bankLoans/presentation/words'
 import { words as informalLoanWords } from '../informalLoans/presentation/words'
-import { BANK_LOAN_ROUTE, INFORMAL_LOAN_ROUTE, LOANS_ASSISTANT_LINK, LOANS_OVERVIEW_ROUTE, LOANS_SETTINGS_ROUTE, MOVEMENT_ROUTE, SCENARIOS_ROUTE } from '../overview/presentation/loanLinks'
+import {
+  BANK_LOAN_ROUTE,
+  INFORMAL_LOAN_ROUTE,
+  LOANS_ASSISTANT_LINK,
+  LOANS_OVERVIEW_ROUTE,
+  LOANS_SETTINGS_ROUTE,
+  MOVEMENT_ROUTE,
+  SCENARIO_ROUTE,
+  SCENARIOS_ROUTE,
+} from '../overview/presentation/loanLinks'
 import { words as overviewWords } from '../overview/presentation/words'
 import { words as scenarioWords } from '../scenarios/presentation/words'
 import { words as settingsWords } from '../settings/presentation/words'
@@ -19,6 +28,7 @@ const PLACES: readonly AssistantPlace[] = [
   { route: LOANS_ASSISTANT_LINK, title: settingsWords.tabs.assistant },
   { route: LOANS_OVERVIEW_ROUTE, title: overviewWords.title },
   { route: SCENARIOS_ROUTE, title: scenarioWords.title, params: { compare: { kind: LOAN_SCENARIO_RECORDS.name }, base: { kind: LOAN_SCENARIO_RECORDS.name } } },
+  { route: SCENARIO_ROUTE, title: scenarioWords.page.title, params: { scenario: { kind: LOAN_SCENARIO_RECORDS.name } } },
   { route: BANK_LOAN_ROUTE, title: bankLoanWords.bankLoan, params: { loan: { kind: BANK_LOAN_RECORDS.name } } },
   { route: INFORMAL_LOAN_ROUTE, title: informalLoanWords.informalLoan, params: { loan: { kind: INFORMAL_LOAN_RECORDS.name } } },
   { route: MOVEMENT_ROUTE, title: informalLoanWords.movementPage.title, params: { movement: { kind: MOVEMENT_RECORDS.name } } },

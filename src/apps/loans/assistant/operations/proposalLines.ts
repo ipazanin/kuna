@@ -6,8 +6,8 @@ import { fractionOf } from '../../bankLoans/domain/yearlyRate'
 import type { YearlyRate } from '../../bankLoans/domain/yearlyRate'
 import { MOVEMENT_KIND_NAMES } from '../../informalLoans/presentation/informalLoanView'
 import { words as informalWords } from '../../informalLoans/presentation/words'
+import { eksWarning } from '../../scenarios/application/eksWarning'
 import { offerEks } from '../../scenarios/domain/effectiveRate'
-import { eksAgreement } from '../../scenarios/domain/eksAgreement'
 import type { LoanChange, LoanCosts, LoanScenario, ScenarioChange } from '../../scenarios/domain/loanScenario'
 import { offerBase, scenarioPlan } from '../../scenarios/domain/scenarioPlan'
 import { refusalText, spanOf } from '../../scenarios/presentation/scenarioComparison'
@@ -187,10 +187,8 @@ function offerLine(line: ProposalLine, scenario: LoanScenario, changes: readonly
   const estimated = offerEks(base, changes)
   const printed = start.terms.bankEks
   const field = (name: string, rate: YearlyRate | null): ProposalField[] => (rate === null ? [] : [{ name, before: null, after: rateShown(rate), warns: false }])
-  const agreement = eksAgreement(estimated, printed)
   const eks = { ...line, fields: [...line.fields, ...field(words.proposals.fields.kunaEks, estimated), ...field(words.proposals.fields.bankEks, printed)] }
-  const eksWarning = agreement.kind === 'differs' ? words.proposals.eksDiffers(rateShown(agreement.estimated), rateShown(agreement.printed)) : line.warning
-  return withInstalment(eks, instalmentCheck(plan.rows, base.loan.firstInstalment, printedInstalment), eksWarning)
+  return withInstalment(eks, instalmentCheck(plan.rows, base.loan.firstInstalment, printedInstalment), eksWarning(estimated, printed) ?? line.warning)
 }
 
 /** The records of the kind as the file will hold them once the card is written. */

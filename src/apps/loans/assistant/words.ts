@@ -1,6 +1,5 @@
 import { language } from '../../../shared/text/language'
 import type { Translation } from '../../../shared/text/translation'
-import { en as scenariosEn, hr as scenariosHr } from '../scenarios/presentation/words'
 
 // Croatian addresses the reader as vi. A bank loan is kredit, a loan between people pozajmica, and an offer ponuda.
 
@@ -51,7 +50,6 @@ export const en = {
     offer: (lender: string, principal: string, span: string, payout: string) => `${lender === '' ? '' : `${lender}, `}${principal} over ${span}, paid out ${payout}`,
     costs: (upfront: string, monthly: string, yearly: string) => `${upfront} up front, ${monthly} a month, ${yearly} a year`,
     every: { month: 'month', year: 'year' },
-    eksDiffers: scenariosEn.editor.eksDiffers,
     instalmentDiffers: (day: string, planned: string, printed: string) =>
       `Kuna works the instalment due on ${day} out at ${planned}, and the bank printed ${printed}. Check the amount, rate, term and days against the bank's document before you accept.`,
     notWorkedOut: (why: string) => `Kuna cannot work this offer out: ${why}`,
@@ -174,7 +172,6 @@ export const hr: Translation<typeof en> = {
     offer: (lender, principal, span, payout) => `${lender === '' ? '' : `${lender}, `}${principal} na ${span}, isplata ${payout}`,
     costs: (upfront, monthly, yearly) => `${upfront} unaprijed, ${monthly} mjesečno, ${yearly} godišnje`,
     every: { month: 'mjesec', year: 'godinu' },
-    eksDiffers: scenariosHr.editor.eksDiffers,
     instalmentDiffers: (day, planned, printed) =>
       `Rata koja dospijeva ${day} prema Kuni iznosi ${planned}, a banka je navela ${printed}. Prije prihvaćanja provjerite iznos, stopu, rok i datume prema dokumentu banke.`,
     notWorkedOut: (why) => `Kuna ne može izračunati ovu ponudu: ${why}`,

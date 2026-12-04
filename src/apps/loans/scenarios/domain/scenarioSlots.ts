@@ -26,6 +26,12 @@ export function toggledSlots(slots: ScenarioSlots, key: string, size: number): S
   return slots.length < size ? [...slots, key] : slots
 }
 
+/** The slots once a new offer is added, with it picked into the first free slot, or null when the slots the address asks for already hold it. */
+export function slotsWithAdded(text: string | null, available: readonly string[], added: string, size: number): ScenarioSlots | null {
+  const slots = askedSlots(text, available, size)
+  return slots.includes(added) ? null : toggledSlots(slots, added, size)
+}
+
 export function slotsText(slots: ScenarioSlots): string {
   return slots.map((key) => key ?? '').join(',')
 }

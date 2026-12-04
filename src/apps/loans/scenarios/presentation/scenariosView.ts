@@ -54,7 +54,8 @@ function rateWithType(rate: YearlyRate, rateType: RatePeriod['rateType']): strin
   return words.summary.rate(formatRate(fractionOf(rate)), bankWords.changes.rateTypes[rateType])
 }
 
-function costsText(costs: LoanCosts): string {
+/** "€500.00 up front, €10.00 a month", or empty for a loan with no costs. */
+export function costsText(costs: LoanCosts): string {
   return [
     ...(costs.upfront > 0 ? [words.summary.upfront(formatMoney(costs.upfront))] : []),
     ...(costs.monthly > 0 ? [words.summary.monthly(formatMoney(costs.monthly))] : []),

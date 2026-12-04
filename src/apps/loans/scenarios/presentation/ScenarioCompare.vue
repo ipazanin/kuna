@@ -4,7 +4,6 @@ import UAlert from '@nuxt/ui/components/Alert.vue'
 import UFormField from '@nuxt/ui/components/FormField.vue'
 import UInput from '@nuxt/ui/components/Input.vue'
 
-import { copyScenario, removeScenario } from '../application/scenarioWrites'
 import { scenarioBalanceChart, scenarioChartSpan, scenarioInterestChart } from './scenarioCharts'
 import { earliestPayoff } from '../domain/scenarioComparison'
 import { MOST_COMPARED } from '../domain/scenarioSlots'
@@ -13,20 +12,16 @@ import { refusalText } from './scenarioComparison'
 import ScenarioList from './ScenarioList.vue'
 import ScenarioMark from './ScenarioMark.vue'
 import { chartedScenarios, offersComparison, scenarioRows, slotted } from './scenariosView'
-import type { ScenarioMarking, ScenarioRow } from './scenariosView'
 import type { ScenarioCompare } from './useScenarioCompare'
 import { words } from './words'
 import { fractionOf, rateText } from '../../bankLoans/domain/yearlyRate'
-import { useLoansBooks } from '../../workbook/application/loansStore'
 import type { ScenarioBook } from '../../workbook/domain/readLoanBook'
-import { words as loansWords } from '../../words'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import { dayLabel } from '../../../../shared/calendar/dayLabel'
 import { chartTokens } from '../../../../shared/charts/chartTokens'
 import { useChartRange } from '../../../../shared/charts/useChartRange'
 import { usePhoneLayout } from '../../../../shared/layout/viewport'
 import { formatMoney, formatRate } from '../../../../shared/money/moneyFormat'
-import { useRecordWrites } from '../../../../shared/storage/presentation/useRecordWrites'
 import { plural } from '../../../../shared/text/translation'
 import AppCard from '../../../../shared/ui/AppCard.vue'
 import ChartCard from '../../../../shared/ui/ChartCard.vue'
@@ -46,12 +41,6 @@ const props = defineProps<{
   today: CivilDate
 }>()
 
-const emit = defineEmits<{
-  edit: [book: ScenarioBook, mark: ScenarioMarking | null]
-}>()
-
-const store = useLoansBooks()
-const writes = useRecordWrites(store)
 const phone = usePhoneLayout()
 
 const worked = computed(() => workedOffers(props.scenarios))
@@ -141,18 +130,6 @@ const savingsText = ref(props.compare.savings.value === null ? '' : rateText(pro
 function typeSavings(text: string): void {
   savingsText.value = text
   props.compare.setSavings(text)
-}
-
-async function copy(row: ScenarioRow): Promise<void> {
-  const book = row.kept
-  await writes.write(words.list.copied, (unit) => void copyScenario(unit, book, words.list.copyName(book.scenario.name)), { failedTitle: words.list.notCopied, key: `copy-${row.key}` })
-}
-
-async function remove(row: ScenarioRow): Promise<void> {
-  const records = store.state.records
-  if (records !== null) {
-    await writes.write(words.list.deleted, (unit) => removeScenario(unit, records, row.kept.scenario), { failedTitle: loansWords.form.notDeleted, key: `delete-${row.key}` })
-  }
 }
 </script>
 
@@ -253,6 +230,6 @@ async function remove(row: ScenarioRow): Promise<void> {
       </ChartCard>
     </DashboardGrid>
 
-    <ScenarioList :title="words.list.title" :subtitle="words.list.subtitle" :rows="rows" :saving="writes.saving" @edit="(row) => emit('edit', row.kept, row.mark)" @copy="copy" @remove="remove" />
+    <ScenarioList :title="words.list.title" :subtitle="words.list.subtitle" :rows="rows" />
   </div>
 </template>

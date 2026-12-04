@@ -189,7 +189,7 @@ const recordRows = {
         context.report({
           node: way,
           message:
-            'A list item that stands for a record opens it from anywhere on the row: a RecordRow as="li" with to or open, whose name stays its link, or a ListRow as="button" for a record that opens in a dialog.',
+            'A list item that stands for a record opens it from anywhere on the row: a RecordRow as="li" with to, whose name stays its link, or a ListRow as="button" for a record that opens in a dialog.',
         })
       },
     }

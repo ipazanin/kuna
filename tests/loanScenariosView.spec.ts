@@ -4,7 +4,7 @@ import { rateOfText } from '../src/apps/loans/bankLoans/domain/yearlyRate'
 import { blankChange, typedChange, typedCosts } from '../src/apps/loans/scenarios/domain/changeTexts'
 import type { ChangeRules } from '../src/apps/loans/scenarios/domain/changeTexts'
 import { changeErrors } from '../src/apps/loans/scenarios/presentation/words'
-import { MOST_COMPARED, askedSlots, pickedOf } from '../src/apps/loans/scenarios/domain/scenarioSlots'
+import { MOST_COMPARED, askedSlots, pickedOf, slotsWithAdded } from '../src/apps/loans/scenarios/domain/scenarioSlots'
 import { scenarioKey, workedOffers } from '../src/apps/loans/scenarios/domain/workedScenario'
 import { changeSummary, offersComparison, scenarioRows, slotted } from '../src/apps/loans/scenarios/presentation/scenariosView'
 import { words as bankWords } from '../src/apps/loans/bankLoans/presentation/words'
@@ -95,6 +95,12 @@ describe('the slots the address asks for', () => {
   it('keeps every slot free when the address asks for none of them, and a known key in its slot', () => {
     expect(askedSlots('', available, 3)).toEqual([])
     expect(askedSlots('x,c', available, 3)).toEqual([null, 'c'])
+  })
+
+  it('picks a new offer into the first free slot, and leaves the slots be when the first offers already hold it', () => {
+    expect(slotsWithAdded('b,,d', available, 'e', 3)).toEqual(['b', 'e', 'd'])
+    expect(slotsWithAdded('b,c', available, 'e', 3)).toEqual(['b', 'c', 'e'])
+    expect(slotsWithAdded(null, ['b', 'e'], 'e', 3)).toBeNull()
   })
 })
 

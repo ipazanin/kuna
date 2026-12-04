@@ -443,7 +443,38 @@ function totalFigures(page) {
   return page.evaluate(() => document.querySelectorAll('[data-line="total"] td, section[data-column] [data-line="total"]').length)
 }
 
-/** The words of the editor's headline in the dialog's foot. */
+/** Presses the name of the offer on Your offers, which opens the offer's page. */
+async function openOffer(page, press, key) {
+  await pressSelector(page, press, `[data-testid="scenario-row"][data-scenario="${key}"] a`)
+  await page.waitForSelector('[data-testid="scenario-page"]', { visible: true, timeout: 10_000 }).catch(() => {
+    throw new Error(`the row of ${key} opened no offer page`)
+  })
+  if (!page.url().includes(`#/loans/scenario?scenario=${key}`)) throw new Error(`the row of ${key} opened ${page.url()}, not its page`)
+}
+
+/** Waits for Scenarios after a page left for it, with no offer page left showing as not found. */
+async function backOnScenarios(page, failure) {
+  await page.waitForSelector('[data-testid="scenario-list"]', { visible: true, timeout: 10_000 }).catch(() => {
+    throw new Error(`${failure}: Scenarios is not shown, the page is ${page.url()}`)
+  })
+  if (await page.$('[data-testid="details-missing"]')) throw new Error(`${failure}: a page shows its offer as not found`)
+}
+
+/** Deletes the offer from its edit page, opened from its own page on Scenarios, and waits for Scenarios. */
+async function deleteOffer(page, press, key) {
+  await openOffer(page, press, key)
+  await pressSelector(page, press, '[data-testid="scenario-page-edit"]')
+  await loanEditPage(page, 'scenario-editor', `#/loans/scenario/edit?scenario=${key}`, "Edit on the offer's page")
+  await pressSelector(page, press, '[data-testid="scenario-delete"]')
+  await backOnScenarios(page, 'Delete on the edit page')
+}
+
+/** The keys of the offers Your offers lists. */
+function listedOffers(page) {
+  return page.evaluate(() => [...document.querySelectorAll('[data-testid="scenario-row"]')].map((row) => row.dataset.scenario))
+}
+
+/** The words of the headline in the edit page's foot. */
 function headlineOf(page) {
   return page.$eval('[data-testid="scenario-headline"]', (element) => element.textContent?.replace(/\s+/g, ' ').trim() ?? '').catch(() => '')
 }
@@ -460,7 +491,9 @@ async function headlineSays(page, wanted, failure) {
  * Scenarios with the sample file: its three offers side by side, the monthly instalment first and
  * one figure per offer on each line. C is repaid in equal principal, so no monthly instalment is ticked
  * until C is unpicked. Unpicking B leaves C its letter and repicking fills B again.
- * Comparing against B moves the base mark. Deleting B takes it off the list and Undo brings it back.
+ * Comparing against B moves the base mark. B's row opens its page, which compares B with the other two offers, each opening
+ * its own page. Copy there adds a fourth offer to that comparison and Undo takes it away. Delete on B's edit page takes B off
+ * the list and Undo brings it back.
  */
 export async function loansScenariosFlow(page, { press, shoot, inspect }) {
   const { jadran, coastal, lighthouse } = SAMPLE_OFFERS
@@ -490,9 +523,44 @@ export async function loansScenariosFlow(page, { press, shoot, inspect }) {
   await inspect?.('Scenarios against B')
   await shoot('loans-scenarios-base')
 
+  await openOffer(page, press, coastal)
+  const against = (keys) =>
+    page
+      .waitForFunction(
+        (wanted) =>
+          JSON.stringify([...document.querySelectorAll('[data-testid="scenario-against"] [data-testid="scenario-comparison"] [data-column]')].map((column) => column.dataset.column)) ===
+          JSON.stringify(wanted),
+        { timeout: 10_000 },
+        keys,
+      )
+      .catch(() => false)
+  if ((await against([coastal, jadran, lighthouse])) === false) throw new Error("B's page does not compare B, as the base, with A and C")
+  await elementSays(page, '[data-testid="scenario-details"]', ['Amount borrowed', 'First instalment'], "B's page does not show its offer")
+  await inspect?.("B's page")
+  await shoot('loans-scenario-page')
+  const comparedCount = () => page.evaluate(() => new Set([...document.querySelectorAll('[data-testid="scenario-against"] [data-column]')].map((column) => column.dataset.column)).size)
+  await pressSelector(page, press, '[data-testid="scenario-page-copy"]')
+  await toast(page, 'Scenario copied')
+  await page
+    .waitForFunction(() => new Set([...document.querySelectorAll('[data-testid="scenario-against"] [data-column]')].map((column) => column.dataset.column)).size === 4, { timeout: 10_000 })
+    .catch(async () => {
+      throw new Error(`Copy did not add the copy to B's comparison, which holds ${await comparedCount()} offers`)
+    })
+  await undo(page, press)
+  if ((await against([coastal, jadran, lighthouse])) === false) throw new Error("Undo of Copy left the copy in B's comparison")
+  await dismissToasts(page)
+  await pressSelector(page, press, `[data-testid="scenario-against"] a[href*="${jadran}"]`)
+  await page
+    .waitForFunction((key) => window.location.hash.includes(`scenario?scenario=${key}`), { timeout: 10_000 }, jadran)
+    .catch(() => {
+      throw new Error("A's name in B's comparison did not open A's page")
+    })
+  await pressSelector(page, press, '[data-testid="details-back"]')
+  await backOnScenarios(page, 'All scenarios')
+
   const rows = () => page.evaluate(() => document.querySelectorAll('[data-testid="scenario-row"]').length)
   const before = await rows()
-  await pressSelector(page, press, `[data-testid="scenario-row"][data-scenario="${coastal}"] [data-testid="scenario-delete"]`)
+  await deleteOffer(page, press, coastal)
   await toast(page, 'Scenario deleted')
   await page
     .waitForFunction((count) => document.querySelectorAll('[data-testid="scenario-row"]').length === count, { timeout: 10_000 }, before - 1)
@@ -508,10 +576,10 @@ export async function loansScenariosFlow(page, { press, shoot, inspect }) {
   await dismissToasts(page)
 }
 
-/** Types 100,000 at 4% over 10 years and 0 months into New scenario. */
+/** Types 100,000 at 4% over 10 years and 0 months into New scenario's page. */
 async function typeTheExample(page, press) {
   await pressSelector(page, press, '[data-testid="scenario-new"]')
-  await page.waitForSelector('[data-testid="scenario-editor"]', { visible: true })
+  await loanEditPage(page, 'scenario-editor', '#/loans/scenario/new', 'New scenario')
   await fill(page, 'offer-principal', '100000')
   await fill(page, 'offer-rate', '4')
   await fill(page, 'offer-years', '10')
@@ -519,27 +587,32 @@ async function typeTheExample(page, press) {
 }
 
 /**
- * New scenario: the amount, the rate, the years and the months typed, the foot reading the annuity,
- * then Equal principal picked and the foot reading the first instalment falling to the last. A printed
- * EKS a point above Kuna's warns in the outcome until it is cleared. Interim
- * interest without its date, left under a closed More terms, makes Save open the section on its
- * error. Cleared and saved without a name it is named from its figures, listed, and deleted again.
+ * New scenario on its own page, with C unpicked on Scenarios first: the amount, the rate, the years and the months typed, the foot
+ * reading the annuity, then Equal principal picked and the foot reading the first instalment falling to the last. A printed EKS a
+ * point above Kuna's warns in the outcome until it is cleared. Interim interest without its date, left under a closed More terms,
+ * makes Save open the section on its error. Cleared and saved without a name, it goes back to Scenarios named from its figures and
+ * picked into C's free slot. Its row opens its page with its first instalment, and its edit page holds what was typed. A name
+ * saved there shows on its page, and Delete on the edit page goes back to Scenarios.
  */
-export async function loansScenarioEditorFlow(page, { press, shoot, inspect }) {
+export async function loansOfferPagesFlow(page, { press, shoot, inspect }) {
+  const { jadran, coastal, lighthouse } = SAMPLE_OFFERS
+  await columnsAre(page, [jadran, coastal, lighthouse], 'Scenarios does not compare the three offers')
+  await pressSelector(page, press, `[data-testid="scenario-picker"] [data-option="${lighthouse}"]`)
+  await columnsAre(page, [jadran, coastal], 'unpicking C did not take its column away')
   await typeTheExample(page, press)
   await headlineSays(page, '€1,012.45 a month', 'the foot does not read the annuity')
   await delay(200)
   await inspect?.('the new scenario with an annuity')
-  await shoot('loans-scenario-editor')
+  await shoot('loans-scenario-new-page')
   await pressButton(page, press, '[data-testid="offer-repayment"] button', 'Equal principal')
   await headlineSays(page, '€1,166.67 falling to €836.11', 'the foot does not read the equal principal instalments')
   await inspect?.('the new scenario with equal principal')
-  await shoot('loans-scenario-editor-equal-principal')
+  await shoot('loans-scenario-new-page-equal-principal')
   await pressSelector(page, press, '[data-testid="offer-more-toggle"]')
   await fill(page, 'offer-bank-eks', '5')
   await elementSays(page, '[data-testid="scenario-eks-differs"]', ['and the bank printed 5'], 'a printed EKS a point above Kuna’s does not warn in the outcome')
   await inspect?.('the new scenario whose printed EKS differs')
-  await shoot('loans-scenario-editor-eks-differs')
+  await shoot('loans-scenario-new-page-eks-differs')
   await fill(page, 'offer-bank-eks', '')
   await page.waitForSelector('[data-testid="scenario-eks-differs"]', { hidden: true, timeout: 5_000 }).catch(() => {
     throw new Error('the EKS warning stays once the printed EKS is cleared')
@@ -555,13 +628,32 @@ export async function loansScenarioEditorFlow(page, { press, shoot, inspect }) {
   await fill(page, 'offer-interim', '')
   await pressSelector(page, press, '[data-testid="scenario-save"]')
   await toast(page, 'Scenario added')
-  await dialogGone(page, '[data-testid="scenario-editor"]')
+  await backOnScenarios(page, 'Add on the new scenario page')
   const name = '€100,000.00 at 4% over 10 y'
   await elementSays(page, '[data-testid="scenario-list"]', [name], 'the new offer is not listed under its name from its figures')
   await dismissToasts(page)
-  const added = await page.evaluate((wanted) => [...document.querySelectorAll('[data-testid="scenario-row"]')].find((row) => row.textContent?.includes(wanted))?.dataset.scenario ?? null, name)
-  await pressSelector(page, press, `[data-testid="scenario-row"][data-scenario="${added}"] [data-testid="scenario-delete"]`)
+  const added = (await listedOffers(page)).find((key) => ![jadran, coastal, lighthouse].includes(key)) ?? null
+  if (added === null) throw new Error('the new offer is not on Your offers')
+  await columnsAre(page, [jadran, coastal, added], "the new offer is not picked into C's free slot")
+  await openOffer(page, press, added)
+  await elementSays(page, '[data-testid="scenario-instalment"]', ['€1,166.67', 'last €836.11'], "the new offer's page does not show its first and last instalment")
+  await inspect?.("the new offer's page")
+  await pressSelector(page, press, '[data-testid="scenario-page-edit"]')
+  await loanEditPage(page, 'scenario-editor', `#/loans/scenario/edit?scenario=${added}`, "Edit on the offer's page")
+  await headlineSays(page, '€1,166.67 falling to €836.11', 'the edit page does not hold the offer as it was typed')
+  await shoot('loans-scenario-edit-page')
+  await pressSelector(page, press, '[data-testid="offer-more-toggle"]')
+  await fill(page, 'scenario-name', 'Offer from the flow')
+  await pressSelector(page, press, '[data-testid="scenario-save"]')
+  await toast(page, 'Scenario saved')
+  await screenTitled(page, 'Offer from the flow')
+  await dismissToasts(page)
+  await pressSelector(page, press, '[data-testid="scenario-page-edit"]')
+  await loanEditPage(page, 'scenario-editor', `#/loans/scenario/edit?scenario=${added}`, "Edit on the offer's page")
+  await pressSelector(page, press, '[data-testid="scenario-delete"]')
   await toast(page, 'Scenario deleted')
+  await backOnScenarios(page, 'Delete on the edit page')
+  if ((await listedOffers(page)).includes(added)) throw new Error('Delete left the new offer on Your offers')
   await dismissToasts(page)
 }
 
@@ -673,9 +765,9 @@ export function loansSavedTriesFlowIn(language) {
 export const loansSavedTriesFlow = loansSavedTriesFlowIn('en')
 
 /**
- * Scenarios in a language: B unpicked and picked again, B made the base, B deleted and brought back
- * with Undo, the example typed into New scenario as an annuity and as equal principal, saved and
- * deleted, and on the bank loan's page a rate change saved as a try and deleted. Each state is
+ * Scenarios in a language: B unpicked and picked again, B made the base, B's page opened, B deleted on its edit page and brought
+ * back with Undo, the example typed into New scenario's page as an annuity and as equal principal, saved and deleted on its edit
+ * page, and on the bank loan's page a rate change saved as a try and deleted. Each state is
  * inspected, so the visual check reads its words.
  */
 export function loansScenariosFlowIn(language, bankLoan) {
@@ -698,7 +790,13 @@ export function loansScenariosFlowIn(language, bankLoan) {
     await chooseStartingWith(page, press, '[data-testid="scenario-base"]', 'B ·')
     await inspect?.('Scenarios against B')
     await shoot('loans-scenarios-base')
-    await pressSelector(page, press, `[data-testid="scenario-row"][data-scenario="${coastal}"] [data-testid="scenario-delete"]`)
+    await openOffer(page, press, coastal)
+    await delay(300)
+    await inspect?.("B's page")
+    await shoot('loans-scenario-page')
+    await pressSelector(page, press, '[data-testid="details-back"]')
+    await backOnScenarios(page, 'All scenarios')
+    await deleteOffer(page, press, coastal)
     await toastShown('an offer deleted')
     await undoIn(page, press, words)
     await dismissToasts(page)
@@ -707,25 +805,23 @@ export function loansScenariosFlowIn(language, bankLoan) {
     await page
       .waitForFunction(() => (document.querySelector('[data-testid="scenario-headline"]')?.textContent ?? '').trim() !== '', { timeout: 10_000 })
       .catch(() => {
-        throw new Error('the foot of the scenario editor gives no headline')
+        throw new Error('the foot of the new scenario page gives no headline')
       })
     await delay(200)
     await inspect?.('the new scenario with an annuity')
-    await shoot('loans-scenario-editor')
+    await shoot('loans-scenario-new-page')
     await pressButton(page, press, '[data-testid="offer-repayment"] button', words.repayments['equal-principal'])
     await pressSelector(page, press, '[data-testid="offer-more-toggle"]')
     await delay(300)
     await inspect?.('the new scenario with equal principal and More terms open')
-    await shoot('loans-scenario-editor-more')
+    await shoot('loans-scenario-new-page-more')
     await pressSelector(page, press, '[data-testid="scenario-save"]')
     await toastShown('an offer added')
-    await dialogGone(page, '[data-testid="scenario-editor"]')
+    await backOnScenarios(page, 'Add on the new scenario page')
     await dismissToasts(page)
-    const added = await page.evaluate(
-      (known) => [...document.querySelectorAll('[data-testid="scenario-row"]')].map((row) => row.dataset.scenario).find((key) => !known.includes(key)) ?? null,
-      [jadran, coastal, lighthouse],
-    )
-    await pressSelector(page, press, `[data-testid="scenario-row"][data-scenario="${added}"] [data-testid="scenario-delete"]`)
+    const added = (await listedOffers(page)).find((key) => ![jadran, coastal, lighthouse].includes(key)) ?? null
+    if (added === null) throw new Error('the new offer is not on Your offers')
+    await deleteOffer(page, press, added)
     await toastShown('the new offer deleted')
     await dismissToasts(page)
 
@@ -746,8 +842,8 @@ export function loansScenariosFlowIn(language, bankLoan) {
 /**
  * Every Loans dialog and editor page with the sample file, opened and left again: the pages that add a bank loan, with and
  * without a subsidy, and an informal loan, each loan's edit page, an informal loan's with its expected plan, a movement's
- * add page, its own page and its edit page, the dialog of each change of the bank loan, the subsidy's showing its payer, New scenario with More
- * terms closed and open, and an offer's editor.
+ * add page, its own page and its edit page, the dialog of each change of the bank loan, the subsidy's showing its payer, New scenario's page with More
+ * terms closed and open, an offer's page and its edit page.
  */
 export function loansDialogsFlowIn(language) {
   const words = SCREEN_WORDS[language]
@@ -799,22 +895,18 @@ export function loansDialogsFlowIn(language) {
     await lookAtEditPage(page, press, shoot, { ...informalEdit, name: 'informal-loan-edit-page-plan', says: words.planFromHelp })
 
     await goTo(page, '#/loans/scenarios', words.scenarios)
-    await lookAtDialog(page, press, shoot, '[data-testid="scenario-new"]', '[data-testid="scenario-editor"]', 'dialog-new-scenario')
+    const offerPage = { shown: '[data-testid="scenario-editor"]', testId: 'scenario' }
+    await lookAtEditPage(page, press, shoot, { ...offerPage, opener: '[data-testid="scenario-new"]', path: '#/loans/scenario/new', name: 'scenario-new-page' })
     await pressSelector(page, press, '[data-testid="scenario-new"]')
-    await page.waitForSelector('[data-testid="scenario-editor"]', { visible: true })
+    await loanEditPage(page, 'scenario-editor', '#/loans/scenario/new', 'New scenario')
     await pressSelector(page, press, '[data-testid="offer-more-toggle"]')
     await delay(400)
-    await shoot('dialog-new-scenario-more')
-    await page.keyboard.press('Escape')
-    await dialogGone(page, '[data-testid="scenario-editor"]')
-    await lookAtDialog(
-      page,
-      press,
-      shoot,
-      `[data-testid="scenario-row"][data-scenario="${SAMPLE_OFFERS.coastal}"] [data-testid="scenario-edit"]`,
-      '[data-testid="scenario-editor"]',
-      'dialog-offer-editor',
-    )
+    await shoot('scenario-new-page-more')
+    await cancelLoanEditPage(page, press, 'scenario', 'scenario-editor')
+    await openOffer(page, press, SAMPLE_OFFERS.coastal)
+    await delay(400)
+    await shoot('scenario-page')
+    await lookAtEditPage(page, press, shoot, { ...offerPage, opener: '[data-testid="scenario-page-edit"]', path: '#/loans/scenario/edit?scenario=', name: 'scenario-edit-page' })
   }
 }
 
