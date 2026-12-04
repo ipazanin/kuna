@@ -68,6 +68,7 @@
  * writes go to the fake workbook kept in this browser. Each screen collapses and expands a card, and
  * the payee breakdown has to stay inside the window and off its own row.
  * A long press on a cut text outside any control shows its full text, a tap elsewhere closes it, and a tap on a cut text inside a link opens the link.
+ * A long press on a payee, an entry and a Company row opens the row's actions in a sheet, a press that drifts opens nothing, and Pick starts picking on that row.
  * After each step it asserts that no text overlaps other text, by `support/textOverlap.mjs`, that every visible control, a row of an open list included, is at least 44 by 44 px and that nothing
  * scrolls the page sideways. No console errors and no request to another origin are allowed.
  *
@@ -386,6 +387,7 @@ import { settleCharts } from './support/settleCharts.mjs'
 import { screenshotWholePage } from './support/wholePage.mjs'
 import { delay, typeDay } from './support/pressing.mjs'
 import { cutTextTouchStep } from './support/cutTextFlows.mjs'
+import { rowMenuTouchStep } from './support/rowMenuFlows.mjs'
 import { FAKE_HOME_LOAN } from '../src/shared/storage/infrastructure/fake/fakeLoanKeys.ts'
 import { addDays } from '../src/shared/calendar/civilDate.ts'
 import { addMonths, monthOf } from '../src/shared/calendar/monthKey.ts'
@@ -1000,6 +1002,9 @@ async function checkWidth(session, width) {
       await page.waitForFunction((phoneWidth) => window.innerWidth === phoneWidth, { timeout: 5_000 }, width)
     }
   })
+
+  // A long press on a payee, an entry and a Company row opens its actions, and Pick there starts picking on that row.
+  await step('row-menu', () => rowMenuTouchStep(page, open, shoot))
 
   // The company kept in this browser beside the sample Loans, Investments, Assets and Spending files.
   await step('kuna-overview', async () => {

@@ -1,11 +1,10 @@
 import { computed, onScopeDispose, ref, watch } from 'vue'
 import type { Ref } from 'vue'
 
-/** How long a pointer rests on a cut text, or a finger presses it, before its full text shows. */
-export const OPEN_DELAY = 500
+import { LONG_PRESS, PRESS_SLACK } from './rowMenu'
 
-/** How far a finger may drift during a long press before it counts as a scroll. */
-const PRESS_SLACK = 10
+/** How long a pointer rests on a cut text, or a finger presses it, before its full text shows. */
+export const OPEN_DELAY = LONG_PRESS
 
 /** A cut text inside one of these shows its full text when the control takes keyboard focus, and a tap opens the control. */
 const CONTROLS = 'a[href], button, [role="button"], [role="link"], [role="tab"], summary'

@@ -4,13 +4,14 @@
  * such a row on a phone. The link in its heading cell or its title stays the row's one link, so the keyboard, a screen
  * reader and Open in new tab use it. A control or a cell's own link inside the row works only itself, and a modified
  * click or a click that ends a text selection opens nothing. While rows are being picked, a table row starts with its box
- * and a tap anywhere on it picks it instead.
+ * and a tap anywhere on it picks it instead. With `menu`, a long press or a right click asks for the row's actions.
  */
 import { computed } from 'vue'
 import { useRouter, type RouteLocationRaw } from 'vue-router'
 
 import PickBox from './PickBox.vue'
 import { clickOpensRecord } from './recordRow'
+import { useMenuPress } from './rowMenu'
 import { words } from './words'
 
 const props = withDefaults(
@@ -25,11 +26,17 @@ const props = withDefaults(
     unpickable?: boolean
     /** What the row's box reads to a screen reader, such as the record's name. */
     pickName?: string
+    /** Whether a long press or a right click on the row emits `menu`, so its table opens the row's actions in a `RowMenu`. */
+    menu?: boolean
   }>(),
-  { to: null, as: 'tr', picked: null, unpickable: false, pickName: '' },
+  { to: null, as: 'tr', picked: null, unpickable: false, pickName: '', menu: false },
 )
 
-const emit = defineEmits<{ pick: [] }>()
+const emit = defineEmits<{ pick: []; menu: [] }>()
+const menuPress = useMenuPress(() => {
+  emit('menu')
+  return true
+})
 
 const router = useRouter()
 const picking = computed(() => props.picked !== null && props.as === 'tr')
@@ -46,9 +53,10 @@ function press(event: MouseEvent): void {
 <template>
   <component
     :is="as"
+    v-bind="menu ? menuPress : {}"
     :data-record-row="to !== null && !picking ? '' : undefined"
     :data-opens-nothing="to !== null ? undefined : ''"
-    :class="{ 'cursor-pointer transition-colors hover:bg-elevated': pressable }"
+    :class="{ 'cursor-pointer transition-colors hover:bg-elevated': pressable, 'row-press': menu }"
     @click="press"
   >
     <td v-if="picking" class="w-0 align-top">

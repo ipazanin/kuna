@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, useTemplateRef } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 import { labelsOf } from '../../../../shared/categorising/domain/labels'
 import type { Label } from '../../../../shared/categorising/domain/labels'
 
@@ -33,13 +33,20 @@ import { searchQuery } from '../../../../shared/text/searchQuery'
 import EmptyState from '../../../../shared/ui/EmptyState.vue'
 import FigureTable from '../../../../shared/ui/FigureTable.vue'
 import { useVirtualRows } from '../../../../shared/ui/virtualRows'
+import RowMenu from '../../../../shared/ui/RowMenu.vue'
+import { editAction, openAction, pickAction } from '../../../../shared/ui/rowMenu'
+import type { RowActions } from '../../../../shared/ui/rowMenu'
 import { words as uiWords } from '../../../../shared/ui/words'
+import { editEntryLink, entryLink } from '../../overview/presentation/spendingLinks'
 
 /**
  * Entries and shared costs in the order given that the search finds, a shared cost with its entries under it, each entry and shared cost a row that opens its page, or picks it while rows are being selected, with a camera for its receipt: who was paid or paid you, its category with its colour, its account, the record in another app it is linked to, its labels, and its amount in the account's currency, with euros under a foreign one.
  * From 42rem, the room a 1024 px window leaves beside the sidebar, the list spans its card as a table with a column for the day, the payee, the category, the account and the amount. Narrower it runs by day.
- * A long list renders only the rows near the window as the page scrolls.
+ * A long list renders only the rows near the window as the page scrolls. A long press or a right click on an entry offers its page,
+ * its edit page and, where the list offers picking, Pick, which starts picking with that entry.
  */
+defineOptions({ inheritAttrs: false })
+
 const props = withDefaults(
   defineProps<{
     /** Newest first. */
@@ -49,6 +56,8 @@ const props = withDefaults(
     labels: readonly Label[]
     /** The entries picked while rows are being selected, or null while a tap opens an entry's page. */
     picked?: ReadonlySet<RecordId> | null
+    /** Whether an entry's menu offers Pick, which emits `pick` and so starts picking. */
+    offersPicking?: boolean
     /** False on an account's own page, where every row is on that account. */
     showAccount?: boolean
     heading?: 'h2' | 'h3'
@@ -61,7 +70,7 @@ const props = withDefaults(
     /** What the search over the list holds, which finds a line by its payees, notes, categories and amounts. */
     search?: string
   }>(),
-  { showAccount: true, heading: 'h2', picked: null, homes: () => new Map(), lead: 'payee', search: '' },
+  { showAccount: true, heading: 'h2', picked: null, offersPicking: false, homes: () => new Map(), lead: 'payee', search: '' },
 )
 
 const emit = defineEmits<{ pick: [entry: Transaction]; receipt: [entry: AskedElement] }>()
@@ -188,11 +197,22 @@ const dayItems = computed(() =>
         return group === undefined ? [] : [{ index, group }]
       }),
 )
+
+/** The actions of the entry a long press or a right click asks for, or null while none is asked. */
+const menu = ref<RowActions | null>(null)
+
+function showMenu(line: Line): void {
+  const entry = line.row.transaction
+  menu.value = {
+    title: line.title,
+    actions: [openAction(entryLink(entry)), editAction(editEntryLink(entry)), ...(props.offersPicking ? [pickAction(() => emit('pick', entry))] : [])],
+  }
+}
 </script>
 
 <template>
-  <EmptyState v-if="shown.length === 0 && lines.length > 0" line :title="words.search.none" data-testid="spending-search-none" />
-  <FigureTable v-else-if="table" class="px-1 pb-2 sm:px-2" :label="screenWords.entries" :row-count="tableRows.count" @focusin="focusIn" @focusout="focusOut">
+  <EmptyState v-if="shown.length === 0 && lines.length > 0" v-bind="$attrs" line :title="words.search.none" data-testid="spending-search-none" />
+  <FigureTable v-else-if="table" v-bind="$attrs" class="px-1 pb-2 sm:px-2" :label="screenWords.entries" :row-count="tableRows.count" @focusin="focusIn" @focusout="focusOut">
     <thead ref="start">
       <tr>
         <th v-if="picked !== null" scope="col">
@@ -248,6 +268,7 @@ const dayItems = computed(() =>
           :lead="lead"
           @pick="emit('pick', $event)"
           @receipt="emit('receipt', $event)"
+          @menu="showMenu(line)"
         />
       </tbody>
     </template>
@@ -257,7 +278,7 @@ const dayItems = computed(() =>
       </tr>
     </tbody>
   </FigureTable>
-  <div v-else class="near-figures pb-2">
+  <div v-else v-bind="$attrs" class="near-figures pb-2">
     <div ref="start" :style="{ paddingTop: `${before}px`, paddingBottom: `${after}px` }" @focusin="focusIn" @focusout="focusOut">
       <section v-for="{ index, group } in dayItems" :key="group.day" :ref="measure" :data-index="index" class="flow-root">
         <component :is="heading" class="group-row px-4 py-2.5 type-body sm:px-5" data-testid="spending-day">{{ dayLabel(group.day) }}</component>
@@ -293,10 +314,12 @@ const dayItems = computed(() =>
               :homes="homes"
               @pick="emit('pick', $event)"
               @receipt="emit('receipt', $event)"
+              @menu="showMenu(line)"
             />
           </template>
         </ul>
       </section>
     </div>
   </div>
+  <RowMenu v-model="menu" />
 </template>

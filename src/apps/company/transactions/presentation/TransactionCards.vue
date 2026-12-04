@@ -59,6 +59,8 @@ const emit = defineEmits<{
   toggle: [key: string]
   ownerShare: [row: ListedRow]
   pick: [id: string]
+  /** A long press or a right click on a card, a row's, a part's or the heading of a split or shared row, which asks for its actions. */
+  menu: [entry: ListedEntry]
 }>()
 
 const names = useDisplayNames()
@@ -159,8 +161,10 @@ function ownerPartNote(row: ListedRow): string | null {
           v-bind="
             entry.whole.kind === 'bank' ? { to: picked === null ? transactionLink(entry.whole) : null } : { open: shareTargetOf(entry.whole) === null ? null : () => emit('ownerShare', entry.whole) }
           "
+          :menu="picked === null"
           class="card split-heading"
           data-testid="shared-heading"
+          @menu="emit('menu', entry)"
         >
           <span class="flex min-w-0 flex-1 flex-col gap-0.5 py-1.5">
             <span class="flex items-baseline justify-between gap-3">
@@ -200,8 +204,10 @@ function ownerPartNote(row: ListedRow): string | null {
           :data-index="index"
           as="li"
           :to="picked === null ? transactionLink(entry.whole) : null"
+          :menu="picked === null"
           class="card split-heading"
           data-testid="split-heading"
+          @menu="emit('menu', entry)"
         >
           <span class="flex min-w-0 flex-1 flex-col gap-0.5 py-1.5">
             <span class="flex items-baseline justify-between gap-3">
@@ -228,10 +234,12 @@ function ownerPartNote(row: ListedRow): string | null {
           :title="partLabel(entry.row) ?? (entry.row.counterparty || words.noCounterparty)"
           :nested="partLabel(entry.row) !== null"
           v-bind="cardLook(entry.row)"
+          :menu="picked === null"
           class="card"
           data-testid="transaction-card"
           @pick="emit('pick', pickedRecordOf(entry.row))"
           @open="emit('ownerShare', entry.row)"
+          @menu="emit('menu', entry)"
         >
           <template #lead><span class="size-2 rounded-[2px]" :style="{ background: colours(entry.row.category, entry.row.bucket) }" /></template>
           <template #amount><MoneyText :cents="entry.row.amount" tone="flow" /></template>

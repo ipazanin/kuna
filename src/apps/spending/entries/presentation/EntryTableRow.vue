@@ -47,7 +47,7 @@ const props = defineProps<{
   lead: EntryLead
 }>()
 
-const emit = defineEmits<{ pick: [entry: Transaction]; receipt: [entry: AskedElement] }>()
+const emit = defineEmits<{ pick: [entry: Transaction]; receipt: [entry: AskedElement]; menu: [] }>()
 
 const asked = computed(() => entryAsked(props.row.transaction, props.row.account))
 const { marked } = useChatElement(asked, 'row')
@@ -57,7 +57,17 @@ const named = computed(() => (props.lead === 'payee' ? props.cells.payee : props
 </script>
 
 <template>
-  <RecordRow :to="page" :picked="picked" :pick-name="title" v-bind="marked" data-testid="spending-row" :data-amount="row.transaction.amount" @pick="emit('pick', row.transaction)">
+  <RecordRow
+    :to="page"
+    :picked="picked"
+    :pick-name="title"
+    :menu="picked === null"
+    v-bind="marked"
+    data-testid="spending-row"
+    :data-amount="row.transaction.amount"
+    @pick="emit('pick', row.transaction)"
+    @menu="emit('menu')"
+  >
     <td class="align-top text-toned">{{ dayLabel(row.transaction.date) }}</td>
     <th scope="row" class="cell-wraps text-start align-top font-normal">
       <span class="flex items-start gap-2">

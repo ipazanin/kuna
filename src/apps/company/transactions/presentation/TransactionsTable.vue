@@ -35,6 +35,7 @@ import TransactionGroupHeading from './TransactionGroupHeading.vue'
 import { transactionLink } from './transactionsLinks'
 import { words } from './words'
 import { clickOpensRecord } from '../../../../shared/ui/recordRow'
+import { useMenuPress } from '../../../../shared/ui/rowMenu'
 import { renderedIndexes, useFocusedItem } from '../../../../shared/ui/virtualRows'
 
 /**
@@ -62,6 +63,8 @@ const emit = defineEmits<{
   toggle: [key: string]
   ownerShare: [row: ListedRow]
   pick: [id: string]
+  /** A long press or a right click on a row, a part or the heading of a split or shared row, which asks for its actions. */
+  menu: [entry: ListedEntry]
 }>()
 
 const sorting = defineModel<SortingState>('sorting', { required: true })
@@ -354,6 +357,18 @@ function openRow(event: MouseEvent): void {
 const { focused, focusIn, focusOut } = useFocusedItem()
 const virtualRows = { estimateSize: 65, overscan: 6, rangeExtractor: (range: Range) => renderedIndexes(range, focused.value) }
 
+/**
+ * Outside picking, a long press or a right click on a row, a part or a split or shared row's heading asks for its actions. Nuxt UI
+ * draws the rows, so the card listens for them and finds the row by the index each one carries. A group's heading has no menu.
+ */
+const menuPress = useMenuPress((event) => {
+  if (props.picked !== null || !(event.target instanceof Element)) return false
+  const entry = tableEntries.value[Number(event.target.closest('tbody tr[data-index]')?.getAttribute('data-index') ?? -1)]
+  if (entry === undefined || entry.kind === 'group') return false
+  emit('menu', entry)
+  return true
+})
+
 /** While rows are being picked, a click anywhere on a row picks it, as its tick does. */
 function pickRow(_event: Event, row: EntryCell['row']): void {
   if (row.original.kind === 'row') emit('pick', pickedRecordOf(row.original.row))
@@ -361,7 +376,7 @@ function pickRow(_event: Event, row: EntryCell['row']): void {
 </script>
 
 <template>
-  <AppCard as="div" class="@container overflow-hidden" @click="openRow" @focusin="focusIn" @focusout="focusOut">
+  <AppCard as="div" v-bind="menuPress" class="@container overflow-hidden" :class="{ 'row-press': picked === null }" @click="openRow" @focusin="focusIn" @focusout="focusOut">
     <UTable
       v-model:sorting="sorting"
       :data="tableEntries"

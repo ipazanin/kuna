@@ -14,6 +14,9 @@ import NoteLine from '../../shared/ui/NoteLine.vue'
 import ListRow from '../../shared/ui/ListRow.vue'
 import PickBox from '../../shared/ui/PickBox.vue'
 import RecordRow from '../../shared/ui/RecordRow.vue'
+import RowMenu from '../../shared/ui/RowMenu.vue'
+import { openAction, pickAction } from '../../shared/ui/rowMenu'
+import type { RowActions } from '../../shared/ui/rowMenu'
 import SelectionBar from '../../shared/ui/SelectionBar.vue'
 import GallerySection from './GallerySection.vue'
 
@@ -42,6 +45,17 @@ const pickedOrders = ref<ReadonlySet<string>>(new Set(['3/2026']))
 
 function pickOrder(order: string): void {
   pickedOrders.value = toggled(pickedOrders.value, order)
+}
+
+const rowMenuLink = { path: '/gallery', hash: '#row-menu' }
+const menuPicked = ref<ReadonlySet<string> | null>(null)
+const menu = ref<RowActions | null>(null)
+
+function showMenu(payee: string): void {
+  menu.value = {
+    title: payee,
+    actions: [openAction(rowMenuLink), pickAction(() => (menuPicked.value = new Set([payee])))],
+  }
 }
 </script>
 
@@ -370,6 +384,31 @@ function pickOrder(order: string): void {
       </ul>
     </AppCard>
   </GallerySection>
+  <GallerySection
+    id="row-menu"
+    title="RowMenu"
+    description="A long press on a row, or a right click with a mouse, opens the row's actions in a sheet from the bottom. Pick starts picking on that row, and a tap then picks more rows. A long press is only a shortcut, so every action is also on the row, its page or a button beside the list, such as Select for picking."
+  >
+    <AppCard as="div" class="flex flex-col" title="Long press a row" subtitle="Made-up payees. Open shows this gallery again.">
+      <SelectionBar v-if="menuPicked !== null" :count="menuPicked.size" @cancel="menuPicked = null" />
+      <ul class="divide-y divide-default pb-2">
+        <ListRow
+          v-for="payee in ['Corner Market', 'Pharmacy']"
+          :key="payee"
+          :title="payee"
+          caption="12 entries"
+          :page="rowMenuLink"
+          :picked="menuPicked === null ? null : menuPicked.has(payee)"
+          :menu="menuPicked === null"
+          data-testid="gallery-row-menu-row"
+          @pick="menuPicked = toggled(menuPicked ?? new Set(), payee)"
+          @menu="showMenu(payee)"
+        />
+      </ul>
+    </AppCard>
+    <RowMenu v-model="menu" />
+  </GallerySection>
+
   <GallerySection
     id="note-line"
     title="NoteLine"

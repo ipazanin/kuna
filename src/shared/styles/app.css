@@ -514,6 +514,16 @@ section + section > .group-row:not(tr) {
   padding-bottom: env(safe-area-inset-bottom);
 }
 
+/* A row whose long press opens its menu. On a touch screen the press would otherwise select the row's words or open the link callout of iOS Safari, which reads user-select only with its prefix. A mouse still selects the words. */
+@media (pointer: coarse) {
+  .row-press,
+  .row-press a {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}
+
 /* The saving bar along the top of the page, below the status bar of an installed phone app. */
 .write-progress {
   top: env(safe-area-inset-top);

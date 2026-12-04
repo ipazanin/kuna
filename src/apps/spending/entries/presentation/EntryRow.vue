@@ -41,7 +41,7 @@ const props = defineProps<{
   homes: ReadonlyMap<RecordId, string>
 }>()
 
-const emit = defineEmits<{ pick: [entry: Transaction]; receipt: [entry: AskedElement] }>()
+const emit = defineEmits<{ pick: [entry: Transaction]; receipt: [entry: AskedElement]; menu: [] }>()
 
 const asked = computed(() => entryAsked(props.row.transaction, props.row.account))
 const { marked } = useChatElement(asked, 'row')
@@ -52,11 +52,13 @@ const { marked } = useChatElement(asked, 'row')
     :title="title"
     :caption="details"
     :picked="picked"
+    :menu="picked === null"
     :page="entryLink(row.transaction)"
     v-bind="marked"
     data-testid="spending-row"
     :data-amount="row.transaction.amount"
     @pick="emit('pick', row.transaction)"
+    @menu="emit('menu')"
   >
     <template #lead><span class="size-2.5 rounded-full" :style="{ background: colour }" /></template>
     <template #amount>

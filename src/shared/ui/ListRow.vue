@@ -1,12 +1,15 @@
 <script setup lang="ts">
-/** One row of a list: what it is, its amount in a column of its own beside the title, and the lines under it running on under the amount. A row that asks something of a person offers its actions underneath, a control that acts on the row's words, such as Copy, sits beside them, and a row that opens a page ends with an arrow on the title's line, before its trailing control when it has one. In a `row-list` with such a row, a row that opens nothing leaves the arrow's column empty. While rows are being picked, the row is a checkbox as a whole and hides its actions and its trailing control. */
+/** One row of a list: what it is, its amount in a column of its own beside the title, and the lines under it running on under the amount. A row that asks something of a person offers its actions underneath, a control that acts on the row's words, such as Copy, sits beside them, and a row that opens a page ends with an arrow on the title's line, before its trailing control when it has one. In a `row-list` with such a row, a row that opens nothing leaves the arrow's column empty. While rows are being picked, the row is a checkbox as a whole and hides its actions and its trailing control. With `menu`, a long press or a right click asks for the row's actions. */
 import { computed } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import UIcon from '@nuxt/ui/components/Icon.vue'
 
 import PickBox from './PickBox.vue'
+import { useMenuPress } from './rowMenu'
 
 type RowProps = {
+  /** Whether a long press or a right click on the row emits `menu`, so its list opens the row's actions in a `RowMenu`. */
+  menu?: boolean
   title: string
   caption?: string
   /** Whether the title reads quieter, as for a row that is already in the books. */
@@ -49,8 +52,12 @@ type RowProps = {
     }
 )
 
-const props = withDefaults(defineProps<RowProps>(), { caption: '', quiet: false, flush: false, nested: false, opens: false, picked: null, unpickable: false })
-const emit = defineEmits<{ pick: []; open: [] }>()
+const props = withDefaults(defineProps<RowProps>(), { menu: false, caption: '', quiet: false, flush: false, nested: false, opens: false, picked: null, unpickable: false })
+const emit = defineEmits<{ pick: []; open: []; menu: [] }>()
+const menuPress = useMenuPress(() => {
+  emit('menu')
+  return true
+})
 const slots = defineSlots<{
   caption?: () => unknown
   details?: () => unknown
@@ -103,10 +110,11 @@ function press(): void {
 <template>
   <component
     :is="to === undefined ? (as ?? 'li') : RouterLink"
-    v-bind="to === undefined ? { type: as === 'button' ? 'button' : undefined } : { to }"
+    v-bind="{ ...(to === undefined ? { type: as === 'button' ? 'button' : undefined } : { to }), ...(menu ? menuPress : {}) }"
     :data-opens-nothing="opensNothing ? '' : undefined"
     class="flex"
     :class="[
+      { 'row-press': menu },
       to !== undefined ? 'items-start gap-3' : linkActs() ? 'flex-col' : pressable ? '' : 'flex-col gap-2',
       pressable ? '' : [height, gutter],
       { 'w-full text-start': as === 'button', 'focus-inset transition-colors not-disabled:hover:bg-elevated disabled:cursor-not-allowed': as === 'button' || to !== undefined },

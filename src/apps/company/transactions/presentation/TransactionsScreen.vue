@@ -34,16 +34,20 @@ import { itemIdOfRow } from '../../workbook/domain/splits'
 import { shownShareTarget } from '../domain/ownerShareChange'
 import { advancesLeftOutByBankFilters, scopeTransactions, wholeRowLabels } from '../domain/filterTransactions'
 import { bookedRowOf, inBookingOrder, listedRows, pickedRecordOf } from '../domain/listedRows'
-import type { ListedRow } from '../domain/listedRows'
+import type { ListedEntry, ListedRow } from '../domain/listedRows'
+import type { Transaction } from '../../workbook/domain/workbook'
 import { groupTransactions } from '../domain/transactionGroups'
 import type { Grouping, TransactionGroup } from '../domain/transactionGroups'
 import ReviewQueue from './ReviewQueue.vue'
 import TransactionCards from './TransactionCards.vue'
 import TransactionsTable from './TransactionsTable.vue'
-import { REVIEW_TAB } from './transactionsLinks'
+import { REVIEW_TAB, splitLink, transactionLink } from './transactionsLinks'
 import { words } from './words'
 import NoteLine from '../../../../shared/ui/NoteLine.vue'
 import SelectionBar from '../../../../shared/ui/SelectionBar.vue'
+import RowMenu from '../../../../shared/ui/RowMenu.vue'
+import { openAction, pickAction } from '../../../../shared/ui/rowMenu'
+import type { RowAction, RowActions } from '../../../../shared/ui/rowMenu'
 import { storesItems } from '../../workbook/domain/rowItems'
 import LabelPicker from './LabelPicker.vue'
 
@@ -162,6 +166,32 @@ function setOwnerShare(row: ListedRow): void {
   shareOpen.value = true
 }
 
+/** The actions of the row a long press or a right click asks for, or null while none is asked. Each is also on the row or its page. */
+const menu = ref<RowActions | null>(null)
+
+/** Split, or Edit the split for a row already split, as the row's page offers it. A row of nothing has nothing to split. */
+function splitActions(row: Pick<Transaction, 'id' | 'amount'>, split: boolean): RowAction[] {
+  return row.amount === 0 ? [] : [{ label: split ? words.review.item.editSplit : words.split, icon: 'i-lucide-split', to: splitLink(row), testid: 'row-menu-split' }]
+}
+
+/** A bank row's page and split, the owner share where the row takes one, and Pick for a row or a part, which a heading is not. */
+function rowActions(row: ListedRow, pickable: boolean): RowAction[] {
+  return [
+    ...(row.kind === 'bank' ? [openAction(transactionLink(row)), ...splitActions(row, row.split !== undefined)] : []),
+    ...(shareTargetOf(row) === null ? [] : [{ label: words.ownerShare, icon: 'i-lucide-hand-coins', run: () => setOwnerShare(row), testid: 'row-menu-owner-share' }]),
+    ...(pickable && canLabel.value ? [pickAction(() => pick(pickedRecordOf(row)))] : []),
+  ]
+}
+
+function showMenu(entry: ListedEntry): void {
+  const row = entry.kind === 'row' ? entry.row : entry.whole
+  menu.value = {
+    title: row.counterparty || words.noCounterparty,
+    actions:
+      entry.kind === 'split' ? [openAction(transactionLink(entry.whole)), ...splitActions(entry.whole, true)] : entry.kind === 'row' ? rowActions(entry.row, true) : rowActions(entry.whole, false),
+  }
+}
+
 function exportCsv(): void {
   downloadFile(transactionsCsv(rows.value), `kuna-transactions-${new Date().toISOString().slice(0, 10)}.csv`, 'text/csv;charset=utf-8')
 }
@@ -253,6 +283,7 @@ function exportCsv(): void {
                 @toggle="collapsed.toggle"
                 @owner-share="setOwnerShare"
                 @pick="pick"
+                @menu="showMenu"
               />
               <TransactionsTable
                 v-else
@@ -268,7 +299,9 @@ function exportCsv(): void {
                 @toggle="collapsed.toggle"
                 @owner-share="setOwnerShare"
                 @pick="pick"
+                @menu="showMenu"
               />
+              <RowMenu v-model="menu" />
               <LabelPicker v-model:open="pickerOpen" :rows="pickedRows" :advances="pickedAdvances" @done="picked = null" />
               <OwnerShareDialog
                 v-if="sharing"
