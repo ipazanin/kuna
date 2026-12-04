@@ -33,6 +33,11 @@ export function restOfFields<Cents extends number>(whole: Cents, fields: readonl
   )
 }
 
+/** Whether the typed amounts leave nothing for the rest, which shows red only once Save was tried. */
+export function restIsOver(rest: number | null, tried: boolean): boolean {
+  return tried && rest !== null && rest <= 0
+}
+
 /** What the typed amounts add up to, where an amount that does not read counts as nothing, for a whole that follows its parts. */
 export function sumOfFields<Cents extends number>(fields: readonly SplitField<unknown>[], typed: TypedCents<Cents>): Cents {
   let sum: number = 0

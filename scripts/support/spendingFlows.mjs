@@ -160,6 +160,10 @@ export async function newSpendingEntry(page, press, words, kind) {
 /** Money out of 25 on Groceries to the checks' payee, typed into a new entry. */
 async function typeMoneyOut(page, press, words) {
   await newSpendingEntry(page, press, words, 'out')
+  await typeMoneyOutFields(page, press, words)
+}
+
+async function typeMoneyOutFields(page, press, words) {
   await typeAmount(page, press, 'spending-entry-amount', '25')
   await choose(page, press, await page.$('[data-testid="spending-entry-category"]'), words.spendingStarter.Groceries)
   await fill(page, 'spending-entry-payee', SPENDING_PAYEE)
@@ -778,7 +782,18 @@ export function spendingEntryFlowIn(language) {
   const { dialog } = words.spendingEntries
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
-    await typeMoneyOut(page, press, words)
+    await newSpendingEntry(page, press, words, 'out')
+    await pressSelector(page, press, '[data-testid="spending-entry-split"]')
+    await page.waitForSelector(SPENDING_SPLIT_PARTS, { visible: true, timeout: 10_000 })
+    await delay(300)
+    const redInSplit = () => page.$$eval(`${SPENDING_SPLIT_PARTS} [data-testid="split-refusal"], ${SPENDING_SPLIT_PARTS} [data-testid="split-rest"].text-error`, (found) => found.length)
+    if ((await redInSplit()) !== 0) throw new Error('Split on a blank Add entry shows a refusal or a red rest before Save')
+    await pressSelector(page, press, '[data-testid="spending-entry-save"]')
+    await page.waitForSelector(`${SPENDING_SPLIT_PARTS} [data-testid="split-refusal"]`, { visible: true, timeout: 5_000 }).catch(() => {
+      throw new Error('Save on a blank split shows no refusal under the parts')
+    })
+    await pressSelector(page, press, '[data-testid="spending-entry-keep-whole"]')
+    await typeMoneyOutFields(page, press, words)
     await saveSpendingEntry(page, press, dialog.added)
     await dismissToasts(page)
     await spendingRowShown(page, SPENDING_PAYEE, -2500, true)

@@ -8,7 +8,7 @@ import UTooltip from '@nuxt/ui/components/Tooltip.vue'
 
 import { amountForTyping } from '../money/typedAmount'
 import MoneyInput from './MoneyInput.vue'
-import { restOfFields, splitField } from './splitFields'
+import { restIsOver, restOfFields, splitField } from './splitFields'
 import { TONE_ICONS } from './toneText'
 import type { SplitField, TypedCents } from './splitFields'
 import { words } from './words'
@@ -25,7 +25,7 @@ const props = defineProps<{
   /** Whether saving was tried, which shows each field's error. */
   tried: boolean
   categoryError: (field: SplitField<Held>) => string | null
-  /** Why the parts cannot be saved, shown once saving was tried. A rest of nothing shows at once. */
+  /** Why the parts cannot be saved, shown once saving was tried, as is a rest of nothing. */
   refusal?: string | null
 }>()
 
@@ -45,7 +45,8 @@ defineSlots<{
 const restLabel = `${useId()}-rest`
 const twoPartsId = useId()
 const rest = computed(() => (props.whole === null ? null : restOfFields(props.whole, parts.value, props.typed)))
-const shownRefusal = computed(() => (rest.value !== null && rest.value <= 0 ? words.split.refusals.over : props.tried ? (props.refusal ?? null) : null))
+const over = computed(() => restIsOver(rest.value, props.tried))
+const shownRefusal = computed(() => (over.value ? words.split.refusals.over : props.tried ? (props.refusal ?? null) : null))
 
 function shownCategoryError(field: SplitField<Held>): string | null {
   return props.tried ? props.categoryError(field) : null
@@ -115,14 +116,7 @@ function takeRest(id: number): void {
         </div>
         <div v-if="field.rest && rest !== null" class="flex flex-col gap-1">
           <span :id="restLabel" class="font-medium type-body">{{ words.split.rest }}</span>
-          <p
-            role="status"
-            aria-live="polite"
-            :aria-labelledby="restLabel"
-            class="flex min-h-8 items-center font-medium"
-            :class="rest <= 0 ? 'text-error' : 'text-highlighted'"
-            data-testid="split-rest"
-          >
+          <p role="status" aria-live="polite" :aria-labelledby="restLabel" class="flex min-h-8 items-center font-medium" :class="over ? 'text-error' : 'text-highlighted'" data-testid="split-rest">
             <slot name="rest" :cents="rest" />
           </p>
         </div>

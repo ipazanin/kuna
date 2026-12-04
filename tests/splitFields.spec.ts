@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { moneyFromCents } from '../src/shared/money/money'
 import { typedAmount } from '../src/shared/money/typedAmount'
-import { givenParts, restOfFields, splitField, sumOfFields } from '../src/shared/ui/splitFields'
+import { givenParts, restIsOver, restOfFields, splitField, sumOfFields } from '../src/shared/ui/splitFields'
 
 describe('the fields of a split', () => {
   it('leaves the rest what the typed amounts do not take, counting a blank amount as nothing', () => {
@@ -13,6 +13,14 @@ describe('the fields of a split', () => {
   it('reads a rest below zero once the amounts pass the whole', () => {
     const fields = [splitField('50.00', 'food', '', false), splitField('', 'fun', '', true)]
     expect(restOfFields(moneyFromCents(4_530), fields, typedAmount)).toBe(-470)
+  })
+
+  it('shows a rest of nothing as over only once Save was tried', () => {
+    expect(restIsOver(0, false)).toBe(false)
+    expect(restIsOver(-470, false)).toBe(false)
+    expect(restIsOver(0, true)).toBe(true)
+    expect(restIsOver(2_530, true)).toBe(false)
+    expect(restIsOver(null, true)).toBe(false)
   })
 
   it('gives the split rule each amount and the rest in their places', () => {
