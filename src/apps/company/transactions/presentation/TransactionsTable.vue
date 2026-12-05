@@ -338,7 +338,7 @@ function opensPage(entry: TableEntry): boolean {
 
 function rowClass(row: EntryCell['row']): string {
   if (row.original.kind === 'group') return 'bg-elevated'
-  if (props.picked !== null) return row.original.kind === 'row' ? 'cursor-pointer hover:bg-elevated/40' : ''
+  if (props.picked !== null) return row.original.kind === 'row' ? 'cursor-pointer transition-colors hover:bg-elevated' : ''
   return opensPage(row.original) ? 'cursor-pointer transition-colors hover:bg-elevated' : ''
 }
 

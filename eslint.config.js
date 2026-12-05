@@ -78,6 +78,10 @@ const restrictedClasses = [
     message: '"$0": every disabled button, switch and select fades the same way, through its theme in vite.config.ts, so it takes no opacity of its own.',
   },
   {
+    pattern: String.raw`^(?:\S*:)?hover:bg-[a-z-]+/\d+$`,
+    message: '"$0": a row answers the pointer with hover:bg-elevated, as ListRow does, so a faded hover background reads as less clickable.',
+  },
+  {
     pattern: String.raw`^(?:\S*:)?focus-visible:(?:\S*:)?!?-?(?:outline|ring)(?:-.*)?$`,
     message:
       '"$0": every control shows the one focus ring of :focus-visible in app.css, which an outline class cannot change and a ring class would only double. A control that needs another ring gets a rule in app.css.',
