@@ -1200,11 +1200,11 @@ export function importTableFlowIn(language, path) {
 
     // Import holds no file for the recipe, so Save from the recipe's own page goes back to that page.
     const editHref = await page.$eval('[data-testid="recipe-edit"]', (link) => link.getAttribute('href') ?? '')
-    await pressSelector(page, press, '[data-testid="import-held"] button')
+    await pressSelector(page, press, '[data-testid="import-held"]')
     await goToHash(page, editHref.replace('/recipe/edit', '/recipe'))
     await pressSelector(page, press, '[data-testid="recipe-page-edit"]')
     await pressSelector(page, press, '[data-testid="recipe-save"]')
-    await toast(page, recipe.saved)
+    await toast(page, words.writes.nothingChanged)
     await dismissToasts(page)
     await page.waitForSelector('[data-testid="company-recipe-page"]', { visible: true, timeout: 10_000 }).catch(() => {
       throw new Error("Save on a recipe's edit page opened from its own page did not go back to that page")
