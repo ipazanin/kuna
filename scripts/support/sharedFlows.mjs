@@ -102,6 +102,18 @@ export async function colourPickerSpecimenFlow(page, { press, shoot, inspect }) 
   await page.waitForSelector('[data-testid="colour-swatch-warning"]', { visible: true, timeout: 5_000 }).catch(() => {
     throw new Error('the lookalike specimen shows no warning')
   })
+  const pickedCorner = await page.$eval(`${picker} [role="radio"][aria-checked="true"]`, (radio) => {
+    const label = radio.parentElement?.parentElement?.querySelector('label')
+    const swatch = label?.querySelector('[data-testid="colour-swatch"]')
+    if (!label || !swatch) return null
+    const ring = getComputedStyle(radio).borderTopLeftRadius
+    const clip = getComputedStyle(label)
+    return { ring, clipped: clip.overflow === 'hidden', clipRadius: clip.borderTopLeftRadius, swatchFills: swatch.getBoundingClientRect().width >= label.getBoundingClientRect().width - 0.5 }
+  })
+  if (pickedCorner === null) throw new Error('the lookalike specimen has no picked swatch to check')
+  if (pickedCorner.swatchFills && (!pickedCorner.clipped || pickedCorner.clipRadius !== pickedCorner.ring)) {
+    throw new Error(`the picked swatch's corners are not clipped to its ring (ring radius ${pickedCorner.ring}, clip ${pickedCorner.clipped ? pickedCorner.clipRadius : 'none'})`)
+  }
   await shootAt(page, shoot, picker, 'colour-picker-specimen-alike', { block: 'nearest', inspected: () => inspect?.('the colour picker specimen warning of a lookalike') })
   await page.keyboard.press('Escape')
 }

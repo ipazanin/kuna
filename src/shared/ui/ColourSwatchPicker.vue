@@ -107,7 +107,7 @@ function takeOffered(): void {
             base: 'size-full rounded-md ring-0 data-[state=checked]:ring-2 data-[state=checked]:ring-offset-2 data-[state=checked]:ring-inverted data-[state=checked]:ring-offset-bg',
             indicator: 'hidden',
             wrapper: 'ms-0 size-full',
-            label: 'flex size-full items-center gap-2 font-normal type-body',
+            label: 'flex size-full items-center gap-2 overflow-hidden rounded-md font-normal type-body',
           }"
           @update:model-value="chosen = $event === BLANK ? '' : String($event)"
         >
