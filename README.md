@@ -2097,6 +2097,7 @@ npm run check:figures -- --workbook <file.xlsx or .json>   # a count and a diges
 npm run check:figures -- --fake-assets co-owned --fake-loans co-owned   # the flat owned at a half until it is all yours from 1 March 2026, the car all yours, and the Home loan half yours from its drawdown, so the Assets and Loans groups count your part. Share changes have groups of their own, assets.read.shares and loans.read.shares
 npm run clean          # removes visual-check/, dist/, dist-fake/ and node_modules/.vite, never through a symbolic link
 npm run check:leftovers   # fails on a server listening from this checkout, a browser profile its checks left, visual-check/ or a container labelled kuna
+npm run check:shot-names -- <folder>   # fails on a shot file listed under two flows in the shots.json files of the shard folders in <folder>, which CI downloads after the checks
 ```
 
 The fake workbook is an 18-month synthetic company: two accounts, one closed by a sweep into the

@@ -103,14 +103,36 @@ jobs:
         run: |
           npm run build:fake
           npm run check:${{ matrix.check }} -- --serve fake ${{ matrix.selection }} ${{ matrix.check == 'visual' && startsWith(matrix.selection, '--shard') && github.event_name != 'schedule' && '--widths 360,640,1024,1440' || '' }}
+      # Only the list of which flow wrote which shot goes on, for the shot-names job. The shots stay with the runner.
+      - name: Keep the shot list
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: shots-${{ matrix.check }}-${{ strategy.job-index }}
+          path: visual-check/**/shots.json
+          if-no-files-found: ignore
+          retention-days: 1
       # The shots go with the runner, so only the processes, profiles and containers a run leaves count here.
       - name: Nothing left over
         if: always()
         run: npm run check:leftovers -- --with-shots
 
+  # The shot index refuses a file two flows write in one process, so this reads every shard's list for the same file under two flows.
+  shot-names:
+    runs-on: ubuntu-latest
+    needs: [checks]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: shots-*-*
+          path: shard-shots
+      - name: Shot file under two flows
+        run: node scripts/check-shot-names.mjs shard-shots
+
   deploy:
     if: github.event_name != 'schedule'
-    needs: [verify, checks]
+    needs: [verify, checks, shot-names]
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
