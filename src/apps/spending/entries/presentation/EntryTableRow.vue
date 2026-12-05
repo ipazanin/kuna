@@ -73,7 +73,7 @@ const named = computed(() => (props.lead === 'payee' ? props.cells.payee : props
       <span class="flex items-start gap-2">
         <span v-if="lead === 'category'" class="mt-1.5 size-2.5 shrink-0 rounded-full" :style="{ background: colour }" aria-hidden="true" />
         <span class="flex min-w-0 flex-col gap-0.5">
-          <DrillLink :to="picked === null ? page : null" v-bind="named === '' ? { label: title } : {}" class="text-highlighted">{{ named === '' ? '–' : named }}</DrillLink>
+          <DrillLink kind="record" :to="picked === null ? page : null" v-bind="named === '' ? { label: title } : {}" class="text-highlighted">{{ named === '' ? '–' : named }}</DrillLink>
           <span v-if="cells.note !== ''" class="type-caption">{{ cells.note }}</span>
           <NoteLine v-if="row.transaction.pending" as="span" tone="muted" icon="i-lucide-clock" data-testid="spending-row-pending">{{ words.notBookedYet }}</NoteLine>
           <NoteLine v-if="link !== null" as="span" :tone="LINK_TONE[link.look]" :icon="link.icon" data-testid="spending-row-link">{{ link.text }}</NoteLine>

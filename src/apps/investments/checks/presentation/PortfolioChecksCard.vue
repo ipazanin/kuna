@@ -90,7 +90,7 @@ const summary = computed(() => {
           </span>
           <span class="type-caption">{{ plural(text.factProblems(troubled.length), troubled.length) }}:</span>
           <span class="flex flex-wrap gap-x-3 type-caption">
-            <DrillLink v-for="entry in troubled" :key="entry.instrument.id" :to="holdingLink(entry.instrument)" data-testid="check-facts-holding">{{ entry.instrument.name }}</DrillLink>
+            <DrillLink v-for="entry in troubled" :key="entry.instrument.id" kind="record" :to="holdingLink(entry.instrument)" data-testid="check-facts-holding">{{ entry.instrument.name }}</DrillLink>
           </span>
         </span>
       </NoteLine>

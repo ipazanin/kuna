@@ -54,7 +54,7 @@ const chart = computed(() => salaryMonthsChart(props.rows, chartTokens()))
         <tbody>
           <RecordRow v-for="row in rows" :key="row.payday" :to="monthLink(row.payday)" :data-payday="row.payday">
             <th scope="row" class="text-start font-normal">
-              <DrillLink :to="monthLink(row.payday)" :label="words.overTime.openMonth(monthLabel(row.payday))" class="text-highlighted">{{ monthLabel(row.payday) }}</DrillLink>
+              <DrillLink kind="record" :to="monthLink(row.payday)" :label="words.overTime.openMonth(monthLabel(row.payday))" class="text-highlighted">{{ monthLabel(row.payday) }}</DrillLink>
             </th>
             <td class="text-end"><MoneyText :cents="row.cost" /></td>
             <td class="hidden text-end @lg:table-cell"><MoneyText :cents="row.parts.employee" /></td>

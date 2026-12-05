@@ -98,7 +98,7 @@ function isMoney(value: ShownValue): value is { readonly cents: Money } {
             <template v-if="row.ours === null"
               ><span class="text-muted">{{ words.comparison.notComputed }}</span></template
             >
-            <DrillLink v-else :to="row.oursTo" :label="words.comparison.oursRows(row.label)">
+            <DrillLink v-else kind="rows" :to="row.oursTo" :label="words.comparison.oursRows(row.label)">
               <MoneyText v-if="isMoney(row.ours)" :cents="row.ours.cents" /><template v-else>{{ row.ours.text }}</template>
             </DrillLink>
           </dd>
@@ -106,7 +106,7 @@ function isMoney(value: ShownValue): value is { readonly cents: Money } {
         <div v-if="hasCash">
           <dt>{{ words.comparison.oursCash }}</dt>
           <dd>
-            <DrillLink v-if="row.cash !== null" :to="row.cashTo" :label="words.comparison.cashRows(row.label)"><MoneyText :cents="row.cash" /></DrillLink>
+            <DrillLink v-if="row.cash !== null" kind="rows" :to="row.cashTo" :label="words.comparison.cashRows(row.label)"><MoneyText :cents="row.cash" /></DrillLink>
             <span v-else class="text-muted">–</span>
           </dd>
         </div>
@@ -182,13 +182,13 @@ function isMoney(value: ShownValue): value is { readonly cents: Money } {
             </td>
             <td class="text-end">
               <span v-if="row.ours === null" class="text-muted">{{ words.comparison.notComputed }}</span>
-              <DrillLink v-else :to="row.oursTo" :label="words.comparison.oursRows(row.label)">
+              <DrillLink v-else kind="rows" :to="row.oursTo" :label="words.comparison.oursRows(row.label)">
                 <MoneyText v-if="isMoney(row.ours)" :cents="row.ours.cents" /><span v-else class="figure">{{ row.ours.text }}</span>
               </DrillLink>
             </td>
             <template v-if="hasCash">
               <td class="text-end">
-                <DrillLink v-if="row.cash !== null" :to="row.cashTo" :label="words.comparison.cashRows(row.label)"><MoneyText :cents="row.cash" class="text-toned" /></DrillLink>
+                <DrillLink v-if="row.cash !== null" kind="rows" :to="row.cashTo" :label="words.comparison.cashRows(row.label)"><MoneyText :cents="row.cash" class="text-toned" /></DrillLink>
                 <span v-else class="text-muted">–</span>
               </td>
               <td class="text-end"><MoneyText v-if="row.difference !== null" :cents="row.difference" sign="always" class="text-toned" /><span v-else class="text-muted">–</span></td>
@@ -196,7 +196,7 @@ function isMoney(value: ShownValue): value is { readonly cents: Money } {
             <td class="explained-cell cell-wraps">
               <ul v-if="row.explainedBy.length > 0" class="flex flex-col">
                 <li v-for="step in row.explainedBy.slice(0, NAMED)" :key="step.key">
-                  <DrillLink :to="step.to" :label="packWords.figure.openRows(step.label)" class="text-toned">{{ step.label }}</DrillLink>
+                  <DrillLink kind="rows" :to="step.to" :label="packWords.figure.openRows(step.label)" class="text-toned">{{ step.label }}</DrillLink>
                 </li>
                 <li v-if="row.explainedBy.length > NAMED" class="type-caption">{{ words.comparison.more(row.explainedBy.length - NAMED) }}</li>
               </ul>

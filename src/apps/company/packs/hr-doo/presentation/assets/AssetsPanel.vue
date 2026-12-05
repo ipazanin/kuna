@@ -337,7 +337,7 @@ function employmentState(until: CivilDate | null): string | null {
         />
         <p v-if="view.doublingAllowed" class="max-w-prose type-caption">
           {{ words.panel.doublingAllowed }}
-          <DrillLink :to="ruleLink('hr.cit.depreciation-rates')" class="inline-target text-highlighted">{{ words.panel.openRule }}</DrillLink>
+          <DrillLink kind="record" :to="ruleLink('hr.cit.depreciation-rates')" class="inline-target text-highlighted">{{ words.panel.openRule }}</DrillLink>
         </p>
       </div>
 
@@ -379,7 +379,7 @@ function employmentState(until: CivilDate | null): string | null {
               </p>
               <ul class="flex flex-col" data-testid="unmatched-purchases">
                 <li v-for="purchase in view.unmatchedPurchases" :key="purchase.key">
-                  <DrillLink :to="purchase.to" :label="words.panel.purchaseRow(purchase.counterparty, purchase.date)" class="purchase-link">
+                  <DrillLink kind="record" :to="purchase.to" :label="words.panel.purchaseRow(purchase.counterparty, purchase.date)" class="purchase-link">
                     <span class="figure shrink-0 type-caption">{{ purchase.date }}</span>
                     <CutText class="min-w-0 flex-1">{{ purchase.counterparty }}</CutText>
                     <MoneyText :cents="purchase.amount" class="text-toned" />
@@ -397,7 +397,7 @@ function employmentState(until: CivilDate | null): string | null {
               </p>
               <ul class="flex flex-col" data-testid="mismatched-payments">
                 <li v-for="payment in view.mismatchedPayments" :key="payment.key">
-                  <DrillLink :to="payment.to" :label="words.panel.paymentRow(payment.date)" class="purchase-link">
+                  <DrillLink kind="record" :to="payment.to" :label="words.panel.paymentRow(payment.date)" class="purchase-link">
                     <span class="figure shrink-0 type-caption">{{ payment.date }}</span>
                     <CutText class="min-w-0 flex-1">{{ payment.claimedBy }}</CutText>
                     <MoneyText :cents="payment.amount" class="text-toned" />
@@ -406,7 +406,7 @@ function employmentState(until: CivilDate | null): string | null {
               </ul>
             </div>
           </div>
-          <DrillLink :to="{ query: route.query, hash: '#asset-rows' }" class="self-start type-row-title">{{ words.panel.openAssetRows }}</DrillLink>
+          <DrillLink kind="rows" :to="{ query: route.query, hash: '#asset-rows' }" class="self-start type-row-title">{{ words.panel.openAssetRows }}</DrillLink>
         </div>
       </AppCard>
 

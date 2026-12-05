@@ -62,7 +62,7 @@ const members = computed(() =>
         <span class="flex items-start gap-2">
           <span v-if="lead === 'category'" class="mt-1.5 size-2.5 shrink-0 rounded-full" :style="{ background: colour }" aria-hidden="true" />
           <span class="flex min-w-0 flex-col gap-0.5">
-            <DrillLink :to="picking ? null : sharedCostLink(sharedCost)" class="text-highlighted">{{ name }}</DrillLink>
+            <DrillLink kind="record" :to="picking ? null : sharedCostLink(sharedCost)" class="text-highlighted">{{ name }}</DrillLink>
             <NoteLine as="span" tone="muted" icon="i-lucide-users">{{ details }}</NoteLine>
             <NoteLine v-if="sharedCost.settled" as="span" tone="muted" icon="i-lucide-check-check" data-testid="spending-shared-cost-settled">{{ words.row.settled }}</NoteLine>
             <NoteLine v-if="labelNames !== ''" as="span" tone="muted" icon="i-lucide-tag">{{ labelNames }}</NoteLine>
@@ -95,7 +95,7 @@ const members = computed(() =>
       <td class="align-top text-toned">{{ dayLabel(member.row.transaction.date) }}</td>
       <th scope="row" class="cell-wraps text-start align-top font-normal">
         <span class="block ps-4.5">
-          <DrillLink :to="picking ? null : entryLink(member.row.transaction)" :label="member.name" class="text-toned">{{
+          <DrillLink kind="record" :to="picking ? null : entryLink(member.row.transaction)" :label="member.name" class="text-toned">{{
             member.row.transaction.payee === '' ? '–' : member.row.transaction.payee
           }}</DrillLink>
         </span>

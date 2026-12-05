@@ -179,7 +179,7 @@ const facts = computed((): Fact[] => {
             >
               <div class="min-w-0 flex-1">
                 <p class="flex flex-wrap items-baseline gap-x-2">
-                  <DrillLink :to="movementLink(line.movement)" class="text-highlighted">{{ line.kind }}</DrillLink>
+                  <DrillLink kind="record" :to="movementLink(line.movement)" class="text-highlighted">{{ line.kind }}</DrillLink>
                   <MoneyText v-bind="line.amount" />
                 </p>
                 <p class="type-caption">{{ [dayLabel(line.movement.date), line.movement.note].filter((part) => part !== '').join(', ') }}</p>

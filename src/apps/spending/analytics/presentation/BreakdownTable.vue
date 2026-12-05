@@ -62,7 +62,7 @@ const heading = words.analysis.breakdown.heading
         >
           <th scope="row" class="cell-wraps text-start" :class="child ? 'font-normal' : 'font-medium'">
             <span class="block" :class="{ 'ps-5': child }">
-              <DrillLink :to="linkOf(line)" class="text-highlighted">{{ nameOf(line) }}</DrillLink>
+              <DrillLink kind="record" :to="linkOf(line)" class="text-highlighted">{{ nameOf(line) }}</DrillLink>
             </span>
           </th>
           <td class="figure hidden text-end text-muted @md:table-cell">{{ formatCount(line.rows) }}</td>

@@ -99,7 +99,7 @@ function spoken(cell: CadenceCell): string {
           <tr v-for="row in grid.rows" :key="row.label">
             <th scope="row" class="pe-2 text-start type-label">{{ row.label }}</th>
             <td v-for="(cell, index) in row.cells" :key="index">
-              <DrillLink v-if="cell" :to="cell.to" :label="spoken(cell)" class="cadence-cell" :class="`is-${cell.state}`" :data-testid="`cadence-${cell.state}`">
+              <DrillLink v-if="cell" kind="rows" :to="cell.to" :label="spoken(cell)" class="cadence-cell" :class="`is-${cell.state}`" :data-testid="`cadence-${cell.state}`">
                 <UIcon :name="STATES[cell.state].icon" class="size-3.5 shrink-0" aria-hidden="true" />
                 <span v-if="cell.state === 'paid'" class="cadence-amount figure">{{ formatCompactMoney(cell.amount) }}</span>
               </DrillLink>

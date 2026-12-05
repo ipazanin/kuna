@@ -64,7 +64,7 @@ const newLine = () => ({ year: String(props.year), statement: 'pl' })
               </p>
               <div v-if="entry.check" class="recorded-check">
                 <StatusBadge :status="entry.check.status" />
-                <DrillLink :to="entry.check.to" :label="words.statements.findingRows(entry.check.finding)" class="type-caption">{{ entry.check.finding }}</DrillLink>
+                <DrillLink kind="rows" :to="entry.check.to" :label="words.statements.findingRows(entry.check.finding)" class="type-caption">{{ entry.check.finding }}</DrillLink>
               </div>
             </li>
             <li v-if="view.distribution" class="recorded-row">

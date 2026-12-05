@@ -52,7 +52,7 @@ const payoutChoices = computed(() => props.payouts.map((entry) => ({ value: entr
             <UIcon name="i-lucide-scale" class="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
             <span>
               {{ words.dividend.deterioration }}
-              <DrillLink :to="rule.to" :label="packWords.figure.openRule(rule.title)" class="inline-target text-highlighted">{{ words.dividend.openRule }}</DrillLink>
+              <DrillLink kind="record" :to="rule.to" :label="packWords.figure.openRule(rule.title)" class="inline-target text-highlighted">{{ words.dividend.openRule }}</DrillLink>
             </span>
           </p>
         </section>
@@ -73,7 +73,7 @@ const payoutChoices = computed(() => props.payouts.map((entry) => ({ value: entr
           <div v-for="figure in option.figures" :key="figure.key">
             <dt>{{ figure.label }}</dt>
             <dd>
-              <DrillLink :to="figure.to" :label="packWords.figure.openRows(figure.label)">
+              <DrillLink kind="rows" :to="figure.to" :label="packWords.figure.openRows(figure.label)">
                 <MoneyText v-if="figure.key === 'cash-left'" :cents="figure.cents" tone="balance" />
                 <MoneyText v-else :cents="figure.cents" />
               </DrillLink>
@@ -86,7 +86,7 @@ const payoutChoices = computed(() => props.payouts.map((entry) => ({ value: entr
         </p>
         <ul v-if="option.rules.length > 0" class="flex flex-wrap gap-x-4 gap-y-1" :aria-label="packWords.figure.rules">
           <li v-for="rule in option.rules" :key="rule.id">
-            <DrillLink :to="rule.to" :label="packWords.figure.openRule(rule.title)" class="type-label">{{ rule.title }}</DrillLink>
+            <DrillLink kind="record" :to="rule.to" :label="packWords.figure.openRule(rule.title)" class="type-label">{{ rule.title }}</DrillLink>
           </li>
         </ul>
       </div>

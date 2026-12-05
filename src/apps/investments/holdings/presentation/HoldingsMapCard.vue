@@ -74,7 +74,7 @@ function open(selection: ChartPointSelection): void {
       <tbody>
         <RecordRow v-for="tile in map.tiles" :key="tile.holding.instrument.id" :to="holdingLink(tile.holding.instrument)">
           <th scope="row" class="cell-wraps text-start font-normal">
-            <DrillLink :to="holdingLink(tile.holding.instrument)" class="text-highlighted">{{ tile.holding.instrument.name }}</DrillLink>
+            <DrillLink kind="record" :to="holdingLink(tile.holding.instrument)" class="text-highlighted">{{ tile.holding.instrument.name }}</DrillLink>
           </th>
           <td class="text-end"><MoneyText :cents="tile.value" /></td>
           <td class="figure text-end">{{ tile.holding.weight === null ? '–' : formatShare(tile.holding.weight) }}</td>

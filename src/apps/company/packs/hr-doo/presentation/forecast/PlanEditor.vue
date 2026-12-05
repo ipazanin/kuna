@@ -139,7 +139,9 @@ function editPurchase(purchase: PurchaseLine | null): void {
         <UIcon name="i-lucide-receipt-text" class="mt-0.5 size-4 shrink-0 text-muted" aria-hidden="true" />
         <span>
           {{ words.plan.revenue }}
-          <DrillLink :to="{ path: '/company/invoicing', query: { tab: 'plan', year: String(year) } }" class="inline-target text-highlighted">{{ words.plan.invoicingPlan(year) }}</DrillLink>
+          <DrillLink kind="record" :to="{ path: '/company/invoicing', query: { tab: 'plan', year: String(year) } }" class="inline-target text-highlighted">{{
+            words.plan.invoicingPlan(year)
+          }}</DrillLink>
         </span>
       </p>
       <section class="flex flex-col gap-2" data-testid="plan-owner-pay">
@@ -160,7 +162,7 @@ function editPurchase(purchase: PurchaseLine | null): void {
           <template v-if="ownerPayWords">{{ withFullStop(ownerPayWords) }}</template>
           <template v-else-if="scenarios.length === 0">
             {{ words.plan.noScenarioBefore(year)
-            }}<DrillLink :to="{ path: '/company/year', query: { year: String(year), tab: 'pay' } }" in-prose class="text-highlighted">{{ words.plan.payTab }}</DrillLink
+            }}<DrillLink kind="record" :to="{ path: '/company/year', query: { year: String(year), tab: 'pay' } }" in-prose class="text-highlighted">{{ words.plan.payTab }}</DrillLink
             >.
           </template>
           <template v-else>{{ words.plan.notPlanned }}</template>

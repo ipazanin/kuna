@@ -71,7 +71,7 @@ const allAgree = computed(() => props.view.agreeing === props.view.compared)
                 <div>
                   <dt>{{ words.reconciliation.bank }}</dt>
                   <dd>
-                    <DrillLink v-if="line.bank" :to="line.bank.to" :label="words.reconciliation.bankRows(section.title, line.label)"><MoneyText :cents="line.bank.cents" /></DrillLink>
+                    <DrillLink v-if="line.bank" kind="rows" :to="line.bank.to" :label="words.reconciliation.bankRows(section.title, line.label)"><MoneyText :cents="line.bank.cents" /></DrillLink>
                     <span v-else class="text-muted">–</span>
                   </dd>
                 </div>
@@ -105,7 +105,7 @@ const allAgree = computed(() => props.view.agreeing === props.view.compared)
                   <AskChatButton v-if="askLabel" :label="askLabel" icon-only @ask="ask" />
                 </td>
                 <td class="text-end">
-                  <DrillLink v-if="line.bank" :to="line.bank.to" :label="words.reconciliation.bankRows(section.title, line.label)"><MoneyText :cents="line.bank.cents" /></DrillLink>
+                  <DrillLink v-if="line.bank" kind="rows" :to="line.bank.to" :label="words.reconciliation.bankRows(section.title, line.label)"><MoneyText :cents="line.bank.cents" /></DrillLink>
                   <span v-else class="text-muted">–</span>
                 </td>
                 <td>

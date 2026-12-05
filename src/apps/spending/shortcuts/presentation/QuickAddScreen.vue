@@ -103,13 +103,13 @@ const parts = computed(() => {
           <tbody>
             <tr v-for="part in parts" :key="part.id" data-testid="spending-quick-add-part">
               <td class="cell-wraps text-start">
-                <DrillLink v-if="part.category !== null" :to="categoryLink(part.category)">{{ part.category.name }}</DrillLink>
+                <DrillLink v-if="part.category !== null" kind="record" :to="categoryLink(part.category)">{{ part.category.name }}</DrillLink>
                 <span v-if="part.note !== ''" class="block type-caption">{{ part.note }}</span>
                 <span v-if="part.labels.length > 0" class="block type-caption @md:hidden">{{ part.labels.map((label) => label.name).join(', ') }}</span>
               </td>
               <td class="cell-wraps hidden text-start @md:table-cell">
                 <template v-for="(label, index) in part.labels" :key="label.id"
-                  ><template v-if="index > 0">, </template><DrillLink :to="labelLink(label)">{{ label.name }}</DrillLink></template
+                  ><template v-if="index > 0">, </template><DrillLink kind="record" :to="labelLink(label)">{{ label.name }}</DrillLink></template
                 >
               </td>
               <td class="text-end"><AccountMoneyText :cents="part.amount" :currency="currency" tone="flow" /></td>

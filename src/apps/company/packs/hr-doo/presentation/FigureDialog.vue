@@ -23,7 +23,7 @@ defineProps<{
         <h3 class="mb-1 type-label">{{ words.figure.stepByStep }}</h3>
         <ul class="flex flex-col gap-0.5">
           <li v-for="step in detail.steps" :key="step.key" class="step-row" :class="{ 'is-nested': step.depth === 1 }">
-            <DrillLink :to="step.to" :label="words.figure.openRows(step.label)" class="min-w-0">{{ step.label }}</DrillLink>
+            <DrillLink kind="rows" :to="step.to" :label="words.figure.openRows(step.label)" class="min-w-0">{{ step.label }}</DrillLink>
             <MoneyText v-if="step.cents !== null" :cents="step.cents" class="shrink-0 text-toned" />
           </li>
         </ul>
@@ -32,7 +32,7 @@ defineProps<{
         <h3 class="mb-1 type-label">{{ words.figure.rules }}</h3>
         <ul class="flex flex-wrap gap-x-4 gap-y-1">
           <li v-for="rule in detail.rules" :key="rule.id">
-            <DrillLink :to="rule.to" :label="words.figure.openRule(rule.title)" class="type-row-title">{{ rule.title }}</DrillLink>
+            <DrillLink kind="record" :to="rule.to" :label="words.figure.openRule(rule.title)" class="type-row-title">{{ rule.title }}</DrillLink>
           </li>
         </ul>
       </section>

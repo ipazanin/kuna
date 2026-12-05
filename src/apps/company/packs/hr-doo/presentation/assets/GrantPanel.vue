@@ -56,7 +56,7 @@ defineProps<{
     <section v-for="grant in grants" :key="grant.key" :aria-label="grant.name" class="flex min-w-0 flex-col gap-3">
       <div>
         <h3 class="type-card-title">
-          <DrillLink :to="grant.to" :label="words.grants.openGrant(grant.name)" class="identifier" data-testid="grant-open">{{ grant.name }}</DrillLink
+          <DrillLink kind="record" :to="grant.to" :label="words.grants.openGrant(grant.name)" class="identifier" data-testid="grant-open">{{ grant.name }}</DrillLink
           >, <MoneyText :cents="grant.amount" />
         </h3>
         <p class="type-caption">{{ words.grants.received }}{{ grant.received }}{{ words.grants.receivedEnd }} {{ grant.policy }}</p>

@@ -98,12 +98,13 @@ async function confirm(): Promise<void> {
             <li v-for="statement in filed" :key="`${statement.account}-${statement.label}`" class="flex items-start gap-2">
               <UIcon name="i-lucide-check" class="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />
               <span class="min-w-0 flex-1 break-words">
-                {{ statement.around.before }}<DrillLink :to="accountLink(statement.account)" in-prose data-testid="mailed-statements-account">{{ names.account(statement.account) }}</DrillLink
+                {{ statement.around.before
+                }}<DrillLink kind="record" :to="accountLink(statement.account)" in-prose data-testid="mailed-statements-account">{{ names.account(statement.account) }}</DrillLink
                 >{{ statement.around.after }}
               </span>
             </li>
           </ul>
-          <DrillLink v-if="filed.some((statement) => statement.waiting > 0)" :to="REVIEW_LINK" class="type-card-title">{{ words.mailed.openReview }}</DrillLink>
+          <DrillLink v-if="filed.some((statement) => statement.waiting > 0)" kind="record" :to="REVIEW_LINK" class="type-card-title">{{ words.mailed.openReview }}</DrillLink>
         </div>
         <p v-if="summary" class="type-body" data-testid="mailed-statements-summary">{{ summary }}</p>
       </div>

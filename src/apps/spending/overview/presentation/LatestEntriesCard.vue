@@ -76,8 +76,8 @@ const lines = computed(() =>
         <RecordRow v-for="line in lines" :key="line.row.transaction.id" :to="entryLink(line.row.transaction)">
           <td class="align-top text-toned">{{ line.day }}</td>
           <th scope="row" class="cell-wraps text-start align-top font-normal">
-            <DrillLink v-if="line.payee !== ''" :to="entryLink(line.row.transaction)" class="text-highlighted" data-testid="spending-latest-row">{{ line.payee }}</DrillLink>
-            <DrillLink v-else :to="entryLink(line.row.transaction)" :label="line.title" class="text-muted" data-testid="spending-latest-row">–</DrillLink>
+            <DrillLink v-if="line.payee !== ''" kind="record" :to="entryLink(line.row.transaction)" class="text-highlighted" data-testid="spending-latest-row">{{ line.payee }}</DrillLink>
+            <DrillLink v-else kind="record" :to="entryLink(line.row.transaction)" :label="line.title" class="text-muted" data-testid="spending-latest-row">–</DrillLink>
             <span v-if="line.note !== ''" class="block type-caption">{{ line.note }}</span>
           </th>
           <td class="cell-wraps align-top text-toned">{{ line.category }}</td>

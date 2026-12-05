@@ -70,7 +70,7 @@ const groups = computed(() => ORDER.map((group) => ({ group, wording: GROUP_WORD
                   <BuildUpButton :cents="item.detail.cents" :label="item.title" class="type-body" @open="openDetail(item.detail)" />
                   <AskChatButton v-if="askLabel" :label="askLabel" icon-only @ask="ask" />
                 </span>
-                <DrillLink v-else-if="item.cents !== null" :to="item.to" :label="packWords.figure.openRows(item.title)" class="shrink-0">
+                <DrillLink v-else-if="item.cents !== null" kind="rows" :to="item.to" :label="packWords.figure.openRows(item.title)" class="shrink-0">
                   <MoneyText :cents="item.cents" class="type-body" />
                 </DrillLink>
               </div>
@@ -79,7 +79,7 @@ const groups = computed(() => ORDER.map((group) => ({ group, wording: GROUP_WORD
               </p>
               <ul v-if="item.rules.length > 0" class="flex flex-col sm:flex-row sm:flex-wrap sm:gap-x-4">
                 <li v-for="rule in item.rules" :key="rule.id">
-                  <DrillLink :to="rule.to" :label="packWords.figure.openRule(rule.title)" class="type-label">{{ rule.title }}</DrillLink>
+                  <DrillLink kind="record" :to="rule.to" :label="packWords.figure.openRule(rule.title)" class="type-label">{{ rule.title }}</DrillLink>
                 </li>
               </ul>
             </div>

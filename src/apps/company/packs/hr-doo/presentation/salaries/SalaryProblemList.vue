@@ -37,8 +37,8 @@ defineEmits<{
                 <button type="button" class="problem-action text-highlighted" @click="$emit('open', problem.detail)">{{ words.problemList.howWorkedOut }}</button>
                 <AskChatButton v-if="askLabel" :label="askLabel" icon-only @ask="ask" />
               </span>
-              <DrillLink v-if="problem.rows" :to="problem.rows" class="text-highlighted">{{ words.problemList.viewRows }}</DrillLink>
-              <DrillLink v-if="problem.fact" :to="problem.fact.to" class="text-highlighted" data-testid="salaries-problem-fact">{{ problem.fact.label }}</DrillLink>
+              <DrillLink v-if="problem.rows" kind="rows" :to="problem.rows" class="text-highlighted">{{ words.problemList.viewRows }}</DrillLink>
+              <DrillLink v-if="problem.fact" kind="record" :to="problem.fact.to" marked class="text-highlighted" data-testid="salaries-problem-fact">{{ problem.fact.label }}</DrillLink>
             </div>
           </div>
         </li>

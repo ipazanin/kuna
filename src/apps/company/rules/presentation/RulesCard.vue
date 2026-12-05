@@ -168,7 +168,7 @@ function moveRule(rule: Rule, way: 'earlier' | 'later'): void {
           />
           <div :class="{ 'opacity-60': !rule.enabled }">
             <p class="flex flex-wrap items-center gap-2">
-              <DrillLink :to="ruleLink(rule.id)" class="identifier text-highlighted" data-testid="rule-open">{{ rule.id }}</DrillLink>
+              <DrillLink kind="record" :to="ruleLink(rule.id)" class="identifier text-highlighted" data-testid="rule-open">{{ rule.id }}</DrillLink>
               <UBadge :label="rule.confidence === 'rule' ? words.tab.settles : words.tab.waitsForReview" :color="rule.confidence === 'rule' ? 'neutral' : 'info'" variant="subtle" size="sm" />
             </p>
             <ul class="mt-1.5 flex flex-wrap gap-1.5">

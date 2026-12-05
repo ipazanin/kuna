@@ -71,12 +71,14 @@ const links = computed((): LoanLink[] => [
           </th>
           <td class="text-start">
             <span v-if="payment.kind === 'bank'" class="inline-flex items-center gap-1.5"
-              ><span class="swatch swatch-bar" :style="{ '--swatch': bandOf(payment.loan) }" aria-hidden="true" /><DrillLink :to="bankLoanLink(payment.loan)">{{ payment.loan.name }}</DrillLink></span
+              ><span class="swatch swatch-bar" :style="{ '--swatch': bandOf(payment.loan) }" aria-hidden="true" /><DrillLink kind="record" :to="bankLoanLink(payment.loan)">{{
+                payment.loan.name
+              }}</DrillLink></span
             >
             <span v-else class="inline-flex items-start gap-1.5" data-testid="upcoming-informal">
               <UIcon name="i-lucide-handshake" class="mt-0.5 size-4 shrink-0 text-muted" aria-hidden="true" />
               <span>
-                <DrillLink :to="informalLoanLink(payment.loan)">{{ payment.loan.name }}</DrillLink>
+                <DrillLink kind="record" :to="informalLoanLink(payment.loan)">{{ payment.loan.name }}</DrillLink>
                 <span class="block type-caption">{{ words.card.youOweName(payment.loan.counterparty) }}</span>
               </span>
             </span>

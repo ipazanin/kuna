@@ -221,10 +221,10 @@ const payeesTotal = sumMoney(PAYEES.slice(0, 5).map((payee) => payee.cents))
     <nav aria-label="Parts of the gallery">
       <ul class="flex flex-wrap gap-x-4 gap-y-2">
         <li v-for="[id, label] in CONTENTS" :key="id">
-          <DrillLink :to="{ path: '/gallery', hash: `#${id}` }">{{ label }}</DrillLink>
+          <DrillLink kind="record" :to="{ path: '/gallery', hash: `#${id}` }">{{ label }}</DrillLink>
         </li>
         <li v-for="section in appSections" :key="section.id">
-          <DrillLink :to="{ path: '/gallery', hash: `#app-${section.id}` }">{{ section.name }}</DrillLink>
+          <DrillLink kind="record" :to="{ path: '/gallery', hash: `#app-${section.id}` }">{{ section.name }}</DrillLink>
         </li>
       </ul>
     </nav>

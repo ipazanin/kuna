@@ -43,7 +43,8 @@ import GallerySection from './GallerySection.vue'
       </AppCard>
       <AppCard title="Plan rows" subtitle="What you plan to invoice each month">
         <EmptyState line>
-          No rows in 2026 yet. <DrillLink :to="{ path: '/gallery', hash: '#empty-state' }" in-prose class="text-highlighted">Set the client's terms</DrillLink>, then fill the year or add a row.
+          No rows in 2026 yet. <DrillLink kind="record" :to="{ path: '/gallery', hash: '#empty-state' }" in-prose class="text-highlighted">Set the client's terms</DrillLink>, then fill the year or add
+          a row.
         </EmptyState>
       </AppCard>
     </DashboardGrid>

@@ -90,7 +90,7 @@ function paymentKey(payment: ForecastPayment): string {
           <tr v-for="payment in month.payments" :key="paymentKey(payment)" data-testid="coming-payment" :data-status="payment.kind">
             <th scope="row" class="text-start font-normal text-toned">{{ shortDayLabel(payment.date) }}</th>
             <td class="cell-wraps text-start">
-              <DrillLink :to="holdingLink(payment.instrument)">{{ payment.instrument.name }}</DrillLink>
+              <DrillLink kind="record" :to="holdingLink(payment.instrument)">{{ payment.instrument.name }}</DrillLink>
             </td>
             <td class="cell-wraps text-start type-caption" data-testid="coming-status">
               <span class="inline-flex items-start gap-1">

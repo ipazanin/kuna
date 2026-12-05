@@ -148,7 +148,7 @@ function onSliceClick(event: { dataIndex?: number }): void {
           <ul class="flex flex-col" data-testid="donut-legend">
             <li v-for="part in parts" :key="part.key" class="legend-row">
               <span class="swatch" :style="{ background: `var(${part.colour})` }" aria-hidden="true" />
-              <DrillLink :to="part.to" :label="words.donut.open(part.label, formatValue(part.value), opens)" class="min-w-0 text-toned">
+              <DrillLink kind="rows" :to="part.to" :label="words.donut.open(part.label, formatValue(part.value), opens)" class="min-w-0 text-toned">
                 {{ part.label }}
               </DrillLink>
               <span class="figure text-end text-highlighted">{{ formatValue(part.value) }}</span>

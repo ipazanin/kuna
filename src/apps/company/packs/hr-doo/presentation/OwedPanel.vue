@@ -164,7 +164,7 @@ const shownAdvances = computed(() => (showAllAdvances.value ? owed.value.advance
       <UIcon name="i-lucide-inbox" class="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
       <span>
         {{ plural(words.owed.unaccounted(owed.unaccounted), owed.unaccounted) }}
-        <DrillLink :to="REVIEW_LINK" class="inline-target font-medium text-highlighted">{{ words.owed.openReview }}</DrillLink>
+        <DrillLink kind="record" :to="REVIEW_LINK" class="inline-target font-medium text-highlighted">{{ words.owed.openReview }}</DrillLink>
       </span>
     </p>
 
@@ -180,7 +180,7 @@ const shownAdvances = computed(() => (showAllAdvances.value ? owed.value.advance
             <div v-for="figure in owed.loanSummary" :key="figure.label" class="min-w-0">
               <dt class="type-caption">{{ figure.label }}</dt>
               <dd class="type-card-title">
-                <DrillLink :to="figure.to" :label="words.figure.openRows(figure.label)"><MoneyText :cents="figure.amount" /></DrillLink>
+                <DrillLink kind="rows" :to="figure.to" :label="words.figure.openRows(figure.label)"><MoneyText :cents="figure.amount" /></DrillLink>
               </dd>
             </div>
           </dl>
@@ -200,7 +200,7 @@ const shownAdvances = computed(() => (showAllAdvances.value ? owed.value.advance
             <div v-for="figure in owed.advanceSummary" :key="figure.label" class="min-w-0">
               <dt class="type-caption">{{ figure.label }}</dt>
               <dd class="type-card-title">
-                <DrillLink :to="figure.to" :label="words.figure.openRows(figure.label)"><MoneyText :cents="figure.amount" /></DrillLink>
+                <DrillLink kind="rows" :to="figure.to" :label="words.figure.openRows(figure.label)"><MoneyText :cents="figure.amount" /></DrillLink>
               </dd>
             </div>
           </dl>

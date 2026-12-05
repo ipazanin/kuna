@@ -233,7 +233,7 @@ const taken = computed(() => {
           </template>
           <p v-if="net.unregistered" class="mt-1.5 type-caption" data-testid="owner-net-unregistered">
             {{ words.taken.profitNeeds }}
-            <DrillLink :to="{ path: '/company/settings', hash: '#company-registered' }" class="inline-target text-highlighted">{{ words.taken.setOnSettings }}</DrillLink>
+            <DrillLink kind="record" :to="{ path: '/company/settings', hash: '#company-registered' }" class="inline-target text-highlighted">{{ words.taken.setOnSettings }}</DrillLink>
           </p>
           <p v-else-if="net.detail && net.periodOnly" class="mt-1.5 type-caption" data-testid="owner-net-period-only">{{ words.taken.profitFollowsPeriod }}</p>
         </KpiTile>
@@ -261,24 +261,26 @@ const taken = computed(() => {
         <template #below>
           <ul v-if="taken.ring.aside.length > 0" class="mt-2 flex flex-col border-t border-default pt-2" data-testid="owner-take-aside">
             <li v-for="line in taken.ring.aside" :key="line.key" class="aside-row">
-              <DrillLink :to="line.to" :label="words.figure.openRows(line.label)" class="min-w-0 text-toned">{{ line.label }}</DrillLink>
+              <DrillLink kind="rows" :to="line.to" :label="words.figure.openRows(line.label)" class="min-w-0 text-toned">{{ line.label }}</DrillLink>
               <MoneyText :cents="line.amount" class="text-highlighted" />
             </li>
             <li class="aside-row font-medium">
               <span class="text-toned">{{ words.taken.take }}</span>
-              <DrillLink :to="taken.ring.takeTotal.to" :label="words.figure.openRows(words.taken.take)" data-testid="owner-take-total">
+              <DrillLink kind="rows" :to="taken.ring.takeTotal.to" :label="words.figure.openRows(words.taken.take)" data-testid="owner-take-total">
                 <MoneyText :cents="taken.ring.takeTotal.amount" class="text-highlighted" />
               </DrillLink>
             </li>
           </ul>
           <p class="mt-3 type-caption" data-testid="owner-salaries">
-            <DrillLink to="/company/salaries" in-prose class="text-toned">{{ words.taken.ring.salariesLink }}</DrillLink
+            <DrillLink kind="record" to="/company/salaries" in-prose class="text-toned">{{ words.taken.ring.salariesLink }}</DrillLink
             >{{ words.taken.ring.salariesSplit }}
           </p>
           <p v-if="taken.reimbursements.length > 0" class="mt-3 type-caption" data-testid="owner-reimbursements">
             {{ words.taken.ring.reimbursementsOutside }}
             <template v-for="(line, index) in taken.reimbursements" :key="line.key">
-              <DrillLink :to="line.to" in-prose class="text-toned">{{ line.name }}</DrillLink> <MoneyText :cents="line.amount" />{{ index < taken.reimbursements.length - 1 ? ', ' : '.' }}
+              <DrillLink kind="record" :to="line.to" in-prose class="text-toned">{{ line.name }}</DrillLink> <MoneyText :cents="line.amount" />{{
+                index < taken.reimbursements.length - 1 ? ', ' : '.'
+              }}
             </template>
           </p>
         </template>

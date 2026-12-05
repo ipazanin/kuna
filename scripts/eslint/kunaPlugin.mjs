@@ -138,16 +138,12 @@ const ownElements = (node) =>
 
 const isFigure = (element) => /^(?:Account)?MoneyText$/.test(element.rawName) || /(?:^|\s)figure(?:\s|$)/.test(attributeValue(element, 'class') ?? '')
 
-/** A DrillLink whose spoken label opens a figure's rows, such as a step of a build-up, rather than one record. */
-function drillsIntoRows(element) {
-  const label = attributeOf(element, 'label')?.value?.expression
-  const callee = label?.type === 'CallExpression' ? label.callee : null
-  const name = callee?.type === 'MemberExpression' ? callee.property.name : callee?.name
-  return typeof name === 'string' && name.endsWith('Rows')
-}
+/** A DrillLink of kind rows opens a figure's rows, such as a step of a build-up, rather than one record. */
+const drillsIntoRows = (element) => attributeValue(element, 'kind') === 'rows'
 
-/** A DrillLink on a row's name, leaving out one inside a sentence, one on a figure and one into a figure's rows, which stay their own links as in a table's cell. */
-const namesRecord = (element) => drillLink.test(element.rawName) && attributeOf(element, 'in-prose') === undefined && !ownElements(element).some(isFigure) && !drillsIntoRows(element)
+/** A DrillLink on a row's name, leaving out one inside a sentence, one marked as a record among values, one on a figure and one into a figure's rows, which stay their own links as in a table's cell. */
+const namesRecord = (element) =>
+  drillLink.test(element.rawName) && attributeOf(element, 'in-prose') === undefined && attributeOf(element, 'marked') === undefined && !ownElements(element).some(isFigure) && !drillsIntoRows(element)
 
 /** A UButton that shows only a pencil, which opens the row's record to edit. */
 const opensByIcon = (element) =>

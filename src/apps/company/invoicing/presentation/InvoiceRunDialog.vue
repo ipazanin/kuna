@@ -113,7 +113,7 @@ const offerCompose = computed(() => stage.value.kind === 'finished' && !run.fail
           </ul>
           <p class="mt-1">
             {{ words.run.termsAreOn }}
-            <DrillLink :to="TERMS_LINK" in-prose class="text-highlighted" @click="open = false">{{ words.run.clientsTab }}</DrillLink
+            <DrillLink kind="record" :to="TERMS_LINK" in-prose class="text-highlighted" @click="open = false">{{ words.run.clientsTab }}</DrillLink
             >.
           </p>
         </template>

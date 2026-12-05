@@ -215,7 +215,7 @@ async function move(rule: SpendingRule, name: string, direction: 'up' | 'down'):
         >
           <span class="flex min-w-0 flex-1 flex-col items-start gap-1 py-2">
             <template v-for="(test, place) in tests" :key="test">
-              <DrillLink v-if="place === 0" :to="ruleLink(rule)" class="break-words type-row-title" data-testid="spending-rule-test">{{ test }}</DrillLink>
+              <DrillLink v-if="place === 0" kind="record" :to="ruleLink(rule)" class="break-words type-row-title" data-testid="spending-rule-test">{{ test }}</DrillLink>
               <span v-else class="break-words type-row-title" data-testid="spending-rule-test">{{ test }}</span>
             </template>
             <span class="flex flex-wrap items-center gap-1">

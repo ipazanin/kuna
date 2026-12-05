@@ -74,7 +74,7 @@ const lines = computed(() =>
         <RecordRow v-for="line in lines" :key="line.row.id" :to="line.to">
           <td class="align-top text-toned">{{ line.day }}</td>
           <th scope="row" class="cell-wraps text-start align-top font-normal">
-            <DrillLink :to="line.to" class="text-highlighted" data-testid="company-latest-row">{{ line.title }}</DrillLink>
+            <DrillLink kind="record" :to="line.to" class="text-highlighted" data-testid="company-latest-row">{{ line.title }}</DrillLink>
           </th>
           <td class="cell-wraps align-top text-toned">{{ line.category }}</td>
           <td v-if="showAccount" class="cell-wraps align-top text-toned">{{ line.account }}</td>

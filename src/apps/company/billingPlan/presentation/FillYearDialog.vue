@@ -60,7 +60,7 @@ async function write(): Promise<void> {
   <AppDialog v-model:open="open" changes :title="title" :description="words.fill.description">
     <div class="flex flex-col gap-3" data-testid="fill-preview">
       <p v-if="fill.kind === 'refused'" class="type-body">
-        {{ fill.reason }} {{ words.fill.termsAreOn }} <DrillLink :to="TERMS_LINK" in-prose class="text-highlighted" @click="open = false">{{ words.fill.clientsTab }}</DrillLink
+        {{ fill.reason }} {{ words.fill.termsAreOn }} <DrillLink kind="record" :to="TERMS_LINK" in-prose class="text-highlighted" @click="open = false">{{ words.fill.clientsTab }}</DrillLink
         >.
       </p>
       <p v-else-if="rows.length === 0" class="type-body">{{ words.fill.nothingToAdd(clientName) }}</p>

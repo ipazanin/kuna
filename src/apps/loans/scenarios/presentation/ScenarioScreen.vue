@@ -156,7 +156,7 @@ async function copy(): Promise<void> {
             :line-heading="words.table.lineHeading"
           >
             <template #column="{ column }">
-              <DrillLink :to="offerLink(column.key)">{{ column.label }}</DrillLink>
+              <DrillLink kind="record" :to="offerLink(column.key)">{{ column.label }}</DrillLink>
             </template>
           </ScenarioComparison>
           <p v-if="leftOut > 0" class="type-caption">{{ plural(words.page.leftOut(leftOut), leftOut) }}</p>

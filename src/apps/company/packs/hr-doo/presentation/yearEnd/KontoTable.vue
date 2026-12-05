@@ -48,7 +48,7 @@ defineProps<{
       <dl class="konto-side">
         <div v-for="category in group.categories" :key="category.key" class="konto-line">
           <dt class="min-w-0 text-toned">
-            <DrillLink :to="category.to" :label="packWords.figure.openRows(category.label)">{{ category.label }}</DrillLink>
+            <DrillLink kind="rows" :to="category.to" :label="packWords.figure.openRows(category.label)">{{ category.label }}</DrillLink>
           </dt>
           <dd><MoneyText :cents="category.cents" /></dd>
         </div>

@@ -138,13 +138,13 @@ const links = computed(() => {
             <template #name="{ line }">
               <template v-for="(name, place) in parts.get(line.id)?.names ?? []" :key="place">
                 <template v-if="place > 0"> · </template>
-                <DrillLink v-if="name.to !== null" :to="name.to" marked class="text-highlighted" data-testid="spending-entry-part-link">{{ name.text }}</DrillLink>
+                <DrillLink v-if="name.to !== null" kind="record" :to="name.to" marked class="text-highlighted" data-testid="spending-entry-part-link">{{ name.text }}</DrillLink>
                 <template v-else>{{ name.text }}</template>
               </template>
             </template>
             <template #line="{ line }">
               <span v-if="(parts.get(line.id)?.tags ?? []).length > 0" class="flex flex-wrap gap-x-3 type-caption">
-                <DrillLink v-for="tag in parts.get(line.id)?.tags" :key="tag.text" :to="tag.to" marked>{{ tag.text }}</DrillLink>
+                <DrillLink v-for="tag in parts.get(line.id)?.tags" :key="tag.text" kind="record" :to="tag.to" marked>{{ tag.text }}</DrillLink>
               </span>
             </template>
           </RowLines>

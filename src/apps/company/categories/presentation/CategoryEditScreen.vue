@@ -195,7 +195,7 @@ function moved(): void {
           @update:model-value="editing.pickClass(index, String($event))"
         />
         <template v-if="help !== null && fieldHints.class === undefined && !(tried && fieldErrors.class)" #hint>
-          <DrillLink :to="help.link.to">{{ help.link.label }}</DrillLink>
+          <DrillLink kind="record" :to="help.link.to">{{ help.link.label }}</DrillLink>
         </template>
       </UFormField>
       <UFormField :label="words.categories.columns.roles" :error="errorOf('roles')">

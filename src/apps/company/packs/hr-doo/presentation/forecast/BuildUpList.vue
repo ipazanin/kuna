@@ -67,7 +67,7 @@ function domId(key: string): string {
           <span class="block" :class="line.total ? 'type-card-title' : 'type-body'">{{ line.label }}</span>
           <span v-if="line.caption" class="block type-caption">{{ line.caption }}</span>
         </div>
-        <DrillLink :to="line.to" :label="packWords.figure.openRows(line.label)" class="line-amount">
+        <DrillLink kind="rows" :to="line.to" :label="packWords.figure.openRows(line.label)" class="line-amount">
           <MoneyText v-if="'cents' in line.value" :cents="line.value.cents" :class="line.total ? 'type-card-title' : 'type-body'" />
           <span v-else class="figure type-body">{{ line.value.text }}</span>
         </DrillLink>
@@ -75,13 +75,13 @@ function domId(key: string): string {
       <div v-if="open.has(line.key)" :id="domId(line.key)" class="line-detail" data-testid="build-up-detail">
         <ul v-if="line.steps.length > 0" class="step-list" :aria-label="packWords.figure.stepByStep">
           <li v-for="step in line.steps" :key="step.key" class="step-row" :class="{ 'is-nested': step.depth === 1 }">
-            <DrillLink :to="step.to" :label="packWords.figure.openRows(step.label)" class="step-label">{{ step.label }}</DrillLink>
+            <DrillLink kind="rows" :to="step.to" :label="packWords.figure.openRows(step.label)" class="step-label">{{ step.label }}</DrillLink>
             <MoneyText v-if="step.cents !== null" :cents="step.cents" class="text-toned" />
           </li>
         </ul>
         <ul v-if="line.rules.length > 0" class="flex flex-wrap gap-x-4 gap-y-1" :aria-label="packWords.figure.rules">
           <li v-for="rule in line.rules" :key="rule.id">
-            <DrillLink :to="rule.to" :label="packWords.figure.openRule(rule.title)" class="type-label">{{ rule.title }}</DrillLink>
+            <DrillLink kind="record" :to="rule.to" :label="packWords.figure.openRule(rule.title)" class="type-label">{{ rule.title }}</DrillLink>
           </li>
         </ul>
       </div>

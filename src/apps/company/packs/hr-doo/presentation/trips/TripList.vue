@@ -60,7 +60,7 @@ const rows = computed(() => (shownYear.value === null ? [] : tripRows(props.file
         <tbody>
           <RecordRow v-for="row in rows" :key="row.key" :to="row.to" data-testid="trip-row" :data-trip="row.number">
             <th scope="row" class="text-start font-normal">
-              <DrillLink :to="row.to" :label="words.trip.title(row.number)" class="font-medium text-highlighted">{{ row.number }}</DrillLink>
+              <DrillLink kind="record" :to="row.to" :label="words.trip.title(row.number)" class="font-medium text-highlighted">{{ row.number }}</DrillLink>
             </th>
             <td class="cell-wraps">
               <span class="text-highlighted">{{ row.destination }}</span>

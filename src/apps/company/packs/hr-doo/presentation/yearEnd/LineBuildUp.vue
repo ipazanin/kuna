@@ -41,7 +41,7 @@ defineProps<{
       <h4 class="build-up-title">{{ words.buildUp.ours }}</h4>
       <ul class="step-list">
         <li v-for="step in ours" :key="step.key" class="step-row" :class="{ 'is-nested': step.depth === 1 }">
-          <DrillLink :to="step.to" :label="packWords.figure.openRows(step.label)" class="step-label">{{ step.label }}</DrillLink>
+          <DrillLink kind="rows" :to="step.to" :label="packWords.figure.openRows(step.label)" class="step-label">{{ step.label }}</DrillLink>
           <MoneyText v-if="step.cents !== null" :cents="step.cents" class="text-toned" />
         </li>
       </ul>
@@ -50,7 +50,7 @@ defineProps<{
       <h4 class="build-up-title">{{ words.buildUp.cash }}</h4>
       <ul class="step-list">
         <li v-for="step in cash" :key="step.key" class="step-row" :class="{ 'is-nested': step.depth === 1 }">
-          <DrillLink :to="step.to" :label="packWords.figure.openRows(step.label)" class="step-label">{{ step.label }}</DrillLink>
+          <DrillLink kind="rows" :to="step.to" :label="packWords.figure.openRows(step.label)" class="step-label">{{ step.label }}</DrillLink>
           <MoneyText v-if="step.cents !== null" :cents="step.cents" class="text-toned" />
         </li>
       </ul>
@@ -59,7 +59,7 @@ defineProps<{
       <h4 class="build-up-title">{{ words.buildUp.explainedBy }}</h4>
       <ul class="step-list">
         <li v-for="step in explainedBy" :key="step.key" class="step-row">
-          <DrillLink :to="step.to" :label="packWords.figure.openRows(step.label)" class="step-label">{{ step.label }}</DrillLink>
+          <DrillLink kind="rows" :to="step.to" :label="packWords.figure.openRows(step.label)" class="step-label">{{ step.label }}</DrillLink>
           <MoneyText v-if="step.cents !== null" :cents="step.cents" sign="always" class="text-toned" />
         </li>
       </ul>
@@ -68,7 +68,7 @@ defineProps<{
       <h4 class="build-up-title">{{ words.buildUp.rules }}</h4>
       <ul class="flex flex-wrap gap-x-4 gap-y-1">
         <li v-for="rule in rules" :key="rule.id">
-          <DrillLink :to="rule.to" :label="packWords.figure.openRule(rule.title)" class="type-row-title">{{ rule.title }}</DrillLink>
+          <DrillLink kind="record" :to="rule.to" :label="packWords.figure.openRule(rule.title)" class="type-row-title">{{ rule.title }}</DrillLink>
         </li>
       </ul>
     </section>

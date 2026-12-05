@@ -234,7 +234,7 @@ const overdue = computed(() => corporateTax.value.state === 'ready' && corporate
         <UIcon name="i-lucide-calendar-x" class="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
         <p>
           {{ words.corporate.unregistered }}
-          <DrillLink :to="{ path: '/company/settings', hash: '#company-registered' }" class="inline-target text-highlighted">{{ words.corporate.setOnSettings }}</DrillLink>
+          <DrillLink kind="record" :to="{ path: '/company/settings', hash: '#company-registered' }" class="inline-target text-highlighted">{{ words.corporate.setOnSettings }}</DrillLink>
         </p>
       </div>
       <p v-else-if="corporateTax.state === 'failed'" class="px-4 py-4 type-body sm:px-5">{{ corporateTax.failure }}</p>
@@ -249,7 +249,7 @@ const overdue = computed(() => corporateTax.value.state === 'ready' && corporate
               <p>{{ words.corporate.unmatched }}</p>
               <ul class="flex flex-col">
                 <RecordRow v-for="payment in corporateTax.unmatched" :key="payment.key" as="li" :to="payment.to" class="flex items-baseline justify-between gap-3">
-                  <DrillLink :to="payment.to" :label="words.corporate.openRow(payment.label)" class="min-w-0"
+                  <DrillLink kind="record" :to="payment.to" :label="words.corporate.openRow(payment.label)" class="min-w-0"
                     ><CutText class="block">{{ payment.label }}</CutText></DrillLink
                   >
                   <MoneyText :cents="payment.cents" tone="flow" />
@@ -282,7 +282,7 @@ const overdue = computed(() => corporateTax.value.state === 'ready' && corporate
     >
       <template #subtitle>
         {{ words.cadence.subtitle }}
-        <DrillLink to="/company/salaries" in-prose class="text-highlighted" data-testid="payroll-cadence-salaries">{{ words.cadence.salaries }}</DrillLink
+        <DrillLink kind="record" to="/company/salaries" in-prose class="text-highlighted" data-testid="payroll-cadence-salaries">{{ words.cadence.salaries }}</DrillLink
         >{{ words.cadence.salariesChecks }}
       </template>
       <EmptyState v-if="taxes.cadences.length === 0" line :title="words.cadence.none" />
@@ -293,7 +293,7 @@ const overdue = computed(() => corporateTax.value.state === 'ready' && corporate
             <div class="min-w-0">
               <dt class="type-caption">{{ words.cadence.monthsPaid }}</dt>
               <dd class="type-card-title">
-                <DrillLink :to="cadence.allRows" :label="words.cadence.paidOfRows(cadence.name, cadence.paid, cadence.elapsed)">
+                <DrillLink kind="rows" :to="cadence.allRows" :label="words.cadence.paidOfRows(cadence.name, cadence.paid, cadence.elapsed)">
                   <span class="figure">{{ words.cadence.paidOf(cadence.paid, cadence.elapsed) }}</span>
                 </DrillLink>
               </dd>
@@ -305,7 +305,7 @@ const overdue = computed(() => corporateTax.value.state === 'ready' && corporate
             <div class="min-w-0">
               <dt class="type-caption">{{ words.cadence.typical }}</dt>
               <dd class="type-card-title">
-                <DrillLink v-if="cadence.typical !== null" :to="cadence.allRows" :label="words.cadence.typicalRows(cadence.name)">
+                <DrillLink v-if="cadence.typical !== null" kind="rows" :to="cadence.allRows" :label="words.cadence.typicalRows(cadence.name)">
                   <MoneyText :cents="cadence.typical" />
                 </DrillLink>
                 <span v-else>–</span>
@@ -334,12 +334,12 @@ const overdue = computed(() => corporateTax.value.state === 'ready' && corporate
       <template v-if="taxes.ring.refunds.length > 0" #below>
         <ul class="mt-2 flex flex-col border-t border-default pt-2" data-testid="tax-refunds">
           <li v-for="line in taxes.ring.refunds" :key="line.key" class="aside-row">
-            <DrillLink :to="line.to" :label="packWords.figure.openRows(line.label)" class="min-w-0 text-toned">{{ words.byType.less(line.label) }}</DrillLink>
+            <DrillLink kind="rows" :to="line.to" :label="packWords.figure.openRows(line.label)" class="min-w-0 text-toned">{{ words.byType.less(line.label) }}</DrillLink>
             <MoneyText :cents="line.amount" class="text-highlighted" />
           </li>
           <li class="aside-row font-medium">
             <span class="text-toned">{{ words.paid(settings.bucketLabels.taxes) }}</span>
-            <DrillLink :to="taxes.ring.net.to" :label="packWords.figure.openRows(words.paid(settings.bucketLabels.taxes))" data-testid="tax-net">
+            <DrillLink kind="rows" :to="taxes.ring.net.to" :label="packWords.figure.openRows(words.paid(settings.bucketLabels.taxes))" data-testid="tax-net">
               <MoneyText :cents="taxes.ring.net.amount" class="text-highlighted" />
             </DrillLink>
           </li>

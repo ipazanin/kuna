@@ -87,14 +87,14 @@ function changeText(change: CostChange | null): string {
         <h3 class="cost-row cost-heading">
           <span class="cost-name">
             {{ section.title }}
-            <DrillLink v-if="section.link" :to="section.link.to" class="ms-1.5 type-caption font-normal">{{ section.link.label }}</DrillLink>
+            <DrillLink v-if="section.link" kind="record" :to="section.link.to" class="ms-1.5 type-caption font-normal">{{ section.link.label }}</DrillLink>
           </span>
           <span class="cost-amount figure">{{ formatMoney(section.total) }}</span>
           <span v-if="compared" class="cost-change figure">{{ changeText(section.change) }}</span>
         </h3>
         <ul>
           <RecordRow v-for="line in section.lines" :key="line.key" as="li" :to="line.to" class="cost-row" data-testid="cost-line">
-            <DrillLink :to="line.to" class="cost-name min-w-0 text-toned">
+            <DrillLink kind="record" :to="line.to" class="cost-name min-w-0 text-toned">
               <CutText class="block">{{ line.name }}</CutText>
             </DrillLink>
             <span class="cost-bar" aria-hidden="true">

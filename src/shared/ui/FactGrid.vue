@@ -63,7 +63,7 @@ const columns = computed(() => {
           <template v-for="(link, linkPlace) in fact.links" :key="linkPlace">
             <template v-if="linkPlace > 0">, </template>
             <!-- On a phone the link is 44 px tall, and the margin keeps the line its text's height. -->
-            <DrillLink :to="link.to" marked class="text-highlighted max-sm:-my-3" data-testid="fact-link">{{ link.text }}</DrillLink>
+            <DrillLink kind="record" :to="link.to" marked class="text-highlighted max-sm:-my-3" data-testid="fact-link">{{ link.text }}</DrillLink>
           </template>
         </dd>
         <dd v-else-if="fact.amount" class="mt-0.5" :class="text ? 'type-body' : 'type-figure-secondary'"><MoneyText v-bind="fact.amount" /></dd>

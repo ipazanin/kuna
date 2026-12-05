@@ -61,6 +61,7 @@ async function markReported(trip: Trip, reported: boolean): Promise<void> {
         <RecordRow v-for="report in reports" :key="report.trip.id" :to="tripLink(report.trip.id, SETTLEMENT_TAB)" data-testid="salaries-trip-report">
           <th scope="row" class="cell-wraps text-start font-normal">
             <DrillLink
+              kind="record"
               :to="tripLink(report.trip.id, SETTLEMENT_TAB)"
               :label="said.tripLabel(report.trip.number, travellerName(report.trip.traveller, workbook.employees), destinationText(report.trip))"
               >{{

@@ -91,7 +91,7 @@ async function download(): Promise<void> {
           <th scope="rowgroup" colspan="9" class="cell-wraps text-start">
             <span class="flex items-start justify-between gap-3">
               <span class="min-w-0">
-                <DrillLink :to="holdingLink(sale.instrument)">{{ sale.instrument.name }}</DrillLink>
+                <DrillLink kind="record" :to="holdingLink(sale.instrument)">{{ sale.instrument.name }}</DrillLink>
                 <span class="block type-caption font-normal">{{ text.sold(dayLabel(sale.trade.date)) }}, {{ settlesLine(sale) }}</span>
                 <span
                   v-if="rateLine(sale) !== null"

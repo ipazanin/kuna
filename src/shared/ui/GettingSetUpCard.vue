@@ -18,7 +18,7 @@ defineProps<{
         <span class="size-2.5 flex-none rounded-full border-2 border-primary" aria-hidden="true" />
         <span class="min-w-0 flex-1 basis-48 type-body">{{ line.text }}</span>
         <slot name="action" :line="line" />
-        <DrillLink v-if="line.link" :to="line.link.to" :label="words.setUp.open(line.text, line.link.label)" class="shrink-0 type-card-title">{{ line.link.label }}</DrillLink>
+        <DrillLink v-if="line.link" kind="record" :to="line.link.to" :label="words.setUp.open(line.text, line.link.label)" class="shrink-0 type-card-title">{{ line.link.label }}</DrillLink>
       </li>
     </ul>
   </AppCard>

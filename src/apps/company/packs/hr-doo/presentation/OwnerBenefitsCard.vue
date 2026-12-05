@@ -93,7 +93,7 @@ const dialogOpen = ref(false)
   <AppCard v-if="benefits.payments === 0" :title="title" :subtitle="period" data-testid="owner-benefits">
     <div class="flex flex-col gap-1 px-4 pt-1 pb-4 type-body sm:px-5">
       <p>{{ words.benefits.noneShared(period) }}</p>
-      <DrillLink :to="CATEGORIES_LINK" class="self-start type-label" data-testid="owner-benefits-defaults">{{ words.benefits.setDefaults }}</DrillLink>
+      <DrillLink kind="record" :to="CATEGORIES_LINK" class="self-start type-label" data-testid="owner-benefits-defaults">{{ words.benefits.setDefaults }}</DrillLink>
     </div>
   </AppCard>
   <DonutCard
@@ -126,12 +126,12 @@ const dialogOpen = ref(false)
         </template>
         <p v-else-if="comparison.state === 'unregistered'" class="note type-body">
           {{ words.benefits.dividendNeeds }}
-          <DrillLink :to="{ path: '/company/settings', hash: '#company-registered' }" class="inline-target text-highlighted">{{ words.benefits.setOnSettings }}</DrillLink>
+          <DrillLink kind="record" :to="{ path: '/company/settings', hash: '#company-registered' }" class="inline-target text-highlighted">{{ words.benefits.setOnSettings }}</DrillLink>
         </p>
         <p v-else class="note type-body">{{ words.benefits.notWorkedOut(comparison.failure) }}</p>
         <div class="note flex flex-col items-start gap-1 type-caption">
           <p>{{ ESTIMATE }}</p>
-          <DrillLink :to="CATEGORIES_LINK" class="text-highlighted" data-testid="owner-benefits-defaults">{{ words.benefits.setDefaults }}</DrillLink>
+          <DrillLink kind="record" :to="CATEGORIES_LINK" class="text-highlighted" data-testid="owner-benefits-defaults">{{ words.benefits.setDefaults }}</DrillLink>
         </div>
       </div>
       <FigureDialog v-if="comparison.state === 'ready'" v-model:open="dialogOpen" :detail="comparison.taxAvoided" />

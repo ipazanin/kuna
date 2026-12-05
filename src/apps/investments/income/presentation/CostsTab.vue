@@ -88,7 +88,7 @@ function terOf(ter: FundTer): string {
         <RecordRow v-for="fund in year.funds" :key="fund.instrument.id" :to="holdingLink(fund.instrument)" class="type-caption" data-testid="costs-fund">
           <th scope="row" class="cell-wraps text-start font-normal">
             <span class="block ps-4">
-              <DrillLink :to="holdingLink(fund.instrument)">{{ fund.instrument.name }}</DrillLink>
+              <DrillLink kind="record" :to="holdingLink(fund.instrument)">{{ fund.instrument.name }}</DrillLink>
               <span class="block">{{ terOf(fund.ter) }}</span>
             </span>
           </th>

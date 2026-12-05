@@ -71,7 +71,7 @@ const spokenBreakdown = computed(() =>
       <template #content>
         <ul class="breakdown" data-testid="payee-breakdown">
           <li v-for="line in categories" :key="line.category">
-            <DrillLink :to="line.to" class="breakdown-line">
+            <DrillLink kind="rows" :to="line.to" class="breakdown-line">
               <CategoryChip :category="line.category" :bucket="line.bucket" class="min-w-0" />
               <span class="figure shrink-0 type-caption">{{ plural(words.payee.rows(line.count), line.count) }}</span>
               <MoneyText :cents="line.amount" class="shrink-0 type-row-title" />

@@ -136,7 +136,7 @@ function save(): void {
           <RecordRow :to="opened(index)" data-testid="fact-row">
             <td v-for="(column, place) in columns" :key="column.name">
               <span v-if="place === 0 && pages[index]" class="inline-flex min-h-8 items-center" :class="column.width">
-                <DrillLink :to="opened(index)" marked class="font-medium text-highlighted" data-testid="open-row">{{ draft.fields[column.name] }}</DrillLink>
+                <DrillLink kind="record" :to="opened(index)" marked class="font-medium text-highlighted" data-testid="open-row">{{ draft.fields[column.name] }}</DrillLink>
               </span>
               <OptionalSelect
                 v-else-if="choicesOf(column, draft) && column.blankLabel !== undefined"

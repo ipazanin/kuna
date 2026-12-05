@@ -143,7 +143,7 @@ const noteLines = computed(() => [...props.statement.notes.map(noteText), ...pro
 <template>
   <AppCard :title="statementInWords(statement.label)" :subtitle="subtitle" :collapse-id="collapseId" :summary="summary" data-testid="dry-run-statement">
     <template v-if="linkedAccount !== null" #subtitle>
-      {{ subtitleAround.before }}<DrillLink :to="accountLink(linkedAccount)" in-prose data-testid="dry-run-account">{{ names.account(linkedAccount) }}</DrillLink
+      {{ subtitleAround.before }}<DrillLink kind="record" :to="accountLink(linkedAccount)" in-prose data-testid="dry-run-account">{{ names.account(linkedAccount) }}</DrillLink
       >{{ subtitleAround.after }}
     </template>
     <template v-if="$slots.actions" #actions>
@@ -164,7 +164,8 @@ const noteLines = computed(() => [...props.statement.notes.map(noteText), ...pro
 
       <div v-else-if="statement.start" class="flex flex-col gap-2 rounded-control border border-default bg-elevated/40 px-3 py-3" data-testid="dry-run-start">
         <p class="type-body">
-          {{ noRowsYetAround.before }}<DrillLink :to="accountLink(statement.start.account)" in-prose data-testid="dry-run-start-account">{{ names.account(statement.start.account) }}</DrillLink
+          {{ noRowsYetAround.before
+          }}<DrillLink kind="record" :to="accountLink(statement.start.account)" in-prose data-testid="dry-run-start-account">{{ names.account(statement.start.account) }}</DrillLink
           >{{ noRowsYetAround.after }}
         </p>
         <UCheckbox

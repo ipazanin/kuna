@@ -118,7 +118,7 @@ function heldLine(holding: HoldingFigures): string {
         <template v-else>
           <td class="text-end"><LastDayChange v-if="line.holding.lastDay !== null" :change="line.holding.lastDay" /></td>
           <th scope="row" class="cell-wraps text-start font-normal">
-            <DrillLink :to="holdingLink(line.holding.instrument)" class="text-highlighted" data-testid="holding-link">{{ line.holding.instrument.name }}</DrillLink>
+            <DrillLink kind="record" :to="holdingLink(line.holding.instrument)" class="text-highlighted" data-testid="holding-link">{{ line.holding.instrument.name }}</DrillLink>
             <span class="block type-caption">{{ listingLine(line.holding.instrument) }}</span>
             <span class="block type-caption @4xl:hidden">{{ heldLine(line.holding) }}</span>
             <PriceMarkNote :holding="line.holding" :quoted-day="quotedDay" class="type-caption" />

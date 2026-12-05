@@ -28,7 +28,7 @@ const props = defineProps<{
           }}<template v-if="line.amount !== -line.payment.amount">, <MoneyText :cents="line.amount" /> {{ words.unaccounted.partOf }} <MoneyText :cents="negateMoney(line.payment.amount)" /></template>
         </CutText>
       </div>
-      <DrillLink :to="transactionLink(line.payment)" :label="words.unaccounted.openRow(dayLabel(line.payment.date))" class="text-end">
+      <DrillLink kind="record" :to="transactionLink(line.payment)" :label="words.unaccounted.openRow(dayLabel(line.payment.date))" class="text-end">
         <MoneyText :cents="line.amount" class="type-card-title" />
       </DrillLink>
       <UButton

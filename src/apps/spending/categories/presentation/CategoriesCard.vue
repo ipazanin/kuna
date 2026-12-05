@@ -129,7 +129,7 @@ async function move(siblings: readonly Category[], place: number, step: -1 | 1):
             >
               <span class="size-2 shrink-0 rounded-[2px]" :style="{ background: `var(${colourOf(child)})` }" aria-hidden="true" />
               <span class="flex min-w-0 flex-1 flex-col items-start py-2">
-                <DrillLink :to="categoryLink(child)" class="break-words max-sm:-my-3" :class="child.hidden ? 'type-aside' : 'type-row-title'" data-testid="spending-category-open">{{
+                <DrillLink kind="record" :to="categoryLink(child)" class="break-words max-sm:-my-3" :class="child.hidden ? 'type-aside' : 'type-row-title'" data-testid="spending-category-open">{{
                   child.name
                 }}</DrillLink>
                 <CountLink v-bind="rulesCountLink(rulesInto.get(child.id) ?? 0, child.name)" :to="rulesIntoCategoryLink(child)" />
@@ -178,7 +178,7 @@ async function move(siblings: readonly Category[], place: number, step: -1 | 1):
           >
             <span class="size-2 shrink-0 rounded-[2px]" :style="{ background: `var(${colourOf(category)})` }" aria-hidden="true" />
             <div class="flex min-w-0 flex-1 flex-col items-start py-2">
-              <DrillLink :to="categoryLink(category)" class="break-words type-row-title max-sm:-my-3" data-testid="spending-category-open">{{ category.name }}</DrillLink>
+              <DrillLink kind="record" :to="categoryLink(category)" class="break-words type-row-title max-sm:-my-3" data-testid="spending-category-open">{{ category.name }}</DrillLink>
               <span class="type-caption">{{ words.fixedCounts[kind] }}</span>
               <CountLink v-bind="rulesCountLink(rulesInto.get(category.id) ?? 0, category.name)" :to="rulesIntoCategoryLink(category)" />
             </div>

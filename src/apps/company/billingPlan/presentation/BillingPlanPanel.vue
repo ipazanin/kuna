@@ -183,7 +183,7 @@ const problems = computed(() => state.workbook?.problems.filter((problem) => pro
               <span v-for="(problem, index) in problems" :key="index" class="block type-caption">{{ problem.label }}: {{ bookWords.bookProblem(problem.reason) }}</span>
             </NoteLine>
             <EmptyState v-if="view.rows.length === 0" line>
-              {{ words.panel.noRowsInYear(year) }} <DrillLink :to="TERMS_LINK" in-prose class="text-highlighted">{{ words.panel.setTerms }}</DrillLink> {{ words.panel.fillOrAdd }}
+              {{ words.panel.noRowsInYear(year) }} <DrillLink kind="record" :to="TERMS_LINK" in-prose class="text-highlighted">{{ words.panel.setTerms }}</DrillLink> {{ words.panel.fillOrAdd }}
             </EmptyState>
             <div v-else class="px-4 pt-2 pb-3 sm:px-5">
               <BillingRowList :rows="view.rows" :show-client="showClient" @edit="editRow" />
@@ -232,7 +232,7 @@ const problems = computed(() => state.workbook?.problems.filter((problem) => pro
                 </ul>
                 <div v-if="references.length > 0" class="border-t border-default py-3">
                   <p class="type-label">
-                    {{ words.panel.termsOn }} <DrillLink :to="TERMS_LINK" in-prose class="text-toned">{{ words.panel.clientsTab }}</DrillLink>
+                    {{ words.panel.termsOn }} <DrillLink kind="record" :to="TERMS_LINK" in-prose class="text-toned">{{ words.panel.clientsTab }}</DrillLink>
                   </p>
                   <ul class="mt-1 flex flex-col gap-0.5">
                     <li v-for="entry in references" :key="entry.label" class="flex items-baseline justify-between gap-3 type-caption">

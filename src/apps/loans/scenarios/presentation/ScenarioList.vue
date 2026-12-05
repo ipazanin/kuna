@@ -28,7 +28,7 @@ defineProps<{
       >
         <p class="flex items-center gap-2 type-card-title">
           <ScenarioMark :letter="row.mark?.letter ?? null" :colour="row.mark?.colour ?? null" />
-          <DrillLink :to="scenarioLink(row.kept.scenario)" class="min-w-0">{{ row.name }}</DrillLink>
+          <DrillLink kind="record" :to="scenarioLink(row.kept.scenario)" class="min-w-0">{{ row.name }}</DrillLink>
         </p>
         <p class="mt-0.5 type-caption">{{ row.detail }}</p>
       </RecordRow>

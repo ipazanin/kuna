@@ -73,7 +73,10 @@ const columns: TableColumn<SampleTransaction>[] = [
     cell: ({ row }) =>
       row.getIsGrouped()
         ? ''
-        : h('div', [h(DrillLink, { to: galleryLink, class: 'text-highlighted' }, () => row.original.counterparty), h('div', { class: 'mt-1 @2xl:hidden' }, [sampleCategory(row.original)])]),
+        : h('div', [
+            h(DrillLink, { kind: 'record', to: galleryLink, class: 'text-highlighted' }, () => row.original.counterparty),
+            h('div', { class: 'mt-1 @2xl:hidden' }, [sampleCategory(row.original)]),
+          ]),
   },
   {
     accessorKey: 'category',

@@ -99,7 +99,7 @@ async function stopAll(): Promise<void> {
             <span class="sr-only">:</span>
             {{ row.name }}
           </p>
-          <DrillLink :to="row.source.link.to" class="type-card-title inline-target">{{ text.settingsOf(row.name) }}</DrillLink>
+          <DrillLink kind="record" :to="row.source.link.to" class="type-card-title inline-target">{{ text.settingsOf(row.name) }}</DrillLink>
         </li>
       </ul>
       <template #end>

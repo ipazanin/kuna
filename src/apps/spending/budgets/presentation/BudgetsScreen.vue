@@ -163,7 +163,7 @@ const unrated = computed(() => (waiting.value ? null : unratedNote(limitsUnrated
                 <th scope="row" class="cell-wraps text-start font-normal">
                   <span class="inline-flex max-w-full items-center gap-1.5">
                     <span class="swatch swatch-bar shrink-0" :style="{ '--swatch': `var(${colourOf(row.category)})` }" aria-hidden="true" />
-                    <DrillLink :to="limitLink(row.category)" class="text-highlighted" data-testid="spending-limit-open">{{ row.category.name }}</DrillLink>
+                    <DrillLink kind="record" :to="limitLink(row.category)" class="text-highlighted" data-testid="spending-limit-open">{{ row.category.name }}</DrillLink>
                   </span>
                   <span v-if="row.group !== null" class="block type-caption">{{ row.group.name }}</span>
                   <span v-for="line in dueLines(row.limit)" :key="line" class="block type-caption" data-testid="spending-budget-due">{{ line }}</span>

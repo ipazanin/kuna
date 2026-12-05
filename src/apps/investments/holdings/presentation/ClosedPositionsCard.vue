@@ -71,7 +71,7 @@ function span(position: ClosedPosition): string {
       <tbody>
         <RecordRow v-for="position in shown" :key="position.instrument.id" :to="holdingLink(position.instrument)" data-testid="closed-line">
           <th scope="row" class="cell-wraps text-start font-normal">
-            <DrillLink :to="holdingLink(position.instrument)" class="text-highlighted" data-testid="closed-link">{{ position.instrument.name }}</DrillLink>
+            <DrillLink kind="record" :to="holdingLink(position.instrument)" class="text-highlighted" data-testid="closed-link">{{ position.instrument.name }}</DrillLink>
             <span class="block type-caption">{{ listingLine(position.instrument) }}</span>
             <span class="block type-caption @4xl:hidden">{{ span(position) }}</span>
           </th>

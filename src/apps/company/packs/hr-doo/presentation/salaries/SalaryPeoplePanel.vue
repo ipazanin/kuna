@@ -79,7 +79,9 @@ const phone = usePhoneLayout()
           :class="{ 'font-medium': person.slug === 'total' }"
         >
           <th scope="row" class="text-start font-normal">
-            <DrillLink v-if="person.slug !== 'total'" :to="employeeLink(person.slug)" :label="words.people.openEmployee(person.name)" class="text-highlighted">{{ person.name }}</DrillLink>
+            <DrillLink v-if="person.slug !== 'total'" kind="record" :to="employeeLink(person.slug)" :label="words.people.openEmployee(person.name)" class="text-highlighted">{{
+              person.name
+            }}</DrillLink>
             <span v-else class="font-medium text-highlighted">{{ person.name }}</span>
           </th>
           <td class="text-end"><MoneyText :cents="person.gross" /></td>

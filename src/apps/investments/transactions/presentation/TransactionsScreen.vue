@@ -186,7 +186,7 @@ const shownMonths = computed(() =>
           >
             <td class="align-top text-toned">{{ row.date }}</td>
             <th scope="row" class="cell-wraps text-start font-normal">
-              <DrillLink :to="transactionLink(row.entry)" class="text-highlighted" data-testid="transaction-open">{{ row.kind }}</DrillLink>
+              <DrillLink kind="record" :to="transactionLink(row.entry)" class="text-highlighted" data-testid="transaction-open">{{ row.kind }}</DrillLink>
               <span class="block type-caption">{{ row.subject }}</span>
               <span v-if="row.terms !== ''" class="block type-caption">{{ row.terms }}</span>
             </th>
@@ -226,7 +226,7 @@ const shownMonths = computed(() =>
               >
                 <span class="flex min-w-0 flex-1 flex-col gap-0.5 py-2.5">
                   <span class="flex items-baseline justify-between gap-3 type-body">
-                    <DrillLink :to="transactionLink(row.entry)" class="min-w-0 break-words text-highlighted" data-testid="transaction-open">{{ row.kind }} · {{ row.subject }}</DrillLink>
+                    <DrillLink kind="record" :to="transactionLink(row.entry)" class="min-w-0 break-words text-highlighted" data-testid="transaction-open">{{ row.kind }} · {{ row.subject }}</DrillLink>
                     <MoneyText v-if="row.euros !== null" :cents="row.euros" v-bind="row.flows ? { tone: 'flow' } : { sign: 'magnitude' }" class="shrink-0" />
                     <span v-else class="figure shrink-0 text-muted">{{ row.moved }}</span>
                   </span>

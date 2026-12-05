@@ -181,7 +181,7 @@ const summary = computed(() => {
                 <span v-if="importedRows.waiting > 0">{{ plural(words.panel.waitingOnReview(importedRows.waiting), importedRows.waiting) }}</span>
                 <span v-else>{{ words.panel.noneWaits }}</span>
               </p>
-              <DrillLink v-if="importedRows.waiting > 0" :to="REVIEW_LINK" class="font-medium text-highlighted">{{ words.panel.openReview }}</DrillLink>
+              <DrillLink v-if="importedRows.waiting > 0" kind="record" :to="REVIEW_LINK" class="font-medium text-highlighted">{{ words.panel.openReview }}</DrillLink>
             </div>
             <div class="flex justify-end">
               <UButton

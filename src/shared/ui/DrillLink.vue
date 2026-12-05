@@ -6,6 +6,8 @@ withDefaults(
   defineProps<{
     /** Null when no row is behind the figure, which then shows as plain text. */
     to: RouteLocationRaw | null
+    /** What the link opens: `record` is one record, rule, page or settings section, `rows` is the list of rows behind a figure, such as a step of a build-up or a total. */
+    kind: 'record' | 'rows'
     /** Accessible name when the visible text alone does not say what opens, such as a bare amount. */
     label?: string
     /**

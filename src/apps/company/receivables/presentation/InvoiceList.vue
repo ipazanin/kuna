@@ -62,7 +62,9 @@ const STATUS = {
       <div class="invoice-head">
         <div class="invoice-id min-w-0">
           <p class="flex min-w-0 items-baseline gap-2">
-            <DrillLink :to="invoice.to" :label="words.list.open(invoice.number)" class="figure type-card-title whitespace-nowrap" data-testid="invoice-open">{{ invoice.number }}</DrillLink>
+            <DrillLink kind="record" :to="invoice.to" :label="words.list.open(invoice.number)" class="figure type-card-title whitespace-nowrap" data-testid="invoice-open">{{
+              invoice.number
+            }}</DrillLink>
             <CutText v-if="showClient" class="type-caption">{{ invoice.client }}</CutText>
           </p>
           <CutText v-if="invoice.item" as="p" class="type-caption">{{ invoice.item }}</CutText>

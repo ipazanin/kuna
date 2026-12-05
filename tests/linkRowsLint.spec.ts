@@ -50,7 +50,9 @@ describe('the lint rules that keep a row that opens a page on ListRow and a link
     )
     expect(await rulesBroken('<ul><li><span>A</span><UButton :icon="\'i-lucide-square-pen\'" aria-label="Edit A" /></li></ul>')).toContain('kuna/record-rows')
     expect(await rulesBroken('<ul><li><DrillLink to="/a">A</DrillLink><UButton icon="i-lucide-pencil" aria-label="Edit A" /></li></ul>')).toContain('kuna/record-rows')
-    expect(await rulesBroken('<ul><li><DrillLink :to="row.to" :label="words.openRow(row.label)">A</DrillLink><span>1</span></li></ul>')).toContain('kuna/record-rows')
+    expect(await rulesBroken('<ul><li><DrillLink :to="row.to" kind="record" :label="words.openRow(row.label)">A</DrillLink><span>1</span></li></ul>')).toContain('kuna/record-rows')
+    expect(await rulesBroken('<ul><li><DrillLink :to="row.to" kind="record" :label="words.openRows(row.label)">A</DrillLink><span>1</span></li></ul>')).toContain('kuna/record-rows')
+    expect(await rulesBroken('<ul><li><p>A</p><DrillLink to="/a" kind="rows">View rows</DrillLink><DrillLink to="/b" kind="record">B</DrillLink></li></ul>')).toContain('kuna/record-rows')
     expect(await rulesBroken('<ul><li><span>A</span><ul><li><DrillLink to="/a">B</DrillLink><span>1</span></li></ul></li></ul>')).toContain('kuna/record-rows')
   })
 
@@ -63,7 +65,10 @@ describe('the lint rules that keep a row that opens a page on ListRow and a link
     expect(await rulesBroken('<ul><li><span>A</span><DrillLink to="/a"><span class="figure">3</span></DrillLink></li></ul>')).not.toContain('kuna/record-rows')
     expect(await rulesBroken('<ul><li><p>See <DrillLink to="/a" in-prose>the rows</DrillLink>.</p><span>1</span></li></ul>')).not.toContain('kuna/record-rows')
     expect(await rulesBroken('<ul><li><span v-for="row in rows" :key="row"><DrillLink :to="row">A</DrillLink></span></li></ul>')).not.toContain('kuna/record-rows')
-    expect(await rulesBroken('<ul><li><DrillLink :to="step.to" :label="words.figure.openRows(step.label)">A</DrillLink><span>1</span></li></ul>')).not.toContain('kuna/record-rows')
+    expect(await rulesBroken('<ul><li><DrillLink :to="step.to" kind="rows" :label="words.figure.openRows(step.label)">A</DrillLink><span>1</span></li></ul>')).not.toContain('kuna/record-rows')
+    expect(await rulesBroken('<ul><li><DrillLink :to="step.to" kind="rows" :label="words.figure.open(step.label)">A</DrillLink><span>1</span></li></ul>')).not.toContain('kuna/record-rows')
+    expect(await rulesBroken('<ul><li><DrillLink :to="step.to" :kind="\'rows\'">A</DrillLink><span>1</span></li></ul>')).not.toContain('kuna/record-rows')
+    expect(await rulesBroken('<ul><li><p>A</p><DrillLink to="/a" kind="rows">View rows</DrillLink><DrillLink to="/b" kind="record" marked>B</DrillLink></li></ul>')).not.toContain('kuna/record-rows')
     expect(await rulesBroken('<ul><li><span>A</span><UButton icon="i-lucide-pencil" label="Edit" /></li></ul>')).not.toContain('kuna/record-rows')
   })
 

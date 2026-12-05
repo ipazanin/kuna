@@ -258,7 +258,7 @@ function valueOf(point: unknown): number | null {
             <tr v-for="row in table.rows" :key="row.label">
               <th scope="row" class="text-start font-normal text-toned">{{ row.label }}</th>
               <td v-for="(cell, index) in row.cells" :key="index" class="figure text-end">
-                <DrillLink v-if="cell.value !== null" :to="cell.to" :label="words.chart.openRows(row.label, table.columns[index] ?? '')">
+                <DrillLink v-if="cell.value !== null" kind="rows" :to="cell.to" :label="words.chart.openRows(row.label, table.columns[index] ?? '')">
                   {{ formatValue(cell.value) }}
                 </DrillLink>
                 <span v-else class="text-muted">–</span>

@@ -19,7 +19,7 @@ defineProps<{
         {{ words.missingRoles.before }}<span class="identifier">{{ entry.role }}</span
         >{{ words.missingRoles.after(entry.leftOut) }}
       </p>
-      <DrillLink :to="CATEGORIES_LINK" class="self-start text-highlighted">{{ words.missingRoles.addRoles }}</DrillLink>
+      <DrillLink kind="record" :to="CATEGORIES_LINK" class="self-start text-highlighted">{{ words.missingRoles.addRoles }}</DrillLink>
     </div>
   </div>
 </template>

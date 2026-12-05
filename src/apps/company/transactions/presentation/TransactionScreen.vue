@@ -194,14 +194,14 @@ const partsSubtitle = computed(() => {
             <template #details>
               <span class="type-caption">
                 <!-- On a phone the link is 44 px tall, and the margin keeps the caption's line its text's height. -->
-                <DrillLink v-if="part.category !== ''" :to="categoryLink(part.category)" marked class="text-highlighted max-sm:-my-3.5">{{ names.category(part.category) }}</DrillLink>
+                <DrillLink v-if="part.category !== ''" kind="record" :to="categoryLink(part.category)" marked class="text-highlighted max-sm:-my-3.5">{{ names.category(part.category) }}</DrillLink>
                 <template v-else>{{ words.noCategory }}</template>
                 <template v-if="!underSplitPart(part) && partCaption(part) !== ''"> · {{ partCaption(part) }}</template>
               </span>
               <span v-if="partLabels(part).length > 0" class="type-caption">
                 <template v-for="(label, place) in partLabels(part)" :key="label.id">
                   <template v-if="place > 0">, </template>
-                  <DrillLink :to="labelLink(label)" marked class="max-sm:-my-3.5">{{ label.name }}</DrillLink>
+                  <DrillLink kind="record" :to="labelLink(label)" marked class="max-sm:-my-3.5">{{ label.name }}</DrillLink>
                 </template>
               </span>
               <UButton

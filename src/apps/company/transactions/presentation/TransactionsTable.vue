@@ -154,7 +154,7 @@ function seenLine(row: ListedRow | Transaction) {
 function counterpartyName(row: Transaction | ListedAdvanceRow, testid = 'transaction-row-link') {
   return !('id' in row)
     ? h('span', { class: 'inline-flex items-center gap-2 text-highlighted' }, [row.counterparty, h(UBadge, { label: words.ownerAdvance, color: 'neutral', variant: 'subtle', size: 'sm' })])
-    : h(DrillLink, { to: transactionLink(row), class: 'text-highlighted', 'data-row-link': '', 'data-testid': testid }, () => row.counterparty || words.noCounterparty)
+    : h(DrillLink, { kind: 'record', to: transactionLink(row), class: 'text-highlighted', 'data-row-link': '', 'data-testid': testid }, () => row.counterparty || words.noCounterparty)
 }
 
 /** Below a container width the category column drops out and the category moves under the row's name. */
@@ -232,7 +232,7 @@ const COLUMNS: TableColumn<TableEntry>[] = [
           h('span', { class: 'inline-flex items-center gap-1.5 text-toned' }, [
             h(UIcon, { name: 'i-lucide-corner-down-right', class: 'size-3.5 shrink-0 text-muted', 'aria-hidden': 'true' }),
             listed.kind === 'bank'
-              ? h(DrillLink, { to: transactionLink(listed), 'data-row-link': '', 'data-testid': 'transaction-row-link' }, () => words.part(place.number, place.count))
+              ? h(DrillLink, { kind: 'record', to: transactionLink(listed), 'data-row-link': '', 'data-testid': 'transaction-row-link' }, () => words.part(place.number, place.count))
               : words.part(place.number, place.count),
           ]),
           note === '' ? null : h(CutText, { as: 'p', class: 'type-caption' }, () => note),

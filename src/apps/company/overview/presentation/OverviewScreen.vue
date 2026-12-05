@@ -224,9 +224,10 @@ const overview = computed(() => {
 
         <p v-if="overview.headline" class="type-body" data-testid="headline">
           {{ overview.headline.month }}{{ words.headline.opening
-          }}<DrillLink :to="overview.headline.cameIn.to" in-prose class="font-semibold text-highlighted"><MoneyText :cents="overview.headline.cameIn.amount" tone="flow" /></DrillLink
+          }}<DrillLink kind="rows" :to="overview.headline.cameIn.to" in-prose class="font-semibold text-highlighted"><MoneyText :cents="overview.headline.cameIn.amount" tone="flow" /></DrillLink
           >{{ words.headline.between
-          }}<DrillLink :to="overview.headline.wentOut.to" in-prose class="font-semibold text-highlighted"><MoneyText :cents="negateMoney(overview.headline.wentOut.amount)" tone="flow" /></DrillLink
+          }}<DrillLink kind="rows" :to="overview.headline.wentOut.to" in-prose class="font-semibold text-highlighted"
+            ><MoneyText :cents="negateMoney(overview.headline.wentOut.amount)" tone="flow" /></DrillLink
           ><template v-if="overview.headline.net !== null">{{ words.headline.net }}<MoneyText :cents="overview.headline.net" tone="outcome" /></template>.
         </p>
 

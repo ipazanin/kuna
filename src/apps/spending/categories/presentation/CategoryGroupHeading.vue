@@ -45,7 +45,7 @@ const emit = defineEmits<{
     </button>
     <span v-if="colour !== undefined" class="size-2 shrink-0 rounded-[2px]" :style="{ background: `var(${colour})` }" aria-hidden="true" />
     <span class="flex min-w-0 flex-col items-start py-2">
-      <DrillLink :to="to" class="break-words max-sm:-my-3" :class="{ 'text-muted': muted }" data-testid="spending-category-open">{{ name }}</DrillLink>
+      <DrillLink kind="record" :to="to" class="break-words max-sm:-my-3" :class="{ 'text-muted': muted }" data-testid="spending-category-open">{{ name }}</DrillLink>
       <span v-if="folded" class="type-caption" data-testid="spending-category-fold-summary">{{ plural(words.count(count), count) }}</span>
     </span>
   </h3>

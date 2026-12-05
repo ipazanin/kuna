@@ -131,7 +131,7 @@ const spending = computed(() => {
           <RecordRow v-for="payee in spending.payees" :key="payee.key" :to="payee.to">
             <th scope="row" class="cell-wraps w-full text-start font-normal">
               <div class="payee-cell flex flex-col gap-1">
-                <DrillLink :to="payee.to" :label="words.breakdown.openPage(payee.label)" class="min-w-0 text-highlighted"
+                <DrillLink kind="record" :to="payee.to" :label="words.breakdown.openPage(payee.label)" class="min-w-0 text-highlighted"
                   ><span class="block break-words">{{ payee.label }}</span></DrillLink
                 >
                 <PayeeCategories :payee="payee.label" :categories="payee.categories">

@@ -150,13 +150,13 @@ const shownSections = computed(() => {
                 <MoneyText v-if="line.change !== null" :cents="line.change" sign="always" class="block font-normal type-caption @sm:hidden" />
               </th>
               <td class="text-end">
-                <DrillLink :to="line.currentTo" :label="words.openRows(line.label, review.currentLabel)">
+                <DrillLink kind="rows" :to="line.currentTo" :label="words.openRows(line.label, review.currentLabel)">
                   <MoneyText v-if="line.emphasised" :cents="line.current" tone="outcome" />
                   <MoneyText v-else :cents="line.current" />
                 </DrillLink>
               </td>
               <td class="text-end">
-                <DrillLink v-if="line.prior !== null" :to="line.priorTo" :label="words.openRows(line.label, review.priorLabel ?? '')">
+                <DrillLink v-if="line.prior !== null" kind="rows" :to="line.priorTo" :label="words.openRows(line.label, review.priorLabel ?? '')">
                   <MoneyText v-if="line.emphasised" :cents="line.prior" tone="outcome" />
                   <MoneyText v-else :cents="line.prior" class="text-muted" />
                 </DrillLink>
@@ -187,18 +187,18 @@ const shownSections = computed(() => {
             <tbody>
               <RecordRow v-for="row in section.rows" :key="row.key" :to="categoryLink(row.key)">
                 <th scope="row" class="cell-wraps text-start font-normal">
-                  <DrillLink :to="categoryLink(row.key)" class="text-highlighted">{{ row.category }}</DrillLink>
+                  <DrillLink kind="record" :to="categoryLink(row.key)" class="text-highlighted">{{ row.category }}</DrillLink>
                   <MoneyText v-if="row.change !== null" :cents="row.change" sign="always" class="block type-caption @md:hidden" />
                 </th>
                 <td class="hidden text-muted @2xl:table-cell">{{ row.family }}</td>
                 <td class="text-end">
-                  <DrillLink v-if="row.current !== null" :to="row.currentTo" :label="words.openRows(row.category, review.currentLabel)">
+                  <DrillLink v-if="row.current !== null" kind="rows" :to="row.currentTo" :label="words.openRows(row.category, review.currentLabel)">
                     <MoneyText :cents="row.current" />
                   </DrillLink>
                   <span v-else class="text-muted">–</span>
                 </td>
                 <td class="text-end">
-                  <DrillLink v-if="row.prior !== null" :to="row.priorTo" :label="words.openRows(row.category, review.priorLabel ?? '')">
+                  <DrillLink v-if="row.prior !== null" kind="rows" :to="row.priorTo" :label="words.openRows(row.category, review.priorLabel ?? '')">
                     <MoneyText :cents="row.prior" class="text-muted" />
                   </DrillLink>
                   <span v-else class="text-muted">–</span>

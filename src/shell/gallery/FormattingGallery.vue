@@ -86,14 +86,14 @@ const MONEY_TEXTS = [
         </p>
         <p class="flex justify-between gap-4">
           <span class="text-muted">Drill link</span>
-          <DrillLink :to="galleryLink" label="Open the 14 travel transactions"><MoneyText :cents="moneyFromCents(-391000)" sign="magnitude" /></DrillLink>
+          <DrillLink kind="rows" :to="galleryLink" label="Open the 14 travel transactions"><MoneyText :cents="moneyFromCents(-391000)" sign="magnitude" /></DrillLink>
         </p>
       </div>
     </AppCard>
     <p class="max-w-prose type-body">
-      Travel cost <DrillLink :to="galleryLink" in-prose><MoneyText :cents="moneyFromCents(391000)" /></DrillLink> over the last 12 months, down from
-      <DrillLink :to="galleryLink" in-prose><MoneyText :cents="moneyFromCents(512000)" /></DrillLink>. Every figure opens the rows behind it.
+      Travel cost <DrillLink kind="rows" :to="galleryLink" in-prose><MoneyText :cents="moneyFromCents(391000)" /></DrillLink> over the last 12 months, down from
+      <DrillLink kind="rows" :to="galleryLink" in-prose><MoneyText :cents="moneyFromCents(512000)" /></DrillLink>. Every figure opens the rows behind it.
     </p>
-    <p class="type-label"><DrillLink :to="galleryLink" in-prose>Corner market</DrillLink> · 4 entries</p>
+    <p class="type-label"><DrillLink kind="record" :to="galleryLink" in-prose>Corner market</DrillLink> · 4 entries</p>
   </GallerySection>
 </template>

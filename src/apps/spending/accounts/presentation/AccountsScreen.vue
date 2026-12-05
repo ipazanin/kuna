@@ -123,7 +123,7 @@ function kindParts(account: Account): readonly string[] {
           <tbody>
             <RecordRow v-for="row in section.rows" :key="row.account.id" :to="accountLink(row.account)" data-testid="spending-account-row">
               <th scope="row" class="cell-wraps text-start align-top font-normal">
-                <DrillLink :to="accountLink(row.account)" class="inline-flex items-center gap-1 text-highlighted">
+                <DrillLink kind="record" :to="accountLink(row.account)" class="inline-flex items-center gap-1 text-highlighted">
                   <span>{{ row.account.name }}</span
                   ><UIcon name="i-lucide-chevron-right" class="size-4 shrink-0 text-muted" aria-hidden="true" />
                 </DrillLink>

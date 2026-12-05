@@ -64,7 +64,7 @@ const shown = computed(() => {
         </tr>
         <RecordRow v-for="entry in month.lots" :key="`${entry.holding.instrument.id}|${entry.place}`" :to="holdingLink(entry.holding.instrument)" data-testid="tax-free-lot">
           <th scope="row" class="cell-wraps text-start font-normal">
-            <DrillLink :to="holdingLink(entry.holding.instrument)">{{ entry.holding.instrument.name }}</DrillLink>
+            <DrillLink kind="record" :to="holdingLink(entry.holding.instrument)">{{ entry.holding.instrument.name }}</DrillLink>
             <span class="block type-caption">{{ text.from(dayLabel(entry.lot.taxFreeFrom)) }}</span>
             <span class="block type-caption @lg:hidden">{{ text.lot(dayLabel(entry.lot.opened), formatQuantity(entry.lot.quantity, QUANTITY_PLACES)) }}</span>
           </th>

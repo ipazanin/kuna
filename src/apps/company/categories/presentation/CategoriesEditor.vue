@@ -303,7 +303,7 @@ function save(): void {
             <template v-else-if="help !== null">
               <p class="field-hint" data-testid="category-class-sentence">{{ help.sentence }}</p>
               <p class="field-hint">
-                <DrillLink :to="help.link.to">{{ help.link.label }}</DrillLink>
+                <DrillLink kind="record" :to="help.link.to">{{ help.link.label }}</DrillLink>
               </p>
             </template>
           </td>

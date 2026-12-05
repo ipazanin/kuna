@@ -87,7 +87,9 @@ const lines = computed(() => {
     <div v-for="line in lines" :key="line.key" class="flex flex-col gap-1.5" data-testid="spending-filter-total">
       <div class="flex items-baseline justify-between gap-3">
         <h3 class="min-w-0 type-label wrap-anywhere">
-          <DrillLink v-if="line.payee !== null" :to="line.payee.link" :label="payeeWords.page.open(line.payee.name)" in-prose data-testid="spending-filter-payee-page">{{ line.payee.name }}</DrillLink
+          <DrillLink v-if="line.payee !== null" kind="record" :to="line.payee.link" :label="payeeWords.page.open(line.payee.name)" in-prose data-testid="spending-filter-payee-page">{{
+            line.payee.name
+          }}</DrillLink
           >{{ line.heading }}
         </h3>
         <MoneyText v-if="line.totals.rows > 0" :cents="shownAmount(line.totals)" tone="flow" :data-spent="line.totals.spent" class="shrink-0 type-figure-secondary" />
