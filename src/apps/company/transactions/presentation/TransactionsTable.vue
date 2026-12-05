@@ -162,6 +162,12 @@ function categoryBelowName(listed: ListedRow) {
   return h('div', { class: 'mt-1 @2xl:hidden' }, [categoryOf(listed)])
 }
 
+/**
+ * Every column but the category's takes a set width, and the category's takes the rest. Widths read from the rows on screen
+ * would change a row's height as other rows render, and the frame would measure and render again without end.
+ */
+const COUNTERPARTY_WIDTH = 'w-48 @3xl:w-56 @4xl:w-64 @6xl:w-96'
+
 /** While rows are being picked, a tick before each row, a part's ticking the row it belongs to. A heading fills its row, which leaves this cell out. */
 const PICK_COLUMN: TableColumn<TableEntry> = {
   id: 'pick',
@@ -189,7 +195,7 @@ const COLUMNS: TableColumn<TableEntry>[] = [
     header: sortableHeader(words.columns.date),
     meta: {
       colspan: { td: (cell: EntryCell) => (isHeading(cell) ? String(columns.value.length) : '1') },
-      class: { td: (cell: EntryCell) => (isHeading(cell) ? 'p-0' : '') },
+      class: { th: 'w-30', td: (cell: EntryCell) => (isHeading(cell) ? 'p-0' : '') },
     },
     cell: ({ row }) => {
       const entry = row.original
@@ -211,14 +217,14 @@ const COLUMNS: TableColumn<TableEntry>[] = [
     id: 'counterparty',
     accessorFn: (entry) => (entry.kind === 'row' ? entry.row.counterparty : entry.kind === 'group' ? '' : entry.whole.counterparty),
     header: words.columns.counterparty,
-    meta: besideHeading('whitespace-normal'),
+    meta: { class: { th: COUNTERPARTY_WIDTH, ...besideHeading('whitespace-normal').class } },
     footer: () => h('span', { class: 'font-normal type-caption' }, plural(words.rows(props.rows.length), props.rows.length)),
     cell: ({ row }) => {
       const entry = row.original
       if (entry.kind === 'group') return ''
       if (entry.kind !== 'row') {
         const { whole } = entry
-        return h('div', { class: 'min-w-40 max-w-48 @3xl:max-w-56 @4xl:max-w-96' }, [
+        return h('div', { class: COUNTERPARTY_WIDTH }, [
           h('span', { class: 'inline-flex flex-wrap items-center gap-2 text-highlighted' }, [counterpartyName(whole, `${entry.kind}-heading-link`), headingBadge(entry)]),
           whole.description === '' ? null : h(CutText, { as: 'p', class: 'type-caption' }, () => whole.description),
           seenLine(whole),
@@ -228,7 +234,7 @@ const COLUMNS: TableColumn<TableEntry>[] = [
       const place = partPlace(listed)
       if (place !== null) {
         const note = listed.kind === 'bank' ? (listed.split?.note ?? '') : ''
-        return h('div', { class: 'min-w-40 max-w-48 ps-4 @3xl:max-w-56 @4xl:max-w-96' }, [
+        return h('div', { class: [COUNTERPARTY_WIDTH, 'ps-4'] }, [
           h('span', { class: 'inline-flex items-center gap-1.5 text-toned' }, [
             h(UIcon, { name: 'i-lucide-corner-down-right', class: 'size-3.5 shrink-0 text-muted', 'aria-hidden': 'true' }),
             listed.kind === 'bank'
@@ -240,7 +246,7 @@ const COLUMNS: TableColumn<TableEntry>[] = [
           categoryBelowName(listed),
         ])
       }
-      return h('div', { class: 'min-w-40 max-w-48 @3xl:max-w-56 @4xl:max-w-96' }, [
+      return h('div', { class: COUNTERPARTY_WIDTH }, [
         counterpartyName(listed),
         listed.description === '' ? null : h(CutText, { as: 'p', class: 'type-caption' }, () => listed.description),
         labelLine(listed),
@@ -273,7 +279,7 @@ const COLUMNS: TableColumn<TableEntry>[] = [
             : '',
     header: words.columns.account,
     // The account is the first column a narrow card gives up, since the filters name it too.
-    meta: { class: { th: 'hidden @4xl:table-cell', ...besideHeading('hidden @4xl:table-cell').class } },
+    meta: { class: { th: 'hidden w-32 @4xl:table-cell', ...besideHeading('hidden whitespace-normal @4xl:table-cell').class } },
     cell: ({ row }) => {
       const entry = row.original
       if (entry.kind === 'group' || isPart(entry)) return ''
@@ -286,7 +292,7 @@ const COLUMNS: TableColumn<TableEntry>[] = [
     id: 'amount',
     accessorFn: (entry) => (entry.kind === 'row' ? entry.row.amount : entry.kind === 'group' ? entry.group.total : entry.whole.amount),
     header: sortableHeader(words.columns.amount, true),
-    meta: { class: { th: 'text-end', ...besideHeading('text-end').class } },
+    meta: { class: { th: 'w-36 text-end', ...besideHeading('text-end').class } },
     cell: ({ row }) => {
       const entry = row.original
       if (entry.kind === 'group') return ''
@@ -303,7 +309,7 @@ const COLUMNS: TableColumn<TableEntry>[] = [
   {
     id: 'actions',
     header: () => h('span', { class: 'sr-only' }, words.columns.actions),
-    meta: { class: { th: 'w-0 px-0', ...besideHeading('w-0 ps-0 pe-2').class } },
+    meta: { class: { th: 'w-8 px-0', ...besideHeading('w-8 px-0').class } },
     cell: ({ row }) => {
       const entry = row.original
       const listed = entry.kind === 'row' ? entry.row : entry.kind === 'shared' ? entry.whole : null
