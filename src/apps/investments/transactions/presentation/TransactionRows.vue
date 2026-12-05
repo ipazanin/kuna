@@ -27,6 +27,8 @@ const props = defineProps<{
   label: string
   /** Off on one account's page, where naming the account on every row says nothing. */
   showAccount: boolean
+  /** One level under the heading of the card around the list. */
+  monthHeading: 'h2' | 'h3'
 }>()
 
 const wide = roomAtLeast(props.showAccount ? 45 : 42)
@@ -132,10 +134,10 @@ function placeAndAccount(row: Row): string {
   <div v-else class="pt-3 pb-2" data-testid="transactions-rows">
     <div ref="start" :style="{ paddingTop: `${before}px`, paddingBottom: `${after}px` }" @focusin="focusIn" @focusout="focusOut">
       <section v-for="{ index, month } in shownMonths" :key="month.key" :ref="measure" :data-index="index" class="flow-root">
-        <h2 class="group-row flex items-baseline justify-between gap-3 px-4 py-2.5 type-body" data-testid="transactions-month">
+        <component :is="monthHeading" class="group-row flex items-baseline justify-between gap-3 px-4 py-2.5 type-body" data-testid="transactions-month">
           <span>{{ month.label }}</span>
           <span class="type-caption font-normal">{{ plural(words.inMonth(month.rows.length), month.rows.length) }}</span>
-        </h2>
+        </component>
         <ul>
           <RecordRow
             v-for="row in month.rows"

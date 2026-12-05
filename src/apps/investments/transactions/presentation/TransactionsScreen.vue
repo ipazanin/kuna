@@ -97,7 +97,7 @@ const records = computed(() => {
         </div>
       </template>
       <EmptyState v-if="records.length === 0" line :title="words.noMatch" data-testid="transactions-none" />
-      <TransactionRows v-else :records="records" :label="words.title" show-account />
+      <TransactionRows v-else :records="records" :label="words.title" show-account month-heading="h2" />
     </AppCard>
   </section>
 </template>

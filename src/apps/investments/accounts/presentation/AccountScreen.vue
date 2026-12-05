@@ -110,7 +110,7 @@ const records = computed(() => {
         <FactGrid :facts="cash" class="px-4 pt-3 pb-4 sm:px-5" />
       </AppCard>
       <AppCard :title="transactionWords.title" :subtitle="transactionWords.newestFirst" data-testid="account-transactions">
-        <TransactionRows v-if="records.length > 0" :records="records" :label="transactionWords.title" :show-account="false" />
+        <TransactionRows v-if="records.length > 0" :records="records" :label="transactionWords.title" :show-account="false" month-heading="h3" />
         <EmptyState v-else line :title="words.page.noTransactions" />
       </AppCard>
     </template>
