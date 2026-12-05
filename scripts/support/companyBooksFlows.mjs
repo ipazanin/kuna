@@ -56,6 +56,11 @@ function anyCount(forms) {
 }
 
 const FILED = /Filed statement \d+, 4 rows/
+const onboardingShots = (suffix) => ({ access: `onboarding-access${suffix}`, allowed: `onboarding-access-allowed${suffix}`, folder: `onboarding-folder${suffix}` })
+const ONBOARDING_SHOTS = onboardingShots('')
+const bringShots = onboardingShots('-bring')
+const openShots = onboardingShots('-open')
+const moveShots = onboardingShots('-move')
 
 /**
  * Sync files the sample statement from the fake bank's mail and says so in the statement mail
@@ -829,10 +834,10 @@ async function booksShowDriveFile(page, saved, words, inKuna = true) {
 }
 
 /** Continue to Google, which the fake build's Google grants at once, unless the page holds a token already, then Continue once the step says Allowed. */
-async function allowGoogle(page, press, { shoot, inspect }, words = SCREEN_WORDS.en) {
+async function allowGoogle(page, press, { shoot, inspect, shots }, words = SCREEN_WORDS.en) {
   await onboardingAt(page, 'access')
   await inspect?.('the access step')
-  await shoot('onboarding-access')
+  await shoot(shots.access)
   if (await page.$('[data-testid="onboarding-google"]')) await pressSelector(page, press, '[data-testid="onboarding-google"]')
   await page
     .waitForFunction(
@@ -843,18 +848,18 @@ async function allowGoogle(page, press, { shoot, inspect }, words = SCREEN_WORDS
     .catch(() => {
       throw new Error('the access step does not say Google allowed the books file')
     })
-  await shoot('onboarding-access-allowed')
+  await shoot(shots.allowed)
   await pressSelector(page, press, '[data-testid="onboarding-continue"]')
 }
 
 /** The folder step: the confirm names the new Kuna folder at the top of My Drive, and Create the file here makes the folders and the file. */
-async function confirmFolder(page, press, { shoot, inspect }, named) {
+async function confirmFolder(page, press, { shoot, inspect, shots }, named) {
   await onboardingAt(page, 'folder')
   const confirm = await page.waitForSelector('[data-testid="company-start-folder-confirm"]', { visible: true, timeout: 10_000 })
   const said = await confirm.evaluate((element) => element.textContent ?? '')
   if (!said.includes(named)) throw new Error(`the folder confirm says "${said}", not ${named}`)
   await inspect?.('the folder confirm')
-  await shoot('onboarding-folder')
+  await shoot(shots.folder)
   await pressSelector(page, press, '[data-testid="company-start-create"]')
 }
 
@@ -928,8 +933,8 @@ export function onboardingDriveFlowIn(language) {
     await onboardingAt(page, 'home')
     await shoot('onboarding-home')
     await pressSelector(page, press, '[data-testid="onboarding-continue"]')
-    await allowGoogle(page, press, { shoot, inspect }, words)
-    await confirmFolder(page, press, { shoot, inspect }, inKunaFolder(words, 'company'))
+    await allowGoogle(page, press, { shoot, inspect, shots: ONBOARDING_SHOTS }, words)
+    await confirmFolder(page, press, { shoot, inspect, shots: ONBOARDING_SHOTS }, inKunaFolder(words, 'company'))
     await toast(page, words.writes.firstRun.folder.created('kuna-company.json', inKunaFolder(words, 'company')))
     await dismissToasts(page)
     await onboardingAt(page, 'company')
@@ -978,8 +983,8 @@ export function onboardingPackFlowIn(language) {
     await pressSelector(page, press, '[data-testid="onboarding-continue"]')
     await onboardingAt(page, 'home')
     await pressSelector(page, press, '[data-testid="onboarding-continue"]')
-    await allowGoogle(page, press, { shoot: () => {} }, words)
-    await confirmFolder(page, press, { shoot: () => {} }, inKunaFolder(words, 'company'))
+    await allowGoogle(page, press, { shoot: () => {}, shots: ONBOARDING_SHOTS }, words)
+    await confirmFolder(page, press, { shoot: () => {}, shots: ONBOARDING_SHOTS }, inKunaFolder(words, 'company'))
     await toastMatching(page, exactly(words.writes.firstRun.folder.created('kuna-company.json', inKunaFolder(words, 'company'))))
     await dismissToasts(page)
     await onboardingAt(page, 'company')
@@ -1015,8 +1020,8 @@ export function onboardingDeliveryFlowIn(language) {
     await pressSelector(page, press, '[data-testid="onboarding-continue"]')
     await onboardingAt(page, 'access')
     if (await page.$('[data-testid="onboarding-statements"]')) throw new Error('the access step still asks how statements arrive')
-    await allowGoogle(page, press, { shoot: () => {} }, words)
-    await confirmFolder(page, press, { shoot: () => {} }, inKunaFolder(words, 'company'))
+    await allowGoogle(page, press, { shoot: () => {}, shots: ONBOARDING_SHOTS }, words)
+    await confirmFolder(page, press, { shoot: () => {}, shots: ONBOARDING_SHOTS }, inKunaFolder(words, 'company'))
     await dismissToasts(page)
     await onboardingAt(page, 'company')
     await pressSelector(page, press, '[data-testid="onboarding-continue"]')
@@ -1144,7 +1149,7 @@ export function onboardingBringFlowIn(language, path) {
     await pressSelector(page, press, '[data-testid="onboarding-continue"]')
     await onboardingAt(page, 'home')
     await pressSelector(page, press, '[data-testid="onboarding-continue"]')
-    await allowGoogle(page, press, { shoot: (name) => shoot(`${name}-bring`), inspect }, words)
+    await allowGoogle(page, press, { shoot, inspect, shots: bringShots }, words)
     await onboardingAt(page, 'file')
     await page.waitForSelector('[data-testid="download-template"]', { visible: true, timeout: 10_000 }).catch(() => {
       throw new Error('the file step offers no template download')
@@ -1164,7 +1169,7 @@ export function onboardingBringFlowIn(language, path) {
     await inspect?.('the file summary')
     await shoot('onboarding-file')
     await pressSelector(page, press, '[data-testid="onboarding-continue"]')
-    await confirmFolder(page, press, { shoot: (name) => shoot(`${name}-bring`), inspect }, inKunaFolder(words, 'company'))
+    await confirmFolder(page, press, { shoot, inspect, shots: bringShots }, inKunaFolder(words, 'company'))
     await toastMatching(page, anyCount(words.writes.firstRun.folder.moved(1000)))
     await dismissToasts(page)
     await onboardingAt(page, 'company')
@@ -1193,7 +1198,7 @@ export function onboardingOpenFlowIn(language) {
     await onboardingAt(page, 'welcome')
     await chooseOption(page, press, 'onboarding-path', words.onboarding.welcome.open)
     await pressSelector(page, press, '[data-testid="onboarding-continue"]')
-    await allowGoogle(page, press, { shoot: (name) => shoot(`${name}-open`), inspect }, words)
+    await allowGoogle(page, press, { shoot, inspect, shots: openShots }, words)
     await onboardingAt(page, 'find')
     await inspect?.('the find step')
     await shoot('onboarding-find')
@@ -1224,8 +1229,8 @@ export function onboardingStartOverFlowIn(language) {
     await pressSelector(page, press, '[data-testid="onboarding-continue"]')
     await onboardingAt(page, 'home')
     await pressSelector(page, press, '[data-testid="onboarding-continue"]')
-    await allowGoogle(page, press, { shoot: () => {} }, words)
-    await confirmFolder(page, press, { shoot: () => {} }, 'company')
+    await allowGoogle(page, press, { shoot: () => {}, shots: ONBOARDING_SHOTS }, words)
+    await confirmFolder(page, press, { shoot: () => {}, shots: ONBOARDING_SHOTS }, 'company')
     await toastMatching(page, created)
     await dismissToasts(page)
     await onboardingAt(page, 'company')
@@ -1243,7 +1248,7 @@ export function onboardingStartOverFlowIn(language) {
     if (await page.$('[data-testid="onboarding-made"]')) throw new Error('the folder step still shows the books made after Start over')
     await inspect?.('the folder step after Start over')
     await shoot('onboarding-start-over')
-    await confirmFolder(page, press, { shoot: () => {} }, 'company')
+    await confirmFolder(page, press, { shoot: () => {}, shots: ONBOARDING_SHOTS }, 'company')
     await toastMatching(page, exactly(words.writes.firstRun.folder.created('kuna-company.json', 'Kuna › company')))
     await dismissToasts(page)
     await onboardingAt(page, 'company')
@@ -1310,7 +1315,7 @@ export function moveOntoDriveFlowIn(language) {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     await pageSays(page, words.writes.localFile.kept, true)
     await pressSelector(page, press, '[data-testid="keep-on-drive"]')
-    await allowGoogle(page, press, { shoot: () => {} }, words)
+    await allowGoogle(page, press, { shoot: () => {}, shots: ONBOARDING_SHOTS }, words)
     await folderRefusedOnDrive(page, press, true, words)
     await inspect?.('the move when Drive holds the books')
     await shoot('onboarding-move-on-drive')
@@ -1340,10 +1345,10 @@ export function moveFromBrowserFlowIn(language) {
     await pageSays(page, words.writes.localFile.kept, true)
     await pressSelector(page, press, '[data-testid="keep-on-drive"]')
     await onboardingAt(page, 'access')
-    await allowGoogle(page, press, { shoot: (name) => shoot(`${name}-move`), inspect }, words)
+    await allowGoogle(page, press, { shoot, inspect, shots: moveShots }, words)
     const asked = await page.evaluate(() => JSON.parse(window.localStorage.getItem('kuna.google-needed') ?? '[]'))
     if (JSON.stringify(asked) !== JSON.stringify(['drive.file'])) throw new Error(`the move asked Google for ${asked.join(', ')}, not the books file alone`)
-    await confirmFolder(page, press, { shoot: (name) => shoot(`${name}-move`), inspect }, inKunaFolder(words, 'company'))
+    await confirmFolder(page, press, { shoot, inspect, shots: moveShots }, inKunaFolder(words, 'company'))
     await toastMatching(page, anyCount(words.writes.firstRun.folder.moved(1000)))
     await onboardingAt(page, 'overview')
     await dismissToasts(page)

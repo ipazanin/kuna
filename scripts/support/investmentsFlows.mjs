@@ -873,7 +873,7 @@ export async function investmentsCountrySearchFlow(page, { press, shoot, inspect
   await pressSelector(page, press, '[data-testid="holding-change"]')
   await page.waitForSelector('[data-testid="instrument-form"]', { visible: true })
   const country = '[data-testid="instrument-country"]'
-  await pickTyped(page, press, country, 'United Kingdom', 'United Kingdom (GB)', shoot)
+  await pickTyped(page, press, country, 'United Kingdom', 'United Kingdom (GB)', () => shoot('investments-country-search'))
   await pickTyped(page, press, country, '(US)', 'United States (US)')
   await inspect?.('the Country field with a country picked')
   await pickTyped(page, press, country, 'Not set', 'Not set')
@@ -886,7 +886,7 @@ export async function investmentsCountrySearchFlow(page, { press, shoot, inspect
 }
 
 /** Opens a searchable list, types the query, waits for the first match to be the one wanted and highlighted, and picks it with Enter. */
-async function pickTyped(page, press, trigger, query, wanted, shoot) {
+async function pickTyped(page, press, trigger, query, wanted, shootPicking) {
   await pressSelector(page, press, trigger)
   await page.waitForSelector('[role="listbox"]', { visible: true })
   await delay(200)
@@ -906,7 +906,7 @@ async function pickTyped(page, press, trigger, query, wanted, shoot) {
       )
       throw new Error(`"${query}" does not put ${wanted} first and highlighted, the list starts ${JSON.stringify(listed)}`)
     })
-  await shoot?.('investments-country-search')
+  await shootPicking?.()
   await page.keyboard.press('Enter')
   await page.waitForFunction(() => !document.querySelector('[role="listbox"]'), { timeout: 5_000 })
   await elementSays(page, trigger, [wanted], `Enter after "${query}" does not pick ${wanted}`)
