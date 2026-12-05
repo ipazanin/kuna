@@ -80,6 +80,7 @@ const crossName = computed(() => {
     :clear="clearable"
     :disabled="disabled"
     :loading="loading"
+    trailing
     :size="size"
   >
     <template v-for="(_, slot) in $slots" #[slot]="scope">
