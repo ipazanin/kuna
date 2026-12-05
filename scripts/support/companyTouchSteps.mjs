@@ -1149,7 +1149,7 @@ export function companyScreenTouchSteps({ page, width, shoot, BASE }) {
     await expect(tableCount(), (text) => rowsShown(text) >= 4 && !text.startsWith('All'), 'the table search did not find Rijeka')
     await inspect(page, `${width}px local rates search`)
     await shoot('tax-rules-local-rates-search')
-    await page.tap(`${card} button[aria-label="Clear the table search"]`)
+    await page.tap(`${card} [data-testid="search-clear"]`)
     await page.tap(`${card} [data-testid="table-show-all"]`)
     await expect(tableCount(), (text) => text.startsWith('All'), 'Show all did not show every row')
     await inspect(page, `${width}px local rates, all rows`)

@@ -30,7 +30,7 @@ const phone = usePhoneLayout()
     :placeholder="phone && short !== undefined ? short : placeholder"
     :aria-label="label"
     size="sm"
-    class="w-full min-w-0 flex-1 sm:w-80 sm:flex-none"
+    class="w-full min-w-0 sm:w-80 sm:flex-none"
   >
     <template v-if="text !== ''" #trailing>
       <UButton icon="i-lucide-x" color="neutral" variant="ghost" size="xs" :aria-label="words.search.clear" data-testid="search-clear" @click="text = ''" />

@@ -15,7 +15,7 @@ export const companyScreens = [
     charts: 2,
     shows: ['Čeka vas', 'Tipičan mjesec', 'Kamo ide prihod', 'Stanje na kraju mjeseca', 'Novca dostaje za', 'Zadnje stavke', 'Sve stavke'],
   },
-  { name: 'transactions', hash: '#/company/transactions', title: 'Transactions', charts: 0, shows: 'Northwind Analytics', cards: false },
+  { name: 'transactions', hash: '#/company/transactions', title: 'Transactions', charts: 0, shows: 'CODE HOST INC', cards: false },
   {
     name: 'transactions-before-items',
     query: 'fake=no-row-ids',
@@ -23,7 +23,7 @@ export const companyScreens = [
     title: 'Transactions',
     charts: 0,
     ready: '[data-testid="company-items-move"]',
-    shows: ['This file keeps categories the way older versions of Kuna did', 'Update the file', 'Northwind Analytics'],
+    shows: ['This file keeps categories the way older versions of Kuna did', 'Update the file', 'CODE HOST INC'],
     cards: false,
   },
   {
@@ -33,7 +33,7 @@ export const companyScreens = [
     title: 'Transakcije',
     charts: 0,
     ready: '[data-testid="company-items-move"]',
-    shows: ['Ova datoteka vodi kategorije kao starije verzije Kune', 'Ažuriraj datoteku', 'Northwind Analytics'],
+    shows: ['Ova datoteka vodi kategorije kao starije verzije Kune', 'Ažuriraj datoteku', 'CODE HOST INC'],
     cards: false,
   },
   { name: 'transactions-owner-part', hash: '#/company/transactions?p=all&cat=equipment', title: 'Transactions', charts: 0, shows: ['30% to owner, from Equipment', 'Laptop Store'], cards: false },
@@ -145,7 +145,7 @@ export const companyScreens = [
     shows: ['50\u00a0% vlasniku', 'MODEL API SUBSCRIPTION'],
     cards: false,
   },
-  { name: 'transactions-croatian', query: 'lang=hr', hash: '#/company/transactions', title: 'Transakcije', charts: 0, shows: ['Northwind Analytics', 'Izvezi CSV', 'Stavke', 'Uvoz'], cards: false },
+  { name: 'transactions-croatian', query: 'lang=hr', hash: '#/company/transactions', title: 'Transakcije', charts: 0, shows: ['CODE HOST INC', 'Izvezi CSV', 'Stavke', 'Uvoz'], cards: false },
   {
     name: 'transactions-owner-part-croatian',
     query: 'lang=hr',
