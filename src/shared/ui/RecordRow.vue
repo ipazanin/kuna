@@ -66,7 +66,7 @@ function press(event: MouseEvent): void {
         :aria-checked="picked === true"
         :aria-label="words.selection.pick(pickName)"
         :disabled="unpickable"
-        class="flex disabled:cursor-not-allowed"
+        class="-m-3 flex size-11 items-center justify-center disabled:cursor-not-allowed"
         data-testid="list-row-pick"
         @click="emit('pick')"
       >
