@@ -1,6 +1,5 @@
 import { words as bankWords } from '../../bankLoans/presentation/words'
 import { instalmentAgreement, instalmentFrom } from '../../bankLoans/domain/instalmentAgreement'
-import { loanPlan } from '../../bankLoans/domain/loanPlan'
 import type { PlanRow } from '../../bankLoans/domain/loanPlan'
 import { fractionOf } from '../../bankLoans/domain/yearlyRate'
 import type { YearlyRate } from '../../bankLoans/domain/yearlyRate'
@@ -191,17 +190,6 @@ function offerLine(line: ProposalLine, scenario: LoanScenario, changes: readonly
   return withInstalment(eks, instalmentCheck(plan.rows, base.loan.firstInstalment, printedInstalment), eksWarning(estimated, printed) ?? line.warning)
 }
 
-/** The records of the kind as the file will hold them once the card is written. */
-function heldAfter<R extends { readonly id: RecordId }>(facts: readonly R[], kind: RecordKind<R>, checked: CheckedWrite): R[] {
-  const held = new Map(facts.map((record) => [record.id, record]))
-  for (const { change } of checked.changes) {
-    if (change.kind.name !== kind.name) continue
-    if (change.verb === 'add' || change.verb === 'change' || change.verb === 'repair') held.set((change.after as R).id, change.after as R)
-    if (change.verb === 'remove') held.delete((change.before as R).id)
-  }
-  return [...held.values()]
-}
-
 /** What a card shows, and how many of its lines have an instalment that differs from the printed one. */
 export interface LoansCard {
   readonly groups: readonly ProposalGroup[]
@@ -211,8 +199,8 @@ export interface LoansCard {
 /**
  * What a checked write does, grouped by verb and kind in the order it does it, in Kuna's words and never the model's. Each offer the card writes
  * says how Kuna's EKS stands against the printed one. Each loan, rate period or offer `printed` names by its id sets Kuna's instalment beside the printed one:
- * a loan's or offer's first, and a rate period's first at its rate, each worked out from the file as the card leaves it.
- * `after` is the book as the card's write leaves it, which names what the card adds or renames, while a loan or scenario the card removes reads as it was.
+ * a loan's or offer's first, and a rate period's first at its rate.
+ * `after` is the book as the card's write leaves it, which names what the card adds or renames and works each instalment out, while a loan or scenario the card removes reads as it was.
  */
 export function loansCardOf(checked: CheckedWrite, before: LoanBook, after: LoanBook, printed: ReadonlyMap<string, Money>): LoansCard {
   const named = [
@@ -221,34 +209,20 @@ export function loansCardOf(checked: CheckedWrite, before: LoanBook, after: Loan
     ...withRemoved(after.readings.loanScenarios.facts, before.readings.loanScenarios.facts, (scenario) => scenario.id),
   ]
   const namesOf = new Map<unknown, string>(named.map((record) => [record.id, record.name]))
-  const loans = heldAfter(before.readings.bankLoans.facts, BANK_LOAN_RECORDS, checked)
-  const periods = heldAfter(before.readings.ratePeriods.facts, RATE_PERIOD_RECORDS, checked)
-  const extraPayments = heldAfter(before.readings.extraPayments.facts, EXTRA_PAYMENT_RECORDS, checked)
-  const scenarioChanges = heldAfter(before.readings.scenarioChanges.facts, SCENARIO_CHANGE_RECORDS, checked)
-  const planOf = (loan: BankLoan): readonly PlanRow[] => {
-    const own = periods.filter((period) => period.loan === loan.id)
-    if (!own.some((period) => period.from === loan.firstInstalment)) return []
-    return loanPlan(
-      loan,
-      own,
-      extraPayments.filter((payment) => payment.loan === loan.id),
-    )
+  const planOf = (loan: RecordId): readonly PlanRow[] | null => {
+    const held = after.bankLoans.find((book) => book.loan.id === loan)
+    return held === undefined ? null : (held.plan ?? [])
   }
-  const loanOf = (id: RecordId): BankLoan | null => loans.find((loan) => loan.id === id) ?? null
+  const changesOf = (scenario: RecordId): readonly ScenarioChange[] => after.scenarios.find((book) => book.scenario.id === scenario)?.changes ?? []
   const checkedLine = (kind: RecordKind<unknown>, record: ProposedRecord, line: ProposalLine): CheckedLine => {
     const instalment = printed.get(record['id'] as string) ?? null
-    if (isKind(kind, LOAN_SCENARIO_RECORDS, record))
-      return offerLine(
-        line,
-        record,
-        scenarioChanges.filter((change) => change.scenario === record.id),
-        instalment,
-      )
+    if (isKind(kind, LOAN_SCENARIO_RECORDS, record)) return offerLine(line, record, changesOf(record.id), instalment)
     if (instalment === null) return { line, differs: false }
-    if (isKind(kind, BANK_LOAN_RECORDS, record)) return withInstalment(line, instalmentCheck(planOf(record), record.firstInstalment, instalment), line.warning)
-    const loan = isKind(kind, RATE_PERIOD_RECORDS, record) ? loanOf(record.loan) : null
-    if (loan === null) return { line, differs: false }
-    return withInstalment(line, instalmentCheck(planOf(loan), (record as unknown as RatePeriod).from, instalment), line.warning)
+    if (isKind(kind, BANK_LOAN_RECORDS, record)) return withInstalment(line, instalmentCheck(planOf(record.id) ?? [], record.firstInstalment, instalment), line.warning)
+    if (!isKind(kind, RATE_PERIOD_RECORDS, record)) return { line, differs: false }
+    const plan = planOf(record.loan)
+    if (plan === null) return { line, differs: false }
+    return withInstalment(line, instalmentCheck(plan, record.from, instalment), line.warning)
   }
   let instalmentsDiffering = 0
   const describer: ProposalDescriber = {

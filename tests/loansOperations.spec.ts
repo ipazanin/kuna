@@ -360,6 +360,41 @@ describe('the instalment printed on a change', () => {
     expect(answer.text).not.toContain('not the printed one')
   })
 
+  it("works each line's instalment out from the file as the whole card leaves it, on a card that adds, changes and removes records", async () => {
+    const desk = await loansDesk(used)
+    const printedStep = (op: string, input: Record<string, unknown> = {}) => ({
+      op,
+      input: {
+        ...exampleInput(
+          LOANS_OPERATIONS.find((operation) => operation.name === op)!,
+          desk,
+          EXAMPLE_RECORDS,
+        ),
+        ...input,
+        bankInstalment: 9999,
+      },
+    })
+
+    const answer = await desk.propose([
+      printedStep('change-bank-loan', { principal: 2400, note: null }),
+      printedStep('add-rate-period'),
+      stepOf(LOANS_OPERATIONS, 'delete-extra-payment', { payment: desk.ref('extra-payment', EXAMPLE_RECORDS['extra-payment']!) }),
+      printedStep('change-rate-period'),
+      printedStep('change-offer'),
+      { op: 'add-offer', input: printedOffer('3.28', 9999) },
+    ])
+
+    expect(answer.isError).toBe(false)
+    const kuna = desk.cards[0]!.groups.flatMap((group) =>
+      group.lines.flatMap((line) => {
+        const figure = figureOf(line, words.proposals.fields.kunaInstalment)
+        return figure === null ? [] : [`${group.verb} ${group.noun.en.one} ${figure}`]
+      }),
+    )
+    expect(kuna).toEqual(['change bank loan €203.81', 'add rate period €204.10', 'change rate period €204.23', 'change scenario €521.96', 'add scenario €647.06'])
+    expect(answer.text).toContain("Kuna's instalment is not the printed one on 5 lines of the card.")
+  })
+
   it('shows no instalment on a change or rate notice that prints none', async () => {
     const desk = await loansDesk(used)
     for (const op of ['change-bank-loan', 'add-rate-period', 'change-rate-period']) {
