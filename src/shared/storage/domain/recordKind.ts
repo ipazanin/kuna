@@ -1,3 +1,4 @@
+import type { RecordsRead } from './recordsRead'
 import type { BookFault } from './storedFields'
 
 /** What one record is called in an English sentence, such as "an invoice" and "3 invoices". */
@@ -36,6 +37,9 @@ export interface RecordKind<R = unknown, P = unknown> {
   readonly __record?: R
   readonly __problem?: P
 }
+
+/** The kind each part of an app's records holds, with the record and problem types that part reads. */
+export type KindsOf<Records> = { readonly [Part in keyof Records]: Records[Part] extends RecordsRead<infer R, infer P> ? RecordKind<R, P> : never }
 
 /** The kind of the whole a part belongs to, by name and noun, and the field of the part that holds the whole's id, empty on a part of no whole. */
 export interface WholeOfPart {

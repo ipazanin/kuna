@@ -55,9 +55,9 @@ import type { StoredRow, Transaction } from './transaction'
 import { readDropped, readHeld, readTransactions } from './transactionReading'
 import type { SpendingBookProblem } from './spendingBookProblem'
 import { oldMarksCount } from '../../payees/domain/payeeDirectory'
-import type { RecordKind, RecordNoun } from '../../../../shared/storage/domain/recordKind'
+import type { KindsOf, RecordKind, RecordNoun } from '../../../../shared/storage/domain/recordKind'
 import { doubted, readEach } from '../../../../shared/storage/domain/recordsRead'
-import type { Reading, RecordProblem, RecordsRead } from '../../../../shared/storage/domain/recordsRead'
+import type { Reading, ReadingsOf, RecordProblem, RecordsRead } from '../../../../shared/storage/domain/recordsRead'
 import { readSettingRows } from '../../../../shared/storage/domain/settingRows'
 import type { SettingChecks, SettingRow } from '../../../../shared/storage/domain/settingRows'
 
@@ -96,7 +96,7 @@ export interface SpendingRecords {
 }
 
 /** The kind each part of the records holds. */
-export const SPENDING_PARTS: { readonly [Part in keyof SpendingRecords]: RecordKind<SpendingRecords[Part]['records'][number]['record'], SpendingRecords[Part]['refused'][number]['reason']> } = {
+export const SPENDING_PARTS: KindsOf<SpendingRecords> = {
   accounts: ACCOUNT_RECORDS,
   categories: CATEGORY_RECORDS,
   labels: LABEL_RECORDS,
@@ -144,7 +144,7 @@ export function spendingRecordsOf(of: <R, P>(kind: RecordKind<R, P>) => RecordsR
 }
 
 /** Which records of each kind count, and why the rest do not or are doubted. */
-export type SpendingReadings = { readonly [Part in keyof SpendingRecords]: Reading<SpendingRecords[Part]['records'][number]['record'], SpendingBookProblem> }
+export type SpendingReadings = ReadingsOf<SpendingRecords, SpendingBookProblem>
 
 /** A record problem with the kind of the record it is about, by its name and by what a sentence calls it. */
 export interface SpendingProblem extends RecordProblem<SpendingBookProblem> {

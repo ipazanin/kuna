@@ -3,9 +3,9 @@ import type { AssetBookProblem } from './assetBookProblem'
 import { ASSET_RECORDS, ASSET_SHARE_RECORDS, VALUATION_RECORDS } from './assetKinds'
 import type { AssetShare } from './assetShare'
 import type { Valuation } from './valuation'
-import type { RecordKind, RecordNoun } from '../../../../shared/storage/domain/recordKind'
+import type { KindsOf, RecordKind, RecordNoun } from '../../../../shared/storage/domain/recordKind'
 import { problemOf, readEach } from '../../../../shared/storage/domain/recordsRead'
-import type { Reading, RecordProblem, RecordsRead } from '../../../../shared/storage/domain/recordsRead'
+import type { ReadingsOf, RecordProblem, RecordsRead } from '../../../../shared/storage/domain/recordsRead'
 import { sharedKeys } from '../../../../shared/storage/domain/sharedKeys'
 import { partChangeDoubt } from '../../../../shared/money/yourPart'
 
@@ -17,7 +17,7 @@ export interface AssetsRecords {
 }
 
 /** The kind each part of the records holds. */
-export const ASSET_PARTS: { readonly [Part in keyof AssetsRecords]: RecordKind<AssetsRecords[Part]['records'][number]['record'], AssetsRecords[Part]['refused'][number]['reason']> } = {
+export const ASSET_PARTS: KindsOf<AssetsRecords> = {
   assets: ASSET_RECORDS,
   valuations: VALUATION_RECORDS,
   assetShares: ASSET_SHARE_RECORDS,
@@ -29,7 +29,7 @@ export function assetsRecordsOf(of: <R, P>(kind: RecordKind<R, P>) => RecordsRea
 }
 
 /** Which records of each kind count, and why the rest do not or are doubted. */
-export type AssetReadings = { readonly [Part in keyof AssetsRecords]: Reading<AssetsRecords[Part]['records'][number]['record'], AssetBookProblem> }
+export type AssetReadings = ReadingsOf<AssetsRecords, AssetBookProblem>
 
 /** An asset with the valuations and the share changes that name it, each oldest first. */
 export interface AssetWithValuations {

@@ -23,9 +23,9 @@ import type { PlanRow } from '../../bankLoans/domain/loanPlan'
 import type { LoanScenario, ScenarioChange } from '../../scenarios/domain/loanScenario'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
-import type { RecordKind, RecordNoun } from '../../../../shared/storage/domain/recordKind'
+import type { KindsOf, RecordKind, RecordNoun } from '../../../../shared/storage/domain/recordKind'
 import { problemOf, readEach } from '../../../../shared/storage/domain/recordsRead'
-import type { Reading, RecordProblem, RecordsRead } from '../../../../shared/storage/domain/recordsRead'
+import type { ReadingsOf, RecordProblem, RecordsRead } from '../../../../shared/storage/domain/recordsRead'
 import { sharedKeys } from '../../../../shared/storage/domain/sharedKeys'
 import { partChangeDoubt } from '../../../../shared/money/yourPart'
 
@@ -43,7 +43,7 @@ export interface LoansRecords {
 }
 
 /** The kind each part of the records holds. */
-export const LOAN_PARTS: { readonly [Part in keyof LoansRecords]: RecordKind<LoansRecords[Part]['records'][number]['record'], LoansRecords[Part]['refused'][number]['reason']> } = {
+export const LOAN_PARTS: KindsOf<LoansRecords> = {
   bankLoans: BANK_LOAN_RECORDS,
   ratePeriods: RATE_PERIOD_RECORDS,
   extraPayments: EXTRA_PAYMENT_RECORDS,
@@ -71,7 +71,7 @@ export function loansRecordsOf(of: <R, P>(kind: RecordKind<R, P>) => RecordsRead
 }
 
 /** Which records of each kind count, and why the rest do not or are doubted. */
-export type LoanReadings = { readonly [Part in keyof LoansRecords]: Reading<LoansRecords[Part]['records'][number]['record'], LoanBookProblem> }
+export type LoanReadings = ReadingsOf<LoansRecords, LoanBookProblem>
 
 /** A bank loan with the records that name it, and its plan, null while no rate period starts at its first instalment. */
 export interface BankLoanBook {

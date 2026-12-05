@@ -36,9 +36,9 @@ import { EURO } from '../../../../shared/money/currencyCode'
 import { DECIMAL_ZERO, addDecimal } from '../../../../shared/money/decimal'
 import type { Decimal } from '../../../../shared/money/decimal'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
-import type { RecordKind, RecordNoun } from '../../../../shared/storage/domain/recordKind'
+import type { KindsOf, RecordKind, RecordNoun } from '../../../../shared/storage/domain/recordKind'
 import { readEach } from '../../../../shared/storage/domain/recordsRead'
-import type { Reading, RecordProblem, RecordsRead } from '../../../../shared/storage/domain/recordsRead'
+import type { ReadingsOf, RecordProblem, RecordsRead } from '../../../../shared/storage/domain/recordsRead'
 import { readSettingRows } from '../../../../shared/storage/domain/settingRows'
 import type { SettingChecks, SettingRow } from '../../../../shared/storage/domain/settingRows'
 import { sharedKeys } from '../../../../shared/storage/domain/sharedKeys'
@@ -63,9 +63,7 @@ export interface InvestmentsRecords {
 }
 
 /** The kind each part of the records holds. */
-export const INVESTMENT_PARTS: {
-  readonly [Part in keyof InvestmentsRecords]: RecordKind<InvestmentsRecords[Part]['records'][number]['record'], InvestmentsRecords[Part]['refused'][number]['reason']>
-} = {
+export const INVESTMENT_PARTS: KindsOf<InvestmentsRecords> = {
   accounts: INVESTMENT_ACCOUNT_RECORDS,
   instruments: INSTRUMENT_RECORDS,
   trades: TRADE_RECORDS,
@@ -105,7 +103,7 @@ export function investmentsRecordsOf(of: <R, P>(kind: RecordKind<R, P>) => Recor
 }
 
 /** Which records of each kind count, and why the rest do not or are doubted. */
-export type InvestmentReadings = { readonly [Part in keyof InvestmentsRecords]: Reading<InvestmentsRecords[Part]['records'][number]['record'], InvestmentBookProblem> }
+export type InvestmentReadings = ReadingsOf<InvestmentsRecords, InvestmentBookProblem>
 
 /** A record problem with the kind of the record it is about, by its name and by what a sentence calls it. */
 export interface InvestmentProblem extends RecordProblem<InvestmentBookProblem> {

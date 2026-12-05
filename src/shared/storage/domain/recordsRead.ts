@@ -52,6 +52,9 @@ export interface Reading<R, P = BookFault> {
   readonly problems: readonly RecordProblem<P>[]
 }
 
+/** The reading of each part of an app's records, with that part's record type and the app's problem type `P`. */
+export type ReadingsOf<Records, P> = { readonly [Part in keyof Records]: Records[Part] extends RecordsRead<infer R, unknown> ? Reading<R, P> : never }
+
 /** What a storage without any record of a kind holds of it. */
 export const NO_RECORDS: RecordsRead<never, never> = { records: [], refused: [] }
 
