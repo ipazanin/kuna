@@ -16,7 +16,7 @@ import type { LedgerSplit, SplitKey, SplitPart, StoredSplit } from './splits'
 import { idsOf, idsText, ownId, refusalOr, refuse, requiredDate, requiredMoney, slugOf, textOf } from '../../../../shared/storage/domain/storedFields'
 import type { StoredFields } from '../../../../shared/storage/domain/storedFields'
 import type { Category, Transaction } from './workbook'
-import { words } from './words'
+import type { RecordLabel } from '../../../../shared/storage/domain/recordLabel'
 import { UNCLASSIFIED } from './bucket'
 import type { CompanyBookProblem, PartsProblem } from './companyBookProblem'
 
@@ -50,7 +50,12 @@ export function splitPartOf(fields: StoredFields, id: RecordId | null): SplitTab
   return { key, amount: requiredMoney(fields, 'amount'), category: slugOf(fields.category), note: textOf(fields.note), ownerShare: storedOwnerShare(fields.owner_share), id: ownId(id) }
 }
 
-export const SPLIT_PART_CODEC: RecordCodec<SplitTabRow, CompanyBookProblem> = withIdField(SPLIT_PART_RECORDS, words.labels.splitPart, splitPartOf, (part) =>
+/** A part of a split named by its category, its amount and its day. */
+function splitPartLabel(fields: StoredFields): RecordLabel {
+  return [textOf(fields.category), { kind: 'money', field: fields.amount }, { kind: 'day', field: fields.date }]
+}
+
+export const SPLIT_PART_CODEC: RecordCodec<SplitTabRow, CompanyBookProblem> = withIdField(SPLIT_PART_RECORDS, splitPartLabel, splitPartOf, (part) =>
   filledFields({
     date: part.key.date,
     account: part.key.account,
@@ -245,7 +250,15 @@ function itemOf(fields: StoredFields, id: RecordId | null): ItemRecord {
   }
 }
 
-export const ITEM_CODEC: RecordCodec<ItemRecord, CompanyBookProblem> = withIdField(ITEM_RECORDS, words.labels.item, itemOf, (item) =>
+/** An item named by its category and its amount. */
+function itemLabel(fields: StoredFields): RecordLabel {
+  return [
+    { kind: 'choice', among: 'category', text: textOf(fields.category) },
+    { kind: 'money', field: fields.amount },
+  ]
+}
+
+export const ITEM_CODEC: RecordCodec<ItemRecord, CompanyBookProblem> = withIdField(ITEM_RECORDS, itemLabel, itemOf, (item) =>
   filledFields({
     row_id: item.row,
     amount: amountText(item.amount),

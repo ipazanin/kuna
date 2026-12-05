@@ -2,7 +2,7 @@ import { decimalField, importKeysOf, importKeysText, namedAccount, namedInstrume
 import type { InvestmentBookProblem } from './investmentBookProblem'
 import { INSTRUMENT_RECORDS, INVESTMENT_ACCOUNT_RECORDS, TRANSFER_RECORDS } from './investmentKinds'
 import type { Transfer } from './transfer'
-import { words } from './words'
+import type { RecordLabel } from '../../../../shared/storage/domain/recordLabel'
 import { withIdField } from '../../../../shared/storage/domain/recordCodec'
 import type { RecordCodec } from '../../../../shared/storage/domain/recordCodec'
 import { filledFields } from '../../../../shared/storage/domain/recordFields'
@@ -27,7 +27,16 @@ export function transferOf(fields: StoredFields, id: RecordId | null): Transfer 
   return { id: ownId(id), from, to, date: requiredDate(fields, 'date'), moved: movedOf(fields), importKeys: importKeysOf(fields), note: textOf(fields.note) }
 }
 
-export const TRANSFER_CODEC: RecordCodec<Transfer, InvestmentBookProblem> = withIdField(TRANSFER_RECORDS, words.labels.transfer, transferOf, (transfer) =>
+/** A transfer named by its day, its quantity and its amount in its currency. */
+function transferLabel(fields: StoredFields): RecordLabel {
+  return [
+    { kind: 'day', field: fields.date },
+    { kind: 'decimal', field: fields.quantity },
+    { kind: 'decimal', field: fields.amount, currency: fields.currency },
+  ]
+}
+
+export const TRANSFER_CODEC: RecordCodec<Transfer, InvestmentBookProblem> = withIdField(TRANSFER_RECORDS, transferLabel, transferOf, (transfer) =>
   filledFields({
     from: keyOfRecordId(INVESTMENT_ACCOUNT_RECORDS, transfer.from),
     to: keyOfRecordId(INVESTMENT_ACCOUNT_RECORDS, transfer.to),

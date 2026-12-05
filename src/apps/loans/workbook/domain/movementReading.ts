@@ -10,7 +10,16 @@ import { keyOfRecordId } from '../../../../shared/storage/domain/recordId'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import { ownId, positiveMoney, requiredChoice, requiredDate, textOf } from '../../../../shared/storage/domain/storedFields'
 import type { StoredFields } from '../../../../shared/storage/domain/storedFields'
-import { words } from './words'
+import type { RecordLabel } from '../../../../shared/storage/domain/recordLabel'
+
+/** A movement named by its day, its kind and its amount. */
+function movementLabel(fields: StoredFields): RecordLabel {
+  return [
+    { kind: 'day', field: fields.date },
+    { kind: 'choice', among: 'movement-kind', text: textOf(fields.kind) },
+    { kind: 'money', field: fields.amount },
+  ]
+}
 
 export function movementOf(fields: StoredFields, id: RecordId | null): Movement {
   return {
@@ -23,7 +32,7 @@ export function movementOf(fields: StoredFields, id: RecordId | null): Movement 
   }
 }
 
-export const MOVEMENT_CODEC: RecordCodec<Movement, LoanBookProblem> = withIdField(MOVEMENT_RECORDS, words.labels.movement, movementOf, (movement) =>
+export const MOVEMENT_CODEC: RecordCodec<Movement, LoanBookProblem> = withIdField(MOVEMENT_RECORDS, movementLabel, movementOf, (movement) =>
   filledFields({
     [LOAN_FIELD]: keyOfRecordId(INFORMAL_LOAN_RECORDS, movement.loan),
     date: movement.date,

@@ -3,7 +3,7 @@ import { BANK_LOAN_RECORDS, RATE_PERIOD_RECORDS } from './loanKinds'
 import { LOAN_FIELD, namedLoanId } from './loanReference'
 import { RATE_TYPES } from './ratePeriod'
 import type { RatePeriod } from './ratePeriod'
-import { rateOfText, rateText } from '../../bankLoans/domain/yearlyRate'
+import { fractionOf, rateOfText, rateText } from '../../bankLoans/domain/yearlyRate'
 import type { YearlyRate } from '../../bankLoans/domain/yearlyRate'
 import { withIdField } from '../../../../shared/storage/domain/recordCodec'
 import type { RecordCodec } from '../../../../shared/storage/domain/recordCodec'
@@ -12,7 +12,7 @@ import { keyOfRecordId } from '../../../../shared/storage/domain/recordId'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import { ownId, refuse, requiredChoice, requiredDate, textOf } from '../../../../shared/storage/domain/storedFields'
 import type { StoredFields } from '../../../../shared/storage/domain/storedFields'
-import { words } from './words'
+import type { RecordLabel } from '../../../../shared/storage/domain/recordLabel'
 
 /** A yearly percent kept as text, such as `3.18`, or null for a blank field. */
 export function optionalRate(fields: StoredFields, name: string): YearlyRate | null {
@@ -32,7 +32,14 @@ export function ratePeriodOf(fields: StoredFields, id: RecordId | null): RatePer
   return { id: ownId(id), loan, from, rate, rateType: requiredChoice(fields, 'rate_type', RATE_TYPES, 'rate type'), note: textOf(fields.note) }
 }
 
-export const RATE_PERIOD_CODEC: RecordCodec<RatePeriod, LoanBookProblem> = withIdField(RATE_PERIOD_RECORDS, words.labels.ratePeriod, ratePeriodOf, (period) =>
+/** A rate period named by its rate and the day it holds from. */
+function ratePeriodLabel(fields: StoredFields): RecordLabel {
+  const text = textOf(fields.rate)
+  const rate = rateOfText(text)
+  return [{ kind: 'rate', text, rate: rate === null ? null : { percent: rateText(rate), share: fractionOf(rate) }, from: fields.from }]
+}
+
+export const RATE_PERIOD_CODEC: RecordCodec<RatePeriod, LoanBookProblem> = withIdField(RATE_PERIOD_RECORDS, ratePeriodLabel, ratePeriodOf, (period) =>
   filledFields({
     [LOAN_FIELD]: keyOfRecordId(BANK_LOAN_RECORDS, period.loan),
     from: period.from,

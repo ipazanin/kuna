@@ -4,7 +4,7 @@ import { flagOf, orderOf } from './fieldReading'
 import { optionalReference } from './recordReference'
 import { CATEGORY_RECORDS } from './spendingKinds'
 import type { SpendingBookProblem } from './spendingBookProblem'
-import { labelWords, withIdField } from '../../../../shared/storage/domain/recordCodec'
+import { withIdField } from '../../../../shared/storage/domain/recordCodec'
 import type { RecordCodec } from '../../../../shared/storage/domain/recordCodec'
 import { filledFields } from '../../../../shared/storage/domain/recordFields'
 import { keyOfRecordId } from '../../../../shared/storage/domain/recordId'
@@ -43,7 +43,7 @@ export function categoryOf(fields: StoredFields, id: RecordId | null): Category 
 
 export const CATEGORY_CODEC: RecordCodec<Category, SpendingBookProblem> = withIdField(
   CATEGORY_RECORDS,
-  (fields) => labelWords([textOf(fields.name)]),
+  (fields) => [textOf(fields.name)],
   categoryOf,
   (category) =>
     filledFields({

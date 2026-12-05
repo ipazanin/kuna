@@ -15,6 +15,7 @@ import { needsReview } from '../src/apps/company/workbook/domain/needsReview'
 import { civil, ledger } from './fixtures/ledger'
 import { BY_HAND_SOURCES } from '../src/apps/company/workbook/domain/workbook'
 import { en as companyBookWords } from '../src/apps/company/workbook/application/words'
+import { ruleRowLabel } from '../src/apps/company/rules/application/ruleWrites'
 
 const CATEGORIES = new Set(['equipment', 'travel', 'ai-services', 'revenue'])
 
@@ -78,7 +79,8 @@ describe('previewRulesChange', () => {
   const broken = { fields: { rule: 'broken', order: 'soon', enabled: true, is_card: true, category: 'equipment', confidence: 'rule' } }
 
   it('refuses only the rules the change writes, and leaves a broken rule elsewhere to its problem', () => {
-    const preview = (change: Parameters<typeof previewRulesChange>[1]) => previewRulesChange([good, broken], change, CATEGORIES, new Set(), [], [], context, companyBookWords.bookProblem).refusals
+    const preview = (change: Parameters<typeof previewRulesChange>[1]) =>
+      previewRulesChange([good, broken], change, CATEGORIES, new Set(), [], [], context, companyBookWords.bookProblem, ruleRowLabel).refusals
 
     expect(preview({ appended: { rule: 'b', order: '200', enabled: true, is_card: true, category: 'travel', confidence: 'rule' }, edited: [], removed: null })).toEqual([])
     expect(preview({ appended: null, edited: [{ id: 'a', expected: good.fields, fields: { ...good.fields, category: 'snacks' } }], removed: null })).toEqual([
@@ -88,7 +90,8 @@ describe('previewRulesChange', () => {
   })
 
   it('refuses a new rule without an id, and names a taken id once', () => {
-    const preview = (change: Parameters<typeof previewRulesChange>[1]) => previewRulesChange([good, broken], change, CATEGORIES, new Set(), [], [], context, companyBookWords.bookProblem).refusals
+    const preview = (change: Parameters<typeof previewRulesChange>[1]) =>
+      previewRulesChange([good, broken], change, CATEGORIES, new Set(), [], [], context, companyBookWords.bookProblem, ruleRowLabel).refusals
 
     expect(preview({ appended: { rule: '', order: '200', enabled: true, is_card: true, category: 'travel', confidence: 'rule' }, edited: [], removed: null })).toEqual([
       'unnamed: a row without a rule id',

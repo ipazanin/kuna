@@ -3,7 +3,7 @@ import type { InvestmentBookProblem } from './investmentBookProblem'
 import { INSTRUMENT_RECORDS, SPIN_OFF_RECORDS } from './investmentKinds'
 import { isCostShare } from './spinOff'
 import type { SpinOff } from './spinOff'
-import { words } from './words'
+import type { RecordLabel } from '../../../../shared/storage/domain/recordLabel'
 import { withIdField } from '../../../../shared/storage/domain/recordCodec'
 import type { RecordCodec } from '../../../../shared/storage/domain/recordCodec'
 import { filledFields } from '../../../../shared/storage/domain/recordFields'
@@ -30,7 +30,15 @@ export function spinOffOf(fields: StoredFields, id: RecordId | null): SpinOff {
   }
 }
 
-export const SPIN_OFF_CODEC: RecordCodec<SpinOff, InvestmentBookProblem> = withIdField(SPIN_OFF_RECORDS, words.labels.spinOff, spinOffOf, (spinOff) =>
+/** A spin-off named by its day and its quantity. */
+function spinOffLabel(fields: StoredFields): RecordLabel {
+  return [
+    { kind: 'day', field: fields.date },
+    { kind: 'decimal', field: fields.quantity },
+  ]
+}
+
+export const SPIN_OFF_CODEC: RecordCodec<SpinOff, InvestmentBookProblem> = withIdField(SPIN_OFF_RECORDS, spinOffLabel, spinOffOf, (spinOff) =>
   filledFields({
     instrument: keyOfRecordId(INSTRUMENT_RECORDS, spinOff.instrument),
     received: keyOfRecordId(INSTRUMENT_RECORDS, spinOff.received),

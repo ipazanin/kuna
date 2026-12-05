@@ -33,7 +33,7 @@ export function bankLinkOf(fields: StoredFields, id: RecordId | null): BankLink 
 export const BANK_LINK_CODEC: RecordCodec<BankLink, SpendingBookProblem> = {
   kind: BANK_LINK_RECORDS,
   key: (fields) => (textOf(fields.bank).trim() === '' || textOf(fields.usage).trim() === '' ? null : filledKey(`${textOf(fields.usage).trim()} ${textOf(fields.bank).trim()}`)),
-  label: (fields) => textOf(fields.bank).trim(),
+  label: (fields) => [textOf(fields.bank).trim()],
   make: bankLinkOf,
   fieldsOf: (link) => filledFields({ bank: link.bank, usage: link.usage, ends_on: link.endsOn, fetched_at: link.fetchedAt === null ? null : new Date(link.fetchedAt).toISOString() }),
 }

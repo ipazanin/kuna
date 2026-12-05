@@ -3,7 +3,7 @@ import type { CheckSetting } from './checkSetting'
 import { decimalField, percentField } from './investmentFields'
 import type { InvestmentBookProblem } from './investmentBookProblem'
 import { CHECK_RECORDS } from './investmentKinds'
-import { labelWords, withIdField } from '../../../../shared/storage/domain/recordCodec'
+import { withIdField } from '../../../../shared/storage/domain/recordCodec'
 import type { RecordCodec } from '../../../../shared/storage/domain/recordCodec'
 import { filledFields } from '../../../../shared/storage/domain/recordFields'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
@@ -21,7 +21,7 @@ export function checkSettingOf(fields: StoredFields, id: RecordId | null): Check
 
 export const CHECK_CODEC: RecordCodec<CheckSetting, InvestmentBookProblem> = withIdField(
   CHECK_RECORDS,
-  (fields) => labelWords([textOf(fields.check)]),
+  (fields) => [textOf(fields.check)],
   checkSettingOf,
   (setting) => filledFields({ check: setting.check, threshold: decimalField(setting.threshold), off: setting.off ? true : null }),
 )

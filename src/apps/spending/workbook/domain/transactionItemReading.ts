@@ -8,8 +8,8 @@ import { rowLinkOf, rowLinkText } from './rowLink'
 import type { RowLink } from './rowLink'
 import { CATEGORY_RECORDS, EVENT_RECORDS, ITEM_RECORDS, LABEL_RECORDS, LINE_RECORDS, RECEIPT_RECORDS, SHARED_COST_RECORDS, TRANSACTION_RECORDS } from './spendingKinds'
 import type { SpendingBookProblem } from './spendingBookProblem'
-import { words } from './words'
-import { withIdField } from '../../../../shared/storage/domain/recordCodec'
+import type { RecordLabel } from '../../../../shared/storage/domain/recordLabel'
+import { numberText, withIdField } from '../../../../shared/storage/domain/recordCodec'
 import type { RecordCodec } from '../../../../shared/storage/domain/recordCodec'
 import { amountText, filledFields } from '../../../../shared/storage/domain/recordFields'
 import { keyOfRecordId, recordIdOf } from '../../../../shared/storage/domain/recordId'
@@ -91,7 +91,12 @@ export function transactionItemOf(fields: StoredFields, id: RecordId | null): Tr
   }
 }
 
-export const ITEM_CODEC: RecordCodec<TransactionItem, SpendingBookProblem> = withIdField(ITEM_RECORDS, words.partLabel, transactionItemOf, (item): RecordFields =>
+/** A part of an entry named by its note, the text and the printed name a receipt gave it, and its amount. */
+function partLabel(fields: StoredFields): RecordLabel {
+  return [textOf(fields.note), textOf(fields.text), textOf(fields.printed), numberText(fields.amount)]
+}
+
+export const ITEM_CODEC: RecordCodec<TransactionItem, SpendingBookProblem> = withIdField(ITEM_RECORDS, partLabel, transactionItemOf, (item): RecordFields =>
   filledFields({
     ...partFields(item),
     note: item.note,
@@ -113,7 +118,7 @@ function storedLineOf(fields: StoredFields, id: RecordId | null): StoredLine {
 }
 
 /** A part of an entry as a file from before items keeps it. */
-export const LINE_CODEC: RecordCodec<StoredLine, SpendingBookProblem> = withIdField(LINE_RECORDS, words.partLabel, storedLineOf, (line): RecordFields =>
+export const LINE_CODEC: RecordCodec<StoredLine, SpendingBookProblem> = withIdField(LINE_RECORDS, partLabel, storedLineOf, (line): RecordFields =>
   filledFields({
     ...partFields(line),
     text: line.text,

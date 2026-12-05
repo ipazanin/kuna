@@ -49,7 +49,7 @@ export function partsAccess<Records extends object>(parts: { readonly [Part in k
 }
 
 /** The record as a storage holds it: its identity, its label and its fields, which the editors' drafts read. */
-function readRecordOf<R>(codec: RecordCodec<R, unknown>, record: R, stored: Pick<ReadRecord<R>, 'id' | 'label'> | null): ReadRecord<R> {
+function readRecordOf<R>(codec: RecordCodec<R, unknown, string>, record: R, stored: Pick<ReadRecord<R>, 'id' | 'label'> | null): ReadRecord<R> {
   return { record, id: stored?.id ?? identityOf(codec, record), label: stored?.label ?? labelOfRecord(codec, record), fields: storedFieldsOfValues(codec.fieldsOf(record)) }
 }
 

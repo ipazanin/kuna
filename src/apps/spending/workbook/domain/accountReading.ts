@@ -5,7 +5,7 @@ import { ACCOUNT_RECORDS } from './spendingKinds'
 import type { SpendingBookProblem } from './spendingBookProblem'
 import { ZERO_ACCOUNT_MONEY } from '../../../../shared/money/accountMoney'
 import { currencyCodeOf } from '../../../../shared/money/currencyCode'
-import { labelWords, withIdField } from '../../../../shared/storage/domain/recordCodec'
+import { withIdField } from '../../../../shared/storage/domain/recordCodec'
 import type { RecordCodec } from '../../../../shared/storage/domain/recordCodec'
 import { amountText, filledFields } from '../../../../shared/storage/domain/recordFields'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
@@ -76,7 +76,7 @@ export function accountOf(fields: StoredFields, id: RecordId | null): Account {
 
 export const ACCOUNT_CODEC: RecordCodec<Account, SpendingBookProblem> = withIdField(
   ACCOUNT_RECORDS,
-  (fields) => labelWords([textOf(fields.name)]),
+  (fields) => [textOf(fields.name)],
   accountOf,
   (account) =>
     filledFields({

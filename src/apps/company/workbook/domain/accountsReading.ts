@@ -2,7 +2,7 @@ import { normaliseIban } from '../../../../shared/text/fold'
 import { currencyFault } from '../../settings/domain/settings'
 import type { CompanyBookProblem } from './companyBookProblem'
 import { ACCOUNT_RECORDS } from './coreKinds'
-import { filledKey, labelWords } from '../../../../shared/storage/domain/recordCodec'
+import { filledKey } from '../../../../shared/storage/domain/recordCodec'
 import type { RecordCodec } from '../../../../shared/storage/domain/recordCodec'
 import { filledFields } from '../../../../shared/storage/domain/recordFields'
 import { recordIdOf } from '../../../../shared/storage/domain/recordId'
@@ -60,7 +60,7 @@ export function accountOf(fields: StoredFields, id: RecordId | null): AccountRec
 export const ACCOUNT_CODEC: RecordCodec<AccountRecord, CompanyBookProblem> = {
   kind: ACCOUNT_RECORDS,
   key: (fields) => filledKey(slugOf(fields.account)),
-  label: (fields) => labelWords([textOf(fields.account)]),
+  label: (fields) => [textOf(fields.account)],
   make: accountOf,
   fieldsOf: (account) =>
     filledFields({

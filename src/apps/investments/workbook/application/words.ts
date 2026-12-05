@@ -5,7 +5,9 @@ import type { MailSearchFault } from '../../../../shared/mail/domain/mailSource'
 import { decimalText } from '../../../../shared/money/decimal'
 import type { Decimal } from '../../../../shared/money/decimal'
 import { formatQuantity } from '../../../../shared/money/moneyFormat'
-import { bookFaultIn, dependentRefusalIn, en as storedEn, hr as storedHr } from '../../../../shared/storage/application/words'
+import { LABEL_PLACES, bookFaultIn, choiceIn, dependentRefusalIn, en as storedEn, hr as storedHr, labelInWords } from '../../../../shared/storage/application/words'
+import type { LabelChoices } from '../../../../shared/storage/application/words'
+import type { RecordLabel } from '../../../../shared/storage/domain/recordLabel'
 import { isBookFault } from '../../../../shared/storage/domain/storedFields'
 import { language } from '../../../../shared/text/language'
 import type { Translation } from '../../../../shared/text/translation'
@@ -15,7 +17,7 @@ import type { InvestmentWriteRefusal } from '../domain/investmentWriteRefusal'
 import { MIXES } from '../domain/mixGroup'
 import type { Mix } from '../domain/mixGroup'
 import { en as holdingsEn, hr as holdingsHr, sourcesRefusalIn } from '../../holdings/application/words'
-import { LABEL_PLACES, hr as recordHr } from '../domain/words'
+import { hr as recordHr } from '../domain/words'
 
 // Croatian addresses the reader as vi, written lowercase inside a sentence. A field keeps its name as the file stores it, such as source_symbol.
 // English keeps the file's dates and decimals, and Croatian writes them its own way.
@@ -265,3 +267,16 @@ export const hr: Translation<typeof en> = {
 }
 
 export const words = language === 'hr' ? hr : en
+
+/** How a trade's side, an income's and a cash movement's kind and a mix read in a record's label. English keeps them as the file stores them. */
+const CROATIAN_LABEL_CHOICES: LabelChoices = {
+  'trade-side': (text) => choiceIn(recordHr.sides, text)?.toLowerCase() ?? null,
+  'income-kind': (text) => choiceIn(recordHr.incomeKinds, text)?.toLowerCase() ?? null,
+  'cash-movement-kind': (text) => choiceIn(recordHr.movementKinds, text)?.toLowerCase() ?? null,
+  mix: (text) => choiceIn(recordHr.mixes, text),
+}
+
+/** An Investments record's label in the language on screen. */
+export function investmentsLabelInWords(label: RecordLabel): string {
+  return labelInWords(label, language === 'hr' ? CROATIAN_LABEL_CHOICES : {})
+}

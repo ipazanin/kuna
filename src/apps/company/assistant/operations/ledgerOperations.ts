@@ -8,7 +8,7 @@ import { typedOwnerShare } from '../../owner-share/domain/ownerShare'
 import type { ShareTarget } from '../../owner-share/domain/ownerShare'
 import { installedPack } from '../../packs/packContribution'
 import { DISMISSAL_WRITES, dismissalOfGroup } from '../../rules/application/dismissalWrites'
-import { writeRuleSave, writeRulesChange } from '../../rules/application/ruleWrites'
+import { ruleRowLabel, writeRuleSave, writeRulesChange } from '../../rules/application/ruleWrites'
 import { categorisationContextOf } from '../../rules/domain/categorisationContext'
 import { withoutDismissed } from '../../rules/domain/dismissedSuggestions'
 import { ruleNameOf } from '../../rules/domain/proposeRule'
@@ -265,7 +265,17 @@ function writeRules(card: CompanyCard, change: RulesTabChange, settledBy: string
   const defined = new Set(workbook.categories.map((category) => category.slug))
   const labels = ruleLabelIdsOf(card)
   const context = categorisationContextOf(workbook)
-  const preview = previewRulesChange(rows, change, defined, labels, readRules(rows, defined, labels).rules, rowsOfOneItem(workbook.transactions, workbook.splits), context, bookWords.bookProblem)
+  const preview = previewRulesChange(
+    rows,
+    change,
+    defined,
+    labels,
+    readRules(rows, defined, labels).rules,
+    rowsOfOneItem(workbook.transactions, workbook.splits),
+    context,
+    bookWords.bookProblem,
+    ruleRowLabel,
+  )
   if (preview.refusals.length > 0) throw new StepRefused(preview.refusals.join(' '))
   const refiled = settledBy === null ? [] : confirmedRowsRefiledBy(settledBy, preview.backtest.humanConflicts)
   if (settledBy === null) {

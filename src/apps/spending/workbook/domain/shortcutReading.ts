@@ -2,7 +2,7 @@ import { orderOf, requiredAccountMoney } from './fieldReading'
 import { requiredReference } from './recordReference'
 import type { Shortcut, ShortcutPart } from './shortcut'
 import { ACCOUNT_RECORDS, CATEGORY_RECORDS, LABEL_RECORDS, SHORTCUT_PART_RECORDS, SHORTCUT_RECORDS } from './spendingKinds'
-import { labelWords, numberText, withIdField } from '../../../../shared/storage/domain/recordCodec'
+import { numberText, withIdField } from '../../../../shared/storage/domain/recordCodec'
 import type { RecordCodec } from '../../../../shared/storage/domain/recordCodec'
 import { amountText, filledFields } from '../../../../shared/storage/domain/recordFields'
 import { keyOfRecordId } from '../../../../shared/storage/domain/recordId'
@@ -29,7 +29,7 @@ function shortcutOf(fields: StoredFields, id: RecordId | null): Shortcut {
 
 export const SHORTCUT_CODEC: RecordCodec<Shortcut, SpendingBookProblem> = withIdField(
   SHORTCUT_RECORDS,
-  (fields) => labelWords([textOf(fields.name), textOf(fields.payee)]),
+  (fields) => [textOf(fields.name), textOf(fields.payee)],
   shortcutOf,
   (shortcut) =>
     filledFields({
@@ -53,7 +53,7 @@ function shortcutPartOf(fields: StoredFields, id: RecordId | null): ShortcutPart
 
 export const SHORTCUT_PART_CODEC: RecordCodec<ShortcutPart, SpendingBookProblem> = withIdField(
   SHORTCUT_PART_RECORDS,
-  (fields) => labelWords([textOf(fields.note), numberText(fields.amount)]),
+  (fields) => [textOf(fields.note), numberText(fields.amount)],
   shortcutPartOf,
   (part) =>
     filledFields({

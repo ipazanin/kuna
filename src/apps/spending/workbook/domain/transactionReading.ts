@@ -9,7 +9,7 @@ import { CATEGORISED_BY, TRANSACTION_SOURCES } from './transaction'
 import type { StoredRow, Transaction } from './transaction'
 import { linkOf } from './transactionItemReading'
 import type { SpendingBookProblem } from './spendingBookProblem'
-import { words } from './words'
+import type { RecordLabel } from '../../../../shared/storage/domain/recordLabel'
 import { withIdField } from '../../../../shared/storage/domain/recordCodec'
 import type { RecordCodec } from '../../../../shared/storage/domain/recordCodec'
 import { amountText, filledFields } from '../../../../shared/storage/domain/recordFields'
@@ -56,7 +56,12 @@ export function transactionOf(fields: StoredFields, id: RecordId | null): Stored
   }
 }
 
-export const TRANSACTION_CODEC: RecordCodec<StoredRow, SpendingBookProblem> = withIdField(TRANSACTION_RECORDS, words.entryLabel, transactionOf, (transaction) =>
+/** An entry, a held bank row or a dropped one, named by its day, its amount and its payee. The fields do not say which currency its account holds. */
+function entryLabel(fields: StoredFields): RecordLabel {
+  return [{ kind: 'shown-day', field: fields.date }, { kind: 'shown-amount', field: fields.amount }, textOf(fields.payee)]
+}
+
+export const TRANSACTION_CODEC: RecordCodec<StoredRow, SpendingBookProblem> = withIdField(TRANSACTION_RECORDS, entryLabel, transactionOf, (transaction) =>
   filledFields({
     account: keyOfRecordId(ACCOUNT_RECORDS, transaction.account),
     date: transaction.date,
@@ -94,7 +99,7 @@ function heldBankRowOf(fields: StoredFields, id: RecordId | null): HeldBankRow {
 }
 
 /** A bank row on hold, stored as the entry it would be, with the entry it looks like. */
-export const HELD_ROW_CODEC: RecordCodec<HeldBankRow, SpendingBookProblem> = withIdField(HELD_ROW_RECORDS, words.entryLabel, heldBankRowOf, (held) =>
+export const HELD_ROW_CODEC: RecordCodec<HeldBankRow, SpendingBookProblem> = withIdField(HELD_ROW_RECORDS, entryLabel, heldBankRowOf, (held) =>
   filledFields({
     account: keyOfRecordId(ACCOUNT_RECORDS, held.account),
     date: held.date,
@@ -119,7 +124,7 @@ function droppedRowFields(fields: StoredFields, id: RecordId | null): DroppedRow
 }
 
 /** A payment the bank dropped, stored with the row it was and how it was filed. */
-export const DROPPED_ROW_CODEC: RecordCodec<DroppedRow, SpendingBookProblem> = withIdField(DROPPED_ROW_RECORDS, words.entryLabel, droppedRowFields, (dropped) =>
+export const DROPPED_ROW_CODEC: RecordCodec<DroppedRow, SpendingBookProblem> = withIdField(DROPPED_ROW_RECORDS, entryLabel, droppedRowFields, (dropped) =>
   filledFields({
     account: keyOfRecordId(ACCOUNT_RECORDS, dropped.account),
     date: dropped.date,

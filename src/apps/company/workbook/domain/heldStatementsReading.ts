@@ -2,7 +2,7 @@ import type { CompanyBookProblem } from './companyBookProblem'
 import { HELD_STATEMENT_RECORDS } from './coreKinds'
 import { isHeldStatement } from './heldStatements'
 import type { HeldStatement } from './heldStatements'
-import { dayText, labelWords, withIdField } from '../../../../shared/storage/domain/recordCodec'
+import { dayText, withIdField } from '../../../../shared/storage/domain/recordCodec'
 import type { RecordCodec } from '../../../../shared/storage/domain/recordCodec'
 import { filledFields } from '../../../../shared/storage/domain/recordFields'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
@@ -25,7 +25,7 @@ export function heldStatementOf(fields: StoredFields, id: RecordId | null): Held
 
 export const HELD_STATEMENT_CODEC: RecordCodec<HeldStatement, CompanyBookProblem> = withIdField(
   HELD_STATEMENT_RECORDS,
-  (fields) => labelWords([textOf(fields.label), dayText(fields.mailed_on)]),
+  (fields) => [textOf(fields.label), dayText(fields.mailed_on)],
   heldStatementOf,
   (held) => filledFields({ mail_id: held.mailId, attachment: held.attachment, label: held.label, iban: held.iban, mailed_on: held.mailedOn, passed_over_on: held.passedOverOn }),
 )

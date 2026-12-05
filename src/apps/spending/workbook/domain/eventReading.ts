@@ -1,6 +1,6 @@
 import type { SpendingEvent } from './event'
 import { EVENT_RECORDS } from './spendingKinds'
-import { labelWords, withIdField } from '../../../../shared/storage/domain/recordCodec'
+import { withIdField } from '../../../../shared/storage/domain/recordCodec'
 import type { RecordCodec } from '../../../../shared/storage/domain/recordCodec'
 import { filledFields } from '../../../../shared/storage/domain/recordFields'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
@@ -17,7 +17,7 @@ export function eventOf(fields: StoredFields, id: RecordId | null): SpendingEven
 
 export const EVENT_CODEC: RecordCodec<SpendingEvent, SpendingBookProblem> = withIdField(
   EVENT_RECORDS,
-  (fields) => labelWords([textOf(fields.name), textOf(fields.from)]),
+  (fields) => [textOf(fields.name), textOf(fields.from)],
   eventOf,
   (event) => filledFields({ name: event.name, from: event.days.from, to: event.days.to }),
 )

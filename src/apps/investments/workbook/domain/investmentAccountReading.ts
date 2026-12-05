@@ -2,7 +2,7 @@ import { INVESTMENT_SOURCES } from './investmentAccount'
 import type { InvestmentAccount, InvestmentPeriod } from './investmentAccount'
 import type { InvestmentBookProblem } from './investmentBookProblem'
 import { INVESTMENT_ACCOUNT_RECORDS } from './investmentKinds'
-import { labelWords, withIdField } from '../../../../shared/storage/domain/recordCodec'
+import { withIdField } from '../../../../shared/storage/domain/recordCodec'
 import type { RecordCodec } from '../../../../shared/storage/domain/recordCodec'
 import { filledFields } from '../../../../shared/storage/domain/recordFields'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
@@ -43,7 +43,7 @@ export function investmentAccountOf(fields: StoredFields, id: RecordId | null): 
 
 export const INVESTMENT_ACCOUNT_CODEC: RecordCodec<InvestmentAccount, InvestmentBookProblem> = withIdField(
   INVESTMENT_ACCOUNT_RECORDS,
-  (fields) => labelWords([textOf(fields.name)]),
+  (fields) => [textOf(fields.name)],
   investmentAccountOf,
   (account) =>
     filledFields({

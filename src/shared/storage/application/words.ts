@@ -1,8 +1,16 @@
+import { dayLabel } from '../../calendar/dayLabel'
+import { parseMonthKey } from '../../calendar/monthKey'
+import { monthLabel } from '../../calendar/monthLabel'
+import { decimalOfText } from '../../money/decimal'
+import { formatMoney, formatPlainAmount, formatQuantity, formatRate } from '../../money/moneyFormat'
 import { language } from '../../text/language'
 import type { EnglishForms, Translation } from '../../text/translation'
 import { withFullStop } from '../../text/withFullStop'
+import { dayText, numberText } from '../domain/recordCodec'
 import type { RecordNoun } from '../domain/recordKind'
-import type { BookFault } from '../domain/storedFields'
+import type { LabelName, LabelPart, LabelRate, RecordLabel } from '../domain/recordLabel'
+import { textOf } from '../domain/storedFields'
+import type { BookFault, StoredField } from '../domain/storedFields'
 import type { DependentRefusal } from '../domain/writeRules'
 import { agreeing, en as domainEnglish, hr as domainCroatian } from '../domain/words'
 
@@ -11,6 +19,20 @@ import { agreeing, en as domainEnglish, hr as domainCroatian } from '../domain/w
 
 const { named: enNamed, namedFirst: enFirst } = domainEnglish
 const { named: hrNamed, namedFirst: hrFirst } = domainCroatian
+
+/** The most places a label or a sentence writes a quantity, a price or a percent with, as many as a file keeps. */
+export const LABEL_PLACES = 12
+
+/** A date field as the language on screen writes the day, anything else as its text. */
+function shownDay(field: StoredField | undefined): string {
+  const day = field?.date ?? null
+  return day === null ? textOf(field) : dayLabel(day)
+}
+
+/** A number with its sign after it, or blank when the number is blank. */
+function withSign(number: string, sign: string): string {
+  return number === '' ? '' : `${number}${sign}`
+}
 
 export const en = {
   noBooks: 'There is no workbook on screen to change.',
@@ -67,6 +89,20 @@ export const en = {
     noId: 'no id, so it is left out. Give it an id in the workbook that no other row holds, or delete the row and add it in the app',
     sharedId: 'the same id as another row, so it is left out. Give the copied row an id of its own in the workbook, or delete it and add it in the app',
     settingUnknown: (key: string) => `this Kuna knows no setting ${key}`,
+  },
+  /** How the parts of a record's label read. English keeps a day, an amount and a decimal as the file writes them. */
+  label: {
+    unnamed: domainEnglish.unnamed,
+    day: dayText,
+    money: numberText,
+    decimal: textOf,
+    percent: (field: StoredField | undefined) => withSign(textOf(field), '%'),
+    month: textOf,
+    rate: (text: string, rate: LabelRate | null) => (rate === null ? text : `${rate.percent}%`),
+    /** A rate and the day it holds from, either of them blank. */
+    rateFrom: (rate: string, from: string) => [rate, from].filter((part) => part !== '').join(', '),
+    names: { from: 'from', into: 'into', month: 'month', balance: 'balance', due: 'due', paid: 'paid' } satisfies Record<LabelName, string>,
+    ratio: (newer: string, older: string) => `${newer} for ${older}`,
   },
 }
 
@@ -127,6 +163,27 @@ export const hr: Translation<typeof en> = {
     sharedId: 'ima isti id kao drugi redak, pa je redak izostavljen. U datoteci kopiranom retku dajte vlastiti id ili ga obrišite i dodajte u aplikaciji',
     settingUnknown: (key) => `ova Kuna ne poznaje postavku ${key}`,
   },
+  label: {
+    unnamed: domainCroatian.unnamed,
+    day: shownDay,
+    money: (field) => {
+      const money = field?.money ?? null
+      return money === null ? textOf(field) : formatMoney(money)
+    },
+    decimal: (field) => {
+      const decimal = decimalOfText(textOf(field))
+      return decimal === null ? textOf(field) : formatQuantity(decimal, LABEL_PLACES)
+    },
+    percent: (field) => withSign(hr.label.decimal(field), ' %'),
+    month: (field) => {
+      const month = parseMonthKey(textOf(field))
+      return month === null ? textOf(field) : monthLabel(month)
+    },
+    rate: (text, rate) => (rate === null ? text : formatRate(rate.share)),
+    rateFrom: (rate, from) => [rate, from].filter((part) => part !== '').join(' '),
+    names: { from: 'od', into: 'u', month: 'mjesec', balance: 'saldo', due: 'dospijeće', paid: 'plaćeno' },
+    ratio: (newer, older) => `${newer} za ${older}`,
+  },
 }
 
 export const words = language === 'hr' ? hr : en
@@ -163,6 +220,54 @@ export function bookFaultIn(said: typeof en.faults, fault: BookFault): string {
     case 'setting-unknown':
       return said.settingUnknown(fault.key)
   }
+}
+
+/** How each value of a list of choices reads in a label, by the list a part names, such as a trade's sides. A value worded as null reads as stored. */
+export type LabelChoices = Readonly<Record<string, (text: string) => string | null>>
+
+/** The word a table of choices gives a value, or null for a value the table lacks. */
+export function choiceIn<Choice extends string>(table: Readonly<Record<Choice, string>>, text: string): string | null {
+  return Object.hasOwn(table, text) ? table[text as Choice] : null
+}
+
+/** A record's label in the language on screen: the parts that are not blank, comma separated, or unnamed when none is left. */
+export function labelInWords(label: RecordLabel, choices: LabelChoices = {}): string {
+  const said = words.label
+  const partInWords = (part: LabelPart): string => {
+    if (typeof part === 'string') return part
+    switch (part.kind) {
+      case 'day':
+        return said.day(part.field)
+      case 'shown-day':
+        return shownDay(part.field)
+      case 'money':
+        return said.money(part.field)
+      case 'shown-amount': {
+        const money = part.field?.money ?? null
+        return money === null ? textOf(part.field) : formatPlainAmount(money)
+      }
+      case 'decimal': {
+        const amount = said.decimal(part.field)
+        return amount === '' ? '' : [amount, textOf(part.currency)].filter((text) => text !== '').join(' ')
+      }
+      case 'percent':
+        return said.percent(part.field)
+      case 'month':
+        return said.month(part.field)
+      case 'choice':
+        return part.text === '' ? '' : (choices[part.among]?.(part.text) ?? part.text)
+      case 'named': {
+        const named = partInWords(part.part)
+        return named === '' ? '' : `${said.names[part.name]} ${named}`
+      }
+      case 'ratio':
+        return part.newer === '' && part.older === '' ? '' : said.ratio(part.newer, part.older)
+      case 'rate':
+        return said.rateFrom(said.rate(part.text, part.rate), partInWords({ kind: 'named', name: 'from', part: { kind: 'day', field: part.from } }))
+    }
+  }
+  const shown = label.map(partInWords).filter((text) => text !== '')
+  return shown.length === 0 ? said.unnamed : shown.join(', ')
 }
 
 /** Why a write would harm a record of another kind, in one language's words, each problem as the app words it in that language. */

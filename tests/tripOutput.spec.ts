@@ -13,6 +13,7 @@ import { tripPdf } from '../src/apps/company/packs/hr-doo/infrastructure/tripPdf
 import { tripWorkbookFile } from '../src/apps/company/packs/hr-doo/infrastructure/tripWorkbookFile'
 import { ruleValue } from '../src/apps/company/packs/hr-doo/ruleset/ruleset'
 import { serialFromCivilDate } from '../src/shared/calendar/civilDate'
+import { labelInWords } from '../src/shared/storage/application/words'
 import type { RecordCodec } from '../src/shared/storage/domain/recordCodec'
 import type { RecordFields } from '../src/shared/storage/domain/recordFields'
 import { recordIdOf } from '../src/shared/storage/domain/recordId'
@@ -28,7 +29,7 @@ function tab<R>(codec: RecordCodec<R, CompanyBookProblem>, rows: readonly Record
     records: rows.map((row) => {
       const fields = storedFieldsOfValues(row)
       const id = recordIdOf(codec.kind, String(row.id))
-      return { record: codec.make(fields, id), id, label: codec.label(fields), fields }
+      return { record: codec.make(fields, id), id, label: labelInWords(codec.label(fields)), fields }
     }),
     refused: [],
   }

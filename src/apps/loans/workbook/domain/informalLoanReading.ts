@@ -2,7 +2,7 @@ import { LOAN_DIRECTIONS } from './informalLoan'
 import type { ExpectedPlan, InformalLoan } from './informalLoan'
 import type { LoanBookProblem } from './loanBookProblem'
 import { INFORMAL_LOAN_RECORDS } from './loanKinds'
-import { labelWords, withIdField } from '../../../../shared/storage/domain/recordCodec'
+import { withIdField } from '../../../../shared/storage/domain/recordCodec'
 import type { RecordCodec } from '../../../../shared/storage/domain/recordCodec'
 import { amountText, filledFields } from '../../../../shared/storage/domain/recordFields'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
@@ -53,7 +53,7 @@ export function informalLoanOf(fields: StoredFields, id: RecordId | null): Infor
 
 export const INFORMAL_LOAN_CODEC: RecordCodec<InformalLoan, LoanBookProblem> = withIdField(
   INFORMAL_LOAN_RECORDS,
-  (fields) => labelWords([textOf(fields.name)]),
+  (fields) => [textOf(fields.name)],
   informalLoanOf,
   (loan) =>
     filledFields({

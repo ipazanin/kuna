@@ -10,7 +10,15 @@ import { keyOfRecordId } from '../../../../shared/storage/domain/recordId'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import { ownId, positiveMoney, requiredChoice, requiredDate } from '../../../../shared/storage/domain/storedFields'
 import type { StoredFields } from '../../../../shared/storage/domain/storedFields'
-import { words } from './words'
+import type { RecordLabel } from '../../../../shared/storage/domain/recordLabel'
+
+/** An extra payment named by its day and its amount. */
+function extraPaymentLabel(fields: StoredFields): RecordLabel {
+  return [
+    { kind: 'day', field: fields.date },
+    { kind: 'money', field: fields.amount },
+  ]
+}
 
 export function extraPaymentOf(fields: StoredFields, id: RecordId | null): ExtraPayment {
   return {
@@ -22,7 +30,7 @@ export function extraPaymentOf(fields: StoredFields, id: RecordId | null): Extra
   }
 }
 
-export const EXTRA_PAYMENT_CODEC: RecordCodec<ExtraPayment, LoanBookProblem> = withIdField(EXTRA_PAYMENT_RECORDS, words.labels.extraPayment, extraPaymentOf, (payment) =>
+export const EXTRA_PAYMENT_CODEC: RecordCodec<ExtraPayment, LoanBookProblem> = withIdField(EXTRA_PAYMENT_RECORDS, extraPaymentLabel, extraPaymentOf, (payment) =>
   filledFields({
     [LOAN_FIELD]: keyOfRecordId(BANK_LOAN_RECORDS, payment.loan),
     date: payment.date,

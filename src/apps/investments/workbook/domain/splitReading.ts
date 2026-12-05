@@ -2,7 +2,7 @@ import { importKeysOf, importKeysText, namedInstrument } from './investmentField
 import type { InvestmentBookProblem } from './investmentBookProblem'
 import { INSTRUMENT_RECORDS, SPLIT_RECORDS } from './investmentKinds'
 import type { Split } from './split'
-import { words } from './words'
+import type { RecordLabel } from '../../../../shared/storage/domain/recordLabel'
 import { withIdField } from '../../../../shared/storage/domain/recordCodec'
 import type { RecordCodec } from '../../../../shared/storage/domain/recordCodec'
 import { filledFields } from '../../../../shared/storage/domain/recordFields'
@@ -34,7 +34,15 @@ export function splitOf(fields: StoredFields, id: RecordId | null): Split {
   }
 }
 
-export const SPLIT_CODEC: RecordCodec<Split, InvestmentBookProblem> = withIdField(SPLIT_RECORDS, words.labels.split, splitOf, (split) =>
+/** A split named by its day and its new shares for its old ones. */
+function splitLabel(fields: StoredFields): RecordLabel {
+  return [
+    { kind: 'day', field: fields.date },
+    { kind: 'ratio', newer: textOf(fields.new), older: textOf(fields.old) },
+  ]
+}
+
+export const SPLIT_CODEC: RecordCodec<Split, InvestmentBookProblem> = withIdField(SPLIT_RECORDS, splitLabel, splitOf, (split) =>
   filledFields({
     instrument: keyOfRecordId(INSTRUMENT_RECORDS, split.instrument),
     date: split.date,

@@ -1,6 +1,6 @@
 import { currencyCodeOf } from '../../money/currencyCode'
 import type { CurrencyCode } from '../../money/currencyCode'
-import { labelWords, withIdField } from '../../storage/domain/recordCodec'
+import { withIdField } from '../../storage/domain/recordCodec'
 import type { RecordCodec } from '../../storage/domain/recordCodec'
 import { filledFields } from '../../storage/domain/recordFields'
 import { keyOfRecordId } from '../../storage/domain/recordId'
@@ -45,7 +45,7 @@ export function savedRecipeCodec<P>(kind: RecordKind<SavedRecipe, P>): RecordCod
   }
   return withIdField(
     kind,
-    (fields) => labelWords([textOf(fields.name)]),
+    (fields) => [textOf(fields.name)],
     make,
     (saved) =>
       filledFields({

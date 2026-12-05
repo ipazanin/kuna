@@ -1,10 +1,6 @@
 import { language } from '../../../../../shared/text/language'
 import { plural } from '../../../../../shared/text/translation'
 import type { EnglishForms, Translation } from '../../../../../shared/text/translation'
-import { dayText, labelWords, labelled, numberText } from '../../../../../shared/storage/domain/recordCodec'
-import { textOf } from '../../../../../shared/storage/domain/storedFields'
-import type { StoredFields } from '../../../../../shared/storage/domain/storedFields'
-import { dayInWords, moneyInWords } from '../../../workbook/domain/words'
 
 // Croatian addresses the reader as vi, written lowercase inside a sentence. Buttons take the short imperative: Spremi, Poništi, Obriši.
 // A stored choice such as pd-nn, and TRUE and FALSE, stay as the settings tab writes them.
@@ -17,11 +13,6 @@ export const en = {
     citReturn: 'Corporate tax return',
     vatPrinciple: 'VAT falls due',
     doubled: 'Depreciation rates are doubled',
-  },
-  /** The words that name a record of each kind, as its stored fields read. */
-  labels: {
-    scenarioRow: (fields: StoredFields) => labelWords([textOf(fields.scenario), textOf(fields.component), labelled('from', dayText(fields.from))]),
-    ownerAdvance: (fields: StoredFields) => labelWords([textOf(fields.description), numberText(fields.amount), dayText(fields.date)]),
   },
   /** The rate a company fact's field takes, which the facts card and the settings tab say. */
   facts: {
@@ -95,10 +86,6 @@ export const hr: Translation<typeof en> = {
     citReturn: 'Prijava poreza na dobit',
     vatPrinciple: 'Obračun PDV-a',
     doubled: 'Stope amortizacije su udvostručene',
-  },
-  labels: {
-    scenarioRow: (fields) => labelWords([textOf(fields.scenario), textOf(fields.component), labelled('od', dayInWords(fields.from))]),
-    ownerAdvance: (fields) => labelWords([textOf(fields.description), moneyInWords(fields.amount), dayInWords(fields.date)]),
   },
   facts: {
     rateRange: 'upišite stopu od 0 % do 100 % s najviše dvije decimale, na primjer 2 %',

@@ -3,7 +3,7 @@ import type { DividendFacts, Income } from './income'
 import { decimalField, importKeysOf, importKeysText, namedAccount, namedInstrument, optionalDecimal, rateFor, requiredCurrency, requiredDecimal } from './investmentFields'
 import type { InvestmentBookProblem } from './investmentBookProblem'
 import { INCOME_RECORDS, INSTRUMENT_RECORDS, INVESTMENT_ACCOUNT_RECORDS } from './investmentKinds'
-import { words } from './words'
+import type { RecordLabel } from '../../../../shared/storage/domain/recordLabel'
 import { DECIMAL_ZERO } from '../../../../shared/money/decimal'
 import { withIdField } from '../../../../shared/storage/domain/recordCodec'
 import type { RecordCodec } from '../../../../shared/storage/domain/recordCodec'
@@ -58,7 +58,16 @@ export function incomeOf(fields: StoredFields, id: RecordId | null): Income {
   }
 }
 
-export const INCOME_CODEC: RecordCodec<Income, InvestmentBookProblem> = withIdField(INCOME_RECORDS, words.labels.income, incomeOf, (income) =>
+/** An income named by its day, its kind and its gross amount in its currency. */
+function incomeLabel(fields: StoredFields): RecordLabel {
+  return [
+    { kind: 'day', field: fields.date },
+    { kind: 'choice', among: 'income-kind', text: textOf(fields.kind) },
+    { kind: 'decimal', field: fields.gross, currency: fields.currency },
+  ]
+}
+
+export const INCOME_CODEC: RecordCodec<Income, InvestmentBookProblem> = withIdField(INCOME_RECORDS, incomeLabel, incomeOf, (income) =>
   filledFields({
     account: keyOfRecordId(INVESTMENT_ACCOUNT_RECORDS, income.account),
     kind: income.kind,

@@ -1,4 +1,4 @@
-import { filledKey, labelWords } from '../../../../../../shared/storage/domain/recordCodec'
+import { filledKey } from '../../../../../../shared/storage/domain/recordCodec'
 import type { RecordCodec } from '../../../../../../shared/storage/domain/recordCodec'
 import { ibanListOf } from '../../../../../../shared/text/iban'
 import { amountText, filledFields } from '../../../../../../shared/storage/domain/recordFields'
@@ -94,7 +94,7 @@ function wholeNumberIn(fields: StoredFields, name: string, least: number, most: 
 export const EMPLOYEE_CODEC: RecordCodec<Employee, CompanyBookProblem> = {
   kind: EMPLOYEE_RECORDS,
   key: (fields) => filledKey(slugOf(fields.employee)),
-  label: (fields) => labelWords([textOf(fields.employee)]),
+  label: (fields) => [textOf(fields.employee)],
   make: employeeOf,
   fieldsOf: (employee) =>
     filledFields({

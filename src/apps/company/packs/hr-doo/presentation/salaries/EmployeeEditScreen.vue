@@ -26,7 +26,8 @@ import type { CompanyBookProblem } from '../../../../workbook/domain/companyBook
 import { recordsOfKindIn } from '../../../../workbook/domain/readWorkbook'
 import { draftTextOf, fieldsOfDrafts } from '../../../../workbook/domain/recordDrafts'
 import type { Employee } from '../../domain/employees/employees'
-import { EMPLOYEE_CODEC, employeeFieldOf, employeeOfFields, readEmployees } from '../../domain/employees/employeesReading'
+import { codecOfKind } from '../../../../workbook/application/recordCodecs'
+import { employeeFieldOf, employeeOfFields, readEmployees } from '../../domain/employees/employeesReading'
 import { EMPLOYEE_RECORDS } from '../../domain/hrDooKinds'
 import { EMPLOYEE_WRITES } from '../../domain/hrDooWrites'
 import { EMPLOYEE_COLUMNS } from '../editorColumns'
@@ -144,7 +145,7 @@ function writeRefusals(after: Employee | null): readonly string[] {
   if (fresh === null || current === null) return []
   const before = stored.value
   const others = current.records.filter((candidate) => candidate !== before)
-  const written = after === null ? null : { record: after, id: after.id, label: EMPLOYEE_CODEC.label(afterFields.value), fields: afterFields.value }
+  const written = after === null ? null : { record: after, id: after.id, label: codecOfKind(EMPLOYEE_RECORDS).label(afterFields.value), fields: afterFields.value }
   const change = {
     edits: [{ before, after: written }],
     untouched: [...others, ...current.refused],

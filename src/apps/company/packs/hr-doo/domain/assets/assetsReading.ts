@@ -2,7 +2,7 @@ import { SHARED_ID_REASON, idSharing, problemOf, refusedProblems } from '../../.
 import type { Reading, RecordProblem, RecordsRead } from '../../../../../../shared/storage/domain/recordsRead'
 import { ASSET_GROUPS, NEW_ASSET_DEFAULTS } from './assets'
 import type { Asset } from './assets'
-import { labelWords, withIdField } from '../../../../../../shared/storage/domain/recordCodec'
+import { withIdField } from '../../../../../../shared/storage/domain/recordCodec'
 import type { RecordCodec } from '../../../../../../shared/storage/domain/recordCodec'
 import { amountText, filledFields } from '../../../../../../shared/storage/domain/recordFields'
 import { keyOfRecordId, newRecordId, recordIdOf } from '../../../../../../shared/storage/domain/recordId'
@@ -68,7 +68,7 @@ export function assetFieldOf(problem: CompanyBookProblem): string {
 
 export const ASSET_CODEC: RecordCodec<Asset, CompanyBookProblem> = withIdField(
   ASSET_RECORDS,
-  (fields) => labelWords([textOf(fields.asset)]),
+  (fields) => [textOf(fields.asset)],
   assetOf,
   (asset) =>
     filledFields({

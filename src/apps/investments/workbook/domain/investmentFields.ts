@@ -9,6 +9,7 @@ import type { Decimal } from '../../../../shared/money/decimal'
 import { keyOfRecordId, recordIdOf } from '../../../../shared/storage/domain/recordId'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import type { RecordKind } from '../../../../shared/storage/domain/recordKind'
+import type { RecordLabel } from '../../../../shared/storage/domain/recordLabel'
 import { refuse, requiredChoice, requiredText, textOf } from '../../../../shared/storage/domain/storedFields'
 import type { StoredFields } from '../../../../shared/storage/domain/storedFields'
 
@@ -136,4 +137,9 @@ export function mixGroupOf<Allowed extends Mix>(fields: StoredFields, mixes: rea
 /** The group as a record stores it. */
 export function groupField(slice: MixGroup): string {
   return slice.mix === 'account' ? keyOfRecordId(INVESTMENT_ACCOUNT_RECORDS, slice.group) : slice.group
+}
+
+/** A line of a fund's mix or a target, named by its mix, its group and its percent. An account's group is its bare UUID, which says nothing to a reader, so it is left out. */
+export function mixLineLabel(fields: StoredFields): RecordLabel {
+  return [{ kind: 'choice', among: 'mix', text: textOf(fields.mix) }, textOf(fields.mix) === 'account' ? '' : textOf(fields.group), { kind: 'percent', field: fields.percent }]
 }

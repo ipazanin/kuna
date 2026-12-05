@@ -8,7 +8,7 @@ import type { TransactionItem } from './transactionItem'
 import { eventChoiceOf, eventChoiceText } from './transactionItemReading'
 import { memberProblem } from '../../sharedCosts/domain/sharedCostMembers'
 import type { SpendingBookProblem } from './spendingBookProblem'
-import { labelWords, withIdField } from '../../../../shared/storage/domain/recordCodec'
+import { withIdField } from '../../../../shared/storage/domain/recordCodec'
 import type { RecordCodec } from '../../../../shared/storage/domain/recordCodec'
 import { filledFields } from '../../../../shared/storage/domain/recordFields'
 import { keyOfRecordId } from '../../../../shared/storage/domain/recordId'
@@ -33,7 +33,7 @@ export function sharedCostOf(fields: StoredFields, id: RecordId | null): SharedC
 
 export const SHARED_COST_CODEC: RecordCodec<SharedCost, SpendingBookProblem> = withIdField(
   SHARED_COST_RECORDS,
-  (fields) => labelWords([textOf(fields.payee), textOf(fields.day)]),
+  (fields) => [textOf(fields.payee), textOf(fields.day)],
   sharedCostOf,
   (sharedCost) =>
     filledFields({

@@ -1,4 +1,4 @@
-import { filledKey, labelWords } from './recordCodec'
+import { filledKey } from './recordCodec'
 import type { RecordCodec } from './recordCodec'
 import { filledFields } from './recordFields'
 import type { FieldValue } from './recordFields'
@@ -43,7 +43,7 @@ export function settingCodec<P>(kind: RecordKind<SettingRow, P>, labelOf: (key: 
   return {
     kind,
     key: (fields) => filledKey(slugOf(fields.key)),
-    label: (fields) => labelWords([labelOf(slugOf(fields.key))]),
+    label: (fields) => [labelOf(slugOf(fields.key))],
     make: (fields, id) => ({ id: ownId(id), key: textOf(fields.key), value: storage.read(fields.value, textOf(fields.key)) }),
     fieldsOf: (setting) => filledFields({ key: setting.key, value: storage.write(setting.value, setting.key) }),
   }

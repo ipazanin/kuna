@@ -3,7 +3,7 @@ import type { ReadRecord, Reading, RecordProblem, RecordsRead } from '../../../.
 import { absMoney, negateMoney, subtractMoney, sumMoney } from '../../../../../../shared/money/money'
 import type { Money } from '../../../../../../shared/money/money'
 import { percentFromFraction, shareOfPercent } from '../../../../../../shared/money/percent'
-import { labelWords, withIdField } from '../../../../../../shared/storage/domain/recordCodec'
+import { withIdField } from '../../../../../../shared/storage/domain/recordCodec'
 import type { RecordCodec } from '../../../../../../shared/storage/domain/recordCodec'
 import { amountText, filledFields } from '../../../../../../shared/storage/domain/recordFields'
 import { newRecordId, recordIdOf } from '../../../../../../shared/storage/domain/recordId'
@@ -68,7 +68,12 @@ function figureText(figure: YearEndFigure): string {
 
 export const YEAR_END_CODEC: RecordCodec<YearEndLine, CompanyBookProblem> = withIdField(
   YEAR_END_RECORDS,
-  (fields) => labelWords([fields.year, fields.statement, fields.line].map(textOf), ' '),
+  (fields) => [
+    [fields.year, fields.statement, fields.line]
+      .map(textOf)
+      .filter((text) => text !== '')
+      .join(' '),
+  ],
   yearEndLineOf,
   (line) =>
     filledFields({

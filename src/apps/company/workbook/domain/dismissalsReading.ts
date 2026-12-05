@@ -11,7 +11,7 @@ import type { Reading, RecordsRead } from '../../../../shared/storage/domain/rec
 import { sharedKeys } from '../../../../shared/storage/domain/sharedKeys'
 import { optionalDate, ownId, refuse, requiredChoice, slugOf, textOf } from '../../../../shared/storage/domain/storedFields'
 import type { StoredFields } from '../../../../shared/storage/domain/storedFields'
-import { words } from './words'
+import type { RecordLabel } from '../../../../shared/storage/domain/recordLabel'
 
 export function dismissalOf(fields: StoredFields, id: RecordId | null): Dismissal {
   const kind = requiredChoice(fields, 'kind', SUGGESTION_KINDS, 'kind of suggestion')
@@ -20,7 +20,12 @@ export function dismissalOf(fields: StoredFields, id: RecordId | null): Dismissa
   return { kind, key, category: slugOf(fields.category), dismissedOn: optionalDate(fields, 'dismissed_on'), id: ownId(id) }
 }
 
-export const DISMISSAL_CODEC: RecordCodec<Dismissal, CompanyBookProblem> = withIdField(DISMISSAL_RECORDS, words.labels.dismissal, dismissalOf, (dismissal) =>
+/** A dismissal named by what it dismisses and the day it was dismissed. */
+function dismissalLabel(fields: StoredFields): RecordLabel {
+  return [textOf(fields.key), { kind: 'day', field: fields.dismissed_on }]
+}
+
+export const DISMISSAL_CODEC: RecordCodec<Dismissal, CompanyBookProblem> = withIdField(DISMISSAL_RECORDS, dismissalLabel, dismissalOf, (dismissal) =>
   filledFields({ kind: dismissal.kind, key: dismissal.key, category: dismissal.category, dismissed_on: dismissal.dismissedOn }),
 )
 

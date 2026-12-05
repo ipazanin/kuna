@@ -8,7 +8,7 @@ import { keyOfRecordId, recordIdOf } from '../../../../shared/storage/domain/rec
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import { ownId, refuse, requiredDate, requiredMoney, requiredText, textOf } from '../../../../shared/storage/domain/storedFields'
 import type { StoredFields } from '../../../../shared/storage/domain/storedFields'
-import { words } from './words'
+import type { RecordLabel } from '../../../../shared/storage/domain/recordLabel'
 
 /** The field in which a valuation names its asset by the asset's bare UUID, as the asset's own `id` field holds it. */
 const ASSET_FIELD = 'asset'
@@ -20,7 +20,15 @@ export function valuationOf(fields: StoredFields, id: RecordId | null): Valuatio
   return { id: ownId(id), asset: recordIdOf(ASSET_RECORDS, asset), date: requiredDate(fields, 'date'), value, note: textOf(fields.note) }
 }
 
-export const VALUATION_CODEC: RecordCodec<Valuation, AssetBookProblem> = withIdField(VALUATION_RECORDS, words.valuationLabel, valuationOf, (valuation) =>
+/** A valuation named by its day and its value. */
+function valuationLabel(fields: StoredFields): RecordLabel {
+  return [
+    { kind: 'day', field: fields.date },
+    { kind: 'money', field: fields.value },
+  ]
+}
+
+export const VALUATION_CODEC: RecordCodec<Valuation, AssetBookProblem> = withIdField(VALUATION_RECORDS, valuationLabel, valuationOf, (valuation) =>
   filledFields({
     [ASSET_FIELD]: keyOfRecordId(ASSET_RECORDS, valuation.asset),
     date: valuation.date,

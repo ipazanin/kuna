@@ -1,7 +1,7 @@
 import { LABEL_RECORDS } from './spendingKinds'
 import { labelNameProblem } from '../../../../shared/categorising/domain/labels'
 import type { Label } from '../../../../shared/categorising/domain/labels'
-import { labelWords, withIdField } from '../../../../shared/storage/domain/recordCodec'
+import { withIdField } from '../../../../shared/storage/domain/recordCodec'
 import type { RecordCodec } from '../../../../shared/storage/domain/recordCodec'
 import { filledFields } from '../../../../shared/storage/domain/recordFields'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
@@ -17,7 +17,7 @@ export function labelOf(fields: StoredFields, id: RecordId | null): Label {
 
 export const LABEL_CODEC: RecordCodec<Label, SpendingBookProblem> = withIdField(
   LABEL_RECORDS,
-  (fields) => labelWords([textOf(fields.name)]),
+  (fields) => [textOf(fields.name)],
   labelOf,
   (label) => filledFields({ name: label.name }),
 )

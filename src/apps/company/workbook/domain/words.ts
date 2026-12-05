@@ -2,9 +2,6 @@ import { dayLabel } from '../../../../shared/calendar/dayLabel'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import type { Money } from '../../../../shared/money/money'
 import { formatMoney } from '../../../../shared/money/moneyFormat'
-import { dayText, labelWords, labelled, numberText } from '../../../../shared/storage/domain/recordCodec'
-import { textOf } from '../../../../shared/storage/domain/storedFields'
-import type { StoredField, StoredFields } from '../../../../shared/storage/domain/storedFields'
 import { capitalised } from '../../../../shared/text/capitalised'
 import { language } from '../../../../shared/text/language'
 import { numbersInWords } from '../../../../shared/text/numbersInWords'
@@ -89,28 +86,7 @@ function croatianName(slug: string): string {
   return SEEDED_NAMES.get(slug) ?? slugInWords(slug)
 }
 
-/** A date field as the day Croatian writes, anything else as its text. */
-export function dayInWords(field: StoredField | undefined): string {
-  const day = field?.date ?? null
-  return day === null ? textOf(field) : dayLabel(day)
-}
-
-/** An amount field as Croatian writes the money, anything else as its text. */
-export function moneyInWords(field: StoredField | undefined): string {
-  const money = field?.money ?? null
-  return money === null ? textOf(field) : formatMoney(money)
-}
-
 export const en = {
-  /** The words that name a record of each kind, as its stored fields read. */
-  labels: {
-    ledgerRow: (fields: StoredFields) =>
-      labelWords([dayText(fields.date), textOf(fields.counterparty) || textOf(fields.description), numberText(fields.amount), labelled('balance', numberText(fields.balance))]),
-    splitPart: (fields: StoredFields) => labelWords([textOf(fields.category), numberText(fields.amount), dayText(fields.date)]),
-    item: (fields: StoredFields) => labelWords([slugInWords(textOf(fields.category)), numberText(fields.amount)]),
-    dismissal: (fields: StoredFields) => labelWords([textOf(fields.key), dayText(fields.dismissed_on)]),
-    billingItem: (fields: StoredFields) => labelWords([textOf(fields.item), textOf(fields.client), dayText(fields.date), numberText(fields.amount)]),
-  },
   /** What a category or family is called while the file gives it no label: Kuna's name for one new books start with, else its slug in words. */
   unlabelled: (slug: string) => slugInWords(slug),
   splits: {
@@ -155,14 +131,6 @@ export const en = {
 }
 
 export const hr: Translation<typeof en> = {
-  labels: {
-    ledgerRow: (fields) =>
-      labelWords([dayInWords(fields.date), textOf(fields.counterparty) || textOf(fields.description), moneyInWords(fields.amount), labelled('saldo', moneyInWords(fields.balance))]),
-    splitPart: (fields) => labelWords([textOf(fields.category), moneyInWords(fields.amount), dayInWords(fields.date)]),
-    item: (fields) => labelWords([croatianName(textOf(fields.category)), moneyInWords(fields.amount)]),
-    dismissal: (fields) => labelWords([textOf(fields.key), dayInWords(fields.dismissed_on)]),
-    billingItem: (fields) => labelWords([textOf(fields.item), textOf(fields.client), dayInWords(fields.date), moneyInWords(fields.amount)]),
-  },
   unlabelled: croatianName,
   splits: {
     refusedKeptWhole: (account, date, amount, why) => `Stavka računa „${account}” od ${dayLabel(date)} na ${formatMoney(amount)} ostaje cijela jer ${why}.`,

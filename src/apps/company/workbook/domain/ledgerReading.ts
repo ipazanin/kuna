@@ -17,7 +17,7 @@ import { sharedKeys } from '../../../../shared/storage/domain/sharedKeys'
 import { keyedId, refuse, slugOf, textOf } from '../../../../shared/storage/domain/storedFields'
 import type { StoredField, StoredFields } from '../../../../shared/storage/domain/storedFields'
 import type { Category, Transaction } from './workbook'
-import { words } from './words'
+import type { RecordLabel } from '../../../../shared/storage/domain/recordLabel'
 
 /** A ledger row as stored: a transaction before its category is looked up and its booking order derived. */
 export type LedgerEntry = Omit<Transaction, 'sequence' | 'family' | 'bucket' | 'split'>
@@ -114,10 +114,20 @@ function ledgerKey(fields: StoredFields): string | null {
   return ledgerKeyOf({ account, reference, date, amount, balance, description: textOf(fields.description) })
 }
 
+/** A ledger row named by its day, its counterparty or else its description, its amount and the balance after it. */
+function ledgerLabel(fields: StoredFields): RecordLabel {
+  return [
+    { kind: 'day', field: fields.date },
+    textOf(fields.counterparty) || textOf(fields.description),
+    { kind: 'money', field: fields.amount },
+    { kind: 'named', name: 'balance', part: { kind: 'money', field: fields.balance } },
+  ]
+}
+
 export const LEDGER_CODEC: RecordCodec<LedgerEntry, CompanyBookProblem> = {
   kind: LEDGER_RECORDS,
   key: ledgerKey,
-  label: words.labels.ledgerRow,
+  label: ledgerLabel,
   make: ledgerEntryOf,
   fieldsOf: (entry) =>
     filledFields({

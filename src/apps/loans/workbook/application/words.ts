@@ -1,11 +1,14 @@
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import { dayLabel } from '../../../../shared/calendar/dayLabel'
-import { bookFaultIn, dependentRefusalIn, en as storedEn, hr as storedHr } from '../../../../shared/storage/application/words'
+import { bookFaultIn, choiceIn, dependentRefusalIn, en as storedEn, hr as storedHr, labelInWords } from '../../../../shared/storage/application/words'
+import type { LabelChoices } from '../../../../shared/storage/application/words'
+import type { RecordLabel } from '../../../../shared/storage/domain/recordLabel'
 import { isBookFault } from '../../../../shared/storage/domain/storedFields'
 import type { DependentRefusal } from '../../../../shared/storage/domain/writeRules'
 import { language } from '../../../../shared/text/language'
 import type { Translation } from '../../../../shared/text/translation'
 import type { LoanBookProblem } from '../domain/loanBookProblem'
+import { hr as recordHr } from '../domain/words'
 
 // Croatian addresses the reader as vi, written lowercase inside a sentence. A field keeps its name as the file stores it, such as first_instalment.
 // English keeps the file's dates, and Croatian writes them its own way.
@@ -148,3 +151,14 @@ export const hr: Translation<typeof en> = {
 }
 
 export const words = language === 'hr' ? hr : en
+
+/** How a movement's and a scenario change's kind read in a record's label. English keeps them as the file stores them. */
+const CROATIAN_LABEL_CHOICES: LabelChoices = {
+  'movement-kind': (text) => choiceIn(recordHr.kinds, text)?.toLowerCase() ?? null,
+  'change-kind': (text) => choiceIn(recordHr.changeKinds, text)?.toLowerCase() ?? null,
+}
+
+/** A Loans record's label in the language on screen. */
+export function loansLabelInWords(label: RecordLabel): string {
+  return labelInWords(label, language === 'hr' ? CROATIAN_LABEL_CHOICES : {})
+}

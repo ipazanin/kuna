@@ -9,7 +9,7 @@ import { SHARED_ID_REASON, idSharing, problemOf, refusedProblems } from '../../.
 import type { Reading, RecordProblem, RecordsRead } from '../../../../shared/storage/domain/recordsRead'
 import { ownId, positiveMoney, refuse, requiredDate, slugOf, textOf } from '../../../../shared/storage/domain/storedFields'
 import type { StoredFields } from '../../../../shared/storage/domain/storedFields'
-import { words } from './words'
+import type { RecordLabel } from '../../../../shared/storage/domain/recordLabel'
 
 export function billingItemOf(fields: StoredFields, id: RecordId | null): BillingItem {
   const item = textOf(fields.item)
@@ -21,7 +21,12 @@ export function billingItemOf(fields: StoredFields, id: RecordId | null): Billin
   return { item, date, amount, client, description: textOf(fields.description), id: ownId(id) }
 }
 
-export const BILLING_CODEC: RecordCodec<BillingItem, CompanyBookProblem> = withIdField(BILLING_RECORDS, words.labels.billingItem, billingItemOf, (item) =>
+/** A billing plan item named by what it bills, its client, its day and its amount. */
+function billingItemLabel(fields: StoredFields): RecordLabel {
+  return [textOf(fields.item), textOf(fields.client), { kind: 'day', field: fields.date }, { kind: 'money', field: fields.amount }]
+}
+
+export const BILLING_CODEC: RecordCodec<BillingItem, CompanyBookProblem> = withIdField(BILLING_RECORDS, billingItemLabel, billingItemOf, (item) =>
   filledFields({ item: item.item, date: item.date, amount: amountText(item.amount), client: item.client, description: item.description }),
 )
 

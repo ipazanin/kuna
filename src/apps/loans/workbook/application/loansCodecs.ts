@@ -7,8 +7,9 @@ import { LOAN_SCENARIO_CODEC } from '../domain/loanScenarioReading'
 import { MOVEMENT_CODEC } from '../domain/movementReading'
 import { RATE_PERIOD_CODEC } from '../domain/ratePeriodReading'
 import { SCENARIO_CHANGE_CODEC } from '../domain/scenarioChangeReading'
-import type { RecordCodec } from '../../../../shared/storage/domain/recordCodec'
-import type { RecordKind } from '../../../../shared/storage/domain/recordKind'
+import { codecsOfKinds } from '../../../../shared/storage/domain/recordCodec'
+import type { CodecOfKind, RecordCodec } from '../../../../shared/storage/domain/recordCodec'
+import { loansLabelInWords } from './words'
 
 const LOANS_CODECS = [
   BANK_LOAN_CODEC,
@@ -22,11 +23,9 @@ const LOANS_CODECS = [
   LOAN_SHARE_CODEC,
 ] as readonly RecordCodec<unknown>[]
 
-/** The codec of a Loans kind. Throws for a kind the Loans file does not keep. */
-export function codecOfLoansKind<R, P>(kind: RecordKind<R, P>): RecordCodec<R, P> {
-  const codec = LOANS_CODECS.find((candidate) => candidate.kind.name === kind.name)
-  if (codec === undefined) {
-    throw new Error(`The Loans file keeps no ${kind.noun.en.many}.`)
-  }
-  return codec as RecordCodec<R, P>
-}
+/** The codec of a Loans kind, with its label in words. Throws for a kind the Loans file does not keep. */
+export const codecOfLoansKind: CodecOfKind = codecsOfKinds(
+  () => LOANS_CODECS,
+  loansLabelInWords,
+  (kind) => `The Loans file keeps no ${kind.noun.en.many}.`,
+)

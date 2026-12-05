@@ -1,4 +1,4 @@
-import { readRules, ruleLabelIdsIn } from '../../rules/domain/readRules'
+import { readRules, ruleLabelIdsIn, storedRuleLabels } from '../../rules/domain/readRules'
 import type { RuleTabRow } from '../../rules/domain/readRules'
 import { readSettingsTab } from '../../settings/domain/settings'
 import type { Settings } from '../../settings/domain/settings'
@@ -230,7 +230,7 @@ export function readWorkbook(identity: WorkbookIdentity, records: WorkbookRecord
   const categorySlugs = new Set(categories.map((category) => category.slug))
   const ledger = keep('ledger', readLedger(records.ledger, categories))
   const labelsRead = readLabels(records.labels)
-  const rules = readRules(recordsOf(records.rules), categorySlugs, ruleLabelIdsIn(labelsRead.facts, storesItems(records)))
+  const rules = readRules(recordsOf(records.rules), categorySlugs, ruleLabelIdsIn(labelsRead.facts, storesItems(records)), storedRuleLabels(records.rules))
   problems.push(...tabProblems('rules', rules.problems))
   const items = ledgerItemsOf(records, ledger, categories)
   problems.push(...items.problems)

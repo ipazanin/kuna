@@ -2,7 +2,7 @@ import type { LoanBookProblem } from './loanBookProblem'
 import { BANK_LOAN_RECORDS, LOAN_SHARE_RECORDS } from './loanKinds'
 import { LOAN_FIELD, namedLoanId } from './loanReference'
 import type { LoanShare } from './loanShare'
-import { dayText, labelWords, withIdField } from '../../../../shared/storage/domain/recordCodec'
+import { dayText, withIdField } from '../../../../shared/storage/domain/recordCodec'
 import type { RecordCodec } from '../../../../shared/storage/domain/recordCodec'
 import { filledFields, partText } from '../../../../shared/storage/domain/recordFields'
 import { keyOfRecordId } from '../../../../shared/storage/domain/recordId'
@@ -16,7 +16,7 @@ export function loanShareOf(fields: StoredFields, id: RecordId | null): LoanShar
 
 export const LOAN_SHARE_CODEC: RecordCodec<LoanShare, LoanBookProblem> = withIdField(
   LOAN_SHARE_RECORDS,
-  (fields) => labelWords([dayText(fields.from), textOf(fields.share)]),
+  (fields) => [dayText(fields.from), textOf(fields.share)],
   loanShareOf,
   (change) => filledFields({ [LOAN_FIELD]: keyOfRecordId(BANK_LOAN_RECORDS, change.loan), from: change.from, share: partText(change.share), note: change.note }),
 )

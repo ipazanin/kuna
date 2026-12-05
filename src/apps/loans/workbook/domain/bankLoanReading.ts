@@ -2,7 +2,7 @@ import { REPAYMENTS } from './bankLoan'
 import type { BankLoan, InterimInterest, LoanSubsidy, LoanTerms } from './bankLoan'
 import type { LoanBookProblem } from './loanBookProblem'
 import { BANK_LOAN_RECORDS } from './loanKinds'
-import { labelWords, withIdField } from '../../../../shared/storage/domain/recordCodec'
+import { withIdField } from '../../../../shared/storage/domain/recordCodec'
 import type { RecordCodec } from '../../../../shared/storage/domain/recordCodec'
 import { amountText, filledFields, partText } from '../../../../shared/storage/domain/recordFields'
 import type { FieldValue } from '../../../../shared/storage/domain/recordFields'
@@ -126,7 +126,7 @@ export function bankLoanOf(fields: StoredFields, id: RecordId | null): BankLoan 
 
 export const BANK_LOAN_CODEC: RecordCodec<BankLoan, LoanBookProblem> = withIdField(
   BANK_LOAN_RECORDS,
-  (fields) => labelWords([textOf(fields.name)]),
+  (fields) => [textOf(fields.name)],
   bankLoanOf,
   (loan) => filledFields({ name: loan.name, ...loanTermsFields(loan), share: loan.share === undefined ? null : partText(loan.share), note: loan.note }),
 )

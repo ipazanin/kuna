@@ -2,7 +2,7 @@ import type { InvestmentBookProblem } from './investmentBookProblem'
 import { MAIL_READER_RECORDS } from './investmentKinds'
 import type { MailReader } from './mailReader'
 import { mailAddressesFault, mailAddressesOf, mailPhraseFault } from '../../../../shared/mail/domain/mailSource'
-import { labelWords, withIdField } from '../../../../shared/storage/domain/recordCodec'
+import { withIdField } from '../../../../shared/storage/domain/recordCodec'
 import type { RecordCodec } from '../../../../shared/storage/domain/recordCodec'
 import { filledFields } from '../../../../shared/storage/domain/recordFields'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
@@ -35,7 +35,7 @@ export function mailReaderOf(fields: StoredFields, id: RecordId | null): MailRea
 
 export const MAIL_READER_CODEC: RecordCodec<MailReader, InvestmentBookProblem> = withIdField(
   MAIL_READER_RECORDS,
-  (fields) => labelWords([textOf(fields.recipe)]),
+  (fields) => [textOf(fields.recipe)],
   mailReaderOf,
   (reader) =>
     filledFields({

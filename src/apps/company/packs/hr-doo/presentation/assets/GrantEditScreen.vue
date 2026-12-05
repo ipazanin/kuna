@@ -27,7 +27,8 @@ import { recordsOfKindIn } from '../../../../workbook/domain/readWorkbook'
 import { draftTextOf, fieldsOfDrafts } from '../../../../workbook/domain/recordDrafts'
 import { GRANT_RELEASES } from '../../domain/grants/grants'
 import type { Grant, GrantRelease } from '../../domain/grants/grants'
-import { GRANT_CODEC, grantFieldOf, grantOfFields, readGrants } from '../../domain/grants/grantsReading'
+import { codecOfKind } from '../../../../workbook/application/recordCodecs'
+import { grantFieldOf, grantOfFields, readGrants } from '../../domain/grants/grantsReading'
 import { GRANT_RECORDS } from '../../domain/hrDooKinds'
 import type { HrDooProblem } from '../../domain/hrDooProblem'
 import { GRANT_WRITES } from '../../domain/hrDooWrites'
@@ -152,7 +153,7 @@ function writeRefusals(after: Grant | null): readonly string[] {
   if (fresh === null || current === null) return []
   const before = stored.value
   const others = current.records.filter((candidate) => candidate !== before)
-  const written = after === null ? null : { record: after, id: after.id, label: GRANT_CODEC.label(afterFields.value), fields: afterFields.value }
+  const written = after === null ? null : { record: after, id: after.id, label: codecOfKind(GRANT_RECORDS).label(afterFields.value), fields: afterFields.value }
   const change = {
     edits: [{ before, after: written }],
     untouched: [...others, ...current.refused],

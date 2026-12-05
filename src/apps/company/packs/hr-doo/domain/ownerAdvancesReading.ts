@@ -16,7 +16,7 @@ import type { AdvanceItemProblem } from './advanceRepayments'
 import { OWNER_ADVANCE_RECORDS } from './hrDooKinds'
 import type { CompanyBookProblem } from '../../../workbook/domain/companyBookProblem'
 import { packProblem } from './hrDooProblem'
-import { words } from './words'
+import type { RecordLabel } from '../../../../../shared/storage/domain/recordLabel'
 
 /** A cost the owner paid as the owner-advances tab holds it, before its category is looked up. */
 export type OwnerAdvanceEntry = Omit<OwnerAdvance, 'family' | 'bucket'> & {
@@ -66,7 +66,12 @@ export function ownerAdvanceOf(fields: StoredFields, id: RecordId | null): Owner
   }
 }
 
-export const OWNER_ADVANCE_CODEC: RecordCodec<OwnerAdvanceEntry, CompanyBookProblem> = withIdField(OWNER_ADVANCE_RECORDS, words.labels.ownerAdvance, ownerAdvanceOf, (advance) =>
+/** An owner's advance named by its description, its amount and its day. */
+function ownerAdvanceLabel(fields: StoredFields): RecordLabel {
+  return [textOf(fields.description), { kind: 'money', field: fields.amount }, { kind: 'day', field: fields.date }]
+}
+
+export const OWNER_ADVANCE_CODEC: RecordCodec<OwnerAdvanceEntry, CompanyBookProblem> = withIdField(OWNER_ADVANCE_RECORDS, ownerAdvanceLabel, ownerAdvanceOf, (advance) =>
   filledFields({
     date: advance.date,
     amount: amountText(advance.amount),

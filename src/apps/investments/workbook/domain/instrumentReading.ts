@@ -5,7 +5,7 @@ import { decimalField, optionalCountry, optionalUnsigned, requiredCurrency, requ
 import { INSTRUMENT_RECORDS } from './investmentKinds'
 import { SECTORS } from './mixGroup'
 import type { Sector } from './mixGroup'
-import { labelWords, withIdField } from '../../../../shared/storage/domain/recordCodec'
+import { withIdField } from '../../../../shared/storage/domain/recordCodec'
 import type { RecordCodec } from '../../../../shared/storage/domain/recordCodec'
 import { filledFields } from '../../../../shared/storage/domain/recordFields'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
@@ -93,7 +93,7 @@ export function instrumentOf(fields: StoredFields, id: RecordId | null): Instrum
 
 export const INSTRUMENT_CODEC: RecordCodec<Instrument, InvestmentBookProblem> = withIdField(
   INSTRUMENT_RECORDS,
-  (fields) => labelWords([textOf(fields.name), textOf(fields.symbol)]),
+  (fields) => [textOf(fields.name), textOf(fields.symbol)],
   instrumentOf,
   (instrument) =>
     filledFields({

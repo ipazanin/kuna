@@ -3,7 +3,7 @@ import type { Reading, RecordProblem, RecordsRead } from '../../../../../../shar
 import { addMoney } from '../../../../../../shared/money/money'
 import { GRANT_RELEASES } from './grants'
 import type { Grant, GrantClawback, GrantParts, GrantRelease } from './grants'
-import { filledKey, labelWords } from '../../../../../../shared/storage/domain/recordCodec'
+import { filledKey } from '../../../../../../shared/storage/domain/recordCodec'
 import type { RecordCodec } from '../../../../../../shared/storage/domain/recordCodec'
 import { amountText, filledFields } from '../../../../../../shared/storage/domain/recordFields'
 import { recordIdOf } from '../../../../../../shared/storage/domain/recordId'
@@ -77,7 +77,7 @@ function clawbackText(clawback: GrantClawback | null): string | null {
 export const GRANT_CODEC: RecordCodec<Grant, CompanyBookProblem> = {
   kind: GRANT_RECORDS,
   key: (fields) => filledKey(slugOf(fields.grant)),
-  label: (fields) => labelWords([textOf(fields.grant)]),
+  label: (fields) => [textOf(fields.grant)],
   make: grantOf,
   fieldsOf: (grant) =>
     filledFields({

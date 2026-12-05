@@ -8,6 +8,7 @@ import type { TripFile } from '../src/apps/company/packs/hr-doo/domain/trips/tri
 import { tripWarnings } from '../src/apps/company/packs/hr-doo/domain/trips/tripWarnings'
 import { ruleValue } from '../src/apps/company/packs/hr-doo/ruleset/ruleset'
 import type { OwnerAdvance } from '../src/apps/company/workbook/domain/workbook'
+import { labelInWords } from '../src/shared/storage/application/words'
 import type { RecordCodec } from '../src/shared/storage/domain/recordCodec'
 import type { RecordFields } from '../src/shared/storage/domain/recordFields'
 import { recordIdOf } from '../src/shared/storage/domain/recordId'
@@ -25,7 +26,7 @@ function tab<R>(codec: RecordCodec<R, CompanyBookProblem>, rows: readonly Record
       const id = recordIdOf(codec.kind, String(row.id))
       const made = refusalOr<R, CompanyBookProblem>(() => codec.make(fields, id))
       if ('refused' in made) throw new Error(bookWords.bookProblem(made.refused))
-      return { record: made.made, id, label: codec.label(fields), fields }
+      return { record: made.made, id, label: labelInWords(codec.label(fields)), fields }
     }),
     refused: [],
   }

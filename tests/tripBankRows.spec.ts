@@ -20,6 +20,7 @@ import { recordIdOf } from '../src/shared/storage/domain/recordId'
 import { ITEM_RECORDS } from '../src/apps/company/workbook/domain/coreKinds'
 import type { RecordsRead } from '../src/shared/storage/domain/recordsRead'
 import { refusalOr, storedFieldsOfValues } from '../src/shared/storage/domain/storedFields'
+import { labelInWords } from '../src/shared/storage/application/words'
 import type { RecordCodec } from '../src/shared/storage/domain/recordCodec'
 import { director } from './fixtures/employees'
 import { exampleStudio } from './fixtures/exampleStudio'
@@ -51,7 +52,7 @@ function tab<R>(codec: RecordCodec<R, CompanyBookProblem>, rows: readonly Record
       const id = recordIdOf(codec.kind, String(row.id))
       const made = refusalOr<R, CompanyBookProblem>(() => codec.make(fields, id))
       if ('refused' in made) throw new Error(bookWords.bookProblem(made.refused))
-      return { record: made.made, id, label: codec.label(fields), fields }
+      return { record: made.made, id, label: labelInWords(codec.label(fields)), fields }
     }),
     refused: [],
   }

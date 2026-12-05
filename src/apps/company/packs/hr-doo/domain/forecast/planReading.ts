@@ -18,7 +18,7 @@ import { PLAN_RECORDS } from '../hrDooKinds'
 import type { CompanyBookProblem } from '../../../../workbook/domain/companyBookProblem'
 import { packProblem } from '../hrDooProblem'
 import type { HrDooProblem } from '../hrDooProblem'
-import { words } from './words'
+import type { RecordLabel } from '../../../../../../shared/storage/domain/recordLabel'
 
 /**
  * One plan line. An `owner_pay_scenario` line holds from its date and names its scenario in
@@ -70,9 +70,14 @@ function planLineFields(line: PlanLine): Readonly<Record<string, FieldValue | nu
   }
 }
 
+/** A plan row named by its item, its year, its month and its amount. */
+function planLineLabel(fields: StoredFields): RecordLabel {
+  return [textOf(fields.item), textOf(fields.year), { kind: 'named', name: 'month', part: textOf(fields.month) }, { kind: 'money', field: fields.amount }]
+}
+
 export const PLAN_CODEC: RecordCodec<PlanLine, CompanyBookProblem> = withIdField(
   PLAN_RECORDS,
-  words.label,
+  planLineLabel,
   planLineOf,
   // A purchase takes its month from its date, so its month is kept blank.
   (line) => filledFields({ year: String(line.year), month: line.kind === 'purchase' || line.month === null ? null : String(line.month), ...planLineFields(line), note: line.note }),

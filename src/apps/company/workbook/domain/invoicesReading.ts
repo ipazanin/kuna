@@ -1,6 +1,5 @@
 import type { DateRange } from '../../../../shared/calendar/dateRange'
 import { INVOICE_RECORDS } from './coreKinds'
-import { labelWords } from '../../../../shared/storage/domain/recordCodec'
 import type { RecordCodec } from '../../../../shared/storage/domain/recordCodec'
 import { amountText, filledFields } from '../../../../shared/storage/domain/recordFields'
 import { keyOfRecordId, recordIdOf } from '../../../../shared/storage/domain/recordId'
@@ -68,7 +67,7 @@ export const INVOICE_CODEC: RecordCodec<Invoice, CompanyBookProblem> = {
     const number = textOf(fields.number)
     return client === '' || number === '' ? null : invoiceKeyOf({ client, number })
   },
-  label: (fields) => labelWords([textOf(fields.number)]),
+  label: (fields) => [textOf(fields.number)],
   make: invoiceOf,
   fieldsOf: (invoice) =>
     filledFields({

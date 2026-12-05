@@ -12,6 +12,7 @@ import { rowsOfOneItem } from '../../workbook/domain/splits'
 import { storesItems } from '../../workbook/domain/rowItems'
 import type { Label } from '../../../../shared/categorising/domain/labels'
 import { ruleLabelIdsIn } from '../domain/readRules'
+import { ruleRowLabel } from './ruleWrites'
 import { words as bookWords } from '../../workbook/application/words'
 
 /**
@@ -37,6 +38,7 @@ export function useRulesChangePreview(change: () => RulesTabChange | null, label
       rowsOfOneItem(workbook.transactions, workbook.splits),
       categorisationContextOf(workbook),
       bookWords.bookProblem,
+      ruleRowLabel,
     )
   })
 }

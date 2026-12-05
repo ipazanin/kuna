@@ -2,7 +2,7 @@ import { ASSET_KINDS, HOUSE_REGIONS } from './asset'
 import type { Asset } from './asset'
 import type { AssetBookProblem } from './assetBookProblem'
 import { ASSET_RECORDS } from './assetKinds'
-import { labelWords, withIdField } from '../../../../shared/storage/domain/recordCodec'
+import { withIdField } from '../../../../shared/storage/domain/recordCodec'
 import type { RecordCodec } from '../../../../shared/storage/domain/recordCodec'
 import { amountText, filledFields, partText } from '../../../../shared/storage/domain/recordFields'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
@@ -39,7 +39,7 @@ export function assetOf(fields: StoredFields, id: RecordId | null): Asset {
 
 export const ASSET_CODEC: RecordCodec<Asset, AssetBookProblem> = withIdField(
   ASSET_RECORDS,
-  (fields) => labelWords([textOf(fields.name)]),
+  (fields) => [textOf(fields.name)],
   assetOf,
   (asset) =>
     filledFields({

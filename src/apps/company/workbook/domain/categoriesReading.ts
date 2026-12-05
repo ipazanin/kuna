@@ -3,7 +3,7 @@ import { isDefinedBucket } from './bucket'
 import type { CompanyBookProblem } from './companyBookProblem'
 import { categoryColourOf } from './categoryColour'
 import { CATEGORY_RECORDS } from './coreKinds'
-import { filledKey, labelWords } from '../../../../shared/storage/domain/recordCodec'
+import { filledKey } from '../../../../shared/storage/domain/recordCodec'
 import type { RecordCodec } from '../../../../shared/storage/domain/recordCodec'
 import { filledFields } from '../../../../shared/storage/domain/recordFields'
 import { recordIdOf } from '../../../../shared/storage/domain/recordId'
@@ -52,7 +52,7 @@ export function categoryOf(fields: StoredFields, id: RecordId | null): CategoryR
 export const CATEGORY_CODEC: RecordCodec<CategoryRecord, CompanyBookProblem> = {
   kind: CATEGORY_RECORDS,
   key: (fields) => filledKey(slugOf(fields.category)),
-  label: (fields) => labelWords([textOf(fields.category)]),
+  label: (fields) => [textOf(fields.category)],
   make: categoryOf,
   fieldsOf: (category) =>
     filledFields({

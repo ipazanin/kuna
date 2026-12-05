@@ -220,7 +220,7 @@ export function tripCodecs(labels: TripLabels): TripCodecs {
   return {
     trip: withIdField(
       TRIP_RECORDS,
-      (fields) => textOf(fields.number) || labels.unnumbered,
+      (fields) => [textOf(fields.number) || labels.unnumbered],
       (fields, id) => tripOf(fields, id),
       (trip) =>
         filledFields({
@@ -260,13 +260,13 @@ export function tripCodecs(labels: TripLabels): TripCodecs {
     ),
     leg: withIdField(
       TRIP_LEG_RECORDS,
-      (fields) => [textOf(fields.from), textOf(fields.to)].filter((place) => place !== '').join(' – ') || labels.leg,
+      (fields) => [[textOf(fields.from), textOf(fields.to)].filter((place) => place !== '').join(' – ') || labels.leg],
       (fields, id) => tripLegOf(fields, id),
       (leg) => filledFields({ [TRIP_FIELD]: keyOfRecordId(TRIP_RECORDS, leg.trip), date: leg.date, from: leg.from, to: leg.to, km: String(leg.km) }),
     ),
     cost: withIdField(
       TRIP_COST_RECORDS,
-      (fields) => textOf(fields.description) || textOf(fields.kind) || labels.cost,
+      (fields) => [textOf(fields.description) || textOf(fields.kind) || labels.cost],
       (fields, id) => tripCostOf(fields, id),
       (cost) =>
         filledFields({

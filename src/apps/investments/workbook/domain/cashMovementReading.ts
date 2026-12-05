@@ -3,7 +3,7 @@ import type { CashMovement } from './cashMovement'
 import { decimalField, importKeysOf, importKeysText, namedAccount, positiveDecimal, rateFor, requiredCurrency } from './investmentFields'
 import type { InvestmentBookProblem } from './investmentBookProblem'
 import { CASH_MOVEMENT_RECORDS, INVESTMENT_ACCOUNT_RECORDS } from './investmentKinds'
-import { words } from './words'
+import type { RecordLabel } from '../../../../shared/storage/domain/recordLabel'
 import { withIdField } from '../../../../shared/storage/domain/recordCodec'
 import type { RecordCodec } from '../../../../shared/storage/domain/recordCodec'
 import { filledFields } from '../../../../shared/storage/domain/recordFields'
@@ -27,7 +27,16 @@ export function cashMovementOf(fields: StoredFields, id: RecordId | null): CashM
   }
 }
 
-export const CASH_MOVEMENT_CODEC: RecordCodec<CashMovement, InvestmentBookProblem> = withIdField(CASH_MOVEMENT_RECORDS, words.labels.cashMovement, cashMovementOf, (movement) =>
+/** A cash movement named by its day, its kind and its amount in its currency. */
+function cashMovementLabel(fields: StoredFields): RecordLabel {
+  return [
+    { kind: 'day', field: fields.date },
+    { kind: 'choice', among: 'cash-movement-kind', text: textOf(fields.kind) },
+    { kind: 'decimal', field: fields.amount, currency: fields.currency },
+  ]
+}
+
+export const CASH_MOVEMENT_CODEC: RecordCodec<CashMovement, InvestmentBookProblem> = withIdField(CASH_MOVEMENT_RECORDS, cashMovementLabel, cashMovementOf, (movement) =>
   filledFields({
     account: keyOfRecordId(INVESTMENT_ACCOUNT_RECORDS, movement.account),
     kind: movement.kind,

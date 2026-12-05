@@ -7,7 +7,7 @@ import { rateText } from '../../bankLoans/domain/yearlyRate'
 import type { LoanCosts, LoanScenario } from '../../scenarios/domain/loanScenario'
 import { ZERO } from '../../../../shared/money/money'
 import type { Money } from '../../../../shared/money/money'
-import { labelWords, withIdField } from '../../../../shared/storage/domain/recordCodec'
+import { withIdField } from '../../../../shared/storage/domain/recordCodec'
 import type { RecordCodec } from '../../../../shared/storage/domain/recordCodec'
 import { amountText, filledFields } from '../../../../shared/storage/domain/recordFields'
 import type { FieldValue } from '../../../../shared/storage/domain/recordFields'
@@ -50,7 +50,7 @@ export function loanScenarioOf(fields: StoredFields, id: RecordId | null): LoanS
 
 export const LOAN_SCENARIO_CODEC: RecordCodec<LoanScenario, LoanBookProblem> = withIdField(
   LOAN_SCENARIO_RECORDS,
-  (fields) => labelWords([textOf(fields.name)]),
+  (fields) => [textOf(fields.name)],
   loanScenarioOf,
   ({ name, start }) =>
     filledFields(

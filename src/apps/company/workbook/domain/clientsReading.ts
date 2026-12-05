@@ -1,6 +1,6 @@
 import { CLIENT_RECORDS } from './coreKinds'
 import { ibanListOf } from '../../../../shared/text/iban'
-import { filledKey, labelWords } from '../../../../shared/storage/domain/recordCodec'
+import { filledKey } from '../../../../shared/storage/domain/recordCodec'
 import type { RecordCodec } from '../../../../shared/storage/domain/recordCodec'
 import { filledFields } from '../../../../shared/storage/domain/recordFields'
 import { recordIdOf } from '../../../../shared/storage/domain/recordId'
@@ -31,7 +31,7 @@ export function clientOf(fields: StoredFields, id: RecordId | null): ClientRecor
 export const CLIENT_CODEC: RecordCodec<ClientRecord, CompanyBookProblem> = {
   kind: CLIENT_RECORDS,
   key: (fields) => filledKey(slugOf(fields.client)),
-  label: (fields) => labelWords([textOf(fields.client) || textOf(fields.name)]),
+  label: (fields) => [textOf(fields.client) || textOf(fields.name)],
   make: clientOf,
   fieldsOf: (client) =>
     filledFields({

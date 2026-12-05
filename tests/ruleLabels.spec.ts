@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { LABEL_WRITES, deleteLabel } from '../src/apps/company/labels/application/labelWrites'
 import { dryRunFor, statementReadings, writeImport } from '../src/apps/company/imports/application/importStatements'
 import { camtFile } from '../src/apps/company/imports/infrastructure/importFiles'
-import { writeRuleSave, writeRulesChange } from '../src/apps/company/rules/application/ruleWrites'
+import { ruleRowLabel, writeRuleSave, writeRulesChange } from '../src/apps/company/rules/application/ruleWrites'
 import { categorisationContextOf } from '../src/apps/company/rules/domain/categorisationContext'
 import { readRules, ruleLabelIdsIn } from '../src/apps/company/rules/domain/readRules'
 import { blankDraft, draftChange, draftOfRule } from '../src/apps/company/rules/domain/ruleDraft'
@@ -162,6 +162,7 @@ describe('saving a rule with labels', () => {
       filedRows,
       context,
       companyBookWords.bookProblem,
+      ruleRowLabel,
     )
     expect(preview.labelsGained).toEqual([{ ruleId: rule.id, labels: [conference.id] }])
     expect(preview.backtest.settled).toEqual([])

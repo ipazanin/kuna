@@ -1,7 +1,7 @@
 import type { AssetBookProblem } from './assetBookProblem'
 import { ASSET_RECORDS, ASSET_SHARE_RECORDS } from './assetKinds'
 import type { AssetShare } from './assetShare'
-import { dayText, labelWords, withIdField } from '../../../../shared/storage/domain/recordCodec'
+import { dayText, withIdField } from '../../../../shared/storage/domain/recordCodec'
 import type { RecordCodec } from '../../../../shared/storage/domain/recordCodec'
 import { filledFields, partText } from '../../../../shared/storage/domain/recordFields'
 import { keyOfRecordId, recordIdOf } from '../../../../shared/storage/domain/recordId'
@@ -24,7 +24,7 @@ export function assetShareOf(fields: StoredFields, id: RecordId | null): AssetSh
 
 export const ASSET_SHARE_CODEC: RecordCodec<AssetShare, AssetBookProblem> = withIdField(
   ASSET_SHARE_RECORDS,
-  (fields) => labelWords([dayText(fields.from), textOf(fields.share)]),
+  (fields) => [dayText(fields.from), textOf(fields.share)],
   assetShareOf,
   (change) => filledFields({ [ASSET_FIELD]: keyOfRecordId(ASSET_RECORDS, change.asset), from: change.from, share: partText(change.share), note: change.note }),
 )

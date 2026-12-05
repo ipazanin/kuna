@@ -3,7 +3,7 @@ import type { InvestmentBookProblem } from './investmentBookProblem'
 import { INSTRUMENT_RECORDS, INVESTMENT_ACCOUNT_RECORDS, TRADE_RECORDS } from './investmentKinds'
 import { TRADE_SIDES } from './trade'
 import type { Trade } from './trade'
-import { words } from './words'
+import type { RecordLabel } from '../../../../shared/storage/domain/recordLabel'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import { DECIMAL_ZERO } from '../../../../shared/money/decimal'
 import type { Decimal } from '../../../../shared/money/decimal'
@@ -49,7 +49,16 @@ export function tradeOf(fields: StoredFields, id: RecordId | null): Trade {
   }
 }
 
-export const TRADE_CODEC: RecordCodec<Trade, InvestmentBookProblem> = withIdField(TRADE_RECORDS, words.labels.trade, tradeOf, (trade) =>
+/** A trade named by its day, its side and its quantity. */
+function tradeLabel(fields: StoredFields): RecordLabel {
+  return [
+    { kind: 'day', field: fields.date },
+    { kind: 'choice', among: 'trade-side', text: textOf(fields.side) },
+    { kind: 'decimal', field: fields.quantity },
+  ]
+}
+
+export const TRADE_CODEC: RecordCodec<Trade, InvestmentBookProblem> = withIdField(TRADE_RECORDS, tradeLabel, tradeOf, (trade) =>
   filledFields({
     account: keyOfRecordId(INVESTMENT_ACCOUNT_RECORDS, trade.account),
     instrument: keyOfRecordId(INSTRUMENT_RECORDS, trade.instrument),

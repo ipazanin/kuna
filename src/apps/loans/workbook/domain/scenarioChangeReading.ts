@@ -19,7 +19,15 @@ import { keyOfRecordId } from '../../../../shared/storage/domain/recordId'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import { optionalDate, ownId, positiveMoney, refuse, requiredChoice, requiredDate, textOf } from '../../../../shared/storage/domain/storedFields'
 import type { StoredFields } from '../../../../shared/storage/domain/storedFields'
-import { words } from './words'
+import type { RecordLabel } from '../../../../shared/storage/domain/recordLabel'
+
+/** A scenario's change named by its kind and its day. */
+function scenarioChangeLabel(fields: StoredFields): RecordLabel {
+  return [
+    { kind: 'choice', among: 'change-kind', text: textOf(fields.change) },
+    { kind: 'day', field: fields.date },
+  ]
+}
 
 function loanChangeOf(fields: StoredFields): LoanChange {
   const kind = requiredChoice(fields, 'change', SCENARIO_CHANGE_KINDS, 'scenario change')
@@ -65,7 +73,7 @@ function changeFields(change: LoanChange): Readonly<Record<string, FieldValue | 
   }
 }
 
-export const SCENARIO_CHANGE_CODEC: RecordCodec<ScenarioChange, LoanBookProblem> = withIdField(SCENARIO_CHANGE_RECORDS, words.labels.scenarioChange, scenarioChangeOf, (change) =>
+export const SCENARIO_CHANGE_CODEC: RecordCodec<ScenarioChange, LoanBookProblem> = withIdField(SCENARIO_CHANGE_RECORDS, scenarioChangeLabel, scenarioChangeOf, (change) =>
   filledFields({
     [SCENARIO_FIELD]: keyOfRecordId(LOAN_SCENARIO_RECORDS, change.scenario),
     change: change.kind,

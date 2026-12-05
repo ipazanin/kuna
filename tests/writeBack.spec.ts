@@ -5,7 +5,7 @@ import type { DocumentCopy } from '../src/shared/storage/infrastructure/document
 import { fileRows } from '../src/apps/company/transactions/application/fileRows'
 import { confirmation, recategorisation, waitingRowsSettledBy } from '../src/apps/company/transactions/domain/verdictChanges'
 import type { RowVerdict } from '../src/apps/company/transactions/domain/verdictChanges'
-import { writeRulesChange } from '../src/apps/company/rules/application/ruleWrites'
+import { ruleRowLabel, writeRulesChange } from '../src/apps/company/rules/application/ruleWrites'
 import type { RuleFields, RulesTabChange } from '../src/apps/company/rules/domain/rulesTabChange'
 import { draftOfRule } from '../src/apps/company/rules/domain/ruleDraft'
 import { previewRulesChange } from '../src/apps/company/rules/domain/rulesChangePreview'
@@ -273,6 +273,7 @@ describe.each([
       workbook.transactions,
       categorisationContextOf(workbook),
       companyBookWords.bookProblem,
+      ruleRowLabel,
     )
     expect(preview.refusals).toEqual([])
     expect(preview.backtest.brokenAgreements.map((change) => change.transaction.counterparty)).toEqual(['MODEL API INC'])

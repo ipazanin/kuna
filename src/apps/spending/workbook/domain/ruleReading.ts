@@ -7,7 +7,7 @@ import { ACCOUNT_RECORDS, CATEGORY_RECORDS, LABEL_RECORDS, RULE_RECORDS } from '
 import { AMOUNT_TESTS, CONDITION_TESTS, FLAG_TESTS, TEXT_TESTS, ruleProblem } from './spendingRule'
 import type { ConditionTest, RuleWithdrawal, SpendingRule, SpendingRuleCondition } from './spendingRule'
 import type { SpendingBookProblem } from './spendingBookProblem'
-import { words } from './words'
+import type { RecordLabel } from '../../../../shared/storage/domain/recordLabel'
 import { currencyCodeOf } from '../../../../shared/money/currencyCode'
 import type { CurrencyCode } from '../../../../shared/money/currencyCode'
 import { withIdField } from '../../../../shared/storage/domain/recordCodec'
@@ -144,7 +144,15 @@ function conditionField(condition: SpendingRuleCondition): readonly [string, Fie
   return [column, true]
 }
 
-export const RULE_CODEC: RecordCodec<SpendingRule, SpendingBookProblem> = withIdField(RULE_RECORDS, words.ruleLabel, ruleOf, (rule) =>
+/** The fields that hold the words a rule looks for, the payee's first, so a rule is named by what a person typed and never by a stored amount or key. */
+const RULE_TEXT_FIELDS = ['payee_is', 'payee_contains', 'payee_starts_with', 'counterparty_contains', 'iban_is', 'counterparty_iban', 'description_contains', 'description_starts_with']
+
+/** A rule named by the first words or IBAN it looks for. */
+function ruleLabel(fields: StoredFields): RecordLabel {
+  return [RULE_TEXT_FIELDS.map((name) => textOf(fields[name]).split('\n')[0] ?? '').find((text) => text !== '') ?? '']
+}
+
+export const RULE_CODEC: RecordCodec<SpendingRule, SpendingBookProblem> = withIdField(RULE_RECORDS, ruleLabel, ruleOf, (rule) =>
   filledFields({
     order: String(rule.order),
     ...Object.fromEntries(rule.conditions.map(conditionField)),

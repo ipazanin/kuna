@@ -2,7 +2,7 @@ import type { Exchange, ExchangeFees } from './exchange'
 import { decimalField, importKeysOf, importKeysText, namedAccount, optionalUnsigned, positiveDecimal, requiredCurrency } from './investmentFields'
 import type { InvestmentBookProblem } from './investmentBookProblem'
 import { EXCHANGE_RECORDS, INVESTMENT_ACCOUNT_RECORDS } from './investmentKinds'
-import { words } from './words'
+import type { RecordLabel } from '../../../../shared/storage/domain/recordLabel'
 import { withIdField } from '../../../../shared/storage/domain/recordCodec'
 import type { RecordCodec } from '../../../../shared/storage/domain/recordCodec'
 import { filledFields } from '../../../../shared/storage/domain/recordFields'
@@ -36,7 +36,16 @@ export function exchangeOf(fields: StoredFields, id: RecordId | null): Exchange 
   }
 }
 
-export const EXCHANGE_CODEC: RecordCodec<Exchange, InvestmentBookProblem> = withIdField(EXCHANGE_RECORDS, words.labels.exchange, exchangeOf, (exchange) =>
+/** An exchange named by its day, what it sold and what it bought, each in its currency. */
+function exchangeLabel(fields: StoredFields): RecordLabel {
+  return [
+    { kind: 'day', field: fields.date },
+    { kind: 'decimal', field: fields.sold, currency: fields.sold_currency },
+    { kind: 'named', name: 'into', part: { kind: 'decimal', field: fields.bought, currency: fields.bought_currency } },
+  ]
+}
+
+export const EXCHANGE_CODEC: RecordCodec<Exchange, InvestmentBookProblem> = withIdField(EXCHANGE_RECORDS, exchangeLabel, exchangeOf, (exchange) =>
   filledFields({
     account: keyOfRecordId(INVESTMENT_ACCOUNT_RECORDS, exchange.account),
     date: exchange.date,

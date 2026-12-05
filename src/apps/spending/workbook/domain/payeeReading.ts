@@ -1,7 +1,7 @@
 import { PAYEE_PARTIES } from './payee'
 import type { Payee } from './payee'
 import { PAYEE_RECORDS } from './spendingKinds'
-import { labelWords, withIdField } from '../../../../shared/storage/domain/recordCodec'
+import { withIdField } from '../../../../shared/storage/domain/recordCodec'
 import type { RecordCodec } from '../../../../shared/storage/domain/recordCodec'
 import { filledFields } from '../../../../shared/storage/domain/recordFields'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
@@ -36,7 +36,7 @@ export function payeeOf(fields: StoredFields, id: RecordId | null): Payee {
 
 export const PAYEE_CODEC: RecordCodec<Payee, SpendingBookProblem> = withIdField(
   PAYEE_RECORDS,
-  (fields) => labelWords([namesOf(textOf(fields.names))[0] ?? '']),
+  (fields) => [namesOf(textOf(fields.names))[0] ?? ''],
   payeeOf,
   (payee) =>
     filledFields({

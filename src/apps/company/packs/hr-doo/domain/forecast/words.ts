@@ -6,10 +6,6 @@ import { listInWords } from '../../../../../../shared/text/listInWords'
 import { plural } from '../../../../../../shared/text/translation'
 import type { Translation } from '../../../../../../shared/text/translation'
 import { monthCase } from '../../../../../../shared/calendar/monthCase'
-import { labelWords, labelled, numberText } from '../../../../../../shared/storage/domain/recordCodec'
-import { textOf } from '../../../../../../shared/storage/domain/storedFields'
-import type { StoredFields } from '../../../../../../shared/storage/domain/storedFields'
-import { moneyInWords } from '../../../../workbook/domain/words'
 import { en as domainEn, hr as domainHr } from '../words'
 
 // Croatian addresses the reader as vi, written lowercase inside a sentence. Buttons take the short imperative: Spremi, Poništi, Obriši.
@@ -17,8 +13,6 @@ import { en as domainEn, hr as domainHr } from '../words'
 // Corporate income tax is porez na dobit, a line of the PD return redak, and a plan row redak plana.
 
 export const en = {
-  /** The words that name a plan row, as its stored fields read. */
-  label: (fields: StoredFields) => labelWords([textOf(fields.item), textOf(fields.year), labelled('month', textOf(fields.month)), numberText(fields.amount)]),
   /** What stops the plan tab from being planned with, year by year. */
   guards: {
     oneDividend: (year: number, months: readonly number[]) => `The plan for ${year} pays a dividend in ${listInWords(months.map((month) => `month ${month}`))}. Plan one payout a year.`,
@@ -141,7 +135,6 @@ export const en = {
 }
 
 export const hr: Translation<typeof en> = {
-  label: (fields) => labelWords([textOf(fields.item), textOf(fields.year), labelled('mjesec', textOf(fields.month)), moneyInWords(fields.amount)]),
   guards: {
     oneDividend: (year, months) => `Plan za ${year}. isplaćuje dividendu u mjesecima ${listInWords(months.map(String))}. Planirajte jednu isplatu godišnje.`,
     switchesOnce: (year, days) => `Isplate vlasniku za ${year}. mijenjaju se ${listInWords(days.map(dayLabel))} Plan godine mijenja se jednom, s jednog scenarija na drugi.`,

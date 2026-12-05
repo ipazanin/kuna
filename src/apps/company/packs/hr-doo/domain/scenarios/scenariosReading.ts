@@ -16,7 +16,6 @@ import { SCENARIO_RECORDS } from '../hrDooKinds'
 import type { ComponentDraft } from './startingScenarios'
 import type { CompanyBookProblem } from '../../../../workbook/domain/companyBookProblem'
 import { packProblem } from '../hrDooProblem'
-import { words } from '../words'
 
 const NONTAXABLE_PREFIX = 'nontaxable:'
 const ITEM_SHAPE = /^[a-z0-9][a-z0-9-]*$/
@@ -100,7 +99,7 @@ export const SCENARIO_CODEC: RecordCodec<ScenarioRow, CompanyBookProblem> = {
     const scenario = slugOf(fields.scenario)
     return scenario === '' ? null : scenarioKeyOf({ scenario, component: slugOf(fields.component), from: dayText(fields.from), to: dayText(fields.to) })
   },
-  label: words.labels.scenarioRow,
+  label: (fields) => [textOf(fields.scenario), textOf(fields.component), { kind: 'named', name: 'from', part: { kind: 'day', field: fields.from } }],
   make: scenarioRowOf,
   fieldsOf: (row) => filledFields({ scenario: row.slug, label: row.label, year: String(row.year), ...componentFields(row.component), from: row.component.from, to: row.component.to }),
 }

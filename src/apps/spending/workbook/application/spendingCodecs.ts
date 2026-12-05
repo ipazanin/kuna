@@ -26,8 +26,9 @@ import { OLD_BANK_KEYS } from '../../../../shared/bank-sync/domain/bankLink'
 import { settingCodec } from '../../../../shared/storage/domain/settingRows'
 import { DROPPED_ROW_CODEC, HELD_ROW_CODEC, TRANSACTION_CODEC } from '../domain/transactionReading'
 import { savedRecipeCodec } from '../../../../shared/recipes/domain/savedRecipe'
-import type { RecordCodec } from '../../../../shared/storage/domain/recordCodec'
-import type { RecordKind } from '../../../../shared/storage/domain/recordKind'
+import { labelInWords } from '../../../../shared/storage/application/words'
+import { codecsOfKinds } from '../../../../shared/storage/domain/recordCodec'
+import type { CodecOfKind, RecordCodec } from '../../../../shared/storage/domain/recordCodec'
 
 /** A setting's label in the language of the app, or the key of one Spending does not know. */
 function settingLabel(key: string): string {
@@ -75,11 +76,9 @@ const SPENDING_CODECS = [
   SETTING_CODEC,
 ] as readonly RecordCodec<unknown>[]
 
-/** The codec of a Spending kind. Throws for a kind the Spending file does not keep. */
-export function codecOfSpendingKind<R, P>(kind: RecordKind<R, P>): RecordCodec<R, P> {
-  const codec = SPENDING_CODECS.find((candidate) => candidate.kind.name === kind.name)
-  if (codec === undefined) {
-    throw new Error(`The Spending file keeps no ${kind.noun.en.many}.`)
-  }
-  return codec as RecordCodec<R, P>
-}
+/** The codec of a Spending kind, with its label in words. Throws for a kind the Spending file does not keep. */
+export const codecOfSpendingKind: CodecOfKind = codecsOfKinds(
+  () => SPENDING_CODECS,
+  labelInWords,
+  (kind) => `The Spending file keeps no ${kind.noun.en.many}.`,
+)
