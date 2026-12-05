@@ -1868,7 +1868,7 @@ export function companyAccountEditFlowIn(language) {
     await page.waitForSelector('[data-testid="company-account-details-card"]', { visible: true, timeout: 10_000 }).catch(() => {
       throw new Error("main's page shows no card of its details")
     })
-    await elementSays(page, '[data-testid="company-account-details-card"]', ['Example banka', 'XX70 FAKE 0000 0000 0000 02'], "main's page does not show its bank and its IBAN in groups of four")
+    await elementSays(page, '[data-testid="company-account-details-card"]', ['Example banka', 'XX70 FAKE 0000 0000 0000 0002'], "main's page does not show its bank and its IBAN in groups of four")
     await inspect?.("main's page with its bank, IBAN and currency")
     await shoot('company-account-details')
     await pressSelector(page, press, '[data-testid="company-account-edit"]')
