@@ -26,6 +26,14 @@ const CROATIAN_EFFECTS: typeof ENGLISH_EFFECTS = {
   'lower-instalment': { label: 'Niži anuitet', description: 'Kraj ostaje isti, a mjesečno plaćate manje.' },
 }
 
+function englishYears(firstYear: string, lastYear: string): string {
+  return firstYear === lastYear ? `in ${firstYear}` : `from ${firstYear} to ${lastYear}`
+}
+
+function croatianYears(firstYear: string, lastYear: string): string {
+  return firstYear === lastYear ? `u ${firstYear}.` : `od ${firstYear}. do ${lastYear}.`
+}
+
 export const en = {
   bankLoan: 'Bank loan',
   newBankLoan: 'New bank loan',
@@ -101,8 +109,8 @@ export const en = {
     subsidyLine: (pays: string, amount: string, principal: string) => `${pays} ${amount}${principal === '' ? '' : `, ${principal} of it principal`}`,
     estimate: 'Includes an estimate at the variable rate',
     year: (year: string, count: number): EnglishForms => ({ one: `${year}, 1 instalment`, other: `${year}, ${count} instalments` }),
-    description: (firstYear: string, lastYear: string) => `Principal and interest of each year's payments from ${firstYear} to ${lastYear}.`,
-    subsidyDescription: (pays: string, amount: string, firstYear: string, lastYear: string) => ` ${pays} ${amount} of them from ${firstYear} to ${lastYear}.`,
+    description: (firstYear: string, lastYear: string) => `Principal and interest of each year's payments ${englishYears(firstYear, lastYear)}.`,
+    subsidyDescription: (pays: string, amount: string, firstYear: string, lastYear: string) => ` ${pays} ${amount} of them ${englishYears(firstYear, lastYear)}.`,
     interestDescription: (most: string, year: string, lastAmount: string, lastYear: string) => ` Interest is largest in ${year} at ${most} and falls to ${lastAmount} in ${lastYear}.`,
   },
   plan: {
@@ -466,8 +474,8 @@ export const hr: Translation<typeof en> = {
     subsidyLine: (pays, amount, principal) => `${pays} ${amount}${principal === '' ? '' : `, od toga ${principal} glavnice`}`,
     estimate: 'Uključuje procjenu po promjenjivoj kamatnoj stopi',
     year: (year, count) => ({ one: `${year}., ${count} anuitet`, few: `${year}., ${count} anuiteta`, other: `${year}., ${count} anuiteta` }),
-    description: (firstYear, lastYear) => `Glavnica i kamata anuiteta svake godine od ${firstYear}. do ${lastYear}.`,
-    subsidyDescription: (pays, amount, firstYear, lastYear) => ` ${pays} ${amount} od toga, od ${firstYear}. do ${lastYear}.`,
+    description: (firstYear, lastYear) => `Glavnica i kamata anuiteta svake godine ${croatianYears(firstYear, lastYear)}`,
+    subsidyDescription: (pays, amount, firstYear, lastYear) => ` ${pays} ${amount} od toga, ${croatianYears(firstYear, lastYear)}`,
     interestDescription: (most, year, lastAmount, lastYear) => ` Kamata je najveća u ${year}., ${most}, a pada na ${lastAmount} u ${lastYear}.`,
   },
   plan: {
@@ -808,7 +816,7 @@ export const hrEqualPrincipal: Translation<typeof en> = {
   payments: {
     ...hr.payments,
     title: 'Kamo idu rate',
-    description: (firstYear, lastYear) => `Glavnica i kamata rata svake godine od ${firstYear}. do ${lastYear}.`,
+    description: (firstYear, lastYear) => `Glavnica i kamata rata svake godine ${croatianYears(firstYear, lastYear)}`,
     subtitle: 'Rate svake godine, glavnica dolje i kamata iznad nje.',
     subsidySubtitle: (payer) => `Rate svake godine, glavnica dolje i kamata iznad nje. Prugasto je ono što plaća ${payer === '' ? 'subvencija' : payer}.`,
     year: (year, count) => ({ one: `${year}., ${count} rata`, few: `${year}., ${count} rate`, other: `${year}., ${count} rata` }),

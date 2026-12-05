@@ -98,7 +98,8 @@ describe('the payments chart', () => {
     const interest = (entry: (typeof years)[number]): number => entry.interest + entry.subsidyInterest
     const most = years.reduce((largest, entry) => (interest(entry) > interest(largest) ? entry : largest))
 
-    expect(chart.description).toContain(`APN pays ${subsidised} of them from 2026 to 2026.`)
+    expect(chart.description).toContain(`APN pays ${subsidised} of them in 2026.`)
+    expect(chart.description).toContain(`payments from 2026 to ${years.at(-1)!.year}.`)
     expect(chart.description).toContain(`Interest is largest in ${most.year} at ${formatMoney(moneyFromCents(interest(most)))}`)
   })
 
