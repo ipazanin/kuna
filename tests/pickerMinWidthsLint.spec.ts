@@ -20,6 +20,20 @@ describe('the lint rule that keeps a picker min width off a phone', { timeout: 1
     expect(await rulesBroken('<OptionalSelect v-model="a" :items="b" none="Not set" :search="false" class="min-w-xs" />')).toContain('kuna/picker-min-widths')
   })
 
+  it('refuses an arbitrary min width of 10rem or 160px or more', async () => {
+    expect(await rulesBroken('<USelect v-model="a" :items="b" class="min-w-[12rem]" />')).toContain('kuna/picker-min-widths')
+    expect(await rulesBroken('<USelect v-model="a" :items="b" class="min-w-[10rem]" />')).toContain('kuna/picker-min-widths')
+    expect(await rulesBroken('<USelectMenu v-model="a" :items="b" class="min-w-[200px]" />')).toContain('kuna/picker-min-widths')
+    expect(await rulesBroken('<CategoryPicker v-model="a" :categories="b" :class="c ? \'w-44\' : \'min-w-[10.5rem]\'" />')).toContain('kuna/picker-min-widths')
+    expect(await rulesBroken('<div class="min-w-[160px]"><USelect v-model="a" :items="b" /></div>')).toContain('kuna/picker-min-widths')
+  })
+
+  it('leaves an arbitrary min width under 10rem and one behind sm: alone', async () => {
+    expect(await rulesBroken('<USelect v-model="a" :items="b" class="min-w-[9.5rem]" />')).not.toContain('kuna/picker-min-widths')
+    expect(await rulesBroken('<USelect v-model="a" :items="b" class="min-w-[150px]" />')).not.toContain('kuna/picker-min-widths')
+    expect(await rulesBroken('<USelect v-model="a" :items="b" class="min-w-0 sm:min-w-[12rem]" />')).not.toContain('kuna/picker-min-widths')
+  })
+
   it('leaves a min width behind sm: and a narrow one alone', async () => {
     expect(await rulesBroken('<USelect v-model="a" :items="b" class="min-w-0 flex-1 sm:min-w-48" />')).not.toContain('kuna/picker-min-widths')
     expect(await rulesBroken('<AccountPicker v-model="a" :options="b" class="min-w-36" />')).not.toContain('kuna/picker-min-widths')

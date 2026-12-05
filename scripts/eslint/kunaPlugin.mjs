@@ -84,8 +84,16 @@ const moneyToneColours = {
 
 const selectOrPicker = /^(?:\w*Select(?:Menu)?|\w+Picker|u-select(?:-menu)?)$/
 const wideMinWidth = /^min-w-(?:(?:4\d|[5-9]\d|\d{3,})|xs|sm|md|lg|[2-7]?xl)$/
+const arbitraryMinWidth = /^min-w-\[(\d+(?:\.\d+)?)(rem|px)\]$/
 const formField = /^(?:UFormField|u-form-field)$/
 const plainElement = /^[a-z][a-z\d]*$/
+
+/** Whether a min-w utility is 10rem (160px) or more, as a named step such as min-w-48 or as a rem or px value such as min-w-[12rem]. */
+function isWideMinWidth(name) {
+  const arbitrary = arbitraryMinWidth.exec(name)
+  if (arbitrary) return Number(arbitrary[1]) >= (arbitrary[2] === 'rem' ? 10 : 160)
+  return wideMinWidth.test(name)
+}
 
 /**
  * Whether an element's width is a select's or picker's: the select itself, a UFormField around one, or a plain element
@@ -114,7 +122,7 @@ const pickerMinWidths = {
           const bound = attribute.directive && attribute.key.name.name === 'bind' && attribute.key.argument?.name === 'class'
           if (!plain && !bound) continue
           const classes = plain ? [attribute.value?.value ?? ''] : boundClassStrings(attribute.value?.expression ?? null)
-          if (classes.some((names) => utilitiesOf(names).some(({ name, varied }) => !varied && wideMinWidth.test(name)))) {
+          if (classes.some((names) => utilitiesOf(names).some(({ name, varied }) => !varied && isWideMinWidth(name)))) {
             context.report({
               node: attribute,
               message: 'A select or picker, and the field or element around one, keeps its min width from sm: up and takes min-w-0 on a phone, such as min-w-0 sm:min-w-48, so it fits a phone row.',
