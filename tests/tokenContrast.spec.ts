@@ -9,6 +9,8 @@ const MARK = 3
 const DEEMPHASIS = '--chart-deemphasis'
 /** The grey a chart sets back is often drawn thin or under a hatch, which reads fainter than its token, so it keeps a margin over 3:1. */
 const DEEMPHASIS_MARK = 3.15
+/** The surfaces beyond the card that the grey also sits on: a share bar on a hovered or accented row, a swatch on a raised heading and the key in a tooltip. */
+const DEEMPHASIS_SURFACES = ['--surface-page', '--surface-elevated', '--surface-accented', '--chart-tooltip']
 
 const SURFACES = ['--surface-page', '--surface-raised', '--surface-elevated']
 const INKS = ['--ink-strong', '--ink', '--ink-secondary', '--ink-muted']
@@ -114,6 +116,7 @@ function pairsOf(tokens: ReadonlyMap<string, string>): readonly Pair[] {
     ...SERIES.flatMap((series) => SURFACES.map((surface) => pair(series, surface, MARK))),
     ...SURFACES.map((surface) => pair(CONTROL_EDGE, surface, MARK)),
     ...chartMarksOf(tokens).flatMap((mark) => ['--surface-raised', '--chart-surface'].map((surface) => pair(mark, surface, mark === DEEMPHASIS ? DEEMPHASIS_MARK : MARK))),
+    ...DEEMPHASIS_SURFACES.map((surface) => pair(DEEMPHASIS, surface, DEEMPHASIS_MARK)),
     ...STEPS.flatMap((step) => ['--ink', '--ink-strong', '--chart-ink'].map((ink) => pair(ink, step))),
   ]
 }

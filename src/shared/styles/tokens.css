@@ -102,12 +102,12 @@
   --chart-surface: #ffffff;
   --chart-ink: #182433;
   --chart-ink-secondary: #475467;
-  --chart-ink-muted: #5d6a7d;
+  --chart-ink-muted: #566377;
   --chart-grid: #e8ecf0;
   --chart-axis: #b9c3ce;
   --chart-ghost: rgba(71, 84, 103, 0.16);
-  /* What a chart sets back, such as the folded rest or last year's bars. It keeps a margin over 3:1 on the card and stays lighter than --chart-ink-muted, which last year's bars wear beside it. */
-  --chart-deemphasis: #858f9d;
+  /* What a chart sets back, such as the folded rest or last year's bars. It keeps a margin over 3:1 on every surface it sits on, accented rows included, and stays lighter than --chart-ink-muted, which last year's bars wear beside it. */
+  --chart-deemphasis: #78828f;
   --chart-hatch: rgba(255, 255, 255, 0.62);
   --chart-tooltip: #ffffff;
   --chart-tooltip-border: #dbe0e6;
@@ -208,12 +208,12 @@
   --chart-surface: #131a23;
   --chart-ink: #e3e9f0;
   --chart-ink-secondary: #a3afbd;
-  --chart-ink-muted: #7d8a9c;
+  --chart-ink-muted: #8e9bad;
   --chart-grid: #1f2935;
   --chart-axis: #364254;
   --chart-ghost: rgba(163, 175, 189, 0.16);
-  /* Light enough to keep a margin over 3:1 on the card, and dark enough to stay apart from --chart-ink-muted, which last year's bars wear beside it. */
-  --chart-deemphasis: #5f6a7a;
+  /* Light enough to keep a margin over 3:1 on every surface it sits on, accented rows included, and dark enough to stay apart from --chart-ink-muted, which last year's bars wear beside it. */
+  --chart-deemphasis: #6f7c86;
   --chart-hatch: rgba(19, 26, 35, 0.6);
   --chart-tooltip: #1a2330;
   --chart-tooltip-border: #2f3b4c;
