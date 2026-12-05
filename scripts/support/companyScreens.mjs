@@ -569,7 +569,8 @@ export const companyScreens = [
     hash: '#/company/tax-rule?rule=hr.contrib.director-floor',
     title: 'Najniža osnovica za doprinose zaposlenog direktora',
     charts: 0,
-    shows: ['Sva porezna pravila', 'hr.contrib.director-floor', 'Izvori'],
+    shows: ['Sva porezna pravila', 'hr.contrib.director-floor', 'Izvori', 'Za dio mjeseca osnovica se razmjerno umanjuje prema radnim danima.'],
+    lacks: ['2027..'],
     cards: false,
   },
   {

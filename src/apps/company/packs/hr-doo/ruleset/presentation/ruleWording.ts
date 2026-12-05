@@ -11,6 +11,8 @@ import type { AppliesBy, Confidence, GeneralRule, LegalSource, OpenItem, RuleAre
 import { words } from './words'
 import { ruleTitle } from './ruleTitles'
 import { CROATIAN_TERM_LABELS } from './termLabels'
+import { CROATIAN_CITATIONS } from './citations'
+import { CROATIAN_NOTES } from './croatianNotes'
 import { language } from '../../../../../../shared/text/language'
 
 export interface ConfidenceWording {
@@ -266,10 +268,16 @@ export interface RuleView {
   readonly searchText: string
 }
 
+/** A rule version's or a watched matter's note in the language on screen. */
+function noteWording(note: string): string {
+  return language === 'hr' ? (CROATIAN_NOTES[note] ?? note) : note
+}
+
 function articleReference(source: LegalSource): string {
-  const { article, act } = source
+  const { act } = source
+  const article = language === 'hr' ? (CROATIAN_CITATIONS[source.article] ?? source.article) : source.article
   if (source.ofAmendingAct) {
-    return words.articles.ofAmendingAct(article, source.nn.join(', '))
+    return words.articles.ofAmendingAct(article, words.articles.amending[ACTS[act].kind], source.nn.join(', '))
   }
   if (act === 'HSFI') {
     return `HSFI ${article}`
@@ -393,8 +401,8 @@ export function ruleView(rule: GeneralRule, format: TermFormat, day: CivilDate):
   const notes: PeriodNote[] = sameAcrossVersions(versions, (version) => version.note ?? null)
     ? firstNote === undefined
       ? []
-      : [{ period: null, note: firstNote }]
-    : versions.flatMap((version, index) => (version.note === undefined ? [] : [{ period: periods[index] ?? null, note: version.note }]))
+      : [{ period: null, note: noteWording(firstNote) }]
+    : versions.flatMap((version, index) => (version.note === undefined ? [] : [{ period: periods[index] ?? null, note: noteWording(version.note) }]))
 
   const citedSources = new Map<string, { readonly source: LegalSource; readonly periods: string[] }>()
   versions.forEach((version, index) => {
@@ -452,7 +460,7 @@ export interface WatchView {
 
 export function watchedVersionView(rule: GeneralRule, version: RuleVersion<RuleTerms>): WatchView {
   const period = periodLabel(version.validFrom, version.validTo)
-  const note = version.note ?? ''
+  const note = version.note === undefined ? '' : noteWording(version.note)
   const title = ruleTitle(rule)
   return {
     key: `${rule.id}|${version.validFrom}`,
@@ -476,8 +484,8 @@ export function openItemView(item: OpenItem): WatchView {
     ruleId: null,
     period: null,
     confidence: item.status,
-    note: item.note,
+    note: noteWording(item.note),
     url: item.url,
-    searchText: fold([item.id, title, item.note, CONFIDENCE_WORDING[item.status].label].join(' ')),
+    searchText: fold([item.id, title, noteWording(item.note), CONFIDENCE_WORDING[item.status].label].join(' ')),
   }
 }

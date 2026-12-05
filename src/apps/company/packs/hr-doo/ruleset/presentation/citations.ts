@@ -1,0 +1,37 @@
+/**
+ * Each cited article that names its parts in words, as a Croatian screen writes it, by the article as the ruleset writes it.
+ * An article of numbers alone, such as `7(1)(3)` or `90.h`, reads the same in both languages.
+ */
+export const CROATIAN_CITATIONS: Readonly<Record<string, string>> = {
+  '5(7) to 5(14), 16(4)': '5(7) do 5(14), 16(4)',
+  '7(1)(6) to 7(1)(8)': '7(1)(6) do 7(1)(8)',
+  '7(7) to 7(9), 7(1)(10)': '7(7) do 7(9), 7(1)(10)',
+  '12(16) to 12(21)': '12(16) do 12(21)',
+  '9(7), 47(3) line 43': '9(7), 47(3) redak 43',
+  '22(7) to 22(11)': '22(7) do 22(11)',
+  '27 to 29': '27 do 29',
+  '30, 47(3) item 14, 47(5)': '30, 47(3) točka 14, 47(5)',
+  '47(3) lines 53 to 58, 47(6)': '47(3) retci 53 do 58, 47(6)',
+  '47(3) line 59, 48(1), 48(9)': '47(3) redak 59, 48(1), 48(9)',
+  'whole decision': 'cijela odluka',
+  '7 item 6': '7 točka 6',
+  '7 item 18, 204 to 208': '7 točka 18, 204 do 208',
+  '7 item 39': '7 točka 39',
+  '9(1)(15), 90 to 94': '9(1)(15), 90 do 94',
+  '90 to 93, 187.c to 187.g': '90 do 93, 187.c do 187.g',
+  '7(2) items 19 to 22': '7(2) točke 19 do 22',
+  '7(2) items 21, 22': '7(2) točke 21, 22',
+  'JOPPD annex': 'obrazac JOPPD',
+  'JOPPD annex 4, code 17': 'obrazac JOPPD, Prilog 4, oznaka 17',
+  'item I': 'točka I.',
+  'Porezna uprava table of 2025 rates as at 1 January 2025': 'Porezna uprava, Tablica poreznih stopa godišnjeg poreza na dohodak za 2025. godinu (stanje 1. siječnja 2025.)',
+  'Porezna uprava table of 2025 rates as at 1 March 2025': 'Porezna uprava, Tablica poreznih stopa godišnjeg poreza na dohodak za 2025. godinu (stanje 1. ožujka 2025.)',
+  'Porezna uprava table of 2026 rates': 'Porezna uprava, Tablica poreznih stopa godišnjeg poreza na dohodak za 2026. godinu',
+  '5(1) to 5(3), 5(7) to 5(9)': '5(1) do 5(3), 5(7) do 5(9)',
+  '1.3.2, 13.18, 13.19, 14.14 to 14.20, 15.24, 15.27, 15.28, 16.12, 16.13, 16.19, 16.20': '1.3.2, 13.18, 13.19, 14.14 do 14.20, 15.24, 15.27, 15.28, 16.12, 16.13, 16.19, 16.20',
+  '14.20 to 14.22, 15.37, 15.38': '14.20 do 14.22, 15.37, 15.38',
+  '38(1) to 38(3)': '38(1) do 38(3)',
+  '57(1), 61(1) to 61(3)': '57(1), 61(1) do 61(3)',
+  '84(1) to 84(3)': '84(1) do 84(3)',
+  'II 1.1.2, 1.11 and 1.2.1': 'II., točke 1.1.2, 1.11 i 1.2.1',
+}

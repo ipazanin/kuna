@@ -24,7 +24,6 @@ import { FAKE_SEARCH_FAILURE } from '../../src/shared/mail/infrastructure/fake/f
 import { FAKE_BOOKS_FOLDER } from '../../src/shared/storage/infrastructure/fake/fakeDriveSession.ts'
 import { fakeStaffOf } from '../../src/apps/company/packs/hr-doo/infrastructure/fake/fakeStaff.ts'
 import { en as scenariosEnglish } from '../../src/apps/company/packs/hr-doo/domain/scenarios/words.ts'
-import { OPEN_ITEMS, RULES } from '../../src/apps/company/packs/hr-doo/ruleset/ruleset.ts'
 import { CROATIAN_TERM_LABELS } from '../../src/apps/company/packs/hr-doo/ruleset/presentation/termLabels.ts'
 import { FAKE_LOANS_SETS, fakeLoansDocument } from '../../src/apps/loans/workbook/infrastructure/fake/fakeLoans.ts'
 import { FAKE_ASSETS_SETS, fakeAssetsDocument } from '../../src/apps/assets/workbook/infrastructure/fake/fakeAssets.ts'
@@ -305,11 +304,6 @@ function monthlyInvoiceLines() {
     .filter((text, index, texts) => text.includes('{month}') && texts.indexOf(text) === index)
 }
 
-/** The research notes of every rule version and every open item. */
-function ruleNotes() {
-  return [...RULES.flatMap((rule) => rule.versions.flatMap((version) => (version.note === undefined ? [] : [version.note]))), ...OPEN_ITEMS.map((item) => item.note)]
-}
-
 /**
  * What may stay English on a Croatian screen, each with why. An entry with `selector` lets through
  * every text inside an element it matches, and one with `pattern` what the pattern matches. One
@@ -458,13 +452,8 @@ export const ENGLISH_ALLOWED = [
   },
   {
     name: 'cited law',
-    reason: "A section of docs/law the chat cites is named by its file and heading as the research writes them, which the language plan keeps English, as it keeps the ruleset's notes.",
+    reason: 'A section of docs/law the chat cites is named by its file and heading as the research writes them, which the language plan keeps English.',
     selector: '[data-testid="chat-citation"] [lang="en"]',
-  },
-  {
-    name: 'ruleset research notes',
-    reason: 'The notes of the rules and the open items are legal research prose, which the language plan keeps English.',
-    texts: ruleNotes(),
   },
 ]
 

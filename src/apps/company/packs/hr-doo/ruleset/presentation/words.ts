@@ -6,7 +6,7 @@ import { uncapitalised } from '../../../../../../shared/text/capitalised'
 
 // Croatian addresses the reader as vi, written lowercase inside a sentence. Buttons take the short imperative: Spremi, Poništi, Obriši.
 // The ruleset's tab is Porezna pravila and each of its rules an odredba, so it never collides with the rules that file rows (Pravila on Sorting).
-// The rules' notes are legal research written in English, and stay so. Their titles and term labels are labels, which ruleTitles.ts and termLabels.ts name in Croatian. A Croatian date and year end in their own full stop.
+// Notes, titles, term labels and cited articles are written in Croatian by croatianNotes.ts, ruleTitles.ts, termLabels.ts and citations.ts. A Croatian date and year end in their own full stop.
 
 export const en = {
   tab: 'Tax rules',
@@ -68,7 +68,16 @@ export const en = {
     years: (firstYear: number, lastYear: number) => `${firstYear} to ${lastYear}`,
   },
   articles: {
-    ofAmendingAct: (article: string, issues: string) => `Art. ${article} of the amending act in NN ${issues}`,
+    ofAmendingAct: (article: string, amending: string, issues: string) => `Art. ${article} of the ${amending} in NN ${issues}`,
+    amending: {
+      act: 'amending act',
+      ordinance: 'amending ordinance',
+      decree: 'amending decree',
+      order: 'amending order',
+      instruction: 'amending instruction',
+      decision: 'amending decision',
+      standards: 'amendment to the standards',
+    },
     article: (article: string) => `Art. ${article}`,
   },
   yes: 'Yes',
@@ -78,6 +87,7 @@ export const en = {
     term: 'Term',
     changed: ', changed',
     sources: 'Sources',
+    notePeriod: (period: string) => withFullStop(period),
     forPeriods: (periods: string) => `For ${periods}. `,
     checkedOn: (day: string) => `Checked on ${day}.`,
     opensInNewTab: 'Opens in a new tab.',
@@ -165,7 +175,16 @@ export const hr: Translation<typeof en> = {
     years: (firstYear, lastYear) => `${firstYear}. – ${lastYear}.`,
   },
   articles: {
-    ofAmendingAct: (article, issues) => `čl. ${article} zakona o izmjenama u NN ${issues}`,
+    ofAmendingAct: (article, amending, issues) => `čl. ${article} ${amending} u NN ${issues}`,
+    amending: {
+      act: 'zakona o izmjenama',
+      ordinance: 'pravilnika o izmjenama',
+      decree: 'uredbe o izmjenama',
+      order: 'naredbe o izmjenama',
+      instruction: 'naputka o izmjenama',
+      decision: 'odluke o izmjenama',
+      standards: 'izmjena standarda',
+    },
     article: (article) => `čl. ${article}`,
   },
   yes: 'Da',
@@ -175,6 +194,7 @@ export const hr: Translation<typeof en> = {
     term: 'Pojam',
     changed: ', promijenjeno',
     sources: 'Izvori',
+    notePeriod: (period) => withFullStop(period),
     forPeriods: (periods) => `Za ${withFullStop(periods)} `,
     checkedOn: (day) => `Provjereno ${withFullStop(day)}`,
     opensInNewTab: 'Otvara se u novoj kartici.',

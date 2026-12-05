@@ -72,7 +72,7 @@ withDefaults(
 
       <div v-if="rule.notes.length > 0" class="flex flex-col gap-1.5">
         <p v-for="note in rule.notes" :key="note.period ?? 'all'" class="max-w-prose type-caption leading-relaxed">
-          <span v-if="note.period !== null" class="figure font-medium text-highlighted">{{ note.period }}. </span>{{ note.note }}
+          <span v-if="note.period !== null" class="figure font-medium text-highlighted">{{ words.detail.notePeriod(note.period) }} </span>{{ note.note }}
         </p>
       </div>
     </div>
