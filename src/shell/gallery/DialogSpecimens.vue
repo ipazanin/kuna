@@ -265,7 +265,7 @@ const ROWS = [
   <GallerySection
     id="optional-select"
     title="OptionalSelect"
-    description="A select whose field may stay empty, bound with v-model to a string that is blank while nothing is picked. Once picked it shows a cross beside its chevron, named Clear and the field's label, which empties it by mouse or touch, and the words for empty, the list's first row, do so by keyboard, screen reader and search. While empty the field shows those words in grey and only the chevron. A short list passes search as false, and a field that must keep its value passes clearable as false, which drops the cross and the row and leaves the words for empty as its prompt."
+    description="A select whose field may stay empty, bound with v-model to a string that is blank while nothing is picked. Once picked it shows a cross beside its chevron, named Clear and the field's label, which empties it by mouse or touch, and the words for empty, the list's first row, do so by keyboard, screen reader and search. While empty the field shows those words in grey and only the chevron. A short list passes search as false, and a field that must keep its value passes clearable as false, which drops the cross and the row and leaves the words for empty as its prompt. While loading, a spinner takes the chevron's place and the spinner turns, not the chevron."
   >
     <AppCard as="div" class="p-5">
       <FormGrid>
@@ -282,7 +282,7 @@ const ROWS = [
           <OptionalSelect v-model="keptRoom" :items="GALLERY_ROOMS" none="Not set" :search="false" disabled class="w-full" />
         </UFormField>
         <UFormField label="Saving">
-          <OptionalSelect v-model="keptRoom" :items="GALLERY_ROOMS" none="Not set" :search="false" loading disabled class="w-full" />
+          <OptionalSelect v-model="keptRoom" :items="GALLERY_ROOMS" none="Not set" :search="false" loading disabled class="w-full" data-testid="gallery-optional-saving" />
         </UFormField>
         <UFormField label="Not clearable" help="Such as a field that must keep its value while a link holds it.">
           <OptionalSelect v-model="fixedRoom" :items="GALLERY_ROOMS" none="Not set" :search="false" :clearable="false" class="w-full" />

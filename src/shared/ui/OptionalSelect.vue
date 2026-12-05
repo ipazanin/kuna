@@ -24,9 +24,11 @@ const props = withDefaults(
     /** False hides the cross and the row for empty while the field must keep its value, such as a linked entry's category. */
     clearable?: boolean
     disabled?: boolean
+    /** Shows a spinner in place of the chevron, such as while the field's choice is being saved. */
+    loading?: boolean
     size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl'
   }>(),
-  { clearable: true, disabled: false, size: 'md' },
+  { clearable: true, disabled: false, loading: false, size: 'md' },
 )
 
 /** A value the items hold. */
@@ -53,6 +55,8 @@ const shown = computed({
   },
 })
 
+const trailingIconName = computed(() => (props.loading ? 'i-lucide-loader-circle' : 'i-lucide-chevron-down'))
+
 const attrs = useAttrs()
 const formField = inject(formFieldInjectionKey, undefined)
 const crossId = useId()
@@ -75,6 +79,7 @@ const crossName = computed(() => {
     :search-input="search === false ? false : { placeholder: search }"
     :clear="clearable"
     :disabled="disabled"
+    :loading="loading"
     :size="size"
   >
     <template v-for="(_, slot) in $slots" #[slot]="scope">
@@ -94,7 +99,7 @@ const crossName = computed(() => {
         :class="ui.trailingClear()"
         @click.stop="picked = ''"
       />
-      <UIcon name="i-lucide-chevron-down" data-slot="trailingIcon" :class="ui.trailingIcon()" />
+      <UIcon :name="trailingIconName" :data-icon="trailingIconName" data-slot="trailingIcon" :class="ui.trailingIcon()" />
     </template>
   </USelectMenu>
 </template>

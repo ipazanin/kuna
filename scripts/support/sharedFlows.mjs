@@ -191,6 +191,16 @@ export async function rowFocusFlow(page, { press, shoot }) {
   await shoot('row-focus')
 }
 
+/** A loading select shows the loader, turning, where its chevron would be, and no chevron beside it. */
+async function loadingShowsSpinner(page, trigger) {
+  const icons = await page.$eval(trigger, (element) =>
+    [...element.querySelectorAll('[data-slot="trailingIcon"]')].map((icon) => ({ classes: icon.getAttribute('class') ?? '', name: icon.getAttribute('data-icon') ?? '' })),
+  )
+  const spinner = icons.filter((icon) => icon.name === 'i-lucide-loader-circle' && icon.classes.split(' ').includes('animate-spin'))
+  const chevrons = icons.filter((icon) => icon.name === 'i-lucide-chevron-down')
+  if (spinner.length !== 1 || chevrons.length !== 0) throw new Error(`a loading OptionalSelect must show one turning loader and no chevron, found ${JSON.stringify(icons)}`)
+}
+
 /**
  * On the gallery's OptionalSelect: the cross empties the picked field, which then reads Not set in grey and offers no cross,
  * and the keyboard picks Kitchen and then the Not set row, the list's first, with the arrows and Enter.
@@ -214,5 +224,6 @@ export function optionalSelectFlow() {
     await triggerReads(page, trigger, 'Not set')
     const focused = await page.evaluate((selector) => document.activeElement === document.querySelector(selector), trigger)
     if (!focused) throw new Error('the focus left the field once Not set was picked by the keyboard')
+    await loadingShowsSpinner(page, '[data-testid="gallery-optional-saving"]')
   }
 }
