@@ -43,6 +43,7 @@ import {
   toastMatching,
   undoIn,
 } from './flowHelpers.mjs'
+import { fragmentsAround } from './flowText.mjs'
 import { yearOf } from '../../src/shared/calendar/civilDate.ts'
 import { SAMPLE_DAY } from './pageClock.mjs'
 
@@ -1235,7 +1236,7 @@ export function onboardingStartOverFlowIn(language) {
     await dismissToasts(page)
     await onboardingAt(page, 'company')
     await backToMade(page, press, 'folder', ['company', 'kuna-company.json'])
-    await startOverAsks(page, press, [trash, made.trashNote, made.holds(0, 1000).split('1000')[0]])
+    await startOverAsks(page, press, [trash, made.trashNote, fragmentsAround(made.holds(0, 1000), '1000')[0]])
     await inspect?.('Start over asking before it trashes the books')
     await pressSelector(page, press, '[data-testid="onboarding-keep-books"]')
     await page.waitForFunction(() => !document.querySelector('[role="dialog"]'), { timeout: 10_000 })

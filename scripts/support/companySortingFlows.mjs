@@ -1093,7 +1093,10 @@ export function companyRulesForFlowIn(language) {
     await categoryLink.evaluate((element) => element.scrollIntoView({ block: 'center' }))
     await delay(200)
     const [text, spoken] = await categoryLink.evaluate((element) => [(element.textContent ?? '').trim(), element.getAttribute('aria-label') ?? ''])
-    const [before, after] = words.rules.tab.countOf(text, '\u0000').split('\u0000')
+    const countOf = words.rules.tab.countOf(text, '\u0000')
+    const nameAt = countOf.indexOf('\u0000')
+    const before = countOf.slice(0, nameAt)
+    const after = countOf.slice(nameAt + 1)
     const category = spoken.slice(before.length, spoken.length - after.length)
     await companyRulesShownFor(page, press, categoryLink, category, words, every, shoot, inspect, 'company-rules-for-category')
 

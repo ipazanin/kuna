@@ -1,6 +1,8 @@
+import { globSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-import { textHolds } from '../scripts/support/flowText.mjs'
+import { fragmentsAround, textHolds } from '../scripts/support/flowText.mjs'
 
 describe("a flow's text check", () => {
   it('matches the whole text it is given, last word included', () => {
@@ -21,5 +23,25 @@ describe("a flow's text check", () => {
   it('runs on its own, so a flow can send it into the page', () => {
     const inPage = new Function(`return (${textHolds.toString()})`)() as typeof textHolds
     expect(inPage('Not booked yet', 'Not booked yet')).toBe(true)
+  })
+})
+
+describe("a flow's fragment of a sentence", () => {
+  it('lists the stretches with words around the placeholder, trimmed', () => {
+    expect(fragmentsAround('Rent of \u0000 a month')).toEqual(['Rent of', 'a month'])
+    expect(fragmentsAround('\u0000 to Cash')).toEqual(['to Cash'])
+    expect(fragmentsAround('\u0000: the bank holds \u0000 as not booked').at(-1)).toBe('as not booked')
+  })
+
+  it('cuts at the placeholder it is given and has none for a sentence of only the placeholder', () => {
+    expect(fragmentsAround('They hold 0 records and 1000 in all', '1000')).toEqual(['They hold 0 records and', 'in all'])
+    expect(fragmentsAround('\u0000')).toEqual([])
+  })
+
+  it('is the only way a flow file cuts a sentence around a placeholder', () => {
+    const root = join(import.meta.dirname, '..')
+    const cutting = globSync('scripts/support/*.mjs', { cwd: root }).filter((file) => /\.split\(\s*(['"`]\\u0000['"`]|days\b)/.test(readFileSync(join(root, file), 'utf8')))
+
+    expect(cutting).toEqual([])
   })
 })

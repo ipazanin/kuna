@@ -26,6 +26,7 @@ import {
   toast,
   undoIn,
 } from './flowHelpers.mjs'
+import { fragmentsAround } from './flowText.mjs'
 
 /** Waits until an advance's add or edit page has left for an address holding `route`. */
 async function advanceFormLeftFor(page, route) {
@@ -458,7 +459,7 @@ export function scenarioFlowIn(language) {
   const words = SCREEN_WORDS[language]
   const said = words.payScenarios
   const rentOf = (amount) => said.components.rent(amount).replace(/\s+/g, ' ')
-  const anyRent = rentOf('\u0000').split('\u0000')[0]
+  const anyRent = fragmentsAround(rentOf('\u0000'))[0]
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     const scenario = 'floor-salary'

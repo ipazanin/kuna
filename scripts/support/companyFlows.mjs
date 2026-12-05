@@ -48,6 +48,7 @@ import {
   undoIn,
   waitForTextIn,
 } from './flowHelpers.mjs'
+import { fragmentsAround } from './flowText.mjs'
 
 /** The row of an editor table whose first field reads `name`. */
 /** A row named by its first field, or by the button that opens it where its name is one. */
@@ -915,7 +916,7 @@ export function transactionPageFlowIn(language) {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     await openRowPage(page, press, 'split-heading-link')
     await partsListed(page, 2)
-    const invoice = said.invoice('\u0000').split('\u0000')[0]
+    const invoice = fragmentsAround(said.invoice('\u0000'))[0]
     const invoices = (await factLinks(page)).filter((text) => text.startsWith(invoice))
     if (invoices.length !== 2) throw new Error(`the page of a payment placed on two invoices links ${invoices.length} invoices: ${invoices.join(' | ')}`)
     await inspect?.('the page of a payment placed on two invoices')

@@ -41,6 +41,7 @@ import {
   undoIn,
   waitForTextIn,
 } from './flowHelpers.mjs'
+import { fragmentsAround } from './flowText.mjs'
 import {
   SPENDING_PAYEE,
   SPENDING_RECEIPT_FORM,
@@ -173,7 +174,7 @@ export function spendingImportFlowIn(language, paths) {
     const before = panel.summary(10, 1, 1)
     await dropSpendingFile(page, paths.revolut)
     await spendingDryRunSays(page, before)
-    await centreOn(page, '[data-testid="spending-dry-run-outcome"]', aroundAmount(words.spendingStatements.review.cash.toCash('\u0000', 'Cash')))
+    await centreOn(page, '[data-testid="spending-dry-run-outcome"]', fragmentsAround(words.spendingStatements.review.cash.toCash('\u0000', 'Cash'))[0])
     await delay(300)
     await inspect?.('the Revolut dry run')
     await shoot('spending-import-revolut')
@@ -706,7 +707,7 @@ export function spendingBankSyncRowsFlowIn(language) {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     const days = '\u0000'
     await bankSyncSettled(page, press, '[data-testid="spending-bank-sync-result"]')
-    await waitForTextIn(page, '[data-testid="spending-bank-sync-notes"] li', words.spendingFileReading.leftOut.notTaken(1, 'OTP current', days, '').one.split(days)[0])
+    await waitForTextIn(page, '[data-testid="spending-bank-sync-notes"] li', fragmentsAround(words.spendingFileReading.leftOut.notTaken(1, 'OTP current', days, '').one, days)[0])
     await page.waitForSelector('[data-testid="spending-bank-account"][data-kind="missing"]', { visible: true, timeout: 5_000 })
     await delay(300)
     await inspect?.('the bank sync with rows a file brought')
@@ -797,7 +798,7 @@ export function spendingBankSyncWithdrawalFlowIn(language) {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     await bankSyncSettled(page, press, '[data-testid="spending-bank-sync-result"]')
     await dismissToasts(page)
-    await centreOn(page, '[data-testid="spending-bank-sync-result"] [data-testid="spending-dry-run-outcome"]', aroundAmount(words.spendingStatements.review.cash.toCash('\u0000', 'Cash')))
+    await centreOn(page, '[data-testid="spending-bank-sync-result"] [data-testid="spending-dry-run-outcome"]', fragmentsAround(words.spendingStatements.review.cash.toCash('\u0000', 'Cash'))[0])
     await delay(300)
     await inspect?.('the bank sync with cash taken out going to Cash')
     await shoot('spending-bank-sync-withdrawal')
@@ -854,11 +855,6 @@ export function spendingReviewCashFlowIn(language) {
   }
 }
 
-/** The longest stretch of a line around the amount it names, which is the same in every build whatever the amount reads as. */
-function aroundAmount(line) {
-  return line.split('\u0000').reduce((longest, part) => (part.trim().length > longest.length ? part.trim() : longest), '')
-}
-
 /**
  * On Settings, Bank sync when OTP's balances count a transfer it holds as not booked and does not list: a plain line that says so,
  * with no warning, since the booked balance agrees with the booked rows.
@@ -868,7 +864,7 @@ export function spendingBankSyncUnlistedFlowIn(language) {
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     await bankSyncSettled(page, press, '[data-testid="spending-bank-sync-unlisted"]')
-    await waitForTextIn(page, '[data-testid="spending-bank-sync-unlisted"]', aroundAmount(words.spendingBankSync.unlistedPending('\u0000', '\u0000')))
+    await waitForTextIn(page, '[data-testid="spending-bank-sync-unlisted"]', fragmentsAround(words.spendingBankSync.unlistedPending('\u0000', '\u0000')).at(-1))
     if ((await page.$('[data-testid="spending-bank-sync-difference"]')) !== null) throw new Error('a booked balance that agrees shows as a warning')
     await dismissToasts(page)
     // Below the top bar and the tabs, which stay on screen.
@@ -1447,7 +1443,7 @@ export function spendingReviewPendingFlowIn(language) {
   const { dropped } = words.spendingStatements.review
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
-    await waitForTextIn(page, '[data-testid="spending-review-dropped-filing"]', dropped.filedAs('\u0000').split('\u0000')[0] ?? '')
+    await waitForTextIn(page, '[data-testid="spending-review-dropped-filing"]', fragmentsAround(dropped.filedAs('\u0000'))[0])
     await shootAt(page, shoot, '[data-testid="spending-review-dropped"]', 'spending-review-dropped')
     await waitForTextIn(page, '[data-testid="spending-review-row-pending"]', words.spendingEntries.notBookedYet)
     await centreOn(page, '[data-testid="spending-review-row"]', 'City pharmacy')

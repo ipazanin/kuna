@@ -5,3 +5,14 @@
 export function textHolds(shown, wanted) {
   return shown.replace(/\s+/g, ' ').includes(wanted.replace(/\s+/g, ' ').trim())
 }
+
+/**
+ * The stretches of a sentence that hold words, in order and trimmed, cut where `placeholder` stood when the sentence was written with it.
+ * They are the same in every build whatever the placeholder reads as, so a flow takes the first, the last or each of them.
+ */
+export function fragmentsAround(sentence, placeholder = '\u0000') {
+  return sentence
+    .split(placeholder)
+    .map((stretch) => stretch.trim())
+    .filter((stretch) => stretch !== '')
+}
