@@ -71,7 +71,7 @@ const target = ref('')
 
 /** Fills the fields once the books are read, and again for another category, never over what the person typed. */
 watch(
-  () => [store.state.workbook !== null, before.value?.id, group.value?.id] as const,
+  [() => store.state.workbook !== null, () => before.value?.id, () => group.value?.id],
   ([read]) => {
     if (!read || deleting.value) return
     const shown = before.value

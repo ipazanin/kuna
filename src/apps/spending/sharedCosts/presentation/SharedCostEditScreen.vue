@@ -138,7 +138,7 @@ const start = ref({ date: '', payee: '', category: '', note: '', settled: false,
 
 /** Fills the fields once the books are read, and again for another shared cost or other entries, never over what the person typed. */
 watch(
-  () => [book.value !== null, sharedCost.value?.id, route.query.entries] as const,
+  [() => book.value !== null, () => sharedCost.value?.id, () => route.query.entries],
   ([read]) => {
     if (!read || deleting.value) return
     const shown = sharedCost.value

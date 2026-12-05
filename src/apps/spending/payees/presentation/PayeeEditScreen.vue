@@ -84,7 +84,7 @@ const filled = ref('')
 
 /** Fills the fields once the books are read, and again for another payee, never over what the person typed. */
 watch(
-  () => [state.workbook !== null, payee.value?.key] as const,
+  [() => state.workbook !== null, () => payee.value?.key],
   ([read]) => {
     if (!read || writing.value) return
     const held = base.value

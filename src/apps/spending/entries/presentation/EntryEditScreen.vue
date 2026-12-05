@@ -401,8 +401,9 @@ async function remove(): Promise<void> {
   )
 }
 
+// Separate sources, so a sync that brings the books back with the same entry keeps what is typed.
 watch(
-  () => [state.workbook !== null, entry.value?.id ?? null, adding.value] as const,
+  [() => state.workbook !== null, () => entry.value?.id ?? null, adding],
   ([read]) => {
     if (read && !writing.value) fill()
   },

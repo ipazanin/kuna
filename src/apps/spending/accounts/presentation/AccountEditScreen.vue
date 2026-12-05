@@ -102,7 +102,7 @@ function showOpening(amount: AccountMoney): void {
 
 /** Fills the fields once the books are read, and again for another account, never over what the person typed. */
 watch(
-  () => [state.workbook !== null, account.value?.id] as const,
+  [() => state.workbook !== null, () => account.value?.id],
   ([read]) => {
     if (!read || deleting.value) return
     const shown = account.value

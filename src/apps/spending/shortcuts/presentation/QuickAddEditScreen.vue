@@ -103,7 +103,7 @@ const fieldsNow = (): string => JSON.stringify([name.value, account.value, payee
 
 /** Fills the fields once the books are read, and again for another quick add, never over what the person typed. */
 watch(
-  () => [book.value !== null, held.value?.shortcut.id] as const,
+  [() => book.value !== null, () => held.value?.shortcut.id],
   ([read]) => {
     if (!read || deleting.value) return
     const shown = held.value
