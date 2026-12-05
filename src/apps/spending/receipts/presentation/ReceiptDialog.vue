@@ -397,6 +397,7 @@ function closeAsked(wanted: boolean): void {
               :items="lineItems"
               value-key="value"
               :placeholder="entryWords.dialog.pickCategory"
+              :color="invalid ? 'error' : 'neutral'"
               :highlight="invalid"
               class="w-full"
               data-testid="spending-receipt-line-category"

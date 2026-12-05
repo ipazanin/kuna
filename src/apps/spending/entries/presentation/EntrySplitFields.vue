@@ -71,6 +71,7 @@ const labelsOf = (part: SplitField<RecordId>) => props.kit.partLabels.value[part
           :items="choicesOf(field)"
           value-key="value"
           :placeholder="words.dialog.pickCategory"
+          :color="invalid ? 'error' : 'neutral'"
           :highlight="invalid"
           class="w-full"
           data-testid="split-part-category"

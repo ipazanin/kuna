@@ -224,9 +224,9 @@ function firstChoice(list) {
 /** The value of a plain property of an object literal. */
 const propertyOf = (object, name) => object.properties.find((property) => property.type === 'Property' && !property.computed && property.key.name === name)?.value
 
-/** Whether a select shows an error itself, through error, a bound colour or highlight, or through the UFormField around it. */
+/** Whether a select shows an error itself, through error or a bound colour, or through the UFormField around it. A bound highlight is red only beside a bound colour. */
 function showsError(element) {
-  if (['error', 'color', 'highlight'].some((name) => attributeOf(element, name)?.directive)) return true
+  if (['error', 'color'].some((name) => attributeOf(element, name)?.directive)) return true
   const field = enclosingFormField(element)
   return field !== null && attributeOf(field, 'error') !== undefined
 }

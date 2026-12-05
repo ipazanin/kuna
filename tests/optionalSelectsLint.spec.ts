@@ -40,6 +40,11 @@ describe('the lint rule that keeps a select whose field may stay empty on Option
     expect(await rulesBroken('<USelect :items="b" :placeholder="words.pick" @update:model-value="add" />')).not.toContain('kuna/optional-selects')
   })
 
+  it('refuses a placeholder select that binds highlight without a colour, since the ring is not red', async () => {
+    expect(await rulesBroken('<USelect v-model="kind" :items="b" :placeholder="words.pick" :highlight="wrong" />')).toContain('kuna/optional-selects')
+    expect(await rulesBroken('<USelect v-model="kind" :items="b" :placeholder="words.pick" :highlight="wrong" :color="wrong ? \'error\' : \'neutral\'" />')).not.toContain('kuna/optional-selects')
+  })
+
   it('refuses a list that starts with a hand-made row for empty, flat or in groups', async () => {
     expect(await scriptBroken("const items = [{ label: words.notSet, value: 'none' }, ...rest]")).toBe(true)
     expect(await scriptBroken('const items = [[{ value: NONE, label: words.dialog.noCategory }], rest]')).toBe(true)
