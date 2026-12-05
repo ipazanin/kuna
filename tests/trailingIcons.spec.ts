@@ -16,6 +16,17 @@ function field(yearRight: number, buttonLeft: number): void {
   Range.prototype.getClientRects = () => [box(yearRight - 30, yearRight)] as unknown as DOMRectList
 }
 
+/** A select whose value is cut short by a span that clips it at clipRight, while the text itself runs on to textRight. */
+function truncatedSelect(textRight: number, clipRight: number, buttonLeft: number): void {
+  document.body.innerHTML = '<div data-slot="base"><span data-slot="value" style="overflow-x: hidden">United States (US)</span><span data-slot="trailing"><button>c</button></span></div>'
+  const value = document.querySelector('[data-slot="value"]') as HTMLElement
+  value.getBoundingClientRect = () => box(16, clipRight)
+  const button = document.querySelector('button') as HTMLElement
+  button.getBoundingClientRect = () => box(buttonLeft, buttonLeft + 44)
+  button.getClientRects = () => [box(buttonLeft, buttonLeft + 44)] as unknown as DOMRectList
+  Range.prototype.getClientRects = () => [box(16, textRight)] as unknown as DOMRectList
+}
+
 afterEach(() => {
   document.body.innerHTML = ''
 })
@@ -31,5 +42,17 @@ describe('text beside a field trailing control', () => {
     field(149, 151)
 
     expect(textBesideTrailingIconsOnScreen()).toEqual([])
+  })
+
+  it('passes a truncated value whose clipping box stops short of the button', () => {
+    truncatedSelect(209, 120, 151)
+
+    expect(textBesideTrailingIconsOnScreen()).toEqual([])
+  })
+
+  it('fails a truncated value whose clipping box itself reaches under the button', () => {
+    truncatedSelect(209, 160, 151)
+
+    expect(textBesideTrailingIconsOnScreen()).toEqual(['a field shows "United States (US)" 9 px under its trailing control'])
   })
 })

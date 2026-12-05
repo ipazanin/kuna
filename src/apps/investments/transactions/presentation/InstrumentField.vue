@@ -3,6 +3,7 @@ import { computed, inject } from 'vue'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UFormField from '@nuxt/ui/components/FormField.vue'
 
+import { usePhoneLayout } from '../../../../shared/layout/viewport'
 import OptionalSelect from '../../../../shared/ui/OptionalSelect.vue'
 import { listingLine } from '../../holdings/presentation/holdingText'
 import type { InvestmentBook } from '../../workbook/domain/investmentBook'
@@ -25,6 +26,8 @@ const props = defineProps<{
 }>()
 
 const pages = inject(NEW_RECORD_PAGES, null)
+/** On a phone New holding shows its icon alone, so the field keeps room for its search's placeholder. */
+const phone = usePhoneLayout()
 const items = computed(() => props.book.instruments.map((candidate) => ({ label: candidate.name, value: candidate.id as string, description: listingLine(candidate), isin: candidate.isin ?? '' })))
 </script>
 
@@ -44,7 +47,8 @@ const items = computed(() => props.book.instruments.map((candidate) => ({ label:
       <UButton
         v-if="pages !== null"
         :to="pages.holding(field)"
-        :label="words.fields.newHolding"
+        v-bind="phone ? {} : { label: words.fields.newHolding }"
+        :aria-label="words.fields.newHolding"
         icon="i-lucide-plus"
         color="neutral"
         variant="outline"
