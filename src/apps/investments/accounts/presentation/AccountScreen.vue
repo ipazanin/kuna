@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 
@@ -13,8 +13,8 @@ import { usePortfolio } from '../../holdings/presentation/usePortfolio'
 import { accountSources } from '../../imports/domain/accountIntake'
 import { ibkrMailReader } from '../../mail/domain/ibkrFlexRecipe'
 import { listedTransactions, passesFilter } from '../../transactions/domain/listedTransactions'
-import { transactionLine, transactionName } from '../../transactions/presentation/transactionLine'
-import { transactionLink } from '../../transactions/presentation/transactionPages'
+import { transactionLine } from '../../transactions/presentation/transactionLine'
+import TransactionRows from '../../transactions/presentation/TransactionRows.vue'
 import { words as transactionWords } from '../../transactions/presentation/words'
 import { useInvestmentsBooks } from '../../workbook/application/investmentsStore'
 import { hasTransactions } from '../../workbook/domain/investmentBook'
@@ -29,7 +29,6 @@ import type { Fact } from '../../../../shared/ui/FactGrid.vue'
 import KpiTile from '../../../../shared/ui/KpiTile.vue'
 import ListRow from '../../../../shared/ui/ListRow.vue'
 import MoneyText from '../../../../shared/ui/MoneyText.vue'
-import ShowAllButton, { FIRST_SHOWN } from '../../../../shared/ui/ShowAllButton.vue'
 import { detailsStateOf } from '../../../../shared/ui/detailsPage'
 
 /**
@@ -75,8 +74,6 @@ const records = computed(() => {
     .filter((entry) => passesFilter(entry, { kind: null, account: shown.id, instrument: null }))
     .map((entry) => ({ entry, line: transactionLine(entry) }))
 })
-const showAll = ref(false)
-const shownRecords = computed(() => (showAll.value ? records.value : records.value.slice(0, FIRST_SHOWN)))
 </script>
 
 <template>
@@ -113,20 +110,8 @@ const shownRecords = computed(() => (showAll.value ? records.value : records.val
         <FactGrid :facts="cash" class="px-4 pt-3 pb-4 sm:px-5" />
       </AppCard>
       <AppCard :title="transactionWords.title" :subtitle="transactionWords.newestFirst" data-testid="account-transactions">
-        <ul v-if="records.length > 0" class="near-figures flex flex-col py-2">
-          <li v-for="{ entry, line } in shownRecords" :key="entry.record.id" class="border-t border-default first:border-t-0">
-            <ListRow :to="transactionLink(entry)" :title="transactionName(entry)" :caption="line.subject" data-testid="account-transaction">
-              <template #amount>
-                <MoneyText v-if="line.euros !== null" :cents="line.euros" v-bind="line.flows ? { tone: 'flow' } : { sign: 'magnitude' }" />
-                <span v-else class="figure text-muted">{{ line.moved }}</span>
-              </template>
-            </ListRow>
-          </li>
-        </ul>
+        <TransactionRows v-if="records.length > 0" :records="records" :label="transactionWords.title" :show-account="false" />
         <EmptyState v-else line :title="words.page.noTransactions" />
-        <div v-if="records.length > FIRST_SHOWN" class="px-4 pb-4 sm:px-5">
-          <ShowAllButton v-model:expanded="showAll" :total="records.length" />
-        </div>
       </AppCard>
     </template>
   </DetailsPage>

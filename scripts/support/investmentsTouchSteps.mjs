@@ -1,5 +1,5 @@
 import { returnFill } from '../../src/apps/investments/performance/presentation/returnFill.ts'
-import { focusIsIn, shootAt } from './flowHelpers.mjs'
+import { dismissToasts, focusIsIn, shootAt } from './flowHelpers.mjs'
 import { openScreen } from './openScreen.mjs'
 import { delay, typeDay } from './pressing.mjs'
 import { settleCharts } from './settleCharts.mjs'
@@ -216,6 +216,8 @@ export function investmentsTouchSteps({ page, width, shoot, BASE }) {
     await change.tap()
     await page.waitForSelector('[data-testid="instrument-form"]', { visible: true, timeout: 5_000 })
     await focusIsIn(page, switchSelector, `${width}px the typed-only line’s Change does not open the edit page at Don’t fetch facts`)
+    // On a phone the Save's toast sits over the page's Cancel.
+    await dismissToasts(page)
     await cancelHoldingEdit()
   })
 

@@ -1,0 +1,171 @@
+<script setup lang="ts">
+import { computed, useTemplateRef } from 'vue'
+
+import type { ListedTransaction } from '../domain/listedTransactions'
+import type { TransactionLine } from './transactionLine'
+import { transactionLink } from './transactionPages'
+import { words } from './words'
+import { dayLabel } from '../../../../shared/calendar/dayLabel'
+import { monthOf } from '../../../../shared/calendar/monthKey'
+import { monthLabel } from '../../../../shared/calendar/monthLabel'
+import { roomAtLeast } from '../../../../shared/layout/pageRoom'
+import { plural } from '../../../../shared/text/translation'
+import DrillLink from '../../../../shared/ui/DrillLink.vue'
+import FigureTable from '../../../../shared/ui/FigureTable.vue'
+import MoneyText from '../../../../shared/ui/MoneyText.vue'
+import RecordRow from '../../../../shared/ui/RecordRow.vue'
+import { useVirtualRows } from '../../../../shared/ui/virtualRows'
+
+/**
+ * Investments records under their month headings, newest first, each opening its page: a table with a column for each fact where
+ * the page has room, a list on a narrower one. A long list renders only the months near the window.
+ */
+const props = defineProps<{
+  /** Already in display order. */
+  records: readonly { readonly entry: ListedTransaction; readonly line: TransactionLine }[]
+  /** What a screen reader calls the table. */
+  label: string
+  /** Off on one account's page, where naming the account on every row says nothing. */
+  showAccount: boolean
+}>()
+
+const wide = roomAtLeast(props.showAccount ? 45 : 42)
+const columns = computed(() => (props.showAccount ? 4 : 3))
+
+interface Row extends TransactionLine {
+  readonly entry: ListedTransaction
+  readonly date: string
+  /** Its place in the list from 1, which a screen reader reads with the list's length. */
+  readonly place: number
+}
+
+const rows = computed((): Row[] => props.records.map(({ entry, line }, index) => ({ ...line, entry, date: dayLabel(entry.record.date), place: index + 1 })))
+
+/** Each month with its rows, and the table's row its heading takes, counted from 2 under the table's head. */
+const months = computed(() => {
+  const groups: { key: string; label: string; rows: Row[]; firstRow: number }[] = []
+  let next = 2
+  for (const row of rows.value) {
+    const month = monthOf(row.entry.record.date)
+    const last = groups.at(-1)
+    if (last?.key === month) last.rows.push(row)
+    else {
+      groups.push({ key: month, label: monthLabel(month), rows: [row], firstRow: next })
+      next += 1
+    }
+    next += 1
+  }
+  return groups
+})
+
+/** Both forms render each month with its rows as one item. */
+const start = useTemplateRef<HTMLElement>('start')
+const monthKeys = computed(() => months.value.map((month) => month.key))
+const { items, before, after, measure, focusIn, focusOut } = useVirtualRows({
+  keys: () => monthKeys.value,
+  estimate: (index) => 48 + 64 * (months.value[index]?.rows.length ?? 1),
+  start,
+  startEdge: () => (wide.value ? 'bottom' : 'top'),
+})
+const shownMonths = computed(() =>
+  items.value.flatMap(({ index }) => {
+    const month = months.value[index]
+    return month === undefined ? [] : [{ index, month }]
+  }),
+)
+
+function placeAndAccount(row: Row): string {
+  return [row.date, props.showAccount ? row.account : ''].filter((part) => part !== '').join(' · ')
+}
+</script>
+
+<template>
+  <FigureTable v-if="wide" class="px-1 pt-3 pb-2 sm:px-2" :label="label" :row-count="1 + months.length + rows.length" data-testid="transactions-table" @focusin="focusIn" @focusout="focusOut">
+    <thead ref="start">
+      <tr>
+        <th scope="col" class="text-start">{{ words.columns.date }}</th>
+        <th scope="col" class="text-start">{{ words.columns.what }}</th>
+        <th v-if="showAccount" scope="col" class="text-start">{{ words.columns.account }}</th>
+        <th scope="col" class="text-end">{{ words.columns.amount }}</th>
+      </tr>
+    </thead>
+    <tbody v-if="before > 0" aria-hidden="true">
+      <tr>
+        <td :colspan="columns" class="p-0" :style="{ height: `${before}px` }" />
+      </tr>
+    </tbody>
+    <tbody v-for="{ index, month } in shownMonths" :key="month.key" :ref="measure" :data-index="index">
+      <tr class="group-row" :aria-rowindex="month.firstRow" data-testid="transactions-month">
+        <th scope="rowgroup" :colspan="columns" class="text-start">
+          {{ month.label }} <span class="type-caption font-normal">· {{ plural(words.inMonth(month.rows.length), month.rows.length) }}</span>
+        </th>
+      </tr>
+      <RecordRow
+        v-for="(row, place) in month.rows"
+        :key="row.entry.record.id"
+        :to="transactionLink(row.entry)"
+        :aria-rowindex="month.firstRow + 1 + place"
+        data-testid="transaction-row"
+        :data-kind="row.entry.kind"
+      >
+        <td class="align-top text-toned">{{ row.date }}</td>
+        <th scope="row" class="cell-wraps text-start font-normal">
+          <DrillLink kind="record" :to="transactionLink(row.entry)" class="text-highlighted" data-testid="transaction-open">{{ row.kind }}</DrillLink>
+          <span class="block type-caption">{{ row.subject }}</span>
+          <span v-if="row.terms !== ''" class="block type-caption">{{ row.terms }}</span>
+        </th>
+        <td v-if="showAccount" class="cell-wraps text-start align-top text-toned">{{ row.account }}</td>
+        <td class="cell-wraps text-end align-top">
+          <MoneyText v-if="row.euros !== null" :cents="row.euros" v-bind="row.flows ? { tone: 'flow' } : { sign: 'magnitude' }" />
+          <span v-else class="figure text-muted">{{ row.moved }}</span>
+          <span v-if="row.euros !== null && row.moved !== ''" class="block type-caption">{{ row.moved }}</span>
+          <span v-if="row.foreign !== ''" class="block type-caption">{{ row.foreign }}</span>
+        </td>
+      </RecordRow>
+    </tbody>
+    <tbody v-if="after > 0" aria-hidden="true">
+      <tr>
+        <td :colspan="columns" class="p-0" :style="{ height: `${after}px` }" />
+      </tr>
+    </tbody>
+  </FigureTable>
+  <div v-else class="pt-3 pb-2" data-testid="transactions-rows">
+    <div ref="start" :style="{ paddingTop: `${before}px`, paddingBottom: `${after}px` }" @focusin="focusIn" @focusout="focusOut">
+      <section v-for="{ index, month } in shownMonths" :key="month.key" :ref="measure" :data-index="index" class="flow-root">
+        <h2 class="group-row flex items-baseline justify-between gap-3 px-4 py-2.5 type-body" data-testid="transactions-month">
+          <span>{{ month.label }}</span>
+          <span class="type-caption font-normal">{{ plural(words.inMonth(month.rows.length), month.rows.length) }}</span>
+        </h2>
+        <ul>
+          <RecordRow
+            v-for="row in month.rows"
+            :key="row.entry.record.id"
+            as="li"
+            :aria-setsize="rows.length"
+            :aria-posinset="row.place"
+            :to="transactionLink(row.entry)"
+            class="flex items-center gap-1 border-t border-default px-4 first:border-t-0"
+            data-testid="transaction-row"
+            :data-kind="row.entry.kind"
+          >
+            <span class="flex min-w-0 flex-1 flex-col gap-0.5 py-2.5">
+              <span class="flex items-baseline justify-between gap-3 type-body">
+                <DrillLink kind="record" :to="transactionLink(row.entry)" class="min-w-0 break-words text-highlighted" data-testid="transaction-open">{{ row.kind }} · {{ row.subject }}</DrillLink>
+                <MoneyText v-if="row.euros !== null" :cents="row.euros" v-bind="row.flows ? { tone: 'flow' } : { sign: 'magnitude' }" class="shrink-0" />
+                <span v-else class="figure shrink-0 text-muted">{{ row.moved }}</span>
+              </span>
+              <span class="flex items-baseline justify-between gap-3 type-caption">
+                <span class="min-w-0 break-words">{{ placeAndAccount(row) }}</span>
+                <span v-if="row.euros !== null && row.moved !== ''" class="shrink-0">{{ row.moved }}</span>
+              </span>
+              <span v-if="row.terms !== '' || row.foreign !== ''" class="flex flex-wrap items-baseline gap-x-3 type-caption">
+                <span v-if="row.terms !== ''" class="min-w-0 break-words">{{ row.terms }}</span>
+                <span v-if="row.foreign !== ''" class="ms-auto">{{ row.foreign }}</span>
+              </span>
+            </span>
+          </RecordRow>
+        </ul>
+      </section>
+    </div>
+  </div>
+</template>
