@@ -139,7 +139,7 @@ export function tripsFlowIn(language) {
 }
 
 /**
- * New travel order adds one to Example Town on its add page, which then opens the new order's page in its place with Undo. Edit
+ * New travel order adds one to Zadar on its add page, which then opens the new order's page in its place with Undo. Edit
  * there opens the order's edit page, whose Delete goes to the list without it, and Undo brings it back.
  */
 export function tripAddDeleteFlowIn(language) {
@@ -150,7 +150,7 @@ export function tripAddDeleteFlowIn(language) {
     await pressSelector(page, press, '[data-testid="trips-new"]')
     await editPageOpen(page, '[data-testid="trip-order-edit-page"] [data-testid="trip-destination"]', '#/company/trip/new', 'New travel order')
     const number = await page.$eval('input[data-testid="trip-number"], [data-testid="trip-number"] input', (input) => input.value)
-    await setField(await page.$('[data-testid="trip-destination"] input, input[data-testid="trip-destination"]'), 'Example Town')
+    await setField(await page.$('[data-testid="trip-destination"] input, input[data-testid="trip-destination"]'), 'Zadar')
     await pressSelector(page, press, '[data-testid="trip-order-save"]')
     await toast(page, words.orderPage.added).catch(async (failure) => {
       const refused = await page.$eval('[data-testid="trip-order-refusal"]', (alert) => alert.textContent?.trim() ?? '').catch(() => '')
