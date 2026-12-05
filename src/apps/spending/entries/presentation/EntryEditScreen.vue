@@ -439,7 +439,6 @@ watch(
       :adding="addingInApp"
       :categories="categories"
       :link="entry === null ? addLinked : undefined"
-      @linked="linked"
     />
     <FormGrid v-else data-testid="spending-entry-fields">
       <UFormField v-if="whole" :label="words.dialog.kind" class="sm:col-span-2">
