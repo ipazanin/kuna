@@ -355,8 +355,18 @@ export function kunaConfig(exempt) {
     { name: 'kuna/type-roles-shared-ui', files: ['src/shared/ui/**/*.vue'], rules: { 'kuna/type-roles': 'error' } },
     { name: 'kuna/shoot-at', files: ['scripts/**/*.mjs'], rules: { 'kuna/shoot-at': 'error' } },
     { name: 'kuna/context-closes', files: ['scripts/**/*.mjs'], ignores: ['scripts/support/browsers.mjs'], rules: { 'kuna/context-closes': 'error' } },
-    // A support file holds one part of one app's checks, so parallel work lands in different files.
-    { name: 'kuna/support-length', files: ['scripts/support/*.mjs'], rules: { 'max-lines': ['error', { max: 3000, skipBlankLines: false, skipComments: false }] } },
+    {
+      name: 'kuna/open-screen',
+      files: ['scripts/visual-check.mjs', 'scripts/touch-check.mjs', 'scripts/support/**/*.mjs'],
+      ignores: ['scripts/support/openScreen.mjs'],
+      rules: { 'kuna/open-screen': 'error' },
+    },
+    // A support file holds one part of one app's checks, so parallel work lands in different files, and each check keeps its steps there.
+    {
+      name: 'kuna/support-length',
+      files: ['scripts/support/*.mjs', 'scripts/visual-check.mjs', 'scripts/touch-check.mjs'],
+      rules: { 'max-lines': ['error', { max: 3000, skipBlankLines: false, skipComments: false }] },
+    },
     { name: 'kuna/book-casts', files: ['tests/**/*.ts'], rules: { 'kuna/book-casts': 'error' } },
     { name: 'kuna/date-parameters', files: ['src/**/words.ts'], rules: { 'kuna/date-parameters': 'error' } },
     { name: 'kuna/date-spans', files: ['src/**/*.{ts,vue}'], ignores: ['src/shared/calendar/**'], rules: { 'kuna/date-spans': 'error' } },

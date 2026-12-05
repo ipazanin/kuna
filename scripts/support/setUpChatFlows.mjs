@@ -15,6 +15,7 @@ import { en as assetsAssistantEnglish, hr as assetsAssistantCroatian } from '../
 import { allowIfAsked, forgetAssist, keepAiKey, openChat, sendInChat } from './chatFlows.mjs'
 import { delay, pressSelector } from './pressing.mjs'
 import { SAMPLE_INSTANT } from './pageClock.mjs'
+import { openScreen } from './openScreen.mjs'
 
 const CHAT_WORDS = { en: chatEnglish, hr: chatCroatian }
 const FIRST_RUN_WORDS = { en: storageEnglish.firstRun, hr: storageCroatian.firstRun }
@@ -329,7 +330,7 @@ export function onFreshDevice(run, hash) {
         ),
       )
     })
-    await page.goto(page.url().replace(/#.*$/, hash), { waitUntil: 'networkidle0' })
+    await openScreen(page, page.url().replace(/#.*$/, hash), { waitUntil: 'networkidle0' })
     await page.reload({ waitUntil: 'networkidle0' })
     await run(page, tools)
   }

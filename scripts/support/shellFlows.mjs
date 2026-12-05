@@ -56,6 +56,7 @@ import {
   toast,
   toastMatching,
 } from './flowHelpers.mjs'
+import { openScreen } from './openScreen.mjs'
 import { onSampleDay } from './pageClock.mjs'
 
 const SHELL_WORDS = { en: shellEnglish, hr: shellCroatian }
@@ -918,7 +919,7 @@ export async function setUpInOtherTabFlow(page, { shoot, inspect }) {
   const otherTab = await page.browserContext().newPage()
   await onSampleDay(otherTab)
   try {
-    await otherTab.goto(page.url().replace(/#.*$/, '#/assets'), { waitUntil: 'networkidle0' })
+    await openScreen(otherTab, page.url().replace(/#.*$/, '#/assets'), { waitUntil: 'networkidle0' })
     await firstRunAt(otherTab, ASSETS, 'home')
     const clickIt = (element) => element.click()
     await chooseOption(otherTab, clickIt, 'assets-start-home', words.writes.firstRun.home.browser)

@@ -656,6 +656,10 @@ export const kunaPlugin = {
       ["CallExpression[callee.property.name='close'][callee.object.name=/(?:^c|C)ontext$|^browser$/]", "CallExpression[callee.property.name='close'][callee.object.property.name='browser']"],
       "Close a context through the session's closeContext from withBrowser in scripts/support/browsers.mjs, so a run whose Chrome dropped its connection records it and goes on with a new browser.",
     ),
+    'open-screen': refusedSyntax(
+      ["CallExpression[callee.property.name='goto']"],
+      'Open an address with openScreen from scripts/support/openScreen.mjs, which opens it again when Chrome detaches the frame navigating there.',
+    ),
     'date-parameters': dateParameters,
     'date-spans': dateSpans,
     'record-factories': recordFactories,

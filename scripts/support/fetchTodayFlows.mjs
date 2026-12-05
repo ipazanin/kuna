@@ -2,6 +2,7 @@ import { en as homeEnglish, hr as homeCroatian } from '../../src/apps/investment
 import { en as holdingsEnglish, hr as holdingsCroatian } from '../../src/apps/investments/holdings/presentation/words.ts'
 import { en as overviewEnglish, hr as overviewCroatian } from '../../src/apps/investments/overview/presentation/words.ts'
 import { en as pricesEnglish, hr as pricesCroatian } from '../../src/apps/investments/prices/presentation/words.ts'
+import { openScreen } from './openScreen.mjs'
 import { shiftPageClock } from './pageClock.mjs'
 
 const VISIBLE = { visible: true, timeout: 10_000 }
@@ -22,7 +23,7 @@ async function reopenAt(page, clock) {
   await shiftPageClock(page, Date.parse(clock.instant) - Date.now())
   const address = new URL(page.url())
   address.searchParams.set('day', clock.instant.slice(0, 10))
-  await page.goto(address.href, { waitUntil: 'networkidle0' })
+  await openScreen(page, address.href, { waitUntil: 'networkidle0' })
 }
 
 /**

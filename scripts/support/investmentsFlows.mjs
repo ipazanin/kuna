@@ -54,6 +54,7 @@ import {
   undo,
   undoIn,
 } from './flowHelpers.mjs'
+import { openScreen } from './openScreen.mjs'
 import { onSampleDay } from './pageClock.mjs'
 
 /** Leaves an edit page by Cancel without saving, saying Leave when it asks about changes not saved, and waits for its form to go. */
@@ -240,7 +241,7 @@ export async function investmentsKeyRemovedElsewhereFlow(page, { inspect }) {
     localStorage.setItem('kuna.secret.twelvedata', 'made-up-twelve-data-key-0042')
     localStorage.setItem('kuna.secret-changed.twelvedata', at)
   }, FAKE_KEY_SAVED_AT)
-  await page.goto(page.url().replace(/load=\d+/, `load=${Date.now()}`), { waitUntil: 'networkidle0' })
+  await openScreen(page, page.url().replace(/load=\d+/, `load=${Date.now()}`), { waitUntil: 'networkidle0' })
   await page.waitForSelector(`${TWELVE_DATA_ROW}[data-kept="false"]`, { timeout: 10_000 }).catch(() => {
     throw new Error('the sync on open kept the key another browser removed later')
   })
@@ -450,7 +451,7 @@ export async function deleteDataBrowserFlow(page, { press, shoot, inspect }) {
   const otherTab = await page.browserContext().newPage()
   await onSampleDay(otherTab)
   try {
-    await otherTab.goto(page.url().replace('#/investments/settings', '#/investments'), { waitUntil: 'networkidle0' })
+    await openScreen(otherTab, page.url().replace('#/investments/settings', '#/investments'), { waitUntil: 'networkidle0' })
     await otherTab.waitForSelector('[data-testid="investments-cards"]', { visible: true, timeout: 10_000 })
     await page.bringToFront()
     await openDeleteDialog(page, press, [text.browserFile, text.staysHere, text.staysBrowser])
@@ -1370,7 +1371,7 @@ export function investmentsMailFlowIn(language, variant = 'plain') {
     const shoot = (name) => shootAs(croatian ? `${name}-${language}` : name)
     await syncAndSettle(page, press)
     if (variant === 'misfit') {
-      await page.goto(page.url().replace(/#.*$/, '#/investments/settings?tab=general#mail'), { waitUntil: 'networkidle0' })
+      await openScreen(page, page.url().replace(/#.*$/, '#/investments/settings?tab=general#mail'), { waitUntil: 'networkidle0' })
       await page.waitForSelector('[data-testid="investments-mail"]', { visible: true, timeout: 10_000 })
       await syncAndSettle(page, press)
       await page.waitForSelector('[data-testid="investments-mail"] [data-testid="mail-entry"][data-entry="misfit"]', { visible: true, timeout: 10_000 }).catch(() => {

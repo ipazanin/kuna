@@ -241,6 +241,7 @@ import { writeClosesSamples } from './support/closesSampleFiles.mjs'
 import { writeWorkbookSamples } from './support/workbookSampleFile.mjs'
 import { runSelection } from './support/runSelection.mjs'
 import { servePreview } from './support/servePreview.mjs'
+import { openScreen } from './support/openScreen.mjs'
 import { shotIndex } from './support/shotIndex.mjs'
 import { settleCharts } from './support/settleCharts.mjs'
 import { screenshotWholePage } from './support/wholePage.mjs'
@@ -1066,22 +1067,6 @@ if (unmatched !== null) {
 }
 const served = selection.serve === null ? null : await servePreview(selection.serve)
 const BASE = served?.base ?? selection.base
-/** How many times a screen opens again after Chrome says the frame navigating to it was detached. */
-const DETACHED_RETRIES = 2
-
-/**
- * Opens the address, and opens it again up to twice when Chrome says the frame navigating there was detached, a failure of Chrome's own
- * that says nothing about the screen. Any other failure throws as it came, and so does that one once the retries are spent.
- */
-async function openScreen(page, url, options) {
-  for (let retry = 0; ; retry += 1) {
-    try {
-      return await page.goto(url, options)
-    } catch (failure) {
-      if (retry === DETACHED_RETRIES || !String(failure?.message ?? failure).includes('Navigating frame was detached')) throw failure
-    }
-  }
-}
 
 // Screens and flows are dealt out as one list, since a flow takes far longer than a screen.
 const shared = selection.share([...chosenVisits, ...chosenFlows].map((checked) => checked.name))

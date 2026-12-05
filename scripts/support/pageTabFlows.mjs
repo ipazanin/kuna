@@ -6,6 +6,7 @@
 import { en as companyEnglish, hr as companyCroatian } from '../../src/apps/company/words.ts'
 import { en as settingsEnglish, hr as settingsCroatian } from '../../src/apps/company/settings/presentation/words.ts'
 import { en as yearEnglish, hr as yearCroatian } from '../../src/apps/company/packs/hr-doo/presentation/year/words.ts'
+import { openScreen } from './openScreen.mjs'
 import { delay } from './pressing.mjs'
 
 const TAB_WORDS = {
@@ -76,7 +77,7 @@ export function pageTabsFlowIn(language) {
       'the second Back did not return to General with no tab in the address',
     )
 
-    await page.goto(page.url().replace(/#.*$/, '#/company/settings?tab=books'), { waitUntil: 'networkidle0' })
+    await openScreen(page, page.url().replace(/#.*$/, '#/company/settings?tab=books'), { waitUntil: 'networkidle0' })
     await page.reload({ waitUntil: 'networkidle0' })
     await until(page, (state) => state.open?.startsWith(settings.booksFile) && state.inStrip, 'a link to the last tab did not open it in sight in the strip')
     await shoot('page-tabs-last')

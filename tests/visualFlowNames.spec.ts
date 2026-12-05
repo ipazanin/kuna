@@ -8,6 +8,7 @@ import { investmentsVisualFlows } from '../scripts/support/investmentsVisualFlow
 import { loansVisualFlows } from '../scripts/support/loansVisualFlows.mjs'
 import { shellVisualFlows } from '../scripts/support/shellVisualFlows.mjs'
 import { spendingVisualFlows } from '../scripts/support/spendingVisualFlows.mjs'
+import { touchSteps } from '../scripts/support/touchSteps.mjs'
 
 // The specs run without the Vue compiler or Nuxt UI's app, which each app's sync status and toasts need.
 vi.mock('../src/apps/spending/workbook/presentation/LocalSpendingStatus.vue', () => ({ default: {} }))
@@ -28,6 +29,7 @@ const APPS: readonly AppContribution[] = [
 /** The files a flow drops on a page, which no flow reads while the list is built. */
 const SAMPLES = {
   IMPORT_FILE: '',
+  TEMPLATE_FILE: '',
   IMPORT_SAMPLES: {},
   SPENDING_IMPORT_SAMPLES: {},
   SPENDING_RECEIPT_SAMPLES: {},
@@ -45,6 +47,8 @@ const FLOWS: readonly { name: string; hash: string }[] = [
   ...loansVisualFlows(),
   ...assetsVisualFlows(),
 ]
+
+const TOUCH_STEPS: readonly { name: string }[] = touchSteps(SAMPLES)
 
 /** Each app screen below the app's own page, such as /company/sorting, with the prefix its flows' names start with, such as company-sorting. */
 const SCREENS = APPS.flatMap((app) => app.screens)
@@ -81,5 +85,13 @@ describe("a visual flow's name", () => {
     })
 
     expect(astray).toEqual([])
+  })
+})
+
+describe("a touch step's name", () => {
+  it('is given to one step only, since the shot index and --only tell steps apart by name', () => {
+    const named = TOUCH_STEPS.map((step) => step.name)
+
+    expect(named.filter((name, index) => named.indexOf(name) !== index)).toEqual([])
   })
 })
