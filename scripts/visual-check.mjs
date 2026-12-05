@@ -233,6 +233,7 @@ import { collapseAndExpand } from './support/cardFlows.mjs'
 import { englishLeftOn } from './support/englishLeft.mjs'
 import { rowsOpeningNothingOn } from './support/rowsOpeningNothing.mjs'
 import { textOverlapsOn } from './support/textOverlap.mjs'
+import { textBesideTrailingIconsOn } from './support/trailingIcons.mjs'
 import { writeChatAttachmentSamples } from './support/chatAttachmentFiles.mjs'
 import { MADE_UP_ANTHROPIC_KEY } from './support/chatFlows.mjs'
 import { writeFlexReportSamples, writeImportSamples, writeSpendingImportSamples, writeSpendingReceiptSamples } from './support/importSampleFiles.mjs'
@@ -1203,6 +1204,7 @@ await withBrowser(chromeLaunch(selection.classicScrollbars), async (session) => 
         if (viewport.chatDocked && rendered && framed && (await page.$('[data-testid="chat-dock"]')) === null) fail(scope, 'the chat did not dock beside the page')
         if (inCroatian(visit.query)) for (const english of await englishLeftOn(page)) fail(scope, english)
         for (const overlap of await textOverlapsOn(page)) fail(scope, overlap)
+        for (const field of await textBesideTrailingIconsOn(page)) fail(scope, field)
         for (const row of await rowsOpeningNothingOn(page)) fail(scope, row)
         if (!rendered) fail(scope, `nothing matched ${ready} within 10 s`)
         if (report.title !== visit.title) fail(scope, `title was ${JSON.stringify(report.title)}, expected "${visit.title}"`)
@@ -1346,6 +1348,7 @@ await withBrowser(chromeLaunch(selection.classicScrollbars), async (session) => 
             // A text left in English, an overlap or a card laid out off its rule stays on screen through the states after it, so each is told once.
             const lingering = [
               ...(await textOverlapsOn(page)),
+              ...(await textBesideTrailingIconsOn(page)),
               ...(await rowsOpeningNothingOn(page)),
               ...(inCroatian(query) ? await englishLeftOn(page) : []),
               ...report.offsetTables,

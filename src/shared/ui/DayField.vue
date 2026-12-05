@@ -90,9 +90,10 @@ const picking = ref(false)
 
 /**
  * The day's first digit starts where a text field's text does, each part is as wide as its digits, and the parts stop
- * short of the calendar button, which is 44 px wide on a phone.
+ * short of the calendar button, which is 44 px wide on a phone. The field is never narrower than its parts and that room, so a
+ * caller's fixed width cannot push the year under the button.
  */
-const LOOK = { base: 'ps-2 pe-12', segment: 'px-0.5 tabular-nums data-[segment=day]:w-auto data-[segment=month]:w-auto data-[segment=year]:w-auto', trailing: 'pe-0.5' }
+const LOOK = { base: 'min-w-max ps-2 pe-12', segment: 'px-0.5 tabular-nums data-[segment=day]:w-auto data-[segment=month]:w-auto data-[segment=year]:w-auto', trailing: 'pe-0.5' }
 
 /**
  * A part of the day cancels every key but Tab, Escape too, and a dialog does not close on a cancelled Escape. So Escape
