@@ -12,8 +12,8 @@ import RemovableChip from '../../../../shared/ui/RemovableChip.vue'
 import { words as uiWords } from '../../../../shared/ui/words'
 
 /**
- * Entries' month, account, category, label and event selects, on one line from 640 px that they share by narrowing, and the payee
- * the Payees tab picked as a chip. On a phone they sit in a sheet behind a Filters button in the tab row, and the filters picked show as chips over the list
+ * Entries' month, account, category, label and event selects, and the payee the Payees tab picked as a chip. From 640 px they share
+ * one line by narrowing while each select keeps room for its words, and wrap where the line runs out. On a phone they sit in a sheet behind a Filters button in the tab row, and the filters picked show as chips over the list
  * in one line, with Clear. The default slot holds the list's own action, such as Select.
  */
 const props = defineProps<{
@@ -85,14 +85,13 @@ function remove(key: string): void {
     <FilterChipRow :chips="chips" one-line @remove="remove" @clear="filters.clear()" />
     <slot />
   </div>
-  <div v-else class="flex items-center gap-2">
+  <div v-else class="flex flex-wrap items-center gap-2">
     <USelect
       :model-value="filters.month"
       :items="filters.monthItems"
       size="sm"
       :aria-label="words.filters.month"
-      class="min-w-0 flex-1"
-      :class="filters.span === null ? 'max-w-44' : 'max-w-72'"
+      :class="filters.span === null ? 'max-w-44 min-w-36 flex-1' : 'max-w-full'"
       data-testid="spending-filter-month"
       @update:model-value="filters.pickMonth"
     />
@@ -101,7 +100,7 @@ function remove(key: string): void {
       :items="filters.accountItems"
       size="sm"
       :aria-label="words.filters.account"
-      class="max-w-44 min-w-0 flex-1"
+      class="max-w-44 min-w-36 flex-1"
       data-testid="spending-filter-account"
       @update:model-value="filters.pickAccount"
     />
@@ -112,7 +111,7 @@ function remove(key: string): void {
       :filter-fields="['label', 'description']"
       size="sm"
       :aria-label="words.filters.category"
-      class="max-w-52 min-w-0 flex-1"
+      class="max-w-52 min-w-0 flex-1 sm:min-w-40"
       data-testid="spending-filter-category"
       @update:model-value="filters.pickCategory"
     />
@@ -122,7 +121,7 @@ function remove(key: string): void {
       :items="filters.labelItems"
       size="sm"
       :aria-label="words.filters.label"
-      class="max-w-44 min-w-0 flex-1"
+      class="max-w-44 min-w-36 flex-1"
       data-testid="spending-filter-label"
       @update:model-value="filters.pickLabel"
     />
@@ -132,7 +131,7 @@ function remove(key: string): void {
       :items="filters.eventItems"
       size="sm"
       :aria-label="words.filters.event"
-      class="max-w-44 min-w-0 flex-1"
+      class="max-w-44 min-w-36 flex-1"
       data-testid="spending-filter-event"
       @update:model-value="filters.pickEvent"
     />

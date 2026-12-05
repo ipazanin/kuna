@@ -38,7 +38,7 @@ What Kuna already does. Follow these before inventing a new way. Components are 
 
 - A screen's inner tabs are `PageTabs`, kept in `?tab=`. The first tab is the default and stays out of the address. A count shows where something waits.
 - On a phone a page's filters sit in a `FiltersSheet`, whose Filters button moves into the tab row. What the filters pick shows over the list in one `FilterChipRow`, whose chips that do not fit fold into +N more, with Clear after them.
-- From 640 px a list's filters and its own action, such as Select on Entries, sit on one line. The selects narrow to share it, so no control wraps onto a line of its own.
+- From 640 px a list's filters and its own action, such as Select on Entries, share one line where it fits. The selects narrow to share it but keep room for their words, and wrap onto the next line where the line runs out.
 - A tab that holds one card of words and fields, such as each app's Assistant tab, keeps it to 42rem, the welcome's measure, so its lines stay readable. The card may sit straight in the tab or in one wrapper with no box of its own, as Spending's Bank sync does. `PageTabs` sets it, and the visual check fails a lone card wider. A card of figures, one that holds a table, a chart, a `row-list` or an empty list's line, takes the tab's width.
 
 ## Charts
