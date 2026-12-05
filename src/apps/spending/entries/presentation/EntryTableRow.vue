@@ -69,7 +69,7 @@ const named = computed(() => (props.lead === 'payee' ? props.cells.payee : props
     @menu="emit('menu')"
   >
     <td class="align-top text-toned">{{ dayLabel(row.transaction.date) }}</td>
-    <th scope="row" class="cell-wraps text-start align-top font-normal">
+    <th scope="row" class="cell-wraps text-start align-top font-normal wrap-anywhere">
       <span class="flex items-start gap-2">
         <span v-if="lead === 'category'" class="mt-1.5 size-2.5 shrink-0 rounded-full" :style="{ background: colour }" aria-hidden="true" />
         <span class="flex min-w-0 flex-col gap-0.5">

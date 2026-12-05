@@ -935,7 +935,7 @@ export function chatReceiptRowFlowIn(language, photos) {
       if (tag === null) throw new Error("the chat from a row's camera shows no chip for the row")
       if (tag.includes('Harbour bistro')) throw new Error('the chip names the row by its payee')
       await page
-        .waitForFunction((selector) => document.querySelector(selector)?.closest('li')?.dataset.chatTagged === 'row', { timeout: 10_000 }, bistro)
+        .waitForFunction((selector) => document.querySelector(selector)?.closest('li, tr')?.dataset.chatTagged === 'row', { timeout: 10_000 }, bistro)
         .catch(() => {
           throw new Error('the row photographed for takes no highlight')
         })
