@@ -33,7 +33,7 @@ const emit = defineEmits<{
 <template>
   <ul class="flex flex-wrap items-center gap-x-4 gap-y-1.5 type-caption" data-chart-legend>
     <li v-for="entry in entries" :key="entry.label" class="inline-flex items-center">
-      <button v-if="toggleable" type="button" class="legend-toggle inline-flex items-center gap-1.5" :aria-pressed="!hidden.includes(entry.label)" @click="emit('toggle', entry.label)">
+      <button v-if="toggleable" type="button" class="legend-toggle focus-inset inline-flex items-center gap-1.5" :aria-pressed="!hidden.includes(entry.label)" @click="emit('toggle', entry.label)">
         <span class="swatch" :class="`swatch-${entry.mark ?? 'bar'}`" :style="{ '--swatch': entry.colour }" aria-hidden="true" />
         <span>{{ entry.label }}</span>
       </button>
@@ -60,10 +60,5 @@ const emit = defineEmits<{
 .legend-toggle[aria-pressed='false'] {
   opacity: 0.45;
   text-decoration: line-through;
-}
-
-.legend-toggle:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 0;
 }
 </style>

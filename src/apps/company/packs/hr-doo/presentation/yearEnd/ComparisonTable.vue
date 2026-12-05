@@ -131,7 +131,7 @@ function isMoney(value: ShownValue): value is { readonly cents: Money } {
             .join(', ')
         }}<template v-if="row.explainedBy.length > NAMED">{{ words.comparison.andMore(row.explainedBy.length - NAMED) }}</template>
       </p>
-      <button type="button" class="line-toggle mt-auto" :aria-expanded="open.has(row.key)" :aria-controls="`${testId}-${row.key}`" data-testid="comparison-toggle" @click="toggle(row.key)">
+      <button type="button" class="line-toggle focus-inset mt-auto" :aria-expanded="open.has(row.key)" :aria-controls="`${testId}-${row.key}`" data-testid="comparison-toggle" @click="toggle(row.key)">
         <UIcon name="i-lucide-chevron-right" class="line-chevron size-4 shrink-0 text-muted" :class="{ 'is-open': open.has(row.key) }" aria-hidden="true" />
         <span>{{ open.has(row.key) ? words.comparison.hide : words.comparison.show }}</span>
       </button>
@@ -163,7 +163,7 @@ function isMoney(value: ShownValue): value is { readonly cents: Money } {
             <th scope="row" class="cell-wraps text-start font-normal">
               <button
                 type="button"
-                class="row-toggle"
+                class="row-toggle focus-inset"
                 :aria-expanded="open.has(row.key)"
                 :aria-controls="`${testId}-${row.key}`"
                 :aria-label="words.comparison.howBuilt(row.label)"

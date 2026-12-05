@@ -105,11 +105,6 @@ const spokenBreakdown = computed(() =>
   border-radius: 999px;
 }
 
-.payee-categories:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
 /* One part per category, in its colour, with a surface gap so parts of one colour stay apart. */
 .split {
   display: flex;

@@ -40,11 +40,6 @@ defineEmits<{
   text-decoration-color: var(--accent);
 }
 
-.build-up-button:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
 @media (max-width: 639px) {
   .build-up-button {
     display: inline-flex;

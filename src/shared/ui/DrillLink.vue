@@ -51,8 +51,6 @@ withDefaults(
 }
 
 .drill-link:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
   text-decoration-color: var(--accent);
 }
 

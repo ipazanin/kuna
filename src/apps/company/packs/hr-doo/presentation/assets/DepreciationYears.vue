@@ -47,7 +47,14 @@ const WHEN = { past: '', current: words.years.thisYear, ahead: words.years.toCom
 <template>
   <ul class="flex flex-col" data-testid="depreciation-years">
     <li v-for="line in years" :key="line.year" class="year-row">
-      <button type="button" class="year-toggle" :aria-expanded="open.has(line.year)" :aria-controls="`depreciation-${line.year}`" data-testid="depreciation-year-toggle" @click="toggle(line.year)">
+      <button
+        type="button"
+        class="year-toggle focus-inset"
+        :aria-expanded="open.has(line.year)"
+        :aria-controls="`depreciation-${line.year}`"
+        data-testid="depreciation-year-toggle"
+        @click="toggle(line.year)"
+      >
         <UIcon name="i-lucide-chevron-right" class="year-chevron size-4 shrink-0 text-muted" :class="{ 'is-open': open.has(line.year) }" aria-hidden="true" />
         <span class="figure type-card-title">{{ line.year }}</span>
         <span v-if="WHEN[line.when]" class="type-caption">{{ WHEN[line.when] }}</span>

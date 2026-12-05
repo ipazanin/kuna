@@ -735,6 +735,22 @@ export const kunaPlugin = {
       ],
       'A pair of buttons that moves a row up or down is a MoveButtons, which keeps both at 44 px and alike in every list.',
     ),
+    'focus-outlines': {
+      meta: { type: 'problem', schema: [] },
+      create(context) {
+        const visitors = {
+          "VElement[name='style'] > VText"(node) {
+            if (/(?:^|[;{\s])outline(?:-[a-z]+)?\s*:/.test(node.value)) {
+              context.report({
+                node,
+                message: 'A control shows the one focus ring of :focus-visible in app.css, and a row that a card crops takes focus-inset. A style block never draws its own outline.',
+              })
+            }
+          },
+        }
+        return context.sourceCode.parserServices.defineDocumentVisitor?.(visitors) ?? {}
+      },
+    },
     'search-fields': refusedSyntax(
       [
         "VElement[rawName=/^(?:UInput|u-input)$/] > VStartTag > VAttribute[directive=false][key.name='icon'][value.value='i-lucide-search']",

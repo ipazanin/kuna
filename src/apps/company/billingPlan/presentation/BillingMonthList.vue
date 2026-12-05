@@ -42,7 +42,7 @@ function toggle(month: MonthKey): void {
     <li v-for="month in months" :id="`billing-month-${month.month}`" :key="month.month" class="month" :data-selected="month.month === selected || undefined">
       <button
         type="button"
-        class="month-toggle"
+        class="month-toggle focus-inset"
         :aria-expanded="expanded.has(month.month)"
         :aria-controls="`billing-month-detail-${month.month}`"
         data-testid="billing-month-toggle"
@@ -124,13 +124,8 @@ function toggle(month: MonthKey): void {
   align-items: center;
   column-gap: 0.75rem;
   padding: 0.5rem 0;
-  text-align: start;
-}
-
-.month-toggle:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
   border-radius: var(--radius-control);
+  text-align: start;
 }
 
 .month-label {
