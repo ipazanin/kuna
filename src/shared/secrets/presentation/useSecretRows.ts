@@ -8,6 +8,8 @@ export interface SecretStore {
   write(id: string, key: string | null): void
   /** Keeps what a Test of the key said, while that key is still the one kept. */
   noteTest(id: string, testedKey: string, outcome: KeyTestOutcome): void
+  /** What the last Test of the kept key said, or null when none ran since that key was kept. */
+  testedOutcome(id: string): KeyTestOutcome | null
 }
 
 /** What a row of a keys card is about: a price vendor or an AI provider, and whether it takes a key. */
@@ -42,22 +44,28 @@ export interface SecretRows<Owner extends SecretOwner, Test> {
 
 /**
  * The key rows of a keys card. A key goes into the store only through `save` and is never read back whole onto the screen.
- * The store keeps what each Test of a kept key said, by `outcomeOf`.
+ * The store keeps what each Test of a kept key said, by `outcomeOf`, and a row starts from it through `restoredTest`,
+ * which answers null for an outcome that holds too little to show again, such as a failure without its reason.
  */
 export function useSecretRows<Owner extends SecretOwner, Test>(
   owners: readonly Owner[],
   store: SecretStore,
   request: (owner: Owner, key: string | null) => Promise<Test>,
   outcomeOf: (test: Test) => KeyTestOutcome,
+  restoredTest: (outcome: KeyTestOutcome) => Test | null,
 ): SecretRows<Owner, Test> {
-  const rowOf = (id: string, test: SecretRow<Test>['test'] = null): SecretRow<Test> => {
+  const keptTest = (id: string): Test | null => {
+    const outcome = store.testedOutcome(id)
+    return outcome === null ? null : restoredTest(outcome)
+  }
+  const rowOf = (id: string, test: SecretRow<Test>['test'] = keptTest(id)): SecretRow<Test> => {
     const key = store.read(id)
     return { kept: key !== null, ending: key === null ? null : keyEnding(key), test }
   }
   const rows = reactive<Record<string, SecretRow<Test>>>(Object.fromEntries(owners.map((owner) => [owner.id, rowOf(owner.id)])))
 
   /** Writes the key, and returns what puts back the one before it, which does nothing once the key changed again. */
-  const write = (id: string, key: string | null, test: Test | null = null): (() => void) => {
+  const write = (id: string, key: string | null, test?: Test): (() => void) => {
     const before = store.read(id)
     store.write(id, key)
     const written = store.read(id)
@@ -73,7 +81,7 @@ export function useSecretRows<Owner extends SecretOwner, Test>(
     rows,
     save(id, typed, test) {
       if (typed.trim() === '') return null
-      const undo = write(id, typed, test ?? null)
+      const undo = write(id, typed, test)
       if (test !== undefined) store.noteTest(id, typed, outcomeOf(test))
       return undo
     },

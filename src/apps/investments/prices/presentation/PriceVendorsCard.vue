@@ -6,7 +6,7 @@ import UInput from '@nuxt/ui/components/Input.vue'
 
 import { pricesDay } from '../application/pricesUpdate'
 import type { PriceVendor } from '../application/priceVendor'
-import { keyOutcomeOf, testVendor } from '../application/vendorTest'
+import { keyOutcomeOf, testVendor, vendorTestOf } from '../application/vendorTest'
 import { PRICE_VENDORS } from '../infrastructure/vendors/priceVendors'
 import { listInWords } from '../../../../shared/text/listInWords'
 import AppCard from '../../../../shared/ui/AppCard.vue'
@@ -25,7 +25,7 @@ import NoteLine from '../../../../shared/ui/NoteLine.vue'
  * browser's requests today, its key in this browser with Save, Test and Remove, and where to claim a free key. With any
  * app's file on Drive, the sync carries the keys through the Google account, and a key it brings shows at once.
  */
-const keys = useSecretRows(PRICE_VENDORS, PAGE_SECRET_STORE, (vendor, key) => testVendor(vendor, pageVendorFetch, key, pricesDay(new Date().toISOString())), keyOutcomeOf)
+const keys = useSecretRows(PRICE_VENDORS, PAGE_SECRET_STORE, (vendor, key) => testVendor(vendor, pageVendorFetch, key, pricesDay(new Date().toISOString())), keyOutcomeOf, vendorTestOf)
 watch(useSecretsChanged(), () => keys.reread())
 const announce = useKeyUndo()
 const { keysSync } = usePageSync()

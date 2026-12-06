@@ -11,6 +11,11 @@ export function keyOutcomeOf(test: VendorTest): KeyTestOutcome {
   return test.kind === 'works' ? 'works' : test.reason === 'refused' ? 'refused' : 'failed'
 }
 
+/** The Test a kept outcome stands for, or null for a failure that kept no reason. */
+export function vendorTestOf(outcome: KeyTestOutcome): VendorTest | null {
+  return outcome === 'works' ? { kind: 'works' } : outcome === 'refused' ? { kind: 'failed', reason: 'refused' } : null
+}
+
 /** Asks the vendor once, with the key, for the last week of its test symbol or for a vendor of facts its profile, to say whether the key works. */
 export async function testVendor(vendor: PriceVendor, fetch: VendorFetch, key: string | null, today: CivilDate): Promise<VendorTest> {
   if (vendor.needsKey && key === null) {

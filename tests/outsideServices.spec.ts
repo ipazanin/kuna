@@ -66,6 +66,8 @@ describe('the price vendors the chat reads', () => {
 
     expect(refused).toMatchObject({ keyTest: 'refused', keyTestedAt: TESTED_AT })
     expect(untested).toMatchObject({ keyTest: null, keyTestedAt: null })
+    expect(refused).toMatchObject({ state: 'last-run-failed' })
+    expect(untested).toMatchObject({ state: 'ready' })
   })
 
   it('reads the IBKR mail as off, ready or stopped, and none without a reader', () => {
@@ -150,6 +152,12 @@ describe('Google and the AI company the chat reads', () => {
     expect(aiCompanyService({ preset: PROVIDER_PRESETS[0]!, keyKept: true, keyTest: { outcome: 'works', testedAt: TESTED_AT }, model: 'Sonnet 5.5', webSearch: false })).toMatchObject({
       keyTest: 'works',
       keyTestedAt: TESTED_AT,
+    })
+  })
+
+  it('stands the AI company as last-run-failed while the last Test of its key was refused', () => {
+    expect(aiCompanyService({ preset: PROVIDER_PRESETS[0]!, keyKept: true, keyTest: { outcome: 'refused', testedAt: TESTED_AT }, model: 'Sonnet 5.5', webSearch: false })).toMatchObject({
+      state: 'last-run-failed',
     })
   })
 })

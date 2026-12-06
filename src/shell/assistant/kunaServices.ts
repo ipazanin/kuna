@@ -49,7 +49,7 @@ export function aiCompanyService({ preset, keyKept, keyTest, model, webSearch }:
     id: 'ai-company',
     name: preset?.name ?? 'AI company',
     kind: 'ai-company',
-    state: preset === null ? 'not-set-up' : keyKept ? 'ready' : 'no-key',
+    state: preset === null ? 'not-set-up' : !keyKept ? 'no-key' : keyTest?.outcome === 'refused' ? 'last-run-failed' : 'ready',
     keyKept: preset === null ? null : keyKept,
     ...keyTestFields(keyTest),
     lastAnswered: null,

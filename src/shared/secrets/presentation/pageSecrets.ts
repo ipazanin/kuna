@@ -1,7 +1,7 @@
 import { readonly, ref } from 'vue'
 import type { Ref } from 'vue'
 
-import { forgetBrowserSecrets, keepSecretChanges, namesSecret, storeKeyTest, storeSecret, storedSecret } from '../infrastructure/browserSecrets'
+import { forgetBrowserSecrets, keepSecretChanges, namesSecret, storeKeyTest, storeSecret, storedKeyTest, storedSecret } from '../infrastructure/browserSecrets'
 import type { KeyTestOutcome } from '../domain/lastKeyTest'
 import type { SecretChanges } from '../domain/secretsFile'
 import type { SecretStore } from './useSecretRows'
@@ -26,6 +26,7 @@ export const PAGE_SECRET_STORE: SecretStore = {
     changed.value += 1
   },
   noteTest: noteKeyTest,
+  testedOutcome: (id) => storedKeyTest(id)?.outcome ?? null,
 }
 
 /** Keeps what a Test of the key said, with the time now, while that key is still the one kept. */

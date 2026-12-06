@@ -4,10 +4,10 @@ import { join } from 'node:path'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import type { PriceVendor } from '../src/apps/investments/prices/application/priceVendor'
-import { keyOutcomeOf, testVendor } from '../src/apps/investments/prices/application/vendorTest'
+import { keyOutcomeOf, testVendor, vendorTestOf } from '../src/apps/investments/prices/application/vendorTest'
 import type { VendorTest } from '../src/apps/investments/prices/application/vendorTest'
 import { fakeVendorFetch } from '../src/apps/investments/prices/infrastructure/fake/fakeVendorAnswers'
-import { forgetBrowserSecrets, keepSecretChanges, storeSecret, storedKeyTest, storedSecretChanges, storedSecret } from '../src/shared/secrets/infrastructure/browserSecrets'
+import { forgetBrowserSecrets, keepSecretChanges, storeKeyTest, storeSecret, storedKeyTest, storedSecretChanges, storedSecret } from '../src/shared/secrets/infrastructure/browserSecrets'
 import { alphaVantage } from '../src/apps/investments/prices/infrastructure/vendors/alphaVantage'
 import { ecb } from '../src/apps/investments/prices/infrastructure/vendors/ecb'
 import { finnhub } from '../src/apps/investments/prices/infrastructure/vendors/finnhub'
@@ -37,6 +37,7 @@ function cardKeys(answer: (vendor: PriceVendor, key: string | null) => VendorTes
       return answer(vendor, key)
     },
     keyOutcomeOf,
+    vendorTestOf,
   )
   return { keys, tested }
 }
@@ -179,10 +180,26 @@ describe('the keys of the Prices card', () => {
   })
 })
 
+describe('the kept Test after a reload', () => {
+  it('starts each row from the last Test kept for its key, and from none for a failure without a reason', async () => {
+    const { keys } = cardKeys((vendor) => (vendor.id === 'alphavantage' ? { kind: 'failed', reason: 'refused' } : { kind: 'works' }))
+    keys.save('twelvedata', LONG_KEY)
+    keys.save('alphavantage', 'other-made-up-key-9876')
+    keys.save('finnhub', 'made-up-finnhub-key-5521')
+    await keys.test(twelveData)
+    await keys.test(PRICE_VENDORS.find((vendor) => vendor.id === 'alphavantage')!)
+    storeKeyTest('finnhub', 'made-up-finnhub-key-5521', 'failed', '2026-11-30T08:00:00.000Z')
+    const { keys: reloaded } = cardKeys()
+    expect(reloaded.rows.twelvedata?.test).toEqual({ kind: 'works' })
+    expect(reloaded.rows.alphavantage?.test).toEqual({ kind: 'failed', reason: 'refused' })
+    expect(reloaded.rows.finnhub?.test).toBeNull()
+  })
+})
+
 describe('a key that changes while it is tested', () => {
   it('drops a result about a key removed or replaced during its Test', async () => {
     let answer: () => void = () => {}
-    const keys = useSecretRows(PRICE_VENDORS, PAGE_SECRET_STORE, () => new Promise<VendorTest>((resolve) => (answer = () => resolve({ kind: 'works' }))), keyOutcomeOf)
+    const keys = useSecretRows(PRICE_VENDORS, PAGE_SECRET_STORE, () => new Promise<VendorTest>((resolve) => (answer = () => resolve({ kind: 'works' }))), keyOutcomeOf, vendorTestOf)
     keys.save('twelvedata', LONG_KEY)
     const running = keys.test(twelveData)
     keys.forget('twelvedata')
@@ -194,7 +211,7 @@ describe('a key that changes while it is tested', () => {
 
   it('keeps no result about a key replaced during its Test', async () => {
     let answer: () => void = () => {}
-    const keys = useSecretRows(PRICE_VENDORS, PAGE_SECRET_STORE, () => new Promise<VendorTest>((resolve) => (answer = () => resolve({ kind: 'works' }))), keyOutcomeOf)
+    const keys = useSecretRows(PRICE_VENDORS, PAGE_SECRET_STORE, () => new Promise<VendorTest>((resolve) => (answer = () => resolve({ kind: 'works' }))), keyOutcomeOf, vendorTestOf)
     keys.save('twelvedata', LONG_KEY)
     const running = keys.test(twelveData)
     keys.save('twelvedata', 'made-up-twelve-data-key-8642')

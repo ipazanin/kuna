@@ -50,7 +50,7 @@ const OUTSIDE_SERVICE_FIELDS: FieldDocs<OutsideService> = {
   state: {
     exposure: 'plain',
     meaning:
-      'ready when nothing is missing or refused, not-set-up, no-key when the key it needs is not kept in this browser, link-ending within 14 days of the end, link-ended, last-run-failed when its last fetch or read got a refusal or an error, signed-out, or off when the owner switched it off. ready does not mean a key was tested, which keyTest says.',
+      'ready when nothing is missing or refused, not-set-up, no-key when the key it needs is not kept in this browser, link-ending within 14 days of the end, link-ended, last-run-failed when its last fetch or read got a refusal or an error, or for a price vendor or an AI company when the last Test of its kept key was refused, signed-out, or off when the owner switched it off. ready does not mean a key was tested, which keyTest says.',
   },
   keyKept: { exposure: 'plain', meaning: 'Whether this browser keeps the key the service needs, or null where it needs none. The key itself never leaves.' },
   keyTest: {

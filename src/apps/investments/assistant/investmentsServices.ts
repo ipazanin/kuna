@@ -34,12 +34,13 @@ export function priceVendorServices(vendors: readonly VendorStanding[], prices: 
   return vendors.map((vendor): OutsideService => {
     const failures = (prices?.failures ?? []).filter(({ series }) => vendorOfKey(series) === vendor.id)
     const missingKey = vendor.needsKey && !vendor.keyKept
+    const keyRefused = vendor.keyTest?.outcome === 'refused'
     const lastAnswered = prices?.answered[vendor.id] ?? null
     return {
       id: vendor.id,
       name: vendor.name,
       kind: 'price-vendor',
-      state: missingKey ? 'no-key' : failures.length > 0 ? 'last-run-failed' : 'ready',
+      state: missingKey ? 'no-key' : failures.length > 0 || keyRefused ? 'last-run-failed' : 'ready',
       keyKept: vendor.needsKey ? vendor.keyKept : null,
       ...keyTestFields(vendor.keyTest),
       lastAnswered,
