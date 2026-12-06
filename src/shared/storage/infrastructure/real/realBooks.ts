@@ -1,10 +1,9 @@
 import { answerFromFirstRun } from '../../../app/kunaStart'
-import { replaceBrowserDocument } from '../browserDocument'
 import { keepChosenCopy } from '../chosenCopy'
 import { decodeDocument } from '../documentFormat'
 import type { DocumentCopy } from '../documentRecordStorage'
 import { createDriveDocument, documentName } from '../driveDocument'
-import { fakeBooksFolder, fakeDriveCopy, fakeDriveSession } from '../fake/fakeDriveSession'
+import { fakeBooksFolder, fakeBrowserCopy, fakeDriveCopy, fakeDriveSession } from '../fake/fakeDriveSession'
 import { saveWorkbookChoice } from '../workbookChoice'
 
 /**
@@ -43,12 +42,7 @@ export async function seedRealBook(app: string): Promise<DocumentCopy | null> {
     return copy
   }
   const id = `${REAL_BOOKS_ID}-${app}`
-  const stored = await replaceBrowserDocument(id, text)
-  const copy: DocumentCopy = {
-    meta: { id, source: 'browser', title: documentName(app), syncedAt, lastExportedAt: null, unexportedSince: null },
-    revision: stored.revision,
-    document,
-  }
+  const copy = await fakeBrowserCopy({ id, title: documentName(app), text, document, syncedAt }, false)
   await keepChosenCopy(app, copy)
   answerFromFirstRun('browser', app, false)
   return copy

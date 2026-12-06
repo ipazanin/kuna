@@ -1,7 +1,6 @@
-import { replaceBrowserDocument } from '../../../../../shared/storage/infrastructure/browserDocument'
 import { encodeDocument } from '../../../../../shared/storage/infrastructure/documentFormat'
 import { createDriveDocument, documentName } from '../../../../../shared/storage/infrastructure/driveDocument'
-import { fakeBooksFolder, fakeDriveCopy, fakeDriveSession, holdReadsOf } from '../../../../../shared/storage/infrastructure/fake/fakeDriveSession'
+import { fakeBooksFolder, fakeBrowserCopy, fakeDriveCopy, fakeDriveSession, holdReadsOf } from '../../../../../shared/storage/infrastructure/fake/fakeDriveSession'
 import { keepChosenCopy } from '../../../../../shared/storage/infrastructure/chosenCopy'
 import { saveWorkbookChoice } from '../../../../../shared/storage/infrastructure/workbookChoice'
 import { emptyInvestmentsDocument } from '../investmentsDocument'
@@ -100,7 +99,7 @@ async function seedInBrowser(pricesVariant: string | null): Promise<void> {
   keepSetUpAnswer(FAKE_LOCAL_INVESTMENTS_ID, HISTORY_COMPLETE)
   const savedAt = new Date().toISOString()
   const document = fakeInvestmentsDocument(savedAt, 'sample')
-  const stored = await replaceBrowserDocument(FAKE_LOCAL_INVESTMENTS_ID, encodeDocument(document))
+  const copy = await fakeBrowserCopy({ id: FAKE_LOCAL_INVESTMENTS_ID, title: LOCAL_INVESTMENTS_TITLE, text: encodeDocument(document), document, syncedAt: savedAt }, false)
   const file = fakePricesFile(pricesVariantOf(pricesVariant), pricesDay(savedAt), savedAt)
   const prices = openPricesCache(FAKE_LOCAL_INVESTMENTS_ID)
   try {
@@ -108,11 +107,7 @@ async function seedInBrowser(pricesVariant: string | null): Promise<void> {
   } finally {
     prices.close()
   }
-  await keepChosenCopy(INVESTMENTS_APP, {
-    meta: { id: FAKE_LOCAL_INVESTMENTS_ID, source: 'browser', title: LOCAL_INVESTMENTS_TITLE, syncedAt: savedAt, lastExportedAt: null, unexportedSince: null },
-    revision: stored.revision,
-    document,
-  })
+  await keepChosenCopy(INVESTMENTS_APP, copy)
 }
 
 /** The fake prices file beside the sample, and the same revision in this browser, so a sync finds it unchanged. Gives the file's id. */

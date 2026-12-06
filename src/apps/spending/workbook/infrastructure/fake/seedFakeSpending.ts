@@ -1,12 +1,11 @@
 import { SPENDING_APP } from '../../domain/spendingBooks'
 import { FAKE_SPENDING_SETS, fakeBeforeItemsDocument, fakeSpendingDocument, fakeStarterDocument } from './fakeSpending'
 import type { FakeSpendingSet } from './fakeSpending'
-import { replaceBrowserDocument } from '../../../../../shared/storage/infrastructure/browserDocument'
 import type { CivilDate } from '../../../../../shared/calendar/civilDate'
 import { encodeDocument } from '../../../../../shared/storage/infrastructure/documentFormat'
 import type { WorkbookDocument } from '../../../../../shared/storage/infrastructure/documentFormat'
 import { createDriveDocument, documentName } from '../../../../../shared/storage/infrastructure/driveDocument'
-import { fakeBooksFolder, fakeDriveCopy, fakeDriveSession, holdReadsOf } from '../../../../../shared/storage/infrastructure/fake/fakeDriveSession'
+import { fakeBooksFolder, fakeBrowserCopy, fakeDriveCopy, fakeDriveSession, holdReadsOf } from '../../../../../shared/storage/infrastructure/fake/fakeDriveSession'
 import { keepChosenCopy } from '../../../../../shared/storage/infrastructure/chosenCopy'
 import { saveWorkbookChoice } from '../../../../../shared/storage/infrastructure/workbookChoice'
 
@@ -15,8 +14,6 @@ import { saveWorkbookChoice } from '../../../../../shared/storage/infrastructure
  * database. It holds the marker `assert-no-fake-bytes` looks for in a production bundle.
  */
 const FAKE_SPENDING_ID = 'FAKE-WORKBOOK-ONLY-DO-NOT-SHIP-SPENDING'
-
-const DAY = 86_400_000
 
 function isSet(variant: string | null): variant is FakeSpendingSet {
   return (FAKE_SPENDING_SETS as readonly (string | null)[]).includes(variant)
@@ -33,8 +30,7 @@ function isSet(variant: string | null): variant is FakeSpendingSet {
  * VITE_FAKE_WORKBOOK comparison.
  */
 export async function seedFakeSpending(variant: string | null, bankSync: string | null, day: CivilDate): Promise<void> {
-  const now = Date.now()
-  const savedAt = new Date(now).toISOString()
+  const savedAt = new Date().toISOString()
   const document =
     variant === 'newer-file'
       ? savedByNewerSpending(fakeSpendingDocument(savedAt, 'sample', day))
@@ -69,15 +65,7 @@ export async function seedFakeSpending(variant: string | null, bankSync: string 
       saveWorkbookChoice(SPENDING_APP, null)
     }
   } else if (variant === 'browser') {
-    const meta = {
-      id: FAKE_SPENDING_ID,
-      source: 'browser',
-      title: 'Fake Spending file',
-      syncedAt: savedAt,
-      lastExportedAt: new Date(now - 12 * DAY).toISOString(),
-      unexportedSince: new Date(now - 9 * DAY).toISOString(),
-    } as const
-    await keepChosenCopy(SPENDING_APP, { meta, revision: (await replaceBrowserDocument(FAKE_SPENDING_ID, text)).revision, document })
+    await keepChosenCopy(SPENDING_APP, await fakeBrowserCopy({ id: FAKE_SPENDING_ID, title: 'Fake Spending file', text, document, syncedAt: savedAt }, true))
   } else {
     saveWorkbookChoice(SPENDING_APP, null)
   }

@@ -733,9 +733,9 @@ export function spendingBankSyncHeldNoteFlowIn(language) {
     const note = literally(bank.unknownAccounts(2, accounts).other)
     await openKunaSettings(page)
     // A sync asks the banks, if none did within six hours, and the next one is held back.
-    await pressSelector(page, press, `${SYNC_CARD} [data-testid="sync-again"]`)
+    await pressSelector(page, press, `${SYNC_CARD} [data-testid="sync-button"]`)
     await stepSays(page, SYNC_CARD, 'bank-sync', 'done', note)
-    await pressSelector(page, press, `${SYNC_CARD} [data-testid="sync-again"]`)
+    await pressSelector(page, press, `${SYNC_CARD} [data-testid="sync-button"]`)
     const said = await stepSays(page, SYNC_CARD, 'bank-sync', 'done', literally(bank.step.tooSoon))
     if (!note.test(said)) throw new Error(`the held bank step does not note the accounts Kuna does not keep, it says: ${said}`)
     if (said.includes(UNKNOWN_IBAN)) throw new Error(`the held bank step spells the whole IBAN: ${said}`)

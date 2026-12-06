@@ -83,7 +83,7 @@ export async function statementSyncFlow(page, { press, shoot }) {
     })
   await dismissToasts(page)
 
-  await pressSelector(page, press, `${SYNC_CARD} [data-testid="sync-again"]`)
+  await pressSelector(page, press, `${SYNC_CARD} [data-testid="sync-button"]`)
   await stepSays(page, SYNC_CARD, 'mail', 'done', FILED)
   await noToast(page, 'a sync from the Sync card showed a toast')
   await page.evaluate(() => {
@@ -635,7 +635,7 @@ export const browserMailFlow = onDeviceThatNeverAskedGoogle(async (page, { press
   await pressSelector(page, press, `${SYNC_CARD} [data-step="mail"] [data-testid="sync-step-undo"]`)
   await toast(page, 'Undone')
   await dismissToasts(page)
-  await pressSelector(page, press, `${SYNC_CARD} [data-testid="sync-again"]`)
+  await pressSelector(page, press, `${SYNC_CARD} [data-testid="sync-button"]`)
   await stepSays(page, SYNC_CARD, 'mail', 'done', FILED)
   await page.evaluate(() => {
     window.location.hash = '#/company/transactions?tab=import'

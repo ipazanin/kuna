@@ -1,7 +1,6 @@
-import { replaceBrowserDocument } from '../../../../../shared/storage/infrastructure/browserDocument'
 import { encodeDocument } from '../../../../../shared/storage/infrastructure/documentFormat'
 import { createDriveDocument, documentName } from '../../../../../shared/storage/infrastructure/driveDocument'
-import { fakeBooksFolder, fakeDriveCopy, fakeDriveSession, holdReadsOf } from '../../../../../shared/storage/infrastructure/fake/fakeDriveSession'
+import { fakeBooksFolder, fakeBrowserCopy, fakeDriveCopy, fakeDriveSession, holdReadsOf } from '../../../../../shared/storage/infrastructure/fake/fakeDriveSession'
 import { keepChosenCopy } from '../../../../../shared/storage/infrastructure/chosenCopy'
 import { saveWorkbookChoice } from '../../../../../shared/storage/infrastructure/workbookChoice'
 import { emptyAssetsDocument } from '../assetsDocument'
@@ -14,8 +13,6 @@ import type { FakeAssetsSet } from './fakeAssets'
  * database. It holds the marker `assert-no-fake-bytes` looks for in a production bundle.
  */
 const FAKE_ASSETS_ID = 'FAKE-WORKBOOK-ONLY-DO-NOT-SHIP-ASSETS'
-
-const DAY = 86_400_000
 
 function isSet(variant: string | null): variant is FakeAssetsSet {
   return (FAKE_ASSETS_SETS as readonly (string | null)[]).includes(variant)
@@ -31,8 +28,7 @@ function isSet(variant: string | null): variant is FakeAssetsSet {
  * Assets first run. Only the Assets app's install imports this, behind an inline VITE_FAKE_WORKBOOK comparison.
  */
 export async function seedFakeAssets(variant: string | null): Promise<void> {
-  const now = Date.now()
-  const savedAt = new Date(now).toISOString()
+  const savedAt = new Date().toISOString()
   const document = isSet(variant) ? fakeAssetsDocument(savedAt, variant) : variant === 'opening' || variant === 'failed' ? fakeAssetsDocument(savedAt) : emptyAssetsDocument(savedAt)
   const text = encodeDocument(document)
   if (variant === 'drive' || isSet(variant) || variant === 'other-device' || variant === 'opening' || variant === 'failed') {
@@ -47,15 +43,7 @@ export async function seedFakeAssets(variant: string | null): Promise<void> {
       saveWorkbookChoice(ASSETS_APP, null)
     }
   } else if (variant === 'browser') {
-    const meta = {
-      id: FAKE_ASSETS_ID,
-      source: 'browser',
-      title: 'Fake Assets file',
-      syncedAt: savedAt,
-      lastExportedAt: new Date(now - 12 * DAY).toISOString(),
-      unexportedSince: new Date(now - 9 * DAY).toISOString(),
-    } as const
-    await keepChosenCopy(ASSETS_APP, { meta, revision: (await replaceBrowserDocument(FAKE_ASSETS_ID, text)).revision, document })
+    await keepChosenCopy(ASSETS_APP, await fakeBrowserCopy({ id: FAKE_ASSETS_ID, title: 'Fake Assets file', text, document, syncedAt: savedAt }, true))
   } else {
     saveWorkbookChoice(ASSETS_APP, null)
   }

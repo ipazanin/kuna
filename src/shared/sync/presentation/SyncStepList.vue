@@ -39,7 +39,7 @@ const when = computed(() => {
       </section>
     </div>
     <div v-if="!running" class="flex justify-end">
-      <UButton :label="syncButtonLabel(run)" icon="i-lucide-refresh-cw" color="neutral" variant="outline" size="sm" data-testid="sync-again" @click="emit('sync')" />
+      <UButton :label="syncButtonLabel(run)" icon="i-lucide-refresh-cw" color="neutral" variant="outline" size="sm" data-testid="sync-button" @click="emit('sync')" />
     </div>
   </div>
 </template>

@@ -1,5 +1,4 @@
 import { answerKunaStart, forgetKunaStart } from '../../../../../shared/app/kunaStart'
-import { replaceBrowserDocument } from '../../../../../shared/storage/infrastructure/browserDocument'
 import { decodeDocument, encodeDocument } from '../../../../../shared/storage/infrastructure/documentFormat'
 import type { DocumentCopy } from '../../../../../shared/storage/infrastructure/documentRecordStorage'
 import type { WorkbookDocument } from '../../../../../shared/storage/infrastructure/documentFormat'
@@ -7,7 +6,16 @@ import { ID_FIELD } from '../../../../../shared/storage/domain/recordCodec'
 import { COMPANY_APP } from '../../domain/companyApp'
 import { forgetKeptForEveryFile } from '../keptPerFile'
 import { createDriveDocument, documentName } from '../../../../../shared/storage/infrastructure/driveDocument'
-import { failNextUpload, fakeBooksFolder, fakeDriveCopy, fakeDriveSession, raceTheNextSave, seedFakeBackups, slowUploads } from '../../../../../shared/storage/infrastructure/fake/fakeDriveSession'
+import {
+  failNextUpload,
+  fakeBooksFolder,
+  fakeBrowserCopy,
+  fakeDriveCopy,
+  fakeDriveSession,
+  raceTheNextSave,
+  seedFakeBackups,
+  slowUploads,
+} from '../../../../../shared/storage/infrastructure/fake/fakeDriveSession'
 import { keepChosenCopy } from '../../../../../shared/storage/infrastructure/chosenCopy'
 import { saveWorkbookChoice } from '../../../../../shared/storage/infrastructure/workbookChoice'
 import { FAKE_MAIL_SETTINGS, bankStillMails } from '../../../mail/infrastructure/fake/fakeMailbox'
@@ -24,8 +32,6 @@ import {
 } from './fakeWorkbook'
 import { sampleCopiedLedgerRow, sampleOpenAdvanceRecords } from '../../../imports/infrastructure/fake/sampleImportFiles'
 import type { FakeStaff } from './fakeWorkbook'
-
-const DAY = 86_400_000
 
 /** The books as they stood before imports gave every ledger row an id: no row has one, and no split part names one. */
 function withoutRowIds(document: WorkbookDocument): WorkbookDocument {
@@ -117,8 +123,7 @@ export async function seedFakeWorkbook(variant: string | null, staffOf: (variant
     return
   }
   const source = variant?.startsWith('browser') ? 'browser' : 'drive'
-  const now = Date.now()
-  const savedAt = new Date(now).toISOString()
+  const savedAt = new Date().toISOString()
   const beforeItems = variant?.endsWith('no-row-ids') === true || variant?.endsWith('refused-splits') === true
   const made = (beforeItems ? fakeWorkbookDocumentBeforeItems : fakeWorkbookDocument)(savedAt, source, staffOf(variant), variant?.endsWith('donations') ?? false)
   const seeded = variant === 'unregistered' ? withoutRegistrationDay(made) : variant?.endsWith('older-interest') === true ? withOlderInterestCategory(made) : made
@@ -163,20 +168,7 @@ export async function seedFakeWorkbook(variant: string | null, staffOf: (variant
     await onFakeDrive(text, savedAt, document)
   }
   const copy: DocumentCopy =
-    source === 'browser'
-      ? {
-          meta: {
-            id: FAKE_WORKBOOK_ID,
-            source,
-            title: 'Fake workbook',
-            syncedAt: savedAt,
-            lastExportedAt: new Date(now - 12 * DAY).toISOString(),
-            unexportedSince: new Date(now - 9 * DAY).toISOString(),
-          },
-          revision: (await replaceBrowserDocument(FAKE_WORKBOOK_ID, text)).revision,
-          document,
-        }
-      : await onFakeDrive(text, savedAt, document)
+    source === 'browser' ? await fakeBrowserCopy({ id: FAKE_WORKBOOK_ID, title: 'Fake workbook', text, document, syncedAt: savedAt }, true) : await onFakeDrive(text, savedAt, document)
   if (source === 'drive' && new URLSearchParams(window.location.search).has('backups')) {
     await seedFakeBackups(copy.meta.id, COMPANY_APP)
   }

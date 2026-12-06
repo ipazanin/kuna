@@ -1,7 +1,6 @@
-import { replaceBrowserDocument } from '../../../../../shared/storage/infrastructure/browserDocument'
 import { encodeDocument } from '../../../../../shared/storage/infrastructure/documentFormat'
 import { createDriveDocument, documentName } from '../../../../../shared/storage/infrastructure/driveDocument'
-import { fakeBooksFolder, fakeDriveCopy, fakeDriveSession, holdReadsOf } from '../../../../../shared/storage/infrastructure/fake/fakeDriveSession'
+import { fakeBooksFolder, fakeBrowserCopy, fakeDriveCopy, fakeDriveSession, holdReadsOf } from '../../../../../shared/storage/infrastructure/fake/fakeDriveSession'
 import { keepChosenCopy } from '../../../../../shared/storage/infrastructure/chosenCopy'
 import { saveWorkbookChoice } from '../../../../../shared/storage/infrastructure/workbookChoice'
 import { LOANS_APP } from '../../domain/loansApp'
@@ -14,8 +13,6 @@ import type { FakeLoansSet } from './fakeLoans'
  * never share a database. It holds the marker `assert-no-fake-bytes` looks for in a production bundle.
  */
 const FAKE_LOANS_ID = 'FAKE-WORKBOOK-ONLY-DO-NOT-SHIP-LOANS'
-
-const DAY = 86_400_000
 
 function isSet(variant: string | null): variant is FakeLoansSet {
   return (FAKE_LOANS_SETS as readonly (string | null)[]).includes(variant)
@@ -34,8 +31,7 @@ function isSet(variant: string | null): variant is FakeLoansSet {
  * this, behind an inline VITE_FAKE_WORKBOOK comparison.
  */
 export async function seedFakeLoans(variant: string | null): Promise<void> {
-  const now = Date.now()
-  const savedAt = new Date(now).toISOString()
+  const savedAt = new Date().toISOString()
   const document =
     variant === 'opening' || variant === 'failed'
       ? fakeLoansDocument(savedAt)
@@ -57,15 +53,7 @@ export async function seedFakeLoans(variant: string | null): Promise<void> {
       saveWorkbookChoice(LOANS_APP, null)
     }
   } else if (variant === 'browser') {
-    const meta = {
-      id: FAKE_LOANS_ID,
-      source: 'browser',
-      title: 'Fake Loans file',
-      syncedAt: savedAt,
-      lastExportedAt: new Date(now - 12 * DAY).toISOString(),
-      unexportedSince: new Date(now - 9 * DAY).toISOString(),
-    } as const
-    await keepChosenCopy(LOANS_APP, { meta, revision: (await replaceBrowserDocument(FAKE_LOANS_ID, text)).revision, document })
+    await keepChosenCopy(LOANS_APP, await fakeBrowserCopy({ id: FAKE_LOANS_ID, title: 'Fake Loans file', text, document, syncedAt: savedAt }, true))
   } else {
     saveWorkbookChoice(LOANS_APP, null)
   }

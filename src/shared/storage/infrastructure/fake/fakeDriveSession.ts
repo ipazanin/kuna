@@ -4,6 +4,7 @@ import { currentToken, tokenFor } from '../../../google/googleAuth'
 import type { DriveAccess } from '../documentStorePorts'
 import { APP_PROPERTY } from '../../domain/driveMarks'
 import type { DocumentCopy } from '../documentRecordStorage'
+import { replaceBrowserDocument } from '../browserDocument'
 import { BACKUPS_FOLDER, documentName } from '../driveDocument'
 import type { createDriveDocument } from '../driveDocument'
 import { createFakeDrive } from './fakeDrive'
@@ -39,6 +40,32 @@ export function fakeDriveCopy(app: string, created: Awaited<ReturnType<typeof cr
     meta: { id: created.fileId, source: 'drive', title: documentName(app), syncedAt, lastExportedAt: null, unexportedSince: null },
     revision: created.document.revision,
     document,
+  }
+}
+
+const DAY = 86_400_000
+
+/**
+ * The copy of a file kept in this browser under `id`, saved there from `text` as a person's own file, read at `syncedAt`. With `unexportedChanges` it
+ * was last exported twelve days ago and has held changes for nine, so the export reminder shows.
+ */
+export async function fakeBrowserCopy(
+  copy: { readonly id: string; readonly title: string; readonly text: string; readonly document: DocumentCopy['document']; readonly syncedAt: string },
+  unexportedChanges: boolean,
+): Promise<DocumentCopy> {
+  const stored = await replaceBrowserDocument(copy.id, copy.text)
+  const now = Date.now()
+  return {
+    meta: {
+      id: copy.id,
+      source: 'browser',
+      title: copy.title,
+      syncedAt: copy.syncedAt,
+      lastExportedAt: unexportedChanges ? new Date(now - 12 * DAY).toISOString() : null,
+      unexportedSince: unexportedChanges ? new Date(now - 9 * DAY).toISOString() : null,
+    },
+    revision: stored.revision,
+    document: copy.document,
   }
 }
 
