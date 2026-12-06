@@ -243,6 +243,30 @@ describe('web search in the model loop', () => {
     expect(end).toMatchObject({ kind: 'answer', text: 'Done.', web: { queries: ['bank code'] } })
   })
 
+  it("hands each tool call the web pages cited in the loop so far, the call's own reply among them, and no address that is not a web page", async () => {
+    const cited = (url: string) => ({ queries: [], sources: [{ url, title: 'Quote' }] })
+    const model = modelOf([
+      { kind: 'paused', raw: null, tokens: TOKENS, web: cited('https://quotes.example/a') },
+      { kind: 'tool-calls', calls: [call], raw: null, tokens: TOKENS, web: { queries: [], sources: [...cited('https://quotes.example/b').sources, { url: 'javascript:alert(1)', title: 'Click' }] } },
+      { kind: 'tool-calls', calls: [call], raw: null, tokens: TOKENS },
+      answer('Done.'),
+    ])
+    const handed: (readonly string[])[] = []
+
+    await loopOver(model, [ROW], {
+      searches: 3,
+      runTool: (toolCall, pages) => {
+        handed.push(pages)
+        return lookup(toolCall)
+      },
+    })
+
+    expect(handed).toEqual([
+      ['https://quotes.example/a', 'https://quotes.example/b'],
+      ['https://quotes.example/a', 'https://quotes.example/b'],
+    ])
+  })
+
   it('lists each cited web page once, under its host when it has no title, and drops an address that is not a web page', async () => {
     const sources = [
       { url: 'https://bank.example/codes', title: 'Codes' },

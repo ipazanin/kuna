@@ -74,13 +74,16 @@ describe("the chat's listing of a holding whose vendor gives no usable price", (
     expect(shareOf(desk).sourceSymbol).toBe('SHARE.N')
   })
 
-  it('takes a listing the AI found on the web only with the address of its page, and warns to check it there', async () => {
+  it('takes a listing the AI found on the web only with the address of a page its search cited, and warns to check it there', async () => {
     const desk = await investmentsDesk(used)
     desk.listings.found = []
+    desk.cited.push('https://example.com/quote/SHARE.DEX?from=search')
     const web = (foundAt: string | null) => listingStep(desk, { prices: 'alphavantage', sourceSymbol: 'SHARE.DEX', foundAt })
 
     expect((await desk.propose([web(null)])).text).toContain('give foundAt')
     expect((await desk.propose([web('somewhere')])).isError).toBe(true)
+    expect((await desk.propose([web('https://example.org/quote/SHARE.DEX')])).text).toContain('cited no page at example.org/quote/SHARE.DEX')
+    expect(desk.cards).toEqual([])
     expect((await desk.propose([web('https://example.com/quote/SHARE.DEX')])).isError).toBe(false)
 
     expect(notesOf(desk)).toMatchObject([{ text: words.cards.foundOnWeb('example.com/quote/SHARE.DEX'), tone: 'warning' }])
@@ -109,21 +112,32 @@ describe("the chat's listing of a holding whose vendor gives no usable price", (
 })
 
 describe('a change of an instrument from the chat', () => {
+  const fields = 'name symbol quoted coupon maturity type class isin exchange currency prices sourceSymbol sector country ter distribution typedFactsOnly note'
+  const left = Object.fromEntries(fields.split(' ').map((name) => [name, null]))
+  const change = (desk: InvestmentsDesk, id: string, changed: Readonly<Record<string, unknown>>) =>
+    stepOf(INVESTMENTS_OPERATIONS, 'change-instrument', { instrument: desk.ref('instrument', id), ...left, sectors: [], countries: [], mix: 'keep', ...changed })
+
   it('asks the changed series again on Accept, as the holding dialog does after a save', async () => {
     const desk = await investmentsDesk(used)
-    const fields = ['name', 'symbol', 'quoted', 'coupon', 'maturity', 'type', 'class', 'isin', 'exchange', 'currency', 'prices', 'sector', 'country', 'ter', 'distribution', 'typedFactsOnly', 'note']
-    await desk.propose([
-      stepOf(INVESTMENTS_OPERATIONS, 'change-instrument', {
-        instrument: desk.ref('instrument', DESK.SHARE.id),
-        ...Object.fromEntries(fields.map((name) => [name, null])),
-        sourceSymbol: 'EXT.US',
-        sectors: [],
-        countries: [],
-        mix: 'keep',
-      }),
-    ])
+    await desk.propose([change(desk, DESK.SHARE.id, { sourceSymbol: 'EXT.US' })])
     await desk.accept()
     expect(desk.fetches).toMatchObject({ count: 0, askedAgain: [['twelvedata:EXT.US']] })
+  })
+
+  it('leaves the changed instrument and its new mix to the steps after it on the card', async () => {
+    const desk = await investmentsDesk(used)
+
+    const answer = await desk.propose([
+      change(desk, DESK.FUND.id, { name: 'Example Renamed Fund', mix: 'replace', countries: [{ group: 'US', percent: '100' }] }),
+      change(desk, DESK.FUND.id, { ter: '0.15' }),
+    ])
+
+    // The fund changes once, from the file's record to the second step's, beside the one mix line the first step adds.
+    expect(answer.text).toContain('The card shows 2 changes.')
+    await desk.accept()
+    const fund = bookOf(desk).instruments.find((instrument) => instrument.id === DESK.FUND.id)!
+    expect(fund).toMatchObject({ name: 'Example Renamed Fund', ter: decimal('0.15') })
+    expect(bookOf(desk).fundMixes.filter((line) => line.instrument === DESK.FUND.id)).toMatchObject([{ slice: { mix: 'country', group: 'US' }, percent: decimal('100') }])
   })
 })
 

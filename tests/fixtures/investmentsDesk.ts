@@ -159,6 +159,8 @@ export interface InvestmentsDesk {
   readonly requests: Map<string, number>
   /** The files attached to the chat: a1 a workbook, a2 closes of the share and a3 a Flex report of a day in October. */
   readonly attachments: ChatAttachment[]
+  /** The addresses of the pages the chat's web search cited in the message a proposal comes from. */
+  readonly cited: string[]
   ref(kind: string, id: string): string
   propose(steps: readonly { readonly op: string; readonly input: unknown; readonly as?: string }[]): ReturnType<typeof proposeChanges>
   accept(at?: number): ReturnType<ReturnType<typeof investmentsAcceptance>['accept']>
@@ -229,6 +231,7 @@ export async function investmentsDesk(used: Set<string>, rates: RateBook | null 
     requestCounts: { today: (vendorId) => requests.get(vendorId) ?? 0, set: (vendorId, count) => requests.set(vendorId, count) },
   }
   const attachments: ChatAttachment[] = []
+  const cited: string[] = []
   const reads: ChatReads = { readers: new Map(), pseudonyms: newPseudonyms(), refs: chatRefs(), anonymising: () => true, persons: () => [], mayRead: () => true }
   const cards: CheckedProposal[] = []
   const proposers = new Map([['investments', investmentsProposer(typed, ports, FILE_OPEN)]])
@@ -242,6 +245,7 @@ export async function investmentsDesk(used: Set<string>, rates: RateBook | null 
     history,
     requests,
     attachments,
+    cited,
     ref: (kind, id) => reads.refs.recordRef({ app: 'investments', kind, id }),
     propose: (steps) =>
       proposeChanges(
@@ -249,6 +253,7 @@ export async function investmentsDesk(used: Set<string>, rates: RateBook | null 
         proposers,
         reads,
         attachments,
+        cited,
         (_app, card) => cards.push(card),
       ),
     accept: (at = cards.length - 1) => investmentsAcceptance(typed, ports, FILE_OPEN).accept(cards[at]!),

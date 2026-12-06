@@ -6,7 +6,7 @@ import type { QuotesFetched, QuotesOff } from './quoteFetch'
 import type { PriceFetchScope } from './priceFetch'
 import type { FetchPause, PriceFetchPorts, PricesCopy, PricesDrive, PricesPlace } from './pricesPorts'
 import type { PriceVendor, VendorFetch } from './priceVendor'
-import { PRICES_FILE_NAME, decodePricesFile, emptyPricesFile, encodePricesFile } from '../domain/pricesFile'
+import { PRICES_FILE_NAME, decodePricesFile, emptyPricesFile, encodePricesFile, vendorOfKey } from '../domain/pricesFile'
 import type { PricesFile, PricesFileRefusal } from '../domain/pricesFile'
 import type { ComparedListing, RatesWanted } from '../domain/priceDemand'
 import { withImportedCloses } from '../domain/closesImport'
@@ -66,7 +66,7 @@ export interface PricesFetchMoment {
 
 /** The vendors a prices file notes as having had no key on its last fetch, for closes or for facts. */
 export function keylessVendors(file: PricesFile): string[] {
-  const forCloses = file.failures.filter((failure) => failure.reason === 'no-key').map((failure) => failure.series.split(':')[0]!)
+  const forCloses = file.failures.filter((failure) => failure.reason === 'no-key').map((failure) => vendorOfKey(failure.series))
   return [...new Set([...forCloses, ...(file.lastFetch?.factsKeyless ?? [])])]
 }
 

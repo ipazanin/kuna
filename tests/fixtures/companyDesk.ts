@@ -170,6 +170,7 @@ export function companyChat(store: WorkbookStore<CompanyBooks>, ports: CompanyOp
         proposers,
         reads,
         attachments,
+        [],
         (_app, card) => cards.push(card),
       ),
     accept: (at = cards.length - 1) => companyAcceptance(store, ports, FILE_OPEN).accept(cards[at]!),

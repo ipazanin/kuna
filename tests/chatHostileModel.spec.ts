@@ -115,7 +115,7 @@ function readsOf(allowed = false): ChatReads {
 
 /** What a tool call does for a model that was given no yes, unless a test says otherwise. */
 function tools(show: (chip: ChatChip) => void = () => undefined, reads: ChatReads = readsOf(), attachments: readonly ChatAttachment[] = []): ChatTools {
-  return { catalogue: CATALOGUE, reads, attachments, readsPdf: true, showChip: show, showProposal: () => undefined, showChoices: () => undefined }
+  return { catalogue: CATALOGUE, reads, attachments, readsPdf: true, cited: [], showChip: show, showProposal: () => undefined, showChoices: () => undefined }
 }
 
 const FIND = { app: 'spending', kind: 'transaction', query: null, from: null, to: null, refs: [], filters: [], sort: [], fields: [], only: null, limit: null, cursor: null }

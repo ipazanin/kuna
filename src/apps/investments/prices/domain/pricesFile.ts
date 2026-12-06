@@ -171,6 +171,17 @@ export function seriesKey(source: string, symbol: string): string {
   return `${source}:${symbol}`
 }
 
+/** The vendor of a series or fact key and what it was asked for, such as `finnhub` and `US0378331005` for `finnhub:US0378331005`. */
+export function keyParts(key: string): { readonly vendorId: string; readonly asked: string } {
+  const split = key.indexOf(':')
+  return { vendorId: key.slice(0, split), asked: key.slice(split + 1) }
+}
+
+/** The vendor of a series or fact key, such as `twelvedata` for `twelvedata:ABC`. */
+export function vendorOfKey(key: string): string {
+  return keyParts(key).vendorId
+}
+
 /** The key of a currency's ECB series. */
 export function rateSeriesKey(currency: string): string {
   return seriesKey(ECB_SOURCE, currency)
@@ -344,11 +355,6 @@ export function answeredBeforeKept(writtenAt: string | null, series: Readonly<Re
   const answeredSeries = Object.keys(series).filter((key) => series[key]!.checked !== null)
   const factKeys = [facts.profiles, facts.funds, facts.dividends, facts.types].flatMap((kind) => Object.keys(kind))
   return Object.fromEntries([...answeredSeries, ...factKeys].map((key) => [vendorOfKey(key), writtenAt]))
-}
-
-/** The vendor of a series or fact key, such as `twelvedata` for `twelvedata:ABC`. */
-function vendorOfKey(key: string): string {
-  return key.slice(0, key.indexOf(':'))
 }
 
 function isCount(value: unknown): value is number {

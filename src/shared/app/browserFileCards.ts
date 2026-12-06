@@ -114,8 +114,8 @@ export function withBrowserFileCards(proposer: AppProposer, file: BrowserFile): 
   return {
     operations: [...proposer.operations, ...OPERATIONS],
     readsBooks: proposer.readsBooks,
-    check(title, steps) {
-      if (!steps.some(isFileStep)) return proposer.check(title, steps)
+    check(title, steps, cited) {
+      if (!steps.some(isFileStep)) return proposer.check(title, steps, cited)
       const refused = refusedFileStep(steps, file)
       if (refused !== null) return Promise.resolve({ refused: [refused] })
       return Promise.resolve(checkedFileStep(title, { browserFile: steps[0]!.operation === MAKE_FILE ? MAKE_FILE : REMOVE_FILE }, file))

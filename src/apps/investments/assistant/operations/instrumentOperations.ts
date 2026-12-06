@@ -156,9 +156,14 @@ export function savedTexts(unit: UnitOfWork, card: CardBooks, before: Instrument
   const mixes = fundMixChanges(mixTexts, heldLines, id)!
   if (before === null) unit.of(INSTRUMENT_WRITES).add(record)
   else unit.of(INSTRUMENT_WRITES).change(before, record)
-  mixes.forEach((mix) => replaceRows(unit, FUND_MIX_WRITES, mix.held, mix.wanted))
+  const replaced = new Set(mixes.flatMap((mix) => mix.held.map((line) => line.id)))
+  const writtenLines = mixes.flatMap((mix) => replaceRows(unit, FUND_MIX_WRITES, mix.held, mix.wanted))
   return {
-    book: before === null ? { ...book, instruments: [...book.instruments, record] } : book,
+    book: {
+      ...book,
+      instruments: before === null ? [...book.instruments, record] : book.instruments.map((instrument) => (instrument.id === id ? record : instrument)),
+      fundMixes: [...book.fundMixes.filter((line) => !replaced.has(line.id)), ...writtenLines],
+    },
     made: before === null ? id : null,
     fetchesPricesOf: startsAPriceSeries(before, record) ? [{ name: record.name, askedAgain: before === null ? null : seriesKey(record.prices, record.sourceSymbol) }] : [],
     notes: [],
@@ -257,6 +262,13 @@ export const INSTRUMENT_STEPS: InvestmentSteps = {
       [],
     )
     unit.of(INSTRUMENT_WRITES).remove(before)
-    return unchanged(card)
+    return {
+      ...unchanged(card),
+      book: {
+        ...card.book,
+        instruments: card.book.instruments.filter((instrument) => instrument.id !== before.id),
+        fundMixes: card.book.fundMixes.filter((line) => line.instrument !== before.id),
+      },
+    }
   },
 }

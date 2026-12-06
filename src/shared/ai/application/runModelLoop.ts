@@ -12,8 +12,11 @@ export interface ModelLoop {
   /** The turns so far, which the loop only adds to while it runs, as Anthropic refuses a history edited under its thinking blocks. */
   readonly turns: readonly ModelTurn[]
   readonly tools: readonly ModelTool[]
-  /** Answers one tool call. The text comes back masked before the model reads it, and its photos or PDFs go whole. */
-  readonly runTool: (call: ToolCall) => Promise<ToolResult>
+  /**
+   * Answers one tool call, with the addresses of the pages the provider's web search cited in this loop so far. The text
+   * comes back masked before the model reads it, and its photos or PDFs go whole.
+   */
+  readonly runTool: (call: ToolCall, cited: readonly string[]) => Promise<ToolResult>
   readonly effort: 'low' | 'medium' | 'high'
   readonly signal?: AbortSignal | undefined
   readonly onDelta?: ((text: string) => void) | undefined
@@ -46,6 +49,7 @@ export async function runModelLoop(loop: ModelLoop): Promise<LoopEnd> {
   let used: ModelTokens = NO_TOKENS
   let listDollars = 0
   const queries: string[] = []
+  const cited = new Set<string>()
   let ranOutOfRounds = false
   const spend = (tokens: ModelTokens): void => {
     used = addedTokens(used, tokens)
@@ -75,7 +79,10 @@ export async function runModelLoop(loop: ModelLoop): Promise<LoopEnd> {
     }
     spend(reply.tokens)
     const usage = usageSoFar()
-    if ('web' in reply) queries.push(...(reply.web?.queries ?? []))
+    if ('web' in reply) {
+      queries.push(...(reply.web?.queries ?? []))
+      shownSources(reply.web?.sources ?? []).forEach((source) => cited.add(source.url))
+    }
     switch (reply.kind) {
       case 'refused':
         return { kind: 'refused', reason: reply.reason, usage }
@@ -101,7 +108,7 @@ export async function runModelLoop(loop: ModelLoop): Promise<LoopEnd> {
           ? reply.calls.map((call) => ({ callId: call.id, text: loop.outOfRounds, parts: [], isError: true }))
           : await Promise.all(
               reply.calls.map(async (call) => {
-                const answer = await loop.runTool(call)
+                const answer = await loop.runTool(call, [...cited])
                 return { callId: call.id, text: maskIdentifiers(answer.text, 'books'), parts: answer.parts, isError: answer.isError }
               }),
             )

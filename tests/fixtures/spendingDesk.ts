@@ -537,6 +537,7 @@ export async function spendingDesk(used: Set<string>, ports: SpendingPorts = des
         proposers,
         reads,
         attachments,
+        [],
         (_app, card) => cards.push(card),
       ),
     accept: (at = cards.length - 1, narrower = false) => {

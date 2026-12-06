@@ -126,7 +126,7 @@ describe('the file cards', () => {
     file = browserFileOf(store as never, { id: 'loans', name: 'Loans' }, () => ({ contents: 'new', title: 'Loans file' }))
   })
 
-  const check = (operation: string) => withBrowserFileCards(NOTHING, file).check('Make the file', [{ operation, input: {} } as never])
+  const check = (operation: string) => withBrowserFileCards(NOTHING, file).check('Make the file', [{ operation, input: {} } as never], [])
   const accept = (proposal: CheckedProposal) => acceptingBrowserFileCards({ accept: () => Promise.resolve({ kind: 'refused', reason: 'The app took it.' }) }, file).accept(proposal)
 
   it('make the file in this browser with no Undo, for a person who keeps their files there', async () => {

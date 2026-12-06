@@ -1,3 +1,4 @@
+import { vendorOfKey } from '../prices/domain/pricesFile'
 import type { FailureReason, PriceFailure, PricesFile } from '../prices/domain/pricesFile'
 import { keyTestFields } from '../../../shared/app/outsideServices'
 import type { OutsideService } from '../../../shared/app/outsideServices'
@@ -31,7 +32,7 @@ function reasonCounts(failures: readonly PriceFailure[]): string {
 /** Each price vendor with whether its key is kept and what its last Test said, its requests today, when it last answered and what the last fetch got from it. */
 export function priceVendorServices(vendors: readonly VendorStanding[], prices: PricesFile | null): readonly OutsideService[] {
   return vendors.map((vendor): OutsideService => {
-    const failures = (prices?.failures ?? []).filter(({ series }) => series.startsWith(`${vendor.id}:`))
+    const failures = (prices?.failures ?? []).filter(({ series }) => vendorOfKey(series) === vendor.id)
     const missingKey = vendor.needsKey && !vendor.keyKept
     const lastAnswered = prices?.answered[vendor.id] ?? null
     return {

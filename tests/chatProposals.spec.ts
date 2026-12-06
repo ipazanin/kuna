@@ -50,6 +50,7 @@ async function desk(): Promise<Desk> {
         proposers,
         allowed ? reads : { ...reads, mayRead: () => false },
         [],
+        [],
         (_app, card) => cards.push(card),
       ),
   }
@@ -239,6 +240,7 @@ describe('a proposal', () => {
       new Map([['spending', spendingProposer(d.store, deskPorts(), FILE_OPEN)]]),
       d.reads,
       [],
+      [],
       (_app, card) => d.cards.push(card),
     )
     expect(answer.isError).toBe(false)
@@ -336,6 +338,7 @@ describe('a proposal of another app', () => {
       new Map([['kuna', proposer]]),
       reads,
       [STATEMENT],
+      [],
       () => undefined,
     )
 
@@ -370,7 +373,14 @@ describe('a proposal of another app', () => {
     }
     const proposer: AppProposer = { ...stubProposer(false, seen), operations: [ROWS] }
     const input = JSON.stringify({ file: 'a1', rows: [{ payee: `${alias}, rent` }] })
-    await proposeChanges({ app: 'kuna', title: 'Import', steps: [{ op: 'import-statement', input, as: null }], next: false }, new Map([['kuna', proposer]]), anonymised, [STATEMENT], () => undefined)
+    await proposeChanges(
+      { app: 'kuna', title: 'Import', steps: [{ op: 'import-statement', input, as: null }], next: false },
+      new Map([['kuna', proposer]]),
+      anonymised,
+      [STATEMENT],
+      [],
+      () => undefined,
+    )
     expect(seen[0]![0]!.input['rows']).toEqual([{ payee: 'Ana Horvat, rent' }])
   })
 
@@ -386,6 +396,7 @@ describe('a proposal of another app', () => {
         new Map([['kuna', refusing]]),
         { ...reads, pseudonyms: newPseudonyms(), persons: () => persons, anonymising: () => anonymising },
         [STATEMENT],
+        [],
         () => undefined,
       )
     const on = await refusedWith(true)
@@ -417,6 +428,7 @@ describe('a proposal of another app', () => {
         { app: 'kuna', title: 'Tag', steps: [{ op: operation.name, input: JSON.stringify({ parts }), as: null }], next: false },
         new Map([['kuna', { ...stubProposer(false, seen), operations: [operation] }]]),
         reads,
+        [],
         [],
         () => undefined,
       )
@@ -479,6 +491,7 @@ describe('a proposal of another app', () => {
         { app: 'kuna', title: 'File', steps: [{ op: FILE_COST.name, input: JSON.stringify(input), as: null }], next: false },
         new Map([['kuna', { ...stubProposer(false, seen), operations: [FILE_COST] }]]),
         reads,
+        [],
         [],
         () => undefined,
       )

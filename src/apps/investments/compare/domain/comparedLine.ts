@@ -3,7 +3,7 @@ import type { PortfolioSources } from '../../holdings/domain/holding'
 import { seriesSplits } from '../../holdings/domain/seriesSplits'
 import { priceLine } from '../../performance/domain/portfolioPerformance'
 import type { ComparedListing, ListedSource } from '../../prices/domain/priceDemand'
-import { seriesKey } from '../../prices/domain/pricesFile'
+import { keyParts, seriesKey } from '../../prices/domain/pricesFile'
 import type { SplitNote } from '../../prices/domain/pricesFile'
 import { INSTRUMENT_RECORDS } from '../../workbook/domain/investmentKinds'
 import { PRICE_SOURCES } from '../../workbook/domain/instrument'
@@ -31,10 +31,10 @@ function listedSource(id: string): ListedSource | undefined {
 
 /** The ticker an address names as `source:symbol`, or null for none and for a source that prices no listings. */
 export function tickerNamed(value: unknown): ComparedTicker | null {
-  const split = typeof value === 'string' ? value.indexOf(':') : -1
-  if (typeof value !== 'string' || split < 0) return null
-  const source = listedSource(value.slice(0, split))
-  const symbol = value.slice(split + 1).trim()
+  if (typeof value !== 'string' || !value.includes(':')) return null
+  const { vendorId, asked } = keyParts(value)
+  const source = listedSource(vendorId)
+  const symbol = asked.trim()
   return source === undefined || symbol === '' ? null : { source, symbol }
 }
 

@@ -171,8 +171,11 @@ export interface AppProposer {
   readonly operations: readonly AssistantOperation[]
   /** Whether a check reads the app's books, so the person must allow reading the app first. Settings of the device read none. */
   readonly readsBooks: boolean
-  /** Checks the steps against the file as it stands, writing nothing. Gives why not, each a sentence, when they would not go. */
-  check(title: string, steps: readonly ProposalStep[]): Promise<CheckedProposal | { readonly refused: readonly string[] }>
+  /**
+   * Checks the steps against the file as it stands, writing nothing, with the addresses of the pages the chat's web search
+   * cited in this message. Gives why not, each a sentence, when they would not go.
+   */
+  check(title: string, steps: readonly ProposalStep[], cited: readonly string[]): Promise<CheckedProposal | { readonly refused: readonly string[] }>
 }
 
 /** What the person should know of a write that went through, such as series a fetch got nothing for, with the screen that says more, or null. */

@@ -106,6 +106,7 @@ export async function loansDesk(used: Set<string>): Promise<LoansDesk> {
         proposers,
         reads,
         [],
+        [],
         (_app, card) => cards.push(card),
       ),
     accept: (at = cards.length - 1) => loansAcceptance(store, FILE_OPEN).accept(cards[at]!),

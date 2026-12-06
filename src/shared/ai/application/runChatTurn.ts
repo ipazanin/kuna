@@ -201,7 +201,7 @@ export function runChatTurn(turn: ChatTurn): Promise<LoopEnd> {
     system: [{ kind: 'text', text: turn.catalogue.system }],
     turns: [...turn.history, { role: 'user', parts }],
     tools: CHAT_TOOLS,
-    runTool: async (call) => {
+    runTool: async (call, cited) => {
       turn.onLookup()
       const answer = await runChatTool(
         {
@@ -209,6 +209,7 @@ export function runChatTurn(turn: ChatTurn): Promise<LoopEnd> {
           reads: turn.reads,
           attachments: turn.attachments,
           readsPdf: turn.model.readsPdf,
+          cited,
           showChip: turn.showChip,
           showProposal: turn.showProposal,
           showChoices: turn.showChoices,

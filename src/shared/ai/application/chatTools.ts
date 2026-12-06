@@ -280,6 +280,8 @@ export interface ChatTools {
   readonly attachments: readonly ChatAttachment[]
   /** Whether the model's provider reads a PDF. */
   readonly readsPdf: boolean
+  /** The addresses of the pages the provider's web search cited in this message so far. */
+  readonly cited: readonly string[]
   readonly showChip: (chip: ChatChip) => void
   readonly showProposal: (app: string, proposal: CheckedProposal, next: boolean) => void
   /** Shows the choices as buttons under the answer, in place of any this answer offered before. */
@@ -317,7 +319,7 @@ export async function runChatTool(tools: ChatTools, call: ToolCall): Promise<Cha
       return getRecord(app, ref, tools.reads)
     }
     case 'propose_changes':
-      return proposeChanges(call.args as ProposeInput, tools.catalogue.proposers, tools.reads, tools.attachments, tools.showProposal)
+      return proposeChanges(call.args as ProposeInput, tools.catalogue.proposers, tools.reads, tools.attachments, tools.cited, tools.showProposal)
     case 'read_attachment':
       return readAttachment(call.args as AttachmentRead, tools.attachments, tools.readsPdf, tools.reads)
     case 'read_build_up':

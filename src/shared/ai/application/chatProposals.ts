@@ -135,6 +135,7 @@ export async function proposeChanges(
   proposers: ReadonlyMap<string, AppProposer>,
   reads: ChatReads,
   attachments: readonly ChatAttachment[],
+  cited: readonly string[],
   showProposal: (app: string, proposal: CheckedProposal, next: boolean) => void,
 ): Promise<ChatToolAnswer> {
   const proposer = proposers.get(input.app)
@@ -150,7 +151,7 @@ export async function proposeChanges(
   const alone = steps.filter((step) => proposer.operations.find((operation) => operation.name === step.operation)?.alone === true)
   if (alone.length > 1) return refusal(`${alone[0]!.operation} goes one to a card. Propose the first, and the next once it is answered.`)
   if (proposer.readsBooks && !reads.mayRead()) return refusal(NOT_ALLOWED)
-  const checked = await proposer.check(input.title, steps)
+  const checked = await proposer.check(input.title, steps, cited)
   if ('refused' in checked) {
     const sent = checked.refused.map((reason) => labelLeaving(reason, reads) ?? REFUSED_ABOUT_AN_EMPLOYEE).join(' ')
     return { text: sent, isError: true, read: { kind: 'refusal', app: reads.readers.get(input.app)?.name ?? input.app } }

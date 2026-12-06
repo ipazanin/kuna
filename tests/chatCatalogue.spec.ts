@@ -488,7 +488,7 @@ describe('the periods a link takes', () => {
   const readsOf = (): ChatReads => ({ readers: catalogue.readers, pseudonyms: newPseudonyms(), refs: chatRefs(), anonymising: () => true, persons: () => [], mayRead: () => false })
   const show = async (reads: ChatReads, route: string, params: readonly { readonly name: string; readonly value: string }[]) => {
     const chips: unknown[] = []
-    const tools = { catalogue, reads, attachments: [], readsPdf: false, showChip: (chip: unknown) => void chips.push(chip), showProposal: () => undefined, showChoices: () => undefined }
+    const tools = { catalogue, reads, attachments: [], readsPdf: false, cited: [], showChip: (chip: unknown) => void chips.push(chip), showProposal: () => undefined, showChoices: () => undefined }
     const answer = await runChatTool(tools, { id: 'call', name: 'show_screen', args: { route, params } })
     return { answer, chips }
   }
@@ -574,7 +574,7 @@ describe('the law an app rests on', () => {
   const readsOf = (): ChatReads => ({ readers: catalogue.readers, pseudonyms: newPseudonyms(), refs: chatRefs(), anonymising: () => true, persons: () => [], mayRead: () => false })
   const open = (reads: ChatReads, path: string) =>
     runChatTool(
-      { catalogue, reads, attachments: [], readsPdf: false, showChip: () => undefined, showProposal: () => undefined, showChoices: () => undefined },
+      { catalogue, reads, attachments: [], readsPdf: false, cited: [], showChip: () => undefined, showProposal: () => undefined, showChoices: () => undefined },
       { id: 'call', name: 'kuna_docs', args: { path } },
     )
 

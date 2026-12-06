@@ -1,4 +1,4 @@
-import { OLDER_SHAPE_ASKED, isDay, seriesKey } from './pricesFile'
+import { OLDER_SHAPE_ASKED, isDay, keyParts, seriesKey } from './pricesFile'
 import type { FactFailure, FetchedFacts, FundFact, ProfileFact } from './pricesFile'
 import { sectorOfFundSector, sectorOfIndustry, typeOfListing } from './vendorWords'
 import type { Instrument, InstrumentType } from '../../workbook/domain/instrument'
@@ -119,12 +119,6 @@ export function profileQueryOf(instrument: Instrument): string {
 /** The key of the type a search of its own price vendor gave, or null for an instrument priced by hand. */
 export function typeKeyOf(instrument: Instrument): string | null {
   return instrument.prices === 'manual' || instrument.sourceSymbol === '' ? null : seriesKey(instrument.prices, instrument.sourceSymbol)
-}
-
-/** The vendor and the symbol or ISIN of a fact's key, such as `finnhub` and `US0378331005`. */
-function keyParts(key: string): { readonly vendorId: string; readonly asked: string } {
-  const split = key.indexOf(':')
-  return { vendorId: key.slice(0, split), asked: key.slice(split + 1) }
 }
 
 /** The first fact, by key, that a vendor gave for the instrument, with the vendor's id. */

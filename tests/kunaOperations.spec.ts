@@ -78,6 +78,7 @@ function propose(device: KunaDevice, steps: readonly { readonly op: string; read
     new Map([['kuna', kunaProposer(device)]]),
     reads,
     [],
+    [],
     (_app, card) => cards.push(card),
   )
   return { answer, cards }

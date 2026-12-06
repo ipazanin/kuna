@@ -99,6 +99,7 @@ export async function assetsDesk(used: Set<string>, loans: () => AssetLoan[] | '
         proposers,
         reads,
         [],
+        [],
         (_app, card) => cards.push(card),
       ),
     accept: (at = cards.length - 1) => assetsAcceptance(store, loans, FILE_OPEN).accept(cards[at]!),

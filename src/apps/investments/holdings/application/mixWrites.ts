@@ -44,14 +44,17 @@ export const TARGET_WRITES: WriteRules<Target, InvestmentBookProblem, Investment
 /**
  * Leaves rows that only make sense together, such as one fund's mix or the targets, as the wanted ones in one write:
  * the rows held now take them in order, wanted rows beyond them are added with ids of their own, and held rows beyond
- * the wanted ones are removed.
+ * the wanted ones are removed. Gives the rows as written, with their ids.
  */
-export function replaceRows<Row extends { readonly id: RecordId }, P>(unit: UnitOfWork, rules: WriteRules<Row, P>, held: readonly Row[], wanted: readonly Omit<Row, 'id'>[]): void {
+export function replaceRows<Row extends { readonly id: RecordId }, P>(unit: UnitOfWork, rules: WriteRules<Row, P>, held: readonly Row[], wanted: readonly Omit<Row, 'id'>[]): readonly Row[] {
   const rows = unit.of(rules)
-  wanted.forEach((row, index) => {
+  const written = wanted.map((row, index) => {
     const before = held[index]
-    if (before === undefined) rows.add({ ...row, id: recordIdOf(rules.kind, newRecordId()) } as Row)
-    else rows.change(before, { ...row, id: before.id } as Row)
+    const after = { ...row, id: before?.id ?? recordIdOf(rules.kind, newRecordId()) } as Row
+    if (before === undefined) rows.add(after)
+    else rows.change(before, after)
+    return after
   })
   held.slice(wanted.length).forEach((row) => rows.remove(row))
+  return written
 }

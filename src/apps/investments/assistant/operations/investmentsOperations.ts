@@ -3,7 +3,7 @@ import { INVESTMENT_PARTS, readInvestmentBook } from '../../workbook/domain/read
 import type { InvestmentsRecords } from '../../workbook/domain/readInvestmentBook'
 import { codecOfInvestmentsKind } from '../../workbook/application/investmentsCodecs'
 import { INVESTMENT_RETIRED_SETTING_KEYS, INVESTMENT_SETTING_CHECKS } from '../../workbook/application/settingWrites'
-import { partsAccess, recordsAfter } from '../../../../shared/app/cardRecords'
+import { cardRecords, partsAccess, recordsAfter } from '../../../../shared/app/cardRecords'
 import { acceptingBrowserFileCards, withBrowserFileCards } from '../../../../shared/app/browserFileCards'
 import type { BrowserFile } from '../../../../shared/app/browserFileCards'
 import { words } from '../words'
@@ -73,10 +73,11 @@ interface Planned {
   readonly heldBack: readonly string[]
 }
 
-/** Plans the steps into one write, in order, each on the books the steps before it leave. */
+/** Plans the steps into one write, in order, each on the books the steps before it leave. A record two steps change is written once. */
 function planned(unit: UnitOfWork, books: OpenBooks<InvestmentsBooks>, steps: readonly ProposalStep[], ports: InvestmentsPorts): Planned {
   refuseBesideImport(steps, IMPORTING)
   refuseRowBookedTwice(steps)
+  const staged = cardRecords(books.records, INVESTMENTS_CARD_RECORDS)
   let book = books.workbook.book
   const storedSettings = recordsOf(books.records.settings)
   const made = new Map<string, string>()
@@ -87,13 +88,14 @@ function planned(unit: UnitOfWork, books: OpenBooks<InvestmentsBooks>, steps: re
     const part = PART_OF.get(step.operation)
     if (part === undefined) throw new StepRefused(words.refusals.noSuchOperation)
     const card: CardBooks = { book, rates: ports.rates(), pricesFile: ports.pricesFile(), storedSettings, mailReport: ports.mailReport(), idOf: (value) => made.get(String(value)) ?? String(value) }
-    const written = part.write(unit, card, step)
+    const written = part.write(staged.unit, card, step)
     book = written.book
     if (step.as !== null && written.made !== null) made.set(step.as, written.made)
     fetches.push(...written.fetchesPricesOf)
     notes.push(...written.notes)
     heldBack.push(...written.heldBack)
   }
+  staged.writeInto(unit)
   return { fetches, notes, heldBack }
 }
 
@@ -129,7 +131,7 @@ export function investmentsProposer(store: InvestmentsStore, ports: InvestmentsP
     {
       operations: INVESTMENTS_OPERATIONS,
       readsBooks: true,
-      async check(title, steps) {
+      async check(title, steps, cited) {
         const sideStep = steps.find((step) => !PART_OF.has(step.operation))
         const side = sides.find((cards) => cards.operations.some((operation) => operation.name === sideStep?.operation))
         if (sideStep !== undefined && side !== undefined) {
@@ -138,7 +140,7 @@ export function investmentsProposer(store: InvestmentsStore, ports: InvestmentsP
         }
         const read = await withRowsRead(steps, ports.mailReport)
         if ('refused' in read) return read
-        const found = await withListingsFound(read, store.state.workbook?.book ?? null, ports)
+        const found = await withListingsFound(read, store.state.workbook?.book ?? null, ports, cited)
         if ('refused' in found) return found
         let fetches: readonly PricesFetched[] = []
         const checked = await proposedWrites(

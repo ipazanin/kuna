@@ -34,7 +34,7 @@ async function heard(checked: CheckedProposal): Promise<string> {
     readsBooks: false,
     check: () => Promise.resolve(checked),
   }
-  const answer = await proposeChanges({ app: 'kuna', title: 'A title', steps: [{ op: 'change', input: '{}', as: null }], next: false }, new Map([['kuna', proposer]]), reads, [], () => undefined)
+  const answer = await proposeChanges({ app: 'kuna', title: 'A title', steps: [{ op: 'change', input: '{}', as: null }], next: false }, new Map([['kuna', proposer]]), reads, [], [], () => undefined)
   return answer.text
 }
 

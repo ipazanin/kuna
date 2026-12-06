@@ -1,7 +1,7 @@
 import type { RouteLocationRaw } from 'vue-router'
 
 import type { PriceVendor } from '../application/priceVendor'
-import { ECB_SOURCE } from '../domain/pricesFile'
+import { ECB_SOURCE, keyParts } from '../domain/pricesFile'
 import type { PriceFailure } from '../domain/pricesFile'
 import { fixedByAListing } from '../../holdings/domain/priceGaps'
 import { findListingLink } from '../../holdings/presentation/holdingLinks'
@@ -31,8 +31,7 @@ function linkOf(failure: PriceFailure, named: readonly Instrument[]): FailureLin
 
 export function failureLines(failures: readonly PriceFailure[], book: InvestmentBook | null, vendors: readonly PriceVendor[]): FailureLine[] {
   return failures.map((failure) => {
-    const split = failure.series.indexOf(':')
-    const [source, symbol] = [failure.series.slice(0, split), failure.series.slice(split + 1)]
+    const { vendorId: source, asked: symbol } = keyParts(failure.series)
     const vendor = vendors.find((candidate) => candidate.id === source)?.name ?? source
     const named = (book?.instruments ?? []).filter((instrument) => instrument.prices === source && instrument.sourceSymbol === symbol)
     const what = source === ECB_SOURCE ? words.failures.rates(symbol) : named.length > 0 ? named.map((instrument) => `${instrument.name} (${symbol})`).join(', ') : symbol

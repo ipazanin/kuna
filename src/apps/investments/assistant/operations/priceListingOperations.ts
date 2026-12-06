@@ -51,12 +51,12 @@ export const PRICE_LISTING_OPERATIONS: readonly AssistantOperation[] = [
   {
     name: CHANGE_PRICE_LISTING,
     about:
-      "Gives a held instrument whose price-gap row has fixedByListing the listing a vendor prices it by, through the holding dialog's rules, and Accept asks for its closes again, as Find a listing does. With prices and sourceSymbol null, Kuna asks the vendors' own symbol search for its ISIN, then its name, and takes the one listing on its exchange whose closes a free key gives, or refuses with the listings it found, so propose one of them by prices and sourceSymbol. When the search finds none or cannot be asked, search the web for its symbol at a vendor, and propose it with foundAt, the address of the page that shows it. A listing the search finds needs no foundAt.",
+      "Gives a held instrument whose price-gap row has fixedByListing the listing a vendor prices it by, through the holding dialog's rules, and Accept asks for its closes again, as Find a listing does. With prices and sourceSymbol null, Kuna asks the vendors' own symbol search for its ISIN, then its name, and takes the one listing on its exchange whose closes a free key gives, or refuses with the listings it found, so propose one of them by prices and sourceSymbol. When the search finds none or cannot be asked, search the web for its symbol at a vendor in this message, and propose it with foundAt, the address of a page your search cited that shows it. A listing the search finds needs no foundAt.",
     input: inputOf({
       instrument: TEXT,
       prices: { type: ['string', 'null'], enum: [...LISTED_SOURCES, null], description: 'The vendor of its daily closes, or null for the one the search finds.' },
       sourceSymbol: { type: ['string', 'null'], description: 'Its symbol at that vendor, or null for the one the search finds.' },
-      foundAt: { ...TEXT_OR_NULL, description: 'The address of the web page that shows the symbol at the vendor, or null when the search finds it.' },
+      foundAt: { ...TEXT_OR_NULL, description: "The address of the web page your search cited that shows the symbol at the vendor, or null when the vendors' search finds it." },
     }),
     refs: { instrument: INSTRUMENT_RECORDS.name },
     creates: null,
@@ -119,7 +119,7 @@ function refused(reason: string): Refused {
 }
 
 /** The listing a step names or the search picks, with where it was found, or why there is none. */
-async function listingOfStep(step: ProposalStep, book: InvestmentBook, ports: ListingPorts): Promise<ListingFound | Refused> {
+async function listingOfStep(step: ProposalStep, book: InvestmentBook, ports: ListingPorts, cited: readonly string[]): Promise<ListingFound | Refused> {
   const instrument = book.instruments.find((candidate) => candidate.id === step.input['instrument'])
   if (instrument === undefined) return refused('That instrument is no longer in the file.')
   const gaps = ports.gaps()
@@ -149,18 +149,23 @@ async function listingOfStep(step: ProposalStep, book: InvestmentBook, ports: Li
     const others = search === null || search.listings.length === 0 ? '' : ` It finds ${listedInWords(search.listings)}.`
     return refused(`The vendors' symbol search does not find ${symbol} at ${prices}.${others} Propose a listing it finds, or give foundAt, the page that shows ${symbol} at ${prices}.`)
   }
+  if (!cited.some((page) => webAddress(page) === address))
+    return refused(`Your web search in this message cited no page at ${address}. Search the web for ${symbol} at ${prices}, cite the page that shows it, and give its address as foundAt.`)
   return { listing: { symbol, name: instrument.name, mic: null, currency: null, proposedType: null, sources: [prices] }, where: { by: 'web', address } }
 }
 
-/** The steps with the listing each listing step takes and where it was found, since a dry run cannot wait for the search. Or why a step cannot be checked. */
-export async function withListingsFound(steps: readonly ProposalStep[], book: InvestmentBook | null, ports: ListingPorts): Promise<readonly ProposalStep[] | Refused> {
+/**
+ * The steps with the listing each listing step takes and where it was found, since a dry run cannot wait for the search.
+ * Or why a step cannot be checked, such as a page the chat's web search did not cite.
+ */
+export async function withListingsFound(steps: readonly ProposalStep[], book: InvestmentBook | null, ports: ListingPorts, cited: readonly string[]): Promise<readonly ProposalStep[] | Refused> {
   const read: ProposalStep[] = []
   for (const step of steps) {
     if (step.operation !== CHANGE_PRICE_LISTING || book === null) {
       read.push(step)
       continue
     }
-    const listing = await listingOfStep(step, book, ports)
+    const listing = await listingOfStep(step, book, ports, cited)
     if ('refused' in listing) return listing
     read.push({ ...step, input: { ...step.input, found: listing } })
   }
