@@ -12,6 +12,7 @@ const ACCOUNT_EMAIL = deviceText('kuna.google-account')
 const GRANTED = scopesKept('kuna.google-granted')
 const NEEDED = scopesKept('kuna.google-needed')
 const SILENT_REFUSAL = deviceText('kuna.google-silent-refused')
+const SILENT_REFUSAL_DESCRIPTION = deviceText('kuna.google-silent-refused-description')
 
 function scopesKept(key: string) {
   return jsonChoice(key, (listed) => (Array.isArray(listed) ? GOOGLE_SCOPES.filter((scope) => listed.includes(scope)) : null))
@@ -50,18 +51,25 @@ export function loadSilentRefusal(): string | null {
   return SILENT_REFUSAL.read()
 }
 
-/** False when the browser keeps no site storage, so the refusal could not be noted. */
-export function saveSilentRefusal(error: string): boolean {
+/** Google's own words for the last silent refusal, or null when it gave none. */
+export function loadSilentRefusalDescription(): string | null {
+  return SILENT_REFUSAL_DESCRIPTION.read()
+}
+
+/** Notes the refusal with Google's `error_description` when it gave one. False when the browser keeps no site storage, so the refusal could not be noted. */
+export function saveSilentRefusal(error: string, description: string | null = null): boolean {
+  SILENT_REFUSAL_DESCRIPTION.remember(description === '' ? null : description)
   return SILENT_REFUSAL.remember(error)
 }
 
 export function forgetSilentRefusal(): void {
   SILENT_REFUSAL.remember(null)
+  SILENT_REFUSAL_DESCRIPTION.remember(null)
 }
 
 /** Forgets the account and everything kept about its grants, as signing out does. What the books need is no part of the account, so it stays. */
 export function forgetGoogleDevice(): void {
   ACCOUNT_EMAIL.remember(null)
   GRANTED.remember(null)
-  SILENT_REFUSAL.remember(null)
+  forgetSilentRefusal()
 }

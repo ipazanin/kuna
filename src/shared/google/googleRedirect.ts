@@ -106,7 +106,7 @@ export interface GoogleToken {
 export type RedirectReturn = RedirectResume &
   (
     | { readonly kind: 'granted'; readonly token: GoogleToken; readonly asked: readonly GoogleScope[]; readonly route: string; readonly ask: RedirectAsk }
-    | { readonly kind: 'refused'; readonly error: string; readonly route: string; readonly ask: RedirectAsk }
+    | { readonly kind: 'refused'; readonly error: string; readonly description: string | null; readonly route: string; readonly ask: RedirectAsk }
   )
 
 /** What the pending redirect resumes, without the rest it remembered. */
@@ -126,15 +126,15 @@ export function resumedBy(answer: RedirectReturn | null, app: string): RedirectR
 export function settleRedirect(fragment: RedirectFragment, pending: PendingRedirect | null, now: number): RedirectReturn {
   const route = pending !== null && pending.route.startsWith('#/') ? pending.route : '#/'
   if (pending === null || fragment.state === null || fragment.state !== pending.state) {
-    return { kind: 'refused', error: 'forged', resume: 'none', route, ask: 'tap' }
+    return { kind: 'refused', error: 'forged', description: null, resume: 'none', route, ask: 'tap' }
   }
   const { scopes, ask } = pending
   const resume = resumeOf(pending)
   if (fragment.kind === 'error') {
-    return { kind: 'refused', error: fragment.error, ...resume, route, ask }
+    return { kind: 'refused', error: fragment.error, description: fragment.description, ...resume, route, ask }
   }
   if (!Number.isFinite(fragment.expiresIn) || fragment.expiresIn <= 0 || fragment.accessToken === '') {
-    return { kind: 'refused', error: 'no-token', ...resume, route, ask }
+    return { kind: 'refused', error: 'no-token', description: null, ...resume, route, ask }
   }
   const token = { value: fragment.accessToken, scopes: scopesIn(fragment.scope), expiresAt: now + fragment.expiresIn * 1000 }
   return { kind: 'granted', token, asked: scopes, ...resume, route, ask }

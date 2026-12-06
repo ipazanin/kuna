@@ -8,6 +8,7 @@ import {
   loadGrantedScopes,
   loadNeededScopes,
   loadSilentRefusal,
+  loadSilentRefusalDescription,
   saveAccountEmail,
   saveGrantedScopes,
   saveNeededScopes,
@@ -43,6 +44,18 @@ describe('what this device keeps about Google', () => {
     forgetSilentRefusal()
 
     expect(loadSilentRefusal()).toBeNull()
+  })
+
+  it("notes Google's error description with the refusal and drops it with the refusal", () => {
+    saveSilentRefusal('access_denied', 'Blocked by policy')
+    expect(loadSilentRefusalDescription()).toBe('Blocked by policy')
+
+    saveSilentRefusal('unanswered')
+    expect(loadSilentRefusalDescription()).toBeNull()
+
+    saveSilentRefusal('access_denied', 'Blocked by policy')
+    forgetGoogleDevice()
+    expect(loadSilentRefusalDescription()).toBeNull()
   })
 
   it('keeps no token, and forgets the account and its grants on sign-out, but not what the books need', () => {

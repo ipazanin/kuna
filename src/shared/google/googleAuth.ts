@@ -145,7 +145,7 @@ export function takeGoogleRedirect(): RedirectReturn | null {
     keepToken(answer.token, answer.asked, answer.ask)
   } else {
     if (answer.ask === 'silent') {
-      saveSilentRefusal(answer.error)
+      saveSilentRefusal(answer.error, answer.description)
     }
     access.value = { scopes: null, refusal: answer.error }
   }

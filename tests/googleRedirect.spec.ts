@@ -8,7 +8,7 @@ import { askSilentlyOnOpen, currentToken, forgetGoogleSignIn, googleAccess, need
 import { REDIRECT_SIGN_IN_QUERY, authorizationUrl, redirectFragmentOf, resumedBy, savePendingRedirect, settleRedirect, takePendingRedirect } from '../src/shared/google/googleRedirect'
 import type { PendingRedirect } from '../src/shared/google/googleRedirect'
 import { scopeRequest } from '../src/shared/google/googleScopes'
-import { loadGrantedScopes, loadNeededScopes, loadSilentRefusal } from '../src/shared/google/googleSession'
+import { loadGrantedScopes, loadNeededScopes, loadSilentRefusal, loadSilentRefusalDescription } from '../src/shared/google/googleSession'
 
 const DRIVE_FILE = 'https://www.googleapis.com/auth/drive.file'
 const DRIVE_APPDATA = 'https://www.googleapis.com/auth/drive.appdata'
@@ -177,7 +177,7 @@ describe('checking the answer against the request', () => {
     const denied = settleRedirect({ kind: 'error', error: 'access_denied', description: null, state: 'one-time-state' }, PENDING, BACK_AT)
     const silent = settleRedirect({ kind: 'error', error: 'interaction_required', description: null, state: 'one-time-state' }, { ...PENDING, resume: 'none', ask: 'silent' }, BACK_AT)
 
-    expect(denied).toEqual({ kind: 'refused', error: 'access_denied', resume: 'sync', route: '#/company/settings?tab=category-rules', ask: 'tap' })
+    expect(denied).toEqual({ kind: 'refused', error: 'access_denied', description: null, resume: 'sync', route: '#/company/settings?tab=category-rules', ask: 'tap' })
     expect(silent).toMatchObject({ kind: 'refused', error: 'interaction_required', ask: 'silent' })
   })
 
@@ -416,6 +416,21 @@ describe('the silent trip as the app opens', () => {
       expect(askSilentlyOnOpen(true)).toBe(false)
       expect(takePendingRedirect()).toBeNull()
     }
+  })
+
+  it("keeps Google's error description with a refused silent trip and forgets it once a token comes", () => {
+    configureGoogle()
+    expect(askSilentlyOnOpen(true)).toBe(true)
+    comeBackWith(`error=access_denied&error_description=Blocked+by+policy&state=${askLeftWith()!.state}`)
+
+    expect(takeGoogleRedirect()).toMatchObject({ kind: 'refused', error: 'access_denied', description: 'Blocked by policy' })
+    expect(loadSilentRefusalDescription()).toBe('Blocked by policy')
+
+    savePendingRedirect({ ...PENDING, resume: 'none', ask: 'silent' })
+    comeBackWith(tokenFragment(EVERY_SCOPE))
+    takeGoogleRedirect()
+
+    expect([loadSilentRefusal(), loadSilentRefusalDescription()]).toEqual([null, null])
   })
 
   it("stops going round when the tab came back without Google's answer", () => {
