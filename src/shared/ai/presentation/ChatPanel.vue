@@ -27,26 +27,23 @@ import PromptFiles from './PromptFiles.vue'
 import { chatElement, chatRequest, closeChat, removeChatElement, takeChatRequest } from './chatDock'
 import {
   allowThisChat,
-  attachFiles,
   beginOpenedSession,
   chatAllowed,
   chatDraft,
   chatLines,
-  chatPromptFiles,
   chatSpent,
   chatStatus,
   continueEarlierChat,
   earlierChats,
-  loadCatalogue,
-  promptPdfsRefused,
-  promptFileNotes,
   sendChatFrom,
   sendChatMessage,
   sendTask,
   startChatWith,
   stopChatMessage,
 } from './chatSession'
-import type { MessageOrigin } from './chatSession'
+import { loadCatalogue } from './chatKnowledge'
+import type { MessageOrigin } from './chatLine'
+import { attachFiles, chatPromptFiles, promptFileNotes, promptPdfsRefused } from './chatPromptFiles'
 import { anonymisingNow, providerInUse } from './aiProvider'
 import { useCaretInView } from './useCaretInView'
 import { words } from './words'

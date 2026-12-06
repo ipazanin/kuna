@@ -3,7 +3,16 @@
  * starting a new chat and giving the page back. `press` clicks or taps an element handle.
  */
 
+import { en as chatEnglish, hr as chatCroatian } from '../../src/shared/ai/presentation/words.ts'
 import { delay, pressSelector } from './pressing.mjs'
+
+/** The chat's words in each language a flow runs in. */
+export const CHAT_WORDS = { en: chatEnglish, hr: chatCroatian }
+
+/** The screenshot name in the flow's language: English as is, Croatian with `-hr`. */
+export function named(shoot, language) {
+  return (name) => shoot(language === 'en' ? name : `${name}-${language}`)
+}
 
 /** A made-up Anthropic key the assistant is given, whose whole text must never come back on screen. */
 export const MADE_UP_ANTHROPIC_KEY = 'made-up-anthropic-key-0042'

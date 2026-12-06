@@ -1,110 +1,35 @@
-import { computed, markRaw, reactive, readonly, shallowReactive, shallowRef } from 'vue'
+import { computed, markRaw, reactive, readonly, shallowRef } from 'vue'
 
-import type { AppContribution } from '../../app/appContribution'
 import type { CheckedProposal, DoneWarning, UndoResult } from '../../app/assistantOperations'
 import { removesFile } from '../../app/browserFileStep'
-import { plainAmount } from '../../money/money'
-import { catalogueOf, placeAt } from '../application/catalogue'
 import type { Catalogue } from '../application/catalogue'
 import type { ChatReads } from '../application/chatReads'
 import type { ChatChip } from '../application/chatTools'
 import { FOUND_NOTHING } from '../application/modelPort'
-import type { ModelTurn, WebFound } from '../application/modelPort'
+import type { ModelTurn } from '../application/modelPort'
 import { NOTHING_TAGGED, contextLine, elementLine, runChatTurn } from '../application/runChatTurn'
-import type { ChatContext, SentRead } from '../application/runChatTurn'
 import type { LoopEnd } from '../application/runModelLoop'
 import { chatRefs } from '../domain/chatRefs'
-import { documentSizeOf, nextAttachmentId } from '../domain/chatAttachments'
-import type { AttachmentRefusal, ChatAttachment } from '../domain/chatAttachments'
-import { costOfDocument } from '../domain/modelUsage'
-import { attachedFile } from '../application/chatFiles'
 import { newPseudonyms } from '../../privacy/domain/pseudonyms'
 import type { PersonWord } from '../../privacy/domain/pseudonyms'
 import { language } from '../../text/language'
 import type { ShownRefs } from '../domain/chatRefs'
-import { citationLabel } from './citationLabel'
-import type { ChatElementAbout } from '../domain/chatElement'
 import { earlierSessionsOf } from '../application/earlierSessions'
 import type { EarlierSession } from '../application/earlierSessions'
 import { forgetSavedChats, saveChat, savedChats } from '../application/savedChat'
-import type { ProposalState, SavedChat, SavedLine, SavedProposal } from '../application/savedChat'
+import type { ProposalState, SavedChat } from '../application/savedChat'
 import { modelPort } from '../application/modelAccess'
 import { anonymiseOn, assistAllowed, modelOf, webSearchOn } from '../application/assistSettings'
-import type { ProviderId, ProviderPreset } from '../domain/providerPresets'
-import type { KunaChat } from './chatApps'
+import type { ProviderId } from '../domain/providerPresets'
 import { askChat, chatOpenings, openChat, openChatAbout, removeChatElement } from './chatDock'
 import type { AskedElement } from './chatDock'
-import { imagePartOf } from './imagePartOf'
-import { anonymisingNow, costWords, providerInUse, resultLine } from './aiProvider'
+import { contextAt } from './chatKnowledge'
+import type { ChatWhere } from './chatKnowledge'
+import type { ChatLine, ChatProposal, MessageOrigin, ReplyOffer } from './chatLine'
+import { chatPromptFiles, attachFiles, filesSentInChat, forgetPromptFiles, promptPdfsRefused, sentFiles } from './chatPromptFiles'
+import { RESTORED_CONTEXT, earlierTurns, restoredProposal, savedLine } from './chatSavedLine'
+import { costWords, providerInUse, resultLine } from './aiProvider'
 import { words } from './words'
-import { plural } from '../../text/translation'
-
-/** A reply a button under an answer sends for the person: Go on once the answer ended on the limit of lookups, or a choice the answer offered. */
-export type ReplyOffer = { readonly kind: 'goOn' } | { readonly kind: 'choice'; readonly name: string }
-
-export interface ChatLine {
-  readonly id: string
-  readonly role: 'user' | 'assistant'
-  /** When the line was written, in milliseconds, which tells this browser when to let it go. */
-  readonly at: number
-  text: string
-  chips: ChatChip[]
-  /** Why a message got no answer, in a sentence. */
-  failure: string | null
-  /** The message Try again sends, on a line that failed. */
-  retry: string | null
-  /** A line from Kuna about the chat itself, such as a change of model. */
-  note: boolean
-  /** What this message read from a person's books, each with the exact text that left. */
-  sent: SentRead[]
-  /** The answer writes an amount no tool returned, or a figure ref no tool gave. */
-  strayFigure: boolean
-  /** The cards this message showed. */
-  proposals: ChatProposal[]
-  /** The names of the files a message went with. */
-  attachments: string[]
-  /** The person stopped this answer while it was written, so it is not part of what the model said. */
-  stopped: boolean
-  /** Kuna sent this message for the person, from a button that names a task or as Go on, so it is not what they typed. */
-  byKuna: boolean
-  /** What the answer searched the web for and the pages it cites. */
-  web: WebFound
-  /** The replies the answer offers as buttons until the person sends another message. They are not kept with the chat. */
-  offers: ReplyOffer[]
-}
-
-/**
- * Who a message comes from: what the person typed, a task a button named such as Suggest categories, or Go on after a card accepted
- * that another card of the job follows. Only Go on counts toward the messages the chat sends in a row, and leaves the files on the prompt.
- */
-export type MessageOrigin = 'person' | 'task' | 'goOn'
-
-/** A card in the chat. `checked` is gone after a reload, and with it Accept and Undo. */
-export interface ChatProposal extends SavedProposal {
-  /** What the card shows, which its narrower way replaces once the person accepts that way. */
-  checked: CheckedProposal | null
-  count: number
-  state: ProposalState
-  /** Why Kuna refused it, in a sentence that can name a record, so it stays out of what this browser keeps. */
-  reason: string | null
-  /** What the person should know of a write that went through, kept out of what this browser keeps as the reason is. */
-  warning: DoneWarning | null
-  /** Puts back what Accept wrote, while this page lives. */
-  undo: (() => Promise<UndoResult>) | null
-  /** The files the model read in the turn that made the card, by name, so a change a file asked for is recognisable. */
-  readonly readFiles: readonly string[]
-  /** The model said another card of its job follows this one, so Accept sends the chat on to the next step by itself. */
-  readonly goesOn: boolean
-}
-
-/** Why a file on the prompt cannot go: Kuna's own check, or a provider that reads no PDFs. */
-export type FileRefusal = AttachmentRefusal | { readonly reason: 'no-pdf'; readonly provider: string }
-
-/** A file on the prompt: being read on this device, waiting to go with the next message, or refused, with why. */
-export type PromptFile =
-  | { readonly key: string; readonly name: string; readonly state: 'reading' }
-  | { readonly key: string; readonly name: string; readonly state: 'ready'; readonly attachment: ChatAttachment }
-  | { readonly key: string; readonly name: string; readonly state: 'refused'; readonly refusal: FileRefusal }
 
 interface Spent {
   dollars: number
@@ -124,13 +49,6 @@ const status = shallowRef<'ready' | 'streaming'>('ready')
 
 /** A question not sent yet. It stays while the panel is closed and into the session the next opening begins, and goes with New chat and Clear. */
 export const chatDraft = shallowRef('')
-
-/** The files on the prompt as Kuna read them, in the order they were attached. */
-const promptFiles = shallowReactive<PromptFile[]>([])
-/** Every file sent in this chat, held in memory only, which the model reads by its id and which goes with the chat. */
-const attached: ChatAttachment[] = []
-/** How many attachment ids this page handed out. A new chat goes on counting, so a read still under way from the last one cannot take a new file's place. */
-let idsHandedOut = 0
 
 let history: readonly ModelTurn[] = []
 let lastContext: string | null = null
@@ -209,77 +127,9 @@ function startChainOn(next: string): void {
   chain = next
 }
 
-let catalogue: Promise<Catalogue> | null = null
-
-/**
- * What a chat knows, built once when the chat's panel mounts and kept for the visit. It reads what each app declares and
- * none of what a person's books decide, so it takes every screen but a first run. A screen that opens one record is
- * taken only when the app declares it as a place, whose parameters a link fills from a record's ref.
- */
-export function loadCatalogue(apps: readonly AppContribution[], kuna: KunaChat): Promise<Catalogue> {
-  catalogue ??= Promise.all([
-    kuna.assistant(),
-    Promise.all(
-      apps.map(async (app) => {
-        const assistant = await app.assistant()
-        const linkable = new Set(assistant.places.map((place) => place.route.split('?')[0]))
-        return {
-          id: app.id,
-          name: app.name,
-          purpose: app.homeCard.purpose,
-          screens: app.screens.filter((screen) => screen.bare !== true && (screen.needsRecord !== true || linkable.has(screen.path))).map(({ path, title }) => ({ path, title })),
-          assistant,
-        }
-      }),
-    ),
-  ]).then(([kunaAssistant, catalogueApps]) => catalogueOf(catalogueApps, { id: kuna.id, name: kuna.name, purpose: kuna.purpose, screens: kuna.screens, assistant: kunaAssistant }))
-  return catalogue
-}
-
-/** Where the person is, as the screen knows it, and what they tagged there. The query is read only for a place the catalogue declares. */
-export interface ChatWhere extends Omit<ChatContext, 'place'> {
-  readonly query: Readonly<Record<string, unknown>>
-  /** The element the chat is about, the same object for as long as it stays tagged, or null. */
-  readonly element: ChatElementAbout | null
-}
-
 /** Whether the chat may read the books and send to the provider without asking: the person said yes for good, or in this chat. */
 export function chatAllowed(provider: ProviderId): boolean {
   return assistAllowed(provider) || allowedFor === provider
-}
-
-/** A new app's other set-up lines tell facts about its books, so they go only while the chat may read them. */
-function contextAt(where: ChatWhere, known: Catalogue, provider: ProviderId): ChatContext {
-  const place = placeAt(known, where.path, where.query)
-  const setUp = chatAllowed(provider) ? where.setUp : where.setUp.map((app) => ({ ...app, others: [] }))
-  return { app: where.app, screen: where.screen, place: place?.title ?? null, path: place?.address ?? where.path, today: where.today, setUp }
-}
-
-/** An answer as this browser keeps it: aliases stay as the model wrote them, and a figure ref or a law ref is written out, as what it stands for goes with the page. */
-function storedText(text: string): string {
-  return text.replace(/\[(f\d+|law-\d+)\]/g, (written, ref: string) => {
-    const cited = refs.lawOf(ref)
-    if (cited !== null) return `(${citationLabel(cited)})`
-    const figure = refs.figureOf(ref)
-    return figure === null ? written : `${plainAmount(figure.cents)} ${figure.currency}`
-  })
-}
-
-function savedLine(line: ChatLine): SavedLine {
-  return {
-    role: line.role,
-    at: line.at,
-    text: line.role === 'assistant' ? storedText(line.text) : line.text,
-    note: line.note,
-    chips: [...line.chips],
-    strayFigure: line.strayFigure,
-    failure: line.failure,
-    proposals: line.proposals.map(({ id, app, title, count, state, readFiles }) => ({ id, app, title, count, state, ...(readFiles.length === 0 ? {} : { readFiles: [...readFiles] }) })),
-    ...(line.attachments.length === 0 ? {} : { attachments: [...line.attachments] }),
-    ...(line.stopped ? { stopped: true as const } : {}),
-    ...(line.byKuna ? { byKuna: true as const } : {}),
-    ...(line.web.queries.length + line.web.sources.length === 0 ? {} : { web: line.web }),
-  }
 }
 
 /** The latest save of the chat to this browser. */
@@ -287,38 +137,12 @@ let lastKept: Promise<void> = Promise.resolve()
 
 /** Keeps the chat in this browser: what was said, how cards ended and the alias map, with no tool result and nothing to accept. */
 function keepChat(): void {
-  lastKept = saveChat(session, { lines: lines.map(savedLine), spent: { ...spent }, aliases: pseudonyms.aliasMap(), refsHandedOut: refs.handedOut() })
+  lastKept = saveChat(session, { lines: lines.map((line) => savedLine(line, refs)), spent: { ...spent }, aliases: pseudonyms.aliasMap(), refsHandedOut: refs.handedOut() })
 }
 
 /** Resolves once the chat as it stands is written to this browser, so a reload keeps how each card ended. */
 export function chatKept(): Promise<void> {
   return lastKept
-}
-
-/** What a card shows once its chat is opened again: its outcome, as nothing is left to accept or undo. */
-function restoredState(state: ProposalState): ProposalState {
-  if (state === 'open') return 'ended'
-  return state === 'done' ? 'undo-ended' : state
-}
-
-/** What the model hears with the first message of an opened earlier chat, as what it read then is not sent again and new refs number on. */
-const RESTORED_CONTEXT =
-  'The person opened this chat again from an earlier visit. Its cards can no longer be accepted, and the refs handed out in it no longer reach anything, so read again what you need.'
-
-/**
- * The messages an opened earlier chat sends the model again: each one the model answered, with its answer, since the last change
- * of model, as the person sees it. A message that failed or that the person stopped never reached the model's turns, so it stays out.
- */
-function earlierTurns(saved: readonly SavedLine[]): readonly ModelTurn[] {
-  const since = saved.slice(saved.map((line) => line.note).lastIndexOf(true) + 1)
-  return since.flatMap((line, at): ModelTurn[] => {
-    const answer = since[at + 1]
-    if (line.role !== 'user' || answer?.role !== 'assistant' || answer.text === '' || answer.failure !== null || answer.stopped === true) return []
-    return [
-      { role: 'user', parts: [{ kind: 'text', text: line.text }] },
-      { role: 'earlier-answer', text: answer.text },
-    ]
-  })
 }
 
 /**
@@ -331,16 +155,7 @@ function restored(saved: SavedChat): void {
     shown.chips = [...line.chips]
     shown.strayFigure = line.strayFigure
     shown.failure = line.failure
-    shown.proposals = line.proposals.map((proposal) => ({
-      ...proposal,
-      checked: null,
-      state: restoredState(proposal.state),
-      reason: null,
-      warning: null,
-      undo: null,
-      readFiles: [...(proposal.readFiles ?? [])],
-      goesOn: false,
-    }))
+    shown.proposals = line.proposals.map(restoredProposal)
     shown.attachments = [...(line.attachments ?? [])]
     shown.stopped = line.stopped === true
     shown.byKuna = line.byKuna === true
@@ -481,70 +296,6 @@ function readsOf(catalogue: Catalogue, provider: ProviderId): ChatReads {
   }
 }
 
-/** Reads each file on this device and puts it on the prompt, or puts it there refused with why, so a person sees what did not take. */
-export async function attachFiles(files: readonly File[]): Promise<void> {
-  await Promise.all(
-    files.map(async (file) => {
-      const waiting = promptFiles.filter((shown) => shown.state !== 'refused').length
-      const id = nextAttachmentId(idsHandedOut)
-      idsHandedOut += 1
-      const key = `file-${id}`
-      promptFiles.push({ key, name: file.name, state: 'reading' })
-      const read = await attachedFile(file, id, waiting, imagePartOf)
-      const at = promptFiles.findIndex((shown) => shown.key === key)
-      if (at === -1) return
-      promptFiles[at] = 'reason' in read ? { key, name: file.name, state: 'refused', refusal: read } : { key, name: file.name, state: 'ready', attachment: markRaw(read) }
-    }),
-  )
-}
-
-export function removePromptFile(key: string): void {
-  const at = promptFiles.findIndex((shown) => shown.key === key)
-  if (at === -1) return
-  promptFiles.splice(at, 1)
-}
-
-function dropPromptFiles(): void {
-  promptFiles.splice(0)
-}
-
-function noPdfBy(preset: ProviderPreset | null): FileRefusal | null {
-  return preset === null || preset.readsPdf ? null : { reason: 'no-pdf', provider: preset.name }
-}
-
-/** The files on the prompt as their chips show them. A PDF waits refused while the provider in use reads none, and is ready again once it does. */
-export const chatPromptFiles = computed<readonly PromptFile[]>(() => {
-  const noPdf = noPdfBy(providerInUse())
-  return promptFiles.map((file) => (noPdf !== null && file.state === 'ready' && file.attachment.kind === 'pdf' ? { key: file.key, name: file.name, state: 'refused', refusal: noPdf } : file))
-})
-
-/** Whether a PDF on the prompt waits for a provider that reads it, which holds the message back. */
-export const promptPdfsRefused = computed(() => chatPromptFiles.value.some((file) => file.state === 'refused' && file.refusal.reason === 'no-pdf'))
-
-/**
- * How the files on the prompt go and to which AI company, as the prompt and the card before the first send both say it:
- * one warning for the files of cells, with what Anonymise leaves as written, and one naming how many photos and PDFs go
- * whole. None shows while no AI company is set up, as nothing can go.
- */
-export const promptFileNotes = computed<readonly string[]>(() => {
-  const company = providerInUse()?.name
-  if (company === undefined) return []
-  const ready = chatPromptFiles.value.flatMap((file) => (file.state === 'ready' ? [file.attachment.reading.kind] : []))
-  const whole = ready.filter((kind) => kind === 'whole').length
-  return [
-    ...(ready.includes('cells') ? [anonymisingNow() ? words.files.goesAsCells(company) : words.files.goesAsCellsPlain(company)] : []),
-    ...(whole === 0 ? [] : [plural(words.files.goWhole(whole, company), whole)]),
-  ]
-})
-
-/** The files that go with a message leave the prompt, with any refused, and the chat holds them for the model's reads. */
-function sentFiles(): readonly ChatAttachment[] {
-  const going = promptFiles.flatMap((file) => (file.state === 'ready' ? [file.attachment] : []))
-  for (const file of promptFiles.filter((shown) => shown.state !== 'reading')) removePromptFile(file.key)
-  attached.push(...going)
-  return going
-}
-
 /** Sends one message and writes what comes back on its line. A failed message leaves the turns as they were, so the next one goes on from the last answer. */
 export async function sendChatMessage(message: string, where: ChatWhere, knowledge: () => Promise<Catalogue>, origin: MessageOrigin = 'person'): Promise<void> {
   const preset = providerInUse()
@@ -579,8 +330,8 @@ export async function sendChatMessage(message: string, where: ChatWhere, knowled
     }
     const catalogue = await knowledge()
     const reads = readsOf(catalogue, preset.id)
-    const contextNow = contextLine(contextAt(where, catalogue, preset.id))
-    const elementNow = elementLine(where.element, attached, catalogue, reads)
+    const contextNow = contextLine(contextAt(where, catalogue, chatAllowed(preset.id)))
+    const elementNow = elementLine(where.element, filesSentInChat, catalogue, reads)
     const heard = outcomes.splice(0).map((outcome) => `<context>${outcome}</context>`)
     const changed = [...(contextNow === lastContext ? [] : [contextNow]), ...(elementNow === lastElement ? [] : [elementNow ?? NOTHING_TAGGED]), ...heard]
     const readThisTurn = new Set<string>()
@@ -590,7 +341,7 @@ export async function sendChatMessage(message: string, where: ChatWhere, knowled
       reads,
       history,
       context: changed.length === 0 ? null : changed.join('\n'),
-      attachments: [...attached],
+      attachments: [...filesSentInChat],
       message,
       searchesWeb: webSearchOn(preset.id),
       signal: controller.signal,
@@ -706,8 +457,7 @@ function startNewSession(): void {
   allowedFor = null
   pseudonyms = newPseudonyms(PERSON_WORD)
   refs = chatRefs()
-  dropPromptFiles()
-  attached.splice(0)
+  forgetPromptFiles()
   outcomes.splice(0)
   wentOnBySelf = 0
   goOnWaiting = false
@@ -770,20 +520,3 @@ export const shownRefs: ShownRefs = {
 
 /** What the chat has spent so far, as "about $0.04", or null before it spent anything. It only ever informs, and nothing stops on it. */
 export const chatSpent = computed(() => (spent.any ? costWords(spent.unknown ? null : spent.dollars) : null))
-
-/**
- * What the files waiting on the prompt add, to read and to each later message while they stay in the chat, or null when
- * none goes to the model. It informs only. Each file is counted alone, as the chat's own prompt is not known before it goes.
- */
-export const promptFilesCost = computed(() => {
-  const sizes = chatPromptFiles.value.flatMap((file) => {
-    const size = file.state === 'ready' ? documentSizeOf(file.attachment) : null
-    return size === null ? [] : [size]
-  })
-  const preset = providerInUse()
-  if (sizes.length === 0 || preset === null) return null
-  const price = modelOf(preset.id).price
-  if (price === null) return words.files.costUnknown
-  const costs = sizes.map((size) => costOfDocument(size, price, 0))
-  return words.files.cost(costWords(costs.reduce((sum, cost) => sum + cost.toRead, 0)), costWords(costs.reduce((sum, cost) => sum + cost.eachLaterRequest, 0)))
-})

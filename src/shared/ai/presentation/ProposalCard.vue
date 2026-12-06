@@ -14,7 +14,7 @@ import NoteLine from '../../ui/NoteLine.vue'
 import { TONE_ICONS } from '../../ui/toneText'
 import { CHAT_APPS } from './chatApps'
 import { settleProposal, shownOnScreen, undoProposal } from './chatSession'
-import type { ChatProposal } from './chatSession'
+import type { ChatProposal } from './chatLine'
 import { words } from './words'
 
 /**

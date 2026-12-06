@@ -36,7 +36,8 @@ import {
   twinDebtSlicesFlow,
 } from './shellFlows.mjs'
 import { spendingBankSyncHeldNoteFlowIn } from './spendingImportFlows.mjs'
-import { setUpOpenersFlowIn, chatOutOfCreditFlowIn, chatGoOnButtonFlowIn, chatChoicesFlowIn, chatWebSearchFlowIn, chatEarlierChatsFlowIn } from './setUpChatFlows.mjs'
+import { chatChoicesFlowIn, chatGoOnButtonFlowIn } from './chatReplyFlows.mjs'
+import { setUpOpenersFlowIn, chatOutOfCreditFlowIn, chatWebSearchFlowIn, chatEarlierChatsFlowIn } from './setUpChatFlows.mjs'
 import { kunaChatThemeFlowIn } from './companyChatFlows.mjs'
 import { screenMenusFlow } from './menuFlows.mjs'
 import { kunaMailFlowIn } from './mailFlows.mjs'

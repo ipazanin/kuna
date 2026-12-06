@@ -53,7 +53,8 @@ import { SAMPLE_SHARE_A } from './investmentsTouchSteps.mjs'
 import { loansOfferPagesFlow, loansSavedTriesFlow, loansScenariosFlow } from './loansFlows.mjs'
 import { openScreen } from './openScreen.mjs'
 import { SAMPLE_DAY } from './pageClock.mjs'
-import { chatChoicesFlowIn, chatEarlierChatsFlowIn, onFreshDevice, setUpChatGoesOnFlowIn, setUpChatHomeFlowIn } from './setUpChatFlows.mjs'
+import { chatChoicesFlowIn } from './chatReplyFlows.mjs'
+import { chatEarlierChatsFlowIn, onFreshDevice, setUpChatGoesOnFlowIn, setUpChatHomeFlowIn } from './setUpChatFlows.mjs'
 import { firstRunBrowserFlowIn, firstRunOnDriveFlowIn, optionalSelectFlow } from './sharedFlows.mjs'
 import {
   assistFetchKeyFlow,

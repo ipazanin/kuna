@@ -10,7 +10,7 @@ import ProposalCard from './ProposalCard.vue'
 import NoteLine from '../../ui/NoteLine.vue'
 import SentRow from './SentRow.vue'
 import { sendOffer, shownOnScreen, shownRefs } from './chatSession'
-import type { ChatLine } from './chatSession'
+import type { ChatLine } from './chatLine'
 import { words } from './words'
 
 /** One line of a chat: what it read, a message, what is coming back for it, what it searched the web for and the pages it cites, the cards and links under it, or why nothing came. An answer shows with aliases back as what they stand for. */

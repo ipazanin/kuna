@@ -7,7 +7,8 @@ import type { AppProposer } from '../src/shared/app/assistantOperations'
 import type { Catalogue } from '../src/shared/ai/application/catalogue'
 import type { ModelPort, ModelReply, ModelRequest } from '../src/shared/ai/application/modelPort'
 import { spendingReader } from '../src/apps/spending/assistant/spendingReader'
-import type { ChatProposal, PromptFile } from '../src/shared/ai/presentation/chatSession'
+import type { ChatProposal } from '../src/shared/ai/presentation/chatLine'
+import type { PromptFile } from '../src/shared/ai/presentation/chatPromptFiles'
 import type { ChatElementAbout } from '../src/shared/ai/domain/chatElement'
 import { NOTHING_TAGGED } from '../src/shared/ai/application/runChatTurn'
 import { moneyFromCents } from '../src/shared/money/money'
@@ -25,12 +26,7 @@ vi.mock('../src/shared/secrets/presentation/pageSecrets', async () => {
 
 const {
   allowThisChat,
-  attachFiles,
   chatAllowed,
-  chatPromptFiles,
-  promptFileNotes,
-  promptFilesCost,
-  removePromptFile,
   shownRefs,
   beginOpenedSession,
   chatDraft,
@@ -48,6 +44,7 @@ const {
   stopChatMessage,
   undoProposal,
 } = await import('../src/shared/ai/presentation/chatSession')
+const { attachFiles, chatPromptFiles, promptFileNotes, promptFilesCost, removePromptFile } = await import('../src/shared/ai/presentation/chatPromptFiles')
 const { allowAssist, assistAllowed, pickProvider, pickModel, switchAnonymise } = await import('../src/shared/ai/application/assistSettings')
 const { words } = await import('../src/shared/ai/presentation/words')
 const { providerInUse } = await import('../src/shared/ai/presentation/aiProvider')

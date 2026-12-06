@@ -82,8 +82,10 @@ const loadSession = async () => {
   vi.resetModules()
   const session = await import('../src/shared/ai/presentation/chatSession')
   const { openChat, closeChat } = await import('../src/shared/ai/presentation/chatDock')
-  void session.loadCatalogue([], KUNA_CHAT)
-  return { ...session, openChat, closeChat }
+  const { loadCatalogue } = await import('../src/shared/ai/presentation/chatKnowledge')
+  const { attachFiles, chatPromptFiles } = await import('../src/shared/ai/presentation/chatPromptFiles')
+  void loadCatalogue([], KUNA_CHAT)
+  return { ...session, attachFiles, chatPromptFiles, openChat, closeChat }
 }
 
 async function settled(): Promise<void> {
