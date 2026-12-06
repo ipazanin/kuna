@@ -11,7 +11,7 @@ import type { CashOff, CopiedRowRefusal, TranscribedBalance, TranscribedRow } fr
 import { ratesWanted } from '../../imports/domain/workbookRates'
 import { NO_CHOICES, NO_SPLIT_LOOKUP, reviewQuestions, settledImport } from '../../imports/domain/importChoices'
 import type { AskedChoice, ClosesOf, ImportChoices, SettledImport } from '../../imports/domain/importChoices'
-import { askedLine, lookAlikesOf, waitText } from '../../imports/presentation/dryRunLines'
+import { askedLine, lookAlikesOf, waitClause } from '../../imports/presentation/dryRunLines'
 import { en as importWordsEnglish } from '../../imports/presentation/words'
 import { heldOrNewReader, writeLeftOut, writeReader } from '../../mail/application/mailReaderWrites'
 import { ibkrMailReader } from '../../mail/domain/ibkrFlexRecipe'
@@ -174,7 +174,7 @@ function lookAlikesWaitText(rows: readonly number[], nothingElse: boolean): stri
 /** What the model hears of a report's rows that wait, by how many and why. */
 function rowsWaitText(waiting: readonly WaitReason[]): string {
   const one = waiting.length === 1
-  const reasons = [...new Set(waiting.map((reason) => waitText(reason, importWordsEnglish)))].join('. ')
+  const reasons = [...new Set(waiting.map((reason) => waitClause(reason, importWordsEnglish)))].join('. ')
   return `${waiting.length} ${one ? 'row waits' : 'rows wait'} and ${one ? 'is' : 'are'} not imported: ${reasons}.`
 }
 
@@ -182,7 +182,7 @@ function rowsWaitText(waiting: readonly WaitReason[]): string {
 function copiedWaitingText(rows: readonly { readonly fileRow: number; readonly reason: WaitReason }[]): string | null {
   const rowsOf = new Map<string, number[]>()
   rows.forEach(({ fileRow, reason }) => {
-    const why = waitText(reason, importWordsEnglish)
+    const why = waitClause(reason, importWordsEnglish)
     rowsOf.set(why, [...(rowsOf.get(why) ?? []), fileRow])
   })
   const lines = [...rowsOf].map(([why, numbers]) => (numbers.length === 1 ? `Row ${numbers[0]} waits and is not imported: ${why}.` : `Rows ${numbers.join(', ')} wait and are not imported: ${why}.`))
@@ -246,7 +246,7 @@ function importedRows(
   // A card that writes nothing reaches the model as nothing to change, which would lose why the copied rows wait.
   if (copied && nothingNew && waitingForTheModel !== null) throw new StepRefused(waitingForTheModel)
   writeWorkbookImport(unit, dryRun.added, dryRun.matched, [])
-  const reasons = [...new Set(waiting.map((reason) => waitText(reason)))].join('. ')
+  const reasons = [...new Set(waiting.map((reason) => waitClause(reason)))].join('. ')
   const held = asked === 'hold' ? (dryRun.report?.asked.length ?? 0) : 0
   const place = where.place
   const inKuna = dryRun.entries.flatMap((entry) => (entry.outcome.kind === 'in-kuna' ? entry.rows : [])).length

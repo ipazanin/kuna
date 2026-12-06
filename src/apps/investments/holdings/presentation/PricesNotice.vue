@@ -136,7 +136,16 @@ const shownEmpty = computed(() => problems.value.length === 0 && byHand.value.le
       <ul class="flex flex-col gap-0.5">
         <li v-for="line in [...problems, ...byHand]" :key="line.text">
           {{ line.text }}
-          <UButton v-if="line.link !== null" :to="line.link.to" :label="line.link.label" color="neutral" variant="link" size="sm" class="inline-target px-0" data-testid="investments-notice-link" />
+          <UButton
+            v-if="line.link !== null"
+            :to="line.link.to"
+            :label="line.link.label"
+            color="neutral"
+            variant="link"
+            size="sm"
+            class="inline-target px-0 py-0"
+            data-testid="investments-notice-link"
+          />
           <UButton
             v-if="line.fix !== null"
             :to="findListingLink(line.fix)"
@@ -145,7 +154,7 @@ const shownEmpty = computed(() => problems.value.length === 0 && byHand.value.le
             color="neutral"
             variant="link"
             size="sm"
-            class="inline-target px-0"
+            class="inline-target px-0 py-0"
             data-testid="investments-notice-fix"
           />
         </li>

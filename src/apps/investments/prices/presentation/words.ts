@@ -33,9 +33,9 @@ const testEn: Reasons = {
 export const en = {
   card: {
     title: 'Prices',
-    subtitle: 'Kuna fetches the closes once a day, with your own free keys. They stay in this browser while no file of yours is on Drive.',
+    subtitle: 'Kuna fetches the closes once a day. A source that needs a free key of your own has it here, and the keys stay in this browser while no file of yours is on Drive.',
     subtitleOnDrive:
-      'Kuna fetches the closes once a day, with your own free keys. Each sync saves them to your Google account, hidden from Drive, so every browser you sign in to gets them. They never go into the Investments file or the prices file.',
+      'Kuna fetches the closes once a day. A source that needs a free key of your own has it here. Each sync saves them to your Google account, hidden from Drive, so every browser you sign in to gets them. They never go into the Investments file or the prices file.',
   },
   closesImport: {
     title: 'Import closes',

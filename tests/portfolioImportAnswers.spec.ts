@@ -6,7 +6,7 @@ import type { DryRunEntry, WorkbookAnswers, WorkbookRows } from '../src/apps/inv
 import { OPTIONAL_COLUMNS, WORKBOOK_COLUMNS, readPortfolioWorkbook } from '../src/apps/investments/imports/domain/portfolioWorkbook'
 import { ratesWanted } from '../src/apps/investments/imports/domain/workbookRates'
 import { portfolioTemplateFile } from '../src/apps/investments/imports/infrastructure/portfolioTemplate'
-import { dryRunGroups } from '../src/apps/investments/imports/presentation/dryRunLines'
+import { dryRunGroups, waitClause, waitText } from '../src/apps/investments/imports/presentation/dryRunLines'
 import { NO_CHOICES, settledImport } from '../src/apps/investments/imports/domain/importChoices'
 import type { SplitsAnswer } from '../src/apps/investments/imports/domain/importChoices'
 import { words } from '../src/apps/investments/imports/presentation/words'
@@ -336,5 +336,12 @@ describe('the template download', () => {
     expect(settled.spinOffs[0]?.answeredByRow).toBe(true)
     expect(settled.splits[0]?.texts).toEqual({ newUnits: '4', oldUnits: '1' })
     expect(settled.dryRun.entries.every((entry) => entry.outcome.kind === 'new')).toBe(true)
+  })
+
+  it('words a waiting row without a closing full stop for a sentence that ends it itself', () => {
+    expect(waitText({ kind: 'differs-from-kuna' }).endsWith('.')).toBe(true)
+    expect(waitClause({ kind: 'differs-from-kuna' }).endsWith('.')).toBe(false)
+    expect(waitClause({ kind: 'no-rate', currency: USD }).endsWith('.')).toBe(false)
+    expect(waitClause({ kind: 'account' })).toBe(waitText({ kind: 'account' }))
   })
 })

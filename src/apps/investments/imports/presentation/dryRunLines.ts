@@ -256,6 +256,11 @@ export function waitText(reason: WaitReason, said: Pick<typeof words, 'waits'> =
   return reason.kind === 'no-rate' || reason.kind === 'other-currency' ? said.waits[reason.kind](reason.currency) : said.waits[reason.kind]
 }
 
+/** Why a row waits without its closing full stop, for a sentence that ends it itself. */
+export function waitClause(reason: WaitReason, said: Pick<typeof words, 'waits'> = words): string {
+  return waitText(reason, said).replace(/\.$/, '')
+}
+
 function skipText(reason: SkipReason): string {
   switch (reason.kind) {
     case 'unknown-type':
