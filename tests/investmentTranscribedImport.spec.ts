@@ -353,7 +353,7 @@ describe('rows the AI copied from a file', () => {
     const answer = await desk.propose([transcribed(desk, [sale, euroBuy, { ...sale, date: '2026-04-03' }])])
     expect(answer.isError).toBe(true)
     expect(answer.text).toBe(
-      'Rows 1, 3 wait and are not imported: Sells or moves more units than its account holds on its day. Row 2 waits and is not imported: Is in EUR, which its holding does not quote in.',
+      'Ništa se ne bi promijenilo. Rows 1, 3 wait and are not imported: Sells or moves more units than its account holds on its day. Row 2 waits and is not imported: Is in EUR, which its holding does not quote in.',
     )
   })
 

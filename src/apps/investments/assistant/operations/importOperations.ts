@@ -196,7 +196,7 @@ function copiedWaitingText(rows: readonly { readonly fileRow: number; readonly r
  * dialog fetches first. The rows that still wait, and those Kuna cannot read, are counted on a warned line. A report's
  * row that looks like a record Kuna has waits for its screen with the rest. Rows the AI copied have no screen to answer
  * them, so a row Kuna cannot read or keep is refused, and so is a row whose new holding its fields cannot make. Copied
- * rows that only wait are refused by number with why. A row that looks like a record Kuna has takes the person's answer
+ * rows that wait are named to the model by number with why. A row that looks like a record Kuna has takes the person's answer
  * from the chat, or is listed on its own, or refused when nothing else is new so the model asks the person.
  */
 function importedRows(
@@ -243,8 +243,6 @@ function importedRows(
   const waitingRows = dryRun.entries.flatMap((entry) => (entry.outcome.kind === 'waiting' && !stillLookAlike.has(entry.key) ? [{ fileRow: entry.rows[0].fileRow, reason: entry.outcome.reason }] : []))
   const waiting = waitingRows.map(({ reason }) => reason)
   const waitingForTheModel = copied ? copiedWaitingText(waitingRows) : waiting.length === 0 ? null : rowsWaitText(waiting)
-  // A card that writes nothing reaches the model as nothing to change, which would lose why the copied rows wait.
-  if (copied && nothingNew && waitingForTheModel !== null) throw new StepRefused(waitingForTheModel)
   writeWorkbookImport(unit, dryRun.added, dryRun.matched, [])
   const reasons = [...new Set(waiting.map((reason) => waitClause(reason)))].join('. ')
   const held = asked === 'hold' ? (dryRun.report?.asked.length ?? 0) : 0

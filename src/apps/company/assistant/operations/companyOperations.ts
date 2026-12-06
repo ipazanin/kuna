@@ -117,8 +117,8 @@ function companyWork(appName: string, sets: readonly CompanyOperationSet[], pack
     card: (checked, books, told) => ({
       groups: proposalGroupsOf(checked, books, readWorkbook(books.workbook, recordsAfter(books.records, COMPANY_CARD_RECORDS, checked), installedPack().workbook), told.notes, pack, told.movedRules),
       outside: [],
-      heldBack: told.heldBack.length === 0 ? null : told.heldBack.join(' '),
     }),
+    heldBack: (told) => (told.heldBack.length === 0 ? null : told.heldBack.join(' ')),
   }
 }
 

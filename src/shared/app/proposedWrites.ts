@@ -37,13 +37,13 @@ export interface OpenBooks<Books extends BooksRead> {
   readonly records: NonNullable<Books['records']>
 }
 
-/** What a card shows of a checked write, and what it holds back from the model. */
+/** What a card shows of a checked write. */
 export interface PlannedCard {
   readonly groups: readonly ProposalGroup[]
   /** What Accept leaves outside the books, which Undo does not take back, each a line on the card. */
   readonly outside: readonly string[]
-  /** What the card holds back from the write, such as statement rows it leaves out, as a sentence for the model, or null. */
-  readonly heldBack: string | null
+  /** What the model should tell the person to check on the card's lines before accepting, as a sentence, or null. */
+  readonly toCheck?: string | null
 }
 
 /** How an app turns the chat's steps into one write of its books, and what that write leaves outside them. */
@@ -58,6 +58,11 @@ export interface ProposalWork<Books extends BooksRead, Kept, Plan> {
   plan(unit: UnitOfWork, books: OpenBooks<Books>, steps: readonly ProposalStep[], kept: Kept | undefined, narrower: boolean): Plan
   /** What the card shows of the checked write, from the books and the plan the check made. */
   card(checked: CheckedWrite, books: OpenBooks<Books>, plan: Plan, steps: readonly ProposalStep[]): PlannedCard
+  /**
+   * What the plan holds back from the write, such as statement rows it leaves out, as a sentence for the model, or null.
+   * The model hears it with the card, and with the refusal when the plan changes nothing.
+   */
+  heldBack?(plan: Plan): string | null
   /**
    * Keeps a file the write points to, such as a receipt photo in Kuna's receipts folder, with access the person already gave.
    * It runs on Accept after the card is found current and before the records write, and only for a card that lists what stays outside the books.
@@ -153,12 +158,22 @@ export function proposedWrites<Books extends BooksRead, Kept, Plan>(
         throw failure
       }
       if (check.status === 'refused') return { refused: [check.reason] }
-      if (check.status === 'nothingToChange') return { refused: [words.nothingWouldChange] }
+      const heldBack = work.heldBack?.(plans[0]!) ?? null
+      if (check.status === 'nothingToChange') return { refused: heldBack === null ? [words.nothingWouldChange] : [words.nothingWouldChange, heldBack] }
       const { checked } = check
       if (checked.changes.length > MOST_CHANGES) return { refused: [words.tooManyChanges(checked.changes.length, MOST_CHANGES), work.overLimit?.(steps) ?? words.proposeFewer] }
       const held: HeldWrite<Books> = { title, changes: checked.changes, books, steps, narrower: false }
-      const { groups, outside, heldBack } = work.card(checked, books, plans[0]!, steps)
-      const proposal: CheckedProposal = { title, count: groups.reduce((sum, group) => sum + group.lines.length, 0), groups, outside, undoable: isUndoable(checked.changes), heldBack, held }
+      const { groups, outside, toCheck = null } = work.card(checked, books, plans[0]!, steps)
+      const told = [heldBack, toCheck].filter((sentence) => sentence !== null)
+      const proposal: CheckedProposal = {
+        title,
+        count: groups.reduce((sum, group) => sum + group.lines.length, 0),
+        groups,
+        outside,
+        undoable: isUndoable(checked.changes),
+        heldBack: told.length === 0 ? null : told.join(' '),
+        held,
+      }
       const label = work.narrower?.(plans[0]!) ?? null
       if (label === null) return proposal
       const narrowPlans: Plan[] = []

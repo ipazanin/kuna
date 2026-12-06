@@ -330,7 +330,6 @@ function assetsWork(appName: string, loans: () => LoansOnScreen): ProposalWork<A
     card: (checked, { workbook, records }, onScreen) => ({
       groups: proposalGroupsOf(checked, workbook, readAssetBook(recordsAfter(records, ASSETS_CARD_RECORDS, checked)), onScreen),
       outside: [],
-      heldBack: null,
     }),
   }
 }

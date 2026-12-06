@@ -765,12 +765,12 @@ function loansWork(appName: string): ProposalWork<LoansBooks, never, ReadonlyMap
     plan: planned,
     card: (checked, { workbook, records }, printed) => {
       const { groups, instalmentsDiffering } = loansCardOf(checked, workbook, readLoanBook(recordsAfter(records, LOANS_CARD_RECORDS, checked)), printed)
-      return { groups, outside: [], heldBack: instalmentsHeldBack(instalmentsDiffering) }
+      return { groups, outside: [], toCheck: instalmentsToCheck(instalmentsDiffering) }
     },
   }
 }
 
-function instalmentsHeldBack(differing: number): string | null {
+function instalmentsToCheck(differing: number): string | null {
   if (differing === 0) return null
   const lines = differing === 1 ? 'one line of the card' : `${differing} lines of the card`
   return `Kuna's instalment is not the printed one on ${lines}. Tell the person to check the amount, rate, term and days against the document before accepting.`

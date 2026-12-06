@@ -54,7 +54,7 @@ const proposal = (): CheckedProposal => ({
   held: { title: 'Add a category', changes: [], books: {}, steps: [] },
 })
 
-const work = { appName: 'Spending', plan: () => {}, card: () => ({ groups: [], outside: [], heldBack: null }) }
+const work = { appName: 'Spending', plan: () => {}, card: () => ({ groups: [], outside: [] }) }
 
 beforeEach(() => {
   google.asked = []

@@ -293,6 +293,16 @@ describe('copied rows that look like rows from another source', () => {
     expect(rowsOn(desk, DESK_ACCOUNTS.CURRENT.id).length).toBe(before + 1)
   })
 
+  it('says which rows it leaves out when it leaves out every row, so nothing would change', async () => {
+    const desk = await spendingDesk(used)
+    const step = copiedRows(desk, [KIOSK])
+    const answer = await desk.propose([{ ...step, input: { ...step.input, fromDay: '2026-12-01', toDay: '2026-12-31' } }])
+    expect(answer.isError).toBe(true)
+    expect(answer.text).toBe(
+      'Nothing would change. 1 row of the statement is left out, as it falls before the account opened, outside the days the card names or on a day the bank sync covers. Tell the person, and ask before proposing them another way.',
+    )
+  })
+
   it('refuses a last day before the first', async () => {
     const desk = await spendingDesk(used)
     const step = copiedRows(desk, [KIOSK])

@@ -308,8 +308,8 @@ function spendingWork(appName: string, ports: SpendingPorts): ProposalWork<Spend
     card: (checked, { workbook, records }, warnings, steps) => ({
       groups: proposalGroupsOf(checked, workbook, readSpendingBook(recordsAfter(records, SPENDING_CARD_RECORDS, checked)), ports.linkTargets, ports.linkSource, warnings),
       outside: receiptsOutside(steps),
-      heldBack: statementHeldBack(warnings.leftOut),
     }),
+    heldBack: (warnings) => statementHeldBack(warnings.leftOut),
     overLimit: (steps) => (steps.some((step) => step.operation === IMPORT_STATEMENT.name) ? words.refusals.statementPartTooLarge : null),
   }
 }

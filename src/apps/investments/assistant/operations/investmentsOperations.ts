@@ -107,7 +107,7 @@ function investmentsWork(appName: string, ports: InvestmentsPorts, fetching: (fe
   return {
     appName,
     plan: (unit, books, steps) => planned(unit, books, steps, ports),
-    card: (checked, { workbook, records }, { fetches, notes, heldBack }) => {
+    card: (checked, { workbook, records }, { fetches, notes }) => {
       fetching(fetches)
       return {
         groups: proposalGroupsOf(
@@ -117,9 +117,9 @@ function investmentsWork(appName: string, ports: InvestmentsPorts, fetching: (fe
           notes,
         ),
         outside: fetches.length === 0 ? [] : [words.proposals.pricesFetched([...new Set(fetches.map(({ name }) => name))])],
-        heldBack: heldBack.length === 0 ? null : heldBack.join(' '),
       }
     },
+    heldBack: ({ heldBack }) => (heldBack.length === 0 ? null : heldBack.join(' ')),
     overLimit: importTooLarge,
   }
 }

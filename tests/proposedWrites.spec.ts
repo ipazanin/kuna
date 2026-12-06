@@ -50,11 +50,11 @@ function renaming(
         return name
       })
     },
-    card: (checked, _books, names) => ({
+    card: (checked) => ({
       groups: [{ verb: 'change', noun: CATEGORY_WRITES.kind.noun, notes: [], lines: checked.changes.map(() => ({ label: 'A category', fields: [], warning: null })) }],
       outside,
-      heldBack: names.join(', '),
     }),
+    heldBack: (names) => names.join(', '),
     ...(beforeWrite === undefined ? {} : { beforeWrite }),
   }
 }
@@ -97,10 +97,17 @@ describe('a proposed write', () => {
     expect(await proposedWrites(store, renaming()).check('A title', [rename('category-gone', 'Gone')])).toEqual({ refused: ['No such category.'] })
   })
 
-  it('refuses a step that changes nothing', async () => {
+  it('refuses a step that changes nothing, with what the plan holds back', async () => {
     const store = await spendingStore()
     const groceries = named(store, 'Groceries')!
-    expect(await proposedWrites(store, renaming()).check('A title', [rename(groceries.id, 'Groceries')])).toEqual({ refused: ['Nothing would change.'] })
+    expect(await proposedWrites(store, renaming()).check('A title', [rename(groceries.id, 'Groceries')])).toEqual({ refused: ['Nothing would change.', 'Groceries'] })
+  })
+
+  it('refuses a step that changes nothing with only that sentence when the plan holds nothing back', async () => {
+    const store = await spendingStore()
+    const groceries = named(store, 'Groceries')!
+    const { heldBack: _heldBack, ...holdingNothingBack } = renaming()
+    expect(await proposedWrites(store, holdingNothingBack).check('A title', [rename(groceries.id, 'Groceries')])).toEqual({ refused: ['Nothing would change.'] })
   })
 
   it('writes on Accept in one write, and Undo puts it back once', async () => {
