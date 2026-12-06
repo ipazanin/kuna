@@ -134,6 +134,7 @@ export function chatPanelFlowIn(language) {
       })
       await elementSays(page, '[data-testid="chat-answer"]', [language === 'en' ? 'To review' : 'Za pregled'], 'the answer did not come through')
       await elementSays(page, '[data-testid="chat-spent"]', [words.chat.spent('').trim()], 'the panel shows no cost')
+      if ((await page.$('[data-testid="chat-answer"] [data-testid="chat-numbered-list"]')) === null) throw new Error('the answer did not show its steps as a numbered list')
       await inspect?.('an answer with a link')
       await shoot('chat-answer')
 

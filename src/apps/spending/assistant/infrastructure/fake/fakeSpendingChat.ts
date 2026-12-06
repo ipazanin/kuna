@@ -15,7 +15,7 @@ import { recipeReply } from './fakeRecipeChat'
 
 const ANSWERS = {
   en: {
-    rules: 'Pick a category on **To review** and choose **Always for this payee**.\n- Each rule then files new rows\n- A row you filed yourself stays as it is',
+    rules: 'To set up a rule:\n1. Pick a category on **To review**\n2. Choose **Always for this payee**\n3. Each rule then files new rows, and a row you filed yourself stays as it is',
     spent: (figure: string) => `You spent ${figure} this month.`,
     paid: (who: string, amount: string) => `The latest payment to a person went to ${who}: ${amount}.`,
     invented: 'Last year it was €4,300.00.',
@@ -23,7 +23,8 @@ const ANSWERS = {
     noSpends: 'There were no spends last month.',
   },
   hr: {
-    rules: 'Odaberite kategoriju na kartici **Za pregled** i zatim **Uvijek za ovog primatelja**.\n- Svako pravilo zatim razvrstava nove retke\n- Redak koji ste sami razvrstali ostaje kakav jest',
+    rules:
+      'Postavljanje pravila:\n1. Odaberite kategoriju na kartici **Za pregled**\n2. Odaberite **Uvijek za ovog primatelja**\n3. Svako pravilo zatim razvrstava nove retke, a redak koji ste sami razvrstali ostaje kakav jest',
     spent: (figure: string) => `Ovaj mjesec potrošili ste ${figure}.`,
     paid: (who: string, amount: string) => `Zadnja uplata osobi otišla je na ${who}: ${amount}.`,
     invented: 'Prošle godine bilo je 4.300,00 €.',
