@@ -72,10 +72,15 @@ export interface HoldingsGroup extends HoldingsTotals {
   readonly lines: readonly HoldingsLine[]
 }
 
+/** The sums over every group, with how many of its holdings the value and gain leave out for having no price, and how many they count at a late close. */
+export interface HoldingsTotal extends HoldingsTotals {
+  readonly unpriced: number
+  readonly late: number
+}
+
 export interface HoldingsList {
   readonly groups: readonly HoldingsGroup[]
-  /** Over every group. */
-  readonly total: HoldingsTotals
+  readonly total: HoldingsTotal
 }
 
 /** The holdings held now, which the Holdings menu item counts. */
@@ -98,12 +103,15 @@ export function holdingsList(figures: PortfolioFigures, book: InvestmentBook, vi
     .map(([key, lines]) => groupOf(key, lines, figures))
     .filter((group) => group.lines.length > 0)
     .map((group) => ({ ...group, lines: ordered(group.lines, view.sort) }))
+  const lines = groups.flatMap((group) => group.lines)
+  const holdings = lines.flatMap((line) => (line.kind === 'holding' ? [line.holding] : []))
   return {
     groups,
-    total: totalsOf(
-      groups.flatMap((group) => group.lines),
-      figures,
-    ),
+    total: {
+      ...totalsOf(lines, figures),
+      unpriced: holdings.filter((holding) => figures.unpriced.includes(holding.instrument)).length,
+      late: holdings.filter((holding) => holding.late).length,
+    },
   }
 }
 

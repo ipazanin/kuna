@@ -41,6 +41,11 @@ export function editHoldingLink(instrument: Pick<Instrument, 'id'>, focus?: Inst
   }
 }
 
+/** The holding's edit page, searching the price sources for its ISIN or else its name. */
+export function findListingLink(instrument: Pick<Instrument, 'id' | 'isin' | 'name'>): RouteLocationRaw {
+  return editHoldingLink(instrument, 'search', instrument.isin ?? instrument.name)
+}
+
 /** The field the edit page's `?field=` opens at, if any. */
 export function holdingFocusOf(query: LocationQuery): InstrumentFocus | undefined {
   return FOCUSES.find((focus) => focus === query.field)

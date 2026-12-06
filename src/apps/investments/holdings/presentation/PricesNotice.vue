@@ -15,17 +15,18 @@ import { usePrices } from '../../prices/presentation/usePrices'
 import { PRICE_VENDORS } from '../../prices/infrastructure/vendors/priceVendors'
 import { INVESTMENTS_PRICES_ROUTE } from '../../overview/presentation/investmentLinks'
 import { words as pricesWords } from '../../prices/presentation/words'
-import { editHoldingLink } from './holdingLinks'
+import { findListingLink } from './holdingLinks'
 import { words } from './words'
 import { dayLabel } from '../../../../shared/calendar/dayLabel'
 import { formatCurrencyAmount } from '../../../../shared/money/moneyFormat'
+import { plural } from '../../../../shared/text/translation'
 import { TONE_ICONS } from '../../../../shared/ui/toneText'
 
 /**
  * Every held instrument whose price is missing, stale or refused, with why, the holdings valued at a price entered by
  * hand, and cash below zero, one line each. A line a listing at a price source would fix opens the holding's edit page
- * searching for it, and a missing key links to the Prices settings. A missing price a fetch under way may still
- * bring is left to the header's line.
+ * searching for it. The holdings a vendor gave nothing for without a key share one line, which links to the Prices
+ * settings.
  */
 const props = defineProps<{
   book: InvestmentBook
@@ -80,32 +81,46 @@ function what(gap: PriceGap): string {
   return gap.close?.byHand === true ? words.notice.lateByHand(named(gap.instrument), day) : words.notice.lateClose(named(gap.instrument), day)
 }
 
-function gapLine(gap: PriceGap): NoticeLine | null {
-  if (gap.state === 'missing' && gap.instrument.prices !== 'manual' && prices.state.fetching !== null) {
-    return null
-  }
+/** A missing price a fetch under way may still bring is left to the header's line. */
+function shown(gap: PriceGap): boolean {
+  return gap.state !== 'missing' || gap.instrument.prices === 'manual' || prices.state.fetching === null
+}
+
+const toSettings = { label: pricesWords.advice.toSettings, to: INVESTMENTS_PRICES_ROUTE }
+
+function gapLine(gap: PriceGap): NoticeLine {
   return {
     text: [what(gap), why(gap)].filter((part) => part !== '').join(' '),
-    link: gap.reason === 'no-key' ? { label: pricesWords.advice.toSettings, to: INVESTMENTS_PRICES_ROUTE } : null,
+    link: gap.reason === 'no-key' ? toSettings : null,
     fix: fixedByAListing(gap) ? gap.instrument : null,
   }
+}
+
+/** The holdings a vendor gave nothing for since its key is missing, one line per vendor, which names the holding only when it is alone. */
+function noKeyLines(gaps: readonly PriceGap[]): NoticeLine[] {
+  return [...new Set(gaps.map((gap) => gap.instrument.prices))].flatMap((source): NoticeLine[] => {
+    const ofVendor = gaps.filter((gap) => gap.instrument.prices === source)
+    const [first] = ofVendor
+    if (first === undefined || ofVendor.length === 1) {
+      return ofVendor.map(gapLine)
+    }
+    const vendor = vendorOf(first.instrument)
+    const text = [plural(words.notice.noKey(ofVendor.length), ofVendor.length), pricesWords.failures.reason['no-key'](vendor), pricesWords.advice['no-key'](vendor)].join(' ')
+    return [{ text, link: toSettings, fix: null }]
+  })
 }
 
 const plain = (text: string): NoticeLine => ({ text, link: null, fix: null })
 
 const problems = computed((): NoticeLine[] => [
-  ...notice.value.gaps.flatMap((gap) => gapLine(gap) ?? []),
+  ...notice.value.gaps.filter((gap) => shown(gap) && gap.reason !== 'no-key').map(gapLine),
+  ...noKeyLines(notice.value.gaps.filter((gap) => shown(gap) && gap.reason === 'no-key')),
   ...notice.value.cashBelowZero.map((balance) =>
     plain(words.notice.cashBelowZero(props.book.accounts.find((account) => account.id === balance.account)?.name ?? '', formatCurrencyAmount(balance.balance, balance.currency))),
   ),
 ])
 const byHand = computed(() => notice.value.byHand.map((holding) => plain(words.notice.byHand(named(holding.instrument), closeDay(holding)))))
 const shownEmpty = computed(() => problems.value.length === 0 && byHand.value.length === 0)
-
-/** The holding's edit page, searching the price sources for its ISIN or else its name. */
-function fixLink(instrument: Instrument): RouteLocationRaw {
-  return editHoldingLink(instrument, 'search', instrument.isin ?? instrument.name)
-}
 </script>
 
 <template>
@@ -124,7 +139,7 @@ function fixLink(instrument: Instrument): RouteLocationRaw {
           <UButton v-if="line.link !== null" :to="line.link.to" :label="line.link.label" color="neutral" variant="link" size="sm" class="inline-target px-0" data-testid="investments-notice-link" />
           <UButton
             v-if="line.fix !== null"
-            :to="fixLink(line.fix)"
+            :to="findListingLink(line.fix)"
             :label="words.notice.findListing"
             icon="i-lucide-search"
             color="neutral"

@@ -7,8 +7,8 @@ import { investmentsNetWorthParts } from '../domain/investmentsNetWorthParts'
 import { words } from './words'
 
 /** The portfolio's value for Net worth, the held instruments with no price that it leaves out, and those it counts at a late close. */
-export function investmentsHubFigures(figures: Pick<PortfolioFigures, 'value'>, gaps: readonly PriceGap[]): HubFigures<CountedHubPart> {
-  const unpriced = gaps.filter((gap) => gap.state === 'missing').length
+export function investmentsHubFigures(figures: Pick<PortfolioFigures, 'value' | 'unpriced'>, gaps: readonly PriceGap[]): HubFigures<CountedHubPart> {
+  const unpriced = figures.unpriced.length
   const late = gaps.filter((gap) => gap.state === 'stale').length
   return {
     parts: investmentsNetWorthParts(figures).map((part) => ({ ...part, key: 'investments value', label: words.investmentsValue, caption: null, to: INVESTMENTS_OVERVIEW_ROUTE })),

@@ -74,6 +74,23 @@ describe("the worked portfolio's holdings on 29 Oct 2026", () => {
     expect(total.lastDay?.change).toBe(euros(16.82))
   })
 
+  it('counts in the total the holdings left out for having no price and those valued at a late close', () => {
+    const unpricedCo = instrument('unpriced-co', { name: 'Unpriced Co' })
+    const records = workedPortfolio()
+    const withUnpriced: InvestmentBook = {
+      ...records,
+      instruments: [...records.instruments, unpricedCo],
+      cashMovements: [...records.cashMovements, cashMovement('deposit', BROKER, '2026-05-05', '100')],
+      trades: [...records.trades, trade('buy', BROKER, unpricedCo, '2026-05-05', '10', '10', '0')],
+    }
+    const lateOn = holdingsList(portfolioFigures({ book: withUnpriced, prices: WORKED_PRICES, rates: WORKED_RATES, today: civil('2026-11-20') }), withUnpriced, BY_CLASS)
+
+    expect(listOf(workedPortfolio()).total).toMatchObject({ unpriced: 0, late: 0 })
+    expect(listOf(withUnpriced).total).toMatchObject({ unpriced: 1, late: 0 })
+    expect(lateOn.total).toMatchObject({ unpriced: 1, late: 2 })
+    expect(listOf(withUnpriced, { find: 'world' }).total).toMatchObject({ unpriced: 0, late: 0 })
+  })
+
   it('groups by currency with the cash of each currency in it, and lists everything together ungrouped', () => {
     expect(listOf(workedPortfolio(), { grouping: 'currency' }).groups.map((group) => [group.key, group.value, group.lines.map(named)])).toEqual([
       [EURO, euros(2321), ['World ETF', 'Broker EUR']],

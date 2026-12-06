@@ -69,6 +69,8 @@ export const en = {
   },
   total: 'Total',
   totalWithoutCash: 'Total without cash',
+  totalLeavesOut: (count: number): EnglishForms => ({ one: 'Value and gain leave out 1 holding with no price', other: `Value and gain leave out ${count} holdings with no price` }),
+  totalLate: (count: number): EnglishForms => ({ one: '1 holding at a late price', other: `${count} holdings at a late price` }),
   holdingCount: (count: number): EnglishForms => ({ one: `${count} holding`, other: `${count} holdings` }),
   balanceCount: (count: number): EnglishForms => ({ one: `${count} cash balance`, other: `${count} cash balances` }),
   cashIn: (currency: string) => `Cash in ${currency}`,
@@ -462,6 +464,7 @@ export const en = {
       notAsked: (vendor: string) => `Kuna has not asked ${vendor} for it since. It asks on the next fetch.`,
     },
     findListing: 'Find a listing',
+    noKey: (count: number): EnglishForms => ({ one: 'The last fetch got nothing for 1 holding.', other: `The last fetch got nothing for ${count} holdings.` }),
     cashBelowZero: (account: string, amount: string) => `${account} holds ${amount} of cash, below zero. A deposit or an exchange is probably missing.`,
   },
   gain: {
@@ -539,6 +542,12 @@ export const hr: Translation<typeof en> = {
   },
   total: 'Ukupno',
   totalWithoutCash: 'Ukupno bez novca',
+  totalLeavesOut: (count) => ({
+    one: `Vrijednost i dobit ne uključuju ${count} poziciju bez cijene`,
+    few: `Vrijednost i dobit ne uključuju ${count} pozicije bez cijene`,
+    other: `Vrijednost i dobit ne uključuju ${count} pozicija bez cijene`,
+  }),
+  totalLate: (count) => ({ one: `${count} pozicija po zakašnjeloj cijeni`, few: `${count} pozicije po zakašnjeloj cijeni`, other: `${count} pozicija po zakašnjeloj cijeni` }),
   holdingCount: (count) => ({ one: `${count} pozicija`, few: `${count} pozicije`, other: `${count} pozicija` }),
   balanceCount: (count) => ({ one: `${count} novčano stanje`, few: `${count} novčana stanja`, other: `${count} novčanih stanja` }),
   cashIn: (currency) => `Novac u ${currency}`,
@@ -945,6 +954,11 @@ export const hr: Translation<typeof en> = {
       notAsked: (vendor) => `Kuna od tada nije pitala ${vendor}. Pita pri sljedećem dohvaćanju.`,
     },
     findListing: 'Pretraži kotacije',
+    noKey: (count) => ({
+      one: `Zadnje dohvaćanje nije dobilo ništa za ${count} poziciju.`,
+      few: `Zadnje dohvaćanje nije dobilo ništa za ${count} pozicije.`,
+      other: `Zadnje dohvaćanje nije dobilo ništa za ${count} pozicija.`,
+    }),
     cashBelowZero: (account, amount) => `${account}: novac je ${amount}, ispod nule. Vjerojatno nedostaje uplata ili konverzija.`,
   },
   gain: {

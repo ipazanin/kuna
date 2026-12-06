@@ -84,7 +84,7 @@ export function gapsInFigures(gaps: readonly PriceGap[]): PriceGap[] {
 /** Reasons a listing found at a price source fixes: a symbol the vendor does not know or keeps for paid keys, none at all, a listing that stopped, or a price kept by hand. */
 const FIXED_BY_A_LISTING: readonly PriceGapReason[] = ['unknown-symbol', 'not-on-free-key', 'no-symbol', 'no-newer-close', 'by-hand']
 
-/** Whether picking another listing in the instrument dialog would fix the gap, as against a key, a rate or a later fetch. */
-export function fixedByAListing(gap: PriceGap): boolean {
+/** Whether picking another listing in the instrument dialog would fix the gap or the fetch's failure, as against a key, a rate or a later fetch. */
+export function fixedByAListing(gap: Pick<PriceGap, 'reason'>): boolean {
   return FIXED_BY_A_LISTING.includes(gap.reason)
 }
