@@ -18,6 +18,7 @@ import { formatCurrencyAmount, formatPercent, formatQuantity, formatShare, forma
 import DrillLink from '../../../../shared/ui/DrillLink.vue'
 import FigureTable from '../../../../shared/ui/FigureTable.vue'
 import MoneyText from '../../../../shared/ui/MoneyText.vue'
+import NoteLine from '../../../../shared/ui/NoteLine.vue'
 import RecordRow from '../../../../shared/ui/RecordRow.vue'
 import { moneyToneClass } from '../../../../shared/ui/moneyTone'
 import { plural } from '../../../../shared/text/translation'
@@ -54,8 +55,8 @@ function sortBy(column: HoldingsColumn, direction: SortDirection | null): void {
 
 /** Why the total's value and gain are not the whole: holdings with no price they leave out, and holdings they count at a late close. */
 const totalNotes = computed(() => [
-  ...(props.list.total.unpriced === 0 ? [] : [plural(words.totalLeavesOut(props.list.total.unpriced), props.list.total.unpriced)]),
-  ...(props.list.total.late === 0 ? [] : [plural(words.totalLate(props.list.total.late), props.list.total.late)]),
+  ...(props.list.total.unpriced === 0 ? [] : [{ icon: undefined, text: plural(words.totalLeavesOut(props.list.total.unpriced), props.list.total.unpriced) }]),
+  ...(props.list.total.late === 0 ? [] : [{ icon: 'i-lucide-clock-alert', text: plural(words.totalLate(props.list.total.late), props.list.total.late) }]),
 ])
 
 /** The units and the price, which narrow tables write under the name instead of in their own columns. */
@@ -159,7 +160,7 @@ function heldLine(holding: HoldingFigures): string {
         <td class="text-end"><LastDayChange v-if="list.total.lastDay !== null" :change="list.total.lastDay" /></td>
         <th scope="row" class="cell-wraps text-start">
           {{ withoutCash ? words.totalWithoutCash : words.total }}
-          <span v-for="note in totalNotes" :key="note" class="block type-caption font-normal text-warning" data-testid="holdings-total-note">{{ note }}</span>
+          <NoteLine v-for="note in totalNotes" :key="note.text" as="span" tone="warning" :icon="note.icon" class="font-normal" data-testid="holdings-total-note">{{ note.text }}</NoteLine>
         </th>
         <td class="hidden @4xl:table-cell" />
         <td class="hidden @4xl:table-cell" />
@@ -204,7 +205,7 @@ function heldLine(holding: HoldingFigures): string {
               ></template
             >
           </span>
-          <span v-for="note in totalNotes" :key="note" class="block type-caption font-normal text-warning" data-testid="holdings-total-note">{{ note }}</span>
+          <NoteLine v-for="note in totalNotes" :key="note.text" as="span" tone="warning" :icon="note.icon" class="font-normal" data-testid="holdings-total-note">{{ note.text }}</NoteLine>
         </span>
         <span v-if="list.total.lastDay !== null" class="shrink-0 text-end"><LastDayChange :change="list.total.lastDay" /></span>
       </span>
