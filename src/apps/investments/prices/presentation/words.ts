@@ -162,9 +162,9 @@ export const en = {
 export const hr: Translation<typeof en> = {
   card: {
     title: 'Cijene',
-    subtitle: 'Kuna jednom dnevno dohvaća zaključne cijene s vašim besplatnim ključevima. Ostaju u ovom pregledniku dok nijedna vaša datoteka nije na Driveu.',
+    subtitle: 'Kuna jednom dnevno dohvaća zaključne cijene. Izvor kojem treba vaš besplatni ključ ima ga ovdje, a ključevi ostaju u ovom pregledniku dok nijedna vaša datoteka nije na Driveu.',
     subtitleOnDrive:
-      'Kuna jednom dnevno dohvaća zaključne cijene s vašim besplatnim ključevima. Svaka ih sinkronizacija sprema na vaš Google račun, u skrivenu mapu koju Drive ne prikazuje, pa ih dobiva svaki preglednik u kojem ste prijavljeni. Nikad ne idu u datoteku ulaganja ni u datoteku cijena.',
+      'Kuna jednom dnevno dohvaća zaključne cijene. Izvor kojem treba vaš besplatni ključ ima ga ovdje. Svaka ih sinkronizacija sprema na vaš Google račun, u skrivenu mapu koju Drive ne prikazuje, pa ih dobiva svaki preglednik u kojem ste prijavljeni. Nikad ne idu u datoteku ulaganja ni u datoteku cijena.',
   },
   closesImport: {
     title: 'Uvoz zaključnih cijena',
