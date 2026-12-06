@@ -856,8 +856,13 @@ await withBrowser(chromeLaunch(selection.classicScrollbars), async (session) => 
             await stateCheck('an open menu')
           }
           try {
-            await openScreen(page, `${BASE}?theme=${theme}${query}&day=${SAMPLE_DAY}${flow.hash}`, { waitUntil: 'networkidle0' })
-            await page.waitForFunction((title) => document.querySelector('[data-testid="screen-title"]')?.textContent?.trim() === title, { timeout: 10_000 }, flow.title)
+            if (flow.page) {
+              await openScreen(page, new URL(flow.page, BASE).href, { waitUntil: 'networkidle0' })
+              await page.waitForFunction((title) => document.title === title, { timeout: 10_000 }, flow.title)
+            } else {
+              await openScreen(page, `${BASE}?theme=${theme}${query}&day=${SAMPLE_DAY}${flow.hash}`, { waitUntil: 'networkidle0' })
+              await page.waitForFunction((title) => document.querySelector('[data-testid="screen-title"]')?.textContent?.trim() === title, { timeout: 10_000 }, flow.title)
+            }
             await flow.run(page, {
               press: pressLookingAtMenus,
               shoot: async (name) => {
