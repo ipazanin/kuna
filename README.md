@@ -44,7 +44,8 @@ build and an offline open never go to Google.
 
 **A device where it does not work.** Firefox on the Mac answers every silent trip with
 `interaction_required`. When Google refuses the silent trip, the device notes Google's error in
-`kuna.google-silent-refused` and stops going to Google on open. The sync control then shows
+`kuna.google-silent-refused` and stops going to Google on open. Google's description of the error,
+when it gives one, is kept beside it in `kuna.google-silent-refused-description` and cleared with it. The sync control then shows
 "Sign in to Google" for `login_required` and "Allow access" for any other error, and its tap asks
 Google with a screen where it needs one. A later token clears the note, except a note of
 `interaction_required`, which a tap's token does not disprove. Sign out clears it too.
