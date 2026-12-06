@@ -4,7 +4,7 @@ import { inoDohDue, inoIzjavaDue, thirtyDaysDue } from './taxDeadlines'
 import type { InoDohDue } from './taxDeadlines'
 import { JOPPD_CODES, joppdReportMark, rulesOf } from './taxRules'
 import type { YearRules } from './taxRules'
-import { CROATIAN_RECORD_NOTES, ENGLISH_RECORD_NOTES } from '../../imports/domain/recordNotes'
+import type { RecordNotes } from '../../imports/domain/recordNotes'
 import type { RateBook } from '../../../../shared/money/rateBook'
 import type { Income, IncomeKind } from '../../workbook/domain/income'
 import type { Instrument } from '../../workbook/domain/instrument'
@@ -97,38 +97,33 @@ export interface ForeignIncomeYear {
   readonly rules: YearRules
 }
 
-const IMPORT_LABELS = [ENGLISH_RECORD_NOTES, CROATIAN_RECORD_NOTES]
-
-/** Labels an earlier import wrote into the note of stock lending or a referral credit it stored as other income. */
-const NOTED_KINDS: readonly (readonly [string, IncomeKind])[] = IMPORT_LABELS.flatMap((labels) => [[labels.stockYieldIncome, 'lending'] as const, [labels.referralCredit, 'referral'] as const])
-
-const BOOKED_NET_LABELS: readonly string[] = IMPORT_LABELS.map((labels) => labels.bookedNet)
-
 function noteParts(payment: Income): readonly string[] {
   return payment.note.split('. ')
 }
 
-function taxKindOf(payment: Income): IncomeKind {
+/** The kind of other income an earlier import noted as stock lending or a referral credit. */
+function taxKindOf(payment: Income, importNotes: readonly RecordNotes[]): IncomeKind {
   if (payment.kind !== 'other') {
     return payment.kind
   }
   const parts = noteParts(payment)
-  return NOTED_KINDS.find(([label]) => parts.includes(label))?.[1] ?? 'other'
+  const notedKinds = importNotes.flatMap((notes) => [[notes.stockYieldIncome, 'lending'] as const, [notes.referralCredit, 'referral'] as const])
+  return notedKinds.find(([label]) => parts.includes(label))?.[1] ?? 'other'
 }
 
-function isBookedNet(payment: Income): boolean {
+function isBookedNet(payment: Income, importNotes: readonly RecordNotes[]): boolean {
   const parts = noteParts(payment)
-  return payment.kind === 'dividend' && payment.withheld === DECIMAL_ZERO && BOOKED_NET_LABELS.some((label) => parts.includes(label))
+  return payment.kind === 'dividend' && payment.withheld === DECIMAL_ZERO && importNotes.some((notes) => parts.includes(notes.bookedNet))
 }
 
-function routeOf(payment: Income, kind: IncomeKind): IncomeRoute {
+function routeOf(payment: Income, kind: IncomeKind, importNotes: readonly RecordNotes[]): IncomeRoute {
   if (kind === 'referral') {
     return 'referral'
   }
   if (kind === 'other') {
     return 'none'
   }
-  if (isBookedNet(payment)) {
+  if (isBookedNet(payment, importNotes)) {
     return 'booked-net'
   }
   return payment.withheld === DECIMAL_ZERO ? 'joppd' : 'ino-doh'
@@ -199,8 +194,9 @@ function isWithheldAbroad(entry: ForeignPayment): boolean {
  * The year's dividends, interest, stock lending and referral credits, each in euros at HNB's rate of its day, never
  * at the rate the record stores, with the Croatian tax, the credit for tax withheld abroad and the route that settles
  * it. A reversal lowers the figures of its payer and its route. Coupons and payments of a Croatian ISIN are left out.
+ * `importNotes` holds the notes earlier imports wrote, in every language they may have written them.
  */
-export function foreignIncomeYear(book: InvestmentBook, rates: RateBook, year: number): ForeignIncomeYear {
+export function foreignIncomeYear(book: InvestmentBook, rates: RateBook, importNotes: readonly RecordNotes[], year: number): ForeignIncomeYear {
   const rules = rulesOf(year)
   const instruments = new Map(book.instruments.map((instrument) => [instrument.id, instrument]))
   const accounts = new Map(book.accounts.map((account) => [account.id, account]))
@@ -211,9 +207,9 @@ export function foreignIncomeYear(book: InvestmentBook, rates: RateBook, year: n
   const payments = withInstrument
     .filter(({ instrument }) => payerCountryOf(instrument) !== 'HR')
     .map(({ payment, instrument }): ForeignPayment => {
-      const kind = taxKindOf(payment)
+      const kind = taxKindOf(payment, importNotes)
       const rate = dayRate(rates, payment.currency, payment.date)
-      const route = routeOf(payment, kind)
+      const route = routeOf(payment, kind, importNotes)
       const taxed = route === 'ino-doh' || route === 'joppd'
       const thirtyDays = (route === 'joppd' || route === 'referral') && payment.gross >= DECIMAL_ZERO
       return {

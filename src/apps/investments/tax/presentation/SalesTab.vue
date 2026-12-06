@@ -9,6 +9,7 @@ import { words } from './words'
 import type { PortfolioSources } from '../../holdings/domain/holding'
 import { holdingLink } from '../../holdings/presentation/holdingLinks'
 import { QUANTITY_PLACES } from '../../holdings/presentation/holdingText'
+import { RECORD_NOTES_OF_EVERY_LANGUAGE } from '../../imports/application/recordNotes'
 import { dayLabel } from '../../../../shared/calendar/dayLabel'
 import { downloadFile } from '../../../../shared/files/downloadFile'
 import { formatCount, formatCurrencyAmount, formatMoney, formatQuantity } from '../../../../shared/money/moneyFormat'
@@ -58,7 +59,7 @@ async function download(): Promise<void> {
   downloading.value = true
   try {
     const { book, rates } = props.sources
-    downloadFile(await taxRegisterFile(book, rates, props.gains.year), taxRegisterFileName(props.gains.year), XLSX_MIME_TYPE)
+    downloadFile(await taxRegisterFile(book, rates, RECORD_NOTES_OF_EVERY_LANGUAGE, props.gains.year), taxRegisterFileName(props.gains.year), XLSX_MIME_TYPE)
   } catch {
     toast.add({ title: text.downloadFailed, color: 'error' })
   } finally {

@@ -2,6 +2,7 @@ import { computed } from 'vue'
 
 import type { AppHomeCard, HomeAmount, HomeCardAction } from '../../../../shared/app/appContribution'
 import type { PortfolioFigures } from '../../holdings/domain/portfolioFigures'
+import { RECORD_NOTES_OF_EVERY_LANGUAGE } from '../../imports/application/recordNotes'
 import { pricesDay } from '../../prices/application/pricesUpdate'
 import { useFetchToday } from '../../prices/presentation/useFetchToday'
 import type { FetchToday } from '../../prices/presentation/useFetchToday'
@@ -78,7 +79,7 @@ export const INVESTMENTS_HOME_CARD: AppHomeCard = {
   figures: () =>
     shownPortfolio(({ book, sources, figures, gaps }) => {
       const age = pricesAge(figures.holdings)
-      const tax = taxReminder(book, sources.rates, sources.today, taxShown.value)
+      const tax = taxReminder(book, sources.rates, RECORD_NOTES_OF_EVERY_LANGUAGE, sources.today, taxShown.value)
       return {
         // The click's day is the Zagreb day, so it is held against the Zagreb day now, not this device's.
         amounts: homeAmounts(figures, prices.state.quoted?.day === pricesDay(new Date().toISOString())),

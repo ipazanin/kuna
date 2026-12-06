@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { INVESTMENTS_OPERATIONS } from '../src/apps/investments/assistant/operations/investmentsOperations'
 import { INSTRUMENT_WRITES } from '../src/apps/investments/holdings/application/holdingWrites'
 import { investmentsReader } from '../src/apps/investments/assistant/investmentsReader'
+import { RECORD_NOTES_OF_EVERY_LANGUAGE } from '../src/apps/investments/imports/application/recordNotes'
 import { words } from '../src/apps/investments/assistant/words'
 import type { PriceGap } from '../src/apps/investments/holdings/domain/priceGaps'
 import type { SearchedListing } from '../src/apps/investments/prices/application/symbolSearch'
@@ -158,6 +159,7 @@ describe('the price gaps the chat reads', () => {
       prices: () => null,
       mailReader: () => null,
       gaps: () => gaps,
+      importNotes: RECORD_NOTES_OF_EVERY_LANGUAGE,
     })
     const rows = reader.kinds.find((kind) => kind.name === 'price-gap')!.rows()
     const fieldsOf = (at: number) => Object.fromEntries(rows[at]!.fields.map((field) => [field.name, 'ids' in field ? field.ids : 'value' in field ? field.value : null]))

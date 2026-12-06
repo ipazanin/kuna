@@ -5,6 +5,7 @@ import { TRANSACTION_ROUTE } from '../transactions/presentation/transactionPages
 import { accountSources } from '../imports/domain/accountIntake'
 import { BY_HAND_SOURCES } from '../workbook/domain/investmentAccount'
 import type { WorkbookRows } from '../imports/domain/importDryRun'
+import type { RecordNotes } from '../imports/domain/recordNotes'
 import { askedColumns } from '../imports/presentation/askedColumns'
 import { waitingRows } from '../mail/domain/waitingRows'
 import type { WaitingRow } from '../mail/domain/waitingRows'
@@ -90,6 +91,8 @@ export interface InvestmentsReading {
   mailReader(): MailReaderStanding | null
   /** The held instruments whose price is missing, late or refused, as the prices notice lists them, or null while the books or prices are being read. */
   gaps(): readonly PriceGap[] | null
+  /** The notes earlier imports wrote, in every language, which the tax reads stock lending, referral credits and dividends booked net from. */
+  readonly importNotes: readonly RecordNotes[]
 }
 
 /** A place in Porezna's surtax table for 2023, which the chat looks up by name before it proposes the 2023 city. */
@@ -544,11 +547,11 @@ function incomeTax(label: string, tax: IncomeTax): readonly ReportFigure[] {
   ]
 }
 
-function taxReport(sources: PortfolioSources, period: string | null, shown: boolean): readonly ReportFigure[] {
+function taxReport(sources: PortfolioSources, importNotes: readonly RecordNotes[], period: string | null, shown: boolean): readonly ReportFigure[] {
   const year = yearOfPeriod(period, sources.today)
   if (!shown || !taxYearsOf(sources.book, sources.today).includes(year)) return []
   const gains = capitalGainsYear(sources.book, sources.rates, year)
-  const foreign = foreignIncomeYear(sources.book, sources.rates, year)
+  const foreign = foreignIncomeYear(sources.book, sources.rates, importNotes, year)
   return [
     euros('gains on lots held under two years', gains.taxableGains),
     euros('losses on lots held under two years', gains.losses),
@@ -681,7 +684,13 @@ export function investmentsReader(reading: InvestmentsReading): AppReader {
       { id: 'portfolio', title: words.reports.portfolio.title, about: words.reports.portfolio.about, period: 'day', figures: report(portfolioReport) },
       { id: 'holdings', title: words.reports.holdings.title, about: words.reports.holdings.about, period: 'day', figures: report(holdingsReport) },
       { id: 'income', title: words.reports.income.title, about: words.reports.income.about, period: 'month', figures: report(incomeReport) },
-      { id: 'tax', title: words.reports.tax.title, about: words.reports.tax.about, period: 'month', figures: report((sources, period) => taxReport(sources, period, reading.taxShown())) },
+      {
+        id: 'tax',
+        title: words.reports.tax.title,
+        about: words.reports.tax.about,
+        period: 'month',
+        figures: report((sources, period) => taxReport(sources, reading.importNotes, period, reading.taxShown())),
+      },
     ],
   }
 }

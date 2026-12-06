@@ -10,6 +10,7 @@ import { HR_DOO_ASSISTANT } from '../src/apps/company/packs/hr-doo/assistant/hrD
 import { hrDooOperations } from '../src/apps/company/packs/hr-doo/assistant/operations/packOperations'
 import { investmentsAssistant } from '../src/apps/investments/assistant/investmentsAssistant'
 import { INVESTMENTS_OPERATIONS } from '../src/apps/investments/assistant/operations/investmentsOperations'
+import { RECORD_NOTES_OF_EVERY_LANGUAGE } from '../src/apps/investments/imports/application/recordNotes'
 import { loansAssistant } from '../src/apps/loans/assistant/loansAssistant'
 import { LOANS_OPERATIONS } from '../src/apps/loans/assistant/operations/loansOperations'
 import { spendingAssistant } from '../src/apps/spending/assistant/spendingAssistant'
@@ -58,6 +59,7 @@ const APPS: readonly { readonly id: string; readonly source: string; readonly as
       prices: () => null,
       mailReader: () => null,
       gaps: () => null,
+      importNotes: RECORD_NOTES_OF_EVERY_LANGUAGE,
     }),
     operations: INVESTMENTS_OPERATIONS,
   },

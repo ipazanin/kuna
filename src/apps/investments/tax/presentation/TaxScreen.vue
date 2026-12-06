@@ -16,6 +16,7 @@ import { useTaxShown } from './useTaxShown'
 import { words } from './words'
 import YearTab from './YearTab.vue'
 import { usePortfolio } from '../../holdings/presentation/usePortfolio'
+import { RECORD_NOTES_OF_EVERY_LANGUAGE } from '../../imports/application/recordNotes'
 import { useInvestmentsBooks } from '../../workbook/application/investmentsStore'
 import { hasTransactions } from '../../workbook/domain/investmentBook'
 import { yearDueNext } from '../domain/taxDeadlines'
@@ -52,7 +53,7 @@ const yearChoices = computed(() => years.value.map((offered) => ({ value: String
 const onTaxFree = computed(() => route.query.tab === 'tax-free')
 
 const gains = computed(() => (sources.value === null || year.value === null ? null : capitalGainsYear(sources.value.book, sources.value.rates, year.value)))
-const foreign = computed(() => (sources.value === null || year.value === null ? null : foreignIncomeYear(sources.value.book, sources.value.rates, year.value)))
+const foreign = computed(() => (sources.value === null || year.value === null ? null : foreignIncomeYear(sources.value.book, sources.value.rates, RECORD_NOTES_OF_EVERY_LANGUAGE, year.value)))
 /** The year, its sales and the tax-free dates read past buys, while income from abroad reads only the income. */
 const gated = computed(() => sources.value !== null && hasTransactions(sources.value.book) && !taxShown.value)
 const empty = computed(() => gains.value !== null && foreign.value !== null && gains.value.sales.length === 0 && foreign.value.payments.length === 0)

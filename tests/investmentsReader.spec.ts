@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { investmentsReader } from '../src/apps/investments/assistant/investmentsReader'
 import type { InvestmentsReading } from '../src/apps/investments/assistant/investmentsReader'
+import { RECORD_NOTES_OF_EVERY_LANGUAGE } from '../src/apps/investments/imports/application/recordNotes'
 import { HOLDING_ROUTE } from '../src/apps/investments/holdings/presentation/holdingLinks'
 import type { PortfolioSources } from '../src/apps/investments/holdings/domain/holding'
 import { portfolioFigures } from '../src/apps/investments/holdings/domain/portfolioFigures'
@@ -38,6 +39,7 @@ function readingOf(taxShown: boolean, sources: PortfolioSources | null = SOURCES
     prices: () => null,
     mailReader: () => null,
     gaps: () => null,
+    importNotes: RECORD_NOTES_OF_EVERY_LANGUAGE,
   }
 }
 

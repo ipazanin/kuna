@@ -1,5 +1,6 @@
 import { foreignIncomeYear } from './foreignIncome'
 import { capitalGainsYear } from './taxYear'
+import type { RecordNotes } from '../../imports/domain/recordNotes'
 import type { RateBook } from '../../../../shared/money/rateBook'
 import type { InvestmentBook } from '../../workbook/domain/investmentBook'
 import { earliestOf, yearOf } from '../../../../shared/calendar/civilDate'
@@ -14,10 +15,10 @@ export type TaxReminder = { readonly kind: 'ino-doh' | 'joppd'; readonly due: Ci
  * shows in January only, by the safe day before the weekend move. The JOPPD reads what past buys cost, so it waits for a
  * complete history, and the other two read only the income.
  */
-export function taxReminder(book: InvestmentBook, rates: RateBook, today: CivilDate, historyComplete = true): TaxReminder | null {
+export function taxReminder(book: InvestmentBook, rates: RateBook, importNotes: readonly RecordNotes[], today: CivilDate, historyComplete = true): TaxReminder | null {
   const lastYear = yearOf(today) - 1
   const reminders: TaxReminder[] = []
-  const last = foreignIncomeYear(book, rates, lastYear)
+  const last = foreignIncomeYear(book, rates, importNotes, lastYear)
   if (today.slice(5, 7) === '01' && today <= last.inoDohDue.fileBy && last.filesInoDoh) {
     reminders.push({ kind: 'ino-doh', due: last.inoDohDue.fileBy })
   }
@@ -27,7 +28,7 @@ export function taxReminder(book: InvestmentBook, rates: RateBook, today: CivilD
       reminders.push({ kind: 'joppd', due: gains.due })
     }
   }
-  const running = [...last.payments, ...foreignIncomeYear(book, rates, lastYear + 1).payments].flatMap((entry) =>
+  const running = [...last.payments, ...foreignIncomeYear(book, rates, importNotes, lastYear + 1).payments].flatMap((entry) =>
     entry.due !== null && entry.payment.gross > DECIMAL_ZERO && entry.payment.date <= today && today <= entry.due ? [entry.due] : [],
   )
   const firstDue = earliestOf(running)

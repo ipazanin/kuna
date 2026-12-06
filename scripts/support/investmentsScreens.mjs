@@ -18,6 +18,7 @@ import { fetchedFactsBook } from '../../src/apps/investments/prices/domain/facts
 import { FAKE_KEY_SAVED_AT } from '../../src/shared/secrets/infrastructure/fake/fakeSecrets.ts'
 import { incomeByYear } from '../../src/apps/investments/income/domain/incomeHistory.ts'
 import { investingRhythm } from '../../src/apps/investments/income/domain/investingRhythm.ts'
+import { RECORD_NOTES_OF_EVERY_LANGUAGE } from '../../src/apps/investments/imports/application/recordNotes.ts'
 import { foreignIncomeYear } from '../../src/apps/investments/tax/domain/foreignIncome.ts'
 import { taxFreeCalendar } from '../../src/apps/investments/tax/domain/taxFreeCalendar.ts'
 import { taxReminder } from '../../src/apps/investments/tax/domain/taxReminders.ts'
@@ -84,7 +85,7 @@ function homeBadge(book, rates, figures, gaps) {
   if (toCheck > 0) {
     return { badge: toCheck === 1 ? '1 price to check' : `${toCheck} prices to check`, badgeCroatian: `${toCheck} cijen` }
   }
-  const reminder = taxReminder(book, rates, INVESTMENTS_DAY)
+  const reminder = taxReminder(book, rates, RECORD_NOTES_OF_EVERY_LANGUAGE, INVESTMENTS_DAY)
   if (reminder === null) {
     return { badge: null, badgeCroatian: null }
   }
@@ -279,7 +280,7 @@ const SAMPLE_INCOME = fakeIncomeShows()
 function fakeTaxShows() {
   const { workbook, rates } = fakePortfolio('sample', 'sample')
   const gains = capitalGainsYear(workbook.book, rates, 2026)
-  const foreign = foreignIncomeYear(workbook.book, rates, 2026)
+  const foreign = foreignIncomeYear(workbook.book, rates, RECORD_NOTES_OF_EVERY_LANGUAGE, 2026)
   const both = (cents, sign = 'negative') => [formatMoney(cents, sign), formatMoney(cents, sign, CROATIAN_MONEY)]
   const [tax, taxCroatian] = both(gains.tax)
   const [free, freeCroatian] = both(gains.taxFreeGains)

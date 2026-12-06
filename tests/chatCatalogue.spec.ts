@@ -10,6 +10,7 @@ import { HR_DOO_ASSISTANT } from '../src/apps/company/packs/hr-doo/assistant/hrD
 import { COMPANY_FACT_SETTINGS } from '../src/apps/company/packs/hr-doo/domain/companyFacts'
 import { PERSON_PAYEES_KEY, SETTING_DEFINITIONS } from '../src/apps/company/settings/domain/settings'
 import { investmentsAssistant } from '../src/apps/investments/assistant/investmentsAssistant'
+import { RECORD_NOTES_OF_EVERY_LANGUAGE } from '../src/apps/investments/imports/application/recordNotes'
 import { loansAssistant } from '../src/apps/loans/assistant/loansAssistant'
 import { spendingAssistant } from '../src/apps/spending/assistant/spendingAssistant'
 import * as spendingKinds from '../src/apps/spending/workbook/domain/spendingKinds'
@@ -63,7 +64,18 @@ const LOANS_ASSISTANT = loansAssistant(
 )
 const SPENDING_ASSISTANT = spendingAssistant(CHAT_READING, { proposer: spendingProposer(NO_STORE, NO_PORTS, FILE_OPEN), acceptance: spendingAcceptance(NO_STORE, NO_PORTS, FILE_OPEN) })
 const INVESTMENTS_ASSISTANT = investmentsAssistant(
-  { status: () => 'none', book: () => null, sources: () => null, taxShown: () => false, mailReport: () => null, vendors: () => [], prices: () => null, mailReader: () => null, gaps: () => null },
+  {
+    status: () => 'none',
+    book: () => null,
+    sources: () => null,
+    taxShown: () => false,
+    mailReport: () => null,
+    vendors: () => [],
+    prices: () => null,
+    mailReader: () => null,
+    gaps: () => null,
+    importNotes: RECORD_NOTES_OF_EVERY_LANGUAGE,
+  },
   { proposer: investmentsProposer(NO_STORE, NO_PORTS, FILE_OPEN), acceptance: investmentsAcceptance(NO_STORE, NO_PORTS, FILE_OPEN) },
 )
 

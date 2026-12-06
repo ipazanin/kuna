@@ -26,6 +26,7 @@ import { TAX_ROUTE } from './tax/presentation/taxLinks'
 import { confirmHistoryComplete, forgetHistoryComplete, useTaxShown } from './tax/presentation/useTaxShown'
 import { words as taxWords } from './tax/presentation/words'
 import { publishedCashMovements } from './transactions/application/publishedCashMovements'
+import { RECORD_NOTES_OF_EVERY_LANGUAGE } from './imports/application/recordNotes'
 import { investmentsSyncGroup } from './sync/presentation/investmentsSyncGroup'
 import { words } from './words'
 import { useInvestmentsBooks } from './workbook/application/investmentsStore'
@@ -199,6 +200,7 @@ export const investmentsApp: AppContribution = {
         prices: () => prices.state.copy?.file ?? null,
         mailReader: () => (mailReader.value === null ? null : { on: mailReader.value.on, readAt: mailState.readAt, stopped: mailState.stopped !== null }),
         gaps: () => gaps.value,
+        importNotes: RECORD_NOTES_OF_EVERY_LANGUAGE,
       },
       { proposer: investmentsProposer(store, ports, file), acceptance: investmentsAcceptance(store, ports, file) },
     )

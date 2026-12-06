@@ -8,6 +8,7 @@ import { JOPPD_CODES } from '../domain/taxRules'
 import { capitalGainsYear, taxSales } from '../domain/taxYear'
 import type { CapitalGainsYear, LineStatus, TaxSale } from '../domain/taxYear'
 import { tradeTotal } from '../../holdings/domain/lots'
+import type { RecordNotes } from '../../imports/domain/recordNotes'
 import type { Instrument } from '../../workbook/domain/instrument'
 import type { InvestmentBook } from '../../workbook/domain/investmentBook'
 import { hr as croatianWords } from '../../workbook/domain/words'
@@ -284,10 +285,10 @@ function summaryRows(gains: CapitalGainsYear, income: ForeignIncomeYear): Cell[]
  * The year's capital gains and foreign income as xlsx bytes for the tax office, with Croatian headers whatever the
  * language on screen. Euros are worked out at HNB's rates by the tax domain. SheetJS loads only now.
  */
-export async function taxRegisterFile(book: InvestmentBook, rates: RateBook, year: number): Promise<Uint8Array<ArrayBuffer>> {
+export async function taxRegisterFile(book: InvestmentBook, rates: RateBook, importNotes: readonly RecordNotes[], year: number): Promise<Uint8Array<ArrayBuffer>> {
   const XLSX = await sheetJs()
   const gains = capitalGainsYear(book, rates, year)
-  const income = foreignIncomeYear(book, rates, year)
+  const income = foreignIncomeYear(book, rates, importNotes, year)
   const workbook = XLSX.utils.book_new()
   XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([LEDGER_HEADERS, ...ledgerRows(book, rates, gains)]), 'Evidencija')
   XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([SALES_HEADERS, ...salesRows(gains)]), `Prodaje ${year}`)

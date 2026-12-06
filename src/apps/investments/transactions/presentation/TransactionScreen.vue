@@ -15,6 +15,7 @@ import { words } from './words'
 import { accountLink } from '../../accounts/presentation/accountLinks'
 import { holdingLink } from '../../holdings/presentation/holdingLinks'
 import { usePortfolio } from '../../holdings/presentation/usePortfolio'
+import { RECORD_NOTES_OF_EVERY_LANGUAGE } from '../../imports/application/recordNotes'
 import { useTaxShown } from '../../tax/presentation/useTaxShown'
 import { useInvestmentsBooks } from '../../workbook/application/investmentsStore'
 import type { Instrument } from '../../workbook/domain/instrument'
@@ -100,7 +101,7 @@ const trade = computed(() => {
 const income = computed(() => {
   const shown = entry.value
   const current = sources.value
-  return shown?.kind !== 'income' || current === null || !taxShown.value ? null : paymentTax(current.book, current.rates, shown.record)
+  return shown?.kind !== 'income' || current === null || !taxShown.value ? null : paymentTax(current.book, current.rates, RECORD_NOTES_OF_EVERY_LANGUAGE, shown.record)
 })
 </script>
 

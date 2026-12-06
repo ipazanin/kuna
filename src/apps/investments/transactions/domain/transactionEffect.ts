@@ -1,6 +1,7 @@
 import { tradePreview } from './tradePreview'
 import type { TradePreview } from './tradePreview'
 import { taxFreeFrom } from '../../holdings/domain/lots'
+import type { RecordNotes } from '../../imports/domain/recordNotes'
 import { foreignIncomeYear } from '../../tax/domain/foreignIncome'
 import type { ForeignPayment } from '../../tax/domain/foreignIncome'
 import type { InoDohDue } from '../../tax/domain/taxDeadlines'
@@ -41,10 +42,10 @@ export interface PaymentTax {
 }
 
 /** The tax of one payment, or null for one before the first year Kuna has rules for, a coupon, or a payment of a Croatian ISIN, which its year leaves out. */
-export function paymentTax(book: InvestmentBook, rates: RateBook, income: Income): PaymentTax | null {
+export function paymentTax(book: InvestmentBook, rates: RateBook, importNotes: readonly RecordNotes[], income: Income): PaymentTax | null {
   const year = yearOf(income.date)
   if (year < FIRST_TAX_YEAR) return null
-  const ofYear = foreignIncomeYear(book, rates, year)
+  const ofYear = foreignIncomeYear(book, rates, importNotes, year)
   const payment = ofYear.payments.find((entry) => entry.payment.id === income.id)
   return payment === undefined ? null : { payment, inoDohDue: ofYear.inoDohDue, incomeRate: ofYear.rules.rules.incomeRate }
 }

@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
+import { RECORD_NOTES_OF_EVERY_LANGUAGE } from '../src/apps/investments/imports/application/recordNotes'
 import { taxReminder } from '../src/apps/investments/tax/domain/taxReminders'
 import { civil } from './fixtures/ledger'
 import { BROKER, dividend } from './fixtures/investments'
 import { DIVIDEND_CO, EXAMPLE_RATES, exampleYear } from './fixtures/taxExample'
 
 function reminderOn(day: string): ReturnType<typeof taxReminder> {
-  return taxReminder(exampleYear(), EXAMPLE_RATES, civil(day))
+  return taxReminder(exampleYear(), EXAMPLE_RATES, RECORD_NOTES_OF_EVERY_LANGUAGE, civil(day))
 }
 
 describe('the tax date on the home card', () => {
@@ -22,7 +23,7 @@ describe('the tax date on the home card', () => {
     const records = exampleYear()
     const losing = { ...records, income: [], trades: records.trades.filter((record) => record.side === 'buy' || record.instrument === DIVIDEND_CO.id) }
 
-    expect(taxReminder(losing, EXAMPLE_RATES, civil('2027-02-15'))).toBeNull()
+    expect(taxReminder(losing, EXAMPLE_RATES, RECORD_NOTES_OF_EVERY_LANGUAGE, civil('2027-02-15'))).toBeNull()
   })
 
   it('gives nothing on 2 Mar 2027', () => {
@@ -37,7 +38,7 @@ describe('the tax date on the home card', () => {
     const records = exampleYear()
     const net = { ...dividend(BROKER, DIVIDEND_CO, '2026-07-15', '70', '0', '1.08'), note: 'Booked net of the tax withheld at source' }
 
-    expect(taxReminder({ ...records, trades: [], income: [net] }, EXAMPLE_RATES, civil('2027-01-10'))).toEqual({ kind: 'ino-doh', due: '2027-01-29' })
+    expect(taxReminder({ ...records, trades: [], income: [net] }, EXAMPLE_RATES, RECORD_NOTES_OF_EVERY_LANGUAGE, civil('2027-01-10'))).toEqual({ kind: 'ino-doh', due: '2027-01-29' })
   })
 
   it('counts the lending payment and the referral credit while their 30 days run', () => {
@@ -46,11 +47,11 @@ describe('the tax date on the home card', () => {
 
   it('leaves out the JOPPD with the history not said to be complete, and keeps the dates that read only the income', () => {
     const records = exampleYear()
-    expect(taxReminder(records, EXAMPLE_RATES, civil('2027-02-15'), false)?.kind).not.toBe('joppd')
-    expect(taxReminder(records, EXAMPLE_RATES, civil('2027-02-15'))?.kind).toBe('joppd')
+    expect(taxReminder(records, EXAMPLE_RATES, RECORD_NOTES_OF_EVERY_LANGUAGE, civil('2027-02-15'), false)?.kind).not.toBe('joppd')
+    expect(taxReminder(records, EXAMPLE_RATES, RECORD_NOTES_OF_EVERY_LANGUAGE, civil('2027-02-15'))?.kind).toBe('joppd')
     const net = records.income.map((payment) => payment)
-    expect(taxReminder({ ...records, trades: [], income: net }, EXAMPLE_RATES, civil('2027-01-10'), false)).toEqual(
-      taxReminder({ ...records, trades: [], income: net }, EXAMPLE_RATES, civil('2027-01-10')),
+    expect(taxReminder({ ...records, trades: [], income: net }, EXAMPLE_RATES, RECORD_NOTES_OF_EVERY_LANGUAGE, civil('2027-01-10'), false)).toEqual(
+      taxReminder({ ...records, trades: [], income: net }, EXAMPLE_RATES, RECORD_NOTES_OF_EVERY_LANGUAGE, civil('2027-01-10')),
     )
   })
 })

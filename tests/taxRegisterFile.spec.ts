@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { RECORD_NOTES_OF_EVERY_LANGUAGE } from '../src/apps/investments/imports/application/recordNotes'
 import { taxRegisterFile, taxRegisterFileName } from '../src/apps/investments/tax/infrastructure/taxRegisterFile'
 import { civilDateFromSerial } from '../src/shared/calendar/civilDate'
 import { readEveryTab } from '../src/shared/xlsx/sheetGrids'
@@ -13,7 +14,7 @@ import { EXAMPLE_RATES, exampleYear, payment } from './fixtures/taxExample'
 type Grid = Awaited<ReturnType<typeof readEveryTab>>[number]['grid']
 
 async function exampleTabs(records = exampleYear(), year = 2026): Promise<Map<string, Grid>> {
-  const tabs = await readEveryTab(await taxRegisterFile(records, EXAMPLE_RATES, year))
+  const tabs = await readEveryTab(await taxRegisterFile(records, EXAMPLE_RATES, RECORD_NOTES_OF_EVERY_LANGUAGE, year))
   return new Map(tabs.map((tab) => [tab.name, tab.grid]))
 }
 

@@ -165,6 +165,7 @@ import { monthlyReturns } from '../src/apps/investments/performance/domain/month
 import { periodGains } from '../src/apps/investments/performance/domain/periodGains.ts'
 import { dayValuer, firstDepositIn, performanceByYear, portfolioPerformance } from '../src/apps/investments/performance/domain/portfolioPerformance.ts'
 import { underwater } from '../src/apps/investments/performance/domain/underwater.ts'
+import { RECORD_NOTES_OF_EVERY_LANGUAGE } from '../src/apps/investments/imports/application/recordNotes.ts'
 import { foreignIncomeYear } from '../src/apps/investments/tax/domain/foreignIncome.ts'
 import { capitalGainsYear, taxYearsOf } from '../src/apps/investments/tax/domain/taxYear.ts'
 import { periodKey } from '../src/apps/investments/performance/presentation/performanceLinks.ts'
@@ -729,7 +730,7 @@ function investmentsGroups(addGroup) {
   add('investments.overview.checks', () => portfolioChecks(figures, holdingMixes(figures, workbook.book, facts), recentCosts(sources, valuedOn, facts), workbook.book.targets, workbook.book.checks))
   for (const year of taxYearsOf(workbook.book, today)) {
     add(`investments.tax.${year}`, () => capitalGainsYear(workbook.book, sources.rates, year))
-    add(`investments.tax.${year}.foreign`, () => foreignIncomeYear(workbook.book, sources.rates, year))
+    add(`investments.tax.${year}.foreign`, () => foreignIncomeYear(workbook.book, sources.rates, RECORD_NOTES_OF_EVERY_LANGUAGE, year))
   }
   return () => ({ parts: investmentsNetWorthParts(figures), notes: [] })
 }
