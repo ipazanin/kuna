@@ -1,7 +1,7 @@
 import { en as importsEn, hr as importsHr } from '../../imports/presentation/words'
 import { en as accountsEn, hr as accountsHr } from '../../accounts/presentation/words'
 import { language } from '../../../../shared/text/language'
-import type { Translation } from '../../../../shared/text/translation'
+import type { CroatianForms, EnglishForms, Translation } from '../../../../shared/text/translation'
 
 export const en = {
   fields: {
@@ -60,6 +60,10 @@ export const en = {
   accountStarted: (account: string) => `Starts ${account} at the statement's opening balance.`,
   accountStartsAtZero: (zero: string) => `The account had no rows in Kuna, so its balance starts at ${zero} before the first row. Fix the opening if it held money before.`,
   accountAdded: (account: string) => `Adds the account ${account} for the statement's IBAN.`,
+  onLedgerForTheModel: (count: number): EnglishForms => ({
+    one: '1 row of the statement is on the ledger already and skipped.',
+    other: `${count} rows of the statement are on the ledger already and skipped.`,
+  }),
   everyFigure: {
     currency: 'Every amount in Company reads in the new currency, and none is converted.',
     number_locale: 'Every amount in Company is written the new way.',
@@ -137,6 +141,11 @@ export const hr: Translation<typeof en> = {
   accountStarted: (account) => `Račun ${account} počinje od početnog stanja izvoda.`,
   accountStartsAtZero: (zero) => `Račun nije imao redaka u Kuni, pa mu stanje prije prvog retka počinje od ${zero}. Ispravite početno stanje ako je na njemu prije bilo novca.`,
   accountAdded: (account) => `Dodaje račun ${account} za IBAN s izvoda.`,
+  onLedgerForTheModel: (count): CroatianForms => ({
+    one: `${count} stavka izvoda već je u evidenciji i preskočena je.`,
+    few: `${count} stavke izvoda već su u evidenciji i preskočene su.`,
+    other: `${count} stavki izvoda već je u evidenciji i preskočeno je.`,
+  }),
   everyFigure: {
     currency: 'Svaki iznos u Tvrtki čita se u novoj valuti, a nijedan se ne preračunava.',
     number_locale: 'Svaki iznos u Tvrtki piše se na novi način.',

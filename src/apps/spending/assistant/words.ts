@@ -38,6 +38,10 @@ export const en = {
     byDays: (event: string | null) => (event === null ? 'By date' : `By date: ${event}`),
     noEvent: 'Kept out of events',
     rowsLeftOut: (count: number): EnglishForms => ({ one: '1 row of the statement is left out.', other: `${count} rows of the statement are left out.` }),
+    rowsLeftOutForTheModel: (count: number): EnglishForms => ({
+      one: '1 row of the statement is left out, as it falls before the account opened, outside the days the card names or on a day the bank sync covers. Tell the person, and ask before proposing them another way.',
+      other: `${count} rows of the statement are left out, as they fall before the account opened, outside the days the card names or on a day the bank sync covers. Tell the person, and ask before proposing them another way.`,
+    }),
     membersBackToReview: (count: number): EnglishForms => ({
       one: '1 part of an entry goes back to To review and counts nowhere until it is filed again.',
       other: `${count} parts of entries go back to To review and count nowhere until each is filed again.`,
@@ -572,6 +576,14 @@ export const hr: Translation<typeof en> = {
       few: `Izostavljena su ${count} retka izvoda.`,
       other: `Izostavljeno je ${count} redaka izvoda.`,
     }),
+    rowsLeftOutForTheModel: (count): CroatianForms => {
+      const where = 'prije otvaranja računa, izvan dana koje kartica navodi ili na dan koji pokriva sinkronizacija s bankom'
+      return {
+        one: `Izostavljen je ${count} redak izvoda jer pada ${where}. Recite to osobi i pitajte je prije nego što ga predložite na drugi način.`,
+        few: `Izostavljena su ${count} retka izvoda jer padaju ${where}. Recite to osobi i pitajte je prije nego što ih predložite na drugi način.`,
+        other: `Izostavljeno je ${count} redaka izvoda jer padaju ${where}. Recite to osobi i pitajte je prije nego što ih predložite na drugi način.`,
+      }
+    },
     membersBackToReview: (count): CroatianForms => ({
       one: `${count} dio unosa vraća se pod Za pregled i ne broji se nigdje dok se ponovno ne razvrsta.`,
       few: `${count} dijela unosa vraćaju se pod Za pregled i ne broje se nigdje dok se svaki ponovno ne razvrsta.`,

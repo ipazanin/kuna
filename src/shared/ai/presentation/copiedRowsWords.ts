@@ -41,6 +41,13 @@ const en = {
     another: 'another payment',
   }),
   inKuna: (count: number): EnglishForms => ({ one: '1 row is in Kuna already and is skipped.', other: `${count} rows are in Kuna already and are skipped.` }),
+  lookAlikesForTheModel: (rows: readonly number[], days: number, nothingElse: boolean) => {
+    const named = rows.length === 1 ? `Row ${rows[0]} looks like a row Kuna has from another source` : `Rows ${rows.join(', ')} look like rows Kuna has from another source`
+    const ask = 'Ask the person whether each is another payment, and if so propose the same rows again with lookAlikes import'
+    return nothingElse
+      ? `${named}, with the same amount and at most ${days} days apart, and nothing else is new. ${ask}.`
+      : `${named}, with the same amount and at most ${days} days apart, and ${rows.length === 1 ? 'waits' : 'wait'}. ${ask} once this card is answered.`
+  },
   likeCopied: (row: string) => `Looks like a row the AI copied: ${row}`,
   likeSynced: (row: string) => `Looks like a row the bank sync brought: ${row}`,
   likeFiled: (row: string) => `Looks like a row a file brought: ${row}`,
@@ -100,6 +107,13 @@ const hr = {
     few: `${count} retka već su u Kuni i preskočena su.`,
     other: `${count} redaka već je u Kuni i preskočeno je.`,
   }),
+  lookAlikesForTheModel: (rows: readonly number[], days: number, nothingElse: boolean) => {
+    const named = rows.length === 1 ? `Redak ${rows[0]} nalikuje retku koji Kuna ima iz drugog izvora` : `Retci ${rows.join(', ')} nalikuju retcima koje Kuna ima iz drugog izvora`
+    const ask = 'Pitajte osobu je li svaki od njih drugo plaćanje, i ako jest, ponovno predložite iste retke s lookAlikes import'
+    return nothingElse
+      ? `${named}, s istim iznosom i najviše ${days} dana razlike, a ništa drugo nije novo. ${ask}.`
+      : `${named}, s istim iznosom i najviše ${days} dana razlike, i ${rows.length === 1 ? 'čeka' : 'čekaju'}. ${ask} kad se odgovori na ovu karticu.`
+  },
   likeCopied: (row: string) => `Nalikuje retku koji je AI prepisao: ${row}`,
   likeSynced: (row: string) => `Nalikuje retku koji je donijela sinkronizacija s bankom: ${row}`,
   likeFiled: (row: string) => `Nalikuje retku koji je donijela datoteka: ${row}`,
@@ -219,13 +233,9 @@ export function copiedInKunaText(count: number): string {
 }
 
 /**
- * What the model hears of copied rows that wait as look-alikes, by their number among the rows it copied, in English as it
- * hears every answer. `nothingElse` says the card would write nothing else, so it is refused and the model asks first.
+ * What the model hears of copied rows that wait as look-alikes, by their number among the rows it copied, in the chat's language.
+ * `nothingElse` says the card would write nothing else, so it is refused and the model asks first.
  */
 export function lookAlikesForTheModel(rows: readonly number[], nothingElse: boolean): string {
-  const named = rows.length === 1 ? `Row ${rows[0]} looks like a row Kuna has from another source` : `Rows ${rows.join(', ')} look like rows Kuna has from another source`
-  const why = `, with the same amount and at most ${BOOKING_DAYS_APART} days apart,`
-  return nothingElse
-    ? `${named}${why} and nothing else is new. Ask the person whether each is another payment, and if so propose the same rows again with lookAlikes import.`
-    : `${named}${why} and ${rows.length === 1 ? 'waits' : 'wait'}. Ask the person whether each is another payment, and if so propose the same rows again with lookAlikes import once this card is answered.`
+  return words.lookAlikesForTheModel(rows, BOOKING_DAYS_APART, nothingElse)
 }

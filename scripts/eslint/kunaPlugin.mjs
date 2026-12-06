@@ -722,8 +722,15 @@ export const kunaPlugin = {
       "A refused write reaches the person as the error's message, so it reads from the module's domain words in the person's language, never from a sentence written here.",
     ),
     'worded-step-refusals': refusedSyntax(
-      ["NewExpression[callee.name='StepRefused'] > Literal.arguments", "NewExpression[callee.name='StepRefused'] > TemplateLiteral.arguments"],
-      "A refused step reaches the chat as the refusal's message, so it reads from the assistant words of its app or pack in the chat's language, never from a sentence written here.",
+      [
+        "NewExpression[callee.name='StepRefused'] > Literal.arguments",
+        "NewExpression[callee.name='StepRefused'] > TemplateLiteral.arguments",
+        'Property[key.name=/^(heldBack|toCheck)$/] > Literal.value[value=/[A-Za-z]/]',
+        'Property[key.name=/^(heldBack|toCheck)$/] > TemplateLiteral.value',
+        'Property[key.name=/^(heldBack|toCheck)$/] > ArrowFunctionExpression > :matches(TemplateLiteral, Literal[value=/[A-Za-z]/]).body',
+        ":matches(Property[key.name='heldBack'], VariableDeclarator[id.name='heldBack']) ArrayExpression > :matches(TemplateLiteral, Literal[value=/[A-Za-z]/])",
+      ],
+      "A refused step, and what a card holds back or asks to check, reach the chat as written, so they read from the assistant words of their app or pack in the chat's language, never from a sentence written here.",
     ),
     'device-storage': refusedSyntax(
       ["Identifier[name='localStorage']"],

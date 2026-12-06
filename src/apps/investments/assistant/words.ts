@@ -124,6 +124,18 @@ export const en = {
       one: `1 row waits and is not imported. ${reasons}.`,
       other: `${count} rows wait and are not imported. ${reasons}.`,
     }),
+    forTheModel: {
+      lookAlikesWait: (rows: readonly number[], nothingElse: boolean) => {
+        const named = rows.length === 1 ? `Row ${rows[0]} looks like a record Kuna has from another file` : `Rows ${rows.join(', ')} look like records Kuna has from another file`
+        const ask = 'Ask the person whether each is the same record or another one, and propose the same rows again with lookAlikeAnswers giving each answer'
+        return nothingElse ? `${named} and nothing else is new. ${ask}.` : `${named} and ${rows.length === 1 ? 'waits' : 'wait'}. ${ask} once this card is answered.`
+      },
+      rowsWait: (count: number, reasons: string): EnglishForms => ({ one: `1 row waits and is not imported: ${reasons}.`, other: `${count} rows wait and are not imported: ${reasons}.` }),
+      copiedRowsWait: (rows: readonly number[], why: string) =>
+        rows.length === 1 ? `Row ${rows[0]} waits and is not imported: ${why}.` : `Rows ${rows.join(', ')} wait and are not imported: ${why}.`,
+      inKuna: (count: number): EnglishForms => ({ one: '1 row is in Kuna already and skipped.', other: `${count} rows are in Kuna already and skipped.` }),
+      unreadable: (count: number): EnglishForms => ({ one: '1 row Kuna cannot read stays out.', other: `${count} rows Kuna cannot read stay out.` }),
+    },
     transcribedRatesMissing: (currencies: string, from: CivilDate) =>
       `The prices file lacks the ECB rates of ${currencies} from ${dayLabel(from)}, which the rows need. Propose fetch-prices on a card of its own, then these rows again.`,
     transcribedHoldingsAsked: (holdings: string) =>
@@ -372,6 +384,29 @@ export const hr: Translation<typeof en> = {
       few: `${count} retka čekaju i nisu uvezena. ${reasons}.`,
       other: `${count} redaka čeka i nije uvezeno. ${reasons}.`,
     }),
+    forTheModel: {
+      lookAlikesWait: (rows, nothingElse) => {
+        const named = rows.length === 1 ? `Redak ${rows[0]} nalikuje zapisu koji Kuna ima iz druge datoteke` : `Retci ${rows.join(', ')} nalikuju zapisima koje Kuna ima iz druge datoteke`
+        const ask = 'Pitajte osobu je li svaki od njih isti zapis ili drugi, i ponovno predložite iste retke s lookAlikeAnswers koji daje svaki odgovor'
+        return nothingElse ? `${named}, a ništa drugo nije novo. ${ask}.` : `${named} i ${rows.length === 1 ? 'čeka' : 'čekaju'}. ${ask} kad se odgovori na ovu karticu.`
+      },
+      rowsWait: (count, reasons): CroatianForms => ({
+        one: `${count} redak čeka i nije uvezen: ${reasons}.`,
+        few: `${count} retka čekaju i nisu uvezena: ${reasons}.`,
+        other: `${count} redaka čeka i nije uvezeno: ${reasons}.`,
+      }),
+      copiedRowsWait: (rows, why) => (rows.length === 1 ? `Redak ${rows[0]} čeka i nije uvezen: ${why}.` : `Retci ${rows.join(', ')} čekaju i nisu uvezeni: ${why}.`),
+      inKuna: (count): CroatianForms => ({
+        one: `${count} redak već je u Kuni i preskočen je.`,
+        few: `${count} retka već su u Kuni i preskočena su.`,
+        other: `${count} redaka već je u Kuni i preskočeno je.`,
+      }),
+      unreadable: (count): CroatianForms => ({
+        one: `${count} redak koji Kuna ne može pročitati ostaje izvan.`,
+        few: `${count} retka koja Kuna ne može pročitati ostaju izvan.`,
+        other: `${count} redaka koje Kuna ne može pročitati ostaje izvan.`,
+      }),
+    },
     transcribedRatesMissing: (currencies, from) =>
       `Datoteci cijena nedostaju tečajevi ESB-a za ${currencies} od ${dayLabel(from)}, a trebaju ih redci. Predložite fetch-prices na zasebnoj kartici, a zatim ponovno ove retke.`,
     transcribedHoldingsAsked: (holdings) =>

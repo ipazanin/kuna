@@ -336,7 +336,7 @@ describe('rows the AI copied from a file', () => {
     expect(desk.cards).toHaveLength(0)
   })
 
-  it('tells the AI which copied rows wait and why in English when the app is in Croatian, and refuses rows that only wait', async () => {
+  it("tells the AI which copied rows wait and why in the chat's language, and refuses rows that only wait", async () => {
     vi.resetModules()
     vi.doMock('../src/shared/text/language', async (original) => ({ ...(await original<object>()), language: 'hr' }))
     const croatian = await import('./fixtures/investmentsDesk')
@@ -348,12 +348,12 @@ describe('rows the AI copied from a file', () => {
     const euroBuy = { ...shareTrade('BUY', '2026-04-02', '1', '-100'), currency: 'EUR' }
     const beside = await desk.propose([transcribed(desk, [deposit('2026-04-01'), sale])])
     expect(beside.isError).toBe(false)
-    expect(beside.text).toContain('Row 2 waits and is not imported: Sells or moves more units than its account holds on its day.')
+    expect(beside.text).toContain('Redak 2 čeka i nije uvezen: Prodaje ili prenosi više jedinica nego što račun drži na taj dan.')
     expect(warningsOf(desk)).toContain('Prodaje ili prenosi više jedinica')
     const answer = await desk.propose([transcribed(desk, [sale, euroBuy, { ...sale, date: '2026-04-03' }])])
     expect(answer.isError).toBe(true)
     expect(answer.text).toBe(
-      'Ništa se ne bi promijenilo. Rows 1, 3 wait and are not imported: Sells or moves more units than its account holds on its day. Row 2 waits and is not imported: Is in EUR, which its holding does not quote in.',
+      'Ništa se ne bi promijenilo. Retci 1, 3 čekaju i nisu uvezeni: Prodaje ili prenosi više jedinica nego što račun drži na taj dan. Redak 2 čeka i nije uvezen: U valuti je EUR, u kojoj njegova pozicija ne kotira.',
     )
   })
 

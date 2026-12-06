@@ -1,5 +1,5 @@
 import { language } from '../../../shared/text/language'
-import type { Translation } from '../../../shared/text/translation'
+import type { CroatianForms, EnglishForms, Translation } from '../../../shared/text/translation'
 
 // Croatian addresses the reader as vi. A bank loan is kredit, a loan between people pozajmica, and an offer ponuda.
 
@@ -53,6 +53,10 @@ export const en = {
     instalmentDiffers: (day: string, planned: string, printed: string) =>
       `Kuna works the instalment due on ${day} out at ${planned}, and the bank printed ${printed}. Check the amount, rate, term and days against the bank's document before you accept.`,
     notWorkedOut: (why: string) => `Kuna cannot work this offer out: ${why}`,
+    instalmentsToCheck: (count: number): EnglishForms => ({
+      one: "Kuna's instalment is not the printed one on one line of the card. Tell the person to check the amount, rate, term and days against the document before accepting.",
+      other: `Kuna's instalment is not the printed one on ${count} lines of the card. Tell the person to check the amount, rate, term and days against the document before accepting.`,
+    }),
   },
   guides: {
     setUp: {
@@ -175,6 +179,11 @@ export const hr: Translation<typeof en> = {
     instalmentDiffers: (day, planned, printed) =>
       `Rata koja dospijeva ${day} prema Kuni iznosi ${planned}, a banka je navela ${printed}. Prije prihvaćanja provjerite iznos, stopu, rok i datume prema dokumentu banke.`,
     notWorkedOut: (why) => `Kuna ne može izračunati ovu ponudu: ${why}`,
+    instalmentsToCheck: (count): CroatianForms => ({
+      one: `Kunina rata nije ona ispisana na ${count} retku kartice. Recite osobi da prije prihvaćanja provjeri iznos, stopu, rok i datume prema dokumentu.`,
+      few: `Kunina rata nije ona ispisana na ${count} retka kartice. Recite osobi da prije prihvaćanja provjeri iznos, stopu, rok i datume prema dokumentu.`,
+      other: `Kunina rata nije ona ispisana na ${count} redaka kartice. Recite osobi da prije prihvaćanja provjeri iznos, stopu, rok i datume prema dokumentu.`,
+    }),
   },
   guides: {
     setUp: {

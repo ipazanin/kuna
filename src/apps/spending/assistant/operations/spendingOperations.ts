@@ -51,6 +51,7 @@ import { lookAlikesForTheModel } from '../../../../shared/ai/presentation/copied
 import type { OpenBooks, ProposalWork } from '../../../../shared/app/proposedWrites'
 import { today } from '../../../../shared/calendar/civilDate'
 import { language } from '../../../../shared/text/language'
+import { plural } from '../../../../shared/text/translation'
 import type { WorkbookStore } from '../../../../shared/storage/application/createWorkbookStore'
 import type { UnitOfWork } from '../../../../shared/storage/application/repository'
 import { cardRecords, partsAccess, recordsAfter } from '../../../../shared/app/cardRecords'
@@ -318,11 +319,7 @@ function spendingWork(appName: string, ports: SpendingPorts): ProposalWork<Spend
 function statementHeldBack(leftOut: StatementLeftOut | null): string | null {
   const rows = leftOut?.rows ?? 0
   const lookAlikes = (leftOut?.lookAlikes ?? []).map(({ number }) => number)
-  const left =
-    rows === 1
-      ? '1 row of the statement is left out, as it falls before the account opened, outside the days the card names or on a day the bank sync covers.'
-      : `${rows} rows of the statement are left out, as they fall before the account opened, outside the days the card names or on a day the bank sync covers.`
-  const told = [...(lookAlikes.length === 0 ? [] : [lookAlikesForTheModel(lookAlikes, false)]), ...(rows === 0 ? [] : [`${left} Tell the person, and ask before proposing them another way.`])]
+  const told = [...(lookAlikes.length === 0 ? [] : [lookAlikesForTheModel(lookAlikes, false)]), ...(rows === 0 ? [] : [plural(words.proposals.rowsLeftOutForTheModel(rows), rows)])]
   return told.length === 0 ? null : told.join(' ')
 }
 

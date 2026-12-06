@@ -61,6 +61,7 @@ import type { AppAcceptance, AppProposer, AssistantOperation, ProposalStep } fro
 import { StepRefused, proposedWrites } from '../../../../shared/app/proposedWrites'
 import type { OpenBooks, ProposalWork } from '../../../../shared/app/proposedWrites'
 import { words } from '../words'
+import { plural } from '../../../../shared/text/translation'
 import { dayOfMonth, today } from '../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import type { Money } from '../../../../shared/money/money'
@@ -771,9 +772,7 @@ function loansWork(appName: string): ProposalWork<LoansBooks, never, ReadonlyMap
 }
 
 function instalmentsToCheck(differing: number): string | null {
-  if (differing === 0) return null
-  const lines = differing === 1 ? 'one line of the card' : `${differing} lines of the card`
-  return `Kuna's instalment is not the printed one on ${lines}. Tell the person to check the amount, rate, term and days against the document before accepting.`
+  return differing === 0 ? null : plural(words.proposals.instalmentsToCheck(differing), differing)
 }
 
 type LoansStore = Pick<WorkbookStore<LoansBooks>, 'state' | 'check' | 'write' | 'undo'>

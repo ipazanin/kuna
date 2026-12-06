@@ -23,6 +23,7 @@ import { ZERO, moneyFromAmount } from '../../../../shared/money/money'
 import { formatMoney } from '../../../../shared/money/moneyFormat'
 import type { Money } from '../../../../shared/money/money'
 import { normaliseIban } from '../../../../shared/text/fold'
+import { plural } from '../../../../shared/text/translation'
 import { BOOKING_LOOK_ALIKE, copiedStatementCheck, copiedStatementRowsWarning, lookAlikesForTheModel, lookAlikesNote } from '../../../../shared/ai/presentation/copiedRowsWords'
 import { dayLabel } from '../../../../shared/calendar/dayLabel'
 import { BOOKING_DAYS_APART, LOOK_ALIKES } from '../../../../shared/money/lookAlikeBookings'
@@ -259,7 +260,7 @@ function writeStatements(
   for (const note of notes) card.note({ noun: LEDGER_RECORDS.noun, note })
   if (lookAlikes.length > 0) card.holdBack(lookAlikesForTheModel(lookAlikeRows, false))
   const onLedger = run.statements.flatMap((statement) => statement.rows.slice(earlierRows).filter((row) => row.inLedger)).length
-  if (onLedger > 0) card.holdBack(`${onLedger === 1 ? '1 row of the statement is' : `${onLedger} rows of the statement are`} on the ledger already and skipped.`)
+  if (onLedger > 0) card.holdBack(plural(words.onLedgerForTheModel(onLedger), onLedger))
 }
 
 /** The copied rows that wait as look-alikes, each by its number among the rows the AI copied, beside the ledger row it looks like. */

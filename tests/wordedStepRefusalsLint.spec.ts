@@ -30,6 +30,25 @@ describe("the lint rule that words the chat's step refusals in the chat's langua
     expect(await rulesBroken(file, 'export function planted(): void {\n  throw new StepRefused(words.refusals.planted)\n}\n')).not.toContain('kuna/worded-step-refusals')
   })
 
+  it.each(refusingFiles)('refuses what a card holds back or asks to check written as a string or a template in %s', async (file) => {
+    const planted = [
+      "export const planted = { heldBack: 'A planted row is left out.' }\n",
+      'export const planted = (count: number) => ({ toCheck: `${count} planted lines differ.` })\n',
+      'export const planted = { heldBack: (count: number) => `${count} planted rows wait.` }\n',
+      'export function planted(count: number): readonly string[] {\n  const heldBack = [...(count === 0 ? [] : [`${count} planted rows wait.`])]\n  return heldBack\n}\n',
+    ]
+    for (const source of planted) expect(await rulesBroken(file, source)).toContain('kuna/worded-step-refusals')
+  })
+
+  it.each(refusingFiles)('lets what a card holds back in %s read from words, or hold nothing back', async (file) => {
+    const planted = [
+      'export const planted = { heldBack: null, toCheck: null }\n',
+      'export const planted = { heldBack: (rows: readonly string[]) => (rows.length === 0 ? null : rows.join(" ")) }\n',
+      'export function planted(count: number): readonly string[] {\n  const heldBack = [...(count === 0 ? [] : [plural(words.proposals.planted(count), count)])]\n  return heldBack\n}\n',
+    ]
+    for (const source of planted) expect(await rulesBroken(file, source)).not.toContain('kuna/worded-step-refusals')
+  })
+
   it('leaves files outside the operations folders alone', async () => {
     expect(await rulesBroken('src/apps/company/packs/hr-doo/assistant/plantedReader.ts', "export function planted(): void {\n  throw new StepRefused('A planted refusal.')\n}\n")).not.toContain(
       'kuna/worded-step-refusals',

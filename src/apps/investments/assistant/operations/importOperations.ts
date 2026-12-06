@@ -12,7 +12,6 @@ import { ratesWanted } from '../../imports/domain/workbookRates'
 import { NO_CHOICES, NO_SPLIT_LOOKUP, reviewQuestions, settledImport } from '../../imports/domain/importChoices'
 import type { AskedChoice, ClosesOf, ImportChoices, SettledImport } from '../../imports/domain/importChoices'
 import { askedLine, lookAlikesOf, waitClause } from '../../imports/presentation/dryRunLines'
-import { en as importWordsEnglish } from '../../imports/presentation/words'
 import { heldOrNewReader, writeLeftOut, writeReader } from '../../mail/application/mailReaderWrites'
 import { ibkrMailReader } from '../../mail/domain/ibkrFlexRecipe'
 import { mailReaderFaults, mailReaderTexts, withMailField } from '../../mail/domain/mailReaderTexts'
@@ -164,28 +163,20 @@ function lookAlikeChoices(dryRun: WorkbookDryRun, answers: readonly LookAlikeRow
   return Object.fromEntries(answers.map(({ row, same }) => [asked.get(row)!.key, { like: asked.get(row)!.like.record.id, same }]))
 }
 
-/** What the model hears of copied rows that still look like records Kuna has, by their number among the rows copied. */
-function lookAlikesWaitText(rows: readonly number[], nothingElse: boolean): string {
-  const named = rows.length === 1 ? `Row ${rows[0]} looks like a record Kuna has from another file` : `Rows ${rows.join(', ')} look like records Kuna has from another file`
-  const ask = 'Ask the person whether each is the same record or another one, and propose the same rows again with lookAlikeAnswers giving each answer'
-  return nothingElse ? `${named} and nothing else is new. ${ask}.` : `${named} and ${rows.length === 1 ? 'waits' : 'wait'}. ${ask} once this card is answered.`
-}
-
 /** What the model hears of a report's rows that wait, by how many and why. */
 function rowsWaitText(waiting: readonly WaitReason[]): string {
-  const one = waiting.length === 1
-  const reasons = [...new Set(waiting.map((reason) => waitClause(reason, importWordsEnglish)))].join('. ')
-  return `${waiting.length} ${one ? 'row waits' : 'rows wait'} and ${one ? 'is' : 'are'} not imported: ${reasons}.`
+  const reasons = [...new Set(waiting.map((reason) => waitClause(reason)))].join('. ')
+  return plural(words.proposals.forTheModel.rowsWait(waiting.length, reasons), waiting.length)
 }
 
 /** What the model hears of copied rows that wait, by their number among the rows copied and why, or null when none waits. */
 function copiedWaitingText(rows: readonly { readonly fileRow: number; readonly reason: WaitReason }[]): string | null {
   const rowsOf = new Map<string, number[]>()
   rows.forEach(({ fileRow, reason }) => {
-    const why = waitClause(reason, importWordsEnglish)
+    const why = waitClause(reason)
     rowsOf.set(why, [...(rowsOf.get(why) ?? []), fileRow])
   })
-  const lines = [...rowsOf].map(([why, numbers]) => (numbers.length === 1 ? `Row ${numbers[0]} waits and is not imported: ${why}.` : `Rows ${numbers.join(', ')} wait and are not imported: ${why}.`))
+  const lines = [...rowsOf].map(([why, numbers]) => words.proposals.forTheModel.copiedRowsWait(numbers, why))
   return lines.length === 0 ? null : lines.join(' ')
 }
 
@@ -238,7 +229,7 @@ function importedRows(
   const nothingNew = importableRecords(dryRun.added).length === 0 && dryRun.matched.length === 0
   if (stillLookAlike.size > 0 && nothingNew) {
     const rowsWaiting = dryRun.questions.lookAlikes.filter((question) => stillLookAlike.has(question.key)).map((question) => question.rows[0]!.fileRow)
-    throw new StepRefused(lookAlikesWaitText(rowsWaiting, true))
+    throw new StepRefused(words.proposals.forTheModel.lookAlikesWait(rowsWaiting, true))
   }
   const waitingRows = dryRun.entries.flatMap((entry) => (entry.outcome.kind === 'waiting' && !stillLookAlike.has(entry.key) ? [{ fileRow: entry.rows[0].fileRow, reason: entry.outcome.reason }] : []))
   const waiting = waitingRows.map(({ reason }) => reason)
@@ -276,12 +267,10 @@ function importedRows(
           },
         ]
   const heldBack = [
-    ...(lookAlikeRows.length === 0 ? [] : [lookAlikesWaitText(lookAlikeRows, false)]),
+    ...(lookAlikeRows.length === 0 ? [] : [words.proposals.forTheModel.lookAlikesWait(lookAlikeRows, false)]),
     ...(waitingForTheModel === null ? [] : [waitingForTheModel]),
-    ...(place === null && inKuna > 0 ? [`${inKuna} ${inKuna === 1 ? 'row is' : 'rows are'} in Kuna already and skipped.`] : []),
-    ...(place !== null && dryRun.skipped.length > 0
-      ? [`${dryRun.skipped.length} ${dryRun.skipped.length === 1 ? 'row' : 'rows'} Kuna cannot read ${dryRun.skipped.length === 1 ? 'stays' : 'stay'} out.`]
-      : []),
+    ...(place === null && inKuna > 0 ? [plural(words.proposals.forTheModel.inKuna(inKuna), inKuna)] : []),
+    ...(place !== null && dryRun.skipped.length > 0 ? [plural(words.proposals.forTheModel.unreadable(dryRun.skipped.length), dryRun.skipped.length)] : []),
   ]
   const fetchesPricesOf = dryRun.added.instruments.filter((instrument) => instrument.prices !== 'manual').map((instrument) => ({ name: instrument.name, askedAgain: null }))
   return { written: { book: dryRun.planned, made: null, fetchesPricesOf, notes: [...questions, ...skippedInKuna, ...warned], heldBack }, leftOut }

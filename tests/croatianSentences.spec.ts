@@ -920,3 +920,48 @@ describe('the closing full stop of a note in Croatian', () => {
     expect(asked).not.toContain('..')
   })
 })
+
+describe('what a chat card holds back or asks to check, in Croatian', () => {
+  it('counts the rows and lines it tells the model of with the form 1, 2, 5 and 21 take', async () => {
+    const spending = await inCroatian(() => import('../src/apps/spending/assistant/words'))
+    const company = await import('../src/apps/company/assistant/operations/words')
+    const loans = await import('../src/apps/loans/assistant/words')
+    const investments = await import('../src/apps/investments/assistant/words')
+    const { plural } = await import('../src/shared/text/translation')
+    const counted = (forms: (count: number) => Parameters<typeof plural>[0]) => [1, 2, 5, 21].map((count) => plural(forms(count), count))
+
+    expect(counted(spending.words.proposals.rowsLeftOutForTheModel).map((sentence) => sentence.split(' jer ')[0])).toEqual([
+      'Izostavljen je 1 redak izvoda',
+      'Izostavljena su 2 retka izvoda',
+      'Izostavljeno je 5 redaka izvoda',
+      'Izostavljen je 21 redak izvoda',
+    ])
+    expect(counted(company.words.onLedgerForTheModel)).toEqual([
+      '1 stavka izvoda već je u evidenciji i preskočena je.',
+      '2 stavke izvoda već su u evidenciji i preskočene su.',
+      '5 stavki izvoda već je u evidenciji i preskočeno je.',
+      '21 stavka izvoda već je u evidenciji i preskočena je.',
+    ])
+    expect(counted(loans.words.proposals.instalmentsToCheck).map((sentence) => sentence.split('. ')[0])).toEqual([
+      'Kunina rata nije ona ispisana na 1 retku kartice',
+      'Kunina rata nije ona ispisana na 2 retka kartice',
+      'Kunina rata nije ona ispisana na 5 redaka kartice',
+      'Kunina rata nije ona ispisana na 21 retku kartice',
+    ])
+    expect(counted(investments.words.proposals.forTheModel.inKuna)).toEqual([
+      '1 redak već je u Kuni i preskočen je.',
+      '2 retka već su u Kuni i preskočena su.',
+      '5 redaka već je u Kuni i preskočeno je.',
+      '21 redak već je u Kuni i preskočen je.',
+    ])
+  })
+
+  it('names the copied rows that wait by their numbers', async () => {
+    const { lookAlikesForTheModel } = await inCroatian(() => import('../src/shared/ai/presentation/copiedRowsWords'))
+    const investments = await import('../src/apps/investments/assistant/words')
+
+    expect(lookAlikesForTheModel([1, 3], false)).toMatch(/^Retci 1, 3 nalikuju retcima koje Kuna ima iz drugog izvora, s istim iznosom i najviše \d+ dana razlike, i čekaju\. Pitajte osobu/)
+    expect(investments.words.proposals.forTheModel.lookAlikesWait([2], true)).toMatch(/^Redak 2 nalikuje zapisu koji Kuna ima iz druge datoteke, a ništa drugo nije novo\. Pitajte osobu/)
+    expect(investments.words.proposals.forTheModel.copiedRowsWait([1, 3], 'Prodaje više jedinica')).toBe('Retci 1, 3 čekaju i nisu uvezeni: Prodaje više jedinica.')
+  })
+})
