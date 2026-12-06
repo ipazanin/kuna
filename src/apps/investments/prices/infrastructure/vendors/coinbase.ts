@@ -7,7 +7,8 @@ import { addDays, parseCivilDate } from '../../../../../shared/calendar/civilDat
 import type { CivilDate } from '../../../../../shared/calendar/civilDate'
 
 // Coinbase Exchange's public candles need no key. A candle is `[time, low, high, open, close, volume]` in JSON numbers,
-// newest first, with `time` the start of its UTC day in seconds. A range of more than 300 candles is refused with 400.
+// newest first, with `time` the start of its UTC day in seconds. The newest candle is the UTC day still open, whose close
+// is the latest trade. A range of more than 300 candles is refused with 400.
 
 const API = 'https://api.exchange.coinbase.com'
 
@@ -112,4 +113,6 @@ export const coinbase: ClosesVendor = {
   limitOf: (answer) => (answer.status === 429 ? 'minute' : null),
   testSymbol: 'BTC-EUR',
   closes: coinbaseCloses,
+  // A day's close is the price at midnight UTC, an hour or two into Zagreb's next day, so the open candle waits until then.
+  dayEndsIn: 'UTC',
 }

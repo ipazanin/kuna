@@ -841,6 +841,22 @@ describe('asking only for what is missing', () => {
     expect(browser.events).toEqual([])
   })
 
+  it("leaves out a coin's UTC day still open after Zagreb's midnight, and takes its close on the next day's fetch", async () => {
+    const coin = instrument('btc', { type: 'crypto', class: 'crypto', prices: 'coinbase', sourceSymbol: 'BTC-EUR' })
+    const browser = device(KEYS, investments({ instruments: [coin], trades: [trade('buy', BROKER, coin, '2026-06-01', '0.05', '50000', '1')] }))
+    await browser.run('2026-11-30')
+
+    // Half past midnight on 1 December in Zagreb is 23:30 UTC on 30 November, so Coinbase's candle of the 30th is still open.
+    await fetchPrices(browser.ports, CLOSES_VENDORS, { at: '2026-11-30T23:30:00.000Z', day: civil('2026-12-01') }, { kind: 'day' })
+    expect(closesOf(browser.prices(), 'coinbase:BTC-EUR').at(-1)).toEqual(['2026-11-29', '54029'])
+
+    await browser.run('2026-12-02')
+    expect(closesOf(browser.prices(), 'coinbase:BTC-EUR').slice(-2)).toEqual([
+      ['2026-11-30', '54030'],
+      ['2026-12-01', '54001'],
+    ])
+  })
+
   it('asks for a weekday with no close, as a market holiday, once, and learns that it has none', async () => {
     const browser = device()
     await browser.run('2026-11-26', { holiday: '2026-11-26' })

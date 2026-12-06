@@ -165,6 +165,8 @@ export interface ClosesVendor extends VendorEntry {
   readonly prices: 'listings' | 'rates'
   /** The closes of a symbol, or the rates of a currency, from the day on. The key is null for a vendor that needs none. */
   closes(fetch: VendorFetch, key: string | null, symbol: string, from: string): Promise<Fetched<VendorCloses>>
+  /** The time zone whose midnight ends a day of its closes, for a vendor whose day ends after Zagreb's, such as Coinbase's UTC day. Unset, its days end by Zagreb's midnight. */
+  readonly dayEndsIn?: string
   /** A close or quote it sent for a listing, in units of the currency the listing is priced in. A vendor without it sends every price in those units. */
   priceIn?(symbol: string, currency: string, price: string): string
 }

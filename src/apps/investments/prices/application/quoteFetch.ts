@@ -3,6 +3,7 @@ import type { HeldListing, PausedTime } from './priceFetch'
 import type { PriceFetchPorts } from './pricesPorts'
 import type { PriceVendor, QuoteAfterClose, VendorFetch } from './priceVendor'
 import type { QuotedDay, TodaysQuote } from '../domain/todaysQuotes'
+import { isTradingDay } from '../domain/tradingDays'
 import type { InvestmentBook } from '../../workbook/domain/investmentBook'
 import { parseCivilDate, startOfDayIn } from '../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
@@ -27,11 +28,6 @@ export interface QuotesFetched {
   readonly failed: number
 }
 
-function isWeekday(day: CivilDate): boolean {
-  const weekday = new Date(`${day}T12:00:00Z`).getUTCDay()
-  return weekday !== 0 && weekday !== 6
-}
-
 /** The quotes of the click's day before it, or none when they are of an earlier day. */
 function earlierToday(earlier: QuotedDay | null, day: CivilDate): QuotedDay {
   return earlier !== null && earlier.day === day ? earlier : { day, quotes: [], askedOnce: [] }
@@ -48,19 +44,19 @@ function quotableWithKey(vendors: readonly PriceVendor[], book: InvestmentBook, 
 
 /**
  * The held listings a click asks for. A vendor that quotes live is asked for each listing it prices, when this browser
- * holds its key. A vendor that quotes the close alone is asked only on a weekday from the hour its markets have closed,
- * once a day for each listing, answered or not, and for no more listings a day than it allows.
+ * holds its key. A vendor that quotes the close alone is asked only on a trading day of the listing, from the hour its
+ * markets have closed, once a day for each listing, answered or not, and for no more listings a day than it allows.
  */
 export function quotesToAsk(vendors: readonly PriceVendor[], book: InvestmentBook, clock: QuoteClock, earlier: QuotedDay | null, hasKey: (vendorId: string) => boolean): HeldListing[] {
   const today = earlierToday(earlier, clock.day)
   const quotable = quotableWithKey(vendors, book, clock.day, hasKey)
   const afterCloseLeft = new Map<string, number>()
-  return quotable.filter(({ vendor, series }) => {
+  return quotable.filter(({ vendor, series, tradingDays }) => {
     const rule = vendor.quoteAfterClose
     if (rule === undefined) {
       return true
     }
-    if (!closedBy(rule, clock) || !isWeekday(clock.day) || today.askedOnce.includes(series)) {
+    if (!closedBy(rule, clock) || !isTradingDay(tradingDays, clock.day) || today.askedOnce.includes(series)) {
       return false
     }
     const spentToday = quotable.filter((listing) => listing.vendor.id === vendor.id && today.askedOnce.includes(listing.series)).length
@@ -86,9 +82,9 @@ export function quotesOff(vendors: readonly PriceVendor[], book: InvestmentBook,
     return { kind: 'no-key' }
   }
   const today = earlierToday(earlier, clock.day)
-  const closesToCome = quotableWithKey(vendors, book, clock.day, hasKey).flatMap(({ vendor, series }) => {
+  const closesToCome = quotableWithKey(vendors, book, clock.day, hasKey).flatMap(({ vendor, series, tradingDays }) => {
     const rule = vendor.quoteAfterClose
-    return rule !== undefined && isWeekday(clock.day) && !closedBy(rule, clock) && !today.askedOnce.includes(series) ? [rule.fromHour] : []
+    return rule !== undefined && isTradingDay(tradingDays, clock.day) && !closedBy(rule, clock) && !today.askedOnce.includes(series) ? [rule.fromHour] : []
   })
   return closesToCome.length === 0 ? { kind: 'all-in' } : { kind: 'before-close', fromHour: Math.min(...closesToCome) }
 }

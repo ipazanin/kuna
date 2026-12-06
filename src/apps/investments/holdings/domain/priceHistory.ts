@@ -4,9 +4,10 @@ import { closePerUnit, priceOfWorth, tradeWorth } from './quoting'
 import { seriesSplits } from './seriesSplits'
 import type { Close } from '../../prices/domain/priceBook'
 import type { SplitNote } from '../../prices/domain/pricesFile'
+import { tradingDaysBetween, tradingDaysOf } from '../../prices/domain/tradingDays'
 import type { Instrument } from '../../workbook/domain/instrument'
 import type { Trade, TradeSide } from '../../workbook/domain/trade'
-import { addDays, daysBetween, latestOf, weekdaysBetween } from '../../../../shared/calendar/civilDate'
+import { addDays, daysBetween, latestOf } from '../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import type { DateRange } from '../../../../shared/calendar/dateRange'
 import { dayMonthsLater, lastDayOf, monthOf, monthsFrom } from '../../../../shared/calendar/monthKey'
@@ -44,7 +45,7 @@ export interface TradeDot {
 }
 
 export interface PriceHistory {
-  /** Whether the line runs close by close, once the series has a close on most weekdays it covers, or month end by month end. */
+  /** Whether the line runs close by close, once the series has a close on most trading days it covers, or month end by month end. */
   readonly daily: boolean
   readonly points: readonly PricePoint[]
   /** Point by point, a point's buys before its sales. */
@@ -53,7 +54,7 @@ export interface PriceHistory {
   readonly firstBuy: CivilDate | null
 }
 
-/** A line runs day by day once its closes fall on at least this share of the weekdays it spans, so month-end closes, or a vendor's monthly history, keep the monthly line. */
+/** A line runs day by day once its closes fall on at least this share of the trading days it spans, so month-end closes, or a vendor's monthly history, keep the monthly line. */
 const DAILY_SHARE = 0.5
 
 /**
@@ -104,7 +105,7 @@ function lastTradeOf(instrument: Instrument, trades: readonly Trade[]): CivilDat
 
 /**
  * A holding's closes over the window, null for every close the prices file has, before its first units came too, up to
- * the figures' day, or a month after the last trade of a holding sold: each close once the closes fall on most weekdays
+ * the figures' day, or a month after the last trade of a holding sold: each close once the closes fall on most trading days
  * of the window, otherwise the close at each month end and on the window's last day. Each point's trades in the window
  * merge into one dot per side, the trades of a day on a daily line and of a month on a monthly one, those before the
  * first close left out. Closes and trades count after the splits of a held holding's own records, as its figures do,
@@ -129,10 +130,10 @@ export function priceHistory(
     .filter((trade) => trade.instrument === instrument.id && trade.date <= to && (window === null || trade.date >= window.from))
     .sort((earlier, later) => earlier.date.localeCompare(later.date))
   const lastTrade = lastTradeOf(instrument, book.trades)
-  // A fetch stops a sold holding's series at its last trade, so its share of closes counts the weekdays to that trade.
+  // A fetch stops a sold holding's series at its last trade, so its share of closes counts the trading days to that trade.
   const seriesEnd = holding.quantity > DECIMAL_ZERO || lastTrade === null || lastTrade > to ? to : lastTrade
   const closes = from === null || from > to ? [] : prices.closesBetween(instrument, from, to)
-  const daily = from !== null && closes.length > 0 && closes.length >= DAILY_SHARE * weekdaysBetween(from, seriesEnd)
+  const daily = from !== null && closes.length > 0 && closes.length >= DAILY_SHARE * tradingDaysBetween(tradingDaysOf(instrument), from, seriesEnd)
   const days =
     from === null || from > to || daily
       ? []
@@ -200,7 +201,7 @@ export interface YearRange {
   readonly ended: boolean
   /** Whether the closes reach back to a year ago, give or take a week of holidays, and have not ended. */
   readonly wholeYear: boolean
-  /** Whether a close falls on most weekdays of the span, so a vendor's month-end closes before its daily ones do not hide a low or a high between them. */
+  /** Whether a close falls on most trading days of the span, so a vendor's month-end closes before its daily ones do not hide a low or a high between them. */
   readonly daily: boolean
 }
 
@@ -228,6 +229,6 @@ export function yearRange(instrument: Instrument, sources: PortfolioSources): Ye
     to: last.date,
     ended,
     wholeYear: first.date <= addDays(yearAgo, YEAR_SLACK_DAYS) && !ended,
-    daily: closes.length >= DAILY_SHARE * weekdaysBetween(first.date, last.date),
+    daily: closes.length >= DAILY_SHARE * tradingDaysBetween(tradingDaysOf(instrument), first.date, last.date),
   }
 }

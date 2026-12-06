@@ -1,6 +1,7 @@
 import type { VendorAnswer, VendorFetch } from '../../application/priceVendor'
-import { FAKE_SERIES, fakeClose, isWeekday } from './fakePrices'
+import { FAKE_SERIES, fakeClose } from './fakePrices'
 import { MARKET_SUFFIXES, alphaVantageSymbol } from '../../domain/marketSuffixes'
+import { isTradingDay } from '../../domain/tradingDays'
 import { addDays, daysBetween, parseCivilDate } from '../../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../../shared/calendar/civilDate'
 import { fakeEcbFetch } from '../../../../../shared/rates/infrastructure/fake/fakeEcbRates'
@@ -16,7 +17,7 @@ function json(status: number, body: unknown): VendorAnswer {
 function weekdaysFrom(from: string, last: CivilDate): CivilDate[] {
   const days: CivilDate[] = []
   for (let day = parseCivilDate(from > EARLIEST ? from : EARLIEST)!; day <= last; day = addDays(day, 1)) {
-    if (isWeekday(day)) {
+    if (isTradingDay('weekdays', day)) {
       days.push(day)
     }
   }

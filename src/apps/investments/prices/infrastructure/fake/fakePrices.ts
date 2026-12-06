@@ -1,6 +1,7 @@
 import { RATES_FROM } from '../../domain/priceDemand'
 import { ECB_SOURCE, rateSeriesKey, seriesKey } from '../../domain/pricesFile'
 import type { CloseRow, FetchedFacts, FundFact, PriceFailure, PricesFile, ProfileFact } from '../../domain/pricesFile'
+import { isTradingDay } from '../../domain/tradingDays'
 import { addDays, civilDate, weekdaysBetween } from '../../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../../shared/calendar/civilDate'
 
@@ -74,15 +75,11 @@ const WALKS: Readonly<Record<string, Walk>> = {
   [rateSeriesKey('CHF')]: { currency: 'CHF', start: 9_410, drift: 0, swing: 1, places: 4 },
 }
 
-export function isWeekday(day: CivilDate): boolean {
-  return weekdaysBetween(day, day) === 1
-}
-
 /** The weekdays from the first day to the last, both included. */
 function weekdays(last: CivilDate): CivilDate[] {
   const days: CivilDate[] = []
   for (let day = FIRST_DAY; day <= last; day = addDays(day, 1)) {
-    if (isWeekday(day)) {
+    if (isTradingDay('weekdays', day)) {
       days.push(day)
     }
   }
@@ -93,8 +90,8 @@ function weekdays(last: CivilDate): CivilDate[] {
 function lateDay(today: CivilDate): CivilDate {
   let day = addDays(today, -1)
   let between = 0
-  while (between < 3 || !isWeekday(day)) {
-    if (isWeekday(day)) {
+  while (between < 3 || !isTradingDay('weekdays', day)) {
+    if (isTradingDay('weekdays', day)) {
       between += 1
     }
     day = addDays(day, -1)

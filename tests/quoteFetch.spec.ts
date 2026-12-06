@@ -76,6 +76,19 @@ describe('quotesToAsk', () => {
 
     expect(quotesToAsk(PRICE_VENDORS, HELD, saturday, null, (vendorId) => vendorId in KEYS).map(({ vendor }) => vendor.id)).toEqual(['twelvedata'])
   })
+
+  it('asks a coin quoted after the close on a weekend too, since it trades every day', () => {
+    const coin = instrument('coin', { type: 'crypto', class: 'crypto', prices: 'alphavantage', sourceSymbol: 'CNX' })
+    const coinHeld = book({
+      accounts: [BROKER],
+      instruments: [coin, EUROPEAN[0]!],
+      cashMovements: [cashMovement('deposit', BROKER, '2026-01-02', '50000')],
+      trades: [trade('buy', BROKER, coin, '2026-01-06', '2', '90', '0'), trade('buy', BROKER, EUROPEAN[0]!, '2026-01-06', '5', '90', '0')],
+    })
+    const saturday = { at: '2026-11-21T19:00:00.000Z', day: civil('2026-11-21') }
+
+    expect(quotesToAsk(PRICE_VENDORS, coinHeld, saturday, null, (vendorId) => vendorId in KEYS).map(({ series }) => series)).toEqual(['alphavantage:CNX'])
+  })
 })
 
 describe('quotesOff', () => {

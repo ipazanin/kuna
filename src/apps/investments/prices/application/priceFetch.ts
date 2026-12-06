@@ -10,7 +10,7 @@ import type { InvestmentBook } from '../../workbook/domain/investmentBook'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import { decodePricesFile, encodePricesFile, seriesKey } from '../domain/pricesFile'
 import type { CloseRow, FailureReason, PriceFailure, PriceSeries, PricesFile, PricesFileRefusal, SplitNote } from '../domain/pricesFile'
-import { addDays, latestOf, parseCivilDate } from '../../../../shared/calendar/civilDate'
+import { addDays, civilDateIn, latestOf, parseCivilDate } from '../../../../shared/calendar/civilDate'
 import { EURO } from '../../../../shared/money/currencyCode'
 import { DECIMAL_ZERO } from '../../../../shared/money/decimal'
 
@@ -201,6 +201,7 @@ export interface HeldListing {
   readonly series: string
   readonly symbol: string
   readonly currency: string
+  readonly tradingDays: TradingDays
 }
 
 /** The listings of the holdings held today, vendor by vendor in the order given. */
@@ -212,7 +213,7 @@ export function heldListings(vendors: readonly PriceVendor[], book: InvestmentBo
     .flatMap((vendor) =>
       wantedOf(vendor, demand, spans, day)
         .filter((series) => series.held)
-        .map((series) => ({ vendor, series: series.key, symbol: series.symbol, currency: series.currency })),
+        .map((series) => ({ vendor, series: series.key, symbol: series.symbol, currency: series.currency, tradingDays: series.tradingDays })),
     )
 }
 
@@ -321,8 +322,9 @@ async function fetchSeries(plan: SeriesAsk['plan'], series: WantedSeries, stored
   if (fetched.earlierFailure !== null) {
     failed(fetched.earlierFailure)
   }
-  // A close of today may still move while its market is open, so it waits for the next day's fetch.
-  const settled = fetched.closes.filter(([day]) => day < clock.day).map(([day, close]): CloseRow => [day, plan.vendor.priceIn?.(series.symbol, series.currency, close) ?? close])
+  const vendorDay = plan.vendor.dayEndsIn === undefined ? clock.day : civilDateIn(Date.parse(clock.at), plan.vendor.dayEndsIn)
+  // A close of a day that has not ended, in Zagreb or where the vendor's day ends, may still move, so it waits for the next day's fetch.
+  const settled = fetched.closes.filter(([day]) => day < clock.day && day < vendorDay).map(([day, close]): CloseRow => [day, plan.vendor.priceIn?.(series.symbol, series.currency, close) ?? close])
   // A new series keeps the last close before its start, so a month-end close covers the days until the first daily one.
   const startIndex = settled.findIndex(([day]) => day >= from)
   const firstAtStart = startIndex < 0 ? settled.length : startIndex

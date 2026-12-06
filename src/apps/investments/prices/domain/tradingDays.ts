@@ -15,10 +15,14 @@ export function tradingDaysBetween(days: TradingDays, from: CivilDate, to: Civil
   return days === 'weekdays' ? weekdaysBetween(from, to) : Math.max(daysBetween(from, to) + 1, 0)
 }
 
+export function isTradingDay(days: TradingDays, day: CivilDate): boolean {
+  return tradingDaysBetween(days, day, day) === 1
+}
+
 /** The trading day before the day, the latest whose close a fetch on the day takes. */
 export function tradingDayBefore(days: TradingDays, day: CivilDate): CivilDate {
   let candidate = addDays(day, -1)
-  while (tradingDaysBetween(days, candidate, candidate) === 0) {
+  while (!isTradingDay(days, candidate)) {
     candidate = addDays(candidate, -1)
   }
   return candidate

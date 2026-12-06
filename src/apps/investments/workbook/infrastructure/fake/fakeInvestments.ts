@@ -36,7 +36,8 @@ import { emptyInvestmentsDocument } from '../investmentsDocument'
 import { reportRowKey } from '../../../imports/domain/reportKey'
 import { pricesDay } from '../../../prices/application/pricesUpdate'
 import { rateSeriesKey } from '../../../prices/domain/pricesFile'
-import { FAKE_SERIES, FAKE_WRONG_SYMBOL, fakeClose, isWeekday } from '../../../prices/infrastructure/fake/fakePrices'
+import { isTradingDay } from '../../../prices/domain/tradingDays'
+import { FAKE_SERIES, FAKE_WRONG_SYMBOL, fakeClose } from '../../../prices/infrastructure/fake/fakePrices'
 import { addDays, parseCivilDate } from '../../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../../shared/calendar/civilDate'
 import { addMonths, dayMonthsLater, lastDayOf, monthOf } from '../../../../../shared/calendar/monthKey'
@@ -529,7 +530,7 @@ function earlierReportDeposit(today: CivilDate): CashMovement {
 /** The weekday on or before the day. */
 function weekdayBefore(date: CivilDate): CivilDate {
   let found = date
-  while (!isWeekday(found)) {
+  while (!isTradingDay('weekdays', found)) {
     found = addDays(found, -1)
   }
   return found
