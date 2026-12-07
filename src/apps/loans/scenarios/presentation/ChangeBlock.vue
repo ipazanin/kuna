@@ -112,7 +112,7 @@ const shown = (error: string | null | undefined): string | false => (props.tried
         <UFormField
           :label="loanWords.changeFields.instalments"
           :error="shown(errors.instalments)"
-          :help="leftAfter === null ? loanWords.loanDialog.instalmentsHelp : plural(loanWords.changeFields.instalmentsHelp(leftAfter), leftAfter)"
+          :help="leftAfter === null ? loanWords.loanForm.instalmentsHelp : plural(loanWords.changeFields.instalmentsHelp(leftAfter), leftAfter)"
         >
           <UInput v-model="texts.instalments" inputmode="numeric" class="w-full" data-testid="scenario-change-instalments" />
         </UFormField>

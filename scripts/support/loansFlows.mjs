@@ -148,13 +148,15 @@ async function openLoanCard(page, press, name, overview = SCREEN_WORDS.en.overvi
   await screenTitled(page, name)
 }
 
-/** Presses the row of the informal loan's movement whose caption holds `note`, which opens the movement's page. */
+/** Presses the row of the informal loan's movement whose caption holds `note`, which opens the movement's page. The row shows it opens one: a table's row, or a list's row with its arrow. */
 async function pressMovementLine(page, press, note) {
   const line = await page
     .waitForFunction((wanted) => [...document.querySelectorAll('[data-testid="movement-line"]')].find((element) => element.textContent?.includes(wanted)) ?? null, { timeout: 10_000 }, note)
     .catch(() => {
       throw new Error(`no movement row says ${note}`)
     })
+  const marked = await line.asElement().evaluate((element) => element.closest('table') !== null || element.querySelector('[data-row-arrow]') !== null)
+  if (!marked) throw new Error(`the movement row that says ${note} opens its page but shows no arrow`)
   await line.asElement().evaluate((element) => element.scrollIntoView({ block: 'center' }))
   await delay(200)
   await press(line.asElement())
@@ -886,7 +888,7 @@ export function loansDialogsFlowIn(language) {
     await lookAtEditPage(page, press, shoot, { ...informalEdit, name: 'informal-loan-edit-page' })
     const movementPage = { shown: '[data-testid="movement-form"]', testId: 'movement' }
     await lookAtEditPage(page, press, shoot, { ...movementPage, opener: '[data-testid="movement-add"]', path: '#/loans/informal-loan/movement/new?loan=', name: 'movement-new-page' })
-    await pressSelector(page, press, '[data-testid="movement-line"] a')
+    await pressSelector(page, press, '[data-testid="movement-line"]')
     await page.waitForSelector('[data-testid="movement-page"]', { visible: true, timeout: 10_000 })
     await delay(400)
     await shoot('movement-page')

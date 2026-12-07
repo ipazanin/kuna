@@ -11,11 +11,11 @@ import ChoiceButtons from '../../../../shared/ui/ChoiceButtons.vue'
 const repayment = defineModel<BankLoan['repayment']>({ required: true })
 
 const loanWords = useLoanWords()
-const options = computed(() => REPAYMENTS.map((value) => ({ value, label: loanWords.value.loanDialog.repayments[value] })))
+const options = computed(() => REPAYMENTS.map((value) => ({ value, label: loanWords.value.loanForm.repayments[value] })))
 </script>
 
 <template>
-  <UFormField :label="loanWords.loanDialog.repayment" :help="loanWords.loanDialog.repaymentHelp">
-    <ChoiceButtons v-model="repayment" :options="options" :label="loanWords.loanDialog.repayment" />
+  <UFormField :label="loanWords.loanForm.repayment" :help="loanWords.loanForm.repaymentHelp">
+    <ChoiceButtons v-model="repayment" :options="options" :label="loanWords.loanForm.repayment" />
   </UFormField>
 </template>

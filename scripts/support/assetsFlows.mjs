@@ -34,7 +34,7 @@ async function assetEditPage(page, path, opener) {
  */
 export function assetsEditorFlowIn(language) {
   const words = SCREEN_WORDS[language]
-  const { assetDialog } = words.assetPage
+  const { assetForm } = words.assetPage
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     const toastShown = async (title) => {
@@ -55,7 +55,7 @@ export function assetsEditorFlowIn(language) {
     await shoot('assets-new-flat-page')
     await pressSelector(page, press, '[data-testid="asset-save"]')
     await screenTitled(page, 'Flat by the sea')
-    await toastShown(assetDialog.added)
+    await toastShown(assetForm.added)
     await dismissToasts(page)
     await elementSays(page, '[data-testid="asset-owed"]', [words.assetPage.tiles.owedOn('Home loan')], 'the new flat does not show what is owed on its loan')
     await page.waitForSelector('[data-testid="asset-yours"]', { visible: true, timeout: 10_000 }).catch(() => {
@@ -65,10 +65,10 @@ export function assetsEditorFlowIn(language) {
 
     await pressSelector(page, press, '[data-testid="asset-edit"]')
     await assetEditPage(page, '#/assets/asset/edit?asset=', "Edit on the flat's page")
-    await choose(page, press, await page.$('[data-testid="asset-loan"]'), assetDialog.noLoan)
+    await choose(page, press, await page.$('[data-testid="asset-loan"]'), assetForm.noLoan)
     await pressSelector(page, press, '[data-testid="asset-save"]')
     await screenTitled(page, 'Flat by the sea')
-    await toastShown(assetDialog.saved)
+    await toastShown(assetForm.saved)
     await dismissToasts(page)
     await page
       .waitForFunction(() => document.querySelector('[data-testid="asset-owed"], [data-testid="asset-yours"]') === null, { timeout: 10_000 })
@@ -81,7 +81,7 @@ export function assetsEditorFlowIn(language) {
     await pressSelector(page, press, '[data-testid="asset-delete"]')
     await screenTitled(page, words.assetsOverview.title)
     await assetCardShown(page, 'Flat by the sea', false)
-    await toastShown(assetDialog.deleted)
+    await toastShown(assetForm.deleted)
     await undoIn(page, press, words)
     await assetCardShown(page, 'Flat by the sea', true)
     await inspect?.('the Assets Overview after Undo')

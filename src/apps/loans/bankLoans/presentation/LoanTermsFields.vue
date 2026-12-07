@@ -24,17 +24,17 @@ const errors = computed(() => loanTermsErrors(typedLoanTerms(texts.value).faults
 </script>
 
 <template>
-  <UFormField :label="loanWords.loanDialog.principal" :error="(tried && errors.principal) || false" :help="loanWords.loanDialog.principalHelp">
+  <UFormField :label="loanWords.loanForm.principal" :error="(tried && errors.principal) || false" :help="loanWords.loanForm.principalHelp">
     <MoneyInput v-model="texts.principal" :placeholder="loansWords.form.amountPlaceholder" class="w-full" data-testid="bank-loan-principal" />
   </UFormField>
   <RepaymentChoice v-model="texts.repayment" class="sm:col-span-2" data-testid="bank-loan-repayment" />
-  <UFormField :label="loanWords.loanDialog.instalments" :error="(tried && errors.instalments) || false" :help="loanWords.loanDialog.instalmentsHelp">
+  <UFormField :label="loanWords.loanForm.instalments" :error="(tried && errors.instalments) || false" :help="loanWords.loanForm.instalmentsHelp">
     <UInput v-model="texts.instalments" inputmode="numeric" class="w-full" data-testid="bank-loan-instalments" />
   </UFormField>
-  <UFormField :label="loanWords.loanDialog.drawdown" :error="(tried && errors.drawdown) || false" :help="loanWords.loanDialog.drawdownHelp">
+  <UFormField :label="loanWords.loanForm.drawdown" :error="(tried && errors.drawdown) || false" :help="loanWords.loanForm.drawdownHelp">
     <DayField v-model="texts.drawdown" class="w-full" data-testid="bank-loan-drawdown" />
   </UFormField>
-  <UFormField :label="loanWords.loanDialog.firstInstalment" :error="(tried && errors.firstInstalment) || false" :help="loanWords.loanDialog.firstInstalmentHelp">
+  <UFormField :label="loanWords.loanForm.firstInstalment" :error="(tried && errors.firstInstalment) || false" :help="loanWords.loanForm.firstInstalmentHelp">
     <DayField v-model="texts.firstInstalment" class="w-full" data-testid="bank-loan-first-instalment" />
   </UFormField>
 </template>

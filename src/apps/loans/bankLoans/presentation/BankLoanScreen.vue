@@ -49,12 +49,11 @@ import { percentText } from '../../../../shared/money/percent'
 import type { Percent } from '../../../../shared/money/percent'
 import { isShared, isWhole, partOnDay } from '../../../../shared/money/yourPart'
 import { plural } from '../../../../shared/text/translation'
-import AppCard from '../../../../shared/ui/AppCard.vue'
 import ChartCard from '../../../../shared/ui/ChartCard.vue'
 import ChartLegend from '../../../../shared/ui/ChartLegend.vue'
 import DashboardGrid from '../../../../shared/ui/DashboardGrid.vue'
-import PageHeader from '../../../../shared/ui/PageHeader.vue'
-import ScreenSkeleton from '../../../../shared/ui/ScreenSkeleton.vue'
+import DetailsPage from '../../../../shared/ui/DetailsPage.vue'
+import { detailsStateOf } from '../../../../shared/ui/detailsPage'
 import { provideLoanWords } from './useLoanWords'
 import { TONE_ICONS } from '../../../../shared/ui/toneText'
 
@@ -67,6 +66,7 @@ const router = useRouter()
 const day = today()
 
 const book = computed(() => (state.workbook === null ? null : bankLoanNamed(state.workbook, route.query.loan)))
+const pageState = computed(() => detailsStateOf(state, book.value !== null))
 const loanWords = provideLoanWords(() => book.value?.loan.repayment ?? 'annuity')
 const figures = computed(() => (book.value === null ? null : bankLoanFigures(book.value, day)))
 const payments = computed(() => statementPayments())
@@ -235,17 +235,20 @@ function openLate(key: string | null): void {
 </script>
 
 <template>
-  <section class="flex flex-col gap-6">
-    <UButton :to="LOANS_OVERVIEW_ROUTE" :label="loanWords.allLoans" icon="i-lucide-arrow-left" color="neutral" variant="link" class="-mb-4 self-start px-0" data-testid="back-to-loans" />
+  <DetailsPage
+    :back="{ to: LOANS_OVERVIEW_ROUTE, label: loanWords.allLoans }"
+    :state="pageState"
+    :title="book?.loan.name ?? ''"
+    :description="
+      book === null ? '' : [book.loan.lender, plural(loanWords.terms(book.loan.instalments, formatMoney(book.loan.principal)), book.loan.instalments)].filter((part) => part !== '').join(', ')
+    "
+    :missing="{ title: loanWords.bankLoan, line: loanWords.missing, icon: 'i-lucide-landmark' }"
+    data-testid="bank-loan-page"
+  >
+    <template v-if="book !== null" #actions>
+      <UButton :to="editBankLoanLink(book.loan)" :label="loanWords.changeLoan" icon="i-lucide-pencil" color="neutral" variant="outline" data-testid="bank-loan-edit" />
+    </template>
     <template v-if="book !== null">
-      <PageHeader
-        :title="book.loan.name"
-        :description="[book.loan.lender, plural(loanWords.terms(book.loan.instalments, formatMoney(book.loan.principal)), book.loan.instalments)].filter((part) => part !== '').join(', ')"
-      >
-        <template #actions>
-          <UButton :to="editBankLoanLink(book.loan)" :label="loanWords.changeLoan" icon="i-lucide-pencil" color="neutral" variant="outline" data-testid="bank-loan-edit" />
-        </template>
-      </PageHeader>
       <UAlert v-if="figures === null" :icon="TONE_ICONS.warning" color="warning" variant="subtle" :title="loanWords.noPlanTitle" :description="loanWords.noPlan(dayLabel(book.loan.firstInstalment))" />
       <template v-else>
         <BalanceHero :loan="book.loan" :figures="figures" :part="part" />
@@ -360,12 +363,5 @@ function openLate(key: string | null): void {
       <LateInstalmentDialog v-model:open="lateOpen" :book="book" :editing="editingLate" :today="day" />
       <LoanShareDialog v-model:open="shareOpen" :book="book" :editing="editingShare" :today="day" />
     </template>
-    <ScreenSkeleton v-else-if="state.workbook === null && state.status !== 'error'" />
-    <template v-else-if="state.workbook !== null">
-      <PageHeader :title="loanWords.bankLoan" />
-      <AppCard>
-        <p class="px-4 py-6 type-aside sm:px-5" data-testid="loan-missing">{{ loanWords.missing }}</p>
-      </AppCard>
-    </template>
-  </section>
+  </DetailsPage>
 </template>

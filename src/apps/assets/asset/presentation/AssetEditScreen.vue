@@ -104,10 +104,10 @@ async function save(): Promise<void> {
   const asset = newAsset({ ...terms, loan: loan.value === '' ? null : loan.value, note: note.value })
   const before = entry.value?.asset ?? null
   if (before === null) {
-    if (await writes.write(words.assetDialog.added, (unit) => unit.of(ASSET_WRITES).add(asset), { failedTitle: assetsWords.form.notAdded })) page.value?.leaveTo(assetLink(asset))
+    if (await writes.write(words.assetForm.added, (unit) => unit.of(ASSET_WRITES).add(asset), { failedTitle: assetsWords.form.notAdded })) page.value?.leaveTo(assetLink(asset))
     return
   }
-  if (await writes.write(words.assetDialog.saved, (unit) => unit.of(ASSET_WRITES).change(before, { ...asset, id: before.id }), { failedTitle: assetsWords.form.notSaved }))
+  if (await writes.write(words.assetForm.saved, (unit) => unit.of(ASSET_WRITES).change(before, { ...asset, id: before.id }), { failedTitle: assetsWords.form.notSaved }))
     page.value?.leave(assetLink(before))
 }
 
@@ -116,8 +116,7 @@ async function remove(): Promise<void> {
   const records = state.records
   if (asset === null || records === null) return
   deleting.value = true
-  if (await writes.write(words.assetDialog.deleted, (unit) => removeAsset(unit, records, asset), { key: 'delete', failedTitle: assetsWords.form.notDeleted }))
-    page.value?.leaveTo(ASSETS_OVERVIEW_ROUTE)
+  if (await writes.write(words.assetForm.deleted, (unit) => removeAsset(unit, records, asset), { key: 'delete', failedTitle: assetsWords.form.notDeleted })) page.value?.leaveTo(ASSETS_OVERVIEW_ROUTE)
   else deleting.value = false
 }
 </script>
@@ -127,8 +126,8 @@ async function remove(): Promise<void> {
     ref="page"
     :back="back"
     :state="pageState"
-    :title="adding ? words.assetDialog.addTitle : words.assetDialog.editTitle"
-    :description="adding ? words.assetDialog.description : (entry?.asset.name ?? '')"
+    :title="adding ? words.assetForm.addTitle : words.assetForm.editTitle"
+    :description="adding ? words.assetForm.description : (entry?.asset.name ?? '')"
     :missing="missing"
     form-id="asset"
     :changed="changed && !deleting"
@@ -142,35 +141,35 @@ async function remove(): Promise<void> {
     @save="save"
   >
     <FormGrid data-testid="asset-form">
-      <UFormField :label="words.assetDialog.name" :error="(tried && errors.name) || false">
-        <UInput v-model="name" :placeholder="words.assetDialog.namePlaceholder" class="w-full" data-testid="asset-name" />
+      <UFormField :label="words.assetForm.name" :error="(tried && errors.name) || false">
+        <UInput v-model="name" :placeholder="words.assetForm.namePlaceholder" class="w-full" data-testid="asset-name" />
       </UFormField>
-      <UFormField :label="words.assetDialog.kind">
-        <ChoiceButtons v-model="kind" :options="KIND_OPTIONS" :label="words.assetDialog.kind" data-testid="asset-kind" />
+      <UFormField :label="words.assetForm.kind">
+        <ChoiceButtons v-model="kind" :options="KIND_OPTIONS" :label="words.assetForm.kind" data-testid="asset-kind" />
       </UFormField>
-      <UFormField :label="words.assetDialog.bought" :error="(tried && errors.bought) || false">
+      <UFormField :label="words.assetForm.bought" :error="(tried && errors.bought) || false">
         <DayField v-model="bought" class="w-full" data-testid="asset-bought" />
       </UFormField>
-      <UFormField :label="words.assetDialog.price" :help="words.assetDialog.priceHelp" :error="(tried && errors.price) || false">
+      <UFormField :label="words.assetForm.price" :help="words.assetForm.priceHelp" :error="(tried && errors.price) || false">
         <MoneyInput v-model="price" :placeholder="assetsWords.form.amountPlaceholder" class="w-full" data-testid="asset-price" />
       </UFormField>
-      <UFormField v-if="kind === 'home'" :label="words.assetDialog.region" :help="valueWords.indexDefinition" class="sm:col-span-2">
-        <OptionalSelect v-model="region" :items="REGION_ITEMS" :none="words.assetDialog.noRegion" :search="false" class="w-full" data-testid="asset-region" />
+      <UFormField v-if="kind === 'home'" :label="words.assetForm.region" :help="valueWords.indexDefinition" class="sm:col-span-2">
+        <OptionalSelect v-model="region" :items="REGION_ITEMS" :none="words.assetForm.noRegion" :search="false" class="w-full" data-testid="asset-region" />
       </UFormField>
       <UFormField
         v-if="kind === 'car'"
-        :label="words.assetDialog.firstRegistration"
-        :help="words.assetDialog.firstRegistrationHelp"
+        :label="words.assetForm.firstRegistration"
+        :help="words.assetForm.firstRegistrationHelp"
         :error="(tried && errors.firstRegistration) || false"
         class="sm:col-span-2"
       >
         <DayField v-model="firstRegistration" class="w-full" data-testid="asset-first-registration" />
       </UFormField>
-      <UFormField :id="SHARE_FIELD_ID" :label="words.assetDialog.share" :help="words.assetDialog.shareHelp" :error="(tried && errors.share) || false">
+      <UFormField :id="SHARE_FIELD_ID" :label="words.assetForm.share" :help="words.assetForm.shareHelp" :error="(tried && errors.share) || false">
         <UInput v-model="share" inputmode="decimal" placeholder="100" class="w-full" data-testid="asset-share" />
       </UFormField>
-      <UFormField :label="words.assetDialog.loan" :help="loanReason" class="sm:col-span-2">
-        <OptionalSelect v-model="loan" :items="loanItems" :none="words.assetDialog.noLoan" :search="false" :disabled="loanReason !== ''" class="w-full" data-testid="asset-loan" />
+      <UFormField :label="words.assetForm.loan" :help="loanReason" class="sm:col-span-2">
+        <OptionalSelect v-model="loan" :items="loanItems" :none="words.assetForm.noLoan" :search="false" :disabled="loanReason !== ''" class="w-full" data-testid="asset-loan" />
       </UFormField>
       <UFormField :label="assetsWords.form.note" class="sm:col-span-2">
         <UInput v-model="note" class="w-full" data-testid="asset-note" />
@@ -179,7 +178,7 @@ async function remove(): Promise<void> {
     <template #start>
       <UButton
         v-if="!adding && entry !== null"
-        :label="words.assetDialog.delete"
+        :label="words.assetForm.delete"
         icon="i-lucide-trash-2"
         color="error"
         variant="ghost"

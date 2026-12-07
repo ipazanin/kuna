@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import UBadge from '@nuxt/ui/components/Badge.vue'
 import UButton from '@nuxt/ui/components/Button.vue'
@@ -7,10 +7,11 @@ import UButton from '@nuxt/ui/components/Button.vue'
 import { balanceChart } from '../../balances/presentation/balanceChart'
 import { DIRECTION_LOOKS } from '../../directions/presentation/loanDirection'
 import { planStanding } from '../domain/expectedPlan'
-import { editInformalLoanLink, informalLoanNamed, LOANS_OVERVIEW_ROUTE, movementLink, newMovementLink } from '../../overview/presentation/loanLinks'
+import { editInformalLoanLink, informalLoanNamed, LOANS_OVERVIEW_ROUTE, newMovementLink } from '../../overview/presentation/loanLinks'
 import { useLoansBooks } from '../../workbook/application/loansStore'
 import { informalLoanChartMonths, informalLoanFigures } from '../domain/informalLoanFigures'
-import { informalLoanMoves, movementLines, standingWords, whoOwes } from './informalLoanView'
+import { informalLoanMoves, movementLines, standingWords } from './informalLoanView'
+import MovementsCard from './MovementsCard.vue'
 import { words } from './words'
 import { today } from '../../../../shared/calendar/civilDate'
 import { dayLabel } from '../../../../shared/calendar/dayLabel'
@@ -19,24 +20,20 @@ import { monthInRange, wholeMonthsSpan } from '../../../../shared/charts/chartRa
 import { chartTokens } from '../../../../shared/charts/chartTokens'
 import { useChartRange } from '../../../../shared/charts/useChartRange'
 import { usePhoneLayout } from '../../../../shared/layout/viewport'
+import { absMoney } from '../../../../shared/money/money'
 import { formatMoney } from '../../../../shared/money/moneyFormat'
 import { plural } from '../../../../shared/text/translation'
 import AppCard from '../../../../shared/ui/AppCard.vue'
 import ChartCard from '../../../../shared/ui/ChartCard.vue'
 import ChartLegend from '../../../../shared/ui/ChartLegend.vue'
 import DashboardGrid from '../../../../shared/ui/DashboardGrid.vue'
-import DrillLink from '../../../../shared/ui/DrillLink.vue'
+import DetailsPage from '../../../../shared/ui/DetailsPage.vue'
+import { detailsStateOf } from '../../../../shared/ui/detailsPage'
 import FactGrid from '../../../../shared/ui/FactGrid.vue'
 import type { Fact } from '../../../../shared/ui/FactGrid.vue'
 import KpiTile from '../../../../shared/ui/KpiTile.vue'
 import MoneyText from '../../../../shared/ui/MoneyText.vue'
-import PageHeader from '../../../../shared/ui/PageHeader.vue'
-import ScreenSkeleton from '../../../../shared/ui/ScreenSkeleton.vue'
-import ShowAllButton, { FIRST_SHOWN } from '../../../../shared/ui/ShowAllButton.vue'
-import { absMoney } from '../../../../shared/money/money'
 import NoteLine from '../../../../shared/ui/NoteLine.vue'
-import EmptyState from '../../../../shared/ui/EmptyState.vue'
-import RecordRow from '../../../../shared/ui/RecordRow.vue'
 
 /** One informal loan: who owes how much and what made it so, how repayments stand against its expected plan, the balance over time, and its movements newest first. */
 const { state } = useLoansBooks()
@@ -45,6 +42,9 @@ const day = today()
 
 const book = computed(() => (state.workbook === null ? null : informalLoanNamed(state.workbook, route.query.loan)))
 const figures = computed(() => (book.value === null ? null : informalLoanFigures(book.value, day)))
+const pageState = computed(() => detailsStateOf(state, figures.value !== null))
+const back = { to: LOANS_OVERVIEW_ROUTE, label: words.allLoans }
+const missing = { title: words.informalLoan, line: words.missing, icon: 'i-lucide-handshake' }
 const phone = usePhoneLayout()
 const look = computed(() => DIRECTION_LOOKS[book.value?.loan.direction ?? 'you-owe'])
 const chartMonths = computed(() => (book.value === null ? null : informalLoanChartMonths(book.value, day)))
@@ -82,8 +82,6 @@ const planFacts = computed((): Fact[] => {
 })
 const lines = computed(() => (book.value === null ? [] : movementLines(book.value)))
 const lastLine = computed(() => lines.value[0] ?? null)
-const showAll = ref(false)
-const shown = computed(() => (showAll.value ? lines.value : lines.value.slice(0, FIRST_SHOWN)))
 
 const owedLabel = computed(() => {
   const owed = figures.value?.owedByYou ?? 0
@@ -104,18 +102,19 @@ const facts = computed((): Fact[] => {
 </script>
 
 <template>
-  <section class="flex flex-col gap-6">
-    <UButton :to="LOANS_OVERVIEW_ROUTE" :label="words.allLoans" icon="i-lucide-arrow-left" color="neutral" variant="link" class="-mb-4 self-start px-0" data-testid="back-to-loans" />
+  <DetailsPage
+    :back="back"
+    :state="pageState"
+    :title="book?.loan.name ?? ''"
+    :description="book === null ? '' : [book.loan.counterparty, book.loan.expected === null ? words.noPlan : words.noInterest, book.loan.note].filter((part) => part !== '').join('. ')"
+    :missing="missing"
+    data-testid="informal-loan-page"
+  >
+    <template v-if="book !== null" #actions>
+      <UButton :to="editInformalLoanLink(book.loan)" :label="words.changeLoan" icon="i-lucide-pencil" color="neutral" variant="outline" data-testid="informal-loan-edit" />
+      <UButton :to="newMovementLink(book.loan)" :label="words.addMovement" icon="i-lucide-plus" data-testid="movement-add" />
+    </template>
     <template v-if="book !== null && figures !== null">
-      <PageHeader
-        :title="book.loan.name"
-        :description="[book.loan.counterparty, book.loan.expected === null ? words.noPlan : words.noInterest, book.loan.note].filter((part) => part !== '').join('. ')"
-      >
-        <template #actions>
-          <UButton :to="editInformalLoanLink(book.loan)" :label="words.changeLoan" icon="i-lucide-pencil" color="neutral" variant="outline" data-testid="informal-loan-edit" />
-          <UButton :to="newMovementLink(book.loan)" :label="words.addMovement" icon="i-lucide-plus" data-testid="movement-add" />
-        </template>
-      </PageHeader>
       <AppCard as="article" class="gap-5 p-4 sm:flex-row sm:gap-0 sm:p-5" data-testid="informal-loan-hero">
         <div class="flex min-w-0 flex-col gap-2 sm:flex-1 sm:pe-6">
           <UBadge :label="look.label" :icon="look.icon" :color="look.tone" variant="subtle" class="self-start" data-testid="loan-direction" />
@@ -160,48 +159,8 @@ const facts = computed((): Fact[] => {
             <ChartLegend :entries="chart.legend" />
           </template>
         </ChartCard>
-        <AppCard
-          :title="words.movements.title"
-          :subtitle="book.loan.direction === 'owed-to-you' ? words.movements.subtitleOwedToYou : words.movements.subtitle"
-          collapse-id="loans.movements"
-          :summary="plural(words.tiles.movements(lines.length), lines.length)"
-          data-testid="movement-list"
-        >
-          <EmptyState v-if="lines.length === 0" line :title="words.movements.none(formatMoney(book.loan.openingBalance))" />
-          <ul v-else class="flex flex-col pb-2">
-            <RecordRow
-              v-for="line in shown"
-              :key="line.movement.id"
-              as="li"
-              :to="movementLink(line.movement)"
-              class="flex items-center gap-3 border-t border-default px-4 py-2 first:border-t-0 sm:px-5"
-              data-testid="movement-line"
-            >
-              <div class="min-w-0 flex-1">
-                <p class="flex flex-wrap items-baseline gap-x-2">
-                  <DrillLink kind="record" :to="movementLink(line.movement)" class="text-highlighted">{{ line.kind }}</DrillLink>
-                  <MoneyText v-bind="line.amount" />
-                </p>
-                <p class="type-caption">{{ [dayLabel(line.movement.date), line.movement.note].filter((part) => part !== '').join(', ') }}</p>
-              </div>
-              <p class="text-end type-caption">
-                {{ whoOwes(line.owedAfter) }}<br />
-                <MoneyText :cents="absMoney(line.owedAfter)" class="type-body" />
-              </p>
-            </RecordRow>
-          </ul>
-          <div v-if="lines.length > FIRST_SHOWN" class="px-4 pb-4 sm:px-5">
-            <ShowAllButton v-model:expanded="showAll" :total="lines.length" />
-          </div>
-        </AppCard>
+        <MovementsCard :book="book" :lines="lines" />
       </DashboardGrid>
     </template>
-    <ScreenSkeleton v-else-if="state.workbook === null && state.status !== 'error'" />
-    <template v-else-if="state.workbook !== null">
-      <PageHeader :title="words.informalLoan" />
-      <AppCard>
-        <p class="px-4 py-6 type-aside sm:px-5" data-testid="loan-missing">{{ words.missing }}</p>
-      </AppCard>
-    </template>
-  </section>
+  </DetailsPage>
 </template>

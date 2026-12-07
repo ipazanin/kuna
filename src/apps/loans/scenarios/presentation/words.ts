@@ -432,8 +432,8 @@ const CHANGE_FAULTS: Readonly<Record<NonNullable<ChangeFaults[ChangeField]>, () 
   'no-due': () => words.editor.dueError,
   'before-start': () => words.editor.untilError,
   'no-rate': () => bankWords.rateFields.rateError,
-  'no-count': () => bankWords.loanDialog.instalmentsError,
-  'too-many': () => bankWords.loanDialog.tooMany(MOST_INSTALMENTS),
+  'no-count': () => bankWords.loanForm.instalmentsError,
+  'too-many': () => bankWords.loanForm.tooMany(MOST_INSTALMENTS),
 }
 
 /** What a change's block says under each of its fields. */

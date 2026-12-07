@@ -62,16 +62,16 @@ const eksDiffers = computed(() => eksWarning(shown.value?.eks ?? null, terms.val
 const offerFacts = computed((): Fact[] => {
   const offer = terms.value
   if (offer === null) return []
-  const { loanDialog, plan, changes } = loanWords.value
+  const { loanForm, plan, changes } = loanWords.value
   const costs = costsText(offer.costs)
   return [
-    { label: loanDialog.principal, value: formatMoney(offer.principal) },
+    { label: loanForm.principal, value: formatMoney(offer.principal) },
     { label: words.page.term, value: spanOf(offer.instalments), caption: plural(plan.instalments(offer.instalments), offer.instalments) },
-    { label: loanDialog.repayment, value: loanDialog.repayments[offer.repayment] },
-    ...(offer.lender === '' ? [] : [{ label: loanDialog.lender, value: offer.lender }]),
+    { label: loanForm.repayment, value: loanForm.repayments[offer.repayment] },
+    ...(offer.lender === '' ? [] : [{ label: loanForm.lender, value: offer.lender }]),
     { label: words.editor.payout, value: dayLabel(offer.drawdown) },
-    { label: loanDialog.firstInstalment, value: dayLabel(offer.firstInstalment) },
-    ...(offer.interimInterest === null ? [] : [{ label: loanDialog.interim, value: formatMoney(offer.interimInterest.amount), caption: dayLabel(offer.interimInterest.date) }]),
+    { label: loanForm.firstInstalment, value: dayLabel(offer.firstInstalment) },
+    ...(offer.interimInterest === null ? [] : [{ label: loanForm.interim, value: formatMoney(offer.interimInterest.amount), caption: dayLabel(offer.interimInterest.date) }]),
     ...(offer.subsidy === null
       ? []
       : [{ label: changes.subsidy, value: changes.subsidyMonthly(formatMoney(offer.subsidy.monthly)), ...(offer.subsidy.payer === '' ? {} : { caption: offer.subsidy.payer }) }]),

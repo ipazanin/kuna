@@ -37,8 +37,8 @@ const route = useRoute()
 const page = useTemplateRef('page')
 
 const DIRECTIONS = [
-  { label: words.loanDialog.youOweThem, value: 'you-owe' },
-  { label: words.loanDialog.theyOweYou, value: 'owed-to-you' },
+  { label: words.loanForm.youOweThem, value: 'you-owe' },
+  { label: words.loanForm.theyOweYou, value: 'owed-to-you' },
 ]
 
 const adding = computed(() => route.path !== INFORMAL_LOAN_EDIT_ROUTE)
@@ -101,15 +101,15 @@ const plan = computed(() => {
   const { expected, faults } = checkedExpectedPlan(typedAmount(planMonthly.value), parseCivilDate(planFrom.value), typedCount(planDay.value), startDay.value)
   const errors = {
     monthly: faults.monthly ? loansWords.form.anAmount : null,
-    from: faults.from ? words.loanDialog.planFromError : null,
-    day: faults.day ? words.loanDialog.planDayError : null,
+    from: faults.from ? words.loanForm.planFromError : null,
+    day: faults.day ? words.loanForm.planDayError : null,
   }
   return { expected, errors }
 })
 
 const errors = computed(() => ({
-  name: name.value.trim() === '' ? words.loanDialog.nameError : null,
-  opening: openingBalance.value === null ? words.loanDialog.openingError : null,
+  name: name.value.trim() === '' ? words.loanForm.nameError : null,
+  opening: openingBalance.value === null ? words.loanForm.openingError : null,
   start: startDay.value === null ? loansWords.form.aDate(civilDate(2025, 3, 1)) : null,
   ...(planned.value ? plan.value.errors : {}),
 }))
@@ -129,10 +129,10 @@ async function save(): Promise<void> {
   })
   const editing = book.value
   if (editing === null) {
-    if (await writes.write(words.loanDialog.added, (unit) => unit.of(INFORMAL_LOAN_WRITES).add(typed), { failedTitle: loansWords.form.notAdded })) page.value?.leaveTo(informalLoanLink(typed))
+    if (await writes.write(words.loanForm.added, (unit) => unit.of(INFORMAL_LOAN_WRITES).add(typed), { failedTitle: loansWords.form.notAdded })) page.value?.leaveTo(informalLoanLink(typed))
     return
   }
-  if (await writes.write(words.loanDialog.saved, (unit) => unit.of(INFORMAL_LOAN_WRITES).change(editing.loan, { ...typed, id: editing.loan.id }), { failedTitle: loansWords.form.notSaved }))
+  if (await writes.write(words.loanForm.saved, (unit) => unit.of(INFORMAL_LOAN_WRITES).change(editing.loan, { ...typed, id: editing.loan.id }), { failedTitle: loansWords.form.notSaved }))
     page.value?.leave(informalLoanLink(editing.loan))
 }
 
@@ -141,7 +141,7 @@ async function remove(): Promise<void> {
   const records = state.records
   if (shown === null || records === null) return
   deleting.value = true
-  if (await writes.write(words.loanDialog.deleted, (unit) => removeInformalLoan(unit, records, shown.loan), { key: 'delete', failedTitle: loansWords.form.notDeleted }))
+  if (await writes.write(words.loanForm.deleted, (unit) => removeInformalLoan(unit, records, shown.loan), { key: 'delete', failedTitle: loansWords.form.notDeleted }))
     page.value?.leaveTo(LOANS_OVERVIEW_ROUTE)
   else deleting.value = false
 }
@@ -152,8 +152,8 @@ async function remove(): Promise<void> {
     ref="page"
     :back="back"
     :state="pageState"
-    :title="adding ? words.loanDialog.addTitle : words.loanDialog.editTitle"
-    :description="adding ? words.loanDialog.description : (book?.loan.name ?? '')"
+    :title="adding ? words.loanForm.addTitle : words.loanForm.editTitle"
+    :description="adding ? words.loanForm.description : (book?.loan.name ?? '')"
     :missing="missing"
     form-id="informal-loan"
     :changed="changed && !deleting"
@@ -166,31 +166,31 @@ async function remove(): Promise<void> {
     @save="save"
   >
     <FormGrid data-testid="informal-loan-form">
-      <UFormField :label="words.loanDialog.name" :error="(tried && errors.name) || false">
-        <UInput v-model="name" :placeholder="words.loanDialog.namePlaceholder" class="w-full" data-testid="informal-loan-name" />
+      <UFormField :label="words.loanForm.name" :error="(tried && errors.name) || false">
+        <UInput v-model="name" :placeholder="words.loanForm.namePlaceholder" class="w-full" data-testid="informal-loan-name" />
       </UFormField>
-      <UFormField :label="words.loanDialog.counterparty">
-        <UInput v-model="counterparty" :placeholder="words.loanDialog.counterpartyPlaceholder" class="w-full" />
+      <UFormField :label="words.loanForm.counterparty">
+        <UInput v-model="counterparty" :placeholder="words.loanForm.counterpartyPlaceholder" class="w-full" />
       </UFormField>
-      <URadioGroup v-model="direction" :items="DIRECTIONS" :legend="words.loanDialog.whoOwes" orientation="horizontal" />
-      <UFormField :label="words.loanDialog.opening" :error="(tried && errors.opening) || false">
+      <URadioGroup v-model="direction" :items="DIRECTIONS" :legend="words.loanForm.whoOwes" orientation="horizontal" />
+      <UFormField :label="words.loanForm.opening" :error="(tried && errors.opening) || false">
         <MoneyInput v-model="opening" :placeholder="loansWords.form.amountPlaceholder" class="w-full" data-testid="informal-loan-opening" />
       </UFormField>
-      <UFormField :label="words.loanDialog.start" :error="(tried && errors.start) || false">
+      <UFormField :label="words.loanForm.start" :error="(tried && errors.start) || false">
         <DayField v-model="start" class="w-full" data-testid="informal-loan-start" />
       </UFormField>
       <UFormField :label="loansWords.form.note" class="sm:col-span-2">
         <UInput v-model="note" class="w-full" />
       </UFormField>
-      <USwitch v-model="planned" :label="words.loanDialog.planSwitch" :description="words.loanDialog.planSwitchHelp" class="sm:col-span-2" data-testid="informal-loan-planned" />
+      <USwitch v-model="planned" :label="words.loanForm.planSwitch" :description="words.loanForm.planSwitchHelp" class="sm:col-span-2" data-testid="informal-loan-planned" />
       <template v-if="planned">
-        <UFormField :label="words.loanDialog.planMonthly" :error="(tried && errors.monthly) || false">
+        <UFormField :label="words.loanForm.planMonthly" :error="(tried && errors.monthly) || false">
           <MoneyInput v-model="planMonthly" :placeholder="loansWords.form.amountPlaceholder" class="w-full" data-testid="informal-loan-plan-monthly" />
         </UFormField>
-        <UFormField :label="words.loanDialog.planFrom" :error="(tried && errors.from) || false" :help="words.loanDialog.planFromHelp">
+        <UFormField :label="words.loanForm.planFrom" :error="(tried && errors.from) || false" :help="words.loanForm.planFromHelp">
           <DayField v-model="planFrom" class="w-full" data-testid="informal-loan-plan-from" />
         </UFormField>
-        <UFormField :label="words.loanDialog.planDay" :error="(tried && errors.day) || false" :help="words.loanDialog.planDayHelp">
+        <UFormField :label="words.loanForm.planDay" :error="(tried && errors.day) || false" :help="words.loanForm.planDayHelp">
           <UInput v-model="planDay" inputmode="numeric" class="w-full" data-testid="informal-loan-plan-day" />
         </UFormField>
       </template>
@@ -198,7 +198,7 @@ async function remove(): Promise<void> {
     <template #start>
       <UButton
         v-if="!adding && book !== null"
-        :label="words.loanDialog.delete"
+        :label="words.loanForm.delete"
         icon="i-lucide-trash-2"
         color="error"
         variant="ghost"

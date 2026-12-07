@@ -189,7 +189,7 @@ export const en = {
     shareDetail: (day: string, note: string) => [`From ${day}`, note].filter((part) => part !== '').join('. '),
     addShare: 'Add a change',
   },
-  loanDialog: {
+  loanForm: {
     addTitle: 'Add a bank loan',
     editTitle: 'Edit a bank loan',
     addDescription: 'Its terms as the contract gives them. Kuna works out the plan from them.',
@@ -554,7 +554,7 @@ export const hr: Translation<typeof en> = {
     shareDetail: (day, note) => (note === '' ? `Od ${day}` : `Od ${day} ${note}`),
     addShare: 'Dodaj promjenu',
   },
-  loanDialog: {
+  loanForm: {
     addTitle: 'Novi kredit',
     editTitle: 'Uredi kredit',
     addDescription: 'Uvjeti kako ih navodi ugovor. Kuna iz njih izračunava otplatni plan.',
@@ -851,8 +851,8 @@ export const hrEqualPrincipal: Translation<typeof en> = {
     lateInstalmentsSubtitle: 'Svaka rata smatra se plaćenom na dan dospijeća, osim ako je ovdje ili vaš izvod pokazuje drugi dan.',
     noLateInstalment: 'Svaka je rata plaćena na vrijeme.',
   },
-  loanDialog: {
-    ...hr.loanDialog,
+  loanForm: {
+    ...hr.loanForm,
     instalments: 'Broj mjesečnih rata',
     instalmentsHelp: 'Koliko rata ukupno. 240 je 20 godina.',
     firstInstalment: 'Prva rata',
@@ -936,9 +936,9 @@ export function loanTermsErrors(faults: LoanTermsFaults): LoanTermsErrors {
   return {
     principal: faults.principal === null ? null : loansWords.form.anAmount,
     drawdown: faults.drawdown === null ? null : loansWords.form.aDate(EXAMPLE_DRAWDOWN),
-    firstInstalment: faults.firstInstalment === null ? null : faults.firstInstalment === 'no-date' ? loansWords.form.aDate(EXAMPLE_FIRST_INSTALMENT) : words.loanDialog.afterDrawdown,
-    instalments: faults.instalments === null ? null : faults.instalments === 'no-count' ? words.loanDialog.instalmentsError : words.loanDialog.tooMany(MOST_INSTALMENTS),
-    interim: faults.interim === null ? null : words.loanDialog.interimError,
+    firstInstalment: faults.firstInstalment === null ? null : faults.firstInstalment === 'no-date' ? loansWords.form.aDate(EXAMPLE_FIRST_INSTALMENT) : words.loanForm.afterDrawdown,
+    instalments: faults.instalments === null ? null : faults.instalments === 'no-count' ? words.loanForm.instalmentsError : words.loanForm.tooMany(MOST_INSTALMENTS),
+    interim: faults.interim === null ? null : words.loanForm.interimError,
   }
 }
 

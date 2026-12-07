@@ -34,9 +34,9 @@ import type { ChangeLine } from '../../../../shared/ui/ChangeListCard.vue'
 import DashboardGrid from '../../../../shared/ui/DashboardGrid.vue'
 import FactGrid from '../../../../shared/ui/FactGrid.vue'
 import type { Fact } from '../../../../shared/ui/FactGrid.vue'
+import DetailsPage from '../../../../shared/ui/DetailsPage.vue'
+import { detailsStateOf } from '../../../../shared/ui/detailsPage'
 import KpiTile from '../../../../shared/ui/KpiTile.vue'
-import PageHeader from '../../../../shared/ui/PageHeader.vue'
-import ScreenSkeleton from '../../../../shared/ui/ScreenSkeleton.vue'
 
 /** One asset: what it is worth today and how that was reached, your part of it, the bank loan on it with what you owe and what is yours after it, its valuations newest first, and your part over time. */
 const { state } = useAssetsBooks()
@@ -48,6 +48,9 @@ const day = today()
 const entry = computed(() => (state.workbook === null ? null : assetNamed(state.workbook, route.query.asset)))
 const shown = computed(() => (entry.value === null ? null : (assetsOnDay({ assets: [entry.value] }, day, index.value, assetLoans(day))[0] ?? null)))
 const waiting = computed(() => entry.value !== null && index.value === 'loading' && carriedByIndex(entry.value.asset))
+const pageState = computed(() => detailsStateOf(state, shown.value !== null))
+const back = { to: ASSETS_OVERVIEW_ROUTE, label: words.allAssets }
+const missing = { title: words.asset, line: words.missing, icon: 'i-lucide-house' }
 
 const valueText = computed(() => (shown.value?.value == null ? valueWords.noValue : formatMoney(shown.value.value.cents)))
 
@@ -150,15 +153,19 @@ function openValuation(key: string | null): void {
 </script>
 
 <template>
-  <section class="flex flex-col gap-6">
-    <UButton :to="ASSETS_OVERVIEW_ROUTE" :label="words.allAssets" icon="i-lucide-arrow-left" color="neutral" variant="link" class="-mb-4 self-start px-0" data-testid="back-to-assets" />
+  <DetailsPage
+    :back="back"
+    :state="pageState"
+    :title="entry?.asset.name ?? ''"
+    :description="entry === null ? '' : [valueWords.kinds[entry.asset.kind], entry.asset.note].filter((part) => part !== '').join('. ')"
+    :missing="missing"
+    data-testid="asset-page"
+  >
+    <template v-if="entry !== null" #actions>
+      <UButton :to="editAssetLink(entry.asset)" :label="words.edit" icon="i-lucide-pencil" color="neutral" variant="outline" data-testid="asset-edit" />
+      <UButton :label="words.addValuation" icon="i-lucide-plus" data-testid="valuation-add" @click="openValuation(null)" />
+    </template>
     <template v-if="entry !== null && shown !== null">
-      <PageHeader :title="entry.asset.name" :description="[valueWords.kinds[entry.asset.kind], entry.asset.note].filter((part) => part !== '').join('. ')">
-        <template #actions>
-          <UButton :to="editAssetLink(entry.asset)" :label="words.edit" icon="i-lucide-pencil" color="neutral" variant="outline" data-testid="asset-edit" />
-          <UButton :label="words.addValuation" icon="i-lucide-plus" data-testid="valuation-add" @click="openValuation(null)" />
-        </template>
-      </PageHeader>
       <DashboardGrid layout="tiles" data-testid="asset-tiles">
         <KpiTile
           :label="words.tiles.value"
@@ -225,12 +232,5 @@ function openValuation(key: string | null): void {
       <AssetShareDialog v-model:open="shareOpen" :entry="entry" :editing="editingShare" :today="day" />
       <ValuationDialog v-model:open="valuationOpen" :entry="entry" :editing="editingValuation" :today="day" />
     </template>
-    <ScreenSkeleton v-else-if="state.workbook === null && state.status !== 'error'" />
-    <template v-else-if="state.workbook !== null">
-      <PageHeader :title="words.asset" />
-      <AppCard>
-        <p class="px-4 py-6 type-aside sm:px-5" data-testid="asset-missing">{{ words.missing }}</p>
-      </AppCard>
-    </template>
-  </section>
+  </DetailsPage>
 </template>

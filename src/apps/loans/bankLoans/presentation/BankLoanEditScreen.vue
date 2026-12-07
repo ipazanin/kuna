@@ -91,11 +91,11 @@ const typed = computed(() => typedLoanTerms(terms.value))
 const part = computed(() => (share.value.trim() === '' ? null : typedPart(share.value)))
 
 const errors = computed(() => ({
-  name: name.value.trim() === '' ? loanWords.value.loanDialog.nameError : null,
+  name: name.value.trim() === '' ? loanWords.value.loanForm.nameError : null,
   ...loanTermsErrors(typed.value.faults),
   rate: adding.value ? rateError(rate.value) : null,
   share: share.value.trim() !== '' && part.value === null ? loansWords.form.aPart : null,
-  subsidy: adding.value && subsidised.value && typedSubsidy(subsidy.value, typed.value.instalments).subsidy === null ? loanWords.value.loanDialog.subsidyError : null,
+  subsidy: adding.value && subsidised.value && typedSubsidy(subsidy.value, typed.value.instalments).subsidy === null ? loanWords.value.loanForm.subsidyError : null,
 }))
 
 const moreWrong = computed(() => tried.value && (errors.value.interim !== null || errors.value.subsidy !== null || errors.value.share !== null))
@@ -127,12 +127,12 @@ async function save(): Promise<void> {
     const loan = newBankLoan(terms)
     const period = newRatePeriod({ loan: loan.id, from: loan.firstInstalment, rate: yearly, rateType: rate.value.rateType, note: rate.value.note })
     const added = await writes.write(
-      loanWords.value.loanDialog.added,
+      loanWords.value.loanForm.added,
       (unit) => {
         unit.of(BANK_LOAN_WRITES).add(loan)
         unit.of(RATE_PERIOD_WRITES).add(period)
       },
-      { description: loanWords.value.loanDialog.addedNote, failedTitle: loansWords.form.notAdded },
+      { description: loanWords.value.loanForm.addedNote, failedTitle: loansWords.form.notAdded },
     )
     if (added) page.value?.leaveTo(bankLoanLink(loan))
     return
@@ -140,7 +140,7 @@ async function save(): Promise<void> {
   const after: BankLoan = { ...newBankLoan(terms), id: editing.loan.id }
   const firstPeriod = editing.ratePeriods.find((period) => period.from === editing.loan.firstInstalment) ?? null
   const saved = await writes.write(
-    loanWords.value.loanDialog.saved,
+    loanWords.value.loanForm.saved,
     (unit) => {
       unit.of(BANK_LOAN_WRITES).change(editing.loan, after)
       if (firstPeriod !== null && after.firstInstalment !== editing.loan.firstInstalment) unit.of(RATE_PERIOD_WRITES).change(firstPeriod, { ...firstPeriod, from: after.firstInstalment })
@@ -155,7 +155,7 @@ async function remove(): Promise<void> {
   const records = state.records
   if (shown === null || records === null) return
   deleting.value = true
-  if (await writes.write(loanWords.value.loanDialog.deleted, (unit) => removeBankLoan(unit, records, shown.loan), { key: 'delete', failedTitle: loansWords.form.notDeleted }))
+  if (await writes.write(loanWords.value.loanForm.deleted, (unit) => removeBankLoan(unit, records, shown.loan), { key: 'delete', failedTitle: loansWords.form.notDeleted }))
     page.value?.leaveTo(LOANS_OVERVIEW_ROUTE)
   else deleting.value = false
 }
@@ -166,8 +166,8 @@ async function remove(): Promise<void> {
     ref="page"
     :back="back"
     :state="pageState"
-    :title="adding ? loanWords.loanDialog.addTitle : loanWords.loanDialog.editTitle"
-    :description="adding ? loanWords.loanDialog.addDescription : (book?.loan.name ?? '')"
+    :title="adding ? loanWords.loanForm.addTitle : loanWords.loanForm.editTitle"
+    :description="adding ? loanWords.loanForm.addDescription : (book?.loan.name ?? '')"
     :missing="missing"
     form-id="bank-loan"
     :changed="changed && !deleting"
@@ -181,19 +181,19 @@ async function remove(): Promise<void> {
     @save="save"
   >
     <FormGrid data-testid="bank-loan-form">
-      <p v-if="!adding" class="type-aside sm:col-span-2">{{ loanWords.loanDialog.changeDescription }}</p>
-      <UFormField :label="loanWords.loanDialog.name" :error="(tried && errors.name) || false">
-        <UInput v-model="name" :placeholder="loanWords.loanDialog.namePlaceholder" class="w-full" data-testid="bank-loan-name" />
+      <p v-if="!adding" class="type-aside sm:col-span-2">{{ loanWords.loanForm.changeDescription }}</p>
+      <UFormField :label="loanWords.loanForm.name" :error="(tried && errors.name) || false">
+        <UInput v-model="name" :placeholder="loanWords.loanForm.namePlaceholder" class="w-full" data-testid="bank-loan-name" />
       </UFormField>
       <LoanTermsFields v-model="terms" :tried="tried" />
       <template v-if="adding">
-        <p class="type-card-title sm:col-span-2">{{ loanWords.loanDialog.firstRate }}</p>
+        <p class="type-card-title sm:col-span-2">{{ loanWords.loanForm.firstRate }}</p>
         <RateFields v-model="rate" :tried="tried" />
       </template>
       <FoldBlock
         v-model:open="moreOpen"
-        :title="loanWords.loanDialog.more"
-        :caption="moreWrong ? loanWords.loanDialog.moreWrong : adding ? loanWords.loanDialog.moreHelp : loanWords.loanDialog.moreHelpChange"
+        :title="loanWords.loanForm.more"
+        :caption="moreWrong ? loanWords.loanForm.moreWrong : adding ? loanWords.loanForm.moreHelp : loanWords.loanForm.moreHelpChange"
         :warning="moreWrong"
         toggle-test-id="bank-loan-more-toggle"
         class="sm:col-span-2"
@@ -202,13 +202,13 @@ async function remove(): Promise<void> {
         <FormGrid>
           <LoanMoreTermsFields v-model="terms" :tried="tried" />
           <template v-if="adding">
-            <UFormField :label="loanWords.loanDialog.rateNote" :help="loanWords.rateFields.noteHelp" class="sm:col-span-2">
+            <UFormField :label="loanWords.loanForm.rateNote" :help="loanWords.rateFields.noteHelp" class="sm:col-span-2">
               <UInput v-model="rate.note" class="w-full" />
             </UFormField>
-            <USwitch v-model="subsidised" :label="loanWords.loanDialog.subsidised" :description="loanWords.loanDialog.subsidisedHelp" class="sm:col-span-2" data-testid="bank-loan-subsidised" />
+            <USwitch v-model="subsidised" :label="loanWords.loanForm.subsidised" :description="loanWords.loanForm.subsidisedHelp" class="sm:col-span-2" data-testid="bank-loan-subsidised" />
             <SubsidyFields v-if="subsidised" v-model="subsidy" :tried="tried" :loan-instalments="typed.instalments" />
           </template>
-          <UFormField :id="SHARE_FIELD_ID" :label="loanWords.loanDialog.share" :help="loanWords.loanDialog.shareHelp" :error="(tried && errors.share) || false">
+          <UFormField :id="SHARE_FIELD_ID" :label="loanWords.loanForm.share" :help="loanWords.loanForm.shareHelp" :error="(tried && errors.share) || false">
             <UInput v-model="share" inputmode="decimal" placeholder="100" class="w-full" data-testid="bank-loan-share" />
           </UFormField>
           <UFormField :label="loansWords.form.note" class="sm:col-span-2">
@@ -220,7 +220,7 @@ async function remove(): Promise<void> {
     <template #start>
       <UButton
         v-if="!adding && book !== null"
-        :label="loanWords.loanDialog.delete"
+        :label="loanWords.loanForm.delete"
         icon="i-lucide-trash-2"
         color="error"
         variant="ghost"

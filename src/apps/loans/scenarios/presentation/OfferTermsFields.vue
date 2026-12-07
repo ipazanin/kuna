@@ -48,7 +48,7 @@ const shown = (error: string | null): string | false => (props.tried && error) |
 <template>
   <div class="flex flex-col gap-4">
     <FormGrid>
-      <UFormField :label="loanWords.loanDialog.principal" :error="shown(errors.principal)">
+      <UFormField :label="loanWords.loanForm.principal" :error="shown(errors.principal)">
         <MoneyInput v-model="texts.principal" :placeholder="loansWords.form.amountPlaceholder" class="w-full" data-testid="offer-principal" />
       </UFormField>
       <UFormField :label="words.editor.rate" :error="shown(errors.rate)">
@@ -75,19 +75,19 @@ const shown = (error: string | null): string | false => (props.tried && error) |
           <UFormField :label="words.editor.name">
             <UInput v-model="texts.name" :placeholder="autoName" class="w-full" :ui="{ base: 'text-ellipsis' }" data-testid="scenario-name" />
           </UFormField>
-          <UFormField :label="loanWords.loanDialog.lender">
-            <UInput v-model="texts.lender" :placeholder="loanWords.loanDialog.lenderPlaceholder" class="w-full" data-testid="offer-lender" />
+          <UFormField :label="loanWords.loanForm.lender">
+            <UInput v-model="texts.lender" :placeholder="loanWords.loanForm.lenderPlaceholder" class="w-full" data-testid="offer-lender" />
           </UFormField>
           <UFormField :label="words.editor.payout" :help="words.editor.payoutHelp" :error="shown(errors.drawdown)">
             <DayField v-model="texts.payout" class="w-full" data-testid="offer-drawdown" />
           </UFormField>
-          <UFormField :label="loanWords.loanDialog.firstInstalment" :help="words.editor.firstInstalmentHelp" :error="shown(errors.firstInstalment)">
+          <UFormField :label="loanWords.loanForm.firstInstalment" :help="words.editor.firstInstalmentHelp" :error="shown(errors.firstInstalment)">
             <DayField v-model="texts.firstInstalment" class="w-full" data-testid="offer-first-instalment" />
           </UFormField>
-          <UFormField :label="loanWords.loanDialog.interim" :help="loanWords.loanDialog.interimHelp" :error="shown(errors.interim)">
+          <UFormField :label="loanWords.loanForm.interim" :help="loanWords.loanForm.interimHelp" :error="shown(errors.interim)">
             <MoneyInput v-model="texts.interimAmount" :placeholder="loansWords.form.amountPlaceholder" class="w-full" data-testid="offer-interim" />
           </UFormField>
-          <UFormField :label="loanWords.loanDialog.interimDate">
+          <UFormField :label="loanWords.loanForm.interimDate">
             <DayField v-model="texts.interimDate" class="w-full" />
           </UFormField>
           <UFormField :label="words.editor.fixedFor" :help="words.editor.fixedForHelp" :error="shown(errors.fixedYears)">
@@ -96,7 +96,7 @@ const shown = (error: string | null): string | false => (props.tried && error) |
           <UFormField :label="words.editor.thenVariable" :error="shown(errors.thenVariable)">
             <UInput v-model="texts.thenVariable" inputmode="decimal" :placeholder="loanWords.rateFields.ratePlaceholder" class="w-full" data-testid="offer-then-variable" />
           </UFormField>
-          <USwitch v-model="texts.subsidised" :label="loanWords.loanDialog.subsidised" :description="loanWords.loanDialog.subsidisedHelp" class="sm:col-span-2" />
+          <USwitch v-model="texts.subsidised" :label="loanWords.loanForm.subsidised" :description="loanWords.loanForm.subsidisedHelp" class="sm:col-span-2" />
           <SubsidyFields v-if="texts.subsidised" v-model="texts.subsidy" :tried="tried" :loan-instalments="instalments" />
           <CostFields v-model="texts.costs" :tried="tried" test-prefix="offer" />
           <UFormField :label="words.editor.bankEks" :error="shown(errors.bankEks)" :help="words.editor.bankEksHelp">

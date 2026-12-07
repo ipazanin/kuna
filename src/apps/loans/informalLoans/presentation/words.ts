@@ -60,6 +60,10 @@ export const en = {
     subtitle: 'Newest first, with what you owe after each.',
     subtitleOwedToYou: 'Newest first, with what they owe you after each.',
     none: (amount: string) => `No movements yet. The loan owes its opening balance of ${amount}.`,
+    date: 'Date',
+    what: 'What',
+    amount: 'Amount',
+    owedAfter: 'Owed after',
   },
   movementPage: {
     title: 'Movement',
@@ -71,7 +75,7 @@ export const en = {
     after: 'Owed after it',
     edit: 'Edit',
   },
-  loanDialog: {
+  loanForm: {
     addTitle: 'Add an informal loan',
     editTitle: 'Edit an informal loan',
     description: 'Money owed between people, with no interest. What was borrowed and repaid after the start goes in as movements, and what the borrower means to repay each month can be noted below.',
@@ -179,6 +183,10 @@ export const hr: Translation<typeof en> = {
     subtitle: 'Najnovije prve, s dugom nakon svake.',
     subtitleOwedToYou: 'Najnovije prve, s onim što vam se duguje nakon svake.',
     none: (amount) => `Još nema promjena. Dug je jednak početnom iznosu od ${amount}.`,
+    date: 'Datum',
+    what: 'Što',
+    amount: 'Iznos',
+    owedAfter: 'Dug nakon',
   },
   movementPage: {
     title: 'Promjena',
@@ -190,7 +198,7 @@ export const hr: Translation<typeof en> = {
     after: 'Dug nakon nje',
     edit: 'Uredi',
   },
-  loanDialog: {
+  loanForm: {
     addTitle: 'Nova pozajmica',
     editTitle: 'Uredi pozajmicu',
     description:

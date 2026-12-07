@@ -24,13 +24,13 @@ const errors = computed(() => loanTermsErrors(typedLoanTerms(texts.value).faults
 </script>
 
 <template>
-  <UFormField :label="loanWords.loanDialog.lender" class="sm:col-span-2">
-    <UInput v-model="texts.lender" :placeholder="loanWords.loanDialog.lenderPlaceholder" class="w-full" data-testid="bank-loan-lender" />
+  <UFormField :label="loanWords.loanForm.lender" class="sm:col-span-2">
+    <UInput v-model="texts.lender" :placeholder="loanWords.loanForm.lenderPlaceholder" class="w-full" data-testid="bank-loan-lender" />
   </UFormField>
-  <UFormField :label="loanWords.loanDialog.interim" :error="(tried && errors.interim) || false" :help="loanWords.loanDialog.interimHelp">
+  <UFormField :label="loanWords.loanForm.interim" :error="(tried && errors.interim) || false" :help="loanWords.loanForm.interimHelp">
     <MoneyInput v-model="texts.interimAmount" :placeholder="loansWords.form.amountPlaceholder" class="w-full" />
   </UFormField>
-  <UFormField :label="loanWords.loanDialog.interimDate">
+  <UFormField :label="loanWords.loanForm.interimDate">
     <DayField v-model="texts.interimDate" class="w-full" />
   </UFormField>
 </template>

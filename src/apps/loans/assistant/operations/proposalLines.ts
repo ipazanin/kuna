@@ -87,7 +87,7 @@ function shownValue(kind: RecordKind<unknown>, field: string, record: ProposedRe
   if (value === null || value === undefined || value === '') return null
   if (kind.name === LOAN_SCENARIO_RECORDS.name && field === 'start') return startShown(record as unknown as LoanScenario, namesOf)
   if (kind.name === INFORMAL_LOAN_RECORDS.name && field === 'start') return dayLabel(value as CivilDate)
-  if (kind.name === INFORMAL_LOAN_RECORDS.name && field === 'direction') return value === 'you-owe' ? informalWords.loanDialog.youOweThem : informalWords.loanDialog.theyOweYou
+  if (kind.name === INFORMAL_LOAN_RECORDS.name && field === 'direction') return value === 'you-owe' ? informalWords.loanForm.youOweThem : informalWords.loanForm.theyOweYou
   if (kind.name === MOVEMENT_RECORDS.name && field === 'kind') return MOVEMENT_KIND_NAMES[value as keyof typeof MOVEMENT_KIND_NAMES]
   if (kind.name === SCENARIO_CHANGE_RECORDS.name && field === 'kind') return scenarioWords.editor.kinds[value as ScenarioChange['kind']]
   const share = field === 'share' ? (record as Partial<Pick<LoanShare, 'share'>>).share : undefined
@@ -101,7 +101,7 @@ function shownValue(kind: RecordKind<unknown>, field: string, record: ProposedRe
     case 'rateType':
       return bankWords.changes.rateTypes[value as 'fixed' | 'variable']
     case 'repayment':
-      return bankWords.loanDialog.repayments[value as BankLoan['repayment']]
+      return bankWords.loanForm.repayments[value as BankLoan['repayment']]
     case 'effect':
       return bankWords.extraDialog.effects[value as 'shorter-term' | 'lower-instalment'].label
     case 'every':

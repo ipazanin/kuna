@@ -39,14 +39,14 @@ function moneyIn(field: string, record: ProposedRecord): Money | null {
 type CardRecord = Asset | Valuation | AssetShare
 
 const FIELD_NAMES: Readonly<Record<CardField<CardRecord, (typeof KEPT_FIELDS)[number]>, string>> = {
-  name: assetWords.assetDialog.name,
-  kind: assetWords.assetDialog.kind,
-  bought: assetWords.assetDialog.bought,
-  price: assetWords.assetDialog.price,
-  region: assetWords.assetDialog.region,
-  firstRegistration: assetWords.assetDialog.firstRegistration,
-  loan: assetWords.assetDialog.loan,
-  share: assetWords.assetDialog.share,
+  name: assetWords.assetForm.name,
+  kind: assetWords.assetForm.kind,
+  bought: assetWords.assetForm.bought,
+  price: assetWords.assetForm.price,
+  region: assetWords.assetForm.region,
+  firstRegistration: assetWords.assetForm.firstRegistration,
+  loan: assetWords.assetForm.loan,
+  share: assetWords.assetForm.share,
   from: assetWords.shareDialog.from,
   note: assetsWords.form.note,
   asset: assetWords.asset,

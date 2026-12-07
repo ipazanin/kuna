@@ -49,9 +49,9 @@ export function typedAssetTerms(texts: AssetTexts): { readonly errors: AssetErro
   const blankShare = texts.share.trim() === ''
   const share = blankShare ? null : typedPart(texts.share)
   const errors: AssetErrors = {
-    name: texts.name.trim() === '' ? words.assetDialog.nameError : null,
+    name: texts.name.trim() === '' ? words.assetForm.nameError : null,
     bought: bought === undefined ? assetsWords.form.aDate(civilDate(2025, 3, 15)) : null,
-    price: (!blankPrice && price === null) || (price !== null && price <= 0) ? words.assetDialog.anAmount : price !== null && bought === null ? words.assetDialog.priceNeedsBought : null,
+    price: (!blankPrice && price === null) || (price !== null && price <= 0) ? words.assetForm.anAmount : price !== null && bought === null ? words.assetForm.priceNeedsBought : null,
     firstRegistration: texts.kind === 'car' && registered === undefined ? assetsWords.form.aDate(civilDate(2024, 1, 15)) : null,
     share: !blankShare && share === null ? assetsWords.form.aPart : null,
   }

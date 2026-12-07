@@ -73,7 +73,7 @@ export const en = {
       nothing: 'No valuation and no price yet, so it has no value.',
     },
   },
-  assetDialog: {
+  assetForm: {
     addTitle: 'Add an asset',
     editTitle: 'Edit an asset',
     description: "What it is, when you bought it and what you paid. A flat's region and a car's first registration let Kuna estimate what it is worth today.",
@@ -212,7 +212,7 @@ export const hr: Translation<typeof en> = {
       nothing: 'Još nema ni procjene ni cijene, pa nema vrijednosti.',
     },
   },
-  assetDialog: {
+  assetForm: {
     addTitle: 'Dodaj imovinu',
     editTitle: 'Uredi imovinu',
     description: 'Što je, kad ste je kupili i koliko ste platili. Uz područje stana i prvu registraciju automobila Kuna procjenjuje koliko danas vrijede.',
