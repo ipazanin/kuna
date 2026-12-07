@@ -28,7 +28,7 @@ import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import { CURRENCY_CODES } from '../../../../shared/money/currencyCode'
 import type { CurrencyCode } from '../../../../shared/money/currencyCode'
 import type { DateRange } from '../../../../shared/calendar/dateRange'
-import { parseMonthKey } from '../../../../shared/calendar/monthKey'
+import { monthOf, parseMonthKey } from '../../../../shared/calendar/monthKey'
 import type { MonthKey } from '../../../../shared/calendar/monthKey'
 import { keyOfRecordId, recordIdOf } from '../../../../shared/storage/domain/recordId'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
@@ -207,6 +207,11 @@ export function sharedCostLink(sharedCost: Pick<SharedCost, 'id'>): RouteLocatio
 /** The page that makes a shared cost of the entries, each by its bare UUID. */
 export function newSharedCostLink(entries: readonly Pick<Transaction, 'id'>[]): RouteLocationRaw {
   return { path: SPENDING_SHARED_COST_NEW_ROUTE, query: { entries: entries.map((entry) => keyOfRecordId(TRANSACTION_RECORDS, entry.id)).join(',') } }
+}
+
+/** Entries of the shared cost's month picking entries to join it, which names it by its bare UUID in `?join=`. */
+export function addToSharedCostLink(sharedCost: Pick<SharedCost, 'id' | 'day'>): RouteLocationRaw {
+  return { path: SPENDING_TRANSACTIONS_ROUTE, query: { month: monthOf(sharedCost.day), join: keyOfRecordId(SHARED_COST_RECORDS, sharedCost.id) } }
 }
 
 /** The page that edits a shared cost, by its bare UUID. */

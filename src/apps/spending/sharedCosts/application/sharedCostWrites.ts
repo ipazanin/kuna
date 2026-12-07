@@ -13,6 +13,7 @@ import { SHARED_COST_RECORDS } from '../../workbook/domain/spendingKinds'
 import type { Transaction } from '../../workbook/domain/transaction'
 import type { TransactionItem } from '../../workbook/domain/transactionItem'
 import { words as bookWords } from '../../workbook/domain/words'
+import { joinRefusal, partsJoining } from '../domain/sharedCostMembers'
 import { words } from '../domain/words'
 import type { UnitOfWork } from '../../../../shared/storage/application/repository'
 import { newRecordId, recordIdOf } from '../../../../shared/storage/domain/recordId'
@@ -85,8 +86,8 @@ function rowsWithParts(
   const itemsOf = heldItemsOf(records)
   return rows.map((before) => {
     const items = itemsOf(before)
-    const named = items.some((item) => parts.has(item.id))
-    return { before, after: row(before), items: items.map((item) => (!named || parts.has(item.id) ? change(item) : item)) }
+    const changed = new Set(partsJoining(items, parts).map((item) => item.id))
+    return { before, after: row(before), items: items.map((item) => (changed.has(item.id) ? change(item) : item)) }
   })
 }
 
@@ -94,8 +95,9 @@ function rowsWithParts(
  * Puts the rows in the shared cost, every part of each or with `parts` those parts alone, such as the wine line of a receipt, in one
  * write. Each part goes under In a shared cost, added to a file that lacks it, and keeps its labels, event and payee for when it
  * leaves. The whole row is marked filed by a person even when only one part joins, because a rule or a transfer pairing that refiles
- * a row not filed by a person would take that part out of its shared cost. A part linked to a record in another app is refused, since both
- * would count its money, and so is a move between your accounts and a file from before items. Gives the categories it added.
+ * a row not filed by a person would take that part out of its shared cost. A settled shared cost opens again in the same write, since
+ * someone owes on it once more. `joinRefusal` refuses a part linked to a record in another app and a move between your accounts, and
+ * a file from before items is refused too. Gives the categories it added.
  */
 export function joinSharedCost(
   unit: UnitOfWork,
@@ -107,7 +109,8 @@ export function joinSharedCost(
   parts: ReadonlySet<RecordId> = new Set(),
 ): readonly Category[] {
   if (isBeforeItems(records)) throw new Error(bookWords.beforeItems('shared-cost'))
-  if (rows.some((row) => row.pair !== null)) throw new Error(words.moveStaysWhole)
+  const refusal = joinRefusal(rows, heldItemsOf(records), parts)
+  if (refusal !== null) throw new Error(refusal === 'move' ? words.moveStaysWhole : words.linkedPart)
   const filing = sharedCostFiling(categories, language)
   const joined = rowsWithParts(
     records,
@@ -121,6 +124,7 @@ export function joinSharedCost(
     joined.flatMap((write) => write.items ?? []),
   )
   writeRows(unit, records, joined)
+  if (sharedCost.settled) unit.of(SHARED_COST_WRITES).change(sharedCost, { ...sharedCost, settled: false })
   return filing.added === null ? [] : [filing.added]
 }
 

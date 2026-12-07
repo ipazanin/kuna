@@ -10,7 +10,17 @@ import AccountMoneyText from '../../accounts/presentation/AccountMoneyText.vue'
 import { sideOf } from '../../categories/domain/rowSide'
 import { payeeLinkOf } from '../../entries/presentation/entryFacts'
 import { eventMembership } from '../../events/domain/eventMembership'
-import { categoryLink, editSharedCostLink, entryLink, eventLink, labelLink, sharedCostNamed, SPENDING_TRANSACTIONS_ROUTE, transactionsLink } from '../../overview/presentation/spendingLinks'
+import {
+  addToSharedCostLink,
+  categoryLink,
+  editSharedCostLink,
+  entryLink,
+  eventLink,
+  labelLink,
+  sharedCostNamed,
+  SPENDING_TRANSACTIONS_ROUTE,
+  transactionsLink,
+} from '../../overview/presentation/spendingLinks'
 import { waitsForRates } from '../../rates/presentation/waitsForRates'
 import { words as rateWords } from '../../rates/presentation/words'
 import { words as screenWords } from '../../screenWords'
@@ -35,7 +45,8 @@ import { detailsStateOf } from '../../../../shared/ui/detailsPage'
 
 /**
  * One shared cost: what it counts and under which category, its day, who it counts under, its labels, event, whether it is settled
- * and its note, and each of its entries with what it brings to it, each opening the entry's page. Edit opens its edit page.
+ * and its note, and each of its entries with what it brings to it, each opening the entry's page. Add entries opens Entries of its
+ * month picking entries to join it, and Edit opens its edit page.
  */
 const { state } = useSpendingBooks()
 const rates = useRates()
@@ -95,16 +106,9 @@ const facts = computed((): Fact[] => {
 
 <template>
   <DetailsPage :back="back" :state="pageState" :title="name" :description="category?.name ?? words.dialog.title" :missing="missing" class="max-w-measure" data-testid="spending-shared-cost-page">
-    <template #actions>
-      <UButton
-        v-if="sharedCost !== null"
-        :to="editSharedCostLink(sharedCost)"
-        :label="words.page.edit"
-        icon="i-lucide-pencil"
-        color="neutral"
-        variant="outline"
-        data-testid="spending-shared-cost-page-edit"
-      />
+    <template v-if="sharedCost !== null" #actions>
+      <UButton :to="addToSharedCostLink(sharedCost)" :label="words.join.addEntries" icon="i-lucide-list-plus" color="neutral" variant="outline" data-testid="spending-shared-cost-page-add" />
+      <UButton :to="editSharedCostLink(sharedCost)" :label="words.page.edit" icon="i-lucide-pencil" color="neutral" variant="outline" data-testid="spending-shared-cost-page-edit" />
     </template>
     <template v-if="sharedCost !== null">
       <DashboardGrid layout="tiles">

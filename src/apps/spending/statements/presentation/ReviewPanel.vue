@@ -33,6 +33,7 @@ import { ruleTestOf, words } from './words'
 import { entryCategoryChoices } from '../../entries/presentation/categoryChoices'
 import { joinSharedCost } from '../../sharedCosts/application/sharedCostWrites'
 import { onlyOpenSharedCost } from '../../sharedCosts/domain/openSharedCosts'
+import { joinRefusal } from '../../sharedCosts/domain/sharedCostMembers'
 import { sharedCostOffers } from '../../sharedCosts/presentation/sharedCostNames'
 import { words as sharedCostWords } from '../../sharedCosts/presentation/words'
 import { rowItemsOf } from '../../workbook/domain/rowItems'
@@ -120,7 +121,7 @@ const waitingParts = (row: Transaction) => {
   const items = itemsOf.value(row)
   return items.some((item) => item.category === null) ? items.filter((item) => item.category === null) : items
 }
-const joinable = (row: Transaction): boolean => row.pair === null && waitingParts(row).every((item) => item.link === null)
+const joinable = (row: Transaction): boolean => joinRefusal([row], itemsOf.value, new Set(waitingParts(row).map((item) => item.id))) === null
 const pickedCategories = computed(() =>
   entryCategoryChoices(categories.value, pickedRows.value.some((row) => row.amount < 0) ? 'out' : 'in', null, {
     withTransfer: true,

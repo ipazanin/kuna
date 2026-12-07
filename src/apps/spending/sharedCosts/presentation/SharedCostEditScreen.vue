@@ -9,8 +9,10 @@ import USelectMenu from '@nuxt/ui/components/SelectMenu.vue'
 import USwitch from '@nuxt/ui/components/Switch.vue'
 
 import { sharedCostHomes, sharedCostName } from './sharedCostNames'
+import { joinRefusalLine } from './useSharedCostJoin'
 import { words } from './words'
 import { eurosOfNewSharedCost } from '../domain/sharedCostEntries'
+import { joinRefusal } from '../domain/sharedCostMembers'
 import { addSharedCost, changeSharedCost, deleteSharedCost, joinSharedCost, leaveSharedCost, newSharedCost } from '../application/sharedCostWrites'
 import type { SharedCostDraft } from '../application/sharedCostWrites'
 import AccountMoneyText from '../../accounts/presentation/AccountMoneyText.vue'
@@ -186,9 +188,8 @@ const errors = computed(() => ({
 /** Why the picked entries cannot make a shared cost: one is linked to a record in another app, or is a move between your accounts. */
 const refusal = computed(() => {
   if (sharedCost.value !== null) return null
-  const picked = rows.value ?? []
-  if (picked.some((row) => row.pair !== null)) return words.dialog.transfer
-  return picked.some((row) => itemsOf.value(row).some((item) => item.link !== null)) ? words.dialog.linked : null
+  const why = joinRefusal(rows.value ?? [], itemsOf.value)
+  return why === null ? null : joinRefusalLine(why)
 })
 
 async function save(): Promise<void> {

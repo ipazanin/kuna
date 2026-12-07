@@ -1,4 +1,5 @@
 import type { Category } from '../../workbook/domain/category'
+import type { Transaction } from '../../workbook/domain/transaction'
 import type { TransactionItem } from '../../workbook/domain/transactionItem'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 
@@ -25,4 +26,22 @@ export function memberProblem(item: Pick<TransactionItem, 'transaction' | 'categ
   if (!filedIn) return 'not-filed-in'
   if (item.link !== null) return 'linked'
   return book.sharedCosts.some((sharedCost) => sharedCost.id === item.sharedCost) ? null : 'unknown'
+}
+
+/** The parts of a row that join a shared cost: those `parts` names, or every part when it names none of them. */
+export function partsJoining<T extends Pick<TransactionItem, 'id'>>(items: readonly T[], parts: ReadonlySet<RecordId>): readonly T[] {
+  return items.some((item) => parts.has(item.id)) ? items.filter((item) => parts.has(item.id)) : items
+}
+
+/** Why rows cannot join a shared cost: a move between your accounts stays whole, and a linked part would break the rule of a member. */
+export type JoinRefusal = 'move' | 'linked'
+
+/** Why the rows, or with `parts` those parts of them, cannot join a shared cost, or null when they can. */
+export function joinRefusal(
+  rows: readonly Pick<Transaction, 'id' | 'pair'>[],
+  itemsOf: (row: Pick<Transaction, 'id'>) => readonly Pick<TransactionItem, 'id' | 'link'>[],
+  parts: ReadonlySet<RecordId> = new Set(),
+): JoinRefusal | null {
+  if (rows.some((row) => row.pair !== null)) return 'move'
+  return rows.some((row) => partsJoining(itemsOf(row), parts).some((item) => item.link !== null)) ? 'linked' : null
 }

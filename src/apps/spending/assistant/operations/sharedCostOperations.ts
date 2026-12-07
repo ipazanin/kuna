@@ -2,6 +2,7 @@ import { FLAG_OR_NULL, TEXT, TEXT_OR_NULL, choiceOf, dayOf, flagOf, found, input
 import { ENTRIES, picked } from './pickedParts'
 import { addSharedCost, changeSharedCost, deleteSharedCost, joinSharedCost, leaveSharedCost, newSharedCost } from '../../sharedCosts/application/sharedCostWrites'
 import type { SharedCostDraft } from '../../sharedCosts/application/sharedCostWrites'
+import { joinRefusal } from '../../sharedCosts/domain/sharedCostMembers'
 import { isBeforeItems } from '../../workbook/domain/beforeItems'
 import { BY_DAYS, OUT_OF_EVENTS } from '../../workbook/domain/event'
 import type { EventChoice } from '../../workbook/domain/event'
@@ -64,7 +65,7 @@ export const SHARED_COST_OPERATIONS: readonly AssistantOperation[] = [
   {
     name: 'join-shared-cost',
     about:
-      'Puts entries in a shared cost, such as a purchase for the gift or a friend paying back their share: every part of each entry, or with part that part alone. Each part goes under In a shared cost and counts there, keeping its labels, event and payee for when it leaves. A part linked to a record in another app is unlinked first, and a move between your accounts never joins. A file from before parts keeps no shared cost, so move-to-items goes first.',
+      'Puts entries in a shared cost, such as a purchase for the gift or a friend paying back their share: every part of each entry, or with part that part alone. Each part goes under In a shared cost and counts there, keeping its labels, event and payee for when it leaves. A settled shared cost opens again. A part linked to a record in another app is unlinked first, and a move between your accounts never joins. A file from before parts keeps no shared cost, so move-to-items goes first.',
     input: inputOf({ sharedCost: TEXT, entries: ENTRIES }),
     refs: { sharedCost: SHARED_COST_RECORDS.name, ...ENTRY_REFS },
     creates: null,
@@ -157,12 +158,7 @@ export function writeSharedCostStep(
   }
   if (isBeforeItems(records)) throw new StepRefused(words.refusals.beforeItems.sharedCost)
   const { rows, parts } = picked(book, field['entries'], idOf)
-  if (rows.some((row) => row.pair !== null)) throw new StepRefused(words.refusals.sharedCosts.transferStaysWhole)
-  const itemsOf = rowItemsOf(book)
-  const joining = rows.flatMap((row) => {
-    const items = itemsOf(row)
-    return items.some((item) => parts.has(item.id)) ? items.filter((item) => parts.has(item.id)) : items
-  })
-  if (joining.some((item) => item.link !== null)) throw new StepRefused(words.refusals.sharedCosts.linkedPart)
+  const refusal = joinRefusal(rows, rowItemsOf(book), parts)
+  if (refusal !== null) throw new StepRefused(refusal === 'move' ? words.refusals.sharedCosts.transferStaysWhole : words.refusals.sharedCosts.linkedPart)
   return { added: null, categories: joinSharedCost(unit, records, book.categories, rows, sharedCost, language, parts) }
 }

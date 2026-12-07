@@ -5,6 +5,7 @@ import { deleteInto } from '../src/apps/spending/categories/application/category
 import { deleteEvent } from '../src/apps/spending/events/application/eventWrites'
 import { deleteLabel } from '../src/apps/spending/labels/application/labelWrites'
 import { addSharedCost, changeSharedCost, deleteSharedCost, joinSharedCost, leaveSharedCost, newSharedCost } from '../src/apps/spending/sharedCosts/application/sharedCostWrites'
+import { joinRefusal } from '../src/apps/spending/sharedCosts/domain/sharedCostMembers'
 import { spendingFigures } from '../src/apps/spending/analytics/domain/spendingFigures'
 import { fileRows } from '../src/apps/spending/statements/application/statementWrites'
 import { codecOfSpendingKind } from '../src/apps/spending/workbook/application/spendingCodecs'
@@ -130,6 +131,49 @@ describe('making a shared cost', () => {
 
     await expect(store.write('Shared', (unit) => addSharedCost(unit, store.state.records!, { ...GIFT, category: category(fixed).id }))).rejects.toThrow()
     expect(store.state.workbook!.sharedCosts).toEqual([])
+  })
+})
+
+describe('joining a shared cost', () => {
+  it('opens a settled shared cost again in the same write, and one Undo settles it and takes the entry out again', async () => {
+    const store = await storeWith([bookshop, toyShop])
+    const book = () => store.state.workbook!
+    await store.write('Shared', (unit) => {
+      addSharedCost(unit, store.state.records!, GIFT)
+      joinSharedCost(unit, store.state.records!, book().categories, [bookshop], GIFT, 'en')
+    })
+    await store.write('Settled', (unit) => changeSharedCost(unit, store.state.records!, book().sharedCosts[0]!, { ...book().sharedCosts[0]!, settled: true }))
+
+    await store.write('Joined', (unit) => joinSharedCost(unit, store.state.records!, book().categories, [toyShop], book().sharedCosts[0]!, 'en'))
+
+    expect(book().sharedCosts[0]!.settled).toBe(false)
+    expect(book().items.map((item) => item.sharedCost)).toEqual([GIFT.id, GIFT.id])
+
+    await store.undo(store.state.writes[0]!)
+
+    expect(book().sharedCosts[0]!.settled).toBe(true)
+    expect(book().items.map((item) => item.sharedCost)).toEqual([GIFT.id, null])
+  })
+
+  it('refuses a move between your accounts and leaves the shared cost as it was', async () => {
+    const move = row(OTP, '2026-11-20', -50, 'Between my accounts', { payee: 'Savings', pair: recordIdOf(TRANSACTION_RECORDS, 'other-leg') })
+    const store = await storeWith([bookshop])
+    const book = () => store.state.workbook!
+    await store.write('Shared', (unit) => addSharedCost(unit, store.state.records!, { ...GIFT, settled: true }))
+
+    await expect(store.write('Joined', (unit) => joinSharedCost(unit, store.state.records!, book().categories, [move], book().sharedCosts[0]!, 'en'))).rejects.toThrow()
+    expect(book().sharedCosts[0]!.settled).toBe(true)
+  })
+
+  it('names why rows cannot join: a move first, then a linked part among the parts that join', () => {
+    const linkedPart = { id: recordIdOf(ITEM_RECORDS, 'linked'), link: { app: 'assets', kind: 'asset', key: 'made-up-car', due: null } }
+    const plainPart = { id: recordIdOf(ITEM_RECORDS, 'plain'), link: null }
+    const itemsOf = () => [linkedPart, plainPart]
+    const entry = { id: bookshop.id, pair: null }
+
+    expect(joinRefusal([{ ...entry, pair: recordIdOf(TRANSACTION_RECORDS, 'other-leg') }], itemsOf)).toBe('move')
+    expect(joinRefusal([entry], itemsOf)).toBe('linked')
+    expect(joinRefusal([entry], itemsOf, new Set([plainPart.id]))).toBeNull()
   })
 })
 

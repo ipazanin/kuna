@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import UAlert from '@nuxt/ui/components/Alert.vue'
 import UButton from '@nuxt/ui/components/Button.vue'
 
 import EntryFilters from './EntryFilters.vue'
@@ -8,7 +10,7 @@ import FilterTotals from './FilterTotals.vue'
 import { useEntryFilters } from './useEntryFilters'
 import { words } from './words'
 import { words as accountWords } from '../../accounts/presentation/words'
-import { newEntryLink, newSharedCostLink, SPENDING_ACCOUNTS_ROUTE, SPENDING_REVIEW_TAB } from '../../overview/presentation/spendingLinks'
+import { newEntryLink, newSharedCostLink, sharedCostLink, sharedCostNamed, SPENDING_ACCOUNTS_ROUTE, SPENDING_REVIEW_TAB } from '../../overview/presentation/spendingLinks'
 import EventPicker from './EventPicker.vue'
 import LabelPicker from './LabelPicker.vue'
 import SelectionBar from '../../../../shared/ui/SelectionBar.vue'
@@ -16,7 +18,9 @@ import QuickAddCard from '../../shortcuts/presentation/QuickAddCard.vue'
 import { isBeforeItems } from '../../workbook/domain/beforeItems'
 import { takesNewRowsByHand } from '../../workbook/domain/account'
 import { entriesAndSharedCosts } from '../../sharedCosts/domain/sharedCostEntries'
+import SharedCostJoinDialog from '../../sharedCosts/presentation/SharedCostJoinDialog.vue'
 import { sharedCostHomes } from '../../sharedCosts/presentation/sharedCostNames'
+import { useSharedCostJoin } from '../../sharedCosts/presentation/useSharedCostJoin'
 import { words as sharedCostWords } from '../../sharedCosts/presentation/words'
 import { usePhoneLayout } from '../../../../shared/layout/viewport'
 import { everydayRates } from '../../../../shared/rates/domain/ratesState'
@@ -45,9 +49,19 @@ import PageTabs from '../../../../shared/ui/PageTabs.vue'
 import ScreenSkeleton from '../../../../shared/ui/ScreenSkeleton.vue'
 import SearchField from '../../../../shared/ui/SearchField.vue'
 import { useAddressSearch } from '../../../../shared/ui/useAddressSearch'
+import { leaveDetailsPage } from '../../../../shared/ui/detailsPage'
+import { TONE_ICONS } from '../../../../shared/ui/toneText'
 
-/** The entries of a month or of every month by day, newest first, found by account, category, label, event and payee and searched by payee, note, category and amount, each opening the entry's page and, while a key is kept, taking a receipt photo to the chat, with each shared cost and its entries under it, or picked to be labelled, put in an event or made a shared cost while rows are being selected, with the rows to review and the statement import on tabs of their own. */
+/**
+ * The entries of a month or of every month by day, newest first, found by account, category, label, event and payee and searched
+ * by payee, note, category and amount, each opening the entry's page and, while a key is kept, taking a receipt photo to the chat,
+ * with each shared cost and its entries under it, or picked to be labelled, put in an event, made a shared cost or added to one
+ * while rows are being selected, with the rows to review and the statement import on tabs of their own. A shared cost's Add entries
+ * opens it picking with `?join=`, and the picks join that shared cost and go back to its page.
+ */
 const { state } = useSpendingBooks()
+const route = useRoute()
+const router = useRouter()
 const rates = useRates()
 const filters = useEntryFilters(() => state.workbook)
 
@@ -73,6 +87,31 @@ const pickerOpen = ref(false)
 const phone = usePhoneLayout()
 const eventPickerOpen = ref(false)
 const hasEvents = computed(() => (state.workbook?.events.length ?? 0) > 0)
+const joinOpen = ref(false)
+const hasSharedCosts = computed(() => (state.workbook?.sharedCosts.length ?? 0) > 0)
+
+/** The shared cost the picks join, named by `?join=`, or null while picking ends on Entries. */
+const joining = computed(() => (state.workbook === null ? null : sharedCostNamed(state.workbook.sharedCosts, route.query.join)))
+const { refusal: joinRefused, join, writes: joinWrites } = useSharedCostJoin(() => pickedRows.value)
+
+watch(
+  joining,
+  (target) => {
+    if (target !== null && picked.value === null) picked.value = new Set()
+  },
+  { immediate: true },
+)
+
+/** Cancel goes back to the shared cost the picks were to join, or ends the picking on Entries. */
+function cancelPicking(): void {
+  if (joining.value === null) picked.value = null
+  else leaveDetailsPage(router, sharedCostLink(joining.value))
+}
+
+async function joinPicked(): Promise<void> {
+  const target = joining.value
+  if (target !== null && (await join(target))) leaveDetailsPage(router, sharedCostLink(target))
+}
 
 /** The search over the listed entries, kept in the address. Picks stay through a change of it, so entries found one search after another can be picked together. */
 const search = useAddressSearch()
@@ -151,29 +190,52 @@ function addReceipt(way: (typeof receiptChoices)[number]['value']): void {
               <UButton v-else :label="accountWords.add" icon="i-lucide-landmark" :to="SPENDING_ACCOUNTS_ROUTE" data-testid="spending-go-to-accounts" />
             </template>
           </EmptyState>
-          <SelectionBar v-if="picked !== null && transactions.length > 0" :count="picked.size" @cancel="picked = null">
+          <SelectionBar v-if="picked !== null && transactions.length > 0" :count="picked.size" @cancel="cancelPicking">
             <UButton
-              v-if="hasEvents"
-              :label="words.inEvent.action"
-              icon="i-lucide-calendar-range"
-              color="neutral"
-              variant="outline"
-              :disabled="picked.size === 0"
-              data-testid="spending-selection-event"
-              @click="eventPickerOpen = true"
+              v-if="joining !== null"
+              :label="sharedCostWords.join.here"
+              icon="i-lucide-plus"
+              :loading="joinWrites.saving(joining.id)"
+              :disabled="picked.size === 0 || joinRefused !== null || joinWrites.busy.value || joinWrites.refused.value"
+              data-testid="spending-selection-join"
+              @click="joinPicked"
             />
-            <UButton
-              v-bind="phone ? {} : { label: sharedCostWords.make }"
-              :aria-label="sharedCostWords.make"
-              icon="i-lucide-users"
-              color="neutral"
-              variant="outline"
-              :to="newSharedCostLink(pickedRows)"
-              :disabled="picked.size === 0"
-              data-testid="spending-selection-shared-cost"
-            />
-            <UButton :label="words.labelling.label" icon="i-lucide-tag" :disabled="picked.size === 0" data-testid="spending-selection-label" @click="pickerOpen = true" />
+            <template v-else>
+              <UButton
+                v-if="hasEvents"
+                :label="words.inEvent.action"
+                icon="i-lucide-calendar-range"
+                color="neutral"
+                variant="outline"
+                :disabled="picked.size === 0"
+                data-testid="spending-selection-event"
+                @click="eventPickerOpen = true"
+              />
+              <UButton
+                v-bind="phone ? {} : { label: sharedCostWords.make }"
+                :aria-label="sharedCostWords.make"
+                icon="i-lucide-users"
+                color="neutral"
+                variant="outline"
+                :to="newSharedCostLink(pickedRows)"
+                :disabled="picked.size === 0"
+                data-testid="spending-selection-shared-cost"
+              />
+              <UButton
+                v-if="hasSharedCosts"
+                v-bind="phone ? {} : { label: sharedCostWords.join.action }"
+                :aria-label="sharedCostWords.join.action"
+                icon="i-lucide-user-plus"
+                color="neutral"
+                variant="outline"
+                :disabled="picked.size === 0"
+                data-testid="spending-selection-join-shared-cost"
+                @click="joinOpen = true"
+              />
+              <UButton :label="words.labelling.label" icon="i-lucide-tag" :disabled="picked.size === 0" data-testid="spending-selection-label" @click="pickerOpen = true" />
+            </template>
           </SelectionBar>
+          <UAlert v-if="joining !== null && joinRefused !== null" color="warning" variant="subtle" :icon="TONE_ICONS.warning" :title="joinRefused" data-testid="spending-selection-join-refused" />
           <AppCard v-if="transactions.length > 0" data-testid="spending-transactions">
             <template #header>
               <div class="flex flex-col gap-3">
@@ -231,6 +293,7 @@ function addReceipt(way: (typeof receiptChoices)[number]['value']): void {
     <ReceiptDialog v-if="state.workbook !== null" v-model:open="receiptOpen" />
     <LabelPicker v-if="state.workbook !== null" v-model:open="pickerOpen" :rows="pickedRows" @done="picked = null" />
     <EventPicker v-if="state.workbook !== null && hasEvents" v-model:open="eventPickerOpen" :rows="pickedRows" @done="picked = null" />
+    <SharedCostJoinDialog v-if="state.workbook !== null && hasSharedCosts" v-model:open="joinOpen" :rows="pickedRows" @done="picked = null" />
     <ReceiptPhotoPicker v-if="assistKeyKept" ref="receiptPicker" />
   </section>
 </template>
