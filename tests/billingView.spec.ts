@@ -49,4 +49,11 @@ describe('billingView', () => {
     expect(view.monthsSummary).toBe('1 of 2 months invoiced, €5,200.00 not invoiced yet')
     expect(view.itemsSummary).toBe('2 items in 2026, Monthly Fee the largest at 98%')
   })
+
+  it('names the client of an invoice above the plan by its short name, which its page opens on', () => {
+    const view = viewOf([planRow('Monthly Fee', '2026-08-31', 5000, 'north')], [invoiceOf('8-1-26', 7000, '2026-08-20', 'north')], 2026)
+
+    const august = view.months.find((month) => month.month === '2026-08')
+    expect(august?.withoutPlanLines.map((line) => [line.number, line.client, line.clientName])).toEqual([['8-1-26', 'north', 'north']])
+  })
 })

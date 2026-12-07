@@ -11,7 +11,7 @@ import type { Employee } from '../../domain/employees/employees'
 import type { InvoicingTerms } from '../../../../invoicing/domain/invoiceTerms'
 import type { TripFile } from '../../domain/trips/tripReading'
 import TripDownloads from './TripDownloads.vue'
-import { travellerName } from './tripsView'
+import { travellerLink, travellerName } from './tripsView'
 import { words } from './words'
 
 /** The travel order as it was approved, with its downloads. */
@@ -25,9 +25,11 @@ const props = defineProps<{
 const facts = computed((): Fact[] => {
   const { trip } = props.file
   const none = words.order.none
+  const traveller = travellerName(trip.traveller, props.employees)
+  const travellerTo = travellerLink(trip.traveller, props.employees)
   return [
     { label: words.order.issued, value: dayLabel(trip.issued) },
-    { label: words.order.traveller, value: travellerName(trip.traveller, props.employees) },
+    { label: words.order.traveller, value: traveller, ...(travellerTo === null ? {} : { links: [{ text: traveller, to: travellerTo }] }) },
     { label: words.order.role, value: trip.role || none },
     { label: words.order.destination, value: trip.destination },
     { label: words.order.country, value: countryName(trip.country) },

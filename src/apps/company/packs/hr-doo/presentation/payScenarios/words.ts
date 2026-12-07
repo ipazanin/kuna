@@ -23,7 +23,7 @@ export const en = {
     addOnSalaries: 'Add it on Salaries',
     city: "the director's city",
     cityWhy: 'Your city of residence sets the income tax rates of the salary.',
-    setOnSalaries: 'Set it on Salaries',
+    setOnDirector: "Set it on the director's page",
   },
   segments: {
     net: 'Net to you',
@@ -264,7 +264,7 @@ export const hr: Translation<typeof en> = {
     addOnSalaries: 'Dodaj ga na zaslonu Plaće',
     city: 'prebivalište direktora',
     cityWhy: 'Vaše prebivalište određuje stope poreza na dohodak na plaću.',
-    setOnSalaries: 'Postavi ga na zaslonu Plaće',
+    setOnDirector: 'Postavi ga na stranici direktora',
   },
   segments: {
     net: 'Neto vama',

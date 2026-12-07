@@ -15,7 +15,7 @@ import { HUNDRED } from '../../domain/scenarios/marginalEuro'
 import type { ScenarioNote, ScenarioOutcome, ScenarioWarning } from '../../domain/scenarios/scenarioOutcome'
 import { scenarioName } from '../../domain/scenarios/startingScenarios'
 import type { ComparedCell, ComparedColumn, ComparedLine } from '../../../../../../shared/ui/ScenarioComparison.vue'
-import { EMPLOYEES_LINK } from '../salaries/employeeLinks'
+import { EMPLOYEES_LINK, editEmployeeLink } from '../salaries/employeeLinks'
 import { figureDetail } from '../tracedFigureView'
 import type { AskableDetail } from '../tracedFigureView'
 import { words } from './words'
@@ -40,8 +40,8 @@ export function payState(workbook: HrDooWorkbook, year: number, asOf: CivilDate)
   if (need === 'director') {
     return { state: 'needs', need: words.needs.director, why: words.needs.directorWhy, action: { label: words.needs.addOnSalaries, to: EMPLOYEES_LINK } }
   }
-  if (need === 'director-city') {
-    return { state: 'needs', need: words.needs.city, why: words.needs.cityWhy, action: { label: words.needs.setOnSalaries, to: EMPLOYEES_LINK } }
+  if (need === 'director-city' && workbook.director !== null) {
+    return { state: 'needs', need: words.needs.city, why: words.needs.cityWhy, action: { label: words.needs.setOnDirector, to: editEmployeeLink(workbook.director.slug) } }
   }
   try {
     return { state: 'ready', figures: payScenarios(workbook, year, asOf), staffPay: paysBesidesOwner(workbook) }

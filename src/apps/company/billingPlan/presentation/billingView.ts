@@ -53,6 +53,7 @@ export interface BillingRowLine {
 export interface WithoutPlanLine {
   readonly key: RecordId
   readonly number: string
+  readonly client: string
   readonly clientName: string
   readonly issued: CivilDate
   readonly amount: Money
@@ -114,6 +115,7 @@ export function billingView(figures: BillingPlanFigures, register: { readonly cl
     .map((share): WithoutPlanLine => ({
       key: share.invoice.id,
       number: share.invoice.number,
+      client: share.invoice.client,
       clientName: nameOf(share.invoice.client),
       issued: share.invoice.issued,
       amount: share.amount,

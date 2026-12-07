@@ -91,7 +91,7 @@ export const en = {
     open: 'Open',
     invoicedAbove: (month: string) => `Invoiced in ${month} above the plan rows it could reach. Add the row it billed, or check the amounts.`,
     invoice: (number: string) => `Invoice ${number}`,
-    issued: (day: string, client: string) => `Issued ${day}, ${client}`,
+    issued: (day: string) => `Issued ${day}`,
   },
   fill: {
     added: (count: number): EnglishForms => ({ one: 'Plan row added', other: `${count} plan rows added` }),
@@ -233,7 +233,7 @@ export const hr: Translation<typeof en> = {
     open: 'Otvoreno',
     invoicedAbove: (month) => `Fakturirano u ${monthCase(month, 'locative')} iznad stavki plana do kojih je račun mogao doseći. Dodajte stavku koju je fakturirao ili provjerite iznose.`,
     invoice: (number) => `Račun ${number}`,
-    issued: (day, client) => `Izdan ${day}, ${client}`,
+    issued: (day) => `Izdan ${day}`,
   },
   fill: {
     added: (count) => ({ one: `Dodana je ${count} stavka plana`, few: `Dodane su ${count} stavke plana`, other: `Dodano je ${count} stavki plana` }),

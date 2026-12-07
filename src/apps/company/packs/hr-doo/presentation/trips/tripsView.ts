@@ -22,6 +22,7 @@ import type { TripSettlement } from '../../domain/trips/tripSettlement'
 import { tripWarnings } from '../../domain/trips/tripWarnings'
 import type { TripWarning } from '../../domain/trips/tripWarnings'
 import { ruleValue } from '../../ruleset/ruleset'
+import { employeeLink } from '../salaries/employeeLinks'
 import { employeeName } from '../salaries/salariesView'
 import { tripLink } from './tripLinks'
 import { words } from './words'
@@ -38,6 +39,7 @@ export interface TripRow {
   readonly key: string
   readonly number: string
   readonly traveller: string
+  readonly travellerTo: RouteLocationRaw | null
   readonly destination: string
   readonly dates: string
   readonly status: TripStatus
@@ -55,6 +57,11 @@ export function settlementOf(file: TripFile, rates: RateBook): TripSettlement {
 export function travellerName(slug: string, employees: readonly Employee[]): string {
   const employee = employees.find((candidate) => candidate.slug === slug)
   return employee === undefined ? slug : employeeName(employee)
+}
+
+/** The traveller's employee page, or null when no employee has the short name the order names. */
+export function travellerLink(slug: string, employees: readonly Employee[]): RouteLocationRaw | null {
+  return employees.some((candidate) => candidate.slug === slug) ? employeeLink(slug) : null
 }
 
 /** The destination with its country, when the trip goes abroad. */
@@ -100,6 +107,7 @@ export function tripRowOf(file: TripFile, employees: readonly Employee[], rates:
     key: file.trip.id,
     number: file.trip.number,
     traveller: travellerName(file.trip.traveller, employees),
+    travellerTo: travellerLink(file.trip.traveller, employees),
     destination: destinationText(file.trip),
     dates: tripDates(file.trip),
     status: tripStatus(file.trip, settlement),

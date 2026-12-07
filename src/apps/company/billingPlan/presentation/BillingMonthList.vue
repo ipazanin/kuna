@@ -7,6 +7,8 @@ import { shortDayLabel } from '../../../../shared/calendar/dayLabel'
 import type { MonthKey } from '../../../../shared/calendar/monthKey'
 import MoneyText from '../../../../shared/ui/MoneyText.vue'
 import CutText from '../../../../shared/ui/CutText.vue'
+import DrillLink from '../../../../shared/ui/DrillLink.vue'
+import { clientLink } from '../../invoicing/presentation/invoicingLinks'
 import { BILLING_STATUS } from './billingView'
 import type { BillingMonthLine } from './billingView'
 import { words } from './words'
@@ -73,7 +75,10 @@ function toggle(month: MonthKey): void {
                 >{{ row.item }}<span v-if="row.description" class="text-muted">, {{ row.description }}</span></CutText
               >
               <span class="figure block type-caption"
-                >{{ shortDayLabel(row.date) }}<template v-if="showClient">, {{ row.clientName }}</template></span
+                >{{ shortDayLabel(row.date)
+                }}<template v-if="showClient"
+                  >, <DrillLink kind="record" :to="clientLink(row.client)" in-prose data-testid="billing-month-client">{{ row.clientName }}</DrillLink></template
+                ></span
               >
               <span v-if="row.invoices.length > 0 || row.open > 0" class="mt-1 flex flex-wrap gap-1">
                 <span v-for="share in row.invoices" :key="share.key" class="share">
@@ -99,7 +104,10 @@ function toggle(month: MonthKey): void {
               <span class="swatch hollow" aria-hidden="true" />
               <span class="min-w-0">
                 <CutText class="block type-body">{{ words.months.invoice(line.number) }}</CutText>
-                <span class="figure block type-caption">{{ words.months.issued(shortDayLabel(line.issued), line.clientName) }}</span>
+                <span class="figure block type-caption"
+                  >{{ words.months.issued(shortDayLabel(line.issued)) }},
+                  <DrillLink kind="record" :to="clientLink(line.client)" in-prose data-testid="billing-month-client">{{ line.clientName }}</DrillLink></span
+                >
               </span>
               <MoneyText :cents="line.amount" class="type-row-title" />
             </li>

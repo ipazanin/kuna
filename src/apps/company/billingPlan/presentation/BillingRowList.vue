@@ -6,6 +6,8 @@ import { dayLabel } from '../../../../shared/calendar/dayLabel'
 import { usePhoneLayout } from '../../../../shared/layout/viewport'
 import MoneyText from '../../../../shared/ui/MoneyText.vue'
 import CutText from '../../../../shared/ui/CutText.vue'
+import DrillLink from '../../../../shared/ui/DrillLink.vue'
+import { clientLink } from '../../invoicing/presentation/invoicingLinks'
 import { BILLING_STATUS } from './billingView'
 import type { BillingRowLine } from './billingView'
 import { words } from './words'
@@ -32,7 +34,10 @@ const phone = usePhoneLayout()
           <div class="min-w-0">
             <CutText as="p" class="type-card-title">{{ row.item }}</CutText>
             <p class="figure type-caption">
-              {{ dayLabel(row.date) }}<template v-if="showClient">, {{ row.clientName }}</template>
+              {{ dayLabel(row.date)
+              }}<template v-if="showClient"
+                >, <DrillLink kind="record" :to="clientLink(row.client)" in-prose data-testid="billing-row-client">{{ row.clientName }}</DrillLink></template
+              >
             </p>
             <CutText v-if="row.description" as="p" class="type-caption">{{ row.description }}</CutText>
           </div>
@@ -82,7 +87,9 @@ const phone = usePhoneLayout()
             <UBadge :label="BILLING_STATUS[row.status].label" :color="BILLING_STATUS[row.status].color" variant="subtle" size="sm" class="mt-1 @2xl:hidden" />
           </th>
           <td class="cell-wraps text-toned">{{ row.description }}</td>
-          <td v-if="showClient" class="cell-wraps text-toned">{{ row.clientName }}</td>
+          <td v-if="showClient" class="cell-wraps text-toned">
+            <DrillLink kind="record" :to="clientLink(row.client)" marked data-testid="billing-row-client">{{ row.clientName }}</DrillLink>
+          </td>
           <td class="text-end"><MoneyText :cents="row.amount" class="text-highlighted" /></td>
           <td class="hidden @2xl:table-cell">
             <UBadge :label="BILLING_STATUS[row.status].label" :color="BILLING_STATUS[row.status].color" variant="subtle" size="sm" />

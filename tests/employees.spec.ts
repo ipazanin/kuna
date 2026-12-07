@@ -199,7 +199,7 @@ describe('the payroll of a director row', () => {
     ).toEqual([1295.45, 193.98, 64.77, 1036.7, 436.7, 87.34, 949.36, 213.75, 1509.2, 1644.2, 1084.36].map(euros))
   })
 
-  it('needs a director with a city for the pay scenarios, and links to the employees on Salaries', () => {
+  it("needs a director with a city for the pay scenarios, and links to the employees on Salaries or to the director's edit page", () => {
     const registered = exampleStudio()
     const needs = (workbook: typeof registered) => {
       const state = payState(workbook, 2027, civil('2026-10-01'))
@@ -209,7 +209,7 @@ describe('the payroll of a director row', () => {
 
     expect(needs(registered)).toEqual(['a director on the employees tab', toEmployees])
     const cityless = director({ residence_city: '' })
-    expect(needs(exampleStudio({ employees: [cityless], director: cityless }))).toEqual(["the director's city", toEmployees])
+    expect(needs(exampleStudio({ employees: [cityless], director: cityless }))).toEqual(["the director's city", { path: '/company/employee/edit', query: { employee: 'dora' } }])
     expect(() => payScenarios(registered, 2027, civil('2026-10-01'))).toThrow(RangeError)
     const owner = director()
     expect(needs(exampleStudio({ employees: [owner], director: owner }))).toBe('ready')
