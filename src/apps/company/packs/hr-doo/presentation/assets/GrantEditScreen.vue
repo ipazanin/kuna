@@ -7,28 +7,22 @@ import UInput from '@nuxt/ui/components/Input.vue'
 import USelect from '@nuxt/ui/components/Select.vue'
 
 import type { Money } from '../../../../../../shared/money/money'
-import { amountForTyping, typedAmount } from '../../../../../../shared/money/typedAmount'
-import { amountText } from '../../../../../../shared/storage/domain/recordFields'
+import { amountForTyping } from '../../../../../../shared/money/typedAmount'
 import type { ReadRecord } from '../../../../../../shared/storage/domain/recordsRead'
-import { refusalOr } from '../../../../../../shared/storage/domain/storedFields'
-import type { StoredFields } from '../../../../../../shared/storage/domain/storedFields'
-import type { FreshRecords } from '../../../../../../shared/storage/domain/writeRules'
 import { useRecordWrites } from '../../../../../../shared/storage/presentation/useRecordWrites'
 import DayField from '../../../../../../shared/ui/DayField.vue'
 import EditPage from '../../../../../../shared/ui/EditPage.vue'
 import FormGrid from '../../../../../../shared/ui/FormGrid.vue'
 import MoneyInput from '../../../../../../shared/ui/MoneyInput.vue'
 import { detailsStateOf } from '../../../../../../shared/ui/detailsPage'
-import { useTried } from '../../../../../../shared/ui/useTried'
 import { words as bookWords } from '../../../../workbook/application/words'
 import { useWorkbook } from '../../../../workbook/application/workbookStore'
-import type { CompanyBookProblem } from '../../../../workbook/domain/companyBookProblem'
 import { recordsOfKindIn } from '../../../../workbook/domain/readWorkbook'
-import { draftTextOf, fieldsOfDrafts } from '../../../../workbook/domain/recordDrafts'
+import { draftTextOf } from '../../../../workbook/domain/recordDrafts'
+import { useFactTabEditForm } from '../../../../workbook/presentation/useFactTabEditForm'
 import { GRANT_RELEASES } from '../../domain/grants/grants'
 import type { Grant, GrantRelease } from '../../domain/grants/grants'
-import { codecOfKind } from '../../../../workbook/application/recordCodecs'
-import { grantFieldOf, grantOfFields, readGrants } from '../../domain/grants/grantsReading'
+import { grantFieldOf, grantOfFields } from '../../domain/grants/grantsReading'
 import { GRANT_RECORDS } from '../../domain/hrDooKinds'
 import type { HrDooProblem } from '../../domain/hrDooProblem'
 import { GRANT_WRITES } from '../../domain/hrDooWrites'
@@ -109,117 +103,37 @@ const missing = { title: words.grantPage.grant, line: words.grantPage.missing, d
 
 const releases = GRANT_RELEASES.map((release) => ({ value: release, label: columns.releases[release] }))
 
-/** Each amount as typed: blank, the amount, or null for text that is no amount. */
-const typedMoney = computed(() => {
-  const money = form.value?.money
-  const typed = (text: string | undefined): Money | '' | null => (text === undefined || text.trim() === '' ? '' : typedAmount(text.trim()))
-  return { amount: typed(money?.amount), fixed_part: typed(money?.fixed_part), variable_part: typed(money?.variable_part) }
-})
-
-/** The grant's stored fields with what the form holds, as the rows would store them. */
-const afterFields = computed((): StoredFields => {
-  const shown = form.value
-  const before = stored.value
-  if (shown === null) return before?.fields ?? {}
-  const moneyText = (field: MoneyField) => {
-    const typed = typedMoney.value[field]
-    return typed === null ? shown.money[field] : typed === '' ? '' : amountText(typed)
-  }
-  const draft = {
-    ...shown.texts,
-    ...shown.days,
-    clawback_year1: clawbackStored(shown.texts.clawback_year1),
-    clawback_year2: clawbackStored(shown.texts.clawback_year2),
-    amount: moneyText('amount'),
-    fixed_part: moneyText('fixed_part'),
-    variable_part: moneyText('variable_part'),
-    release: shown.release,
-  }
-  return fieldsOfDrafts([{ saved: before === null ? null : 0, fields: draft }], GRANT_COLUMNS, before === null ? [] : [before])[0] ?? {}
-})
-
-const made = computed(() => refusalOr<Grant, CompanyBookProblem>(() => grantOfFields(afterFields.value)))
-
-/** The kinds the grants' write checks read, as the books on screen hold them. */
-function freshRecords(): FreshRecords | null {
-  const records = state.records
-  return records === null || records === undefined ? null : { of: (kind) => recordsOfKindIn(records, kind) }
-}
-
-/** Why the write would be refused beyond the fields themselves, such as a short name an asset still uses, in words. */
-function writeRefusals(after: Grant | null): readonly string[] {
-  const fresh = freshRecords()
-  const current = kindRead.value
-  if (fresh === null || current === null) return []
-  const before = stored.value
-  const others = current.records.filter((candidate) => candidate !== before)
-  const written = after === null ? null : { record: after, id: after.id, label: codecOfKind(GRANT_RECORDS).label(afterFields.value), fields: afterFields.value }
-  const change = {
-    edits: [{ before, after: written }],
-    untouched: [...others, ...current.refused],
-    before: current,
-    after: { records: written === null ? others : [...others, written], refused: current.refused },
-    undoing: false,
-  }
-  return GRANT_WRITES.refusals(change, fresh, fresh).map(bookWords.writeRefusal)
-}
-
-/** What the grants' reading would say of the record once written, leaving out what it says of the stored one today. */
-const readingProblems = computed((): CompanyBookProblem[] => {
-  const current = kindRead.value
-  if (current === null || !('made' in made.value)) return []
-  const before = stored.value
-  const record = made.value.made
-  const others = current.records.filter((candidate) => candidate !== before)
-  const after = readGrants({ records: [...others, { record, id: record.id, label: '', fields: afterFields.value }], refused: [] }).problems.filter((problem) => problem.id === record.id)
-  const known =
-    before === null
-      ? []
-      : readGrants(current)
-          .problems.filter((problem) => problem.id === before.record.id)
-          .map((problem) => bookWords.bookProblem(problem.reason))
-  return after.map((problem) => problem.reason).filter((reason) => !known.includes(bookWords.bookProblem(reason)))
-})
-
-const FIELD_NAMES: ReadonlySet<string> = new Set(GRANT_COLUMNS.map((column) => column.name))
-
-/** A problem in words, with a clawback that is neither the word nor an amount said in the page's own word. */
-function reasonOf(problem: CompanyBookProblem): string {
-  return problem.kind === 'pack' && (problem.problem as HrDooProblem).kind === 'not-whole-or-amount' ? said.clawbackError : bookWords.bookProblem(problem)
-}
-
-/** Each field's problems in words, a problem about a field the page does not show under the short name. */
-const errors = computed(() => {
-  const found: Record<string, string[]> = {}
-  const add = (field: string, reason: string) => {
-    const shown = FIELD_NAMES.has(field) ? field : 'grant'
-    found[shown] = [...(found[shown] ?? []), reason]
-  }
-  for (const [field, typed] of Object.entries(typedMoney.value)) if (typed === null) add(field, said.amountError)
-  if ('refused' in made.value) add(grantFieldOf(made.value.refused), reasonOf(made.value.refused))
-  for (const problem of readingProblems.value) add(grantFieldOf(problem), reasonOf(problem))
-  if ('made' in made.value) for (const refusal of writeRefusals(made.value.made)) add('grant', refusal)
-  return Object.fromEntries(Object.entries(found).map(([field, reasons]) => [field, [...new Set(reasons)].join(' ')]))
-})
-const valid = computed(() => Object.keys(errors.value).length === 0)
-const { tried, markTried } = useTried()
-
-function errorOf(field: string): string | false {
-  return (tried.value && errors.value[field]) || false
-}
-
-/** Why the grant cannot be deleted, such as assets it paid for, or null while it can. */
-const deleteRefused = computed(() => {
-  if (stored.value === null) return null
-  const found = writeRefusals(null)
-  return found.length === 0 ? null : found.join(' ')
+/** Delete shows in place of the reason, such as assets the grant paid for, only while it is null. */
+const { errorOf, trySave, deleteRefused } = useFactTabEditForm({
+  rules: GRANT_WRITES,
+  columns: GRANT_COLUMNS,
+  make: grantOfFields,
+  stored,
+  draft: () => {
+    const shown = form.value
+    if (shown === null) return null
+    return {
+      fields: {
+        ...shown.texts,
+        ...shown.days,
+        clawback_year1: clawbackStored(shown.texts.clawback_year1),
+        clawback_year2: clawbackStored(shown.texts.clawback_year2),
+        release: shown.release,
+      },
+      amounts: shown.money,
+    }
+  },
+  fieldOf: grantFieldOf,
+  nameField: 'grant',
+  amountError: said.amountError,
+  // A clawback that is neither the word nor an amount is said in the page's own word.
+  reasonOf: (problem) => (problem.kind === 'pack' && (problem.problem as HrDooProblem).kind === 'not-whole-or-amount' ? said.clawbackError : bookWords.bookProblem(problem)),
 })
 
 async function save(): Promise<void> {
-  markTried()
-  if (!valid.value || !('made' in made.value)) return
+  const after = trySave()
+  if (after === null) return
   const before = stored.value
-  const after = made.value.made
   const written = await writes.write(before === null ? said.added : said.saved, (unit) => (before === null ? unit.of(GRANT_WRITES).add(after) : unit.of(GRANT_WRITES).change(before.record, after)), {
     failedTitle: said.notSaved,
   })

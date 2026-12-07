@@ -7,11 +7,8 @@ import UInput from '@nuxt/ui/components/Input.vue'
 import USelect from '@nuxt/ui/components/Select.vue'
 import USwitch from '@nuxt/ui/components/Switch.vue'
 
-import { amountForTyping, typedAmount } from '../../../../../../shared/money/typedAmount'
-import { amountText } from '../../../../../../shared/storage/domain/recordFields'
+import { amountForTyping } from '../../../../../../shared/money/typedAmount'
 import type { ReadRecord } from '../../../../../../shared/storage/domain/recordsRead'
-import { refusalOr } from '../../../../../../shared/storage/domain/storedFields'
-import type { StoredFields } from '../../../../../../shared/storage/domain/storedFields'
 import { useRecordWrites } from '../../../../../../shared/storage/presentation/useRecordWrites'
 import DayField from '../../../../../../shared/ui/DayField.vue'
 import EditPage from '../../../../../../shared/ui/EditPage.vue'
@@ -19,15 +16,13 @@ import FormGrid from '../../../../../../shared/ui/FormGrid.vue'
 import MoneyInput from '../../../../../../shared/ui/MoneyInput.vue'
 import OptionalSelect from '../../../../../../shared/ui/OptionalSelect.vue'
 import { detailsStateOf } from '../../../../../../shared/ui/detailsPage'
-import { useTried } from '../../../../../../shared/ui/useTried'
-import { words as bookWords } from '../../../../workbook/application/words'
 import { useWorkbook } from '../../../../workbook/application/workbookStore'
-import type { CompanyBookProblem } from '../../../../workbook/domain/companyBookProblem'
 import { recordsOfKindIn } from '../../../../workbook/domain/readWorkbook'
-import { draftTextOf, fieldsOfDrafts } from '../../../../workbook/domain/recordDrafts'
+import { draftTextOf } from '../../../../workbook/domain/recordDrafts'
+import { useFactTabEditForm } from '../../../../workbook/presentation/useFactTabEditForm'
 import { ASSET_GROUPS } from '../../domain/assets/assets'
 import type { Asset, AssetGroup } from '../../domain/assets/assets'
-import { assetFieldOf, assetOfFields, readAssets } from '../../domain/assets/assetsReading'
+import { assetFieldOf, assetOfFields } from '../../domain/assets/assetsReading'
 import { readGrants } from '../../domain/grants/grantsReading'
 import { ASSET_RECORDS, GRANT_RECORDS } from '../../domain/hrDooKinds'
 import { ASSET_WRITES } from '../../domain/hrDooWrites'
@@ -110,74 +105,28 @@ const missing = { title: words.assetPage.asset, line: words.assetPage.missing, d
 const groups = ASSET_GROUPS.map((group) => ({ value: group, label: words.groups[group] }))
 const grants = computed(() => grantSlugs.value.map((slug) => ({ value: slug, label: slug })))
 
-/** The cost as typed: blank, the amount, or null for text that is no amount. */
-const typedCost = computed(() => {
-  const text = form.value?.costNet.trim() ?? ''
-  return text === '' ? '' : typedAmount(text)
+const { errorOf, trySave } = useFactTabEditForm({
+  rules: ASSET_WRITES,
+  columns: columnsOfRows,
+  make: assetOfFields,
+  stored,
+  draft: () => {
+    const shown = form.value
+    if (shown === null) return null
+    return {
+      fields: { ...shown.texts, ...shown.days, group: shown.group, doubled: shown.doubled ? 'TRUE' : '', funded_by: shown.fundedBy },
+      amounts: { cost_net: shown.costNet },
+    }
+  },
+  fieldOf: assetFieldOf,
+  nameField: 'asset',
+  amountError: said.amountError,
 })
-
-/** The asset's stored fields with what the form holds, as the rows would store them. */
-const afterFields = computed((): StoredFields => {
-  const shown = form.value
-  const before = stored.value
-  if (shown === null) return before?.fields ?? {}
-  const draft = {
-    ...shown.texts,
-    ...shown.days,
-    cost_net: typedCost.value === null ? shown.costNet : typedCost.value === '' ? '' : amountText(typedCost.value),
-    group: shown.group,
-    doubled: shown.doubled ? 'TRUE' : '',
-    funded_by: shown.fundedBy,
-  }
-  return fieldsOfDrafts([{ saved: before === null ? null : 0, fields: draft }], columnsOfRows.value, before === null ? [] : [before])[0] ?? {}
-})
-
-const made = computed(() => refusalOr<Asset, CompanyBookProblem>(() => assetOfFields(afterFields.value, stored.value?.record.id ?? null)))
-
-/** What the assets' reading would say of the record once written, leaving out what it says of the stored one today. */
-const readingProblems = computed((): CompanyBookProblem[] => {
-  const current = kindRead.value
-  if (current === null || !('made' in made.value)) return []
-  const before = stored.value
-  const record = made.value.made
-  const others = current.records.filter((candidate) => candidate !== before)
-  const slugs = new Set(grantSlugs.value)
-  const after = readAssets({ records: [...others, { record, id: record.id, label: '', fields: afterFields.value }], refused: [] }, slugs).problems.filter((problem) => problem.id === record.id)
-  const known =
-    before === null
-      ? []
-      : readAssets(current, slugs)
-          .problems.filter((problem) => problem.id === before.record.id)
-          .map((problem) => bookWords.bookProblem(problem.reason))
-  return after.map((problem) => problem.reason).filter((reason) => !known.includes(bookWords.bookProblem(reason)))
-})
-
-const FIELD_NAMES: ReadonlySet<string> = new Set(assetColumns([]).map((column) => column.name))
-
-/** Each field's problems in words, a problem about a field the page does not show under the name. */
-const errors = computed(() => {
-  const found: Record<string, string[]> = {}
-  const add = (field: string, reason: string) => {
-    const shown = FIELD_NAMES.has(field) ? field : 'asset'
-    found[shown] = [...(found[shown] ?? []), reason]
-  }
-  if (typedCost.value === null) add('cost_net', said.amountError)
-  if ('refused' in made.value) add(assetFieldOf(made.value.refused), bookWords.bookProblem(made.value.refused))
-  for (const problem of readingProblems.value) add(assetFieldOf(problem), bookWords.bookProblem(problem))
-  return Object.fromEntries(Object.entries(found).map(([field, reasons]) => [field, [...new Set(reasons)].join(' ')]))
-})
-const valid = computed(() => Object.keys(errors.value).length === 0)
-const { tried, markTried } = useTried()
-
-function errorOf(field: string): string | false {
-  return (tried.value && errors.value[field]) || false
-}
 
 async function save(): Promise<void> {
-  markTried()
-  if (!valid.value || !('made' in made.value)) return
+  const after = trySave()
+  if (after === null) return
   const before = stored.value
-  const after = made.value.made
   const written = await writes.write(before === null ? said.added : said.saved, (unit) => (before === null ? unit.of(ASSET_WRITES).add(after) : unit.of(ASSET_WRITES).change(before.record, after)), {
     failedTitle: said.notSaved,
   })
