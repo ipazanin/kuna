@@ -10,10 +10,11 @@ import ProposalCard from './ProposalCard.vue'
 import NoteLine from '../../ui/NoteLine.vue'
 import SentRow from './SentRow.vue'
 import { sendOffer, shownOnScreen, shownRefs } from './chatSession'
+import { waysListed } from './chatLine'
 import type { ChatLine } from './chatLine'
 import { words } from './words'
 
-/** One line of a chat: what it read, a message, what is coming back for it, what it searched the web for and the pages it cites, the cards and links under it, or why nothing came. An answer shows with aliases back as what they stand for. */
+/** One line of a chat: what it read, a message, what is coming back for it, the ways it lists, what it searched the web for and the pages it cites, the cards and links under it, or why nothing came. An answer shows with aliases back as what they stand for. */
 defineProps<{
   line: DeepReadonly<ChatLine>
   /** True while a message is under way, which an empty line then waits for. */
@@ -40,6 +41,7 @@ const emit = defineEmits<{ retry: [message: string] }>()
     </ul>
   </template>
   <ChatMessageText v-else-if="line.text !== ''" :text="shownOnScreen(line.text)" :refs="shownRefs" data-testid="chat-answer" />
+  <ChatMessageText v-if="line.ways.length > 0" :text="shownOnScreen(waysListed(line.ways))" :refs="shownRefs" class="mt-2" data-testid="chat-ways" />
   <NoteLine v-if="line.web.queries.length > 0" tone="muted" icon="i-lucide-search" class="mt-1.5" data-testid="chat-web-queries">{{ words.answer.searchedFor(line.web.queries) }}</NoteLine>
   <ul v-if="line.web.sources.length > 0" class="mt-1 flex flex-col gap-0.5" :aria-label="words.answer.webSources" data-testid="chat-web-sources">
     <li v-for="source in line.web.sources" :key="source.url" class="flex min-w-0 items-center gap-1 type-caption">

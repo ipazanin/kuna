@@ -3,6 +3,7 @@ import type { ModelTurn } from '../application/modelPort'
 import type { ProposalState, SavedLine } from '../application/savedChat'
 import type { ShownRefs } from '../domain/chatRefs'
 import { citationLabel } from './citationLabel'
+import { answerWritten } from './chatLine'
 import type { ChatLine, ChatProposal } from './chatLine'
 
 /** What the model hears with the first message of an opened earlier chat, as what it read then is not sent again and new refs number on. */
@@ -34,6 +35,7 @@ export function savedLine(line: ChatLine, refs: ShownRefs): SavedLine {
     ...(line.stopped ? { stopped: true as const } : {}),
     ...(line.byKuna ? { byKuna: true as const } : {}),
     ...(line.web.queries.length + line.web.sources.length === 0 ? {} : { web: line.web }),
+    ...(line.ways.length === 0 ? {} : { ways: line.ways.map((way) => ({ name: storedText(way.name, refs), says: storedText(way.says, refs) })) }),
   }
 }
 
@@ -68,7 +70,7 @@ export function earlierTurns(saved: readonly SavedLine[]): readonly ModelTurn[] 
     if (line.role !== 'user' || answer?.role !== 'assistant' || answer.text === '' || answer.failure !== null || answer.stopped === true) return []
     return [
       { role: 'user', parts: [{ kind: 'text', text: line.text }] },
-      { role: 'earlier-answer', text: answer.text },
+      { role: 'earlier-answer', text: answerWritten(answer.text, answer.ways ?? []) },
     ]
   })
 }

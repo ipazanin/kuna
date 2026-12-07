@@ -1,6 +1,6 @@
 import type { AliasMap } from '../../privacy/domain/pseudonyms'
 import type { RefsHandedOut } from '../domain/chatRefs'
-import type { ChatChip } from './chatTools'
+import type { ChatChip, ChatWay } from './chatTools'
 import type { WebFound } from './modelPort'
 
 /** How many days a line stays in this browser, as long as what a provider may keep. */
@@ -41,6 +41,8 @@ export interface SavedLine {
   readonly byKuna?: true
   /** What the answer searched the web for and the pages it cites. Absent when it searched nothing. */
   readonly web?: WebFound
+  /** The ways the answer listed for the person to pick from. Absent when it listed none, and in a line kept before ways were. */
+  readonly ways?: readonly ChatWay[]
 }
 
 /**

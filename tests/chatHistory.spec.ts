@@ -448,6 +448,7 @@ describe('an earlier chat carried on', () => {
     await session.continueEarlierChat(EARLIER)
 
     expect(session.chatLines.map((line) => line.text)).toEqual(['Who got the rent?', 'Person 2 got -45.30 EUR.'])
+    expect(session.chatLines.map((line) => line.ways)).toEqual([[], []])
     expect(session.chatLines.flatMap((line) => line.proposals).map(({ state, checked }) => ({ state, checked }))).toEqual([
       { state: 'ended', checked: null },
       { state: 'undo-ended', checked: null },
@@ -466,6 +467,35 @@ describe('an earlier chat carried on', () => {
     expect(earlierAnswer).toEqual({ role: 'earlier-answer', text: 'Person 2 got -45.30 EUR.' })
     expect(JSON.stringify(asked)).toContain('opened this chat again')
     expect(JSON.stringify(model.turns[1]!.at(-1))).not.toContain('opened this chat again')
+  })
+
+  it('keeps the ways an answer listed with their figures written out, shows them again without buttons, and the model hears them with the answer', async () => {
+    const first = await loadSession()
+    await allowSpending(first)
+    const ways = [
+      { name: 'Just this payment', says: 'Only this row of [f1] gets the category.' },
+      { name: 'Every payment to Person 1', says: 'A rule files each of their payments.' },
+    ]
+    port.current = scripted([
+      { kind: 'tool-calls', calls: [{ id: 'a', name: 'find_records', args: FIND }], raw: [], tokens: TOKENS },
+      { kind: 'tool-calls', calls: [{ id: 'b', name: 'offer_choices', args: { ways } }], raw: [], tokens: TOKENS },
+      { kind: 'answer', text: 'Which one?', raw: [], tokens: TOKENS },
+    ])
+    await first.sendChatMessage('File the rent', CONTEXT, async () => CATALOGUE)
+    await first.chatKept()
+    const keptWays = [{ ...ways[0]!, says: 'Only this row of -45.30 EUR gets the category.' }, ways[1]!]
+    expect((await keptChat())!.lines.map((line) => line.ways)).toEqual([undefined, keptWays])
+
+    const session = await loadSession()
+    await session.continueEarlierChat((await savedChats())[0]!.session)
+    expect(session.chatLines.at(-1)!).toMatchObject({ text: 'Which one?', ways: keptWays, offers: [] })
+    const model = scripted([{ kind: 'answer', text: 'Fine.', raw: [], tokens: TOKENS }])
+    port.current = model
+    await session.sendChatMessage('Just this payment', CONTEXT, async () => CATALOGUE)
+    expect(model.turns[0]![1]).toEqual({
+      role: 'earlier-answer',
+      text: 'Which one?\n\n- **Just this payment**: Only this row of -45.30 EUR gets the category.\n- **Every payment to Person 1**: A rule files each of their payments.',
+    })
   })
 
   it('goes on under its own key, so the chat is kept once and the one left on screen stays kept', async () => {

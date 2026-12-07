@@ -9,7 +9,7 @@ import type { Catalogue } from './catalogue'
 import { labelLeaving, recordKeptHome } from './chatReads'
 import type { ChatReads, ReadSent } from './chatReads'
 import { CHAT_TOOLS, runChatTool } from './chatTools'
-import type { ChatChip } from './chatTools'
+import type { ChatChip, ChatWay } from './chatTools'
 import { SecretInRequest } from './egressGuard'
 import type { ModelPort, ModelRequest, ModelTurn } from './modelPort'
 import { runModelLoop } from './runModelLoop'
@@ -159,7 +159,7 @@ export interface ChatTurn {
   readonly onLookup: () => void
   readonly showChip: (chip: ChatChip) => void
   readonly showProposal: (app: string, proposal: CheckedProposal, next: boolean) => void
-  readonly showChoices: (choices: readonly string[]) => void
+  readonly showWays: (ways: readonly ChatWay[]) => void
   /** A read's result went out in a request. */
   readonly onSent: (sent: SentRead) => void
 }
@@ -212,7 +212,7 @@ export function runChatTurn(turn: ChatTurn): Promise<LoopEnd> {
           cited,
           showChip: turn.showChip,
           showProposal: turn.showProposal,
-          showChoices: turn.showChoices,
+          showWays: turn.showWays,
         },
         call,
       )

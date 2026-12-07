@@ -21,10 +21,17 @@ import type { ModelTool, ToolCall } from './modelPort'
 /** A link under an answer: a screen of Kuna, or the page where a person writes down what Kuna cannot do. */
 export type ChatChip = { readonly kind: 'screen'; readonly to: string; readonly label: string } | { readonly kind: 'issues' }
 
-/** The fewest and most choices one answer offers, and the longest a choice's name may be, so each fits a button a thumb reads at a glance. */
-const FEWEST_CHOICES = 2
-const MOST_CHOICES = 5
-const LONGEST_CHOICE = 60
+/** A way an answer offers: the short name its button shows and sends back, and one sentence of what it leads to. */
+export interface ChatWay {
+  readonly name: string
+  readonly says: string
+}
+
+/** The fewest and most ways one answer offers, the longest a way's name may be, so each fits a button a thumb reads at a glance, and the longest its sentence may be. */
+const FEWEST_WAYS = 2
+const MOST_WAYS = 5
+const LONGEST_NAME = 60
+const LONGEST_SAYS = 240
 
 const APP: StrictSchema = { type: 'string', description: 'The id of the app, as the instructions list it, such as "spending".' }
 const TEXT_OR_NULL = (description: string): StrictSchema => ({ type: ['string', 'null'], description })
@@ -248,17 +255,25 @@ export const CHAT_TOOLS: readonly ModelTool[] = [
     title: 'Offer choices as buttons',
     readOnly: true,
     strict: false,
-    description: `Puts a button under your answer for each way your answer lists, and a tap sends that way's name back word for word as the person's next message. It writes nothing. ${FEWEST_CHOICES} to ${MOST_CHOICES} choices, each at most ${LONGEST_CHOICE} characters on one line.`,
+    description: `Lists the ways under your answer, each with its name in bold and its sentence, and puts a button for each under the list. A tap sends that way's name back word for word as the person's next message. It writes nothing. ${FEWEST_WAYS} to ${MOST_WAYS} ways, each name at most ${LONGEST_NAME} characters and each sentence at most ${LONGEST_SAYS}, both on one line.`,
     input: {
       type: 'object',
       properties: {
-        choices: {
+        ways: {
           type: 'array',
-          items: { type: 'string', description: 'The short bold name of one way, exactly as your answer writes it.' },
-          description: 'The ways, in the order your answer lists them.',
+          items: {
+            type: 'object',
+            properties: {
+              name: { type: 'string', description: 'The short name of the way, which its button shows.' },
+              says: { type: 'string', description: 'One sentence of what the way leads to.' },
+            },
+            required: ['name', 'says'],
+            additionalProperties: false,
+          },
+          description: 'The ways, in the order to list them.',
         },
       },
-      required: ['choices'],
+      required: ['ways'],
       additionalProperties: false,
     },
   },
@@ -284,8 +299,8 @@ export interface ChatTools {
   readonly cited: readonly string[]
   readonly showChip: (chip: ChatChip) => void
   readonly showProposal: (app: string, proposal: CheckedProposal, next: boolean) => void
-  /** Shows the choices as buttons under the answer, in place of any this answer offered before. */
-  readonly showChoices: (choices: readonly string[]) => void
+  /** Lists the ways under the answer with a button for each, in place of any this answer offered before. */
+  readonly showWays: (ways: readonly ChatWay[]) => void
 }
 
 interface ShowInput {
@@ -325,7 +340,7 @@ export async function runChatTool(tools: ChatTools, call: ToolCall): Promise<Cha
     case 'read_build_up':
       return readBuildUp((call.args as { readonly ref: string }).ref, tools.reads)
     case 'offer_choices':
-      return offerChoices(tools, (call.args as { readonly choices: readonly string[] }).choices)
+      return offerWays(tools, (call.args as { readonly ways: readonly ChatWay[] }).ways)
     default: {
       const { app, report, period } = call.args as { readonly app: string; readonly report: string; readonly period: string | null }
       return readFigures(app, report, period, tools.reads)
@@ -333,15 +348,19 @@ export async function runChatTool(tools: ChatTools, call: ToolCall): Promise<Cha
   }
 }
 
-/** Shows choices a button can hold, or refuses them all in a sentence that repeats none of them. */
-function offerChoices({ showChoices }: ChatTools, choices: readonly string[]): ChatToolAnswer {
-  if (choices.length < FEWEST_CHOICES || choices.length > MOST_CHOICES) return refusal(`Offer ${FEWEST_CHOICES} to ${MOST_CHOICES} choices.`)
-  if (choices.some((choice) => choice.trim() === '' || choice.length > LONGEST_CHOICE || /[\r\n]/.test(choice))) {
-    return refusal(`Give each choice a short name of at most ${LONGEST_CHOICE} characters on one line.`)
-  }
-  if (new Set(choices.map((choice) => choice.trim().toLowerCase())).size < choices.length) return refusal('Give each choice a name of its own.')
-  showChoices(choices.map((choice) => choice.trim()))
-  return { text: 'The choices show as buttons under your answer. Ask which in one short question and stop. The pick comes back as the next message.', isError: false }
+/** Whether a text is filled and fits on one line of at most so many characters. */
+function oneLineOf(text: string, longest: number): boolean {
+  return text.trim() !== '' && text.length <= longest && !/[\r\n]/.test(text)
+}
+
+/** Lists ways a button can hold, or refuses them all in a sentence that repeats none of them. */
+function offerWays({ showWays }: ChatTools, ways: readonly ChatWay[]): ChatToolAnswer {
+  if (ways.length < FEWEST_WAYS || ways.length > MOST_WAYS) return refusal(`Offer ${FEWEST_WAYS} to ${MOST_WAYS} ways.`)
+  if (ways.some((way) => !oneLineOf(way.name, LONGEST_NAME))) return refusal(`Give each way a short name of at most ${LONGEST_NAME} characters on one line.`)
+  if (ways.some((way) => !oneLineOf(way.says, LONGEST_SAYS))) return refusal(`Say what each way leads to in one sentence of at most ${LONGEST_SAYS} characters.`)
+  if (new Set(ways.map((way) => way.name.trim().toLowerCase())).size < ways.length) return refusal('Give each way a name of its own.')
+  showWays(ways.map((way) => ({ name: way.name.trim(), says: way.says.trim() })))
+  return { text: 'The ways show as a list under your answer with a button for each. Ask which in one short question and stop. The pick comes back as the next message.', isError: false }
 }
 
 /** A page of the catalogue, or of the law an app rests on, which loads from its file and gives a section's ref to cite. */

@@ -448,6 +448,10 @@ describe('the chat going on with a job of several cards', () => {
   }
   const WITH_TIDY: Catalogue = { ...CATALOGUE, proposers: new Map([['spending', TIDY]]) }
   const SETTING_UP = { ...CONTEXT, setUp: [{ app: 'spending', name: 'Spending', hasFile: true, starting: ['first-account'], others: [] }] }
+  const TWO_WAYS = [
+    { name: 'Just this payment', says: 'Only this row gets the category.' },
+    { name: 'Every payment to them', says: 'A rule files each of their payments.' },
+  ] as const
   const tidy = (id = 'tidy', next = true): ModelReply => lookup('propose_changes', { app: 'spending', title: 'Tidy up', steps: [{ op: 'tidy', input: '{}', as: null }], next }, id)
   /** Every message the panel would send by itself, sent as the panel sends it. */
   const wentOn: string[] = []
@@ -609,9 +613,14 @@ describe('the chat going on with a job of several cards', () => {
     expect(chatLines.at(-1)!.offers).toEqual([])
   })
 
-  it("offers the choices an answer gave, and a pick goes as the person's own message, word for word", async () => {
-    port.current = scripted([lookup('offer_choices', { choices: ['Just this payment', 'Every payment to Person 1'] }), answer('Which one?'), answer('Fine.')])
+  it("lists the ways an answer gave and offers each as a button, a pick goes as the person's own message, word for word, and the list stays", async () => {
+    const ways = [
+      { name: 'Just this payment', says: 'Only this row gets the category.' },
+      { name: 'Every payment to Person 1', says: 'A rule files each of their payments.' },
+    ]
+    port.current = scripted([lookup('offer_choices', { ways }), answer('Which one?'), answer('Fine.')])
     await sendChatMessage('Sort this payment out', SETTING_UP, async () => WITH_TIDY)
+    expect(chatLines.at(-1)!).toMatchObject({ text: 'Which one?', ways })
     expect(chatLines.at(-1)!.offers).toEqual([
       { kind: 'choice', name: 'Just this payment' },
       { kind: 'choice', name: 'Every payment to Person 1' },
@@ -623,10 +632,11 @@ describe('the chat going on with a job of several cards', () => {
     expect(wentOn).toEqual(['Every payment to Person 1'])
     expect(chatLines.at(-2)!).toMatchObject({ role: 'user', text: 'Every payment to Person 1', byKuna: false })
     expect(chatLines.map((line) => line.offers)).toEqual([[], [], [], []])
+    expect(chatLines[1]!.ways).toEqual(ways)
   })
 
   it('sends no pick that names a choice the answer did not offer, nor one taken away by the next message', async () => {
-    port.current = scripted([lookup('offer_choices', { choices: ['Just this payment', 'Every payment to them'] }), answer('Which one?'), answer('Something else.')])
+    port.current = scripted([lookup('offer_choices', { ways: TWO_WAYS }), answer('Which one?'), answer('Something else.')])
     await sendChatMessage('Sort this payment out', SETTING_UP, async () => WITH_TIDY)
 
     sendOffer({ kind: 'choice', name: 'Delete every payment' })
@@ -640,14 +650,21 @@ describe('the chat going on with a job of several cards', () => {
     expect(wentOn).toEqual([])
   })
 
-  it('offers Go on alone when an answer that offered choices ran out of lookups', async () => {
+  it('offers Go on alone and lists no ways when an answer that offered ways ran out of lookups', async () => {
     port.current = scripted([
-      lookup('offer_choices', { choices: ['Just this payment', 'Every payment to them'] }, 'choices'),
+      lookup('offer_choices', { ways: TWO_WAYS }, 'choices'),
       ...Array.from({ length: 20 }, (_, at) => lookup('kuna_docs', { path: 'spending' }, `docs-${at}`)),
       answer('Found some.'),
     ])
     await sendChatMessage('Sort this payment out', SETTING_UP, async () => WITH_TIDY)
     expect(chatLines.at(-1)!.offers).toEqual([{ kind: 'goOn' }])
+    expect(chatLines.at(-1)!.ways).toEqual([])
+  })
+
+  it('flags an amount Kuna did not compute that a way writes', async () => {
+    port.current = scripted([lookup('offer_choices', { ways: [TWO_WAYS[0], { name: 'Split it', says: 'Each of you pays 45.30 EUR.' }] }), answer('Which one?')])
+    await sendChatMessage('Sort this payment out', SETTING_UP, async () => WITH_TIDY)
+    expect(chatLines.at(-1)!.strayFigure).toBe(true)
   })
 
   it('leaves the files on the prompt when it goes on by itself, as the person never sent them', async () => {

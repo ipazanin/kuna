@@ -250,14 +250,13 @@ describe('the catalogue', () => {
     expect(catalogue.system).toContain('one question at a time, at most three before the first card')
   })
 
-  it('tells the model to propose a clear request at once, and to ask with the ways explained and offered as buttons before any card when a request is unclear or has several', () => {
+  it('tells the model to propose a clear request at once, and to ask with the ways and their sentences handed to offer_choices before any card when a request is unclear or has several', () => {
     const proposing = catalogue.system.split('# Proposing changes\n')[1]!.split('\n# ')[0]!
     expect(proposing).toContain('- Propose at once when the message says what to change and Kuna has one way to do it.')
     expect(proposing).toContain('Ask before any card when it is unclear what the person means, or when Kuna has more than one way that ends differently')
     expect(proposing).toContain('never ask what the books or the files answer')
-    expect(proposing).toContain(
-      'list each way as an item that starts with a short bold name and says in one sentence what it leads to, call offer_choices with those names word for word, then ask which in one question',
-    )
+    expect(proposing).toContain("call offer_choices with each way's short name and one sentence of what it leads to, then ask which in one question")
+    expect(proposing).toContain('Kuna lists the ways under your question, so never write them as text.')
     expect(proposing).toContain("Each name becomes a button that sends it back as the person's next message.")
     expect(proposing).toContain('Propose the card once they pick.')
   })
@@ -271,7 +270,9 @@ describe('the catalogue', () => {
 
   it("tells the model on each app's list of changes to ask which before any card when several could do what the person asks", () => {
     for (const app of [KUNA, ...APPS]) {
-      expect(catalogue.pages.get(`${app.id}/op`), app.id).toContain('When more than one line here could do what the person asks and they end differently, explain each and ask which before any card.')
+      expect(catalogue.pages.get(`${app.id}/op`), app.id).toContain(
+        'When more than one line here could do what the person asks and they end differently, offer each as a way with offer_choices and ask which before any card.',
+      )
     }
   })
 
@@ -420,6 +421,12 @@ describe('the catalogue', () => {
     }
   })
 
+  it('asks for the words a person should read after the tool call, as Kuna shows only what the model writes after its last one', () => {
+    expect(catalogue.system).toContain('Propose the first, then say in your line after it which cards follow in what order.')
+    expect(catalogue.system).toContain('link its set-up screen first, then suggest it in a sentence.')
+    expect(catalogue.system).not.toMatch(/,? then (propose|call|link|offer)\b/i)
+  })
+
   it('lists each automation on its app page and tells the model to suggest one that fits', () => {
     expect(catalogue.system).toContain('Automations')
     for (const app of APPS) {
@@ -500,7 +507,7 @@ describe('the periods a link takes', () => {
   const readsOf = (): ChatReads => ({ readers: catalogue.readers, pseudonyms: newPseudonyms(), refs: chatRefs(), anonymising: () => true, persons: () => [], mayRead: () => false })
   const show = async (reads: ChatReads, route: string, params: readonly { readonly name: string; readonly value: string }[]) => {
     const chips: unknown[] = []
-    const tools = { catalogue, reads, attachments: [], readsPdf: false, cited: [], showChip: (chip: unknown) => void chips.push(chip), showProposal: () => undefined, showChoices: () => undefined }
+    const tools = { catalogue, reads, attachments: [], readsPdf: false, cited: [], showChip: (chip: unknown) => void chips.push(chip), showProposal: () => undefined, showWays: () => undefined }
     const answer = await runChatTool(tools, { id: 'call', name: 'show_screen', args: { route, params } })
     return { answer, chips }
   }
@@ -586,7 +593,7 @@ describe('the law an app rests on', () => {
   const readsOf = (): ChatReads => ({ readers: catalogue.readers, pseudonyms: newPseudonyms(), refs: chatRefs(), anonymising: () => true, persons: () => [], mayRead: () => false })
   const open = (reads: ChatReads, path: string) =>
     runChatTool(
-      { catalogue, reads, attachments: [], readsPdf: false, cited: [], showChip: () => undefined, showProposal: () => undefined, showChoices: () => undefined },
+      { catalogue, reads, attachments: [], readsPdf: false, cited: [], showChip: () => undefined, showProposal: () => undefined, showWays: () => undefined },
       { id: 'call', name: 'kuna_docs', args: { path } },
     )
 

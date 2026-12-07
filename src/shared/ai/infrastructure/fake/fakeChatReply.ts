@@ -15,9 +15,11 @@ const ANSWERS = {
     readFile: 'I read the first rows of the file.',
     noFile: 'Attach a file with the paperclip first.',
     foundSoFar: 'I read the pages I could in one go and there are more to read. Say go on and I will carry on.',
-    choices: ['Just this payment', 'Every payment to them'],
-    whichWay:
-      'I can do this two ways.\n\n- **Just this payment**: only this row gets the category.\n- **Every payment to them**: a rule gives it to each of their payments, past and coming.\n\nWhich one?',
+    ways: [
+      { name: 'Just this payment', says: 'Only this row gets the category.' },
+      { name: 'Every payment to them', says: 'A rule gives it to each of their payments, past and coming.' },
+    ],
+    whichWay: 'Which one?',
     picked: 'Fine, I will go that way.',
     searched: 'I searched the web and found two pages that answer it. Both are listed under this answer.',
     searches: ['example savings rates', 'example bank fees for a foreign card payment'],
@@ -33,9 +35,11 @@ const ANSWERS = {
     readFile: 'Pročitao sam prve retke datoteke.',
     noFile: 'Najprije priložite datoteku spajalicom.',
     foundSoFar: 'Pročitao sam stranice koje sam mogao odjednom, a ima ih još za pročitati. Recite nastavi i idem dalje.',
-    choices: ['Samo ovo plaćanje', 'Sva plaćanja njima'],
-    whichWay:
-      'To mogu na dva načina.\n\n- **Samo ovo plaćanje**: kategoriju dobiva samo ovaj redak.\n- **Sva plaćanja njima**: jedno je pravilo daje svim njihovim plaćanjima, prošlima i budućima.\n\nKoji odabirete?',
+    ways: [
+      { name: 'Samo ovo plaćanje', says: 'Kategoriju dobiva samo ovaj redak.' },
+      { name: 'Sva plaćanja njima', says: 'Jedno je pravilo daje svim njihovim plaćanjima, prošlima i budućima.' },
+    ],
+    whichWay: 'Koji odabirete?',
     picked: 'U redu, idem tim putem.',
     searched: 'Pretražio sam web i našao dvije stranice koje odgovaraju na pitanje. Obje su navedene ispod odgovora.',
     searches: ['primjer kamata na štednju', 'primjer naknade banke za plaćanje stranom karticom'],
@@ -155,10 +159,10 @@ export function fakeChatReply(request: ModelRequest, tokens: ModelTokens, invent
     return answersSince(request).some((answer) => answer.isError) ? answered(request, says.foundSoFar, tokens) : lookup(lookups, 'kuna_docs', { path: 'spending' }, tokens)
   }
   if (/^ask me which way|^pitaj me koji način/i.test(typed)) {
-    return lookups === 0 ? lookup(lookups, 'offer_choices', { choices: says.choices }, tokens) : answered(request, says.whichWay, tokens)
+    return lookups === 0 ? lookup(lookups, 'offer_choices', { ways: says.ways }, tokens) : answered(request, says.whichWay, tokens)
   }
   if (/^search the web|^pretraži web/i.test(typed)) return answered(request, says.searched, tokens, { queries: says.searches, sources: says.sources })
-  if (says.choices.includes(typed)) return answered(request, says.picked, tokens)
+  if (says.ways.some((way) => way.name === typed)) return answered(request, says.picked, tokens)
   if (/crypto|kripto/i.test(typed)) return answered(request, says.cannot, tokens)
   if (/feature|značajk/i.test(typed)) {
     if (lookups === 0) return lookup(lookups, 'show_screen', { route: 'issues', params: [] }, tokens)

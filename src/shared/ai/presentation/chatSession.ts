@@ -4,7 +4,7 @@ import type { CheckedProposal, DoneWarning, UndoResult } from '../../app/assista
 import { removesFile } from '../../app/browserFileStep'
 import type { Catalogue } from '../application/catalogue'
 import type { ChatReads } from '../application/chatReads'
-import type { ChatChip } from '../application/chatTools'
+import type { ChatChip, ChatWay } from '../application/chatTools'
 import { FOUND_NOTHING } from '../application/modelPort'
 import type { ModelTurn } from '../application/modelPort'
 import { NOTHING_TAGGED, contextLine, elementLine, runChatTurn } from '../application/runChatTurn'
@@ -25,6 +25,7 @@ import { askChat, chatOpenings, openChat, openChatAbout, removeChatElement } fro
 import type { AskedElement } from './chatDock'
 import { contextAt } from './chatKnowledge'
 import type { ChatWhere } from './chatKnowledge'
+import { answerWritten } from './chatLine'
 import type { ChatLine, ChatProposal, MessageOrigin, ReplyOffer } from './chatLine'
 import { chatPromptFiles, attachFiles, filesSentInChat, forgetPromptFiles, promptPdfsRefused, sentFiles } from './chatPromptFiles'
 import { RESTORED_CONTEXT, earlierTurns, restoredProposal, savedLine } from './chatSavedLine'
@@ -105,6 +106,7 @@ function added(role: ChatLine['role'], text: string, note = false, at = Date.now
     stopped: false,
     byKuna: false,
     web: FOUND_NOTHING,
+    ways: [],
     offers: [],
   })
   return lines[lines.length - 1]!
@@ -160,10 +162,11 @@ function restored(saved: SavedChat): void {
     shown.stopped = line.stopped === true
     shown.byKuna = line.byKuna === true
     shown.web = line.web ?? FOUND_NOTHING
+    shown.ways = [...(line.ways ?? [])]
   }
   pseudonyms = newPseudonyms(PERSON_WORD, saved.aliases)
   refs = chatRefs(saved.refsHandedOut)
-  for (const answer of saved.lines.filter((line) => line.role === 'assistant' && !line.strayFigure)) refs.noteFiguresIn(answer.text)
+  for (const answer of saved.lines.filter((line) => line.role === 'assistant' && !line.strayFigure)) refs.noteFiguresIn(answerWritten(answer.text, answer.ways ?? []))
   history = earlierTurns(saved.lines)
   outcomes.push(RESTORED_CONTEXT)
   Object.assign(spent, saved.spent)
@@ -315,7 +318,7 @@ export async function sendChatMessage(message: string, where: ChatWhere, knowled
   // Links and cards land under the answer once the answer is whole, so text arriving above them never moves them from under a tap.
   const heldChips: ChatChip[] = []
   const heldProposals: ChatProposal[] = []
-  let heldChoices: readonly string[] = []
+  let heldWays: readonly ChatWay[] = []
   current?.abort()
   const controller = new AbortController()
   current = controller
@@ -359,8 +362,8 @@ export async function sendChatMessage(message: string, where: ChatWhere, knowled
         line.sent.push(sent)
         if (sent.read.kind === 'document' || sent.read.kind === 'cells') readThisTurn.add(sent.read.name)
       },
-      showChoices: (choices) => {
-        if (current === controller) heldChoices = choices
+      showWays: (ways) => {
+        if (current === controller) heldWays = ways
       },
       showProposal: (app, proposal, next) => {
         if (current !== controller) return
@@ -385,8 +388,9 @@ export async function sendChatMessage(message: string, where: ChatWhere, knowled
     if (end.kind === 'answer') {
       line.text = end.text
       line.web = end.web
-      line.offers = end.ranOutOfRounds ? [{ kind: 'goOn' }] : heldChoices.map((name) => ({ kind: 'choice', name }))
-      line.strayFigure = refs.holdsStrayFigure(end.text)
+      line.ways = end.ranOutOfRounds ? [] : [...heldWays]
+      line.offers = end.ranOutOfRounds ? [{ kind: 'goOn' }] : heldWays.map(({ name }) => ({ kind: 'choice', name }))
+      line.strayFigure = refs.holdsStrayFigure(answerWritten(end.text, line.ways))
       history = end.turns
       lastContext = contextNow
       lastElement = elementNow

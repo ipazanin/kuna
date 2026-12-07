@@ -1,6 +1,6 @@
 import type { CheckedProposal, DoneWarning, UndoResult } from '../../app/assistantOperations'
 import type { WebFound } from '../application/modelPort'
-import type { ChatChip } from '../application/chatTools'
+import type { ChatChip, ChatWay } from '../application/chatTools'
 import type { SentRead } from '../application/runChatTurn'
 import type { ProposalState, SavedProposal } from '../application/savedChat'
 
@@ -34,8 +34,20 @@ export interface ChatLine {
   byKuna: boolean
   /** What the answer searched the web for and the pages it cites. */
   web: WebFound
+  /** The ways the answer lists for the person to pick from, which stay with the answer after the pick. */
+  ways: ChatWay[]
   /** The replies the answer offers as buttons until the person sends another message. They are not kept with the chat. */
   offers: ReplyOffer[]
+}
+
+/** An answer's ways as the list a person reads under it, each name in bold before its sentence. */
+export function waysListed(ways: readonly ChatWay[]): string {
+  return ways.map((way) => `- **${way.name}**: ${way.says}`).join('\n')
+}
+
+/** Everything an answer wrote: its text and the ways it lists, which Kuna checks for figures and the model hears again. */
+export function answerWritten(text: string, ways: readonly ChatWay[]): string {
+  return [text, waysListed(ways)].filter((part) => part !== '').join('\n\n')
 }
 
 /**
