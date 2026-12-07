@@ -10,8 +10,6 @@ defineProps<{
   /** Empty for a row with no category. */
   category: string
   bucket: Bucket
-  /** Wraps the name below 640 px instead of cutting it, for a chip inside a control a phone cannot long press. */
-  wrapsOnPhone?: boolean
 }>()
 
 const names = useDisplayNames()
@@ -21,7 +19,7 @@ const colours = useCategoryColours()
 <template>
   <span class="category-chip" :class="{ uncategorised: category === '' }">
     <span class="size-2 shrink-0 rounded-[2px]" :style="{ background: colours(category, bucket) }" aria-hidden="true" />
-    <CutText :class="{ 'max-sm:break-words max-sm:whitespace-normal': wrapsOnPhone }">{{ category === '' ? words.noCategory : names.category(category) }}</CutText>
+    <CutText>{{ category === '' ? words.noCategory : names.category(category) }}</CutText>
   </span>
 </template>
 

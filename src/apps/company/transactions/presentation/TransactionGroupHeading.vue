@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import type { RouteLocationRaw } from 'vue-router'
 import UIcon from '@nuxt/ui/components/Icon.vue'
 
 import { monthLabel } from '../../../../shared/calendar/monthLabel'
@@ -7,18 +8,23 @@ import { negateMoney } from '../../../../shared/money/money'
 import { formatPercent } from '../../../../shared/money/moneyFormat'
 import { pointsOfShare } from '../../../../shared/money/percent'
 import CutText from '../../../../shared/ui/CutText.vue'
+import DrillLink from '../../../../shared/ui/DrillLink.vue'
 import MoneyText from '../../../../shared/ui/MoneyText.vue'
+import { plural } from '../../../../shared/text/translation'
+import { counterpartyLink } from '../../counterparties/presentation/counterpartyLinks'
 import { inSentence } from '../../settings/domain/profitAndLossLabels'
+import { categoryLink } from '../../sorting/presentation/sortingLinks'
 import { useDisplayNames } from '../../workbook/application/useDisplayNames'
 import { isDefinedBucket } from '../../workbook/domain/bucket'
 import type { DefinedBucket } from '../../workbook/domain/bucket'
 import { useCategoryColours } from '../../workbook/presentation/categoryColours'
 import type { GroupShare, TransactionGroup } from '../domain/transactionGroups'
-import CategoryChip from './CategoryChip.vue'
 import { words } from './words'
-import { plural } from '../../../../shared/text/translation'
 
-/** The heading of one group of transactions, which collapses and expands the group. */
+/**
+ * The heading of one group of transactions. A category or a counterparty group folds from its arrow and opens its page from its
+ * name. A month, and the rows with no category or no counterparty, have no page, so their whole heading is one button that folds.
+ */
 const props = defineProps<{
   group: TransactionGroup
   expanded: boolean
@@ -55,8 +61,8 @@ const shareWhole = computed(() => {
   }
 })
 
-/** A category's bar wears its colour, or its bucket's. A counterparty has no colour of its own. */
-const shareColour = computed(() => (props.group.kind === 'category' ? colours.value(props.group.category, props.group.bucket) : 'var(--chart-deemphasis)'))
+/** A category's swatch and bar wear its colour, or its bucket's. A counterparty has no colour of its own. */
+const groupColour = computed(() => (props.group.kind === 'category' ? colours.value(props.group.category, props.group.bucket) : 'var(--chart-deemphasis)'))
 
 const groupName = computed(() => {
   const shown = props.group
@@ -64,36 +70,51 @@ const groupName = computed(() => {
   if (shown.kind === 'category') return shown.category === '' ? words.noCategory : names.value.category(shown.category)
   return shown.label || words.noCounterparty
 })
+
+/** A counterparty known by its IBAN alone still has a page. */
+const page = computed<RouteLocationRaw | null>(() => {
+  const shown = props.group
+  if (shown.kind === 'category') return shown.category === '' ? null : categoryLink(shown.category)
+  if (shown.kind === 'counterparty') return shown.label === '' && shown.iban === '' ? null : counterpartyLink(shown.key)
+  return null
+})
 </script>
 
 <template>
   <!-- A card narrower than a month's name and three figures on one line moves the figures under the name. Both lists that hold the heading are containers. -->
-  <!-- Below 640 px the group's name wraps, since a phone cannot long press a toggle to read a cut name. -->
-  <button
-    type="button"
-    class="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2.5 py-2.5 ps-3 pe-4 text-start text-[0.8125rem] text-highlighted transition-colors hover:bg-accented focus-inset @max-[44rem]:grid-cols-[auto_minmax(0,1fr)] @max-[44rem]:gap-y-1.5 @max-[44rem]:py-2"
-    :aria-expanded="expanded"
-    data-testid="group-toggle"
-    @click="emit('toggle')"
+  <!-- Below 640 px the group's name wraps, since a phone cannot long press a control to read a cut name. -->
+  <component
+    :is="page ? 'div' : 'button'"
+    class="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2.5 py-2.5 ps-3 pe-4 text-start text-[0.8125rem] text-highlighted @max-[44rem]:grid-cols-[auto_minmax(0,1fr)] @max-[44rem]:gap-y-1.5 @max-[44rem]:py-2"
+    :class="{ 'transition-colors hover:bg-accented focus-inset': !page }"
+    v-bind="page ? {} : { type: 'button', 'aria-expanded': expanded, 'data-testid': 'group-toggle', onClick: () => emit('toggle') }"
+    data-group-heading
   >
-    <UIcon name="i-lucide-chevron-down" class="size-4 text-muted transition-transform motion-reduce:transition-none" :class="{ '-rotate-90': !expanded }" aria-hidden="true" />
+    <button
+      v-if="page"
+      type="button"
+      class="-my-2.5 -ms-3 flex items-center self-stretch ps-3 pe-1 focus-inset @max-[44rem]:-my-2"
+      :aria-label="words.group.foldOf(groupName)"
+      :aria-expanded="expanded"
+      data-testid="group-toggle"
+      @click="emit('toggle')"
+    >
+      <UIcon name="i-lucide-chevron-down" class="size-4 text-muted transition-transform motion-reduce:transition-none" :class="{ '-rotate-90': !expanded }" aria-hidden="true" />
+    </button>
+    <UIcon v-else name="i-lucide-chevron-down" class="size-4 text-muted transition-transform motion-reduce:transition-none" :class="{ '-rotate-90': !expanded }" aria-hidden="true" />
 
     <span class="flex min-w-0 items-center gap-3 @max-[44rem]:gap-2">
-      <template v-if="group.kind === 'category'">
-        <CategoryChip :category="group.category" :bucket="group.bucket" wraps-on-phone class="min-w-0 shrink" />
-        <span class="type-caption whitespace-nowrap">{{ bucketLabel }}</span>
-      </template>
-      <template v-else-if="group.kind === 'month'">
-        <CutText class="min-w-0 font-medium max-sm:break-words max-sm:whitespace-normal">{{ groupName }}</CutText>
-        <span v-if="group.coverage !== 'complete'" class="inline-flex items-center gap-1.5 type-caption whitespace-nowrap">
-          <span class="swatch swatch-hatched" :style="{ '--swatch': 'var(--chart-deemphasis)' }" aria-hidden="true" />
-          {{ group.coverage === 'month-so-far' ? words.group.monthSoFar : words.group.partMonth }}
-        </span>
-      </template>
-      <template v-else>
-        <CutText class="min-w-0 font-medium max-sm:break-words max-sm:whitespace-normal">{{ groupName }}</CutText>
-        <CutText v-if="group.iban" class="font-mono tracking-[-0.01em] type-caption max-sm:min-w-12 max-sm:flex-1">{{ group.iban }}</CutText>
-      </template>
+      <span v-if="group.kind === 'category'" class="size-2 shrink-0 rounded-[2px]" :style="{ background: groupColour }" aria-hidden="true" />
+      <DrillLink v-if="page" kind="record" :to="page" class="flex min-w-0 font-medium max-sm:-my-3" data-testid="group-open">
+        <CutText class="min-w-0 max-sm:break-words max-sm:whitespace-normal" data-testid="group-name">{{ groupName }}</CutText>
+      </DrillLink>
+      <CutText v-else class="min-w-0 font-medium max-sm:break-words max-sm:whitespace-normal" data-testid="group-name">{{ groupName }}</CutText>
+      <span v-if="group.kind === 'category'" class="type-caption whitespace-nowrap">{{ bucketLabel }}</span>
+      <span v-else-if="group.kind === 'month' && group.coverage !== 'complete'" class="inline-flex items-center gap-1.5 type-caption whitespace-nowrap">
+        <span class="swatch swatch-hatched" :style="{ '--swatch': 'var(--chart-deemphasis)' }" aria-hidden="true" />
+        {{ group.coverage === 'month-so-far' ? words.group.monthSoFar : words.group.partMonth }}
+      </span>
+      <CutText v-else-if="group.kind === 'counterparty' && group.iban" class="font-mono tracking-[-0.01em] type-caption max-sm:min-w-12 max-sm:flex-1">{{ group.iban }}</CutText>
       <span class="figure shrink-0 type-caption whitespace-nowrap">{{ rowCount }}</span>
     </span>
 
@@ -119,7 +140,7 @@ const groupName = computed(() => {
           :title="words.group.shareOf(formatPercent(share.fraction), shareWhole)"
         >
           <span class="h-1 flex-1 overflow-hidden rounded-xs bg-accented" aria-hidden="true">
-            <span class="block h-full rounded-xs" :style="{ width: `${Math.min(100, Math.max(0, pointsOfShare(share.fraction)))}%`, background: shareColour }" />
+            <span class="block h-full rounded-xs" :style="{ width: `${Math.min(100, Math.max(0, pointsOfShare(share.fraction)))}%`, background: groupColour }" />
           </span>
           <span class="figure w-12 text-end type-caption">{{ formatPercent(share.fraction) }}</span>
           <span class="sr-only">{{ words.group.ofWhole(shareWhole) }}</span>
@@ -128,5 +149,5 @@ const groupName = computed(() => {
         <MoneyText :cents="group.total" tone="flow" class="min-w-26 text-end font-medium @max-[44rem]:min-w-0" />
       </template>
     </span>
-  </button>
+  </component>
 </template>

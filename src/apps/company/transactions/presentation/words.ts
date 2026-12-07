@@ -181,6 +181,7 @@ export const en = {
     wholes: { cost: 'costs', moneyIn: 'money in', moneyOut: 'money out' },
     shareOf: (percent: string, whole: string) => `${percent} of ${whole}`,
     ofWhole: (whole: string) => `of ${whole}`,
+    foldOf: (group: string) => `Rows of ${group}`,
   },
   picker: {
     choose: 'Choose a category',
@@ -426,6 +427,7 @@ export const hr: Translation<typeof en> = {
     wholes: { cost: 'troškova', moneyIn: 'uplata', moneyOut: 'isplata' },
     shareOf: (percent, whole) => `${percent} od ${whole}`,
     ofWhole: (whole) => `od ${whole}`,
+    foldOf: (group) => `Stavke: ${group}`,
   },
   picker: {
     choose: 'Odaberi kategoriju',

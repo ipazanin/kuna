@@ -2,7 +2,7 @@
  * Cut text shows its full text only while it is cut: on hover, on keyboard focus of the text or the link that holds it, and on
  * a long press of a text outside any control, where a tap elsewhere closes it again. The gallery's specimen holds each case,
  * the sidebar shows a long company name under its app with room above the first page, and Transactions' group headings
- * wrap their names on a phone.
+ * wrap their names on a phone and open a category's or a counterparty's page from its name.
  */
 
 import { en as transactionsEnglish, hr as transactionsCroatian } from '../../src/apps/company/transactions/presentation/words.ts'
@@ -148,12 +148,12 @@ export function transactionGroupsFlowIn(language) {
         })
       await press(option.asElement())
       await page.waitForFunction(() => !document.querySelector('[role="listbox"]'), { timeout: 5_000 })
-      await page.waitForSelector('[data-testid="group-toggle"]', { visible: true, timeout: 10_000 })
+      await page.waitForSelector('[data-group-heading]', { visible: true, timeout: 10_000 })
       await delay(300)
-      const headings = await page.$$eval('[data-testid="group-toggle"]', (toggles) =>
-        toggles.map((toggle) => {
-          const [name] = toggle.querySelectorAll('[data-cut-text]')
-          const iban = toggle.querySelector('.font-mono[data-cut-text]')
+      const headings = await page.$$eval('[data-group-heading]', (shown) =>
+        shown.map((heading) => {
+          const name = heading.querySelector('[data-testid="group-name"]') ?? undefined
+          const iban = heading.querySelector('.font-mono[data-cut-text]')
           return {
             name: name?.textContent?.trim() ?? '',
             cut: name !== undefined && (name.scrollWidth > name.clientWidth + 1 || name.scrollHeight > name.clientHeight + 1),
@@ -168,9 +168,28 @@ export function transactionGroupsFlowIn(language) {
       const wrongIban = headings.filter((heading) => heading.ibanSize !== null && heading.ibanSize !== '12px')
       if (wrongIban.length > 0) throw new Error(`a counterparty's IBAN is ${wrongIban[0].ibanSize}, not 12px`)
       await ringSitsInside(page, await page.$('[data-testid="group-toggle"]'), `a ${grouping} group's heading`)
-      await shootAt(page, shoot, '[data-testid="group-toggle"]', await shotInLanguage(page, `transactions-group-${grouping}`))
+      await shootAt(page, shoot, '[data-group-heading]', await shotInLanguage(page, `transactions-group-${grouping}`))
+      if (grouping !== 'month') await openGroupPage(page, press, grouping)
     }
   }
+}
+
+/** The name on a category or counterparty heading opens its page, and Back returns to Transactions. A month heading has no page. */
+async function openGroupPage(page, press, grouping) {
+  const name = await page.$('[data-testid="group-open"]')
+  if (name === null) throw new Error(`no ${grouping} group's name opens its page`)
+  const target = await name.evaluate((link) => link.getAttribute('href') ?? '')
+  const route = grouping === 'category' ? '#/company/category?' : '#/company/counterparty?'
+  if (!target.startsWith(route)) throw new Error(`a ${grouping} group's name links to ${target}, not its page`)
+  await name.evaluate((link) => link.scrollIntoView({ block: 'center' }))
+  await press(name)
+  await page
+    .waitForFunction((wanted) => window.location.hash === wanted, { timeout: 5_000 }, target)
+    .catch(async () => {
+      throw new Error(`pressing a ${grouping} group's name went to ${await page.evaluate(() => window.location.hash)}, not ${target}`)
+    })
+  await page.goBack()
+  await page.waitForFunction(() => window.location.hash.startsWith('#/company/transactions'), { timeout: 5_000 })
 }
 
 /**

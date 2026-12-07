@@ -247,7 +247,7 @@ export function companyDrillTouchSteps({ page, width, shoot, shots, BASE }) {
     await page.waitForSelector('[data-testid="transaction-group"]')
     // The option list fades out. A tap before it is gone lands on it.
     await delay(400)
-    const firstCategory = await page.evaluate(() => document.querySelector('[data-testid="transaction-group"] .category-chip')?.textContent?.trim() ?? '')
+    const firstCategory = await page.evaluate(() => document.querySelector('[data-testid="transaction-group"] [data-testid="group-name"]')?.textContent?.trim() ?? '')
     await page.tap('[data-testid="transaction-group"] [data-testid="group-toggle"]')
     await expect(groupState(page, firstCategory), (state) => state?.expanded === false && state.cards === 0, `tapping "${firstCategory}" did not collapse it`)
     await inspect(page, `${width}px grouped, one collapsed`)
@@ -1593,7 +1593,7 @@ async function tapUntilDrillOffered(page, canvas = '.chart-body canvas') {
 /** Whether the group of one category is expanded, and how many cards it shows between its heading and the next one. */
 function groupState(page, category) {
   return page.evaluate((wanted) => {
-    const group = [...document.querySelectorAll('[data-testid="transaction-group"]')].find((heading) => heading.querySelector('.category-chip')?.textContent?.trim() === wanted)
+    const group = [...document.querySelectorAll('[data-testid="transaction-group"]')].find((heading) => heading.querySelector('[data-testid="group-name"]')?.textContent?.trim() === wanted)
     if (!group) return null
     let cards = 0
     for (let next = group.nextElementSibling; next !== null && next.getAttribute('data-testid') !== 'transaction-group'; next = next.nextElementSibling) {
