@@ -7,6 +7,7 @@ import { formatChartMoney, formatMoney } from '../../../../shared/money/moneyFor
 import type { LegendEntry } from '../../../../shared/ui/ChartLegend.vue'
 import type { DrillChart } from '../../filters/presentation/chartDrill'
 import { shownBucketLines } from '../../settings/domain/profitAndLossLabels'
+import { bucketLabel } from '../../workbook/presentation/bucketWords'
 import type { Settings } from '../../settings/domain/settings'
 import type { ProfitAndLossLine } from '../../workbook/domain/bucketTotals'
 import type { MonthOfProfitAndLoss } from '../domain/monthlyProfitAndLoss'
@@ -20,7 +21,7 @@ export interface ProfitAndLossSeries {
 
 /** Income and each cost line on screen, named by the settings. */
 export function profitAndLossSeries(settings: Settings): ProfitAndLossSeries[] {
-  return shownBucketLines(settings).map(({ line, bucket }) => ({ name: settings.bucketLabels[bucket], line, tone: bucket }))
+  return shownBucketLines(settings).map(({ line, bucket }) => ({ name: bucketLabel(settings, bucket), line, tone: bucket }))
 }
 
 /** The legend entries of those series, in the bucket colours. */

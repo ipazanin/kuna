@@ -14,7 +14,8 @@ import EmptyState from '../../../../shared/ui/EmptyState.vue'
 import SearchField from '../../../../shared/ui/SearchField.vue'
 import { useAddressSearch } from '../../../../shared/ui/useAddressSearch'
 import { useFilters } from '../../filters/application/filterStore'
-import { DEFAULT_BUCKET_LABELS } from '../../settings/domain/settings'
+import { DEFAULT_SETTINGS } from '../../settings/domain/settings'
+import { bucketLabelsOf } from '../../workbook/presentation/bucketWords'
 import { withoutChips } from '../../filters/presentation/filterChips'
 import FilterBar from '../../filters/presentation/FilterBar.vue'
 import ImportPanel from '../../imports/presentation/ImportPanel.vue'
@@ -116,7 +117,7 @@ const groups = computed<TransactionGroup[] | null>(() => {
   return groupBy.value === 'none' || shown === null ? null : groupTransactions(sortedRows.value, groupBy.value, { window: shown.window, counterpartyLabels: labels.value })
 })
 
-const bucketLabels = computed(() => ledger.value?.workbook.settings.bucketLabels ?? DEFAULT_BUCKET_LABELS)
+const bucketLabels = computed(() => bucketLabelsOf(ledger.value?.workbook.settings ?? DEFAULT_SETTINGS))
 
 /** The bank rows picked to be labelled, by their id, or null while a tap opens a row. Books from before items keep no labels, so they offer their move instead. */
 const picked = ref<ReadonlySet<string> | null>(null)

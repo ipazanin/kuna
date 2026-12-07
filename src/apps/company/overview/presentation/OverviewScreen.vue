@@ -29,6 +29,7 @@ import DrillChartCard from '../../filters/presentation/DrillChartCard.vue'
 import FilterBar from '../../filters/presentation/FilterBar.vue'
 import { useSettings } from '../../settings/application/useSettings'
 import { costLabelsInSentence, lineLabel } from '../../settings/presentation/profitAndLossWords'
+import { bucketLabel } from '../../workbook/presentation/bucketWords'
 import { shownLines } from '../../settings/domain/profitAndLossLabels'
 import { useFilteredLedger } from '../../transactions/application/useFilteredLedger'
 import { monthlyProfitAndLoss } from '../../trends/domain/monthlyProfitAndLoss'
@@ -157,7 +158,7 @@ const overview = computed(() => {
         to: drillLocation(drillToTransactions({ period: LAST_12_MONTHS, buckets: LINE_BUCKETS.net })),
         trend: lastTwelve.map((month) => month.lines.net.amount),
         caption: words.tiles.perMonth(formatMoney(averages.last12.lines.net.perMonth), averagedMonths),
-        definition: words.tiles.netDefinition(shown.bucketLabels.income, costs),
+        definition: words.tiles.netDefinition(bucketLabel(shown, 'income'), costs),
       },
       {
         label: words.tiles.monthlyCosts,

@@ -24,7 +24,8 @@ import { mailAddressesFault, mailAddressesOf, mailPhraseFault } from '../../../.
 import type { MailSearchFault } from '../../../../shared/mail/domain/mailSource'
 import { personPayeesOf } from '../../../../shared/privacy/domain/personPayees'
 import { personPayeesText } from './personPayeesSetting'
-import { words } from './words'
+import { CROATIAN_BUCKET_NAMES, ENGLISH_BUCKET_NAMES } from '../../workbook/domain/bucketNames'
+import { DERIVED_LINE_NAMES } from './profitAndLossLabels'
 import type { CompanyBookProblem, SettingRefusal } from '../../workbook/domain/companyBookProblem'
 import type { LabelsClash, SettingProblem } from './settingProblem'
 
@@ -46,8 +47,8 @@ export interface Settings {
   readonly currency: string
   /** A BCP 47 tag, such as `en-GB`, for grouping and the decimal mark. Blank follows the language on screen. */
   readonly numberLocale: string
-  /** What each bucket is called on screen. A label the file keeps as Kuna wrote it shows in the language on screen. The identifiers themselves never change. */
-  readonly bucketLabels: Readonly<Record<DefinedBucket, string>>
+  /** What the file labels each bucket, or null where it keeps Kuna's name, which the screen words in its language. The identifiers themselves never change. */
+  readonly bucketLabels: Readonly<Record<DefinedBucket, string | null>>
   /** Off hides owner pay and owner earns. Owner-pay rows still count as costs. */
   readonly ownerPayModule: boolean
   /** The `flagged_by` value a person's confirmation will write. */
@@ -88,18 +89,15 @@ export interface BillingTerms {
   readonly client: string
 }
 
-/** The bucket labels new books store, which stay English whatever the language on screen. */
-const STORED_BUCKET_LABELS: Readonly<Record<DefinedBucket, string>> = {
-  income: 'Income',
-  operating: 'Operating cost',
-  taxes: 'Taxes',
-  'owner-pay': 'Owner pay',
-  financing: 'Financing',
-  neutral: 'Neutral',
+/** Every bucket keeping Kuna's name. */
+const KUNA_BUCKET_LABELS: Readonly<Record<DefinedBucket, null>> = {
+  income: null,
+  operating: null,
+  taxes: null,
+  'owner-pay': null,
+  financing: null,
+  neutral: null,
 }
-
-/** What each bucket is called on screen while the file keeps Kuna's label for it. */
-export const DEFAULT_BUCKET_LABELS: Readonly<Record<DefinedBucket, string>> = words.bucketLabels
 
 export const DEFAULT_SETTINGS: Settings = {
   templateVersion: TEMPLATE_VERSION,
@@ -107,7 +105,7 @@ export const DEFAULT_SETTINGS: Settings = {
   companyName: '',
   currency: 'EUR',
   numberLocale: '',
-  bucketLabels: DEFAULT_BUCKET_LABELS,
+  bucketLabels: KUNA_BUCKET_LABELS,
   ownerPayModule: false,
   reviewLabel: 'human',
   cardSettlementIbans: [],
@@ -154,8 +152,8 @@ export const DEFAULT_SETTINGS: Settings = {
 /** `flagged_by` values the categoriser writes, which a person's label must not reuse. */
 const MACHINE_FLAGS = ['rule', 'ai'] as const
 
-/** Names the screens already give derived lines and chart series, so no bucket label may take them. */
-const RESERVED_LABELS = [...new Set(['net', 'all costs', 'owner earns', 'kept', ...Object.values(words.lines).map((line) => line.toLowerCase())])]
+/** Names the screens already give derived lines and chart series in either language, so no bucket label may take them. */
+const RESERVED_LABELS = ['kept', ...Object.values(DERIVED_LINE_NAMES.en), ...Object.values(DERIVED_LINE_NAMES.hr)].map((line) => line.toLowerCase())
 
 const LABEL_MAX_LENGTH = 40
 
@@ -211,14 +209,20 @@ export function bucketLabelKey(bucket: DefinedBucket): BucketLabelKey {
   return `label_${bucket.replace('-', '_')}`
 }
 
+/** A bucket's label as typed, trimmed, or null when it is Kuna's own name for that bucket in English or Croatian. */
+export function typedBucketLabel(bucket: DefinedBucket, text: string): string | null {
+  const label = text.trim()
+  return label === ENGLISH_BUCKET_NAMES[bucket] || label === CROATIAN_BUCKET_NAMES[bucket] ? null : label
+}
+
 const BUCKET_LABEL_DEFINITIONS: readonly SettingDefinition<Settings>[] = BUCKETS.map((bucket) => ({
   key: bucketLabelKey(bucket),
   note: `What the ${bucket} bucket is called on screen. The bucket itself keeps its name in the categories tab.`,
   type: 'text',
-  valueOf: (settings) => (settings.bucketLabels[bucket] === DEFAULT_BUCKET_LABELS[bucket] ? STORED_BUCKET_LABELS[bucket] : settings.bucketLabels[bucket]),
+  valueOf: (settings) => settings.bucketLabels[bucket] ?? ENGLISH_BUCKET_NAMES[bucket],
   apply: (settings, value) => {
-    const label = value.trim() === STORED_BUCKET_LABELS[bucket] ? DEFAULT_BUCKET_LABELS[bucket] : value.trim()
-    return appliedUnless(labelProblem(label), () => ({ ...settings, bucketLabels: { ...settings.bucketLabels, [bucket]: label } }))
+    const label = typedBucketLabel(bucket, value)
+    return appliedUnless(label === null ? null : labelProblem(label), () => ({ ...settings, bucketLabels: { ...settings.bucketLabels, [bucket]: label } }))
   },
 }))
 
@@ -639,10 +643,10 @@ export function parseSettings(rows: readonly SettingEntry[], packKeys: ReadonlyS
   }
   const key = rows.map(keyOfRow).find((candidate) => candidate.startsWith('label_')) ?? null
   const reset: RecordProblem<CompanyBookProblem> = { id: key === null ? null : recordIdOf(SETTING_RECORDS, key), label: [key ?? 'label_'], reason: { kind: 'setting-labels-reset', clash } }
-  return { settings: { ...settings, bucketLabels: DEFAULT_BUCKET_LABELS }, problems: [...problems, reset] }
+  return { settings: { ...settings, bucketLabels: KUNA_BUCKET_LABELS }, problems: [...problems, reset] }
 }
 
-/** Why the bucket labels the settings hold would be reset, two of them being the same, or null when each is its own. */
+/** Why the bucket labels the settings hold would be reset, a label already naming another bucket, or null when each is its own. */
 export function bucketLabelsClash(rows: readonly SettingEntry[]): LabelsClash | null {
   return labelClash(readCoreKeys(rows, new Set()).settings.bucketLabels)
 }
@@ -800,19 +804,34 @@ export function settingsErrors(settings: Settings): Partial<Record<SettingsField
     const problem = invoicingProblem(field, invoicingText(field, value))
     if (problem !== null) errors[field] = problem
   }
-  const seen = new Map<string, DefinedBucket>()
   for (const bucket of BUCKETS) {
     const label = settings.bucketLabels[bucket]
-    const problem = labelProblem(label)
-    const taken = seen.get(label.toLowerCase())
+    const problem = label === null ? null : labelProblem(label)
+    const taken = takenBy(settings.bucketLabels, bucket)
     if (problem !== null) {
       errors[bucket] = problem
-    } else if (taken !== undefined) {
+    } else if (taken !== null) {
       errors[bucket] = { kind: 'setting-label-taken', bucket: taken }
     }
-    seen.set(label.toLowerCase(), bucket)
   }
   return errors
+}
+
+/** What names a bucket, lower-cased: its label, or Kuna's names for it in both languages while it keeps them. */
+function namesOf(labels: Settings['bucketLabels'], bucket: DefinedBucket): readonly string[] {
+  const label = labels[bucket]
+  return (label === null ? [ENGLISH_BUCKET_NAMES[bucket], CROATIAN_BUCKET_NAMES[bucket]] : [label]).map((name) => name.toLowerCase())
+}
+
+/**
+ * The bucket whose name a bucket's label already is, or null. A label is taken by a bucket before it by any name, and by one after
+ * it only by Kuna's names, so of two buckets labelled alike only the second is named. Kuna's names never take each other.
+ */
+function takenBy(labels: Settings['bucketLabels'], bucket: DefinedBucket): DefinedBucket | null {
+  const label = labels[bucket]
+  if (label === null) return null
+  const position = BUCKETS.indexOf(bucket)
+  return BUCKETS.find((other, index) => other !== bucket && (index < position || labels[other] === null) && namesOf(labels, other).includes(label.toLowerCase())) ?? null
 }
 
 function labelProblem(label: string): SettingProblem | null {
@@ -822,15 +841,13 @@ function labelProblem(label: string): SettingProblem | null {
   return null
 }
 
-function labelClash(labels: Readonly<Record<DefinedBucket, string>>): LabelsClash | null {
-  const seen = new Map<string, DefinedBucket>()
+function labelClash(labels: Settings['bucketLabels']): LabelsClash | null {
   for (const bucket of BUCKETS) {
-    const label = labels[bucket].toLowerCase()
-    const taken = seen.get(label)
-    if (taken !== undefined) {
-      return { kind: 'setting-labels-clash', taken, bucket, label: labels[bucket] }
+    const taken = takenBy(labels, bucket)
+    const label = labels[bucket]
+    if (taken !== null && label !== null) {
+      return { kind: 'setting-labels-clash', taken, bucket, label }
     }
-    seen.set(label, bucket)
   }
   return null
 }

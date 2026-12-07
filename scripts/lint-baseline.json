@@ -148,7 +148,6 @@
     "src/apps/company/packs/hr-doo/domain/yearEnd/yearEndOpenItems.ts",
     "src/apps/company/rules/domain/ruleSummary.ts",
     "src/apps/company/rules/domain/rulesTabChange.ts",
-    "src/apps/company/settings/domain/settings.ts",
     "src/apps/company/transactions/domain/filterTransactions.ts",
     "src/apps/company/transactions/domain/listedRows.ts",
     "src/apps/company/workbook-files/domain/importSummary.ts",

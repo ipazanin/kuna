@@ -42,6 +42,7 @@ import type { CostLine, IncomeLine } from './categoryLines'
 import { revenueByDelivery } from './revenueByDelivery'
 import type { UninvoicedMonth } from './revenueByDelivery'
 import { words } from './words'
+import { words as settingsWords } from '../../../../settings/domain/words'
 
 /** What the accrual view of a year takes beyond the workbook. */
 export interface AccrualInputs {
@@ -520,7 +521,12 @@ function cashNetOf(entries: readonly AccrualBooking[], workbook: HrDooWorkbook, 
   const buckets = [...new Set(entries.map((entry) => entry.booking.bucket))].filter(isDefinedBucket)
   const steps = buckets.map((bucket) =>
     withDrill(
-      tracedFigure(workbook.settings.bucketLabels[bucket], sumMoney(entries.filter((entry) => entry.booking.bucket === bucket).map((entry) => entry.booking.amount)), 'ledger', []),
+      tracedFigure(
+        workbook.settings.bucketLabels[bucket] ?? settingsWords.bucketLabels[bucket],
+        sumMoney(entries.filter((entry) => entry.booking.bucket === bucket).map((entry) => entry.booking.amount)),
+        'ledger',
+        [],
+      ),
       drillToTransactions({ period: { preset: 'year', year }, buckets: [bucket] }),
     ),
   )

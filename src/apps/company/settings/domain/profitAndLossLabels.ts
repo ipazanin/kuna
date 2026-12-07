@@ -14,6 +14,15 @@ export const BUCKET_LINES = [
 
 export type BucketLine = (typeof BUCKET_LINES)[number]
 
+/** The profit and loss lines no single bucket makes up. */
+export type DerivedLine = Exclude<ProfitAndLossLine, BucketLine['line']>
+
+/** What Kuna calls the lines no single bucket makes up, in English and in Croatian, which no bucket label may take in either. */
+export const DERIVED_LINE_NAMES: { readonly en: Readonly<Record<DerivedLine, string>>; readonly hr: Readonly<Record<DerivedLine, string>> } = {
+  en: { cost: 'All costs', net: 'Net', ownerEarns: 'Owner earns' },
+  hr: { cost: 'Svi troškovi', net: 'Neto', ownerEarns: 'Zarada vlasnika' },
+}
+
 /** Owner pay and owner earns exist only with the owner-pay module on. */
 export function lineShown(settings: Settings, line: ProfitAndLossLine): boolean {
   return settings.ownerPayModule || (line !== 'ownerPay' && line !== 'ownerEarns')

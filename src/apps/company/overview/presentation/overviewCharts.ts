@@ -2,6 +2,7 @@ import type { RouteLocationRaw } from 'vue-router'
 
 import type { DonutPart } from '../../../../shared/ui/DonutCard.vue'
 import { inSentence } from '../../settings/presentation/profitAndLossWords'
+import { bucketLabel } from '../../workbook/presentation/bucketWords'
 import { lineShown } from '../../settings/domain/profitAndLossLabels'
 import type { Settings } from '../../settings/domain/settings'
 import type { DrillTarget } from '../../filters/domain/drillTarget'
@@ -21,9 +22,9 @@ interface SplitPart {
 /** Each cost on screen, named by the settings, then what is kept. */
 function splitParts(settings: Settings): SplitPart[] {
   const parts: SplitPart[] = [
-    { part: 'operating', name: settings.bucketLabels.operating, colour: '--bucket-operating' },
-    { part: 'taxes', name: settings.bucketLabels.taxes, colour: '--bucket-taxes' },
-    { part: 'ownerPay', name: settings.bucketLabels['owner-pay'], colour: '--bucket-owner-pay' },
+    { part: 'operating', name: bucketLabel(settings, 'operating'), colour: '--bucket-operating' },
+    { part: 'taxes', name: bucketLabel(settings, 'taxes'), colour: '--bucket-taxes' },
+    { part: 'ownerPay', name: bucketLabel(settings, 'owner-pay'), colour: '--bucket-owner-pay' },
     { part: 'kept', name: words.euro.kept, colour: '--chart-deemphasis' },
   ]
   return parts.filter((part) => part.part !== 'ownerPay' || lineShown(settings, 'ownerPay'))

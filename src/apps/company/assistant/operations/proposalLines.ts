@@ -1,4 +1,5 @@
 import { companySettingLabel } from '../../settings/application/words'
+import { bucketLabel } from '../../workbook/presentation/bucketWords'
 import { classOf, rolesBesideClass } from '../../categories/domain/categoryClasses'
 import { words as cardWords } from '../../../../shared/app/words'
 import { WARNED_SETTING_KEYS } from './settingsOperations'
@@ -149,7 +150,7 @@ function shownValue(kind: RecordKind<unknown>, field: string, record: ProposedRe
 
 /** A bucket by the name the books give it, as the filters show it, or as stored for one Kuna does not know. */
 function bucketName(bucket: string, workbook: Workbook): string {
-  return isDefinedBucket(bucket) ? workbook.settings.bucketLabels[bucket] : bucket
+  return isDefinedBucket(bucket) ? bucketLabel(workbook.settings, bucket) : bucket
 }
 
 /**

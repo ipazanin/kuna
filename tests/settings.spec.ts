@@ -139,6 +139,22 @@ describe('parseSettings', () => {
     expect(problems).toHaveLength(1)
   })
 
+  it("reads Kuna's name for a bucket in either language as no label of the file's own", () => {
+    const { settings, problems } = parseSettings(rows(['label_income', 'Prihodi'], ['label_operating', 'Operating cost'], ['label_taxes', 'Duties']))
+
+    expect(settings.bucketLabels).toEqual({ ...DEFAULT_SETTINGS.bucketLabels, taxes: 'Duties' })
+    expect(problems).toEqual([])
+  })
+
+  it("puts every bucket label back when one takes another bucket's name in either language, whatever the language on screen", () => {
+    for (const taken of ['Income', 'prihodi']) {
+      const { settings, problems } = parseSettings(rows(['label_taxes', taken]))
+
+      expect(settings.bucketLabels).toEqual(DEFAULT_SETTINGS.bucketLabels)
+      expect(problems.map((problem) => problem.reason)).toEqual([`income and taxes are both labelled "${taken}", so every bucket label is back to its default`])
+    }
+  })
+
   it('reports a newer template version and reads the rest', () => {
     const { settings, problems } = parseSettings(rows(['template_version', 2], ['currency', 'USD']))
 
@@ -478,6 +494,12 @@ describe('billing terms', () => {
 describe('settingsErrors', () => {
   it('finds nothing wrong with the defaults', () => {
     expect(settingsErrorsInWords(DEFAULT_SETTINGS)).toEqual({})
+  })
+
+  it("refuses in English a bucket label that is Kuna's Croatian name for a line or another bucket", () => {
+    const errors = settingsErrorsInWords({ ...DEFAULT_SETTINGS, bucketLabels: { ...DEFAULT_SETTINGS.bucketLabels, neutral: 'Neto', taxes: 'Prihodi' } })
+
+    expect(errors).toEqual({ neutral: '"Neto" already names another line', taxes: 'Income already uses this label' })
   })
 
   it('names each field the editor must not save', () => {

@@ -26,6 +26,7 @@ import { periodInWords } from '../../../../../../shared/calendar/periodInWords'
 import DrillChartCard from '../../../../filters/presentation/DrillChartCard.vue'
 import { useSettings } from '../../../../settings/application/useSettings'
 import { amountLocaleOf } from '../../../../settings/domain/settings'
+import { bucketLabel } from '../../../../workbook/presentation/bucketWords'
 import { useDisplayNames } from '../../../../workbook/application/useDisplayNames'
 import { bookingOfAdvance } from '../../../../workbook/domain/workbook'
 import type { HrDooWorkbook } from '../../domain/hrDooPart'
@@ -79,7 +80,7 @@ const taxes = computed(() => {
     categoryName,
   )
   const tokenOf = new Map(series.flatMap((entry) => entry.categories.map((category) => [category, entry.token])))
-  const unit = settings.value.bucketLabels.taxes
+  const unit = bucketLabel(settings.value, 'taxes')
   const percent = new Intl.NumberFormat(amountLocaleOf(settings.value), { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 })
   const inWords = periodInWords(period, window)
   const parts = byType.types
@@ -338,8 +339,8 @@ const overdue = computed(() => corporateTax.value.state === 'ready' && corporate
             <MoneyText :cents="line.amount" class="text-highlighted" />
           </li>
           <li class="aside-row font-medium">
-            <span class="text-toned">{{ words.paid(settings.bucketLabels.taxes) }}</span>
-            <DrillLink kind="rows" :to="taxes.ring.net.to" :label="packWords.figure.openRows(words.paid(settings.bucketLabels.taxes))" data-testid="tax-net">
+            <span class="text-toned">{{ words.paid(bucketLabel(settings, 'taxes')) }}</span>
+            <DrillLink kind="rows" :to="taxes.ring.net.to" :label="packWords.figure.openRows(words.paid(bucketLabel(settings, 'taxes')))" data-testid="tax-net">
               <MoneyText :cents="taxes.ring.net.amount" class="text-highlighted" />
             </DrillLink>
           </li>

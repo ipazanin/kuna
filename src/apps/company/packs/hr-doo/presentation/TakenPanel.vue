@@ -21,6 +21,7 @@ import DrillChartPlot from '../../../filters/presentation/DrillChartPlot.vue'
 import { filterChips } from '../../../filters/presentation/filterChips'
 import { useSettings } from '../../../settings/application/useSettings'
 import { amountLocaleOf } from '../../../settings/domain/settings'
+import { bucketLabel } from '../../../workbook/presentation/bucketWords'
 import type { FilteredLedger } from '../../../transactions/application/useFilteredLedger'
 import { useDisplayNames } from '../../../workbook/application/useDisplayNames'
 import type { TracedRate } from '../domain/cit/citLiability'
@@ -127,7 +128,7 @@ const taken = computed(() => {
   const { categories } = workbook
   const tokens = chartTokens()
   const categoryName = names.value.category
-  const payLabel = settings.value.bucketLabels['owner-pay']
+  const payLabel = bucketLabel(settings.value, 'owner-pay')
   const period = periodInWords(filters.period, window)
   const take = takeInView.value
   const cost = ownerCost(profitAndLossRows, categories, filters.period, window)

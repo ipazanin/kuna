@@ -26,6 +26,7 @@ import { installedPack } from '../../packs/packContribution'
 import { ruleTargetsOf } from '../../rules/domain/ruleTargets'
 import { conditionInWords } from '../../rules/domain/ruleSummary'
 import { useSettings } from '../../settings/application/useSettings'
+import { bucketLabel } from '../../workbook/presentation/bucketWords'
 import { CATEGORIES_LINK, categoryNamed, editCategoryLink, ruleLink } from '../../sorting/presentation/sortingLinks'
 import { countedLedger } from '../../transactions/domain/countedLedger'
 import { listedRows } from '../../transactions/domain/listedRows'
@@ -70,7 +71,7 @@ const figures = computed(() => {
 const rows = computed(() => (filed.value === null ? [] : listedRows(filed.value.rows, filed.value.advances)))
 const newest = computed(() => latestOf(rows.value.map((row) => row.date)))
 
-const description = computed(() => (category.value === null ? '' : settings.value.bucketLabels[category.value.bucket]))
+const description = computed(() => (category.value === null ? '' : bucketLabel(settings.value, category.value.bucket)))
 
 const figureLabel = computed(() => (figures.value?.counts === 'income' ? words.page.income : figures.value?.counts === 'cost' ? words.page.costs : words.page.moved))
 const monthsTitle = computed(() => (figures.value?.counts === 'income' ? words.page.incomeByMonth : figures.value?.counts === 'cost' ? words.page.costsByMonth : words.page.movedByMonth))

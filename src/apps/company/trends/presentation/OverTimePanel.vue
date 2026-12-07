@@ -12,6 +12,7 @@ import { periodMonths } from '../../filters/domain/periodPresets'
 import DrillChartCard from '../../filters/presentation/DrillChartCard.vue'
 import { useSettings } from '../../settings/application/useSettings'
 import { costLabelsInSentence } from '../../settings/presentation/profitAndLossWords'
+import { bucketLabel } from '../../workbook/presentation/bucketWords'
 import { useFilteredLedger } from '../../transactions/application/useFilteredLedger'
 import { monthlyProfitAndLoss } from '../domain/monthlyProfitAndLoss'
 import { MONTHLY_NET, profitAndLossChart, profitAndLossLegend, profitAndLossSeries } from './profitAndLossChart'
@@ -55,7 +56,7 @@ const trends = computed(() => {
   const last = shown[shown.length - 1]
   return {
     months,
-    income: settings.value.bucketLabels.income,
+    income: bucketLabel(settings.value, 'income'),
     costs: costLabelsInSentence(settings.value),
     zoom: { startIndex, endIndex },
     empty: shown.length === 0,

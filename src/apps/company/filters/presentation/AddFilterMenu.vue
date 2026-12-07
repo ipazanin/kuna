@@ -5,6 +5,7 @@ import type { SelectMenuItem } from '@nuxt/ui/components/SelectMenu.vue'
 
 import { bucketTone } from '../../../../shared/charts/chartTokens'
 import { useSettings } from '../../settings/application/useSettings'
+import { bucketLabel } from '../../workbook/presentation/bucketWords'
 import { useDisplayNames } from '../../workbook/application/useDisplayNames'
 import { useCategoryColours } from '../../workbook/presentation/categoryColours'
 import { BUCKETS } from '../../workbook/domain/bucket'
@@ -39,7 +40,7 @@ const groups = computed<SelectMenuItem[][]>(() => {
   return [
     [
       { type: 'label' as const, label: words.groups.buckets },
-      ...buckets.map((bucket): Choice => ({ label: settings.value.bucketLabels[bucket], value: `buckets:${bucket}`, colour: `var(--bucket-${bucketTone(bucket)})` })),
+      ...buckets.map((bucket): Choice => ({ label: bucketLabel(settings.value, bucket), value: `buckets:${bucket}`, colour: `var(--bucket-${bucketTone(bucket)})` })),
     ],
     [
       { type: 'label' as const, label: words.groups.categories },

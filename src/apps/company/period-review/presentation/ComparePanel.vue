@@ -15,6 +15,7 @@ import { useFilters } from '../../filters/application/filterStore'
 import { useSettings } from '../../settings/application/useSettings'
 import { categoryLink } from '../../sorting/presentation/sortingLinks'
 import { lineLabel } from '../../settings/presentation/profitAndLossWords'
+import { bucketLabel } from '../../workbook/presentation/bucketWords'
 import { lineShown } from '../../settings/domain/profitAndLossLabels'
 import { useFilteredLedger } from '../../transactions/application/useFilteredLedger'
 import { useDisplayNames } from '../../workbook/application/useDisplayNames'
@@ -80,7 +81,7 @@ const review = computed(() => {
     prior: row.prior,
     change: row.change,
   })
-  const sectionTitles = { income: shown.bucketLabels.income, cost: words.costs, outside: words.outside }
+  const sectionTitles = { income: bucketLabel(shown, 'income'), cost: words.costs, outside: words.outside }
   const sections = categoryChanges(profitAndLossRows, result.current.range, result.prior, window).map((section) => ({
     key: section.key,
     title: sectionTitles[section.key],

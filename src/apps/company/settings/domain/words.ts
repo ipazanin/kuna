@@ -1,7 +1,8 @@
 import { language } from '../../../../shared/text/language'
 import type { Translation } from '../../../../shared/text/translation'
-import { CROATIAN_BUCKET_NAMES, croatianBucket } from '../../workbook/domain/bucketNames'
+import { CROATIAN_BUCKET_NAMES, ENGLISH_BUCKET_NAMES, croatianBucket } from '../../workbook/domain/bucketNames'
 import type { InvoicingField } from '../../invoicing/domain/invoiceTerms'
+import { DERIVED_LINE_NAMES } from './profitAndLossLabels'
 import type { CurrencyFault } from './settings'
 
 // Croatian addresses the reader as vi, written lowercase inside a sentence. Buttons take the short imperative: Spremi, Poništi, Obriši.
@@ -20,17 +21,10 @@ function currencyFaultIn(said: typeof en.settings, fault: CurrencyFault): string
 }
 
 export const en = {
-  /** What each bucket is called on screen while the file keeps the label Kuna wrote for it. */
-  bucketLabels: {
-    income: 'Income',
-    operating: 'Operating cost',
-    taxes: 'Taxes',
-    'owner-pay': 'Owner pay',
-    financing: 'Financing',
-    neutral: 'Neutral',
-  },
+  /** What each bucket is called on screen while the file keeps Kuna's name for it. */
+  bucketLabels: ENGLISH_BUCKET_NAMES,
   /** The profit and loss lines no single bucket makes up. */
-  lines: { cost: 'All costs', net: 'Net', ownerEarns: 'Owner earns' },
+  lines: DERIVED_LINE_NAMES.en,
   /** Why a value on the settings tab or in Settings, General cannot be used. */
   settings: {
     notAVersion: (value: string) => `"${value}" is not a template version`,
@@ -119,7 +113,7 @@ export const en = {
 
 export const hr: Translation<typeof en> = {
   bucketLabels: CROATIAN_BUCKET_NAMES,
-  lines: { cost: 'Svi troškovi', net: 'Neto', ownerEarns: 'Zarada vlasnika' },
+  lines: DERIVED_LINE_NAMES.hr,
   settings: {
     notAVersion: (value) => `„${value}” nije verzija predloška`,
     newerVersion: (version, read) => `datoteka je verzija predloška ${version}, a ova aplikacija čita verziju ${read}`,

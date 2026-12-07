@@ -3,7 +3,7 @@ import type { InvoicePatternProblem } from '../../invoicing/domain/invoiceTerms'
 import type { DefinedBucket } from '../../workbook/domain/bucket'
 import type { CurrencyFault } from './settings'
 
-/** Two buckets labelled alike, by the label the second one has. */
+/** A bucket labelled with a name another bucket already has, by its label. */
 export interface LabelsClash {
   readonly kind: 'setting-labels-clash'
   readonly taken: DefinedBucket

@@ -16,6 +16,7 @@ import { priorEqualPeriod } from '../../filters/domain/periodComparison'
 import { periodInWords } from '../../../../shared/calendar/periodInWords'
 import { useSettings } from '../../settings/application/useSettings'
 import { costLabelsInSentence } from '../../settings/presentation/profitAndLossWords'
+import { bucketLabel } from '../../workbook/presentation/bucketWords'
 import { useFilteredLedger } from '../../transactions/application/useFilteredLedger'
 import { useDisplayNames } from '../../workbook/application/useDisplayNames'
 import { useCategoryColours } from '../../workbook/presentation/categoryColours'
@@ -47,7 +48,7 @@ const spending = computed(() => {
   const { scoped, profitAndLossRows, window, filters } = current
   const prior = priorEqualPeriod(filters.period, window)
   const groups = costGroups(categoryTotals(profitAndLossRows, filters.period, window), prior === null ? null : categoryTotals(profitAndLossRows, prior, window))
-  const groupTitle = (key: CostGroup['key']): string => (key === 'money-back' ? words.breakdown.moneyBack : settings.value.bucketLabels[key])
+  const groupTitle = (key: CostGroup['key']): string => (key === 'money-back' ? words.breakdown.moneyBack : bucketLabel(settings.value, key))
   const pack = shownPack(settings.value)
   const priorLabel = prior === null ? null : periodInWords(prior, window)
   const payees = topCounterparties(scoped, filters.period, window)

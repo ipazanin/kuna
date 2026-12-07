@@ -517,16 +517,20 @@ describe('invoicing and billing in Croatian', () => {
 
 describe('settings and onboarding in Croatian', () => {
   it('shows the bucket labels Kuna wrote in Croatian and writes them back as stored', async () => {
-    const { DEFAULT_SETTINGS, parseSettings, settingsTabEntries } = await inCroatian(() => import('../src/apps/company/settings/domain/settings'))
+    const { DEFAULT_SETTINGS, parseSettings, settingsTabEntries, bucketLabel } = await inCroatian(async () => ({
+      ...(await import('../src/apps/company/settings/domain/settings')),
+      ...(await import('../src/apps/company/workbook/presentation/bucketWords')),
+    }))
     const read = parseSettings([
       { key: 'label_operating', value: 'Operating cost' },
       { key: 'label_income', value: 'Sales' },
     ]).settings
     const written = new Map(settingsTabEntries(read, null).map((entry) => [entry.key, entry.value]))
 
-    expect(DEFAULT_SETTINGS.bucketLabels.operating).toBe('Poslovni rashodi')
-    expect(read.bucketLabels.operating).toBe('Poslovni rashodi')
-    expect(read.bucketLabels.income).toBe('Sales')
+    expect(bucketLabel(DEFAULT_SETTINGS, 'operating')).toBe('Poslovni rashodi')
+    expect(read.bucketLabels.operating).toBeNull()
+    expect(bucketLabel(read, 'operating')).toBe('Poslovni rashodi')
+    expect(bucketLabel(read, 'income')).toBe('Sales')
     expect(written.get('label_operating')).toBe('Operating cost')
     expect(written.get('label_income')).toBe('Sales')
     expect(written.get('label_taxes')).toBe('Taxes')

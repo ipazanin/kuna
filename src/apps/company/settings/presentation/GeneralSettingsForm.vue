@@ -12,8 +12,9 @@ import { shownPack } from '../../packs/packContribution'
 import { BUCKETS } from '../../workbook/domain/bucket'
 import type { DefinedBucket } from '../../workbook/domain/bucket'
 import MailSettingsCard from '../../mail/presentation/MailSettingsCard.vue'
-import { amountLocaleOf } from '../domain/settings'
+import { amountLocaleOf, typedBucketLabel } from '../domain/settings'
 import { settingsErrorsInWords } from '../application/words'
+import { bucketLabel } from '../../workbook/presentation/bucketWords'
 import type { Settings, SettingsField } from '../domain/settings'
 import IbanTagsField from '../../../../shared/ui/IbanTagsField.vue'
 import { CURRENCY_ITEMS } from './moneyChoices'
@@ -53,7 +54,7 @@ const savable = computed(() => valid.value && dirty.value)
 const inError = (fields: readonly SettingsField[]): boolean => fields.some((field) => errors.value[field] !== undefined)
 const basicsRevealed = computed(() => inError(['currency', 'numberLocale', 'reviewLabel', 'cardSettlementIbans']))
 const labelsRevealed = computed(() => inError(BUCKETS))
-const labelsSummary = computed(() => BUCKETS.map((bucket) => props.settings.bucketLabels[bucket]).join(', '))
+const labelsSummary = computed(() => BUCKETS.map((bucket) => bucketLabel(props.settings, bucket)).join(', '))
 
 const preview = computed(() => {
   if (errors.value.currency !== undefined || errors.value.numberLocale !== undefined) return null
@@ -66,7 +67,7 @@ function update<Field extends keyof Settings>(field: Field, value: Settings[Fiel
 }
 
 function updateLabel(bucket: DefinedBucket, label: string): void {
-  draft.value = { ...draft.value, bucketLabels: { ...draft.value.bucketLabels, [bucket]: label } }
+  draft.value = { ...draft.value, bucketLabels: { ...draft.value.bucketLabels, [bucket]: typedBucketLabel(bucket, label) === null ? null : label } }
 }
 </script>
 
@@ -116,7 +117,7 @@ function updateLabel(bucket: DefinedBucket, label: string): void {
               <span class="identifier">{{ bucket }}</span>
             </span>
           </template>
-          <UInput :model-value="draft.bucketLabels[bucket]" class="w-full" @update:model-value="updateLabel(bucket, String($event))" />
+          <UInput :model-value="bucketLabel(draft, bucket)" class="w-full" @update:model-value="updateLabel(bucket, String($event))" />
         </UFormField>
       </div>
     </AppCard>

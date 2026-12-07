@@ -248,7 +248,7 @@ describe('readWorkbook', () => {
     expect(configured.settings).toMatchObject({
       currency: 'USD',
       ownerPayModule: false,
-      bucketLabels: expect.objectContaining({ operating: 'Running costs', income: 'Income' }),
+      bucketLabels: expect.objectContaining({ operating: 'Running costs', income: null }),
     })
     expect(unconfigured.settings).toEqual(DEFAULT_SETTINGS)
     expect(unconfigured.problems.filter((problem) => problem.tab === 'settings')).toEqual([])

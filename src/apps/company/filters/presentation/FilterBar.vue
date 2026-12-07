@@ -10,6 +10,7 @@ import { PAGE_TAB_ACTIONS } from '../../../../shared/ui/PageTabs.vue'
 import type { LedgerWindow } from '../../../../shared/calendar/ledgerWindow'
 import CutText from '../../../../shared/ui/CutText.vue'
 import { useSettings } from '../../settings/application/useSettings'
+import { bucketLabel } from '../../workbook/presentation/bucketWords'
 import { useDisplayNames } from '../../workbook/application/useDisplayNames'
 import { isDefinedBucket } from '../../workbook/domain/bucket'
 import { counterpartyLabels } from '../../workbook/domain/counterpartyIdentity'
@@ -47,7 +48,7 @@ const labels = computed(() => counterpartyLabels(props.workbook.transactions))
 const chips = computed(() =>
   filterChips(filters.value, {
     counterparty: (key) => labels.value.get(key) ?? key,
-    bucket: (bucket) => (isDefinedBucket(bucket) ? settings.value.bucketLabels[bucket] : bucket),
+    bucket: (bucket) => (isDefinedBucket(bucket) ? bucketLabel(settings.value, bucket) : bucket),
     category: names.value.category,
     label: (id) => props.workbook.labels.find((label) => label.id === id)?.name ?? words.chips.deletedLabel,
   }),

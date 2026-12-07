@@ -15,6 +15,7 @@ import CategoryPicker from '../../transactions/presentation/CategoryPicker.vue'
 import { categoryMoveOf, deleteCategoryInto, joinedInWords, keptInWords } from '../application/categoryWrites'
 import type { KeptByMove } from '../domain/categoryMove'
 import { useSettings } from '../../settings/application/useSettings'
+import { bucketLabel } from '../../workbook/presentation/bucketWords'
 import { words } from './words'
 import { TONE_ICONS } from '../../../../shared/ui/toneText'
 
@@ -64,7 +65,7 @@ const bucketsMove = computed(() => {
   const from = props.category
   const to = target.value
   if (from === null || to === null || from.bucket === to.bucket) return null
-  return words.categories.moveAndDelete.bucketsMove(settings.value.bucketLabels[from.bucket], settings.value.bucketLabels[to.bucket])
+  return words.categories.moveAndDelete.bucketsMove(bucketLabel(settings.value, from.bucket), bucketLabel(settings.value, to.bucket))
 })
 
 async function confirm(): Promise<void> {
