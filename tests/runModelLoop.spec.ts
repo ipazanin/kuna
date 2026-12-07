@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { ModelRequestFailed } from '../src/shared/ai/application/modelPort'
-import type { ModelPort, ModelReply, ModelRequest, ModelTool, ToolCall, ToolResult, WholePart } from '../src/shared/ai/application/modelPort'
+import type { ModelPort, ModelReply, ModelRequest, ModelTool, ModelTurn, ToolCall, ToolResult, WholePart } from '../src/shared/ai/application/modelPort'
 import { WHOLE_PART_SENT, runModelLoop } from '../src/shared/ai/application/runModelLoop'
 import type { LoopEnd, ModelLoop } from '../src/shared/ai/application/runModelLoop'
 import type { AiPart } from '../src/shared/ai/domain/aiPart'
@@ -186,6 +186,21 @@ describe('the tool rounds of a loop', () => {
     expect(model.sent[2]!.turns[2]).toMatchObject({ role: 'tool-results', results: [{ parts: [photo] }] })
     expect(end.kind === 'answer' && end.turns[2]).toEqual({ role: 'tool-results', results: [{ callId: 'call-0', text: `{"attachment":"a1"}\n${WHOLE_PART_SENT}`, parts: [], isError: false }] })
     expect(JSON.stringify(end.kind === 'answer' && end.turns)).not.toContain('/9j/4AAQ')
+  })
+
+  it('marks every kept assistant turn to go without its reasoning once a photo leaves the history, and none when nothing left it', async () => {
+    const photo: WholePart = { kind: 'image', mediaType: 'image/jpeg', base64: '/9j/4AAQ', width: 800, height: 600 }
+    const reading = async (): Promise<ToolResult> => ({ text: '{"attachment":"a1"}', parts: [photo], isError: false })
+    const earlier: ModelTurn = { role: 'assistant', calls: [], raw: { made: 'for an earlier question' } }
+
+    const turns: readonly ModelTurn[] = [{ role: 'user', parts: [ROW] }, earlier, { role: 'user', parts: [ROW] }]
+    const withPhoto = await loopOver(modelOf([calls('a1'), answer('A receipt of 12.50 EUR.')]), [ROW], { runTool: reading, turns })
+    const assistants = withPhoto.kind === 'answer' ? withPhoto.turns.filter((turn) => turn.role === 'assistant') : []
+    expect(assistants).toHaveLength(3)
+    expect(assistants.every((turn) => turn.reasoningLeftOut === true)).toBe(true)
+
+    const withoutPhoto = await loopOver(modelOf([calls('hr.vat.rates'), answer('software')]), [ROW])
+    expect(withoutPhoto.kind === 'answer' && withoutPhoto.turns.some((turn) => turn.role === 'assistant' && turn.reasoningLeftOut === true)).toBe(false)
   })
 
   it(`answers from what it found when ${ROUNDS} rounds of lookups are used, the unrun calls told so, and adds every request to the usage`, async () => {

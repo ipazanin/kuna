@@ -29,10 +29,12 @@ export function resultParts(text: string, parts: readonly WholePart[]): readonly
  * One turn of a run as the loop keeps it. An assistant turn keeps the provider's own message in `raw`, which only the
  * adapter that made it reads, so it goes back unchanged on the next request, whatever kinds of block it holds. An answer
  * from before a reload has only its text, as its message went with the page, and every provider takes it as the model's.
+ * `reasoningLeftOut` marks a turn from before the chat changed its history, whose reasoning a provider that binds reasoning
+ * to the history before it no longer sends.
  */
 export type ModelTurn =
   | { readonly role: 'user'; readonly parts: readonly AiPart[] }
-  | { readonly role: 'assistant'; readonly calls: readonly ToolCall[]; readonly raw: unknown }
+  | { readonly role: 'assistant'; readonly calls: readonly ToolCall[]; readonly raw: unknown; readonly reasoningLeftOut?: true }
   | { readonly role: 'earlier-answer'; readonly text: string }
   | { readonly role: 'tool-results'; readonly results: readonly ({ readonly callId: string } & ToolResult)[] }
 

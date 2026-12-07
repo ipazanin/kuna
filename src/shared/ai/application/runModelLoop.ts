@@ -92,7 +92,7 @@ export async function runModelLoop(loop: ModelLoop): Promise<LoopEnd> {
         return {
           kind: 'answer',
           text: reply.text,
-          turns: [...turns.map(withoutWholeParts), { role: 'assistant', calls: [], raw: reply.raw }],
+          turns: keptTurns([...turns, { role: 'assistant', calls: [], raw: reply.raw }]),
           usage,
           web: { queries, sources: shownSources(reply.web?.sources ?? []) },
           ranOutOfRounds,
@@ -145,9 +145,17 @@ function webAddress(text: string): URL | undefined {
 export const WHOLE_PART_SENT = 'The photo or pages of this result went once and are not sent again. Read the file again if you need to look at it.'
 
 /**
- * A turn without the photos and PDF pages its tool results carried, each result saying so, for the turns a chat keeps once the
- * model has answered on them. A later request then sends the model's reading of a photo rather than the photo again.
+ * The turns a chat keeps once the model has answered: without the photos and PDF pages they carried, so a later request
+ * sends the model's reading of a photo rather than the photo again. That changes the history under every reasoning so far,
+ * so each assistant turn is then marked to go without it. Leaving out all of it is a change Anthropic allows.
  */
+function keptTurns(turns: readonly ModelTurn[]): readonly ModelTurn[] {
+  const kept = turns.map(withoutWholeParts)
+  if (kept.every((turn, at) => turn === turns[at])) return kept
+  return kept.map((turn) => (turn.role === 'assistant' ? { ...turn, reasoningLeftOut: true } : turn))
+}
+
+/** A turn without the photos and PDF pages its tool results carried, each result saying so. */
 function withoutWholeParts(turn: ModelTurn): ModelTurn {
   if (turn.role !== 'tool-results' || turn.results.every((result) => result.parts.length === 0)) return turn
   return {

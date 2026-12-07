@@ -135,7 +135,7 @@ function message(turn: ModelTurn): object {
       return { role: 'user', content: turn.parts.map(contentBlock) }
     }
     case 'assistant': {
-      return { role: 'assistant', content: turn.raw }
+      return { role: 'assistant', content: turn.reasoningLeftOut === true ? withoutThinking(turn.raw as readonly { readonly type?: unknown }[]) : turn.raw }
     }
     case 'earlier-answer': {
       return { role: 'assistant', content: [{ type: 'text', text: turn.text }] }
@@ -147,6 +147,14 @@ function message(turn: ModelTurn): object {
       }
     }
   }
+}
+
+/**
+ * An assistant message without its thinking blocks. Anthropic binds each block to the history before it and refuses a
+ * request whose history changed under one, while it allows every block left out.
+ */
+function withoutThinking(content: readonly { readonly type?: unknown }[]): readonly object[] {
+  return content.filter((block) => block.type !== 'thinking' && block.type !== 'redacted_thinking')
 }
 
 /** Text alone goes as a string. With photos or PDFs it is a list, the text first, then each part. */

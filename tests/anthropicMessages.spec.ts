@@ -216,6 +216,27 @@ describe('the Anthropic Messages request', () => {
     })
   })
 
+  it('leaves the thinking out of an assistant turn from before the chat changed its history, and keeps the rest of it', async () => {
+    const requests = stubFetch(message({ content: [{ type: 'text', text: 'Yes.' }], stop_reason: 'end_turn' }))
+    const redacted = { type: 'redacted_thinking', data: 'made-up-encrypted-reasoning' }
+
+    await anthropicMessages(KEY, SONNET).send(
+      request({
+        turns: [
+          { role: 'user', parts: [{ kind: 'text', text: 'Which rate applies?' }] },
+          { role: 'assistant', calls: [], raw: [redacted, ...TOOL_USE_CONTENT], reasoningLeftOut: true },
+          { role: 'tool-results', results: [{ callId: 'toolu_01A9q4Rm', text: 'PDV is 25 percent.', parts: [], isError: false }] },
+          { role: 'assistant', calls: [], raw: [THINKING_BLOCK, { type: 'text', text: 'PDV is 25 percent.' }], reasoningLeftOut: true },
+          { role: 'user', parts: [{ kind: 'text', text: 'And for books?' }] },
+        ],
+      }),
+    )
+
+    const sent = requests[0]!.body.messages as unknown[]
+    expect(sent[1]).toEqual({ role: 'assistant', content: TOOL_USE_CONTENT.slice(1) })
+    expect(sent[3]).toEqual({ role: 'assistant', content: [{ type: 'text', text: 'PDV is 25 percent.' }] })
+  })
+
   it('sends an answer from before a reload as an assistant message of its text', async () => {
     const requests = stubFetch(message({ content: [{ type: 'text', text: 'Five percent.' }], stop_reason: 'end_turn' }))
 
