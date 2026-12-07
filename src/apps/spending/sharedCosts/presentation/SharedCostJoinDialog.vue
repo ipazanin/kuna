@@ -42,10 +42,10 @@ const choices = computed(() => {
   }))
 })
 
+/** Closes on the tap, so a second tap cannot queue the join again, and the toast tells how the write went. */
 async function add(sharedCost: SharedCost): Promise<void> {
-  if (!(await join(sharedCost))) return
   open.value = false
-  emit('done')
+  if (await join(sharedCost)) emit('done')
 }
 </script>
 
@@ -60,7 +60,7 @@ async function add(sharedCost: SharedCost): Promise<void> {
             flush
             :title="choice.name"
             :caption="choice.caption"
-            :disabled="refusal !== null || writes.busy.value || writes.refused.value"
+            :disabled="refusal !== null || writes.refused.value"
             data-testid="spending-shared-cost-join-choice"
             @click="add(choice.sharedCost)"
           />
