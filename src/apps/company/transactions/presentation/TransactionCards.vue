@@ -22,7 +22,7 @@ import type { TransactionGroup } from '../domain/transactionGroups'
 import { isLinkedElsewhere, linkedElsewhere } from '../application/spendingSightings'
 import SeenInSpending from './SeenInSpending.vue'
 import TransactionGroupHeading from './TransactionGroupHeading.vue'
-import { transactionLink } from './transactionsLinks'
+import { listedRowLink, transactionLink } from './transactionsLinks'
 import { words } from './words'
 import { plural } from '../../../../shared/text/translation'
 import CutText from '../../../../shared/ui/CutText.vue'
@@ -33,9 +33,9 @@ import RecordRow from '../../../../shared/ui/RecordRow.vue'
 import { useVirtualRows } from '../../../../shared/ui/virtualRows'
 
 /**
- * The phone's form of the transaction table: one card per row, under the same group headings. A bank row's card, a part's and a
- * split or shared row's heading open the row's page, and pick it while rows are being picked. A cost the owner paid has no page
- * yet, so its card shows its description and keeps its Owner share button.
+ * The phone's form of the transaction table: one card per row, under the same group headings. A row's card, a part's and a split
+ * or shared row's heading open the page of its bank row or of the cost the owner paid, and pick it while rows are being picked. A
+ * cost the owner paid shows its description, and its Owner share is in the row's menu.
  */
 const props = defineProps<{
   /** Already in display order. */
@@ -113,13 +113,10 @@ function badgeOf(row: ListedRow): { label: string; color: 'warning' | 'info' | '
   return null
 }
 
-/**
- * How a card opens: a checkbox as a whole while rows are being picked, a bank row's words as the link to its page, and a cost the
- * owner paid, which has no page yet, opening its Owner share in place where it takes one.
- */
-function cardLook(row: ListedRow): { picked: boolean } | { page: RouteLocationRaw } | { opens: boolean } {
+/** How a card opens: a checkbox as a whole while rows are being picked, and otherwise its words as the link to its page. */
+function cardLook(row: ListedRow): { picked: boolean } | { page: RouteLocationRaw | undefined } {
   if (props.picked !== null) return { picked: isPicked(row) }
-  return row.kind === 'bank' ? { page: transactionLink(row) } : { opens: props.shareTargetOf(row) !== null }
+  return { page: listedRowLink(row) ?? undefined }
 }
 
 function accountOf(row: ListedRow): string {
@@ -158,9 +155,7 @@ function ownerPartNote(row: ListedRow): string | null {
           :ref="measure"
           :data-index="index"
           as="li"
-          v-bind="
-            entry.whole.kind === 'bank' ? { to: picked === null ? transactionLink(entry.whole) : null } : { open: shareTargetOf(entry.whole) === null ? null : () => emit('ownerShare', entry.whole) }
-          "
+          :to="picked === null ? listedRowLink(entry.whole) : null"
           :menu="picked === null"
           class="card split-heading"
           data-testid="shared-heading"
@@ -169,9 +164,9 @@ function ownerPartNote(row: ListedRow): string | null {
           <span class="flex min-w-0 flex-1 flex-col gap-0.5 py-1.5">
             <span class="flex items-baseline justify-between gap-3">
               <DrillLink
-                v-if="entry.whole.kind === 'bank' && picked === null"
+                v-if="picked === null && listedRowLink(entry.whole) !== null"
                 kind="record"
-                :to="transactionLink(entry.whole)"
+                :to="listedRowLink(entry.whole)"
                 class="min-w-0 font-medium text-highlighted max-sm:-my-3"
                 data-testid="shared-heading-link"
                 ><CutText>{{ entry.whole.counterparty || words.noCounterparty }}</CutText></DrillLink
@@ -188,9 +183,9 @@ function ownerPartNote(row: ListedRow): string | null {
             </span>
             <SeenInSpending v-if="isLinkedElsewhere(seenRows, entry.whole)" as="span" />
           </span>
-          <UIcon v-if="entry.whole.kind === 'bank'" name="i-lucide-chevron-right" class="size-4 shrink-0 text-muted" :class="{ invisible: picked !== null }" aria-hidden="true" />
+          <UIcon v-if="listedRowLink(entry.whole) !== null" name="i-lucide-chevron-right" class="size-4 shrink-0 text-muted" :class="{ invisible: picked !== null }" aria-hidden="true" />
           <UButton
-            v-else-if="shareTargetOf(entry.whole) !== null"
+            v-if="entry.whole.kind === 'owner-advance' && shareTargetOf(entry.whole) !== null"
             icon="i-lucide-pencil"
             color="neutral"
             variant="ghost"
@@ -239,7 +234,6 @@ function ownerPartNote(row: ListedRow): string | null {
           class="card"
           data-testid="transaction-card"
           @pick="emit('pick', pickedRecordOf(entry.row))"
-          @open="emit('ownerShare', entry.row)"
           @menu="emit('menu', entry)"
         >
           <template #lead><span class="size-2 rounded-[2px]" :style="{ background: colours(entry.row.category, entry.row.bucket) }" /></template>

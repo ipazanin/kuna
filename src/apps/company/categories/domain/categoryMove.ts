@@ -1,7 +1,7 @@
 import { movedTo } from '../../owner-share/domain/ownerShare'
 import type { ShareDefault } from '../../owner-share/domain/ownerShare'
 import type { RuleTabRow } from '../../rules/domain/readRules'
-import type { CategoryNaming, EditedOn, NamedRecordsMove } from '../../workbook/domain/packPart'
+import type { CategoryNaming, NamedRecordsMove } from '../../workbook/domain/packPart'
 import type { LedgerEntry } from '../../workbook/domain/ledgerReading'
 import type { ItemRecord } from '../../workbook/domain/splitsReading'
 import type { SplitTabRow } from '../../workbook/domain/splitsReading'
@@ -38,11 +38,10 @@ export interface CategoryMove {
   readonly packs: readonly PackRecordsMove[]
 }
 
-/** How many records of one of a pack's kinds a move cannot rewrite still name a category, with the screen where a person fixes them. */
+/** How many records of one of a pack's kinds a move cannot rewrite still name a category. */
 export interface KeptByMove {
   readonly kind: RecordKind<unknown>
   readonly count: number
-  readonly editedOn: EditedOn
 }
 
 /**
@@ -77,7 +76,7 @@ export function keptByMove(packs: readonly PackNamedRecords[]): ReadonlyMap<stri
   const kept = new Map<string, KeptByMove[]>()
   for (const { naming, records } of packs) {
     for (const [slug, count] of countsBy(records.refused, (refused) => naming.categoriesOf(refused.fields))) {
-      kept.set(slug, [...(kept.get(slug) ?? []), { kind: naming.writes.kind, count, editedOn: naming.editedOn }])
+      kept.set(slug, [...(kept.get(slug) ?? []), { kind: naming.writes.kind, count }])
     }
   }
   return kept

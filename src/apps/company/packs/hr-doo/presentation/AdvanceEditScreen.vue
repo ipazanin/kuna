@@ -41,6 +41,7 @@ import { hrDooWorkbook } from '../domain/hrDooPart'
 import { OWNER_ADVANCE_WRITES } from '../domain/hrDooWrites'
 import { ownerAdvances, unaccountedCost } from '../domain/ownerAdvances'
 import type { UnaccountedReimbursement } from '../domain/ownerAdvances'
+import { advanceName } from './advanceName'
 import { COMPANY_ADVANCE_NEW_ROUTE, OWED_LINK, advanceIdNamed, advanceLink, itemNamed } from './ownerLinks'
 import { words } from './words'
 
@@ -126,7 +127,7 @@ fill()
 
 const changed = computed(() => form.value !== null && !leaving.value && JSON.stringify(form.value) !== JSON.stringify(opened.value))
 const pageState = computed(() => detailsStateOf(state, form.value !== null && (adding.value || stored.value !== null || leaving.value)))
-const named = computed(() => (stored.value === null ? '' : stored.value.description || names.value.category(stored.value.category)))
+const named = computed(() => (stored.value === null ? '' : advanceName(stored.value, names.value)))
 const back = computed(() => (adding.value || stored.value === null ? { to: OWED_LINK, label: words.advancePage.allAdvances } : { to: advanceLink(stored.value), label: named.value }))
 const missing = { title: words.advancePage.advance, line: words.advancePage.missing, description: words.advancePage.missingHelp, icon: 'i-lucide-receipt' }
 

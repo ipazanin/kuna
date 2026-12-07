@@ -3,12 +3,12 @@ import { counted, countedBy, countsBy, usesOf } from '../../workbook/domain/slug
 import type { SlugUses } from '../../workbook/domain/slug'
 import { readCategories } from '../../workbook/domain/categoriesReading'
 import type { CategoryRecord } from '../../workbook/domain/categoriesReading'
-import type { EditedOn } from '../../workbook/domain/packPart'
 import type { WorkbookRecords } from '../../workbook/domain/readWorkbook'
 import { recordsOfKindIn } from '../../workbook/domain/readWorkbook'
 import { storedOwnerShare } from '../../owner-share/domain/ownerShare'
 import type { OwnerShare, ShareDefault } from '../../owner-share/domain/ownerShare'
 import { installedPack } from '../../packs/packContribution'
+import type { CategoryNamingWords } from '../../packs/packContribution'
 import { LEDGER_WRITES } from '../../imports/application/ledgerWrites'
 import { RULE_WRITES } from '../../rules/application/ruleWrites'
 import { ITEM_WRITES } from '../../transactions/application/itemWrites'
@@ -84,11 +84,11 @@ export function categoryKeptAfterMove(records: RecordsOfKind): ReadonlyMap<strin
 }
 
 /** What a move leaves naming a category, such as "1 plan tab row", with each screen where a person fixes those once. */
-export function keptInWords(kept: readonly KeptByMove[]): { readonly uses: readonly string[]; readonly places: readonly (EditedOn & { readonly label: string })[] } {
+export function keptInWords(kept: readonly KeptByMove[]): { readonly uses: readonly string[]; readonly places: readonly CategoryNamingWords['editedOn'][] } {
   const named = kept.map((use) => ({ use, words: installedPack().categoryNamingWords(use.kind.name) }))
   return {
     uses: named.map(({ use, words: said }) => said.counted(use.count)),
-    places: [...new Map(named.map(({ use, words: said }) => [said.editedOn, { ...use.editedOn, label: said.editedOn }])).values()],
+    places: [...new Map(named.map(({ words: said }) => [said.editedOn.label, said.editedOn])).values()],
   }
 }
 

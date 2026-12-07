@@ -31,6 +31,7 @@ import { employeeStanding } from '../../domain/employees/employeeStanding'
 import type { EmployeePay } from '../../domain/employees/employeeStanding'
 import { hrDooWorkbook } from '../../domain/hrDooPart'
 import { salaryReconciliation } from '../../domain/salaries/salaryReconciliation'
+import { advanceName } from '../advanceName'
 import { advanceLink } from '../ownerLinks'
 import { tripRowOf } from '../trips/tripsView'
 import { words as tripWords } from '../trips/words'
@@ -189,7 +190,7 @@ const payments = computed(() => listedRows(standing.value?.payments ?? [], []))
       <AppCard v-if="standing.advances.length > 0" :title="said.advances" :subtitle="said.advancesSubtitle" data-testid="employee-advances">
         <ul class="row-list near-figures flex flex-col py-2">
           <li v-for="advance in advances" :key="advance.id" class="border-t border-default first:border-t-0">
-            <ListRow :to="advanceLink(advance)" :title="advance.description || names.category(advance.category)" :caption="dayLabel(advance.date)" data-testid="employee-advance">
+            <ListRow :to="advanceLink(advance)" :title="advanceName(advance, names)" :caption="dayLabel(advance.date)" data-testid="employee-advance">
               <template #amount><MoneyText :cents="advance.amount" /></template>
             </ListRow>
           </li>

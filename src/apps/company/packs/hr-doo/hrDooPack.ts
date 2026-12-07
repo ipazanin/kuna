@@ -26,7 +26,7 @@ import { ownerTakeOut } from './presentation/ownerTakeOut'
 import { ownerPayments } from './domain/ownerPayments'
 import { publishedOwnerPayments } from './application/moneyWithOwner'
 import { packWaitingJobs } from './presentation/packWaitingJobs'
-import { COMPANY_TRIP_EDIT_ROUTE, COMPANY_TRIP_NEW_ROUTE, COMPANY_TRIP_ROUTE, COMPANY_TRIP_SETTLEMENT_ROUTE, TRIPS_ROUTE, tripLink } from './presentation/trips/tripLinks'
+import { COMPANY_TRIP_EDIT_ROUTE, COMPANY_TRIP_NEW_ROUTE, COMPANY_TRIP_ROUTE, COMPANY_TRIP_SETTLEMENT_ROUTE, TRIPS_ROUTE } from './presentation/trips/tripLinks'
 import { COMPANY_ADVANCE_EDIT_ROUTE, COMPANY_ADVANCE_NEW_ROUTE, COMPANY_ADVANCE_ROUTE, COMPANY_LOAN_ROUTE, OWNER_ROUTE, advanceLink } from './presentation/ownerLinks'
 import { words as tripWords } from './presentation/trips/words'
 import { COMPANY_EMPLOYEE_EDIT_ROUTE, COMPANY_EMPLOYEE_NEW_ROUTE, COMPANY_EMPLOYEE_ROUTE, SALARIES_ROUTE } from './presentation/salaries/employeeLinks'
@@ -41,7 +41,7 @@ import {
   YEAR_ROUTE,
 } from './presentation/assets/assetLinks'
 import { words as assetWords } from './presentation/assets/words'
-import { tripLinksOfRow } from './domain/trips/tripBankRows'
+import { packRowRecords } from './presentation/packRowRecords'
 import { categoriesToSort, missingCategoriesToSort } from './preset/presentation/categoriesToSort'
 import { categoryClassHelp } from './preset/presentation/categoryClassHelp'
 import { categoryNamingWords } from './presentation/categoryNamingWords'
@@ -235,12 +235,7 @@ export const hrDooPack: PackContribution = {
   },
   settingLabels: hrDooSettingLabels(language),
   costGroupLinks: (group) => COST_GROUP_LINKS[group] ?? null,
-  rowRecords: (workbook, row) =>
-    tripLinksOfRow(
-      hrDooWorkbook(workbook).trips.map((file) => file.trip),
-      row,
-      workbook,
-    ).map(({ trip, link }) => ({ label: tripWords.bankRows.order, name: `${trip.number}, ${tripWords.bankRows.links[link].toLowerCase()}`, to: tripLink(trip.id) })),
+  rowRecords: packRowRecords,
   categoryClassHelp,
   categoriesToSort,
   missingCategoriesToSort,

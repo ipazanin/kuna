@@ -31,12 +31,6 @@ export function recordsOfKind<R, P>(records: PackRecords, kind: RecordKind<R, P>
   return (records.get(kind.name) ?? NO_RECORDS) as RecordsRead<R, P>
 }
 
-/** The screen and tab where a person changes a kind's records, as a link opens it. The pack's words name it. */
-export interface EditedOn {
-  readonly path: string
-  readonly query: Readonly<Record<string, string>>
-}
-
 /** What deleting a category into another does to the records of one of a pack's kinds that name it. */
 export interface NamedRecordsMove<R> {
   readonly changed: readonly MovedRecord<R>[]
@@ -49,7 +43,6 @@ export interface CategoryNaming<R = unknown> {
   readonly writes: WriteRules<R, CompanyBookProblem, CompanyWriteRefusal>
   /** The categories a record names, from its fields as stored, refused records included. */
   categoriesOf(fields: StoredFields): readonly string[]
-  readonly editedOn: EditedOn
   /**
    * The records that name `from`, each moved to name `into` and take what `into` gives it, such as its owner share. A record
    * the kind refuses stays as it is, since only its own screen can fix it.

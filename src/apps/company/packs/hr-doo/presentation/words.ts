@@ -402,6 +402,12 @@ export const en = {
     repaymentsSubtitle: 'Oldest first, with what each repaid of the loan. Each opens its bank row.',
     noRepayments: 'Nothing is repaid yet.',
   },
+  /** What a bank row's page calls the loan to the owner the row lends or repays and the costs of the owner it pays back. */
+  ownerRows: {
+    lent: 'Loan to the owner',
+    repaid: 'Repays',
+    reimbursed: 'Pays back',
+  },
   /** The lists of costs the owner paid privately and of loans to the owner. */
   advanceList: {
     owedToOwner: 'Owed to the owner',
@@ -913,6 +919,11 @@ export const hr: Translation<typeof en> = {
     repayments: 'Povrati',
     repaymentsSubtitle: 'Od najstarijeg, s iznosom koji je svaki vratio od pozajmice. Svaki otvara svoju stavku izvoda.',
     noRepayments: 'Još ništa nije vraćeno.',
+  },
+  ownerRows: {
+    lent: 'Pozajmica vlasniku',
+    repaid: 'Vraća',
+    reimbursed: 'Nadoknađuje',
   },
   advanceList: {
     owedToOwner: 'Duguje se vlasniku',

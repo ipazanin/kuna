@@ -14,7 +14,6 @@ import type { YearEndLine } from './yearEnd/yearEnd'
 export const OWNER_ADVANCE_NAMING: CategoryNaming<OwnerAdvanceEntry> = {
   writes: OWNER_ADVANCE_WRITES,
   categoriesOf: (fields) => [slugOf(fields.category)],
-  editedOn: { path: '/company/owner', query: { tab: 'owed' } },
   movedInto: (read, from, into, categories) => ({
     changed: recordsOf(read)
       .filter((advance) => advance.category === from)
@@ -27,7 +26,6 @@ export const OWNER_ADVANCE_NAMING: CategoryNaming<OwnerAdvanceEntry> = {
 const YEAR_END_NAMING: CategoryNaming<YearEndLine> = {
   writes: YEAR_END_WRITES,
   categoriesOf: (fields) => slugListOf(fields.categories),
-  editedOn: { path: '/company/year', query: { tab: 'statements' } },
   movedInto: (read, from, into) => ({
     changed: recordsOf(read)
       .filter((line) => line.categories.includes(from))
@@ -69,7 +67,6 @@ function planMovedInto(read: RecordsRead<PlanLine>, from: string, into: string):
 const PLAN_NAMING: CategoryNaming<PlanLine> = {
   writes: PLAN_WRITES,
   categoriesOf: (fields) => [slugOf(fields.item)],
-  editedOn: { path: '/company/year', query: { tab: 'plan' } },
   movedInto: planMovedInto,
 }
 

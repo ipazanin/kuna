@@ -135,7 +135,8 @@ describe('deleting a category into another', () => {
     const plan = namingOf(PLAN_RECORDS)
 
     expect(plan.movedInto(readOf([], [refused]), 'travel', 'office', [])).toEqual({ changed: [], removed: [] })
-    expect(keptByMove([{ naming: plan as CategoryNaming, records: readOf([], [refused]) }]).get('travel')).toEqual([{ kind: PLAN_RECORDS, count: 1, editedOn: plan.editedOn }])
+    expect(keptByMove([{ naming: plan as CategoryNaming, records: readOf([], [refused]) }]).get('travel')).toEqual([{ kind: PLAN_RECORDS, count: 1 }])
+    expect(installedPack().categoryNamingWords(PLAN_RECORDS.name).editedOn).toEqual({ label: packWords.links.yearPlan, to: { path: '/company/year', query: { tab: 'plan' } } })
   })
 })
 

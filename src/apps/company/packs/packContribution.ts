@@ -112,6 +112,8 @@ export interface PackRowRecord {
   readonly label: string
   readonly name: string
   readonly to: RouteLocationRaw
+  /** What of the row goes to the record, where the row may pay several, such as the costs a payment to the owner pays back. */
+  readonly amount?: Money
 }
 
 /** How the categories editor explains a class: its name, what Kuna counts with it, and where the rule behind it shows. */
@@ -126,8 +128,8 @@ export interface CategoryClassHelp {
 export interface CategoryNamingWords {
   /** Such as "3 owner advances". */
   counted(count: number): string
-  /** The screen and tab where they are changed, such as "Year, Plan". */
-  readonly editedOn: string
+  /** The screen and tab where they are changed, named such as "Year, Plan". */
+  readonly editedOn: { readonly label: string; readonly to: RouteLocationRaw }
   /** What deleting a category into another does to the records that join one already there, or null for a kind whose records never join. */
   joined(count: number): string | null
 }
@@ -200,8 +202,11 @@ export interface PackContribution {
   readonly settingLabels: Readonly<Record<string, string>>
   /** Where the spending breakdown links a cost group the pack breaks down further. */
   costGroupLinks(group: string): { readonly label: string; readonly to: RouteLocationRaw } | null
-  /** The pack's records a bank row as booked pays, such as the travel order whose advance it paid, each named with its page. */
-  rowRecords(workbook: Workbook, row: Transaction): readonly PackRowRecord[]
+  /**
+   * The pack's records a bank row as booked pays, such as the travel order whose advance it paid or the costs of the owner it pays
+   * back, each named with its page. The books are as booked, each split row in its parts.
+   */
+  rowRecords(booked: Workbook, row: Transaction): readonly PackRowRecord[]
   /** The help for the class a role carries, with the law's figures in force on the day, or null for a role that carries none. */
   categoryClassHelp(role: string, on: CivilDate): CategoryClassHelp | null
   /**

@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 
-import { transactionLink } from './transactionsLinks'
+import { listedRowLink } from './transactionsLinks'
 import { words } from './words'
 import type { ListedRow } from '../domain/listedRows'
-import { installedPack } from '../../packs/packContribution'
 import AppCard from '../../../../shared/ui/AppCard.vue'
 import ListRow from '../../../../shared/ui/ListRow.vue'
 import MoneyText from '../../../../shared/ui/MoneyText.vue'
@@ -30,7 +29,7 @@ const newestFirst = computed(() =>
       listed,
       title: props.rowTitle?.(listed) ?? (listed.counterparty || words.noCounterparty),
       caption: props.caption(listed),
-      to: listed.kind === 'bank' ? transactionLink(listed) : installedPack().ownerAdvanceLink(listed.advance),
+      to: listedRowLink(listed),
     })),
 )
 const expanded = ref(false)

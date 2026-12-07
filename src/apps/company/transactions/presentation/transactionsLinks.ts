@@ -3,6 +3,8 @@ import type { RouteLocationRaw } from 'vue-router'
 import { keyOfRecordId, recordIdOf } from '../../../../shared/storage/domain/recordId'
 import { LEDGER_RECORDS } from '../../workbook/domain/coreKinds'
 import type { Transaction } from '../../workbook/domain/workbook'
+import { installedPack } from '../../packs/packContribution'
+import type { ListedRow } from '../domain/listedRows'
 
 /** Every row of the ledger, under the filters. */
 export const COMPANY_TRANSACTIONS_ROUTE = '/company/transactions'
@@ -22,6 +24,11 @@ export const REVIEW_LINK = `${COMPANY_TRANSACTIONS_ROUTE}?tab=${REVIEW_TAB}`
 /** The page of the bank row a listed row or part belongs to, since every part keeps its row's id. */
 export function transactionLink(row: Pick<Transaction, 'id'>): RouteLocationRaw {
   return { path: COMPANY_TRANSACTION_ROUTE, query: { transaction: keyOfRecordId(LEDGER_RECORDS, row.id) } }
+}
+
+/** The page a listed row or part opens: its bank row's, or for a cost the owner paid its own, which only the pack keeps. */
+export function listedRowLink(row: ListedRow): RouteLocationRaw | null {
+  return row.kind === 'bank' ? transactionLink(row) : installedPack().ownerAdvanceLink(row.advance)
 }
 
 /** The page that splits a bank row, or edits its parts. */

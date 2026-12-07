@@ -31,7 +31,6 @@ export const ROWS_OPENING_NOTHING = [
   { selector: '[data-testid="spending-analysis-row"]', reason: 'The line of the rows that no group of the breakdown holds stands for no record.' },
   { selector: '[data-testid="company-transaction-part"]', reason: "A part of a bank row is shown on the row's own page and has no page of its own." },
   { selector: '[data-testid="trip-bank-row"]', reason: 'A trip payment not linked to a bank row yet has no bank row to open. A linked one opens its bank row.' },
-  { selector: '[data-testid="shared-heading"]', reason: 'An owner advance shared with the owner has no page of its own yet, so its heading opens its share when it can.' },
   { selector: '[data-testid="fact-row"]', reason: 'A fact row being edited, or a new one not saved yet, has no page to open until it is saved.' },
   { selector: '[data-testid="holding-row"], [data-testid="holding-line"]', reason: 'Cash at a broker is a balance of an account, and Investments accounts have no page.' },
   { selector: '[data-person="total"], [data-person="total"] > *', reason: 'The total of the people table adds them up and stands for no one person.' },

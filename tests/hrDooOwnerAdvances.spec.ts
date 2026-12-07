@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { netOwed, ownerAdvances, unaccountedCost, unaccountedInView } from '../src/apps/company/packs/hr-doo/domain/ownerAdvances'
 import { ownerLoans } from '../src/apps/company/packs/hr-doo/domain/ownerLoans'
+import { ownerRecordsOfRow } from '../src/apps/company/packs/hr-doo/domain/ownerBankRows'
 import { bucketTotals } from '../src/apps/company/workbook/domain/bucketTotals'
 import { bookingOfAdvance } from '../src/apps/company/workbook/domain/workbook'
 import type { OwnerAdvance } from '../src/apps/company/workbook/domain/workbook'
@@ -291,6 +292,30 @@ describe('owner advances', () => {
       `owner-loan-out ${euros(-1000)}`,
       'advance 2026-01-20',
       'advance 2026-03-01',
+    ])
+  })
+
+  it('names the loan a bank row lends or repays and the costs of the owner it pays back, with what of the row goes to each', () => {
+    const first = advance('2026-01-10', 200)
+    const second = advance('2026-02-01', 100)
+    const ledgerRows = rows([
+      { date: '2026-01-10', amount: -1000, category: 'owner-loan-out' },
+      { date: '2026-02-10', amount: 400, category: 'owner-loan-repaid' },
+      { date: '2026-02-15', amount: -250, category: 'reimbursement-to-owner' },
+    ])
+    const books = { transactions: ledgerRows, categories: PACK_CATEGORIES, ownerAdvances: [first, second] }
+    const recordsOf = (amount: number) =>
+      ownerRecordsOfRow(
+        books,
+        ledgerRows.find((row) => row.amount === euros(amount))!,
+      ).map((record) => [record.kind, record.kind === 'reimbursed' ? record.advance.id : record.loan.lentOn, record.amount])
+
+    expect(recordsOf(-1000)).toEqual([['lent', civil('2026-01-10'), euros(1000)]])
+    expect(recordsOf(400)).toEqual([['repaid', civil('2026-01-10'), euros(400)]])
+    // 250 pays back the first cost's 200 in full and 50 of the second.
+    expect(recordsOf(-250)).toEqual([
+      ['reimbursed', first.id, euros(200)],
+      ['reimbursed', second.id, euros(50)],
     ])
   })
 })

@@ -24,6 +24,7 @@ import { useWorkbook } from '../../../workbook/application/workbookStore'
 import { hrDooWorkbook } from '../domain/hrDooPart'
 import { ownerAdvances } from '../domain/ownerAdvances'
 import { tripCostsPaidAsAdvances } from '../domain/trips/tripAdvanceMatches'
+import { advanceName } from './advanceName'
 import { OWED_LINK, advanceIdNamed, editAdvanceLink } from './ownerLinks'
 import { tripLink } from './trips/tripLinks'
 import { tripLabel } from './trips/tripsView'
@@ -55,7 +56,7 @@ const missing = { title: words.advancePage.advance, line: words.advancePage.miss
 
 const title = computed(() => {
   const advance = shown.value?.line.advance
-  return advance === undefined ? '' : advance.description || names.value.category(advance.category)
+  return advance === undefined ? '' : advanceName(advance, names.value)
 })
 
 const outcome = computed(() => {

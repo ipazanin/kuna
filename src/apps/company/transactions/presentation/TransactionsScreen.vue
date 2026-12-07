@@ -41,7 +41,7 @@ import type { Grouping, TransactionGroup } from '../domain/transactionGroups'
 import ReviewQueue from './ReviewQueue.vue'
 import TransactionCards from './TransactionCards.vue'
 import TransactionsTable from './TransactionsTable.vue'
-import { REVIEW_TAB, splitLink, transactionLink } from './transactionsLinks'
+import { REVIEW_TAB, listedRowLink, splitLink, transactionLink } from './transactionsLinks'
 import { words } from './words'
 import NoteLine from '../../../../shared/ui/NoteLine.vue'
 import SelectionBar from '../../../../shared/ui/SelectionBar.vue'
@@ -174,10 +174,12 @@ function splitActions(row: Pick<Transaction, 'id' | 'amount'>, split: boolean): 
   return row.amount === 0 ? [] : [{ label: split ? words.review.item.editSplit : words.split, icon: 'i-lucide-split', to: splitLink(row), testid: 'row-menu-split' }]
 }
 
-/** A bank row's page and split, the owner share where the row takes one, and Pick for a row or a part, which a heading is not. */
+/** A row's page, a bank row's split, the owner share where the row takes one, and Pick for a row or a part, which a heading is not. */
 function rowActions(row: ListedRow, pickable: boolean): RowAction[] {
+  const page = listedRowLink(row)
   return [
-    ...(row.kind === 'bank' ? [openAction(transactionLink(row)), ...splitActions(row, row.split !== undefined)] : []),
+    ...(page === null ? [] : [openAction(page)]),
+    ...(row.kind === 'bank' ? splitActions(row, row.split !== undefined) : []),
     ...(shareTargetOf(row) === null ? [] : [{ label: words.ownerShare, icon: 'i-lucide-hand-coins', run: () => setOwnerShare(row), testid: 'row-menu-owner-share' }]),
     ...(pickable && canLabel.value ? [pickAction(() => pick(pickedRecordOf(row)))] : []),
   ]

@@ -65,14 +65,14 @@ function paidInvoices(booked: Workbook, row: Transaction): readonly Fact[] {
 export function transactionFacts(workbook: Workbook, booked: Workbook, row: Transaction, split: boolean, names: DisplayNames): readonly Fact[] {
   const account = workbook.accounts.find((candidate) => candidate.slug === row.account)
   const origin = ledgerRowOrigin(row, account?.sources ?? [])
-  const records: readonly PackRowRecord[] = installedPack().rowRecords(workbook, row)
+  const records: readonly PackRowRecord[] = installedPack().rowRecords(booked, row)
   const facts: readonly Fact[] = [
     { label: words.page.day, value: dayLabel(row.date) },
     linked(words.page.account, [{ text: names.account(row.account), to: accountLink(row.account) }]),
     ...(row.counterparty === '' ? [] : [linked(words.page.counterparty, [{ text: row.counterparty, to: counterpartyLink(counterpartyIdentity(row).key) }])]),
     ...(split ? [] : filedFacts(workbook, row, names, row.date)),
     ...paidInvoices(booked, row),
-    ...records.map((record) => linked(record.label, [{ text: record.name, to: record.to }])),
+    ...records.map((record) => ({ ...linked(record.label, [{ text: record.name, to: record.to }]), ...(record.amount === undefined ? {} : { caption: formatMoney(record.amount) }) })),
     { label: words.page.balance, amount: { cents: row.balance, tone: 'balance' } },
     { label: words.page.cameFrom, value: words.page.origins[origin], ...(row.statement === '' ? {} : { caption: words.page.statement(row.statement) }) },
     ...(row.reference === '' ? [] : [{ label: words.page.reference, value: row.reference }]),

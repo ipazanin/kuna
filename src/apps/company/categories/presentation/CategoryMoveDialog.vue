@@ -97,7 +97,7 @@ async function confirm(): Promise<void> {
         <UButton
           v-for="place in fixedOn"
           :key="place.label"
-          :to="{ path: place.path, query: place.query }"
+          :to="place.to"
           :label="words.categories.moveAndDelete.open(place.label)"
           color="neutral"
           variant="outline"
