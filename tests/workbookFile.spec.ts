@@ -6,6 +6,7 @@ import { exportFileName, previewImport } from '../src/apps/company/workbook/pres
 import { NEWER_FILE, encodeDocument } from '../src/shared/storage/infrastructure/documentFormat'
 import { newDocument } from '../src/shared/storage/infrastructure/documentRecordStorage'
 import { COMPANY_APP } from '../src/apps/company/workbook/domain/companyApp'
+import { companyLabelInWords } from '../src/apps/company/workbook/application/words'
 import { installedSchema } from '../src/apps/company/workbook/infrastructure/companyDocument'
 import { RULE_COLUMNS } from '../src/apps/company/rules/domain/readRules'
 import { DEFAULT_SETTINGS } from '../src/apps/company/settings/domain/settings'
@@ -241,7 +242,7 @@ describe('reading an xlsx file', () => {
       ],
       refusal: null,
     })
-    expect(preview.summary.problems.map((problem) => [problem.tab, problem.label])).toEqual([
+    expect(preview.summary.problems.map((problem) => [problem.tab, companyLabelInWords(problem.label)])).toEqual([
       ['settings', 'colour'],
       ['ledger', 'yesterday, 1, balance 1'],
     ])
@@ -301,7 +302,7 @@ describe('reading an xlsx file', () => {
     const preview = await previewImport(new File([foreignWorkbookBytes(handFilled!)], handFilled!.name))
 
     expect(preview.summary.problems).toEqual([])
-    expect(preview.summary.categoriesToSort).toEqual([{ tab: 'categories', id: null, label: 'No tax class yet', reason: 'Revenue, Telecom and Transfer. Pick one for each on the Categories card.' }])
+    expect(preview.summary.categoriesToSort).toEqual([{ tab: 'categories', id: null, label: ['No tax class yet'], reason: 'Revenue, Telecom and Transfer. Pick one for each on the Categories card.' }])
   })
 
   it.each(FOREIGN_WORKBOOK_FILES)('reads $name, which another program wrote', async (foreignFile) => {

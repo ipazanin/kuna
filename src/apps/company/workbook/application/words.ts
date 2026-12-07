@@ -24,7 +24,8 @@ import { en as categoriesEn, hr as categoriesHr } from '../../categories/applica
 import { en as importsEn, hr as importsHr } from '../../imports/application/words'
 import { en as receivablesEn, hr as receivablesHr } from '../../receivables/application/words'
 import { en as settingWritesEn, hr as settingWritesHr } from '../../settings/application/words'
-import { bookFaultIn, en as storedEn, hr as storedHr } from '../../../../shared/storage/application/words'
+import { bookFaultIn, en as storedEn, hr as storedHr, labelInWords } from '../../../../shared/storage/application/words'
+import type { RecordLabel } from '../../../../shared/storage/domain/recordLabel'
 import { isBookFault } from '../../../../shared/storage/domain/storedFields'
 
 // Croatian addresses the reader as vi, written lowercase inside a sentence. A ledger row on screen is stavka and a row of a tab in the file redak.
@@ -59,19 +60,19 @@ function partsProblemIn(said: ProblemWords, problem: PartsProblem): string {
     case 'one-part':
       return said.onePart
     case 'part-zero':
-      return said.partZero(problem.part)
+      return said.partZero(companyLabelInWords(problem.part))
     case 'part-other-sign':
-      return said.partOtherSign(problem.part)
+      return said.partOtherSign(companyLabelInWords(problem.part))
     case 'part-no-category':
-      return said.partNoCategory(problem.part)
+      return said.partNoCategory(companyLabelInWords(problem.part))
     case 'part-not-on-tab':
-      return said.partNotOnTab(problem.category, problem.part)
+      return said.partNotOnTab(problem.category, companyLabelInWords(problem.part))
     case 'parts-add-up':
       return said.partsAddUp(problem.total, problem.rowAmount)
     case 'no-item-row':
       return said.noItemRow(problem.rowId)
     case 'no-category-beside':
-      return said.noCategoryBeside(problem.part)
+      return said.noCategoryBeside(companyLabelInWords(problem.part))
   }
 }
 
@@ -331,7 +332,7 @@ function companyWriteRefusalIn(said: ProblemWords, saidIn: Language, refusal: Co
     case 'ledger-not-a-category':
       return ledger.notACategory(refusal.category)
     case 'ledger-keeps-row-id':
-      return ledger.keepsRowId(refusal.row)
+      return ledger.keepsRowId(companyLabelInWords(refusal.row))
     case 'label-blank-name':
       return book.labelRecords.blankName
     case 'label-name-taken':
@@ -346,6 +347,10 @@ function companyWriteRefusalIn(said: ProblemWords, saidIn: Language, refusal: Co
       return book.splits.refusedKeptWhole(refusal.row.account, refusal.row.date, refusal.row.amount, installedPack().keptInWords(refusal.why, saidIn))
     case 'items-kept':
       return book.splits.refusedItemNamed(refusal.row.account, refusal.row.date, refusal.row.amount, installedPack().keptInWords(refusal.why, saidIn))
+    case 'split-in-categories':
+      return book.items.fileTheSplit(refusal.row.account, refusal.row.date, refusal.row.amount)
+    case 'labels-before-items':
+      return book.items.noLabelsBeforeItems
     case 'placed-money':
       return book.splits.refusedPlacedMoney(refusal.row.account, refusal.row.date, refusal.row.amount, refusal.invoices)
     case 'pack':
@@ -565,3 +570,8 @@ export const hr: Translation<typeof en> = {
 }
 
 export const words = language === 'hr' ? hr : en
+
+/** A Company record's label in the language on screen, with a category named as the screens name it. */
+export function companyLabelInWords(label: RecordLabel): string {
+  return labelInWords(label, { category: (language === 'hr' ? bookHr : bookEn).unlabelled })
+}

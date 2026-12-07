@@ -8,7 +8,7 @@ import { LOANS_APP } from '../src/apps/loans/workbook/domain/loansApp'
 import { LOANS_DOCUMENT } from '../src/apps/loans/workbook/infrastructure/loansDocument'
 import { newLoansFileContents } from '../src/apps/loans/workbook/presentation/loansFile'
 import { words as fileWords } from '../src/apps/loans/workbook/presentation/words'
-import { words as bookWords } from '../src/apps/loans/workbook/application/words'
+import { loansLabelInWords, words as bookWords } from '../src/apps/loans/workbook/application/words'
 import { exportAppFile } from '../src/shared/storage/presentation/exportAppFile'
 import { BooksAlreadyOnDrive } from '../src/shared/storage/application/booksAlreadyOnDrive'
 import { seedFakeWorkbook } from '../src/apps/company/workbook/infrastructure/fake/seedFakeWorkbook'
@@ -32,7 +32,7 @@ vi.mock('../src/shared/files/downloadFile', () => ({
 /** The Loans store of another device that shares the fake build's Drive: its own copy of the store, with no Loans file chosen yet. */
 function otherDevice() {
   saveWorkbookChoice(LOANS_APP, null)
-  return pageWorkbookStore(LOANS_APP, LOANS_DOCUMENT, 'Pick your Loans file', bookWords.bookProblem, bookWords.writeRefusal)
+  return pageWorkbookStore(LOANS_APP, LOANS_DOCUMENT, 'Pick your Loans file', bookWords.bookProblem, bookWords.writeRefusal, loansLabelInWords)
 }
 
 /** The files the fake build's Books folder holds, by name, with the app each is marked for. */
@@ -111,7 +111,7 @@ describe('the Loans first run on the fake Drive', () => {
     await store.open()
 
     await store.replaceLocalWorkbook(newLoansFileContents(store), 'Loans file')
-    const reopened = pageWorkbookStore(LOANS_APP, LOANS_DOCUMENT, 'Pick your Loans file', bookWords.bookProblem, bookWords.writeRefusal)
+    const reopened = pageWorkbookStore(LOANS_APP, LOANS_DOCUMENT, 'Pick your Loans file', bookWords.bookProblem, bookWords.writeRefusal, loansLabelInWords)
     await reopened.open()
 
     expect(reopened.state.choice).toMatchObject({ source: 'browser', name: 'Loans file' })
@@ -120,7 +120,7 @@ describe('the Loans first run on the fake Drive', () => {
   })
 
   it('exports the file as kuna-loans-export-<day>.json, which reads back as the same document, a pick on Drive takes for the books, and the company import refuses', async () => {
-    const store = pageWorkbookStore(LOANS_APP, LOANS_DOCUMENT, 'Pick your Loans file', bookWords.bookProblem, bookWords.writeRefusal)
+    const store = pageWorkbookStore(LOANS_APP, LOANS_DOCUMENT, 'Pick your Loans file', bookWords.bookProblem, bookWords.writeRefusal, loansLabelInWords)
     await store.open()
 
     const fileName = await exportAppFile(store, LOANS_APP, fileWords.nothingToExport)

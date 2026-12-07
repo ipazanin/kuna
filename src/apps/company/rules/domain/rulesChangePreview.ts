@@ -2,10 +2,11 @@ import { cellText } from '../../../../shared/text/cellText'
 import { RULE_RECORDS } from '../../workbook/domain/coreKinds'
 import { recordIdOf } from '../../../../shared/storage/domain/recordId'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
+import type { RecordLabel } from '../../../../shared/storage/domain/recordLabel'
 import { backtestRuleChange } from './backtestRule'
 import type { BacktestTransaction, RuleBacktest } from './backtestRule'
 import { readRules } from './readRules'
-import type { RuleLabelIds, RuleLabelOf, RuleTabRow } from './readRules'
+import type { RuleLabelIds, RuleTabRow } from './readRules'
 import type { Rule } from './rule'
 import { rulesTabAfter } from './rulesTabChange'
 import type { RulesTabChange } from './rulesTabChange'
@@ -30,7 +31,7 @@ export interface RulesChangePreview<Row> {
  * What a change to the rules tab would do, worked out on the copy on screen before anything is
  * written: the rows it changes must still hold what the app read, every rule it writes must read,
  * and every row whose verdict moves is listed, with each rule that gains labels. A rule may name the labels in `labels`. A problem
- * of a written rule is refused as `worded` says it, naming the rule as `labelOf` does. The save repeats the checks on a fresh read.
+ * of a written rule is refused as `worded` says it, naming the rule as `labelInWords` words it. The save repeats the checks on a fresh read.
  */
 export function previewRulesChange<Row extends BacktestTransaction>(
   rows: readonly RuleTabRow[],
@@ -41,10 +42,10 @@ export function previewRulesChange<Row extends BacktestTransaction>(
   transactions: readonly Row[],
   context: CategorisationContext,
   worded: (problem: CompanyBookProblem) => string,
-  labelOf: RuleLabelOf,
+  labelInWords: (label: RecordLabel) => string,
 ): RulesChangePreview<Row> {
   const after = rulesTabAfter(rows, change)
-  const { rules: proposed, problems } = readRules(after.rows, definedCategories, labels, labelOf)
+  const { rules: proposed, problems } = readRules(after.rows, definedCategories, labels)
   const written = new Set(
     [change.appended, ...change.edited.map((edit) => edit.fields)].flatMap((fields) => {
       if (fields === null) return []
@@ -52,7 +53,7 @@ export function previewRulesChange<Row extends BacktestTransaction>(
       return [id === '' ? null : recordIdOf(RULE_RECORDS, id)]
     }),
   )
-  const refusals = [...after.refusals, ...problems.filter((problem) => written.has(problem.id)).map((problem) => `${problem.label}: ${worded(problem.reason)}`)]
+  const refusals = [...after.refusals, ...problems.filter((problem) => written.has(problem.id)).map((problem) => `${labelInWords(problem.label)}: ${worded(problem.reason)}`)]
   return { refusals: [...new Set(refusals)], backtest: backtestRuleChange(current, proposed, transactions, context), labelsGained: labelsGained(change, current, proposed) }
 }
 

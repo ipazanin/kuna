@@ -11,6 +11,7 @@ import { SPENDING_DOCUMENT } from '../src/apps/spending/workbook/infrastructure/
 import { newSpendingFileContents } from '../src/apps/spending/workbook/presentation/spendingFile'
 import { words as fileWords } from '../src/apps/spending/workbook/presentation/words'
 import { words as bookWords } from '../src/apps/spending/workbook/application/words'
+import { labelInWords } from '../src/shared/storage/application/words'
 import { exportAppFile } from '../src/shared/storage/presentation/exportAppFile'
 import { BooksAlreadyOnDrive } from '../src/shared/storage/application/booksAlreadyOnDrive'
 import { seedFakeWorkbook } from '../src/apps/company/workbook/infrastructure/fake/seedFakeWorkbook'
@@ -49,7 +50,7 @@ vi.mock('../src/shared/files/downloadFile', () => ({
 /** The Spending store of another device that shares the fake build's Drive: its own copy of the store, with no Spending file chosen yet. */
 function otherDevice() {
   saveWorkbookChoice(SPENDING_APP, null)
-  return pageWorkbookStore(SPENDING_APP, SPENDING_DOCUMENT, 'Pick your Spending file', bookWords.bookProblem, bookWords.writeRefusal)
+  return pageWorkbookStore(SPENDING_APP, SPENDING_DOCUMENT, 'Pick your Spending file', bookWords.bookProblem, bookWords.writeRefusal, labelInWords)
 }
 
 /** The files the fake build's Books folder holds, by name, with the app each is marked for. */
@@ -131,7 +132,7 @@ describe('the Spending first run on the fake Drive', () => {
     await store.open()
 
     await store.replaceLocalWorkbook(newSpendingFileContents(store), 'Spending file')
-    const reopened = pageWorkbookStore(SPENDING_APP, SPENDING_DOCUMENT, 'Pick your Spending file', bookWords.bookProblem, bookWords.writeRefusal)
+    const reopened = pageWorkbookStore(SPENDING_APP, SPENDING_DOCUMENT, 'Pick your Spending file', bookWords.bookProblem, bookWords.writeRefusal, labelInWords)
     await reopened.open()
 
     expect(reopened.state.choice).toMatchObject({ source: 'browser', name: 'Spending file' })
@@ -141,7 +142,7 @@ describe('the Spending first run on the fake Drive', () => {
   })
 
   it('exports the file as kuna-spending-export-<day>.json, which reads back as the same document, a pick on Drive takes for the books, and the company import refuses', async () => {
-    const store = pageWorkbookStore(SPENDING_APP, SPENDING_DOCUMENT, 'Pick your Spending file', bookWords.bookProblem, bookWords.writeRefusal)
+    const store = pageWorkbookStore(SPENDING_APP, SPENDING_DOCUMENT, 'Pick your Spending file', bookWords.bookProblem, bookWords.writeRefusal, labelInWords)
     await store.open()
 
     const fileName = await exportAppFile(store, SPENDING_APP, fileWords.nothingToExport)

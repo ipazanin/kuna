@@ -229,12 +229,12 @@ export function assetsToLink(assets: readonly Asset[], transactions: readonly Tr
  */
 export function assetPaymentProblems(assets: readonly Asset[], transactions: readonly Transaction[], categories: readonly Category[]): RecordProblem<CompanyBookProblem>[] {
   const unchecked = assetRegister(assets, transactions, categories).uncheckedClaims.map(({ asset, row, matchedBy }) =>
-    problemOf({ id: asset.id, label: asset.name }, packProblem({ kind: 'asset-payment-unchecked', byDateAndAmount: matchedBy === 'date-and-amount', day: row.date })),
+    problemOf({ id: asset.id, label: [asset.name] }, packProblem({ kind: 'asset-payment-unchecked', byDateAndAmount: matchedBy === 'date-and-amount', day: row.date })),
   )
   const unlinked = assets.flatMap((asset) => {
     const item = assetItemOf(asset)
     return item !== null && paymentRowsOf(item, transactions).length === 0
-      ? [problemOf({ id: asset.id, label: asset.name }, packProblem({ kind: 'asset-no-linked-payment', row: asset.rowId ?? item }))]
+      ? [problemOf({ id: asset.id, label: [asset.name] }, packProblem({ kind: 'asset-no-linked-payment', row: asset.rowId ?? item }))]
       : []
   })
   return [...unchecked, ...unlinked]

@@ -1,7 +1,8 @@
 import { language } from '../../../../shared/text/language'
 import type { Translation } from '../../../../shared/text/translation'
-import { CROATIAN_BUCKET_NAMES } from '../../workbook/domain/bucketNames'
-import type { CurrencyFault, InvoicingField } from './settings'
+import { CROATIAN_BUCKET_NAMES, croatianBucket } from '../../workbook/domain/bucketNames'
+import type { InvoicingField } from '../../invoicing/domain/invoiceTerms'
+import type { CurrencyFault } from './settings'
 
 // Croatian addresses the reader as vi, written lowercase inside a sentence. Buttons take the short imperative: Spremi, Poništi, Obriši.
 // A bucket takes its Croatian name in quotes. A setting keeps its key as the settings tab stores it, such as number_locale, and TRUE and FALSE stay as the tab writes them.
@@ -158,7 +159,7 @@ export const hr: Translation<typeof en> = {
     companyName: 'Naziv tvrtke',
     currency: 'Valuta',
     numberLocale: 'Zapis brojeva',
-    bucketLabel: (bucket) => `Naziv skupine ${bucket}`,
+    bucketLabel: (bucket) => `Naziv skupine ${croatianBucket(bucket)}`,
     ownerPay: 'Modul isplata vlasniku',
     reviewLabel: 'Oznaka provjere',
     cardIbans: 'IBAN-ovi za namiru kartica',

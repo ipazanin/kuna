@@ -15,7 +15,7 @@ import { labelRows } from '../src/apps/company/labels/application/labelWrites'
 import type { RecordKind } from '../src/shared/storage/domain/recordKind'
 import { KEPT_BY_KUNA, fieldName, fieldsInLabel } from '../src/apps/company/assistant/operations/proposalLines'
 import { installedPack } from '../src/apps/company/packs/packContribution'
-import { settingName } from '../src/apps/company/assistant/operations/settingNames'
+import { companySettingLabel } from '../src/apps/company/settings/application/words'
 import { hrDooOperations } from '../src/apps/company/packs/hr-doo/assistant/operations/packOperations'
 import { packDescriber } from '../src/apps/company/packs/hr-doo/assistant/operations/proposalLines'
 import { words } from '../src/apps/company/assistant/operations/words'
@@ -671,7 +671,7 @@ describe('settings, categories and accounts', () => {
     const names = packDescriber(fakeCompanyBooks().workbook).settingNames
 
     expect(keys.length).toBeGreaterThan(30)
-    expect(keys.filter((proposed) => settingName(proposed, names) === proposed)).toEqual([])
+    expect(keys.filter((proposed) => companySettingLabel(proposed, names) === proposed)).toEqual([])
   })
 
   it("lists the pack's tax classes as add-category's taxClass, each with the name the categories editor gives it, and keeps them out of roles", () => {

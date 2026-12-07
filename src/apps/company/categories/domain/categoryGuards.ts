@@ -11,9 +11,19 @@ import { ADVANCE_BUCKETS } from '../../workbook/domain/workbook'
 import { classFindings, sameClassedFields } from './categoryClasses'
 import type { ClassedFields } from './categoryClasses'
 
+/**
+ * What names a category outside its tab: how many ledger rows or split parts, the rules that file into it by their ids, blank for
+ * a rule without one, or how many records of one of the pack's kinds, by the kind's name.
+ */
+export type CategoryUse =
+  | { readonly kind: 'ledger-rows'; readonly count: number }
+  | { readonly kind: 'split-parts'; readonly count: number }
+  | { readonly kind: 'rules'; readonly ids: readonly string[] }
+  | { readonly kind: 'pack-records'; readonly records: string; readonly count: number }
+
 /** Why a change to the categories is refused, with the category it is about. */
 export type CategoryRefusal =
-  | { readonly kind: 'name'; readonly refusal: SlugRefusal }
+  | { readonly kind: 'name'; readonly refusal: SlugRefusal<CategoryUse> }
   | { readonly kind: 'advances-bucket'; readonly category: string; readonly advances: number }
   | { readonly kind: 'colour'; readonly category: string; readonly colour: string }
   | { readonly kind: 'role-bucket'; readonly category: string; readonly bucket: string; readonly role: string }
@@ -33,8 +43,8 @@ export interface CategoryEdit<Cells extends { readonly slug: string }> {
 }
 
 export interface CategoryUses {
-  /** What names each category outside its tab: ledger rows, rules, owner advances, split parts, year-end konto rows and plan rows. */
-  readonly named: SlugUses
+  /** What names each category outside its tab: ledger rows, rules, split parts and the pack's records. */
+  readonly named: SlugUses<CategoryUse>
   /** How many owner advances each category carries. */
   readonly advances: ReadonlyMap<string, number>
 }

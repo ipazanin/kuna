@@ -123,7 +123,9 @@ const uses = computed(() => accountUses(recordsOnScreen))
 const usedNames = computed(() => new Set(uses.value.keys()))
 const savedName = computed(() => typed.value.savedName.trim().toLowerCase())
 /** An account ledger rows name keeps its name, and the words that say what uses it. */
-const inUse = computed(() => (savedName.value !== '' && usedNames.value.has(savedName.value) ? words.page.inUse(listInWords(uses.value.get(savedName.value) ?? [])) : null))
+const inUse = computed(() =>
+  savedName.value !== '' && usedNames.value.has(savedName.value) ? words.page.inUse(listInWords((uses.value.get(savedName.value) ?? []).map(refusalWords.accountUse))) : null,
+)
 
 const banks = computed(() => accountBankNames(state.workbook?.accounts ?? []))
 const booksCurrency = computed(() => state.workbook?.settings.currency ?? '')

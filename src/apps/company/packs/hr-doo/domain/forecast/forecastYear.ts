@@ -83,11 +83,8 @@ export interface CitForecast {
   readonly unmatched: readonly TracedFigure[]
 }
 
-/** A plan row the forecast does not count, with why. */
-export interface UnmodelledPlanLine {
-  readonly line: PlanLine
-  readonly reason: string
-}
+/** A plan row the forecast does not count, with why: the plan guards that stop it, or a reason of the forecast's own. */
+export type UnmodelledPlanLine = { readonly line: PlanLine } & ({ readonly guards: readonly PlanGuard[] } | { readonly reason: string })
 
 /** The owner pay a plan's scenarios set for the months the ledger has not settled, in place of the owner pay categories. */
 export interface OwnerPayForecast {
@@ -790,7 +787,7 @@ function unmodelled(
   return plan.flatMap((line): UnmodelledPlanLine[] => {
     if (line.kind === 'owner-pay-scenario') {
       if (ownerPayChoice.kind === 'refused') {
-        return [{ line, reason: ownerPayChoice.guards.map((guard) => guard.reason).join(' ') }]
+        return [{ line, guards: ownerPayChoice.guards }]
       }
       return ownerPay === null
         ? [
@@ -803,7 +800,7 @@ function unmodelled(
     }
     const guard = guards.find((candidate) => candidate.ids.includes(line.id))
     if (guard !== undefined) {
-      return [{ line, reason: guard.reason }]
+      return [{ line, guards: [guard] }]
     }
     if (line.kind === 'purchase') {
       if (settled(monthOf(line.date))) {

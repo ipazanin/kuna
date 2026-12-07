@@ -7,23 +7,28 @@ import { plural } from '../../../../shared/text/translation'
 import type { EnglishForms, Translation } from '../../../../shared/text/translation'
 import type { SlugRefusal } from '../../workbook/domain/slug'
 import { en as bookEn, hr as bookHr } from '../../workbook/domain/words'
-import type { AccountRefusal } from '../domain/accountGuards'
+import type { AccountRefusal, AccountUse } from '../domain/accountGuards'
 
 // Croatian addresses the reader as vi, written lowercase inside a sentence.
 
+/** What names an account, such as "3 ledger rows", in the language of the words given. */
+function accountUseIn(said: typeof en, use: AccountUse): string {
+  return plural(said.ledgerRows(use.count), use.count)
+}
+
 /** A refused change to the accounts in one language's words. */
-function accountRefusalIn(said: typeof en.accounts, book: { readonly slugRefusal: (refusal: SlugRefusal) => string; readonly notAnIban: (iban: string) => string }, refusal: AccountRefusal): string {
+function accountRefusalIn(said: typeof en, book: { readonly slugRefusal: (refusal: SlugRefusal) => string; readonly notAnIban: (iban: string) => string }, refusal: AccountRefusal): string {
   switch (refusal.kind) {
     case 'name':
-      return book.slugRefusal(refusal.refusal)
+      return book.slugRefusal(refusal.refusal.kind === 'in-use' ? { ...refusal.refusal, uses: refusal.refusal.uses.map((use) => accountUseIn(said, use)) } : refusal.refusal)
     case 'keeps-iban':
-      return said.keepsIban(refusal.account)
+      return said.accounts.keepsIban(refusal.account)
     case 'not-an-iban':
       return book.notAnIban(refusal.iban)
     case 'on-another-account':
-      return said.onAnotherAccount(refusal.iban, refusal.account)
+      return said.accounts.onAnotherAccount(refusal.iban, refusal.account)
     case 'on-a-client':
-      return said.onAClient(refusal.iban, refusal.client)
+      return said.accounts.onAClient(refusal.iban, refusal.client)
   }
 }
 
@@ -34,7 +39,8 @@ export const en = {
     onAnotherAccount: (iban: string, account: string) => `${iban} is already the IBAN of the ${account} account, and the app files each statement by its IBAN, so one IBAN names one account.`,
     onAClient: (iban: string, client: string) => `${iban} is the IBAN of the client ${client}, so the rules would read its payments as transfers between your own accounts.`,
   },
-  accountRefusal: (refusal: AccountRefusal): string => accountRefusalIn(en.accounts, bookEn, refusal),
+  accountRefusal: (refusal: AccountRefusal): string => accountRefusalIn(en, bookEn, refusal),
+  accountUse: (use: AccountUse): string => accountUseIn(en, use),
   /** Why an account's periods cannot be written, short enough for the field under them. */
   sources: {
     filed: (firstOpen: CivilDate) => `Those days' VAT return is filed. Give another source days from ${dayLabel(firstOpen)} on.`,
@@ -52,7 +58,8 @@ export const hr: Translation<typeof en> = {
     onAnotherAccount: (iban, account) => `${iban} već je IBAN računa u banci „${account}”, a aplikacija svaki izvod sprema po IBAN-u, pa jedan IBAN označava jedan račun.`,
     onAClient: (iban, client) => `${iban} je IBAN klijenta „${client}”, pa bi pravila njegove uplate čitala kao prijenose između vaših računa.`,
   },
-  accountRefusal: (refusal) => accountRefusalIn(hr.accounts, bookHr, refusal),
+  accountRefusal: (refusal) => accountRefusalIn(hr, bookHr, refusal),
+  accountUse: (use) => accountUseIn(hr, use),
   sources: {
     filed: (firstOpen) => `Prijava PDV-a za te dane je predana. ${withFullStop(`Drugom izvoru dajte dane od ${dayLabel(firstOpen)}`)}`,
     rowsOfAnotherSource: (count) =>

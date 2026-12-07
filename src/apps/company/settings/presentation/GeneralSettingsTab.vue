@@ -16,7 +16,7 @@ import { plural } from '../../../../shared/text/translation'
 import { words } from './words'
 import { useSettingsSave } from './useSettingsSave'
 import EmptyState from '../../../../shared/ui/EmptyState.vue'
-import { words as bookWords } from '../../workbook/application/words'
+import { companyLabelInWords, words as bookWords } from '../../workbook/application/words'
 
 const { state } = useWorkbook()
 const { settings, facts: packFacts, saving: savingSettings, refused, saveGeneral } = useSettingsSave()
@@ -30,6 +30,11 @@ const problems = computed(() => booked.value?.problems ?? [])
 const settingRecords = computed(() => state.records?.settings ?? NO_RECORDS)
 /** The keys the settings tab holds that no setting reads and that are not retired, with how many rows hold each. */
 const unreadKeys = computed(() => unreadSettingKeys(recordsOf(settingRecords.value), installedPack().workbook?.settings ?? null))
+
+/** The key a settings problem names its row by. */
+function keyOf(problem: (typeof problems.value)[number]): string {
+  return companyLabelInWords(problem.label)
+}
 
 function removeKey(key: string): void {
   void writes.write(words.problems.removed, (unit) => removeSettings(unit, settingRecords.value, [key]), {
@@ -56,21 +61,21 @@ function removeKey(key: string): void {
         <ProblemList :problems="problems" :worded="bookWords.bookProblem">
           <template #action="{ problem }">
             <UButton
-              v-if="problem.tab === 'settings' && unreadKeys.get(problem.label) === 1"
+              v-if="problem.tab === 'settings' && unreadKeys.get(keyOf(problem)) === 1"
               :label="words.problems.removeKey"
               icon="i-lucide-trash-2"
               color="neutral"
               variant="ghost"
               size="sm"
               class="self-start sm:self-auto"
-              :loading="writes.saving(`delete-${problem.label}`)"
+              :loading="writes.saving(`delete-${keyOf(problem)}`)"
               :disabled="writes.busy.value || writes.refused.value"
-              :aria-label="words.problems.removeKeyNamed(problem.label)"
+              :aria-label="words.problems.removeKeyNamed(keyOf(problem))"
               data-testid="remove-setting"
-              @click="removeKey(problem.label)"
+              @click="removeKey(keyOf(problem))"
             />
-            <p v-else-if="problem.tab === 'settings' && (unreadKeys.get(problem.label) ?? 0) > 1" class="type-caption sm:max-w-56" data-testid="setting-on-rows">
-              {{ plural(words.problems.onRows(unreadKeys.get(problem.label) ?? 0), unreadKeys.get(problem.label) ?? 0) }}
+            <p v-else-if="problem.tab === 'settings' && (unreadKeys.get(keyOf(problem)) ?? 0) > 1" class="type-caption sm:max-w-56" data-testid="setting-on-rows">
+              {{ plural(words.problems.onRows(unreadKeys.get(keyOf(problem)) ?? 0), unreadKeys.get(keyOf(problem)) ?? 0) }}
             </p>
           </template>
         </ProblemList>

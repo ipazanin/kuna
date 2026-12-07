@@ -11,6 +11,7 @@ import type { HrDooProblem } from './domain/hrDooProblem'
 import type { HrDooWriteRefusal } from './domain/hrDooWriteRefusal'
 import { recordsOfKindIn } from '../../workbook/domain/readWorkbook'
 import { linkAssetsToRows } from './application/assetLinkWrites'
+import { HR_DOO_CODECS } from './application/hrDooCodecs'
 import { linkPackToItems } from './application/itemLinkWrites'
 import { ADVANCE_LABELS, addOwnerAdvance, linkRepayments } from './application/ownerAdvanceWrites'
 import { proposedRepayments } from './domain/advanceRepayments'
@@ -58,7 +59,7 @@ const COST_GROUP_LINKS: Readonly<Record<string, { readonly label: string; readon
 
 /** The Croatian d.o.o. pack: owner pay, taxes, the accountant's year end, the assets and the employees, on core's screens and its own. */
 export const hrDooPack: PackContribution = {
-  workbook: HR_DOO_PART,
+  workbook: { ...HR_DOO_PART, codecs: HR_DOO_CODECS },
   screens: [
     { path: OWNER_ROUTE, title: packWords.screens.owner, icon: 'i-lucide-user-round', component: () => import('./presentation/OwnerScreen.vue') },
     { path: YEAR_ROUTE, title: packWords.screens.year, icon: 'i-lucide-calendar-check', component: () => import('./presentation/year/YearScreen.vue') },

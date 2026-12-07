@@ -97,8 +97,10 @@ describe('the change sentence in Croatian', () => {
 
 describe('record labels in Croatian', () => {
   it('writes days, amounts, rates and movement kinds the Croatian way', async () => {
-    const { codecOfLoansKind } = await inCroatian(() => import('../src/apps/loans/workbook/application/loansCodecs'))
-    const label = (kind: RecordKind<unknown, unknown>, values: RecordFields) => codecOfLoansKind(kind).label(storedFieldsOfValues(values))
+    const [{ codecOfLoansKind }, { loansLabelInWords }] = await inCroatian(() =>
+      Promise.all([import('../src/apps/loans/workbook/application/loansCodecs'), import('../src/apps/loans/workbook/application/words')]),
+    )
+    const label = (kind: RecordKind<unknown, unknown>, values: RecordFields) => loansLabelInWords(codecOfLoansKind(kind).label(storedFieldsOfValues(values)))
 
     expect(label(MOVEMENT_RECORDS, { date: '2026-10-01', kind: 'repaid', amount: '250' })).toBe('1.\u00a010.\u00a02026., vraćeno, 250,00\u00a0€')
     expect(label(MOVEMENT_RECORDS, { date: '2026-10-01', kind: 'borrowed-in-kind', amount: '250' })).toBe('1.\u00a010.\u00a02026., posuđeno u naravi, 250,00\u00a0€')
@@ -108,8 +110,10 @@ describe('record labels in Croatian', () => {
   })
 
   it('keeps text it cannot read as the file holds it, and names a blank record', async () => {
-    const { codecOfLoansKind } = await inCroatian(() => import('../src/apps/loans/workbook/application/loansCodecs'))
-    const label = (kind: RecordKind<unknown, unknown>, values: RecordFields) => codecOfLoansKind(kind).label(storedFieldsOfValues(values))
+    const [{ codecOfLoansKind }, { loansLabelInWords }] = await inCroatian(() =>
+      Promise.all([import('../src/apps/loans/workbook/application/loansCodecs'), import('../src/apps/loans/workbook/application/words')]),
+    )
+    const label = (kind: RecordKind<unknown, unknown>, values: RecordFields) => loansLabelInWords(codecOfLoansKind(kind).label(storedFieldsOfValues(values)))
 
     expect(label(MOVEMENT_RECORDS, { date: 'soon', kind: 'lent', amount: 'lots' })).toBe('soon, lent, lots')
     expect(label(RATE_PERIOD_RECORDS, { rate: '3.18%' })).toBe('3.18%')
@@ -117,9 +121,11 @@ describe('record labels in Croatian', () => {
   })
 
   it('names a fund mix line or a target by its mix in Croatian, and an account target without its UUID', async () => {
-    const { codecOfInvestmentsKind } = await inCroatian(() => import('../src/apps/investments/workbook/application/investmentsCodecs'))
+    const [{ codecOfInvestmentsKind }, { investmentsLabelInWords }] = await inCroatian(() =>
+      Promise.all([import('../src/apps/investments/workbook/application/investmentsCodecs'), import('../src/apps/investments/workbook/application/words')]),
+    )
     const holdings = await import('../src/apps/investments/holdings/application/words')
-    const label = (values: RecordFields) => codecOfInvestmentsKind(FUND_MIX_RECORDS).label(storedFieldsOfValues(values))
+    const label = (values: RecordFields) => investmentsLabelInWords(codecOfInvestmentsKind(FUND_MIX_RECORDS).label(storedFieldsOfValues(values)))
 
     expect(label({ mix: 'class', group: 'stocks', percent: '62.5' })).toBe('klasa, stocks, 62,5\u00a0%')
     expect(label({ mix: 'account', group: '00000000-0000-4000-8000-000000000001', percent: '25' })).toBe('račun, 25\u00a0%')
@@ -356,16 +362,20 @@ describe('Company names Kuna seeds, in Croatian', () => {
 
 describe('Company record labels and sentences in Croatian', () => {
   it('writes a ledger row and a split part with Croatian days and amounts', async () => {
-    const { codecOfKind } = await inCroatian(() => import('../src/apps/company/workbook/application/recordCodecs'))
-    const label = (kind: RecordKind<unknown, unknown>, values: RecordFields) => codecOfKind(kind).label(storedFieldsOfValues(values))
+    const [{ codecOfKind }, { companyLabelInWords }] = await inCroatian(() =>
+      Promise.all([import('../src/apps/company/workbook/application/recordCodecs'), import('../src/apps/company/workbook/application/words')]),
+    )
+    const label = (kind: RecordKind<unknown, unknown>, values: RecordFields) => companyLabelInWords(codecOfKind(kind).label(storedFieldsOfValues(values)))
 
     expect(label(LEDGER_RECORDS, { date: '2026-10-01', counterparty: 'BISTRO', amount: '-12.5', balance: '100' })).toBe('1. 10. 2026., BISTRO, −12,50 €, saldo 100,00 €')
     expect(label(SPLIT_PART_RECORDS, { category: 'travel', amount: '-40', date: '2026-10-01' })).toBe('travel, −40,00 €, 1. 10. 2026.')
   })
 
   it('names an item by its category in Croatian, not by its slug', async () => {
-    const { codecOfKind } = await inCroatian(() => import('../src/apps/company/workbook/application/recordCodecs'))
-    const label = (values: RecordFields) => codecOfKind(ITEM_RECORDS).label(storedFieldsOfValues(values))
+    const [{ codecOfKind }, { companyLabelInWords }] = await inCroatian(() =>
+      Promise.all([import('../src/apps/company/workbook/application/recordCodecs'), import('../src/apps/company/workbook/application/words')]),
+    )
+    const label = (values: RecordFields) => companyLabelInWords(codecOfKind(ITEM_RECORDS).label(storedFieldsOfValues(values)))
 
     expect(label({ category: 'equipment', amount: '-30' })).toBe('Oprema, −30,00 €')
     expect(label({ category: 'printer-ink', amount: '-8.9' })).toBe('Printer ink, −8,90 €')
@@ -470,9 +480,12 @@ describe('invoicing and billing in Croatian', () => {
   })
 
   it('names a plan row with its Croatian day and amount', async () => {
-    const { codecOfKind } = await inCroatian(() => import('../src/apps/company/workbook/application/recordCodecs'))
+    const [{ codecOfKind }, { companyLabelInWords }] = await inCroatian(() =>
+      Promise.all([import('../src/apps/company/workbook/application/recordCodecs'), import('../src/apps/company/workbook/application/words')]),
+    )
+    const label = companyLabelInWords(codecOfKind(BILLING_RECORDS).label(storedFieldsOfValues({ item: 'Monthly fee', client: 'north', date: '2026-10-31', amount: '7200' })))
 
-    expect(codecOfKind(BILLING_RECORDS).label(storedFieldsOfValues({ item: 'Monthly fee', client: 'north', date: '2026-10-31', amount: '7200' }))).toBe('Monthly fee, north, 31. 10. 2026., 7.200,00 €')
+    expect(label).toBe('Monthly fee, north, 31. 10. 2026., 7.200,00 €')
   })
 
   it('names a tab editor’s rows in the nominative, with the adjective of the noun’s gender', async () => {
@@ -529,7 +542,7 @@ describe('settings and onboarding in Croatian', () => {
   })
 
   it('lists the costs with the Croatian conjunction', async () => {
-    const { costLabelsInSentence } = await inCroatian(() => import('../src/apps/company/settings/domain/profitAndLossLabels'))
+    const { costLabelsInSentence } = await inCroatian(() => import('../src/apps/company/settings/presentation/profitAndLossWords'))
     const { DEFAULT_SETTINGS } = await import('../src/apps/company/settings/domain/settings')
 
     expect(costLabelsInSentence({ ...DEFAULT_SETTINGS, ownerPayModule: true })).toBe('poslovni rashodi, porezi i isplate vlasniku')

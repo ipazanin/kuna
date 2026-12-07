@@ -24,7 +24,7 @@ import { recordIdOf } from '../src/shared/storage/domain/recordId'
 import { OWNER_ADVANCE_RECORDS } from '../src/apps/company/packs/hr-doo/domain/hrDooKinds'
 import { hrDooWorkbook } from '../src/apps/company/packs/hr-doo/domain/hrDooPart'
 import { BUCKET_COLOUR } from '../src/apps/company/workbook/domain/categoryColour'
-import { en as companyBookWords } from '../src/apps/company/workbook/application/words'
+import { companyLabelInWords, en as companyBookWords } from '../src/apps/company/workbook/application/words'
 
 const ROWS = withPackBuckets(
   ledger([
@@ -114,7 +114,7 @@ function read(...rows: CellValue[][]) {
 }
 
 function reasons(reading: ReturnType<typeof read>): string[] {
-  return reading.problems.map((problem) => `${problem.label}: ${companyBookWords.bookProblem(problem.reason)}`)
+  return reading.problems.map((problem) => `${companyLabelInWords(problem.label)}: ${companyBookWords.bookProblem(problem.reason)}`)
 }
 
 describe('readSplits', () => {
@@ -284,7 +284,7 @@ describe('readSplits', () => {
     const presented = presentedWorkbook(workbook)
 
     expect(workbook.splits.map((split) => split.row.amount)).toEqual([euros(-25)])
-    expect(workbook.problems.map((problem) => [problem.tab, problem.label])).toEqual([
+    expect(workbook.problems.map((problem) => [problem.tab, companyLabelInWords(problem.label)])).toEqual([
       ['splits', 'office-supplies, -45, 2026-03-09'],
       ['splits', 'travel, -10, 2026-03-09'],
     ])
@@ -334,13 +334,13 @@ describe('countedSplits', () => {
       {
         tab: 'splits',
         id: recordIdOf(SPLIT_PART_RECORDS, 'split-2'),
-        label: 'office-supplies, -45, 2026-03-09',
+        label: ['office-supplies', '-45', '2026-03-09'],
         reason: 'the main row of 9 Mar 2026 stays whole, since the asset "Shredder" claims it as payment',
       },
       {
         tab: 'splits',
         id: recordIdOf(SPLIT_PART_RECORDS, 'split-3'),
-        label: 'travel, -15, 2026-03-09',
+        label: ['travel', '-15', '2026-03-09'],
         reason: 'the main row of 9 Mar 2026 stays whole, since the asset "Shredder" claims it as payment',
       },
     ])

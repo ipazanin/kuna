@@ -10,54 +10,43 @@ import type { BookFault, StoredField, StoredFields } from './storedFields'
  * How one kind's records are stored, whatever the storage: the key or id the stored fields hold,
  * the label that names them, the record the kind's factory makes of them, and the fields a record
  * is stored as. The factory refuses fields it cannot read by throwing a problem of `P` with `refuse`.
- * The domain gives the label as parts `L`, and a storage holds the codec with the label in words.
+ * The label is parts, which the app words where it shows them.
  */
-export interface RecordCodec<R, P = BookFault, L = RecordLabel> {
+export interface RecordCodec<R, P = BookFault> {
   readonly kind: RecordKind<R, P>
   /** The key the record is kept by, or null when the fields lack it. */
   key(fields: StoredFields): string | null
   /** What names the record for a person, such as an invoice's number. */
-  label(fields: StoredFields): L
+  label(fields: StoredFields): RecordLabel
   make(fields: StoredFields, id: RecordId | null): R
   fieldsOf(record: R): RecordFields
 }
 
-/** The codec of each kind an app stores, with its label in words. Throws for a kind the app does not store. */
-export type CodecOfKind = <R, P>(kind: RecordKind<R, P>) => RecordCodec<R, P, string>
+/** The codec of each kind an app stores. Throws for a kind the app does not store. */
+export type CodecOfKind = <R, P>(kind: RecordKind<R, P>) => RecordCodec<R, P>
 
 /** The field that holds the id of a record of a kind without a business key. */
 export const ID_FIELD = 'id'
 
 /** The identity a record is stored by, or null when it lacks its key or id. */
-export function identityOf<R>(codec: RecordCodec<R, unknown, unknown>, record: R): RecordId | null {
+export function identityOf<R>(codec: RecordCodec<R, unknown>, record: R): RecordId | null {
   const key = codec.key(storedFieldsOfValues(codec.fieldsOf(record)))
   return key === null ? null : recordIdOf(codec.kind, key)
 }
 
 /** What names a record, as its stored fields name it. */
-export function labelOfRecord<R, L>(codec: RecordCodec<R, unknown, L>, record: R): L {
+export function labelOfRecord<R>(codec: RecordCodec<R, unknown>, record: R): RecordLabel {
   return codec.label(storedFieldsOfValues(codec.fieldsOf(record)))
 }
 
-/** The codec with its label in the words `inWords` gives the parts. */
-export function wordedCodec<R, P>(codec: RecordCodec<R, P>, inWords: (label: RecordLabel) => string): RecordCodec<R, P, string> {
-  return { ...codec, label: (fields) => inWords(codec.label(fields)) }
-}
-
-/**
- * An app's codec of each kind, with its label in the words `inWords` gives, worded once per codec however often a read asks.
- * `codecs` may give other codecs later, as when a pack is installed. Throws `missing` for a kind none of them stores.
- */
-export function codecsOfKinds(codecs: () => readonly RecordCodec<unknown, unknown>[], inWords: (label: RecordLabel) => string, missing: (kind: RecordKind<unknown, unknown>) => string): CodecOfKind {
-  const worded = new WeakMap<RecordCodec<unknown, unknown>, RecordCodec<unknown, unknown, string>>()
-  return <R, P>(kind: RecordKind<R, P>): RecordCodec<R, P, string> => {
+/** An app's codec of each kind. `codecs` may give other codecs later, as when a pack is installed. Throws `missing` for a kind none of them stores. */
+export function codecsOfKinds(codecs: () => readonly RecordCodec<unknown, unknown>[], missing: (kind: RecordKind<unknown, unknown>) => string): CodecOfKind {
+  return <R, P>(kind: RecordKind<R, P>): RecordCodec<R, P> => {
     const codec = codecs().find((candidate) => candidate.kind.name === kind.name)
     if (codec === undefined) {
       throw new Error(missing(kind))
     }
-    const held = worded.get(codec) ?? wordedCodec(codec, inWords)
-    worded.set(codec, held)
-    return held as RecordCodec<R, P, string>
+    return codec as RecordCodec<R, P>
   }
 }
 

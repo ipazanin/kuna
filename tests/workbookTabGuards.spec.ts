@@ -4,12 +4,14 @@ import { invoiceChangeRefusals } from '../src/apps/company/receivables/domain/in
 import { en as receivablesEn } from '../src/apps/company/receivables/application/words'
 import { newInvoiceDates } from '../src/apps/company/invoicing/domain/invoiceDates'
 import { accountChangeRefusals } from '../src/apps/company/accounts/domain/accountGuards'
+import type { AccountChecks } from '../src/apps/company/accounts/domain/accountGuards'
 import { categoryChangeRefusals, categoryRoleRefusals, knownRoles } from '../src/apps/company/categories/domain/categoryGuards'
+import type { CategoryUses } from '../src/apps/company/categories/domain/categoryGuards'
 import { clientChangeRefusals } from '../src/apps/company/invoicing/domain/clientGuards'
 import type { ClientChecks } from '../src/apps/company/invoicing/domain/clientGuards'
 import { en as clientWriteWords, hr as clientWriteHr } from '../src/apps/company/invoicing/application/words'
-import { en as categoryWriteWords } from '../src/apps/company/categories/application/words'
-import { en as accountWriteWords } from '../src/apps/company/accounts/application/words'
+import { en as categoryWriteWords, hr as categoryWriteHr } from '../src/apps/company/categories/application/words'
+import { en as accountWriteWords, hr as accountWriteHr } from '../src/apps/company/accounts/application/words'
 import { en as bookEn } from '../src/apps/company/workbook/domain/words'
 import type { CategoryRefusal } from '../src/apps/company/categories/domain/categoryGuards'
 import { writeDrafts } from '../src/apps/company/workbook/application/draftWrites'
@@ -106,7 +108,38 @@ describe('an IBAN', () => {
 })
 
 describe('the categories tab', () => {
-  const uses = { named: new Map([['travel', ['3 ledger rows']]]), advances: new Map([['postage', 2]]) }
+  const uses: CategoryUses = { named: new Map([['travel', [{ kind: 'ledger-rows', count: 3 }]]]), advances: new Map([['postage', 2]]) }
+
+  it('says what names a category: ledger rows, split parts and rules by their ids, in both languages', () => {
+    const named: CategoryUses = {
+      named: new Map([
+        [
+          'travel',
+          [
+            { kind: 'ledger-rows', count: 1 },
+            { kind: 'split-parts', count: 2 },
+            { kind: 'rules', ids: ['taxi', ''] },
+          ],
+        ],
+        ['meals', [{ kind: 'rules', ids: ['lunch'] }]],
+      ]),
+      advances: new Map(),
+    }
+    const refusals = categoryChangeRefusals(
+      [
+        { before: { slug: 'travel', bucket: 'operating' }, after: { slug: 'trips', bucket: 'operating' } },
+        { before: { slug: 'meals', bucket: 'operating' }, after: null },
+      ],
+      [],
+      named,
+    )
+
+    expect(refusals.map(categoryWriteWords.categoryRefusal)).toEqual([
+      '"travel" cannot be renamed, since it is used by 1 ledger row, 2 split parts and the rules taxi, one without an id.',
+      '"meals" cannot be deleted, since it is used by the rule lunch.',
+    ])
+    expect(refusals.map(categoryWriteHr.categoryRefusal)).toEqual([expect.stringContaining('(1 stavka evidencije, 2 '), '„meals” ne može se obrisati jer je u upotrebi (pravilo „lunch”).'])
+  })
 
   it('keeps a category in use, and keeps one owner advances carry in a bucket an advance counts in', () => {
     expect(
@@ -145,7 +178,15 @@ describe('the categories tab', () => {
 })
 
 describe('the accounts tab', () => {
-  const checks = { named: new Map([['main', ['12 ledger rows']]]), clientIbans: new Map([[OTHER_IBAN, 'acme']]) }
+  const checks: AccountChecks = { named: new Map([['main', [{ kind: 'ledger-rows', count: 12 }]]]), clientIbans: new Map([[OTHER_IBAN, 'acme']]) }
+
+  it('keeps the name of an account ledger rows name, counting them in both languages', () => {
+    const refusals = accountChangeRefusals([{ before: { slug: 'main', iban: '' }, after: null }], [], checks)
+
+    expect(refusals.map(accountWriteWords.accountRefusal)).toEqual(['"main" cannot be deleted, since it is used by 12 ledger rows.'])
+    expect(refusals.map(accountWriteHr.accountRefusal)).toEqual([expect.stringContaining('12 stavki evidencije')])
+    expect(accountWriteWords.accountUse({ kind: 'ledger-rows', count: 1 })).toBe('1 ledger row')
+  })
 
   it('takes a valid IBAN no other account and no client has', () => {
     const untouched = [{ slug: 'main', iban: VALID_IBAN }]
@@ -274,8 +315,8 @@ describe('an editor save', () => {
   interface Item {
     readonly name: string
   }
-  const read = (name: string): ReadRecord<Item> => ({ record: { name }, id: null, label: name, fields: {} })
-  const refused = (label: string): RefusedRecord => ({ id: null, label, fields: {}, reason: { kind: 'no-id' } })
+  const read = (name: string): ReadRecord<Item> => ({ record: { name }, id: null, label: [name], fields: {} })
+  const refused = (label: string): RefusedRecord => ({ id: null, label: [label], fields: {}, reason: { kind: 'no-id' } })
 
   it('changes the records whose drafts differ, repairs a refused one, adds new drafts, and takes out what no draft holds', () => {
     const calls: string[] = []

@@ -3,7 +3,7 @@ import { dayLabel } from '../../../../shared/calendar/dayLabel'
 import type { MonthKey } from '../../../../shared/calendar/monthKey'
 import { monthLabel } from '../../../../shared/calendar/monthLabel'
 import { plainAmount } from '../../../../shared/money/money'
-import { bookFaultIn, dependentRefusalIn, en as storedEn, hr as storedHr } from '../../../../shared/storage/application/words'
+import { bookFaultIn, dependentRefusalIn, en as storedEn, hr as storedHr, labelInWords } from '../../../../shared/storage/application/words'
 import { isBookFault } from '../../../../shared/storage/domain/storedFields'
 import { language } from '../../../../shared/text/language'
 import { listInWords } from '../../../../shared/text/listInWords'
@@ -249,18 +249,18 @@ function spendingWriteRefusalIn(said: typeof en.refusals, saidOfStorage: typeof 
     case 'by-hand-on-bank-account':
       return said.byHandOnBankAccount(refusal.account)
     case 'fixed-category-kept':
-      return said.fixedCategoryKept(refusal.category)
+      return said.fixedCategoryKept(labelInWords(refusal.category))
     case 'currency-kept':
-      return said.currencyKept(refusal.account, refusal.currency)
+      return said.currencyKept(labelInWords(refusal.account), refusal.currency)
     case 'bank-link-without-iban':
-      return said.bankLinkWithoutIban(refusal.account)
+      return said.bankLinkWithoutIban(labelInWords(refusal.account))
     case 'rows-of-another-source':
-      return said.rowsOfAnotherSource(refusal.account, refusal.count)
+      return said.rowsOfAnotherSource(labelInWords(refusal.account), refusal.count)
     case 'undo-after-handover':
-      return said.undoAfterHandover(refusal.account)
+      return said.undoAfterHandover(labelInWords(refusal.account))
     case 'dependent-left-out':
     case 'dependent-problem':
-      return dependentRefusalIn(saidOfStorage, refusal, bookProblem)
+      return dependentRefusalIn(saidOfStorage, refusal, bookProblem, labelInWords)
   }
 }
 

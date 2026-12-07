@@ -139,4 +139,10 @@ describe.each([
     )
     expect(colourCells(harness)).toEqual(['#DCE9F9', '', ''])
   })
+
+  it('refuses to rename a category the ledger and a rule name, saying what names it', async () => {
+    const harness = await harnessOf(used, withColours())
+
+    await expect(edit(harness.store, CATEGORY_WRITES, 3, { category: 'models' })).rejects.toThrow('"ai-services" cannot be renamed, since it is used by 1 ledger row and the rule merchant-model.')
+  })
 })

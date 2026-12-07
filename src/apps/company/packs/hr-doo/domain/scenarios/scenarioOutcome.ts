@@ -120,7 +120,7 @@ const BASIS = 'plan'
 export function scenarioOutcome(scenario: OwnerPayScenario, company: ScenarioCompany, facts: EmployeeFacts, rules: RuleSource = ruleValue): ScenarioOutcome {
   const guards = scenarioGuards(scenario, rules)
   if (guards.length > 0) {
-    throw new RangeError(`${scenario.slug} cannot be worked out. ${guards.map((guard) => guard.reason).join(' ')}`)
+    throw new RangeError(`${scenario.slug} cannot be worked out, stopped by ${guards.map((guard) => guard.kind).join(', ')}.`)
   }
   const { year } = scenario
   const pay = scenarioPay(scenario, facts, rules)

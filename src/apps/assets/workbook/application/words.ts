@@ -3,7 +3,7 @@ import { dayLabel } from '../../../../shared/calendar/dayLabel'
 import { language } from '../../../../shared/text/language'
 import type { Translation } from '../../../../shared/text/translation'
 import type { AssetBookProblem } from '../domain/assetBookProblem'
-import { bookFaultIn, dependentRefusalIn, en as storedEn, hr as storedHr } from '../../../../shared/storage/application/words'
+import { bookFaultIn, dependentRefusalIn, en as storedEn, hr as storedHr, labelInWords } from '../../../../shared/storage/application/words'
 import { isBookFault } from '../../../../shared/storage/domain/storedFields'
 import type { DependentRefusal } from '../../../../shared/storage/domain/writeRules'
 
@@ -56,7 +56,7 @@ export const en = {
     shareChangesSameDay: (asset: string, from: CivilDate) => `another share change of "${asset}" is from ${from} too`,
   },
   bookProblem: (problem: AssetBookProblem): string => assetBookProblemIn(en.problems, problem),
-  writeRefusal: (refusal: DependentRefusal<AssetBookProblem>): string => dependentRefusalIn(storedEn.refusals, refusal, en.bookProblem),
+  writeRefusal: (refusal: DependentRefusal<AssetBookProblem>): string => dependentRefusalIn(storedEn.refusals, refusal, en.bookProblem, labelInWords),
 }
 
 export const hr: Translation<typeof en> = {
@@ -75,7 +75,7 @@ export const hr: Translation<typeof en> = {
     shareChangesSameDay: (asset, from) => `i druga promjena udjela „${asset}” vrijedi od ${dayLabel(from)}`,
   },
   bookProblem: (problem) => assetBookProblemIn(hr.problems, problem),
-  writeRefusal: (refusal) => dependentRefusalIn(storedHr.refusals, refusal, hr.bookProblem),
+  writeRefusal: (refusal) => dependentRefusalIn(storedHr.refusals, refusal, hr.bookProblem, labelInWords),
 }
 
 export const words = language === 'hr' ? hr : en

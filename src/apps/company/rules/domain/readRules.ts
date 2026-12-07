@@ -1,12 +1,12 @@
 import { foldRuleText, normaliseIban } from '../../../../shared/text/fold'
 import { LABEL_RECORDS, RULE_RECORDS } from '../../workbook/domain/coreKinds'
-import { filledKey } from '../../../../shared/storage/domain/recordCodec'
+import { filledKey, labelOfRecord } from '../../../../shared/storage/domain/recordCodec'
 import type { RecordCodec } from '../../../../shared/storage/domain/recordCodec'
 import { filledFields } from '../../../../shared/storage/domain/recordFields'
 import type { FieldValue, RecordFields } from '../../../../shared/storage/domain/recordFields'
 import { keyOfRecordId, recordIdOf } from '../../../../shared/storage/domain/recordId'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
-import type { RecordProblem, RecordsRead } from '../../../../shared/storage/domain/recordsRead'
+import type { RecordProblem } from '../../../../shared/storage/domain/recordsRead'
 import { sharedKeys } from '../../../../shared/storage/domain/sharedKeys'
 import { idsInText, slugOf, textOf as fieldTextOf } from '../../../../shared/storage/domain/storedFields'
 import type { StoredFields } from '../../../../shared/storage/domain/storedFields'
@@ -56,19 +56,6 @@ export interface RulesRead {
   readonly problems: readonly RecordProblem<CompanyBookProblem>[]
 }
 
-/** How a problem names a rule row. */
-export type RuleLabelOf = (row: RuleTabRow) => string
-
-function ruleIdOf(row: RuleTabRow): string {
-  return textOf(row.fields.rule)
-}
-
-/** Names each rule row of `read` as the storage read it, which names a row without a rule id too. */
-export function storedRuleLabels(read: RecordsRead<RuleTabRow, unknown>): RuleLabelOf {
-  const labels = new Map(read.records.map((stored) => [stored.record, stored.label]))
-  return (row) => labels.get(row) ?? ruleIdOf(row)
-}
-
 type ConditionColumnName = (typeof CONDITION_COLUMNS)[number]
 
 /** Why a filled condition cell cannot be read. */
@@ -86,9 +73,9 @@ type RuleCellProblem = Extract<CompanyBookProblem, { readonly kind: 'rule-not-a-
  * A label `labels` lacks is a problem on the rule, which still reads with the others. On books from before items every label
  * the rule names is such a problem, since those books keep no labels.
  *
- * A problem names its row as `labelOf` gives it, by default by the row's rule id.
+ * A problem names its row as the rules' codec does.
  */
-export function readRules(rows: readonly RuleTabRow[], definedCategories: ReadonlySet<string>, labels: RuleLabelIds, labelOf: RuleLabelOf = ruleIdOf): RulesRead {
+export function readRules(rows: readonly RuleTabRow[], definedCategories: ReadonlySet<string>, labels: RuleLabelIds): RulesRead {
   const problems: RecordProblem<CompanyBookProblem>[] = []
   const shared = sharedKeys(
     rows.filter((row) => textOf(row.fields.rule) !== ''),
@@ -98,7 +85,7 @@ export function readRules(rows: readonly RuleTabRow[], definedCategories: Readon
   for (const row of rows) {
     const named = textOf(row.fields.rule)
     const refuse = (reason: CompanyBookProblem): void => {
-      problems.push({ id: named === '' ? null : recordIdOf(RULE_RECORDS, named.toLowerCase()), label: labelOf(row), reason })
+      problems.push({ id: named === '' ? null : recordIdOf(RULE_RECORDS, named.toLowerCase()), label: labelOfRecord(RULE_CODEC, row), reason })
     }
     const unknownColumns = Object.keys(row.fields).filter((column) => !(RULE_COLUMNS as readonly string[]).includes(column))
     if (unknownColumns.length > 0) {

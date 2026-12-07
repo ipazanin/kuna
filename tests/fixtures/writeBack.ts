@@ -7,7 +7,7 @@ import type { AssetsBooks } from '../../src/apps/assets/workbook/domain/assetsBo
 import { ASSETS_DOCUMENT } from '../../src/apps/assets/workbook/infrastructure/assetsDocument'
 import { ASSETS_APP } from '../../src/apps/assets/workbook/domain/assetsApp'
 import { en as assetsBookWords } from '../../src/apps/assets/workbook/application/words'
-import { en as companyBookWords } from '../../src/apps/company/workbook/application/words'
+import { companyLabelInWords, en as companyBookWords } from '../../src/apps/company/workbook/application/words'
 import type { CompanyBookProblem } from '../../src/apps/company/workbook/domain/companyBookProblem'
 import type { AssetBookProblem } from '../../src/apps/assets/workbook/domain/assetBookProblem'
 import { INVESTMENT_PARTS } from '../../src/apps/investments/workbook/domain/readInvestmentBook'
@@ -15,14 +15,14 @@ import type { InvestmentsRecords } from '../../src/apps/investments/workbook/dom
 import type { InvestmentsBooks } from '../../src/apps/investments/workbook/domain/investmentsBooks'
 import { INVESTMENTS_DOCUMENT } from '../../src/apps/investments/workbook/infrastructure/investmentsDocument'
 import { INVESTMENTS_APP } from '../../src/apps/investments/workbook/domain/investmentsApp'
-import { en as investmentsBookWords } from '../../src/apps/investments/workbook/application/words'
+import { en as investmentsBookWords, investmentsLabelInWords } from '../../src/apps/investments/workbook/application/words'
 import type { InvestmentBookProblem } from '../../src/apps/investments/workbook/domain/investmentBookProblem'
 import { LOAN_PARTS } from '../../src/apps/loans/workbook/domain/readLoanBook'
 import type { LoansRecords } from '../../src/apps/loans/workbook/domain/readLoanBook'
 import type { LoansBooks } from '../../src/apps/loans/workbook/domain/loansBooks'
 import { LOANS_APP } from '../../src/apps/loans/workbook/domain/loansApp'
 import { LOANS_DOCUMENT } from '../../src/apps/loans/workbook/infrastructure/loansDocument'
-import { en as loansBookWords } from '../../src/apps/loans/workbook/application/words'
+import { en as loansBookWords, loansLabelInWords } from '../../src/apps/loans/workbook/application/words'
 import type { LoanBookProblem } from '../../src/apps/loans/workbook/domain/loanBookProblem'
 import { SPENDING_PARTS } from '../../src/apps/spending/workbook/domain/readSpendingBook'
 import type { SpendingRecords } from '../../src/apps/spending/workbook/domain/readSpendingBook'
@@ -35,6 +35,8 @@ import type { SpendingWriteRefusal } from '../../src/apps/spending/workbook/doma
 import type { InvestmentWriteRefusal } from '../../src/apps/investments/workbook/domain/investmentWriteRefusal'
 import type { CompanyWriteRefusal } from '../../src/apps/company/workbook/domain/companyWriteRefusal'
 import type { DependentRefusal } from '../../src/shared/storage/domain/writeRules'
+import type { RecordLabel } from '../../src/shared/storage/domain/recordLabel'
+import { labelInWords } from '../../src/shared/storage/application/words'
 import { createWorkbookStore } from '../../src/shared/storage/application/createWorkbookStore'
 import type { BooksRead, WorkbookStore, WorkbookStorePorts } from '../../src/shared/storage/application/createWorkbookStore'
 import { recordsOfKindIn } from '../../src/apps/company/workbook/domain/readWorkbook'
@@ -131,13 +133,17 @@ function documentOfSeed(seed: Grids | WorkbookDocument): WorkbookDocument {
   return 'schema' in seed && 'records' in seed ? (seed as WorkbookDocument) : documentOfGrids(seed as Grids)
 }
 
-/** An app whose document a test store keeps, where a kind's records sit among the records it reads, and how its readers' problems and its write refusals read in English. */
+/**
+ * An app whose document a test store keeps, where a kind's records sit among the records it reads, and how its readers' problems, its write
+ * refusals and its records' labels read in English.
+ */
 export interface AppUnderTest<Books extends BooksRead> {
   readonly app: string
   readonly document: AppDocument<Books>
   recordsOfKind<R, P>(records: Books['records'], kind: RecordKind<R, P>): RecordsRead<R, P>
   readonly problemInWords: (problem: unknown) => string
   readonly refusalInWords: (refusal: unknown) => string
+  readonly labelInWords: (label: RecordLabel) => string
 }
 
 export const COMPANY: AppUnderTest<CompanyBooks> = {
@@ -146,6 +152,7 @@ export const COMPANY: AppUnderTest<CompanyBooks> = {
   // The store and the specs hand it only problems the Company readers and the installed pack's found, and refusals of their write checks.
   problemInWords: (problem) => companyBookWords.bookProblem(problem as CompanyBookProblem),
   refusalInWords: (refusal) => companyBookWords.writeRefusal(refusal as CompanyWriteRefusal),
+  labelInWords: companyLabelInWords,
   recordsOfKind: recordsOfKindIn,
 }
 
@@ -155,6 +162,7 @@ export const LOANS: AppUnderTest<LoansBooks> = {
   // The store and the specs hand it only problems the Loans readers found, and refusals of their write checks.
   problemInWords: (problem) => loansBookWords.bookProblem(problem as LoanBookProblem),
   refusalInWords: (refusal) => loansBookWords.writeRefusal(refusal as DependentRefusal<LoanBookProblem>),
+  labelInWords: loansLabelInWords,
   recordsOfKind<R, P>(records: LoansRecords, kind: RecordKind<R, P>): RecordsRead<R, P> {
     const part = (Object.keys(LOAN_PARTS) as (keyof LoansRecords)[]).find((candidate) => LOAN_PARTS[candidate].name === kind.name)
     if (part === undefined) {
@@ -170,6 +178,7 @@ export const INVESTMENTS: AppUnderTest<InvestmentsBooks> = {
   // The store and the specs hand it only problems the Investments readers found, and refusals of their write checks.
   problemInWords: (problem) => investmentsBookWords.bookProblem(problem as InvestmentBookProblem),
   refusalInWords: (refusal) => investmentsBookWords.writeRefusal(refusal as InvestmentWriteRefusal),
+  labelInWords: investmentsLabelInWords,
   recordsOfKind<R, P>(records: InvestmentsRecords, kind: RecordKind<R, P>): RecordsRead<R, P> {
     const part = (Object.keys(INVESTMENT_PARTS) as (keyof InvestmentsRecords)[]).find((candidate) => INVESTMENT_PARTS[candidate].name === kind.name)
     if (part === undefined) {
@@ -185,6 +194,7 @@ export const ASSETS: AppUnderTest<AssetsBooks> = {
   // The store and the specs hand it only problems the Assets readers found, and refusals of their write checks.
   problemInWords: (problem) => assetsBookWords.bookProblem(problem as AssetBookProblem),
   refusalInWords: (refusal) => assetsBookWords.writeRefusal(refusal as DependentRefusal<AssetBookProblem>),
+  labelInWords,
   recordsOfKind<R, P>(records: AssetsRecords, kind: RecordKind<R, P>): RecordsRead<R, P> {
     const part = (Object.keys(ASSET_PARTS) as (keyof AssetsRecords)[]).find((candidate) => ASSET_PARTS[candidate].name === kind.name)
     if (part === undefined) {
@@ -200,6 +210,7 @@ export const SPENDING: AppUnderTest<SpendingBooks> = {
   // The store and the specs hand it only problems the Spending readers found, and refusals of their write checks.
   problemInWords: (problem) => spendingBookWords.bookProblem(problem as SpendingBookProblem),
   refusalInWords: (refusal) => spendingBookWords.writeRefusal(refusal as SpendingWriteRefusal),
+  labelInWords,
   recordsOfKind<R, P>(records: SpendingRecords, kind: RecordKind<R, P>): RecordsRead<R, P> {
     const part = (Object.keys(SPENDING_PARTS) as (keyof SpendingRecords)[]).find((candidate) => SPENDING_PARTS[candidate].name === kind.name)
     if (part === undefined) {
@@ -266,7 +277,7 @@ export async function driveHarness<Books extends BooksRead = CompanyBooks>(
     { meta: { id: fileId, source: 'drive', title: name, syncedAt: '2026-10-16T09:00:00.000Z', lastExportedAt: null, unexportedSince: null }, revision: stored.revision, document },
     used,
   )
-  const store = createWorkbookStore(storePorts({ source: 'drive', id: fileId, name }, drive, used, app), app.problemInWords, app.refusalInWords)
+  const store = createWorkbookStore(storePorts({ source: 'drive', id: fileId, name }, drive, used, app), app.problemInWords, app.refusalInWords, app.labelInWords)
   await store.open()
   drive.requests.length = 0
   return { store, drive, held: async () => decodeDocument(await drive.download(fileId)) }
@@ -275,7 +286,12 @@ export async function driveHarness<Books extends BooksRead = CompanyBooks>(
 /** A second device's store on the same file of the same Drive, which read the file as it stands now. */
 export async function secondDevice(used: Set<string>, drive: FakeDrive, fileId: string): Promise<WorkbookStore<CompanyBooks, DocumentCopy, WorkbookDocument>> {
   const name = documentName(COMPANY_APP)
-  const store = createWorkbookStore({ ...storePorts({ source: 'drive', id: fileId, name }, drive, used, COMPANY), openCache: () => memoryCache() }, COMPANY.problemInWords, COMPANY.refusalInWords)
+  const store = createWorkbookStore(
+    { ...storePorts({ source: 'drive', id: fileId, name }, drive, used, COMPANY), openCache: () => memoryCache() },
+    COMPANY.problemInWords,
+    COMPANY.refusalInWords,
+    COMPANY.labelInWords,
+  )
   await store.open()
   await store.sync()
   return store
@@ -306,7 +322,7 @@ export async function browserHarness<Books extends BooksRead = CompanyBooks>(
   const document = documentOfSeed(seed)
   const stored = await replaceBrowserDocument(id, encodeDocument(document))
   await keepInCache({ meta: { id, source: 'browser', title: 'Books', syncedAt: '2026-10-16T09:00:00.000Z', lastExportedAt: null, unexportedSince: null }, revision: stored.revision, document }, used)
-  const store = createWorkbookStore(storePorts({ source: 'browser', id, name: 'Books' }, createFakeDrive(), used, app), app.problemInWords, app.refusalInWords)
+  const store = createWorkbookStore(storePorts({ source: 'browser', id, name: 'Books' }, createFakeDrive(), used, app), app.problemInWords, app.refusalInWords, app.labelInWords)
   await store.open()
   return { store, drive: null, held: async () => decodeDocument((await browserDocumentHome(id).read(null)).text) }
 }

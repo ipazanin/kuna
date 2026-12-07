@@ -1,10 +1,9 @@
 import { fieldsOf } from './companyCard'
-import { settingName } from './settingNames'
 import type { CompanyCard, CompanyOperationSet } from './companyCard'
 import { words } from './words'
 import { installedPack } from '../../packs/packContribution'
 import { removeSettings, setSettings } from '../../settings/application/settingWrites'
-import { settingsErrorsInWords } from '../../settings/application/words'
+import { companySettingLabel, settingsErrorsInWords } from '../../settings/application/words'
 import {
   CLIENT_PAYMENTS_PLACED_KEY,
   STATEMENTS_MAIL_READ_TO_KEY,
@@ -115,7 +114,7 @@ function setSetting(card: CompanyCard, step: ProposalStep): void {
   if (key === STATEMENTS_MAIL_KEY && booleanOf(value) !== false)
     throw new StepRefused("Turning the bank's statement mail on asks Google's consent. Link /company/settings#mail and leave it to the person.")
   setSettings(card.unit, card.records().settings, [{ key, value: value.trim() === '' ? '' : savedValue(card, key, value) }])
-  if (key === 'currency' || key === 'number_locale') card.note({ noun: SETTING_RECORDS.noun, note: { label: settingName(key, {}), text: words.everyFigure[key], tone: 'warning' } })
+  if (key === 'currency' || key === 'number_locale') card.note({ noun: SETTING_RECORDS.noun, note: { label: companySettingLabel(key, {}), text: words.everyFigure[key], tone: 'warning' } })
 }
 
 /** Refuses the card when its settings together break a rule the settings forms keep across fields, such as an amount with no item, unless the books broke it already. */

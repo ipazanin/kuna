@@ -178,7 +178,7 @@ export function draftOutcomes<R extends { readonly id: RecordId }, P>(
   read: (records: RecordsRead<R, P>) => Reading<{ readonly id: RecordId }, P>,
   worded: (problem: P) => string,
 ): { readonly kept: boolean; readonly reasons: readonly string[] }[] {
-  const records = made.flatMap((draft, index) => ('record' in draft ? [{ record: draft.record, id: draft.record.id, label: `draft ${index + 1}`, fields: fields[index]! }] : []))
+  const records = made.flatMap((draft, index) => ('record' in draft ? [{ record: draft.record, id: draft.record.id, label: [], fields: fields[index]! }] : []))
   const reading = read({ records, refused: [] })
   return made.map((draft) => {
     if ('refused' in draft) return { kept: false, reasons: [worded(draft.refused)] }

@@ -14,7 +14,7 @@ import { withIds } from './fixtures/rowIds'
 import { forgetCaches, workbookGrids } from './fixtures/writeBack'
 import { hrDooWorkbook } from '../src/apps/company/packs/hr-doo/domain/hrDooPart'
 import type { HrDooWorkbook } from '../src/apps/company/packs/hr-doo/domain/hrDooPart'
-import { en as companyBookWords } from '../src/apps/company/workbook/application/words'
+import { companyLabelInWords, en as companyBookWords } from '../src/apps/company/workbook/application/words'
 
 const used = new Set<string>()
 
@@ -136,7 +136,7 @@ function workbookOf(grids: Record<string, CellValue[][]>): HrDooWorkbook {
 }
 
 function problemsOn(workbook: Workbook, tab: string): [string, string][] {
-  return workbook.problems.filter((problem) => problem.tab === tab).map((problem) => [problem.label, companyBookWords.bookProblem(problem.reason)])
+  return workbook.problems.filter((problem) => problem.tab === tab).map((problem) => [companyLabelInWords(problem.label), companyBookWords.bookProblem(problem.reason)])
 }
 
 /** A row's cells without its id cell, as a row added by hand. */

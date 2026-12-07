@@ -32,6 +32,8 @@ import { rowsBehind } from './rowsBehind'
 import { withFullStop } from '../../../../../../shared/text/withFullStop'
 import { plural } from '../../../../../../shared/text/translation'
 import { words } from './words'
+import { planGuardInWords } from '../../application/guardWords'
+import { language } from '../../../../../../shared/text/language'
 
 /** How the screen opens rows. */
 export interface ForecastViewContext {
@@ -235,7 +237,7 @@ function forecastView(workbook: HrDooWorkbook, year: number, asOf: CivilDate, co
     verdict: differenceWords(line.difference.amount, line.cost),
     months: line.months.map((entry) => ({ key: entry.month, month: monthLabel(entry.month), plan: entry.plan.amount, actual: entry.actual.amount, difference: entry.difference.amount })),
   }))
-  const notCounted = new Map(forecast.notModelled.map((entry) => [entry.line.id, entry.reason]))
+  const notCounted = new Map(forecast.notModelled.map((entry) => [entry.line.id, 'guards' in entry ? entry.guards.map((guard) => planGuardInWords(guard, language)).join(' ') : entry.reason]))
   const employment = workbook.grants.flatMap((grant): string[] => {
     const until = grant.employmentRequiredUntil
     if (until === null || yearOf(until) !== year) {

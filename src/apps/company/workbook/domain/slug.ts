@@ -29,7 +29,7 @@ export function slugProblem(slug: string, noun: SlugNoun): SlugProblem | null {
   return SLUG_FORMAT.test(slug) ? null : { kind: 'not-a-slug', slug, noun }
 }
 
-/** Where something outside its own tab names a slug, such as "3 ledger rows" or "the rule merchant-model", or how many records of one kind name it. */
+/** What names each slug outside its own tab, such as how many records of one kind name it. */
 export type SlugUses<Use = string> = ReadonlyMap<string, readonly Use[]>
 
 /** Each slug with what names it, in the order the kinds are given. */
@@ -43,7 +43,7 @@ export function usesOf<Use>(kinds: readonly ReadonlyMap<string, Use>[]): SlugUse
   return uses
 }
 
-/** A counted phrase of a dictionary as `countedBy` takes it, in the form the language writes the count with. */
+/** A counted phrase of a dictionary, in the form the language writes the count with. */
 export function counted(phrase: (count: number) => EnglishForms | CroatianForms): (count: number) => string {
   return (count) => plural(phrase(count), count)
 }
@@ -57,11 +57,6 @@ export function countsBy<Named>(records: readonly Named[], slugsOf: (record: Nam
     }
   }
   return counts
-}
-
-/** How many of these records name each slug, as `counted` words the count, such as "3 ledger rows". */
-export function countedBy<Named>(records: readonly Named[], slugsOf: (record: Named) => readonly string[], counted: (count: number) => string): ReadonlyMap<string, string> {
-  return new Map([...countsBy(records, slugsOf)].map(([slug, count]) => [slug, counted(count)]))
 }
 
 /** One row's name before and after a change. `from` is null for an added row, `to` for a deleted one. */

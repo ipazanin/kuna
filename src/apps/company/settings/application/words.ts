@@ -1,6 +1,7 @@
 import { language } from '../../../../shared/text/language'
 import { plural } from '../../../../shared/text/translation'
-import type { EnglishForms, Translation } from '../../../../shared/text/translation'
+import type { Translation } from '../../../../shared/text/translation'
+import type { InvoicingField } from '../../invoicing/domain/invoiceTerms'
 import { words as bookProblemWords } from '../../workbook/application/words'
 import { BUCKETS } from '../../workbook/domain/bucket'
 import {
@@ -14,7 +15,7 @@ import {
   bucketLabelKey,
   settingsErrors,
 } from '../domain/settings'
-import type { InvoicingField, Settings, SettingsField } from '../domain/settings'
+import type { Settings, SettingsField } from '../domain/settings'
 import type { SettingProblem } from '../domain/settingProblem'
 import { words as settingWords } from '../domain/words'
 
@@ -25,27 +26,12 @@ export const en = {
   settings: {
     keyOnRows: (key: string, rows: number) => `The settings tab sets "${key}" on ${rows} rows. Keep one of them in an export and open that file again.`,
   },
-  /** What names a category outside its tab, as a refusal and the editor's lock say it. */
-  uses: {
-    ledgerRows: (count: number): EnglishForms => ({ one: `${count} ledger row`, other: `${count} ledger rows` }),
-    splitParts: (count: number): EnglishForms => ({ one: `${count} split part`, other: `${count} split parts` }),
-    rule: (id: string) => `the rule ${id}`,
-    rules: (ids: string) => `the rules ${ids}`,
-    ruleWithoutId: 'one without an id',
-  },
 }
 
 export const hr: Translation<typeof en> = {
   settings: {
     keyOnRows: (key, rows) =>
       `Postavka „${key}” postavljena je u ${rows} ${plural({ one: 'retku', few: 'retka', other: 'redaka' }, rows)} kartice postavki. U izvozu zadržite jedan od njih i ponovno otvorite tu datoteku.`,
-  },
-  uses: {
-    ledgerRows: (count) => ({ one: `${count} stavka evidencije`, few: `${count} stavke evidencije`, other: `${count} stavki evidencije` }),
-    splitParts: (count) => ({ one: `${count} dio podjele`, few: `${count} dijela podjele`, other: `${count} dijelova podjele` }),
-    rule: (id) => `pravilo „${id}”`,
-    rules: (ids) => `pravila ${ids}`,
-    ruleWithoutId: 'jedno bez oznake',
   },
 }
 
@@ -81,7 +67,7 @@ function coreSettingLabels(): Readonly<Record<string, string>> {
   }
 }
 
-/** What a key's screen calls it, core's or one of `packLabels`, and any other key, such as a retired one, as it is stored. */
+/** What a key's screen calls it, core's or one of `packLabels`, and any other key, such as a retired one, as it is stored. A change to the settings tab and the chat's cards both name a setting by it. */
 export function companySettingLabel(key: string, packLabels: Readonly<Record<string, string>>): string {
   return coreSettingLabels()[key] ?? packLabels[key] ?? key
 }

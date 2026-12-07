@@ -24,7 +24,7 @@ describe('taxClassOf', () => {
 
 describe('categoriesToSort', () => {
   const day = civil('2026-10-30')
-  const lineOf = (category: Category, reason: string) => ({ id: categoryIdOf(category), label: displayName(category.slug, category.label), reason })
+  const lineOf = (category: Category, reason: string) => ({ id: categoryIdOf(category), label: [displayName(category.slug, category.label)], reason })
   const representationName = 'Representation: 50% added back to the profit tax base, no VAT back'
 
   it('finds nothing in a category with one class that keeps to it, whatever modifiers it has', () => {
@@ -36,7 +36,7 @@ describe('categoriesToSort', () => {
     const paper = { ...travel, slug: 'paper', label: 'Paper and pens', roles: ['watched'] }
 
     expect(categoriesToSort([travel, representation, paper], day, [])).toEqual([
-      { id: null, label: 'No tax class yet', reason: 'Travel and Paper and pens. Pick one for each on the Categories card.' },
+      { id: null, label: ['No tax class yet'], reason: 'Travel and Paper and pens. Pick one for each on the Categories card.' },
     ])
     expect(categoriesToSort([travel], day, [])[0]?.reason).toBe('Travel. Pick one for it on the Categories card.')
   })
@@ -92,7 +92,7 @@ describe('categoriesToSort', () => {
 describe('the cost line older books keep for travel, insurance, training, bank fees and late payment interest', () => {
   const day = civil('2026-11-15')
   const older = (slug: string, roles: readonly string[]): Category => ({ ...representation, slug, family: 'operating', bucket: 'operating', roles, vat: 'none' })
-  const lineOf = (category: Category, reason: string) => ({ id: categoryIdOf(category), label: displayName(category.slug, category.label), reason })
+  const lineOf = (category: Category, reason: string) => ({ id: categoryIdOf(category), label: [displayName(category.slug, category.label)], reason })
 
   it('suggests the other-costs-line role new books give, until the category carries it or the person dismissed it', () => {
     const travel = older('travel', ['deductible-cost'])

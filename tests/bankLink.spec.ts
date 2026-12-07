@@ -60,7 +60,7 @@ describe("a book's links", () => {
 
   it('leave the old settings doubted in a book that holds a record too, as read no more', () => {
     const read = <R extends { readonly id: string }>(records: readonly R[]): RecordsRead<R> => ({
-      records: records.map((record) => ({ record, id: record.id as never, label: '', fields: {} })),
+      records: records.map((record) => ({ record, id: record.id as never, label: [], fields: {} })),
       refused: [],
     })
     const book = readSpendingBook(

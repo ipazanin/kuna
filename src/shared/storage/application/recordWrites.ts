@@ -2,6 +2,7 @@ import { listInWords } from '../../text/listInWords'
 import { plural } from '../../text/translation'
 import type { RecordId } from '../domain/recordId'
 import type { RecordKind } from '../domain/recordKind'
+import type { RecordLabel } from '../domain/recordLabel'
 import { readingLookup, sameRecord, storedOf } from '../domain/recordsRead'
 import type { Reading, StoredRecord } from '../domain/recordsRead'
 import type { FreshRecords, KindChange, RecordEdit, WriteRules } from '../domain/writeRules'
@@ -133,12 +134,17 @@ function alteredFields(before: unknown, after: unknown): string[] {
  * The stored record a change, a repair or a removal names, or why there is not exactly one: found by
  * its identity, then by holding what the app read.
  */
-function findStored(storage: StorageView, fresh: FreshRecords, change: Exclude<RecordChange, { readonly verb: 'add' }>): StoredRecord<unknown, unknown> | string {
+function findStored(
+  storage: StorageView,
+  fresh: FreshRecords,
+  change: Exclude<RecordChange, { readonly verb: 'add' }>,
+  labelInWords: (label: RecordLabel) => string,
+): StoredRecord<unknown, unknown> | string {
   const stored = storedOf(fresh.of(change.kind))
   if (change.verb === 'repair' || change.verb === 'discard') {
     const holding = stored.filter((candidate) => !isRead(candidate) && candidate.id === change.refused.id && sameRecord(candidate.fields, change.refused.fields))
     const { noun } = change.kind
-    const { label } = change.refused
+    const label = labelInWords(change.refused.label)
     if (holding.length === 1) return holding[0]!
     return holding.length === 0 ? words.refusals.noLongerAsRead(noun, label) : plural(words.refusals.heldBy(holding.length, noun, label), holding.length)
   }
@@ -146,31 +152,32 @@ function findStored(storage: StorageView, fresh: FreshRecords, change: Exclude<R
   const sameId = stored.filter((candidate) => id !== null && candidate.id === id)
   const holding = sameId.filter((candidate) => isRead(candidate) && sameRecord(candidate.record, change.before))
   const { noun } = change.kind
-  const label = sameId[0]?.label ?? storage.labelOf(change.kind, change.before)
+  const label = labelInWords(sameId[0]?.label ?? storage.labelOf(change.kind, change.before))
   if (id === null) return words.refusals.nothingToFindBy(noun, label)
   if (holding.length === 1) return holding[0]!
   if (holding.length > 1) return plural(words.refusals.heldBy(holding.length, noun, label), holding.length)
   return sameId.length === 0 ? words.refusals.gone(noun, label) : words.refusals.changedSince(noun, label)
 }
 
-/** What a write's checks need beside the changes: whether it undoes an earlier write, the words of a problem the kinds' readers find, and of a refusal their checks give. */
+/**
+ * What a write's checks need beside the changes: whether it undoes an earlier write, the words of a problem the kinds' readers find,
+ * of a refusal their checks give, and of what names a record.
+ */
 export interface CheckOptions {
   readonly undoing: boolean
   readonly problemInWords: (problem: unknown) => string
   readonly refusalInWords: (refusal: unknown) => string
+  readonly labelInWords: (label: RecordLabel) => string
 }
 
 /**
  * What a reading says of one record: whether it counts, and every reason given for it, each once in words, so two problems worded alike count
  * as one. A record without an identity is known by its label.
  */
-function outcomeOf(
-  reading: Reading<{ readonly id: RecordId }, unknown>,
-  stored: StoredRecord<unknown, unknown>,
-  problemInWords: (problem: unknown) => string,
-): { readonly kept: boolean; readonly reasons: readonly string[] } {
+function outcomeOf(reading: Reading<{ readonly id: RecordId }, unknown>, stored: StoredRecord<unknown, unknown>, said: CheckOptions): { readonly kept: boolean; readonly reasons: readonly string[] } {
   const { kept, problems } = readingLookup(reading)
-  const reasons = (problems.get(stored.id) ?? []).filter((problem) => stored.id !== null || problem.label === stored.label).map((problem) => problemInWords(problem.reason))
+  const named = (problem: { readonly label: RecordLabel }): boolean => stored.id !== null || said.labelInWords(problem.label) === said.labelInWords(stored.label)
+  const reasons = (problems.get(stored.id) ?? []).filter(named).map((problem) => said.problemInWords(problem.reason))
   return { kept: stored.id !== null && kept.has(stored.id), reasons: [...new Set(reasons)] }
 }
 
@@ -178,29 +185,29 @@ function outcomeOf(
  * What the kind's reader says once the change is made: a record the change writes may not be left
  * out or gain a problem, and a record it leaves alone that counts today may not drop out.
  */
-function readerRefusals(rules: WriteRules<unknown, unknown>, change: KindChange<unknown, unknown>, fresh: FreshRecords, after: FreshRecords, problemInWords: (problem: unknown) => string): string[] {
+function readerRefusals(rules: WriteRules<unknown, unknown>, change: KindChange<unknown, unknown>, fresh: FreshRecords, after: FreshRecords, said: CheckOptions): string[] {
   const { noun } = rules.kind
   const readBefore = rules.read(change.before, fresh)
   const readAfter = rules.read(change.after, after)
   const refusals: string[] = []
   for (const edit of change.edits) {
     if (edit.after === null) continue
-    const { label } = edit.after
-    const outcome = outcomeOf(readAfter, edit.after, problemInWords)
+    const label = said.labelInWords(edit.after.label)
+    const outcome = outcomeOf(readAfter, edit.after, said)
     if (!outcome.kept) {
       refusals.push((edit.before === null ? words.refusals.newLeftOut : words.refusals.leftOut)(noun, label, outcome.reasons.join(', ')))
       continue
     }
-    const known = edit.before === null ? [] : outcomeOf(readBefore, edit.before, problemInWords).reasons
+    const known = edit.before === null ? [] : outcomeOf(readBefore, edit.before, said).reasons
     const introduced = outcome.reasons.filter((reason) => !known.includes(reason))
     if (introduced.length > 0) {
       refusals.push((edit.before === null ? words.refusals.newProblem : words.refusals.problem)(noun, label, introduced.join(', ')))
     }
   }
   for (const stored of change.untouched) {
-    const outcome = outcomeOf(readAfter, stored, problemInWords)
-    if (outcomeOf(readBefore, stored, problemInWords).kept && !outcome.kept) {
-      refusals.push(words.refusals.leftOutThen(noun, stored.label, outcome.reasons.join(', ')))
+    const outcome = outcomeOf(readAfter, stored, said)
+    if (outcomeOf(readBefore, stored, said).kept && !outcome.kept) {
+      refusals.push(words.refusals.leftOutThen(noun, said.labelInWords(stored.label), outcome.reasons.join(', ')))
     }
   }
   return refusals
@@ -229,8 +236,9 @@ export async function checkWrite(storage: StorageView, title: string, ruled: rea
 
   const refusals: string[] = []
   const claimed = new Set<RecordId | StoredRecord<unknown, unknown>>()
-  const claim = (claimant: RecordId | StoredRecord<unknown, unknown>, kind: RecordKind<unknown>, label: string | null): void => {
-    if (claimed.has(claimant)) refusals.push(words.refusals.twice(kind.noun, label))
+  const { labelInWords } = options
+  const claim = (claimant: RecordId | StoredRecord<unknown, unknown>, kind: RecordKind<unknown>, label: RecordLabel | null): void => {
+    if (claimed.has(claimant)) refusals.push(words.refusals.twice(kind.noun, label === null ? null : labelInWords(label)))
     claimed.add(claimant)
   }
   const found = changes.map(({ rules, change }): StoredRecord<unknown, unknown> | null => {
@@ -242,25 +250,25 @@ export async function checkWrite(storage: StorageView, title: string, ruled: rea
         return null
       }
       if (held !== undefined) {
-        refusals.push(words.refusals.alreadyThere(change.kind.noun, held.label))
+        refusals.push(words.refusals.alreadyThere(change.kind.noun, labelInWords(held.label)))
       }
       claim(id, change.kind, held?.label ?? null)
       return null
     }
-    const stored = findStored(storage, fresh, change)
+    const stored = findStored(storage, fresh, change, labelInWords)
     if (typeof stored === 'string') {
       refusals.push(stored)
       return null
     }
     claim(stored, change.kind, stored.label)
     if ((change.verb === 'repair' || change.verb === 'discard') && rules.changeable !== undefined) {
-      refusals.push(words.refusals.fixedInFile(change.kind.noun, stored.label, listInWords(rules.changeable)))
+      refusals.push(words.refusals.fixedInFile(change.kind.noun, labelInWords(stored.label), listInWords(rules.changeable)))
     }
     if (change.verb === 'change' && rules.changeable !== undefined) {
       const changeable = rules.changeable
       const others = alteredFields(change.before, change.after).filter((field) => !changeable.includes(field))
       if (others.length > 0) {
-        refusals.push(words.refusals.otherFields(change.kind.noun, stored.label, listInWords(changeable), others.join(', ')))
+        refusals.push(words.refusals.otherFields(change.kind.noun, labelInWords(stored.label), listInWords(changeable), others.join(', ')))
       }
     }
     return stored
@@ -286,7 +294,7 @@ export async function checkWrite(storage: StorageView, title: string, ruled: rea
     for (const sentence of rules.refusals(change, fresh, preview.records).map(options.refusalInWords)) {
       if (!kindRefusals.includes(sentence)) kindRefusals.push(sentence)
     }
-    readRefusals.push(...readerRefusals(rules, change, fresh, preview.records, options.problemInWords))
+    readRefusals.push(...readerRefusals(rules, change, fresh, preview.records, options))
   }
   // A kind's own checks name the cause, so the reader's account of the same record is held back until they pass.
   refuseOn(kindRefusals)
@@ -298,25 +306,26 @@ export async function checkWrite(storage: StorageView, title: string, ruled: rea
  * After the write: every record it wrote reads back by its identity as the check expected, and
  * every record it removed is gone. Returns the receipt, with each record as it now reads.
  */
-export function receiptOf(checked: CheckedWrite, after: FreshRecords): WriteReceipt {
+export function receiptOf(checked: CheckedWrite, after: FreshRecords, labelInWords: (label: RecordLabel) => string): WriteReceipt {
+  const named = (stored: StoredRecord<unknown, unknown> | null): string | null => (stored === null ? null : labelInWords(stored.label))
   const records = checked.changes.map(({ rules, change }, index): WrittenRecord => {
     const before = checked.found[index] ?? null
     if (change.verb === 'remove' || change.verb === 'discard') {
       const left = (stored: StoredRecord<unknown, unknown>): boolean => (before === null || before.id === null || stored.id === before.id) && sameRecord(stored.fields, before?.fields)
       if (before === null || storedOf(after.of(change.kind)).some(left)) {
-        throw new Error(words.refusals.stillHeld(change.kind.noun, before?.label ?? null))
+        throw new Error(words.refusals.stillHeld(change.kind.noun, named(before)))
       }
-      return { rules, change: change.verb === 'remove' && isRead(before) ? { ...change, before: before.record } : change, label: before.label }
+      return { rules, change: change.verb === 'remove' && isRead(before) ? { ...change, before: before.record } : change, label: labelInWords(before.label) }
     }
     const expected = checked.written[index] ?? null
     const read = storedOf(after.of(change.kind)).find((stored) => expected !== null && stored.id === expected.id && sameRecord(stored.fields, expected.fields))
     if (read === undefined || !isRead(read)) {
-      throw new Error(words.refusals.notReadBack(change.kind.noun, expected?.label ?? null))
+      throw new Error(words.refusals.notReadBack(change.kind.noun, named(expected)))
     }
     if (change.verb === 'change' && before !== null && isRead(before)) {
-      return { rules, change: { ...change, before: before.record, after: read.record }, label: read.label }
+      return { rules, change: { ...change, before: before.record, after: read.record }, label: labelInWords(read.label) }
     }
-    return { rules, change: { ...change, after: read.record }, label: read.label }
+    return { rules, change: { ...change, after: read.record }, label: labelInWords(read.label) }
   })
   return { title: checked.title, records }
 }

@@ -1,5 +1,6 @@
 import { amountOf } from '../../../../shared/money/money'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
+import type { RecordLabel } from '../../../../shared/storage/domain/recordLabel'
 import type { LedgerSplit, SplitPart } from '../../workbook/domain/splits'
 import type { WorkbookProblem } from '../../workbook/domain/workbook'
 
@@ -25,6 +26,6 @@ export function countedSplits(splits: readonly LedgerSplit[], rowsKeptWhole: Rea
 }
 
 /** A part as the splits tab names it: its category, amount and day. */
-function partLabel(split: LedgerSplit, part: SplitPart): string {
-  return [part.category, String(amountOf(part.amount)), split.row.date].join(', ')
+function partLabel(split: LedgerSplit, part: SplitPart): RecordLabel {
+  return [part.category, String(amountOf(part.amount)), split.row.date]
 }

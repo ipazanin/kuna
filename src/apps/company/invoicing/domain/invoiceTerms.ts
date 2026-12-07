@@ -43,6 +43,8 @@ export interface InvoicingTerms {
   readonly reverseChargeNote: string
 }
 
+export type InvoicingField = keyof InvoicingTerms
+
 /** The company's VAT ID, which a Croatian company writes as HR and its OIB. Blank while the OIB is. */
 export function companyVatId(terms: Pick<InvoicingTerms, 'oib'>): string {
   return terms.oib === '' ? '' : `HR${terms.oib}`

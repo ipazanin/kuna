@@ -27,7 +27,7 @@ function day(text: string): CivilDate {
 
 /** The settings rows as stored, with only the fields the derivation reads. */
 function settingRows(rows: readonly (readonly [string, string])[]): RecordsRead<SettingRow> {
-  return { records: rows.map(([key, value]) => ({ record: { id: recordIdOf(SETTING_RECORDS, key), key, value }, id: recordIdOf(SETTING_RECORDS, key), label: key, fields: {} })), refused: [] }
+  return { records: rows.map(([key, value]) => ({ record: { id: recordIdOf(SETTING_RECORDS, key), key, value }, id: recordIdOf(SETTING_RECORDS, key), label: [key], fields: {} })), refused: [] }
 }
 
 describe('where a ledger row came from', () => {

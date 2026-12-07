@@ -163,5 +163,5 @@ export function ownerShareProblems(workbook: Workbook): WorkbookProblem[] {
   }
   const role = OWNER_SHARE_ROLES.ownerBenefit
   const carriers = workbook.categories.filter((category) => category.roles.includes(role)).map(({ slug, bucket }) => ({ slug, bucket }))
-  return [{ tab: 'categories', id: null, label: role, reason: { kind: 'owner-shares-count-as-zero', held, role, carriers } }]
+  return [{ tab: 'categories', id: null, label: [role], reason: { kind: 'owner-shares-count-as-zero', held, role, carriers } }]
 }

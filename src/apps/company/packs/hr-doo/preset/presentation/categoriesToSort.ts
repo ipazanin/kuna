@@ -27,7 +27,7 @@ export function categoriesToSort(categories: readonly Category[], on: CivilDate,
   const unclassed: string[] = []
   const lines: CategoryToSort[] = []
   for (const category of categories) {
-    const line = (reason: string): CategoryToSort => ({ id: categoryIdOf(category), label: displayName(category.slug, category.label), reason })
+    const line = (reason: string): CategoryToSort => ({ id: categoryIdOf(category), label: [displayName(category.slug, category.label)], reason })
     for (const finding of classFindings(category, CATEGORY_CLASSES)) {
       switch (finding.kind) {
         case 'unclassed':
@@ -52,7 +52,7 @@ export function categoriesToSort(categories: readonly Category[], on: CivilDate,
       lines.push({ ...line(reason), newerClassOf: category.slug })
     }
   }
-  return unclassed.length === 0 ? lines : [{ id: null, label: words.toSort.unclassedLabel, reason: plural(words.toSort.unclassed(unclassed), unclassed.length) }, ...lines]
+  return unclassed.length === 0 ? lines : [{ id: null, label: [words.toSort.unclassedLabel], reason: plural(words.toSort.unclassed(unclassed), unclassed.length) }, ...lines]
 }
 
 /**
@@ -66,7 +66,7 @@ export function missingCategoriesToSort(workbook: Pick<Workbook, 'categories' | 
     const taxClass = role === undefined ? null : taxClassOf(role)
     return {
       id: categoryIdOf(missing.category),
-      label: displayName(slug),
+      label: [displayName(slug)],
       reason: plural(words.toSort.missing(role === undefined || taxClass === null ? null : classNameOf(taxClass, role, on), missing.rules.length), missing.rules.length),
       missing,
     }

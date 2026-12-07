@@ -1,4 +1,4 @@
-import { settingName } from './settingNames'
+import { companySettingLabel } from '../../settings/application/words'
 import { classOf, rolesBesideClass } from '../../categories/domain/categoryClasses'
 import { words as cardWords } from '../../../../shared/app/words'
 import { WARNED_SETTING_KEYS } from './settingsOperations'
@@ -57,6 +57,7 @@ import { dayLabel } from '../../../../shared/calendar/dayLabel'
 import { formatMoney } from '../../../../shared/money/moneyFormat'
 import type { Money } from '../../../../shared/money/money'
 import type { CheckedWrite } from '../../../../shared/storage/application/recordWrites'
+import { companyLabelInWords } from '../../workbook/application/words'
 import type { RecordKind } from '../../../../shared/storage/domain/recordKind'
 import { inTryingOrder } from '../../../../shared/categorising/domain/ruleOrder'
 import type { Rule } from '../../rules/domain/rule'
@@ -165,7 +166,7 @@ function labelOf(kind: RecordKind<unknown>, record: ProposedRecord, fallback: st
   if (isKind(kind, LABEL_RECORDS, record)) return record.name
   if (isKind(kind, CATEGORY_RECORDS, record)) return displayName(record.slug, record.label)
   if (isKind(kind, ACCOUNT_RECORDS, record)) return displayName(record.slug, record.label)
-  if (isKind(kind, SETTING_RECORDS, record)) return settingName(record.key, packSettingNames)
+  if (isKind(kind, SETTING_RECORDS, record)) return companySettingLabel(record.key, packSettingNames)
   if (isKind(kind, DISMISSAL_RECORDS, record)) return words.suggestion[record.kind]
   if (isKind(kind, HELD_STATEMENT_RECORDS, record)) return statementInWords(record.label)
   if (isKind(kind, RULE_RECORDS, record)) return String(record.fields['rule'] ?? fallback)
@@ -285,7 +286,8 @@ export function proposalGroupsOf(
   }
   const invoicing = invoicingDescriber(named)
   // A rule renumbered to make room for a move keeps its place among the rules, so it shows nothing and stays off the card.
-  const groups = proposalGroups(checked, (kind) => (packs?.kinds.has(kind.name) === true ? packs : INVOICING_KINDS.has(kind.name) ? invoicing : core)).map((group) =>
+  const describerOf = (kind: RecordKind<unknown>): ProposalDescriber => (packs?.kinds.has(kind.name) === true ? packs : INVOICING_KINDS.has(kind.name) ? invoicing : core)
+  const groups = proposalGroups(checked, describerOf, companyLabelInWords).map((group) =>
     group.noun === RULE_RECORDS.noun ? { ...group, lines: group.lines.filter((line) => line.fields.length > 0 || line.warning !== null).map((line) => ({ ...line, identifier: true })) } : group,
   )
   return withNotes(groups, notes)

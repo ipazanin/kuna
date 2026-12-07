@@ -8,7 +8,7 @@ import { DEFAULT_FILTERS, transactionsInPeriod } from '../src/apps/company/filte
 import { amountsOwed } from '../src/apps/company/receivables/domain/ageing'
 import { receivablesOf } from '../src/apps/company/receivables/domain/invoiceMatching'
 import { dismissalOfNewerClass } from '../src/apps/company/rules/application/dismissalWrites'
-import { lineLabel } from '../src/apps/company/settings/domain/profitAndLossLabels'
+import { lineLabel } from '../src/apps/company/settings/presentation/profitAndLossWords'
 import { countedLedger } from '../src/apps/company/transactions/domain/countedLedger'
 import { bucketTotals } from '../src/apps/company/workbook/domain/bucketTotals'
 import * as coreKinds from '../src/apps/company/workbook/domain/coreKinds'

@@ -1,5 +1,6 @@
 import type { CheckedWrite } from '../storage/application/recordWrites'
 import type { RecordKind, RecordNoun } from '../storage/domain/recordKind'
+import type { RecordLabel } from '../storage/domain/recordLabel'
 import type { CardNote, ProposalField, ProposalGroup, ProposalLine } from './assistantOperations'
 import { words } from './words'
 
@@ -75,16 +76,18 @@ function lineOf(describer: ProposalDescriber, kind: RecordKind<unknown>, fallbac
 
 /**
  * What a checked write does, grouped by verb and kind in the order it does it, in Kuna's words and never the model's, each kind
- * read by its describer. A repaired row shows as a change with every field it will hold, and a discarded one as a removal by its label.
+ * read by its describer. A repaired row shows as a change with every field it will hold, and a discarded one as a removal by its label,
+ * worded as `labelInWords` words it.
  */
-export function proposalGroups(checked: CheckedWrite, describerOf: (kind: RecordKind<unknown>) => ProposalDescriber): readonly ProposalGroup[] {
+export function proposalGroups(checked: CheckedWrite, describerOf: (kind: RecordKind<unknown>) => ProposalDescriber, labelInWords: (label: RecordLabel) => string): readonly ProposalGroup[] {
   const groups = new Map<string, { verb: ProposalGroup['verb']; noun: RecordNoun; notes: readonly []; lines: ProposalLine[] }>()
   checked.changes.forEach(({ change }, at) => {
     const verb = change.verb === 'repair' ? 'change' : change.verb === 'discard' ? 'remove' : change.verb
     const key = `${verb}/${change.kind.name}`
     const group = groups.get(key) ?? { verb, noun: change.kind.noun, notes: [], lines: [] }
     groups.set(key, group)
-    const fallback = checked.written[at]?.label ?? checked.found[at]?.label ?? ('refused' in change ? change.refused.label : '')
+    const label = checked.written[at]?.label ?? checked.found[at]?.label ?? ('refused' in change ? change.refused.label : null)
+    const fallback = label === null ? '' : labelInWords(label)
     const before = change.verb === 'change' || change.verb === 'remove' ? (change.before as ProposedRecord) : null
     const after = change.verb === 'add' || change.verb === 'change' || change.verb === 'repair' ? (change.after as ProposedRecord) : null
     group.lines.push(lineOf(describerOf(change.kind), change.kind, fallback, before, after))

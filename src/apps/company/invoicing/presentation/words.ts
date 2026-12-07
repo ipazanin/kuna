@@ -1,5 +1,5 @@
 import { formatDays } from '../../../../shared/money/moneyFormat'
-import type { InvoicingField } from '../../settings/domain/settings'
+import type { InvoicingField } from '../domain/invoiceTerms'
 import { en as settingsDomainEn, hr as settingsDomainHr } from '../../settings/domain/words'
 import { language } from '../../../../shared/text/language'
 import { listInWords } from '../../../../shared/text/listInWords'

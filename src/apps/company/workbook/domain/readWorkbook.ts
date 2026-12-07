@@ -1,4 +1,4 @@
-import { readRules, ruleLabelIdsIn, storedRuleLabels } from '../../rules/domain/readRules'
+import { readRules, ruleLabelIdsIn } from '../../rules/domain/readRules'
 import type { RuleTabRow } from '../../rules/domain/readRules'
 import { readSettingsTab } from '../../settings/domain/settings'
 import type { Settings } from '../../settings/domain/settings'
@@ -160,7 +160,7 @@ function itemsOfSplitsTab(records: ItemRecords, transactions: readonly Transacti
 /** The items of the items tab, and a problem on each ledger row it holds none of. */
 function itemsOfItemsTab(records: ItemRecords, transactions: readonly Transaction[], categories: readonly Category[]): LedgerItems {
   const { itemsByRow, problems, rowsWithoutItems } = readItems(records.items, transactions, categories)
-  const unnamed = rowsWithoutItems.map((row) => rowWithoutItems({ id: row.id, label: recordWithId(records.ledger, row.id)?.label ?? row.date }))
+  const unnamed = rowsWithoutItems.map((row) => rowWithoutItems({ id: row.id, label: recordWithId(records.ledger, row.id)?.label ?? [row.date] }))
   return { itemsByRow, problems: [...tabProblems('items', problems), ...tabProblems('ledger', unnamed)] }
 }
 
@@ -230,7 +230,7 @@ export function readWorkbook(identity: WorkbookIdentity, records: WorkbookRecord
   const categorySlugs = new Set(categories.map((category) => category.slug))
   const ledger = keep('ledger', readLedger(records.ledger, categories))
   const labelsRead = readLabels(records.labels)
-  const rules = readRules(recordsOf(records.rules), categorySlugs, ruleLabelIdsIn(labelsRead.facts, storesItems(records)), storedRuleLabels(records.rules))
+  const rules = readRules(recordsOf(records.rules), categorySlugs, ruleLabelIdsIn(labelsRead.facts, storesItems(records)))
   problems.push(...tabProblems('rules', rules.problems))
   const items = ledgerItemsOf(records, ledger, categories)
   problems.push(...items.problems)

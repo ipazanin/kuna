@@ -14,6 +14,7 @@ import type { CategoryRecord } from '../../workbook/domain/categoriesReading'
 import { recordsOfKindIn } from '../../workbook/domain/readWorkbook'
 import type { RecordsOfKind } from '../../workbook/domain/readWorkbook'
 import { CATEGORY_WRITES, categoryKeptAfterMove, categoryUses } from '../application/categoryWrites'
+import { words as useWords } from '../application/words'
 import { knownRoles } from '../domain/categoryGuards'
 import { words } from './words'
 
@@ -29,7 +30,7 @@ export function useCategoryBooks() {
   const writes = useRecordWrites(useWorkbook())
 
   const recordsOnScreen: RecordsOfKind = (kind) => (state.records === null ? NO_RECORDS : recordsOfKindIn(state.records, kind))
-  const uses = computed(() => categoryUses(recordsOnScreen))
+  const uses = computed(() => new Map([...categoryUses(recordsOnScreen)].map(([slug, named]) => [slug, named.map(useWords.categoryUse)])))
   const keptAfterMove = computed(() => categoryKeptAfterMove(recordsOnScreen))
   const roles = knownRoles(installedPack().workbook?.categoryRoles ?? [])
   const classes = installedPack().workbook?.categoryClasses ?? []

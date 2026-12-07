@@ -8,6 +8,11 @@ import { civil, euros } from './fixtures/ledger'
 import { planLine, planOwnerPay } from './fixtures/steadyStudio'
 import { recordIdOf } from '../src/shared/storage/domain/recordId'
 import { PLAN_RECORDS, SCENARIO_RECORDS } from '../src/apps/company/packs/hr-doo/domain/hrDooKinds'
+import { planGuardInWords } from '../src/apps/company/packs/hr-doo/application/guardWords'
+
+function row(number: number) {
+  return recordIdOf(PLAN_RECORDS, `row-${number}`)
+}
 
 /** A scenario, each component's id made from its scenario and place. */
 function scenario(slug: string, year: number, components: readonly ComponentDraft[]): OwnerPayScenario {
@@ -78,27 +83,49 @@ describe('ownerPayPlan', () => {
     [
       'two switches',
       [planOwnerPay(2027, 'floor', null, 2), planOwnerPay(2027, 'board', '2027-06-05', 3), planOwnerPay(2027, 'raised', '2027-09-01', 4)],
+      { ids: [row(3), row(4)], year: 2027, kind: 'switches-once', days: ['2027-06-05', '2027-09-01'] },
       "The owner pay of 2027 switches on 2027-06-05 and 2027-09-01. A year's plan switches once, from one scenario to another.",
     ],
     [
       'a switch with nothing before it',
       [planOwnerPay(2027, 'board', '2027-06-05', 3)],
+      { ids: [row(3)], year: 2027, kind: 'no-opening', scenario: 'board', day: '2027-06-05' },
       'The owner pay switches to board on 2027-06-05, but no row without a date sets it before then. Add the scenario 2027 starts with.',
     ],
     [
       'a switch on 1 January',
       [planOwnerPay(2027, 'floor', null, 2), planOwnerPay(2027, 'board', '2027-01-01', 3)],
+      { ids: [row(3)], year: 2027, kind: 'switch-on-new-year', scenario: 'board' },
       'The switch to board is dated 1 January 2027, which leaves the first scenario no day. Leave its date blank instead.',
     ],
-    ['a scenario of another year', [planOwnerPay(2027, 'old', null, 2)], 'The owner pay of 2027 names old, a scenario for 2026.'],
+    [
+      'a scenario of another year',
+      [planOwnerPay(2027, 'old', null, 2)],
+      { ids: [row(2)], year: 2027, kind: 'other-year', scenario: 'old', scenarioYear: 2026 },
+      'The owner pay of 2027 names old, a scenario for 2026.',
+    ],
+    [
+      'a scenario not on the tab',
+      [planOwnerPay(2027, 'gone', null, 2)],
+      { ids: [row(2)], year: 2027, kind: 'not-on-tab', scenario: 'gone' },
+      'The owner pay of 2027 names gone, which is not on the scenarios tab.',
+    ],
     [
       'two salaries in the switch month',
       [planOwnerPay(2027, 'floor', null, 2), planOwnerPay(2027, 'raised', '2027-06-15', 3)],
+      { ids: [row(2), row(3)], year: 2027, kind: 'scenario-stopped', guard: { kind: 'two-salaries', month: '2027-06' } },
       'The owner pay of 2027: The floor salary to 14 Jun 2027 and the salary of €2,500.00 from 15 Jun 2027 both pay a salary in Jun 2027. A salary can change only from the first of a month.',
     ],
-  ])('refuses %s', (_case, lines, reason) => {
+  ])('refuses %s', (_case, lines, fact, sentence) => {
     const plan = ownerPayPlan(lines, scenarios)
-    expect(plan.kind === 'refused' ? plan.guards.map((guard) => guard.reason) : plan.kind).toEqual([reason])
+    const guards = plan.kind === 'refused' ? plan.guards : []
+    expect(guards).toMatchObject([fact])
+    expect(guards.map((guard) => planGuardInWords(guard, 'en'))).toEqual([sentence])
+  })
+
+  it('words a guard in Croatian', () => {
+    const plan = ownerPayPlan([planOwnerPay(2027, 'old', null, 2)], scenarios)
+    expect(plan.kind === 'refused' ? plan.guards.map((guard) => planGuardInWords(guard, 'hr')) : plan.kind).toEqual(['Isplate vlasniku za 2027. navode „old”, scenarij za 2026.'])
   })
 })
 
@@ -107,7 +134,9 @@ describe('planGuards', () => {
     expect(planGuards([planLine(6, 'dividend', 5000, '', 2027)], [])).toEqual([])
     const one = planLine(6, 'dividend', 5000, '', 2027)
     const two = { ...planLine(9, 'dividend', 1000, '', 2027), id: recordIdOf(PLAN_RECORDS, 'row-5') }
-    expect(planGuards([one, two], [])).toEqual([{ ids: [one.id, two.id], reason: 'The plan for 2027 pays a dividend in month 6 and month 9. Plan one payout a year.' }])
+    const guards = planGuards([one, two], [])
+    expect(guards).toEqual([{ ids: [one.id, two.id], year: 2027, kind: 'one-dividend', months: [6, 9] }])
+    expect(guards.map((guard) => planGuardInWords(guard, 'en'))).toEqual(['The plan for 2027 pays a dividend in month 6 and month 9. Plan one payout a year.'])
     expect(planGuards([planLine(6, 'dividend', 5000, '', 2026), planLine(6, 'dividend', 5000, '', 2027)], [])).toEqual([])
   })
 })

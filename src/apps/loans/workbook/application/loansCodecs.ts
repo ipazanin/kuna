@@ -9,7 +9,6 @@ import { RATE_PERIOD_CODEC } from '../domain/ratePeriodReading'
 import { SCENARIO_CHANGE_CODEC } from '../domain/scenarioChangeReading'
 import { codecsOfKinds } from '../../../../shared/storage/domain/recordCodec'
 import type { CodecOfKind, RecordCodec } from '../../../../shared/storage/domain/recordCodec'
-import { loansLabelInWords } from './words'
 
 const LOANS_CODECS = [
   BANK_LOAN_CODEC,
@@ -23,9 +22,8 @@ const LOANS_CODECS = [
   LOAN_SHARE_CODEC,
 ] as readonly RecordCodec<unknown>[]
 
-/** The codec of a Loans kind, with its label in words. Throws for a kind the Loans file does not keep. */
+/** The codec of a Loans kind. Throws for a kind the Loans file does not keep. */
 export const codecOfLoansKind: CodecOfKind = codecsOfKinds(
   () => LOANS_CODECS,
-  loansLabelInWords,
   (kind) => `The Loans file keeps no ${kind.noun.en.many}.`,
 )

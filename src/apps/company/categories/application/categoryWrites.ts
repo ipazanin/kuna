@@ -1,5 +1,5 @@
 import { CATEGORY_RECORDS, ITEM_RECORDS, LEDGER_RECORDS, RULE_RECORDS, SPLIT_PART_RECORDS } from '../../workbook/domain/coreKinds'
-import { counted, countedBy, countsBy, usesOf } from '../../workbook/domain/slug'
+import { countsBy, usesOf } from '../../workbook/domain/slug'
 import type { SlugUses } from '../../workbook/domain/slug'
 import { readCategories } from '../../workbook/domain/categoriesReading'
 import type { CategoryRecord } from '../../workbook/domain/categoriesReading'
@@ -14,8 +14,8 @@ import { RULE_WRITES } from '../../rules/application/ruleWrites'
 import { ITEM_WRITES } from '../../transactions/application/itemWrites'
 import { SPLIT_WRITES } from '../../transactions/application/splitWrites'
 import type { RecordsOfKind } from '../../workbook/domain/readWorkbook'
-import { words } from '../../settings/application/words'
 import { categoryChangeRefusals, categoryClassRefusals, categoryColourRefusals, categoryRoleRefusals, categoryShareRefusals, knownRoles } from '../domain/categoryGuards'
+import type { CategoryUse } from '../domain/categoryGuards'
 import { categoryMove, keptByMove } from '../domain/categoryMove'
 import type { CategoryMove, KeptByMove, PackNamedRecords } from '../domain/categoryMove'
 import type { UnitOfWork } from '../../../../shared/storage/application/repository'
@@ -28,39 +28,38 @@ import type { WriteRules } from '../../../../shared/storage/domain/writeRules'
 import type { CompanyBookProblem } from '../../workbook/domain/companyBookProblem'
 import type { CompanyWriteRefusal } from '../../workbook/domain/companyWriteRefusal'
 
-/** The rules that file rows into each category, by id, as "the rule merchant-model". */
-function rulesNaming(rules: readonly StoredFields[]): ReadonlyMap<string, string> {
+/** The rules that file rows into each category, by their ids. */
+function rulesNaming(rules: readonly StoredFields[]): ReadonlyMap<string, CategoryUse> {
   const ids = new Map<string, string[]>()
   for (const fields of rules) {
     const category = slugOf(fields.category)
-    if (category !== '') ids.set(category, [...(ids.get(category) ?? []), textOf(fields.rule) || words.uses.ruleWithoutId])
+    if (category !== '') ids.set(category, [...(ids.get(category) ?? []), textOf(fields.rule)])
   }
-  return new Map([...ids].map(([slug, named]) => [slug, named.length === 1 ? words.uses.rule(named[0]!) : words.uses.rules(named.join(', '))]))
+  return new Map([...ids].map(([slug, named]) => [slug, { kind: 'rules', ids: named }]))
+}
+
+/** How many of these records name each category, as the use of the kind given. */
+function countedCategories(records: readonly StoredFields[], kind: 'ledger-rows' | 'split-parts'): ReadonlyMap<string, CategoryUse> {
+  return new Map([...countsBy(records, (fields) => [slugOf(fields.category)])].map(([slug, count]) => [slug, { kind, count }]))
 }
 
 /** What names each category outside its tab: ledger rows, rules, split parts and the pack's records that name one. */
-export function categoryUses(records: RecordsOfKind): SlugUses {
+export function categoryUses(records: RecordsOfKind): SlugUses<CategoryUse> {
   return usesOf([
-    countedBy(storedFieldsOf(records(LEDGER_RECORDS)), (fields) => [slugOf(fields.category)], counted(words.uses.ledgerRows)),
+    countedCategories(storedFieldsOf(records(LEDGER_RECORDS)), 'ledger-rows'),
     rulesNaming(storedFieldsOf(records(RULE_RECORDS))),
-    countedBy(storedFieldsOf(records(SPLIT_PART_RECORDS)), (fields) => [slugOf(fields.category)], counted(words.uses.splitParts)),
+    countedCategories(storedFieldsOf(records(SPLIT_PART_RECORDS)), 'split-parts'),
     ...itemUses(storedFieldsOf(records(ITEM_RECORDS))),
     ...packNaming(records),
   ])
 }
 
 /** What the items tab names each category by: the one item of a row as that ledger row, and an item of a split row as a split part. */
-function itemUses(items: readonly StoredFields[]): ReadonlyMap<string, string>[] {
+function itemUses(items: readonly StoredFields[]): ReadonlyMap<string, CategoryUse>[] {
   const perRow = countsBy(items, (fields) => [textOf(fields.row_id)])
   const ofSplit = (fields: StoredFields) => (perRow.get(textOf(fields.row_id)) ?? 0) > 1
-  return [
-    countedBy(
-      items.filter((fields) => !ofSplit(fields)),
-      (fields) => [slugOf(fields.category)],
-      counted(words.uses.ledgerRows),
-    ),
-    countedBy(items.filter(ofSplit), (fields) => [slugOf(fields.category)], counted(words.uses.splitParts)),
-  ]
+  const ofWholeRows = items.filter((fields) => !ofSplit(fields))
+  return [countedCategories(ofWholeRows, 'ledger-rows'), countedCategories(items.filter(ofSplit), 'split-parts')]
 }
 
 /** The pack's records that name categories, of each of its kinds. */
@@ -68,13 +67,11 @@ function packNamedRecords(records: RecordsOfKind): PackNamedRecords[] {
   return (installedPack().workbook?.categoryNaming ?? []).map((naming) => ({ naming, records: records(naming.writes.kind) }))
 }
 
-function packNaming(records: RecordsOfKind): ReadonlyMap<string, string>[] {
-  return packNamedRecords(records).map(({ naming, records: read }) =>
-    countedBy(
-      storedFieldsOf(read),
-      (fields) => naming.categoriesOf(fields),
-      (count) => installedPack().categoryNamingWords(naming.writes.kind.name).counted(count),
-    ),
+/** How many of each of the pack's kinds name each category, by the kind's name. */
+function packNaming(records: RecordsOfKind): ReadonlyMap<string, CategoryUse>[] {
+  return packNamedRecords(records).map(
+    ({ naming, records: read }) =>
+      new Map([...countsBy(storedFieldsOf(read), (fields) => naming.categoriesOf(fields))].map(([slug, count]) => [slug, { kind: 'pack-records', records: naming.writes.kind.name, count }])),
   )
 }
 

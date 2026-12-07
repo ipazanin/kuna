@@ -59,6 +59,7 @@ import { decimalOfText, timesDecimal } from '../../../../shared/money/decimal'
 import type { Decimal } from '../../../../shared/money/decimal'
 import { formatCurrencyAmount, formatQuantity, formatUnitPrice } from '../../../../shared/money/moneyFormat'
 import type { CheckedWrite } from '../../../../shared/storage/application/recordWrites'
+import { investmentsLabelInWords } from '../../workbook/application/words'
 import type { RecordChange } from '../../../../shared/storage/application/recordStorage'
 import type { RecordKind } from '../../../../shared/storage/domain/recordKind'
 import type { SettingRow } from '../../../../shared/storage/domain/settingRows'
@@ -361,7 +362,7 @@ export function proposalGroupsOf(checked: CheckedWrite, before: InvestmentBook, 
     warns: (kind, field) => kind.name === MAIL_READER_RECORDS.name && WARNS.has(field),
   }
   return withNotes(
-    proposalGroups(comparableWrite, () => describer),
+    proposalGroups(comparableWrite, () => describer, investmentsLabelInWords),
     notes,
   )
 }

@@ -35,7 +35,7 @@ describe.each([
     const records = store.state.records!.categories
 
     expect(records.refused.map((refused) => ({ ...refused, reason: companyBookWords.bookProblem(refused.reason) }))).toEqual([
-      expect.objectContaining({ id: recordIdOf(CATEGORY_RECORDS, 'consulting'), label: 'consulting', reason: '"operatng" is not a bucket' }),
+      expect.objectContaining({ id: recordIdOf(CATEGORY_RECORDS, 'consulting'), label: ['consulting'], reason: '"operatng" is not a bucket' }),
     ])
     expect(store.state.workbook?.categories.some((category) => category.slug === 'consulting')).toBe(false)
 

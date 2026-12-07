@@ -1,12 +1,13 @@
 import { normaliseIban } from '../../../../shared/text/fold'
 import { ACCOUNT_RECORDS, CATEGORY_RECORDS, CLIENT_RECORDS, LEDGER_RECORDS, SETTING_RECORDS } from '../../workbook/domain/coreKinds'
-import { counted, countedBy, usesOf } from '../../workbook/domain/slug'
+import { countsBy, usesOf } from '../../workbook/domain/slug'
 import type { SlugUses } from '../../workbook/domain/slug'
 import { readAccounts } from '../../workbook/domain/accountsReading'
 import { readClients } from '../../workbook/domain/clientsReading'
 import { slugOf, textOf } from '../../../../shared/storage/domain/storedFields'
 import type { StoredFields } from '../../../../shared/storage/domain/storedFields'
 import { accountChangeRefusals } from '../domain/accountGuards'
+import type { AccountUse } from '../domain/accountGuards'
 import { storedFieldsOf } from '../../../../shared/storage/domain/recordsRead'
 import type { AccountRecord } from '../../workbook/domain/accountsReading'
 import { pickedEdits, pickedUntouched } from '../../../../shared/storage/domain/writeRules'
@@ -32,8 +33,9 @@ import type { CompanyBookProblem } from '../../workbook/domain/companyBookProble
 import type { CompanyWriteRefusal } from '../../workbook/domain/companyWriteRefusal'
 
 /** What names each account outside its tab, which is the ledger's rows. */
-export function accountUses(records: RecordsOfKind): SlugUses {
-  return usesOf([countedBy(storedFieldsOf(records(LEDGER_RECORDS)), (fields) => [slugOf(fields.account)], counted(words.ledgerRows))])
+export function accountUses(records: RecordsOfKind): SlugUses<AccountUse> {
+  const ledgerRows = countsBy(storedFieldsOf(records(LEDGER_RECORDS)), (fields) => [slugOf(fields.account)])
+  return usesOf([new Map([...ledgerRows].map(([slug, count]): [string, AccountUse] => [slug, { kind: 'ledger-rows', count }]))])
 }
 
 function accountOfFields(fields: StoredFields): { readonly slug: string; readonly iban: string } {

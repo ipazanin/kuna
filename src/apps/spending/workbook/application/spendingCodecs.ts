@@ -26,7 +26,6 @@ import { OLD_BANK_KEYS } from '../../../../shared/bank-sync/domain/bankLink'
 import { settingCodec } from '../../../../shared/storage/domain/settingRows'
 import { DROPPED_ROW_CODEC, HELD_ROW_CODEC, TRANSACTION_CODEC } from '../domain/transactionReading'
 import { savedRecipeCodec } from '../../../../shared/recipes/domain/savedRecipe'
-import { labelInWords } from '../../../../shared/storage/application/words'
 import { codecsOfKinds } from '../../../../shared/storage/domain/recordCodec'
 import type { CodecOfKind, RecordCodec } from '../../../../shared/storage/domain/recordCodec'
 
@@ -76,9 +75,8 @@ const SPENDING_CODECS = [
   SETTING_CODEC,
 ] as readonly RecordCodec<unknown>[]
 
-/** The codec of a Spending kind, with its label in words. Throws for a kind the Spending file does not keep. */
+/** The codec of a Spending kind. Throws for a kind the Spending file does not keep. */
 export const codecOfSpendingKind: CodecOfKind = codecsOfKinds(
   () => SPENDING_CODECS,
-  labelInWords,
   (kind) => `The Spending file keeps no ${kind.noun.en.many}.`,
 )

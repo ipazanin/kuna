@@ -3,6 +3,7 @@ import { shallowReactive, shallowReadonly } from 'vue'
 import { backoff } from '../../google/googleApi'
 import { BooksAlreadyOnDrive } from './booksAlreadyOnDrive'
 import { DriveFileMissing } from './driveFileMissing'
+import type { RecordLabel } from '../domain/recordLabel'
 import { changesOf, checkWrite, isUndoable, receiptOf, undoOf } from './recordWrites'
 import type { RecordChange, StorageView } from './recordStorage'
 import type { CheckOptions, CheckedWrite, RuledChange, WriteReceipt } from './recordWrites'
@@ -255,15 +256,16 @@ const MOVED_RETRIES = 3
 
 /**
  * Cache first: the copy this browser holds is on screen at once, and a sync or an import replaces it. `problemInWords` words a problem
- * the readers of the app's kinds find, and `refusalInWords` a refusal their write checks give, as a refused write names them.
+ * the readers of the app's kinds find, `refusalInWords` a refusal their write checks give, and `labelInWords` what names a record, as a refused write names them.
  */
 export function createWorkbookStore<Books extends BooksRead, Copy extends WorkbookCopy, Contents, P, F>(
   ports: WorkbookStorePorts<Books, Copy, Contents>,
   problemInWords: (problem: P) => string,
   refusalInWords: (refusal: F) => string,
+  labelInWords: (label: RecordLabel) => string,
 ): WorkbookStore<Books, Copy, Contents> {
   // The store writes only the app's own kinds, whose readers find problems of type P and whose checks refuse with facts of type F.
-  const checkWords = { problemInWords: problemInWords as (problem: unknown) => string, refusalInWords: refusalInWords as (refusal: unknown) => string }
+  const checkWords = { problemInWords: problemInWords as (problem: unknown) => string, refusalInWords: refusalInWords as (refusal: unknown) => string, labelInWords }
 
   const state = shallowReactive<{ -readonly [Field in keyof WorkbookState<Books, Copy>]: WorkbookState<Books, Copy>[Field] }>({
     workbook: null,
@@ -534,7 +536,7 @@ export function createWorkbookStore<Books extends BooksRead, Copy extends Workbo
         if (applied === 'applied') {
           const after = await storage.read(checked.kinds)
           await keep(readBack(storage, state.snapshot ?? current), queued)
-          const receipt = receiptOf(checked, after)
+          const receipt = receiptOf(checked, after, labelInWords)
           state.writes = [{ receipt, undid, id: state.writes.length + 1, at: ports.now(), workbookId: current.meta.id, keys, shownAtOnce, undoable }, ...state.writes]
           return receipt
         }

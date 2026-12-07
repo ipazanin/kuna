@@ -5,7 +5,7 @@ import { keyOfRecordId, newRecordId, recordIdOf } from '../../../../../shared/st
 import { refusalOr, storedFieldsOfValues } from '../../../../../shared/storage/domain/storedFields'
 import { TRIP_COST_RECORDS, TRIP_LEG_RECORDS, TRIP_RECORDS } from '../domain/hrDooKinds'
 import { TRIP_COST_WRITES, TRIP_LEG_WRITES, TRIP_WRITES } from '../domain/hrDooWrites'
-import { TRIP_CODECS } from '../domain/hrDooPart'
+import { TRIP_CODECS } from './hrDooCodecs'
 import type { Trip, TripCost, TripLeg } from '../domain/trips/trip'
 import { TRIP_FIELD } from '../domain/trips/tripReading'
 import type { TripFile } from '../domain/trips/tripReading'

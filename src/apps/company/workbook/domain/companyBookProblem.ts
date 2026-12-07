@@ -1,5 +1,6 @@
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import type { Money } from '../../../../shared/money/money'
+import type { RecordLabel } from '../../../../shared/storage/domain/recordLabel'
 import type { BookFault } from '../../../../shared/storage/domain/storedFields'
 import type { Bucket } from './bucket'
 import type { RegisterLinesProblem } from '../../invoicing/domain/invoiceLine'
@@ -24,13 +25,13 @@ export type PartsProblem =
   | { readonly kind: 'shares-key'; readonly row: NamedRow }
   | { readonly kind: 'unreadable-parts'; readonly count: number }
   | { readonly kind: 'one-part' }
-  | { readonly kind: 'part-zero'; readonly part: string }
-  | { readonly kind: 'part-other-sign'; readonly part: string }
-  | { readonly kind: 'part-no-category'; readonly part: string }
-  | { readonly kind: 'part-not-on-tab'; readonly category: string; readonly part: string }
+  | { readonly kind: 'part-zero'; readonly part: RecordLabel }
+  | { readonly kind: 'part-other-sign'; readonly part: RecordLabel }
+  | { readonly kind: 'part-no-category'; readonly part: RecordLabel }
+  | { readonly kind: 'part-not-on-tab'; readonly category: string; readonly part: RecordLabel }
   | { readonly kind: 'parts-add-up'; readonly total: Money; readonly rowAmount: Money }
   | { readonly kind: 'no-item-row'; readonly rowId: string }
-  | { readonly kind: 'no-category-beside'; readonly part: string }
+  | { readonly kind: 'no-category-beside'; readonly part: RecordLabel }
 
 /** A pack's problem, which only the pack words. */
 export interface PackProblem {

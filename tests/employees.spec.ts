@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 
-import { labelInWords } from '../src/shared/storage/application/words'
 import type { RecordFields } from '../src/shared/storage/domain/recordFields'
 import { recordIdOf } from '../src/shared/storage/domain/recordId'
 import type { RecordsRead } from '../src/shared/storage/domain/recordsRead'
@@ -30,9 +29,9 @@ function tab(...rows: RecordFields[]): RecordsRead<Employee, CompanyBookProblem>
     const id = recordIdOf(EMPLOYEE_RECORDS, `${String(row.employee ?? '')}-${index}`)
     const made = refusalOr<Employee, CompanyBookProblem>(() => employeeOf(fields, id))
     if ('made' in made) {
-      records.push({ record: made.made, id, label: labelInWords(EMPLOYEE_CODEC.label(fields)), fields })
+      records.push({ record: made.made, id, label: EMPLOYEE_CODEC.label(fields), fields })
     } else {
-      refused.push({ id, label: labelInWords(EMPLOYEE_CODEC.label(fields)), fields, reason: made.refused })
+      refused.push({ id, label: EMPLOYEE_CODEC.label(fields), fields, reason: made.refused })
     }
   })
   return { records, refused }

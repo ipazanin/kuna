@@ -24,7 +24,8 @@ import FormGrid from '../../../../../../shared/ui/FormGrid.vue'
 import { SCENARIO_WRITES } from '../../domain/hrDooWrites'
 import { scenarioRowOfComponent } from '../../domain/scenarios/scenariosReading'
 import type { ScenarioRow } from '../../domain/scenarios/scenariosReading'
-import { componentInWords } from '../../domain/scenarios/scenarioGuards'
+import { componentInWords } from '../../application/guardWords'
+import { language } from '../../../../../../shared/text/language'
 import { scenarioName } from '../../domain/scenarios/startingScenarios'
 import type { ComponentDraft } from '../../domain/scenarios/startingScenarios'
 import { BASIS_WORDS, yearlyItems } from './scenarioWording'
@@ -171,7 +172,7 @@ async function save(): Promise<void> {
   if (before === null) return
   const after = scenarioRowOfComponent(before.slug, before.label, before.year, typed)
   const saved = await writes.write(words.componentDialog.saved, (unit) => unit.of(SCENARIO_WRITES).change(before, after), {
-    description: words.componentDialog.inWords(componentInWords(component)),
+    description: words.componentDialog.inWords(componentInWords(component, language)),
     failedTitle: words.componentDialog.notSaved,
   })
   if (saved) open.value = false
@@ -182,7 +183,7 @@ async function remove(): Promise<void> {
   const before = component === null ? null : storedRow(component)
   if (component === null || before === null) return
   const deleted = await writes.write(words.componentDialog.deleted, (unit) => unit.of(SCENARIO_WRITES).remove(before), {
-    description: words.componentDialog.inWords(componentInWords(component)),
+    description: words.componentDialog.inWords(componentInWords(component, language)),
     key: 'delete',
     failedTitle: words.componentDialog.notDeleted,
   })
@@ -195,7 +196,7 @@ async function remove(): Promise<void> {
     v-model:open="open"
     changes
     :title="component === null ? words.componentDialog.addTitle : words.componentDialog.editTitle"
-    :description="component === null ? words.componentDialog.addDescription(scenarioName(scenario), scenario.year) : words.componentDialog.editDescription(componentInWords(component))"
+    :description="component === null ? words.componentDialog.addDescription(scenarioName(scenario), scenario.year) : words.componentDialog.editDescription(componentInWords(component, language))"
   >
     <FormGrid id="scenario-component" as="form" data-testid="scenario-component-form" @submit.prevent="save">
       <UFormField :label="words.componentDialog.kind" class="sm:col-span-2">

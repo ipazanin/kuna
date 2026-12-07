@@ -270,8 +270,9 @@ export function labelInWords(label: RecordLabel, choices: LabelChoices = {}): st
   return shown.length === 0 ? said.unnamed : shown.join(', ')
 }
 
-/** Why a write would harm a record of another kind, in one language's words, each problem as the app words it in that language. */
-export function dependentRefusalIn<P>(said: typeof en.refusals, refusal: DependentRefusal<P>, problemInWords: (problem: P) => string): string {
+/** Why a write would harm a record of another kind, in one language's words, each problem and the record's label as the app words them. */
+export function dependentRefusalIn<P>(said: typeof en.refusals, refusal: DependentRefusal<P>, problemInWords: (problem: P) => string, recordLabelInWords: (label: RecordLabel) => string): string {
   const reasons = refusal.reasons.map(problemInWords).join(', ')
-  return refusal.kind === 'dependent-left-out' ? said.leftOutThen(refusal.noun, refusal.label, reasons) : said.problemThen(refusal.noun, refusal.label, reasons)
+  const label = recordLabelInWords(refusal.label)
+  return refusal.kind === 'dependent-left-out' ? said.leftOutThen(refusal.noun, label, reasons) : said.problemThen(refusal.noun, label, reasons)
 }

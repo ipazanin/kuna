@@ -111,7 +111,7 @@ export const en = {
     secondMove: (scenario: string) => `another change of "${scenario}" is a move too, and a scenario moves once`,
   },
   bookProblem: (problem: LoanBookProblem): string => loanBookProblemIn(en.problems, problem),
-  writeRefusal: (refusal: DependentRefusal<LoanBookProblem>): string => dependentRefusalIn(storedEn.refusals, refusal, en.bookProblem),
+  writeRefusal: (refusal: DependentRefusal<LoanBookProblem>): string => dependentRefusalIn(storedEn.refusals, refusal, en.bookProblem, loansLabelInWords),
 }
 
 export const hr: Translation<typeof en> = {
@@ -147,7 +147,7 @@ export const hr: Translation<typeof en> = {
     secondMove: (scenario) => `i druga promjena scenarija „${scenario}” je prelazak u drugu banku, a scenarij ima najviše jedan`,
   },
   bookProblem: (problem) => loanBookProblemIn(hr.problems, problem),
-  writeRefusal: (refusal) => dependentRefusalIn(storedHr.refusals, refusal, hr.bookProblem),
+  writeRefusal: (refusal) => dependentRefusalIn(storedHr.refusals, refusal, hr.bookProblem, loansLabelInWords),
 }
 
 export const words = language === 'hr' ? hr : en

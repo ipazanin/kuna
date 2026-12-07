@@ -13,7 +13,6 @@ import { NEW_ASSET_DEFAULTS } from '../../domain/assets/assets'
 import type { Grant, GrantClawback, GrantParts } from '../../domain/grants/grants'
 import { ASSET_RECORDS, EMPLOYEE_RECORDS, GRANT_RECORDS, OWNER_ADVANCE_RECORDS, PLAN_RECORDS, SCENARIO_RECORDS, YEAR_END_RECORDS } from '../../domain/hrDooKinds'
 import type { ScenarioComponent } from '../../domain/scenarios/ownerPayScenarios'
-import { componentInWords } from '../../domain/scenarios/scenarioGuards'
 import { scenarioName } from '../../domain/scenarios/startingScenarios'
 import type { YearEndFigure, YearEndLine } from '../../domain/yearEnd/yearEnd'
 import type { Asset } from '../../domain/assets/assets'
@@ -25,6 +24,7 @@ import type { Trip, TripCost, TripLeg } from '../../domain/trips/trip'
 import { words as forecastWords } from '../../presentation/forecast/words'
 import { words as packWords } from '../../presentation/words'
 import { hrDooSettingLabels } from '../../application/words'
+import { componentInWords } from '../../application/guardWords'
 import { language } from '../../../../../../shared/text/language'
 import { words } from '../words'
 import { TRIP_KINDS, tripFieldsInLabel, tripLabel, tripShownValue } from './tripProposalLines'
@@ -119,7 +119,7 @@ function shownValue(kind: RecordKind<unknown>, field: string, record: ProposedRe
   if (field === 'month' && typeof value === 'number' && typeof record['year'] === 'number') return monthName(monthKey(record['year'], value))
   if (kind.name === PLAN_RECORDS.name && field === 'item') return planItemText(record, category)
   if (field === 'group') return forecastWords.groups[value as keyof typeof forecastWords.groups] ?? String(value)
-  if (field === 'component') return componentInWords(value as ScenarioComponent)
+  if (field === 'component') return componentInWords(value as ScenarioComponent, language)
   if (field === 'figure') return figureText(value as YearEndFigure, format)
   if (field === 'parts') {
     const parts = value as GrantParts

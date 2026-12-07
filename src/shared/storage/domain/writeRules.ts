@@ -1,5 +1,6 @@
 import type { RecordId } from './recordId'
 import type { RecordKind, RecordNoun } from './recordKind'
+import type { RecordLabel } from './recordLabel'
 import type { Reading, RecordsRead, StoredRecord } from './recordsRead'
 import type { BookFault, StoredFields } from './storedFields'
 
@@ -36,7 +37,7 @@ export interface KindChange<R, P = BookFault> {
 export interface DependentRefusal<P> {
   readonly kind: 'dependent-left-out' | 'dependent-problem'
   readonly noun: RecordNoun
-  readonly label: string
+  readonly label: RecordLabel
   /** Every problem the record would be left out for, or only the problems it would gain. */
   readonly reasons: readonly P[]
 }

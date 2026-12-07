@@ -17,7 +17,6 @@ import { TRADE_CODEC } from '../domain/tradeReading'
 import { TRANSFER_CODEC } from '../domain/transferReading'
 import { codecsOfKinds } from '../../../../shared/storage/domain/recordCodec'
 import type { CodecOfKind, RecordCodec } from '../../../../shared/storage/domain/recordCodec'
-import { investmentsLabelInWords } from './words'
 import { settingCodec } from '../../../../shared/storage/domain/settingRows'
 
 /** Settings by their label in the language of the app, or by the key of one Investments does not know. */
@@ -41,9 +40,8 @@ const INVESTMENTS_CODECS = [
   SETTING_CODEC,
 ] as readonly RecordCodec<unknown>[]
 
-/** The codec of an Investments kind, with its label in words. Throws for a kind the Investments file does not keep. */
+/** The codec of an Investments kind. Throws for a kind the Investments file does not keep. */
 export const codecOfInvestmentsKind: CodecOfKind = codecsOfKinds(
   () => INVESTMENTS_CODECS,
-  investmentsLabelInWords,
   (kind) => `The Investments file keeps no ${kind.noun.en.many}.`,
 )

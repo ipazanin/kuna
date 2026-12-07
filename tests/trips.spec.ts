@@ -4,13 +4,12 @@ import { perDiemsOf } from '../src/apps/company/packs/hr-doo/domain/trips/perDie
 import type { Trip } from '../src/apps/company/packs/hr-doo/domain/trips/trip'
 import { nextTripNumber, tripDefaults } from '../src/apps/company/packs/hr-doo/domain/trips/tripDefaults'
 import { tripsOf } from '../src/apps/company/packs/hr-doo/domain/hrDooWrites'
-import { TRIP_CODECS } from '../src/apps/company/packs/hr-doo/domain/hrDooPart'
+import { TRIP_CODECS } from '../src/apps/company/packs/hr-doo/application/hrDooCodecs'
 import type { TripsReading } from '../src/apps/company/packs/hr-doo/domain/trips/tripReading'
 import { tripSettlement } from '../src/apps/company/packs/hr-doo/domain/trips/tripSettlement'
 import { tripWarnings } from '../src/apps/company/packs/hr-doo/domain/trips/tripWarnings'
 import { perDiemLineFigure, settlementBuildUps } from '../src/apps/company/packs/hr-doo/presentation/trips/tripBuildUps'
 import { ruleValue } from '../src/apps/company/packs/hr-doo/ruleset/ruleset'
-import { labelInWords } from '../src/shared/storage/application/words'
 import type { RecordCodec } from '../src/shared/storage/domain/recordCodec'
 import type { RecordFields } from '../src/shared/storage/domain/recordFields'
 import { recordIdOf } from '../src/shared/storage/domain/recordId'
@@ -30,8 +29,8 @@ function tab<R>(codec: RecordCodec<R, CompanyBookProblem>, rows: readonly Record
     const fields = storedFieldsOfValues(row)
     const id = recordIdOf(codec.kind, String(row.id))
     const made = refusalOr<R, CompanyBookProblem>(() => codec.make(fields, id))
-    if ('made' in made) records.push({ record: made.made, id, label: labelInWords(codec.label(fields)), fields })
-    else refused.push({ id, label: labelInWords(codec.label(fields)), fields, reason: made.refused })
+    if ('made' in made) records.push({ record: made.made, id, label: codec.label(fields), fields })
+    else refused.push({ id, label: codec.label(fields), fields, reason: made.refused })
   })
   return { records, refused }
 }

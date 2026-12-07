@@ -24,7 +24,7 @@ import { civil, euros } from './fixtures/ledger'
 import { BENEFIT, CATEGORIES, EXAMPLE, WINDOW, YEAR, category, rows, share, workbookOf } from './fixtures/ownerShareExample'
 import { splitOf } from './fixtures/splits'
 import { vatOnPrivateShare } from '../src/apps/company/packs/hr-doo/domain/vat/vatSplit'
-import { en } from '../src/apps/company/workbook/application/words'
+import { companyLabelInWords, en } from '../src/apps/company/workbook/application/words'
 
 /** No item carries a label in these books. */
 const NO_LABELS: ItemLabels = new Map()
@@ -231,7 +231,7 @@ describe('withOwnerParts', () => {
     const presentedWith = (categories: readonly Category[]) => presentedWorkbook(workbookOf(EXAMPLE, { categories, ownerAdvances: [advance] }))
     const reasonWith = (categories: readonly Category[]) =>
       presentedWith(categories)
-        .problems.filter((problem) => problem.label === 'owner-benefit')
+        .problems.filter((problem) => companyLabelInWords(problem.label) === 'owner-benefit')
         .map((problem) => `${problem.tab}: ${en.bookProblem(problem.reason)}`)
     const unshared = presentedWith(without)
 

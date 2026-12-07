@@ -19,10 +19,9 @@ import { sharedKeys } from '../../../../shared/storage/domain/sharedKeys'
 import { ANY_VALUE, settingCodec } from '../../../../shared/storage/domain/settingRows'
 import type { SettingChecks, SettingRow, SettingValueCheck } from '../../../../shared/storage/domain/settingRows'
 import { DEFAULT_INVOICE_PATTERNS, DEFAULT_REVERSE_CHARGE_NOTE, invoicePatternProblem } from '../../invoicing/domain/invoiceTerms'
-import type { InvoicingTerms } from '../../invoicing/domain/invoiceTerms'
+import type { InvoicingField, InvoicingTerms } from '../../invoicing/domain/invoiceTerms'
 import { mailAddressesFault, mailAddressesOf, mailPhraseFault } from '../../../../shared/mail/domain/mailSource'
 import type { MailSearchFault } from '../../../../shared/mail/domain/mailSource'
-import { words as recordWords } from '../../../../shared/storage/domain/words'
 import { personPayeesOf } from '../../../../shared/privacy/domain/personPayees'
 import { personPayeesText } from './personPayeesSetting'
 import { words } from './words'
@@ -287,8 +286,6 @@ const BILLING_DEFINITIONS: readonly SettingDefinition<Settings>[] = [
     apply: (settings, value) => ({ values: withBilling(settings, { client: value.trim().toLowerCase() }) }),
   },
 ]
-
-export type InvoicingField = keyof InvoicingTerms
 
 /** An OIB as typed or pasted, with spaces and a leading HR dropped, so a pasted VAT ID such as HR 123 456 789 01 gives its OIB. */
 export function typedOib(text: string): string {
@@ -612,7 +609,7 @@ function applySettingRow<Values, Problem>(
   shared: ReadonlySet<string>,
   refusalOf: (problem: Problem) => SettingRefusal,
 ): { readonly values: Values; readonly problem: RecordProblem<CompanyBookProblem> | null } {
-  const named = { id: recordIdOf(SETTING_RECORDS, definition.key), label: definition.key }
+  const named = { id: recordIdOf(SETTING_RECORDS, definition.key), label: [definition.key] }
   if (shared.has(definition.key)) {
     return { values, problem: { ...named, reason: { kind: 'setting-set-twice' } } }
   }
@@ -641,7 +638,7 @@ export function parseSettings(rows: readonly SettingEntry[], packKeys: ReadonlyS
     return { settings, problems }
   }
   const key = rows.map(keyOfRow).find((candidate) => candidate.startsWith('label_')) ?? null
-  const reset: RecordProblem<CompanyBookProblem> = { id: key === null ? null : recordIdOf(SETTING_RECORDS, key), label: key ?? 'label_', reason: { kind: 'setting-labels-reset', clash } }
+  const reset: RecordProblem<CompanyBookProblem> = { id: key === null ? null : recordIdOf(SETTING_RECORDS, key), label: [key ?? 'label_'], reason: { kind: 'setting-labels-reset', clash } }
   return { settings: { ...settings, bucketLabels: DEFAULT_BUCKET_LABELS }, problems: [...problems, reset] }
 }
 
@@ -658,7 +655,7 @@ function readCoreKeys(rows: readonly SettingEntry[], packKeys: ReadonlySet<strin
   for (const row of rows) {
     const key = keyOfRow(row)
     if (key === '') {
-      problems.push({ id: null, label: recordWords.unnamed, reason: { kind: 'setting-no-key' } })
+      problems.push({ id: null, label: [], reason: { kind: 'setting-no-key' } })
       continue
     }
     if (packKeys.has(key) || isRetiredSettingKey(key)) {
@@ -671,7 +668,7 @@ function readCoreKeys(rows: readonly SettingEntry[], packKeys: ReadonlySet<strin
       if (applied.problem !== null) problems.push(applied.problem)
       continue
     }
-    problems.push({ id: recordIdOf(SETTING_RECORDS, key), label: key, reason: { kind: 'setting-unknown-key' } })
+    problems.push({ id: recordIdOf(SETTING_RECORDS, key), label: [key], reason: { kind: 'setting-unknown-key' } })
   }
   return { settings, problems }
 }

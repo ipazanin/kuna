@@ -156,7 +156,7 @@ export const PLAN_WRITES: WriteRules<PlanLine, CompanyBookProblem, CompanyWriteR
       change.edits.flatMap((edit) => [edit.before, edit.after].flatMap((touched) => (touched === null ? [] : [yearOf(touched.fields.year)]))).filter((year): year is number => year !== null),
     )
     const lines = readPlanLines(change.after, fresh).facts.filter((line) => years.has(line.year))
-    return planGuards(lines, readScenarios(fresh.of(SCENARIO_RECORDS)).scenarios).map((guard) => packRefusal({ kind: 'plan-guard', reason: guard.reason }))
+    return planGuards(lines, readScenarios(fresh.of(SCENARIO_RECORDS)).scenarios).map((guard) => packRefusal({ kind: 'plan-guard', guard }))
   },
 }
 
@@ -191,7 +191,7 @@ function scenarioRefusals(change: KindChange<ScenarioRow, CompanyBookProblem>, f
   const after = readScenarios(change.after).scenarios
   const stopped = after
     .filter((scenario) => touched.has(scenario.slug))
-    .flatMap((scenario) => scenarioGuards(scenario).map((guard) => packRefusal({ kind: 'scenario-stopped', scenario: { slug: scenario.slug, label: scenario.label }, reason: guard.reason })))
+    .flatMap((scenario) => scenarioGuards(scenario).map((guard) => packRefusal({ kind: 'scenario-stopped', scenario: { slug: scenario.slug, label: scenario.label }, guard })))
   if (stopped.length > 0) {
     return stopped
   }
@@ -200,7 +200,7 @@ function scenarioRefusals(change: KindChange<ScenarioRow, CompanyBookProblem>, f
   return planGuards(
     plan.filter((line) => years.has(line.year)),
     after,
-  ).map((guard) => packRefusal({ kind: 'plan-tab', reason: guard.reason }))
+  ).map((guard) => packRefusal({ kind: 'plan-tab', guard }))
 }
 
 /** The reader checks each row, then the scenario guards check each scenario the change touches. */

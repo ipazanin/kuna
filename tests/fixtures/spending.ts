@@ -191,7 +191,7 @@ export function refileEntry(unit: UnitOfWork, records: Pick<SpendingRecords, 'tr
 }
 
 function readOf<R extends { readonly id: RecordId }>(records: readonly R[]): RecordsRead<R> {
-  return { records: records.map((record) => ({ record, id: record.id, label: '', fields: {} })), refused: [] }
+  return { records: records.map((record) => ({ record, id: record.id, label: [], fields: {} })), refused: [] }
 }
 
 /** Rows and lines as a file from before items stores them, which a write of rows starts from. */

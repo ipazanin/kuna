@@ -197,7 +197,9 @@ describe('writing labels', () => {
   it('refuses to label rows of books from before items', async () => {
     const { store } = await browserHarness(used, fakeWorkbookDocumentBeforeItems(SAVED, 'browser'))
     const row = store.state.workbook!.transactions[0]!
-    await expect(store.write('Labelled', (unit) => labelRows(unit, store.state.records!, [row], recordIdOf(LABEL_RECORDS, 'berlin'), true))).rejects.toThrow(WorkbookWriteRefused)
+    const labelling = store.write('Labelled', (unit) => labelRows(unit, store.state.records!, [row], recordIdOf(LABEL_RECORDS, 'berlin'), true))
+    await expect(labelling).rejects.toThrow(WorkbookWriteRefused)
+    await expect(labelling).rejects.toThrow('Books from before items keep no labels. Update the file on Settings, Books file first.')
   })
 })
 

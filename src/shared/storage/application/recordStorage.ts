@@ -1,5 +1,6 @@
 import type { RecordId } from '../domain/recordId'
 import type { RecordKind } from '../domain/recordKind'
+import type { RecordLabel } from '../domain/recordLabel'
 import type { RefusedRecord, StoredRecord } from '../domain/recordsRead'
 import type { FreshRecords } from '../domain/writeRules'
 
@@ -27,8 +28,8 @@ export interface StorageView {
   read(kinds: readonly RecordKind<unknown>[]): Promise<FreshRecords>
   /** The identity the storage keeps a record by, or null when the record lacks its key or id. */
   identify<R>(kind: RecordKind<R>, record: R): RecordId | null
-  /** The words that name a record for a person, such as an invoice's number. */
-  labelOf<R>(kind: RecordKind<R>, record: R): string
+  /** What names a record for a person, such as an invoice's number. */
+  labelOf<R>(kind: RecordKind<R>, record: R): RecordLabel
   /**
    * What the changes would leave, with nothing written. Throws `WorkbookWriteRefused` when the
    * storage cannot hold the changes, such as a file a newer app saved.

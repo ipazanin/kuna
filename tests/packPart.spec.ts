@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { en as companyEn } from '../src/apps/company/workbook/application/words'
+import { companyLabelInWords, en as companyEn } from '../src/apps/company/workbook/application/words'
 import { readWorkbook } from '../src/apps/company/workbook/domain/readWorkbook'
 import { fakeWorkbookSnapshot } from './fixtures/fakeBooks'
 import { readSnapshot } from '../src/apps/company/workbook/infrastructure/spreadsheetTab'
-import { HR_DOO, HR_DOO_PART, hrDooWorkbook } from '../src/apps/company/packs/hr-doo/domain/hrDooPart'
+import { HR_DOO, hrDooWorkbook } from '../src/apps/company/packs/hr-doo/domain/hrDooPart'
+import { hrDooPack } from '../src/apps/company/packs/hr-doo/hrDooPack'
 
 const snapshot = fakeWorkbookSnapshot('2026-10-16T08:00:00.000Z', 'browser')
 const { records, workbook } = readSnapshot(snapshot)
@@ -25,7 +26,7 @@ describe('the pack part', () => {
 
   it('leaves core as it is without the pack, which then reads none of its records and reports its keys as unknown', () => {
     const core = readWorkbook(identity, records, null)
-    const withPack = readWorkbook(identity, records, HR_DOO_PART)
+    const withPack = readWorkbook(identity, records, hrDooPack.workbook)
 
     expect(core.packParts).toEqual({})
     expect(core.ownerAdvances).toEqual([])
@@ -35,7 +36,9 @@ describe('the pack part', () => {
     expect(core.settings).toEqual(withPack.settings)
     const settingProblems = core.problems.filter((problem) => problem.tab === 'settings')
     expect(settingProblems.length).toBeGreaterThan(0)
-    expect(settingProblems.every((problem) => problem.label.startsWith('hr_') && companyEn.bookProblem(problem.reason) === 'not a setting this app knows, so it is kept but not used')).toBe(true)
+    expect(
+      settingProblems.every((problem) => companyLabelInWords(problem.label).startsWith('hr_') && companyEn.bookProblem(problem.reason) === 'not a setting this app knows, so it is kept but not used'),
+    ).toBe(true)
     expect(withPack.problems.filter((problem) => problem.tab === 'settings')).toEqual([])
     expect(() => hrDooWorkbook(core)).toThrow('without the hr-doo pack')
   })

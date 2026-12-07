@@ -47,7 +47,7 @@ function category(name: string, overrides: Partial<CategoryDraft> = {}): Categor
 
 /** A stored record the editor opened with: the fields given, refused, as a row with other columns would be. */
 function storedWith(fields: Readonly<Record<string, string>>): RefusedRecord {
-  return { id: null, label: 'stored', fields: Object.fromEntries(Object.entries(fields).map(([name, text]) => [name, storedFieldOf(text)])), reason: { kind: 'field-blank', field: 'value' } }
+  return { id: null, label: ['stored'], fields: Object.fromEntries(Object.entries(fields).map(([name, text]) => [name, storedFieldOf(text)])), reason: { kind: 'field-blank', field: 'value' } }
 }
 
 /** The records the drafts make, each refused one as its reason. */

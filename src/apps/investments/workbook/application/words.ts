@@ -44,7 +44,7 @@ function investmentWriteRefusalIn(said: typeof holdingsEn, saidOfStorage: typeof
       return `${refusal.account}: ${sourcesRefusalIn(said, refusal.refusal, refusal.undoing)}`
     case 'dependent-left-out':
     case 'dependent-problem':
-      return dependentRefusalIn(saidOfStorage, refusal, bookProblem)
+      return dependentRefusalIn(saidOfStorage, refusal, bookProblem, investmentsLabelInWords)
   }
 }
 

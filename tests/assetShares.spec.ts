@@ -6,6 +6,7 @@ import { assetsOnDay, assetsTotal } from '../src/apps/assets/values/domain/asset
 import { equityOf } from '../src/apps/assets/values/domain/equity'
 import { codecOfAssetsKind } from '../src/apps/assets/workbook/application/assetsCodecs'
 import { en } from '../src/apps/assets/workbook/application/words'
+import { labelInWords } from '../src/shared/storage/application/words'
 import { ASSET_RECORDS, ASSET_SHARE_RECORDS } from '../src/apps/assets/workbook/domain/assetKinds'
 import { ASSETS_DOCUMENT } from '../src/apps/assets/workbook/infrastructure/assetsDocument'
 import { ASSETS_APP } from '../src/apps/assets/workbook/domain/assetsApp'
@@ -85,7 +86,7 @@ describe('your part of an asset you own with others', () => {
     })
 
     expect(books.assets[0]?.shares.map((change) => change.from)).toEqual(['2024-01-01', '2026-03-01'])
-    expect(books.problems.map((problem) => [problem.kind, problem.label, en.bookProblem(problem.reason)])).toEqual([
+    expect(books.problems.map((problem) => [problem.kind, labelInWords(problem.label), en.bookProblem(problem.reason)])).toEqual([
       ['asset-share', '2019-01-01, 25', 'from 2019-01-01 is before "Flat in Zagreb" was bought on 2020-05-04'],
       ['asset-share', '2024-01-01, 25', 'names no asset in the file'],
       ['asset-share', '2025-06-01, 60', 'another share change of "Flat in Zagreb" is from 2025-06-01 too'],

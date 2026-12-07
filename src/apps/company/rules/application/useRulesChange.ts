@@ -12,8 +12,7 @@ import { rowsOfOneItem } from '../../workbook/domain/splits'
 import { storesItems } from '../../workbook/domain/rowItems'
 import type { Label } from '../../../../shared/categorising/domain/labels'
 import { ruleLabelIdsIn } from '../domain/readRules'
-import { ruleRowLabel } from './ruleWrites'
-import { words as bookWords } from '../../workbook/application/words'
+import { companyLabelInWords, words as bookWords } from '../../workbook/application/words'
 
 /**
  * The back-test and the checks of a rules change, kept current as the change is edited, with the rules naming `labels`, such as
@@ -38,7 +37,7 @@ export function useRulesChangePreview(change: () => RulesTabChange | null, label
       rowsOfOneItem(workbook.transactions, workbook.splits),
       categorisationContextOf(workbook),
       bookWords.bookProblem,
-      ruleRowLabel,
+      companyLabelInWords,
     )
   })
 }

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { codecOfAssetsKind } from '../src/apps/assets/workbook/application/assetsCodecs'
 import { en } from '../src/apps/assets/workbook/application/words'
+import { labelInWords } from '../src/shared/storage/application/words'
 import { ASSET_RECORDS, VALUATION_RECORDS } from '../src/apps/assets/workbook/domain/assetKinds'
 import { ASSETS_DOCUMENT } from '../src/apps/assets/workbook/infrastructure/assetsDocument'
 import { ASSETS_APP } from '../src/apps/assets/workbook/domain/assetsApp'
@@ -31,7 +32,7 @@ function booksOf(records: Records) {
 
 /** Each problem as its kind, the record's label and the reason in English. */
 function problemsOf(records: Records): [string, string, string][] {
-  return booksOf(records).problems.map((problem) => [problem.kind, problem.label, en.bookProblem(problem.reason)])
+  return booksOf(records).problems.map((problem) => [problem.kind, labelInWords(problem.label), en.bookProblem(problem.reason)])
 }
 
 function roundTrip<R>(kind: RecordKind<R>, fields: RecordFields): RecordFields {
@@ -128,7 +129,7 @@ describe('the Assets file', () => {
       ['Flat in Zagreb', true],
       ['Family car', true],
     ])
-    expect(books.problems.map((problem) => [problem.label, en.bookProblem(problem.reason)])).toEqual([
+    expect(books.problems.map((problem) => [labelInWords(problem.label), en.bookProblem(problem.reason)])).toEqual([
       ['Flat in Zagreb', 'names the same bank loan as another asset, so neither shows what is yours after it. A loan goes on one asset'],
       ['Family car', 'names the same bank loan as another asset, so neither shows what is yours after it. A loan goes on one asset'],
     ])

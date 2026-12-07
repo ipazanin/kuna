@@ -131,6 +131,6 @@ export function advanceItemProblemsOf(
 ): RecordProblem<AdvanceItemProblem>[] {
   if (reading.repaidBy === null) return []
   return [...advanceItemProblems(reading.facts, reading.repaidBy, ledger)].flatMap(([id, problems]) =>
-    problems.map((problem) => problemOf({ id, label: recordWithId(read, id)?.label ?? id }, problem)),
+    problems.map((problem) => problemOf({ id, label: recordWithId(read, id)?.label ?? [id] }, problem)),
   )
 }

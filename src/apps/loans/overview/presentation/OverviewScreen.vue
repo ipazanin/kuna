@@ -9,7 +9,7 @@ import UButton from '@nuxt/ui/components/Button.vue'
 import { words as bankWords } from '../../bankLoans/presentation/words'
 import { DIRECTION_LOOKS } from '../../directions/presentation/loanDirection'
 import { useLoansBooks } from '../../workbook/application/loansStore'
-import { words as bookWords } from '../../workbook/application/words'
+import { loansLabelInWords, words as bookWords } from '../../workbook/application/words'
 import { debtFreeOn, interestAfter, interestInYear, plannedLoans, upcomingPayments } from '../domain/loansTogether'
 import { paymentKindOf } from './paymentWords'
 import BankLoanCard from './BankLoanCard.vue'
@@ -175,6 +175,7 @@ function interestCaption(subsidy: Money): string {
           :title="plural(words.problems.title(state.workbook.problems.length), state.workbook.problems.length)"
           :problems="state.workbook.problems"
           :worded="bookWords.bookProblem"
+          :label-in-words="loansLabelInWords"
           data-testid="loans-problems"
         />
         <LoansTogether v-if="planned.length >= 2" :loans="planned" :informal="informal" :day="day" :free-of-debt-on="freeOfAllDebt" />

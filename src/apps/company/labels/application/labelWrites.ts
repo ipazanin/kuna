@@ -17,7 +17,7 @@ import type { WorkbookRecords } from '../../workbook/domain/readWorkbook'
 import type { ItemRecord } from '../../workbook/domain/splitsReading'
 import { storedItemsOfRow, storesItems } from '../../workbook/domain/rowItems'
 import type { Transaction } from '../../workbook/domain/workbook'
-import { words } from '../../workbook/domain/words'
+import { words as bookWords } from '../../workbook/application/words'
 import type { CompanyBookProblem } from '../../workbook/domain/companyBookProblem'
 import type { CompanyWriteRefusal } from '../../workbook/domain/companyWriteRefusal'
 
@@ -97,7 +97,7 @@ export function deleteLabel(unit: UnitOfWork, records: WorkbookRecords, label: L
  */
 export function labelPackRecords(unit: UnitOfWork, records: WorkbookRecords, ids: ReadonlySet<RecordId>, label: RecordId, on: boolean): void {
   if (ids.size === 0) return
-  refuseOn(storesItems(records) ? [] : [words.items.noLabelsBeforeItems])
+  refuseBeforeItems(records)
   for (const carrier of installedPack().labelCarriers) {
     for (const record of recordsOf(recordsOfKindIn(records, carrier.writes.kind))) {
       if (!ids.has(carrier.idOf(record))) continue
@@ -120,7 +120,7 @@ export function labelRows(
   on: boolean,
   parts: ReadonlySet<RecordId> = new Set(),
 ): void {
-  refuseOn(storesItems(records) ? [] : [words.items.noLabelsBeforeItems])
+  refuseBeforeItems(records)
   const labelled = on ? withLabel : withoutLabel
   for (const row of rows) {
     const items = storedItemsOfRow(records.items, row)
@@ -134,6 +134,11 @@ export function labelRows(
 
 /** The part with these labels in place of those it carries, as a row's dialog sets them. Books from before items keep no labels. */
 export function relabelItem(unit: UnitOfWork, records: Pick<WorkbookRecords, 'ledger' | 'items'>, item: ItemRecord, labels: readonly RecordId[]): void {
-  refuseOn(storesItems(records) ? [] : [words.items.noLabelsBeforeItems])
+  refuseBeforeItems(records)
   unit.of(ITEM_WRITES).change(item, { ...item, labels })
+}
+
+/** Refuses a label write to books from before items, which keep no labels. */
+function refuseBeforeItems(records: Pick<WorkbookRecords, 'ledger' | 'items'>): void {
+  refuseOn(storesItems(records) ? [] : [bookWords.writeRefusal({ kind: 'labels-before-items' })])
 }

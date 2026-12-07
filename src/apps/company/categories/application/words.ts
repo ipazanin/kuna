@@ -2,11 +2,12 @@ import { SWATCHES } from '../../../../shared/charts/swatches'
 import { language } from '../../../../shared/text/language'
 import { listInWords } from '../../../../shared/text/listInWords'
 import { plural } from '../../../../shared/text/translation'
-import type { Translation } from '../../../../shared/text/translation'
+import type { EnglishForms, Translation } from '../../../../shared/text/translation'
+import { installedPack } from '../../packs/packContribution'
 import { croatianBucket } from '../../workbook/domain/bucketNames'
 import { en as bookEn, hr as bookHr } from '../../workbook/domain/words'
 import type { SlugRefusal } from '../../workbook/domain/slug'
-import type { CategoryRefusal } from '../domain/categoryGuards'
+import type { CategoryRefusal, CategoryUse } from '../domain/categoryGuards'
 
 // Croatian addresses the reader as vi, written lowercase inside a sentence.
 // A role and a category keep their names as the categories tab stores them, such as owner-benefit and travel. A bucket takes its Croatian name in quotes.
@@ -18,11 +19,27 @@ function quoted(names: readonly string[]): string[] {
   return names.map((name) => `"${name}"`)
 }
 
+/** What names a category, such as "3 ledger rows" or "the rule merchant-model", in the language of the words given. The pack words its records in the app's language. */
+function categoryUseIn(said: typeof en.uses, use: CategoryUse): string {
+  switch (use.kind) {
+    case 'ledger-rows':
+      return plural(said.ledgerRows(use.count), use.count)
+    case 'split-parts':
+      return plural(said.splitParts(use.count), use.count)
+    case 'rules': {
+      const ids = use.ids.map((id) => id || said.ruleWithoutId)
+      return ids.length === 1 ? said.rule(ids[0]!) : said.rules(ids.join(', '))
+    }
+    case 'pack-records':
+      return installedPack().categoryNamingWords(use.records).counted(use.count)
+  }
+}
+
 /** A refused category change in one language's sentences. */
-function refusalIn(said: typeof en.refusals, slugRefusal: (refusal: SlugRefusal) => string, refusal: CategoryRefusal): string {
+function refusalIn(said: typeof en.refusals, uses: typeof en.uses, slugRefusal: (refusal: SlugRefusal) => string, refusal: CategoryRefusal): string {
   switch (refusal.kind) {
     case 'name':
-      return slugRefusal(refusal.refusal)
+      return slugRefusal(refusal.refusal.kind === 'in-use' ? { ...refusal.refusal, uses: refusal.refusal.uses.map((use) => categoryUseIn(uses, use)) } : refusal.refusal)
     case 'advances-bucket':
       return said.advancesBucket(refusal.category, refusal.advances)
     case 'colour':
@@ -66,7 +83,16 @@ export const en = {
     classVat: (slug: string, taxClass: string, treatments: readonly string[], vat: string) => `"${slug}" carries ${taxClass}, which allows only ${listInWords(treatments, 'or')}, not ${vat}.`,
     classBucket: (slug: string, taxClass: string, buckets: readonly string[], bucket: string) => `"${slug}" carries ${taxClass}, which allows only ${listInWords(buckets, 'or')}, not ${bucket}.`,
   },
-  categoryRefusal: (refusal: CategoryRefusal): string => refusalIn(en.refusals, bookEn.slugRefusal, refusal),
+  categoryRefusal: (refusal: CategoryRefusal): string => refusalIn(en.refusals, en.uses, bookEn.slugRefusal, refusal),
+  categoryUse: (use: CategoryUse): string => categoryUseIn(en.uses, use),
+  /** What names a category outside its tab, as a refusal and the editor's lock say it. */
+  uses: {
+    ledgerRows: (count: number): EnglishForms => ({ one: `${count} ledger row`, other: `${count} ledger rows` }),
+    splitParts: (count: number): EnglishForms => ({ one: `${count} split part`, other: `${count} split parts` }),
+    rule: (id: string) => `the rule ${id}`,
+    rules: (ids: string) => `the rules ${ids}`,
+    ruleWithoutId: 'one without an id',
+  },
 }
 
 export const hr: Translation<typeof en> = {
@@ -88,7 +114,15 @@ export const hr: Translation<typeof en> = {
     classBucket: (slug, taxClass, buckets, bucket) =>
       `„${slug}” ima porezni tretman ${taxClass}, koji dopušta samo skupinu ${listInWords(buckets.map(croatianBucket), 'or')}, a ne ${croatianBucket(bucket)}.`,
   },
-  categoryRefusal: (refusal) => refusalIn(hr.refusals, bookHr.slugRefusal, refusal),
+  categoryRefusal: (refusal) => refusalIn(hr.refusals, hr.uses, bookHr.slugRefusal, refusal),
+  categoryUse: (use) => categoryUseIn(hr.uses, use),
+  uses: {
+    ledgerRows: (count) => ({ one: `${count} stavka evidencije`, few: `${count} stavke evidencije`, other: `${count} stavki evidencije` }),
+    splitParts: (count) => ({ one: `${count} dio podjele`, few: `${count} dijela podjele`, other: `${count} dijelova podjele` }),
+    rule: (id) => `pravilo „${id}”`,
+    rules: (ids) => `pravila ${ids}`,
+    ruleWithoutId: 'jedno bez oznake',
+  },
 }
 
 export const words = language === 'hr' ? hr : en

@@ -9,7 +9,7 @@ import { readSnapshot } from '../src/apps/company/workbook/infrastructure/spread
 import { EMPTY_TABS, sheetRowsFromValues } from '../src/apps/company/workbook/infrastructure/workbookSnapshot'
 import type { CellValue, WorkbookSnapshot } from '../src/apps/company/workbook/infrastructure/workbookSnapshot'
 import { withIds } from './fixtures/rowIds'
-import { en as companyBookWords } from '../src/apps/company/workbook/application/words'
+import { companyLabelInWords, en as companyBookWords } from '../src/apps/company/workbook/application/words'
 
 /** categoryShareRefusals with each refusal as the write gives it. */
 function categoryShareRefusals(...args: Parameters<typeof categoryShareRefusalsFacts>): string[] {
@@ -132,7 +132,7 @@ describe('reading the owner share', () => {
     expect(
       workbook.problems
         .filter((problem) => companyBookWords.bookProblem(problem.reason).includes('owner_share'))
-        .map((problem) => [problem.tab, problem.label, companyBookWords.bookProblem(problem.reason)]),
+        .map((problem) => [problem.tab, companyLabelInWords(problem.label), companyBookWords.bookProblem(problem.reason)]),
     ).toEqual([
       ['categories', 'travel', 'owner_share "most" is not a whole number from 0 to 100, so it reads as blank'],
       ['ledger', '2026-10-02, Kiosk, -5, balance 1110', 'owner_share "lots" is not a whole number from 0 to 100, so it reads as blank'],

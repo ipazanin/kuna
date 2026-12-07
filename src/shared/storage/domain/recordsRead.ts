@@ -1,4 +1,5 @@
 import type { RecordId } from './recordId'
+import type { RecordLabel } from './recordLabel'
 import type { BookFault, StoredFields } from './storedFields'
 import { sharedKeys } from './sharedKeys'
 
@@ -10,7 +11,7 @@ export interface ReadRecord<R> {
   readonly record: R
   /** Null for a kind whose records may lack their key, such as a settings row without a key. */
   readonly id: RecordId | null
-  readonly label: string
+  readonly label: RecordLabel
   readonly fields: StoredFields
 }
 
@@ -18,7 +19,7 @@ export interface ReadRecord<R> {
 export interface RefusedRecord<P = BookFault> {
   /** Null when the record lacks its key or id. */
   readonly id: RecordId | null
-  readonly label: string
+  readonly label: RecordLabel
   readonly fields: StoredFields
   readonly reason: P
 }
@@ -41,8 +42,8 @@ export function storedOf<R, P>(read: RecordsRead<R, P>): StoredRecord<R, P>[] {
 export interface RecordProblem<P = BookFault> {
   /** Null when the record lacks its key or id. */
   readonly id: RecordId | null
-  /** Such as an invoice's number or an asset's name. */
-  readonly label: string
+  /** Such as an invoice's number or an asset's name. Empty when no record names it. */
+  readonly label: RecordLabel
   readonly reason: P
 }
 

@@ -20,7 +20,6 @@ import { splitKeyOf, wholeItemId } from '../../workbook/domain/splits'
 import type { StoredItem, StoredSplit } from '../../workbook/domain/splits'
 import type { RowPayments } from '../../workbook/domain/rowPayments'
 import type { Transaction, Workbook } from '../../workbook/domain/workbook'
-import { words } from '../../workbook/domain/words'
 import { words as bookWords } from '../../workbook/application/words'
 import { keyOfRecordId, newRecordId, recordIdOf } from '../../../../shared/storage/domain/recordId'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
@@ -166,7 +165,7 @@ export function writeRowItems(unit: UnitOfWork, records: WorkbookRecords, row: I
     if (ledger !== entry) unit.of(LEDGER_WRITES).change(entry, ledger)
     return writeItemsTab(unit, records, row, stored, items)
   }
-  refuseOn(items.some((item) => item.labels.length > 0) ? [words.items.noLabelsBeforeItems] : [])
+  refuseOn(items.some((item) => item.labels.length > 0) ? [bookWords.writeRefusal({ kind: 'labels-before-items' })] : [])
   const parts = unit.of(SPLIT_WRITES)
   const held = stored.refused ? unit.of(REFUSED_SPLIT_WRITES) : parts
   const [only] = items

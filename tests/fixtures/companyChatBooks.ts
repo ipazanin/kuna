@@ -25,7 +25,7 @@ export function fakeCompanyBooks(): CompanyBooks {
 
 /** The books with these settings rows added, as a file someone edited by hand could hold. */
 export function withSettings(books: CompanyBooks, entries: readonly SettingEntry[]): CompanyBooks {
-  const added = entries.map(({ key, value }) => ({ record: settingRow(SETTING_RECORDS, key, value), id: null, label: key, fields: {} }))
+  const added = entries.map(({ key, value }) => ({ record: settingRow(SETTING_RECORDS, key, value), id: null, label: [key], fields: {} }))
   return { ...books, records: { ...books.records, settings: { ...books.records.settings, records: [...books.records.settings.records, ...added] } } }
 }
 

@@ -545,7 +545,7 @@ describe('reading receipts and lines', () => {
       { printed: '', note: '', amount: accountMoneyFromAmount(-20), category: GROCERIES.id },
     ])
     const lines = [{ ...one.lines[0]!, category: recordIdOf(CATEGORY_RECORDS, '5e000000-0000-4000-8000-000000009999') }, one.lines[1]!]
-    const read = <R>(records: readonly R[]) => ({ records: records.map((record) => ({ record, id: (record as { id: RecordId }).id, label: '', fields: {} })), refused: [] })
+    const read = <R>(records: readonly R[]) => ({ records: records.map((record) => ({ record, id: (record as { id: RecordId }).id, label: [], fields: {} })), refused: [] })
     const book = readSpendingBook({
       accounts: read(ACCOUNTS),
       categories: read(CATEGORIES),

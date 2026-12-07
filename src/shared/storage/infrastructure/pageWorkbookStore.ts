@@ -1,6 +1,7 @@
 import { currentToken, forgetGoogleSignInUnlessNeeded, prepareGoogleIdentity } from '../../google/googleAuth'
 import { createWorkbookStore } from '../application/createWorkbookStore'
 import type { BooksRead, WorkbookStore } from '../application/createWorkbookStore'
+import type { RecordLabel } from '../domain/recordLabel'
 import type { WorkbookDocument } from './documentFormat'
 import type { DocumentCopy } from './documentRecordStorage'
 import { documentStorePorts } from './documentStorePorts'
@@ -13,7 +14,7 @@ const now = (): string => new Date().toISOString()
 /**
  * An app's store over its document in a Drive file or in this browser, through the page's one Google
  * sign-in. `pickFileTitle` heads the Picker that opens the app's file, `problemInWords` words a
- * problem the app's readers find, and `refusalInWords` a refusal its write checks give.
+ * problem the app's readers find, `refusalInWords` a refusal its write checks give, and `labelInWords` what names a record.
  */
 export function pageWorkbookStore<Books extends BooksRead, P, F>(
   app: string,
@@ -21,6 +22,7 @@ export function pageWorkbookStore<Books extends BooksRead, P, F>(
   pickFileTitle: string,
   problemInWords: (problem: P) => string,
   refusalInWords: (refusal: F) => string,
+  labelInWords: (label: RecordLabel) => string,
 ): WorkbookStore<Books, DocumentCopy, WorkbookDocument> {
   const google = googleDriveAccess(pickFileTitle)
 
@@ -59,6 +61,7 @@ export function pageWorkbookStore<Books extends BooksRead, P, F>(
     },
     problemInWords,
     refusalInWords,
+    labelInWords,
   )
   onChoiceChangedElsewhere(app, { forgotten: () => void store.forgottenElsewhere(), chosen: () => void store.chosenElsewhere() })
   return store

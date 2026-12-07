@@ -32,6 +32,7 @@ import { formatMoney, formatRate } from '../../../../shared/money/moneyFormat'
 import { percentText } from '../../../../shared/money/percent'
 import type { Money } from '../../../../shared/money/money'
 import type { CheckedWrite } from '../../../../shared/storage/application/recordWrites'
+import { loansLabelInWords } from '../../workbook/application/words'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import type { RecordKind } from '../../../../shared/storage/domain/recordKind'
 
@@ -237,5 +238,5 @@ export function loansCardOf(checked: CheckedWrite, before: LoanBook, after: Loan
       return checkedOne.line
     },
   }
-  return { groups: proposalGroups(checked, () => describer), instalmentsDiffering }
+  return { groups: proposalGroups(checked, () => describer, loansLabelInWords), instalmentsDiffering }
 }

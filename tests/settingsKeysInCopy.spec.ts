@@ -19,7 +19,7 @@ import { SPENDING_SETTING_CHECKS } from '../src/apps/spending/workbook/domain/re
 import { SETTING_RECORDS as SPENDING_SETTINGS } from '../src/apps/spending/workbook/domain/spendingKinds'
 import { en as spendingEn, hr as spendingHr } from '../src/apps/spending/workbook/domain/words'
 import { labelInWords } from '../src/shared/storage/application/words'
-import { labelOfRecord, wordedCodec } from '../src/shared/storage/domain/recordCodec'
+import { labelOfRecord } from '../src/shared/storage/domain/recordCodec'
 import type { RecordCodec } from '../src/shared/storage/domain/recordCodec'
 import type { SettingRow } from '../src/shared/storage/domain/settingRows'
 
@@ -62,8 +62,8 @@ function textsOf(value: unknown): string[] {
 /** A snake_case key, such as bank_sync_keep_mine, which no screen shows. */
 const SNAKE_KEY = /\b[a-z0-9]+(?:_[a-z0-9]+)+\b/
 
-function labelOfKey(codec: RecordCodec<SettingRow, unknown, string>, key: string): string {
-  return labelOfRecord(codec, { id: 'setting-1' as SettingRow['id'], key, value: '' })
+function labelOfKey(codec: RecordCodec<SettingRow, unknown>, key: string): string {
+  return labelInWords(labelOfRecord(codec, { id: 'setting-1' as SettingRow['id'], key, value: '' }))
 }
 
 const keys = COMPANY_FACT_SETTINGS.definitions.map((definition) => definition.key)
@@ -115,12 +115,9 @@ describe('settings keys in copy', () => {
   })
 
   it("names a setting in a change by its label in the app's language, never by its key", () => {
-    const company = wordedCodec(
-      companySettingCodec(
-        () => COMPANY_FACT_SETTINGS as PackSettings<unknown>,
-        (key) => companySettingLabel(key, hrDooSettingLabels('en')),
-      ),
-      labelInWords,
+    const company = companySettingCodec(
+      () => COMPANY_FACT_SETTINGS as PackSettings<unknown>,
+      (key) => companySettingLabel(key, hrDooSettingLabels('en')),
     )
     const labels = [
       ...[...SETTING_DEFINITIONS, ...COMPANY_FACT_SETTINGS.definitions].map(({ key }) => labelOfKey(company, key)),

@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { LABEL_WRITES, deleteLabel } from '../src/apps/company/labels/application/labelWrites'
 import { dryRunFor, statementReadings, writeImport } from '../src/apps/company/imports/application/importStatements'
 import { camtFile } from '../src/apps/company/imports/infrastructure/importFiles'
-import { ruleRowLabel, writeRuleSave, writeRulesChange } from '../src/apps/company/rules/application/ruleWrites'
+import { writeRuleSave, writeRulesChange } from '../src/apps/company/rules/application/ruleWrites'
 import { categorisationContextOf } from '../src/apps/company/rules/domain/categorisationContext'
 import { readRules, ruleLabelIdsIn } from '../src/apps/company/rules/domain/readRules'
 import { blankDraft, draftChange, draftOfRule } from '../src/apps/company/rules/domain/ruleDraft'
@@ -29,7 +29,7 @@ import { DEFAULT_SETTINGS } from '../src/apps/company/settings/domain/settings'
 import { NO_SIGNALS } from './fixtures/ledger'
 import { browserHarness, driveHarness, forgetCaches, ruleRow, workbookGrids } from './fixtures/writeBack'
 import type { CellValue } from '../src/apps/company/workbook/infrastructure/workbookSnapshot'
-import { en as companyBookWords } from '../src/apps/company/workbook/application/words'
+import { companyLabelInWords, en as companyBookWords } from '../src/apps/company/workbook/application/words'
 
 const used = new Set<string>()
 afterEach(async () => forgetCaches(used))
@@ -60,7 +60,9 @@ describe("reading a rule's labels", () => {
     const { rules, problems } = readRules([stored({ rule: 'flights', label_ids: 'berlin | prague' })], CATEGORIES, LABELS)
 
     expect(rules[0]!.labels).toEqual([BERLIN])
-    expect(problems.map((problem) => [problem.label, companyBookWords.bookProblem(problem.reason)])).toEqual([['flights', 'the labels tab holds no label prague, so the rule puts on none of it']])
+    expect(problems.map((problem) => [companyLabelInWords(problem.label), companyBookWords.bookProblem(problem.reason)])).toEqual([
+      ['flights', 'the labels tab holds no label prague, so the rule puts on none of it'],
+    ])
   })
 
   it('reads no labels on books from before items, with a problem on the rule', () => {
@@ -162,7 +164,7 @@ describe('saving a rule with labels', () => {
       filedRows,
       context,
       companyBookWords.bookProblem,
-      ruleRowLabel,
+      companyLabelInWords,
     )
     expect(preview.labelsGained).toEqual([{ ruleId: rule.id, labels: [conference.id] }])
     expect(preview.backtest.settled).toEqual([])

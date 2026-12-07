@@ -290,7 +290,7 @@ describe('forecastYear with plan rows', () => {
       'owner-loan-out',
       'floor-salary',
     ])
-    expect(forecast.notModelled[0]?.reason).toBe('Revenue is planned on the outgoing-plan tab, so the forecast reads it from there.')
+    expect(forecast.notModelled[0]).toMatchObject({ reason: 'Revenue is planned on the outgoing-plan tab, so the forecast reads it from there.' })
   })
 })
 

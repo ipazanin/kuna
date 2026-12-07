@@ -1,6 +1,7 @@
 import { dayLabel } from '../../../../shared/calendar/dayLabel'
 import { plural } from '../../../../shared/text/translation'
 import type { ItemsMoveBlocker } from '../application/rowIdWrites'
+import { companyLabelInWords } from '../application/words'
 import { words } from './words'
 
 /** A sentence of the blocked move notice and how many blockers it stands for. */
@@ -23,7 +24,7 @@ export function itemsMoveBlockerLines(blockers: readonly ItemsMoveBlocker[], acc
   return blockers.flatMap((blocker): ItemsMoveBlockerLine[] => {
     switch (blocker.kind) {
       case 'unreadable-row':
-        return [{ text: said.itemsMove.unreadableRow(blocker.label), count: 1 }]
+        return [{ text: said.itemsMove.unreadableRow(companyLabelInWords(blocker.label)), count: 1 }]
       case 'refused-part': {
         const ofRow = refusedByRow.get(rowKey(blocker)) ?? []
         if (ofRow[0] !== blocker) return []

@@ -11,6 +11,7 @@ import { ASSETS_DOCUMENT } from '../src/apps/assets/workbook/infrastructure/asse
 import { ASSETS_APP } from '../src/apps/assets/workbook/domain/assetsApp'
 import { newDocument } from '../src/shared/storage/infrastructure/documentRecordStorage'
 import { recordIdOf } from '../src/shared/storage/domain/recordId'
+import { labelInWords } from '../src/shared/storage/application/words'
 import { civil, euros } from './fixtures/ledger'
 
 const DAY = civil('2026-11-04')
@@ -84,7 +85,7 @@ describe('what is yours after the loan on an asset', () => {
     const meta = { id: 'local', source: 'browser', title: 'kuna-assets.json', syncedAt: '2026-11-04T09:00:00.000Z', lastExportedAt: null, unexportedSince: null } as const
     const book = ASSETS_DOCUMENT.read({ meta, revision: '1', document: newDocument(ASSETS_APP, { assets: 1 }, records, meta.syncedAt) }).workbook
 
-    expect(book.problems.map((problem) => problem.label)).toEqual(['Flat in Zagreb', 'Garage'])
+    expect(book.problems.map((problem) => labelInWords(problem.label))).toEqual(['Flat in Zagreb', 'Garage'])
     expect(assetsOnDay(book, DAY, INDEX, [homeLoan(150_000)]).map((shown) => [shown.link.kind, shown.equity.yours])).toEqual([
       ['shared', null],
       ['shared', null],

@@ -17,6 +17,7 @@ import { formatMoney } from '../../../../shared/money/moneyFormat'
 import type { Money } from '../../../../shared/money/money'
 import { percentText } from '../../../../shared/money/percent'
 import type { CheckedWrite } from '../../../../shared/storage/application/recordWrites'
+import { labelInWords } from '../../../../shared/storage/application/words'
 
 const KEPT_FIELDS = ['id'] as const
 
@@ -86,5 +87,5 @@ export function proposalGroupsOf(checked: CheckedWrite, before: AssetBook, after
       UNDER_ASSET.has(kind.name) ? (namesOf.get(record['asset']) ?? fallback) : typeof record['name'] === 'string' && record['name'] !== '' ? record['name'] : fallback,
     warns: () => false,
   }
-  return proposalGroups(checked, () => describer)
+  return proposalGroups(checked, () => describer, labelInWords)
 }

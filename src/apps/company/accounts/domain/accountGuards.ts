@@ -14,9 +14,15 @@ export interface AccountEdit {
   readonly after: AccountCells | null
 }
 
+/** What names an account outside its tab: how many ledger rows. */
+export interface AccountUse {
+  readonly kind: 'ledger-rows'
+  readonly count: number
+}
+
 /** Why a change to the accounts is refused. */
 export type AccountRefusal =
-  | { readonly kind: 'name'; readonly refusal: SlugRefusal }
+  | { readonly kind: 'name'; readonly refusal: SlugRefusal<AccountUse> }
   | { readonly kind: 'keeps-iban'; readonly account: string }
   | { readonly kind: 'not-an-iban'; readonly iban: string }
   | { readonly kind: 'on-another-account'; readonly iban: string; readonly account: string }
@@ -24,7 +30,7 @@ export type AccountRefusal =
 
 export interface AccountChecks {
   /** What names each account outside its tab, which is the ledger's rows. */
-  readonly named: SlugUses
+  readonly named: SlugUses<AccountUse>
   /** Each IBAN on the clients tab, with the client it is for. */
   readonly clientIbans: ReadonlyMap<string, string>
 }

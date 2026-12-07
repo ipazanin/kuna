@@ -15,6 +15,7 @@ import { assetsOnDay, assetsTotal } from '../../values/domain/assetsOnDay'
 import { words as valueWords } from '../../values/presentation/words'
 import { useAssetsBooks } from '../../workbook/application/assetsStore'
 import { words as bookWords } from '../../workbook/application/words'
+import { labelInWords } from '../../../../shared/storage/application/words'
 import AssetCard from './AssetCard.vue'
 import { newAssetLink } from './assetLinks'
 import { words } from './words'
@@ -96,6 +97,7 @@ const lines = computed(() => {
           :title="plural(words.problems.title(state.workbook.problems.length), state.workbook.problems.length)"
           :problems="state.workbook.problems"
           :worded="bookWords.bookProblem"
+          :label-in-words="labelInWords"
           data-testid="assets-problems"
         />
         <DashboardGrid data-testid="asset-cards">

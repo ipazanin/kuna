@@ -4,6 +4,7 @@ import { companyAssistant } from '../src/apps/company/assistant/companyAssistant
 import { HR_DOO_ASSISTANT } from '../src/apps/company/packs/hr-doo/assistant/hrDooAssistant'
 import { SETTING_WRITES as COMPANY_SETTING_WRITES, treatPayeeAsPerson as treatCounterpartyAsPerson } from '../src/apps/company/settings/application/settingWrites'
 import { DEFAULT_SETTINGS, PERSON_PAYEES_KEY as COMPANY_PERSON_PAYEES_KEY, parseSettings, settingsTabEntries } from '../src/apps/company/settings/domain/settings'
+import { companyLabelInWords } from '../src/apps/company/workbook/application/words'
 import { SETTING_RECORDS as COMPANY_SETTING_RECORDS } from '../src/apps/company/workbook/domain/coreKinds'
 import { SPENDING_OPERATIONS } from '../src/apps/spending/assistant/operations/spendingOperations'
 import { SETTING_RECORDS } from '../src/apps/spending/workbook/domain/spendingKinds'
@@ -20,7 +21,7 @@ import { NO_RATES } from '../src/shared/money/rateBook'
 import { en as spendingBookWords } from '../src/apps/spending/workbook/application/words'
 
 function spendingRead(rows: readonly SettingRow[]): RecordsRead<SettingRow> {
-  return { records: rows.map((row) => ({ record: row, id: row.id, label: row.key, fields: { key: storedFieldOf(row.key), value: storedFieldOf(row.value) } })), refused: [] }
+  return { records: rows.map((row) => ({ record: row, id: row.id, label: [row.key], fields: { key: storedFieldOf(row.key), value: storedFieldOf(row.value) } })), refused: [] }
 }
 
 function companyRow(value: string): SettingRow {
@@ -74,7 +75,7 @@ describe("Company's person_payees setting", () => {
   })
 
   it('still reports a key it does not know', () => {
-    expect(parseSettings([{ key: 'person_payee', value: 'Ana Horvat' }]).problems.map((problem) => problem.label)).toEqual(['person_payee'])
+    expect(parseSettings([{ key: 'person_payee', value: 'Ana Horvat' }]).problems.map((problem) => companyLabelInWords(problem.label))).toEqual(['person_payee'])
   })
 
   it('adds a counterparty to the list, and a first one as a new row', () => {

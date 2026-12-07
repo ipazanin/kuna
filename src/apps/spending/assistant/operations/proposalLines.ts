@@ -73,6 +73,7 @@ import { monthLabel } from '../../../../shared/calendar/monthLabel'
 import { EURO } from '../../../../shared/money/currencyCode'
 import { DEFAULT_MONEY_FORMAT, formatAccountMoney, formatMoney } from '../../../../shared/money/moneyFormat'
 import type { CheckedWrite } from '../../../../shared/storage/application/recordWrites'
+import { labelInWords } from '../../../../shared/storage/application/words'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import type { RecordKind } from '../../../../shared/storage/domain/recordKind'
 import { BOOKING_LOOK_ALIKE, copiedInKunaText, copiedStatementRowsWarning, lookAlikesNote } from '../../../../shared/ai/presentation/copiedRowsWords'
@@ -457,7 +458,7 @@ export function proposalGroupsOf(
     }),
   ]
   return withNotes(
-    proposalGroups(checked, () => describer),
+    proposalGroups(checked, () => describer, labelInWords),
     notes,
   )
 }

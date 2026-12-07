@@ -2,9 +2,7 @@ import type { DefinedBucket } from '../../workbook/domain/bucket'
 import { PROFIT_AND_LOSS_LINES } from '../../workbook/domain/bucketTotals'
 import type { ProfitAndLossLine } from '../../workbook/domain/bucketTotals'
 import type { Transaction } from '../../workbook/domain/workbook'
-import { listInWords } from '../../../../shared/text/listInWords'
 import type { Settings } from './settings'
-import { words } from './words'
 
 /** The profit and loss lines a single bucket makes up, in reading order. */
 export const BUCKET_LINES = [
@@ -15,13 +13,6 @@ export const BUCKET_LINES = [
 ] as const satisfies readonly { readonly line: ProfitAndLossLine; readonly bucket: DefinedBucket }[]
 
 export type BucketLine = (typeof BUCKET_LINES)[number]
-
-const DERIVED_LINE_LABELS: Readonly<Record<'cost' | 'net' | 'ownerEarns', string>> = words.lines
-
-export function lineLabel(settings: Settings, line: ProfitAndLossLine): string {
-  const single = BUCKET_LINES.find((candidate) => candidate.line === line)
-  return single === undefined ? DERIVED_LINE_LABELS[line as keyof typeof DERIVED_LINE_LABELS] : settings.bucketLabels[single.bucket]
-}
 
 /** Owner pay and owner earns exist only with the owner-pay module on. */
 export function lineShown(settings: Settings, line: ProfitAndLossLine): boolean {
@@ -35,20 +26,6 @@ export function shownLines(settings: Settings): ProfitAndLossLine[] {
 /** The bucket lines on screen: income, then each cost line shown. */
 export function shownBucketLines(settings: Settings): BucketLine[] {
   return BUCKET_LINES.filter((entry) => lineShown(settings, entry.line))
-}
-
-/** "operating cost, taxes and owner pay", for running text about what the costs are. */
-export function costLabelsInSentence(settings: Settings): string {
-  const labels = shownBucketLines(settings)
-    .filter((entry) => entry.line !== 'income')
-    .map((entry) => inSentence(settings.bucketLabels[entry.bucket]))
-  return listInWords(labels)
-}
-
-/** A label inside a sentence: "Operating cost" becomes "operating cost", while "VAT" stays "VAT". */
-export function inSentence(label: string): string {
-  const [first = '', second = ''] = label
-  return second !== '' && second === second.toUpperCase() && second !== second.toLowerCase() ? label : first.toLowerCase() + label.slice(1)
 }
 
 /**

@@ -10,16 +10,24 @@ import { componentsOf, scenarioSchedule, spanOf } from './scenarioSchedule'
 import type { ScenarioSchedule } from './scenarioSchedule'
 import { overlapOf } from '../../../../../../shared/calendar/dateRange'
 import type { DateRange } from '../../../../../../shared/calendar/dateRange'
-import { words } from './words'
-
-/** Why a scenario cannot be worked out as its rows stand, and which rows. */
-export interface ScenarioGuard {
-  readonly ids: readonly RecordId[]
-  readonly reason: string
-}
 
 /** The components that hold one value on any day, so two rows of one of them may not share a day. */
 const ONE_A_DAY = ['salary_gross', 'director_basis', 'rent_monthly'] as const
+
+export type OneADayComponent = (typeof ONE_A_DAY)[number]
+
+/** Why a scenario cannot be worked out as its rows stand, and which rows. */
+export type ScenarioGuard = { readonly ids: readonly RecordId[] } & (
+  | { readonly kind: 'same-day'; readonly first: ScenarioComponent; readonly second: ScenarioComponent; readonly component: OneADayComponent; readonly day: CivilDate }
+  | { readonly kind: 'two-salaries'; readonly first: ScenarioComponent; readonly second: ScenarioComponent; readonly month: MonthKey }
+  | { readonly kind: 'dividends'; readonly count: number }
+  | { readonly kind: 'employee-without-salary'; readonly basis: ScenarioComponent; readonly day: CivilDate }
+  | { readonly kind: 'basis-with-salary'; readonly basis: ScenarioComponent; readonly day: CivilDate; readonly salary: ScenarioComponent }
+  /** A tax-free item the ruleset does not list for the year or caps by another period, with the items it caps by the year. */
+  | { readonly kind: 'item-not-listed'; readonly item: string; readonly year: number; readonly yearly: readonly string[] }
+  | { readonly kind: 'item-no-yearly-cap'; readonly item: string; readonly yearly: readonly string[] }
+  | { readonly kind: 'no-salary-month'; readonly item: string; readonly month: MonthKey }
+)
 
 /** The cap period a scenario's yearly amount of a tax-free item can be checked against. */
 const YEARLY = 'year'
@@ -40,7 +48,7 @@ export function scenarioGuards(scenario: OwnerPayScenario, rules: RuleSource = r
       for (const second of rows.slice(index + 1)) {
         const shared = overlapOf(spanOf(first, year), spanOf(second, year))
         if (shared !== null) {
-          guards.push({ ids: [first.id, second.id], reason: words.guards.sameDay(componentInWords(first), componentInWords(second), kind, shared.from) })
+          guards.push({ ids: [first.id, second.id], kind: 'same-day', first, second, component: kind, day: shared.from })
         }
       }
     })
@@ -51,17 +59,14 @@ export function scenarioGuards(scenario: OwnerPayScenario, rules: RuleSource = r
     for (const second of salaries.slice(index + 1)) {
       const month = sharedMonth(spanOf(first, year), spanOf(second, year))
       if (month !== null && overlapOf(spanOf(first, year), spanOf(second, year)) === null) {
-        guards.push({
-          ids: [first.id, second.id],
-          reason: words.guards.twoSalaries(componentInWords(first), componentInWords(second), month),
-        })
+        guards.push({ ids: [first.id, second.id], kind: 'two-salaries', first, second, month })
       }
     }
   })
 
   const dividends = componentsOf(scenario, 'dividend')
   if (dividends.length > 1) {
-    guards.push({ ids: dividends.map((dividend) => dividend.id), reason: words.guards.dividends(dividends.length) })
+    guards.push({ ids: dividends.map((dividend) => dividend.id), kind: 'dividends', count: dividends.length })
   }
 
   for (const basis of componentsOf(scenario, 'director_basis')) {
@@ -69,20 +74,14 @@ export function scenarioGuards(scenario: OwnerPayScenario, rules: RuleSource = r
     if (basis.basis === 'employee') {
       const day = firstDay(span, (candidate) => schedule.salaryOn(candidate) === null)
       if (day !== null) {
-        guards.push({
-          ids: [basis.id],
-          reason: words.guards.employeeWithoutSalary(componentInWords(basis), day),
-        })
+        guards.push({ ids: [basis.id], kind: 'employee-without-salary', basis, day })
       }
       continue
     }
     const day = firstDay(span, (candidate) => schedule.salaryOn(candidate) !== null)
     const salary = day === null ? null : schedule.salaryOn(day)
     if (day !== null && salary !== null) {
-      guards.push({
-        ids: [basis.id, salary.id],
-        reason: words.guards.basisWithSalary(componentInWords(basis), day, componentInWords(salary)),
-      })
+      guards.push({ ids: [basis.id, salary.id], kind: 'basis-with-salary', basis, day, salary })
     }
   }
 
@@ -95,32 +94,17 @@ function nontaxableGuards(schedule: ScenarioSchedule, rules: RuleSource): Scenar
     const caps = rules('hr.pit.nontaxable-caps', paidOn).value.caps.rows
     const yearly = [...new Set(caps.filter((row) => row.period.text === YEARLY).map((row) => row.payment.text))]
     const capRow = caps.find((row) => row.payment.text === item.item)
-    if (capRow === undefined || capRow.period.text !== YEARLY) {
-      const why = capRow === undefined ? words.guards.notListed(schedule.year) : words.guards.noYearlyCap
-      return [{ ids: [item.id], reason: words.guards.item(item.item, why, yearly) }]
+    if (capRow === undefined) {
+      return [{ ids: [item.id], kind: 'item-not-listed', item: item.item, year: schedule.year, yearly }]
+    }
+    if (capRow.period.text !== YEARLY) {
+      return [{ ids: [item.id], kind: 'item-no-yearly-cap', item: item.item, yearly }]
     }
     if (!schedule.salaryMonths.some((salary) => salary.month === month)) {
-      return [{ ids: [item.id], reason: words.guards.noSalaryMonth(item.item, month) }]
+      return [{ ids: [item.id], kind: 'no-salary-month', item: item.item, month }]
     }
     return []
   })
-}
-
-/** A scenario row as a guard names it, such as "the salary of 3000.00 from 2027-07-01". */
-export function componentInWords(component: ScenarioComponent): string {
-  const days = words.component.days(component.from, component.to)
-  switch (component.component) {
-    case 'salary_gross':
-      return component.gross === 'floor' ? words.component.floorSalary(days) : words.component.salary(component.gross, days)
-    case 'director_basis':
-      return words.component.basis(component.basis, days)
-    case 'rent_monthly':
-      return words.component.rent(component.amount, days)
-    case 'dividend':
-      return component.amount === 'max' ? words.component.largestDividend : words.component.dividend(component.amount)
-    case 'nontaxable':
-      return words.component.item(component.item, days)
-  }
 }
 
 /** The first month two spans both touch, or null. */

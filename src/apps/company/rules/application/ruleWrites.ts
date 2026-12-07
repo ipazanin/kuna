@@ -3,9 +3,7 @@ import { definedCategorySlugs } from '../../workbook/domain/categoriesReading'
 import { CATEGORY_RECORDS, ITEM_RECORDS, LABEL_RECORDS, LEDGER_RECORDS, RULE_RECORDS } from '../../workbook/domain/coreKinds'
 import { readLabels } from '../../workbook/domain/labelReading'
 import { storesItems } from '../../workbook/domain/rowItems'
-import { labelOfRecord } from '../../../../shared/storage/domain/recordCodec'
 import { recordIdOf } from '../../../../shared/storage/domain/recordId'
-import { codecOfKind } from '../../workbook/application/recordCodecs'
 import { recordWithId, recordsOf } from '../../../../shared/storage/domain/recordsRead'
 import type { WriteRules } from '../../../../shared/storage/domain/writeRules'
 import { readRules, ruleLabelIdsIn } from '../domain/readRules'
@@ -25,11 +23,6 @@ import type { Workbook } from '../../workbook/domain/workbook'
 import { rowsOfOneItem, wholeItemId } from '../../workbook/domain/splits'
 import type { CompanyBookProblem } from '../../workbook/domain/companyBookProblem'
 
-/** A rule row as a problem or a refusal names it, in the language on screen. */
-export function ruleRowLabel(row: RuleTabRow): string {
-  return labelOfRecord(codecOfKind(RULE_RECORDS), row)
-}
-
 /** Rules, checked by their own reader against the categories and labels defined now and whether the books keep items. */
 export const RULE_WRITES: WriteRules<RuleTabRow, CompanyBookProblem> = {
   kind: RULE_RECORDS,
@@ -37,7 +30,7 @@ export const RULE_WRITES: WriteRules<RuleTabRow, CompanyBookProblem> = {
   undoable: true,
   read: (read, records) => {
     const labels = ruleLabelIdsIn(readLabels(records.of(LABEL_RECORDS)).facts, storesItems({ ledger: records.of(LEDGER_RECORDS), items: records.of(ITEM_RECORDS) }))
-    const { rules, problems } = readRules(recordsOf(read), definedCategorySlugs(records.of(CATEGORY_RECORDS)), labels, ruleRowLabel)
+    const { rules, problems } = readRules(recordsOf(read), definedCategorySlugs(records.of(CATEGORY_RECORDS)), labels)
     return { facts: rules.map((rule) => ({ id: recordIdOf(RULE_RECORDS, rule.id.toLowerCase()) })), problems }
   },
   refusals: () => [],

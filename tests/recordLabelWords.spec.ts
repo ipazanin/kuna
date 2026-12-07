@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { RecordFields } from '../src/shared/storage/domain/recordFields'
 import type { RecordKind } from '../src/shared/storage/domain/recordKind'
+import type { RecordLabel } from '../src/shared/storage/domain/recordLabel'
 
 /** The fields of a record of any kind, each filled so every part of a label shows. */
 const FILLED: RecordFields = {
@@ -92,28 +93,40 @@ function kindsIn(module: object): RecordKind<unknown, unknown>[] {
   return Object.values(module).filter((candidate): candidate is RecordKind<unknown, unknown> => typeof candidate === 'object' && candidate !== null && 'name' in candidate && 'noun' in candidate)
 }
 
-type CodecOf = (kind: RecordKind<unknown, unknown>) => { label(fields: never): unknown }
+type CodecOf = (kind: RecordKind<unknown, unknown>) => { label(fields: never): RecordLabel }
 
-/** The label of every kind an app's codecs keep, as rows of the kind's name and its label for each set of fields. */
+/** The label of every kind an app's codecs keep, as rows of the kind's name and its label in the app's words for each set of fields. */
 async function labelsOfEveryApp(): Promise<Record<string, readonly unknown[][]>> {
   const { storedFieldsOfValues } = await import('../src/shared/storage/domain/storedFields')
   const { installPack } = await import('../src/apps/company/packs/packContribution')
   const { hrDooPack } = await import('../src/apps/company/packs/hr-doo/hrDooPack')
+  const { labelInWords } = await import('../src/shared/storage/application/words')
   installPack(hrDooPack)
-  const apps: [string, CodecOf, object[]][] = [
-    ['assets', (await import('../src/apps/assets/workbook/application/assetsCodecs')).codecOfAssetsKind, [await import('../src/apps/assets/workbook/domain/assetKinds')]],
+  const apps: [string, CodecOf, object[], (label: RecordLabel) => string][] = [
+    ['assets', (await import('../src/apps/assets/workbook/application/assetsCodecs')).codecOfAssetsKind, [await import('../src/apps/assets/workbook/domain/assetKinds')], labelInWords],
     [
       'company',
       (await import('../src/apps/company/workbook/application/recordCodecs')).codecOfKind,
       [await import('../src/apps/company/workbook/domain/coreKinds'), await import('../src/apps/company/packs/hr-doo/domain/hrDooKinds')],
+      (await import('../src/apps/company/workbook/application/words')).companyLabelInWords,
     ],
-    ['investments', (await import('../src/apps/investments/workbook/application/investmentsCodecs')).codecOfInvestmentsKind, [await import('../src/apps/investments/workbook/domain/investmentKinds')]],
-    ['loans', (await import('../src/apps/loans/workbook/application/loansCodecs')).codecOfLoansKind, [await import('../src/apps/loans/workbook/domain/loanKinds')]],
-    ['spending', (await import('../src/apps/spending/workbook/application/spendingCodecs')).codecOfSpendingKind, [await import('../src/apps/spending/workbook/domain/spendingKinds')]],
+    [
+      'investments',
+      (await import('../src/apps/investments/workbook/application/investmentsCodecs')).codecOfInvestmentsKind,
+      [await import('../src/apps/investments/workbook/domain/investmentKinds')],
+      (await import('../src/apps/investments/workbook/application/words')).investmentsLabelInWords,
+    ],
+    [
+      'loans',
+      (await import('../src/apps/loans/workbook/application/loansCodecs')).codecOfLoansKind,
+      [await import('../src/apps/loans/workbook/domain/loanKinds')],
+      (await import('../src/apps/loans/workbook/application/words')).loansLabelInWords,
+    ],
+    ['spending', (await import('../src/apps/spending/workbook/application/spendingCodecs')).codecOfSpendingKind, [await import('../src/apps/spending/workbook/domain/spendingKinds')], labelInWords],
   ]
   const sets = [FILLED, OTHER, MORE, {}].map(storedFieldsOfValues)
   return Object.fromEntries(
-    apps.map(([app, codecOf, modules]) => [
+    apps.map(([app, codecOf, modules, inWords]) => [
       app,
       modules
         .flatMap(kindsIn)
@@ -124,7 +137,7 @@ async function labelsOfEveryApp(): Promise<Record<string, readonly unknown[][]>>
             return []
           }
         })
-        .map(([name, codec]) => [name, ...sets.map((fields) => codec.label(fields as never))]),
+        .map(([name, codec]) => [name, ...sets.map((fields) => inWords(codec.label(fields as never)))]),
     ]),
   )
 }

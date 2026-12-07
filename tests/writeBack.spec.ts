@@ -5,7 +5,7 @@ import type { DocumentCopy } from '../src/shared/storage/infrastructure/document
 import { fileRows } from '../src/apps/company/transactions/application/fileRows'
 import { confirmation, recategorisation, waitingRowsSettledBy } from '../src/apps/company/transactions/domain/verdictChanges'
 import type { RowVerdict } from '../src/apps/company/transactions/domain/verdictChanges'
-import { ruleRowLabel, writeRulesChange } from '../src/apps/company/rules/application/ruleWrites'
+import { writeRulesChange } from '../src/apps/company/rules/application/ruleWrites'
 import type { RuleFields, RulesTabChange } from '../src/apps/company/rules/domain/rulesTabChange'
 import { draftOfRule } from '../src/apps/company/rules/domain/ruleDraft'
 import { previewRulesChange } from '../src/apps/company/rules/domain/rulesChangePreview'
@@ -25,7 +25,7 @@ import type { Transaction } from '../src/apps/company/workbook/domain/workbook'
 import { browserHarness, forgetCaches, driveHarness, ruleRow, workbookGrids } from './fixtures/writeBack'
 import type { WriteBackHarness } from './fixtures/writeBack'
 import { hrDooWorkbook } from '../src/apps/company/packs/hr-doo/domain/hrDooPart'
-import { en as companyBookWords } from '../src/apps/company/workbook/application/words'
+import { companyLabelInWords, en as companyBookWords } from '../src/apps/company/workbook/application/words'
 
 const used = new Set<string>()
 
@@ -202,7 +202,7 @@ describe.each([
     await changeRules(store, { appended: { rule: 'fine', order: '300', enabled: true, description_contains: 'Y', category: 'equipment', confidence: 'rule' }, edited: [], removed: null })
 
     expect(store.state.workbook!.rules.map((rule) => rule.id)).toEqual(['merchant-model', 'fine'])
-    expect(store.state.workbook!.problems.filter((problem) => problem.tab === 'rules').map((problem) => [problem.label, companyBookWords.bookProblem(problem.reason)])).toEqual([
+    expect(store.state.workbook!.problems.filter((problem) => problem.tab === 'rules').map((problem) => [companyLabelInWords(problem.label), companyBookWords.bookProblem(problem.reason)])).toEqual([
       ['broken', 'the order "soon" is not a number'],
     ])
   })
@@ -273,7 +273,7 @@ describe.each([
       workbook.transactions,
       categorisationContextOf(workbook),
       companyBookWords.bookProblem,
-      ruleRowLabel,
+      companyLabelInWords,
     )
     expect(preview.refusals).toEqual([])
     expect(preview.backtest.brokenAgreements.map((change) => change.transaction.counterparty)).toEqual(['MODEL API INC'])
@@ -350,7 +350,7 @@ describe.each([
     })
     const unread = unreadSettingKeys(recordsOf(store.state.records!.settings), installedPack().workbook?.settings ?? null)
     expect(unread).toEqual(new Map([['old_switch', 1]]))
-    expect(store.state.workbook!.problems.filter((problem) => problem.tab === 'settings').map((problem) => problem.label)).toEqual(['old_switch'])
+    expect(store.state.workbook!.problems.filter((problem) => problem.tab === 'settings').map((problem) => companyLabelInWords(problem.label))).toEqual(['old_switch'])
 
     await store.write('Removed', (unit) => removeSettings(unit, store.state.records!.settings, [...unread.keys()]))
 

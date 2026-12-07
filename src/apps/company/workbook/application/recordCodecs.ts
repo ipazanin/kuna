@@ -12,11 +12,8 @@ import { INVOICE_CODEC } from '../domain/invoicesReading'
 import { LABEL_CODEC } from '../domain/labelReading'
 import { LEDGER_CODEC } from '../domain/ledgerReading'
 import { RECIPE_CODEC } from '../domain/recipesReading'
-import { labelInWords } from '../../../../shared/storage/application/words'
 import { codecsOfKinds } from '../../../../shared/storage/domain/recordCodec'
 import type { CodecOfKind, RecordCodec } from '../../../../shared/storage/domain/recordCodec'
-import type { RecordLabel } from '../../../../shared/storage/domain/recordLabel'
-import { words } from '../domain/words'
 import { ITEM_CODEC } from '../domain/splitsReading'
 import { SPLIT_PART_CODEC } from '../domain/splitsReading'
 import type { CompanyBookProblem } from '../domain/companyBookProblem'
@@ -41,15 +38,10 @@ const CORE_CODECS = [
   RECIPE_CODEC,
 ] as readonly RecordCodec<unknown, CompanyBookProblem>[]
 
-/** A Company record's label in the language on screen, with a category named as the screens name it. */
-function companyLabelInWords(label: RecordLabel): string {
-  return labelInWords(label, { category: words.unlabelled })
-}
-
 /** How every kind is stored: core's kinds, then the installed pack's. */
 function installedCodecs(): readonly RecordCodec<unknown, CompanyBookProblem>[] {
   return [...CORE_CODECS, ...(installedPack().workbook?.codecs ?? [])]
 }
 
-/** The codec of a kind, core's or the installed pack's, with its label in words. Throws for a kind nothing stores. */
-export const codecOfKind: CodecOfKind = codecsOfKinds(installedCodecs, companyLabelInWords, (kind) => `Nothing stores ${kind.noun.en.many}.`)
+/** The codec of a kind, core's or the installed pack's. Throws for a kind nothing stores. */
+export const codecOfKind: CodecOfKind = codecsOfKinds(installedCodecs, (kind) => `Nothing stores ${kind.noun.en.many}.`)

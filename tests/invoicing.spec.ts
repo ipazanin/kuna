@@ -23,7 +23,7 @@ import { rawInvoiceMessage } from '../src/apps/company/invoicing/infrastructure/
 import { DEFAULT_SETTINGS, changedSettings, parseSettings, typedOib } from '../src/apps/company/settings/domain/settings'
 import { companyVatId } from '../src/apps/company/invoicing/domain/invoiceTerms'
 import { settingsErrorsInWords } from '../src/apps/company/settings/application/words'
-import { en as companyEn } from '../src/apps/company/workbook/application/words'
+import { companyLabelInWords, en as companyEn } from '../src/apps/company/workbook/application/words'
 import type { CompanyBookProblem } from '../src/apps/company/workbook/domain/companyBookProblem'
 import type { RecordProblem } from '../src/shared/storage/domain/recordsRead'
 import { CLIENT_RECORDS, SETTING_RECORDS } from '../src/apps/company/workbook/domain/coreKinds'
@@ -36,8 +36,9 @@ import { civil, euros } from './fixtures/ledger'
 import { recordIdOf } from '../src/shared/storage/domain/recordId'
 import { serialFromCivilDate } from '../src/shared/calendar/civilDate'
 
-function worded(problem: RecordProblem<CompanyBookProblem>): RecordProblem<string> {
-  return { ...problem, reason: companyEn.bookProblem(problem.reason) }
+/** A problem with its label and its reason in English. */
+function worded(problem: RecordProblem<CompanyBookProblem>) {
+  return { ...problem, label: companyLabelInWords(problem.label), reason: companyEn.bookProblem(problem.reason) }
 }
 
 function patternInWords(problem: PatternProblem | null): string | null {

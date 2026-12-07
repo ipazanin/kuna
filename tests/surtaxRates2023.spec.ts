@@ -52,7 +52,7 @@ describe("Porezna's table of surtax rates for 2023", () => {
 
 describe("the owner's 2023 city", () => {
   const read = (rows: readonly SettingRow[]) =>
-    readSettingRows({ records: rows.map((row) => ({ record: row, id: row.id, label: row.key, fields: {} })), refused: [] }, INVESTMENT_SETTING_CHECKS, INVESTMENT_RETIRED_SETTING_KEYS)
+    readSettingRows({ records: rows.map((row) => ({ record: row, id: row.id, label: [row.key], fields: {} })), refused: [] }, INVESTMENT_SETTING_CHECKS, INVESTMENT_RETIRED_SETTING_KEYS)
 
   it('reads a code of the table, none for a city the table leaves out, and nothing for a code it lacks', () => {
     const of = (value: string) => cityOf2023([settingRow(SETTING_RECORDS, SURTAX_CITY_2023_KEY, value)])

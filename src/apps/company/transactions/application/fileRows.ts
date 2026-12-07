@@ -7,7 +7,6 @@ import { recordWithId } from '../../../../shared/storage/domain/recordsRead'
 import { LEDGER_WRITES } from '../../imports/application/ledgerWrites'
 import type { CompanyBooks } from '../../workbook/domain/readWorkbook'
 import { NOTHING_STORED, rowItemsOf, wholeItemId } from '../../workbook/domain/splits'
-import { words } from '../../workbook/domain/words'
 import { words as bookWords } from '../../workbook/application/words'
 import type { RowVerdict } from '../domain/verdictChanges'
 import { heldLabels, writeRowItems } from './itemWrites'
@@ -48,7 +47,11 @@ export function fileRows(
       continue
     }
     if (items.length > 1) {
-      refuseOn(verdict.category === row.category || filedInOneCategory(items) ? [] : [words.items.fileTheSplit(row.account, row.date, row.amount)])
+      refuseOn(
+        verdict.category === row.category || filedInOneCategory(items)
+          ? []
+          : [bookWords.writeRefusal({ kind: 'split-in-categories', row: { account: row.account, date: row.date, amount: row.amount } })],
+      )
       unit.of(LEDGER_WRITES).change(entry, { ...entry, flaggedBy: verdict.flaggedBy })
       continue
     }

@@ -27,6 +27,7 @@ import { words as rateWords } from '../../rates/presentation/words'
 import { words as screenWords } from '../../screenWords'
 import { useSpendingBooks } from '../../workbook/application/spendingStore'
 import { words as bookWords } from '../../workbook/application/words'
+import { labelInWords } from '../../../../shared/storage/application/words'
 import AvailableTiles from './AvailableTiles.vue'
 import EventCards from './EventCards.vue'
 import LatestEntriesCard from './LatestEntriesCard.vue'
@@ -149,6 +150,7 @@ function openGroupMonth(selection: ChartPointSelection): void {
         :title="plural(words.problems.title(state.workbook.problems.length), state.workbook.problems.length)"
         :problems="state.workbook.problems"
         :worded="bookWords.bookProblem"
+        :label-in-words="labelInWords"
         data-testid="spending-problems"
       />
       <EmptyState v-if="state.workbook.accounts.length === 0" icon="i-lucide-wallet" :title="words.empty.title" data-testid="spending-empty">

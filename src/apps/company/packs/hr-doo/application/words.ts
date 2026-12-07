@@ -11,6 +11,7 @@ import { croatianBucket } from '../../../workbook/domain/bucketNames'
 import { counted } from '../../../workbook/domain/slug'
 import type { SlugRefusal } from '../../../workbook/domain/slug'
 import { en as bookEn, hr as bookHr } from '../../../workbook/domain/words'
+import { companyLabelInWords } from '../../../workbook/application/words'
 import { ITEM_RECORDS } from '../../../workbook/domain/coreKinds'
 import { keyOfRecordId } from '../../../../../shared/storage/domain/recordId'
 import type { AdvanceItemProblem } from '../domain/advanceRepayments'
@@ -19,6 +20,7 @@ import type { CompanyFactsDraft, CompanyFactsField } from '../domain/companyFact
 import type { HrDooKeptReason } from '../domain/hrDooKeptReason'
 import type { HrDooProblem, YearEndTieParts } from '../domain/hrDooProblem'
 import type { HrDooWriteRefusal } from '../domain/hrDooWriteRefusal'
+import { planGuardInWords, scenarioGuardInWords } from './guardWords'
 import { scenarioName } from '../domain/scenarios/startingScenarios'
 import { TRIP_ITEM_FIELDS, TRIP_ROW_FIELDS } from '../domain/trips/tripBankRows'
 import type { TripRowProblem } from '../domain/trips/tripBankRows'
@@ -142,10 +144,10 @@ function namedUses(refusal: SlugRefusal<number>, phrase: Parameters<typeof count
 }
 
 /** Why a write to the pack's records is refused, in one language's words. */
-function hrDooRefusalIn(said: typeof domainEn, book: typeof bookEn, refusal: HrDooWriteRefusal): string {
+function hrDooRefusalIn(said: typeof domainEn, book: typeof bookEn, saidIn: Language, refusal: HrDooWriteRefusal): string {
   switch (refusal.kind) {
     case 'advance-item':
-      return `${refusal.advance}: ${advanceItemIn(said.reading, refusal.problem)}`
+      return `${companyLabelInWords(refusal.advance)}: ${advanceItemIn(said.reading, refusal.problem)}`
     case 'grant-name':
       return book.slugRefusal(namedUses(refusal.refusal, said.uses.assets))
     case 'employee-name':
@@ -155,13 +157,13 @@ function hrDooRefusalIn(said: typeof domainEn, book: typeof bookEn, refusal: HrD
     case 'already-a-scenario':
       return said.writes.alreadyAScenario(refusal.scenario)
     case 'scenario-stopped':
-      return said.writes.scenarioStopped(scenarioName(refusal.scenario), refusal.reason)
+      return said.writes.scenarioStopped(scenarioName(refusal.scenario), scenarioGuardInWords(refusal.guard, saidIn))
     case 'plan-guard':
-      return refusal.reason
+      return planGuardInWords(refusal.guard, saidIn)
     case 'plan-tab':
-      return said.writes.planTab(refusal.reason)
+      return said.writes.planTab(planGuardInWords(refusal.guard, saidIn))
     case 'trip-still-named':
-      return said.writes.tripStillNamed(refusal.trip, refusal.count)
+      return said.writes.tripStillNamed(companyLabelInWords(refusal.trip), refusal.count)
     case 'trip-row':
       return `${refusal.trip}: ${tripRowProblemIn(said.tripReading, refusal.problem)}`
   }
@@ -459,7 +461,7 @@ export const en = {
     advanceRepaid: (advance: string) => `the owner advance "${advance}" names it as paid back. Take it off the advance's Paid back by to change it`,
   },
   bookProblem: (problem: HrDooProblem): string => hrDooProblemIn(en.problems, problem),
-  writeRefusal: (refusal: HrDooWriteRefusal): string => hrDooRefusalIn(domainEn, bookEn, refusal),
+  writeRefusal: (refusal: HrDooWriteRefusal): string => hrDooRefusalIn(domainEn, bookEn, 'en', refusal),
   keptReason: (why: HrDooKeptReason): string => hrDooKeptIn(en.kept, why),
 }
 
@@ -587,7 +589,7 @@ export const hr: Translation<typeof en> = {
     advanceRepaid: (advance) => `je predujam vlasnika „${advance}” navodi kao povrat. Da biste je promijenili, maknite je iz polja Vraćeno isplatom na predujmu`,
   },
   bookProblem: (problem) => hrDooProblemIn(hr.problems, problem),
-  writeRefusal: (refusal) => hrDooRefusalIn(domainHr, bookHr, refusal),
+  writeRefusal: (refusal) => hrDooRefusalIn(domainHr, bookHr, 'hr', refusal),
   keptReason: (why) => hrDooKeptIn(hr.kept, why),
 }
 

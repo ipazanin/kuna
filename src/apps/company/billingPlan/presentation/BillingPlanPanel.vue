@@ -36,7 +36,7 @@ import FillYearDialog from './FillYearDialog.vue'
 import { plural } from '../../../../shared/text/translation'
 import CutText from '../../../../shared/ui/CutText.vue'
 import { words } from './words'
-import { words as bookWords } from '../../workbook/application/words'
+import { companyLabelInWords, words as bookWords } from '../../workbook/application/words'
 
 /** What is to be invoiced in a year and what the invoices billed of it, the newest plan rows first. */
 const { state } = useWorkbook()
@@ -180,7 +180,7 @@ const problems = computed(() => state.workbook?.problems.filter((problem) => pro
             </template>
             <NoteLine v-if="problems.length > 0" as="div" size="body" tone="error" class="px-4 pt-3 sm:px-5" data-testid="billing-problems">
               <span class="block">{{ plural(words.panel.leftOut(problems.length), problems.length) }}</span>
-              <span v-for="(problem, index) in problems" :key="index" class="block type-caption">{{ problem.label }}: {{ bookWords.bookProblem(problem.reason) }}</span>
+              <span v-for="(problem, index) in problems" :key="index" class="block type-caption">{{ companyLabelInWords(problem.label) }}: {{ bookWords.bookProblem(problem.reason) }}</span>
             </NoteLine>
             <EmptyState v-if="view.rows.length === 0" line>
               {{ words.panel.noRowsInYear(year) }} <DrillLink kind="record" :to="TERMS_LINK" in-prose class="text-highlighted">{{ words.panel.setTerms }}</DrillLink> {{ words.panel.fillOrAdd }}

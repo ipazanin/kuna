@@ -12,6 +12,7 @@ import { installedPack } from '../../packs/packContribution'
 import type { CategoryToSort } from '../../packs/packContribution'
 import { DISMISSAL_WRITES, dismissalOfMissingCategory, dismissalOfNewerClass } from '../../rules/application/dismissalWrites'
 import { useWorkbook } from '../../workbook/application/workbookStore'
+import { companyLabelInWords } from '../../workbook/application/words'
 import type { Dismissal } from '../../workbook/domain/dismissals'
 import { displayNamesOf } from '../../workbook/domain/displayName'
 import type { MissingStartingCategory } from '../../workbook/domain/packPart'
@@ -42,7 +43,7 @@ const toSort = computed((): readonly ToSortLine[] => {
     .filter((dismissal) => DISMISSED_KINDS.includes(dismissal.kind))
     .map((dismissal) => ({
       id: dismissal.id,
-      label: names.category(dismissal.key),
+      label: [names.category(dismissal.key)],
       reason: dismissal.dismissedOn === null ? words.categoriesToSort.dismissed : words.categoriesToSort.dismissedOn(dayLabel(dismissal.dismissedOn)),
       dismissal,
     }))
@@ -100,9 +101,9 @@ function restore(dismissal: Dismissal): void {
               size="sm"
               :loading="writes.saving(`add-${problem.missing.category.slug}`)"
               :disabled="writes.busy.value || writes.refused.value"
-              :aria-label="words.categoriesToSort.addNamed(problem.label)"
+              :aria-label="words.categoriesToSort.addNamed(companyLabelInWords(problem.label))"
               data-testid="add-missing-category"
-              @click="addMissing(problem.missing, problem.label)"
+              @click="addMissing(problem.missing, companyLabelInWords(problem.label))"
             />
             <UButton
               :label="words.categoriesToSort.dismiss"
@@ -112,9 +113,9 @@ function restore(dismissal: Dismissal): void {
               size="sm"
               :loading="writes.saving(`dismiss-missing-category-${problem.missing.category.slug}`)"
               :disabled="writes.busy.value || writes.refused.value"
-              :aria-label="words.categoriesToSort.dismissNamed(problem.label)"
+              :aria-label="words.categoriesToSort.dismissNamed(companyLabelInWords(problem.label))"
               data-testid="dismiss-missing-category"
-              @click="dismiss(dismissalOfMissingCategory(problem.missing.category.slug, today()), problem.label)"
+              @click="dismiss(dismissalOfMissingCategory(problem.missing.category.slug, today()), companyLabelInWords(problem.label))"
             />
           </span>
           <UButton
@@ -127,9 +128,9 @@ function restore(dismissal: Dismissal): void {
             class="self-start sm:self-auto"
             :loading="writes.saving(`dismiss-newer-class-${problem.newerClassOf}`)"
             :disabled="writes.busy.value || writes.refused.value"
-            :aria-label="words.categoriesToSort.dismissNamed(problem.label)"
+            :aria-label="words.categoriesToSort.dismissNamed(companyLabelInWords(problem.label))"
             data-testid="dismiss-newer-class"
-            @click="dismiss(dismissalOfNewerClass(problem.newerClassOf, today()), problem.label)"
+            @click="dismiss(dismissalOfNewerClass(problem.newerClassOf, today()), companyLabelInWords(problem.label))"
           />
           <UButton
             v-else-if="problem.dismissal !== undefined"
@@ -141,7 +142,7 @@ function restore(dismissal: Dismissal): void {
             class="self-start sm:self-auto"
             :loading="writes.saving(`restore-${problem.dismissal.id}`)"
             :disabled="writes.busy.value || writes.refused.value"
-            :aria-label="words.categoriesToSort.restoreNamed(problem.label)"
+            :aria-label="words.categoriesToSort.restoreNamed(companyLabelInWords(problem.label))"
             :data-testid="problem.dismissal.kind === 'missing-category' ? 'restore-missing-category' : 'restore-newer-class'"
             @click="restore(problem.dismissal)"
           />

@@ -3,22 +3,21 @@ import { recordsOf } from '../../../../../shared/storage/domain/recordsRead'
 import type { RecordId } from '../../../../../shared/storage/domain/recordId'
 import type { HrDooKeptReason } from './hrDooKeptReason'
 import { itemsTripsFile } from './trips/tripBankRows'
-import type { RecordCodec } from '../../../../../shared/storage/domain/recordCodec'
 import type { PackKey, PackPart } from '../../../workbook/domain/packPart'
 import { CATEGORY_NAMING, OWNER_ADVANCE_NAMING } from './categoryNaming'
 import { tabProblems } from '../../../workbook/domain/workbook'
 import type { OwnerAdvance, Workbook } from '../../../workbook/domain/workbook'
 import { assetPaymentProblems, assetsClaimingRows } from './assets/assetRegister'
 import type { Asset } from './assets/assets'
-import { ASSET_CODEC, readAssets } from './assets/assetsReading'
+import { readAssets } from './assets/assetsReading'
 import { COMPANY_FACT_SETTINGS } from './companyFacts'
 import type { CompanyFacts } from './companyFacts'
 import type { Employee } from './employees/employees'
-import { EMPLOYEE_CODEC, readEmployees } from './employees/employeesReading'
+import { readEmployees } from './employees/employeesReading'
 import type { PlanLine } from './forecast/plan'
-import { PLAN_CODEC, readPlan } from './forecast/planReading'
+import { readPlan } from './forecast/planReading'
 import type { Grant } from './grants/grants'
-import { GRANT_CODEC, readGrants } from './grants/grantsReading'
+import { readGrants } from './grants/grantsReading'
 import {
   ASSET_RECORDS,
   EMPLOYEE_RECORDS,
@@ -46,21 +45,18 @@ import {
 } from './hrDooWrites'
 import { tripRowProblems } from './trips/tripBankRows'
 import { problemOf } from '../../../../../shared/storage/domain/recordsRead'
-import { tripCodecs } from './trips/tripReading'
-import type { TripCodecs, TripFile } from './trips/tripReading'
-import { OWNER_ADVANCE_CODEC, advanceItemProblemsOf, readOwnerAdvances } from './ownerAdvancesReading'
+import type { TripFile } from './trips/tripReading'
+import { advanceItemProblemsOf, readOwnerAdvances } from './ownerAdvancesReading'
 import type { RepaidBy } from './ownerAdvancesReading'
 import { PACK_ROLES, TAX_FREE_ROLES } from './packRoles'
 import type { OwnerPayScenario } from './scenarios/ownerPayScenarios'
-import { SCENARIO_CODEC, readScenarios } from './scenarios/scenariosReading'
+import { readScenarios } from './scenarios/scenariosReading'
 import type { YearEndLine } from './yearEnd/yearEnd'
-import { YEAR_END_CODEC, readYearEnd } from './yearEnd/yearEndReading'
+import { readYearEnd } from './yearEnd/yearEndReading'
 import { STARTING_CATEGORIES } from '../preset/domain/startingCategories'
 import { startingRules } from '../preset/domain/startingRules'
 import { CATEGORY_CLASSES } from '../preset/domain/taxClassOf'
-import type { CompanyBookProblem } from '../../../workbook/domain/companyBookProblem'
 import { packProblem } from './hrDooProblem'
-import { words } from './words'
 
 /** The pack's part of the workbook: the records only the pack reads, the costs it hands core, and the facts its settings keys hold. */
 export interface HrDooPart {
@@ -92,9 +88,6 @@ export type HrDooWorkbook = Workbook & HrDooPart
 
 export const HR_DOO: PackKey<HrDooPart> = { name: 'hr-doo' }
 
-/** How the three trip kinds are stored, a travel order with no number labelled in the app's language. */
-export const TRIP_CODECS: TripCodecs = tripCodecs(words.tripReading)
-
 /** The workbook with the pack's part. Throws for a workbook read without the pack installed, which no pack screen is shown for. */
 export function hrDooWorkbook(workbook: Workbook): HrDooWorkbook {
   const part = packPart(workbook, HR_DOO)
@@ -107,15 +100,12 @@ export function hrDooWorkbook(workbook: Workbook): HrDooWorkbook {
 /**
  * The pack's part, read from its records against core's categories with the rules across them:
  * assets against the grants, plan lines against the categories and the scenarios, year-end konto
- * lines against the categories, and owner advances in an operating or taxes category.
+ * lines against the categories, and owner advances in an operating or taxes category. How each kind is stored is left to the
+ * pack's application, since a travel order, a leg and a cost that name nothing are labelled in the app's language.
  */
-export const HR_DOO_PART: PackPart<HrDooPart, CompanyFacts> = {
+export const HR_DOO_PART: Omit<PackPart<HrDooPart, CompanyFacts>, 'codecs'> = {
   key: HR_DOO,
   kinds: [OWNER_ADVANCE_WRITES, ASSET_WRITES, GRANT_WRITES, YEAR_END_WRITES, PLAN_WRITES, SCENARIO_WRITES, EMPLOYEE_WRITES, TRIP_WRITES, TRIP_LEG_WRITES, TRIP_COST_WRITES],
-  codecs: [OWNER_ADVANCE_CODEC, ASSET_CODEC, GRANT_CODEC, YEAR_END_CODEC, PLAN_CODEC, SCENARIO_CODEC, EMPLOYEE_CODEC, TRIP_CODECS.trip, TRIP_CODECS.leg, TRIP_CODECS.cost] as readonly RecordCodec<
-    unknown,
-    CompanyBookProblem
-  >[],
   schemaVersion: 2,
   settings: COMPANY_FACT_SETTINGS,
   categoryNaming: CATEGORY_NAMING,
@@ -168,7 +158,7 @@ export const HR_DOO_PART: PackPart<HrDooPart, CompanyFacts> = {
         ...tabProblems('employees', employees.problems),
         ...tabProblems('trips', [
           ...trips.trips.problems,
-          ...tripRowProblems(trips.trips.facts, core).map(({ trip, problem }) => problemOf({ id: trip.id, label: trip.number }, packProblem({ kind: 'trip-row', problem }))),
+          ...tripRowProblems(trips.trips.facts, core).map(({ trip, problem }) => problemOf({ id: trip.id, label: [trip.number] }, packProblem({ kind: 'trip-row', problem }))),
         ]),
         ...tabProblems('trip-legs', trips.legs.problems),
         ...tabProblems('trip-costs', trips.costs.problems),

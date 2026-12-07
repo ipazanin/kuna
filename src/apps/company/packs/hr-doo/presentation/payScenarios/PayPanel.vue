@@ -23,6 +23,8 @@ import type { HrDooWorkbook } from '../../domain/hrDooPart'
 import type { PayoutOptionId } from '../../domain/dividend/dividendCapacity'
 import { HUNDRED } from '../../domain/scenarios/marginalEuro'
 import { scenarioGuards } from '../../domain/scenarios/scenarioGuards'
+import { scenarioGuardInWords } from '../../application/guardWords'
+import { language } from '../../../../../../shared/text/language'
 import { scenarioName } from '../../domain/scenarios/startingScenarios'
 import BuildUpButton from '../BuildUpButton.vue'
 import FigureAsk from '../FigureAsk.vue'
@@ -72,7 +74,7 @@ const refusals = computed(
   () =>
     new Map(
       yearScenarios.value.flatMap((scenario) => {
-        const reasons = scenarioGuards(scenario).map((guard) => guard.reason)
+        const reasons = scenarioGuards(scenario).map((guard) => scenarioGuardInWords(guard, language))
         return reasons.length === 0 ? [] : [[scenario.slug, reasons] as const]
       }),
     ),

@@ -17,6 +17,7 @@ import { movedPartId } from '../domain/rowPayments'
 import { ITEM_WRITES } from '../../transactions/application/itemWrites'
 import { keyOfRecordId, newRecordId, recordIdOf } from '../../../../shared/storage/domain/recordId'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
+import type { RecordLabel } from '../../../../shared/storage/domain/recordLabel'
 import { ITEM_RECORDS, SPLIT_PART_RECORDS } from '../domain/coreKinds'
 import { newItemRecord, storedSplitKey } from '../domain/splitsReading'
 import type { ItemRecord } from '../domain/splitsReading'
@@ -49,7 +50,7 @@ export function giveRowsIds(unit: UnitOfWork, records: WorkbookRecords, newId: (
 /** What keeps books from before items from moving, since the move writes only what the books count today and repairs nothing. */
 export type ItemsMoveBlocker =
   /** A ledger row the reader cannot read, which no item can name. */
-  | { readonly kind: 'unreadable-row'; readonly label: string }
+  | { readonly kind: 'unreadable-row'; readonly label: RecordLabel }
   /** A part of the splits tab that cannot be read, or whose split the guards refuse, so its row counts whole today. Its row, when its key can be read. */
   | { readonly kind: 'refused-part'; readonly row: BlockedRow | null }
   /** A split of a row the pack keeps whole, so the row counts whole today. */

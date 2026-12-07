@@ -26,7 +26,7 @@ function changes(rows: readonly SettingRow[], key: string, value: string) {
 describe("an app's setting rows", () => {
   it('reads a known key and a retired one silently, and lists an unknown key and a value its check refuses', () => {
     const rows = [settingRow(KIND, 'note', 'anything'), settingRow(KIND, 'size', 'big'), settingRow(KIND, 'constructor', 'x'), settingRow(KIND, 'old_size', 'any')]
-    const reading = readSettingRows({ records: rows.map((row) => ({ record: row, id: row.id, label: row.key, fields: {} })), refused: [] }, CHECKS, RETIRED)
+    const reading = readSettingRows({ records: rows.map((row) => ({ record: row, id: row.id, label: [row.key], fields: {} })), refused: [] }, CHECKS, RETIRED)
 
     expect([reading.facts.map((row) => row.key), reading.problems.map((problem) => bookFaultIn(en.faults, problem.reason))]).toEqual([
       ['note', 'old_size'],

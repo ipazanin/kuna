@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { INSTRUMENT_WRITES, INVESTMENT_ACCOUNT_WRITES } from '../src/apps/investments/holdings/application/holdingWrites'
 import { SPIN_OFF_WRITES, SPLIT_WRITES, TRADE_WRITES, TRANSFER_WRITES } from '../src/apps/investments/transactions/application/transactionWrites'
 import { codecOfInvestmentsKind } from '../src/apps/investments/workbook/application/investmentsCodecs'
-import { en } from '../src/apps/investments/workbook/application/words'
+import { en, investmentsLabelInWords } from '../src/apps/investments/workbook/application/words'
 import {
   CASH_MOVEMENT_RECORDS,
   CHECK_RECORDS,
@@ -77,7 +77,7 @@ function booksOf(records: Records) {
 
 /** Each problem as its kind, the record's label and the reason in English. */
 function problemsOf(records: Records): [string, string, string][] {
-  return booksOf(records).problems.map((problem) => [problem.kind, problem.label, en.bookProblem(problem.reason)])
+  return booksOf(records).problems.map((problem) => [problem.kind, investmentsLabelInWords(problem.label), en.bookProblem(problem.reason)])
 }
 
 function roundTrip<R>(kind: RecordKind<R>, fields: RecordFields): RecordFields {

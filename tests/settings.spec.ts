@@ -15,11 +15,12 @@ import {
 } from '../src/apps/company/settings/domain/settings'
 import type { PackSettings, SettingEntry } from '../src/apps/company/settings/domain/settings'
 import { companySettingLabel, settingsErrorsInWords } from '../src/apps/company/settings/application/words'
-import { en as companyEn } from '../src/apps/company/workbook/application/words'
+import { costLabelsInSentence, inSentence, lineLabel } from '../src/apps/company/settings/presentation/profitAndLossWords'
+import { companyLabelInWords, en as companyEn } from '../src/apps/company/workbook/application/words'
 import type { CompanyBookProblem } from '../src/apps/company/workbook/domain/companyBookProblem'
 import type { RecordProblem } from '../src/shared/storage/domain/recordsRead'
 import type { SettingRow } from '../src/shared/storage/domain/settingRows'
-import { costLabelsInSentence, inSentence, lineLabel, presentedTransactions, shownLines } from '../src/apps/company/settings/domain/profitAndLossLabels'
+import { presentedTransactions, shownLines } from '../src/apps/company/settings/domain/profitAndLossLabels'
 import { bucketTotals } from '../src/apps/company/workbook/domain/bucketTotals'
 import { SETTING_RECORDS } from '../src/apps/company/workbook/domain/coreKinds'
 import { euros, ledger } from './fixtures/ledger'
@@ -60,7 +61,7 @@ function readSettingsTab<Values>(rows: readonly SettingEntry[], pack: PackSettin
 }
 
 function settingProblem(key: string, reason: string) {
-  return { id: recordIdOf(SETTING_RECORDS, key), label: key, reason }
+  return { id: recordIdOf(SETTING_RECORDS, key), label: [key], reason }
 }
 
 describe('parseSettings', () => {
@@ -103,7 +104,7 @@ describe('parseSettings', () => {
     const { settings, problems } = parseSettings(rows(['currency', 'EURO'], ['currency', 'USD'], ['number_locale', 'not a locale!'], ['owner_pay_module', 'maybe'], ['review_label', 'ai']))
 
     expect(settings).toEqual(DEFAULT_SETTINGS)
-    expect(problems.map((problem) => problem.label)).toEqual(['currency', 'currency', 'number_locale', 'owner_pay_module', 'review_label'])
+    expect(problems.map((problem) => companyLabelInWords(problem.label))).toEqual(['currency', 'currency', 'number_locale', 'owner_pay_module', 'review_label'])
     expect(problems.slice(0, 2).map((problem) => problem.reason)).toEqual(['set on more than one row, so the default is used', 'set on more than one row, so the default is used'])
   })
 
@@ -280,7 +281,7 @@ describe('company facts', () => {
   it('report the owner keys that the director row on the employees tab holds as keys the app does not know', () => {
     expect(
       parseSettings(rows(['hr_residence_city', 'Zagreb'], ['hr_birth_year', 1990], ['hr_pension_pillar_2', true], ['hr_dependants', 0]), packSettingKeys(COMPANY_FACT_SETTINGS)).problems.map(
-        (problem) => problem.label,
+        (problem) => companyLabelInWords(problem.label),
       ),
     ).toEqual(['hr_residence_city', 'hr_birth_year', 'hr_pension_pillar_2', 'hr_dependants'])
   })

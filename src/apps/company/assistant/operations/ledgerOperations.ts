@@ -1,14 +1,14 @@
 import { categoryOf, fieldsOf, flagOf, rowOf } from './companyCard'
 import type { CompanyCard, CompanyOperationSet } from './companyCard'
 import { words } from './words'
-import { words as bookWords } from '../../workbook/application/words'
+import { companyLabelInWords, words as bookWords } from '../../workbook/application/words'
 import { RULE_CONDITION_FIELDS, RULE_CONDITION_INPUTS, conditionsFromInput } from '../ruleConditionFields'
 import { writeOwnerShare } from '../../owner-share/application/ownerShareWrites'
 import { typedOwnerShare } from '../../owner-share/domain/ownerShare'
 import type { ShareTarget } from '../../owner-share/domain/ownerShare'
 import { installedPack } from '../../packs/packContribution'
 import { DISMISSAL_WRITES, dismissalOfGroup } from '../../rules/application/dismissalWrites'
-import { ruleRowLabel, writeRuleSave, writeRulesChange } from '../../rules/application/ruleWrites'
+import { writeRuleSave, writeRulesChange } from '../../rules/application/ruleWrites'
 import { categorisationContextOf } from '../../rules/domain/categorisationContext'
 import { withoutDismissed } from '../../rules/domain/dismissedSuggestions'
 import { ruleNameOf } from '../../rules/domain/proposeRule'
@@ -274,7 +274,7 @@ function writeRules(card: CompanyCard, change: RulesTabChange, settledBy: string
     rowsOfOneItem(workbook.transactions, workbook.splits),
     context,
     bookWords.bookProblem,
-    ruleRowLabel,
+    companyLabelInWords,
   )
   if (preview.refusals.length > 0) throw new StepRefused(preview.refusals.join(' '))
   const refiled = settledBy === null ? [] : confirmedRowsRefiledBy(settledBy, preview.backtest.humanConflicts)

@@ -40,7 +40,7 @@ const used = new Set<string>()
 function splitBooks(key: SplitKey, held: readonly SplitTabRow[]): { readonly bankRow: Transaction; readonly records: WorkbookRecords } {
   const [row] = ledger([{ date: key.date, amount: amountOf(key.rowAmount), balance: amountOf(key.rowBalance) }])
   const bankRow: Transaction = { ...row!, rowId: key.rowId }
-  const read = <R extends { readonly id: RecordId }>(records: readonly R[]): RecordsRead<R> => ({ records: records.map((record) => ({ record, id: record.id, label: '', fields: {} })), refused: [] })
+  const read = <R extends { readonly id: RecordId }>(records: readonly R[]): RecordsRead<R> => ({ records: records.map((record) => ({ record, id: record.id, label: [], fields: {} })), refused: [] })
   const records = workbookRecordsOf((kind) => (kind.name === SPLIT_PART_RECORDS.name ? read(held) : kind.name === LEDGER_RECORDS.name ? read([bankRow]) : NO_RECORDS) as never, null)
   return { bankRow, records }
 }

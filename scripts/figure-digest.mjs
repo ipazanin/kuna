@@ -141,8 +141,9 @@ import { loansNetWorthParts } from '../src/apps/loans/home/domain/loansNetWorthP
 import { FAKE_LOANS_SETS, fakeLoansDocument } from '../src/apps/loans/workbook/infrastructure/fake/fakeLoans.ts'
 import { LOANS_APP } from '../src/apps/loans/workbook/domain/loansApp.ts'
 import { LOANS_DOCUMENT } from '../src/apps/loans/workbook/infrastructure/loansDocument.ts'
-import { en as loansBookWords } from '../src/apps/loans/workbook/application/words.ts'
-import { en as investmentsBookWords } from '../src/apps/investments/workbook/application/words.ts'
+import { en as loansBookWords, loansLabelInWords } from '../src/apps/loans/workbook/application/words.ts'
+import { en as investmentsBookWords, investmentsLabelInWords } from '../src/apps/investments/workbook/application/words.ts'
+import { labelInWords } from '../src/shared/storage/application/words.ts'
 import { moneyFromAmount } from '../src/shared/money/money.ts'
 import { closedPositions } from '../src/apps/investments/holdings/domain/closedPositions.ts'
 import { accountSources } from '../src/apps/investments/imports/domain/accountIntake.ts'
@@ -190,7 +191,7 @@ import { paidFromAccounts, yearlyNet } from '../src/apps/assets/rows/domain/asse
 import { ASSETS_APP } from '../src/apps/assets/workbook/domain/assetsApp.ts'
 import { ASSET_RECORDS } from '../src/apps/assets/workbook/domain/assetKinds.ts'
 import { en as assetsBookWords } from '../src/apps/assets/workbook/application/words.ts'
-import { en as companyBookWords } from '../src/apps/company/workbook/application/words.ts'
+import { companyLabelInWords, en as companyBookWords } from '../src/apps/company/workbook/application/words.ts'
 import { rowLinksOf } from '../src/apps/spending/facts.ts'
 import { NO_RATES } from '../src/shared/money/rateBook.ts'
 import { keyOfRecordId } from '../src/shared/storage/domain/recordId.ts'
@@ -335,7 +336,7 @@ if (companyAsked) {
   // company.labels hashes the labels and what each item carries, so the read groups leave them out.
   const { labels: _labelRecords, recipes: _recipeRecords, ...recordsWithoutLabels } = records
   const { labels: _labels, itemLabels: _itemLabels, recipes: _recipes, ...workbookWithoutLabels } = raw
-  const companyWorded = (read) => wordedRead(read, companyBookWords.bookProblem)
+  const companyWorded = (read) => wordedRead(read, companyBookWords.bookProblem, companyLabelInWords)
   const { pack: packRecords, ...coreRecords } = recordsWithoutLabels
   group(
     'read.records',
@@ -352,7 +353,7 @@ if (companyAsked) {
     ...workbookWithoutLabels,
     settings: settingsWithoutReadTo,
     accounts: raw.accounts.map(({ sources: _sources, bank: _bank, ...account }) => account),
-    problems: wordedProblems(raw.problems, companyBookWords.bookProblem),
+    problems: wordedProblems(raw.problems, companyBookWords.bookProblem, companyLabelInWords),
   }
   group('read.workbook', [withoutSources, raw.categories.map((category) => [category.label, category.family, category.colour.stored, category.roles])])
   group(
@@ -361,7 +362,7 @@ if (companyAsked) {
   )
   // The bank of each account and the recipes Import reads files with move no figure, so read.records and read.workbook leave them out.
   group('read.recipes', [raw.accounts.map((account) => account.bank), raw.recipes])
-  group('settings.problems', wordedProblems(booked.problems, companyBookWords.bookProblem))
+  group('settings.problems', wordedProblems(booked.problems, companyBookWords.bookProblem, companyLabelInWords))
   group('settings.unread-keys', unreadSettingKeys(recordsOf(records.settings), installedPack().workbook?.settings ?? null))
   group('company.labels', () => [
     raw.labels,
@@ -555,9 +556,9 @@ function loansGroups(add) {
   const statements = statementsOfRun()
   // The share changes have a group of their own, so a file with none keeps the records' digest.
   const { loanShares, ...kept } = records
-  add('loans.read.records', Object.fromEntries(Object.entries(kept).map(([part, read]) => [part, wordedRead(read, loansBookWords.bookProblem)])))
-  add('loans.read.shares', wordedRead(loanShares, loansBookWords.bookProblem))
-  add('loans.read.problems', wordedProblems(workbook.problems, loansBookWords.bookProblem))
+  add('loans.read.records', Object.fromEntries(Object.entries(kept).map(([part, read]) => [part, wordedRead(read, loansBookWords.bookProblem, loansLabelInWords)])))
+  add('loans.read.shares', wordedRead(loanShares, loansBookWords.bookProblem, loansLabelInWords))
+  add('loans.read.problems', wordedProblems(workbook.problems, loansBookWords.bookProblem, loansLabelInWords))
   for (const [index, book] of workbook.bankLoans.entries()) {
     const at = `loans.bank-loan-${index + 1}`
     add(`${at}.plan`, book.plan)
@@ -667,10 +668,10 @@ function investmentsGroups(addGroup) {
   const add = (name, figures) => addGroup(name, typeof figures === 'function' ? () => investmentsFiguresOf(figures()) : investmentsFiguresOf(figures))
   const document = options.investments === undefined ? fakeInvestmentsDocument(AT, 'sample', today) : decodeDocument(readFileSync(options.investments, 'utf8'))
   const { records, workbook } = INVESTMENTS_DOCUMENT.read({ meta: { id: 'figures', source: 'browser', title: 'figures', syncedAt: AT }, document })
-  add('investments.read.records', Object.fromEntries(Object.entries(records).map(([part, read]) => [part, wordedRead(read, investmentsBookWords.bookProblem)])))
+  add('investments.read.records', Object.fromEntries(Object.entries(records).map(([part, read]) => [part, wordedRead(read, investmentsBookWords.bookProblem, investmentsLabelInWords)])))
   // How each account's rows come in, as the file says or Kuna reads it, has a group of its own, so the records keep their digest.
   addGroup('investments.read.sources', [...accountSources(workbook.book).values()])
-  add('investments.read.problems', wordedProblems(workbook.problems, investmentsBookWords.bookProblem))
+  add('investments.read.problems', wordedProblems(workbook.problems, investmentsBookWords.bookProblem, investmentsLabelInWords))
   cashMovements = cashMovementTargetsOf(workbook.book)
   add('investments.published.targets', cashMovements)
   const prices = pricesOfInput()
@@ -735,14 +736,17 @@ function investmentsGroups(addGroup) {
   return () => ({ parts: investmentsNetWorthParts(figures), notes: [] })
 }
 
-/** A read with each refused record's problem in English words, since the digest hashes a problem as the sentence a person reads. */
-function wordedRead(read, worded) {
-  return { ...read, refused: wordedProblems(read.refused, worded) }
+/**
+ * A read with each record's label and each refused record's problem in English words, since the digest hashes a label and a problem as the
+ * words a person reads. `named` words a label as the app does.
+ */
+function wordedRead(read, worded, named) {
+  return { records: read.records.map((stored) => ({ ...stored, label: named(stored.label) })), refused: wordedProblems(read.refused, worded, named) }
 }
 
-/** Each problem with its reason in English words. */
-function wordedProblems(problems, worded) {
-  return problems.map((problem) => ({ ...problem, reason: worded(problem.reason) }))
+/** Each problem with its label and its reason in English words. */
+function wordedProblems(problems, worded, named) {
+  return problems.map((problem) => ({ ...problem, label: named(problem.label), reason: worded(problem.reason) }))
 }
 
 /** The house price index of an Assets input: the fake one for a fake set, the saved DZS answer given, or failed without one. */
@@ -763,9 +767,9 @@ function assetsGroups(add, loansBook, linkedRows) {
   const { records, workbook } = ASSETS_DOCUMENT.read({ meta: { id: 'figures', source: 'browser', title: 'figures', syncedAt: AT }, document })
   // The share changes have a group of their own, so a file with none keeps the records' digest.
   const { assets, valuations, assetShares } = records
-  add('assets.read.records', { assets: wordedRead(assets, assetsBookWords.bookProblem), valuations: wordedRead(valuations, assetsBookWords.bookProblem) })
-  add('assets.read.shares', wordedRead(assetShares, assetsBookWords.bookProblem))
-  add('assets.read.problems', wordedProblems(workbook.problems, assetsBookWords.bookProblem))
+  add('assets.read.records', { assets: wordedRead(assets, assetsBookWords.bookProblem, labelInWords), valuations: wordedRead(valuations, assetsBookWords.bookProblem, labelInWords) })
+  add('assets.read.shares', wordedRead(assetShares, assetsBookWords.bookProblem, labelInWords))
+  add('assets.read.problems', wordedProblems(workbook.problems, assetsBookWords.bookProblem, labelInWords))
   const index = houseIndexOfInput()
   const loans = loansBook === null ? null : assetLoansOf(bankLoansOf(loansBook, today))
   for (const [place, asset] of assetsOnDay(workbook, today, index, loans).entries()) {
@@ -849,7 +853,7 @@ async function spendingGroups(addGroup, loansBook) {
   const { records, workbook } = SPENDING_DOCUMENT.read({ meta: { id: 'figures', source: 'browser', title: 'figures', syncedAt: AT }, document })
   // The bank's fields and the kinds only statements use have a group of their own, so a file with none of them keeps this digest.
   const { accounts, categories, transactions, budgets, rules } = records
-  const worded = (read) => wordedRead(read, spendingBookWords.bookProblem)
+  const worded = (read) => wordedRead(read, spendingBookWords.bookProblem, labelInWords)
   add('spending.read.records', { accounts: worded(accounts), categories: worded(categories), budgets: worded(budgets), transactions: worded(transactions) })
   add('spending.read.statements', {
     rules: worded(rules),
@@ -876,7 +880,7 @@ async function spendingGroups(addGroup, loansBook) {
       'spending.read.cards',
       accounts.records.map(({ record }) => record.cards),
     )
-  add('spending.read.problems', wordedProblems(workbook.problems, spendingBookWords.bookProblem))
+  add('spending.read.problems', wordedProblems(workbook.problems, spendingBookWords.bookProblem, labelInWords))
   add('spending.published.links', () => rowLinksOf(workbook, rates.everyday))
   const rates = await ratesOfInput(ratesNeeded(workbook), options['fake-spending'] !== undefined)
   for (const [place, account] of workbook.accounts.entries()) {

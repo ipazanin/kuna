@@ -1,4 +1,5 @@
 <script setup lang="ts" generic="Problem extends WorkbookProblem<unknown>">
+import { companyLabelInWords } from '../../workbook/application/words'
 import type { WorkbookProblem } from '../../workbook/domain/workbook'
 
 /** The problems of the workbook's tabs, one line each. `worded` words a line's reason in the page's language. */
@@ -23,7 +24,7 @@ defineSlots<{
         ></span
       >
       <span class="min-w-0 flex-1 text-toned"
-        ><span class="text-highlighted">{{ problem.label }}</span
+        ><span class="text-highlighted">{{ companyLabelInWords(problem.label) }}</span
         >: {{ worded(problem.reason) }}</span
       >
       <slot name="action" :problem="problem" />
