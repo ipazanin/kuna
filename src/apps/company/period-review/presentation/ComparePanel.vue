@@ -75,10 +75,8 @@ const review = computed(() => {
     key: row.category,
     category: names.value.category(row.category),
     family: displayName(row.family),
-    current: row.current?.amount ?? null,
-    currentTo: row.current === null ? null : drillLocation(row.current.drill),
-    prior: row.prior?.amount ?? null,
-    priorTo: row.prior === null ? null : drillLocation(row.prior.drill),
+    current: row.current,
+    prior: row.prior,
     change: row.change,
   })
   const sectionTitles = { income: shown.bucketLabels.income, cost: words.costs, outside: words.outside }
@@ -192,15 +190,11 @@ const shownSections = computed(() => {
                 </th>
                 <td class="hidden text-muted @2xl:table-cell">{{ row.family }}</td>
                 <td class="text-end">
-                  <DrillLink v-if="row.current !== null" kind="rows" :to="row.currentTo" :label="words.openRows(row.category, review.currentLabel)">
-                    <MoneyText :cents="row.current" />
-                  </DrillLink>
+                  <MoneyText v-if="row.current !== null" :cents="row.current" />
                   <span v-else class="text-muted">–</span>
                 </td>
                 <td class="text-end">
-                  <DrillLink v-if="row.prior !== null" kind="rows" :to="row.priorTo" :label="words.openRows(row.category, review.priorLabel ?? '')">
-                    <MoneyText :cents="row.prior" class="text-muted" />
-                  </DrillLink>
+                  <MoneyText v-if="row.prior !== null" :cents="row.prior" class="text-muted" />
                   <span v-else class="text-muted">–</span>
                 </td>
                 <td class="hidden text-end @md:table-cell">

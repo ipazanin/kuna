@@ -9,9 +9,9 @@ import type { Booking } from '../../workbook/domain/workbook'
 export interface CategoryChange {
   readonly category: string
   readonly family: string
-  readonly current: Figure | null
+  readonly current: Money | null
   /** Null when there is no prior stretch to compare with. */
-  readonly prior: Figure | null
+  readonly prior: Money | null
   /** Current less prior, a missing side counting as zero. Null without a prior stretch, or when it is partial. */
   readonly change: Money | null
 }
@@ -49,15 +49,12 @@ export function categoryChanges(
         return {
           category,
           family: (thisOne ?? earlierOne)?.family ?? '',
-          current: thisOne?.amount ?? null,
-          prior: prior === null ? null : (earlierOne?.amount ?? null),
+          current: thisOne?.amount.amount ?? null,
+          prior: prior === null ? null : (earlierOne?.amount.amount ?? null),
           change: prior === null || prior.partial ? null : subtractMoney(thisOne?.amount.amount ?? ZERO, earlierOne?.amount.amount ?? ZERO),
         }
       })
-      .sort(
-        (left, right) =>
-          Math.abs(right.change ?? 0) - Math.abs(left.change ?? 0) || Math.abs(right.current?.amount ?? 0) - Math.abs(left.current?.amount ?? 0) || left.category.localeCompare(right.category),
-      )
+      .sort((left, right) => Math.abs(right.change ?? 0) - Math.abs(left.change ?? 0) || Math.abs(right.current ?? 0) - Math.abs(left.current ?? 0) || left.category.localeCompare(right.category))
   }
   const sections: CategoryChangeSection[] = [
     {

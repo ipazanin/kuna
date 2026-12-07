@@ -22,7 +22,7 @@ describe('categoryChanges', () => {
     const costs = sections.find((section) => section.key === 'cost')?.rows ?? []
 
     // travel 900 against 300, equipment new at 200, accounting gone from 100.
-    expect(costs.map((row) => [row.category, row.current?.amount ?? null, row.prior?.amount ?? null, row.change])).toEqual([
+    expect(costs.map((row) => [row.category, row.current, row.prior, row.change])).toEqual([
       ['travel', euros(900), euros(300), euros(600)],
       ['equipment', euros(200), null, euros(200)],
       ['accounting', null, euros(100), euros(-100)],
