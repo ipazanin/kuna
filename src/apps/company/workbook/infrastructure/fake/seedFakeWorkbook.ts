@@ -146,7 +146,7 @@ export async function seedFakeWorkbook(variant: string | null, staffOf: (variant
   }
   const source = variant?.startsWith('browser') ? 'browser' : 'drive'
   const savedAt = new Date().toISOString()
-  const beforeItems = variant?.endsWith('no-row-ids') === true || variant?.endsWith('refused-splits') === true
+  const beforeItems = OLDER_BOOKS_BY_SUFFIX.some(([suffix]) => variant?.endsWith(suffix) === true)
   const made = (beforeItems ? fakeWorkbookDocumentBeforeItems : fakeWorkbookDocument)(savedAt, source, staffOf(variant), variant?.endsWith('donations') ?? false)
   const seeded = variant === 'unregistered' ? withoutRegistrationDay(made) : variant?.endsWith('older-interest') === true ? withOlderInterestCategory(made) : made
   const full = changedBy(CHANGES_BY_SUFFIX, variant, seeded)
