@@ -152,8 +152,8 @@ export function startingChange(category: { readonly slug: string; readonly roles
 }
 
 /**
- * The starting categories the books lack by short name that a starting rule of the day files into, unless the person dismissed
- * the offer, each with those rules that no rule of the books has the id of.
+ * The starting categories the books lack by short name, unless the person dismissed the offer, each with the starting rules of
+ * the day that file into it and that no rule of the books has the id of.
  */
 export function missingStartingCategories(
   categories: readonly { readonly slug: string }[],
@@ -163,8 +163,7 @@ export function missingStartingCategories(
 ): MissingStartingCategory[] {
   const held = new Set(categories.map((category) => category.slug))
   const seeded = startingRules(on)
-  const filed = new Set(seeded.map((rule) => rule.category))
-  return STARTING_CATEGORIES.filter((category) => filed.has(category.slug) && !held.has(category.slug) && !missingCategoryDismissed(dismissals, category.slug)).map((category) => ({
+  return STARTING_CATEGORIES.filter((category) => !held.has(category.slug) && !missingCategoryDismissed(dismissals, category.slug)).map((category) => ({
     category,
     rules: seeded.flatMap((rule, index) => (rule.category !== category.slug || rules.some((book) => sameRuleId(book.id, rule.id)) ? [] : [{ rule, before: startingPlaceOf(seeded, index, rules) }])),
   }))

@@ -26,10 +26,10 @@ afterEach(async () => forgetCaches(used))
 const ON = civil('2026-10-30')
 
 describe('the starting categories older books lack', () => {
-  it('offers only the starting categories a starting rule files into, with every starting rule, to books made without them', () => {
+  it('offers every starting category to books made without them, with every starting rule', () => {
     const offers = missingStartingCategories([], [], [], ON)
 
-    expect(offers.map((offer) => offer.category.slug)).toEqual(['vat', 'corporate-income-tax', 'payroll-contributions', 'late-payment-interest'])
+    expect(offers.map((offer) => offer.category.slug)).toEqual(STARTING_CATEGORIES.map((category) => category.slug))
     expect(offers.flatMap((offer) => offer.rules.map(({ rule }) => rule.id)).sort()).toEqual(
       startingRules(ON)
         .map((rule) => rule.id)
@@ -37,11 +37,15 @@ describe('the starting categories older books lack', () => {
     )
   })
 
-  it('offers no starting category that no starting rule files into', () => {
+  it('offers a starting category that no starting rule files into, with no rules', () => {
     const filed = new Set(startingRules(ON).map((rule) => rule.category))
+    const unfiled = STARTING_CATEGORIES.find((category) => !filed.has(category.slug))!
+    const held = STARTING_CATEGORIES.filter((category) => category.slug !== unfiled.slug)
 
-    expect(STARTING_CATEGORIES.some((category) => !filed.has(category.slug))).toBe(true)
-    expect(missingStartingCategories([], [], [], ON).every((offer) => filed.has(offer.category.slug))).toBe(true)
+    const offers = missingStartingCategories(held, startingRules(ON), [], ON)
+
+    expect(offers.map((offer) => [offer.category.slug, offer.rules])).toEqual([[unfiled.slug, []]])
+    expect(missingStartingCategories(held, startingRules(ON), [dismissalOfMissingCategory(unfiled.slug, ON)], ON)).toEqual([])
   })
 
   it('offers none the books hold, a dismissed one, or a rule whose id the books hold', () => {

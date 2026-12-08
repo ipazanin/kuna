@@ -147,7 +147,10 @@ const payments = computed(() => {
             <tr v-for="year in standing.schedule.years" :key="year.year">
               <th scope="row" class="figure text-start font-normal text-toned">{{ year.year }}</th>
               <td class="figure text-end text-toned">{{ words.rate(percentText(year.rate), year.doubled) }}</td>
-              <td class="text-end"><MoneyText :cents="year.charge.amount" /></td>
+              <td class="text-end">
+                <MoneyText :cents="year.charge.amount" />
+                <p v-if="year.deductible.amount < year.charge.amount" class="type-caption">{{ said.yearDeductible }} <MoneyText :cents="year.deductible.amount" /></p>
+              </td>
             </tr>
           </tbody>
         </FigureTable>

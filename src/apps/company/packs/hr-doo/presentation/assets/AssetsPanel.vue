@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import UIcon from '@nuxt/ui/components/Icon.vue'
 import USwitch from '@nuxt/ui/components/Switch.vue'
 
-import { civilDate, daysBetween, yearOf } from '../../../../../../shared/calendar/civilDate'
+import { civilDate, daysBetween, today, yearOf } from '../../../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../../../shared/calendar/civilDate'
 import { dayLabel, dayRangeLabel } from '../../../../../../shared/calendar/dayLabel'
 import type { LedgerWindow } from '../../../../../../shared/calendar/ledgerWindow'
@@ -75,10 +75,9 @@ const GROUPS: Readonly<Record<AssetGroup, string>> = words.groups
 const grantSlugs = computed(() => props.workbook.grants.map((grant) => grant.slug))
 const readAssetRows = (records: RecordsRead<Asset>) => readAssets(records, new Set(grantSlugs.value))
 
-const now = new Date()
-const today = civilDate(now.getFullYear(), now.getMonth() + 1, now.getDate())
-const thisYear = yearOf(today)
-const thisMonth = monthLabel(monthOf(today))
+const day = today()
+const thisYear = yearOf(day)
+const thisMonth = monthLabel(monthOf(day))
 
 /** The doubled rates live in the address only, so a reload or a shared link keeps them and nothing is written. */
 const doubledAsked = computed(() => route.query.rates === 'doubled')
@@ -107,9 +106,9 @@ const bookSchedules = computed(() => {
 })
 const bookRange = useChartRange(
   () => bookValueSpan(bookSchedules.value),
-  () => today,
+  () => day,
 )
-const bookValue = computed(() => bookValueChart(bookSchedules.value, today, chartTokens(), bookRange.window.value))
+const bookValue = computed(() => bookValueChart(bookSchedules.value, day, chartTokens(), bookRange.window.value))
 
 function when(year: number): 'past' | 'current' | 'ahead' {
   return year < thisYear ? 'past' : year === thisYear ? 'current' : 'ahead'
@@ -131,13 +130,13 @@ function assetsView(workbook: HrDooWorkbook, window: LedgerWindow, year: number)
   const yearsDepreciation = years.find((entry) => entry.year === year)?.total.amount ?? ZERO
   const bookValue = sumMoney(lines.map((line) => line.bookValue))
   const grantLines = shown.grants.map(grantLine)
-  const deferredToday = sumMoney(shown.grants.map((schedule) => deferredOn(schedule, today).amount))
+  const deferredToday = sumMoney(shown.grants.map((schedule) => deferredOn(schedule, day).amount))
   const releasedInYear = sumMoney(shown.grants.map((schedule) => schedule.years.find((entry) => entry.year === year)?.released.amount ?? ZERO))
   const exposures = grants.flatMap((grant) => {
-    const exposure = clawbackExposure(grant, today)
+    const exposure = clawbackExposure(grant, day)
     return exposure === null ? [] : [exposure.amount.amount]
   })
-  const firstCondition = grants.flatMap((grant) => (grant.employmentRequiredUntil !== null && grant.employmentRequiredUntil >= today ? [grant.employmentRequiredUntil] : [])).sort()[0]
+  const firstCondition = grants.flatMap((grant) => (grant.employmentRequiredUntil !== null && grant.employmentRequiredUntil >= day ? [grant.employmentRequiredUntil] : [])).sort()[0]
   const unmatchedAssets = register.assets.filter((entry) => entry.payment === null && entry.asset.rowId === null).map((entry) => entry.asset.name)
   const lostLinks = register.assets.filter((entry) => entry.payment === null && entry.asset.rowId !== null).map((entry) => entry.asset.name)
   const held = lines.filter((line) => line.gone === null).length
@@ -263,12 +262,12 @@ function assetsView(workbook: HrDooWorkbook, window: LedgerWindow, year: number)
     const { asset } = schedule
     const yearNow = schedule.years.find((entry) => entry.year === year)
     const rateYear = yearNow ?? schedule.years.at(-1)
-    const bookValueToday = bookValueOn(schedule, today).amount
+    const bookValueToday = bookValueOn(schedule, day).amount
     const lastMonth = schedule.months.at(-1)?.month
     const gone =
-      schedule.writeOff !== null && schedule.writeOff.on <= today
+      schedule.writeOff !== null && schedule.writeOff.on <= day
         ? (schedule.treatment === 'small-inventory' ? words.writtenOff : words.disposed)(dayLabel(schedule.writeOff.on))
-        : bookValueToday === 0 && asset.bought <= today && lastMonth !== undefined
+        : bookValueToday === 0 && asset.bought <= day && lastMonth !== undefined
           ? words.writtenOffBy(monthLabel(lastMonth))
           : null
     return {
@@ -283,7 +282,7 @@ function assetsView(workbook: HrDooWorkbook, window: LedgerWindow, year: number)
       rate: schedule.treatment === 'small-inventory' || rateYear === undefined ? words.smallInventory : words.rate(percentText(rateYear.rate), rateYear.doubled),
       rateLink: ruleLink(schedule.treatment === 'small-inventory' ? 'hr.cit.asset-threshold' : 'hr.cit.depreciation-rates'),
       charge: yearNow?.charge.amount ?? null,
-      accumulated: accumulatedDepreciationOn(schedule, today).amount,
+      accumulated: accumulatedDepreciationOn(schedule, day).amount,
       bookValue: bookValueToday,
       gone,
       fundedBy: asset.fundedBy === '' ? null : asset.fundedBy,
@@ -292,7 +291,7 @@ function assetsView(workbook: HrDooWorkbook, window: LedgerWindow, year: number)
 
   function grantLine(schedule: GrantReleaseSchedule): GrantLine {
     const { grant } = schedule
-    const exposure = clawbackExposure(grant, today)
+    const exposure = clawbackExposure(grant, day)
     return {
       key: grant.slug,
       name: grant.slug,
@@ -313,7 +312,7 @@ function employmentState(until: CivilDate | null): string | null {
   if (until === null) {
     return null
   }
-  const days = daysBetween(today, until)
+  const days = daysBetween(day, until)
   if (days > 0) {
     return plural(words.daysToGo(days), days)
   }
@@ -356,7 +355,7 @@ function employmentState(until: CivilDate | null): string | null {
 
       <AppCard :title="words.panel.registerTitle" :subtitle="words.panel.registerSubtitle" collapse-id="year.asset-register" :summary="view.registerSummary">
         <div class="px-4 pt-3 pb-3 sm:px-3">
-          <AssetRegister :lines="view.lines" :totals="view.totals" :year="year" :today="dayLabel(today)" />
+          <AssetRegister :lines="view.lines" :totals="view.totals" :year="year" :today="dayLabel(day)" />
         </div>
         <div
           v-if="view.unmatchedAssets.length > 0 || view.lostLinks.length > 0 || view.unmatchedPurchases.length > 0 || view.mismatchedPayments.length > 0"

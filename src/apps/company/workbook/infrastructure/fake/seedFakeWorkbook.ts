@@ -93,6 +93,28 @@ const LEFT_OUT: readonly (readonly [suffix: string, kind: string])[] = [
   ['no-ledger', 'ledger-row'],
 ]
 
+type DocumentChange = (document: WorkbookDocument) => WorkbookDocument
+
+/** The change a variant makes to the books, by the end of its name. */
+const CHANGES_BY_SUFFIX: readonly (readonly [suffix: string, change: DocumentChange])[] = [
+  ['copied', withCopiedRow],
+  ['open-advance', withOpenAdvance],
+  ['unplaced', withUnplacedPayment],
+  ['matching', withPaymentsMatched],
+  ['owner-pay-counted', withDirector],
+]
+
+/** The change a variant makes to give the books the shape older books had, by the end of its name. */
+const OLDER_BOOKS_BY_SUFFIX: readonly (readonly [suffix: string, change: DocumentChange])[] = [
+  ['no-row-ids', withoutRowIds],
+  ['refused-splits', withRefusedSplits],
+]
+
+function changedBy(changes: readonly (readonly [suffix: string, change: DocumentChange])[], variant: string | null, document: WorkbookDocument): WorkbookDocument {
+  const change = changes.find(([suffix]) => variant?.endsWith(suffix) === true)?.[1]
+  return change === undefined ? document : change(document)
+}
+
 /**
  * Fills the browser from the synthetic workbook, as a successful sync would, and chooses it: a file
  * on the fake build's Drive, or with `?fake=browser` a workbook kept in this browser with changes nine
@@ -127,20 +149,10 @@ export async function seedFakeWorkbook(variant: string | null, staffOf: (variant
   const beforeItems = variant?.endsWith('no-row-ids') === true || variant?.endsWith('refused-splits') === true
   const made = (beforeItems ? fakeWorkbookDocumentBeforeItems : fakeWorkbookDocument)(savedAt, source, staffOf(variant), variant?.endsWith('donations') ?? false)
   const seeded = variant === 'unregistered' ? withoutRegistrationDay(made) : variant?.endsWith('older-interest') === true ? withOlderInterestCategory(made) : made
-  const full = variant?.endsWith('copied')
-    ? withCopiedRow(seeded)
-    : variant?.endsWith('open-advance')
-      ? withOpenAdvance(seeded)
-      : variant?.endsWith('unplaced')
-        ? withUnplacedPayment(seeded)
-        : variant?.endsWith('matching')
-          ? withPaymentsMatched(seeded)
-          : variant?.endsWith('owner-pay-counted')
-            ? withDirector(seeded)
-            : seeded
+  const full = changedBy(CHANGES_BY_SUFFIX, variant, seeded)
   const missing = LEFT_OUT.find(([suffix]) => variant?.endsWith(suffix))?.[1] ?? null
   const planned = variant?.endsWith('category-move') ? { ...full, records: { ...full.records, 'hr-doo.plan-line': [...(full.records['hr-doo.plan-line'] ?? []), ...categoryMovePlanRecords()] } } : full
-  const unlinked = variant?.endsWith('no-row-ids') ? withoutRowIds(planned) : variant?.endsWith('refused-splits') ? withRefusedSplits(planned) : planned
+  const unlinked = changedBy(OLDER_BOOKS_BY_SUFFIX, variant, planned)
   const kept = missing === null ? unlinked : { ...unlinked, records: { ...unlinked.records, [missing]: [] } }
   const mailOnly = bankStillMails(variant) ? withMailOnly(kept) : kept
   const mailed =
