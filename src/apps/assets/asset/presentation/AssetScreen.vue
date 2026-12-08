@@ -189,9 +189,9 @@ function openValuation(key: string | null): void {
         />
         <template v-if="shown.link.kind === 'linked' && shown.equity.owed !== null">
           <KpiTile
-            :label="words.tiles.owedOn(shown.link.loan.name)"
+            :label="words.tiles.owed"
             :value="formatMoney(shown.equity.owed)"
-            :caption="shown.link.loan.whole === undefined ? '' : words.tiles.partOfOwed(formatMoney(shown.link.loan.whole))"
+            :caption="words.tiles.owedCaption(shown.link.loan.name, shown.link.loan.whole === undefined ? null : formatMoney(shown.link.loan.whole))"
             :to="shown.link.loan.to"
             data-testid="asset-owed"
           />

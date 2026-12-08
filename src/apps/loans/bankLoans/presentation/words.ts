@@ -43,7 +43,7 @@ export const en = {
   terms: (count: number, principal: string): EnglishForms => ({ one: `${principal} over 1 instalment`, other: `${principal} over ${count} instalments` }),
   noPlanTitle: "Kuna cannot work out this loan's plan",
   noPlan: (day: string) => `No rate period starts at its first instalment on ${day}. Add one under Rate periods.`,
-  missing: 'The Loans file holds no bank loan by this link. It may have been deleted.',
+  missing: 'This bank loan is not in the Loans file. It may have been deleted.',
   /** Who pays the subsidy, or the subsidy itself when the loan does not say. */
   subsidyPays: (payer: string) => (payer === '' ? 'Subsidy pays' : `${payer} pays`),
   hero: {
@@ -404,7 +404,7 @@ export const hr: Translation<typeof en> = {
   terms: (count, principal) => ({ one: `${principal} u ${count} anuitetu`, few: `${principal} u ${count} anuiteta`, other: `${principal} u ${count} anuiteta` }),
   noPlanTitle: 'Kuna ne može izračunati otplatni plan ovog kredita',
   noPlan: (day) => `Nijedno razdoblje kamatne stope ne počinje s prvim anuitetom ${day} Dodajte ga u odjeljku Razdoblja kamatne stope.`,
-  missing: 'U datoteci kredita nema kredita s ovom poveznicom. Možda je obrisan.',
+  missing: 'Ovog kredita nema u datoteci kredita. Možda je obrisan.',
   subsidyPays: (payer) => (payer === '' ? 'Plaća subvencija' : `Plaća ${payer}`),
   hero: {
     owedToday: 'Dug danas',

@@ -136,7 +136,7 @@ export const assetsSourceScreens = [
     hash: `#/assets/asset?asset=${SAMPLE_FLAT}`,
     title: 'Flat in Zagreb',
     charts: 0,
-    shows: [ASSETS.flat.value.english, ASSETS.flat.caption, 'Owed on the Home loan', ASSETS.flat.owed.english, 'Yours after the loan', ASSETS.flat.yours.english, 'Valuations'],
+    shows: [ASSETS.flat.value.english, ASSETS.flat.caption, 'Owed on the loan', 'Home loan', ASSETS.flat.owed.english, 'Yours after the loan', ASSETS.flat.yours.english, 'Valuations'],
     lacks: ['Your part'],
   },
   {
@@ -145,7 +145,7 @@ export const assetsSourceScreens = [
     hash: `#/assets/asset?asset=${SAMPLE_FLAT}`,
     title: 'Flat in Zagreb',
     charts: 0,
-    shows: [ASSETS.flat.value.croatian, 'preračunato na', 'Dug po kreditu „Home loan”', ASSETS.flat.owed.croatian, 'Vaše nakon kredita', ASSETS.flat.yours.croatian, 'Procjene'],
+    shows: [ASSETS.flat.value.croatian, 'preračunato na', 'Dug po kreditu', 'Home loan', ASSETS.flat.owed.croatian, 'Vaše nakon kredita', ASSETS.flat.yours.croatian, 'Procjene'],
   },
   {
     name: 'assets-flat-no-loans',
@@ -267,7 +267,7 @@ export const assetsSourceScreens = [
     hash: `#/assets/asset?asset=${SEASIDE_FLAT}`,
     title: 'Flat on the coast',
     charts: 0,
-    shows: ['Your part', '50% of the value', 'Owed on the Home loan', 'Your part of', 'Yours after the loan', 'From the start'],
+    shows: ['Your part', '50% of the value', 'Owed on the loan', 'Home loan, your part of', 'Yours after the loan', 'From the start'],
   },
   {
     name: 'assets-seaside-co-owned-croatian',
@@ -275,7 +275,7 @@ export const assetsSourceScreens = [
     hash: `#/assets/asset?asset=${SEASIDE_FLAT}`,
     title: 'Flat on the coast',
     charts: 0,
-    shows: ['Vaš dio', 'vrijednosti', 'Dug po kreditu „Home loan”', 'Vaš dio duga od', 'Vaše nakon kredita', 'Od početka'],
+    shows: ['Vaš dio', 'vrijednosti', 'Dug po kreditu', 'Home loan, vaš dio duga od', 'Vaše nakon kredita', 'Od početka'],
   },
   {
     name: 'assets-seaside-co-owned-loan-whole',
@@ -283,7 +283,7 @@ export const assetsSourceScreens = [
     hash: `#/assets/asset?asset=${SEASIDE_FLAT}`,
     title: 'Flat on the coast',
     charts: 0,
-    shows: ['Your part', 'Owed on the Home loan', 'its loan counts whole until you give the loan your part in Loans'],
+    shows: ['Your part', 'Owed on the loan', 'Home loan', 'its loan counts whole until you give the loan your part in Loans'],
   },
   {
     name: 'assets-seaside-co-owned-loan-whole-croatian',
@@ -291,7 +291,7 @@ export const assetsSourceScreens = [
     hash: `#/assets/asset?asset=${SEASIDE_FLAT}`,
     title: 'Flat on the coast',
     charts: 0,
-    shows: ['Vaš dio', 'Dug po kreditu „Home loan”', 'računa u cijelosti dok mu u Kreditima ne upišete svoj dio'],
+    shows: ['Vaš dio', 'Dug po kreditu', 'Home loan', 'računa u cijelosti dok mu u Kreditima ne upišete svoj dio'],
   },
   {
     name: 'assets-overview-co-owned',

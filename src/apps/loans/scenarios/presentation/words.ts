@@ -198,7 +198,7 @@ export const en = {
   page: {
     title: 'Scenario',
     allScenarios: 'All scenarios',
-    missing: 'No offer by this address. It may have been deleted.',
+    missing: 'This offer is not in the Loans file. It may have been deleted.',
     edit: 'Edit',
     copy: 'Copy',
     offer: 'The offer',
@@ -395,7 +395,7 @@ export const hr: Translation<typeof en> = {
   page: {
     title: 'Scenarij',
     allScenarios: 'Svi scenariji',
-    missing: 'Na ovoj adresi nema ponude. Možda je obrisana.',
+    missing: 'Ove ponude nema u datoteci kredita. Možda je obrisana.',
     edit: 'Uredi',
     copy: 'Kopiraj',
     offer: 'Ponuda',

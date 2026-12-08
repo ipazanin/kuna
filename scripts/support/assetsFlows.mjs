@@ -57,7 +57,7 @@ export function assetsEditorFlowIn(language) {
     await screenTitled(page, 'Flat by the sea')
     await toastShown(assetForm.added)
     await dismissToasts(page)
-    await elementSays(page, '[data-testid="asset-owed"]', [words.assetPage.tiles.owedOn('Home loan')], 'the new flat does not show what is owed on its loan')
+    await elementSays(page, '[data-testid="asset-owed"]', [words.assetPage.tiles.owed, 'Home loan'], 'the new flat does not show what is owed on its loan')
     await page.waitForSelector('[data-testid="asset-yours"]', { visible: true, timeout: 10_000 }).catch(() => {
       throw new Error('the new flat does not show what is yours after its loan')
     })

@@ -13,7 +13,7 @@ export const en = {
   noInterest: 'No interest',
   changeLoan: 'Change loan',
   addMovement: 'Add movement',
-  missing: 'The Loans file holds no informal loan by this link. It may have been deleted.',
+  missing: 'This informal loan is not in the Loans file. It may have been deleted.',
   youOwe: 'You owe',
   theyOweYou: 'They owe you',
   hero: {
@@ -67,7 +67,7 @@ export const en = {
   },
   movementPage: {
     title: 'Movement',
-    missing: 'The Loans file holds no movement by this link. It may have been deleted.',
+    missing: 'This movement is not in the Loans file. It may have been deleted.',
     description: (loan: string) => `A movement on ${loan}`,
     amount: 'Amount',
     details: 'Details',
@@ -136,7 +136,7 @@ export const hr: Translation<typeof en> = {
   noInterest: 'Bez kamate',
   changeLoan: 'Uredi pozajmicu',
   addMovement: 'Dodaj promjenu',
-  missing: 'U datoteci kredita nema pozajmice s ovom poveznicom. Možda je obrisana.',
+  missing: 'Ove pozajmice nema u datoteci kredita. Možda je obrisana.',
   youOwe: 'Dugujete',
   theyOweYou: 'Duguje vam se',
   hero: {
@@ -190,7 +190,7 @@ export const hr: Translation<typeof en> = {
   },
   movementPage: {
     title: 'Promjena',
-    missing: 'U datoteci kredita nema promjene s ovom poveznicom. Možda je obrisana.',
+    missing: 'Ove promjene nema u datoteci kredita. Možda je obrisana.',
     description: (loan) => `Promjena pozajmice „${loan}”`,
     amount: 'Iznos',
     details: 'Detalji',

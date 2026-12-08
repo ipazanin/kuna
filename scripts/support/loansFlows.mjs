@@ -314,8 +314,9 @@ export async function loansEditorFlow(page, { press, shoot, inspect }) {
 
 /**
  * The changes of a bank loan in a language: a bank loan added, then a rate period, an extra payment,
- * a late instalment and a subsidy with its payer, each saved with its toast, and the loan deleted
- * and brought back with Undo. Each state is inspected, so the visual check reads its words.
+ * a late instalment and a subsidy with its payer, each saved with its toast, the loan deleted
+ * and brought back with Undo, and a movement added to the informal loan and opened from its row.
+ * Each state is inspected, so the visual check reads its words.
  */
 export function loansEditorFlowIn(language) {
   const words = SCREEN_WORDS[language]
@@ -389,6 +390,17 @@ export function loansEditorFlowIn(language) {
     await inspect?.('the Loans Overview after Undo')
     await shoot('loans-undo-delete')
     await dismissToasts(page)
+
+    await openLoanCard(page, press, 'From Marko', words.overview)
+    await pressSelector(page, press, '[data-testid="movement-add"]')
+    await loanEditPage(page, 'movement-form', '#/loans/informal-loan/movement/new?loan=', 'Add movement')
+    await fill(page, 'movement-amount', '250')
+    await fill(page, 'movement-note', 'Vraćeno u toku')
+    await saved('[data-testid="movement-save"]', 'the movement')
+    await screenTitled(page, 'From Marko')
+    await elementSays(page, '[data-testid="movement-list"]', ['Vraćeno u toku'], 'the movement is not listed')
+    await pressMovementLine(page, press, 'Vraćeno u toku')
+    await elementSays(page, '[data-testid="movement-details"]', ['Vraćeno u toku'], "the movement's page does not show its note")
   }
 }
 
