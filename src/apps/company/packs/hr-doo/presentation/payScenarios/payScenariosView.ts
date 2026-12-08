@@ -40,8 +40,8 @@ export function payState(workbook: HrDooWorkbook, year: number, asOf: CivilDate)
   if (need === 'director') {
     return { state: 'needs', need: words.needs.director, why: words.needs.directorWhy, action: { label: words.needs.addOnSalaries, to: EMPLOYEES_LINK } }
   }
-  if (need === 'director-city' && workbook.director !== null) {
-    return { state: 'needs', need: words.needs.city, why: words.needs.cityWhy, action: { label: words.needs.setOnDirector, to: editEmployeeLink(workbook.director.slug) } }
+  if (need?.kind === 'director-city') {
+    return { state: 'needs', need: words.needs.city, why: words.needs.cityWhy, action: { label: words.needs.setOnDirector, to: editEmployeeLink(need.director) } }
   }
   try {
     return { state: 'ready', figures: payScenarios(workbook, year, asOf), staffPay: paysBesidesOwner(workbook) }

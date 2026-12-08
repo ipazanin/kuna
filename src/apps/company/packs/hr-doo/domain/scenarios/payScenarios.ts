@@ -30,15 +30,21 @@ export interface PayScenarios {
   readonly marginal: readonly MarginalRoute[]
 }
 
+/** The director's row, by its slug, which lacks the city of residence the payroll's income tax rates follow. */
+export interface DirectorCityNeed {
+  readonly kind: 'director-city'
+  readonly director: string
+}
+
 /** A fact the pay scenarios' figures wait for: what their forecast waits for, the director's row on the employees tab, or that row's city. */
-export type PayScenariosNeed = ForecastNeed | 'director' | 'director-city'
+export type PayScenariosNeed = ForecastNeed | 'director' | DirectorCityNeed
 
 /** The first fact the pay scenarios wait for, or null when their figures can be worked out. */
 export function payScenariosNeed(workbook: HrDooWorkbook): PayScenariosNeed | null {
   const forecast = forecastNeed(workbook)
   if (forecast !== null) return forecast
   if (workbook.director === null) return 'director'
-  return payrollDirector(workbook) === null ? 'director-city' : null
+  return payrollDirector(workbook) === null ? { kind: 'director-city', director: workbook.director.slug } : null
 }
 
 /**
