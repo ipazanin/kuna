@@ -77,9 +77,8 @@ export function ownerPayPlan(yearLines: readonly PlanLine[], scenarios: readonly
     return refused([{ ids: [switching.id], year, kind: 'switch-on-new-year', scenario: switching.scenario }])
   }
   const [opening] = undated
-  if (opening === undefined) {
-    // With no undated row every row is dated, and the check above leaves exactly one.
-    return refused(dated.map((line) => ({ ids, year, kind: 'no-opening', scenario: line.scenario, day: line.from })))
+  if (opening === undefined && switching !== undefined) {
+    return refused([{ ids, year, kind: 'no-opening', scenario: switching.scenario, day: switching.from }])
   }
   const named = lines.map((line) => ({ line, scenario: scenarios.find((candidate) => candidate.slug === line.scenario) }))
   const wrongYear = named.flatMap(({ line, scenario }): PlanGuard[] =>

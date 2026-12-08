@@ -10,9 +10,8 @@ import AppCard from '../../../../shared/ui/AppCard.vue'
 import FormGrid from '../../../../shared/ui/FormGrid.vue'
 import { shownPack } from '../../packs/packContribution'
 import { BUCKETS } from '../../workbook/domain/bucket'
-import type { DefinedBucket } from '../../workbook/domain/bucket'
 import MailSettingsCard from '../../mail/presentation/MailSettingsCard.vue'
-import { amountLocaleOf, typedBucketLabel } from '../domain/settings'
+import { amountLocaleOf } from '../domain/settings'
 import { settingsErrorsInWords } from '../application/words'
 import { bucketLabel } from '../../workbook/presentation/bucketWords'
 import type { Settings, SettingsField } from '../domain/settings'
@@ -20,6 +19,7 @@ import IbanTagsField from '../../../../shared/ui/IbanTagsField.vue'
 import { CURRENCY_ITEMS } from './moneyChoices'
 import { words } from './words'
 import { useDraftOf } from '../../../../shared/ui/useDraftOf'
+import { useBucketLabelTexts } from './useBucketLabelTexts'
 
 /**
  * The settings tab as cards, the workbook's basics open and the rest collapsed, with one Save under
@@ -66,9 +66,7 @@ function update<Field extends keyof Settings>(field: Field, value: Settings[Fiel
   draft.value = { ...draft.value, [field]: value }
 }
 
-function updateLabel(bucket: DefinedBucket, label: string): void {
-  draft.value = { ...draft.value, bucketLabels: { ...draft.value.bucketLabels, [bucket]: typedBucketLabel(bucket, label) === null ? null : label } }
-}
+const { texts: labelTexts, updateLabel } = useBucketLabelTexts(draft)
 </script>
 
 <template>
@@ -117,7 +115,7 @@ function updateLabel(bucket: DefinedBucket, label: string): void {
               <span class="identifier">{{ bucket }}</span>
             </span>
           </template>
-          <UInput :model-value="bucketLabel(draft, bucket)" class="w-full" @update:model-value="updateLabel(bucket, String($event))" />
+          <UInput :model-value="labelTexts[bucket]" class="w-full" @update:model-value="updateLabel(bucket, String($event))" />
         </UFormField>
       </div>
     </AppCard>
