@@ -16,7 +16,8 @@ import type { SlugUses } from '../../workbook/domain/slug'
 import { VAT_TREATMENTS } from '../../workbook/domain/vatTreatment'
 import type { VatTreatment } from '../../workbook/domain/vatTreatment'
 import { classOf, rolesBesideClass } from '../domain/categoryClasses'
-import { categoriesOfDrafts, categoryDraftErrors, categoryDraftsOf, draftWithClass, keepsItsName, rolesOfText } from '../domain/categoryDrafts'
+import { categoriesOfDrafts, categoryDraftErrors, categoryDraftsOf, draftWithClass, rolesOfText } from '../domain/categoryDrafts'
+import { keepsUsedName } from '../../workbook/domain/recordDrafts'
 import type { CategoryDraft } from '../domain/categoryDrafts'
 import { categoryClassMessages } from './categoryClassMessages'
 import { vatTreatmentLabel, words } from './words'
@@ -165,7 +166,7 @@ export function useCategoryDrafts(rules: CategoryDraftRules) {
   }
 
   function locked(draft: CategoryDraft): boolean {
-    return keepsItsName(draft, drafts.value, usedNames.value)
+    return keepsUsedName(draft, drafts.value, usedNames.value)
   }
 
   function inUse(draft: CategoryDraft): string {

@@ -268,6 +268,16 @@ describe('the accounts editor', () => {
     expect(errors.has(0)).toBe(false)
   })
 
+  it('keeps the name of the first of two accounts that share a used name, but lets the later one be renamed', () => {
+    const drafts = [account('main', { savedName: 'main' }), account('main-copy', { saved: 1, savedName: 'main' })]
+
+    const errors = accountDraftErrors(drafts, new Set(['main']))
+
+    expect(errors.has(0)).toBe(false)
+    expect(errors.has(1)).toBe(false)
+    expect(accountDraftErrors([account('other', { savedName: 'main' }), drafts[1]!], new Set(['main'])).get(0)?.account).toMatch(/keeps its name/)
+  })
+
   it('makes the account with a normalised IBAN and an upper-case currency', () => {
     expect(accountsOfDrafts([], [account('Main', { saved: null, iban: 'xx00 fake 0001', currency: 'eur' })])).toMatchObject([
       { saved: null, record: { slug: 'main', label: '', iban: 'XX00FAKE0001', currency: 'EUR' } },

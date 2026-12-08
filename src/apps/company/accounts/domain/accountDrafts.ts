@@ -9,7 +9,7 @@ import { BY_HAND_SOURCES } from '../../workbook/domain/workbook'
 import type { Account, CompanyPeriod, CompanySource } from '../../workbook/domain/workbook'
 import type { StoredField, StoredFields } from '../../../../shared/storage/domain/storedFields'
 import type { StoredRecord } from '../../../../shared/storage/domain/recordsRead'
-import { madeOfDrafts, nameFieldProblem } from '../../workbook/domain/recordDrafts'
+import { keepsUsedName, madeOfDrafts, nameFieldProblem } from '../../workbook/domain/recordDrafts'
 import type { DraftFieldProblem, MadeDraft } from '../../workbook/domain/recordDrafts'
 import type { CompanyBookProblem } from '../../workbook/domain/companyBookProblem'
 import { currencyFault } from '../../settings/domain/settings'
@@ -75,15 +75,15 @@ export type AccountFieldProblem = DraftFieldProblem | { readonly kind: 'period';
 
 export type AccountDraftErrors = ReadonlyMap<number, Partial<Record<AccountField, AccountFieldProblem>>>
 
-/** Each account once, by name, a new name in the slug format. An account in use keeps its name. A currency, if given, is a real one. */
+/** Each account once, by name, a new name in the slug format. An account in use keeps its name, except a later one that shares it. A currency, if given, is a real one. */
 export function accountDraftErrors(drafts: readonly AccountDraft[], usedNames: ReadonlySet<string>): AccountDraftErrors {
   const errors = new Map<number, Partial<Record<AccountField, AccountFieldProblem>>>()
   const named = new Set<string>()
   drafts.forEach((draft, index) => {
     const found: Partial<Record<AccountField, AccountFieldProblem>> = {}
     const name = draft.account.trim().toLowerCase()
-    const saved = draft.savedName.trim().toLowerCase()
-    const nameProblem = nameFieldProblem(draft.account, draft.savedName, named, saved !== '' && saved !== name && usedNames.has(saved), 'account')
+    const renamesUsed = keepsUsedName(draft, drafts, usedNames) && draft.savedName.trim().toLowerCase() !== name
+    const nameProblem = nameFieldProblem(draft.account, draft.savedName, named, renamesUsed, 'account')
     if (nameProblem !== null) {
       found.account = nameProblem
     }

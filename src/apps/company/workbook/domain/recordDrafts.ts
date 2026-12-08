@@ -134,6 +134,15 @@ export function nameFieldProblem(name: string, savedName: string, named: Readonl
   return null
 }
 
+/**
+ * Whether renaming this row would leave records without what they name. Of rows that share a used name only the first in the
+ * editor keeps it, so a duplicate can still be renamed away.
+ */
+export function keepsUsedName<Draft extends { readonly savedName: string }>(draft: Draft, drafts: readonly Draft[], usedNames: ReadonlySet<string>): boolean {
+  const saved = draft.savedName.trim().toLowerCase()
+  return saved !== '' && usedNames.has(saved) && drafts.find((candidate) => candidate.savedName.trim().toLowerCase() === saved) === draft
+}
+
 /** Each row's field problems as `worded` says them, keyed by the draft's position as the problems are. */
 export function draftErrorsInWords<Field extends string, Problem>(
   errors: ReadonlyMap<number, Partial<Record<Field, Problem>>>,

@@ -10,7 +10,7 @@ import { isVatTreatment, vatCell } from '../../workbook/domain/vatTreatment'
 import type { StoredRecord } from '../../../../shared/storage/domain/recordsRead'
 import { sameClassedFields } from './categoryClasses'
 import type { ClassedFields } from './categoryClasses'
-import { madeOfDrafts, nameFieldProblem } from '../../workbook/domain/recordDrafts'
+import { keepsUsedName, madeOfDrafts, nameFieldProblem } from '../../workbook/domain/recordDrafts'
 import type { DraftFieldProblem, MadeDraft } from '../../workbook/domain/recordDrafts'
 import type { CompanyBookProblem } from '../../workbook/domain/companyBookProblem'
 
@@ -155,17 +155,8 @@ export function classedFieldsOf(draft: CategoryDraft): ClassedFields {
   return { roles: rolesOfText(draft.roles), vat: draft.vat.trim().toLowerCase(), bucket: draft.bucket.trim().toLowerCase() }
 }
 
-/**
- * Whether renaming this row would leave ledger rows without their category. Of rows that share a
- * used name only the first in the editor keeps it, so a duplicate can still be renamed away.
- */
-export function keepsItsName(draft: CategoryDraft, drafts: readonly CategoryDraft[], usedNames: ReadonlySet<string>): boolean {
-  const saved = draft.savedName.trim().toLowerCase()
-  return saved !== '' && usedNames.has(saved) && drafts.find((candidate) => candidate.savedName.trim().toLowerCase() === saved) === draft
-}
-
 function renamesUsed(draft: CategoryDraft, drafts: readonly CategoryDraft[], usedNames: ReadonlySet<string>): boolean {
-  return keepsItsName(draft, drafts, usedNames) && draft.category.trim().toLowerCase() !== draft.savedName.trim().toLowerCase()
+  return keepsUsedName(draft, drafts, usedNames) && draft.category.trim().toLowerCase() !== draft.savedName.trim().toLowerCase()
 }
 
 /** The draft's fields, over the fields of the category it was read from. A blank field is absent. */
