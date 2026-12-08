@@ -187,7 +187,7 @@ const shownSections = computed(() => {
             <tbody>
               <RecordRow v-for="row in section.rows" :key="row.key" :to="categoryLink(row.key)">
                 <th scope="row" class="cell-wraps text-start font-normal">
-                  <DrillLink kind="record" :to="categoryLink(row.key)" class="text-highlighted">{{ row.category }}</DrillLink>
+                  <DrillLink kind="record" :to="categoryLink(row.key)" class="text-highlighted max-sm:-my-3 max-sm:min-h-0 max-sm:py-3">{{ row.category }}</DrillLink>
                   <MoneyText v-if="row.change !== null" :cents="row.change" sign="always" class="block type-caption @md:hidden" />
                 </th>
                 <td class="hidden text-muted @2xl:table-cell">{{ row.family }}</td>
