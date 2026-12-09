@@ -65,6 +65,7 @@ const parts = computed(() => {
     labels: part.labels.flatMap((id) => book.labels.filter((label) => label.id === id)),
   }))
 })
+const labelled = computed(() => parts.value.some((part) => part.labels.length > 0))
 </script>
 
 <template>
@@ -96,23 +97,23 @@ const parts = computed(() => {
           <thead>
             <tr>
               <th scope="col" class="text-start">{{ words.page.category }}</th>
-              <th scope="col" class="hidden text-start @md:table-cell">{{ words.page.labels }}</th>
+              <th v-if="labelled" scope="col" class="hidden text-start @md:table-cell">{{ words.page.labels }}</th>
               <th scope="col" class="text-end">{{ words.page.amount }}</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="part in parts" :key="part.id" data-testid="spending-quick-add-part">
-              <td class="cell-wraps text-start">
+              <td class="cell-wraps text-start align-baseline">
                 <DrillLink v-if="part.category !== null" kind="record" :to="categoryLink(part.category)">{{ part.category.name }}</DrillLink>
                 <span v-if="part.note !== ''" class="block type-caption">{{ part.note }}</span>
                 <span v-if="part.labels.length > 0" class="block type-caption @md:hidden">{{ part.labels.map((label) => label.name).join(', ') }}</span>
               </td>
-              <td class="cell-wraps hidden text-start @md:table-cell">
+              <td v-if="labelled" class="cell-wraps hidden text-start align-baseline @md:table-cell">
                 <template v-for="(label, index) in part.labels" :key="label.id"
                   ><template v-if="index > 0">, </template><DrillLink kind="record" :to="labelLink(label)">{{ label.name }}</DrillLink></template
                 >
               </td>
-              <td class="text-end"><AccountMoneyText :cents="part.amount" :currency="currency" tone="flow" /></td>
+              <td class="text-end align-baseline"><AccountMoneyText :cents="part.amount" :currency="currency" tone="flow" /></td>
             </tr>
           </tbody>
         </FigureTable>

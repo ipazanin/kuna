@@ -45,7 +45,7 @@ const receiptPicker = useTemplateRef('receiptPicker')
 </script>
 
 <template>
-  <AppCard :title="title" :subtitle="words.newestFirst">
+  <AppCard :title="title">
     <template v-if="lines.length > 0" #actions>
       <SearchField v-model="search" :label="words.search.label" :placeholder="words.search.placeholder" :short="words.search.short" data-testid="spending-entries-search" />
     </template>

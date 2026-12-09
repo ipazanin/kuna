@@ -171,7 +171,7 @@ function byMonthTitle(shown: Category['kind']): string {
         <template #actions>
           <UButton :to="editLimitLink(category, null)" :label="words.page.changeLimit" icon="i-lucide-gauge" color="neutral" variant="outline" size="sm" data-testid="spending-category-limit-change" />
         </template>
-        <LimitMeters :limits="[limit]" :categories="limited" :colour-of="colourOf" opens />
+        <LimitMeters :limits="[limit]" :categories="limited" :colour-of="colourOf" />
       </AppCard>
       <AppCard :title="words.page.details" data-testid="spending-category-details">
         <FactGrid :facts="facts" text class="px-4 pt-3 pb-4 sm:px-5" />

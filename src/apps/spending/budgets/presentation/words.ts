@@ -71,7 +71,7 @@ export const en = {
     ended: 'Ended limit',
     left: 'Left this month',
     setAside: 'Set aside this month',
-    thisMonth: (month: string) => `Spent in ${month}`,
+    spentOf: (spent: string, available: string) => `${spent} spent of ${available}`,
     details: 'Details',
     category: 'Group or category',
     limit: 'Monthly limit',
@@ -82,7 +82,6 @@ export const en = {
     byMonth: 'By month',
     byMonthLabel: (category: string) => `The limit on ${category} by month`,
     month: 'Month',
-    entries: 'Entries this month',
   },
   dialog: {
     title: 'Set a limit',
@@ -171,7 +170,7 @@ export const hr: Translation<typeof en> = {
     ended: 'Završeno ograničenje',
     left: 'Preostalo ovaj mjesec',
     setAside: 'Odvojeno ovaj mjesec',
-    thisMonth: (month) => `Potrošeno u mjesecu ${month}`,
+    spentOf: (spent, available) => `Potrošeno ${spent} od ${available}`,
     details: 'Pojedinosti',
     category: 'Skupina ili kategorija',
     limit: 'Mjesečno ograničenje',
@@ -182,7 +181,6 @@ export const hr: Translation<typeof en> = {
     byMonth: 'Po mjesecima',
     byMonthLabel: (category) => `Ograničenje za „${category}” po mjesecima`,
     month: 'Mjesec',
-    entries: 'Unosi ovog mjeseca',
   },
   dialog: {
     title: 'Postavi ograničenje',

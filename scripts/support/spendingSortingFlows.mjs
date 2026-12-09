@@ -777,11 +777,13 @@ export function spendingLimitFlowIn(language) {
     await shoot('spending-limit-set')
 
     await openSpendingLimit(page, press, transport)
-    for (const card of ['spending-limit-left', 'spending-limit-this-month', 'spending-limit-details', 'spending-limit-months']) {
+    for (const card of ['spending-limit-left', 'spending-limit-details']) {
       await page.waitForSelector(`${LIMIT_PAGE} [data-testid="${card}"]`, { visible: true, timeout: 5_000 }).catch(() => {
         throw new Error(`the page of the limit on ${transport} shows no ${card}`)
       })
     }
+    if ((await page.$(`${LIMIT_PAGE} [data-testid="spending-limit-months"]`)) !== null)
+      throw new Error(`the page of a limit set this month on ${transport} lists months, though its tile shows the only one`)
     await inspect?.("a limit's page")
     await shoot('spending-limit-page')
     await editSpendingLimit(page, press)
@@ -900,6 +902,20 @@ export async function spendingFoodLimitFlow(page, { press, shoot, inspect }) {
   const before = await read()
   if (before.carriedIn === 0 || before.carry.length !== 1) throw new Error(`${food} shows no carry on a phone: ${JSON.stringify(before)}`)
   await openSpendingLimit(page, press, food)
+  const tile = `${LIMIT_PAGE} [data-testid="spending-limit-left"]`
+  const caption = await page.$eval(tile, (element) => element.textContent ?? '').catch(() => '')
+  if (!caption.includes(words.spendingBudgets.table.carriedInAmount('').trim())) throw new Error(`the tile on ${food}'s limit page does not say what carried in: ${caption}`)
+  await pressSelector(page, press, `${tile} .kpi-link`)
+  await page
+    .waitForFunction(() => window.location.hash.startsWith('#/spending/transactions?'), { timeout: 10_000 })
+    .catch(() => {
+      throw new Error(`a tap on the tile of ${food}'s limit page opened ${page.url()}, not this month's entries`)
+    })
+  const opened = new URLSearchParams(page.url().split('#')[1]?.split('?')[1] ?? '')
+  if (opened.get('month') === null || opened.get('category') === null) throw new Error(`the tile of ${food}'s limit page opened ${page.url()}, not one month of its category`)
+  await page.goBack()
+  await page.waitForSelector(`${LIMIT_PAGE} [data-testid="spending-limit-page-edit"]`, { visible: true, timeout: 10_000 })
+  await delay(300)
   await editSpendingLimit(page, press)
   await typeAmount(page, press, 'spending-limit-amount', '450')
   await delay(300)

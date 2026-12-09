@@ -21,7 +21,7 @@ defineProps<{
 
 <template>
   <AppCard :title="words.limits.title" data-testid="spending-limits">
-    <LimitMeters :limits="limits" :categories="categories" :colour-of="colourOf" opens />
+    <LimitMeters :limits="limits" :categories="categories" :colour-of="colourOf" />
     <p v-if="note !== null" class="px-4 type-caption sm:px-5" data-testid="spending-limits-unrated">{{ note }}</p>
     <div class="mt-auto px-4 pt-1 pb-4 sm:px-5">
       <UButton :to="SPENDING_BUDGETS_ROUTE" :label="words.limits.allLimits" trailing-icon="i-lucide-arrow-right" color="neutral" variant="link" class="px-0" data-testid="spending-limits-open" />

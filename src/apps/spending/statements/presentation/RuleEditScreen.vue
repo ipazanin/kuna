@@ -322,18 +322,19 @@ function removeCondition(place: number): void {
             </template>
           </USelectMenu>
         </UFormField>
-        <UFormField v-if="isTransfer" :label="words.rules.dialog.goesTo" :help="words.rules.dialog.goesToHelp">
+        <UFormField :label="words.rules.dialog.labels" :help="words.rules.dialog.labelsHelp">
+          <LabelsSelect v-model="labels" :labels="labelChoices" :name="words.rules.dialog.labels" class="w-full" @create="withTyped" />
+        </UFormField>
+        <UFormField v-if="isTransfer" :label="words.rules.dialog.goesTo" :help="words.rules.dialog.goesToHelp" class="sm:col-span-2">
           <USelectMenu v-model="goesTo" :items="goesToItems" value-key="value" :search-input="false" class="w-full" data-testid="spending-rule-form-goes-to" />
         </UFormField>
         <UFormField
           v-else-if="linkItems.length > 0 && pickedCategory !== null"
           :label="words.rules.dialog.pays"
           :help="link === null ? '' : linksAsset ? words.rules.dialog.assetHelp : words.rules.dialog.paysHelp"
+          class="sm:col-span-2"
         >
           <OptionalSelect v-model="pays" :items="linkItems" :none="words.rules.dialog.noLoan" :search="false" class="w-full" data-testid="spending-rule-form-pays" />
-        </UFormField>
-        <UFormField :label="words.rules.dialog.labels" :help="words.rules.dialog.labelsHelp" class="sm:col-span-2">
-          <LabelsSelect v-model="labels" :labels="labelChoices" :name="words.rules.dialog.labels" class="w-full" @create="withTyped" />
         </UFormField>
         <USwitch v-model="stop" :label="words.rules.dialog.stop" :description="words.rules.dialog.stopHelp" class="sm:col-span-2" data-testid="spending-rule-form-stop" />
       </FormGrid>

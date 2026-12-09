@@ -121,7 +121,7 @@ const unrated = computed(() => (waiting.value ? null : unratedNote(limitsUnrated
       <template v-else>
         <DashboardGrid data-testid="spending-budgets-charts">
           <AppCard :title="words.meters.title" data-testid="spending-budgets-meters">
-            <LimitMeters :limits="limitsInOrder" :categories="categoriesById" :colour-of="colourOf" opens />
+            <LimitMeters :limits="limitsInOrder" :categories="categoriesById" :colour-of="colourOf" />
           </AppCard>
           <ChartCard
             v-if="paceChart !== null"

@@ -4,10 +4,9 @@ import { useRoute } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 
 import { budgetIn, limitRuns } from '../domain/budgetCarry'
-import LimitMeters from './LimitMeters.vue'
+import { limitMeter } from './limitMeter'
 import { words } from './words'
 import { spendingFigures } from '../../analytics/domain/spendingFigures'
-import { categoryColours } from '../../categories/presentation/categoryColours'
 import { categoryLink, categoryNamed, editLimitLink, SPENDING_BUDGETS_ROUTE, transactionsLink } from '../../overview/presentation/spendingLinks'
 import { waitsForRates } from '../../rates/presentation/waitsForRates'
 import { words as rateWords } from '../../rates/presentation/words'
@@ -15,7 +14,7 @@ import { words as screenWords } from '../../screenWords'
 import { useSpendingBooks } from '../../workbook/application/spendingStore'
 import { words as entryWords } from '../../entries/presentation/words'
 import { earliestOf, today } from '../../../../shared/calendar/civilDate'
-import { monthOf, monthsFrom } from '../../../../shared/calendar/monthKey'
+import { addMonths, monthOf, monthsFrom } from '../../../../shared/calendar/monthKey'
 import { monthLabel } from '../../../../shared/calendar/monthLabel'
 import { negateMoney } from '../../../../shared/money/money'
 import { formatMoney } from '../../../../shared/money/moneyFormat'
@@ -30,12 +29,14 @@ import FigureTable from '../../../../shared/ui/FigureTable.vue'
 import KpiTile from '../../../../shared/ui/KpiTile.vue'
 import MoneyText from '../../../../shared/ui/MoneyText.vue'
 import NoteLine from '../../../../shared/ui/NoteLine.vue'
+import ProgressMeter from '../../../../shared/ui/ProgressMeter.vue'
 import ShowAllButton, { FIRST_SHOWN } from '../../../../shared/ui/ShowAllButton.vue'
 import { detailsStateOf } from '../../../../shared/ui/detailsPage'
 
 /**
- * The limit of one group or category: what is left of it this month, what it spent against it, its amount and since when, and each
- * month of it with what carried in, was available, was spent and was left, newest first. Edit opens its edit page.
+ * The limit of one group or category: what is left of it this month with what it spent against it, which opens the month's entries,
+ * its amount and since when, and each earlier month of it with what carried in, was available, was spent and was left, newest
+ * first. Edit opens its edit page.
  */
 const { state } = useSpendingBooks()
 const rates = useRates()
@@ -53,8 +54,6 @@ const missing = { title: screenWords.limit, line: words.page.missing, descriptio
 
 const waiting = computed(() => waitsForRates(state.workbook?.accounts ?? [], rates.value))
 const figures = computed(() => (state.workbook === null ? null : spendingFigures(state.workbook, everydayRates(rates.value))))
-const categories = computed(() => new Map((state.workbook?.categories ?? []).map((held) => [held.id, held])))
-const colourOf = computed(() => categoryColours(state.workbook?.categories ?? []))
 
 const runs = computed(() => (category.value === null ? [] : limitRuns(budgets.value, category.value.id)))
 /** The run that holds this month, or null once the limit ended or before it starts. */
@@ -63,14 +62,28 @@ const budget = computed(() => (category.value === null ? undefined : budgetIn(bu
 const thisMonth = computed(() => figures.value?.limitsIn(current).find((held) => held.category === category.value?.id) ?? null)
 
 const description = computed(() => (run.value === null ? words.page.ended : budget.value?.due === undefined ? words.page.monthly : words.page.yearly))
+const meter = computed(() => (thisMonth.value === null || category.value === null ? null : limitMeter(thisMonth.value, category.value.name)))
+/**
+ * The line under the tile's figure: how far the month went over, when a yearly cost is due before its payment, or else what was
+ * spent against what was available and any carry in.
+ */
+const caption = computed(() => {
+  const held = thisMonth.value
+  if (held === null || meter.value === null) return ''
+  if (held.left < 0) return words.overBy(formatMoney(negateMoney(held.left)))
+  if (held.yearly !== undefined && held.spent <= 0) return words.meters.dueIn(monthLabel(held.yearly.due))
+  const spent = held.yearly === undefined ? words.page.spentOf(formatMoney(held.spent), formatMoney(held.available)) : meter.value.caption
+  return held.carriedIn === 0 ? spent : `${spent} · ${words.table.carriedInAmount(formatMoney(held.carriedIn, 'always'))}`
+})
 
-/** Each month a run of the limit held, from its first to this one, newest first. */
+/** Each month a run of the limit held before this one, from the last to its first, since the tile shows this month. */
 const months = computed(() => {
   const shown = category.value
   const counted = figures.value
   const first = earliestOf(runs.value.map((held) => held.from))
-  if (shown === null || counted === null || first === null || first > current) return []
-  return monthsFrom(first, current)
+  const last = addMonths(current, -1)
+  if (shown === null || counted === null || first === null || first > last) return []
+  return monthsFrom(first, last)
     .reverse()
     .flatMap((month) => {
       const limit = counted.limitsIn(month).find((held) => held.category === shown.id)
@@ -105,34 +118,21 @@ const facts = computed((): Fact[] => {
       <UButton v-if="category !== null" :to="editLimitLink(category, null)" :label="words.page.edit" icon="i-lucide-pencil" color="neutral" variant="outline" data-testid="spending-limit-page-edit" />
     </template>
     <template v-if="category !== null">
-      <DashboardGrid v-if="thisMonth !== null" layout="tiles">
+      <DashboardGrid v-if="thisMonth !== null && meter !== null" layout="tiles">
         <KpiTile
           :label="thisMonth.yearly === undefined ? words.page.left : words.page.setAside"
           :value="formatMoney(thisMonth.left)"
-          :caption="waiting ? rateWords.loading : words.meters.spentOf(formatMoney(thisMonth.spent), formatMoney(thisMonth.available))"
-          :to="null"
+          :caption="waiting ? '' : caption"
+          :to="transactionsLink(current, category)"
           data-testid="spending-limit-left"
         >
           <template #value>
             <span v-if="waiting" class="block type-body font-normal">{{ rateWords.loading }}</span>
             <MoneyText v-else :cents="thisMonth.left" tone="balance" :data-amount="thisMonth.left" />
           </template>
+          <ProgressMeter v-if="!waiting" :parts="meter.parts" :label="meter.label" :height="8" :marker="meter.marker" />
         </KpiTile>
       </DashboardGrid>
-      <AppCard v-if="thisMonth !== null" :title="words.page.thisMonth(monthLabel(current))" :subtitle="waiting ? rateWords.loading : undefined" data-testid="spending-limit-this-month">
-        <LimitMeters :limits="[thisMonth]" :categories="categories" :colour-of="colourOf" />
-        <div class="px-4 pt-1 pb-4 sm:px-5">
-          <UButton
-            :to="transactionsLink(current, category)"
-            :label="words.page.entries"
-            trailing-icon="i-lucide-arrow-right"
-            color="neutral"
-            variant="link"
-            class="px-0"
-            data-testid="spending-limit-entries"
-          />
-        </div>
-      </AppCard>
       <AppCard :title="words.page.details" data-testid="spending-limit-details">
         <FactGrid :facts="facts" text class="px-4 pt-3 pb-4 sm:px-5" />
       </AppCard>

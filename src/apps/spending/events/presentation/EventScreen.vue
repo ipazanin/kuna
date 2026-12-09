@@ -47,7 +47,7 @@ import MoneyText from '../../../../shared/ui/MoneyText.vue'
 import { detailsStateOf } from '../../../../shared/ui/detailsPage'
 
 /**
- * One event: what it spent, its days and entries, a ring of what it spent by group that opens on a group's categories, each
+ * One event: what it spent, its days and entries, a ring of what it spent by group from two groups that opens on a group's categories, each
  * category opening its page, a chart of each day by group with what it received and saved, the split by payee from two
  * lines, each payee opening their page, and its entries newest first, each opening its page. Edit opens the event's edit page.
  */
@@ -139,7 +139,7 @@ const lines = computed(() => {
         <FactGrid :facts="facts" text class="px-4 pt-3 pb-4 sm:px-5" />
       </AppCard>
       <DonutCard
-        v-if="ring !== null && event !== null && ring.parts.length > 0"
+        v-if="ring !== null && event !== null && (ring.parts.length > 1 || (ring.group !== null && ring.parts.length > 0))"
         :title="ring.group === null ? words.page.byGroup : words.page.groupByCategory(ring.group.name)"
         v-bind="waiting ? { subtitle: rateWords.loading } : {}"
         :description="ring.description"
