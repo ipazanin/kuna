@@ -256,8 +256,8 @@ async function choosePartCategory(page, press, place, name) {
 /**
  * On the sample Spending file's Transactions: the Corner market row of this month split by hand into three parts, one of
  * them For the company, one the rest and one given a label typed on the entry's edit page, lands as three parts on the row with
- * that label in one Save. Its edit page then shows the parts, and Remove the split takes them off until Undo brings them back. A
- * part's amount typed there moves the entry's amount with it, and Change the split then types every part, the whole following them.
+ * that label in one Save. Its edit page then opens on the same parts to type, and Remove the split takes them off until Undo brings
+ * them back. A part's amount typed there moves the entry's amount with it, and the parts open again with the whole following them.
  */
 export function spendingSplitFlowIn(language) {
   const words = SCREEN_WORDS[language]
@@ -317,7 +317,9 @@ export function spendingSplitFlowIn(language) {
     await dismissToasts(page)
 
     await openSpendingRow(page, press, 'Corner market', -4530)
-    await typeAmount(page, press, 'spending-entry-part-amount', '21')
+    await page.waitForSelector(SPENDING_SPLIT_PARTS, { visible: true, timeout: 10_000 })
+    if ((await page.$('[data-testid="spending-entry-change-split"]')) !== null) throw new Error('an entry split by hand still asks for Change the split before its parts can be typed')
+    await typePartAmount(page, press, 0, '21')
     const total = language === 'en' ? '46.30' : '46,30'
     await page
       .waitForFunction((wanted) => document.querySelector('input[data-testid="spending-entry-amount"]')?.value === wanted, { timeout: 5_000 }, total)
@@ -334,7 +336,6 @@ export function spendingSplitFlowIn(language) {
     await dismissToasts(page)
 
     await openSpendingRow(page, press, 'Corner market', -4630)
-    await pressSelector(page, press, '[data-testid="spending-entry-change-split"]')
     await waitForTextIn(page, `${SPENDING_SPLIT_PARTS} [data-testid="split-whole"]`, total)
     if ((await page.$(`${SPENDING_SPLIT_PARTS} [data-testid="split-rest"]`)) !== null) throw new Error('changing the split of an entry typed by hand still gives one part the rest')
     await delay(300)
@@ -383,7 +384,8 @@ export function spendingHalfAndHalfFlowIn(language) {
     await shoot('spending-half-and-half-done')
 
     await openSpendingRow(page, press, `Corner market · ${ana}`, -4530)
-    const lineFields = await page.$$(`${SPENDING_ENTRY_EDIT_PAGE} [data-testid="spending-entry-part-fields"] [data-testid="counts-under"]`)
+    await page.waitForSelector(SPENDING_SPLIT_PARTS, { visible: true, timeout: 10_000 })
+    const lineFields = await page.$$(`${SPENDING_SPLIT_PARTS} [data-testid="split-part"] [data-testid="counts-under"]`)
     if (lineFields.length !== 2) throw new Error(`the split entry's edit page shows ${lineFields.length} Counts under fields, not one per part`)
     await delay(300)
     await inspect?.("the edit page of the split entry, each part's Counts under")
@@ -1122,7 +1124,7 @@ export function spendingAddToLoansFlowIn(language, movementMonth) {
   return async (page, { press, shoot: shootAs }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     await openSpendingRow(page, press, 'Standing order', -60000)
-    await shootAt(page, shoot, '[data-testid="spending-entry-lines"]', 'spending-entry-hand-split')
+    await shootAt(page, shoot, SPENDING_SPLIT_PARTS, 'spending-entry-hand-split')
     const picker = await page.waitForSelector('[data-testid="spending-entry-link-target"]', { visible: true })
     await picker.evaluate((element) => element.scrollIntoView({ block: 'center' }))
     await press(picker)

@@ -14,8 +14,7 @@ import { useSpendingBooks } from '../../workbook/application/spendingStore'
 /**
  * Who an entry or one of its parts counts under, blank for the entry's payee. While blank it folds to a quiet "Counts under
  * Harbour bistro". Open, it picks from the payees, people first, or takes a typed name, and picking the entry's payee folds it.
- * Compact, it is small without its heading, as under a line of the entry's edit page, where its name says whose it is. A form whose
- * record the payee names, such as a shared cost, binds `open` to true and keeps it open.
+ * A form whose record the payee names, such as a shared cost, binds `open` to true and keeps it open.
  */
 const payee = defineModel<string>({ required: true })
 const unfolded = defineModel<boolean>('open', { default: false })
@@ -24,12 +23,10 @@ const props = defineProps<{
   entryPayee: string
   /** What a screen reader calls the picker, such as the part it belongs to. */
   name: string
-  compact?: boolean
 }>()
 
 const store = useSpendingBooks()
 const listOpen = ref(false)
-const size = computed(() => (props.compact ? 'sm' : 'md'))
 
 const folded = computed(() => !unfolded.value && payee.value.trim() === '')
 const picked = computed({
@@ -67,7 +64,7 @@ async function unfold(): Promise<void> {
       data-testid="counts-under-unfold"
       @click="unfold"
     />
-    <UFormField v-else v-bind="compact ? {} : { label: words.countsUnder.label }">
+    <UFormField v-else :label="words.countsUnder.label">
       <USelectMenu
         v-model="picked"
         v-model:open="listOpen"
@@ -77,7 +74,6 @@ async function unfold(): Promise<void> {
         :placeholder="words.countsUnder.placeholder"
         :search-input="{ placeholder: words.countsUnder.search }"
         :aria-label="name"
-        :size="size"
         class="w-full"
         data-testid="counts-under-pick"
         @create="picked = $event"

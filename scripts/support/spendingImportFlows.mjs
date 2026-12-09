@@ -1249,7 +1249,7 @@ export function spendingReceiptRefileFlowIn(language) {
     await shoot('spending-receipt-one-line')
 
     await openSpendingRow(page, press, 'Corner market', -6120)
-    const filings = await page.$$('[data-testid="spending-entry-line-filing"]')
+    const filings = await page.$$('[data-testid="spending-entry-lines"] [data-testid="split-part"]')
     if (filings.length !== 2) throw new Error(`the edit page of the receipt's entry files ${filings.length} lines, not its two`)
     await choose(page, press, await filings[0].$('[data-testid="spending-entry-line-category"]'), starter['Eating out'])
     const noteField = await filings[0].$('[data-testid="spending-entry-line-note"]')

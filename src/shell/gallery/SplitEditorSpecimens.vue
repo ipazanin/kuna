@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import UButton from '@nuxt/ui/components/Button.vue'
+import UFormField from '@nuxt/ui/components/FormField.vue'
+import UInput from '@nuxt/ui/components/Input.vue'
 import USelect from '@nuxt/ui/components/Select.vue'
 
 import { moneyFromCents, negateMoney } from '../../shared/money/money'
@@ -8,8 +10,10 @@ import type { Money } from '../../shared/money/money'
 import { typedAmount } from '../../shared/money/typedAmount'
 import AppCard from '../../shared/ui/AppCard.vue'
 import DashboardGrid from '../../shared/ui/DashboardGrid.vue'
+import MoneyInput from '../../shared/ui/MoneyInput.vue'
 import MoneyText from '../../shared/ui/MoneyText.vue'
 import SplitEditor from '../../shared/ui/SplitEditor.vue'
+import SplitPart from '../../shared/ui/SplitPart.vue'
 import { splitField, sumOfFields } from '../../shared/ui/splitFields'
 import type { SplitField } from '../../shared/ui/splitFields'
 import GallerySection from './GallerySection.vue'
@@ -69,6 +73,14 @@ function halve(): void {
 /** A split whose whole is what its parts add up to, each part typed and none the rest. */
 const following = ref<SplitField[]>([splitField('2.00', 'restaurants', 'Coffee', false), splitField('1.00', 'restaurants', 'Tip', false)])
 const followed = computed(() => sumOfFields(following.value, typedAmount))
+
+/** Parts drawn with SplitPart alone: one whose amount a receipt printed, one fixed whole, and one typed. */
+const FIXED_AMOUNT: Money = moneyFromCents(1_240)
+const fixedCategory = ref('household')
+const fixedNote = ref('Soap and bulbs')
+const fixedPerson = ref(PEOPLE[0]!)
+const typedPart = ref('5.00')
+const typedLabels = ref<readonly RecordId[]>([])
 
 function categoryError(field: SplitField): string | null {
   return field.category === '' ? 'Choose a category' : null
@@ -168,6 +180,51 @@ function categoryError(field: SplitField): string | null {
             </template>
           </SplitEditor>
         </div>
+      </AppCard>
+      <AppCard title="SplitPart outside the editor: a fixed amount, a fixed category, and a typed part with an error">
+        <ol class="flex flex-col gap-5 px-4 pt-3 pb-4 sm:px-5">
+          <SplitPart :place="1" :figure="{ label: 'Amount', testid: 'gallery-part-figure' }">
+            <template #figure>
+              <MoneyText :cents="FIXED_AMOUNT" />
+            </template>
+            <template #category>
+              <USelect v-model="fixedCategory" :items="CATEGORIES" class="w-full" />
+            </template>
+            <template #beside>
+              <USelect v-model="fixedPerson" :items="PEOPLE" aria-label="Who part 1 counts under" class="w-full" />
+            </template>
+            <template #note>
+              <UInput v-model="fixedNote" class="w-full" />
+            </template>
+          </SplitPart>
+          <SplitPart :place="2" :figure="{ label: 'Amount', testid: 'gallery-part-figure' }">
+            <template #figure>
+              <MoneyText :cents="FIXED_AMOUNT" />
+            </template>
+            <template #category>
+              <USelect model-value="groceries" :items="CATEGORIES" disabled class="w-full" />
+            </template>
+            <template #note>
+              <p class="flex min-h-8 items-center type-body">Fixed by the record it came from</p>
+            </template>
+          </SplitPart>
+          <SplitPart :place="3" category-error="A refusal from the caller about this category">
+            <template #remove>
+              <UButton icon="i-lucide-x" color="neutral" variant="ghost" aria-label="Remove part 3" />
+            </template>
+            <template #amount>
+              <UFormField label="Amount">
+                <MoneyInput v-model="typedPart" aria-label="Amount of part 3" class="w-full" />
+              </UFormField>
+            </template>
+            <template #category>
+              <USelect model-value="restaurants" :items="CATEGORIES" color="error" highlight class="w-full" />
+            </template>
+            <template #more>
+              <LabelsSelect v-model="typedLabels" :labels="LABELS" name="Labels of part 3" class="w-full" />
+            </template>
+          </SplitPart>
+        </ol>
       </AppCard>
     </DashboardGrid>
   </GallerySection>

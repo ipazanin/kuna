@@ -1,25 +1,39 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import UInput from '@nuxt/ui/components/Input.vue'
+import USelectMenu from '@nuxt/ui/components/SelectMenu.vue'
+
+import { entryCategoryChoices } from './categoryChoices'
 import LabelsAndEventFields from './LabelsAndEventFields.vue'
 import type { LabelsAndEvents } from './useLabelsAndEvents'
-import { partAmountErrorId } from './usePartAmounts'
 import { words } from './words'
+import AccountMoneyText from '../../accounts/presentation/AccountMoneyText.vue'
 import CountsUnderField from '../../payees/presentation/CountsUnderField.vue'
+import { lineFilingOf } from '../../receipts/domain/receiptLines'
 import type { LineFiling } from '../../receipts/domain/receiptLines'
-import ReceiptLineFiling from '../../receipts/presentation/ReceiptLineFiling.vue'
+import { words as receiptWords } from '../../receipts/presentation/words'
 import type { Category } from '../../workbook/domain/category'
 import type { SharedCost } from '../../workbook/domain/sharedCost'
 import { BY_DAYS } from '../../workbook/domain/event'
 import type { TransactionItem } from '../../workbook/domain/transactionItem'
-import NoteLine from '../../../../shared/ui/NoteLine.vue'
+import { negateAccountMoney } from '../../../../shared/money/accountMoney'
+import type { CurrencyCode } from '../../../../shared/money/currencyCode'
+import SplitPart from '../../../../shared/ui/SplitPart.vue'
+import { words as uiWords } from '../../../../shared/ui/words'
 
-/** The fields under one part of a split entry on the entry's edit page: why its typed amount does not read, a receipt line's category and words, who the part counts under, and its labels and event. */
+/**
+ * One part of a split entry on its edit page whose amount a receipt or a loan link fixed. A receipt line's category and note
+ * change here, and so do who any part counts under and its labels and event.
+ */
 const filing = defineModel<LineFiling>('filing')
 const payee = defineModel<string>('payee', { required: true })
 
-defineProps<{
+const props = defineProps<{
   line: TransactionItem
-  /** How the line reads, which names its fields for a screen reader. */
-  title: string
+  /** The part's place in the split, from 1. */
+  place: number
+  out: boolean
+  currency: CurrencyCode
   entryPayee: string
   categories: readonly Category[]
   /** The shared costs the line's category picker offers. */
@@ -28,30 +42,59 @@ defineProps<{
   labelling: boolean
   /** Why Save cannot file the receipt line under its category, shown once saving was tried. */
   refusal: string | null
-  /** Why the part's typed amount does not read, shown once saving was tried, which its amount field points to. */
-  amountError: string | null
 }>()
+
+const picked = computed(() => filing.value ?? lineFilingOf(props.line))
+const held = computed(() => props.categories.find((category) => category.id === picked.value.category)?.id ?? null)
+const choices = computed(() => entryCategoryChoices(props.categories, props.out ? 'out' : 'in', held.value, { sharedCosts: props.sharedCosts }))
+/** The part's amount signed as the entry is, so a part of money out reads above zero as on Add. */
+const shownAmount = computed(() => (props.out ? negateAccountMoney(props.line.amount) : props.line.amount))
+
+function refile(change: Partial<LineFiling>): void {
+  if (filing.value !== undefined) filing.value = { ...filing.value, ...change }
+}
 </script>
 
 <template>
-  <span class="flex min-w-0 flex-1 flex-col gap-1.5" data-testid="spending-entry-part-fields">
-    <NoteLine v-if="amountError !== null" :id="partAmountErrorId(line)" tone="error" data-testid="spending-entry-part-amount-error">{{ amountError }}</NoteLine>
-    <ReceiptLineFiling v-if="filing !== undefined" :model-value="filing" :categories="categories" :shared-costs="sharedCosts" :title="title" @update:model-value="filing = $event" />
-    <NoteLine v-if="refusal !== null" tone="error" data-testid="spending-entry-line-refused">{{ refusal }}</NoteLine>
-    <CountsUnderField v-model="payee" :entry-payee="entryPayee" :name="words.dialog.partCountsUnder(title)" compact />
-    <LabelsAndEventFields
-      v-if="labelling"
-      compact
-      :labels="kit.partLabels.value[line.id] ?? []"
-      :event="kit.partEvents.value[line.id] ?? BY_DAYS"
-      :kit="kit"
-      :part="line.id"
-      :filed-under="line.category"
-      :labels-name="words.dialog.partLabels(title)"
-      :event-name="words.dialog.partEvent(title)"
-      testid="spending-entry-part"
-      @update:labels="kit.labelPart(line.id, $event)"
-      @update:event="kit.eventPart(line.id, $event)"
-    />
-  </span>
+  <SplitPart :place="place" :category-error="refusal" :figure="{ label: uiWords.split.amount, testid: 'spending-entry-part-amount' }">
+    <template #figure>
+      <AccountMoneyText :cents="shownAmount" :currency="currency" />
+    </template>
+    <template #category>
+      <USelectMenu
+        :model-value="picked.category"
+        :items="choices"
+        value-key="value"
+        :disabled="filing === undefined"
+        :color="refusal === null ? 'neutral' : 'error'"
+        :highlight="refusal !== null"
+        class="w-full"
+        data-testid="spending-entry-line-category"
+        @update:model-value="refile({ category: $event ?? '' })"
+      />
+    </template>
+    <template #beside>
+      <CountsUnderField v-model="payee" :entry-payee="entryPayee" :name="words.split.partCountsUnder(place)" />
+    </template>
+    <template v-if="filing !== undefined" #note>
+      <UInput :model-value="picked.note" :placeholder="receiptWords.lineNotePlaceholder" class="w-full" data-testid="spending-entry-line-note" @update:model-value="refile({ note: String($event) })" />
+    </template>
+    <template v-else-if="line.note !== ''" #note>
+      <p class="flex min-h-8 items-center type-body">{{ line.note }}</p>
+    </template>
+    <template v-if="labelling" #more>
+      <LabelsAndEventFields
+        :labels="kit.partLabels.value[line.id] ?? []"
+        :event="kit.partEvents.value[line.id] ?? BY_DAYS"
+        :kit="kit"
+        :part="line.id"
+        :filed-under="line.category"
+        :labels-name="words.split.partLabels(place)"
+        :event-name="words.split.partEvent(place)"
+        testid="spending-entry-part"
+        @update:labels="kit.labelPart(line.id, $event)"
+        @update:event="kit.eventPart(line.id, $event)"
+      />
+    </template>
+  </SplitPart>
 </template>

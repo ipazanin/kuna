@@ -8,6 +8,7 @@ import UTooltip from '@nuxt/ui/components/Tooltip.vue'
 
 import { amountForTyping } from '../money/typedAmount'
 import MoneyInput from './MoneyInput.vue'
+import SplitPart from './SplitPart.vue'
 import { restIsOver, restOfFields, splitField } from './splitFields'
 import { TONE_ICONS } from './toneText'
 import type { SplitField, TypedCents } from './splitFields'
@@ -42,7 +43,6 @@ defineSlots<{
   part?(scope: { field: SplitField<Held>; place: number }): unknown
 }>()
 
-const restLabel = `${useId()}-rest`
 const twoPartsId = useId()
 const rest = computed(() => (props.whole === null ? null : restOfFields(props.whole, parts.value, props.typed)))
 const over = computed(() => restIsOver(rest.value, props.tried))
@@ -94,15 +94,15 @@ function takeRest(id: number): void {
       <slot name="tools" />
     </div>
     <ol class="flex flex-col gap-5" :aria-label="words.split.parts">
-      <li
+      <SplitPart
         v-for="(field, index) in parts"
         :key="field.id"
-        class="grid items-start gap-x-3 gap-y-2 border-b border-default pb-5 sm:grid-cols-[9rem_minmax(0,1fr)]"
-        data-testid="split-part"
+        :place="index + 1"
+        :category-error="shownCategoryError(field)"
+        :figure="field.rest && rest !== null ? { label: words.split.rest, live: true, over, testid: 'split-rest' } : null"
         :data-rest="field.rest"
       >
-        <div class="col-span-full flex items-center justify-between gap-3">
-          <h3 class="type-card-title" data-testid="split-part-heading">{{ words.split.part(index + 1) }}</h3>
+        <template #remove>
           <UButton
             icon="i-lucide-x"
             color="neutral"
@@ -113,34 +113,33 @@ function takeRest(id: number): void {
             data-testid="split-part-remove"
             @click="removePart(field.id)"
           />
-        </div>
-        <div v-if="field.rest && rest !== null" class="flex flex-col gap-1">
-          <span :id="restLabel" class="font-medium type-body">{{ words.split.rest }}</span>
-          <p role="status" aria-live="polite" :aria-labelledby="restLabel" class="flex min-h-8 items-center font-medium" :class="over ? 'text-error' : 'text-highlighted'" data-testid="split-rest">
-            <slot name="rest" :cents="rest" />
-          </p>
-        </div>
-        <UFormField v-else :label="words.split.amount" :error="(tried && amountError(field)) || false">
-          <div class="flex gap-1">
-            <MoneyInput v-model="field.amount" :placeholder="words.split.amountPlaceholder" :aria-label="words.split.amountOf(index + 1)" class="w-full" data-testid="split-part-amount" />
-            <UTooltip v-if="whole !== null" :text="words.split.takeRest(index + 1)">
-              <UButton icon="i-lucide-equal" color="neutral" variant="ghost" :aria-label="words.split.takeRest(index + 1)" data-testid="split-part-take-rest" @click="takeRest(field.id)" />
-            </UTooltip>
-          </div>
-        </UFormField>
-        <UFormField :label="words.split.category" :error="shownCategoryError(field) ?? false">
+        </template>
+        <template v-if="rest !== null" #figure>
+          <slot name="rest" :cents="rest" />
+        </template>
+        <template #amount>
+          <UFormField :label="words.split.amount" :error="(tried && amountError(field)) || false">
+            <div class="flex gap-1">
+              <MoneyInput v-model="field.amount" :placeholder="words.split.amountPlaceholder" :aria-label="words.split.amountOf(index + 1)" class="w-full" data-testid="split-part-amount" />
+              <UTooltip v-if="whole !== null" :text="words.split.takeRest(index + 1)">
+                <UButton icon="i-lucide-equal" color="neutral" variant="ghost" :aria-label="words.split.takeRest(index + 1)" data-testid="split-part-take-rest" @click="takeRest(field.id)" />
+              </UTooltip>
+            </div>
+          </UFormField>
+        </template>
+        <template #category>
           <slot name="category" :field="field" :place="index + 1" :invalid="shownCategoryError(field) !== null" />
-        </UFormField>
-        <div v-if="$slots.beside" class="sm:col-start-2">
+        </template>
+        <template v-if="$slots.beside" #beside>
           <slot name="beside" :field="field" :place="index + 1" />
-        </div>
-        <UFormField :label="words.split.note" class="col-span-full">
+        </template>
+        <template #note>
           <UInput v-model="field.note" :placeholder="words.split.notePlaceholder" class="w-full" data-testid="split-part-note" />
-        </UFormField>
-        <div v-if="$slots.part" class="col-span-full">
+        </template>
+        <template v-if="$slots.part" #more>
           <slot name="part" :field="field" :place="index + 1" />
-        </div>
-      </li>
+        </template>
+      </SplitPart>
     </ol>
     <p v-if="parts.length <= 2" :id="twoPartsId" class="type-caption" data-testid="split-two-parts">{{ words.split.twoParts }}</p>
     <UButton :label="words.split.addPart" icon="i-lucide-plus" color="neutral" variant="outline" class="self-start" data-testid="split-add-part" @click="addPart" />

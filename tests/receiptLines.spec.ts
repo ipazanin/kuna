@@ -61,7 +61,7 @@ describe("a receipt's lines filed anew", () => {
     expect(refiledReceiptLines(CATEGORIES, [bread!], [{ line: bread!.id, category: between.id, note: '', payee: '' }])).toEqual({ refused: 'between-accounts' })
   })
 
-  it('are written over the entry as typed, so the entry becomes filed by the person, while a hand part keeps its category for Change the split', () => {
+  it('are written over the entry as typed, so the entry becomes filed by the person, while a hand part keeps its category for the parts editor', () => {
     const handPart = { ...line('hand', -10, false), id: recordIdOf(ITEM_RECORDS, 'hand') }
     const before = { row: market, items: [bread!, handPart] }
     const typed = {

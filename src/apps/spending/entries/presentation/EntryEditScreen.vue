@@ -13,9 +13,7 @@ import EntrySplitFields from './EntrySplitFields.vue'
 import { useEntryFields } from './useEntryFields'
 import { useEntrySplit } from './useEntrySplit'
 import type { EntryDraft } from './useEntrySplit'
-import { usePartAmounts } from './usePartAmounts'
 import { usePartFiling } from './usePartFiling'
-import { sharedCostHomes } from '../../sharedCosts/presentation/sharedCostNames'
 import { words as sharedCostWords } from '../../sharedCosts/presentation/words'
 import LabelsAndEventFields from './LabelsAndEventFields.vue'
 import { rememberLastAccount, startingAccount } from '../infrastructure/lastAccount'
@@ -52,7 +50,7 @@ import { civilDate, today } from '../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import { monthOf } from '../../../../shared/calendar/monthKey'
 import { assistKeyKept } from '../../../../shared/ai/presentation/aiProvider'
-import { absAccountMoney, negateAccountMoney } from '../../../../shared/money/accountMoney'
+import { negateAccountMoney } from '../../../../shared/money/accountMoney'
 import type { UnitOfWork } from '../../../../shared/storage/application/repository'
 import { amountForTyping } from '../../../../shared/money/typedAmount'
 import { newRecordId } from '../../../../shared/storage/domain/recordId'
@@ -98,17 +96,17 @@ const transferCategory = computed(() => transferCategoryOf(categories.value))
 const fields = useEntryFields()
 const { kind, amount, toAmount, lessArrived, category, account, toAccount, date, payee, note, labels, event, countsUnder, partPayees, lineFilings, day, kit } = fields
 const { labelling: keepsLabels, partLabels, partEvents } = kit
-const lineRefiles = computed(() => lineRefilesOf(partFiling.filing.value.categories, partAmounts.retyped.value?.items ?? entryLines.value, lineFilings.value, partFiling.joining.value))
+const lineRefiles = computed(() => lineRefilesOf(partFiling.filing.value.categories, entryLines.value, lineFilings.value, partFiling.joining.value))
 /** Why Save cannot file a changed receipt line under its category, by the line's id. */
 const lineRefusals = computed(() => new Map([...lineRefiles.value.refused].map(([line, refusal]) => [line, words.split.refusals[refusal]])))
 const { tried, markTried } = useTried()
 /** The id a new entry keeps while it is typed, so a link that names its parts still names them once it is written. */
 const draftId = newRecordId()
 
-const formNow = computed(() => JSON.stringify([fields.typedNow.value, partAmounts.typed.value]))
+const formNow = computed(() => JSON.stringify([fields.typedNow.value, splitting.value ? [splitParts.value, splitPayees.value] : null]))
 const filled = ref({ form: '', category: '' })
 /** Whether the form holds changes apart from Category not saved yet, which leaving for Loans would lose. */
-const edited = computed(() => formNow.value !== filled.value.form || splitting.value)
+const edited = computed(() => formNow.value !== filled.value.form)
 const changed = computed(() => edited.value || category.value !== filled.value.category)
 
 /** The entry's items: the one that holds all of its money, or what a receipt or you split it into. */
@@ -124,10 +122,11 @@ const { accountOf, legs, rowOnFrom, rowOnTo, fromAccountFixed, toAccountFixed, f
 const bankAccountsHidden = computed(() => !fromAccountFixed.value && !split.value && accounts.value.some((candidate) => !candidate.closed && !choosable.value.includes(candidate)))
 /** The shared costs the pickers offer beside the categories, and what a pick files a part under. */
 const partFiling = usePartFiling(() => entryLines.value.map((line) => line.sharedCost))
-const homes = computed(() => sharedCostHomes(state.workbook))
 /** The one item of an entry not split, whose category and note the form edits. */
 const wholeItem = computed(() => (split.value ? null : (entryLines.value[0] ?? null)))
 const receipt = computed(() => (state.workbook?.receipts ?? []).find((held) => held.transaction === entry.value?.id) ?? null)
+/** Whether the entry is split into parts you typed, which open in the parts editor as on Add, rather than a receipt's lines or the parts a loan link fixed. */
+const splitByHand = computed(() => split.value && receipt.value === null && !entryLines.value.some((line) => line.splitByLink))
 
 /** While set, the page adds a record in Loans or Company and links the entry to it, and its Save adds and links. */
 const addingInApp = ref<AddInApp | null>(null)
@@ -156,10 +155,10 @@ function fill(): void {
     firstAccount: startingAccount(accounts.value, entry.value?.date ?? today())?.id ?? '',
     otherAccount: (picked) => choosable.value.find((candidate) => candidate.id !== picked)?.id ?? '',
   })
-  partAmounts.start()
   addingInApp.value = null
   linkPick.value = null
   splitting.value = false
+  if (splitByHand.value) beginSplit()
   memory.start()
   filled.value = { form: formNow.value, category: category.value }
 }
@@ -178,15 +177,6 @@ watch(kind, (picked) => {
   }
 })
 
-const partAmounts = usePartAmounts(
-  () => entry.value,
-  () => entryLines.value,
-  () => amountChange.value,
-)
-/** A split entry's amount follows the amounts typed for its parts. */
-watch(partAmounts.retyped, (retyped) => {
-  if (retyped !== null) amount.value = amountForTyping(absAccountMoney(retyped.row.amount))
-})
 const { twoCurrencies, feeOn, draft, fee, arrivedError } = useTransferTyping({ kind, from, to, rowOnFrom, rowOnTo, sent: amount, arrived: toAmount, lessArrived, day })
 
 /** The amount typed, signed as money out or in, or null while it does not read. */
@@ -241,7 +231,7 @@ const typedDraft = computed((): EntryDraft | null => {
     },
     () => draftId,
   )
-  const lines = refiledReceiptLines(filing.categories, partAmounts.retyped.value?.items ?? entryLines.value, lineRefiles.value.refiles)
+  const lines = refiledReceiptLines(filing.categories, entryLines.value, lineRefiles.value.refiles)
   if ('refused' in lines) return null
   const parts = split.value
     ? lines.map((part) => ({ ...part, labels: partLabels.value[part.id] ?? part.labels, event: partEvents.value[part.id] ?? part.event, payee: partPayees.value[part.id] ?? part.payee }))
@@ -279,7 +269,7 @@ const errors = computed(() => ({
         : null,
   account: from.value === null ? words.dialog.pickAccount : null,
   toAccount: kind.value === 'transfer' && (to.value === null || to.value.id === from.value?.id) ? words.dialog.otherAccount : null,
-  lines: splitting.value ? null : ([...lineRefusals.value.values()][0] ?? entryLines.value.map(partAmounts.errorOf).find((error) => error !== null) ?? null),
+  lines: splitting.value ? null : ([...lineRefusals.value.values()][0] ?? null),
   split: splitting.value && (splitTyping.outcome.value === null || 'refused' in splitTyping.outcome.value) ? (splitTyping.refusal.value ?? words.split.refusals['unknown-category']) : null,
   date: day.value === null ? spendingWords.form.aDate(civilDate(2026, 3, 15)) : (openedAfter(day.value, from.value) ?? (kind.value === 'transfer' ? openedAfter(day.value, to.value) : null)),
 }))
@@ -446,7 +436,7 @@ watch(
         <ChoiceButtons v-model="kind" :options="kindOptions" :label="words.dialog.kind" data-testid="spending-entry-kind" />
       </UFormField>
       <p v-if="sourceNote !== ''" class="type-aside sm:col-span-2" data-testid="spending-entry-source-note">{{ sourceNote }}</p>
-      <UFormField :label="words.dialog.amountIn(from?.currency ?? '')" :help="partAmounts.editable.value ? words.dialog.partsAddUp : ''" :error="(tried && errors.amount) || false">
+      <UFormField :label="words.dialog.amountIn(from?.currency ?? '')" :help="amountChange === 'parts' ? words.dialog.partsAddUp : ''" :error="(tried && errors.amount) || false">
         <MoneyInput v-model="amount" :placeholder="spendingWords.form.amountPlaceholder" :disabled="amountChange !== 'whole'" class="w-full" data-testid="spending-entry-amount" />
       </UFormField>
       <UFormField
@@ -503,7 +493,7 @@ watch(
       </UFormField>
       <LabelsAndEventFields v-if="labelling && whole" v-model:labels="labels" v-model:event="event" :kit="kit" :part="null" :filed-under="category" testid="spending-entry" />
       <EntryLinkField
-        v-if="linkedEntry !== null && (entry === null || !splitting)"
+        v-if="linkedEntry !== null"
         v-model:category="category"
         v-model:target="linkPick"
         :entry="linkedEntry.row"
@@ -529,15 +519,8 @@ watch(
           :payee="payee"
           :tried="tried"
         />
-        <div class="sm:col-span-2">
-          <UButton
-            :label="split ? words.split.keepParts : words.split.keepWhole"
-            icon="i-lucide-undo-2"
-            color="neutral"
-            variant="outline"
-            data-testid="spending-entry-keep-whole"
-            @click="splitting = false"
-          />
+        <div v-if="!split" class="sm:col-span-2">
+          <UButton :label="words.split.keepWhole" icon="i-lucide-undo-2" color="neutral" variant="outline" data-testid="spending-entry-keep-whole" @click="splitting = false" />
         </div>
       </template>
       <EntryLinesField
@@ -545,23 +528,32 @@ watch(
         v-model:filings="lineFilings"
         v-model:payees="partPayees"
         :lines="lineRefiles.lines"
-        :filing-categories="partFiling.filing.value.categories"
         :categories="categories"
         :shared-costs="partFiling.offers.value"
-        :homes="homes"
+        :out="kind === 'out'"
         :currency="from?.currency ?? EURO"
         :entry-payee="payee"
-        :parts="partAmounts"
         :kit="kit"
         :labelling="labelling"
         :receipt="receipt"
         :refusals="lineRefusals"
         :tried="tried"
-        @change="beginSplit"
         @remove="removeSplit"
       />
       <div v-else-if="legs === null && kind !== 'transfer'" class="sm:col-span-2">
         <UButton :label="words.split.action" icon="i-lucide-split" color="neutral" variant="outline" data-testid="spending-entry-split" @click="beginSplit" />
+      </div>
+      <div v-if="split && receipt === null" class="sm:col-span-2">
+        <UButton
+          :label="words.split.remove"
+          icon="i-lucide-x"
+          color="neutral"
+          variant="outline"
+          :loading="writes.saving('remove-split')"
+          :disabled="writes.refused.value"
+          data-testid="spending-entry-remove-split"
+          @click="removeSplit(words.split.removed, 'remove-split')"
+        />
       </div>
       <EntryPersonFlag v-if="entry !== null && assistKeyKept && kind !== 'transfer'" :entry="entry" />
     </FormGrid>
