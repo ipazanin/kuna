@@ -162,19 +162,19 @@ function chose(id: string | undefined): void {
       <ReceiptCameraButton :label="asked.label" :available="takesReceipt" testid="spending-review-row-receipt" class="shrink-0" @take="emit('receipt', asked)" />
     </div>
     <div v-if="typedLine !== null" class="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <span class="min-w-0 flex-1 basis-48 type-aside" data-testid="spending-review-maybe-typed">{{ typedLine }}</span>
+      <span class="min-w-0 type-aside" data-testid="spending-review-maybe-typed">{{ typedLine }}</span>
       <UButton color="neutral" variant="outline" :label="words.review.join" :loading="saving('join')" data-testid="spending-review-join" @click="emit('join')" />
     </div>
     <div v-if="ruleCategory !== null" class="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <span class="min-w-0 flex-1 basis-48 type-aside" data-testid="spending-review-rule-says">{{ words.review.ruleSays(ruleCategory.name) }}</span>
+      <span class="min-w-0 type-aside" data-testid="spending-review-rule-says">{{ words.review.ruleSays(ruleCategory.name) }}</span>
       <UButton color="neutral" variant="outline" :label="words.review.fileAsRule" :loading="saving('file')" data-testid="spending-review-file-as-rule" @click="emit('file', ruleCategory!)" />
     </div>
     <div v-if="offerLine !== null" class="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <span class="min-w-0 flex-1 basis-48 type-aside" data-testid="spending-review-offer">{{ offerLine }}</span>
+      <span class="min-w-0 type-aside" data-testid="spending-review-offer">{{ offerLine }}</span>
       <UButton color="neutral" variant="outline" icon="i-lucide-link" :label="linkWords.link" :loading="saving('link')" data-testid="spending-review-link" @click="emit('link')" />
     </div>
     <div v-if="repayment !== null" class="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <span class="min-w-0 flex-1 basis-48 type-aside" data-testid="spending-review-repayment">{{ sharedCostWords.mayRepay(repayment.name) }}</span>
+      <span class="min-w-0 type-aside" data-testid="spending-review-repayment">{{ sharedCostWords.mayRepay(repayment.name) }}</span>
       <UButton
         color="neutral"
         variant="outline"
@@ -186,7 +186,7 @@ function chose(id: string | undefined): void {
       />
     </div>
     <div v-if="transferLine !== null" class="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <span class="min-w-0 flex-1 basis-48 type-aside" data-testid="spending-review-maybe-transfer">{{ transferLine }}</span>
+      <span class="min-w-0 type-aside" data-testid="spending-review-maybe-transfer">{{ transferLine }}</span>
       <UButton color="neutral" variant="outline" :label="words.review.pair" :loading="saving('pair')" data-testid="spending-review-pair" @click="emit('pair')" />
     </div>
   </ListRow>

@@ -63,7 +63,7 @@ function showMenu(payee: string): void {
   <GallerySection
     id="list-row"
     title="ListRow"
-    description="A row of a list: its title beside its amount and the lines under it running on under the amount. A row that asks something of a person has its actions underneath, a control that acts on its words, such as Copy, sits beside them on the row's line, and as a button it expands as a whole. With a link it opens a page and ends with an arrow on the title's line, keeping any actions underneath as controls of their own, and a caption-sized figure beside the title shares its baseline. A row that opens nothing among rows that do keeps their arrow's column empty, so the amounts end at one edge. It spans a card with the card's gutter, or sits flush inside padding of its own."
+    description="A row of a list: its title beside its amount and the lines under it running on under the amount. A row that asks something of a person has its actions underneath, a control that acts on its words, such as Copy, sits beside them on the row's line, and as a button it expands as a whole. With a link it opens a page and ends with an arrow on the title's line, beside its amount, keeping any actions underneath as controls of their own, and a caption-sized figure beside the title shares its baseline. A row that opens nothing among rows that do keeps their arrow's column empty, so the amounts end at one edge. It spans a card with the card's gutter, or sits flush inside padding of its own."
   >
     <DashboardGrid>
       <AppCard title="Spanning a card">
@@ -171,9 +171,16 @@ function showMenu(payee: string): void {
               <UButton label="Link" icon="i-lucide-link" color="neutral" variant="outline" size="sm" />
               <UButton label="Not a pair" color="neutral" variant="outline" size="sm" />
             </div>
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span class="min-w-0 type-aside">Maybe the same money: the amount differs by €1.50</span>
+              <UButton label="Same money" color="neutral" variant="outline" size="sm" />
+            </div>
           </ListRow>
         </ul>
-        <p class="px-4 pb-4 type-aside sm:px-5">A tap on the words opens the entry's page and only the words light up. The actions underneath stay their own, as on To review.</p>
+        <p class="px-4 pb-4 type-aside sm:px-5">
+          A tap on the words opens the entry's page and only the words light up. The actions underneath stay their own and start under the words, and a button that answers a sentence follows it, as on
+          To review.
+        </p>
       </AppCard>
       <AppCard title="Values with Copy beside them">
         <ul class="divide-y divide-default">
@@ -262,6 +269,19 @@ function showMenu(payee: string): void {
         </ul>
       </AppCard>
     </DashboardGrid>
+    <AppCard title="Rows that open a page across a wide card">
+      <ul class="near-figures flex flex-col py-2">
+        <li class="border-t border-default first:border-t-0">
+          <ListRow :to="recordLink" title="Loan of 10 May 2026" caption="Part of a business lunch">
+            <template #amount><MoneyText :cents="moneyFromCents(2_500)" /></template>
+          </ListRow>
+        </li>
+        <li class="border-t border-default first:border-t-0">
+          <ListRow :to="recordLink" title="Harbour bistro" caption="2 entries · newest 14 Oct 2026" />
+        </li>
+      </ul>
+      <p class="px-4 pb-4 type-aside sm:px-5">The amount stays near its title and the arrow follows it. A row with no amount keeps its arrow at the card's edge.</p>
+    </AppCard>
   </GallerySection>
 
   <GallerySection

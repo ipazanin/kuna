@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** One row of a list: what it is, its amount in a column of its own beside the title, and the lines under it running on under the amount. A row that asks something of a person offers its actions underneath, a control that acts on the row's words, such as Copy, sits beside them, and a row that opens a page ends with an arrow on the title's line, before its trailing control when it has one. In a `row-list` with such a row, a row that opens nothing leaves the arrow's column empty. While rows are being picked, the row is a checkbox as a whole and hides its actions and its trailing control. With `menu`, a long press or a right click asks for the row's actions. */
+/** One row of a list: what it is, its amount in a column of its own beside the title, and the lines under it running on under the amount. A row that asks something of a person offers its actions underneath, starting under its words, a control that acts on the row's words, such as Copy, sits beside them, and a row that opens a page ends with an arrow on the title's line, beside its amount and before its trailing control when it has one. In a `row-list` with such a row, a row that opens nothing leaves the arrow's column empty. While rows are being picked, the row is a checkbox as a whole and hides its actions and its trailing control. With `menu`, a long press or a right click asks for the row's actions. */
 import { computed } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import UIcon from '@nuxt/ui/components/Icon.vue'
@@ -137,7 +137,13 @@ function press(): void {
         "
         class="flex items-start gap-3"
         :class="[
-          pressable ? ['focus-inset min-w-0 flex-1 text-start', linkActs() ? (nested ? 'pt-1.5 pb-1' : 'pt-3 pb-2') : height, gutter] : to !== undefined || trails() ? 'min-w-0 flex-1' : '',
+          pressable
+            ? ['focus-inset min-w-0 flex-1 text-start', linkActs() ? (nested ? 'pt-1.5 pb-1' : 'pt-3 pb-2') : height, gutter]
+            : to !== undefined
+              ? ['min-w-0 flex-1', { 'list-row-frame': $slots.amount }]
+              : trails()
+                ? 'min-w-0 flex-1'
+                : '',
           { 'transition-colors not-disabled:hover:bg-elevated disabled:cursor-not-allowed max-sm:min-h-11': picking },
           { 'transition-colors hover:bg-elevated': linkActs() },
         ]"

@@ -10,6 +10,7 @@ import { words as spendingWords } from '../../words'
 import { useRecordWrites } from '../../../../shared/storage/presentation/useRecordWrites'
 import { plural } from '../../../../shared/text/translation'
 import AppCard from '../../../../shared/ui/AppCard.vue'
+import ListRow from '../../../../shared/ui/ListRow.vue'
 import ShowAllButton, { FIRST_SHOWN } from '../../../../shared/ui/ShowAllButton.vue'
 
 /** Groups of payees that look like one firm, each with Merge, which opens the merge dialog on them, and Not the same, which stops suggesting them together. */
@@ -46,11 +47,7 @@ async function notSame(key: string, payees: readonly PayeeTotals[]): Promise<voi
 <template>
   <AppCard :title="words.lookalikes.title" :subtitle="words.lookalikes.subtitle" data-testid="spending-payees-lookalikes">
     <ul class="flex flex-col divide-y divide-default">
-      <li v-for="line in lines" :key="line.key" class="flex flex-col gap-2 px-4 py-3 sm:px-5" data-testid="spending-payees-lookalike">
-        <div>
-          <p class="type-row-title break-words">{{ line.names }}</p>
-          <p class="type-caption">{{ line.caption }}</p>
-        </div>
+      <ListRow v-for="line in lines" :key="line.key" :title="line.names" :caption="line.caption" data-testid="spending-payees-lookalike">
         <div class="flex flex-wrap gap-2">
           <UButton :label="words.lookalikes.merge" icon="i-lucide-merge" :disabled="writes.refused.value" data-testid="spending-payees-lookalike-merge" @click="emit('merge', line.payees)" />
           <UButton
@@ -63,7 +60,7 @@ async function notSame(key: string, payees: readonly PayeeTotals[]): Promise<voi
             @click="notSame(line.key, line.payees)"
           />
         </div>
-      </li>
+      </ListRow>
     </ul>
     <ShowAllButton v-if="groups.length > FIRST_SHOWN" v-model:expanded="allShown" :total="groups.length" class="px-4 pb-4 sm:px-5" />
   </AppCard>

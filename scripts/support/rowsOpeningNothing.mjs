@@ -18,6 +18,7 @@ export const ROWS_OPENING_NOTHING = [
   { selector: '[data-testid="import-line"]', reason: 'A line of an Investments import that is not written yet has no record to open.' },
   { selector: '[data-testid="spending-import-holding"]', reason: "A holding a statement names is the file's line, not a record of Kuna's." },
   { selector: '[data-testid="spending-rule-offer"]', reason: 'A rule Kuna offers is not saved yet, so it has no record to open.' },
+  { selector: '[data-testid="spending-payees-lookalike"]', reason: 'Payees that may be one firm are a suggestion that stands for no one payee, with Merge and Not the same underneath.' },
   { selector: '[data-testid="spending-bank-link"]', reason: 'A bank link is a setting with its own actions underneath, not a record with a page.' },
   { selector: '[data-testid="spending-bank-setup-values"] > *', reason: 'A value to copy into the bank is a field of the setup, not a record.' },
   { selector: '[data-testid="spending-event-choice"]', reason: 'A choice in the event picker picks, it does not open.' },

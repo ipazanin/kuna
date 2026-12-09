@@ -137,7 +137,7 @@ async function spendingRuleOf(page, words) {
 
 /** Opens a rule's page from its row on Sorting's Rules tab. */
 async function openSpendingRule(page, press, row) {
-  await press(await row.$('[data-testid="spending-rule-test"]'))
+  await press(await row.$('a'))
   await page.waitForSelector('[data-testid="spending-rule-page"] [data-testid="spending-rule-page-edit"]', { visible: true, timeout: 10_000 }).catch(() => {
     throw new Error("a rule's row does not open its page")
   })
@@ -214,7 +214,7 @@ export function spendingRulesAddFlowIn(language) {
     const last = (await page.$$('[data-testid="spending-rule-up"]')).at(-1)
     await press(last)
     await toast(page, rules.moved)
-    const tests = await page.$$eval('[data-testid="spending-rule"]', (rows) => rows.map((row) => row.querySelector('[data-testid="spending-rule-test"]')?.textContent?.trim() ?? ''))
+    const tests = await page.$$eval('[data-testid="spending-rule"]', (rows) => rows.map((row) => row.querySelector('.list-row-title')?.textContent?.trim() ?? ''))
     if (!tests.at(-2)?.includes('Corner') || tests.at(-2) === tests[0]) throw new Error(`moving up should put the Corner rule one place earlier, the rules read ${tests.join(' | ')}`)
     await undoIn(page, press, words)
     await dismissToasts(page)
@@ -232,7 +232,7 @@ async function applyIfAsked(page, press, shoot, name) {
 
 /** The place of the rule whose first test names Corner alone, not Corner market, in the order the rules are tried. */
 async function cornerPlace(page) {
-  return page.$$eval('[data-testid="spending-rule"]', (rows) => rows.findIndex((row) => /corner(?! market)/i.test(row.querySelector('[data-testid="spending-rule-test"]')?.textContent ?? '')))
+  return page.$$eval('[data-testid="spending-rule"]', (rows) => rows.findIndex((row) => /corner(?! market)/i.test(row.querySelector('.list-row-title')?.textContent ?? '')))
 }
 
 /**
@@ -340,7 +340,7 @@ export function spendingRulesConditionsFlowIn(language) {
     await toast(page, rules.dialog.saved)
     await countOf(page, RULE, 5, 'Only new rows should still write the rule')
     const made = await spendingRuleOf(page, 'City pharmacy')
-    if ((await made.$$('[data-testid="spending-rule-test"]')).length !== 3) throw new Error('the rule should read its three conditions one to a line')
+    if ((await made.$$('.list-row-title, [data-testid="spending-rule-more-test"]')).length !== 3) throw new Error('the rule should read its three conditions one to a line')
     if ((await made.$('[data-testid="spending-rule-stop"]')) === null) throw new Error('the rule should say Stop here')
     await inspect?.('Settings, Rules with the rule of three conditions, its label and Stop here')
     await shootAt(page, shoot, made, 'spending-rules-conditions')

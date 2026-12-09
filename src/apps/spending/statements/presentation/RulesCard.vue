@@ -30,11 +30,9 @@ import { rulesFiling } from '../../../../shared/categorising/domain/rulesFiling'
 import { useRecordWrites } from '../../../../shared/storage/presentation/useRecordWrites'
 import { plural } from '../../../../shared/text/translation'
 import AppCard from '../../../../shared/ui/AppCard.vue'
-import DrillLink from '../../../../shared/ui/DrillLink.vue'
 import EmptyState from '../../../../shared/ui/EmptyState.vue'
 import ListRow from '../../../../shared/ui/ListRow.vue'
 import MoveButtons from '../../../../shared/ui/MoveButtons.vue'
-import RecordRow from '../../../../shared/ui/RecordRow.vue'
 import RemovableChip from '../../../../shared/ui/RemovableChip.vue'
 import { TONE_ICONS } from '../../../../shared/ui/toneText'
 
@@ -204,39 +202,37 @@ async function move(rule: SpendingRule, name: string, direction: 'up' | 'down'):
           <p v-for="warning in warnings" :key="warning.key" class="break-words">{{ warning.text }}</p>
         </template>
       </UAlert>
-      <ol v-if="rules.length > 0" class="@container flex flex-col pt-1 pb-2" data-testid="spending-rule-list">
-        <RecordRow
+      <ol v-if="rules.length > 0" class="flex flex-col pt-1 pb-2" data-testid="spending-rule-list">
+        <ListRow
           v-for="{ rule, first, last, tests, name, files, labels, goesTo } in rules"
           :key="rule.id"
-          as="li"
-          :to="ruleLink(rule)"
-          class="flex items-start gap-2 border-b border-default ps-4 pe-2 last:border-b-0 sm:ps-5 sm:pe-3"
+          :title="tests[0] ?? ''"
+          :page="ruleLink(rule)"
+          class="border-b border-default last:border-b-0"
           data-testid="spending-rule"
         >
-          <span class="flex min-w-0 flex-1 flex-col items-start gap-1 py-2">
-            <template v-for="(test, place) in tests" :key="test">
-              <DrillLink v-if="place === 0" kind="record" :to="ruleLink(rule)" class="break-words type-row-title" data-testid="spending-rule-test">{{ test }}</DrillLink>
-              <span v-else class="break-words type-row-title" data-testid="spending-rule-test">{{ test }}</span>
-            </template>
+          <template #details>
+            <span v-for="test in tests.slice(1)" :key="test" class="break-words type-row-title" data-testid="spending-rule-more-test">{{ test }}</span>
             <span class="flex flex-wrap items-center gap-1">
               <span class="break-words type-caption" data-testid="spending-rule-files">{{ files }}</span>
               <UBadge v-for="label in labels" :key="label" :label="label" color="neutral" variant="subtle" size="sm" class="max-w-full" data-testid="spending-rule-label" />
               <UBadge v-if="rule.stop" :label="words.rules.stopHere" icon="i-lucide-octagon-x" color="neutral" variant="outline" size="sm" data-testid="spending-rule-stop" />
             </span>
             <span v-if="goesTo !== null" class="break-words type-caption" data-testid="spending-rule-goes-to">{{ goesTo }}</span>
-          </span>
-          <MoveButtons
-            v-if="shownFor === null"
-            :up-label="words.rules.moveUp(name)"
-            :down-label="words.rules.moveDown(name)"
-            :first="first"
-            :last="last"
-            :saving="movingOf(rule)"
-            test-id="spending-rule"
-            @up="move(rule, name, 'up')"
-            @down="move(rule, name, 'down')"
-          />
-        </RecordRow>
+          </template>
+          <template v-if="shownFor === null" #trailing>
+            <MoveButtons
+              :up-label="words.rules.moveUp(name)"
+              :down-label="words.rules.moveDown(name)"
+              :first="first"
+              :last="last"
+              :saving="movingOf(rule)"
+              test-id="spending-rule"
+              @up="move(rule, name, 'up')"
+              @down="move(rule, name, 'down')"
+            />
+          </template>
+        </ListRow>
       </ol>
       <p v-else-if="shownFor !== null" class="px-4 pt-3 pb-4 type-aside sm:px-5" data-testid="spending-rules-none-for">{{ words.rules.noneFor(shownFor.name) }}</p>
     </AppCard>
