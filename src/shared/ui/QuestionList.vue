@@ -8,6 +8,8 @@ export interface QuestionItem<Value extends string> {
   readonly caption: string
   /** A further line under the caption, such as the row this one looks like. */
   readonly note?: string
+  /** The page of the record the note names, such as the entry a held row looks like, which makes the note a link. A row with a `page` keeps its note plain, so the row has one link. */
+  readonly noteTo?: RouteLocationRaw
   readonly choice: Value
   /** Choices of its own, in place of the list's, as when the row it was asked against is gone. */
   readonly options?: readonly { readonly value: Value; readonly label: string }[]
@@ -18,6 +20,7 @@ export interface QuestionItem<Value extends string> {
 
 <script setup lang="ts" generic="Value extends string, Item extends QuestionItem<Value>">
 import ChoiceButtons from './ChoiceButtons.vue'
+import DrillLink from './DrillLink.vue'
 import ListRow from './ListRow.vue'
 
 /**
@@ -48,7 +51,8 @@ defineSlots<{ amount?: (props: { item: Item }) => unknown; details?: (props: { i
       <ListRow v-for="item in items" :key="item.key" :title="item.row" :caption="item.caption" :page="item.page" flush data-testid="question">
         <template v-if="item.note || $slots.details" #details>
           <slot name="details" :item="item">
-            <span class="break-words type-caption" data-testid="question-note">{{ item.note }}</span>
+            <DrillLink v-if="item.noteTo && !item.page" kind="record" :to="item.noteTo" marked class="break-words type-caption" data-testid="question-note">{{ item.note }}</DrillLink>
+            <span v-else class="break-words type-caption" data-testid="question-note">{{ item.note }}</span>
           </slot>
         </template>
         <template v-if="$slots.amount" #amount>

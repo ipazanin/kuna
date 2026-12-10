@@ -18,7 +18,14 @@ type GalleryAnswer = (typeof GALLERY_ANSWERS)[number]['value']
 const galleryAnswers = ref<Readonly<Record<string, GalleryAnswer>>>({ bakery: 'both' })
 const galleryQuestions = computed(() =>
   [
-    { key: 'market', row: 'Corner market', caption: '9 Nov 2026 · Main account', note: 'Looks like: CORNER MARKET LTD, −12.30 €, 10 Nov 2026', amount: moneyFromCents(-1230) },
+    {
+      key: 'market',
+      row: 'Corner market',
+      caption: '9 Nov 2026 · Main account',
+      note: 'Looks like: CORNER MARKET LTD, −12.30 €, 10 Nov 2026',
+      noteTo: { path: '/gallery', hash: '#question-list' },
+      amount: moneyFromCents(-1230),
+    },
     { key: 'bakery', row: 'Bakery', caption: '8 Nov 2026 · Main account', note: 'Looks like: BAKERY 22, −4.20 €, 8 Nov 2026', amount: moneyFromCents(-420) },
     { key: 'pharmacy', row: 'Pharmacy', caption: '7 Nov 2026 · Main account', amount: moneyFromCents(-1890) },
   ].map((item) => ({ ...item, choice: galleryAnswers.value[item.key] ?? ('later' as const) })),
@@ -29,7 +36,7 @@ const galleryQuestions = computed(() =>
   <GallerySection
     id="question-list"
     title="QuestionList"
-    description="Rows that each ask for one of a few choices, with an intro and a heading the card may already give. The answer being written shows busy. The amount slot puts a figure in a column beside each row's words, and the action slot a link button on a line of its own under the choices."
+    description="Rows that each ask for one of a few choices, with an intro and a heading the card may already give. The answer being written shows busy. A note that names a record, such as the first row's, links to its page. The amount slot puts a figure in a column beside each row's words, and the action slot a link button on a line of its own under the choices."
   >
     <DashboardGrid>
       <AppCard title="With its heading and amounts">

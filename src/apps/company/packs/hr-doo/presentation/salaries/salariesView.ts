@@ -17,7 +17,7 @@ import type { EmployeeLine, EmployeePayday, LineCheck, SalaryPayday, SalaryProbl
 import { figureDetail } from '../tracedFigureView'
 import type { AskableDetail } from '../tracedFigureView'
 import { words as tripWords } from '../trips/words'
-import { EMPLOYEES_LINK, editEmployeeLink } from './employeeLinks'
+import { EMPLOYEES_LINK, editEmployeeLink, employeeLink } from './employeeLinks'
 import { words } from './words'
 
 type LinkOf = (drill: DrillTarget | null) => RouteLocationRaw | null
@@ -71,6 +71,8 @@ export interface LineRow {
 export interface ReconciliationSection {
   readonly key: string
   readonly title: string
+  /** The employee's page, null for the contributions, which name no one. */
+  readonly to: RouteLocationRaw | null
   readonly lines: readonly LineRow[]
 }
 
@@ -87,6 +89,8 @@ export interface ProblemView {
 
 export interface PersonStrip {
   readonly name: string
+  /** The employee's page. */
+  readonly to: RouteLocationRaw
   readonly gross: Money
   readonly net: Money
   readonly paidOn: string | null
@@ -173,6 +177,7 @@ export function salaryMonthView(payday: SalaryPayday, choice: SalaryChoice, part
       return {
         key: person.payday.employee.slug,
         title: name,
+        to: employeeLink(person.payday.employee.slug),
         lines: person.lines.map((check) => lineRow(check, words.sections.lineOf(name, LINE_LABELS[check.line], label), [name, label], linkOf)),
       }
     }),
@@ -182,6 +187,7 @@ export function salaryMonthView(payday: SalaryPayday, choice: SalaryChoice, part
           {
             key: 'contributions',
             title: words.sections.contributions,
+            to: null,
             lines: month.contributions.map((check) => lineRow(check, words.sections.contributionOf(LINE_LABELS[check.line], label), [label], linkOf)),
           },
         ]),
@@ -238,6 +244,7 @@ function personStrip(entry: EmployeePayday, figures: PayFigures, label: string, 
   const net = entry.lines.find((check) => check.line === 'net')?.app ?? null
   return {
     name: employeeName(entry.employee),
+    to: employeeLink(entry.employee.slug),
     gross: figures.gross,
     net: figures.net,
     paidOn: paidOn === null ? null : dayLabel(paidOn),

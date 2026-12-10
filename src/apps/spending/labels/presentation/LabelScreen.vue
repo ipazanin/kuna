@@ -11,7 +11,7 @@ import { groupLines } from '../../analytics/presentation/groupLines'
 import { words as analyticsWords } from '../../analytics/presentation/words'
 import EntriesCard from '../../entries/presentation/EntriesCard.vue'
 import { words as entryWords } from '../../entries/presentation/words'
-import { editLabelLink, labelNamed, SPENDING_LABELS_LINK } from '../../overview/presentation/spendingLinks'
+import { editLabelLink, entriesLink, labelNamed, SPENDING_LABELS_LINK } from '../../overview/presentation/spendingLinks'
 import { unratedNote } from '../../rates/presentation/unratedNote'
 import { waitsForRates } from '../../rates/presentation/waitsForRates'
 import { words as rateWords } from '../../rates/presentation/words'
@@ -101,7 +101,7 @@ const otherLabels = computed(() => (state.workbook?.labels ?? []).filter((held) 
     <template #actions>
       <UButton v-if="label !== null" :to="editLabelLink(label)" :label="words.page.edit" icon="i-lucide-pencil" color="neutral" variant="outline" data-testid="spending-label-edit" />
     </template>
-    <template v-if="state.workbook !== null && split !== null">
+    <template v-if="state.workbook !== null && label !== null && split !== null">
       <DashboardGrid layout="tiles">
         <KpiTile
           :label="result ? words.page.result : words.page.spent"
@@ -135,12 +135,14 @@ const otherLabels = computed(() => (state.workbook?.labels ?? []).filter((held) 
         data-testid="spending-label-months"
       >
         <ul class="near-figures flex flex-col py-2">
-          <ListRow v-for="month in listedMonths" :key="month.month" :title="monthLabel(month.month)" class="border-t border-default first:border-t-0" data-testid="spending-label-month">
-            <template #amount>
-              <MoneyText v-if="result" :cents="month.figure.amount" tone="outcome" :data-amount="month.figure.amount" />
-              <MoneyText v-else :cents="month.figure.amount" :data-amount="month.figure.amount" />
-            </template>
-          </ListRow>
+          <li v-for="month in listedMonths" :key="month.month" class="border-t border-default first:border-t-0">
+            <ListRow :to="entriesLink(month.month, { label })" :title="monthLabel(month.month)" data-testid="spending-label-month">
+              <template #amount>
+                <MoneyText v-if="result" :cents="month.figure.amount" tone="outcome" :data-amount="month.figure.amount" />
+                <MoneyText v-else :cents="month.figure.amount" :data-amount="month.figure.amount" />
+              </template>
+            </ListRow>
+          </li>
         </ul>
         <ShowAllButton v-if="months.length > FIRST_SHOWN" v-model:expanded="monthsExpanded" :total="months.length" class="px-4 pb-4 sm:px-5" />
       </AppCard>

@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import type { RouteLocationRaw } from 'vue-router'
 
 import type { HoldingFigures } from '../domain/holding'
 import type { LatestRecord } from '../domain/latestRecords'
 import { tradeTotal } from '../domain/lots'
+import { transactionLink } from '../../transactions/presentation/transactionPages'
 import { words as recordWords } from '../../workbook/domain/words'
 import { QUANTITY_PLACES } from './holdingText'
 import { words } from './words'
@@ -12,12 +14,14 @@ import { DECIMAL_ZERO } from '../../../../shared/money/decimal'
 import { formatCurrencyAmount, formatQuantity, formatUnitPrice } from '../../../../shared/money/moneyFormat'
 import { plural } from '../../../../shared/text/translation'
 import AppCard from '../../../../shared/ui/AppCard.vue'
+import DrillLink from '../../../../shared/ui/DrillLink.vue'
+import RecordRow from '../../../../shared/ui/RecordRow.vue'
 import FigureTable from '../../../../shared/ui/FigureTable.vue'
 import MoneyText from '../../../../shared/ui/MoneyText.vue'
 import ShowAllButton, { FIRST_SHOWN } from '../../../../shared/ui/ShowAllButton.vue'
 import type { Money } from '../../../../shared/money/money'
 
-/** A holding's trades, the transfers that moved its units, its splits and its spin-offs, newest first, with what each moved. */
+/** A holding's trades, the transfers that moved its units, its splits and its spin-offs, newest first, with what each moved, each opening its page. */
 const props = defineProps<{
   holding: HoldingFigures
   /** The holding's records newest first. Its income has a card of its own. */
@@ -28,6 +32,7 @@ type HoldingRecord = Extract<LatestRecord, { readonly kind: 'trade' | 'transfer'
 
 interface Line {
   readonly key: string
+  readonly to: RouteLocationRaw
   readonly date: string
   readonly kind: string
   /** Each on a line of its own, so a narrow card wraps between them rather than inside one. */
@@ -44,7 +49,7 @@ function isHoldingRecord(entry: LatestRecord): entry is HoldingRecord {
 
 function lineOf(entry: HoldingRecord): Line {
   const { instrument } = props.holding
-  const base = { key: entry.record.id, date: dayLabel(entry.record.date), euros: null, foreign: [] }
+  const base = { key: entry.record.id, to: transactionLink(entry), date: dayLabel(entry.record.date), euros: null, foreign: [] }
   switch (entry.kind) {
     case 'trade': {
       const trade = entry.record
@@ -93,17 +98,17 @@ const shown = computed(() => (showAll.value ? lines.value : lines.value.slice(0,
         </tr>
       </thead>
       <tbody>
-        <tr v-for="line in shown" :key="line.key" data-testid="holding-record">
-          <th scope="row" class="text-start align-top font-normal text-toned">{{ line.date }}</th>
-          <td class="cell-wraps text-start">
-            <span class="text-highlighted">{{ line.kind }}</span>
+        <RecordRow v-for="line in shown" :key="line.key" :to="line.to" data-testid="holding-record">
+          <td class="align-top text-toned">{{ line.date }}</td>
+          <th scope="row" class="cell-wraps text-start align-top font-normal">
+            <DrillLink kind="record" :to="line.to" :label="`${line.kind}, ${line.date}`" class="text-highlighted max-sm:-my-3" data-testid="holding-record-open">{{ line.kind }}</DrillLink>
             <span v-for="detail in line.details" :key="detail" class="block type-caption">{{ detail }}</span>
-          </td>
+          </th>
           <td class="cell-wraps text-end align-top">
             <MoneyText v-if="line.euros !== null" :cents="line.euros" tone="flow" />
             <span v-for="part in line.foreign" :key="part" class="block type-caption">{{ part }}</span>
           </td>
-        </tr>
+        </RecordRow>
       </tbody>
     </FigureTable>
     <div v-if="lines.length > FIRST_SHOWN" class="px-4 pb-4 sm:px-5">

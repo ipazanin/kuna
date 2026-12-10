@@ -1085,6 +1085,9 @@ export function spendingLabelsFlowIn(language) {
     await openLabel(flat)
     const months = await page.$$(`${LABEL_PAGE} [data-testid="spending-label-months"] [data-testid="spending-label-month"]`)
     if (months.length < 2) throw new Error(`${flat}'s page splits what it spent into ${months.length} months, not the three its entries fall in`)
+    const monthRows = await page.$$eval(`${LABEL_PAGE} a[data-testid="spending-label-month"]`, (links) => links.map((link) => link.getAttribute('href') ?? ''))
+    if (monthRows.length !== months.length || !monthRows.every((target) => target.includes('/spending/transactions?') && target.includes('label=')))
+      throw new Error(`${flat}'s months open ${monthRows.join(', ')}, not the label's entries of each month`)
     await shoot('spending-label-page-months')
 
     await page.evaluate(() => (window.location.hash = '#/spending/label?label=00000000-0000-4000-8000-000000000000'))

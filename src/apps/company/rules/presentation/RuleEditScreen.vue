@@ -219,7 +219,7 @@ const bucketBySlug = computed(() => new Map((state.workbook?.categories ?? []).m
           <h2 class="type-card-title">{{ words.editor.backtest }}</h2>
           <p class="mt-0.5 type-aside">{{ words.editor.backtestHelp }}</p>
         </header>
-        <RuleChangeReview v-if="preview" v-model:accepted="accepted" :preview="preview" :labels="labelChoices ?? []" />
+        <RuleChangeReview v-if="preview" v-model:accepted="accepted" :preview="preview" :labels="labelChoices ?? []" rows-open />
         <UAlert v-if="waiting.length" icon="i-lucide-inbox" color="info" variant="subtle" :description="words.editor.filedOnSave" data-testid="rule-files-waiting" />
       </section>
     </div>

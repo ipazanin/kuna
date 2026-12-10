@@ -10,7 +10,7 @@ import type { RecordId } from '../../shared/storage/domain/recordId'
 import type { RecordKind } from '../../shared/storage/domain/recordKind'
 import { bankLoanFigures, owedByYou } from './bankLoans/domain/bankLoanFigures'
 import { splitOf } from './bankLoans/domain/loanFigures'
-import { bankLoanLink, informalLoanLink } from './overview/presentation/loanLinks'
+import { bankLoanLink, informalLoanLink, movementLink } from './overview/presentation/loanLinks'
 import { EXTRA_PAYMENT_WRITES, newExtraPayment } from './bankLoans/application/bankLoanWrites'
 import { MOVEMENT_WRITES, newMovement } from './informalLoans/application/informalLoanWrites'
 import { useLoansBooks } from './workbook/application/loansStore'
@@ -91,7 +91,14 @@ export function loanTargetsOf(book: Pick<LoanBook, 'bankLoans' | 'informalLoans'
       name: loan.name,
       counterparty: loan.counterparty,
       direction: loan.direction,
-      movements: movements.map((movement) => ({ day: movement.date, kind: movement.kind, amount: movement.amount, note: movement.note, link: linkOf(MOVEMENT_RECORDS, movement.id) })),
+      movements: movements.map((movement) => ({
+        day: movement.date,
+        kind: movement.kind,
+        amount: movement.amount,
+        note: movement.note,
+        link: linkOf(MOVEMENT_RECORDS, movement.id),
+        to: movementLink(movement),
+      })),
       link: linkOf(INFORMAL_LOAN_RECORDS, loan.id),
       to: informalLoanLink(loan),
     })),
@@ -109,9 +116,10 @@ export interface MovementToAdd {
   readonly note: string
 }
 
-/** A record another app added in Loans: the link that names it, and Undo, which Loans refuses once the record changed. */
+/** A record another app added in Loans: the link that names it, the page it opens, and Undo, which Loans refuses once the record changed. */
 export interface AddedInLoans {
   readonly link: PublishedLinkTarget
+  readonly to: RouteLocationRaw
   undo(): Promise<void>
 }
 
@@ -123,7 +131,7 @@ export async function addMovement(movement: MovementToAdd, title: string): Promi
   const store = useLoansBooks()
   const added = newMovement({ loan: recordIdOf(INFORMAL_LOAN_RECORDS, movement.loan), date: movement.day, kind: movement.kind, amount: movement.amount, note: movement.note })
   const written = await sessionWrite(store, title, (unit) => unit.of(MOVEMENT_WRITES).add(added), 'add-movement-from-another-app')
-  return { link: linkOf(MOVEMENT_RECORDS, added.id), undo: async () => (written === null ? undefined : store.undo(written)) }
+  return { link: linkOf(MOVEMENT_RECORDS, added.id), to: movementLink(added), undo: async () => (written === null ? undefined : store.undo(written)) }
 }
 
 /** What an extra payment does to the rest of its loan: ends it sooner, or keeps the term with a lower instalment. */
@@ -147,7 +155,7 @@ export async function addExtraPayment(payment: ExtraPaymentToAdd, title: string)
   const store = useLoansBooks()
   const added = newExtraPayment({ loan: recordIdOf(BANK_LOAN_RECORDS, payment.loan), date: payment.day, amount: payment.amount, effect: payment.effect })
   const written = await sessionWrite(store, title, (unit) => unit.of(EXTRA_PAYMENT_WRITES).add(added), 'add-extra-payment-from-another-app')
-  return { link: linkOf(EXTRA_PAYMENT_RECORDS, added.id), undo: async () => (written === null ? undefined : store.undo(written)) }
+  return { link: linkOf(EXTRA_PAYMENT_RECORDS, added.id), to: bankLoanLink({ id: added.loan }), undo: async () => (written === null ? undefined : store.undo(written)) }
 }
 
 /** The targets last worked out, built again only when a write or a sync gives the store a new book. */

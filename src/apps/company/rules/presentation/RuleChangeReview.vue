@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import type { RouteLocationRaw } from 'vue-router'
 import UAlert from '@nuxt/ui/components/Alert.vue'
 import UCheckbox from '@nuxt/ui/components/Checkbox.vue'
 import UBadge from '@nuxt/ui/components/Badge.vue'
@@ -8,6 +9,9 @@ import UIcon from '@nuxt/ui/components/Icon.vue'
 import { dayLabel } from '../../../../shared/calendar/dayLabel'
 import MoneyText from '../../../../shared/ui/MoneyText.vue'
 import CutText from '../../../../shared/ui/CutText.vue'
+import DrillLink from '../../../../shared/ui/DrillLink.vue'
+import RecordRow from '../../../../shared/ui/RecordRow.vue'
+import { transactionLink } from '../../transactions/presentation/transactionsLinks'
 import NoteLine from '../../../../shared/ui/NoteLine.vue'
 import type { Label } from '../../../../shared/categorising/domain/labels'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
@@ -31,7 +35,14 @@ const props = defineProps<{
   preview: RulesChangePreview<Transaction>
   /** The labels the rules may name, such as the books' and those typed into the form, which give each its name. */
   labels: readonly Label[]
+  /** Whether each row opens its bank row's page. Off in a dialog, which has no leave guard, so a row would drop the change it holds. */
+  rowsOpen: boolean
 }>()
+
+/** A row's bank row page, or null where rows stay plain. */
+function pageOf(change: VerdictChange<Transaction>): RouteLocationRaw | null {
+  return props.rowsOpen ? transactionLink(change.transaction) : null
+}
 
 const accepted = defineModel<boolean>('accepted', { required: true })
 
@@ -108,9 +119,18 @@ function shown(changes: readonly VerdictChange<Transaction>[]): readonly Verdict
       </header>
       <p class="-mt-1 type-aside">{{ list.help }}</p>
       <ul v-if="list.changes.length" class="overflow-hidden rounded-control border border-default">
-        <li v-for="change in shown(list.changes)" :key="change.transaction.id" class="backtest-row">
+        <component
+          :is="rowsOpen ? RecordRow : 'li'"
+          v-for="change in shown(list.changes)"
+          :key="change.transaction.id"
+          v-bind="rowsOpen ? { as: 'li', to: pageOf(change) } : {}"
+          class="backtest-row"
+          data-testid="backtest-row"
+        >
           <span class="flex min-w-0 items-baseline justify-between gap-3 type-row-title">
-            <CutText class="min-w-0">{{ change.transaction.counterparty || transactionWords.noCounterparty }}</CutText>
+            <DrillLink kind="record" :to="pageOf(change)" class="min-w-0">
+              <CutText class="block">{{ change.transaction.counterparty || transactionWords.noCounterparty }}</CutText>
+            </DrillLink>
             <MoneyText :cents="change.transaction.amount" tone="flow" class="shrink-0" />
           </span>
           <span class="flex min-w-0 flex-wrap items-center gap-1.5 type-caption">
@@ -138,7 +158,7 @@ function shown(changes: readonly VerdictChange<Transaction>[]): readonly Verdict
             </span>
           </span>
           <span v-if="change.from !== change.transaction.category" class="type-caption" data-testid="backtest-stored">{{ words.backtest.storedAs(names.category(change.transaction.category)) }}</span>
-        </li>
+        </component>
         <li v-if="list.changes.length > SHOWN_ROWS" class="px-3 py-2 type-caption">{{ words.backtest.more(list.changes.length - SHOWN_ROWS) }}</li>
       </ul>
       <p v-else class="type-caption">{{ words.backtest.none }}</p>

@@ -5,6 +5,9 @@ import UButton from '@nuxt/ui/components/Button.vue'
 import UIcon from '@nuxt/ui/components/Icon.vue'
 
 import AppCard from '../../../../shared/ui/AppCard.vue'
+import DrillLink from '../../../../shared/ui/DrillLink.vue'
+import RecordRow from '../../../../shared/ui/RecordRow.vue'
+import { counterpartyGroupLink } from '../../counterparties/presentation/counterpartyLinks'
 import type { CoverageGroup, RuleCoverage } from '../domain/ruleCoverage'
 import CategoryChip from '../../transactions/presentation/CategoryChip.vue'
 import { UNCLASSIFIED } from '../../workbook/domain/bucket'
@@ -69,10 +72,12 @@ function rowsInWords(count: number): string {
         <p class="basis-full type-caption">{{ words.coverage.notCoveredHelp }}</p>
       </header>
       <ul class="border-t border-default" data-testid="coverage-not-covered">
-        <li v-for="group in coverage.notCovered" :key="group.key" class="coverage-row" data-testid="coverage-gap">
+        <RecordRow v-for="group in coverage.notCovered" :key="group.key" as="li" :to="counterpartyGroupLink(group)" class="coverage-row" data-testid="coverage-gap">
           <div class="min-w-0">
             <p class="flex flex-wrap items-baseline gap-x-2">
-              <span class="font-medium text-highlighted">{{ group.name || transactionWords.noCounterparty }}</span>
+              <DrillLink kind="record" :to="counterpartyGroupLink(group)" class="font-medium text-highlighted" data-testid="coverage-counterparty">{{
+                group.name || transactionWords.noCounterparty
+              }}</DrillLink>
               <span class="figure type-caption">{{ rowsInWords(group.rows.length) }}</span>
               <UBadge v-if="group.categories.length > 1" :label="plural(words.coverage.categories(group.categories.length), group.categories.length)" color="warning" variant="subtle" size="sm" />
             </p>
@@ -111,7 +116,7 @@ function rowsInWords(count: number): string {
               @click="emit('dismiss', 'not-covered', group)"
             />
           </div>
-        </li>
+        </RecordRow>
       </ul>
     </template>
 
@@ -123,10 +128,12 @@ function rowsInWords(count: number): string {
         <p class="basis-full type-caption">{{ words.coverage.exceptionsHelp }}</p>
       </header>
       <ul class="border-t border-default" data-testid="coverage-exceptions">
-        <li v-for="group in coverage.exceptions" :key="group.key" class="coverage-row" data-testid="coverage-exception">
+        <RecordRow v-for="group in coverage.exceptions" :key="group.key" as="li" :to="counterpartyGroupLink(group)" class="coverage-row" data-testid="coverage-exception">
           <div class="min-w-0">
             <p class="flex flex-wrap items-baseline gap-x-2">
-              <span class="font-medium text-highlighted">{{ group.name || transactionWords.noCounterparty }}</span>
+              <DrillLink kind="record" :to="counterpartyGroupLink(group)" class="font-medium text-highlighted" data-testid="coverage-counterparty">{{
+                group.name || transactionWords.noCounterparty
+              }}</DrillLink>
               <span class="figure type-caption">{{ rowsInWords(group.rows.length) }}</span>
             </p>
             <p v-if="group.iban" class="mt-0.5 flex items-center gap-1 type-caption">
@@ -162,7 +169,7 @@ function rowsInWords(count: number): string {
               @click="emit('dismiss', 'exception', group)"
             />
           </div>
-        </li>
+        </RecordRow>
       </ul>
     </template>
     <div class="h-2" />

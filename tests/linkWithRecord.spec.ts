@@ -27,6 +27,7 @@ vi.mock('../src/apps/loans/facts', async (original) => ({
     loans.added.push(movement)
     return {
       link: { app: 'loans', kind: 'movement', key: 'made-up-movement', due: null },
+      to: { path: '/loans/informal-loan/movement', query: { movement: 'made-up-movement' } },
       undo: async () => {
         if (loans.refuseUndo !== null) throw new Error(loans.refuseUndo)
         loans.undone += 1
@@ -35,7 +36,7 @@ vi.mock('../src/apps/loans/facts', async (original) => ({
   },
   addExtraPayment: async (payment: unknown) => {
     loans.added.push(payment)
-    return { link: { app: 'loans', kind: 'extra-payment', key: 'made-up-extra-payment', due: null }, undo: async () => void (loans.undone += 1) }
+    return { link: { app: 'loans', kind: 'extra-payment', key: 'made-up-extra-payment', due: null }, to: { path: '/loans/bank-loan' }, undo: async () => void (loans.undone += 1) }
   },
 }))
 
@@ -87,7 +88,7 @@ describe('adding a movement in Loans from a row', () => {
     return { store, place, entry: store.state.workbook!.transactions[0]! }
   }
 
-  it('adds the movement first, links the row to it under Loans to and from people, and one Undo takes back the link and then the movement', async () => {
+  it("adds the movement first, links the row to it under Loans to and from people, opening the movement's page, and one Undo takes back the link and then the movement", async () => {
     const { store, place, entry } = await fileWithPaid()
     const result = await addAndLink(store, entry, () => addLoansMovement(MARKO, LENT, TITLES.added), place, TITLES)
 
@@ -95,6 +96,7 @@ describe('adding a movement in Loans from a row', () => {
     const lent = CATEGORIES.find((held) => held.kind === 'informal-loan')!
     expect(store.state.workbook!.items.map((part) => [part.category, part.link?.kind])).toEqual([[lent.id, 'movement']])
     if (result.outcome !== 'linked') throw new Error(result.outcome)
+    expect(result.record).toMatchObject({ kind: 'movement', to: { path: '/loans/informal-loan/movement', query: { movement: 'made-up-movement' } } })
 
     expect(await result.undo()).toEqual({ kept: false })
     expect(loans.undone).toBe(1)

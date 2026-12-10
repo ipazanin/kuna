@@ -78,7 +78,6 @@ export const en = {
     entries: 'Entries',
     noEntries: 'No entries with this payee in this period.',
     openEntries: 'Open in Entries',
-    open: (name: string) => `Open ${name}'s page`,
     missing: {
       title: 'No such payee',
       description: 'No entry, part or shared cost names this payee, and no payee you keep details of has the name.',
@@ -187,7 +186,6 @@ export const hr: Translation<typeof en> = {
     entries: 'Unosi',
     noEntries: 'U ovom razdoblju nema unosa s ovim primateljem ili platiteljem.',
     openEntries: 'Otvori u Unosima',
-    open: (name) => `Otvori stranicu: ${name}`,
     missing: {
       title: 'Nema tog primatelja ni platitelja',
       description: 'Nijedan unos, dio unosa ni zajednički trošak ne navodi ga, a nema ni zapisa s tim nazivom.',

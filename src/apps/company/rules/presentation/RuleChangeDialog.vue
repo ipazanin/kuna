@@ -63,7 +63,7 @@ async function save(): Promise<void> {
 
 <template>
   <AppDialog v-model:open="open" changes width="2xl" :title="pending?.title ?? words.change.title" :description="pending?.description">
-    <RuleChangeReview v-if="preview" v-model:accepted="accepted" :preview="preview" :labels="state.workbook?.labels ?? []" />
+    <RuleChangeReview v-if="preview" v-model:accepted="accepted" :preview="preview" :labels="state.workbook?.labels ?? []" :rows-open="false" />
     <template #end>
       <UButton :label="words.change.cancel" color="neutral" variant="ghost" @click="open = false" />
       <UButton :label="pending?.action ?? words.change.save" icon="i-lucide-save" :loading="rulesWrites.saving('save')" :disabled="!canSave" data-testid="save-rules-change" @click="save" />

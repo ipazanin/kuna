@@ -32,7 +32,7 @@ export function loanTargetsFrom(published: PublishedLoanTargets): readonly Shown
         day: movement.day,
         movement: movement.kind,
         amount: movement.amount,
-        to,
+        to: movement.to,
       })),
     ]),
   ]

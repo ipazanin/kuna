@@ -4,7 +4,10 @@ import { computed } from 'vue'
 import type { PeriodGains } from '../domain/periodGains'
 import { words } from './words'
 import { formatMoney } from '../../../../shared/money/moneyFormat'
+import { holdingLink } from '../../holdings/presentation/holdingLinks'
 import AppCard from '../../../../shared/ui/AppCard.vue'
+import DrillLink from '../../../../shared/ui/DrillLink.vue'
+import RecordRow from '../../../../shared/ui/RecordRow.vue'
 import EmptyState from '../../../../shared/ui/EmptyState.vue'
 import FigureTable from '../../../../shared/ui/FigureTable.vue'
 
@@ -16,12 +19,17 @@ const props = defineProps<{
 const text = words.currencyEffect
 const DASH = '–'
 
-const rows = computed(() => [
-  ...props.gains.holdings
+const rows = computed(() =>
+  props.gains.holdings
     .filter((holding) => holding.price !== 0 || holding.currency !== 0)
-    .map((holding) => ({ key: holding.instrument.id, label: holding.instrument.name, price: formatMoney(holding.price, 'always'), currency: formatMoney(holding.currency, 'always') })),
-  ...(props.gains.currencyOnCash === 0 ? [] : [{ key: 'cash', label: text.cash, price: DASH, currency: formatMoney(props.gains.currencyOnCash, 'always') }]),
-])
+    .map((holding) => ({
+      key: holding.instrument.id,
+      label: holding.instrument.name,
+      to: holdingLink(holding.instrument),
+      price: formatMoney(holding.price, 'always'),
+      currency: formatMoney(holding.currency, 'always'),
+    })),
+)
 const moved = computed(() => props.gains.currencyOnCash !== 0 || props.gains.holdings.some((holding) => holding.currency !== 0))
 </script>
 
@@ -37,10 +45,17 @@ const moved = computed(() => props.gains.currencyOnCash !== 0 || props.gains.hol
         </tr>
       </thead>
       <tbody>
-        <tr v-for="row in rows" :key="row.key" data-testid="performance-currency-row">
-          <th scope="row" class="cell-wraps text-start font-normal text-toned">{{ row.label }}</th>
+        <RecordRow v-for="row in rows" :key="row.key" :to="row.to" data-testid="performance-currency-row">
+          <th scope="row" class="cell-wraps text-start font-normal">
+            <DrillLink kind="record" :to="row.to" class="text-highlighted">{{ row.label }}</DrillLink>
+          </th>
           <td class="figure text-end">{{ row.price }}</td>
           <td class="figure text-end">{{ row.currency }}</td>
+        </RecordRow>
+        <tr v-if="gains.currencyOnCash !== 0" data-testid="performance-currency-row">
+          <th scope="row" class="cell-wraps text-start font-normal text-toned">{{ text.cash }}</th>
+          <td class="figure text-end">{{ DASH }}</td>
+          <td class="figure text-end">{{ formatMoney(gains.currencyOnCash, 'always') }}</td>
         </tr>
       </tbody>
       <tfoot>

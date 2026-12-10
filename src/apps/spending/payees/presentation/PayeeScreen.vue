@@ -13,7 +13,7 @@ import type { CategoryMonth } from '../../analytics/domain/categoryMonths'
 import { countedRows } from '../../analytics/domain/countedRow'
 import { categoryMonthsChart } from '../../analytics/presentation/categoryMonthsChart'
 import EntriesCard from '../../entries/presentation/EntriesCard.vue'
-import { editPayeeLink, entriesLink, payeeLink, payeePageLink, payeesLink } from '../../overview/presentation/spendingLinks'
+import { categoryLink, editPayeeLink, entriesLink, payeeLink, payeePageLink, payeesLink } from '../../overview/presentation/spendingLinks'
 import { unratedNote } from '../../rates/presentation/unratedNote'
 import { waitsForRates } from '../../rates/presentation/waitsForRates'
 import { words as rateWords } from '../../rates/presentation/words'
@@ -39,6 +39,7 @@ import ChoiceButtons from '../../../../shared/ui/ChoiceButtons.vue'
 import DashboardGrid from '../../../../shared/ui/DashboardGrid.vue'
 import EmptyState from '../../../../shared/ui/EmptyState.vue'
 import FactGrid from '../../../../shared/ui/FactGrid.vue'
+import type { Fact } from '../../../../shared/ui/FactGrid.vue'
 import KpiTile from '../../../../shared/ui/KpiTile.vue'
 import MoneyText from '../../../../shared/ui/MoneyText.vue'
 import DetailsPage from '../../../../shared/ui/DetailsPage.vue'
@@ -94,9 +95,13 @@ const averageLink = computed(() => {
   return first === undefined || last === undefined || payee.value === null ? null : entriesLink(monthRange(first, last), { payee: payee.value.key })
 })
 
-const categoryName = (id: string | null): string => (id === null ? '' : (state.workbook?.categories.find((category) => category.id === id)?.name ?? ''))
+/** A usual category as a fact that opens the category's page, or nothing while the payee has none. */
+function usualFact(label: string, id: string | null): Fact[] {
+  const category = id === null ? undefined : state.workbook?.categories.find((held) => held.id === id)
+  return category === undefined ? [] : [{ label, value: category.name, links: [{ text: category.name, to: categoryLink(category) }] }]
+}
 /** The entry facts read the lines the Entries card lists, so they agree with it. */
-const facts = computed(() => {
+const facts = computed((): Fact[] => {
   const shown = summary.value
   if (shown === null) return []
   const held = record.value
@@ -106,8 +111,8 @@ const facts = computed(() => {
     { label: words.page.entryCount, value: lines.value.length === 0 ? '' : formatCount(lines.value.length) },
     { label: words.page.firstDay, value: oldest === undefined ? '' : dayLabel(dayOfLine(oldest)) },
     { label: words.page.lastDay, value: newest === undefined ? '' : dayLabel(dayOfLine(newest)) },
-    { label: words.page.usualOut, value: categoryName(shown.usual.out) },
-    { label: words.page.usualIn, value: categoryName(shown.usual.in) },
+    ...usualFact(words.page.usualOut, shown.usual.out),
+    ...usualFact(words.page.usualIn, shown.usual.in),
     { label: words.page.taxId, value: held?.taxId ?? '' },
     { label: words.page.website, value: held?.website ?? '' },
     { label: words.page.note, value: held?.note ?? '' },

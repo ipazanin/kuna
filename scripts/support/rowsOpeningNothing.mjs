@@ -24,10 +24,6 @@ export const ROWS_OPENING_NOTHING = [
   { selector: '[data-testid="spending-event-choice"]', reason: 'A choice in the event picker picks, it does not open.' },
   { selector: '[data-testid="label-choice"]', reason: 'A choice in the label picker picks, it does not open.' },
   { selector: '[data-testid="spending-payees-rest"]', reason: 'The line of the other payees adds them up and stands for no one payee.' },
-  {
-    selector: '[data-testid="spending-category-month"], [data-testid="spending-label-month"], [data-testid="company-category-month"], [data-testid="company-label-month"]',
-    reason: "A month on a category's or a label's page is a total, not a record.",
-  },
   { selector: '[data-testid="spending-limit"]', reason: 'A limit on its own page is already on the page it would open.' },
   { selector: '[data-testid="spending-analysis-row"]', reason: 'The line of the rows that no group of the breakdown holds stands for no record.' },
   { selector: '[data-testid="company-transaction-part"]', reason: "A part of a bank row is shown on the row's own page and has no page of its own." },

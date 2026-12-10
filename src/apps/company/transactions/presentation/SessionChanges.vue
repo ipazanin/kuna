@@ -22,6 +22,9 @@ import type { WriteSaving } from '../../../../shared/storage/presentation/useRec
 import { words as storageWords } from '../../../../shared/storage/presentation/words'
 import { plural } from '../../../../shared/text/translation'
 import CutText from '../../../../shared/ui/CutText.vue'
+import DrillLink from '../../../../shared/ui/DrillLink.vue'
+import RecordRow from '../../../../shared/ui/RecordRow.vue'
+import { transactionLink } from './transactionsLinks'
 import { words } from './words'
 
 /** Every write this page made to the workbook, newest first, with Undo on each one that can still be put back. */
@@ -136,9 +139,18 @@ function flaggedByInWords(flaggedBy: string): string {
           </span>
 
           <ul v-if="verdictsOf(write.receipt) !== null" class="detail-list">
-            <li v-for="verdict in verdictsOf(write.receipt)!.slice(0, SHOWN_ROWS)" :key="verdict.after.id" class="flex flex-col gap-1">
+            <RecordRow
+              v-for="verdict in verdictsOf(write.receipt)!.slice(0, SHOWN_ROWS)"
+              :key="verdict.after.id"
+              as="li"
+              :to="transactionLink(verdict.after)"
+              class="flex flex-col gap-1"
+              data-testid="session-verdict"
+            >
               <span class="flex min-w-0 items-baseline justify-between gap-3 type-caption">
-                <CutText class="min-w-0 text-toned">{{ verdict.after.counterparty || words.noCounterparty }}</CutText>
+                <DrillLink kind="record" :to="transactionLink(verdict.after)" class="min-w-0 text-toned">
+                  <CutText class="block">{{ verdict.after.counterparty || words.noCounterparty }}</CutText>
+                </DrillLink>
                 <span class="figure shrink-0 text-muted">{{ dayLabel(verdict.after.date) }}, <MoneyText :cents="verdict.after.amount" tone="flow" /></span>
               </span>
               <span class="flex min-w-0 flex-wrap items-center gap-1.5 type-caption">
@@ -152,7 +164,7 @@ function flaggedByInWords(flaggedBy: string): string {
                   <span>{{ flaggedByInWords(verdict.after.flaggedBy) }}</span>
                 </span>
               </span>
-            </li>
+            </RecordRow>
             <li v-if="write.receipt.records.length > SHOWN_ROWS" class="type-caption">
               {{ plural(words.review.session.moreRows(write.receipt.records.length - SHOWN_ROWS), write.receipt.records.length - SHOWN_ROWS) }}
             </li>

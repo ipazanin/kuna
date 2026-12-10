@@ -38,6 +38,7 @@ export interface PublishedMovement {
   readonly amount: Money
   readonly note: string
   readonly link: PublishedLinkTarget
+  readonly to: RouteLocationRaw
 }
 
 /** Money owed between people, as another app reads it: who it is with, which way it runs and its movements. */

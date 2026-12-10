@@ -27,7 +27,7 @@ export async function addLoansMovement(loan: ShownTarget & InformalLoanTarget, m
       day: movement.day,
       movement: movement.kind,
       amount: movement.amount,
-      to: loan.to,
+      to: added.to,
     },
     undo: () => added.undo(),
   }
@@ -44,7 +44,7 @@ export interface NewExtraPayment {
 export async function addLoansExtraPayment(instalment: ShownTarget & InstalmentTarget, payment: NewExtraPayment, title: string): Promise<AddedInApp<ExtraPaymentTarget>> {
   const added = await addExtraPayment({ loan: instalment.link.key, day: payment.day, amount: payment.amount, effect: payment.effect }, title)
   return {
-    target: { kind: 'extra-payment', link: added.link, loanName: instalment.loanName, day: payment.day, amount: payment.amount, to: instalment.to },
+    target: { kind: 'extra-payment', link: added.link, loanName: instalment.loanName, day: payment.day, amount: payment.amount, to: added.to },
     undo: () => added.undo(),
   }
 }

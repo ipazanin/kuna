@@ -9,6 +9,7 @@ import { formatChartMoney, formatMoney } from '../../../../../../shared/money/mo
 import ChartLegend from '../../../../../../shared/ui/ChartLegend.vue'
 import DashboardGrid from '../../../../../../shared/ui/DashboardGrid.vue'
 import DonutCard from '../../../../../../shared/ui/DonutCard.vue'
+import DrillLink from '../../../../../../shared/ui/DrillLink.vue'
 import KpiTile from '../../../../../../shared/ui/KpiTile.vue'
 import MoneyText from '../../../../../../shared/ui/MoneyText.vue'
 import DrillChartCard from '../../../../filters/presentation/DrillChartCard.vue'
@@ -51,7 +52,7 @@ const dialogOpen = computed({
 
     <FigureAsk v-if="view.strip" v-slot="{ ask, askLabel, marked }" :detail="view.strip.netDetail">
       <p class="flex flex-wrap items-center gap-x-2 gap-y-1 type-body" data-testid="salaries-strip" v-bind="marked">
-        <span class="font-medium text-highlighted">{{ view.strip.name }}</span>
+        <DrillLink kind="record" :to="view.strip.to" marked class="font-medium text-highlighted" data-testid="salaries-strip-employee">{{ view.strip.name }}</DrillLink>
         <span>
           {{ words.month.gross }}<MoneyText :cents="view.strip.gross" />{{ words.month.toNet }}
           <BuildUpButton v-if="view.strip.netDetail" :cents="view.strip.net" :label="words.month.netIn(view.strip.name, view.label)" @open="opened = view.strip.netDetail" />

@@ -1590,6 +1590,8 @@ export function spendingEntryFiltersFlowIn(language) {
     await page.waitForSelector('[data-testid="spending-filter-total"]', { visible: true, timeout: 10_000 })
     const total = await page.$eval('[data-testid="spending-filter-total"]', (row) => row.textContent ?? '')
     if (!total.includes(trip)) throw new Error(`Entries filtered by ${trip} sums up another: ${total}`)
+    const labelPage = await page.$eval('[data-testid="spending-filter-total"] [data-testid="spending-filter-page"]', (link) => link.getAttribute('href') ?? '')
+    if (!labelPage.includes('/spending/label?')) throw new Error(`the label's total does not open its page but ${labelPage}`)
     await inspect?.('Entries filtered by a label')
     await shoot('spending-entries-label-total')
     if (!phone) return
@@ -2338,7 +2340,7 @@ export function spendingPayeeDetailsFlowIn(language) {
     if ((await title()) !== 'Corner market') throw new Error(`the page shows ${await title()} after the joins were undone`)
 
     await page.evaluate(() => (window.location.hash = '#/spending/transactions?month=all&payee=CORNER%20MARKET'))
-    const named = await page.waitForSelector('[data-testid="spending-filter-payee-page"]', { visible: true, timeout: 10_000 })
+    const named = await page.waitForSelector('[data-testid="spending-filter-page"]', { visible: true, timeout: 10_000 })
     const target = await named.evaluate((link) => link.getAttribute('href') ?? '')
     const opens = new URLSearchParams(target.split('?')[1] ?? '')
     if (!target.includes('/spending/payee?') || opens.get('payee') !== 'CORNER MARKET' || opens.get('period') !== 'all')

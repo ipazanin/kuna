@@ -138,8 +138,9 @@ describe("a Spending row's link", () => {
     expect(linksOfLines(partsLinkedTo(extra))).toEqual([null, null])
   })
 
-  it('names each record by the link Loans publishes with it, an informal loan followed by its movements', () => {
+  it('names each record by the link Loans publishes with it, an informal loan followed by its movements, each opening its own page', () => {
     const to = { path: '/loans' }
+    const movementPage = { path: '/loans/informal-loan/movement', query: { movement: 'm' } }
     const linkTo = (kind: string, key: string, due: string | null = null) => ({ app: 'loans', kind, key, due: due === null ? null : on(due) })
     const targets = loanTargetsFrom({
       instalments: [
@@ -179,7 +180,7 @@ describe("a Spending row's link", () => {
           name: 'From Marko',
           counterparty: 'Marko',
           direction: 'you-owe',
-          movements: [{ day: on('2026-11-03'), kind: 'repaid', amount: moneyFromAmount(300), note: '', link: linkTo('movement', 'm') }],
+          movements: [{ day: on('2026-11-03'), kind: 'repaid', amount: moneyFromAmount(300), note: '', link: linkTo('movement', 'm'), to: movementPage }],
           link: linkTo('informal-loan', 'b'),
           to,
         },
@@ -193,7 +194,7 @@ describe("a Spending row's link", () => {
       'loans/movement/m',
     ])
     expect(targets.map((target) => target.kind)).toEqual(['instalment', 'instalment', 'extra-payment', 'informal-loan', 'movement'])
-    expect(targets[4]).toMatchObject({ loan: linkTo('informal-loan', 'b'), loanName: 'From Marko', direction: 'you-owe', movement: 'repaid', amount: moneyFromAmount(300) })
+    expect(targets[4]).toMatchObject({ loan: linkTo('informal-loan', 'b'), loanName: 'From Marko', direction: 'you-owe', movement: 'repaid', amount: moneyFromAmount(300), to: movementPage })
   })
 
   it('publishes each linked row with its account, day, amount in its own currency and in euros, how it counts and the record it names, and no row without a link', () => {

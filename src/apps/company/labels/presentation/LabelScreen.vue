@@ -29,6 +29,7 @@ import { countedLedger } from '../../transactions/domain/countedLedger'
 import { listedRows } from '../../transactions/domain/listedRows'
 import type { ListedRow } from '../../transactions/domain/listedRows'
 import LedgerRowsCard from '../../transactions/presentation/LedgerRowsCard.vue'
+import { monthRowsLink } from '../../transactions/presentation/transactionsLinks'
 import { words as transactionWords } from '../../transactions/presentation/words'
 import { useDisplayNames } from '../../workbook/application/useDisplayNames'
 import { useWorkbook } from '../../workbook/application/workbookStore'
@@ -111,7 +112,7 @@ function rowCaption(listed: ListedRow): string {
     <template #actions>
       <UButton v-if="label !== null" :to="editLabelLink(label)" :label="words.page.edit" icon="i-lucide-pencil" color="neutral" variant="outline" data-testid="company-label-edit" />
     </template>
-    <template v-if="split !== null">
+    <template v-if="label !== null && split !== null">
       <DashboardGrid layout="tiles">
         <KpiTile
           :label="result ? words.page.result : words.page.costs"
@@ -141,12 +142,14 @@ function rowCaption(listed: ListedRow): string {
       </AppCard>
       <AppCard v-if="months.length > 1" :title="result ? words.page.resultByMonth : words.page.costsByMonth" :subtitle="words.page.newestFirst" data-testid="company-label-months">
         <ul class="near-figures flex flex-col py-2">
-          <ListRow v-for="month in listedMonths" :key="month.month" :title="monthLabel(month.month)" class="border-t border-default first:border-t-0" data-testid="company-label-month">
-            <template #amount>
-              <MoneyText v-if="result" :cents="month.figure.amount" tone="outcome" :data-amount="month.figure.amount" />
-              <MoneyText v-else :cents="month.figure.amount" :data-amount="month.figure.amount" />
-            </template>
-          </ListRow>
+          <li v-for="month in listedMonths" :key="month.month" class="border-t border-default first:border-t-0">
+            <ListRow :to="monthRowsLink(month.month, { labels: [label.id] })" :title="monthLabel(month.month)" data-testid="company-label-month">
+              <template #amount>
+                <MoneyText v-if="result" :cents="month.figure.amount" tone="outcome" :data-amount="month.figure.amount" />
+                <MoneyText v-else :cents="month.figure.amount" :data-amount="month.figure.amount" />
+              </template>
+            </ListRow>
+          </li>
         </ul>
         <ShowAllButton v-if="months.length > FIRST_SHOWN" v-model:expanded="monthsExpanded" :total="months.length" class="px-4 pb-4 sm:px-5" />
       </AppCard>
