@@ -44,7 +44,7 @@ export const en = {
     outsideProfit: 'Outside profit: transfers, bank loans and capital',
   },
   countsAs: (name: string) => `Kuna counts this under "${name}".`,
-  ruleLink: 'Rule on Tax rules',
+  ruleLink: 'Open the tax rule',
   /** The lines of the categories that do not count one way yet. Names and treatments come as the screens show them. */
   toSort: {
     unclassedLabel: 'No tax class yet',
@@ -98,7 +98,7 @@ export const hr: Translation<typeof en> = {
     outsideProfit: 'Izvan dobiti: prijenosi, bankovni zajmovi i kapital',
   },
   countsAs: (name) => `Kuna ovo broji pod „${name}”.`,
-  ruleLink: 'Pravilo u Poreznim pravilima',
+  ruleLink: 'Otvori porezno pravilo',
   toSort: {
     unclassedLabel: 'Još bez poreznog tretmana',
     unclassed: (names): CroatianForms => ({

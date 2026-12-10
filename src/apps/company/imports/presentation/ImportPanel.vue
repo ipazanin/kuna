@@ -22,7 +22,7 @@ import { fittingRecipes, tableRecipesOf } from '../domain/tableRecipes'
 import { fileShapeOf } from '../domain/recipeGuess'
 import DryRunStatementCard from './DryRunStatementCard.vue'
 import { useHeldCompanyImport } from './heldImport'
-import { COMPANY_RECIPE_NEW_ROUTE, editRecipeLink } from './importLinks'
+import { COMPANY_RECIPE_NEW_ROUTE, editRecipeLink, recipeLink } from './importLinks'
 import MailedStatementsCard from './MailedStatementsCard.vue'
 import { useDryRun } from './useDryRun'
 import { words } from './words'
@@ -152,7 +152,10 @@ const summary = computed(() => {
             <UButton v-if="chosen" :label="words.panel.editRecipe" icon="i-lucide-pencil" color="neutral" variant="outline" :to="editRecipeLink(chosen.saved)" data-testid="recipe-edit" />
             <UButton :label="words.panel.writeRecipe" icon="i-lucide-plus" color="neutral" variant="outline" :to="COMPANY_RECIPE_NEW_ROUTE" data-testid="recipe-write" />
           </div>
-          <p v-if="chosen" class="type-aside" data-testid="recipe-reads-into">{{ words.panel.readsInto(chosen.saved.bank, chosen.saved.currency ?? workbook.settings.currency) }}</p>
+          <p v-if="chosen" class="type-aside" data-testid="recipe-reads-into">
+            {{ words.panel.readsInto(chosen.saved.bank, chosen.saved.currency ?? workbook.settings.currency) }}
+            <DrillLink kind="record" :to="recipeLink(chosen.saved)" class="inline-target text-highlighted" data-testid="recipe-open">{{ words.panel.openRecipe }}</DrillLink>
+          </p>
         </div>
       </AppCard>
 

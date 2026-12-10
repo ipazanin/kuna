@@ -137,7 +137,7 @@ describe('categoryClassHelp', () => {
     expect(categoryClassHelp('personal-transport', civil('2026-10-30'))).toEqual({
       name: 'Personal car costs: 50% added back, 50% of the VAT back',
       sentence: 'Kuna counts this under "Personal car costs: 50% added back, 50% of the VAT back".',
-      link: { label: 'Rule on Tax rules', to: { path: '/company/tax-rule', query: { rule: 'hr.cit.personal-transport-add-back' } } },
+      link: { label: 'Open the tax rule', to: { path: '/company/tax-rule', query: { rule: 'hr.cit.personal-transport-add-back' } } },
     })
     expect(categoryClassHelp('tax-free:results-bonus', civil('2026-10-30'))?.name).toBe('Tax-free payment: results-bonus')
     expect(categoryClassHelp('capital-purchase', civil('2026-10-30'))?.name).toMatch(/^An asset above .*665.*, depreciated$/)

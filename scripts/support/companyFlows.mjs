@@ -1199,9 +1199,10 @@ export function importTableFlowIn(language, path) {
     await shoot('import-table-dry-run')
 
     // Import holds no file for the recipe, so Save from the recipe's own page goes back to that page.
-    const editHref = await page.$eval('[data-testid="recipe-edit"]', (link) => link.getAttribute('href') ?? '')
+    const openHref = await page.$eval('[data-testid="recipe-open"]', (link) => link.getAttribute('href') ?? '')
+    if (!openHref.includes('/recipe?recipe=')) throw new Error(`the picked recipe line does not open the recipe's page: ${openHref}`)
     await pressSelector(page, press, '[data-testid="import-held"]')
-    await goToHash(page, editHref.replace('/recipe/edit', '/recipe'))
+    await goToHash(page, openHref)
     await pressSelector(page, press, '[data-testid="recipe-page-edit"]')
     await pressSelector(page, press, '[data-testid="recipe-save"]')
     await toast(page, words.writes.nothingChanged)
