@@ -249,8 +249,6 @@ export const en = {
     toDecember: 'Blank is 31 December.',
     delete: 'Delete component',
     cancel: 'Cancel',
-    add: 'Add component',
-    save: 'Save component',
   },
 }
 
@@ -492,8 +490,6 @@ export const hr: Translation<typeof en> = {
     toDecember: 'Prazno je 31. prosinca.',
     delete: 'Obriši sastavnicu',
     cancel: 'Odustani',
-    add: 'Dodaj sastavnicu',
-    save: 'Spremi sastavnicu',
   },
 }
 

@@ -102,7 +102,13 @@ async function clear(): Promise<void> {
 </script>
 
 <template>
-  <AppDialog v-model:open="open" changes :title="words.planDialogs.ownerPay.title(year)" :description="words.planDialogs.ownerPay.description">
+  <AppDialog
+    v-model:open="open"
+    changes
+    :title="words.planDialogs.ownerPay.title(year)"
+    :description="words.planDialogs.ownerPay.description"
+    :save="{ form: 'owner-pay-plan', adding: false, loading: writes.saving('save'), disabled: writes.busy.value || writes.refused.value, testId: 'owner-pay-save' }"
+  >
     <form id="owner-pay-plan" class="flex flex-col gap-4" data-testid="owner-pay-plan-form" @submit.prevent="save">
       <UFormField :label="words.planDialogs.ownerPay.fromJanuary" :error="(tried && errors.first) || false">
         <USelect v-model="first" :items="choices" class="w-full" data-testid="owner-pay-first" />
@@ -138,15 +144,6 @@ async function clear(): Promise<void> {
     </template>
     <template #end>
       <UButton :label="words.planDialogs.cancel" color="neutral" variant="ghost" @click="open = false" />
-      <UButton
-        type="submit"
-        form="owner-pay-plan"
-        :label="words.planDialogs.ownerPay.save"
-        icon="i-lucide-save"
-        :loading="writes.saving('save')"
-        :disabled="writes.busy.value || writes.refused.value"
-        data-testid="owner-pay-save"
-      />
     </template>
   </AppDialog>
 </template>

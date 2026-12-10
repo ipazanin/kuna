@@ -10,6 +10,7 @@ import DetailsPage from './DetailsPage.vue'
 import type { DetailsState } from './DetailsPage.vue'
 import { leaveDetailsPage } from './detailsPage'
 import { fieldControl } from './dialogFocus'
+import { saveButtonOf } from './saveButton'
 import { words } from './words'
 
 /**
@@ -47,11 +48,7 @@ const props = withDefaults(
   { description: '', otherSave: null, loading: false, disabled: false, focus: undefined, keepsTyped: undefined },
 )
 
-const saveButton = computed(
-  () =>
-    props.otherSave ??
-    (props.adding ? { label: words.editPage.add, icon: 'i-lucide-plus', color: 'primary' as const } : { label: words.editPage.save, icon: 'i-lucide-save', color: 'primary' as const }),
-)
+const saveButton = computed(() => props.otherSave ?? { ...saveButtonOf(props.adding), color: 'primary' as const })
 
 const emit = defineEmits<{ save: [] }>()
 

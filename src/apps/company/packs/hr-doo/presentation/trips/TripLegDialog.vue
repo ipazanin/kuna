@@ -63,7 +63,12 @@ async function remove(): Promise<void> {
 </script>
 
 <template>
-  <AppDialog v-model:open="open" changes :title="editing ? words.legDialog.changeTitle : words.legDialog.addTitle">
+  <AppDialog
+    v-model:open="open"
+    changes
+    :title="editing ? words.legDialog.changeTitle : words.legDialog.addTitle"
+    :save="{ form: 'trip-leg', adding: !editing, loading: writes.saving('save'), disabled: writes.refused.value, testId: 'trip-leg-save' }"
+  >
     <FormGrid id="trip-leg" as="form" data-testid="trip-leg-form" @submit.prevent="save">
       <UFormField :label="words.legDialog.from">
         <UInput v-model="fields.from" class="w-full" data-testid="trip-leg-from" />
@@ -84,15 +89,6 @@ async function remove(): Promise<void> {
     </template>
     <template #end>
       <UButton :label="words.dialog.cancel" color="neutral" variant="ghost" @click="open = false" />
-      <UButton
-        type="submit"
-        form="trip-leg"
-        :label="editing ? words.dialog.save : words.dialog.add"
-        :icon="editing ? 'i-lucide-save' : 'i-lucide-plus'"
-        :loading="writes.saving('save')"
-        :disabled="writes.refused.value"
-        data-testid="trip-leg-save"
-      />
     </template>
   </AppDialog>
 </template>

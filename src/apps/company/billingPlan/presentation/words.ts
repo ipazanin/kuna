@@ -139,8 +139,6 @@ export const en = {
     descriptionHelp: 'What the invoice line says, such as Oct 2026.',
     delete: 'Delete row',
     cancel: 'Cancel',
-    add: 'Add row',
-    save: 'Save row',
   },
 }
 
@@ -284,8 +282,6 @@ export const hr: Translation<typeof en> = {
     descriptionHelp: 'Što piše na stavci računa, na primjer Oct 2026.',
     delete: 'Obriši stavku',
     cancel: 'Odustani',
-    add: 'Dodaj stavku',
-    save: 'Spremi stavku',
   },
 }
 

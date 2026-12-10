@@ -87,7 +87,13 @@ async function remove(): Promise<void> {
 </script>
 
 <template>
-  <AppDialog v-model:open="open" changes :title="editing === null ? loanWords.lateDialog.addTitle : loanWords.lateDialog.changeTitle" :description="loanWords.lateDialog.description">
+  <AppDialog
+    v-model:open="open"
+    changes
+    :title="editing === null ? loanWords.lateDialog.addTitle : loanWords.lateDialog.changeTitle"
+    :description="loanWords.lateDialog.description"
+    :save="{ form: 'late-instalment', adding: editing === null, loading: writes.saving('save'), disabled: writes.busy.value || writes.refused.value, testId: 'late-instalment-save' }"
+  >
     <FormGrid id="late-instalment" as="form" data-testid="late-instalment-form" @submit.prevent="save">
       <UFormField :label="loanWords.lateDialog.due" :error="(tried && errors.due) || false">
         <USelectMenu
@@ -119,15 +125,6 @@ async function remove(): Promise<void> {
     </template>
     <template #end>
       <UButton :label="loansWords.form.cancel" color="neutral" variant="ghost" @click="open = false" />
-      <UButton
-        type="submit"
-        form="late-instalment"
-        :label="editing === null ? loanWords.lateDialog.add : loanWords.lateDialog.save"
-        :icon="editing === null ? 'i-lucide-plus' : 'i-lucide-save'"
-        :loading="writes.saving('save')"
-        :disabled="writes.busy.value || writes.refused.value"
-        data-testid="late-instalment-save"
-      />
     </template>
   </AppDialog>
 </template>

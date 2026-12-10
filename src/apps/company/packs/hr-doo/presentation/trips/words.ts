@@ -207,8 +207,6 @@ export const en = {
   },
   dialog: {
     cancel: 'Cancel',
-    save: 'Save',
-    add: 'Add',
     delete: 'Delete',
     required: 'Fill this in',
     notADay: 'Pick a day',
@@ -532,8 +530,6 @@ export const hr: Translation<typeof en> = {
   },
   dialog: {
     cancel: 'Odustani',
-    save: 'Spremi',
-    add: 'Dodaj',
     delete: 'Obriši',
     required: 'Popuni ovo polje',
     notADay: 'Odaberi dan',

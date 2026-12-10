@@ -197,6 +197,7 @@ async function remove(): Promise<void> {
     changes
     :title="component === null ? words.componentDialog.addTitle : words.componentDialog.editTitle"
     :description="component === null ? words.componentDialog.addDescription(scenarioName(scenario), scenario.year) : words.componentDialog.editDescription(componentInWords(component, language))"
+    :save="{ form: 'scenario-component', adding: component === null, loading: writes.saving('save'), disabled: writes.busy.value || writes.refused.value, testId: 'component-save' }"
   >
     <FormGrid id="scenario-component" as="form" data-testid="scenario-component-form" @submit.prevent="save">
       <UFormField :label="words.componentDialog.kind" class="sm:col-span-2">
@@ -249,15 +250,6 @@ async function remove(): Promise<void> {
     </template>
     <template #end>
       <UButton :label="words.componentDialog.cancel" color="neutral" variant="ghost" @click="open = false" />
-      <UButton
-        type="submit"
-        form="scenario-component"
-        :label="component === null ? words.componentDialog.add : words.componentDialog.save"
-        :icon="component === null ? 'i-lucide-plus' : 'i-lucide-save'"
-        :loading="writes.saving('save')"
-        :disabled="writes.busy.value || writes.refused.value"
-        data-testid="component-save"
-      />
     </template>
   </AppDialog>
 </template>

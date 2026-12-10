@@ -70,7 +70,13 @@ async function remove(): Promise<void> {
 </script>
 
 <template>
-  <AppDialog v-model:open="open" changes :title="editing === null ? loanWords.shareDialog.addTitle : loanWords.shareDialog.changeTitle" :description="loanWords.shareDialog.description">
+  <AppDialog
+    v-model:open="open"
+    changes
+    :title="editing === null ? loanWords.shareDialog.addTitle : loanWords.shareDialog.changeTitle"
+    :description="loanWords.shareDialog.description"
+    :save="{ form: 'loan-share', adding: editing === null, loading: writes.saving('save'), disabled: writes.busy.value || writes.refused.value, testId: 'loan-share-save' }"
+  >
     <FormGrid id="loan-share" as="form" data-testid="loan-share-form" @submit.prevent="save">
       <UFormField :label="loanWords.shareDialog.from" :error="(tried && errors.from) || false">
         <DayField v-model="from" class="w-full" data-testid="loan-share-from" />
@@ -97,15 +103,6 @@ async function remove(): Promise<void> {
     </template>
     <template #end>
       <UButton :label="loansWords.form.cancel" color="neutral" variant="ghost" @click="open = false" />
-      <UButton
-        type="submit"
-        form="loan-share"
-        :label="editing === null ? loanWords.shareDialog.add : loanWords.shareDialog.save"
-        :icon="editing === null ? 'i-lucide-plus' : 'i-lucide-save'"
-        :loading="writes.saving('save')"
-        :disabled="writes.busy.value || writes.refused.value"
-        data-testid="loan-share-save"
-      />
     </template>
   </AppDialog>
 </template>

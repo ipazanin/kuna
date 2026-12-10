@@ -22,7 +22,6 @@ export const en = {
     youTake: 'You take',
     note: "Changing the category later sets the new category's default. A blank share counts as none.",
     cancel: 'Cancel',
-    save: 'Save',
   },
   fillDialog: {
     title: 'Fill the rows without a share?',
@@ -53,7 +52,6 @@ export const hr: Translation<typeof en> = {
     youTake: 'Vi uzimate',
     note: 'Kasnija promjena kategorije postavlja zadani udio nove kategorije. Prazan udio znači da ga nema.',
     cancel: 'Odustani',
-    save: 'Spremi',
   },
   fillDialog: {
     title: 'Popuniti stavke bez udjela?',

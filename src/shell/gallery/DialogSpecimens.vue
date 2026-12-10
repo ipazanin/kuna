@@ -69,6 +69,7 @@ function galleryAddAndApply(name: string): void {
   galleryApply(label, true)
 }
 const refusedOpen = ref(false)
+const savingOpen = ref(false)
 // Only a dialog marked `changes` shows it, so the other specimens stay as they are.
 provide(
   CHANGES_REFUSED,
@@ -334,15 +335,25 @@ const ROWS = [
     />
   </GallerySection>
 
-  <GallerySection id="dialog" title="AppDialog" description="Full screen on a phone. Delete and the like at the start of the footer, Cancel and the primary action at its end.">
+  <GallerySection
+    id="dialog"
+    title="AppDialog"
+    description="Full screen on a phone. Delete and the like at the start of the footer, Cancel and the primary action at its end. With `save`, a dialog that adds or changes one record ends on Add for a new one and Save for a changed one, as an edit page does."
+  >
     <div class="flex flex-wrap gap-2">
       <UButton label="A form" color="neutral" variant="outline" data-testid="gallery-dialog-form" @click="formOpen = true" />
       <UButton label="A wide table" color="neutral" variant="outline" @click="tableOpen = true" />
       <UButton label="A confirmation" color="neutral" variant="outline" @click="confirmOpen = true" />
+      <UButton label="A form saving" color="neutral" variant="outline" @click="savingOpen = true" />
       <UButton label="A form that cannot save" color="neutral" variant="outline" data-testid="gallery-dialog-refused" @click="refusedOpen = true" />
     </div>
 
-    <AppDialog v-model:open="formOpen" title="Change the bank loan" description="Its terms. Rate periods and extra payments change on the loan's page.">
+    <AppDialog
+      v-model:open="formOpen"
+      title="Change the bank loan"
+      description="Its terms. Rate periods and extra payments change on the loan's page."
+      :save="{ form: 'gallery-form', adding: false, loading: false, disabled: false, testId: 'gallery-dialog-save' }"
+    >
       <FormGrid id="gallery-form" as="form" @submit.prevent="formOpen = false">
         <UFormField label="Name">
           <UInput placeholder="Home loan" class="w-full" />
@@ -359,7 +370,6 @@ const ROWS = [
       </template>
       <template #end>
         <UButton label="Cancel" color="neutral" variant="ghost" @click="formOpen = false" />
-        <UButton type="submit" form="gallery-form" label="Save loan" icon="i-lucide-save" />
       </template>
     </AppDialog>
 
@@ -388,19 +398,35 @@ const ROWS = [
     </AppDialog>
 
     <AppDialog
+      v-model:open="savingOpen"
+      title="Change the bank loan"
+      description="While its write runs, Save spins at its full colour and takes no taps."
+      :save="{ form: 'gallery-saving-form', adding: false, loading: true, disabled: false, testId: 'gallery-saving-save' }"
+    >
+      <FormGrid id="gallery-saving-form" as="form" @submit.prevent>
+        <UFormField label="Name">
+          <UInput placeholder="Home loan" class="w-full" />
+        </UFormField>
+      </FormGrid>
+      <template #end>
+        <UButton label="Cancel" color="neutral" variant="ghost" @click="savingOpen = false" />
+      </template>
+    </AppDialog>
+
+    <AppDialog
       v-model:open="refusedOpen"
       changes
-      title="Change the bank loan"
+      title="Add a bank loan"
       description="With `changes`, a dialog opens with the reason the app takes none at the top of its body, and its Save stays off."
+      :save="{ form: 'gallery-refused-form', adding: true, loading: false, disabled: true, testId: 'gallery-refused-save' }"
     >
-      <FormGrid>
+      <FormGrid id="gallery-refused-form" as="form" @submit.prevent="refusedOpen = false">
         <UFormField label="Name">
           <UInput placeholder="Home loan" class="w-full" />
         </UFormField>
       </FormGrid>
       <template #end>
         <UButton label="Cancel" color="neutral" variant="ghost" @click="refusedOpen = false" />
-        <UButton label="Save loan" icon="i-lucide-save" disabled />
       </template>
     </AppDialog>
 

@@ -77,6 +77,7 @@ async function remove(): Promise<void> {
     changes
     :title="editing === null ? words.valuationDialog.addTitle : words.valuationDialog.changeTitle"
     :description="words.valuationDialog.description(entry.asset.name)"
+    :save="{ form: 'valuation', adding: editing === null, loading: writes.saving('save'), disabled: writes.busy.value || writes.refused.value, testId: 'valuation-save' }"
   >
     <FormGrid id="valuation" as="form" data-testid="valuation-form" @submit.prevent="save">
       <UFormField :label="words.valuationDialog.date" :error="(tried && errors.date) || false">
@@ -104,15 +105,6 @@ async function remove(): Promise<void> {
     </template>
     <template #end>
       <UButton :label="assetsWords.form.cancel" color="neutral" variant="ghost" @click="open = false" />
-      <UButton
-        type="submit"
-        form="valuation"
-        :label="editing === null ? words.valuationDialog.add : words.valuationDialog.save"
-        :icon="editing === null ? 'i-lucide-plus' : 'i-lucide-save'"
-        :loading="writes.saving('save')"
-        :disabled="writes.busy.value || writes.refused.value"
-        data-testid="valuation-save"
-      />
     </template>
   </AppDialog>
 </template>

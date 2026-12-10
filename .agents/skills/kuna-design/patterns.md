@@ -74,6 +74,7 @@ What Kuna already does. Follow these before inventing a new way. Components are 
 - A dialog is for a small action that is not a record's editor, such as confirming, picking where a deleted record's entries go or answering an offer. A record that has a page of its own is added and edited on a page, as Edit pages says.
 - Every dialog is an `AppDialog`: a centred panel from 640 px and full screen on a phone. `v-model:open`, a `title`, and a `width` only when the default 32rem does not fit.
 - The `start` slot holds a destructive action such as Delete. The `end` slot holds Cancel then the primary action.
+- A dialog that adds or changes one record passes `save` and leaves its Save to `AppDialog`, which reads Add for a new record and Save for a changed one, never the record's name, as an edit page does. A primary action that does something else, such as Merge or Add and link, stays a button in the `end` slot with its own words.
 - Set `dismissible` to false only while a step runs that closing would cut short.
 - A Change about one field, such as a warning's Change about Don't fetch facts, opens its dialog at that field. The caller passes the field's id as `focus`, and `AppDialog` focuses it, or the first control inside it, in the middle of the body. No field takes `autofocus` of its own.
 - A dialog whose fields sit two to a row lays them out in a `FormGrid as="form"`. A single column of fields, or rows of its own such as a split's parts, can stay a plain form.

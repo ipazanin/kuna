@@ -68,7 +68,13 @@ async function remove(): Promise<void> {
 </script>
 
 <template>
-  <AppDialog v-model:open="open" changes :title="editing === null ? words.shareDialog.addTitle : words.shareDialog.changeTitle" :description="words.shareDialog.description(entry.asset.name)">
+  <AppDialog
+    v-model:open="open"
+    changes
+    :title="editing === null ? words.shareDialog.addTitle : words.shareDialog.changeTitle"
+    :description="words.shareDialog.description(entry.asset.name)"
+    :save="{ form: 'asset-share', adding: editing === null, loading: writes.saving('save'), disabled: writes.busy.value || writes.refused.value, testId: 'asset-share-save' }"
+  >
     <FormGrid id="asset-share" as="form" data-testid="asset-share-form" @submit.prevent="save">
       <UFormField :label="words.shareDialog.from" :error="(tried && errors.from) || false">
         <DayField v-model="from" class="w-full" data-testid="asset-share-from" />
@@ -95,15 +101,6 @@ async function remove(): Promise<void> {
     </template>
     <template #end>
       <UButton :label="assetsWords.form.cancel" color="neutral" variant="ghost" @click="open = false" />
-      <UButton
-        type="submit"
-        form="asset-share"
-        :label="editing === null ? words.shareDialog.add : words.shareDialog.save"
-        :icon="editing === null ? 'i-lucide-plus' : 'i-lucide-save'"
-        :loading="writes.saving('save')"
-        :disabled="writes.busy.value || writes.refused.value"
-        data-testid="asset-share-save"
-      />
     </template>
   </AppDialog>
 </template>

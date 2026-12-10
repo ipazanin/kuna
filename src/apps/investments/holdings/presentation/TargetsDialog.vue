@@ -111,7 +111,14 @@ async function remove(): Promise<void> {
 </script>
 
 <template>
-  <AppDialog v-model:open="open" changes :title="words.targets.set" :description="text.description" width="xl">
+  <AppDialog
+    v-model:open="open"
+    changes
+    :title="words.targets.set"
+    :description="text.description"
+    width="xl"
+    :save="{ form: 'targets', adding: false, loading: writes.saving('save'), disabled: writes.busy.value || writes.refused.value, testId: 'targets-save' }"
+  >
     <FormGrid id="targets" as="form" data-testid="targets-form" @submit.prevent="save">
       <ChoiceButtons v-model="mix" :options="MIX_OPTIONS" :label="text.mix" class="sm:col-span-2" data-testid="targets-mix" />
       <UFormField v-for="group in groups" :key="`${mix}|${group}`" :label="groupName(mix, group, book)" :error="tried && percentOf(group) === undefined ? text.percentError : false">
@@ -139,7 +146,6 @@ async function remove(): Promise<void> {
     </template>
     <template #end>
       <UButton :label="text.cancel" color="neutral" variant="ghost" @click="open = false" />
-      <UButton type="submit" form="targets" :label="text.save" icon="i-lucide-save" :loading="writes.saving('save')" :disabled="writes.busy.value || writes.refused.value" data-testid="targets-save" />
     </template>
   </AppDialog>
 </template>

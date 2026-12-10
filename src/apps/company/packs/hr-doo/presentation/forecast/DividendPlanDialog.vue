@@ -85,6 +85,7 @@ async function remove(): Promise<void> {
     changes
     :title="dividend === null ? words.planDialogs.dividend.addTitle(year) : words.planDialogs.dividend.editTitle"
     :description="words.planDialogs.dividend.description"
+    :save="{ form: 'dividend-plan', adding: dividend === null, loading: writes.saving('save'), disabled: writes.busy.value || writes.refused.value, testId: 'dividend-save' }"
   >
     <FormGrid id="dividend-plan" as="form" data-testid="dividend-plan-form" @submit.prevent="save">
       <UFormField :label="words.planDialogs.dividend.amount" :error="(tried && invalid && words.planDialogs.dividend.amountError) || false">
@@ -112,15 +113,6 @@ async function remove(): Promise<void> {
     </template>
     <template #end>
       <UButton :label="words.planDialogs.cancel" color="neutral" variant="ghost" @click="open = false" />
-      <UButton
-        type="submit"
-        form="dividend-plan"
-        :label="dividend === null ? words.planDialogs.dividend.add : words.planDialogs.dividend.save"
-        :icon="dividend === null ? 'i-lucide-plus' : 'i-lucide-save'"
-        :loading="writes.saving('save')"
-        :disabled="writes.busy.value || writes.refused.value"
-        data-testid="dividend-save"
-      />
     </template>
   </AppDialog>
 </template>

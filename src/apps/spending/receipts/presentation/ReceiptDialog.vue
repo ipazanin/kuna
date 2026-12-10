@@ -321,7 +321,19 @@ function closeAsked(wanted: boolean): void {
 </script>
 
 <template>
-  <AppDialog changes v-bind="lines === null ? {} : { width: 'xl' as const }" :open="open" :title="words.add" :description="words.description" @update:open="closeAsked">
+  <AppDialog
+    changes
+    v-bind="lines === null ? {} : { width: 'xl' as const }"
+    :open="open"
+    :title="words.add"
+    :description="words.description"
+    :save="
+      photo === null
+        ? null
+        : { form: 'spending-receipt', adding: true, loading: saves.saving.value, disabled: reading === 'reading' || saves.saving.value || writes.refused.value, testId: 'spending-receipt-save' }
+    "
+    @update:open="closeAsked"
+  >
     <div v-if="photo === null" class="grid gap-3 sm:grid-cols-2" data-testid="spending-receipt-take">
       <div data-testid="spending-receipt-camera">
         <FileDrop v-model="picked" accept="image/*" capture="environment" icon="i-lucide-camera" :label="words.take" :description="words.takeHelp" />
@@ -450,16 +462,6 @@ function closeAsked(wanted: boolean): void {
     </FormGrid>
     <template #end>
       <UButton :label="spendingWords.form.cancel" color="neutral" variant="ghost" :disabled="saves.saving.value" @click="closeAsked(false)" />
-      <UButton
-        v-if="photo !== null"
-        type="submit"
-        form="spending-receipt"
-        :label="words.save"
-        icon="i-lucide-save"
-        :loading="saves.saving.value"
-        :disabled="reading === 'reading' || saves.saving.value || writes.refused.value"
-        data-testid="spending-receipt-save"
-      />
     </template>
   </AppDialog>
 </template>

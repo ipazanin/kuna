@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, inject, ref } from 'vue'
 import UAlert from '@nuxt/ui/components/Alert.vue'
+import UButton from '@nuxt/ui/components/Button.vue'
 import UModal from '@nuxt/ui/components/Modal.vue'
 
 import { usePhoneLayout } from '../layout/viewport'
 import { CHANGES_REFUSED } from './changesRefused'
 import { fieldControl, focusNearest, focusPathOf } from './dialogFocus'
+import { saveButtonOf } from './saveButton'
 import { TONE_ICONS } from './toneText'
 
 /**
@@ -27,9 +29,13 @@ const props = withDefaults(
     changes?: boolean
     /** The id of the field a Change about that field opens at, which takes focus in the middle of the body. Otherwise the dialog opens at the top. */
     focus?: string | undefined
+    /** The Save of a dialog that adds or changes one record, after the `end` slot. It submits `form` and reads Add while `adding`, as on an edit page. */
+    save?: { readonly form: string; readonly adding: boolean; readonly loading: boolean; readonly disabled: boolean; readonly testId: string } | null
   }>(),
-  { dismissible: true, changes: false },
+  { dismissible: true, changes: false, save: null },
 )
+
+const saveButton = computed(() => saveButtonOf(props.save?.adding ?? false))
 
 const WIDTHS = { md: 'sm:max-w-md', xl: 'sm:max-w-xl', '2xl': 'sm:max-w-2xl', '3xl': 'sm:max-w-3xl' } as const
 
@@ -89,11 +95,21 @@ function returnFocus(event: Event): void {
       />
       <slot />
     </template>
-    <template v-if="$slots.start || $slots.end" #footer>
+    <template v-if="$slots.start || $slots.end || save !== null" #footer>
       <div class="flex w-full flex-wrap items-center gap-2">
         <slot name="start" />
         <div class="ms-auto flex flex-wrap justify-end gap-2">
           <slot name="end" />
+          <UButton
+            v-if="save !== null"
+            type="submit"
+            :form="save.form"
+            :label="saveButton.label"
+            :icon="saveButton.icon"
+            :loading="save.loading"
+            :disabled="save.disabled"
+            :data-testid="save.testId"
+          />
         </div>
       </div>
     </template>

@@ -103,7 +103,13 @@ async function clear(): Promise<void> {
 </script>
 
 <template>
-  <AppDialog v-model:open="open" changes :title="words.planDialogs.category.title(name, year)" :description="words.planDialogs.category.description">
+  <AppDialog
+    v-model:open="open"
+    changes
+    :title="words.planDialogs.category.title(name, year)"
+    :description="words.planDialogs.category.description"
+    :save="{ form: 'category-plan', adding: false, loading: writes.saving('save'), disabled: writes.busy.value || writes.refused.value, testId: 'plan-save' }"
+  >
     <form id="category-plan" class="flex flex-col gap-4" data-testid="category-plan-form" @submit.prevent="save">
       <UFormField
         :label="words.planDialogs.category.everyMonth"
@@ -141,15 +147,6 @@ async function clear(): Promise<void> {
     </template>
     <template #end>
       <UButton :label="words.planDialogs.cancel" color="neutral" variant="ghost" @click="open = false" />
-      <UButton
-        type="submit"
-        form="category-plan"
-        :label="words.planDialogs.category.save"
-        icon="i-lucide-save"
-        :loading="writes.saving('save')"
-        :disabled="writes.busy.value || writes.refused.value"
-        data-testid="plan-save"
-      />
     </template>
   </AppDialog>
 </template>

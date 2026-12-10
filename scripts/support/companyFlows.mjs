@@ -1185,7 +1185,7 @@ export function importTableFlowIn(language, path) {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     await dropFile(page, path)
     await writeRecipe(page, press, RECIPE_NAMES[language])
-    await elementSays(page, '[data-testid="company-recipe-edit-page"]', [recipe.addTitle, words.editPage.add], 'the page that adds a recipe is not in its language')
+    await elementSays(page, '[data-testid="company-recipe-edit-page"]', [recipe.addTitle, words.saveButton.add], 'the page that adds a recipe is not in its language')
     await inspect?.('the new recipe')
     await shoot('import-recipe')
     await pressSelector(page, press, '[data-testid="recipe-save"]')
