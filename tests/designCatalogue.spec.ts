@@ -1,5 +1,6 @@
 import { globSync, readFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
+import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 
 const root = join(import.meta.dirname, '..')
@@ -31,10 +32,11 @@ const sources = Object.entries(AREAS).map(([area, pattern]) => ({
 
 interface CatalogueRow {
   readonly name: string
+  readonly props: string
   readonly usedBy: Readonly<Record<string, number>>
 }
 
-/** The rows of every catalogue table whose header starts with "Component", with the count of files each area column gives. */
+/** The rows of every catalogue table whose header starts with "Component", with its Props cell and the count of files each area column gives. */
 function catalogueRows(markdown: string): CatalogueRow[] {
   let header: readonly string[] | null = null
   return markdown.split('\n').flatMap((line) => {
@@ -53,7 +55,7 @@ function catalogueRows(markdown: string): CatalogueRow[] {
     const name = /^`([A-Z]\w*)`$/.exec(cells[0] ?? '')?.[1]
     const columns = header
     if (columns === null || name === undefined) return []
-    return [{ name, usedBy: Object.fromEntries(Object.keys(AREAS).map((area) => [area, Number(cells[columns.indexOf(area)])])) }]
+    return [{ name, props: cells[columns.indexOf('Props')] ?? '', usedBy: Object.fromEntries(Object.keys(AREAS).map((area) => [area, Number(cells[columns.indexOf(area)])])) }]
   })
 }
 
@@ -67,6 +69,46 @@ function importsShared(file: { readonly path: string; readonly text: string }, n
 function usesOf(name: string): Record<string, number> {
   const tag = new RegExp(`<${name}[\\s/>]`)
   return Object.fromEntries(sources.map(({ area, files }) => [area, files.filter((file) => file.name !== name && tag.test(file.text) && importsShared(file, name)).length]))
+}
+
+/** The TypeScript of every script block of a component, read as one source. */
+function scriptOf(name: string): ts.SourceFile {
+  const text = readFileSync(join(root, 'src/shared/ui', `${name}.vue`), 'utf8')
+  const scripts = [...text.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map((block) => block[1]!).join('\n')
+  return ts.createSourceFile(`${name}.ts`, scripts, ts.ScriptTarget.ESNext, true)
+}
+
+/** The member names a props type declares, following a union, an intersection and a type the same file declares. */
+function membersOf(type: ts.Node, source: ts.SourceFile): string[] {
+  if (ts.isTypeLiteralNode(type) || ts.isInterfaceDeclaration(type))
+    return type.members.flatMap((member) => (member.name !== undefined && (ts.isIdentifier(member.name) || ts.isStringLiteral(member.name)) ? [member.name.text] : []))
+  if (ts.isUnionTypeNode(type) || ts.isIntersectionTypeNode(type)) return type.types.flatMap((part) => membersOf(part, source))
+  if (ts.isParenthesizedTypeNode(type) || ts.isTypeAliasDeclaration(type)) return membersOf(type.type, source)
+  if (ts.isTypeReferenceNode(type) && ts.isIdentifier(type.typeName)) {
+    const local = type.typeName.text
+    const declaration = source.statements.find((statement) => (ts.isInterfaceDeclaration(statement) || ts.isTypeAliasDeclaration(statement)) && statement.name.text === local)
+    return declaration === undefined ? [] : membersOf(declaration, source)
+  }
+  return []
+}
+
+/** The props a component declares through `defineProps`. */
+function declaredProps(name: string): string[] {
+  const source = scriptOf(name)
+  const found: string[] = []
+  const visit = (node: ts.Node): void => {
+    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'defineProps' && node.typeArguments?.[0] !== undefined)
+      found.push(...membersOf(node.typeArguments[0], source))
+    node.forEachChild(visit)
+  }
+  visit(source)
+  return [...new Set(found)]
+}
+
+/** The props a catalogue row leaves out, where a prop counts as named when its name is a word inside one of the row's code spans, and `modelValue` when one says `v-model`. */
+function propsMissingFrom(row: CatalogueRow): string[] {
+  const spans = [...row.props.matchAll(/`([^`]*)`/g)].map((span) => span[1]!)
+  return declaredProps(row.name).filter((prop) => !spans.some((span) => new RegExp(`\\b${prop === 'modelValue' ? 'v-model' : prop}\\b`).test(span)))
 }
 
 const rows = catalogueRows(catalogue)
@@ -83,6 +125,10 @@ describe('design catalogue', () => {
 
   it.each(rows.map((row) => [row.name, row] as const))('counts the files that use %s', (name, row) => {
     expect(usesOf(name)).toEqual(row.usedBy)
+  })
+
+  it.each(rows.filter((row) => components.includes(row.name)))('names every prop of $name in its row', (row) => {
+    expect(propsMissingFrom(row)).toEqual([])
   })
 
   it('keeps a component in one place, so no app draws its own copy of a shared one', () => {

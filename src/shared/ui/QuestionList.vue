@@ -47,7 +47,7 @@ defineSlots<{ amount?: (props: { item: Item }) => unknown; details?: (props: { i
   <section class="flex flex-col gap-1" data-testid="questions">
     <h3 v-if="heading" class="type-card-title">{{ heading }}</h3>
     <p class="type-caption">{{ intro }}</p>
-    <ul class="flex flex-col divide-y divide-default">
+    <ul class="row-list flex flex-col divide-y divide-default">
       <ListRow v-for="item in items" :key="item.key" :title="item.row" :caption="item.caption" :page="item.page" flush data-testid="question">
         <template v-if="item.note || $slots.details" #details>
           <slot name="details" :item="item">

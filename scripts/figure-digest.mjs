@@ -199,7 +199,8 @@ import { accountOnDay, countedAccounts } from '../src/apps/spending/rates/domain
 import { countedRows, sharedCostCounts } from '../src/apps/spending/analytics/domain/countedRow.ts'
 import { labelTotals } from '../src/apps/spending/labels/domain/labelTotals.ts'
 import { labelTotals as companyLabelTotals } from '../src/apps/company/labels/domain/labelTotals.ts'
-import { eventTotals } from '../src/apps/spending/events/domain/eventTotals.ts'
+import { eventsNewestFirst } from '../src/apps/spending/events/domain/events.ts'
+import { eventSplit, eventTotals } from '../src/apps/spending/events/domain/eventTotals.ts'
 import { inPeriod } from '../src/apps/spending/payees/domain/payeePeriod.ts'
 import { payeeTotals } from '../src/apps/spending/payees/domain/payeeTotals.ts'
 import { receiptMatches } from '../src/apps/spending/receipts/domain/receiptMatch.ts'
@@ -918,8 +919,17 @@ async function spendingGroups(addGroup, loansBook) {
   add('spending.rules', workbook.rules)
   // A file with no label keeps this digest without the group.
   if (workbook.labels.length > 0) add('spending.labels', () => labelTotals(countedRows(workbook, rates.everyday), workbook.categories, workbook.labels))
-  // A file with no event keeps this digest without the group.
-  if (workbook.events.length > 0) add('spending.events', () => eventTotals(countedRows(workbook, rates.everyday), workbook.categories, workbook.events))
+  // A file with no event keeps this digest without the groups. The split holds what each event counts by category and by day, newest event first.
+  if (workbook.events.length > 0) {
+    add('spending.events', () => eventTotals(countedRows(workbook, rates.everyday), workbook.categories, workbook.events))
+    add('spending.events.split', () => {
+      const counted = countedRows(workbook, rates.everyday)
+      return eventsNewestFirst(workbook.events).map((event) => {
+        const { byCategory, days } = eventSplit(counted, workbook.categories, workbook, workbook.events, event)
+        return [byCategory, days]
+      })
+    })
+  }
   // A file with no payee keeps this digest without the groups.
   if (workbook.transactions.some((row) => row.payee.trim() !== '')) {
     const counted = inPeriod('year', today)
