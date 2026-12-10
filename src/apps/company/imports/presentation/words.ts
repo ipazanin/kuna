@@ -248,7 +248,7 @@ export const hr: Translation<typeof en> = {
     kinds: { entry: 'Stavke', 'left-out': 'Izostavljeni retci, prebrojeni' },
     title: 'Recept za uvoz',
     addTitle: 'Novi recept za uvoz',
-    editTitle: 'Uređivanje recepta za uvoz',
+    editTitle: 'Uredi recept za uvoz',
     description: 'Kako Uvoz čita izvoz banke, stupac po stupac. Njegovi retci idu na jedini račun njegove banke u njegovoj valuti.',
     missing: 'Nema takvog recepta',
     missingHelp: 'Možda je obrisan. Uvoz nudi svaki recept koji čuvate kad ondje ispustite izvoz banke.',

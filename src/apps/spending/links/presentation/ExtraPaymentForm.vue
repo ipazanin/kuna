@@ -88,7 +88,7 @@ async function save(): Promise<void> {
     <UFormField :label="words.extra.effect" class="sm:col-span-2">
       <ChoiceButtons v-model="effect" :options="effectOptions" :label="words.extra.effect" data-testid="spending-extra-payment-effect" />
     </UFormField>
-    <UFormField :label="words.add.amount" :error="(tried && errors.amount) || false">
+    <UFormField :label="spendingWords.form.amountIn(EURO)" :error="(tried && errors.amount) || false">
       <MoneyInput v-model="amount" :placeholder="spendingWords.form.amountPlaceholder" class="w-full" data-testid="spending-extra-payment-amount" />
     </UFormField>
     <UFormField :label="spendingWords.form.date" :error="(tried && errors.date) || false">

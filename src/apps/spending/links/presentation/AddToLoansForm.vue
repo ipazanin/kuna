@@ -117,7 +117,7 @@ defineExpose({ save })
     <UFormField v-if="kindOptions.length > 1" :label="words.add.kind" class="sm:col-span-2">
       <ChoiceButtons v-model="kind" :options="kindOptions" :label="words.add.kind" data-testid="spending-add-to-loans-kind" />
     </UFormField>
-    <UFormField :label="words.add.amount" :error="(tried && errors.amount) || false">
+    <UFormField :label="spendingWords.form.amountIn(EURO)" :error="(tried && errors.amount) || false">
       <MoneyInput v-model="amount" :placeholder="spendingWords.form.amountPlaceholder" class="w-full" data-testid="spending-add-to-loans-amount" />
     </UFormField>
     <UFormField :label="spendingWords.form.date" :error="(tried && errors.date) || false">

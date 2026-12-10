@@ -253,6 +253,8 @@ const linkPlace = computed(() => ({ currency: entryCurrency.value, categories: c
 const labelling = computed(() => keepsLabels.value && kind.value !== 'transfer')
 /** Whether the fields file the entry as one item: not split, and not being split. */
 const whole = computed(() => !split.value && !splitting.value)
+/** Note takes a row of its own when the fields above it fill their rows, as on a transfer with neither an arrived amount nor the fee switch. Money in or out has Category, which leaves Date for Note to sit beside. */
+const noteTakesRow = computed(() => kind.value === 'transfer' && !twoCurrencies.value && (feeOn.value === null || lessArrived.value))
 
 function openedAfter(on: CivilDate, onAccount: Account | null): string | null {
   return onAccount !== null && beforeStartDay(onAccount, on) ? words.dialog.beforeOpened(onAccount.openedOn) : null
@@ -436,7 +438,7 @@ watch(
         <ChoiceButtons v-model="kind" :options="kindOptions" :label="words.dialog.kind" data-testid="spending-entry-kind" />
       </UFormField>
       <p v-if="sourceNote !== ''" class="type-aside sm:col-span-2" data-testid="spending-entry-source-note">{{ sourceNote }}</p>
-      <UFormField :label="words.dialog.amountIn(from?.currency ?? '')" :help="amountChange === 'parts' ? words.dialog.partsAddUp : ''" :error="(tried && errors.amount) || false">
+      <UFormField :label="spendingWords.form.amountIn(from?.currency ?? '')" :help="amountChange === 'parts' ? words.dialog.partsAddUp : ''" :error="(tried && errors.amount) || false">
         <MoneyInput v-model="amount" :placeholder="spendingWords.form.amountPlaceholder" :disabled="amountChange !== 'whole'" class="w-full" data-testid="spending-entry-amount" />
       </UFormField>
       <UFormField
@@ -488,7 +490,7 @@ watch(
       <UFormField :label="words.dialog.date" :error="(tried && errors.date) || false">
         <DayField v-model="date" :disabled="fromBooked || toBooked" class="w-full" data-testid="spending-entry-date" />
       </UFormField>
-      <UFormField v-if="whole" :label="spendingWords.form.note" :class="twoCurrencies || (feeOn !== null && !lessArrived) ? '' : 'sm:col-span-2'">
+      <UFormField v-if="whole" :label="spendingWords.form.note" :class="{ 'sm:col-span-2': noteTakesRow }">
         <UInput v-model="note" class="w-full" data-testid="spending-entry-note" />
       </UFormField>
       <LabelsAndEventFields v-if="labelling && whole" v-model:labels="labels" v-model:event="event" :kit="kit" :part="null" :filed-under="category" testid="spending-entry" />

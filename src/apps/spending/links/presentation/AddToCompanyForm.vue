@@ -20,6 +20,7 @@ import type { Transaction } from '../../workbook/domain/transaction'
 import { words as spendingWords } from '../../words'
 import { civilDate, parseCivilDate } from '../../../../shared/calendar/civilDate'
 import { absAccountMoney } from '../../../../shared/money/accountMoney'
+import { EURO } from '../../../../shared/money/currencyCode'
 import type { CurrencyCode } from '../../../../shared/money/currencyCode'
 import { amountForTyping, typedAmount } from '../../../../shared/money/typedAmount'
 import DayField from '../../../../shared/ui/DayField.vue'
@@ -99,7 +100,7 @@ defineExpose({ save })
     <UFormField :label="spendingWords.form.date" :error="(tried && errors.date) || false">
       <DayField v-model="date" class="w-full" data-testid="spending-add-to-company-date" />
     </UFormField>
-    <UFormField :label="words.company.add.amount" :error="(tried && errors.amount) || false">
+    <UFormField :label="spendingWords.form.amountIn(EURO)" :error="(tried && errors.amount) || false">
       <MoneyInput v-model="amount" :placeholder="spendingWords.form.amountPlaceholder" class="w-full" data-testid="spending-add-to-company-amount" />
     </UFormField>
     <UFormField :label="words.company.add.category" :error="(tried && errors.category) || false" :help="words.company.add.categoryHelp" class="sm:col-span-2">

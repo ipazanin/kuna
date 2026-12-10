@@ -30,12 +30,12 @@ export const en = {
   },
   dialog: {
     makeTitle: 'Make a shared cost',
+    /** The edit page's heading, which has the room to name the shared cost that its top bar title leaves out. */
+    editTitle: 'Edit a shared cost',
     title: 'Shared cost',
     description: 'Money several entries make together, such as a gift paid in three shops that friends paid back. It counts what its entries add up to on its own day, and they count nowhere else.',
-    day: 'Day',
     category: 'Category',
     pickCategory: 'Pick a category',
-    note: 'Note',
     settled: 'Settled',
     settledHelp: "Nobody owes anything more on it. A new entry's category no longer offers it, and it counts as before. Adding entries to it opens it again.",
     entries: 'Its entries',
@@ -92,12 +92,11 @@ export const hr: Translation<typeof en> = {
   },
   dialog: {
     makeTitle: 'Napravi zajednički trošak',
+    editTitle: 'Uredi zajednički trošak',
     title: 'Zajednički trošak',
     description: 'Novac koji čini više unosa zajedno, poput poklona plaćenog u tri trgovine koji su vam prijatelji vratili. Broji zbroj svojih unosa na svoj dan, a oni se nigdje drugdje ne broje.',
-    day: 'Dan',
     category: 'Kategorija',
     pickCategory: 'Odaberi kategoriju',
-    note: 'Bilješka',
     settled: 'Podmireno',
     settledHelp: 'Nitko na njemu više ništa ne duguje. Kategorija novog unosa ga više ne nudi, a broji se kao i prije. Dodavanje unosa ponovno ga otvara.',
     entries: 'Njegovi unosi',

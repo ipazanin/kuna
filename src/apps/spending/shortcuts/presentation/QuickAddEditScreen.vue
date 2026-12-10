@@ -85,6 +85,8 @@ const { tried, markTried } = useTried()
 
 const categories = computed(() => book.value?.categories ?? [])
 const labelChoices = computed(() => [...(book.value?.labels ?? []), ...created.value])
+/** A part shows Labels only while the book has a label to choose, and its Note takes the row Labels would share. */
+const labelling = computed(() => labelChoices.value.length > 0)
 const accountItems = computed(() =>
   (book.value?.accounts ?? [])
     .filter((candidate) => takesNewRowsByHand(candidate, today()) || candidate.id === held.value?.shortcut.account)
@@ -265,7 +267,7 @@ async function remove(): Promise<void> {
             data-testid="spending-shortcut-part"
           >
             <UFormField
-              :label="parts.length === 1 ? entryWords.dialog.amountIn(currency) : uiWords.split.part(index + 1)"
+              :label="parts.length === 1 ? spendingWords.form.amountIn(currency) : uiWords.split.part(index + 1)"
               :error="(tried && amountError(field, index)) || false"
               :class="{ 'col-span-2 sm:col-span-1': parts.length === 1 }"
             >
@@ -295,10 +297,10 @@ async function remove(): Promise<void> {
             >
               <USelectMenu v-model="field.category" :items="categoryItems" value-key="value" :placeholder="entryWords.dialog.pickCategory" class="w-full" data-testid="spending-shortcut-category" />
             </UFormField>
-            <UFormField :label="spendingWords.form.note" class="col-span-2 sm:col-span-1">
+            <UFormField :label="spendingWords.form.note" class="col-span-2" :class="{ 'sm:col-span-1': labelling }">
               <UInput v-model="field.note" class="w-full" data-testid="spending-shortcut-note" />
             </UFormField>
-            <UFormField v-if="labelChoices.length > 0 || created.length > 0" :label="entryWords.dialog.labels" :error="(tried && labelsError(index)) || false" class="col-span-2">
+            <UFormField v-if="labelling" :label="entryWords.dialog.labels" :error="(tried && labelsError(index)) || false" class="col-span-2">
               <LabelsSelect v-model="field.labels" :labels="labelChoices" :name="entryWords.dialog.partLabels(uiWords.split.part(index + 1))" class="w-full" @create="withTyped(field, $event)" />
             </UFormField>
           </li>

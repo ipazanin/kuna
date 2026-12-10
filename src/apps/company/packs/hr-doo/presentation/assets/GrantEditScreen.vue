@@ -207,7 +207,7 @@ async function remove(): Promise<void> {
       <UFormField :label="columns.employment_required_until" :error="errorOf('employment_required_until')">
         <DayField v-model="form.days.employment_required_until" class="w-full" data-testid="grant-employment-until" />
       </UFormField>
-      <UFormField :label="columns.note" :error="errorOf('note')" class="sm:col-span-2">
+      <UFormField :label="columns.note" :error="errorOf('note')">
         <UInput v-model="form.texts.note" class="w-full" data-testid="grant-note" />
       </UFormField>
     </FormGrid>

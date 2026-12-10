@@ -11,10 +11,11 @@ async function fieldIn(language: 'en' | 'hr'): Promise<Field> {
 }
 
 describe('the grant clawback field in English', () => {
-  it('shows the stored keyword and amounts with a decimal point', async () => {
+  it('shows the stored keyword and amounts grouped with a decimal point, as the money fields above it do', async () => {
     const { clawbackShown } = await fieldIn('en')
     expect(clawbackShown('whole')).toBe('whole')
-    expect(clawbackShown('2500.00')).toBe('2500.00')
+    expect(clawbackShown('2500.00')).toBe('2,500.00')
+    expect(clawbackShown('800')).toBe('800.00')
     expect(clawbackShown('')).toBe('')
   })
 
@@ -27,10 +28,10 @@ describe('the grant clawback field in English', () => {
 })
 
 describe('the grant clawback field in Croatian', () => {
-  it('shows the Croatian word and amounts with a decimal comma', async () => {
+  it('shows the Croatian word and amounts grouped with a decimal comma, as the money fields above it do', async () => {
     const { clawbackShown } = await fieldIn('hr')
     expect(clawbackShown('whole')).toBe('cijeli')
-    expect(clawbackShown('2500.00')).toBe('2500,00')
+    expect(clawbackShown('2500.00')).toBe('2.500,00')
     expect(clawbackShown('')).toBe('')
   })
 

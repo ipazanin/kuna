@@ -156,7 +156,7 @@ export const hr: Translation<typeof en> = {
   },
   accountDialog: {
     addTitle: 'Dodaj račun',
-    changeTitle: 'Promijeni račun',
+    changeTitle: 'Uredi račun',
     description: 'Račun kod brokera. Na njega se pozivaju njegove transakcije, prihodi i novac.',
     name: 'Naziv',
     nameHelp: 'Na primjer broker i za što je račun',

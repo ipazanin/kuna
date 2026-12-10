@@ -982,3 +982,29 @@ describe('what a chat card holds back or asks to check, in Croatian', () => {
     expect(investments.words.proposals.forTheModel.copiedRowsWait([1, 3], 'Prodaje više jedinica')).toBe('Retci 1, 3 čekaju i nisu uvezeni: Prodaje više jedinica.')
   })
 })
+
+describe('the field messages of an entry', () => {
+  /** The messages that one instruction words under a field of an entry, its parts or a form that adds it to another app, side by side on one page. */
+  async function instructions(language: 'en' | 'hr'): Promise<readonly string[]> {
+    const load = () => Promise.all([import('../src/apps/spending/entries/presentation/words'), import('../src/apps/spending/links/presentation/words'), import('../src/shared/ui/words')])
+    vi.resetModules()
+    const [{ words: entry }, { words: links }, { words: shared }] = language === 'hr' ? await inCroatian(load) : await load()
+    return [
+      entry.dialog.anAmount,
+      entry.dialog.pickAccount,
+      entry.dialog.otherAccount,
+      entry.dialog.pickCategory,
+      entry.split.refusals['unknown-category'],
+      entry.split.refusals['group-with-children'],
+      shared.split.anAmount,
+      links.add.anAmount,
+      links.add.pickLoan,
+      links.company.add.anAmount,
+      links.company.add.pickCategory,
+    ]
+  }
+
+  it.each(['en', 'hr'] as const)('words one instruction without a full stop in %s, so the amount’s and the category’s read alike beside each other', async (language) => {
+    expect((await instructions(language)).filter((message) => message.endsWith('.'))).toEqual([])
+  })
+})

@@ -93,7 +93,7 @@ const facts = computed((): Fact[] => {
   const payee = shown.payee.trim()
   const payeeLink = payee === '' ? null : payeeLinkOf(book, payee)
   return [
-    { label: words.dialog.day, value: dayLabel(shown.day) },
+    { label: spendingWords.form.date, value: dayLabel(shown.day) },
     ...(category.value === null ? [] : [{ label: words.dialog.category, value: category.value.name, links: [{ text: category.value.name, to: categoryLink(category.value) }] }]),
     ...(payeeLink === null ? [] : [{ label: words.page.countsUnder, value: payeeLink.text, links: [payeeLink] }]),
     ...(labels.length === 0 ? [] : [{ label: words.page.labels, value: labels.map((label) => label.text).join(', '), links: labels }]),

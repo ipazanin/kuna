@@ -398,7 +398,7 @@ export const en = {
 export const hr: Translation<typeof en> = {
   bankLoan: 'Kredit',
   newBankLoan: 'Novi kredit',
-  editBankLoan: 'Uređivanje kredita',
+  editBankLoan: 'Uredi kredit',
   allLoans: 'Svi krediti',
   changeLoan: 'Uredi kredit',
   terms: (count, principal) => ({ one: `${principal} u ${count} anuitetu`, few: `${principal} u ${count} anuiteta`, other: `${principal} u ${count} anuiteta` }),

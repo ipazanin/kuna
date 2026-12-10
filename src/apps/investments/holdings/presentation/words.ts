@@ -843,7 +843,7 @@ export const hr: Translation<typeof en> = {
   instrumentDialog: {
     addTitle: 'Dodaj poziciju',
     addBenchmarkTitle: 'Dodaj referentni indeks',
-    changeTitle: 'Promijeni poziciju',
+    changeTitle: 'Uredi poziciju',
     description: 'Što je to, u kojoj valuti se trguje i odakle dolaze dnevne zaključne cijene.',
     search: 'Pretraži izvore cijena',
     searchHelp: 'Simbol, ISIN ili naziv. Odabir popunjava polja za koja izvor zna.',

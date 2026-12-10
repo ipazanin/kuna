@@ -142,7 +142,7 @@ export const en = {
 export const hr: Translation<typeof en> = {
   asset: 'Imovina',
   newAsset: 'Nova imovina',
-  editAsset: 'Uređivanje imovine',
+  editAsset: 'Uredi imovinu',
   allAssets: 'Sva imovina',
   addValuation: 'Dodaj procjenu',
   edit: 'Uredi',

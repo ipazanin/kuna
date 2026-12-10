@@ -277,7 +277,7 @@ export const hr: Translation<typeof en> = {
   },
   dialog: {
     addTitle: 'Dodaj transakciju',
-    changeTitle: 'Promijeni transakciju',
+    changeTitle: 'Uredi transakciju',
     description: 'Krenite od onoga što se dogodilo. Svaku promjenu možete poništiti.',
     bookTitle: 'Proknjiži redak IBKR-ova izvješća',
     bookNote: 'Kuna je ispunila obrazac iz retka izvješća ispod i nije ga provjerila. Usporedite ih prije spremanja. Spremanje odgovara na pitanje tog retka, a poništavanje ga vraća.',

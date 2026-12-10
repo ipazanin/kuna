@@ -88,7 +88,7 @@ const back = computed(() =>
 const missing = computed(() =>
   editing.value
     ? { title: screenWords.sharedCost, line: words.page.missing, description: words.page.missingHelp, icon: 'i-lucide-users' }
-    : { title: screenWords.newSharedCost, line: words.page.missingEntries, description: words.page.missingEntriesHelp, icon: 'i-lucide-users' },
+    : { title: words.dialog.makeTitle, line: words.page.missingEntries, description: words.page.missingEntriesHelp, icon: 'i-lucide-users' },
 )
 
 const date = ref('')
@@ -248,7 +248,7 @@ async function remove(): Promise<void> {
     ref="page"
     :back="back"
     :state="pageState"
-    :title="editing ? screenWords.editSharedCost : words.dialog.makeTitle"
+    :title="editing ? words.dialog.editTitle : words.dialog.makeTitle"
     :description="sharedCost === null ? words.dialog.description : sharedCostName(sharedCost, categories)"
     :missing="missing"
     form-id="spending-shared-cost"
@@ -262,7 +262,7 @@ async function remove(): Promise<void> {
     @save="save"
   >
     <FormGrid>
-      <UFormField :label="words.dialog.day" :error="(tried && errors.date) || false">
+      <UFormField :label="spendingWords.form.date" :error="(tried && errors.date) || false">
         <DayField v-model="date" class="w-full" data-testid="spending-shared-cost-day" />
       </UFormField>
       <UFormField :label="words.dialog.category" :error="(tried && errors.category) || false">
@@ -271,7 +271,7 @@ async function remove(): Promise<void> {
       <div class="sm:col-span-2">
         <CountsUnderField v-model="payee" open entry-payee="" :name="payeeWords.countsUnder.label" />
       </div>
-      <UFormField :label="words.dialog.note" class="sm:col-span-2">
+      <UFormField :label="spendingWords.form.note" class="sm:col-span-2">
         <UInput v-model="note" class="w-full" data-testid="spending-shared-cost-note" />
       </UFormField>
       <LabelsAndEventFields

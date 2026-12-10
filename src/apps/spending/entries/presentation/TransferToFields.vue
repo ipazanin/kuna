@@ -39,7 +39,7 @@ const feeHelp = computed(() => (props.fee === null || props.feeOn === null ? wor
   <UFormField :label="words.dialog.toAccount" :error="(tried && errors.toAccount) || false">
     <USelect v-model="toAccount" :items="[...items]" :disabled="toFixed" class="w-full" data-testid="spending-entry-to-account" />
   </UFormField>
-  <UFormField v-if="twoCurrencies" :label="words.dialog.amountIn(to?.currency ?? '')" :help="words.dialog.arrivedHelp" :error="(tried && errors.toAmount) || false">
+  <UFormField v-if="twoCurrencies" :label="spendingWords.form.amountIn(to?.currency ?? '')" :help="words.dialog.arrivedHelp" :error="(tried && errors.toAmount) || false">
     <MoneyInput v-model="toAmount" :placeholder="spendingWords.form.amountPlaceholder" :disabled="toBooked" class="w-full" data-testid="spending-entry-to-amount" />
   </UFormField>
   <template v-else-if="feeOn !== null">

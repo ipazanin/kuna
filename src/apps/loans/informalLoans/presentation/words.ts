@@ -130,7 +130,7 @@ export const en = {
 export const hr: Translation<typeof en> = {
   informalLoan: 'Pozajmica',
   newInformalLoan: 'Nova pozajmica',
-  editInformalLoan: 'Uređivanje pozajmice',
+  editInformalLoan: 'Uredi pozajmicu',
   allLoans: 'Svi krediti',
   noPlan: 'Bez kamate i otplatnog plana',
   noInterest: 'Bez kamate',

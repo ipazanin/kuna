@@ -13,6 +13,7 @@ export const en = {
   /** What every Spending form says and offers. */
   form: {
     aDate: (example: CivilDate) => `A date, such as ${example}`,
+    amountIn: (currency: string) => `Amount in ${currency}`,
     amountPlaceholder: '0.00',
     date: 'Date',
     note: 'Note',
@@ -29,6 +30,7 @@ export const hr: Translation<typeof en> = {
   pickFile: 'Odaberi datoteku potrošnje',
   form: {
     aDate: (example) => `Datum, na primjer ${dayLabel(example)}`,
+    amountIn: (currency) => `Iznos u ${currency}`,
     amountPlaceholder: '0,00',
     date: 'Datum',
     note: 'Napomena',

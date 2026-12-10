@@ -85,7 +85,7 @@ export const en = {
   },
   dialog: {
     title: 'Set a limit',
-    changeTitle: 'Change the limit',
+    changeTitle: 'Edit a limit',
     description: 'What you mean to spend at most each month, in euros.',
     category: 'Group or category',
     aCategory: 'Pick a group or a category',
@@ -184,7 +184,7 @@ export const hr: Translation<typeof en> = {
   },
   dialog: {
     title: 'Postavi ograničenje',
-    changeTitle: 'Promijeni ograničenje',
+    changeTitle: 'Uredi ograničenje',
     description: 'Koliko najviše želite potrošiti svaki mjesec, u eurima.',
     category: 'Skupina ili kategorija',
     aCategory: 'Odaberi skupinu ili kategoriju',
