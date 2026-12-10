@@ -182,7 +182,7 @@ function askRule(condition: SpendingRuleCondition, category: Category): void {
     choice: 'apply',
     title: words.review.always,
     description: `${ruleTestOf({ conditions: [condition] }, accountName)} → ${category.name}`,
-    written: book.value !== null && changesHeldRule(book.value.rules, edits) ? words.rules.dialog.changed : words.rules.made,
+    written: book.value !== null && changesHeldRule(book.value.rules, edits) ? words.rules.form.changed : words.rules.made,
   }
   ruleDialogOpen.value = true
 }

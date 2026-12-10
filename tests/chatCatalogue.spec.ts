@@ -462,11 +462,11 @@ describe('the catalogue', () => {
       expect(words.guides.rules.body(labels)).toContain('A')
       expect(Object.keys(words.guides)).toEqual(['setUp', 'rules', 'import', 'bankSync', 'limits', 'categories', 'receipts'])
     }
-    for (const [guide, dialog] of [
+    for (const [guide, settings] of [
       [investmentsWords, investmentsSettingsWords],
       [investmentsCroatian, investmentsSettingsCroatian],
     ] as const) {
-      expect(guide.guides.setUp.body.toLowerCase()).toContain(dialog.accountDialog.rowsFromOptions.mail.toLowerCase())
+      expect(guide.guides.setUp.body.toLowerCase()).toContain(settings.accountForm.rowsFromOptions.mail.toLowerCase())
     }
   })
 })

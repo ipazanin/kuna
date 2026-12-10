@@ -14,7 +14,7 @@ import { plural } from '../../../../shared/text/translation'
 import { listedRows } from '../../../../shared/ui/sourceHandover'
 import type { HandoverWords } from '../../../../shared/ui/sourceHandover'
 
-const text = words.accountDialog
+const text = words.accountForm
 
 /** A record that goes by its day, what it is and its euros, or what it moved when it moved no euros at a known rate. */
 function lineOf(entry: LatestRecord): string {

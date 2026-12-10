@@ -94,8 +94,8 @@ const accountItems = computed(() =>
 )
 const currency = computed(() => book.value?.accounts.find((candidate) => candidate.id === account.value)?.currency ?? '')
 const kindOptions = [
-  { value: 'out' as const, label: entryWords.dialog.kinds.out },
-  { value: 'in' as const, label: entryWords.dialog.kinds.in },
+  { value: 'out' as const, label: entryWords.edit.kinds.out },
+  { value: 'in' as const, label: entryWords.edit.kinds.in },
 ]
 const categoryItems = computed(() => entryCategoryChoices(categories.value, kind.value, null))
 
@@ -164,16 +164,16 @@ const problems = computed((): readonly (ShortcutPartProblem | null)[] =>
 
 function amountError(field: PartField, index: number): string | null {
   const problem = problems.value[index]
-  return amountOf(field) === null ? entryWords.dialog.anAmount : problem === 'zero' || problem === 'mixed-ways' ? words.dialog.refusals[problem] : null
+  return amountOf(field) === null ? entryWords.edit.anAmount : problem === 'zero' || problem === 'mixed-ways' ? words.edit.refusals[problem] : null
 }
 
 function categoryError(field: PartField, index: number): string | null {
   const problem = problems.value[index]
-  return !pickable.value.has(field.category) ? entryWords.split.refusals['unknown-category'] : problem === 'unknown-category' || problem === 'between-accounts' ? words.dialog.refusals[problem] : null
+  return !pickable.value.has(field.category) ? entryWords.split.refusals['unknown-category'] : problem === 'unknown-category' || problem === 'between-accounts' ? words.edit.refusals[problem] : null
 }
 
 function labelsError(index: number): string | null {
-  return problems.value[index] === 'unknown-label' ? words.dialog.refusals['unknown-label'] : null
+  return problems.value[index] === 'unknown-label' ? words.edit.refusals['unknown-label'] : null
 }
 
 /** The quick add as typed, or null while a field is missing or a part cannot be written as the reader reads it. */
@@ -200,7 +200,7 @@ async function save(): Promise<void> {
   const carried = new Set(typed.parts.flatMap((part) => part.labels))
   const added = created.value.filter((label) => carried.has(label.id))
   const written = await writes.write(
-    shown === null ? words.made : words.dialog.saved,
+    shown === null ? words.made : words.edit.saved,
     (unit) => {
       added.forEach((label) => addLabel(unit, label))
       if (shown === null) addShortcut(unit, newShortcut(records, typed))
@@ -216,7 +216,7 @@ async function remove(): Promise<void> {
   if (shown === null) return
   kept.value = shown
   deleting.value = true
-  if (!(await writes.write(words.dialog.deleted, (unit) => deleteShortcut(unit, shown), { key: 'delete', failedTitle: spendingWords.form.notDeleted }))) {
+  if (!(await writes.write(words.edit.deleted, (unit) => deleteShortcut(unit, shown), { key: 'delete', failedTitle: spendingWords.form.notDeleted }))) {
     deleting.value = false
     return
   }
@@ -229,8 +229,8 @@ async function remove(): Promise<void> {
     ref="page"
     :back="back"
     :state="pageState"
-    :title="editing ? words.dialog.changeTitle : words.dialog.addTitle"
-    :description="held === null ? words.dialog.description : heldName"
+    :title="editing ? words.edit.changeTitle : words.edit.addTitle"
+    :description="held === null ? words.edit.description : heldName"
     :missing="missing"
     form-id="spending-shortcut"
     :changed="changed && !deleting"
@@ -243,21 +243,21 @@ async function remove(): Promise<void> {
     @save="save"
   >
     <FormGrid>
-      <UFormField :label="words.dialog.name" :help="words.dialog.nameHelp">
+      <UFormField :label="words.edit.name" :help="words.edit.nameHelp">
         <UInput v-model="name" class="w-full" data-testid="spending-shortcut-name" />
       </UFormField>
-      <UFormField :label="entryWords.dialog.payee">
+      <UFormField :label="entryWords.edit.payee">
         <PayeeField v-model="payee" data-testid="spending-shortcut-payee" />
       </UFormField>
-      <UFormField :label="entryWords.dialog.account" :error="(tried && pickedAccount === null && entryWords.dialog.pickAccount) || false">
+      <UFormField :label="entryWords.edit.account" :error="(tried && pickedAccount === null && entryWords.edit.pickAccount) || false">
         <USelect v-model="account" :items="accountItems" class="w-full" data-testid="spending-shortcut-account" />
       </UFormField>
-      <UFormField :label="entryWords.dialog.kind">
-        <ChoiceButtons v-model="kind" :options="kindOptions" :label="entryWords.dialog.kind" data-testid="spending-shortcut-kind" />
+      <UFormField :label="entryWords.edit.kind">
+        <ChoiceButtons v-model="kind" :options="kindOptions" :label="entryWords.edit.kind" data-testid="spending-shortcut-kind" />
       </UFormField>
       <div class="flex flex-col gap-3 sm:col-span-2">
         <p v-if="total !== null && pickedAccount !== null" class="type-caption" data-testid="spending-shortcut-total">
-          {{ words.dialog.total }} <AccountMoneyText :cents="total" :currency="pickedAccount.currency" tone="flow" />
+          {{ words.edit.total }} <AccountMoneyText :cents="total" :currency="pickedAccount.currency" tone="flow" />
         </p>
         <ol class="flex flex-col gap-3" :aria-label="uiWords.split.parts">
           <li
@@ -290,18 +290,18 @@ async function remove(): Promise<void> {
               @click="removePart(field.key)"
             />
             <UFormField
-              :label="entryWords.dialog.category"
+              :label="entryWords.edit.category"
               :error="(tried && categoryError(field, index)) || false"
               class="col-span-2 sm:col-start-2 sm:row-start-1"
               :class="parts.length === 1 ? 'sm:col-span-2' : 'sm:col-span-1'"
             >
-              <USelectMenu v-model="field.category" :items="categoryItems" value-key="value" :placeholder="entryWords.dialog.pickCategory" class="w-full" data-testid="spending-shortcut-category" />
+              <USelectMenu v-model="field.category" :items="categoryItems" value-key="value" :placeholder="entryWords.edit.pickCategory" class="w-full" data-testid="spending-shortcut-category" />
             </UFormField>
             <UFormField :label="spendingWords.form.note" class="col-span-2" :class="{ 'sm:col-span-1': labelling }">
               <UInput v-model="field.note" class="w-full" data-testid="spending-shortcut-note" />
             </UFormField>
-            <UFormField v-if="labelling" :label="entryWords.dialog.labels" :error="(tried && labelsError(index)) || false" class="col-span-2">
-              <LabelsSelect v-model="field.labels" :labels="labelChoices" :name="entryWords.dialog.partLabels(uiWords.split.part(index + 1))" class="w-full" @create="withTyped(field, $event)" />
+            <UFormField v-if="labelling" :label="entryWords.edit.labels" :error="(tried && labelsError(index)) || false" class="col-span-2">
+              <LabelsSelect v-model="field.labels" :labels="labelChoices" :name="entryWords.edit.partLabels(uiWords.split.part(index + 1))" class="w-full" @create="withTyped(field, $event)" />
             </UFormField>
           </li>
         </ol>
@@ -319,7 +319,7 @@ async function remove(): Promise<void> {
     <template #start>
       <UButton
         v-if="editing"
-        :label="entryWords.dialog.delete"
+        :label="entryWords.edit.delete"
         icon="i-lucide-trash-2"
         color="error"
         variant="ghost"

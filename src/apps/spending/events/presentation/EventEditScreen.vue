@@ -65,8 +65,8 @@ const errors = computed(() => {
   const problem = days.value === null ? null : eventProblem(name.value, days.value)
   return {
     name: name.value.trim() === '' ? eventWords.blank : null,
-    from: parseCivilDate(from.value) === null ? words.dialog.noDay : null,
-    to: parseCivilDate(to.value) === null ? words.dialog.noDay : problem === 'ends-before' ? eventWords.endsBefore : null,
+    from: parseCivilDate(from.value) === null ? words.edit.noDay : null,
+    to: parseCivilDate(to.value) === null ? words.edit.noDay : problem === 'ends-before' ? eventWords.endsBefore : null,
   }
 })
 
@@ -104,7 +104,7 @@ async function remove(): Promise<void> {
     ref="page"
     :back="back"
     :state="pageState"
-    :title="adding ? words.dialog.addTitle : words.dialog.editTitle"
+    :title="adding ? words.edit.addTitle : words.edit.editTitle"
     :description="adding ? '' : (event?.name ?? '')"
     :missing="missing"
     form-id="spending-event"
@@ -118,23 +118,23 @@ async function remove(): Promise<void> {
     @save="save"
   >
     <FormGrid>
-      <UFormField :label="words.dialog.name" :error="(tried && errors.name) || false" class="sm:col-span-2">
+      <UFormField :label="words.edit.name" :error="(tried && errors.name) || false" class="sm:col-span-2">
         <UInput v-model="name" class="w-full" data-testid="spending-event-name" />
       </UFormField>
-      <UFormField :label="words.dialog.from" :error="(tried && errors.from) || false">
+      <UFormField :label="words.edit.from" :error="(tried && errors.from) || false">
         <DayField v-model="from" class="w-full" data-testid="spending-event-from" />
       </UFormField>
-      <UFormField :label="words.dialog.to" :error="(tried && errors.to) || false">
+      <UFormField :label="words.edit.to" :error="(tried && errors.to) || false">
         <DayField v-model="to" v-bind="from === '' ? {} : { min: from }" class="w-full" data-testid="spending-event-to" />
       </UFormField>
       <p class="type-aside sm:col-span-2">
-        {{ !adding && putIn > 0 ? words.dialog.deleteHelp(plural(words.dialog.parts(putIn), putIn)) : words.dialog.help }}
+        {{ !adding && putIn > 0 ? words.edit.deleteHelp(plural(words.edit.parts(putIn), putIn)) : words.edit.help }}
       </p>
     </FormGrid>
     <template #start>
       <UButton
         v-if="!adding && event !== null"
-        :label="words.dialog.delete"
+        :label="words.edit.delete"
         icon="i-lucide-trash-2"
         color="error"
         variant="ghost"

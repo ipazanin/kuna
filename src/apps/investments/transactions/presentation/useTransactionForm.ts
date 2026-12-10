@@ -130,7 +130,7 @@ export function useTransactionForm(book: () => InvestmentBook | null): Transacti
 
   // The ECB's rate arrives after the page opens, so only a rate the person typed counts as a change.
   const fieldsKey = computed(() => JSON.stringify({ ...texts, rate: rateTyped.value ? texts.rate : '' }))
-  const kindName = computed(() => words.dialog.happenings[texts.happened])
+  const kindName = computed(() => words.form.happenings[texts.happened])
 
   function start(started: TransactionFormStart): void {
     const current = book()
@@ -167,16 +167,16 @@ export function useTransactionForm(book: () => InvestmentBook | null): Transacti
     const instrument = current.instruments.find((candidate) => record.kind === 'trade' && candidate.id === record.record.instrument)
     const deposit =
       how.value.alreadyHeld === true && record.kind === 'trade' && instrument !== undefined
-        ? matchingDeposit(record.record, instrument, recordIdOf(CASH_MOVEMENT_RECORDS, newRecordId()), words.dialog.alreadyHeldNote)
+        ? matchingDeposit(record.record, instrument, recordIdOf(CASH_MOVEMENT_RECORDS, newRecordId()), words.form.alreadyHeldNote)
         : null
     const written = before === null ? record : withImportFacts(before, record)
     const saved = await writes.write(
-      before === null ? words.dialog.added(kindName.value) : words.dialog.saved(kindName.value),
+      before === null ? words.form.added(kindName.value) : words.form.saved(kindName.value),
       (unit) => {
         writeTransaction(unit, before, written)
         if (deposit !== null) writeTransaction(unit, null, { kind: 'cash-movement', record: deposit })
       },
-      { failedTitle: before === null ? words.dialog.notAdded : words.dialog.notSaved },
+      { failedTitle: before === null ? words.form.notAdded : words.form.notSaved },
     )
     return saved ? written : null
   }
@@ -184,7 +184,7 @@ export function useTransactionForm(book: () => InvestmentBook | null): Transacti
   async function remove(): Promise<boolean> {
     const before = how.value.editing
     if (before === null) return false
-    return writes.write(words.dialog.deleted(kindName.value), (unit) => writeTransaction(unit, before, null), { key: 'delete', failedTitle: words.dialog.notDeleted })
+    return writes.write(words.form.deleted(kindName.value), (unit) => writeTransaction(unit, before, null), { key: 'delete', failedTitle: words.form.notDeleted })
   }
 
   return { texts, rateTyped, happenings, currencyOfRate, rateHelp, errors, kind, preview, fieldsKey, writes, start, restore, held, save, remove }

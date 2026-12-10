@@ -24,7 +24,7 @@ const props = defineProps<{
   tried: boolean
 }>()
 
-const text = words.instrumentDialog
+const text = words.instrumentForm
 const MIX_OPTIONS = FUND_MIXES.map((value) => ({ value, label: text.mixes[value] }))
 const GROUP_ITEMS: Record<FundMix, { readonly value: string; readonly label: string }[]> = { sector: SECTOR_ITEMS, country: COUNTRY_ITEMS }
 

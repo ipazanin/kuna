@@ -28,7 +28,7 @@ export const en = {
     settledYes: 'Nobody owes anything more on it',
     entriesLine: 'What each of its entries brings to it, oldest first.',
   },
-  dialog: {
+  edit: {
     makeTitle: 'Make a shared cost',
     /** The edit page's heading, which has the room to name the shared cost that its top bar title leaves out. */
     editTitle: 'Edit a shared cost',
@@ -90,7 +90,7 @@ export const hr: Translation<typeof en> = {
     settledYes: 'Nitko na njemu više ništa ne duguje',
     entriesLine: 'Koliko mu donosi svaki njegov unos, od najstarijeg.',
   },
-  dialog: {
+  edit: {
     makeTitle: 'Napravi zajednički trošak',
     editTitle: 'Uredi zajednički trošak',
     title: 'Zajednički trošak',

@@ -68,7 +68,7 @@ const members = computed(() =>
       </template>
       <template #trailing><ReceiptCameraButton label="" :available="false" :boxed="receiptBoxes" testid="spending-shared-cost-box" /></template>
     </ListRow>
-    <ul class="pb-1.5" :aria-label="words.dialog.entries">
+    <ul class="pb-1.5" :aria-label="words.edit.entries">
       <ListRow
         v-for="member in members"
         :key="member.row.transaction.id"

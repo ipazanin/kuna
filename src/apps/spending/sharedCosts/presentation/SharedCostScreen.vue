@@ -94,7 +94,7 @@ const facts = computed((): Fact[] => {
   const payeeLink = payee === '' ? null : payeeLinkOf(book, payee)
   return [
     { label: spendingWords.form.date, value: dayLabel(shown.day) },
-    ...(category.value === null ? [] : [{ label: words.dialog.category, value: category.value.name, links: [{ text: category.value.name, to: categoryLink(category.value) }] }]),
+    ...(category.value === null ? [] : [{ label: words.edit.category, value: category.value.name, links: [{ text: category.value.name, to: categoryLink(category.value) }] }]),
     ...(payeeLink === null ? [] : [{ label: words.page.countsUnder, value: payeeLink.text, links: [payeeLink] }]),
     ...(labels.length === 0 ? [] : [{ label: words.page.labels, value: labels.map((label) => label.text).join(', '), links: labels }]),
     ...(event === undefined ? [] : [{ label: words.page.event, value: event.name, links: [{ text: event.name, to: eventLink(event) }] }]),
@@ -105,7 +105,7 @@ const facts = computed((): Fact[] => {
 </script>
 
 <template>
-  <DetailsPage :back="back" :state="pageState" :title="name" :description="category?.name ?? words.dialog.title" :missing="missing" class="max-w-measure" data-testid="spending-shared-cost-page">
+  <DetailsPage :back="back" :state="pageState" :title="name" :description="category?.name ?? words.edit.title" :missing="missing" class="max-w-measure" data-testid="spending-shared-cost-page">
     <template v-if="sharedCost !== null" #actions>
       <UButton :to="addToSharedCostLink(sharedCost)" :label="words.join.addEntries" icon="i-lucide-list-plus" color="neutral" variant="outline" data-testid="spending-shared-cost-page-add" />
       <UButton :to="editSharedCostLink(sharedCost)" :label="words.page.edit" icon="i-lucide-pencil" color="neutral" variant="outline" data-testid="spending-shared-cost-page-edit" />
@@ -123,7 +123,7 @@ const facts = computed((): Fact[] => {
       <AppCard :title="words.page.details" data-testid="spending-shared-cost-details">
         <FactGrid :facts="facts" text class="px-4 pt-3 pb-4 sm:px-5" />
       </AppCard>
-      <AppCard v-if="members.length > 0" :title="words.dialog.entries" :subtitle="words.page.entriesLine" data-testid="spending-shared-cost-entries">
+      <AppCard v-if="members.length > 0" :title="words.edit.entries" :subtitle="words.page.entriesLine" data-testid="spending-shared-cost-entries">
         <ul class="near-figures flex flex-col py-2">
           <ListRow v-for="member in members" :key="member.id" :title="member.line" :to="member.to" class="border-t border-default first:border-t-0" data-testid="spending-shared-cost-entry">
             <template #amount><AccountMoneyText :cents="member.amount" :currency="member.currency" tone="flow" /></template>

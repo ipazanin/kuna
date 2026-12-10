@@ -88,7 +88,7 @@ const back = computed(() =>
 const missing = computed(() =>
   editing.value
     ? { title: screenWords.sharedCost, line: words.page.missing, description: words.page.missingHelp, icon: 'i-lucide-users' }
-    : { title: words.dialog.makeTitle, line: words.page.missingEntries, description: words.page.missingEntriesHelp, icon: 'i-lucide-users' },
+    : { title: words.edit.makeTitle, line: words.page.missingEntries, description: words.page.missingEntriesHelp, icon: 'i-lucide-users' },
 )
 
 const date = ref('')
@@ -121,7 +121,7 @@ const members = computed(() => {
     const parts = itemsOf.value(row).filter((item) => shown === null || item.sharedCost === shown.id)
     const account = current.accounts.find((candidate) => candidate.id === row.account)
     if (parts.length === 0) return []
-    const leaves = shown === null ? [...new Set(parts.flatMap((part) => (part.sharedCost === null ? [] : [homes.get(part.sharedCost) ?? words.dialog.title])))].join(', ') : ''
+    const leaves = shown === null ? [...new Set(parts.flatMap((part) => (part.sharedCost === null ? [] : [homes.get(part.sharedCost) ?? words.edit.title])))].join(', ') : ''
     return [{ row, parts, leaves, currency: account?.currency ?? EURO, line: [dayLabel(row.date), row.payee, account?.name ?? ''].filter((part) => part !== '').join(' · ') }]
   })
 })
@@ -182,7 +182,7 @@ const changed = computed(
 
 const errors = computed(() => ({
   date: day.value === null ? spendingWords.form.aDate(civilDate(2026, 3, 15)) : null,
-  category: pickable.value.has(category.value) ? null : words.dialog.pickCategory,
+  category: pickable.value.has(category.value) ? null : words.edit.pickCategory,
 }))
 
 /** Why the picked entries cannot make a shared cost: one is linked to a record in another app, or is a move between your accounts. */
@@ -211,7 +211,7 @@ async function save(): Promise<void> {
     addSharedCost(unit, records, made)
     joinSharedCost(unit, records, categories.value, picked, made, language)
   }
-  if (await writes.write(shown === null ? words.dialog.made : words.dialog.saved, work, { failedTitle: spendingWords.form.notSaved })) {
+  if (await writes.write(shown === null ? words.edit.made : words.edit.saved, work, { failedTitle: spendingWords.form.notSaved })) {
     page.value?.leave(shown === null ? SPENDING_TRANSACTIONS_ROUTE : sharedCostLink(shown))
   }
 }
@@ -220,7 +220,7 @@ async function takeOut(row: Transaction, parts: readonly { readonly id: RecordId
   const records = store.state.records
   const current = book.value
   if (records === null || current === null) return
-  await writes.write(words.dialog.takenOut, (unit) => leaveSharedCost(unit, records, current.sharedCosts, [row], new Set(parts.map((part) => part.id))), {
+  await writes.write(words.edit.takenOut, (unit) => leaveSharedCost(unit, records, current.sharedCosts, [row], new Set(parts.map((part) => part.id))), {
     key: `take-out-${row.id}`,
     description: row.payee,
     failedTitle: spendingWords.form.notSaved,
@@ -234,7 +234,7 @@ async function remove(): Promise<void> {
   const count = members.value.length
   held.value = shown
   deleting.value = true
-  const done = await writes.write(plural(words.dialog.deleted(count), count), (unit) => deleteSharedCost(unit, records, shown), { key: 'delete', failedTitle: spendingWords.form.notDeleted })
+  const done = await writes.write(plural(words.edit.deleted(count), count), (unit) => deleteSharedCost(unit, records, shown), { key: 'delete', failedTitle: spendingWords.form.notDeleted })
   if (!done) {
     deleting.value = false
     return
@@ -248,8 +248,8 @@ async function remove(): Promise<void> {
     ref="page"
     :back="back"
     :state="pageState"
-    :title="editing ? words.dialog.editTitle : words.dialog.makeTitle"
-    :description="sharedCost === null ? words.dialog.description : sharedCostName(sharedCost, categories)"
+    :title="editing ? words.edit.editTitle : words.edit.makeTitle"
+    :description="sharedCost === null ? words.edit.description : sharedCostName(sharedCost, categories)"
     :missing="missing"
     form-id="spending-shared-cost"
     :changed="changed && !deleting"
@@ -265,8 +265,8 @@ async function remove(): Promise<void> {
       <UFormField :label="spendingWords.form.date" :error="(tried && errors.date) || false">
         <DayField v-model="date" class="w-full" data-testid="spending-shared-cost-day" />
       </UFormField>
-      <UFormField :label="words.dialog.category" :error="(tried && errors.category) || false">
-        <USelectMenu v-model="category" :items="categoryItems" value-key="value" :placeholder="words.dialog.pickCategory" class="w-full" data-testid="spending-shared-cost-category" />
+      <UFormField :label="words.edit.category" :error="(tried && errors.category) || false">
+        <USelectMenu v-model="category" :items="categoryItems" value-key="value" :placeholder="words.edit.pickCategory" class="w-full" data-testid="spending-shared-cost-category" />
       </UFormField>
       <div class="sm:col-span-2">
         <CountsUnderField v-model="payee" open entry-payee="" :name="payeeWords.countsUnder.label" />
@@ -284,20 +284,20 @@ async function remove(): Promise<void> {
         testid="spending-shared-cost"
         class="sm:col-span-2"
       />
-      <UFormField v-if="editing" :help="words.dialog.settledHelp" class="sm:col-span-2">
-        <USwitch v-model="settled" :label="words.dialog.settled" data-testid="spending-shared-cost-settled" />
+      <UFormField v-if="editing" :help="words.edit.settledHelp" class="sm:col-span-2">
+        <USwitch v-model="settled" :label="words.edit.settled" data-testid="spending-shared-cost-settled" />
       </UFormField>
       <div class="flex flex-col gap-2 sm:col-span-2" data-testid="spending-shared-cost-members">
-        <p class="type-label">{{ words.dialog.entries }}</p>
+        <p class="type-label">{{ words.edit.entries }}</p>
         <p class="type-caption" data-testid="spending-shared-cost-counts">
-          {{ euros === null ? words.dialog.notRated : categoryName === '' ? words.dialog.countsAmount(formatMoney(euros, 'always')) : words.dialog.counts(formatMoney(euros, 'always'), categoryName) }}
+          {{ euros === null ? words.edit.notRated : categoryName === '' ? words.edit.countsAmount(formatMoney(euros, 'always')) : words.edit.counts(formatMoney(euros, 'always'), categoryName) }}
         </p>
         <ul class="flex flex-col divide-y divide-default">
           <li v-for="member in members" :key="member.row.id" class="flex items-center gap-3 py-1.5">
             <span class="flex min-w-0 flex-1 flex-col gap-0.5">
               <span class="break-words type-caption">{{ member.line }}</span>
               <NoteLine v-if="member.leaves !== ''" as="span" tone="warning" icon="i-lucide-arrow-right-left" data-testid="spending-shared-cost-moves">{{
-                words.dialog.movesFrom(member.leaves)
+                words.edit.movesFrom(member.leaves)
               }}</NoteLine>
             </span>
             <AccountMoneyText :cents="sumAccountMoney(member.parts.map((part) => part.amount))" :currency="member.currency" tone="flow" class="shrink-0 type-caption" />
@@ -307,7 +307,7 @@ async function remove(): Promise<void> {
               color="neutral"
               variant="ghost"
               size="sm"
-              :aria-label="words.dialog.takeOut(member.line)"
+              :aria-label="words.edit.takeOut(member.line)"
               :loading="writes.saving(`take-out-${member.row.id}`)"
               :disabled="writes.refused.value"
               data-testid="spending-shared-cost-take-out"
@@ -321,7 +321,7 @@ async function remove(): Promise<void> {
     <template #start>
       <UButton
         v-if="editing"
-        :label="words.dialog.delete"
+        :label="words.edit.delete"
         icon="i-lucide-trash-2"
         color="error"
         variant="ghost"

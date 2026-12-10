@@ -990,10 +990,10 @@ describe('the field messages of an entry', () => {
     vi.resetModules()
     const [{ words: entry }, { words: links }, { words: shared }] = language === 'hr' ? await inCroatian(load) : await load()
     return [
-      entry.dialog.anAmount,
-      entry.dialog.pickAccount,
-      entry.dialog.otherAccount,
-      entry.dialog.pickCategory,
+      entry.edit.anAmount,
+      entry.edit.pickAccount,
+      entry.edit.otherAccount,
+      entry.edit.pickCategory,
       entry.split.refusals['unknown-category'],
       entry.split.refusals['group-with-children'],
       shared.split.anAmount,

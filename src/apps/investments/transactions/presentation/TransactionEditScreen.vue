@@ -57,13 +57,13 @@ const back = computed(() => {
 })
 const missing = { title: words.page.title, line: words.page.missing, icon: 'i-lucide-arrow-left-right' }
 const title = computed(() => {
-  if (importing.value !== null) return words.dialog.bookTitle
-  return alreadyHeld.value ? words.dialog.alreadyHeldTitle : adding.value ? words.dialog.addTitle : words.dialog.changeTitle
+  if (importing.value !== null) return words.form.bookTitle
+  return alreadyHeld.value ? words.form.alreadyHeldTitle : adding.value ? words.form.addTitle : words.form.changeTitle
 })
 const description = computed(() => {
-  if (importing.value !== null) return words.dialog.bookNote
-  if (alreadyHeld.value) return words.dialog.alreadyHeld
-  return adding.value || editing.value === null ? words.dialog.description : transactionName(editing.value)
+  if (importing.value !== null) return words.form.bookNote
+  if (alreadyHeld.value) return words.form.alreadyHeld
+  return adding.value || editing.value === null ? words.form.description : transactionName(editing.value)
 })
 
 provide(NEW_RECORD_PAGES, { holding: (field) => newHoldingLink({ pick: field }), account: (field) => newAccountLink(field) })
@@ -144,7 +144,7 @@ async function remove(): Promise<void> {
     <template #start>
       <UButton
         v-if="!adding && editing !== null"
-        :label="words.dialog.delete"
+        :label="words.form.delete"
         icon="i-lucide-trash-2"
         color="error"
         variant="ghost"

@@ -146,26 +146,26 @@ export function durationText(minutes: number): string {
 
 /** Why a day field cannot be saved, or null. An empty field that may stay empty is fine. */
 export function dayProblem(typed: string, required: boolean): string | null {
-  if (typed.trim() === '') return required ? words.dialog.notADay : null
-  return parseCivilDate(typed.trim()) === null ? words.dialog.notADay : null
+  if (typed.trim() === '') return required ? words.edit.notADay : null
+  return parseCivilDate(typed.trim()) === null ? words.edit.notADay : null
 }
 
 /** Why a day and time field cannot be saved, or null. It may stay empty. */
 export function momentProblem(typed: string): string | null {
-  return typed.trim() !== '' && tripMomentOf(typed) === null ? words.dialog.notAMoment : null
+  return typed.trim() !== '' && tripMomentOf(typed) === null ? words.edit.notAMoment : null
 }
 
 /** Why a field of a whole number from `least` cannot be saved, or null. An empty field that may stay empty is fine. */
 export function wholeProblem(typed: string, least: number, required: boolean): string | null {
-  if (typed.trim() === '') return required ? words.dialog.notAWhole(least) : null
-  return /^\d+$/.test(typed.trim()) && Number(typed.trim()) >= least ? null : words.dialog.notAWhole(least)
+  if (typed.trim() === '') return required ? words.edit.notAWhole(least) : null
+  return /^\d+$/.test(typed.trim()) && Number(typed.trim()) >= least ? null : words.edit.notAWhole(least)
 }
 
 /** Why an amount above zero cannot be saved, or null. An empty field that may stay empty is fine. */
 export function amountProblem(typed: string, required: boolean): string | null {
-  if (typed.trim() === '') return required ? words.dialog.notAnAmount : null
+  if (typed.trim() === '') return required ? words.edit.notAnAmount : null
   const money = typedAmount(typed)
-  return money === null || money <= 0 ? words.dialog.notAnAmount : null
+  return money === null || money <= 0 ? words.edit.notAnAmount : null
 }
 
 /** Whether none of a dialog's fields has a problem, so a refusal left is a rule across fields. */

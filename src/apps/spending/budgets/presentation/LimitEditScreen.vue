@@ -93,8 +93,8 @@ const categoryItems = computed(() =>
 )
 
 const EVERY_OPTIONS = [
-  { value: 'month' as const, label: words.dialog.everyMonth },
-  { value: 'year' as const, label: words.dialog.onceAYear },
+  { value: 'month' as const, label: words.edit.everyMonth },
+  { value: 'year' as const, label: words.edit.onceAYear },
 ]
 
 /** The months a yearly cost starting in the picked month can first fall due in: that month and the eleven after it. */
@@ -175,8 +175,8 @@ const setAside = computed(() => {
 })
 
 const errors = computed(() => ({
-  category: pickedId.value === null ? words.dialog.aCategory : null,
-  amount: typed.value === null ? words.dialog.anAmount : null,
+  category: pickedId.value === null ? words.edit.aCategory : null,
+  amount: typed.value === null ? words.edit.anAmount : null,
 }))
 
 const back = computed(() => (limited.value === null ? { to: SPENDING_BUDGETS_ROUTE, label: words.page.allLimits } : { to: limitLink(limited.value), label: limited.value.name }))
@@ -195,11 +195,11 @@ async function write(title: string, limit: Money, key: string, dueIn: MonthKey |
 async function save(): Promise<void> {
   markTried()
   if (errors.value.category !== null || typed.value === null) return
-  await write(words.dialog.set, typed.value, 'save', yearly.value ? due.value : null)
+  await write(words.edit.set, typed.value, 'save', yearly.value ? due.value : null)
 }
 
 async function end(): Promise<void> {
-  await write(words.dialog.ended, ZERO, 'end', null)
+  await write(words.edit.ended, ZERO, 'end', null)
 }
 </script>
 
@@ -208,7 +208,7 @@ async function end(): Promise<void> {
     ref="page"
     :back="back"
     :state="pageState"
-    :title="heldLimit > 0 ? words.dialog.changeTitle : words.dialog.title"
+    :title="heldLimit > 0 ? words.edit.changeTitle : words.edit.title"
     :description="limited?.name ?? ''"
     :missing="missing"
     form-id="spending-limit"
@@ -222,26 +222,26 @@ async function end(): Promise<void> {
     @save="save"
   >
     <FormGrid>
-      <UFormField v-if="!editing" :label="words.dialog.category" :error="(tried && errors.category) || false" class="sm:col-span-2">
-        <USelect v-model="picked" :items="categoryItems" :placeholder="words.dialog.aCategory" class="w-full" data-testid="spending-limit-category" />
+      <UFormField v-if="!editing" :label="words.edit.category" :error="(tried && errors.category) || false" class="sm:col-span-2">
+        <USelect v-model="picked" :items="categoryItems" :placeholder="words.edit.aCategory" class="w-full" data-testid="spending-limit-category" />
       </UFormField>
-      <UFormField :label="words.dialog.every" :help="yearly ? words.dialog.yearlyDescription : words.dialog.description" class="sm:col-span-2">
-        <ChoiceButtons v-model="every" :options="EVERY_OPTIONS" :label="words.dialog.every" data-testid="spending-limit-every" />
+      <UFormField :label="words.edit.every" :help="yearly ? words.edit.yearlyDescription : words.edit.description" class="sm:col-span-2">
+        <ChoiceButtons v-model="every" :options="EVERY_OPTIONS" :label="words.edit.every" data-testid="spending-limit-every" />
       </UFormField>
-      <UFormField :label="yearly ? words.dialog.yearlyAmount : words.dialog.amount" :error="(tried && errors.amount) || false">
+      <UFormField :label="yearly ? words.edit.yearlyAmount : words.edit.amount" :error="(tried && errors.amount) || false">
         <MoneyInput v-model="amount" :placeholder="spendingWords.form.amountPlaceholder" class="w-full" data-testid="spending-limit-amount" />
       </UFormField>
-      <UFormField :label="words.dialog.from" :help="words.dialog.fromHelp">
+      <UFormField :label="words.edit.from" :help="words.edit.fromHelp">
         <USelect v-model="from" :items="monthItems" class="w-full" data-testid="spending-limit-from" />
       </UFormField>
-      <UFormField v-if="yearly" :label="words.dialog.due" :help="setAside === null ? '' : words.dialog.dueHelp(formatMoney(setAside), monthLabel(from))" class="sm:col-span-2">
+      <UFormField v-if="yearly" :label="words.edit.due" :help="setAside === null ? '' : words.edit.dueHelp(formatMoney(setAside), monthLabel(from))" class="sm:col-span-2">
         <USelect v-model="due" :items="dueItems" class="w-full" data-testid="spending-limit-due" />
       </UFormField>
     </FormGrid>
     <template #start>
       <UButton
         v-if="heldLimit > 0"
-        :label="words.dialog.end"
+        :label="words.edit.end"
         icon="i-lucide-circle-stop"
         color="error"
         variant="ghost"

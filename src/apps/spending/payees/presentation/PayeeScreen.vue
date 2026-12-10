@@ -145,7 +145,7 @@ const lines = computed(() => {
 <template>
   <DetailsPage :back="{ to: payeesLink(period), label: words.page.allPayees }" :state="pageState" :title="payee?.name ?? ''" :description="description" :missing="missing" class="max-w-measure">
     <template #actions>
-      <UButton v-if="payee !== null" :to="editPayeeLink(payee.key, period)" :label="words.dialog.edit" icon="i-lucide-pencil" color="neutral" variant="outline" data-testid="spending-payee-edit" />
+      <UButton v-if="payee !== null" :to="editPayeeLink(payee.key, period)" :label="words.edit.edit" icon="i-lucide-pencil" color="neutral" variant="outline" data-testid="spending-payee-edit" />
     </template>
     <template v-if="state.workbook !== null && payee !== null && summary !== null">
       <ChoiceButtons v-model="period" :options="periodOptions" :label="words.period.label" data-testid="spending-payee-period" />

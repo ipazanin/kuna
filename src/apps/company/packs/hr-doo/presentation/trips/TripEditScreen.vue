@@ -188,13 +188,13 @@ const draft = computed((): TripOrderDraft => ({
 }))
 
 const errors = computed(() => ({
-  number: fields.number.trim() === '' ? words.dialog.required : null,
-  issued: parseCivilDate(fields.issued) === null ? words.dialog.notADay : null,
-  traveller: fields.traveller === '' ? words.dialog.required : null,
-  destination: fields.destination.trim() === '' ? words.dialog.required : null,
-  departs: parseCivilDate(fields.departs) === null ? words.dialog.notADay : null,
-  kmRate: byPrivateCar.value && typedAmount(fields.kmRate) === null ? words.dialog.notAnAmount : null,
-  advance: fields.advance.trim() !== '' && typedAmount(fields.advance) === null ? words.dialog.notAnAmount : null,
+  number: fields.number.trim() === '' ? words.edit.required : null,
+  issued: parseCivilDate(fields.issued) === null ? words.edit.notADay : null,
+  traveller: fields.traveller === '' ? words.edit.required : null,
+  destination: fields.destination.trim() === '' ? words.edit.required : null,
+  departs: parseCivilDate(fields.departs) === null ? words.edit.notADay : null,
+  kmRate: byPrivateCar.value && typedAmount(fields.kmRate) === null ? words.edit.notAnAmount : null,
+  advance: fields.advance.trim() !== '' && typedAmount(fields.advance) === null ? words.edit.notAnAmount : null,
 }))
 
 const refusal = computed(() => {
@@ -310,7 +310,7 @@ async function remove(): Promise<void> {
     <template #start>
       <UButton
         v-if="!adding && editing !== null"
-        :label="words.dialog.delete"
+        :label="words.edit.delete"
         icon="i-lucide-trash-2"
         color="error"
         variant="ghost"

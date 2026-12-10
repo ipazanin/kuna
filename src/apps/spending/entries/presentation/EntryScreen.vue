@@ -68,7 +68,7 @@ const title = computed(() => {
   if (other !== undefined) return shownRow.transaction.amount < 0 ? words.page.moved(shownRow.account.name, other.name) : words.page.moved(other.name, shownRow.account.name)
   return entryLine(shownRow, new Map(categories.value.map((category) => [category.id, category])), false).title || screenWords.entry
 })
-const kind = computed(() => (row.value === null ? '' : words.dialog.kinds[row.value.transaction.pair !== null ? 'transfer' : row.value.transaction.amount < 0 ? 'out' : 'in']))
+const kind = computed(() => (row.value === null ? '' : words.edit.kinds[row.value.transaction.pair !== null ? 'transfer' : row.value.transaction.amount < 0 ? 'out' : 'in']))
 const amountCaption = computed(() => {
   const shownRow = row.value
   if (shownRow === null) return ''

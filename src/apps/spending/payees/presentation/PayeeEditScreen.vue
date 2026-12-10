@@ -102,7 +102,7 @@ watch(
 )
 const changed = computed(() => typed.value !== filled.value)
 
-const partyOptions = [...PAYEE_PARTIES.map((value) => ({ value, label: value === 'person' ? words.person : words.page.business })), { value: NOT_SAID, label: words.dialog.notSaid }]
+const partyOptions = [...PAYEE_PARTIES.map((value) => ({ value, label: value === 'person' ? words.person : words.page.business })), { value: NOT_SAID, label: words.edit.notSaid }]
 
 const counted = computed(() => {
   const book = state.workbook
@@ -167,7 +167,7 @@ function problemWords(found: PayeeProblem): string {
   const reason = bookWords.payeeProblem(found)
   if (found.kind === 'no-name') return bookWords.refusals.payeeRefused('', reason)
   const sentence = withFullStop(capitalised(reason))
-  return found.kind === 'name-taken' || found.kind === 'iban-taken' ? `${sentence} ${words.dialog.joinInstead(found.holder)}` : sentence
+  return found.kind === 'name-taken' || found.kind === 'iban-taken' ? `${sentence} ${words.edit.joinInstead(found.holder)}` : sentence
 }
 
 const errors = computed(() => {
@@ -211,8 +211,8 @@ async function save(): Promise<void> {
   const other = joined.value
   await writeAndLeave(() =>
     other === null
-      ? writes.write(words.dialog.saved, (unit) => savePayee(unit, records, edits), { description: edits.names[0] ?? '', failedTitle: spendingWords.form.notSaved })
-      : writes.write(words.dialog.joined, (unit) => mergePayees(unit, records, edits, [other]), { description: kept.value.names.join(', '), failedTitle: spendingWords.form.notSaved }),
+      ? writes.write(words.edit.saved, (unit) => savePayee(unit, records, edits), { description: edits.names[0] ?? '', failedTitle: spendingWords.form.notSaved })
+      : writes.write(words.edit.joined, (unit) => mergePayees(unit, records, edits, [other]), { description: kept.value.names.join(', '), failedTitle: spendingWords.form.notSaved }),
   )
 }
 
@@ -220,7 +220,7 @@ async function clear(): Promise<void> {
   const records = state.records
   const held = record.value
   if (records === null || held === null) return
-  await writeAndLeave(() => writes.write(words.dialog.cleared, (unit) => clearPayee(unit, records, held), { key: 'clear', description: held.names[0] ?? '', failedTitle: spendingWords.form.notSaved }))
+  await writeAndLeave(() => writes.write(words.edit.cleared, (unit) => clearPayee(unit, records, held), { key: 'clear', description: held.names[0] ?? '', failedTitle: spendingWords.form.notSaved }))
 }
 </script>
 
@@ -229,7 +229,7 @@ async function clear(): Promise<void> {
     ref="page"
     :back="back"
     :state="pageState"
-    :title="words.dialog.title"
+    :title="words.edit.title"
     :description="payee?.name ?? ''"
     :missing="missing"
     form-id="spending-payee"
@@ -243,26 +243,26 @@ async function clear(): Promise<void> {
     @save="save"
   >
     <FormGrid>
-      <UFormField :label="words.dialog.name" :error="(tried && errors.name) || false" class="sm:col-span-2">
+      <UFormField :label="words.edit.name" :error="(tried && errors.name) || false" class="sm:col-span-2">
         <UInput v-model="name" class="w-full" data-testid="spending-payee-name" />
       </UFormField>
-      <UFormField v-if="base.names.length > 1" :label="words.dialog.otherNames" :help="words.dialog.otherNamesHelp" class="sm:col-span-2">
+      <UFormField v-if="base.names.length > 1" :label="words.edit.otherNames" :help="words.edit.otherNamesHelp" class="sm:col-span-2">
         <ul v-if="spellings.length > 0" class="flex flex-wrap gap-2" data-testid="spending-payee-other-names">
           <li v-for="spelling in spellings" :key="spelling.name">
             <RemovableChip
-              :label="words.dialog.spelling(spelling.name, plural(words.entries(spelling.leaving), spelling.leaving))"
-              :remove-label="words.dialog.takeOff(spelling.name)"
+              :label="words.edit.spelling(spelling.name, plural(words.entries(spelling.leaving), spelling.leaving))"
+              :remove-label="words.edit.takeOff(spelling.name)"
               :data-name="spelling.name"
               @remove="takeOff(spelling.name)"
             />
           </li>
         </ul>
-        <p v-else class="type-caption">{{ words.dialog.noOtherNames }}</p>
+        <p v-else class="type-caption">{{ words.edit.noOtherNames }}</p>
       </UFormField>
-      <UFormField :label="words.dialog.party" :help="words.dialog.partyHelp" class="sm:col-span-2">
-        <ChoiceButtons v-model="party" :options="partyOptions" :label="words.dialog.party" data-testid="spending-payee-party" />
+      <UFormField :label="words.edit.party" :help="words.edit.partyHelp" class="sm:col-span-2">
+        <ChoiceButtons v-model="party" :options="partyOptions" :label="words.edit.party" data-testid="spending-payee-party" />
       </UFormField>
-      <UFormField :label="words.page.ibans" :help="words.dialog.ibansHelp" :error="(tried && errors.ibans) || false" class="sm:col-span-2">
+      <UFormField :label="words.page.ibans" :help="words.edit.ibansHelp" :error="(tried && errors.ibans) || false" class="sm:col-span-2">
         <IbanTagsField v-model="ibans" :note="entriesLeavingWith" class="w-full" data-testid="spending-payee-ibans" />
       </UFormField>
       <UFormField :label="words.page.taxId" :error="(tried && errors.taxId) || false">
@@ -274,14 +274,14 @@ async function clear(): Promise<void> {
       <UFormField :label="words.page.note" class="sm:col-span-2">
         <UTextarea v-model="note" :rows="2" autoresize class="w-full" data-testid="spending-payee-note" />
       </UFormField>
-      <UFormField :label="words.dialog.sameAs" :help="joined === null ? words.dialog.sameAsHelp : words.dialog.joins(joined.names[0] ?? '')" class="sm:col-span-2">
-        <OptionalSelect v-model="sameAs" :items="others" :none="words.dialog.noOther" :search="words.dialog.findPayee" class="w-full" data-testid="spending-payee-same-as" />
+      <UFormField :label="words.edit.sameAs" :help="joined === null ? words.edit.sameAsHelp : words.edit.joins(joined.names[0] ?? '')" class="sm:col-span-2">
+        <OptionalSelect v-model="sameAs" :items="others" :none="words.edit.noOther" :search="words.edit.findPayee" class="w-full" data-testid="spending-payee-same-as" />
       </UFormField>
     </FormGrid>
     <template #start>
       <UButton
         v-if="hasDetails"
-        :label="words.dialog.clear"
+        :label="words.edit.clear"
         icon="i-lucide-eraser"
         color="error"
         variant="ghost"

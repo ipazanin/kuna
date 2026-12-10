@@ -346,7 +346,7 @@ export const en = {
     received: 'Received',
   },
   actions: { change: 'Change', add: 'Add transaction' },
-  instrumentDialog: {
+  instrumentForm: {
     addTitle: 'Add a holding',
     addBenchmarkTitle: 'Add a benchmark',
     changeTitle: 'Change a holding',
@@ -838,7 +838,7 @@ export const hr: Translation<typeof en> = {
     received: 'Primljeno',
   },
   actions: { change: 'Promijeni', add: 'Dodaj transakciju' },
-  instrumentDialog: {
+  instrumentForm: {
     addTitle: 'Dodaj poziciju',
     addBenchmarkTitle: 'Dodaj referentni indeks',
     changeTitle: 'Uredi poziciju',
@@ -984,11 +984,11 @@ function instrumentFaultText(fault: InstrumentFault | null): string | null {
   if (fault === null) return null
   switch (fault.kind) {
     case 'isinTaken':
-      return words.instrumentDialog.errors.isinTaken(fault.holder)
+      return words.instrumentForm.errors.isinTaken(fault.holder)
     case 'quotedType':
-      return words.instrumentDialog.errors.quotedType(words.types[fault.type])
+      return words.instrumentForm.errors.quotedType(words.types[fault.type])
     default:
-      return words.instrumentDialog.errors[fault.kind]
+      return words.instrumentForm.errors[fault.kind]
   }
 }
 
@@ -1019,7 +1019,7 @@ export interface FundMixErrors {
 }
 
 function mixFaultText(fault: MixFault | null): string | null {
-  return fault === null ? null : words.instrumentDialog.errors[fault.kind]
+  return fault === null ? null : words.instrumentForm.errors[fault.kind]
 }
 
 /** What the mix rows say under each line and under each mix a check found wrong. */

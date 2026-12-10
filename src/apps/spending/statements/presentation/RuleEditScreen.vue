@@ -97,8 +97,8 @@ const isTransfer = computed(() => pickedCategory.value !== null && isTransferCat
 /** The open cash accounts, and the one the rule names though closed, so changing the rule does not drop it. */
 const cashAccounts = computed(() => accounts.value.filter((account) => account.kind === 'cash' && (!account.closed || account.id === rule.value?.withdrawal?.cashAccount)))
 const goesToItems = computed(() => [
-  { value: ANOTHER_ACCOUNT, label: words.rules.dialog.anotherAccount },
-  { value: CASH_BY_CURRENCY, label: words.rules.dialog.cashByCurrency },
+  { value: ANOTHER_ACCOUNT, label: words.rules.form.anotherAccount },
+  { value: CASH_BY_CURRENCY, label: words.rules.form.cashByCurrency },
   ...cashAccounts.value.map((account) => ({ value: account.id, label: account.name, description: account.currency })),
 ])
 /** The assets the rows may be linked to, by name, after the loans. */
@@ -133,7 +133,7 @@ const groupOf = (category: Category): Category | null => categories.value.find((
 const namedWithGroup = (category: Category): string => [category.name, groupOf(category)?.name ?? ''].filter((part) => part !== '').join(' · ')
 /** No category first, then the categories a rule can file into, each child with its group as its description. */
 const categoryItems = computed(() => [
-  [{ value: NO_CATEGORY, label: words.rules.dialog.noCategory }],
+  [{ value: NO_CATEGORY, label: words.rules.form.noCategory }],
   ...entryCategoryChoices(categories.value, 'in', pickedCategory.value?.id ?? null, { withTransfer: true }).map((choices) =>
     choices.map((choice) => {
       const category = categories.value.find((candidate) => candidate.id === choice.value)
@@ -191,10 +191,10 @@ const draft = computed((): RuleDraft | null => {
 })
 
 const errors = computed(() => {
-  const problems = words.rules.dialog.problems
+  const problems = words.rules.form.problems
   const problem = draft.value === null ? null : ruleProblem(draft.value)
   return {
-    category: picked.value === '' ? words.rules.dialog.pickCategory : problem === 'no-outcome' || problem === 'needs-category' ? problems[problem] : null,
+    category: picked.value === '' ? words.rules.form.pickCategory : problem === 'no-outcome' || problem === 'needs-category' ? problems[problem] : null,
     conditions: problem === 'no-condition' || problem === 'repeated-test' ? problems[problem] : null,
     each: typedConditions.value.map((condition) => {
       const each = condition === null ? 'no-value' : conditionProblem(condition)
@@ -233,7 +233,7 @@ async function save(): Promise<void> {
   const edits: RuleEdits = changing === null ? { adding: [ruled] } : { changing: [{ rule: changing, draft: ruled }] }
   const added = created.value.filter((label) => labels.value.includes(label.id))
   const alongside = (unit: UnitOfWork): void => added.forEach((label) => addLabel(unit, label))
-  const written = changing === null && !changesHeldRule(current.rules, edits) ? words.rules.dialog.saved : words.rules.dialog.changed
+  const written = changing === null && !changesHeldRule(current.rules, edits) ? words.rules.form.saved : words.rules.form.changed
   if (await writeOrAsk({ edits, choice: 'apply', title: words.rules.apply.title, written, alongside }, 'save')) leaveAfterSave(changing)
 }
 
@@ -275,7 +275,7 @@ function removeCondition(place: number): void {
     ref="page"
     :back="back"
     :state="pageState"
-    :title="adding ? words.rules.dialog.addTitle : words.rules.dialog.editTitle"
+    :title="adding ? words.rules.form.addTitle : words.rules.form.editTitle"
     :description="ruleName"
     :missing="missing"
     form-id="spending-rule-form"
@@ -290,8 +290,8 @@ function removeCondition(place: number): void {
   >
     <div class="flex flex-col gap-6" data-testid="spending-rule-form">
       <section class="flex flex-col gap-2" aria-labelledby="spending-rule-form-conditions">
-        <h2 id="spending-rule-form-conditions" class="type-card-title">{{ words.rules.dialog.conditions }}</h2>
-        <p class="type-aside">{{ words.rules.dialog.description }}</p>
+        <h2 id="spending-rule-form-conditions" class="type-card-title">{{ words.rules.form.conditions }}</h2>
+        <p class="type-aside">{{ words.rules.form.description }}</p>
         <ol class="flex flex-col gap-3">
           <RuleConditionField
             v-for="(field, place) in conditions"
@@ -305,7 +305,7 @@ function removeCondition(place: number): void {
         </ol>
         <p v-if="tried && errors.conditions !== null" class="type-body text-error" data-testid="spending-rule-form-conditions-error">{{ errors.conditions }}</p>
         <UButton
-          :label="words.rules.dialog.addCondition"
+          :label="words.rules.form.addCondition"
           icon="i-lucide-plus"
           color="neutral"
           variant="outline"
@@ -315,28 +315,28 @@ function removeCondition(place: number): void {
         />
       </section>
       <FormGrid>
-        <UFormField :label="link === null || linksAsset ? words.rules.dialog.category : words.rules.dialog.interestUnder" :error="(tried && errors.category) || false">
-          <USelectMenu v-model="picked" :items="categoryItems" value-key="value" :placeholder="words.rules.dialog.pickCategory" class="w-full" data-testid="spending-rule-form-category">
+        <UFormField :label="link === null || linksAsset ? words.rules.form.category : words.rules.form.interestUnder" :error="(tried && errors.category) || false">
+          <USelectMenu v-model="picked" :items="categoryItems" value-key="value" :placeholder="words.rules.form.pickCategory" class="w-full" data-testid="spending-rule-form-category">
             <template v-if="pickedCategory !== null" #default>
               <span class="truncate">{{ namedWithGroup(pickedCategory) }}</span>
             </template>
           </USelectMenu>
         </UFormField>
-        <UFormField :label="words.rules.dialog.labels" :help="words.rules.dialog.labelsHelp">
-          <LabelsSelect v-model="labels" :labels="labelChoices" :name="words.rules.dialog.labels" class="w-full" @create="withTyped" />
+        <UFormField :label="words.rules.form.labels" :help="words.rules.form.labelsHelp">
+          <LabelsSelect v-model="labels" :labels="labelChoices" :name="words.rules.form.labels" class="w-full" @create="withTyped" />
         </UFormField>
-        <UFormField v-if="isTransfer" :label="words.rules.dialog.goesTo" :help="words.rules.dialog.goesToHelp" class="sm:col-span-2">
+        <UFormField v-if="isTransfer" :label="words.rules.form.goesTo" :help="words.rules.form.goesToHelp" class="sm:col-span-2">
           <USelectMenu v-model="goesTo" :items="goesToItems" value-key="value" :search-input="false" class="w-full" data-testid="spending-rule-form-goes-to" />
         </UFormField>
         <UFormField
           v-else-if="linkItems.length > 0 && pickedCategory !== null"
-          :label="words.rules.dialog.pays"
-          :help="link === null ? '' : linksAsset ? words.rules.dialog.assetHelp : words.rules.dialog.paysHelp"
+          :label="words.rules.form.pays"
+          :help="link === null ? '' : linksAsset ? words.rules.form.assetHelp : words.rules.form.paysHelp"
           class="sm:col-span-2"
         >
-          <OptionalSelect v-model="pays" :items="linkItems" :none="words.rules.dialog.noLoan" :search="false" class="w-full" data-testid="spending-rule-form-pays" />
+          <OptionalSelect v-model="pays" :items="linkItems" :none="words.rules.form.noLoan" :search="false" class="w-full" data-testid="spending-rule-form-pays" />
         </UFormField>
-        <USwitch v-model="stop" :label="words.rules.dialog.stop" :description="words.rules.dialog.stopHelp" class="sm:col-span-2" data-testid="spending-rule-form-stop" />
+        <USwitch v-model="stop" :label="words.rules.form.stop" :description="words.rules.form.stopHelp" class="sm:col-span-2" data-testid="spending-rule-form-stop" />
       </FormGrid>
     </div>
     <template #start>

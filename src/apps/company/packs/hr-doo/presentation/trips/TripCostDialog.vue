@@ -59,8 +59,8 @@ const errors = computed(() => {
   return {
     date: dayProblem(fields.date, true),
     amount: amountProblem(fields.amount, true),
-    foreignAmount: foreign === '' ? (fields.currency === '' ? null : words.dialog.required) : stated === null || stated <= 0n ? words.dialog.notAnAmount : null,
-    currency: foreign !== '' && fields.currency === '' ? words.dialog.required : null,
+    foreignAmount: foreign === '' ? (fields.currency === '' ? null : words.edit.required) : stated === null || stated <= 0n ? words.edit.notAnAmount : null,
+    currency: foreign !== '' && fields.currency === '' ? words.edit.required : null,
   }
 })
 
@@ -119,10 +119,10 @@ async function remove(): Promise<void> {
       <UAlert v-if="tried && fieldsValid(errors) && refusal" :icon="TONE_ICONS.error" color="error" variant="subtle" :description="refusal" data-testid="trip-cost-refusal" />
     </FormGrid>
     <template #start>
-      <UButton v-if="editing" :label="words.dialog.delete" icon="i-lucide-trash-2" color="error" variant="ghost" :loading="writes.saving('delete')" data-testid="trip-cost-delete" @click="remove" />
+      <UButton v-if="editing" :label="words.edit.delete" icon="i-lucide-trash-2" color="error" variant="ghost" :loading="writes.saving('delete')" data-testid="trip-cost-delete" @click="remove" />
     </template>
     <template #end>
-      <UButton :label="words.dialog.cancel" color="neutral" variant="ghost" @click="open = false" />
+      <UButton :label="words.edit.cancel" color="neutral" variant="ghost" @click="open = false" />
     </template>
   </AppDialog>
 </template>

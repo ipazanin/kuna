@@ -25,14 +25,14 @@ describe("the person flag on Spending's entry", () => {
 
   it('reads as its reverse once the payee is flagged, by the same words in any order', () => {
     expect(flag).toContain('isPerson(payeeDirectory(book.payees, book.readings.settings.facts), savedPayee.value, savedIban.value)')
-    expect(flag).toContain(':label="payeeIsPerson ? words.dialog.asCompany : words.dialog.asPerson"')
+    expect(flag).toContain(':label="payeeIsPerson ? words.edit.asCompany : words.edit.asPerson"')
   })
 
   it('writes the flag with its own key, through the write that keeps an Undo, and says each other spelling needs its own', () => {
     expect(flag).toMatch(/async function treatPayee[\s\S]*?writes\.write\([\s\S]*?setPayeeParty\(unit, records, payeeName, asPerson \? 'person' : null, iban\)[\s\S]*?key: 'person-payee'/)
-    expect(flag).toContain('{{ words.dialog.asPersonHelp }}')
-    expect(spending.en.dialog.asPersonHelp).toContain('Flag each other spelling too')
-    expect(spending.hr.dialog.asPersonHelp).toContain('svaki drugi način pisanja')
+    expect(flag).toContain('{{ words.edit.asPersonHelp }}')
+    expect(spending.en.edit.asPersonHelp).toContain('Flag each other spelling too')
+    expect(spending.hr.edit.asPersonHelp).toContain('svaki drugi način pisanja')
   })
 })
 

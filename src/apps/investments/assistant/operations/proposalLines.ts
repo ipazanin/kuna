@@ -76,7 +76,7 @@ const MAIL_FIELD_NAMES = {
   senders: mailWords.card.senders,
   subject: mailWords.card.subject,
   contents: mailWords.card.contents,
-  sources: settingsWords.accountDialog.rowsFrom,
+  sources: settingsWords.accountForm.rowsFrom,
 }
 
 /** The records the chat writes, whose fields a card names. */
@@ -95,7 +95,7 @@ const VENDOR_NAMES: Readonly<Record<PriceSource, string>> = {
   twelvedata: vendorWords.twelveData.name,
   alphavantage: vendorWords.alphaVantage.name,
   coinbase: vendorWords.coinbase.name,
-  manual: holdingsWords.instrumentDialog.manual,
+  manual: holdingsWords.instrumentForm.manual,
 }
 
 /** A value JSON can write: the books keep a decimal as a whole number of its steps, which a card compares as its digits. */
@@ -223,7 +223,7 @@ function movedText(moved: Transfer['moved'], namesOf: ReadonlyMap<unknown, strin
 }
 
 function quotingText(quoted: Instrument['quoted']): string {
-  const label = holdingsWords.instrumentDialog.quotings[quoted.kind]
+  const label = holdingsWords.instrumentForm.quotings[quoted.kind]
   return quoted.kind === 'percent' ? words.proposals.bondQuoting(label, percentText(quoted.coupon), dayLabel(quoted.maturity)) : label
 }
 

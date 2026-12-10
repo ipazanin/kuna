@@ -237,7 +237,7 @@ describe('add-holding', () => {
     ])
     const result = await desk.accept()
     const deposit = bookOf(desk).cashMovements.at(-1)!
-    expect([deposit.kind, decimalText(deposit.amount), deposit.account, deposit.note]).toEqual(['deposit', '95', DESK.TWO.id, transactionWords.dialog.alreadyHeldNote])
+    expect([deposit.kind, decimalText(deposit.amount), deposit.account, deposit.note]).toEqual(['deposit', '95', DESK.TWO.id, transactionWords.form.alreadyHeldNote])
     expect(bookOf(desk).trades.at(-1)!.side).toBe('buy')
     if (result.kind === 'done') await result.undo!()
     expect([bookOf(desk).trades.length, bookOf(desk).cashMovements.length]).toEqual([trades, movements])
@@ -271,7 +271,7 @@ describe('accounts and instruments', () => {
     const desk = await investmentsDesk(used)
     const answer = await desk.propose([stepOf(INVESTMENTS_OPERATIONS, 'add-account', { name: 'IBKR', note: '', sources: 'mail 2099-01-04' })])
     expect(answer.isError, answer.text).toBe(false)
-    expect(desk.cards[0]!.groups[0]!.lines[0]!.fields.find((field) => field.name === settingsWords.accountDialog.rowsFrom)?.after).toBe(
+    expect(desk.cards[0]!.groups[0]!.lines[0]!.fields.find((field) => field.name === settingsWords.accountForm.rowsFrom)?.after).toBe(
       settingsWords.accounts.fromMail(dayLabel(parseCivilDate('2099-01-04')!)),
     )
     await desk.accept()

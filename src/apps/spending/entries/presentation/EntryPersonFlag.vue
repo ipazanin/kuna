@@ -30,7 +30,7 @@ async function treatPayee(): Promise<void> {
   const iban = savedIban.value
   if (records === null || payeeName === '') return
   const asPerson = !payeeIsPerson.value
-  await writes.write(asPerson ? words.dialog.treatedAsPerson : words.dialog.treatedAsCompany, (unit) => setPayeeParty(unit, records, payeeName, asPerson ? 'person' : null, iban), {
+  await writes.write(asPerson ? words.edit.treatedAsPerson : words.edit.treatedAsCompany, (unit) => setPayeeParty(unit, records, payeeName, asPerson ? 'person' : null, iban), {
     key: 'person-payee',
     description: payeeName,
     failedTitle: spendingWords.form.notSaved,
@@ -41,7 +41,7 @@ async function treatPayee(): Promise<void> {
 <template>
   <div v-if="savedPayee !== ''" class="flex flex-col items-start gap-1 sm:col-span-2" data-testid="spending-entry-person">
     <UButton
-      :label="payeeIsPerson ? words.dialog.asCompany : words.dialog.asPerson"
+      :label="payeeIsPerson ? words.edit.asCompany : words.edit.asPerson"
       :icon="payeeIsPerson ? 'i-lucide-store' : 'i-lucide-user-round'"
       color="neutral"
       variant="outline"
@@ -50,6 +50,6 @@ async function treatPayee(): Promise<void> {
       data-testid="spending-entry-treat-payee"
       @click="treatPayee"
     />
-    <p class="type-aside">{{ words.dialog.asPersonHelp }}</p>
+    <p class="type-aside">{{ words.edit.asPersonHelp }}</p>
   </div>
 </template>

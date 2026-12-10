@@ -18,7 +18,7 @@ export const en = {
   ended: (days: number): EnglishForms => ({ one: `ended ${days} day ago`, other: `ended ${days} days ago` }),
   entries: (count: number): EnglishForms => ({ one: '1\u00a0entry', other: `${count}\u00a0entries` }),
   noEntries: 'no entries yet',
-  dialog: {
+  edit: {
     addTitle: 'Add an event',
     editTitle: 'Edit an event',
     name: 'Name',
@@ -76,7 +76,7 @@ export const hr: Translation<typeof en> = {
   ended: (days): CroatianForms => ({ one: `završio prije ${days} dan`, few: `završio prije ${days} dana`, other: `završio prije ${days} dana` }),
   entries: (count): CroatianForms => ({ one: `${count}\u00a0unos`, few: `${count}\u00a0unosa`, other: `${count}\u00a0unosa` }),
   noEntries: 'još nema unosa',
-  dialog: {
+  edit: {
     addTitle: 'Dodaj događaj',
     editTitle: 'Uredi događaj',
     name: 'Naziv',

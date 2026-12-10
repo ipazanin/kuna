@@ -37,7 +37,7 @@ export interface TypedEntry {
 }
 
 function openedAfter(on: CivilDate, onAccount: Account | null): string | null {
-  return onAccount !== null && beforeStartDay(onAccount, on) ? words.dialog.beforeOpened(onAccount.openedOn) : null
+  return onAccount !== null && beforeStartDay(onAccount, on) ? words.edit.beforeOpened(onAccount.openedOn) : null
 }
 
 /** What stops the entry's fields from being saved, by field, each null while the field reads, and whether none does. */
@@ -47,7 +47,7 @@ export function useEntryErrors(typed: TypedEntry) {
     const day = typed.day()
     const outcome = typed.splitTyping.outcome.value
     return {
-      amount: positiveAmount(typed.amount()) === null ? words.dialog.anAmount : null,
+      amount: positiveAmount(typed.amount()) === null ? words.edit.anAmount : null,
       toAmount: typed.arrivedError(),
       category:
         !transfer && typed.whole() && typed.category() !== '' && !typed.pickable().has(typed.category())
@@ -55,8 +55,8 @@ export function useEntryErrors(typed: TypedEntry) {
           : typed.whole() && typed.partFiling.joins(typed.category()) && typed.wholeItem()?.link != null
             ? sharedCostWords.unlinkFirst
             : null,
-      account: typed.from() === null ? words.dialog.pickAccount : null,
-      toAccount: transfer && (typed.to() === null || typed.to()?.id === typed.from()?.id) ? words.dialog.otherAccount : null,
+      account: typed.from() === null ? words.edit.pickAccount : null,
+      toAccount: transfer && (typed.to() === null || typed.to()?.id === typed.from()?.id) ? words.edit.otherAccount : null,
       lines: typed.splitting() ? null : ([...typed.lineRefusals().values()][0] ?? null),
       split: typed.splitting() && (outcome === null || 'refused' in outcome) ? (typed.splitTyping.refusal.value ?? words.split.refusals['unknown-category']) : null,
       date: day === null ? spendingWords.form.aDate(civilDate(2026, 3, 15)) : (openedAfter(day, typed.from()) ?? (transfer ? openedAfter(day, typed.to()) : null)),

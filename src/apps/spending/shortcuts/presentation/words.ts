@@ -46,7 +46,7 @@ export const en = {
     labels: 'Labels',
     amount: 'Amount',
   },
-  dialog: {
+  edit: {
     addTitle: 'Add a quick add',
     changeTitle: 'Edit a quick add',
     description: 'One tap on Overview or Entries adds this entry for today, on its account and to its payee. Parts split the entry, such as a coffee and its tip.',
@@ -104,7 +104,7 @@ export const hr: Translation<typeof en> = {
     labels: 'Oznake',
     amount: 'Iznos',
   },
-  dialog: {
+  edit: {
     addTitle: 'Dodaj brzi unos',
     changeTitle: 'Uredi brzi unos',
     description: 'Jedan dodir u Pregledu ili Unosima dodaje ovaj unos za danas, na njegov račun i njegovom primatelju. Dijelovi dijele unos, poput kave i napojnice.',

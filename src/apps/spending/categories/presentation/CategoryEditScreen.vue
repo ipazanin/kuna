@@ -100,7 +100,7 @@ const groupItems = computed(() => categoryTree(categories.value, [start.value.ki
 const blankColour = computed(() => {
   const blank = { ...typed.value, colour: '' }
   const token = categoryColours([...categories.value.filter((category) => category.id !== blank.id), blank])(blank)
-  return { name: blank.parent === null ? words.dialog.nextFreeColour : words.dialog.groupColour, token }
+  return { name: blank.parent === null ? words.edit.nextFreeColour : words.edit.groupColour, token }
 })
 
 /** The other groups whose colour a chart's reader would take for the one picked, named so a repeat is a choice. Blank takes a free slot, which no group wears. */
@@ -113,12 +113,12 @@ const lookalikes = computed(() => {
     const swatch = worn.get(other.id)
     return swatch !== null && swatch !== undefined && looksAlike(swatch.hex, own.hex)
   })
-  return alike.length === 0 ? undefined : words.dialog.looksLike(listInWords(alike.map((other) => other.name)))
+  return alike.length === 0 ? undefined : words.edit.looksLike(listInWords(alike.map((other) => other.name)))
 })
 
 const errors = computed(() => ({
-  name: typed.value.name === '' ? words.dialog.nameError : null,
-  target: target.value === '' ? words.dialog.targetError : null,
+  name: typed.value.name === '' ? words.edit.nameError : null,
+  target: target.value === '' ? words.edit.targetError : null,
 }))
 
 /** The categories of its kind its entries and limits can move to, under their groups, hidden ones left out. */
@@ -136,8 +136,8 @@ const targetItems = computed(() => {
 const kept = computed(() => {
   const category = before.value
   if (category === null || fixed.value) return null
-  if (categories.value.some((child) => child.parent === category.id)) return words.dialog.groupKept
-  return targetItems.value.length === 0 ? words.dialog.noTarget : null
+  if (categories.value.some((child) => child.parent === category.id)) return words.edit.groupKept
+  return targetItems.value.length === 0 ? words.edit.noTarget : null
 })
 
 /** What the deletion moves and what ends with it, as the file holds it: entries not split, the parts of split ones and of waiting receipts, rules and limits. */
@@ -145,7 +145,7 @@ const moving = computed(() => {
   const category = before.value
   const records = store.state.records
   const book = store.state.workbook
-  if (category === null || records === null || book === null) return words.dialog.nothingMoves
+  if (category === null || records === null || book === null) return words.edit.nothingMoves
   const itemsOf = rowItemsOf(book)
   const wholes = new Set(book.transactions.filter((entry) => !isSplit(itemsOf(entry))).map((entry) => entry.id))
   const filed = book.items.filter((item) => item.category === category.id)
@@ -154,18 +154,18 @@ const moving = computed(() => {
   const limits = recordsOf(records.budgets).filter((budget) => budget.category === category.id).length
   const rules = recordsOf(records.rules).filter((rule) => rule.category === category.id).length
   const lines = [
-    ...(entries > 0 ? [words.dialog.moving(plural(words.dialog.entries(entries), entries))] : []),
-    ...(parts > 0 ? [plural(words.dialog.partsMove(parts), parts)] : []),
-    ...(rules > 0 ? [plural(words.dialog.rulesMove(rules), rules)] : []),
-    ...(limits > 0 ? [plural(words.dialog.limitsEnd(limits), limits)] : []),
+    ...(entries > 0 ? [words.edit.moving(plural(words.edit.entries(entries), entries))] : []),
+    ...(parts > 0 ? [plural(words.edit.partsMove(parts), parts)] : []),
+    ...(rules > 0 ? [plural(words.edit.rulesMove(rules), rules)] : []),
+    ...(limits > 0 ? [plural(words.edit.limitsEnd(limits), limits)] : []),
   ]
-  return lines.length === 0 ? words.dialog.nothingMoves : lines.join(' ')
+  return lines.length === 0 ? words.edit.nothingMoves : lines.join(' ')
 })
 
-const title = computed(() => (editing.value ? words.dialog.editTitle : group.value === null ? words.dialog.addGroupTitle : words.dialog.addChildTitle))
+const title = computed(() => (editing.value ? words.edit.editTitle : group.value === null ? words.edit.addGroupTitle : words.edit.addChildTitle))
 const description = computed(() => {
   const shown = before.value
-  if (shown !== null) return isFixedKind(shown.kind) ? words.dialog.fixedNote(words.fixedKinds[shown.kind]) : shown.name
+  if (shown !== null) return isFixedKind(shown.kind) ? words.edit.fixedNote(words.fixedKinds[shown.kind]) : shown.name
   return group.value === null ? '' : group.value.name
 })
 
@@ -226,24 +226,24 @@ async function remove(): Promise<void> {
     @save="save"
   >
     <FormGrid>
-      <UFormField :label="words.dialog.name" :error="(tried && errors.name) || false">
+      <UFormField :label="words.edit.name" :error="(tried && errors.name) || false">
         <UInput v-model="name" class="w-full" data-testid="spending-category-name" />
       </UFormField>
       <template v-if="!fixed">
-        <UFormField v-if="parent !== null" :label="words.dialog.group">
+        <UFormField v-if="parent !== null" :label="words.edit.group">
           <USelect v-model="parent" :items="groupItems" class="w-full" data-testid="spending-category-group" />
         </UFormField>
-        <UFormField :label="words.dialog.colour">
-          <ColourSwatchPicker v-model="colour" :title="words.dialog.colourOf(typed.name)" :blank="blankColour" :warning="lookalikes" />
+        <UFormField :label="words.edit.colour">
+          <ColourSwatchPicker v-model="colour" :title="words.edit.colourOf(typed.name)" :blank="blankColour" :warning="lookalikes" />
         </UFormField>
-        <USwitch v-model="hidden" :label="words.dialog.hide" :description="words.dialog.hideHelp" data-testid="spending-category-hidden" />
+        <USwitch v-model="hidden" :label="words.edit.hide" :description="words.edit.hideHelp" data-testid="spending-category-hidden" />
         <p v-if="kept !== null" class="max-w-prose type-aside" data-testid="spending-category-kept">{{ kept }}</p>
       </template>
     </FormGrid>
     <template #start>
       <UButton
         v-if="before !== null && !fixed && kept === null"
-        :label="words.dialog.delete"
+        :label="words.edit.delete"
         icon="i-lucide-trash-2"
         color="error"
         variant="ghost"
@@ -252,10 +252,10 @@ async function remove(): Promise<void> {
       />
     </template>
     <template #dialogs>
-      <AppDialog v-model:open="deleteOpen" changes :title="words.dialog.deleteTitle(before?.name ?? '')">
+      <AppDialog v-model:open="deleteOpen" changes :title="words.edit.deleteTitle(before?.name ?? '')">
         <form id="spending-category-delete" class="flex flex-col gap-3" data-testid="spending-category-delete-dialog" @submit.prevent="remove">
-          <UFormField :label="words.dialog.deleteInto" :help="moving" :error="(tried && errors.target) || false">
-            <USelect v-model="target" :items="targetItems" :placeholder="words.dialog.pickTarget" class="w-full" data-testid="spending-category-target" />
+          <UFormField :label="words.edit.deleteInto" :help="moving" :error="(tried && errors.target) || false">
+            <USelect v-model="target" :items="targetItems" :placeholder="words.edit.pickTarget" class="w-full" data-testid="spending-category-target" />
           </UFormField>
         </form>
         <template #end>
@@ -263,7 +263,7 @@ async function remove(): Promise<void> {
           <UButton
             type="submit"
             form="spending-category-delete"
-            :label="words.dialog.deleteAndMove"
+            :label="words.edit.deleteAndMove"
             icon="i-lucide-trash-2"
             color="error"
             :loading="writes.saving('delete')"

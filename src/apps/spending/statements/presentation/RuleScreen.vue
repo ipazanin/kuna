@@ -59,9 +59,9 @@ const facts = computed((): Fact[] => {
       : { label: words.rules.page.filesUnder, value: filed.name, links: [{ text: filed.name, to: categoryLink(filed) }] },
     ...(labels.length === 0
       ? []
-      : [{ label: words.rules.dialog.labels, value: labels.map((label) => label.name).join(', '), links: labels.map((label) => ({ text: label.name, to: labelLink(label) })) }]),
-    ...(goesTo === null ? [] : [{ label: shown.link === null ? words.rules.dialog.goesTo : words.rules.dialog.pays, value: goesTo, wide: true }]),
-    ...(shown.stop ? [{ label: words.rules.stopHere, value: words.rules.dialog.stopHelp, wide: true }] : []),
+      : [{ label: words.rules.form.labels, value: labels.map((label) => label.name).join(', '), links: labels.map((label) => ({ text: label.name, to: labelLink(label) })) }]),
+    ...(goesTo === null ? [] : [{ label: shown.link === null ? words.rules.form.goesTo : words.rules.form.pays, value: goesTo, wide: true }]),
+    ...(shown.stop ? [{ label: words.rules.stopHere, value: words.rules.form.stopHelp, wide: true }] : []),
   ]
 })
 
@@ -80,7 +80,7 @@ const lines = computed(() => {
       <UButton v-if="rule !== null" :to="editRuleLink(rule)" :label="words.rules.page.edit" icon="i-lucide-pencil" color="neutral" variant="outline" data-testid="spending-rule-page-edit" />
     </template>
     <template v-if="rule !== null">
-      <AppCard v-if="conditions.length > 1" :title="words.rules.dialog.conditions" :subtitle="words.rules.dialog.description" data-testid="spending-rule-conditions">
+      <AppCard v-if="conditions.length > 1" :title="words.rules.form.conditions" :subtitle="words.rules.form.description" data-testid="spending-rule-conditions">
         <ol class="flex flex-col gap-2 px-4 pt-3 pb-4 sm:px-5">
           <li v-for="condition in conditions" :key="condition" class="break-words type-body" data-testid="spending-rule-condition-line">{{ condition }}</li>
         </ol>

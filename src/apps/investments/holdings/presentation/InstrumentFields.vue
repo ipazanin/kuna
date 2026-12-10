@@ -36,7 +36,7 @@ const props = withDefaults(
   { instrument: null, testId: 'instrument' },
 )
 
-const text = words.instrumentDialog
+const text = words.instrumentForm
 
 /** Whether changing the quoting of an instrument that has trades changes how they read. */
 const rereadsTrades = computed(() => props.instrument !== null && texts.value.quoted !== props.instrument.quoted.kind && props.book.trades.some((trade) => trade.instrument === props.instrument?.id))

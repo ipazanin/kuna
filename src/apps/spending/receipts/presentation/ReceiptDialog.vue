@@ -255,7 +255,7 @@ const errors = computed(() => ({
       : newAccount.value === null
         ? words.pickAccount
         : beforeStartDay(newAccount.value, issuedOn.value)
-          ? entryWords.dialog.beforeOpened(newAccount.value.openedOn)
+          ? entryWords.edit.beforeOpened(newAccount.value.openedOn)
           : null,
   category:
     lines.value === null
@@ -372,8 +372,8 @@ function closeAsked(wanted: boolean): void {
         <UInput v-model="merchant" class="w-full" data-testid="spending-receipt-merchant" />
       </UFormField>
       <UFormField v-if="lines === null" :label="words.category" :error="(tried && errors.category) || false" :ui="{ container: 'flex flex-col' }">
-        <USelectMenu v-model="category" :items="categoryItems" value-key="value" :placeholder="entryWords.dialog.pickCategory" class="w-full" data-testid="spending-receipt-category" />
-        <CountsUnderField :model-value="payeeOfPart(WHOLE)" :entry-payee="entryPayee" :name="entryWords.dialog.countsUnder" class="order-last mt-1" @update:model-value="partPayees[WHOLE] = $event" />
+        <USelectMenu v-model="category" :items="categoryItems" value-key="value" :placeholder="entryWords.edit.pickCategory" class="w-full" data-testid="spending-receipt-category" />
+        <CountsUnderField :model-value="payeeOfPart(WHOLE)" :entry-payee="entryPayee" :name="entryWords.edit.countsUnder" class="order-last mt-1" @update:model-value="partPayees[WHOLE] = $event" />
       </UFormField>
       <LabelsAndEventFields
         v-if="lines === null && labelling"
@@ -408,7 +408,7 @@ function closeAsked(wanted: boolean): void {
               v-model="field.category"
               :items="lineItems"
               value-key="value"
-              :placeholder="entryWords.dialog.pickCategory"
+              :placeholder="entryWords.edit.pickCategory"
               :color="invalid ? 'error' : 'neutral'"
               :highlight="invalid"
               class="w-full"

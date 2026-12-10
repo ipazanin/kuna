@@ -230,10 +230,10 @@ const PERSON_PAYEE = 'Ana Horvat'
 const PERSON_PAYEE_CENTS = -25000
 
 /** Taps the button on an open entry's edit page that treats its payee as a person, and waits for the write. */
-async function treatSpendingPayeeAsPerson(page, press, dialog) {
+async function treatSpendingPayeeAsPerson(page, press, edit) {
   await pressSelector(page, press, '[data-testid="spending-entry-treat-payee"]')
-  await toast(page, dialog.treatedAsPerson)
-  await elementSays(page, '[data-testid="spending-entry-person"]', [dialog.asCompany], "the entry's edit page does not offer to treat the payee as a shop or company again")
+  await toast(page, edit.treatedAsPerson)
+  await elementSays(page, '[data-testid="spending-entry-person"]', [edit.asCompany], "the entry's edit page does not offer to treat the payee as a shop or company again")
 }
 
 /**
@@ -241,7 +241,7 @@ async function treatSpendingPayeeAsPerson(page, press, dialog) {
  * offers the way back.
  */
 export function spendingFlagPersonFlowIn(language) {
-  const { dialog } = SCREEN_WORDS[language].spendingEntries
+  const { edit } = SCREEN_WORDS[language].spendingEntries
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     await openSpendingRow(page, press, PERSON_PAYEE, PERSON_PAYEE_CENTS)
@@ -249,7 +249,7 @@ export function spendingFlagPersonFlowIn(language) {
     await cancelEntryEdit(page, press)
     await keepAiKey(page)
     try {
-      await flagSpendingPayee(page, press, dialog, shoot, inspect)
+      await flagSpendingPayee(page, press, edit, shoot, inspect)
     } finally {
       await forgetAssist(page)
     }
@@ -257,11 +257,11 @@ export function spendingFlagPersonFlowIn(language) {
 }
 
 /** Opens the flagged payee's entry, shoots the flag before and after its tap, and closes the dialog. */
-async function flagSpendingPayee(page, press, dialog, shoot, inspect) {
+async function flagSpendingPayee(page, press, edit, shoot, inspect) {
   await openSpendingRow(page, press, PERSON_PAYEE, PERSON_PAYEE_CENTS)
-  await elementSays(page, '[data-testid="spending-entry-person"]', [dialog.asPerson, dialog.asPersonHelp], "the entry's edit page does not offer to treat the payee as a person")
+  await elementSays(page, '[data-testid="spending-entry-person"]', [edit.asPerson, edit.asPersonHelp], "the entry's edit page does not offer to treat the payee as a person")
   await shootAt(page, shoot, '[data-testid="spending-entry-person"]', 'spending-flag-person')
-  await treatSpendingPayeeAsPerson(page, press, dialog)
+  await treatSpendingPayeeAsPerson(page, press, edit)
   await inspect?.("the entry's edit page with its payee flagged as a person")
   await shoot('spending-flag-person-done')
   await dismissToasts(page)
@@ -276,7 +276,7 @@ async function flagSpendingPayee(page, press, dialog, shoot, inspect) {
  */
 export function chatReadFlowIn(language) {
   const words = ASSIST_WORDS[language]
-  const { dialog } = SCREEN_WORDS[language].spendingEntries
+  const { edit } = SCREEN_WORDS[language].spendingEntries
   const question = language === 'en' ? 'What did I spend?' : 'Koliko sam potrošio?'
   const alias = language === 'en' ? 'Person 1' : 'Osoba 1'
   return async (page, { press, shoot: shootAs, inspect }) => {
@@ -297,7 +297,7 @@ export function chatReadFlowIn(language) {
         window.location.hash = '#/spending/transactions'
       })
       await openSpendingRow(page, press, PERSON_PAYEE, PERSON_PAYEE_CENTS)
-      await treatSpendingPayeeAsPerson(page, press, dialog)
+      await treatSpendingPayeeAsPerson(page, press, edit)
       // On a phone the toast sits over the page's Cancel.
       await dismissToasts(page)
       await cancelEntryEdit(page, press)

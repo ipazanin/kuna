@@ -6,7 +6,7 @@ import type { RecordId } from '../../../../shared/storage/domain/recordId'
 
 /** How a shared cost reads: who it counts under, or its category while it names nobody. */
 export function sharedCostName(sharedCost: SharedCost, categories: readonly Pick<Category, 'id' | 'name'>[]): string {
-  return sharedCost.payee.trim() || (categories.find((category) => category.id === sharedCost.category)?.name ?? words.dialog.title)
+  return sharedCost.payee.trim() || (categories.find((category) => category.id === sharedCost.category)?.name ?? words.edit.title)
 }
 
 /** The shared costs a picker offers a part, as `openSharedCosts` gives them, each with its name. */

@@ -1,10 +1,10 @@
 import { NUMBER, NUMBER_OR_NULL, TEXT, TEXT_OR_NULL, dayOf, found, inputOf } from '../../../../shared/app/operationInput'
 import { openedBy } from './accountOperations'
 import { writeTransfer } from '../../entries/application/entryWrites'
+import { words as feeWords } from '../../entries/application/words'
 import { fixedByBank } from '../../entries/domain/bankRows'
 import { newTransfer, otherLeg } from '../../entries/domain/transfer'
 import type { TypedTransfer } from '../../entries/domain/transfer'
-import { words as entryWords } from '../../entries/presentation/words'
 import type { Account } from '../../workbook/domain/account'
 import { transferCategoryOf } from '../../workbook/domain/category'
 import type { SpendingBook, SpendingRecords } from '../../workbook/domain/readSpendingBook'
@@ -81,7 +81,7 @@ function typedTransfer(
   if (from.id === to.id) throw new StepRefused(words.refusals.transfers.sameAccount)
   const date = openedBy(day, [from, to])
   const draft = { from: { account: from, row: sides.rowOnFrom, day: date }, to: { account: to, row: sides.rowOnTo, day: date }, sent, arrived }
-  const typed = newTransfer(draft, { date, note, category: transfer.id }, book.categories, entryWords.dialog.fee)
+  const typed = newTransfer(draft, { date, note, category: transfer.id }, book.categories, feeWords.transferFee)
   if ('refused' in typed) throw new StepRefused(words.refusals.transfers.refused[typed.refused])
   return typed
 }

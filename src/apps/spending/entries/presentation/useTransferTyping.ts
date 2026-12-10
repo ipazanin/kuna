@@ -57,8 +57,8 @@ export function useTransferTyping(typing: TransferTyping) {
   const amounts = computed(() => (draft.value === null ? null : transferAmounts(draft.value)))
   const fee = computed(() => (amounts.value === null || 'refused' in amounts.value ? null : (amounts.value.fee?.amount ?? null)))
   const arrivedError = computed(() => {
-    if (arrivedTyped.value && positiveAmount(arrived.value) === null) return words.dialog.anAmount
-    return amounts.value !== null && 'refused' in amounts.value && amounts.value.refused === 'arrived-above-sent' ? words.dialog.arrivedAboveSent : null
+    if (arrivedTyped.value && positiveAmount(arrived.value) === null) return words.edit.anAmount
+    return amounts.value !== null && 'refused' in amounts.value && amounts.value.refused === 'arrived-above-sent' ? words.edit.arrivedAboveSent : null
   })
   return { twoCurrencies, feeOn, draft, fee, arrivedError }
 }

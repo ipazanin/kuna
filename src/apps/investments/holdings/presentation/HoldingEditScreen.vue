@@ -45,7 +45,7 @@ const writes = useRecordWrites(store)
 const prices = usePrices()
 const route = useRoute()
 const page = useTemplateRef('page')
-const text = words.instrumentDialog
+const text = words.instrumentForm
 
 const book = computed(() => state.workbook?.book ?? null)
 const adding = computed(() => route.path !== HOLDING_EDIT_ROUTE)

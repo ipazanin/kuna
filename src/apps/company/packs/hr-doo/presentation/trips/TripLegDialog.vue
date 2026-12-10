@@ -85,10 +85,10 @@ async function remove(): Promise<void> {
       <UAlert v-if="tried && fieldsValid(errors) && refusal" :icon="TONE_ICONS.error" color="error" variant="subtle" :description="refusal" data-testid="trip-leg-refusal" />
     </FormGrid>
     <template #start>
-      <UButton v-if="editing" :label="words.dialog.delete" icon="i-lucide-trash-2" color="error" variant="ghost" :loading="writes.saving('delete')" data-testid="trip-leg-delete" @click="remove" />
+      <UButton v-if="editing" :label="words.edit.delete" icon="i-lucide-trash-2" color="error" variant="ghost" :loading="writes.saving('delete')" data-testid="trip-leg-delete" @click="remove" />
     </template>
     <template #end>
-      <UButton :label="words.dialog.cancel" color="neutral" variant="ghost" @click="open = false" />
+      <UButton :label="words.edit.cancel" color="neutral" variant="ghost" @click="open = false" />
     </template>
   </AppDialog>
 </template>

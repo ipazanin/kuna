@@ -49,7 +49,7 @@ export const en = {
     asset: 'Paid for something you own, such as a car or a flat, not counted as spending',
     'shared-cost': 'Part of a shared cost, which counts it on its own day',
   } satisfies Record<FixedKind, string>,
-  dialog: {
+  edit: {
     addGroupTitle: 'Add a group',
     addChildTitle: 'Add a category',
     editTitle: 'Edit a category',
@@ -152,7 +152,7 @@ export const hr: Translation<typeof en> = {
     asset: 'Plaćeno za nešto što posjedujete, poput auta ili stana, ne ulazi u potrošnju',
     'shared-cost': 'Dio zajedničkog troška, koji ga broji na svoj dan',
   },
-  dialog: {
+  edit: {
     addGroupTitle: 'Dodaj skupinu',
     addChildTitle: 'Dodaj kategoriju',
     editTitle: 'Uredi kategoriju',

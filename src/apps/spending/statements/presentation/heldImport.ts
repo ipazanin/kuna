@@ -5,6 +5,7 @@ import { words } from './words'
 import type { TwinAnswer } from '../../../../shared/money/lookAlikeBookings'
 import type { TableCells } from '../../../../shared/recipes/domain/tableRows'
 import { tableFileCells } from '../../../../shared/recipes/infrastructure/recipeFile'
+import { heldFileLifecycle } from '../../../../shared/recipes/presentation/heldFileLifecycle'
 
 /** A dropped statement file read into its cells, under its name, with the file itself, which the chat gets when asked about it. */
 export interface LoadedStatementFile {
@@ -25,7 +26,7 @@ const loaded = shallowRef<LoadedStatementFile | null>(null)
 const twinAnswers = ref<Readonly<Record<string, TwinAnswer>>>({})
 const giving = ref<ReadonlySet<string>>(new Set())
 let written = false
-let books: string | null = null
+const { holdFor, leave, clear } = heldFileLifecycle({ picked, wasWritten: () => written, clearRead })
 
 export interface HeldImport {
   /** The file as the drop place holds it, which choosing again empties while the read file stays. */
@@ -53,11 +54,6 @@ export function useHeldImport(): HeldImport {
   return { picked, loading, unreadable, loaded, twinAnswers, giving, take, imported, leave, clear, holdFor }
 }
 
-function holdFor(booksKey: string): void {
-  if (books !== null && books !== booksKey) clear()
-  books = booksKey
-}
-
 async function take(file: File | null): Promise<void> {
   picked.value = file
   if (file === null) return
@@ -74,15 +70,6 @@ async function take(file: File | null): Promise<void> {
 
 function imported(): void {
   written = true
-}
-
-function leave(): void {
-  if (written) clear()
-}
-
-function clear(): void {
-  picked.value = null
-  clearRead()
 }
 
 function clearRead(): void {

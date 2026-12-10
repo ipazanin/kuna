@@ -168,7 +168,7 @@ async function add(): Promise<void> {
               @update:model-value="pickRowsFrom(drafted, $event)"
             />
           </UFormField>
-          <UFormField v-if="rowsFrom === 'bank-link'" :label="accountWords.dialog.iban" :error="ibanError(drafted)">
+          <UFormField v-if="rowsFrom === 'bank-link'" :label="accountWords.form.iban" :error="ibanError(drafted)">
             <UInput
               :model-value="typedIban(drafted)"
               autocomplete="off"

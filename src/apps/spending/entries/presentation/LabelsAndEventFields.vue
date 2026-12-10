@@ -34,17 +34,17 @@ const eventItems = computed(() => (props.kit.events.value.length > 0 ? props.kit
 
 <template>
   <div class="grid gap-x-4 gap-y-2" :class="{ 'sm:grid-cols-2': eventItems.length > 0 }">
-    <UFormField :label="words.dialog.labels" :error="refused">
+    <UFormField :label="words.edit.labels" :error="refused">
       <LabelsSelect
         v-model="labels"
         :labels="kit.labelChoices.value"
-        :name="labelsName ?? words.dialog.labels"
+        :name="labelsName ?? words.edit.labels"
         class="w-full"
         :data-testid="`${testid}-labels`"
         @create="labels = kit.withTyped(labels, $event, part)"
       />
     </UFormField>
-    <UFormField v-if="eventItems.length > 0" :label="words.dialog.event">
+    <UFormField v-if="eventItems.length > 0" :label="words.edit.event">
       <USelect v-model="event" :items="eventItems" :aria-label="eventName" class="w-full" :data-testid="`${testid}-event`" />
     </UFormField>
   </div>

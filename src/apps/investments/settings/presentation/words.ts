@@ -56,7 +56,7 @@ export const en = {
     switchedOff: (check: string) => `${check}: check off`,
     notChanged: 'Not changed',
   },
-  accountDialog: {
+  accountForm: {
     addTitle: 'Add an account',
     changeTitle: 'Change an account',
     description: 'An account at a broker. Its trades, income and cash name it.',
@@ -154,7 +154,7 @@ export const hr: Translation<typeof en> = {
     switchedOff: (check) => `${check}: provjera isključena`,
     notChanged: 'Nije promijenjeno',
   },
-  accountDialog: {
+  accountForm: {
     addTitle: 'Dodaj račun',
     changeTitle: 'Uredi račun',
     description: 'Račun kod brokera. Na njega se pozivaju njegove transakcije, prihodi i novac.',

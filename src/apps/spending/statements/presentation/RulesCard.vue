@@ -98,7 +98,7 @@ const offers = computed(() => {
 /** The rule a loan or an asset offers, asked about first when rows already in the book would change. */
 async function makeRule(key: string, title: string, { condition, category, link }: RuleOffer): Promise<void> {
   const edits: RuleEdits = { adding: [{ conditions: [condition], category, labels: [], stop: false, withdrawal: null, link }] }
-  const written = book.value !== null && changesHeldRule(book.value.rules, edits) ? words.rules.dialog.changed : words.rules.made
+  const written = book.value !== null && changesHeldRule(book.value.rules, edits) ? words.rules.form.changed : words.rules.made
   await writeOrAsk({ edits, choice: 'apply', title: words.rules.apply.title, description: title, written }, `offer-${key}`)
 }
 

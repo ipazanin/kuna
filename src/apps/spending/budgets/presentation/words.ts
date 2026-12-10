@@ -83,7 +83,7 @@ export const en = {
     byMonthLabel: (category: string) => `The limit on ${category} by month`,
     month: 'Month',
   },
-  dialog: {
+  edit: {
     title: 'Set a limit',
     changeTitle: 'Edit a limit',
     description: 'What you mean to spend at most each month, in euros.',
@@ -182,7 +182,7 @@ export const hr: Translation<typeof en> = {
     byMonthLabel: (category) => `Ograničenje za „${category}” po mjesecima`,
     month: 'Mjesec',
   },
-  dialog: {
+  edit: {
     title: 'Postavi ograničenje',
     changeTitle: 'Uredi ograničenje',
     description: 'Koliko najviše želite potrošiti svaki mjesec, u eurima.',

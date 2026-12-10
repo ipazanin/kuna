@@ -171,7 +171,7 @@ const periodErrors = computed(() => typedPeriods.value.problems.map((problem) =>
 /** The help for where the last source's rows come from, and how the periods follow one another when there are several. */
 const sourcesHelp = computed(() => {
   const last = periods.value[periods.value.length - 1]?.source ?? 'by-hand'
-  const own = last === 'bank-link' ? words.rowsFromChoice.bankLinkHelp(words.dialog.openedOn) : last === 'provider-file' ? words.rowsFromChoice.statementFileHelp : words.rowsFromChoice.byHandHelp
+  const own = last === 'bank-link' ? words.rowsFromChoice.bankLinkHelp(words.form.openedOn) : last === 'provider-file' ? words.rowsFromChoice.statementFileHelp : words.rowsFromChoice.byHandHelp
   return periods.value.length > 1 ? `${words.rowsFromChoice.periodsHelp} ${own}` : own
 })
 /** What giving days to another source deletes, past what moving the start day later already does. */
@@ -195,10 +195,10 @@ const typedCards = computed(() => (kind.value === 'cash' ? NEW_ACCOUNT_DEFAULTS.
 const pickedCurrency = computed(() => CURRENCY_CODES.find((code) => code === currency.value) ?? null)
 
 const errors = computed(() => ({
-  name: name.value.trim() === '' ? words.dialog.nameError : null,
-  opening: openingAmount.value === null ? words.dialog.anAmount : null,
+  name: name.value.trim() === '' ? words.form.nameError : null,
+  opening: openingAmount.value === null ? words.form.anAmount : null,
   openedOn: openedDay.value === null ? spendingWords.form.aDate(civilDate(2026, 1, 1)) : null,
-  cards: typedCards.value === null ? words.dialog.cardsError : null,
+  cards: typedCards.value === null ? words.form.cardsError : null,
   iban: sourcesRefusal({ kind: kind.value, iban: iban.value, sources: pickedSources.value ?? BY_HAND_SOURCES }, account.value, settings.value) === null ? null : words.rowsFromChoice.ibanNeeded,
   periods: pickedSources.value === null ? words.rowsFromChoice.dayNeeded : null,
 }))
@@ -228,15 +228,15 @@ async function save(): Promise<void> {
   if (before !== null && records === null) return
   const written =
     before === null || records === null
-      ? await writes.write(words.dialog.added, (unit) => unit.of(ACCOUNT_WRITES).add(saved), { failedTitle: spendingWords.form.notAdded })
-      : await writes.write(words.dialog.saved, (unit) => changeAccount(unit, records, before, { ...saved, id: before.id }, move.value, handover.value), { failedTitle: spendingWords.form.notSaved })
+      ? await writes.write(words.form.added, (unit) => unit.of(ACCOUNT_WRITES).add(saved), { failedTitle: spendingWords.form.notAdded })
+      : await writes.write(words.form.saved, (unit) => changeAccount(unit, records, before, { ...saved, id: before.id }, move.value, handover.value), { failedTitle: spendingWords.form.notSaved })
   if (written) page.value?.leave(before === null ? SPENDING_ACCOUNTS_ROUTE : accountLink(before))
 }
 
 async function closeOrReopen(): Promise<void> {
   const before = account.value
   if (before === null) return
-  const title = before.closed ? words.dialog.reopened : words.dialog.closedToast
+  const title = before.closed ? words.form.reopened : words.form.closedToast
   if (await writes.write(title, (unit) => unit.of(ACCOUNT_WRITES).change(before, { ...before, closed: !before.closed }), { key: 'close', failedTitle: spendingWords.form.notSaved }))
     page.value?.leave(accountLink(before))
 }
@@ -245,7 +245,7 @@ async function remove(): Promise<void> {
   const before = account.value
   if (before === null) return
   deleting.value = true
-  if (await writes.write(words.dialog.deleted, (unit) => unit.of(ACCOUNT_WRITES).remove(before), { key: 'delete', failedTitle: spendingWords.form.notDeleted }))
+  if (await writes.write(words.form.deleted, (unit) => unit.of(ACCOUNT_WRITES).remove(before), { key: 'delete', failedTitle: spendingWords.form.notDeleted }))
     page.value?.leaveTo(SPENDING_ACCOUNTS_ROUTE)
   else deleting.value = false
 }
@@ -256,13 +256,13 @@ async function remove(): Promise<void> {
     ref="page"
     :back="back"
     :state="pageState"
-    :title="adding ? words.dialog.addTitle : words.dialog.editTitle"
-    :description="adding ? words.dialog.description : (account?.name ?? '')"
+    :title="adding ? words.form.addTitle : words.form.editTitle"
+    :description="adding ? words.form.description : (account?.name ?? '')"
     :missing="missing"
     form-id="spending-account"
     :changed="changed && !deleting"
     :adding="adding"
-    :other-save="!adding && deletes ? { label: words.dialog.cutover.save, icon: 'i-lucide-trash-2', color: 'error' } : null"
+    :other-save="!adding && deletes ? { label: words.form.cutover.save, icon: 'i-lucide-trash-2', color: 'error' } : null"
     :loading="writes.saving('save')"
     :disabled="writes.busy.value || writes.refused.value"
     test-id="spending-account"
@@ -272,34 +272,34 @@ async function remove(): Promise<void> {
     @save="save"
   >
     <FormGrid>
-      <UFormField :label="words.dialog.name" :error="(tried && errors.name) || false" class="sm:col-span-2">
-        <UInput v-model="name" :placeholder="words.dialog.namePlaceholder" class="w-full" data-testid="spending-account-name" />
+      <UFormField :label="words.form.name" :error="(tried && errors.name) || false" class="sm:col-span-2">
+        <UInput v-model="name" :placeholder="words.form.namePlaceholder" class="w-full" data-testid="spending-account-name" />
       </UFormField>
-      <UFormField :label="words.dialog.kind" class="sm:col-span-2">
-        <ChoiceButtons v-model="kind" :options="KIND_OPTIONS" :label="words.dialog.kind" data-testid="spending-account-kind" />
+      <UFormField :label="words.form.kind" class="sm:col-span-2">
+        <ChoiceButtons v-model="kind" :options="KIND_OPTIONS" :label="words.form.kind" data-testid="spending-account-kind" />
       </UFormField>
       <UFormField v-if="kind !== 'cash'" :label="words.rowsFromChoice.label" :help="sourcesHelp" class="sm:col-span-2">
         <SourcePeriodsField v-model="periods" :options="sourceOptions" :errors="periodErrors" />
       </UFormField>
-      <UFormField v-if="kind !== 'cash'" :label="words.dialog.iban" :error="(tried && errors.iban) || false" class="sm:col-span-2">
+      <UFormField v-if="kind !== 'cash'" :label="words.form.iban" :error="(tried && errors.iban) || false" class="sm:col-span-2">
         <UInput v-model="iban" autocomplete="off" spellcheck="false" class="w-full" data-testid="spending-account-iban" />
       </UFormField>
-      <UFormField v-if="kind !== 'cash'" :label="words.dialog.cards" :help="words.dialog.cardsHelp" :error="(tried && errors.cards) || false" class="sm:col-span-2">
+      <UFormField v-if="kind !== 'cash'" :label="words.form.cards" :help="words.form.cardsHelp" :error="(tried && errors.cards) || false" class="sm:col-span-2">
         <UInput v-model="cards" autocomplete="off" spellcheck="false" class="w-full" data-testid="spending-account-cards" />
       </UFormField>
-      <UFormField v-if="kind !== 'cash'" :label="words.dialog.bank">
+      <UFormField v-if="kind !== 'cash'" :label="words.form.bank">
         <BankNameField v-model="bank" :banks="banks" :iban="iban" data-testid="spending-account-bank" />
       </UFormField>
-      <UFormField :label="words.dialog.currency" v-bind="hasEntries ? { help: words.dialog.currencyKept } : {}">
-        <CurrencySelect v-model="currency" :search="words.dialog.findCurrency" :disabled="hasEntries" class="w-full" data-testid="spending-account-currency" />
+      <UFormField :label="words.form.currency" v-bind="hasEntries ? { help: words.form.currencyKept } : {}">
+        <CurrencySelect v-model="currency" :search="words.form.findCurrency" :disabled="hasEntries" class="w-full" data-testid="spending-account-currency" />
       </UFormField>
       <div class="flex flex-col gap-2">
-        <UFormField :label="words.dialog.opening" :help="words.dialog.openingHelp" :error="(tried && errors.opening) || false">
+        <UFormField :label="words.form.opening" :help="words.form.openingHelp" :error="(tried && errors.opening) || false">
           <MoneyInput v-model="opening" :placeholder="spendingWords.form.amountPlaceholder" class="w-full" data-testid="spending-account-opening" />
         </UFormField>
-        <USwitch v-model="overdrawn" :label="words.dialog.overdrawn" class="min-h-11" data-testid="spending-account-overdrawn" />
+        <USwitch v-model="overdrawn" :label="words.form.overdrawn" class="min-h-11" data-testid="spending-account-overdrawn" />
       </div>
-      <UFormField :id="periodFieldId(0)" :label="words.dialog.openedOn" :error="(tried && errors.openedOn) || false" v-bind="earlierFromBank ? { help: words.dialog.earlierStart } : {}">
+      <UFormField :id="periodFieldId(0)" :label="words.form.openedOn" :error="(tried && errors.openedOn) || false" v-bind="earlierFromBank ? { help: words.form.earlierStart } : {}">
         <DayField v-model="openedOn" class="w-full" data-testid="spending-account-opened-on" />
       </UFormField>
       <UAlert v-if="shownCutover !== null" :icon="TONE_ICONS.warning" color="warning" variant="subtle" :title="shownCutover.title" data-testid="spending-account-cutover">
@@ -313,12 +313,12 @@ async function remove(): Promise<void> {
         </template>
       </UAlert>
       <SourceHandoverAlert v-if="shownHandover !== null" :handover="shownHandover" class="sm:col-span-2" data-testid="spending-account-handover" />
-      <p v-if="account !== null && hasEntries" class="type-caption sm:col-span-2" data-testid="spending-account-has-entries">{{ words.dialog.hasEntries }}</p>
+      <p v-if="account !== null && hasEntries" class="type-caption sm:col-span-2" data-testid="spending-account-has-entries">{{ words.form.hasEntries }}</p>
     </FormGrid>
     <template #start>
       <UButton
         v-if="account !== null && !hasEntries"
-        :label="words.dialog.delete"
+        :label="words.form.delete"
         icon="i-lucide-trash-2"
         color="error"
         variant="ghost"
@@ -329,7 +329,7 @@ async function remove(): Promise<void> {
       />
       <UButton
         v-if="account !== null && (hasEntries || account.closed)"
-        :label="account.closed ? words.dialog.reopen : words.dialog.close"
+        :label="account.closed ? words.form.reopen : words.form.close"
         :icon="account.closed ? 'i-lucide-archive-restore' : 'i-lucide-archive'"
         color="neutral"
         variant="ghost"

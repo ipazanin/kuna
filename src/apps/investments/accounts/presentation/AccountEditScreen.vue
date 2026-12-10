@@ -45,7 +45,7 @@ const { state } = store
 const writes = useRecordWrites(store)
 const route = useRoute()
 const page = useTemplateRef('page')
-const text = words.accountDialog
+const text = words.accountForm
 const SOURCE_OPTIONS = INVESTMENT_SOURCES.map((source) => ({ value: source, label: text.rowsFromOptions[source] }))
 
 const book = computed(() => state.workbook?.book ?? null)

@@ -18,7 +18,7 @@ export interface CutoverWords {
 
 /** The move's confirm in words, with the opening Kuna worked out. */
 export function cutoverWords(move: StartDayMove, book: Pick<SpendingBook, 'accounts' | 'categories' | 'items'>): CutoverWords {
-  const { rows, receipts, parts, held } = words.dialog.cutover
+  const { rows, receipts, parts, held } = words.form.cutover
   const goes = [
     { count: move.rows.length, forms: rows },
     { count: move.receipts.length, forms: receipts },
@@ -40,9 +40,9 @@ export function cutoverWords(move: StartDayMove, book: Pick<SpendingBook, 'accou
     book.categories,
   )
   return {
-    title: words.dialog.cutover.title(move.startsOn),
+    title: words.form.cutover.title(move.startsOn),
     goes,
-    loneLegs: legs.length === 0 ? null : plural(words.dialog.cutover.loneLegs(legs.length, accounts, categories), legs.length),
-    opening: words.dialog.cutover.opening(formatAccountMoney(move.opening, move.account.currency)),
+    loneLegs: legs.length === 0 ? null : plural(words.form.cutover.loneLegs(legs.length, accounts, categories), legs.length),
+    opening: words.form.cutover.opening(formatAccountMoney(move.opening, move.account.currency)),
   }
 }

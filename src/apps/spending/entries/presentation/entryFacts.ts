@@ -78,14 +78,14 @@ function wholeFacts(book: SpendingBook, row: EuroRow, part: TransactionItem): re
   const { labels, event } = partTags(book, row, part)
   return [
     ...(category === null
-      ? [{ label: words.dialog.category, value: words.waitsOnReview }]
+      ? [{ label: words.edit.category, value: words.waitsOnReview }]
       : row.transaction.pair !== null && isTransferCategory(category)
         ? []
-        : [linked(words.dialog.category, [categoryLinkOf(category)])]),
+        : [linked(words.edit.category, [categoryLinkOf(category)])]),
     ...(part.payee.trim() === '' ? [] : [linked(words.page.countsUnder, [payeeLinkOf(book, part.payee.trim())])]),
     ...(sharedCost === undefined || part.sharedCost === null ? [] : [linked(words.page.sharedCost, [{ text: sharedCost, to: sharedCostLink({ id: part.sharedCost }) }])]),
-    ...(labels.length === 0 ? [] : [linked(words.dialog.labels, labels)]),
-    ...(event === null ? [] : [linked(words.dialog.event, [event])]),
+    ...(labels.length === 0 ? [] : [linked(words.edit.labels, labels)]),
+    ...(event === null ? [] : [linked(words.edit.event, [event])]),
     ...(part.note === '' ? [] : [{ label: spendingWords.form.note, value: part.note, wide: true }]),
   ]
 }
@@ -104,7 +104,7 @@ export function entryFacts(book: SpendingBook, row: EuroRow): readonly Fact[] {
   const origin = entryOrigin(transaction)
   const facts: readonly Fact[] = [
     { label: words.page.day, value: dayLabel(transaction.date) },
-    linked(words.dialog.account, [{ text: account.name, to: accountLink(account) }]),
+    linked(words.edit.account, [{ text: account.name, to: accountLink(account) }]),
     ...(transaction.payee.trim() === '' ? [] : [linked(words.page.payee, [payeeLinkOf(book, transaction.payee.trim(), transaction.counterpartyIban)])]),
     ...(other === null || otherAccount === undefined ? [] : [linked(transaction.amount < 0 ? words.page.movedTo : words.page.movedFrom, [{ text: otherAccount.name, to: entryLink(other) }])]),
     ...(whole === null ? [] : wholeFacts(book, row, whole)),

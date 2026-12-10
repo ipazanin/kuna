@@ -23,7 +23,7 @@ const props = withDefaults(
     /** Text searched for as soon as the search shows, such as a holding's ISIN. */
     asked?: string | undefined
   }>(),
-  { label: words.instrumentDialog.search, help: words.instrumentDialog.searchHelp, pickable: () => true },
+  { label: words.instrumentForm.search, help: words.instrumentForm.searchHelp, pickable: () => true },
 )
 
 const emit = defineEmits<{
@@ -31,7 +31,7 @@ const emit = defineEmits<{
 }>()
 
 const search = useSymbolSearch()
-const text = words.instrumentDialog
+const text = words.instrumentForm
 const available = search.canSearch()
 const typed = ref(props.asked ?? '')
 const searching = ref(false)

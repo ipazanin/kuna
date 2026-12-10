@@ -19,7 +19,7 @@ const emit = defineEmits<{
   cancel: []
 }>()
 
-const text = words.instrumentDialog
+const text = words.instrumentForm
 const pasted = ref('')
 const read = computed(() => readFactsheetCountries(pasted.value))
 const filling = computed(() => read.value.flatMap((line) => (line.group === null || line.percent === null ? [] : [mixLineTexts(line.group, decimalShown(line.percent))])))

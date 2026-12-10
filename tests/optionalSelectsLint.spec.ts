@@ -47,7 +47,7 @@ describe('the lint rule that keeps a select whose field may stay empty on Option
 
   it('refuses a list that starts with a hand-made row for empty, flat or in groups', async () => {
     expect(await scriptBroken("const items = [{ label: words.notSet, value: 'none' }, ...rest]")).toBe(true)
-    expect(await scriptBroken('const items = [[{ value: NONE, label: words.dialog.noCategory }], rest]')).toBe(true)
+    expect(await scriptBroken('const items = [[{ value: NONE, label: words.edit.noCategory }], rest]')).toBe(true)
     expect(await rulesBroken('<USelect v-model="a" :items="[{ label: words.none, value: \'-\' }, ...b]" />')).toContain('kuna/optional-selects')
   })
 

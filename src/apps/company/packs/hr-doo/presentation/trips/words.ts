@@ -205,7 +205,7 @@ export const en = {
     filed: (names: readonly string[]) => `Filed ${names.join(' and ')} on Drive`,
     notFiled: 'The travel order was not filed on Drive',
   },
-  dialog: {
+  edit: {
     cancel: 'Cancel',
     delete: 'Delete',
     required: 'Fill this in',
@@ -528,7 +528,7 @@ export const hr: Translation<typeof en> = {
     filed: (names) => `Na Drive su spremljeni ${names.map((name) => `„${name}”`).join(' i ')}`,
     notFiled: 'Putni nalog nije spremljen na Drive',
   },
-  dialog: {
+  edit: {
     cancel: 'Odustani',
     delete: 'Obriši',
     required: 'Popuni ovo polje',

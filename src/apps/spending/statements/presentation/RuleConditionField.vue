@@ -32,9 +32,7 @@ const testItems = CONDITION_TESTS.map((test) => ({ value: test, label: words.rul
 const accountItems = computed(() => props.accounts.map((account) => ({ value: account.id as string, label: account.name })))
 const currencyItems = [...CURRENCY_CODES]
 const input = computed(() => inputOf(field.value.test))
-const linesHelp = computed(() =>
-  field.value.test.endsWith('_matches') ? words.rules.dialog.patternHelp : field.value.test === 'iban_is' ? words.rules.dialog.ibanHelp : words.rules.dialog.valuesHelp,
-)
+const linesHelp = computed(() => (field.value.test.endsWith('_matches') ? words.rules.form.patternHelp : field.value.test === 'iban_is' ? words.rules.form.ibanHelp : words.rules.form.valuesHelp))
 const accounts = computed({
   get: () => [...field.value.accounts] as string[],
   set: (ids: string[]) => {
@@ -46,7 +44,7 @@ const accounts = computed({
 <template>
   <li class="flex flex-col gap-3 border-b border-default pb-3" data-testid="spending-rule-condition">
     <div class="flex items-end gap-2">
-      <UFormField :label="words.rules.dialog.test" :error="input === 'none' ? (error ?? false) : false" class="min-w-0 flex-1">
+      <UFormField :label="words.rules.form.test" :error="input === 'none' ? (error ?? false) : false" class="min-w-0 flex-1">
         <USelectMenu v-model="field.test" :items="testItems" value-key="value" :search-input="false" class="w-full" data-testid="spending-rule-condition-test" />
       </UFormField>
       <UButton
@@ -54,33 +52,33 @@ const accounts = computed({
         color="neutral"
         variant="ghost"
         class="shrink-0 justify-center"
-        :aria-label="words.rules.dialog.removeCondition(place)"
+        :aria-label="words.rules.form.removeCondition(place)"
         data-testid="spending-rule-condition-remove"
         @click="$emit('remove')"
       />
     </div>
-    <UFormField v-if="input === 'lines'" :label="words.rules.dialog.values" :help="linesHelp" :error="error ?? false">
+    <UFormField v-if="input === 'lines'" :label="words.rules.form.values" :help="linesHelp" :error="error ?? false">
       <UTextarea v-model="field.lines" :rows="2" autoresize class="w-full" data-testid="spending-rule-condition-values" />
     </UFormField>
-    <UFormField v-else-if="input === 'amount'" :label="words.rules.dialog.amount" :help="words.rules.dialog.amountHelp" :error="error ?? false">
+    <UFormField v-else-if="input === 'amount'" :label="words.rules.form.amount" :help="words.rules.form.amountHelp" :error="error ?? false">
       <MoneyInput v-model="field.amount" class="w-full" data-testid="spending-rule-condition-amount" />
     </UFormField>
-    <UFormField v-else-if="input === 'accounts'" :label="words.rules.dialog.accounts" :error="error ?? false">
+    <UFormField v-else-if="input === 'accounts'" :label="words.rules.form.accounts" :error="error ?? false">
       <USelectMenu v-model="accounts" :items="accountItems" value-key="value" multiple :search-input="false" class="w-full" data-testid="spending-rule-condition-accounts" />
     </UFormField>
-    <UFormField v-else-if="input === 'currencies'" :label="words.rules.dialog.currencies" :error="error ?? false">
+    <UFormField v-else-if="input === 'currencies'" :label="words.rules.form.currencies" :error="error ?? false">
       <USelectMenu v-model="field.currencies" :items="currencyItems" multiple class="w-full" data-testid="spending-rule-condition-currencies" />
     </UFormField>
     <UFormField v-else-if="input === 'days'" :error="error ?? false">
       <div class="grid grid-cols-2 gap-3">
-        <UFormField :label="words.rules.dialog.from">
+        <UFormField :label="words.rules.form.from">
           <UInput v-model="field.from" type="number" inputmode="numeric" min="1" max="31" class="w-full" data-testid="spending-rule-condition-from" />
         </UFormField>
-        <UFormField :label="words.rules.dialog.to">
+        <UFormField :label="words.rules.form.to">
           <UInput v-model="field.to" type="number" inputmode="numeric" min="1" max="31" class="w-full" data-testid="spending-rule-condition-to" />
         </UFormField>
       </div>
     </UFormField>
-    <USwitch v-model="field.not" :label="words.rules.dialog.not" :description="words.rules.dialog.notHelp" data-testid="spending-rule-condition-not" />
+    <USwitch v-model="field.not" :label="words.rules.form.not" :description="words.rules.form.notHelp" data-testid="spending-rule-condition-not" />
   </li>
 </template>

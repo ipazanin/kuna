@@ -69,7 +69,7 @@ function toggle(identity: string): void {
 }
 
 function guessOf(texts: InstrumentTexts): string {
-  const source = PRICE_VENDORS.find((vendor) => vendor.id === texts.prices)?.name ?? holdingWords.instrumentDialog.manual
+  const source = PRICE_VENDORS.find((vendor) => vendor.id === texts.prices)?.name ?? holdingWords.instrumentForm.manual
   return words.instruments.guess(texts.name, texts.type === '' ? holdingWords.classes[texts.class] : holdingWords.types[texts.type], texts.currency, source)
 }
 

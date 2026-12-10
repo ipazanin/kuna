@@ -139,7 +139,7 @@ export function holdingDetails(holding: Pick<HoldingFigures, 'instrument' | 'qua
             },
           ]),
       vendor === undefined
-        ? { label: text.prices, value: words.instrumentDialog.manual, caption: text.typed }
+        ? { label: text.prices, value: words.instrumentForm.manual, caption: text.typed }
         : { label: text.prices, value: vendor.name, caption: text.atSource(instrument.sourceSymbol) },
     ],
     rings: holding.valuation === null ? [] : spread,

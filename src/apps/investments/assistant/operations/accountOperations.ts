@@ -29,7 +29,7 @@ function sourcesOf(text: string | null, kept: readonly InvestmentPeriod[]): read
 /** A name as the account's edit page takes it, trimmed and never blank. */
 function nameOf(text: string): string {
   const name = text.trim()
-  refuseOnErrors({ name: name === '' ? settingsWords.accountDialog.nameError : null })
+  refuseOnErrors({ name: name === '' ? settingsWords.accountForm.nameError : null })
   return name
 }
 

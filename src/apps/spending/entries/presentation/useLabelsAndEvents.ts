@@ -73,9 +73,9 @@ export function useLabelsAndEvents(day: () => CivilDate | null) {
     const named = events.value.find((candidate) => candidate.id === byDays)
     const twin = (name: string): boolean => events.value.filter((candidate) => candidate.name === name).length > 1
     return [
-      { label: named === undefined ? words.dialog.byDaysNone : words.dialog.byDays(named.name), value: BY_DAYS },
+      { label: named === undefined ? words.edit.byDaysNone : words.edit.byDays(named.name), value: BY_DAYS },
       ...events.value.map((candidate) => ({ label: twin(candidate.name) ? `${candidate.name} · ${dayRangeLabel(candidate.days)}` : candidate.name, value: candidate.id })),
-      { label: words.dialog.noEvent, value: OUT_OF_EVENTS },
+      { label: words.edit.noEvent, value: OUT_OF_EVENTS },
     ]
   }
 

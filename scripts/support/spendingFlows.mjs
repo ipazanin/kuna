@@ -59,7 +59,7 @@ export async function rowLabels(page, title, cents) {
  */
 export function spendingEntryLabelsFlowIn(language) {
   const words = SCREEN_WORDS[language]
-  const { dialog } = words.spendingEntries
+  const { edit } = words.spendingEntries
   const garden = language === 'en' ? 'Garden' : 'Vrt'
   const flat = language === 'en' ? 'New flat' : 'Novi stan'
   const typed = language === 'en' ? 'Weekend away' : 'Vikend'
@@ -78,7 +78,7 @@ export function spendingEntryLabelsFlowIn(language) {
     await inspect?.("a receipt line labelled on the entry's edit page")
     await shoot('spending-entry-part-labelled')
     await pressSelector(page, press, '[data-testid="spending-entry-save"]')
-    await toast(page, dialog.saved)
+    await toast(page, edit.saved)
     await entryEditDone(page)
     const labelled = await rowLabels(page, 'Corner market', -6120)
     if (!labelled.includes(garden) || !labelled.includes(flat)) throw new Error(`the receipt's row names "${labelled}", not ${garden} and ${flat}`)
@@ -94,7 +94,7 @@ export function spendingEntryLabelsFlowIn(language) {
     await inspect?.('a new entry with a label typed into its labels field')
     await shoot('spending-entry-labels')
     await pressSelector(page, press, '[data-testid="spending-entry-save"]')
-    await toast(page, dialog.added)
+    await toast(page, edit.added)
     if (!(await rowLabels(page, SPENDING_PAYEE, -2500)).includes(typed)) throw new Error(`the new entry's row does not name ${typed}`)
     await undoIn(page, press, words)
     await spendingRowShown(page, SPENDING_PAYEE, -2500, false)
@@ -154,7 +154,7 @@ export async function newSpendingEntry(page, press, words, kind) {
   await pressSelector(page, press, '[data-testid="spending-add-entry"]')
   await page.waitForSelector(SPENDING_ENTRY_EDIT_PAGE, { visible: true, timeout: 10_000 })
   await delay(300)
-  await pressButton(page, press, '[data-testid="spending-entry-kind"] button', words.spendingEntries.dialog.kinds[kind])
+  await pressButton(page, press, '[data-testid="spending-entry-kind"] button', words.spendingEntries.edit.kinds[kind])
 }
 
 /** Money out of 25 on Groceries to the checks' payee, typed into a new entry. */
@@ -318,7 +318,7 @@ export function spendingSplitFlowIn(language) {
     await shoot('spending-split')
 
     await pressSelector(page, press, '[data-testid="spending-entry-save"]')
-    await toast(page, words.spendingEntries.dialog.saved)
+    await toast(page, words.spendingEntries.edit.saved)
     await entryEditDone(page)
     await dismissToasts(page)
     await rowLinesAre(page, 'Corner market', -4530, 3)
@@ -355,7 +355,7 @@ export function spendingSplitFlowIn(language) {
     await inspect?.('a part of an entry split by hand changed, its total following')
     await shoot('spending-split-part-amount')
     await pressSelector(page, press, '[data-testid="spending-entry-save"]')
-    await toast(page, words.spendingEntries.dialog.saved)
+    await toast(page, words.spendingEntries.edit.saved)
     await entryEditDone(page)
     await rowLinesAre(page, 'Corner market', -4630, 3)
     await dismissToasts(page)
@@ -401,7 +401,7 @@ export function spendingHalfAndHalfFlowIn(language) {
     await inspect?.('part 2 of Half and half counting under Ana Horvat')
     await shoot('spending-half-and-half-picked')
     await pressSelector(page, press, '[data-testid="spending-entry-save"]')
-    await toast(page, words.spendingEntries.dialog.saved)
+    await toast(page, words.spendingEntries.edit.saved)
     await entryEditDone(page)
     await dismissToasts(page)
     await rowLinesAre(page, `Corner market · ${ana}`, -4530, 2)
@@ -519,7 +519,7 @@ export function spendingSharedCostFlowIn(language) {
     await shoot('spending-shared-cost-edit')
     await pressSelector(page, press, '[data-testid="spending-shared-cost-settled"]')
     await pressSelector(page, press, '[data-testid="spending-shared-cost-save"]')
-    await toast(page, shared.dialog.saved)
+    await toast(page, shared.edit.saved)
     await page.waitForSelector(`${SHARED_COST_PAGE} [data-testid="spending-shared-cost-page-edit"]`, { visible: true, timeout: 10_000 }).catch(() => {
       throw new Error("Save on a shared cost's edit page did not go back to its page")
     })
@@ -621,7 +621,7 @@ export function spendingSharedCostFlowIn(language) {
     await inspect?.('making a shared cost of two picked entries')
     await shoot('spending-shared-cost-make')
     await pressSelector(page, press, '[data-testid="spending-shared-cost-save"]')
-    await toast(page, shared.dialog.made)
+    await toast(page, shared.edit.made)
     await backOnEntries(page)
     if ((await sharedRows()) !== 2) throw new Error('making a shared cost did not list a second one on Entries')
     await undoIn(page, press, words)
@@ -632,7 +632,7 @@ export function spendingSharedCostFlowIn(language) {
       await openSharedCostPage(page, press)
       await editSharedCostPage(page, press)
       await pressSelector(page, press, '[data-testid="spending-shared-cost-delete"]')
-      await toast(page, shared.dialog.deleted(6).other)
+      await toast(page, shared.edit.deleted(6).other)
       await backOnEntries(page)
       if ((await sharedRows()) !== 0) throw new Error('Delete left the gift for Ana on Entries')
     }
@@ -652,7 +652,7 @@ export function spendingSharedCostFlowIn(language) {
     await press(await page.waitForSelector('[role="option"]', { visible: true, timeout: 5_000 }))
     await page.waitForFunction(() => !document.querySelector('[role="listbox"]'), { timeout: 5_000 })
     await pressSelector(page, press, '[data-testid="spending-shared-cost-save"]')
-    await toast(page, shared.dialog.made)
+    await toast(page, shared.edit.made)
     await backOnEntries(page)
     await dismissToasts(page)
 
@@ -709,7 +709,7 @@ export function spendingAccountEditFlowIn(language) {
  * the field, saves a second card, shows both once opened again, and clears them.
  */
 export function spendingAccountCardsFlowIn(language) {
-  const dialog = SCREEN_WORDS[language].spendingAccounts.dialog
+  const form = SCREEN_WORDS[language].spendingAccounts.form
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     const cards = () => page.$eval('[data-testid="spending-account-cards"]', (input) => input.value)
@@ -718,7 +718,7 @@ export function spendingAccountCardsFlowIn(language) {
     await fill(page, 'spending-account-cards', '3670, 12')
     await pressSelector(page, press, '[data-testid="spending-account-save"]')
     await page
-      .waitForFunction((selector, wanted) => document.querySelector(selector)?.textContent?.includes(wanted) ?? false, { timeout: 5_000 }, SPENDING_ACCOUNT_EDIT_PAGE, dialog.cardsError)
+      .waitForFunction((selector, wanted) => document.querySelector(selector)?.textContent?.includes(wanted) ?? false, { timeout: 5_000 }, SPENDING_ACCOUNT_EDIT_PAGE, form.cardsError)
       .catch(() => {
         throw new Error('a card of two digits is not refused under the field')
       })
@@ -727,7 +727,7 @@ export function spendingAccountCardsFlowIn(language) {
     await shoot('spending-account-cards-refused')
     await fill(page, 'spending-account-cards', '3670, 1234')
     await pressSelector(page, press, '[data-testid="spending-account-save"]')
-    await toast(page, dialog.saved)
+    await toast(page, form.saved)
     await dialogGone(page, SPENDING_ACCOUNT_EDIT_PAGE)
     // The toast lies over the page's Edit on a phone.
     await dismissToasts(page)
@@ -737,7 +737,7 @@ export function spendingAccountCardsFlowIn(language) {
     await shoot('spending-account-cards')
     await fill(page, 'spending-account-cards', '')
     await pressSelector(page, press, '[data-testid="spending-account-save"]')
-    await toast(page, dialog.saved)
+    await toast(page, form.saved)
     await dialogGone(page, SPENDING_ACCOUNT_EDIT_PAGE)
   }
 }
@@ -749,7 +749,7 @@ export function spendingAccountCardsFlowIn(language) {
  */
 export function spendingAccountStartDayFlowIn(language) {
   const words = SCREEN_WORDS[language]
-  const dialog = words.spendingAccounts.dialog
+  const form = words.spendingAccounts.form
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     const balance = () => page.$eval('[data-testid="spending-account-balance-today"]', (element) => element.textContent?.trim() ?? '')
@@ -763,13 +763,13 @@ export function spendingAccountStartDayFlowIn(language) {
     })
     if ((await opening()) === typedOpening) throw new Error('a later start day leaves the opening as it was')
     const save = await page.$eval('[data-testid="spending-account-save"]', (button) => button.textContent?.trim() ?? '')
-    if (save !== dialog.cutover.save) throw new Error(`the save button reads "${save}" over a start day that deletes rows`)
+    if (save !== form.cutover.save) throw new Error(`the save button reads "${save}" over a start day that deletes rows`)
     await delay(300)
     await inspect?.("the account's edit page listing what a later start day deletes")
     await shoot('spending-account-cutover')
 
     await pressSelector(page, press, '[data-testid="spending-account-save"]')
-    await toast(page, dialog.saved)
+    await toast(page, form.saved)
     await dialogGone(page, SPENDING_ACCOUNT_EDIT_PAGE)
     if ((await balance()) !== before) throw new Error(`today's balance moved from ${before} to ${await balance()} with the start day`)
     await shoot('spending-account-cutover-done')
@@ -779,7 +779,7 @@ export function spendingAccountStartDayFlowIn(language) {
     await openAccountEditPage(page, press)
     await fill(page, 'spending-account-opened-on', addDays(SAMPLE_DAY, -400))
     await page
-      .waitForFunction((selector, wanted) => document.querySelector(selector)?.textContent?.includes(wanted) ?? false, { timeout: 5_000 }, SPENDING_ACCOUNT_EDIT_PAGE, dialog.earlierStart)
+      .waitForFunction((selector, wanted) => document.querySelector(selector)?.textContent?.includes(wanted) ?? false, { timeout: 5_000 }, SPENDING_ACCOUNT_EDIT_PAGE, form.earlierStart)
       .catch(() => {
         throw new Error('an earlier start day does not say how far back the bank reaches')
       })
@@ -859,7 +859,7 @@ export async function spendingPayeePickFlow(page, { press, shoot, inspect }) {
  */
 export function spendingEntryFlowIn(language) {
   const words = SCREEN_WORDS[language]
-  const { dialog } = words.spendingEntries
+  const { edit } = words.spendingEntries
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     await newSpendingEntry(page, press, words, 'out')
@@ -874,7 +874,7 @@ export function spendingEntryFlowIn(language) {
     })
     await pressSelector(page, press, '[data-testid="spending-entry-keep-whole"]')
     await typeMoneyOutFields(page, press, words)
-    await saveSpendingEntry(page, press, dialog.added)
+    await saveSpendingEntry(page, press, edit.added)
     await dismissToasts(page)
     await spendingRowShown(page, SPENDING_PAYEE, -2500, true)
     await inspect?.('Transactions with the new entry')
@@ -882,13 +882,13 @@ export function spendingEntryFlowIn(language) {
 
     await openSpendingRow(page, press, SPENDING_PAYEE, -2500)
     await typeAmount(page, press, 'spending-entry-amount', '30')
-    await saveSpendingEntry(page, press, dialog.saved)
+    await saveSpendingEntry(page, press, edit.saved)
     await dismissToasts(page)
     await spendingRowShown(page, SPENDING_PAYEE, -3000, true)
 
     await openSpendingRow(page, press, SPENDING_PAYEE, -3000)
     await pressSelector(page, press, '[data-testid="spending-entry-delete"]')
-    await toast(page, dialog.deleted)
+    await toast(page, edit.deleted)
     await spendingRowShown(page, SPENDING_PAYEE, -3000, false)
     await undoIn(page, press, words)
     await spendingRowShown(page, SPENDING_PAYEE, -3000, true)
@@ -904,7 +904,7 @@ export function spendingEntryFlowIn(language) {
  */
 export function spendingCreditToTransferFlowIn(language) {
   const words = SCREEN_WORDS[language]
-  const { dialog } = words.spendingEntries
+  const { edit } = words.spendingEntries
   return async (page, { press, shoot: shootAs }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     await newSpendingEntry(page, press, words, 'in')
@@ -912,13 +912,13 @@ export function spendingCreditToTransferFlowIn(language) {
     await chooseStartingWith(page, press, '[data-testid="spending-entry-account"]', 'OTP current')
     await choose(page, press, await page.$('[data-testid="spending-entry-category"]'), words.spendingStarter.Salary)
     await fill(page, 'spending-entry-payee', SPENDING_PAYEE)
-    await saveSpendingEntry(page, press, dialog.added)
+    await saveSpendingEntry(page, press, edit.added)
     await dismissToasts(page)
     await openSpendingRow(page, press, SPENDING_PAYEE, 2500)
-    await pressButton(page, press, '[data-testid="spending-entry-kind"] button', dialog.kinds.transfer)
+    await pressButton(page, press, '[data-testid="spending-entry-kind"] button', edit.kinds.transfer)
     await delay(300)
     await shoot('spending-credit-to-transfer')
-    await saveSpendingEntry(page, press, dialog.saved)
+    await saveSpendingEntry(page, press, edit.saved)
     const betweenAccounts = words.spendingStarter['Between my accounts']
     await spendingRowShown(page, betweenAccounts, 2500, true)
     await spendingRowShown(page, betweenAccounts, -2500, true)
@@ -1273,7 +1273,7 @@ export function spendingDeleteNoteFlowIn(language) {
       window.location.hash = `#/spending/transactions?month=${wanted}`
     }, month)
     await openSpendingRow(page, press, 'Transfer to Revolut', -7500)
-    const wanted = words.spendingEntries.dialog.comesBack
+    const wanted = words.spendingEntries.edit.comesBack
     await page
       .waitForFunction((text) => document.querySelector('[data-testid="spending-entry-source-note"]')?.textContent?.includes(text) ?? false, { timeout: 10_000 }, wanted)
       .catch(() => {
@@ -1363,7 +1363,7 @@ export async function spendingMoneyOutFlow(page, { press, shoot, inspect }) {
   await delay(300)
   await inspect?.("the entry's edit page with its amount typed")
   await shoot('spending-money-out-dialog')
-  await saveSpendingEntry(page, press, words.spendingEntries.dialog.added)
+  await saveSpendingEntry(page, press, words.spendingEntries.edit.added)
   await spendingRowShown(page, SPENDING_PAYEE, -2500, true)
   await inspect?.('Transactions with the new entry')
   await shoot('spending-money-out')
@@ -1399,7 +1399,7 @@ async function spendingBalanceOf(page, name) {
  */
 export function spendingTransferFlowIn(language) {
   const words = SCREEN_WORDS[language]
-  const { dialog } = words.spendingEntries
+  const { edit } = words.spendingEntries
   const screens = words.spendingScreens
   const title = words.spendingStarter['Between my accounts']
   return async (page, { press, shoot: shootAs, inspect }) => {
@@ -1407,7 +1407,7 @@ export function spendingTransferFlowIn(language) {
     const before = { out: await spendingBalanceOf(page, 'OTP current'), into: await spendingBalanceOf(page, 'Revolut USD') }
     await goTo(page, '#/spending/transactions', screens.entries)
     await typeTransfer(page, press, words)
-    await saveSpendingEntry(page, press, dialog.added)
+    await saveSpendingEntry(page, press, edit.added)
     await dismissToasts(page)
     await spendingRowShown(page, title, -10000, true)
     await spendingRowShown(page, title, 10800, true)
@@ -1422,7 +1422,7 @@ export function spendingTransferFlowIn(language) {
     await goTo(page, '#/spending/transactions', screens.entries)
     await openSpendingRow(page, press, title, -10000)
     await pressSelector(page, press, '[data-testid="spending-entry-delete"]')
-    await toast(page, dialog.deleted)
+    await toast(page, edit.deleted)
     await spendingRowShown(page, title, -10000, false)
     await spendingRowShown(page, title, 10800, false)
     await undoIn(page, press, words)
@@ -1857,7 +1857,7 @@ export function spendingShortcutOfferFlowIn(language) {
       await choose(page, press, await page.$('[data-testid="spending-entry-category"]'), words.spendingStarter.Groceries)
       await fill(page, 'spending-entry-payee', payee)
       await pressSelector(page, press, '[data-testid="spending-entry-save"]')
-      await toast(page, words.spendingEntries.dialog.added)
+      await toast(page, words.spendingEntries.edit.added)
       const offered = await page.evaluate((selector, wanted) => [...document.querySelectorAll(`${selector} button`)].some((element) => element.textContent?.trim() === wanted), TOAST, quick.make)
       if (offered !== (time === 3)) throw new Error(`entry ${time} of three ${offered ? 'offers' : 'does not offer'} a quick add`)
       if (time < 3) await dismissToasts(page)
@@ -2369,7 +2369,7 @@ export function spendingAccountHandoverFlowIn(language) {
       throw new Error('giving the statement file days to the bank link shows no warning of the rows that go')
     })
     const save = await page.$eval('[data-testid="spending-account-save"]', (button) => button.textContent?.trim() ?? '')
-    if (save !== words.spendingAccounts.dialog.cutover.save) throw new Error(`the edit page saves the handover with "${save}"`)
+    if (save !== words.spendingAccounts.form.cutover.save) throw new Error(`the edit page saves the handover with "${save}"`)
     await scrollIntoDialogView(page, '[data-testid="spending-account-handover"]')
     await delay(300)
     await inspect?.("the account's edit page warning which rows go when the bank link takes the statement file days")
@@ -2378,7 +2378,7 @@ export function spendingAccountHandoverFlowIn(language) {
     await pressSelector(page, press, '[data-testid="spending-account-sources-card"] [data-testid="change-line"]:nth-child(2) [data-testid="change-edit"]')
     await editPageOpen()
     await pressSelector(page, press, '[data-testid="spending-account-source"] [data-value="by-hand"]')
-    await waitForTextIn(page, '[data-testid="spending-account-handover"]', words.spendingAccounts.dialog.handover.heldTitle(1).one).catch(() => {
+    await waitForTextIn(page, '[data-testid="spending-account-handover"]', words.spendingAccounts.form.handover.heldTitle(1).one).catch(() => {
       throw new Error('keeping the bank days by hand does not warn that the row on hold goes')
     })
     if ((await page.$('[data-testid="spending-account-handover"] ul')) !== null) throw new Error('the warning of a row on hold alone draws a list of rows')
@@ -2650,7 +2650,7 @@ export function spendingEntryPageFlowIn(language) {
       }).observe(document.body, { childList: true, subtree: true })
     })
     await pressSelector(page, press, '[data-testid="spending-entry-delete"]')
-    await toast(page, words.spendingEntries.dialog.deleted)
+    await toast(page, words.spendingEntries.edit.deleted)
     await page
       .waitForFunction(() => window.location.hash.startsWith('#/spending/transactions'), { timeout: 10_000 })
       .catch(() => {

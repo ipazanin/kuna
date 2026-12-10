@@ -324,7 +324,7 @@ export const NO_WARNINGS: CardWarnings = { leftOut: null, receipts: [], moves: [
 /** What moving an account's start day does, as the account's edit page says it: what goes and the opening worked out, or that the bank reaches back only about 90 days. */
 function startDayNote(move: StartDayMove, book: SpendingBook): ProposalNote | null {
   const label = move.account.name
-  if (move.direction === 'earlier') return move.account.kind === 'cash' ? null : { label, text: accountWords.dialog.earlierStart, tone: 'neutral' }
+  if (move.direction === 'earlier') return move.account.kind === 'cash' ? null : { label, text: accountWords.form.earlierStart, tone: 'neutral' }
   if (!deletesRecords(move)) return null
   const { title, goes, loneLegs, opening } = cutoverWords(move, book)
   return { label, text: [`${title}: ${listInWords(goes)}.`, ...(loneLegs === null ? [] : [loneLegs]), opening].join(' '), tone: 'warning' }

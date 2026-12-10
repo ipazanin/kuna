@@ -15,7 +15,7 @@ import { language } from '../../../../shared/text/language'
 
 /** The sentence a screen shows for picked entries that cannot join a shared cost. */
 export function joinRefusalLine(refusal: JoinRefusal): string {
-  return refusal === 'move' ? words.dialog.transfer : words.dialog.linked
+  return refusal === 'move' ? words.edit.transfer : words.edit.linked
 }
 
 /** Puts the rows in a shared cost in one write with Undo, and says why they cannot join one, or null while they can. */

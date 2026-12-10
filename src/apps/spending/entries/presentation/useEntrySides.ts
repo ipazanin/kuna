@@ -62,12 +62,12 @@ export function useEntrySides({ entry, transfer, lines, day }: EntryOnPage) {
     return rowOnFrom.value === null || on === null ? 'whole' : amountChangeOf(rowOnFrom.value, on, lines())
   })
 
-  const bankNote = computed(() => (rowOnFrom.value?.pending === true || rowOnTo.value?.pending === true ? words.dialog.pending : fromBooked.value || toBooked.value ? words.dialog.bookedByBank : null))
+  const bankNote = computed(() => (rowOnFrom.value?.pending === true || rowOnTo.value?.pending === true ? words.edit.pending : fromBooked.value || toBooked.value ? words.edit.bookedByBank : null))
   /** Where the entry came from, said once under its kind: what the bank fixed on it or that it has not booked it yet, and that a statement brings it back once deleted. */
   const sourceNote = computed(() => {
     const shown = entry()
     const rows = legs.value ?? (shown === null ? [] : [shown])
-    return [bankNote.value, deleteComesBack(rows) ? words.dialog.comesBack : null].filter((sentence): sentence is string => sentence !== null).join(' ')
+    return [bankNote.value, deleteComesBack(rows) ? words.edit.comesBack : null].filter((sentence): sentence is string => sentence !== null).join(' ')
   })
 
   /** The open accounts that take typed rows on the entry's day, and the ones the entry is already on, closed or filled by the bank or its file. */
@@ -80,10 +80,10 @@ export function useEntrySides({ entry, transfer, lines, day }: EntryOnPage) {
   /** A row the bank booked keeps the way its money went, since out and in set the amount's sign. A transfer needs two accounts and Between my accounts. */
   const kindOptions = computed(() => {
     const shown = entry()
-    const out = { value: 'out' as const, label: words.dialog.kinds.out }
-    const into = { value: 'in' as const, label: words.dialog.kinds.in }
+    const out = { value: 'out' as const, label: words.edit.kinds.out }
+    const into = { value: 'in' as const, label: words.edit.kinds.in }
     const movable = transferCategoryOf(store.state.workbook?.categories ?? []) !== null && (choosable.value.length > 1 || legs.value !== null)
-    return [...(shown !== null && bookedByBank(shown) ? [shown.amount < 0 ? out : into] : [out, into]), ...(movable ? [{ value: 'transfer' as const, label: words.dialog.kinds.transfer }] : [])]
+    return [...(shown !== null && bookedByBank(shown) ? [shown.amount < 0 ? out : into] : [out, into]), ...(movable ? [{ value: 'transfer' as const, label: words.edit.kinds.transfer }] : [])]
   })
 
   return { accountOf, legs, rowOnFrom, rowOnTo, fromAccountFixed, toAccountFixed, fromBooked, toBooked, amountChange, sourceNote, choosable, accountItems, kindOptions }

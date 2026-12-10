@@ -56,6 +56,25 @@ export const en = {
     edit: 'Edit',
     delete: 'Delete',
   },
+  /** What a recipe's page and edit page say when it is missing, saved or deleted, for both apps. */
+  outcome: {
+    missing: 'No such recipe',
+    saved: 'Recipe saved',
+    notSaved: 'Not saved',
+    deleted: 'Recipe deleted',
+    notDeleted: 'Not deleted',
+  },
+  /** The problems of a table recipe that both apps word the same, beside the ones that name an app's own fields and kinds. */
+  problems: {
+    'no-name': 'Give the recipe a name.',
+    'no-date': 'Pick the column of the day.',
+    'no-format': 'Pick how the day is written.',
+    'no-amount': 'Pick the amount column, or both the money out and money in columns.',
+    'no-kind': 'Add a kind of row.',
+    'unknown-kind': 'Pick a kind of row from the list.',
+    'test-no-column': 'Pick the column this kind tests.',
+    'test-no-value': 'Type a value this kind looks for.',
+  },
 }
 
 export const hr: Translation<typeof en> = {
@@ -107,6 +126,23 @@ export const hr: Translation<typeof en> = {
     reads: 'Kako čita',
     edit: 'Uredi',
     delete: 'Obriši',
+  },
+  outcome: {
+    missing: 'Nema takvog recepta',
+    saved: 'Recept je spremljen',
+    notSaved: 'Nije spremljeno',
+    deleted: 'Recept je obrisan',
+    notDeleted: 'Nije obrisano',
+  },
+  problems: {
+    'no-name': 'Dajte receptu naziv.',
+    'no-date': 'Odaberite stupac dana.',
+    'no-format': 'Odaberite kako je dan zapisan.',
+    'no-amount': 'Odaberite stupac iznosa ili oba stupca, isplate i uplate.',
+    'no-kind': 'Dodajte vrstu retka.',
+    'unknown-kind': 'Odaberite vrstu retka s popisa.',
+    'test-no-column': 'Odaberite stupac koji ova vrsta provjerava.',
+    'test-no-value': 'Upišite vrijednost koju ova vrsta traži.',
   },
 }
 

@@ -83,7 +83,7 @@ export const en = {
       description: 'No entry, part or shared cost names this payee, and no payee you keep details of has the name.',
     },
   },
-  dialog: {
+  edit: {
     edit: 'Edit details',
     title: 'Edit payee details',
     name: 'Name',
@@ -191,7 +191,7 @@ export const hr: Translation<typeof en> = {
       description: 'Nijedan unos, dio unosa ni zajednički trošak ne navodi ga, a nema ni zapisa s tim nazivom.',
     },
   },
-  dialog: {
+  edit: {
     edit: 'Uredi pojedinosti',
     title: 'Uredi pojedinosti primatelja ili platitelja',
     name: 'Naziv',

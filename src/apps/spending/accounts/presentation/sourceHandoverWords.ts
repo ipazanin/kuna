@@ -34,16 +34,16 @@ export function handoverWords(handover: SourceHandover, book: Pick<SpendingBook,
   )
   const oldDays = runs.some((run) => run.after === 'bank-link' && (run.from ?? account.openedOn) < addDays(today, -BANK_HISTORY_DAYS))
   return {
-    title: rows.length === 0 ? plural(words.dialog.handover.heldTitle(held.length), held.length) : plural(words.dialog.handover.title(rows.length), rows.length),
+    title: rows.length === 0 ? plural(words.form.handover.heldTitle(held.length), held.length) : plural(words.form.handover.title(rows.length), rows.length),
     days,
-    rows: listedRows(listed, words.dialog.handover.more),
+    rows: listedRows(listed, words.form.handover.more),
     notes: [
-      ...(receipts.length === 0 ? [] : [plural(words.dialog.handover.receipts(receipts.length), receipts.length)]),
-      ...(linked === 0 ? [] : [plural(words.dialog.handover.linked(linked), linked)]),
-      ...(loneLegs.length === 0 ? [] : [plural(words.dialog.cutover.loneLegs(loneLegs.length, accounts, categories), loneLegs.length)]),
-      ...(held.length === 0 || rows.length === 0 ? [] : [plural(words.dialog.handover.held(held.length), held.length)]),
-      words.dialog.handover.brings,
-      ...(oldDays ? [words.dialog.handover.oldBankDays] : []),
+      ...(receipts.length === 0 ? [] : [plural(words.form.handover.receipts(receipts.length), receipts.length)]),
+      ...(linked === 0 ? [] : [plural(words.form.handover.linked(linked), linked)]),
+      ...(loneLegs.length === 0 ? [] : [plural(words.form.cutover.loneLegs(loneLegs.length, accounts, categories), loneLegs.length)]),
+      ...(held.length === 0 || rows.length === 0 ? [] : [plural(words.form.handover.held(held.length), held.length)]),
+      words.form.handover.brings,
+      ...(oldDays ? [words.form.handover.oldBankDays] : []),
     ],
   }
 }

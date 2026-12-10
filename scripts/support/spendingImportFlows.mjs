@@ -64,7 +64,7 @@ import {
  */
 export function spendingBankRowFlowIn(language) {
   const words = SCREEN_WORDS[language]
-  const { dialog } = words.spendingEntries
+  const { edit } = words.spendingEntries
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     await openSpendingRow(page, press, 'CORNER MARKET', -1230)
@@ -72,9 +72,9 @@ export function spendingBankRowFlowIn(language) {
       fields.map((field) => (field.matches('input') ? field : field.querySelector('input'))?.disabled ?? false),
     )
     if (locked.length !== 2 || locked.some((disabled) => !disabled)) throw new Error(`the bank's row leaves its amount or day open: ${locked.join(', ')}`)
-    await waitForTextIn(page, '[data-testid="spending-entry-source-note"]', dialog.bookedByBank)
+    await waitForTextIn(page, '[data-testid="spending-entry-source-note"]', edit.bookedByBank)
     const kinds = await page.$$eval('[data-testid="spending-entry-kind"] button', (buttons) => buttons.map((button) => button.textContent?.trim() ?? ''))
-    if (kinds.includes(dialog.kinds.in)) throw new Error(`the bank's money out offers to become money in: ${kinds.join(', ')}`)
+    if (kinds.includes(edit.kinds.in)) throw new Error(`the bank's money out offers to become money in: ${kinds.join(', ')}`)
     await inspect?.("the bank's row on the entry's edit page")
     await shoot('spending-entry-bank-row')
     await cancelEntryEdit(page, press)
@@ -92,7 +92,7 @@ export function spendingBankRowFlowIn(language) {
       )
       .then((handle) => handle.jsonValue())
     if (listed.some((option) => option.startsWith('OTP current') || option.startsWith('Revolut'))) throw new Error(`a new entry lists accounts the bank fills: ${listed.join(', ')}`)
-    await waitForTextIn(page, SPENDING_ENTRY_EDIT_PAGE, dialog.bankAccountsHidden)
+    await waitForTextIn(page, SPENDING_ENTRY_EDIT_PAGE, edit.bankAccountsHidden)
     await delay(300)
     await inspect?.('the accounts a new entry lists')
     await shoot('spending-entry-accounts')
@@ -1260,7 +1260,7 @@ export function spendingReceiptRefileFlowIn(language) {
     await inspect?.("a receipt's line filed anew on the entry's edit page")
     await shoot('spending-entry-receipt-refile')
     await pressSelector(page, press, '[data-testid="spending-entry-save"]')
-    await toast(page, words.spendingEntries.dialog.saved)
+    await toast(page, words.spendingEntries.edit.saved)
     await entryEditDone(page)
     await rowLinesAre(page, 'Corner market', -6120, 2)
     await page
@@ -1426,7 +1426,7 @@ export function spendingPendingRowFlowIn(language) {
     await inspect?.('a row the bank has not booked yet')
     await shoot('spending-entry-pending-row')
     await openSpendingRow(page, press, 'City pharmacy', -1890)
-    await waitForTextIn(page, '[data-testid="spending-entry-source-note"]', entries.dialog.pending)
+    await waitForTextIn(page, '[data-testid="spending-entry-source-note"]', entries.edit.pending)
     await inspect?.('the edit page of a row the bank has not booked yet')
     await shoot('spending-entry-pending')
     await cancelEntryEdit(page, press)
@@ -1512,7 +1512,7 @@ export function spendingImportStartEarlierFlowIn(language, paths) {
     await openAccountEditPage(page, press)
     await fill(page, 'spending-account-opened-on', addDays(SAMPLE_DAY, -5))
     await pressSelector(page, press, '[data-testid="spending-account-save"]')
-    await toast(page, words.spendingAccounts.dialog.saved)
+    await toast(page, words.spendingAccounts.form.saved)
     await dismissToasts(page)
     await page.evaluate(() => (window.location.hash = '#/spending/transactions?tab=import'))
     await dropSpendingFile(page, paths.revolut)
@@ -1537,7 +1537,7 @@ export function spendingImportStartEarlierFlowIn(language, paths) {
     await editPageOpen()
     await fill(page, 'spending-account-opened-on', addDays(SAMPLE_DAY, -30))
     await pressSelector(page, press, '[data-testid="spending-account-save"]')
-    await toast(page, words.spendingAccounts.dialog.saved)
+    await toast(page, words.spendingAccounts.form.saved)
     await page.waitForSelector('[data-testid="spending-dry-run-summary"]', { visible: true, timeout: 10_000 }).catch(() => {
       throw new Error('Save on the edit page returned to an import with no dry run')
     })

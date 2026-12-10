@@ -5,6 +5,7 @@ import type { LoadedImportFile } from '../application/importStatements'
 import { fittingRecipes } from '../domain/tableRecipes'
 import type { TableRecipe } from '../domain/tableRecipes'
 import { loadImportFile } from '../infrastructure/importFiles'
+import { heldFileLifecycle } from '../../../../shared/recipes/presentation/heldFileLifecycle'
 import { forgetAnswers, noAnswers } from './useDryRun'
 import type { DryRunAnswers } from './useDryRun'
 
@@ -21,7 +22,7 @@ const loaded = shallowRef<LoadedImportFile | null>(null)
 const recipeChoice = ref('')
 const imported = ref<ReadonlySet<string> | null>(null)
 const answers = noAnswers()
-let books: string | null = null
+const { holdFor, leave, clear } = heldFileLifecycle({ picked, wasWritten: () => imported.value !== null, clearRead })
 
 export interface HeldCompanyImport {
   /** The file as the drop place holds it, which choosing again empties while the read file stays. */
@@ -74,20 +75,6 @@ function pickFirstFitting(recipes: readonly TableRecipe[]): void {
   const file = loaded.value
   const fit = file?.kind === 'table' ? fittingRecipes(file.cells, recipes)[0] : undefined
   recipeChoice.value = fit === undefined ? '' : String(fit.saved.id)
-}
-
-function leave(): void {
-  if (imported.value !== null) clear()
-}
-
-function holdFor(booksKey: string): void {
-  if (books !== null && books !== booksKey) clear()
-  books = booksKey
-}
-
-function clear(): void {
-  picked.value = null
-  clearRead()
 }
 
 function clearRead(): void {

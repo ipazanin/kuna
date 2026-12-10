@@ -25,7 +25,7 @@ const props = defineProps<{
   tried: boolean
 }>()
 
-const happeningOptions = computed(() => props.form.happenings.value.map((value) => ({ value, label: words.dialog.happenings[value] })))
+const happeningOptions = computed(() => props.form.happenings.value.map((value) => ({ value, label: words.form.happenings[value] })))
 // The form's own reactive fields, bound as each kind's model so its fields write into them.
 const { texts: typedTexts, rateTyped } = props.form
 const texts = computed({
@@ -36,8 +36,8 @@ const texts = computed({
 
 <template>
   <div v-if="form.happenings.value.length > 1" class="mb-5">
-    <p class="mb-2 type-label">{{ words.dialog.happened }}</p>
-    <ChoiceButtons v-model="texts.happened" :options="happeningOptions" :label="words.dialog.happened" data-testid="transaction-happened" />
+    <p class="mb-2 type-label">{{ words.form.happened }}</p>
+    <ChoiceButtons v-model="texts.happened" :options="happeningOptions" :label="words.form.happened" data-testid="transaction-happened" />
   </div>
   <FormGrid data-testid="transaction-form" :data-kind="form.kind.value">
     <TradeFields v-if="form.kind.value === 'trade'" v-model="texts" :book="book" :errors="form.errors.value" :tried="tried" />

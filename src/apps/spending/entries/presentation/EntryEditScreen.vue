@@ -22,6 +22,7 @@ import TransferToFields from './TransferToFields.vue'
 import { useTransferTyping } from './useTransferTyping'
 import { useEntrySides } from './useEntrySides'
 import { addLinkedEntry, removeEntry, removeSplitOf, writeEntry, writeTransfer } from '../application/entryWrites'
+import { words as feeWords } from '../application/words'
 import type { ShownTarget } from '../../links/application/linkTargets'
 import type { LinkStep } from '../../links/application/linkWithRecord'
 import type { LinkTarget } from '../../links/domain/linkTarget'
@@ -234,7 +235,7 @@ async function save(): Promise<void> {
   const offered = filed === undefined ? null : { account: fromAccount.id, payee: payee.value, amount: signed, category: filed.id, note: note.value, labels: labels.value }
   const follow = offered === null ? {} : shortcutOffer(state.workbook, () => state.records, writes, offered, on)
   await writeAndLeave(
-    () => writes.write(shown === null ? words.dialog.added : words.dialog.saved, work, { failedTitle: shown === null ? spendingWords.form.notAdded : spendingWords.form.notSaved, ...follow }),
+    () => writes.write(shown === null ? words.edit.added : words.edit.saved, work, { failedTitle: shown === null ? spendingWords.form.notAdded : spendingWords.form.notSaved, ...follow }),
     () => {
       rememberLastAccount(fromAccount)
       page.value?.leave(shown === null ? SPENDING_TRANSACTIONS_ROUTE : entryLink(shown))
@@ -281,7 +282,7 @@ function transferWrite(): ((unit: UnitOfWork) => void) | null {
   const typed = draft.value
   const on = day.value
   if (typed === null || fixed === null || on === null) return null
-  const transfer = newTransfer(typed, { date: on, note: note.value, category: fixed.id }, categories.value, words.dialog.fee)
+  const transfer = newTransfer(typed, { date: on, note: note.value, category: fixed.id }, categories.value, feeWords.transferFee)
   const records = state.records
   const book = state.workbook
   if ('refused' in transfer || records === null || book === null) return null
@@ -325,7 +326,7 @@ async function remove(): Promise<void> {
   const records = state.records
   if (shown === null || records === null) return
   await writeAndLeave(
-    () => writes.write(words.dialog.deleted, (unit) => removeEntry(unit, records, shown), { key: 'delete', failedTitle: spendingWords.form.notDeleted }),
+    () => writes.write(words.edit.deleted, (unit) => removeEntry(unit, records, shown), { key: 'delete', failedTitle: spendingWords.form.notDeleted }),
     () => page.value?.leaveTo(transactionsLink(monthOf(shown.date))),
   )
 }
@@ -345,8 +346,8 @@ watch(
     ref="page"
     :back="back"
     :state="pageState"
-    :title="addingInAppWords?.open ?? (adding ? words.dialog.addTitle : words.dialog.editTitle)"
-    :description="addingInAppWords?.help ?? (adding ? words.dialog.description : entryName)"
+    :title="addingInAppWords?.open ?? (adding ? words.edit.addTitle : words.edit.editTitle)"
+    :description="addingInAppWords?.help ?? (adding ? words.edit.description : entryName)"
     :missing="{ title: screenWords.entry, line: words.page.missing, description: words.page.missingHelp, icon: 'i-lucide-search-x' }"
     form-id="spending-entry"
     :changed="changed && !writing"
@@ -371,16 +372,16 @@ watch(
       :link="entry === null ? addLinked : undefined"
     />
     <FormGrid v-else data-testid="spending-entry-fields">
-      <UFormField v-if="whole" :label="words.dialog.kind" class="sm:col-span-2">
-        <ChoiceButtons v-model="kind" :options="kindOptions" :label="words.dialog.kind" data-testid="spending-entry-kind" />
+      <UFormField v-if="whole" :label="words.edit.kind" class="sm:col-span-2">
+        <ChoiceButtons v-model="kind" :options="kindOptions" :label="words.edit.kind" data-testid="spending-entry-kind" />
       </UFormField>
       <p v-if="sourceNote !== ''" class="type-aside sm:col-span-2" data-testid="spending-entry-source-note">{{ sourceNote }}</p>
-      <UFormField :label="spendingWords.form.amountIn(from?.currency ?? '')" :help="amountChange === 'parts' ? words.dialog.partsAddUp : ''" :error="(tried && errors.amount) || false">
+      <UFormField :label="spendingWords.form.amountIn(from?.currency ?? '')" :help="amountChange === 'parts' ? words.edit.partsAddUp : ''" :error="(tried && errors.amount) || false">
         <MoneyInput v-model="amount" :placeholder="spendingWords.form.amountPlaceholder" :disabled="amountChange !== 'whole'" class="w-full" data-testid="spending-entry-amount" />
       </UFormField>
       <UFormField
-        :label="kind === 'transfer' ? words.dialog.fromAccount : words.dialog.account"
-        :help="bankAccountsHidden ? words.dialog.bankAccountsHidden : ''"
+        :label="kind === 'transfer' ? words.edit.fromAccount : words.edit.account"
+        :help="bankAccountsHidden ? words.edit.bankAccountsHidden : ''"
         :error="(tried && errors.account) || false"
       >
         <USelect v-model="account" :items="accountItems" :disabled="fromAccountFixed || split" class="w-full" data-testid="spending-entry-account" />
@@ -401,12 +402,12 @@ watch(
         :tried="tried"
       />
       <template v-else>
-        <UFormField :label="words.dialog.payee">
+        <UFormField :label="words.edit.payee">
           <PayeeField v-model="payee" @update:model-value="memory.fill($event, kind)" />
         </UFormField>
         <UFormField
           v-if="whole"
-          :label="words.dialog.category"
+          :label="words.edit.category"
           :help="memory.filled.value ? payeeWords.filledFromPayee : ''"
           :error="(tried && errors.category) || false"
           :ui="{ container: 'flex flex-col' }"
@@ -414,17 +415,17 @@ watch(
           <OptionalSelect
             v-model="category"
             :items="categoryItems"
-            :none="words.dialog.noCategory"
-            :search="words.dialog.findCategory"
+            :none="words.edit.noCategory"
+            :search="words.edit.findCategory"
             :clearable="wholeItem?.link == null"
             class="w-full"
             data-testid="spending-entry-category"
             @update:model-value="memory.pickedByHand"
           />
-          <CountsUnderField v-model="countsUnder" :entry-payee="payee" :name="words.dialog.countsUnder" class="order-last mt-1" />
+          <CountsUnderField v-model="countsUnder" :entry-payee="payee" :name="words.edit.countsUnder" class="order-last mt-1" />
         </UFormField>
       </template>
-      <UFormField :label="words.dialog.date" :error="(tried && errors.date) || false">
+      <UFormField :label="words.edit.date" :error="(tried && errors.date) || false">
         <DayField v-model="date" :disabled="fromBooked || toBooked" class="w-full" data-testid="spending-entry-date" />
       </UFormField>
       <UFormField v-if="whole" :label="spendingWords.form.note" :class="{ 'sm:col-span-2': noteTakesRow }">
@@ -509,7 +510,7 @@ watch(
       />
       <UButton
         v-else-if="entry !== null"
-        :label="words.dialog.delete"
+        :label="words.edit.delete"
         icon="i-lucide-trash-2"
         color="error"
         variant="ghost"

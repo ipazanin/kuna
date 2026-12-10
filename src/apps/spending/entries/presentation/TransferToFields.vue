@@ -32,21 +32,21 @@ const props = defineProps<{
   tried: boolean
 }>()
 
-const feeHelp = computed(() => (props.fee === null || props.feeOn === null ? words.dialog.arrivedHelp : words.dialog.feeHelp(formatAccountMoney(props.fee, props.feeOn.currency), props.feeOn.name)))
+const feeHelp = computed(() => (props.fee === null || props.feeOn === null ? words.edit.arrivedHelp : words.edit.feeHelp(formatAccountMoney(props.fee, props.feeOn.currency), props.feeOn.name)))
 </script>
 
 <template>
-  <UFormField :label="words.dialog.toAccount" :error="(tried && errors.toAccount) || false">
+  <UFormField :label="words.edit.toAccount" :error="(tried && errors.toAccount) || false">
     <USelect v-model="toAccount" :items="[...items]" :disabled="toFixed" class="w-full" data-testid="spending-entry-to-account" />
   </UFormField>
-  <UFormField v-if="twoCurrencies" :label="spendingWords.form.amountIn(to?.currency ?? '')" :help="words.dialog.arrivedHelp" :error="(tried && errors.toAmount) || false">
+  <UFormField v-if="twoCurrencies" :label="spendingWords.form.amountIn(to?.currency ?? '')" :help="words.edit.arrivedHelp" :error="(tried && errors.toAmount) || false">
     <MoneyInput v-model="toAmount" :placeholder="spendingWords.form.amountPlaceholder" :disabled="toBooked" class="w-full" data-testid="spending-entry-to-amount" />
   </UFormField>
   <template v-else-if="feeOn !== null">
-    <UFormField :label="words.dialog.lessArrived">
-      <USwitch v-model="lessArrived" :label="words.dialog.feeTaken" data-testid="spending-entry-less-arrived" />
+    <UFormField :label="words.edit.lessArrived">
+      <USwitch v-model="lessArrived" :label="words.edit.feeTaken" data-testid="spending-entry-less-arrived" />
     </UFormField>
-    <UFormField v-if="lessArrived" :label="words.dialog.arrivedIn(to?.currency ?? '')" :help="feeHelp" :error="(tried && errors.toAmount) || false">
+    <UFormField v-if="lessArrived" :label="words.edit.arrivedIn(to?.currency ?? '')" :help="feeHelp" :error="(tried && errors.toAmount) || false">
       <MoneyInput v-model="toAmount" :placeholder="spendingWords.form.amountPlaceholder" :disabled="toBooked" class="w-full" data-testid="spending-entry-to-amount" />
     </UFormField>
   </template>

@@ -63,7 +63,7 @@ const facts = computed((): Fact[] => {
 </script>
 
 <template>
-  <section class="mt-6 border-t border-default pt-4" :aria-label="words.dialog.summary" data-testid="transaction-summary">
+  <section class="mt-6 border-t border-default pt-4" :aria-label="words.form.summary" data-testid="transaction-summary">
     <NoteLine v-if="preview.beyondHeld" size="body" tone="warning" class="mb-3" data-testid="transaction-beyond-held">{{ words.summary.beyondHeld(dayLabel(trade.date)) }}</NoteLine>
     <template v-else>
       <FactGrid :facts="facts" />

@@ -182,7 +182,7 @@ export const en = {
       missing: 'No such rule',
       missingHelp: 'It may have been deleted. Sorting lists every rule you keep.',
     },
-    dialog: {
+    form: {
       addTitle: 'Add a rule',
       editTitle: 'Edit a rule',
       description: 'Every condition must fit a row. A condition with several values fits when any of them does.',
@@ -442,7 +442,7 @@ export const hr: Translation<typeof en> = {
       missing: 'Nema takvog pravila',
       missingHelp: 'Možda je obrisano. Razvrstavanje navodi svako pravilo koje vodite.',
     },
-    dialog: {
+    form: {
       addTitle: 'Dodaj pravilo',
       editTitle: 'Uredi pravilo',
       description: 'Stavci mora odgovarati svaki uvjet. Uvjet s više vrijednosti odgovara kad odgovara bilo koja od njih.',

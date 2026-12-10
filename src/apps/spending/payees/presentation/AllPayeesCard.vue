@@ -93,7 +93,7 @@ function showMenu(payee: PayeeTotals): void {
     title: payee.name,
     actions: [
       openAction(payeePageLink(payee.key, props.period)),
-      editAction(editPayeeLink(payee.key, props.period), words.dialog.edit),
+      editAction(editPayeeLink(payee.key, props.period), words.edit.edit),
       ...(props.totals.length > 1 ? [pickAction(() => pick(payee.key))] : []),
     ],
   }

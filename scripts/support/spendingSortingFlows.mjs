@@ -191,7 +191,7 @@ export function spendingRulesAddFlowIn(language) {
     await inspect?.('the page that adds a rule, with three payees for Fuel in one condition')
     await shoot('spending-rules-add-page')
     await pressSelector(page, press, '[data-testid="spending-rule-form-save"]')
-    await toast(page, rules.dialog.saved)
+    await toast(page, rules.form.saved)
     await countOf(page, RULE, 5, 'the Fuel rule should join the list')
     await spendingRuleOf(page, 'Ina Kozjak Sjever')
     await undoIn(page, press, words)
@@ -202,7 +202,7 @@ export function spendingRulesAddFlowIn(language) {
     await fillCondition(page, press, 0, rules.tests.payee_contains, 'Corner')
     await chooseCategory(page, press, await page.$('[data-testid="spending-rule-form-category"]'), words.spendingStarter['Eating out'])
     await pressSelector(page, press, '[data-testid="spending-rule-form-save"]')
-    await toast(page, rules.dialog.saved)
+    await toast(page, rules.form.saved)
     await countOf(page, RULE, 5, 'the Corner rule should join the list')
     await page.waitForSelector(OVERLAP, { visible: true, timeout: 10_000 })
     await dismissToasts(page)
@@ -252,7 +252,7 @@ export function spendingRulesMoveFlowIn(language) {
     await fillCondition(page, press, 0, rules.tests.payee_contains, 'Corner')
     await chooseCategory(page, press, await page.$('[data-testid="spending-rule-form-category"]'), words.spendingStarter['Eating out'])
     await pressSelector(page, press, '[data-testid="spending-rule-form-save"]')
-    await toast(page, rules.dialog.saved)
+    await toast(page, rules.form.saved)
     await countOf(page, RULE, 5, 'the Corner rule should join the list')
     await dismissToasts(page)
     for (let place = await cornerPlace(page); place > 0; place = await cornerPlace(page)) {
@@ -337,7 +337,7 @@ export function spendingRulesConditionsFlowIn(language) {
     await inspect?.('the question whether rows already in the book follow the rule')
     await shoot('spending-rules-apply')
     await pressSelector(page, press, '[data-testid="spending-rule-only-new"]')
-    await toast(page, rules.dialog.saved)
+    await toast(page, rules.form.saved)
     await countOf(page, RULE, 5, 'Only new rows should still write the rule')
     const made = await spendingRuleOf(page, 'City pharmacy')
     if ((await made.$$('.list-row-title, [data-testid="spending-rule-more-test"]')).length !== 3) throw new Error('the rule should read its three conditions one to a line')
@@ -365,14 +365,14 @@ export function spendingRuleWithdrawalFlowIn(language) {
     await elementSays(page, '[data-testid="spending-rule-goes-to"]', [rules.withdrawalByCurrency], 'the Bankomat rule does not say where its cash goes')
     await shootAt(page, shoot, group, 'spending-rules-withdrawal')
     await openSpendingRule(page, press, group)
-    await elementSays(page, DETAILS, [rules.dialog.goesTo, rules.withdrawalByCurrency], "the Bankomat rule's page does not say where its cash goes")
+    await elementSays(page, DETAILS, [rules.form.goesTo, rules.withdrawalByCurrency], "the Bankomat rule's page does not say where its cash goes")
     await editOpenRule(page, press)
     await chooseCategory(page, press, await page.$('[data-testid="spending-rule-form-goes-to"]'), 'Cash')
     await delay(300)
     await inspect?.("the rule's edit page with where the money goes")
     await shoot('spending-rule-page-withdrawal')
     await pressSelector(page, press, '[data-testid="spending-rule-form-save"]')
-    await toast(page, rules.dialog.changed)
+    await toast(page, rules.form.changed)
     await elementSays(page, DETAILS, [rules.withdrawalTo('Cash')], "the Bankomat rule's page does not name Cash")
     await undoIn(page, press, words)
     await elementSays(page, DETAILS, [rules.withdrawalByCurrency], 'Undo did not put the rule back')
@@ -771,7 +771,7 @@ export function spendingLimitFlowIn(language) {
     await inspect?.('the page that sets a limit')
     await shoot('spending-limit-new')
     await pressSelector(page, press, '[data-testid="spending-limit-save"]')
-    await toast(page, limits.dialog.set)
+    await toast(page, limits.edit.set)
     await dismissToasts(page)
     await spendingLimitShown(page, transport, true)
     await shoot('spending-limit-set')
@@ -789,7 +789,7 @@ export function spendingLimitFlowIn(language) {
     await editSpendingLimit(page, press)
     await shoot('spending-limit-edit')
     await pressSelector(page, press, '[data-testid="spending-limit-end"]')
-    await toast(page, limits.dialog.ended)
+    await toast(page, limits.edit.ended)
     await page.waitForSelector(`${LIMIT_PAGE} [data-testid="spending-limit-page-edit"]`, { visible: true, timeout: 10_000 }).catch(() => {
       throw new Error("End limit did not go back to the limit's page")
     })
@@ -815,7 +815,7 @@ export function spendingYearlyCostFlowIn(language) {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     await newSpendingLimit(page, press)
     await choose(page, press, await page.$('[data-testid="spending-limit-category"]'), health)
-    await pressButton(page, press, '[data-testid="spending-limit-every"] button', limits.dialog.onceAYear)
+    await pressButton(page, press, '[data-testid="spending-limit-every"] button', limits.edit.onceAYear)
     await typeAmount(page, press, 'spending-limit-amount', '240')
     await chooseAt(page, press, '[data-testid="spending-limit-due"]', 'last')
     await page
@@ -826,7 +826,7 @@ export function spendingYearlyCostFlowIn(language) {
     await inspect?.('the page that sets a yearly cost')
     await shoot('spending-yearly-new')
     await pressSelector(page, press, '[data-testid="spending-limit-save"]')
-    await toast(page, limits.dialog.set)
+    await toast(page, limits.edit.set)
     await spendingLimitShown(page, health, true)
     await page
       .waitForFunction(
@@ -851,7 +851,7 @@ export function spendingYearlyCostFlowIn(language) {
  */
 export function spendingFeeTransferFlowIn(language) {
   const words = SCREEN_WORDS[language]
-  const { dialog } = words.spendingEntries
+  const { edit } = words.spendingEntries
   const screens = words.spendingScreens
   const title = words.spendingStarter['Between my accounts']
   return async (page, { press, shoot: shootAs, inspect }) => {
@@ -870,7 +870,7 @@ export function spendingFeeTransferFlowIn(language) {
       })
     await inspect?.("the entry's edit page with less arrived")
     await shoot('spending-fee-transfer-dialog')
-    await saveSpendingEntry(page, press, dialog.added)
+    await saveSpendingEntry(page, press, edit.added)
     await spendingRowShown(page, title, -10000, true)
     await spendingRowShown(page, title, 10000, true)
     await spendingRowShown(page, 'Revolut', -70, true)
@@ -921,7 +921,7 @@ export async function spendingFoodLimitFlow(page, { press, shoot, inspect }) {
   await delay(300)
   await inspect?.("the edit page of Food's limit")
   await pressSelector(page, press, '[data-testid="spending-limit-save"]')
-  await toast(page, words.spendingBudgets.dialog.set)
+  await toast(page, words.spendingBudgets.edit.set)
   await dismissToasts(page)
   await page.waitForSelector(`${LIMIT_PAGE} [data-testid="spending-limit-page-edit"]`, { visible: true, timeout: 10_000 }).catch(() => {
     throw new Error("Save on a limit's edit page did not go back to the limit's page")
@@ -1246,7 +1246,7 @@ export function spendingEventsFlowIn(language) {
     await delay(300)
 
     await editEvent()
-    await says(events.dialog.deleteHelp(events.dialog.parts(1).one), 'the edit page of an event with a part put in by hand does not say Delete puts it back on its day')
+    await says(events.edit.deleteHelp(events.edit.parts(1).one), 'the edit page of an event with a part put in by hand does not say Delete puts it back on its day')
     await inspect?.('the edit page of an event with a part put in by hand')
     await shoot('spending-event-edit')
     await page.evaluate(() => {
@@ -1396,19 +1396,19 @@ export function spendingSelectEventFlowIn(language) {
  */
 export function spendingEntryEventFlowIn(language) {
   const words = SCREEN_WORDS[language]
-  const { dialog } = words.spendingEntries
+  const { edit } = words.spendingEntries
   const prague = language === 'en' ? 'Prague' : 'Prag'
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     await openSpendingRow(page, press, 'Streaming service', -1399)
     const field = await page.waitForSelector('[data-testid="spending-entry-event"]', { visible: true, timeout: 10_000 })
     const shown = await field.evaluate((element) => element.textContent?.trim() ?? '')
-    if (shown !== dialog.noEvent) throw new Error(`the streaming subscription's Event field shows "${shown}", not ${dialog.noEvent}`)
+    if (shown !== edit.noEvent) throw new Error(`the streaming subscription's Event field shows "${shown}", not ${edit.noEvent}`)
     await inspect?.("the entry's edit page with the Event field of a part taken out of every event")
     await shoot('spending-entry-event')
-    await chooseStartingWith(page, press, '[data-testid="spending-entry-event"]', dialog.byDays(prague))
+    await chooseStartingWith(page, press, '[data-testid="spending-entry-event"]', edit.byDays(prague))
     await pressSelector(page, press, '[data-testid="spending-entry-save"]')
-    await toast(page, dialog.saved)
+    await toast(page, edit.saved)
     await entryEditDone(page)
     await undoIn(page, press, words)
     await dismissToasts(page)
@@ -1436,9 +1436,9 @@ export function spendingLoanRuleFlowIn(language) {
     await shootAt(page, shoot, '[data-testid="spending-rule-goes-to"]', 'spending-rules-loan-made')
     await dismissToasts(page)
     await openSpendingRule(page, press, await page.$('[data-testid="spending-rule"]'))
-    await elementSays(page, '[data-testid="spending-rule-details"]', [rules.dialog.pays, rules.paysLoan('Home loan')], "the rule's page does not name the loan its rows pay")
+    await elementSays(page, '[data-testid="spending-rule-details"]', [rules.form.pays, rules.paysLoan('Home loan')], "the rule's page does not name the loan its rows pay")
     await editOpenRule(page, press)
-    await elementSays(page, '[data-testid="spending-rule-form"]', [rules.dialog.pays, rules.dialog.paysHelp, rules.dialog.interestUnder], "the rule's edit page does not show the loan its rows pay")
+    await elementSays(page, '[data-testid="spending-rule-form"]', [rules.form.pays, rules.form.paysHelp, rules.form.interestUnder], "the rule's edit page does not show the loan its rows pay")
     await delay(300)
     await inspect?.('the edit page of a rule whose rows pay the home loan')
     await shoot('spending-rule-page-loan')
@@ -1685,16 +1685,16 @@ async function waitsOnReview(page, payee) {
  */
 export function spendingCategoryClearFlowIn(language) {
   const words = SCREEN_WORDS[language]
-  const dialog = words.spendingEntries.dialog
+  const edit = words.spendingEntries.edit
   const trigger = `${SPENDING_ENTRY_EDIT_PAGE} [data-testid="spending-entry-category"]`
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     await openSpendingRow(page, press, 'Hotel Old Town', -24000)
     await shootAt(page, shoot, trigger, 'spending-entry-category-filled', { inspected: () => inspect?.("a filed entry's category with its cross") })
     await clearChoice(page, press, trigger, language)
-    await triggerReads(page, trigger, dialog.noCategory)
+    await triggerReads(page, trigger, edit.noCategory)
     await shootAt(page, shoot, trigger, 'spending-entry-category-cleared', { inspected: () => inspect?.("an entry's category cleared by the cross") })
-    await saveSpendingEntry(page, press, dialog.saved)
+    await saveSpendingEntry(page, press, edit.saved)
     await waitsOnReview(page, 'Hotel Old Town')
     await delay(300)
     await inspect?.('a cleared row waiting on To review')
@@ -1708,8 +1708,8 @@ export function spendingCategoryClearFlowIn(language) {
     await newSpendingEntry(page, press, words, 'out')
     await typeAmount(page, press, 'spending-entry-amount', '12')
     await fill(page, 'spending-entry-payee', 'Market stall by the station')
-    await triggerReads(page, trigger, dialog.noCategory)
-    await saveSpendingEntry(page, press, dialog.added)
+    await triggerReads(page, trigger, edit.noCategory)
+    await saveSpendingEntry(page, press, edit.added)
     await waitsOnReview(page, 'Market stall by the station')
     await undoIn(page, press, words)
     await dismissToasts(page)
@@ -1726,7 +1726,7 @@ export function spendingCategoryClearFlowIn(language) {
     await typePayee(page, press, 'corner market')
     await page.keyboard.press('Escape')
     await payeeListGone(page)
-    await triggerReads(page, trigger, dialog.noCategory)
+    await triggerReads(page, trigger, edit.noCategory)
     await cancelEntryEdit(page, press)
   }
 }

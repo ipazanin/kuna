@@ -32,7 +32,7 @@ export interface TransactionLine {
 
 /** A record named by what happened and its day, such as Buy on 12 Oct 2026, as its page and its edit page name it. */
 export function transactionName(entry: TransactionRecord): string {
-  return words.page.name(words.dialog.happenings[happeningOf(entry)], dayLabel(entry.record.date))
+  return words.page.name(words.form.happenings[happeningOf(entry)], dayLabel(entry.record.date))
 }
 
 function units(quantity: Decimal): string {

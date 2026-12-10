@@ -133,7 +133,7 @@ export const optionalSelectsAllowed = {
   'src/apps/spending/payees/presentation/CountsUnderField.vue': { 'counts-under-pick': "Picking the entry's payee, first on the list, sets it back to blank." },
   'src/apps/spending/statements/presentation/ReviewPanel.vue': { 'spending-review-file-picked': 'Picking files the picked rows at once and keeps nothing.' },
   'src/apps/spending/statements/presentation/RuleEditScreen.vue': {
-    'words.rules.dialog.noCategory': 'No category is a real choice for a rule that only labels, apart from the blank the page refuses.',
+    'words.rules.form.noCategory': 'No category is a real choice for a rule that only labels, apart from the blank the page refuses.',
   },
 }
 

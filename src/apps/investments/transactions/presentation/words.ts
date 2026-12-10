@@ -56,7 +56,7 @@ export const en = {
     atRate: (amount: string, rate: string) => `${amount} at ${rate}`,
     spunOff: (received: string, parent: string) => `${received} from ${parent}`,
   },
-  dialog: {
+  form: {
     addTitle: 'Add a transaction',
     changeTitle: 'Change a transaction',
     description: 'Start from what happened. Undo takes back any change.',
@@ -275,7 +275,7 @@ export const hr: Translation<typeof en> = {
     atRate: (amount, rate) => `${amount} po tečaju ${rate}`,
     spunOff: (received, parent) => `${received} iz ${parent}`,
   },
-  dialog: {
+  form: {
     addTitle: 'Dodaj transakciju',
     changeTitle: 'Uredi transakciju',
     description: 'Krenite od onoga što se dogodilo. Svaku promjenu možete poništiti.',

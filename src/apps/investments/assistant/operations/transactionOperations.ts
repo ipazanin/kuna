@@ -433,7 +433,7 @@ export const TRANSACTION_STEPS: InvestmentSteps = {
       const record = drafted(card, TRADE_FORM, null, { ...input, side: 'buy' })
       if (record.kind !== 'trade') throw new StepRefused(words.refusals.notABuy)
       const instrument = found(card.book.instruments, record.record.instrument, 'instrument')
-      const deposit = matchingDeposit(record.record, instrument, recordIdOf(CASH_MOVEMENT_RECORDS, newRecordId()), transactionWords.dialog.alreadyHeldNote)
+      const deposit = matchingDeposit(record.record, instrument, recordIdOf(CASH_MOVEMENT_RECORDS, newRecordId()), transactionWords.form.alreadyHeldNote)
       writeTransaction(unit, null, record)
       writeTransaction(unit, null, { kind: 'cash-movement', record: deposit })
       return unchanged(card)

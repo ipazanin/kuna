@@ -67,7 +67,7 @@ export const en = {
     help: 'Rows before this day stay out of Kuna.',
     between: (earliest: CivilDate, latest: CivilDate) => `Pick a day ${daySpanInText({ from: earliest, to: latest })}.`,
   },
-  dialog: {
+  form: {
     addTitle: 'Add an account',
     editTitle: 'Edit an account',
     description: 'One account for each currency, so a card that holds euros and dollars is two accounts.',
@@ -193,7 +193,7 @@ export const hr: Translation<typeof en> = {
     help: 'Retci prije ovog dana ostaju izvan Kune.',
     between: (earliest, latest) => `Odaberi dan ${daySpanInText({ from: earliest, to: latest })}`,
   },
-  dialog: {
+  form: {
     addTitle: 'Dodaj račun',
     editTitle: 'Uredi račun',
     description: 'Jedan račun za svaku valutu, pa je kartica s eurima i dolarima dva računa.',
