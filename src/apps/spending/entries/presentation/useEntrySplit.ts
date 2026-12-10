@@ -175,4 +175,6 @@ export function useEntrySplit({ held, follows, row, amount }: EntryBeingSplit, k
   return { splitting, parts, payees, payeesOpen, partFiling, whole, sum, begin, halve, categoryError, outcome, refusal, draft, writeOf }
 }
 
+export type EntrySplit = ReturnType<typeof useEntrySplit>
+
 export type EntrySplitTyping = ReturnType<typeof useEntrySplit>

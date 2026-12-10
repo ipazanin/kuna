@@ -61,15 +61,14 @@ const subtitle = computed(() => {
   if (waiting.value) return rateWords.loading
   return unratedNote(totals.value.reduce((sum, payee) => sum + payee.unrated, 0))
 })
-const people = computed(() => new Set(totals.value.filter((payee) => isPerson(directory.value, payee.name)).map((payee) => payee.key)))
+const people = computed(() => new Set(everyPayee.value.filter((payee) => isPerson(directory.value, payee.name)).map((payee) => payee.key)))
 
 /** The payees over all time that look like one firm, as groups. */
 const lookalikes = computed(() => {
   const book = state.workbook
   if (book === null) return []
   const byKey = new Map(everyPayee.value.map((payee) => [payee.key, payee]))
-  const everyPerson = new Set(everyPayee.value.filter((payee) => isPerson(directory.value, payee.name)).map((payee) => payee.key))
-  return lookalikePayees(everyPayee.value, book.payees, everyPerson, book.settings.payeesNotSame).map((keys) => keys.flatMap((key) => byKey.get(key) ?? []))
+  return lookalikePayees(everyPayee.value, book.payees, people.value, book.settings.payeesNotSame).map((keys) => keys.flatMap((key) => byKey.get(key) ?? []))
 })
 
 /** The keys of the payees picked on All payees to merge, or null while a tap opens a payee. */

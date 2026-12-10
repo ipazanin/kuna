@@ -13,8 +13,8 @@ import { words as rateWords } from '../../rates/presentation/words'
 import { words as screenWords } from '../../screenWords'
 import { useSpendingBooks } from '../../workbook/application/spendingStore'
 import { words as entryWords } from '../../entries/presentation/words'
-import { earliestOf, today } from '../../../../shared/calendar/civilDate'
-import { addMonths, monthOf, monthsFrom } from '../../../../shared/calendar/monthKey'
+import { today } from '../../../../shared/calendar/civilDate'
+import { addMonths, monthOf } from '../../../../shared/calendar/monthKey'
 import { monthLabel } from '../../../../shared/calendar/monthLabel'
 import { negateMoney } from '../../../../shared/money/money'
 import { formatMoney } from '../../../../shared/money/moneyFormat'
@@ -80,15 +80,8 @@ const caption = computed(() => {
 const months = computed(() => {
   const shown = category.value
   const counted = figures.value
-  const first = earliestOf(runs.value.map((held) => held.from))
-  const last = addMonths(current, -1)
-  if (shown === null || counted === null || first === null || first > last) return []
-  return monthsFrom(first, last)
-    .reverse()
-    .flatMap((month) => {
-      const limit = counted.limitsIn(month).find((held) => held.category === shown.id)
-      return limit === undefined ? [] : [{ month, limit }]
-    })
+  if (shown === null || counted === null) return []
+  return counted.limitMonthsOf(shown.id, addMonths(current, -1)).slice().reverse()
 })
 const monthsExpanded = ref(false)
 const listedMonths = computed(() => (monthsExpanded.value ? months.value : months.value.slice(0, FIRST_SHOWN)))

@@ -158,22 +158,46 @@ export function budgetMonths(budgets: readonly Budget[], spentIn: (category: Rec
   return categories.flatMap((category) => {
     const run = limitRuns(budgets, category).find((candidate) => candidate.from <= month && (candidate.until === null || month < candidate.until))
     if (run === undefined) return []
-    let carriedIn = ZERO
-    let unratedCarried = 0
-    let settled: MonthKey | null = null
-    for (let earlier = run.from; earlier < month; earlier = addMonths(earlier, 1)) {
-      const before = spentIn(category, earlier)
-      const given = givenIn(budgets, category, earlier, carriedIn, before.spent, settled)
-      carriedIn = subtractMoney(addMoney(carriedIn, given.limit), before.spent)
-      unratedCarried += before.unrated
-      settled = given.settled
-    }
-    const { spent, unrated } = spentIn(category, month)
-    const { limit, yearly } = givenIn(budgets, category, month, carriedIn, spent, settled)
-    const available = addMoney(limit, carriedIn)
-    const facts = { category, limit, carriedIn, available, spent, left: subtractMoney(available, spent), unrated, unratedCarried }
-    return [yearly === undefined ? facts : { ...facts, yearly }]
+    const held = monthsOfRun(budgets, category, run, spentIn, month).at(-1)
+    return held === undefined ? [] : [held.limit]
   })
+}
+
+/** One month of a category's limit. */
+export interface LimitMonth {
+  readonly month: MonthKey
+  readonly limit: BudgetMonth
+}
+
+/**
+ * Every month of one category's limit from its first to the last month asked, oldest first, each as `budgetMonths` gives it for
+ * that month. A month between two runs has no limit and is left out. Each run is walked once, so the carry is not worked out again
+ * for every month.
+ */
+export function limitMonthsOf(budgets: readonly Budget[], category: RecordId, spentIn: (category: RecordId, month: MonthKey) => CategoryMonth, last: MonthKey): LimitMonth[] {
+  return limitRuns(budgets, category)
+    .filter((run) => run.from <= last)
+    .flatMap((run) => monthsOfRun(budgets, category, run, spentIn, run.until !== null && run.until <= last ? addMonths(run.until, -1) : last))
+}
+
+/** Each month of the run from its first to `last`, which the run must hold, with what carried in from the months before it. */
+function monthsOfRun(budgets: readonly Budget[], category: RecordId, run: LimitRun, spentIn: (category: RecordId, month: MonthKey) => CategoryMonth, last: MonthKey): LimitMonth[] {
+  const months: LimitMonth[] = []
+  let carriedIn = ZERO
+  let unratedCarried = 0
+  let settled: MonthKey | null = null
+  for (let month = run.from; month <= last; month = addMonths(month, 1)) {
+    const { spent, unrated } = spentIn(category, month)
+    const { limit, yearly, settled: settledAfter } = givenIn(budgets, category, month, carriedIn, spent, settled)
+    const available = addMoney(limit, carriedIn)
+    const left = subtractMoney(available, spent)
+    const facts = { category, limit, carriedIn, available, spent, left, unrated, unratedCarried }
+    months.push({ month, limit: yearly === undefined ? facts : { ...facts, yearly } })
+    carriedIn = left
+    unratedCarried += unrated
+    settled = settledAfter
+  }
+  return months
 }
 
 /** What is left to spend of every monthly limit in the month together, which the home card shows. A yearly cost's money is set aside for its due month, not free to spend. */

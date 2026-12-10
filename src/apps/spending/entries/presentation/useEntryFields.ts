@@ -99,3 +99,5 @@ export function useEntryFields() {
 
   return { kind, amount, toAmount, lessArrived, category, account, toAccount, date, payee, note, labels, event, countsUnder, partPayees, lineFilings, day, kit, typedNow, fill }
 }
+
+export type EntryFields = ReturnType<typeof useEntryFields>

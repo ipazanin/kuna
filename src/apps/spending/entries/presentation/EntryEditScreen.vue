@@ -10,19 +10,18 @@ import { entryCategoryChoices } from './categoryChoices'
 import EntryLinesField from './EntryLinesField.vue'
 import EntryPersonFlag from './EntryPersonFlag.vue'
 import EntrySplitFields from './EntrySplitFields.vue'
+import { useEntryErrors } from './useEntryErrors'
 import { useEntryFields } from './useEntryFields'
-import { useEntrySplit } from './useEntrySplit'
-import type { EntryDraft } from './useEntrySplit'
 import { usePartFiling } from './usePartFiling'
-import { words as sharedCostWords } from '../../sharedCosts/presentation/words'
+import { useTypedEntry } from './useTypedEntry'
 import LabelsAndEventFields from './LabelsAndEventFields.vue'
 import { rememberLastAccount, startingAccount } from '../infrastructure/lastAccount'
 import { words } from './words'
 import { newTransfer } from '../domain/transfer'
 import TransferToFields from './TransferToFields.vue'
-import { positiveAmount, useTransferTyping } from './useTransferTyping'
+import { useTransferTyping } from './useTransferTyping'
 import { useEntrySides } from './useEntrySides'
-import { addLinkedEntry, newEntry, removeEntry, removeSplitOf, retypedEntry, writeEntry, writeTransfer } from '../application/entryWrites'
+import { addLinkedEntry, removeEntry, removeSplitOf, writeEntry, writeTransfer } from '../application/entryWrites'
 import type { ShownTarget } from '../../links/application/linkTargets'
 import type { LinkStep } from '../../links/application/linkWithRecord'
 import type { LinkTarget } from '../../links/domain/linkTarget'
@@ -36,23 +35,18 @@ import CountsUnderField from '../../payees/presentation/CountsUnderField.vue'
 import PayeeField from '../../payees/presentation/PayeeField.vue'
 import { usePayeeMemory } from '../../payees/presentation/usePayeeMemory'
 import { words as payeeWords } from '../../payees/presentation/words'
-import { lineRefilesOf, refiledReceiptLines } from '../../receipts/domain/receiptLines'
+import { lineRefilesOf } from '../../receipts/domain/receiptLines'
 import { words as screenWords } from '../../screenWords'
 import { shortcutOffer } from '../../shortcuts/presentation/shortcutOffer'
 import { useSpendingBooks } from '../../workbook/application/spendingStore'
-import { beforeStartDay } from '../../workbook/domain/account'
-import type { Account } from '../../workbook/domain/account'
 import { transferCategoryOf } from '../../workbook/domain/category'
 import type { Transaction } from '../../workbook/domain/transaction'
 import { isSplit, itemizedRow, rowItemsOf } from '../../workbook/domain/rowItems'
 import { words as spendingWords } from '../../words'
-import { civilDate, today } from '../../../../shared/calendar/civilDate'
-import type { CivilDate } from '../../../../shared/calendar/civilDate'
+import { today } from '../../../../shared/calendar/civilDate'
 import { monthOf } from '../../../../shared/calendar/monthKey'
 import { assistKeyKept } from '../../../../shared/ai/presentation/aiProvider'
-import { negateAccountMoney } from '../../../../shared/money/accountMoney'
 import type { UnitOfWork } from '../../../../shared/storage/application/repository'
-import { amountForTyping } from '../../../../shared/money/typedAmount'
 import { newRecordId } from '../../../../shared/storage/domain/recordId'
 import { useRecordWrites } from '../../../../shared/storage/presentation/useRecordWrites'
 import { language } from '../../../../shared/text/language'
@@ -95,7 +89,7 @@ const transferCategory = computed(() => transferCategoryOf(categories.value))
 
 const fields = useEntryFields()
 const { kind, amount, toAmount, lessArrived, category, account, toAccount, date, payee, note, labels, event, countsUnder, partPayees, lineFilings, day, kit } = fields
-const { labelling: keepsLabels, partLabels, partEvents } = kit
+const { labelling: keepsLabels } = kit
 const lineRefiles = computed(() => lineRefilesOf(partFiling.filing.value.categories, entryLines.value, lineFilings.value, partFiling.joining.value))
 /** Why Save cannot file a changed receipt line under its category, by the line's id. */
 const lineRefusals = computed(() => new Map([...lineRefiles.value.refused].map(([line, refusal]) => [line, words.split.refusals[refusal]])))
@@ -179,72 +173,19 @@ watch(kind, (picked) => {
 
 const { twoCurrencies, feeOn, draft, fee, arrivedError } = useTransferTyping({ kind, from, to, rowOnFrom, rowOnTo, sent: amount, arrived: toAmount, lessArrived, day })
 
-/** The amount typed, signed as money out or in, or null while it does not read. */
-const signedAmount = computed(() => {
-  const typed = positiveAmount(amount.value)
-  return typed === null || kind.value !== 'out' ? typed : negateAccountMoney(typed)
+const { signedAmount, splitTyping, beginSplit, typedDraft } = useTypedEntry({
+  fields,
+  entry: () => entry.value,
+  lines: () => entryLines.value,
+  split: () => split.value,
+  wholeItem: () => wholeItem.value,
+  from: () => from.value,
+  follows: () => amountChange.value === 'parts',
+  partFiling,
+  lineRefiles: () => lineRefiles.value,
+  draftId,
 })
-/** The entry's row as the fields type it, over the one on file or as a new one, which a split places its parts in. */
-const typedRow = computed((): Transaction | null => {
-  const signed = signedAmount.value
-  const on = day.value
-  if (signed === null || from.value === null || on === null || kind.value === 'transfer') return null
-  const typedEntry = newEntry({ account: from.value.id, date: on, amount: signed, payee: payee.value, category: null, note: '', labels: [] }, () => draftId)
-  return entry.value === null ? typedEntry.row : retypedEntry({ row: entry.value, items: entryLines.value }, typedEntry).row
-})
-/** The parts typed while the fields split the entry, which start at the entry's own or at its one item and a rest. */
-const splitTyping = useEntrySplit({ held: () => entryLines.value, follows: () => amountChange.value === 'parts', row: () => typedRow.value, amount: () => positiveAmount(amount.value) }, kit)
 const { splitting, parts: splitParts, payees: splitPayees, payeesOpen: splitPayeesOpen } = splitTyping
-watch(
-  () => (splitting.value && splitTyping.whole.value === null ? splitTyping.sum.value : null),
-  (sum) => {
-    if (sum !== null) amount.value = amountForTyping(sum)
-  },
-)
-
-function beginSplit(): void {
-  splitTyping.begin({ item: wholeItem.value?.id ?? null, category: category.value, note: note.value, payee: countsUnder.value, labels: labels.value, event: event.value })
-}
-
-/** The plain entry as the fields type it, over the one on file or as a new one, or null while a field does not read. A split one keeps its parts as typed. */
-const typedDraft = computed((): EntryDraft | null => {
-  const signed = signedAmount.value
-  const fromAccount = from.value
-  const on = day.value
-  if (kind.value === 'transfer' || signed === null || fromAccount === null || on === null) return null
-  if (splitting.value) return splitTyping.draft.value
-  const filing = partFiling.filing.value
-  const filed = category.value === '' ? { category: null, sharedCost: null } : partFiling.fieldsOf(category.value)
-  if (filed === null && !split.value) return null
-  const typedEntry = newEntry(
-    {
-      account: fromAccount.id,
-      date: on,
-      amount: signed,
-      payee: payee.value,
-      category: filed?.category ?? null,
-      sharedCost: filed?.sharedCost ?? null,
-      note: note.value,
-      labels: split.value ? [] : labels.value,
-      event: event.value,
-      countsUnder: countsUnder.value,
-    },
-    () => draftId,
-  )
-  const lines = refiledReceiptLines(filing.categories, entryLines.value, lineRefiles.value.refiles)
-  if ('refused' in lines) return null
-  const parts = split.value
-    ? lines.map((part) => ({ ...part, labels: partLabels.value[part.id] ?? part.labels, event: partEvents.value[part.id] ?? part.event, payee: partPayees.value[part.id] ?? part.payee }))
-    : typedEntry.items
-  const carried = new Set(parts.flatMap((part) => part.labels))
-  return {
-    entry: { row: typedEntry.row, items: parts },
-    prepare: (unit) => {
-      kit.addCarried(unit, carried)
-      filing.addFor(unit, parts)
-    },
-  }
-})
 /** The entry the link field links: the saved one, or the new one as typed. */
 const linkedEntry = computed(() => (entry.value === null ? (typedDraft.value?.entry ?? null) : { row: entry.value, items: entryLines.value }))
 const linkPlace = computed(() => ({ currency: entryCurrency.value, categories: categories.value, language, notes: linkWords.notes }))
@@ -256,26 +197,22 @@ const whole = computed(() => !split.value && !splitting.value)
 /** Note takes a row of its own when the fields above it fill their rows, as on a transfer with neither an arrived amount nor the fee switch. Money in or out has Category, which leaves Date for Note to sit beside. */
 const noteTakesRow = computed(() => kind.value === 'transfer' && !twoCurrencies.value && (feeOn.value === null || lessArrived.value))
 
-function openedAfter(on: CivilDate, onAccount: Account | null): string | null {
-  return onAccount !== null && beforeStartDay(onAccount, on) ? words.dialog.beforeOpened(onAccount.openedOn) : null
-}
-
-const errors = computed(() => ({
-  amount: positiveAmount(amount.value) === null ? words.dialog.anAmount : null,
-  toAmount: arrivedError.value,
-  category:
-    kind.value !== 'transfer' && whole.value && category.value !== '' && !pickable.value.has(category.value)
-      ? words.split.refusals['unknown-category']
-      : whole.value && partFiling.joins(category.value) && wholeItem.value?.link != null
-        ? sharedCostWords.unlinkFirst
-        : null,
-  account: from.value === null ? words.dialog.pickAccount : null,
-  toAccount: kind.value === 'transfer' && (to.value === null || to.value.id === from.value?.id) ? words.dialog.otherAccount : null,
-  lines: splitting.value ? null : ([...lineRefusals.value.values()][0] ?? null),
-  split: splitting.value && (splitTyping.outcome.value === null || 'refused' in splitTyping.outcome.value) ? (splitTyping.refusal.value ?? words.split.refusals['unknown-category']) : null,
-  date: day.value === null ? spendingWords.form.aDate(civilDate(2026, 3, 15)) : (openedAfter(day.value, from.value) ?? (kind.value === 'transfer' ? openedAfter(day.value, to.value) : null)),
-}))
-const valid = computed(() => Object.values(errors.value).every((error) => error === null))
+const { errors, valid } = useEntryErrors({
+  kind: () => kind.value,
+  amount: () => amount.value,
+  arrivedError: () => arrivedError.value,
+  category: () => category.value,
+  pickable: () => pickable.value,
+  partFiling,
+  wholeItem: () => wholeItem.value,
+  whole: () => whole.value,
+  from: () => from.value,
+  to: () => to.value,
+  day: () => day.value,
+  splitting: () => splitting.value,
+  splitTyping,
+  lineRefusals: () => lineRefusals.value,
+})
 
 /** Writes, holding the entry and the fields as they are until the page leaves, and leaves once the write lands. */
 async function writeAndLeave(write: () => Promise<boolean>, leave: () => void): Promise<void> {

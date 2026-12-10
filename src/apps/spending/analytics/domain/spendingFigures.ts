@@ -1,5 +1,5 @@
-import { budgetMonths } from '../../budgets/domain/budgetCarry'
-import type { BudgetMonth } from '../../budgets/domain/budgetCarry'
+import { budgetMonths, limitMonthsOf } from '../../budgets/domain/budgetCarry'
+import type { BudgetMonth, CategoryMonth, LimitMonth } from '../../budgets/domain/budgetCarry'
 import { limitPace } from '../../budgets/domain/limitPace'
 import type { LimitPace } from '../../budgets/domain/limitPace'
 import { averageMonth, firstWholeMonthOf } from './averageMonth'
@@ -23,12 +23,15 @@ import { monthOf } from '../../../../shared/calendar/monthKey'
 import type { MonthKey } from '../../../../shared/calendar/monthKey'
 import type { RateBook } from '../../../../shared/money/rateBook'
 import { ZERO } from '../../../../shared/money/money'
+import type { RecordId } from '../../../../shared/storage/domain/recordId'
 
 /** The book's figures at the rates in hand, each month's totals worked out once when first asked for. */
 export interface SpendingFigures {
   totalsOf(month: MonthKey): MonthTotals
   /** Every limited category in the month, with its carry. */
   limitsIn(month: MonthKey): readonly BudgetMonth[]
+  /** Every month of one category's limit up to the month, oldest first, each as `limitsIn` gives it. */
+  limitMonthsOf(category: RecordId, last: MonthKey): readonly LimitMonth[]
   /** The month's spending on its monthly limits day by day against an even pace, counted up to the day. */
   limitPaceIn(month: MonthKey, day: CivilDate): LimitPace | null
   /** A span's money grouped one way. */
@@ -55,17 +58,14 @@ export function spendingFigures(book: Pick<SpendingBook, 'accounts' | 'transacti
     }
     return totals
   }
-  const limitsIn = (month: MonthKey): BudgetMonth[] =>
-    budgetMonths(
-      book.budgets,
-      (category, earlier) => {
-        const limited = categories.get(category)
-        if (limited === undefined) return { spent: ZERO, unrated: 0 }
-        const { counted, unrated } = categoryTotal(totalsOf(earlier), limited)
-        return { spent: counted, unrated }
-      },
-      month,
-    )
+  const spentIn = (category: RecordId, month: MonthKey): CategoryMonth => {
+    const limited = categories.get(category)
+    if (limited === undefined) return { spent: ZERO, unrated: 0 }
+    const { counted, unrated } = categoryTotal(totalsOf(month), limited)
+    return { spent: counted, unrated }
+  }
+  const limitsIn = (month: MonthKey): BudgetMonth[] => budgetMonths(book.budgets, spentIn, month)
+  const limitMonthsOfCategory = (category: RecordId, last: MonthKey): LimitMonth[] => limitMonthsOf(book.budgets, category, spentIn, last)
   const limitPaceIn = (month: MonthKey, day: CivilDate): LimitPace | null => {
     const monthRows = rows.filter((row) => monthOf(row.day) === month)
     const days = new Map<CivilDate, RangeTotals>()
@@ -90,6 +90,7 @@ export function spendingFigures(book: Pick<SpendingBook, 'accounts' | 'transacti
   return {
     totalsOf,
     limitsIn,
+    limitMonthsOf: limitMonthsOfCategory,
     limitPaceIn,
     breakdownOf: (range, grouping) => spanBreakdown(rows, book, range, grouping),
     averageOf: (category, day) => averageMonth(totalsOf, category, day, firstWholeMonthOf(rows)),

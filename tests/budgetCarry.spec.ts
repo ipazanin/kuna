@@ -281,3 +281,32 @@ describe('a yearly cost paid before or after its due month', () => {
     expect(monthOf([insurance], paid, '2026-12')).toEqual(figures(32.73, 0, 32.73, 0, 32.73))
   })
 })
+
+describe('the months of one limit at once', () => {
+  const rows = [...ROWS, row(OTP, '2026-12-05', -120, 'Food/Groceries', { payee: 'Corner market' }), row(OTP, '2027-02-09', -300, 'Transport/Fuel', { payee: 'Fuel station' })]
+  const book = {
+    sharedCosts: [],
+    payees: [],
+    accounts: ACCOUNTS,
+    categories: CATEGORIES,
+    labels: [],
+    transactions: rows,
+    budgets: [budget(1, 'Food', '2026-09', 400), budget(2, 'Food', '2026-12', 0), budget(3, 'Food', '2027-02', 300), { ...budget(4, 'Transport', '2026-10', 600), due: month('2027-03') }],
+    items: bookItems(rows),
+  }
+
+  it.each(['Food', 'Transport'])('gives %s the figures limitsIn gives it in each month, and leaves out the months between its runs', (path) => {
+    const figures = spendingFigures(book, RATES)
+    const limited = category(path).id
+    const asked = '2027-05'
+
+    const eachMonth = []
+    for (let held = month('2026-08'); held <= month(asked); held = addMonths(held, 1)) {
+      const limit = figures.limitsIn(held).find((entry) => entry.category === limited)
+      if (limit !== undefined) eachMonth.push({ month: held, limit })
+    }
+
+    expect(figures.limitMonthsOf(limited, month(asked))).toEqual(eachMonth)
+    expect(eachMonth.length).toBeGreaterThan(3)
+  })
+})
