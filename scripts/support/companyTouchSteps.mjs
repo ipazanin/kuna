@@ -1387,6 +1387,11 @@ export function companyEditTouchSteps({ page, context, width, shoot, BASE, class
       (text) => text.includes('Confirmed a row') && text.includes('GADGET CORNER') && text.includes('human'),
       'the session entry does not say what changed',
     )
+    await expect(
+      page.evaluate(() => document.querySelector('[data-testid="session-verdict"] a')?.getAttribute('href') ?? ''),
+      (target) => target.includes('/company/transaction?'),
+      "the confirmed row in the session panel does not open the bank row's page",
+    )
     await shootAt(page, shoot, '[data-testid="session-changes"]', 'session-panel', { inspected: () => inspect(page, `${width}px session panel open`) })
     await page.tap('[data-testid="session-undo"]')
     await waitForText(page, '[data-slot="title"]', 'Undone')
@@ -1414,6 +1419,11 @@ export function companyEditTouchSteps({ page, context, width, shoot, BASE, class
       page.evaluate(() => document.querySelector('[data-testid="backtest-settled"]')?.textContent ?? ''),
       (text) => text.includes('GADGET CORNER'),
       'the back-test does not list the row the rule settles',
+    )
+    await expect(
+      page.evaluate(() => document.querySelector('[data-testid="backtest-settled"] [data-testid="backtest-row"] a')?.getAttribute('href') ?? ''),
+      (target) => target.includes('/company/transaction?'),
+      "the row the rule settles does not open the bank row's page",
     )
     await shootAt(page, shoot, '[data-testid="backtest-conflicts"]', 'rule-backtest')
     await page.evaluate(() => document.querySelector('[data-testid="rule-files-waiting"]').scrollIntoView({ block: 'center' }))

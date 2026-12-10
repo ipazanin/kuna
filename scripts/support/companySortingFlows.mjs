@@ -481,8 +481,8 @@ function coverageGroupShown(page, name, shown) {
 }
 
 /**
- * Sorting, Rules: dismiss a group no rule settles, find it under the dismissed suggestions, restore
- * it, and Undo the restore.
+ * Sorting, Rules: a group no rule settles, whose name opens its counterparty's page, is dismissed, found under the dismissed
+ * suggestions and restored, and Undo takes the restore back.
  */
 export function dismissFlowIn(language) {
   const words = SCREEN_WORDS[language]
@@ -491,6 +491,11 @@ export function dismissFlowIn(language) {
     await openCard(page, press, 'rule-coverage')
     await coverageGroupShown(page, 'Laptop Store', true)
     const group = await page.evaluateHandle(() => [...document.querySelectorAll('[data-testid="coverage-gap"]')].find((row) => row.textContent?.includes('Laptop Store')))
+    const counterpartyPage = await group
+      .asElement()
+      .$eval('[data-testid="coverage-counterparty"]', (name) => name.closest('a')?.getAttribute('href') ?? '')
+      .catch(() => '')
+    if (!counterpartyPage.includes('/company/counterparty?')) throw new Error(`Laptop Store's coverage group opens ${counterpartyPage || 'nothing'}, not its counterparty's page`)
     const dismiss = await group.asElement().$('[data-testid="coverage-dismiss"]')
     await dismiss.evaluate((element) => element.scrollIntoView({ block: 'center' }))
     await delay(200)

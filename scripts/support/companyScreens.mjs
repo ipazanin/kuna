@@ -752,6 +752,10 @@ export const companySourceScreens = [
     title: 'Salaries',
     charts: 1,
     shows: ['Where the company’s money goes', 'Gross to net', 'App and bank', 'Pension savings', 'The app and the bank agree on every line they both state'],
+    opens: [
+      { selector: '[data-testid="salaries-strip-employee"]', page: '/company/employee?' },
+      { selector: '[data-testid="salaries-reconciliation-employee"]', page: '/company/employee?' },
+    ],
   },
   {
     name: 'salaries-one-employee-over-time',

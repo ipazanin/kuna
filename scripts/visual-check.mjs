@@ -271,7 +271,7 @@ const selection = runSelection(VIEWPORTS.map((viewport) => viewport.width))
  * `linkedPart` is the element a deep link's hash names, and `linkedRow` the row a deep link's query
  * marks, each inside a card that has to open for it. `linkedCard` is a card a link from another
  * screen points at, which has to open. `collapsedBefore` names the cards this device
- * remembers as collapsed, and `expandedBefore` those it remembers as open. `stored` is what this device keeps in localStorage before the page loads, such as made-up price vendor keys. `lacks` is text the screen must not show. `cards: false` marks a screen with no collapsible card.
+ * remembers as collapsed, and `expandedBefore` those it remembers as open. `stored` is what this device keeps in localStorage before the page loads, such as made-up price vendor keys. `lacks` is text the screen must not show. `opens` lists links the screen must carry: each element matching a `selector` is, sits in or holds a link whose address holds `page`. `cards: false` marks a screen with no collapsible card.
  */
 const SCREENS = [...shellScreens, ...companyScreens, ...investmentsScreens, ...loansScreens, ...assetsScreens]
 
@@ -687,6 +687,11 @@ await withBrowser(chromeLaunch(selection.classicScrollbars), async (session) => 
         }
         for (const text of [visit.lacks ?? []].flat()) {
           if (report.text.includes(text)) fail(scope, `"${text}" shows, though the screen should no longer say it`)
+        }
+        for (const link of visit.opens ?? []) {
+          const targets = await page.$$eval(link.selector, (found) => found.map((element) => (element.closest('a') ?? element.querySelector('a'))?.getAttribute('href') ?? ''))
+          if (targets.length === 0 || !targets.every((target) => target.includes(link.page)))
+            fail(scope, `${link.selector} should open ${link.page}, but opens ${targets.join(', ') || 'nothing, since no such element shows'}`)
         }
         const expectedCharts = visit.gallery ? GALLERY_CHARTS : visit.charts
         // With the chat open, the charts are the screen's own and those under a pane do not draw, and its cards are the screen's visit's to check.

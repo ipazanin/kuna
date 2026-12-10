@@ -649,6 +649,7 @@ export const investmentsSourceScreens = [
       'From Finnhub, approximate',
       ...fakeDetailsShows(SAMPLE_SHARE_A),
     ],
+    opens: [{ selector: '[data-testid="holding-record"]', page: '/investments/transaction?' }],
     cards: false,
   },
   {
@@ -1050,6 +1051,7 @@ export const investmentsSourceScreens = [
     charts: 2,
     ready: '[data-testid="performance-currency"]',
     shows: ['How the value changed', 'Start', 'End', 'What drove the return', 'Currency effect', 'Put in or taken out', 'Gain', 'Trading fees of', 'Portfolio', ...SAMPLE_PERFORMANCE_TABS.sources],
+    opens: [{ selector: '[data-testid="performance-currency-row"]:not(:last-child)', page: '/investments/holding?' }],
     cards: false,
   },
   {

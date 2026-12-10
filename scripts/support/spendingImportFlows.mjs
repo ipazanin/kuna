@@ -780,8 +780,8 @@ export function spendingBankSyncBalanceFlowIn(language) {
 }
 
 /**
- * On Settings, Bank sync when a synced row looks like the file's Old Town Bookshop three days before: the card asks about it and
- * puts it on hold, To review lists it with the same answers, and Keep both there books it and takes the hold off in one write.
+ * On Settings, Bank sync when a synced row looks like the file's Old Town Bookshop three days before: the card asks about it,
+ * with the look-alike opening its entry's page, and puts it on hold, To review lists it with the same answers, and Keep both there books it and takes the hold off in one write.
  */
 export function spendingBankSyncLookAlikeFlowIn(language) {
   const words = SCREEN_WORDS[language]
@@ -789,6 +789,8 @@ export function spendingBankSyncLookAlikeFlowIn(language) {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     await bankSyncSettled(page, press, '[data-testid="questions"]')
     await elementSays(page, '[data-testid="question"]', ['OLD TOWN BOOKSHOP D.O.O.', 'Old Town Bookshop'], 'the sync card does not name both rows of the look-alike')
+    const twinPage = await page.$eval('[data-testid="question"] [data-testid="question-note"]', (note) => note.closest('a')?.getAttribute('href') ?? '')
+    if (!twinPage.includes('/spending/transaction?')) throw new Error(`the held row's look-alike opens ${twinPage || 'nothing'}, not the entry it looks like`)
     await shootAt(page, shoot, '[data-testid="questions"]', 'spending-bank-sync-lookalike')
     await dismissToasts(page)
     await page.evaluate(() => {

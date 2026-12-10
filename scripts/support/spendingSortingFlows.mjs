@@ -804,7 +804,8 @@ export function spendingLimitFlowIn(language) {
 
 /**
  * On the sample Spending file's Limits: a yearly cost of 240 on Health, due eleven months on, sets aside
- * a twelfth of it in this month, as the page that sets it says, and the row says under its name when it is due. Undo takes it off.
+ * a twelfth of it in this month, as the page that sets it says, the row says under its name what it sets aside, and the tile on
+ * its page says when it is due. Undo takes it off.
  */
 export function spendingYearlyCostFlowIn(language) {
   const words = SCREEN_WORDS[language]
@@ -839,7 +840,11 @@ export function spendingYearlyCostFlowIn(language) {
       })
     await inspect?.('Limits with the yearly cost')
     await shoot('spending-yearly-set')
+    await openSpendingLimit(page, press, health)
+    const caption = await page.$eval(`${LIMIT_PAGE} [data-testid="spending-limit-left"]`, (tile) => tile.textContent ?? '')
+    if (!caption.includes(limits.meters.dueIn('').trim())) throw new Error(`the tile on ${health}'s limit page does not say when the yearly cost is due: ${caption}`)
     await undoIn(page, press, words)
+    await page.evaluate(() => (window.location.hash = '#/spending/budgets'))
     await spendingLimitShown(page, health, false)
     await dismissToasts(page)
   }
@@ -1113,7 +1118,7 @@ export function spendingLabelsFlowIn(language) {
  * group whose groups open their categories on the ring, each opening its category's page, a chart by day, its split by payee, each payee opening their page, and its entries, the flight put in by hand among them and the subscription
  * taken out left out. An entry there opens its page, whose event links back to Prague's. Prague's edit page says Delete puts its
  * hand-picked part back on its day, Delete leaves the page for Events with no not-found state between, and Undo brings it back.
- * An address that names no event says so, and Overview's card of Prague opens its page.
+ * Autumn holidays, spent in one group, draws no ring. An address that names no event says so, and Overview's card of Prague opens its page.
  */
 export function spendingEventsFlowIn(language) {
   const words = SCREEN_WORDS[language]
@@ -1121,6 +1126,7 @@ export function spendingEventsFlowIn(language) {
   const added = language === 'en' ? 'Ski week' : 'Skijanje'
   const renamed = language === 'en' ? 'Ski fortnight' : 'Dva tjedna skijanja'
   const prague = language === 'en' ? 'Prague' : 'Prag'
+  const autumn = language === 'en' ? 'Autumn holidays' : 'Jesenski odmor'
   const EVENT_PAGE = '[data-testid="spending-event-page"]'
   const EDIT_PAGE = '[data-testid="spending-event-edit-page"]'
   return async (page, { press, shoot: shootAs, inspect }) => {
@@ -1271,6 +1277,10 @@ export function spendingEventsFlowIn(language) {
     await inspect?.('Events after Undo')
     await shoot('spending-events-after-undo')
 
+    await openEvent(autumn)
+    await page.waitForSelector(`${EVENT_PAGE} [data-testid="spending-event-days"]`, { visible: true, timeout: 5_000 })
+    if ((await page.$(`${EVENT_PAGE} [data-testid="spending-event-groups"]`)) !== null) throw new Error(`the page of ${autumn} draws a ring of its one group`)
+
     await page.evaluate(() => (window.location.hash = '#/spending/event?event=00000000-0000-4000-8000-000000000000'))
     await page.waitForSelector('[data-testid="details-missing"]', { visible: true, timeout: 10_000 }).catch(() => {
       throw new Error('an address that names no event does not say so')
@@ -1393,6 +1403,7 @@ export function spendingSelectEventFlowIn(language) {
 /**
  * On the sample Spending file's Entries: the streaming subscription, taken out of every event by hand, opens with its Event
  * field on Kept out of events, and By date, which names Prague, puts it back on its days with Save, which one Undo takes back.
+ * Entries filtered by Prague sum it up under its name, which opens its page.
  */
 export function spendingEntryEventFlowIn(language) {
   const words = SCREEN_WORDS[language]
@@ -1412,6 +1423,11 @@ export function spendingEntryEventFlowIn(language) {
     await entryEditDone(page)
     await undoIn(page, press, words)
     await dismissToasts(page)
+
+    await page.evaluate(() => (window.location.hash = '#/spending/transactions?month=all&event=fa4e3000-0000-4000-8000-000000002101'))
+    const eventTotal = await page.waitForSelector('[data-testid="spending-filter-total"]', { visible: true, timeout: 10_000 })
+    const eventPage = await eventTotal.$eval('a', (link) => link.getAttribute('href') ?? '').catch(() => '')
+    if (!eventPage.includes('/spending/event?')) throw new Error(`Entries filtered by ${prague} sum it up under a heading that opens ${eventPage || 'nothing'}, not its page`)
   }
 }
 

@@ -1195,7 +1195,7 @@ export function spendingAddToLoansFlowIn(language, movementMonth) {
 }
 
 /**
- * The sample's repayment to Marko with its link taken off, linked again from its dialog to the movement of his loan, where the
+ * The sample's repayment to Marko, whose link opens the movement's own page, with its link taken off, linked again from its dialog to the movement of his loan, where the
  * note says the whole entry goes under Loans to and from people and counts as neither spending nor income.
  */
 export function spendingLinkMovementFlowIn(language) {
@@ -1204,6 +1204,9 @@ export function spendingLinkMovementFlowIn(language) {
   return async (page, { press, shoot: shootAs }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     await openSpendingRow(page, press, 'Marko', -150000)
+    const linkOpen = await page.waitForSelector('[data-testid="spending-entry-link-open"]', { visible: true, timeout: 10_000 })
+    const movementPage = await linkOpen.evaluate((link) => link.getAttribute('href') ?? '')
+    if (!movementPage.includes('/loans/informal-loan/movement?')) throw new Error(`the row linked to a movement opens ${movementPage}, not the movement's own page`)
     await press(await page.waitForSelector('[data-testid="spending-entry-link-remove"]', { visible: true }))
     await toast(page, links.removed)
     await entryEditDone(page)
@@ -1887,7 +1890,8 @@ export async function openQuickAdds(page, press) {
 
 /**
  * On the sample Spending file's Entries: Change on the Quick add card opens the page of quick adds, whose first row, the coffee,
- * opens its page with its two parts. Its Edit opens the page that changes it, where a third part is added and taken off again and
+ * opens its page with its two parts in Category and Amount, no Labels column since neither has a label, and the tip's amount on
+ * its category's line. Its Edit opens the page that changes it, where a third part is added and taken off again and
  * the payee field offers known payees.
  */
 export function spendingQuickAddPagesFlowIn(language) {
@@ -1904,6 +1908,14 @@ export function spendingQuickAddPagesFlowIn(language) {
     if (!page.url().includes('#/spending/quick-add?quick-add=')) throw new Error(`a quick add's row opened ${page.url()}, not its page`)
     const shownParts = (await page.$$(`${QUICK_ADD_PAGE} [data-testid="spending-quick-add-part"]`)).length
     if (shownParts !== 2) throw new Error(`the coffee quick add's page shows ${shownParts} parts, not its coffee and its tip`)
+    const columns = await page.$$eval(`${QUICK_ADD_PAGE} [data-testid="spending-quick-add-parts"] thead th`, (headings) => headings.length)
+    if (columns !== 2) throw new Error(`the coffee quick add's parts, none with a label, show ${columns} columns, not Category and Amount`)
+    const tipOffset = await page.$eval(`${QUICK_ADD_PAGE} [data-testid="spending-quick-add-part"]:last-child`, (row) => {
+      const category = row.querySelector('td:first-child a')?.getBoundingClientRect()
+      const amount = row.querySelector('td:last-child .figure')?.getBoundingClientRect()
+      return category === undefined || amount === undefined ? null : Math.abs(category.top + category.bottom - amount.top - amount.bottom) / 2
+    })
+    if (tipOffset === null || tipOffset > 3) throw new Error(`the tip's amount sits ${tipOffset} px off its category's line, not on it`)
     await inspect?.("a quick add's page")
     await shoot('spending-quick-add-page')
     await pressSelector(page, press, `${QUICK_ADD_PAGE} [data-testid="spending-quick-add-page-edit"]`)

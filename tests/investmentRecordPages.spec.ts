@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import type { LocationQuery, RouteLocationRaw } from 'vue-router'
 
 import { accountFigures } from '../src/apps/investments/accounts/domain/accountFigures'
 import { portfolioFigures } from '../src/apps/investments/holdings/domain/portfolioFigures'
@@ -9,15 +8,10 @@ import { newTransactionLink, newTransactionOf, transactionLink, transactionNamed
 import { textsOf } from '../src/apps/investments/transactions/domain/transactionDraft'
 import { BROKER, WORKED_PRICES, WORKED_RATES, WORLD_ETF, account, unitTransfer, workedPortfolio } from './fixtures/investments'
 import { civil, euros } from './fixtures/ledger'
+import { queryOf } from './fixtures/routeLinks'
 
 const TODAY = civil('2026-10-29')
 const OTHER = account('other', 'Other broker')
-
-/** A link's query as the page reads it back from its address. */
-function queryOf(link: RouteLocationRaw): LocationQuery {
-  if (typeof link === 'string' || !('query' in link) || link.query === undefined) throw new Error('The link names no query.')
-  return Object.fromEntries(Object.entries(link.query).map(([key, value]) => [key, String(value)]))
-}
 
 describe('an account page', () => {
   it('keeps the value Holdings gives a holding held in the account alone, and values the units of one spread over accounts at the same close', () => {

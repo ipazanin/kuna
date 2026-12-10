@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import { transactionLink, transactionNamed } from '../src/apps/company/transactions/presentation/transactionsLinks'
+import { monthKey } from '../src/shared/calendar/monthKey'
+import { decodeFilters } from '../src/apps/company/filters/domain/filterQuery'
+import { DEFAULT_FILTERS } from '../src/apps/company/filters/domain/filterState'
+import { monthRowsLink, transactionLink, transactionNamed } from '../src/apps/company/transactions/presentation/transactionsLinks'
 import { splitLedger } from '../src/apps/company/workbook/domain/splits'
 import { PACK_CATEGORIES } from './fixtures/hrDooCategories'
 import { euros, ledger } from './fixtures/ledger'
+import { pathOf, queryOf } from './fixtures/routeLinks'
 import { splitOf } from './fixtures/splits'
 
 const ROWS = ledger([
@@ -41,5 +45,14 @@ describe('the page of a Company bank row', () => {
   it('finds no row for a key the books do not hold, or for none', () => {
     expect(transactionNamed(ROWS, 'none')).toBeNull()
     expect(transactionNamed(ROWS, undefined)).toBeNull()
+  })
+})
+
+describe("the rows a month on a category's page opens", () => {
+  it('opens Transactions over that whole month narrowed to the category and nothing else', () => {
+    const link = monthRowsLink(monthKey(2026, 2), { categories: ['office-supplies'] })
+
+    expect(pathOf(link)).toBe('/company/transactions')
+    expect(decodeFilters(queryOf(link))).toEqual({ ...DEFAULT_FILTERS, categories: ['office-supplies'], period: { preset: 'custom', range: { from: '2026-02-01', to: '2026-02-28' } } })
   })
 })
