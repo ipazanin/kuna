@@ -74,8 +74,10 @@ function halve(): void {
 const following = ref<SplitField[]>([splitField('2.00', 'restaurants', 'Coffee', false), splitField('1.00', 'restaurants', 'Tip', false)])
 const followed = computed(() => sumOfFields(following.value, typedAmount))
 
-/** Parts drawn with SplitPart alone: one whose amount a receipt printed, one fixed whole, and one typed. */
+/** Parts drawn with SplitPart alone: one whose amount a receipt printed, one fixed whole, a rest gone below zero, and one typed. */
 const FIXED_AMOUNT: Money = moneyFromCents(1_240)
+const REST_OVER: Money = negateMoney(moneyFromCents(470))
+const restCategory = ref('restaurants')
 const fixedCategory = ref('household')
 const fixedNote = ref('Soap and bulbs')
 const fixedPerson = ref(PEOPLE[0]!)
@@ -181,9 +183,9 @@ function categoryError(field: SplitField): string | null {
           </SplitEditor>
         </div>
       </AppCard>
-      <AppCard title="SplitPart outside the editor: a fixed amount, a fixed category, and a typed part with an error">
+      <AppCard title="SplitPart outside the editor: a fixed amount, a fixed category, a rest gone over, and a typed part with an error">
         <ol class="flex flex-col gap-5 px-4 pt-3 pb-4 sm:px-5">
-          <SplitPart :place="1" :figure="{ label: 'Amount', testid: 'gallery-part-figure' }">
+          <SplitPart :place="1" :figure="{ label: 'Amount', testid: 'gallery-part-figure-printed' }">
             <template #figure>
               <MoneyText :cents="FIXED_AMOUNT" />
             </template>
@@ -197,7 +199,7 @@ function categoryError(field: SplitField): string | null {
               <UInput v-model="fixedNote" class="w-full" />
             </template>
           </SplitPart>
-          <SplitPart :place="2" :figure="{ label: 'Amount', testid: 'gallery-part-figure' }">
+          <SplitPart :place="2" :figure="{ label: 'Amount', testid: 'gallery-part-figure-fixed' }">
             <template #figure>
               <MoneyText :cents="FIXED_AMOUNT" />
             </template>
@@ -208,20 +210,30 @@ function categoryError(field: SplitField): string | null {
               <p class="flex min-h-8 items-center type-body">Fixed by the record it came from</p>
             </template>
           </SplitPart>
-          <SplitPart :place="3" category-error="A refusal from the caller about this category">
+          <SplitPart :place="3" :figure="{ label: 'Rest', live: true, over: true, testid: 'gallery-part-figure-over' }">
+            <template #figure>
+              <MoneyText :cents="REST_OVER" />
+            </template>
+            <template #category>
+              <USelect v-model="restCategory" :items="CATEGORIES" class="w-full" />
+            </template>
+          </SplitPart>
+          <SplitPart :place="4" category-error="A refusal from the caller about this category">
             <template #remove>
-              <UButton icon="i-lucide-x" color="neutral" variant="ghost" aria-label="Remove part 3" />
+              <UButton icon="i-lucide-x" color="neutral" variant="ghost" aria-label="Remove part 4" />
             </template>
             <template #amount>
               <UFormField label="Amount">
-                <MoneyInput v-model="typedPart" aria-label="Amount of part 3" class="w-full" />
+                <MoneyInput v-model="typedPart" aria-label="Amount of part 4" class="w-full" />
               </UFormField>
             </template>
             <template #category>
               <USelect model-value="restaurants" :items="CATEGORIES" color="error" highlight class="w-full" />
             </template>
             <template #more>
-              <LabelsSelect v-model="typedLabels" :labels="LABELS" name="Labels of part 3" class="w-full" />
+              <UFormField label="Labels">
+                <LabelsSelect v-model="typedLabels" :labels="LABELS" name="Labels of part 4" class="w-full" />
+              </UFormField>
             </template>
           </SplitPart>
         </ol>

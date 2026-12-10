@@ -35,6 +35,7 @@ import EditPage from '../../../../shared/ui/EditPage.vue'
 import FormGrid from '../../../../shared/ui/FormGrid.vue'
 import LabelsSelect from '../../../../shared/ui/LabelsSelect.vue'
 import MoneyInput from '../../../../shared/ui/MoneyInput.vue'
+import SplitPart from '../../../../shared/ui/SplitPart.vue'
 import { detailsStateOf } from '../../../../shared/ui/detailsPage'
 import { useTried } from '../../../../shared/ui/useTried'
 import { words as uiWords } from '../../../../shared/ui/words'
@@ -85,7 +86,7 @@ const { tried, markTried } = useTried()
 
 const categories = computed(() => book.value?.categories ?? [])
 const labelChoices = computed(() => [...(book.value?.labels ?? []), ...created.value])
-/** A part shows Labels only while the book has a label to choose, and its Note takes the row Labels would share. */
+/** A part shows Labels only while the book has a label to choose. */
 const labelling = computed(() => labelChoices.value.length > 0)
 const accountItems = computed(() =>
   (book.value?.accounts ?? [])
@@ -172,6 +173,11 @@ function categoryError(field: PartField, index: number): string | null {
   return !pickable.value.has(field.category) ? entryWords.split.refusals['unknown-category'] : problem === 'unknown-category' || problem === 'between-accounts' ? words.edit.refusals[problem] : null
 }
 
+/** The category's error once saving was tried, which its field and its select both show. */
+function shownCategoryError(field: PartField, index: number): string | null {
+  return tried.value ? categoryError(field, index) : null
+}
+
 function labelsError(index: number): string | null {
   return problems.value[index] === 'unknown-label' ? words.edit.refusals['unknown-label'] : null
 }
@@ -255,55 +261,48 @@ async function remove(): Promise<void> {
       <UFormField :label="entryWords.edit.kind">
         <ChoiceButtons v-model="kind" :options="kindOptions" :label="entryWords.edit.kind" data-testid="spending-shortcut-kind" />
       </UFormField>
-      <div class="flex flex-col gap-3 sm:col-span-2">
-        <p v-if="total !== null && pickedAccount !== null" class="type-caption" data-testid="spending-shortcut-total">
-          {{ words.edit.total }} <AccountMoneyText :cents="total" :currency="pickedAccount.currency" tone="flow" />
+      <div class="flex flex-col gap-4 sm:col-span-2">
+        <p v-if="total !== null && pickedAccount !== null" class="flex items-baseline justify-between gap-3 type-body" data-testid="spending-shortcut-total">
+          <span class="text-toned">{{ words.edit.total }}</span>
+          <AccountMoneyText :cents="total" :currency="pickedAccount.currency" tone="flow" class="font-medium" />
         </p>
-        <ol class="flex flex-col gap-3" :aria-label="uiWords.split.parts">
-          <li
-            v-for="(field, index) in parts"
-            :key="field.key"
-            class="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-3 gap-y-2 border-b border-default pb-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
-            data-testid="spending-shortcut-part"
-          >
-            <UFormField
-              :label="parts.length === 1 ? spendingWords.form.amountIn(currency) : uiWords.split.part(index + 1)"
-              :error="(tried && amountError(field, index)) || false"
-              :class="{ 'col-span-2 sm:col-span-1': parts.length === 1 }"
-            >
-              <MoneyInput
-                v-model="field.amount"
-                :placeholder="spendingWords.form.amountPlaceholder"
-                :aria-label="uiWords.split.amountOf(index + 1)"
+        <ol class="flex flex-col gap-5" :aria-label="uiWords.split.parts">
+          <SplitPart v-for="(field, index) in parts" :key="field.key" :place="index + 1" :category-error="shownCategoryError(field, index)" data-testid="spending-shortcut-part">
+            <template v-if="parts.length > 1" #remove>
+              <UButton icon="i-lucide-x" color="neutral" variant="ghost" :aria-label="uiWords.split.removePart(index + 1)" data-testid="spending-shortcut-remove-part" @click="removePart(field.key)" />
+            </template>
+            <template #amount>
+              <UFormField :label="parts.length === 1 ? spendingWords.form.amountIn(currency) : uiWords.split.amount" :error="(tried && amountError(field, index)) || false">
+                <MoneyInput
+                  v-model="field.amount"
+                  :placeholder="spendingWords.form.amountPlaceholder"
+                  :aria-label="uiWords.split.amountOf(index + 1)"
+                  class="w-full"
+                  data-testid="spending-shortcut-amount"
+                />
+              </UFormField>
+            </template>
+            <template #category>
+              <USelectMenu
+                v-model="field.category"
+                :items="categoryItems"
+                value-key="value"
+                :placeholder="entryWords.edit.pickCategory"
+                :color="shownCategoryError(field, index) === null ? 'neutral' : 'error'"
+                :highlight="shownCategoryError(field, index) !== null"
                 class="w-full"
-                data-testid="spending-shortcut-amount"
+                data-testid="spending-shortcut-category"
               />
-            </UFormField>
-            <UButton
-              v-if="parts.length > 1"
-              icon="i-lucide-x"
-              color="neutral"
-              variant="ghost"
-              class="sm:col-start-3 sm:row-start-1"
-              :aria-label="uiWords.split.removePart(index + 1)"
-              data-testid="spending-shortcut-remove-part"
-              @click="removePart(field.key)"
-            />
-            <UFormField
-              :label="entryWords.edit.category"
-              :error="(tried && categoryError(field, index)) || false"
-              class="col-span-2 sm:col-start-2 sm:row-start-1"
-              :class="parts.length === 1 ? 'sm:col-span-2' : 'sm:col-span-1'"
-            >
-              <USelectMenu v-model="field.category" :items="categoryItems" value-key="value" :placeholder="entryWords.edit.pickCategory" class="w-full" data-testid="spending-shortcut-category" />
-            </UFormField>
-            <UFormField :label="spendingWords.form.note" class="col-span-2" :class="{ 'sm:col-span-1': labelling }">
-              <UInput v-model="field.note" class="w-full" data-testid="spending-shortcut-note" />
-            </UFormField>
-            <UFormField v-if="labelling" :label="entryWords.edit.labels" :error="(tried && labelsError(index)) || false" class="col-span-2">
-              <LabelsSelect v-model="field.labels" :labels="labelChoices" :name="entryWords.edit.partLabels(uiWords.split.part(index + 1))" class="w-full" @create="withTyped(field, $event)" />
-            </UFormField>
-          </li>
+            </template>
+            <template #note>
+              <UInput v-model="field.note" :placeholder="uiWords.split.notePlaceholder" class="w-full" data-testid="spending-shortcut-note" />
+            </template>
+            <template v-if="labelling" #more>
+              <UFormField :label="entryWords.edit.labels" :error="(tried && labelsError(index)) || false">
+                <LabelsSelect v-model="field.labels" :labels="labelChoices" :name="entryWords.edit.partLabels(uiWords.split.part(index + 1))" class="w-full" @create="withTyped(field, $event)" />
+              </UFormField>
+            </template>
+          </SplitPart>
         </ol>
       </div>
       <UButton
