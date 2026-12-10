@@ -311,6 +311,8 @@ const SEQUENCE = [
   'spending-entries-span',
   'spending-payees',
   'spending-payees-croatian',
+  'spending-payees-merge',
+  'spending-payees-merge-croatian',
   'spending-payee-details',
   'spending-payee-details-croatian',
   'spending-analysis-flow',

@@ -254,6 +254,30 @@ async function choosePartCategory(page, press, place, name) {
 }
 
 /**
+ * Fails unless Save on an entry whose part 3 has no category kept the edit page open and put the category error under part 3's
+ * Category. Where a part lays its Amount beside its Category, the two labels must share a top line while the error shows.
+ */
+async function categoryErrorOnPart(page, press, place, words, ui) {
+  await pressSelector(page, press, '[data-testid="spending-entry-save"]')
+  const part = await splitPart(page, place)
+  const message = words.spendingEntries.split.refusals['unknown-category']
+  await page
+    .waitForFunction((element, wanted) => element.textContent?.includes(wanted) ?? false, { timeout: 5_000 }, part, message)
+    .catch(() => {
+      throw new Error(`Save before part ${place + 1} has a category does not say "${message}" on that part`)
+    })
+  if ((await page.$(SPENDING_ENTRY_EDIT_PAGE)) === null) throw new Error('Save with a part without a category left the entry edit page')
+  const tops = await part.evaluate(
+    (element, labels) => labels.map((text) => [...element.querySelectorAll('label')].find((label) => label.textContent?.trim() === text)?.getBoundingClientRect().top ?? null),
+    [ui.split.amount, ui.split.category],
+  )
+  if (tops.includes(null)) throw new Error(`part ${place + 1} shows no ${ui.split.amount} or ${ui.split.category} label`)
+  const sideBySide = await page.evaluate(() => window.innerWidth >= 640)
+  if (sideBySide && Math.abs(tops[0] - tops[1]) > 1)
+    throw new Error(`with the category error showing, part ${place + 1}'s ${ui.split.amount} label sits ${Math.abs(tops[0] - tops[1])} px from its ${ui.split.category} label`)
+}
+
+/**
  * On the sample Spending file's Transactions: the Corner market row of this month split by hand into three parts, one of
  * them For the company, one the rest and one given a label typed on the entry's edit page, lands as three parts on the row with
  * that label in one Save. Its edit page then opens on the same parts to type, and Remove the split takes them off until Undo brings
@@ -282,6 +306,7 @@ export function spendingSplitFlowIn(language) {
     await pressSelector(page, press, '[data-testid="split-add-part"]')
     if ((await page.$(`${SPENDING_SPLIT_PARTS} [data-testid="split-two-parts"]`)) !== null) throw new Error('a split of three parts still says a split keeps at least two parts')
     await typePartAmount(page, press, 2, '15.3')
+    await categoryErrorOnPart(page, press, 2, words, language === 'en' ? uiEnglish : uiCroatian)
     await choosePartCategory(page, press, 2, starter['For the company'])
     await page
       .waitForFunction((selector) => document.querySelector(selector)?.textContent?.includes('10') ?? false, { timeout: 5_000 }, '[data-testid="split-rest"]')
@@ -1998,6 +2023,169 @@ async function openPayeeEntries(page, press, months, onPage = async () => {}) {
   if (!total.text.includes(name)) throw new Error(`Entries opened from ${name} sums up another: ${total.text}`)
   if (total.spent !== paid) throw new Error(`Entries opened from ${name} sums ${total.spent} where Payees shows ${paid}`)
   return { name }
+}
+
+const PAYEES_LOOKALIKES = '[data-testid="spending-payees-lookalikes"]'
+const PAYEES_ALL_ROW = '[data-testid="spending-payees-all-row"]'
+
+/** The names of the payees All payees lists, in order. */
+function listedPayees(page) {
+  return page.$$eval(`${PAYEES_ALL_ROW} .list-row-title`, (titles) => titles.map((title) => title.textContent?.trim() ?? ''))
+}
+
+/** Presses the button `testid` of the suggestion whose names include every name given, and fails when no suggestion does. */
+async function pressInSuggestion(page, press, names, testid) {
+  for (const suggestion of await page.$$(`${PAYEES_LOOKALIKES} [data-testid="spending-payees-lookalike"]`)) {
+    const title = await suggestion.$eval('.list-row-title', (element) => element.textContent?.trim() ?? '')
+    if (!names.every((name) => title.includes(name))) continue
+    const button = await suggestion.$(`[data-testid="${testid}"]`)
+    if (button === null) throw new Error(`the suggestion of ${title} has no ${testid}`)
+    await button.evaluate((element) => element.scrollIntoView({ block: 'center' }))
+    await delay(200)
+    await press(button)
+    return
+  }
+  throw new Error(`Payees suggests no ${names.join(' with ')} as one firm`)
+}
+
+async function waitForPayeeRows(page, names, present) {
+  await page
+    .waitForFunction(
+      (selector, wanted, shown) => {
+        const listed = [...document.querySelectorAll(`${selector} .list-row-title`)].map((title) => title.textContent?.trim() ?? '')
+        return wanted.every((name) => listed.includes(name) === shown)
+      },
+      { timeout: 5_000 },
+      PAYEES_ALL_ROW,
+      names,
+      present,
+    )
+    .catch(async () => {
+      throw new Error(`All payees ${present ? 'does not list' : 'still lists'} ${names.join(' and ')}, it lists ${(await listedPayees(page)).join(', ')}`)
+    })
+}
+
+/** Presses the pick box of the All payees row named `name`. */
+async function pickPayee(page, press, name) {
+  const rows = await page.$$(PAYEES_ALL_ROW)
+  for (const row of rows) {
+    if ((await row.$eval('.list-row-title', (title) => title.textContent?.trim() ?? '')) !== name) continue
+    const box = await row.$('[data-testid="list-row-pick"]')
+    if (box === null) throw new Error(`${name} on All payees has no box to pick while payees are selected`)
+    await box.evaluate((element) => element.scrollIntoView({ block: 'center' }))
+    await delay(200)
+    await press(box)
+    return
+  }
+  throw new Error(`All payees lists no ${name} to pick`)
+}
+
+/** On the open merge dialog, picks the name to keep unless it is null, saves, and waits for the toast that says the payees were merged. */
+async function mergeInDialog(page, press, words, keep) {
+  await page.waitForSelector('[data-testid="spending-merge-payees-name"]', { visible: true, timeout: 5_000 }).catch(() => {
+    throw new Error('Merge opened no dialog that asks which name to keep')
+  })
+  if (keep !== null) {
+    const radios = await page.$$('[data-testid="spending-merge-payees-name"] [role="radio"]')
+    let found = null
+    for (const radio of radios) {
+      const label = await radio.evaluate((element) => element.closest('div')?.parentElement?.textContent?.trim() ?? '')
+      if (label.startsWith(keep)) found = radio
+    }
+    if (found === null) throw new Error(`the merge dialog offers no name ${keep} to keep`)
+    await press(found)
+    await delay(200)
+    if ((await found.evaluate((element) => element.getAttribute('aria-checked'))) !== 'true') throw new Error(`${keep} is not the name kept after it was picked`)
+  }
+  await delay(300)
+  await pressSelector(page, press, '[data-testid="spending-merge-payees-save"]')
+  await toast(page, words.merge.merged)
+  await dialogGone(page, '[data-testid="spending-merge-payees"]')
+}
+
+/**
+ * On the sample Spending file's Payees, which holds Example Bank and Example Studio d.o.o.: the two are suggested as
+ * one firm. Not the same drops the suggestion and Undo brings it back. Select then picks both, Merge stays off until two are picked and
+ * keeps the name picked in the dialog, and Undo splits them again. Merge on the suggestion merges them under the name that has the most entries.
+ */
+export function spendingPayeesMergeFlowIn(language) {
+  const words = SPENDING_PAYEE_WORDS[language]
+  const screen = SCREEN_WORDS[language]
+  const studio = 'Example Studio d.o.o.'
+  const bank = 'Example Bank'
+  return async (page, { press, shoot: shootAs, inspect }) => {
+    const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
+    await page.waitForSelector(`${PAYEES_LOOKALIKES} [data-testid="spending-payees-lookalike"]`, { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error('Payees suggests no payees that look like one firm')
+    })
+    await fill(page, 'spending-payees-find', 'example')
+    await waitForPayeeRows(page, [bank, studio], true)
+    await inspect?.('Payees suggesting two names of one firm')
+    await shoot('spending-payees-merge-suggestion')
+
+    const suggestionShown = () => page.$$eval('[data-testid="spending-payees-lookalike"] .list-row-title', (titles) => titles.some((title) => title.textContent?.includes('Example Bank')))
+    await pressInSuggestion(page, press, [bank, studio], 'spending-payees-lookalike-not-same')
+    await toast(page, words.lookalikes.notSameDone)
+    await page
+      .waitForFunction(() => ![...document.querySelectorAll('[data-testid="spending-payees-lookalike"] .list-row-title')].some((title) => title.textContent?.includes('Example Bank')), {
+        timeout: 5_000,
+      })
+      .catch(() => {
+        throw new Error('Not the same left the suggestion on Payees')
+      })
+    await undoIn(page, press, screen)
+    await page
+      .waitForFunction(() => [...document.querySelectorAll('[data-testid="spending-payees-lookalike"] .list-row-title')].some((title) => title.textContent?.includes('Example Bank')), {
+        timeout: 5_000,
+      })
+      .catch(() => {
+        throw new Error('Undo after Not the same did not bring the suggestion back')
+      })
+    if (!(await suggestionShown())) throw new Error('the suggestion is not on Payees after Undo')
+    await dismissToasts(page)
+
+    await pressSelector(page, press, '[data-testid="spending-payees-select"]')
+    await page.waitForSelector('[data-testid="selection-bar"]', { visible: true, timeout: 5_000 })
+    if ((await page.$(PAYEES_LOOKALIKES)) !== null) throw new Error('the suggestions stay on Payees while payees are being selected')
+    const merge = '[data-testid="spending-payees-merge"]'
+    if (!(await page.$eval(merge, (button) => button.disabled))) throw new Error('Merge is on before any payee is picked')
+    await pickPayee(page, press, studio)
+    if (!(await page.$eval(merge, (button) => button.disabled))) throw new Error('Merge is on with one payee picked')
+    await pickPayee(page, press, bank)
+    await page
+      .waitForFunction((selector) => document.querySelector(selector)?.disabled === false, { timeout: 5_000 }, merge)
+      .catch(() => {
+        throw new Error('Merge stays off with two payees picked')
+      })
+    await delay(300)
+    await inspect?.('Payees with two payees selected')
+    await shoot('spending-payees-merge-selected')
+    await pressSelector(page, press, merge)
+    await page.waitForSelector('[data-testid="spending-merge-payees-name"]', { visible: true, timeout: 5_000 })
+    await delay(300)
+    await inspect?.('the dialog that merges two payees')
+    await shoot('spending-payees-merge-dialog')
+    await mergeInDialog(page, press, words, studio)
+    await waitForPayeeRows(page, [studio], true)
+    await waitForPayeeRows(page, [bank], false)
+    if ((await page.$('[data-testid="selection-bar"]')) !== null) throw new Error('Payees is still being selected after the merge')
+    await inspect?.('Payees with two payees merged under the name picked')
+    await shoot('spending-payees-merged')
+    await undoIn(page, press, screen)
+    await waitForPayeeRows(page, [bank, studio], true)
+    await dismissToasts(page)
+
+    const before = (await listedPayees(page)).length
+    await pressInSuggestion(page, press, [bank, studio], 'spending-payees-lookalike-merge')
+    await mergeInDialog(page, press, words, null)
+    await page
+      .waitForFunction((selector, wanted) => document.querySelectorAll(selector).length === wanted, { timeout: 5_000 }, PAYEES_ALL_ROW, before - 1)
+      .catch(() => {
+        throw new Error('Merge on the suggestion left Example Bank and Example Studio as two payees')
+      })
+    if (await suggestionShown()) throw new Error('the suggestion stays on Payees after its payees were merged')
+    await dismissToasts(page)
+  }
 }
 
 /** Every one line of filter chips folds a chip behind "+N more" only when that chip has no room left beside Clear. */
