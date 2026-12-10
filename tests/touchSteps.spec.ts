@@ -326,6 +326,7 @@ const SEQUENCE = [
   'optional-select',
   'spending-transactions-quick-add',
   'spending-transactions-quick-add-croatian',
+  'spending-transactions-quick-add-pages',
   'spending-overview-quick-add',
   'spending-shortcut-offer',
   'spending-shortcut-offer-croatian',
