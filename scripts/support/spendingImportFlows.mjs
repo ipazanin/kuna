@@ -663,6 +663,23 @@ export function spendingBankSyncNotListedFlowIn(language) {
     await inspect?.('the bank sync after Remove on the bank the list no longer has')
     await shoot('spending-settings-bank-sync-not-listed-removed')
     await dismissToasts(page)
+    if ((await page.$('[data-card="spending.bank-fields"][data-collapsed="true"]')) !== null) {
+      await pressSelector(page, press, '[data-card="spending.bank-fields"] [data-testid="card-toggle"]')
+    }
+    await pressSelector(page, press, '[data-testid="spending-bank-fields-read"]')
+    await page.waitForSelector('[data-testid="spending-bank-fields-copy"]', { visible: true, timeout: 10_000 })
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => undefined }, configurable: true })
+      const status = document.querySelector('[data-testid="spending-bank-fields-copy-status"]')
+      window.copyStatusTexts = []
+      new MutationObserver(() => window.copyStatusTexts.push(status.textContent ?? '')).observe(status, { childList: true, characterData: true, subtree: true })
+    })
+    await pressSelector(page, press, '[data-testid="spending-bank-fields-copy"]')
+    await waitForTextIn(page, '[data-testid="spending-bank-fields-copy-status"]', bank.fields.copied)
+    await pressSelector(page, press, '[data-testid="spending-bank-fields-copy"]')
+    await page.waitForFunction((copied) => window.copyStatusTexts.filter((text) => text === copied).length === 2, { timeout: 5_000 }, bank.fields.copied)
+    const heard = await page.evaluate(() => window.copyStatusTexts)
+    if (!heard.includes('')) throw new Error(`a second Copy never cleared the live region, so a screen reader hears it once: ${heard.join(' | ')}`)
   }
 }
 

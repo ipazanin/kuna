@@ -34,6 +34,7 @@ async function read(): Promise<void> {
 
 async function copy(): Promise<void> {
   if (text.value === null) return
+  copied.value = false
   try {
     await navigator.clipboard.writeText(text.value)
     copied.value = true

@@ -157,7 +157,7 @@ function add(): void {
         </UFormField>
       </li>
     </ol>
-    <p v-if="listError" class="type-caption text-error">{{ listError }}</p>
+    <UFormField v-if="listError" :error="listError" />
     <div class="flex flex-wrap items-center justify-between gap-2">
       <UButton :label="words.lines.add" icon="i-lucide-plus" size="sm" color="neutral" variant="outline" :disabled="disabled" data-testid="invoice-line-add" @click="add" />
       <p class="type-body">{{ words.lines.total }} <MoneyText :cents="total" class="font-medium text-highlighted" /></p>

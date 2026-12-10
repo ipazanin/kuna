@@ -28,6 +28,10 @@ export const en = {
   span: (from: string, to: string) => `from ${from} to ${to}`,
 }
 
+function croatianSpan(from: string, to: string): string {
+  return `od ${from} do ${to}`
+}
+
 export const hr: Translation<typeof en> = {
   syncAge: {
     justNow: 'upravo',
@@ -41,10 +45,10 @@ export const hr: Translation<typeof en> = {
     soFar: (month) => `${monthName(month)} do danas`,
   },
   dayRun: {
-    inOneMonth: (from, to) => `od ${from} do ${to}`,
-    acrossMonths: (from, to) => `od ${from} do ${to}`,
+    inOneMonth: croatianSpan,
+    acrossMonths: croatianSpan,
   },
-  span: (from, to) => `od ${from} do ${to}`,
+  span: croatianSpan,
 }
 
 export const words = language === 'hr' ? hr : en

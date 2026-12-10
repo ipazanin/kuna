@@ -44,6 +44,7 @@ interface Slice {
   readonly category: Category
   readonly amount: Money
   readonly to: DonutPart['to']
+  readonly opens: string
 }
 
 /**
@@ -60,13 +61,14 @@ export function spendingRing(spent: RingSpent, categories: readonly Category[], 
           category: entry.group,
           amount: spent.byGroup.get(entry.group.id) ?? ZERO,
           to: entry.children.length === 0 ? ways.open(entry.group) : ways.drill(entry.group),
+          opens: entry.children.length === 0 ? ways.opens : words.donut.opensChildren,
         }))
-      : [branch.group, ...branch.children].map((category) => ({ category, amount: spent.byCategory.get(category.id) ?? ZERO, to: ways.open(category) }))
+      : [branch.group, ...branch.children].map((category) => ({ category, amount: spent.byCategory.get(category.id) ?? ZERO, to: ways.open(category), opens: ways.opens }))
   const counted = slices.filter((slice) => slice.amount > 0).sort((larger, smaller) => smaller.amount - larger.amount)
   const kept = counted.length > MOST_PARTS ? counted.slice(0, MOST_PARTS - 1) : counted
   const folded = counted.slice(kept.length)
   const parts: DonutPart[] = [
-    ...kept.map((slice) => ({ key: slice.category.id, label: slice.category.name, value: slice.amount, colour: colourOf(slice.category), to: slice.to })),
+    ...kept.map((slice) => ({ key: slice.category.id, label: slice.category.name, value: slice.amount, colour: colourOf(slice.category), to: slice.to, opens: slice.opens })),
     ...(folded.length === 0
       ? []
       : [
@@ -85,6 +87,6 @@ export function spendingRing(spent: RingSpent, categories: readonly Category[], 
     parts,
     total,
     description: ways.describe(formatMoney(total), parts.map((part) => words.donut.part(part.label, formatMoney(part.value))).join(', ')),
-    opens: branch === undefined ? words.donut.opensChildren : ways.opens,
+    opens: ways.opens,
   }
 }

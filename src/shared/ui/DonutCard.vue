@@ -18,6 +18,8 @@ export interface DonutPart<Value extends number = Money> {
   readonly note?: string
   /** A line under the part's row, such as what its figure includes or when its next payment is due. */
   readonly caption?: string | null
+  /** What this part's link opens for a screen reader, when it differs from what the card's other parts open. */
+  readonly opens?: string
 }
 </script>
 
@@ -148,7 +150,7 @@ function onSliceClick(event: { dataIndex?: number }): void {
           <ul class="flex flex-col" data-testid="donut-legend">
             <li v-for="part in parts" :key="part.key" class="legend-row">
               <span class="swatch" :style="{ background: `var(${part.colour})` }" aria-hidden="true" />
-              <DrillLink kind="rows" :to="part.to" :label="words.donut.open(part.label, formatValue(part.value), opens)" class="min-w-0 text-toned">
+              <DrillLink kind="rows" :to="part.to" :label="words.donut.open(part.label, formatValue(part.value), part.opens ?? opens)" class="min-w-0 text-toned">
                 {{ part.label }}
               </DrillLink>
               <span class="figure text-end text-highlighted">{{ formatValue(part.value) }}</span>

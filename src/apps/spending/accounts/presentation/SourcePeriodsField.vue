@@ -46,7 +46,7 @@ function remove(place: number): void {
         @update:model-value="changed(place, { source: $event })"
       />
       <p v-if="place === 0 && periods.length > 1" class="type-aside">{{ words.rowsFromChoice.fromStart }}</p>
-      <p v-if="place === 0 && errors[0]" class="type-caption text-error">{{ errors[0] }}</p>
+      <UFormField v-if="place === 0 && errors[0]" :error="errors[0]" />
       <UFormField v-if="place > 0" :id="periodFieldId(place)" :label="words.rowsFromChoice.from" :error="errors[place] ?? false">
         <div class="flex items-center gap-2">
           <DayField :model-value="period.from" class="min-w-0 flex-1" data-testid="spending-account-source-from" @update:model-value="changed(place, { from: $event })" />
