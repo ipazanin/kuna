@@ -69,7 +69,7 @@ const members = computed(() =>
           </span>
         </span>
       </th>
-      <td v-if="lead === 'payee'" class="cell-wraps align-top text-toned">
+      <td v-if="lead === 'payee'" class="cell-wraps align-top text-toned wrap-anywhere">
         <span class="flex items-start gap-2">
           <span class="mt-1.5 size-2.5 shrink-0 rounded-full" :style="{ background: colour }" aria-hidden="true" />
           <span class="min-w-0">{{ categoryName }}</span>
@@ -101,7 +101,7 @@ const members = computed(() =>
         </span>
       </th>
       <td v-if="lead === 'payee'" />
-      <td v-if="showAccount" class="cell-wraps align-top text-toned">{{ member.row.account.name }}</td>
+      <td v-if="showAccount" class="cell-wraps align-top text-toned wrap-anywhere">{{ member.row.account.name }}</td>
       <td class="text-end align-top"><AccountMoneyText :cents="member.amount" :currency="member.row.account.currency" tone="flow" /></td>
       <td v-if="receiptColumn" />
     </RecordRow>

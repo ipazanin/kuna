@@ -37,7 +37,7 @@ const shown = computed(() =>
     <span v-for="{ line, name, colour, tone } in shown" :key="line.id" class="flex flex-col gap-1">
       <span class="flex items-center gap-2 type-caption" data-testid="spending-row-line">
         <span class="size-1.5 shrink-0 rounded-full" :style="{ background: colour }" aria-hidden="true" />
-        <span class="min-w-0 flex-1 break-words"
+        <span class="min-w-0 flex-1 wrap-anywhere"
           ><slot name="name" :line="line" :title="name">{{ name }}</slot></span
         >
         <AccountMoneyText :cents="line.amount" :currency="currency" :tone="tone" class="shrink-0" />

@@ -653,6 +653,67 @@ const recordFactories = {
   },
 }
 
+const virtualTableMessage =
+  "A table that renders only the rows near the window gives every column but one a set width, with a w-* class on its header cell. Widths read from the rows on screen change a row's height as other rows render, and the frame measures and renders again without end."
+
+const setWidth = (strings) => strings.flatMap(utilitiesOf).some(({ name }) => /^w-(?:\d|px$|\[)/.test(name))
+
+const elementsUnder = (element) => element.children.filter((child) => child.type === 'VElement').flatMap((child) => [child, ...elementsUnder(child)])
+
+const boundAs = (attribute, name) => (attribute.directive ? attribute.key.name.name === 'bind' && attribute.key.argument?.name === name : attribute.key.name === name)
+
+const classStringsOf = (element) =>
+  element.startTag.attributes
+    .filter((attribute) => boundAs(attribute, 'class'))
+    .flatMap((attribute) => (attribute.directive ? boundClassStrings(attribute.value?.expression ?? null) : [attribute.value?.value ?? '']))
+
+/** The value an object literal gives `name`, or undefined for anything else. */
+const valueIn = (node, name) => (node?.type === 'ObjectExpression' ? propertyOf(node, name) : undefined)
+
+/**
+ * A virtual table whose header cells leave more than one column without a set width: a native table with rows bound to
+ * useVirtualRows' `measure`, or a UTable with `virtualize`, whose columns' `meta.class.th` are read from the script.
+ */
+const virtualTableWidths = {
+  meta: { type: 'problem', schema: [] },
+  create(context) {
+    const columnHeads = []
+    const script = {
+      ObjectExpression(object) {
+        if (valueIn(object, 'id') === undefined || !['header', 'cell', 'accessorKey', 'accessorFn'].some((name) => valueIn(object, name) !== undefined)) return
+        let head = valueIn(valueIn(valueIn(object, 'meta'), 'class'), 'th') ?? null
+        if (head?.type === 'Identifier') {
+          let scope = context.sourceCode.getScope(object)
+          while (scope !== null && !scope.set.has(head.name)) scope = scope.upper
+          head = scope?.set.get(head.name)?.defs[0]?.node.init ?? null
+        }
+        columnHeads.push(boundClassStrings(head))
+      },
+    }
+    const template = {
+      VElement(element) {
+        if (/^(?:UTable|u-table)$/.test(element.rawName)) {
+          const virtualize = element.startTag.attributes.find((attribute) => boundAs(attribute, 'virtualize'))
+          if (virtualize === undefined || (virtualize.directive && virtualize.value?.expression?.type === 'Literal' && virtualize.value.expression.value === false)) return
+          if (columnHeads.filter((strings) => !setWidth(strings)).length > 1) context.report({ node: element, message: virtualTableMessage })
+          return
+        }
+        if (element.name !== 'table' && element.rawName !== 'FigureTable') return
+        const inside = elementsUnder(element)
+        const measured = inside.some((child) =>
+          child.startTag.attributes.some(
+            (attribute) => boundAs(attribute, 'ref') && attribute.directive && attribute.value?.expression?.type === 'Identifier' && attribute.value.expression.name === 'measure',
+          ),
+        )
+        if (!measured) return
+        const heads = inside.filter((child) => child.name === 'thead').flatMap((head) => elementsUnder(head).filter((cell) => cell.name === 'th'))
+        if (heads.filter((cell) => !setWidth(classStringsOf(cell))).length > 1) context.report({ node: element, message: virtualTableMessage })
+      },
+    }
+    return context.sourceCode.parserServices.defineTemplateBodyVisitor?.(template, script) ?? script
+  },
+}
+
 const reduceCall = 'CallExpression[callee.property.name=/^reduce(?:Right)?$/]'
 const firstElement = 'MemberExpression.expression[computed=true][property.value=0]'
 
@@ -795,6 +856,7 @@ export const kunaPlugin = {
     'empty-lines': emptyLines,
     'optional-selects': optionalSelects,
     'record-rows': recordRows,
+    'virtual-table-widths': virtualTableWidths,
     'card-reasons': refusedSyntax(
       ["Property[key.name='reason'] > Literal.value[value=/[A-Za-z]/]", "Property[key.name='reason'] > TemplateLiteral.value > TemplateElement[value.raw=/[A-Za-z]/]"],
       "A card's reason is read by the person, so it comes from the app's words in both languages, never a sentence typed beside the operation.",

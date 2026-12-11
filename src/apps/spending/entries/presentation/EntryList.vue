@@ -215,15 +215,15 @@ function showMenu(line: Line): void {
   <FigureTable v-else-if="table" v-bind="$attrs" class="px-1 pb-2 sm:px-2" :label="screenWords.entries" :row-count="tableRows.count" @focusin="focusIn" @focusout="focusOut">
     <thead ref="start">
       <tr>
-        <th v-if="picked !== null" scope="col">
+        <th v-if="picked !== null" scope="col" class="w-0">
           <span class="sr-only">{{ uiWords.selection.column }}</span>
         </th>
-        <th scope="col" class="text-start">{{ words.columns.day }}</th>
+        <th scope="col" class="w-30 text-start">{{ words.columns.day }}</th>
         <th v-if="lead === 'payee'" scope="col" class="text-start">{{ words.columns.payee }}</th>
-        <th scope="col" class="text-start">{{ words.columns.category }}</th>
-        <th v-if="showAccount" scope="col" class="text-start">{{ words.columns.account }}</th>
-        <th scope="col" class="text-end">{{ words.columns.amount }}</th>
-        <th v-if="receiptColumn" scope="col">
+        <th scope="col" class="text-start" :class="{ 'w-32 @4xl:w-56 @6xl:w-64': lead === 'payee' }">{{ words.columns.category }}</th>
+        <th v-if="showAccount" scope="col" class="w-24 text-start @4xl:w-44 @6xl:w-48">{{ words.columns.account }}</th>
+        <th scope="col" class="w-36 text-end">{{ words.columns.amount }}</th>
+        <th v-if="receiptColumn" scope="col" class="w-0">
           <span class="sr-only">{{ words.columns.receipt }}</span>
         </th>
       </tr>

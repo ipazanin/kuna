@@ -85,10 +85,10 @@ function placeAndAccount(row: Row): string {
   <FigureTable v-if="wide" class="px-1 pt-3 pb-2 sm:px-2" :label="label" :row-count="1 + months.length + rows.length" data-testid="transactions-table" @focusin="focusIn" @focusout="focusOut">
     <thead ref="start">
       <tr>
-        <th scope="col" class="text-start">{{ words.columns.date }}</th>
+        <th scope="col" class="w-30 text-start">{{ words.columns.date }}</th>
         <th scope="col" class="text-start">{{ words.columns.what }}</th>
-        <th v-if="showAccount" scope="col" class="text-start">{{ words.columns.account }}</th>
-        <th scope="col" class="text-end">{{ words.columns.amount }}</th>
+        <th v-if="showAccount" scope="col" class="w-28 text-start @4xl:w-44">{{ words.columns.account }}</th>
+        <th scope="col" class="w-48 text-end">{{ words.columns.amount }}</th>
       </tr>
     </thead>
     <tbody v-if="before > 0" aria-hidden="true">
@@ -116,7 +116,7 @@ function placeAndAccount(row: Row): string {
           <span class="block type-caption">{{ row.subject }}</span>
           <span v-if="row.terms !== ''" class="block type-caption">{{ row.terms }}</span>
         </th>
-        <td v-if="showAccount" class="cell-wraps text-start align-top text-toned">{{ row.account }}</td>
+        <td v-if="showAccount" class="cell-wraps text-start align-top text-toned wrap-anywhere">{{ row.account }}</td>
         <td class="cell-wraps text-end align-top">
           <MoneyText v-if="row.euros !== null" :cents="row.euros" v-bind="row.flows ? { tone: 'flow' } : { sign: 'magnitude' }" />
           <span v-else class="figure text-muted">{{ row.moved }}</span>

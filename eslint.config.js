@@ -341,6 +341,7 @@ export function kunaConfig(exempt) {
     { name: 'kuna/empty-lines', files: ['src/**/*.vue'], rules: { 'kuna/empty-lines': 'error' } },
     { name: 'kuna/optional-selects', files: ['src/**/*.{ts,vue}'], ignores: ['src/shared/ui/OptionalSelect.vue'], rules: { 'kuna/optional-selects': ['error', { allowed: optionalSelectsAllowed }] } },
     { name: 'kuna/record-rows', files: ['src/apps/**/*.vue'], rules: { 'kuna/record-rows': 'error' } },
+    { name: 'kuna/virtual-table-widths', files: ['src/**/*.vue'], rules: { 'kuna/virtual-table-widths': 'error' } },
     { name: 'kuna/move-buttons', files: ['src/**/*.vue'], ignores: ['src/shared/ui/MoveButtons.vue'], rules: { 'kuna/move-buttons': 'error' } },
     { name: 'kuna/focus-outlines', files: ['src/**/*.vue'], rules: { 'kuna/focus-outlines': 'error' } },
     { name: 'kuna/search-fields', files: ['src/**/*.vue'], ignores: ['src/shared/ui/SearchField.vue'], rules: { 'kuna/search-fields': 'error' } },

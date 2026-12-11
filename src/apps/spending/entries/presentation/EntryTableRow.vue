@@ -82,13 +82,13 @@ const named = computed(() => (props.lead === 'payee' ? props.cells.payee : props
         </span>
       </span>
     </th>
-    <td v-if="lead === 'payee'" class="cell-wraps align-top text-toned">
+    <td v-if="lead === 'payee'" class="cell-wraps align-top text-toned wrap-anywhere">
       <span class="flex items-start gap-2">
         <span class="mt-1.5 size-2.5 shrink-0 rounded-full" :style="{ background: colour }" aria-hidden="true" />
         <span class="min-w-0">{{ cells.category }}</span>
       </span>
     </td>
-    <td v-if="showAccount" class="cell-wraps align-top text-toned">{{ row.account.name }}</td>
+    <td v-if="showAccount" class="cell-wraps align-top text-toned wrap-anywhere">{{ row.account.name }}</td>
     <td class="text-end align-top">
       <AccountMoneyText :cents="row.transaction.amount" :currency="row.account.currency" :tone="rowTone(row.items, categories)" />
       <span v-if="euros !== ''" class="block figure type-caption">{{ euros }}</span>

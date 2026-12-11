@@ -22,6 +22,7 @@
  * A table row that opens its record shows the pointer, and a press on any of its cells without a control of its own reaches the row.
  * On every screen and at every step of a flow, a ListRow or RecordRow that opens nothing fails, other than what `support/rowsOpeningNothing.mjs` names with its reason.
  * A disabled control that is not loading fades, so none shows at full colour.
+ * After each flow every list that renders only the rows near its window scrolls end to end, and a flow fails within seconds once its page stops answering.
  * Every step of a sync's step list shows its icon and its line, and no link under a step looks like a step's name.
  * On Company's, Spending's and Investments' Overview, Spending's Accounts, an account's page, Entries, its To review tab and a payee's page up to 1440 px, every list row's figure starts within 40rem of its name,
  * and a row of a table under a column heading passes. At 1024, 1440 and 1920 px no row of a dashboard grid leaves more than 16 px empty.
@@ -259,6 +260,8 @@ import { assetsScreens, assetsSourceScreens } from './support/assetsScreens.mjs'
 import { assetsVisualFlows } from './support/assetsVisualFlows.mjs'
 import { VIEWPORTS } from './support/visualCommon.mjs'
 import { readPage } from './support/pageReport.mjs'
+import { failingWhenStuck, PageStuckError } from './support/stuckPage.mjs'
+import { scrollVirtualListsOn } from './support/virtualScroll.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const SCREENSHOT_DIR = process.env.VISUAL_OUTPUT_DIR ?? join(ROOT, 'visual-check')
@@ -861,25 +864,28 @@ await withBrowser(chromeLaunch(selection.classicScrollbars), async (session) => 
             await stateCheck('an open menu')
           }
           try {
-            if (flow.page) {
-              await openScreen(page, new URL(flow.page, BASE).href, { waitUntil: 'networkidle0' })
-              await page.waitForFunction((title) => document.title === title, { timeout: 10_000 }, flow.title)
-            } else {
-              await openScreen(page, `${BASE}?theme=${theme}${query}&day=${SAMPLE_DAY}${flow.hash}`, { waitUntil: 'networkidle0' })
-              await page.waitForFunction((title) => document.querySelector('[data-testid="screen-title"]')?.textContent?.trim() === title, { timeout: 10_000 }, flow.title)
-            }
-            await flow.run(page, {
-              press: pressLookingAtMenus,
-              shoot: async (name) => {
-                await stateCheck(name)
-                await page.screenshot({ path: file(name) })
-              },
-              inspect: stateCheck,
+            await failingWhenStuck(page, async () => {
+              if (flow.page) {
+                await openScreen(page, new URL(flow.page, BASE).href, { waitUntil: 'networkidle0' })
+                await page.waitForFunction((title) => document.title === title, { timeout: 10_000 }, flow.title)
+              } else {
+                await openScreen(page, `${BASE}?theme=${theme}${query}&day=${SAMPLE_DAY}${flow.hash}`, { waitUntil: 'networkidle0' })
+                await page.waitForFunction((title) => document.querySelector('[data-testid="screen-title"]')?.textContent?.trim() === title, { timeout: 10_000 }, flow.title)
+              }
+              await flow.run(page, {
+                press: pressLookingAtMenus,
+                shoot: async (name) => {
+                  await stateCheck(name)
+                  await page.screenshot({ path: file(name) })
+                },
+                inspect: stateCheck,
+              })
+              await stateCheck('after the flow')
+              await scrollVirtualListsOn(page)
             })
-            await stateCheck('after the flow')
           } catch (error) {
             fail(scope, error.message)
-            await page.screenshot({ path: file(`${flow.name}-failed`) }).catch(() => {})
+            if (!(error instanceof PageStuckError)) await page.screenshot({ path: file(`${flow.name}-failed`) }).catch(() => {})
           }
           if (errors.length) fail(scope, `console errors: ${errors.slice(0, 3).join(' | ')}`)
           if (foreignRequests.length) fail(scope, `requests to other origins: ${foreignRequests.slice(0, 3).join(' | ')}`)
