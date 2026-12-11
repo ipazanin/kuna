@@ -49,6 +49,7 @@ import {
   waitForTextIn,
 } from './flowHelpers.mjs'
 import { fragmentsAround } from './flowText.mjs'
+import { openRowMenu } from './rowMenuFlows.mjs'
 
 /** The row of an editor table whose first field reads `name`. */
 /** A row named by its first field, or by the button that opens it where its name is one. */
@@ -861,19 +862,20 @@ export function eurosIn(words, amount) {
 export function ownerShareFlowIn(language) {
   const words = SCREEN_WORDS[language]
   const dialog = words.ownerShare.shareDialog
+  const field = words.ownerShare.shareField
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     await openShareOfRow(page, press)
     if ((await shareTyped(page)) !== '30') throw new Error(`the laptop's share reads "${await shareTyped(page)}", not 30`)
     await setField(await page.$('[data-testid="owner-share-input"]'), '45')
-    const split = [`${dialog.companyKeeps} ${eurosIn(words, 1044.45)}`, `${dialog.youTake} ${eurosIn(words, 854.55)}`]
+    const split = [`${field.companyKeeps} ${eurosIn(words, 1044.45)}`, `${field.youTake} ${eurosIn(words, 854.55)}`]
     await page
       .waitForFunction((wanted) => wanted.every((part) => document.querySelector('[data-testid="owner-share-split"]')?.innerText.replace(/\s+/g, ' ').includes(part)), { timeout: 5_000 }, split)
       .catch(async () => {
         const said = await page.$eval('[data-testid="owner-share-split"]', (element) => element.innerText.replace(/\s+/g, ' ').trim())
         throw new Error(`45% of the laptop's 1,899.00 reads "${said}", not ${split.join(' and ')}`)
       })
-    await elementSays(page, '[role="dialog"]', [dialog.title, dialog.share], 'the Owner share dialog is not in its language')
+    await elementSays(page, '[role="dialog"]', [dialog.title, field.share], 'the Owner share dialog is not in its language')
     await inspect?.('owner share')
     await shoot('owner-share')
     await pressSelector(page, press, '[data-testid="owner-share-save"]')
@@ -897,6 +899,36 @@ export function ownerShareFlowIn(language) {
 }
 
 export const ownerShareFlow = ownerShareFlowIn('en')
+
+/**
+ * Transactions: the design tool the owner paid privately, which the owner shares at 25%, offers Owner share in its heading's
+ * menu, from a long press or a right click, and no row carries an Owner share button of its own. The dialog starts on 25.
+ */
+export function ownerShareMenuFlowIn(language) {
+  const words = SCREEN_WORDS[language]
+  return async (page, { press, shoot: shootAs }) => {
+    const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
+    const heading = await page.waitForSelector('[data-testid="shared-heading"], tbody tr:has([data-testid="shared-heading-link"])', { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error('Transactions does not list the design tool the owner paid as a shared cost')
+    })
+    if ((await page.$('[data-testid="owner-share-row"], [data-testid="edit-owner-share"]')) !== null) {
+      throw new Error("a row on Transactions carries an Owner share button of its own, which the row's menu offers")
+    }
+    await delay(300)
+    await shoot('transactions-owner-share-list')
+    await openRowMenu(page, heading, 'the design tool the owner paid')
+    await pressSelector(page, press, '[data-testid="row-menu"] [data-testid="row-menu-owner-share"]')
+    await page.waitForSelector('[data-testid="owner-share"]', { visible: true, timeout: 5_000 }).catch(() => {
+      throw new Error("Owner share in the design tool's menu opened no dialog")
+    })
+    await delay(400)
+    if ((await shareTyped(page)) !== '25') throw new Error(`the design tool's share reads "${await shareTyped(page)}", not 25`)
+    await elementSays(page, '[role="dialog"]', [words.ownerShare.shareDialog.title], 'the Owner share dialog is not in its language')
+    await shoot('transactions-owner-share-dialog')
+    await page.keyboard.press('Escape')
+    await dialogGone(page, '[data-testid="owner-share"]')
+  }
+}
 
 /** The texts of the links among a row page's facts. */
 function factLinks(page) {

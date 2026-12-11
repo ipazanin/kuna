@@ -1,21 +1,18 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import UButton from '@nuxt/ui/components/Button.vue'
-import UFormField from '@nuxt/ui/components/FormField.vue'
-import UInput from '@nuxt/ui/components/Input.vue'
 
 import { dayLabel } from '../../../../shared/calendar/dayLabel'
-import { subtractMoney, ZERO } from '../../../../shared/money/money'
 import MoneyText from '../../../../shared/ui/MoneyText.vue'
 import CategoryChip from '../../transactions/presentation/CategoryChip.vue'
-import { useDisplayNames } from '../../workbook/application/useDisplayNames'
 import { useWorkbook } from '../../workbook/application/workbookStore'
 import type { Transaction } from '../../workbook/domain/workbook'
 import { useRecordWrites } from '../../../../shared/storage/presentation/useRecordWrites'
 import AppDialog from '../../../../shared/ui/AppDialog.vue'
 import { writeOwnerShare } from '../application/ownerShareWrites'
-import { ownerPartOf, typedOwnerShare } from '../domain/ownerShare'
+import { ownerShareText, typedOwnerShare } from '../domain/ownerShare'
 import type { ShareTarget } from '../domain/ownerShare'
+import OwnerShareField from './OwnerShareField.vue'
 import { words } from './words'
 
 /** Sets the owner share of one payment, over the default its category gave it, with Undo in the toast. */
@@ -29,29 +26,18 @@ const props = defineProps<{
 
 const { state } = useWorkbook()
 const writes = useRecordWrites(useWorkbook())
-const names = useDisplayNames()
-
-const textOf = (share: number | null): string => (share === null ? '' : String(share))
 
 const typed = ref('')
 watch(
   open,
   (opened) => {
-    if (opened) typed.value = textOf(props.row.ownerShare)
+    if (opened) typed.value = ownerShareText(props.row.ownerShare) ?? ''
   },
   { immediate: true },
 )
 
 const share = computed(() => typedOwnerShare(typed.value))
-const categoryDefault = computed(() => state.workbook?.categories.find((category) => category.slug === props.row.category)?.ownerShare ?? null)
 const changed = computed(() => share.value !== undefined && share.value !== props.row.ownerShare)
-
-const ownerPart = computed(() => (share.value === undefined || share.value === null ? ZERO : ownerPartOf(props.row.amount, share.value)))
-const companyPart = computed(() => subtractMoney(props.row.amount, ownerPart.value))
-
-const defaultInWords = computed(() =>
-  categoryDefault.value === null ? words.shareDialog.noDefault(names.value.category(props.row.category)) : words.shareDialog.defaultIs(names.value.category(props.row.category), categoryDefault.value),
-)
 
 async function save(): Promise<void> {
   const records = state.records
@@ -79,28 +65,7 @@ async function save(): Promise<void> {
         <CategoryChip :category="row.category" :bucket="row.bucket" />
         <MoneyText :cents="row.amount" tone="flow" class="font-medium" />
       </div>
-      <UFormField :label="words.shareDialog.share" :help="defaultInWords" :error="share === undefined ? words.shareDialog.shareError : false">
-        <div class="flex flex-wrap items-center gap-2">
-          <UInput v-model="typed" inputmode="numeric" :placeholder="words.shareDialog.none" class="w-28" :aria-label="words.shareDialog.shareLabel" data-testid="owner-share-input">
-            <template #trailing><span class="text-muted">%</span></template>
-          </UInput>
-          <UButton
-            :label="words.shareDialog.useDefault"
-            color="neutral"
-            variant="outline"
-            size="sm"
-            :disabled="typed.trim() === textOf(categoryDefault)"
-            data-testid="owner-share-default"
-            @click="typed = textOf(categoryDefault)"
-          />
-        </div>
-      </UFormField>
-      <dl class="split" data-testid="owner-share-split">
-        <dt>{{ words.shareDialog.companyKeeps }}</dt>
-        <dd><MoneyText :cents="companyPart" sign="magnitude" /></dd>
-        <dt>{{ words.shareDialog.youTake }}</dt>
-        <dd><MoneyText :cents="ownerPart" sign="magnitude" /></dd>
-      </dl>
+      <OwnerShareField v-model="typed" :category="row.category" :amount="row.amount" show-error />
       <p class="type-caption">{{ words.shareDialog.note }}</p>
     </form>
     <template #end>
@@ -108,21 +73,3 @@ async function save(): Promise<void> {
     </template>
   </AppDialog>
 </template>
-
-<style scoped>
-.split {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 0.375rem 1rem;
-  font-size: 0.875rem;
-}
-
-.split dt {
-  color: var(--ui-text-toned);
-}
-
-.split dd {
-  text-align: end;
-  color: var(--ui-text-highlighted);
-}
-</style>

@@ -4,6 +4,7 @@ import { countedSplits } from '../../transactions/domain/countedSplits'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import { wholeNumberOf } from '../../../../shared/storage/domain/storedFields'
 import type { StoredField } from '../../../../shared/storage/domain/storedFields'
+import type { Bucket } from '../../workbook/domain/bucket'
 import type { Workbook } from '../../workbook/domain/workbook'
 import type { CompanyBookProblem } from '../../workbook/domain/companyBookProblem'
 
@@ -60,12 +61,19 @@ export interface ShareDefault {
   readonly ownerShare: OwnerShare | null
 }
 
-/**
- * The record filed in a category, with the category's default share copied in the same change, over
- * any share it held. A category without a default, or one the categories lack, leaves it blank.
- */
+/** Whether a cost in a bucket takes an owner share, which only operating cost does. */
+export function takesOwnerShare(bucket: Bucket): boolean {
+  return bucket === 'operating'
+}
+
+/** The share a record filed in a category starts on: the category's default, or none for a category without one or one the categories lack. */
+export function defaultShareOf(category: string, categories: readonly ShareDefault[]): OwnerShare | null {
+  return categories.find((candidate) => candidate.slug === category)?.ownerShare ?? null
+}
+
+/** The record filed in a category, with the category's default share copied in the same change, over any share it held. */
 export function filedIn<Filed extends { readonly category: string; readonly ownerShare: OwnerShare | null }>(record: Filed, category: string, categories: readonly ShareDefault[]): Filed {
-  return { ...record, category, ownerShare: categories.find((candidate) => candidate.slug === category)?.ownerShare ?? null }
+  return { ...record, category, ownerShare: defaultShareOf(category, categories) }
 }
 
 /** The record an edit leaves in a category: one that keeps its category keeps its share, and one moved to another takes that category's default. */

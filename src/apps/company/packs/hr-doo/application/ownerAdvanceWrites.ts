@@ -1,7 +1,7 @@
 import type { CivilDate } from '../../../../../shared/calendar/civilDate'
 import type { Money } from '../../../../../shared/money/money'
 import { filedIn, movedTo } from '../../../owner-share/domain/ownerShare'
-import type { ShareDefault } from '../../../owner-share/domain/ownerShare'
+import type { OwnerShare, ShareDefault } from '../../../owner-share/domain/ownerShare'
 import { newRecordId, recordIdOf } from '../../../../../shared/storage/domain/recordId'
 import type { RecordId } from '../../../../../shared/storage/domain/recordId'
 import type { UnitOfWork } from '../../../../../shared/storage/application/repository'
@@ -32,11 +32,13 @@ export interface OwnerAdvanceDraft {
   readonly category: string
   /** The labels it carries. Left out, a new advance carries none and one it changes keeps its own. */
   readonly labels?: readonly RecordId[]
+  /** The owner share it carries, null for none. Left out, it carries the share its category gives it. */
+  readonly ownerShare?: OwnerShare | null
 }
 
 /**
  * The advance the form gives, its description trimmed and its category in lower case: a new one with
- * an id of its own, or the advance it changes under the id that one keeps. A new advance, or one put
+ * an id of its own, or the advance it changes under the id that one keeps. Unless the draft gives a share, a new advance, or one put
  * in another category, takes its category's default share, and one that keeps its category keeps its share. It carries the
  * labels the draft gives.
  */
@@ -47,7 +49,8 @@ export function ownerAdvanceOfDraft(draft: OwnerAdvanceDraft, categories: readon
     before === null
       ? filedIn({ ...described, category: '', ownerShare: null, id: recordIdOf(OWNER_ADVANCE_RECORDS, newRecordId()) }, category, categories)
       : movedTo({ ...before, ...described }, category, categories)
-  return draft.labels === undefined ? filed : ADVANCE_LABELS.withLabels(filed, draft.labels)
+  const shared = draft.ownerShare === undefined ? filed : { ...filed, ownerShare: draft.ownerShare }
+  return draft.labels === undefined ? shared : ADVANCE_LABELS.withLabels(shared, draft.labels)
 }
 
 /** Adds a cost the owner paid that another app hands over, as the advance form adds a new one with no payment back and no labels, and gives its id. */

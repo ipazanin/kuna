@@ -24,6 +24,8 @@ import LabelsSelect from '../../../../../shared/ui/LabelsSelect.vue'
 import { detailsStateOf } from '../../../../../shared/ui/detailsPage'
 import { useTried } from '../../../../../shared/ui/useTried'
 import { useTypedLabels } from '../../../labels/presentation/useTypedLabels'
+import { defaultShareOf, ownerShareText, takesOwnerShare, typedOwnerShare } from '../../../owner-share/domain/ownerShare'
+import OwnerShareField from '../../../owner-share/presentation/OwnerShareField.vue'
 import { useBookedWorkbook } from '../../../transactions/application/useBookedWorkbook'
 import { useFilteredLedger } from '../../../transactions/application/useFilteredLedger'
 import { useDisplayNames } from '../../../workbook/application/useDisplayNames'
@@ -46,9 +48,9 @@ import { COMPANY_ADVANCE_NEW_ROUTE, OWED_LINK, advanceIdNamed, advanceLink, item
 import { words } from './words'
 
 /**
- * Adds a cost the owner paid privately, or edits the one `?advance=` names: its day, amount, category, what it was for, its labels
- * and the payments to the owner that paid it back, saved in one write with Undo. A `?payment=` from To review starts a new one as
- * the cost that payment paid back. A saved cost, new or edited, dated outside the period in view says so in its toast, which opens its page.
+ * Adds a cost the owner paid privately, or edits the one `?advance=` names: its day, amount, category, the owner share of an
+ * operating cost, what it was for, its labels and the payments to the owner that paid it back, saved in one write with Undo. A
+ * `?payment=` from To review starts a new one as the cost that payment paid back. A saved cost, new or edited, dated outside the period in view says so in its toast, which opens its page.
  */
 const store = useWorkbook()
 const { state } = store
@@ -66,6 +68,8 @@ interface AdvanceForm {
   amount: string
   description: string
   category: string
+  /** The owner share as typed, blank for none. */
+  ownerShare: string
   /** The items of the payments chosen under Paid back by. */
   paidBackBy: string[]
   labels: RecordId[]
@@ -99,9 +103,9 @@ function unaccountedNamed(payment: RecordId | null): UnaccountedReimbursement | 
 /** What a new advance starts on: the cost a payment to the owner from To review paid back, or a blank one on the newest booking. */
 function startOfNew(): AdvanceForm {
   const line = unaccountedNamed(itemNamed(route.query.payment))
-  if (line === undefined) return { date: newestBookingOf(booked.value?.transactions ?? []) ?? today(), amount: '', description: '', category: '', paidBackBy: [], labels: [] }
+  if (line === undefined) return { date: newestBookingOf(booked.value?.transactions ?? []) ?? today(), amount: '', description: '', category: '', ownerShare: '', paidBackBy: [], labels: [] }
   const cost = unaccountedCost(line)
-  return { date: cost.date, amount: amountForTyping(cost.amount), description: cost.description, category: '', paidBackBy: [cost.paidBackBy], labels: [] }
+  return { date: cost.date, amount: amountForTyping(cost.amount), description: cost.description, category: '', ownerShare: '', paidBackBy: [cost.paidBackBy], labels: [] }
 }
 
 function fill(): void {
@@ -111,7 +115,15 @@ function fill(): void {
   const start =
     read === null
       ? startOfNew()
-      : { date: read.date, amount: amountForTyping(read.amount), description: read.description, category: read.category, paidBackBy: [...(read.repaidBy ?? [])], labels: [...(read.labels ?? [])] }
+      : {
+          date: read.date,
+          amount: amountForTyping(read.amount),
+          description: read.description,
+          category: read.category,
+          ownerShare: ownerShareText(read.ownerShare) ?? '',
+          paidBackBy: [...(read.repaidBy ?? [])],
+          labels: [...(read.labels ?? [])],
+        }
   form.value = start
   opened.value = { ...start, paidBackBy: [...start.paidBackBy], labels: [...start.labels] }
   typed.forget()
@@ -137,6 +149,19 @@ const categoryItems = computed(() =>
     .filter((candidate) => (ADVANCE_BUCKETS as readonly string[]).includes(candidate.bucket))
     .map((candidate) => ({ label: names.value.category(candidate.slug), value: candidate.slug, bucket: candidate.bucket })),
 )
+
+/** Whether the cost takes an owner share, as Transactions offers it: with the owner-pay module on, for an operating cost. */
+const sharing = computed(() => {
+  const bucket = categoryItems.value.find((item) => item.value === form.value?.category)?.bucket
+  return booked.value?.settings.ownerPayModule === true && bucket !== undefined && takesOwnerShare(bucket)
+})
+
+/** Another category picked fills in its default share, as a category changed on any cost does, which the field then shows. */
+function chooseCategory(category: string): void {
+  if (form.value === null || form.value.category === category) return
+  form.value.category = category
+  form.value.ownerShare = ownerShareText(defaultShareOf(category, booked.value?.categories ?? [])) ?? ''
+}
 
 const parsedAmount = computed(() => {
   const cents = typedAmount(form.value?.amount ?? '')
@@ -184,7 +209,10 @@ const errors = computed(() => ({
   paidBackBy: notNeeded.value === null ? null : words.advanceForm.notNeeded(dayLabel(notNeeded.value.payment.date)),
 }))
 
-const valid = computed(() => Object.values(errors.value).every((error) => error === null))
+/** The share typed, null for none and undefined while it is not one. */
+const typedShare = computed(() => typedOwnerShare(form.value?.ownerShare ?? ''))
+
+const valid = computed(() => Object.values(errors.value).every((error) => error === null) && (!sharing.value || typedShare.value !== undefined))
 
 /** Says that a saved cost dated outside the period the list shows is saved but not listed there. */
 function outsideView(day: CivilDate): string {
@@ -200,7 +228,15 @@ async function save(): Promise<void> {
   const records = state.records
   const day = parseCivilDate(shown?.date ?? '')
   if (shown === null || !valid.value || day === null || parsedAmount.value === null || records === null || records === undefined || booked.value === null) return
-  const draft = { date: day, amount: parsedAmount.value, description: shown.description, category: shown.category, ...(labelled.value ? { labels: shown.labels } : {}) }
+  const share = typedShare.value
+  const draft = {
+    date: day,
+    amount: parsedAmount.value,
+    description: shown.description,
+    category: shown.category,
+    ...(labelled.value ? { labels: shown.labels } : {}),
+    ...(sharing.value && share !== undefined ? { ownerShare: share } : {}),
+  }
   const before = stored.value
   const advance = ownerAdvanceOfDraft(draft, booked.value.categories, before)
   const outside = outsideView(advance.date)
@@ -262,15 +298,17 @@ async function remove(): Promise<void> {
       </UFormField>
       <UFormField :label="words.advanceForm.category" :error="(tried && errors.category) || false" :help="words.advanceForm.categoryHelp" class="sm:col-span-2">
         <USelectMenu
-          v-model="form.category"
+          :model-value="form.category"
           data-testid="advance-category"
           :items="categoryItems"
           value-key="value"
           :placeholder="words.advanceForm.chooseCategory"
           :search-input="{ placeholder: words.advanceForm.searchCategories }"
           class="w-full"
+          @update:model-value="chooseCategory"
         />
       </UFormField>
+      <OwnerShareField v-if="sharing" v-model="form.ownerShare" :category="form.category" :amount="parsedAmount" :show-error="tried" data-testid="advance-owner-share" />
       <UFormField :label="words.advanceForm.forWhat" class="sm:col-span-2">
         <UInput v-model="form.description" :placeholder="words.advanceForm.forWhatPlaceholder" class="w-full" data-testid="advance-description" />
       </UFormField>

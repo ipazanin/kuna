@@ -4,22 +4,24 @@ import type { EnglishForms, Translation } from '../../../../shared/text/translat
 // Croatian addresses the reader as vi, written lowercase inside a sentence. Buttons take the short imperative: Spremi, Poništi, Obriši.
 
 export const en = {
-  shareDialog: {
-    title: 'Owner share',
-    description: (counterparty: string, day: string) => `${counterparty || 'No counterparty'}, ${day}`,
+  shareField: {
+    share: 'Share to the owner',
     noDefault: (category: string) => `${category} has no default share.`,
     defaultIs: (category: string, share: number) => `The default of ${category} is ${share}%.`,
-    cleared: 'Owner share cleared',
-    setTo: (share: number) => `Owner share set to ${share}%`,
-    notSaved: 'Not saved',
-    noCounterpartyRow: 'A row with no counterparty',
-    share: 'Share to the owner',
     shareError: 'A whole number from 0 to 100, or blank for none',
     none: 'None',
     shareLabel: 'Share to the owner, in percent',
     useDefault: "Use the category's default",
     companyKeeps: 'The company keeps',
     youTake: 'You take',
+  },
+  shareDialog: {
+    title: 'Owner share',
+    description: (counterparty: string, day: string) => `${counterparty || 'No counterparty'}, ${day}`,
+    cleared: 'Owner share cleared',
+    setTo: (share: number) => `Owner share set to ${share}%`,
+    notSaved: 'Not saved',
+    noCounterpartyRow: 'A row with no counterparty',
     note: "Changing the category later sets the new category's default. A blank share counts as none.",
     cancel: 'Cancel',
   },
@@ -34,22 +36,24 @@ export const en = {
 }
 
 export const hr: Translation<typeof en> = {
-  shareDialog: {
-    title: 'Udio vlasnika',
-    description: (counterparty, day) => `${counterparty || 'Bez partnera'}, ${day}`,
-    noDefault: (category) => `„${category}” nema zadani udio.`,
-    defaultIs: (category, share) => `Zadani udio za „${category}” je ${share}\u00a0%.`,
-    cleared: 'Udio vlasnika je uklonjen',
-    setTo: (share) => `Udio vlasnika postavljen je na ${share}\u00a0%`,
-    notSaved: 'Nije spremljeno',
-    noCounterpartyRow: 'Stavka bez partnera',
+  shareField: {
     share: 'Udio vlasniku',
+    noDefault: (category) => `„${category}” nema zadani udio.`,
+    defaultIs: (category, share) => `Zadani udio za „${category}” je ${share} %.`,
     shareError: 'Cijeli broj od 0 do 100 ili prazno ako udjela nema',
     none: 'Nema',
     shareLabel: 'Udio vlasniku, u postocima',
     useDefault: 'Koristi zadani udio kategorije',
     companyKeeps: 'Tvrtka zadržava',
     youTake: 'Vi uzimate',
+  },
+  shareDialog: {
+    title: 'Udio vlasnika',
+    description: (counterparty, day) => `${counterparty || 'Bez partnera'}, ${day}`,
+    cleared: 'Udio vlasnika je uklonjen',
+    setTo: (share) => `Udio vlasnika postavljen je na ${share} %`,
+    notSaved: 'Nije spremljeno',
+    noCounterpartyRow: 'Stavka bez partnera',
     note: 'Kasnija promjena kategorije postavlja zadani udio nove kategorije. Prazan udio znači da ga nema.',
     cancel: 'Odustani',
   },

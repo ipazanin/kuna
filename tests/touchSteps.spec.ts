@@ -57,6 +57,8 @@ const RECORD_EDITORS = [
   'owner-share',
   'share-fill',
   'owner-share-croatian',
+  'company-transactions-owner-share',
+  'company-transactions-owner-share-croatian',
   'share-fill-croatian',
   'dismiss',
   'newer-class',

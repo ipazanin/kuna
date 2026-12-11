@@ -266,7 +266,10 @@ describe('a label on a cost the owner paid', () => {
     const desk = await packDesk()
     const answer = await desk.propose([
       { op: 'add-label', input: { name: 'Workshop' }, as: '$workshop' },
-      { op: 'add-owner-advance', input: { date: '2026-10-10', amount: 117.3, description: 'Desk lamp', category: desk.ref('category', 'ai-services'), paidBackBy: [], labels: ['$workshop'] } },
+      {
+        op: 'add-owner-advance',
+        input: { date: '2026-10-10', amount: 117.3, description: 'Desk lamp', category: desk.ref('category', 'ai-services'), ownerShare: null, paidBackBy: [], labels: ['$workshop'] },
+      },
     ])
     expect(answer.isError, answer.text).toBe(false)
     const advances = desk.cards[0]!.groups.find((group) => group.noun === OWNER_ADVANCE_RECORDS.noun)!
@@ -692,6 +695,19 @@ describe('what the write check refuses for the chat as for the screens', () => {
     expect((await desk.accept(0)).kind).toBe('done')
     expect(recordsOfKind(desk, OWNER_ADVANCE_RECORDS).find((candidate) => candidate.id === advance.id)!.ownerShare).toBe(30)
     expect(wrong).toMatchObject({ isError: true, text: expect.stringContaining('whole number from 0 to 100') })
+  })
+
+  it('adds an owner advance with the share it gives over its category’s default, and refuses one on a taxes cost', async () => {
+    const desk = await packDesk()
+    const add = (category: string) => stepOf(PACK_OPERATIONS, 'add-owner-advance', { date: '2026-10-10', amount: 10, description: 'Seats', category: desk.ref('category', category), ownerShare: '30' })
+
+    const offTaxes = await desk.propose([add('corporate-income-tax')])
+    const set = await desk.propose([add('ai-services')])
+
+    expect(offTaxes).toMatchObject({ isError: true, text: expect.stringContaining('operating cost') })
+    expect(set.isError, set.text).toBe(false)
+    expect((await desk.accept(0)).kind).toBe('done')
+    expect(recordsOfKind(desk, OWNER_ADVANCE_RECORDS).find((candidate) => candidate.description === 'Seats')!.ownerShare).toBe(30)
   })
 
   it('adds a cost the owner paid with the payment that paid it back, which splits off the part it repays, and refuses one on offer to no cost', async () => {

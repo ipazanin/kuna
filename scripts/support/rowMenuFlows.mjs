@@ -22,6 +22,20 @@ async function holdOn(page, row, drift = 0) {
   await page.touchscreen.touchEnd()
 }
 
+/** Opens a row's menu as a person does: a long press on a touch screen and a right click with a mouse. `what` names the row in the error. */
+export async function openRowMenu(page, row, what) {
+  if (await page.evaluate(() => navigator.maxTouchPoints > 0)) {
+    await holdOn(page, row)
+  } else {
+    await row.evaluate((element) => element.scrollIntoView({ block: 'center' }))
+    await delay(200)
+    await row.click({ button: 'right' })
+  }
+  await page.waitForSelector(MENU, { visible: true, timeout: 3_000 }).catch(() => {
+    throw new Error(`a long press or a right click on ${what} opened no menu`)
+  })
+}
+
 async function pickedCount(page, expected, what) {
   await page
     .waitForFunction((count) => document.querySelector('[data-testid="selection-bar-count"]')?.textContent?.trim().startsWith(`${count} `) === true, { timeout: 5_000 }, expected)

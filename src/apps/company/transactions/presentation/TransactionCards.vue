@@ -3,7 +3,6 @@ import { computed, useTemplateRef } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 import { formatMoney } from '../../../../shared/money/moneyFormat'
 import UBadge from '@nuxt/ui/components/Badge.vue'
-import UButton from '@nuxt/ui/components/Button.vue'
 import UIcon from '@nuxt/ui/components/Icon.vue'
 
 import { dayLabel, shortDayLabel } from '../../../../shared/calendar/dayLabel'
@@ -14,7 +13,6 @@ import { useDisplayNames } from '../../workbook/application/useDisplayNames'
 import { useCategoryColours } from '../../workbook/presentation/categoryColours'
 import { UNCLASSIFIED } from '../../workbook/domain/bucket'
 import type { DefinedBucket } from '../../workbook/domain/bucket'
-import type { ShareTarget } from '../../owner-share/domain/ownerShare'
 import { ownerPartOrigin } from '../../owner-share/domain/ownerParts'
 import { listedOwnerPart, partPlace, pickedRecordOf, withPartHeadings } from '../domain/listedRows'
 import type { ListedEntry, ListedRow } from '../domain/listedRows'
@@ -47,8 +45,6 @@ const props = defineProps<{
   isCollapsed: (key: string) => boolean
   /** Off when only one account is in view, where naming it on every row says nothing. */
   showAccount: boolean
-  /** The record a row's owner share sits on, or null where none is set here. */
-  shareTargetOf: (row: ListedRow) => ShareTarget | null
   /** The names of the labels a row's part carries, or blank. */
   labelsOf: (row: ListedRow) => string
   /** The bank rows picked, by their id, or null while rows are not being picked. */
@@ -57,7 +53,6 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   toggle: [key: string]
-  ownerShare: [row: ListedRow]
   pick: [id: string]
   /** A long press or a right click on a card, a row's, a part's or the heading of a split or shared row, which asks for its actions. */
   menu: [entry: ListedEntry]
@@ -184,15 +179,6 @@ function ownerPartNote(row: ListedRow): string | null {
             <SeenInSpending v-if="isLinkedElsewhere(seenRows, entry.whole)" as="span" />
           </span>
           <UIcon v-if="listedRowLink(entry.whole) !== null" name="i-lucide-chevron-right" class="size-4 shrink-0 text-muted" :class="{ invisible: picked !== null }" aria-hidden="true" />
-          <UButton
-            v-if="entry.whole.kind === 'owner-advance' && shareTargetOf(entry.whole) !== null"
-            icon="i-lucide-pencil"
-            color="neutral"
-            variant="ghost"
-            :aria-label="words.editOwnerShare(entry.whole.counterparty)"
-            data-testid="edit-owner-share"
-            @click="emit('ownerShare', entry.whole)"
-          />
         </RecordRow>
         <RecordRow
           v-else-if="entry.kind === 'split'"

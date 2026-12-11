@@ -280,11 +280,9 @@ function exportCsv(): void {
                 :bucket-labels="bucketLabels"
                 :is-collapsed="collapsed.isCollapsed"
                 :show-account="severalAccounts"
-                :share-target-of="shareTargetOf"
                 :labels-of="labelsOf"
                 :picked="picked"
                 @toggle="collapsed.toggle"
-                @owner-share="setOwnerShare"
                 @pick="pick"
                 @menu="showMenu"
               />
@@ -296,11 +294,9 @@ function exportCsv(): void {
                 :total="total"
                 :bucket-labels="bucketLabels"
                 :is-collapsed="collapsed.isCollapsed"
-                :share-target-of="shareTargetOf"
                 :labels-of="labelsOf"
                 :picked="picked"
                 @toggle="collapsed.toggle"
-                @owner-share="setOwnerShare"
                 @pick="pick"
                 @menu="showMenu"
               />

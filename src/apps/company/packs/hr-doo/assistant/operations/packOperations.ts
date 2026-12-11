@@ -12,7 +12,7 @@ import type { CompanyBookProblem } from '../../../../workbook/domain/companyBook
 import { draftsOfRecords, fieldsOfDrafts } from '../../../../workbook/domain/recordDrafts'
 import type { DraftColumn, DraftFactory } from '../../../../workbook/domain/recordDrafts'
 import type { EditorColumn } from '../../../../workbook/presentation/factTabColumns'
-import { typedOwnerShare } from '../../../../owner-share/domain/ownerShare'
+import { takesOwnerShare, typedOwnerShare } from '../../../../owner-share/domain/ownerShare'
 import type { OwnerShare } from '../../../../owner-share/domain/ownerShare'
 import { ownerAdvanceOfDraft, writeOwnerAdvance } from '../../application/ownerAdvanceWrites'
 import { repaidMoreThanPaid, repaymentChoices } from '../../domain/advanceRepayments'
@@ -234,12 +234,12 @@ const LABELLED_ADVANCES = { type: 'array', items: TEXT } as const satisfies Stri
 export const PACK_OPERATIONS: readonly AssistantOperation[] = [
   {
     name: 'add-owner-advance',
-    about: `A cost the owner paid privately for the company, which the company owes back, in an operating or taxes category, above zero. ${PAID_BACK_BY}`,
-    input: inputOf({ date: DAY, amount: NUMBER, description: TEXT, category: TEXT, paidBackBy: PAID_BACK_ITEMS, labels: ADVANCE_LABEL_LIST }),
+    about: `A cost the owner paid privately for the company, which the company owes back, in an operating or taxes category, above zero. It takes its category's owner share unless ownerShare gives one, a whole number from 0 to 100 or "" for none, only while owner pay is on and on an operating cost. Null leaves it to the category. ${PAID_BACK_BY}`,
+    input: inputOf({ date: DAY, amount: NUMBER, description: TEXT, category: TEXT, ownerShare: TEXT_OR_NULL, paidBackBy: PAID_BACK_ITEMS, labels: ADVANCE_LABEL_LIST }),
     refs: { category: 'category', paidBackBy: ITEM_RECORDS.name, labels: LABEL_RECORDS.name },
     creates: null,
     alone: false,
-    example: { date: '2026-10-10', amount: 117.3, description: 'Desk lamp', category: 'category', paidBackBy: [], labels: [] },
+    example: { date: '2026-10-10', amount: 117.3, description: 'Desk lamp', category: 'category', ownerShare: null, paidBackBy: [], labels: [] },
   },
   {
     name: 'change-owner-advance',
@@ -556,7 +556,8 @@ function writeUnreadableRow(unit: UnitOfWork, books: CompanyBooks, name: EditorN
 /** The owner share an advance takes, as Transactions sets it on the advance's line: only while owner pay is on, and on an operating cost. */
 function advanceShare(books: CompanyBooks, category: string, text: string): OwnerShare | null {
   if (!books.workbook.settings.ownerPayModule) throw new StepRefused(words.refusals.ownerShareNeedsOwnerPay)
-  if (books.workbook.categories.find((candidate) => candidate.slug === category)?.bucket !== 'operating') throw new StepRefused(words.refusals.ownerShareOnOperatingCost)
+  const bucket = books.workbook.categories.find((candidate) => candidate.slug === category)?.bucket
+  if (bucket === undefined || !takesOwnerShare(bucket)) throw new StepRefused(words.refusals.ownerShareOnOperatingCost)
   const share = typedOwnerShare(text)
   if (share === undefined) throw new StepRefused(words.refusals.shareIsWhole)
   return share
@@ -617,8 +618,16 @@ function planned(unit: UnitOfWork, books: CompanyBooks, { operation, input }: Pr
   switch (operation) {
     case 'add-owner-advance': {
       const labels = labelsOf(books, field['labels'], idOf)
+      const category = idOf(field['category'])
       const advance = ownerAdvanceOfDraft(
-        { date: dayOf(field['date']), amount: aboveZero(field['amount'], 'amount'), description: field['description'], category: idOf(field['category']), labels },
+        {
+          date: dayOf(field['date']),
+          amount: aboveZero(field['amount'], 'amount'),
+          description: field['description'],
+          category,
+          labels,
+          ...(field['ownerShare'] === null ? {} : { ownerShare: advanceShare(books, category, field['ownerShare']) }),
+        },
         books.workbook.categories,
       )
       writeOwnerAdvance(unit, books.records, null, advance, chosenRepayments(books, null, advance, field['paidBackBy'], idOf))
@@ -632,8 +641,7 @@ function planned(unit: UnitOfWork, books: CompanyBooks, { operation, input }: Pr
         description: (field['description'] as string | null) ?? before.description,
         category: field['category'] === null ? before.category : idOf(field['category']),
       }
-      const drafted = ownerAdvanceOfDraft(draft, books.workbook.categories, before)
-      const after = field['ownerShare'] === null ? drafted : { ...drafted, ownerShare: advanceShare(books, drafted.category, field['ownerShare']) }
+      const after = ownerAdvanceOfDraft(field['ownerShare'] === null ? draft : { ...draft, ownerShare: advanceShare(books, draft.category, field['ownerShare']) }, books.workbook.categories, before)
       writeOwnerAdvance(unit, books.records, before, after, chosenRepayments(books, before, after, field['paidBack'] === 'keep' ? null : field['paidBackBy'], idOf))
       return
     }

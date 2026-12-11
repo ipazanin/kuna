@@ -522,17 +522,19 @@ rule's exceptions, and the toast opens the rule. A row still waiting is settled 
 part of a split row the action opens the split editor, since the `splits` tab holds the parts'
 categories.
 
-While `owner_pay_module` is on, "Owner share" sits beside Change category and Split, as an icon in
-the table and a link in the phone card. It is offered on a settled bank row, a part of a split row
-and an owner advance, each only in an operating category. On a shared row the heading's pencil and
-either part open it for the row as booked, and Split sits on the heading alone, since it divides the
-payment as booked. `ownerShareChangeOf` in `src/apps/company/transactions/domain/` is the one rule for
-where it is offered. Its dialog takes a whole percentage from
+While `owner_pay_module` is on, "Owner share" sits in a row's menu, from a long press or a right click,
+beside Open and Split, and on a bank row's page. It is offered on a settled bank row, a part of a split row
+and an owner advance, each only in an operating category. On a shared row the heading and either
+part offer it for the row as booked, and Split sits on the heading alone, since it divides the
+payment as booked. An owner advance's edit page takes the share too, in the same field.
+`ownerShareChangeOf` in `src/apps/company/transactions/domain/` is the one rule for where it is
+offered, and `takesOwnerShare` in `ownerShare.ts` says which bucket takes a share. Its dialog takes a whole percentage from
 0 to 100, or blank for none, and "Use the category's default" puts in the category's default, blank
 when it has none. Under the field it shows what the company keeps and what you take: the payment
 split by the share, the owner's part rounded to the cent and the company's the rest, so the two add
 up. Save writes the one `owner_share` cell of the ledger row, the split part or the advance, with
-Undo in the toast. `OwnerShareDialog` in `src/apps/company/owner-share/presentation/` is the dialog, and
+Undo in the toast. `OwnerShareDialog` in `src/apps/company/owner-share/presentation/` is the dialog,
+`OwnerShareField` beside it the field the dialog and the advance's edit page share, and
 `writeOwnerShare` in `src/apps/company/owner-share/application/ownerShareWrites.ts` the write.
 
 **To review**, with its count, holds the filters, the rows that wait for a person, the
@@ -659,8 +661,9 @@ carries the role, counts as 0, so the write lets it stand. That way a save with 
 module off, where the share column is hidden, is never refused over a share. `src/apps/company/owner-share/domain/ownerShare.ts` holds
 the share, its role, `filedIn`, the copy every path goes through, and `movedTo`, which copies only
 when an edit moves the record. A default is set on Sorting's Categories card, which offers to fill the
-rows without a share, and one record's share with "Owner share" on Transactions, as _Overview,
-Transactions and Analysis_ describes.
+rows without a share, and one record's share with "Owner share" on Transactions, in a row's menu or
+on its page, as _Overview, Transactions and Analysis_ describes. A cost the owner paid also takes its
+share on its edit page, which fills in the new category's default when its category changes.
 
 The share is your own estimate, never booked. The accountant books the cost in full, so Year, its
 Taxes, Accountant, Forecast and Pay tabs, Overview's corporate tax job, Who owes whom on Owner and

@@ -20,7 +20,6 @@ import MoneyText from '../../../../shared/ui/MoneyText.vue'
 import NoteLine from '../../../../shared/ui/NoteLine.vue'
 import { words as uiWords } from '../../../../shared/ui/words'
 import { plural } from '../../../../shared/text/translation'
-import type { ShareTarget } from '../../owner-share/domain/ownerShare'
 import { ownerPartOrigin } from '../../owner-share/domain/ownerParts'
 import { useDisplayNames } from '../../workbook/application/useDisplayNames'
 import { UNCLASSIFIED } from '../../workbook/domain/bucket'
@@ -42,7 +41,7 @@ import { renderedIndexes, useFocusedItem } from '../../../../shared/ui/virtualRo
 /**
  * The wide form of the transaction table, with the same rows and groups as the phone's cards. A tap anywhere on a row or one of its
  * parts opens the page of its bank row or of the cost the owner paid through the link on its name, and picks it while rows are
- * being picked. A cost the owner paid keeps its Owner share button, since its page does not edit the share.
+ * being picked. A row's Owner share is in its menu.
  */
 const props = defineProps<{
   /** Already in display order. */
@@ -52,8 +51,6 @@ const props = defineProps<{
   total: Money
   bucketLabels: Readonly<Record<DefinedBucket, string>>
   isCollapsed: (key: string) => boolean
-  /** The record a row's owner share sits on, or null where none is set here. */
-  shareTargetOf: (row: ListedRow) => ShareTarget | null
   /** The names of the labels a row's part carries, or blank. */
   labelsOf: (row: ListedRow) => string
   /** The bank rows picked, by their id, or null while rows are not being picked. */
@@ -62,7 +59,6 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   toggle: [key: string]
-  ownerShare: [row: ListedRow]
   pick: [id: string]
   /** A long press or a right click on a row, a part or the heading of a split or shared row, which asks for its actions. */
   menu: [entry: ListedEntry]
@@ -311,36 +307,9 @@ const COLUMNS: TableColumn<TableEntry>[] = [
         h(MoneyText, { cents: props.total, class: 'font-semibold text-highlighted' }),
       ]),
   },
-  {
-    id: 'actions',
-    header: () => h('span', { class: 'sr-only' }, words.columns.actions),
-    meta: { class: { th: 'w-8 px-0', ...besideHeading('w-8 px-0').class } },
-    cell: ({ row }) => {
-      const entry = row.original
-      const listed = entry.kind === 'row' ? entry.row : entry.kind === 'shared' ? entry.whole : null
-      if (listed === null || listed.kind !== 'owner-advance' || props.shareTargetOf(listed) === null) return ''
-      const place = entry.kind === 'row' ? partPlace(listed) : null
-      return h(UButton, {
-        icon: entry.kind === 'shared' ? 'i-lucide-pencil' : 'i-lucide-hand-coins',
-        color: 'neutral',
-        variant: 'ghost',
-        size: 'xs',
-        'aria-label':
-          entry.kind === 'shared'
-            ? words.editOwnerShare(listed.counterparty)
-            : words.ownerShareOf(place === null ? words.rowName(listed.counterparty) : words.partName(place.number, listed.counterparty)),
-        'data-testid': entry.kind === 'shared' ? 'edit-owner-share' : 'owner-share-row',
-        onClick: () => emit('ownerShare', listed),
-      })
-    },
-  },
 ]
 
-/** The actions column shows only while a cost the owner paid offers its owner share, which its page does not edit. */
-const columns = computed(() => {
-  const shown = props.rows.some((listed) => listed.kind === 'owner-advance' && props.shareTargetOf(listed) !== null) ? COLUMNS : COLUMNS.filter((column) => column.id !== 'actions')
-  return props.picked === null ? shown : [PICK_COLUMN, ...shown]
-})
+const columns = computed(() => (props.picked === null ? COLUMNS : [PICK_COLUMN, ...COLUMNS]))
 
 /** Whether a table entry opens a page: every row, part and heading of a split or shared row but a group's heading. */
 function opensPage(entry: TableEntry): boolean {

@@ -175,6 +175,16 @@ describe('the share of a record filed outside the ledger', () => {
     expect(added.id.startsWith(recordIdOf(OWNER_ADVANCE_RECORDS, ''))).toBe(true)
   })
 
+  it('gives an advance the share its edit page typed, over the one its category would give it, and a blank share as none', () => {
+    const draft = { date: civil('2026-10-10'), amount: euros(20), description: 'Seats', category: 'ai-services' }
+    const added = ownerAdvanceOfDraft({ ...draft, ownerShare: share(30) }, categories)
+    expect(added.ownerShare).toBe(30)
+
+    expect(ownerAdvanceOfDraft({ ...draft, ownerShare: share(40) }, categories, added)).toMatchObject({ ownerShare: 40, id: added.id })
+    expect(ownerAdvanceOfDraft({ ...draft, category: 'equipment', ownerShare: share(20) }, categories, added)).toMatchObject({ category: 'equipment', ownerShare: 20 })
+    expect(ownerAdvanceOfDraft({ ...draft, ownerShare: null }, categories, added).ownerShare).toBeNull()
+  })
+
   it('gives each new split part its category’s default, a part put in another category the new one, and keeps the share of a part that keeps its category', () => {
     const key = { date: civil('2026-10-05'), account: 'main', rowAmount: euros(-30), rowBalance: euros(970), rowId: null }
     const held: SplitTabRow[] = [

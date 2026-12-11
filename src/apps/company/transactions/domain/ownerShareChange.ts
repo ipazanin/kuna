@@ -1,3 +1,4 @@
+import { takesOwnerShare } from '../../owner-share/domain/ownerShare'
 import type { ShareTarget } from '../../owner-share/domain/ownerShare'
 import { needsReview } from '../../workbook/domain/needsReview'
 import { bookedRowOf } from './listedRows'
@@ -11,7 +12,7 @@ import type { ListedRow } from './listedRows'
  */
 export function ownerShareChangeOf(row: ListedRow): ShareTarget | null {
   const booked = bookedRowOf(row)
-  if (booked.bucket !== 'operating') {
+  if (!takesOwnerShare(booked.bucket)) {
     return null
   }
   if (booked.kind === 'owner-advance') {

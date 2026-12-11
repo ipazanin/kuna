@@ -56,10 +56,16 @@ async function editAdvance(page, press) {
   await delay(400)
 }
 
+/** The owner share typed on an advance's edit page. */
+async function advanceShare(page) {
+  return page.$eval('[data-testid="advance-owner-share"] [data-testid="owner-share-input"]', (input) => input.value).catch(() => 'no owner share field')
+}
+
 /**
  * Owner: the newest advance's row opens its page, whose reimbursements each open their bank row's page. Its Edit opens the edit
- * page: change the description, which Save leads back to the advance's page with, delete it from the edit page, which leads to
- * the list, and Undo the delete. An address that names no advance says so.
+ * page: change the description, and move it to AI services, which fills in that category's 50% share, typed over as 40%. Save
+ * leads back to the advance's page with the new description, and the edit page reopens on 40%. Delete it from the edit page,
+ * which leads to the list, and Undo the delete. An address that names no advance says so.
  */
 export function advanceFlowIn(language) {
   const words = SCREEN_WORDS[language]
@@ -77,6 +83,14 @@ export function advanceFlowIn(language) {
     await editAdvance(page, press)
     const description = await page.waitForSelector(`[data-testid="advance-form"] input[placeholder="${said.forWhatPlaceholder}"]`)
     await setField(description, 'Train tickets, changed')
+    await chooseCategory(page, press, await page.$('[data-testid="advance-category"]'), words.categoryName('ai-services'))
+    const share = '[data-testid="advance-owner-share"] [data-testid="owner-share-input"]'
+    await page.waitForSelector(share, { visible: true, timeout: 5_000 }).catch(() => {
+      throw new Error("the advance's edit page offers no owner share for an operating cost")
+    })
+    if ((await advanceShare(page)) !== '50') throw new Error(`AI services, whose default is 50%, filled the owner share with "${await advanceShare(page)}"`)
+    await setField(await page.$(share), '40')
+    await elementSays(page, '[data-testid="advance-owner-share"] [data-testid="owner-share-split"]', [words.ownerShare.shareField.youTake], "the advance's owner share does not show the owner's part")
     await delay(200)
     await shoot('advance-edit')
     await pressSelector(page, press, '[data-testid="advance-save"]')
@@ -86,6 +100,7 @@ export function advanceFlowIn(language) {
     await dismissToasts(page)
 
     await editAdvance(page, press)
+    if ((await advanceShare(page)) !== '40') throw new Error(`the advance's edit page reopened on an owner share of "${await advanceShare(page)}", not the 40 saved`)
     await pressSelector(page, press, '[data-testid="advance-delete"]')
     await toast(page, said.deleted)
     await advanceFormLeftFor(page, '#/company/owner')
