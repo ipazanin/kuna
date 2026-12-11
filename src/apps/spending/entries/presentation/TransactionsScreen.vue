@@ -85,6 +85,21 @@ const canLabel = computed(() => state.workbook !== null && !isBeforeItems(state.
 const pickedRows = computed(() => (picked.value === null ? [] : transactions.value.filter((row) => picked.value!.has(row.id))))
 const pickerOpen = ref(false)
 const phone = usePhoneLayout()
+const selectShown = computed(() => canLabel.value && picked.value === null && rows.value.length > 0)
+/** Select, which starts picking. From 640 px it ends the filters' line, and on a phone, where the filters sit in a sheet, the search's. */
+const selectButton = computed(() => ({
+  ...(phone.value ? {} : { label: words.labelling.select }),
+  'aria-label': words.labelling.selectHelp,
+  icon: 'i-lucide-list-checks',
+  size: 'sm' as const,
+  color: 'neutral' as const,
+  variant: 'outline' as const,
+  class: 'shrink-0 sm:ms-auto',
+  'data-testid': 'spending-select',
+  onClick: () => {
+    picked.value = new Set()
+  },
+}))
 const eventPickerOpen = ref(false)
 const hasEvents = computed(() => (state.workbook?.events.length ?? 0) > 0)
 const joinOpen = ref(false)
@@ -240,27 +255,12 @@ function addReceipt(way: (typeof receiptChoices)[number]['value']): void {
             <template #header>
               <div class="flex flex-col gap-3">
                 <EntryFilters :filters="filters">
-                  <UButton
-                    v-if="canLabel && picked === null && rows.length > 0"
-                    v-bind="phone ? {} : { label: words.labelling.select }"
-                    :aria-label="words.labelling.selectHelp"
-                    icon="i-lucide-list-checks"
-                    size="sm"
-                    color="neutral"
-                    variant="outline"
-                    class="shrink-0 sm:ms-auto"
-                    data-testid="spending-select"
-                    @click="picked = new Set()"
-                  />
+                  <UButton v-if="selectShown && !phone" v-bind="selectButton" />
                 </EntryFilters>
-                <SearchField
-                  v-if="rows.length > 0"
-                  v-model="search"
-                  :label="words.search.label"
-                  :placeholder="words.search.placeholder"
-                  :short="words.search.short"
-                  data-testid="spending-entries-search"
-                />
+                <div v-if="rows.length > 0" class="flex items-center gap-2">
+                  <SearchField v-model="search" :label="words.search.label" :placeholder="words.search.placeholder" :short="words.search.short" data-testid="spending-entries-search" />
+                  <UButton v-if="selectShown && phone" v-bind="selectButton" />
+                </div>
                 <FilterTotals :filters="filters" />
               </div>
             </template>

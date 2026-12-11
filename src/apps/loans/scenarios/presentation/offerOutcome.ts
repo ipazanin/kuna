@@ -2,7 +2,6 @@ import type { ScenarioOutcome } from '../domain/scenarioOutcome'
 import { words } from './words'
 import { fractionOf } from '../../bankLoans/domain/yearlyRate'
 import type { YearlyRate } from '../../bankLoans/domain/yearlyRate'
-import type { words as bankWords } from '../../bankLoans/presentation/words'
 import { monthLabel } from '../../../../shared/calendar/monthLabel'
 import { monthOf } from '../../../../shared/calendar/monthKey'
 import { formatMoney, formatRate } from '../../../../shared/money/moneyFormat'
@@ -13,10 +12,10 @@ export function rateShown(rate: YearlyRate): string {
 }
 
 /** What an offer comes to as the edit page and the offer's page show it: the monthly instalment, with the last where it changes, then the payoff, interest, the total and Kuna's EKS. */
-export function outcomeFacts(outcome: ScenarioOutcome, eks: YearlyRate | null, loanWords: typeof bankWords): { readonly instalment: Fact; readonly rest: readonly Fact[] } {
-  const last = outcome.instalmentChanges && outcome.lastInstalment !== null ? { caption: loanWords.instalment.last(formatMoney(outcome.lastInstalment)) } : {}
+export function outcomeFacts(outcome: ScenarioOutcome, eks: YearlyRate | null): { readonly instalment: Fact; readonly rest: readonly Fact[] } {
+  const last = outcome.instalmentChanges && outcome.lastInstalment !== null ? { caption: words.lastInstalment(formatMoney(outcome.lastInstalment)) } : {}
   return {
-    instalment: { label: loanWords.instalment.monthly, value: outcome.nextInstalment === null ? '–' : formatMoney(outcome.nextInstalment), ...last },
+    instalment: { label: words.lines.instalment, value: outcome.nextInstalment === null ? '–' : formatMoney(outcome.nextInstalment), ...last },
     rest: [
       { label: words.lines.payoff, value: outcome.payoff === null ? '–' : monthLabel(monthOf(outcome.payoff)) },
       { label: words.lines.interest, value: formatMoney(outcome.interest) },

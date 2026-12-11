@@ -141,6 +141,17 @@ function keyOf(line: Line | SharedLine): RecordId {
   return line.kind === 'entry' ? line.row.transaction.id : line.entry.sharedCost.id
 }
 
+/** Whether each line's day shows in the table, which only a day's first row does. A shared cost's entries show their own days, so the row after one compares with its last. */
+const daysShown = computed(() => {
+  let above: CivilDate | null = null
+  return shown.value.map((line) => {
+    const day = dayOf(line)
+    const showsDay = day !== above
+    above = line.kind === 'shared-cost' ? (line.entry.members.at(-1)?.row.transaction.date ?? day) : day
+    return showsDay
+  })
+})
+
 /** Each line's place in the list from 1, which a screen reader reads with the list's length, since only the rows near the window render. */
 const places = computed(() => new Map(shown.value.map((line, index) => [keyOf(line), index + 1])))
 
@@ -218,11 +229,11 @@ function showMenu(line: Line): void {
         <th v-if="picked !== null" scope="col" class="w-0">
           <span class="sr-only">{{ uiWords.selection.column }}</span>
         </th>
-        <th scope="col" class="w-30 text-start">{{ words.columns.day }}</th>
+        <th scope="col" class="w-28 text-start">{{ words.columns.day }}</th>
         <th v-if="lead === 'payee'" scope="col" class="text-start">{{ words.columns.payee }}</th>
         <th scope="col" class="text-start" :class="{ 'w-32 @4xl:w-56 @6xl:w-64': lead === 'payee' }">{{ words.columns.category }}</th>
         <th v-if="showAccount" scope="col" class="w-24 text-start @4xl:w-44 @6xl:w-48">{{ words.columns.account }}</th>
-        <th scope="col" class="w-36 text-end">{{ words.columns.amount }}</th>
+        <th scope="col" class="w-28 text-end @4xl:w-36">{{ words.columns.amount }}</th>
         <th v-if="receiptColumn" scope="col" class="w-0">
           <span class="sr-only">{{ words.columns.receipt }}</span>
         </th>
@@ -247,11 +258,13 @@ function showMenu(line: Line): void {
         :lead="lead"
         :receipt-column="receiptColumn"
         :first-row="firstRow"
+        :day-shown="daysShown[index] ?? true"
       />
       <tbody v-else :ref="measure" :data-index="index" class="ruled-body">
         <EntryTableRow
           :aria-rowindex="firstRow"
           :row="line.row"
+          :day-shown="daysShown[index] ?? true"
           :categories="categories"
           :title="line.title"
           :cells="line.cells"

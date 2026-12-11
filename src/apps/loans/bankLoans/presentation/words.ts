@@ -263,11 +263,6 @@ export const en = {
     saved: 'Late instalment saved',
     deleted: 'Late instalment deleted',
   },
-  /** What one instalment of the loan is called. */
-  instalment: {
-    monthly: 'Monthly instalment',
-    last: (amount: string) => `last ${amount}`,
-  },
   whatIf: {
     title: 'What if',
     subtitle: 'Try a change. Nothing is saved until you apply it or save the try.',
@@ -618,10 +613,6 @@ export const hr: Translation<typeof en> = {
     saved: 'Zakašnjeli anuitet je spremljen',
     deleted: 'Zakašnjeli anuitet je obrisan',
   },
-  instalment: {
-    monthly: 'Mjesečni anuitet',
-    last: (amount) => `posljednji ${amount}`,
-  },
   whatIf: {
     title: 'Što ako',
     subtitle: 'Isprobajte promjenu. Ništa se ne sprema dok je ne primijenite ili spremite izračun.',
@@ -855,7 +846,6 @@ export const hrEqualPrincipal: Translation<typeof en> = {
     saved: 'Zakašnjela rata je spremljena',
     deleted: 'Zakašnjela rata je obrisana',
   },
-  instalment: { monthly: 'Mjesečna rata', last: (amount) => `posljednja ${amount}` },
   whatIf: { ...hr.whatIf, shorterNote: 'Glavnica u svakoj rati ostaje ista, a rata se i dalje smanjuje.', lower: 'Niža rata', newInstalment: 'Nova rata' },
   subsidyDialog: {
     ...hr.subsidyDialog,

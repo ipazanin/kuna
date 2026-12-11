@@ -2,7 +2,6 @@
 import { computed, ref } from 'vue'
 import UAlert from '@nuxt/ui/components/Alert.vue'
 import UFormField from '@nuxt/ui/components/FormField.vue'
-import UInput from '@nuxt/ui/components/Input.vue'
 
 import { scenarioBalanceChart, scenarioChartSpan, scenarioInterestChart } from './scenarioCharts'
 import { earliestPayoff } from '../domain/scenarioComparison'
@@ -15,6 +14,7 @@ import { chartedScenarios, offersComparison, scenarioRows, slotted } from './sce
 import type { ScenarioCompare } from './useScenarioCompare'
 import { words } from './words'
 import { fractionOf, rateText } from '../../bankLoans/domain/yearlyRate'
+import RateInput from '../../bankLoans/presentation/RateInput.vue'
 import type { ScenarioBook } from '../../workbook/domain/readLoanBook'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import { dayLabel } from '../../../../shared/calendar/dayLabel'
@@ -181,14 +181,7 @@ function typeSavings(text: string): void {
           :description="entry.reason"
         />
         <UFormField :label="words.table.savings" :help="words.table.savingsHelp" class="sm:max-w-md">
-          <UInput
-            :model-value="savingsText"
-            inputmode="decimal"
-            :placeholder="words.table.savingsPlaceholder"
-            class="w-full"
-            data-testid="scenario-savings"
-            @update:model-value="typeSavings(String($event))"
-          />
+          <RateInput :model-value="savingsText" :placeholder="words.table.savingsPlaceholder" class="w-full" data-testid="scenario-savings" @update:model-value="typeSavings" />
         </UFormField>
       </div>
     </AppCard>

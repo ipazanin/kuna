@@ -151,7 +151,7 @@ function remove(id: number): void {
 const facts = computed(() => {
   const outcome = live.value?.outcome ?? null
   if (outcome === null) return []
-  const { instalment, rest } = outcomeFacts(outcome, live.value?.eks ?? null, loanWords.value)
+  const { instalment, rest } = outcomeFacts(outcome, live.value?.eks ?? null)
   return [instalment, ...rest]
 })
 

@@ -255,7 +255,7 @@ export const hr: Translation<typeof en> = {
     costs: 'Troškovi',
     subsidyPays: 'Subvencija plaća',
     total: 'Ukupno plaćate',
-    eks: 'Kunina procjena EKS-a',
+    eks: 'Kunina procjena EKS‑a',
     bankEks: 'EKS koji je banka navela',
     leftOver: 'Prednost do najranije otplate',
   },

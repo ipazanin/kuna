@@ -36,6 +36,8 @@ const props = defineProps<{
   receiptColumn: boolean
   /** The table's row this shared cost starts at, counted from its head, which a screen reader reads with the table's length. */
   firstRow: number
+  /** Whether its day shows, which only the first row of a day does. A screen reader reads the day on every row. */
+  dayShown: boolean
 }>()
 
 const sharedCost = computed(() => props.entry.sharedCost)
@@ -57,7 +59,9 @@ const members = computed(() =>
 <template>
   <tbody class="ruled-body" data-testid="spending-shared-cost">
     <RecordRow :to="sharedCostLink(sharedCost)" :picked="picking ? false : null" unpickable :pick-name="name" :aria-rowindex="firstRow" data-testid="spending-shared-cost-open">
-      <td class="align-top text-toned">{{ dayLabel(sharedCost.day) }}</td>
+      <td class="align-top text-toned">
+        <span :class="{ 'sr-only': !dayShown }">{{ dayLabel(sharedCost.day) }}</span>
+      </td>
       <th scope="row" class="cell-wraps text-start align-top font-normal">
         <span class="flex items-start gap-2">
           <span v-if="lead === 'category'" class="mt-1.5 size-2.5 shrink-0 rounded-full" :style="{ background: colour }" aria-hidden="true" />

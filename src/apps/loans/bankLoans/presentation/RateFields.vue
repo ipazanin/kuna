@@ -16,8 +16,9 @@ export function rateError(texts: RateTexts): string | null {
 
 <script setup lang="ts">
 import UFormField from '@nuxt/ui/components/FormField.vue'
-import UInput from '@nuxt/ui/components/Input.vue'
 import URadioGroup from '@nuxt/ui/components/RadioGroup.vue'
+
+import RateInput from './RateInput.vue'
 
 /** The rate of a period and whether the bank can change it. */
 const texts = defineModel<RateTexts>({ required: true })
@@ -35,7 +36,7 @@ const RATE_TYPES = [
 
 <template>
   <UFormField :label="words.rateFields.rate" :error="(tried && rateError(texts)) || false" :help="words.rateFields.rateHelp">
-    <UInput v-model="texts.rate" inputmode="decimal" :placeholder="words.rateFields.ratePlaceholder" class="w-full" data-testid="rate-field" />
+    <RateInput v-model="texts.rate" :placeholder="words.rateFields.ratePlaceholder" class="w-full" data-testid="rate-field" />
   </UFormField>
   <URadioGroup v-model="texts.rateType" :items="RATE_TYPES" :legend="words.rateFields.type" orientation="vertical" data-testid="rate-type" />
 </template>

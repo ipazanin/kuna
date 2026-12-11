@@ -50,6 +50,7 @@ export const en = {
   },
   order: {
     title: 'Travel order',
+    details: 'Details',
     change: 'Change',
     issued: 'Issued',
     traveller: 'Traveller',
@@ -373,6 +374,7 @@ export const hr: Translation<typeof en> = {
   },
   order: {
     title: 'Putni nalog',
+    details: 'Podaci',
     change: 'Promijeni',
     issued: 'Izdan',
     traveller: 'Putnik',

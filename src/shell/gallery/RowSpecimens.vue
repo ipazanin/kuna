@@ -15,7 +15,8 @@ import ListRow from '../../shared/ui/ListRow.vue'
 import PickBox from '../../shared/ui/PickBox.vue'
 import RecordRow from '../../shared/ui/RecordRow.vue'
 import RowMenu from '../../shared/ui/RowMenu.vue'
-import { openAction, pickAction } from '../../shared/ui/rowMenu'
+import RowMenuList from '../../shared/ui/RowMenuList.vue'
+import { editAction, openAction, pickAction } from '../../shared/ui/rowMenu'
 import type { RowActions } from '../../shared/ui/rowMenu'
 import SelectionBar from '../../shared/ui/SelectionBar.vue'
 import GallerySection from './GallerySection.vue'
@@ -50,6 +51,9 @@ function pickOrder(order: string): void {
 const rowMenuLink = { path: '/gallery', hash: '#row-menu' }
 const menuPicked = ref<ReadonlySet<string> | null>(null)
 const menu = ref<RowActions | null>(null)
+
+/** The actions of the sheet shown open, as a long press on Corner Market lists them. */
+const openMenuActions = [openAction(rowMenuLink), editAction(rowMenuLink), pickAction(() => (menuPicked.value = new Set(['Corner Market'])))]
 
 function showMenu(payee: string): void {
   menu.value = {
@@ -425,6 +429,9 @@ function showMenu(payee: string): void {
           @menu="showMenu(payee)"
         />
       </ul>
+    </AppCard>
+    <AppCard as="div" title="Corner Market" subtitle="The sheet a long press opens, shown open. RowMenuList draws its actions." class="max-w-md">
+      <RowMenuList :actions="openMenuActions" class="p-2" data-testid="gallery-row-menu-open" @choose="(action) => action.run?.()" />
     </AppCard>
     <RowMenu v-model="menu" />
   </GallerySection>

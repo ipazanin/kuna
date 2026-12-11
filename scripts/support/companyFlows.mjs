@@ -930,6 +930,47 @@ export function ownerShareMenuFlowIn(language) {
   }
 }
 
+/** The narrowest Transactions' Category column may draw where it shows beside the account, so a category's name and a split's note keep room. */
+const CATEGORY_COLUMN_LEAST = 192
+
+/**
+ * Transactions at 1,024, 1,240 and 1,440 px, and again while rows are being picked: the Category column keeps about 200 px at each, since the
+ * counterparty, the account and the amount have set widths.
+ */
+export function categoryColumnFlowIn(language) {
+  const words = SCREEN_WORDS[language]
+  return async (page, { press, shoot: shootAs }) => {
+    const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
+    const before = page.viewport()
+    const measure = async (width, state) => {
+      const drawn = await page.$$eval(
+        'thead th',
+        (cells, heading) => cells.find((cell) => cell.textContent?.trim() === heading)?.getBoundingClientRect().width ?? null,
+        words.transactions.columns.category,
+      )
+      if (drawn === null) throw new Error(`Transactions shows no Category column at ${width} px ${state}`)
+      if (drawn < CATEGORY_COLUMN_LEAST) throw new Error(`Transactions' Category column is ${Math.round(drawn)} px wide at ${width} px ${state}, under ${CATEGORY_COLUMN_LEAST}`)
+    }
+    try {
+      for (const width of [1024, 1240, 1440]) {
+        await page.setViewport({ ...before, width })
+        await delay(400)
+        await measure(width, 'with rows opening their pages')
+        await shoot(`transactions-category-column-${width}`)
+        await pressSelector(page, press, '[data-testid="company-select-rows"]')
+        await page.waitForSelector('[data-testid="selection-bar"]', { visible: true, timeout: 5_000 })
+        await delay(400)
+        await measure(width, 'with rows being picked')
+        await pressSelector(page, press, '[data-testid="selection-bar-cancel"]')
+        await page.waitForSelector('[data-testid="selection-bar"]', { hidden: true, timeout: 5_000 })
+      }
+    } finally {
+      await page.setViewport(before)
+      await delay(400)
+    }
+  }
+}
+
 /** The texts of the links among a row page's facts. */
 function factLinks(page) {
   return page.$$eval(`${ROW_PAGE} [data-testid="fact-link"]`, (links) => links.map((link) => link.textContent?.trim() ?? ''))

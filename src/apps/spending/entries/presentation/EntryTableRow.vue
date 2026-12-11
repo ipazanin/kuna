@@ -26,6 +26,8 @@ import RecordRow from '../../../../shared/ui/RecordRow.vue'
 /** One entry as a row of a table of entries: a row that opens its page, or picks it while rows are being selected, with its marks and parts under its name and the camera for its receipt at its end. */
 const props = defineProps<{
   row: EuroRow
+  /** Whether its day shows, which only the first row of a day does. A screen reader reads the day on every row. */
+  dayShown: boolean
   categories: readonly Category[]
   /** What the row reads as, which names its link and its box. */
   title: string
@@ -68,17 +70,19 @@ const named = computed(() => (props.lead === 'payee' ? props.cells.payee : props
     @pick="emit('pick', row.transaction)"
     @menu="emit('menu')"
   >
-    <td class="align-top text-toned">{{ dayLabel(row.transaction.date) }}</td>
+    <td class="align-top text-toned">
+      <span :class="{ 'sr-only': !dayShown }">{{ dayLabel(row.transaction.date) }}</span>
+    </td>
     <th scope="row" class="cell-wraps text-start align-top font-normal wrap-anywhere">
       <span class="flex items-start gap-2">
         <span v-if="lead === 'category'" class="mt-1.5 size-2.5 shrink-0 rounded-full" :style="{ background: colour }" aria-hidden="true" />
-        <span class="flex min-w-0 flex-col gap-0.5">
+        <span class="flex min-w-0 flex-1 flex-col items-start gap-0.5">
           <DrillLink kind="record" :to="picked === null ? page : null" v-bind="named === '' ? { label: title } : {}" class="text-highlighted">{{ named === '' ? '–' : named }}</DrillLink>
           <span v-if="cells.note !== ''" class="type-caption">{{ cells.note }}</span>
           <NoteLine v-if="row.transaction.pending" as="span" tone="muted" icon="i-lucide-clock" data-testid="spending-row-pending">{{ words.notBookedYet }}</NoteLine>
           <NoteLine v-if="link !== null" as="span" :tone="LINK_TONE[link.look]" :icon="link.icon" data-testid="spending-row-link">{{ link.text }}</NoteLine>
           <NoteLine v-if="labels !== ''" as="span" tone="muted" icon="i-lucide-tag" data-testid="spending-row-labels">{{ labels }}</NoteLine>
-          <RowLines v-if="hasParts(row.items)" :lines="row.items" :categories="categories" :currency="row.account.currency" :homes="homes" />
+          <RowLines v-if="hasParts(row.items)" :lines="row.items" :categories="categories" :currency="row.account.currency" :homes="homes" class="self-stretch" />
         </span>
       </span>
     </th>

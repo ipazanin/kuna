@@ -55,7 +55,7 @@ const worked = computed(() => workedOffers((state.workbook?.scenarios ?? []).fil
 const key = computed(() => (named.value === null ? '' : scenarioKey(named.value.scenario)))
 const shown = computed(() => worked.value.find((entry) => entry.key === key.value) ?? null)
 const outcome = computed(() => shown.value?.outcome ?? null)
-const figures = computed(() => (outcome.value === null ? null : outcomeFacts(outcome.value, shown.value?.eks ?? null, loanWords.value)))
+const figures = computed(() => (outcome.value === null ? null : outcomeFacts(outcome.value, shown.value?.eks ?? null)))
 const refusal = computed(() => (shown.value !== null && 'refused' in shown.value.plan ? refusalText(shown.value.plan) : null))
 const eksDiffers = computed(() => eksWarning(shown.value?.eks ?? null, terms.value?.bankEks ?? null))
 
@@ -131,7 +131,7 @@ async function copy(): Promise<void> {
         <KpiTile :label="figures.instalment.label" :value="figures.instalment.value ?? ''" :caption="figures.instalment.caption ?? ''" :to="null" data-testid="scenario-instalment" />
       </DashboardGrid>
       <AppCard :title="words.page.figures" :subtitle="words.page.figuresSubtitle" data-testid="scenario-figures">
-        <div class="flex flex-col gap-3 px-4 pb-4 sm:px-5">
+        <div class="flex flex-col gap-3 px-4 pt-3 pb-4 sm:px-5">
           <UAlert v-if="refusal" :icon="TONE_ICONS.warning" color="warning" variant="subtle" :title="words.editor.refused" :description="refusal" />
           <FactGrid v-if="figures !== null" :facts="figures.rest" />
           <UAlert v-if="eksDiffers" :icon="TONE_ICONS.warning" color="warning" variant="subtle" :description="eksDiffers" data-testid="scenario-eks-differs" />

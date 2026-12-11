@@ -57,7 +57,9 @@ const description = computed(() => {
   return loanBook.value === null ? '' : words.movementForm.description(loanBook.value.loan.name)
 })
 const missing = computed(() =>
-  adding.value ? { title: words.informalLoan, line: words.missing, icon: 'i-lucide-handshake' } : { title: words.movementPage.title, line: words.movementPage.missing, icon: 'i-lucide-handshake' },
+  adding.value
+    ? { title: words.movementForm.addTitle, line: words.missing, icon: 'i-lucide-handshake' }
+    : { title: words.movementPage.title, line: words.movementPage.missing, icon: 'i-lucide-handshake' },
 )
 
 const date = ref('')

@@ -2,13 +2,13 @@
 import { computed } from 'vue'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UFormField from '@nuxt/ui/components/FormField.vue'
-import UInput from '@nuxt/ui/components/Input.vue'
 import URadioGroup from '@nuxt/ui/components/RadioGroup.vue'
 
 import type { RateTexts } from '../domain/changeTexts'
 import { words } from './words'
 import { rateMovedBy, rateText, typedRate } from '../../bankLoans/domain/yearlyRate'
 import type { YearlyRate } from '../../bankLoans/domain/yearlyRate'
+import RateInput from '../../bankLoans/presentation/RateInput.vue'
 import { words as bankWords } from '../../bankLoans/presentation/words'
 import { plural } from '../../../../shared/text/translation'
 
@@ -37,7 +37,7 @@ function plus(points: number): void {
 
 <template>
   <UFormField class="sm:col-span-2" :label="words.editor.rate" :error="error" :help="current === null ? bankWords.rateFields.rateHelp : words.editor.rateHint">
-    <UInput v-model="texts.rate" inputmode="decimal" :placeholder="bankWords.rateFields.ratePlaceholder" class="w-full" :data-testid="`${testPrefix}-rate`" />
+    <RateInput v-model="texts.rate" :placeholder="bankWords.rateFields.ratePlaceholder" class="w-full" :data-testid="`${testPrefix}-rate`" />
     <div v-if="current !== null" class="mt-2 flex flex-wrap gap-1.5">
       <UButton v-for="points in [1, 2]" :key="points" :label="plural(words.editor.plusPoints(points), points)" color="neutral" variant="outline" size="xs" @click="plus(points)" />
     </div>

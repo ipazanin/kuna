@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import UButton from '@nuxt/ui/components/Button.vue'
 import USlideover from '@nuxt/ui/components/Slideover.vue'
 
 import type { RowAction, RowActions } from './rowMenu'
+import RowMenuList from './RowMenuList.vue'
 
 /**
  * A row's actions in a sheet from the bottom, which a long press or a right click on the row opens: the row's name over one
@@ -34,22 +34,7 @@ function choose(action: RowAction): void {
 <template>
   <USlideover v-model:open="open" side="bottom" :title="shown?.title ?? ''" :ui="{ content: 'phone-sheet sm:mx-auto sm:max-w-md', body: 'p-2 sm:p-2' }">
     <template #body>
-      <ul class="flex flex-col" data-testid="row-menu">
-        <li v-for="action in shown?.actions ?? []" :key="action.testid">
-          <UButton
-            :label="action.label"
-            :icon="action.icon"
-            v-bind="action.to === undefined ? {} : { to: action.to }"
-            color="neutral"
-            variant="ghost"
-            size="lg"
-            block
-            class="justify-start"
-            :data-testid="action.testid"
-            @click="choose(action)"
-          />
-        </li>
-      </ul>
+      <RowMenuList :actions="shown?.actions ?? []" data-testid="row-menu" @choose="choose" />
     </template>
   </USlideover>
 </template>

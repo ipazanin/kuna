@@ -34,7 +34,7 @@ const problems = computed(() => (booked.value?.problems ?? []).filter((problem) 
   <section class="flex max-w-measure flex-col gap-6">
     <PageHeader :title="packWords.screens.trips" :description="words.screen.description">
       <template v-if="settings.ownerPayModule && workbook && employees.length > 0" #actions>
-        <UButton :to="newTripLink()" :label="words.screen.newOrder" icon="i-lucide-plus" size="sm" data-testid="trips-new" />
+        <UButton :to="newTripLink()" :label="words.screen.newOrder" icon="i-lucide-plus" data-testid="trips-new" />
       </template>
     </PageHeader>
     <OwnerPayOff v-if="!settings.ownerPayModule" />

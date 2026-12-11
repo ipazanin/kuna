@@ -55,6 +55,7 @@ import {
 import {
   cardSettlementIbansFlow,
   cardSettlementIbansFlowIn,
+  categoryColumnFlowIn,
   changeCategoryFlow,
   changeCategoryFlowIn,
   chatStatementRefusedFlowIn,
@@ -816,6 +817,16 @@ export function companyVisualFlows({ IMPORT_FILE, IMPORT_SAMPLES }) {
       run: ownerShareMenuFlowIn('hr'),
       viewports: DESIGN_REVIEW_VIEWPORTS,
       queries: { drive: '&lang=hr', browser: '&fake=browser&lang=hr' },
+    },
+    { name: 'company-transactions-category-column', hash: '#/company/transactions?p=all', title: 'Transactions', run: categoryColumnFlowIn('en'), viewports: ['desktop'], modes: ['drive'] },
+    {
+      name: 'company-transactions-category-column-croatian',
+      hash: '#/company/transactions?p=all',
+      title: 'Transakcije',
+      run: categoryColumnFlowIn('hr'),
+      viewports: ['desktop'],
+      modes: ['drive'],
+      queries: { drive: '&lang=hr' },
     },
     { name: 'owner-net', hash: '#/company/owner?p=2026', title: 'Owner', run: ownerNetFlow, viewports: ['phone', 'phone-large', 'desktop'], modes: ['browser'] },
     {

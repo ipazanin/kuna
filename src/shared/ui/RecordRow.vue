@@ -4,7 +4,7 @@
  * such a row on a phone. The link in its heading cell or its title stays the row's one link, so the keyboard, a screen
  * reader and Open in new tab use it. A control or a cell's own link inside the row works only itself, and a modified
  * click or a click that ends a text selection opens nothing. While rows are being picked, a table row starts with its box
- * and a tap anywhere on it picks it instead. With `menu`, a long press or a right click asks for the row's actions.
+ * and a tap anywhere on it picks it instead. From 640 px the box takes the height of a one-line row, so two rows' boxes never overlap. With `menu`, a long press or a right click asks for the row's actions.
  */
 import { computed } from 'vue'
 import { useRouter, type RouteLocationRaw } from 'vue-router'
@@ -66,7 +66,7 @@ function press(event: MouseEvent): void {
         :aria-checked="picked === true"
         :aria-label="words.selection.pick(pickName)"
         :disabled="unpickable"
-        class="-m-3 flex size-11 items-center justify-center disabled:cursor-not-allowed"
+        class="-m-3 flex size-11 items-center justify-center disabled:cursor-not-allowed sm:-m-2 sm:size-9"
         data-testid="list-row-pick"
         @click="emit('pick')"
       >

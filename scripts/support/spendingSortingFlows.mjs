@@ -1318,6 +1318,10 @@ export function spendingSelectLabelFlowIn(language) {
       .catch(() => {
         throw new Error('three taps did not pick three rows')
       })
+    const overlap = await page.$$eval('[data-testid="spending-row"] [data-testid="list-row-pick"]', (boxes) =>
+      Math.max(0, ...boxes.slice(1).map((box, index) => boxes[index].getBoundingClientRect().bottom - box.getBoundingClientRect().top)),
+    )
+    if (overlap > 0.5) throw new Error(`the pick boxes of two rows on Entries overlap by ${Math.round(overlap)} px`)
     await inspect?.('Entries with three rows picked')
     await shoot('spending-select-three')
     // Room under the short sample month, so the page scrolls far enough for the tab row and the bar to stick.

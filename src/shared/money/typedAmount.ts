@@ -9,6 +9,11 @@ export const AMOUNT_SEPARATORS: Readonly<Record<Language, { readonly group: stri
   hr: { group: '.', decimal: ',' },
 }
 
+/** A number written with a decimal point, such as `2.95`, as a field shows it for typing over, with the decimal mark of the language on screen. */
+export function withLanguageDecimalMark(text: string): string {
+  return text.replace('.', AMOUNT_SEPARATORS[language].decimal)
+}
+
 /** The zeros a k or an m after a number adds, so 3k is 3,000 and 1.5m is 1,500,000. */
 export const AMOUNT_MULTIPLIER_ZEROS: Readonly<Record<string, number>> = { k: 3, m: 6 }
 
@@ -40,6 +45,5 @@ export function typedAmount(text: string): Money | null {
 
 /** An amount as a field holds it for typing over: no grouping, and the decimal comma in Croatian, as in 7200,00. */
 export function amountForTyping(cents: number): string {
-  const plain = plainAmount(cents)
-  return language === 'hr' ? plain.replace('.', ',') : plain
+  return withLanguageDecimalMark(plainAmount(cents))
 }

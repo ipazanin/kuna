@@ -14,7 +14,7 @@ import { words as uiWords } from '../../../../shared/ui/words'
 /**
  * Entries' month, account, category, label and event selects, and the payee the Payees tab picked as a chip. From 640 px they share
  * one line by narrowing while each select keeps room for its words, and wrap where the line runs out. On a phone they sit in a sheet behind a Filters button in the tab row, and the filters picked show as chips over the list
- * in one line, with Clear. The default slot holds the list's own action, such as Select.
+ * in one line, with Clear. From 640 px the default slot ends the line with the list's own action, such as Select.
  */
 const props = defineProps<{
   filters: EntryFilters
@@ -33,7 +33,7 @@ function remove(key: string): void {
 </script>
 
 <template>
-  <div v-if="phone" class="flex items-center gap-2" data-testid="spending-filter-chips">
+  <div v-if="phone" class="flex items-center gap-2 empty:hidden" data-testid="spending-filter-chips">
     <FiltersSheet :active-count="filters.active.length" :show-label="words.filters.show">
       <div class="flex flex-col gap-3" data-testid="spending-filter-sheet">
         <USelect
@@ -82,8 +82,7 @@ function remove(key: string): void {
         />
       </div>
     </FiltersSheet>
-    <FilterChipRow :chips="chips" one-line @remove="remove" @clear="filters.clear()" />
-    <slot />
+    <FilterChipRow v-if="chips.length > 0" :chips="chips" one-line @remove="remove" @clear="filters.clear()" />
   </div>
   <div v-else class="flex flex-wrap items-center gap-2">
     <USelect

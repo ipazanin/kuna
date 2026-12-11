@@ -10,6 +10,7 @@ import { comingDues, instalmentsLeftFrom, triedRate, whatIfChange, whatIfExtraPa
 import type { ExtraPaymentOutcome, TriedChange } from '../domain/whatIf'
 import { typedRate } from '../domain/yearlyRate'
 import type { ExtraPaymentStart } from './ExtraPaymentDialog.vue'
+import RateInput from './RateInput.vue'
 import TryOutcome from './TryOutcome.vue'
 import { tryName } from './savedTries'
 import { typedTerm } from '../domain/typedTerm'
@@ -224,7 +225,7 @@ function saveTried(): void {
             />
           </UFormField>
           <UFormField v-if="kind === 'rate'" :label="loanWords.rateFields.rate" :help="loanWords.rateFields.rateHelp">
-            <UInput v-model="rate" inputmode="decimal" :placeholder="loanWords.rateFields.ratePlaceholder" class="w-full" data-testid="what-if-rate" />
+            <RateInput v-model="rate" :placeholder="loanWords.rateFields.ratePlaceholder" class="w-full" data-testid="what-if-rate" />
           </UFormField>
           <template v-else>
             <UFormField :label="loanWords.whatIf.yearsLeft" :error="termError ? loanWords.whatIf.termError : false" :help="loanWords.whatIf.leftThen(spanOf(leftThen))">

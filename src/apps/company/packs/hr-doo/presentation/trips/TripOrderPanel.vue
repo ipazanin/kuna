@@ -54,9 +54,9 @@ const facts = computed((): Fact[] => {
 </script>
 
 <template>
-  <AppCard :title="words.order.title" data-testid="trip-order">
-    <div class="flex flex-col gap-4 px-4 pt-1 pb-4 sm:px-5">
-      <FactGrid :facts="facts" />
+  <AppCard :title="words.order.details" data-testid="trip-order">
+    <div class="flex flex-col gap-4 px-4 pt-3 pb-4 sm:px-5">
+      <FactGrid :facts="facts" text />
       <div class="flex flex-wrap items-center gap-2 border-t border-default pt-4" data-testid="trip-downloads">
         <TripDownloads :file="file" :employees="employees" :company="company" />
       </div>

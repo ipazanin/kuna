@@ -9,6 +9,7 @@ import { words } from './words'
 import type { OfferErrors } from './words'
 import type { OfferTexts } from '../domain/offerTexts'
 import FoldBlock from '../../bankLoans/presentation/FoldBlock.vue'
+import RateInput from '../../bankLoans/presentation/RateInput.vue'
 import RepaymentChoice from '../../bankLoans/presentation/RepaymentChoice.vue'
 import SubsidyFields from '../../bankLoans/presentation/SubsidyFields.vue'
 import { typedTerm } from '../../bankLoans/domain/typedTerm'
@@ -52,7 +53,7 @@ const shown = (error: string | null): string | false => (props.tried && error) |
         <MoneyInput v-model="texts.principal" :placeholder="loansWords.form.amountPlaceholder" class="w-full" data-testid="offer-principal" />
       </UFormField>
       <UFormField :label="words.editor.rate" :error="shown(errors.rate)">
-        <UInput v-model="texts.rate" inputmode="decimal" :placeholder="loanWords.rateFields.ratePlaceholder" class="w-full" data-testid="offer-rate" />
+        <RateInput v-model="texts.rate" :placeholder="loanWords.rateFields.ratePlaceholder" class="w-full" data-testid="offer-rate" />
       </UFormField>
       <UFormField :label="words.editor.years" :error="shown(errors.term)">
         <UInput v-model="texts.years" inputmode="numeric" class="w-full" data-testid="offer-years" />
@@ -94,13 +95,13 @@ const shown = (error: string | null): string | false => (props.tried && error) |
             <UInput v-model="texts.fixedYears" inputmode="numeric" class="w-full" data-testid="offer-fixed-years" />
           </UFormField>
           <UFormField :label="words.editor.thenVariable" :error="shown(errors.thenVariable)">
-            <UInput v-model="texts.thenVariable" inputmode="decimal" :placeholder="loanWords.rateFields.ratePlaceholder" class="w-full" data-testid="offer-then-variable" />
+            <RateInput v-model="texts.thenVariable" :placeholder="loanWords.rateFields.ratePlaceholder" class="w-full" data-testid="offer-then-variable" />
           </UFormField>
           <USwitch v-model="texts.subsidised" :label="loanWords.loanForm.subsidised" :description="loanWords.loanForm.subsidisedHelp" class="sm:col-span-2" />
           <SubsidyFields v-if="texts.subsidised" v-model="texts.subsidy" :tried="tried" :loan-instalments="instalments" />
           <CostFields v-model="texts.costs" :tried="tried" test-prefix="offer" />
           <UFormField :label="words.editor.bankEks" :error="shown(errors.bankEks)" :help="words.editor.bankEksHelp">
-            <UInput v-model="texts.bankEks" inputmode="decimal" :placeholder="loanWords.rateFields.ratePlaceholder" class="w-full" data-testid="offer-bank-eks" />
+            <RateInput v-model="texts.bankEks" :placeholder="loanWords.rateFields.ratePlaceholder" class="w-full" data-testid="offer-bank-eks" />
           </UFormField>
         </FormGrid>
         <slot name="more" />

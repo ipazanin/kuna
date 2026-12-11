@@ -1,10 +1,9 @@
 import { parseCivilDate } from '../calendar/civilDate'
 import type { CivilDate } from '../calendar/civilDate'
-import { language } from '../text/language'
 import type { Money } from './money'
 import { moneyAt, percentFromWhole, percentFromWritten, writtenPercent } from './percent'
 import type { Percent } from './percent'
-import { AMOUNT_SEPARATORS } from './typedAmount'
+import { withLanguageDecimalMark } from './typedAmount'
 
 /** All of it, which a part of 100% is. */
 const WHOLE = percentFromWhole(100)
@@ -64,7 +63,7 @@ export function typedPart(text: string): Percent | null {
 
 /** A part as its field shows it, with the language's decimal mark, so `typedPart` reads it back. Blank for none. */
 export function partShown(part: Percent | undefined): string {
-  return part === undefined ? '' : String(writtenPercent(part)).replace('.', AMOUNT_SEPARATORS[language].decimal)
+  return part === undefined ? '' : withLanguageDecimalMark(String(writtenPercent(part)))
 }
 
 /** What a part change's fields hold while they are typed. */
