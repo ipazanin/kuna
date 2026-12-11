@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
+import { companyBooksTouchSteps, companyDrillTouchSteps, companyEditTouchSteps, companyRecordTouchSteps, companyScreenTouchSteps, newerFileTouchSteps } from '../scripts/support/companyTouchSteps.mjs'
+import { flowTableTouchSteps } from '../scripts/support/flowTouchSteps.mjs'
+import { investmentsTouchSteps } from '../scripts/support/investmentsTouchSteps.mjs'
+import { loansTouchSteps } from '../scripts/support/loansTouchSteps.mjs'
+import { googleReturnTouchSteps, openFileTouchSteps, shellOpeningTouchSteps, themeAndLanguageTouchSteps } from '../scripts/support/shellTouchSteps.mjs'
 import { CARRIES_ON_FROM, TOUCH_WIDTHS, touchSteps } from '../scripts/support/touchSteps.mjs'
 
 /** The files a step drops on a page, which no step reads while the list is built. */
@@ -100,8 +105,11 @@ const RECORD_EDITORS = [
   'plan-tab-croatian',
 ]
 
-/** Every step in the order it runs. A step counts on the page, the books and the device storage the steps before it left. */
-const SEQUENCE = [
+/*
+ * The steps of each chunk in the order it runs them, the chunks in the order touchSteps joins them. A step counts on the page, the books and
+ * the device storage the steps before it left. A new step is added to the list of its own chunk.
+ */
+const SHELL_OPENING = [
   'overview',
   'top-bar',
   'drawer',
@@ -119,6 +127,9 @@ const SEQUENCE = [
   'record-rows',
   'row-menu',
   'kuna-overview',
+]
+
+const COMPANY_DRILL = [
   'waiting-review',
   'waiting-review-croatian',
   'waiting-corporate-tax',
@@ -150,8 +161,11 @@ const SEQUENCE = [
   'billing-edit-delete',
   'billing-start-browser',
   'pay-scenarios-figures',
-  ...RECORD_EDITORS.map((name) => `${name}-drive`),
-  ...RECORD_EDITORS.map((name) => `${name}-browser`),
+]
+
+const COMPANY_RECORD = [...RECORD_EDITORS.map((name) => `${name}-drive`), ...RECORD_EDITORS.map((name) => `${name}-browser`)]
+
+const COMPANY_BOOKS = [
   'statements-sync',
   'statements-held',
   'statements-held-croatian',
@@ -182,6 +196,9 @@ const SEQUENCE = [
   'trips-drive-filing',
   'owner-net',
   'owner-net-unregistered',
+]
+
+const COMPANY_SCREEN = [
   'transactions',
   'analysis',
   'analysis-croatian',
@@ -206,7 +223,11 @@ const SEQUENCE = [
   'tax-rules-deep-link',
   'tax-rules-local-rates',
   'settings-browser',
-  'theme-and-language',
+]
+
+const THEME_AND_LANGUAGE = ['theme-and-language']
+
+const COMPANY_EDIT = [
   'settings-tabs',
   'settings-tabs-croatian',
   'company-accounts',
@@ -223,8 +244,11 @@ const SEQUENCE = [
   'coverage-split',
   'category-move-delete',
   'rules-tab-edit',
-  'google-return',
-  'google-return-loans',
+]
+
+const GOOGLE_RETURN = ['google-return', 'google-return-loans']
+
+const LOANS = [
   'loans-overview',
   'loans-bank-loan',
   'loans-informal-loan',
@@ -234,6 +258,9 @@ const SEQUENCE = [
   'loans-extra-payment-undo',
   'loans-informal-loan-dot',
   'loans-chart-range',
+]
+
+const INVESTMENTS = [
   'investments-holding-row',
   'investments-holding-dot',
   'investments-holdings-class-part',
@@ -254,7 +281,11 @@ const SEQUENCE = [
   'investments-usd-buy',
   'investments-usd-sell',
   'investments-tax-sales',
-  'open-file-browser',
+]
+
+const OPEN_FILE = ['open-file-browser']
+
+const FLOW_TABLE = [
   'onboarding-drive',
   'onboarding-pack',
   'onboarding-delivery',
@@ -277,18 +308,18 @@ const SEQUENCE = [
   'onboarding-move-on-drive',
   'loans-start-on-drive',
   'assets-start-on-drive',
-  'assets-start-browser',
+  'assets-first-run-browser',
   'set-up-in-other-tab',
   'assets-flat',
   'assets-car-valuation',
   'shares-dialogs',
   'spending-start-on-drive',
-  'spending-start-browser',
+  'spending-first-run-browser',
   'spending-money-out',
-  'spending-payee-pick',
+  'spending-transactions-payee-pick',
   'spending-transfer',
   'spending-first-account',
-  'spending-account-opens-today',
+  'spending-accounts-opens-today',
   'investments-add-held',
   'investments-history',
   'spending-budgets-limit',
@@ -400,7 +431,7 @@ const SEQUENCE = [
   'spending-broker-link',
   'spending-review-cash',
   'spending-bank-sync-withdrawal',
-  'investments-start',
+  'investments-first-run-drive',
   'investments-price-key',
   'investments-key-synced',
   'investments-key-removed',
@@ -490,7 +521,24 @@ const SEQUENCE = [
   'chat-choices-croatian',
   'chat-earlier-chats',
   'chat-earlier-chats-croatian',
-  'newer-file',
+]
+
+const NEWER_FILE = ['newer-file']
+
+const CHUNKS: readonly { chunk: (touch: Parameters<typeof touchSteps>[0]) => readonly { name: string }[]; pinned: readonly string[] }[] = [
+  { chunk: shellOpeningTouchSteps, pinned: SHELL_OPENING },
+  { chunk: companyDrillTouchSteps, pinned: COMPANY_DRILL },
+  { chunk: companyRecordTouchSteps, pinned: COMPANY_RECORD },
+  { chunk: companyBooksTouchSteps, pinned: COMPANY_BOOKS },
+  { chunk: companyScreenTouchSteps, pinned: COMPANY_SCREEN },
+  { chunk: themeAndLanguageTouchSteps, pinned: THEME_AND_LANGUAGE },
+  { chunk: companyEditTouchSteps, pinned: COMPANY_EDIT },
+  { chunk: googleReturnTouchSteps, pinned: GOOGLE_RETURN },
+  { chunk: loansTouchSteps, pinned: LOANS },
+  { chunk: investmentsTouchSteps, pinned: INVESTMENTS },
+  { chunk: openFileTouchSteps, pinned: OPEN_FILE },
+  { chunk: flowTableTouchSteps, pinned: FLOW_TABLE },
+  { chunk: newerFileTouchSteps, pinned: NEWER_FILE },
 ]
 
 describe('the touch check', () => {
@@ -498,8 +546,15 @@ describe('the touch check', () => {
     expect(TOUCH_WIDTHS).toEqual([360, 430])
   })
 
-  it('runs its steps in the order each one counts on, so moving a step is a change to this list too', () => {
-    expect(STEPS.map((step) => step.name)).toEqual(SEQUENCE)
+  it.each(CHUNKS.map(({ chunk, pinned }) => [chunk.name, chunk, pinned] as const))(
+    'runs the steps of %s in the order each one counts on, so moving a step is a change to its list too',
+    (_name, chunk, pinned) => {
+      expect(chunk(SAMPLES).map((step) => step.name)).toEqual(pinned)
+    },
+  )
+
+  it('joins the chunks in the order the steps count on', () => {
+    expect(STEPS.map((step) => step.name)).toEqual(CHUNKS.flatMap(({ pinned }) => pinned))
   })
 
   it('measures only the specimen on the gallery steps that share a page with others', () => {

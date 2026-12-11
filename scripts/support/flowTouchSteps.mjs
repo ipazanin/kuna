@@ -224,18 +224,18 @@ export function flowTableTouchSteps({
     ['onboarding-move-on-drive', 'browser-beside-drive', moveOntoDriveFlow, '#/company/settings?tab=books', 'Settings'],
     ['loans-start-on-drive', 'drive&loans=other-device', firstRunOnDriveFlowIn('loans', 'en'), '#/loans/start?step=folder', 'Loans'],
     ['assets-start-on-drive', 'drive&assets=other-device', firstRunOnDriveFlowIn('assets', 'en'), '#/assets/start?step=folder', 'Assets'],
-    ['assets-start-browser', 'drive', firstRunBrowserFlowIn('assets', 'en'), '#/assets', 'Assets'],
+    ['assets-first-run-browser', 'drive', firstRunBrowserFlowIn('assets', 'en'), '#/assets', 'Assets'],
     ['set-up-in-other-tab', 'drive', setUpInOtherTabFlow, '#/', homeEnglish.title],
     ['assets-flat', 'drive&assets=drive&loans=sample', assetsEditorFlow, '#/assets', 'Overview'],
     ['assets-car-valuation', 'drive&assets=sample&loans=sample', assetsValuationFlow, `#/assets/asset?asset=${SAMPLE_CAR}`, 'Family car'],
     ['shares-dialogs', 'drive&assets=co-owned&loans=co-owned', sharesDialogsFlowIn('en'), '#/assets', 'Overview'],
     ['spending-start-on-drive', 'drive&spending=other-device', firstRunOnDriveFlowIn('spending', 'en'), '#/spending/start?step=folder', 'Spending'],
-    ['spending-start-browser', 'drive', firstRunBrowserFlowIn('spending', 'en'), '#/spending', 'Spending'],
+    ['spending-first-run-browser', 'drive', firstRunBrowserFlowIn('spending', 'en'), '#/spending', 'Spending'],
     ['spending-money-out', 'drive&spending=sample', spendingMoneyOutFlow, '#/spending/transactions', 'Entries'],
-    ['spending-payee-pick', 'drive&spending=sample', spendingPayeePickFlow, '#/spending/transactions', 'Entries'],
+    ['spending-transactions-payee-pick', 'drive&spending=sample', spendingPayeePickFlow, '#/spending/transactions', 'Entries'],
     ['spending-transfer', 'drive&spending=sample', spendingTransferFlow, '#/spending/accounts', 'Accounts'],
     ['spending-first-account', 'drive&spending=drive', spendingFirstAccountFlow, '#/spending', 'Overview'],
-    ['spending-account-opens-today', 'drive&spending=sample', spendingAccountOpensTodayFlow, '#/spending/accounts', 'Accounts'],
+    ['spending-accounts-opens-today', 'drive&spending=sample', spendingAccountOpensTodayFlow, '#/spending/accounts', 'Accounts'],
     ['investments-add-held', 'drive&investments=partial-history', investmentsAddHeldFlow, '#/investments', 'Overview'],
     ['investments-history', 'drive&investments=partial-history', investmentsHistoryFlow, '#/investments', 'Overview'],
     ['spending-budgets-limit', 'drive&spending=sample', spendingFoodLimitFlow, '#/spending/budgets', 'Limits'],
@@ -475,7 +475,7 @@ export function flowTableTouchSteps({
     ['spending-broker-link', 'drive&spending=broker&investments=sample', spendingBrokerLinkFlowIn('en', monthOf(addDays(SAMPLE_DAY, -6))), '#/spending/transactions?tab=review', 'Entries'],
     ['spending-review-cash', 'drive&spending=cash', spendingReviewCashFlowIn('en'), '#/spending/transactions?tab=review', 'Entries'],
     ['spending-bank-sync-withdrawal', 'drive&spending=statements&banksync=withdrawal', spendingBankSyncWithdrawalFlowIn('en'), '#/spending/settings?tab=bank-sync', 'Settings'],
-    ['investments-start', 'drive', investmentsDriveFlow, '#/investments', 'Investments'],
+    ['investments-first-run-drive', 'drive', investmentsDriveFlow, '#/investments', 'Investments'],
     ['investments-price-key', 'drive&investments=sample', investmentsPriceKeyFlow, '#/investments/settings?tab=prices', 'Settings'],
     ['investments-key-synced', 'drive&investments=sample&keys=other-browser', investmentsKeyFromOtherBrowserFlow, '#/investments/settings?tab=prices', 'Settings'],
     ['investments-key-removed', 'drive&investments=sample&keys=removed', investmentsKeyRemovedElsewhereFlow, '#/investments/settings?tab=prices', 'Settings'],
@@ -578,15 +578,19 @@ export function flowTableTouchSteps({
     ['chat-earlier-chats', 'drive', chatEarlierChatsFlowIn('en'), '#/?chat=1', homeEnglish.title],
     ['chat-earlier-chats-croatian', 'drive&lang=hr', chatEarlierChatsFlowIn('hr'), '#/?chat=1', homeCroatian.title],
   ]) {
-    step(name, async () => {
-      await openScreen(page, `${BASE}?theme=dark&fake=${variant}&day=${SAMPLE_DAY}&load=${Date.now()}${hash}`, { waitUntil: 'networkidle0' })
-      await waitForTitle(page, title)
-      await run(page, {
-        press: (handle) => handle.tap(),
-        shoot,
-        inspect: (when) => inspect(page, `${width}px ${when}`),
-      })
-    })
+    step(
+      name,
+      async () => {
+        await openScreen(page, `${BASE}?theme=dark&fake=${variant}&day=${SAMPLE_DAY}&load=${Date.now()}${hash}`, { waitUntil: 'networkidle0' })
+        await waitForTitle(page, title)
+        await run(page, {
+          press: (handle) => handle.tap(),
+          shoot,
+          inspect: (when) => inspect(page, `${width}px ${when}`),
+        })
+      },
+      { hash },
+    )
   }
 
   return steps

@@ -1480,6 +1480,30 @@ the caller passes the earlier months' pension bases as `pensionBaseEarlierInYear
 stops in the month the sum reaches the maximum. `taxableExtras` adds overtime, supplements or a
 taxable bonus to the month's gross. Neither input is read from the books yet.
 
+## Trips screen
+
+A pack screen at `#/company/trips`, last in the d.o.o. pack's menu, shown while `owner_pay_module` is on. It lists the
+travel orders of the books by the year they were issued, each row with its number, traveller, destination, dates,
+status and payout. A status reads Settled, Ready to settle, or what the settlement still waits for: its times, its border
+times, the odometer or an ECB rate. A travel order needs a traveller from the employees on Salaries, so
+without one the screen sends you there. Rows of the `trips`, `trip-legs` and `trip-costs` tabs that cannot be read are listed
+above the table and left out, with every leg and cost of an order left out.
+
+New travel order opens `/company/trip/new`, which starts from the traveller's last order with the next number of its issue
+year. A row opens the order's page at `/company/trip?trip=`, with two tabs, Order and Settlement, the second kept in the
+address as `tab=settlement`.
+
+- **Order**: the order as approved, with its warnings above the tabs. It downloads as a PDF to sign and as an xlsx to edit,
+  or, for books on Drive, is filed in the trip folder there. Edit opens `/company/trip/edit`, whose Delete takes the order
+  with its legs and costs in one write, so one Undo puts them back.
+- **Settlement**: the per diems line by line, the kilometres of a private car and the costs the traveller paid, what the trip
+  owes the traveller and, once an advance is taken off, the payout. Under it sit the legs, the costs and the bank rows of the
+  advance and the payout, each linked row opening its own page. Change opens `/company/trip/settlement`, where the times,
+  the odometer and the report are edited.
+
+The per diems, the 30 day and 30 km limits and the JOPPD code 17 are worked out as `docs/law/company/business-trips.md` reads
+them, in `src/apps/company/packs/hr-doo/domain/trips/`, and Salaries checks the per diems it pays against a settled trip.
+
 ## Billing plan
 
 The `outgoing-plan` tab is what is to be invoiced, for any freelancer or small business. The

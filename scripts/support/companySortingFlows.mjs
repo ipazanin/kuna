@@ -5,6 +5,7 @@
  */
 
 import { openEachMenuIn } from './menuFlows.mjs'
+import { PLACEHOLDER, fragmentsAround } from './flowText.mjs'
 import { delay, pressSelector } from './pressing.mjs'
 import { EVERY_RULE, RULE_ROW, editRule, fieldIn, openChangeOfRow, rowGone, rowNamed, ruleRowOf } from './companyFlows.mjs'
 import {
@@ -148,7 +149,7 @@ export function categoryFlowIn(language) {
 
     const named = await rowNamed(page, '[data-testid="category-row"]', 'stationery')
     await setField(await fieldIn(named, said.columns.label), 'Paper and pens')
-    await chooseStartingWith(page, press, await classSelectIn(named), words.classes.representation('').split(':')[0])
+    await chooseStartingWith(page, press, await classSelectIn(named), fragmentsAround(words.classes.representation(PLACEHOLDER))[0])
     const vat = await named.$('[data-testid="category-vat"]')
     const locked = await vat.evaluate((element) => ({ disabled: element.hasAttribute('disabled') || element.getAttribute('data-disabled') !== null, shown: element.textContent?.trim() ?? '' }))
     if (!locked.disabled || locked.shown !== said.vatTreatments.representation) throw new Error(`representation leaves the VAT select ${locked.disabled ? 'locked' : 'open'} at "${locked.shown}"`)
@@ -158,13 +159,13 @@ export function categoryFlowIn(language) {
     if (buckets.join() !== said.bucketChoice('operating')) throw new Error(`the bucket menu of representation offers ${buckets.join(', ')}`)
     await page.keyboard.press('Escape')
     await page.waitForFunction(() => !document.querySelector('[role="listbox"]'), { timeout: 5_000 })
-    await chooseStartingWith(page, press, await classSelectIn(named), words.classes.personalTransport('', '').split(':')[0])
+    await chooseStartingWith(page, press, await classSelectIn(named), fragmentsAround(words.classes.personalTransport(PLACEHOLDER, PLACEHOLDER))[0])
     const refused = await named.$$eval('.field-error', (errors) => errors.map((error) => error.textContent?.trim() ?? ''))
     if (!refused.some((error) => error.includes(said.vatTreatments['car-50'])) || (await page.$eval('[data-testid="save-categories"]', (button) => !button.disabled))) {
       throw new Error(`personal transport with representation VAT shows ${refused.join(' | ') || 'no error'} and leaves Save open`)
     }
     await shoot('categories-class-vat-error')
-    await chooseStartingWith(page, press, await classSelectIn(named), words.classes.representation('').split(':')[0])
+    await chooseStartingWith(page, press, await classSelectIn(named), fragmentsAround(words.classes.representation(PLACEHOLDER))[0])
     await chooseRole(page, press, named, 'watched')
     await shoot('categories-label-and-role')
     await pressSelector(page, press, '[data-testid="save-categories"]')
@@ -228,7 +229,7 @@ export function categoryMoveFlowIn(language) {
     await shoot('category-move')
 
     await pickCategoryNamed(page, press, '[data-testid="category-move-into"]', 'software-subscriptions')
-    await elementSays(page, dialog, [moved.moves('').split('.')[0].split(' ')[0]], 'the move dialog does not say what moves')
+    await elementSays(page, dialog, [fragmentsAround(moved.moves(PLACEHOLDER))[0]], 'the move dialog does not say what moves')
     if ((await page.$('[data-testid="category-move-buckets"]')) !== null) throw new Error('a target in the same bucket shows the bucket warning')
     await inspect?.('category move, same bucket')
     await shoot('category-move-picked')
@@ -1103,8 +1104,8 @@ export function companyRulesForFlowIn(language) {
     await categoryLink.evaluate((element) => element.scrollIntoView({ block: 'center' }))
     await delay(200)
     const [text, spoken] = await categoryLink.evaluate((element) => [(element.textContent ?? '').trim(), element.getAttribute('aria-label') ?? ''])
-    const countOf = words.rules.tab.countOf(text, '\u0000')
-    const nameAt = countOf.indexOf('\u0000')
+    const countOf = words.rules.tab.countOf(text, PLACEHOLDER)
+    const nameAt = countOf.indexOf(PLACEHOLDER)
     const before = countOf.slice(0, nameAt)
     const after = countOf.slice(nameAt + 1)
     const category = spoken.slice(before.length, spoken.length - after.length)

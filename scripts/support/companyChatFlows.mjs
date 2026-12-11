@@ -6,6 +6,7 @@ import { en as sharedEnglish, hr as sharedCroatian } from '../../src/shared/app/
 import { TWO_KEYS_ANONYMISE_OFF, acceptLooksReady, allowIfAsked, forgetAssist, giveThePageBack, keepAiKey, newChat, openChat, panelSettled, sendInChat } from './chatFlows.mjs'
 import { ASSIST_WORDS, elementSays, goToRoute, openCompanies, pickCompany, queueRow } from './flowHelpers.mjs'
 import { FIGURE_ASKS } from './figureAskFlows.mjs'
+import { PLACEHOLDER, fragmentsAround } from './flowText.mjs'
 import { delay, pressSelector } from './pressing.mjs'
 
 const TRANSACTIONS_WORDS = { en: transactionsEnglish, hr: transactionsCroatian }
@@ -129,7 +130,7 @@ const CARDS = {
     await elementSays(page, '[data-testid="chat-proposal"]', [CLASS_WORDS[language].classes.deductibleCost], 'the category card does not name its tax class as the categories editor does')
   },
   donation: async (page, language) => {
-    const name = CLASS_WORDS[language].classes.donation('').split(':')[0]
+    const name = fragmentsAround(CLASS_WORDS[language].classes.donation(PLACEHOLDER))[0]
     await elementSays(page, '[data-testid="chat-proposal"]', [name], 'the donations card does not name its tax class as the categories editor does')
   },
   move: async (page, language) => {

@@ -1057,7 +1057,7 @@ export function companyBooksTouchSteps({ page, width, shots, BASE }) {
           inspect: (when) => inspect(page, `${width}px ${when}`, within),
         })
       },
-      { within },
+      { within, hash },
     )
   }
 

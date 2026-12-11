@@ -25,6 +25,7 @@ import {
   sendLeavesPageWhereItWas,
   topBarStaysOverKeyboard,
 } from './chatFlows.mjs'
+import { PLACEHOLDER, fragmentsAround } from './flowText.mjs'
 import { delay, pressSelector } from './pressing.mjs'
 import { scrollbarGutter, shellRoom } from './shellFlows.mjs'
 import { ASSIST_WORDS, CHAT_CONSENT, SCREEN_WORDS, attachToChat, dialogGone, dismissToasts, cancelEntryEdit, elementSays, shootAt, toast } from './flowHelpers.mjs'
@@ -943,7 +944,7 @@ export function chatReceiptRowFlowIn(language, photos) {
       const card = await newestCard(page, 1, 'the chat proposed no receipt on the row photographed for')
       await page.waitForSelector('[data-testid="chat-answer"]', { visible: true, timeout: 15_000 })
       const notes = await card.$$eval('[data-testid="chat-proposal-note"]', (shown) => shown.map((note) => note.textContent ?? '').join(' '))
-      const differs = receiptWords.otherAmount('', '').split(',').at(-1).trim()
+      const differs = fragmentsAround(receiptWords.otherAmount(PLACEHOLDER, PLACEHOLDER)).at(-1)
       if (!notes.includes(differs)) throw new Error(`the receipt card does not warn that the amount differs, and notes "${notes}"`)
       await delay(300)
       await acceptLooksReady(page)
@@ -999,7 +1000,7 @@ export function chatReceiptPathFlowIn(language, photos, path) {
         const notes = await card.$$eval('[data-testid="chat-proposal-note"]', (shown) => shown.map((note) => note.textContent ?? '').join(' '))
         const replaced = receiptWords.replacesSplit('').replace(/: $/, '')
         if (!notes.includes(replaced)) throw new Error(`the receipt card does not say which parts of the split go, and notes "${notes}"`)
-        const differs = receiptWords.otherAmount('', '').split(',').at(-1).trim()
+        const differs = fragmentsAround(receiptWords.otherAmount(PLACEHOLDER, PLACEHOLDER)).at(-1)
         if (!notes.includes(differs)) throw new Error(`the receipt card does not warn that the amount differs, and notes "${notes}"`)
         await inspect?.('the receipt on a payment picked and split by hand')
         await shoot('chat-receipt-picked')
@@ -1059,7 +1060,7 @@ export function chatReceiptPathFlowIn(language, photos, path) {
         const card = await newestCard(page, 1, `the chat proposed no receipt once told "${answer}"`)
         await page.waitForFunction(() => document.querySelectorAll('[data-testid="chat-answer"]').length >= 2, { timeout: 15_000 })
         const notes = await card.$$eval('[data-testid="chat-proposal-note"]', (shown) => shown.map((note) => note.textContent ?? '').join(' '))
-        const warned = none ? receiptWords.passedOver('').split(':')[0] : receiptWords.otherPayee('Fuel station', 'Corner market')
+        const warned = none ? fragmentsAround(receiptWords.passedOver(PLACEHOLDER))[0] : receiptWords.otherPayee('Fuel station', 'Corner market')
         if (!notes.includes(warned)) throw new Error(`the receipt card does not say "${warned}", and notes "${notes}"`)
         await delay(300)
         await acceptLooksReady(page)

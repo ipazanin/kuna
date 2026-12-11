@@ -10,6 +10,7 @@
 
 import { ENGLISH_FIREFOX_PREFS, chromeLaunch, firefoxPath, withBrowser } from './support/browsers.mjs'
 import { forgetAssist, keepAiKey, openChat, sendInChat, allowIfAsked } from './support/chatFlows.mjs'
+import { openScreen } from './support/openScreen.mjs'
 
 const BASE = process.argv[2] ?? 'http://localhost:4173/kuna/'
 const VISIBLE = { visible: true, timeout: 15_000 }
@@ -47,7 +48,7 @@ function watchWindows() {
 
 async function acceptOpensGoogle(page) {
   await page.evaluateOnNewDocument(watchWindows)
-  await page.goto(`${BASE}?theme=dark&fake=drive&google=expired#/company`, { waitUntil: 'networkidle0' })
+  await openScreen(page, `${BASE}?theme=dark&fake=drive&google=expired#/company`, { waitUntil: 'networkidle0' })
   await page.waitForSelector('[data-testid="nav-apps"]', VISIBLE)
   try {
     await keepAiKey(page)

@@ -44,4 +44,21 @@ describe("a flow's fragment of a sentence", () => {
 
     expect(cutting).toEqual([])
   })
+
+  it('is the only way a flow file cuts a sentence written with an empty value at its punctuation', () => {
+    const root = join(import.meta.dirname, '..')
+    const emptyValueSplit = /\((?:[^()]*,\s*)?''\)(?:\.\w+)*\.split\(/
+    const cutting = globSync('scripts/support/*.mjs', { cwd: root }).filter((file) => emptyValueSplit.test(readFileSync(join(root, file), 'utf8')))
+
+    expect(cutting).toEqual([])
+  })
+
+  it('names the placeholder through PLACEHOLDER, so no flow file writes it as an escape of its own', () => {
+    const root = join(import.meta.dirname, '..')
+    const writing = globSync('scripts/support/*.mjs', { cwd: root })
+      .filter((file) => file !== 'scripts/support/flowText.mjs')
+      .filter((file) => readFileSync(join(root, file), 'utf8').includes('\\u0000'))
+
+    expect(writing).toEqual([])
+  })
 })

@@ -3,6 +3,7 @@
  * element handle, and `shoot` takes a screenshot under a name. A failure throws with what was missing.
  */
 
+import { PLACEHOLDER, fragmentsAround } from './flowText.mjs'
 import { delay, pressSelector } from './pressing.mjs'
 import { SCREEN_WORDS, choose, dismissToasts, elementSays, fill, goToRoute, lookAtDialog, lookAtEditPage, pressButton, screenTitled, toast, undoIn } from './flowHelpers.mjs'
 
@@ -119,7 +120,7 @@ export function assetsValuationFlowIn(language) {
     await dismissToasts(page)
     await linesAre(before + 1, 'the valuation is not in the list')
     await elementSays(page, '[data-testid="asset-value"]', [words.assetValues.valuation('')], 'the car does not show the value typed')
-    const estimate = words.assetValues.customsNew('', '').split(':')[0]
+    const estimate = fragmentsAround(words.assetValues.customsNew(PLACEHOLDER, PLACEHOLDER))[0]
     if (await page.$eval('[data-testid="asset-value"]', (tile, said) => tile.textContent?.includes(said) ?? false, estimate)) throw new Error('the car still shows the estimate by the customs table')
     await shoot('assets-valuation-added')
 

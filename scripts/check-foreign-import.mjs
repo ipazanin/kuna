@@ -16,6 +16,7 @@ import { preview } from 'vite'
 
 import { chromePath, ENGLISH_CHROME_ARG, ENGLISH_FIREFOX_PREFS, firefoxPath, withBrowser } from './support/browsers.mjs'
 import { writeForeignWorkbookFiles } from './support/foreignWorkbookFiles.mjs'
+import { openScreen } from './support/openScreen.mjs'
 
 const browserName = process.argv.includes('--firefox') ? 'firefox' : 'chrome'
 const scratch = mkdtempSync(join(tmpdir(), 'kuna-import-'))
@@ -70,7 +71,7 @@ async function importFile(session, path) {
   page.on('console', (message) => {
     if (message.type() === 'error') errors.push(message.text())
   })
-  await page.goto(`${appUrl}#/company/start?path=bring&home=browser&step=file`, { waitUntil: 'networkidle0' })
+  await openScreen(page, `${appUrl}#/company/start?path=bring&home=browser&step=file`, { waitUntil: 'networkidle0' })
   const input = await page.waitForSelector('input[data-testid="onboarding-file"]')
   await input.uploadFile(path)
   const outcome = await page

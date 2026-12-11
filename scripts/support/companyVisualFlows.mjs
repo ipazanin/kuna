@@ -129,6 +129,7 @@ import {
   assetFlow,
   assetFlowIn,
   buildUpFlowIn,
+  depreciationYearFocusFlow,
   employeeFlow,
   employeeFlowIn,
   loanFlowIn,
@@ -366,7 +367,7 @@ export function companyVisualFlows({ IMPORT_FILE, IMPORT_SAMPLES }) {
       queries: { drive: '&fake=category-move' },
     },
     {
-      name: 'trips-chat-cost',
+      name: 'company-trips-chat-cost',
       hash: '#/company/trips',
       title: 'Trips',
       run: companyChatCardFlowIn('en', 'trip-cost'),
@@ -375,7 +376,7 @@ export function companyVisualFlows({ IMPORT_FILE, IMPORT_SAMPLES }) {
       queries: { drive: '&fake=one-employee' },
     },
     {
-      name: 'trips-chat-cost-croatian',
+      name: 'company-trips-chat-cost-croatian',
       hash: '#/company/trips',
       title: 'Putni nalozi',
       run: companyChatCardFlowIn('hr', 'trip-cost'),
@@ -485,6 +486,7 @@ export function companyVisualFlows({ IMPORT_FILE, IMPORT_SAMPLES }) {
     },
     { name: 'clients-ibans', hash: '#/company/invoicing?tab=clients', title: 'Invoicing', run: clientIbansFlow },
     { name: 'assets', hash: '#/company/year?tab=assets#asset-rows', title: 'Year', run: assetFlow, viewports: DESIGN_REVIEW_VIEWPORTS },
+    { name: 'company-year-depreciation-row-focus', hash: '#/company/year?tab=assets&p=all', title: 'Year', run: depreciationYearFocusFlow, modes: ['drive'] },
     { name: 'employees', hash: '#/company/salaries#employee-rows', title: 'Salaries', run: employeeFlow, viewports: DESIGN_REVIEW_VIEWPORTS },
     { name: 'advances', hash: '#/company/owner?tab=owed', title: 'Owner', run: advanceFlow, viewports: DESIGN_REVIEW_VIEWPORTS },
     ...['en', 'hr'].map((language) => ({
@@ -1076,9 +1078,9 @@ export function companyVisualFlows({ IMPORT_FILE, IMPORT_SAMPLES }) {
     ].map(({ name, variant, stored }) => ({ name, hash: '#/company', title: 'Pregled', run: syncStatesFlowIn(name, stored), modes: ['drive'], queries: { drive: `${variant}&lang=hr` } })),
     { name: 'salaries', hash: '#/company/salaries', title: 'Salaries', run: salariesFlow, modes: ['drive'], queries: { drive: '&fake=five-employees' } },
     { name: 'salaries-flow-croatian', hash: '#/company/salaries', title: 'Plaće', run: salariesFlowIn('hr'), modes: ['drive'], queries: { drive: '&fake=five-employees&lang=hr' } },
-    { name: 'trips', hash: '#/company/trips', title: 'Trips', run: tripsFlow, modes: ['drive'], viewports: DESIGN_REVIEW_VIEWPORTS, queries: { drive: '&fake=one-employee' } },
+    { name: 'company-trips', hash: '#/company/trips', title: 'Trips', run: tripsFlow, modes: ['drive'], viewports: DESIGN_REVIEW_VIEWPORTS, queries: { drive: '&fake=one-employee' } },
     {
-      name: 'trips-croatian',
+      name: 'company-trips-croatian',
       hash: '#/company/trips',
       title: 'Putni nalozi',
       run: tripsFlowIn('hr'),
@@ -1087,7 +1089,7 @@ export function companyVisualFlows({ IMPORT_FILE, IMPORT_SAMPLES }) {
       queries: { drive: '&fake=one-employee&lang=hr' },
     },
     ...['en', 'hr'].map((language) => ({
-      name: language === 'en' ? 'trips-add-delete' : 'trips-add-delete-croatian',
+      name: language === 'en' ? 'company-trips-add-delete' : 'company-trips-add-delete-croatian',
       hash: '#/company/trips',
       title: language === 'en' ? 'Trips' : 'Putni nalozi',
       run: tripAddDeleteFlowIn(language),
@@ -1095,7 +1097,7 @@ export function companyVisualFlows({ IMPORT_FILE, IMPORT_SAMPLES }) {
       queries: { drive: `&fake=one-employee${language === 'en' ? '' : '&lang=hr'}` },
     })),
     ...['en', 'hr'].map((language) => ({
-      name: language === 'en' ? 'trips-overpaid-filing' : 'trips-overpaid-filing-croatian',
+      name: language === 'en' ? 'company-trip-overpaid-filing' : 'company-trip-overpaid-filing-croatian',
       hash: '#/company/trip?trip=00000000-0000-4000-8000-002000000003&tab=settlement',
       title: language === 'en' ? 'Travel order 2/2026' : 'Putni nalog 2/2026',
       run: overpaidFilingFlowIn(language),
@@ -1104,7 +1106,7 @@ export function companyVisualFlows({ IMPORT_FILE, IMPORT_SAMPLES }) {
       queries: { drive: `&fake=one-employee-overpaid${language === 'en' ? '' : '&lang=hr'}` },
     })),
     ...['en', 'hr'].map((language) => ({
-      name: language === 'en' ? 'trips-drive-filing' : 'trips-drive-filing-croatian',
+      name: language === 'en' ? 'company-trip-drive-filing' : 'company-trip-drive-filing-croatian',
       hash: '#/company/trip?trip=00000000-0000-4000-8000-002000000001',
       title: language === 'en' ? 'Travel order 1/2026' : 'Putni nalog 1/2026',
       run: tripDriveFilingFlowIn(language),

@@ -43,7 +43,7 @@ import {
   toastMatching,
   undoIn,
 } from './flowHelpers.mjs'
-import { fragmentsAround } from './flowText.mjs'
+import { PLACEHOLDER, fragmentsAround } from './flowText.mjs'
 import { yearOf } from '../../src/shared/calendar/civilDate.ts'
 import { SAMPLE_DAY } from './pageClock.mjs'
 
@@ -952,7 +952,7 @@ export function onboardingDriveFlowIn(language) {
     const offer = await page.waitForSelector('[data-testid="dry-run-new-account"]', { visible: true, timeout: 10_000 }).catch(() => {
       throw new Error('the first statement does not offer its account')
     })
-    const isNew = words.imports.statement.isNew(null, null).split('.')[0]
+    const isNew = fragmentsAround(words.imports.statement.isNew(PLACEHOLDER, PLACEHOLDER))[0]
     if (!(await offer.evaluate((element) => element.textContent ?? '')).includes(isNew)) throw new Error(`the new account offer does not say "${isNew}"`)
     const name = await page.$eval('input[data-testid="dry-run-account-name"]', (input) => input.value)
     if (name !== 'main') throw new Error(`the account offered is named "${name}", not main`)

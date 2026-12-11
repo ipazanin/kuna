@@ -6,12 +6,13 @@ const SMALLEST_TARGET = 44
 
 /**
  * A list of touch steps and the function that adds one at its end, so a module's steps run in the order it names them. `within` limits the size
- * check to the controls inside it, for a flow on a page that holds other specimens.
+ * check to the controls inside it, for a flow on a page that holds other specimens. `hash` is the address a step opens, which the specs read to
+ * check the screen a step's name starts with.
  */
 export function stepList() {
   const steps = []
-  const step = (name, run, { within = null } = {}) => {
-    steps.push({ name, run, within })
+  const step = (name, run, { within = null, hash = null } = {}) => {
+    steps.push({ name, run, within, hash })
   }
   return { steps, step }
 }

@@ -22,6 +22,7 @@ import { fileURLToPath } from 'node:url'
 
 import { chromePath, ENGLISH_CHROME_ARG, ENGLISH_FIREFOX_PREFS, firefoxPath, withBrowser } from './support/browsers.mjs'
 import { writeFakeTemplateFile } from './support/fakeTemplateFile.mjs'
+import { openScreen } from './support/openScreen.mjs'
 import { en as homeEnglish } from '../src/shell/home/words.ts'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -118,7 +119,7 @@ try {
     console.log(`Checking ${await session.browser.version()}`)
     const context = await session.browser.createBrowserContext()
     const probe = await context.newPage()
-    await probe.goto(`${origin}/probe`)
+    await openScreen(probe, `${origin}/probe`)
     await probe.evaluate(async () => {
       const cache = await caches.open('another-project-cache')
       await cache.put('/unrelated', new Response('Keep another app intact'))
@@ -143,7 +144,7 @@ try {
 
     const page = watch(await context.newPage())
     await page.setCacheEnabled(false)
-    await page.goto(appUrl)
+    await openScreen(page, appUrl)
     await waitForWorker(page)
     const manifest = await page.evaluate(async () => {
       const url = document.querySelector('link[rel="manifest"]').href
@@ -211,7 +212,7 @@ try {
     await waitForTitle(page, 'Overview')
     await page.waitForSelector('.chart-body canvas')
     // The Loans first run keeps its own file in this browser too, and asks nothing, since the welcome said this browser.
-    await page.goto(`${appUrl}#/loans`)
+    await openScreen(page, `${appUrl}#/loans`)
     await page.waitForSelector('[data-testid="loans-start-in-browser"]')
     await clickText(page, '[data-testid="onboarding-step"] button', 'Continue')
     await page.waitForSelector('[data-testid="loans-empty"]')
@@ -220,13 +221,13 @@ try {
     // Firefox's WebDriver offline emulation rejects navigation before service-worker handling.
     serverUnavailable = true
     if (browserName === 'chrome') await page.setOfflineMode(true)
-    await page.goto(`${appUrl}?offline-check=1#/company/transactions`)
+    await openScreen(page, `${appUrl}?offline-check=1#/company/transactions`)
     await waitForTitle(page, 'Transactions')
     await page.waitForFunction(() => document.body.innerText.includes('Northwind Analytics'))
-    await page.goto(`${appUrl}?offline-check=loans#/loans`)
+    await openScreen(page, `${appUrl}?offline-check=loans#/loans`)
     await waitForTitle(page, 'Overview')
     await page.waitForFunction(() => document.querySelector('[data-testid="loans-empty"]')?.textContent?.includes('kept in this browser') === true)
-    await page.goto(`${appUrl}?offline-check=2#/company/analysis?tab=over-time`)
+    await openScreen(page, `${appUrl}?offline-check=2#/company/analysis?tab=over-time`)
     await waitForTitle(page, 'Analysis')
     await page.waitForSelector('.chart-body canvas')
     await page.reload()
@@ -238,7 +239,7 @@ try {
     serverUnavailable = false
     if (browserName === 'chrome') await page.setOfflineMode(false)
     const secondWindow = watch(await context.newPage())
-    await secondWindow.goto(appUrl)
+    await openScreen(secondWindow, appUrl)
     await waitForWorker(secondWindow)
     await waitForTitle(secondWindow, homeEnglish.title)
     const originalCaches = await probe.evaluate(() => caches.keys())
@@ -282,7 +283,7 @@ try {
     await reopened.setCacheEnabled(false)
     serverUnavailable = true
     if (browserName === 'chrome') await reopened.setOfflineMode(true)
-    await reopened.goto(`${appUrl}?offline-check=updated#/company/analysis?tab=over-time`)
+    await openScreen(reopened, `${appUrl}?offline-check=updated#/company/analysis?tab=over-time`)
     await waitForTitle(reopened, 'Analysis')
     await reopened.waitForSelector('.chart-body canvas')
     assert.equal(await session.closeContext(context), null)
@@ -293,7 +294,7 @@ try {
     serverUnavailable = false
     const failedContext = await session.browser.createBrowserContext()
     const failedPage = await failedContext.newPage()
-    await failedPage.goto(`${origin}/probe`)
+    await openScreen(failedPage, `${origin}/probe`)
     const failedInstallation = await failedPage.evaluate(async (scope) => {
       try {
         const registration = await navigator.serviceWorker.register(`${scope}sw.js`, { scope })

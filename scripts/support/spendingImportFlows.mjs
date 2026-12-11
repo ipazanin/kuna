@@ -41,7 +41,7 @@ import {
   undoIn,
   waitForTextIn,
 } from './flowHelpers.mjs'
-import { fragmentsAround } from './flowText.mjs'
+import { PLACEHOLDER, fragmentsAround } from './flowText.mjs'
 import {
   SPENDING_PAYEE,
   SPENDING_RECEIPT_FORM,
@@ -174,7 +174,7 @@ export function spendingImportFlowIn(language, paths) {
     const before = panel.summary(10, 1, 1)
     await dropSpendingFile(page, paths.revolut)
     await spendingDryRunSays(page, before)
-    await centreOn(page, '[data-testid="spending-dry-run-outcome"]', fragmentsAround(words.spendingStatements.review.cash.toCash('\u0000', 'Cash'))[0])
+    await centreOn(page, '[data-testid="spending-dry-run-outcome"]', fragmentsAround(words.spendingStatements.review.cash.toCash(PLACEHOLDER, 'Cash'))[0])
     await delay(300)
     await inspect?.('the Revolut dry run')
     await shoot('spending-import-revolut')
@@ -630,7 +630,7 @@ export function spendingBankSyncNotListedFlowIn(language) {
     await page.waitForSelector('[data-testid="spending-bank-pick-bank"]', { visible: true, timeout: 10_000 })
     const offered = await page.$$eval('[data-testid="spending-bank-pick-bank"]', (rows) => rows.map((row) => row.textContent ?? ''))
     if (offered.some((row) => row.includes('Revolut'))) throw new Error('Link a bank offers Revolut, which the list does not have')
-    if (!offered.some((row) => row.includes(bank.pick.linked('').split(' ')[0]))) throw new Error(`Link a bank does not say which bank is linked already: ${offered.join(' | ')}`)
+    if (!offered.some((row) => row.includes(fragmentsAround(bank.pick.linked(PLACEHOLDER))[0]))) throw new Error(`Link a bank does not say which bank is linked already: ${offered.join(' | ')}`)
     await delay(300)
     await inspect?.('Link a bank with a bank linked already')
     await shoot('spending-bank-sync-pick-linked')
@@ -722,7 +722,7 @@ export function spendingBankSyncRowsFlowIn(language) {
   const words = SCREEN_WORDS[language]
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
-    const days = '\u0000'
+    const days = PLACEHOLDER
     await bankSyncSettled(page, press, '[data-testid="spending-bank-sync-result"]')
     await waitForTextIn(page, '[data-testid="spending-bank-sync-notes"] li', fragmentsAround(words.spendingFileReading.leftOut.notTaken(1, 'OTP current', days, '').one, days)[0])
     await page.waitForSelector('[data-testid="spending-bank-account"][data-kind="missing"]', { visible: true, timeout: 5_000 })
@@ -817,7 +817,7 @@ export function spendingBankSyncWithdrawalFlowIn(language) {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     await bankSyncSettled(page, press, '[data-testid="spending-bank-sync-result"]')
     await dismissToasts(page)
-    await centreOn(page, '[data-testid="spending-bank-sync-result"] [data-testid="spending-dry-run-outcome"]', fragmentsAround(words.spendingStatements.review.cash.toCash('\u0000', 'Cash'))[0])
+    await centreOn(page, '[data-testid="spending-bank-sync-result"] [data-testid="spending-dry-run-outcome"]', fragmentsAround(words.spendingStatements.review.cash.toCash(PLACEHOLDER, 'Cash'))[0])
     await delay(300)
     await inspect?.('the bank sync with cash taken out going to Cash')
     await shoot('spending-bank-sync-withdrawal')
@@ -883,7 +883,7 @@ export function spendingBankSyncUnlistedFlowIn(language) {
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     await bankSyncSettled(page, press, '[data-testid="spending-bank-sync-unlisted"]')
-    await waitForTextIn(page, '[data-testid="spending-bank-sync-unlisted"]', fragmentsAround(words.spendingBankSync.unlistedPending('\u0000', '\u0000')).at(-1))
+    await waitForTextIn(page, '[data-testid="spending-bank-sync-unlisted"]', fragmentsAround(words.spendingBankSync.unlistedPending(PLACEHOLDER, PLACEHOLDER)).at(-1))
     if ((await page.$('[data-testid="spending-bank-sync-difference"]')) !== null) throw new Error('a booked balance that agrees shows as a warning')
     await dismissToasts(page)
     // Below the top bar and the tabs, which stay on screen.
@@ -1462,7 +1462,7 @@ export function spendingReviewPendingFlowIn(language) {
   const { dropped } = words.spendingStatements.review
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
-    await waitForTextIn(page, '[data-testid="spending-review-dropped-filing"]', fragmentsAround(dropped.filedAs('\u0000'))[0])
+    await waitForTextIn(page, '[data-testid="spending-review-dropped-filing"]', fragmentsAround(dropped.filedAs(PLACEHOLDER))[0])
     await shootAt(page, shoot, '[data-testid="spending-review-dropped"]', 'spending-review-dropped')
     await waitForTextIn(page, '[data-testid="spending-review-row-pending"]', words.spendingEntries.notBookedYet)
     await centreOn(page, '[data-testid="spending-review-row"]', 'City pharmacy')

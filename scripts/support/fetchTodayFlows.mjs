@@ -2,6 +2,7 @@ import { en as homeEnglish, hr as homeCroatian } from '../../src/apps/investment
 import { en as holdingsEnglish, hr as holdingsCroatian } from '../../src/apps/investments/holdings/presentation/words.ts'
 import { en as overviewEnglish, hr as overviewCroatian } from '../../src/apps/investments/overview/presentation/words.ts'
 import { en as pricesEnglish, hr as pricesCroatian } from '../../src/apps/investments/prices/presentation/words.ts'
+import { PLACEHOLDER, fragmentsAround } from './flowText.mjs'
 import { openScreen } from './openScreen.mjs'
 import { shiftPageClock } from './pageClock.mjs'
 
@@ -60,10 +61,10 @@ export function fetchTodayFlowIn(language, clock = WEEKDAY_CLOCK) {
       words.overview.tiles.today,
     )
     const header = await page.$eval('[data-testid="screen-title"] + p', (element) => element.textContent?.trim() ?? '')
-    const live = words.holdings.today.live('', 2).other.split(' ')[0]
+    const live = fragmentsAround(words.holdings.today.live(PLACEHOLDER, 2).other)[0]
     if (!header.startsWith(live)) throw new Error(`the header says "${header}" after the click, not that holdings are live`)
     const held = await page.$eval('[data-testid="investments-held"]', (element) => element.textContent ?? '')
-    if (clock.closedHoldings === undefined && !held.includes(words.holdings.columns.today) && !held.includes(words.holdings.today.atClose('').trim().split(' ')[0])) {
+    if (clock.closedHoldings === undefined && !held.includes(words.holdings.columns.today) && !held.includes(fragmentsAround(words.holdings.today.atClose(PLACEHOLDER))[0])) {
       throw new Error('the holdings list names neither Today nor a holding at an earlier close')
     }
     for (const name of clock.closedHoldings ?? []) {

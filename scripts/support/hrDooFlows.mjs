@@ -20,13 +20,14 @@ import {
   goToRoute,
   openCard,
   pressButton,
+  ringSitsInside,
   screenTitled,
   setField,
   shootAt,
   toast,
   undoIn,
 } from './flowHelpers.mjs'
-import { fragmentsAround } from './flowText.mjs'
+import { PLACEHOLDER, fragmentsAround } from './flowText.mjs'
 
 /** Waits until an advance's add or edit page has left for an address holding `route`. */
 async function advanceFormLeftFor(page, route) {
@@ -343,6 +344,22 @@ export function assetFlowIn(language) {
 
 export const assetFlow = assetFlowIn('en')
 
+/** On Year's Assets tab, the depreciation card's first year, reached by Tab, draws its focus ring inside its edge, where the rows beside it cannot cover it. */
+export async function depreciationYearFocusFlow(page, { press, shoot }) {
+  const card = '[data-card="year.depreciation"]'
+  const cardToggle = await page.waitForSelector(`${card} [data-testid="card-toggle"]`, { visible: true, timeout: 10_000 })
+  if ((await cardToggle.evaluate((element) => element.getAttribute('aria-expanded'))) === 'false') {
+    await cardToggle.evaluate((element) => element.scrollIntoView({ block: 'center' }))
+    await delay(200)
+    await press(cardToggle)
+  }
+  const year = await page.waitForSelector(`${card} [data-testid="depreciation-year-toggle"]`, { visible: true, timeout: 10_000 }).catch(() => {
+    throw new Error('the depreciation card lists no year')
+  })
+  await ringSitsInside(page, year, "a depreciation year's row")
+  await shoot('year-depreciation-row-focus')
+}
+
 /**
  * Salaries: Add employee opens the page that adds one, whose Add writes it and leads back to the employees table. A city the
  * ruleset does not know is said under its field after Add. The new employee's name on their row opens their page, whose Edit opens
@@ -474,7 +491,7 @@ export function scenarioFlowIn(language) {
   const words = SCREEN_WORDS[language]
   const said = words.payScenarios
   const rentOf = (amount) => said.components.rent(amount).replace(/\s+/g, ' ')
-  const anyRent = fragmentsAround(rentOf('\u0000'))[0]
+  const anyRent = fragmentsAround(rentOf(PLACEHOLDER))[0]
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     const scenario = 'floor-salary'
@@ -775,7 +792,7 @@ export function salariesFlowIn(language) {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     const short = salaries.bankDifference(formatMoney(1000, 'negative', MONEY_FORMATS[language]), false)
     await elementSays(page, '[data-testid="salaries-tiles"]', [short], `the state tile does not say "${short}"`)
-    const healthShort = salaries.problems.differsForEveryone(salaries.lines.health, '').split(':')[0]
+    const healthShort = fragmentsAround(salaries.problems.differsForEveryone(salaries.lines.health, PLACEHOLDER))[0]
     await elementSays(page, '[data-testid="salaries-problem"]', [healthShort], 'the problems do not name the health insurance row 10.00 short')
     const problems = await page.$$('[data-testid="salaries-problem"]')
     if (problems.length !== 1) throw new Error(`the payday shows ${problems.length} problems, not the one row 10.00 short`)

@@ -358,7 +358,16 @@ export function kunaConfig(exempt) {
     { name: 'kuna/context-closes', files: ['scripts/**/*.mjs'], ignores: ['scripts/support/browsers.mjs'], rules: { 'kuna/context-closes': 'error' } },
     {
       name: 'kuna/open-screen',
-      files: ['scripts/visual-check.mjs', 'scripts/touch-check.mjs', 'scripts/support/**/*.mjs'],
+      files: [
+        'scripts/visual-check.mjs',
+        'scripts/touch-check.mjs',
+        'scripts/check-pwa.mjs',
+        'scripts/firefox-check.mjs',
+        'scripts/real-shots.mjs',
+        'scripts/google-popup-check.mjs',
+        'scripts/check-foreign-import.mjs',
+        'scripts/support/**/*.mjs',
+      ],
       ignores: ['scripts/support/openScreen.mjs'],
       rules: { 'kuna/open-screen': 'error' },
     },

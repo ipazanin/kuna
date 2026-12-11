@@ -19,6 +19,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 import { chromeLaunch, withBrowser } from './support/browsers.mjs'
+import { openScreen } from './support/openScreen.mjs'
 import { runSelection } from './support/runSelection.mjs'
 import { settleCharts } from './support/settleCharts.mjs'
 import { screenshotWholePage } from './support/wholePage.mjs'
@@ -159,7 +160,7 @@ async function shoot(session, { screen, viewport, language, theme, stem }) {
   try {
     await page.setViewport(viewport)
     await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: theme }])
-    await page.goto(`${selection.base}?theme=${theme}&lang=${language}${screen.hash}`, { waitUntil: 'domcontentloaded' })
+    await openScreen(page, `${selection.base}?theme=${theme}&lang=${language}${screen.hash}`, { waitUntil: 'domcontentloaded' })
     const ready = await page
       .waitForSelector('[data-testid="screen-title"]', { timeout: 20_000 })
       .then(() => true)

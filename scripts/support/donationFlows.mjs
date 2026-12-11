@@ -8,6 +8,7 @@
 import { en as citEnglish, hr as citCroatian } from '../../src/apps/company/packs/hr-doo/domain/cit/words.ts'
 import { en as classEnglish, hr as classCroatian } from '../../src/apps/company/packs/hr-doo/preset/presentation/classWords.ts'
 import { elementSays, shootAt } from './flowHelpers.mjs'
+import { PLACEHOLDER, fragmentsAround } from './flowText.mjs'
 import { pressSelector } from './pressing.mjs'
 
 const CIT_WORDS = { en: citEnglish, hr: citCroatian }
@@ -25,7 +26,7 @@ export function yearDonationsFlowIn(language) {
     })
     if ((await page.$eval(PD_CARD, (card) => card.dataset.collapsed)) === 'true') await pressSelector(page, press, `${PD_CARD} [data-testid="card-toggle"]`)
     for (const line of ['increases', 'decreases']) await pressSelector(page, press, `${PD_RETURN} [aria-controls="forecast-pd-return-${line}"]`)
-    await elementSays(page, PD_RETURN, [words.donationsAbove('').split(',')[0], words.listedSponsorships], 'the PD return does not show PD lines 14 and 33.a')
+    await elementSays(page, PD_RETURN, [fragmentsAround(words.donationsAbove(PLACEHOLDER))[0], words.listedSponsorships], 'the PD return does not show PD lines 14 and 33.a')
     await shootAt(page, shoot, `${PD_RETURN} [aria-controls="forecast-pd-return-increases"]`, 'year-pd-donations', {
       block: 'center',
       inspected: () => inspect?.('the PD return with the donations above the cap and the listed sponsorship'),
@@ -34,7 +35,7 @@ export function yearDonationsFlowIn(language) {
 }
 
 export function categoriesDonationsFlowIn(language) {
-  const donation = CLASS_WORDS[language].classes.donation('').split(':')[0]
+  const donation = fragmentsAround(CLASS_WORDS[language].classes.donation(PLACEHOLDER))[0]
   return async (page, { shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     await elementSays(page, '[data-testid="categories-editor"]', [donation], "Sorting's Categories card does not name the donation class")

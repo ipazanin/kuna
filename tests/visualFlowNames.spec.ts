@@ -48,7 +48,7 @@ const FLOWS: readonly { name: string; hash: string }[] = [
   ...assetsVisualFlows(),
 ]
 
-const TOUCH_STEPS: readonly { name: string }[] = touchSteps(SAMPLES)
+const TOUCH_STEPS: readonly { name: string; hash: string | null }[] = touchSteps(SAMPLES)
 
 /** Each app screen below the app's own page, such as /company/sorting, with the prefix its flows' names start with, such as company-sorting. */
 const SCREENS = APPS.flatMap((app) => app.screens)
@@ -63,7 +63,7 @@ function namedScreen(name: string) {
 }
 
 function opensOn(hash: string, path: string): boolean {
-  const opened = new URL(hash.slice(1), 'https://kuna.invalid').pathname
+  const opened = new URL(hash.slice(hash.indexOf('#') + 1), 'https://kuna.invalid').pathname
   return opened === path || opened.startsWith(`${path}/`)
 }
 
@@ -93,5 +93,14 @@ describe("a touch step's name", () => {
     const named = TOUCH_STEPS.map((step) => step.name)
 
     expect(named.filter((name, index) => named.indexOf(name) !== index)).toEqual([])
+  })
+
+  it('opens the screen its name starts with, so spending-transactions-* opens #/spending/transactions', () => {
+    const astray = TOUCH_STEPS.flatMap((step) => {
+      const screen = namedScreen(step.name)
+      return screen === null || step.hash === null || opensOn(step.hash, screen.path) ? [] : [`${step.name} opens ${step.hash}, not #${screen.path}`]
+    })
+
+    expect(astray).toEqual([])
   })
 })

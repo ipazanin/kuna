@@ -773,10 +773,10 @@ export const companySourceScreens = [
     charts: 1,
     shows: ['Paid to the employees', 'Health insurance, everyone paid', 'Everyone'],
   },
-  { name: 'trips-list', query: 'fake=one-employee', hash: '#/company/trips', title: 'Trips', charts: 0, shows: ['Travel orders of 2026', '1/2026', 'Waits for times'], cards: false },
-  { name: 'trips-list-croatian', query: 'fake=one-employee&lang=hr', hash: '#/company/trips', title: 'Putni nalozi', charts: 0, shows: ['Putni nalozi u 2026.', 'Čeka vremena'], cards: false },
+  { name: 'company-trips-list', query: 'fake=one-employee', hash: '#/company/trips', title: 'Trips', charts: 0, shows: ['Travel orders of 2026', '1/2026', 'Waits for times'], cards: false },
+  { name: 'company-trips-list-croatian', query: 'fake=one-employee&lang=hr', hash: '#/company/trips', title: 'Putni nalozi', charts: 0, shows: ['Putni nalozi u 2026.', 'Čeka vremena'], cards: false },
   {
-    name: 'trips-order',
+    name: 'company-trip-order',
     query: 'fake=one-employee',
     hash: '#/company/trip?trip=00000000-0000-4000-8000-002000000001',
     title: 'Travel order 1/2026',
@@ -785,7 +785,7 @@ export const companySourceScreens = [
     cards: false,
   },
   {
-    name: 'trips-order-croatian',
+    name: 'company-trip-order-croatian',
     query: 'fake=one-employee&lang=hr',
     hash: '#/company/trip?trip=00000000-0000-4000-8000-002000000001',
     title: 'Putni nalog 1/2026',
@@ -794,7 +794,7 @@ export const companySourceScreens = [
     cards: false,
   },
   {
-    name: 'trips-settlement',
+    name: 'company-trip-settlement',
     query: 'fake=one-employee',
     hash: '#/company/trip?trip=00000000-0000-4000-8000-002000000001&tab=settlement',
     title: 'Travel order 1/2026',
@@ -802,7 +802,7 @@ export const companySourceScreens = [
     shows: ['Per diems', 'Day 1', 'Owed to the traveller', 'Zagreb – Zadar', 'Bank rows', 'The row is filed as the settlement says.'],
   },
   {
-    name: 'trips-settlement-croatian',
+    name: 'company-trip-settlement-croatian',
     query: 'fake=one-employee&lang=hr',
     hash: '#/company/trip?trip=00000000-0000-4000-8000-002000000001&tab=settlement',
     title: 'Putni nalog 1/2026',
@@ -810,7 +810,7 @@ export const companySourceScreens = [
     shows: ['Dnevnice', 'Pripada putniku', 'Dionice', 'Bankovne stavke', 'Razvrstano po obračunu'],
   },
   {
-    name: 'trips-abroad',
+    name: 'company-trip-abroad',
     query: 'fake=one-employee',
     hash: '#/company/trip?trip=00000000-0000-4000-8000-002000000003&tab=settlement',
     title: 'Travel order 2/2026',
@@ -818,7 +818,7 @@ export const companySourceScreens = [
     shows: ['Take-off', 'Paid by the company, outside the payout', 'Kuna found a payment on'],
   },
   {
-    name: 'trips-abroad-croatian',
+    name: 'company-trip-abroad-croatian',
     query: 'fake=one-employee&lang=hr',
     hash: '#/company/trip?trip=00000000-0000-4000-8000-002000000003&tab=settlement',
     title: 'Putni nalog 2/2026',
@@ -826,7 +826,7 @@ export const companySourceScreens = [
     shows: ['Polijetanje', 'Platilo društvo, izvan isplate', 'Kuna je našla plaćanje'],
   },
   {
-    name: 'trips-overpaid',
+    name: 'company-trip-overpaid',
     query: 'fake=one-employee-overpaid',
     hash: '#/company/trip?trip=00000000-0000-4000-8000-002000000003&tab=settlement',
     title: 'Travel order 2/2026',
@@ -834,7 +834,7 @@ export const companySourceScreens = [
     shows: ['Bank rows', 'File by the settlement', 'Outside the travel order, stays in Travel', 'more than the settlement pays out.'],
   },
   {
-    name: 'trips-overpaid-croatian',
+    name: 'company-trip-overpaid-croatian',
     query: 'fake=one-employee-overpaid&lang=hr',
     hash: '#/company/trip?trip=00000000-0000-4000-8000-002000000003&tab=settlement',
     title: 'Putni nalog 2/2026',
@@ -842,7 +842,7 @@ export const companySourceScreens = [
     shows: ['Bankovne stavke', 'Razvrstaj po obračunu', 'Izvan putnog naloga, ostaje u kategoriji', 'više nego što obračun isplaćuje.'],
   },
   {
-    name: 'trips-waiting',
+    name: 'company-trip-waiting',
     query: 'fake=one-employee',
     hash: '#/company/trip?trip=00000000-0000-4000-8000-002000000004&tab=settlement',
     title: 'Travel order 3/2026',
@@ -850,7 +850,7 @@ export const companySourceScreens = [
     shows: ['The settlement waits for', 'above the tax-free', 'No leg yet.'],
   },
   {
-    name: 'trips-waiting-croatian',
+    name: 'company-trip-waiting-croatian',
     query: 'fake=one-employee&lang=hr',
     hash: '#/company/trip?trip=00000000-0000-4000-8000-002000000004&tab=settlement',
     title: 'Putni nalog 3/2026',
@@ -858,7 +858,7 @@ export const companySourceScreens = [
     shows: ['Obračun čeka', 'veća je od neoporezivih', 'Još nema dionica.'],
   },
   {
-    name: 'trips-dollars',
+    name: 'company-trip-dollars',
     query: 'fake=one-employee',
     hash: '#/company/trip?trip=00000000-0000-4000-8000-002000000005&tab=settlement',
     title: 'Travel order 4/2026',
@@ -866,7 +866,7 @@ export const companySourceScreens = [
     shows: ['Per diems', 'Less the advance', 'To pay out', 'Bank rows', 'File by the settlement'],
   },
   {
-    name: 'trips-dollars-croatian',
+    name: 'company-trip-dollars-croatian',
     query: 'fake=one-employee&lang=hr',
     hash: '#/company/trip?trip=00000000-0000-4000-8000-002000000005&tab=settlement',
     title: 'Putni nalog 4/2026',
@@ -874,7 +874,7 @@ export const companySourceScreens = [
     shows: ['Dnevnice', 'Umanjeno za predujam', 'Za isplatu', 'Bankovne stavke', 'Razvrstaj po obračunu'],
   },
   {
-    name: 'trips-paid-as-advance',
+    name: 'company-trip-paid-as-advance',
     query: 'fake=one-employee',
     hash: '#/company/trip?trip=00000000-0000-4000-8000-002000000005',
     title: 'Travel order 4/2026',
@@ -883,7 +883,7 @@ export const companySourceScreens = [
     cards: false,
   },
   {
-    name: 'trips-paid-as-advance-croatian',
+    name: 'company-trip-paid-as-advance-croatian',
     query: 'fake=one-employee&lang=hr',
     hash: '#/company/trip?trip=00000000-0000-4000-8000-002000000005',
     title: 'Putni nalog 4/2026',
@@ -892,7 +892,7 @@ export const companySourceScreens = [
     cards: false,
   },
   {
-    name: 'trips-fuel',
+    name: 'company-trip-fuel',
     query: 'fake=one-employee',
     hash: '#/company/trip?trip=00000000-0000-4000-8000-002000000004',
     title: 'Travel order 3/2026',
@@ -901,7 +901,7 @@ export const companySourceScreens = [
     cards: false,
   },
   {
-    name: 'trips-fuel-croatian',
+    name: 'company-trip-fuel-croatian',
     query: 'fake=one-employee&lang=hr',
     hash: '#/company/trip?trip=00000000-0000-4000-8000-002000000004',
     title: 'Putni nalog 3/2026',

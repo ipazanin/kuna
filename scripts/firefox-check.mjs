@@ -4,7 +4,7 @@
  * photo and a sheet picked through the chat's file input, a streamed answer read through the app's
  * own reader, Cmd+K or Ctrl+K taken from Firefox's search bar, the chat's edge by drag and keyboard, the theme and language menu from the
  * sidebar and the drawer, its rows inside the window, with Light and Hrvatski picked and Browser language back, a travel order opening from a click on its row
- * but not from a Ctrl click or a drag that selects its text, and the warning on leaving during a save.
+ * but not from a Ctrl click or a drag that selects its text, a right click on an Entries row opening its menu, and the warning on leaving during a save.
  *
  *   npm run build:fake && npm run check:firefox -- --serve fake
  * or against a preview already running:
@@ -21,7 +21,9 @@ import { parseArgs } from 'node:util'
 import { ENGLISH_FIREFOX_PREFS, firefoxPath, withBrowser } from './support/browsers.mjs'
 import { writeChatAttachmentSamples } from './support/chatAttachmentFiles.mjs'
 import { keepAiKey, openChat, sendInChat } from './support/chatFlows.mjs'
+import { openScreen } from './support/openScreen.mjs'
 import { pressSelector } from './support/pressing.mjs'
+import { openRowMenu } from './support/rowMenuFlows.mjs'
 import { servableBuild, servePreview } from './support/servePreview.mjs'
 import { chartsFollowWidth } from './support/settleCharts.mjs'
 import { pressJumpKey } from './support/shellFlows.mjs'
@@ -62,7 +64,7 @@ await withBrowser(launchFirefox, async ({ browser }) => {
   }
 
   function open(page, query, hash) {
-    return page.goto(`${BASE}?theme=dark&${query}#${hash}`, { waitUntil: 'load' })
+    return openScreen(page, `${BASE}?theme=dark&${query}#${hash}`, { waitUntil: 'load' })
   }
 
   /** How wide a classic scrollbar is on this Firefox, which is above zero or the checks of the room it takes prove nothing. */
@@ -240,7 +242,7 @@ await withBrowser(launchFirefox, async ({ browser }) => {
     })
     await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
     try {
-      await page.goto(`http://127.0.0.1:${server.address().port}/`)
+      await openScreen(page, `http://127.0.0.1:${server.address().port}/`)
       const reader = stripTypeScriptTypes(readFileSync(new URL('../src/shared/ai/infrastructure/serverSentEvents.ts', import.meta.url), 'utf8')).replace('export ', '')
       const heard = await page.evaluate(
         `(async () => {
@@ -371,6 +373,18 @@ await withBrowser(launchFirefox, async ({ browser }) => {
     await (await page.$(destination)).click()
     await page.waitForSelector('[data-testid="trip-order"]', VISIBLE).catch(() => {
       throw new Error('a click on the destination of travel order 3/2026 did not open it')
+    })
+  })
+
+  await step('entries-row-menu', async (page) => {
+    const rows = '[data-testid="spending-transactions-list"] [data-testid="spending-row"]'
+    await open(page, 'fake=drive&spending=sample', '/spending/transactions')
+    const row = await page.waitForSelector(rows, VISIBLE)
+    const before = await page.evaluate(() => window.location.hash)
+    await openRowMenu(page, row, 'an entry')
+    if ((await page.evaluate(() => window.location.hash)) !== before) throw new Error('a right click on an entry also opened a page')
+    await page.waitForSelector('[data-testid="row-menu"] [data-testid="row-menu-pick"]', VISIBLE).catch(() => {
+      throw new Error("the entry's menu offers no Pick")
     })
   })
 
