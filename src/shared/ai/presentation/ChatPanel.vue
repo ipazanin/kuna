@@ -373,7 +373,8 @@ function dropped(event: DragEvent): void {
       </div>
     </div>
 
-    <div class="border-t border-default px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+    <!-- Above a keyboard or a toast, a question to send and the prompt scroll within the panel instead of running past its end. -->
+    <div class="min-h-0 overflow-y-auto border-t border-default px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
       <div class="mx-auto flex w-full max-w-2xl flex-col gap-1.5">
         <GrantCard
           v-if="asking !== null && provider"

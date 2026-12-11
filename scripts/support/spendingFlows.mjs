@@ -729,8 +729,6 @@ export function spendingAccountCardsFlowIn(language) {
     await pressSelector(page, press, '[data-testid="spending-account-save"]')
     await toast(page, form.saved)
     await dialogGone(page, SPENDING_ACCOUNT_EDIT_PAGE)
-    // The toast lies over the page's Edit on a phone.
-    await dismissToasts(page)
     await openAccountEditPage(page, press)
     if ((await cards()) !== '3670, 1234') throw new Error(`the cards field reads "${await cards()}" once saved with 3670, 1234`)
     await inspect?.("the account's edit page with two cards")

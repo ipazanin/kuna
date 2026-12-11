@@ -1,5 +1,5 @@
 import { returnFill } from '../../src/apps/investments/performance/presentation/returnFill.ts'
-import { dismissToasts, focusIsIn, shootAt } from './flowHelpers.mjs'
+import { focusIsIn, shootAt } from './flowHelpers.mjs'
 import { openScreen } from './openScreen.mjs'
 import { delay, typeDay } from './pressing.mjs'
 import { settleCharts } from './settleCharts.mjs'
@@ -194,7 +194,7 @@ export function investmentsTouchSteps({ page, width, shoot, BASE }) {
     }
   })
 
-  // Don't fetch facts, focused and on the screen as the fund's fetched-facts warning opens its edit page, tapped on and saved, takes the warning of its empty fund profile off its Details card, and the card's typed-only line opens Change at the switch again.
+  // Don't fetch facts, focused and on the screen as the fund's fetched-facts warning opens its edit page, tapped on and saved, takes the warning of its empty fund profile off its Details card, and the card's typed-only line opens Change at the switch again, where the save's toast leaves Cancel in reach.
   step('investments-typed-facts', async () => {
     await openScreen(page, `${BASE}?theme=dark&investments=sample&load=${Date.now()}#/investments/holding?instrument=${SAMPLE_WORLD_ETF}`, { waitUntil: 'networkidle0' })
     await waitForTitle(page, 'Example World ETF')
@@ -216,8 +216,7 @@ export function investmentsTouchSteps({ page, width, shoot, BASE }) {
     await change.tap()
     await page.waitForSelector('[data-testid="instrument-form"]', { visible: true, timeout: 5_000 })
     await focusIsIn(page, switchSelector, `${width}px the typed-only line’s Change does not open the edit page at Don’t fetch facts`)
-    // On a phone the Save's toast sits over the page's Cancel.
-    await dismissToasts(page)
+    await inspect(page, `${width}px the holding’s edit page under the save’s toast`)
     await cancelHoldingEdit()
   })
 

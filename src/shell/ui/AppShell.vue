@@ -106,10 +106,13 @@ const columns = computed(() => {
   if (sidebarShows.value) return docked.value ? 'grid-cols-[var(--sidebar-width)_minmax(0,1fr)_var(--chat-width)]' : 'grid-cols-[var(--sidebar-width)_minmax(0,1fr)]'
   return docked.value ? 'grid-cols-[minmax(0,1fr)_var(--chat-width)]' : 'grid-cols-[minmax(0,1fr)]'
 })
-/** The dock is the last column. In the page's place the chat sits under the top bar, or beside the sidebar for the window's height. */
+/**
+ * The dock is the last column, and the toasts stand beside it. In the page's place the chat sits under the top bar, or beside the sidebar
+ * for the window's height, and ends above the toasts.
+ */
 const paneCell = computed(() => {
   if (docked.value) return sidebarShows.value ? 'col-start-3 row-span-2 row-start-1 sticky top-0 h-dvh' : 'col-start-2 row-span-2 row-start-1 sticky top-0 h-dvh'
-  return topBar.value ? 'chat-below-top-bar col-start-1 row-start-2' : 'col-start-2 row-span-2 row-start-1 sticky top-0 h-dvh'
+  return topBar.value ? 'chat-below-top-bar col-start-1 row-start-2 pb-toast-room' : 'col-start-2 row-span-2 row-start-1 sticky top-0 h-dvh pb-toast-room'
 })
 const dockId = useId()
 
@@ -339,7 +342,7 @@ const screenTitle = computed(() => route.meta.title ?? props.title)
       </div>
     </header>
 
-    <main v-show="!inPane" ref="main" tabindex="-1" class="app-main row-start-2 flex min-w-0 flex-col pb-6 outline-none" :class="sidebarShows ? 'col-start-2' : 'col-start-1'" :style="padding">
+    <main v-show="!inPane" ref="main" tabindex="-1" class="app-main row-start-2 flex min-w-0 flex-col pb-page-end outline-none" :class="sidebarShows ? 'col-start-2' : 'col-start-1'" :style="padding">
       <div class="mx-auto w-full max-w-shell flex-1 sm:@container">
         <slot />
       </div>

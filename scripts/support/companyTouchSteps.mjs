@@ -1378,8 +1378,6 @@ export function companyEditTouchSteps({ page, context, width, shoot, BASE, class
       (count) => count === '1',
       'the session panel does not count the write',
     )
-    // The panel sits below the queue, where the toast rises, so the toast goes first.
-    await closeToasts(page)
     const toggle = await page.$('[data-testid="session-changes"] [data-testid="card-toggle"]')
     await toggle.evaluate((element) => element.scrollIntoView({ block: 'center' }))
     await delay(200)
@@ -1473,9 +1471,7 @@ export function companyEditTouchSteps({ page, context, width, shoot, BASE, class
     await accept.tap()
     await page.tap('[data-testid="company-rule-form-save"]')
     await page.waitForFunction(() => !document.querySelector('[data-testid="company-rule-edit-page"]'))
-    // The save goes back to Sorting, and its toast would take the taps below.
     await waitForText(page, '[data-slot="title"]', 'Added merchant-laptop-store')
-    await closeToasts(page)
 
     const exception = await waitForText(page, '[data-testid="coverage-exception"]', 'Steady Health Plans')
     await expect(
@@ -1519,7 +1515,6 @@ export function companyEditTouchSteps({ page, context, width, shoot, BASE, class
     await (await waitForText(page, 'button', 'Undo')).tap()
     await page.waitForFunction(() => [...document.querySelectorAll('[data-testid="category-row"] input')].some((input) => input.value === 'bank-fees'), { timeout: 10_000 })
     await shoot('category-move-undone')
-    await closeToasts(page)
   })
 
   step('rules-tab-edit', async () => {
@@ -1549,7 +1544,6 @@ export function companyEditTouchSteps({ page, context, width, shoot, BASE, class
         throw new Error('the rule page does not show the note ending in "Checked on the phone."')
       })
     await waitForText(page, '[data-slot="title"]', 'Edited own-account: note')
-    await closeToasts(page)
     await page.tap('[data-testid="details-back"]')
     await page.waitForSelector('[data-testid="rule-row"]')
     await expect(
@@ -1614,13 +1608,6 @@ function groupState(page, category) {
     }
     return { expanded: group.querySelector('[data-testid="group-toggle"]')?.getAttribute('aria-expanded') === 'true', cards }
   }, category)
-}
-
-async function closeToasts(page) {
-  await page.evaluate(() => {
-    for (const close of document.querySelectorAll('li[data-slot="base"] button[aria-label="Close"]')) close.click()
-  })
-  await page.waitForFunction(() => document.querySelectorAll('li[data-slot="base"]').length === 0, { timeout: 5_000 })
 }
 
 /** Opens the collapsed list of confirmed rows no rule repeats. */

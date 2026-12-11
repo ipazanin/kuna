@@ -22,6 +22,7 @@ import AppShell from './ui/AppShell.vue'
 import { navigationOf } from './ui/navigation'
 import QuickJump from './ui/QuickJump.vue'
 import ScreenNavigation from './ui/ScreenNavigation.vue'
+import { keepRoomForToasts } from './ui/toastRoom'
 import { CHANGES_REFUSED } from '../shared/ui/changesRefused'
 import ScreenSkeleton from '../shared/ui/ScreenSkeleton.vue'
 import UpdatePrompt from './ui/UpdatePrompt.vue'
@@ -73,6 +74,7 @@ const stops = [
   ...installedApps().map((app) => app.start(router, resumedBy(props.googleReturn, app.id))),
   keepPageSynced(pageSync, props.googleReturn),
   warnWhileSaving(),
+  keepRoomForToasts(),
   startRates(() => installedApps().map((app) => app.ratesDemand?.() ?? null)),
 ]
 onBeforeUnmount(() => stops.forEach((stop) => stop()))

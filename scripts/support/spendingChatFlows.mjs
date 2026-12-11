@@ -298,8 +298,6 @@ export function chatReadFlowIn(language) {
       })
       await openSpendingRow(page, press, PERSON_PAYEE, PERSON_PAYEE_CENTS)
       await treatSpendingPayeeAsPerson(page, press, edit)
-      // On a phone the toast sits over the page's Cancel.
-      await dismissToasts(page)
       await cancelEntryEdit(page, press)
       await openChat(page, press)
       await send()

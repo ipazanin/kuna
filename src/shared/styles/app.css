@@ -101,6 +101,28 @@ body {
   scroll-margin-top: calc(var(--sticky-band) + 0.75rem);
 }
 
+/* The toasts at the bottom of the window, which toastRoom.ts measures, so a control scrolled into view stops above them. */
+:root {
+  --toast-room: 0px;
+}
+
+html {
+  scroll-padding-bottom: var(--toast-room);
+}
+
+/*
+ * The room under a page, so its end scrolls clear of the toasts and of the gesture bar in the installed app. It changes at once,
+ * since a page whose height eased would move a control between the moment it is scrolled to and the tap.
+ */
+@utility pb-page-end {
+  padding-bottom: calc(1.5rem + max(env(safe-area-inset-bottom), var(--toast-room)));
+}
+
+/* A full-screen surface that ends above the toasts, such as a dialog on a phone or the chat in the page's place. */
+@utility pb-toast-room {
+  padding-bottom: var(--toast-room);
+}
+
 /*
  * Kuna's one focus ring on every control. It stays outside the layers on purpose, so it wins over the faint halo each Nuxt UI
  * component draws with its own focus utilities. A focus utility in a control's class has no effect, so a control that needs
@@ -506,12 +528,12 @@ section + section > .group-row:not(tr) {
   pointer-events: auto;
 }
 
-/* A sheet that rises from the bottom of a phone, clear of the gesture bar. */
+/* A sheet that rises from the bottom of a phone, clear of the gesture bar and of the toasts. */
 .phone-sheet {
   max-height: 85dvh;
   border-start-start-radius: 14px;
   border-start-end-radius: 14px;
-  padding-bottom: env(safe-area-inset-bottom);
+  padding-bottom: max(env(safe-area-inset-bottom), var(--toast-room));
 }
 
 /* A row whose long press opens its menu. On a touch screen the press would otherwise select the row's words or open the link callout of iOS Safari, which reads user-select only with its prefix. A mouse still selects the words. */
@@ -713,7 +735,6 @@ section + section > .group-row:not(tr) {
   .app-main {
     padding-top: 1rem;
     padding-inline: max(1rem, env(safe-area-inset-left)) max(1rem, env(safe-area-inset-right));
-    padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
   }
 }
 

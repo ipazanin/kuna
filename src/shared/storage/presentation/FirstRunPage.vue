@@ -38,7 +38,7 @@ const marks = computed(() => {
 
 <template>
   <main class="first-run flex min-h-dvh flex-col">
-    <div class="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 pt-10 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:px-6 sm:pt-16">
+    <div class="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 pt-10 pb-page-end sm:px-6 sm:pt-16">
       <header class="flex flex-col gap-3">
         <HomeLink :label="sharedWords.homeLink" look="quiet" class="self-start" />
         <h1 data-testid="screen-title" tabindex="-1" class="screen-title break-words type-page-title">{{ appName }}</h1>
