@@ -114,6 +114,11 @@ export function tripsFlowIn(language) {
     await editPageOpen(page, '[data-testid="trip-settlement-edit-page"] [data-testid="trip-left"]', '#/company/trip/settlement?trip=', "The settlement's Change")
     await inspect?.("the settlement's edit page")
     await shoot('trips-settlement-edit-page')
+    const clock = await page.$eval('[data-testid="trip-left"]', (field) => ({
+      hours: field.querySelector('[data-segment="hour"]') !== null,
+      period: field.querySelector('[data-segment="dayPeriod"]') !== null,
+    }))
+    if (!clock.hours || clock.period) throw new Error("the settlement's Left time is not typed as hours and minutes on a 24-hour clock")
     const report = await page.$('[data-testid="trip-report"] textarea, textarea[data-testid="trip-report"]')
     await press(report)
     await page.keyboard.type(' More.')

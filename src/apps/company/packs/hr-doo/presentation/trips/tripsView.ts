@@ -184,8 +184,3 @@ export function typingAmount(stored: string): string {
   const money = typedAmount(stored)
   return money === null ? stored : amountForTyping(money)
 }
-
-/** A draft's moment, such as `2026-03-12 07:30`, as a date and time field takes it, which the draft reads back. */
-export function momentForInput(stored: string): string {
-  return stored.replace(' ', 'T')
-}

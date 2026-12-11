@@ -13,6 +13,7 @@ import AppDialog from '../../shared/ui/AppDialog.vue'
 import { CHANGES_REFUSED } from '../../shared/ui/changesRefused'
 import CurrencySelect from '../../shared/ui/CurrencySelect.vue'
 import DayField from '../../shared/ui/DayField.vue'
+import DayTimeField from '../../shared/ui/DayTimeField.vue'
 import FigureTable from '../../shared/ui/FigureTable.vue'
 import FormGrid from '../../shared/ui/FormGrid.vue'
 import LabelPickerDialog from '../../shared/ui/LabelPickerDialog.vue'
@@ -90,6 +91,9 @@ const savingDay = ref('2026-03-01')
 const earlierDay = ref('2026-10-30')
 const wrongDay = ref('')
 const changedDay = ref<string | null>(null)
+const leftAt = ref('2026-03-12 07:30')
+const blankMoment = ref('')
+const dayWithoutTime = ref('2026-03-12')
 const typedMoney = ref('')
 const givenMoney = ref(plainAmount(moneyFromCents(150000)))
 const disabledMoney = ref(plainAmount(moneyFromCents(150000)))
@@ -231,6 +235,30 @@ const ROWS = [
         <p class="type-caption sm:col-span-2">
           The first field holds <span class="identifier">{{ firstInstalment || 'blank' }}</span
           >, and its last change said <span class="identifier">{{ changedDay ?? 'nothing yet' }}</span
+          >.
+        </p>
+      </FormGrid>
+    </AppCard>
+  </GallerySection>
+
+  <GallerySection
+    id="day-time-field"
+    title="DayTimeField"
+    description="A day and a time, the day as in a DayField and the time as hours and minutes on a 24-hour clock, both in the language on screen whatever the browser's. It is bound with v-model to YYYY-MM-DD HH:MM, blank while both parts are blank, and to the one part alone while the other is still blank, which the screen's check refuses. A native datetime-local field shows the browser's order and clock, which lint refuses."
+  >
+    <AppCard as="div" class="p-5">
+      <FormGrid>
+        <UFormField label="Left">
+          <DayTimeField v-model="leftAt" class="w-full" data-testid="gallery-day-time-field" />
+        </UFormField>
+        <UFormField label="Blank" help="No day or time yet.">
+          <DayTimeField v-model="blankMoment" class="w-full" />
+        </UFormField>
+        <UFormField label="With an error" error="Pick a day and a time">
+          <DayTimeField v-model="dayWithoutTime" class="w-full" />
+        </UFormField>
+        <p class="type-caption sm:col-span-2">
+          The first field holds <span class="identifier">{{ leftAt || 'blank' }}</span
           >.
         </p>
       </FormGrid>

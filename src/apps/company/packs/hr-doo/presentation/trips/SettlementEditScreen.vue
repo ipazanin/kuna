@@ -9,6 +9,7 @@ import UTextarea from '@nuxt/ui/components/Textarea.vue'
 
 import { useRecordWrites } from '../../../../../../shared/storage/presentation/useRecordWrites'
 import DayField from '../../../../../../shared/ui/DayField.vue'
+import DayTimeField from '../../../../../../shared/ui/DayTimeField.vue'
 import EditPage from '../../../../../../shared/ui/EditPage.vue'
 import FormGrid from '../../../../../../shared/ui/FormGrid.vue'
 import { detailsStateOf } from '../../../../../../shared/ui/detailsPage'
@@ -23,7 +24,7 @@ import { perDiemLineCount } from '../../domain/trips/perDiems'
 import { HOME_COUNTRY } from '../../domain/trips/trip'
 import { ruleValue } from '../../ruleset/ruleset'
 import { SETTLEMENT_TAB, TRIPS_ROUTE, tripFileNamed, tripLink } from './tripLinks'
-import { dayProblem, fieldsValid, momentForInput, momentProblem, wholeProblem } from './tripsView'
+import { dayProblem, fieldsValid, momentProblem, wholeProblem } from './tripsView'
 import { words } from './words'
 
 /**
@@ -74,14 +75,7 @@ const lines = computed(() => {
 function fill(): void {
   const shown = trip.value
   if (shown === null) return
-  const draft = settlementDraftOf(shown)
-  Object.assign(fields, {
-    ...draft,
-    left: momentForInput(draft.left),
-    returned: momentForInput(draft.returned),
-    borderOut: momentForInput(draft.borderOut),
-    borderIn: momentForInput(draft.borderIn),
-  })
+  Object.assign(fields, settlementDraftOf(shown))
   meals.value = Array.from({ length: lines.value }, (_, index) => shown.meals[index] ?? 0)
   filled.value = typedNow()
 }
@@ -168,17 +162,17 @@ async function save(): Promise<void> {
     <FormGrid v-if="filled !== null" data-testid="trip-settlement-form">
       <p class="type-aside sm:col-span-2">{{ words.settlementPage.timesHelp }}</p>
       <UFormField :label="words.settlementPage.left" :error="(tried && errors.left) || false">
-        <UInput v-model="fields.left" type="datetime-local" class="w-full" data-testid="trip-left" />
+        <DayTimeField v-model="fields.left" class="w-full" data-testid="trip-left" />
       </UFormField>
       <UFormField :label="words.settlementPage.returned" :error="(tried && errors.returned) || false">
-        <UInput v-model="fields.returned" type="datetime-local" class="w-full" data-testid="trip-returned" />
+        <DayTimeField v-model="fields.returned" class="w-full" data-testid="trip-returned" />
       </UFormField>
       <template v-if="abroad">
         <UFormField :label="byAir ? words.settlementPage.takeOff : words.settlementPage.borderOut" :error="(tried && errors.borderOut) || false">
-          <UInput v-model="fields.borderOut" type="datetime-local" class="w-full" />
+          <DayTimeField v-model="fields.borderOut" class="w-full" data-testid="trip-border-out" />
         </UFormField>
         <UFormField :label="byAir ? words.settlementPage.landing : words.settlementPage.borderIn" :error="(tried && errors.borderIn) || false">
-          <UInput v-model="fields.borderIn" type="datetime-local" class="w-full" />
+          <DayTimeField v-model="fields.borderIn" class="w-full" data-testid="trip-border-in" />
         </UFormField>
       </template>
       <template v-if="byPrivateCar">

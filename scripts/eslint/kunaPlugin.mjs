@@ -771,12 +771,12 @@ export const kunaPlugin = {
       'A row of buttons that picks one of a few choices is a ChoiceButtons, which keeps them looking and behaving alike. A setting that is on or off is a USwitch.',
     ),
     'day-fields': refusedSyntax(
-      ["VAttribute[directive=false][key.name='type'][value.value='date']"],
-      "A day is typed in a DayField, which shows it in the app's language. A native date field shows it in the browser's.",
+      ["VAttribute[directive=false][key.name='type'][value.value=/^(?:date|datetime-local)$/]"],
+      "A day is typed in a DayField and a day with its time in a DayTimeField, which show them in the app's language. A native date field shows them in the browser's.",
     ),
     'day-field-labels': refusedSyntax(
-      ["VElement[name='label'] VElement[rawName='DayField']"],
-      'A DayField names itself with aria-label or a UFormField. A label around it sends a tap on the day to its calendar button.',
+      ["VElement[name='label'] VElement[rawName=/^Day(?:Time)?Field$/]"],
+      'A DayField or a DayTimeField names itself with aria-label or a UFormField. A label around it sends a tap on the day to its calendar button.',
     ),
     'worded-refusals': refusedSyntax(
       ["ThrowStatement > NewExpression[callee.name='Error'] > Literal.arguments", "ThrowStatement > NewExpression[callee.name='Error'] > TemplateLiteral.arguments"],
