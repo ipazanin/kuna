@@ -15,7 +15,7 @@ import { ibkrMailReader } from '../../mail/domain/ibkrFlexRecipe'
 import { handoverWords } from '../../settings/presentation/sourceHandoverWords'
 import { words } from '../../settings/presentation/words'
 import { firstUnfiledDay } from '../../tax/domain/taxDeadlines'
-import { heldTransactionPage, pickedFieldOf, pickForTransaction } from '../../transactions/presentation/heldTransaction'
+import { pickedFieldOf, pickForTransaction, useHeldTransactionPage } from '../../transactions/presentation/heldTransaction'
 import { TRANSACTIONS_ROUTE } from '../../transactions/domain/transactionLinks'
 import { words as transactionWords } from '../../transactions/presentation/words'
 import { useInvestmentsBooks } from '../../workbook/application/investmentsStore'
@@ -51,7 +51,7 @@ const SOURCE_OPTIONS = INVESTMENT_SOURCES.map((source) => ({ value: source, labe
 const book = computed(() => state.workbook?.book ?? null)
 const adding = computed(() => route.path !== ACCOUNT_EDIT_ROUTE)
 const picked = computed(() => (adding.value ? pickedFieldOf(route.query) : null))
-const transactionPage = heldTransactionPage()
+const transactionPage = useHeldTransactionPage()
 const deleting = ref(false)
 const { record: account } = useHeldRecord(
   () => (adding.value || book.value === null ? null : accountNamed(book.value.accounts, route.query.account)),

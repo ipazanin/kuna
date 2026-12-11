@@ -99,7 +99,7 @@ export function useComparison(days: () => readonly CivilDate[], reading: Compari
   })
 
   watch(
-    () => [key.value, currency.value, firstDay.value] as const,
+    [key, currency, firstDay],
     async ([asked, quoted, from]) => {
       const shown = ticker.value
       if (asked === null || shown === null || quoted === null || from === null) return

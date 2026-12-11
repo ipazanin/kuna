@@ -1,18 +1,18 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef, watch } from 'vue'
+import { computed, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UFormField from '@nuxt/ui/components/FormField.vue'
 import UInput from '@nuxt/ui/components/Input.vue'
 
-import { COMPANY_ACCOUNT_EDIT_ROUTE, COMPANY_ACCOUNTS_ROUTE, accountLink, accountPeriodNamed, accountSlugNamed } from './accountLinks'
+import { COMPANY_ACCOUNT_EDIT_ROUTE, COMPANY_ACCOUNTS_ROUTE, accountCopyNamed, accountLink, accountPeriodNamed, accountSlugNamed } from './accountLinks'
 import { handoverWords } from './sourceHandoverWords'
 import { SOURCE_NAMES } from './sourcesInWords'
 import { words } from './words'
 import { installedPack } from '../../packs/packContribution'
 import { accountUses, periodsRefusalText, writeAccount } from '../application/accountWrites'
 import { words as refusalWords } from '../application/words'
-import { NEW_ACCOUNT_DRAFT, accountDraftErrors, accountDraftsOf, accountsOfDrafts, sourcesOfDraft } from '../domain/accountDrafts'
+import { NEW_ACCOUNT_DRAFT, accountDraftErrors, accountDraftsOf, accountsOfDrafts, sourcesOfDraft, storedAccountAt } from '../domain/accountDrafts'
 import type { AccountDraft } from '../domain/accountDrafts'
 import { accountChangeRefusals } from '../domain/accountGuards'
 import { sourceHandover } from '../domain/sourceHandover'
@@ -20,6 +20,8 @@ import { useDisplayNames } from '../../workbook/application/useDisplayNames'
 import { useWorkbook } from '../../workbook/application/workbookStore'
 import { words as bookWords } from '../../workbook/application/words'
 import { sharedBanks, accountBankNames } from '../../workbook/domain/accountBanks'
+import type { AccountRecord } from '../../workbook/domain/accountsReading'
+import type { CompanyBookProblem } from '../../workbook/domain/companyBookProblem'
 import { datedOriginsOf } from '../../workbook/domain/accountSources'
 import { companyBooksOf, recordsOfKindIn } from '../../workbook/domain/readWorkbook'
 import type { RecordsOfKind } from '../../workbook/domain/readWorkbook'
@@ -32,6 +34,7 @@ import { periodsChangeRefusal } from '../../../../shared/app/accountSource'
 import type { PeriodDraft } from '../../../../shared/app/periodDrafts'
 import { today } from '../../../../shared/calendar/civilDate'
 import { NO_RECORDS, storedOf } from '../../../../shared/storage/domain/recordsRead'
+import type { StoredRecord } from '../../../../shared/storage/domain/recordsRead'
 import { useRecordWrites } from '../../../../shared/storage/presentation/useRecordWrites'
 import { listInWords } from '../../../../shared/text/listInWords'
 import { normaliseIban } from '../../../../shared/text/fold'
@@ -48,10 +51,10 @@ import { detailsStateOf } from '../../../../shared/ui/detailsPage'
 import { useTried } from '../../../../shared/ui/useTried'
 
 /**
- * Adds a bank account of the company, starting with the short name `?account=` gives, or edits the one `?account=` names, refused
- * ones included so they can be fixed: the name its ledger rows use, what the screens call it, its IBAN, currency and bank, and where
- * its rows come from on which days. It is checked against every other account, and saving writes it alone. `?period=` opens the
- * page at that source's first day.
+ * Adds a bank account of the company, starting with the short name `?account=` gives, or edits the one `?account=` and `?copy=` name,
+ * refused ones and the later of two that share a name included so they can be fixed: the name its ledger rows use, what the screens
+ * call it, its IBAN, currency and bank, and where its rows come from on which days. It is checked against every other account, and
+ * saving writes it alone, over the row as the page filled from it. `?period=` opens the page at that source's first day.
  */
 const store = useWorkbook()
 const { state } = store
@@ -65,18 +68,20 @@ const SOURCE_OPTIONS: readonly { readonly value: CompanySource; readonly label: 
 
 const adding = computed(() => route.path !== COMPANY_ACCOUNT_EDIT_ROUTE)
 const slug = computed(() => accountSlugNamed(route.query.account) ?? '')
+const copy = computed(() => accountCopyNamed(route.query.copy))
 
 /** The accounts as stored, refused ones included, so a refused one can be fixed here. */
 const stored = computed(() => storedOf(state.records?.accounts ?? NO_RECORDS))
 const savedDrafts = computed(() => accountDraftsOf(stored.value, state.workbook?.accounts ?? []))
 
 /** Where the account stands among the saved drafts, or null for a new one or one the books do not hold. */
-const place = computed(() => {
-  if (adding.value) return null
-  const at = savedDrafts.value.findIndex((saved) => saved.savedName.trim().toLowerCase() === slug.value)
-  return at < 0 ? null : at
-})
+const place = computed(() => (adding.value ? null : storedAccountAt(stored.value, slug.value, copy.value)))
 
+/**
+ * The accounts as stored when the page filled, which the draft's place points into. A sync may add or take out rows while the page
+ * is open, so Save and Delete write over the row as it was read here, and the write refuses when that row is gone or changed since.
+ */
+const filledRows = shallowRef<readonly StoredRecord<AccountRecord, CompanyBookProblem>[]>([])
 const draft = ref<AccountDraft | null>(null)
 /** The draft as the page filled it, which tells what was changed since. */
 const filled = ref<AccountDraft | null>(null)
@@ -89,11 +94,12 @@ const kindRefusal = ref<string | null>(null)
 function fill(): void {
   if (state.workbook === null || (!adding.value && place.value === null)) return
   const opened = place.value === null ? { ...NEW_ACCOUNT_DRAFT, account: slug.value } : savedDrafts.value[place.value]!
+  filledRows.value = stored.value
   draft.value = opened
   filled.value = opened
   kindRefusal.value = null
 }
-watch([adding, slug], () => {
+watch([adding, slug, copy], () => {
   draft.value = null
   fill()
 })
@@ -104,7 +110,9 @@ fill()
 
 const changed = computed(() => draft.value !== null && !leaving.value && JSON.stringify(draft.value) !== JSON.stringify(filled.value))
 const pageState = computed(() => detailsStateOf(state, draft.value !== null && (adding.value || place.value !== null || leaving.value)))
-const back = computed(() => (adding.value || place.value === null ? { to: COMPANY_ACCOUNTS_ROUTE, label: words.allAccounts } : { to: accountLink(slug.value), label: names.value.account(slug.value) }))
+const back = computed(() =>
+  adding.value || place.value === null ? { to: COMPANY_ACCOUNTS_ROUTE, label: words.allAccounts } : { to: accountLink(slug.value, copy.value), label: names.value.account(slug.value) },
+)
 const missing = { title: words.account, line: words.missing, icon: 'i-lucide-landmark' }
 const focus = computed(() => {
   const period = adding.value ? null : accountPeriodNamed(route.query.period)
@@ -213,13 +221,13 @@ async function save(): Promise<void> {
   if (Object.values(errors.value).some((error) => error !== null) || typedPeriods.value.periods === null) return
   const books = companyBooksOf(state)
   if (books === null) return
-  const [made] = accountsOfDrafts(stored.value, [typed.value])
+  const [made] = accountsOfDrafts(filledRows.value, [typed.value])
   if (made === undefined) return
   if ('refused' in made) {
     kindRefusal.value = bookWords.bookProblem(made.refused)
     return
   }
-  const before = typed.value.saved === null ? null : (stored.value[typed.value.saved] ?? null)
+  const before = filledRow()
   leaving.value = true
   const written = await writes.write(before === null ? words.page.added : words.page.saved, (unit) => writeAccount(unit, books, before, made.record), {
     failedTitle: before === null ? words.page.notAdded : words.page.notSaved,
@@ -231,12 +239,17 @@ async function save(): Promise<void> {
   if (adding.value) page.value?.leave(COMPANY_ACCOUNTS_ROUTE)
   // A new short name leaves the page the person came from naming no account, so the renamed account's page takes its place.
   else if (made.record.slug !== slug.value) page.value?.leaveTo(accountLink(made.record.slug))
-  else page.value?.leave(accountLink(made.record.slug))
+  else page.value?.leave(accountLink(made.record.slug, copy.value))
+}
+
+/** The row the draft was read from, as the page filled from it, or null for a new account. */
+function filledRow(): StoredRecord<AccountRecord, CompanyBookProblem> | null {
+  return typed.value.saved === null ? null : (filledRows.value[typed.value.saved] ?? null)
 }
 
 async function remove(): Promise<void> {
   const books = companyBooksOf(state)
-  const before = typed.value.saved === null ? null : (stored.value[typed.value.saved] ?? null)
+  const before = filledRow()
   if (books === null || before === null) return
   leaving.value = true
   if (await writes.write(words.page.deleted, (unit) => writeAccount(unit, books, before, null), { key: 'delete', failedTitle: words.page.notDeleted })) page.value?.leaveTo(COMPANY_ACCOUNTS_ROUTE)

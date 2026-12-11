@@ -8,6 +8,8 @@ import { SOURCE_NAMES } from './sourcesInWords'
 import { words } from './words'
 import { latestBalances } from '../../cash/domain/balances'
 import type { AccountBalance } from '../../cash/domain/balances'
+import { unreadAccounts } from '../domain/accountDrafts'
+import { words as bookWords } from '../../workbook/application/words'
 import { words as overviewWords } from '../../overview/presentation/words'
 import { useDisplayNames } from '../../workbook/application/useDisplayNames'
 import { useWorkbook } from '../../workbook/application/workbookStore'
@@ -44,8 +46,13 @@ const balances = computed(() => (state.workbook === null ? null : latestBalances
 
 interface AccountLine {
   readonly slug: string
+  /** Which of the stored accounts that share the short name this line opens, counting from 1. */
+  readonly copy: number
   readonly name: string
+  /** Short parts, such as the bank and the currency, each kept on one line. */
   readonly details: readonly string[]
+  /** Why the books do not read the account, a sentence that wraps after the details, or null. */
+  readonly problem: string | null
   readonly balance: AccountBalance | null
 }
 
@@ -59,16 +66,33 @@ const lines = computed((): readonly AccountLine[] => {
   const book = state.workbook
   if (book === null || balances.value === null) return []
   const byAccount = new Map(balances.value.accounts.map((balance) => [balance.account, balance]))
-  const listed = new Set([...book.accounts.map((account) => account.slug), ...byAccount.keys()])
-  const unread = [...new Set(storedOf(state.records?.accounts ?? NO_RECORDS).map(({ fields }) => slugOf(fields.account)))].filter((slug) => slug !== '' && !listed.has(slug))
-  const onTab = new Set(book.accounts.map((account) => account.slug))
-  const line = (slug: string, details: readonly string[]): AccountLine => ({ slug, name: names.value.account(slug), details, balance: byAccount.get(slug) ?? null })
+  const records = state.records?.accounts ?? NO_RECORDS
+  const storedSlugs = new Set(storedOf(records).map(({ fields }) => slugOf(fields.account).trim()))
+  const line = (slug: string, copy: number, details: readonly string[], problem: string | null = null): AccountLine => ({
+    slug,
+    copy,
+    name: names.value.account(slug),
+    details,
+    problem,
+    balance: copy === 1 ? (byAccount.get(slug) ?? null) : null,
+  })
   return [
-    ...book.accounts.map((account) => line(account.slug, detailsOf(account, book.settings.currency))),
-    ...[...byAccount.keys()].filter((slug) => !onTab.has(slug)).map((slug) => line(slug, [words.notOnTab])),
-    ...unread.map((slug) => line(slug, [words.notRead])),
+    ...book.accounts.map((account) => line(account.slug, 1, detailsOf(account, book.settings.currency))),
+    ...[...byAccount.keys()].filter((slug) => !storedSlugs.has(slug)).map((slug) => line(slug, 1, [words.notOnTab])),
+    ...unreadAccounts(records).map((unread) =>
+      line(unread.slug, unread.copy, unread.iban === '' ? [] : [words.ibanEnding(unread.iban)], unread.problem === null ? words.notRead : bookWords.bookProblem(unread.problem)),
+    ),
   ]
 })
+
+/** A card's caption on a phone: the short parts, each on one line, why the books do not read it, which wraps, then the newest row's day. */
+function captionOf(line: AccountLine): readonly { readonly text: string; readonly wraps: boolean }[] {
+  return [
+    ...line.details.map((text) => ({ text, wraps: false })),
+    ...(line.problem === null ? [] : [{ text: line.problem, wraps: true }]),
+    ...(line.balance === null ? [] : [{ text: dayLabel(line.balance.asOf), wraps: false }]),
+  ]
+}
 
 const open = computed(() => lines.value.filter((line) => line.balance?.closed !== true))
 const closed = computed(() => lines.value.filter((line) => line.balance?.closed === true))
@@ -123,14 +147,14 @@ const table = roomAtLeast(42)
             <tr v-if="group === closed && group.length > 0" class="group-row">
               <th scope="rowgroup" colspan="4" class="text-start">{{ words.closedAccounts }}</th>
             </tr>
-            <RecordRow v-for="line in group" :key="line.slug" :to="accountLink(line.slug)" data-testid="company-account-row">
+            <RecordRow v-for="line in group" :key="`${line.slug} ${line.copy}`" :to="accountLink(line.slug, line.copy)" data-testid="company-account-row">
               <th scope="row" class="cell-wraps text-start align-top font-normal">
-                <DrillLink kind="record" :to="accountLink(line.slug)" class="inline-flex items-center gap-1" :class="group === closed ? 'text-muted' : 'text-highlighted'">
+                <DrillLink kind="record" :to="accountLink(line.slug, line.copy)" class="inline-flex items-center gap-1" :class="group === closed ? 'text-muted' : 'text-highlighted'">
                   <span>{{ line.name }}</span
                   ><UIcon name="i-lucide-chevron-right" class="size-4 shrink-0 text-muted" aria-hidden="true" />
                 </DrillLink>
               </th>
-              <td class="cell-wraps align-top text-toned" data-testid="company-account-details">{{ line.details.join(' · ') }}</td>
+              <td class="cell-wraps align-top text-toned" data-testid="company-account-details">{{ [...line.details, ...(line.problem === null ? [] : [line.problem])].join(' · ') }}</td>
               <td class="text-end align-top text-toned">{{ line.balance === null ? '' : dayLabel(line.balance.asOf) }}</td>
               <td class="text-end align-top">
                 <MoneyText v-if="line.balance !== null && group === closed" :cents="line.balance.balance.amount" class="text-muted" data-testid="company-account-balance" />
@@ -149,8 +173,8 @@ const table = roomAtLeast(42)
           :data-testid="group === open ? 'company-accounts-list' : 'company-closed-accounts'"
         >
           <ul class="flex flex-col py-2">
-            <li v-for="line in group" :key="line.slug" class="border-t border-default first:border-t-0">
-              <ListRow :to="accountLink(line.slug)" :title="line.name" :quiet="group === closed" data-testid="company-account-row">
+            <li v-for="line in group" :key="`${line.slug} ${line.copy}`" class="border-t border-default first:border-t-0">
+              <ListRow :to="accountLink(line.slug, line.copy)" :title="line.name" :quiet="group === closed" data-testid="company-account-row">
                 <template #amount>
                   <MoneyText v-if="line.balance !== null && group === closed" :cents="line.balance.balance.amount" class="text-muted" data-testid="company-account-balance" />
                   <MoneyText v-else-if="line.balance !== null" :cents="line.balance.balance.amount" tone="balance" data-testid="company-account-balance" />
@@ -158,9 +182,9 @@ const table = roomAtLeast(42)
                 </template>
                 <template #caption>
                   <span data-testid="company-account-details">
-                    <template v-for="(part, place) in [...line.details, ...(line.balance === null ? [] : [dayLabel(line.balance.asOf)])]" :key="place">
+                    <template v-for="(part, place) in captionOf(line)" :key="place">
                       <template v-if="place > 0"> · </template>
-                      <span class="whitespace-nowrap">{{ part }}</span>
+                      <span :class="{ 'whitespace-nowrap': !part.wraps }">{{ part.text }}</span>
                     </template>
                   </span>
                 </template>

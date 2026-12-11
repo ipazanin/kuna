@@ -9,20 +9,26 @@ export interface HeldFile {
   clearRead(): void
 }
 
-/** When a held import file goes: with other books, and once written when the person leaves Import. Spending and Company hold their files by it. */
-export function heldFileLifecycle(held: HeldFile): { holdFor(booksKey: string): void; leave(): void; clear(): void } {
+/**
+ * What an import holds in page memory goes once other books are on screen, so it never opens against them. The returned function
+ * takes the key of the books on screen each time they change, and `drop` empties what is held. Every app's held import goes by it.
+ */
+export function heldForBooks(drop: () => void): (booksKey: string) => void {
   let books: string | null = null
+  return (booksKey) => {
+    if (books !== null && books !== booksKey) drop()
+    books = booksKey
+  }
+}
 
+/** When a held import file goes once written: when the person leaves Import. Spending and Company hold their files by it, and drop them with other books by `heldForBooks`. */
+export function heldFileLifecycle(held: HeldFile): { leave(): void; clear(): void } {
   function clear(): void {
     held.picked.value = null
     held.clearRead()
   }
 
   return {
-    holdFor(booksKey: string): void {
-      if (books !== null && books !== booksKey) clear()
-      books = booksKey
-    },
     leave(): void {
       if (held.wasWritten()) clear()
     },

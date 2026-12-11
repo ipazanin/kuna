@@ -37,12 +37,9 @@ const bodyId = useId()
 const collapsed = ref(props.collapseId !== undefined && !props.reveal && (storedCollapse(props.collapseId) ?? props.startCollapsed))
 
 const route = useRoute()
-watch(
-  () => [props.reveal, route.fullPath] as const,
-  ([revealed]) => {
-    if (revealed) collapsed.value = false
-  },
-)
+watch([() => props.reveal, () => route.fullPath], ([revealed]) => {
+  if (revealed) collapsed.value = false
+})
 
 /**
  * A card that first renders once its data has loaded comes after the router's scroll, so a deep link

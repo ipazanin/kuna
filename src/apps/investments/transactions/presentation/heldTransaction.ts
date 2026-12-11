@@ -1,4 +1,6 @@
+import { onBeforeUnmount } from 'vue'
 import type { InjectionKey } from 'vue'
+import { useRouter } from 'vue-router'
 import type { LocationQuery, RouteLocationNormalized, RouteLocationRaw } from 'vue-router'
 
 import type { TransactionTexts } from '../domain/transactionDraft'
@@ -52,8 +54,20 @@ export function holdTransaction(transaction: HeldTransaction): void {
   held = transaction
 }
 
-/** The address of the transaction page a record is being added for, or null when none is held. */
-export function heldTransactionPage(): string | null {
+/**
+ * The address of the transaction page a record is being added for, or null when none is held, read by the holding's or the account's
+ * add page. The held transaction lasts while that page goes back to it, by Save or Back, and goes once it leaves for anywhere else,
+ * so a later Add transaction starts afresh.
+ */
+export function useHeldTransactionPage(): string | null {
+  const router = useRouter()
+  const addPage = router.currentRoute.value.path
+  const stop = router.afterEach((to, _from, failure) => {
+    if (failure !== undefined || to.path === addPage) return
+    if (held !== null && held.page !== to.fullPath) held = null
+    stop()
+  })
+  onBeforeUnmount(stop)
   return held?.page ?? null
 }
 

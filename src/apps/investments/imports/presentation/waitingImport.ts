@@ -1,7 +1,8 @@
-import { effectScope, ref, watch } from 'vue'
+import { effectScope, ref, shallowRef, watch } from 'vue'
 import type { Ref } from 'vue'
 import { useRoute } from 'vue-router'
 
+import { heldForBooks } from '../../../../shared/recipes/presentation/heldFileLifecycle'
 import type { ReportReview } from './reportReview'
 import { useWorkbookImport } from './useWorkbookImport'
 import type { WorkbookImport } from './useWorkbookImport'
@@ -36,8 +37,13 @@ export interface WaitingImport {
  * memory. It lives outside any screen, so a trip to the transaction's add page and back keeps it, and a reload drops it.
  */
 let running: WorkbookImport | null = null
-let waiting: WaitingImport | null = null
-let books: string | null = null
+/** Reactive, so the add page booking its row sees it go when other books come on screen. */
+const waiting = shallowRef<WaitingImport | null>(null)
+
+const holdFor = heldForBooks(() => {
+  waiting.value = null
+  running?.forget()
+})
 
 /** The running import, which follows the books on screen: other books drop what it held, so their import never opens against these. */
 export function heldWorkbookImport(): WorkbookImport {
@@ -51,27 +57,21 @@ export function heldWorkbookImport(): WorkbookImport {
   return running
 }
 
-function holdFor(booksKey: string): void {
-  if (books !== null && books !== booksKey) {
-    waiting = null
-    running?.forget()
-  }
-  books = booksKey
-}
-
 /** Leaves the import open on its screen while Book adds the row's record. */
 export function waitWhileBooking(paused: WaitingImport): void {
-  waiting = paused
+  waiting.value = paused
 }
 
 /** The import waiting for the add page to book its row by this key, with the row and the screen to go back to. */
 export function importBooking(importKey: string | null): WaitingImport | null {
-  return waiting !== null && waiting.booking.importKey === importKey ? waiting : null
+  const held = waiting.value
+  return held !== null && held.booking.importKey === importKey ? held : null
 }
 
 /** The import waiting on this screen of this host, left in page memory. */
 export function importWaitingOn(page: string, host: ImportHost): WaitingImport | null {
-  return waiting !== null && waiting.page === page && waiting.host === host ? waiting : null
+  const held = waiting.value
+  return held !== null && held.page === page && held.host === host ? held : null
 }
 
 /** Whether the import of this host shows on this screen: closed, or open from the start when it waits here for a booking. */
@@ -83,6 +83,6 @@ export function useImportOpen(host: ImportHost): Ref<boolean> {
 /** The import waiting on this screen of this host, taken out of page memory as its dialog opens again. */
 export function resumeImport(page: string, host: ImportHost): WaitingImport | null {
   const resumed = importWaitingOn(page, host)
-  if (resumed !== null) waiting = null
+  if (resumed !== null) waiting.value = null
   return resumed
 }

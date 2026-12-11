@@ -16,6 +16,7 @@ import { draftsOfPeriods } from '../../../../shared/app/periodDrafts'
 import { parseCivilDate } from '../../../../shared/calendar/civilDate'
 import { StepRefused } from '../../../../shared/app/proposedWrites'
 import { storedOf } from '../../../../shared/storage/domain/recordsRead'
+import { slugOf } from '../../../../shared/storage/domain/storedFields'
 import type { StoredRecord } from '../../../../shared/storage/domain/recordsRead'
 import type { CompanyBookProblem } from '../../workbook/domain/companyBookProblem'
 import type { AccountRecord } from '../../workbook/domain/accountsReading'
@@ -81,10 +82,16 @@ function saveAccount(card: CompanyCard, stored: readonly StoredRecord<AccountRec
   writeAccount(card.unit, { records, workbook: card.workbook }, draft.saved === null ? null : (stored[draft.saved] ?? null), made!.record)
 }
 
-function accountAt(drafts: readonly AccountDraft[], slug: string): number {
-  const at = drafts.findIndex((draft) => draft.savedName.trim().toLowerCase() === slug)
-  if (at < 0) throw new StepRefused('That account is no longer in the books.')
-  return at
+/**
+ * Where the account the chat names stands among the stored accounts. The chat reads only accounts the books read, so of rows that
+ * share the name the one the books read is meant, and two such rows are refused rather than one taken by its place.
+ */
+function accountAt(stored: readonly StoredRecord<AccountRecord, CompanyBookProblem>[], slug: string): number {
+  const named = stored.flatMap((row, at) => (slugOf(row.fields.account).trim() === slug ? [at] : []))
+  const read = named.filter((at) => 'record' in stored[at]!)
+  const meant = read.length > 0 ? read : named
+  if (meant.length === 1) return meant[0]!
+  throw new StepRefused(meant.length === 0 ? 'That account is no longer in the books.' : 'More than one account has that short name, so the person renames one on its edit page first.')
 }
 
 /** The periods a step lists, as the account's edit page would hold them, or `kept` on null. */
@@ -114,7 +121,7 @@ function changeAccount(card: CompanyCard, step: ProposalStep): void {
   const field = fieldsOf(step)
   const slug = card.idOf(field['account']).toLowerCase()
   const { stored, drafts } = accountsOnFile(card)
-  const at = accountAt(drafts, slug)
+  const at = accountAt(stored, slug)
   const before = drafts[at]!
   const after: AccountDraft = {
     ...before,
@@ -136,9 +143,8 @@ function changeAccount(card: CompanyCard, step: ProposalStep): void {
 function deleteAccount(card: CompanyCard, step: ProposalStep): void {
   const slug = card.idOf(fieldsOf(step)['account']).toLowerCase()
   if (accountUses((kind) => recordsOfKindIn(card.records(), kind)).has(slug)) throw new StepRefused('Ledger rows name that account, so it stays.')
-  const { stored, drafts } = accountsOnFile(card)
-  const { saved } = drafts[accountAt(drafts, slug)]!
-  writeAccount(card.unit, { records: card.records(), workbook: card.workbook }, saved === null ? null : (stored[saved] ?? null), null)
+  const stored = storedOf(card.records().accounts)
+  writeAccount(card.unit, { records: card.records(), workbook: card.workbook }, stored[accountAt(stored, slug)]!, null)
 }
 
 const PLANS: Readonly<Record<string, (card: CompanyCard, step: ProposalStep) => void>> = {

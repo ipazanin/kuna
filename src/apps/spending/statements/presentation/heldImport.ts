@@ -5,7 +5,7 @@ import { words } from './words'
 import type { TwinAnswer } from '../../../../shared/money/lookAlikeBookings'
 import type { TableCells } from '../../../../shared/recipes/domain/tableRows'
 import { tableFileCells } from '../../../../shared/recipes/infrastructure/recipeFile'
-import { heldFileLifecycle } from '../../../../shared/recipes/presentation/heldFileLifecycle'
+import { heldFileLifecycle, heldForBooks } from '../../../../shared/recipes/presentation/heldFileLifecycle'
 
 /** A dropped statement file read into its cells, under its name, with the file itself, which the chat gets when asked about it. */
 export interface LoadedStatementFile {
@@ -26,7 +26,8 @@ const loaded = shallowRef<LoadedStatementFile | null>(null)
 const twinAnswers = ref<Readonly<Record<string, TwinAnswer>>>({})
 const giving = ref<ReadonlySet<string>>(new Set())
 let written = false
-const { holdFor, leave, clear } = heldFileLifecycle({ picked, wasWritten: () => written, clearRead })
+const { leave, clear } = heldFileLifecycle({ picked, wasWritten: () => written, clearRead })
+const holdFor = heldForBooks(clear)
 
 export interface HeldImport {
   /** The file as the drop place holds it, which choosing again empties while the read file stays. */

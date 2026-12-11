@@ -58,7 +58,7 @@ function openRun(mode: InvoiceRunMode): void {
  * on screen. The address then drops the key, so a reload or Back does not open the run again.
  */
 watch(
-  () => [route.query.make, route.query.reexport, state.workbook] as const,
+  [() => route.query.make, () => route.query.reexport, () => state.workbook],
   ([make, reexport, workbook]) => {
     if (workbook === null || (make === undefined && reexport === undefined)) return
     if (typeof make === 'string' && workbook.clients.some((client) => client.slug === make)) openRun({ kind: 'new', client: make })

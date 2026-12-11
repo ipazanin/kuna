@@ -58,7 +58,7 @@ function keepFocus(): void {
   if (target !== undefined) (arrows[target].value?.$el as HTMLElement | undefined)?.focus()
 }
 
-watch(() => [props.first, props.last, props.disabled, props.saving], keepFocus, { flush: 'post' })
+watch([() => props.first, () => props.last, () => props.disabled, () => props.saving], keepFocus, { flush: 'post' })
 </script>
 
 <template>

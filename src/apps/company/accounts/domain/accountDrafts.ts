@@ -1,5 +1,5 @@
 import { normaliseIban } from '../../../../shared/text/fold'
-import { accountOfFields } from '../../workbook/domain/accountsReading'
+import { accountOfFields, readAccounts } from '../../workbook/domain/accountsReading'
 import type { AccountRecord } from '../../workbook/domain/accountsReading'
 import { slugOf, storedFieldOfValue, textOf } from '../../../../shared/storage/domain/storedFields'
 import { periodsText } from '../../../../shared/app/accountSource'
@@ -8,7 +8,8 @@ import type { PeriodDraft, PeriodDraftProblem } from '../../../../shared/app/per
 import { BY_HAND_SOURCES } from '../../workbook/domain/workbook'
 import type { Account, CompanyPeriod, CompanySource } from '../../workbook/domain/workbook'
 import type { StoredField, StoredFields } from '../../../../shared/storage/domain/storedFields'
-import type { StoredRecord } from '../../../../shared/storage/domain/recordsRead'
+import { storedOf } from '../../../../shared/storage/domain/recordsRead'
+import type { RecordsRead, StoredRecord } from '../../../../shared/storage/domain/recordsRead'
 import { keepsUsedName, madeOfDrafts, nameFieldProblem } from '../../workbook/domain/recordDrafts'
 import type { DraftFieldProblem, MadeDraft } from '../../workbook/domain/recordDrafts'
 import type { CompanyBookProblem } from '../../workbook/domain/companyBookProblem'
@@ -56,6 +57,50 @@ export function accountDraftsOf(stored: readonly StoredRecord<unknown, unknown>[
       bank: account?.bank ?? text('bank'),
       periods: draftsOfPeriods(account?.sources ?? BY_HAND_SOURCES),
     }
+  })
+}
+
+function storedNameOf(row: StoredRecord<unknown, unknown>): string {
+  return textOf(row.fields.account).trim().toLowerCase()
+}
+
+/**
+ * Which of the stored accounts that share its name the one at `at` is, counting from 1. The account's pages carry it beside the
+ * name, so the later of two accounts with the same name can be reached and fixed.
+ */
+function accountCopyAt(stored: readonly StoredRecord<unknown, unknown>[], at: number): number {
+  const held = stored[at]
+  if (held === undefined) return 1
+  const name = storedNameOf(held)
+  return stored.slice(0, at + 1).filter((row) => storedNameOf(row) === name).length
+}
+
+/** Where the stored account of this name and copy stands among the stored accounts, or null when no row holds it. */
+export function storedAccountAt(stored: readonly StoredRecord<unknown, unknown>[], slug: string, copy: number): number | null {
+  return stored.flatMap((row, at) => (storedNameOf(row) === slug ? [at] : []))[copy - 1] ?? null
+}
+
+/** A row of the accounts tab the books do not read, with which copy of its name it is, its IBAN and why the books leave it out. */
+export interface UnreadAccount {
+  readonly slug: string
+  readonly copy: number
+  readonly iban: string
+  readonly problem: CompanyBookProblem | null
+}
+
+/**
+ * The rows of the accounts tab the books do not read, each once: a row they refuse, and every row of a name more than one row
+ * gives. A named row the books read is left out.
+ */
+export function unreadAccounts(read: RecordsRead<AccountRecord, CompanyBookProblem>): UnreadAccount[] {
+  const reading = readAccounts(read, null)
+  const kept = new Set(reading.facts.map((account) => account.id))
+  const stored = storedOf(read)
+  return stored.flatMap((row, at) => {
+    const slug = storedNameOf(row)
+    if (slug === '' || ('record' in row && kept.has(row.record.id))) return []
+    const problem = 'reason' in row ? row.reason : (reading.problems.find((found) => found.id === row.id)?.reason ?? null)
+    return [{ slug, copy: accountCopyAt(stored, at), iban: normaliseIban(textOf(row.fields.iban)), problem }]
   })
 }
 

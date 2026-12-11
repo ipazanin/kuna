@@ -20,7 +20,7 @@ import { seriesKey } from '../../prices/domain/pricesFile'
 import { askAgainInBackground, fetchAddedInBackground } from '../../prices/presentation/pricesStep'
 import { usePrices } from '../../prices/presentation/usePrices'
 import { words as settingsWords } from '../../settings/presentation/words'
-import { heldTransactionPage, pickedFieldOf, pickForTransaction } from '../../transactions/presentation/heldTransaction'
+import { pickedFieldOf, pickForTransaction, useHeldTransactionPage } from '../../transactions/presentation/heldTransaction'
 import { words as transactionWords } from '../../transactions/presentation/words'
 import { TRANSACTIONS_ROUTE } from '../../transactions/domain/transactionLinks'
 import { useInvestmentsBooks } from '../../workbook/application/investmentsStore'
@@ -51,7 +51,7 @@ const book = computed(() => state.workbook?.book ?? null)
 const adding = computed(() => route.path !== HOLDING_EDIT_ROUTE)
 const asBenchmark = computed(() => adding.value && addsBenchmark(route.query))
 const picked = computed(() => (adding.value ? pickedFieldOf(route.query) : null))
-const transactionPage = heldTransactionPage()
+const transactionPage = useHeldTransactionPage()
 const deleting = ref(false)
 const { record: instrument } = useHeldRecord(
   () => (adding.value || book.value === null ? null : instrumentNamed(book.value.instruments, route.query.instrument)),

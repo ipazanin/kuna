@@ -6,11 +6,11 @@ import { describe, expect, it } from 'vitest'
 
 const SOURCE = join(import.meta.dirname, '..', 'src')
 
-function editScreens(folder: string): string[] {
+function sourceFiles(folder: string): string[] {
   return readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
     const path = join(folder, entry.name)
-    if (entry.isDirectory()) return editScreens(path)
-    return entry.name.endsWith('EditScreen.vue') ? [path] : []
+    if (entry.isDirectory()) return sourceFiles(path)
+    return /\.(ts|vue)$/.test(entry.name) ? [path] : []
   })
 }
 
@@ -33,10 +33,12 @@ describe("an edit page's fields", () => {
 
     expect(payee.value).toBe('Corner bakery')
   })
+})
 
-  it('are never filled by a watch whose one getter returns a new array, which fires on every read of the books', () => {
-    const refilling = editScreens(SOURCE).filter((path) => /watch\(\s*\(\)\s*=>\s*\[/.test(readFileSync(path, 'utf8')))
+describe('a watch anywhere in the app', () => {
+  it('never has one getter that returns a new array or object, which fires on every read of the books, but watches separate sources', () => {
+    const newEachRun = sourceFiles(SOURCE).filter((path) => /\bwatch\(\s*\(\)\s*=>\s*(\[|\(\s*\{)/.test(readFileSync(path, 'utf8')))
 
-    expect(refilling).toEqual([])
+    expect(newEachRun).toEqual([])
   })
 })

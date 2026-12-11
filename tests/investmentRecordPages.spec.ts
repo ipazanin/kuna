@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { accountFigures } from '../src/apps/investments/accounts/domain/accountFigures'
 import { portfolioFigures } from '../src/apps/investments/holdings/domain/portfolioFigures'
 import { transactionRecords } from '../src/apps/investments/transactions/domain/listedTransactions'
-import { heldTransactionPage, holdTransaction, pickedFieldOf, pickForTransaction, takeTransaction } from '../src/apps/investments/transactions/presentation/heldTransaction'
+import { holdTransaction, pickedFieldOf, pickForTransaction, takeTransaction } from '../src/apps/investments/transactions/presentation/heldTransaction'
 import { newTransactionLink, newTransactionOf, transactionLink, transactionNamed } from '../src/apps/investments/transactions/presentation/transactionPages'
 import { textsOf } from '../src/apps/investments/transactions/domain/transactionDraft'
 import { BROKER, WORKED_PRICES, WORKED_RATES, WORLD_ETF, account, unitTransfer, workedPortfolio } from './fixtures/investments'
@@ -56,7 +56,6 @@ describe('a transaction held while a holding or an account is added for it', () 
     const texts = textsOf(null, { happened: 'buy', instrument: null, today: TODAY }, workedPortfolio())
     holdTransaction({ page: '/investments/transaction/new?happened=buy', texts: { ...texts, quantity: '3' }, rateTyped: false, key: 'key', opened: 'opened' })
 
-    expect(heldTransactionPage()).toBe('/investments/transaction/new?happened=buy')
     expect(pickedFieldOf({ for: 'received' })).toBe('received')
     expect(pickedFieldOf({ for: 'note' })).toBeNull()
 

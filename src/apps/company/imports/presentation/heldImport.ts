@@ -5,7 +5,7 @@ import type { LoadedImportFile } from '../application/importStatements'
 import { fittingRecipes } from '../domain/tableRecipes'
 import type { TableRecipe } from '../domain/tableRecipes'
 import { loadImportFile } from '../infrastructure/importFiles'
-import { heldFileLifecycle } from '../../../../shared/recipes/presentation/heldFileLifecycle'
+import { heldFileLifecycle, heldForBooks } from '../../../../shared/recipes/presentation/heldFileLifecycle'
 import { forgetAnswers, noAnswers } from './useDryRun'
 import type { DryRunAnswers } from './useDryRun'
 
@@ -22,7 +22,8 @@ const loaded = shallowRef<LoadedImportFile | null>(null)
 const recipeChoice = ref('')
 const imported = ref<ReadonlySet<string> | null>(null)
 const answers = noAnswers()
-const { holdFor, leave, clear } = heldFileLifecycle({ picked, wasWritten: () => imported.value !== null, clearRead })
+const { leave, clear } = heldFileLifecycle({ picked, wasWritten: () => imported.value !== null, clearRead })
+const holdFor = heldForBooks(clear)
 
 export interface HeldCompanyImport {
   /** The file as the drop place holds it, which choosing again empties while the read file stays. */

@@ -3,7 +3,9 @@ import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 
-import { COMPANY_ACCOUNTS_ROUTE, accountSlugNamed, editAccountLink, newAccountLink } from './accountLinks'
+import { COMPANY_ACCOUNTS_ROUTE, accountCopyNamed, accountSlugNamed, editAccountLink, newAccountLink } from './accountLinks'
+import { unreadAccounts } from '../domain/accountDrafts'
+import { words as bookWords } from '../../workbook/application/words'
 import { SOURCE_NAMES } from './sourcesInWords'
 import { words } from './words'
 import { dayBalances, latestBalances } from '../../cash/domain/balances'
@@ -20,8 +22,7 @@ import { dayLabel, daySpanInText } from '../../../../shared/calendar/dayLabel'
 import { capitalised } from '../../../../shared/text/capitalised'
 import { groupedIban } from '../../../../shared/text/iban'
 import { formatMoney } from '../../../../shared/money/moneyFormat'
-import { NO_RECORDS, storedOf } from '../../../../shared/storage/domain/recordsRead'
-import { slugOf } from '../../../../shared/storage/domain/storedFields'
+import { NO_RECORDS } from '../../../../shared/storage/domain/recordsRead'
 import { plural } from '../../../../shared/text/translation'
 import AppCard from '../../../../shared/ui/AppCard.vue'
 import ChangeListCard from '../../../../shared/ui/ChangeListCard.vue'
@@ -54,17 +55,23 @@ const TREND_DAYS = 90
 const ORIGINS: readonly RowOrigin[] = ['automation', 'provider-file', 'by-hand']
 
 const slug = computed(() => accountSlugNamed(route.query.account))
-const account = computed(() => state.workbook?.accounts.find((candidate) => candidate.slug === slug.value) ?? null)
-const balance = computed(() => (state.workbook === null ? null : (latestBalances(state.workbook.transactions).accounts.find((candidate) => candidate.account === slug.value) ?? null)))
+/** Which of the accounts that share the short name the page shows. */
+const copy = computed(() => accountCopyNamed(route.query.copy))
+/** The short name as the books and the ledger's rows read it, which they give the first account that has it, or null for a later one. */
+const readSlug = computed(() => (copy.value > 1 ? null : slug.value))
+const account = computed(() => state.workbook?.accounts.find((candidate) => candidate.slug === readSlug.value) ?? null)
+const balance = computed(() => (state.workbook === null ? null : (latestBalances(state.workbook.transactions).accounts.find((candidate) => candidate.account === readSlug.value) ?? null)))
 /** An account the accounts tab holds that the books cannot read, which its edit page opens to fix. */
-const unread = computed(() => account.value === null && storedOf(state.records?.accounts ?? NO_RECORDS).some(({ fields }) => slugOf(fields.account) === slug.value))
-const pageState = computed(() => detailsStateOf(state, slug.value !== null && (account.value !== null || balance.value !== null || unread.value)))
+const unread = computed(() => (account.value === null ? (unreadAccounts(state.records?.accounts ?? NO_RECORDS).find((row) => row.slug === slug.value && row.copy === copy.value) ?? null) : null))
+const pageState = computed(() => detailsStateOf(state, slug.value !== null && (account.value !== null || balance.value !== null || unread.value !== null)))
 const missing = { title: words.account, line: words.missing, icon: 'i-lucide-landmark' }
 
 /** Where its rows come from today and whether it is closed, or why the books hold it only in part. */
 const description = computed(() => {
   const shown = account.value
-  if (shown === null) return unread.value ? words.notRead : words.notOnTab
+  const row = unread.value
+  if (row !== null) return [...(row.iban === '' ? [] : [words.ibanEnding(row.iban)]), row.problem === null ? words.notRead : bookWords.bookProblem(row.problem)].join(' · ')
+  if (shown === null) return words.notOnTab
   const source = sourceOn(shown.sources, day)
   return [source === null ? '' : SOURCE_NAMES[source], balance.value?.closed ? words.closed : ''].filter((part) => part !== '').join(' · ')
 })
@@ -81,7 +88,7 @@ const facts = computed((): Fact[] => {
 })
 
 const trendFrom = addDays(day, 1 - TREND_DAYS)
-const trend = computed(() => (state.workbook === null || slug.value === null ? [] : dayBalances(state.workbook.transactions, slug.value, trendFrom, day)))
+const trend = computed(() => (state.workbook === null || readSlug.value === null ? [] : dayBalances(state.workbook.transactions, readSlug.value, trendFrom, day)))
 
 /** One line for each source of the account's rows, with its days and how many rows each origin brought on them. */
 const sourceLines = computed((): readonly ChangeLine[] => {
@@ -97,14 +104,14 @@ const sourceLines = computed((): readonly ChangeLine[] => {
   })
 })
 
-const booked = computed(() => (state.workbook === null ? [] : state.workbook.transactions.filter((row) => row.account === slug.value)))
+const booked = computed(() => (state.workbook === null ? [] : state.workbook.transactions.filter((row) => row.account === readSlug.value)))
 const allRows = computed(() =>
   balance.value === null ? null : { to: drillLocation(balance.value.balance.drill), label: plural(words.rows.all(balance.value.transactionCount), balance.value.transactionCount) },
 )
 
 /** Opens the edit page at the source whose Change was pressed. */
 function changePeriod(period: number): void {
-  if (slug.value !== null) void router.push(editAccountLink(slug.value, period))
+  if (slug.value !== null) void router.push(editAccountLink(slug.value, period, copy.value))
 }
 </script>
 
@@ -120,8 +127,8 @@ function changePeriod(period: number): void {
   >
     <template #actions>
       <UButton
-        v-if="slug !== null && (account !== null || unread)"
-        :to="editAccountLink(slug)"
+        v-if="slug !== null && (account !== null || unread !== null)"
+        :to="editAccountLink(slug, null, copy)"
         :label="words.edit"
         icon="i-lucide-pencil"
         color="neutral"

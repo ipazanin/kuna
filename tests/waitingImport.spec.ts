@@ -51,13 +51,16 @@ describe('an import left waiting while Book adds its row on the transaction page
     expect(importBooking('report-row-7')).toBeNull()
   })
 
-  it('drops the waiting import and its answers once other books are on screen, so it never opens against them', async () => {
+  it('drops the waiting import and its answers once other books are on screen, so it never opens against them and the add page sees it go', async () => {
     heldWorkbookImport().choose('asked', 'report-row-9', 'leave-out')
     waitWhileBooking({ page: '/investments', host: 'workbook', step: 'questions', report: null, booking: BOOKING })
+    const onAddPage = computed(() => importBooking('report-row-7'))
+    expect(onAddPage.value?.booking).toBe(BOOKING)
 
     store.state.choice = { id: 'another-portfolio-file' }
     await nextTick()
 
+    expect(onAddPage.value).toBeNull()
     expect(importBooking('report-row-7')).toBeNull()
     expect(importWaitingOn('/investments', 'workbook')).toBeNull()
     expect(heldWorkbookImport().choices.value.asked).toEqual({})
