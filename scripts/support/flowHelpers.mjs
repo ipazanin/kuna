@@ -93,7 +93,8 @@ export const TOAST = 'li[data-slot="base"]'
 
 /**
  * Scrolls what `target` names, a selector or an element, into view at `block` and shoots `name`. It fails when the element
- * is still not wholly in view, or fills less of the page than it could, so a shot shows what it is taken for. `inspected`
+ * is still not wholly in view, or fills less of the page than it could, so a shot shows what it is taken for. While toasts show,
+ * the page scrolls an element to the room above them, so an element taller than that room passes when it fills it. `inspected`
  * runs once it is in view, for a check whose own shoot does not inspect the page.
  */
 export async function shootAt(page, shoot, target, name, { block = 'center', inspected } = {}) {
@@ -108,7 +109,9 @@ export async function shootAt(page, shoot, target, name, { block = 'center', ins
   const inView = await element.evaluate((shown) => {
     const box = shown.getBoundingClientRect()
     const fits = (start, end, room) => Math.min(end, room) - Math.max(start, 0) >= Math.min(end - start, room) - 1
-    return box.width > 0 && box.height > 0 && fits(box.top, box.bottom, innerHeight) && fits(box.left, box.right, innerWidth)
+    const aboveToasts = innerHeight - (parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom) || 0)
+    const fitsDown = fits(box.top, box.bottom, innerHeight) || fits(box.top, box.bottom, aboveToasts)
+    return box.width > 0 && box.height > 0 && fitsDown && fits(box.left, box.right, innerWidth)
   })
   if (!inView) throw new Error(`${name}: ${typeof target === 'string' ? target : 'the element it is taken for'} is off screen, so the shot would not show it`)
   await inspected?.()
