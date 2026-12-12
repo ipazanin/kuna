@@ -52,6 +52,13 @@ describe("the checks' --only", () => {
     expect(closeNames('spending-payee-pag', names)[0]).toBe('spending-payee-page')
   })
 
+  it.each([2, 3, 4])('splits names into %i unbroken stretches in their order that together take each name once', (parts) => {
+    const stretches = Array.from({ length: parts }, (_, index) => [...runSelection([360], ['--shard', `${index + 1}/${parts}`]).shareInOrder(NAMES)])
+
+    expect(stretches.flat()).toEqual(NAMES)
+    expect(stretches.every((stretch) => stretch.length >= Math.floor(NAMES.length / parts))).toBe(true)
+  })
+
   it('takes every name without --only', () => {
     const selection = runSelection([360], [])
 

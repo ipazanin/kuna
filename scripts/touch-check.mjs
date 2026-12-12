@@ -81,6 +81,7 @@
  * While working on one screen, `--only billing,owner` limits the run to the steps with exactly those names,
  * `--only 'chat-receipt*'` to the steps whose names start so, and `--widths 360,1440` to those widths. A limited
  * run replaces the screenshots of what it runs, keeps the others and says it was limited. The full run without options is the check.
+ * `--shard 1/2` runs the first half of the steps in their order, so CI runs the halves side by side.
  *
  * Screenshots go to visual-check/touch/ (gitignored), or to TOUCH_OUTPUT_DIR.
  * The steps live in one module per app in support/, and support/touchSteps.mjs runs them in their order.
@@ -105,10 +106,6 @@ import { writeWorkbookSamples } from './support/workbookSampleFile.mjs'
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const OUTPUT_DIR = process.env.TOUCH_OUTPUT_DIR ?? join(ROOT, 'visual-check', 'touch')
 const selection = runSelection(TOUCH_WIDTHS)
-if (selection.sharded) {
-  console.error('The touch check runs each width as one session whose steps build on each other, so it splits by --widths, not --shard.')
-  process.exit(2)
-}
 
 const shots = shotIndex(OUTPUT_DIR, selection.limited)
 const SAMPLES = {
@@ -121,8 +118,8 @@ const SAMPLES = {
   CHAT_ATTACHMENT_SAMPLES: await writeChatAttachmentSamples(OUTPUT_DIR),
 }
 
-/** The steps this run takes, with the steps they carry on from. */
-const taken = new Set(
+/** The steps this run takes, with the steps they carry on from. A shard takes an unbroken stretch, so each step still follows the one before it. */
+const taken = selection.shareInOrder(
   touchSteps(SAMPLES)
     .map((touchStep) => touchStep.name)
     .filter((name) => selection.takes(name)),

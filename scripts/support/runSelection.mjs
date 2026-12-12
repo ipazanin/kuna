@@ -4,7 +4,7 @@
  *
  *   --only billing,owner   a name picks only what is called exactly that, and a name ending in * whatever starts with the rest, such as 'sidebar*' quoted for the shell
  *   --widths 360,1440      only these of the check's widths
- *   --shard 3/8            the third of eight shares of the visual check's screens and flows, so CI runs the shares side by side
+ *   --shard 3/8            the third of eight shares of the checked names, so CI runs the shares side by side
  *   --every-theme          the dark and the light theme at every width, as a design review needs, not only at the widths that check both
  *   --classic-scrollbars   scrollbars that take a 15 px gutter, as Linux and Windows draw them, in place of hidden ones
  *   --serve fake           serves the fake build on a free port for the run and stops it after, in place of a base address
@@ -57,7 +57,6 @@ export function runSelection(widths, args = process.argv.slice(2)) {
     /** The build the run serves itself, or null when it runs against `base`. */
     serve: values.serve ?? null,
     limited: only !== null || chosenWidths !== null || shard !== null,
-    sharded: shard !== null,
     classicScrollbars: values['classic-scrollbars'] === true,
     /** Whether the run takes this width. */
     takesWidth: (width) => chosenWidths === null || chosenWidths.includes(width),
@@ -80,6 +79,13 @@ export function runSelection(widths, args = process.argv.slice(2)) {
     share(names) {
       const dealt = [...new Set(names)]
       return new Set(shard === null ? dealt : dealt.filter((name, index) => index % shard[1] === shard[0] - 1))
+    },
+    /** The names of this run's share of these, as one unbroken stretch of them in their order, for steps that run in sequence. */
+    shareInOrder(names) {
+      const ordered = [...new Set(names)]
+      if (shard === null) return new Set(ordered)
+      const [part, parts] = shard
+      return new Set(ordered.slice(Math.floor(((part - 1) * ordered.length) / parts), Math.floor((part * ordered.length) / parts)))
     },
     /** The `--only` names nothing was called, each with the names close to it, one sentence a line. */
     unmatched() {

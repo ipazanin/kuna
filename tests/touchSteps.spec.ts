@@ -5,6 +5,7 @@ import { flowTableTouchSteps } from '../scripts/support/flowTouchSteps.mjs'
 import { investmentsTouchSteps } from '../scripts/support/investmentsTouchSteps.mjs'
 import { loansTouchSteps } from '../scripts/support/loansTouchSteps.mjs'
 import { googleReturnTouchSteps, openFileTouchSteps, shellOpeningTouchSteps, themeAndLanguageTouchSteps } from '../scripts/support/shellTouchSteps.mjs'
+import { runSelection } from '../scripts/support/runSelection.mjs'
 import { CARRIES_ON_FROM, TOUCH_WIDTHS, touchSteps } from '../scripts/support/touchSteps.mjs'
 
 /** The files a step drops on a page, which no step reads while the list is built. */
@@ -569,5 +570,13 @@ describe('the touch check', () => {
     const astray = Object.entries(CARRIES_ON_FROM).filter(([later, earlier]) => !names.includes(earlier) || names.indexOf(earlier) > names.indexOf(later))
 
     expect(astray).toEqual([])
+  })
+
+  it("keeps a step and the step it carries on from in the same half of CI's touch run", () => {
+    const names = STEPS.map((step) => step.name)
+    const halves = ['1/2', '2/2'].map((shard) => runSelection(TOUCH_WIDTHS, ['--shard', shard]).shareInOrder(names))
+    const split = Object.entries(CARRIES_ON_FROM).filter(([later, earlier]) => !halves.some((half) => half.has(later) && half.has(earlier)))
+
+    expect(split).toEqual([])
   })
 })
