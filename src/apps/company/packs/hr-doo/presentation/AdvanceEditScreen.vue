@@ -308,7 +308,7 @@ async function remove(): Promise<void> {
           @update:model-value="chooseCategory"
         />
       </UFormField>
-      <OwnerShareField v-if="sharing" v-model="form.ownerShare" :category="form.category" :amount="parsedAmount" :show-error="tried" data-testid="advance-owner-share" />
+      <OwnerShareField v-if="sharing" v-model="form.ownerShare" :category="form.category" :amount="parsedAmount" :show-error="tried" class="sm:col-span-2" data-testid="advance-owner-share" />
       <UFormField :label="words.advanceForm.forWhat" class="sm:col-span-2">
         <UInput v-model="form.description" :placeholder="words.advanceForm.forWhatPlaceholder" class="w-full" data-testid="advance-description" />
       </UFormField>
