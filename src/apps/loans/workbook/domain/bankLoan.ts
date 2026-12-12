@@ -19,6 +19,11 @@ export interface LoanSubsidy {
   readonly payer: string
 }
 
+/** The number of the last instalment the subsidy covers, the first one again when it covers one. */
+export function lastCoveredInstalment(subsidy: LoanSubsidy): number {
+  return subsidy.firstInstalment + subsidy.instalments - 1
+}
+
 /** How a loan's instalments are set: the same amount every month, or the same share of principal plus a falling interest. */
 export const REPAYMENTS = ['annuity', 'equal-principal'] as const
 

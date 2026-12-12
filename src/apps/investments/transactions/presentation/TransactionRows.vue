@@ -7,6 +7,7 @@ import { transactionLink } from './transactionPages'
 import { words } from './words'
 import { dayLabel } from '../../../../shared/calendar/dayLabel'
 import { monthOf } from '../../../../shared/calendar/monthKey'
+import type { MonthKey } from '../../../../shared/calendar/monthKey'
 import { monthLabel } from '../../../../shared/calendar/monthLabel'
 import { roomAtLeast } from '../../../../shared/layout/pageRoom'
 import { plural } from '../../../../shared/text/translation'
@@ -18,7 +19,7 @@ import { useVirtualRows } from '../../../../shared/ui/virtualRows'
 
 /**
  * Investments records under their month headings, newest first, each opening its page: a table with a column for each fact where
- * the page has room, a list on a narrower one. A long list renders only the months near the window.
+ * the page has room, a list on a narrower one. A long list renders only the rows near the window, in runs of a few within a month.
  */
 const props = defineProps<{
   /** Already in display order. */
@@ -43,36 +44,56 @@ interface Row extends TransactionLine {
 
 const rows = computed((): Row[] => props.records.map(({ entry, line }, index) => ({ ...line, entry, date: dayLabel(entry.record.date), place: index + 1 })))
 
-/** Each month with its rows, and the table's row its heading takes, counted from 2 under the table's head. */
-const months = computed(() => {
-  const groups: { key: string; label: string; rows: Row[]; firstRow: number }[] = []
-  let next = 2
+/** At most this many rows render as one item, so a month of hundreds of trades renders only the part near the window. */
+const ROWS_PER_PART = 10
+
+/** A run of up to `ROWS_PER_PART` rows of one month, the first led by the month's heading, with its first row counted from 2 under the table's head. */
+interface MonthPart {
+  readonly key: string
+  /** The month's heading with its count of rows on its first part, null on the parts after it. */
+  readonly heading: { readonly label: string; readonly count: number } | null
+  readonly rows: readonly Row[]
+  readonly firstRow: number
+}
+
+/** Each month cut into parts of its rows, and how many months the list holds, whose headings the table counts as rows. */
+const parts = computed(() => {
+  const months: { key: MonthKey; rows: Row[] }[] = []
   for (const row of rows.value) {
     const month = monthOf(row.entry.record.date)
-    const last = groups.at(-1)
+    const last = months.at(-1)
     if (last?.key === month) last.rows.push(row)
-    else {
-      groups.push({ key: month, label: monthLabel(month), rows: [row], firstRow: next })
-      next += 1
-    }
-    next += 1
+    else months.push({ key: month, rows: [row] })
   }
-  return groups
+  const cut: MonthPart[] = []
+  let next = 2
+  for (const month of months) {
+    for (let from = 0; from < month.rows.length; from += ROWS_PER_PART) {
+      const heading = from === 0 ? { label: monthLabel(month.key), count: month.rows.length } : null
+      const partRows = month.rows.slice(from, from + ROWS_PER_PART)
+      cut.push({ key: `${month.key}:${from}`, heading, rows: partRows, firstRow: next })
+      next += Number(heading !== null) + partRows.length
+    }
+  }
+  return { cut, months: months.length }
 })
 
-/** Both forms render each month with its rows as one item. */
+/** Both forms render each part with its rows, and the month's heading on its first, as one item. */
 const start = useTemplateRef<HTMLElement>('start')
-const monthKeys = computed(() => months.value.map((month) => month.key))
+const partKeys = computed(() => parts.value.cut.map((part) => part.key))
 const { items, before, after, measure, focusIn, focusOut } = useVirtualRows({
-  keys: () => monthKeys.value,
-  estimate: (index) => 48 + 64 * (months.value[index]?.rows.length ?? 1),
+  keys: () => partKeys.value,
+  estimate: (index) => {
+    const part = parts.value.cut[index]
+    return (part?.heading === null ? 0 : 48) + 64 * (part?.rows.length ?? 1)
+  },
   start,
   startEdge: () => (wide.value ? 'bottom' : 'top'),
 })
-const shownMonths = computed(() =>
+const shownParts = computed(() =>
   items.value.flatMap(({ index }) => {
-    const month = months.value[index]
-    return month === undefined ? [] : [{ index, month }]
+    const part = parts.value.cut[index]
+    return part === undefined ? [] : [{ index, part }]
   }),
 )
 
@@ -82,7 +103,7 @@ function placeAndAccount(row: Row): string {
 </script>
 
 <template>
-  <FigureTable v-if="wide" class="px-1 pt-3 pb-2 sm:px-2" :label="label" :row-count="1 + months.length + rows.length" data-testid="transactions-table" @focusin="focusIn" @focusout="focusOut">
+  <FigureTable v-if="wide" class="px-1 pt-3 pb-2 sm:px-2" :label="label" :row-count="1 + parts.months + rows.length" data-testid="transactions-table" @focusin="focusIn" @focusout="focusOut">
     <thead ref="start">
       <tr>
         <th scope="col" class="w-30 text-start">{{ words.columns.date }}</th>
@@ -96,17 +117,17 @@ function placeAndAccount(row: Row): string {
         <td :colspan="columns" class="p-0" :style="{ height: `${before}px` }" />
       </tr>
     </tbody>
-    <tbody v-for="{ index, month } in shownMonths" :key="month.key" :ref="measure" :data-index="index">
-      <tr class="group-row" :aria-rowindex="month.firstRow" data-testid="transactions-month">
+    <tbody v-for="{ index, part } in shownParts" :key="part.key" :ref="measure" :data-index="index">
+      <tr v-if="part.heading !== null" class="group-row" :aria-rowindex="part.firstRow" data-testid="transactions-month">
         <th scope="rowgroup" :colspan="columns" class="text-start">
-          {{ month.label }} <span class="type-caption font-normal">· {{ plural(words.inMonth(month.rows.length), month.rows.length) }}</span>
+          {{ part.heading.label }} <span class="type-caption font-normal">· {{ plural(words.inMonth(part.heading.count), part.heading.count) }}</span>
         </th>
       </tr>
       <RecordRow
-        v-for="(row, place) in month.rows"
+        v-for="(row, place) in part.rows"
         :key="row.entry.record.id"
         :to="transactionLink(row.entry)"
-        :aria-rowindex="month.firstRow + 1 + place"
+        :aria-rowindex="part.firstRow + Number(part.heading !== null) + place"
         data-testid="transaction-row"
         :data-kind="row.entry.kind"
       >
@@ -133,14 +154,14 @@ function placeAndAccount(row: Row): string {
   </FigureTable>
   <div v-else class="pt-3 pb-2" data-testid="transactions-rows">
     <div ref="start" :style="{ paddingTop: `${before}px`, paddingBottom: `${after}px` }" @focusin="focusIn" @focusout="focusOut">
-      <section v-for="{ index, month } in shownMonths" :key="month.key" :ref="measure" :data-index="index" class="flow-root">
-        <component :is="monthHeading" class="group-row flex items-baseline justify-between gap-3 px-4 py-2.5 type-body" data-testid="transactions-month">
-          <span>{{ month.label }}</span>
-          <span class="type-caption font-normal">{{ plural(words.inMonth(month.rows.length), month.rows.length) }}</span>
+      <div v-for="{ index, part } in shownParts" :key="part.key" :ref="measure" :data-index="index" class="flow-root">
+        <component :is="monthHeading" v-if="part.heading !== null" class="group-row flex items-baseline justify-between gap-3 px-4 py-2.5 type-body" data-testid="transactions-month">
+          <span>{{ part.heading.label }}</span>
+          <span class="type-caption font-normal">{{ plural(words.inMonth(part.heading.count), part.heading.count) }}</span>
         </component>
-        <ul>
+        <ul :class="{ 'border-t border-default': part.heading === null }">
           <RecordRow
-            v-for="row in month.rows"
+            v-for="row in part.rows"
             :key="row.entry.record.id"
             as="li"
             :aria-setsize="rows.length"
@@ -167,7 +188,7 @@ function placeAndAccount(row: Row): string {
             </span>
           </RecordRow>
         </ul>
-      </section>
+      </div>
     </div>
   </div>
 </template>

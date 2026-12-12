@@ -5,8 +5,14 @@ import { loansAssistant } from '../src/apps/loans/assistant/loansAssistant'
 import { loansReader } from '../src/apps/loans/assistant/loansReader'
 import { LOANS_OPERATIONS } from '../src/apps/loans/assistant/operations/loansOperations'
 import { INFORMAL_LOAN_WRITES } from '../src/apps/loans/informalLoans/application/informalLoanWrites'
-import { INFORMAL_LOAN_RECORDS } from '../src/apps/loans/workbook/domain/loanKinds'
+import { BANK_LOAN_RECORDS, INFORMAL_LOAN_RECORDS, LOAN_SCENARIO_RECORDS } from '../src/apps/loans/workbook/domain/loanKinds'
+import { catalogueOf } from '../src/shared/ai/application/catalogue'
 import { findRecords } from '../src/shared/ai/application/chatReads'
+import { runChatTool } from '../src/shared/ai/application/chatTools'
+import type { ChatChip, ChatTools } from '../src/shared/ai/application/chatTools'
+import { keyOfRecordId } from '../src/shared/storage/domain/recordId'
+import { kunaAssistant } from '../src/shell/assistant/kunaAssistant'
+import { KUNA_CHAT } from '../src/shell/assistant/kunaChat'
 import type { ChatReads, FindRecordsInput } from '../src/shared/ai/application/chatReads'
 import { chatRefs } from '../src/shared/ai/domain/chatRefs'
 import { newPseudonyms } from '../src/shared/privacy/domain/pseudonyms'
@@ -60,7 +66,7 @@ function figureOf(figures: readonly ReportFigure[], label: string): ReportFigure
 }
 
 describe('what the chat reads of Loans', () => {
-  it('reads the nine kinds, with each rate as a percent and each amount in euros', async () => {
+  it('reads the ten kinds, with each rate as a percent and each amount in euros', async () => {
     const { reader } = await readerOfDesk()
     expect(reader.kinds.map((kind) => kind.name)).toEqual([
       'bank-loan',
@@ -71,6 +77,7 @@ describe('what the chat reads of Loans', () => {
       'informal-loan',
       'movement',
       'loan-scenario',
+      'loan-try',
       'scenario-change',
     ])
     expect(fieldsOf(reader, 'rate-period', EXAMPLE_RECORDS['rate-period-later']!)['rate']).toMatchObject({ exposure: 'plain', value: '4%' })
@@ -78,14 +85,23 @@ describe('what the chat reads of Loans', () => {
     expect(fieldsOf(reader, 'informal-loan', EXAMPLE_RECORDS['informal-loan']!)['counterparty']).toMatchObject({ exposure: 'party', value: 'Ana' })
   })
 
-  it('gives an offer its terms as lines and a saved try the loan it starts from', async () => {
+  it('reads offers with their terms as lines and saved tries with the loan they start from, as two kinds', async () => {
     const { reader } = await readerOfDesk()
+    const idsOf = (kind: string) =>
+      reader.kinds
+        .find((candidate) => candidate.name === kind)!
+        .rows()
+        .map((row) => row.id)
+    expect(idsOf('loan-scenario')).toEqual([EXAMPLE_RECORDS['loan-scenario']])
+    expect(idsOf('loan-try')).toEqual([EXAMPLE_RECORDS['loan-try']])
     const offer = fieldsOf(reader, 'loan-scenario', EXAMPLE_RECORDS['loan-scenario']!)
-    expect(offer['loan']).toMatchObject({ exposure: 'ref', ids: [] })
     expect(offer['offer']).toMatchObject({ value: expect.arrayContaining(['amount borrowed 100000.00 EUR', 'instalments 240']) })
-    const tried = fieldsOf(reader, 'loan-scenario', EXAMPLE_RECORDS['loan-scenario-try']!)
-    expect(tried['loan']).toMatchObject({ exposure: 'ref', ids: [EXAMPLE_RECORDS['bank-loan']] })
+    const tried = fieldsOf(reader, 'loan-try', EXAMPLE_RECORDS['loan-try']!)
+    expect(tried['loan']).toMatchObject({ exposure: 'ref', to: 'bank-loan', ids: [EXAMPLE_RECORDS['bank-loan']] })
     const changes = reader.kinds.find((kind) => kind.name === 'scenario-change')!.rows()
+    expect(changes.flatMap((row) => row.fields.filter((field) => field.exposure === 'ref' && field.name !== 'id' && field.ids.length > 0).map((field) => field.name))).toEqual(
+      expect.arrayContaining(['offer', 'try']),
+    )
     expect(changes.map((row) => row.fields.find((field) => field.name === 'on'))).toEqual(
       expect.arrayContaining([expect.objectContaining({ value: '2027-01-01' }), expect.objectContaining({ value: '2026-09-01' })]),
     )
@@ -117,13 +133,38 @@ describe('what the chat reads of Loans', () => {
     expect(reads.refs.holdsStrayFigure('Your rate goes to 4.25%.')).toBe(true)
   })
 
-  it('links a bank loan, an informal loan and a movement to their own pages', async () => {
+  it('links a bank loan, an informal loan, a movement and an offer to their own pages, and a try to its bank loan', async () => {
     const { reader } = await readerOfDesk()
     expect(Object.fromEntries(reader.kinds.flatMap((kind) => (kind.page === undefined ? [] : [[kind.name, kind.page]])))).toEqual({
       'bank-loan': '/loans/bank-loan',
       'informal-loan': '/loans/informal-loan',
       movement: '/loans/informal-loan/movement',
+      'loan-scenario': '/loans/scenario',
+      'loan-try': '/loans/bank-loan',
     })
+  })
+
+  it("shows a try's ref as its bank loan's page and an offer's ref as its Scenario page, never a missing Scenario page", async () => {
+    const desk = await loansDesk(used)
+    const reads = chatReadsOf(desk)
+    const reading = { status: () => 'open' as const, book: () => desk.store.state.workbook, statementPayments: () => [] }
+    const loans = { id: 'loans', name: 'Loans', purpose: 'Your loans.', screens: [], assistant: loansAssistant(reading) }
+    const catalogue = catalogueOf([loans], { ...KUNA_CHAT, assistant: kunaAssistant() })
+    const chips: ChatChip[] = []
+    const tools: ChatTools = { catalogue, reads, attachments: [], readsPdf: true, cited: [], showChip: (chip) => chips.push(chip), showProposal: () => undefined, showWays: () => undefined }
+    const show = (ref: string) => runChatTool(tools, { id: 'call', name: 'show_screen', args: { route: ref, params: [] } })
+
+    const tryRef = reads.refs.recordRef({ app: 'loans', kind: 'loan-try', id: EXAMPLE_RECORDS['loan-try']! })
+    const offerRef = reads.refs.recordRef({ app: 'loans', kind: 'loan-scenario', id: EXAMPLE_RECORDS['loan-scenario']! })
+    expect((await show(tryRef)).isError).toBe(false)
+    expect((await show(offerRef)).isError).toBe(false)
+
+    const book = desk.store.state.workbook!
+    const loan = book.bankLoans.find((held) => held.loan.id === EXAMPLE_RECORDS['bank-loan'])!.loan.id
+    const offer = book.scenarios.find((held) => held.scenario.id === EXAMPLE_RECORDS['loan-scenario'])!.scenario.id
+    const [toLoan, toOffer] = chips.map((chip) => (chip.kind === 'screen' ? chip.to : ''))
+    expect(toLoan).toBe(`/loans/bank-loan?loan=${keyOfRecordId(BANK_LOAN_RECORDS, loan)}`)
+    expect(toOffer).toBe(`/loans/scenario?scenario=${keyOfRecordId(LOAN_SCENARIO_RECORDS, offer)}`)
   })
 })
 

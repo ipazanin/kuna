@@ -66,6 +66,8 @@ export interface ReadableKind {
   readonly sets?: readonly ReadableSet[]
   /** The route of the app's place that opens one record of this kind, which a link to one of its records fills in. */
   readonly page?: `/${string}`
+  /** The ref field whose record `page` opens, for a kind shown on another record's page, such as a try on its bank loan's page. */
+  readonly pageVia?: string
 }
 
 export interface ReadableKindOf<R extends { readonly id: string }> {
@@ -78,6 +80,7 @@ export interface ReadableKindOf<R extends { readonly id: string }> {
   currencyOf(record: R): string
   readonly sets?: readonly { readonly name: string; readonly about: string; holds(record: R): boolean }[]
   readonly page?: `/${string}`
+  readonly pageVia?: keyof R & string
   /** How to tell whether a record is an employee's pay, for a kind whose records can be. Built once for a read and only when a row is asked. */
   payCheck?(): (record: R) => boolean
 }
@@ -144,6 +147,7 @@ export function readableKind<R extends { readonly id: string }>(kind: ReadableKi
     },
     ...(kind.sets === undefined ? {} : { sets: kind.sets.map(({ name, about, holds }) => ({ name, about, ids: () => new Set(kind.rows().flatMap((record) => (holds(record) ? [record.id] : []))) })) }),
     ...(kind.page === undefined ? {} : { page: kind.page }),
+    ...(kind.pageVia === undefined ? {} : { pageVia: kind.pageVia }),
   }
 }
 

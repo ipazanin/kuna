@@ -12,6 +12,7 @@ import { offerBase, scenarioPlan } from '../../scenarios/domain/scenarioPlan'
 import { refusalText, spanOf } from '../../scenarios/presentation/scenarioComparison'
 import { changeSummary } from '../../scenarios/presentation/scenariosView'
 import { words as scenarioWords } from '../../scenarios/presentation/words'
+import { lastCoveredInstalment } from '../../workbook/domain/bankLoan'
 import type { BankLoan, InterimInterest, LoanSubsidy } from '../../workbook/domain/bankLoan'
 import type { ExtraPayment } from '../../workbook/domain/extraPayment'
 import type { ExpectedPlan, InformalLoan } from '../../workbook/domain/informalLoan'
@@ -113,7 +114,7 @@ function shownValue(kind: RecordKind<unknown>, field: string, record: ProposedRe
     }
     case 'subsidy': {
       const subsidy = value as LoanSubsidy
-      return words.proposals.subsidy(formatMoney(subsidy.monthly), subsidy.firstInstalment, subsidy.firstInstalment + subsidy.instalments - 1, subsidy.payer)
+      return words.proposals.subsidy(formatMoney(subsidy.monthly), subsidy.firstInstalment, lastCoveredInstalment(subsidy), subsidy.payer)
     }
     case 'expected': {
       const expected = value as ExpectedPlan

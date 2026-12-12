@@ -66,8 +66,8 @@ const formCategory = defineModel<string>('category', { required: true })
 const heldTarget = defineModel<ShownTarget | null>('target', { default: null })
 
 const emit = defineEmits<{
-  /** The link was added or taken off, so the dialog closes. */
-  done: []
+  /** Adding or taking off a link, which the page runs and leaves after once the write goes through. */
+  write: [write: () => Promise<boolean>]
   /** Add to Loans or Add to Company was picked, with the informal loans a movement can be added to or the categories a cost can go under. */
   add: [adding: AddInApp]
 }>()
@@ -196,20 +196,20 @@ const linkNote = computed(() => {
   return [words.splits(money(filing.interest), money(filing.principal)), differs, split.value ? words.replacesParts : null].filter((sentence): sentence is string => sentence !== null).join(' ')
 })
 
-/** Links the entry to the picked record in Loans, which splits an instalment off into interest and principal, with Undo. */
-async function addLink(): Promise<void> {
+/** Links the entry to the picked record in Loans, which splits an instalment off into interest and principal, with Undo. Whether the write went through. */
+async function addLink(): Promise<boolean> {
   const records = store.state.records
   const target = assetLinked.value
-  if (records === null || target === null) return
+  if (records === null || target === null) return false
   const place = { currency: props.currency, categories: props.categories, language, notes: words.notes }
-  if (await writes.write(words.linked, (unit) => linkEntry(unit, records, props.entry, target, place), { key: 'link', failedTitle: spendingWords.form.notSaved })) emit('done')
+  return writes.write(words.linked, (unit) => linkEntry(unit, records, props.entry, target, place), { key: 'link', failedTitle: spendingWords.form.notSaved })
 }
 
-/** Takes the link off the entry's parts that carry it, with Undo. The entry keeps its category and its parts. */
-async function removeLink(link: RowLink): Promise<void> {
+/** Takes the link off the entry's parts that carry it, with Undo. The entry keeps its category and its parts. Whether the write went through. */
+async function removeLink(link: RowLink): Promise<boolean> {
   const records = store.state.records
-  if (records === null) return
-  if (await writes.write(words.removed, (unit) => unlinkEntry(unit, records, props.entry, link), { key: `remove-link-${rowLinkText(link)}`, failedTitle: spendingWords.form.notSaved })) emit('done')
+  if (records === null) return false
+  return writes.write(words.removed, (unit) => unlinkEntry(unit, records, props.entry, link), { key: `remove-link-${rowLinkText(link)}`, failedTitle: spendingWords.form.notSaved })
 }
 </script>
 
@@ -228,7 +228,7 @@ async function removeLink(link: RowLink): Promise<void> {
             :loading="writes.saving(`remove-link-${key}`)"
             :disabled="writes.busy.value || writes.refused.value"
             data-testid="spending-entry-link-remove"
-            @click="removeLink(link)"
+            @click="emit('write', () => removeLink(link))"
           />
         </div>
       </div>
@@ -260,7 +260,7 @@ async function removeLink(link: RowLink): Promise<void> {
           :loading="writes.saving('link')"
           :disabled="assetLinked === null || unsaved || writes.busy.value || writes.refused.value"
           data-testid="spending-entry-link-add"
-          @click="addLink"
+          @click="emit('write', addLink)"
         />
         <UButton
           v-if="informalLoans.length > 0"

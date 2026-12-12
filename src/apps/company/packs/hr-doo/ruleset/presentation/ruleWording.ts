@@ -150,9 +150,11 @@ export function termFormat(locale: string): TermFormat {
   }
 }
 
-/** A key the law names, such as `last-day-of-following-month`, reads as words. A code or a name such as `PD-IPO` or `Grad Zagreb` stays as written. */
+const TEXT_TERMS: Readonly<Record<string, string>> = words.textTerms
+
+/** A key the law names, such as `last-day-of-following-month`, reads as words in the language on screen. A code or a name such as `PD-IPO` stays as written. */
 function textWording(wording: string): string {
-  return /^[a-z0-9-]+$/.test(wording) && /[a-z]/.test(wording) ? wording.replace(/-/g, ' ') : wording
+  return TEXT_TERMS[wording] ?? wording
 }
 
 export function scalarWording(key: string, term: ScalarTerm, format: TermFormat, currency = 'EUR'): string {

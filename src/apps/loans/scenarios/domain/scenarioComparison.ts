@@ -5,6 +5,7 @@ import type { YearlyRate } from '../../bankLoans/domain/yearlyRate'
 import type { BankLoan } from '../../workbook/domain/bankLoan'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import { monthNumber, monthOf, yearOfMonth } from '../../../../shared/calendar/monthKey'
+import { subtractMoney } from '../../../../shared/money/money'
 import type { Money } from '../../../../shared/money/money'
 
 /** A worked-out scenario in its slot, 1 to 4, which gives its letter and colour for as long as it stays picked. */
@@ -78,6 +79,11 @@ function monthsLater(from: CivilDate, to: CivilDate): number {
 /** How many months later `to` is paid off than `from`, null when either is not. */
 export function payoffMonthsLater(from: CivilDate | null, to: CivilDate | null): number | null {
   return from === null || to === null ? null : monthsLater(from, to)
+}
+
+/** How much more interest an outcome pays than the base's, below zero where it pays less. */
+export function interestAboveBase(outcome: ScenarioOutcome, base: ScenarioOutcome): Money {
+  return subtractMoney(outcome.interest, base.interest)
 }
 
 function cellsOf<Figure>(rule: LineRule<Figure>, scenarios: readonly ComparedScenario[], base: ComparedScenario | null): ComparedCell<Figure>[] {

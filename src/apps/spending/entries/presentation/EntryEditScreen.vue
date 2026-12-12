@@ -309,16 +309,15 @@ async function removeSplit(title: string, key: 'remove-split' | 'remove-receipt'
   )
 }
 
-/** Leaves once a link written on the page lands, as the link's own toast offers its Undo: for the entry's page, or for Entries once a new entry is added with it. */
-function linked(): void {
-  writing.value = true
+/** Where the page goes once a link written on it lands, as the link's own toast offers its Undo: the entry's page, or Entries once a new entry is added with it. */
+function leaveLinked(): void {
   page.value?.leave(entry.value === null ? SPENDING_TRANSACTIONS_ROUTE : entryLink(entry.value))
 }
 
 /** Adds the record in Loans or Company and links the entry to it, holding the entry while the books read the write again. */
 async function saveInApp(): Promise<void> {
   const form = addInAppForm.value
-  if (form !== null) await writeAndLeave(() => form.save(), linked)
+  if (form !== null) await writeAndLeave(() => form.save(), leaveLinked)
 }
 
 async function remove(): Promise<void> {
@@ -444,7 +443,7 @@ watch(
         :linkable="legs === null && kind !== 'transfer'"
         :edited="edited"
         :adding="entry === null"
-        @done="linked"
+        @write="(write: () => Promise<boolean>) => writeAndLeave(write, leaveLinked)"
         @add="addInApp"
       />
       <template v-if="splitting">

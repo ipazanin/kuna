@@ -293,6 +293,23 @@ describe('every words file in Croatian', () => {
   })
 })
 
+describe('a subsidy of one instalment', () => {
+  it('names that one instalment rather than a range from it to itself, in both languages', async () => {
+    vi.resetModules()
+    const english = await import('../src/apps/loans/bankLoans/presentation/words')
+    const englishChat = await import('../src/apps/loans/assistant/words')
+    const { wordsFor } = await inCroatian(() => import('../src/apps/loans/bankLoans/presentation/words'))
+    const { words: croatianChat } = await inCroatian(() => import('../src/apps/loans/assistant/words'))
+
+    expect(english.wordsFor('annuity').changes.subsidyDetail('APN pays', 3, 3, '1 Mar 2027')).toBe('APN pays instalment 3, due 1 Mar 2027')
+    expect(englishChat.words.proposals.subsidy('€100.00', 3, 3, 'APN')).toBe('€100.00 a month, instalment 3, APN')
+    expect(wordsFor('annuity').changes.subsidyDetail('Plaća APN', 3, 3, '1. 3. 2027.')).toBe('Plaća APN 3. anuitet, koji dospijeva 1. 3. 2027.')
+    expect(wordsFor('equal-principal').changes.subsidyDetail('Plaća APN', 3, 3, '1. 3. 2027.')).toBe('Plaća APN 3. ratu, koja dospijeva 1. 3. 2027.')
+    expect(croatianChat.proposals.subsidy('100,00 €', 3, 3, 'APN')).toBe('100,00 € mjesečno, rata 3, APN')
+    expect(wordsFor('annuity').changes.subsidyDetail('Plaća APN', 3, 14, '1. 2. 2028.')).toBe('Plaća APN anuitete od 3. do 14., posljednji dospijeva 1. 2. 2028.')
+  })
+})
+
 describe('the next payment of Loans in Croatian', () => {
   const day = civil('2026-11-02')
   const fromDora = informalLoan({

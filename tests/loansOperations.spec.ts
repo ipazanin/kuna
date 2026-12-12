@@ -132,8 +132,10 @@ describe('an offer from the bank', () => {
     expect((await desk.propose([{ op: 'add-offer', input: { ...printedOffer(null), rate: '3,1,8' } }])).isError).toBe(true)
     expect((await desk.propose([{ op: 'add-offer', input: { ...printedOffer(null), fixedYears: 40, thenVariable: '4' } }])).isError).toBe(true)
     const change = LOANS_OPERATIONS.find((operation) => operation.name === 'change-offer')!
-    const onTry = { ...exampleInput(change, desk, EXAMPLE_RECORDS), scenario: desk.ref('loan-scenario', EXAMPLE_RECORDS['loan-scenario-try']!) }
-    expect((await desk.propose([{ op: 'change-offer', input: onTry }])).text).toContain('not an offer')
+    const asOffer = { ...exampleInput(change, desk, EXAMPLE_RECORDS), scenario: desk.ref('loan-scenario', EXAMPLE_RECORDS['loan-try']!) }
+    expect((await desk.propose([{ op: 'change-offer', input: asOffer }])).text).toContain('not an offer')
+    const onTry = { ...exampleInput(change, desk, EXAMPLE_RECORDS), scenario: desk.ref('loan-try', EXAMPLE_RECORDS['loan-try']!) }
+    expect((await desk.propose([{ op: 'change-offer', input: onTry }])).text).toContain('not a ref Kuna handed out for a loan-scenario')
   })
 })
 

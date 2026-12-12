@@ -969,7 +969,7 @@ export const ownerPayRules: readonly RuleIn<OwnerPayValues>[] = [
       {
         validFrom: day('2025-01-01'),
         validTo: null,
-        value: { rateDay: text('the day the traveller left') },
+        value: { rateDay: text('departure-day') },
         sources: [{ act: 'OdlukaDnevniceInozemstvo', nn: ['16/24'], article: 'item I', url: 'https://narodne-novine.nn.hr/clanci/sluzbeni/2024_02_16_277.html', loadedOn: TRIP_LAW_LOADED_ON }],
         confidence: 'unconfirmed',
         note: 'The Odluka sets 59 per diems in US dollars, and neither it nor the Pravilnik says how a dollar amount turns into euros. Kuna converts at the ECB reference rate of the day the traveller left, which is its reading. An answer from Porezna uprava, or its guidance on the day of the rate, would settle it. 2027 is assumed.',
@@ -1010,7 +1010,7 @@ export const ownerPayRules: readonly RuleIn<OwnerPayValues>[] = [
       {
         validFrom: day('2025-01-01'),
         validTo: null,
-        value: { code: text('17'), month: text('the month the trip is settled'), reportedByDay: count(15) },
+        value: { code: text('17'), month: text('settlement-month'), reportedByDay: count(15) },
         sources: [
           tripParagraphSource('79(6)', 'najkasnije do petnaestog dana u mjesecu za primitak koji je ostvaren, odnosno isplaćen u prethodnom mjesecu'),
           tripParagraphSource(

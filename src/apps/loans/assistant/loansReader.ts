@@ -5,12 +5,13 @@ import { fractionOf, rateText } from '../bankLoans/domain/yearlyRate'
 import type { YearlyRate } from '../bankLoans/domain/yearlyRate'
 import { planStanding } from '../informalLoans/domain/expectedPlan'
 import { informalLoanFigures } from '../informalLoans/domain/informalLoanFigures'
-import { BANK_LOAN_ROUTE, INFORMAL_LOAN_ROUTE, MOVEMENT_ROUTE } from '../overview/presentation/loanLinks'
+import { BANK_LOAN_ROUTE, INFORMAL_LOAN_ROUTE, MOVEMENT_ROUTE, SCENARIO_ROUTE } from '../overview/presentation/loanLinks'
 import { loanKeys } from '../overview/presentation/loanKeys'
 import { owedOnDay } from '../overview/domain/owedTotals'
 import { changeDate } from '../scenarios/domain/loanScenario'
 import type { LoanScenario, OfferTerms, ScenarioChange } from '../scenarios/domain/loanScenario'
 import { workedOffers } from '../scenarios/domain/workedScenario'
+import { lastCoveredInstalment } from '../workbook/domain/bankLoan'
 import type { BankLoan } from '../workbook/domain/bankLoan'
 import type { ExtraPayment } from '../workbook/domain/extraPayment'
 import type { InformalLoan } from '../workbook/domain/informalLoan'
@@ -41,6 +42,7 @@ import type { Money } from '../../../shared/money/money'
 import { nearestBasisPoints, pointsOfShare, writtenPercent } from '../../../shared/money/percent'
 import type { FieldDocs } from '../../../shared/privacy/domain/exposure'
 import type { RecordId } from '../../../shared/storage/domain/recordId'
+import { LOAN_TRY_READS } from './loanTryReads'
 import { words } from './words'
 
 /** What the reader reads from, which `app.ts` hands in over the app's own store, so this folder holds no store. */
@@ -51,18 +53,25 @@ export interface LoansReading {
   statementPayments(): StatementPayments
 }
 
-/** A scenario as the chat reads it: the bank loan a try starts from, or an offer's terms as lines. */
-interface ScenarioRead {
+/** An offer as the chat reads it, with its terms as lines. */
+interface OfferRead {
   readonly id: RecordId
   readonly name: string
-  readonly loan: RecordId | null
   readonly offer: readonly string[]
 }
 
-/** A scenario's change as the chat reads it: its kind, the day it takes effect, and the rest of its terms as lines. */
+/** A try as the chat reads it, with the bank loan it starts from. */
+interface TryRead {
+  readonly id: RecordId
+  readonly name: string
+  readonly loan: RecordId
+}
+
+/** A scenario's change as the chat reads it: the offer or the try it belongs to, its kind, the day it takes effect, and the rest of its terms as lines. */
 interface ScenarioChangeRead {
   readonly id: RecordId
-  readonly scenario: RecordId
+  readonly offer: RecordId | null
+  readonly try: RecordId | null
   readonly kind: ScenarioChange['kind']
   readonly on: CivilDate
   readonly terms: readonly string[]
@@ -90,7 +99,7 @@ const BANK_LOAN_FIELDS: FieldDocs<BankLoan> = {
     read: ({ subsidy }) =>
       subsidy === null
         ? null
-        : `${euros(subsidy.monthly)} a month, instalments ${subsidy.firstInstalment} to ${subsidy.firstInstalment + subsidy.instalments - 1}${subsidy.payer === '' ? '' : `, paid by ${subsidy.payer}`}`,
+        : `${euros(subsidy.monthly)} a month, ${subsidy.instalments === 1 ? `instalment ${subsidy.firstInstalment}` : `instalments ${subsidy.firstInstalment} to ${lastCoveredInstalment(subsidy)}`}${subsidy.payer === '' ? '' : `, paid by ${subsidy.payer}`}`,
   },
   repayment: { exposure: 'plain', meaning: 'annuity, the same instalment every month, or equal-principal, the same share of principal with the interest on top.' },
   share: {
@@ -157,16 +166,22 @@ const MOVEMENT_FIELDS: FieldDocs<Movement> = {
   note: { exposure: 'free-text', meaning: "The owner's note." },
 }
 
-const SCENARIO_FIELDS: FieldDocs<ScenarioRead> = {
-  id: { exposure: 'ref', to: LOAN_SCENARIO_RECORDS.name, meaning: 'The scenario.' },
+const OFFER_FIELDS: FieldDocs<OfferRead> = {
+  id: { exposure: 'ref', to: LOAN_SCENARIO_RECORDS.name, meaning: 'The offer.' },
   name: { exposure: 'free-text', meaning: 'The name the owner or Kuna gave it.' },
-  loan: { exposure: 'ref', to: BANK_LOAN_RECORDS.name, meaning: 'The bank loan a saved try starts from, or none for an offer.' },
-  offer: { exposure: 'plain', meaning: "An offer's terms, each a line. Its first rate and any later ones are scenario changes." },
+  offer: { exposure: 'plain', meaning: "The offer's terms, each a line. Its first rate and any later ones are scenario changes." },
+}
+
+const TRY_FIELDS: FieldDocs<TryRead> = {
+  id: { exposure: 'ref', to: LOAN_TRY_READS.name, meaning: 'The try.' },
+  name: { exposure: 'free-text', meaning: 'The name the owner or Kuna gave it.' },
+  loan: { exposure: 'ref', to: BANK_LOAN_RECORDS.name, meaning: 'The bank loan it starts from, on whose page it shows.' },
 }
 
 const SCENARIO_CHANGE_FIELDS: FieldDocs<ScenarioChangeRead> = {
   id: { exposure: 'ref', to: SCENARIO_CHANGE_RECORDS.name, meaning: 'The change.' },
-  scenario: { exposure: 'ref', to: LOAN_SCENARIO_RECORDS.name, meaning: 'The scenario it belongs to.' },
+  offer: { exposure: 'ref', to: LOAN_SCENARIO_RECORDS.name, meaning: 'The offer it belongs to, or none for a change of a try.' },
+  try: { exposure: 'ref', to: LOAN_TRY_READS.name, meaning: 'The try it belongs to, or none for a change of an offer.' },
   kind: { exposure: 'plain', meaning: 'extra-payment, regular-extra-payment, rate-change, move or term-change.' },
   on: { exposure: 'plain', meaning: 'The day it takes effect: the payment day, or the due date a rate, move or term starts on.' },
   terms: { exposure: 'plain', meaning: 'The rest of its terms, each a line.' },
@@ -187,9 +202,20 @@ function offerLines(terms: OfferTerms): readonly string[] {
   ]
 }
 
-function scenarioRead(scenario: LoanScenario): ScenarioRead {
-  const { start } = scenario
-  return { id: scenario.id, name: scenario.name, loan: start.kind === 'loan' ? start.loan : null, offer: start.kind === 'offer' ? offerLines(start.terms) : [] }
+function offerReads(scenarios: readonly LoanScenario[]): OfferRead[] {
+  return scenarios.flatMap(({ id, name, start }) => (start.kind === 'offer' ? [{ id, name, offer: offerLines(start.terms) }] : []))
+}
+
+function tryReads(scenarios: readonly LoanScenario[]): TryRead[] {
+  return scenarios.flatMap(({ id, name, start }) => (start.kind === 'loan' ? [{ id, name, loan: start.loan }] : []))
+}
+
+function changeReads(scenarios: readonly LoanScenario[], changes: readonly ScenarioChange[]): ScenarioChangeRead[] {
+  const tries = new Set(tryReads(scenarios).map((tried) => tried.id))
+  return changes.map((change) => {
+    const ofTry = tries.has(change.scenario)
+    return { id: change.id, offer: ofTry ? null : change.scenario, try: ofTry ? change.scenario : null, kind: change.kind, on: changeDate(change), terms: changeTerms(change) }
+  })
 }
 
 function changeTerms(change: ScenarioChange): readonly string[] {
@@ -394,19 +420,29 @@ export function loansReader(reading: LoansReading): AppReader {
       }),
       readableKind({
         kind: LOAN_SCENARIO_RECORDS,
-        about: words.reads.loanScenario,
-        fields: SCENARIO_FIELDS,
+        about: words.reads.loanOffer,
+        fields: OFFER_FIELDS,
         dated: null,
-        rows: () => rows((book) => book.readings.loanScenarios.facts.map(scenarioRead)),
+        rows: () => rows((book) => offerReads(book.readings.loanScenarios.facts)),
         currencyOf: inEuros,
+        page: SCENARIO_ROUTE,
+      }),
+      readableKind({
+        kind: LOAN_TRY_READS,
+        about: words.reads.loanTry,
+        fields: TRY_FIELDS,
+        dated: null,
+        rows: () => rows((book) => tryReads(book.readings.loanScenarios.facts)),
+        currencyOf: inEuros,
+        page: BANK_LOAN_ROUTE,
+        pageVia: 'loan',
       }),
       readableKind({
         kind: SCENARIO_CHANGE_RECORDS,
         about: words.reads.scenarioChange,
         fields: SCENARIO_CHANGE_FIELDS,
         dated: 'on',
-        rows: () =>
-          rows((book) => book.readings.scenarioChanges.facts.map((change) => ({ id: change.id, scenario: change.scenario, kind: change.kind, on: changeDate(change), terms: changeTerms(change) }))),
+        rows: () => rows((book) => changeReads(book.readings.loanScenarios.facts, book.readings.scenarioChanges.facts)),
         currencyOf: inEuros,
       }),
     ],

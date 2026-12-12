@@ -1,5 +1,6 @@
 import { annuity, equalPrincipalInstalment, monthlyInterest } from './yearlyRate'
 import type { YearlyRate } from './yearlyRate'
+import { lastCoveredInstalment } from '../../workbook/domain/bankLoan'
 import type { BankLoan, LoanSubsidy } from '../../workbook/domain/bankLoan'
 import type { ExtraPayment } from '../../workbook/domain/extraPayment'
 import type { RatePeriod } from '../../workbook/domain/ratePeriod'
@@ -52,7 +53,7 @@ function sharesToRepay(balance: Money, shareBalance: Money, shareCount: number):
 
 /** What the subsidy pays of the instalment with this number: its monthly amount, or the whole payment when that is less. */
 function subsidyOf(subsidy: LoanSubsidy | null, number: number, payment: Money): Money {
-  if (subsidy === null || number < subsidy.firstInstalment || number >= subsidy.firstInstalment + subsidy.instalments) return ZERO
+  if (subsidy === null || number < subsidy.firstInstalment || number > lastCoveredInstalment(subsidy)) return ZERO
   return subsidy.monthly < payment ? subsidy.monthly : payment
 }
 

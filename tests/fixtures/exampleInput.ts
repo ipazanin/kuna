@@ -11,8 +11,10 @@ interface RefsHandedOut {
  * for the id the spec's books give that name, and a file it names as the id of the file attached to the chat.
  */
 export function exampleInput(operation: AssistantOperation, chat: RefsHandedOut, ids: Readonly<Record<string, string>>, attached: string | null = null): Record<string, unknown> {
-  const refOf = (kind: string | undefined, named: unknown): unknown => {
-    if (kind === undefined || typeof named !== 'string') return named
+  const refOf = (kinds: string | readonly string[] | undefined, named: unknown): unknown => {
+    if (kinds === undefined || typeof named !== 'string') return named
+    // A field that takes either of two kinds takes the one the example names its record after, such as loan-try for a try.
+    const kind = typeof kinds === 'string' ? kinds : (kinds.find((candidate) => named === candidate || named.startsWith(`${candidate}-`)) ?? kinds[0]!)
     if (kind === ATTACHMENT_REF) {
       if (attached === null) throw new Error(`The example of ${operation.name} names a file, and the spec attaches none.`)
       return attached

@@ -4,9 +4,8 @@ import UButton from '@nuxt/ui/components/Button.vue'
 
 import AccountMoneyText from '../../accounts/presentation/AccountMoneyText.vue'
 import { rowTone } from '../../categories/presentation/amountTone'
-import { entryLine } from '../../entries/presentation/entryLine'
+import { entryCells, entryLine } from '../../entries/presentation/entryLine'
 import { entriesNewestFirst } from '../../rates/domain/euroRows'
-import { isSplit } from '../../workbook/domain/rowItems'
 import type { SpendingBook } from '../../workbook/domain/readSpendingBook'
 import { entryLink, transactionsLink } from './spendingLinks'
 import { words } from './words'
@@ -43,17 +42,14 @@ const lines = computed(() =>
   entriesNewestFirst(props.book, props.rates)
     .slice(0, SHOWN)
     .map((row) => {
-      const { title, details, category } = entryLine(row, byId.value, true)
+      const { title, details } = entryLine(row, byId.value, true)
       const day = recentDayLabel(row.transaction.date, props.day)
-      const split = isSplit(row.items)
       return {
         row,
         title,
         day,
         caption: [day, details].join(' · '),
-        payee: row.transaction.payee,
-        category: split ? entryWords.splitEntry : (category?.name ?? entryWords.waitsOnReview),
-        note: split ? '' : (row.items[0]?.note ?? ''),
+        cells: entryCells(row, byId.value),
         euros: row.account.currency === EURO || row.euros === null ? '' : formatMoney(row.euros, 'always'),
       }
     }),
@@ -76,11 +72,11 @@ const lines = computed(() =>
         <RecordRow v-for="line in lines" :key="line.row.transaction.id" :to="entryLink(line.row.transaction)">
           <td class="align-top text-toned">{{ line.day }}</td>
           <th scope="row" class="cell-wraps text-start align-top font-normal">
-            <DrillLink v-if="line.payee !== ''" kind="record" :to="entryLink(line.row.transaction)" class="text-highlighted" data-testid="spending-latest-row">{{ line.payee }}</DrillLink>
+            <DrillLink v-if="line.cells.payee !== ''" kind="record" :to="entryLink(line.row.transaction)" class="text-highlighted" data-testid="spending-latest-row">{{ line.cells.payee }}</DrillLink>
             <DrillLink v-else kind="record" :to="entryLink(line.row.transaction)" :label="line.title" class="text-muted" data-testid="spending-latest-row">–</DrillLink>
-            <span v-if="line.note !== ''" class="block type-caption">{{ line.note }}</span>
+            <span v-if="line.cells.note !== ''" class="block type-caption">{{ line.cells.note }}</span>
           </th>
-          <td class="cell-wraps align-top text-toned">{{ line.category }}</td>
+          <td class="cell-wraps align-top text-toned">{{ line.cells.category }}</td>
           <td class="cell-wraps align-top text-toned">{{ line.row.account.name }}</td>
           <td class="text-end align-top">
             <AccountMoneyText :cents="line.row.transaction.amount" :currency="line.row.account.currency" :tone="rowTone(line.row.items, book.categories)" />

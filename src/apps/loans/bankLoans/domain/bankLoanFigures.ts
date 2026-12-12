@@ -1,4 +1,5 @@
 import { balanceOn, interestOf, nextPayment, paymentsAfter, paymentsInYear, payoffDate, subsidyLastCovered } from './loanFigures'
+import { lastCoveredInstalment } from '../../workbook/domain/bankLoan'
 import type { PaymentSplit } from './loanFigures'
 import type { PlanRow } from './loanPlan'
 import type { MonthBalance } from '../../balances/domain/monthBalance'
@@ -57,7 +58,7 @@ export function bankLoanFigures(book: BankLoanBook, day: CivilDate): BankLoanFig
             lastCovered,
             ended: lastCovered <= day,
             instalmentsLeft: instalmentsAfter.filter((row) => row.subsidy > 0).length,
-            after: plan.find((row) => row.kind === 'instalment' && row.number === subsidy.firstInstalment + subsidy.instalments)?.payment ?? null,
+            after: plan.find((row) => row.kind === 'instalment' && row.number === lastCoveredInstalment(subsidy) + 1)?.payment ?? null,
           },
     payoff: payoffDate(plan),
     instalmentsLeft: instalmentsAfter.length,

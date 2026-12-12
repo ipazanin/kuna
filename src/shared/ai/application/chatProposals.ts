@@ -86,12 +86,12 @@ function resolvedStep(app: string, proposer: AppProposer, step: ProposeInput['st
   const problems = schemaProblems(input, operation.input)
   if (problems.length > 0) return `${operation.name}: ${problems.join('. ')}. Its page ${app}/op/${operation.name} shows its input and an example that works.`
   /** The id a ref stands for, a `$` name as it is, or null for neither. */
-  const idOf = (value: unknown, kind: string): string | null => {
+  const idOf = (value: unknown, kind: string | readonly string[]): string | null => {
     if (typeof value === 'string' && names.has(value)) return value
     const record = typeof value === 'string' ? reads.refs.recordOf(value) : null
-    return record === null || record.app !== app || record.kind !== kind ? null : record.id
+    return record === null || record.app !== app || ![kind].flat().includes(record.kind) ? null : record.id
   }
-  const notARef = (field: string, kind: string) => `${operation.name}: ${field} is not a ref Kuna handed out for a ${kind}, or a $ name of an earlier step.`
+  const notARef = (field: string, kind: string | readonly string[]) => `${operation.name}: ${field} is not a ref Kuna handed out for a ${[kind].flat().join(' or a ')}, or a $ name of an earlier step.`
   const resolved: Record<string, unknown> = {}
   for (const [field, value] of Object.entries(input)) {
     const kind = operation.refs[field]

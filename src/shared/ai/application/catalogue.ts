@@ -189,11 +189,19 @@ async function lawPageAt(law: ReadonlyMap<string, readonly LawSource[]>, path: s
   return { text: lawSectionPage(app, source.name, file, at), citation: { path, file: file.title, heading: at === 0 ? null : file.sections[at]!.heading, checked: file.checked } }
 }
 
-/** The parameter of a kind's own page that takes a ref of one of its records, or null when no place of the app declares one. */
-export function recordPageParam(placeParams: ReadonlyMap<string, PlaceParams>, app: string, kind: Pick<ReadableKind, 'name' | 'page'>): string | null {
+/** The kind whose ref a link to a record of this kind fills in: its own, or that of the ref field its page goes through. */
+export function pageKindOf(kind: Pick<ReadableKind, 'name' | 'fields' | 'pageVia'>): string | null {
+  if (kind.pageVia === undefined) return kind.name
+  const via = kind.fields.find((field) => field.name === kind.pageVia)
+  return via?.exposure === 'ref' && !via.list ? via.to : null
+}
+
+/** The parameter of a kind's page that takes a ref of one of its records, or of the record its page goes through, or null when no place of the app declares one. */
+export function recordPageParam(placeParams: ReadonlyMap<string, PlaceParams>, app: string, kind: Pick<ReadableKind, 'name' | 'fields' | 'page' | 'pageVia'>): string | null {
   const declared = kind.page === undefined ? undefined : placeParams.get(kind.page)
-  if (declared === undefined || declared.app !== app) return null
-  return Object.entries(declared.params).find(([, shape]) => typeof shape !== 'string' && 'kind' in shape && shape.kind === kind.name)?.[0] ?? null
+  const pageKind = pageKindOf(kind)
+  if (declared === undefined || declared.app !== app || pageKind === null) return null
+  return Object.entries(declared.params).find(([, shape]) => typeof shape !== 'string' && 'kind' in shape && shape.kind === pageKind)?.[0] ?? null
 }
 
 /** How a filter and a sort treat each class of field, as a kind's page says it. */
@@ -237,7 +245,13 @@ function kindPage(kind: ReadableKind, linksToPage: boolean): string {
       'Sets find_records keeps to with only',
       (kind.sets ?? []).map((set) => `- ${set.name}: ${set.about}`),
     ),
-    ...(linksToPage ? ['A ref of one links to its own page: pass the ref to show_screen as the route.'] : []),
+    ...(linksToPage
+      ? [
+          kind.pageVia === undefined
+            ? 'A ref of one links to its own page: pass the ref to show_screen as the route.'
+            : `A ref of one links to the page of its ${kind.pageVia}: pass the ref to show_screen as the route.`,
+        ]
+      : []),
   ].join('\n')
 }
 

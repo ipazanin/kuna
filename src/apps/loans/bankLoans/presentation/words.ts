@@ -169,7 +169,8 @@ export const en = {
     noSubsidy: 'No subsidy on this loan.',
     addSubsidy: 'Add subsidy',
     subsidyMonthly: (amount: string) => `${amount} a month`,
-    subsidyDetail: (pays: string, firstInstalment: number, lastInstalment: number, day: string) => `${pays} instalments ${firstInstalment} to ${lastInstalment}, the last due ${day}`,
+    subsidyDetail: (pays: string, firstInstalment: number, lastInstalment: number, day: string) =>
+      firstInstalment === lastInstalment ? `${pays} instalment ${firstInstalment}, due ${day}` : `${pays} instalments ${firstInstalment} to ${lastInstalment}, the last due ${day}`,
     extraPayments: 'Extra payments',
     extraPaymentsSubtitle: 'Principal paid back early, for a shorter term or a lower instalment.',
     noExtraPayment: 'No extra payments yet.',
@@ -520,7 +521,8 @@ export const hr: Translation<typeof en> = {
     noSubsidy: 'Ovaj kredit nema subvenciju.',
     addSubsidy: 'Dodaj subvenciju',
     subsidyMonthly: (amount) => `${amount} mjesečno`,
-    subsidyDetail: (pays, firstInstalment, lastInstalment, day) => `${pays} anuitete od ${firstInstalment}. do ${lastInstalment}., posljednji dospijeva ${day}`,
+    subsidyDetail: (pays, firstInstalment, lastInstalment, day) =>
+      firstInstalment === lastInstalment ? `${pays} ${firstInstalment}. anuitet, koji dospijeva ${day}` : `${pays} anuitete od ${firstInstalment}. do ${lastInstalment}., posljednji dospijeva ${day}`,
     extraPayments: 'Prijevremene otplate',
     extraPaymentsSubtitle: 'Glavnica vraćena prije roka, za kraći rok otplate ili niži anuitet.',
     noExtraPayment: 'Još nema prijevremenih otplata.',
@@ -815,7 +817,8 @@ export const hrEqualPrincipal: Translation<typeof en> = {
     ...hr.changes,
     ratePeriodsSubtitle: 'Kamatna stopa od svakog dospijeća nadalje. Nova stopa mijenja samo kamatu, a glavnica u rati ostaje ista.',
     subsidySubtitle: 'Ono što treća strana plaća od svake rate koju pokriva.',
-    subsidyDetail: (pays, firstInstalment, lastInstalment, day) => `${pays} rate od ${firstInstalment}. do ${lastInstalment}., posljednja dospijeva ${day}`,
+    subsidyDetail: (pays, firstInstalment, lastInstalment, day) =>
+      firstInstalment === lastInstalment ? `${pays} ${firstInstalment}. ratu, koja dospijeva ${day}` : `${pays} rate od ${firstInstalment}. do ${lastInstalment}., posljednja dospijeva ${day}`,
     extraPaymentsSubtitle: 'Glavnica vraćena prije roka, za kraći rok otplate ili nižu ratu.',
     extraDetail: (day, effect) => `${day}, ${CROATIAN_EQUAL_PRINCIPAL_EFFECTS[effect].label.toLowerCase()}`,
     lateInstalments: 'Zakašnjele rate',

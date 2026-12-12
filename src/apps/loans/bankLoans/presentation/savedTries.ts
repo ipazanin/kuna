@@ -3,7 +3,7 @@ import { wordsFor } from './words'
 import type { words } from './words'
 import { NO_COSTS } from '../../scenarios/domain/loanScenario'
 import { scenarioOutcome } from '../../scenarios/domain/scenarioOutcome'
-import { payoffMonthsLater } from '../../scenarios/domain/scenarioComparison'
+import { interestAboveBase, payoffMonthsLater } from '../../scenarios/domain/scenarioComparison'
 import { asItStands } from '../../scenarios/domain/scenarioPlan'
 import { scenarioKey, workedScenario } from '../../scenarios/domain/workedScenario'
 import { refusalText, spanOf, spanText } from '../../scenarios/presentation/scenarioComparison'
@@ -53,7 +53,7 @@ export function savedTries(book: BankLoanBook, scenarios: readonly ScenarioBook[
           ? refusalText(worked.plan)
           : stands === null || outcome === null
             ? null
-            : [interestAgainst(outcome.interest, stands.interest), ...(months === null || months === 0 ? [] : [spanText(months)])].join(', ')
+            : [interestAgainst(interestAboveBase(outcome, stands)), ...(months === null || months === 0 ? [] : [spanText(months)])].join(', ')
       const [only] = kept.changes
       const title = kept.changes.length === 1 && only?.kind === 'term-change' ? tryName(only, loanWords) : kept.scenario.name
       return { key: worked.key, title, detail: effect === null ? summary : `${summary} ${effect}`, kept }

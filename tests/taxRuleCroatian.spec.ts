@@ -37,6 +37,19 @@ describe('the tax rule page in Croatian', () => {
     expect(readFileSync('src/apps/company/packs/hr-doo/ruleset/presentation/RuleDetail.vue', 'utf8')).toContain('{{ words.detail.notePeriod(note.period) }}')
   })
 
+  it('words a text value the rule keeps as a key in the language on screen, and leaves a code as written', async () => {
+    const { ruleView, termFormat } = await inCroatian(() => import('../src/apps/company/packs/hr-doo/ruleset/presentation/ruleWording'))
+    const wordingOf = (id: string, key: string) =>
+      ruleView(
+        rules.find((rule) => rule.id === id)!,
+        termFormat('hr-HR'),
+        day('2026-06-01'),
+      ).rows.find((row) => row.key === key)?.cells[0]?.wording
+
+    expect(wordingOf('hr.pit.foreign-per-diem-rate', 'rateDay')).toBe('dan polaska na put')
+    expect(wordingOf('hr.pit.trip-joppd', 'code')).toBe('17')
+  })
+
   it('shows each version note in Croatian', async () => {
     const { ruleView, termFormat } = await inCroatian(() => import('../src/apps/company/packs/hr-doo/ruleset/presentation/ruleWording'))
     const { words } = await inCroatian(() => import('../src/apps/company/packs/hr-doo/ruleset/presentation/words'))

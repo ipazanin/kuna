@@ -1,7 +1,7 @@
 import { changeDate } from '../domain/loanScenario'
 import type { LoanChange, LoanCosts } from '../domain/loanScenario'
 import type { MoveBreakEven } from '../domain/scenarioOutcome'
-import { comparedOffers } from '../domain/scenarioComparison'
+import { comparedOffers, interestAboveBase } from '../domain/scenarioComparison'
 import type { PickedScenario } from '../domain/scenarioSlots'
 import type { WorkedScenario } from '../domain/workedScenario'
 import { compareScenarios, letterOf, refusalText, spanOf } from './scenarioComparison'
@@ -18,7 +18,7 @@ import type { ScenarioBook } from '../../workbook/domain/readLoanBook'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import { dayLabel, daySpanInText } from '../../../../shared/calendar/dayLabel'
 import { lastDayOf, monthOf } from '../../../../shared/calendar/monthKey'
-import { negateMoney, subtractMoney } from '../../../../shared/money/money'
+import { negateMoney } from '../../../../shared/money/money'
 import type { Money } from '../../../../shared/money/money'
 import { formatMoney, formatRate } from '../../../../shared/money/moneyFormat'
 import { plural } from '../../../../shared/text/translation'
@@ -141,15 +141,14 @@ export function scenarioRows(worked: readonly WorkedScenario[], compared: readon
     const { terms } = entry.kept.scenario.start
     const what = plural(words.summary.offer(formatMoney(terms.principal), terms.instalments), terms.instalments)
     const effect =
-      'refused' in entry.plan ? refusalText(entry.plan) : entry.outcome === null || baseOutcome === null || entry.key === base ? null : interestAgainst(entry.outcome.interest, baseOutcome.interest)
+      'refused' in entry.plan ? refusalText(entry.plan) : entry.outcome === null || baseOutcome === null || entry.key === base ? null : interestAgainst(interestAboveBase(entry.outcome, baseOutcome))
     const detail = [...(mark === null ? [words.list.notCompared] : []), what, ...(effect === null ? [] : [effect])].join(' · ')
     return [{ key: entry.key, name: entry.name, mark, detail, kept: entry.kept }]
   })
 }
 
-/** "€1,234.56 less interest", more, or the same. */
-export function interestAgainst(figure: Money, base: Money): string {
-  const difference = subtractMoney(figure, base)
-  if (difference === 0) return words.list.sameInterest
-  return difference < 0 ? words.list.lessInterest(formatMoney(negateMoney(difference))) : words.list.moreInterest(formatMoney(difference))
+/** "€1,234.56 less interest", more, or the same, for how much more interest than the base a scenario pays. */
+export function interestAgainst(aboveBase: Money): string {
+  if (aboveBase === 0) return words.list.sameInterest
+  return aboveBase < 0 ? words.list.lessInterest(formatMoney(negateMoney(aboveBase))) : words.list.moreInterest(formatMoney(aboveBase))
 }

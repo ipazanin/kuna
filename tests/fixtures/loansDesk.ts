@@ -66,7 +66,7 @@ export const EXAMPLE_RECORDS: Readonly<Record<string, string>> = {
   'informal-loan': ANA.id,
   movement: REPAID.id,
   'loan-scenario': OFFER.id,
-  'loan-scenario-try': TRY.id,
+  'loan-try': TRY.id,
 }
 
 /** A Loans file where every operation's example has what it needs, with the chat's refs and the cards it was shown. */

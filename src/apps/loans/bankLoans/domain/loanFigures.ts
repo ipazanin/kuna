@@ -1,5 +1,6 @@
 import { dueDateOf } from './loanPlan'
 import type { PlanRow } from './loanPlan'
+import { lastCoveredInstalment } from '../../workbook/domain/bankLoan'
 import type { BankLoan } from '../../workbook/domain/bankLoan'
 import type { LateInstalment } from '../../workbook/domain/lateInstalment'
 import type { RatePeriod } from '../../workbook/domain/ratePeriod'
@@ -161,7 +162,7 @@ const SUBSIDY_REPAID_WITHIN_MONTHS = 24
 
 /** The due date of the last instalment the subsidy covers, as the loan was signed. */
 export function subsidyLastCovered(loan: BankLoan): CivilDate | null {
-  return loan.subsidy === null ? null : dueDateOf(loan, loan.subsidy.firstInstalment + loan.subsidy.instalments - 1)
+  return loan.subsidy === null ? null : dueDateOf(loan, lastCoveredInstalment(loan.subsidy))
 }
 
 /** The last day on which repaying early means paying the subsidy back, or null for a loan without a subsidy. */

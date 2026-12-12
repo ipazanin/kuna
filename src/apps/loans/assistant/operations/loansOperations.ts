@@ -6,6 +6,7 @@ import { acceptingBrowserFileCards, withBrowserFileCards } from '../../../../sha
 import type { BrowserFile } from '../../../../shared/app/browserFileCards'
 import { BANK_INSTALMENT, RATE, RATE_OR_NULL, countText, printedInstalmentOf } from './operationTexts'
 import { loansCardOf } from './proposalLines'
+import { LOAN_TRY_READS } from '../loanTryReads'
 import {
   BANK_LOAN_WRITES,
   EXTRA_PAYMENT_WRITES,
@@ -317,7 +318,7 @@ const LOAN_OPERATIONS: readonly AssistantOperation[] = [
     name: 'copy-scenario',
     about: 'Copies an offer or a saved try with its changes, under a new name, or under the name the Scenarios screen gives a copy for null.',
     input: inputOf({ scenario: TEXT, name: TEXT_OR_NULL }),
-    refs: { scenario: LOAN_SCENARIO_RECORDS.name },
+    refs: { scenario: [LOAN_SCENARIO_RECORDS.name, LOAN_TRY_READS.name] },
     creates: null,
     alone: false,
     example: { scenario: 'loan-scenario', name: null },
@@ -326,10 +327,10 @@ const LOAN_OPERATIONS: readonly AssistantOperation[] = [
     name: 'delete-scenario',
     about: 'Deletes an offer or a saved try with its changes.',
     input: inputOf({ scenario: TEXT }),
-    refs: { scenario: LOAN_SCENARIO_RECORDS.name },
+    refs: { scenario: [LOAN_SCENARIO_RECORDS.name, LOAN_TRY_READS.name] },
     creates: null,
     alone: false,
-    example: { scenario: 'loan-scenario-try' },
+    example: { scenario: 'loan-try' },
   },
   {
     name: 'add-informal-loan',

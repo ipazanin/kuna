@@ -7,7 +7,9 @@ import { FILTER_OPS, SORT_DIRECTIONS } from '../domain/recordFilters'
 import type { ChatAttachment } from '../domain/chatAttachments'
 import type { CheckedProposal } from '../../app/assistantOperations'
 import type { Catalogue, PlaceParams } from './catalogue'
-import { ISSUES_ROUTE, recordPageParam } from './catalogue'
+import { ISSUES_ROUTE, pageKindOf, recordPageParam } from './catalogue'
+import type { ReadableKind } from '../../app/assistantReader'
+import type { RecordOfRef } from '../domain/chatRefs'
 import { readAttachment } from './attachmentReads'
 import type { AttachmentRead } from './attachmentReads'
 import { RECEIPT_KIND, matchReceipts, matchRecords } from './chatMatches'
@@ -419,15 +421,28 @@ function filledAddress(route: string, declared: PlaceParams | undefined, params:
   return `${route.split('?')[0]}?${query}`
 }
 
+/** The ref a link to the record fills in: its own, or that of the record its kind's page goes through, or null when it holds none. */
+function refOnPage(kind: ReadableKind, record: RecordOfRef, ref: string, reads: ChatReads): string | null {
+  const pageKind = pageKindOf(kind)
+  if (kind.pageVia === undefined || pageKind === null) return pageKind === null ? null : ref
+  const via = kind
+    .rows()
+    .find((row) => row.id === record.id)
+    ?.fields.find((field) => field.name === kind.pageVia)
+  const id = via?.exposure === 'ref' ? via.ids[0] : undefined
+  return id === undefined ? null : reads.refs.recordRef({ app: record.app, kind: pageKind, id })
+}
+
 /** The page of the record a ref stands for, with the ref filled in, or why not. */
 function recordAddress({ catalogue, reads }: ChatTools, ref: string, params: ShowInput['params']): { readonly to: string; readonly label: string } | ChatToolAnswer {
   const record = reads.refs.recordOf(ref)!
   const kind = reads.readers.get(record.app)?.reader.kinds.find((candidate) => candidate.name === record.kind)
   const name = kind === undefined ? null : recordPageParam(catalogue.placeParams, record.app, kind)
   const page = kind?.page
-  if (page === undefined || name === null) return refusal('That record has no page of its own. Link the screen that lists it.')
+  const pageRef = kind === undefined ? null : refOnPage(kind, record, ref, reads)
+  if (page === undefined || name === null || pageRef === null) return refusal('That record has no page of its own. Link the screen that lists it.')
   if (params.length > 0) return refusal('A link to a record takes no other parameters. Pass an empty list.')
-  const to = filledAddress(page, catalogue.placeParams.get(page), [{ name, value: ref }], reads)
+  const to = filledAddress(page, catalogue.placeParams.get(page), [{ name, value: pageRef }], reads)
   return typeof to === 'string' ? { to, label: catalogue.routes.get(page) ?? page } : to
 }
 

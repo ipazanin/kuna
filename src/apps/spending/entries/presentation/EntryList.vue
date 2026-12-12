@@ -60,7 +60,8 @@ const props = withDefaults(
     offersPicking?: boolean
     /** False on an account's own page, where every row is on that account. */
     showAccount?: boolean
-    heading?: 'h2' | 'h3'
+    /** The heading of each day in the narrow list, one level under the heading of the card around it. */
+    dayHeading?: 'h2' | 'h3'
     /** Whether an entry offers to take a receipt photo. */
     takesReceipt: (entry: Transaction) => boolean
     /** The names of the shared costs a part may be in, by their ids. */
@@ -70,7 +71,7 @@ const props = withDefaults(
     /** What the search over the list holds, which finds a line by its payees, notes, categories and amounts. */
     search?: string
   }>(),
-  { showAccount: true, heading: 'h2', picked: null, offersPicking: false, homes: () => new Map(), lead: 'payee', search: '' },
+  { showAccount: true, dayHeading: 'h2', picked: null, offersPicking: false, homes: () => new Map(), lead: 'payee', search: '' },
 )
 
 const emit = defineEmits<{ pick: [entry: Transaction]; receipt: [entry: AskedElement] }>()
@@ -294,7 +295,7 @@ function showMenu(line: Line): void {
   <div v-else v-bind="$attrs" class="near-figures pb-2">
     <div ref="start" :style="{ paddingTop: `${before}px`, paddingBottom: `${after}px` }" @focusin="focusIn" @focusout="focusOut">
       <section v-for="{ index, group } in dayItems" :key="group.day" :ref="measure" :data-index="index" class="flow-root">
-        <component :is="heading" class="group-row px-4 py-2.5 type-body sm:px-5" data-testid="spending-day">{{ dayLabel(group.day) }}</component>
+        <component :is="dayHeading" class="group-row px-4 py-2.5 type-body sm:px-5" data-testid="spending-day">{{ dayLabel(group.day) }}</component>
         <ul class="row-list divide-y divide-default">
           <template v-for="line in group.lines" :key="keyOf(line)">
             <SharedCostRow

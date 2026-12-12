@@ -45,7 +45,7 @@ export const en = {
     },
     interim: (amount: string, day: string) => `${amount} on ${day}`,
     subsidy: (monthly: string, firstInstalment: number, lastInstalment: number, payer: string) =>
-      `${monthly} a month, instalments ${firstInstalment} to ${lastInstalment}${payer === '' ? '' : `, ${payer}`}`,
+      `${monthly} a month, ${firstInstalment === lastInstalment ? `instalment ${firstInstalment}` : `instalments ${firstInstalment} to ${lastInstalment}`}${payer === '' ? '' : `, ${payer}`}`,
     expected: (monthly: string, dayNumber: number, from: string) => `${monthly} a month on day ${dayNumber}, from ${from}`,
     offer: (lender: string, principal: string, span: string, payout: string) => `${lender === '' ? '' : `${lender}, `}${principal} over ${span}, paid out ${payout}`,
     costs: (upfront: string, monthly: string, yearly: string) => `${upfront} up front, ${monthly} a month, ${yearly} a year`,
@@ -88,8 +88,9 @@ export const en = {
     loanShare: 'Your part of what a bank loan you took out with others owes, from a day on.',
     informalLoan: 'Money owed between people, with no interest.',
     movement: 'More borrowed, or some repaid or forgiven, on an informal loan.',
-    loanScenario: 'A loan offer being weighed, or a try saved on a bank loan you have. Never counted as a loan.',
-    scenarioChange: 'One change a scenario makes: an extra payment, a later rate, a move to another bank or a new term.',
+    loanOffer: 'A loan offer being weighed, with a page of its own. Never counted as a loan.',
+    loanTry: "A try saved on a bank loan you have, shown on that loan's page. Never counted as a loan.",
+    scenarioChange: 'One change an offer or a try makes: an extra payment, a later rate, a move to another bank or a new term.',
   },
   reports: {
     balances: { title: 'what the loans owe', about: 'What you owe and are owed on a day, each bank loan with its next instalment and payoff, and each informal loan by its start.' },
@@ -171,7 +172,8 @@ export const hr: Translation<typeof en> = {
       bankInstalment: 'Rata koju je banka navela',
     },
     interim: (amount, day) => `${amount} na dan ${day}`,
-    subsidy: (monthly, firstInstalment, lastInstalment, payer) => `${monthly} mjesečno, rate od ${firstInstalment} do ${lastInstalment}${payer === '' ? '' : `, ${payer}`}`,
+    subsidy: (monthly, firstInstalment, lastInstalment, payer) =>
+      `${monthly} mjesečno, ${firstInstalment === lastInstalment ? `rata ${firstInstalment}` : `rate od ${firstInstalment} do ${lastInstalment}`}${payer === '' ? '' : `, ${payer}`}`,
     expected: (monthly, dayNumber, from) => `${monthly} mjesečno, ${dayNumber}. u mjesecu, od ${from}`,
     offer: (lender, principal, span, payout) => `${lender === '' ? '' : `${lender}, `}${principal} na ${span}, isplata ${payout}`,
     costs: (upfront, monthly, yearly) => `${upfront} unaprijed, ${monthly} mjesečno, ${yearly} godišnje`,
@@ -215,8 +217,9 @@ export const hr: Translation<typeof en> = {
     loanShare: 'Vaš dio duga po kreditu koji ste podigli s drugima, od nekog dana nadalje.',
     informalLoan: 'Novac koji ljudi duguju jedni drugima, bez kamata.',
     movement: 'Još posuđeno, ili dio vraćen ili otpisan, na pozajmici.',
-    loanScenario: 'Ponuda za kredit koju razmatrate ili spremljeni pokušaj na kreditu koji imate. Nikad se ne broji kao kredit.',
-    scenarioChange: 'Jedna promjena scenarija: prijevremena otplata, kasnija stopa, prelazak u drugu banku ili novi rok.',
+    loanOffer: 'Ponuda za kredit koju razmatrate, sa svojom stranicom. Nikad se ne broji kao kredit.',
+    loanTry: 'Pokušaj spremljen na kreditu koji imate, prikazan na stranici tog kredita. Nikad se ne broji kao kredit.',
+    scenarioChange: 'Jedna promjena ponude ili pokušaja: prijevremena otplata, kasnija stopa, prelazak u drugu banku ili novi rok.',
   },
   reports: {
     balances: { title: 'koliko krediti duguju', about: 'Koliko dugujete i koliko vam duguju na dan, svaki kredit sa sljedećom ratom i otplatom, a svaka pozajmica po početku.' },

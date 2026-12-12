@@ -31,6 +31,7 @@ import { savedTries } from './savedTries'
 import SubsidyDialog from './SubsidyDialog.vue'
 import WhatIfPanel from './WhatIfPanel.vue'
 import type { InstalmentStanding } from '../domain/instalmentPayments'
+import { lastCoveredInstalment } from '../../workbook/domain/bankLoan'
 import type { LateInstalment } from '../../workbook/domain/lateInstalment'
 import type { LoanShare } from '../../workbook/domain/loanShare'
 import type { RatePeriod } from '../../workbook/domain/ratePeriod'
@@ -124,7 +125,7 @@ const subsidyLines = computed((): ChangeLine[] => {
     {
       key: 'subsidy',
       title: loanWords.value.changes.subsidyMonthly(formatMoney(subsidy.monthly)),
-      detail: loanWords.value.changes.subsidyDetail(loanWords.value.subsidyPays(subsidy.payer), subsidy.firstInstalment, subsidy.firstInstalment + subsidy.instalments - 1, dayLabel(lastCovered)),
+      detail: loanWords.value.changes.subsidyDetail(loanWords.value.subsidyPays(subsidy.payer), subsidy.firstInstalment, lastCoveredInstalment(subsidy), dayLabel(lastCovered)),
     },
   ]
 })
