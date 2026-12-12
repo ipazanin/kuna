@@ -117,7 +117,7 @@ function placeAndAccount(row: Row): string {
         <td :colspan="columns" class="p-0" :style="{ height: `${before}px` }" />
       </tr>
     </tbody>
-    <tbody v-for="{ index, part } in shownParts" :key="part.key" :ref="measure" :data-index="index">
+    <tbody v-for="{ index, part } in shownParts" :key="part.key" :ref="measure" :data-index="index" :class="{ 'ruled-body': part.heading === null }">
       <tr v-if="part.heading !== null" class="group-row" :aria-rowindex="part.firstRow" data-testid="transactions-month">
         <th scope="rowgroup" :colspan="columns" class="text-start">
           {{ part.heading.label }} <span class="type-caption font-normal">· {{ plural(words.inMonth(part.heading.count), part.heading.count) }}</span>
@@ -154,7 +154,7 @@ function placeAndAccount(row: Row): string {
   </FigureTable>
   <div v-else class="pt-3 pb-2" data-testid="transactions-rows">
     <div ref="start" :style="{ paddingTop: `${before}px`, paddingBottom: `${after}px` }" @focusin="focusIn" @focusout="focusOut">
-      <div v-for="{ index, part } in shownParts" :key="part.key" :ref="measure" :data-index="index" class="flow-root">
+      <section v-for="{ index, part } in shownParts" :key="part.key" :ref="measure" :data-index="index" class="flow-root">
         <component :is="monthHeading" v-if="part.heading !== null" class="group-row flex items-baseline justify-between gap-3 px-4 py-2.5 type-body" data-testid="transactions-month">
           <span>{{ part.heading.label }}</span>
           <span class="type-caption font-normal">{{ plural(words.inMonth(part.heading.count), part.heading.count) }}</span>
@@ -188,7 +188,7 @@ function placeAndAccount(row: Row): string {
             </span>
           </RecordRow>
         </ul>
-      </div>
+      </section>
     </div>
   </div>
 </template>
