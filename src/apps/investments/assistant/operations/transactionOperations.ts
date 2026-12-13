@@ -34,7 +34,7 @@ import { decimalShown, decimalText } from '../../../../shared/money/decimal'
 import type { UnitOfWork } from '../../../../shared/storage/application/repository'
 import { newRecordId, recordIdOf } from '../../../../shared/storage/domain/recordId'
 import { bookedRowNote } from './importOperations'
-import { DECIMAL, DECIMAL_OR_NULL, decimalOf, unchanged } from './investmentSteps'
+import { DECIMAL, DECIMAL_OR_NULL, NOTHING_BESIDE, decimalOf } from './investmentSteps'
 import type { CardBooks, InvestmentSteps, StepWritten } from './investmentSteps'
 
 /**
@@ -436,19 +436,19 @@ export const TRANSACTION_STEPS: InvestmentSteps = {
       const deposit = matchingDeposit(record.record, instrument, recordIdOf(CASH_MOVEMENT_RECORDS, newRecordId()), transactionWords.form.alreadyHeldNote)
       writeTransaction(unit, null, record)
       writeTransaction(unit, null, { kind: 'cash-movement', record: deposit })
-      return unchanged(card)
+      return NOTHING_BESIDE
     }
     const form = BY_NAME.get(operation)!
     if (operation.startsWith('add-')) {
       const row = booksRows(form) ? bookedRow(card, input[ASKED_ROW]) : null
       const record = drafted(card, form, null, input, row === null ? [] : [row.question.booking!])
       writeTransaction(unit, null, record)
-      return row === null ? unchanged(card) : { ...unchanged(card), notes: [bookedRowNote(transactionRecordKind(record.kind).noun, row.question)] }
+      return row === null ? NOTHING_BESIDE : { ...NOTHING_BESIDE, notes: [bookedRowNote(transactionRecordKind(record.kind).noun, row.question)] }
     }
     const id = card.idOf(input[RECORD])
     const before = form.held(card.book).find((entry) => entry.record.id === id)
     if (before === undefined) throw new StepRefused(words.refusals.recordGone(form.noun))
     writeTransaction(unit, before, operation.startsWith('change-') ? withImportFacts(before, drafted(card, form, before, input)) : null)
-    return unchanged(card)
+    return NOTHING_BESIDE
   },
 }

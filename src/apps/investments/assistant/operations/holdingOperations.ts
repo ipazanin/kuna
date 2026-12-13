@@ -18,7 +18,7 @@ import { words } from '../words'
 import { currencyCodeOf } from '../../../../shared/money/currencyCode'
 import { sumDecimal } from '../../../../shared/money/decimal'
 import type { Decimal } from '../../../../shared/money/decimal'
-import { DECIMAL, DECIMAL_OR_NULL, countryOfStep, decimalOf, unchanged } from './investmentSteps'
+import { DECIMAL, DECIMAL_OR_NULL, NOTHING_BESIDE, countryOfStep, decimalOf } from './investmentSteps'
 import type { CardBooks, InvestmentSteps } from './investmentSteps'
 
 /** One line of the targets as the model writes it: a group of the mix, or an account for the account mix, and its percent. */
@@ -142,19 +142,19 @@ export const HOLDING_STEPS: InvestmentSteps = {
       case 'set-targets': {
         const mix = choiceOf(MIXES, field['mix'] as string, 'mix')!
         replaceRows(unit, TARGET_WRITES, card.book.targets, wantedTargets(mix, field['targets'] as readonly TargetLine[], card))
-        return unchanged(card)
+        return NOTHING_BESIDE
       }
       case 'clear-targets':
         if (card.book.targets.length === 0) throw new StepRefused(words.refusals.noTargets)
         replaceRows(unit, TARGET_WRITES, card.book.targets, [])
-        return unchanged(card)
+        return NOTHING_BESIDE
       case 'set-check': {
         const check: CheckName = choiceOf(CHECKS, field['check'] as string, 'check')!
         const held = card.book.checks.find((setting) => setting.check === check) ?? null
         const threshold = field['threshold'] === null ? (held?.threshold ?? CHECK_DEFAULTS[check]) : thresholdOf(field['threshold'] as string)
         const on = field['on'] === null ? held?.off !== true : choiceOf(['yes', 'no'], field['on'] as string, 'on') === 'yes'
         writeCheck(unit, held, check, threshold, on)
-        return unchanged(card)
+        return NOTHING_BESIDE
       }
       default: {
         if (typeof field['instrument'] === 'string' && field['instrument'].startsWith('$')) throw new StepRefused(words.refusals.benchmarkOnLaterCard)
@@ -162,8 +162,7 @@ export const HOLDING_STEPS: InvestmentSteps = {
         const changes = benchmarkChanges(card.book.instruments, chosen)
         if (changes.length === 0) throw new StepRefused(chosen === null ? 'There is no benchmark to clear.' : 'That is the benchmark already.')
         changes.forEach((change) => unit.of(INSTRUMENT_WRITES).change(change.before, change.after))
-        const after = new Map(changes.map((change) => [change.after.id, change.after]))
-        return { ...unchanged(card), book: { ...card.book, instruments: card.book.instruments.map((instrument) => after.get(instrument.id) ?? instrument) } }
+        return NOTHING_BESIDE
       }
     }
   },

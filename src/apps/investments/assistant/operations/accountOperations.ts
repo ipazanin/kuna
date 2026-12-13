@@ -1,7 +1,7 @@
 import { datedPeriodsRefusal, periodsOfText } from '../../../../shared/app/accountSource'
 import { writeInvestmentAccount } from '../../holdings/application/accountSourceWrites'
 import { INVESTMENT_ACCOUNT_WRITES } from '../../holdings/application/holdingWrites'
-import { accountSources, sourcesSaid } from '../../imports/domain/accountIntake'
+import { accountSources } from '../../imports/domain/accountIntake'
 import { words as settingsWords } from '../../settings/presentation/words'
 import { BY_HAND_SOURCES, INVESTMENT_SOURCES } from '../../workbook/domain/investmentAccount'
 import type { InvestmentAccount, InvestmentPeriod } from '../../workbook/domain/investmentAccount'
@@ -12,7 +12,7 @@ import { refuseOnErrors } from '../../../../shared/app/operationTexts'
 import { StepRefused } from '../../../../shared/app/proposedWrites'
 import { words } from '../words'
 import { newRecordId, recordIdOf } from '../../../../shared/storage/domain/recordId'
-import { unchanged } from './investmentSteps'
+import { NOTHING_BESIDE } from './investmentSteps'
 import type { InvestmentSteps } from './investmentSteps'
 
 const SOURCES_ABOUT =
@@ -81,7 +81,7 @@ export const ACCOUNT_STEPS: InvestmentSteps = {
           sources: sourcesOf(field['sources'], BY_HAND_SOURCES),
         }
         writeInvestmentAccount(unit, card.book, null, account)
-        return { book: sourcesSaid({ ...card.book, accounts: [...card.book.accounts, account] }), made: account.id, fetchesPricesOf: [], notes: [], heldBack: [] }
+        return { ...NOTHING_BESIDE, made: account.id }
       }
       case 'change-account': {
         const before = accountOf(field['account'])
@@ -89,11 +89,11 @@ export const ACCOUNT_STEPS: InvestmentSteps = {
         const note = field['note'] === null ? before.note : (field['note'] as string).trim()
         const after: InvestmentAccount = { ...before, name, note, sources: sourcesOf(field['sources'], accountSources(card.book).get(before.id) ?? BY_HAND_SOURCES) }
         writeInvestmentAccount(unit, card.book, before, after)
-        return { ...unchanged(card), book: sourcesSaid({ ...card.book, accounts: card.book.accounts.map((account) => (account.id === before.id ? after : account)) }) }
+        return NOTHING_BESIDE
       }
       default:
         unit.of(INVESTMENT_ACCOUNT_WRITES).remove(accountOf(field['account']))
-        return unchanged(card)
+        return NOTHING_BESIDE
     }
   },
 }

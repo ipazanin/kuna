@@ -5,7 +5,7 @@ import { TEXT, inputOf } from '../../../../shared/app/operationInput'
 import { StepRefused } from '../../../../shared/app/proposedWrites'
 import { words } from '../words'
 import { setSetting } from '../../../../shared/storage/application/settingWrites'
-import { unchanged } from './investmentSteps'
+import { NOTHING_BESIDE } from './investmentSteps'
 import type { InvestmentSteps } from './investmentSteps'
 
 /** The value a step sets, checked as the Tax screen's list allows it: a code of the 2023 table, none, or blank to clear it. */
@@ -30,6 +30,6 @@ export const SETTING_STEPS: InvestmentSteps = {
   ],
   write(unit, card, { input }) {
     setSetting(unit, SETTING_WRITES, card.storedSettings, SURTAX_CITY_2023_KEY, surtaxCityValue(String(input['value'])))
-    return unchanged(card)
+    return NOTHING_BESIDE
   },
 }

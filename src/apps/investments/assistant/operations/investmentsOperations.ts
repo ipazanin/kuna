@@ -1,3 +1,4 @@
+import type { InvestmentBook } from '../../workbook/domain/investmentBook'
 import type { InvestmentsBooks } from '../../workbook/domain/investmentsBooks'
 import { INVESTMENT_PARTS, readInvestmentBook } from '../../workbook/domain/readInvestmentBook'
 import type { InvestmentsRecords } from '../../workbook/domain/readInvestmentBook'
@@ -78,7 +79,6 @@ function planned(unit: UnitOfWork, books: OpenBooks<InvestmentsBooks>, steps: re
   refuseBesideImport(steps, IMPORTING)
   refuseRowBookedTwice(steps)
   const staged = cardRecords(books.records, INVESTMENTS_CARD_RECORDS)
-  let book = books.workbook.book
   const storedSettings = recordsOf(books.records.settings)
   const made = new Map<string, string>()
   const fetches: PricesFetched[] = []
@@ -87,9 +87,15 @@ function planned(unit: UnitOfWork, books: OpenBooks<InvestmentsBooks>, steps: re
   for (const step of steps) {
     const part = PART_OF.get(step.operation)
     if (part === undefined) throw new StepRefused(words.refusals.noSuchOperation)
-    const card: CardBooks = { book, rates: ports.rates(), pricesFile: ports.pricesFile(), storedSettings, mailReport: ports.mailReport(), idOf: (value) => made.get(String(value)) ?? String(value) }
+    const card: CardBooks = {
+      book: bookOf(staged.records()),
+      rates: ports.rates(),
+      pricesFile: ports.pricesFile(),
+      storedSettings,
+      mailReport: ports.mailReport(),
+      idOf: (value) => made.get(String(value)) ?? String(value),
+    }
     const written = part.write(staged.unit, card, step)
-    book = written.book
     if (step.as !== null && written.made !== null) made.set(step.as, written.made)
     fetches.push(...written.fetchesPricesOf)
     notes.push(...written.notes)
@@ -102,6 +108,11 @@ function planned(unit: UnitOfWork, books: OpenBooks<InvestmentsBooks>, steps: re
 /** How a card reaches the Investments file's records, by the part that holds each kind. */
 const INVESTMENTS_CARD_RECORDS = partsAccess<InvestmentsRecords>(INVESTMENT_PARTS, codecOfInvestmentsKind)
 
+/** The book the records make, read as the file is read. */
+function bookOf(records: InvestmentsRecords): InvestmentBook {
+  return readInvestmentBook(records, INVESTMENT_SETTING_CHECKS, INVESTMENT_RETIRED_SETTING_KEYS).book
+}
+
 /** How the chat's steps become one write of the Investments file. The card says which holdings' prices Accept fetches and what an import leaves, from its own plan. */
 function investmentsWork(appName: string, ports: InvestmentsPorts, fetching: (fetches: readonly PricesFetched[]) => void = () => {}): ProposalWork<InvestmentsBooks, never, Planned> {
   return {
@@ -110,12 +121,7 @@ function investmentsWork(appName: string, ports: InvestmentsPorts, fetching: (fe
     card: (checked, { workbook, records }, { fetches, notes }) => {
       fetching(fetches)
       return {
-        groups: proposalGroupsOf(
-          checked,
-          workbook.book,
-          readInvestmentBook(recordsAfter(records, INVESTMENTS_CARD_RECORDS, checked), INVESTMENT_SETTING_CHECKS, INVESTMENT_RETIRED_SETTING_KEYS).book,
-          notes,
-        ),
+        groups: proposalGroupsOf(checked, workbook.book, bookOf(recordsAfter(records, INVESTMENTS_CARD_RECORDS, checked)), notes),
         outside: fetches.length === 0 ? [] : [words.proposals.pricesFetched([...new Set(fetches.map(({ name }) => name))])],
       }
     },

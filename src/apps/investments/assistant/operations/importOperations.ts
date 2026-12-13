@@ -1,6 +1,5 @@
 import { RECORD_NOTES } from '../../imports/application/recordNotes'
 import { writeWorkbookImport } from '../../imports/application/workbookImport'
-import { accountSources, sourcesSaid } from '../../imports/domain/accountIntake'
 import { importableRecords } from '../../imports/domain/importedRecords'
 import { LOOK_ALIKES } from '../../../../shared/money/lookAlikeBookings'
 import type { WaitReason, WorkbookDryRun, WorkbookRows } from '../../imports/domain/importDryRun'
@@ -38,6 +37,7 @@ import type { RecordNoun } from '../../../../shared/storage/domain/recordKind'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import { fold } from '../../../../shared/text/fold'
 import { plural } from '../../../../shared/text/translation'
+import { NOTHING_BESIDE } from './investmentSteps'
 import type { CardBooks, InvestmentSteps, StepWritten } from './investmentSteps'
 
 const ACCEPT_MAIL_REPORT = 'accept-mail-report'
@@ -273,7 +273,7 @@ function importedRows(
     ...(place !== null && dryRun.skipped.length > 0 ? [plural(words.proposals.forTheModel.unreadable(dryRun.skipped.length), dryRun.skipped.length)] : []),
   ]
   const fetchesPricesOf = dryRun.added.instruments.filter((instrument) => instrument.prices !== 'manual').map((instrument) => ({ name: instrument.name, askedAgain: null }))
-  return { written: { book: dryRun.planned, made: null, fetchesPricesOf, notes: [...questions, ...skippedInKuna, ...warned], heldBack }, leftOut }
+  return { written: { made: null, fetchesPricesOf, notes: [...questions, ...skippedInKuna, ...warned], heldBack }, leftOut }
 }
 
 /** Why copied rows cannot go in, row by row and by field, so the AI can copy them again. It quotes nothing that was copied. */
@@ -471,7 +471,7 @@ export const IMPORT_STEPS: InvestmentSteps = {
       if (!isRowsRead(read) || held === null) throw new StepRefused(words.refusals.noMailedReport)
       const { written, leftOut } = importedRows(unit, card, read.rows, { ...ANSWERED_BY_DEFAULTS, asked: askedOf(field), where: { ...words.proposals.mailReport, lead: null } })
       writeLeftOut(unit, card.book, held, leftOut)
-      return { ...written, book: sourcesSaid(written.book, accountSources(card.book)) }
+      return written
     }
     const switchedOff = field['on'] !== null && choiceOf(['yes', 'no'], field['on'] as string, 'on') === 'no'
     if (field['on'] !== null && !switchedOff) throw new StepRefused(words.refusals.readerConsent)
@@ -485,6 +485,6 @@ export const IMPORT_STEPS: InvestmentSteps = {
     const typed = MAIL_FIELDS.reduce((reader, name) => (field[name] === null ? reader : withMailField(reader, name, texts)), heldOrNewReader(held))
     const after = { ...typed, on, since: null }
     writeReader(unit, card.book, held, after)
-    return { book: sourcesSaid({ ...card.book, mailReaders: [...card.book.mailReaders.filter((reader) => reader.id !== after.id), after] }), made: null, fetchesPricesOf: [], notes: [], heldBack: [] }
+    return NOTHING_BESIDE
   },
 }

@@ -31,7 +31,7 @@ export function decimalOf(text: string, field: string): Decimal {
   return value
 }
 
-/** The books a step of a card is planned on: the file as the card's earlier steps leave it, and the rates the dialog fills a rate from. */
+/** The books a step of a card is planned on: the file as the records the card's earlier steps wrote leave it, and the rates the dialog fills a rate from. */
 export interface CardBooks {
   readonly book: InvestmentBook
   /** The ECB's rates as the prices file holds them, or null before it is read. */
@@ -53,9 +53,8 @@ export interface PricesFetched {
   readonly askedAgain: string | null
 }
 
-/** What a step leaves for the steps after it, and the holding whose prices Accept fetches. */
+/** What a step leaves beside its records: the record a later step names, the holdings whose prices Accept fetches, and its notes. */
 export interface StepWritten {
-  readonly book: InvestmentBook
   /** The id of the record it made, which a later step names by the step's `$` name, or null. */
   readonly made: string | null
   /** The priced holdings the step adds or reprices, whose closes Accept fetches as the holding dialog and the import do. */
@@ -72,10 +71,8 @@ export interface InvestmentSteps {
   write(unit: UnitOfWork, card: CardBooks, step: ProposalStep): StepWritten
 }
 
-/** A step that leaves the books as they were for the steps after it. */
-export function unchanged(card: CardBooks): StepWritten {
-  return { book: card.book, made: null, fetchesPricesOf: [], notes: [], heldBack: [] }
-}
+/** A step that leaves nothing beside the records it writes. */
+export const NOTHING_BESIDE: StepWritten = { made: null, fetchesPricesOf: [], notes: [], heldBack: [] }
 
 /** Operations whose card writes nothing to the books, such as an answer this device keeps or a run of the prices file. Each goes alone on its card. */
 export interface SideCards {

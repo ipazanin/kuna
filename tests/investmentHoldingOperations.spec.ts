@@ -92,6 +92,19 @@ describe('targets', () => {
     const again = await desk.propose([{ op: 'clear-targets', input: {} }])
     expect(again.text).toContain('holds no targets')
   })
+
+  it('plans a later step on the targets the earlier steps of its card leave', async () => {
+    const desk = await investmentsDesk(used)
+    const twice = await desk.propose([
+      { op: 'clear-targets', input: {} },
+      { op: 'clear-targets', input: {} },
+    ])
+    expect(twice.text).toContain('holds no targets')
+    const replaced = await desk.propose([{ op: 'clear-targets', input: {} }, setTargets('class', [{ group: 'stocks', percent: '100' }]), { op: 'clear-targets', input: {} }])
+    expect(replaced.isError).toBe(false)
+    await desk.accept()
+    expect(bookOf(desk).targets).toEqual([])
+  })
 })
 
 describe('checks', () => {
