@@ -93,6 +93,14 @@ describe("the chat's listing of a holding whose vendor gives no usable price", (
     expect(desk.fetches.askedAgain).toEqual([['alphavantage:SHARE.DEX']])
   })
 
+  it('takes a foundAt without the trailing slash of the page its search cited', async () => {
+    const desk = await investmentsDesk(used)
+    desk.listings.found = []
+    desk.cited.push('https://x.example/q/')
+
+    expect((await desk.propose([listingStep(desk, { prices: 'alphavantage', sourceSymbol: 'SHARE.DEX', foundAt: 'https://x.example/q' })])).isError).toBe(false)
+  })
+
   it('asks for the web when no vendor search can be asked, and refuses half a listing', async () => {
     const desk = await investmentsDesk(used)
     desk.listings.canSearch = false

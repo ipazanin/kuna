@@ -76,12 +76,35 @@ export function daysBetween(from: CivilDate, to: CivilDate): number {
 export function weekdaysBetween(from: CivilDate, to: CivilDate): number {
   let count = 0
   for (let day = toUtc(from); day <= toUtc(to); day += MILLISECONDS_PER_DAY) {
-    const weekday = new Date(day).getUTCDay()
-    if (weekday !== 0 && weekday !== 6) {
+    if (isWeekdayAt(day)) {
       count += 1
     }
   }
   return count
+}
+
+/** Whether the day is a Monday to Friday. A public holiday on one is still a weekday. */
+export function isWeekday(date: CivilDate): boolean {
+  return isWeekdayAt(toUtc(date))
+}
+
+/** The day itself when it is a weekday, otherwise the weekday before it. */
+export function weekdayOnOrBefore(date: CivilDate): CivilDate {
+  let candidate = date
+  while (!isWeekday(candidate)) {
+    candidate = addDays(candidate, -1)
+  }
+  return candidate
+}
+
+/** The weekday before the day, the latest whose rate or close a fetch on the day is sure to find. */
+export function weekdayBefore(date: CivilDate): CivilDate {
+  return weekdayOnOrBefore(addDays(date, -1))
+}
+
+function isWeekdayAt(utc: number): boolean {
+  const weekday = new Date(utc).getUTCDay()
+  return weekday !== 0 && weekday !== 6
 }
 
 export function yearOf(date: CivilDate): number {

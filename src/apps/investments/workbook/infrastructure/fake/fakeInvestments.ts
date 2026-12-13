@@ -36,9 +36,8 @@ import { emptyInvestmentsDocument } from '../investmentsDocument'
 import { reportRowKey } from '../../../imports/domain/reportKey'
 import { pricesDay } from '../../../prices/application/pricesUpdate'
 import { rateSeriesKey } from '../../../prices/domain/pricesFile'
-import { isTradingDay } from '../../../prices/domain/tradingDays'
 import { FAKE_SERIES, FAKE_WRONG_SYMBOL, fakeClose } from '../../../prices/infrastructure/fake/fakePrices'
-import { addDays, parseCivilDate } from '../../../../../shared/calendar/civilDate'
+import { addDays, parseCivilDate, weekdayOnOrBefore } from '../../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../../shared/calendar/civilDate'
 import { addMonths, dayMonthsLater, lastDayOf, monthOf } from '../../../../../shared/calendar/monthKey'
 import { EURO, currencyCodeOf } from '../../../../../shared/money/currencyCode'
@@ -527,15 +526,6 @@ function earlierReportDeposit(today: CivilDate): CashMovement {
   return { ...deposit, id: fixedId(CASH_MOVEMENT_RECORDS, 908), importKeys: [reportRowKey(fakeMailReader().recipe, 'U0000001', '8000000000001')] }
 }
 
-/** The weekday on or before the day. */
-function weekdayBefore(date: CivilDate): CivilDate {
-  let found = date
-  while (!isTradingDay('weekdays', found)) {
-    found = addDays(found, -1)
-  }
-  return found
-}
-
 /** The deposit a waiting row of the fake Spending broker set pays, 2.32 less than the row since the broker took its cut. */
 function paidDeposit(today: CivilDate): CashMovement {
   const date = fakePaidDepositDay(today)
@@ -544,8 +534,8 @@ function paidDeposit(today: CivilDate): CashMovement {
 
 /** Two deposits into the World ETF, seven and three months before the fake build's day, each spent at that day's close, with ids of their own so every load holds the same records. */
 function youngRecords(today: CivilDate): WorkbookDocument['records'] {
-  const first = weekdayBefore(dayMonthsLater(today, -7))
-  const second = weekdayBefore(dayMonthsLater(today, -3))
+  const first = weekdayOnOrBefore(dayMonthsLater(today, -7))
+  const second = weekdayOnOrBefore(dayMonthsLater(today, -3))
   return {
     ...stored(INVESTMENT_ACCOUNT_RECORDS, [BROKER_ONE]),
     ...stored(INSTRUMENT_RECORDS, [WORLD_ETF]),

@@ -2,6 +2,7 @@ import type { AiPart, AiTextPart } from '../domain/aiPart'
 import { maskIdentifiers } from '../../privacy/domain/maskIdentifiers'
 import { NO_TOKENS, addedTokens, costOfRequest, spentNothing, usageOf } from '../domain/modelUsage'
 import type { AiUsage, ModelTokens } from '../domain/modelUsage'
+import { webAddress } from '../domain/webAddress'
 import { SecretInRequest } from './egressGuard'
 import { ModelRequestFailed } from './modelPort'
 import type { ModelPort, ModelTool, ModelTurn, ToolCall, ToolResult, WebFound, WebSource } from './modelPort'
@@ -129,16 +130,6 @@ function shownSources(sources: readonly WebSource[]): readonly WebSource[] {
     return address === undefined ? [] : [{ url: address.href, title: source.title.trim() === '' ? address.hostname : source.title }]
   })
   return [...new Map(pages.map((page) => [page.url, page])).values()]
-}
-
-/** The address when it is an http or https one. `URL.parse` is missing on Safari before 18, so this catches the constructor's throw. */
-function webAddress(text: string): URL | undefined {
-  try {
-    const address = new URL(text)
-    return address.protocol === 'https:' || address.protocol === 'http:' ? address : undefined
-  } catch {
-    return undefined
-  }
 }
 
 /** What a tool result says in place of a photo or PDF pages the model has read and answered on, which the history no longer carries. */

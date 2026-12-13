@@ -1,4 +1,4 @@
-import { addDays, parseCivilDate, weekdaysBetween } from '../../calendar/civilDate'
+import { addDays, parseCivilDate, weekdayBefore } from '../../calendar/civilDate'
 import type { CivilDate } from '../../calendar/civilDate'
 import { EURO } from '../../money/currencyCode'
 import type { CurrencyCode } from '../../money/currencyCode'
@@ -26,13 +26,6 @@ export interface EcbAsk {
   readonly currency: CurrencyCode
   readonly askFrom: CivilDate
   readonly seriesFrom: CivilDate
-}
-
-/** The weekday before the day, the latest whose rate a fetch on the day is sure to find. */
-function weekdayBefore(day: CivilDate): CivilDate {
-  let candidate = addDays(day, -1)
-  while (weekdaysBetween(candidate, candidate) === 0) candidate = addDays(candidate, -1)
-  return candidate
 }
 
 /** Whether the file holds the ECB's rates of each currency from the day it is needed on, however old the newest. */

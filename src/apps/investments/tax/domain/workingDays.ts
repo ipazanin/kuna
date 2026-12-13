@@ -1,9 +1,5 @@
-import { addDays, civilDate, weekdaysBetween, yearOf } from '../../../../shared/calendar/civilDate'
+import { addDays, civilDate, isWeekday, yearOf } from '../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
-
-export function isWeekday(day: CivilDate): boolean {
-  return weekdaysBetween(day, day) === 1
-}
 
 /** The day `count` days that count after the day, or before it for a count below zero. */
 function countedDaysAfter(day: CivilDate, count: number, counts: (candidate: CivilDate) => boolean): CivilDate {
@@ -26,11 +22,6 @@ export function weekdaysAfter(day: CivilDate, count: number): CivilDate {
 /** The day itself when it is a weekday, otherwise the next weekday, as a deadline moves past a weekend. */
 export function weekdayOnOrAfter(day: CivilDate): CivilDate {
   return isWeekday(day) ? day : weekdaysAfter(day, 1)
-}
-
-/** The day itself when it is a weekday, otherwise the weekday before it. */
-export function weekdayOnOrBefore(day: CivilDate): CivilDate {
-  return isWeekday(day) ? day : weekdaysAfter(day, -1)
 }
 
 const YEARS_PER_CENTURY = 100

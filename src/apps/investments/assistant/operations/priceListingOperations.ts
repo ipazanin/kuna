@@ -12,6 +12,7 @@ import { words } from '../words'
 import type { AssistantOperation, ProposalStep } from '../../../../shared/app/assistantOperations'
 import { TEXT, TEXT_OR_NULL, found, inputOf } from '../../../../shared/app/operationInput'
 import { StepRefused } from '../../../../shared/app/proposedWrites'
+import { webAddress, webPageOf } from '../../../../shared/ai/domain/webAddress'
 import type { InvestmentSteps } from './investmentSteps'
 import { savedTexts } from './instrumentOperations'
 
@@ -103,15 +104,10 @@ function listedInWords(listings: readonly SearchedListing[]): string {
     .join('; ')
 }
 
-/** The address of a web page the model gave, or null when it is not one. */
-function webAddress(text: string | null): string | null {
-  if (text === null) return null
-  try {
-    const address = new URL(text.trim())
-    return address.protocol === 'https:' || address.protocol === 'http:' ? `${address.host}${address.pathname === '/' ? '' : address.pathname}` : null
-  } catch {
-    return null
-  }
+/** The host and path of a web page the model gave, or null when it is not one. */
+function webPage(text: string | null): string | null {
+  const address = text === null ? undefined : webAddress(text)
+  return address === undefined ? null : webPageOf(address)
 }
 
 function refused(reason: string): Refused {
@@ -130,7 +126,7 @@ async function listingOfStep(step: ProposalStep, book: InvestmentBook, ports: Li
   const prices = step.input['prices'] as string | null
   const symbol = (step.input['sourceSymbol'] as string | null)?.trim() ?? null
   if ((prices === null) !== (symbol === null || symbol === '')) return refused('Give prices and sourceSymbol together, or both null for the search to pick.')
-  const address = webAddress(step.input['foundAt'] as string | null)
+  const address = webPage(step.input['foundAt'] as string | null)
   if (step.input['foundAt'] !== null && address === null) return refused('foundAt is the web address of the page that shows the symbol, starting with https.')
   const search = ports.listings.canSearch() ? await searched(instrument, ports) : null
   if (prices === null || symbol === null) {
@@ -149,7 +145,7 @@ async function listingOfStep(step: ProposalStep, book: InvestmentBook, ports: Li
     const others = search === null || search.listings.length === 0 ? '' : ` It finds ${listedInWords(search.listings)}.`
     return refused(`The vendors' symbol search does not find ${symbol} at ${prices}.${others} Propose a listing it finds, or give foundAt, the page that shows ${symbol} at ${prices}.`)
   }
-  if (!cited.some((page) => webAddress(page) === address))
+  if (!cited.some((page) => webPage(page) === address))
     return refused(`Your web search in this message cited no page at ${address}. Search the web for ${symbol} at ${prices}, cite the page that shows it, and give its address as foundAt.`)
   return { listing: { symbol, name: instrument.name, mic: null, currency: null, proposedType: null, sources: [prices] }, where: { by: 'web', address } }
 }
