@@ -59,7 +59,8 @@ jobs:
   # Side by side with verify, each on its own machine, since one machine takes nearly two hours for all of them.
   # A push runs the visual shards at the four widths a design review looks at, and the nightly run at all nine.
   # The touch check splits by width, and each width into two unbroken halves of its steps, since a step may build on the one before it.
-  # GitHub runs 20 jobs at once, so a few start when the short ones end. Each half still ends well before the slowest visual shard.
+  # GitHub runs 20 jobs at once, and a job past that waits for a free machine, so verify and these jobs are 20 in all.
+  # A touch half ends well before the slowest visual shard, so one of them also runs the short checks.
   checks:
     name: ${{ matrix.check }} check ${{ matrix.selection }}
     runs-on: ubuntu-latest
@@ -67,29 +68,28 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { check: visual, selection: --shard 1/16 }
-          - { check: visual, selection: --shard 2/16 }
-          - { check: visual, selection: --shard 3/16 }
-          - { check: visual, selection: --shard 4/16 }
-          - { check: visual, selection: --shard 5/16 }
-          - { check: visual, selection: --shard 6/16 }
-          - { check: visual, selection: --shard 7/16 }
-          - { check: visual, selection: --shard 8/16 }
-          - { check: visual, selection: --shard 9/16 }
-          - { check: visual, selection: --shard 10/16 }
-          - { check: visual, selection: --shard 11/16 }
-          - { check: visual, selection: --shard 12/16 }
-          - { check: visual, selection: --shard 13/16 }
-          - { check: visual, selection: --shard 14/16 }
-          - { check: visual, selection: --shard 15/16 }
-          - { check: visual, selection: --shard 16/16 }
-          # The shards run with hidden scrollbars, so the shell's flows and the docked chat run once more with a classic scrollbar's gutter.
-          - { check: visual, selection: "--classic-scrollbars --only 'sidebar*,chat-resize,shell-squeeze,menu-lit,skip-link,quick-jump*'" }
-          - { check: touch, selection: --widths 360 --shard 1/2 }
+          - { check: visual, selection: --shard 1/15 }
+          - { check: visual, selection: --shard 2/15 }
+          - { check: visual, selection: --shard 3/15 }
+          - { check: visual, selection: --shard 4/15 }
+          - { check: visual, selection: --shard 5/15 }
+          - { check: visual, selection: --shard 6/15 }
+          - { check: visual, selection: --shard 7/15 }
+          - { check: visual, selection: --shard 8/15 }
+          - { check: visual, selection: --shard 9/15 }
+          - { check: visual, selection: --shard 10/15 }
+          - { check: visual, selection: --shard 11/15 }
+          - { check: visual, selection: --shard 12/15 }
+          - { check: visual, selection: --shard 13/15 }
+          - { check: visual, selection: --shard 14/15 }
+          - { check: visual, selection: --shard 15/15 }
+          # This half also runs the Firefox check, and the shell's flows and the docked chat once more with a classic scrollbar's gutter, since the shards hide scrollbars.
+          - check: touch
+            selection: --widths 360 --shard 1/2
+            also: npm run check:firefox -- --serve fake && npm run check:visual -- --serve fake --classic-scrollbars --only 'sidebar*,chat-resize,shell-squeeze,menu-lit,skip-link,quick-jump*'
           - { check: touch, selection: --widths 360 --shard 2/2 }
           - { check: touch, selection: --widths 430 --shard 1/2 }
           - { check: touch, selection: --widths 430 --shard 2/2 }
-          - { check: firefox, selection: '' }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v6
@@ -106,6 +106,10 @@ jobs:
         run: |
           npm run build:fake
           npm run check:${{ matrix.check }} -- --serve fake ${{ matrix.selection }} ${{ matrix.check == 'visual' && startsWith(matrix.selection, '--shard') && github.event_name != 'schedule' && '--widths 360,640,1024,1440' || '' }}
+      # Also after a failed check, so one failure does not hide another.
+      - name: Short checks on the same machine
+        if: ${{ !cancelled() && matrix.also }}
+        run: ${{ matrix.also }}
       # Only the list of which flow wrote which shot goes on, for the shot-names job. The shots stay with the runner.
       - name: Keep the shot list
         if: always()
