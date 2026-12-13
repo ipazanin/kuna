@@ -11,6 +11,7 @@ import { dateFormat } from '../../../../shared/calendar/dateFormat'
 import { plural } from '../../../../shared/text/translation'
 import AppCard from '../../../../shared/ui/AppCard.vue'
 import { failureLines } from './failureLines'
+import { landOnKeyField } from './keyField'
 import PricesProgress from './PricesProgress.vue'
 import { runProblem } from './runProblem'
 import { usePrices } from './usePrices'
@@ -34,6 +35,7 @@ const factCounts = computed(() => {
 })
 const problem = computed(() => runProblem(prices.state.lastRun))
 const failures = computed(() => failureLines(file.value?.failures ?? [], books.workbook?.book ?? null, PRICE_VENDORS))
+const failedSeries = computed(() => file.value?.failures.length ?? 0)
 
 function announce(run: PricesFetchRun | 'running' | 'no-books'): void {
   if (run === 'no-books') return
@@ -91,13 +93,24 @@ async function fetchNow(): Promise<void> {
       </div>
 
       <div v-if="failures.length > 0" class="flex flex-col gap-2" data-testid="prices-failures">
-        <h3 class="type-label">{{ plural(words.failures.title(failures.length), failures.length) }}</h3>
+        <h3 class="type-label">{{ plural(words.failures.title(failedSeries), failedSeries) }}</h3>
         <ul class="flex flex-col gap-2">
-          <li v-for="line in failures" :key="line.series" class="flex flex-col">
+          <li v-for="line in failures" :key="line.key" class="flex flex-col">
             <span class="type-row-title">{{ line.what }}</span>
             <span class="type-caption">
               {{ line.why }} {{ line.advice }}
               <UButton v-if="line.link !== null" :to="line.link.to" :label="line.link.label" color="neutral" variant="link" size="sm" class="inline-target px-0" data-testid="prices-failure-link" />
+              <UButton
+                v-if="line.addKey !== null"
+                :label="words.advice.addKey"
+                :aria-label="line.addKey.label"
+                color="neutral"
+                variant="link"
+                size="sm"
+                class="inline-target px-0"
+                data-testid="prices-failure-add-key"
+                @click="landOnKeyField(line.addKey.vendorId)"
+              />
             </span>
           </li>
         </ul>

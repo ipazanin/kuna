@@ -63,6 +63,8 @@ const fetchingLine = usePricesFetchingLine()
 const live = computed(() => (figures.value === null || noTransactions.value ? null : todayLine(figures.value.lastDay)))
 const description = computed(() => fetchingLine.value ?? live.value ?? (close.value === null ? words.description : words.closeLine(weekdayDayLabel(close.value))))
 const fetchToday = useFetchToday()
+/** Why Fetch today is off, left out when it asks for a key the notice already asks for. */
+const fetchTodayOff = computed(() => (fetchToday.blocked.value?.opensPrices === true && (gaps.value ?? []).some((gap) => gap.reason === 'no-key') ? null : fetchToday.blocked.value))
 const taxShown = useTaxShown()
 const setUpLines = computed(() => (state.workbook === null ? [] : investmentsSetUp(state.workbook.book, figures.value, taxShown.value)))
 
@@ -145,9 +147,9 @@ const importing = useImportOpen('workbook')
         </GettingSetUpCard>
         <PricesNotice :book="sources.book" :figures="figures" :gaps="gaps ?? []" />
         <NoteLine v-if="fetchToday.outcome.value !== null" tone="warning" role="status" data-testid="investments-fetch-today-note">{{ fetchToday.outcome.value }}</NoteLine>
-        <NoteLine v-else-if="fetchToday.blocked.value !== null" :tone="fetchToday.blocked.value.opensPrices ? 'info' : 'muted'" data-testid="investments-fetch-today-note">
-          {{ fetchToday.blocked.value.line }}
-          <RouterLink v-if="fetchToday.blocked.value.opensPrices" :to="INVESTMENTS_PRICES_ROUTE" class="quiet-link inline-target" data-testid="investments-fetch-today-prices">{{
+        <NoteLine v-else-if="fetchTodayOff !== null" :tone="fetchTodayOff.opensPrices ? 'info' : 'muted'" data-testid="investments-fetch-today-note">
+          {{ fetchTodayOff.line }}
+          <RouterLink v-if="fetchTodayOff.opensPrices" :to="INVESTMENTS_PRICES_ROUTE" class="quiet-link inline-target" data-testid="investments-fetch-today-prices">{{
             pricesWords.advice.toSettings
           }}</RouterLink>
         </NoteLine>

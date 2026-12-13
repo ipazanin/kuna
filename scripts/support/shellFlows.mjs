@@ -1548,6 +1548,24 @@ export async function assistKeyFlow(page, { press, shoot, inspect }) {
 }
 
 /**
+ * Kuna settings, the assistant's card: a made-up Anthropic key saved is tested by itself and accepted, and the card says
+ * so again after a reload, from the Test this browser kept, without a new Test.
+ */
+export async function assistTestKeptFlow(page, { press, shoot }) {
+  const words = ASSIST_WORDS.en
+  try {
+    await saveTypedKey(page, press, ANTHROPIC_ROW, MADE_UP_ANTHROPIC_KEY)
+    await testLineSays(page, ANTHROPIC_ROW, words.card.accepted('Anthropic'), 'Save did not test the key by itself')
+    await page.reload({ waitUntil: 'networkidle0' })
+    await page.waitForSelector(`${ANTHROPIC_ROW} [data-testid="assist-key-kept"]`, { visible: true, timeout: 10_000 })
+    await testLineSays(page, ANTHROPIC_ROW, words.card.accepted('Anthropic'), 'the card shows no Test result after a reload, though this browser kept the last one')
+    await shoot('assist-test-kept')
+  } finally {
+    await forgetAssist(page)
+  }
+}
+
+/**
  * With no pick stored and OpenAI's key kept, as an older Kuna left a browser, a key saved for Anthropic stays aside, and
  * the assistant stays on OpenAI until Anthropic is picked on the select.
  */

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, reactive, watch } from 'vue'
+import { computed, nextTick, reactive, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UFormField from '@nuxt/ui/components/FormField.vue'
 import UInput from '@nuxt/ui/components/Input.vue'
@@ -16,6 +17,7 @@ import { usePageSync } from '../../../../shared/sync/presentation/pageSync'
 import { useKeyUndo } from '../../../../shared/secrets/presentation/useKeyUndo'
 import { useSecretRows } from '../../../../shared/secrets/presentation/useSecretRows'
 import { words as secretWords } from '../../../../shared/secrets/presentation/words'
+import { keyFieldId, landOnKeyField } from './keyField'
 import { pageVendorFetch, useRequestsToday } from './usePrices'
 import { words } from './words'
 import NoteLine from '../../../../shared/ui/NoteLine.vue'
@@ -23,7 +25,8 @@ import NoteLine from '../../../../shared/ui/NoteLine.vue'
 /**
  * The Prices tab's vendors, one row each from the registry: what it covers and gives, its free limits and this
  * browser's requests today, its key in this browser with Save, Test and Remove, and where to claim a free key. With any
- * app's file on Drive, the sync carries the keys through the Google account, and a key it brings shows at once.
+ * app's file on Drive, the sync carries the keys through the Google account, and a key it brings shows at once. An
+ * address whose hash names a vendor's key field lands on that field.
  */
 const keys = useSecretRows(PRICE_VENDORS, PAGE_SECRET_STORE, (vendor, key) => testVendor(vendor, pageVendorFetch, key, pricesDay(new Date().toISOString())), keyOutcomeOf, vendorTestOf)
 watch(useSecretsChanged(), () => keys.reread())
@@ -31,6 +34,17 @@ const announce = useKeyUndo()
 const { keysSync } = usePageSync()
 const subtitle = computed(() => (keysSync.value ? words.card.subtitleOnDrive : words.card.subtitle))
 const requestsToday = useRequestsToday()
+const route = useRoute()
+watch(
+  () => route.hash,
+  async (hash) => {
+    const vendor = PRICE_VENDORS.find((candidate) => hash === `#${keyFieldId(candidate.id)}`)
+    if (vendor === undefined) return
+    await nextTick()
+    await landOnKeyField(vendor.id)
+  },
+  { immediate: true },
+)
 /** What is typed in each key field, which goes nowhere until Save. */
 const typed = reactive<Record<string, string>>(Object.fromEntries(PRICE_VENDORS.map((vendor) => [vendor.id, ''])))
 
@@ -97,6 +111,7 @@ const vendorRows = computed(() =>
           <FormGrid>
             <UFormField :label="words.key(row.vendor.name)">
               <UInput
+                :id="keyFieldId(row.vendor.id)"
                 v-model="typed[row.vendor.id]"
                 type="password"
                 autocomplete="off"

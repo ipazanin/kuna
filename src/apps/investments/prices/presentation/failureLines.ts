@@ -6,35 +6,56 @@ import type { PriceFailure } from '../domain/pricesFile'
 import { fixedByAListing } from '../../holdings/domain/priceGaps'
 import { findListingLink } from '../../holdings/presentation/holdingLinks'
 import { words as holdingWords } from '../../holdings/presentation/words'
-import { INVESTMENTS_PRICES_ROUTE } from '../../overview/presentation/investmentLinks'
 import type { Instrument } from '../../workbook/domain/instrument'
 import type { InvestmentBook } from '../../workbook/domain/investmentBook'
+import { plural } from '../../../../shared/text/translation'
 import { words } from './words'
 
-/** One failure of the last fetch: what got nothing, by the instruments that name its series, why, and what to do about it. */
+/** One line of the last fetch's failures: what got nothing, by the instruments that name its series, why, and what to do about it. */
 export interface FailureLine {
-  readonly series: string
+  readonly key: string
   readonly what: string
   readonly why: string
   readonly advice: string
-  /** Where the person fixes it, the Prices settings or the holding's edit page searching for a listing, or null when Kuna asks again by itself. */
+  /** The holding's edit page searching for a listing, where the person fixes it, or null. */
   readonly link: { readonly label: string; readonly to: RouteLocationRaw } | null
+  /** The vendor whose key field below the line fixes it, with what a screen reader hears for its button, or null. */
+  readonly addKey: { readonly vendorId: string; readonly label: string } | null
 }
 
-function linkOf(failure: PriceFailure, named: readonly Instrument[]): FailureLine['link'] {
-  if (failure.reason === 'no-key') {
-    return { label: words.advice.toSettings, to: INVESTMENTS_PRICES_ROUTE }
-  }
+function listingLinkOf(failure: PriceFailure, named: readonly Instrument[]): FailureLine['link'] {
   const first = named[0]
   return fixedByAListing(failure) && first !== undefined ? { label: holdingWords.notice.findListing, to: findListingLink(first) } : null
 }
 
+/**
+ * The last fetch's failures on the Prices tab, one line each, except that the series a vendor gave nothing for without a key
+ * share one line per vendor, which names the series only when it is alone and points at that vendor's key field below.
+ */
 export function failureLines(failures: readonly PriceFailure[], book: InvestmentBook | null, vendors: readonly PriceVendor[]): FailureLine[] {
-  return failures.map((failure) => {
+  const vendorName = (source: string): string => vendors.find((candidate) => candidate.id === source)?.name ?? source
+  const lineOf = (failure: PriceFailure): FailureLine => {
     const { vendorId: source, asked: symbol } = keyParts(failure.series)
-    const vendor = vendors.find((candidate) => candidate.id === source)?.name ?? source
     const named = (book?.instruments ?? []).filter((instrument) => instrument.prices === source && instrument.sourceSymbol === symbol)
     const what = source === ECB_SOURCE ? words.failures.rates(symbol) : named.length > 0 ? named.map((instrument) => `${instrument.name} (${symbol})`).join(', ') : symbol
-    return { series: failure.series, what, why: words.failures.reason[failure.reason](vendor), advice: words.advice[failure.reason](vendor), link: linkOf(failure, named) }
+    const vendor = vendorName(source)
+    const noKey = failure.reason === 'no-key'
+    return {
+      key: failure.series,
+      what,
+      why: words.failures.reason[failure.reason](vendor),
+      advice: noKey ? words.advice.keyBelow(vendor) : words.advice[failure.reason](),
+      link: listingLinkOf(failure, named),
+      addKey: noKey ? { vendorId: source, label: words.advice.addKeyFor(vendor) } : null,
+    }
+  }
+  const noKey = failures.filter((failure) => failure.reason === 'no-key')
+  const noKeyLines = [...new Set(noKey.map((failure) => keyParts(failure.series).vendorId))].flatMap((source): FailureLine[] => {
+    const ofVendor = noKey.filter((failure) => keyParts(failure.series).vendorId === source)
+    const [first] = ofVendor
+    if (first === undefined) return []
+    const line = lineOf(first)
+    return [ofVendor.length === 1 ? line : { ...line, key: `no-key:${source}`, what: plural(words.failures.series(ofVendor.length), ofVendor.length) }]
   })
+  return [...failures.filter((failure) => failure.reason !== 'no-key').map(lineOf), ...noKeyLines]
 }

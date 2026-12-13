@@ -48,6 +48,7 @@ import {
   investmentsKeyRemovedElsewhereFlow,
   investmentsMailFlowIn,
   investmentsPriceKeyFlow,
+  investmentsPriceTestKeptFlow,
 } from './investmentsFlows.mjs'
 import { SAMPLE_SHARE_A } from './investmentsTouchSteps.mjs'
 import { loansOfferPagesFlow, loansSavedTriesFlow, loansScenariosFlow } from './loansFlows.mjs'
@@ -63,6 +64,7 @@ import {
   assistKeyRefusedFlowIn,
   assistProviderSwitchFlowIn,
   assistSaveKeepsCompanyFlow,
+  assistTestKeptFlow,
   chatAttachRefusedFlow,
   chatConsentCellsFlow,
   chatTagFlowIn,
@@ -477,6 +479,7 @@ export function flowTableTouchSteps({
     ['spending-bank-sync-withdrawal', 'drive&spending=statements&banksync=withdrawal', spendingBankSyncWithdrawalFlowIn('en'), '#/spending/settings?tab=bank-sync', 'Settings'],
     ['investments-first-run-drive', 'drive', investmentsDriveFlow, '#/investments', 'Investments'],
     ['investments-price-key', 'drive&investments=sample', investmentsPriceKeyFlow, '#/investments/settings?tab=prices', 'Settings'],
+    ['investments-price-test-kept', 'drive&investments=sample', investmentsPriceTestKeptFlow, '#/investments/settings?tab=prices', 'Settings'],
     ['investments-key-synced', 'drive&investments=sample&keys=other-browser', investmentsKeyFromOtherBrowserFlow, '#/investments/settings?tab=prices', 'Settings'],
     ['investments-key-removed', 'drive&investments=sample&keys=removed', investmentsKeyRemovedElsewhereFlow, '#/investments/settings?tab=prices', 'Settings'],
     ['investments-key-legacy', 'drive&investments=sample&keys=legacy', investmentsKeyLegacyFlow, '#/investments/settings?tab=prices', 'Settings'],
@@ -530,6 +533,7 @@ export function flowTableTouchSteps({
     ['investments-chat-listing', 'drive&investments=wrong-symbol&prices=unknown-listing', appChatCardFlowIn('en', 'listing'), '#/investments', 'Overview'],
     ['assets-chat-valuation', 'drive&assets=sample&loans=sample', appChatCardFlowIn('en', 'valuation'), '#/assets', 'Overview'],
     ['assist-key', 'drive', assistKeyFlow, '#/settings', settingsEnglish.menu],
+    ['assist-test-kept', 'drive', assistTestKeptFlow, '#/settings', settingsEnglish.menu],
     ['assist-switch', 'drive', assistSwitchFlow, '#/company/settings?tab=assistant', 'Settings'],
     ['assist-tab', 'drive&spending=drive', assistTabFlowIn('en'), '#/company/settings?tab=assistant', 'Settings'],
     ['assist-tab-croatian', 'drive&spending=drive&lang=hr', assistTabFlowIn('hr'), '#/company/settings?tab=assistant', 'Postavke'],

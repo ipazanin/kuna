@@ -31,6 +31,7 @@ import {
   fill,
   firstRunAt,
   goTo,
+  goToRoute,
   googleGrants,
   lookAtEditPage,
   noToast,
@@ -189,6 +190,28 @@ export async function investmentsPriceKeyFlow(page, { press, shoot, inspect }) {
   await pageSays(page, 'The last fetch got nothing for', false)
   await inspect?.('the prices fetched with nothing missing')
   await dismissToasts(page)
+}
+
+/**
+ * Investments Settings, Prices, on the sample: a made-up Twelve Data key saved and tested says it works, and the Prices
+ * card says so again after a reload, from the Test this browser kept, without a new Test.
+ */
+export async function investmentsPriceTestKeptFlow(page, { press, shoot }) {
+  const vendor = '[data-testid="investments-prices-card"] [data-vendor="twelvedata"]'
+  const result = `${vendor} [data-testid="price-vendor-test-result"]`
+  try {
+    const input = await pressSelector(page, press, `${vendor} [data-testid="price-vendor-key"]`)
+    await input.type(MADE_UP_PRICE_KEY)
+    await pressSelector(page, press, `${vendor} [data-testid="price-vendor-save"]`)
+    await pressSelector(page, press, `${vendor} [data-testid="price-vendor-test"]`)
+    await elementSays(page, result, ['The key works.'], 'Test against the fake responder does not say the key works')
+    await page.reload({ waitUntil: 'networkidle0' })
+    await page.waitForSelector(`${vendor} [data-testid="price-vendor-test"]`, { visible: true, timeout: 10_000 })
+    await elementSays(page, result, ['The key works.'], 'the Prices card shows no Test result after a reload, though this browser kept the last one')
+    await shoot('investments-price-test-kept')
+  } finally {
+    await forgetTwelveDataKey(page)
+  }
 }
 
 const TWELVE_DATA_ROW = '[data-testid="investments-prices-card"] [data-vendor="twelvedata"]'
@@ -560,14 +583,24 @@ export function investmentsInstrumentSearchFlowIn(language) {
 
 export const investmentsInstrumentSearchFlow = investmentsInstrumentSearchFlowIn('en')
 
+/** Waits for the holding's edit page that Find a listing opened, searching the refused holding by its ISIN. */
+async function searchesRefusedListing(page, from) {
+  await elementSays(page, '[data-testid="instrument-search-results"]', ['DEF · Example Dividend Co'], `the edit page Find a listing opened from ${from} does not search the holding by its ISIN`)
+  const asked = await page.evaluate(() => document.querySelector('[data-testid="instrument-search-text"]')?.value)
+  if (asked !== 'US000000DEF2') throw new Error(`the edit page Find a listing opened from ${from} searched for ${asked}`)
+}
+
 /**
  * The Overview of the sample whose dividend payer's closes stopped four weekdays back, the last fetch told Twelve Data
- * does not know its symbol, with a made-up Twelve Data key kept. The notice names the late close and why, and Find a
- * listing opens the holding's edit page already searching its ISIN. Picking the listing and saving goes back to the
- * Overview and asks for its closes again, and the notice goes once they come.
+ * does not know its symbol, with a made-up Twelve Data key kept. The notice names the late close and why, and the total
+ * of what you hold counts the holding at a late price. On the Prices settings, the last fetch's Find a listing opens the
+ * holding's edit page already searching its ISIN, and Cancel goes back. The notice's Find a listing does the same, and
+ * picking the listing and saving goes back to the Overview and asks for its closes again. The notice and the total's
+ * note go once they come.
  */
 export function investmentsPriceFixFlowIn(language) {
   const croatian = language === 'hr'
+  const lateNote = croatian ? '1 pozicija po zakašnjeloj cijeni' : '1 holding at a late price'
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(croatian ? `${name}-${language}` : name)
     await page.evaluate(() => localStorage.setItem('kuna.secret.twelvedata', 'made-up-twelve-data-key-0042'))
@@ -577,12 +610,28 @@ export function investmentsPriceFixFlowIn(language) {
       ['Example Dividend Co (DEF)', croatian ? 'oznaka nije poznata' : 'does not know the symbol'],
       'the notice does not name the refused holding',
     )
+    await elementSays(page, '[data-testid="investments-held"] [data-testid="holdings-total-note"]', [lateNote], 'the total of what you hold does not count the holding at a late price')
     await inspect?.('the notice of a holding whose vendor does not know its symbol')
     await shoot('investments-price-fix-notice')
+
+    await goToRoute(page, '#/investments/settings?tab=prices', '[data-testid="prices-failures"]')
+    await elementSays(
+      page,
+      '[data-testid="prices-failures"]',
+      ['Example Dividend Co (DEF)', croatian ? 'Pretraži kotacije' : 'Find a listing'],
+      'the last fetch does not offer to find a listing for the refused holding',
+    )
+    await inspect?.("the last fetch's failure with Find a listing")
+    await pressSelector(page, press, '[data-testid="prices-failure-link"]')
+    await searchesRefusedListing(page, 'the Prices settings')
+    await cancelEditPage(page, press, 'instrument', '[data-testid="instrument-form"]')
+    await page.waitForSelector('[data-testid="prices-failures"]', { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error('Cancel on the edit page Find a listing opened does not go back to the Prices settings')
+    })
+
+    await goToRoute(page, '#/investments', '[data-testid="investments-notice-fix"]')
     await pressSelector(page, press, '[data-testid="investments-notice-fix"]')
-    await elementSays(page, '[data-testid="instrument-search-results"]', ['DEF · Example Dividend Co'], 'the edit page does not search the holding by its ISIN')
-    const asked = await page.evaluate(() => document.querySelector('[data-testid="instrument-search-text"]')?.value)
-    if (asked !== 'US000000DEF2') throw new Error(`the edit page searched for ${asked}`)
+    await searchesRefusedListing(page, 'the notice')
     const held = await page.evaluate(() => ['instrument-name', 'instrument-isin'].map((field) => document.querySelector(`[data-testid="${field}"]`)?.value))
     if (held.join(' ') !== 'Example Dividend Co US000000DEF2') throw new Error(`Find a listing opens the edit page with name and ISIN ${held.join(' and ')} instead of the holding's`)
     await inspect?.("the holding's edit page searching the refused holding by its ISIN")
@@ -601,8 +650,73 @@ export function investmentsPriceFixFlowIn(language) {
       .catch(() => {
         throw new Error('the notice still names the holding after its closes were asked again')
       })
+    await page.waitForSelector('[data-testid="investments-held"] [data-testid="holdings-total-note"]', { hidden: true, timeout: 5_000 }).catch(() => {
+      throw new Error('the total of what you hold still notes a late price after the closes came')
+    })
     await shoot('investments-price-fix-fetched')
     await page.evaluate(() => localStorage.removeItem('kuna.secret.twelvedata'))
+  }
+}
+
+const TWELVE_DATA_KEY_FIELD = '[data-testid="investments-prices-card"] [data-vendor="twelvedata"] [data-testid="price-vendor-key"]'
+
+/** Waits for the cursor in the Twelve Data key field, with the field on screen. */
+async function inTwelveDataKeyField(page, from) {
+  await page
+    .waitForFunction(
+      (css) => {
+        const field = document.querySelector(css)
+        const box = field?.getBoundingClientRect()
+        return field !== null && document.activeElement === field && box !== undefined && box.top >= 0 && box.bottom <= window.innerHeight
+      },
+      { timeout: 10_000 },
+      TWELVE_DATA_KEY_FIELD,
+    )
+    .catch(() => {
+      throw new Error(`${from} does not put the cursor in the Twelve Data key field on screen`)
+    })
+}
+
+/** Presses the button with this test id on the line of the list that names the text. */
+async function pressOnLine(page, press, list, text, testId) {
+  const button = await page.evaluateHandle(
+    (css, wanted, id) => [...document.querySelectorAll(`${css} li`)].find((line) => line.textContent?.includes(wanted))?.querySelector(`[data-testid="${id}"]`) ?? null,
+    list,
+    text,
+    testId,
+  )
+  if (button.asElement() === null) throw new Error(`no ${testId} on the line of ${list} that names ${text}`)
+  await press(button.asElement())
+}
+
+/**
+ * The Prices settings of the sample whose closes are late, with no key kept. Fetch now leaves the Twelve Data series
+ * without a key, which share one line on the last fetch, and its Add a key puts the cursor in the Twelve Data key field.
+ * The Overview's notice then sends its Prices settings link to that field too.
+ */
+export function investmentsPriceKeyLinkFlowIn(language) {
+  const croatian = language === 'hr'
+  return async (page, { press, shoot: shootAs, inspect }) => {
+    const shoot = (name) => shootAs(croatian ? `${name}-${language}` : name)
+    const grouped = croatian ? '3 niza' : '3 series'
+    await pressSelector(page, press, '[data-testid="prices-fetch-now"]')
+    await toastMatching(page, croatian ? /^Cijene su dohvaćene$/ : /^Prices fetched$/)
+    await elementSays(
+      page,
+      '[data-testid="prices-failures"]',
+      [grouped, croatian ? 'Dodajte ključ za Twelve Data u nastavku.' : 'Add your Twelve Data key below.'],
+      'the last fetch does not give the series without a Twelve Data key one line that points below',
+    )
+    await dismissToasts(page)
+    await inspect?.('the last fetch with the series without a key grouped by vendor')
+    await shoot('investments-price-key-link')
+    await pressOnLine(page, press, '[data-testid="prices-failures"]', grouped, 'prices-failure-add-key')
+    await inTwelveDataKeyField(page, "the last fetch's Add a key")
+    await shoot('investments-price-key-link-field')
+
+    await goToRoute(page, '#/investments', '[data-testid="investments-notice-link"]')
+    await pressOnLine(page, press, '[data-testid="investments-notice"]', 'Twelve Data', 'investments-notice-link')
+    await inTwelveDataKeyField(page, "the notice's Prices settings")
   }
 }
 

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
 import { editHoldingLink } from '../src/apps/investments/holdings/presentation/holdingLinks'
-import { INVESTMENTS_PRICES_ROUTE } from '../src/apps/investments/overview/presentation/investmentLinks'
 import { failureLines } from '../src/apps/investments/prices/presentation/failureLines'
 import { book, instrument } from './fixtures/investments'
 
@@ -26,7 +25,7 @@ describe('the last fetch’s failures on the Prices settings', () => {
     ])
   })
 
-  it('links a missing key to the Prices settings and leaves a failure Kuna asks again for without a link', () => {
+  it('points a missing key at its vendor’s key field below and leaves a failure Kuna asks again for without a way to fix it', () => {
     const lines = failureLines(
       [
         { series: 'twelvedata:ABC', day: '2026-10-29', reason: 'no-key' },
@@ -36,6 +35,28 @@ describe('the last fetch’s failures on the Prices settings', () => {
       [],
     )
 
-    expect(lines.map((line) => line.link)).toEqual([{ label: 'Prices settings', to: INVESTMENTS_PRICES_ROUTE }, null])
+    expect(lines.map((line) => [line.link, line.addKey, line.advice])).toEqual([
+      [null, null, 'Kuna asks again later today.'],
+      [null, { vendorId: 'twelvedata', label: 'Add a twelvedata key' }, 'Add your twelvedata key below.'],
+    ])
+  })
+
+  it('gives the series a vendor got nothing for without a key one line per vendor, which names the series only when it is alone', () => {
+    const lines = failureLines(
+      [
+        { series: 'twelvedata:ABC', day: '2026-10-29', reason: 'no-key' },
+        { series: 'alphavantage:XYZ', day: '2026-10-29', reason: 'no-key' },
+        { series: 'twelvedata:DEF', day: '2026-10-29', reason: 'no-key' },
+        { series: 'twelvedata:GHI', day: '2026-10-29', reason: 'limit' },
+      ],
+      BOOK,
+      [],
+    )
+
+    expect(lines.map((line) => [line.what, line.why])).toEqual([
+      ['GHI', "twelvedata's limit was reached."],
+      ['2 series', 'No twelvedata key in this browser.'],
+      ['XYZ', 'No alphavantage key in this browser.'],
+    ])
   })
 })

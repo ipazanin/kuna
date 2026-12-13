@@ -105,6 +105,7 @@ export const en = {
   failures: {
     title: (count: number): EnglishForms => ({ one: 'The last fetch got nothing for 1 series', other: `The last fetch got nothing for ${count} series` }),
     rates: (currency: string) => `${currency} rates`,
+    series: (count: number): EnglishForms => ({ one: '1 series', other: `${count} series` }),
     reason: failureEn,
   },
   advice: {
@@ -117,6 +118,9 @@ export const en = {
     unreadable: () => 'Kuna asks again on the next fetch.',
     message: () => 'Kuna asks again later today.',
     toSettings: 'Prices settings',
+    keyBelow: (vendor: string) => `Add your ${vendor} key below.`,
+    addKey: 'Add a key',
+    addKeyFor: (vendor: string) => `Add a ${vendor} key`,
   },
   vendors: 'Where prices come from',
   needsNoKey: 'Needs no key.',
@@ -250,6 +254,7 @@ export const hr: Translation<typeof en> = {
       other: `Zadnje dohvaćanje nije dobilo ništa za ${count} nizova`,
     }),
     rates: (currency) => `Tečajevi ${currency}`,
+    series: (count) => ({ one: `${count} niz`, few: `${count} niza`, other: `${count} nizova` }),
     reason: {
       'no-key': (vendor) => `${vendor}: u ovom pregledniku nema ključa.`,
       'no-answer': (vendor) => `${vendor}: nema odgovora.`,
@@ -271,6 +276,9 @@ export const hr: Translation<typeof en> = {
     unreadable: () => 'Kuna pita ponovno pri sljedećem dohvaćanju.',
     message: () => 'Kuna pita ponovno kasnije danas.',
     toSettings: 'Postavke cijena',
+    keyBelow: (vendor) => `Dodajte ključ za ${vendor} u nastavku.`,
+    addKey: 'Dodaj ključ',
+    addKeyFor: (vendor) => `Dodaj ključ za ${vendor}`,
   },
   vendors: 'Odakle dolaze cijene',
   needsNoKey: 'Ne treba ključ.',
