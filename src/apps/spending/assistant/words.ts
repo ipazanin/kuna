@@ -239,7 +239,14 @@ export const en = {
       personDetailsStay: "Only the person clears a person's details, on the payee's page.",
       notIntoItself: 'A payee cannot be joined into themselves.',
     },
+    startingAccount: {
+      ownCard: (operation: string) => `${operation} changes this device and not the books, so it goes on a card of its own.`,
+      closed: 'A new entry starts only on an open account.',
+      notByHand: 'That account takes the rows of today from the bank or its statement file, so a new entry never starts on it.',
+      already: 'New entries already start on that account.',
+    },
     receipts: {
+      fromPhoto: 'A receipt is added from a photo. Read a PDF receipt and type it into an entry instead.',
       cashAccountOpen: 'A cash receipt goes on a cash account in euros that is open by its day.',
       severalCashAccounts: (count: number) => `Spending has ${count} cash accounts in euros. Find them with find_records, ask the person which one the cash came from, and name it in account.`,
       noCashAccount:
@@ -784,7 +791,14 @@ export const hr: Translation<typeof en> = {
       personDetailsStay: 'Samo osoba briše podatke o osobi, na stranici primatelja.',
       notIntoItself: 'Primatelj se ne može spojiti sam u sebe.',
     },
+    startingAccount: {
+      ownCard: (operation) => `„${operation}” mijenja ovaj uređaj, a ne knjige, pa ide na vlastitu karticu.`,
+      closed: 'Novi unos počinje samo na otvorenom računu.',
+      notByHand: 'Taj račun današnje retke dobiva od banke ili iz datoteke izvoda, pa na njemu nikad ne počinje novi unos.',
+      already: 'Novi unosi već počinju na tom računu.',
+    },
     receipts: {
+      fromPhoto: 'Fiskalni račun dodaje se s fotografije. Fiskalni račun u PDF-u pročitajte i upišite kao unos.',
       cashAccountOpen: 'Fiskalni račun plaćen gotovinom ide na gotovinski račun u eurima otvoren do njegova dana.',
       severalCashAccounts: (count) => `Broj gotovinskih računa u eurima u Potrošnji: ${count}. Pronađite ih alatom „find_records”, pitajte osobu s kojeg je gotovina došla i navedite ga u „account”.`,
       noCashAccount:

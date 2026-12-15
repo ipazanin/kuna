@@ -20,7 +20,8 @@ import type { InvoiceLine } from '../../invoicing/domain/invoiceLine'
 import { registerItemOf } from '../../invoicing/domain/invoiceLines'
 import { templateProblems } from '../../invoicing/domain/invoiceTemplate'
 import type { InvoiceTemplateLine } from '../../invoicing/domain/invoiceTemplate'
-import { en as invoicingEn, lineProblemsInWords, templateProblemsInWords } from '../../invoicing/application/words'
+import { lineProblemsInWords, templateProblemsInWords, words as invoicingWords } from '../../invoicing/application/words'
+import { words } from './words'
 import { words as bookWords } from '../../workbook/application/words'
 import { invoiceIdOf } from '../../workbook/domain/invoicesReading'
 import type { Invoice } from '../../workbook/domain/workbook'
@@ -256,15 +257,15 @@ function optionalDay(text: string | null, kept: CivilDate | null): CivilDate | n
 function linesOfStep(given: readonly { readonly text: string; readonly amount: number; readonly items: readonly string[] }[]): InvoiceLine[] {
   const lines = given.map((line) => ({ description: line.text.trim(), amount: moneyFromAmount(line.amount), items: line.items.map((item) => item.trim()).filter((item) => item !== '') }))
   const problems = lineProblems(lines)
-  if (problems.length > 0) throw new StepRefused(lineProblemsInWords(problems, invoicingEn).join(' '))
+  if (problems.length > 0) throw new StepRefused(lineProblemsInWords(problems, invoicingWords).join(' '))
   return lines
 }
 
 /** An invoice whose dates keep the rules the invoice's edit page checks. */
 function checkedInvoice(invoice: Invoice): Invoice {
   const problems = invoiceDatesProblems(invoice.issued, invoice.due, invoice.deliveryPeriod?.from ?? null, invoice.deliveryPeriod?.to ?? null)
-  if (problems.due === 'before-issue') throw new StepRefused('The due day is not before the issue day.')
-  if (invoice.number.trim() === '') throw new StepRefused('An invoice has a number.')
+  if (problems.due === 'before-issue') throw new StepRefused(words.refusals.invoicing.dueBeforeIssue)
+  if (invoice.number.trim() === '') throw new StepRefused(words.refusals.invoicing.needsNumber)
   return invoice
 }
 
@@ -273,8 +274,8 @@ function periodOf(from: string | null, to: string | null, kept: Invoice['deliver
   const first = optionalDay(from, kept?.from ?? null)
   const last = optionalDay(to, kept?.to ?? null)
   const problems = invoiceDatesProblems(null, null, first, last)
-  if (problems.period === 'one-end') throw new StepRefused('A work period has both days, or neither.')
-  if (problems.period === 'order') throw new StepRefused('A work period ends after it starts.')
+  if (problems.period === 'one-end') throw new StepRefused(words.refusals.invoicing.periodBothDays)
+  if (problems.period === 'order') throw new StepRefused(words.refusals.invoicing.periodOrder)
   return first === null || last === null ? null : { from: first, to: last }
 }
 
@@ -285,18 +286,17 @@ function periodOf(from: string | null, to: string | null, kept: Invoice['deliver
  */
 function chosenPayments(books: CompanyBooks, held: RecordId | null, invoice: Invoice, named: readonly string[] | null, idOf: (value: unknown) => string): readonly PaymentChoice[] | null {
   if (named === null || (held === null && named.length === 0)) return null
-  if (named.length > 0 && !storesItems(books.records)) throw new StepRefused('These books are from before items and match client payments to invoices by themselves, so paidBy is an empty list.')
+  if (named.length > 0 && !storesItems(books.records)) throw new StepRefused(words.refusals.invoicing.paidByBeforeItems)
   const choices = paymentChoices(presentedWorkbook(books.workbook), held, invoice.client)
   const items = new Set(
     named.map((item) => {
       const id = idOf(item)
-      if (!choices.some((choice) => choice.item === id))
-        throw new StepRefused('Each paidBy item is a revenue credit that this invoice holds already, or that no invoice holds from its client or from an account no client names.')
+      if (!choices.some((choice) => choice.item === id)) throw new StepRefused(words.refusals.invoicing.paidByNotOnOffer)
       return id
     }),
   )
   const chosen = choices.filter((choice) => items.has(choice.item))
-  if (placedShares(invoice.amount, chosen).some((share) => share <= 0)) throw new StepRefused('The invoice is paid in full without a payment paidBy names, so leave that one out.')
+  if (placedShares(invoice.amount, chosen).some((share) => share <= 0)) throw new StepRefused(words.refusals.invoicing.paidByNotNeeded)
   return chosen
 }
 
@@ -318,7 +318,7 @@ function clientFieldsOf(stored: StoredFields, input: Readonly<Record<string, unk
   const reverse = input['reverseCharge']
   const lines = Array.isArray(input['lines']) ? (input['lines'] as readonly InvoiceTemplateLine[]).map((line) => ({ text: line.text.trim(), items: line.items.map((item) => item.trim()) })) : undefined
   const problems = lines === undefined ? [] : templateProblems(lines)
-  if (problems.length > 0) throw new StepRefused(`The invoice lines cannot be saved: ${templateProblemsInWords(problems, invoicingEn).join(', ')}.`)
+  if (problems.length > 0) throw new StepRefused(words.refusals.invoicing.linesUnsaved(templateProblemsInWords(problems, invoicingWords)))
   return clientFieldsWith(stored, {
     texts,
     ...(reverse === 'yes' || reverse === 'no' ? { reverseCharge: reverse === 'yes' } : {}),
@@ -347,9 +347,10 @@ function planStep(card: CompanyCard, step: ProposalStep): void {
   const records = card.records()
   const { unit, idOf, workbook } = card
   const books = (): CompanyBooks => ({ records, workbook })
-  const invoiceOf = (value: unknown) => heldRecord(records.invoices, (stored) => stored.id === idOf(value), 'That invoice is no longer in the register.')
-  const billingOf = (value: unknown) => heldRecord(records['outgoing-plan'], (stored) => stored.id === idOf(value), 'That plan row is no longer in the billing plan.')
-  const clientOf = (value: unknown) => heldRecord(records.clients, (stored) => stored.record.slug === idOf(value), 'That client is no longer on the clients tab.')
+  const { gone } = words.refusals
+  const invoiceOf = (value: unknown) => heldRecord(records.invoices, (stored) => stored.id === idOf(value), gone.invoice)
+  const billingOf = (value: unknown) => heldRecord(records['outgoing-plan'], (stored) => stored.id === idOf(value), gone.planRow)
+  const clientOf = (value: unknown) => heldRecord(records.clients, (stored) => stored.record.slug === idOf(value), gone.client)
   switch (operation) {
     case 'add-invoice': {
       const client = idOf(field['client'])
@@ -411,9 +412,9 @@ function planStep(card: CompanyCard, step: ProposalStep): void {
       return
     case 'fill-billing-year': {
       const asOf = newestBookingOf(workbook.transactions)
-      if (asOf === null) throw new StepRefused('The ledger has no booking yet, so the plan has no month to fill from.')
+      if (asOf === null) throw new StepRefused(words.refusals.invoicing.noBooking)
       const fill = fillRestOfYear(workbook.billingPlan, workbook.settings.billing, asOf, field['year'])
-      if (fill.kind === 'refused') throw new StepRefused(`${fill.reason} The billing terms are on /company/invoicing?tab=clients.`)
+      if (fill.kind === 'refused') throw new StepRefused(words.refusals.invoicing.billingTerms(fill.reason))
       fill.rows.forEach((row) => unit.of(BILLING_WRITES).add(newBillingItem(row)))
       return
     }
@@ -432,7 +433,7 @@ function planStep(card: CompanyCard, step: ProposalStep): void {
       unit.of(CLIENT_WRITES).remove(clientOf(field['client']).record)
       return
     default:
-      throw new StepRefused('There is no such operation.')
+      throw new StepRefused(words.refusals.noSuchOperation)
   }
 }
 

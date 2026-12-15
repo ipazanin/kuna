@@ -326,6 +326,7 @@ export function kunaConfig(exempt) {
     {
       name: 'kuna/worded-step-refusals',
       files: [
+        'src/apps/company/assistant/operations/**/*.ts',
         'src/apps/company/packs/hr-doo/assistant/operations/**/*.ts',
         'src/apps/spending/assistant/operations/**/*.ts',
         'src/apps/assets/assistant/operations/**/*.ts',

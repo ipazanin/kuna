@@ -72,8 +72,8 @@ const OPERATIONS: readonly AssistantOperation[] = [
 
 function refuseName(name: string, labels: readonly Label[], own: RecordId | null): void {
   const problem = labelNameProblem(name, labels, own)
-  if (problem === 'blank') throw new StepRefused('A label needs a name.')
-  if (problem === 'taken') throw new StepRefused(`Another label is called ${name.trim()} once case and accents are set aside, so use that one.`)
+  if (problem === 'blank') throw new StepRefused(words.refusals.labels.needsName)
+  if (problem === 'taken') throw new StepRefused(words.refusals.labels.nameTaken(name.trim()))
 }
 
 /** The rows a step names and the parts it names alone, each part refused unless it is one of its row's own. */
@@ -86,7 +86,7 @@ function pickedRows(card: CompanyCard, given: readonly { readonly row: string; r
     rows.set(row.id, row)
     if (part === null) continue
     const named = storedItemsOfRow(items, row).find((item) => item.id === card.idOf(part))
-    if (named === undefined) throw new StepRefused("A part is one of its row's own parts, as get_record of the row lists them.")
+    if (named === undefined) throw new StepRefused(words.refusals.labels.notOwnPart)
     parts.add(named.id)
   }
   return { rows: [...rows.values()], parts }

@@ -5,6 +5,7 @@ import { StepRefused } from '../../../../shared/app/proposedWrites'
 import type { OpenBooks } from '../../../../shared/app/proposedWrites'
 import type { UnitOfWork } from '../../../../shared/storage/application/repository'
 import type { MadeDraft } from '../../workbook/domain/recordDrafts'
+import { words } from './words'
 
 /** What one step of a Company card plans with: the books as read, the books as the card's earlier steps left them, and the write. */
 export interface CompanyCard {
@@ -40,7 +41,7 @@ export interface CompanyOperationSet {
 export function rowOf(card: CompanyCard, value: unknown): Transaction {
   const id = card.idOf(value)
   const row = card.workbook.transactions.find((candidate) => candidate.id === id)
-  if (row === undefined) throw new StepRefused('That ledger row is no longer in the books.')
+  if (row === undefined) throw new StepRefused(words.refusals.gone.ledgerRow)
   return row
 }
 
@@ -48,7 +49,7 @@ export function rowOf(card: CompanyCard, value: unknown): Transaction {
 export function categoryOf(card: CompanyCard, value: unknown): Category {
   const slug = card.idOf(value).toLowerCase()
   const category = card.workbook.categories.find((candidate) => candidate.slug === slug)
-  if (category === undefined) throw new StepRefused('That category is no longer in the books.')
+  if (category === undefined) throw new StepRefused(words.refusals.gone.category)
   return category
 }
 

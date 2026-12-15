@@ -141,7 +141,7 @@ export function investmentsProposer(store: InvestmentsStore, ports: InvestmentsP
         const sideStep = steps.find((step) => !PART_OF.has(step.operation))
         const side = sides.find((cards) => cards.operations.some((operation) => operation.name === sideStep?.operation))
         if (sideStep !== undefined && side !== undefined) {
-          if (steps.length !== 1) return { refused: [`${sideStep.operation} goes alone on a card.`] }
+          if (steps.length !== 1) return { refused: [words.refusals.goesAlone(sideStep.operation)] }
           return side.check(title, sideStep, store.state.workbook?.book ?? null)
         }
         const read = await withRowsRead(steps, ports.mailReport)

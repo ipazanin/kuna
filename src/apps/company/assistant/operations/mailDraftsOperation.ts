@@ -46,15 +46,15 @@ function onOff(on: boolean): string {
 
 /** The card that switches invoice drafts, which goes alone and writes nothing to the books, or why not. */
 export function mailDraftsCheck(title: string, steps: readonly ProposalStep[], drafts: MailDraftsSwitch): CheckedProposal | { readonly refused: readonly string[] } {
-  if (steps.length !== 1) return { refused: ['Switching invoice drafts goes alone on a card.'] }
+  const said = words.refusals.mailDrafts
+  if (steps.length !== 1) return { refused: [said.goesAlone] }
   const choice = SWITCH.find((candidate) => candidate === steps[0]!.input['drafts'])
-  if (choice === undefined) return { refused: [`drafts is one of ${SWITCH.join(', ')}.`] }
+  if (choice === undefined) return { refused: [said.draftsIsOneOf(SWITCH.join(', '))] }
   const before = drafts.on()
   const after = choice === 'on'
-  if (before === after) return { refused: [`Invoice drafts are already ${choice} on this device.`] }
+  if (before === after) return { refused: [said.already(after)] }
   const gmail = after ? drafts.gmail() : 'held'
-  if (gmail === 'leaves')
-    return { refused: ["Asking Google for Gmail here would leave the page and drop the card. Link /company/invoicing?tab=invoices, where Make invoice's switch turns drafts on."] }
+  if (gmail === 'leaves') return { refused: [said.gmailLeavesPage] }
   const held: HeldSwitch = { mailDrafts: { before, after } }
   return {
     title,

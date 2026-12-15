@@ -90,18 +90,19 @@ function settingsIn(records: WorkbookRecords) {
 
 /** A key's value as its settings form saves it, or why the form refuses it. A client named in the billing terms is one on the clients tab, as the form offers only those. */
 function savedValue(card: CompanyCard, key: string, value: string): string {
-  if (key === BILLING_CLIENT_KEY && !recordsOf(card.records().clients).some((client) => client.slug === value.trim())) throw new StepRefused(`${key}: ${value} is not a client on the clients tab.`)
+  const said = words.refusals.settings
+  if (key === BILLING_CLIENT_KEY && !recordsOf(card.records().clients).some((client) => client.slug === value.trim())) throw new StepRefused(said.notAClient(key, value))
   const { settings, packValues } = settingsIn(card.records())
   const core = SETTING_DEFINITIONS.find((definition) => definition.key === key)
   if (core !== undefined) {
     const applied = core.apply(settings, value)
-    if ('refused' in applied) throw new StepRefused(`${key}: ${bookWords.bookProblem(applied.refused)}`)
+    if ('refused' in applied) throw new StepRefused(said.refused(key, bookWords.bookProblem(applied.refused)))
     return core.valueOf(applied.values)
   }
   const pack = installedPack().workbook?.settings.definitions.find((definition) => definition.key === key)
-  if (pack === undefined || packValues === null) throw new StepRefused('Only a person sets that key, on its own screen.')
+  if (pack === undefined || packValues === null) throw new StepRefused(said.personSetsKey)
   const applied = pack.apply(packValues, value)
-  if ('refused' in applied) throw new StepRefused(`${key}: ${bookWords.bookProblem({ kind: 'pack', problem: applied.refused })}`)
+  if ('refused' in applied) throw new StepRefused(said.refused(key, bookWords.bookProblem({ kind: 'pack', problem: applied.refused })))
   return pack.valueOf(applied.values)
 }
 
@@ -110,9 +111,8 @@ function setSetting(card: CompanyCard, step: ProposalStep): void {
   const field = fieldsOf(step)
   const key = String(field['key'])
   const value = String(field['value'])
-  if (!proposedKeys().includes(key)) throw new StepRefused('Only a person sets that key, on its own screen.')
-  if (key === STATEMENTS_MAIL_KEY && booleanOf(value) !== false)
-    throw new StepRefused("Turning the bank's statement mail on asks Google's consent. Link /company/settings#mail and leave it to the person.")
+  if (!proposedKeys().includes(key)) throw new StepRefused(words.refusals.settings.personSetsKey)
+  if (key === STATEMENTS_MAIL_KEY && booleanOf(value) !== false) throw new StepRefused(words.refusals.settings.statementMailConsent)
   setSettings(card.unit, card.records().settings, [{ key, value: value.trim() === '' ? '' : savedValue(card, key, value) }])
   if (key === 'currency' || key === 'number_locale') card.note({ noun: SETTING_RECORDS.noun, note: { label: companySettingLabel(key, {}), text: words.everyFigure[key], tone: 'warning' } })
 }
@@ -128,7 +128,7 @@ function removeSetting(card: CompanyCard, step: ProposalStep): void {
   const key = String(fieldsOf(step)['key']).trim().toLowerCase()
   const settings = card.records().settings
   const unread = unreadSettingKeys(recordsOf(settings), installedPack().workbook?.settings ?? null)
-  if (unread.get(key) !== 1) throw new StepRefused('Only a key nothing in Kuna reads, held by one row, is taken off.')
+  if (unread.get(key) !== 1) throw new StepRefused(words.refusals.settings.onlyUnreadKey)
   removeSettings(card.unit, settings, [key])
 }
 

@@ -10,6 +10,7 @@ import { LABEL_OPERATIONS } from './labelOperations'
 import type { HeldStatements } from './importOperations'
 import { LEDGER_OPERATIONS } from './ledgerOperations'
 import { SWITCH_MAIL_DRAFTS, mailDraftsAccept, mailDraftsCheck } from './mailDraftsOperation'
+import { words } from './words'
 import type { MailDraftsSwitch } from './mailDraftsOperation'
 import { proposalGroupsOf } from './proposalLines'
 import { SET_UP_ANSWER, setUpAnswerCheck, setUpAnswerAccept } from './setUpAnswers'
@@ -92,7 +93,7 @@ function planned(unit: UnitOfWork, books: OpenBooks<CompanyBooks>, sets: readonl
   })
   steps.forEach((step, at) => {
     const set = sets.find((candidate) => candidate.operations.some((operation) => operation.name === step.operation))
-    if (set === undefined) throw new StepRefused('There is no such operation.')
+    if (set === undefined) throw new StepRefused(words.refusals.noSuchOperation)
     set.planStep(cardOn(at === 0 ? books.workbook : readWorkbook(books.workbook, records.records(), pack)), step)
   })
   const card = cardOn(readWorkbook(books.workbook, records.records(), pack))
@@ -138,9 +139,7 @@ export function companyProposer(store: CompanyStore, ports: CompanyOperationPort
         if (steps.some((step) => step.operation === SET_UP_ANSWER.name)) return setUpAnswerCheck(title, steps, ports.setUpAnswers)
         if (steps.some((step) => step.operation === SWITCH_MAIL_DRAFTS.name)) return mailDraftsCheck(title, steps, ports.mailDrafts)
         const checked = await proposedWrites(store, companyWork(file.appName, sets, ports.pack)).check(title, steps)
-        return 'refused' in checked || checked.undoable || steps.length === 1
-          ? checked
-          : { refused: ['A change with no Undo goes alone on a card, so propose it first and the rest once it is answered.'] }
+        return 'refused' in checked || checked.undoable || steps.length === 1 ? checked : { refused: [words.refusals.noUndoGoesAlone] }
       },
     },
     file,

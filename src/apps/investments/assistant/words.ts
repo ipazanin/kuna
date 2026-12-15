@@ -226,6 +226,16 @@ export const en = {
     oneTargetEach: 'Each group has one target.',
     noTargets: 'The file holds no targets.',
     benchmarkOnLaterCard: 'Set the benchmark on a card after the one that adds the instrument.',
+    noBenchmarkToClear: 'There is no benchmark to clear.',
+    benchmarkAlready: 'That is the benchmark already.',
+    instrumentGone: 'That instrument is no longer in the file.',
+    noFactToAskAgain: 'Its page warns of no missing fact, so there is nothing to ask again.',
+    vendorIsOneOf: (vendors: string) => `vendor is one of ${vendors}.`,
+    nothingAskedToday: 'Nothing would change, as this browser asked that vendor nothing today.',
+    answeredAlready: 'That is answered on this device already.',
+    historyNotConfirmed: 'The history is not confirmed on this device.',
+    goesAlone: (operation: string) => `${operation} goes alone on a card.`,
+    noMailedReportToAccept: 'No mailed report waits. A sync reads it from Gmail while the IBKR report reader is on.',
     noBookedRow: (asked: string, waiting: readonly number[]) =>
       `askedRow ${asked} names no row of IBKR's mailed report that waits to be booked. ${waiting.length === 0 ? 'None does.' : waiting.length === 1 ? `Row ${waiting[0]} does.` : `Rows ${waiting.join(', ')} do.`}`,
     rowNotBookable: (rowNumber: number) =>
@@ -497,6 +507,16 @@ export const hr: Translation<typeof en> = {
     oneTargetEach: 'Svaka skupina ima jedan cilj.',
     noTargets: 'Datoteka nema ciljeva.',
     benchmarkOnLaterCard: 'Referentni indeks postavite na kartici nakon one koja dodaje instrument.',
+    noBenchmarkToClear: 'Nema referentnog indeksa koji bi se uklonio.',
+    benchmarkAlready: 'To je već referentni indeks.',
+    instrumentGone: 'Taj instrument više nije u datoteci.',
+    noFactToAskAgain: 'Njegova stranica ne upozorava ni na jedan podatak koji nedostaje, pa nema što ponovno pitati.',
+    vendorIsOneOf: (vendors) => `„vendor” je jedno od: ${vendors}.`,
+    nothingAskedToday: 'Ništa se ne bi promijenilo, jer ovaj preglednik danas tom izvoru nije poslao nijedan zahtjev.',
+    answeredAlready: 'Na to je već odgovoreno na ovom uređaju.',
+    historyNotConfirmed: 'Povijest nije potvrđena na ovom uređaju.',
+    goesAlone: (operation) => `„${operation}” ide sam na karticu.`,
+    noMailedReportToAccept: 'Nijedno izvješće poštom ne čeka. Sinkronizacija ga čita iz Gmaila dok je uključen čitač izvješća IBKR-a.',
     noBookedRow: (asked, waiting) =>
       `„askedRow” ${asked} ne navodi redak izvješća IBKR-a poštom koji čeka knjiženje. ${waiting.length === 0 ? 'Nijedan ne čeka.' : `Čekaju retci: ${waiting.join(', ')}.`}`,
     rowNotBookable: (rowNumber) =>

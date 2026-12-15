@@ -42,7 +42,7 @@ import type { Rule, RuleConfidence } from '../../rules/domain/rule'
 import { moneyParts } from '../../../../shared/money/decimal'
 import { partsOfWhole } from '../../../../shared/money/partsOfWhole'
 import type { GivenPart } from '../../../../shared/money/partsOfWhole'
-import { en as splitWords } from '../../../../shared/ui/words'
+import { words as sharedUiWords } from '../../../../shared/ui/words'
 import { absMoney, moneyFromAmount, negateMoney } from '../../../../shared/money/money'
 import type { Money } from '../../../../shared/money/money'
 import { NO_RECORDS, recordWithId, recordsOf } from '../../../../shared/storage/domain/recordsRead'
@@ -215,11 +215,10 @@ function fileRow(card: CompanyCard, step: ProposalStep): void {
   let verdict: RowVerdict | null
   if (field['category'] === null) {
     verdict = confirmation(row, settings)
-    if (verdict === null) throw new StepRefused('That row has no category to confirm. Name one.')
+    if (verdict === null) throw new StepRefused(words.refusals.rows.noCategoryToConfirm)
   } else {
     const category = categoryOf(card, field['category'])
-    if (!fitsPairSide(category.roles, row.amount, pairSides()))
-      throw new StepRefused(`${category.slug} takes money ${row.amount > 0 ? 'out' : 'in'}, and this row is money ${row.amount > 0 ? 'in' : 'out'}.`)
+    if (!fitsPairSide(category.roles, row.amount, pairSides())) throw new StepRefused(words.refusals.rows.wrongSide(category.slug, row.amount > 0))
     verdict = recategorisation(row, category.slug, settings)
     const against = ruleAgainst(row, category.slug, card.workbook.rules, categorisationContextOf(card.workbook))
     if (against !== null) {
@@ -241,7 +240,7 @@ function fileRow(card: CompanyCard, step: ProposalStep): void {
 
 function confidenceOf(text: string | null, kept: RuleConfidence): RuleConfidence {
   if (text === null) return kept
-  if (text !== 'rule' && text !== 'review') throw new StepRefused('confidence is rule, review or null.')
+  if (text !== 'rule' && text !== 'review') throw new StepRefused(words.refusals.rules.confidence)
   return text
 }
 
@@ -250,7 +249,7 @@ function ruleIdOf(card: CompanyCard, value: unknown): string | null {
   if (value === null) return null
   const id = card.idOf(value).toLowerCase()
   const rule = card.workbook.rules.find((candidate) => candidate.id.toLowerCase() === id)
-  if (rule === undefined) throw new StepRefused('That rule is no longer in the books.')
+  if (rule === undefined) throw new StepRefused(words.refusals.gone.rule)
   return rule.id
 }
 
@@ -325,7 +324,7 @@ function addRule(card: CompanyCard, step: ProposalStep): void {
     note: (field['note'] as string | null) ?? start.note,
     before: field['before'] === null ? start.before : ruleIdOf(card, field['before']),
   }
-  if (!looksForSomething(draft.conditions)) throw new StepRefused('A rule needs a row to draft from, or something to look for beyond the direction.')
+  if (!looksForSomething(draft.conditions)) throw new StepRefused(words.refusals.rules.needsRowOrTest)
   writeRules(card, draftChange(draft, rules, recordsOf(card.records().rules), null), draft.enabled ? draft.id : null)
   card.made(step.as, draft.id)
 }
@@ -339,8 +338,7 @@ function looksForSomething(conditions: readonly DraftCondition[]): boolean {
 function ruleNameFrom(value: unknown, rules: readonly Rule[], renamed: string | null): string | null {
   const name = typeof value === 'string' ? value.trim() : ''
   if (name === '') return null
-  if (rules.some((rule) => rule.id.toLowerCase() === name.toLowerCase() && rule.id !== renamed))
-    throw new StepRefused(`A rule is already named ${name}. Give another name, or null for Kuna to name it.`)
+  if (rules.some((rule) => rule.id.toLowerCase() === name.toLowerCase() && rule.id !== renamed)) throw new StepRefused(words.refusals.rules.nameTaken(name))
   return name
 }
 
@@ -351,7 +349,7 @@ function openedRule(card: CompanyCard, value: unknown) {
   const id = card.idOf(value).toLowerCase()
   const rule = rules.find((candidate) => candidate.id.toLowerCase() === id)
   const opened = rule === undefined ? null : draftOfRule(rule, rows, rules)
-  if (rule === undefined || opened === null) throw new StepRefused('That rule is no longer in the books.')
+  if (rule === undefined || opened === null) throw new StepRefused(words.refusals.gone.rule)
   return { rows, rules, id: rule.id, opened }
 }
 
@@ -359,7 +357,7 @@ function changeRule(card: CompanyCard, step: ProposalStep): void {
   const field = fieldsOf(step)
   const { rows, rules, id, opened } = openedRule(card, field['rule'])
   const last = flagOf(field['last'])
-  if (last === true && field['before'] !== null) throw new StepRefused('A rule is tried before another rule or last, not both.')
+  if (last === true && field['before'] !== null) throw new StepRefused(words.refusals.rules.beforeOrLast)
   const on = flagOf(field['on'])
   const draft: RuleDraft = {
     ...opened.draft,
@@ -372,7 +370,7 @@ function changeRule(card: CompanyCard, step: ProposalStep): void {
     note: (field['note'] as string | null) ?? opened.draft.note,
     before: last === true ? null : field['before'] === null ? opened.draft.before : ruleIdOf(card, field['before']),
   }
-  if (!looksForSomething(draft.conditions)) throw new StepRefused('A rule needs something to look for beyond the direction.')
+  if (!looksForSomething(draft.conditions)) throw new StepRefused(words.refusals.rules.needsTest)
   if (draft.before !== opened.draft.before) card.movesRule(id)
   writeRules(card, draftChange(draft, rules, rows, opened.edited), draft.enabled ? draft.id : null)
 }
@@ -398,7 +396,7 @@ function dismissSuggestion(card: CompanyCard, step: ProposalStep): void {
   const notCovered = coverage.notCovered.find((group) => holds(group.rows, row))
   const exception = coverage.exceptions.find((group) => holds(group.rows, row))
   const dismissal = notCovered !== undefined ? dismissalOfGroup('not-covered', notCovered, today()) : exception !== undefined ? dismissalOfGroup('exception', exception, today()) : null
-  if (dismissal === null) throw new StepRefused('No suggestion on Sorting holds that row.')
+  if (dismissal === null) throw new StepRefused(words.refusals.rows.noSuggestion)
   card.unit.of(DISMISSAL_WRITES).add(dismissal)
 }
 
@@ -406,7 +404,7 @@ function restoreSuggestion(card: CompanyCard, step: ProposalStep): void {
   const row = rowOf(card, fieldsOf(step)['row'])
   const found = suggestionsOf(card).dismissed.find((entry) => entry.group !== null && holds(entry.group.rows, row))
   const stored = found === undefined ? null : recordWithId(card.records().dismissed, found.dismissal.id)
-  if (stored === null) throw new StepRefused('No dismissed suggestion holds that row.')
+  if (stored === null) throw new StepRefused(words.refusals.rows.noDismissedSuggestion)
   card.unit.of(DISMISSAL_WRITES).remove(stored.record)
 }
 
@@ -415,18 +413,18 @@ function partAmounts(row: Transaction, by: string, given: readonly (number | nul
   const whole = absMoney(row.amount)
   let amounts: readonly Money[]
   if (by === 'share') {
-    if (given.some((share) => share === null || !Number.isInteger(share) || share <= 0)) throw new StepRefused('Each share is a whole number above zero.')
+    if (given.some((share) => share === null || !Number.isInteger(share) || share <= 0)) throw new StepRefused(words.refusals.splits.shareWhole)
     amounts = moneyParts(
       whole,
       given.map((share) => BigInt(share!)),
     )
-    if (amounts.some((amount) => amount === 0)) throw new StepRefused('Each part has an amount above zero.')
+    if (amounts.some((amount) => amount === 0)) throw new StepRefused(words.refusals.splits.partAboveZero)
   } else {
     const placed = partsOfWhole(
       whole,
       given.map((amount): GivenPart<Money> => (amount === null ? 'rest' : moneyFromAmount(amount))),
     )
-    if ('refused' in placed) throw new StepRefused(splitWords.split.refusals[placed.refused])
+    if ('refused' in placed) throw new StepRefused(sharedUiWords.split.refusals[placed.refused])
     amounts = placed.parts
   }
   return row.amount < 0 ? amounts.map(negateMoney) : amounts
@@ -436,7 +434,7 @@ function splitRow(card: CompanyCard, step: ProposalStep): void {
   const field = fieldsOf(step)
   const row = rowOf(card, field['row'])
   const parts = field['parts'] as readonly { readonly part: string | null; readonly amount: number | null; readonly category: string; readonly note: string }[]
-  if (parts.length < 2) throw new StepRefused('A split has at least two parts.')
+  if (parts.length < 2) throw new StepRefused(words.refusals.splits.twoParts)
   const stored = storedSplitsOf(card.records())(row)
   const amounts = partAmounts(
     row,
@@ -446,12 +444,12 @@ function splitRow(card: CompanyCard, step: ProposalStep): void {
   const openedOf = (ref: string | null) => {
     if (ref === null || (stored.parts.length === 0 && card.idOf(ref) === wholeItemId(row))) return null
     const opened = stored.parts.find((held) => held.id === card.idOf(ref))
-    if (opened === undefined) throw new StepRefused("A part keeps only one of the row's own split parts.")
+    if (opened === undefined) throw new StepRefused(words.refusals.splits.keepsOwnPart)
     return opened
   }
   const drafts = parts.map((part, at): SplitPartDraft => ({ amount: amounts[at]!, category: categoryOf(card, part.category).slug, note: part.note, opened: openedOf(part.part) }))
   const kept = drafts.flatMap((draft) => (draft.opened === null ? [] : [draft.opened.id]))
-  if (new Set(kept).size < kept.length) throw new StepRefused("Each of the row's split parts is kept by one part at most.")
+  if (new Set(kept).size < kept.length) throw new StepRefused(words.refusals.splits.partKeptOnce)
   const refusal = splitRefusal({ records: card.records(), workbook: card.workbook }, row, stored, drafts)
   if (refusal !== null) throw new StepRefused(bookWords.writeRefusal(refusal))
   writeSplit(card.unit, card.records(), row, stored, drafts, card.workbook.categories)
@@ -460,7 +458,7 @@ function splitRow(card: CompanyCard, step: ProposalStep): void {
 function deleteSplit(card: CompanyCard, step: ProposalStep): void {
   const row = rowOf(card, fieldsOf(step)['row'])
   const stored = storedSplitsOf(card.records())(row)
-  if (stored.parts.length === 0) throw new StepRefused('That row is not split.')
+  if (stored.parts.length === 0) throw new StepRefused(words.refusals.splits.notSplit)
   const books = { records: card.records(), workbook: card.workbook }
   const refusal = splitRefusal(books, row, stored, null)
   if (refusal !== null) throw new StepRefused(bookWords.writeRefusal(refusal))
@@ -469,31 +467,32 @@ function deleteSplit(card: CompanyCard, step: ProposalStep): void {
 
 /** Where the share of a row or of its part sits, as Transactions sets it: only on operating cost, and on a row no longer waiting. */
 function shareTargetOf(card: CompanyCard, row: Transaction, part: string | null): ShareTarget {
-  if (!card.workbook.settings.ownerPayModule) throw new StepRefused('Owner shares show only while owner pay is on, on Settings, General.')
+  const said = words.refusals.ownerShares
+  if (!card.workbook.settings.ownerPayModule) throw new StepRefused(said.needOwnerPay)
   const split = card.workbook.splits.find((candidate) => candidate.row.id === row.id)
   if (split === undefined) {
-    if (part !== null && card.idOf(part) !== wholeItemId(row)) throw new StepRefused('That row is not split, so part is null.')
-    if (row.bucket !== 'operating') throw new StepRefused('An owner share sits only on operating cost.')
-    if (needsReview(row)) throw new StepRefused('That row still waits on To review, which files it with its category’s share.')
+    if (part !== null && card.idOf(part) !== wholeItemId(row)) throw new StepRefused(said.notSplit)
+    if (row.bucket !== 'operating') throw new StepRefused(said.operatingOnly)
+    if (needsReview(row)) throw new StepRefused(said.waitsOnReview)
     return { holder: 'ledger', id: row.id }
   }
-  if (part === null) throw new StepRefused(`That row is split in ${split.parts.length} parts, so part names one of them by its ref.`)
+  if (part === null) throw new StepRefused(said.namePart(split.parts.length))
   const held = split.parts.find((candidate) => candidate.id === card.idOf(part))
-  if (held === undefined) throw new StepRefused("That part is not one of the row's split parts.")
-  if (held.bucket !== 'operating') throw new StepRefused('An owner share sits only on operating cost.')
+  if (held === undefined) throw new StepRefused(said.notOwnPart)
+  if (held.bucket !== 'operating') throw new StepRefused(said.operatingOnly)
   return { holder: 'split-part', id: held.id }
 }
 
 function setOwnerShare(card: CompanyCard, step: ProposalStep): void {
   const field = fieldsOf(step)
   const share = field['share'] === null ? null : typedOwnerShare(String(field['share']))
-  if (share === undefined) throw new StepRefused('A share is a whole number from 0 to 100.')
+  if (share === undefined) throw new StepRefused(words.refusals.ownerShares.shareRange)
   writeOwnerShare(card.unit, card.records(), shareTargetOf(card, rowOf(card, field['row']), field['part']), share)
 }
 
 function flagPerson(card: CompanyCard, step: ProposalStep): void {
   const counterparty = rowOf(card, fieldsOf(step)['row']).counterparty.trim()
-  if (counterparty === '') throw new StepRefused('That row has no counterparty to flag.')
+  if (counterparty === '') throw new StepRefused(words.refusals.rows.noCounterparty)
   treatPayeeAsPerson(card.unit, card.records().settings ?? NO_RECORDS, counterparty, true)
 }
 

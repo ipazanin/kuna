@@ -168,8 +168,8 @@ export async function withPhotosRead(steps: readonly ProposalStep[], ports: Pick
       read.push(step)
       continue
     }
-    if (!isAttachment(photo)) return { refused: ['photo is not a file attached to this chat.'] }
-    if (photo.kind !== 'photo') return { refused: ['A receipt is added from a photo. Read a PDF receipt and type it into an entry instead.'] }
+    if (!isAttachment(photo)) return { refused: [words.refusals.notAttached('photo')] }
+    if (photo.kind !== 'photo') return { refused: [words.refusals.receipts.fromPhoto] }
     const file = new File([photo.original], photo.name, { type: photo.original.type })
     const photoRead: PhotoRead = { attached: photo.original, file, qr: await fiscalQrOn(file, ports.qrTextOn), place: await placeInPhoto(file) }
     read.push({ ...step, input: { ...step.input, photo: photoRead } })

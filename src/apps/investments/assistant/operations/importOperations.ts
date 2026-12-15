@@ -71,7 +71,7 @@ export async function withRowsRead(steps: readonly ProposalStep[], mailReport: (
   for (const step of steps) {
     if (step.operation === ACCEPT_MAIL_REPORT) {
       const rows = mailReport()
-      if (rows === null) return { refused: ['No mailed report waits. A sync reads it from Gmail while the IBKR report reader is on.'] }
+      if (rows === null) return { refused: [words.refusals.noMailedReportToAccept] }
       read.push({ ...step, input: { ...step.input, report: { rows } } })
     } else {
       read.push(step)

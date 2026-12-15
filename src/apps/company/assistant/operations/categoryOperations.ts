@@ -1,5 +1,6 @@
 import { categoryOf, fieldsOf, madeOrRefused, textOrKept } from './companyCard'
 import type { CompanyCard, CompanyOperationSet } from './companyCard'
+import { en, words } from './words'
 import { fillShares } from '../../owner-share/application/ownerShareWrites'
 import { shareFillsOf } from '../../owner-share/domain/ownerShare'
 import { installedPack } from '../../packs/packContribution'
@@ -59,18 +60,16 @@ function otherRoles(classes: readonly CategoryClass[]): readonly string[] {
 }
 
 /** Each class by its role, with the name the categories editor gives it and the VAT treatments and buckets it allows. */
-function classesInWords(classes: readonly CategoryClass[]): string {
+function classesInWords(classes: readonly CategoryClass[], said: Pick<typeof en, 'taxClassLine'>): string {
   const on = today()
-  return classes
-    .map((taxClass) => `${taxClass.role}: ${installedPack().categoryClassHelp(taxClass.role, on)?.name ?? taxClass.role} (VAT ${taxClass.vat.join(' or ')}, bucket ${taxClass.buckets.join(' or ')}).`)
-    .join(' ')
+  return classes.map((taxClass) => said.taxClassLine(taxClass.role, installedPack().categoryClassHelp(taxClass.role, on)?.name ?? taxClass.role, taxClass.vat, taxClass.buckets)).join(' ')
 }
 
 /** The tax class field, an enum of the pack's classes, each explained as the categories editor names it. None while the pack has no classes. */
 function taxClassField(classes: readonly CategoryClass[], keeps: boolean): Readonly<Record<string, StrictSchema>> {
   if (classes.length === 0) return {}
   const roles = classes.map((taxClass) => taxClass.role)
-  const about = `How Kuna counts the category for profit tax and VAT, as Sorting, Categories offers it under Tax class. ${classesInWords(classes)}`
+  const about = `How Kuna counts the category for profit tax and VAT, as Sorting, Categories offers it under Tax class. ${classesInWords(classes, en)}`
   return { taxClass: keeps ? { type: ['string', 'null'], enum: [...roles, null], description: `${about} Null keeps the class it has.` } : { type: 'string', enum: roles, description: about } }
 }
 
@@ -182,25 +181,25 @@ function writeCategories(card: CompanyCard, edit: (drafts: readonly CategoryDraf
   const made = madeOrRefused(errors, categoriesOfDrafts(stored, drafts), bookWords.bookProblem)
   writeDrafts(card.unit.of(CATEGORY_WRITES), storedOf(records.categories), made)
   if (!fillRows) return
-  if (!shares) throw new StepRefused('Owner shares fill only while owner pay is on.')
+  if (!shares) throw new StepRefused(words.refusals.categories.sharesNeedOwnerPay)
   const fills = shareFillsOf(
     card.workbook,
     made.map((draft) => draft.record),
   )
-  if (fills.length === 0) throw new StepRefused('No row filed in it is left without a share, or its share did not change.')
+  if (fills.length === 0) throw new StepRefused(words.refusals.categories.nothingToFill)
   fillShares(card.unit, card.records(), fills)
 }
 
 /** The draft of the category a step names, by its short name. */
 function draftAt(drafts: readonly CategoryDraft[], slug: string): number {
   const at = drafts.findIndex((draft) => draft.savedName.trim().toLowerCase() === slug)
-  if (at < 0) throw new StepRefused('That category is no longer in the books.')
+  if (at < 0) throw new StepRefused(words.refusals.gone.category)
   return at
 }
 
 /** Why a category would not count one way, with every class the pack has, so the next step can name one. */
 function noClass(slug: string, classes: readonly CategoryClass[]): StepRefused {
-  return new StepRefused(`Pick a tax class for "${slug}" in taxClass, one of these. ${classesInWords(classes)}`)
+  return new StepRefused(words.refusals.categories.pickTaxClass(slug, classesInWords(classes, words)))
 }
 
 /**
@@ -220,10 +219,10 @@ function stepRoles(text: string): readonly string[] {
   const classes = packClasses()
   const roles = rolesOfText(text)
   const misplaced = roles.filter((role) => classes.some((taxClass) => taxClass.role === role))
-  if (misplaced.length > 0) throw new StepRefused(`roles holds ${misplaced.join(', ')}, a tax class. Name it in taxClass and keep roles for the roles that carry no class.`)
+  if (misplaced.length > 0) throw new StepRefused(words.refusals.categories.roleIsTaxClass(misplaced.join(', ')))
   const allowed = otherRoles(classes)
   const unknown = roles.filter((role) => !allowed.includes(role))
-  if (unknown.length > 0) throw new StepRefused(`roles holds ${unknown.join(', ')}, which Kuna does not know. It takes ${allowed.join(', ')}, or "" for none.`)
+  if (unknown.length > 0) throw new StepRefused(words.refusals.categories.unknownRoles(unknown.join(', '), allowed.join(', ')))
   return roles
 }
 
@@ -264,7 +263,7 @@ function addStartingCategoryStep(card: CompanyCard, step: ProposalStep): void {
     .missingCategoriesToSort(workbook, newestBookingOf(workbook.transactions) ?? today())
     .flatMap((line) => line.missing ?? [])
     .find((offer) => offer.category.slug === slug)
-  if (missing === undefined) throw new StepRefused('Categories to sort offers no starting category of that short name. Read the categories to see which these books hold.')
+  if (missing === undefined) throw new StepRefused(words.refusals.categories.noStartingCategory)
   addStartingCategory(card.unit, card.records(), workbook.rules, missing)
   card.made(step.as, slug)
 }
@@ -305,21 +304,24 @@ function deleteCategory(card: CompanyCard, step: ProposalStep): void {
   const recordsOfKind: RecordsOfKind = (kind) => recordsOfKindIn(records, kind)
   if (field['into'] === null) {
     const uses = categoryUses(recordsOfKind).get(slug)
-    if (uses !== undefined) throw new StepRefused(`That category is still named by ${uses.map(categoryUseWords.categoryUse).join(', ')}. Give into to move them, or file those elsewhere first.`)
+    if (uses !== undefined) throw new StepRefused(words.refusals.categories.stillNamed(uses.map(categoryUseWords.categoryUse).join(', ')))
     writeCategories(card, (drafts) => drafts.filter((_, place) => place !== draftAt(drafts, slug)), false)
     return
   }
   const into = categoryOf(card, field['into'])
-  if (into.slug === slug) throw new StepRefused('into is another category than the one deleted.')
+  if (into.slug === slug) throw new StepRefused(words.refusals.categories.intoIsAnother)
   const kept = categoryKeptAfterMove(recordsOfKind).get(slug)
   if (kept !== undefined) {
     const said = keptInWords(kept)
     throw new StepRefused(
-      `That category is still named by ${said.uses.join(', ')} that Kuna cannot read, so a move cannot change them. Fix those on ${said.places.map((place) => place.label).join(' and ')} first.`,
+      words.refusals.categories.namedByUnread(
+        said.uses,
+        said.places.map((place) => place.label),
+      ),
     )
   }
   const category = recordsOf(records.categories).find((record) => record.slug === slug)
-  if (category === undefined) throw new StepRefused('That category is no longer in the books.')
+  if (category === undefined) throw new StepRefused(words.refusals.gone.category)
   const move = deleteCategoryInto(card.unit, records, category, into.slug, card.workbook.categories)
   const intoName = displayNamesOf(card.workbook).category(into.slug)
   for (const joined of joinedInWords(move)) card.note({ noun: joined.noun, note: { label: intoName, text: joined.text, tone: 'neutral' } })

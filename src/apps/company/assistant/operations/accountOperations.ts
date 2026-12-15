@@ -9,6 +9,7 @@ import type { AccountDraft } from '../../accounts/domain/accountDrafts'
 import { ACCOUNT_RECORDS } from '../../workbook/domain/coreKinds'
 import { recordsOfKindIn } from '../../workbook/domain/readWorkbook'
 import { COMPANY_SOURCES } from '../../workbook/domain/workbook'
+import { words } from './words'
 import type { AssistantOperation, ProposalStep } from '../../../../shared/app/assistantOperations'
 import { TEXT, TEXT_OR_NULL, inputOf } from '../../../../shared/app/operationInput'
 import { datedPeriodsRefusal, periodsOfText } from '../../../../shared/app/accountSource'
@@ -91,15 +92,14 @@ function accountAt(stored: readonly StoredRecord<AccountRecord, CompanyBookProbl
   const read = named.filter((at) => 'record' in stored[at]!)
   const meant = read.length > 0 ? read : named
   if (meant.length === 1) return meant[0]!
-  throw new StepRefused(meant.length === 0 ? 'That account is no longer in the books.' : 'More than one account has that short name, so the person renames one on its edit page first.')
+  throw new StepRefused(meant.length === 0 ? words.refusals.gone.account : words.refusals.accounts.nameShared)
 }
 
 /** The periods a step lists, as the account's edit page would hold them, or `kept` on null. */
 function sourcesField(text: string | null, kept: AccountDraft['periods']): AccountDraft['periods'] {
   if (text === null) return kept
   const periods = periodsOfText(text, COMPANY_SOURCES, parseCivilDate, 'may-have-day')
-  if (periods === null || datedPeriodsRefusal(periods, ['mail']) !== null)
-    throw new StepRefused(`Write sources as ${COMPANY_SOURCES.join(', ')} in order, each later one followed by the day it takes over, and mail first with its day, such as by-hand, mail 2026-03-01.`)
+  if (periods === null || datedPeriodsRefusal(periods, ['mail']) !== null) throw new StepRefused(words.refusals.accounts.sources(COMPANY_SOURCES.join(', ')))
   return draftsOfPeriods(periods)
 }
 
@@ -142,7 +142,7 @@ function changeAccount(card: CompanyCard, step: ProposalStep): void {
 
 function deleteAccount(card: CompanyCard, step: ProposalStep): void {
   const slug = card.idOf(fieldsOf(step)['account']).toLowerCase()
-  if (accountUses((kind) => recordsOfKindIn(card.records(), kind)).has(slug)) throw new StepRefused('Ledger rows name that account, so it stays.')
+  if (accountUses((kind) => recordsOfKindIn(card.records(), kind)).has(slug)) throw new StepRefused(words.refusals.accounts.inUse)
   const stored = storedOf(card.records().accounts)
   writeAccount(card.unit, { records: card.records(), workbook: card.workbook }, stored[accountAt(stored, slug)]!, null)
 }

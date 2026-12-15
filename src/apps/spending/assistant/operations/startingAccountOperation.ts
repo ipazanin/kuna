@@ -47,12 +47,13 @@ export function setsStartingAccount(steps: readonly ProposalStep[]): boolean {
 
 /** The card that sets the starting account, from the accounts as they stand and this browser as it is now. */
 export function startingAccountCheck(title: string, steps: readonly ProposalStep[], accounts: readonly Account[], ports: LastAccountPorts): CheckedProposal | { readonly refused: readonly string[] } {
-  if (steps.length > 1) return { refused: [`${SET_STARTING_ACCOUNT.name} changes this device and not the books, so it goes on a card of its own.`] }
+  const said = words.refusals.startingAccount
+  if (steps.length > 1) return { refused: [said.ownCard(SET_STARTING_ACCOUNT.name)] }
   const after = found(accounts, String(steps[0]!.input['account']), 'account')
-  if (after.closed) return { refused: ['A new entry starts only on an open account.'] }
-  if (!takesRowsByHand(after, today())) return { refused: ['That account takes the rows of today from the bank or its statement file, so a new entry never starts on it.'] }
+  if (after.closed) return { refused: [said.closed] }
+  if (!takesRowsByHand(after, today())) return { refused: [said.notByHand] }
   const before = ports.startingAccount(accounts, today())
-  if (before?.id === after.id) return { refused: ['New entries already start on that account.'] }
+  if (before?.id === after.id) return { refused: [said.already] }
   const kept = ports.lastAccountId()
   const held: HeldStartingAccount = { kept, keptAccount: accounts.find((account) => account.id === kept) ?? null, after }
   const field = { name: words.startingAccount.field, before: before?.name ?? null, after: after.name, warns: false }

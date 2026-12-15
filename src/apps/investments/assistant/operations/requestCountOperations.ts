@@ -50,9 +50,9 @@ export function requestCountCards(counts: RequestCounts): SideCards {
     operations: REQUEST_COUNT_OPERATIONS,
     check(title, { input }) {
       const vendor = PRICE_VENDORS.find((candidate) => candidate.id === input['vendor'])
-      if (vendor === undefined) return Promise.resolve({ refused: [`vendor is one of ${PRICE_VENDORS.map((candidate) => candidate.id).join(', ')}.`] })
+      if (vendor === undefined) return Promise.resolve({ refused: [words.refusals.vendorIsOneOf(PRICE_VENDORS.map((candidate) => candidate.id).join(', '))] })
       const before = counts.today(vendor.id)
-      if (before === 0) return Promise.resolve({ refused: ['Nothing would change, as this browser asked that vendor nothing today.'] })
+      if (before === 0) return Promise.resolve({ refused: [words.refusals.nothingAskedToday] })
       const held: HeldCount = { vendorId: vendor.id, before, after: 0 }
       const usage = (count: number): string => pricesWords.usedToday(count, vendor.limits.perDay)
       const line = { label: vendor.name, fields: [{ name: words.cards.requestsToday, before: usage(before), after: usage(held.after), warns: false }], warning: null }

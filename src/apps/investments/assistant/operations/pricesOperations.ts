@@ -135,10 +135,10 @@ export function pricesCards(appName: string, ports: PricesPorts): SideCards {
         return Promise.resolve(cardOf(title, { label: words.cards.todaysQuotes, fields: [], warning: null }, words.cards.quotesOutside, { pricesRun: 'quotes' }))
       }
       const instrument = book.instruments.find((candidate) => candidate.id === step.input['instrument'])
-      if (instrument === undefined) return Promise.resolve({ refused: ['That instrument is no longer in the file.'] })
+      if (instrument === undefined) return Promise.resolve({ refused: [words.refusals.instrumentGone] })
       const file = ports.pricesFile()
       const warned = file !== null && holdingsWithFactProblems(book, fetchedFactsBook(file.facts)).some((problem) => problem.instrument.id === instrument.id)
-      if (!warned) return Promise.resolve({ refused: ['Its page warns of no missing fact, so there is nothing to ask again.'] })
+      if (!warned) return Promise.resolve({ refused: [words.refusals.noFactToAskAgain] })
       return Promise.resolve(cardOf(title, { label: instrument.name, fields: [], warning: null }, words.cards.vendorsOutside, { pricesRun: 'facts', instrument }))
     },
     acceptOwn(proposal) {

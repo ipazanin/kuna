@@ -42,10 +42,11 @@ function isHeldAnswer(held: object): held is HeldAnswer {
 
 /** The card of an answer, which goes alone and writes nothing to the books, or why not. */
 export function setUpAnswerCheck(title: string, steps: readonly ProposalStep[], answers: SetUpAnswers): CheckedProposal | { readonly refused: readonly string[] } {
-  if (steps.length !== 1) return { refused: ['An answer goes alone on a card.'] }
+  const said = words.refusals.setUp
+  if (steps.length !== 1) return { refused: [said.goesAlone] }
   const answer = SET_UP_ANSWERS.find((candidate) => candidate === steps[0]!.input['answer'])
-  if (answer === undefined) return { refused: [`answer is one of ${SET_UP_ANSWERS.join(', ')}.`] }
-  if (answers.given(answer)) return { refused: ['That is answered on this device already.'] }
+  if (answer === undefined) return { refused: [said.answerIsOneOf(SET_UP_ANSWERS.join(', '))] }
+  if (answers.given(answer)) return { refused: [said.answeredAlready] }
   const held: HeldAnswer = { setUpAnswer: answer }
   return {
     title,

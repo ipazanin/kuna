@@ -1,4 +1,5 @@
 import type { CompanyOperationSet } from './companyCard'
+import { words } from './words'
 import { itemsMoveBlockers, moveToItems } from '../../workbook/application/rowIdWrites'
 import { storesItems } from '../../workbook/domain/rowItems'
 import { inputOf } from '../../../../shared/app/operationInput'
@@ -20,12 +21,9 @@ export const ITEMS_MOVE_OPERATIONS: CompanyOperationSet = {
   ],
   planStep: (card) => {
     const books = { records: card.records(), workbook: card.workbook }
-    if (storesItems(books.records)) throw new StepRefused('These books keep their rows on the items tab already.')
+    if (storesItems(books.records)) throw new StepRefused(words.refusals.itemsMove.movedAlready)
     const blockers = itemsMoveBlockers(books)
-    if (blockers.length > 0)
-      throw new StepRefused(
-        `${blockers.length} ledger rows or split parts need fixing first: rows that cannot be read or have no amount, and splits that cannot be read, do not add up or split a row the books count whole. The person fixes or deletes them in the file, as Settings, Books file lists them.`,
-      )
+    if (blockers.length > 0) throw new StepRefused(words.refusals.itemsMove.needsFixing(blockers.length))
     moveToItems(card.unit, books)
   },
 }

@@ -154,14 +154,15 @@ function copiedPart(card: CompanyCard, field: Readonly<Record<string, never>>): 
   const rows = field['rows'] as readonly { readonly date: string; readonly amount: number; readonly counterparty: string; readonly iban: string | null; readonly description: string }[]
   const name = field['statementName'] as string | null
   const part: number = field['part']
-  if (field['account'] === null) throw new StepRefused('Copied rows name the account they are on.')
-  if (name === null || name.trim() === '') throw new StepRefused('statementName names the statement, the same on every part of it.')
-  if (!Number.isInteger(part) || part < 1) throw new StepRefused('part counts from 1.')
-  if (rows.length === 0) throw new StepRefused('The statement has no rows to import.')
-  if (rows.length > ROWS_A_PART) throw new StepRefused(`A card carries at most ${ROWS_A_PART} copied rows. Put the rest on the next part, which starts on the day after this one ends.`)
+  const said = words.refusals.imports
+  if (field['account'] === null) throw new StepRefused(said.copiedRowsNameAccount)
+  if (name === null || name.trim() === '') throw new StepRefused(said.statementName)
+  if (!Number.isInteger(part) || part < 1) throw new StepRefused(said.partFromOne)
+  if (rows.length === 0) throw new StepRefused(said.noRows)
+  if (rows.length > ROWS_A_PART) throw new StepRefused(said.tooManyRows(ROWS_A_PART))
   const account = card.idOf(field['account']).toLowerCase()
   const named = card.workbook.accounts.find((candidate) => candidate.slug === account)
-  if (named === undefined) throw new StepRefused('That account is no longer in the books.')
+  if (named === undefined) throw new StepRefused(words.refusals.gone.account)
   const entries = rows.map((row) => ({
     date: dayOf(row.date),
     amount: moneyFromAmount(row.amount),
@@ -169,7 +170,7 @@ function copiedPart(card: CompanyCard, field: Readonly<Record<string, never>>): 
     counterpartyIban: row.iban === null ? '' : normaliseIban(row.iban),
     description: row.description.trim(),
   }))
-  if (entries.some((entry) => entry.amount === 0)) throw new StepRefused('Every row has an amount other than zero.')
+  if (entries.some((entry) => entry.amount === 0)) throw new StepRefused(said.zeroAmount)
   // The label goes into each row's statement column and ties the parts together, so it is the account's key and the statement's own name, never words of one language.
   const label = `${account}, ${name.trim()}`
   const printed = (amount: number | null): Money | null => (amount === null ? null : moneyFromAmount(amount))
@@ -187,7 +188,7 @@ function copiedPart(card: CompanyCard, field: Readonly<Record<string, never>>): 
 function upToPart(readings: readonly StatementReading[], part: number): readonly StatementReading[] {
   const longest = Math.max(1, ...readings.map((reading) => ('statement' in reading ? reading.statement.rows.length : 0)))
   const parts = Math.ceil(longest / ROWS_A_PART)
-  if (!Number.isInteger(part) || part < 1 || part > parts) throw new StepRefused(`The statements have ${parts === 1 ? '1 part' : `${parts} parts`}, from part 1.`)
+  if (!Number.isInteger(part) || part < 1 || part > parts) throw new StepRefused(words.refusals.imports.parts(parts))
   return readings.map((reading) => ('statement' in reading ? { ...reading, statement: { ...reading.statement, rows: reading.statement.rows.slice(0, part * ROWS_A_PART) } } : reading))
 }
 
@@ -208,8 +209,9 @@ function writeStatements(
 ): void {
   const { workbook } = card
   const offers = [...new Set(readings.flatMap((reading) => ('newAccount' in reading ? [reading.newAccount.iban] : [])))]
-  if (offers.length > 1) throw new StepRefused('The file names several IBANs the books lack. Import it on Import, which names each account.')
-  if (offers.length === 1 && newAccount === null) throw new StepRefused("The statement's IBAN names no account in the books. Give newAccount a short name for it.")
+  const said = words.refusals.imports
+  if (offers.length > 1) throw new StepRefused(said.severalNewIbans)
+  if (offers.length === 1 && newAccount === null) throw new StepRefused(said.newIbanNeedsName)
   const names = new Map(offers.map((iban) => [iban, newAccount!.trim().toLowerCase()]))
   const books = { records: card.records(), workbook }
   const waiting = dryRunFor(readings, books, new Map(), names, new Map(), true, camtOrigin)
@@ -222,20 +224,17 @@ function writeStatements(
       startedAtZero.add(statement.start.account)
       continue
     }
-    if (statement.start.opening === null)
-      throw new StepRefused(
-        `${statement.label} gives no balances, and ${statement.start.account} has no rows on the ledger yet to run on from. Give the opening and closing balances the statement prints, or type the opening on Import.`,
-      )
+    if (statement.start.opening === null) throw new StepRefused(said.noBalances(statement.label, statement.start.account))
     starts.set(statement.start.account, statement.start.opening)
   }
   const run = starts.size === 0 ? waiting : dryRunFor(readings, books, starts, names, new Map(), true, camtOrigin)
   const refused = run.statements.filter((statement) => statement.refusal !== null)
   if (refused.length > 0) throw new StepRefused(refused.map((statement) => `${statement.label}: ${refusalText(statement.refusal!)}`).join(' '))
-  if (run.statements.some((statement) => statement.newAccount !== null && statement.account === '')) throw new StepRefused(`${newAccount} cannot be an account's short name.`)
+  if (run.statements.some((statement) => statement.newAccount !== null && statement.account === '')) throw new StepRefused(said.notAnAccountName(String(newAccount)))
   const lookAlikes = waitingLookAlikes(run)
   const lookAlikeRows = lookAlikes.map(({ number }) => number)
   if (run.newRows === 0 && lookAlikes.length > 0) throw new StepRefused(lookAlikesForTheModel(lookAlikeRows, true))
-  if (run.newRows === 0) throw new StepRefused('Every row of the statement is on the ledger already.')
+  if (run.newRows === 0) throw new StepRefused(said.allOnLedger)
   writeImport(card.unit, run, books)
   const parts = (row: Pick<Transaction, 'counterparty' | 'description' | 'amount' | 'date'>): string[] =>
     [row.counterparty || row.description, formatMoney(row.amount), dayLabel(row.date)].filter((part) => part !== '')
@@ -271,7 +270,7 @@ function waitingLookAlikes(run: ImportDryRun): readonly { readonly number: numbe
 function importStatement(card: CompanyCard, step: ProposalStep): void {
   const field = fieldsOf(step)
   const file: unknown = field['file']
-  if (file !== null && !isAttachment(file)) throw new StepRefused('file is not a file attached to this chat.')
+  if (file !== null && !isAttachment(file)) throw new StepRefused(words.refusals.notAttached('file'))
   if (file !== null && (field['rows'] as readonly unknown[]).length === 0) throw new StepRefused(COPY_THE_FILE)
   const { readings, shownAs } = copiedPart(card, field)
   const warning = copiedStatementRowsWarning(
@@ -287,7 +286,7 @@ export type HeldStatements = () => readonly StatementReading[]
 
 function fileHeldStatements(card: CompanyCard, step: ProposalStep, held: HeldStatements): void {
   const readings = held()
-  if (readings.length === 0) throw new StepRefused('The last sync held back no statement.')
+  if (readings.length === 0) throw new StepRefused(words.refusals.imports.nothingHeld)
   const field = fieldsOf(step)
   const part: number = field['part']
   writeStatements(card, upToPart(readings, part), field['newAccount'], null, 'automation', (part - 1) * ROWS_A_PART)
@@ -296,47 +295,48 @@ function fileHeldStatements(card: CompanyCard, step: ProposalStep, held: HeldSta
 function passOverHeldStatementOf(card: CompanyCard, step: ProposalStep): void {
   const id = card.idOf(fieldsOf(step)['statement'])
   const stored = recordsOf(card.records()['held-statements']).find((held) => held.id === id)
-  if (stored === undefined) throw new StepRefused('That held statement is no longer in the books.')
-  if (stored.passedOverOn !== null) throw new StepRefused('That statement is passed over already.')
+  if (stored === undefined) throw new StepRefused(words.refusals.gone.heldStatement)
+  if (stored.passedOverOn !== null) throw new StepRefused(words.refusals.imports.passedOverAlready)
   passOverHeldStatement(card.unit, stored, today())
 }
 
 /** Why a recipe the step drafts cannot be kept, in words the model fixes it by. */
 function recipeProblemText(problem: TableRecipeProblem): string {
+  const said = words.refusals.recipes
   switch (problem.kind) {
     case 'no-name':
-      return 'name names the recipe.'
+      return said.noName
     case 'no-date':
-      return 'dateColumn names the column of the day.'
+      return said.noDate
     case 'no-format':
-      return 'dateFormat says how the day is written.'
+      return said.noFormat
     case 'no-amount':
-      return 'amountColumn names the amount, or debitColumn and creditColumn both name theirs.'
+      return said.noAmount
     case 'no-kind':
-      return 'kinds holds at least one kind.'
+      return said.noKind
     case 'nothing-comes-in':
-      return 'At least one kind is entry.'
+      return said.nothingComesIn
     case 'unknown-kind':
-      return `${problem.name} is no kind Company reads.`
+      return said.unknownKind(problem.name)
     case 'test-no-column':
-      return `The ${problem.name} kind tests no column.`
+      return said.testNoColumn(problem.name)
     case 'test-no-value':
-      return `The ${problem.name} kind's equals holds no value.`
+      return said.testNoValue(problem.name)
     case 'doubled-column':
-      return `Two fields read the column ${problem.column}. Each reads a column of its own.`
+      return said.doubledColumn(problem.column)
     case 'no-bank':
-      return 'bank names the bank of the account that takes the rows.'
+      return said.noBank
     case 'no-currency':
-      return "currency is the account's currency code, such as EUR."
+      return said.noCurrency
     case 'unreadable':
-      return 'Kuna could not keep the recipe as drafted. Check its columns and kinds.'
+      return said.unreadable
   }
 }
 
 function saveRecipeStep(card: CompanyCard, step: ProposalStep): void {
   const field = fieldsOf(step)
   const name = String(field['name']).trim()
-  if (card.workbook.recipes.some((recipe) => recipe.recipe.name === name)) throw new StepRefused(`A recipe is saved as ${name} already. Delete it first, or pick another name.`)
+  if (card.workbook.recipes.some((recipe) => recipe.recipe.name === name)) throw new StepRefused(words.refusals.recipes.nameTaken(name))
   const made = companyTableRecipeOf(newRecipeId(), draftOfInput(field), field['bank'], currencyCodeOf(String(field['currency']).trim().toUpperCase()))
   if ('problems' in made) throw new StepRefused(made.problems.map(recipeProblemText).join(' '))
   saveRecipe(card.unit, null, made.saved)
@@ -345,7 +345,7 @@ function saveRecipeStep(card: CompanyCard, step: ProposalStep): void {
 function deleteRecipeStep(card: CompanyCard, step: ProposalStep): void {
   const id = card.idOf(fieldsOf(step)['recipe'])
   const saved = card.workbook.recipes.find((recipe) => String(recipe.id) === id)
-  if (saved === undefined) throw new StepRefused('That recipe is no longer in the books.')
+  if (saved === undefined) throw new StepRefused(words.refusals.gone.recipe)
   deleteRecipe(card.unit, saved)
 }
 

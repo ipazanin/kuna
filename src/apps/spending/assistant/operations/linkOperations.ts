@@ -104,7 +104,7 @@ function companyPaymentOf(payments: readonly LinkTarget[], row: Transaction, acc
   if (named.length > 1) throw new StepRefused(said.companyPaymentsShareDay)
   const [payment] = named
   if (payment !== undefined) return payment
-  throw new StepRefused(mayAddToCompany(row, account.currency, items) ? `${said.noCompanyPayment(day)} ${said.addToCompany}` : said.noCompanyPayment(day))
+  throw new StepRefused([said.noCompanyPayment(day), ...(mayAddToCompany(row, account.currency, items) ? [said.addToCompany] : [])].join(' '))
 }
 
 /**

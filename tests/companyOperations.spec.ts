@@ -1,7 +1,7 @@
 import { HELD_STATEMENT_RECORDS } from '../src/apps/company/workbook/domain/coreKinds'
 import 'fake-indexeddb/auto'
 import { FILE_OPEN } from './fixtures/browserFile'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { companyAssistant } from '../src/apps/company/assistant/companyAssistant'
 import { companyOperations, companyProposer } from '../src/apps/company/assistant/operations/companyOperations'
@@ -819,6 +819,25 @@ describe('settings, categories and accounts', () => {
     expect(desk.ports.setUpAnswers.given('categories-look-right')).toBe(true)
     if (accepted.kind === 'done') await accepted.undo!()
     expect(desk.ports.setUpAnswers.given('categories-look-right')).toBe(false)
+  })
+
+  it("words a refused step and a refused card in the chat's language", async () => {
+    vi.resetModules()
+    vi.doMock('../src/shared/text/language', async (original) => ({ ...(await original<object>()), language: 'hr' }))
+    const croatian = await import('./fixtures/companyDesk')
+    vi.doUnmock('../src/shared/text/language')
+
+    const desk = await croatian.companyDesk(used)
+    const mail = await desk.propose([{ op: 'set-setting', input: { key: 'statements_mail', value: 'TRUE' } }])
+    expect(mail.isError).toBe(true)
+    expect(mail.text).toContain('Uključivanje pošte s izvodima banke traži Googleovu privolu. Uputite osobu na /company/settings#mail i to prepustite njoj.')
+    const row = await desk.propose([{ op: 'flag-person', input: { row: desk.ref(LEDGER_RECORDS.name, 'no-such-row') } }])
+    expect(row.text).toContain('Taj redak evidencije više nije u knjigama.')
+    await desk.propose([{ op: 'answer-set-up', input: { answer: 'categories-look-right' } }])
+    await desk.accept()
+    const again = await desk.propose([{ op: 'answer-set-up', input: { answer: 'categories-look-right' } }])
+    expect(again.isError).toBe(true)
+    expect(again.text).toContain('Na to je već odgovoreno na ovom uređaju.')
   })
 })
 

@@ -160,7 +160,7 @@ export const HOLDING_STEPS: InvestmentSteps = {
         if (typeof field['instrument'] === 'string' && field['instrument'].startsWith('$')) throw new StepRefused(words.refusals.benchmarkOnLaterCard)
         const chosen = field['instrument'] === null ? null : found(card.book.instruments, card.idOf(field['instrument']), 'instrument').id
         const changes = benchmarkChanges(card.book.instruments, chosen)
-        if (changes.length === 0) throw new StepRefused(chosen === null ? 'There is no benchmark to clear.' : 'That is the benchmark already.')
+        if (changes.length === 0) throw new StepRefused(chosen === null ? words.refusals.noBenchmarkToClear : words.refusals.benchmarkAlready)
         changes.forEach((change) => unit.of(INSTRUMENT_WRITES).change(change.before, change.after))
         return NOTHING_BESIDE
       }

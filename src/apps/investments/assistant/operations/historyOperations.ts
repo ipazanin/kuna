@@ -64,7 +64,7 @@ export function historyCards(appName: string, history: HistoryAnswer): SideCards
       const file = history.file()
       if (file === null) return Promise.resolve({ refused: fileNotOpen(appName) })
       const complete = step.operation === CONFIRM
-      if (given === complete) return Promise.resolve({ refused: [complete ? 'That is answered on this device already.' : 'The history is not confirmed on this device.'] })
+      if (given === complete) return Promise.resolve({ refused: [complete ? words.refusals.answeredAlready : words.refusals.historyNotConfirmed] })
       const held: HeldAnswer = { historyComplete: complete, file }
       const line = { label: words.cards.historyComplete, fields: [], warning: null }
       return Promise.resolve({ title, count: 1, groups: [{ verb: complete ? 'add' : 'remove', noun: ANSWER_NOUN, notes: [], lines: [line] }], outside: [], undoable: true, heldBack: null, held })

@@ -786,6 +786,9 @@ export const kunaPlugin = {
       [
         "NewExpression[callee.name='StepRefused'] > Literal.arguments",
         "NewExpression[callee.name='StepRefused'] > TemplateLiteral.arguments",
+        "NewExpression[callee.name='StepRefused'] > ConditionalExpression.arguments > :matches(TemplateLiteral, Literal[value=/[A-Za-z]/])",
+        "Property[key.name='refused'] > ArrayExpression > :matches(TemplateLiteral, Literal[value=/[A-Za-z]/])",
+        "Property[key.name='refused'] > ArrayExpression > ConditionalExpression > :matches(TemplateLiteral, Literal[value=/[A-Za-z]/])",
         'Property[key.name=/^(heldBack|toCheck)$/] > Literal.value[value=/[A-Za-z]/]',
         'Property[key.name=/^(heldBack|toCheck)$/] > TemplateLiteral.value',
         'Property[key.name=/^(heldBack|toCheck)$/] > ArrowFunctionExpression > :matches(TemplateLiteral, Literal[value=/[A-Za-z]/]).body',

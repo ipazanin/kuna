@@ -122,7 +122,7 @@ function copiedStatement({ account, name, part, opening, closing, fromDay, toDay
   if (refusal?.kind === 'split') throw new StepRefused(said.partsOverlap(statement.label, part))
   if (opening !== null && closing !== null) {
     const tie = copiedStatementTie(statement, earlier, accountMoneyFromAmount(opening), accountMoneyFromAmount(closing))
-    if (tie.kind === 'off') throw new StepRefused(part === 1 ? tieRefusal(tie, account.currency) : `${tieRefusal(tie, account.currency)} ${said.earlierPartsCounted}`)
+    if (tie.kind === 'off') throw new StepRefused([tieRefusal(tie, account.currency), ...(part === 1 ? [] : [said.earlierPartsCounted])].join(' '))
   }
   return statement
 }
