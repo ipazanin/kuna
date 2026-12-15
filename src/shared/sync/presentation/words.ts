@@ -28,6 +28,8 @@ export const en = {
   syncNotYet: 'Sync. Not synced yet',
   syncedAgo: (age: string, stamp: string) => `Synced ${age}, ${stamp}. Sync now`,
   googleAsks: 'Google asks you to sign in before the sync.',
+  /** Google's own description of its refusal, which is always in English, so the reader knows whose words they are. */
+  googleSays: (description: string) => `Google says: “${description}”`,
   lookAt: (_count: number, steps: string): EnglishForms => ({ one: `Look at the ${steps} step`, other: `Look at the ${steps} steps` }),
   lastSyncSteps: 'The steps of the last sync',
   steps: {
@@ -60,6 +62,7 @@ export const hr: Translation<typeof en> = {
   syncNotYet: 'Sinkroniziraj. Još nije sinkronizirano',
   syncedAgo: (age, stamp) => `Sinkronizirano ${age}, ${stamp}. Sinkroniziraj sada`,
   googleAsks: 'Google traži da se prijavite prije sinkronizacije.',
+  googleSays: (description) => `Google kaže: „${description}”`,
   lookAt: (_count, steps) => ({ one: `Pogledaj korak ${steps}`, few: `Pogledaj korake ${steps}`, other: `Pogledaj korake ${steps}` }),
   lastSyncSteps: 'Koraci zadnje sinkronizacije',
   steps: {

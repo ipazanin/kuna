@@ -220,7 +220,7 @@ describe('the sync control', () => {
   it('offers Allow access before the problems, with the steps that lack it', () => {
     const run = finishedRun(withStep(accessLostFrom(withStep(started(), 'company', 'books', DONE), 'company', 'statements'), 'company', 'books', { kind: 'failed', line: 'x', link: null }), FINISHED)
 
-    expect(syncControlOf(run, BOOKS_READ, ENOUGH, null)).toEqual({ kind: 'allow-access', scopes: ['drive.appdata'], labels: ['Statements', 'Accountant'], failure: null })
+    expect(syncControlOf(run, BOOKS_READ, ENOUGH, null)).toEqual({ kind: 'allow-access', scopes: ['drive.appdata'], labels: ['Statements', 'Accountant'], failure: null, googleSays: null })
   })
 
   describe('after a run that left steps for you', () => {
@@ -264,41 +264,49 @@ describe("what the page's Google token lacks", () => {
   ]
 
   it('is enough while the token carries every need, or while the page asked nothing yet', () => {
-    expect(pageAccessOf(NEEDS, ['drive.file', 'drive.appdata', 'gmail.compose'], null)).toEqual(ENOUGH)
-    expect(pageAccessOf(NEEDS, null, null)).toEqual(ENOUGH)
+    expect(pageAccessOf(NEEDS, ['drive.file', 'drive.appdata', 'gmail.compose'], null, null)).toEqual(ENOUGH)
+    expect(pageAccessOf(NEEDS, null, null, null)).toEqual(ENOUGH)
   })
 
   it('names the needs a partial grant left out, such as the hidden folder unticked', () => {
-    expect(pageAccessOf(NEEDS, ['drive.file', 'gmail.compose'], null)).toEqual({ kind: 'lacking', needs: NEEDS.slice(1, 3) })
+    expect(pageAccessOf(NEEDS, ['drive.file', 'gmail.compose'], null, null)).toEqual({ kind: 'lacking', needs: NEEDS.slice(1, 3), googleSays: null })
   })
 
   it('asks for a sign-in when Google said the person is not signed in, and for every need after any other refusal', () => {
-    expect(pageAccessOf(NEEDS, null, 'login_required')).toEqual({ kind: 'sign-in' })
-    expect(pageAccessOf(NEEDS, null, 'interaction_required')).toEqual({ kind: 'lacking', needs: NEEDS })
-    expect(pageAccessOf(NEEDS, null, 'access_denied')).toEqual({ kind: 'lacking', needs: NEEDS })
+    expect(pageAccessOf(NEEDS, null, 'login_required', null)).toEqual({ kind: 'sign-in', googleSays: null })
+    expect(pageAccessOf(NEEDS, null, 'interaction_required', null)).toEqual({ kind: 'lacking', needs: NEEDS, googleSays: null })
+    expect(pageAccessOf(NEEDS, null, 'access_denied', null)).toEqual({ kind: 'lacking', needs: NEEDS, googleSays: null })
+  })
+
+  it("carries Google's description of the refusal into Sign in to Google or Allow access", () => {
+    const blocked = 'Blocked by policy'
+
+    expect(syncControlOf(null, BOOKS_READ, pageAccessOf(NEEDS, null, 'login_required', blocked), null)).toEqual({ kind: 'sign-in', failure: null, googleSays: blocked })
+    expect(syncControlOf(null, BOOKS_READ, pageAccessOf(NEEDS, null, 'access_denied', blocked), null)).toMatchObject({ kind: 'allow-access', googleSays: blocked })
   })
 
   it('shows in the control as Sign in to Google or Allow access, once with each scope and name, after the steps that lost access', () => {
     const run = finishedRun(withStep(accessLostFrom(withStep(started(), 'company', 'books', DONE), 'company', 'statements'), 'company', 'books', DONE), FINISHED)
 
-    expect(syncControlOf(null, BOOKS_READ, { kind: 'sign-in' }, null)).toEqual({ kind: 'sign-in', failure: null })
-    expect(syncControlOf(run, BOOKS_READ, pageAccessOf(NEEDS, ['drive.file'], null), null)).toEqual({
+    expect(syncControlOf(null, BOOKS_READ, { kind: 'sign-in', googleSays: null }, null)).toEqual({ kind: 'sign-in', failure: null, googleSays: null })
+    expect(syncControlOf(run, BOOKS_READ, pageAccessOf(NEEDS, ['drive.file'], null, null), null)).toEqual({
       kind: 'allow-access',
       scopes: ['drive.appdata', 'gmail.compose'],
       labels: ['Statements', 'Accountant', 'Invoicing'],
       failure: null,
+      googleSays: null,
     })
   })
 
   it('says why the last ask gave no token while it offers Sign in to Google or Allow access, and only then', () => {
     const closed = "Google's window was closed before access was allowed."
 
-    expect(syncControlOf(null, BOOKS_READ, { kind: 'sign-in' }, closed)).toEqual({ kind: 'sign-in', failure: closed })
-    expect(syncControlOf(null, BOOKS_READ, { kind: 'lacking', needs: NEEDS }, closed)).toMatchObject({ kind: 'allow-access', failure: closed })
+    expect(syncControlOf(null, BOOKS_READ, { kind: 'sign-in', googleSays: null }, closed)).toEqual({ kind: 'sign-in', failure: closed, googleSays: null })
+    expect(syncControlOf(null, BOOKS_READ, { kind: 'lacking', needs: NEEDS, googleSays: null }, closed)).toMatchObject({ kind: 'allow-access', failure: closed })
     expect(syncControlOf(null, BOOKS_READ, ENOUGH, closed)).toEqual({ kind: 'ready', syncedAt: FINISHED })
   })
 
   it('leaves a running sync as it is', () => {
-    expect(syncControlOf(started(), BOOKS_READ, { kind: 'sign-in' }, null)).toMatchObject({ kind: 'running' })
+    expect(syncControlOf(started(), BOOKS_READ, { kind: 'sign-in', googleSays: null }, null)).toMatchObject({ kind: 'running' })
   })
 })

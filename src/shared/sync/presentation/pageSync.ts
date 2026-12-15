@@ -174,7 +174,7 @@ export function startPageSync(apps: readonly Pick<AppContribution, 'id' | 'name'
   )
 
   const control = computed(() => {
-    const { scopes, refusal } = googleAccess()
+    const { scopes, refusal, description } = googleAccess()
     const drive = groups.filter(onDrive)
     return syncControlOf(
       run.value,
@@ -183,7 +183,7 @@ export function startPageSync(apps: readonly Pick<AppContribution, 'id' | 'name'
         // Books kept in this browser are never read, so with no file on Drive the last finished run says when the mail was.
         syncedAt: drive.length > 0 ? oldestRead(drive.map((group) => group.store.state.syncedAt)) : (run.value?.finishedAt ?? null),
       },
-      pageAccessOf(needs(), scopes, refusal),
+      pageAccessOf(needs(), scopes, refusal, description),
       sync.state.askFailure,
     )
   })

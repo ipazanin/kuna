@@ -253,7 +253,7 @@ describe('coming back to the app', () => {
     expect(takeGoogleRedirect()).toMatchObject({ kind: 'granted', resume: 'sync', route: '#/company/settings?tab=category-rules' })
     expect(`${window.location.pathname}${window.location.search}${window.location.hash}`).toBe('/kuna/?theme=dark#/company/settings?tab=category-rules')
     expect([currentToken('drive.file'), currentToken('drive.appdata'), currentToken('gmail.compose')]).toEqual(['ya29.one', 'ya29.one', 'ya29.one'])
-    expect(googleAccess()).toEqual({ scopes: ['drive.file', 'drive.appdata', 'gmail.compose'], refusal: null })
+    expect(googleAccess()).toEqual({ scopes: ['drive.file', 'drive.appdata', 'gmail.compose'], refusal: null, description: null })
     expect(loadGrantedScopes()).toEqual(['drive.file', 'drive.appdata', 'gmail.compose'])
     expect(JSON.stringify({ ...localStorage, ...sessionStorage })).not.toContain('ya29.one')
   })
@@ -296,7 +296,7 @@ describe('coming back to the app', () => {
     expect(takeGoogleRedirect()).toMatchObject({ kind: 'refused' })
     expect(window.location.hash).toBe('#/company/settings?tab=category-rules')
     expect(currentToken('drive.file')).toBeNull()
-    expect(googleAccess()).toEqual({ scopes: null, refusal: 'forged' })
+    expect(googleAccess()).toEqual({ scopes: null, refusal: 'forged', description: null })
   })
 
   it('does nothing on an ordinary load', () => {
@@ -412,7 +412,7 @@ describe('the silent trip as the app opens', () => {
 
       expect(takeGoogleRedirect()).toMatchObject({ kind: 'refused', error, ask: 'silent' })
       expect(loadSilentRefusal()).toBe(error)
-      expect(googleAccess()).toEqual({ scopes: null, refusal: error })
+      expect(googleAccess()).toEqual({ scopes: null, refusal: error, description: null })
       expect(askSilentlyOnOpen(true)).toBe(false)
       expect(takePendingRedirect()).toBeNull()
     }
@@ -425,12 +425,25 @@ describe('the silent trip as the app opens', () => {
 
     expect(takeGoogleRedirect()).toMatchObject({ kind: 'refused', error: 'access_denied', description: 'Blocked by policy' })
     expect(loadSilentRefusalDescription()).toBe('Blocked by policy')
+    expect(googleAccess()).toEqual({ scopes: null, refusal: 'access_denied', description: 'Blocked by policy' })
 
     savePendingRedirect({ ...PENDING, resume: 'none', ask: 'silent' })
     comeBackWith(tokenFragment(EVERY_SCOPE))
     takeGoogleRedirect()
 
     expect([loadSilentRefusal(), loadSilentRefusalDescription()]).toEqual([null, null])
+    expect(googleAccess().description).toBeNull()
+  })
+
+  it("forgets Google's description once a tap brings a token, also where the refusal stays to keep the silent trip off", () => {
+    localStorage.setItem('kuna.google-silent-refused', 'interaction_required')
+    localStorage.setItem('kuna.google-silent-refused-description', 'Blocked by policy')
+    savePendingRedirect(PENDING)
+    comeBackWith(tokenFragment(EVERY_SCOPE))
+    takeGoogleRedirect()
+
+    expect([loadSilentRefusal(), loadSilentRefusalDescription()]).toEqual(['interaction_required', null])
+    expect(googleAccess().description).toBeNull()
   })
 
   it("stops going round when the tab came back without Google's answer", () => {
@@ -559,7 +572,7 @@ describe('asking in a tap', () => {
     expect(currentToken('drive.file')).toBeNull()
     expect(loadGrantedScopes()).toBeNull()
     expect(loadSilentRefusal()).toBeNull()
-    expect(googleAccess()).toEqual({ scopes: null, refusal: null })
+    expect(googleAccess()).toEqual({ scopes: null, refusal: null, description: null })
     expect(loadNeededScopes()).toEqual(['drive.file'])
   })
 })

@@ -178,12 +178,12 @@ export function waitingOf(run: SyncRun | null): readonly RunStep[] {
  * What the sync control shows: the step running with its place among the steps that are on, Sign in to Google when Google asks for that first, Allow access while
  * a step or a setting lacks its permission, the problems of the last run, the steps that wait for the person while none failed, or else ready with the time
  * of the last read. `failure` says why the last tap's ask to Google gave no token, such as a closed
- * popup, or is null.
+ * popup, or is null. `googleSays` is Google's own description of the refusal the page stands on, or null.
  */
 export type SyncControl =
   | { readonly kind: 'running'; readonly label: string; readonly position: number; readonly of: number; readonly line: string }
-  | { readonly kind: 'sign-in'; readonly failure: string | null }
-  | { readonly kind: 'allow-access'; readonly scopes: readonly GoogleScope[]; readonly labels: readonly string[]; readonly failure: string | null }
+  | { readonly kind: 'sign-in'; readonly failure: string | null; readonly googleSays: string | null }
+  | { readonly kind: 'allow-access'; readonly scopes: readonly GoogleScope[]; readonly labels: readonly string[]; readonly failure: string | null; readonly googleSays: string | null }
   | { readonly kind: 'problems'; readonly count: number; readonly labels: readonly string[] }
   | { readonly kind: 'waiting'; readonly count: number; readonly labels: readonly string[] }
   | { readonly kind: 'ready'; readonly syncedAt: string | null }
@@ -211,24 +211,27 @@ export interface AccessNeed {
 /**
  * How the page's Google token stands against what the settings need: enough, or nothing asked yet,
  * so a sync asks in its tap. Google asked for a sign-in first, or the token lacks these needs, or
- * the page holds none since Google turned its ask down.
+ * the page holds none since Google turned its ask down. `googleSays` is Google's own description of that refusal, or null.
  */
-export type PageAccess = { readonly kind: 'enough' } | { readonly kind: 'sign-in' } | { readonly kind: 'lacking'; readonly needs: readonly AccessNeed[] }
+export type PageAccess =
+  | { readonly kind: 'enough' }
+  | { readonly kind: 'sign-in'; readonly googleSays: string | null }
+  | { readonly kind: 'lacking'; readonly needs: readonly AccessNeed[]; readonly googleSays: string | null }
 
 /** Google's error when the person is not signed in to Google in this browser. */
 const LOGIN_REQUIRED = 'login_required'
 
 /**
  * How the page stands: `granted` is the scopes of the page's token, or null while it holds none,
- * and `refusal` Google's error for the page's last ask or this device's silent trip.
+ * `refusal` Google's error for the page's last ask or this device's silent trip, and `googleSays` Google's description of it.
  */
-export function pageAccessOf(needs: readonly AccessNeed[], granted: readonly GoogleScope[] | null, refusal: string | null): PageAccess {
+export function pageAccessOf(needs: readonly AccessNeed[], granted: readonly GoogleScope[] | null, refusal: string | null, googleSays: string | null): PageAccess {
   if (granted === null) {
     if (refusal === null) return { kind: 'enough' }
-    return refusal === LOGIN_REQUIRED ? { kind: 'sign-in' } : { kind: 'lacking', needs }
+    return refusal === LOGIN_REQUIRED ? { kind: 'sign-in', googleSays } : { kind: 'lacking', needs, googleSays }
   }
   const lacking = needs.filter((need) => !granted.includes(need.scope))
-  return lacking.length === 0 ? { kind: 'enough' } : { kind: 'lacking', needs: lacking }
+  return lacking.length === 0 ? { kind: 'enough' } : { kind: 'lacking', needs: lacking, googleSays: null }
 }
 
 /** `failure` is why the last tap's ask to Google gave no token, or null. */
@@ -248,14 +251,20 @@ export function syncControlOf(run: SyncRun | null, books: BooksStanding, access:
     return { kind: 'running', label: BOOKS_STEP.label, position: 1, of: 1, line: words.reading }
   }
   if (access.kind === 'sign-in') {
-    return { kind: 'sign-in', failure }
+    return { kind: 'sign-in', failure, googleSays: access.googleSays }
   }
   const lacking = [
     ...stepsNeedingAccess(run).flatMap((step) => (step.state.kind === 'needs-access' ? step.state.scopes : []).map((scope) => ({ scope, label: step.label }))),
     ...(access.kind === 'lacking' ? access.needs : []),
   ]
   if (lacking.length > 0) {
-    return { kind: 'allow-access', scopes: [...new Set(lacking.map((need) => need.scope))], labels: [...new Set(lacking.map((need) => need.label))], failure }
+    return {
+      kind: 'allow-access',
+      scopes: [...new Set(lacking.map((need) => need.scope))],
+      labels: [...new Set(lacking.map((need) => need.label))],
+      failure,
+      googleSays: access.kind === 'lacking' ? access.googleSays : null,
+    }
   }
   const problems = problemsOf(run)
   if (problems.length > 0) {

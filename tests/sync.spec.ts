@@ -133,7 +133,7 @@ describe('a sync', () => {
       ['statements', 'needs-access'],
       ['accountant', 'needs-access'],
     ])
-    expect(control()).toEqual({ kind: 'allow-access', scopes: ['drive.appdata'], labels: ['Statements', 'Accountant'], failure: null })
+    expect(control()).toEqual({ kind: 'allow-access', scopes: ['drive.appdata'], labels: ['Statements', 'Accountant'], failure: null, googleSays: null })
 
     await sync.allowAccess()
 
@@ -156,7 +156,7 @@ describe('a sync', () => {
   })
 
   it('says why an Allow access before any sync gave no token, and forgets it once a tap gets one', async () => {
-    const lacking: PageAccess = { kind: 'lacking', needs: [{ scope: 'drive.appdata', label: 'Statements' }] }
+    const lacking: PageAccess = { kind: 'lacking', needs: [{ scope: 'drive.appdata', label: 'Statements' }], googleSays: null }
     const { sync, ports, books, control } = harness({ steps: [step('statements', 'drive.appdata')] })
     vi.mocked(ports.askForAccess).mockRejectedValueOnce(new Error("Google's window was closed before access was allowed."))
 
@@ -164,7 +164,7 @@ describe('a sync', () => {
 
     expect(books.runs).not.toHaveBeenCalled()
     expect(sync.state.run).toBeNull()
-    expect(control(lacking)).toEqual({ kind: 'allow-access', scopes: ['drive.appdata'], labels: ['Statements'], failure: "Google's window was closed before access was allowed." })
+    expect(control(lacking)).toEqual({ kind: 'allow-access', scopes: ['drive.appdata'], labels: ['Statements'], failure: "Google's window was closed before access was allowed.", googleSays: null })
 
     await sync.allowAccess()
 

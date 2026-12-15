@@ -7,6 +7,7 @@
 import { en as companyAccountsEnglish, hr as companyAccountsCroatian } from '../../src/apps/company/accounts/presentation/words.ts'
 import { en as mailEnglish, hr as mailCroatian } from '../../src/apps/company/mail/presentation/words.ts'
 import { en as writesEnglish, hr as writesCroatian } from '../../src/shared/storage/presentation/words.ts'
+import { en as syncEnglish, hr as syncCroatian } from '../../src/shared/sync/presentation/words.ts'
 import { delay, pressSelector } from './pressing.mjs'
 import { saveSettingsButton, toastCounted } from './companyFlows.mjs'
 import {
@@ -818,6 +819,91 @@ export async function accessClosedFlow(page, { press, shoot, inspect }) {
   await inspect?.("the sync control after Google's window closed")
   await shoot('sync-access-closed')
   await page.evaluate(() => localStorage.removeItem('kuna.google-silent-refused'))
+}
+
+/** A made-up refusal in Google's register, long enough to wrap and with an address that has no place to break. */
+const GOOGLE_DESCRIPTION =
+  'Access to this app has been blocked by your administrator. Ask them to review the app, or see https://support.example.com/accounts/answer/blocked-apps-and-third-party-access-settings for the rules that apply.'
+
+/**
+ * A device whose silent trip Google refused with a description shows Allow access, and beside the sidebar's button
+ * Google's words under the line, labelled as Google's, in two lines at most and inside the control. The phone's top
+ * bar has no room for a line, so there the flow reads the gallery's specimen of the same caption at the phone's width.
+ * A tap that brings a token then clears the caption and the description kept on the device.
+ */
+export function syncGoogleSaysFlowIn(language) {
+  const said = (language === 'en' ? syncEnglish : syncCroatian).googleSays(GOOGLE_DESCRIPTION)
+  const suffix = language === 'en' ? '' : '-croatian'
+  const captionOn = (page, scope) =>
+    page.evaluate((within) => {
+      const caption = [...document.querySelectorAll(`${within} [data-testid="sync-google-says"]`)].find((element) => element.offsetParent !== null)
+      if (caption === undefined) return null
+      const control = caption.closest('[data-testid="sync-status"]')
+      const line = control?.querySelector('[data-testid="sync-line"]')
+      const box = caption.getBoundingClientRect()
+      return {
+        text: caption.textContent?.trim() ?? '',
+        lines: Math.round(box.height / parseFloat(getComputedStyle(caption).lineHeight)),
+        sideways: caption.scrollWidth > caption.clientWidth + 1,
+        inside: control !== null && box.left >= control.getBoundingClientRect().left - 1 && box.right <= control.getBoundingClientRect().right + 1,
+        underLine: line !== null && line !== undefined && line.getBoundingClientRect().bottom <= box.top + 1,
+      }
+    }, scope)
+  const checkCaption = (caption, where) => {
+    if (caption === null) throw new Error(`${where} shows no words of Google's beside Allow access`)
+    if (caption.text !== said) throw new Error(`${where} says "${caption.text}", not "${said}"`)
+    if (caption.lines > 2) throw new Error(`Google's words take ${caption.lines} lines ${where}, not two at most`)
+    if (caption.sideways || !caption.inside) throw new Error(`Google's words run past the control ${where}`)
+    if (!caption.underLine) throw new Error(`Google's words do not sit under the line ${where}`)
+  }
+  return async (page, { press, shoot, inspect }) => {
+    await page.evaluate((description) => {
+      localStorage.setItem('kuna.google-silent-refused', 'access_denied')
+      localStorage.setItem('kuna.google-silent-refused-description', description)
+    }, GOOGLE_DESCRIPTION)
+    await page.reload({ waitUntil: 'networkidle0' })
+    await controlShows(page, 'allow-access')
+    const sidebar = await page.$('[data-testid="sidebar-sync"]')
+    const sidebarShows = sidebar !== null && (await sidebar.evaluate((element) => element.offsetParent !== null))
+    if (sidebarShows) {
+      checkCaption(await captionOn(page, '[data-testid="sidebar-sync"]'), 'in the sidebar')
+    } else if ((await captionOn(page, 'header')) !== null) {
+      throw new Error("the top bar shows Google's words, where only the button has room")
+    }
+    await inspect?.("the sync control with Google's words for its refusal")
+    await shoot(`sync-google-says${suffix}`)
+    await press(await syncButton(page))
+    await page
+      .waitForFunction(() => [...document.querySelectorAll('[data-testid="sync-status"]')].every((element) => element.dataset.control !== 'allow-access'), { timeout: 12_000, polling: 100 })
+      .catch(() => {
+        throw new Error('a tap on Allow access brought no token')
+      })
+    if (await page.$('[data-testid="sync-google-says"]')) throw new Error("Google's words stay after a tap brought a token")
+    const kept = await page.evaluate(() => localStorage.getItem('kuna.google-silent-refused-description'))
+    if (kept !== null) throw new Error(`the device keeps Google's words "${kept}" after a tap brought a token`)
+    // The gallery's specimens are English, so only the English run reads them.
+    if (!sidebarShows && language === 'en') {
+      await page.evaluate(() => {
+        window.location.hash = '#/gallery'
+      })
+      await page.waitForSelector('#sync-status [data-testid="sync-google-says"]', { visible: true, timeout: 10_000 }).catch(() => {
+        throw new Error("the gallery shows no sync control with Google's words")
+      })
+      await page.$eval('#sync-status [data-testid="sync-google-says"]', (element) => element.scrollIntoView({ block: 'center' }))
+      const specimen = await page.evaluate(() => {
+        const caption = document.querySelector('#sync-status [data-testid="sync-google-says"]')
+        const box = caption.getBoundingClientRect()
+        const card = caption.closest('[data-testid="sync-status"]').getBoundingClientRect()
+        return {
+          lines: Math.round(box.height / parseFloat(getComputedStyle(caption).lineHeight)),
+          sideways: caption.scrollWidth > caption.clientWidth + 1 || box.right > card.right + 1 || box.right > window.innerWidth,
+        }
+      })
+      if (specimen.lines > 2 || specimen.sideways) throw new Error(`Google's words in the gallery take ${specimen.lines} lines or run past the control on a phone`)
+      await inspect?.("the gallery's sync control with Google's words on a phone")
+      await shoot(`sync-google-says-gallery${suffix}`)
+    }
+  }
 }
 
 /** Settings, Books file names the file on the fake Drive, its folder, and that no backup is made yet, or with `saved` that the save onboarding made today made one. */

@@ -13,6 +13,7 @@ import {
   loadGrantedScopes,
   loadNeededScopes,
   loadSilentRefusal,
+  loadSilentRefusalDescription,
   saveAccountEmail,
   saveGrantedScopes,
   saveNeededScopes,
@@ -47,13 +48,15 @@ export interface GoogleAccess {
   readonly scopes: readonly GoogleScope[] | null
   /** Google's error for this page's last ask, or for this device's silent trip, such as `login_required`. Null once a token came. */
   readonly refusal: string | null
+  /** Google's own words for that refusal, its `error_description`, or null when it gave none. */
+  readonly description: string | null
 }
 
 /** The one token of the page. It lives in memory only, so a reload starts without it. */
 let pageToken: GoogleToken | null = null
 /** The scopes the books and this device's settings need, or null before the app worked them out. */
 let needed: readonly GoogleScope[] | null = loadNeededScopes()
-const access = shallowRef<GoogleAccess>({ scopes: null, refusal: loadSilentRefusal() })
+const access = shallowRef<GoogleAccess>({ scopes: null, refusal: loadSilentRefusal(), description: loadSilentRefusalDescription() })
 
 /** Where this page stands with Google, read reactively. */
 export function googleAccess(): GoogleAccess {
@@ -92,10 +95,13 @@ function grantedScopes(booksFile: readonly GoogleScope[]): readonly GoogleScope[
 /** Holds the token, notes which of the scopes asked Google granted, and reads the account email for the login hint when this device has none yet. */
 function keepToken(token: GoogleToken, asked: readonly GoogleScope[], ask: RedirectAsk): void {
   pageToken = token
-  access.value = { scopes: token.scopes, refusal: null }
+  access.value = { scopes: token.scopes, refusal: null, description: null }
   saveGrantedScopes([...(loadGrantedScopes() ?? []).filter((scope) => !asked.includes(scope)), ...token.scopes])
   if (ask === 'silent' || loadSilentRefusal() !== INTERACTION_REQUIRED) {
     forgetSilentRefusal()
+  } else {
+    // Only the mark that keeps the silent trip off stays. Google's words were about the trip this token has since answered.
+    saveSilentRefusal(INTERACTION_REQUIRED)
   }
   // Inline, as below. The fake build never talks to Google.
   if (import.meta.env.VITE_FAKE_WORKBOOK !== 'true' && loadAccountEmail() === null) {
@@ -147,7 +153,7 @@ export function takeGoogleRedirect(): RedirectReturn | null {
     if (answer.ask === 'silent') {
       saveSilentRefusal(answer.error, answer.description)
     }
-    access.value = { scopes: null, refusal: answer.error }
+    access.value = { scopes: null, refusal: answer.error, description: answer.description }
   }
   return answer
 }
@@ -295,7 +301,7 @@ export function forgetGoogleSignInUnlessNeeded(): void {
 /** Forgets the token, the account and its grants on this device, and what goes with them, as moving the last file on Drive into this browser does. What the books need stays. */
 export function forgetGoogleSignIn(): void {
   pageToken = null
-  access.value = { scopes: null, refusal: null }
+  access.value = { scopes: null, refusal: null, description: null }
   forgetGoogleDevice()
   forgottenWithSignIn.forEach((forget) => forget())
 }

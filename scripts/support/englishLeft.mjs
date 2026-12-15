@@ -394,6 +394,11 @@ export const ENGLISH_ALLOWED = [
     selector: '[data-testid="spending-bank-account-about"]',
   },
   {
+    name: "Google's description of a refusal",
+    reason: 'Google describes a refused sign-in in English whatever the language, so the sync control shows it as Google wrote it after a label that says whose words they are.',
+    selector: '[data-testid="sync-google-says"] [lang="en"]',
+  },
+  {
     name: 'what the model wrote',
     reason: "An answer's parts are the model's own words, shown as they came, and the fake model answers in English.",
     selector: '[data-testid="cited-text"], [data-testid="cited-own-text"]',

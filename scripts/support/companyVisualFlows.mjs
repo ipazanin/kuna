@@ -28,6 +28,7 @@ import {
   moveIntoKunaFlowIn,
   moveOntoDriveFlow,
   moveOntoDriveFlowIn,
+  syncGoogleSaysFlowIn,
   onboardingBringFlow,
   onboardingBringFlowIn,
   onboardingBrowserFlow,
@@ -1065,6 +1066,15 @@ export function companyVisualFlows({ IMPORT_FILE, IMPORT_SAMPLES }) {
       queries: { drive: language === 'en' ? '&fake=held-statement' : '&fake=held-statement&lang=hr' },
     })),
     { name: 'sync-access-closed', hash: '#/company', title: 'Overview', run: accessClosedFlow, modes: ['drive'], queries: { drive: '&fake=google-closed' } },
+    ...['en', 'hr'].map((language) => ({
+      name: language === 'en' ? 'sync-google-says' : 'sync-google-says-croatian',
+      hash: '#/company',
+      title: language === 'en' ? 'Overview' : 'Pregled',
+      run: syncGoogleSaysFlowIn(language),
+      viewports: DESIGN_REVIEW_VIEWPORTS,
+      modes: ['drive'],
+      ...(language === 'hr' ? { queries: { drive: '&lang=hr' } } : {}),
+    })),
     ...[
       { name: 'statements-sync-croatian', variant: '&fake=mail' },
       { name: 'statements-access-croatian', variant: '', stored: { 'kuna.google-granted': JSON.stringify(['drive.file', 'gmail.compose']) } },

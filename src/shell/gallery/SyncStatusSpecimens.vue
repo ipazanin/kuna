@@ -4,13 +4,20 @@ import SyncStatus from '../../shared/sync/presentation/SyncStatus.vue'
 import AppCard from '../../shared/ui/AppCard.vue'
 import GallerySection from './GallerySection.vue'
 
-/** One of each state of the sync control, Allow access also after a closed popup, a step that failed and one that waits for you, over a last sync whose statement mail step held a statement and whose accountant step failed. */
+/** One of each state of the sync control, Allow access also after a closed popup and with Google's long description of a refused silent sign-in, a step that failed and one that waits for you, over a last sync whose statement mail step held a statement and whose accountant step failed. */
 const SYNC_CONTROLS: readonly SyncControl[] = [
   { kind: 'ready', syncedAt: '2026-10-16T06:04:00Z' },
   { kind: 'running', label: 'Statement mail', position: 2, of: 3, line: 'Filing 3 rows' },
-  { kind: 'sign-in', failure: null },
-  { kind: 'allow-access', scopes: ['gmail.readonly'], labels: ['Statement mail'], failure: null },
-  { kind: 'allow-access', scopes: ['gmail.readonly'], labels: ['Statement mail'], failure: "Google's window was closed before access was allowed." },
+  { kind: 'sign-in', failure: null, googleSays: null },
+  { kind: 'allow-access', scopes: ['gmail.readonly'], labels: ['Statement mail'], failure: null, googleSays: null },
+  { kind: 'allow-access', scopes: ['gmail.readonly'], labels: ['Statement mail'], failure: "Google's window was closed before access was allowed.", googleSays: null },
+  {
+    kind: 'allow-access',
+    scopes: ['gmail.readonly'],
+    labels: ['Statement mail'],
+    failure: null,
+    googleSays: 'Access to this app has been blocked by your administrator. See https://support.example.com/accounts/answer/blocked-apps-and-third-party-access-settings for details.',
+  },
   { kind: 'problems', count: 1, labels: ['Accountant'] },
   { kind: 'waiting', count: 1, labels: ['Statement mail'] },
 ]

@@ -12,6 +12,7 @@ import { usePhoneLayout } from '../../layout/viewport'
 import { listInWords } from '../../text/listInWords'
 import { SCOPE_WORDS } from '../application/syncRun'
 import type { SyncControl, SyncRun } from '../application/syncRun'
+import { textAround } from '../../text/textAround'
 import { listed, plural } from '../../text/translation'
 import SyncStepList from './SyncStepList.vue'
 import { words as appWords } from '../../app/words'
@@ -21,7 +22,7 @@ import { TONE_ICONS } from '../../ui/toneText'
 
 /**
  * The sync control: what the sync is doing, Sign in to Google or Allow access while the page lacks
- * a permission, the problems of the last sync in red, the steps that wait for you in amber, or how long ago it ran. A tap does what it says: it
+ * a permission with Google's own description of its refusal under the line, the problems of the last sync in red, the steps that wait for you in amber, or how long ago it ran. A tap does what it says: it
  * syncs, asks Google, or opens the steps, in a popover from 640 px and a bottom sheet on a phone.
  * A dot on the button says a file kept in this browser holds changes in no exported file.
  */
@@ -101,6 +102,13 @@ const failureWords = computed(() => {
   const why = /[.!?]$/.test(control.failure) ? control.failure : `${control.failure}.`
   return words.tapToRetry(why, control.kind === 'sign-in')
 })
+
+/** Google's own description of the refusal under the line, or null. It is in English whatever the page's language. */
+const googleSays = computed(() => {
+  const { control } = props
+  return control.kind === 'allow-access' || control.kind === 'sign-in' ? control.googleSays : null
+})
+const googleSaysAround = textAround(words.googleSays)
 
 const working = computed(() => props.control.kind === 'running' || props.saving)
 
@@ -228,6 +236,10 @@ function syncAgain(): void {
       </CutText>
       <template v-else>{{ statusLine }}</template>
     </p>
+    <CutText v-if="!compact && !saving && googleSays !== null" as="p" :lines="2" class="w-full min-w-0 type-caption wrap-anywhere" data-testid="sync-google-says"
+      >{{ googleSaysAround.before }}<span lang="en">{{ googleSays }}</span
+      >{{ googleSaysAround.after }}</CutText
+    >
     <UTooltip :text="label" :disabled="!rail" :content="{ side: 'right' }">
       <UButton
         :icon="ICONS[control.kind]"
