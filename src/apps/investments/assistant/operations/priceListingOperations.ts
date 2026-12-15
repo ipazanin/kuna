@@ -40,13 +40,7 @@ interface ListingFound {
 type Refused = { readonly refused: readonly string[] }
 
 /** Why another listing does not fix this gap, and what does, for the model. */
-const NOT_BY_A_LISTING: Readonly<Partial<Record<PriceGapReason, string>>> = {
-  'no-key': 'Its vendor needs a key that this browser does not keep. The person adds it on Settings, Prices.',
-  limit: "Its vendor's daily limit was reached, so the next fetch asks again.",
-  'no-rate': 'Its close has no ECB rate for its day yet, which the next fetch brings.',
-  'not-asked': 'No fetch asked for it since its close turned late. Propose fetch-prices.',
-}
-const PASSING = 'The vendor answered with an error that clears when Kuna asks again. Propose a listing only if a later fetch fails for it again.'
+const NOT_BY_A_LISTING: Readonly<Partial<Record<PriceGapReason, string>>> = words.refusals.notByAListing
 
 export const PRICE_LISTING_OPERATIONS: readonly AssistantOperation[] = [
   {
@@ -110,43 +104,36 @@ function webPage(text: string | null): string | null {
   return address === undefined ? null : webPageOf(address)
 }
 
-function refused(reason: string): Refused {
-  return { refused: [reason] }
-}
-
 /** The listing a step names or the search picks, with where it was found, or why there is none. */
 async function listingOfStep(step: ProposalStep, book: InvestmentBook, ports: ListingPorts, cited: readonly string[]): Promise<ListingFound | Refused> {
   const instrument = book.instruments.find((candidate) => candidate.id === step.input['instrument'])
-  if (instrument === undefined) return refused('That instrument is no longer in the file.')
+  if (instrument === undefined) return { refused: [words.refusals.instrumentGone] }
   const gaps = ports.gaps()
-  if (gaps === null) return refused('The prices file is still being read. Try again in a moment.')
+  if (gaps === null) return { refused: [words.refusals.pricesBeingRead] }
   const gap = gaps.find((candidate) => candidate.instrument.id === instrument.id)
-  if (gap === undefined) return refused('Its price is current, so there is no listing to change.')
-  if (!fixedByAListing(gap)) return refused(NOT_BY_A_LISTING[gap.reason] ?? PASSING)
+  if (gap === undefined) return { refused: [words.refusals.priceCurrent] }
+  if (!fixedByAListing(gap)) return { refused: [NOT_BY_A_LISTING[gap.reason] ?? words.refusals.passingVendorError] }
   const prices = step.input['prices'] as string | null
   const symbol = (step.input['sourceSymbol'] as string | null)?.trim() ?? null
-  if ((prices === null) !== (symbol === null || symbol === '')) return refused('Give prices and sourceSymbol together, or both null for the search to pick.')
+  if ((prices === null) !== (symbol === null || symbol === '')) return { refused: [words.refusals.pricesWithSymbol] }
   const address = webPage(step.input['foundAt'] as string | null)
-  if (step.input['foundAt'] !== null && address === null) return refused('foundAt is the web address of the page that shows the symbol, starting with https.')
+  if (step.input['foundAt'] !== null && address === null) return { refused: [words.refusals.foundAtAddress] }
   const search = ports.listings.canSearch() ? await searched(instrument, ports) : null
   if (prices === null || symbol === null) {
-    if (search === null) return refused("No vendor's symbol search can be asked in this browser, since none has its key. Search the web for its symbol at a vendor and propose it with foundAt.")
+    if (search === null) return { refused: [words.refusals.noSymbolSearch] }
     const fits = bestFits(search.listings, instrument)
-    if (fits.length === 0)
-      return refused(`The vendors' symbol search finds no other listing with free closes for ${search.asked}. Search the web for its symbol at a vendor and propose it with foundAt.`)
-    if (fits.length > 1)
-      return refused(`The vendors' symbol search finds several listings for ${search.asked}: ${listedInWords(fits)}. Propose the one that is this instrument by prices and sourceSymbol.`)
+    if (fits.length === 0) return { refused: [words.refusals.searchFindsNone(search.asked)] }
+    if (fits.length > 1) return { refused: [words.refusals.searchFindsSeveral(search.asked, listedInWords(fits))] }
     const [listing] = fits as [SearchedListing]
     return { listing, where: { by: 'search', vendors: listing.foundBy, asked: search.asked } }
   }
   const named = search?.listings.find((listing) => listing.sources.includes(prices) && listing.symbol.toUpperCase() === symbol.toUpperCase())
   if (named !== undefined) return { listing: { ...named, sources: [prices] }, where: { by: 'search', vendors: named.foundBy, asked: search!.asked } }
   if (address === null) {
-    const others = search === null || search.listings.length === 0 ? '' : ` It finds ${listedInWords(search.listings)}.`
-    return refused(`The vendors' symbol search does not find ${symbol} at ${prices}.${others} Propose a listing it finds, or give foundAt, the page that shows ${symbol} at ${prices}.`)
+    const found = search === null || search.listings.length === 0 ? null : listedInWords(search.listings)
+    return { refused: [words.refusals.searchMisses(symbol, prices, found)] }
   }
-  if (!cited.some((page) => webPage(page) === address))
-    return refused(`Your web search in this message cited no page at ${address}. Search the web for ${symbol} at ${prices}, cite the page that shows it, and give its address as foundAt.`)
+  if (!cited.some((page) => webPage(page) === address)) return { refused: [words.refusals.pageNotCited(address, symbol, prices)] }
   return { listing: { symbol, name: instrument.name, mic: null, currency: null, proposedType: null, sources: [prices] }, where: { by: 'web', address } }
 }
 

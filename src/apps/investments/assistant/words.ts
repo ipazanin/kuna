@@ -220,6 +220,25 @@ export const en = {
     countryCode: (field: string, regions: string) => `${field} is a country code such as US, or a region: ${regions}.`,
     decimal: (field: string) => `${field} is a decimal with a point and no grouping, such as 12.5.`,
     hasListing: 'It has that listing already.',
+    pricesBeingRead: 'The prices file is still being read. Try again in a moment.',
+    priceCurrent: 'Its price is current, so there is no listing to change.',
+    notByAListing: {
+      'no-key': 'Its vendor needs a key that this browser does not keep. The person adds it on Settings, Prices.',
+      limit: "Its vendor's daily limit was reached, so the next fetch asks again.",
+      'no-rate': 'Its close has no ECB rate for its day yet, which the next fetch brings.',
+      'not-asked': 'No fetch asked for it since its close turned late. Propose fetch-prices.',
+    },
+    passingVendorError: 'The vendor answered with an error that clears when Kuna asks again. Propose a listing only if a later fetch fails for it again.',
+    pricesWithSymbol: 'Give prices and sourceSymbol together, or both null for the search to pick.',
+    foundAtAddress: 'foundAt is the web address of the page that shows the symbol, starting with https.',
+    noSymbolSearch: "No vendor's symbol search can be asked in this browser, since none has its key. Search the web for its symbol at a vendor and propose it with foundAt.",
+    searchFindsNone: (asked: string) => `The vendors' symbol search finds no other listing with free closes for ${asked}. Search the web for its symbol at a vendor and propose it with foundAt.`,
+    searchFindsSeveral: (asked: string, listings: string) =>
+      `The vendors' symbol search finds several listings for ${asked}: ${listings}. Propose the one that is this instrument by prices and sourceSymbol.`,
+    searchMisses: (symbol: string, prices: string, found: string | null) =>
+      `The vendors' symbol search does not find ${symbol} at ${prices}.${found === null ? '' : ` It finds ${found}.`} Propose a listing it finds, or give foundAt, the page that shows ${symbol} at ${prices}.`,
+    pageNotCited: (address: string, symbol: string, prices: string) =>
+      `Your web search in this message cited no page at ${address}. Search the web for ${symbol} at ${prices}, cite the page that shows it, and give its address as foundAt.`,
     surtaxCity: (value: string, none: string) => `${value} is no code of Porezna's 2023 table. Look the place up in surtax-city-2023, or write ${none} for a place the table leaves out.`,
     accountMixNamesAccount: (field: string) => `${field}: the account mix names an account by its ref in account, with group null.`,
     currencyGroup: (field: string) => `${field}.group is a currency code such as USD.`,
@@ -501,6 +520,25 @@ export const hr: Translation<typeof en> = {
     countryCode: (field, regions) => `„${field}” je oznaka države, kao US, ili regija: ${regions}.`,
     decimal: (field) => `„${field}” je decimalni broj s točkom i bez grupiranja znamenki, kao 12.5.`,
     hasListing: 'To već ima tu kotaciju.',
+    pricesBeingRead: 'Datoteka cijena još se čita. Pokušajte ponovno za trenutak.',
+    priceCurrent: 'Njegova je cijena ažurna, pa nema kotacije koju bi trebalo promijeniti.',
+    notByAListing: {
+      'no-key': 'Njegov izvor traži ključ koji ovaj preglednik nema. Osoba ga dodaje u Postavkama, na kartici Cijene.',
+      limit: 'Dnevno ograničenje njegova izvora je dosegnuto, pa ga sljedeće dohvaćanje pita ponovno.',
+      'no-rate': 'Za dan njegove zaključne cijene još nema tečaja ECB-a, a donosi ga sljedeće dohvaćanje.',
+      'not-asked': 'Otkako mu je zaključna cijena zakasnila, nijedno dohvaćanje je nije tražilo. Predložite „fetch-prices”.',
+    },
+    passingVendorError: 'Izvor je odgovorio pogreškom koja nestaje kad Kuna ponovno pita. Kotaciju predložite samo ako mu kasnije dohvaćanje opet ne uspije.',
+    pricesWithSymbol: 'Navedite „prices” i „sourceSymbol” zajedno, ili oba kao „null” da ih odabere pretraga.',
+    foundAtAddress: '„foundAt” je web-adresa stranice koja prikazuje oznaku i počinje s https.',
+    noSymbolSearch: 'U ovom pregledniku ne može se pitati nijedna pretraga oznaka izvora jer nijedan izvor nema ključ. Potražite njegovu oznaku kod nekog izvora na webu i predložite je uz „foundAt”.',
+    searchFindsNone: (asked) =>
+      `Pretraga oznaka izvora za ${asked} ne pronalazi nijednu drugu kotaciju s besplatnim zaključnim cijenama. Potražite njegovu oznaku kod nekog izvora na webu i predložite je uz „foundAt”.`,
+    searchFindsSeveral: (asked, listings) => `Pretraga oznaka izvora za ${asked} pronalazi više kotacija: ${listings}. Predložite onu koja je ovaj instrument, uz „prices” i „sourceSymbol”.`,
+    searchMisses: (symbol, prices, found) =>
+      `Pretraga oznaka izvora ne pronalazi ${symbol} kod ${prices}.${found === null ? '' : ` Pronalazi ${found}.`} Predložite kotaciju koju pronalazi ili navedite „foundAt”, stranicu koja prikazuje ${symbol} kod ${prices}.`,
+    pageNotCited: (address, symbol, prices) =>
+      `Vaše pretraživanje weba u ovoj poruci nije navelo nijednu stranicu na ${address}. Potražite na webu ${symbol} kod ${prices}, navedite stranicu koja ga prikazuje i dajte njezinu adresu kao „foundAt”.`,
     surtaxCity: (value, none) => `${value} nije oznaka iz tablice Porezne uprave za 2023. Potražite mjesto u „surtax-city-2023” ili upišite ${none} za mjesto koje tablica izostavlja.`,
     accountMixNamesAccount: (field) => `„${field}”: raspodjela po računima navodi račun po njegovoj oznaci u „account”, uz „group” „null”.`,
     currencyGroup: (field) => `„${field}.group” je oznaka valute, kao USD.`,

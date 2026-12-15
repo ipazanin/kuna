@@ -42,6 +42,8 @@ describe("the lint rule that words the chat's step refusals in the chat's langua
       "export const planted = () => ({ refused: ['A planted card goes alone.'] })\n",
       'export const planted = (name: string) => ({ refused: [`${name} goes alone.`] })\n',
       "export const planted = (done: boolean) => ({ refused: [done ? 'A planted answer is given.' : words.refusals.planted] })\n",
+      "export const planted = () => refused('A planted card goes alone.')\n",
+      'export const planted = (name: string) => refused(`${name} goes alone.`)\n',
     ]
     for (const source of planted) expect(await rulesBroken(file, source)).toContain('kuna/worded-step-refusals')
   })
@@ -51,6 +53,7 @@ describe("the lint rule that words the chat's step refusals in the chat's langua
       'export const planted = () => ({ refused: [words.refusals.planted] })\n',
       "export const planted = () => ({ refused: [words.refusals.notAttached('photo')] })\n",
       'export const planted = (failure: Error) => ({ refused: [failure.message] })\n',
+      'export const planted = () => refused(words.refusals.planted)\n',
     ]
     for (const source of planted) expect(await rulesBroken(file, source)).not.toContain('kuna/worded-step-refusals')
   })
