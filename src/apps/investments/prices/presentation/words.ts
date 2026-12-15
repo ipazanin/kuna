@@ -120,7 +120,7 @@ export const en = {
     toSettings: 'Prices settings',
     keyBelow: (vendor: string) => `Add your ${vendor} key below.`,
     addKey: 'Add a key',
-    addKeyFor: (vendor: string) => `Add a ${vendor} key`,
+    addKeyFor: (vendor: string) => `Add a key for ${vendor}`,
   },
   vendors: 'Where prices come from',
   needsNoKey: 'Needs no key.',

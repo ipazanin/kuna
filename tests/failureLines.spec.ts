@@ -37,7 +37,7 @@ describe('the last fetch’s failures on the Prices settings', () => {
 
     expect(lines.map((line) => [line.link, line.addKey, line.advice])).toEqual([
       [null, null, 'Kuna asks again later today.'],
-      [null, { vendorId: 'twelvedata', label: 'Add a twelvedata key' }, 'Add your twelvedata key below.'],
+      [null, { vendorId: 'twelvedata', label: 'Add a key for twelvedata' }, 'Add your twelvedata key below.'],
     ])
   })
 
