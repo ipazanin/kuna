@@ -26,20 +26,20 @@ const TERMS_HEADINGS = [
 const PAGE_BACKGROUNDS = { light: 'rgb(238, 241, 244)', dark: 'rgb(13, 18, 25)' }
 
 /**
- * A static page holds its title and every section in order, takes the colours of the scheme the browser prefers, and fits the width.
+ * A static page holds every title and every section in order, takes the colours of the scheme the browser prefers, and fits the width.
  * It is shot at its top and at its last section, named after `shotName`.
  */
-function staticPageFlow({ label, heading, headings, shotName }) {
+function staticPageFlow({ label, titles, headings, shotName }) {
   return async (page, { shoot }) => {
     const read = await page.evaluate(() => ({
-      title: document.querySelector('h1')?.textContent?.trim() ?? null,
+      titles: [...document.querySelectorAll('h1')].map((title) => title.textContent?.trim() ?? ''),
       headings: [...document.querySelectorAll('h2')].map((section) => section.textContent?.trim() ?? ''),
       dark: window.matchMedia('(prefers-color-scheme: dark)').matches,
       background: getComputedStyle(document.body).backgroundColor,
       inApp: document.querySelector('[data-testid="screen-title"]') !== null,
     }))
     if (read.inApp) throw new Error(`the ${label} page opened inside the app`)
-    if (read.title !== heading) throw new Error(`the ${label} page's title reads ${JSON.stringify(read.title)}, not ${JSON.stringify(heading)}`)
+    if (read.titles.join('|') !== titles.join('|')) throw new Error(`the ${label} page's titles are ${JSON.stringify(read.titles)}, not ${JSON.stringify(titles)}`)
     if (read.headings.join('|') !== headings.join('|')) throw new Error(`the ${label} page's sections are ${JSON.stringify(read.headings)}, not ${JSON.stringify(headings)}`)
     const expected = PAGE_BACKGROUNDS[read.dark ? 'dark' : 'light']
     if (read.background !== expected) throw new Error(`the ${label} page's background is ${read.background} in the ${read.dark ? 'dark' : 'light'} scheme, not ${expected}`)
@@ -50,9 +50,9 @@ function staticPageFlow({ label, heading, headings, shotName }) {
 }
 
 export function privacyPageFlow() {
-  return staticPageFlow({ label: 'privacy', heading: 'Privacy', headings: PRIVACY_HEADINGS, shotName: 'privacy' })
+  return staticPageFlow({ label: 'privacy', titles: ['Privacy'], headings: PRIVACY_HEADINGS, shotName: 'privacy' })
 }
 
 export function termsPageFlow() {
-  return staticPageFlow({ label: 'terms', heading: 'Terms', headings: TERMS_HEADINGS, shotName: 'terms' })
+  return staticPageFlow({ label: 'terms', titles: ['Terms', 'Uvjeti korištenja'], headings: TERMS_HEADINGS, shotName: 'terms' })
 }
