@@ -97,6 +97,15 @@ export function weekdayOnOrBefore(date: CivilDate): CivilDate {
   return candidate
 }
 
+/** The day itself when it is a weekday, otherwise the next weekday, as a deadline moves past a weekend. */
+export function weekdayOnOrAfter(date: CivilDate): CivilDate {
+  let candidate = date
+  while (!isWeekday(candidate)) {
+    candidate = addDays(candidate, 1)
+  }
+  return candidate
+}
+
 /** The weekday before the day, the latest whose rate or close a fetch on the day is sure to find. */
 export function weekdayBefore(date: CivilDate): CivilDate {
   return weekdayOnOrBefore(addDays(date, -1))

@@ -19,11 +19,6 @@ export function weekdaysAfter(day: CivilDate, count: number): CivilDate {
   return countedDaysAfter(day, count, isWeekday)
 }
 
-/** The day itself when it is a weekday, otherwise the next weekday, as a deadline moves past a weekend. */
-export function weekdayOnOrAfter(day: CivilDate): CivilDate {
-  return isWeekday(day) ? day : weekdaysAfter(day, 1)
-}
-
 const YEARS_PER_CENTURY = 100
 
 /** Easter Sunday by the Gregorian computus. */
