@@ -58,7 +58,7 @@ export function loadSilentRefusalDescription(): string | null {
 
 /** Notes the refusal with Google's `error_description` when it gave one. False when the browser keeps no site storage, so the refusal could not be noted. */
 export function saveSilentRefusal(error: string, description: string | null = null): boolean {
-  SILENT_REFUSAL_DESCRIPTION.remember(description === '' ? null : description)
+  SILENT_REFUSAL_DESCRIPTION.remember(description)
   return SILENT_REFUSAL.remember(error)
 }
 

@@ -130,6 +130,7 @@ describe('reading the fragment', () => {
   it('reads an error with its description', () => {
     expect(redirectFragmentOf('#error=access_denied&state=one-time-state')).toEqual({ kind: 'error', error: 'access_denied', description: null, state: 'one-time-state' })
     expect(redirectFragmentOf('#error=invalid_request&error_description=Missing+scope')).toEqual({ kind: 'error', error: 'invalid_request', description: 'Missing scope', state: null })
+    expect(redirectFragmentOf('#error=access_denied&error_description=&state=one-time-state')).toEqual({ kind: 'error', error: 'access_denied', description: null, state: 'one-time-state' })
   })
 
   it('leaves an ordinary hash route, an empty hash and an unrelated anchor alone', () => {

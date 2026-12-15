@@ -81,7 +81,8 @@ export function redirectFragmentOf(hash: string): RedirectFragment | null {
   const state = fields.get('state')
   const error = fields.get('error')
   if (error !== null) {
-    return { kind: 'error', error, description: fields.get('error_description'), state }
+    const description = fields.get('error_description')
+    return { kind: 'error', error, description: description === '' ? null : description, state }
   }
   const accessToken = fields.get('access_token')
   if (accessToken === null) {
