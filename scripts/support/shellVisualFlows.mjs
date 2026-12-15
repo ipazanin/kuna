@@ -42,7 +42,7 @@ import { kunaChatThemeFlowIn } from './companyChatFlows.mjs'
 import { screenMenusFlow } from './menuFlows.mjs'
 import { kunaMailFlowIn } from './mailFlows.mjs'
 import { cutTextFlow } from './cutTextFlows.mjs'
-import { privacyPageFlow } from './staticPageFlows.mjs'
+import { privacyPageFlow, termsPageFlow } from './staticPageFlows.mjs'
 import { homeFetchTodayFlowIn, EVENING_CLOCK, SATURDAY_CLOCK } from './fetchTodayFlows.mjs'
 import { DESIGN_REVIEW_VIEWPORTS, EVERY_VIEWPORT, MENU_VIEWPORTS } from './visualCommon.mjs'
 
@@ -438,6 +438,7 @@ export function shellVisualFlows({ CHAT_ATTACHMENT_SAMPLES }) {
     },
     { name: 'cut-text', hash: '#/gallery', title: 'Gallery', run: cutTextFlow(), viewports: DESIGN_REVIEW_VIEWPORTS, modes: ['drive'], queries: { drive: '' } },
     { name: 'privacy-page', page: 'privacy.html', hash: '', title: 'Kuna privacy', run: privacyPageFlow(), modes: ['drive'], viewports: ['phone', 'desktop'] },
+    { name: 'terms-page', page: 'terms.html', hash: '', title: 'Kuna terms', run: termsPageFlow(), modes: ['drive'], viewports: ['phone', 'desktop'] },
     { name: 'home', hash: '#/', title: homeEnglish.title, run: homeFlow, modes: ['drive'], queries: { drive: '&loans=sample&investments=sample&assets=sample&spending=sample' } },
     {
       name: 'home-browser',

@@ -1,3 +1,5 @@
+import { readdirSync } from 'node:fs'
+
 import { describe, expect, it, vi } from 'vitest'
 
 import type { AppContribution } from '../src/shared/app/appContribution'
@@ -39,7 +41,7 @@ const SAMPLES = {
   CLOSES_SAMPLES: {},
 }
 
-const FLOWS: readonly { name: string; hash: string }[] = [
+const FLOWS: readonly { name: string; hash: string; page?: string }[] = [
   ...shellVisualFlows(SAMPLES),
   ...spendingVisualFlows(SAMPLES),
   ...companyVisualFlows(SAMPLES),
@@ -85,6 +87,15 @@ describe("a visual flow's name", () => {
     })
 
     expect(astray).toEqual([])
+  })
+})
+
+describe('a public page', () => {
+  it('is opened by a visual flow through its page field', () => {
+    const publicPages = readdirSync(new URL('../public', import.meta.url)).filter((file) => file.endsWith('.html'))
+    const opened = new Set(FLOWS.flatMap((flow) => (flow.page === undefined ? [] : [flow.page])))
+
+    expect(publicPages.filter((file) => !opened.has(file))).toEqual([])
   })
 })
 
