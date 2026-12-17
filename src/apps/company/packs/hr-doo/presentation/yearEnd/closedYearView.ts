@@ -12,7 +12,8 @@ import type { YearEndFigure } from '../../domain/yearEnd/yearEnd'
 import type { TracedFigure } from '../../ruleset/tracedFigure'
 import type { AccrualAdjustment } from '../../domain/accrual/accrualAdjustment'
 import type { AccrualLine } from '../../domain/accrual/accrualLines'
-import { accrualYear } from '../../domain/accrual/accrualYear'
+import { accrualYear, isBucketFigure } from '../../domain/accrual/accrualYear'
+import { bucketLabel } from '../../../../workbook/presentation/bucketWords'
 import { amountOnLine } from '../../domain/accrual/closedYear'
 import { compareYearEnd } from '../../domain/yearEnd/yearEndComparison'
 import type { ComparedLine, ComparedStatement, LineStatus } from '../../domain/yearEnd/yearEndComparison'
@@ -58,6 +59,8 @@ export function closedYearView(workbook: HrDooWorkbook, year: number, link: Link
   const comparison = compareYearEnd(workbook, accrual)
   const { bridge } = accrual
   const drillOf = (figure: TracedFigure | null) => link(figure?.drill ?? null)
+  const withBucketsNamed = (figure: TracedFigure | null): TracedFigure | null =>
+    figure === null ? null : { ...figure, steps: figure.steps.map((step) => (isBucketFigure(step) ? { ...step, label: bucketLabel(workbook.settings, step.bucket) } : step)) }
 
   const bars: BridgeBar<DrillTarget>[] = [
     { label: words.bridge.cashNet, kind: 'total', amount: bridge.cashNet.amount, drill: bridge.cashNet.drill },
@@ -115,7 +118,7 @@ export function closedYearView(workbook: HrDooWorkbook, year: number, link: Link
         depth: 0,
       })),
       oursSteps: ours?.kind === 'money' ? stepsOf(ours.figure, drillOf) : [],
-      cashSteps: stepsOf(cash, drillOf),
+      cashSteps: stepsOf(withBucketsNamed(cash), drillOf),
       rules: ruleChips(ours === null ? [] : ours.kind === 'money' ? ours.figure.rules : ours.kind === 'rate' ? ours.rate.rules : []),
     }
   }

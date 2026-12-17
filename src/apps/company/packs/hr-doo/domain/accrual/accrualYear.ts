@@ -1,6 +1,7 @@
 import { drillToTransactions } from '../../../../filters/domain/drillTarget'
 import type { DrillTarget } from '../../../../filters/domain/drillTarget'
 import { isDefinedBucket } from '../../../../workbook/domain/bucket'
+import type { DefinedBucket } from '../../../../workbook/domain/bucket'
 import type { Category } from '../../../../workbook/domain/workbook'
 import type { HrDooWorkbook } from '../hrDooPart'
 import type { YearEndStatement } from '../yearEnd/yearEnd'
@@ -42,7 +43,6 @@ import type { CostLine, IncomeLine } from './categoryLines'
 import { revenueByDelivery } from './revenueByDelivery'
 import type { UninvoicedMonth } from './revenueByDelivery'
 import { words } from './words'
-import { words as settingsWords } from '../../../../settings/domain/words'
 
 /** What the accrual view of a year takes beyond the workbook. */
 export interface AccrualInputs {
@@ -493,7 +493,7 @@ export function accrualYear(workbook: HrDooWorkbook, year: number, inputs: Accru
       ...balance.placements,
     ],
     bridge: {
-      cashNet: cashNetOf(paidInYear, workbook, year),
+      cashNet: cashNetOf(paidInYear, year),
       steps: profitSteps,
       profitBeforeTax,
       corporateIncomeTax,
@@ -517,19 +517,24 @@ export function accrualLine(accrual: AccrualYear, statement: AccrualLine['statem
   return accrual.lines.find((candidate) => candidate.statement === statement && candidate.line === line) ?? null
 }
 
-function cashNetOf(entries: readonly AccrualBooking[], workbook: HrDooWorkbook, year: number): TracedFigure {
+/** A step of the cash net: what the year's rows of one bucket add up to. Its label is blank, since a screen names it by its bucket. */
+export interface BucketFigure extends TracedFigure {
+  readonly bucket: DefinedBucket
+}
+
+export function isBucketFigure(figure: TracedFigure): figure is BucketFigure {
+  return 'bucket' in figure
+}
+
+function cashNetOf(entries: readonly AccrualBooking[], year: number): TracedFigure {
   const buckets = [...new Set(entries.map((entry) => entry.booking.bucket))].filter(isDefinedBucket)
-  const steps = buckets.map((bucket) =>
-    withDrill(
-      tracedFigure(
-        workbook.settings.bucketLabels[bucket] ?? settingsWords.bucketLabels[bucket],
-        sumMoney(entries.filter((entry) => entry.booking.bucket === bucket).map((entry) => entry.booking.amount)),
-        'ledger',
-        [],
-      ),
+  const steps = buckets.map((bucket): BucketFigure => ({
+    ...withDrill(
+      tracedFigure('', sumMoney(entries.filter((entry) => entry.booking.bucket === bucket).map((entry) => entry.booking.amount)), 'ledger', []),
       drillToTransactions({ period: { preset: 'year', year }, buckets: [bucket] }),
     ),
-  )
+    bucket,
+  }))
   return withDrill(summed(words.year.cashNet, steps, 'ledger'), drillToTransactions({ period: { preset: 'year', year } }))
 }
 

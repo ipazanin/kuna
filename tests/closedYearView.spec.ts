@@ -25,4 +25,13 @@ describe('closedYearView', () => {
     })
     expect(balanceSheetCard(2500).rows.some((row) => row.key === 'balance-unexplained')).toBe(false)
   })
+
+  it('names each bucket of the cash net under profit before tax as the screens name the bucket', () => {
+    const workbook = exampleStudio({ yearEndLines: [yearEndLine(2025, 'pl', 'profit-before-tax', 1000)] })
+    const named = { ...workbook, settings: { ...workbook.settings, bucketLabels: { ...workbook.settings.bucketLabels, income: 'Money in' } } }
+    const profit = closedYearView(named, 2025, () => null, {})
+      .tables.find((table) => table.key === 'pl')!
+      .rows.find((row) => row.key === 'pl-profit-before-tax')!
+    expect(profit.cashSteps.map((step) => step.label)).toEqual(['Money in', 'Owner pay', 'Operating cost'])
+  })
 })
