@@ -3,9 +3,9 @@ import type { CategoryNamingWords } from '../../packContribution'
 import { counted } from '../../../workbook/domain/slug'
 import { OWNER_ADVANCE_RECORDS, PLAN_RECORDS, YEAR_END_RECORDS } from '../domain/hrDooKinds'
 import { words as domainWords } from '../domain/words'
-import { YEAR_PLAN_LINK, YEAR_STATEMENTS_LINK } from './assets/assetLinks'
 import { OWED_LINK } from './ownerLinks'
 import { words } from './words'
+import { YEAR_PLAN_LINK, YEAR_STATEMENTS_LINK } from './year/yearLinks'
 
 const NEVER_JOINED = (): null => null
 

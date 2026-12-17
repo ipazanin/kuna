@@ -102,7 +102,7 @@ function settingProblemIn(said: ProblemWords, problem: SettingProblem): string {
     case 'setting-label-taken':
       return said.settings.labelTaken(said.bucketLabels[problem.bucket])
     case 'setting-labels-clash':
-      return said.settings.labelsClash(problem.taken, problem.bucket, problem.label)
+      return (problem.takenIsLabelled ? said.labelsClash : said.labelTakesName)(said.bucketLabels[problem.taken], said.bucketLabels[problem.bucket], problem.label)
     case 'setting-not-ibans':
       return said.settings.notIbans(problem.ibans)
     case 'setting-review-label-format':
@@ -404,6 +404,8 @@ export const en = {
     noInvoice: (invoice: string) => `the invoices tab holds no invoice ${invoice}, so this item pays none`,
     noLabel: (label: string) => `the labels tab holds no label ${label}, so this item carries none`,
     noAccountName: 'no account name',
+    labelsClash: (taken: string, bucket: string, label: string) => `${taken} and ${bucket} are both labelled "${label}"`,
+    labelTakesName: (taken: string, bucket: string, label: string) => `${bucket} is labelled "${label}", which is already Kuna's name for ${taken}`,
     settings: settingsEn.settings,
     terms: settingsEn.terms,
     bucketLabels: settingsEn.bucketLabels,
@@ -512,6 +514,8 @@ export const hr: Translation<typeof en> = {
     noInvoice: (invoice) => `u kartici invoices nema računa ${invoice}, pa ovaj dio ne plaća nijedan račun`,
     noLabel: (label) => `u kartici labels nema oznake ${label}, pa ovaj dio ne nosi nijednu`,
     noAccountName: 'polje account je prazno',
+    labelsClash: (taken, bucket, label) => `„${taken}” i „${bucket}” imaju isti naziv „${label}”`,
+    labelTakesName: (taken, bucket, label) => `Skupina „${bucket}” ima naziv „${label}”, a to je već Kunin naziv skupine „${taken}”`,
     settings: settingsHr.settings,
     terms: settingsHr.terms,
     bucketLabels: settingsHr.bucketLabels,

@@ -16,7 +16,7 @@ import {
 import type { PackSettings, SettingEntry } from '../src/apps/company/settings/domain/settings'
 import { companySettingLabel, settingsErrorsInWords } from '../src/apps/company/settings/application/words'
 import { costLabelsInSentence, inSentence, lineLabel } from '../src/apps/company/settings/presentation/profitAndLossWords'
-import { companyLabelInWords, en as companyEn } from '../src/apps/company/workbook/application/words'
+import { companyLabelInWords, en as companyEn, hr as companyHr } from '../src/apps/company/workbook/application/words'
 import type { CompanyBookProblem } from '../src/apps/company/workbook/domain/companyBookProblem'
 import type { RecordProblem } from '../src/shared/storage/domain/recordsRead'
 import type { SettingRow } from '../src/shared/storage/domain/settingRows'
@@ -151,8 +151,26 @@ describe('parseSettings', () => {
       const { settings, problems } = parseSettings(rows(['label_taxes', taken]))
 
       expect(settings.bucketLabels).toEqual(DEFAULT_SETTINGS.bucketLabels)
-      expect(problems.map((problem) => problem.reason)).toEqual([`income and taxes are both labelled "${taken}", so every bucket label is back to its default`])
+      expect(problems.map((problem) => problem.reason)).toEqual([`Taxes is labelled "${taken}", which is already Kuna's name for Income, so every bucket label is back to its default`])
     }
+  })
+
+  it('names the buckets of a label that takes a name in Croatian without their ids', () => {
+    const { problems } = parseSettingFacts(rows(['label_taxes', 'prihodi']))
+
+    expect(problems.map((problem) => companyHr.bookProblem(problem.reason))).toEqual([
+      'Skupina „Porezi” ima naziv „prihodi”, a to je već Kunin naziv skupine „Prihodi”, pa su svi nazivi skupina vraćeni na zadane',
+    ])
+  })
+
+  it('says both buckets are labelled alike only when each is labelled with the name', () => {
+    const { settings, problems } = parseSettingFacts(rows(['label_income', 'Revenue'], ['label_taxes', 'Revenue']))
+
+    expect(settings.bucketLabels).toEqual(DEFAULT_SETTINGS.bucketLabels)
+    expect(problems.map((problem) => companyEn.bookProblem(problem.reason))).toEqual(['Income and Taxes are both labelled "Revenue", so every bucket label is back to its default'])
+    const croatian = problems.map((problem) => companyHr.bookProblem(problem.reason))
+    expect(croatian).toEqual(['„Prihodi” i „Porezi” imaju isti naziv „Revenue”, pa su svi nazivi skupina vraćeni na zadane'])
+    expect(croatian.join(' ')).not.toMatch(/\b(income|taxes)\b/)
   })
 
   it('reports a newer template version and reads the rest', () => {

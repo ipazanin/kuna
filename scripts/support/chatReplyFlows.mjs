@@ -4,6 +4,7 @@
  * the chat shows only while a key is kept.
  */
 
+import { WHICH_WAY } from '../../src/shared/ai/infrastructure/fake/fakeChatReply.ts'
 import { CHAT_WORDS, allowIfAsked, forgetAssist, keepAiKey, named, openChat, sendInChat } from './chatFlows.mjs'
 import { delay, pressSelector } from './pressing.mjs'
 
@@ -100,24 +101,6 @@ export function chatGoOnButtonFlowIn(language) {
       await forgetAssist(page)
     }
   }
-}
-
-/** What the person types for the fake model to list its ways and offer them as buttons, and the ways it offers with their sentences. */
-const WHICH_WAY = {
-  en: {
-    ask: 'Ask me which way',
-    ways: [
-      { name: 'Just this payment', says: 'Only this row gets the category.' },
-      { name: 'Every payment to them', says: 'A rule gives it to each of their payments, past and coming.' },
-    ],
-  },
-  hr: {
-    ask: 'Pitaj me koji način',
-    ways: [
-      { name: 'Samo ovo plaćanje', says: 'Kategoriju dobiva samo ovaj redak.' },
-      { name: 'Sva plaćanja njima', says: 'Jedno je pravilo daje svim njihovim plaćanjima, prošlima i budućima.' },
-    ],
-  },
 }
 
 /**

@@ -28,7 +28,8 @@ import { ASSET_RECORDS, GRANT_RECORDS } from '../../domain/hrDooKinds'
 import { ASSET_WRITES } from '../../domain/hrDooWrites'
 import { assetColumns } from '../editorColumns'
 import { words as packWords } from '../words'
-import { ASSETS_LINK, COMPANY_ASSET_NEW_ROUTE, assetIdNamed, assetLink } from './assetLinks'
+import { ASSETS_LINK } from '../year/yearLinks'
+import { COMPANY_ASSET_NEW_ROUTE, assetIdNamed, assetLink } from './assetLinks'
 import { words } from './words'
 
 /**

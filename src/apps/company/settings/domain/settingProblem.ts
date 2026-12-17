@@ -3,12 +3,14 @@ import type { InvoicePatternProblem } from '../../invoicing/domain/invoiceTerms'
 import type { DefinedBucket } from '../../workbook/domain/bucket'
 import type { CurrencyFault } from './settings'
 
-/** A bucket labelled with a name another bucket already has, by its label. */
+/** A bucket labelled with a name another bucket already has, by its label or by Kuna's own name for it. */
 export interface LabelsClash {
   readonly kind: 'setting-labels-clash'
   readonly taken: DefinedBucket
   readonly bucket: DefinedBucket
   readonly label: string
+  /** Whether the bucket that has the name labels itself with it, and not only keeps Kuna's name. */
+  readonly takenIsLabelled: boolean
 }
 
 /** Why a setting's value cannot be used, as reading the settings tab and the settings forms find it. A value is named as it was typed. */

@@ -7,6 +7,24 @@ import { operationInput } from '../../../app/assistantOperations'
 import { language } from '../../../text/language'
 import { en as chatEnglish, hr as chatCroatian } from '../../presentation/words'
 
+/** What the person types for the fake model to list its ways and offer them as buttons, and the ways it offers with their sentences. */
+export const WHICH_WAY = {
+  en: {
+    ask: 'Ask me which way',
+    ways: [
+      { name: 'Just this payment', says: 'Only this row gets the category.' },
+      { name: 'Every payment to them', says: 'A rule gives it to each of their payments, past and coming.' },
+    ],
+  },
+  hr: {
+    ask: 'Pitaj me koji način',
+    ways: [
+      { name: 'Samo ovo plaćanje', says: 'Kategoriju dobiva samo ovaj redak.' },
+      { name: 'Sva plaćanja njima', says: 'Jedno je pravilo daje svim njihovim plaćanjima, prošlima i budućima.' },
+    ],
+  },
+}
+
 const ANSWERS = {
   en: {
     cannot: "Kuna doesn't track crypto.",
@@ -15,10 +33,6 @@ const ANSWERS = {
     readFile: 'I read the first rows of the file.',
     noFile: 'Attach a file with the paperclip first.',
     foundSoFar: 'I read the pages I could in one go and there are more to read. Say go on and I will carry on.',
-    ways: [
-      { name: 'Just this payment', says: 'Only this row gets the category.' },
-      { name: 'Every payment to them', says: 'A rule gives it to each of their payments, past and coming.' },
-    ],
     whichWay: 'Which one?',
     picked: 'Fine, I will go that way.',
     searched: 'I searched the web and found two pages that answer it. Both are listed under this answer.',
@@ -35,10 +49,6 @@ const ANSWERS = {
     readFile: 'Pročitao sam prve retke datoteke.',
     noFile: 'Najprije priložite datoteku spajalicom.',
     foundSoFar: 'Pročitao sam stranice koje sam mogao odjednom, a ima ih još za pročitati. Recite nastavi i idem dalje.',
-    ways: [
-      { name: 'Samo ovo plaćanje', says: 'Kategoriju dobiva samo ovaj redak.' },
-      { name: 'Sva plaćanja njima', says: 'Jedno je pravilo daje svim njihovim plaćanjima, prošlima i budućima.' },
-    ],
     whichWay: 'Koji odabirete?',
     picked: 'U redu, idem tim putem.',
     searched: 'Pretražio sam web i našao dvije stranice koje odgovaraju na pitanje. Obje su navedene ispod odgovora.',
@@ -154,15 +164,16 @@ export function fakeChatReply(request: ModelRequest, tokens: ModelTokens, invent
     if (reply !== null) return reply
   }
   const says = ANSWERS[language === 'hr' ? 'hr' : 'en']
+  const { ways } = WHICH_WAY[language === 'hr' ? 'hr' : 'en']
   if (/^read the file|^pročitaj datoteku/i.test(typed)) return readFileReply(request, tokens, lookups, says)
   if (/^look everything up|^potraži sve/i.test(typed)) {
     return answersSince(request).some((answer) => answer.isError) ? answered(request, says.foundSoFar, tokens) : lookup(lookups, 'kuna_docs', { path: 'spending' }, tokens)
   }
-  if (/^ask me which way|^pitaj me koji način/i.test(typed)) {
-    return lookups === 0 ? lookup(lookups, 'offer_choices', { ways: says.ways }, tokens) : answered(request, says.whichWay, tokens)
+  if (Object.values(WHICH_WAY).some((spoken) => typed.toLowerCase().startsWith(spoken.ask.toLowerCase()))) {
+    return lookups === 0 ? lookup(lookups, 'offer_choices', { ways }, tokens) : answered(request, says.whichWay, tokens)
   }
   if (/^search the web|^pretraži web/i.test(typed)) return answered(request, says.searched, tokens, { queries: says.searches, sources: says.sources })
-  if (says.ways.some((way) => way.name === typed)) return answered(request, says.picked, tokens)
+  if (ways.some((way) => way.name === typed)) return answered(request, says.picked, tokens)
   if (/crypto|kripto/i.test(typed)) return answered(request, says.cannot, tokens)
   if (/feature|značajk/i.test(typed)) {
     if (lookups === 0) return lookup(lookups, 'show_screen', { route: 'issues', params: [] }, tokens)

@@ -5,17 +5,6 @@ import type { RecordId } from '../../../../../../shared/storage/domain/recordId'
 import type { Asset } from '../../domain/assets/assets'
 import { ASSET_RECORDS } from '../../domain/hrDooKinds'
 
-export const YEAR_ROUTE = '/company/year'
-
-/** The Assets tab of Year, with the register and the grants. */
-export const ASSETS_LINK: RouteLocationRaw = { path: YEAR_ROUTE, query: { tab: 'assets' } }
-
-/** The Statements tab of Year, with the year-end konto rows. */
-export const YEAR_STATEMENTS_LINK: RouteLocationRaw = { path: YEAR_ROUTE, query: { tab: 'statements' } }
-
-/** The Plan tab of Year. */
-export const YEAR_PLAN_LINK: RouteLocationRaw = { path: YEAR_ROUTE, query: { tab: 'plan' } }
-
 /** One asset's page, named by its bare id in `?asset=`. */
 export const COMPANY_ASSET_ROUTE = '/company/asset'
 

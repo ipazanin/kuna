@@ -26,7 +26,8 @@ import { accumulatedDepreciationOn, bookValueOn } from '../../domain/assets/depr
 import { hrDooWorkbook } from '../../domain/hrDooPart'
 import { ruleLink } from '../../ruleset/presentation/taxRuleLinks'
 import { words as packWords } from '../words'
-import { ASSETS_LINK, assetIdNamed, editAssetLink, grantLink } from './assetLinks'
+import { ASSETS_LINK } from '../year/yearLinks'
+import { assetIdNamed, editAssetLink, grantLink } from './assetLinks'
 import { words } from './words'
 
 /**

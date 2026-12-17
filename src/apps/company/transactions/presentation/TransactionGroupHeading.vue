@@ -90,18 +90,14 @@ const page = computed<RouteLocationRaw | null>(() => {
     v-bind="page ? {} : { type: 'button', 'aria-expanded': expanded, 'data-testid': 'group-toggle', onClick: () => emit('toggle') }"
     data-group-heading
   >
-    <button
-      v-if="page"
-      type="button"
-      class="-my-2.5 -ms-3 flex items-center self-stretch ps-3 pe-1 focus-inset @max-[44rem]:-my-2"
-      :aria-label="words.group.foldOf(groupName)"
-      :aria-expanded="expanded"
-      data-testid="group-toggle"
-      @click="emit('toggle')"
+    <component
+      :is="page ? 'button' : 'span'"
+      class="flex items-center"
+      :class="{ '-my-2.5 -ms-3 self-stretch ps-3 pe-1 focus-inset @max-[44rem]:-my-2': page }"
+      v-bind="page ? { type: 'button', 'aria-label': words.group.foldOf(groupName), 'aria-expanded': expanded, 'data-testid': 'group-toggle', onClick: () => emit('toggle') } : {}"
     >
       <UIcon name="i-lucide-chevron-down" class="size-4 text-muted transition-transform motion-reduce:transition-none" :class="{ '-rotate-90': !expanded }" aria-hidden="true" />
-    </button>
-    <UIcon v-else name="i-lucide-chevron-down" class="size-4 text-muted transition-transform motion-reduce:transition-none" :class="{ '-rotate-90': !expanded }" aria-hidden="true" />
+    </component>
 
     <span class="flex min-w-0 items-center gap-3 @max-[44rem]:gap-2">
       <span v-if="group.kind === 'category'" class="size-2 shrink-0 rounded-[2px]" :style="{ background: groupColour }" aria-hidden="true" />

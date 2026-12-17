@@ -45,6 +45,7 @@ import { shownYear, yearOptions } from '../../domain/yearChoice'
 import type { YearTab } from '../../domain/yearChoice'
 import { words as packWords } from '../words'
 import { words } from './words'
+import { yearTabLink } from './yearLinks'
 
 const TAB_LABELS: Readonly<Record<YearTab, Omit<PageTab, 'value'>>> = {
   accountant: { label: words.tabs.accountant, icon: 'i-lucide-book-check' },
@@ -114,7 +115,7 @@ function pickYear(picked: number): void {
 }
 
 function tabLink(tab: YearTab, hash = '') {
-  return { query: { ...route.query, year: String(shown.value?.year ?? ''), tab }, hash }
+  return { ...yearTabLink(tab, { ...route.query, year: String(shown.value?.year ?? '') }), hash }
 }
 
 const link = (drill: Parameters<typeof drillLocation>[0] | null) => (drill === null ? null : drillLocation(drill))

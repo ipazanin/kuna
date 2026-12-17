@@ -32,15 +32,8 @@ import { COMPANY_ADVANCE_EDIT_ROUTE, COMPANY_ADVANCE_NEW_ROUTE, COMPANY_ADVANCE_
 import { words as tripWords } from './presentation/trips/words'
 import { COMPANY_EMPLOYEE_EDIT_ROUTE, COMPANY_EMPLOYEE_NEW_ROUTE, COMPANY_EMPLOYEE_ROUTE, SALARIES_ROUTE } from './presentation/salaries/employeeLinks'
 import { words as salaryWords } from './presentation/salaries/words'
-import {
-  COMPANY_ASSET_EDIT_ROUTE,
-  COMPANY_ASSET_NEW_ROUTE,
-  COMPANY_ASSET_ROUTE,
-  COMPANY_GRANT_EDIT_ROUTE,
-  COMPANY_GRANT_NEW_ROUTE,
-  COMPANY_GRANT_ROUTE,
-  YEAR_ROUTE,
-} from './presentation/assets/assetLinks'
+import { COMPANY_ASSET_EDIT_ROUTE, COMPANY_ASSET_NEW_ROUTE, COMPANY_ASSET_ROUTE, COMPANY_GRANT_EDIT_ROUTE, COMPANY_GRANT_NEW_ROUTE, COMPANY_GRANT_ROUTE } from './presentation/assets/assetLinks'
+import { YEAR_ROUTE } from './presentation/year/yearLinks'
 import { words as assetWords } from './presentation/assets/words'
 import { packRowRecords } from './presentation/packRowRecords'
 import { categoriesToSort, missingCategoriesToSort } from './preset/presentation/categoriesToSort'

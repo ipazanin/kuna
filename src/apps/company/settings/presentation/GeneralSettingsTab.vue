@@ -16,7 +16,9 @@ import { plural } from '../../../../shared/text/translation'
 import { words } from './words'
 import { useSettingsSave } from './useSettingsSave'
 import EmptyState from '../../../../shared/ui/EmptyState.vue'
-import { companyLabelInWords, words as bookWords } from '../../workbook/application/words'
+import { words as bookWords } from '../../workbook/application/words'
+import { SETTING_RECORDS } from '../../workbook/domain/coreKinds'
+import { keyOfRecordId } from '../../../../shared/storage/domain/recordId'
 
 const { state } = useWorkbook()
 const { settings, facts: packFacts, saving: savingSettings, refused, saveGeneral } = useSettingsSave()
@@ -33,7 +35,7 @@ const unreadKeys = computed(() => unreadSettingKeys(recordsOf(settingRecords.val
 
 /** The key a settings problem names its row by. */
 function keyOf(problem: (typeof problems.value)[number]): string {
-  return companyLabelInWords(problem.label)
+  return problem.id === null ? '' : keyOfRecordId(SETTING_RECORDS, problem.id)
 }
 
 function removeKey(key: string): void {

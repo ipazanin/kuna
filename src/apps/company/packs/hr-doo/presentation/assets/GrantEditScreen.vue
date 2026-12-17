@@ -29,7 +29,8 @@ import { GRANT_WRITES } from '../../domain/hrDooWrites'
 import { GRANT_COLUMNS } from '../editorColumns'
 import { words as packWords } from '../words'
 import { clawbackShown, clawbackStored } from './clawbackField'
-import { ASSETS_LINK, COMPANY_GRANT_NEW_ROUTE, grantLink, grantSlugNamed } from './assetLinks'
+import { ASSETS_LINK } from '../year/yearLinks'
+import { COMPANY_GRANT_NEW_ROUTE, grantLink, grantSlugNamed } from './assetLinks'
 import { words } from './words'
 
 /**

@@ -846,7 +846,7 @@ function labelClash(labels: Settings['bucketLabels']): LabelsClash | null {
     const taken = takenBy(labels, bucket)
     const label = labels[bucket]
     if (taken !== null && label !== null) {
-      return { kind: 'setting-labels-clash', taken, bucket, label }
+      return { kind: 'setting-labels-clash', taken, bucket, label, takenIsLabelled: labels[taken] !== null }
     }
   }
   return null

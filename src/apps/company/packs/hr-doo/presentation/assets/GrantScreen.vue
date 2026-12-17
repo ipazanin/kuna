@@ -26,7 +26,8 @@ import { clawbackExposure, deferredOn } from '../../domain/grants/grantRelease'
 import { grantStanding } from '../../domain/grants/grantStanding'
 import { hrDooWorkbook } from '../../domain/hrDooPart'
 import { words as packWords } from '../words'
-import { ASSETS_LINK, assetLink, editGrantLink, grantSlugNamed } from './assetLinks'
+import { ASSETS_LINK } from '../year/yearLinks'
+import { assetLink, editGrantLink, grantSlugNamed } from './assetLinks'
 import { words } from './words'
 
 /**
