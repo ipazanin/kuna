@@ -39,7 +39,6 @@ export interface TripRow {
   readonly key: string
   readonly number: string
   readonly traveller: string
-  readonly travellerTo: RouteLocationRaw | null
   readonly destination: string
   readonly dates: string
   readonly status: TripStatus
@@ -107,7 +106,6 @@ export function tripRowOf(file: TripFile, employees: readonly Employee[], rates:
     key: file.trip.id,
     number: file.trip.number,
     traveller: travellerName(file.trip.traveller, employees),
-    travellerTo: travellerLink(file.trip.traveller, employees),
     destination: destinationText(file.trip),
     dates: tripDates(file.trip),
     status: tripStatus(file.trip, settlement),

@@ -73,6 +73,8 @@ export function tripsFlowIn(language) {
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     await shows(page, '[data-testid="trip-row"][data-trip="3/2026"]', 'the list of 2026 does not show travel order 3/2026')
+    const rowsWithTwoLinks = await page.$$eval('[data-testid="trip-row"]', (rows) => rows.filter((row) => row.querySelectorAll('a[href]').length > 1).map((row) => row.dataset.trip))
+    if (rowsWithTwoLinks.length > 0) throw new Error(`the rows of travel orders ${rowsWithTwoLinks.join(', ')} hold a second link beside the one that opens the order`)
     await inspect?.('the travel orders of 2026')
     await shoot('trips-list')
 
@@ -93,6 +95,7 @@ export function tripsFlowIn(language) {
 
     await pressSelector(page, press, '[data-testid="trip-row"][data-trip="1/2026"] a')
     await shows(page, '[data-testid="trip-order"]', 'travel order 1/2026 did not open on its order')
+    if ((await page.$('[data-testid="trip-order"] a[href*="#/company/employee?employee="]')) === null) throw new Error("travel order 1/2026's page does not link its traveller to the employee's page")
     await inspect?.('the order of a trip')
     await shoot('trips-order')
 

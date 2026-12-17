@@ -710,6 +710,11 @@ export function companyDrillTouchSteps({ page, width, shoot, shots, BASE }) {
       (inView) => inView,
       'the tile did not bring its month to just below the tab row',
     )
+    await expect(
+      page.evaluate(() => document.querySelectorAll('[data-testid="billing-row"] a[href], [data-testid="billing-months"] li li a[href]').length),
+      (links) => links === 0,
+      'a plan row or a line of the month holds a link, though a plan row opens only its edit dialog',
+    )
     await shoot('billing-month')
   })
 

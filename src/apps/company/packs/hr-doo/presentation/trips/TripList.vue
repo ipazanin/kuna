@@ -65,8 +65,7 @@ const rows = computed(() => (shownYear.value === null ? [] : tripRows(props.file
             <td class="cell-wraps">
               <span class="text-highlighted">{{ row.destination }}</span>
               <span class="block type-caption"
-                ><DrillLink kind="record" :to="row.travellerTo" in-prose data-testid="trip-traveller">{{ row.traveller }}</DrillLink
-                ><span class="@3xl:hidden">, {{ row.dates }}</span></span
+                >{{ row.traveller }}<span class="@3xl:hidden">, {{ row.dates }}</span></span
               >
               <UBadge :label="row.status.label" :icon="row.status.icon" :color="row.status.color" variant="subtle" size="sm" class="mt-1 @xl:hidden" />
             </td>
