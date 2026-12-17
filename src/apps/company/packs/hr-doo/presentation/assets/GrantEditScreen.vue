@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef, watch } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { useRoute } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UFormField from '@nuxt/ui/components/FormField.vue'
@@ -14,7 +14,7 @@ import DayField from '../../../../../../shared/ui/DayField.vue'
 import EditPage from '../../../../../../shared/ui/EditPage.vue'
 import FormGrid from '../../../../../../shared/ui/FormGrid.vue'
 import MoneyInput from '../../../../../../shared/ui/MoneyInput.vue'
-import { detailsStateOf } from '../../../../../../shared/ui/detailsPage'
+import { useEditPageForm } from '../../../../../../shared/ui/useEditPageForm'
 import { words as bookWords } from '../../../../workbook/application/words'
 import { useWorkbook } from '../../../../workbook/application/workbookStore'
 import { recordsOfKindIn } from '../../../../workbook/domain/readWorkbook'
@@ -75,28 +75,12 @@ function formOf(record: ReadRecord<Grant> | null): GrantForm {
   }
 }
 
-const form = ref<GrantForm | null>(null)
-/** The form as the page opened it, which tells what was changed since. */
-const opened = ref<GrantForm | null>(null)
-/** Holds the page on the grant while its save or delete leaves, since a renamed or deleted grant is gone from the books first. */
-const leaving = ref(false)
-
-function fill(): void {
-  if (!adding.value && stored.value === null) return
-  form.value = formOf(stored.value)
-  opened.value = formOf(stored.value)
-}
-watch([adding, slug], () => {
-  form.value = null
-  fill()
+const { form, leaving, changed, pageState } = useEditPageForm({
+  books: state,
+  address: [adding, slug],
+  found: () => adding.value || stored.value !== null,
+  fill: () => formOf(stored.value),
 })
-watch(stored, () => {
-  if (form.value === null) fill()
-})
-fill()
-
-const changed = computed(() => form.value !== null && !leaving.value && JSON.stringify(form.value) !== JSON.stringify(opened.value))
-const pageState = computed(() => detailsStateOf(state, form.value !== null && (adding.value || stored.value !== null || leaving.value)))
 const named = computed(() => stored.value?.record.slug ?? '')
 const back = computed(() => (adding.value || stored.value === null ? { to: ASSETS_LINK, label: words.grantPage.allGrants } : { to: grantLink(slug.value), label: named.value }))
 const missing = { title: words.grantPage.grant, line: words.grantPage.missing, description: words.grantPage.missingHelp, icon: 'i-lucide-hand-coins' }

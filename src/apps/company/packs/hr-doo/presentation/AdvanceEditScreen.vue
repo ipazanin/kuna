@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef, watch } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UFormField from '@nuxt/ui/components/FormField.vue'
@@ -21,7 +21,7 @@ import DayField from '../../../../../shared/ui/DayField.vue'
 import EditPage from '../../../../../shared/ui/EditPage.vue'
 import FormGrid from '../../../../../shared/ui/FormGrid.vue'
 import LabelsSelect from '../../../../../shared/ui/LabelsSelect.vue'
-import { detailsStateOf } from '../../../../../shared/ui/detailsPage'
+import { useEditPageForm } from '../../../../../shared/ui/useEditPageForm'
 import { useTried } from '../../../../../shared/ui/useTried'
 import { useTypedLabels } from '../../../labels/presentation/useTypedLabels'
 import { defaultShareOf, ownerShareText, takesOwnerShare, typedOwnerShare } from '../../../owner-share/domain/ownerShare'
@@ -83,11 +83,6 @@ const stored = computed(() => {
   return id.value === null || records === null || records === undefined ? null : (recordWithId(recordsOfKindIn(records, OWNER_ADVANCE_RECORDS), id.value)?.record ?? null)
 })
 
-const form = ref<AdvanceForm | null>(null)
-/** The form as the page opened it, which tells what was changed since. */
-const opened = ref<AdvanceForm | null>(null)
-/** Holds the page on the advance while its delete leaves, since a deleted advance is gone from the books first. */
-const leaving = ref(false)
 const { tried, markTried } = useTried()
 
 /** Whether the books keep labels, which books from before items do not. */
@@ -108,37 +103,28 @@ function startOfNew(): AdvanceForm {
   return { date: cost.date, amount: amountForTyping(cost.amount), description: cost.description, category: '', ownerShare: '', paidBackBy: [cost.paidBackBy], labels: [] }
 }
 
-function fill(): void {
-  if (booked.value === null || state.records === null || state.records === undefined) return
-  const read = stored.value
-  if (!adding.value && read === null) return
-  const start =
-    read === null
-      ? startOfNew()
-      : {
-          date: read.date,
-          amount: amountForTyping(read.amount),
-          description: read.description,
-          category: read.category,
-          ownerShare: ownerShareText(read.ownerShare) ?? '',
-          paidBackBy: [...(read.repaidBy ?? [])],
-          labels: [...(read.labels ?? [])],
-        }
-  form.value = start
-  opened.value = { ...start, paidBackBy: [...start.paidBackBy], labels: [...start.labels] }
+/** The form the page fills: the advance's fields, or a new one's start. Labels typed for the last form are forgotten. */
+function formOfAdvance(): AdvanceForm {
   typed.forget()
+  const read = stored.value
+  if (read === null) return startOfNew()
+  return {
+    date: read.date,
+    amount: amountForTyping(read.amount),
+    description: read.description,
+    category: read.category,
+    ownerShare: ownerShareText(read.ownerShare) ?? '',
+    paidBackBy: [...(read.repaidBy ?? [])],
+    labels: [...(read.labels ?? [])],
+  }
 }
-watch([adding, id], () => {
-  form.value = null
-  fill()
-})
-watch([stored, booked], () => {
-  if (form.value === null) fill()
-})
-fill()
 
-const changed = computed(() => form.value !== null && !leaving.value && JSON.stringify(form.value) !== JSON.stringify(opened.value))
-const pageState = computed(() => detailsStateOf(state, form.value !== null && (adding.value || stored.value !== null || leaving.value)))
+const { form, leaving, changed, pageState } = useEditPageForm({
+  books: state,
+  address: [adding, id],
+  found: () => adding.value || stored.value !== null,
+  fill: formOfAdvance,
+})
 const named = computed(() => (stored.value === null ? '' : advanceName(stored.value, names.value)))
 const back = computed(() => (adding.value || stored.value === null ? { to: OWED_LINK, label: words.advancePage.allAdvances } : { to: advanceLink(stored.value), label: named.value }))
 const missing = { title: words.advancePage.advance, line: words.advancePage.missing, description: words.advancePage.missingHelp, icon: 'i-lucide-receipt' }

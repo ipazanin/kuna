@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef, watch } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { useRoute } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UFormField from '@nuxt/ui/components/FormField.vue'
@@ -14,7 +14,7 @@ import EditPage from '../../../../../../shared/ui/EditPage.vue'
 import FormGrid from '../../../../../../shared/ui/FormGrid.vue'
 import IbanTagsField from '../../../../../../shared/ui/IbanTagsField.vue'
 import MoneyInput from '../../../../../../shared/ui/MoneyInput.vue'
-import { detailsStateOf } from '../../../../../../shared/ui/detailsPage'
+import { useEditPageForm } from '../../../../../../shared/ui/useEditPageForm'
 import { useWorkbook } from '../../../../workbook/application/workbookStore'
 import { recordsOfKindIn } from '../../../../workbook/domain/readWorkbook'
 import { draftTextOf } from '../../../../workbook/domain/recordDrafts'
@@ -75,28 +75,12 @@ function formOf(record: ReadRecord<Employee> | null): EmployeeForm {
   }
 }
 
-const form = ref<EmployeeForm | null>(null)
-/** The form as the page opened it, which tells what was changed since. */
-const opened = ref<EmployeeForm | null>(null)
-/** Holds the page on the employee while its save or delete leaves, since a renamed or deleted employee is gone from the books first. */
-const leaving = ref(false)
-
-function fill(): void {
-  if (!adding.value && stored.value === null) return
-  form.value = formOf(stored.value)
-  opened.value = formOf(stored.value)
-}
-watch([adding, slug], () => {
-  form.value = null
-  fill()
+const { form, leaving, changed, pageState } = useEditPageForm({
+  books: state,
+  address: [adding, slug],
+  found: () => adding.value || stored.value !== null,
+  fill: () => formOf(stored.value),
 })
-watch(stored, () => {
-  if (form.value === null) fill()
-})
-fill()
-
-const changed = computed(() => form.value !== null && !leaving.value && JSON.stringify(form.value) !== JSON.stringify(opened.value))
-const pageState = computed(() => detailsStateOf(state, form.value !== null && (adding.value || stored.value !== null || leaving.value)))
 const named = computed(() => (stored.value === null ? '' : employeeName(stored.value.record)))
 const back = computed(() => (adding.value || stored.value === null ? { to: EMPLOYEES_LINK, label: words.employeePage.allEmployees } : { to: employeeLink(slug.value), label: named.value }))
 const missing = { title: words.employeePage.employee, line: words.employeePage.missing, description: words.employeePage.missingHelp, icon: 'i-lucide-user-x' }

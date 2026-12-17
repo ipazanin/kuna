@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { computed, nextTick, ref, shallowReactive, watch } from 'vue'
+import { computed, nextTick, ref, shallowReactive } from 'vue'
+import type { Ref } from 'vue'
 import { describe, expect, it } from 'vitest'
+
+import { useEditPageForm } from '../src/shared/ui/useEditPageForm'
 
 const SOURCE = join(import.meta.dirname, '..', 'src')
 
@@ -14,24 +17,69 @@ function sourceFiles(folder: string): string[] {
   })
 }
 
+interface Books {
+  workbook: { entries: { id: string; payee: string }[] } | null
+  status: string
+}
+
+function editPageOn(books: Books, named: Ref<string>) {
+  const state = shallowReactive(books)
+  const entry = computed(() => state.workbook?.entries.find((candidate) => candidate.id === named.value) ?? null)
+  const page = useEditPageForm({ books: state, address: [named], found: () => entry.value !== null, fill: () => ({ payee: entry.value?.payee ?? '' }) })
+  return { state, page }
+}
+
 describe("an edit page's fields", () => {
   it('stay as typed when a sync brings the books back with the same record', async () => {
-    const state = shallowReactive({ workbook: { entries: [{ id: 'bakery', payee: 'Bakery' }] } as { entries: { id: string; payee: string }[] } | null })
-    const entry = computed(() => state.workbook?.entries.find((candidate) => candidate.id === 'bakery') ?? null)
-    const payee = ref('')
-    watch(
-      [() => state.workbook !== null, () => entry.value?.id ?? null],
-      ([read]) => {
-        if (read) payee.value = entry.value?.payee ?? ''
-      },
-      { immediate: true },
-    )
+    const { state, page } = editPageOn({ workbook: { entries: [{ id: 'bakery', payee: 'Bakery' }] }, status: 'ready' }, ref('bakery'))
 
-    payee.value = 'Corner bakery'
+    page.form.value!.payee = 'Corner bakery'
     state.workbook = { entries: [{ id: 'bakery', payee: 'Bakery' }] }
     await nextTick()
 
-    expect(payee.value).toBe('Corner bakery')
+    expect(page.form.value?.payee).toBe('Corner bakery')
+    expect(page.changed.value).toBe(true)
+  })
+
+  it('fill once the books are read, and again for the record another address names', async () => {
+    const named = ref('bakery')
+    const { state, page } = editPageOn({ workbook: null, status: 'opening' }, named)
+    expect(page.pageState.value).toBe('opening')
+
+    state.workbook = {
+      entries: [
+        { id: 'bakery', payee: 'Bakery' },
+        { id: 'florist', payee: 'Florist' },
+      ],
+    }
+    await nextTick()
+    expect(page.form.value?.payee).toBe('Bakery')
+    expect(page.pageState.value).toBe('found')
+
+    page.form.value!.payee = 'Corner bakery'
+    named.value = 'florist'
+    await nextTick()
+    expect(page.form.value?.payee).toBe('Florist')
+    expect(page.changed.value).toBe(false)
+  })
+
+  it('hold the page on its record while a save or delete leaves, and ask nothing on the way', async () => {
+    const { state, page } = editPageOn({ workbook: { entries: [{ id: 'bakery', payee: 'Bakery' }] }, status: 'ready' }, ref('bakery'))
+    page.form.value!.payee = 'Corner bakery'
+
+    page.leaving.value = true
+    state.workbook = { entries: [] }
+    await nextTick()
+
+    expect(page.pageState.value).toBe('found')
+    expect(page.changed.value).toBe(false)
+  })
+
+  it('stay empty, with the page saying so, while the address names no record the books hold', () => {
+    const { page } = editPageOn({ workbook: { entries: [] }, status: 'ready' }, ref('bakery'))
+
+    expect(page.form.value).toBeNull()
+    expect(page.pageState.value).toBe('missing')
   })
 })
 

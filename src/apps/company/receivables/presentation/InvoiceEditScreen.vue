@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef, watch } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 import { useRoute } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UFormField from '@nuxt/ui/components/FormField.vue'
@@ -17,7 +17,7 @@ import { useRecordWrites } from '../../../../shared/storage/presentation/useReco
 import DayField from '../../../../shared/ui/DayField.vue'
 import EditPage from '../../../../shared/ui/EditPage.vue'
 import FormGrid from '../../../../shared/ui/FormGrid.vue'
-import { detailsStateOf } from '../../../../shared/ui/detailsPage'
+import { useEditPageForm } from '../../../../shared/ui/useEditPageForm'
 import { useTried } from '../../../../shared/ui/useTried'
 import { newInvoiceDates } from '../../invoicing/domain/invoiceDates'
 import { lineProblems, linesTotal } from '../../invoicing/domain/invoiceLine'
@@ -69,13 +69,8 @@ const id = computed(() => (adding.value ? null : invoiceIdNamed(route.query.invo
 /** The invoice as the app read it, with its fields as stored, so a field the page cannot read still shows. */
 const stored = computed(() => (id.value === null ? null : recordWithId(state.records?.invoices ?? NO_RECORDS, id.value)))
 
-const form = ref<InvoiceForm | null>(null)
-/** The form as the page opened it, which tells what was changed since. */
-const opened = ref<InvoiceForm | null>(null)
 /** The payments the invoice held when the page opened, by their choice's key. */
 const heldPaidBy = ref<string[]>([])
-/** Holds the page on the invoice while its save or delete leaves, since a renumbered or deleted invoice is gone from the books first. */
-const leaving = ref(false)
 const { tried, markTried } = useTried()
 
 const clients = computed(() => (state.workbook?.clients ?? []).map((client) => ({ slug: client.slug, name: client.name })))
@@ -110,10 +105,9 @@ function choicesFor(client: string) {
   return workbook === null || records === null || records === undefined || !storesItems(records) || client === '' ? [] : paymentChoices(workbook, id.value, client)
 }
 
-function fill(): void {
-  if (state.workbook === null || booked.value === null || state.records === null || state.records === undefined) return
+/** The form the page fills: the invoice's fields and lines, or a new one's start with the payment `?payment=` names. */
+function formOfInvoice(): InvoiceForm {
   const read = stored.value
-  if (!adding.value && read === null) return
   const payment = paymentNamed(route.query.payment)
   const startClient = typeof route.query.client === 'string' ? route.query.client : ''
   const client = read === null ? startClient || (clients.value.length === 1 ? clients.value[0]!.slug : '') : textOf(read.fields.client).toLowerCase()
@@ -132,20 +126,15 @@ function fill(): void {
     lines = invoiceLinesOf(read.record).map(draftOf)
   }
   const paidBy = [...heldPaidBy.value, ...(placing === undefined ? [] : [paymentChoiceKey(placing.item, false)])]
-  form.value = { fields, lines, paidBy }
-  opened.value = { fields: { ...fields }, lines: lines.map((line) => ({ ...line })), paidBy: [...paidBy] }
+  return { fields, lines, paidBy }
 }
-watch([adding, id], () => {
-  form.value = null
-  fill()
-})
-watch([stored, booked], () => {
-  if (form.value === null) fill()
-})
-fill()
 
-const changed = computed(() => form.value !== null && !leaving.value && JSON.stringify(form.value) !== JSON.stringify(opened.value))
-const pageState = computed(() => detailsStateOf(state, form.value !== null && (adding.value || stored.value !== null || leaving.value)))
+const { form, opened, leaving, changed, pageState } = useEditPageForm({
+  books: state,
+  address: [adding, id],
+  found: () => adding.value || stored.value !== null,
+  fill: formOfInvoice,
+})
 const number = computed(() => stored.value?.record.number ?? '')
 const back = computed(() =>
   adding.value || stored.value === null ? { to: INVOICES_LINK, label: words.page.allInvoices } : { to: invoiceLink(stored.value.record), label: words.page.named(number.value) },

@@ -18,7 +18,8 @@ import DayField from '../../../../../../shared/ui/DayField.vue'
 import EditPage from '../../../../../../shared/ui/EditPage.vue'
 import FormGrid from '../../../../../../shared/ui/FormGrid.vue'
 import MoneyInput from '../../../../../../shared/ui/MoneyInput.vue'
-import { detailsStateOf, useHeldRecord } from '../../../../../../shared/ui/detailsPage'
+import { useHeldRecord } from '../../../../../../shared/ui/detailsPage'
+import { useEditPageForm } from '../../../../../../shared/ui/useEditPageForm'
 import { TONE_ICONS } from '../../../../../../shared/ui/toneText'
 import { useTried } from '../../../../../../shared/ui/useTried'
 import { useBookedWorkbook } from '../../../../transactions/application/useBookedWorkbook'
@@ -53,12 +54,7 @@ const trips = computed(() => (workbook.value?.trips ?? []).map((file) => file.tr
 const employees = computed(() => workbook.value?.employees ?? [])
 
 const adding = computed(() => route.path === COMPANY_TRIP_NEW_ROUTE)
-/** Holds the page on the order while its save or delete leaves, since a deleted order is gone from the books first. */
-const leaving = ref(false)
-const { record: editing } = useHeldRecord(
-  () => (adding.value ? null : tripFileNamed(workbook.value?.trips ?? [], route.query.trip)),
-  () => leaving.value,
-)
+const named = computed(() => (adding.value ? null : tripFileNamed(workbook.value?.trips ?? [], route.query.trip)))
 
 const BLANK: TripOrderDraft = {
   number: '',
@@ -82,8 +78,6 @@ const BLANK: TripOrderDraft = {
 const fields = reactive<{ -readonly [Field in keyof TripOrderDraft]: string }>({ ...BLANK })
 /** Whether the person typed a number of their own, which a new issue day then leaves alone. */
 const numberTyped = ref(false)
-/** The fields as the page filled them, which tells what was changed since. Null until the page has filled them. */
-const filled = ref<string | null>(null)
 
 function startFrom(traveller: string): void {
   const issued = parseCivilDate(fields.issued) ?? today()
@@ -97,29 +91,31 @@ function startFrom(traveller: string): void {
   fields.kmRate = rate === null ? '' : amountForTyping(rate)
 }
 
-/** Fills the fields once the books are read, and again for another address, never over what the person typed. */
-function fill(): void {
-  const shown = workbook.value
-  if (shown === null || (!adding.value && editing.value === null)) return
+/** Puts the order's fields into the form, or a new order's start, taken from its traveller's last order. */
+function fillOrder(): typeof fields {
   numberTyped.value = !adding.value
-  if (editing.value !== null) {
-    const draft = orderDraftOf(editing.value.trip)
+  if (named.value !== null) {
+    const draft = orderDraftOf(named.value.trip)
     Object.assign(fields, { ...draft, kmRate: typingAmount(draft.kmRate), advance: typingAmount(draft.advance) })
   } else {
     const day = today()
-    Object.assign(fields, { ...BLANK, issued: day, departs: day, number: nextTripNumber(day, trips.value), traveller: shown.director?.slug ?? employees.value[0]?.slug ?? '' })
+    Object.assign(fields, { ...BLANK, issued: day, departs: day, number: nextTripNumber(day, trips.value), traveller: workbook.value?.director?.slug ?? employees.value[0]?.slug ?? '' })
     if (fields.traveller !== '') startFrom(fields.traveller)
   }
-  filled.value = JSON.stringify(fields)
+  return fields
 }
-watch([adding, () => route.query.trip], () => {
-  filled.value = null
-  fill()
+
+const { form, leaving, changed, pageState } = useEditPageForm({
+  books: state,
+  address: [adding, () => route.query.trip],
+  found: () => adding.value || named.value !== null,
+  fill: fillOrder,
 })
-watch([() => workbook.value !== null, () => editing.value !== null], () => {
-  if (filled.value === null) fill()
-})
-fill()
+/** The order while the page shows it, held while a save or delete leaves, so its title and Delete stay until the page is gone. */
+const { record: editing } = useHeldRecord(
+  () => named.value,
+  () => leaving.value,
+)
 
 /** The traveller, whose last order a new order starts from once picked. */
 const traveller = computed({
@@ -138,8 +134,6 @@ watch(
   },
 )
 
-const changed = computed(() => filled.value !== null && !leaving.value && JSON.stringify(fields) !== filled.value)
-const pageState = computed(() => detailsStateOf(state, filled.value !== null && (adding.value || editing.value !== null || leaving.value)))
 const back = computed(() =>
   adding.value || editing.value === null ? { to: TRIPS_ROUTE, label: words.trip.allOrders } : { to: tripLink(editing.value.trip.id), label: words.trip.title(editing.value.trip.number) },
 )
@@ -254,7 +248,7 @@ async function remove(): Promise<void> {
     data-testid="trip-order-edit-page"
     @save="save"
   >
-    <FormGrid v-if="filled !== null" data-testid="trip-order-form">
+    <FormGrid v-if="form !== null" data-testid="trip-order-form">
       <UFormField :label="words.orderPage.traveller" :error="(tried && errors.traveller) || false">
         <USelect v-model="traveller" :items="travellerItems" class="w-full" data-testid="trip-traveller" />
       </UFormField>

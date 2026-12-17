@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef, watch } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { useRoute } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UFormField from '@nuxt/ui/components/FormField.vue'
@@ -16,7 +16,7 @@ import { ibanListOf } from '../../../../shared/text/iban'
 import EditPage from '../../../../shared/ui/EditPage.vue'
 import FormGrid from '../../../../shared/ui/FormGrid.vue'
 import IbanTagsField from '../../../../shared/ui/IbanTagsField.vue'
-import { detailsStateOf } from '../../../../shared/ui/detailsPage'
+import { useEditPageForm } from '../../../../shared/ui/useEditPageForm'
 import { useTried } from '../../../../shared/ui/useTried'
 import { expectedInvoices } from '../../billingPlan/domain/expectedInvoices'
 import { planItemsOf } from '../../billingPlan/domain/planItems'
@@ -83,28 +83,12 @@ function formOf(record: ReadRecord<ClientRecord> | null): ClientForm {
   }
 }
 
-const form = ref<ClientForm | null>(null)
-/** The form as the page opened it, which tells what was changed since. */
-const opened = ref<ClientForm | null>(null)
-/** Holds the page on the client while its save or delete leaves, since a renamed or deleted client is gone from the books first. */
-const leaving = ref(false)
-
-function fill(): void {
-  if (!adding.value && stored.value === null) return
-  form.value = formOf(stored.value)
-  opened.value = formOf(stored.value)
-}
-watch([adding, slug], () => {
-  form.value = null
-  fill()
+const { form, opened, leaving, changed, pageState } = useEditPageForm({
+  books: state,
+  address: [adding, slug],
+  found: () => adding.value || stored.value !== null,
+  fill: () => formOf(stored.value),
 })
-watch(stored, () => {
-  if (form.value === null) fill()
-})
-fill()
-
-const changed = computed(() => form.value !== null && !leaving.value && JSON.stringify(form.value) !== JSON.stringify(opened.value))
-const pageState = computed(() => detailsStateOf(state, form.value !== null && (adding.value || stored.value !== null || leaving.value)))
 
 const back = computed(() =>
   adding.value || stored.value === null ? { to: CLIENTS_LINK, label: words.clientPage.allClients } : { to: clientLink(slug.value), label: stored.value.record.name || slug.value },

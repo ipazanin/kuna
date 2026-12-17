@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import { computed, ref, shallowRef, useTemplateRef } from 'vue'
 import { useRoute } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UFormField from '@nuxt/ui/components/FormField.vue'
@@ -47,7 +47,7 @@ import EditPage from '../../../../shared/ui/EditPage.vue'
 import FormGrid from '../../../../shared/ui/FormGrid.vue'
 import NoteLine from '../../../../shared/ui/NoteLine.vue'
 import SourceHandoverAlert from '../../../../shared/ui/SourceHandoverAlert.vue'
-import { detailsStateOf } from '../../../../shared/ui/detailsPage'
+import { useEditPageForm } from '../../../../shared/ui/useEditPageForm'
 import { useTried } from '../../../../shared/ui/useTried'
 
 /**
@@ -82,34 +82,24 @@ const place = computed(() => (adding.value ? null : storedAccountAt(stored.value
  * is open, so Save and Delete write over the row as it was read here, and the write refuses when that row is gone or changed since.
  */
 const filledRows = shallowRef<readonly StoredRecord<AccountRecord, CompanyBookProblem>[]>([])
-const draft = ref<AccountDraft | null>(null)
-/** The draft as the page filled it, which tells what was changed since. */
-const filled = ref<AccountDraft | null>(null)
-/** Holds the page on the account while its save or delete leaves, since a renamed or deleted account is gone from the books first. */
-const leaving = ref(false)
 /** Why the kind refuses the account as typed, said under its name, once Save tried it. */
 const kindRefusal = ref<string | null>(null)
 
-/** Fills the fields once the books are read, and again for another address, never over what the person typed. */
-function fill(): void {
-  if (state.workbook === null || (!adding.value && place.value === null)) return
-  const opened = place.value === null ? { ...NEW_ACCOUNT_DRAFT, account: slug.value } : savedDrafts.value[place.value]!
-  filledRows.value = stored.value
-  draft.value = opened
-  filled.value = opened
-  kindRefusal.value = null
-}
-watch([adding, slug, copy], () => {
-  draft.value = null
-  fill()
+const {
+  form: draft,
+  leaving,
+  changed,
+  pageState,
+} = useEditPageForm({
+  books: state,
+  address: [adding, slug, copy],
+  found: () => adding.value || place.value !== null,
+  fill: () => {
+    filledRows.value = stored.value
+    kindRefusal.value = null
+    return place.value === null ? { ...NEW_ACCOUNT_DRAFT, account: slug.value } : savedDrafts.value[place.value]!
+  },
 })
-watch([() => state.workbook !== null, place], () => {
-  if (draft.value === null) fill()
-})
-fill()
-
-const changed = computed(() => draft.value !== null && !leaving.value && JSON.stringify(draft.value) !== JSON.stringify(filled.value))
-const pageState = computed(() => detailsStateOf(state, draft.value !== null && (adding.value || place.value !== null || leaving.value)))
 const back = computed(() =>
   adding.value || place.value === null ? { to: COMPANY_ACCOUNTS_ROUTE, label: words.allAccounts } : { to: accountLink(slug.value, copy.value), label: names.value.account(slug.value) },
 )

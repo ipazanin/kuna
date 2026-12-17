@@ -47,7 +47,7 @@ export function leaveDetailsPage(router: Router, list: RouteLocationRaw): void {
 }
 
 /** The books a details page reads, as an app's store holds them. */
-interface BooksRead {
+export interface BooksRead {
   readonly workbook: object | null
   readonly status: string
 }

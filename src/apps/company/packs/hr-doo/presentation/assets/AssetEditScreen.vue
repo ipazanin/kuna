@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef, watch } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { useRoute } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UFormField from '@nuxt/ui/components/FormField.vue'
@@ -15,7 +15,7 @@ import EditPage from '../../../../../../shared/ui/EditPage.vue'
 import FormGrid from '../../../../../../shared/ui/FormGrid.vue'
 import MoneyInput from '../../../../../../shared/ui/MoneyInput.vue'
 import OptionalSelect from '../../../../../../shared/ui/OptionalSelect.vue'
-import { detailsStateOf } from '../../../../../../shared/ui/detailsPage'
+import { useEditPageForm } from '../../../../../../shared/ui/useEditPageForm'
 import { useWorkbook } from '../../../../workbook/application/workbookStore'
 import { recordsOfKindIn } from '../../../../workbook/domain/readWorkbook'
 import { draftTextOf } from '../../../../workbook/domain/recordDrafts'
@@ -76,28 +76,12 @@ function formOf(record: ReadRecord<Asset> | null): AssetForm {
   }
 }
 
-const form = ref<AssetForm | null>(null)
-/** The form as the page opened it, which tells what was changed since. */
-const opened = ref<AssetForm | null>(null)
-/** Holds the page on the asset while its save or delete leaves, since a deleted asset is gone from the books first. */
-const leaving = ref(false)
-
-function fill(): void {
-  if (!adding.value && stored.value === null) return
-  form.value = formOf(stored.value)
-  opened.value = formOf(stored.value)
-}
-watch([adding, id], () => {
-  form.value = null
-  fill()
+const { form, leaving, changed, pageState } = useEditPageForm({
+  books: state,
+  address: [adding, id],
+  found: () => adding.value || stored.value !== null,
+  fill: () => formOf(stored.value),
 })
-watch(stored, () => {
-  if (form.value === null) fill()
-})
-fill()
-
-const changed = computed(() => form.value !== null && !leaving.value && JSON.stringify(form.value) !== JSON.stringify(opened.value))
-const pageState = computed(() => detailsStateOf(state, form.value !== null && (adding.value || stored.value !== null || leaving.value)))
 const named = computed(() => stored.value?.record.name ?? '')
 const back = computed(() => (adding.value || stored.value === null ? { to: ASSETS_LINK, label: words.assetPage.allAssets } : { to: assetLink(stored.value.record), label: named.value }))
 const missing = { title: words.assetPage.asset, line: words.assetPage.missing, description: words.assetPage.missingHelp, icon: 'i-lucide-package-x' }

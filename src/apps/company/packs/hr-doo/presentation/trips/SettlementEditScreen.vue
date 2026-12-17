@@ -12,7 +12,7 @@ import DayField from '../../../../../../shared/ui/DayField.vue'
 import DayTimeField from '../../../../../../shared/ui/DayTimeField.vue'
 import EditPage from '../../../../../../shared/ui/EditPage.vue'
 import FormGrid from '../../../../../../shared/ui/FormGrid.vue'
-import { detailsStateOf } from '../../../../../../shared/ui/detailsPage'
+import { useEditPageForm } from '../../../../../../shared/ui/useEditPageForm'
 import { TONE_ICONS } from '../../../../../../shared/ui/toneText'
 import { useTried } from '../../../../../../shared/ui/useTried'
 import { useBookedWorkbook } from '../../../../transactions/application/useBookedWorkbook'
@@ -46,10 +46,8 @@ type Fields = { -readonly [Field in Exclude<keyof TripSettlementDraft, 'meals'>]
 
 const fields = reactive<Fields>({ left: '', returned: '', borderOut: '', borderIn: '', odometerStart: '', odometerEnd: '', report: '', settledOn: '' })
 const meals = ref<number[]>([])
-/** The fields and meals as the page filled them, which tells what was changed since. Null until the page has filled them. */
-const filled = ref<string | null>(null)
-/** Holds the page while its save leaves, so leaving asks nothing. */
-const leaving = ref(false)
+/** The fields and the meals together, as the page compares them with how it filled them. */
+const settlement = reactive({ fields, meals })
 
 const abroad = computed(() => trip.value !== null && trip.value.country !== HOME_COUNTRY)
 const byAir = computed(() => trip.value?.transport === 'plane')
@@ -71,32 +69,17 @@ const lines = computed(() => {
   return 'made' in made ? (perDiemLineCount(made.made, ruleValue) ?? 0) : 0
 })
 
-/** Fills the fields once the books are read, and again for another address, never over what the person typed. */
-function fill(): void {
-  const shown = trip.value
-  if (shown === null) return
-  Object.assign(fields, settlementDraftOf(shown))
-  meals.value = Array.from({ length: lines.value }, (_, index) => shown.meals[index] ?? 0)
-  filled.value = typedNow()
-}
-watch(
-  () => route.query.trip,
-  () => {
-    filled.value = null
-    fill()
+const { form, leaving, changed, pageState } = useEditPageForm({
+  books: state,
+  address: [() => route.query.trip],
+  found: () => trip.value !== null,
+  fill: () => {
+    const shown = trip.value!
+    Object.assign(fields, settlementDraftOf(shown))
+    meals.value = Array.from({ length: lines.value }, (_, index) => shown.meals[index] ?? 0)
+    return settlement
   },
-)
-watch(
-  () => trip.value !== null,
-  () => {
-    if (filled.value === null) fill()
-  },
-)
-fill()
-
-function typedNow(): string {
-  return JSON.stringify({ fields, meals: meals.value })
-}
+})
 
 const mealItems = words.settlementPage.mealCounts.map((label, count) => ({ label, value: count }))
 
@@ -125,8 +108,6 @@ const refusal = computed(() => {
   return 'refused' in made ? made.refused : null
 })
 
-const changed = computed(() => filled.value !== null && !leaving.value && typedNow() !== filled.value)
-const pageState = computed(() => detailsStateOf(state, filled.value !== null && trip.value !== null))
 const back = computed(() => (trip.value === null ? { to: TRIPS_ROUTE, label: words.trip.allOrders } : { to: tripLink(trip.value.id, SETTLEMENT_TAB), label: words.trip.title(trip.value.number) }))
 const missing = { title: words.order.title, line: words.trip.missing, description: words.trip.missingHelp, icon: 'i-lucide-plane' }
 
@@ -159,7 +140,7 @@ async function save(): Promise<void> {
     data-testid="trip-settlement-edit-page"
     @save="save"
   >
-    <FormGrid v-if="filled !== null" data-testid="trip-settlement-form">
+    <FormGrid v-if="form !== null" data-testid="trip-settlement-form">
       <p class="type-aside sm:col-span-2">{{ words.settlementPage.timesHelp }}</p>
       <UFormField :label="words.settlementPage.left" :error="(tried && errors.left) || false">
         <DayTimeField v-model="fields.left" class="w-full" data-testid="trip-left" />
