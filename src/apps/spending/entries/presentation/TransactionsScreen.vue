@@ -105,6 +105,17 @@ const hasEvents = computed(() => (state.workbook?.events.length ?? 0) > 0)
 const joinOpen = ref(false)
 const hasSharedCosts = computed(() => (state.workbook?.sharedCosts.length ?? 0) > 0)
 
+/** The phone's Shared cost menu, which holds both shared-cost actions under one labelled button. */
+const sharedCostChoices = [
+  { value: 'make', label: sharedCostWords.make, icon: 'i-lucide-users' },
+  { value: 'join', label: sharedCostWords.join.action, icon: 'i-lucide-user-plus' },
+] as const
+
+function takeSharedCostChoice(choice: (typeof sharedCostChoices)[number]['value']): void {
+  if (choice === 'make') void router.push(newSharedCostLink(pickedRows.value))
+  else joinOpen.value = true
+}
+
 /** The shared cost the picks join, named by `?join=`, or null while picking ends on Entries. */
 const joining = computed(() => (state.workbook === null ? null : sharedCostNamed(state.workbook.sharedCosts, route.query.join)))
 const { refusal: joinRefused, join, writes: joinWrites } = useSharedCostJoin(() => pickedRows.value)
@@ -226,27 +237,36 @@ function addReceipt(way: (typeof receiptChoices)[number]['value']): void {
                 data-testid="spending-selection-event"
                 @click="eventPickerOpen = true"
               />
-              <UButton
-                v-bind="phone ? {} : { label: sharedCostWords.make }"
-                :aria-label="sharedCostWords.make"
+              <MenuButton
+                v-if="phone && hasSharedCosts"
+                :label="sharedCostWords.menu"
                 icon="i-lucide-users"
-                color="neutral"
-                variant="outline"
-                :to="newSharedCostLink(pickedRows)"
+                :choices="sharedCostChoices"
                 :disabled="picked.size === 0"
-                data-testid="spending-selection-shared-cost"
+                data-testid="spending-selection-shared-cost-menu"
+                @pick="takeSharedCostChoice"
               />
-              <UButton
-                v-if="hasSharedCosts"
-                v-bind="phone ? {} : { label: sharedCostWords.join.action }"
-                :aria-label="sharedCostWords.join.action"
-                icon="i-lucide-user-plus"
-                color="neutral"
-                variant="outline"
-                :disabled="picked.size === 0"
-                data-testid="spending-selection-join-shared-cost"
-                @click="joinOpen = true"
-              />
+              <template v-else>
+                <UButton
+                  :label="sharedCostWords.make"
+                  icon="i-lucide-users"
+                  color="neutral"
+                  variant="outline"
+                  :to="newSharedCostLink(pickedRows)"
+                  :disabled="picked.size === 0"
+                  data-testid="spending-selection-shared-cost"
+                />
+                <UButton
+                  v-if="hasSharedCosts"
+                  :label="sharedCostWords.join.action"
+                  icon="i-lucide-user-plus"
+                  color="neutral"
+                  variant="outline"
+                  :disabled="picked.size === 0"
+                  data-testid="spending-selection-join-shared-cost"
+                  @click="joinOpen = true"
+                />
+              </template>
               <UButton :label="words.labelling.label" icon="i-lucide-tag" :disabled="picked.size === 0" data-testid="spending-selection-label" @click="pickerOpen = true" />
             </template>
           </SelectionBar>

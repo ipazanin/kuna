@@ -264,11 +264,12 @@ section + section > .group-row:not(tr) {
   margin-top: 1rem;
 }
 
+/* A heading that its next one pushes up slides under the page's sticky bars, such as the selection bar, and not over their buttons. */
 @media (max-width: 639px) {
   .group-row:not(tr) {
     position: sticky;
     top: var(--sticky-band);
-    z-index: var(--z-index-control);
+    z-index: calc(var(--z-index-control) - 1);
   }
 }
 

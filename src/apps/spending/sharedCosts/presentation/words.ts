@@ -7,6 +7,8 @@ import type { CroatianForms, EnglishForms, Translation } from '../../../../share
 export const en = {
   sharedCosts: 'Shared costs',
   make: 'Make a shared cost',
+  /** The phone's menu in Entries' selection bar that holds Make a shared cost and Add to a shared cost. */
+  menu: 'Shared cost',
   row: {
     entries: (count: number): EnglishForms => ({ one: '1 entry', other: `${count} entries` }),
     settled: 'Settled',
@@ -69,6 +71,7 @@ export const en = {
 export const hr: Translation<typeof en> = {
   sharedCosts: 'Zajednički troškovi',
   make: 'Napravi zajednički trošak',
+  menu: 'Zajednički trošak',
   row: {
     entries: (count): CroatianForms => ({ one: `${count} unos`, few: `${count} unosa`, other: `${count} unosa` }),
     settled: 'Podmireno',

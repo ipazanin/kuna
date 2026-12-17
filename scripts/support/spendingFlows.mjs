@@ -454,9 +454,39 @@ async function backOnEntries(page) {
   await delay(300)
 }
 
+/**
+ * Presses Make a shared cost or Add to a shared cost in Entries' selection bar. Below 640 px, while the books hold a shared cost
+ * to add to, both sit in one labelled Shared cost menu. Otherwise each is a button with its label.
+ */
+async function pressSharedCostAction(page, press, shared, action, { anyShared, shoot }) {
+  const label = action === 'make' ? shared.make : shared.join.action
+  if (!anyShared || !(await page.evaluate(() => window.innerWidth < 640))) {
+    const button = await pressSelector(page, press, `[data-testid="${action === 'make' ? 'spending-selection-shared-cost' : 'spending-selection-join-shared-cost'}"]`)
+    const named = await button.evaluate((element) => element.textContent?.trim() ?? '')
+    if (named !== label) throw new Error(`the selection bar's ${label} button reads "${named}", not its label`)
+    return
+  }
+  const menu = await pressSelector(page, press, '[data-testid="spending-selection-shared-cost-menu"]')
+  const named = await menu.evaluate((element) => element.textContent?.trim() ?? '')
+  if (named !== shared.menu) throw new Error(`the phone's shared cost menu reads "${named}", not "${shared.menu}"`)
+  const choice = await page
+    .waitForFunction(
+      (text) => [...document.querySelectorAll('[role="menuitem"]')].find((item) => item.textContent?.trim() === text && item.getClientRects().length > 0) ?? null,
+      { timeout: 5_000 },
+      label,
+    )
+    .then((handle) => handle.asElement())
+    .catch(() => {
+      throw new Error(`the Shared cost menu offers no "${label}"`)
+    })
+  await delay(300)
+  await shoot?.()
+  await press(choice)
+}
+
 /** Opens the page that makes a shared cost of the entries picked on Entries, and fails unless who it counts under shows open. */
-async function makeSharedCostPage(page, press) {
-  await pressSelector(page, press, '[data-testid="spending-selection-shared-cost"]')
+async function makeSharedCostPage(page, press, shared, anyShared) {
+  await pressSharedCostAction(page, press, shared, 'make', { anyShared })
   await page.waitForSelector(`${SHARED_COST_EDIT_PAGE} [data-testid="spending-shared-cost-category"]`, { visible: true, timeout: 10_000 }).catch(() => {
     throw new Error('Make a shared cost opened no page to make one')
   })
@@ -485,7 +515,8 @@ async function pickMoneyOut(page, press, count) {
  * Petra's repayment from this month among them. Its row opens its page, which lists the five with what each brings. Its edit page,
  * like the page that makes a shared cost, shows who it counts under open, and Settled marks it. Add entries on its page opens
  * Entries picking, and the money-out entry picked joins it, goes back to its page and opens it again, which Undo takes back. On
- * Entries the settled gift shows Settled, and Add to a shared cost lists it as settled, joins a picked entry and opens it again.
+ * Entries the settled gift shows Settled, and Add to a shared cost, which a phone keeps with Make a shared cost in one labelled
+ * Shared cost menu, lists it as settled, joins a picked entry and opens it again.
  * An entry's category picker offers it under Shared costs. Two money-out entries picked with Select, while the shared cost shows a
  * dashed box, then make a shared cost of their own on its page, which Undo takes back too. Delete on the edit page sends the gift's
  * entries to To review, leaves for Entries of its month, and Undo brings it back. Once deleted for good and a new one made, the
@@ -563,7 +594,7 @@ export function spendingSharedCostFlowIn(language) {
     await page.waitForSelector('[data-testid="spending-shared-cost"] [data-testid="spending-shared-cost-settled"]', { visible: true, timeout: 5_000 })
     await pressSelector(page, press, '[data-testid="spending-select"]')
     await pickMoneyOut(page, press, 1)
-    await pressSelector(page, press, '[data-testid="spending-selection-join-shared-cost"]')
+    await pressSharedCostAction(page, press, shared, 'join', { anyShared: true, shoot: () => shoot('spending-shared-cost-menu') })
     const choice = await page.waitForSelector('[data-testid="spending-shared-cost-join-choice"]', { visible: true, timeout: 5_000 }).catch(() => {
       throw new Error('Add to a shared cost on Entries listed no shared cost')
     })
@@ -610,7 +641,7 @@ export function spendingSharedCostFlowIn(language) {
       throw new Error('the shared cost still opens while entries are being picked')
     await shootAt(page, shoot, '[data-testid="spending-shared-cost-open"]', 'spending-shared-cost-picking', { inspected: () => inspect?.('a shared cost on Entries while entries are being picked') })
     await shootAt(page, shoot, '[data-testid="selection-bar"]', 'spending-shared-cost-selection-bar')
-    await makeSharedCostPage(page, press)
+    await makeSharedCostPage(page, press, shared, true)
     const trigger = await page.$(`${SHARED_COST_EDIT_PAGE} [data-testid="spending-shared-cost-category"]`)
     await trigger.evaluate((element) => element.scrollIntoView({ block: 'center' }))
     await press(trigger)
@@ -645,7 +676,7 @@ export function spendingSharedCostFlowIn(language) {
     await dismissToasts(page)
     await pressSelector(page, press, '[data-testid="spending-select"]')
     await pickMoneyOut(page, press, 2)
-    await makeSharedCostPage(page, press)
+    await makeSharedCostPage(page, press, shared, false)
     const makeCategory = await page.$(`${SHARED_COST_EDIT_PAGE} [data-testid="spending-shared-cost-category"]`)
     await makeCategory.evaluate((element) => element.scrollIntoView({ block: 'center' }))
     await press(makeCategory)
