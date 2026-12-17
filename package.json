@@ -32,7 +32,8 @@
     "law-index": "node scripts/law-index.mjs",
     "clean": "node scripts/clean.mjs",
     "check:leftovers": "node scripts/check-leftovers.mjs",
-    "check:shot-names": "node scripts/check-shot-names.mjs"
+    "check:shot-names": "node scripts/check-shot-names.mjs",
+    "shard-times": "node scripts/visual-shard-times.mjs"
   },
   "description": "Company books, loans, investments, assets and spending, each in an app of its own, computed in the browser over JSON files kept on Google Drive or in the browser",
   "license": "MIT",

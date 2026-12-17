@@ -73,12 +73,12 @@ export function runSelection(widths, args = process.argv.slice(2)) {
       return entries.length > 0
     },
     /**
-     * The names of this run's share of these. They are dealt out in turn, so the shares get about as many
-     * each, and every item of one name lands in the same share.
+     * The names of this run's share of these, dealt by `seconds`, each name's measured time, so the shares end about together.
+     * Every item of one name lands in the same share.
      */
-    share(names) {
+    share(names, seconds) {
       const dealt = [...new Set(names)]
-      return new Set(shard === null ? dealt : dealt.filter((name, index) => index % shard[1] === shard[0] - 1))
+      return shard === null ? new Set(dealt) : dealByTime(dealt, seconds, shard[1])[shard[0] - 1]
     },
     /** The names of this run's share of these, as one unbroken stretch of them in their order, for steps that run in sequence. */
     shareInOrder(names) {
@@ -111,6 +111,24 @@ export function runSelection(widths, args = process.argv.slice(2)) {
         .filter((part) => part !== '')
         .join(' '),
   }
+}
+
+/**
+ * The names in `parts` shares: the longest first, each into the share with the least time so far, the first such share on a tie.
+ * A name without a time in `seconds` counts as their median. Equal times go in name order, so every machine deals alike.
+ */
+function dealByTime(names, seconds, parts) {
+  const measured = Object.values(seconds).sort((left, right) => left - right)
+  const middle = Math.floor(measured.length / 2)
+  const median = measured.length === 0 ? 1 : measured.length % 2 === 1 ? measured[middle] : (measured[middle - 1] + measured[middle]) / 2
+  const timed = names.map((name) => ({ name, time: Object.hasOwn(seconds, name) ? seconds[name] : median })).sort((left, right) => right.time - left.time || (left.name < right.name ? -1 : 1))
+  const shares = Array.from({ length: parts }, () => ({ names: new Set(), time: 0 }))
+  for (const { name, time } of timed) {
+    const least = shares.reduce((lowest, candidate) => (candidate.time < lowest.time ? candidate : lowest))
+    least.names.add(name)
+    least.time += time
+  }
+  return shares.map((dealt) => dealt.names)
 }
 
 /** How many names `closeNames` gives at most. */

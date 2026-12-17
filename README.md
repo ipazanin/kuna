@@ -2126,6 +2126,7 @@ npm run check:figures -- --fake-assets co-owned --fake-loans co-owned   # the fl
 npm run clean          # removes visual-check/, dist/, dist-fake/ and node_modules/.vite, never through a symbolic link
 npm run check:leftovers   # fails on a server listening from this checkout, a browser profile its checks left, visual-check/ or a container labelled kuna
 npm run check:shot-names -- <folder>   # fails on a shot file listed under two flows in the shots.json files of the shard folders in <folder>, which CI downloads after the checks
+npm run shard-times -- <run id>   # rewrites scripts/support/visualShardTimes.json from the took= seconds in the visual shard logs of a green push run, which --shard deals the names by
 ```
 
 The fake workbook is an 18-month synthetic company: two accounts, one closed by a sweep into the
@@ -2282,8 +2283,12 @@ The shots show real money, so
 Neither the seeds nor the plugin reach a production build, and `assert-no-fake-bytes` checks that.
 
 CI runs the checks side by side on 20 machines, the most GitHub runs at once, since one machine takes nearly two hours. The visual
-check takes `--shard 3/15` for the third of fifteen shares: screen and flow names are dealt out in turn,
-and every width and theme of a name stays in its share. A push runs the shards at 360, 640, 1024 and
+check takes `--shard 3/15` for the third of fifteen shares, and every width and theme of a name stays in its share.
+The names are dealt by the seconds each took in a push run, kept in `scripts/support/visualShardTimes.json`: the longest
+first, each into the share with the least time so far, so the shards end about together. A name the file lacks, such as a
+new flow, counts as the median. Each screen's and flow's line ends with its `took=` seconds, and once flows are added or
+the shards drift apart, `npm run shard-times -- <run id>` rewrites the file from the visual shard logs of a green push
+run, through `gh`. A push runs the shards at 360, 640, 1024 and
 1440 px, the widths a design review looks at, and deploys when they pass. A nightly run checks all nine
 widths and compares the dashboard grids across 768, 1440 and 1920 px, without deploying. The touch check
 runs each width as one session whose steps may build on the one before, so it splits by `--widths`, and

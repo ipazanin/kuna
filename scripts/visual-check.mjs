@@ -218,7 +218,7 @@
  * Screenshots go to visual-check/ (gitignored), or to VISUAL_OUTPUT_DIR.
  */
 
-import { writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import * as XLSX from 'xlsx'
@@ -405,6 +405,11 @@ function withChatOpen(hash) {
   return `#${path}?${query}${part === undefined ? '' : `#${part}`}`
 }
 
+/** The seconds since `started`, as each line of a screen or a flow ends, which `npm run shard-times` adds up per name. */
+function tookSince(started) {
+  return `took=${((performance.now() - started) / 1000).toFixed(1)}s`
+}
+
 /** Whether a visit's query pins Croatian, so the screen is scanned for English left on it. */
 function inCroatian(query) {
   return new URLSearchParams(query ?? '').get('lang') === 'hr'
@@ -559,8 +564,11 @@ if (unmatched !== null) {
 const served = selection.serve === null ? null : await servePreview(selection.serve)
 const BASE = served?.base ?? selection.base
 
-// Screens and flows are dealt out as one list, since a flow takes far longer than a screen.
-const shared = selection.share([...chosenVisits, ...chosenFlows].map((checked) => checked.name))
+// Screens and flows are dealt out as one list by the seconds a push run measured for each, so every shard ends about together.
+const shared = selection.share(
+  [...chosenVisits, ...chosenFlows].map((checked) => checked.name),
+  JSON.parse(readFileSync(new URL('./support/visualShardTimes.json', import.meta.url), 'utf8')),
+)
 const visits = chosenVisits.filter((visit) => shared.has(visit.name))
 const flows = chosenFlows.filter((flow) => shared.has(flow.name))
 let checked = 0
@@ -590,6 +598,7 @@ await withBrowser(chromeLaunch(selection.classicScrollbars), async (session) => 
       // A screen that shows what Kuna says without an AI key has no chat to dock.
       if (viewport.chatDocked && visit.keyless) continue
       const scope = `${viewport.name} ${visit.name}`
+      const started = performance.now()
       shots.begin(visit.name)
       const context = await session.browser.createBrowserContext()
       const page = await context.newPage()
@@ -769,7 +778,7 @@ await withBrowser(chromeLaunch(selection.classicScrollbars), async (session) => 
         console.log(
           `${`${scope} ${visit.theme}`.padEnd(34)} ${String(viewport.width).padStart(4)}px  ` +
             `scroll=${report.scrollWidth} client=${report.clientWidth}  errors=${errors.length}  ` +
-            `foreign=${foreignRequests.length}  icons=${report.iconCount}`,
+            `foreign=${foreignRequests.length}  icons=${report.iconCount}  ${tookSince(started)}`,
         )
       } catch (error) {
         fail(scope, error.message)
@@ -810,6 +819,7 @@ await withBrowser(chromeLaunch(selection.classicScrollbars), async (session) => 
         if (!selection.takesTheme(theme, viewport.theme)) continue
         for (const flow of flows.filter((candidate) => (candidate.viewports ?? ['phone', 'desktop']).includes(viewport.name) && (candidate.modes ?? ['drive', 'browser']).includes(mode.name))) {
           const scope = `${viewport.name} ${mode.name} ${flow.name} ${theme}`
+          const started = performance.now()
           shots.begin(flow.name)
           const context = await session.browser.createBrowserContext()
           const page = await context.newPage()
@@ -890,7 +900,7 @@ await withBrowser(chromeLaunch(selection.classicScrollbars), async (session) => 
           if (errors.length) fail(scope, `console errors: ${errors.slice(0, 3).join(' | ')}`)
           if (foreignRequests.length) fail(scope, `requests to other origins: ${foreignRequests.slice(0, 3).join(' | ')}`)
           checked += 1
-          console.log(`${scope.padEnd(44)} ${String(viewport.width).padStart(4)}px  errors=${errors.length}  foreign=${foreignRequests.length}`)
+          console.log(`${scope.padEnd(44)} ${String(viewport.width).padStart(4)}px  errors=${errors.length}  foreign=${foreignRequests.length}  ${tookSince(started)}`)
           const lost = await session.closeContext(context)
           if (lost) fail(scope, lost)
         }
