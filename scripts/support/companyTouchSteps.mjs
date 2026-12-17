@@ -710,12 +710,50 @@ export function companyDrillTouchSteps({ page, width, shoot, shots, BASE }) {
       (inView) => inView,
       'the tile did not bring its month to just below the tab row',
     )
-    await expect(
-      page.evaluate(() => document.querySelectorAll('[data-testid="billing-row"] a[href], [data-testid="billing-months"] li li a[href]').length),
-      (links) => links === 0,
-      'a plan row or a line of the month holds a link, though a plan row opens only its edit dialog',
-    )
     await shoot('billing-month')
+  })
+
+  step('billing-client-plain', async () => {
+    await open(page, '#/company/invoicing?tab=plan&p=all', 'Invoicing')
+    await page.waitForSelector('[data-testid="billing-rows"]')
+    const subscription = await page.waitForFunction(
+      () => [...document.querySelectorAll('[data-testid="billing-row"]')].find((row) => row.textContent?.includes('Subscription'))?.querySelector('[data-testid="billing-row-edit"]') ?? null,
+      { timeout: 10_000 },
+    )
+    await subscription.asElement().evaluate((edit) => edit.scrollIntoView({ block: 'center' }))
+    await delay(200)
+    await subscription.asElement().tap()
+    await page.waitForSelector('[data-testid="billing-row-form"]')
+    await delay(300)
+    await (await waitForText(page, '[data-testid="billing-row-form"] [role="combobox"]', 'Northwind')).tap()
+    await (await waitForText(page, '[role="option"]', 'Lumen Labs')).tap()
+    await delay(300)
+    await page.tap('button[form="billing-row"]')
+    await waitForText(page, '[data-slot="title"]', 'Plan row saved')
+    await page.waitForFunction(() => [...document.querySelectorAll('[data-testid="billing-row"]')].some((row) => row.textContent?.includes('Lumen Labs')), { timeout: 10_000 })
+    await expect(
+      page.evaluate(() => document.querySelectorAll('[data-testid="billing-row"] a[href]').length),
+      (links) => links === 0,
+      'a plan row names its client as a link, though a plan row opens only its edit dialog',
+    )
+    await page.evaluate(() => {
+      window.location.hash = '#/company/invoicing?tab=plan&p=all&month=2026-10'
+    })
+    await page.waitForSelector('[data-testid="billing-months"] li[data-selected] [data-testid="billing-month-toggle"][aria-expanded="true"]', { timeout: 10_000 })
+    await waitForText(page, '[data-testid="billing-months"] li[data-selected] [data-testid="billing-month-row"]', 'Subscription')
+    await expect(
+      page.evaluate(() =>
+        [...document.querySelectorAll('[data-testid="billing-months"] li[data-selected] [data-testid="billing-month-row"]')].some((line) => line.textContent?.includes('Lumen Labs')),
+      ),
+      (named) => named,
+      'the month does not name the client of its lines once the plan holds two clients',
+    )
+    await expect(
+      page.evaluate(() => document.querySelectorAll('[data-testid="billing-months"] li li a[href]').length),
+      (links) => links === 0,
+      'a line of the month names its client as a link, though its plan row opens only its edit dialog',
+    )
+    await inspect(page, `${width}px plan rows of two clients`)
   })
 
   for (const [suffix, words] of [

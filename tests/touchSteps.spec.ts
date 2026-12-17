@@ -157,6 +157,7 @@ const COMPANY_DRILL = [
   'owner-advance-outside',
   'review-unaccounted-cost',
   'billing-month-link',
+  'billing-client-plain',
   'billing-fill-write-undo',
   'billing-fill-write-undo-croatian',
   'billing-edit-delete',
