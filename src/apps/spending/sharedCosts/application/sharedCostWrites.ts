@@ -75,6 +75,34 @@ export function sharedCostFiling(categories: readonly Category[], language: Lang
   }
 }
 
+/** What a write that may put parts in a shared cost reads of the file: its rows and items, and the shared costs a part may open again. */
+export type JoiningRecords = SharedCostRecords & Pick<SpendingRecords, 'sharedCosts'>
+
+/**
+ * The rule of joining a shared cost, which every write that puts a part in one keeps. A part joins a shared cost when its row held
+ * no part of its id in it. `joinRefusal` refuses a written row that is a move between your accounts and a joining part that is
+ * linked to a record in another app, and a settled shared cost a part joins opens again, since someone owes on it once more.
+ */
+export function joinInWrite(unit: UnitOfWork, records: JoiningRecords, writes: readonly RowWrite[]): void {
+  const heldOf = heldItemsOf(records)
+  const joining = writes.flatMap(({ before, after, items }) => {
+    if (after === null || items === undefined) return []
+    const held = new Map((before === null ? [] : heldOf(before)).map((part) => [part.id, part.sharedCost]))
+    const parts = items.filter((part) => part.sharedCost !== null && held.get(part.id) !== part.sharedCost)
+    return parts.length === 0 ? [] : [{ row: after, parts }]
+  })
+  const partsOf = new Map(joining.map(({ row, parts }) => [row.id, parts]))
+  const refusal = joinRefusal(
+    joining.map(({ row }) => row),
+    (row) => partsOf.get(row.id) ?? [],
+  )
+  if (refusal !== null) throw new Error(refusal === 'move' ? words.moveStaysWhole : words.linkedPart)
+  const joined = new Set(joining.flatMap(({ parts }) => parts.map((part) => part.sharedCost)))
+  recordsOf(records.sharedCosts)
+    .filter((sharedCost) => sharedCost.settled && joined.has(sharedCost.id))
+    .forEach((sharedCost) => unit.of(SHARED_COST_WRITES).change(sharedCost, { ...sharedCost, settled: false }))
+}
+
 /** Each row with the items `change` gives the picked parts, or all of its items when none of them is picked, as a write of rows. */
 function rowsWithParts(
   records: SharedCostRecords,
@@ -95,22 +123,19 @@ function rowsWithParts(
  * Puts the rows in the shared cost, every part of each or with `parts` those parts alone, such as the wine line of a receipt, in one
  * write. Each part goes under In a shared cost, added to a file that lacks it, and keeps its labels, event and payee for when it
  * leaves. The whole row is marked filed by a person even when only one part joins, because a rule or a transfer pairing that refiles
- * a row not filed by a person would take that part out of its shared cost. A settled shared cost opens again in the same write, since
- * someone owes on it once more. `joinRefusal` refuses a part linked to a record in another app and a move between your accounts, and
- * a file from before items is refused too. Gives the categories it added.
+ * a row not filed by a person would take that part out of its shared cost. `joinInWrite` refuses what cannot join and opens a
+ * settled shared cost again in the same write, and a file from before items is refused too. Gives the categories it added.
  */
 export function joinSharedCost(
   unit: UnitOfWork,
-  records: SharedCostRecords,
+  records: JoiningRecords,
   categories: readonly Category[],
   rows: readonly Transaction[],
-  sharedCost: SharedCost,
+  sharedCost: Pick<SharedCost, 'id'>,
   language: Language,
   parts: ReadonlySet<RecordId> = new Set(),
 ): readonly Category[] {
   if (isBeforeItems(records)) throw new Error(bookWords.beforeItems('shared-cost'))
-  const refusal = joinRefusal(rows, heldItemsOf(records), parts)
-  if (refusal !== null) throw new Error(refusal === 'move' ? words.moveStaysWhole : words.linkedPart)
   const filing = sharedCostFiling(categories, language)
   const joined = rowsWithParts(
     records,
@@ -119,12 +144,12 @@ export function joinSharedCost(
     (item) => ({ ...item, ...filing.fields({ sharedCost: sharedCost.id }) }),
     (row) => ({ ...row, categorisedBy: 'person' }),
   )
+  joinInWrite(unit, records, joined)
   filing.addFor(
     unit,
     joined.flatMap((write) => write.items ?? []),
   )
   writeRows(unit, records, joined)
-  if (sharedCost.settled) unit.of(SHARED_COST_WRITES).change(sharedCost, { ...sharedCost, settled: false })
   return filing.added === null ? [] : [filing.added]
 }
 

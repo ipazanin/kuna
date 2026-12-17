@@ -132,7 +132,7 @@ const NOTHING_ADDED: SharedCostStep = { added: null, categories: [] }
 export function writeSharedCostStep(
   unit: UnitOfWork,
   book: SpendingBook,
-  records: Pick<SpendingRecords, 'transactions' | 'lines' | 'items' | 'payees' | 'settings'>,
+  records: Pick<SpendingRecords, 'transactions' | 'lines' | 'items' | 'payees' | 'settings' | 'sharedCosts'>,
   operation: string,
   field: Readonly<Record<string, never>>,
   idOf: (value: unknown) => string,

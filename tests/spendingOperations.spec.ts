@@ -28,7 +28,7 @@ import { BANK_SYNC_APPLICATION_KEY, PERSON_PAYEES_KEY } from '../src/apps/spendi
 import { setSetting } from '../src/shared/storage/application/settingWrites'
 import { changeAccount } from '../src/apps/spending/accounts/application/accountWrites'
 import { sourceHandover } from '../src/apps/spending/accounts/domain/sourceHandover'
-import { CATEGORY_RECORDS, HELD_ROW_RECORDS, ITEM_RECORDS, RULE_RECORDS, TRANSACTION_RECORDS } from '../src/apps/spending/workbook/domain/spendingKinds'
+import { CATEGORY_RECORDS, HELD_ROW_RECORDS, ITEM_RECORDS, RULE_RECORDS, SHARED_COST_RECORDS, TRANSACTION_RECORDS } from '../src/apps/spending/workbook/domain/spendingKinds'
 import type { HeldBankRow } from '../src/apps/spending/workbook/domain/heldBankRow'
 import { dayLabel } from '../src/shared/calendar/dayLabel'
 import { monthLabel } from '../src/shared/calendar/monthLabel'
@@ -696,6 +696,46 @@ describe('categories and accounts', () => {
       { label: 'Current', text: 'The bank sync brings only about the last 90 days, so older rows come from a statement file.', tone: 'neutral' },
     ])
     expect(desk.cards[0]!.groups.map((group) => group.verb)).toEqual(['change'])
+  })
+})
+
+describe('a shared cost changed and joined on one card', () => {
+  const sharedCost = EXAMPLE_RECORDS['shared-cost']!
+  const change = (desk: SpendingDesk, fields: Readonly<Record<string, unknown>>) =>
+    stepOf(SPENDING_OPERATIONS, 'change-shared-cost', { sharedCost: desk.ref('shared-cost', sharedCost), note: null, settled: null, ...fields })
+  const join = (desk: SpendingDesk) =>
+    stepOf(SPENDING_OPERATIONS, 'join-shared-cost', { sharedCost: desk.ref('shared-cost', sharedCost), entries: [{ entry: desk.ref('transaction', EXAMPLE_RECORDS['transaction']!), part: null }] })
+  const changesOfSharedCost = (desk: SpendingDesk) => {
+    const { changes = [] } = desk.cards.at(-1)!.held as { readonly changes?: readonly RuledChange[] }
+    return changes.filter(({ change: changed }) => changed.kind.name === SHARED_COST_RECORDS.name)
+  }
+  const held = (desk: SpendingDesk) => bookOf(desk).sharedCosts.find((cost) => cost.id === sharedCost)!
+
+  async function settledDesk(): Promise<SpendingDesk> {
+    const desk = await spendingDesk(used)
+    await desk.propose([change(desk, { settled: 'yes' })])
+    expect((await desk.accept()).kind).toBe('done')
+    return desk
+  }
+
+  it('changes a settled shared cost once when a later step on the card joins it, keeping the new note and opening it again', async () => {
+    const desk = await settledDesk()
+
+    await desk.propose([change(desk, { note: 'Paid back by two' }), join(desk)])
+
+    expect(changesOfSharedCost(desk)).toHaveLength(1)
+    expect((await desk.accept()).kind).toBe('done')
+    expect(held(desk)).toMatchObject({ note: 'Paid back by two', settled: false })
+  })
+
+  it('changes a shared cost once when a later step on the card settles what an earlier step joined', async () => {
+    const desk = await settledDesk()
+
+    await desk.propose([join(desk), change(desk, { note: 'All paid', settled: 'yes' })])
+
+    expect(changesOfSharedCost(desk)).toHaveLength(1)
+    expect((await desk.accept()).kind).toBe('done')
+    expect(held(desk)).toMatchObject({ note: 'All paid', settled: true })
   })
 })
 

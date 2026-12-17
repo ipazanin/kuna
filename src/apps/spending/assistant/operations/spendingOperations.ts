@@ -182,7 +182,7 @@ function plannedSteps(
     }
     if (isSharedCostStep(operation)) {
       const { added, categories } = writeSharedCostStep(unit, book, records(), operation, field, idOf)
-      book = { ...book, categories: [...book.categories, ...categories], sharedCosts: added === null ? book.sharedCosts : [...book.sharedCosts, added] }
+      book = { ...book, categories: [...book.categories, ...categories], sharedCosts: recordsOf(records().sharedCosts) }
       if (added !== null && as !== null) made.set(as, added.id)
       continue
     }

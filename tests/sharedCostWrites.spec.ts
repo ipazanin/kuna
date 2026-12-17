@@ -6,6 +6,8 @@ import { deleteEvent } from '../src/apps/spending/events/application/eventWrites
 import { deleteLabel } from '../src/apps/spending/labels/application/labelWrites'
 import { addSharedCost, changeSharedCost, deleteSharedCost, joinSharedCost, leaveSharedCost, newSharedCost } from '../src/apps/spending/sharedCosts/application/sharedCostWrites'
 import { joinRefusal } from '../src/apps/spending/sharedCosts/domain/sharedCostMembers'
+import { words as sharedCostWords } from '../src/apps/spending/sharedCosts/domain/words'
+import { writeEntry, writeEntrySplit } from '../src/apps/spending/entries/application/entryWrites'
 import { spendingFigures } from '../src/apps/spending/analytics/domain/spendingFigures'
 import { fileRows } from '../src/apps/spending/statements/application/statementWrites'
 import { codecOfSpendingKind } from '../src/apps/spending/workbook/application/spendingCodecs'
@@ -153,6 +155,64 @@ describe('joining a shared cost', () => {
 
     expect(book().sharedCosts[0]!.settled).toBe(true)
     expect(book().items.map((item) => item.sharedCost)).toEqual([GIFT.id, null])
+  })
+
+  it('opens a settled shared cost again when the edit page files a second part of a split entry into it', async () => {
+    const store = await storeWith([dinner], [meal, cake])
+    const book = () => store.state.workbook!
+    await store.write('Shared', (unit) => {
+      addSharedCost(unit, store.state.records!, { ...GIFT, settled: true })
+      joinSharedCost(unit, store.state.records!, book().categories, [dinner], GIFT, 'en', new Set([cake.id]))
+    })
+    const held = book().items
+
+    await store.write('Split', (unit) =>
+      writeEntrySplit(unit, store.state.records!, {
+        before: { row: dinner, items: held },
+        row: dinner,
+        parts: held.map((part) => ({ ...part, category: FILED_IN.id, sharedCost: GIFT.id })),
+        chosen: new Set(),
+      }),
+    )
+
+    expect(book().sharedCosts[0]!.settled).toBe(false)
+    expect(book().items.map((item) => item.sharedCost)).toEqual([GIFT.id, GIFT.id])
+  })
+
+  it('opens a settled shared cost again when the Category field files an entry into it, and leaves it settled when a member is only retyped', async () => {
+    const store = await storeWith([bookshop, toyShop])
+    const book = () => store.state.workbook!
+    await store.write('Shared', (unit) => {
+      addSharedCost(unit, store.state.records!, { ...GIFT, settled: true })
+      joinSharedCost(unit, store.state.records!, book().categories, [bookshop], GIFT, 'en')
+    })
+    const retyped = (row: typeof toyShop, note: string) => {
+      const [held] = book().items.filter((item) => item.transaction === row.id)
+      return { row, items: [{ ...held!, category: FILED_IN.id, sharedCost: GIFT.id, note }] }
+    }
+    const itemsOf = (row: typeof toyShop) => book().items.filter((item) => item.transaction === row.id)
+
+    await store.write('Saved', (unit) => writeEntry(unit, store.state.records!, { row: bookshop, items: itemsOf(bookshop) }, retyped(bookshop, 'For Ana'), null))
+
+    expect(book().sharedCosts[0]!.settled).toBe(true)
+
+    await store.write('Saved', (unit) => writeEntry(unit, store.state.records!, { row: toyShop, items: itemsOf(toyShop) }, retyped(toyShop, ''), null))
+
+    expect(book().sharedCosts[0]!.settled).toBe(false)
+    expect(book().items.map((item) => item.sharedCost)).toEqual([GIFT.id, GIFT.id])
+  })
+
+  it('refuses the Category field filing a linked entry into a shared cost, as joining refuses it', async () => {
+    const linked = row(OTP, '2026-11-20', -30, 'Family and gifts/Gifts', { payee: 'Toy shop', link: { app: 'assets', kind: 'asset', key: 'made-up-car', due: null } })
+    const store = await storeWith([linked])
+    const book = () => store.state.workbook!
+    await store.write('Shared', (unit) => addSharedCost(unit, store.state.records!, { ...GIFT, settled: true }))
+    const [held] = book().items
+
+    await expect(
+      store.write('Saved', (unit) => writeEntry(unit, store.state.records!, { row: linked, items: [held!] }, { row: linked, items: [{ ...held!, category: FILED_IN.id, sharedCost: GIFT.id }] }, null)),
+    ).rejects.toThrow(sharedCostWords.linkedPart)
+    expect(book().sharedCosts[0]!.settled).toBe(true)
   })
 
   it('refuses a move between your accounts and leaves the shared cost as it was', async () => {
