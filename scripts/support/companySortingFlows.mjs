@@ -538,6 +538,23 @@ async function toSortButtonShown(page, testId, shown) {
   await delay(200)
 }
 
+/** Fails when Categories to sort's list scrolls inside its own box instead of growing with the page and showing the rest behind Show all. */
+async function toSortListGrowsWithPage(page) {
+  const boxed = await page.$eval('[data-testid="categories-to-sort"] [data-testid="problem-list"]', (list) => {
+    const scrolls = (element) => element.scrollHeight > element.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(element).overflowY)
+    const card = list.closest('[data-testid="categories-to-sort"]')
+    for (let element = list; element !== null && element !== card; element = element.parentElement) if (scrolls(element)) return element.scrollHeight - element.clientHeight
+    return 0
+  })
+  if (boxed > 0) throw new Error(`Categories to sort's list scrolls inside its own box, ${boxed} px of it hidden`)
+}
+
+/** Presses Show all on Categories to sort when its list is longer than its first ten lines, since a dismissed line goes to its foot. */
+async function everyLineToSortShown(page, press) {
+  const showAll = '[data-testid="categories-to-sort"] [data-testid="show-all"][aria-expanded="false"]'
+  if ((await page.$(showAll)) !== null) await pressSelector(page, press, showAll)
+}
+
 /**
  * Sorting in books that keep interest on the other income class: dismiss the suggested class in Categories to
  * sort, find it there with Restore, restore it, and Undo the restore.
@@ -547,6 +564,7 @@ export function newerClassFlowIn(language) {
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     await openCard(page, press, 'categories-to-sort')
+    await everyLineToSortShown(page, press)
     await toSortButtonShown(page, 'dismiss-newer-class', true)
     await inspect?.('the suggested class with Dismiss')
     await shoot('newer-class-suggested')
@@ -580,8 +598,10 @@ export function missingCategoryFlowIn(language) {
     const offer = '[data-testid="categories-to-sort"] [data-testid="add-missing-category"]'
     await openCard(page, press, 'categories-to-sort')
     await toSortButtonShown(page, 'add-missing-category', true)
+    await toSortListGrowsWithPage(page)
     await inspect?.('a missing starting category with Add and Dismiss')
     await shoot('missing-category-offered')
+    await everyLineToSortShown(page, press)
     const offers = await page.$$eval(offer, (buttons) => buttons.length)
     await pressSelector(page, press, offer)
     await toastMatching(page, new RegExp(words.categoriesToSort.added('.+')))
