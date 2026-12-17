@@ -36,7 +36,7 @@ import {
   twinDebtSlicesFlow,
 } from './shellFlows.mjs'
 import { spendingBankSyncHeldNoteFlowIn } from './spendingImportFlows.mjs'
-import { chatChoicesFlowIn, chatGoOnButtonFlowIn } from './chatReplyFlows.mjs'
+import { chatChoicesFlowIn, chatGoOnButtonFlowIn, chatStopFlowIn } from './chatReplyFlows.mjs'
 import { setUpOpenersFlowIn, chatOutOfCreditFlowIn, chatWebSearchFlowIn, chatEarlierChatsFlowIn } from './setUpChatFlows.mjs'
 import { kunaChatThemeFlowIn } from './companyChatFlows.mjs'
 import { screenMenusFlow } from './menuFlows.mjs'
@@ -269,6 +269,24 @@ export function shellVisualFlows({ CHAT_ATTACHMENT_SAMPLES }) {
       modes: ['drive'],
       viewports: DESIGN_REVIEW_VIEWPORTS,
       queries: { drive: '&ai=out-of-credit&lang=hr' },
+    },
+    {
+      name: 'chat-stop',
+      hash: '#/?chat=1',
+      title: homeEnglish.title,
+      run: chatStopFlowIn('en'),
+      modes: ['drive'],
+      viewports: DESIGN_REVIEW_VIEWPORTS,
+      queries: { drive: '&ai=slow' },
+    },
+    {
+      name: 'chat-stop-croatian',
+      hash: '#/?chat=1',
+      title: homeCroatian.title,
+      run: chatStopFlowIn('hr'),
+      modes: ['drive'],
+      viewports: DESIGN_REVIEW_VIEWPORTS,
+      queries: { drive: '&ai=slow&lang=hr' },
     },
     {
       name: 'chat-go-on-button',

@@ -1,10 +1,73 @@
 /**
- * The reply buttons under a chat answer, which the visual and touch checks share: Go on once an answer ended on the limit of
- * lookups, and the choices an answer offers. Each flow keeps the made-up key, since the chat shows only while a key is kept.
+ * The buttons that end or answer a chat answer, which the visual and touch checks share: Stop while an answer comes, Go on
+ * once an answer ended on the limit of lookups, and the choices an answer offers. Each flow keeps the made-up key, since
+ * the chat shows only while a key is kept.
  */
 
 import { CHAT_WORDS, allowIfAsked, forgetAssist, keepAiKey, named, openChat, sendInChat } from './chatFlows.mjs'
 import { delay, pressSelector } from './pressing.mjs'
+
+/** What the person asks and then types while the answer comes, in each language. */
+const STOP_WORDS = {
+  en: { ask: 'What does Kuna keep?', draft: 'And where is it kept?' },
+  hr: { ask: 'Što Kuna čuva?', draft: 'A gdje se čuva?' },
+}
+
+/** The questions on screen, oldest first. */
+function questionsShown(page) {
+  return page.$$eval('[data-testid="chat-question"]', (elements) => elements.map((element) => element.textContent?.trim() ?? ''))
+}
+
+/** Waits until Send has turned to Stop while an answer comes, or back to Send once nothing does, by the button's type, which only Send submits. */
+async function sendButtonIs(page, shows, why) {
+  const type = shows === 'stop' ? 'button' : 'submit'
+  await page.waitForSelector(`[data-testid="chat-send"][type="${type}"]`, { timeout: 15_000 }).catch(() => {
+    throw new Error(why)
+  })
+}
+
+/**
+ * Stop while the slow fake model answers (`?ai=slow`), with a question typed meanwhile, ends the answer and sends nothing:
+ * not the question typed, not Go on. The question stays in the box until Send, which sends it, and Stop ends that answer too.
+ */
+export function chatStopFlowIn(language) {
+  return async (page, { press, shoot: shootAs, inspect }) => {
+    const shoot = named(shootAs, language)
+    const { ask, draft } = STOP_WORDS[language]
+    try {
+      await keepAiKey(page)
+      await openChat(page, press)
+      await sendInChat(page, press, ask)
+      await allowIfAsked(page, press)
+      await sendButtonIs(page, 'stop', 'Send did not turn to Stop while the answer comes')
+      const prompt = await pressSelector(page, press, 'textarea[data-testid="chat-prompt"]')
+      await prompt.type(draft)
+      const before = await questionsShown(page)
+      await pressSelector(page, press, '[data-testid="chat-send"]')
+      await delay(1_500)
+      const after = await questionsShown(page)
+      if (JSON.stringify(after) !== JSON.stringify(before)) throw new Error(`Stop sent a message by itself: the questions read ${JSON.stringify(after)}`)
+      await sendButtonIs(page, 'send', 'Stop did not end the answer')
+      const kept = await page.$eval('textarea[data-testid="chat-prompt"]', (box) => box.value)
+      if (kept !== draft) throw new Error(`the question typed while the answer came reads "${kept}" after Stop`)
+      await page.mouse.move(0, 0)
+      await delay(300)
+      await inspect?.('the answer stopped, with the question typed meanwhile still in the box')
+      await shoot('chat-stopped')
+      await pressSelector(page, press, '[data-testid="chat-send"]')
+      await page
+        .waitForFunction((typed) => [...document.querySelectorAll('[data-testid="chat-question"]')].some((element) => element.textContent?.trim() === typed), { timeout: 15_000 }, draft)
+        .catch(() => {
+          throw new Error('Send did not send the question kept in the box')
+        })
+      await sendButtonIs(page, 'stop', 'Send did not turn to Stop for the question kept in the box')
+      await pressSelector(page, press, '[data-testid="chat-send"]')
+      await sendButtonIs(page, 'send', 'Stop did not end the second answer')
+    } finally {
+      await forgetAssist(page)
+    }
+  }
+}
 
 /** A message that keeps the fake model looking things up until the limit of lookups ends its answer shows Go on, and Go on sends the next step. */
 export function chatGoOnButtonFlowIn(language) {

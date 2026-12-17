@@ -568,6 +568,21 @@ describe('the chat going on with a job of several cards', () => {
     expect(wentOn).toEqual([])
   })
 
+  it('does not go on from a card of an answer the person stopped, and the card does not say it would', async () => {
+    const held = heldReply()
+    port.current = scripted([tidy(), held.reply])
+    const running = sendChatMessage('Set up Spending', SETTING_UP, async () => WITH_TIDY)
+    await held.asked
+    stopChatMessage()
+    await running
+    const card = chatLines.at(-1)!.proposals[0]! as ChatProposal
+    expect(card.goesOn).toBe(false)
+
+    settleProposal(card, 'done')
+
+    expect(wentOn).toEqual([])
+  })
+
   it('does not go on after a message that failed', async () => {
     const card = await cardShown()
     const held = heldReply()
@@ -981,6 +996,51 @@ describe('starting a chat with files, a tag and a task', () => {
       expect(sent).toEqual([[READ_IT, 'task']])
       await vi.waitFor(() => expect(chatStatus.value).toBe('ready'))
       expect(chatLines.at(-2)).toMatchObject({ role: 'user', text: READ_IT, byKuna: true })
+    } finally {
+      sendChatFrom(null)
+    }
+  })
+
+  /** A reply that never comes and fails once the message is stopped, as a stopped request does. */
+  const untilStopped = (request: ModelRequest): Promise<ModelReply> => new Promise((_, refuse) => request.signal?.addEventListener('abort', () => refuse(new Error('aborted'))))
+
+  it('puts a task waiting into the empty box when the person stops the answer, and sends nothing', async () => {
+    const model = scripted([untilStopped])
+    port.current = model
+    const sent: string[] = []
+    sendChatFrom((message) => sent.push(message))
+    try {
+      const first = sendChatMessage('First', CONTEXT, knowledge)
+      await vi.waitFor(() => expect(model.requests).toHaveLength(1))
+      sendTask(READ_IT)
+
+      stopChatMessage()
+      await first
+
+      expect(sent).toEqual([])
+      expect(chatDraft.value).toBe(READ_IT)
+    } finally {
+      sendChatFrom(null)
+    }
+  })
+
+  it('keeps what the person typed in the box when they stop an answer with a task waiting, and drops the task', async () => {
+    const model = scripted([untilStopped, answer('Typed one answered.')])
+    port.current = model
+    const sent: string[] = []
+    sendChatFrom((message) => sent.push(message))
+    try {
+      const first = sendChatMessage('First', CONTEXT, knowledge)
+      await vi.waitFor(() => expect(model.requests).toHaveLength(1))
+      sendTask(READ_IT)
+      chatDraft.value = 'Typed meanwhile'
+
+      stopChatMessage()
+      await first
+      await sendChatMessage('Next', CONTEXT, knowledge)
+
+      expect(sent).toEqual([])
+      expect(chatDraft.value).toBe('Typed meanwhile')
     } finally {
       sendChatFrom(null)
     }

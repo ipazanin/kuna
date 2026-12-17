@@ -522,6 +522,7 @@ const FLOW_TABLE = [
   'set-up-chat-home',
   'set-up-chat-goes-on',
   'chat-choices-croatian',
+  'chat-stop',
   'chat-earlier-chats',
   'chat-earlier-chats-croatian',
 ]

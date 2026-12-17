@@ -71,7 +71,7 @@ const outcomes: string[] = []
 let wentOnBySelf = 0
 /** A card was accepted while a message was still under way, so Go on waits for it to end. */
 let goOnWaiting = false
-/** A task a button named while a message was under way or no panel was open, which goes by itself once nothing is, as Go on does. */
+/** A task a button named while a message was under way or no panel was open, which goes by itself once nothing is, as Go on does, unless the person stops the message. */
 let taskWaiting: string | null = null
 /** Sends a message as the open panel sends one, through its yes, from where the person is then. Null while no panel is open. */
 let sendFromPanel: ((message: string, origin: MessageOrigin) => void) | null = null
@@ -409,7 +409,7 @@ export async function sendChatMessage(message: string, where: ChatWhere, knowled
       current = null
       status.value = 'ready'
       line.chips.push(...heldChips)
-      line.proposals.push(...heldProposals)
+      line.proposals.push(...(stoppedByPerson ? heldProposals.map((proposal) => ({ ...proposal, goesOn: false })) : heldProposals))
       if (stoppedByPerson) stopped(line)
       keepChat()
       if (goOnWaiting && !stoppedByPerson && line.failure === null) goOn()
@@ -426,10 +426,15 @@ export function allowThisChat(provider: ProviderId): void {
   allowedFor = provider
 }
 
-/** Stops the message under way. What it spent so far is lost to the count, as the provider reports it only at the end. */
+/**
+ * Stops the message under way and sends nothing until the person does. A task waiting goes into the box when the box is
+ * empty. What the message spent so far is lost to the count, as the provider reports it only at the end.
+ */
 export function stopChatMessage(): void {
   stoppedByPerson = true
   goOnWaiting = false
+  if (taskWaiting !== null && chatDraft.value.trim() === '') chatDraft.value = taskWaiting
+  taskWaiting = null
   current?.abort()
 }
 

@@ -54,7 +54,7 @@ import { SAMPLE_SHARE_A } from './investmentsTouchSteps.mjs'
 import { loansOfferPagesFlow, loansSavedTriesFlow, loansScenariosFlow } from './loansFlows.mjs'
 import { openScreen } from './openScreen.mjs'
 import { SAMPLE_DAY } from './pageClock.mjs'
-import { chatChoicesFlowIn } from './chatReplyFlows.mjs'
+import { chatChoicesFlowIn, chatStopFlowIn } from './chatReplyFlows.mjs'
 import { chatEarlierChatsFlowIn, onFreshDevice, setUpChatGoesOnFlowIn, setUpChatHomeFlowIn } from './setUpChatFlows.mjs'
 import { firstRunBrowserFlowIn, firstRunOnDriveFlowIn, optionalSelectFlow } from './sharedFlows.mjs'
 import {
@@ -578,6 +578,8 @@ export function flowTableTouchSteps({
     ['set-up-chat-goes-on', 'empty', onFreshDevice(setUpChatGoesOnFlowIn('en'), '#/loans'), '#/settings', settingsEnglish.menu],
     // An answer's choices as buttons, a tap sending the pick, in Croatian, whose names run longest.
     ['chat-choices-croatian', 'drive&lang=hr', chatChoicesFlowIn('hr'), '#/?chat=1', homeCroatian.title],
+    // Stop tapped while an answer comes with a question typed meanwhile, which stays in the box until Send.
+    ['chat-stop', 'drive&ai=slow', chatStopFlowIn('en'), '#/?chat=1', homeEnglish.title],
     // The History button's list of earlier chats and a tap on a row, in both languages.
     ['chat-earlier-chats', 'drive', chatEarlierChatsFlowIn('en'), '#/?chat=1', homeEnglish.title],
     ['chat-earlier-chats-croatian', 'drive&lang=hr', chatEarlierChatsFlowIn('hr'), '#/?chat=1', homeCroatian.title],

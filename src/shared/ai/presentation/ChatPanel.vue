@@ -222,6 +222,15 @@ function submit(): void {
   send(message)
 }
 
+/**
+ * Stop and Send are one button, which turns to Send as soon as the stopped answer ends, before the browser acts on the
+ * press. Cancelling the press keeps it from then submitting the prompt.
+ */
+function stop(press: Event): void {
+  press.preventDefault()
+  stopChatMessage()
+}
+
 function allowInChat(): void {
   const waiting = asking.value
   asking.value = null
@@ -426,7 +435,7 @@ function dropped(event: DragEvent): void {
               :disabled="(chatDraft.trim() === '' && chatStatus === 'ready') || asking !== null || readingFiles"
               color="neutral"
               data-testid="chat-send"
-              @stop="stopChatMessage"
+              @stop="stop"
             />
           </template>
         </UChatPrompt>
