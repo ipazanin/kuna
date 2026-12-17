@@ -1490,8 +1490,11 @@ export function cardSettlementIbansFlowIn(language) {
 export const cardSettlementIbansFlow = cardSettlementIbansFlowIn('en')
 
 export const RULE_ROW = '[data-testid="rule-row"]'
-/** The Rules card's Show all while it shows only its first ten rules. Each wait below presses it, so a rule further down is on the page. */
-export const EVERY_RULE = '[data-testid="company-rules"] [data-testid="show-all"][aria-expanded="false"]'
+/**
+ * The Show all under the Rules card's list while it shows only its first ten rules, not the one under the card's problems. Each wait
+ * below presses it, so a rule further down is on the page.
+ */
+export const EVERY_RULE = '[data-testid="rules-list"] + * > [data-testid="show-all"][aria-expanded="false"]'
 
 /** The rules tab's row of this rule, by its id. */
 export async function ruleRowOf(page, id) {
