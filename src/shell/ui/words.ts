@@ -47,6 +47,7 @@ export const en = {
   update: {
     ready: 'A new version of Kuna is ready.',
     reload: 'Reload',
+    later: 'Later',
   },
   /** The apps whose books in this browser hold changes in no exported file, counted, such as "The Loans books". */
   unexported: (_count: number, apps: string): EnglishForms => ({
@@ -97,6 +98,7 @@ export const hr: Translation<typeof en> = {
   update: {
     ready: 'Spremna je nova inačica Kune.',
     reload: 'Ponovno učitaj',
+    later: 'Kasnije',
   },
   unexported: (_count, apps) => ({
     one: `Datoteka aplikacije ${apps} u ovom pregledniku ima promjene kojih nema ni u jednoj izvezenoj datoteci.`,

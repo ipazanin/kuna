@@ -68,6 +68,11 @@ export function startServiceWorker(): () => void {
   }
 }
 
+/** The fake build has no service worker, so `?update=waiting` shows the notice as if a newer deploy waited. */
+export function fakeWaitingUpdate(): void {
+  updateReady.value = new URLSearchParams(window.location.search).get('update') === 'waiting'
+}
+
 export interface AppUpdate {
   /** A newer deploy is downloaded, or another window already switched to it. */
   readonly updateReady: Readonly<Ref<boolean>>

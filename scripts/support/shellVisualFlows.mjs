@@ -34,6 +34,7 @@ import {
   setUpFlowIn,
   setUpInOtherTabFlow,
   twinDebtSlicesFlow,
+  updateNoticeFlowIn,
 } from './shellFlows.mjs'
 import { spendingBankSyncHeldNoteFlowIn } from './spendingImportFlows.mjs'
 import { chatChoicesFlowIn, chatGoOnButtonFlowIn, chatStopFlowIn } from './chatReplyFlows.mjs'
@@ -373,6 +374,24 @@ export function shellVisualFlows({ CHAT_ATTACHMENT_SAMPLES }) {
       run: spendingBankSyncHeldNoteFlowIn('hr'),
       modes: ['drive'],
       queries: { drive: '&spending=statements&banksync=unknown-account&lang=hr' },
+    },
+    {
+      name: 'update-notice',
+      hash: '#/',
+      title: homeEnglish.title,
+      run: updateNoticeFlowIn('en'),
+      viewports: DESIGN_REVIEW_VIEWPORTS,
+      modes: ['drive'],
+      queries: { drive: '&update=waiting' },
+    },
+    {
+      name: 'update-notice-croatian',
+      hash: '#/',
+      title: homeCroatian.title,
+      run: updateNoticeFlowIn('hr'),
+      viewports: DESIGN_REVIEW_VIEWPORTS,
+      modes: ['drive'],
+      queries: { drive: '&update=waiting&lang=hr' },
     },
     {
       name: 'home-fetch-today',

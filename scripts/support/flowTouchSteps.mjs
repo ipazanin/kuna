@@ -76,6 +76,7 @@ import {
   kunaWelcomeBrowserFlow,
   kunaWelcomeFlow,
   setUpInOtherTabFlow,
+  updateNoticeFlowIn,
 } from './shellFlows.mjs'
 import {
   chatBackOnDaysFlowIn,
@@ -580,6 +581,8 @@ export function flowTableTouchSteps({
     ['chat-choices-croatian', 'drive&lang=hr', chatChoicesFlowIn('hr'), '#/?chat=1', homeCroatian.title],
     // Stop tapped while an answer comes with a question typed meanwhile, which stays in the box until Send.
     ['chat-stop', 'drive&ai=slow', chatStopFlowIn('en'), '#/?chat=1', homeEnglish.title],
+    // The new version notice's Reload and Later tapped on a phone, in Croatian, whose Reload runs longest.
+    ['update-notice-croatian', 'drive&update=waiting&lang=hr', updateNoticeFlowIn('hr'), '#/', homeCroatian.title],
     // The History button's list of earlier chats and a tap on a row, in both languages.
     ['chat-earlier-chats', 'drive', chatEarlierChatsFlowIn('en'), '#/?chat=1', homeEnglish.title],
     ['chat-earlier-chats-croatian', 'drive&lang=hr', chatEarlierChatsFlowIn('hr'), '#/?chat=1', homeCroatian.title],

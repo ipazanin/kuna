@@ -2144,3 +2144,112 @@ export function deleteKeysFlowIn(language) {
     await shoot('delete-keys-done')
   }
 }
+
+const UPDATE_NOTICE = '[data-testid="update-prompt"]'
+const UPDATE_LATER = `${UPDATE_NOTICE} [data-testid="update-later"]`
+
+/**
+ * A new version waiting, `?update=waiting`: the notice fits the window with Reload and a close button named Later. The close button puts the
+ * notice away with no tap reaching the page under it, a move to another page keeps it away, and the next page load shows it again. It stands
+ * clear of a toast and of the docked chat, and hides while the chat takes the page's place, until the chat closes.
+ */
+export function updateNoticeFlowIn(language) {
+  const words = SHELL_WORDS[language]
+  return async (page, { press, shoot: shootAs, inspect }) => {
+    const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
+    await page.waitForSelector(UPDATE_NOTICE, { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error('a waiting new version shows no notice')
+    })
+    const shown = await page.$eval(UPDATE_NOTICE, (notice) => {
+      const box = notice.getBoundingClientRect()
+      return {
+        inside: box.left >= 0 && box.right <= document.documentElement.clientWidth && box.bottom <= window.innerHeight,
+        buttons: [...notice.querySelectorAll('button')].map((button) => ({ name: button.getAttribute('aria-label') ?? button.textContent?.trim(), title: button.getAttribute('title') })),
+      }
+    })
+    if (!shown.inside) throw new Error('the new version notice runs out of the window')
+    const named = shown.buttons.map((button) => button.name)
+    if (JSON.stringify(named) !== JSON.stringify([words.update.reload, words.update.later]))
+      throw new Error(`the notice's buttons are ${JSON.stringify(named)}, not Reload and then ${words.update.later}`)
+    if (shown.buttons[1].title !== words.update.later) throw new Error(`the close button's title reads "${shown.buttons[1].title}"`)
+    await inspect?.('the new version notice')
+    await shoot('update-notice')
+
+    const hash = await page.evaluate(() => window.location.hash)
+    await page.evaluate((notice) => {
+      window.tapsUnderNotice = []
+      for (const kind of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click']) {
+        window.addEventListener(
+          kind,
+          (event) => event.target instanceof Element && event.target.closest(notice) === null && window.tapsUnderNotice.push(`${kind} on ${event.target.tagName.toLowerCase()}`),
+          true,
+        )
+      }
+    }, UPDATE_NOTICE)
+    await pressSelector(page, press, UPDATE_LATER)
+    await page.waitForSelector(UPDATE_NOTICE, { hidden: true, timeout: 5_000 }).catch(() => {
+      throw new Error(`${words.update.later} did not put the new version notice away`)
+    })
+    await delay(500)
+    const taps = await page.evaluate(() => window.tapsUnderNotice)
+    if (taps.length > 0) throw new Error(`the press on ${words.update.later} reached the page under the notice: ${taps.join(', ')}`)
+    if ((await page.evaluate(() => window.location.hash)) !== hash) throw new Error(`the press on ${words.update.later} left ${hash}`)
+    if ((await page.$('[role="dialog"]')) !== null) throw new Error(`the press on ${words.update.later} opened a dialog`)
+    await shoot('update-notice-put-away')
+
+    await page.evaluate(() => {
+      window.location.hash = '#/settings'
+    })
+    await page.waitForFunction(() => window.location.hash === '#/settings')
+    await delay(500)
+    if ((await page.$(UPDATE_NOTICE)) !== null) throw new Error('the new version notice came back on another page of the same load')
+    await page.reload()
+    await page.waitForSelector(UPDATE_NOTICE, { visible: true, timeout: 15_000 }).catch(() => {
+      throw new Error('the next page load does not show the new version notice again')
+    })
+
+    await pressSelector(page, press, '[data-testid="delete-keys"]')
+    await pressSelector(page, press, '[data-testid="delete-keys-confirm"]')
+    await toast(page, (language === 'hr' ? kunaSettingsCroatian : kunaSettingsEnglish).keys.deleted)
+    if (await noticeMeets(page, TOAST)) throw new Error('a toast and the new version notice cover each other')
+    await inspect?.('the new version notice above a toast')
+    await shoot('update-notice-above-toast')
+
+    try {
+      await keepAiKey(page)
+      await page.waitForSelector(UPDATE_NOTICE, { visible: true, timeout: 15_000 })
+      await openChat(page, press)
+      const place = await page.$eval('[data-chat-place]', (pane) => pane.dataset.chatPlace)
+      const noticeShows = await page.$eval(UPDATE_NOTICE, (notice) => notice.getClientRects().length > 0)
+      if (place === 'dock') {
+        if (!noticeShows) throw new Error('the new version notice hides beside the docked chat')
+        if (await noticeMeets(page, '[data-chat-place]')) throw new Error('the new version notice covers the docked chat')
+      } else if (noticeShows) {
+        throw new Error("the new version notice shows over the chat in the page's place, whose prompt sits where the notice does")
+      }
+      await inspect?.(`the new version notice with the chat open in its ${place}`)
+      await shoot('update-notice-chat')
+      await pressSelector(page, press, '[data-testid="chat-close"]')
+      await page.waitForSelector(UPDATE_NOTICE, { visible: true, timeout: 5_000 }).catch(() => {
+        throw new Error('the new version notice does not come back once the chat closes')
+      })
+    } finally {
+      await forgetAssist(page)
+    }
+  }
+}
+
+/** Whether the new version notice shares any of the window with an element the selector finds. */
+function noticeMeets(page, selector) {
+  return page.evaluate(
+    (notice, others) => {
+      const box = document.querySelector(notice)?.getBoundingClientRect()
+      return [...document.querySelectorAll(others)].some((element) => {
+        const over = element.getBoundingClientRect()
+        return box !== undefined && Math.min(box.right, over.right) > Math.max(box.left, over.left) && Math.min(box.bottom, over.bottom) > Math.max(box.top, over.top)
+      })
+    },
+    UPDATE_NOTICE,
+    selector,
+  )
+}

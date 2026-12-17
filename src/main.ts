@@ -9,7 +9,7 @@ import { askSilentlyOnOpen, takeGoogleRedirect } from './shared/google/googleAut
 import { moveBrowserSecrets } from './shared/secrets/infrastructure/browserSecrets'
 import { autoSyncOn } from './shared/sync/infrastructure/autoSyncSwitch'
 import { forgetChatWithGoogle } from './shell/assistant/forgetChatWithGoogle'
-import { startServiceWorker } from './shell/pwa/appUpdate'
+import { fakeWaitingUpdate, startServiceWorker } from './shell/pwa/appUpdate'
 import { installApp, installedApps } from './shell/routing/appRegistry'
 import { createAppRouter } from './shell/routing/router'
 import { applyLanguage } from './shared/text/language'
@@ -50,6 +50,8 @@ async function start(): Promise<void> {
   // Inline, not hoisted into a constant, so a production build folds it away. Development and the fake build never cache the app.
   if (import.meta.env.PROD && import.meta.env.VITE_FAKE_WORKBOOK !== 'true') {
     startServiceWorker()
+  } else {
+    fakeWaitingUpdate()
   }
 }
 
