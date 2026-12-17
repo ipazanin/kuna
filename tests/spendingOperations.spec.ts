@@ -739,6 +739,66 @@ describe('a shared cost changed and joined on one card', () => {
   })
 })
 
+describe('entries joined to a shared cost in the chat', () => {
+  const sharedCost = EXAMPLE_RECORDS['shared-cost']!
+  const gift = EXAMPLE_RECORDS['transaction-shared']!
+  const car = { app: 'assets', kind: 'asset', key: 'made-up-car', due: null }
+  const join = (desk: SpendingDesk) =>
+    stepOf(SPENDING_OPERATIONS, 'join-shared-cost', { sharedCost: desk.ref('shared-cost', sharedCost), entries: [{ entry: desk.ref('transaction', gift), part: null }] })
+
+  /** Splits the gift's row into its part the shared cost holds and a new wrapping part it does not hold yet, linked as `newLink` says. */
+  async function giftWithNewPart(newLink: typeof car | null): Promise<SpendingDesk> {
+    const desk = await spendingDesk(used)
+    const row = bookOf(desk).transactions.find((entry) => entry.id === gift)!
+    const [held] = bookOf(desk).items.filter((part) => part.transaction === gift)
+    const groceries = bookOf(desk).categories.find((category) => category.id === EXAMPLE_RECORDS['category-other'])!
+    const wrapping = { ...held!, id: recordIdOf(ITEM_RECORDS, 'line-gift-wrapping'), amount: accountMoneyFromAmount(-5), category: groceries.id, sharedCost: null, link: newLink }
+    await desk.store.write('Split', (unit) => writeRows(unit, desk.store.state.records!, [{ before: row, after: row, items: [{ ...held!, amount: accountMoneyFromAmount(-10) }, wrapping] }]))
+    return desk
+  }
+
+  it('joins the new part of a row whose other part the shared cost already holds', async () => {
+    const desk = await giftWithNewPart(null)
+
+    expect((await desk.propose([join(desk)])).isError).toBe(false)
+    expect((await desk.accept()).kind).toBe('done')
+    expect(
+      bookOf(desk)
+        .items.filter((part) => part.transaction === gift)
+        .map((part) => part.sharedCost),
+    ).toEqual([sharedCost, sharedCost])
+  })
+
+  it('joins a new entry beside a move between your accounts whose part the shared cost already holds, as the Entries and edit pages do', async () => {
+    const desk = await spendingDesk(used)
+    const move = bookOf(desk).transactions.find((entry) => entry.id === EXAMPLE_RECORDS['transaction-paired']!)!
+    const [leg] = bookOf(desk).items.filter((part) => part.transaction === move.id)
+    const giftPart = bookOf(desk).items.find((part) => part.transaction === gift)!
+    await desk.store.write('Held', (unit) =>
+      writeRows(unit, desk.store.state.records!, [{ before: move, after: move, items: [{ ...leg!, category: giftPart.category, sharedCost: giftPart.sharedCost }] }]),
+    )
+    const typed = EXAMPLE_RECORDS['transaction']!
+
+    await desk.propose([
+      stepOf(SPENDING_OPERATIONS, 'join-shared-cost', {
+        sharedCost: desk.ref('shared-cost', sharedCost),
+        entries: [move.id, typed].map((entry) => ({ entry: desk.ref('transaction', entry), part: null })),
+      }),
+    ])
+
+    expect((await desk.accept()).kind).toBe('done')
+    expect(bookOf(desk).items.find((part) => part.transaction === typed)!.sharedCost).toBe(sharedCost)
+  })
+
+  it('refuses a linked part that would join, in the chat words that send the person to unlink-entry', async () => {
+    const desk = await giftWithNewPart(car)
+
+    const refused = await desk.propose([join(desk)])
+
+    expect([refused.isError, refused.text]).toEqual([true, expect.stringContaining(words.refusals.sharedCosts.linkedPart)])
+  })
+})
+
 describe('an entry split by hand', () => {
   const split = (desk: SpendingDesk, entry: string, parts: readonly { readonly amount: number | null; readonly category: string; readonly note?: string }[]) =>
     stepOf(SPENDING_OPERATIONS, 'split-entry', {

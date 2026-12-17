@@ -14,7 +14,7 @@ import type { Transaction } from '../../workbook/domain/transaction'
 import type { TransactionItem } from '../../workbook/domain/transactionItem'
 import { words as bookWords } from '../../workbook/domain/words'
 import { joinRefusal, partsJoining } from '../domain/sharedCostMembers'
-import { words } from '../domain/words'
+import { JoinRefused } from './joinRefused'
 import type { UnitOfWork } from '../../../../shared/storage/application/repository'
 import { newRecordId, recordIdOf } from '../../../../shared/storage/domain/recordId'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
@@ -96,7 +96,7 @@ export function joinInWrite(unit: UnitOfWork, records: JoiningRecords, writes: r
     joining.map(({ row }) => row),
     (row) => partsOf.get(row.id) ?? [],
   )
-  if (refusal !== null) throw new Error(refusal === 'move' ? words.moveStaysWhole : words.linkedPart)
+  if (refusal !== null) throw new JoinRefused(refusal)
   const joined = new Set(joining.flatMap(({ parts }) => parts.map((part) => part.sharedCost)))
   recordsOf(records.sharedCosts)
     .filter((sharedCost) => sharedCost.settled && joined.has(sharedCost.id))

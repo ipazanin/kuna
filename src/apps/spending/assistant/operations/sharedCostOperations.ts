@@ -2,12 +2,11 @@ import { FLAG_OR_NULL, TEXT, TEXT_OR_NULL, choiceOf, dayOf, flagOf, found, input
 import { ENTRIES, picked } from './pickedParts'
 import { addSharedCost, changeSharedCost, deleteSharedCost, joinSharedCost, leaveSharedCost, newSharedCost } from '../../sharedCosts/application/sharedCostWrites'
 import type { SharedCostDraft } from '../../sharedCosts/application/sharedCostWrites'
-import { joinRefusal } from '../../sharedCosts/domain/sharedCostMembers'
+import { JoinRefused } from '../../sharedCosts/application/joinRefused'
 import { isBeforeItems } from '../../workbook/domain/beforeItems'
 import { BY_DAYS, OUT_OF_EVENTS } from '../../workbook/domain/event'
 import type { EventChoice } from '../../workbook/domain/event'
 import type { SpendingBook, SpendingRecords } from '../../workbook/domain/readSpendingBook'
-import { rowItemsOf } from '../../workbook/domain/rowItems'
 import type { Category } from '../../workbook/domain/category'
 import type { SharedCost } from '../../workbook/domain/sharedCost'
 import { CATEGORY_RECORDS, EVENT_RECORDS, ITEM_RECORDS, LABEL_RECORDS, SHARED_COST_RECORDS, TRANSACTION_RECORDS } from '../../workbook/domain/spendingKinds'
@@ -158,7 +157,10 @@ export function writeSharedCostStep(
   }
   if (isBeforeItems(records)) throw new StepRefused(words.refusals.beforeItems.sharedCost)
   const { rows, parts } = picked(book, field['entries'], idOf)
-  const refusal = joinRefusal(rows, rowItemsOf(book), parts)
-  if (refusal !== null) throw new StepRefused(refusal === 'move' ? words.refusals.sharedCosts.transferStaysWhole : words.refusals.sharedCosts.linkedPart)
-  return { added: null, categories: joinSharedCost(unit, records, book.categories, rows, sharedCost, language, parts) }
+  try {
+    return { added: null, categories: joinSharedCost(unit, records, book.categories, rows, sharedCost, language, parts) }
+  } catch (failure) {
+    if (!(failure instanceof JoinRefused)) throw failure
+    throw new StepRefused(failure.refusal === 'move' ? words.refusals.sharedCosts.transferStaysWhole : words.refusals.sharedCosts.linkedPart)
+  }
 }
