@@ -1,5 +1,6 @@
 import { capitalised } from '../../text/capitalised'
 import { language } from '../../text/language'
+import { listInWords } from '../../text/listInWords'
 import { plural } from '../../text/translation'
 import type { EnglishForms, Translation } from '../../text/translation'
 import type { RecordNoun } from '../domain/recordKind'
@@ -55,7 +56,7 @@ export const en = {
   /** "Added the invoice "1-1-26"", "Changed 2 categories and deleted an asset", or for an undo "Undid adding the invoice "1-1-26"". */
   changes: (groups: readonly ChangedRecords[], undid: boolean) => {
     const parts = groups.map((group) => englishPart(group, undid))
-    const sentence = parts.length <= 1 ? (parts[0] ?? 'changed nothing') : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`
+    const sentence = parts.length === 0 ? 'changed nothing' : listInWords(parts)
     return capitalised(undid ? `undid ${sentence}` : sentence)
   },
   undone: 'Undone',
@@ -215,7 +216,7 @@ export const en = {
 export const hr: Translation<typeof en> = {
   changes: (groups, undid) => {
     const parts = groups.map((group) => croatianPart(group, undid))
-    const sentence = parts.length === 0 ? 'ništa nije promijenjeno' : `${parts.slice(0, -1).join(', ')}${parts.length > 1 ? ' i ' : ''}${parts.at(-1)}`
+    const sentence = parts.length === 0 ? 'ništa nije promijenjeno' : listInWords(parts)
     return capitalised(undid && parts.length > 0 ? `poništeno je ${sentence}` : sentence)
   },
   undone: 'Poništeno',

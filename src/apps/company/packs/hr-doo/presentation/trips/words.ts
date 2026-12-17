@@ -1,4 +1,5 @@
 import { language } from '../../../../../../shared/text/language'
+import { listInWords } from '../../../../../../shared/text/listInWords'
 import type { EnglishForms, Translation } from '../../../../../../shared/text/translation'
 import type { SettlementGap } from '../../domain/trips/tripSettlement'
 import type { PerDiemShare } from '../../domain/trips/perDiems'
@@ -203,7 +204,7 @@ export const en = {
     toDrive: 'Save to Drive',
     pickFolder: 'Pick the folder to file travel orders in. The app files each order in a folder for its year inside it.',
     noFolder: 'No folder was picked, so the travel order was not filed',
-    filed: (names: readonly string[]) => `Filed ${names.join(' and ')} on Drive`,
+    filed: (names: readonly string[]) => `Filed ${listInWords(names)} on Drive`,
     notFiled: 'The travel order was not filed on Drive',
   },
   edit: {
@@ -527,7 +528,7 @@ export const hr: Translation<typeof en> = {
     toDrive: 'Spremi na Drive',
     pickFolder: 'Odaberite mapu za putne naloge. Aplikacija u njoj sprema svaki nalog, u mapu njegove godine.',
     noFolder: 'Nije odabrana nijedna mapa, pa putni nalog nije spremljen',
-    filed: (names) => `Na Drive su spremljeni ${names.map((name) => `„${name}”`).join(' i ')}`,
+    filed: (names) => `Na Drive su spremljeni ${listInWords(names.map((name) => `„${name}”`))}`,
     notFiled: 'Putni nalog nije spremljen na Drive',
   },
   edit: {

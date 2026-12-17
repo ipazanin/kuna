@@ -244,6 +244,25 @@ describe('every words file in Croatian', () => {
     expect([...new Set(doubled)]).toEqual([])
   })
 
+  it('joins with i, never with the English and', async () => {
+    const english = (await croatianSentences()).filter(([, sentence]) => / and /.test(sentence)).map(([path, sentence]) => `${path}: ${sentence}`)
+
+    expect([...new Set(english)]).toEqual([])
+  })
+
+  it('joins a list through listInWords, never by hand with and or i', () => {
+    const handJoin = /\.join\((['"`]) (and|i) \1\)|\.slice\(0, -1\)\.join\((['"`]), \3\)\}\s*(and|i) /
+    const joined = Object.keys(import.meta.glob(['../src/**/*.ts', '!../src/**/*.d.ts']))
+      .filter((path) => translationsIn(path).length > 0)
+      .flatMap((path) =>
+        readFileSync(new URL(path, import.meta.url), 'utf8')
+          .split('\n')
+          .flatMap((line, index) => (handJoin.test(line) ? [`${path}:${index + 1}`] : [])),
+      )
+
+    expect(joined).toEqual([])
+  })
+
   it('puts a place on screen after a preposition in a form its name takes', async () => {
     const slips = (await croatianSentences()).flatMap(([path, sentence]) => placeSlipsIn(sentence).map((slip) => `${path}: ${slip}`))
 
@@ -448,6 +467,13 @@ describe('imports, sync and mail in Croatian', () => {
     expect(words.sync.filed(['028'], 4)).toBe('Upisan je izvod 028, 4 stavke')
     expect(words.sync.filed(['028', '029'], 5)).toBe('Upisani su izvodi 028 i 029, 5 stavki')
     expect(words.sync.filed(['1', '2', '3'], 21)).toBe('Upisana su 3 izvoda, 21 stavka')
+  })
+
+  it('counts the rows a Spending account keeps on days it gives another source with the form 1, 2, 5 and 21 take', async () => {
+    const { hr } = await inCroatian(() => import('../src/apps/spending/workbook/application/words'))
+    const held = (count: number) => hr.refusals.rowsOfAnotherSource('Tekući', count).split(' na danima')[0]
+
+    expect([1, 2, 5, 21].map(held)).toEqual(['„Tekući” ima 1 redak', '„Tekući” ima 2 retka', '„Tekući” ima 5 redaka', '„Tekući” ima 21 redak'])
   })
 
   it('writes a statement’s refusals with Croatian amounts and dates', async () => {

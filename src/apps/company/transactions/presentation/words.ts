@@ -107,7 +107,7 @@ export const en = {
   expandAll: 'Expand all',
   exportCsv: 'Export CSV',
   advancesLeftOut: (count: number, filters: readonly AdvanceFilter[]) => {
-    const named = filters.length === 1 ? `the ${filters[0]} filter` : `the ${filters.slice(0, -1).join(', ')} and ${filters[filters.length - 1]} filters`
+    const named = filters.length === 1 ? `the ${filters[0]} filter` : `the ${listInWords(filters)} filters`
     return `${count} owner ${count === 1 ? 'advance' : 'advances'} in this period ${count === 1 ? 'is' : 'are'} not listed, because ${named} ${filters.length === 1 ? 'leaves' : 'leave'} ${count === 1 ? 'it' : 'them'} out. An advance was paid from the owner's own money, so it has no bank account, no counterparty in the ledger, and never waits for review.`
   },
   noMatchTitle: 'No transactions match these filters',

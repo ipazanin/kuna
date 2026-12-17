@@ -1,5 +1,6 @@
 import type { FailureReason, PricesFileRefusal } from '../domain/pricesFile'
 import { language } from '../../../../shared/text/language'
+import { listInWords } from '../../../../shared/text/listInWords'
 import type { EnglishForms, Translation } from '../../../../shared/text/translation'
 import { withFullStop } from '../../../../shared/text/withFullStop'
 
@@ -79,7 +80,7 @@ export const en = {
   freeLimits: (perMinute: number | null, perDay: number | null, needsKey: boolean) =>
     perMinute === null && perDay === null
       ? 'States no limits.'
-      : `${needsKey ? 'A free key takes' : 'It takes'} ${[perMinute === null ? null : `${perMinute} requests a minute`, perDay === null ? null : `${perDay} a day`].filter((part) => part !== null).join(' and ')}.`,
+      : `${needsKey ? 'A free key takes' : 'It takes'} ${listInWords([perMinute === null ? null : `${perMinute} requests a minute`, perDay === null ? null : `${perDay} a day`].filter((part) => part !== null))}.`,
   usedToday: (count: number, perDay: number | null) => (perDay === null ? `Asked ${count} times today from this browser.` : `Asked ${count} of ${perDay} times today from this browser.`),
   lastFetched: 'Fetched',
   neverFetched: 'Not yet',
@@ -212,7 +213,7 @@ export const hr: Translation<typeof en> = {
   freeLimits: (perMinute, perDay, needsKey) =>
     perMinute === null && perDay === null
       ? 'Ne navodi ograničenja.'
-      : `${needsKey ? 'Besplatni ključ prima' : 'Prima'} ${[perMinute === null ? null : `${perMinute} zahtjeva u minuti`, perDay === null ? null : `${perDay} dnevno`].filter((part) => part !== null).join(' i ')}.`,
+      : `${needsKey ? 'Besplatni ključ prima' : 'Prima'} ${listInWords([perMinute === null ? null : `${perMinute} zahtjeva u minuti`, perDay === null ? null : `${perDay} dnevno`].filter((part) => part !== null))}.`,
   usedToday: (count, perDay) => (perDay === null ? `Danas zatraženo ${count} puta iz ovog preglednika.` : `Danas zatraženo ${count} od ${perDay} puta iz ovog preglednika.`),
   lastFetched: 'Dohvaćeno',
   neverFetched: 'Još nije',

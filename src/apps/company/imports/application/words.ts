@@ -29,7 +29,7 @@ export const en = {
   /** "Imported 4 rows", or "Added main and imported 4 rows" when the import adds accounts. */
   imported: (accounts: readonly string[], rows: number) => {
     const counted = rows === 1 ? '1 row' : `${rows} rows`
-    return accounts.length === 0 ? `Imported ${counted}` : `Added ${accounts.join(' and ')} and imported ${counted}`
+    return accounts.length === 0 ? `Imported ${counted}` : `Added ${listInWords(accounts)} and imported ${counted}`
   },
   sync: {
     syncAgain: 'Not filed. Sync again.',

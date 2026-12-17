@@ -1,6 +1,7 @@
 import { en as importsEn, hr as importsHr } from '../../imports/presentation/words'
 import { en as accountsEn, hr as accountsHr } from '../../accounts/presentation/words'
 import { language } from '../../../../shared/text/language'
+import { listInWords } from '../../../../shared/text/listInWords'
 import type { CroatianForms, EnglishForms, Translation } from '../../../../shared/text/translation'
 
 export const en = {
@@ -141,7 +142,7 @@ export const en = {
       stillNamed: (uses: string) => `That category is still named by ${uses}. Give into to move them, or file those elsewhere first.`,
       intoIsAnother: 'into is another category than the one deleted.',
       namedByUnread: (uses: readonly string[], places: readonly string[]) =>
-        `That category is still named by ${uses.join(', ')} that Kuna cannot read, so a move cannot change them. Fix those on ${places.join(' and ')} first.`,
+        `That category is still named by ${listInWords(uses)} that Kuna cannot read, so a move cannot change them. Fix those on ${listInWords(places)} first.`,
     },
     accounts: {
       nameShared: 'More than one account has that short name, so the person renames one on its edit page first.',
@@ -361,7 +362,7 @@ export const hr: Translation<typeof en> = {
       stillNamed: (uses) => `Tu kategoriju još navode: ${uses}. Navedite „into” da ih premjestite ili ih najprije razvrstajte drugamo.`,
       intoIsAnother: '„into” je druga kategorija, a ne ona koja se briše.',
       namedByUnread: (uses, places) =>
-        `Tu kategoriju još navode zapisi koje Kuna ne može pročitati: ${uses.join(', ')}, pa ih premještanje ne može promijeniti. Najprije ih ispravite na zaslonu ${places.join(' i ')}.`,
+        `Tu kategoriju još navode zapisi koje Kuna ne može pročitati: ${listInWords(uses)}, pa ih premještanje ne može promijeniti. Najprije ih ispravite na zaslonu ${listInWords(places)}.`,
     },
     accounts: {
       nameShared: 'Više računa ima taj kratki naziv, pa osoba najprije preimenuje jedan na njegovoj stranici za uređivanje.',

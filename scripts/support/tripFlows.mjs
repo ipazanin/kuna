@@ -227,11 +227,13 @@ export function tripDriveFilingFlowIn(language) {
       await inspect?.('the order with Save to Drive')
       await shoot('trips-drive-button')
       await pressSelector(page, press, '[data-testid="trip-file-drive"]')
-      const filed = words.downloads.filed(['putni-nalog-1-2026.pdf', 'putni-nalog-1-2026.xlsx'])
+      // Node joins a list in English whatever the words, so the toast is matched by the words around one file and by both files.
+      const files = ['putni-nalog-1-2026.pdf', 'putni-nalog-1-2026.xlsx']
+      const wanted = [...words.downloads.filed([files[0]]).split(files[0]), ...files]
       await page
-        .waitForFunction((wanted) => document.body.innerText.includes(wanted), { timeout: 20_000 }, filed)
+        .waitForFunction((parts) => parts.every((part) => document.body.innerText.includes(part)), { timeout: 20_000 }, wanted)
         .catch(() => {
-          throw new Error(`Save to Drive did not say "${filed}". The Picker asked: ${asked.join(' | ')}`)
+          throw new Error(`Save to Drive did not say ${wanted.map((part) => `"${part}"`).join(', ')}. The Picker asked: ${asked.join(' | ')}`)
         })
       if (!asked.some((message) => message.includes(words.downloads.pickFolder))) throw new Error('Save to Drive did not ask for the travel orders folder')
       await delay(400)

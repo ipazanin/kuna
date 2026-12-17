@@ -7,6 +7,7 @@ import { bookFaultIn, dependentRefusalIn, en as storedEn, hr as storedHr, labelI
 import { isBookFault } from '../../../../shared/storage/domain/storedFields'
 import { language } from '../../../../shared/text/language'
 import { listInWords } from '../../../../shared/text/listInWords'
+import { plural } from '../../../../shared/text/translation'
 import type { Translation } from '../../../../shared/text/translation'
 import type { DueProblem } from '../domain/budget'
 import type { SharedCostProblem } from '../domain/sharedCostReading'
@@ -499,7 +500,7 @@ export const hr: Translation<typeof en> = {
     currencyKept: (name, currency) => `„${name}” ima unose u valuti ${currency}, pa zadržava tu valutu`,
     bankLinkWithoutIban: (name) => `„${name}” dobiva retke iz banke, pa treba IBAN po kojem ga sinkronizacija pronalazi`,
     rowsOfAnotherSource: (name, count) =>
-      `„${name}” ima ${count === 1 ? '1 redak' : `${count} redaka`} na danima koje dajete drugom izvoru, a taj ih izvor ne bi primio. Promijenite izvor na stranici za uređivanje računa, koja ih najprije navodi.`,
+      `„${name}” ima ${plural({ one: `${count} redak`, few: `${count} retka`, other: `${count} redaka` }, count)} na danima koje dajete drugom izvoru, a taj ih izvor ne bi primio. Promijenite izvor na stranici za uređivanje računa, koja ih najprije navodi.`,
     undoAfterHandover: (name) =>
       `Novi je izvor u međuvremenu donio retke na račun „${name}” za dane koje je preuzeo, pa bi ih Poništi brojao dvaput. Umjesto toga vratite granicu na stranici za uređivanje računa.`,
     payeeRefused: (name, reason) => (name === '' ? `Primatelj ili platitelj ${reason}.` : `${name}: ${reason}.`),
