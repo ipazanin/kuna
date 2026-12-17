@@ -12,7 +12,7 @@ import type { ClientChecks } from '../src/apps/company/invoicing/domain/clientGu
 import { en as clientWriteWords, hr as clientWriteHr } from '../src/apps/company/invoicing/application/words'
 import { en as categoryWriteWords, hr as categoryWriteHr } from '../src/apps/company/categories/application/words'
 import { en as accountWriteWords, hr as accountWriteHr } from '../src/apps/company/accounts/application/words'
-import { en as bookEn } from '../src/apps/company/workbook/domain/words'
+import { en as bookEn } from '../src/apps/company/workbook/application/recordWords'
 import type { CategoryRefusal } from '../src/apps/company/categories/domain/categoryGuards'
 import { writeDrafts } from '../src/apps/company/workbook/application/draftWrites'
 import type { Repository } from '../src/shared/storage/application/repository'

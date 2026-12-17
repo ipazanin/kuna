@@ -18,7 +18,8 @@ import { en as settingsEn, hr as settingsHr } from '../../settings/domain/words'
 import { croatianBucket } from '../domain/bucketNames'
 import type { CompanyBookProblem, NamedRow, PartsProblem, SettingRefusal } from '../domain/companyBookProblem'
 import type { CompanyWriteRefusal } from '../domain/companyWriteRefusal'
-import { en as bookEn, hr as bookHr } from '../domain/words'
+import { en as bookEn, hr as bookHr } from './recordWords'
+import { unlabelledName } from '../domain/seededNames'
 import { en as accountsEn, hr as accountsHr, periodsRefusalIn } from '../../accounts/application/words'
 import { en as categoriesEn, hr as categoriesHr } from '../../categories/application/words'
 import { en as importsEn, hr as importsHr } from '../../imports/application/words'
@@ -573,5 +574,5 @@ export const words = language === 'hr' ? hr : en
 
 /** A Company record's label in the language on screen, with a category named as the screens name it. */
 export function companyLabelInWords(label: RecordLabel): string {
-  return labelInWords(label, { category: (language === 'hr' ? bookHr : bookEn).unlabelled })
+  return labelInWords(label, { category: (slug) => unlabelledName(slug) })
 }

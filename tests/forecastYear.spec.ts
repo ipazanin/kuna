@@ -4,6 +4,7 @@ import { INVOICE_RECORDS } from '../src/apps/company/workbook/domain/coreKinds'
 import type { MonthBasis } from '../src/apps/company/packs/hr-doo/domain/forecast/forecastLines'
 import { forecastYear } from '../src/apps/company/packs/hr-doo/domain/forecast/forecastYear'
 import { forecastState } from '../src/apps/company/packs/hr-doo/presentation/forecast/forecastView'
+import { en as forecastEn } from '../src/apps/company/packs/hr-doo/presentation/forecast/words'
 import type { YearForecast } from '../src/apps/company/packs/hr-doo/domain/forecast/forecastYear'
 import { accrualYear } from '../src/apps/company/packs/hr-doo/domain/accrual/accrualYear'
 import { maxMoney, minMoney, subtractMoney } from '../src/shared/money/money'
@@ -290,7 +291,8 @@ describe('forecastYear with plan rows', () => {
       'owner-loan-out',
       'floor-salary',
     ])
-    expect(forecast.notModelled[0]).toMatchObject({ reason: 'Revenue is planned on the outgoing-plan tab, so the forecast reads it from there.' })
+    expect(forecast.notModelled[0]).toMatchObject({ reason: { kind: 'revenue-elsewhere' } })
+    expect(forecastEn.unmodelled({ kind: 'revenue-elsewhere' })).toBe('Revenue is planned on the outgoing-plan tab, so the forecast reads it from there.')
   })
 })
 

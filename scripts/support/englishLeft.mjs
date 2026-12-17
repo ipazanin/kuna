@@ -11,7 +11,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import * as XLSX from 'xlsx'
 
-import { en as companyBooksEnglish, hr as companyBooksCroatian } from '../../src/apps/company/workbook/domain/words.ts'
+import { unlabelledName } from '../../src/apps/company/workbook/domain/seededNames.ts'
 import { categoryMovePlanRecords, fakeWorkbookDocument } from '../../src/apps/company/workbook/infrastructure/fake/fakeWorkbook.ts'
 import { templateColumnNames } from '../../src/apps/company/workbook/infrastructure/workbookTemplate.ts'
 import { WORKBOOK_TABS } from '../../src/apps/company/workbook/infrastructure/workbookSnapshot.ts'
@@ -281,7 +281,7 @@ function unseededCategoryLabels() {
       .map((record) => record.category)
       .filter((slug) => typeof slug === 'string' && slug !== ''),
   )
-  return [...slugs].filter((slug) => companyBooksCroatian.unlabelled(slug) === companyBooksEnglish.unlabelled(slug)).map((slug) => companyBooksEnglish.unlabelled(slug))
+  return [...slugs].filter((slug) => unlabelledName(slug, 'hr') === unlabelledName(slug, 'en')).map((slug) => unlabelledName(slug, 'en'))
 }
 
 /** A template of the invoice mail or lines as a pattern, its placeholders filled in English as the client's mail language asks. */

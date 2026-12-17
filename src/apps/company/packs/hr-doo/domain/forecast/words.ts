@@ -24,15 +24,6 @@ export const en = {
     otherYear: (year: number, scenario: string, scenarioYear: number) => `The owner pay of ${year} names ${scenario}, a scenario for ${scenarioYear}.`,
     stopped: (year: number, reason: string) => `The owner pay of ${year}: ${reason}`,
   },
-  /** Why the forecast leaves a row of the plan tab out. */
-  unmodelled: {
-    needsDirector: "The payroll needs the director's row on the employees tab, with the city that sets its income tax rates, so the owner pay categories follow their own plan rows or averages.",
-    purchaseSettled: 'Its month is complete in the ledger, which counts what was bought.',
-    dividendSettled: 'Its month is complete in the ledger, which counts what was paid out.',
-    revenueElsewhere: 'Revenue is planned on the outgoing-plan tab, so the forecast reads it from there.',
-    outsideProfit: (category: string) => `${category} is taken out of profit and loss, so the forecast does not count it.`,
-    setByScenario: 'The owner pay scenario sets the owner pay of the year, so this row is not counted.',
-  },
   needsRegistered: `The forecast needs the “${domainEn.settingNames.registered}” setting, the day the first tax period starts.`,
   /** The labels of the forecast's figures, which the build-ups name. */
   figures: {
@@ -144,15 +135,6 @@ export const hr: Translation<typeof en> = {
     notOnTab: (year, scenario) => `Isplate vlasniku za ${year}. navode „${scenario}”, kojeg nema na listu „scenarios”.`,
     otherYear: (year, scenario, scenarioYear) => `Isplate vlasniku za ${year}. navode „${scenario}”, scenarij za ${scenarioYear}.`,
     stopped: (year, reason) => `Isplate vlasniku za ${year}.: ${reason}`,
-  },
-  unmodelled: {
-    needsDirector:
-      'Obračun plaće treba redak direktora na listu „employees”, s prebivalištem koje određuje stope poreza na dohodak, pa kategorije isplata vlasniku slijede vlastite retke plana ili prosjeke.',
-    purchaseSettled: 'Njezin je mjesec zatvoren u evidenciji, koja broji što je kupljeno.',
-    dividendSettled: 'Njezin je mjesec zatvoren u evidenciji, koja broji što je isplaćeno.',
-    revenueElsewhere: 'Prihod se planira na listu „outgoing-plan”, pa ga prognoza čita odande.',
-    outsideProfit: (category) => `Kategorija „${category}” izuzeta je iz računa dobiti i gubitka, pa je prognoza ne broji.`,
-    setByScenario: 'Scenarij isplata vlasniku određuje isplate vlasniku za godinu, pa se ovaj redak ne broji.',
   },
   needsRegistered: `Za prognozu treba postavka „${domainHr.settingNames.registered}”, dan kad počinje prvo porezno razdoblje.`,
   figures: {

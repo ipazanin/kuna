@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { en as bookProblemsEn, hr as bookProblemsHr } from '../src/apps/company/workbook/application/words'
-import { en } from '../src/apps/company/workbook/domain/words'
+import { en } from '../src/apps/company/workbook/application/recordWords'
 import type { SlugProblem, SlugRefusal } from '../src/apps/company/workbook/domain/slug'
 import { moneyFromCents } from '../src/shared/money/money'
 

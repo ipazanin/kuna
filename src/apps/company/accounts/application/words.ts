@@ -6,7 +6,7 @@ import { withFullStop } from '../../../../shared/text/withFullStop'
 import { plural } from '../../../../shared/text/translation'
 import type { EnglishForms, Translation } from '../../../../shared/text/translation'
 import type { SlugRefusal } from '../../workbook/domain/slug'
-import { en as bookEn, hr as bookHr } from '../../workbook/domain/words'
+import { en as bookEn, hr as bookHr } from '../../workbook/application/recordWords'
 import type { AccountRefusal, AccountUse } from '../domain/accountGuards'
 
 // Croatian addresses the reader as vi, written lowercase inside a sentence.

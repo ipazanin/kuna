@@ -87,7 +87,7 @@ const STARTING_CATEGORIES_FILE = 'src/apps/company/packs/hr-doo/preset/domain/st
 
 /** A line of the Croatian names of the categories new books start with, where a category may share its class's name. */
 function seededName(file: string, line: string): boolean {
-  return file === 'src/apps/company/workbook/domain/words.ts' && /^\s*\['[a-z-]+', '[^']*'\],$/.test(line)
+  return file === 'src/apps/company/workbook/domain/seededNames.ts' && /^\s*\['[a-z-]+', '[^']*'\],$/.test(line)
 }
 
 /** The app a file belongs to, such as `company` for `src/apps/company/`, or null outside the apps. */

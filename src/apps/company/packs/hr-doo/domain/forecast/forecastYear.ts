@@ -84,7 +84,16 @@ export interface CitForecast {
 }
 
 /** A plan row the forecast does not count, with why: the plan guards that stop it, or a reason of the forecast's own. */
-export type UnmodelledPlanLine = { readonly line: PlanLine } & ({ readonly guards: readonly PlanGuard[] } | { readonly reason: string })
+export type UnmodelledPlanLine = { readonly line: PlanLine } & ({ readonly guards: readonly PlanGuard[] } | { readonly reason: UnmodelledReason })
+
+/** Why the forecast leaves out a plan row that no guard stops. `category` is the name of a category taken out of profit and loss. */
+export type UnmodelledReason =
+  | { readonly kind: 'needs-director' }
+  | { readonly kind: 'purchase-settled' }
+  | { readonly kind: 'dividend-settled' }
+  | { readonly kind: 'revenue-elsewhere' }
+  | { readonly kind: 'taken-out-of-profit'; readonly category: string }
+  | { readonly kind: 'set-by-scenario' }
 
 /** The owner pay a plan's scenarios set for the months the ledger has not settled, in place of the owner pay categories. */
 export interface OwnerPayForecast {
@@ -789,14 +798,7 @@ function unmodelled(
       if (ownerPayChoice.kind === 'refused') {
         return [{ line, guards: ownerPayChoice.guards }]
       }
-      return ownerPay === null
-        ? [
-            {
-              line,
-              reason: words.unmodelled.needsDirector,
-            },
-          ]
-        : []
+      return ownerPay === null ? [{ line, reason: { kind: 'needs-director' } }] : []
     }
     const guard = guards.find((candidate) => candidate.ids.includes(line.id))
     if (guard !== undefined) {
@@ -804,23 +806,23 @@ function unmodelled(
     }
     if (line.kind === 'purchase') {
       if (settled(monthOf(line.date))) {
-        return [{ line, reason: words.unmodelled.purchaseSettled }]
+        return [{ line, reason: { kind: 'purchase-settled' } }]
       }
       return []
     }
     if (line.item === 'dividend') {
-      return line.month !== null && settled(monthKey(line.year, line.month)) ? [{ line, reason: words.unmodelled.dividendSettled }] : []
+      return line.month !== null && settled(monthKey(line.year, line.month)) ? [{ line, reason: { kind: 'dividend-settled' } }] : []
     }
     const category = known.categories.find((candidate) => candidate.slug === line.item)
     if (!isPlanKeyword(line.item) && category !== undefined) {
       if (category.roles.includes(PACK_ROLES.revenue)) {
-        return [{ line, reason: words.unmodelled.revenueElsewhere }]
+        return [{ line, reason: { kind: 'revenue-elsewhere' } }]
       }
       if (!countsInProfit(category)) {
-        return [{ line, reason: words.unmodelled.outsideProfit(displayName(category.slug, category.label)) }]
+        return [{ line, reason: { kind: 'taken-out-of-profit', category: displayName(category.slug, category.label) } }]
       }
       if (ownerPay !== null && isOwnerPayCost(category)) {
-        return [{ line, reason: words.unmodelled.setByScenario }]
+        return [{ line, reason: { kind: 'set-by-scenario' } }]
       }
     }
     return []

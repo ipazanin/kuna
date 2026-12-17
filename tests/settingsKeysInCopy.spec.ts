@@ -38,7 +38,6 @@ const LABEL_OWNERS: readonly { readonly file: string; readonly labels: readonly 
 
 /** Words that spell a setting's label for another thing of the same name, such as a balance sheet line or a field an invoice prints. */
 const NAMES_BEYOND_SETTINGS = new Set([
-  'src/apps/company/workbook/domain/words.ts: Temeljni kapital',
   'src/apps/company/packs/hr-doo/ruleset/presentation/words.ts: Share capital',
   'src/apps/company/packs/hr-doo/ruleset/presentation/words.ts: Temeljni kapital',
   'src/apps/company/packs/hr-doo/presentation/yearEnd/words.ts: Share capital',

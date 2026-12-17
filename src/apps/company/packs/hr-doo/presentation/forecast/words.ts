@@ -3,6 +3,7 @@ import { monthName, monthRangeLabel, shortMonthName } from '../../../../../../sh
 import { withFullStop } from '../../../../../../shared/text/withFullStop'
 import { language } from '../../../../../../shared/text/language'
 import type { EnglishForms, Translation } from '../../../../../../shared/text/translation'
+import type { UnmodelledReason } from '../../domain/forecast/forecastYear'
 import { en as domainEn, hr as domainHr } from '../../domain/words'
 
 // Croatian addresses the reader as vi, written lowercase inside a sentence. Buttons take the short imperative: Spremi, Poništi, Obriši.
@@ -10,6 +11,23 @@ import { en as domainEn, hr as domainHr } from '../../domain/words'
 // A line of the accountant's statements is pozicija, a row of the plan tab redak plana. Croatian names a month in full, since its short names read as words.
 
 export const en = {
+  /** Why the forecast leaves a row of the plan tab out when no guard stops it. */
+  unmodelled: (reason: UnmodelledReason): string => {
+    switch (reason.kind) {
+      case 'needs-director':
+        return "The payroll needs the director's row on the employees tab, with the city that sets its income tax rates, so the owner pay categories follow their own plan rows or averages."
+      case 'purchase-settled':
+        return 'Its month is complete in the ledger, which counts what was bought.'
+      case 'dividend-settled':
+        return 'Its month is complete in the ledger, which counts what was paid out.'
+      case 'revenue-elsewhere':
+        return 'Revenue is planned on the outgoing-plan tab, so the forecast reads it from there.'
+      case 'taken-out-of-profit':
+        return `${reason.category} is taken out of profit and loss, so the forecast does not count it.`
+      case 'set-by-scenario':
+        return 'The owner pay scenario sets the owner pay of the year, so this row is not counted.'
+    }
+  },
   /** Under PD lines 26 and 35 when the year gives donations or listed sponsorships, which the forecast never averages. */
   oneOffCaptions: {
     donations: 'Donations on line 14 are those paid and planned, not an average of past months.',
@@ -256,6 +274,22 @@ export const en = {
 }
 
 export const hr: Translation<typeof en> = {
+  unmodelled: (reason) => {
+    switch (reason.kind) {
+      case 'needs-director':
+        return 'Obračun plaće treba redak direktora na listu „employees”, s prebivalištem koje određuje stope poreza na dohodak, pa kategorije isplata vlasniku slijede vlastite retke plana ili prosjeke.'
+      case 'purchase-settled':
+        return 'Njezin je mjesec zatvoren u evidenciji, koja broji što je kupljeno.'
+      case 'dividend-settled':
+        return 'Njezin je mjesec zatvoren u evidenciji, koja broji što je isplaćeno.'
+      case 'revenue-elsewhere':
+        return 'Prihod se planira na listu „outgoing-plan”, pa ga prognoza čita odande.'
+      case 'taken-out-of-profit':
+        return `Kategorija „${reason.category}” izuzeta je iz računa dobiti i gubitka, pa je prognoza ne broji.`
+      case 'set-by-scenario':
+        return 'Scenarij isplata vlasniku određuje isplate vlasniku za godinu, pa se ovaj redak ne broji.'
+    }
+  },
   oneOffCaptions: {
     donations: 'Donacije u retku 14 su plaćene i planirane, a ne prosjek prošlih mjeseci.',
     sponsorships: 'Sponzorstva u retku 33.a su plaćena i planirana, a ne prosjek prošlih mjeseci.',

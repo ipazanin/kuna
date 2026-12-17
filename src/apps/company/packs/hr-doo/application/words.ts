@@ -10,7 +10,7 @@ import { en as settingsEn, hr as settingsHr } from '../../../settings/domain/wor
 import { croatianBucket } from '../../../workbook/domain/bucketNames'
 import { counted } from '../../../workbook/domain/slug'
 import type { SlugRefusal } from '../../../workbook/domain/slug'
-import { en as bookEn, hr as bookHr } from '../../../workbook/domain/words'
+import { en as bookEn, hr as bookHr } from '../../../workbook/application/recordWords'
 import { companyLabelInWords } from '../../../workbook/application/words'
 import { ITEM_RECORDS } from '../../../workbook/domain/coreKinds'
 import { keyOfRecordId } from '../../../../../shared/storage/domain/recordId'

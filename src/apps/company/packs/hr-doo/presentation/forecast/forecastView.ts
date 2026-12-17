@@ -237,7 +237,9 @@ function forecastView(workbook: HrDooWorkbook, year: number, asOf: CivilDate, co
     verdict: differenceWords(line.difference.amount, line.cost),
     months: line.months.map((entry) => ({ key: entry.month, month: monthLabel(entry.month), plan: entry.plan.amount, actual: entry.actual.amount, difference: entry.difference.amount })),
   }))
-  const notCounted = new Map(forecast.notModelled.map((entry) => [entry.line.id, 'guards' in entry ? entry.guards.map((guard) => planGuardInWords(guard, language)).join(' ') : entry.reason]))
+  const notCounted = new Map(
+    forecast.notModelled.map((entry) => [entry.line.id, 'guards' in entry ? entry.guards.map((guard) => planGuardInWords(guard, language)).join(' ') : words.unmodelled(entry.reason)]),
+  )
   const employment = workbook.grants.flatMap((grant): string[] => {
     const until = grant.employmentRequiredUntil
     if (until === null || yearOf(until) !== year) {

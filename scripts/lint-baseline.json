@@ -150,7 +150,6 @@
     "src/apps/company/transactions/domain/filterTransactions.ts",
     "src/apps/company/transactions/domain/listedRows.ts",
     "src/apps/company/workbook-files/domain/importSummary.ts",
-    "src/apps/company/workbook/domain/displayName.ts",
     "src/apps/investments/mail/domain/reportRows.ts",
     "src/apps/spending/accounts/domain/accountDraft.ts",
     "src/apps/spending/receipts/domain/receiptDraft.ts",

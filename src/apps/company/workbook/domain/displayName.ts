@@ -1,6 +1,6 @@
 import type { Workbook } from './workbook'
 import { slugInWords } from './slugInWords'
-import { words } from './words'
+import { unlabelledName } from './seededNames'
 
 /**
  * What a category or family is called on screen: its label when the workbook gives one, else its
@@ -8,7 +8,7 @@ import { words } from './words'
  * follows the language.
  */
 export function displayName(slug: string, label = ''): string {
-  return label.trim() || words.unlabelled(slug)
+  return label.trim() || unlabelledName(slug)
 }
 
 export interface DisplayNames {

@@ -5,7 +5,7 @@ import { plural } from '../../../../shared/text/translation'
 import type { EnglishForms, Translation } from '../../../../shared/text/translation'
 import { installedPack } from '../../packs/packContribution'
 import { croatianBucket } from '../../workbook/domain/bucketNames'
-import { en as bookEn, hr as bookHr } from '../../workbook/domain/words'
+import { en as bookEn, hr as bookHr } from '../../workbook/application/recordWords'
 import type { SlugRefusal } from '../../workbook/domain/slug'
 import type { CategoryRefusal, CategoryUse } from '../domain/categoryGuards'
 

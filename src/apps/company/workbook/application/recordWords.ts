@@ -7,8 +7,7 @@ import { language } from '../../../../shared/text/language'
 import { numbersInWords } from '../../../../shared/text/numbersInWords'
 import type { Translation } from '../../../../shared/text/translation'
 import { listInWords } from '../../../../shared/text/listInWords'
-import { slugInWords } from './slugInWords'
-import type { SlugNoun, SlugProblem, SlugRefusal } from './slug'
+import type { SlugNoun, SlugProblem, SlugRefusal } from '../domain/slug'
 
 // Croatian addresses the reader as vi, written lowercase inside a sentence. Buttons take the short imperative: Spremi, Poništi, Obriši.
 // A ledger row on screen is stavka and a row of a tab in the file redak. A field keeps its name as the file stores it, such as owner_share.
@@ -28,67 +27,7 @@ function withArticle(noun: string): string {
   return `${/^[aeiou]/.test(noun) ? 'an' : 'a'} ${noun}`
 }
 
-/** The names of the categories and families new books start with, as Croatian screens show them while the file gives no label. */
-const SEEDED_NAMES: ReadonlyMap<string, string> = new Map([
-  ['unknown', 'Nepoznato'],
-  ['income', 'Prihodi'],
-  ['operating', 'Poslovni rashodi'],
-  ['taxes', 'Porezi'],
-  ['owner', 'Vlasnik'],
-  ['financing', 'Financiranje'],
-  ['neutral', 'Neutralno'],
-  ['revenue', 'Prihod'],
-  ['grant-income', 'Prihod od potpora'],
-  ['client-refund', 'Povrat klijentu'],
-  ['other-income', 'Ostali prihodi'],
-  ['interest-income', 'Prihodi od kamata'],
-  ['software-subscriptions', 'Pretplate na softver'],
-  ['equipment', 'Oprema'],
-  ['contractors', 'Vanjski suradnici'],
-  ['accounting-and-legal', 'Računovodstvo i pravne usluge'],
-  ['office-rent', 'Najam ureda'],
-  ['office-supplies', 'Uredski materijal'],
-  ['telecom', 'Telekomunikacije'],
-  ['travel', 'Putovanja'],
-  ['representation', 'Reprezentacija'],
-  ['car-costs', 'Troškovi automobila'],
-  ['car-insurance-interest-tax-and-fees', 'Osiguranje, kamate i pristojbe za automobil'],
-  ['insurance', 'Osiguranje'],
-  ['training', 'Edukacija'],
-  ['marketing', 'Marketing'],
-  ['bank-fees', 'Bankovne naknade'],
-  ['fines', 'Kazne'],
-  ['related-party-default-interest', 'Zatezne kamate povezanim osobama'],
-  ['other-costs', 'Ostali troškovi'],
-  ['vat', 'PDV'],
-  ['corporate-income-tax', 'Porez na dobit'],
-  ['payroll-contributions', 'Doprinosi na plaću'],
-  ['payroll-tax', 'Porez na plaću'],
-  ['dividend-tax', 'Porez na dividendu'],
-  ['local-fees', 'Lokalne naknade'],
-  ['late-payment-interest', 'Zatezne kamate'],
-  ['salary-net', 'Neto plaća'],
-  ['dividend', 'Dividenda'],
-  ['rent-owner', 'Najamnina vlasniku'],
-  ['benefits-from-company-costs', 'Koristi od troškova tvrtke'],
-  ['owner-loan-out', 'Zajam vlasniku'],
-  ['owner-loan-repaid', 'Vlasnik vraća zajam'],
-  ['loan-received', 'Primljeni zajam'],
-  ['loan-repayment', 'Otplata zajma'],
-  ['reimbursement-to-owner', 'Povrat troškova vlasniku'],
-  ['reimbursement-from-owner', 'Povrat troškova od vlasnika'],
-  ['internal-transfer', 'Interni prijenos'],
-  ['share-capital', 'Temeljni kapital'],
-])
-
-/** A category or family by Kuna's Croatian name for it, else its slug in words. */
-function croatianName(slug: string): string {
-  return SEEDED_NAMES.get(slug) ?? slugInWords(slug)
-}
-
 export const en = {
-  /** What a category or family is called while the file gives it no label: Kuna's name for one new books start with, else its slug in words. */
-  unlabelled: (slug: string) => slugInWords(slug),
   splits: {
     refusedKeptWhole: (account: string, date: CivilDate, amount: Money, why: string) => `The ${account} row of ${dayLabel(date)} for ${formatMoney(amount)} stays whole, since ${why}.`,
     refusedItemNamed: (account: string, date: CivilDate, amount: Money, why: string) => `The ${account} row of ${dayLabel(date)} for ${formatMoney(amount)} stays as ${why}.`,
@@ -131,7 +70,6 @@ export const en = {
 }
 
 export const hr: Translation<typeof en> = {
-  unlabelled: croatianName,
   splits: {
     refusedKeptWhole: (account, date, amount, why) => `Stavka računa „${account}” od ${dayLabel(date)} na ${formatMoney(amount)} ostaje cijela jer ${why}.`,
     refusedItemNamed: (account, date, amount, why) => `Stavka računa „${account}” od ${dayLabel(date)} na ${formatMoney(amount)} ostaje kako ${why}.`,

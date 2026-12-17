@@ -11,7 +11,8 @@ import { en as classWordsEnglish, hr as classWordsCroatian } from '../../src/app
 import { en as rulesEnglish, hr as rulesCroatian } from '../../src/apps/company/rules/presentation/words.ts'
 import { en as ruleChangesEnglish, hr as ruleChangesCroatian } from '../../src/apps/company/rules/domain/words.ts'
 import { en as transactionsEnglish, hr as transactionsCroatian } from '../../src/apps/company/transactions/presentation/words.ts'
-import { en as companyBooksEnglish, hr as companyBooksCroatian } from '../../src/apps/company/workbook/domain/words.ts'
+import { en as companyBooksEnglish, hr as companyBooksCroatian } from '../../src/apps/company/workbook/application/recordWords.ts'
+import { unlabelledName } from '../../src/apps/company/workbook/domain/seededNames.ts'
 import { en as importEnglish, hr as importCroatian } from '../../src/apps/company/imports/presentation/words.ts'
 import { en as importWritesEnglish, hr as importWritesCroatian } from '../../src/apps/company/imports/application/words.ts'
 import { en as onboardingEnglish, hr as onboardingCroatian } from '../../src/apps/company/onboarding/presentation/words.ts'
@@ -157,7 +158,7 @@ export const SCREEN_WORDS = {
     transactions: transactionsEnglish,
     rules: rulesEnglish,
     ruleChanges: ruleChangesEnglish.changes,
-    categoryName: companyBooksEnglish.unlabelled,
+    categoryName: (slug) => unlabelledName(slug, 'en'),
     editorFields: booksEnglish.fields,
     notAnIban: companyBooksEnglish.notAnIban,
     swatches: chartsEnglish.swatches,
@@ -258,7 +259,7 @@ export const SCREEN_WORDS = {
     transactions: transactionsCroatian,
     rules: rulesCroatian,
     ruleChanges: ruleChangesCroatian.changes,
-    categoryName: companyBooksCroatian.unlabelled,
+    categoryName: (slug) => unlabelledName(slug, 'hr'),
     editorFields: booksCroatian.fields,
     notAnIban: companyBooksCroatian.notAnIban,
     swatches: chartsCroatian.swatches,
