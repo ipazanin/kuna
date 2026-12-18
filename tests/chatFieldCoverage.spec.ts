@@ -373,6 +373,19 @@ const FIELD_SOURCES: readonly FieldSource[] = [
     from: ['target'],
     operations: [{ name: 'link-entry', renames: LINK_TARGET_RENAMES }],
   },
+  // The page for a new entry links it in its Save. The chat links an entry through link-entry, and one someone else paid for the person through add-entry's paidBy.
+  {
+    path: 'src/apps/spending/entries/application/entryWrites.ts#writeLinkedEntry',
+    from: ['target'],
+    anyOperation: true,
+    operations: [
+      { name: 'link-entry', renames: LINK_TARGET_RENAMES },
+      {
+        name: 'add-entry',
+        renames: { ...Object.fromEntries(['kind', 'link.app', 'link.kind', 'link.key', 'loanName', 'counterparty', 'direction'].map((field) => [field, 'paidBy'])), 'link.due': 'date' },
+      },
+    ],
+  },
   {
     path: 'src/apps/spending/entries/application/entryWrites.ts#writeEntrySplit',
     type: 'src/apps/spending/entries/domain/entrySplit.ts#ItemDraft',

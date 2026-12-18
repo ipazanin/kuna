@@ -42,6 +42,7 @@ import { recordIdOf } from '../src/shared/storage/domain/recordId'
 import { expectCountsOfChanges } from './fixtures/cardCounts'
 import { stepOf } from './fixtures/operationSteps'
 import { writeRows } from '../src/apps/spending/entries/application/rowRecords'
+import { newEntry, writeEntry } from '../src/apps/spending/entries/application/entryWrites'
 import { storedDataOn } from './fixtures/cardValues'
 import { exampleInput } from './fixtures/exampleInput'
 
@@ -1422,6 +1423,101 @@ describe('an entry’s link to Loans', () => {
     const refused = await desk.propose([stepOf(SPENDING_OPERATIONS, 'unlink-entry', { entry: desk.ref('transaction', entry) })])
 
     expect([refused.isError, refused.text]).toEqual([true, expect.stringContaining('parts link to different records')])
+  })
+})
+
+describe('an entry someone else paid for the person', () => {
+  const owedToYou = { app: 'loans', kind: 'informal-loan', key: 'made-up-owed-loan', due: null }
+  const movementOn = (day: string, key: string, movement: MovementKind, amount = 50): LinkTarget => ({
+    kind: 'movement',
+    link: { app: 'loans', kind: 'movement', key, due: null },
+    loan: owedToYou,
+    loanName: 'To Petra',
+    counterparty: 'Petra',
+    direction: 'owed-to-you',
+    day: parseCivilDate(day)!,
+    movement,
+    amount: moneyFromAmount(amount),
+  })
+  const targets: readonly LinkTarget[] = [
+    ...DESK_LOAN_TARGETS,
+    { kind: 'informal-loan', link: owedToYou, name: 'To Petra', counterparty: 'Petra', direction: 'owed-to-you' },
+    movementOn('2026-10-05', 'made-up-in-kind', 'repaid-in-kind'),
+    movementOn('2026-10-06', 'made-up-repaid', 'repaid'),
+  ]
+  const paidDesk = () => spendingDesk(used, { ...deskPorts(), linkTargets: () => targets, loanTargets: () => targets })
+  const paidBy = (desk: SpendingDesk, fields: Readonly<Record<string, unknown>> = {}) =>
+    stepOf(SPENDING_OPERATIONS, 'add-entry', {
+      account: null,
+      paidBy: 'To Petra',
+      date: '2026-10-05',
+      amount: -50,
+      payee: 'Konzum',
+      category: desk.ref('category', EXAMPLE_RECORDS['category-other']!),
+      ...fields,
+    })
+  const paidEntryOf = (desk: SpendingDesk) => bookOf(desk).transactions.find((row) => row.account === null)
+
+  it('adds it on no account, linked under its own category to the repaid-in-kind movement on its day for its amount, and one Undo takes it back', async () => {
+    const desk = await paidDesk()
+    await desk.propose([paidBy(desk)])
+    const result = await desk.accept()
+    expect(result.kind).toBe('done')
+    const entry = paidEntryOf(desk)!
+    expect(entry).toMatchObject({ amount: accountMoneyFromAmount(-50), payee: 'Konzum', source: 'typed' })
+    expect(
+      bookOf(desk)
+        .items.filter((part) => part.transaction === entry.id)
+        .map((part) => [part.category, part.link?.key]),
+    ).toEqual([[EXAMPLE_RECORDS['category-other'], 'made-up-in-kind']])
+    expect(bookOf(desk).problems).toEqual([])
+    if (result.kind === 'done') expect((await result.undo!()).kind).toBe('undone')
+    expect(paidEntryOf(desk)).toBeUndefined()
+  })
+
+  it('refuses an account beside paidBy or neither, money in, a loan Loans does not list, no in-kind movement on that day for that amount, and a movement another entry is linked to', async () => {
+    const desk = await paidDesk()
+    const refusedWith = async (fields: Readonly<Record<string, unknown>>) => (await desk.propose([paidBy(desk, fields)])).text
+    expect(await refusedWith({ account: desk.ref('account', DESK_ACCOUNTS.CURRENT.id) })).toContain('and not both')
+    expect(await refusedWith({ paidBy: null })).toContain('and not both')
+    expect(await refusedWith({ amount: 50 })).toContain('is money out')
+    expect(await refusedWith({ paidBy: 'To Ana' })).toContain('To Ana is not an informal loan Loans lists')
+    expect(await refusedWith({ amount: -49 })).toContain('To Petra has no movement on 2026-10-05')
+    expect(await refusedWith({ date: '2026-10-06' })).toContain('To Petra has no movement on 2026-10-06')
+    await desk.propose([paidBy(desk)])
+    expect((await desk.accept()).kind).toBe('done')
+    expect(await refusedWith({})).toContain('is linked to another entry already')
+  })
+
+  it('is refused by the file when the write the edit page uses puts it on no account with no movement linked', async () => {
+    const desk = await paidDesk()
+    const typed = newEntry({ account: null, date: parseCivilDate('2026-10-05')!, amount: accountMoneyFromAmount(-50), payee: 'Konzum', category: null, note: '', labels: [] })
+    await expect(desk.store.write('Added', (unit) => writeEntry(unit, desk.store.state.records!, null, typed, null))).rejects.toThrow('is not linked to a movement on the informal loan')
+    expect(paidEntryOf(desk)).toBeUndefined()
+  })
+
+  it('refuses to change, delete, link, unlink, move between accounts or join to a shared cost, since its edit page writes its movement in Loans with it, and sends the person there', async () => {
+    const desk = await paidDesk()
+    await desk.propose([paidBy(desk)])
+    expect((await desk.accept()).kind).toBe('done')
+    const entry = desk.ref('transaction', paidEntryOf(desk)!.id)
+    const steps = [
+      changeEntry(desk, paidEntryOf(desk)!.id, { note: 'Checked' }),
+      stepOf(SPENDING_OPERATIONS, 'delete-entry', { entry }),
+      stepOf(SPENDING_OPERATIONS, 'link-entry', { entry, loan: 'From Marko', due: '2026-10-12' }),
+      stepOf(SPENDING_OPERATIONS, 'unlink-entry', { entry }),
+      stepOf(SPENDING_OPERATIONS, 'change-transfer', { entry, from: desk.ref('account', DESK_ACCOUNTS.CURRENT.id), to: desk.ref('account', DESK_ACCOUNTS.SAVINGS.id) }),
+      stepOf(SPENDING_OPERATIONS, 'join-shared-cost', { sharedCost: desk.ref('shared-cost', EXAMPLE_RECORDS['shared-cost']!), entries: [{ entry, part: null }] }),
+    ]
+    for (const step of steps) {
+      const refused = await desk.propose([step])
+      expect([step.op, refused.isError, refused.text]).toEqual([step.op, true, expect.stringContaining(words.refusals.entries.paidForYou)])
+    }
+    expect(
+      bookOf(desk)
+        .items.filter((part) => part.transaction === paidEntryOf(desk)!.id)
+        .map((part) => part.link?.key),
+    ).toEqual(['made-up-in-kind'])
   })
 })
 

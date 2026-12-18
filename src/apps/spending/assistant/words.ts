@@ -184,6 +184,9 @@ export const en = {
       legTakesNoPayee: "That entry is a transfer's leg, a move between the person's own accounts, so it takes no payee.",
       splitKeepsAmount: 'That entry is split, so its amount stays. remove-split takes the split off first.',
       noPayeeToFlag: 'That entry has no payee to flag.',
+      accountOrPaidBy: 'An entry takes an account, or paidBy when someone else paid for the person, and not both.',
+      paidForYou:
+        "Someone else paid that entry for the person, so it goes with its movement in Loans, and the chat writes one file per card. The person changes, links or deletes it on the entry's edit page, which writes both.",
     },
     events: {
       needsName: 'An event needs a name.',
@@ -238,6 +241,11 @@ export const en = {
       noSuchPart: (count: number, partNumber: number) => `The entry has ${count} parts, so part ${partNumber} is not one of them.`,
       notAnAsset: (name: string) => `${name} is not an asset in Assets, so the link needs the day of the record it names.`,
       partsLinkApart: "That entry's parts link to different records. The person takes each part's link off on the entry's edit page.",
+      paidForYouIsMoneyOut: 'Someone else paying for the person is money out, so the amount is below zero.',
+      noInformalLoan: (name: string) => `${name} is not an informal loan Loans lists. Whoever paid for the person needs one in Loans first.`,
+      noPaidForYouMovement: (name: string, day: string) =>
+        `${name} has no movement on ${day} for this entry's whole amount in euros that someone else paying can be: repaid in kind on a loan owed to the person, or borrowed in kind on one they owe. A Loans card adds it first, or the person adds the entry on Spending's page for a new entry, which adds both.`,
+      paidForYouMovementLinked: (name: string, day: string) => `The movement of ${name} on ${day} that this entry can be is linked to another entry already.`,
       noLink: 'That entry has no link.',
     },
     payees: {
@@ -423,7 +431,7 @@ export const en = {
     higher: { label: 'Why was this month higher?', prompt: 'Why was my spending this month higher or lower than last month?' },
   },
   reads: {
-    transaction: 'Money in or out of one account: each row of a statement and each typed entry.',
+    transaction: 'Money in or out of one account, or money someone else paid for the person: each row of a statement and each typed entry.',
     account: 'Your own accounts, one per currency.',
     category: 'Groups and their categories.',
     label: 'Names that group money across categories and months, such as a trip or a renovation. A part of an entry carries the labels put on it.',
@@ -746,6 +754,9 @@ export const hr: Translation<typeof en> = {
       legTakesNoPayee: 'Taj je unos strana prijenosa, novac koji se seli između osobinih računa, pa nema primatelja.',
       splitKeepsAmount: 'Taj je unos podijeljen, pa iznos ostaje. Podjelu najprije skida „remove-split”.',
       noPayeeToFlag: 'Taj unos nema primatelja kojeg bi se moglo označiti.',
+      accountOrPaidBy: 'Unos ima račun ili „paidBy” kad je netko drugi platio za osobu, a ne oboje.',
+      paidForYou:
+        'Taj je unos netko drugi platio za osobu, pa ide uz svoju promjenu u Kreditima, a chat po kartici piše jednu datoteku. Osoba ga mijenja, povezuje ili briše na stranici za uređivanje unosa, koja piše oboje.',
     },
     events: {
       needsName: 'Događaj treba naziv.',
@@ -798,6 +809,11 @@ export const hr: Translation<typeof en> = {
       costNeedsCategory: (name, said) => `Ovaj unos čeka kategoriju, pa trošak imovine ${name} treba kategoriju pod koju ide. ${said}`,
       incomeNeedsCategory: (name, said) => `Ovaj unos čeka kategoriju, pa prihod od imovine ${name} treba kategoriju pod koju ide. ${said}`,
       noSuchPart: (count, partNumber) => `Broj dijelova unosa: ${count}, pa dio ${partNumber} nije među njima.`,
+      paidForYouIsMoneyOut: 'Kad netko drugi plati za osobu, to je isplata, pa je iznos ispod nule.',
+      noInformalLoan: (name) => `„${name}” nije pozajmica koju Krediti navode. Za onoga tko je platio za osobu najprije treba pozajmica u Kreditima.`,
+      noPaidForYouMovement: (name, day) =>
+        `Pozajmica „${name}” nema promjenu na dan ${day} za cijeli iznos ovog unosa u eurima koja može biti tuđe plaćanje: „vraćeno u naravi” na pozajmici koja se duguje osobi ili „posuđeno u naravi” na onoj koju osoba duguje. Najprije je doda kartica Kredita, ili osoba dodaje unos na stranici Potrošnje za novi unos, koja dodaje oboje.`,
+      paidForYouMovementLinked: (name, day) => `Promjena pozajmice „${name}” na dan ${day} koja može biti ovaj unos već je povezana s drugim unosom.`,
       notAnAsset: (name) => `${name} nije imovina u Imovini, pa poveznica treba dan zapisa koji navodi.`,
       partsLinkApart: 'Dijelovi tog unosa povezani su s različitim zapisima. Osoba skida poveznicu svakog dijela na stranici za uređivanje unosa.',
       noLink: 'Taj unos nema poveznicu.',
@@ -984,7 +1000,7 @@ export const hr: Translation<typeof en> = {
     higher: { label: 'Zašto je ovaj mjesec viši?', prompt: 'Zašto mi je potrošnja ovaj mjesec viša ili niža nego prošli mjesec?' },
   },
   reads: {
-    transaction: 'Novac koji ulazi na račun ili izlazi s njega: svaki redak izvoda i svaki upisani unos.',
+    transaction: 'Novac koji ulazi na račun ili izlazi s njega, ili novac koji je netko drugi platio za osobu: svaki redak izvoda i svaki upisani unos.',
     account: 'Vaši računi, po jedan za svaku valutu.',
     category: 'Skupine i njihove kategorije.',
     label: 'Nazivi koji grupiraju novac preko kategorija i mjeseci, kao putovanje ili obnova. Dio unosa nosi oznake koje su mu stavljene.',

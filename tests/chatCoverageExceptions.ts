@@ -20,22 +20,17 @@ export const CHAT_EXCEPTIONS: readonly ChatException[] = [
   },
   {
     reason:
-      'Adding an entry already linked to its record in another app, which the page that adds an entry writes in one Save with one Undo, also beside a record it adds in Loans or Company. The chat adds an entry through add-entry and links it through link-entry, a later step of the same card.',
-    paths: ['src/apps/spending/entries/application/entryWrites.ts#writeLinkedEntry'],
+      "Adding an entry someone else paid for you on the page for a new entry, which adds its movement in Loans and then the entry linked to it, two files under one Undo. The chat writes one app's file per card, so add-entry with paidBy links the new entry to its movement already in Loans.",
+    paths: ['src/apps/spending/entries/application/paidForYouWrites.ts#addPaidForYou'],
   },
   {
     reason:
-      "Deleting an entry someone else paid for you from its edit page, which deletes the entry in Spending and then its movement in Loans, two files under one Undo. The chat writes one app's file per card, so it cannot delete such an entry together with its movement.",
-    paths: ['src/apps/spending/entries/application/paidForYouWrites.ts#deletePaidForYou'],
-  },
-  {
-    reason:
-      "Adding, changing or moving on or off an account an entry someone else paid for you on its edit page, which writes its movement in Loans and the entry in Spending, two files under one Undo. The chat writes one app's file per card, so it cannot write both together.",
+      "Changing, moving on or off an account, or deleting an entry someone else paid for you on its edit page, which writes its movement in Loans and the entry in Spending, two files under one Undo. The chat writes one app's file per card, so change-entry, delete-entry, link-entry and unlink-entry refuse such an entry and send the person to its edit page.",
     paths: [
-      'src/apps/spending/entries/application/paidForYouWrites.ts#addPaidForYou',
       'src/apps/spending/entries/application/paidForYouWrites.ts#paidForYouInstead',
       'src/apps/spending/entries/application/paidForYouWrites.ts#changePaidForYou',
       'src/apps/spending/entries/application/paidForYouWrites.ts#paidFromAccount',
+      'src/apps/spending/entries/application/paidForYouWrites.ts#deletePaidForYou',
     ],
   },
   {

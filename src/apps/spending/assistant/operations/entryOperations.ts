@@ -2,8 +2,10 @@ import { NUMBER, NUMBER_OR_NULL, TEXT, TEXT_OR_NULL, choiceOf, dayOf, found, inp
 import { openedBy } from './accountOperations'
 import { givenPartPayee } from './splitOperations'
 import { legsOf } from './transferOperations'
+import { addPaidForYou, refusedIfPaidForYou } from './linkOperations'
 import { moveToItems } from '../../entries/application/rowRecords'
 import { newEntry, removeEntry, writeEntry } from '../../entries/application/entryWrites'
+import type { AppTargets, LinkTarget } from '../../links/domain/linkTarget'
 import { fixedByBank } from '../../entries/domain/bankRows'
 import { fileRows } from '../../statements/application/statementWrites'
 import { setPayeeParty } from '../../payees/application/payeeWrites'
@@ -33,22 +35,28 @@ const COUNTS_UNDER: StrictSchema = {
     'Who the entry\'s money counts under on the payee report when not its payee, "" for its payee, or null to leave it. A name no payee or entry has yet becomes a payee marked as a person. The payee stays who was paid.',
 }
 
+/** The informal loan of the person who paid an entry for the owner, which the chat names as Loans lists it. */
+const PAID_BY: StrictSchema = {
+  type: ['string', 'null'],
+  description: 'When someone else paid for the person, the name of the informal loan with whoever paid, as Loans lists it, and account is null. Null for an entry on an account.',
+}
+
 /** What the entry's edit page does to a plain entry: add one, or file or fix one. */
 export const ENTRY_OPERATIONS: readonly AssistantOperation[] = [
   {
     name: 'add-entry',
     about:
-      "A typed entry. Credits above zero, debits below, in the account's currency. category may be null to wait on To review. countsUnder is who the money counts under when not the payee, such as a friend a gift from a shop was for, or null.",
-    input: inputOf({ account: TEXT, date: TEXT, amount: NUMBER, payee: TEXT, category: TEXT_OR_NULL, note: TEXT, countsUnder: COUNTS_UNDER }),
+      "A typed entry on one of the person's accounts, or one someone else paid for them. Credits above zero, debits below, in the account's currency. category may be null to wait on To review. countsUnder is who the money counts under when not the payee, such as a friend a gift from a shop was for, or null. With paidBy in place of account, the entry is money out in euros that moves none of the person's accounts, linked to its movement already in Loans: on that loan, on the entry's date, for its whole amount, repaid in kind on a loan owed to the person or borrowed in kind on one they owe. Without that movement, a Loans card adds it first, or the person adds the entry on Spending's page for a new entry, which adds both.",
+    input: inputOf({ account: TEXT_OR_NULL, paidBy: PAID_BY, date: TEXT, amount: NUMBER, payee: TEXT, category: TEXT_OR_NULL, note: TEXT, countsUnder: COUNTS_UNDER }),
     refs: { account: ACCOUNT_RECORDS.name, category: CATEGORY_RECORDS.name },
     creates: TRANSACTION_RECORDS.name,
     alone: false,
-    example: { account: 'account', date: '2026-11-01', amount: -12.5, payee: 'A shop', category: 'category', note: '', countsUnder: null },
+    example: { account: 'account', paidBy: null, date: '2026-11-01', amount: -12.5, payee: 'A shop', category: 'category', note: '', countsUnder: null },
   },
   {
     name: 'change-entry',
     about:
-      "Files a row under a category, or fixes its account, kind, date, amount, payee or note. kind is out or in, and sets the amount's sign. A row a statement brought keeps its account and what the bank said, and on an account the bank fills its date and amount too. A transfer's leg given a kind or another category becomes a plain entry, and its other leg goes. Otherwise a leg takes a new account, date or amount only through change-transfer, and no payee. countsUnder is as in add-entry, for an entry not split. category none takes the category off, so the entry waits on To review, and a row a statement brought is then filed by nobody, so it may pair as a transfer and a rule may file it again. A split entry, a transfer's leg and a linked entry keep theirs. Null leaves a field as it is.",
+      "Files a row under a category, or fixes its account, kind, date, amount, payee or note. kind is out or in, and sets the amount's sign. A row a statement brought keeps its account and what the bank said, and on an account the bank fills its date and amount too. A transfer's leg given a kind or another category becomes a plain entry, and its other leg goes. Otherwise a leg takes a new account, date or amount only through change-transfer, and no payee. countsUnder is as in add-entry, for an entry not split. category none takes the category off, so the entry waits on To review, and a row a statement brought is then filed by nobody, so it may pair as a transfer and a rule may file it again. A split entry, a transfer's leg and a linked entry keep theirs. Null leaves a field as it is. An entry someone else paid for the person changes only on its edit page.",
     input: inputOf({
       entry: TEXT,
       account: TEXT_OR_NULL,
@@ -71,7 +79,7 @@ export const ENTRY_OPERATIONS: readonly AssistantOperation[] = [
 /** What Delete on the entry's edit page does. */
 export const DELETE_ENTRY: AssistantOperation = {
   name: 'delete-entry',
-  about: 'Deletes an entry, with its other leg and its receipt.',
+  about: 'Deletes an entry, with its other leg and its receipt. An entry someone else paid for the person is deleted on its edit page, with its movement in Loans.',
   input: inputOf({ entry: TEXT }),
   refs: { entry: TRANSACTION_RECORDS.name },
   creates: null,
@@ -111,7 +119,7 @@ export function isEntryStep(operation: string): boolean {
 /** Changes a plain entry or a transfer's leg as the entry's edit page does, refused where a leg or a bank's row keeps a field. */
 function changeEntry(unit: UnitOfWork, book: SpendingBook, records: SpendingRecords, field: Readonly<Record<string, never>>, idOf: (value: unknown) => string): void {
   const accountOf = (value: unknown): Account => found(book.accounts, idOf(value), 'account')
-  const before = itemizedRow(book, found(book.transactions, idOf(field['entry']), 'row'))
+  const before = itemizedRow(book, refusedIfPaidForYou(found(book.transactions, idOf(field['entry']), 'row')))
   const kind = choiceOf(['out', 'in'], field['kind'], 'kind')
   const uncategorised = field['category'] === NONE_REF
   const filedUnder: Category | null = field['category'] === null || uncategorised ? null : found(book.categories, idOf(field['category']), 'category')
@@ -173,14 +181,17 @@ export function writeEntryStep(
   operation: string,
   field: Readonly<Record<string, never>>,
   idOf: (value: unknown) => string,
+  loans: AppTargets<LinkTarget>,
 ): ItemizedRow | null {
   const rowOf = (value: unknown): Transaction => found(book.transactions, idOf(value), 'row')
   switch (operation) {
     case 'add-entry': {
-      const account = found(book.accounts, idOf(field['account']), 'account')
+      const paidBy = field['paidBy'] as string | null
+      if ((field['account'] === null) === (paidBy === null)) throw new StepRefused(words.refusals.entries.accountOrPaidBy)
+      const account = paidBy === null ? found(book.accounts, idOf(field['account']), 'account') : null
       const entry = newEntry({
-        account: account.id,
-        date: openedBy(dayOf(field['date']), [account]),
+        account: account?.id ?? null,
+        date: account === null ? dayOf(field['date']) : openedBy(dayOf(field['date']), [account]),
         amount: accountMoneyFromAmount(field['amount']),
         payee: field['payee'],
         category: field['category'] === null ? null : found(book.categories, idOf(field['category']), 'category').id,
@@ -188,6 +199,7 @@ export function writeEntryStep(
         labels: [],
         ...(givenPartPayee(records, field['countsUnder']) === null ? {} : { countsUnder: field['countsUnder'] }),
       })
+      if (paidBy !== null) return addPaidForYou(unit, book, records, entry, loans, paidBy)
       writeEntry(unit, records, null, entry, null)
       return entry
     }
@@ -195,7 +207,7 @@ export function writeEntryStep(
       changeEntry(unit, book, records, field, idOf)
       return null
     case 'delete-entry':
-      removeEntry(unit, records, rowOf(field['entry']))
+      removeEntry(unit, records, refusedIfPaidForYou(rowOf(field['entry'])))
       return null
     case 'flag-person': {
       const entry = rowOf(field['entry'])

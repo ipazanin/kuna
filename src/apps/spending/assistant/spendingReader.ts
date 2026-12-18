@@ -260,9 +260,14 @@ function linkRead(item: TransactionItem, targetsOf: (app: string) => AppTargets<
 
 const TRANSACTION_FIELDS: FieldDocs<Transaction> = {
   id: { exposure: 'ref', to: TRANSACTION_RECORDS.name, meaning: 'The entry.' },
-  account: { exposure: 'ref', to: ACCOUNT_RECORDS.name, meaning: 'The account it is on.' },
+  account: {
+    exposure: 'ref',
+    to: ACCOUNT_RECORDS.name,
+    meaning:
+      'The account it is on, or empty when someone else paid for the person. Such an entry is money out that moves none of their accounts, and every part links to its movement in Loans: repaid in kind when whoever paid owes the person, borrowed in kind when the person owes them.',
+  },
   date: { exposure: 'plain', meaning: 'The day.' },
-  amount: { exposure: 'plain', amount: 'account', sign: 'either', meaning: "Credits above zero, debits below, in the account's currency." },
+  amount: { exposure: 'plain', amount: 'account', sign: 'either', meaning: "Credits above zero, debits below, in the account's currency, or in euros when someone else paid." },
   payee: { exposure: 'party', meaning: 'Who was paid or who paid. An alias for a person Kuna knows, a shop or a company as it is. Its parts say what the money is.' },
   source: { exposure: 'plain', meaning: 'typed, statement or receipt.' },
   pair: { exposure: 'ref', to: TRANSACTION_RECORDS.name, meaning: 'The other leg of a transfer between own accounts.' },
@@ -889,7 +894,10 @@ export function spendingReader(reading: SpendingReading): AppReader {
         ),
         dated: null,
         rows: () => rows((book) => [...book.transactions.flatMap((row) => itemsOf(book, row)), ...book.items.filter((line) => line.transaction === null)]),
-        currencyOf: (line) => accountCurrency(rows((book) => book.transactions).find((row) => row.id === line.transaction)?.account ?? ''),
+        currencyOf: (line) => {
+          const row = rows((book) => book.transactions).find((held) => held.id === line.transaction)
+          return row === undefined ? EURO : entryCurrency(row, accountsById())
+        },
         payCheck,
       }),
       readableKind<SharedCostLine>({

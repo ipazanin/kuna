@@ -218,7 +218,7 @@ function plannedSteps(
       continue
     }
     if (isEntryStep(operation)) {
-      const added = writeEntryStep(unit, book, records(), operation, field, idOf)
+      const added = writeEntryStep(unit, book, records(), operation, field, idOf, loans)
       if (added !== null) {
         book = { ...book, transactions: [...book.transactions, added.row], items: [...book.items, ...added.items] }
         if (as !== null) made.set(as, added.row.id)

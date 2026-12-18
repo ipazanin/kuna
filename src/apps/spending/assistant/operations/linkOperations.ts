@@ -1,10 +1,11 @@
 import { TEXT, choiceOf, dayOf, found, inputOf } from '../../../../shared/app/operationInput'
-import { linkEntry, unlinkEntry } from '../../entries/application/entryWrites'
+import { linkEntry, unlinkEntry, writeLinkedEntry } from '../../entries/application/entryWrites'
 import { heldItemsOf } from '../../entries/application/rowRecords'
 import type { LinkedEntry } from '../../links/domain/linkFiling'
-import { ASSET_USES, mayAddToCompany, mayLinkTo } from '../../links/domain/linkTarget'
+import { ASSET_USES, mayAddToCompany, mayLinkTo, paidForYouMovement, sameRecord } from '../../links/domain/linkTarget'
 import type { AppTargets, AssetTarget, CashMovementTarget, ExtraPaymentTarget, InstalmentTarget, LinkTarget, MovementTarget } from '../../links/domain/linkTarget'
 import type { Account } from '../../workbook/domain/account'
+import { paidForYou } from '../../workbook/domain/transaction'
 import type { Transaction } from '../../workbook/domain/transaction'
 import type { TransactionItem } from '../../workbook/domain/transactionItem'
 import { fold } from '../../../../shared/text/fold'
@@ -19,6 +20,7 @@ import type { AssistantOperation } from '../../../../shared/app/assistantOperati
 import { StepRefused } from '../../../../shared/app/proposedWrites'
 import { words } from '../words'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
+import { EURO } from '../../../../shared/money/currencyCode'
 import { language } from '../../../../shared/text/language'
 import type { UnitOfWork } from '../../../../shared/storage/application/repository'
 
@@ -27,7 +29,7 @@ export const LINK_OPERATIONS: readonly AssistantOperation[] = [
   {
     name: 'link-entry',
     about:
-      "Links an entry to the record in Loans it is, in place of any link it had, by the loan's name as Loans lists it and a day: a bank loan's instalment or interim interest by its due date, or an extra payment or an informal loan's movement by its day. A movement or an extra payment must be in Loans already. On a loan owed to the person, money out is a movement of money lent or paid for the borrower and money in is a repayment. On a loan the person owes, money out is a repayment or a payment for the lender and money in is money borrowed. An instalment on money out of an account in euros splits a filed entry into the plan's interest under its category, principal under Loan principal, which counts as no spending, and what differs from the plan under its category. An extra payment files the whole entry under Loan principal, and an informal loan or its movement under Loans to and from people. With Company as the loan, it links a payment between the person's company and them on that day the way the entry's money went, filed by what its money is, or for money out a cost they paid for the company that day, filed under For the company. With the name of a broker's account in Investments as the loan, it links money out to a deposit into that account made on that day, from the entry's day to 7 days after it, or money in to a withdrawal made on that day, up to 7 days before it. An entry with no category goes under Saved to investments, and one with a category keeps it. With the name of an asset in Assets as the loan and no day, it links the entry to that asset by its use: bought for its purchase, which files money out whole under Bought assets and counts as no spending, cost for a cost of owning it on money out, or income for income it earned on money in, both of which keep the entry's category. A cost or income on an entry waiting for a category needs the category it goes under, and on an entry with parts it may link only the parts named by their number.",
+      "Links an entry to the record in Loans it is, in place of any link it had, by the loan's name as Loans lists it and a day: a bank loan's instalment or interim interest by its due date, or an extra payment or an informal loan's movement by its day. A movement or an extra payment must be in Loans already. On a loan owed to the person, money out is a movement of money lent or paid for the borrower and money in is a repayment. On a loan the person owes, money out is a repayment or a payment for the lender and money in is money borrowed. An instalment on money out of an account in euros splits a filed entry into the plan's interest under its category, principal under Loan principal, which counts as no spending, and what differs from the plan under its category. An extra payment files the whole entry under Loan principal, and an informal loan or its movement under Loans to and from people. With Company as the loan, it links a payment between the person's company and them on that day the way the entry's money went, filed by what its money is, or for money out a cost they paid for the company that day, filed under For the company. With the name of a broker's account in Investments as the loan, it links money out to a deposit into that account made on that day, from the entry's day to 7 days after it, or money in to a withdrawal made on that day, up to 7 days before it. An entry with no category goes under Saved to investments, and one with a category keeps it. With the name of an asset in Assets as the loan and no day, it links the entry to that asset by its use: bought for its purchase, which files money out whole under Bought assets and counts as no spending, cost for a cost of owning it on money out, or income for income it earned on money in, both of which keep the entry's category. A cost or income on an entry waiting for a category needs the category it goes under, and on an entry with parts it may link only the parts named by their number. An entry someone else paid for the person keeps its movement, which only its edit page changes.",
     input: inputOf({
       entry: TEXT,
       loan: TEXT,
@@ -54,7 +56,7 @@ export const LINK_OPERATIONS: readonly AssistantOperation[] = [
   },
   {
     name: 'unlink-entry',
-    about: 'Takes the link to a record in another app off an entry. The entry keeps its category.',
+    about: 'Takes the link to a record in another app off an entry. The entry keeps its category. An entry someone else paid for the person keeps its link.',
     input: inputOf({ entry: TEXT }),
     refs: { entry: TRANSACTION_RECORDS.name },
     creates: null,
@@ -95,6 +97,50 @@ function linkedTarget(loans: AppTargets<LinkTarget>, row: Transaction, account: 
   if (target.kind === 'instalment') throw new StepRefused(said.instalmentIsMoneyOut(name))
   if (target.kind === 'extra-payment') throw new StepRefused(said.extraPaymentIsMoneyOut(name))
   throw new StepRefused(row.amount < 0 ? said.movementOfMoneyOut[target.direction](name) : said.movementOfMoneyIn[target.direction](name))
+}
+
+/**
+ * The entry, refused when someone else paid it for the person: its edit page writes the entry and its movement in Loans together,
+ * and the chat writes one file per card.
+ */
+export function refusedIfPaidForYou(row: Transaction): Transaction {
+  if (paidForYou(row)) throw new StepRefused(words.refusals.entries.paidForYou)
+  return row
+}
+
+/**
+ * Adds an entry someone else paid for the person, linked in the same write to its movement already in Loans on the informal loan of
+ * that name. The chat writes one file per card, so it never adds the movement itself.
+ */
+export function addPaidForYou(unit: UnitOfWork, book: SpendingBook, records: SpendingRecords, entry: ItemizedRow, loans: AppTargets<LinkTarget>, name: string): ItemizedRow {
+  const place = { currency: EURO, categories: book.categories, language, notes: linkWords.notes }
+  return writeLinkedEntry(unit, records, null, entry, paidForYouTarget(book, loans, entry.row, name), place).entry
+}
+
+/**
+ * The movement in Loans an entry someone else paid for the person links to: on the informal loan of that name, one `mayLinkTo`
+ * allows on the entry's day for its whole amount, as `paidForYouMovement` gives it, and linked to no other entry of the book.
+ */
+function paidForYouTarget(book: Pick<SpendingBook, 'items'>, loans: AppTargets<LinkTarget>, row: Transaction, name: string): MovementTarget {
+  const said = words.refusals.links
+  if (row.amount >= 0) throw new StepRefused(said.paidForYouIsMoneyOut)
+  const listed = readLoans(loans)
+  if (!listed.some((target) => (target.kind === 'informal-loan' && fold(target.name) === fold(name)) || (target.kind === 'movement' && fold(target.loanName) === fold(name)))) {
+    throw new StepRefused(said.noInformalLoan(name))
+  }
+  const fits = listed.filter(
+    (target): target is MovementTarget =>
+      target.kind === 'movement' &&
+      fold(target.loanName) === fold(name) &&
+      mayLinkTo(row, null, target) &&
+      target.day === row.date &&
+      target.amount === paidForYouMovement(row, target.direction).amount,
+  )
+  const free = fits.filter((target) => !book.items.some((part) => part.link !== null && sameRecord(part.link, target.link)))
+  if (free.length > 1) throw new StepRefused(said.loanRecordsShareDay(name))
+  const [target] = free
+  if (target !== undefined) return target
+  throw new StepRefused(fits.length > 0 ? said.paidForYouMovementLinked(name, row.date) : said.noPaidForYouMovement(name, row.date))
 }
 
 /** The name a step gives in place of a loan's to link a payment between the person's company and them. */
@@ -208,7 +254,7 @@ export function writeLinkStep(
   idOf: (value: unknown) => string,
   targets: LinkTargetsOfStep,
 ): LinkedEntry | null {
-  const row = found(book.transactions, idOf(field['entry']), 'row')
+  const row = refusedIfPaidForYou(found(book.transactions, idOf(field['entry']), 'row'))
   const held = heldItemsOf(records)(row)
   if (operation === 'link-entry') {
     const account = found(book.accounts, idOf(row.account), 'account')

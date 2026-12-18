@@ -161,7 +161,11 @@ const MOVEMENT_FIELDS: FieldDocs<Movement> = {
   id: { exposure: 'ref', to: MOVEMENT_RECORDS.name, meaning: 'The movement.' },
   loan: { exposure: 'ref', to: INFORMAL_LOAN_RECORDS.name, meaning: 'The informal loan.' },
   date: { exposure: 'plain', meaning: 'The day.' },
-  kind: { exposure: 'plain', meaning: 'borrowed and borrowed-in-kind raise what is owed. repaid, repaid-in-kind and forgiven lower it.' },
+  kind: {
+    exposure: 'plain',
+    meaning:
+      'borrowed and borrowed-in-kind raise what is owed. repaid, repaid-in-kind and forgiven lower it. borrowed-in-kind is the lender paying something for the borrower, and repaid-in-kind the borrower paying something for the lender. So on a loan owed to the person, borrowed-in-kind is them paying for the borrower and repaid-in-kind the borrower paying for them. On a loan the person owes, repaid-in-kind is them paying for the lender and borrowed-in-kind the lender paying for them. A movement someone else paid for the person is kept by its entry in Spending.',
+  },
   amount: { exposure: 'plain', amount: 'app', sign: 'zero-or-more', meaning: 'Above zero. The kind gives its direction.' },
   note: { exposure: 'free-text', meaning: "The owner's note." },
 }

@@ -1,5 +1,6 @@
 import { NUMBER, NUMBER_OR_NULL, TEXT, TEXT_OR_NULL, dayOf, found, inputOf } from '../../../../shared/app/operationInput'
 import { openedBy } from './accountOperations'
+import { refusedIfPaidForYou } from './linkOperations'
 import { writeTransfer } from '../../entries/application/entryWrites'
 import { words as feeWords } from '../../entries/application/words'
 import { fixedByBank } from '../../entries/domain/bankRows'
@@ -97,7 +98,7 @@ export function writeTransferStep(unit: UnitOfWork, book: SpendingBook, records:
     writeTransfer(unit, records, null, null, typed)
     return
   }
-  const before = found(book.transactions, idOf(field['entry']), 'row')
+  const before = refusedIfPaidForYou(found(book.transactions, idOf(field['entry']), 'row'))
   const legs = legsOf(book, before)
   const legRows = legs?.map(({ row }) => row) ?? null
   const isOut = legs !== null || before.amount < 0
