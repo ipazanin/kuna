@@ -618,6 +618,7 @@ export function planFlowIn(language) {
     if (slug === null) throw new Error('no category without a plan row to plan')
 
     await openPlanCategory(page, press, slug)
+    await elementSays(page, '[data-testid="plan-save"]', [words.saveButton.add], 'the plan of a category with no plan row does not say Add')
     await setField(await page.$('[data-testid="plan-every-month"]'), '120')
     await setField(await page.$('[data-testid="plan-month-1"]'), '300')
     await inspect?.('plan a category')
@@ -630,6 +631,7 @@ export function planFlowIn(language) {
     await dismissToasts(page)
 
     await openPlanCategory(page, press, slug)
+    await elementSays(page, '[data-testid="plan-save"]', [words.saveButton.save], 'the plan of a category with a plan row does not say Save')
     await setField(await page.$('[data-testid="plan-every-month"]'), '130')
     await inspect?.('edit a plan')
     await pressSelector(page, press, '[data-testid="plan-save"]')

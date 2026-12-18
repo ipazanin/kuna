@@ -107,7 +107,7 @@ async function clear(): Promise<void> {
     changes
     :title="words.planDialogs.ownerPay.title(year)"
     :description="words.planDialogs.ownerPay.description"
-    :save="{ form: 'owner-pay-plan', adding: false, loading: writes.saving('save'), disabled: writes.busy.value || writes.refused.value, testId: 'owner-pay-save' }"
+    :save="{ form: 'owner-pay-plan', adding: lines.length === 0, loading: writes.saving('save'), disabled: writes.busy.value || writes.refused.value, testId: 'owner-pay-save' }"
   >
     <form id="owner-pay-plan" class="flex flex-col gap-4" data-testid="owner-pay-plan-form" @submit.prevent="save">
       <UFormField :label="words.planDialogs.ownerPay.fromJanuary" :error="(tried && errors.first) || false">

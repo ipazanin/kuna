@@ -117,7 +117,7 @@ async function remove(): Promise<void> {
     :title="words.targets.set"
     :description="text.description"
     width="xl"
-    :save="{ form: 'targets', adding: false, loading: writes.saving('save'), disabled: writes.busy.value || writes.refused.value, testId: 'targets-save' }"
+    :save="{ form: 'targets', adding: book.targets.length === 0, loading: writes.saving('save'), disabled: writes.busy.value || writes.refused.value, testId: 'targets-save' }"
   >
     <FormGrid id="targets" as="form" data-testid="targets-form" @submit.prevent="save">
       <ChoiceButtons v-model="mix" :options="MIX_OPTIONS" :label="text.mix" class="sm:col-span-2" data-testid="targets-mix" />
