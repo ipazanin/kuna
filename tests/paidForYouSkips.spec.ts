@@ -11,6 +11,7 @@ import { receiptMatches, splittableRows } from '../src/apps/spending/receipts/do
 import { repeatsWithoutShortcut, shortcutDraftOf } from '../src/apps/spending/shortcuts/domain/shortcuts'
 import type { StatementRow, StatementRows } from '../src/apps/spending/statements/domain/statementRows'
 import { rowItemsOf } from '../src/apps/spending/workbook/domain/rowItems'
+import { SOMEONE_ELSE_PAID, accountChoiceOf } from '../src/apps/spending/workbook/domain/transaction'
 import { accountMoneyFromAmount } from '../src/shared/money/accountMoney'
 import { NO_RATES } from '../src/shared/money/rateBook'
 import { civil, euros } from './fixtures/ledger'
@@ -90,10 +91,19 @@ describe('money someone else paid for you, which no account holds', () => {
     expect(repeatsWithoutShortcut(book, { account: OTP.id, payee: 'Konzum', amount: PAID.amount, category: category('Food/Groceries').id }, civil('2026-10-22'))).toBe(false)
   })
 
-  it("moves no account's balance and counts its money on no account", () => {
-    const book = spendingBook([PAID])
+  it("moves no account's balance and counts its money on a line of its own beside the accounts, apart from the shared costs' line", () => {
+    const book = spendingBook([PAID, row(OTP, '2026-10-21', -20, 'Food/Groceries')])
 
-    expect(accountOnDay(OTP, book.transactions, DAY, NO_RATES).balance).toBe(OTP.opening)
-    expect(accountTotals(countedRows(book, NO_RATES), CATEGORIES).map((totals) => [totals.account, totals.spent])).toEqual([[null, euros(50)]])
+    expect(accountOnDay(OTP, spendingBook([PAID]).transactions, DAY, NO_RATES).balance).toBe(OTP.opening)
+    expect(accountTotals(countedRows(book, NO_RATES), CATEGORIES).map((totals) => [totals.account, totals.spent])).toEqual([
+      [SOMEONE_ELSE_PAID, euros(50)],
+      [OTP.id, euros(20)],
+    ])
+  })
+
+  it('sits under Someone else paid where every other row sits under its account', () => {
+    const onOtp = row(OTP, '2026-10-21', -20, 'Food/Groceries')
+
+    expect([accountChoiceOf(PAID), accountChoiceOf(onOtp)]).toEqual([SOMEONE_ELSE_PAID, OTP.id])
   })
 })

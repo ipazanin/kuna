@@ -4,12 +4,12 @@ import type { LabelsAndEvents } from './useLabelsAndEvents'
 import { usePartFiling } from './usePartFiling'
 import { words } from './words'
 import { writeEntrySplit } from '../application/entryWrites'
+import type { EntryDraft } from '../application/entryWrites'
 import { entrySplit, halfAndHalf, newPartChoices } from '../domain/entrySplit'
 import type { ItemDraft, PartChoices } from '../domain/entrySplit'
 import { useSpendingBooks } from '../../workbook/application/spendingStore'
 import { BY_DAYS } from '../../workbook/domain/event'
 import { isSplit } from '../../workbook/domain/rowItems'
-import type { ItemizedRow } from '../../workbook/domain/rowItems'
 import type { Transaction } from '../../workbook/domain/transaction'
 import type { TransactionItem } from '../../workbook/domain/transactionItem'
 import { mainCategoryOf } from '../../../../shared/categorising/domain/mainCategory'
@@ -29,12 +29,6 @@ export interface WholeStart extends PartChoices {
   readonly category: string
   readonly note: string
   readonly payee: string
-}
-
-/** An entry as its edit page types it, with the work that adds what it needs first in the same write: the labels typed for it and the category In a shared cost. */
-export interface EntryDraft {
-  readonly entry: ItemizedRow
-  readonly prepare: (unit: UnitOfWork) => void
 }
 
 /** The entry being split, as its edit page holds it. */

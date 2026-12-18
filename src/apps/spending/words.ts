@@ -10,6 +10,10 @@ export const en = {
   name: 'Spending',
   start: 'Start',
   pickFile: 'Pick your Spending file',
+  /** Where an entry someone else paid for you sits, beside your accounts in the pickers, filters and Analysis. */
+  someoneElsePaid: 'Someone else paid',
+  /** Such an entry in a list or on its page, in place of its account. */
+  paidBy: (person: string) => `Paid by ${person}`,
   /** What every Spending form says and offers. */
   form: {
     aDate: (example: CivilDate) => `A date, such as ${example}`,
@@ -28,6 +32,8 @@ export const hr: Translation<typeof en> = {
   name: 'Potrošnja',
   start: 'Početak',
   pickFile: 'Odaberi datoteku potrošnje',
+  someoneElsePaid: 'Netko drugi je platio',
+  paidBy: (person) => `Platio: ${person}`,
   form: {
     aDate: (example) => `Datum, na primjer ${dayLabel(example)}`,
     amountIn: (currency) => `Iznos u ${currency}`,

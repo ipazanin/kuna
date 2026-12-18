@@ -5,7 +5,6 @@ import UButton from '@nuxt/ui/components/Button.vue'
 import UFormField from '@nuxt/ui/components/FormField.vue'
 import UInput from '@nuxt/ui/components/Input.vue'
 import USelect from '@nuxt/ui/components/Select.vue'
-import { useToast } from '@nuxt/ui/composables/useToast'
 
 import { entryCategoryChoices } from './categoryChoices'
 import EntryLinesField from './EntryLinesField.vue'
@@ -23,8 +22,8 @@ import TransferToFields from './TransferToFields.vue'
 import { useTransferTyping } from './useTransferTyping'
 import { useEntrySides } from './useEntrySides'
 import { removeEntry, removeSplitOf, writeEntry, writeLinkedEntry, writeTransfer } from '../application/entryWrites'
-import { deletePaidForYou } from '../application/paidForYouWrites'
-import { toastBothWritten } from '../../links/presentation/addedAndLinkedToasts'
+import PaidByField from './PaidByField.vue'
+import { usePaidForYou } from './usePaidForYou'
 import { words as feeWords } from '../application/words'
 import type { ShownTarget } from '../../links/application/linkTargets'
 import type { LinkStep } from '../../links/application/linkWithRecord'
@@ -44,7 +43,7 @@ import { words as screenWords } from '../../screenWords'
 import { shortcutOffer } from '../../shortcuts/presentation/shortcutOffer'
 import { useSpendingBooks } from '../../workbook/application/spendingStore'
 import { transferCategoryOf } from '../../workbook/domain/category'
-import { paidForYou } from '../../workbook/domain/transaction'
+import { SOMEONE_ELSE_PAID, accountChoiceOf } from '../../workbook/domain/transaction'
 import type { Transaction } from '../../workbook/domain/transaction'
 import { isSplit, itemizedRow, rowItemsOf } from '../../workbook/domain/rowItems'
 import { words as spendingWords } from '../../words'
@@ -75,7 +74,6 @@ import { useTried } from '../../../../shared/ui/useTried'
 const store = useSpendingBooks()
 const { state } = store
 const writes = useRecordWrites(store)
-const toast = useToast()
 const route = useRoute()
 const page = useTemplateRef('page')
 
@@ -113,11 +111,22 @@ const changed = computed(() => edited.value || category.value !== filled.value.c
 /** The entry's items: the one that holds all of its money, or what a receipt or you split it into. */
 const entryLines = computed(() => (entry.value === null ? [] : rowItemsOf({ items: state.workbook?.items ?? [] })(entry.value)))
 const split = computed(() => isSplit(entryLines.value))
+const paid = usePaidForYou({
+  entry: () => entry.value,
+  lines: () => entryLines.value,
+  receipt: () => receipt.value !== null,
+  kind: () => kind.value,
+  account: () => account.value,
+  draft: () => typedDraft.value,
+  place: () => linkPlace.value,
+})
+const { paying, wasPaid } = paid
 const { accountOf, legs, rowOnFrom, rowOnTo, fromAccountFixed, toAccountFixed, fromBooked, toBooked, amountChange, sourceNote, choosable, accountItems, kindOptions } = useEntrySides({
   entry: () => entry.value,
   transfer: () => kind.value === 'transfer',
   lines: () => entryLines.value,
   day: () => day.value,
+  someoneElsePaid: () => paid.offered.value,
 })
 /** Whether the account can be picked while an open account is left off the list because the bank fills it. */
 const bankAccountsHidden = computed(() => !fromAccountFixed.value && !split.value && accounts.value.some((candidate) => !candidate.closed && !choosable.value.includes(candidate)))
@@ -143,8 +152,11 @@ const memory = usePayeeMemory(category, () => pickable.value)
 
 const from = computed(() => accountOf(account.value))
 const to = computed(() => accountOf(toAccount.value))
-/** The currency of the entry's money, which its link compares with Loans' plan in. */
+/** The currency of the entry's money, which its link compares with Loans' plan in. What someone else paid for you is in euros. */
 const shownCurrency = computed(() => (entry.value === null ? (from.value?.currency ?? EURO) : entryCurrency(entry.value, new Map(accounts.value.map((held) => [held.id, held])))))
+/** The currency of the amount as typed. */
+const typedCurrency = computed(() => (paying.value ? EURO : (from.value?.currency ?? '')))
+const firstAccount = (): string => startingAccount(accounts.value, entry.value?.date ?? today())?.id ?? ''
 
 /** Fills the fields once the books are read, and again for another entry, never over what the person typed or while a write runs. */
 function fill(): void {
@@ -153,9 +165,10 @@ function fill(): void {
     legs: legs.value,
     lines: entryLines.value,
     whole: wholeItem.value,
-    firstAccount: startingAccount(accounts.value, entry.value?.date ?? today())?.id ?? '',
+    firstAccount: firstAccount(),
     otherAccount: (picked) => choosable.value.find((candidate) => candidate.id !== picked)?.id ?? '',
   })
+  paid.fill()
   addingInApp.value = null
   linkPick.value = null
   keepWhole()
@@ -164,13 +177,18 @@ function fill(): void {
   filled.value = { form: formNow.value, category: category.value }
 }
 
-/** A row stays on its own side as its kind changes: money in stays the To side of a transfer, and any row goes back to its account as a plain entry. */
+/**
+ * A row stays on its own side as its kind changes: money in stays the To side of a transfer, and any row goes back to its account
+ * as a plain entry, or as money out to Someone else paid when it was that. Only money out can be paid for you, so any other kind
+ * starts on an account.
+ */
 watch(kind, (picked) => {
   if (memory.filled.value) memory.fill(payee.value, picked)
+  if (picked !== 'out' && paying.value) account.value = firstAccount()
   const shown = entry.value
   if (shown === null || (picked === 'transfer' && legs.value !== null)) return
   if (picked !== 'transfer') {
-    account.value = shown.account ?? ''
+    if (picked === 'out' || shown.account !== null) account.value = accountChoiceOf(shown)
   } else if (shown.amount > 0) {
     toAccount.value = shown.account ?? ''
     account.value = choosable.value.find((candidate) => candidate.id !== shown.account)?.id ?? ''
@@ -186,7 +204,7 @@ const { signedAmount, splitTyping, beginSplit, typedDraft } = useTypedEntry({
   lines: () => entryLines.value,
   split: () => split.value,
   wholeItem: () => wholeItem.value,
-  from: () => from.value,
+  account: () => (paying.value ? SOMEONE_ELSE_PAID : (from.value?.id ?? null)),
   follows: () => amountChange.value === 'parts',
   partFiling,
   lineRefiles: () => lineRefiles.value,
@@ -215,6 +233,8 @@ const { errors, valid } = useEntryErrors({
   whole: () => whole.value,
   from: () => from.value,
   to: () => to.value,
+  paying: () => paying.value,
+  paidBy: () => paid.error.value,
   day: () => day.value,
   splitting: () => splitting.value,
   splitTyping,
@@ -230,11 +250,17 @@ async function writeAndLeave(write: () => Promise<boolean>, leave: () => void): 
 
 async function save(): Promise<void> {
   markTried()
+  const shown = entry.value
+  if (valid.value && (paying.value || wasPaid.value)) {
+    const write = () => void writeAndLeave(paid.save, () => page.value?.leave(shown === null ? SPENDING_TRANSACTIONS_ROUTE : entryLink(shown)))
+    if (paid.takesOff.value) page.value?.askFirst(paid.onAccountQuestion.value, write)
+    else write()
+    return
+  }
   const fromAccount = from.value
   const on = day.value
   const signed = signedAmount.value
   if (!valid.value || fromAccount === null || on === null || signed === null) return
-  const shown = entry.value
   const work = kind.value === 'transfer' ? transferWrite() : shown === null ? addWrite() : splitting.value ? splitTyping.writeOf() : changeWrite(shown)
   if (work === null) return
   const filed = shown === null && kind.value !== 'transfer' && !splitting.value && linkPick.value === null ? categories.value.find((candidate) => candidate.id === category.value) : undefined
@@ -336,22 +362,8 @@ async function remove(): Promise<void> {
   const records = state.records
   if (shown === null || records === null) return
   const leaveDeleted = () => page.value?.leaveTo(transactionsLink(monthOf(shown.date)))
-  if (paidForYou(shown)) {
-    removePaidForYou(shown, leaveDeleted)
-    return
-  }
-  await writeAndLeave(() => writes.write(words.edit.deleted, (unit) => removeEntry(unit, records, shown), { key: 'delete', failedTitle: spendingWords.form.notDeleted }), leaveDeleted)
-}
-
-/** Asks first, then deletes the entry someone else paid for you and its movement in Loans, with one Undo for both. */
-function removePaidForYou(shown: Transaction, leaveDeleted: () => void): void {
-  const said = words.edit.deletePaidForYou
-  page.value?.askFirst({ title: said.title, description: said.description, keep: uiWords.editPage.cancel, label: words.edit.delete }, () => {
-    void writeAndLeave(
-      async () => toastBothWritten(toast, await deletePaidForYou(store, shown, { loans: said.inLoans, spending: words.edit.deleted }), { ...said, notWritten: spendingWords.form.notDeleted }),
-      leaveDeleted,
-    )
-  })
+  if (wasPaid.value) page.value?.askFirst(paid.deleteQuestion.value, () => void writeAndLeave(paid.remove, leaveDeleted))
+  else await writeAndLeave(() => writes.write(words.edit.deleted, (unit) => removeEntry(unit, records, shown), { key: 'delete', failedTitle: spendingWords.form.notDeleted }), leaveDeleted)
 }
 
 // Separate sources, so a sync that brings the books back with the same entry keeps what is typed.
@@ -375,9 +387,15 @@ watch(
     form-id="spending-entry"
     :changed="changed && !writing"
     :adding="adding"
-    :other-save="addingInAppWords === null ? null : { label: addingInAppWords.save, icon: 'i-lucide-link', color: 'primary' }"
-    :loading="addingInApp !== null ? addingInAppSaving : writes.saving('save')"
-    :disabled="addingInApp !== null ? addingInAppSaving || writes.refused.value : writes.busy.value || writes.refused.value"
+    :other-save="
+      addingInAppWords !== null
+        ? { label: addingInAppWords.save, icon: 'i-lucide-link', color: 'primary' }
+        : paid.addsInLoans.value
+          ? { label: words.paidForYou.addAndLink, icon: 'i-lucide-link', color: 'primary' }
+          : null
+    "
+    :loading="addingInApp !== null ? addingInAppSaving : writes.saving('save') || (writing && (paying || wasPaid))"
+    :disabled="addingInApp !== null ? addingInAppSaving || writes.refused.value : writes.busy.value || writes.refused.value || writing"
     :test-id="addingInApp === null ? 'spending-entry' : `spending-add-to-${addingInApp.app}`"
     class="max-w-measure"
     data-testid="spending-entry-edit-page"
@@ -399,7 +417,7 @@ watch(
         <ChoiceButtons v-model="kind" :options="kindOptions" :label="words.edit.kind" data-testid="spending-entry-kind" />
       </UFormField>
       <p v-if="sourceNote !== ''" class="type-aside sm:col-span-2" data-testid="spending-entry-source-note">{{ sourceNote }}</p>
-      <UFormField :label="spendingWords.form.amountIn(from?.currency ?? '')" :help="amountChange === 'parts' ? words.edit.partsAddUp : ''" :error="(tried && errors.amount) || false">
+      <UFormField :label="spendingWords.form.amountIn(typedCurrency)" :help="amountChange === 'parts' ? words.edit.partsAddUp : ''" :error="(tried && errors.amount) || false">
         <MoneyInput v-model="amount" :placeholder="spendingWords.form.amountPlaceholder" :disabled="amountChange !== 'whole'" class="w-full" data-testid="spending-entry-amount" />
       </UFormField>
       <UFormField
@@ -409,6 +427,15 @@ watch(
       >
         <USelect v-model="account" :items="accountItems" :disabled="fromAccountFixed || split" class="w-full" data-testid="spending-entry-account" />
       </UFormField>
+      <PaidByField
+        v-if="paying"
+        v-model="paid.loanKey.value"
+        :loans="paid.loans.value"
+        :loans-open="paid.loansOpen.value"
+        :new-loan="paid.newLoan.value"
+        :paid-by="paid.paidBy.value"
+        :error="(tried && errors.paidBy) || false"
+      />
       <TransferToFields
         v-if="kind === 'transfer'"
         v-model:to-account="toAccount"
@@ -456,7 +483,7 @@ watch(
       </UFormField>
       <LabelsAndEventFields v-if="labelling && whole" v-model:labels="labels" v-model:event="event" :kit="kit" :part="null" :filed-under="category" testid="spending-entry" />
       <EntryLinkField
-        v-if="linkedEntry !== null"
+        v-if="linkedEntry !== null && !paying && !wasPaid"
         v-model:category="category"
         v-model:target="linkPick"
         :entry="linkedEntry.row"

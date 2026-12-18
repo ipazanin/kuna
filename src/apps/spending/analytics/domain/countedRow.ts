@@ -4,6 +4,8 @@ import type { EuroRow } from '../../rates/domain/euroRows'
 import type { SpendingBook } from '../../workbook/domain/readSpendingBook'
 import { OUT_OF_EVENTS } from '../../workbook/domain/event'
 import type { SharedCost } from '../../workbook/domain/sharedCost'
+import { accountChoiceOf } from '../../workbook/domain/transaction'
+import type { AccountChoice } from '../../workbook/domain/transaction'
 import type { TransactionItem } from '../../workbook/domain/transactionItem'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import type { RateBook } from '../../../../shared/money/rateBook'
@@ -24,8 +26,8 @@ export interface CountedPart extends Pick<TransactionItem, 'category' | 'labels'
 /** A row as every figure counts it: its day, the account it is on and its parts. */
 export interface CountedRow {
   readonly day: CivilDate
-  /** Null for a shared cost and for money someone else paid for you, which sit on no account. */
-  readonly account: RecordId | null
+  /** Null for a shared cost, which sits on no account and counts its members' money as one row. */
+  readonly account: AccountChoice | null
   /** At least one, in the order of the row's items. */
   readonly parts: readonly CountedPart[]
 }
@@ -49,7 +51,7 @@ export function countedRowOf(row: EuroRow): CountedRow {
   const { transaction } = row
   return {
     day: transaction.date,
-    account: transaction.account,
+    account: accountChoiceOf(transaction),
     parts: row.items.map(({ category, labels, event, payee, sharedCost }, place) => {
       const own = payee.trim() !== '' && !samePayee(payee, transaction.payee)
       const member = sharedCost !== null

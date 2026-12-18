@@ -7,8 +7,11 @@ import { fixedByBank } from '../domain/bankRows'
 import { useSpendingBooks } from '../../workbook/application/spendingStore'
 import { takesNewRowsByHand } from '../../workbook/domain/account'
 import { transferCategoryOf } from '../../workbook/domain/category'
+import { SOMEONE_ELSE_PAID } from '../../workbook/domain/transaction'
 import type { Transaction } from '../../workbook/domain/transaction'
 import type { TransactionItem } from '../../workbook/domain/transactionItem'
+import { words as spendingWords } from '../../words'
+import { EURO } from '../../../../shared/money/currencyCode'
 import { today } from '../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 
@@ -22,6 +25,8 @@ export interface EntryOnPage {
   readonly lines: () => readonly TransactionItem[]
   /** The day typed, or null while it does not read. */
   readonly day: () => CivilDate | null
+  /** Whether the Account select offers Someone else paid beside the accounts. */
+  readonly someoneElsePaid: () => boolean
 }
 
 /**
@@ -29,7 +34,7 @@ export interface EntryOnPage {
  * once it turns into a transfer, the account a statement fixed, the amount and day the bank booked, and how the amount may change.
  * With them the accounts and kinds the entry can take.
  */
-export function useEntrySides({ entry, transfer, lines, day }: EntryOnPage) {
+export function useEntrySides({ entry, transfer, lines, day, someoneElsePaid }: EntryOnPage) {
   const store = useSpendingBooks()
   const accounts = computed(() => store.state.workbook?.accounts ?? [])
   const accountOf = (id: string | null) => accounts.value.find((candidate) => candidate.id === id) ?? null
@@ -75,7 +80,11 @@ export function useEntrySides({ entry, transfer, lines, day }: EntryOnPage) {
     const own = new Set([entry()?.account, ...(legs.value ?? []).map((leg) => leg.account)])
     return accounts.value.filter((candidate) => takesNewRowsByHand(candidate, day() ?? today()) || own.has(candidate.id))
   })
-  const accountItems = computed(() => choosable.value.map((candidate) => ({ label: candidate.name, value: candidate.id as string, description: candidate.currency })))
+  /** The accounts to pick, and last Someone else paid where the entry may be money someone else paid for you, in euros. */
+  const accountItems = computed(() => [
+    ...choosable.value.map((candidate) => ({ label: candidate.name, value: candidate.id as string, description: candidate.currency })),
+    ...(someoneElsePaid() ? [{ label: spendingWords.someoneElsePaid, value: SOMEONE_ELSE_PAID as string, description: EURO }] : []),
+  ])
 
   /** A row the bank booked keeps the way its money went, since out and in set the amount's sign. A transfer needs two accounts and Between my accounts. */
   const kindOptions = computed(() => {

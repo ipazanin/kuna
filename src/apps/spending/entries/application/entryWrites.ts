@@ -36,7 +36,13 @@ type EntryRecords = Pick<SpendingRecords, 'transactions' | 'lines' | 'items' | '
 /** What a write that may give parts a payee of their own or put them in a shared cost reads of the file. */
 type FilingRecords = EntryRecords & PartPayeeRecords & JoiningRecords
 
-/** What you type for an entry not split: its category, or none while it waits on review, its note, its labels, its event and who it counts under. */
+/** An entry as its edit page types it, with the work that adds what it needs first in the same write: the labels typed for it and the category In a shared cost. */
+export interface EntryDraft {
+  readonly entry: ItemizedRow
+  readonly prepare: (unit: UnitOfWork) => void
+}
+
+/** What you type for an entry not split:its category, or none while it waits on review, its note, its labels, its event and who it counts under. */
 export interface TypedFiling {
   readonly category: RecordId | null
   readonly note: string

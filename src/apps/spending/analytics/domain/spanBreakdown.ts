@@ -21,9 +21,9 @@ export type Grouping = 'category' | 'payee' | 'label' | 'account'
 
 /** One group of a span: a category with its children, a payee, a label or an account, with what its parts count. */
 export interface BreakdownLine extends PartTotals {
-  /** The category's, label's or account's id, or the payee's key. Null for the rows on no account. */
+  /** The category's, label's or account's id, or the payee's key. By account, `SOMEONE_ELSE_PAID` for the rows others paid for you and null for the shared costs. */
   readonly key: string | null
-  /** The category's, label's or account's name, or the payee as their newest row spells it. Blank for the rows on no account. */
+  /** The category's, label's or account's name, or the payee as their newest row spells it. Blank for the rows on none of your accounts. */
   readonly name: string
   /** Under a group of categories, its children with a row in the span. Empty for every other line. */
   readonly children: readonly BreakdownLine[]

@@ -9,7 +9,9 @@ import type { Money } from '../../../../shared/money/money'
 
 /**
  * What a month kept by Overview's savings rate, income less spending, and what it became: money sent to investments, a bank
- * loan's principal paid back, things bought to own, and the rest, which stays in the accounts. The four add up to what was kept.
+ * loan's principal paid back, things bought to own, and the rest, which stays in the accounts and the informal loans, since
+ * what someone else paid for you counts as spending while it moves what is owed between you rather than an account. The four
+ * add up to what was kept.
  */
 export interface KeptMonth {
   readonly month: MonthKey

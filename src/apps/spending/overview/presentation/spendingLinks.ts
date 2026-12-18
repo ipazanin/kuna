@@ -8,6 +8,7 @@ import type { SpendingEvent } from '../../workbook/domain/event'
 import type { SharedCost } from '../../workbook/domain/sharedCost'
 import type { Shortcut } from '../../workbook/domain/shortcut'
 import type { SpendingRule } from '../../workbook/domain/spendingRule'
+import { SOMEONE_ELSE_PAID } from '../../workbook/domain/transaction'
 import type { Transaction } from '../../workbook/domain/transaction'
 import { OPENING_PERIOD, PAYEE_PERIODS } from '../../payees/domain/payeePeriod'
 import type { PayeePeriod } from '../../payees/domain/payeePeriod'
@@ -145,6 +146,11 @@ export function accountNamed(accounts: readonly Account[], key: unknown): Accoun
   return typeof key === 'string' ? (accounts.find((account) => account.id === recordIdOf(ACCOUNT_RECORDS, key)) ?? null) : null
 }
 
+/** What Entries' `?account=` names: an account the file holds, Someone else paid, or null for neither. */
+export function accountChoiceNamed(accounts: readonly Account[], key: unknown): Account | typeof SOMEONE_ELSE_PAID | null {
+  return key === SOMEONE_ELSE_PAID ? SOMEONE_ELSE_PAID : accountNamed(accounts, key)
+}
+
 /** What a new account starts as, for a screen that asks for one. A blank part starts as the page's own default. */
 export interface NewAccountStart {
   readonly kind?: AccountKind
@@ -252,7 +258,7 @@ export function quickAddNamed<Held extends { readonly shortcut: Shortcut }>(shor
 }
 
 /** The one group of entries a link to Entries narrows to, besides its months. */
-export type EntriesGroup = { readonly category: Category } | { readonly payee: string } | { readonly label: Label } | { readonly account: Pick<Account, 'id'> }
+export type EntriesGroup = { readonly category: Category } | { readonly payee: string } | { readonly label: Label } | { readonly account: Pick<Account, 'id'> | typeof SOMEONE_ELSE_PAID }
 
 /** The address of a group's key, each by the bare UUID of its record, a payee by their key. */
 function groupQuery(group: EntriesGroup | null): Readonly<Record<string, string>> {
@@ -260,7 +266,7 @@ function groupQuery(group: EntriesGroup | null): Readonly<Record<string, string>
   if ('category' in group) return { category: keyOfRecordId(CATEGORY_RECORDS, group.category.id) }
   if ('payee' in group) return { payee: group.payee }
   if ('label' in group) return { label: keyOfRecordId(LABEL_RECORDS, group.label.id) }
-  return { account: keyOfRecordId(ACCOUNT_RECORDS, group.account.id) }
+  return { account: group.account === SOMEONE_ELSE_PAID ? SOMEONE_ELSE_PAID : keyOfRecordId(ACCOUNT_RECORDS, group.account.id) }
 }
 
 /**

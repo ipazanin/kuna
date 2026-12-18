@@ -1,4 +1,5 @@
 import { removeEntry, writeEntry, writeLinkedEntry } from './entryWrites'
+import type { EntryDraft } from './entryWrites'
 import { heldItemsOf } from './rowRecords'
 import { words } from './words'
 import { addAndLink } from '../../links/application/linkWithRecord'
@@ -46,15 +47,19 @@ export type BothWritten =
  * Adds the entry someone else paid for you: Loans adds the movement `paidForYouMovement` gives on that person's loan first, with
  * the payee as its note, then Spending adds the entry with every part linked to it, as `addAndLink` does with one Undo for both.
  */
-export async function addPaidForYou(store: SpendingStore, entry: ItemizedRow, paidBy: PaidBy, place: LinkPlace, titles: PaidForYouTitles): Promise<RecordLinked<MovementTarget>> {
-  const movement = { ...paidForYouMovement(entry.row, paidBy.direction), note: entry.row.payee }
+export async function addPaidForYou(store: SpendingStore, typed: EntryDraft, paidBy: PaidBy, place: LinkPlace, titles: PaidForYouTitles): Promise<RecordLinked<MovementTarget>> {
+  const { row } = typed.entry
+  const movement = { ...paidForYouMovement(row, paidBy.direction), note: row.payee }
   return await addAndLink(
     store,
-    entry.row,
+    row,
     () => addLoansMovement(paidBy, movement, titles.loans),
     place,
     { added: titles.loans, linked: titles.spending },
-    (unit, records, _row, target, at) => writeLinkedEntry(unit, records, null, entry, target, at),
+    (unit, records, _row, target, at) => {
+      typed.prepare(unit)
+      writeLinkedEntry(unit, records, null, typed.entry, target, at)
+    },
   )
 }
 
@@ -65,7 +70,7 @@ export async function addPaidForYou(store: SpendingStore, entry: ItemizedRow, pa
 export async function paidForYouInstead(
   store: SpendingStore,
   before: ItemizedRow,
-  typed: ItemizedRow,
+  typed: EntryDraft,
   paidBy: PaidBy,
   place: LinkPlace,
   titles: PaidForYouTitles,
@@ -73,14 +78,18 @@ export async function paidForYouInstead(
   const records = store.state.records
   const receipt = records !== null && recordsOf(records.receipts).some((held) => held.transaction === before.row.id)
   if (!mayBecomePaidForYou(before.row, before.items, receipt)) return { outcome: 'not-added', failure: new WorkbookWriteRefused(words.notPaidForYou) }
-  const movement = { ...paidForYouMovement(typed.row, paidBy.direction), note: typed.row.payee }
+  const { row } = typed.entry
+  const movement = { ...paidForYouMovement(row, paidBy.direction), note: row.payee }
   return await addAndLink(
     store,
     before.row,
     () => addLoansMovement(paidBy, movement, titles.loans),
     place,
     { added: titles.loans, linked: titles.spending },
-    (unit, held, _row, target, at) => writeLinkedEntry(unit, held, before, typed, target, at),
+    (unit, held, _row, target, at) => {
+      typed.prepare(unit)
+      writeLinkedEntry(unit, held, before, typed.entry, target, at)
+    },
   )
 }
 
@@ -92,13 +101,16 @@ export async function paidForYouInstead(
 export async function changePaidForYou(
   store: SpendingStore,
   before: ItemizedRow,
-  typed: ItemizedRow,
+  typed: EntryDraft,
   movement: ShownTarget & MovementTarget,
   paidBy: PaidBy,
   titles: PaidForYouTitles,
 ): Promise<BothWritten> {
-  const after = paidForYouMovement(typed.row, paidBy.direction)
-  const save = (unit: UnitOfWork, records: SpendingRecords): void => writeEntry(unit, records, before, typed, null)
+  const after = paidForYouMovement(typed.entry.row, paidBy.direction)
+  const save = (unit: UnitOfWork, records: SpendingRecords): void => {
+    typed.prepare(unit)
+    writeEntry(unit, records, before, typed.entry, null)
+  }
   const moves = !sameRecord(movement.loan, paidBy.link) || movement.day !== after.day || movement.amount !== after.amount || movement.movement !== after.kind
   if (!moves) return await spendingFirst(store, save, NOTHING_IN_LOANS, titles.spending)
   return await loansFirst(store, () => changeLoansMovement(movement, paidBy, after, titles.loans), save, titles.spending)
@@ -108,10 +120,14 @@ export async function changePaidForYou(
  * Puts an entry someone else paid for you on an account, as typed: Spending first takes the link off its parts, which keep their
  * categories, then Loans deletes the movement, so no link names a movement that is gone. One Undo puts both back.
  */
-export async function paidFromAccount(store: SpendingStore, before: ItemizedRow, typed: ItemizedRow, titles: PaidForYouTitles): Promise<BothWritten> {
+export async function paidFromAccount(store: SpendingStore, before: ItemizedRow, typed: EntryDraft, titles: PaidForYouTitles): Promise<BothWritten> {
   const link = linkOfItems(before.items)
   const unlinked = link === null ? before : { row: before.row, items: unlinkedItems(before.items, link) }
-  return await spendingFirst(store, (unit, records) => writeEntry(unit, records, unlinked, typed, null), deletingIn(link, titles), titles.spending)
+  const save = (unit: UnitOfWork, records: SpendingRecords): void => {
+    typed.prepare(unit)
+    writeEntry(unit, records, unlinked, typed.entry, null)
+  }
+  return await spendingFirst(store, save, deletingIn(link, titles), titles.spending)
 }
 
 /** Deletes an entry someone else paid for you: Spending first, then Loans deletes its movement. One Undo puts both back. */

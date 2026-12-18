@@ -18,6 +18,7 @@ import SharedCostRow from '../../sharedCosts/presentation/SharedCostRow.vue'
 import SharedCostTableRows from '../../sharedCosts/presentation/SharedCostTableRows.vue'
 import type { EntriesLine, SharedCostEntry } from '../../sharedCosts/domain/sharedCostEntries'
 import { entryCells, entryLine } from './entryLine'
+import { useEntryPlaces } from './entryPlace'
 import type { EntryCells, EntryLead } from './entryLine'
 import { entriesFound } from './entrySearch'
 import { words } from './words'
@@ -82,12 +83,15 @@ const receiptBoxes = computed(() => props.lines.some((line) => line.kind === 'en
 /** The table keeps a column for the camera while a row can show one, and leaves it out while rows are being picked, as a list row hides its camera. */
 const receiptColumn = computed(() => props.picked === null && (assistKeyKept.value || receiptBoxes.value))
 const linkLineOf = useLinkLines()
+const placeOf = useEntryPlaces()
 const byId = computed(() => new Map(props.categories.map((category) => [category.id, category])))
 const labelNames = computed(() => new Map(props.labels.map((label) => [label.id, label.name])))
 
 interface Line {
   readonly kind: 'entry'
   readonly row: EuroRow
+  /** Where its money sat: its account, or who paid it for you. */
+  readonly place: string
   readonly title: string
   readonly colour: string
   readonly details: string
@@ -117,10 +121,12 @@ const shown = computed(() =>
     const { row } = listed
     const { transaction, currency } = row
     const entryLink = linkOfItems(row.items)
-    const { title, details, category } = entryLine(row, byId.value, props.showAccount, props.homes, props.lead)
+    const place = placeOf.value(row).text
+    const { title, details, category } = entryLine(row, byId.value, props.showAccount ? place : '', props.homes, props.lead)
     return {
       kind: 'entry',
       row,
+      place,
       title,
       colour: dotColour(category),
       details,
@@ -278,7 +284,7 @@ function showMenu(line: Line): void {
           :receipt-column="receiptColumn"
           :receipt-boxes="receiptBoxes"
           :homes="homes"
-          :show-account="showAccount"
+          :place="showAccount ? line.place : null"
           :lead="lead"
           @pick="emit('pick', $event)"
           @receipt="emit('receipt', $event)"

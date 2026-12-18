@@ -41,7 +41,7 @@ function moneyWithOwner(): readonly MoneyWithOwnerOfApp[] {
 
 /** The loan records each installed app publishes, by app, which each app reads through the `ShellReads` it installed with. */
 function loanTargets(): readonly LoanTargetsOfApp[] {
-  return installed.flatMap((app) => (app.loanTargets === undefined ? [] : [{ app: app.id, targets: app.loanTargets() }]))
+  return installed.flatMap((app) => (app.loanTargets === undefined ? [] : [{ app: app.id, targets: app.loanTargets(), newInformalLoan: app.newInformalLoan ?? null }]))
 }
 
 /** The deposits and withdrawals each installed app publishes, by app, which each app reads through the `ShellReads` it installed with. */

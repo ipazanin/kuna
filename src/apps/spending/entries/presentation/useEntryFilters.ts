@@ -9,7 +9,7 @@ import { holdsPartOf } from '../../events/domain/eventMembership'
 import { eventsNewestFirst } from '../../events/domain/events'
 import { holdsLabel } from '../../labels/domain/labelTotals'
 import { dayRangeLabel } from '../../../../shared/calendar/dayLabel'
-import { ALL_MONTHS, LAST_12_MONTHS, accountNamed, categoryNamed, entriesMonthsNamed, entriesSpanNamed, eventNamed, labelNamed } from '../../overview/presentation/spendingLinks'
+import { ALL_MONTHS, LAST_12_MONTHS, accountChoiceNamed, categoryNamed, entriesMonthsNamed, entriesSpanNamed, eventNamed, labelNamed } from '../../overview/presentation/spendingLinks'
 import type { EntriesMonths } from '../../overview/presentation/spendingLinks'
 import { payeeNamed } from '../../payees/domain/payeeDirectory'
 import { countsUnderPayee } from '../../payees/domain/payeeTotals'
@@ -17,6 +17,9 @@ import type { EuroRow } from '../../rates/domain/euroRows'
 import type { SharedCostEntry } from '../../sharedCosts/domain/sharedCostEntries'
 import type { SpendingBook } from '../../workbook/domain/readSpendingBook'
 import { ACCOUNT_RECORDS, CATEGORY_RECORDS, EVENT_RECORDS, LABEL_RECORDS } from '../../workbook/domain/spendingKinds'
+import { SOMEONE_ELSE_PAID, accountChoiceOf, paidForYou } from '../../workbook/domain/transaction'
+import type { AccountChoice } from '../../workbook/domain/transaction'
+import { words as spendingWords } from '../../words'
 import { today } from '../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import { lastTwelveMonths, rangeContains } from '../../../../shared/calendar/dateRange'
@@ -98,12 +101,14 @@ export function useEntryFilters(book: () => SpendingBook | null) {
   /** Every month goes with the last label, event or payee taken off, back to this month, and a month picked by hand stays. */
   const monthLeft = (last: boolean): Readonly<Record<string, null>> => (last && month.value === ALL_MONTHS ? { month: null } : {})
 
-  const pickedAccount = computed(() => accountNamed(accounts.value, route.query.account))
+  const pickedAccount = computed(() => accountChoiceNamed(accounts.value, route.query.account))
+  /** The account choice picked, an account's id or Someone else paid, or null for every account. */
+  const pickedChoice = computed((): AccountChoice | null => (pickedAccount.value === null || pickedAccount.value === SOMEONE_ELSE_PAID ? pickedAccount.value : pickedAccount.value.id))
   const account = computed<string>({
-    get: () => pickedAccount.value?.id ?? ALL,
+    get: () => pickedChoice.value ?? ALL,
     set: (id) => {
       const found = accounts.value.find((candidate) => candidate.id === id)
-      changeQuery({ account: found === undefined ? null : keyOfRecordId(ACCOUNT_RECORDS, found.id) })
+      changeQuery({ account: id === SOMEONE_ELSE_PAID ? SOMEONE_ELSE_PAID : found === undefined ? null : keyOfRecordId(ACCOUNT_RECORDS, found.id) })
     },
   })
 
@@ -159,7 +164,12 @@ export function useEntryFilters(book: () => SpendingBook | null) {
         .map((value) => ({ label: monthLabel(value), value })),
     ]
   })
-  const accountItems = computed(() => [{ label: words.filters.allAccounts, value: ALL }, ...accounts.value.map((candidate) => ({ label: candidate.name, value: candidate.id as string }))])
+  /** Someone else paid is offered once an entry is one, or while the address picks it. */
+  const accountItems = computed(() => [
+    { label: words.filters.allAccounts, value: ALL },
+    ...accounts.value.map((candidate) => ({ label: candidate.name, value: candidate.id as string })),
+    ...(pickedChoice.value === SOMEONE_ELSE_PAID || (book()?.transactions ?? []).some(paidForYou) ? [{ label: spendingWords.someoneElsePaid, value: SOMEONE_ELSE_PAID }] : []),
+  ])
   const categoryItems = computed(() => [[{ label: words.filters.allCategories, value: ALL }], ...filterCategoryChoices(categories.value)])
   const labelItems = computed(() => [{ label: words.filters.allLabels, value: ALL }, ...labels.value.map((candidate) => ({ label: candidate.name, value: candidate.id as string }))])
   /** Two events of one name, such as two trips to Prague, read apart by their days. */
@@ -174,7 +184,7 @@ export function useEntryFilters(book: () => SpendingBook | null) {
   /** Whether a row shows under the filters: a group of categories takes its children, and a label, an event or a payee any row with a part that carries it, in it or under them. */
   const shows = computed(() => {
     const shown = inMonths.value
-    const onAccount = pickedAccount.value
+    const onAccount = pickedChoice.value
     const picked = pickedCategory.value
     const filed = picked === null ? null : filedUnder(categories.value, picked)
     const carried = pickedLabel.value
@@ -185,7 +195,7 @@ export function useEntryFilters(book: () => SpendingBook | null) {
     const directory = book() ?? { payees: [] }
     return (row: EuroRow): boolean =>
       shown(row.transaction.date) &&
-      (onAccount === null || row.transaction.account === onAccount.id) &&
+      (onAccount === null || accountChoiceOf(row.transaction) === onAccount) &&
       (filed === null || filed.row(row)) &&
       (carries === null || carries(countedRowOf(row))) &&
       (inEvent === null || inEvent(countedRowOf(row))) &&
@@ -198,7 +208,7 @@ export function useEntryFilters(book: () => SpendingBook | null) {
    */
   const showsSharedCost = computed(() => {
     const shown = inMonths.value
-    const onAccount = pickedAccount.value
+    const onAccount = pickedChoice.value
     const picked = pickedCategory.value
     const filed = picked === null ? null : filedUnder(categories.value, picked)
     const carried = pickedLabel.value
@@ -209,7 +219,7 @@ export function useEntryFilters(book: () => SpendingBook | null) {
     const directory = book() ?? { payees: [] }
     return ({ sharedCost, counted, members }: SharedCostEntry): boolean =>
       shown(sharedCost.day) &&
-      (onAccount === null || members.some(({ row }) => row.transaction.account === onAccount.id)) &&
+      (onAccount === null || members.some(({ row }) => accountChoiceOf(row.transaction) === onAccount)) &&
       (filed === null || filed.sharedCost(sharedCost)) &&
       (carries === null || carries(counted)) &&
       (inEvent === null || inEvent(counted)) &&
@@ -224,7 +234,9 @@ export function useEntryFilters(book: () => SpendingBook | null) {
       : month.value === thisMonth || (month.value === ALL_MONTHS && groupPicked.value)
         ? []
         : [{ key: 'month', label: monthsLabel(month.value), remove: () => (month.value = thisMonth) }]),
-    ...(pickedAccount.value === null ? [] : [{ key: 'account', label: pickedAccount.value.name, remove: () => (account.value = ALL) }]),
+    ...(pickedAccount.value === null
+      ? []
+      : [{ key: 'account', label: pickedAccount.value === SOMEONE_ELSE_PAID ? spendingWords.someoneElsePaid : pickedAccount.value.name, remove: () => (account.value = ALL) }]),
     ...(pickedCategory.value === null ? [] : [{ key: 'category', label: pickedCategory.value.name, remove: () => (category.value = ALL) }]),
     ...(pickedLabel.value === null ? [] : [{ key: 'label', label: pickedLabel.value.name, remove: () => (label.value = ALL) }]),
     ...(pickedEvent.value === null ? [] : [{ key: 'event', label: pickedEvent.value.name, remove: () => (event.value = ALL) }]),

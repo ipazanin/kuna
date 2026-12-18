@@ -1,6 +1,7 @@
 import type { RouteLocationRaw } from 'vue-router'
 
 import { words } from './words'
+import type { EntryPlace } from './entryPlace'
 import { entryOrigin } from '../domain/bankRows'
 import { otherLeg } from '../domain/transfer'
 import { sideOf } from '../../categories/domain/rowSide'
@@ -90,13 +91,21 @@ function wholeFacts(book: SpendingBook, row: EuroRow, part: TransactionItem): re
   ]
 }
 
+/** Where the entry's money sat: its account opening its page, or who paid it for you opening their movement in Loans. */
+function placeFacts(account: EuroRow['account'], place: EntryPlace): readonly Fact[] {
+  if (account !== null) return [linked(words.edit.account, [{ text: account.name, to: accountLink(account) }])]
+  if (place.paidBy === null) return [{ label: words.edit.account, value: place.text }]
+  return [linked(words.paidForYou.paidBy, [{ text: place.paidBy.person, to: place.paidBy.to }])]
+}
+
 /**
- * What an entry's page lists of it: its day, account and payee, what an entry not split is filed as, the other leg of a move
- * between your accounts, where it came from and what the bank said of it, with the note and the bank's text last. Category,
- * payee, account, labels, event and the other leg each open their own page. A move between your accounts leaves out its
- * category, which the page's subtitle names, and the bank's text is left out where it only repeats the payee.
+ * What an entry's page lists of it: its day, account or who paid it for you, and payee, what an entry not split is filed as,
+ * the other leg of a move between your accounts, where it came from and what the bank said of it, with the note and the bank's
+ * text last. Category, payee, account, labels, event and the other leg each open their own page, and who paid for you opens
+ * their movement in Loans. A move between your accounts leaves out its category, which the page's subtitle names, and the
+ * bank's text is left out where it only repeats the payee.
  */
-export function entryFacts(book: SpendingBook, row: EuroRow): readonly Fact[] {
+export function entryFacts(book: SpendingBook, row: EuroRow, place: EntryPlace): readonly Fact[] {
   const { transaction, account, items } = row
   const whole = items.length === 1 ? items[0]! : null
   const other = otherLeg(book.transactions, transaction)
@@ -104,7 +113,7 @@ export function entryFacts(book: SpendingBook, row: EuroRow): readonly Fact[] {
   const origin = entryOrigin(transaction)
   const facts: readonly Fact[] = [
     { label: words.page.day, value: dayLabel(transaction.date) },
-    ...(account === null ? [] : [linked(words.edit.account, [{ text: account.name, to: accountLink(account) }])]),
+    ...placeFacts(account, place),
     ...(transaction.payee.trim() === '' ? [] : [linked(words.page.payee, [payeeLinkOf(book, transaction.payee.trim(), transaction.counterpartyIban)])]),
     ...(other === null || otherAccount === undefined ? [] : [linked(transaction.amount < 0 ? words.page.movedTo : words.page.movedFrom, [{ text: otherAccount.name, to: entryLink(other) }])]),
     ...(whole === null ? [] : wholeFacts(book, row, whole)),

@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { mayBecomePaidForYou, paidForYouProblem } from '../src/apps/spending/workbook/domain/paidForYou'
+import { SHARED_COST_RECORDS } from '../src/apps/spending/workbook/domain/spendingKinds'
 import { onAccounts, paidForYou } from '../src/apps/spending/workbook/domain/transaction'
+import { recordIdOf } from '../src/shared/storage/domain/recordId'
 import { MOVEMENT_LINK, OTP, paidForYouRow, row, transactionId } from './fixtures/spending'
 
-const LINKED = { link: MOVEMENT_LINK }
-const UNLINKED = { link: null }
-const OTHER_MOVEMENT = { link: { ...MOVEMENT_LINK, key: 'movement-2' } }
+const LINKED = { link: MOVEMENT_LINK, sharedCost: null }
+const UNLINKED = { link: null, sharedCost: null }
+const OTHER_MOVEMENT = { link: { ...MOVEMENT_LINK, key: 'movement-2' }, sharedCost: null }
+/** A part in the dinner shared with friends, linked to the movement as the rest of the entry. */
+const IN_SHARED_COST = { link: MOVEMENT_LINK, sharedCost: recordIdOf(SHARED_COST_RECORDS, 'dinner-with-friends') }
 
 describe('money someone else paid for you', () => {
   it.each([
@@ -18,7 +22,9 @@ describe('money someone else paid for you', () => {
     ['a typed row with a receipt on it', {}, [LINKED], true, 'receipt'],
     ['a part not linked', {}, [LINKED, UNLINKED], false, 'not-linked'],
     ['parts linked to two records', {}, [LINKED, OTHER_MOVEMENT], false, 'links-apart'],
-  ] as const)('holds only for typed money out, no transfer leg, bank row or receipt, every part linked to one record: %s', (_case, fields, items, receipt, problem) => {
+    ['the whole entry in a shared cost', {}, [IN_SHARED_COST], false, 'shared-cost'],
+    ['one part of a split entry in a shared cost', {}, [LINKED, IN_SHARED_COST], false, 'shared-cost'],
+  ] as const)('holds only for typed money out, no transfer leg, bank row, receipt or shared cost, every part linked to one record: %s', (_case, fields, items, receipt, problem) => {
     expect(paidForYouProblem(paidForYouRow('2026-10-05', -50, 'Food/Groceries', fields), items, receipt)).toBe(problem)
   })
 
@@ -33,6 +39,7 @@ describe('money someone else paid for you', () => {
     ['a leg of a transfer', { pair: transactionId(2) }, [UNLINKED], false, false],
     ['a row with a receipt', {}, [UNLINKED], true, false],
     ['a row with a part linked', {}, [UNLINKED, LINKED], false, false],
+    ['a row with a part in a shared cost', {}, [UNLINKED, { ...UNLINKED, sharedCost: IN_SHARED_COST.sharedCost }], false, false],
   ] as const)('lets an entry on an account become one someone else paid for you only when it would hold once linked: %s', (_case, fields, items, receipt, may) => {
     expect(mayBecomePaidForYou(row(OTP, '2026-10-05', -50, 'Food/Groceries', fields), items, receipt)).toBe(may)
   })

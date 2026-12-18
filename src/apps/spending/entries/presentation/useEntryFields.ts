@@ -5,6 +5,7 @@ import type { LineFiling } from '../../receipts/domain/receiptLines'
 import { lineFilingOf } from '../../receipts/domain/receiptLines'
 import { BY_DAYS } from '../../workbook/domain/event'
 import type { EventChoice } from '../../workbook/domain/event'
+import { accountChoiceOf } from '../../workbook/domain/transaction'
 import type { Transaction } from '../../workbook/domain/transaction'
 import type { TransactionItem } from '../../workbook/domain/transactionItem'
 import { parseCivilDate, today } from '../../../../shared/calendar/civilDate'
@@ -39,6 +40,7 @@ export function useEntryFields() {
   const toAmount = ref('')
   const lessArrived = ref(false)
   const category = ref('')
+  /** The account's id, or `SOMEONE_ELSE_PAID` for money someone else paid for you. */
   const account = ref('')
   const toAccount = ref('')
   const date = ref('')
@@ -80,7 +82,8 @@ export function useEntryFields() {
   /** Fills the fields from the entry on file, or for a new entry of money out today on the account it starts on. */
   function fill({ entry, legs, lines, whole, firstAccount, otherAccount }: FieldsStart): void {
     kind.value = legs !== null ? 'transfer' : entry === null || entry.amount < 0 ? 'out' : 'in'
-    account.value = (legs?.[0] ?? entry)?.account ?? firstAccount
+    const onFile = legs?.[0] ?? entry
+    account.value = onFile === null ? firstAccount : accountChoiceOf(onFile)
     toAccount.value = legs?.[1].account ?? otherAccount(account.value)
     amount.value = entry === null ? '' : amountForTyping(absAccountMoney((legs?.[0] ?? entry).amount))
     toAmount.value = legs === null ? '' : amountForTyping(absAccountMoney(legs[1].amount))

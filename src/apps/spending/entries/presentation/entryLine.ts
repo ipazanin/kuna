@@ -8,7 +8,7 @@ import { words } from './words'
 
 /**
  * How an entry reads in a list: who was paid or paid you, or its category when it names nobody, then each other payee a part
- * counts under, and under it its category or Waits on review, with the shared cost it is in, its account and its note.
+ * counts under, and under it its category or Waits on review, with the shared cost it is in, its account or who paid it for you, and its note.
  */
 export interface EntryLine {
   readonly title: string
@@ -49,10 +49,10 @@ function entryParts(row: EuroRow, categories: ReadonlyMap<RecordId, Category>, h
   }
 }
 
-export function entryLine(row: EuroRow, categories: ReadonlyMap<RecordId, Category>, showAccount: boolean, homes: ReadonlyMap<RecordId, string> = new Map(), lead: EntryLead = 'payee'): EntryLine {
-  const { transaction, account } = row
+/** `accountName` is where its money sat, its account or who paid it for you, blank where the list leaves it out. */
+export function entryLine(row: EuroRow, categories: ReadonlyMap<RecordId, Category>, accountName: string, homes: ReadonlyMap<RecordId, string> = new Map(), lead: EntryLead = 'payee'): EntryLine {
+  const { transaction } = row
   const { category, categoryName, split, note, others } = entryParts(row, categories, homes)
-  const accountName = showAccount && account !== null ? account.name : ''
   if (lead === 'category') {
     const paid = others.length === 0 ? '' : transaction.payee
     return { title: note === '' ? categoryName : note, details: [note === '' ? '' : categoryName, paid, accountName].filter((part) => part !== '').join(' · '), category }

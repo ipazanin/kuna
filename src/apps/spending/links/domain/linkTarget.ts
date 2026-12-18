@@ -50,6 +50,9 @@ export interface InformalLoanTarget {
 /** What happened on an informal loan, as Loans names it. */
 export type MovementKind = 'borrowed' | 'borrowed-in-kind' | 'repaid' | 'repaid-in-kind' | 'forgiven'
 
+/** A movement one side paid with something of the other's rather than money. */
+export type InKindMovement = Extract<MovementKind, 'borrowed-in-kind' | 'repaid-in-kind'>
+
 /** One dated change to what an informal loan owes in Loans, which a row can be. */
 export interface MovementTarget {
   readonly kind: 'movement'
@@ -256,7 +259,7 @@ export function movementKindsFor(amount: AccountMoney, direction: LoanDirection)
  * The movement an entry someone else paid for you is on the loan with that person: repaid in kind when they owe you, since
  * their paying lowers their debt, and borrowed in kind when you owe them, since it raises yours.
  */
-export function paidForYouKind(direction: LoanDirection): MovementKind {
+export function paidForYouKind(direction: LoanDirection): InKindMovement {
   return direction === 'owed-to-you' ? 'repaid-in-kind' : 'borrowed-in-kind'
 }
 

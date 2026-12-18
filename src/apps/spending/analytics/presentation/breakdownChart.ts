@@ -1,6 +1,8 @@
 import { spendingRanked } from '../domain/spanBreakdown'
 import type { BreakdownLine, Grouping } from '../domain/spanBreakdown'
 import { words } from './words'
+import { SOMEONE_ELSE_PAID } from '../../workbook/domain/transaction'
+import { words as spendingWords } from '../../words'
 import { tokenColour } from '../../../../shared/charts/chartTokens'
 import type { ChartTokens } from '../../../../shared/charts/chartTokens'
 import { BAR_END_RIGHT, moneyAxisLabel, stripeDecal } from '../../../../shared/charts/chartTheme'
@@ -30,9 +32,10 @@ interface Bar {
   readonly line: BreakdownLine | null
 }
 
-/** A line's name as Analysis shows it. Under accounts, the line on no account holds the shared costs. */
+/** A line's name as Analysis shows it. Under accounts, the rows on none of your accounts are the shared costs and what someone else paid for you. */
 export function lineName(line: BreakdownLine, grouping: Grouping): string {
-  return grouping === 'account' && line.key === null ? words.analysis.breakdown.sharedCosts : line.name
+  if (grouping !== 'account') return line.name
+  return line.key === null ? words.analysis.breakdown.sharedCosts : line.key === SOMEONE_ELSE_PAID ? spendingWords.someoneElsePaid : line.name
 }
 
 /**

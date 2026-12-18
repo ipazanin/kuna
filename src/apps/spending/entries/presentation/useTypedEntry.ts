@@ -3,16 +3,17 @@ import { computed, watch } from 'vue'
 import { newEntry, retypedEntry } from '../application/entryWrites'
 import type { EntryFields } from './useEntryFields'
 import { useEntrySplit } from './useEntrySplit'
-import type { EntryDraft } from './useEntrySplit'
+import type { EntryDraft } from '../application/entryWrites'
 import type { PartFiling } from './usePartFiling'
 import { positiveAmount } from './useTransferTyping'
 import { refiledReceiptLines } from '../../receipts/domain/receiptLines'
 import type { lineRefilesOf } from '../../receipts/domain/receiptLines'
-import type { Account } from '../../workbook/domain/account'
-import type { Transaction } from '../../workbook/domain/transaction'
+import { SOMEONE_ELSE_PAID } from '../../workbook/domain/transaction'
+import type { AccountChoice, Transaction } from '../../workbook/domain/transaction'
 import type { TransactionItem } from '../../workbook/domain/transactionItem'
 import { negateAccountMoney } from '../../../../shared/money/accountMoney'
 import { amountForTyping } from '../../../../shared/money/typedAmount'
+import type { RecordId } from '../../../../shared/storage/domain/recordId'
 
 /** The entry an edit page types and what the page knows about it. */
 export interface EntryTyped {
@@ -25,8 +26,8 @@ export interface EntryTyped {
   readonly split: () => boolean
   /** The one item of an entry not split, whose category and note the fields edit. */
   readonly wholeItem: () => TransactionItem | null
-  /** The account the entry is typed on. */
-  readonly from: () => Account | null
+  /** Where the entry's money sat: an account that is there, Someone else paid, or null while neither is picked. */
+  readonly account: () => AccountChoice | null
   /** Whether the entry's amount follows what its parts add up to. */
   readonly follows: () => boolean
   readonly partFiling: PartFiling
@@ -40,7 +41,12 @@ export interface EntryTyped {
  * The entry as the fields type it: its amount signed as money out or in, its row, the parts typed while it is split, and the
  * whole entry with the work that adds what it needs first in the same write, or null while a field does not read.
  */
-export function useTypedEntry({ fields, entry, lines, split, wholeItem, from, follows, partFiling, lineRefiles, draftId }: EntryTyped) {
+export function useTypedEntry({ fields, entry, lines, split, wholeItem, account: accountChoice, follows, partFiling, lineRefiles, draftId }: EntryTyped) {
+  /** The row's account as the file holds it, null when someone else paid, or undefined while none is picked. */
+  const rowAccount = (): RecordId | null | undefined => {
+    const choice = accountChoice()
+    return choice === null ? undefined : choice === SOMEONE_ELSE_PAID ? null : choice
+  }
   const { kind, amount, category, payee, note, labels, event, countsUnder, partPayees, day, kit } = fields
   const { partLabels, partEvents } = kit
 
@@ -53,9 +59,9 @@ export function useTypedEntry({ fields, entry, lines, split, wholeItem, from, fo
   const typedRow = computed((): Transaction | null => {
     const signed = signedAmount.value
     const on = day.value
-    const account = from()
-    if (signed === null || account === null || on === null || kind.value === 'transfer') return null
-    const typedEntry = newEntry({ account: account.id, date: on, amount: signed, payee: payee.value, category: null, note: '', labels: [] }, () => draftId)
+    const account = rowAccount()
+    if (signed === null || account === undefined || on === null || kind.value === 'transfer') return null
+    const typedEntry = newEntry({ account, date: on, amount: signed, payee: payee.value, category: null, note: '', labels: [] }, () => draftId)
     const shown = entry()
     return shown === null ? typedEntry.row : retypedEntry({ row: shown, items: lines() }, typedEntry).row
   })
@@ -76,16 +82,16 @@ export function useTypedEntry({ fields, entry, lines, split, wholeItem, from, fo
   /** The plain entry as the fields type it, over the one on file or as a new one, or null while a field does not read. A split one keeps its parts as typed. */
   const typedDraft = computed((): EntryDraft | null => {
     const signed = signedAmount.value
-    const account = from()
+    const account = rowAccount()
     const on = day.value
-    if (kind.value === 'transfer' || signed === null || account === null || on === null) return null
+    if (kind.value === 'transfer' || signed === null || account === undefined || on === null) return null
     if (splitting.value) return splitTyping.draft.value
     const filing = partFiling.filing.value
     const filed = category.value === '' ? { category: null, sharedCost: null } : partFiling.fieldsOf(category.value)
     if (filed === null && !split()) return null
     const typedEntry = newEntry(
       {
-        account: account.id,
+        account,
         date: on,
         amount: signed,
         payee: payee.value,

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { RouteLocationRaw } from 'vue-router'
 
 import type { AppContribution, ShellReads } from '../src/shared/app/appContribution'
 import type { AppMoneyWithOwner } from '../src/shared/app/moneyWithOwner'
@@ -11,7 +12,14 @@ import { installApp } from '../src/shell/routing/appRegistry'
 /** An app as the shell's reads see it: its id, what it hands over, and the reads it installed with. */
 function appOf(
   id: string,
-  handed: { rowLinks?: () => AppRowLinks; moneyWithOwner?: () => AppMoneyWithOwner; loanTargets?: () => AppLoanTargets; cashMovements?: () => AppCashMovements; assets?: () => AppAssets },
+  handed: {
+    rowLinks?: () => AppRowLinks
+    moneyWithOwner?: () => AppMoneyWithOwner
+    loanTargets?: () => AppLoanTargets
+    newInformalLoan?: RouteLocationRaw
+    cashMovements?: () => AppCashMovements
+    assets?: () => AppAssets
+  },
   kept: { shell: ShellReads | null },
 ): AppContribution {
   return {
@@ -37,15 +45,15 @@ describe('what the shell lets an app read of the others', () => {
     expect(kept.shell?.moneyWithOwner()).toEqual([{ app: 'company', money: null }])
   })
 
-  it('gathers the loan records of each app that keeps loans, by app, afresh at each call', async () => {
+  it('gathers the loan records of each app that keeps loans, with its page that adds an informal loan, by app, afresh at each call', async () => {
     const kept: { shell: ShellReads | null } = { shell: null }
     let targets: AppLoanTargets = 'opening'
-    await installApp(appOf('loans', { loanTargets: () => targets }, kept))
+    await installApp(appOf('loans', { loanTargets: () => targets, newInformalLoan: { path: '/loans/informal-loan/new' } }, kept))
     await installApp(appOf('assets', {}, kept))
 
-    expect(kept.shell?.loanTargets()).toEqual([{ app: 'loans', targets: 'opening' }])
+    expect(kept.shell?.loanTargets()).toEqual([{ app: 'loans', targets: 'opening', newInformalLoan: { path: '/loans/informal-loan/new' } }])
     targets = { instalments: [], extraPayments: [], informalLoans: [] }
-    expect(kept.shell?.loanTargets()).toEqual([{ app: 'loans', targets: { instalments: [], extraPayments: [], informalLoans: [] } }])
+    expect(kept.shell?.loanTargets()).toEqual([{ app: 'loans', targets: { instalments: [], extraPayments: [], informalLoans: [] }, newInformalLoan: { path: '/loans/informal-loan/new' } }])
   })
 
   it('gathers the deposits and withdrawals of each app that keeps accounts at brokers, by app, afresh at each call', async () => {

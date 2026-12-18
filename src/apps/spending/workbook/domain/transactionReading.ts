@@ -144,7 +144,7 @@ function accountReason(accounts: ReadonlyMap<string, Account>, row: Pick<Account
 }
 
 /** Why a row is not on its account, or for one someone else paid for you, why it breaks that rule. */
-function placeReason(accounts: ReadonlyMap<string, Account>, row: StoredRow, items: readonly Pick<TransactionItem, 'link'>[], receipt: boolean): SpendingBookProblem | null {
+function placeReason(accounts: ReadonlyMap<string, Account>, row: StoredRow, items: readonly Pick<TransactionItem, 'link' | 'sharedCost'>[], receipt: boolean): SpendingBookProblem | null {
   if (row.account === null) {
     const problem = paidForYouProblem(row, items, receipt)
     return problem === null ? null : { kind: 'paid-for-you', problem }
@@ -161,7 +161,7 @@ export function readTransactions(
   accounts: ReadonlyMap<string, Account>,
   categories: ReadonlySet<string>,
   beforeItems: boolean,
-  itemsOf: (row: StoredRow) => readonly Pick<TransactionItem, 'link'>[],
+  itemsOf: (row: StoredRow) => readonly Pick<TransactionItem, 'link' | 'sharedCost'>[],
   withReceipt: ReadonlySet<string>,
 ): Reading<StoredRow, SpendingBookProblem> {
   const byId = new Map(read.records.map((stored) => [stored.id, stored.record]))

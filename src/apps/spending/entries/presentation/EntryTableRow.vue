@@ -45,7 +45,8 @@ const props = defineProps<{
   receiptColumn: boolean
   receiptBoxes: boolean
   homes: ReadonlyMap<RecordId, string>
-  showAccount: boolean
+  /** Its account or who paid it for you, in a column of its own, or null where the table has none. */
+  place: string | null
   lead: EntryLead
 }>()
 
@@ -92,7 +93,7 @@ const named = computed(() => (props.lead === 'payee' ? props.cells.payee : props
         <span class="min-w-0">{{ cells.category }}</span>
       </span>
     </td>
-    <td v-if="showAccount" class="cell-wraps align-top text-toned wrap-anywhere">{{ row.account?.name }}</td>
+    <td v-if="place !== null" class="cell-wraps align-top text-toned wrap-anywhere" data-testid="spending-row-place">{{ place }}</td>
     <td class="text-end align-top">
       <AccountMoneyText :cents="row.transaction.amount" :currency="row.currency" :tone="rowTone(row.items, categories)" />
       <span v-if="euros !== ''" class="block figure type-caption">{{ euros }}</span>

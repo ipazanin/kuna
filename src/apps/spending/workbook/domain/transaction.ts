@@ -80,6 +80,17 @@ export function paidForYou(row: Pick<Transaction, 'account'>): boolean {
   return row.account === null
 }
 
+/** The account choice of a row someone else paid for you, beside your accounts in a picker, a filter or a breakdown. It holds no colon, so no account's id can be it. */
+export const SOMEONE_ELSE_PAID = 'someone-else-paid'
+
+/** Where a row's money sat: one of your accounts by its id, or someone else's pocket. */
+export type AccountChoice = RecordId | typeof SOMEONE_ELSE_PAID
+
+/** The account choice a row sits under: its account, or Someone else paid. */
+export function accountChoiceOf(row: Pick<Transaction, 'account'>): AccountChoice {
+  return row.account ?? SOMEONE_ELSE_PAID
+}
+
 /** The rows on your accounts, leaving out what someone else paid for you, for what reads an account's money. */
 export function onAccounts<Row extends Pick<Transaction, 'account'>>(rows: readonly Row[]): readonly AccountRow<Row>[] {
   return rows.filter((row): row is AccountRow<Row> => row.account !== null)

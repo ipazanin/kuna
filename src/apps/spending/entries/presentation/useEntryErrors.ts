@@ -29,6 +29,10 @@ export interface TypedEntry {
   readonly whole: () => boolean
   readonly from: () => Account | null
   readonly to: () => Account | null
+  /** Whether someone else paid, which takes Paid by in place of an account. */
+  readonly paying: () => boolean
+  /** Why Paid by does not read, or null. */
+  readonly paidBy: () => string | null
   readonly day: () => CivilDate | null
   readonly splitting: () => boolean
   readonly splitTyping: EntrySplitTyping
@@ -52,10 +56,13 @@ export function useEntryErrors(typed: TypedEntry) {
       category:
         !transfer && typed.whole() && typed.category() !== '' && !typed.pickable().has(typed.category())
           ? words.split.refusals['unknown-category']
-          : typed.whole() && typed.partFiling.joins(typed.category()) && typed.wholeItem()?.link != null
-            ? sharedCostWords.unlinkFirst
-            : null,
-      account: typed.from() === null ? words.edit.pickAccount : null,
+          : typed.whole() && typed.partFiling.joins(typed.category()) && typed.paying()
+            ? words.paidForYou.noSharedCost
+            : typed.whole() && typed.partFiling.joins(typed.category()) && typed.wholeItem()?.link != null
+              ? sharedCostWords.unlinkFirst
+              : null,
+      account: !typed.paying() && typed.from() === null ? words.edit.pickAccount : null,
+      paidBy: typed.paying() ? typed.paidBy() : null,
       toAccount: transfer && (typed.to() === null || typed.to()?.id === typed.from()?.id) ? words.edit.otherAccount : null,
       lines: typed.splitting() ? null : ([...typed.lineRefusals().values()][0] ?? null),
       split: typed.splitting() && (outcome === null || 'refused' in outcome) ? (typed.splitTyping.refusal.value ?? words.split.refusals['unknown-category']) : null,

@@ -7,6 +7,7 @@
 import { en as writesEnglish, hr as writesCroatian } from '../../src/shared/storage/presentation/words.ts'
 import { en as quickAddEnglish, hr as quickAddCroatian } from '../../src/apps/spending/shortcuts/presentation/words.ts'
 import { en as uiEnglish, hr as uiCroatian } from '../../src/shared/ui/words.ts'
+import { en as spendingEnglish, hr as spendingCroatian } from '../../src/apps/spending/words.ts'
 import { en as spendingPayeesEnglish, hr as spendingPayeesCroatian } from '../../src/apps/spending/payees/presentation/words.ts'
 import { addDays } from '../../src/shared/calendar/civilDate.ts'
 import { monthOf } from '../../src/shared/calendar/monthKey.ts'
@@ -27,6 +28,7 @@ import {
   fill,
   focusIsIn,
   goTo,
+  goToRoute,
   pickLabel,
   pressButton,
   scrollIntoDialogView,
@@ -1209,6 +1211,130 @@ export function spendingAddLinkedFlowIn(language) {
     await undoIn(page, press, words)
     await dismissToasts(page)
     await spendingRowShown(page, 'Marko', -15000, false)
+  }
+}
+
+/** Waits until the Entries row of this payee and amount names who paid it for you, or the account it is on. */
+async function rowPlaceShown(page, payee, cents, place) {
+  await page
+    .waitForFunction(
+      (selector, wanted, amount, named) =>
+        [...document.querySelectorAll(selector)].some((row) => row.dataset.amount === String(amount) && row.textContent?.includes(wanted) && row.textContent.includes(named)),
+      { timeout: 10_000 },
+      SPENDING_ROW,
+      payee,
+      cents,
+      place,
+    )
+    .catch(() => {
+      throw new Error(`the "${payee}" row of ${cents} cents does not name ${place}`)
+    })
+}
+
+/** Presses the edit page's Save, which asks first, and shoots the question before going ahead. */
+async function saveAfterAsking(page, press, shoot, name) {
+  await pressSelector(page, press, '[data-testid="spending-entry-save"]')
+  const ahead = await page.waitForSelector('[data-testid="edit-page-leave"]', { visible: true, timeout: 5_000 }).catch(() => {
+    throw new Error('Save asked nothing before deleting the movement in Loans')
+  })
+  await delay(300)
+  await shootAt(page, shoot, '[role="dialog"]', name)
+  await press(ahead)
+}
+
+/**
+ * On the sample Spending file with Loans' sample: €50 at Konzum that Petra, who owes you, paid for you is added with Someone
+ * else paid, which asks who paid and shows the movement is repaid in kind, and Save reads Add and link. Entries names Petra in
+ * place of the account and the entry's page links to her movement. Its amount changes to €45, then it goes on OTP current after
+ * a question that names the movement it deletes, and back to Someone else paid on the loan from Marko, borrowed in kind. Delete
+ * asks too, and one Undo brings the entry back with its movement. Last it is deleted again, which leaves the books as they were.
+ */
+export function spendingPaidForYouFlowIn(language) {
+  const words = SCREEN_WORDS[language]
+  const said = words.spendingEntries.paidForYou
+  const spending = language === 'en' ? spendingEnglish : spendingCroatian
+  return async (page, { press, shoot: shootAs, inspect }) => {
+    const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
+    await newSpendingEntry(page, press, words, 'out')
+    await typeAmount(page, press, 'spending-entry-amount', '50')
+    await fill(page, 'spending-entry-payee', 'Konzum')
+    await page.keyboard.press('Escape')
+    await choose(page, press, await page.$('[data-testid="spending-entry-category"]'), words.spendingStarter.Groceries)
+    await chooseStartingWith(page, press, '[data-testid="spending-entry-account"]', spending.someoneElsePaid)
+    if (await page.$('[data-testid="spending-entry-link-target"], [data-testid="spending-entry-add-to-loans"]')) throw new Error('an entry someone else paid still offers its own link to a record')
+    await chooseStartingWith(page, press, '[data-testid="spending-entry-paid-by"]', 'To Petra')
+    await waitForTextIn(page, '[data-testid="spending-entry-paid-by-field"]', said.kinds['repaid-in-kind']('Petra'))
+    await waitForTextIn(page, '[data-testid="spending-entry-save"]', said.addAndLink)
+    await inspect?.('a new entry someone else paid for you')
+    await shootAt(page, shoot, '[data-testid="spending-entry-fields"]', 'spending-entry-paid-for-you-new')
+    await pressSelector(page, press, '[data-testid="spending-entry-save"]')
+    await toast(page, said.added.done)
+    await entryEditDone(page)
+    await dismissToasts(page)
+    await rowPlaceShown(page, 'Konzum', -5000, spending.paidBy('Petra'))
+    await shoot('spending-entries-paid-for-you')
+    await goToRoute(page, '#/spending', '[data-testid="spending-latest"]')
+    await waitForTextIn(page, '[data-testid="spending-latest"]', spending.paidBy('Petra'))
+    await shootAt(page, shoot, '[data-testid="spending-latest"]', 'spending-latest-paid-for-you')
+    await goToRoute(page, '#/spending/analysis?grouping=account', '[data-testid="spending-analysis-chart"]')
+    await waitForTextIn(page, 'main', spending.someoneElsePaid)
+    await shoot('spending-analysis-paid-for-you')
+    await goToRoute(page, '#/spending/transactions', SPENDING_ROW)
+
+    const row = await page.waitForFunction((selector) => [...document.querySelectorAll(selector)].find((element) => element.dataset.amount === '-5000') ?? null, { timeout: 10_000 }, SPENDING_ROW)
+    await press(row.asElement())
+    await page.waitForSelector(`${SPENDING_ENTRY_PAGE} [data-testid="spending-entry-edit"]`, { visible: true, timeout: 10_000 })
+    await waitForTextIn(page, SPENDING_ENTRY_PAGE, said.paidBy)
+    const movementPage = await page.$$eval(`${SPENDING_ENTRY_PAGE} [data-testid="fact-link"]`, (links) => links.find((link) => link.textContent?.trim() === 'Petra')?.getAttribute('href') ?? '')
+    if (!movementPage.includes('/loans/informal-loan/movement')) throw new Error(`Paid by on the entry's page opens ${movementPage || 'nothing'}, not the movement in Loans`)
+    await shoot('spending-entry-page-paid-for-you')
+    await editOpenedEntry(page, press, -5000)
+    await typeAmount(page, press, 'spending-entry-amount', '45')
+    await pressSelector(page, press, '[data-testid="spending-entry-save"]')
+    await toast(page, said.changed.done)
+    await entryEditDone(page)
+    await dismissToasts(page)
+    await rowPlaceShown(page, 'Konzum', -4500, spending.paidBy('Petra'))
+
+    await openSpendingRow(page, press, 'Konzum', -4500)
+    await chooseStartingWith(page, press, '[data-testid="spending-entry-account"]', 'OTP current')
+    await saveAfterAsking(page, press, shoot, 'spending-entry-paid-for-you-on-account')
+    await toast(page, said.onAccount.done)
+    await entryEditDone(page)
+    await dismissToasts(page)
+    await rowPlaceShown(page, 'Konzum', -4500, 'OTP current')
+
+    await openSpendingRow(page, press, 'Konzum', -4500)
+    await chooseStartingWith(page, press, '[data-testid="spending-entry-account"]', spending.someoneElsePaid)
+    await chooseStartingWith(page, press, '[data-testid="spending-entry-paid-by"]', 'From Marko')
+    await waitForTextIn(page, '[data-testid="spending-entry-paid-by-field"]', said.kinds['borrowed-in-kind']('Marko'))
+    await waitForTextIn(page, '[data-testid="spending-entry-save"]', said.addAndLink)
+    await pressSelector(page, press, '[data-testid="spending-entry-save"]')
+    await toast(page, said.added.done)
+    await entryEditDone(page)
+    await dismissToasts(page)
+    await rowPlaceShown(page, 'Konzum', -4500, spending.paidBy('Marko'))
+
+    await openSpendingRow(page, press, 'Konzum', -4500)
+    await pressSelector(page, press, '[data-testid="spending-entry-delete"]')
+    await page.waitForSelector('[data-testid="edit-page-leave"]', { visible: true, timeout: 5_000 })
+    await delay(300)
+    await shootAt(page, shoot, '[role="dialog"]', 'spending-entry-paid-for-you-delete')
+    await pressSelector(page, press, '[data-testid="edit-page-leave"]')
+    await toast(page, said.delete.done)
+    await entryEditDone(page)
+    await spendingRowShown(page, 'Konzum', -4500, false)
+    await undoIn(page, press, words)
+    await dismissToasts(page)
+    await rowPlaceShown(page, 'Konzum', -4500, spending.paidBy('Marko'))
+
+    await openSpendingRow(page, press, 'Konzum', -4500)
+    await pressSelector(page, press, '[data-testid="spending-entry-delete"]')
+    await pressSelector(page, press, '[data-testid="edit-page-leave"]')
+    await toast(page, said.delete.done)
+    await entryEditDone(page)
+    await dismissToasts(page)
+    await spendingRowShown(page, 'Konzum', -4500, false)
   }
 }
 

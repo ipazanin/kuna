@@ -64,7 +64,7 @@ const page = useTemplateRef('page')
   <GallerySection
     id="edit-page"
     title="EditPage"
-    description="The page that adds or edits one record: a link back to the record's page, the title, the record's fields in one card and its actions under them, Delete at the start and Cancel then Save at the end. Leaving with a change not saved asks first, and so does a write that drops it, such as Remove the parts, in the same dialog under the action's name."
+    description="The page that adds or edits one record: a link back to the record's page, the title, the record's fields in one card and its actions under them, Delete at the start and Cancel then Save at the end. Leaving with a change not saved asks first, and so does a write that drops it, such as Remove the parts, in the same dialog under the action's name. A caller asks its own question there before an action, and one that deletes, such as Delete here, draws its button red with a bin."
   >
     <EditPage
       ref="page"
@@ -95,7 +95,16 @@ const page = useTemplateRef('page')
         </div>
       </FormGrid>
       <template #start>
-        <UButton label="Delete" icon="i-lucide-trash-2" color="error" variant="ghost" />
+        <UButton
+          label="Delete"
+          icon="i-lucide-trash-2"
+          color="error"
+          variant="ghost"
+          data-testid="gallery-edit-page-delete"
+          @click="
+            page?.askFirst({ title: 'Delete the record and its movement?', description: 'This also deletes its movement in another app.', keep: 'Cancel', label: 'Delete', deletes: true }, () => {})
+          "
+        />
       </template>
     </EditPage>
   </GallerySection>

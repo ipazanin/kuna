@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 
 import { entryFacts, partNames, partTags } from './entryFacts'
+import { useEntryPlaces } from './entryPlace'
 import { otherLeg } from '../domain/transfer'
 import { words } from './words'
 import AccountMoneyText from '../../accounts/presentation/AccountMoneyText.vue'
@@ -68,7 +69,7 @@ const title = computed(() => {
   if (other !== undefined && shownRow.account !== null) {
     return shownRow.transaction.amount < 0 ? words.page.moved(shownRow.account.name, other.name) : words.page.moved(other.name, shownRow.account.name)
   }
-  return entryLine(shownRow, new Map(categories.value.map((category) => [category.id, category])), false).title || screenWords.entry
+  return entryLine(shownRow, new Map(categories.value.map((category) => [category.id, category])), '').title || screenWords.entry
 })
 const kind = computed(() => (row.value === null ? '' : words.edit.kinds[row.value.transaction.pair !== null ? 'transfer' : row.value.transaction.amount < 0 ? 'out' : 'in']))
 const amountCaption = computed(() => {
@@ -78,7 +79,8 @@ const amountCaption = computed(() => {
   return [euros, shownRow.transaction.pending ? words.notBookedYet : ''].filter((part) => part !== '').join(' · ')
 })
 
-const facts = computed(() => (state.workbook === null || row.value === null ? [] : entryFacts(state.workbook, row.value)))
+const placeOf = useEntryPlaces()
+const facts = computed(() => (state.workbook === null || row.value === null ? [] : entryFacts(state.workbook, row.value, placeOf.value(row.value))))
 /** How each part of a split entry is named, and the labels and event under it, by the part's id, each record linking to its page. */
 const parts = computed(() => {
   const book = state.workbook

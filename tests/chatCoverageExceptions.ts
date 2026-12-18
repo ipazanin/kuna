@@ -29,6 +29,16 @@ export const CHAT_EXCEPTIONS: readonly ChatException[] = [
     paths: ['src/apps/spending/entries/application/paidForYouWrites.ts#deletePaidForYou'],
   },
   {
+    reason:
+      "Adding, changing or moving on or off an account an entry someone else paid for you on its edit page, which writes its movement in Loans and the entry in Spending, two files under one Undo. The chat writes one app's file per card, so it cannot write both together.",
+    paths: [
+      'src/apps/spending/entries/application/paidForYouWrites.ts#addPaidForYou',
+      'src/apps/spending/entries/application/paidForYouWrites.ts#paidForYouInstead',
+      'src/apps/spending/entries/application/paidForYouWrites.ts#changePaidForYou',
+      'src/apps/spending/entries/application/paidForYouWrites.ts#paidFromAccount',
+    ],
+  },
+  {
     reason: "Not now on To review's card of past instalments. It only stops that card offering what the person saw on it, and the chat does not show the card.",
     paths: ['src/apps/spending/links/application/linkReview.ts#putOffPastInstalments'],
   },

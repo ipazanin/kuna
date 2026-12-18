@@ -61,7 +61,7 @@ describe("a Spending row's items", () => {
     const [receiptRow] = euroRows({ accounts: ACCOUNTS, transactions: [{ ...cafe, payee: 'Cafe' }], items: [line] }, NO_RATES)
     const byId = new Map(CATEGORIES.map((held) => [held.id, held]))
 
-    expect(entryLine(receiptRow!, byId, true).details).toBe(`${groceries.name} · ${OTP.name} · Espresso`)
+    expect(entryLine(receiptRow!, byId, OTP.name).details).toBe(`${groceries.name} · ${OTP.name} · Espresso`)
     expect([hasParts([line]), holdsReceipt([line]), isSplit([line])]).toEqual([false, true, true])
     expect([hasParts(parts), holdsReceipt(parts), isSplit(parts)]).toEqual([true, false, true])
     expect([hasParts(wholeItems([cafe])), holdsReceipt(wholeItems([cafe])), isSplit(wholeItems([cafe]))]).toEqual([false, false, false])

@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { newEntry } from '../src/apps/spending/entries/application/entryWrites'
+import type { EntryDraft } from '../src/apps/spending/entries/application/entryWrites'
 import { addPaidForYou, changePaidForYou, deletePaidForYou, paidForYouInstead, paidFromAccount } from '../src/apps/spending/entries/application/paidForYouWrites'
 import type { PaidBy } from '../src/apps/spending/entries/application/paidForYouWrites'
 import type { ShownTarget } from '../src/apps/spending/links/application/linkTargets'
@@ -84,6 +85,9 @@ const PAID_MOVEMENT: ShownTarget & MovementTarget = {
 }
 const TYPED_IN_CASH = row(CASH, '2026-10-06', -30, 'Food/Groceries', { payee: 'Pekara' })
 
+/** An entry as typed, needing nothing added before it. */
+const drafted = (entry: ItemizedRow): EntryDraft => ({ entry, prepare: () => undefined })
+
 describe('money someone else paid for you, written to Loans and Spending', () => {
   const used = new Set<string>()
   afterEach(async () => {
@@ -124,7 +128,7 @@ describe('money someone else paid for you, written to Loans and Spending', () =>
     const { store, place } = await fileOf([TYPED_IN_CASH])
     const typed = newEntry({ account: null, date: on('2026-10-05'), amount: accountMoneyFromAmount(-50), payee: 'Konzum', category: GROCERIES, note: '', labels: [] })
 
-    const result = await addPaidForYou(store, typed, PETRA, place, TITLES)
+    const result = await addPaidForYou(store, drafted(typed), PETRA, place, TITLES)
 
     expect(loans.asked).toEqual([{ loan: 'loan-petra', day: on('2026-10-05'), kind: 'repaid-in-kind', amount: moneyFromAmount(50), note: 'Konzum' }])
     expect(filed(store)).toEqual([
@@ -141,11 +145,11 @@ describe('money someone else paid for you, written to Loans and Spending', () =>
     const typed = newEntry({ account: null, date: on('2026-10-05'), amount: accountMoneyFromAmount(-50), payee: 'Konzum', category: GROCERIES, note: '', labels: [] })
     loans.refuse = 'Loans is not open.'
 
-    expect(await addPaidForYou(store, typed, MARKO, place, TITLES)).toMatchObject({ outcome: 'not-added' })
+    expect(await addPaidForYou(store, drafted(typed), MARKO, place, TITLES)).toMatchObject({ outcome: 'not-added' })
     expect(store.state.writes).toEqual([])
 
     loans.refuse = null
-    await addPaidForYou(store, typed, MARKO, place, TITLES)
+    await addPaidForYou(store, drafted(typed), MARKO, place, TITLES)
     expect(loans.asked).toEqual([expect.objectContaining({ loan: 'loan-marko', kind: 'borrowed-in-kind' })])
   })
 
@@ -154,7 +158,7 @@ describe('money someone else paid for you, written to Loans and Spending', () =>
     const before = entryIn(store, 'Pekara')
     const typed = { row: { ...before.row, account: null }, items: before.items }
 
-    const result = await paidForYouInstead(store, before, typed, PETRA, place, TITLES)
+    const result = await paidForYouInstead(store, before, drafted(typed), PETRA, place, TITLES)
 
     expect(loans.log).toEqual(['loans add [Pekara]'])
     expect(loans.asked).toEqual([{ loan: 'loan-petra', day: on('2026-10-06'), kind: 'repaid-in-kind', amount: moneyFromAmount(30), note: 'Pekara' }])
@@ -169,7 +173,7 @@ describe('money someone else paid for you, written to Loans and Spending', () =>
     const { store, place } = await fileOf([fromBank])
     const before = entryIn(store, 'Pekara')
 
-    expect(await paidForYouInstead(store, before, { row: { ...before.row, account: null }, items: before.items }, PETRA, place, TITLES)).toMatchObject({ outcome: 'not-added' })
+    expect(await paidForYouInstead(store, before, drafted({ row: { ...before.row, account: null }, items: before.items }), PETRA, place, TITLES)).toMatchObject({ outcome: 'not-added' })
     expect(loans.log).toEqual([])
   })
 
@@ -178,7 +182,7 @@ describe('money someone else paid for you, written to Loans and Spending', () =>
     const before = entryIn(store, 'Konzum')
     const typed = { row: { ...before.row, amount: accountMoneyFromAmount(-45) }, items: before.items.map((item) => ({ ...item, amount: accountMoneyFromAmount(-45) })) }
 
-    const result = await changePaidForYou(store, before, typed, PAID_MOVEMENT, MARKO, TITLES)
+    const result = await changePaidForYou(store, before, drafted(typed), PAID_MOVEMENT, MARKO, TITLES)
 
     expect(loans.asked).toEqual([{ link: MOVEMENT_LINK, change: { loan: 'loan-marko', day: on('2026-10-05'), kind: 'borrowed-in-kind', amount: moneyFromAmount(45) } }])
     expect(store.state.workbook!.transactions.map((held) => held.amount)).toEqual([accountMoneyFromAmount(-45)])
@@ -192,7 +196,7 @@ describe('money someone else paid for you, written to Loans and Spending', () =>
     const { store } = await fileOf([PAID])
     const before = entryIn(store, 'Konzum')
 
-    const result = await changePaidForYou(store, before, { ...before, row: { ...before.row, payee: 'Konzum Savska' } }, PAID_MOVEMENT, PETRA, TITLES)
+    const result = await changePaidForYou(store, before, drafted({ ...before, row: { ...before.row, payee: 'Konzum Savska' } }), PAID_MOVEMENT, PETRA, TITLES)
 
     expect(result.outcome).toBe('written')
     expect(loans.log).toEqual([])
@@ -205,12 +209,12 @@ describe('money someone else paid for you, written to Loans and Spending', () =>
     const typed = { row: { ...before.row, amount: accountMoneyFromAmount(-45) }, items: before.items.map((item) => ({ ...item, amount: accountMoneyFromAmount(-45) })) }
     loans.refuse = 'The movement was changed in Loans.'
 
-    expect(await changePaidForYou(store, before, typed, PAID_MOVEMENT, PETRA, TITLES)).toMatchObject({ outcome: 'not-written' })
+    expect(await changePaidForYou(store, before, drafted(typed), PAID_MOVEMENT, PETRA, TITLES)).toMatchObject({ outcome: 'not-written' })
     expect(store.state.writes).toEqual([])
 
     loans.refuse = null
     const gone = { row: { ...before.row, id: row(OTP, '2026-10-09', -1, null).id }, items: before.items }
-    const half = await changePaidForYou(store, gone, { ...typed, row: { ...typed.row, id: gone.row.id } }, PAID_MOVEMENT, PETRA, TITLES)
+    const half = await changePaidForYou(store, gone, drafted({ ...typed, row: { ...typed.row, id: gone.row.id } }), PAID_MOVEMENT, PETRA, TITLES)
     if (half.outcome !== 'half-written') throw new Error(half.outcome)
     expect(half.first).toBe('loans')
     await half.undoFirst()
@@ -259,7 +263,7 @@ describe('money someone else paid for you, written to Loans and Spending', () =>
     const { store } = await fileOf([PAID])
     const before = entryIn(store, 'Konzum')
 
-    const result = await paidFromAccount(store, before, { ...before, row: { ...before.row, account: CASH.id } }, TITLES)
+    const result = await paidFromAccount(store, before, drafted({ ...before, row: { ...before.row, account: CASH.id } }), TITLES)
 
     expect(loans.log).toEqual(['loans delete [Konzum]'])
     expect(filed(store)).toEqual([['Konzum', CASH.id, [[GROCERIES, null]]]])

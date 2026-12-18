@@ -16,7 +16,7 @@ const [whole] = wholeItems([meal])
 
 function lineOf(items: readonly TransactionItem[], lead: EntryLead = 'payee') {
   const [shown] = euroRows({ accounts: ACCOUNTS, transactions: [meal], items }, RATES)
-  return entryLine(shown!, byId, false, new Map(), lead)
+  return entryLine(shown!, byId, '', new Map(), lead)
 }
 
 describe('how an entry reads on Entries', () => {

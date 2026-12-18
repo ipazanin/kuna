@@ -16,6 +16,7 @@ import type { EntriesGroup } from '../../overview/presentation/spendingLinks'
 import { unratedNote } from '../../rates/presentation/unratedNote'
 import { words as rateWords } from '../../rates/presentation/words'
 import type { Category } from '../../workbook/domain/category'
+import { SOMEONE_ELSE_PAID } from '../../workbook/domain/transaction'
 import type { SpendingBook } from '../../workbook/domain/readSpendingBook'
 import type { LedgerWindow } from '../../../../shared/calendar/ledgerWindow'
 import { periodRange } from '../../../../shared/calendar/period'
@@ -96,6 +97,7 @@ function groupOf(line: BreakdownLine): EntriesGroup | null {
       return label === undefined ? null : { label }
     }
     case 'account': {
+      if (key === SOMEONE_ELSE_PAID) return { account: SOMEONE_ELSE_PAID }
       const account = props.book.accounts.find((held) => held.id === key)
       return account === undefined ? null : { account }
     }
@@ -107,14 +109,14 @@ function linkOf(line: BreakdownLine): RouteLocationRaw | null {
   return group === null ? null : entriesLink(range.value, group)
 }
 
-/** A table row opens the page of the record it stands for: a category, a payee, a label or an account. */
+/** A table row opens the page of the record it stands for: a category, a payee, a label or an account. What someone else paid for you has no page, so its row opens its entries. */
 function rowLink(line: BreakdownLine): RouteLocationRaw | null {
   const group = groupOf(line)
   if (group === null) return null
   if ('category' in group) return categoryLink(group.category)
   if ('payee' in group) return payeePageLink(group.payee, OPENING_PERIOD)
   if ('label' in group) return labelLink(group.label)
-  return accountLink(group.account)
+  return group.account === SOMEONE_ELSE_PAID ? entriesLink(range.value, group) : accountLink(group.account)
 }
 
 function barLink(selection: ChartPointSelection): RouteLocationRaw | null {

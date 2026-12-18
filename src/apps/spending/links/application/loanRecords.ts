@@ -1,3 +1,5 @@
+import type { RouteLocationRaw } from 'vue-router'
+
 import type { LoanTargetsOfApp, PublishedLoanTargets } from '../../../../shared/app/loanTargets'
 import type { AppTargets, TargetsOfApp } from '../domain/linkTarget'
 import type { ShownTarget } from './linkTargets'
@@ -64,6 +66,11 @@ export function readLoanTargetsThrough(read: () => readonly LoanTargetsOfApp[]):
 /** Every loans app's records a row can link to. */
 export function loanApps(): readonly TargetsOfApp<ShownTarget>[] {
   return loanAppsFrom(readLoanTargets())
+}
+
+/** The page of the first loans app that adds an informal loan, or null while no loans app is installed. */
+export function newInformalLoanPage(): RouteLocationRaw | null {
+  return readLoanTargets()[0]?.newInformalLoan ?? null
 }
 
 /** The records of the loans app a row can link to, a wait while it opens, a failure, or null while no loans app is set up. */

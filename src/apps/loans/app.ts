@@ -29,6 +29,7 @@ import {
   SCENARIO_NEW_ROUTE,
   SCENARIO_ROUTE,
   SCENARIOS_ROUTE,
+  newInformalLoanLink,
 } from './overview/presentation/loanLinks'
 import { loansSetUp } from './overview/presentation/loansSetUp'
 import { words as overviewWords } from './overview/presentation/words'
@@ -190,6 +191,7 @@ export const loansApp: AppContribution = {
   startPath: LOANS_START_ROUTE,
   syncGroup: loansSyncGroup,
   loanTargets: publishedLoanTargets,
+  newInformalLoan: newInformalLoanLink(),
   booksKeptIn: () => loadWorkbookChoice(LOANS_APP)?.source ?? null,
   // The shell hands over only a find or a pick the Loans file asked Google for. The page's sync resumes a sync.
   start(router, googleReturn) {

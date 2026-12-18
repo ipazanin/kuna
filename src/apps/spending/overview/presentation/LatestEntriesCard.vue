@@ -5,6 +5,7 @@ import UButton from '@nuxt/ui/components/Button.vue'
 import AccountMoneyText from '../../accounts/presentation/AccountMoneyText.vue'
 import { rowTone } from '../../categories/presentation/amountTone'
 import { entryCells, entryLine } from '../../entries/presentation/entryLine'
+import { useEntryPlaces } from '../../entries/presentation/entryPlace'
 import { entriesNewestFirst } from '../../rates/domain/euroRows'
 import type { SpendingBook } from '../../workbook/domain/readSpendingBook'
 import { entryLink, transactionsLink } from './spendingLinks'
@@ -37,15 +38,18 @@ const SHOWN = 5
 
 const byId = computed(() => new Map(props.book.categories.map((category) => [category.id, category])))
 const table = roomAtLeast(42)
+const placeOf = useEntryPlaces()
 
 const lines = computed(() =>
   entriesNewestFirst(props.book, props.rates)
     .slice(0, SHOWN)
     .map((row) => {
-      const { title, details } = entryLine(row, byId.value, true)
+      const place = placeOf.value(row).text
+      const { title, details } = entryLine(row, byId.value, place)
       const day = recentDayLabel(row.transaction.date, props.day)
       return {
         row,
+        place,
         title,
         day,
         caption: [day, details].join(' · '),
@@ -77,7 +81,7 @@ const lines = computed(() =>
             <span v-if="line.cells.note !== ''" class="block type-caption">{{ line.cells.note }}</span>
           </th>
           <td class="cell-wraps align-top text-toned">{{ line.cells.category }}</td>
-          <td class="cell-wraps align-top text-toned">{{ line.row.account?.name }}</td>
+          <td class="cell-wraps align-top text-toned">{{ line.place }}</td>
           <td class="text-end align-top">
             <AccountMoneyText :cents="line.row.transaction.amount" :currency="line.row.currency" :tone="rowTone(line.row.items, book.categories)" />
             <span v-if="line.euros !== ''" class="block figure type-caption">{{ line.euros }}</span>

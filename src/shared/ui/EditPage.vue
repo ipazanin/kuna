@@ -19,6 +19,8 @@ export interface PageQuestion {
   readonly description: string
   readonly keep: string
   readonly label: string
+  /** True when going ahead deletes a record, which draws its button in the error colour with a bin. */
+  readonly deletes?: true
 }
 
 /**
@@ -157,7 +159,12 @@ defineExpose({ leave, leaveTo, askBeforeDropping, askFirst })
       <AppDialog v-model:open="asking" :title="asked.question.title" :description="asked.question.description">
         <template #end>
           <UButton :label="asked.question.keep" color="neutral" variant="ghost" data-testid="edit-page-keep" @click="asking = false" />
-          <UButton :label="asked.question.label" color="neutral" data-testid="edit-page-leave" @click="dropTyped" />
+          <UButton
+            :label="asked.question.label"
+            v-bind="asked.question.deletes === true ? { color: 'error', icon: 'i-lucide-trash-2' } : { color: 'neutral' }"
+            data-testid="edit-page-leave"
+            @click="dropTyped"
+          />
         </template>
       </AppDialog>
     </template>
