@@ -54,8 +54,9 @@ export async function rowLabels(page, title, cents) {
 }
 
 /**
- * On the receipts Spending file's Entries: the receipt's groceries line labelled Garden on the entry's edit page while its other line
- * keeps New flat, and a new entry given a label typed into its labels field, each saved and undone.
+ * On the receipts Spending file's Entries: the receipt's groceries line, whose labels fold behind More while it holds none, opened and
+ * labelled Garden on the entry's edit page while its other line keeps New flat in sight, and a new entry given a label typed into its
+ * labels field, each saved and undone.
  */
 export function spendingEntryLabelsFlowIn(language) {
   const words = SCREEN_WORDS[language]
@@ -66,14 +67,27 @@ export function spendingEntryLabelsFlowIn(language) {
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     await openSpendingRow(page, press, 'Corner market', -6120)
-    const parts = await page.$$('[data-testid="spending-entry-part-labels"]')
-    if (parts.length !== 2) throw new Error(`the edit page of the receipt's entry shows ${parts.length} labels fields, not one per line`)
+    const lines = await page.$$('[data-testid="spending-entry-lines"] [data-testid="split-part"]')
+    if (lines.length !== 2) throw new Error(`the edit page of the receipt's entry shows ${lines.length} lines, not its two`)
+    const shownLabels = await page.$$('[data-testid="spending-entry-part-labels"]')
+    if (shownLabels.length !== 1) throw new Error(`the edit page of the receipt's entry shows ${shownLabels.length} labels fields, not only the one of the line that holds a label`)
     if ((await page.$$(`${SPENDING_ENTRY_EDIT_PAGE} [data-testid="spending-entry-labels"]`)).length > 0) throw new Error('a split entry shows a labels field for the whole entry beside its parts')
-    const held = await parts[1].evaluate((element) => element.textContent ?? '')
-    if (!held.includes(flat)) throw new Error(`the receipt's second line shows "${held.trim()}", not its label ${flat}`)
-    await inspect?.("the edit page of a receipt's row, a labels field on each line")
-    await shoot('spending-entry-part-labels')
-    await pickLabel(page, press, parts[0], garden, false)
+    const held = await lines[1].$eval('[data-testid="spending-entry-part-labels"]', (element) => element.textContent ?? '').catch(() => '')
+    if (!held.includes(flat)) throw new Error(`the receipt's second line shows "${held.trim()}" in its labels field, not its label ${flat}`)
+    if ((await lines[1].$('[data-testid="split-part-more"]')) !== null) throw new Error("the receipt's second line folds its labels behind More though it holds one")
+    const more = await lines[0].$('[data-testid="split-part-more"]')
+    if (more === null || (await more.evaluate((button) => button.getAttribute('aria-expanded'))) !== 'false')
+      throw new Error("the receipt's first line, which holds no label, does not fold its labels behind More")
+    await shootAt(page, shoot, lines[0], 'spending-entry-part-labels', {
+      inspected: () => inspect?.("the edit page of a receipt's row, the first line's labels folded behind More and the labelled line's open"),
+    })
+    await more.evaluate((element) => element.scrollIntoView({ block: 'center' }))
+    await press(more)
+    const opened = await lines[0].waitForSelector('[data-testid="spending-entry-part-labels"]', { visible: true, timeout: 5_000 }).catch(() => {
+      throw new Error("More shows no labels field on the receipt's first line")
+    })
+    if ((await more.evaluate((button) => button.getAttribute('aria-expanded'))) !== 'true') throw new Error('More does not say it is open once pressed')
+    await pickLabel(page, press, opened, garden, false)
     await delay(300)
     await inspect?.("a receipt line labelled on the entry's edit page")
     await shoot('spending-entry-part-labelled')
@@ -986,7 +1000,7 @@ export function spendingCreditToTransferFlowIn(language) {
  * A row linked to a Loans instalment, on Entries and in its dialog with the link to the loan's page and what it paid above the
  * plan, then a row whose instalment Loans no longer has, in `goneMonth`. That row's link comes off, and the row is linked again
  * from its dialog to the instalment due near its day, which splits it into the plan's interest, its principal under Loan principal
- * and the difference. A key is kept, so each row carries its receipt camera as it does for a person with one.
+ * and the difference, each part's fixed category read as text. A key is kept, so each row carries its receipt camera as it does for a person with one.
  */
 export function spendingLinkFlowIn(language, goneMonth) {
   const words = SCREEN_WORDS[language]
@@ -1028,6 +1042,10 @@ export function spendingLinkFlowIn(language, goneMonth) {
     await dismissToasts(page)
     await openSpendingRow(page, press, 'Example Bank', -65000)
     await waitForTextIn(page, '[data-testid="spending-entry-lines"]', words.spendingStarter['Loan principal'])
+    if ((await page.$$('[data-testid="spending-entry-lines"] [data-testid="spending-entry-line-category"]')).length > 0)
+      throw new Error("a loan part's fixed category shows as a select, not as text under its label")
+    const fixed = await page.$$eval('[data-testid="spending-entry-lines"] [data-testid="split-part-fixed-category"]', (names) => names.map((name) => name.textContent?.trim() ?? ''))
+    if (!fixed.includes(words.spendingStarter['Loan principal'])) throw new Error(`the loan parts read their categories as ${fixed.join(', ') || 'nothing'}, not Loan principal among them`)
     await page.waitForSelector('[data-testid="spending-entry-link"]', { visible: true, timeout: 10_000 })
     await shootAt(page, shoot, '[data-testid="spending-entry-link"]', 'spending-entry-linked')
     await shootAt(page, shoot, '[data-testid="spending-entry-lines"]', 'spending-entry-linked-split')

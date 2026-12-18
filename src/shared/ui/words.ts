@@ -106,6 +106,8 @@ export const en = {
     removePart: (place: number) => `Remove part ${place}`,
     twoParts: 'A split keeps at least two parts.',
     addPart: 'Add a part',
+    more: 'More',
+    moreOf: (place: number) => `More for part ${place}`,
     /** Why parts cannot be placed in the whole, for the person on a screen and, in English, for the chat's model. */
     refusals: {
       'one-rest': 'Exactly one part takes the rest.',
@@ -220,6 +222,8 @@ export const hr: Translation<typeof en> = {
     removePart: (place) => `Ukloni ${place}. dio`,
     twoParts: 'Podjela ima barem dva dijela.',
     addPart: 'Dodaj dio',
+    more: 'Više',
+    moreOf: (place) => `Više za ${place}. dio`,
     refusals: {
       'one-rest': 'Točno jedan dio uzima ostatak.',
       'zero-part': 'Svaki dio treba iznos veći od nule.',

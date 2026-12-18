@@ -1313,7 +1313,8 @@ export function spendingReceiptRefileFlowIn(language) {
 
 /**
  * On the receipts set's Entries: a photo whose QR code matches the Corner market payment takes its lines typed by hand, the first
- * of 20 under Groceries and the rest under Furniture and household goods. The row shows both lines, and one Undo takes them off.
+ * of 20 under Groceries and the rest under Furniture and household goods, whose labels open from More to take one. The row shows both
+ * lines, and one Undo takes them off.
  */
 export function spendingReceiptLinesFlowIn(language, photos) {
   const words = SCREEN_WORDS[language]
@@ -1336,10 +1337,18 @@ export function spendingReceiptLinesFlowIn(language, photos) {
     await amount.evaluate((element) => element.select())
     await page.keyboard.type('20')
     await choose(page, press, await second.$('[data-testid="spending-receipt-line-category"]'), starter['Furniture and household goods'])
-    const labels = await second.$('[data-testid="spending-receipt-line-labels"]')
-    if (labels === null) throw new Error('line 2 of the receipt has no labels field')
+    if ((await second.$('[data-testid="spending-receipt-line-labels"]')) !== null) throw new Error('line 2 of the receipt shows its labels field though it holds no label')
+    const more = await second.$('[data-testid="split-part-more"]')
+    if (more === null) throw new Error('line 2 of the receipt does not fold its labels and event behind More')
+    await more.evaluate((element) => element.scrollIntoView({ block: 'center' }))
+    await press(more)
+    const labels = await second.waitForSelector('[data-testid="spending-receipt-line-labels"]', { visible: true, timeout: 5_000 }).catch(() => {
+      throw new Error('More shows no labels field on line 2 of the receipt')
+    })
     await pickLabel(page, press, labels, language === 'en' ? 'Housewarming' : 'Useljenje', true, SPENDING_RECEIPT_FORM)
     await delay(300)
+    if ((await more.evaluate((button) => (button.isConnected ? button.getAttribute('aria-expanded') : 'gone'))) !== 'true')
+      throw new Error('More on line 2 of the receipt went away or closed once a label was picked, so the fields under it jumped')
     await inspect?.("a receipt's lines typed by hand, each with its category, labels and event")
     await shoot('spending-receipt-lines')
     await saveReceipt(page, press, words)

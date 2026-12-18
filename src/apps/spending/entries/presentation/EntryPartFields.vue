@@ -5,6 +5,7 @@ import USelectMenu from '@nuxt/ui/components/SelectMenu.vue'
 
 import { entryCategoryChoices } from './categoryChoices'
 import LabelsAndEventFields from './LabelsAndEventFields.vue'
+import { holdsChoices } from './useLabelsAndEvents'
 import type { LabelsAndEvents } from './useLabelsAndEvents'
 import { words } from './words'
 import AccountMoneyText from '../../accounts/presentation/AccountMoneyText.vue'
@@ -49,6 +50,11 @@ const held = computed(() => props.categories.find((category) => category.id === 
 const choices = computed(() => entryCategoryChoices(props.categories, props.out ? 'out' : 'in', held.value, { sharedCosts: props.sharedCosts }))
 /** The part's amount signed as the entry is, so a part of money out reads above zero as on Add. */
 const shownAmount = computed(() => (props.out ? negateAccountMoney(props.line.amount) : props.line.amount))
+const fixedCategoryName = computed(() => props.categories.find((category) => category.id === props.line.category)?.name ?? '')
+const labels = computed(() => props.kit.partLabels.value[props.line.id] ?? [])
+const event = computed(() => props.kit.partEvents.value[props.line.id] ?? BY_DAYS)
+/** A receipt line's labels and event fold behind More while they hold nothing. A linked part's stay open. */
+const moreFolded = computed(() => filing.value !== undefined && !holdsChoices({ labels: labels.value, event: event.value }))
 
 function refile(change: Partial<LineFiling>): void {
   if (filing.value !== undefined) filing.value = { ...filing.value, ...change }
@@ -56,16 +62,22 @@ function refile(change: Partial<LineFiling>): void {
 </script>
 
 <template>
-  <SplitPart :place="place" :category-error="refusal" :figure="{ label: uiWords.split.amount, testid: 'spending-entry-part-amount' }">
+  <SplitPart
+    :place="place"
+    :category-error="refusal"
+    :figure="{ label: uiWords.split.amount, testid: 'spending-entry-part-amount' }"
+    :fixed-category="filing === undefined ? fixedCategoryName : null"
+    :fixed-note="filing === undefined && line.note !== '' ? line.note : null"
+    :more-folded="moreFolded"
+  >
     <template #figure>
       <AccountMoneyText :cents="shownAmount" :currency="currency" />
     </template>
-    <template #category>
+    <template v-if="filing !== undefined" #category>
       <USelectMenu
         :model-value="picked.category"
         :items="choices"
         value-key="value"
-        :disabled="filing === undefined"
         :color="refusal === null ? 'neutral' : 'error'"
         :highlight="refusal !== null"
         class="w-full"
@@ -79,13 +91,10 @@ function refile(change: Partial<LineFiling>): void {
     <template v-if="filing !== undefined" #note>
       <UInput :model-value="picked.note" :placeholder="receiptWords.lineNotePlaceholder" class="w-full" data-testid="spending-entry-line-note" @update:model-value="refile({ note: String($event) })" />
     </template>
-    <template v-else-if="line.note !== ''" #note>
-      <p class="flex min-h-8 items-center type-body">{{ line.note }}</p>
-    </template>
     <template v-if="labelling" #more>
       <LabelsAndEventFields
-        :labels="kit.partLabels.value[line.id] ?? []"
-        :event="kit.partEvents.value[line.id] ?? BY_DAYS"
+        :labels="labels"
+        :event="event"
         :kit="kit"
         :part="line.id"
         :filed-under="line.category"

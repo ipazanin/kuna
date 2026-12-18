@@ -28,6 +28,8 @@ const props = defineProps<{
   categoryError: (field: SplitField<Held>) => string | null
   /** Why the parts cannot be saved, shown once saving was tried, as is a rest of nothing. */
   refusal?: string | null
+  /** Whether a part's `part` fields fold behind More, as a receipt line's do while they hold nothing. Left out, they all show. */
+  partFolded?: (field: SplitField<Held>) => boolean
 }>()
 
 defineSlots<{
@@ -100,6 +102,7 @@ function takeRest(id: number): void {
         :place="index + 1"
         :category-error="shownCategoryError(field)"
         :figure="field.rest && rest !== null ? { label: words.split.rest, live: true, over, testid: 'split-rest' } : null"
+        :more-folded="partFolded?.(field) ?? false"
         :data-rest="field.rest"
       >
         <template #remove>

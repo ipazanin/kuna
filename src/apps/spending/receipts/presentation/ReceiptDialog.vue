@@ -22,7 +22,7 @@ import type { ReceiptPlace } from '../domain/receiptSplit'
 import type { PartChoices } from '../../entries/domain/entrySplit'
 import { entryCategoryChoices } from '../../entries/presentation/categoryChoices'
 import LabelsAndEventFields from '../../entries/presentation/LabelsAndEventFields.vue'
-import { useLabelsAndEvents } from '../../entries/presentation/useLabelsAndEvents'
+import { holdsChoices, useLabelsAndEvents } from '../../entries/presentation/useLabelsAndEvents'
 import { usePartFiling } from '../../entries/presentation/usePartFiling'
 import { words as sharedCostWords } from '../../sharedCosts/presentation/words'
 import type { PartKey } from '../../entries/presentation/useLabelsAndEvents'
@@ -398,6 +398,7 @@ function closeAsked(wanted: boolean): void {
           :tried="tried"
           :category-error="lineCategoryError"
           :refusal="linesRefusal"
+          :part-folded="(field) => !holdsChoices(choicesOfPart(field.id))"
           class="w-full"
         >
           <template #whole>

@@ -397,6 +397,7 @@ const FLOW_TABLE = [
   'spending-review-pending',
   'spending-receipt',
   'spending-receipt-pick',
+  'spending-receipt-lines',
   'spending-receipt-no-euro',
   'spending-receipt-place',
   'spending-receipt-refile',

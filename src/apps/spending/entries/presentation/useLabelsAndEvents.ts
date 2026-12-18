@@ -111,5 +111,10 @@ export function useLabelsAndEvents(day: () => CivilDate | null) {
   return { labelChoices, labelling, labelRefused, partLabels, partEvents, events, withTyped, labelPart, eventPart, eventItems, start, addParts, dropParts, addCarried }
 }
 
+/** Whether a part carries a label or an event choice other than its day's, which keeps a receipt line's fields for them open. */
+export function holdsChoices({ labels, event }: PartChoices): boolean {
+  return labels.length > 0 || event !== BY_DAYS
+}
+
 /** The labels and events of one dialog's parts, which `LabelsAndEventFields` reads and adds typed labels to. */
 export type LabelsAndEvents = ReturnType<typeof useLabelsAndEvents>

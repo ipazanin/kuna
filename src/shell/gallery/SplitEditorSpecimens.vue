@@ -74,7 +74,7 @@ function halve(): void {
 const following = ref<SplitField[]>([splitField('2.00', 'restaurants', 'Coffee', false), splitField('1.00', 'restaurants', 'Tip', false)])
 const followed = computed(() => sumOfFields(following.value, typedAmount))
 
-/** Parts drawn with SplitPart alone: one whose amount a receipt printed, one fixed whole, a rest gone below zero, and one typed. */
+/** Parts drawn with SplitPart alone: one whose amount a receipt printed with its labels folded, one fixed whole, a rest gone below zero, and one typed. */
 const FIXED_AMOUNT: Money = moneyFromCents(1_240)
 const REST_OVER: Money = negateMoney(moneyFromCents(470))
 const restCategory = ref('restaurants')
@@ -83,6 +83,7 @@ const fixedNote = ref('Soap and bulbs')
 const fixedPerson = ref(PEOPLE[0]!)
 const typedPart = ref('5.00')
 const typedLabels = ref<readonly RecordId[]>([])
+const printedLabels = ref<readonly RecordId[]>([])
 
 function categoryError(field: SplitField): string | null {
   return field.category === '' ? 'Choose a category' : null
@@ -119,9 +120,17 @@ function categoryError(field: SplitField): string | null {
           </SplitEditor>
         </div>
       </AppCard>
-      <AppCard title="Each part with its labels, in the part slot">
+      <AppCard title="Each part with its labels, in the part slot, folded behind More on a part that starts with none">
         <div class="px-4 pt-3 pb-4 sm:px-5">
-          <SplitEditor v-model="labelled" whole-label="The payment, money out" :whole="WHOLE" :typed="typedAmount" :tried="false" :category-error="categoryError">
+          <SplitEditor
+            v-model="labelled"
+            whole-label="The payment, money out"
+            :whole="WHOLE"
+            :typed="typedAmount"
+            :tried="false"
+            :category-error="categoryError"
+            :part-folded="(field) => (partLabels[field.id] ?? []).length === 0"
+          >
             <template #whole>
               <MoneyText :cents="negateMoney(WHOLE)" tone="flow" />
             </template>
@@ -183,9 +192,9 @@ function categoryError(field: SplitField): string | null {
           </SplitEditor>
         </div>
       </AppCard>
-      <AppCard title="SplitPart outside the editor: a fixed amount, a fixed category, a rest gone over, and a typed part with an error">
+      <AppCard title="SplitPart outside the editor: a fixed amount with its labels folded, a fixed category, a rest gone over, and a typed part with an error">
         <ol class="flex flex-col gap-5 px-4 pt-3 pb-4 sm:px-5">
-          <SplitPart :place="1" :figure="{ label: 'Amount', testid: 'gallery-part-figure-printed' }">
+          <SplitPart :place="1" :figure="{ label: 'Amount', testid: 'gallery-part-figure-printed' }" :more-folded="printedLabels.length === 0">
             <template #figure>
               <MoneyText :cents="FIXED_AMOUNT" />
             </template>
@@ -198,16 +207,15 @@ function categoryError(field: SplitField): string | null {
             <template #note>
               <UInput v-model="fixedNote" class="w-full" />
             </template>
+            <template #more>
+              <UFormField label="Labels">
+                <LabelsSelect v-model="printedLabels" :labels="LABELS" name="Labels of part 1" class="w-full" />
+              </UFormField>
+            </template>
           </SplitPart>
-          <SplitPart :place="2" :figure="{ label: 'Amount', testid: 'gallery-part-figure-fixed' }">
+          <SplitPart :place="2" :figure="{ label: 'Amount', testid: 'gallery-part-figure-fixed' }" fixed-category="Groceries" fixed-note="Fixed by the record it came from">
             <template #figure>
               <MoneyText :cents="FIXED_AMOUNT" />
-            </template>
-            <template #category>
-              <USelect model-value="groceries" :items="CATEGORIES" disabled class="w-full" />
-            </template>
-            <template #note>
-              <p class="flex min-h-8 items-center type-body">Fixed by the record it came from</p>
             </template>
           </SplitPart>
           <SplitPart :place="3" :figure="{ label: 'Rest', live: true, over: true, testid: 'gallery-part-figure-over' }">
