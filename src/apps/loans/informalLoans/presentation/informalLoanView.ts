@@ -23,8 +23,8 @@ export function whoOwes(owed: Money): string {
 }
 
 /**
- * A movement as the list shows it, with what you owe after it and its amount: the money that went through your account
- * in the soft depth, or the change in what is owed in ink with its sign where none did, as with a debt forgiven or a loan repaid in kind.
+ * A movement as the list shows it, with what you owe after it and its amount: the money that came to you or that you paid
+ * in the soft depth, or the change in what is owed in ink with its sign where none did, as with a debt forgiven or what the other side paid in kind.
  */
 export interface MovementLine extends MovementStep {
   readonly kind: string

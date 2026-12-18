@@ -14,12 +14,13 @@ export function raisesWhatIsOwed(kind: MovementKind): boolean {
 const MOVES_MONEY: ReadonlySet<MovementKind> = new Set(['borrowed', 'repaid'])
 
 /**
- * The money a movement moved through your accounts, above zero when it came to you: borrowing on a loan you owe and a repayment
- * on a loan owed to you. A movement in kind or a forgiven amount moves no money, so it gives null.
+ * The money a movement moved in or out of your own money, above zero when it came to you: borrowing on a loan you owe and a repayment
+ * on a loan owed to you. A movement in kind counts only when you paid, so only as money out. Forgiving and what the other side paid in kind give null.
  */
 export function yourMoneyFrom(loan: Pick<InformalLoan, 'direction'>, movement: Pick<Movement, 'kind' | 'amount'>): Money | null {
-  if (!MOVES_MONEY.has(movement.kind)) return null
-  return RAISES.has(movement.kind) === (loan.direction === 'you-owe') ? movement.amount : negateMoney(movement.amount)
+  if (movement.kind === 'forgiven') return null
+  const yours = RAISES.has(movement.kind) === (loan.direction === 'you-owe') ? movement.amount : negateMoney(movement.amount)
+  return MOVES_MONEY.has(movement.kind) || yours < 0 ? yours : null
 }
 
 /** Oldest first, a day's movements in the order the file gives them. */

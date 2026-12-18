@@ -64,13 +64,13 @@ describe("an informal loan's balance", () => {
 describe('what a movement did to your own money', () => {
   const kinds = ['borrowed', 'borrowed-in-kind', 'repaid', 'repaid-in-kind', 'forgiven'] as const
 
-  it('brings money in when you borrow and sends it out when you repay, on a loan you owe', () => {
+  it('brings money in when you borrow and sends it out when you repay, in money or in kind, on a loan you owe', () => {
     const loan = informalLoan({ direction: 'you-owe' })
-    expect(kinds.map((kind) => yourMoneyFrom(loan, movement(loan, '2026-04-01', kind, 100)))).toEqual([euros(100), null, euros(-100), null, null])
+    expect(kinds.map((kind) => yourMoneyFrom(loan, movement(loan, '2026-04-01', kind, 100)))).toEqual([euros(100), null, euros(-100), euros(-100), null])
   })
 
-  it('sends money out when they borrow and brings it in when they repay, on a loan owed to you', () => {
+  it('sends money out when they borrow, in money or in kind, and brings it in when they repay, on a loan owed to you', () => {
     const loan = informalLoan({ direction: 'owed-to-you' })
-    expect(kinds.map((kind) => yourMoneyFrom(loan, movement(loan, '2026-04-01', kind, 100)))).toEqual([euros(-100), null, euros(100), null, null])
+    expect(kinds.map((kind) => yourMoneyFrom(loan, movement(loan, '2026-04-01', kind, 100)))).toEqual([euros(-100), euros(-100), euros(100), null, null])
   })
 })
