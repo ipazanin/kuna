@@ -754,6 +754,55 @@ async function spendingLimitShown(page, name, shown) {
     })
 }
 
+/** Fails unless the bar inside `scope` reads out `label` and draws the debt carried in as its first part, striped. */
+async function carriedDebtStriped(scope, label, where) {
+  const bar = await scope.$('[role="img"]')
+  if (bar === null) throw new Error(`${where} shows no bar`)
+  const drawn = await bar.evaluate((meter) => ({
+    label: meter.getAttribute('aria-label'),
+    first: getComputedStyle(meter.querySelector('.meter-part')).backgroundImage,
+  }))
+  if (drawn.label !== label) throw new Error(`${where} reads out "${drawn.label}", not "${label}"`)
+  if (!drawn.first.includes('repeating-linear-gradient')) throw new Error(`${where} draws the debt carried in plain, like spending, not striped`)
+}
+
+/**
+ * On the over Spending file's Overview, Transport's limit starts the month €10.00 in debt from last month. Its bar on the
+ * Limits card and on the limit's page draws that debt striped, apart from this month's spending, reads it out, and the page's
+ * tile names it under how far the month went over.
+ */
+export function spendingLimitCarriedFlowIn(language) {
+  const words = SCREEN_WORDS[language]
+  const transport = words.spendingStarter.Transport
+  const money = (cents) => formatMoney(cents, 'negative', MONEY_FORMATS[language])
+  const label = words.spendingBudgets.meters.meterAfterDebt(transport, money(5500), money(1000))
+  return async (page, { press, shoot: shootAs, inspect }) => {
+    const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
+    const found = await page
+      .waitForFunction(
+        (wanted) => [...document.querySelectorAll('[data-testid="spending-limits"] [data-testid="spending-limit"]')].find((found) => found.querySelector('a')?.textContent?.trim() === wanted) ?? null,
+        { timeout: 10_000 },
+        transport,
+      )
+      .catch(() => {
+        throw new Error(`the Limits card on Overview lists no limit on ${transport}`)
+      })
+    const row = found.asElement()
+    await shootAt(page, shoot, row, 'spending-limits-carried', { inspected: () => inspect?.("the Limits card with a limit's debt carried in") })
+    await carriedDebtStriped(row, label, `${transport}'s bar on the Limits card`)
+
+    await press(await row.$('a'))
+    const tile = await page.waitForSelector(`${LIMIT_PAGE} [data-testid="spending-limit-left"]`, { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error(`${transport} on the Limits card opened no page of the limit`)
+    })
+    await delay(300)
+    await shootAt(page, shoot, tile, 'spending-limit-page-carried', { inspected: () => inspect?.("a limit's page with its debt carried in") })
+    await carriedDebtStriped(tile, label, `${transport}'s tile on its limit's page`)
+    const named = words.spendingBudgets.meters.debtCarriedIn(money(1000))
+    if (!(await tile.evaluate((shown) => shown.textContent ?? '')).includes(named)) throw new Error(`${transport}'s tile on its limit's page does not say "${named}" under its striped debt`)
+  }
+}
+
 /**
  * On the sample Spending file's Limits: Set a limit opens the page that sets one, whose monthly limit on Transport saves back to
  * Limits. Its row opens the limit's page, whose Edit opens the page that ends it, which takes it off Limits until Undo puts it back.

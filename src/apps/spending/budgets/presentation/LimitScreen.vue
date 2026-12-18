@@ -64,13 +64,16 @@ const thisMonth = computed(() => figures.value?.limitsIn(current).find((held) =>
 const description = computed(() => (run.value === null ? words.page.ended : budget.value?.due === undefined ? words.page.monthly : words.page.yearly))
 const meter = computed(() => (thisMonth.value === null || category.value === null ? null : limitMeter(thisMonth.value, category.value.name)))
 /**
- * The line under the tile's figure: how far the month went over, when a yearly cost is due before its payment, or else what was
- * spent against what was available and any carry in.
+ * The line under the tile's figure: how far the month went over, with the debt carried in that the bar stripes when the month
+ * began below zero, when a yearly cost is due before its payment, or else what was spent against what was available and any carry in.
  */
 const caption = computed(() => {
   const held = thisMonth.value
   if (held === null || meter.value === null) return ''
-  if (held.left < 0) return words.overBy(formatMoney(negateMoney(held.left)))
+  if (held.left < 0) {
+    const over = words.overBy(formatMoney(negateMoney(held.left)))
+    return held.available < 0 ? `${over} · ${words.meters.debtCarriedIn(formatMoney(negateMoney(held.available)))}` : over
+  }
   if (held.yearly !== undefined && held.spent <= 0) return words.meters.dueIn(monthLabel(held.yearly.due))
   const spent = held.yearly === undefined ? words.page.spentOf(formatMoney(held.spent), formatMoney(held.available)) : meter.value.caption
   return held.carriedIn === 0 ? spent : `${spent} · ${words.table.carriedInAmount(formatMoney(held.carriedIn, 'always'))}`

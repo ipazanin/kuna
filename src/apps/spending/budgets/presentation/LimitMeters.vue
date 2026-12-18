@@ -17,9 +17,9 @@ import { limitLink } from '../../overview/presentation/spendingLinks'
 
 /**
  * A bar for each limited category of a month, filled to what it spent in a neutral mark, any overspend in the error tone. A bar
- * gone over has a tick where its limit ran out, at the start when nothing was available as the month began. Within the limit
- * the end of the track is the limit. The category's colour is the swatch beside its name, so red on a bar only ever means over.
- * Each bar opens its limit's page.
+ * gone over has a tick where its limit ran out, at the start when nothing was available as the month began, with the debt it
+ * carried in drawn as striped grey before this month's spending. Within the limit the end of the track is the limit. The
+ * category's colour is the swatch beside its name, so red on a bar only ever means over. Each bar opens its limit's page.
  */
 const props = defineProps<{
   limits: readonly BudgetMonth[]

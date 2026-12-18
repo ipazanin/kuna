@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import ProgressMeter from '../../shared/ui/ProgressMeter.vue'
 
-/** ProgressMeter's states: parts, a striped part, and a tick where a limit ran out, partway along or before the bar starts. */
+/** ProgressMeter's states: parts, a striped part someone else pays, and a tick where a limit ran out, partway along or before the bar starts behind a striped debt carried in. */
 </script>
 
 <template>
@@ -35,13 +35,21 @@ import ProgressMeter from '../../shared/ui/ProgressMeter.vue'
     <p class="-mt-2 type-caption">A tick where a limit runs out, with the overspend after it</p>
     <ProgressMeter
       :parts="[
-        { value: 1_000, colour: 'var(--chart-deemphasis)' },
+        { value: 1_000, colour: 'var(--chart-deemphasis)', striped: true },
         { value: 5_500, colour: 'var(--tone-negative)' },
       ]"
       :marker="0"
       label="€55.00 spent, after €10.00 carried in over the limit"
       :height="8"
     />
-    <p class="-mt-2 type-caption">The tick at the start when nothing was left before the month began</p>
+    <p class="-mt-2 type-caption">The tick at the start when nothing was left before the month began, with the debt carried in striped grey</p>
+    <ProgressMeter
+      :parts="[{ value: 8_000, colour: 'var(--chart-deemphasis)', striped: true }]"
+      :marker="0"
+      label="€0.00 spent, after €80.00 carried in over the limit"
+      :height="8"
+      data-testid="gallery-meter-carried"
+    />
+    <p class="-mt-2 type-caption">Stripes on a part someone else pays, as above, or on a debt carried in, here with nothing spent yet</p>
   </div>
 </template>

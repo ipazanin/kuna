@@ -3,7 +3,7 @@ export interface MeterPart {
   readonly value: number
   /** Any CSS colour, usually a token such as `var(--loan-principal)`. */
   readonly colour: string
-  /** Stripes over the colour, for a part someone else pays. */
+  /** Stripes over the colour, for a part someone else pays or a debt carried in from before. The bar's label names which. */
   readonly striped?: boolean
 }
 </script>

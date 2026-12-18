@@ -315,7 +315,7 @@ const payeesTotal = sumMoney(PAYEES.slice(0, 5).map((payee) => payee.cents))
     <GallerySection
       id="progress-meter"
       title="ProgressMeter and FactGrid"
-      description="A bar split into parts, striped where someone else pays, with a tick where a limit runs out, at the start when nothing was left to spend, read out as one sentence, and labelled figures two to a row or in one, a wide fact on a row of its own for a list or a sentence, with a form's own field names marked Croatian and an amount in the look of its kind."
+      description="A bar split into parts, striped where someone else pays or on a debt carried in, with a tick where a limit runs out, at the start when nothing was left to spend, read out as one sentence, and labelled figures two to a row or in one, a wide fact on a row of its own for a list or a sentence, with a form's own field names marked Croatian and an amount in the look of its kind."
     >
       <AppCard class="gap-4 p-4 sm:p-5">
         <MeterSpecimens />

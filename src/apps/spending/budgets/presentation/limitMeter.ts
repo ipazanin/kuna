@@ -22,11 +22,15 @@ export interface LimitMeter {
   readonly after: string
 }
 
-/** What was spent within what is available, any overspend in the error tone, and what is left as a track. A month that starts below zero shows the debt it carried in grey before this month's spending. */
+/**
+ * What was spent within what is available, any overspend in the error tone, and what is left as a track. A month that starts
+ * below zero shows the debt it carried in as striped grey before this month's spending, so a month with nothing spent yet never
+ * reads as a full bar of spending.
+ */
 function meterParts(limit: BudgetMonth): MeterPart[] {
   if (limit.available < 0) {
     return [
-      { value: -limit.available, colour: 'var(--chart-deemphasis)' },
+      { value: -limit.available, colour: 'var(--chart-deemphasis)', striped: true },
       { value: Math.max(limit.spent, 0), colour: 'var(--tone-negative)' },
     ]
   }
