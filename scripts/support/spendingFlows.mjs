@@ -280,7 +280,8 @@ async function categoryErrorOnPart(page, press, place, words, ui) {
 /**
  * On the sample Spending file's Transactions: the Corner market row of this month split by hand into three parts, one of
  * them For the company, one the rest and one given a label typed on the entry's edit page, lands as three parts on the row with
- * that label in one Save. Its edit page then opens on the same parts to type, and Remove the split takes them off until Undo brings
+ * that label in one Save. Its edit page then opens on the same parts to type, and Remove the split, with a part typed, asks
+ * first, Keep editing keeps the parts, and once agreed to it takes them off until Undo brings
  * them back. A part's amount typed there moves the entry's amount with it, and the parts open again with the whole following them.
  */
 export function spendingSplitFlowIn(language) {
@@ -333,7 +334,21 @@ export function spendingSplitFlowIn(language) {
     await delay(300)
     await inspect?.("the entry's edit page of a row split by hand")
     await shoot('spending-split-entry')
+    await typePartAmount(page, press, 0, '21')
     await pressSelector(page, press, '[data-testid="spending-entry-remove-split"]')
+    const asked = await page.waitForSelector('[data-testid="edit-page-leave"]', { visible: true, timeout: 5_000 }).catch(() => {
+      throw new Error('Remove the split drops a part typed on the page without asking first')
+    })
+    const confirm = await asked.evaluate((button) => button.textContent?.trim() ?? '')
+    if (confirm !== split.remove) throw new Error(`the ask before Remove the split confirms with "${confirm}", not "${split.remove}"`)
+    await delay(300)
+    await inspect?.('Remove the split asking first, with a part typed')
+    await shoot('spending-split-remove-ask')
+    await pressSelector(page, press, '[data-testid="edit-page-keep"]')
+    await dialogGone(page, '[data-testid="edit-page-keep"]')
+    if ((await page.$(SPENDING_SPLIT_PARTS)) === null) throw new Error('Keep editing in the ask before Remove the split left the page')
+    await pressSelector(page, press, '[data-testid="spending-entry-remove-split"]')
+    await pressSelector(page, press, '[data-testid="edit-page-leave"]')
     await toast(page, split.removed)
     await entryEditDone(page)
     await rowLinesAre(page, 'Corner market', -4530, 0)
@@ -882,7 +897,8 @@ export async function spendingPayeePickFlow(page, { press, shoot, inspect }) {
 }
 
 /**
- * On the sample Spending file's Transactions: money out typed on the entry's edit page, its amount on the number pad, lands
+ * On the sample Spending file's Transactions: Split then Keep it whole on a blank new entry leaves nothing changed, so Cancel
+ * asks nothing. Money out typed on the entry's edit page, its amount on the number pad, lands
  * on today's list. Changed, it shows its new amount, and deleted from its dialog it leaves the list until Undo brings
  * it back.
  */
@@ -902,6 +918,12 @@ export function spendingEntryFlowIn(language) {
       throw new Error('Save on a blank split shows no refusal under the parts')
     })
     await pressSelector(page, press, '[data-testid="spending-entry-keep-whole"]')
+    await pressSelector(page, press, `${SPENDING_ENTRY_EDIT_PAGE} [data-testid$="-cancel"]`)
+    if ((await page.waitForSelector('[data-testid="edit-page-leave"]', { visible: true, timeout: 1_000 }).catch(() => null)) !== null) {
+      throw new Error('Split then Keep it whole leaves the blank entry edited, so Cancel asks before it leaves')
+    }
+    await entryEditDone(page)
+    await newSpendingEntry(page, press, words, 'out')
     await typeMoneyOutFields(page, press, words)
     await saveSpendingEntry(page, press, edit.added)
     await dismissToasts(page)

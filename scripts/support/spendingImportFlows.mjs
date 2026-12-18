@@ -262,7 +262,7 @@ async function rowMarksReceipt(page, title, cents, held) {
 /**
  * On the receipts set's Entries: the two buttons, then a photo whose QR code matches the card payment, which is offered ready and
  * splits under one category with the keep-photo switch on. The row shows its line and files out of To review, its dialog holds
- * the amount and removes the receipt, and one Undo takes it all back.
+ * the amount and, once it asks first about the payee typed there, removes the receipt, and one Undo takes it all back.
  */
 export function spendingReceiptFlowIn(language, photos) {
   const words = SCREEN_WORDS[language]
@@ -308,7 +308,17 @@ export function spendingReceiptFlowIn(language, photos) {
     await page.waitForSelector('[data-testid="spending-entry-lines"]', { visible: true, timeout: 10_000 })
     if (!(await page.$eval('[data-testid="spending-entry-amount"] input, input[data-testid="spending-entry-amount"]', (input) => input.disabled))) throw new Error('a split row lets its amount change')
     await inspect?.("a split row on the entry's edit page")
+    await fill(page, 'spending-entry-payee', 'Corner market kiosk')
     await pressSelector(page, press, '[data-testid="spending-entry-remove-receipt"]')
+    const asked = await page.waitForSelector('[data-testid="edit-page-leave"]', { visible: true, timeout: 5_000 }).catch(() => {
+      throw new Error('Remove the receipt drops a payee typed on the page without asking first')
+    })
+    const confirm = await asked.evaluate((button) => button.textContent?.trim() ?? '')
+    if (confirm !== receipt.remove) throw new Error(`the ask before Remove the receipt confirms with "${confirm}", not "${receipt.remove}"`)
+    await delay(300)
+    await inspect?.('Remove the receipt asking first, with the payee typed')
+    await shoot('spending-receipt-remove-ask')
+    await press(asked)
     await toast(page, receipt.removed)
     await entryEditDone(page)
     await rowMarksReceipt(page, 'Corner market', -2349, false)

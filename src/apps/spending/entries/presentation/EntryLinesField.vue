@@ -40,7 +40,8 @@ const props = defineProps<{
   tried: boolean
 }>()
 
-const emit = defineEmits<{ remove: [title: string, key: 'remove-receipt'] }>()
+/** Remove the receipt, with the action's name and its toast's title. */
+const emit = defineEmits<{ remove: [action: string, title: string, key: 'remove-receipt'] }>()
 
 /** What the entry's parts are: a receipt's lines, or the plan's interest and principal its link split it into. */
 const note = computed(() => {
@@ -77,6 +78,6 @@ function refile(line: RecordId, filing: LineFiling | undefined): void {
         @update:payee="payees = { ...payees, [line.id]: $event }"
       />
     </ol>
-    <EntryReceipt v-if="receipt !== null" :receipt="receipt" @remove="emit('remove', receiptWords.removed, 'remove-receipt')" />
+    <EntryReceipt v-if="receipt !== null" :receipt="receipt" @remove="emit('remove', receiptWords.remove, receiptWords.removed, 'remove-receipt')" />
   </div>
 </template>

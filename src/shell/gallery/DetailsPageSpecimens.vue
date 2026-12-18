@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, useTemplateRef } from 'vue'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UFormField from '@nuxt/ui/components/FormField.vue'
 import UInput from '@nuxt/ui/components/Input.vue'
@@ -34,6 +34,7 @@ const FACTS: readonly Fact[] = [
   { label: 'Note', value: 'Weekly shop, with a bag of coffee for the office.', wide: true },
 ]
 const name = ref('Corner market')
+const page = useTemplateRef('page')
 </script>
 
 <template>
@@ -63,9 +64,10 @@ const name = ref('Corner market')
   <GallerySection
     id="edit-page"
     title="EditPage"
-    description="The page that adds or edits one record: a link back to the record's page, the title, the record's fields in one card and its actions under them, Delete at the start and Cancel then Save at the end. Leaving with a change not saved asks first."
+    description="The page that adds or edits one record: a link back to the record's page, the title, the record's fields in one card and its actions under them, Delete at the start and Cancel then Save at the end. Leaving with a change not saved asks first, and so does a write that drops it, such as Remove the parts, in the same dialog under the action's name."
   >
     <EditPage
+      ref="page"
       :back="back"
       state="found"
       title="Edit a record"
@@ -81,6 +83,16 @@ const name = ref('Corner market')
         <UFormField label="Name">
           <UInput v-model="name" class="w-full" />
         </UFormField>
+        <div class="sm:col-span-2">
+          <UButton
+            label="Remove the parts"
+            icon="i-lucide-x"
+            color="neutral"
+            variant="outline"
+            data-testid="gallery-edit-page-drop"
+            @click="page?.askBeforeDropping('Remove the parts', () => (name = 'Corner market'))"
+          />
+        </div>
       </FormGrid>
       <template #start>
         <UButton label="Delete" icon="i-lucide-trash-2" color="error" variant="ghost" />

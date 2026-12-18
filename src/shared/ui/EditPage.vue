@@ -16,7 +16,8 @@ import { words } from './words'
 /**
  * The page that adds or edits one record: a link back, the title, the record's fields in one card and its actions under them,
  * Delete at the start and Cancel then Save at the end. Cancel and the link back go to where the person came from. Leaving with
- * changes not saved asks first, since no Undo can bring typed changes back. The caller calls `leave` once its save is written,
+ * changes not saved asks first, since no Undo can bring typed changes back, and so does a write of the caller's that leaves
+ * without saving them, through `askBeforeDropping`. The caller calls `leave` once its save is written,
  * and `leaveTo` with the list once a delete is.
  */
 const props = withDefaults(
@@ -71,15 +72,23 @@ watch(
 
 const router = useRouter()
 const asking = ref(false)
-let pending: string | null = null
+/** What the ask's second button reads and does once the person agrees to lose what is typed. */
+const dropping = ref<{ readonly label: string; readonly drop: () => void }>({ label: words.editPage.leave, drop: () => {} })
 let leaving = false
 
 onBeforeRouteLeave((to) => {
   if (leaving || !props.changed || props.keepsTyped?.(to) === true) return true
-  pending = to.fullPath
-  asking.value = true
+  ask(words.editPage.leave, () => {
+    leaving = true
+    void router.push(to.fullPath)
+  })
   return false
 })
+
+function ask(label: string, drop: () => void): void {
+  dropping.value = { label, drop }
+  asking.value = true
+}
 
 function warnOnUnload(event: BeforeUnloadEvent): void {
   event.preventDefault()
@@ -92,10 +101,15 @@ watch(
 )
 onBeforeUnmount(() => window.removeEventListener('beforeunload', warnOnUnload))
 
-function leaveAnyway(): void {
+function dropTyped(): void {
   asking.value = false
-  leaving = true
-  if (pending !== null) void router.push(pending)
+  dropping.value.drop()
+}
+
+/** Runs `drop`, an action that leaves the page without saving what is typed, at once when nothing is typed, or once the person agrees to lose it. Its button in the ask reads `label`. */
+function askBeforeDropping(label: string, drop: () => void): void {
+  if (props.changed) ask(label, drop)
+  else drop()
 }
 
 /** Goes back to where the person came from, or to `fallback` when the page was opened from outside, asking nothing. */
@@ -110,7 +124,7 @@ function leaveTo(list: RouteLocationRaw): void {
   void router.replace(list)
 }
 
-defineExpose({ leave, leaveTo })
+defineExpose({ leave, leaveTo, askBeforeDropping })
 </script>
 
 <template>
@@ -132,7 +146,7 @@ defineExpose({ leave, leaveTo })
       <AppDialog v-model:open="asking" :title="words.editPage.leaveTitle" :description="words.editPage.leaveDescription">
         <template #end>
           <UButton :label="words.editPage.keepEditing" color="neutral" variant="ghost" data-testid="edit-page-keep" @click="asking = false" />
-          <UButton :label="words.editPage.leave" color="neutral" data-testid="edit-page-leave" @click="leaveAnyway" />
+          <UButton :label="dropping.label" color="neutral" data-testid="edit-page-leave" @click="dropTyped" />
         </template>
       </AppDialog>
     </template>

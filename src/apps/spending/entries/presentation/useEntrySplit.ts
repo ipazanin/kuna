@@ -94,6 +94,15 @@ export function useEntrySplit({ held, follows, row, amount }: EntryBeingSplit, k
     splitting.value = true
   }
 
+  /** Stops splitting and forgets the parts typed with their labels and events, so the entry reads as it did before. */
+  function end(): void {
+    kit.dropParts(parts.value.map((field) => field.id))
+    parts.value = []
+    payees.value = {}
+    payeesOpen.value = {}
+    splitting.value = false
+  }
+
   /** Two parts in place of any there were, the first taking the odd cent, both under the entry's category, and part 2's payee open to pick. */
   function halve(of: AccountMoney): void {
     const items = held()
@@ -172,9 +181,7 @@ export function useEntrySplit({ held, follows, row, amount }: EntryBeingSplit, k
     }
   }
 
-  return { splitting, parts, payees, payeesOpen, partFiling, whole, sum, begin, halve, categoryError, outcome, refusal, draft, writeOf }
+  return { splitting, parts, payees, payeesOpen, partFiling, whole, sum, begin, end, halve, categoryError, outcome, refusal, draft, writeOf }
 }
-
-export type EntrySplit = ReturnType<typeof useEntrySplit>
 
 export type EntrySplitTyping = ReturnType<typeof useEntrySplit>

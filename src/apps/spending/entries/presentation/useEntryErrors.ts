@@ -1,7 +1,7 @@
 import { computed } from 'vue'
 
 import type { EntryKind } from './useEntryFields'
-import type { EntrySplit } from './useEntrySplit'
+import type { EntrySplitTyping } from './useEntrySplit'
 import type { PartFiling } from './usePartFiling'
 import { positiveAmount } from './useTransferTyping'
 import { words } from './words'
@@ -31,7 +31,7 @@ export interface TypedEntry {
   readonly to: () => Account | null
   readonly day: () => CivilDate | null
   readonly splitting: () => boolean
-  readonly splitTyping: EntrySplit
+  readonly splitTyping: EntrySplitTyping
   /** Why Save cannot file a changed receipt line under its category, by the line's id. */
   readonly lineRefusals: () => ReadonlyMap<string, string>
 }

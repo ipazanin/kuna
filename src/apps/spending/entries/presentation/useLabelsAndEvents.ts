@@ -95,12 +95,20 @@ export function useLabelsAndEvents(day: () => CivilDate | null) {
     partEvents.value = { ...partEvents.value, ...Object.fromEntries(added.map(({ part, event }) => [part, event])) }
   }
 
+  /** Forgets the labels and event of parts taken off, so they read as never opened. */
+  function dropParts(parts: readonly PartKey[]): void {
+    const dropped = new Set(parts.map(String))
+    const kept = <T>(byPart: Readonly<Record<PartKey, T>>): Record<PartKey, T> => Object.fromEntries(Object.entries(byPart).filter(([part]) => !dropped.has(part)))
+    partLabels.value = kept(partLabels.value)
+    partEvents.value = kept(partEvents.value)
+  }
+
   /** Adds, in the write, the labels typed in the dialog that something it writes carries. */
   function addCarried(unit: UnitOfWork, carried: ReadonlySet<RecordId>): void {
     created.value.filter((label) => carried.has(label.id)).forEach((label) => addLabel(unit, label))
   }
 
-  return { labelChoices, labelling, labelRefused, partLabels, partEvents, events, withTyped, labelPart, eventPart, eventItems, start, addParts, addCarried }
+  return { labelChoices, labelling, labelRefused, partLabels, partEvents, events, withTyped, labelPart, eventPart, eventItems, start, addParts, dropParts, addCarried }
 }
 
 /** The labels and events of one dialog's parts, which `LabelsAndEventFields` reads and adds typed labels to. */

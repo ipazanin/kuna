@@ -152,7 +152,7 @@ function fill(): void {
   })
   addingInApp.value = null
   linkPick.value = null
-  splitting.value = false
+  keepWhole()
   if (splitByHand.value) beginSplit()
   memory.start()
   filled.value = { form: formNow.value, category: category.value }
@@ -186,7 +186,7 @@ const { signedAmount, splitTyping, beginSplit, typedDraft } = useTypedEntry({
   lineRefiles: () => lineRefiles.value,
   draftId,
 })
-const { splitting, parts: splitParts, payees: splitPayees, payeesOpen: splitPayeesOpen } = splitTyping
+const { splitting, parts: splitParts, payees: splitPayees, payeesOpen: splitPayeesOpen, end: keepWhole } = splitTyping
 /** The entry the link field links: the saved one, or the new one as typed. */
 const linkedEntry = computed(() => (entry.value === null ? (typedDraft.value?.entry ?? null) : { row: entry.value, items: entryLines.value }))
 const linkPlace = computed(() => ({ currency: entryCurrency.value, categories: categories.value, language, notes: linkWords.notes }))
@@ -298,15 +298,20 @@ function addInApp(picked: AddInApp): void {
   if (entry.value !== null || valid.value) addingInApp.value = picked
 }
 
-/** Takes off the parts you split the entry into, or the receipt and its lines, so the entry goes back to one part under the category most of its money was in, and leaves the page. */
-async function removeSplit(title: string, key: 'remove-split' | 'remove-receipt'): Promise<void> {
+/**
+ * Takes off the parts you split the entry into, or the receipt and its lines, so the entry goes back to one part under the
+ * category most of its money was in, and leaves the page. What is typed on the page is lost, so it asks first when there is any.
+ */
+function removeSplit(action: string, title: string, key: 'remove-split' | 'remove-receipt'): void {
   const shown = entry.value
   const records = state.records
   if (shown === null || records === null) return
-  await writeAndLeave(
-    () => writes.write(title, (unit) => removeSplitOf(unit, records, shown), { key, failedTitle: spendingWords.form.notSaved }),
-    () => page.value?.leave(entryLink(shown)),
-  )
+  page.value?.askBeforeDropping(action, () => {
+    void writeAndLeave(
+      () => writes.write(title, (unit) => removeSplitOf(unit, records, shown), { key, failedTitle: spendingWords.form.notSaved }),
+      () => page.value?.leave(entryLink(shown)),
+    )
+  })
 }
 
 /** Where the page goes once a link written on it lands, as the link's own toast offers its Undo: the entry's page, or Entries once a new entry is added with it. */
@@ -459,7 +464,7 @@ watch(
           :tried="tried"
         />
         <div v-if="!split" class="sm:col-span-2">
-          <UButton :label="words.split.keepWhole" icon="i-lucide-undo-2" color="neutral" variant="outline" data-testid="spending-entry-keep-whole" @click="splitting = false" />
+          <UButton :label="words.split.keepWhole" icon="i-lucide-undo-2" color="neutral" variant="outline" data-testid="spending-entry-keep-whole" @click="keepWhole" />
         </div>
       </template>
       <EntryLinesField
@@ -491,7 +496,7 @@ watch(
           :loading="writes.saving('remove-split')"
           :disabled="writes.refused.value"
           data-testid="spending-entry-remove-split"
-          @click="removeSplit(words.split.removed, 'remove-split')"
+          @click="removeSplit(words.split.remove, words.split.removed, 'remove-split')"
         />
       </div>
       <EntryPersonFlag v-if="entry !== null && assistKeyKept && kind !== 'transfer'" :entry="entry" />
