@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { existsSync, lstatSync, mkdtempSync, readdirSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { homedir, tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { launch, TimeoutError } from 'puppeteer-core'
@@ -32,9 +32,37 @@ const FIREFOX_CANDIDATES = {
 export const ENGLISH_CHROME_ARG = '--accept-lang=en-GB,en'
 export const ENGLISH_FIREFOX_PREFS = { 'intl.accept_languages': 'en-GB, en' }
 
-/** Chrome, Chromium or Edge, from CHROME_PATH or a well-known location. Exits when none is found. */
+/** Where Playwright keeps the Chromium builds it downloads, under one `chromium-<build>` folder each. */
+const PLAYWRIGHT_FOLDER = {
+  darwin: join(homedir(), 'Library', 'Caches', 'ms-playwright'),
+  linux: join(process.env.XDG_CACHE_HOME ?? join(homedir(), '.cache'), 'ms-playwright'),
+  win32: join(process.env.LOCALAPPDATA ?? join(homedir(), 'AppData', 'Local'), 'ms-playwright'),
+}
+
+/** The executable inside a `chromium-<build>` folder, newer builds first. */
+const PLAYWRIGHT_CHROMIUM = {
+  darwin: ['chrome-mac-arm64/Chromium.app/Contents/MacOS/Chromium', 'chrome-mac-x64/Chromium.app/Contents/MacOS/Chromium', 'chrome-mac/Chromium.app/Contents/MacOS/Chromium'],
+  linux: ['chrome-linux64/chrome', 'chrome-linux/chrome'],
+  win32: ['chrome-win64/chrome.exe', 'chrome-win/chrome.exe'],
+}
+
+/** Chrome, Chromium or Edge, from CHROME_PATH, a well-known location or the newest Chromium Playwright downloaded. Exits when none is found. */
 export function chromePath() {
-  return process.env.CHROME_PATH ?? found(CHROME_CANDIDATES, 'Set CHROME_PATH to your Chrome, Chromium or Edge executable and re-run.')
+  const path = process.env.CHROME_PATH ?? wellKnown(CHROME_CANDIDATES) ?? playwrightChromium()
+  if (path) return path
+  console.error('Set CHROME_PATH to your Chrome, Chromium or Edge executable and re-run.')
+  process.exit(1)
+}
+
+/** The newest Chromium build in Playwright's download folder, or undefined when it holds none. */
+export function playwrightChromium(folder = process.env.PLAYWRIGHT_BROWSERS_PATH ?? PLAYWRIGHT_FOLDER[process.platform], platform = process.platform) {
+  if (folder === undefined || !existsSync(folder)) return undefined
+  const builds = readdirSync(folder)
+    .map((name) => /^chromium-(\d+)$/.exec(name))
+    .filter((match) => match !== null)
+    .sort((one, other) => Number(other[1]) - Number(one[1]))
+  const executables = builds.flatMap((build) => (PLAYWRIGHT_CHROMIUM[platform] ?? []).map((executable) => join(folder, build[0], executable)))
+  return executables.find((executable) => existsSync(executable))
 }
 
 /**
@@ -61,14 +89,14 @@ export async function floatPhoneScrollbars(page) {
 
 /** Firefox, from FIREFOX_PATH or a well-known location. Exits when none is found. */
 export function firefoxPath() {
-  return process.env.FIREFOX_PATH ?? found(FIREFOX_CANDIDATES, 'Set FIREFOX_PATH to your Firefox executable and re-run.')
+  const path = process.env.FIREFOX_PATH ?? wellKnown(FIREFOX_CANDIDATES)
+  if (path) return path
+  console.error('Set FIREFOX_PATH to your Firefox executable and re-run.')
+  process.exit(1)
 }
 
-function found(candidates, advice) {
-  const path = (candidates[process.platform] ?? []).find((candidate) => existsSync(candidate))
-  if (path) return path
-  console.error(advice)
-  process.exit(1)
+function wellKnown(candidates) {
+  return (candidates[process.platform] ?? []).find((candidate) => existsSync(candidate))
 }
 
 /** What every browser profile a check makes is named from, so a sweep and `check:leftovers` touch only these. */

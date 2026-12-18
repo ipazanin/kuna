@@ -1,7 +1,45 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
 import { TimeoutError } from 'puppeteer-core'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
-import { BROWSER_CONNECTION_CLOSED, withBrowser } from '../scripts/support/browsers.mjs'
+import { BROWSER_CONNECTION_CLOSED, playwrightChromium, withBrowser } from '../scripts/support/browsers.mjs'
+
+const made: string[] = []
+
+afterEach(() => {
+  for (const folder of made.splice(0)) rmSync(folder, { recursive: true, force: true })
+})
+
+/** A scratch Playwright download folder holding an empty file at each of `files`. */
+function playwrightFolder(files: string[]): string {
+  const folder = mkdtempSync(join(tmpdir(), 'kuna-playwright-spec-'))
+  made.push(folder)
+  for (const file of files) {
+    mkdirSync(dirname(join(folder, file)), { recursive: true })
+    writeFileSync(join(folder, file), '')
+  }
+  return folder
+}
+
+describe("Playwright's Chromium", () => {
+  it('is the newest build by number, not by name', () => {
+    const folder = playwrightFolder(['chromium-998/chrome-linux64/chrome', 'chromium-1255/chrome-linux64/chrome', 'chromium_headless_shell-1300/chrome-linux/headless_shell'])
+
+    expect(playwrightChromium(folder, 'linux')).toBe(join(folder, 'chromium-1255/chrome-linux64/chrome'))
+  })
+
+  it('skips a build with no executable, such as one still downloading', () => {
+    const folder = playwrightFolder(['chromium-1255/DEPENDENCIES_VALIDATED', 'chromium-1248/chrome-linux/chrome'])
+
+    expect(playwrightChromium(folder, 'linux')).toBe(join(folder, 'chromium-1248/chrome-linux/chrome'))
+  })
+
+  it('is undefined when Playwright downloaded nothing', () => {
+    expect(playwrightChromium(join(tmpdir(), 'kuna-playwright-spec-missing'), 'linux')).toBeUndefined()
+  })
+})
 
 interface FakeContext {
   close: () => Promise<void>

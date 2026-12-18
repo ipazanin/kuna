@@ -62,7 +62,6 @@
     "src/shared/ui/DonutCard.vue",
     "src/shared/ui/DrillLink.vue",
     "src/shared/ui/FormGrid.vue",
-    "src/shared/ui/KpiTile.vue",
     "src/shared/ui/PageTabs.vue",
     "src/shared/ui/ProgressMeter.vue",
     "src/shared/ui/ScreenSkeleton.vue",

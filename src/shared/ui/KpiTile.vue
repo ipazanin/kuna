@@ -100,39 +100,3 @@ const deltaPresentation = computed(() => {
     </div>
   </AppCard>
 </template>
-
-<style scoped>
-/* Four tiles share a row once the screen has the room, where a signed figure with cents can still be wider than a tile. */
-.kpi-tile {
-  container-type: inline-size;
-}
-
-@container (max-width: 12rem) {
-  .kpi-tile .text-figure-lg {
-    font-size: 1.25rem;
-    line-height: 1.75rem;
-  }
-}
-
-@media (max-width: 639px) {
-  /* Two tiles share a phone's row, so they drop the sparkline and set the figure smaller. */
-  .kpi-tile {
-    gap: 0.5rem;
-    padding: 0.75rem;
-  }
-
-  .kpi-tile .text-figure-lg {
-    font-size: 1.25rem;
-    line-height: 1.75rem;
-  }
-
-  .kpi-trend {
-    display: none;
-  }
-
-  .kpi-link .truncate,
-  .kpi-label .truncate {
-    white-space: normal;
-  }
-}
-</style>
