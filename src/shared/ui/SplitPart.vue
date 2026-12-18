@@ -42,8 +42,6 @@ defineSlots<{
 }>()
 
 const figureLabel = useId()
-const categoryLabel = useId()
-const noteLabel = useId()
 const moreId = useId()
 /**
  * More shows on a part that starts folded and stays, and once pressed it alone opens and closes the fields. A part that starts
@@ -64,37 +62,37 @@ watch(
 <template>
   <li class="grid items-start gap-x-3 gap-y-2 border-b border-default pb-5 sm:grid-cols-[9rem_minmax(0,1fr)]" data-testid="split-part">
     <div class="col-span-full flex min-h-11 items-center justify-between gap-3 sm:min-h-8">
-      <h3 class="type-card-title" data-testid="split-part-heading">{{ words.split.part(place) }}</h3>
+      <h3 class="font-semibold type-card-title" data-testid="split-part-heading">{{ words.split.part(place) }}</h3>
       <slot name="remove" />
     </div>
-    <div v-if="figure" class="flex flex-col gap-1">
-      <span :id="figureLabel" class="font-medium type-body">{{ figure.label }}</span>
+    <UFormField v-if="figure">
+      <template #label>
+        <span :id="figureLabel">{{ figure.label }}</span>
+      </template>
       <p
         :role="figure.live ? 'status' : undefined"
         :aria-live="figure.live ? 'polite' : undefined"
-        :aria-labelledby="figureLabel"
+        :aria-labelledby="figure.live ? figureLabel : undefined"
         class="flex min-h-8 items-center font-medium"
         :class="figure.over ? 'text-error' : 'text-highlighted'"
         :data-testid="figure.testid"
       >
         <slot name="figure" />
       </p>
-    </div>
+    </UFormField>
     <slot v-else name="amount" />
-    <div v-if="fixedCategory != null" class="flex flex-col gap-1">
-      <span :id="categoryLabel" class="font-medium type-body">{{ words.split.category }}</span>
-      <p :aria-labelledby="categoryLabel" class="flex min-h-8 items-center type-body" data-testid="split-part-fixed-category">{{ fixedCategory }}</p>
-    </div>
+    <UFormField v-if="fixedCategory != null" :label="words.split.category">
+      <p class="flex min-h-8 items-center text-highlighted" data-testid="split-part-fixed-category">{{ fixedCategory }}</p>
+    </UFormField>
     <UFormField v-else :label="words.split.category" :error="categoryError ?? false">
       <slot name="category" />
     </UFormField>
     <div v-if="$slots.beside" class="sm:col-start-2">
       <slot name="beside" />
     </div>
-    <div v-if="fixedNote != null" class="col-span-full flex flex-col gap-1">
-      <span :id="noteLabel" class="font-medium type-body">{{ words.split.note }}</span>
-      <p :aria-labelledby="noteLabel" class="flex min-h-8 items-center type-body" data-testid="split-part-fixed-note">{{ fixedNote }}</p>
-    </div>
+    <UFormField v-if="fixedNote != null" :label="words.split.note" class="col-span-full">
+      <p class="flex min-h-8 items-center text-highlighted" data-testid="split-part-fixed-note">{{ fixedNote }}</p>
+    </UFormField>
     <UFormField v-else-if="$slots.note" :label="words.split.note" class="col-span-full">
       <slot name="note" />
     </UFormField>

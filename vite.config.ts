@@ -65,15 +65,35 @@ export default defineConfig(({ command, isPreview }) => ({
         toast: { slots: { actions: 'flex-wrap' } },
         select: { ...pressableFade, slots: { ...pressableFade.slots, item: highlightedRow, itemLabel: wholeOption, itemDescription: wholeOption } },
         selectMenu: { ...pressableFade, slots: { ...pressableFade.slots, item: highlightedRow, itemLabel: wholeOption, itemDescription: wholeOption } },
-        inputMenu: { slots: { item: highlightedRow, itemLabel: wholeOption, itemDescription: wholeOption } },
+        // Nuxt fades a single menu's field through its `multiple: false` variant, so the half goes there. Its arrow and its tags fade by half too.
+        inputMenu: {
+          slots: {
+            item: highlightedRow,
+            itemLabel: wholeOption,
+            itemDescription: wholeOption,
+            trailing: 'disabled:opacity-50',
+            tagsItem: 'data-disabled:opacity-50',
+            tagsInput: 'disabled:opacity-50',
+          },
+          variants: { multiple: { false: { base: 'disabled:opacity-50' } } },
+        },
         commandPalette: { slots: { itemLabel: wholeOption, itemDescription: wholeOption }, variants: { active: { false: { item: highlightedRow } } } },
         dropdownMenu: {
           slots: { itemLabel: wholeOption, itemDescription: wholeOption },
           variants: { active: { false: { item: 'data-highlighted:before:bg-accented data-[state=open]:before:bg-accented' } } },
         },
         button: pressableFade,
+        // A field takes no `loading` that disables it, so a disabled one always fades by half, as a disabled select beside it does.
+        input: { slots: { base: 'disabled:opacity-50' } },
+        textarea: { slots: { base: 'disabled:opacity-50' } },
+        // The steppers' wrappers hold UButtons that already fade by half, so the wrappers keep their colour rather than fading them twice.
+        inputNumber: { slots: { base: 'disabled:opacity-50' }, variants: { disabled: { true: { increment: 'opacity-100', decrement: 'opacity-100' } } } },
+        inputTags: { slots: { item: 'data-disabled:opacity-50', input: 'disabled:opacity-50' } },
         // Nuxt fades a disabled day field with `disabled:`, which its root, a div, never matches. The root marks itself data-disabled instead.
-        inputDate: { slots: { base: 'data-disabled:cursor-not-allowed data-disabled:opacity-75' } },
+        // The root fades the day and its calendar button together, so neither fades a second time inside it.
+        inputDate: {
+          slots: { base: 'data-disabled:cursor-not-allowed data-disabled:opacity-50', segment: 'data-disabled:opacity-100', trailing: '*:disabled:opacity-100' },
+        },
         // An unchecked box or radio draws its edge in a colour that passes 3:1, where Nuxt's border-strong does not.
         checkbox: { slots: { base: 'ring-control-edge' } },
         radioGroup: { slots: { base: 'ring-control-edge' } },
