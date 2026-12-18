@@ -37,14 +37,7 @@ function terOf(ter: FundTer): string {
 </script>
 
 <template>
-  <AppCard
-    :title="text.title"
-    :subtitle="text.subtitle"
-    collapse-id="investments.performance.costs"
-    :summary="plural(words.byYear.summary(years.length), years.length)"
-    class="max-w-measure"
-    data-testid="costs-years"
-  >
+  <AppCard :title="text.title" :subtitle="text.subtitle" collapse-id="investments.performance.costs" :summary="plural(words.byYear.summary(years.length), years.length)" data-testid="costs-years">
     <FigureTable class="mt-2 mb-2 px-1 sm:px-2" :label="text.title">
       <thead>
         <tr>
