@@ -15,7 +15,7 @@ import { spendingReader } from '../src/apps/spending/assistant/spendingReader'
 import { NO_RATES } from '../src/shared/money/rateBook'
 import { accountMoneyFromAmount } from '../src/shared/money/accountMoney'
 import { DESK_ACCOUNTS, DESK_LOAN_TARGETS, EXAMPLE_RECORDS, attachedPhoto, attachedStatement, deskBankSetup, deskPorts, spendingDesk } from './fixtures/spendingDesk'
-import type { LinkTarget } from '../src/apps/spending/links/domain/linkTarget'
+import type { LinkTarget, MovementKind } from '../src/apps/spending/links/domain/linkTarget'
 import { parseCivilDate } from '../src/shared/calendar/civilDate'
 import { moneyFromAmount } from '../src/shared/money/money'
 import type { SpendingDesk } from './fixtures/spendingDesk'
@@ -1229,6 +1229,30 @@ describe('an entry’s link to Loans', () => {
     await desk.propose([stepOf(SPENDING_OPERATIONS, 'link-entry', { entry, loan: 'From Marko', due: '2026-10-12' })])
     expect((await desk.accept()).kind).toBe('done')
     expect(rowOf(desk, EXAMPLE_RECORDS['transaction']!)?.link).toEqual({ app: 'loans', kind: 'movement', key: 'made-up-movement', due: null })
+  })
+
+  it('refuses a repaid movement on money out of a loan owed to the person, as the edit page does not offer it, and links the money it lent', async () => {
+    const owedToYou = { app: 'loans', kind: 'informal-loan', key: 'made-up-owed-loan', due: null }
+    const movementOn = (day: string, key: string, movement: MovementKind): LinkTarget => ({
+      kind: 'movement',
+      link: { app: 'loans', kind: 'movement', key, due: null },
+      loan: owedToYou,
+      loanName: 'To Petra',
+      counterparty: 'Petra',
+      direction: 'owed-to-you',
+      day: parseCivilDate(day)!,
+      movement,
+      amount: moneyFromAmount(45.3),
+    })
+    const targets = [...DESK_LOAN_TARGETS, movementOn('2026-10-12', 'made-up-repaid', 'repaid'), movementOn('2026-10-11', 'made-up-lent', 'borrowed')]
+    const desk = await spendingDesk(used, { ...deskPorts(), linkTargets: () => targets, loanTargets: () => targets })
+    const entry = desk.ref('transaction', EXAMPLE_RECORDS['transaction']!)
+    const refused = await desk.propose([stepOf(SPENDING_OPERATIONS, 'link-entry', { entry, loan: 'To Petra', due: '2026-10-12' })])
+    expect(refused.isError).toBe(true)
+    expect(refused.text).toContain('To Petra is a loan owed to the person, so money out on it is money lent or paid for the borrower')
+    await desk.propose([stepOf(SPENDING_OPERATIONS, 'link-entry', { entry, loan: 'To Petra', due: '2026-10-11' })])
+    expect((await desk.accept()).kind).toBe('done')
+    expect(rowOf(desk, EXAMPLE_RECORDS['transaction']!)?.link).toEqual({ app: 'loans', kind: 'movement', key: 'made-up-lent', due: null })
   })
 
   it("links a payment between the person's company and them by Company and its day, filed by what its money is, and refuses a day with no payment the entry can be", async () => {

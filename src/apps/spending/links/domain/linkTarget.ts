@@ -307,30 +307,54 @@ export function maybeCompanyPayment(row: Pick<Transaction, 'amount'>, account: P
 }
 
 /**
- * The records an entry can be linked to, each kind nearest its day first within half a month: for money out the instalments,
- * then the movements its money can be as `movementKindsFor` has it, then for money out of a euro account the extra payments,
- * then the payments between your company and you that `maybeCompanyPayment` lets it be, then for money out the costs you paid
- * for your company, then the deposits for money out and the withdrawals for money in that `movedInTime` lets it be, nearest first.
- * Last come the assets by name, whatever their day: for money out each as its purchase and as a cost of it, and for money in as income from it.
+ * Whether the entry on the account may be the record, however far their days are apart: money out for an instalment or a cost
+ * you paid for your company, money out of a euro account for an extra payment, a movement its money can be as `movementKindsFor`
+ * has it, a payment `maybeCompanyPayment` lets it be, a deposit or withdrawal `movedInTime` lets it be, and an asset by a use its
+ * money can have. No new link names an informal loan as a whole.
+ */
+export function mayLinkTo(row: Pick<Transaction, 'date' | 'amount'>, account: Pick<Account, 'currency' | 'iban'>, target: LinkTarget): boolean {
+  const out = row.amount < 0
+  switch (target.kind) {
+    case 'instalment':
+    case 'owner-advance':
+      return out
+    case 'extra-payment':
+      return out && account.currency === EURO
+    case 'movement':
+      return movementKindsFor(row.amount, target.direction).includes(target.movement)
+    case 'owner-payment':
+      return maybeCompanyPayment(row, account, target)
+    case 'cash-movement':
+      return movedInTime(row, target)
+    case 'asset':
+      return target.use === undefined || (target.use === 'income') !== out
+    case 'informal-loan':
+      return false
+  }
+}
+
+/**
+ * The records `mayLinkTo` lets an entry be linked to, each kind nearest its day first within half a month: the instalments, the
+ * movements, the extra payments, the payments between your company and you, the costs you paid for your company, then the
+ * deposits and withdrawals. Last come the assets by name, whatever their day: for money out each as its purchase and as a cost
+ * of it, and for money in as income from it.
  */
 export function targetsFor<Target extends LinkTarget>(row: Pick<Transaction, 'date' | 'amount'>, account: Pick<Account, 'currency' | 'iban'>, targets: readonly Target[]): readonly Target[] {
-  const { currency } = account
-  const out = row.amount < 0
-  const instalments = out ? targets.filter((target) => target.kind === 'instalment') : []
-  const movements = targets.filter((target) => target.kind === 'movement' && movementKindsFor(row.amount, target.direction).includes(target.movement))
-  const extraPayments = out && currency === EURO ? targets.filter((target) => target.kind === 'extra-payment') : []
-  const payments = targets.filter((target) => target.kind === 'owner-payment' && maybeCompanyPayment(row, account, target))
-  const advances = out ? targets.filter((target) => target.kind === 'owner-advance') : []
-  const cashMovements = targets.filter((target) => target.kind === 'cash-movement' && movedInTime(row, target))
-  const dayOf = (target: Target): CivilDate => (target.kind === 'instalment' ? target.due : target.kind === 'informal-loan' || target.kind === 'asset' ? row.date : target.day)
+  const allowed = targets.filter((target) => mayLinkTo(row, account, target))
+  const nearestOf = (kind: LinkTarget['kind']): readonly Target[] =>
+    nearest(
+      allowed.filter((target) => target.kind === kind),
+      row.date,
+      (target) => (target.kind === 'instalment' ? target.due : target.kind === 'informal-loan' || target.kind === 'asset' ? row.date : target.day),
+    )
   return [
-    ...nearest(instalments, row.date, dayOf),
-    ...nearest(movements, row.date, dayOf),
-    ...nearest(extraPayments, row.date, dayOf),
-    ...nearest(payments, row.date, dayOf),
-    ...nearest(advances, row.date, dayOf),
-    ...nearest(cashMovements, row.date, dayOf),
-    ...assetUses(targets, out),
+    ...nearestOf('instalment'),
+    ...nearestOf('movement'),
+    ...nearestOf('extra-payment'),
+    ...nearestOf('owner-payment'),
+    ...nearestOf('owner-advance'),
+    ...nearestOf('cash-movement'),
+    ...assetUses(allowed, row.amount < 0),
   ]
 }
 

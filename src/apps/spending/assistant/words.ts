@@ -208,6 +208,16 @@ export const en = {
       loanRecordsShareDay: (name: string) => `More than one record of a loan called ${name} falls on that day. Rename one in Loans, or link it on the entry's edit page.`,
       noLoanRecord: (name: string, due: string) =>
         `${name} is not a loan Loans lists with an instalment, a movement or an extra payment on ${due}. Add a movement or an extra payment in Loans first, or on the entry's edit page.`,
+      instalmentIsMoneyOut: (name: string) => `An instalment of ${name} is paid with money out, and this entry is money in.`,
+      extraPaymentIsMoneyOut: (name: string) => `An extra payment on ${name} is money out of an account in euros, and this entry is not.`,
+      movementOfMoneyOut: {
+        'owed-to-you': (name: string) => `${name} is a loan owed to the person, so money out on it is money lent or paid for the borrower. The movement on that day is neither.`,
+        'you-owe': (name: string) => `${name} is a loan the person owes, so money out on it is a repayment or a payment for the lender. The movement on that day is neither.`,
+      },
+      movementOfMoneyIn: {
+        'owed-to-you': (name: string) => `${name} is a loan owed to the person, so money in on it is a repayment. The movement on that day is not.`,
+        'you-owe': (name: string) => `${name} is a loan the person owes, so money in on it is money borrowed. The movement on that day is not.`,
+      },
       companyPaymentsShareDay: "More than one payment or cost in Company that day can be this entry. The person links it on the entry's edit page.",
       noCompanyPayment: (day: string) =>
         `Company has no payment or cost on ${day} that this entry can be: a payment is paid to or from the account's IBAN, in euros, the way the entry's money went, and a cost the person paid for the company is money out. Company may not be open.`,
@@ -760,6 +770,16 @@ export const hr: Translation<typeof en> = {
       loanRecordsShareDay: (name) => `Na taj dan pada više zapisa kredita koji se zove ${name}. Preimenujte jedan u Kreditima ili ga povežite na stranici za uređivanje unosa.`,
       noLoanRecord: (name, due) =>
         `${name} nije kredit koji Krediti navode s anuitetom, kretanjem ili prijevremenom otplatom na dan ${due}. Najprije dodajte kretanje ili prijevremenu otplatu u Kreditima ili na stranici za uređivanje unosa.`,
+      instalmentIsMoneyOut: (name) => `Anuitet kredita ${name} plaća se isplatom, a ovaj unos je uplata.`,
+      extraPaymentIsMoneyOut: (name) => `Prijevremena otplata kredita ${name} je isplata s računa u eurima, a ovaj unos to nije.`,
+      movementOfMoneyOut: {
+        'owed-to-you': (name) => `${name} je zajam koji se duguje osobi, pa je isplata na njemu posuđeni novac ili plaćanje za zajmoprimca. Kretanje tog dana nije ni jedno ni drugo.`,
+        'you-owe': (name) => `${name} je zajam koji osoba duguje, pa je isplata na njemu povrat ili plaćanje za zajmodavca. Kretanje tog dana nije ni jedno ni drugo.`,
+      },
+      movementOfMoneyIn: {
+        'owed-to-you': (name) => `${name} je zajam koji se duguje osobi, pa je uplata na njemu povrat. Kretanje tog dana to nije.`,
+        'you-owe': (name) => `${name} je zajam koji osoba duguje, pa je uplata na njemu posuđeni novac. Kretanje tog dana to nije.`,
+      },
       companyPaymentsShareDay: 'Tog dana ovaj unos može biti više plaćanja ili troškova u Tvrtki. Osoba ga povezuje na stranici za uređivanje unosa.',
       noCompanyPayment: (day) =>
         `Tvrtka nema plaćanje ili trošak na dan ${day} koji bi mogao biti ovaj unos: plaćanje ide na IBAN računa ili s njega, u eurima, u smjeru u kojem je išao novac unosa, a trošak koji je osoba platila za tvrtku je isplata. Tvrtka možda nije otvorena.`,

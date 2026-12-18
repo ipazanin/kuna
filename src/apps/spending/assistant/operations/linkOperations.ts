@@ -2,8 +2,8 @@ import { TEXT, choiceOf, dayOf, found, inputOf } from '../../../../shared/app/op
 import { linkEntry, unlinkEntry } from '../../entries/application/entryWrites'
 import { heldItemsOf } from '../../entries/application/rowRecords'
 import type { LinkedEntry } from '../../links/domain/linkFiling'
-import { ASSET_USES, mayAddToCompany, maybeCompanyPayment, movedInTime } from '../../links/domain/linkTarget'
-import type { AppTargets, AssetTarget, CashMovementTarget, LinkTarget } from '../../links/domain/linkTarget'
+import { ASSET_USES, mayAddToCompany, mayLinkTo } from '../../links/domain/linkTarget'
+import type { AppTargets, AssetTarget, CashMovementTarget, ExtraPaymentTarget, InstalmentTarget, LinkTarget, MovementTarget } from '../../links/domain/linkTarget'
 import type { Account } from '../../workbook/domain/account'
 import type { Transaction } from '../../workbook/domain/transaction'
 import type { TransactionItem } from '../../workbook/domain/transactionItem'
@@ -27,7 +27,7 @@ export const LINK_OPERATIONS: readonly AssistantOperation[] = [
   {
     name: 'link-entry',
     about:
-      "Links an entry to the record in Loans it is, in place of any link it had, by the loan's name as Loans lists it and a day: a bank loan's instalment or interim interest by its due date, or an extra payment or an informal loan's movement by its day. A movement or an extra payment must be in Loans already. An instalment on money out of an account in euros splits a filed entry into the plan's interest under its category, principal under Loan principal, which counts as no spending, and what differs from the plan under its category. An extra payment files the whole entry under Loan principal, and an informal loan or its movement under Loans to and from people. With Company as the loan, it links a payment between the person's company and them on that day the way the entry's money went, filed by what its money is, or for money out a cost they paid for the company that day, filed under For the company. With the name of a broker's account in Investments as the loan, it links money out to a deposit into that account made on that day, from the entry's day to 7 days after it, or money in to a withdrawal made on that day, up to 7 days before it. An entry with no category goes under Saved to investments, and one with a category keeps it. With the name of an asset in Assets as the loan and no day, it links the entry to that asset by its use: bought for its purchase, which files money out whole under Bought assets and counts as no spending, cost for a cost of owning it on money out, or income for income it earned on money in, both of which keep the entry's category. A cost or income on an entry waiting for a category needs the category it goes under, and on an entry with parts it may link only the parts named by their number.",
+      "Links an entry to the record in Loans it is, in place of any link it had, by the loan's name as Loans lists it and a day: a bank loan's instalment or interim interest by its due date, or an extra payment or an informal loan's movement by its day. A movement or an extra payment must be in Loans already. On a loan owed to the person, money out is a movement of money lent or paid for the borrower and money in is a repayment. On a loan the person owes, money out is a repayment or a payment for the lender and money in is money borrowed. An instalment on money out of an account in euros splits a filed entry into the plan's interest under its category, principal under Loan principal, which counts as no spending, and what differs from the plan under its category. An extra payment files the whole entry under Loan principal, and an informal loan or its movement under Loans to and from people. With Company as the loan, it links a payment between the person's company and them on that day the way the entry's money went, filed by what its money is, or for money out a cost they paid for the company that day, filed under For the company. With the name of a broker's account in Investments as the loan, it links money out to a deposit into that account made on that day, from the entry's day to 7 days after it, or money in to a withdrawal made on that day, up to 7 days before it. An entry with no category goes under Saved to investments, and one with a category keeps it. With the name of an asset in Assets as the loan and no day, it links the entry to that asset by its use: bought for its purchase, which files money out whole under Bought assets and counts as no spending, cost for a cost of owning it on money out, or income for income it earned on money in, both of which keep the entry's category. A cost or income on an entry waiting for a category needs the category it goes under, and on an entry with parts it may link only the parts named by their number.",
     input: inputOf({
       entry: TEXT,
       loan: TEXT,
@@ -78,15 +78,23 @@ export function readLoans(loans: AppTargets<LinkTarget>): readonly LinkTarget[] 
   return loans
 }
 
-/** The record in Loans a step names by its loan's name: an instalment by its due date, or a movement or an extra payment by its day. */
-function linkedTarget(loans: AppTargets<LinkTarget>, name: string, due: CivilDate): LinkTarget {
-  const named = readLoans(loans)
-    .filter((target) => target.kind === 'instalment' || target.kind === 'movement' || target.kind === 'extra-payment')
-    .filter((target) => target.loanName === name && (target.kind === 'instalment' ? target.due : target.day) === due)
-  if (named.length > 1) throw new StepRefused(words.refusals.links.loanRecordsShareDay(name))
+/**
+ * The record in Loans a step names by its loan's name: an instalment by its due date, or a movement or an extra payment by its day.
+ * A record the entry on the account may not be is refused, as the entry's edit page does not offer it.
+ */
+function linkedTarget(loans: AppTargets<LinkTarget>, row: Transaction, account: Pick<Account, 'currency' | 'iban'>, name: string, due: CivilDate): LinkTarget {
+  const said = words.refusals.links
+  const named = readLoans(loans).filter(
+    (target): target is InstalmentTarget | MovementTarget | ExtraPaymentTarget =>
+      (target.kind === 'instalment' || target.kind === 'movement' || target.kind === 'extra-payment') && target.loanName === name && (target.kind === 'instalment' ? target.due : target.day) === due,
+  )
+  if (named.length > 1) throw new StepRefused(said.loanRecordsShareDay(name))
   const [target] = named
-  if (target !== undefined) return target
-  throw new StepRefused(words.refusals.links.noLoanRecord(name, due))
+  if (target === undefined) throw new StepRefused(said.noLoanRecord(name, due))
+  if (mayLinkTo(row, account, target)) return target
+  if (target.kind === 'instalment') throw new StepRefused(said.instalmentIsMoneyOut(name))
+  if (target.kind === 'extra-payment') throw new StepRefused(said.extraPaymentIsMoneyOut(name))
+  throw new StepRefused(row.amount < 0 ? said.movementOfMoneyOut[target.direction](name) : said.movementOfMoneyIn[target.direction](name))
 }
 
 /** The name a step gives in place of a loan's to link a payment between the person's company and them. */
@@ -97,9 +105,7 @@ const COMPANY = 'COMPANY'
  * they paid for the company on that day, as the entry's edit page offers them.
  */
 function companyPaymentOf(payments: readonly LinkTarget[], row: Transaction, account: Pick<Account, 'currency' | 'iban'>, items: readonly TransactionItem[], day: CivilDate): LinkTarget {
-  const named = payments.filter(
-    (target) => (target.kind === 'owner-payment' && target.day === day && maybeCompanyPayment(row, account, target)) || (target.kind === 'owner-advance' && target.day === day && row.amount < 0),
-  )
+  const named = payments.filter((target) => (target.kind === 'owner-payment' || target.kind === 'owner-advance') && target.day === day && mayLinkTo(row, account, target))
   const said = words.refusals.links
   if (named.length > 1) throw new StepRefused(said.companyPaymentsShareDay)
   const [payment] = named
@@ -111,13 +117,20 @@ function companyPaymentOf(payments: readonly LinkTarget[], row: Transaction, acc
  * The deposit or withdrawal of the broker's account of that name on the day that the entry can be, as the entry's edit page offers it,
  * or null when no account has the name. A name both a broker's account and a loan in Loans have is refused, since either may be meant.
  */
-function cashMovementOf(movements: readonly LinkTarget[], loans: AppTargets<LinkTarget>, row: Transaction, accountName: string, day: CivilDate): LinkTarget | null {
+function cashMovementOf(
+  movements: readonly LinkTarget[],
+  loans: AppTargets<LinkTarget>,
+  row: Transaction,
+  account: Pick<Account, 'currency' | 'iban'>,
+  accountName: string,
+  day: CivilDate,
+): LinkTarget | null {
   const ofAccount = movements.filter((target): target is CashMovementTarget => target.kind === 'cash-movement' && fold(target.accountName) === fold(accountName))
   if (ofAccount.length === 0) return null
   if (Array.isArray(loans) && loans.some((target) => 'loanName' in target && fold(target.loanName) === fold(accountName))) {
     throw new StepRefused(words.refusals.links.loanAndBrokerAccount(accountName))
   }
-  const named = ofAccount.filter((target) => target.day === day && movedInTime(row, target))
+  const named = ofAccount.filter((target) => target.day === day && mayLinkTo(row, account, target))
   if (named.length > 1) throw new StepRefused(words.refusals.links.movementsShareDay(accountName))
   const [movement] = named
   if (movement !== undefined) return movement
@@ -138,7 +151,7 @@ interface AssetAsk {
  * broker's account in Investments is refused, since either may be meant, and so is a use the entry's money cannot have. A cost
  * or income on a waiting entry takes the category named, and is refused without one, naming the category the asset's last one used.
  */
-function assetOf(targets: LinkTargetsOfStep, book: SpendingBook, entry: ItemizedRow, name: string, ask: AssetAsk): LinkTarget | null {
+function assetOf(targets: LinkTargetsOfStep, book: SpendingBook, entry: ItemizedRow, account: Pick<Account, 'currency' | 'iban'>, name: string, ask: AssetAsk): LinkTarget | null {
   const { row, items } = entry
   const named = targets.assets.filter((target): target is AssetTarget => target.kind === 'asset' && fold(target.name) === fold(name))
   if (named.length === 0) return null
@@ -150,7 +163,7 @@ function assetOf(targets: LinkTargetsOfStep, book: SpendingBook, entry: Itemized
     throw new StepRefused(said.assetAndOtherShareName(name))
   }
   const chosen = choiceOf(ASSET_USES, ask.use, 'use') ?? (row.amount < 0 ? 'cost' : 'income')
-  if ((chosen === 'income') !== row.amount >= 0) throw new StepRefused(row.amount < 0 ? said.moneyOutForAsset(name) : said.moneyInForAsset(name))
+  if (!mayLinkTo(row, account, { ...asset, use: chosen })) throw new StepRefused(row.amount < 0 ? said.moneyOutForAsset(name) : said.moneyInForAsset(name))
   if (chosen === 'bought') return { ...asset, use: chosen }
   const parts = ask.parts === null ? undefined : ask.parts.map((number) => partNumbered(items, number))
   const linked = parts === undefined ? items : items.filter((item) => parts.includes(item.id))
@@ -201,10 +214,10 @@ export function writeLinkStep(
     const account = found(book.accounts, idOf(row.account), 'account')
     const name = field['loan']
     const target =
-      assetOf(targets, book, { row, items: held }, name, { use: field['use'], category: field['category'] === null ? null : idOf(field['category']), parts: field['parts'] }) ??
+      assetOf(targets, book, { row, items: held }, account, name, { use: field['use'], category: field['category'] === null ? null : idOf(field['category']), parts: field['parts'] }) ??
       (fold(name) === COMPANY
         ? companyPaymentOf(targets.companyPayments, row, account, held, dayOfStep(field['due'], name))
-        : (cashMovementOf(targets.cashMovements, targets.loans, row, name, dayOfStep(field['due'], name)) ?? linkedTarget(targets.loans, name, dayOfStep(field['due'], name))))
+        : (cashMovementOf(targets.cashMovements, targets.loans, row, account, name, dayOfStep(field['due'], name)) ?? linkedTarget(targets.loans, row, account, name, dayOfStep(field['due'], name))))
     const place = { currency: account.currency, categories: book.categories, language, notes: linkWords.notes }
     return linkEntry(unit, records, row, target, place)
   }
