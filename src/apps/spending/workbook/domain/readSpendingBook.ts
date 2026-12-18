@@ -13,7 +13,7 @@ import { readSharedCosts, withMembers } from './sharedCostReading'
 import type { SharedCost } from './sharedCost'
 import { readShortcutParts, readShortcuts, withParts } from './shortcutReading'
 import type { TransactionItem } from './transactionItem'
-import { itemsBeforeItems, readParts, withItems, withKnownNames } from './transactionItemReading'
+import { itemsBeforeItems, readParts, storedItemsOf, withItems, withKnownNames } from './transactionItemReading'
 import { isBeforeItems } from './beforeItems'
 import type { StoredLine } from './beforeItems'
 import type { HeldBankRow } from './heldBankRow'
@@ -206,7 +206,7 @@ function readSettings(read: RecordsRead<SettingRow, SpendingBookProblem>, payees
 
 /**
  * Reads the Spending file with the rules across records. A child names a group of its kind that counts, and each of the
- * three fixed kinds is one category. An entry names an account that counts, on or after its start day, and its other leg names it
+ * three fixed kinds is one category. An entry names an account that counts, on or after its start day, or none when someone else paid it for you as `paidForYouProblem` allows, and its other leg names it
  * back from another account. It has at least one item, which says what its money is. A limit is on a spending category, one a month, and never on a group and its child in the
  * same months. A rule names a category that counts, and one that spots a withdrawal files into Between my accounts and names a cash account or none. A shortcut names an account that counts and has parts, which `shortcutPartProblem` reads and which count all or none. A receipt names an entry that counts, which no other receipt names, or while it waits for the bank's row an account that counts, and no other receipt holds its JIR or ZKI. A part
  * of an entry names that entry, a category that counts and, when a receipt split it, that entry's receipt. A line of a waiting receipt names that receipt and no entry. The parts of an entry add up to its amount, and the lines of a waiting receipt to minus its total, and count all or none. Only the one item of an entry waiting on To review has no category, and a transfer's leg has one item.
@@ -224,7 +224,7 @@ export function readSpendingBook(records: SpendingRecords): SpendingBook {
   const categories = readCategories(records.categories)
   const categoryIds = new Set(categories.facts.map((category) => category.id))
   const accountsById = new Map(accounts.facts.map((account) => [account.id, account]))
-  const rows = readTransactions(records.transactions, accountsById, categoryIds, beforeItems)
+  const rows = readTransactions(records.transactions, accountsById, categoryIds, beforeItems, storedItemsOf(records, beforeItems))
   const budgets = readBudgets(records.budgets, categories.facts)
   const receipts = readReceipts(records.receipts, new Set(rows.facts.map((row) => row.id)), accountsById)
   const lines = beforeItems ? readParts(records.lines, rows.facts, receipts.facts, categoryIds, true) : readEach(records.lines, (): SpendingBookProblem[] => [{ kind: 'line-after-move' }])

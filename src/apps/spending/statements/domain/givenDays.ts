@@ -3,6 +3,7 @@ import { sourceHandover } from '../../accounts/domain/sourceHandover'
 import type { SourceHandover } from '../../accounts/domain/sourceHandover'
 import type { Account, SpendingPeriod } from '../../workbook/domain/account'
 import type { SpendingBook } from '../../workbook/domain/readSpendingBook'
+import type { Transaction } from '../../workbook/domain/transaction'
 
 /** Days of an account given to the statement file with an import: the account, its periods after, and what the old source's rows there do. */
 export interface GivenDays {
@@ -25,9 +26,9 @@ export function givenDays(book: SpendingBook, leftOut: Extract<LeftOut, { readon
 export function bookWithGivenDays(book: SpendingBook, given: readonly GivenDays[]): SpendingBook {
   if (given.length === 0) return book
   const sources = new Map(given.map((one) => [one.account.id, one.sources]))
-  const gone = new Set(given.flatMap((one) => one.handover?.rows ?? []))
+  const gone = new Set<Transaction>(given.flatMap((one) => one.handover?.rows ?? []))
   const goneIds = new Set([...gone].map((row) => row.id))
-  const legs = new Set(given.flatMap((one) => one.handover?.loneLegs ?? []))
+  const legs = new Set<Transaction>(given.flatMap((one) => one.handover?.loneLegs ?? []))
   const held = new Set(given.flatMap((one) => one.handover?.held ?? []))
   return {
     ...book,

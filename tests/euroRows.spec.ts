@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { accountOnDay, entriesNewestFirst, euroRows } from '../src/apps/spending/rates/domain/euroRows'
+import { accountOnDay, entriesNewestFirst, entryCurrency, euroRows } from '../src/apps/spending/rates/domain/euroRows'
 import { ratesNeeded } from '../src/apps/spending/rates/domain/ratesNeeded'
+import { EURO } from '../src/shared/money/currencyCode'
 import { moneyFromCents } from '../src/shared/money/money'
 import { NO_RATES } from '../src/shared/money/rateBook'
 import { civil, euros } from './fixtures/ledger'
-import { ACCOUNTS, CASH, DAY, OTP, RATES, REVOLUT_EUR, REVOLUT_USD, ROWS, USD, account, row } from './fixtures/spending'
+import { ACCOUNTS, CASH, DAY, OTP, RATES, REVOLUT_EUR, REVOLUT_USD, ROWS, USD, account, paidForYouRow, row } from './fixtures/spending'
 
 function eurosOf(rows: Parameters<typeof euroRows>[0]['transactions'], rates = RATES) {
   return euroRows({ accounts: ACCOUNTS, transactions: rows, items: [] }, rates).map((entry) => entry.euros)
@@ -34,8 +35,22 @@ describe('a row in euros', () => {
   it('gives every row of the worked example its account, and only the dollar row a rate', () => {
     const rows = euroRows({ accounts: ACCOUNTS, transactions: ROWS, items: [] }, RATES)
 
-    expect(rows.map((entry) => entry.account.name)).toEqual(ROWS.map((entry) => ACCOUNTS.find((held) => held.id === entry.account)!.name))
+    expect(rows.map((entry) => entry.account?.name)).toEqual(ROWS.map((entry) => ACCOUNTS.find((held) => held.id === entry.account)!.name))
     expect(rows.filter((entry) => entry.euros !== moneyFromCents(entry.transaction.amount)).map((entry) => [entry.transaction.payee, entry.euros])).toEqual([['Diner in Boston', euros(-27.78)]])
+  })
+
+  it('counts money someone else paid for you in euros on no account, with no rates at all', () => {
+    const rows = euroRows({ accounts: ACCOUNTS, transactions: [paidForYouRow('2026-10-05', -50, 'Food/Groceries')], items: [] }, NO_RATES)
+
+    expect(rows.map((entry) => [entry.account, entry.currency, entry.euros])).toEqual([[null, EURO, euros(-50)]])
+  })
+
+  it('says an entry is in its account’s currency, in euros when someone else paid it, and in euros on an account the book lacks', () => {
+    const accounts = new Map(ACCOUNTS.map((held) => [held.id, held]))
+
+    expect(entryCurrency(row(REVOLUT_USD, '2026-10-10', -30, null), accounts)).toBe(USD)
+    expect(entryCurrency(paidForYouRow('2026-10-05', -50, 'Food/Groceries'), accounts)).toBe(EURO)
+    expect(entryCurrency(row(account(9, { ...REVOLUT_USD, name: 'Elsewhere' }), '2026-10-10', -30, null), accounts)).toBe(EURO)
   })
 
   it('leaves out a row whose account is not in the book', () => {
@@ -97,5 +112,12 @@ describe('the rates a file needs', () => {
     const early = row(REVOLUT_USD, '2026-08-20', -30, 'Travel/Trip activities')
 
     expect(ratesNeeded({ accounts: ACCOUNTS, transactions: [early, ...ROWS] })).toEqual(new Map([[USD, civil('2026-08-20')]]))
+  })
+
+  it('ask nothing for money someone else paid for you, which is in euros', () => {
+    const paid = paidForYouRow('2026-08-01', -50, 'Food/Groceries')
+
+    expect(ratesNeeded({ accounts: [OTP, REVOLUT_EUR, CASH], transactions: [paid, ...ROWS] })).toEqual(new Map())
+    expect(ratesNeeded({ accounts: ACCOUNTS, transactions: [paid, ...ROWS] })).toEqual(new Map([[USD, civil('2026-09-01')]]))
   })
 })

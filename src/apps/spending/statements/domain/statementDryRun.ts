@@ -33,7 +33,8 @@ import type { HeldBankRow } from '../../workbook/domain/heldBankRow'
 import { rowLinkText } from '../../workbook/domain/rowLink'
 import type { SpendingRule } from '../../workbook/domain/spendingRule'
 import { DROPPED_ROW_RECORDS, TRANSACTION_RECORDS } from '../../workbook/domain/spendingKinds'
-import { rowKey } from '../../workbook/domain/transaction'
+import { onAccounts, rowKey } from '../../workbook/domain/transaction'
+import { entryCurrency } from '../../rates/domain/euroRows'
 import type { Transaction } from '../../workbook/domain/transaction'
 import { filedAsTransfer, rowItemsOf, transferLegItems, wholeItemOf } from '../../workbook/domain/rowItems'
 import type { ItemizedRow } from '../../workbook/domain/rowItems'
@@ -42,7 +43,6 @@ import { mainCategoryOf } from '../../../../shared/categorising/domain/mainCateg
 import { addDays } from '../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import { rangeContains } from '../../../../shared/calendar/dateRange'
-import { EURO } from '../../../../shared/money/currencyCode'
 import { newRecordId, recordIdOf } from '../../../../shared/storage/domain/recordId'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import { normaliseIban } from '../../../../shared/text/fold'
@@ -162,7 +162,11 @@ export interface StatementDryRun {
  */
 export function statementDryRun(book: SpendingBook, statement: StatementRows, day: CivilDate, links: RuleLinks | null = null, newKey: () => string = newRecordId): StatementDryRun {
   const accounts = new Map(book.accounts.map((account) => [account.id, account]))
-  const onFile = new Set(book.transactions.filter((row) => row.importKey !== '').map(rowKey))
+  const onFile = new Set(
+    onAccounts(book.transactions)
+      .filter((row) => row.importKey !== '')
+      .map(rowKey),
+  )
   const beforeOpening = (row: StatementRow): boolean => {
     const account = accounts.get(row.account)
     return account !== undefined && beforeStartDay(account, row.date)
@@ -246,7 +250,9 @@ export function statementDryRun(book: SpendingBook, statement: StatementRows, da
   const gone = new Set(booking.gone)
   const bookedTo = new Map(booking.booked.map(({ change }) => [change.before, change.after]))
   const unpairedTo = new Map(booking.unpaired.map(({ before, after }) => [before, after]))
-  const onFileToPair = book.transactions.filter((row) => row.date >= since && isPairable(row) && !gone.has(row)).map((row) => replacedOf.get(row) ?? bookedTo.get(row) ?? unpairedTo.get(row) ?? row)
+  const onFileToPair = onAccounts(book.transactions)
+    .filter((row) => row.date >= since && isPairable(row) && !gone.has(row))
+    .map((row) => replacedOf.get(row) ?? bookedTo.get(row) ?? unpairedTo.get(row) ?? row)
   const asTransfers = transfer === null ? new Map<Transaction, ItemizedRow>() : transferred([...newRowOf.values()].map(({ row }) => row).concat(onFileToPair), book, transfer, isTransfer, itemsAt)
 
   const comingIn = [...newRowOf.values()].map((itemized) => asTransfers.get(itemized.row) ?? itemized)
@@ -326,7 +332,9 @@ export function statementDryRun(book: SpendingBook, statement: StatementRows, da
         }
   const lines = [
     ...fileLines,
-    ...pairedOnFile.map(({ before, items }): DryRunLine => ({ row: { ...before, category: categoryOf(itemsOf(before)) }, outcome: 'refiled', category: categoryOf(items ?? itemsOf(before)) })),
+    ...pairedOnFile.flatMap(({ before, items }) =>
+      onAccounts([before]).map((row): DryRunLine => ({ row: { ...row, category: categoryOf(itemsOf(before)) }, outcome: 'refiled', category: categoryOf(items ?? itemsOf(before)) })),
+    ),
   ]
   const rowsOf = (outcome: DryRunOutcome): readonly StatementRow[] => lines.filter((line) => line.outcome === outcome).map((line) => line.row)
   const wanting = added.filter(({ row }) => wantsSavingsAccount(row, book.accounts)).length
@@ -375,7 +383,7 @@ function ruleLinkedRows(
   newKey: () => string,
 ): { readonly rows: ReadonlyMap<RecordId, LinkedNewRow>; readonly categories: readonly Category[] } {
   const { targets, language, notes } = links
-  const currencies = new Map(book.accounts.map((account) => [account.id, account.currency]))
+  const accounts = new Map(book.accounts.map((account) => [account.id, account]))
   const withReceipt = new Set(run.receipts.map(({ row }) => row.id))
   const linkedRecords = new Set(book.items.flatMap((item) => (item.link === null ? [] : [rowLinkText(item.link)])))
   let categories = book.categories
@@ -383,7 +391,7 @@ function ruleLinkedRows(
   for (const entry of run.added) {
     const link = entry.row.categorisedBy === 'rule' && !withReceipt.has(entry.row.id) ? (ruleOf(entry.row)?.link ?? null) : null
     if (link === null) continue
-    const place = { currency: currencies.get(entry.row.account) ?? EURO, categories, language, notes }
+    const place = { currency: entryCurrency(entry.row, accounts), categories, language, notes }
     const paying = ruleLinking(entry, link, links, linkedRecords, place, newKey)
     if (paying === null) continue
     const { added, ...linked } = paying
@@ -405,7 +413,7 @@ function ruleLinkedRows(
     const entry = comingIn.get(row.id)
     if (!suggested || entry === undefined) continue
     // `instalmentOffers` leaves out a row a receipt is on, so no row linked here has one.
-    const { added, ...linked } = linkedEntry(entry, target, { currency: currencies.get(row.account) ?? EURO, categories, language, notes, receipt: false }, newKey)
+    const { added, ...linked } = linkedEntry(entry, target, { currency: entryCurrency(row, accounts), categories, language, notes, receipt: false }, newKey)
     categories = [...categories, ...added]
     rows.set(row.id, { ...linked, target })
   }

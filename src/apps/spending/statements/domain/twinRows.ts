@@ -3,7 +3,7 @@ import type { StatementRow, StatementRows } from './statementRows'
 import type { HeldBankRow } from '../../workbook/domain/heldBankRow'
 import type { SpendingBook } from '../../workbook/domain/readSpendingBook'
 import { HELD_ROW_RECORDS } from '../../workbook/domain/spendingKinds'
-import { rowKey } from '../../workbook/domain/transaction'
+import { onAccounts, rowKey } from '../../workbook/domain/transaction'
 import type { Transaction } from '../../workbook/domain/transaction'
 import { bookedTwins } from '../../../../shared/money/lookAlikeBookings'
 import type { BookedTwin, Booking, TwinAnswer } from '../../../../shared/money/lookAlikeBookings'
@@ -49,7 +49,7 @@ function twinsOnFile(rows: readonly StatementRow[], book: SpendingBook, statemen
   const keysHit = new Set(statement.rows.map(rowKey))
   // A row of this statement that kept the bank sync's key is no part of it, so it stays a twin to find.
   const ownParts = (row: Transaction): boolean => row.statement === statement.label && !isBankSyncKey(row.importKey)
-  const others = book.transactions.filter((row) => row.importKey !== '' && !ownParts(row) && !keysHit.has(rowKey(row)))
+  const others = onAccounts(book.transactions).filter((row) => row.importKey !== '' && !ownParts(row) && !keysHit.has(rowKey(row)))
   const twins = new Map<StatementRow, BookedTwin<Transaction>>()
   const sourceOfRow = (row: Pick<StatementRow, 'importKey'>) => (statement.transcribed !== undefined ? 'copied' : isBankSyncKey(row.importKey) ? 'sync' : 'file')
   for (const group of new Set(rows.map((row) => `${row.account} ${sourceOfRow(row)}`))) {

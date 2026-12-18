@@ -1,4 +1,5 @@
-import type { Transaction } from '../../workbook/domain/transaction'
+import { onAccounts } from '../../workbook/domain/transaction'
+import type { AccountRow, Transaction } from '../../workbook/domain/transaction'
 import { isNear, matchMoney } from './moneyMatch'
 import type { AccountMoney } from '../../../../shared/money/accountMoney'
 
@@ -38,7 +39,7 @@ export function sameMoney<Typed extends MoneyRow, Bank extends MoneyRow>(typedRo
   }
 }
 
-/** The rows on the file you typed or a receipt made, which no bank row filled yet. */
-export function typedRowsOf(book: { readonly transactions: readonly Transaction[] }): readonly Transaction[] {
-  return book.transactions.filter((row) => row.source !== 'statement' && row.importKey === '')
+/** The rows on your accounts you typed or a receipt made, which no bank row filled yet. Money someone else paid for you no bank books. */
+export function typedRowsOf(book: { readonly transactions: readonly Transaction[] }): readonly AccountRow[] {
+  return onAccounts(book.transactions).filter((row) => row.source !== 'statement' && row.importKey === '')
 }

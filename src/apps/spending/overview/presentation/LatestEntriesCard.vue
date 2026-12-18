@@ -50,7 +50,7 @@ const lines = computed(() =>
         day,
         caption: [day, details].join(' · '),
         cells: entryCells(row, byId.value),
-        euros: row.account.currency === EURO || row.euros === null ? '' : formatMoney(row.euros, 'always'),
+        euros: row.currency === EURO || row.euros === null ? '' : formatMoney(row.euros, 'always'),
       }
     }),
 )
@@ -77,9 +77,9 @@ const lines = computed(() =>
             <span v-if="line.cells.note !== ''" class="block type-caption">{{ line.cells.note }}</span>
           </th>
           <td class="cell-wraps align-top text-toned">{{ line.cells.category }}</td>
-          <td class="cell-wraps align-top text-toned">{{ line.row.account.name }}</td>
+          <td class="cell-wraps align-top text-toned">{{ line.row.account?.name }}</td>
           <td class="text-end align-top">
-            <AccountMoneyText :cents="line.row.transaction.amount" :currency="line.row.account.currency" :tone="rowTone(line.row.items, book.categories)" />
+            <AccountMoneyText :cents="line.row.transaction.amount" :currency="line.row.currency" :tone="rowTone(line.row.items, book.categories)" />
             <span v-if="line.euros !== ''" class="block figure type-caption">{{ line.euros }}</span>
           </td>
         </RecordRow>
@@ -89,7 +89,7 @@ const lines = computed(() =>
       <li v-for="line in lines" :key="line.row.transaction.id" class="border-t border-default first:border-t-0">
         <ListRow :to="entryLink(line.row.transaction)" :title="line.title" :caption="line.caption" data-testid="spending-latest-row">
           <template #amount>
-            <AccountMoneyText :cents="line.row.transaction.amount" :currency="line.row.account.currency" :tone="rowTone(line.row.items, book.categories)" />
+            <AccountMoneyText :cents="line.row.transaction.amount" :currency="line.row.currency" :tone="rowTone(line.row.items, book.categories)" />
             <span v-if="line.euros !== ''" class="figure type-caption">{{ line.euros }}</span>
           </template>
         </ListRow>

@@ -105,8 +105,8 @@ const members = computed(() =>
         </span>
       </th>
       <td v-if="lead === 'payee'" />
-      <td v-if="showAccount" class="cell-wraps align-top text-toned wrap-anywhere">{{ member.row.account.name }}</td>
-      <td class="text-end align-top"><AccountMoneyText :cents="member.amount" :currency="member.row.account.currency" tone="flow" /></td>
+      <td v-if="showAccount" class="cell-wraps align-top text-toned wrap-anywhere">{{ member.row.account?.name }}</td>
+      <td class="text-end align-top"><AccountMoneyText :cents="member.amount" :currency="member.row.currency" tone="flow" /></td>
       <td v-if="receiptColumn" />
     </RecordRow>
   </tbody>

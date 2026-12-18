@@ -199,6 +199,27 @@ export function readParts<P extends Part>(
   })
 }
 
+/** The items the file holds of each row, before the items are read: made of its cells and lines in a file from before items. */
+export function storedItemsOf(
+  stored: { readonly lines: RecordsRead<StoredLine, SpendingBookProblem>; readonly items: RecordsRead<TransactionItem, SpendingBookProblem> },
+  beforeItems: boolean,
+): (row: StoredRow) => readonly TransactionItem[] {
+  if (!beforeItems) {
+    const items = partsByRow(stored.items)
+    return (row) => items.get(row.id) ?? []
+  }
+  const lines = partsByRow(stored.lines)
+  return (row) => itemsOfStoredRow(row, lines.get(row.id) ?? [])
+}
+
+function partsByRow<P extends { readonly transaction: RecordId | null }>(read: RecordsRead<P, SpendingBookProblem>): ReadonlyMap<RecordId, readonly P[]> {
+  const parts = new Map<RecordId, P[]>()
+  for (const { record: part } of read.records) {
+    if (part.transaction !== null) parts.set(part.transaction, [...(parts.get(part.transaction) ?? []), part])
+  }
+  return parts
+}
+
 /** Every row and waiting receipt's items as a file from before items holds them, in the order of the file's rows and then of its lines. */
 export function itemsBeforeItems(read: RecordsRead<StoredRow, SpendingBookProblem>, rows: readonly StoredRow[], lines: readonly StoredLine[]): readonly TransactionItem[] {
   const counted = new Set(rows)

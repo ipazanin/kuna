@@ -179,8 +179,8 @@ const handover = computed(() => {
   const book = state.workbook
   const sources = pickedSources.value
   if (account.value === null || book === null || sources === null) return null
-  const goneBefore = new Set(move.value?.direction === 'later' ? move.value.rows : [])
-  return sourceHandover({ ...book, transactions: book.transactions.filter((row) => !goneBefore.has(row)) }, account.value, sources)
+  const goneBefore = new Set((move.value?.direction === 'later' ? move.value.rows : []).map((row) => row.id))
+  return sourceHandover({ ...book, transactions: book.transactions.filter((row) => !goneBefore.has(row.id)) }, account.value, sources)
 })
 const shownHandover = computed(() => {
   const book = state.workbook

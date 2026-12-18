@@ -76,8 +76,8 @@ const members = computed(() =>
     id: row.transaction.id,
     to: entryLink(row.transaction),
     amount: sumAccountMoney(parts.map((part) => part.amount)),
-    currency: row.account.currency,
-    line: [dayLabel(row.transaction.date), row.transaction.payee, row.account.name].filter((part) => part !== '').join(' · '),
+    currency: row.currency,
+    line: [dayLabel(row.transaction.date), row.transaction.payee, row.account?.name ?? ''].filter((part) => part !== '').join(' · '),
   })),
 )
 

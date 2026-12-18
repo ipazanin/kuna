@@ -10,6 +10,7 @@ import { listInWords } from '../../../../shared/text/listInWords'
 import { plural } from '../../../../shared/text/translation'
 import type { Translation } from '../../../../shared/text/translation'
 import type { DueProblem } from '../domain/budget'
+import type { PaidForYouProblem } from '../domain/paidForYou'
 import type { SharedCostProblem } from '../domain/sharedCostReading'
 import type { SpendingBookProblem } from '../domain/spendingBookProblem'
 import type { SpendingWriteRefusal } from '../domain/spendingWriteRefusal'
@@ -135,6 +136,8 @@ function spendingBookProblemIn(said: ProblemWords, problem: SpendingBookProblem)
       return said.pairOnSameAccount
     case 'pair-not-back':
       return said.pairNotBack
+    case 'paid-for-you':
+      return said.paidForYouProblems[problem.problem]
     case 'not-a-month':
       return said.notAMonth(problem.field, problem.text)
     case 'amount-below-zero':
@@ -294,6 +297,13 @@ export const en = {
     noCategory: 'names no category in the file',
     pairOnSameAccount: 'names as its other leg a row on the same account',
     pairNotBack: 'names as its other leg a row that does not name it back',
+    paidForYouProblems: {
+      'money-in': 'has no account, as money someone else paid for you, yet it is money in',
+      'not-typed': 'has no account, as money someone else paid for you, yet a statement or a receipt brought it',
+      'transfer-leg': 'has no account, as money someone else paid for you, yet it is a leg of a move between your accounts',
+      'import-key': 'has no account, as money someone else paid for you, yet it has an import key from a bank',
+      'not-linked': 'has no account, as money someone else paid for you, yet a part of it is not linked to a movement on the informal loan with that person',
+    } satisfies Record<PaidForYouProblem, string>,
     notAMonth: (name: string, text: string) => `${name} "${text}" is not a month such as 2026-11`,
     amountBelowZero: 'amount is below zero',
     dueProblems: {
@@ -417,6 +427,13 @@ export const hr: Translation<typeof en> = {
     noCategory: 'u datoteci nema kategorije koju navodi',
     pairOnSameAccount: 'kao drugu stranu navodi stavku na istom računu',
     pairNotBack: 'kao drugu stranu navodi stavku koja ne navodi nju',
+    paidForYouProblems: {
+      'money-in': 'nema račun, kao novac koji je netko drugi platio za vas, a ipak je uplata',
+      'not-typed': 'nema račun, kao novac koji je netko drugi platio za vas, a ipak ga je donio izvod ili fiskalni račun',
+      'transfer-leg': 'nema račun, kao novac koji je netko drugi platio za vas, a ipak je strana prijenosa između vaših računa',
+      'import-key': 'nema račun, kao novac koji je netko drugi platio za vas, a ipak ima ključ uvoza iz banke',
+      'not-linked': 'nema račun, kao novac koji je netko drugi platio za vas, a ipak jedan njegov dio nije povezan s promjenom na pozajmici s tom osobom',
+    },
     notAMonth: (name, text) => `${name} „${text}” nije mjesec kao 2026-11`,
     amountBelowZero: 'amount je manji od nule',
     dueProblems: {

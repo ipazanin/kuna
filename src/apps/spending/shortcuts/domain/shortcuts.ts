@@ -5,7 +5,8 @@ import type { Category } from '../../workbook/domain/category'
 import type { SpendingBook } from '../../workbook/domain/readSpendingBook'
 import { rowItemsOf } from '../../workbook/domain/rowItems'
 import type { Shortcut, ShortcutPart } from '../../workbook/domain/shortcut'
-import type { Transaction } from '../../workbook/domain/transaction'
+import { onAccounts } from '../../workbook/domain/transaction'
+import type { AccountRow, Transaction } from '../../workbook/domain/transaction'
 import type { TransactionItem } from '../../workbook/domain/transactionItem'
 import { addDays } from '../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
@@ -55,10 +56,13 @@ export interface ShortcutDraft {
   readonly parts: readonly Pick<ShortcutPart, 'amount' | 'category' | 'note' | 'labels'>[]
 }
 
-/** The shortcut that writes the entry again: its account, payee and parts, with no name of its own. A part waiting on review has no category, so it makes none. */
+/**
+ * The shortcut that writes the entry again: its account, payee and parts, with no name of its own. A part waiting on review has
+ * no category, so it makes none, and money someone else paid for you has no account to write on.
+ */
 export function shortcutDraftOf(row: Pick<Transaction, 'account' | 'payee'>, items: readonly Pick<TransactionItem, 'amount' | 'category' | 'note' | 'labels'>[]): ShortcutDraft | null {
   const parts = items.flatMap((item) => (item.category === null ? [] : [{ amount: item.amount, category: item.category, note: item.note, labels: item.labels }]))
-  return parts.length === 0 || parts.length !== items.length ? null : { name: '', account: row.account, payee: row.payee, parts }
+  return row.account === null || parts.length === 0 || parts.length !== items.length ? null : { name: '', account: row.account, payee: row.payee, parts }
 }
 
 /** Each shortcut with its parts, in order. */
@@ -95,7 +99,7 @@ function sameEntry(one: RepeatedEntry, other: RepeatedEntry): boolean {
 export function repeatsWithoutShortcut(book: Pick<SpendingBook, 'transactions' | 'items' | 'shortcuts' | 'shortcutParts'>, entry: RepeatedEntry, day: CivilDate): boolean {
   const itemsOf = rowItemsOf(book)
   const since = addDays(day, -(REPEATS.days - 1))
-  const likeIt = (row: Transaction): boolean => {
+  const likeIt = (row: AccountRow): boolean => {
     const items = itemsOf(row)
     const [only] = items
     if (row.source !== 'typed' || row.pair !== null || items.length !== 1 || only === undefined || only.category === null || only.link !== null) return false
@@ -104,5 +108,5 @@ export function repeatsWithoutShortcut(book: Pick<SpendingBook, 'transactions' |
   const covered = shortcutsWithParts(book).some(
     ({ shortcut, parts }) => parts.length === 1 && sameEntry(entry, { account: shortcut.account, payee: shortcut.payee, amount: parts[0]!.amount, category: parts[0]!.category }),
   )
-  return !covered && book.transactions.filter(likeIt).length + 1 >= REPEATS.entries
+  return !covered && onAccounts(book.transactions).filter(likeIt).length + 1 >= REPEATS.entries
 }

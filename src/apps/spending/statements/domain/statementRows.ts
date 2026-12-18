@@ -1,7 +1,7 @@
 import type { FileHolding } from './fileHoldings'
 import type { OpeningEvidence } from '../../accounts/domain/bankOpening'
 import type { Account } from '../../workbook/domain/account'
-import type { Transaction } from '../../workbook/domain/transaction'
+import type { AccountRow } from '../../workbook/domain/transaction'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import type { DateRange } from '../../../../shared/calendar/dateRange'
 import type { AccountMoney } from '../../../../shared/money/accountMoney'
@@ -15,7 +15,7 @@ import { occurrenceKeys } from '../../../../shared/text/factKey'
  * unique on that account across exports. A reader may file the row itself, as Revolut's does a fee, and leaves `category`
  * null otherwise. It marks a withdrawal where the bank's row type says one, and a row the bank has not booked yet.
  */
-export type StatementRow = Pick<Transaction, 'account' | 'date' | 'amount' | 'payee' | 'description' | 'counterpartyIban' | 'importKey' | 'movedAt' | 'pocket' | 'cashWithdrawal' | 'pending'> & {
+export type StatementRow = Pick<AccountRow, 'account' | 'date' | 'amount' | 'payee' | 'description' | 'counterpartyIban' | 'importKey' | 'movedAt' | 'pocket' | 'cashWithdrawal' | 'pending'> & {
   readonly category: RecordId | null
 }
 

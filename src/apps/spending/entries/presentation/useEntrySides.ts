@@ -32,7 +32,7 @@ export interface EntryOnPage {
 export function useEntrySides({ entry, transfer, lines, day }: EntryOnPage) {
   const store = useSpendingBooks()
   const accounts = computed(() => store.state.workbook?.accounts ?? [])
-  const accountOf = (id: string) => accounts.value.find((candidate) => candidate.id === id) ?? null
+  const accountOf = (id: string | null) => accounts.value.find((candidate) => candidate.id === id) ?? null
 
   /** The entry and its other leg as the file holds them, the money-out leg first. */
   const legs = computed((): readonly [Transaction, Transaction] | null => {

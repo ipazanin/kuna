@@ -7,37 +7,52 @@ import type { Transaction } from '../../workbook/domain/transaction'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import type { AccountMoney } from '../../../../shared/money/accountMoney'
 import { EURO } from '../../../../shared/money/currencyCode'
+import type { CurrencyCode } from '../../../../shared/money/currencyCode'
+import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import type { Money } from '../../../../shared/money/money'
 import { eurosOfAccountMoney } from '../../../../shared/money/rateBook'
 import type { RateBook } from '../../../../shared/money/rateBook'
 
-/** An entry with its account and what it is in euros at the ECB rate of its own day, null while the rates do not reach that day. */
+/**
+ * An entry with its account, or none when someone else paid it for you, and what it is in euros at the ECB rate of its own day,
+ * null while the rates do not reach that day.
+ */
 export interface EuroRow {
   readonly transaction: Transaction
-  readonly account: Account
+  readonly account: Account | null
+  /** What `entryCurrency` says the entry's money is in. */
+  readonly currency: CurrencyCode
   readonly euros: Money | null
   /** At least one: the items a receipt or you split the entry into, or the one item a whole entry is. */
   readonly items: readonly TransactionItem[]
 }
 
-/** Every entry of the book in euros, each at the rate of its day. An entry on a euro account passes through. */
+/** The currency an entry's money is in: its account's, or euros when someone else paid it for you. Euros too for an account the book does not hold. */
+export function entryCurrency(row: Pick<Transaction, 'account'>, accounts: ReadonlyMap<RecordId, Pick<Account, 'currency'>>): CurrencyCode {
+  return row.account === null ? EURO : (accounts.get(row.account)?.currency ?? EURO)
+}
+
+/** Every entry of the book in euros, each at the rate of its day. An entry in euros passes through. */
 export function euroRows(book: Pick<SpendingBook, 'accounts' | 'transactions' | 'items'>, rates: RateBook): EuroRow[] {
   const accounts = new Map(book.accounts.map((account) => [account.id, account]))
   const itemsOf = rowItemsOf(book)
   return book.transactions.flatMap((transaction) => {
-    const account = accounts.get(transaction.account)
-    return account === undefined ? [] : [euroRowOn(transaction, account, itemsOf(transaction), rates)]
+    const row = euroRowOn(transaction, accounts, itemsOf(transaction), rates)
+    return row === null ? [] : [row]
   })
 }
 
 /** One entry of the book in euros at the rate of its day, or null when the book holds no account of it. */
 export function euroRowOf(book: Pick<SpendingBook, 'accounts' | 'items'>, transaction: Transaction, rates: RateBook): EuroRow | null {
-  const account = book.accounts.find((held) => held.id === transaction.account)
-  return account === undefined ? null : euroRowOn(transaction, account, rowItemsOf(book)(transaction), rates)
+  return euroRowOn(transaction, new Map(book.accounts.map((account) => [account.id, account])), rowItemsOf(book)(transaction), rates)
 }
 
-function euroRowOn(transaction: Transaction, account: Account, items: readonly TransactionItem[], rates: RateBook): EuroRow {
-  return { transaction, account, euros: eurosOfAccountMoney(transaction.amount, account.currency, transaction.date, rates), items }
+/** The entry in euros, on no account when someone else paid it for you, or null when the book holds no account of it. */
+function euroRowOn(transaction: Transaction, accounts: ReadonlyMap<RecordId, Account>, items: readonly TransactionItem[], rates: RateBook): EuroRow | null {
+  const account = transaction.account === null ? null : accounts.get(transaction.account)
+  if (account === undefined) return null
+  const currency = entryCurrency(transaction, accounts)
+  return { transaction, account, currency, euros: eurosOfAccountMoney(transaction.amount, currency, transaction.date, rates), items }
 }
 
 /** Every entry of the book in euros, newest first: by day, and the last added first within a day, since the book keeps its entries by day in the order they were added. */

@@ -3,6 +3,7 @@ import { movedInTime } from './linkTarget'
 import type { CashMovementTarget, LinkTarget } from './linkTarget'
 import { holdsLink, rowItemsOf } from '../../workbook/domain/rowItems'
 import { rowLinkText } from '../../workbook/domain/rowLink'
+import { onAccounts } from '../../workbook/domain/transaction'
 import type { Transaction } from '../../workbook/domain/transaction'
 import { nearestTo } from '../../pairing/domain/moneyMatch'
 import { ZERO_ACCOUNT_MONEY, absAccountMoney, accountMoneyOfEuros, subtractAccountMoney } from '../../../../shared/money/accountMoney'
@@ -54,7 +55,7 @@ export function cashMovementOffers<Target extends LinkTarget>(book: OffersBook, 
     const items = itemsOf(row)
     return !holdsLink(items) && items.every((item) => item.category === null)
   }
-  const rows = book.transactions.filter((row) => euroAccounts.has(row.account) && row.pair === null && unfiled(row))
+  const rows = onAccounts(book.transactions).filter((row) => euroAccounts.has(row.account) && row.pair === null && unfiled(row))
   const open = targets.filter((target): target is Target & CashMovementTarget => target.kind === 'cash-movement' && !linked.has(rowLinkText(target.link)))
   const taken = new Set<Target & CashMovementTarget>()
   return [...rows]

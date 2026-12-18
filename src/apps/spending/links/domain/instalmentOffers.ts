@@ -8,6 +8,7 @@ import type { RowLink } from '../../workbook/domain/rowLink'
 import type { InstalmentPutOff } from '../../workbook/domain/spendingSettings'
 import { payeeCondition, sameCondition } from '../../workbook/domain/spendingRule'
 import type { SpendingRuleCondition } from '../../workbook/domain/spendingRule'
+import { onAccounts } from '../../workbook/domain/transaction'
 import type { Transaction } from '../../workbook/domain/transaction'
 import { inWindow, isNear, matchMoney, nearestTo } from '../../pairing/domain/moneyMatch'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
@@ -111,7 +112,7 @@ export function instalmentOffers<Target extends LinkTarget>(book: OffersBook, ta
   const euroAccounts = new Set(book.accounts.filter((account) => account.currency === EURO).map((account) => account.id))
   const withReceipt = new Set(book.receipts.map((receipt) => receipt.transaction))
   const isTransfer = filedAsTransfer(book.categories)
-  const rows = book.transactions.filter(
+  const rows = onAccounts(book.transactions).filter(
     (row) => row.amount < 0 && euroAccounts.has(row.account) && row.pair === null && !withReceipt.has(row.id) && !holdsLink(itemsOf(row)) && !isTransfer(itemsOf(row)),
   )
   const instalments = targets
@@ -186,7 +187,7 @@ export function extraPaymentOffers<Target extends LinkTarget>(
   const euroAccounts = new Set(book.accounts.filter((account) => account.currency === EURO).map((account) => account.id))
   const withReceipt = new Set(book.receipts.map((receipt) => receipt.transaction))
   const instalments = targets.filter((target): target is Target & InstalmentTarget => target.kind === 'instalment')
-  return book.transactions.flatMap((row): ExtraPaymentOffer<Target & InstalmentTarget>[] => {
+  return onAccounts(book.transactions).flatMap((row): ExtraPaymentOffer<Target & InstalmentTarget>[] => {
     if (row.categorisedBy !== 'rule' || row.amount >= 0 || row.pair !== null || !euroAccounts.has(row.account) || withReceipt.has(row.id) || holdsLink(itemsOf(row))) return []
     const loan = paidLoanOf(row)
     if (loan === null) return []

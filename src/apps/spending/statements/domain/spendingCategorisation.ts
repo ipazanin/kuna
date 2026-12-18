@@ -15,7 +15,8 @@ import { transactionFacts } from '../../../../shared/categorising/domain/transac
 import type { CategorisableRow, TransactionFacts } from '../../../../shared/categorising/domain/transactionFacts'
 import { dayOfMonth } from '../../../../shared/calendar/civilDate'
 import { absAccountMoney } from '../../../../shared/money/accountMoney'
-import { EURO } from '../../../../shared/money/currencyCode'
+import { entryCurrency } from '../../rates/domain/euroRows'
+import type { Account } from '../../workbook/domain/account'
 import { moneyFromCents } from '../../../../shared/money/money'
 import { newRecordId } from '../../../../shared/storage/domain/recordId'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
@@ -25,17 +26,15 @@ import { foldRuleText, normaliseIban } from '../../../../shared/text/fold'
 export interface SpendingCategorisationContext {
   /** The accounts' own IBANs, normalised. */
   readonly ownIbans: ReadonlySet<string>
-  /** Each account's currency. An account not listed counts in `defaultCurrency`. */
-  readonly accountCurrencies: ReadonlyMap<string, string>
-  readonly defaultCurrency: string
+  /** Each account, whose currency `entryCurrency` reads. */
+  readonly accounts: ReadonlyMap<RecordId, Pick<Account, 'currency'>>
 }
 
 /** The accounts' IBANs as own and each account's currency. */
 export function spendingCategorisationContext(book: Pick<SpendingBook, 'accounts'>): SpendingCategorisationContext {
   return {
     ownIbans: new Set(book.accounts.flatMap((account) => (account.iban === '' ? [] : [normaliseIban(account.iban)]))),
-    accountCurrencies: new Map(book.accounts.map((account) => [account.id, account.currency])),
-    defaultCurrency: EURO,
+    accounts: new Map(book.accounts.map((account) => [account.id, account])),
   }
 }
 
@@ -100,7 +99,7 @@ function conditionTestOf(condition: SpendingRuleCondition): (row: RowFacts) => b
     }
     case 'accounts': {
       const accounts = new Set<string>(condition.accounts)
-      return ({ row }) => accounts.has(row.account)
+      return ({ row }) => row.account !== null && accounts.has(row.account)
     }
     case 'days': {
       const { from, to } = condition.days
@@ -141,7 +140,7 @@ export function holdingRules(rules: readonly SpendingRule[], book: Pick<Spending
       counterpartyIban: row.counterpartyIban,
       description: row.description,
     }
-    const facts: RowFacts = { row, facts: transactionFacts(categorisable), currency: context.accountCurrencies.get(row.account) ?? context.defaultCurrency }
+    const facts: RowFacts = { row, facts: transactionFacts(categorisable), currency: entryCurrency(row, context.accounts) }
     const holding: SpendingRule[] = []
     for (const { rule, holds } of tried) {
       if (!holds(facts)) continue
@@ -262,7 +261,7 @@ export function rulesRerun(
     book.transactions.filter((row) => row.source === 'statement' && waitsOnReview(itemsOf(row))),
   )
   const offered = new Set([...matches, ...near].map(({ bank }) => bank))
-  const currencies = new Map(book.accounts.map((account) => [account.id, account.currency]))
+  const accounts = new Map(book.accounts.map((account) => [account.id, account]))
   const linked = new Set(book.items.flatMap((item) => (item.link === null ? [] : [rowLinkText(item.link)])))
   const appliedTo = (rule: SpendingRule | null): rule is SpendingRule => rule !== null && applying.has(rule.id)
   let categories = book.categories
@@ -289,7 +288,7 @@ export function rulesRerun(
     const after = refiles ? { ...before, categorisedBy: category === null ? null : ('rule' as const) } : before
     const filed = refiledItems([labelled], category)
     if (ruleLink !== null && links !== null && refiles && category !== null) {
-      const place = { currency: currencies.get(before.account) ?? EURO, categories, language: links.language, notes: links.notes }
+      const place = { currency: entryCurrency(before, accounts), categories, language: links.language, notes: links.notes }
       const paying = ruleLinking({ row: after, items: filed }, ruleLink, links, linked, place, newKey)
       if (paying !== null) {
         if (paying.target?.kind === 'instalment') linked.add(rowLinkText(paying.target.link))

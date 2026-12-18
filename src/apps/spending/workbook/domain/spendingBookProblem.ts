@@ -1,5 +1,6 @@
 import type { DueProblem } from './budget'
 import type { CategoryKind } from './category'
+import type { PaidForYouProblem } from './paidForYou'
 import type { SharedCostProblem } from './sharedCostReading'
 import type { RuleProblem } from './spendingRule'
 import type { EventProblem } from '../../events/domain/events'
@@ -41,6 +42,7 @@ export type SpendingBookProblem =
   | { readonly kind: 'no-category' }
   | { readonly kind: 'pair-on-same-account' }
   | { readonly kind: 'pair-not-back' }
+  | { readonly kind: 'paid-for-you'; readonly problem: PaidForYouProblem }
   | { readonly kind: 'not-a-month'; readonly field: string; readonly text: string }
   | { readonly kind: 'amount-below-zero' }
   | { readonly kind: 'due'; readonly problem: DueProblem }

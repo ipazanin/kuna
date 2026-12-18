@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { codecOfSpendingKind } from '../src/apps/spending/workbook/application/spendingCodecs'
-import { en } from '../src/apps/spending/workbook/application/words'
+import { en, hr } from '../src/apps/spending/workbook/application/words'
 import { labelInWords } from '../src/shared/storage/application/words'
 import { ACCOUNT_RECORDS, BUDGET_RECORDS, CATEGORY_RECORDS, DROPPED_ROW_RECORDS, RULE_RECORDS, TRANSACTION_RECORDS } from '../src/apps/spending/workbook/domain/spendingKinds'
 import { SPENDING_APP } from '../src/apps/spending/workbook/domain/spendingBooks'
@@ -37,7 +37,10 @@ const CATEGORIES: readonly RecordFields[] = [
   { id: COMPANY, name: 'For the company', kind: 'company', order: '15' },
 ]
 
-type Records = Partial<Record<'account' | 'category' | 'transaction' | 'budget' | 'rule', readonly DocumentRecord[]>>
+/** A movement on an informal loan, as an item's link names it. */
+const MOVEMENT = `loans/movement/${uuid(401)}`
+
+type Records = Partial<Record<'account' | 'category' | 'transaction' | 'item' | 'budget' | 'rule', readonly DocumentRecord[]>>
 
 function bookOf(records: Records) {
   const document = newDocument(SPENDING_APP, { spending: 1 }, records, '2026-11-04T09:00:00.000Z')
@@ -327,6 +330,51 @@ describe('problems in the Spending file, listed by kind', () => {
       ['12 Oct 2026, −50.00, Not named back', 'names as its other leg a row that does not name it back'],
       ['12 Oct 2026, −50.00, Missing leg', 'names as its other leg a row that does not name it back'],
     ])
+  })
+
+  it.each([
+    ['money out with every part linked', {}, [{ link: MOVEMENT }], null],
+    [
+      'money out split in two linked parts',
+      {},
+      [
+        { amount: '-30.30', link: MOVEMENT },
+        { amount: '-15.00', link: MOVEMENT },
+      ],
+      null,
+    ],
+    ['a part not linked', {}, [{ amount: '-30.30', link: MOVEMENT }, { amount: '-15.00' }], 'not-linked'],
+    ['no link at all', {}, [{}], 'not-linked'],
+    ['money in', { amount: '45.30' }, [{ amount: '45.30', link: MOVEMENT }], 'money-in'],
+    ['a statement row', { source: 'statement' }, [{ link: MOVEMENT }], 'not-typed'],
+    ['an import key', { import_key: 'otp-1' }, [{ link: MOVEMENT }], 'import-key'],
+  ] as const)('reads an entry with a blank account as paid for you only when it is typed money out with every part linked: %s', (_case, fields, parts, problem) => {
+    const book = bookOf({
+      account: [...ACCOUNTS],
+      category: [...CATEGORIES],
+      transaction: [Object.fromEntries(Object.entries(entry(101, { payee: 'Konzum', ...fields })).filter(([field]) => field !== 'account' && field !== 'category'))],
+      item: parts.map((part, place) => ({ id: uuid(301 + place), transaction: uuid(101), amount: '-45.30', category: GROCERIES, ...part })),
+    })
+
+    expect(book.problems.filter((one) => one.kind === 'transaction').map((one) => one.reason)).toEqual(problem === null ? [] : [{ kind: 'paid-for-you', problem }])
+    expect(book.transactions.map((transaction) => [transaction.payee, transaction.account])).toEqual(problem === null ? [['Konzum', null]] : [])
+  })
+
+  it('says why an entry paid for you does not count in both languages', () => {
+    const book = bookOf({
+      account: [...ACCOUNTS],
+      category: [...CATEGORIES],
+      transaction: [Object.fromEntries(Object.entries(entry(101, { payee: 'Konzum' })).filter(([field]) => field !== 'account' && field !== 'category'))],
+      item: [{ id: uuid(301), transaction: uuid(101), amount: '-45.30', category: GROCERIES }],
+    })
+
+    expect(book.problems.map((problem) => en.bookProblem(problem.reason))).toEqual([
+      'has no account, as money someone else paid for you, yet a part of it is not linked to a movement on the informal loan with that person',
+      'names no entry in the file',
+    ])
+    expect(book.problems.map((problem) => hr.bookProblem(problem.reason))[0]).toBe(
+      'nema račun, kao novac koji je netko drugi platio za vas, a ipak jedan njegov dio nije povezan s promjenom na pozajmici s tom osobom',
+    )
   })
 
   it('leaves out a limit on an income category or on none, refuses one below zero or without a month, and two limits of one category in one month', () => {

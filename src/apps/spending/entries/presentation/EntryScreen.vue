@@ -65,14 +65,16 @@ const title = computed(() => {
   if (shownRow === null || book === null) return ''
   const leg = otherLeg(book.transactions, shownRow.transaction)
   const other = leg === null ? undefined : book.accounts.find((account) => account.id === leg.account)
-  if (other !== undefined) return shownRow.transaction.amount < 0 ? words.page.moved(shownRow.account.name, other.name) : words.page.moved(other.name, shownRow.account.name)
+  if (other !== undefined && shownRow.account !== null) {
+    return shownRow.transaction.amount < 0 ? words.page.moved(shownRow.account.name, other.name) : words.page.moved(other.name, shownRow.account.name)
+  }
   return entryLine(shownRow, new Map(categories.value.map((category) => [category.id, category])), false).title || screenWords.entry
 })
 const kind = computed(() => (row.value === null ? '' : words.edit.kinds[row.value.transaction.pair !== null ? 'transfer' : row.value.transaction.amount < 0 ? 'out' : 'in']))
 const amountCaption = computed(() => {
   const shownRow = row.value
   if (shownRow === null) return ''
-  const euros = shownRow.account.currency === EURO || shownRow.euros === null ? '' : words.page.inEuros(formatMoney(shownRow.euros, 'always'))
+  const euros = shownRow.currency === EURO || shownRow.euros === null ? '' : words.page.inEuros(formatMoney(shownRow.euros, 'always'))
   return [euros, shownRow.transaction.pending ? words.notBookedYet : ''].filter((part) => part !== '').join(' · ')
 })
 
@@ -111,7 +113,7 @@ const links = computed(() => {
   if (shownRow === null) return []
   return linksOfItems(shownRow.items).map(({ link, items }, place) => ({
     key: place,
-    line: linkLineOf.value(link, { amount: sumAccountMoney(items.map((item) => item.amount)), currency: shownRow.account.currency, bought: filedAsBought(items, categories.value) }),
+    line: linkLineOf.value(link, { amount: sumAccountMoney(items.map((item) => item.amount)), currency: shownRow.currency, bought: filedAsBought(items, categories.value) }),
   }))
 })
 </script>
@@ -123,9 +125,9 @@ const links = computed(() => {
     </template>
     <template v-if="row !== null">
       <DashboardGrid layout="tiles">
-        <KpiTile :label="words.page.amount" :value="formatAccountMoney(row.transaction.amount, row.account.currency)" :caption="amountCaption" :to="null" data-testid="spending-entry-amount-tile">
+        <KpiTile :label="words.page.amount" :value="formatAccountMoney(row.transaction.amount, row.currency)" :caption="amountCaption" :to="null" data-testid="spending-entry-amount-tile">
           <template #value>
-            <AccountMoneyText :cents="row.transaction.amount" :currency="row.account.currency" :tone="rowTone(row.items, categories)" :data-amount="row.transaction.amount" />
+            <AccountMoneyText :cents="row.transaction.amount" :currency="row.currency" :tone="rowTone(row.items, categories)" :data-amount="row.transaction.amount" />
           </template>
         </KpiTile>
       </DashboardGrid>
@@ -134,7 +136,7 @@ const links = computed(() => {
       </AppCard>
       <AppCard v-if="parts !== null" :title="words.page.parts" :subtitle="plural(words.page.partsSubtitle(parts.size), parts.size)" data-testid="spending-entry-parts">
         <div class="px-4 pt-2 pb-4 sm:px-5">
-          <RowLines :lines="row.items" :categories="categories" :currency="row.account.currency" :homes="homes">
+          <RowLines :lines="row.items" :categories="categories" :currency="row.currency" :homes="homes">
             <template #name="{ line }">
               <template v-for="(name, place) in parts.get(line.id)?.names ?? []" :key="place">
                 <template v-if="place > 0"> · </template>

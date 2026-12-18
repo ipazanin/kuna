@@ -52,7 +52,7 @@ function entryParts(row: EuroRow, categories: ReadonlyMap<RecordId, Category>, h
 export function entryLine(row: EuroRow, categories: ReadonlyMap<RecordId, Category>, showAccount: boolean, homes: ReadonlyMap<RecordId, string> = new Map(), lead: EntryLead = 'payee'): EntryLine {
   const { transaction, account } = row
   const { category, categoryName, split, note, others } = entryParts(row, categories, homes)
-  const accountName = showAccount ? account.name : ''
+  const accountName = showAccount && account !== null ? account.name : ''
   if (lead === 'category') {
     const paid = others.length === 0 ? '' : transaction.payee
     return { title: note === '' ? categoryName : note, details: [note === '' ? '' : categoryName, paid, accountName].filter((part) => part !== '').join(' · '), category }

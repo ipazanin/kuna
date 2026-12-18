@@ -66,7 +66,7 @@ const emit = defineEmits<{
   pick: []
 }>()
 
-const accountOf = (id: string): Account | undefined => props.accounts.find((account) => account.id === id)
+const accountOf = (id: string | null): Account | undefined => props.accounts.find((account) => account.id === id)
 
 const account = computed(() => accountOf(props.waiting.row.account))
 const currency = computed(() => account.value?.currency ?? EURO)

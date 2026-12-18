@@ -154,6 +154,14 @@ export function row(on: Account, date: string, amount: number, path: string | nu
   }
 }
 
+/** A movement on an informal loan in Loans, as a row's link names it. */
+export const MOVEMENT_LINK: RowLink = { app: 'loans', kind: 'movement', key: 'movement-1', due: null }
+
+/** A typed row someone else paid for you, on no account, all of it linked to the movement on their informal loan. */
+export function paidForYouRow(date: string, amount: number, path: string, fields: Partial<StoredRow> = {}): StoredRow {
+  return { ...row(OTP, date, amount, path, { link: MOVEMENT_LINK }), account: null, ...fields }
+}
+
 /** The category, note and link a row of these checks carries, which `row` gives it, or blank for a row made without them. */
 function cellsOf(entry: Transaction): RowCells {
   const { category = null, note = '', link = null } = entry as Partial<StoredRow>

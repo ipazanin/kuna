@@ -1,4 +1,4 @@
-import type { Transaction } from './transaction'
+import type { AccountRow } from './transaction'
 import type { TransactionItem } from './transactionItem'
 import type { Category } from './category'
 import { mainCategoryOf } from '../../../../shared/categorising/domain/mainCategory'
@@ -29,7 +29,7 @@ export interface DroppedRow {
  * Null for a row only the bank and the rules touched, since nothing of yours went with it.
  */
 export function droppedRowOf(
-  row: Transaction,
+  row: AccountRow,
   items: readonly TransactionItem[],
   id: RecordId,
   named: { readonly categories: readonly Category[]; readonly labels: readonly Label[] },

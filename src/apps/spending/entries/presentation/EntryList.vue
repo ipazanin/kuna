@@ -115,7 +115,7 @@ const shown = computed(() =>
   found.value.map((listed): Line | SharedLine => {
     if (listed.kind === 'shared-cost') return { kind: 'shared-cost', entry: listed.entry, colour: dotColour(byId.value.get(listed.entry.sharedCost.category) ?? null) }
     const { row } = listed
-    const { transaction, account } = row
+    const { transaction, currency } = row
     const entryLink = linkOfItems(row.items)
     const { title, details, category } = entryLine(row, byId.value, props.showAccount, props.homes, props.lead)
     return {
@@ -125,8 +125,8 @@ const shown = computed(() =>
       colour: dotColour(category),
       details,
       cells: entryCells(row, byId.value, props.homes),
-      euros: account.currency === EURO || row.euros === null ? '' : formatMoney(row.euros, 'always'),
-      link: entryLink === null ? null : linkLineOf.value(entryLink, { amount: transaction.amount, currency: account.currency, bought: filedAsBought(row.items, props.categories) }),
+      euros: currency === EURO || row.euros === null ? '' : formatMoney(row.euros, 'always'),
+      link: entryLink === null ? null : linkLineOf.value(entryLink, { amount: transaction.amount, currency, bought: filedAsBought(row.items, props.categories) }),
       labels: labelsOf(row.items)
         .flatMap((id) => labelNames.value.get(id) ?? [])
         .join(', '),

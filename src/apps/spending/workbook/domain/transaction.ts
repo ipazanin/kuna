@@ -13,10 +13,14 @@ export const CATEGORISED_BY = ['person', 'rule'] as const
 
 export type CategorisedBy = (typeof CATEGORISED_BY)[number]
 
-/** Money in or out of one of your accounts, in the account's currency. Its items say what the money is: its category, note and link. */
+/**
+ * Money in or out of one of your accounts, in the account's currency, or money someone else paid for you, in euros. Its items
+ * say what the money is: its category, note and link.
+ */
 export interface Transaction {
   readonly id: RecordId
-  readonly account: RecordId
+  /** Null when someone else paid for you, as `paidForYouProblem` holds it. */
+  readonly account: RecordId | null
   readonly date: CivilDate
   /** Credits above zero, debits below, never zero. */
   readonly amount: AccountMoney
@@ -68,8 +72,21 @@ export function storedRowOf(row: Transaction, cells: RowCells): StoredRow {
   return { id, account, date, amount, payee, category, note, source, pair, description, counterpartyIban, importKey, statement, categorisedBy, movedAt, pocket, cashWithdrawal, pending, link }
 }
 
+/** A row on one of your accounts. */
+export type AccountRow<Row extends Pick<Transaction, 'account'> = Transaction> = Row & { readonly account: RecordId }
+
+/** Whether someone else paid the row for you, so it moved none of your accounts. */
+export function paidForYou(row: Pick<Transaction, 'account'>): boolean {
+  return row.account === null
+}
+
+/** The rows on your accounts, leaving out what someone else paid for you, for what reads an account's money. */
+export function onAccounts<Row extends Pick<Transaction, 'account'>>(rows: readonly Row[]): readonly AccountRow<Row>[] {
+  return rows.filter((row): row is AccountRow<Row> => row.account !== null)
+}
+
 /** What tells a row from every other on the file: its account and its import key. */
-export function rowKey(row: Pick<Transaction, 'account' | 'importKey'>): string {
+export function rowKey(row: Pick<AccountRow, 'account' | 'importKey'>): string {
   return `${row.account} ${row.importKey}`
 }
 

@@ -104,7 +104,7 @@ export function entryFacts(book: SpendingBook, row: EuroRow): readonly Fact[] {
   const origin = entryOrigin(transaction)
   const facts: readonly Fact[] = [
     { label: words.page.day, value: dayLabel(transaction.date) },
-    linked(words.edit.account, [{ text: account.name, to: accountLink(account) }]),
+    ...(account === null ? [] : [linked(words.edit.account, [{ text: account.name, to: accountLink(account) }])]),
     ...(transaction.payee.trim() === '' ? [] : [linked(words.page.payee, [payeeLinkOf(book, transaction.payee.trim(), transaction.counterpartyIban)])]),
     ...(other === null || otherAccount === undefined ? [] : [linked(transaction.amount < 0 ? words.page.movedTo : words.page.movedFrom, [{ text: otherAccount.name, to: entryLink(other) }])]),
     ...(whole === null ? [] : wholeFacts(book, row, whole)),

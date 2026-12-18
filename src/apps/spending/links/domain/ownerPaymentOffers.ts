@@ -4,7 +4,8 @@ import type { LinkTarget, OwnerPaymentTarget } from './linkTarget'
 import { filedAsTransfer, holdsLink, rowItemsOf, waitsOnReview } from '../../workbook/domain/rowItems'
 import { rowLinkText } from '../../workbook/domain/rowLink'
 import type { SpendingBook } from '../../workbook/domain/readSpendingBook'
-import type { Transaction } from '../../workbook/domain/transaction'
+import { onAccounts } from '../../workbook/domain/transaction'
+import type { AccountRow, Transaction } from '../../workbook/domain/transaction'
 import { isNear, matchMoney } from '../../pairing/domain/moneyMatch'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import { accountMoneyOfEuros, negateAccountMoney } from '../../../../shared/money/accountMoney'
@@ -37,12 +38,12 @@ export function ownerPaymentOffers<Target extends LinkTarget>(book: OffersBook, 
   const linked = new Set(book.items.flatMap((item) => (item.link === null ? [] : [rowLinkText(item.link)])))
   const accounts = new Map(book.accounts.map((account) => [account.id, account]))
   const isTransfer = filedAsTransfer(book.categories)
-  const rows = book.transactions.filter((row) => row.pair === null && !holdsLink(itemsOf(row)) && !isTransfer(itemsOf(row)))
+  const rows = onAccounts(book.transactions).filter((row) => row.pair === null && !holdsLink(itemsOf(row)) && !isTransfer(itemsOf(row)))
   const payments = targets
     .filter((target): target is Target & OwnerPaymentTarget => target.kind === 'owner-payment' && !linked.has(rowLinkText(target.link)))
     .sort((earlier, later) => earlier.day.localeCompare(later.day))
   const expected = payments.map((target) => ({ date: target.day, amount: paymentMoney(target), target }))
-  const mayBe = (wanted: (typeof expected)[number], row: Transaction): boolean => {
+  const mayBe = (wanted: (typeof expected)[number], row: AccountRow): boolean => {
     const account = accounts.get(row.account)
     return account !== undefined && maybeCompanyPayment(row, account, wanted.target)
   }

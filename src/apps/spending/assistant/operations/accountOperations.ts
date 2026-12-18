@@ -183,8 +183,8 @@ export function writeAccountStep(
     }
     refuseSources(sourcesRefusal(after, before, book.settings))
     const kept = keptAccount(after)
-    const goneBefore = new Set(move?.direction === 'later' ? move.rows : [])
-    const handover = sourceHandover({ ...book, transactions: book.transactions.filter((row) => !goneBefore.has(row)) }, before, kept.sources)
+    const goneBefore = new Set((move?.direction === 'later' ? move.rows : []).map((row) => row.id))
+    const handover = sourceHandover({ ...book, transactions: book.transactions.filter((row) => !goneBefore.has(row.id)) }, before, kept.sources)
     changeAccount(unit, records, before, kept, move, handover)
     return { added: null, move, handover }
   }

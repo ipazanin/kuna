@@ -6,7 +6,7 @@ import { monthFlow } from '../analytics/domain/monthFlow'
 import { categoryTotal } from '../analytics/domain/monthTotals'
 import { categoryTree } from '../categories/domain/categoryTree'
 import { countedRows, sharedCostCounts } from '../analytics/domain/countedRow'
-import { countedAccounts } from '../rates/domain/euroRows'
+import { countedAccounts, entryCurrency } from '../rates/domain/euroRows'
 import { eventTotals } from '../events/domain/eventTotals'
 import { labelTotals } from '../labels/domain/labelTotals'
 import { inPeriod } from '../payees/domain/payeePeriod'
@@ -761,6 +761,7 @@ export function spendingReader(reading: SpendingReading): AppReader {
     const book = reading.book()
     return book === null ? [] : of(book)
   }
+  const accountsById = (): ReadonlyMap<RecordId, Account> => new Map((reading.book()?.accounts ?? []).map((account) => [account.id, account]))
   const accountCurrency = (id: string): string => reading.book()?.accounts.find((account) => account.id === id)?.currency ?? EURO
   let itemsIn: { readonly book: SpendingBook; readonly of: (row: Transaction) => readonly TransactionItem[] } | null = null
   /** The items of a row of the book read last, so a set over every row builds them once. */
@@ -794,7 +795,7 @@ export function spendingReader(reading: SpendingReading): AppReader {
         fields: TRANSACTION_FIELDS,
         dated: 'date',
         rows: () => rows((book) => book.transactions),
-        currencyOf: (row) => accountCurrency(row.account),
+        currencyOf: (row) => entryCurrency(row, accountsById()),
         page: SPENDING_ENTRY_ROUTE,
         payCheck: () => {
           const book = reading.book()

@@ -4,8 +4,8 @@ import { rowSource } from './statementRows'
 import type { StatementRow, StatementRows } from './statementRows'
 import { itemsAtBankAmount } from '../../entries/domain/entrySplit'
 import { refiledItems, waitsOnReview } from '../../workbook/domain/rowItems'
-import { rowKey } from '../../workbook/domain/transaction'
-import type { Transaction } from '../../workbook/domain/transaction'
+import { onAccounts, rowKey } from '../../workbook/domain/transaction'
+import type { AccountRow, Transaction } from '../../workbook/domain/transaction'
 import type { TransactionItem } from '../../workbook/domain/transactionItem'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import { rangeContains } from '../../../../shared/calendar/dateRange'
@@ -43,7 +43,7 @@ export interface BookedRow {
 export interface PendingBooking {
   readonly booked: readonly BookedRow[]
   /** Rows the bank had not booked that it no longer lists on days the statement saw whole. */
-  readonly gone: readonly Transaction[]
+  readonly gone: readonly AccountRow[]
   /** The other legs of transfers a gone row was a leg of, each a lone leg again. */
   readonly unpaired: readonly RowChange[]
 }
@@ -99,7 +99,7 @@ export function pendingBooking(rows: readonly Transaction[], incoming: readonly 
   const accounts = new Set([...statement.rows.map((row) => row.account), ...(statement.covers?.keys() ?? [])])
   const [first] = statement.rows
   const source = first === undefined ? null : rowSource(first.importKey)
-  const held = rows.filter((row) => row.pending && rowSource(row.importKey) === source && accounts.has(row.account) && !keysHit.has(rowKey(row)))
+  const held = onAccounts(rows).filter((row) => row.pending && rowSource(row.importKey) === source && accounts.has(row.account) && !keysHit.has(rowKey(row)))
   const matches = matchMoney(held, incoming, {
     mayBe: (waiting, row) => row.account === waiting.account,
     near: (waiting, row) => waiting.amount < 0 === row.amount < 0 && inWindow(waiting, row) && samePayee(waiting, row),

@@ -4,6 +4,7 @@ import type { SourceHandover } from '../src/apps/spending/accounts/domain/source
 import { handoverWords } from '../src/apps/spending/accounts/presentation/sourceHandoverWords'
 import type { HeldBankRow } from '../src/apps/spending/workbook/domain/heldBankRow'
 import { HELD_ROW_RECORDS } from '../src/apps/spending/workbook/domain/spendingKinds'
+import { onAccounts } from '../src/apps/spending/workbook/domain/transaction'
 import { recordIdOf } from '../src/shared/storage/domain/recordId'
 import { accountMoneyFromAmount } from '../src/shared/money/accountMoney'
 import { civil } from './fixtures/ledger'
@@ -48,7 +49,7 @@ describe("the warning before an account's days go to another source", () => {
   })
 
   it('counts the rows in its title and names the bank rows on hold that go with them in a note', () => {
-    const shown = handoverWords(handover({ rows: [row(FILE_THEN_LINK, '2026-10-30', -9, 'Food/Groceries', { payee: 'Market' })], held: [held(1)] }), BOOK, civil('2026-11-21'))
+    const shown = handoverWords(handover({ rows: onAccounts([row(FILE_THEN_LINK, '2026-10-30', -9, 'Food/Groceries', { payee: 'Market' })]), held: [held(1)] }), BOOK, civil('2026-11-21'))
 
     expect(shown?.title).toBe('Giving these days to another source deletes 1 row')
     expect(shown?.notes).toContain('1 bank row on hold goes too.')

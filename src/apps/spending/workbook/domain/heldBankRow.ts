@@ -1,4 +1,4 @@
-import type { Transaction } from './transaction'
+import type { AccountRow } from './transaction'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import type { AccountMoney } from '../../../../shared/money/accountMoney'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
@@ -23,7 +23,7 @@ export interface HeldBankRow {
 
 /** The held row's own facts as a row of the sync, for the dry run that books it. */
 export function rowOfHeld(held: HeldBankRow): Pick<
-  Transaction,
+  AccountRow,
   'account' | 'date' | 'amount' | 'payee' | 'description' | 'counterpartyIban' | 'importKey' | 'movedAt' | 'pocket' | 'cashWithdrawal' | 'pending'
 > & {
   readonly category: null

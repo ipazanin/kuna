@@ -60,6 +60,7 @@ import OptionalSelect from '../../../../shared/ui/OptionalSelect.vue'
 import { detailsStateOf, useHeldRecord } from '../../../../shared/ui/detailsPage'
 import { words as uiWords } from '../../../../shared/ui/words'
 import { EURO } from '../../../../shared/money/currencyCode'
+import { entryCurrency } from '../../rates/domain/euroRows'
 import { useTried } from '../../../../shared/ui/useTried'
 
 /**
@@ -137,8 +138,8 @@ const memory = usePayeeMemory(category, () => pickable.value)
 
 const from = computed(() => accountOf(account.value))
 const to = computed(() => accountOf(toAccount.value))
-/** The currency of the entry's account, which its link compares with Loans' plan in. */
-const entryCurrency = computed(() => (entry.value === null ? (from.value?.currency ?? EURO) : (accountOf(entry.value.account)?.currency ?? EURO)))
+/** The currency of the entry's money, which its link compares with Loans' plan in. */
+const shownCurrency = computed(() => (entry.value === null ? (from.value?.currency ?? EURO) : entryCurrency(entry.value, new Map(accounts.value.map((held) => [held.id, held])))))
 
 /** Fills the fields once the books are read, and again for another entry, never over what the person typed or while a write runs. */
 function fill(): void {
@@ -164,9 +165,9 @@ watch(kind, (picked) => {
   const shown = entry.value
   if (shown === null || (picked === 'transfer' && legs.value !== null)) return
   if (picked !== 'transfer') {
-    account.value = shown.account
+    account.value = shown.account ?? ''
   } else if (shown.amount > 0) {
-    toAccount.value = shown.account
+    toAccount.value = shown.account ?? ''
     account.value = choosable.value.find((candidate) => candidate.id !== shown.account)?.id ?? ''
     toAmount.value = amount.value
   }
@@ -189,7 +190,7 @@ const { signedAmount, splitTyping, beginSplit, typedDraft } = useTypedEntry({
 const { splitting, parts: splitParts, payees: splitPayees, payeesOpen: splitPayeesOpen, end: keepWhole } = splitTyping
 /** The entry the link field links: the saved one, or the new one as typed. */
 const linkedEntry = computed(() => (entry.value === null ? (typedDraft.value?.entry ?? null) : { row: entry.value, items: entryLines.value }))
-const linkPlace = computed(() => ({ currency: entryCurrency.value, categories: categories.value, language, notes: linkWords.notes }))
+const linkPlace = computed(() => ({ currency: shownCurrency.value, categories: categories.value, language, notes: linkWords.notes }))
 
 /** Labels go on the parts of a file moved to items, and not on a transfer here, whose legs are labelled by selecting them on Entries. */
 const labelling = computed(() => keepsLabels.value && kind.value !== 'transfer')
@@ -370,7 +371,7 @@ watch(
       v-model:saving="addingInAppSaving"
       :entry="linkedEntry.row"
       :split="isSplit(linkedEntry.items)"
-      :currency="entryCurrency"
+      :currency="shownCurrency"
       :adding="addingInApp"
       :categories="categories"
       :link="entry === null ? addLinked : undefined"
@@ -442,7 +443,7 @@ watch(
         v-model:target="linkPick"
         :entry="linkedEntry.row"
         :lines="linkedEntry.items"
-        :currency="entryCurrency"
+        :currency="shownCurrency"
         :receipt="receipt !== null"
         :categories="categories"
         :linkable="legs === null && kind !== 'transfer'"

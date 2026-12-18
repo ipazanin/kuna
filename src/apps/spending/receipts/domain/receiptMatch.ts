@@ -2,7 +2,8 @@ import { inWindow, isNear } from '../../pairing/domain/moneyMatch'
 import type { Account } from '../../workbook/domain/account'
 import type { SpendingBook } from '../../workbook/domain/readSpendingBook'
 import type { Receipt } from '../../workbook/domain/receipt'
-import type { Transaction } from '../../workbook/domain/transaction'
+import { onAccounts } from '../../workbook/domain/transaction'
+import type { AccountRow } from '../../workbook/domain/transaction'
 import { filedAsTransfer, rowItemsOf } from '../../workbook/domain/rowItems'
 import { daysBetween } from '../../../../shared/calendar/civilDate'
 import { EURO } from '../../../../shared/money/currencyCode'
@@ -17,7 +18,7 @@ export type ReceiptFacts = Pick<Receipt, 'merchant' | 'merchantOib' | 'issuedOn'
 
 /** A row a receipt may split. */
 export interface ReceiptCandidate {
-  readonly row: Transaction
+  readonly row: AccountRow
   /** The row's amount less minus the total, zero for an equal amount. */
   readonly difference: AccountMoney
 }
@@ -75,16 +76,16 @@ export function heldReceiptOf(codes: Pick<Receipt, 'jir' | 'zki'>, receipts: rea
 
 /**
  * The rows a receipt may split: payments out of a euro account, since a fiscal total is in euros and a row on another
- * account is not the same money at the same number. No row a receipt split already and no row that moves money between
- * your accounts. A row split by hand may take one, and the receipt's lines replace its parts.
+ * account is not the same money at the same number. No row a receipt split already, no row that moves money between
+ * your accounts and no money someone else paid for you. A row split by hand may take one, and the receipt's lines replace its parts.
  */
-export function splittableRows(book: Pick<SpendingBook, 'accounts' | 'categories' | 'transactions' | 'receipts' | 'items'>): readonly Transaction[] {
+export function splittableRows(book: Pick<SpendingBook, 'accounts' | 'categories' | 'transactions' | 'receipts' | 'items'>): readonly AccountRow[] {
   const euroAccounts = new Set(book.accounts.filter((account) => account.currency === EURO).map((account) => account.id))
   const ownIbans = new Set(book.accounts.flatMap((account) => (account.iban === '' ? [] : [normaliseIban(account.iban)])))
   const isTransfer = filedAsTransfer(book.categories)
   const withReceipt = new Set(book.receipts.map((receipt) => receipt.transaction))
   const itemsOf = rowItemsOf(book)
-  return book.transactions.filter(
+  return onAccounts(book.transactions).filter(
     (row) =>
       row.amount < 0 &&
       euroAccounts.has(row.account) &&
@@ -127,25 +128,25 @@ export function payeeNamesMerchant(payee: string, merchant: string, bankNames: R
  */
 export function matchesAmong(
   receipt: Pick<ReceiptFacts, 'merchant' | 'issuedOn' | 'total'>,
-  open: readonly Transaction[],
+  open: readonly AccountRow[],
   bankNames: ReadonlySet<string>,
   accounts: readonly Pick<Account, 'id' | 'kind'>[],
 ): ReceiptMatches {
   const total = accountMoneyOfEuros(receipt.total)
   const asTyped = { date: receipt.issuedOn, amount: negateAccountMoney(total) }
   const words = distinctWords(receipt.merchant)
-  const wordsIn = (row: Transaction): number => {
+  const wordsIn = (row: AccountRow): number => {
     const named = distinctWords(`${row.payee} ${row.description}`)
     return [...words].filter((word) => named.has(word)).length
   }
-  const known = (row: Transaction): number => (bankNames.has(payeeKey(row.payee)) ? 1 : 0)
-  const away = (row: Transaction): number => Math.abs(daysBetween(receipt.issuedOn, row.date))
-  const ranked = (rows: readonly Transaction[]): Transaction[] =>
+  const known = (row: AccountRow): number => (bankNames.has(payeeKey(row.payee)) ? 1 : 0)
+  const away = (row: AccountRow): number => Math.abs(daysBetween(receipt.issuedOn, row.date))
+  const ranked = (rows: readonly AccountRow[]): AccountRow[] =>
     [...rows].sort((one, other) => known(other) - known(one) || wordsIn(other) - wordsIn(one) || away(one) - away(other) || one.date.localeCompare(other.date))
-  const candidateOf = (row: Transaction): ReceiptCandidate => ({ row, difference: addAccountMoney(row.amount, total) })
+  const candidateOf = (row: AccountRow): ReceiptCandidate => ({ row, difference: addAccountMoney(row.amount, total) })
 
   const cash = new Set(accounts.filter((account) => account.kind === 'cash').map((account) => account.id))
-  const dayFits = (row: Transaction): boolean => !cash.has(row.account) || row.date === receipt.issuedOn || payeeNamesMerchant(row.payee, receipt.merchant, bankNames)
+  const dayFits = (row: AccountRow): boolean => !cash.has(row.account) || row.date === receipt.issuedOn || payeeNamesMerchant(row.payee, receipt.merchant, bankNames)
 
   const equal = ranked(open.filter((row) => row.amount === asTyped.amount && inWindow(asTyped, row) && dayFits(row)))
   const [first, second] = equal

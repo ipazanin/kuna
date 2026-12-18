@@ -24,7 +24,7 @@ export interface CountedPart extends Pick<TransactionItem, 'category' | 'labels'
 /** A row as every figure counts it: its day, the account it is on and its parts. */
 export interface CountedRow {
   readonly day: CivilDate
-  /** Null for a shared cost, which sits on no account. */
+  /** Null for a shared cost and for money someone else paid for you, which sit on no account. */
   readonly account: RecordId | null
   /** At least one, in the order of the row's items. */
   readonly parts: readonly CountedPart[]

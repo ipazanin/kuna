@@ -25,6 +25,7 @@ import type { RecordId } from '../src/shared/storage/domain/recordId'
 import { SETTING_WRITES } from '../src/apps/spending/workbook/application/settingWrites'
 import { PAYEE_WRITES } from '../src/apps/spending/payees/application/payeeWrites'
 import { BANK_SYNC_APPLICATION_KEY, PERSON_PAYEES_KEY } from '../src/apps/spending/workbook/domain/spendingSettings'
+import { onAccounts } from '../src/apps/spending/workbook/domain/transaction'
 import { setSetting } from '../src/shared/storage/application/settingWrites'
 import { changeAccount } from '../src/apps/spending/accounts/application/accountWrites'
 import { sourceHandover } from '../src/apps/spending/accounts/domain/sourceHandover'
@@ -1750,7 +1751,8 @@ describe('the values a card reads in words', () => {
 
   it('names the row a held bank row looks like by its payee and day, and its own day and amount as Entries does', async () => {
     const desk = await spendingDesk(used)
-    const like = rowOf(desk, EXAMPLE_RECORDS['transaction']!)!
+    const [like] = onAccounts([rowOf(desk, EXAMPLE_RECORDS['transaction']!)!])
+    if (like === undefined) throw new Error('The example entry is on an account.')
     const held: HeldBankRow = {
       id: recordIdOf(HELD_ROW_RECORDS, 'held-1'),
       account: like.account,

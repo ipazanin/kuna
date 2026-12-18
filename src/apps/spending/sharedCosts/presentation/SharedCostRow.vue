@@ -48,7 +48,7 @@ const members = computed(() =>
   props.entry.members.map(({ row, parts }) => ({
     row,
     amount: sumAccountMoney(parts.map((part) => part.amount)),
-    line: [dayLabel(row.transaction.date), row.transaction.payee, props.showAccount ? row.account.name : ''].filter((part) => part !== '').join(' · '),
+    line: [dayLabel(row.transaction.date), row.transaction.payee, props.showAccount ? (row.account?.name ?? '') : ''].filter((part) => part !== '').join(' · '),
   })),
 )
 </script>
@@ -79,7 +79,7 @@ const members = computed(() =>
         :page="entryLink(member.row.transaction)"
         data-testid="spending-shared-cost-member"
       >
-        <template #amount><AccountMoneyText :cents="member.amount" :currency="member.row.account.currency" tone="flow" /></template>
+        <template #amount><AccountMoneyText :cents="member.amount" :currency="member.row.currency" tone="flow" /></template>
         <template #trailing><ReceiptCameraButton label="" :available="false" :boxed="receiptBoxes" testid="spending-shared-cost-box" /></template>
       </ListRow>
     </ul>

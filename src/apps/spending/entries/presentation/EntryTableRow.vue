@@ -82,7 +82,7 @@ const named = computed(() => (props.lead === 'payee' ? props.cells.payee : props
           <NoteLine v-if="row.transaction.pending" as="span" tone="muted" icon="i-lucide-clock" data-testid="spending-row-pending">{{ words.notBookedYet }}</NoteLine>
           <NoteLine v-if="link !== null" as="span" :tone="LINK_TONE[link.look]" :icon="link.icon" data-testid="spending-row-link">{{ link.text }}</NoteLine>
           <NoteLine v-if="labels !== ''" as="span" tone="muted" icon="i-lucide-tag" data-testid="spending-row-labels">{{ labels }}</NoteLine>
-          <RowLines v-if="hasParts(row.items)" :lines="row.items" :categories="categories" :currency="row.account.currency" :homes="homes" class="self-stretch" />
+          <RowLines v-if="hasParts(row.items)" :lines="row.items" :categories="categories" :currency="row.currency" :homes="homes" class="self-stretch" />
         </span>
       </span>
     </th>
@@ -92,9 +92,9 @@ const named = computed(() => (props.lead === 'payee' ? props.cells.payee : props
         <span class="min-w-0">{{ cells.category }}</span>
       </span>
     </td>
-    <td v-if="showAccount" class="cell-wraps align-top text-toned wrap-anywhere">{{ row.account.name }}</td>
+    <td v-if="showAccount" class="cell-wraps align-top text-toned wrap-anywhere">{{ row.account?.name }}</td>
     <td class="text-end align-top">
-      <AccountMoneyText :cents="row.transaction.amount" :currency="row.account.currency" :tone="rowTone(row.items, categories)" />
+      <AccountMoneyText :cents="row.transaction.amount" :currency="row.currency" :tone="rowTone(row.items, categories)" />
       <span v-if="euros !== ''" class="block figure type-caption">{{ euros }}</span>
     </td>
     <td v-if="receiptColumn" class="w-0 align-top">

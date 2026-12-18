@@ -3,7 +3,8 @@ import { nearestTo } from './moneyMatch'
 import type { Account } from '../../workbook/domain/account'
 import { transferLegItems, waitsOnReview } from '../../workbook/domain/rowItems'
 import type { ItemizedRow } from '../../workbook/domain/rowItems'
-import type { Transaction } from '../../workbook/domain/transaction'
+import { onAccounts } from '../../workbook/domain/transaction'
+import type { AccountRow, Transaction } from '../../workbook/domain/transaction'
 import type { TransactionItem } from '../../workbook/domain/transactionItem'
 import { daysBetween } from '../../../../shared/calendar/civilDate'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
@@ -42,7 +43,7 @@ export function namesNoStranger(row: Pick<Transaction, 'counterpartyIban'>, ownI
 }
 
 /**
- * Finds the transfers between two of your accounts among rows `isPairable` lets through. A friend paid the same amount on
+ * Finds the transfers between two of your accounts among rows `isPairable` lets through, leaving out money someone else paid for you. A friend paid the same amount on
  * the same day names an IBAN that is not yours, so that payment is neither paired nor offered. A pair is offered only where a leg
  * waits on review and the other waits too or is filed as a transfer as `isTransfer` reads it, so a row filed under any other
  * category is not offered.
@@ -55,32 +56,33 @@ export function transferPairs(
 ): TransferPairs {
   const accountById = new Map<RecordId, Account>(accounts.map((account) => [account.id, account]))
   const ownIbans = ownIbansOf(accounts)
-  const inDateOrder = [...rows].sort((earlier, later) => earlier.date.localeCompare(later.date))
+  const onAccount = onAccounts(rows)
+  const inDateOrder = [...onAccount].sort((earlier, later) => earlier.date.localeCompare(later.date))
   const debits = inDateOrder.filter((row) => row.amount < 0)
   const credits = inDateOrder.filter((row) => row.amount > 0)
-  const paired = new Set<Transaction>()
-  const namedCards = new Map(rows.map((row) => [row, cardsNamedBy(row)]))
-  const namesCardOfAccount = (row: Transaction, account: RecordId): boolean => {
+  const paired = new Set<AccountRow>()
+  const namedCards = new Map(onAccount.map((row) => [row, cardsNamedBy(row)]))
+  const namesCardOfAccount = (row: AccountRow, account: RecordId): boolean => {
     const other = accountById.get(account)
     return other !== undefined && namesCardOf(namedCards.get(row)!, accountById.get(row.account), other)
   }
-  const namesOwnCard = (row: Transaction): boolean => accounts.some((account) => namesCardOfAccount(row, account.id))
+  const namesOwnCard = (row: AccountRow): boolean => accounts.some((account) => namesCardOfAccount(row, account.id))
 
-  const onTwoAccounts = (debit: Transaction, credit: Transaction): boolean => debit.account !== credit.account
-  const sameMoneyMoved = (debit: Transaction, credit: Transaction): boolean =>
+  const onTwoAccounts = (debit: AccountRow, credit: AccountRow): boolean => debit.account !== credit.account
+  const sameMoneyMoved = (debit: AccountRow, credit: AccountRow): boolean =>
     onTwoAccounts(debit, credit) &&
     debit.amount === -credit.amount &&
     accountById.get(debit.account)?.currency === accountById.get(credit.account)?.currency &&
     Math.abs(daysBetween(debit.date, credit.date)) <= TRANSFER_DAYS
-  const namesTheOther = (debit: Transaction, credit: Transaction): boolean =>
+  const namesTheOther = (debit: AccountRow, credit: AccountRow): boolean =>
     (debit.counterpartyIban !== '' && debit.counterpartyIban === accountById.get(credit.account)?.iban) ||
     (credit.counterpartyIban !== '' && credit.counterpartyIban === accountById.get(debit.account)?.iban) ||
     namesCardOfAccount(debit, credit.account) ||
     namesCardOfAccount(credit, debit.account)
-  const movedTogether = (debit: Transaction, credit: Transaction): boolean =>
+  const movedTogether = (debit: AccountRow, credit: AccountRow): boolean =>
     onTwoAccounts(debit, credit) && debit.movedAt !== '' && debit.movedAt === credit.movedAt && debit.pocket === credit.pocket && (!debit.pocket || debit.amount === -credit.amount)
 
-  const pairWhere = (test: (debit: Transaction, credit: Transaction) => boolean): TransferPair[] =>
+  const pairWhere = (test: (debit: AccountRow, credit: AccountRow) => boolean): TransferPair<AccountRow>[] =>
     debits.flatMap((debit) => {
       if (paired.has(debit)) return []
       const credit = nearestTo(
@@ -95,7 +97,7 @@ export function transferPairs(
   const pairs = [...pairWhere(movedTogether), ...pairWhere((debit, credit) => sameMoneyMoved(debit, credit) && namesTheOther(debit, credit))]
   const waiting = inDateOrder.filter((row) => !paired.has(row) && (row.movedAt !== '' || (row.amount < 0 && ownIbans.has(row.counterpartyIban)) || namesOwnCard(row)))
   waiting.forEach((row) => paired.add(row))
-  const waitsOrMoves = (row: Transaction): boolean => waitsOnReview(itemsOf(row)) || isTransfer(itemsOf(row))
+  const waitsOrMoves = (row: AccountRow): boolean => waitsOnReview(itemsOf(row)) || isTransfer(itemsOf(row))
   const offered = pairWhere(
     (debit, credit) =>
       (waitsOnReview(itemsOf(debit)) || waitsOnReview(itemsOf(credit))) &&

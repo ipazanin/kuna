@@ -43,6 +43,7 @@ function byHandOnBankAccounts(change: KindChange<StoredRow, SpendingBookProblem>
   return change.edits.flatMap((edit) => {
     if (edit.after === null || !('record' in edit.after)) return []
     const row = edit.after.record
+    if (row.account === null) return []
     const before = edit.before !== null && 'record' in edit.before ? edit.before.record : null
     const account = accounts.get(row.account)
     if (account === undefined || before?.account === row.account || !refusedOnAccount(row, account)) return []

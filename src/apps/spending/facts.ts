@@ -15,13 +15,15 @@ function countsOf(part: RowPart | undefined): LinkedItemCounts {
 }
 
 /**
- * Every linked item of the book, by its row oldest first, with its euros at the rate of its row's day and how Spending counts it,
- * as Spending hands them to the shell and check:figures reads them.
+ * Every linked item of the book on one of your accounts, by its row oldest first, with its euros at the rate of its row's day and
+ * how Spending counts it, as Spending hands them to the shell and check:figures reads them. The contract names an account, so
+ * money someone else paid for you, which has none, is left out.
  */
 export function rowLinksOf(book: Pick<SpendingBook, 'accounts' | 'transactions' | 'items' | 'categories'>, rates: RateBook): readonly PublishedRowLink[] {
   const categories = new Map(book.categories.map((category) => [category.id, category]))
   return euroRows(book, rates).flatMap((row) => {
     const { transaction, account, items } = row
+    if (account === null) return []
     const counted = countedRowOf(row)
     const parts = rowSide(counted, categories)
     return items.flatMap((item, place) => {
@@ -31,7 +33,7 @@ export function rowLinksOf(book: Pick<SpendingBook, 'accounts' | 'transactions' 
         {
           row: keyOfRecordId(TRANSACTION_RECORDS, transaction.id),
           item: keyOfRecordId(ITEM_RECORDS, item.id),
-          account: keyOfRecordId(ACCOUNT_RECORDS, transaction.account),
+          account: keyOfRecordId(ACCOUNT_RECORDS, account.id),
           day: transaction.date,
           amount: item.amount,
           currency: account.currency,
