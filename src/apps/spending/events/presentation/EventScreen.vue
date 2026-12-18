@@ -139,7 +139,7 @@ const lines = computed(() => {
         <FactGrid :facts="facts" text class="px-4 pt-3 pb-4 sm:px-5" />
       </AppCard>
       <DonutCard
-        v-if="ring !== null && event !== null && (ring.parts.length > 1 || (ring.group !== null && ring.parts.length > 0))"
+        v-if="ring !== null && event !== null && ring.compares"
         :title="ring.group === null ? words.page.byGroup : words.page.groupByCategory(ring.group.name)"
         v-bind="waiting ? { subtitle: rateWords.loading } : {}"
         :description="ring.description"

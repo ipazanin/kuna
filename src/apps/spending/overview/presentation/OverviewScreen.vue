@@ -226,7 +226,7 @@ function openGroupMonth(selection: ChartPointSelection): void {
         <EventCards :book="state.workbook" :rates="everydayRates(rates)" :rated="!waiting" :day="day" />
         <DashboardGrid data-testid="spending-cards">
           <DonutCard
-            v-if="ring.parts.length > 0"
+            v-if="ring.compares"
             :title="ring.group === null ? words.donut.title : words.donut.groupTitle(ring.group.name)"
             :subtitle="waiting ? rateWords.loading : monthLabel(month)"
             :description="ring.description"
@@ -240,7 +240,7 @@ function openGroupMonth(selection: ChartPointSelection): void {
               <UButton :to="SPENDING_OVERVIEW_ROUTE" :label="words.donut.allGroups" icon="i-lucide-arrow-left" color="neutral" variant="ghost" size="sm" data-testid="spending-donut-back" />
             </template>
           </DonutCard>
-          <EmptyState v-else icon="i-lucide-chart-pie" :title="words.donut.nothing" :description="words.donut.nothingNote" data-testid="spending-donut-empty" />
+          <EmptyState v-else-if="ring.parts.length === 0" icon="i-lucide-chart-pie" :title="words.donut.nothing" :description="words.donut.nothingNote" data-testid="spending-donut-empty" />
           <LimitsCard v-if="limits.length > 0" :limits="limits" :note="waiting ? null : unratedNote(limitsUnrated(limits))" :categories="categoriesById" :colour-of="colourOf" />
           <ChartCard
             :title="words.months.title"

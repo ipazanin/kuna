@@ -89,12 +89,29 @@ import { language } from '../../../../../shared/text/language'
  * sample receipt photos match and a row a receipt split, and with the bank sync set up two receipts that wait for the bank's row on OTP, one of which two kiosk payments may be.
  * `broker` is the sample with a transfer to a broker that the fake Investments deposit takes.
  * `years` is the sample's four accounts with two years of rows, built in `fakeYears.ts`.
+ * `one-group` is the sample's two months before the day's with no limit, and the day's month holds only its shop under Groceries, so it spends in one group.
  * Every set holds three labels: a trip last month with its dollar dinner and its top-up between own accounts, a new flat whose rent and
  * bills run across three months with one line of the split receipt, and a garden label nothing carries yet. Every set but `foreign`
- * holds two events: a trip to Prague of five days that runs over the day, with its rows, a flight bought last month put in it and a
+ * and `one-group` holds two events: a trip to Prague of five days that runs over the day, with its rows, a flight bought last month put in it and a
  * subscription on its days taken out, and longer autumn holidays over Prague's days and a fuel row before them. Each figure is made up.
  */
-export const FAKE_SPENDING_SETS = ['sample', 'foreign', 'over', 'statements', 'copied', 'synced', 'cash', 'receipts', 'people', 'company', 'company-before-roles', 'broker', 'assets', 'years'] as const
+export const FAKE_SPENDING_SETS = [
+  'sample',
+  'foreign',
+  'over',
+  'statements',
+  'copied',
+  'synced',
+  'cash',
+  'receipts',
+  'people',
+  'company',
+  'company-before-roles',
+  'broker',
+  'assets',
+  'years',
+  'one-group',
+] as const
 
 export type FakeSpendingSet = (typeof FAKE_SPENDING_SETS)[number]
 
@@ -908,7 +925,11 @@ function fakeEntries(set: FakeSpendingSet, day: CivilDate, bankSync: string | nu
   ]
   const shown = set === 'foreign' ? accounts.filter((account) => account.id === REVOLUT_USD) : accounts
   const rows: Row[] =
-    set === 'foreign' ? dollarRows(oneBack, day) : [...monthRows(twoBack, 2, day), ...monthRows(oneBack, 1, day), ...monthSoFar(month), ...dollarRows(oneBack, day), ...eventRows(day, oneBack)]
+    set === 'foreign'
+      ? dollarRows(oneBack, day)
+      : set === 'one-group'
+        ? [...monthRows(twoBack, 2, day), ...monthRows(oneBack, 1, day), ...monthSoFar(month).filter((row) => row.category === 'Food/Groceries')]
+        : [...monthRows(twoBack, 2, day), ...monthRows(oneBack, 1, day), ...monthSoFar(month), ...dollarRows(oneBack, day), ...eventRows(day, oneBack)]
   let place = 1100
   const transactions: FakeRow[] = rows.map((row) => ({
     id: fixedId(TRANSACTION_RECORDS, (place += 1)),
@@ -989,7 +1010,7 @@ function fakeEntries(set: FakeSpendingSet, day: CivilDate, bankSync: string | nu
     opening: subtractAccountMoney(accountMoneyFromAmount((set === 'over' ? OVER_BALANCES : BALANCES)[account.id]!), accountBalance(account, transactions, day)),
   }))
   const budgets: Budget[] =
-    set === 'foreign'
+    set === 'foreign' || set === 'one-group'
       ? []
       : set === 'over'
         ? [
@@ -1004,7 +1025,7 @@ function fakeEntries(set: FakeSpendingSet, day: CivilDate, bankSync: string | nu
       ...stored(ACCOUNT_RECORDS, opened),
       ...stored(CATEGORY_RECORDS, set === 'company-before-roles' ? beforeCompanyRoles(categories) : categories),
       ...stored(LABEL_RECORDS, fakeLabels()),
-      ...stored(EVENT_RECORDS, set === 'foreign' ? [] : fakeEvents(day)),
+      ...stored(EVENT_RECORDS, set === 'foreign' || set === 'one-group' ? [] : fakeEvents(day)),
       ...stored(BUDGET_RECORDS, budgets),
       ...stored(SHORTCUT_RECORDS, set === 'foreign' ? [] : FAKE_SHORTCUTS),
       ...stored(SHORTCUT_PART_RECORDS, set === 'foreign' ? [] : fakeShortcutParts(transactions, idOf)),

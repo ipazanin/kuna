@@ -33,6 +33,11 @@ export interface SpendingRing {
   /** The group the ring is opened on, or null for every group. */
   readonly group: Category | null
   readonly parts: readonly DonutPart[]
+  /**
+   * Whether the ring is worth drawing: two parts or more to compare, or any part of an opened group, whose ring holds the
+   * way back. One group alone would draw a ring of one colour that says nothing the total does not.
+   */
+  readonly compares: boolean
   /** What the parts come to, for the middle of the ring. */
   readonly total: Money
   readonly description: string
@@ -85,6 +90,7 @@ export function spendingRing(spent: RingSpent, categories: readonly Category[], 
   return {
     group: branch?.group ?? null,
     parts,
+    compares: parts.length > 1 || (branch !== undefined && parts.length > 0),
     total,
     description: ways.describe(formatMoney(total), parts.map((part) => words.donut.part(part.label, formatMoney(part.value))).join(', ')),
     opens: ways.opens,

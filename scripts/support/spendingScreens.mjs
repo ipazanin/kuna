@@ -352,6 +352,27 @@ export const spendingSourceScreens = [
     ],
     cards: false,
   },
+  // A month spent in one group draws no ring of one colour, and says nothing of nothing spent.
+  {
+    name: 'spending-overview-one-group',
+    query: 'spending=one-group',
+    hash: '#/spending',
+    title: 'Overview',
+    charts: 2,
+    shows: ['Spent', 'Latest entries', 'Corner market'],
+    lacks: ['Spending by group', 'Nothing spent this month yet'],
+    cards: false,
+  },
+  {
+    name: 'spending-overview-one-group-croatian',
+    query: 'spending=one-group&lang=hr',
+    hash: '#/spending',
+    title: 'Pregled',
+    charts: 2,
+    shows: ['Potrošeno', 'Zadnji unosi', 'Corner market'],
+    lacks: ['Potrošnja po skupinama', 'Ovaj mjesec još ništa nije potrošeno'],
+    cards: false,
+  },
   {
     name: 'spending-transactions',
     query: 'spending=sample',
