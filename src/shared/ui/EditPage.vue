@@ -13,12 +13,20 @@ import { fieldControl } from './dialogFocus'
 import { saveButtonOf } from './saveButton'
 import { words } from './words'
 
+/** What the page asks before an action: its title and line, the button that stays and the one that goes ahead. */
+export interface PageQuestion {
+  readonly title: string
+  readonly description: string
+  readonly keep: string
+  readonly label: string
+}
+
 /**
  * The page that adds or edits one record: a link back, the title, the record's fields in one card and its actions under them,
  * Delete at the start and Cancel then Save at the end. Cancel and the link back go to where the person came from. Leaving with
  * changes not saved asks first, since no Undo can bring typed changes back, and so does a write of the caller's that leaves
- * without saving them, through `askBeforeDropping`. The caller calls `leave` once its save is written,
- * and `leaveTo` with the list once a delete is.
+ * without saving them, through `askBeforeDropping`. A caller asks its own question before an action through `askFirst`. The
+ * caller calls `leave` once its save is written, and `leaveTo` with the list once a delete is.
  */
 const props = withDefaults(
   defineProps<{
@@ -72,21 +80,24 @@ watch(
 
 const router = useRouter()
 const asking = ref(false)
-/** What the ask's second button reads and does once the person agrees to lose what is typed. */
-const dropping = ref<{ readonly label: string; readonly drop: () => void }>({ label: words.editPage.leave, drop: () => {} })
+/** The question that leaving with changes not saved asks, its second button reading `label`. */
+const leaveQuestion = (label: string): PageQuestion => ({ title: words.editPage.leaveTitle, description: words.editPage.leaveDescription, keep: words.editPage.keepEditing, label })
+/** What the page asks, and what its second button does once the person agrees. */
+const asked = ref<{ readonly question: PageQuestion; readonly drop: () => void }>({ question: leaveQuestion(words.editPage.leave), drop: () => {} })
 let leaving = false
 
 onBeforeRouteLeave((to) => {
   if (leaving || !props.changed || props.keepsTyped?.(to) === true) return true
-  ask(words.editPage.leave, () => {
+  askFirst(leaveQuestion(words.editPage.leave), () => {
     leaving = true
     void router.push(to.fullPath)
   })
   return false
 })
 
-function ask(label: string, drop: () => void): void {
-  dropping.value = { label, drop }
+/** Runs `drop` once the person agrees to the question, such as leaving without saving or a delete that reaches another app's record too. */
+function askFirst(question: PageQuestion, drop: () => void): void {
+  asked.value = { question, drop }
   asking.value = true
 }
 
@@ -103,12 +114,12 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnOnUnload))
 
 function dropTyped(): void {
   asking.value = false
-  dropping.value.drop()
+  asked.value.drop()
 }
 
 /** Runs `drop`, an action that leaves the page without saving what is typed, at once when nothing is typed, or once the person agrees to lose it. Its button in the ask reads `label`. */
 function askBeforeDropping(label: string, drop: () => void): void {
-  if (props.changed) ask(label, drop)
+  if (props.changed) askFirst(leaveQuestion(label), drop)
   else drop()
 }
 
@@ -124,7 +135,7 @@ function leaveTo(list: RouteLocationRaw): void {
   void router.replace(list)
 }
 
-defineExpose({ leave, leaveTo, askBeforeDropping })
+defineExpose({ leave, leaveTo, askBeforeDropping, askFirst })
 </script>
 
 <template>
@@ -143,10 +154,10 @@ defineExpose({ leave, leaveTo, askBeforeDropping })
     </AppCard>
     <template #dialogs>
       <slot name="dialogs" />
-      <AppDialog v-model:open="asking" :title="words.editPage.leaveTitle" :description="words.editPage.leaveDescription">
+      <AppDialog v-model:open="asking" :title="asked.question.title" :description="asked.question.description">
         <template #end>
-          <UButton :label="words.editPage.keepEditing" color="neutral" variant="ghost" data-testid="edit-page-keep" @click="asking = false" />
-          <UButton :label="dropping.label" color="neutral" data-testid="edit-page-leave" @click="dropTyped" />
+          <UButton :label="asked.question.keep" color="neutral" variant="ghost" data-testid="edit-page-keep" @click="asking = false" />
+          <UButton :label="asked.question.label" color="neutral" data-testid="edit-page-leave" @click="dropTyped" />
         </template>
       </AppDialog>
     </template>

@@ -15,6 +15,7 @@ import type { ItemizedRow } from '../../workbook/domain/rowItems'
 import { filedAsTransfer, linkedItems, wholeItemOf } from '../../workbook/domain/rowItems'
 import { rowLinkText } from '../../workbook/domain/rowLink'
 import type { RowLink } from '../../workbook/domain/rowLink'
+import { paidForYou } from '../../workbook/domain/transaction'
 import type { Transaction } from '../../workbook/domain/transaction'
 import type { TransactionItem } from '../../workbook/domain/transactionItem'
 import { absAccountMoney, accountMoneyOfEuros, subtractAccountMoney } from '../../../../shared/money/accountMoney'
@@ -31,9 +32,10 @@ import type { Language } from '../../../../shared/text/language'
  * `wholeKindOf` names, a deposit or withdrawal of a broker's account for an entry with no category, which goes under
  * Saved to investments, or an asset's purchase, which goes under Bought assets, or it leaves the entry's money as it is, since
  * the instalment is all interest, the entry is money in, its account is not in euros as Loans' plan is, it is a transfer's leg,
- * a receipt split it, or it names a deposit or withdrawal or a cost of or income from an asset and the entry keeps its category.
+ * a receipt split it, or it names a deposit or withdrawal or a cost of or income from an asset and the entry keeps its category,
+ * or someone else paid it for you, so each part keeps its category as spending and links to the movement in kind.
  */
-export type WholeReason = 'principal' | 'saving' | 'bought' | 'no-principal' | 'money-in' | 'not-euro' | 'transfer-leg' | 'receipt' | 'kept'
+export type WholeReason = 'principal' | 'saving' | 'bought' | 'no-principal' | 'money-in' | 'not-euro' | 'transfer-leg' | 'receipt' | 'kept' | 'in-kind'
 
 /**
  * How a link files an entry: whole, under its loan's fixed category or as it is, split into the instalment's interest and principal as
@@ -47,6 +49,7 @@ export type LoanFiling = { readonly split: false; readonly why: WholeReason } | 
 
 /** What a link reads of the entry's account and the file beside its rows. */
 export interface LinkedOn {
+  /** What `entryCurrency` says the entry's money is in, euros for one someone else paid for you. */
   readonly currency: CurrencyCode
   /** Whether a receipt split the entry. */
   readonly receipt: boolean
@@ -65,7 +68,8 @@ export function wholeKindOf(target: Exclude<LinkTarget, CompanyTarget>): Extract
 
 /**
  * How much more the entry moved than the movement or extra payment it is linked to, below zero when it moved less, or null for
- * another target or an account not in euros as Loans is. An instalment compares with its plan through `beyondPlan`.
+ * another target or money not in euros as Loans' is. The currency is what `entryCurrency` gives, so an entry someone else paid
+ * for you compares in euros. An instalment compares with its plan through `beyondPlan`.
  */
 export function beyondRecord(target: LinkTarget, row: Pick<Transaction, 'amount'>, currency: CurrencyCode): AccountMoney | null {
   if ((target.kind !== 'movement' && target.kind !== 'extra-payment') || currency !== EURO) return null
@@ -81,12 +85,14 @@ export function beyondRecord(target: LinkTarget, row: Pick<Transaction, 'amount'
  * from or to your company, or a cost you paid for it, files as `companyPaymentFiling` says. A deposit or a withdrawal files an
  * entry with no category whole under Saved to investments, and an entry with a category keeps it, so no figure moves. An asset's
  * purchase files the entry whole under Bought assets, which counts as no spending, and a cost of it or income from it keeps the entry's category.
+ * An entry someone else paid for you is spending on its parts' categories, so each part keeps its category and links to the movement.
  */
 export function linkFiling(entry: ItemizedRow, target: Exclude<LinkTarget, CompanyTarget>, on: LinkedOn): LoanFiling
 export function linkFiling(entry: ItemizedRow, target: LinkTarget, on: LinkedOn): LinkFiling
 export function linkFiling({ row, items }: ItemizedRow, target: LinkTarget, on: LinkedOn): LinkFiling {
   if (target.kind === 'owner-payment' || target.kind === 'owner-advance') return companyPaymentFiling({ row, items }, target, on)
   const whole = (why: WholeReason): LoanFiling => ({ split: false, why })
+  if (target.kind === 'movement' && paidForYou(row)) return whole('in-kind')
   if (row.pair !== null || filedAsTransfer(on.categories)(items)) return whole('transfer-leg')
   if (on.receipt) return whole('receipt')
   if (target.kind === 'cash-movement') return whole(items.every((item) => item.category === null) ? 'saving' : 'kept')

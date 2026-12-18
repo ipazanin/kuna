@@ -21,7 +21,12 @@ export const CHAT_EXCEPTIONS: readonly ChatException[] = [
   {
     reason:
       'Adding an entry already linked to its record in another app, which the page that adds an entry writes in one Save with one Undo, also beside a record it adds in Loans or Company. The chat adds an entry through add-entry and links it through link-entry, a later step of the same card.',
-    paths: ['src/apps/spending/entries/application/entryWrites.ts#addLinkedEntry'],
+    paths: ['src/apps/spending/entries/application/entryWrites.ts#writeLinkedEntry'],
+  },
+  {
+    reason:
+      "Deleting an entry someone else paid for you from its edit page, which deletes the entry in Spending and then its movement in Loans, two files under one Undo. The chat writes one app's file per card, so it cannot delete such an entry together with its movement.",
+    paths: ['src/apps/spending/entries/application/paidForYouWrites.ts#deletePaidForYou'],
   },
   {
     reason: "Not now on To review's card of past instalments. It only stops that card offering what the person saw on it, and the chat does not show the card.",

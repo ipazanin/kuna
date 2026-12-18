@@ -7,6 +7,7 @@ import { rowLinkText } from '../../workbook/domain/rowLink'
 import { foldedTextMatches, rulePattern } from '../../workbook/domain/spendingRule'
 import type { SpendingRule, SpendingRuleCondition } from '../../workbook/domain/spendingRule'
 import { refiledItems, rowItemsOf, waitsOnReview } from '../../workbook/domain/rowItems'
+import { paidForYou } from '../../workbook/domain/transaction'
 import type { Transaction } from '../../workbook/domain/transaction'
 import type { TransactionItem } from '../../workbook/domain/transactionItem'
 import { inTryingOrder } from '../../../../shared/categorising/domain/ruleOrder'
@@ -247,6 +248,7 @@ export interface RerunChoices {
  * row stay as they are. A row a rule whose rows pay a loan files is
  * linked to the instalment it pays as `ruleLinking` says, and while Loans cannot be read its filing stays, so a waiting instalment
  * never counts whole under the rule's category. A row a rule naming an asset files is linked to it whole, whether or not Assets can be read.
+ * A row someone else paid for you keeps its filing and its link to the movement, since a rule's filing would unlink it, and takes only labels.
  */
 export function rulesRerun(
   book: Pick<SpendingBook, 'accounts' | 'categories' | 'transactions' | 'items' | 'rules'>,
@@ -269,7 +271,7 @@ export function rulesRerun(
     const items = itemsOf(before)
     const [item] = items
     if (item === undefined || offered.has(before)) return []
-    const followsFiling = before.categorisedBy === 'rule' || (waitsOnReview(items) && before.categorisedBy === null)
+    const followsFiling = !paidForYou(before) && (before.categorisedBy === 'rule' || (waitsOnReview(items) && before.categorisedBy === null))
     if (!followsFiling && before.categorisedBy !== 'person') return []
     const standing = standingOf(before)
     const { filing: rule, labelling } = outcomeOf(before)

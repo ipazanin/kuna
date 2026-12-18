@@ -6,10 +6,12 @@ import type { FeeWords } from '../domain/transfer'
 
 export const en = {
   transferFee: { description: 'Fee on a transfer' } satisfies FeeWords,
+  notPaidForYou: 'Only money out you typed, with no receipt and no link and not a transfer, can be what someone else paid for you.',
 }
 
 export const hr: Translation<typeof en> = {
   transferFee: { description: 'Naknada za prijenos' },
+  notPaidForYou: 'Samo isplata koju ste upisali, bez fiskalnog računa i veze i koja nije prijenos, može biti ono što je netko drugi platio za vas.',
 }
 
 export const words = language === 'hr' ? hr : en

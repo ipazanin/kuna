@@ -1,9 +1,11 @@
 import { daysBetween } from '../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
+import { absAccountMoney } from '../../../../shared/money/accountMoney'
 import type { AccountMoney } from '../../../../shared/money/accountMoney'
 import { EURO } from '../../../../shared/money/currencyCode'
 import type { CurrencyCode } from '../../../../shared/money/currencyCode'
 import type { Money } from '../../../../shared/money/money'
+import { NO_RATES, eurosOfAccountMoney } from '../../../../shared/money/rateBook'
 import type { Account } from '../../workbook/domain/account'
 import type { Category } from '../../workbook/domain/category'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
@@ -241,12 +243,36 @@ export function sameRecord(one: RowLink, other: RowLink): boolean {
 /**
  * The movement kinds money in or out of your account can be on a loan running that way. Money you lent or paid for the
  * borrower goes out, and money repaid to you comes in. Money you borrowed comes in, and what you repay or pay for the lender
- * goes out. What the other person paid for something of yours moves none of your accounts, so no row is it.
+ * goes out. What the other person paid for something of yours moves none of your accounts, so only an entry someone else paid
+ * for you is it, of the kind `paidForYouKind` gives.
  */
 export function movementKindsFor(amount: AccountMoney, direction: LoanDirection): readonly MovementKind[] {
   const out = amount < 0
   if (direction === 'owed-to-you') return out ? ['borrowed', 'borrowed-in-kind'] : ['repaid']
   return out ? ['repaid', 'repaid-in-kind'] : ['borrowed']
+}
+
+/**
+ * The movement an entry someone else paid for you is on the loan with that person: repaid in kind when they owe you, since
+ * their paying lowers their debt, and borrowed in kind when you owe them, since it raises yours.
+ */
+export function paidForYouKind(direction: LoanDirection): MovementKind {
+  return direction === 'owed-to-you' ? 'repaid-in-kind' : 'borrowed-in-kind'
+}
+
+/** The movement on its loan that an entry someone else paid for you is: on the entry's day, of the kind `paidForYouKind` gives, for all of its euros. */
+export interface PaidForYouMovement {
+  readonly day: CivilDate
+  readonly kind: MovementKind
+  /** Above zero. */
+  readonly amount: Money
+}
+
+/** The movement the entry someone else paid for you is on a loan running that way. Such an entry is in euros, which need no rate. */
+export function paidForYouMovement(row: Pick<Transaction, 'date' | 'amount'>, direction: LoanDirection): PaidForYouMovement {
+  const amount = eurosOfAccountMoney(absAccountMoney(row.amount), EURO, row.date, NO_RATES)
+  if (amount === null) throw new RangeError('Euros take no rate.')
+  return { day: row.date, kind: paidForYouKind(direction), amount }
 }
 
 /** Instalments fall due a month apart, so half a month either side of an entry's day finds the one it pays. Movements and extra payments are looked for as far. */
@@ -310,10 +336,12 @@ export function maybeCompanyPayment(row: Pick<Transaction, 'amount'>, account: P
  * Whether the entry on the account may be the record, however far their days are apart: money out for an instalment or a cost
  * you paid for your company, money out of a euro account for an extra payment, a movement its money can be as `movementKindsFor`
  * has it, a payment `maybeCompanyPayment` lets it be, a deposit or withdrawal `movedInTime` lets it be, and an asset by a use its
- * money can have. No new link names an informal loan as a whole.
+ * money can have. No new link names an informal loan as a whole. An entry on no account, which someone else paid for you, may be
+ * only the movement of the kind `paidForYouKind` gives.
  */
-export function mayLinkTo(row: Pick<Transaction, 'date' | 'amount'>, account: Pick<Account, 'currency' | 'iban'>, target: LinkTarget): boolean {
+export function mayLinkTo(row: Pick<Transaction, 'date' | 'amount'>, account: Pick<Account, 'currency' | 'iban'> | null, target: LinkTarget): boolean {
   const out = row.amount < 0
+  if (account === null) return out && target.kind === 'movement' && target.movement === paidForYouKind(target.direction)
   switch (target.kind) {
     case 'instalment':
     case 'owner-advance':
@@ -339,7 +367,7 @@ export function mayLinkTo(row: Pick<Transaction, 'date' | 'amount'>, account: Pi
  * deposits and withdrawals. Last come the assets by name, whatever their day: for money out each as its purchase and as a cost
  * of it, and for money in as income from it.
  */
-export function targetsFor<Target extends LinkTarget>(row: Pick<Transaction, 'date' | 'amount'>, account: Pick<Account, 'currency' | 'iban'>, targets: readonly Target[]): readonly Target[] {
+export function targetsFor<Target extends LinkTarget>(row: Pick<Transaction, 'date' | 'amount'>, account: Pick<Account, 'currency' | 'iban'> | null, targets: readonly Target[]): readonly Target[] {
   const allowed = targets.filter((target) => mayLinkTo(row, account, target))
   const nearestOf = (kind: LinkTarget['kind']): readonly Target[] =>
     nearest(

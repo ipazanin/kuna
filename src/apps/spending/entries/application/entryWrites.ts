@@ -121,7 +121,11 @@ function added(after: ItemizedRow): RowWrite {
  * a shared cost joins it as `joinInWrite` says.
  */
 export function writeEntry(unit: UnitOfWork, records: FilingRecords, before: ItemizedRow | null, entry: ItemizedRow, otherLeg: Transaction | null): void {
-  const written = before === null ? entry : retypedEntry(before, entry)
+  writeTyped(unit, records, before, before === null ? entry : retypedEntry(before, entry), otherLeg)
+}
+
+/** The entry as typed over the row, or added, written as `writeEntry` says. */
+function writeTyped(unit: UnitOfWork, records: FilingRecords, before: ItemizedRow | null, written: ItemizedRow, otherLeg: Transaction | null): void {
   const rows = before === null ? [added(written)] : [changed(before, written), ...(otherLeg === null ? [] : [{ before: otherLeg, after: null }])]
   joinInWrite(unit, records, rows)
   addPartPayees(unit, records, written.items)
@@ -157,11 +161,22 @@ export function linkEntry(unit: UnitOfWork, records: EntryRecords, row: Transact
   return writeLinked(unit, records, row, linkedEntry({ row, items: heldItemsOf(records)(row) }, target, { ...place, receipt }, newKey))
 }
 
-/** A new entry added already linked to its record in another app, as `linkEntry` links a saved one, with the categories the link needs, in one write. */
-export function addLinkedEntry(unit: UnitOfWork, records: FilingRecords, entry: ItemizedRow, target: LinkTarget, place: LinkPlace, newKey: () => string = newRecordId): LinkedEntry {
-  const linked = linkedEntry(entry, target, { ...place, receipt: false }, newKey)
+/**
+ * The entry typed over a row with no receipt, or added when there is none, already linked to its record in another app as
+ * `linkEntry` links a saved one, with the categories the link needs, in one write.
+ */
+export function writeLinkedEntry(
+  unit: UnitOfWork,
+  records: FilingRecords,
+  before: ItemizedRow | null,
+  entry: ItemizedRow,
+  target: LinkTarget,
+  place: LinkPlace,
+  newKey: () => string = newRecordId,
+): LinkedEntry {
+  const linked = linkedEntry(before === null ? entry : retypedEntry(before, entry), target, { ...place, receipt: false }, newKey)
   linked.added.forEach((category) => unit.of(CATEGORY_WRITES).add(category))
-  writeEntry(unit, records, null, linked.entry, null)
+  writeTyped(unit, records, before, linked.entry, null)
   return linked
 }
 

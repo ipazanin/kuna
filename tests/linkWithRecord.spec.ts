@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { addCompanyCost } from '../src/apps/spending/company/application/companyFacts'
-import { addLinkedEntry, linkWithExtraPayment, newEntry } from '../src/apps/spending/entries/application/entryWrites'
+import { linkWithExtraPayment, newEntry, writeLinkedEntry } from '../src/apps/spending/entries/application/entryWrites'
 import { addAndLink } from '../src/apps/spending/links/application/linkWithRecord'
 import type { LinkStep } from '../src/apps/spending/links/application/linkWithRecord'
 import { addLoansExtraPayment, addLoansMovement } from '../src/apps/spending/links/application/loanTargets'
@@ -106,7 +106,7 @@ describe('adding a movement in Loans from a row', () => {
   it('adds a new entry already linked to the movement it adds in Loans, and one Undo takes back the entry and then the movement', async () => {
     const { store, place } = await fileWithPaid()
     const typed = newEntry({ account: CASH.id, date: on('2026-11-21'), amount: accountMoneyFromAmount(-300), payee: 'Marko', category: null, note: '', labels: [] })
-    const addLinked: LinkStep<LinkTarget> = (unit, records, _row, target, at) => addLinkedEntry(unit, records, typed, target, at)
+    const addLinked: LinkStep<LinkTarget> = (unit, records, _row, target, at) => writeLinkedEntry(unit, records, null, typed, target, at)
     const result = await addAndLink(store, typed.row, () => addLoansMovement(MARKO, LENT, TITLES.added), place, TITLES, addLinked)
 
     expect(loans.added).toHaveLength(1)

@@ -19,7 +19,7 @@ import { recordIdOf } from '../src/shared/storage/domain/recordId'
 import { refusalOr, storedFieldsOfValues } from '../src/shared/storage/domain/storedFields'
 import { en } from '../src/apps/spending/workbook/application/words'
 import type { SpendingBookProblem } from '../src/apps/spending/workbook/domain/spendingBookProblem'
-import { OTP, REVOLUT_EUR, REVOLUT_USD, category, payeeContains, row, spendingBook } from './fixtures/spending'
+import { MOVEMENT_LINK, OTP, REVOLUT_EUR, REVOLUT_USD, category, paidForYouRow, payeeContains, row, spendingBook } from './fixtures/spending'
 
 const GROCERIES = category('Food/Groceries').id
 const EATING_OUT = category('Food/Eating out').id
@@ -304,6 +304,17 @@ describe('rules over the rows already in the book', () => {
     expect(changes).toHaveLength(1)
     expect(changes[0]!.after).toBe(filed)
     expect(changes[0]!.items![0]).toMatchObject({ category: EATING_OUT, labels: [COFFEE], ruleLabels: [COFFEE] })
+  })
+
+  it('never files again a row someone else paid for you, which keeps its category and its link and takes only the labels', () => {
+    const byRule = paidForYouRow('2026-11-03', -12, 'Food/Eating out', { payee: 'Caffe Bar Most', categorisedBy: 'rule' })
+    const byHand = paidForYouRow('2026-11-04', -9, 'Food/Eating out', { payee: 'Caffe Bar Most', categorisedBy: 'person' })
+    const rule = ruleOf([payeeContains('caffe')], { category: GROCERIES, labels: [COFFEE] })
+    const { changes } = rulesRerun(spendingBook([byRule, byHand]), [rule], { applying: new Set([rule.id]) })
+
+    expect(changes.map(({ before, after, items }) => [before.payee, after?.categorisedBy, items?.map((item) => [item.category, item.link, item.labels])])).toEqual([
+      ['Caffe Bar Most', 'person', [[EATING_OUT, MOVEMENT_LINK, [COFFEE]]]],
+    ])
   })
 
   it("gives each part of a split row the labels of a rule, takes back only those a rule put on, and keeps each part's category", () => {

@@ -35,6 +35,7 @@ import { refusalOr, storedFieldsOfValues } from '../src/shared/storage/domain/st
 import { en } from '../src/apps/spending/workbook/application/words'
 import type { SpendingBookProblem } from '../src/apps/spending/workbook/domain/spendingBookProblem'
 import { rowLinksOf } from '../src/apps/spending/facts'
+import { entryLink } from '../src/apps/spending/overview/presentation/spendingLinks'
 import { DESK_LOAN_TARGETS } from './fixtures/spendingDesk'
 import { ACCOUNTS_FROM_FILES, CATEGORIES, OTP, REVOLUT_USD, category, row, fileBook, wholeItems } from './fixtures/spending'
 import { writeDryRun } from '../src/apps/spending/statements/application/statementWrites'
@@ -197,9 +198,9 @@ describe("a Spending row's link", () => {
     expect(targets[4]).toMatchObject({ loan: linkTo('informal-loan', 'b'), loanName: 'From Marko', direction: 'you-owe', movement: 'repaid', amount: moneyFromAmount(300), to: movementPage })
   })
 
-  it('publishes each linked row with its account, day, amount in its own currency and in euros, how it counts and the record it names, and no row without a link', () => {
+  it("publishes each linked row with its account, payee, day, amount in its own currency and in euros, how it counts, the record it names and the row's page, and no row without a link", () => {
     const link = rowLinkOf(`loans/bank-loan/${LOAN}/2026-11-20`)!
-    const linked = row(ACCOUNTS_FROM_FILES[0]!, '2026-11-20', -650, 'Money and fees/Loan interest', { link })
+    const linked = row(ACCOUNTS_FROM_FILES[0]!, '2026-11-20', -650, 'Money and fees/Loan interest', { link, payee: 'Example Bank' })
     const rows = [row(ACCOUNTS_FROM_FILES[0]!, '2026-11-19', -12, 'Food/Groceries'), linked]
     const book = { accounts: ACCOUNTS_FROM_FILES, transactions: rows, items: wholeItems(rows), categories: CATEGORIES }
     expect(rowLinksOf(book, NO_RATES)).toEqual([
@@ -207,12 +208,14 @@ describe("a Spending row's link", () => {
         row: expect.any(String),
         item: expect.any(String),
         account: expect.any(String),
+        payee: 'Example Bank',
         day: on('2026-11-20'),
         amount: linked.amount,
         currency: ACCOUNTS_FROM_FILES[0]!.currency,
         euros: moneyFromAmount(-650),
         counts: 'spending',
         target: link,
+        to: entryLink(linked),
       },
     ])
   })

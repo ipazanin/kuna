@@ -40,7 +40,7 @@ const CATEGORIES: readonly RecordFields[] = [
 /** A movement on an informal loan, as an item's link names it. */
 const MOVEMENT = `loans/movement/${uuid(401)}`
 
-type Records = Partial<Record<'account' | 'category' | 'transaction' | 'item' | 'budget' | 'rule', readonly DocumentRecord[]>>
+type Records = Partial<Record<'account' | 'category' | 'transaction' | 'item' | 'receipt' | 'budget' | 'rule', readonly DocumentRecord[]>>
 
 function bookOf(records: Records) {
   const document = newDocument(SPENDING_APP, { spending: 1 }, records, '2026-11-04T09:00:00.000Z')
@@ -348,6 +348,15 @@ describe('problems in the Spending file, listed by kind', () => {
     ['money in', { amount: '45.30' }, [{ amount: '45.30', link: MOVEMENT }], 'money-in'],
     ['a statement row', { source: 'statement' }, [{ link: MOVEMENT }], 'not-typed'],
     ['an import key', { import_key: 'otp-1' }, [{ link: MOVEMENT }], 'import-key'],
+    [
+      'parts linked to two movements',
+      {},
+      [
+        { amount: '-30.30', link: MOVEMENT },
+        { amount: '-15.00', link: `loans/movement/${uuid(402)}` },
+      ],
+      'links-apart',
+    ],
   ] as const)('reads an entry with a blank account as paid for you only when it is typed money out with every part linked: %s', (_case, fields, parts, problem) => {
     const book = bookOf({
       account: [...ACCOUNTS],
@@ -358,6 +367,24 @@ describe('problems in the Spending file, listed by kind', () => {
 
     expect(book.problems.filter((one) => one.kind === 'transaction').map((one) => one.reason)).toEqual(problem === null ? [] : [{ kind: 'paid-for-you', problem }])
     expect(book.transactions.map((transaction) => [transaction.payee, transaction.account])).toEqual(problem === null ? [['Konzum', null]] : [])
+  })
+
+  it('refuses an entry paid for you that a receipt names, and the receipt with it', () => {
+    const book = bookOf({
+      account: [...ACCOUNTS],
+      category: [...CATEGORIES],
+      transaction: [Object.fromEntries(Object.entries(entry(101, { payee: 'Konzum' })).filter(([field]) => field !== 'account' && field !== 'category'))],
+      item: [{ id: uuid(301), transaction: uuid(101), amount: '-45.30', category: GROCERIES, link: MOVEMENT }],
+      receipt: [{ id: uuid(501), transaction: uuid(101), merchant: 'Konzum', issued_at: '2026-10-05', total: '45.30' }],
+    })
+
+    expect(book.problems.map((one) => [one.kind, one.reason.kind])).toEqual([
+      ['transaction', 'paid-for-you'],
+      ['receipt', 'no-entry'],
+      ['item', 'no-entry'],
+    ])
+    expect(book.problems[0]?.reason).toEqual({ kind: 'paid-for-you', problem: 'receipt' })
+    expect(book.transactions).toEqual([])
   })
 
   it('says why an entry paid for you does not count in both languages', () => {

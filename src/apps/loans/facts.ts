@@ -13,8 +13,12 @@ import { splitOf } from './bankLoans/domain/loanFigures'
 import { bankLoanLink, informalLoanLink, movementLink } from './overview/presentation/loanLinks'
 import { EXTRA_PAYMENT_WRITES, newExtraPayment } from './bankLoans/application/bankLoanWrites'
 import { MOVEMENT_WRITES, newMovement } from './informalLoans/application/informalLoanWrites'
+import { words as movementWords } from './informalLoans/presentation/words'
+import type { Movement } from './workbook/domain/movement'
 import { useLoansBooks } from './workbook/application/loansStore'
 import { sessionWrite } from '../../shared/storage/application/sessionWrite'
+import { WorkbookWriteRefused } from '../../shared/storage/application/workbookWriteRefused'
+import { words as storedWords } from '../../shared/storage/application/words'
 import { BANK_LOAN_RECORDS, EXTRA_PAYMENT_RECORDS, INFORMAL_LOAN_RECORDS, MOVEMENT_RECORDS } from './workbook/domain/loanKinds'
 import { LOANS_APP } from './workbook/domain/loansApp'
 import type { LoanBook } from './workbook/domain/readLoanBook'
@@ -116,11 +120,15 @@ export interface MovementToAdd {
   readonly note: string
 }
 
+/** A write another app made in Loans, with its Undo, which Loans refuses once the record changed again. */
+export interface WrittenInLoans {
+  undo(): Promise<void>
+}
+
 /** A record another app added in Loans: the link that names it, the page it opens, and Undo, which Loans refuses once the record changed. */
-export interface AddedInLoans {
+export interface AddedInLoans extends WrittenInLoans {
   readonly link: PublishedLinkTarget
   readonly to: RouteLocationRaw
-  undo(): Promise<void>
 }
 
 /**
@@ -132,6 +140,41 @@ export async function addMovement(movement: MovementToAdd, title: string): Promi
   const added = newMovement({ loan: recordIdOf(INFORMAL_LOAN_RECORDS, movement.loan), date: movement.day, kind: movement.kind, amount: movement.amount, note: movement.note })
   const written = await sessionWrite(store, title, (unit) => unit.of(MOVEMENT_WRITES).add(added), 'add-movement-from-another-app')
   return { link: linkOf(MOVEMENT_RECORDS, added.id), to: movementLink(added), undo: async () => (written === null ? undefined : store.undo(written)) }
+}
+
+/** What another app changes on a movement: the informal loan it is on, by its bare UUID, its day, its kind and its amount. Its note stays. */
+export type MovementChange = Omit<MovementToAdd, 'note'>
+
+/** The movement a link names in the Loans file on screen, or null when the file holds none by that key. Throws when Loans is not open. */
+function movementNamed(link: PublishedLinkTarget): Movement | null {
+  const records = useLoansBooks().state.records
+  if (records === null) throw new WorkbookWriteRefused(storedWords.noBooks)
+  return records.movements.records.find((stored) => stored.record.id === recordIdOf(MOVEMENT_RECORDS, link.key))?.record ?? null
+}
+
+/**
+ * Changes the movement the link names in the Loans file on screen in a write of its own, under the title the changing app gives,
+ * as the movement dialog saves one. Throws with the reason when Loans is not open, no longer has the movement or refuses it.
+ */
+export async function changeMovement(link: PublishedLinkTarget, change: MovementChange, title: string): Promise<WrittenInLoans> {
+  const store = useLoansBooks()
+  const before = movementNamed(link)
+  if (before === null) throw new WorkbookWriteRefused(movementWords.movementPage.missing)
+  const after: Movement = { ...before, loan: recordIdOf(INFORMAL_LOAN_RECORDS, change.loan), date: change.day, kind: change.kind, amount: change.amount }
+  const written = await sessionWrite(store, title, (unit) => unit.of(MOVEMENT_WRITES).change(before, after), 'change-movement-from-another-app')
+  return { undo: async () => (written === null ? undefined : store.undo(written)) }
+}
+
+/**
+ * Deletes the movement the link names from the Loans file on screen in a write of its own, under the title the deleting app gives.
+ * A movement already gone leaves nothing to delete or undo. Throws with the reason when Loans is not open or refuses it.
+ */
+export async function deleteMovement(link: PublishedLinkTarget, title: string): Promise<WrittenInLoans> {
+  const store = useLoansBooks()
+  const before = movementNamed(link)
+  if (before === null) return { undo: async () => undefined }
+  const written = await sessionWrite(store, title, (unit) => unit.of(MOVEMENT_WRITES).remove(before), 'delete-movement-from-another-app')
+  return { undo: async () => (written === null ? undefined : store.undo(written)) }
 }
 
 /** What an extra payment does to the rest of its loan: ends it sooner, or keeps the term with a lower instalment. */

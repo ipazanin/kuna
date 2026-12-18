@@ -5,6 +5,7 @@ import UButton from '@nuxt/ui/components/Button.vue'
 import UFormField from '@nuxt/ui/components/FormField.vue'
 import UInput from '@nuxt/ui/components/Input.vue'
 import USelect from '@nuxt/ui/components/Select.vue'
+import { useToast } from '@nuxt/ui/composables/useToast'
 
 import { entryCategoryChoices } from './categoryChoices'
 import EntryLinesField from './EntryLinesField.vue'
@@ -21,7 +22,9 @@ import { newTransfer } from '../domain/transfer'
 import TransferToFields from './TransferToFields.vue'
 import { useTransferTyping } from './useTransferTyping'
 import { useEntrySides } from './useEntrySides'
-import { addLinkedEntry, removeEntry, removeSplitOf, writeEntry, writeTransfer } from '../application/entryWrites'
+import { removeEntry, removeSplitOf, writeEntry, writeLinkedEntry, writeTransfer } from '../application/entryWrites'
+import { deletePaidForYou } from '../application/paidForYouWrites'
+import { toastBothWritten } from '../../links/presentation/addedAndLinkedToasts'
 import { words as feeWords } from '../application/words'
 import type { ShownTarget } from '../../links/application/linkTargets'
 import type { LinkStep } from '../../links/application/linkWithRecord'
@@ -41,6 +44,7 @@ import { words as screenWords } from '../../screenWords'
 import { shortcutOffer } from '../../shortcuts/presentation/shortcutOffer'
 import { useSpendingBooks } from '../../workbook/application/spendingStore'
 import { transferCategoryOf } from '../../workbook/domain/category'
+import { paidForYou } from '../../workbook/domain/transaction'
 import type { Transaction } from '../../workbook/domain/transaction'
 import { isSplit, itemizedRow, rowItemsOf } from '../../workbook/domain/rowItems'
 import { words as spendingWords } from '../../words'
@@ -71,6 +75,7 @@ import { useTried } from '../../../../shared/ui/useTried'
 const store = useSpendingBooks()
 const { state } = store
 const writes = useRecordWrites(store)
+const toast = useToast()
 const route = useRoute()
 const page = useTemplateRef('page')
 
@@ -253,7 +258,7 @@ function addWrite(): ((unit: UnitOfWork) => void) | null {
   return (unit) => {
     typed.prepare(unit)
     if (target === null) writeEntry(unit, records, null, typed.entry, null)
-    else addLinkedEntry(unit, records, typed.entry, target, linkPlace.value)
+    else writeLinkedEntry(unit, records, null, typed.entry, target, linkPlace.value)
   }
 }
 
@@ -262,7 +267,7 @@ const addLinked: LinkStep<LinkTarget> = (unit, records, _row, target, place) => 
   const typed = typedDraft.value
   if (typed === null) throw new Error('The entry no longer reads as typed.')
   typed.prepare(unit)
-  addLinkedEntry(unit, records, typed.entry, target, place)
+  writeLinkedEntry(unit, records, null, typed.entry, target, place)
 }
 
 /** The saved entry changed in place as typed, which drops the other leg of what was a transfer. */
@@ -330,10 +335,23 @@ async function remove(): Promise<void> {
   const shown = entry.value
   const records = state.records
   if (shown === null || records === null) return
-  await writeAndLeave(
-    () => writes.write(words.edit.deleted, (unit) => removeEntry(unit, records, shown), { key: 'delete', failedTitle: spendingWords.form.notDeleted }),
-    () => page.value?.leaveTo(transactionsLink(monthOf(shown.date))),
-  )
+  const leaveDeleted = () => page.value?.leaveTo(transactionsLink(monthOf(shown.date)))
+  if (paidForYou(shown)) {
+    removePaidForYou(shown, leaveDeleted)
+    return
+  }
+  await writeAndLeave(() => writes.write(words.edit.deleted, (unit) => removeEntry(unit, records, shown), { key: 'delete', failedTitle: spendingWords.form.notDeleted }), leaveDeleted)
+}
+
+/** Asks first, then deletes the entry someone else paid for you and its movement in Loans, with one Undo for both. */
+function removePaidForYou(shown: Transaction, leaveDeleted: () => void): void {
+  const said = words.edit.deletePaidForYou
+  page.value?.askFirst({ title: said.title, description: said.description, keep: uiWords.editPage.cancel, label: words.edit.delete }, () => {
+    void writeAndLeave(
+      async () => toastBothWritten(toast, await deletePaidForYou(store, shown, { loans: said.inLoans, spending: words.edit.deleted }), { ...said, notWritten: spendingWords.form.notDeleted }),
+      leaveDeleted,
+    )
+  })
 }
 
 // Separate sources, so a sync that brings the books back with the same entry keeps what is typed.

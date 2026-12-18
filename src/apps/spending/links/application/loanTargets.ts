@@ -1,7 +1,8 @@
-import { addExtraPayment, addMovement } from '../../../loans/facts'
+import { addExtraPayment, addMovement, changeMovement, deleteMovement } from '../../../loans/facts'
 import type { ExtraPaymentEffect, ExtraPaymentTarget, InformalLoanTarget, InstalmentTarget, MovementKind, MovementTarget } from '../domain/linkTarget'
+import type { RowLink } from '../../workbook/domain/rowLink'
 import type { ShownTarget } from './linkTargets'
-import type { AddedInApp } from './linkWithRecord'
+import type { AddedInApp, WrittenInApp } from './linkWithRecord'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import type { Money } from '../../../../shared/money/money'
 
@@ -31,6 +32,23 @@ export async function addLoansMovement(loan: ShownTarget & InformalLoanTarget, m
     },
     undo: () => added.undo(),
   }
+}
+
+/**
+ * Moves the movement onto the informal loan with the day, kind and amount given, under the title Spending gives the write, and
+ * gives the movement as it is then. Throws with the reason when Loans no longer has it or refuses it.
+ */
+export async function changeLoansMovement(movement: ShownTarget & MovementTarget, loan: InformalLoanTarget, change: Omit<NewMovement, 'note'>, title: string): Promise<AddedInApp<MovementTarget>> {
+  const changed = await changeMovement(movement.link, { loan: loan.link.key, day: change.day, kind: change.kind, amount: change.amount }, title)
+  return {
+    target: { ...movement, loan: loan.link, loanName: loan.name, counterparty: loan.counterparty, direction: loan.direction, day: change.day, movement: change.kind, amount: change.amount },
+    undo: () => changed.undo(),
+  }
+}
+
+/** Deletes the movement from Loans, under the title Spending gives the write, with its Undo. Throws with the reason when Loans refuses it. */
+export async function deleteLoansMovement(movement: RowLink, title: string): Promise<WrittenInApp> {
+  return await deleteMovement(movement, title)
 }
 
 /** What a row adds to a bank loan in Loans as principal paid back early. */

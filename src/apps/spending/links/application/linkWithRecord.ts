@@ -8,11 +8,17 @@ import type { Transaction } from '../../workbook/domain/transaction'
 import type { WorkbookStore } from '../../../../shared/storage/application/createWorkbookStore'
 import { sessionWrite } from '../../../../shared/storage/application/sessionWrite'
 import type { UnitOfWork } from '../../../../shared/storage/application/repository'
+import { WorkbookWriteRefused } from '../../../../shared/storage/application/workbookWriteRefused'
+import { words as storedWords } from '../../../../shared/storage/application/words'
+
+/** A write Spending made in another app, with that app's Undo of it. */
+export interface WrittenInApp {
+  undo(): Promise<void>
+}
 
 /** A record added in another app from a row, as Spending links to it, with the Undo of that app's write. */
-export interface AddedInApp<Target extends LinkTarget> {
+export interface AddedInApp<Target extends LinkTarget> extends WrittenInApp {
   readonly target: ShownTarget & Target
-  undo(): Promise<void>
 }
 
 /** The titles of the two writes, as each file's own list of writes shows them. */
@@ -59,7 +65,7 @@ export async function addAndLink<Target extends LinkTarget>(
   }
   try {
     const records = store.state.records
-    if (records === null) throw new Error('The Spending file is not open.')
+    if (records === null) throw new WorkbookWriteRefused(storedWords.noBooks)
     const linked = await sessionWrite(store, titles.linked, (unit) => void link(unit, records, row, added.target, place), 'link')
     return {
       outcome: 'linked',
