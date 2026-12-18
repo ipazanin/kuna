@@ -91,7 +91,7 @@ function wholeFacts(book: SpendingBook, row: EuroRow, part: TransactionItem): re
   ]
 }
 
-/** Where the entry's money sat: its account opening its page, or who paid it for you opening their movement in Loans. */
+/** Where the entry's money sat: its account opening its page, or who paid it for you opening their loan in Loans. */
 function placeFacts(account: EuroRow['account'], place: EntryPlace): readonly Fact[] {
   if (account !== null) return [linked(words.edit.account, [{ text: account.name, to: accountLink(account) }])]
   if (place.paidBy === null) return [{ label: words.edit.account, value: place.text }]

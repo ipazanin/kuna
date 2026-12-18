@@ -1245,7 +1245,7 @@ async function saveAfterAsking(page, press, shoot, name) {
 /**
  * On the sample Spending file with Loans' sample: €50 at Konzum that Petra, who owes you, paid for you is added with Someone
  * else paid, which asks who paid and shows the movement is repaid in kind, and Save reads Add and link. Entries names Petra in
- * place of the account and the entry's page links to her movement. Its amount changes to €45, then it goes on OTP current after
+ * place of the account and the entry's page links to her loan. Its amount changes to €45, then it goes on OTP current after
  * a question that names the movement it deletes, and back to Someone else paid on the loan from Marko, borrowed in kind. Delete
  * asks too, and one Undo brings the entry back with its movement. Last it is deleted again, which leaves the books as they were.
  */
@@ -1262,7 +1262,7 @@ export function spendingPaidForYouFlowIn(language) {
     await choose(page, press, await page.$('[data-testid="spending-entry-category"]'), words.spendingStarter.Groceries)
     await chooseStartingWith(page, press, '[data-testid="spending-entry-account"]', spending.someoneElsePaid)
     if (await page.$('[data-testid="spending-entry-link-target"], [data-testid="spending-entry-add-to-loans"]')) throw new Error('an entry someone else paid still offers its own link to a record')
-    await chooseStartingWith(page, press, '[data-testid="spending-entry-paid-by"]', 'To Petra')
+    await chooseStartingWith(page, press, '[data-testid="spending-entry-paid-by"]', 'Petra')
     await waitForTextIn(page, '[data-testid="spending-entry-paid-by-field"]', said.kinds['repaid-in-kind']('Petra'))
     await waitForTextIn(page, '[data-testid="spending-entry-save"]', said.addAndLink)
     await inspect?.('a new entry someone else paid for you')
@@ -1285,8 +1285,8 @@ export function spendingPaidForYouFlowIn(language) {
     await press(row.asElement())
     await page.waitForSelector(`${SPENDING_ENTRY_PAGE} [data-testid="spending-entry-edit"]`, { visible: true, timeout: 10_000 })
     await waitForTextIn(page, SPENDING_ENTRY_PAGE, said.paidBy)
-    const movementPage = await page.$$eval(`${SPENDING_ENTRY_PAGE} [data-testid="fact-link"]`, (links) => links.find((link) => link.textContent?.trim() === 'Petra')?.getAttribute('href') ?? '')
-    if (!movementPage.includes('/loans/informal-loan/movement')) throw new Error(`Paid by on the entry's page opens ${movementPage || 'nothing'}, not the movement in Loans`)
+    const loanPage = await page.$$eval(`${SPENDING_ENTRY_PAGE} [data-testid="fact-link"]`, (links) => links.find((link) => link.textContent?.trim() === 'Petra')?.getAttribute('href') ?? '')
+    if (!loanPage.includes('/loans/informal-loan?')) throw new Error(`Paid by on the entry's page opens ${loanPage || 'nothing'}, not the loan in Loans`)
     await shoot('spending-entry-page-paid-for-you')
     await editOpenedEntry(page, press, -5000)
     await typeAmount(page, press, 'spending-entry-amount', '45')
@@ -1306,7 +1306,7 @@ export function spendingPaidForYouFlowIn(language) {
 
     await openSpendingRow(page, press, 'Konzum', -4500)
     await chooseStartingWith(page, press, '[data-testid="spending-entry-account"]', spending.someoneElsePaid)
-    await chooseStartingWith(page, press, '[data-testid="spending-entry-paid-by"]', 'From Marko')
+    await chooseStartingWith(page, press, '[data-testid="spending-entry-paid-by"]', 'Marko')
     await waitForTextIn(page, '[data-testid="spending-entry-paid-by-field"]', said.kinds['borrowed-in-kind']('Marko'))
     await waitForTextIn(page, '[data-testid="spending-entry-save"]', said.addAndLink)
     await pressSelector(page, press, '[data-testid="spending-entry-save"]')
@@ -1335,6 +1335,42 @@ export function spendingPaidForYouFlowIn(language) {
     await entryEditDone(page)
     await dismissToasts(page)
     await spendingRowShown(page, 'Konzum', -4500, false)
+  }
+}
+
+/**
+ * On the people set with Loans' sample, in the month of the ferry Petra paid for you: Entries names her in place of the account,
+ * the entry's page shows Paid by Petra with its two parts, and its edit page keeps Someone else paid and the loan to her. Paid by
+ * opens her loan in Loans, whose movements name the entry.
+ */
+export function spendingEntryPaidForYouFlowIn(language) {
+  const words = SCREEN_WORDS[language]
+  const said = words.spendingEntries.paidForYou
+  const spending = language === 'en' ? spendingEnglish : spendingCroatian
+  return async (page, { press, shoot: shootAs, inspect }) => {
+    const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
+    await rowPlaceShown(page, 'Jadrolinija', -50000, spending.paidBy('Petra'))
+    await shootAt(page, shoot, `${SPENDING_ROW}[data-amount="-50000"]`, 'spending-entries-paid-by-petra')
+    await openSpendingRow(page, press, 'Jadrolinija', -50000)
+    await waitForTextIn(page, '[data-testid="spending-entry-paid-by-field"]', said.kinds['repaid-in-kind']('Petra'))
+    await inspect?.('the edit page of an entry Petra paid for you in two parts')
+    await shootAt(page, shoot, '[data-testid="spending-entry-paid-by-field"]', 'spending-entry-paid-by-petra-edit')
+    await pressSelector(page, press, '[data-testid="spending-entry-cancel"]')
+    await page.waitForSelector(`${SPENDING_ENTRY_PAGE} [data-testid="spending-entry-edit"]`, { visible: true, timeout: 10_000 })
+    await waitForTextIn(page, SPENDING_ENTRY_PAGE, said.paidBy)
+    await delay(300)
+    await shoot('spending-entry-page-paid-by-petra')
+    const paidBy = await page.waitForFunction(
+      (selector) => [...document.querySelectorAll(selector)].find((link) => link.textContent?.trim() === 'Petra') ?? null,
+      { timeout: 10_000 },
+      `${SPENDING_ENTRY_PAGE} [data-testid="fact-link"]`,
+    )
+    await press(paidBy.asElement())
+    await page.waitForSelector('[data-testid="movement-list"]', { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error("Paid by on the entry's page opened no informal loan in Loans")
+    })
+    if (!page.url().includes('#/loans/informal-loan?loan=')) throw new Error(`Paid by on the entry's page opened ${page.url()}, not the loan to Petra`)
+    await waitForTextIn(page, '[data-testid="movement-list"]', 'Jadrolinija')
   }
 }
 

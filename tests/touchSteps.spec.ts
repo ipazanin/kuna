@@ -428,6 +428,7 @@ const FLOW_TABLE = [
   'spending-rules-conditions',
   'spending-rules-withdrawal',
   'spending-rules-loan',
+  'spending-entry-paid-for-you',
   'spending-review-extra-payment',
   'spending-review-extra-payment-with-instalment',
   'spending-asset-link',

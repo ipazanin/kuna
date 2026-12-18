@@ -150,7 +150,9 @@ async function remove(): Promise<void> {
     @save="save"
   >
     <FormGrid data-testid="movement-form">
-      <NoteLine v-if="owner !== null" :id="ownedNoteId" tone="info" class="sm:col-span-2" data-testid="movement-owned-by-entry">{{ words.movementForm.ownedByEntry(owner.payee) }}</NoteLine>
+      <NoteLine v-if="owner !== null" :id="ownedNoteId" tone="info" class="max-w-prose sm:col-span-2" data-testid="movement-owned-by-entry">{{
+        words.movementForm.ownedByEntry(owner.payee)
+      }}</NoteLine>
       <UFormField :label="words.movementForm.date" :error="(tried && errors.date) || false">
         <DayField v-model="date" :disabled="owner !== null" :aria-describedby="ownedNote" class="w-full" data-testid="movement-date" />
       </UFormField>
@@ -158,14 +160,14 @@ async function remove(): Promise<void> {
         <MoneyInput v-model="amount" :placeholder="loansWords.form.amountPlaceholder" :disabled="owner !== null" :aria-describedby="ownedNote" class="w-full" data-testid="movement-amount" />
       </UFormField>
       <UFormField :label="words.movementForm.kind" :help="KIND_HELP[kind]" class="sm:col-span-2">
-        <USelect v-model="kind" :items="KIND_ITEMS" :disabled="owner !== null" class="w-full" data-testid="movement-kind" />
+        <USelect v-model="kind" :items="KIND_ITEMS" :disabled="owner !== null" :aria-describedby="ownedNote" class="w-full" data-testid="movement-kind" />
       </UFormField>
       <UFormField :label="loansWords.form.note" :help="words.movementForm.noteHelp" class="sm:col-span-2">
         <UInput v-model="note" class="w-full" data-testid="movement-note" />
       </UFormField>
     </FormGrid>
     <template #start>
-      <UButton v-if="owner !== null" :to="owner.to" :label="words.movementForm.deleteEntry" trailing-icon="i-lucide-arrow-right" color="neutral" variant="ghost" data-testid="movement-delete-entry" />
+      <UButton v-if="owner !== null" :to="owner.to" :label="words.movementForm.openEntry" trailing-icon="i-lucide-arrow-right" color="neutral" variant="ghost" data-testid="movement-open-entry" />
       <UButton
         v-else-if="!adding && editing !== null"
         :label="words.movementForm.delete"

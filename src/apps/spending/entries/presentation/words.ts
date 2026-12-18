@@ -123,10 +123,10 @@ export const en = {
       'repaid-in-kind': (person: string) => `Repaid in kind: ${person} owes you less`,
       'borrowed-in-kind': (person: string) => `Borrowed in kind: you owe ${person} more`,
     },
-    /** The movement a question names: its kind and its loan. */
+    /** The movement a question names: its kind and the person on its loan. */
     movement: {
-      'repaid-in-kind': (loan: string) => `the repaid-in-kind movement on ${loan}`,
-      'borrowed-in-kind': (loan: string) => `the borrowed-in-kind movement on ${loan}`,
+      'repaid-in-kind': (person: string) => `the repaid-in-kind movement on your loan with ${person}`,
+      'borrowed-in-kind': (person: string) => `the borrowed-in-kind movement on your loan with ${person}`,
     },
     someMovement: 'its movement on the informal loan',
     noSharedCost: 'Not in a shared cost, since someone else paid it',
@@ -337,8 +337,8 @@ export const hr: Translation<typeof en> = {
       'borrowed-in-kind': (person) => `Posuđeno u naravi: dugujete više osobi ${person}`,
     },
     movement: {
-      'repaid-in-kind': (loan) => `promjenu „vraćeno u naravi” na pozajmici ${loan}`,
-      'borrowed-in-kind': (loan) => `promjenu „posuđeno u naravi” na pozajmici ${loan}`,
+      'repaid-in-kind': (person) => `promjenu „vraćeno u naravi” na pozajmici s osobom ${person}`,
+      'borrowed-in-kind': (person) => `promjenu „posuđeno u naravi” na pozajmici s osobom ${person}`,
     },
     someMovement: 'njegovu promjenu na pozajmici',
     noSharedCost: 'Ne ide u zajednički trošak jer ga je platio netko drugi',
@@ -369,7 +369,7 @@ export const hr: Translation<typeof en> = {
     },
     delete: {
       title: 'Obrisati unos i njegovu promjenu?',
-      alsoDeletes: (movement) => `Ovo je netko drugi platio za vas, pa brisanje u Kreditima briše i ${movement}.`,
+      alsoDeletes: (movement) => `Ovo je netko drugi platio za vas, pa se brisanjem briše i ${movement} u Kreditima.`,
       done: 'Unos i promjena su obrisani',
       halfWritten: (reason) => `Promjena ostaje u Kreditima, gdje je možete obrisati. ${reason}`,
       undone: 'Unos i promjena su vraćeni.',

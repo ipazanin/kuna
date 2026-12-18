@@ -96,7 +96,7 @@ export function usePaidForYou(page: PaidForYouOnPage) {
   /** Whether Save takes the entry off what someone else paid and deletes its movement, which it asks first. */
   const takesOff = computed(() => wasPaid.value && !paying.value)
 
-  const movementWords = computed(() => (movement.value === null ? words.paidForYou.someMovement : words.paidForYou.movement[paidForYouKind(movement.value.direction)](movement.value.loanName)))
+  const movementWords = computed(() => (movement.value === null ? words.paidForYou.someMovement : words.paidForYou.movement[paidForYouKind(movement.value.direction)](movement.value.counterparty)))
   const onAccountQuestion = computed((): PageQuestion => ({
     title: words.paidForYou.onAccount.title,
     description: words.paidForYou.onAccount.alsoDeletes(movementWords.value),

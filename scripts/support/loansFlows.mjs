@@ -857,9 +857,10 @@ export function loansScenariosFlowIn(language, bankLoan) {
 }
 
 /**
- * Every Loans dialog and editor page with the sample file, opened and left again: the pages that add a bank loan, with and
+ * Every Loans dialog and editor page with the sample file and the people set's Spending file, opened and left again: the pages that add a bank loan, with and
  * without a subsidy, and an informal loan, each loan's edit page, an informal loan's with its expected plan, a movement's
- * add page, its own page naming the Spending entry linked to it and its edit page, the dialog of each change of the bank loan, the subsidy's showing its payer, New scenario's page with More
+ * add page, its own page naming the Spending entry linked to it and its edit page, the ferry Petra paid for you with its page
+ * naming the entry that keeps it and its edit page holding the date, amount and kind fixed, the dialog of each change of the bank loan, the subsidy's showing its payer, New scenario's page with More
  * terms closed and open, an offer's page and its edit page.
  */
 export function loansDialogsFlowIn(language) {
@@ -900,7 +901,7 @@ export function loansDialogsFlowIn(language) {
 
     await openLoanCard(page, press, 'From Marko', words.overview)
     const informalEdit = { ...informalPage, opener: '[data-testid="informal-loan-edit"]', path: '#/loans/informal-loan/edit?loan=' }
-    await lookAtEditPage(page, press, shoot, { ...informalEdit, name: 'informal-loan-edit-page' })
+    await lookAtEditPage(page, press, shoot, { ...informalEdit, name: 'informal-loan-edit-page', says: 'Nautika' })
     const movementPage = { shown: '[data-testid="movement-form"]', testId: 'movement' }
     await lookAtEditPage(page, press, shoot, { ...movementPage, opener: '[data-testid="movement-add"]', path: '#/loans/informal-loan/movement/new?loan=', name: 'movement-new-page' })
     await pressSelector(page, press, '[data-testid="movement-line"]')
@@ -911,6 +912,28 @@ export function loansDialogsFlowIn(language) {
     await lookAtEditPage(page, press, shoot, { ...movementPage, opener: '[data-testid="movement-page-edit"]', path: '#/loans/informal-loan/movement/edit?movement=', name: 'movement-edit-page' })
     await openLoanCard(page, press, 'To Petra', words.overview)
     await lookAtEditPage(page, press, shoot, { ...informalEdit, name: 'informal-loan-edit-page-plan', says: words.planFromHelp })
+    await pressMovementLine(page, press, 'Paid for the ferry tickets')
+    await elementSays(
+      page,
+      '[data-testid="movement-details"]',
+      [words.movementEntry, 'Jadrolinija', words.movementPaidForYou],
+      'the movement page does not name the entry Petra paid for you as its owner',
+    )
+    await delay(400)
+    await shoot('movement-page-paid-for-you')
+    await pressSelector(page, press, '[data-testid="movement-page-edit"]')
+    await loanEditPage(page, 'movement-form', '#/loans/informal-loan/movement/edit?movement=', "Edit on the movement's page")
+    await elementSays(page, '[data-testid="movement-owned-by-entry"]', ['Jadrolinija'], 'the edit page of a movement someone else paid for you does not name the entry that keeps it')
+    for (const field of ['movement-date', 'movement-amount', 'movement-kind']) {
+      const fixed = await page.$eval(`[data-testid="${field}"]`, (element) => element.matches(':disabled, [data-disabled]') || element.querySelector(':disabled, [data-disabled]') !== null)
+      if (!fixed) throw new Error(`${field} can be changed on a movement the entry someone else paid for you owns`)
+    }
+    if (await page.$('[data-testid="movement-delete"]')) throw new Error('a movement the entry someone else paid for you owns offers Delete')
+    const entryPage = await page.$eval('[data-testid="movement-open-entry"]', (link) => link.getAttribute('href') ?? '').catch(() => '')
+    if (!entryPage.includes('/spending/')) throw new Error(`the owned movement's edit page opens ${entryPage || 'nothing'} in place of its entry in Spending`)
+    await delay(400)
+    await shoot('movement-edit-page-paid-for-you')
+    await cancelLoanEditPage(page, press, 'movement', 'movement-form')
 
     await goTo(page, '#/loans/scenarios', words.scenarios)
     const offerPage = { shown: '[data-testid="scenario-editor"]', testId: 'scenario' }

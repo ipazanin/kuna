@@ -61,6 +61,7 @@ Every amount takes one of these looks by the kind of figure it is.
 - A fact in a `FactGrid` that is one amount of money in or out takes `amount` with its tone, so it reads like the tile beside it, as a loan card's Next payment and Last movement do.
 - A table or a total whose column heading or title already names the direction, such as a loan's plan or a list of costs, stays in ink without a sign. A single figure of money in or out, such as a tile, a labelled total or a row that stands alone, takes the soft depth with its sign.
 - An amount where no money moved through an account, such as a debt forgiven or a loan borrowed or repaid in kind, stays in ink with its sign.
+- An entry someone else paid for you is money out in Spending, in the soft red of `flow`, since it counts as spending. Loans shows its movement in the tone of that movement's kind, so the two apps differ on purpose.
 - Money moved between your own accounts is neither income nor spending, so a row or part under Between my accounts, cash taken out to a cash account among it, takes `move`: muted ink with its sign. Spending's `rowTone` and `partTone` pick it, on Entries and in an import's dry run alike. Saved to investments, For the company, Loan principal and Loans to and from people keep `flow`, since that money leaves spending. A row still waiting on review, such as a proposed cash withdrawal or a Maybe a transfer row, keeps `flow` until it is filed.
 
 ## Token file map

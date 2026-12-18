@@ -217,7 +217,7 @@ export function loansVisualFlows() {
       run: loansDialogsFlow,
       viewports: EVERY_VIEWPORT,
       modes: ['drive'],
-      queries: { drive: '&loans=sample&investments=sample&spending=sample' },
+      queries: { drive: '&loans=sample&investments=sample&spending=people' },
     },
     {
       name: 'dialogs-loans-croatian',
@@ -226,7 +226,7 @@ export function loansVisualFlows() {
       run: loansDialogsFlowIn('hr'),
       viewports: EVERY_VIEWPORT,
       modes: ['drive'],
-      queries: { drive: '&loans=sample&lang=hr&spending=sample' },
+      queries: { drive: '&loans=sample&lang=hr&spending=people' },
     },
     {
       name: 'loan-chart-custom-range',

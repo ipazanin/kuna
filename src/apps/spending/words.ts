@@ -33,7 +33,7 @@ export const hr: Translation<typeof en> = {
   start: 'Početak',
   pickFile: 'Odaberi datoteku potrošnje',
   someoneElsePaid: 'Netko drugi je platio',
-  paidBy: (person) => `Platio: ${person}`,
+  paidBy: (person) => `Platitelj: ${person}`,
   form: {
     aDate: (example) => `Datum, na primjer ${dayLabel(example)}`,
     amountIn: (currency) => `Iznos u ${currency}`,

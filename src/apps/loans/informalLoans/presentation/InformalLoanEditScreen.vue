@@ -178,9 +178,9 @@ async function remove(): Promise<void> {
         <UInput v-model="counterparty" :placeholder="words.loanForm.counterpartyPlaceholder" class="w-full" />
       </UFormField>
       <URadioGroup v-model="direction" :items="DIRECTIONS" :legend="words.loanForm.whoOwes" :disabled="owner !== null" :aria-describedby="ownedNote" orientation="horizontal" />
-      <NoteLine v-if="owner !== null" :id="ownedNoteId" tone="info" class="sm:col-span-2" data-testid="informal-loan-owned-by-entry">
+      <NoteLine v-if="owner !== null" :id="ownedNoteId" tone="info" class="max-w-prose sm:col-span-2" data-testid="informal-loan-owned-by-entry">
         {{ words.loanForm.entryHoldsMovement(owner.payee) }}
-        <RouterLink :to="owner.to" class="quiet-link inline-target">{{ words.loanForm.deleteEntryFirst }}</RouterLink>
+        <RouterLink :to="owner.to" class="quiet-link inline-target">{{ words.loanForm.openEntry }}</RouterLink>
       </NoteLine>
       <UFormField :label="words.loanForm.opening" :error="(tried && errors.opening) || false">
         <MoneyInput v-model="opening" :placeholder="loansWords.form.amountPlaceholder" class="w-full" data-testid="informal-loan-opening" />

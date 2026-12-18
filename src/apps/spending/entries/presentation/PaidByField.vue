@@ -31,7 +31,13 @@ const loanKey = defineModel<string>({ required: true })
 
 /** The field takes half the form's row, so below 42rem of page New shows its icon alone and the select keeps room for its placeholder. */
 const labelled = roomAtLeast(42)
-const items = computed(() => props.loans.map((loan) => ({ label: loan.name, value: rowLinkText(loan.link), description: loan.counterparty })))
+/** Each loan by the person on it, with the loan's name too when that person has more than one, so a picked loan reads apart from the others. */
+const items = computed(() =>
+  props.loans.map((loan) => {
+    const shared = props.loans.filter((other) => other.counterparty === loan.counterparty).length > 1
+    return { label: shared ? `${loan.counterparty} (${loan.name})` : loan.counterparty, value: rowLinkText(loan.link), description: loan.name }
+  }),
+)
 const kindLine = computed(() => (props.paidBy === null ? '' : words.paidForYou.kinds[paidForYouKind(props.paidBy.direction)](props.paidBy.counterparty)))
 const emptyLine = computed(() => (props.loansOpen ? words.paidForYou.noLoans : words.paidForYou.loansClosed))
 /** The empty line already says why nothing can be picked, so the field does not say it again. */

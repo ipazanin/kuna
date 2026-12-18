@@ -13,6 +13,12 @@ export const FAKE_CAR_LOAN = 'fa4e0000-0000-4000-8000-000000000030'
 /** The sample's last repayment of the loan from Marko, which a fake Spending row is linked to. */
 export const FAKE_MARKO_REPAID = 'fa4e0000-0000-4000-8000-000000000013'
 
+/** The boat battery Marko bought you, borrowed in kind on the sample's loan from him, which the people set's entry he paid for you owns. */
+export const FAKE_MARKO_BATTERY = 'fa4e0000-0000-4000-8000-000000000011'
+
+/** The ferry tickets Petra paid, repaid in kind on the sample's loan to her, which the people set's entry she paid for you owns. */
+export const FAKE_PETRA_FERRY = 'fa4e0000-0000-4000-8000-000000000043'
+
 /** The home loan's extra payment, which a fake Spending row is linked to. */
 export const FAKE_HOME_LOAN_EXTRA_PAYMENT = 'fa4e0000-0000-4000-8000-000000000004'
 

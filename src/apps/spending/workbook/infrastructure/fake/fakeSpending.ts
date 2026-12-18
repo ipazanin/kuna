@@ -60,7 +60,7 @@ import { words as statementWords } from '../../../statements/domain/words'
 import { sampleRevolutRows } from '../../../statements/infrastructure/fake/sampleRevolutFiles'
 import { BANK_SYNC_KEY_PREFIX, transcribedImportKeys } from '../../../statements/domain/statementRows'
 import { BANK_SYNC_LABEL } from '../../../bankSync/domain/bankSyncRows'
-import { FAKE_HOME_LOAN, FAKE_HOME_LOAN_EXTRA_PAYMENT, FAKE_MARKO_REPAID } from '../../../../../shared/storage/infrastructure/fake/fakeLoanKeys'
+import { FAKE_HOME_LOAN, FAKE_HOME_LOAN_EXTRA_PAYMENT, FAKE_MARKO_BATTERY, FAKE_MARKO_REPAID, FAKE_PETRA_FERRY } from '../../../../../shared/storage/infrastructure/fake/fakeLoanKeys'
 import { fakePaidDepositDay } from '../../../../../shared/storage/infrastructure/fake/fakeInvestmentKeys'
 import { FAKE_BOAT, FAKE_CAR, FAKE_PLOT } from '../../../../../shared/storage/infrastructure/fake/fakeAssetKeys'
 import { addDays, parseCivilDate } from '../../../../../shared/calendar/civilDate'
@@ -381,6 +381,54 @@ function treatedMealParts(rows: readonly FakeRow[], twoBack: MonthKey, idOf: (pa
     sharedCost: null,
     splitByLink: false,
   }))
+}
+
+/**
+ * The people set's entries someone else paid for you, each owning its in-kind movement in the sample Loans file on that
+ * movement's day and for its amount: Petra's ferry on Jadrolinija, repaid in kind on the loan to her, in two parts, and the
+ * boat battery Marko bought you, borrowed in kind on the loan from him.
+ */
+function paidForYouEntries(idOf: (path: string) => RecordId): { readonly rows: readonly FakeRow[]; readonly lines: readonly TransactionItem[] } {
+  const [ferry, battery] = [fixedId(TRANSACTION_RECORDS, 1610), fixedId(TRANSACTION_RECORDS, 1611)]
+  const movement = (key: string): RowLink => ({ app: 'loans', kind: 'movement', key, due: null })
+  const paid = (id: RecordId, date: string, amount: number, payee: string, category: string, link: RowLink): FakeRow => ({
+    ...NO_BANK_FACTS,
+    id,
+    account: null,
+    date: parseCivilDate(date)!,
+    amount: accountMoneyFromAmount(amount),
+    payee,
+    category: idOf(category),
+    note: '',
+    source: 'typed',
+    pair: null,
+    link,
+    labels: [],
+    categorisedBy: 'person',
+  })
+  const part = (place: number, row: RecordId, amount: number, category: string): TransactionItem => ({
+    id: fixedId(ITEM_RECORDS, place),
+    transaction: row,
+    receipt: null,
+    printed: '',
+    note: '',
+    amount: accountMoneyFromAmount(amount),
+    category: idOf(category),
+    payee: '',
+    link: movement(FAKE_PETRA_FERRY),
+    labels: [],
+    ruleLabels: [],
+    sharedCost: null,
+    splitByLink: false,
+    event: BY_DAYS,
+  })
+  return {
+    rows: [
+      paid(ferry, '2026-10-05', -500, 'Jadrolinija', 'Travel/Travel tickets and car hire', movement(FAKE_PETRA_FERRY)),
+      paid(battery, '2025-02-14', -640, 'Nautika', 'Leisure/Hobbies', movement(FAKE_MARKO_BATTERY)),
+    ],
+    lines: [part(1612, ferry, -420, 'Travel/Travel tickets and car hire'), part(1613, ferry, -80, 'Food/Eating out')],
+  }
 }
 
 /** The payees the people set keeps details of, all made up: the market under two spellings with two IBANs you added, and Ana Horvat with a note and no mark yet, which the person flag flows set. */
@@ -953,7 +1001,8 @@ function fakeEntries(set: FakeSpendingSet, day: CivilDate, bankSync: string | nu
   if (set === 'synced') transactions.push(syncedRow(day))
   if (bankSync === 'pending-books') transactions.push(pendingBakeryRow(day, idOf))
   if (set === 'receipts') transactions.push(...receiptRows(day, idOf), ...(bankSync === null ? [] : kioskRows(day, idOf)))
-  if (set === 'people') transactions.push(...peopleRows(day, idOf))
+  const paidForYou = set === 'people' ? paidForYouEntries(idOf) : { rows: [], lines: [] }
+  if (set === 'people') transactions.push(...peopleRows(day, idOf), ...paidForYou.rows)
   if (set === 'broker') transactions.push(brokerRow(day))
   const assetEntries = set === 'assets' ? assetRows(day, idOf) : { rows: [], lines: [] }
   transactions.push(...assetEntries.rows)
@@ -1040,7 +1089,7 @@ function fakeEntries(set: FakeSpendingSet, day: CivilDate, bankSync: string | nu
       ...stored(BANK_LINK_RECORDS, fakeBankLinks(bankSync, day)),
     },
     rows: transactions,
-    lines: [...receipts.lines, ...loanEntries.lines, ...assetEntries.lines, ...sharedGift.lines, ...(set === 'people' ? treatedMealParts(transactions, twoBack, idOf) : [])],
+    lines: [...receipts.lines, ...loanEntries.lines, ...assetEntries.lines, ...sharedGift.lines, ...paidForYou.lines, ...(set === 'people' ? treatedMealParts(transactions, twoBack, idOf) : [])],
   }
 }
 
