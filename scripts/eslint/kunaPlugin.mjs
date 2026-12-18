@@ -714,6 +714,28 @@ const virtualTableWidths = {
   },
 }
 
+const phoneHeightUndone = /^max-sm:(?:-m[ytb]-|min-h-0$)/
+
+/** A DrillLink that takes back its phone height by hand, with a negative block margin or min-h-0 behind max-sm:. */
+const drillLinkCells = {
+  meta: { type: 'problem', schema: [] },
+  create(context) {
+    const visitors = {
+      VElement(element) {
+        if (!drillLink.test(element.rawName)) return
+        const names = classStringsOf(element).flatMap((classes) => classes.split(/\s+/))
+        if (names.some((name) => phoneHeightUndone.test(name))) {
+          context.report({
+            node: element,
+            message: "A link on a line among others, such as a name in a table cell, takes DrillLink's in-cell, which keeps its 44 px tap area on a phone and its line the text's height.",
+          })
+        }
+      },
+    }
+    return context.sourceCode.parserServices.defineTemplateBodyVisitor?.(visitors, {}) ?? {}
+  },
+}
+
 const reduceCall = 'CallExpression[callee.property.name=/^reduce(?:Right)?$/]'
 const firstElement = 'MemberExpression.expression[computed=true][property.value=0]'
 
@@ -812,6 +834,7 @@ export const kunaPlugin = {
     'note-lines': noteLines,
     'tone-icons': toneIconPairs,
     'all-links': allLinks,
+    'drill-link-cells': drillLinkCells,
     'move-buttons': refusedSyntax(
       [
         "VElement[rawName=/^(?:UButton|u-button)$/] > VStartTag > VAttribute[directive=false][key.name='icon'][value.value=/^i-lucide-arrow-(?:up|down)$/]",

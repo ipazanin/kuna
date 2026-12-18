@@ -348,6 +348,7 @@ export function kunaConfig(exempt) {
     { name: 'kuna/search-fields', files: ['src/**/*.vue'], ignores: ['src/shared/ui/SearchField.vue'], rules: { 'kuna/search-fields': 'error' } },
     { name: 'kuna/handover-alerts', files: ['src/**/*.vue'], ignores: ['src/shared/ui/SourceHandoverAlert.vue'], rules: { 'kuna/handover-alerts': 'error' } },
     { name: 'kuna/all-links', files: ['src/**/*.vue'], rules: { 'kuna/all-links': 'error' } },
+    { name: 'kuna/drill-link-cells', files: ['src/**/*.vue'], rules: { 'kuna/drill-link-cells': 'error' } },
     { name: 'kuna/tried-flags', files: ['src/**/*.vue'], rules: { 'kuna/tried-flags': 'error' } },
     { name: 'kuna/note-lines', files: ['src/**/*.vue'], ignores: ['src/shared/ui/NoteLine.vue'], rules: { 'kuna/note-lines': 'error' } },
     { name: 'kuna/tone-icons', files: ['src/**/*.{ts,vue}'], rules: { 'kuna/tone-icons': 'error' } },

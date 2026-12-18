@@ -18,13 +18,15 @@ withDefaults(
     inProse?: boolean
     /** A faint underline at rest, for a link among values that do not open, such as a record a page's facts name. */
     marked?: boolean
+    /** A link on a line among others, such as a name in a table cell, a list row or a caption. On a phone its tap area is 44 px tall while its line keeps the text's height. */
+    inCell?: boolean
   }>(),
-  { inProse: false, marked: false },
+  { inProse: false, marked: false, inCell: false },
 )
 </script>
 
 <template>
-  <RouterLink v-if="to !== null" :to="to" :aria-label="label" class="drill-link" :class="{ 'in-prose': inProse, marked }">
+  <RouterLink v-if="to !== null" :to="to" :aria-label="label" class="drill-link" :class="{ 'in-prose': inProse, marked, 'in-cell': inCell }">
     <slot />
   </RouterLink>
   <span v-else><slot /></span>
@@ -69,6 +71,13 @@ withDefaults(
     line-height: 44px;
     overflow-wrap: anywhere;
     text-decoration-color: currentcolor;
+  }
+
+  /* Padding up to 44 px makes the tap area, and the same margin taken back keeps the line its text's height, so a name that wraps grows the link instead of running into the next line. */
+  .drill-link.in-cell {
+    min-height: 0;
+    padding-block: max(0px, (44px - 1lh) / 2);
+    margin-block: min(0px, (1lh - 44px) / 2);
   }
 }
 </style>

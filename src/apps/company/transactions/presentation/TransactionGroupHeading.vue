@@ -101,7 +101,7 @@ const page = computed<RouteLocationRaw | null>(() => {
 
     <span class="flex min-w-0 items-center gap-3 @max-[44rem]:gap-2">
       <span v-if="group.kind === 'category'" class="size-2 shrink-0 rounded-[2px]" :style="{ background: groupColour }" aria-hidden="true" />
-      <DrillLink v-if="page" kind="record" :to="page" class="flex min-w-0 font-medium max-sm:-my-3" data-testid="group-open">
+      <DrillLink v-if="page" kind="record" :to="page" in-cell class="flex min-w-0 font-medium" data-testid="group-open">
         <CutText class="min-w-0 max-sm:break-words max-sm:whitespace-normal" data-testid="group-name">{{ groupName }}</CutText>
       </DrillLink>
       <CutText v-else class="min-w-0 font-medium max-sm:break-words max-sm:whitespace-normal" data-testid="group-name">{{ groupName }}</CutText>

@@ -162,7 +162,8 @@ function ownerPartNote(row: ListedRow): string | null {
                 v-if="picked === null && listedRowLink(entry.whole) !== null"
                 kind="record"
                 :to="listedRowLink(entry.whole)"
-                class="min-w-0 font-medium text-highlighted max-sm:-my-3"
+                in-cell
+                class="min-w-0 font-medium text-highlighted"
                 data-testid="shared-heading-link"
                 ><CutText>{{ entry.whole.counterparty || words.noCounterparty }}</CutText></DrillLink
               >
@@ -193,7 +194,7 @@ function ownerPartNote(row: ListedRow): string | null {
         >
           <span class="flex min-w-0 flex-1 flex-col gap-0.5 py-1.5">
             <span class="flex items-baseline justify-between gap-3">
-              <DrillLink v-if="picked === null" kind="record" :to="transactionLink(entry.whole)" class="min-w-0 font-medium text-highlighted max-sm:-my-3" data-testid="split-heading-link"
+              <DrillLink v-if="picked === null" kind="record" :to="transactionLink(entry.whole)" in-cell class="min-w-0 font-medium text-highlighted" data-testid="split-heading-link"
                 ><CutText>{{ entry.whole.counterparty || words.noCounterparty }}</CutText></DrillLink
               >
               <CutText v-else class="min-w-0 font-medium text-highlighted">{{ entry.whole.counterparty || words.noCounterparty }}</CutText>

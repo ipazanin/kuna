@@ -101,7 +101,7 @@ const shown = computed(() => (showAll.value ? lines.value : lines.value.slice(0,
         <RecordRow v-for="line in shown" :key="line.key" :to="line.to" data-testid="holding-record">
           <td class="align-top text-toned">{{ line.date }}</td>
           <th scope="row" class="cell-wraps text-start align-top font-normal">
-            <DrillLink kind="record" :to="line.to" :label="`${line.kind}, ${line.date}`" class="text-highlighted max-sm:-my-3" data-testid="holding-record-open">{{ line.kind }}</DrillLink>
+            <DrillLink kind="record" :to="line.to" :label="`${line.kind}, ${line.date}`" in-cell class="text-highlighted" data-testid="holding-record-open">{{ line.kind }}</DrillLink>
             <span v-for="detail in line.details" :key="detail" class="block type-caption">{{ detail }}</span>
           </th>
           <td class="cell-wraps text-end align-top">

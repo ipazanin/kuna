@@ -74,7 +74,7 @@ const columns: TableColumn<SampleTransaction>[] = [
       row.getIsGrouped()
         ? ''
         : h('div', [
-            h(DrillLink, { kind: 'record', to: galleryLink, class: 'text-highlighted' }, () => row.original.counterparty),
+            h(DrillLink, { kind: 'record', to: galleryLink, inCell: true, class: 'text-highlighted' }, () => row.original.counterparty),
             h('div', { class: 'mt-1 @2xl:hidden' }, [sampleCategory(row.original)]),
           ]),
   },
