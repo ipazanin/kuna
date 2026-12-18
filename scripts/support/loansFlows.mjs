@@ -859,7 +859,7 @@ export function loansScenariosFlowIn(language, bankLoan) {
 /**
  * Every Loans dialog and editor page with the sample file, opened and left again: the pages that add a bank loan, with and
  * without a subsidy, and an informal loan, each loan's edit page, an informal loan's with its expected plan, a movement's
- * add page, its own page and its edit page, the dialog of each change of the bank loan, the subsidy's showing its payer, New scenario's page with More
+ * add page, its own page naming the Spending entry linked to it and its edit page, the dialog of each change of the bank loan, the subsidy's showing its payer, New scenario's page with More
  * terms closed and open, an offer's page and its edit page.
  */
 export function loansDialogsFlowIn(language) {
@@ -905,6 +905,7 @@ export function loansDialogsFlowIn(language) {
     await lookAtEditPage(page, press, shoot, { ...movementPage, opener: '[data-testid="movement-add"]', path: '#/loans/informal-loan/movement/new?loan=', name: 'movement-new-page' })
     await pressSelector(page, press, '[data-testid="movement-line"]')
     await page.waitForSelector('[data-testid="movement-page"]', { visible: true, timeout: 10_000 })
+    await elementSays(page, '[data-testid="movement-details"]', [words.movementEntry, 'Marko'], "the movement page does not name the Spending entry linked to Marko's last movement")
     await delay(400)
     await shoot('movement-page')
     await lookAtEditPage(page, press, shoot, { ...movementPage, opener: '[data-testid="movement-page-edit"]', path: '#/loans/informal-loan/movement/edit?movement=', name: 'movement-edit-page' })

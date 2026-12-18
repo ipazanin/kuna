@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, useTemplateRef } from 'vue'
 
+import { movementEntries, owningEntry } from '../application/movementEntries'
 import { movementLink } from '../../overview/presentation/loanLinks'
 import type { InformalLoanBook } from '../../workbook/domain/readLoanBook'
 import { whoOwes } from './informalLoanView'
@@ -21,7 +22,7 @@ import RecordRow from '../../../../shared/ui/RecordRow.vue'
 import { useVirtualRows } from '../../../../shared/ui/virtualRows'
 
 /**
- * An informal loan's movements, newest first, each opening its page, with what is owed after it. From 42rem, the room a 1024 px
+ * An informal loan's movements, newest first, each opening its page, with what is owed after it and where someone else paid for you. From 42rem, the room a 1024 px
  * window leaves beside the sidebar, it is a table. Every movement shows, and a long list renders only the rows near the window.
  */
 const props = defineProps<{
@@ -31,6 +32,14 @@ const props = defineProps<{
 }>()
 
 const table = roomAtLeast(42)
+
+const entries = computed(() => movementEntries())
+
+/** Where someone else paid for you on the movement, or an empty text when nobody did. */
+function paidForYou(line: MovementLine): string {
+  const owner = owningEntry(entries.value, line.movement)
+  return owner === null ? '' : words.movements.paidForYou(owner.payee)
+}
 
 const start = useTemplateRef<HTMLElement>('start')
 const movementKeys = computed(() => props.lines.map((line) => line.movement.id))
@@ -77,6 +86,7 @@ const shown = computed(() =>
           <th scope="row" class="cell-wraps text-start align-top font-normal wrap-anywhere">
             <DrillLink kind="record" :to="movementLink(line.movement)" class="text-highlighted">{{ line.kind }}</DrillLink>
             <span v-if="line.movement.note !== ''" class="block type-caption">{{ line.movement.note }}</span>
+            <span v-if="paidForYou(line) !== ''" class="block type-caption" data-testid="movement-line-paid-for-you">{{ paidForYou(line) }}</span>
           </th>
           <td class="text-end align-top"><MoneyText v-bind="line.amount" /></td>
           <td class="cell-wraps text-end align-top wrap-anywhere">
@@ -105,7 +115,7 @@ const shown = computed(() =>
           <ListRow
             :to="movementLink(line.movement)"
             :title="line.kind"
-            :caption="[dayLabel(line.movement.date), line.movement.note].filter((part) => part !== '').join(', ')"
+            :caption="[dayLabel(line.movement.date), line.movement.note, paidForYou(line)].filter((part) => part !== '').join(', ')"
             data-testid="movement-line"
           >
             <template #amount><MoneyText v-bind="line.amount" /></template>

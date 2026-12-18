@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef, watch } from 'vue'
+import { computed, ref, useId, useTemplateRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UFormField from '@nuxt/ui/components/FormField.vue'
@@ -7,6 +7,7 @@ import UInput from '@nuxt/ui/components/Input.vue'
 import USelect from '@nuxt/ui/components/Select.vue'
 
 import { MOVEMENT_WRITES, newMovement } from '../application/informalLoanWrites'
+import { movementEntries, owningEntry } from '../application/movementEntries'
 import { MOVEMENT_KIND_NAMES } from './informalLoanView'
 import { words } from './words'
 import { informalLoanLink, informalLoanNamed, LOANS_OVERVIEW_ROUTE, MOVEMENT_EDIT_ROUTE, movementLink, movementNamed } from '../../overview/presentation/loanLinks'
@@ -21,6 +22,7 @@ import { plainAmount } from '../../../../shared/money/money'
 import { typedAmount } from '../../../../shared/money/typedAmount'
 import { useRecordWrites } from '../../../../shared/storage/presentation/useRecordWrites'
 import DayField from '../../../../shared/ui/DayField.vue'
+import NoteLine from '../../../../shared/ui/NoteLine.vue'
 import EditPage from '../../../../shared/ui/EditPage.vue'
 import FormGrid from '../../../../shared/ui/FormGrid.vue'
 import MoneyInput from '../../../../shared/ui/MoneyInput.vue'
@@ -29,7 +31,8 @@ import { useTried } from '../../../../shared/ui/useTried'
 
 /**
  * Adds a movement to the informal loan `?loan=` names, or edits the movement `?movement=` names: one dated change to what the
- * loan owes, more borrowed, in money or in kind, or some repaid or forgiven.
+ * loan owes, more borrowed, in money or in kind, or some repaid or forgiven. A movement someone else paid for you keeps the date,
+ * amount and kind of its entry in Spending and is deleted with that entry, so only its note changes here.
  */
 const store = useLoansBooks()
 const { state } = store
@@ -46,6 +49,9 @@ const { record: editing } = useHeldRecord(
   () => (adding.value || state.workbook === null ? null : movementNamed(state.workbook, route.query.movement)),
   () => deleting.value,
 )
+const owner = computed(() => (editing.value === null ? null : owningEntry(movementEntries(), editing.value.movement)))
+const ownedNoteId = useId()
+const ownedNote = computed(() => (owner.value === null ? undefined : ownedNoteId))
 const loanBook = computed(() => (adding.value ? (state.workbook === null ? null : informalLoanNamed(state.workbook, route.query.loan)) : (editing.value?.book ?? null)))
 const pageState = computed(() => detailsStateOf(state, loanBook.value !== null))
 const back = computed(() => {
@@ -91,6 +97,7 @@ const parsedAmount = computed(() => {
 })
 
 const errors = computed(() => {
+  if (owner.value !== null) return { date: null, amount: null }
   const day = parseCivilDate(date.value)
   const loan = loanBook.value?.loan ?? null
   return {
@@ -110,8 +117,8 @@ async function save(): Promise<void> {
     if (await writes.write(words.movementForm.added, (unit) => unit.of(MOVEMENT_WRITES).add(typed), { failedTitle: loansWords.form.notAdded })) page.value?.leave(movementLink(typed))
     return
   }
-  if (await writes.write(words.movementForm.saved, (unit) => unit.of(MOVEMENT_WRITES).change(before, { ...typed, id: before.id }), { failedTitle: loansWords.form.notSaved }))
-    page.value?.leave(movementLink(before))
+  const after = owner.value === null ? { ...typed, id: before.id } : { ...before, note: typed.note }
+  if (await writes.write(words.movementForm.saved, (unit) => unit.of(MOVEMENT_WRITES).change(before, after), { failedTitle: loansWords.form.notSaved })) page.value?.leave(movementLink(before))
 }
 
 async function remove(): Promise<void> {
@@ -143,22 +150,24 @@ async function remove(): Promise<void> {
     @save="save"
   >
     <FormGrid data-testid="movement-form">
+      <NoteLine v-if="owner !== null" :id="ownedNoteId" tone="info" class="sm:col-span-2" data-testid="movement-owned-by-entry">{{ words.movementForm.ownedByEntry(owner.payee) }}</NoteLine>
       <UFormField :label="words.movementForm.date" :error="(tried && errors.date) || false">
-        <DayField v-model="date" class="w-full" data-testid="movement-date" />
+        <DayField v-model="date" :disabled="owner !== null" :aria-describedby="ownedNote" class="w-full" data-testid="movement-date" />
       </UFormField>
       <UFormField :label="words.movementForm.amount" :error="(tried && errors.amount) || false">
-        <MoneyInput v-model="amount" :placeholder="loansWords.form.amountPlaceholder" class="w-full" data-testid="movement-amount" />
+        <MoneyInput v-model="amount" :placeholder="loansWords.form.amountPlaceholder" :disabled="owner !== null" :aria-describedby="ownedNote" class="w-full" data-testid="movement-amount" />
       </UFormField>
       <UFormField :label="words.movementForm.kind" :help="KIND_HELP[kind]" class="sm:col-span-2">
-        <USelect v-model="kind" :items="KIND_ITEMS" class="w-full" data-testid="movement-kind" />
+        <USelect v-model="kind" :items="KIND_ITEMS" :disabled="owner !== null" class="w-full" data-testid="movement-kind" />
       </UFormField>
       <UFormField :label="loansWords.form.note" :help="words.movementForm.noteHelp" class="sm:col-span-2">
         <UInput v-model="note" class="w-full" data-testid="movement-note" />
       </UFormField>
     </FormGrid>
     <template #start>
+      <UButton v-if="owner !== null" :to="owner.to" :label="words.movementForm.deleteEntry" trailing-icon="i-lucide-arrow-right" color="neutral" variant="ghost" data-testid="movement-delete-entry" />
       <UButton
-        v-if="!adding && editing !== null"
+        v-else-if="!adding && editing !== null"
         :label="words.movementForm.delete"
         icon="i-lucide-trash-2"
         color="error"

@@ -32,6 +32,7 @@ import { tryName } from '../../bankLoans/presentation/savedTries'
 import { loanTermsErrors, shareChangeErrors, subsidyErrors, words as bankWords, wordsFor } from '../../bankLoans/presentation/words'
 import { checkedExpectedPlan } from '../../informalLoans/domain/expectedPlan'
 import { INFORMAL_LOAN_WRITES, MOVEMENT_WRITES, newInformalLoan, newMovement, removeInformalLoan } from '../../informalLoans/application/informalLoanWrites'
+import { movementEntries, owningEntry, owningEntryAmong } from '../../informalLoans/application/movementEntries'
 import { copyScenario, newLoanScenario, removeScenario, saveScenario } from '../../scenarios/application/scenarioWrites'
 import { words as scenarioWords } from '../../scenarios/presentation/words'
 import { REPAYMENTS } from '../../workbook/domain/bankLoan'
@@ -344,7 +345,8 @@ const LOAN_OPERATIONS: readonly AssistantOperation[] = [
   },
   {
     name: 'change-informal-loan',
-    about: 'Fixes an informal loan. expectedMonthly 0 takes the expected plan off. A plan field left null keeps what the plan had. Null leaves a field as it is.',
+    about:
+      'Fixes an informal loan. expectedMonthly 0 takes the expected plan off. A plan field left null keeps what the plan had. Null leaves a field as it is. direction stays while a movement of the loan is one someone else paid for you.',
     input: inputOf({
       loan: TEXT,
       name: TEXT_OR_NULL,
@@ -373,7 +375,7 @@ const LOAN_OPERATIONS: readonly AssistantOperation[] = [
   },
   {
     name: 'delete-informal-loan',
-    about: 'Deletes an informal loan with its movements.',
+    about: 'Deletes an informal loan with its movements, once no movement of it is one someone else paid for you.',
     input: inputOf({ loan: TEXT }),
     refs: { loan: INFORMAL_LOAN_RECORDS.name },
     creates: null,
@@ -391,7 +393,7 @@ const LOAN_OPERATIONS: readonly AssistantOperation[] = [
   },
   {
     name: 'change-movement',
-    about: 'Fixes a movement. Null leaves a field as it is.',
+    about: 'Fixes a movement. Null leaves a field as it is. A movement someone else paid for you takes only a new note, since its entry in Spending keeps the rest.',
     input: inputOf({ movement: TEXT, date: TEXT_OR_NULL, kind: choiceOrNull(MOVEMENT_KINDS), amount: NUMBER_OR_NULL, note: TEXT_OR_NULL }),
     refs: { movement: MOVEMENT_RECORDS.name },
     creates: null,
@@ -400,7 +402,7 @@ const LOAN_OPERATIONS: readonly AssistantOperation[] = [
   },
   {
     name: 'delete-movement',
-    about: 'Deletes a movement.',
+    about: 'Deletes a movement, but not one someone else paid for you, which goes when its entry in Spending does.',
     input: inputOf({ movement: TEXT }),
     refs: { movement: MOVEMENT_RECORDS.name },
     creates: null,
@@ -539,6 +541,12 @@ function planned(unit: UnitOfWork, { workbook, records }: OpenBooks<LoansBooks>,
     if (instalment !== null) printed.set(id, instalment)
   }
   const day = today()
+  const entries = movementEntries()
+  const entryOwningOn = (loan: InformalLoan) =>
+    owningEntryAmong(
+      entries,
+      book.readings.movements.facts.filter((movement) => movement.loan === loan.id),
+    )
 
   for (const { operation, input, as } of steps) {
     // The chat checked the input against this operation's schema, so each field has the type the schema gives it.
@@ -722,12 +730,18 @@ function planned(unit: UnitOfWork, { workbook, records }: OpenBooks<LoansBooks>,
           note: field['note'] ?? before.note,
           expected: expectedOf(field, before.expected, start),
         }
+        const owner = fields.direction === before.direction ? null : entryOwningOn(before)
+        if (owner !== null) throw new StepRefused(words.refusals.directionWithEntry(owner.payee))
         unit.of(INFORMAL_LOAN_WRITES).change(before, { ...newInformalLoan(namedInformalLoan(fields)), id: before.id })
         break
       }
-      case 'delete-informal-loan':
-        removeInformalLoan(unit, records, found(book.readings.informalLoans.facts, idOf(field['loan']), 'informal loan'))
+      case 'delete-informal-loan': {
+        const loan = found(book.readings.informalLoans.facts, idOf(field['loan']), 'informal loan')
+        const owner = entryOwningOn(loan)
+        if (owner !== null) throw new StepRefused(words.refusals.loanWithEntry(owner.payee))
+        removeInformalLoan(unit, records, loan)
         break
+      }
       case 'add-movement': {
         const loan = informalOf(field['loan'])
         unit.of(MOVEMENT_WRITES).add(newMovement({ loan: loan.id, date: dayOf(field['date']), kind: field['kind'], amount: positiveOf(field['amount'], 'amount'), note: field['note'] }))
@@ -735,18 +749,25 @@ function planned(unit: UnitOfWork, { workbook, records }: OpenBooks<LoansBooks>,
       }
       case 'change-movement': {
         const before = found(book.readings.movements.facts, idOf(field['movement']), 'movement')
-        unit.of(MOVEMENT_WRITES).change(before, {
+        const after = {
           ...before,
           date: field['date'] === null ? before.date : dayOf(field['date']),
           kind: choiceOf(MOVEMENT_KINDS, field['kind'], 'kind') ?? before.kind,
           amount: field['amount'] === null ? before.amount : positiveOf(field['amount'], 'amount'),
           note: field['note'] ?? before.note,
-        })
+        }
+        const owner = owningEntry(entries, before)
+        if (owner !== null && (after.date !== before.date || after.kind !== before.kind || after.amount !== before.amount)) throw new StepRefused(words.refusals.movementOfEntry(owner.payee))
+        unit.of(MOVEMENT_WRITES).change(before, after)
         break
       }
-      case 'delete-movement':
-        unit.of(MOVEMENT_WRITES).remove(found(book.readings.movements.facts, idOf(field['movement']), 'movement'))
+      case 'delete-movement': {
+        const movement = found(book.readings.movements.facts, idOf(field['movement']), 'movement')
+        const owner = owningEntry(entries, movement)
+        if (owner !== null) throw new StepRefused(words.refusals.movementOfEntry(owner.payee))
+        unit.of(MOVEMENT_WRITES).remove(movement)
         break
+      }
       default: {
         const scenario = planOfferStep(unit, records, book, operation, field, day, idOf)
         if (scenario === null) throw new StepRefused(words.refusals.noSuchOperation)

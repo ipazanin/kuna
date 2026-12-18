@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 
+import { entriesOf, movementEntries } from '../application/movementEntries'
 import { movementLines, whoOwes } from './informalLoanView'
 import { words } from './words'
 import { editMovementLink, informalLoanLink, LOANS_OVERVIEW_ROUTE, movementNamed } from '../../overview/presentation/loanLinks'
@@ -20,7 +21,7 @@ import KpiTile from '../../../../shared/ui/KpiTile.vue'
 import MoneyText from '../../../../shared/ui/MoneyText.vue'
 import { detailsStateOf } from '../../../../shared/ui/detailsPage'
 
-/** One movement of an informal loan: what happened and its amount, its day, what is owed after it and its note. Edit opens its edit page. */
+/** One movement of an informal loan: what happened and its amount, its day, what is owed after it, the entries in Spending linked to it and its note. Edit opens its edit page. */
 const { state } = useLoansBooks()
 const route = useRoute()
 
@@ -39,6 +40,12 @@ const facts = computed((): Fact[] => {
   return [
     { label: words.movementPage.date, value: dayLabel(shown.movement.date) },
     { label: words.movementPage.after, amount: { cents: absMoney(shown.owedAfter) }, caption: whoOwes(shown.owedAfter) },
+    ...entriesOf(movementEntries(), shown.movement).map((entry) => ({
+      label: words.movementPage.entry,
+      value: entry.payee,
+      links: [{ text: entry.payee, to: entry.to }],
+      ...(entry.ownsMovement ? { caption: words.movementPage.paidForYou } : {}),
+    })),
     ...(shown.movement.note === '' ? [] : [{ label: loansWords.form.note, value: shown.movement.note, wide: true }]),
   ]
 })

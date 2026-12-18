@@ -10,6 +10,7 @@ import { readStatementsThrough, statementPayments, statementPaymentsFrom } from 
 import { words as bankLoanWords } from './bankLoans/presentation/words'
 import { LOANS_HOME_CARD } from './home/presentation/loansHomeCard'
 import { loansHubFigures } from './home/presentation/loansHubFigures'
+import { movementEntriesFrom, readMovementEntriesThrough } from './informalLoans/application/movementEntries'
 import { words as informalLoanWords } from './informalLoans/presentation/words'
 import {
   BANK_LOAN_EDIT_ROUTE,
@@ -53,6 +54,7 @@ export const loansApp: AppContribution = {
   colour: '--app-loans',
   async install(shell) {
     readStatementsThrough(() => statementPaymentsFrom(shell.linkedRows(), LOANS_APP))
+    readMovementEntriesThrough(() => movementEntriesFrom(shell.linkedRows(), LOANS_APP))
     // Inline, not hoisted into a constant, so a production build folds it away with the fixture.
     if (import.meta.env.VITE_FAKE_WORKBOOK === 'true') {
       const { seedFakeLoans } = await import('./workbook/infrastructure/fake/seedFakeLoans')

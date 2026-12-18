@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed, ref, useId, useTemplateRef, watch } from 'vue'
+import { RouterLink, useRoute } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UFormField from '@nuxt/ui/components/FormField.vue'
 import UInput from '@nuxt/ui/components/Input.vue'
@@ -8,6 +8,7 @@ import URadioGroup from '@nuxt/ui/components/RadioGroup.vue'
 import USwitch from '@nuxt/ui/components/Switch.vue'
 
 import { INFORMAL_LOAN_WRITES, newInformalLoan, removeInformalLoan } from '../application/informalLoanWrites'
+import { movementEntries, owningEntryAmong } from '../application/movementEntries'
 import { INFORMAL_LOAN_EDIT_ROUTE, informalLoanLink, informalLoanNamed, LOANS_OVERVIEW_ROUTE } from '../../overview/presentation/loanLinks'
 import { useLoansBooks } from '../../workbook/application/loansStore'
 import { checkedExpectedPlan } from '../domain/expectedPlan'
@@ -21,6 +22,7 @@ import DayField from '../../../../shared/ui/DayField.vue'
 import EditPage from '../../../../shared/ui/EditPage.vue'
 import FormGrid from '../../../../shared/ui/FormGrid.vue'
 import MoneyInput from '../../../../shared/ui/MoneyInput.vue'
+import NoteLine from '../../../../shared/ui/NoteLine.vue'
 import { detailsStateOf, useHeldRecord } from '../../../../shared/ui/detailsPage'
 import { words as loansWords } from '../../words'
 import { words } from './words'
@@ -28,7 +30,7 @@ import { useTried } from '../../../../shared/ui/useTried'
 
 /**
  * Adds money owed between people, with no interest, or edits the loan `?loan=` names: who owes whom, from when, how much at the start,
- * and what the borrower means to repay each month.
+ * and what the borrower means to repay each month. A loan holding a movement someone else paid for you keeps who owes, and is deleted only once that entry in Spending is.
  */
 const store = useLoansBooks()
 const { state } = store
@@ -47,6 +49,9 @@ const { record: book } = useHeldRecord(
   () => (adding.value || state.workbook === null ? null : informalLoanNamed(state.workbook, route.query.loan)),
   () => deleting.value,
 )
+const owner = computed(() => (book.value === null ? null : owningEntryAmong(movementEntries(), book.value.movements)))
+const ownedNoteId = useId()
+const ownedNote = computed(() => (owner.value === null ? undefined : ownedNoteId))
 const pageState = computed(() => detailsStateOf(state, adding.value || book.value !== null))
 const back = computed(() => (adding.value || book.value === null ? { to: LOANS_OVERVIEW_ROUTE, label: words.allLoans } : { to: informalLoanLink(book.value.loan), label: book.value.loan.name }))
 const missing = { title: words.informalLoan, line: words.missing, icon: 'i-lucide-handshake' }
@@ -172,7 +177,11 @@ async function remove(): Promise<void> {
       <UFormField :label="words.loanForm.counterparty">
         <UInput v-model="counterparty" :placeholder="words.loanForm.counterpartyPlaceholder" class="w-full" />
       </UFormField>
-      <URadioGroup v-model="direction" :items="DIRECTIONS" :legend="words.loanForm.whoOwes" orientation="horizontal" />
+      <URadioGroup v-model="direction" :items="DIRECTIONS" :legend="words.loanForm.whoOwes" :disabled="owner !== null" :aria-describedby="ownedNote" orientation="horizontal" />
+      <NoteLine v-if="owner !== null" :id="ownedNoteId" tone="info" class="sm:col-span-2" data-testid="informal-loan-owned-by-entry">
+        {{ words.loanForm.entryHoldsMovement(owner.payee) }}
+        <RouterLink :to="owner.to" class="quiet-link inline-target">{{ words.loanForm.deleteEntryFirst }}</RouterLink>
+      </NoteLine>
       <UFormField :label="words.loanForm.opening" :error="(tried && errors.opening) || false">
         <MoneyInput v-model="opening" :placeholder="loansWords.form.amountPlaceholder" class="w-full" data-testid="informal-loan-opening" />
       </UFormField>
@@ -197,7 +206,7 @@ async function remove(): Promise<void> {
     </FormGrid>
     <template #start>
       <UButton
-        v-if="!adding && book !== null"
+        v-if="!adding && book !== null && owner === null"
         :label="words.loanForm.delete"
         icon="i-lucide-trash-2"
         color="error"

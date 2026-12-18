@@ -128,6 +128,10 @@ export const en = {
     termsNotAnOffer: 'Those terms are not an offer the Scenarios screen can take.',
     tryNotAnOffer: 'That is a try saved on a bank loan, not an offer. Delete it and save another.',
     changesWithKeep: 'changes is [] with laterTerms keep.',
+    movementOfEntry: (payee: string) =>
+      `Someone else paid for you on that movement, so its date, amount and kind follow the entry ${payee} in Spending, and it goes when that entry does. Change or delete the entry in Spending.`,
+    directionWithEntry: (payee: string) => `Someone else paid for you on a movement of that loan, through the entry ${payee} in Spending, so who owes stays as it is while that entry is there.`,
+    loanWithEntry: (payee: string) => `Someone else paid for you on a movement of that loan, through the entry ${payee} in Spending. Delete the entry in Spending first.`,
   },
 }
 
@@ -257,6 +261,10 @@ export const hr: Translation<typeof en> = {
     termsNotAnOffer: 'Ti uvjeti nisu ponuda koju zaslon Scenariji može primiti.',
     tryNotAnOffer: 'To je pokušaj spremljen na kreditu, a ne ponuda. Obrišite ga i spremite drugi.',
     changesWithKeep: '„changes” je [] uz „laterTerms” „keep”.',
+    movementOfEntry: (payee) =>
+      `Tu je promjenu netko drugi platio za vas, pa njezin datum, iznos i vrsta slijede unos „${payee}” u Potrošnji, a briše se s tim unosom. Promijenite ili obrišite unos u Potrošnji.`,
+    directionWithEntry: (payee) => `Jednu promjenu te pozajmice netko drugi platio je za vas, preko unosa „${payee}” u Potrošnji, pa tko duguje ostaje isto dok taj unos postoji.`,
+    loanWithEntry: (payee) => `Jednu promjenu te pozajmice netko drugi platio je za vas, preko unosa „${payee}” u Potrošnji. Najprije obrišite taj unos u Potrošnji.`,
   },
 }
 
