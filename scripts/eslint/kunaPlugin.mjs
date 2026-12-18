@@ -842,6 +842,10 @@ export const kunaPlugin = {
       ],
       'A pair of buttons that moves a row up or down is a MoveButtons, which keeps both at 44 px and alike in every list.',
     ),
+    'record-row-moves': refusedSyntax(
+      ['VElement[rawName=/^(?:RecordRow|record-row)$/] VElement[rawName=/^(?:MoveButtons|move-buttons)$/]'],
+      'A row that opens its page and moves up or down is a ListRow with page and its MoveButtons in #trailing, so its words end with the arrow before the buttons.',
+    ),
     'focus-outlines': {
       meta: { type: 'problem', schema: [] },
       create(context) {

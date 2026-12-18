@@ -1517,7 +1517,7 @@ export async function ruleRowOf(page, id) {
 
 /** Opens the rule's page from its row on the rules tab. */
 export async function openRule(page, press, id) {
-  const open = await (await ruleRowOf(page, id)).$('[data-testid="rule-open"]')
+  const open = await (await ruleRowOf(page, id)).$('a[href]')
   await open.evaluate((element) => element.scrollIntoView({ block: 'center' }))
   await delay(200)
   await press(open)

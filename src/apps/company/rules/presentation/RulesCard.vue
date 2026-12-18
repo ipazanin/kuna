@@ -7,9 +7,9 @@ import UButton from '@nuxt/ui/components/Button.vue'
 import USwitch from '@nuxt/ui/components/Switch.vue'
 
 import AppCard from '../../../../shared/ui/AppCard.vue'
-import DrillLink from '../../../../shared/ui/DrillLink.vue'
+import CutText from '../../../../shared/ui/CutText.vue'
+import ListRow from '../../../../shared/ui/ListRow.vue'
 import MoveButtons from '../../../../shared/ui/MoveButtons.vue'
-import RecordRow from '../../../../shared/ui/RecordRow.vue'
 import RemovableChip from '../../../../shared/ui/RemovableChip.vue'
 import ShowAllButton, { FIRST_SHOWN } from '../../../../shared/ui/ShowAllButton.vue'
 import { rulesFiling } from '../../../../shared/categorising/domain/rulesFiling'
@@ -151,51 +151,34 @@ function moveRule(rule: Rule, way: 'earlier' | 'later'): void {
 
     <template v-if="shown.length">
       <ol class="mt-3 divide-y divide-default border-t border-default" data-testid="rules-list">
-        <RecordRow
-          v-for="rule in listed"
-          :key="rule.id"
-          as="li"
-          :to="ruleLink(rule.id)"
-          class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 py-3 ps-4 pe-4 @2xl:grid-cols-[auto_minmax(0,1fr)_15rem_auto] @2xl:items-start @2xl:ps-5 @2xl:pe-5"
-          data-testid="rule-row"
-        >
-          <USwitch
-            :model-value="rule.enabled"
-            :label="rule.enabled ? words.tab.on : words.tab.off"
-            :aria-label="words.tab.switchName(rule.enabled, rule.id)"
-            class="pt-0.5"
-            @update:model-value="toggleRule(rule)"
-          />
-          <div :class="{ 'opacity-60': !rule.enabled }">
-            <p class="flex flex-wrap items-center gap-2">
-              <DrillLink kind="record" :to="ruleLink(rule.id)" class="identifier text-highlighted" data-testid="rule-open">{{ rule.id }}</DrillLink>
-              <UBadge :label="rule.confidence === 'rule' ? words.tab.settles : words.tab.waitsForReview" :color="rule.confidence === 'rule' ? 'neutral' : 'info'" variant="subtle" size="sm" />
-            </p>
-            <ul class="mt-1.5 flex flex-wrap gap-1.5">
-              <li v-for="condition in rule.conditions" :key="condition.column" class="rounded-control bg-elevated px-2 py-px type-caption wrap-anywhere">{{ conditionInWords(condition) }}</li>
-            </ul>
-            <p v-if="rule.note" class="mt-1.5 type-caption" data-testid="rule-note">{{ rule.note }}</p>
-          </div>
-          <div class="col-start-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 @2xl:col-start-3 @2xl:flex-col @2xl:items-start" :class="{ 'opacity-60': !rule.enabled }">
-            <span class="flex min-w-0 flex-wrap items-center gap-1.5">
-              <CategoryChip :category="rule.category" :bucket="bucketBySlug.get(rule.category) ?? UNCLASSIFIED" />
-              <UBadge
-                v-for="label in rule.labels ?? []"
-                :key="label"
-                :label="labelNames.get(label) ?? ''"
-                icon="i-lucide-tag"
-                color="neutral"
-                variant="subtle"
-                size="sm"
-                class="max-w-full"
-                data-testid="rule-label"
-              />
+        <ListRow v-for="rule in listed" :key="rule.id" :title="rule.id" :quiet="!rule.enabled" :page="ruleLink(rule.id)" data-testid="rule-row">
+          <template #title>
+            <span class="me-2 identifier">{{ rule.id }}</span>
+            <UBadge
+              :label="rule.confidence === 'rule' ? words.tab.settles : words.tab.waitsForReview"
+              :color="rule.confidence === 'rule' ? 'neutral' : 'info'"
+              variant="subtle"
+              size="sm"
+              class="align-middle"
+            />
+          </template>
+          <template #details>
+            <span class="flex flex-col gap-1.5" :class="{ 'opacity-60': !rule.enabled }">
+              <span class="flex flex-wrap gap-1.5">
+                <span v-for="condition in rule.conditions" :key="condition.column" class="rounded-control bg-elevated px-2 py-px type-caption wrap-anywhere">{{ conditionInWords(condition) }}</span>
+              </span>
+              <span v-if="rule.note" class="type-caption" data-testid="rule-note">{{ rule.note }}</span>
+              <span class="flex min-w-0 flex-wrap items-center gap-1.5">
+                <CategoryChip :category="rule.category" :bucket="bucketBySlug.get(rule.category) ?? UNCLASSIFIED" />
+                <UBadge v-for="label in rule.labels ?? []" :key="label" icon="i-lucide-tag" color="neutral" variant="subtle" size="sm" class="max-w-full" data-testid="rule-label">
+                  <CutText class="min-w-0">{{ labelNames.get(label) ?? '' }}</CutText>
+                </UBadge>
+              </span>
+              <span class="figure type-caption">{{ words.tab.decides(decided.get(rule.id) ?? 0, rule.order) }}</span>
             </span>
-            <p class="figure type-caption">{{ words.tab.decides(decided.get(rule.id) ?? 0, rule.order) }}</p>
-          </div>
-          <div class="col-start-2 flex justify-end gap-1 @2xl:col-start-4">
+          </template>
+          <template v-if="shownFor === null" #trailing>
             <MoveButtons
-              v-if="shownFor === null"
               :up-label="words.tab.earlier(rule.id)"
               :down-label="words.tab.later(rule.id)"
               :first="rule === ordered[0]"
@@ -203,8 +186,15 @@ function moveRule(rule: Rule, way: 'earlier' | 'later'): void {
               @up="moveRule(rule, 'earlier')"
               @down="moveRule(rule, 'later')"
             />
-          </div>
-        </RecordRow>
+          </template>
+          <USwitch
+            :model-value="rule.enabled"
+            :label="rule.enabled ? words.tab.on : words.tab.off"
+            :aria-label="words.tab.switchName(rule.enabled, rule.id)"
+            class="self-start"
+            @update:model-value="toggleRule(rule)"
+          />
+        </ListRow>
       </ol>
       <ShowAllButton v-if="shown.length > FIRST_SHOWN" v-model:expanded="allShown" :total="shown.length" class="px-4 pt-3 sm:px-5" />
       <div class="h-2" />

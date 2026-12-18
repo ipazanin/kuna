@@ -202,7 +202,7 @@ async function move(rule: SpendingRule, name: string, direction: 'up' | 'down'):
           <p v-for="warning in warnings" :key="warning.key" class="break-words">{{ warning.text }}</p>
         </template>
       </UAlert>
-      <ol v-if="rules.length > 0" class="flex flex-col pt-1 pb-2" data-testid="spending-rule-list">
+      <ol v-if="rules.length > 0" class="row-list near-figures flex flex-col pt-1 pb-2" data-testid="spending-rule-list">
         <ListRow
           v-for="{ rule, first, last, tests, name, files, labels, goesTo } in rules"
           :key="rule.id"

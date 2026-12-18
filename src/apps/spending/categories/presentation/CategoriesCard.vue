@@ -20,9 +20,8 @@ import { useRecordWrites } from '../../../../shared/storage/presentation/useReco
 import AppCard from '../../../../shared/ui/AppCard.vue'
 import { rememberCollapse, storedCollapse } from '../../../../shared/ui/cardCollapse'
 import CountLink from '../../../../shared/ui/CountLink.vue'
-import DrillLink from '../../../../shared/ui/DrillLink.vue'
+import ListRow from '../../../../shared/ui/ListRow.vue'
 import MoveButtons from '../../../../shared/ui/MoveButtons.vue'
-import RecordRow from '../../../../shared/ui/RecordRow.vue'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 
 /** The spending groups with their children, then Income, then the fixed categories apart, each opening its page and moving up or down, with a link to the rules that file under it. A group and a category are added on a page of their own. */
@@ -88,7 +87,7 @@ async function move(siblings: readonly Category[], place: number, step: -1 | 1):
     </template>
     <div class="flex flex-col pt-3 pb-2">
       <section v-for="section in sections" :key="section.group.id">
-        <div class="group-row flex items-center gap-2 ps-2 pe-4 sm:ps-3 sm:pe-5" data-testid="spending-category-row">
+        <div class="group-row flex items-center gap-2 px-2 sm:px-3" data-testid="spending-category-row">
           <div class="flex min-w-0 flex-1 flex-col items-start">
             <CategoryGroupHeading
               :name="section.group.name"
@@ -119,23 +118,20 @@ async function move(siblings: readonly Category[], place: number, step: -1 | 1):
         </div>
         <div v-show="!folded(section.group.id)" :id="`${foldsId}-${section.group.id}`">
           <ul class="flex flex-col">
-            <RecordRow
+            <ListRow
               v-for="(child, place) in section.children"
               :key="child.id"
-              as="li"
-              :to="categoryLink(child)"
-              class="flex items-center gap-2 border-b border-default ps-8 pe-4 sm:ps-9 sm:pe-5"
+              :title="child.name"
+              :quiet="child.hidden"
+              :page="categoryLink(child)"
+              class="border-b border-default ps-4"
               data-testid="spending-category-row"
             >
-              <span class="size-2 shrink-0 rounded-[2px]" :style="{ background: `var(${colourOf(child)})` }" aria-hidden="true" />
-              <span class="flex min-w-0 flex-1 flex-col items-start py-2">
-                <DrillLink kind="record" :to="categoryLink(child)" in-cell class="break-words" :class="child.hidden ? 'type-aside' : 'type-row-title'" data-testid="spending-category-open">{{
-                  child.name
-                }}</DrillLink>
-                <CountLink v-bind="rulesCountLink(rulesInto.get(child.id) ?? 0, child.name)" :to="rulesIntoCategoryLink(child)" />
-              </span>
-              <UBadge v-if="child.hidden" :label="words.hidden" icon="i-lucide-eye-off" color="neutral" variant="subtle" size="sm" />
-              <div class="flex shrink-0 items-center">
+              <template #lead><span class="size-2 rounded-[2px]" :style="{ background: `var(${colourOf(child)})` }" /></template>
+              <template v-if="child.hidden" #details>
+                <UBadge :label="words.hidden" icon="i-lucide-eye-off" color="neutral" variant="subtle" size="sm" class="self-start" />
+              </template>
+              <template #trailing>
                 <MoveButtons
                   :up-label="words.moveUp(child.name)"
                   :down-label="words.moveDown(child.name)"
@@ -146,8 +142,11 @@ async function move(siblings: readonly Category[], place: number, step: -1 | 1):
                   @up="move(section.children, place, -1)"
                   @down="move(section.children, place, 1)"
                 />
-              </div>
-            </RecordRow>
+              </template>
+              <template v-if="rulesInto.has(child.id)" #default>
+                <CountLink v-bind="rulesCountLink(rulesInto.get(child.id) ?? 0, child.name)" :to="rulesIntoCategoryLink(child)" class="self-start" />
+              </template>
+            </ListRow>
           </ul>
           <div class="ps-6 pe-4 pt-1 pb-3 sm:ps-7 sm:pe-5">
             <UButton
@@ -168,21 +167,20 @@ async function move(siblings: readonly Category[], place: number, step: -1 | 1):
           <CategoryGroupHeading :name="words.fixedHeading" :folded="folded(FIXED_FOLD)" :controls="`${foldsId}-${FIXED_FOLD}`" :count="fixed.length" @toggle="toggleFold(FIXED_FOLD)" />
         </div>
         <ul v-show="!folded(FIXED_FOLD)" :id="`${foldsId}-${FIXED_FOLD}`" class="flex flex-col">
-          <RecordRow
+          <ListRow
             v-for="{ category, kind } in fixed"
             :key="category.id"
-            as="li"
-            :to="categoryLink(category)"
-            class="flex items-center gap-2 border-b border-default px-4 last:border-b-0 sm:px-5"
+            :title="category.name"
+            :caption="words.fixedCounts[kind]"
+            :page="categoryLink(category)"
+            class="border-b border-default last:border-b-0"
             data-testid="spending-category-row"
           >
-            <span class="size-2 shrink-0 rounded-[2px]" :style="{ background: `var(${colourOf(category)})` }" aria-hidden="true" />
-            <div class="flex min-w-0 flex-1 flex-col items-start py-2">
-              <DrillLink kind="record" :to="categoryLink(category)" in-cell class="break-words type-row-title" data-testid="spending-category-open">{{ category.name }}</DrillLink>
-              <span class="type-caption">{{ words.fixedCounts[kind] }}</span>
-              <CountLink v-bind="rulesCountLink(rulesInto.get(category.id) ?? 0, category.name)" :to="rulesIntoCategoryLink(category)" />
-            </div>
-          </RecordRow>
+            <template #lead><span class="size-2 rounded-[2px]" :style="{ background: `var(${colourOf(category)})` }" /></template>
+            <template v-if="rulesInto.has(category.id)" #default>
+              <CountLink v-bind="rulesCountLink(rulesInto.get(category.id) ?? 0, category.name)" :to="rulesIntoCategoryLink(category)" class="self-start" />
+            </template>
+          </ListRow>
         </ul>
       </section>
     </div>

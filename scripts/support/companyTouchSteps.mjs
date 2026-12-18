@@ -1565,7 +1565,7 @@ export function companyEditTouchSteps({ page, context, width, shoot, BASE, class
     await page.waitForSelector('[data-testid="rule-row"]')
     await inspect(page, `${width}px rules tab`)
     await shoot('rules-tab')
-    await page.tap('[data-testid="rule-row"] [data-testid="rule-open"]')
+    await page.tap('[data-testid="rule-row"] a[href]')
     await page.waitForSelector('[data-testid="company-rule-page-edit"]')
     await inspect(page, `${width}px rule page`)
     await page.tap('[data-testid="company-rule-page-edit"]')

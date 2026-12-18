@@ -380,16 +380,20 @@ export function spendingRuleWithdrawalFlowIn(language) {
   }
 }
 
+/** A group's name in its heading, or a category's title in its row, on Sorting's Categories card. */
+const SPENDING_CATEGORY_NAME = '[data-testid="spending-category-row"] :is([data-testid="spending-category-open"], .list-row-title)'
+
 /** The names of the rows of Spending's categories card, in their order. */
 function spendingCategoryNames(page) {
-  return page.$$eval('[data-testid="spending-category-row"]', (rows) => rows.map((row) => row.querySelector('.min-w-0')?.firstChild?.textContent?.trim() ?? ''))
+  return page.$$eval(SPENDING_CATEGORY_NAME, (names) => names.map((name) => name.textContent?.trim() ?? ''))
 }
 
 async function spendingCategoryShown(page, name, shown) {
   await page
     .waitForFunction(
-      (wanted, expected) => [...document.querySelectorAll('[data-testid="spending-category-row"] .min-w-0')].some((cell) => cell.textContent?.trim() === wanted) === expected,
+      (selector, wanted, expected) => [...document.querySelectorAll(selector)].some((cell) => cell.textContent?.trim() === wanted) === expected,
       { timeout: 10_000 },
+      SPENDING_CATEGORY_NAME,
       name,
       shown,
     )
@@ -404,8 +408,9 @@ const CATEGORY_PAGE = '[data-testid="spending-category-page"]'
 async function openSpendingCategory(page, press, name) {
   const link = await page
     .waitForFunction(
-      (wanted) => [...document.querySelectorAll('[data-testid="spending-categories"] [data-testid="spending-category-open"]')].find((found) => found.textContent?.trim() === wanted) ?? null,
+      (selector, wanted) => [...document.querySelectorAll(selector)].find((found) => found.textContent?.trim() === wanted)?.closest('a') ?? null,
       { timeout: 10_000 },
+      SPENDING_CATEGORY_NAME,
       name,
     )
     .catch(() => {

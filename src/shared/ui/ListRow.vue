@@ -62,6 +62,8 @@ const slots = defineSlots<{
   caption?: () => unknown
   details?: () => unknown
   amount?: () => unknown
+  /** The title when it needs markup, such as a rule's id in the identifier style. The `title` prop still names the row. */
+  title?: () => unknown
   /** A dot-sized mark before the title on its first line, such as a category's dot. */
   lead?: () => unknown
   /** A control at the end of the row, beside its words: on the title's line in a row that `opens`, such as an entry's receipt camera, and centred against the words in a plain row, such as a Copy button beside a value. A row that opens a page or is a button takes none. */
@@ -78,8 +80,10 @@ const linksPage = computed(() => props.page !== undefined && !picking.value)
 const outOfPicking = computed(() => picking.value && props.nested && props.unpickable)
 /** Whether the row opens no page and nothing in place while it is not being picked, which the visual check allows only for the rows it names. */
 const opensNothing = computed(() => props.as !== 'button' && props.to === undefined && props.page === undefined && !props.opens && !picking.value)
+/** The gutter that starts a line under the row's title past its lead, as the words of a nested row do. */
+const pastLead = computed(() => (props.flush ? 'ps-5.5' : 'ps-9.5 pe-4 sm:ps-10.5 sm:pe-5'))
 const gutter = computed(() => {
-  if (props.nested) return props.flush ? 'ps-5.5' : 'ps-9.5 pe-4 sm:ps-10.5 sm:pe-5'
+  if (props.nested) return pastLead.value
   return props.flush ? '' : 'px-4 sm:px-5'
 })
 const height = computed(() => (props.nested ? 'py-1.5' : 'py-3'))
@@ -98,6 +102,11 @@ function actsUnder(): boolean {
 /** Whether the actions sit under a link of the row's words, so only the words light up on hover and the actions keep the row's gutter. */
 function linkActs(): boolean {
   return linksPage.value && actsUnder()
+}
+
+/** The gutter of the actions under a link of the row's words, which start under its title, past a lead such as a category's dot. */
+function actionsGutter(): string {
+  return slots.lead !== undefined && !props.nested ? pastLead.value : gutter.value
 }
 
 function press(): void {
@@ -154,7 +163,9 @@ function press(): void {
           <slot name="lead" />
         </span>
         <span class="list-row-lines min-w-0 flex-1">
-          <span class="list-row-title break-words" :class="titleLook">{{ title }}</span>
+          <span class="list-row-title break-words" :class="titleLook"
+            ><slot name="title">{{ title }}</slot></span
+          >
           <span v-if="$slots.amount" class="list-row-amount" :class="nested ? 'text-xs' : 'text-sm'">
             <slot name="amount" />
           </span>
@@ -176,7 +187,7 @@ function press(): void {
     <span v-if="to !== undefined" class="flex h-5 shrink-0 items-center" data-row-arrow>
       <UIcon name="i-lucide-chevron-right" class="size-4 text-muted" aria-hidden="true" />
     </span>
-    <div v-if="linkActs()" class="flex flex-col gap-2" :class="[nested ? 'pb-1.5' : 'pb-3', gutter]">
+    <div v-if="linkActs()" class="flex flex-col gap-2" :class="[nested ? 'pb-1.5' : 'pb-3', actionsGutter()]">
       <slot />
     </div>
     <slot v-else-if="actsUnder()" />
