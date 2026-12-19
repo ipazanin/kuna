@@ -20,6 +20,8 @@ import { decidingRule } from '../src/apps/spending/statements/domain/spendingCat
 import { recipeStatement } from '../src/apps/spending/statements/domain/recipeStatement'
 import { REVOLUT_STATEMENT } from '../src/apps/spending/statements/domain/revolutRecipe'
 import { en as statementWords } from '../src/apps/spending/statements/domain/words'
+import { en as accountWords } from '../src/apps/spending/accounts/application/words'
+import { en as receiptWords } from '../src/apps/spending/receipts/application/words'
 import { statementDryRun } from '../src/apps/spending/statements/domain/statementDryRun'
 import { SAMPLE_LOAN_FILE_NAME, sampleLoanCsv } from '../src/apps/spending/statements/infrastructure/fake/sampleRevolutFiles'
 import { monthOf } from '../src/shared/calendar/monthKey'
@@ -225,10 +227,10 @@ describe('the fake books', () => {
     const meta = { id: 'import', source: 'browser' as const, title: 'import', syncedAt: '2026-11-04T09:00:00.000Z', lastExportedAt: null, unexportedSince: null }
     const spending = SPENDING_DOCUMENT.read({ meta, revision: '1', document: fakeSpendingDocument(meta.syncedAt, 'statements', day) }).workbook
     const loans = LOANS_DOCUMENT.read({ meta, revision: '1', document: fakeLoansDocument(meta.syncedAt) }).workbook
-    const reading = recipeStatement(REVOLUT_STATEMENT, await readFirstSheetCells(sampleLoanCsv(day)), SAMPLE_LOAN_FILE_NAME, spending, statementWords.feeOn)
+    const reading = recipeStatement(REVOLUT_STATEMENT, await readFirstSheetCells(sampleLoanCsv(day)), SAMPLE_LOAN_FILE_NAME, spending, statementWords.feeOn, accountWords.draftName)
     if (!('statement' in reading)) throw new Error(reading.refused.kind)
 
-    const run = statementDryRun(spending, reading.statement, day, {
+    const run = statementDryRun(spending, reading.statement, day, receiptWords.difference, {
       targets: loanTargetsFrom(loanTargetsOf(loans)),
       language: 'en',
       notes: { interest: 'Interest', difference: 'Difference from the plan' },

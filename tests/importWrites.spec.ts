@@ -23,7 +23,7 @@ import { moneyFromCents } from '../src/shared/money/money'
 import type { Money } from '../src/shared/money/money'
 import { AN_ID, browserHarness, forgetCaches, driveHarness, ruleRow, workbookGrids } from './fixtures/writeBack'
 import type { WriteBackHarness } from './fixtures/writeBack'
-import { factText, noteText, refusalText } from '../src/apps/company/imports/presentation/dryRunWords'
+import { factText, noteText, refusalText } from '../src/apps/company/imports/application/dryRunWords'
 import { BY_HAND_SOURCES } from '../src/apps/company/workbook/domain/workbook'
 import { camtFile } from '../src/apps/company/imports/infrastructure/importFiles'
 

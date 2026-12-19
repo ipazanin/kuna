@@ -14,6 +14,7 @@ import { canKeepPhotoNow, receiptPhotos } from './receiptPhotosPort'
 import { useReceiptPhoto } from './useReceiptPhoto'
 import { useReceiptSave } from './useReceiptSave'
 import { words } from './words'
+import { words as receiptNoteWords } from '../application/words'
 import { writeReceiptSplit } from '../application/receiptWrites'
 import { NEW_ENTRY, heldReceiptOf, placeOf, receiptAccounts, receiptMatches } from '../domain/receiptMatch'
 import type { ReceiptCandidate } from '../domain/receiptMatch'
@@ -301,7 +302,7 @@ async function save(): Promise<void> {
       words.saved,
       (unit) => {
         addCarried(unit, carried)
-        const split = receiptSplit({ ...draft, photo: photoId }, where, typed.parts)
+        const split = receiptSplit({ ...draft, photo: photoId }, where, typed.parts, receiptNoteWords.difference)
         filing.addFor(unit, split.lines)
         writeReceiptSplit(unit, records, split)
       },

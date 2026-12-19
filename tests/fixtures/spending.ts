@@ -22,6 +22,7 @@ import { writeRows } from '../../src/apps/spending/entries/application/rowRecord
 import type { SpendingBook, SpendingRecords } from '../../src/apps/spending/workbook/domain/readSpendingBook'
 import { mainCategoryOf } from '../../src/shared/categorising/domain/mainCategory'
 import { statementDryRun } from '../../src/apps/spending/statements/domain/statementDryRun'
+import { en as receiptWords } from '../../src/apps/spending/receipts/application/words'
 import type { StatementDryRun } from '../../src/apps/spending/statements/domain/statementDryRun'
 import type { RowChange } from '../../src/apps/spending/statements/domain/spendingCategorisation'
 import type { StatementRows } from '../../src/apps/spending/statements/domain/statementRows'
@@ -318,7 +319,7 @@ export function refiled(before: StoredRow, after: StoredRow): { readonly before:
 
 /** The dry run of a statement, its rows as `filedRun` gives them. */
 export function filedDryRun(book: SpendingBook, statement: StatementRows, day: CivilDate, newKey?: () => string): ReturnType<typeof filedRun<StatementDryRun>> {
-  return filedRun(statementDryRun(book, statement, day, null, newKey), book)
+  return filedRun(statementDryRun(book, statement, day, receiptWords.difference, null, newKey), book)
 }
 
 export function transactionId(place: number): RecordId {

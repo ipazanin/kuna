@@ -40,6 +40,7 @@ import { recordsOf } from '../src/shared/storage/domain/recordsRead'
 import type { TransactionItem } from '../src/apps/spending/workbook/domain/transactionItem'
 import { accountMoneyFromAmount } from '../src/shared/money/accountMoney'
 import { moneyFromAmount } from '../src/shared/money/money'
+import { en as receiptWords } from '../src/apps/spending/receipts/application/words'
 import { civil, month } from './fixtures/ledger'
 import { ACCOUNTS, ACCOUNTS_BY_HAND, CASH, CATEGORIES, addEntries, category, filedRows, row, wholeItems, wholeReceiptLines } from './fixtures/spending'
 import { SPENDING, browserHarness, forgetCaches } from './fixtures/writeBack'
@@ -97,7 +98,9 @@ describe('a confirmed receipt', () => {
     const card = await withRow(store, row(OTP, '2026-11-04', -23.49, null, { source: 'statement', importKey: 'key-1', categorisedBy: null }))
     const before = store.state.workbook!.transactions
 
-    const written = await store.write('Saved', (unit) => writeReceiptSplit(unit, store.state.records!, receiptSplit(DRAFT, rowPlace(card, store.state.workbook?.items ?? []), WHOLE)))
+    const written = await store.write('Saved', (unit) =>
+      writeReceiptSplit(unit, store.state.records!, receiptSplit(DRAFT, rowPlace(card, store.state.workbook?.items ?? []), WHOLE, receiptWords.difference)),
+    )
 
     const book = store.state.workbook!
     expect(book.problems).toEqual([])
@@ -116,14 +119,14 @@ describe('a confirmed receipt', () => {
   it("takes the merchant from the row when you typed none, and keeps the row's own payee when you did", async () => {
     const card = row(OTP, '2026-11-04', -23.49, null, { payee: 'POS 0412' })
 
-    expect(receiptSplit({ ...DRAFT, merchant: '' }, rowPlace(card, []), WHOLE).receipt.merchant).toBe('POS 0412')
-    expect(receiptSplit(DRAFT, rowPlace(card, []), WHOLE).row!.payee).toBe('POS 0412')
+    expect(receiptSplit({ ...DRAFT, merchant: '' }, rowPlace(card, []), WHOLE, receiptWords.difference).receipt.merchant).toBe('POS 0412')
+    expect(receiptSplit(DRAFT, rowPlace(card, []), WHOLE, receiptWords.difference).row!.payee).toBe('POS 0412')
   })
 
   it('adds one Difference line for a near match, so the lines add up to the row and its spending is what left the account', async () => {
     const store = await spendingStore()
     const card = await withRow(store, row(OTP, '2026-11-04', -25, null))
-    await store.write('Saved', (unit) => writeReceiptSplit(unit, store.state.records!, receiptSplit(DRAFT, rowPlace(card, store.state.workbook?.items ?? []), WHOLE)))
+    await store.write('Saved', (unit) => writeReceiptSplit(unit, store.state.records!, receiptSplit(DRAFT, rowPlace(card, store.state.workbook?.items ?? []), WHOLE, receiptWords.difference)))
 
     const book = store.state.workbook!
     expect(book.problems).toEqual([])
@@ -136,7 +139,7 @@ describe('a confirmed receipt', () => {
 
   it('makes a row of source receipt when none matched, on the account picked, which a later import fills and keeps split', async () => {
     const store = await spendingStore()
-    await store.write('Saved', (unit) => writeReceiptSplit(unit, store.state.records!, receiptSplit(DRAFT, { account: OTP }, WHOLE)))
+    await store.write('Saved', (unit) => writeReceiptSplit(unit, store.state.records!, receiptSplit(DRAFT, { account: OTP }, WHOLE, receiptWords.difference)))
     const [made] = filedRows(store.state.workbook!)
     expect(made).toMatchObject({
       account: OTP.id,
@@ -168,7 +171,7 @@ describe('a confirmed receipt', () => {
       ],
       fileNotes: [],
     }
-    const run = statementDryRun(store.state.workbook!, statement, civil('2026-11-06'))
+    const run = statementDryRun(store.state.workbook!, statement, civil('2026-11-06'), receiptWords.difference)
     expect([run.newRows, run.filled]).toEqual([0, 1])
     await store.write('Imported', (unit) => writeDryRun(unit, store.state.records!, run))
 
@@ -179,8 +182,8 @@ describe('a confirmed receipt', () => {
   })
 
   it('makes a typed row on a cash account, since no statement ever fills it, and a receipt row on a bank account kept by hand for the statement to fill', async () => {
-    const onCash = receiptSplit(DRAFT, { account: CASH }, WHOLE)
-    const onBank = receiptSplit(DRAFT, { account: OTP }, WHOLE)
+    const onCash = receiptSplit(DRAFT, { account: CASH }, WHOLE, receiptWords.difference)
+    const onBank = receiptSplit(DRAFT, { account: OTP }, WHOLE, receiptWords.difference)
 
     expect([onCash.row!.account, onCash.row!.source]).toEqual([CASH.id, 'typed'])
     expect([onBank.row!.account, onBank.row!.source]).toEqual([OTP.id, 'receipt'])
@@ -189,7 +192,7 @@ describe('a confirmed receipt', () => {
   it('stays out of the balance: the row moves it once, whichever lines it has', async () => {
     const store = await spendingStore()
     const balances = bookSums(store)
-    await store.write('Saved', (unit) => writeReceiptSplit(unit, store.state.records!, receiptSplit(DRAFT, { account: CASH }, WHOLE)))
+    await store.write('Saved', (unit) => writeReceiptSplit(unit, store.state.records!, receiptSplit(DRAFT, { account: CASH }, WHOLE, receiptWords.difference)))
 
     const after = bookSums(store)
     expect(after[3]! - balances[3]!).toBe(accountMoneyFromAmount(-23.49))
@@ -206,7 +209,7 @@ describe('a receipt read into lines', () => {
   it('files the row under the category most of the money is under, with a line each', async () => {
     const store = await spendingStore()
     const card = await withRow(store, row(OTP, '2026-11-04', -23.49, null))
-    await store.write('Saved', (unit) => writeReceiptSplit(unit, store.state.records!, receiptSplit(DRAFT, rowPlace(card, store.state.workbook?.items ?? []), PARTS)))
+    await store.write('Saved', (unit) => writeReceiptSplit(unit, store.state.records!, receiptSplit(DRAFT, rowPlace(card, store.state.workbook?.items ?? []), PARTS, receiptWords.difference)))
 
     const book = store.state.workbook!
     expect(book.problems).toEqual([])
@@ -220,7 +223,7 @@ describe('a receipt read into lines', () => {
   })
 
   it('keeps the lines as confirmed when they do not add up, and shows what is left as one Difference line', () => {
-    const { lines } = receiptSplit(DRAFT, { account: OTP }, [{ ...PARTS[0]!, amount: accountMoneyFromAmount(-14.5) }, PARTS[1]!])
+    const { lines } = receiptSplit(DRAFT, { account: OTP }, [{ ...PARTS[0]!, amount: accountMoneyFromAmount(-14.5) }, PARTS[1]!], receiptWords.difference)
 
     expect(lines.map((line) => [line.amount, line.note === 'Difference'])).toEqual([
       [accountMoneyFromAmount(-14.5), false],
@@ -241,6 +244,7 @@ describe('a receipt read into lines', () => {
           { ...DRAFT, buyerOib: '11111111119' },
           rowPlace(card, store.state.workbook?.items ?? []),
           PARTS.map((part) => ({ ...part, category: company })),
+          receiptWords.difference,
         ),
       ),
     )
@@ -267,7 +271,7 @@ describe('a row a receipt split', () => {
   async function splitStore() {
     const store = await spendingStore()
     const card = await withRow(store, row(OTP, '2026-11-04', -23.49, null))
-    await store.write('Saved', (unit) => writeReceiptSplit(unit, store.state.records!, receiptSplit(DRAFT, rowPlace(card, store.state.workbook?.items ?? []), WHOLE)))
+    await store.write('Saved', (unit) => writeReceiptSplit(unit, store.state.records!, receiptSplit(DRAFT, rowPlace(card, store.state.workbook?.items ?? []), WHOLE, receiptWords.difference)))
     return { store, split: store.state.workbook!.transactions[0]! }
   }
 
@@ -338,7 +342,7 @@ describe('a row a receipt split', () => {
 
   it('takes a Difference line when a near bank row joins it, so its lines keep adding up', async () => {
     const store = await spendingStore()
-    await store.write('Saved', (unit) => writeReceiptSplit(unit, store.state.records!, receiptSplit(DRAFT, { account: OTP }, WHOLE)))
+    await store.write('Saved', (unit) => writeReceiptSplit(unit, store.state.records!, receiptSplit(DRAFT, { account: OTP }, WHOLE, receiptWords.difference)))
     const statement = {
       label: 'export.csv',
       rows: [
@@ -359,7 +363,7 @@ describe('a row a receipt split', () => {
       ],
       fileNotes: [],
     }
-    await store.write('Imported', (unit) => writeDryRun(unit, store.state.records!, statementDryRun(store.state.workbook!, statement, civil('2026-11-06'))))
+    await store.write('Imported', (unit) => writeDryRun(unit, store.state.records!, statementDryRun(store.state.workbook!, statement, civil('2026-11-06'), receiptWords.difference)))
     const near = reviewQueue(store.state.workbook!, civil('2026-11-06')).waiting[0]!.maybeTyped!
 
     await store.write('Joined', (unit) => joinWithTyped(unit, store.state.records!, near.typed, near.bank))
@@ -392,7 +396,7 @@ describe('the lines of a receipt in place of what a row held', () => {
     const card = await withRow(store, row(OTP, '2026-11-04', -23.49, 'Food/Groceries'))
     const trip = await labelled(store, [card], 'Prague')
 
-    await store.write('Saved', (unit) => writeReceiptSplit(unit, store.state.records!, receiptSplit(DRAFT, rowPlace(card, store.state.workbook!.items), LINES)))
+    await store.write('Saved', (unit) => writeReceiptSplit(unit, store.state.records!, receiptSplit(DRAFT, rowPlace(card, store.state.workbook!.items), LINES, receiptWords.difference)))
 
     expect(store.state.workbook!.items.map((line) => [line.receipt !== null, line.labels])).toEqual([
       [true, [trip]],
@@ -430,7 +434,7 @@ describe('the lines of a receipt in place of what a row held', () => {
 
     const short = [LINES[0]!, { ...LINES[1]!, amount: accountMoneyFromAmount(-8) }]
 
-    await store.write('Saved', (unit) => writeReceiptSplit(unit, store.state.records!, receiptSplit(DRAFT, rowPlace(split, store.state.workbook!.items), short)))
+    await store.write('Saved', (unit) => writeReceiptSplit(unit, store.state.records!, receiptSplit(DRAFT, rowPlace(split, store.state.workbook!.items), short, receiptWords.difference)))
 
     const lines = store.state.workbook!.items
     expect(lines.some((line) => handParts.includes(line.id))).toBe(false)
@@ -452,7 +456,7 @@ describe('the lines of a receipt in place of what a row held', () => {
       writeReceiptSplit(
         unit,
         store.state.records!,
-        receiptSplit(DRAFT, rowPlace(card, store.state.workbook!.items), [{ ...LINES[0]!, choices: { labels: [flat.id], event: OUT_OF_EVENTS } }, LINES[1]!]),
+        receiptSplit(DRAFT, rowPlace(card, store.state.workbook!.items), [{ ...LINES[0]!, choices: { labels: [flat.id], event: OUT_OF_EVENTS } }, LINES[1]!], receiptWords.difference),
       )
     })
 
@@ -468,7 +472,7 @@ describe('the lines of a receipt in place of what a row held', () => {
     const held = wholeItems([card]).map((part) => ({ ...part, labels: [trip, gift], ruleLabels: [trip] }))
     const short = [LINES[0]!, { ...LINES[1]!, amount: accountMoneyFromAmount(-8) }]
 
-    const { lines } = receiptSplit(DRAFT, { row: card, held }, short)
+    const { lines } = receiptSplit(DRAFT, { row: card, held }, short, receiptWords.difference)
 
     expect(lines.map((line) => line.ruleLabels)).toEqual([[trip], [trip], [trip]])
     expect(lines.map((line) => withRuleLabels(line, []).labels)).toEqual([[gift], [gift], [gift]])
@@ -476,7 +480,7 @@ describe('the lines of a receipt in place of what a row held', () => {
 
   it('makes a new row whose lines carry no label', async () => {
     const store = await spendingStore()
-    await store.write('Saved', (unit) => writeReceiptSplit(unit, store.state.records!, receiptSplit(DRAFT, { account: OTP }, LINES)))
+    await store.write('Saved', (unit) => writeReceiptSplit(unit, store.state.records!, receiptSplit(DRAFT, { account: OTP }, LINES, receiptWords.difference)))
     expect(store.state.workbook!.items.map((line) => line.labels)).toEqual([[], []])
   })
 })
@@ -512,7 +516,9 @@ describe("a receipt line's labels and event as you pick its payment", () => {
 describe("a receipt's place", () => {
   it('is stored as text with the receipt, whether or not the photo is kept, and read back', async () => {
     const store = await spendingStore()
-    await store.write('Saved', (unit) => writeReceiptSplit(unit, store.state.records!, receiptSplit({ ...DRAFT, latitude: '43.508100', longitude: '16.440200', photo: '' }, { account: OTP }, WHOLE)))
+    await store.write('Saved', (unit) =>
+      writeReceiptSplit(unit, store.state.records!, receiptSplit({ ...DRAFT, latitude: '43.508100', longitude: '16.440200', photo: '' }, { account: OTP }, WHOLE, receiptWords.difference)),
+    )
 
     expect(store.state.workbook!.problems).toEqual([])
     expect(store.state.workbook!.receipts[0]).toMatchObject({ latitude: '43.508100', longitude: '16.440200', photo: '' })
@@ -522,17 +528,17 @@ describe("a receipt's place", () => {
 describe('reading receipts and lines', () => {
   it('refuses the same fiscal receipt a second time, on another row, so it cannot count twice', async () => {
     const store = await spendingStore()
-    await store.write('Saved', (unit) => writeReceiptSplit(unit, store.state.records!, receiptSplit(DRAFT, { account: OTP }, WHOLE)))
+    await store.write('Saved', (unit) => writeReceiptSplit(unit, store.state.records!, receiptSplit(DRAFT, { account: OTP }, WHOLE, receiptWords.difference)))
 
-    await expect(store.write('Saved', (unit) => writeReceiptSplit(unit, store.state.records!, receiptSplit(DRAFT, { account: OTP }, WHOLE)))).rejects.toThrow(/JIR/)
+    await expect(store.write('Saved', (unit) => writeReceiptSplit(unit, store.state.records!, receiptSplit(DRAFT, { account: OTP }, WHOLE, receiptWords.difference)))).rejects.toThrow(/JIR/)
     expect(store.state.workbook!.transactions).toHaveLength(1)
   })
 
   it('lets two receipts with no code stand side by side', async () => {
     const store = await spendingStore()
     const typed = { ...DRAFT, jir: '' }
-    await store.write('Saved', (unit) => writeReceiptSplit(unit, store.state.records!, receiptSplit(typed, { account: OTP }, WHOLE)))
-    await store.write('Saved', (unit) => writeReceiptSplit(unit, store.state.records!, receiptSplit(typed, { account: CASH }, WHOLE)))
+    await store.write('Saved', (unit) => writeReceiptSplit(unit, store.state.records!, receiptSplit(typed, { account: OTP }, WHOLE, receiptWords.difference)))
+    await store.write('Saved', (unit) => writeReceiptSplit(unit, store.state.records!, receiptSplit(typed, { account: CASH }, WHOLE, receiptWords.difference)))
 
     expect(store.state.workbook!.problems).toEqual([])
     expect(store.state.workbook!.receipts).toHaveLength(2)
@@ -540,10 +546,15 @@ describe('reading receipts and lines', () => {
 
   it("leaves all of a row's lines out of a file from before items when one is refused, so the row counts whole under its own category", () => {
     const split = row(OTP, '2026-11-04', -30, 'Food/Eating out')
-    const one = receiptSplit({ ...DRAFT, total: moneyFromAmount(30) }, rowPlace(split, []), [
-      { printed: '', note: '', amount: accountMoneyFromAmount(-10), category: GROCERIES.id },
-      { printed: '', note: '', amount: accountMoneyFromAmount(-20), category: GROCERIES.id },
-    ])
+    const one = receiptSplit(
+      { ...DRAFT, total: moneyFromAmount(30) },
+      rowPlace(split, []),
+      [
+        { printed: '', note: '', amount: accountMoneyFromAmount(-10), category: GROCERIES.id },
+        { printed: '', note: '', amount: accountMoneyFromAmount(-20), category: GROCERIES.id },
+      ],
+      receiptWords.difference,
+    )
     const lines = [{ ...one.lines[0]!, category: recordIdOf(CATEGORY_RECORDS, '5e000000-0000-4000-8000-000000009999') }, one.lines[1]!]
     const read = <R>(records: readonly R[]) => ({ records: records.map((record) => ({ record, id: (record as { id: RecordId }).id, label: [], fields: {} })), refused: [] })
     const book = readSpendingBook({
@@ -575,7 +586,7 @@ describe('reading receipts and lines', () => {
   it('refuses lines that do not add up and counts the row under its own category instead', async () => {
     const store = await spendingStore()
     const card = await withRow(store, row(OTP, '2026-11-04', -23.49, 'Food/Eating out'))
-    const split = receiptSplit(DRAFT, rowPlace(card, store.state.workbook?.items ?? []), WHOLE)
+    const split = receiptSplit(DRAFT, rowPlace(card, store.state.workbook?.items ?? []), WHOLE, receiptWords.difference)
     const broken = { ...split.lines[0]!, amount: accountMoneyFromAmount(-20) }
 
     await expect(store.write('Saved', (unit) => writeReceiptSplit(unit, store.state.records!, { ...split, lines: [broken] }))).rejects.toThrow(/add up/)
@@ -585,9 +596,11 @@ describe('reading receipts and lines', () => {
   it('refuses a second receipt on a row', async () => {
     const store = await spendingStore()
     const card = await withRow(store, row(OTP, '2026-11-04', -23.49, null))
-    await store.write('Saved', (unit) => writeReceiptSplit(unit, store.state.records!, receiptSplit(DRAFT, rowPlace(card, store.state.workbook?.items ?? []), WHOLE)))
+    await store.write('Saved', (unit) => writeReceiptSplit(unit, store.state.records!, receiptSplit(DRAFT, rowPlace(card, store.state.workbook?.items ?? []), WHOLE, receiptWords.difference)))
     const held = store.state.workbook!.transactions[0]!
 
-    await expect(store.write('Saved', (unit) => writeReceiptSplit(unit, store.state.records!, receiptSplit(DRAFT, rowPlace(held, store.state.workbook?.items ?? []), WHOLE)))).rejects.toThrow()
+    await expect(
+      store.write('Saved', (unit) => writeReceiptSplit(unit, store.state.records!, receiptSplit(DRAFT, rowPlace(held, store.state.workbook?.items ?? []), WHOLE, receiptWords.difference))),
+    ).rejects.toThrow()
   })
 })

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { recipeStatement } from '../src/apps/spending/statements/domain/recipeStatement'
 import { REVOLUT_STATEMENT } from '../src/apps/spending/statements/domain/revolutRecipe'
 import { en } from '../src/apps/spending/statements/domain/words'
+import { en as accountWords } from '../src/apps/spending/accounts/application/words'
 import { en as screenEnglish, hr as screenCroatian } from '../src/apps/spending/statements/presentation/words'
 import { dayLabel } from '../src/shared/calendar/dayLabel'
 import { ACCOUNTS, CATEGORIES, REVOLUT_EUR } from './fixtures/spending'
@@ -33,6 +34,7 @@ describe('what a statement file holds', () => {
       'export.csv',
       { accounts: ACCOUNTS, categories: CATEGORIES },
       en.feeOn,
+      accountWords.draftName,
     )
 
     expect(reading.holdings).toEqual([
@@ -48,6 +50,7 @@ describe('what a statement file holds', () => {
       'export.csv',
       { accounts: ACCOUNTS, categories: CATEGORIES },
       en.feeOn,
+      accountWords.draftName,
     )
 
     expect('refused' in reading && reading.refused).toEqual({ kind: 'missing-accounts' })

@@ -11,6 +11,7 @@ import type { BankSyncPort } from '../../../../shared/bank-sync/application/bank
 import { accountsOfLinked, fetchFrom, olderRowsMissing } from '../domain/bankLinks'
 import { BANK_SYNC_LABEL, bankSyncRows, rowsWithMoves } from '../domain/bankSyncRows'
 import { words } from '../domain/words'
+import { words as accountWords } from '../../accounts/application/words'
 import type { FileNote, StatementRow, StatementRows } from '../../statements/domain/statementRows'
 import { sourceOfDay } from '../../workbook/domain/account'
 import type { Account } from '../../workbook/domain/account'
@@ -189,7 +190,8 @@ export async function readBanks(
       for (const currency of currenciesLeft(linked, kept, answer, balances)) {
         const code = currencyCodeOf(currency)
         if (linked.currency === NO_SINGLE_CURRENCY || currency === linked.currency) {
-          if (code !== null) proposals.push(proposeAccount(linked, bank, code, answer, balances, newId(), day, [...book.accounts, ...proposals.map((proposal) => proposal.account)]))
+          if (code !== null)
+            proposals.push(proposeAccount(linked, bank, code, answer, balances, newId(), day, [...book.accounts, ...proposals.map((proposal) => proposal.account)], accountWords.draftName))
           continue
         }
         const count = answer.filter((transaction) => transaction.currency === currency).length

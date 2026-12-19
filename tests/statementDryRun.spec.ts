@@ -236,7 +236,7 @@ describe('the dry run of a statement', () => {
       const run = filedDryRun(fileBook([]), statementOf(currentLeg), DAY)
 
       expect(run.added).toMatchObject([{ category: between, pair: null, pocket: true, categorisedBy: null }])
-      expect(run.notes).toEqual(['1 pocket move counts as a transfer and waits for a Revolut savings account.'])
+      expect(run.notes).toEqual([{ kind: 'pockets-waiting', count: 1 }])
       const queue = reviewQueue(fileBook(run.added), DAY)
       expect(queue.loneLegs).toEqual(run.added)
       expect(queue.wantingSavings).toBe(1)

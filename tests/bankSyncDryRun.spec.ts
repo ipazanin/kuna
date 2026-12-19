@@ -14,6 +14,7 @@ import { reviewCount } from '../src/apps/spending/statements/domain/reviewQueue'
 import { recipeStatement } from '../src/apps/spending/statements/domain/recipeStatement'
 import { REVOLUT_STATEMENT } from '../src/apps/spending/statements/domain/revolutRecipe'
 import { en as statementWords } from '../src/apps/spending/statements/domain/words'
+import { en as accountWords } from '../src/apps/spending/accounts/application/words'
 import type { StatementRow, StatementRows } from '../src/apps/spending/statements/domain/statementRows'
 import type { Account } from '../src/apps/spending/workbook/domain/account'
 import type { SpendingBook } from '../src/apps/spending/workbook/domain/readSpendingBook'
@@ -269,7 +270,7 @@ describe('a Revolut export and a sync answer of the same days', () => {
   ]
 
   function exported(): StatementRows {
-    const reading = recipeStatement(REVOLUT_STATEMENT, { texts: EXPORT, numbers: [] }, 'revolut.csv', { accounts: ACCOUNTS, categories: CATEGORIES }, statementWords.feeOn)
+    const reading = recipeStatement(REVOLUT_STATEMENT, { texts: EXPORT, numbers: [] }, 'revolut.csv', { accounts: ACCOUNTS, categories: CATEGORIES }, statementWords.feeOn, accountWords.draftName)
     if (!('statement' in reading)) throw new Error(reading.refused.kind)
     return reading.statement
   }

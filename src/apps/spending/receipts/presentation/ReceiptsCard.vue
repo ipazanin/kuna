@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import UButton from '@nuxt/ui/components/Button.vue'
 
 import { words } from './words'
+import { words as receiptNoteWords } from '../application/words'
 import { COMPANY_OIB_PAGE, companyOib } from '../../company/application/companyFacts'
 import AppCard from '../../../../shared/ui/AppCard.vue'
 import NoteLine from '../../../../shared/ui/NoteLine.vue'
@@ -14,7 +15,7 @@ const shown = computed((): { readonly text: string; readonly tone: Tone | 'muted
   if (company === 'opening') return { text: words.settings.opening, tone: 'muted', action: null }
   if (company === 'failed') return { text: words.settings.failed, tone: 'error', action: words.settings.openCompany }
   if (company === null) return { text: words.settings.notSetUp, tone: 'muted', action: words.settings.openCompany }
-  if (company.oib === '') return { text: words.settings.noOib, tone: 'warning', action: words.settings.setOib }
+  if (company.oib === '') return { text: words.settings.noOib, tone: 'warning', action: receiptNoteWords.setOibInCompany }
   return { text: words.settings.known(company.oib), tone: 'muted', action: words.settings.change }
 })
 </script>

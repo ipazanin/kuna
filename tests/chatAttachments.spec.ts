@@ -8,6 +8,7 @@ import { statementTies as companyStatementTies } from '../src/shared/money/state
 import { recipeStatement } from '../src/apps/spending/statements/domain/recipeStatement'
 import { REVOLUT_STATEMENT } from '../src/apps/spending/statements/domain/revolutRecipe'
 import { en as statementWords } from '../src/apps/spending/statements/domain/words'
+import { en as accountWords } from '../src/apps/spending/accounts/application/words'
 import {
   MOST_BYTES,
   MOST_CHARACTERS_A_READ,
@@ -162,7 +163,7 @@ describe('the pages a read asks for', () => {
 describe('statement files the import screens read', () => {
   it("reads the Revolut sheet through Spending's reader, with the pending row marked pending", async () => {
     const cells = await readFirstSheetCells(new Uint8Array(fixture('revolut.xlsx')).buffer)
-    const reading = recipeStatement(REVOLUT_STATEMENT, cells, 'revolut.xlsx', { accounts: ACCOUNTS, categories: CATEGORIES }, statementWords.feeOn)
+    const reading = recipeStatement(REVOLUT_STATEMENT, cells, 'revolut.xlsx', { accounts: ACCOUNTS, categories: CATEGORIES }, statementWords.feeOn, accountWords.draftName)
     if (!('statement' in reading)) throw new Error(reading.refused.kind)
 
     expect(reading.statement.rows.filter((row) => !row.pending).map((row) => [row.account, row.date, row.amount, row.payee])).toEqual([

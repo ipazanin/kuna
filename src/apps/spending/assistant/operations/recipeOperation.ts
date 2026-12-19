@@ -21,6 +21,7 @@ import { STATEMENT_RECIPE_FIELDS, statementRecipeOf } from '../../statements/dom
 import type { StatementRecipeProblem } from '../../statements/domain/statementRecipeDraft'
 import type { StatementRefusal, StatementRows } from '../../statements/domain/statementRows'
 import { words as statementWords } from '../../statements/domain/words'
+import { words as accountWords } from '../../accounts/application/words'
 import type { SpendingBook } from '../../workbook/domain/readSpendingBook'
 import type { SavedRecipe } from '../../../../shared/recipes/domain/savedRecipe'
 import { RECIPE_RECORDS } from '../../workbook/domain/spendingKinds'
@@ -224,7 +225,7 @@ function draftedRecipe(input: Readonly<Record<string, never>>, id: SavedRecipe['
 function readWith(saved: SavedRecipe, file: ReadFile, book: SpendingBook): StatementRows {
   if (saved.recipe.file.format !== 'table') throw new StepRefused(words.refusals.recipes.tablesOnly)
   const source: StatementRecipe = { recipe: { ...saved.recipe, file: saved.recipe.file }, bank: saved.bank, currency: saved.currency }
-  const reading = recipeStatement(source, file.cells, file.name, book, statementWords.feeOn)
+  const reading = recipeStatement(source, file.cells, file.name, book, statementWords.feeOn, accountWords.draftName)
   if ('refused' in reading) throw new StepRefused(readRefusal(reading.refused, source, file.cells))
   return reading.statement
 }

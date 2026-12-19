@@ -208,6 +208,9 @@ import { SAMPLE_RECEIPT_TOTALS } from '../src/apps/spending/receipts/infrastruct
 import { recipeStatement } from '../src/apps/spending/statements/domain/recipeStatement.ts'
 import { REVOLUT_STATEMENT } from '../src/apps/spending/statements/domain/revolutRecipe.ts'
 import { en as statementWords } from '../src/apps/spending/statements/domain/words.ts'
+import { en as receiptWords } from '../src/apps/spending/receipts/application/words.ts'
+import { en as accountWords } from '../src/apps/spending/accounts/application/words.ts'
+import { en as linkWords } from '../src/apps/spending/links/application/words.ts'
 import { reviewQueue } from '../src/apps/spending/statements/domain/reviewQueue.ts'
 import { instalmentOffers, pastInstalments } from '../src/apps/spending/links/domain/instalmentOffers.ts'
 import { loanTargetsFrom } from '../src/apps/spending/links/application/loanRecords.ts'
@@ -967,15 +970,17 @@ async function spendingGroups(addGroup, loansBook) {
   add('spending.year-against-year', () => [null, ...workbook.categories].map((category) => figures.yearAgainstYearOf(category, yearOf(today), today)))
   add('spending.kept', () => figures.keptIn(analysisMonths))
   if (options['fake-spending'] === 'statements') {
-    const reading = recipeStatement(REVOLUT_STATEMENT, await readFirstSheetCells(sampleRevolutCsv(today)), SAMPLE_REVOLUT_FILE_NAME, workbook, statementWords.feeOn)
-    add('spending.import.revolut', () => ('statement' in reading ? statementDryRun(workbook, reading.statement, today) : reading))
+    const reading = recipeStatement(REVOLUT_STATEMENT, await readFirstSheetCells(sampleRevolutCsv(today)), SAMPLE_REVOLUT_FILE_NAME, workbook, statementWords.feeOn, accountWords.draftName)
+    add('spending.import.revolut', () => ('statement' in reading ? statementDryRun(workbook, reading.statement, today, receiptWords.difference) : reading))
     // The sample export that pays the fake home loan's latest instalment, linked and split as the import writes it.
     if (offeredLoans !== null) {
-      const paying = recipeStatement(REVOLUT_STATEMENT, await readFirstSheetCells(sampleLoanCsv(today)), SAMPLE_LOAN_FILE_NAME, workbook, statementWords.feeOn)
-      const links = { targets: loanTargetsFrom(loanTargetsOf(offeredLoans)), language: 'en', notes: { interest: 'Interest', difference: 'Difference from the plan' } }
+      const paying = recipeStatement(REVOLUT_STATEMENT, await readFirstSheetCells(sampleLoanCsv(today)), SAMPLE_LOAN_FILE_NAME, workbook, statementWords.feeOn, accountWords.draftName)
+      const links = { targets: loanTargetsFrom(loanTargetsOf(offeredLoans)), language: 'en', notes: linkWords.notes }
       add('spending.import.instalment', () => {
         let place = 0
-        return 'statement' in paying ? statementDryRun(workbook, paying.statement, today, links, () => `fa4e3400-0000-4000-8000-${String((place += 1)).padStart(12, '0')}`) : paying
+        return 'statement' in paying
+          ? statementDryRun(workbook, paying.statement, today, receiptWords.difference, links, () => `fa4e3400-0000-4000-8000-${String((place += 1)).padStart(12, '0')}`)
+          : paying
       })
     }
     // The bank sync reads only accounts the bank fills, which the fake file's are once the sync is set up. `pocket` adds a savings account to the file, so each variant reads the file it is built against.
@@ -992,7 +997,7 @@ async function spendingGroups(addGroup, loansBook) {
       const bankRead = await readBanks(fakeBankSync(variant, today), book, today)
       add(group, () => {
         let place = 0
-        return statementDryRun(book, bankRead.statement, today, null, () => `fa4e3000-0000-4000-8000-${String((place += 1)).padStart(12, '0')}`)
+        return statementDryRun(book, bankRead.statement, today, receiptWords.difference, null, () => `fa4e3000-0000-4000-8000-${String((place += 1)).padStart(12, '0')}`)
       })
     }
     // The accounts a link drafts, each starting on the day of the fetch and on the earliest day its bank's rows reach, with the opening its bank's rows and balance give then, and the opening a differing balance offers.
@@ -1003,13 +1008,13 @@ async function spendingGroups(addGroup, loansBook) {
     )
     const offBy = await readBanks(fakeBankSync('opening-off', today), linked, today)
     let row = 0
-    const offByRun = statementDryRun(linked, offBy.statement, today, null, () => `fa4e3200-0000-4000-8000-${String((row += 1)).padStart(12, '0')}`)
+    const offByRun = statementDryRun(linked, offBy.statement, today, receiptWords.difference, null, () => `fa4e3200-0000-4000-8000-${String((row += 1)).padStart(12, '0')}`)
     add('spending.import.bank-sync.opening-off', () => balanceDifferences(offBy.stated, rowsAfterDryRun(linked.transactions, offByRun), today))
     // OTP's balances count a transfer to Revolut it holds as not booked and does not list, which Revolut has booked and brings alone.
     const unlistedRead = await readBanks(fakeBankSync('unlisted-pending', today), linked, today)
     add('spending.import.bank-sync.unlisted-pending', () => {
       let place = 0
-      const run = statementDryRun(linked, unlistedRead.statement, today, null, () => `fa4e3500-0000-4000-8000-${String((place += 1)).padStart(12, '0')}`)
+      const run = statementDryRun(linked, unlistedRead.statement, today, receiptWords.difference, null, () => `fa4e3500-0000-4000-8000-${String((place += 1)).padStart(12, '0')}`)
       return {
         run,
         stated: unlistedRead.stated.map(({ kind, balance, unlisted }) => [kind, balance, unlisted]),

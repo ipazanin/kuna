@@ -8,6 +8,7 @@ import { linkedEntry } from '../src/apps/spending/links/domain/linkFiling'
 import type { LinkTarget, OwnerPaymentTarget } from '../src/apps/spending/links/domain/linkTarget'
 import { receiptSplit, rowPlace } from '../src/apps/spending/receipts/domain/receiptSplit'
 import type { ReceiptDraft } from '../src/apps/spending/receipts/domain/receiptSplit'
+import { en as receiptWords } from '../src/apps/spending/receipts/application/words'
 import { carriedFields } from '../src/apps/spending/workbook/domain/carriedChoices'
 import type { CarriedFields } from '../src/apps/spending/workbook/domain/carriedChoices'
 import { BY_DAYS } from '../src/apps/spending/workbook/domain/event'
@@ -117,7 +118,13 @@ describe('what parts rebuilt from other parts carry', () => {
       latitude: '',
       longitude: '',
     }
-    const lines = receiptSplit(draft, rowPlace(dinner, split.items), [{ printed: 'Fish', note: '', amount: accountMoneyFromAmount(-90), category: EATING_OUT.id }], () => 'made-up-line').lines
+    const lines = receiptSplit(
+      draft,
+      rowPlace(dinner, split.items),
+      [{ printed: 'Fish', note: '', amount: accountMoneyFromAmount(-90), category: EATING_OUT.id }],
+      receiptWords.difference,
+      () => 'made-up-line',
+    ).lines
 
     expect(lines.map((line) => [line.amount, line.payee])).toEqual([
       [accountMoneyFromAmount(-90), 'Ana'],

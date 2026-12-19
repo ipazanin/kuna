@@ -5,6 +5,7 @@ import type { AccountProposal, LinkedOfBank } from '../domain/bankAccountSetup'
 import { balanceDifferences } from '../domain/bankBalance'
 import type { BalanceDifference, StatedBalance } from '../domain/bankBalance'
 import { words } from '../domain/words'
+import { words as receiptWords } from '../../receipts/application/words'
 import { writeDryRun } from '../../statements/application/statementWrites'
 import { rowsAfterDryRun, statementDryRun } from '../../statements/domain/statementDryRun'
 import type { StatementDryRun } from '../../statements/domain/statementDryRun'
@@ -109,7 +110,7 @@ export function bankImporter(ports: BankImportPorts): BankImporter {
     }
     // The file as it stands now, not as it stood before the banks answered, which can take minutes and a file dropped meanwhile.
     const book = openBook(store)
-    const dryRun = statementDryRun(book, read.statement, day, ports.links())
+    const dryRun = statementDryRun(book, read.statement, day, receiptWords.difference, ports.links())
     const differences = balanceDifferences(read.stated, rowsAfterDryRun(book.transactions, dryRun), day)
     const changes = dryRun.added.length + dryRun.changed.length + (dryRun.pending?.gone.length ?? 0)
     const stamp = (unit: UnitOfWork): void => saveFetched(unit, book, read.fetched, answeredAt)

@@ -2,7 +2,6 @@ import type { FiscalQr } from './fiscalQr'
 import { isValidOib } from '../../../../shared/text/oib'
 import { oibIn } from './oib'
 import { sameMerchant } from './sameMerchant'
-import { words } from './words'
 import { companyCategoryOf } from '../../workbook/domain/category'
 import type { Category } from '../../workbook/domain/category'
 import type { SpendingBook } from '../../workbook/domain/readSpendingBook'
@@ -78,6 +77,18 @@ export interface ReceiptRead {
   readonly noCompanyOib: boolean
 }
 
+/** A check on a read that failed, with the figures it compared, or a part of the receipt the read could not make out. */
+export type ReceiptNote =
+  | { readonly kind: 'merchant-oib' | 'buyer-oib' | 'no-total' | 'no-date' }
+  | { readonly kind: 'no-amount' | 'discount-above-zero'; readonly line: string }
+  | { readonly kind: 'line-off'; readonly line: string; readonly worked: Money; readonly printed: Money }
+  | { readonly kind: 'qr-total'; readonly total: Money }
+  | { readonly kind: 'lines-off'; readonly lines: Money; readonly total: Money }
+  | { readonly kind: 'vat-off'; readonly table: Money; readonly total: Money }
+  | { readonly kind: 'time-unread'; readonly read: string }
+  | { readonly kind: 'qr-issued'; readonly issuedOn: CivilDate; readonly issuedTime: string }
+  | { readonly kind: 'unreadable'; readonly part: string }
+
 /** Your answer to a receipt marked R1 with no buyer's OIB. */
 export type R1Answer = 'company' | 'personal'
 
@@ -125,12 +136,12 @@ function clockOf(text: string): string | null {
  * the model's pick. A receipt whose buyer is Company's OIB starts every line under For the company, and one naming a buyer while
  * there is no company OIB starts them as read and says so. One marked R1 with no buyer's OIB starts them as read, and asks.
  */
-export function receiptDraft(answer: ReceiptAnswer, { qr, book, companyOib }: DraftContext): { readonly read: ReceiptRead; readonly notes: readonly string[] } {
-  const notes: string[] = []
+export function receiptDraft(answer: ReceiptAnswer, { qr, book, companyOib }: DraftContext): { readonly read: ReceiptRead; readonly notes: readonly ReceiptNote[] } {
+  const notes: ReceiptNote[] = []
   const merchantOib = oibIn(answer.merchant.oib ?? '')
   const buyerOib = oibIn(answer.buyerOib ?? '')
-  if ((answer.merchant.oib ?? '').trim() !== '' && !isValidOib(merchantOib)) notes.push(words.merchantOib)
-  if (buyerOib !== '' && !isValidOib(buyerOib)) notes.push(words.buyerOib)
+  if ((answer.merchant.oib ?? '').trim() !== '' && !isValidOib(merchantOib)) notes.push({ kind: 'merchant-oib' })
+  if (buyerOib !== '' && !isValidOib(buyerOib)) notes.push({ kind: 'buyer-oib' })
 
   const company = companyCategoryOf(book.categories)?.id ?? null
   const r1 = buyerOib !== '' && company !== null && buyerOib === companyOib
@@ -142,14 +153,14 @@ export function receiptDraft(answer: ReceiptAnswer, { qr, book, companyOib }: Dr
   const answered = answer.lines.flatMap((line, place) => {
     const cents = moneyFromAmount(line.lineTotal)
     if (cents === 0) {
-      notes.push(words.noAmount(line.printed))
+      notes.push({ kind: 'no-amount', line: line.printed })
       return []
     }
     if (line.quantity !== null && line.unitPrice !== null) {
       const worked = moneyFromAmount(line.quantity * line.unitPrice)
-      if (Math.abs(worked - cents) > 1) notes.push(words.lineOff(line.printed, worked, cents))
+      if (Math.abs(worked - cents) > 1) notes.push({ kind: 'line-off', line: line.printed, worked, printed: cents })
     }
-    if (line.kind === 'discount' && cents > 0) notes.push(words.discountAboveZero(line.printed))
+    if (line.kind === 'discount' && cents > 0) notes.push({ kind: 'discount-above-zero', line: line.printed })
     const memory = line.printed === '' ? undefined : remembered.find((held) => fold(held.printed) === fold(line.printed))
     // A line remembered under For the company, or a category hidden since, says nothing of this receipt.
     const picked = (memory === undefined ? null : pickableId(memory.category)) ?? pickableId(line.category)
@@ -157,23 +168,25 @@ export function receiptDraft(answer: ReceiptAnswer, { qr, book, companyOib }: Dr
   })
 
   const readTotal = moneyFromAmount(answer.total)
-  if (qr === null && readTotal <= 0) notes.push(words.noTotal)
-  if (qr !== null && qr.total !== readTotal) notes.push(words.qrTotal(qr.total))
+  if (qr === null && readTotal <= 0) notes.push({ kind: 'no-total' })
+  if (qr !== null && qr.total !== readTotal) notes.push({ kind: 'qr-total', total: qr.total })
   const total = qr?.total ?? (readTotal > 0 ? readTotal : null)
 
   const sum = sumMoney(answered.map(({ cents }) => cents))
-  if (total !== null && answered.length > 0 && Math.abs(subtractMoney(sum, total)) > answered.length) notes.push(words.linesOff(sum, total))
+  if (total !== null && answered.length > 0 && Math.abs(subtractMoney(sum, total)) > answered.length) notes.push({ kind: 'lines-off', lines: sum, total })
   if (total !== null && answer.vat.length > 0) {
     const table = answer.vat.reduce((held, row) => addMoney(addMoney(held, moneyFromAmount(row.base)), moneyFromAmount(row.tax)), ZERO)
-    if (Math.abs(subtractMoney(table, total)) > answer.vat.length) notes.push(words.vatOff(table, total))
+    if (Math.abs(subtractMoney(table, total)) > answer.vat.length) notes.push({ kind: 'vat-off', table, total })
   }
 
   const readOn = answer.issuedOn === null ? null : parseCivilDate(answer.issuedOn)
-  if (qr === null && readOn === null) notes.push(words.noDate)
+  if (qr === null && readOn === null) notes.push({ kind: 'no-date' })
   const readTime = answer.issuedAt === null ? null : clockOf(answer.issuedAt)
-  if (qr === null && answer.issuedAt !== null && readTime === null) notes.push(words.timeUnread(answer.issuedAt))
-  if (qr !== null && ((readOn !== null && readOn !== qr.issuedOn) || (readTime !== null && readTime !== qr.issuedTime))) notes.push(words.qrIssued(qr.issuedOn, qr.issuedTime))
-  notes.push(...answer.unreadable.map((part) => words.unreadable(part)))
+  if (qr === null && answer.issuedAt !== null && readTime === null) notes.push({ kind: 'time-unread', read: answer.issuedAt })
+  if (qr !== null && ((readOn !== null && readOn !== qr.issuedOn) || (readTime !== null && readTime !== qr.issuedTime))) {
+    notes.push({ kind: 'qr-issued', issuedOn: qr.issuedOn, issuedTime: qr.issuedTime })
+  }
+  notes.push(...answer.unreadable.map((part): ReceiptNote => ({ kind: 'unreadable', part })))
 
   return {
     read: {

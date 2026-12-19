@@ -4,6 +4,7 @@ import { entrySplit } from '../src/apps/spending/entries/domain/entrySplit'
 import { splittableRows } from '../src/apps/spending/receipts/domain/receiptMatch'
 import { reviewCount, reviewQueue } from '../src/apps/spending/statements/domain/reviewQueue'
 import { statementDryRun } from '../src/apps/spending/statements/domain/statementDryRun'
+import { en as receiptWords } from '../src/apps/spending/receipts/application/words'
 import type { StatementRow, StatementRows } from '../src/apps/spending/statements/domain/statementRows'
 import { isTransferCategory, transferCategoryOf } from '../src/apps/spending/workbook/domain/category'
 import type { Category } from '../src/apps/spending/workbook/domain/category'
@@ -115,7 +116,7 @@ describe('a second transfer category', () => {
   describe('in an import', () => {
     it('lets a typed leg under it take the bank row that moves the same money', () => {
       const typed = underSecond(OTP, -75, 'To Revolut')
-      const run = statementDryRun(bookOf([typed]), statementOf(statementRow(OTP, -75, 'To Revolut', { counterpartyIban: REVOLUT_EUR.iban })), DAY)
+      const run = statementDryRun(bookOf([typed]), statementOf(statementRow(OTP, -75, 'To Revolut', { counterpartyIban: REVOLUT_EUR.iban })), DAY, receiptWords.difference)
 
       expect(run).toMatchObject({ filled: 1, newRows: 0 })
     })
@@ -123,7 +124,7 @@ describe('a second transfer category', () => {
     it('leaves a lone leg under it where it is', () => {
       const lone = fromStatement(OTP, -75, 'To Revolut', { counterpartyIban: REVOLUT_EUR.iban })
 
-      expect(statementDryRun(bookOf([lone]), statementOf(statementRow(REVOLUT_EUR, -12, 'Coffee')), DAY).changed).toEqual([])
+      expect(statementDryRun(bookOf([lone]), statementOf(statementRow(REVOLUT_EUR, -12, 'Coffee')), DAY, receiptWords.difference).changed).toEqual([])
     })
 
     it('gives a withdrawal its rule files under it a cash leg', () => {
@@ -137,7 +138,7 @@ describe('a second transfer category', () => {
         withdrawal: { cashAccount: null },
         link: null,
       }
-      const run = statementDryRun(bookOf([], [bankomat]), statementOf(statementRow(OTP, -50, 'Bankomat Ilica')), DAY)
+      const run = statementDryRun(bookOf([], [bankomat]), statementOf(statementRow(OTP, -50, 'Bankomat Ilica')), DAY, receiptWords.difference)
 
       expect(run.added.map((added) => added.account)).toEqual([OTP.id, CASH.id])
     })

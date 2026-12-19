@@ -11,6 +11,7 @@ import type { ExtraPaymentOffer } from '../domain/instalmentOffers'
 import type { ExtraPaymentEffect, ExtraPaymentTarget } from '../domain/linkTarget'
 import { toastAddedAndLinked } from './addedAndLinkedToasts'
 import { instalmentText, words } from './words'
+import { words as noteWords } from '../application/words'
 import { linkEntry, linkWithExtraPayment } from '../../entries/application/entryWrites'
 import { useSpendingBooks } from '../../workbook/application/spendingStore'
 import { words as spendingWords } from '../../words'
@@ -67,7 +68,7 @@ async function save(): Promise<void> {
   if (on === null || euros === null || book === null || saving.value) return
   saving.value = true
   try {
-    const place = { currency: EURO, categories: book.categories, language, notes: words.notes }
+    const place = { currency: EURO, categories: book.categories, language, notes: noteWords.notes }
     const titles = { added: words.extra.inLoans, linked: words.linked }
     const payment = { day: on, amount: euros, effect: effect.value }
     const { row, instalment, withInstalment } = props.offer

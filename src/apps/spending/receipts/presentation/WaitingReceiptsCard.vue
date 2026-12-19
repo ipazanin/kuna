@@ -8,7 +8,7 @@ import { placeWaitingReceipt, removeWaitingReceipt } from '../application/receip
 import { rowPlace } from '../domain/receiptSplit'
 import { receiptOnRow } from '../domain/waitingReceipts'
 import type { WaitingReceipt } from '../domain/waitingReceipts'
-import { words as receiptDomainWords } from '../domain/words'
+import { words as receiptNoteWords } from '../application/words'
 import AccountMoneyText from '../../accounts/presentation/AccountMoneyText.vue'
 import { useSpendingBooks } from '../../workbook/application/spendingStore'
 import { dayLabel } from '../../../../shared/calendar/dayLabel'
@@ -93,7 +93,7 @@ async function answer(key: string, choice: string): Promise<void> {
     }
     const row = item.matches.kind === 'none' ? undefined : item.matches.candidates.find((candidate) => candidate.row.id === choice)?.row
     if (row === undefined) return
-    const placed = receiptOnRow(item.receipt, item.lines, rowPlace(row, lines.value), receiptDomainWords.difference)
+    const placed = receiptOnRow(item.receipt, item.lines, rowPlace(row, lines.value), receiptNoteWords.difference)
     const records = store.state.records
     if (records !== null) await writes.write(words.waiting.placed, (unit) => placeWaitingReceipt(unit, records, placed), { key: `place-${key}`, failedTitle: words.notSaved })
   } finally {

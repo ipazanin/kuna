@@ -8,7 +8,6 @@ import type { FileNote, StatementRow, StatementRows } from './statementRows'
 import { heldRowsOf, twinRowsOf } from './twinRows'
 import { filledByBank, pendingBooking } from './bankBooking'
 import type { TwinQuestion } from './twinRows'
-import { words } from './words'
 import { sameMoney, typedRowsOf } from '../../pairing/domain/sameMoney'
 import { cashAccountsFor, isWithdrawal, withCashLeg } from '../../pairing/domain/cashWithdrawals'
 import { wantsSavingsAccount } from '../../pairing/domain/wantsSavingsAccount'
@@ -18,7 +17,6 @@ import type { RuleLinks, LinkedEntry } from '../../links/domain/linkFiling'
 import type { AssetTarget, InstalmentTarget } from '../../links/domain/linkTarget'
 import { receiptsArriving } from '../../receipts/domain/waitingReceipts'
 import type { PlacedReceipt } from '../../receipts/domain/waitingReceipts'
-import { words as receiptWords } from '../../receipts/domain/words'
 import { isPairable, legsOfPair, transferPairs } from '../../pairing/domain/transferPairs'
 import { refusedOnAccount } from '../../entries/domain/bankRows'
 import { beforeStartDay } from '../../workbook/domain/account'
@@ -46,7 +44,6 @@ import { rangeContains } from '../../../../shared/calendar/dateRange'
 import { newRecordId, recordIdOf } from '../../../../shared/storage/domain/recordId'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import { normaliseIban } from '../../../../shared/text/fold'
-import { plural } from '../../../../shared/text/translation'
 
 /** How far before today and before the statement's oldest new row the pairing looks for the other leg among rows on the file. */
 const PAIRING_DAYS = 30
@@ -128,7 +125,16 @@ export interface StatementDryRun {
   readonly leftOut: readonly LeftOut[]
   /** The accounts it adds rows to whose periods the book worked out from a file from before periods, which the import stores with its rows. */
   readonly sourcesStored: readonly Account[]
-  readonly notes: readonly string[]
+  readonly notes: readonly DryRunNote[]
+}
+
+/**
+ * What else a dry run did, each with how many rows: pocket moves and cash withdrawals that wait for an account, rows the bank
+ * had not booked that it books now or no longer lists, and such rows left out since they look like rows Kuna has.
+ */
+export interface DryRunNote {
+  readonly kind: 'pockets-waiting' | 'withdrawals-waiting' | 'pending-booked' | 'pending-gone' | 'pending-look-alikes'
+  readonly count: number
 }
 
 /**
@@ -150,7 +156,7 @@ export interface StatementDryRun {
  * A receipt that waited for the bank's row goes on a new row it clearly is, as `receiptsArriving` says, and files it.
  * A new row Kuna suggests pays one of the instalments `links` names, as `instalmentOffers` has it, is linked to it and split
  * by it as a link from To review would be. With no `links`, as for the bank sync, nothing is linked, and such a row is offered
- * on To review. `newKey` makes each new row's bare UUID.
+ * on To review. `differenceText` is the note on the part that makes up a receipt's or a booked row's difference. `newKey` makes each new row's bare UUID.
  *
  * A statement that names the days it brings, such as a file for a gap the sync left, is taken for those days alone. On them no
  * day belongs to a source, so its rows are matched against the rows of the other sources as above, and each row the sync
@@ -160,7 +166,14 @@ export interface StatementDryRun {
  * another source instead, and no day belongs to a source for them. A row of the same day, amount and counterparty as one is
  * already in. A row that only looks like one waits, unless the person said to import it.
  */
-export function statementDryRun(book: SpendingBook, statement: StatementRows, day: CivilDate, links: RuleLinks | null = null, newKey: () => string = newRecordId): StatementDryRun {
+export function statementDryRun(
+  book: SpendingBook,
+  statement: StatementRows,
+  day: CivilDate,
+  differenceText: string,
+  links: RuleLinks | null = null,
+  newKey: () => string = newRecordId,
+): StatementDryRun {
   const accounts = new Map(book.accounts.map((account) => [account.id, account]))
   const onFile = new Set(
     onAccounts(book.transactions)
@@ -187,7 +200,7 @@ export function statementDryRun(book: SpendingBook, statement: StatementRows, da
     const { filing: rule, labelling } = outcomeOf(row)
     return { category: rule === null || (rule.link !== null && ruleLinkWaits(rule.link, links)) ? null : rule.category, labels: labelling?.labels ?? [] }
   }
-  const booking = pendingBooking(book.transactions, comingAtAll, statement, { itemsOf, filing: filingOf, difference: receiptWords.difference, newKey })
+  const booking = pendingBooking(book.transactions, comingAtAll, statement, { itemsOf, filing: filingOf, difference: differenceText, newKey })
   const bookedBy = new Map(booking.booked.map((booked) => [booked.row, booked.change]))
   const notOnFile = comingAtAll.filter((row) => !bookedBy.has(row))
   const { transcribed } = statement
@@ -264,7 +277,7 @@ export function statementDryRun(book: SpendingBook, statement: StatementRows, da
     }),
   )
   const arriving = comingIn.flatMap((itemized) => cashLegs.get(itemized) ?? [itemized])
-  const receipts = receiptsArriving(book, arriving, receiptWords.difference, newKey)
+  const receipts = receiptsArriving(book, arriving, differenceText, newKey)
   const filedByReceipt = new Map(receipts.map((placed): [Transaction, ItemizedRow] => [placed.before, { row: placed.row, items: placed.items }]))
   const filed = arriving.map((itemized) => filedByReceipt.get(itemized.row) ?? itemized)
   const replacedRows: RowChange[] = [...replacedOf].map(([before, replaced]) => {
@@ -355,13 +368,15 @@ export function statementDryRun(book: SpendingBook, statement: StatementRows, da
     fileNotes: statement.fileNotes,
     leftOut: leftOutOf({ beforeOpening: rowsOf('before-opening'), notTaken: rowsOf('not-taken'), outsideDays: rowsOf('outside-days') }, accounts, days),
     sourcesStored: book.sourcesWorkedOut.filter((account) => added.some(({ row }) => row.account === account.id)),
-    notes: [
-      ...(wanting === 0 ? [] : [plural(words.pocketsWaiting(wanting), wanting)]),
-      ...(wantingCash === 0 ? [] : [plural(words.withdrawalsWaiting(wantingCash), wantingCash)]),
-      ...(booking.booked.length === 0 ? [] : [plural(words.pendingBooked(booking.booked.length), booking.booked.length)]),
-      ...(booking.gone.length === 0 ? [] : [plural(words.pendingGone(booking.gone.length), booking.gone.length)]),
-      ...(pendingLookAlikes === 0 ? [] : [plural(words.pendingLookAlikesWait(pendingLookAlikes), pendingLookAlikes)]),
-    ],
+    notes: (
+      [
+        { kind: 'pockets-waiting', count: wanting },
+        { kind: 'withdrawals-waiting', count: wantingCash },
+        { kind: 'pending-booked', count: booking.booked.length },
+        { kind: 'pending-gone', count: booking.gone.length },
+        { kind: 'pending-look-alikes', count: pendingLookAlikes },
+      ] satisfies DryRunNote[]
+    ).filter((note) => note.count > 0),
   }
 }
 

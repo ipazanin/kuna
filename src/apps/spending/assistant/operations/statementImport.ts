@@ -19,8 +19,8 @@ import type { LookAlikes } from '../../../../shared/money/lookAlikeBookings'
 import { formatAccountMoney } from '../../../../shared/money/moneyFormat'
 import { cardDaysRefusal, givesPrintedBalances } from '../../../../shared/money/statementTies'
 import type { StatementTie } from '../../../../shared/money/statementTies'
-import { copiedStatementCheck } from '../../../../shared/ai/presentation/copiedRowsWords'
-import type { CopiedStatementCheck } from '../../../../shared/ai/presentation/copiedRowsWords'
+import { copiedStatementCheck } from '../../../../shared/ai/application/copiedRowsWords'
+import type { CopiedStatementCheck } from '../../../../shared/ai/application/copiedRowsWords'
 
 export const IMPORT_STATEMENT: AssistantOperation = {
   name: 'import-statement',

@@ -13,6 +13,7 @@ import { movementKindsFor } from '../domain/linkTarget'
 import type { InformalLoanTarget, LinkTarget, MovementKind } from '../domain/linkTarget'
 import { toastAddedAndLinked } from './addedAndLinkedToasts'
 import { words } from './words'
+import { words as noteWords } from '../application/words'
 import { useSpendingBooks } from '../../workbook/application/spendingStore'
 import type { Category } from '../../workbook/domain/category'
 import type { Transaction } from '../../workbook/domain/transaction'
@@ -95,7 +96,7 @@ async function save(): Promise<boolean> {
   if (picked === null || on === null || euros === null || saving.value) return false
   saving.value = true
   try {
-    const place = { currency: props.currency, categories: props.categories, language, notes: words.notes }
+    const place = { currency: props.currency, categories: props.categories, language, notes: noteWords.notes }
     const titles = { added: words.add.inLoans, linked: words.linked }
     const movement = { day: on, kind: kind.value, amount: euros, note: note.value.trim() }
     const result = await addAndLink(store, props.entry, () => addLoansMovement(picked, movement, titles.added), place, titles, props.link)

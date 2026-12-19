@@ -3,6 +3,7 @@ import { en as investmentsChatEnglish, hr as investmentsChatCroatian } from '../
 import { en as companyEnglish, hr as companyCroatian } from '../../src/apps/company/assistant/operations/words.ts'
 import { en as loansEnglish, hr as loansCroatian } from '../../src/apps/loans/assistant/words.ts'
 import { en as statementsEnglish, hr as statementsCroatian } from '../../src/apps/spending/statements/presentation/words.ts'
+import { en as ruleApplyEnglish, hr as ruleApplyCroatian } from '../../src/apps/spending/statements/application/words.ts'
 import { acceptLooksReady, allowIfAsked, forgetAssist, keepAiKey, newChat, openChat, sendInChat } from './chatFlows.mjs'
 import { ASSIST_WORDS, elementSays } from './flowHelpers.mjs'
 import { delay, pressSelector } from './pressing.mjs'
@@ -10,6 +11,7 @@ import { delay, pressSelector } from './pressing.mjs'
 const COMPANY_WORDS = { en: companyEnglish, hr: companyCroatian }
 const LOANS_WORDS = { en: loansEnglish, hr: loansCroatian }
 const RULE_WORDS = { en: statementsEnglish.rules, hr: statementsCroatian.rules }
+const ONLY_NEW_ROWS = { en: ruleApplyEnglish.onlyNewRows, hr: ruleApplyCroatian.onlyNewRows }
 const INVESTMENTS_NAME = { en: investmentsEnglish.name, hr: investmentsCroatian.name }
 const INVESTMENTS_CARDS = { en: investmentsChatEnglish.cards, hr: investmentsChatCroatian.cards }
 
@@ -224,7 +226,7 @@ const CARDS = {
     shows: async (page, card, language) => {
       const { apply } = RULE_WORDS[language]
       await elementSays(page, '[data-testid="chat-proposal-note"]', [apply.title], 'the rule card does not say how many rows already in the book would change')
-      await elementSays(page, '[data-testid="chat-proposal-narrower"]', [apply.onlyNew], 'the rule card offers no Only new rows beside Accept')
+      await elementSays(page, '[data-testid="chat-proposal-narrower"]', [ONLY_NEW_ROWS[language]], 'the rule card offers no Only new rows beside Accept')
     },
     after: async (page, press, language, shoot, inspect) => {
       await pressSelector(page, press, '[data-testid="chat-proposal-narrower"]')

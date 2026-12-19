@@ -43,6 +43,7 @@ import { writeReceiptSplit } from '../src/apps/spending/receipts/application/rec
 import { receiptSplit, rowPlace } from '../src/apps/spending/receipts/domain/receiptSplit'
 import type { ReceiptDraft } from '../src/apps/spending/receipts/domain/receiptSplit'
 import { statementDryRun } from '../src/apps/spending/statements/domain/statementDryRun'
+import { en as receiptWords } from '../src/apps/spending/receipts/application/words'
 import type { StatementRow } from '../src/apps/spending/statements/domain/statementRows'
 
 const on = (date: string) => parseCivilDate(date)!
@@ -133,7 +134,7 @@ describe("a Spending row's link", () => {
       { printed: 'RATA', note: 'rata', amount: accountMoneyFromAmount(-600), category: LOAN_INTEREST.id },
       { printed: 'NAKNADA', note: 'naknada', amount: accountMoneyFromAmount(-50), category: GROCERIES.id },
     ]
-    const linksOfLines = (held: ReturnType<typeof partsLinkedTo>) => receiptSplit(RECEIPT, rowPlace(paid, held), lines).lines.map((line) => line.link)
+    const linksOfLines = (held: ReturnType<typeof partsLinkedTo>) => receiptSplit(RECEIPT, rowPlace(paid, held), lines, receiptWords.difference).lines.map((line) => line.link)
 
     expect(linksOfLines(partsLinkedTo(instalment))).toEqual([instalment, instalment])
     expect(linksOfLines(partsLinkedTo(extra))).toEqual([null, null])
@@ -632,7 +633,7 @@ describe.each(['items', 'before-items'] as const)('linking a row to an instalmen
     )
     const book = () => store.state.workbook!
     const statement = { label: 'export.csv', rows: [paying('2026-11-21', -650, 'EXAMPLE BANK')], fileNotes: [] }
-    const run = statementDryRun(book(), statement, on('2026-11-25'), { targets: [INSTALMENT], language: 'en', notes: NOTES, assets: NO_ASSETS })
+    const run = statementDryRun(book(), statement, on('2026-11-25'), receiptWords.difference, { targets: [INSTALMENT], language: 'en', notes: NOTES, assets: NO_ASSETS })
 
     expect(run.lines.map((line) => line.outcome === 'new' && line.pays?.target)).toEqual([INSTALMENT])
     expect(run.lines.map((line) => line.outcome === 'new' && line.pays?.parts.map((part) => part.amount))).toEqual([[accountMoneyFromAmount(-250), accountMoneyFromAmount(-400)]])
@@ -660,15 +661,20 @@ describe.each(['items', 'before-items'] as const)('linking a row to an instalmen
       writeReceiptSplit(
         unit,
         store.state.records!,
-        receiptSplit(RECEIPT, { account: OTP }, [
-          { printed: 'RATA', note: 'rata', amount: accountMoneyFromAmount(-600), category: LOAN_INTEREST.id },
-          { printed: 'NAKNADA', note: 'naknada', amount: accountMoneyFromAmount(-50), category: GROCERIES.id },
-        ]),
+        receiptSplit(
+          RECEIPT,
+          { account: OTP },
+          [
+            { printed: 'RATA', note: 'rata', amount: accountMoneyFromAmount(-600), category: LOAN_INTEREST.id },
+            { printed: 'NAKNADA', note: 'naknada', amount: accountMoneyFromAmount(-50), category: GROCERIES.id },
+          ],
+          receiptWords.difference,
+        ),
       ),
     )
     const book = () => store.state.workbook!
     const statement = { label: 'export.csv', rows: [paying('2026-11-20', -650, 'EXAMPLE BANK ZAGREB')], fileNotes: [] }
-    const run = statementDryRun(book(), statement, on('2026-11-25'), { targets: [INSTALMENT], language: 'en', notes: NOTES, assets: NO_ASSETS })
+    const run = statementDryRun(book(), statement, on('2026-11-25'), receiptWords.difference, { targets: [INSTALMENT], language: 'en', notes: NOTES, assets: NO_ASSETS })
 
     expect(run.receipts).toHaveLength(1)
     expect(run.lines.map((line) => line.outcome === 'new' && [line.category, line.pays])).toEqual([[LOAN_INTEREST.id, undefined]])
@@ -739,9 +745,9 @@ describe('importing a statement against the instalments in Loans', () => {
     const near = { label: 'export.csv', rows: [paying('2026-11-20', -700, 'Card payment')], fileNotes: [] }
     const links = { targets: [INSTALMENT], language: 'en' as const, notes: NOTES, assets: NO_ASSETS }
 
-    expect(statementDryRun(book, ruled, on('2026-11-25'), links).items.map((part) => part.category)).toEqual([GROCERIES.id, PRINCIPAL.id])
-    const nearRun = statementDryRun(book, near, on('2026-11-25'), links)
+    expect(statementDryRun(book, ruled, on('2026-11-25'), receiptWords.difference, links).items.map((part) => part.category)).toEqual([GROCERIES.id, PRINCIPAL.id])
+    const nearRun = statementDryRun(book, near, on('2026-11-25'), receiptWords.difference, links)
     expect([nearRun.lines[0]?.outcome === 'new' && nearRun.lines[0].pays, nearRun.items.map((part) => part.link)]).toEqual([undefined, [null]])
-    expect(statementDryRun(book, ruled, on('2026-11-25')).items.map((part) => part.link)).toEqual([null])
+    expect(statementDryRun(book, ruled, on('2026-11-25'), receiptWords.difference).items.map((part) => part.link)).toEqual([null])
   })
 })

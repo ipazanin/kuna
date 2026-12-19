@@ -177,7 +177,7 @@ describe('the dry run of cash taken out', () => {
 
     expect(run.added).toMatchObject([{ category: BETWEEN, pair: null, categorisedBy: 'rule' }])
     expect(run.lines[0]).toMatchObject({ outcome: 'new', withdrawal: { cashLeg: null } })
-    expect(run.notes).toEqual(['1 cash withdrawal counts as a transfer and waits on To review for its cash account.'])
+    expect(run.notes).toEqual([{ kind: 'withdrawals-waiting', count: 1 }])
     expect(reviewQueue(fileBook(run.added, { rules: [bankomat()], accounts }), DAY).withdrawals.map(({ row: waiting }) => waiting.payee)).toEqual(['Bankomat Ilica'])
   })
 

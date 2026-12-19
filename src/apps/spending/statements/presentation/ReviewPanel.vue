@@ -21,6 +21,7 @@ import CompanyRolesCard from '../../links/presentation/CompanyRolesCard.vue'
 import InstalmentsCard from '../../links/presentation/InstalmentsCard.vue'
 import ExtraPaymentsCard from '../../links/presentation/ExtraPaymentsCard.vue'
 import { words as linkWords } from '../../links/presentation/words'
+import { words as linkNoteWords } from '../../links/application/words'
 import { language } from '../../../../shared/text/language'
 import { useHeldRows } from '../../bankSync/presentation/useHeldRows'
 import QuestionList from '../../../../shared/ui/QuestionList.vue'
@@ -246,7 +247,7 @@ async function link(row: Transaction): Promise<void> {
   const offer = offerOf.value(row)
   const records = store.state.records
   if (offer === null || records === null) return
-  const place = { currency: currencyOf(row), categories: categories.value, language, notes: linkWords.notes }
+  const place = { currency: currencyOf(row), categories: categories.value, language, notes: linkNoteWords.notes }
   await writes.write(linkWords.linked, (unit) => linkEntry(unit, records, row, offer.target, place), { key: reviewKey('link', row), failedTitle: words.review.notWritten })
 }
 

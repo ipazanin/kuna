@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { BankRead } from '../src/apps/spending/bankSync/application/bankRead'
 import { proposeAccount } from '../src/apps/spending/bankSync/domain/bankAccountSetup'
+import { en as accountWords } from '../src/apps/spending/accounts/application/words'
 import type { BankSecretStore } from '../src/shared/bank-sync/application/bankSecrets'
 import { bankImporter, writeBankLink } from '../src/apps/spending/bankSync/application/bankSync'
 import type { BankImportPorts } from '../src/apps/spending/bankSync/application/bankSync'
@@ -464,7 +465,7 @@ describe('what the step says', () => {
 
   it('names a multi-currency account by the currency the fetch drafted', () => {
     const all = linked('all', 'LT000000000000000009', 'XXX')
-    const gbp = proposeAccount(all, 'Revolut', 'GBP' as never, [], [], 'account:gbp' as never, DAY, ACCOUNTS)
+    const gbp = proposeAccount(all, 'Revolut', 'GBP' as never, [], [], 'account:gbp' as never, DAY, ACCOUNTS, accountWords.draftName)
     const result = bankStepResult({ ...noWrite, linked: [{ bank: 'Revolut', account: all }], proposals: [gbp] }, bookNow(), null, 0)
     expect('line' in result && result.line).toContain('Kuna does not keep the account Revolut GBP.')
   })

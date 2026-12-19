@@ -5,6 +5,8 @@ import { spendingFigures } from '../src/apps/spending/analytics/domain/spendingF
 import { recipeStatement } from '../src/apps/spending/statements/domain/recipeStatement'
 import { REVOLUT_STATEMENT } from '../src/apps/spending/statements/domain/revolutRecipe'
 import { en as statementWords } from '../src/apps/spending/statements/domain/words'
+import { en as accountWords } from '../src/apps/spending/accounts/application/words'
+import { en as receiptWords } from '../src/apps/spending/receipts/application/words'
 import { reviewCount, reviewQueue } from '../src/apps/spending/statements/domain/reviewQueue'
 import { statementDryRun } from '../src/apps/spending/statements/domain/statementDryRun'
 import { isBankSyncKey } from '../src/apps/spending/statements/domain/statementRows'
@@ -136,22 +138,22 @@ describe("the fake build's Spending sets", () => {
 
   it('seeds the rows from the day the checks build the sample files for', async () => {
     const book = bookOf(fakeSpendingDocument(SAVED_AT, 'statements', SAMPLE_DAY))
-    const reading = recipeStatement(REVOLUT_STATEMENT, await readFirstSheetCells(sampleRevolutCsv(SAMPLE_DAY)), SAMPLE_REVOLUT_FILE_NAME, book, statementWords.feeOn)
+    const reading = recipeStatement(REVOLUT_STATEMENT, await readFirstSheetCells(sampleRevolutCsv(SAMPLE_DAY)), SAMPLE_REVOLUT_FILE_NAME, book, statementWords.feeOn, accountWords.draftName)
     if (!('statement' in reading)) throw new Error(reading.refused.kind)
 
-    expect(statementDryRun(book, reading.statement, SAMPLE_DAY)).toMatchObject({ newRows: 10, alreadyIn: 1, filled: 1 })
+    expect(statementDryRun(book, reading.statement, SAMPLE_DAY, receiptWords.difference)).toMatchObject({ newRows: 10, alreadyIn: 1, filled: 1 })
   })
 
   it.each(['2026-11-04', '2026-12-01', '2027-03-31', '2027-06-01'])("read the sample Revolut export through the csv path as the statements set's dry run on %s", async (day) => {
     const book = bookOf(fakeSpendingDocument(SAVED_AT, 'statements', civil(day)))
-    const reading = recipeStatement(REVOLUT_STATEMENT, await readFirstSheetCells(sampleRevolutCsv(civil(day))), SAMPLE_REVOLUT_FILE_NAME, book, statementWords.feeOn)
+    const reading = recipeStatement(REVOLUT_STATEMENT, await readFirstSheetCells(sampleRevolutCsv(civil(day))), SAMPLE_REVOLUT_FILE_NAME, book, statementWords.feeOn, accountWords.draftName)
     if (!('statement' in reading)) throw new Error(reading.refused.kind)
 
-    const run = statementDryRun(book, reading.statement, civil(day))
+    const run = statementDryRun(book, reading.statement, civil(day), receiptWords.difference)
 
     expect(reading.statement.fileNotes).toEqual([{ kind: 'not-completed', count: 1 }])
     expect(run).toMatchObject({ newRows: 10, alreadyIn: 1, filled: 1 })
-    expect(run.notes).toContain('1 pocket move counts as a transfer and waits for a Revolut savings account.')
+    expect(run.notes).toContainEqual({ kind: 'pockets-waiting', count: 1 })
     expect(run.added.map((row) => row.payee)).toEqual([
       'Top-up from OTP',
       'Fuel station abroad',
@@ -190,7 +192,7 @@ describe("the fake build's Spending sets", () => {
   it('refuse the sample export without its Fee column', async () => {
     const book = bookOf(fakeSpendingDocument(SAVED_AT, 'statements', civil('2026-11-04')))
 
-    expect(recipeStatement(REVOLUT_STATEMENT, await readFirstSheetCells(sampleRefusedCsv(civil('2026-11-04'))), SAMPLE_REVOLUT_FILE_NAME, book, statementWords.feeOn)).toEqual({
+    expect(recipeStatement(REVOLUT_STATEMENT, await readFirstSheetCells(sampleRefusedCsv(civil('2026-11-04'))), SAMPLE_REVOLUT_FILE_NAME, book, statementWords.feeOn, accountWords.draftName)).toEqual({
       refused: { kind: 'no-column', column: 'Fee' },
       missing: [],
       holdings: [],
@@ -205,6 +207,7 @@ describe("the fake build's Spending sets", () => {
       SAMPLE_MISSING_FILE_NAME,
       bookOf(fakeSpendingDocument(SAVED_AT, 'statements', day)),
       statementWords.feeOn,
+      accountWords.draftName,
     )
 
     expect('refused' in reading && reading.refused).toEqual({ kind: 'missing-accounts' })

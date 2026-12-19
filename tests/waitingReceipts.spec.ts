@@ -13,6 +13,7 @@ import { newLabel } from '../src/apps/spending/labels/domain/labels'
 import { addLabel, labelRows } from '../src/apps/spending/labels/application/labelWrites'
 import { reviewCount } from '../src/apps/spending/statements/domain/reviewQueue'
 import { statementDryRun } from '../src/apps/spending/statements/domain/statementDryRun'
+import { en as receiptWords } from '../src/apps/spending/receipts/application/words'
 import type { StatementRow } from '../src/apps/spending/statements/domain/statementRows'
 import { codecOfSpendingKind } from '../src/apps/spending/workbook/application/spendingCodecs'
 import { receiptOf } from '../src/apps/spending/workbook/domain/receiptReading'
@@ -99,7 +100,7 @@ const synced = (...rows: StatementRow[]) => ({ label: 'Enable Banking', rows, fi
 const fromFile = (...rows: StatementRow[]) => ({ label: 'export.csv', rows, fileNotes: [] })
 
 async function waiting(store: WorkbookStore<SpendingBooks>, draft: ReceiptDraft = DRAFT): Promise<void> {
-  await store.write('Saved', (unit) => writeReceiptSplit(unit, store.state.records!, receiptSplit(draft, { account: OTP }, LINES)))
+  await store.write('Saved', (unit) => writeReceiptSplit(unit, store.state.records!, receiptSplit(draft, { account: OTP }, LINES, receiptWords.difference)))
 }
 
 /** How many rows of the book wait on To review for a category. */
@@ -142,7 +143,7 @@ describe('a receipt for a card payment the bank has not brought yet', () => {
   it('goes on the row the sync brings, which it files, in the import write', async () => {
     const store = await spendingStore()
     await waiting(store)
-    const run = statementDryRun(store.state.workbook!, synced(bankRow('bank-1', '2026-11-04', -23.49, 'CORNER MARKET ZAGREB')), DAY)
+    const run = statementDryRun(store.state.workbook!, synced(bankRow('bank-1', '2026-11-04', -23.49, 'CORNER MARKET ZAGREB')), DAY, receiptWords.difference)
     expect(run.receipts).toHaveLength(1)
     expect(run.lines).toMatchObject([{ outcome: 'new', category: GROCERIES.id }])
     await store.write('Synced', (unit) => writeDryRun(unit, store.state.records!, run))
@@ -161,7 +162,7 @@ describe('a receipt for a card payment the bank has not brought yet', () => {
     const store = await spendingStore(ACCOUNTS_FROM_FILES)
     await waiting(store)
     await store.write('Imported', (unit) =>
-      writeDryRun(unit, store.state.records!, statementDryRun(store.state.workbook!, fromFile(bankRow('file-1', '2026-11-05', -23.49, 'Corner market d.o.o.')), DAY)),
+      writeDryRun(unit, store.state.records!, statementDryRun(store.state.workbook!, fromFile(bankRow('file-1', '2026-11-05', -23.49, 'Corner market d.o.o.')), DAY, receiptWords.difference)),
     )
 
     const book = store.state.workbook!
@@ -172,7 +173,12 @@ describe('a receipt for a card payment the bank has not brought yet', () => {
   it('asks when two rows could be it, counting on the To review badge, and goes on the one the person picks', async () => {
     const store = await spendingStore()
     await waiting(store)
-    const run = statementDryRun(store.state.workbook!, synced(bankRow('bank-1', '2026-11-03', -23.49, 'CORNER MARKET'), bankRow('bank-2', '2026-11-04', -23.49, 'CORNER MARKET')), DAY)
+    const run = statementDryRun(
+      store.state.workbook!,
+      synced(bankRow('bank-1', '2026-11-03', -23.49, 'CORNER MARKET'), bankRow('bank-2', '2026-11-04', -23.49, 'CORNER MARKET')),
+      DAY,
+      receiptWords.difference,
+    )
     expect(run.receipts).toEqual([])
     await store.write('Synced', (unit) => writeDryRun(unit, store.state.records!, run))
 
@@ -192,7 +198,9 @@ describe('a receipt for a card payment the bank has not brought yet', () => {
   it('takes a Difference line when the person picks a row the bank booked for more, as with a tip', async () => {
     const store = await spendingStore()
     await waiting(store)
-    await store.write('Synced', (unit) => writeDryRun(unit, store.state.records!, statementDryRun(store.state.workbook!, synced(bankRow('bank-1', '2026-11-03', -25, 'CORNER MARKET')), DAY)))
+    await store.write('Synced', (unit) =>
+      writeDryRun(unit, store.state.records!, statementDryRun(store.state.workbook!, synced(bankRow('bank-1', '2026-11-03', -25, 'CORNER MARKET')), DAY, receiptWords.difference)),
+    )
     const [asking] = waitingReceipts(store.state.workbook!)
     const [tipped] = asking!.matches.kind === 'pick' ? asking!.matches.candidates : []
     await store.write('Placed', (unit) =>
@@ -207,7 +215,9 @@ describe('a receipt for a card payment the bank has not brought yet', () => {
   it('keeps the ids of its lines on the row the person picks, and gives them and the Difference line the labels of the part the row stood for', async () => {
     const store = await spendingStore()
     await waiting(store)
-    await store.write('Synced', (unit) => writeDryRun(unit, store.state.records!, statementDryRun(store.state.workbook!, synced(bankRow('bank-1', '2026-11-03', -25, 'CORNER MARKET')), DAY)))
+    await store.write('Synced', (unit) =>
+      writeDryRun(unit, store.state.records!, statementDryRun(store.state.workbook!, synced(bankRow('bank-1', '2026-11-03', -25, 'CORNER MARKET')), DAY, receiptWords.difference)),
+    )
     const [asking] = waitingReceipts(store.state.workbook!)
     const [tipped] = asking!.matches.kind === 'pick' ? asking!.matches.candidates : []
     let trip: RecordId | null = null
@@ -231,7 +241,9 @@ describe('a receipt for a card payment the bank has not brought yet', () => {
   it('adds to its lines, and gives the Difference line, the labels every part of a row split by hand carries and the event choice of the largest', async () => {
     const store = await spendingStore()
     await waiting(store)
-    await store.write('Synced', (unit) => writeDryRun(unit, store.state.records!, statementDryRun(store.state.workbook!, synced(bankRow('bank-1', '2026-11-03', -25, 'CORNER MARKET')), DAY)))
+    await store.write('Synced', (unit) =>
+      writeDryRun(unit, store.state.records!, statementDryRun(store.state.workbook!, synced(bankRow('bank-1', '2026-11-03', -25, 'CORNER MARKET')), DAY, receiptWords.difference)),
+    )
     const [asking] = waitingReceipts(store.state.workbook!)
     const [tipped] = asking!.matches.kind === 'pick' ? asking!.matches.candidates : []
     const [first, ...rest] = asking!.lines
@@ -249,7 +261,9 @@ describe('a receipt for a card payment the bank has not brought yet', () => {
   it("keeps a label a rule put on every part it replaces a rule's on its lines and the Difference line, but not on a line that has it by hand", async () => {
     const store = await spendingStore()
     await waiting(store)
-    await store.write('Synced', (unit) => writeDryRun(unit, store.state.records!, statementDryRun(store.state.workbook!, synced(bankRow('bank-1', '2026-11-03', -25, 'CORNER MARKET')), DAY)))
+    await store.write('Synced', (unit) =>
+      writeDryRun(unit, store.state.records!, statementDryRun(store.state.workbook!, synced(bankRow('bank-1', '2026-11-03', -25, 'CORNER MARKET')), DAY, receiptWords.difference)),
+    )
     const [asking] = waitingReceipts(store.state.workbook!)
     const [tipped] = asking!.matches.kind === 'pick' ? asking!.matches.candidates : []
     const [first, ...rest] = asking!.lines
@@ -267,7 +281,7 @@ describe('a receipt for a card payment the bank has not brought yet', () => {
     const store = await spendingStore()
     await waiting(store)
     const before = figures(store)
-    const run = statementDryRun(store.state.workbook!, synced(bankRow('bank-1', '2026-11-04', -7.2, 'PHARMACY')), DAY)
+    const run = statementDryRun(store.state.workbook!, synced(bankRow('bank-1', '2026-11-04', -7.2, 'PHARMACY')), DAY, receiptWords.difference)
     expect(run.receipts).toEqual([])
     await store.write('Synced', (unit) => writeDryRun(unit, store.state.records!, run))
 
@@ -290,8 +304,8 @@ describe('a receipt for a card payment the bank has not brought yet', () => {
 
   it('takes each arriving row once, oldest receipt first', () => {
     const book = { accounts: ACCOUNTS, categories: CATEGORIES, transactions: [], lines: [] }
-    const one = receiptSplit(DRAFT, { account: OTP }, wholeReceiptLines(DRAFT.total, GROCERIES.id))
-    const two = receiptSplit({ ...DRAFT, issuedOn: civil('2026-11-04') }, { account: OTP }, wholeReceiptLines(DRAFT.total, GROCERIES.id))
+    const one = receiptSplit(DRAFT, { account: OTP }, wholeReceiptLines(DRAFT.total, GROCERIES.id), receiptWords.difference)
+    const two = receiptSplit({ ...DRAFT, issuedOn: civil('2026-11-04') }, { account: OTP }, wholeReceiptLines(DRAFT.total, GROCERIES.id), receiptWords.difference)
     const arriving = [itemized(row(OTP, '2026-11-04', -23.49, null, { source: 'statement', importKey: 'bank-1', payee: 'CORNER MARKET' }))]
     const placed = receiptsArriving({ ...book, receipts: [two.receipt, one.receipt], items: [...one.lines, ...two.lines] }, arriving, 'Difference')
     expect(placed.map((receipt) => receipt.receipt.before.id)).toEqual([one.receipt.id])
@@ -300,8 +314,8 @@ describe('a receipt for a card payment the bank has not brought yet', () => {
   describe("from a merchant whose earlier receipt went on a bank's row", () => {
     const PERO = { ...DRAFT, merchant: 'Obrt Pero', total: moneyFromAmount(2.4) }
     const earlier = row(OTP, '2026-10-02', -2.4, 'Food/Eating out', { source: 'statement', importKey: 'bank-0', payee: 'CAFFE BAR MOJITO' })
-    const onFile = receiptSplit({ ...PERO, issuedOn: civil('2026-10-02') }, rowPlace(earlier, []), wholeReceiptLines(PERO.total, GROCERIES.id))
-    const pero = receiptSplit(PERO, { account: OTP }, wholeReceiptLines(PERO.total, GROCERIES.id))
+    const onFile = receiptSplit({ ...PERO, issuedOn: civil('2026-10-02') }, rowPlace(earlier, []), wholeReceiptLines(PERO.total, GROCERIES.id), receiptWords.difference)
+    const pero = receiptSplit(PERO, { account: OTP }, wholeReceiptLines(PERO.total, GROCERIES.id), receiptWords.difference)
     const mojito = row(OTP, '2026-11-04', -2.4, null, { source: 'statement', importKey: 'bank-1', payee: 'CAFFE BAR MOJITO' })
     const kiosk = row(OTP, '2026-11-03', -2.4, null, { source: 'statement', importKey: 'bank-2', payee: 'KIOSK TISAK' })
     const parts = { receipts: [onFile.receipt, pero.receipt], items: [...onFile.lines, ...pero.lines] }
@@ -339,7 +353,7 @@ describe('the write rule on an account the bank fills', () => {
     const standIn = row(OTP, '2026-11-03', -23.49, 'Food/Groceries', { source: 'receipt', categorisedBy: 'person' })
     const document = spendingDocumentOf('2026-11-04T09:00:00.000Z', { ...stored(ACCOUNT_RECORDS, ACCOUNTS), ...stored(CATEGORY_RECORDS, CATEGORIES), ...stored(TRANSACTION_RECORDS, [standIn]) })
     const { store } = await browserHarness(used, document, SPENDING)
-    const run = statementDryRun(store.state.workbook!, synced(bankRow('bank-1', '2026-11-04', -23.49, 'CORNER MARKET')), DAY)
+    const run = statementDryRun(store.state.workbook!, synced(bankRow('bank-1', '2026-11-04', -23.49, 'CORNER MARKET')), DAY, receiptWords.difference)
     expect(run.filled).toBe(1)
     await store.write('Synced', (unit) => writeDryRun(unit, store.state.records!, run))
     expect(store.state.workbook!.transactions).toMatchObject([{ id: standIn.id, importKey: 'bank-1', source: 'receipt' }])
@@ -359,7 +373,7 @@ describe('a stored receipt', () => {
   })
 
   it('keeps its lines out while they miss minus its total, and says what they add up to', async () => {
-    const split = receiptSplit(DRAFT, { account: OTP }, LINES)
+    const split = receiptSplit(DRAFT, { account: OTP }, LINES, receiptWords.difference)
     const document = spendingDocumentOf('2026-11-04T09:00:00.000Z', {
       ...stored(ACCOUNT_RECORDS, ACCOUNTS),
       ...stored(CATEGORY_RECORDS, CATEGORIES),
@@ -377,7 +391,7 @@ describe('a stored receipt', () => {
 
   it('does not count while it waits on an account the file does not hold, and neither do its lines', async () => {
     const gone = { ...OTP, id: recordIdOf(ACCOUNT_RECORDS, key) }
-    const split = receiptSplit(DRAFT, { account: gone }, LINES)
+    const split = receiptSplit(DRAFT, { account: gone }, LINES, receiptWords.difference)
     const document = spendingDocumentOf('2026-11-04T09:00:00.000Z', {
       ...stored(ACCOUNT_RECORDS, ACCOUNTS),
       ...stored(CATEGORY_RECORDS, CATEGORIES),

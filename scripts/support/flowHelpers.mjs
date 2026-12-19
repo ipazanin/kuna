@@ -65,9 +65,8 @@ import { en as spendingScreensEnglish, hr as spendingScreensCroatian } from '../
 import { en as spendingEntriesEnglish, hr as spendingEntriesCroatian } from '../../src/apps/spending/entries/presentation/words.ts'
 import { en as spendingLinksEnglish, hr as spendingLinksCroatian } from '../../src/apps/spending/links/presentation/words.ts'
 import { en as spendingReceiptsEnglish, hr as spendingReceiptsCroatian } from '../../src/apps/spending/receipts/presentation/words.ts'
-import { en as spendingReceiptNotesEnglish, hr as spendingReceiptNotesCroatian } from '../../src/apps/spending/receipts/domain/words.ts'
+import { en as spendingReceiptNotesEnglish, hr as spendingReceiptNotesCroatian } from '../../src/apps/spending/receipts/application/words.ts'
 import { en as spendingStatementsEnglish, hr as spendingStatementsCroatian } from '../../src/apps/spending/statements/presentation/words.ts'
-import { en as spendingStatementReadingEnglish, hr as spendingStatementReadingCroatian } from '../../src/apps/spending/statements/domain/words.ts'
 import { en as spendingFileReadingEnglish, hr as spendingFileReadingCroatian } from '../../src/apps/spending/statements/presentation/readingWords.ts'
 import { en as spendingAccountsEnglish, hr as spendingAccountsCroatian } from '../../src/apps/spending/accounts/presentation/words.ts'
 import { en as spendingBankSyncEnglish, hr as spendingBankSyncCroatian } from '../../src/apps/spending/bankSync/presentation/words.ts'
@@ -212,7 +211,6 @@ export const SCREEN_WORDS = {
     spendingStatements: spendingStatementsEnglish,
     spendingReceipts: spendingReceiptsEnglish,
     spendingReceiptNotes: spendingReceiptNotesEnglish,
-    spendingStatementReading: spendingStatementReadingEnglish,
     spendingFileReading: spendingFileReadingEnglish,
     spendingAccounts: spendingAccountsEnglish,
     spendingBankSync: spendingBankSyncEnglish,
@@ -315,7 +313,6 @@ export const SCREEN_WORDS = {
     spendingStatements: spendingStatementsCroatian,
     spendingReceipts: spendingReceiptsCroatian,
     spendingReceiptNotes: spendingReceiptNotesCroatian,
-    spendingStatementReading: spendingStatementReadingCroatian,
     spendingFileReading: spendingFileReadingCroatian,
     spendingAccounts: spendingAccountsCroatian,
     spendingBankSync: spendingBankSyncCroatian,

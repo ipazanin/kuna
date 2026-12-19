@@ -11,7 +11,7 @@ import { SAMPLE_CAMT_FILE_NAME, SAMPLE_TABLE_FILE_NAME, sampleCamtLabel, sampleC
 import { loadImportFile } from '../src/apps/company/imports/infrastructure/importFiles'
 import { fakeWorkbookSnapshot } from './fixtures/fakeBooks'
 import { readSnapshot } from '../src/apps/company/workbook/infrastructure/spreadsheetTab'
-import { noteText, refusalText } from '../src/apps/company/imports/presentation/dryRunWords'
+import { noteText, refusalText } from '../src/apps/company/imports/application/dryRunWords'
 import { BY_HAND_SOURCES } from '../src/apps/company/workbook/domain/workbook'
 import { camtFile } from '../src/apps/company/imports/infrastructure/importFiles'
 

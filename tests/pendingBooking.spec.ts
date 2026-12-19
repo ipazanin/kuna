@@ -14,6 +14,7 @@ import { recordIdOf } from '../src/shared/storage/domain/recordId'
 import { reviewCount } from '../src/apps/spending/statements/domain/reviewQueue'
 import { category, OTP, REVOLUT_EUR, row, spendingBook, transactionId, wholeItems } from './fixtures/spending'
 import { civil } from './fixtures/ledger'
+import { en as receiptWords } from '../src/apps/spending/receipts/application/words'
 
 const DAY = civil('2026-10-30')
 const TRAVEL = category('Travel/Accommodation').id
@@ -67,7 +68,7 @@ function itemsAfter(run: ReturnType<typeof statementDryRun>, entry: Transaction)
 describe('a row the bank had not booked yet', () => {
   it('takes the booked row on a later day at the same amount and keeps its filing, labels and note', () => {
     const hotel = waiting(OTP, '2026-10-20', -64.2, 'HOTEL ESPLANADE')
-    const run = statementDryRun(spendingBook([hotel], { items: [filedItem(hotel)] }), syncOf([synced(OTP, '2026-10-22', -64.2, 'HOTEL ESPLANADE')]), DAY)
+    const run = statementDryRun(spendingBook([hotel], { items: [filedItem(hotel)] }), syncOf([synced(OTP, '2026-10-22', -64.2, 'HOTEL ESPLANADE')]), DAY, receiptWords.difference)
 
     expect(run).toMatchObject({ added: [], newRows: 0, pending: { booked: 1, gone: [] } })
     expect(run.changed.map(({ after }) => [after.id, after.date, after.pending, after.importKey])).toEqual([[hotel.id, civil('2026-10-22'), false, 'bank-HOTEL ESPLANADE 2026-10-22 -64.2']])
@@ -78,7 +79,12 @@ describe('a row the bank had not booked yet', () => {
   it('keeps a payee a person renamed and follows the bank on one they did not', () => {
     const renamed = waiting(OTP, '2026-10-20', -12, 'CAFE 12', { payee: 'Morning coffee' })
     const plain = waiting(OTP, '2026-10-21', -30, 'MARKET 7')
-    const run = statementDryRun(spendingBook([renamed, plain]), syncOf([synced(OTP, '2026-10-21', -12, 'CAFE 12 ZAGREB'), synced(OTP, '2026-10-22', -30, 'MARKET 7 ZAGREB')]), DAY)
+    const run = statementDryRun(
+      spendingBook([renamed, plain]),
+      syncOf([synced(OTP, '2026-10-21', -12, 'CAFE 12 ZAGREB'), synced(OTP, '2026-10-22', -30, 'MARKET 7 ZAGREB')]),
+      DAY,
+      receiptWords.difference,
+    )
 
     expect(run.changed.map(({ after }) => after.payee)).toEqual(['Morning coffee', 'MARKET 7 ZAGREB'])
   })
@@ -90,6 +96,7 @@ describe('a row the bank had not booked yet', () => {
       spendingBook([first, second]),
       syncOf([synced(OTP, '2026-10-21', -2.4, 'COFFEE'), synced(OTP, '2026-10-20', -2.4, 'COFFEE', { importKey: second.importKey, pending: true })]),
       DAY,
+      receiptWords.difference,
     )
 
     expect(run).toMatchObject({ added: [], alreadyIn: 1, pending: { booked: 1, gone: [] } })
@@ -98,14 +105,19 @@ describe('a row the bank had not booked yet', () => {
 
   it('takes a newer pending row of the same money in its place, still pending', () => {
     const hold = waiting(OTP, '2026-10-20', -64.2, 'HOTEL ESPLANADE')
-    const run = statementDryRun(spendingBook([hold]), syncOf([synced(OTP, '2026-10-20', -64.2, 'HOTEL ESPLANADE', { importKey: 'bank-pending another key', pending: true })]), DAY)
+    const run = statementDryRun(
+      spendingBook([hold]),
+      syncOf([synced(OTP, '2026-10-20', -64.2, 'HOTEL ESPLANADE', { importKey: 'bank-pending another key', pending: true })]),
+      DAY,
+      receiptWords.difference,
+    )
 
     expect(run.changed.map(({ after }) => [after.id, after.pending, after.importKey])).toEqual([[hold.id, true, 'bank-pending another key']])
   })
 
   it('books a transfer leg and keeps its pair', () => {
     const out = waiting(OTP, '2026-10-20', -100, 'Top-up', { pair: transactionId(90), categorisedBy: null })
-    const run = statementDryRun(spendingBook([out]), syncOf([synced(OTP, '2026-10-21', -100, 'Top-up')]), DAY)
+    const run = statementDryRun(spendingBook([out]), syncOf([synced(OTP, '2026-10-21', -100, 'Top-up')]), DAY, receiptWords.difference)
 
     expect(run.changed.map(({ after }) => after.pair)).toEqual([out.pair])
   })
@@ -113,7 +125,7 @@ describe('a row the bank had not booked yet', () => {
   it('goes with its items when the bank no longer lists it on a day the sync saw whole, and stays outside those days', () => {
     const cancelled = waiting(OTP, '2026-10-20', -64.2, 'HOTEL ESPLANADE')
     const today = waiting(OTP, '2026-10-30', -5, 'BAKERY')
-    const run = statementDryRun(spendingBook([cancelled, today]), syncOf([synced(OTP, '2026-10-25', -3, 'BAKERY')]), DAY)
+    const run = statementDryRun(spendingBook([cancelled, today]), syncOf([synced(OTP, '2026-10-25', -3, 'BAKERY')]), DAY, receiptWords.difference)
 
     expect(run.pending?.gone).toEqual([cancelled])
     expect(run.changed).toEqual([])
@@ -123,15 +135,15 @@ describe('a row the bank had not booked yet', () => {
     const hold = waiting(OTP, '2026-10-20', -64.2, 'HOTEL ESPLANADE')
     const fromFile = { ...synced(OTP, '2026-10-21', -64.2, 'HOTEL ESPLANADE'), importKey: 'file-row-1' }
 
-    expect(statementDryRun(spendingBook([hold]), { label: 'export.csv', rows: [synced(OTP, '2026-10-25', -3, 'BAKERY')], fileNotes: [] }, DAY).pending).toBeUndefined()
-    expect(statementDryRun(spendingBook([hold]), { ...syncOf([fromFile]), label: 'export.csv' }, DAY).pending).toBeUndefined()
+    expect(statementDryRun(spendingBook([hold]), { label: 'export.csv', rows: [synced(OTP, '2026-10-25', -3, 'BAKERY')], fileNotes: [] }, DAY, receiptWords.difference).pending).toBeUndefined()
+    expect(statementDryRun(spendingBook([hold]), { ...syncOf([fromFile]), label: 'export.csv' }, DAY, receiptWords.difference).pending).toBeUndefined()
   })
 
   it('leaves a note naming how you filed a gone row you had filed, by the names its category and labels had, and none for one only the rules filed', () => {
     const hotel = waiting(OTP, '2026-10-20', -64.2, 'HOTEL ESPLANADE')
     const ruled = waiting(OTP, '2026-10-21', -12, 'KIOSK', { categorisedBy: 'rule' })
     const book = spendingBook([hotel, ruled], { items: [filedItem(hotel), ...wholeItems([ruled])], labels: [{ id: VIENNA, name: 'Vienna' }] })
-    const run = statementDryRun(book, syncOf([synced(OTP, '2026-10-25', -3, 'BAKERY')]), DAY)
+    const run = statementDryRun(book, syncOf([synced(OTP, '2026-10-25', -3, 'BAKERY')]), DAY, receiptWords.difference)
 
     expect(run.pending?.gone).toEqual([hotel, ruled])
     expect(run.pending?.dropped.map(({ account, date, amount, payee, filing }) => ({ account, date, amount, payee, filing }))).toEqual([
@@ -140,7 +152,7 @@ describe('a row the bank had not booked yet', () => {
   })
 
   it('counts each note of a dropped payment on To review until you press OK', () => {
-    const run = statementDryRun(spendingBook([waiting(OTP, '2026-10-20', -64.2, 'HOTEL ESPLANADE')]), syncOf([synced(OTP, '2026-10-25', -3, 'BAKERY')]), DAY)
+    const run = statementDryRun(spendingBook([waiting(OTP, '2026-10-20', -64.2, 'HOTEL ESPLANADE')]), syncOf([synced(OTP, '2026-10-25', -3, 'BAKERY')]), DAY, receiptWords.difference)
     const dropped = run.pending?.dropped ?? []
 
     expect(reviewCount(spendingBook([], { dropped }))).toBe(1)
@@ -150,7 +162,7 @@ describe('a row the bank had not booked yet', () => {
     const out = waiting(OTP, '2026-10-20', -100, 'Top-up', { categorisedBy: null })
     const into = row(REVOLUT_EUR, '2026-10-20', 100, 'Between my accounts', { source: 'statement', importKey: 'bank-in', pair: out.id })
     const paired = { ...out, pair: into.id }
-    const run = statementDryRun(spendingBook([paired, into]), syncOf([synced(OTP, '2026-10-25', -3, 'BAKERY')]), DAY)
+    const run = statementDryRun(spendingBook([paired, into]), syncOf([synced(OTP, '2026-10-25', -3, 'BAKERY')]), DAY, receiptWords.difference)
 
     expect(run.pending?.gone).toEqual([paired])
     expect(run.changed.map(({ before, after }) => [before.id, after.pair])).toEqual([[into.id, null]])
@@ -168,7 +180,7 @@ describe('a row the bank had not booked yet', () => {
       link: null,
     }
     const hold = waiting(OTP, '2026-10-20', -40, 'PAYMENT 1', { categorisedBy: null, category: null })
-    const run = statementDryRun(spendingBook([hold], { rules: [fuel] }), syncOf([synced(OTP, '2026-10-21', -40, 'INA ILICA', { description: 'PAYMENT 1' })]), DAY)
+    const run = statementDryRun(spendingBook([hold], { rules: [fuel] }), syncOf([synced(OTP, '2026-10-21', -40, 'INA ILICA', { description: 'PAYMENT 1' })]), DAY, receiptWords.difference)
 
     expect(run.changed.map(({ after, items }) => [after.categorisedBy, items?.map((item) => item.category)])).toEqual([['rule', [category('Transport/Fuel').id]]])
   })
@@ -189,7 +201,7 @@ describe('a row the bank had not booked yet', () => {
     const cleared = retypedEntry({ row: hold, items: wholeItems([hold]) }, typed)
     const book = spendingBook([cleared.row], { items: [...cleared.items], rules: [fuel] })
 
-    const run = statementDryRun(book, syncOf([synced(OTP, '2026-10-21', -40, 'INA ILICA', { description: 'PAYMENT 1' })]), DAY)
+    const run = statementDryRun(book, syncOf([synced(OTP, '2026-10-21', -40, 'INA ILICA', { description: 'PAYMENT 1' })]), DAY, receiptWords.difference)
 
     expect(cleared.row).toMatchObject({ categorisedBy: null, pending: true })
     expect(run.changed.map(({ after, items }) => [after.categorisedBy, items?.map((item) => item.category)])).toEqual([['rule', [category('Transport/Fuel').id]]])
@@ -202,6 +214,7 @@ describe('a row the bank had not booked yet', () => {
       spendingBook([card, fuel], { items: [filedItem(card), filedItem(fuel)] }),
       syncOf([synced(OTP, '2026-10-21', -27.62, 'BOOKSHOP NY'), synced(OTP, '2026-10-22', -43.17, 'INA ILICA'), synced(OTP, '2026-10-22', -100, 'INA ILICA')]),
       DAY,
+      receiptWords.difference,
     )
 
     expect(run.changed.map(({ after, items }) => [after.amount, items?.map((item) => [item.amount, item.category, item.labels])])).toEqual([
@@ -213,9 +226,9 @@ describe('a row the bank had not booked yet', () => {
 
   it('takes a hold of another amount from the same payee inside the window, and leaves it gone for another payee or outside the window', () => {
     const fuel = waiting(OTP, '2026-10-20', -100, 'INA ILICA')
-    const later = statementDryRun(spendingBook([fuel]), syncOf([synced(OTP, '2026-10-22', -43.17, 'INA ILICA')]), DAY)
-    const elsewhere = statementDryRun(spendingBook([fuel]), syncOf([synced(OTP, '2026-10-22', -43.17, 'PETROL')]), DAY)
-    const tooLate = statementDryRun(spendingBook([fuel]), syncOf([synced(OTP, '2026-10-28', -43.17, 'INA ILICA')]), DAY)
+    const later = statementDryRun(spendingBook([fuel]), syncOf([synced(OTP, '2026-10-22', -43.17, 'INA ILICA')]), DAY, receiptWords.difference)
+    const elsewhere = statementDryRun(spendingBook([fuel]), syncOf([synced(OTP, '2026-10-22', -43.17, 'PETROL')]), DAY, receiptWords.difference)
+    const tooLate = statementDryRun(spendingBook([fuel]), syncOf([synced(OTP, '2026-10-28', -43.17, 'INA ILICA')]), DAY, receiptWords.difference)
 
     expect(later.changed.map(({ after }) => after.amount)).toEqual([accountMoneyFromAmount(-43.17)])
     expect([elsewhere, tooLate].map((run) => [run.pending?.booked, run.pending?.gone])).toEqual([
@@ -230,7 +243,7 @@ describe('a row the bank had not booked yet', () => {
       { ...filedItem(hotel), id: recordIdOf(ITEM_RECORDS, 'lodging'), amount: accountMoneyFromAmount(-170) },
       { ...filedItem(hotel), id: recordIdOf(ITEM_RECORDS, 'breakfast'), amount: accountMoneyFromAmount(-30), category: category('Food/Eating out').id },
     ]
-    const run = statementDryRun(spendingBook([hotel], { items: parts }), syncOf([synced(OTP, '2026-10-22', -212.4, 'HOTEL ESPLANADE')]), DAY)
+    const run = statementDryRun(spendingBook([hotel], { items: parts }), syncOf([synced(OTP, '2026-10-22', -212.4, 'HOTEL ESPLANADE')]), DAY, receiptWords.difference)
 
     expect(itemsAfter(run, hotel)?.map((item) => [item.amount, item.category])).toEqual([
       [accountMoneyFromAmount(-170), TRAVEL],
@@ -242,7 +255,7 @@ describe('a row the bank had not booked yet', () => {
   it('leaves the receiving leg alone until the bank books the sending leg it did not list, then pairs the two', () => {
     const received = row(REVOLUT_EUR, '2026-10-21', 45, null, { source: 'statement', payee: 'Transfer from OTP', importKey: 'bank-rev-1', statement: 'Enable Banking' })
     const sent = synced(OTP, '2026-10-22', -45, 'Transfer to Revolut', { counterpartyIban: REVOLUT_EUR.iban })
-    const run = statementDryRun(spendingBook([received]), syncOf([sent]), DAY)
+    const run = statementDryRun(spendingBook([received]), syncOf([sent]), DAY, receiptWords.difference)
 
     expect(run.added.map((entry) => entry.pair)).toEqual([received.id])
     expect(run.changed.map(({ before, after }) => [before.id, after.pair !== null])).toEqual([[received.id, true]])
@@ -250,11 +263,11 @@ describe('a row the bank had not booked yet', () => {
 
   it('comes in like any row when the bank sends it first, and is left out with a note when it looks like a row from a file', () => {
     const fromFile = row(OTP, '2026-10-20', -64.2, 'Travel/Accommodation', { source: 'statement', payee: 'HOTEL ESPLANADE', description: 'HOTEL ESPLANADE', importKey: 'file-1' })
-    const fresh = statementDryRun(spendingBook([]), syncOf([synced(OTP, '2026-10-25', -5, 'BAKERY', { pending: true })]), DAY)
-    const alike = statementDryRun(spendingBook([fromFile]), syncOf([synced(OTP, '2026-10-21', -64.2, 'HOTEL ESPLANADE', { pending: true })]), DAY)
+    const fresh = statementDryRun(spendingBook([]), syncOf([synced(OTP, '2026-10-25', -5, 'BAKERY', { pending: true })]), DAY, receiptWords.difference)
+    const alike = statementDryRun(spendingBook([fromFile]), syncOf([synced(OTP, '2026-10-21', -64.2, 'HOTEL ESPLANADE', { pending: true })]), DAY, receiptWords.difference)
 
     expect(fresh.added.map((entry) => [entry.payee, entry.pending])).toEqual([['BAKERY', true]])
     expect(alike).toMatchObject({ added: [], held: [], questions: [] })
-    expect(alike.notes).toEqual(['1 payment the bank has not booked yet looks like a row Kuna has, so it is left out until it books.'])
+    expect(alike.notes).toEqual([{ kind: 'pending-look-alikes', count: 1 }])
   })
 })

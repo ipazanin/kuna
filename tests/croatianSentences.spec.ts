@@ -14,6 +14,7 @@ import { FUND_MIX_RECORDS } from '../src/apps/investments/workbook/domain/invest
 import { BILLING_RECORDS, ITEM_RECORDS, LEDGER_RECORDS, SPLIT_PART_RECORDS } from '../src/apps/company/workbook/domain/coreKinds'
 import type { RecordFields } from '../src/shared/storage/domain/recordFields'
 import { draftedAccount } from '../src/apps/spending/accounts/domain/accountDraft'
+import { en as accountWords } from '../src/apps/spending/accounts/application/words'
 import { civilDate } from '../src/shared/calendar/civilDate'
 import { ZERO_ACCOUNT_MONEY } from '../src/shared/money/accountMoney'
 import { currencyCodeOf } from '../src/shared/money/currencyCode'
@@ -478,7 +479,7 @@ describe('imports, sync and mail in Croatian', () => {
 
   it('writes a statement’s refusals with Croatian amounts and dates', async () => {
     const { words } = await inCroatian(() => import('../src/apps/company/imports/domain/words'))
-    const { words: dryRunWords } = await inCroatian(() => import('../src/apps/company/imports/presentation/dryRunWords'))
+    const { words: dryRunWords } = await inCroatian(() => import('../src/apps/company/imports/application/dryRunWords'))
 
     expect(dryRunWords.dryRun.beforeNewest(civilDate(2026, 9, 1), civilDate(2026, 9, 15), 'main').replaceAll('\u00a0', ' ')).toBe(
       'Prva nova stavka ima datum 1. 9. 2026., prije 15. 9. 2026., datuma najnovije stavke računa „main”. Stavke se dodaju samo nakon najnovije.',
@@ -495,7 +496,7 @@ describe('the accounts a statement file needs, in Croatian', () => {
   it('names the bank once after u banci, so a name of any gender, starting with a vowel or ending in banka, stays as its accounts write it', async () => {
     const { addMissingAccounts } = await inCroatian(() => import('../src/apps/spending/statements/presentation/readingLines'))
     const drafted = (bank: string, kind: 'bank' | 'savings', currency: string) => ({
-      account: draftedAccount({ kind, bank, currency: currencyCodeOf(currency)!, iban: '', opening: ZERO_ACCOUNT_MONEY, openedOn: civil('2026-10-01') }, [], 'provider-file'),
+      account: draftedAccount({ kind, bank, currency: currencyCodeOf(currency)!, iban: '', opening: ZERO_ACCOUNT_MONEY, openedOn: civil('2026-10-01') }, [], 'provider-file', accountWords.draftName),
       evidence: { rows: [], stated: null },
     })
 
@@ -800,12 +801,13 @@ describe('a row that looks like one Kuna has, in Croatian', () => {
   it('nalikuje in every app, the shared note with each app’s phrase included', async () => {
     const imports = await inCroatian(() => import('../src/apps/investments/imports/presentation/words'))
     const investments = await inCroatian(() => import('../src/apps/investments/assistant/words'))
-    const shared = await inCroatian(() => import('../src/shared/ai/presentation/copiedRowsWords'))
+    const shared = await inCroatian(() => import('../src/shared/ai/application/copiedRowsWords'))
+    const twins = await inCroatian(() => import('../src/shared/ai/presentation/copiedRowsWords'))
     const pair = { row: ['Redak 1'], like: ['Uplata'] }
 
     expect(imports.words.dryRun.looksLike('Uplata')).toBe('Nalikuje zapisu koji Kuna ima: Uplata')
     expect(imports.words.waits['looks-in-kuna']).toBe('Nalikuje zapisu koji Kuna ima, s istim računom, danom i iznosima')
-    expect(shared.twinWords.title).toBe('Retci nalik onima koje Kuna ima')
+    expect(twins.twinWords.title).toBe('Retci nalik onima koje Kuna ima')
     expect(shared.lookAlikesNote([pair], investments.words.proposals.lookAlike).text).toBe(
       'Nalikuje zapisu koji Kuna ima iz druge datoteke, s istim računom, danom i iznosima. Recite u razgovoru je li to isti zapis ili drugi.',
     )
@@ -1017,7 +1019,7 @@ describe('what a chat card holds back or asks to check, in Croatian', () => {
   })
 
   it('names the copied rows that wait by their numbers', async () => {
-    const { lookAlikesForTheModel } = await inCroatian(() => import('../src/shared/ai/presentation/copiedRowsWords'))
+    const { lookAlikesForTheModel } = await inCroatian(() => import('../src/shared/ai/application/copiedRowsWords'))
     const investments = await import('../src/apps/investments/assistant/words')
 
     expect(lookAlikesForTheModel([1, 3], false)).toMatch(/^Retci 1, 3 nalikuju retcima koje Kuna ima iz drugog izvora, s istim iznosom i najviše \d+ dana razlike, i čekaju\. Pitajte osobu/)

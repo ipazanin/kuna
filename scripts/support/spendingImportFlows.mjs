@@ -1503,7 +1503,7 @@ export function spendingBankSyncBookedFlowIn(language) {
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     await bankSyncSettled(page, press, '[data-testid="spending-bank-sync-result"]')
-    await waitForTextIn(page, '[data-testid="spending-bank-sync-notes"] li', words.spendingStatementReading.pendingBooked(1).one)
+    await waitForTextIn(page, '[data-testid="spending-bank-sync-notes"] li', words.spendingFileReading.dryRun['pending-booked'](1).one)
     await delay(300)
     await inspect?.('the bank sync once a pending payment books')
     await shootAt(page, shoot, '[data-testid="spending-bank-sync-result"]', 'spending-bank-sync-booked')

@@ -4,6 +4,7 @@ import type { HeldRow } from './fileHoldings'
 import { PENDING_KEY_FACT } from './statementRows'
 import type { DraftedAccount, FileNote, StatementReading, StatementRefusal, StatementRow } from './statementRows'
 import { REVOLUT_BANK, draftedAccount, revolutIban } from '../../accounts/domain/accountDraft'
+import type { DraftName } from '../../accounts/domain/accountDraft'
 import { earliestStart, openingOn } from '../../accounts/domain/bankOpening'
 import { sameBank } from '../../../../shared/recipes/domain/savedRecipe'
 import type { Account } from '../../workbook/domain/account'
@@ -169,7 +170,7 @@ function pocketMoves(rows: readonly ComingRow[]): ReadonlyMap<ComingRow, string>
  * The account a product's rows in one currency need, opening on their first day at their first balance as their last balance
  * and the rows give it, or at zero where the file prints no balance. Null for a currency Kuna does not keep.
  */
-function draftFor(chain: readonly ComingRow[], bank: string, accounts: readonly Pick<Account, 'name' | 'bank' | 'kind' | 'iban'>[]): DraftedAccount | null {
+function draftFor(chain: readonly ComingRow[], bank: string, accounts: readonly Pick<Account, 'name' | 'bank' | 'kind' | 'iban'>[], draftName: DraftName): DraftedAccount | null {
   const first = chain[0]!
   const currency = currencyCodeOf(first.currency)
   if (currency === null) return null
@@ -183,7 +184,7 @@ function draftFor(chain: readonly ComingRow[], bank: string, accounts: readonly 
   const { opening, openedOn } = openingOn(evidence, earliestStart(evidence) ?? first.started.date)
   const kind = first.onSavings ? 'savings' : 'bank'
   const iban = sameBank(bank, REVOLUT_BANK) ? revolutIban(kind, accounts) : ''
-  return { account: draftedAccount({ kind, bank, currency, iban, opening, openedOn }, accounts, 'provider-file'), evidence }
+  return { account: draftedAccount({ kind, bank, currency, iban, opening, openedOn }, accounts, 'provider-file', draftName), evidence }
 }
 
 /** The days a file holds whole for each account, from its first row's day to its last. */
@@ -207,9 +208,16 @@ function daysCovered(rows: readonly StatementRow[]): ReadonlyMap<RecordId, DateR
  * accounts a row could go to. A fee becomes a row of its own in Bank fees. A last balance its rows do not add up to is a
  * note, per product. Each account the file needs and Kuna does not keep comes drafted, every currency at once.
  */
-export function recipeStatement(source: StatementRecipe, cells: TableCells, fileName: string, book: Pick<SpendingBook, 'accounts' | 'categories'>, feeOn: FeeDescription): StatementReading {
+export function recipeStatement(
+  source: StatementRecipe,
+  cells: TableCells,
+  fileName: string,
+  book: Pick<SpendingBook, 'accounts' | 'categories'>,
+  feeOn: FeeDescription,
+  draftName: DraftName,
+): StatementReading {
   try {
-    return readRows(source, cells, fileName, book, feeOn)
+    return readRows(source, cells, fileName, book, feeOn, draftName)
   } catch (failure) {
     if (failure instanceof Refused) return { refused: failure.refusal, missing: [], holdings: [] }
     throw failure
@@ -237,10 +245,11 @@ export function statementOfFile(
   fileName: string,
   book: Pick<SpendingBook, 'accounts' | 'categories'>,
   feeOn: FeeDescription,
+  draftName: DraftName,
 ): StatementReading {
   const fitting = fittingRecipe(recipes, cells)
-  if (fitting !== undefined) return recipeStatement(fitting, cells, fileName, book, feeOn)
-  if (recipes.length === 1) return recipeStatement(recipes[0]!, cells, fileName, book, feeOn)
+  if (fitting !== undefined) return recipeStatement(fitting, cells, fileName, book, feeOn, draftName)
+  if (recipes.length === 1) return recipeStatement(recipes[0]!, cells, fileName, book, feeOn, draftName)
   const misses = recipes.flatMap((source) => {
     const table = tableRows(source.recipe, cells)
     return table.kind === 'misfit' && table.misfit.kind === 'no-column' ? [{ recipe: source.recipe.name, column: table.misfit.column }] : []
@@ -248,7 +257,7 @@ export function statementOfFile(
   return { refused: { kind: 'no-recipe', misses }, missing: [], holdings: [] }
 }
 
-function readRows(source: StatementRecipe, cells: TableCells, fileName: string, book: Pick<SpendingBook, 'accounts' | 'categories'>, feeOn: FeeDescription): StatementReading {
+function readRows(source: StatementRecipe, cells: TableCells, fileName: string, book: Pick<SpendingBook, 'accounts' | 'categories'>, feeOn: FeeDescription, draftName: DraftName): StatementReading {
   const { recipe } = source
   const table = tableRows(recipe, cells)
   if (table.kind === 'misfit') throw new Refused({ kind: 'no-column', column: table.misfit.kind === 'no-column' ? table.misfit.column : '' })
@@ -307,7 +316,7 @@ function readRows(source: StatementRecipe, cells: TableCells, fileName: string, 
     fees.push(row.fee)
   }
 
-  const missing = [...unkept.values()].flatMap((chain) => draftFor(chain, source.bank, book.accounts) ?? [])
+  const missing = [...unkept.values()].flatMap((chain) => draftFor(chain, source.bank, book.accounts, draftName) ?? [])
   const holdings = fileHoldings(held)
   if (missing.some(({ account }) => account.kind === 'bank')) return { refused: { kind: 'missing-accounts' }, missing, holdings }
 

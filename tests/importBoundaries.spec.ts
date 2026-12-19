@@ -204,8 +204,6 @@ const OPERATIONS_ON_PRESENTATION_WORDS = [
   'src/apps/assets/assistant/operations/proposalLines.ts -> src/apps/assets/values/presentation/words.ts',
   'src/apps/company/assistant/operations/accountOperations.ts -> src/apps/company/accounts/presentation/words.ts',
   'src/apps/company/assistant/operations/categoryOperations.ts -> src/apps/company/categories/presentation/words.ts',
-  'src/apps/company/assistant/operations/importOperations.ts -> src/apps/company/imports/presentation/dryRunWords.ts',
-  'src/apps/company/assistant/operations/importOperations.ts -> src/shared/ai/presentation/copiedRowsWords.ts',
   'src/apps/company/assistant/operations/invoicingLines.ts -> src/apps/company/billingPlan/presentation/words.ts',
   'src/apps/company/assistant/operations/invoicingLines.ts -> src/apps/company/invoicing/presentation/words.ts',
   'src/apps/company/assistant/operations/invoicingLines.ts -> src/apps/company/receivables/presentation/words.ts',
@@ -228,7 +226,6 @@ const OPERATIONS_ON_PRESENTATION_WORDS = [
   'src/apps/investments/assistant/operations/holdingOperations.ts -> src/apps/investments/holdings/presentation/words.ts',
   'src/apps/investments/assistant/operations/holdingOperations.ts -> src/apps/investments/settings/presentation/words.ts',
   'src/apps/investments/assistant/operations/importOperations.ts -> src/apps/investments/mail/presentation/words.ts',
-  'src/apps/investments/assistant/operations/importOperations.ts -> src/shared/ai/presentation/copiedRowsWords.ts',
   'src/apps/investments/assistant/operations/instrumentOperations.ts -> src/apps/investments/holdings/presentation/words.ts',
   'src/apps/investments/assistant/operations/pricesOperations.ts -> src/apps/investments/holdings/presentation/words.ts',
   'src/apps/investments/assistant/operations/pricesOperations.ts -> src/apps/investments/prices/presentation/words.ts',
@@ -247,7 +244,6 @@ const OPERATIONS_ON_PRESENTATION_WORDS = [
   'src/apps/loans/assistant/operations/proposalLines.ts -> src/apps/loans/bankLoans/presentation/words.ts',
   'src/apps/loans/assistant/operations/proposalLines.ts -> src/apps/loans/informalLoans/presentation/words.ts',
   'src/apps/loans/assistant/operations/proposalLines.ts -> src/apps/loans/scenarios/presentation/words.ts',
-  'src/apps/spending/assistant/operations/linkOperations.ts -> src/apps/spending/links/presentation/words.ts',
   'src/apps/spending/assistant/operations/proposalLines.ts -> src/apps/spending/accounts/presentation/sourceHandoverWords.ts',
   'src/apps/spending/assistant/operations/proposalLines.ts -> src/apps/spending/accounts/presentation/sourcesInWords.ts',
   'src/apps/spending/assistant/operations/proposalLines.ts -> src/apps/spending/accounts/presentation/startDayMoveWords.ts',
@@ -257,13 +253,8 @@ const OPERATIONS_ON_PRESENTATION_WORDS = [
   'src/apps/spending/assistant/operations/proposalLines.ts -> src/apps/spending/payees/presentation/words.ts',
   'src/apps/spending/assistant/operations/proposalLines.ts -> src/apps/spending/statements/presentation/recipeWords.ts',
   'src/apps/spending/assistant/operations/proposalLines.ts -> src/apps/spending/statements/presentation/words.ts',
-  'src/apps/spending/assistant/operations/proposalLines.ts -> src/shared/ai/presentation/copiedRowsWords.ts',
   'src/apps/spending/assistant/operations/proposalLines.ts -> src/shared/recipes/presentation/recipeInWords.ts',
-  'src/apps/spending/assistant/operations/spendingOperations.ts -> src/apps/spending/links/presentation/words.ts',
-  'src/apps/spending/assistant/operations/spendingOperations.ts -> src/apps/spending/statements/presentation/words.ts',
-  'src/apps/spending/assistant/operations/spendingOperations.ts -> src/shared/ai/presentation/copiedRowsWords.ts',
   'src/apps/spending/assistant/operations/splitOperations.ts -> src/apps/spending/entries/presentation/words.ts',
-  'src/apps/spending/assistant/operations/statementImport.ts -> src/shared/ai/presentation/copiedRowsWords.ts',
 ]
 
 /** Each app's published file and the one file of another app that may import it. */

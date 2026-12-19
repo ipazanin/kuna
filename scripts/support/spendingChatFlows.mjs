@@ -9,7 +9,7 @@ import { PAGE_LEAST_WIDTH } from '../../src/shared/layout/viewport.ts'
 import { layoutOf, SIDEBAR_WIDTH } from '../../src/shell/ui/sidebarLayout.ts'
 import { en as spendingAppEnglish, hr as spendingAppCroatian } from '../../src/apps/spending/words.ts'
 import { en as spendingAssistantEnglish, hr as spendingAssistantCroatian } from '../../src/apps/spending/assistant/words.ts'
-import { en as spendingReceiptDomainEnglish, hr as spendingReceiptDomainCroatian } from '../../src/apps/spending/receipts/domain/words.ts'
+import { en as spendingReceiptDomainEnglish, hr as spendingReceiptDomainCroatian } from '../../src/apps/spending/receipts/application/words.ts'
 import {
   acceptLooksReady,
   allowIfAsked,

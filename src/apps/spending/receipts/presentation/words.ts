@@ -2,7 +2,6 @@ import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import { dayLabel } from '../../../../shared/calendar/dayLabel'
 import { language } from '../../../../shared/text/language'
 import type { Translation } from '../../../../shared/text/translation'
-import { en as receiptEn, hr as receiptHr } from '../domain/words'
 
 // Croatian addresses the reader as vi, written lowercase inside a sentence. Račun is both an account and a receipt, so a receipt is fiskalni račun wherever both could be meant.
 
@@ -82,7 +81,6 @@ export const en = {
     opening: 'Company is still opening.',
     failed: 'Company did not open, so no receipt goes under For the company by itself.',
     change: 'Change it in Company',
-    setOib: receiptEn.setOibInCompany,
     openCompany: 'Open Company',
   },
 }
@@ -163,7 +161,6 @@ export const hr: Translation<typeof en> = {
     opening: 'Tvrtka se još otvara.',
     failed: 'Tvrtka se nije otvorila, pa nijedan fiskalni račun sam ne ide pod Za tvrtku.',
     change: 'Promijeni ga u Tvrtki',
-    setOib: receiptHr.setOibInCompany,
     openCompany: 'Otvori Tvrtku',
   },
 }

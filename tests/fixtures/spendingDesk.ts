@@ -7,6 +7,7 @@ import { spendingAcceptance, spendingProposer } from '../../src/apps/spending/as
 import type { SpendingPorts } from '../../src/apps/spending/assistant/operations/spendingOperations'
 import type { BankSetup } from '../../src/apps/spending/bankSync/application/bankSync'
 import { proposeAccount } from '../../src/apps/spending/bankSync/domain/bankAccountSetup'
+import { en as accountWords } from '../../src/apps/spending/accounts/application/words'
 import type { BankTransaction, LinkedAccount } from '../../src/shared/bank-sync/domain/bankAnswer'
 import { forgetLastAccount, lastAccountId, rememberLastAccount, startingAccount } from '../../src/apps/spending/entries/infrastructure/lastAccount'
 import { BANK_ACCOUNTS_NOT_IN_KUNA_KEY } from '../../src/apps/spending/workbook/domain/spendingSettings'
@@ -359,6 +360,7 @@ export function deskBankSetup(): BankSetup {
         recordIdOf(ACCOUNT_RECORDS, 'account-pounds'),
         on('2026-11-07'),
         [],
+        accountWords.draftName,
       ),
     ],
     differences: [{ account: CURRENT, stated: accountMoneyFromAmount(900), worked: accountMoneyFromAmount(1000), fixedOpening: accountMoneyFromAmount(900) }],

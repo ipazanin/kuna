@@ -3,6 +3,7 @@ import { writeRows } from '../../entries/application/rowRecords'
 import { HELD_ROW_WRITES } from '../../statements/application/ruleRecords'
 import { writeDryRun } from '../../statements/application/statementWrites'
 import { statementDryRun } from '../../statements/domain/statementDryRun'
+import { words as receiptWords } from '../../receipts/application/words'
 import { rowOfHeld } from '../../workbook/domain/heldBankRow'
 import type { HeldBankRow } from '../../workbook/domain/heldBankRow'
 import type { SpendingBook } from '../../workbook/domain/readSpendingBook'
@@ -19,7 +20,7 @@ import type { UnitOfWork } from '../../../../shared/storage/application/reposito
 export function answerHeldRow(unit: UnitOfWork, book: SpendingBook, held: HeldBankRow, keep: TwinAnswer['keep'], day: CivilDate): void {
   if (keep === 'both') {
     const statement = { label: BANK_SYNC_LABEL, rows: [rowOfHeld(held)], fileNotes: [], twinAnswers: new Map([[rowKey(held), { booked: held.like, keep }]]) }
-    writeDryRun(unit, book.stored, statementDryRun({ ...book, held: book.held.filter((other) => other !== held) }, statement, day))
+    writeDryRun(unit, book.stored, statementDryRun({ ...book, held: book.held.filter((other) => other !== held) }, statement, day, receiptWords.difference))
   } else {
     const kept = book.transactions.find((row) => row.id === held.like)
     if (kept !== undefined) writeRows(unit, book.stored, [{ before: kept, after: { ...kept, importKey: held.importKey } }])

@@ -1,9 +1,9 @@
 import { language } from '../../../../shared/text/language'
 import type { Translation } from '../../../../shared/text/translation'
+import type { DraftName } from '../domain/accountDraft'
 
 export const en = {
-  /** The name a drafted account is stored under. */
-  draftName: (bank: string, currency: string, savings: boolean) => `${bank} ${currency}${savings ? ' savings' : ''}`,
+  draftName: ((bank, currency, savings) => `${bank} ${currency}${savings ? ' savings' : ''}`) satisfies DraftName,
 }
 
 export const hr: Translation<typeof en> = {

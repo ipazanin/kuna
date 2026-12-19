@@ -6,6 +6,7 @@ import { putOffPastOwnerPayments } from '../application/linkReview'
 import type { ShownOwnerPayment } from '../application/linkReview'
 import type { OwnerPaymentOffer } from '../domain/ownerPaymentOffers'
 import { choiceText, words } from './words'
+import { words as noteWords } from '../application/words'
 import { linkEntries } from '../../entries/application/entryWrites'
 import AccountMoneyText from '../../accounts/presentation/AccountMoneyText.vue'
 import { entryLink } from '../../overview/presentation/spendingLinks'
@@ -38,7 +39,7 @@ async function linkAll(): Promise<void> {
   const records = store.state.records
   if (book === null || records === null) return
   const links = props.offers.map(({ row, target }) => ({ row, target, currency: EURO }))
-  await writes.write(plural(words.past.linked(links.length), links.length), (unit) => linkEntries(unit, records, links, { categories: book.categories, language, notes: words.notes }), {
+  await writes.write(plural(words.past.linked(links.length), links.length), (unit) => linkEntries(unit, records, links, { categories: book.categories, language, notes: noteWords.notes }), {
     key: 'link-all-company',
     failedTitle: statementWords.review.notWritten,
   })

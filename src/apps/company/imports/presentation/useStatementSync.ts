@@ -16,7 +16,7 @@ import type { StatementReading } from '../domain/importedStatement'
 import { REVIEW_LINK } from '../../transactions/presentation/transactionsLinks'
 import { COMPANY_IMPORT_LINK } from './importLinks'
 import { words } from './words'
-import { factText, noteText } from './dryRunWords'
+import { factText, noteText } from '../application/dryRunWords'
 
 interface StatementSyncState {
   /** What the last sync of this page did with the statements it read, or null before one did. */

@@ -6,6 +6,7 @@ import { rowsRulesWouldChange, writeRules } from '../application/statementWrites
 import { changesHeldRule } from './ruleAsk'
 import type { RuleAsk } from './ruleAsk'
 import { words } from './words'
+import { words as ruleWords } from '../application/words'
 import { ruleLinks } from '../../links/presentation/ruleLinks'
 import { useSpendingBooks } from '../../workbook/application/spendingStore'
 import { words as spendingWords } from '../../words'
@@ -49,7 +50,7 @@ const choices = computed(() => {
   if (rowsChanged.value === 0) return { all: words.rules.confirm, none: null, icon: 'i-lucide-save', kept: null }
   return props.asked?.choice === 'refile'
     ? { all: apply.refile, none: apply.leave, icon: 'i-lucide-list-restart', kept: apply.keptCategory }
-    : { all: apply.apply, none: apply.onlyNew, icon: 'i-lucide-save', kept: apply.kept }
+    : { all: apply.apply, none: ruleWords.onlyNewRows, icon: 'i-lucide-save', kept: apply.kept }
 })
 
 async function write(refile: boolean): Promise<void> {

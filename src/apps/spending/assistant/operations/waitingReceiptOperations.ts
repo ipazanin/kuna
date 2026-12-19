@@ -1,6 +1,6 @@
 import { TEXT, found, inputOf } from '../../../../shared/app/operationInput'
 import { placeWaitingReceipt, removeWaitingReceipt } from '../../receipts/application/receiptWrites'
-import { words as receiptWords } from '../../receipts/domain/words'
+import { words as receiptWords } from '../../receipts/application/words'
 import { rowPlace } from '../../receipts/domain/receiptSplit'
 import { receiptOnRow, waitingReceipts } from '../../receipts/domain/waitingReceipts'
 import type { WaitingReceipt } from '../../receipts/domain/waitingReceipts'

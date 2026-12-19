@@ -4,7 +4,7 @@ import { language } from '../../../../shared/text/language'
 import type { CroatianForms, EnglishForms, Translation } from '../../../../shared/text/translation'
 
 // Croatian addresses the reader as vi, written lowercase inside a sentence. A statement is izvod and an export izvoz. A column's name stays as the file writes it.
-// These word what a reader made of a statement file or of the bank sync's answer: why it read nothing, and what it left out or noticed.
+// These word what a reader made of a statement file or of the bank sync's answer: why it read nothing, what it left out or noticed, and what its dry run did beside the rows.
 
 export const en = {
   refused: {
@@ -56,6 +56,28 @@ export const en = {
     outsideDays: (count: number, from: CivilDate, to: CivilDate): EnglishForms => ({
       one: `1 row left out, since the file brings only the days ${daySpanInText({ from, to })}.`,
       other: `${count} rows left out, since the file brings only the days ${daySpanInText({ from, to })}.`,
+    }),
+  },
+  dryRun: {
+    'pockets-waiting': (count: number): EnglishForms => ({
+      one: '1 pocket move counts as a transfer and waits for a Revolut savings account.',
+      other: `${count} pocket moves count as transfers and wait for a Revolut savings account.`,
+    }),
+    'withdrawals-waiting': (count: number): EnglishForms => ({
+      one: '1 cash withdrawal counts as a transfer and waits on To review for its cash account.',
+      other: `${count} cash withdrawals count as transfers and wait on To review for their cash account.`,
+    }),
+    'pending-booked': (count: number): EnglishForms => ({
+      one: '1 payment the bank had not booked is booked now and keeps how you filed it.',
+      other: `${count} payments the bank had not booked are booked now and keep how you filed them.`,
+    }),
+    'pending-gone': (count: number): EnglishForms => ({
+      one: '1 payment the bank had not booked is gone, since the bank no longer lists it.',
+      other: `${count} payments the bank had not booked are gone, since the bank no longer lists them.`,
+    }),
+    'pending-look-alikes': (count: number): EnglishForms => ({
+      one: '1 payment the bank has not booked yet looks like a row Kuna has, so it is left out until it books.',
+      other: `${count} payments the bank has not booked yet look like rows Kuna has, so they are left out until they book.`,
     }),
   },
 }
@@ -136,6 +158,33 @@ export const hr: Translation<typeof en> = {
       const line = `Izostavljeno redaka: ${count}, jer datoteka donosi samo dane ${daySpanInText({ from, to })}`
       return { one: line, few: line, other: line }
     },
+  },
+  dryRun: {
+    'pockets-waiting': (count): CroatianForms => ({
+      one: `Prijenos u džep: ${count}. Broji se kao prijenos i čeka Revolutov štedni račun.`,
+      few: `Prijenosa u džep: ${count}. Broje se kao prijenosi i čekaju Revolutov štedni račun.`,
+      other: `Prijenosa u džep: ${count}. Broje se kao prijenosi i čekaju Revolutov štedni račun.`,
+    }),
+    'withdrawals-waiting': (count): CroatianForms => ({
+      one: `Podizanje gotovine: ${count}. Broji se kao prijenos i na kartici Za pregled čeka račun gotovine.`,
+      few: `Podizanja gotovine: ${count}. Broje se kao prijenosi i na kartici Za pregled čekaju račun gotovine.`,
+      other: `Podizanja gotovine: ${count}. Broje se kao prijenosi i na kartici Za pregled čekaju račun gotovine.`,
+    }),
+    'pending-booked': (count): CroatianForms => ({
+      one: `${count} plaćanje koje banka još nije bila proknjižila sada je proknjiženo i ostaje razvrstano kako ste ga razvrstali.`,
+      few: `${count} plaćanja koja banka još nije bila proknjižila sada su proknjižena i ostaju razvrstana kako ste ih razvrstali.`,
+      other: `${count} plaćanja koja banka još nije bila proknjižila sada su proknjižena i ostaju razvrstana kako ste ih razvrstali.`,
+    }),
+    'pending-gone': (count): CroatianForms => ({
+      one: `${count} plaćanje koje banka još nije bila proknjižila uklonjeno je, jer ga banka više ne navodi.`,
+      few: `${count} plaćanja koja banka još nije bila proknjižila uklonjena su, jer ih banka više ne navodi.`,
+      other: `${count} plaćanja koja banka još nije bila proknjižila uklonjena su, jer ih banka više ne navodi.`,
+    }),
+    'pending-look-alikes': (count): CroatianForms => ({
+      one: `${count} plaćanje koje banka još nije proknjižila nalikuje retku koji Kuna ima, pa je izostavljeno dok se ne proknjiži.`,
+      few: `${count} plaćanja koja banka još nije proknjižila nalikuju recima koje Kuna ima, pa su izostavljena dok se ne proknjiže.`,
+      other: `${count} plaćanja koja banka još nije proknjižila nalikuju recima koje Kuna ima, pa su izostavljena dok se ne proknjiže.`,
+    }),
   },
 }
 

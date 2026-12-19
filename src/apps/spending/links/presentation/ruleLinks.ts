@@ -1,4 +1,4 @@
-import { words } from './words'
+import { words } from '../application/words'
 import { ruleAssets } from '../application/assetTargets'
 import { loanTargets } from '../application/loanRecords'
 import { ruleLinksOf } from '../domain/linkFiling'

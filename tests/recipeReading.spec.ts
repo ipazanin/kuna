@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { statementOfFile, statementRecipesOf } from '../src/apps/spending/statements/domain/recipeStatement'
 import { en } from '../src/apps/spending/statements/domain/words'
+import { en as accountWords } from '../src/apps/spending/accounts/application/words'
 import { refusalLine } from '../src/apps/spending/statements/presentation/readingLines'
 import { codecOfSpendingKind } from '../src/apps/spending/workbook/application/spendingCodecs'
 import { en as bookWords } from '../src/apps/spending/workbook/application/words'
@@ -82,6 +83,7 @@ describe('Import with a saved recipe', () => {
       'promet.csv',
       book,
       en.feeOn,
+      accountWords.draftName,
     )
 
     expect('statement' in reading && reading.statement.rows.map((row) => [row.account, row.date, row.amount, row.payee])).toEqual([
@@ -102,13 +104,14 @@ describe('Import with a saved recipe', () => {
       'promet.xlsx',
       book,
       en.feeOn,
+      accountWords.draftName,
     )
 
     expect('statement' in reading && reading.statement.rows.map((row) => row.amount)).toEqual([accountMoneyFromAmount(-1234.5)])
   })
 
   it('says no recipe reads a file none fits, with the column each one looked for', () => {
-    const reading = statementOfFile(statementRecipesOf(book), { texts: [['Date', 'Sum']], numbers: [] }, 'other.csv', book, en.feeOn)
+    const reading = statementOfFile(statementRecipesOf(book), { texts: [['Date', 'Sum']], numbers: [] }, 'other.csv', book, en.feeOn, accountWords.draftName)
 
     expect('refused' in reading && refusalLine(reading.refused, [])).toBe('No recipe reads this file: Revolut needs a State column and Promet Primjer banke needs a Datum column')
   })
@@ -172,7 +175,7 @@ describe('an account drafted from a saved recipe', () => {
   }
 
   it("asks for the missing currency at the recipe's bank with no article and no second bank, and drafts it under that bank with no IBAN, though the bank's other account holds one, opening at its last balance less the rows and their fees", () => {
-    const reading = statementOfFile(statementRecipesOf(book), cells, 'statement.csv', book, en.feeOn)
+    const reading = statementOfFile(statementRecipesOf(book), cells, 'statement.csv', book, en.feeOn, accountWords.draftName)
 
     expect('refused' in reading && refusalLine(reading.refused, reading.missing)).toBe('Add a bank account in GBP at Example bank to bring in this file')
     expect(reading.missing.map(({ account }) => account)).toEqual([
@@ -193,10 +196,10 @@ describe('an account drafted from a saved recipe', () => {
   })
 
   it("brings the rows in once the drafted account is added, each fee as the bank's own row, and pairs no rows as a pocket move since the recipe reads no product", () => {
-    const [drafted] = statementOfFile(statementRecipesOf(book), cells, 'statement.csv', book, en.feeOn).missing
+    const [drafted] = statementOfFile(statementRecipesOf(book), cells, 'statement.csv', book, en.feeOn, accountWords.draftName).missing
     const gbp = account(10, drafted!.account)
     const withDrafted = { ...book, accounts: [...book.accounts, gbp] }
-    const reading = statementOfFile(statementRecipesOf(withDrafted), cells, 'statement.csv', withDrafted, en.feeOn)
+    const reading = statementOfFile(statementRecipesOf(withDrafted), cells, 'statement.csv', withDrafted, en.feeOn, accountWords.draftName)
     const rows = 'statement' in reading ? reading.statement.rows : []
     const fees = category('Money and fees/Bank fees').id
 
@@ -224,7 +227,7 @@ describe('an account drafted from a saved recipe', () => {
       ],
       numbers: [],
     }
-    const reading = statementOfFile(statementRecipesOf(withSavings), pocketCells, 'statement.csv', withSavings, en.feeOn)
+    const reading = statementOfFile(statementRecipesOf(withSavings), pocketCells, 'statement.csv', withSavings, en.feeOn, accountWords.draftName)
 
     expect('statement' in reading && reading.statement.rows.map((row) => [row.account, row.amount, row.movedAt, row.pocket])).toEqual([
       [current.id, accountMoneyFromAmount(-20), '2026-10-01 10:00:00', true],

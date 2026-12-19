@@ -6,6 +6,7 @@ import type { LinkedAccount } from '../../../../shared/bank-sync/domain/bankAnsw
 import { BANK_SYNC_LABEL } from '../domain/bankSyncRows'
 import { writeDryRun } from '../../statements/application/statementWrites'
 import { statementDryRun } from '../../statements/domain/statementDryRun'
+import { words as receiptWords } from '../../receipts/application/words'
 import type { StatementRow } from '../../statements/domain/statementRows'
 import type { Account } from '../../workbook/domain/account'
 import type { SpendingBook } from '../../workbook/domain/readSpendingBook'
@@ -21,7 +22,7 @@ function writeHeldRows(unit: UnitOfWork, book: SpendingBook, held: readonly { re
   const accounts = [...book.accounts.filter((account) => !ids.has(account.id)), ...held.map(({ account }) => account)]
   const rows = held.flatMap(({ account, rows: onDraft }) => onDraft.map((row) => ({ ...row, account: account.id })))
   if (rows.length === 0) return
-  writeDryRun(unit, book.stored, statementDryRun({ ...book, accounts }, { label: BANK_SYNC_LABEL, rows, fileNotes: [] }, day))
+  writeDryRun(unit, book.stored, statementDryRun({ ...book, accounts }, { label: BANK_SYNC_LABEL, rows, fileNotes: [] }, day, receiptWords.difference))
 }
 
 /** The drafted accounts, each starting on its day, and their held rows from that day on in one write, so one Undo takes it all back. */

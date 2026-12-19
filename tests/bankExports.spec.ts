@@ -19,7 +19,7 @@ import { tableRecipe, withAccountBank } from './fixtures/companyRecipes'
 import { loadImportFile } from '../src/apps/company/imports/infrastructure/importFiles'
 import { readSnapshot } from '../src/apps/company/workbook/infrastructure/spreadsheetTab'
 import { fakeWorkbookSnapshot } from './fixtures/fakeBooks'
-import { noteText } from '../src/apps/company/imports/presentation/dryRunWords'
+import { noteText } from '../src/apps/company/imports/application/dryRunWords'
 import { BY_HAND_SOURCES } from '../src/apps/company/workbook/domain/workbook'
 
 /**

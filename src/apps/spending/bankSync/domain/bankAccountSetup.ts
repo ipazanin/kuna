@@ -9,6 +9,7 @@ import type { BankOpening, OpeningEvidence } from '../../accounts/domain/bankOpe
 import { bankSyncRows } from './bankSyncRows'
 import type { SyncedRows } from './bankSyncRows'
 import { draftedAccount } from '../../accounts/domain/accountDraft'
+import type { DraftName } from '../../accounts/domain/accountDraft'
 import { sameBank } from '../../../../shared/recipes/domain/savedRecipe'
 import type { Account, AccountKind } from '../../workbook/domain/account'
 import { ibanKey } from '../../workbook/domain/accountReading'
@@ -113,10 +114,10 @@ export function kindOfBankAccount(linked: Pick<LinkedAccount, 'cashAccountType' 
 }
 
 /** A new account as its bank describes it, opening at zero on the day. */
-export function draftAccount(linked: LinkedAccount, bank: string, currency: CurrencyCode, id: RecordId, day: CivilDate, accounts: readonly Pick<Account, 'name'>[]): Account {
+export function draftAccount(linked: LinkedAccount, bank: string, currency: CurrencyCode, id: RecordId, day: CivilDate, accounts: readonly Pick<Account, 'name'>[], draftName: DraftName): Account {
   return {
     id,
-    ...draftedAccount({ kind: kindOfBankAccount(linked) ?? 'bank', bank: bank, currency, iban: ibanKey(linked.iban), opening: ZERO_ACCOUNT_MONEY, openedOn: day }, accounts, 'automation'),
+    ...draftedAccount({ kind: kindOfBankAccount(linked) ?? 'bank', bank: bank, currency, iban: ibanKey(linked.iban), opening: ZERO_ACCOUNT_MONEY, openedOn: day }, accounts, 'automation', draftName),
   }
 }
 
@@ -130,8 +131,9 @@ export function proposeAccount(
   id: RecordId,
   day: CivilDate,
   accounts: readonly Pick<Account, 'name'>[],
+  draftName: DraftName,
 ): AccountProposal {
-  const draft = draftAccount(linked, bank, currency, id, day, accounts)
+  const draft = draftAccount(linked, bank, currency, id, day, accounts, draftName)
   const held = { bank, linked, account: draft, rows: bankSyncRows(answer, draft), stated: statedBalance(balances, currency), fetchedOn: day }
   return { ...held, account: startedAccount({ proposal: held, startsOn: day }).account }
 }

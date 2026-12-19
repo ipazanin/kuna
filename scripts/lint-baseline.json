@@ -149,11 +149,7 @@
     "src/apps/company/transactions/domain/filterTransactions.ts",
     "src/apps/company/transactions/domain/listedRows.ts",
     "src/apps/company/workbook-files/domain/importSummary.ts",
-    "src/apps/investments/mail/domain/reportRows.ts",
-    "src/apps/spending/accounts/domain/accountDraft.ts",
-    "src/apps/spending/receipts/domain/receiptDraft.ts",
-    "src/apps/spending/receipts/domain/receiptSplit.ts",
-    "src/apps/spending/statements/domain/statementDryRun.ts"
+    "src/apps/investments/mail/domain/reportRows.ts"
   ],
   "longFiles": ["src/apps/company/packs/hr-doo/domain/forecast/forecastYear.ts", "src/apps/company/settings/domain/settings.ts"]
 }

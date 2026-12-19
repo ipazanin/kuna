@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { words } from '../src/apps/spending/assistant/words'
-import { en as receiptWords } from '../src/apps/spending/receipts/domain/words'
+import { en as receiptWords } from '../src/apps/spending/receipts/application/words'
 import type { ReceiptPhotos } from '../src/apps/spending/receipts/application/receiptPhotos'
 import { jpegWithMadeUpPlace, sampleFiscalQrText } from '../src/apps/spending/receipts/infrastructure/fake/sampleReceiptPhoto'
 import type { ChatAttachment } from '../src/shared/ai/domain/chatAttachments'

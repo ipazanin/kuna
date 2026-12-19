@@ -18,7 +18,7 @@ import type { CompanyBooks } from '../src/apps/company/workbook/domain/readWorkb
 import type { CellValue } from '../src/apps/company/workbook/infrastructure/workbookSnapshot'
 import { LEDGER_HEADER, LEDGER_ROWS, browserHarness, forgetCaches, driveHarness, workbookGrids } from './fixtures/writeBack'
 import type { WriteBackHarness } from './fixtures/writeBack'
-import { refusalText } from '../src/apps/company/imports/presentation/dryRunWords'
+import { refusalText } from '../src/apps/company/imports/application/dryRunWords'
 import { mailNeeds } from '../src/apps/company/mail/presentation/useMailSync'
 import { DEFAULT_SETTINGS } from '../src/apps/company/settings/domain/settings'
 import type { Account } from '../src/apps/company/workbook/domain/workbook'

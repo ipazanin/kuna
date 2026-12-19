@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { TranscribedRefused, transcribedReferences, transcribedStatement } from '../src/apps/company/imports/domain/importedStatement'
-import { transcribedRefusalText } from '../src/apps/company/imports/presentation/dryRunWords'
+import { transcribedRefusalText } from '../src/apps/company/imports/application/dryRunWords'
 import { statementTies } from '../src/shared/money/statementTies'
 import { moneyFromCents } from '../src/shared/money/money'
 import { civil } from './fixtures/ledger'

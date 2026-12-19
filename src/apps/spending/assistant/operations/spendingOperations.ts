@@ -33,8 +33,8 @@ import type { SourceHandover } from '../../accounts/domain/sourceHandover'
 import { ruleLinksOf } from '../../links/domain/linkFiling'
 import type { RuleAssets } from '../../links/domain/linkFiling'
 import type { AppTargets, LinkTarget, TargetSource } from '../../links/domain/linkTarget'
-import { words as linkWords } from '../../links/presentation/words'
-import { words as statementWords } from '../../statements/presentation/words'
+import { words as linkWords } from '../../links/application/words'
+import { words as ruleWords } from '../../statements/application/words'
 import { words } from '../words'
 import { importWithRules, rowsRulesWouldChange, writeRules } from '../../statements/application/statementWrites'
 import type { Account } from '../../workbook/domain/account'
@@ -47,7 +47,7 @@ import type { Transaction } from '../../workbook/domain/transaction'
 import { fileNotOpen } from '../../../../shared/app/assistantOperations'
 import type { AppAcceptance, AppProposer, AssistantOperation, CardNote, ProposalStep } from '../../../../shared/app/assistantOperations'
 import { StepRefused, proposedWrites, refuseBesideImport } from '../../../../shared/app/proposedWrites'
-import { lookAlikesForTheModel } from '../../../../shared/ai/presentation/copiedRowsWords'
+import { lookAlikesForTheModel } from '../../../../shared/ai/application/copiedRowsWords'
 import type { OpenBooks, ProposalWork } from '../../../../shared/app/proposedWrites'
 import { today } from '../../../../shared/calendar/civilDate'
 import { language } from '../../../../shared/text/language'
@@ -305,7 +305,7 @@ function spendingWork(appName: string, ports: SpendingPorts): ProposalWork<Spend
     plan: (unit, books, steps, kept, onlyNew) => {
       return planned(unit, books, steps, ports, ports.loanTargets(), kept, onlyNew)
     },
-    narrower: (warnings) => (warnings.refiled === 0 ? null : statementWords.rules.apply.onlyNew),
+    narrower: (warnings) => (warnings.refiled === 0 ? null : ruleWords.onlyNewRows),
     card: (checked, { workbook, records }, warnings, steps) => ({
       groups: proposalGroupsOf(checked, workbook, readSpendingBook(recordsAfter(records, SPENDING_CARD_RECORDS, checked)), ports.linkTargets, ports.linkSource, warnings),
       outside: receiptsOutside(steps),

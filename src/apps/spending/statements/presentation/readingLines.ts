@@ -1,7 +1,7 @@
 import { leftOutLine } from './leftOutLines'
 import { words } from './readingWords'
 import type { CroatianForms, EnglishForms } from '../../../../shared/text/translation'
-import type { StatementDryRun } from '../domain/statementDryRun'
+import type { DryRunNote, StatementDryRun } from '../domain/statementDryRun'
 import type { DraftedAccount, FileNote, StatementRefusal } from '../domain/statementRows'
 import type { Account } from '../../workbook/domain/account'
 import { formatAccountMoney } from '../../../../shared/money/moneyFormat'
@@ -69,5 +69,10 @@ export function fileNoteLine(note: FileNote): string {
 
 /** What a dry run says beside its rows: what the file left out or noticed, what the dry run left out, then what else it did. */
 export function dryRunNotes(dryRun: Pick<StatementDryRun, 'fileNotes' | 'leftOut' | 'notes'>, accounts: readonly Pick<Account, 'id' | 'name'>[]): readonly string[] {
-  return [...dryRun.fileNotes.map(fileNoteLine), ...dryRun.leftOut.map((leftOut) => leftOutLine(leftOut, accounts)), ...dryRun.notes]
+  return [...dryRun.fileNotes.map(fileNoteLine), ...dryRun.leftOut.map((leftOut) => leftOutLine(leftOut, accounts)), ...dryRun.notes.map(dryRunNoteLine)]
+}
+
+/** What else a dry run did beside its rows, as a sentence. */
+export function dryRunNoteLine(note: DryRunNote): string {
+  return plural(words.dryRun[note.kind](note.count), note.count)
 }

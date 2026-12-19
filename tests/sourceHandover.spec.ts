@@ -6,6 +6,7 @@ import { sourceHandover } from '../src/apps/spending/accounts/domain/sourceHando
 import { importGivingDays } from '../src/apps/spending/statements/application/statementWrites'
 import { givenDays } from '../src/apps/spending/statements/domain/givenDays'
 import { statementDryRun } from '../src/apps/spending/statements/domain/statementDryRun'
+import { en as receiptWords } from '../src/apps/spending/receipts/application/words'
 import type { StatementRow } from '../src/apps/spending/statements/domain/statementRows'
 import { codecOfSpendingKind } from '../src/apps/spending/workbook/application/spendingCodecs'
 import type { Account } from '../src/apps/spending/workbook/domain/account'
@@ -165,7 +166,7 @@ describe('the days a lapsed bank link missed, given to the statement file on Imp
     })
     const { store } = await browserHarness(used, document, SPENDING)
     const statement = { label: 'export.csv', fileNotes: [], rows: [fileRow('2026-11-01', -12, 'Bakery', 'f-1'), fileRow('2026-11-03', -20, 'Pharmacy', 'f-2')] }
-    const first = statementDryRun(store.state.workbook!, statement, civil('2026-11-04'))
+    const first = statementDryRun(store.state.workbook!, statement, civil('2026-11-04'), receiptWords.difference)
     const [left] = first.leftOut
     expect(left).toMatchObject({ kind: 'not-taken', count: 2, source: 'bank-link', days: { from: civil('2026-11-01'), to: civil('2026-11-03') } })
     if (left?.kind !== 'not-taken') throw new Error('nothing left out')
@@ -175,6 +176,7 @@ describe('the days a lapsed bank link missed, given to the statement file on Imp
       { ...store.state.workbook!, accounts: store.state.workbook!.accounts.map((one) => (one.id === given.account.id ? { ...one, sources: given.sources } : one)), transactions: [] },
       statement,
       civil('2026-11-04'),
+      receiptWords.difference,
     )
     const receipt = await store.write('Imported', (unit) => importGivingDays(unit, store.state.records!, [given], run))
     expect(otpOf(store).sources).toEqual([...FILE_THEN_LINK.sources, { source: 'provider-file', from: civil('2026-11-01') }, { source: 'bank-link', from: civil('2026-11-04') }])

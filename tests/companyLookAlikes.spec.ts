@@ -21,7 +21,7 @@ import { NO_SIGNALS, civil, euros, ledger } from './fixtures/ledger'
 import { companyDesk } from './fixtures/companyDesk'
 import type { CompanyDesk } from './fixtures/companyDesk'
 import { forgetCaches } from './fixtures/writeBack'
-import { en, factText, noteText, refusalText } from '../src/apps/company/imports/presentation/dryRunWords'
+import { en, factText, noteText, refusalText } from '../src/apps/company/imports/application/dryRunWords'
 
 const used = new Set<string>()
 afterEach(async () => forgetCaches(used))

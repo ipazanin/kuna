@@ -11,6 +11,8 @@ import { bookWithGivenDays, givenDays } from '../domain/givenDays'
 import type { GivenDays } from '../domain/givenDays'
 import { statementDryRun } from '../domain/statementDryRun'
 import { words as statementWords } from '../domain/words'
+import { words as receiptWords } from '../../receipts/application/words'
+import { words as accountWords } from '../../accounts/application/words'
 import DryRunLines from './DryRunLines.vue'
 import { rowCaption, rowTitle, twinCaption } from './rowParts'
 import type { RowQuestion } from './rowParts'
@@ -19,13 +21,13 @@ import FileHoldings from './FileHoldings.vue'
 import RecipeMisfitActions from './RecipeMisfitActions.vue'
 import { useHeldImport } from './heldImport'
 import { leftOutLine } from './leftOutLines'
-import { addMissingAccounts, fileNoteLine, refusalLine } from './readingLines'
+import { addMissingAccounts, dryRunNoteLine, fileNoteLine, refusalLine } from './readingLines'
 import { words } from './words'
 import AccountMoneyText from '../../accounts/presentation/AccountMoneyText.vue'
 import { loanTargets } from '../../links/application/loanRecords'
 import { ruleLinksOf } from '../../links/domain/linkFiling'
 import { ruleAssets } from '../../links/application/assetTargets'
-import { words as linkWords } from '../../links/presentation/words'
+import { words as linkWords } from '../../links/application/words'
 import { editAccountLink } from '../../overview/presentation/spendingLinks'
 import { useSpendingBooks } from '../../workbook/application/spendingStore'
 import { today } from '../../../../shared/calendar/civilDate'
@@ -58,7 +60,7 @@ const heldName = computed(() => loaded.value?.name ?? (unreadable.value === null
 
 const reading = computed(() => {
   const book = store.state.workbook
-  return book === null || loaded.value === null ? null : statementOfFile(statementRecipesOf(book), loaded.value.cells, loaded.value.name, book, statementWords.feeOn)
+  return book === null || loaded.value === null ? null : statementOfFile(statementRecipesOf(book), loaded.value.cells, loaded.value.name, book, statementWords.feeOn, accountWords.draftName)
 })
 const refusal = computed(() => (reading.value !== null && 'refused' in reading.value ? refusalLine(reading.value.refused, reading.value.missing) : null))
 const missing = computed(() => reading.value?.missing ?? [])
@@ -80,7 +82,13 @@ const loansUnread = computed(() => (typeof loans.value === 'string' && (dryRun.v
 const firstRun = computed(() => {
   const book = store.state.workbook
   if (book === null || statement.value === null) return null
-  return statementDryRun(book, { ...statement.value, twinAnswers: new Map(Object.entries(twinAnswers.value)) }, today(), ruleLinksOf(loans.value, { language, notes: linkWords.notes }, ruleAssets()))
+  return statementDryRun(
+    book,
+    { ...statement.value, twinAnswers: new Map(Object.entries(twinAnswers.value)) },
+    today(),
+    receiptWords.difference,
+    ruleLinksOf(loans.value, { language, notes: linkWords.notes }, ruleAssets()),
+  )
 })
 /** The days the person gives to the statement file, each with the rows that go from the source that had them. */
 const given = computed((): readonly GivenDays[] => {
@@ -98,6 +106,7 @@ const dryRun = computed(() => {
     bookWithGivenDays(book, given.value),
     { ...statement.value, twinAnswers: new Map(Object.entries(twinAnswers.value)) },
     today(),
+    receiptWords.difference,
     ruleLinksOf(loans.value, { language, notes: linkWords.notes }, ruleAssets()),
   )
 })
@@ -148,7 +157,7 @@ const notes = computed((): readonly DryRunNote[] => {
   const run = dryRun.value
   if (run === null) return []
   const plain = (line: string): DryRunNote => ({ line, action: null })
-  return [...run.fileNotes.map((note) => plain(fileNoteLine(note))), ...given.value.map(givenNote), ...run.leftOut.map(leftOutNote), ...run.notes.map(plain)]
+  return [...run.fileNotes.map((note) => plain(fileNoteLine(note))), ...given.value.map(givenNote), ...run.leftOut.map(leftOutNote), ...run.notes.map((note) => plain(dryRunNoteLine(note)))]
 })
 
 const twinItems = computed(() => {

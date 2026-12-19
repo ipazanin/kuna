@@ -70,8 +70,6 @@ export const en = {
     kept: 'The entry keeps its category.',
     'in-kind': 'Each part keeps its category.',
   } satisfies Record<WholeReason, string>,
-  /** The words a split gives its parts. */
-  notes: { interest: 'Interest', difference: 'Difference from the plan' },
   /** What To review offers for a row that may pay an instalment. */
   offer: {
     pays: (instalment: string) => `Pays ${instalment}?`,
@@ -299,7 +297,6 @@ export const hr: Translation<typeof en> = {
     kept: 'Unos zadržava svoju kategoriju.',
     'in-kind': 'Svaki dio zadržava svoju kategoriju.',
   },
-  notes: { interest: 'Kamate', difference: 'Razlika prema planu' },
   offer: {
     pays: (instalment) => `Je li ovo ${instalment}?`,
     mayPay: (instalment, difference) => `Je li ovo možda ${instalment}, ${difference}?`,

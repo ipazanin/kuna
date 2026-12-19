@@ -5,6 +5,7 @@ import { recipeStatement } from '../src/apps/spending/statements/domain/recipeSt
 import { REVOLUT_STATEMENT } from '../src/apps/spending/statements/domain/revolutRecipe'
 import type { StatementReading, StatementRows } from '../src/apps/spending/statements/domain/statementRows'
 import { en } from '../src/apps/spending/statements/domain/words'
+import { en as accountWords } from '../src/apps/spending/accounts/application/words'
 import { addMissingAccounts, fileNoteLine, refusalLine } from '../src/apps/spending/statements/presentation/readingLines'
 import { accountMoneyFromAmount } from '../src/shared/money/accountMoney'
 import { readFirstSheetCells } from '../src/shared/xlsx/sheetGrids'
@@ -33,7 +34,7 @@ type Grid = readonly (readonly (string | number)[])[]
 
 /** The reading of an export whose cells are all text, as a csv gives them, with a refusal worded as Import shows it. */
 function reading(grid: Grid, book = BOOK): StatementReading | { readonly refusal: string; readonly missing: StatementReading['missing'] } {
-  const read = recipeStatement(REVOLUT_STATEMENT, { texts: grid.map((cells) => cells.map(String)), numbers: [] }, 'export.csv', book, en.feeOn)
+  const read = recipeStatement(REVOLUT_STATEMENT, { texts: grid.map((cells) => cells.map(String)), numbers: [] }, 'export.csv', book, en.feeOn, accountWords.draftName)
   return 'refused' in read ? { refusal: refusalLine(read.refused, read.missing), missing: read.missing } : read
 }
 
@@ -54,7 +55,7 @@ async function readXlsx(rows: Grid, book = BOOK): Promise<StatementRows> {
   const workbook = XLSX.utils.book_new()
   XLSX.utils.book_append_sheet(workbook, sheet, 'Export')
   const cells = await readFirstSheetCells(XLSX.write(workbook, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer)
-  const read = recipeStatement(REVOLUT_STATEMENT, cells, 'export.xlsx', book, en.feeOn)
+  const read = recipeStatement(REVOLUT_STATEMENT, cells, 'export.xlsx', book, en.feeOn, accountWords.draftName)
   if (!('statement' in read)) throw new Error(read.refused.kind)
   return read.statement
 }

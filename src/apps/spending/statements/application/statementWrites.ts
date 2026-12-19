@@ -15,7 +15,7 @@ import { isMadeCashLeg, withCashLeg } from '../../pairing/domain/cashWithdrawals
 import { legsOfPair } from '../../pairing/domain/transferPairs'
 import { RECEIPT_WRITES } from '../../receipts/application/receiptRecords'
 import { DROPPED_ROW_WRITES, HELD_ROW_WRITES, RULE_WRITES } from './ruleRecords'
-import { words as receiptWords } from '../../receipts/domain/words'
+import { words as receiptWords } from '../../receipts/application/words'
 import type { TransferPair } from '../../pairing/domain/transferPairs'
 import type { Account } from '../../workbook/domain/account'
 import { isTransferCategory } from '../../workbook/domain/category'
@@ -251,6 +251,7 @@ export function importWithRules(unit: UnitOfWork, book: SpendingBook, edits: Rul
     { ...book, rules, categories: [...book.categories, ...rerun.categories], transactions: book.transactions.map((row) => refiledTo.get(row) ?? row), items },
     statement,
     day,
+    receiptWords.difference,
     links,
   )
   const changedByRun = run.changed.map(({ before, after, items: runItems }): RowChange => {

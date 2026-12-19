@@ -14,6 +14,7 @@ import { addCompanyCost } from '../../company/application/companyFacts'
 import type { CompanyCostCategory } from '../../company/application/companyFacts'
 import { toastAddedAndLinked } from './addedAndLinkedToasts'
 import { words } from './words'
+import { words as noteWords } from '../application/words'
 import { useSpendingBooks } from '../../workbook/application/spendingStore'
 import type { Category } from '../../workbook/domain/category'
 import type { Transaction } from '../../workbook/domain/transaction'
@@ -81,7 +82,7 @@ async function save(): Promise<boolean> {
   if (category === null || on === null || euros === null || saving.value) return false
   saving.value = true
   try {
-    const place = { currency: props.currency, categories: props.categories, language, notes: words.notes }
+    const place = { currency: props.currency, categories: props.categories, language, notes: noteWords.notes }
     const titles = { added: words.company.add.inCompany, linked: words.linked }
     const cost = { day: on, amount: euros, description: description.value.trim(), category }
     const result = await addAndLink(store, props.entry, () => addCompanyCost(cost, titles.added), place, titles, props.link)

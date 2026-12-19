@@ -7,6 +7,7 @@ import { startDayMove } from '../src/apps/spending/accounts/domain/startDayMove'
 import { newEntry } from '../src/apps/spending/entries/application/entryWrites'
 import { reviewCount } from '../src/apps/spending/statements/domain/reviewQueue'
 import { statementDryRun } from '../src/apps/spending/statements/domain/statementDryRun'
+import { en as receiptWords } from '../src/apps/spending/receipts/application/words'
 import { codecOfSpendingKind } from '../src/apps/spending/workbook/application/spendingCodecs'
 import { beforeStartDay } from '../src/apps/spending/workbook/domain/account'
 import type { TransactionItem } from '../src/apps/spending/workbook/domain/transactionItem'
@@ -163,7 +164,7 @@ describe("an account's start day", () => {
     const store = await spendingStore()
     const statement = { label: 'export.csv', rows: [{ ...RENT, account: OTP.id, category: null, importKey: 'old-1', date: civil('2026-08-30') }], fileNotes: [] }
 
-    expect(statementDryRun(store.state.workbook!, statement, DAY).lines.map((line) => line.outcome)).toEqual(['before-opening'])
+    expect(statementDryRun(store.state.workbook!, statement, DAY, receiptWords.difference).lines.map((line) => line.outcome)).toEqual(['before-opening'])
   })
 })
 

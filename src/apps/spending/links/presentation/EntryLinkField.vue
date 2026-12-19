@@ -18,6 +18,7 @@ import type { InformalLoanTarget } from '../domain/linkTarget'
 import type { AddInApp } from './addInApp'
 import { LINK_TONE, linkOpenLabel, useLinkLines } from './linkLine'
 import { choiceText, words } from './words'
+import { words as noteWords } from '../application/words'
 import { fixedCategoryIn, loanInterestCategoryIn } from '../../categories/domain/starterCategories'
 import { useSpendingBooks } from '../../workbook/application/spendingStore'
 import type { Category } from '../../workbook/domain/category'
@@ -201,7 +202,7 @@ async function addLink(): Promise<boolean> {
   const records = store.state.records
   const target = assetLinked.value
   if (records === null || target === null) return false
-  const place = { currency: props.currency, categories: props.categories, language, notes: words.notes }
+  const place = { currency: props.currency, categories: props.categories, language, notes: noteWords.notes }
   return writes.write(words.linked, (unit) => linkEntry(unit, records, props.entry, target, place), { key: 'link', failedTitle: spendingWords.form.notSaved })
 }
 

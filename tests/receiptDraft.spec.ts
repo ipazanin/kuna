@@ -49,7 +49,7 @@ describe('a read receipt', () => {
   it('notes lines that do not add up and changes no figure', () => {
     const { read, notes } = receiptDraft({ ...ANSWER, lines: [line('MLIJEKO', 20), line('KRUH', 2.99)] }, CONTEXT)
 
-    expect(notes).toEqual(['The lines add up to €22.99, the receipt says €23.49'])
+    expect(notes).toEqual([{ kind: 'lines-off', lines: euros(22.99), total: euros(23.49) }])
     expect(read.total).toEqual(euros(23.49))
     expect(read.lines.map((held) => held.amount)).toEqual([accountMoneyFromAmount(-20), accountMoneyFromAmount(-2.99)])
   })
@@ -62,7 +62,7 @@ describe('a read receipt', () => {
   it("notes a line whose quantity times price is off by more than a cent, and keeps the line's amount", () => {
     const { read, notes } = receiptDraft({ ...ANSWER, lines: [line('MLIJEKO', 20), line('KRUH', 3.49, { quantity: 2, unitPrice: 1.5 })] }, CONTEXT)
 
-    expect(notes).toEqual(['KRUH: quantity times price gives €3.00, the line says €3.49'])
+    expect(notes).toEqual([{ kind: 'line-off', line: 'KRUH', worked: euros(3), printed: euros(3.49) }])
     expect(read.lines[1]!.amount).toEqual(accountMoneyFromAmount(-3.49))
   })
 
@@ -78,7 +78,7 @@ describe('a read receipt', () => {
   })
 
   it('notes a VAT table that does not reach the total, and shows no note without a table', () => {
-    expect(receiptDraft({ ...ANSWER, vat: [{ base: 18, tax: 4.5 }] }, CONTEXT).notes).toEqual(['The VAT table gives €22.50, the receipt says €23.49'])
+    expect(receiptDraft({ ...ANSWER, vat: [{ base: 18, tax: 4.5 }] }, CONTEXT).notes).toEqual([{ kind: 'vat-off', table: euros(22.5), total: euros(23.49) }])
     expect(receiptDraft({ ...ANSWER, vat: [] }, CONTEXT).notes).toEqual([])
   })
 
@@ -86,9 +86,9 @@ describe('a read receipt', () => {
     const { read, notes } = receiptDraft({ ...ANSWER, total: 32.49, vat: [], lines: [line('A', 32.49)], issuedAt: '18:24' }, { ...CONTEXT, qr: QR })
 
     expect(read).toMatchObject({ total: euros(23.49), issuedTime: '18:42', jir: QR.jir })
-    expect(notes).toContain('The QR code says €23.49, the read says otherwise. The QR total is used.')
-    expect(notes).toContain('The lines add up to €32.49, the receipt says €23.49')
-    expect(notes.some((note) => note.startsWith('The QR code says') && note.includes('18:42'))).toBe(true)
+    expect(notes).toContainEqual({ kind: 'qr-total', total: euros(23.49) })
+    expect(notes).toContainEqual({ kind: 'lines-off', lines: euros(32.49), total: euros(23.49) })
+    expect(notes).toContainEqual({ kind: 'qr-issued', issuedOn: civil('2026-11-03'), issuedTime: '18:42' })
   })
 
   it('shows no QR note when the read agrees', () => {
@@ -99,7 +99,7 @@ describe('a read receipt', () => {
     const wrong = `${MADE_UP_MERCHANT_OIB.slice(0, 10)}0`
     const { read, notes } = receiptDraft({ ...ANSWER, merchant: { name: 'Shop', oib: wrong } }, CONTEXT)
 
-    expect(notes).toEqual(["The merchant's OIB check digit is wrong"])
+    expect(notes).toEqual([{ kind: 'merchant-oib' }])
     expect(read.merchantOib).toBe(wrong)
   })
 
@@ -116,14 +116,14 @@ describe('a read receipt', () => {
     const { read, notes } = receiptDraft({ ...ANSWER, total: 0, issuedOn: null, lines: [], vat: [], unreadable: ['the bottom edge'] }, CONTEXT)
 
     expect(read.total).toBeNull()
-    expect(notes).toEqual(['The read gave no total above zero', 'The read gave no date', 'Could not read: the bottom edge'])
+    expect(notes).toEqual([{ kind: 'no-total' }, { kind: 'no-date' }, { kind: 'unreadable', part: 'the bottom edge' }])
   })
 
   it('leaves out a line with no amount and says so', () => {
     const { read, notes } = receiptDraft({ ...ANSWER, lines: [line('MLIJEKO', 23.49), line('VREĆICA', 0)] }, CONTEXT)
 
     expect(read.lines).toHaveLength(1)
-    expect(notes).toEqual(['VREĆICA has no amount, so it is left out'])
+    expect(notes).toEqual([{ kind: 'no-amount', line: 'VREĆICA' }])
   })
 })
 
@@ -142,7 +142,7 @@ describe('what the review found in a read', () => {
     const { read, notes } = receiptDraft({ ...ANSWER, issuedAt: printed }, CONTEXT)
 
     expect(read.issuedTime).toBe('')
-    expect(notes).toEqual([`The read gave the time as ${printed}, which is left out`])
+    expect(notes).toEqual([{ kind: 'time-unread', read: printed }])
   })
 
   it('finds no difference between a time with seconds and the QR code', () => {
@@ -192,13 +192,13 @@ describe('what the review found in a read', () => {
   })
 
   it('notes a merchant OIB too short to be one', () => {
-    expect(receiptDraft({ ...ANSWER, merchant: { name: 'Shop', oib: '12345' } }, CONTEXT).notes).toEqual(["The merchant's OIB check digit is wrong"])
+    expect(receiptDraft({ ...ANSWER, merchant: { name: 'Shop', oib: '12345' } }, CONTEXT).notes).toEqual([{ kind: 'merchant-oib' }])
   })
 
   it('notes a discount whose amount reads as a cost, and keeps the amount', () => {
     const { read, notes } = receiptDraft({ ...ANSWER, lines: [line('MLIJEKO', 22.48), line('POPUST', 1.01, { kind: 'discount' })] }, CONTEXT)
 
-    expect(notes).toEqual(['POPUST is a discount, but its amount reads as a cost'])
+    expect(notes).toEqual([{ kind: 'discount-above-zero', line: 'POPUST' }])
     expect(read.lines[1]!.amount).toEqual(accountMoneyFromAmount(-1.01))
   })
 
