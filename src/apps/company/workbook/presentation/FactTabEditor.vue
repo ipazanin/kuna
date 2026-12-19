@@ -10,7 +10,7 @@ import { ibanListOf } from '../../../../shared/text/iban'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import type { RecordNoun } from '../../../../shared/storage/domain/recordKind'
 import type { Reading, RecordsRead } from '../../../../shared/storage/domain/recordsRead'
-import { draftOutcomes, draftsOfRecords, fieldsOfDrafts, kindOfColumn, madeOfDrafts } from '../domain/recordDrafts'
+import { draftOutcomes, draftsOfRecords, draftsOverReload, fieldsOfDrafts, kindOfColumn, madeOfDrafts } from '../domain/recordDrafts'
 import { storedOf } from '../../../../shared/storage/domain/recordsRead'
 import DayField from '../../../../shared/ui/DayField.vue'
 import DrillLink from '../../../../shared/ui/DrillLink.vue'
@@ -51,8 +51,8 @@ const emit = defineEmits<{
 
 const stored = computed(() => storedOf(props.records))
 const drafts = ref<RecordDraft[]>(draftsOfRecords(stored.value, props.columns))
-watch(stored, (records) => {
-  drafts.value = draftsOfRecords(records, props.columns)
+watch(stored, (after, before) => {
+  drafts.value = draftsOverReload(drafts.value, before, after, draftsOfRecords(after, props.columns))
 })
 
 const dirty = computed(() => JSON.stringify(drafts.value) !== JSON.stringify(draftsOfRecords(stored.value, props.columns)))

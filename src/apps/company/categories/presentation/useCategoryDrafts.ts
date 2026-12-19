@@ -17,7 +17,7 @@ import { VAT_TREATMENTS } from '../../workbook/domain/vatTreatment'
 import type { VatTreatment } from '../../workbook/domain/vatTreatment'
 import { classOf, rolesBesideClass } from '../domain/categoryClasses'
 import { categoriesOfDrafts, categoryDraftErrors, categoryDraftsOf, draftWithClass, rolesOfText } from '../domain/categoryDrafts'
-import { keepsUsedName } from '../../workbook/domain/recordDrafts'
+import { draftsOverReload, keepsUsedName } from '../../workbook/domain/recordDrafts'
 import type { CategoryDraft } from '../domain/categoryDrafts'
 import { categoryClassMessages } from './categoryClassMessages'
 import { vatTreatmentLabel, words } from './words'
@@ -39,14 +39,14 @@ export type CategoryDraftField = keyof Omit<CategoryDraft, 'saved' | 'savedName'
 /**
  * Every category as a draft, edited as text the way the tab holds it, with each draft's errors, hints and the choices its
  * menus offer. The table on Sorting edits them all, and a category's edit page edits one of them while the others keep their
- * names apart. The drafts start again from the books whenever the books change.
+ * names apart. When the books are read again, a category the reload left as it was keeps its draft as typed.
  */
 export function useCategoryDrafts(rules: CategoryDraftRules) {
   const stored = computed(() => storedOf(rules.records()))
   const baseline = computed(() => categoryDraftsOf(stored.value))
   const drafts = ref<CategoryDraft[]>([...baseline.value])
-  watch(baseline, (reloaded) => {
-    drafts.value = [...reloaded]
+  watch(stored, (after, before) => {
+    drafts.value = draftsOverReload(drafts.value, before, after, baseline.value)
   })
 
   const usedNames = computed(() => new Set(rules.uses().keys()))

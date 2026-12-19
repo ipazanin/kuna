@@ -3,6 +3,7 @@ import { shareFromPercent, writtenPercentOfFraction } from '../../../../shared/m
 import { ibanListOf } from '../../../../shared/text/iban'
 import type { FieldValue } from '../../../../shared/storage/domain/recordFields'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
+import { sameRecord } from '../../../../shared/storage/domain/recordsRead'
 import type { Reading, RecordsRead } from '../../../../shared/storage/domain/recordsRead'
 import { refusalOr, storedFieldOfValue } from '../../../../shared/storage/domain/storedFields'
 import type { StoredField, StoredFields } from '../../../../shared/storage/domain/storedFields'
@@ -158,6 +159,35 @@ export function draftErrorsInWords<Field extends string, Problem>(
       return [index, said] as const
     }),
   )
+}
+
+/**
+ * The drafts once the books are read again, such as after a sync. A stored record the reload left as it was keeps its draft as
+ * typed, or stays out if it was deleted in the editor. Any other record takes its draft from `reloaded`, and a draft added in
+ * the editor stays after the stored ones. Records are matched by their id, since a reload may move them.
+ */
+export function draftsOverReload<Draft extends { readonly saved: number | null }>(
+  drafts: readonly Draft[],
+  before: readonly StoredRecord<unknown, unknown>[],
+  after: readonly StoredRecord<unknown, unknown>[],
+  reloaded: readonly Draft[],
+): Draft[] {
+  const matched = new Set<number>()
+  const kept = new Map<number, Draft | null>()
+  before.forEach((record, saved) => {
+    const position = after.findIndex((candidate, index) => record.id !== null && candidate.id === record.id && !matched.has(index))
+    if (position === -1) return
+    matched.add(position)
+    if (!sameRecord(record.fields, after[position]!.fields)) return
+    const draft = drafts.find((candidate) => candidate.saved === saved)
+    kept.set(position, draft === undefined ? null : { ...draft, saved: position })
+  })
+  const stored = reloaded.flatMap((fresh, position) => {
+    const typed = kept.get(position)
+    if (typed === undefined) return [fresh]
+    return typed === null ? [] : [typed]
+  })
+  return [...stored, ...drafts.filter((draft) => draft.saved === null)]
 }
 
 /** One draft as its kind's factory takes it: the record it makes, or the problem it refuses the fields for. */

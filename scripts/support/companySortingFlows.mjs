@@ -28,6 +28,7 @@ import {
   queueRow,
   setField,
   shootAt,
+  syncAndSettle,
   toast,
   toastMatching,
   undoIn,
@@ -1158,7 +1159,7 @@ export function companyRulesForFlowIn(language) {
 /**
  * On the sample Company books' Sorting: Revenue's Open opens its page, with its income over every month, what it took each month,
  * its rules, each opening the rule's page, and its rows, each opening its bank row's page. Its Edit opens the
- * page that edits it, whose Save goes back to its page with the new name. An address that names
+ * page that edits it, where a sync keeps the name being typed, and whose Save goes back to its page with the new name. An address that names
  * no category says so. Cost by category on Analysis, the categories of Compare and a bank row's category each open a
  * category's page.
  */
@@ -1215,7 +1216,10 @@ export function companyCategoryPageFlowIn(language) {
     if (!page.url().includes('#/company/category/edit?category=revenue')) throw new Error(`Edit on revenue's page opened ${page.url()}, not its edit page`)
     const newLabel = language === 'en' ? 'Sales' : 'Prodaja'
     await fill(page, 'company-category-label', newLabel)
+    await syncAndSettle(page, press)
     await delay(300)
+    const labelAfterSync = await page.$eval('[data-testid="company-category-edit-page"] [data-testid="company-category-label"]', (input) => input.value)
+    if (labelAfterSync !== newLabel) throw new Error(`a sync reset the label being typed on revenue's edit page to "${labelAfterSync}"`)
     await inspect?.("a category's edit page")
     await shoot('company-category-edit-page')
     await pressSelector(page, press, '[data-testid="company-category-save"]')

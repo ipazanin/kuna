@@ -24,6 +24,7 @@ import {
   screenTitled,
   setField,
   shootAt,
+  syncAndSettle,
   toast,
   undoIn,
 } from './flowHelpers.mjs'
@@ -240,7 +241,7 @@ export function advancePaidBackTwiceFlowIn(language) {
 /**
  * Assets: Add asset opens the page that adds one, which says a missing cost under its field after Add, and whose Add writes the
  * monitor and leads back to Year. The monitor's name on its row opens its page, whose Edit opens the page that edits it. A note
- * saved there leads back to its page, and the rows still edit a cell in place. Delete on the edit page leads back to Year, and Undo
+ * saved there leads back to its page, and the rows still edit a cell in place, which a sync on Drive keeps as typed. Delete on the edit page leads back to Year, and Undo
  * brings the monitor back. A grant's name on the Assets tab opens its page, whose Edit opens the page that edits it.
  */
 export function assetFlowIn(language) {
@@ -320,6 +321,11 @@ export function assetFlowIn(language) {
     const collapsedRows = '[data-card="year.asset-rows"][data-collapsed="true"] [data-testid="card-toggle"]'
     if ((await page.$(collapsedRows)) !== null) await pressSelector(page, press, collapsedRows)
     await setField(await fieldIn(await rowNamed(page, rows, 'Monitor'), columns.note), 'Spare screen')
+    if (!page.url().includes('fake=browser')) {
+      await syncAndSettle(page, press)
+      const noteAfterSync = await (await fieldIn(await rowNamed(page, rows, 'Monitor'), columns.note)).evaluate((input) => input.value)
+      if (noteAfterSync !== 'Spare screen') throw new Error(`a sync reset the note being typed on the monitor's row to "${noteAfterSync}"`)
+    }
     await pressSelector(page, press, '#asset-rows [data-testid="save-rows"]')
     await toast(page, words.assets.panel.assetsSaved)
     await dismissToasts(page)

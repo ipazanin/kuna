@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef, watch } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 import { useRoute } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UFormField from '@nuxt/ui/components/FormField.vue'
@@ -52,16 +52,7 @@ const adding = computed(() => route.path !== COMPANY_CATEGORY_EDIT_ROUTE)
 const slug = computed(() => (typeof route.query.category === 'string' ? route.query.category : ''))
 
 const BLANK: CategoryDraft = { saved: null, savedName: '', category: '', label: '', family: '', bucket: 'operating', colour: '', roles: '', vat: '', ownerShare: '' }
-/** A new category's draft as typed, which joins the stored ones again whenever the books change. */
-let typedNew = BLANK
-function joinNew(): void {
-  if (adding.value) drafts.value = [...baseline.value, typedNew]
-}
-joinNew()
-watch(baseline, joinNew)
-watch(drafts, (now) => {
-  if (adding.value) typedNew = now.at(-1) ?? BLANK
-})
+if (adding.value) drafts.value = [...baseline.value, BLANK]
 
 /** Where the draft the page edits stands among the drafts, or -1 when the books hold no category by the address's name. */
 const index = computed(() => (adding.value ? drafts.value.length - 1 : drafts.value.findIndex((draft) => draft.saved !== null && editing.savedSlug(draft) === slug.value)))
