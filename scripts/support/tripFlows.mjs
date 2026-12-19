@@ -65,8 +65,8 @@ async function cancelEditPage(page, press, testId) {
 /**
  * The list of 2026 with the order waiting for its settlement, New travel order opening the page that adds one, the Zadar trip's
  * page with its order and Edit opening the order's edit page with Delete, its settlement with its per diems and payout, the
- * settlement's Change opening its edit page, which asks before leaving with a change not saved, and the dialogs of a leg and of a
- * new cost on the trip's page. Nothing is saved.
+ * settlement's Change opening its edit page, which asks before leaving with a change not saved, the dialogs of a leg and of a
+ * new cost on the trip's page, and the London flight's settlement edit page with its take-off and landing filled. Nothing is saved.
  */
 export function tripsFlowIn(language) {
   const words = TRIP_WORDS[language]
@@ -143,6 +143,30 @@ export function tripsFlowIn(language) {
     await inspect?.('the cost dialog')
     await shoot('trips-cost-dialog')
     await closeDialog(page)
+
+    await page.evaluate(() => {
+      window.location.hash = '#/company/trips'
+    })
+    await pressSelector(page, press, '[data-testid="trip-row"][data-trip="2/2026"] a')
+    await shows(page, '[data-testid="trip-order"]', 'travel order 2/2026 did not open on its order')
+    await pressTab(page, press, words.trip.settlement)
+    await pressSelector(page, press, '[data-testid="trip-settlement-edit"]')
+    await editPageOpen(page, '[data-testid="trip-settlement-edit-page"] [data-testid="trip-border-out"]', '#/company/trip/settlement?trip=', "The London settlement's Change")
+    const flight = await page.$eval(
+      '[data-testid="trip-settlement-form"]',
+      (form, takeOff, landing) => {
+        const labels = [...form.querySelectorAll('label')].map((label) => label.textContent?.trim() ?? '')
+        const hour = (testId) => form.querySelector(`[data-testid="${testId}"] [data-segment="hour"]`)?.textContent?.trim() ?? ''
+        return { takeOff: labels.includes(takeOff), landing: labels.includes(landing), out: hour('trip-border-out'), in: hour('trip-border-in') }
+      },
+      words.settlementPage.takeOff,
+      words.settlementPage.landing,
+    )
+    if (!flight.takeOff || !flight.landing) throw new Error(`the settlement of a flight abroad does not name its border times ${words.settlementPage.takeOff} and ${words.settlementPage.landing}`)
+    if (flight.out !== '07' || flight.in !== '21') throw new Error(`the settlement of a flight abroad shows take-off at hour ${flight.out} and landing at hour ${flight.in}, not 07 and 21`)
+    await inspect?.("the settlement's edit page of a flight abroad")
+    await shoot('trips-abroad-settlement-edit-page')
+    await cancelEditPage(page, press, 'trip-settlement')
   }
 }
 

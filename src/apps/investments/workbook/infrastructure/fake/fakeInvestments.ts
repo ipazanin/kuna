@@ -501,9 +501,10 @@ function fakeMailReader(): MailReader {
  * is `mail` with a deposit an earlier report brought, so a sync imports the report by itself, and `mail-symbol` is that with
  * Example Dividend Co's ISIN left blank, so its rows match it by symbol alone and the report waits for the person.
  * `wrong-symbol` is the sample with Example Dividend Co's symbol at Twelve Data typed as DEF.US, which Twelve Data does
- * not know, while its search finds the holding's ISIN as DEF.
+ * not know, while its search finds the holding's ISIN as DEF. `busy-month` is the sample with eight more deposits in
+ * October 2026, so one month holds more than ten records.
  */
-export type FakeInvestmentsVariant = 'sample' | 'cash-below-zero' | 'young' | 'mail' | 'mail-typed' | 'mail-known' | 'mail-symbol' | 'sale-2023' | 'wrong-symbol'
+export type FakeInvestmentsVariant = 'sample' | 'cash-below-zero' | 'young' | 'mail' | 'mail-typed' | 'mail-known' | 'mail-symbol' | 'sale-2023' | 'wrong-symbol' | 'busy-month'
 
 /** Example Dividend Co as the variant holds it: with no ISIN for `mail-symbol`, and with a symbol Twelve Data does not know for `wrong-symbol`. */
 function shareBOf(variant: FakeInvestmentsVariant): Instrument {
@@ -530,6 +531,14 @@ function earlierReportDeposit(today: CivilDate): CashMovement {
 function paidDeposit(today: CivilDate): CashMovement {
   const date = fakePaidDepositDay(today)
   return { id: recordIdOf(CASH_MOVEMENT_RECORDS, FAKE_PAID_DEPOSIT), account: BROKER_TWO.id, kind: 'deposit', date, currency: EURO, amount: decimal('997.68'), rate: null, importKeys: [], note: '' }
+}
+
+/** Eight deposits of €50 into the second account through October 2026, so that month holds fourteen records. */
+function busyMonthDeposits(): CashMovement[] {
+  return ['2026-10-06', '2026-10-08', '2026-10-12', '2026-10-14', '2026-10-21', '2026-10-23', '2026-10-27', '2026-10-29'].map((date, index) => ({
+    ...cash('deposit', BROKER_TWO, date, '50.00'),
+    id: fixedId(CASH_MOVEMENT_RECORDS, 911 + index),
+  }))
 }
 
 /** Two deposits into the World ETF, seven and three months before the fake build's day, each spent at that day's close, with ids of their own so every load holds the same records. */
@@ -565,7 +574,8 @@ export function fakeInvestmentsDocument(savedAt: string, variant: FakeInvestment
   const allMovements = [...CASH_MOVEMENTS, ...LATER_CASH_MOVEMENTS, paidDeposit(today)]
   const kept = variant !== 'cash-below-zero' ? allMovements : allMovements.filter((movement) => !(movement.account === BROKER_TWO.id && movement.kind === 'deposit'))
   const known = variant === 'mail-known' || variant === 'mail-symbol'
-  const movements = variant === 'mail-typed' ? [...kept, ...typedReportMovements(today)] : known ? [...kept, earlierReportDeposit(today)] : kept
+  const added = variant === 'mail-typed' ? typedReportMovements(today) : known ? [earlierReportDeposit(today)] : variant === 'busy-month' ? busyMonthDeposits() : []
+  const movements = [...kept, ...added]
   const mailed = variant === 'mail' || variant === 'mail-typed' || known
   return {
     ...emptyInvestmentsDocument(savedAt),

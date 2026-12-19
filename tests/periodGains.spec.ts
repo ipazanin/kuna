@@ -363,7 +363,7 @@ describe('the gain of a period', () => {
 describe("the money gain on Performance's tiles and years", () => {
   const SAVED = '2026-11-17T09:00:00.000Z'
   const TODAY = civil('2026-11-17')
-  const VARIANTS: readonly FakeInvestmentsVariant[] = ['sample', 'cash-below-zero', 'young', 'mail', 'mail-typed', 'sale-2023']
+  const VARIANTS: readonly FakeInvestmentsVariant[] = ['sample', 'cash-below-zero', 'young', 'mail', 'mail-typed', 'sale-2023', 'busy-month']
 
   it.each(VARIANTS)('is the same cents the bridge from Start to End gives, for All and each year, on the fake %s portfolio', (variant) => {
     const { workbook } = INVESTMENTS_DOCUMENT.read({

@@ -6,7 +6,8 @@ import type { Account } from '../../domain/account'
 import type { Category } from '../../domain/category'
 import { BY_DAYS } from '../../domain/event'
 import type { TransactionItem } from '../../domain/transactionItem'
-import { ACCOUNT_RECORDS, CATEGORY_RECORDS, ITEM_RECORDS, LABEL_RECORDS, TRANSACTION_RECORDS } from '../../domain/spendingKinds'
+import type { Receipt } from '../../domain/receipt'
+import { ACCOUNT_RECORDS, CATEGORY_RECORDS, ITEM_RECORDS, LABEL_RECORDS, RECEIPT_RECORDS, TRANSACTION_RECORDS } from '../../domain/spendingKinds'
 import { wholeItemOf } from '../../domain/rowItems'
 import { BLANK_CELLS, NO_BANK_FACTS, storedRowOf } from '../../domain/transaction'
 import type { Transaction } from '../../domain/transaction'
@@ -16,8 +17,9 @@ import { parseCivilDate } from '../../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../../shared/calendar/civilDate'
 import { addMonths, firstDayOf, monthOf } from '../../../../../shared/calendar/monthKey'
 import type { MonthKey } from '../../../../../shared/calendar/monthKey'
-import { accountMoneyFromAmount, subtractAccountMoney, ZERO_ACCOUNT_MONEY } from '../../../../../shared/money/accountMoney'
+import { absAccountMoney, accountMoneyFromAmount, subtractAccountMoney, ZERO_ACCOUNT_MONEY } from '../../../../../shared/money/accountMoney'
 import { EURO, currencyCodeOf } from '../../../../../shared/money/currencyCode'
+import { moneyFromCents } from '../../../../../shared/money/money'
 import { recordIdOf } from '../../../../../shared/storage/domain/recordId'
 import type { RecordId } from '../../../../../shared/storage/domain/recordId'
 import type { RecordKind } from '../../../../../shared/storage/domain/recordKind'
@@ -70,17 +72,44 @@ function dayIn(month: MonthKey, dayOfTheMonth: number, day: CivilDate): CivilDat
 interface YearsRow {
   readonly account: RecordId
   readonly date: CivilDate
-  /** One amount for a whole row, or the parts a row is split into, each with its category. */
-  readonly parts: readonly (readonly [amount: number, category: string])[]
+  /** One amount for a whole row, or the parts a row is split into, each with its category and a note. */
+  readonly parts: readonly (readonly [amount: number, category: string, note?: string])[]
   readonly payee: string
   readonly labels?: readonly RecordId[]
+  /** The time on the fiscal receipt that split the row into its parts. */
+  readonly receiptTime?: string
+}
+
+/** The receipt's id, and its lines' ids after it, apart from the places the rows count through, so every other id stays as it is. */
+const RECEIPT_PLACE = 9001
+
+/** The grocery receipt's line whose note is the longest in the set, so a column's width meets the worst case. */
+const PANTRY_NOTE =
+  language === 'hr'
+    ? 'Maslinovo ulje, brašno, riža, suhi grah i pelati za smočnicu kroz zimske mjesece'
+    : 'Olive oil, flour, rice, dried beans and tinned tomatoes to stock the pantry for the winter months'
+
+/** The month's groceries, split two months back by the market's receipt into two lines of the same category, so every figure by category stays as it is. */
+function groceriesRow(on: (dayOfTheMonth: number) => CivilDate, back: number, age: number): YearsRow {
+  const spent = 200 + 6 * age
+  if (back !== 2) return { account: OTP, date: on(12), parts: [[-spent, 'Food/Groceries']], payee: 'Corner market' }
+  return {
+    account: OTP,
+    date: on(12),
+    parts: [
+      [-(spent - 30), 'Food/Groceries'],
+      [-30, 'Food/Groceries', PANTRY_NOTE],
+    ],
+    payee: 'Corner market',
+    receiptTime: '17:25',
+  }
 }
 
 /**
  * A whole month `back` months before the day's, all made up: salary, rent and bills, groceries that grow by 6.00 a month, fuel
  * that shrinks by 4.00 a month, coffee, the home loan's instalment split into interest and principal, and money to investments.
  * Some months add more: a refund from the market, a dollar dinner every third month, kitchen work under one label over two
- * quarters, and a car bought under Bought assets.
+ * quarters, a car bought under Bought assets, and the groceries of two months back split by their receipt.
  */
 function wholeMonthRows(month: MonthKey, back: number, day: CivilDate): YearsRow[] {
   const on = (dayOfTheMonth: number): CivilDate => dayIn(month, dayOfTheMonth, day)
@@ -89,7 +118,7 @@ function wholeMonthRows(month: MonthKey, back: number, day: CivilDate): YearsRow
     { account: OTP, date: on(1), parts: [[-600, 'Home/Rent']], payee: 'Landlord' },
     { account: OTP, date: on(5), parts: [[-110, 'Home/Utilities']], payee: 'City utilities' },
     { account: OTP, date: on(10), parts: [[2_400, 'Income/Salary']], payee: 'Example Studio d.o.o.' },
-    { account: OTP, date: on(12), parts: [[-(200 + 6 * age), 'Food/Groceries']], payee: 'Corner market' },
+    groceriesRow(on, back, age),
     { account: CASH, date: on(16), parts: [[-40, 'Food/Eating out']], payee: 'Café on the square' },
     { account: REVOLUT_EUR, date: on(20), parts: [[-(160 - 4 * age), 'Transport/Fuel']], payee: 'Fuel station' },
     {
@@ -118,6 +147,27 @@ function monthSoFarRows(month: MonthKey): YearsRow[] {
   ]
 }
 
+/** The fiscal receipt that split the row, for the row's whole amount, read with no photo. */
+function receiptOf(row: Transaction, issuedTime: string): Receipt {
+  return {
+    id: fixedId(RECEIPT_RECORDS, RECEIPT_PLACE),
+    transaction: row.id,
+    account: null,
+    merchant: row.payee,
+    merchantOib: '',
+    buyerOib: '',
+    issuedOn: row.date,
+    issuedTime,
+    total: moneyFromCents(absAccountMoney(row.amount)),
+    jir: '7a8b9c0d-0000-4000-8000-1234567890ab',
+    zki: '',
+    readBy: '',
+    photo: '',
+    latitude: '',
+    longitude: '',
+  }
+}
+
 function stored<R>(kind: RecordKind<R>, records: readonly R[]): WorkbookDocument['records'] {
   const codec = codecOfSpendingKind(kind)
   return { [kind.name]: records.map((record) => codec.fieldsOf(record)) }
@@ -125,7 +175,7 @@ function stored<R>(kind: RecordKind<R>, records: readonly R[]): WorkbookDocument
 
 /**
  * The `years` set: the sample's four accounts with 25 whole months of rows and the day's month so far, so Analysis has two years
- * to compare and trends to find. Every figure is made up.
+ * to compare and trends to find, and one receipt whose line carries a long note. Every figure is made up.
  */
 export function fakeYearsDocument(savedAt: string, day: CivilDate): WorkbookDocument {
   const { categories, idOf } = yearsCategories()
@@ -154,6 +204,7 @@ export function fakeYearsDocument(savedAt: string, day: CivilDate): WorkbookDocu
   let place = 3000
   const transactions: Transaction[] = []
   const items: TransactionItem[] = []
+  const receipts: Receipt[] = []
   for (const row of rows) {
     const amount = row.parts.reduce((sum, [part]) => sum + part, 0)
     const transaction: Transaction = {
@@ -169,17 +220,19 @@ export function fakeYearsDocument(savedAt: string, day: CivilDate): WorkbookDocu
     }
     transactions.push(transaction)
     const labels = row.labels ?? []
+    const receipt = row.receiptTime === undefined ? null : receiptOf(transaction, row.receiptTime)
+    if (receipt !== null) receipts.push(receipt)
     if (row.parts.length === 1) {
       items.push(wholeItemOf(transaction, { category: idOf(row.parts[0]![1]), note: '', link: null, labels }))
       continue
     }
-    for (const [part, category] of row.parts) {
+    for (const [line, [part, category, note = '']] of row.parts.entries()) {
       items.push({
-        id: fixedId(ITEM_RECORDS, (place += 1)),
+        id: fixedId(ITEM_RECORDS, receipt === null ? (place += 1) : RECEIPT_PLACE + 1 + line),
         transaction: transaction.id,
-        receipt: null,
+        receipt: receipt?.id ?? null,
         printed: '',
-        note: '',
+        note,
         amount: accountMoneyFromAmount(part),
         category: idOf(category),
         payee: '',
@@ -203,5 +256,6 @@ export function fakeYearsDocument(savedAt: string, day: CivilDate): WorkbookDocu
       transactions.map((transaction) => storedRowOf(transaction, BLANK_CELLS)),
     ),
     ...stored(ITEM_RECORDS, items),
+    ...stored(RECEIPT_RECORDS, receipts),
   })
 }

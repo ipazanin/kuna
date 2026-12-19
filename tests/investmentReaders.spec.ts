@@ -32,7 +32,9 @@ import { createSymbolSearch } from '../src/apps/investments/prices/application/s
 import { fixedByAListing, priceGaps } from '../src/apps/investments/holdings/domain/priceGaps'
 import { portfolioFigures } from '../src/apps/investments/holdings/domain/portfolioFigures'
 import { capitalGainsYear } from '../src/apps/investments/tax/domain/taxYear'
+import { listedTransactions } from '../src/apps/investments/transactions/domain/listedTransactions'
 import { civilDate } from '../src/shared/calendar/civilDate'
+import { monthOf } from '../src/shared/calendar/monthKey'
 import { decimalOfText } from '../src/shared/money/decimal'
 import { recordIdOf } from '../src/shared/storage/domain/recordId'
 import type { RecordKind } from '../src/shared/storage/domain/recordKind'
@@ -589,6 +591,14 @@ describe('the Investments file', () => {
     expect(books.problems).toEqual([])
     const year = capitalGainsYear(books.book, rates, 2023)
     expect([year.gainsLine, year.surtax.kind, [...investmentLots(books.book).values()].flatMap((lots) => lots.refused)]).toEqual([true, 'no-city', []])
+  })
+
+  it("reads the fake build's busy month whole, with fourteen records in October 2026", () => {
+    const books = booksOf(fakeInvestmentsDocument('2026-12-18T09:00:00.000Z', 'busy-month').records)
+    const rates = pricesFileRateBook(fakePricesFile('sample', civilDate(2026, 12, 18)))
+
+    expect(books.problems).toEqual([])
+    expect(listedTransactions(books.book, rates).filter((listed) => monthOf(listed.record.date) === '2026-10')).toHaveLength(14)
   })
 
   it("gives the fake build's wrong symbol one gap that a listing fixes, which the fake Twelve Data search finds by its ISIN", async () => {
