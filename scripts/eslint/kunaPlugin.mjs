@@ -524,6 +524,36 @@ const allLinks = {
   },
 }
 
+/** Whether the element is the `#actions` template of a PageHeader, or of a DetailsPage, which hands it to its PageHeader. */
+const isPageHeaderActions = (element) =>
+  element.rawName === 'template' &&
+  /^(?:PageHeader|page-header|DetailsPage|details-page)$/.test(element.parent?.rawName ?? '') &&
+  element.startTag.attributes.some((attribute) => attribute.directive && attribute.key.name.name === 'slot' && attribute.key.argument?.name === 'actions')
+
+/** A size, written or bound, on anything inside a page header's actions. */
+const pageHeaderActions = {
+  meta: { type: 'problem', schema: [] },
+  create(context) {
+    const visitors = {
+      VAttribute(attribute) {
+        const sized = attribute.directive ? attribute.key.name.name === 'bind' && attribute.key.argument?.name === 'size' : attribute.key.name === 'size'
+        if (!sized) return
+        for (let element = attribute.parent.parent.parent; element?.type === 'VElement'; element = element.parent) {
+          if (isPageHeaderActions(element)) {
+            context.report({
+              node: attribute,
+              message:
+                "A page header's actions, on a PageHeader or a DetailsPage, take the default size on every screen, so each page leads with buttons of one height. Size sm is for a card's actions.",
+            })
+            return
+          }
+        }
+      },
+    }
+    return context.sourceCode.parserServices.defineTemplateBodyVisitor?.(visitors, {}) ?? {}
+  },
+}
+
 const typeSizes = new Set(['text-xs', 'text-sm'])
 const typeInks = new Set(['text-muted', 'text-toned', 'text-highlighted', 'text-default', 'text-dimmed'])
 const rawSize = /^text-(?:xs|sm|base|lg|[2-9]?xl|title|figure-[a-z]+)$/
@@ -891,6 +921,7 @@ export const kunaPlugin = {
       ['VElement[rawName=/^(?:RecordRow|record-row)$/] VElement[rawName=/^(?:MoveButtons|move-buttons)$/]'],
       'A row that opens its page and moves up or down is a ListRow with page and its MoveButtons in #trailing, so its words end with the arrow before the buttons.',
     ),
+    'page-header-actions': pageHeaderActions,
     'focus-outlines': {
       meta: { type: 'problem', schema: [] },
       create(context) {

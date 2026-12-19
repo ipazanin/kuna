@@ -122,6 +122,15 @@ export function tripsFlowIn(language) {
       period: field.querySelector('[data-segment="dayPeriod"]') !== null,
     }))
     if (!clock.hours || clock.period) throw new Error("the settlement's Left time is not typed as hours and minutes on a 24-hour clock")
+    const unnamedDays = await page.$$eval(
+      '[data-testid="trip-settlement-edit-page"] [role="group"]:has([data-segment="day"])',
+      (groups) =>
+        groups.filter((group) => {
+          const ids = group.getAttribute('aria-labelledby')?.split(' ') ?? []
+          return ids.map((id) => document.getElementById(id)?.textContent?.trim() ?? '').join('') === ''
+        }).length,
+    )
+    if (unnamedDays > 0) throw new Error(`${unnamedDays} day fields on the settlement's edit page are not named by their field's label`)
     const report = await page.$('[data-testid="trip-report"] textarea, textarea[data-testid="trip-report"]')
     await press(report)
     await page.keyboard.type(' More.')

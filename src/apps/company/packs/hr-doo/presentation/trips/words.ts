@@ -375,7 +375,7 @@ export const hr: Translation<typeof en> = {
   },
   order: {
     title: 'Putni nalog',
-    details: 'Podaci',
+    details: 'Pojedinosti',
     change: 'Promijeni',
     issued: 'Izdan',
     traveller: 'Putnik',

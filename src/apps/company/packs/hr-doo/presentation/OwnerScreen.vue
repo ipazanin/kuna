@@ -50,8 +50,8 @@ const missing = computed(() => {
   <section class="flex flex-col gap-6">
     <PageHeader :title="words.screens.owner" :description="words.owner.description">
       <template v-if="settings.ownerPayModule" #actions>
-        <UButton :label="words.owner.addAdvance" icon="i-lucide-plus" size="sm" :to="newAdvanceLink()" :disabled="ledger === null" data-testid="open-add-advance" />
-        <UButton :label="words.owner.comparePayMixes" icon="i-lucide-scale" :to="payMixes" color="neutral" variant="outline" size="sm" data-testid="owner-pay-scenarios" />
+        <UButton :label="words.owner.addAdvance" icon="i-lucide-plus" :to="newAdvanceLink()" :disabled="ledger === null" data-testid="open-add-advance" />
+        <UButton :label="words.owner.comparePayMixes" icon="i-lucide-scale" :to="payMixes" color="neutral" variant="outline" data-testid="owner-pay-scenarios" />
       </template>
     </PageHeader>
     <OwnerPayOff v-if="!settings.ownerPayModule" />

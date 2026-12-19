@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef, watch } from 'vue'
+import { computed, inject, ref, shallowRef, watch } from 'vue'
 import type { DateValue } from '@internationalized/date'
 import { CalendarDate, parseDate } from '@internationalized/date'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UCalendar from '@nuxt/ui/components/Calendar.vue'
 import UInputDate from '@nuxt/ui/components/InputDate.vue'
 import UPopover from '@nuxt/ui/components/Popover.vue'
+import { formFieldInjectionKey } from '@nuxt/ui/composables/useFormField'
 
 import { parseCivilDate } from '../calendar/civilDate'
 import { intlLocale } from '../text/language'
@@ -88,6 +89,10 @@ function outsideLimits(typed: DateValue): boolean {
 }
 const picking = ref(false)
 
+/** The parts of a day are spin buttons that a label's `for` cannot reach, so the field's label names them through the group. */
+const formField = inject(formFieldInjectionKey, undefined)
+const labelledBy = computed(() => formField?.value?.labelId)
+
 /**
  * The day's first digit starts where a text field's text does, each part is as wide as its digits, and the parts stop
  * short of the calendar button, which is 44 px wide on a phone. The field is never narrower than its parts and that room, so a
@@ -120,6 +125,7 @@ function pick(picked: unknown): void {
     :is-date-unavailable="outsideLimits"
     :size="size"
     :disabled="disabled"
+    :aria-labelledby="labelledBy"
     :ui="LOOK"
     @update:model-value="type"
     @focus="enter"

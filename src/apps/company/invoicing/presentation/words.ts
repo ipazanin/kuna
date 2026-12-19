@@ -337,7 +337,7 @@ export const hr: Translation<typeof en> = {
     editTitle: 'Uredi klijenta',
     missing: 'Nema takvog klijenta',
     missingHelp: 'Možda je obrisan ili preimenovan. Računi, Klijenti navode svakog klijenta iz knjiga.',
-    details: 'Podaci',
+    details: 'Pojedinosti',
     yes: 'Da',
     owed: 'Još neplaćeno',
     medianOver: (paid) => `Medijan za ${paid} ${plural({ one: 'plaćeni račun', few: 'plaćena računa', other: 'plaćenih računa' }, paid)}`,

@@ -1376,6 +1376,14 @@ export function spendingSelectLabelFlowIn(language) {
       Math.max(0, ...boxes.slice(1).map((box, index) => boxes[index].getBoundingClientRect().bottom - box.getBoundingClientRect().top)),
     )
     if (overlap > 0.5) throw new Error(`the pick boxes of two rows on Entries overlap by ${Math.round(overlap)} px`)
+    const cancelDrop = await page.evaluate(() => {
+      const middle = (selector) => {
+        const box = document.querySelector(selector).getBoundingClientRect()
+        return box.top + box.height / 2
+      }
+      return window.innerWidth < 640 ? 0 : middle('[data-testid="selection-bar-cancel"]') - middle('[data-testid="selection-bar-count"]')
+    })
+    if (Math.abs(cancelDrop) > 2) throw new Error(`Cancel on the selection bar sits ${Math.round(cancelDrop)} px off the count's line`)
     await inspect?.('Entries with three rows picked')
     await shoot('spending-select-three')
     // Room under the short sample month, so the page scrolls far enough for the tab row and the bar to stick.

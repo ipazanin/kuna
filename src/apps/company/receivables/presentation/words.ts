@@ -239,7 +239,7 @@ export const hr: Translation<typeof en> = {
     missing: 'Nema takvog računa',
     missingHelp: 'Možda je obrisan ili mu je promijenjen broj ili klijent. Računi, popis računa navodi svaki račun iz knjiga.',
     amount: 'Iznos',
-    details: 'Podaci',
+    details: 'Pojedinosti',
     status: 'Stanje',
     workPeriod: 'Razdoblje rada',
     lines: 'Stavke',

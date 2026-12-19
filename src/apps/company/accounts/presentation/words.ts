@@ -162,7 +162,7 @@ export const hr: Translation<typeof en> = {
     all: (count) => ({ one: `Sve stavke (${count})`, few: `Sve stavke (${count})`, other: `Sve stavke (${count})` }),
   },
   rowsFrom: { mail: 'Izvodi banke', providerFile: 'Camt datoteka koju uvezete', byHand: 'Ručno' },
-  details: 'Podaci',
+  details: 'Pojedinosti',
   page: {
     addTitle: 'Dodaj račun u banci',
     editTitle: 'Uredi račun u banci',

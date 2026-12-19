@@ -199,7 +199,7 @@ export const hr: Translation<typeof en> = {
     title: 'Promjena',
     description: (loan) => `Promjena pozajmice „${loan}”`,
     amount: 'Iznos',
-    details: 'Detalji',
+    details: 'Pojedinosti',
     date: 'Datum',
     after: 'Dug nakon nje',
     edit: 'Uredi',

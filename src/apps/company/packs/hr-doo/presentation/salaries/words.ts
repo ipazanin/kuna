@@ -439,7 +439,7 @@ export const hr: Translation<typeof en> = {
     missingHelp: 'Možda je preimenovan ili obrisan. Tablica zaposlenika na zaslonu Plaće navodi svakoga koga tvrtka plaća.',
     netPay: 'Neto plaća',
     stillRunning: (month) => `${month}, mjesec još traje`,
-    details: 'Podaci',
+    details: 'Pojedinosti',
     yes: 'Da',
     no: 'Ne',
     pay: 'Plaća po danu isplate',

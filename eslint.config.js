@@ -345,6 +345,7 @@ export function kunaConfig(exempt) {
     { name: 'kuna/virtual-table-widths', files: ['src/**/*.vue'], rules: { 'kuna/virtual-table-widths': 'error' } },
     { name: 'kuna/move-buttons', files: ['src/**/*.vue'], ignores: ['src/shared/ui/MoveButtons.vue'], rules: { 'kuna/move-buttons': 'error' } },
     { name: 'kuna/record-row-moves', files: ['src/**/*.vue'], rules: { 'kuna/record-row-moves': 'error' } },
+    { name: 'kuna/page-header-actions', files: ['src/**/*.vue'], rules: { 'kuna/page-header-actions': 'error' } },
     { name: 'kuna/focus-outlines', files: ['src/**/*.vue'], rules: { 'kuna/focus-outlines': 'error' } },
     { name: 'kuna/search-fields', files: ['src/**/*.vue'], ignores: ['src/shared/ui/SearchField.vue'], rules: { 'kuna/search-fields': 'error' } },
     { name: 'kuna/handover-alerts', files: ['src/**/*.vue'], ignores: ['src/shared/ui/SourceHandoverAlert.vue'], rules: { 'kuna/handover-alerts': 'error' } },

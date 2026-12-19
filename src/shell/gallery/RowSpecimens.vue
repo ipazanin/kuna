@@ -308,7 +308,7 @@ function showMenu(payee: string): void {
   <GallerySection
     id="selection-bar"
     title="SelectionBar"
-    description="The bar that stays in reach while rows are being picked: how many are picked, Pick all where the list offers it, the actions on the picked rows, and Cancel. It sticks under the top bar and the tab row, and on a phone Cancel is a cross so Pick all shares the count's line, while the other buttons wrap under it."
+    description="The bar that stays in reach while rows are being picked: how many are picked, Pick all where the list offers it, the actions on the picked rows, and Cancel. It sticks under the top bar and the tab row, and on a phone Cancel is a cross so Pick all shares the count's line, while the other buttons wrap under it. From 640 px the count and Cancel hold the ends of one line and the buttons between them wrap among themselves."
   >
     <AppCard as="div" class="flex flex-col">
       <SelectionBar :count="picked.size" :all-picked="picked.size === 2" @pick-all="picked = new Set(['pharmacy', 'market'])" @cancel="picked = new Set()">
@@ -321,6 +321,15 @@ function showMenu(payee: string): void {
         <UButton label="Label" color="neutral" variant="outline" />
       </SelectionBar>
       <p class="px-4 py-3 type-body sm:px-5">A list that offers no Pick all, as Entries.</p>
+    </AppCard>
+    <AppCard as="div" class="flex flex-col">
+      <SelectionBar :count="2" @cancel="() => {}">
+        <UButton label="Add to an event" icon="i-lucide-calendar-days" color="neutral" variant="outline" />
+        <UButton label="Make a shared cost" icon="i-lucide-users" color="neutral" variant="outline" />
+        <UButton label="Add to a shared cost" icon="i-lucide-user-plus" color="neutral" variant="outline" />
+        <UButton label="Label" icon="i-lucide-tag" />
+      </SelectionBar>
+      <p class="px-4 py-3 type-body sm:px-5">More actions than fit beside the count wrap among themselves, while the count and Cancel keep their line.</p>
     </AppCard>
   </GallerySection>
 
