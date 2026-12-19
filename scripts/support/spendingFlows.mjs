@@ -1219,6 +1219,28 @@ export function spendingAddLinkedFlowIn(language) {
   }
 }
 
+/**
+ * A table of entries, on Entries or Overview's newest entries, leaves out its Account column beside the sidebar of a 1024 px
+ * window, where the payee needs the room, and names the row's place under its payee there, and keeps the column from 1440 px.
+ * Phones list entries with no table. `rows` picks the table's rows or links and `column` its Account heading.
+ */
+async function accountColumnByRoom(page, { table: name, rows, column, payee, place }) {
+  const { width } = page.viewport()
+  const table = await page.evaluate(
+    (rowSelector, columnSelector, wanted) => {
+      const row = [...document.querySelectorAll(rowSelector)].map((found) => found.closest('tr')).find((found) => found?.textContent?.includes(wanted))
+      return row?.closest('table') ? { column: document.querySelector(columnSelector) !== null, named: row.querySelector('th')?.textContent ?? '' } : null
+    },
+    rows,
+    column,
+    payee,
+  )
+  if (table === null) return
+  if (width <= 1024 && table.column) throw new Error(`${name} keeps its Account column at ${width} px, which squeezes the payee`)
+  if (width <= 1024 && !table.named.includes(place)) throw new Error(`the "${payee}" row of ${name} at ${width} px does not name ${place} under its payee`)
+  if (width >= 1440 && !table.column) throw new Error(`${name} has no Account column at ${width} px`)
+}
+
 /** Waits until the Entries row of this payee and amount names who paid it for you, or the account it is on. */
 async function rowPlaceShown(page, payee, cents, place) {
   await page
@@ -1281,6 +1303,13 @@ export function spendingPaidForYouFlowIn(language) {
     await shoot('spending-entries-paid-for-you')
     await goToRoute(page, '#/spending', '[data-testid="spending-latest"]')
     await waitForTextIn(page, '[data-testid="spending-latest"]', spending.paidBy('Petra'))
+    await accountColumnByRoom(page, {
+      table: 'Overview’s newest entries',
+      rows: '[data-testid="spending-latest-row"]',
+      column: '[data-testid="spending-latest-account-column"]',
+      payee: 'Konzum',
+      place: spending.paidBy('Petra'),
+    })
     await shootAt(page, shoot, '[data-testid="spending-latest"]', 'spending-latest-paid-for-you')
     await goToRoute(page, '#/spending/analysis?grouping=account', '[data-testid="spending-analysis-chart"]')
     await waitForTextIn(page, 'main', spending.someoneElsePaid)
@@ -1368,6 +1397,13 @@ export function spendingEntryPaidForYouFlowIn(language) {
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     await rowPlaceShown(page, 'Jadrolinija', -50000, spending.paidBy('Petra'))
+    await accountColumnByRoom(page, {
+      table: 'Entries',
+      rows: `${SPENDING_ROW}[data-amount="-50000"]`,
+      column: '[data-testid="spending-account-column"]',
+      payee: 'Jadrolinija',
+      place: spending.paidBy('Petra'),
+    })
     await shootAt(page, shoot, `${SPENDING_ROW}[data-amount="-50000"]`, 'spending-entries-paid-by-petra')
     await openSpendingRow(page, press, 'Jadrolinija', -50000)
     await waitForTextIn(page, '[data-testid="spending-entry-paid-by-field"]', said.kinds['repaid-in-kind']('Petra'))

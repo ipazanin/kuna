@@ -45,8 +45,10 @@ const props = defineProps<{
   receiptColumn: boolean
   receiptBoxes: boolean
   homes: ReadonlyMap<RecordId, string>
-  /** Its account or who paid it for you, in a column of its own, or null where the table has none. */
+  /** Its account or who paid it for you, or null on an account's own page. */
   place: string | null
+  /** Whether the table has a column for its place. Without one the place shows under its name. */
+  placeColumn: boolean
   lead: EntryLead
 }>()
 
@@ -57,6 +59,7 @@ const { marked } = useChatElement(asked, 'row')
 const page = computed(() => entryLink(props.row.transaction))
 /** The heading cell names the payee, or on a payee's own page the category, which then has no column of its own. */
 const named = computed(() => (props.lead === 'payee' ? props.cells.payee : props.cells.category))
+const caption = computed(() => [props.placeColumn ? '' : (props.place ?? ''), props.cells.note].filter((part) => part !== '').join(' · '))
 </script>
 
 <template>
@@ -79,7 +82,7 @@ const named = computed(() => (props.lead === 'payee' ? props.cells.payee : props
         <span v-if="lead === 'category'" class="mt-1.5 size-2.5 shrink-0 rounded-full" :style="{ background: colour }" aria-hidden="true" />
         <span class="flex min-w-0 flex-1 flex-col items-start gap-0.5">
           <DrillLink kind="record" :to="picked === null ? page : null" v-bind="named === '' ? { label: title } : {}" in-cell class="text-highlighted">{{ named === '' ? '–' : named }}</DrillLink>
-          <span v-if="cells.note !== ''" class="type-caption">{{ cells.note }}</span>
+          <span v-if="caption !== ''" class="type-caption">{{ caption }}</span>
           <NoteLine v-if="row.transaction.pending" as="span" tone="muted" icon="i-lucide-clock" data-testid="spending-row-pending">{{ words.notBookedYet }}</NoteLine>
           <NoteLine v-if="link !== null" as="span" :tone="LINK_TONE[link.look]" :icon="link.icon" data-testid="spending-row-link">{{ link.text }}</NoteLine>
           <NoteLine v-if="labels !== ''" as="span" tone="muted" icon="i-lucide-tag" data-testid="spending-row-labels">{{ labels }}</NoteLine>
@@ -93,7 +96,7 @@ const named = computed(() => (props.lead === 'payee' ? props.cells.payee : props
         <span class="min-w-0">{{ cells.category }}</span>
       </span>
     </td>
-    <td v-if="place !== null" class="cell-wraps align-top text-toned wrap-anywhere" data-testid="spending-row-place">{{ place }}</td>
+    <td v-if="placeColumn" class="cell-wraps align-top text-toned wrap-anywhere" data-testid="spending-row-place">{{ place }}</td>
     <td class="text-end align-top">
       <AccountMoneyText :cents="row.transaction.amount" :currency="row.currency" :tone="rowTone(row.items, categories)" />
       <span v-if="euros !== ''" class="block figure type-caption">{{ euros }}</span>

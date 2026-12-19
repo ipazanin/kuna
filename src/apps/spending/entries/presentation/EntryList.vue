@@ -29,7 +29,7 @@ import { EURO } from '../../../../shared/money/currencyCode'
 import { formatMoney } from '../../../../shared/money/moneyFormat'
 import type { AskedElement } from '../../../../shared/ai/presentation/chatDock'
 import { assistKeyKept } from '../../../../shared/ai/presentation/aiProvider'
-import { roomAtLeast } from '../../../../shared/layout/pageRoom'
+import { roomAtLeast, roomForAccountColumn } from '../../../../shared/layout/pageRoom'
 import { searchQuery } from '../../../../shared/text/searchQuery'
 import EmptyState from '../../../../shared/ui/EmptyState.vue'
 import FigureTable from '../../../../shared/ui/FigureTable.vue'
@@ -43,7 +43,7 @@ import { editEntryLink, entryLink } from '../../overview/presentation/spendingLi
 
 /**
  * Entries and shared costs in the order given that the search finds, a shared cost with its entries under it, each entry and shared cost a row that opens its page, or picks it while rows are being selected, with a camera for its receipt: who was paid or paid you, its category with its colour, its account, the record in another app it is linked to, its labels, and its amount in the account's currency, with euros under a foreign one.
- * From 42rem, the room a 1024 px window leaves beside the sidebar, the list spans its card as a table with a column for the day, the payee, the category, the account and the amount. Narrower it runs by day.
+ * From 42rem, the room a 1024 px window leaves beside the sidebar, the list spans its card as a table with a column for the day, the payee, the category and the amount, and from 56rem one for the account. Narrower it runs by day.
  * A long list renders only the rows near the window as the page scrolls. A long press or a right click on an entry offers its page,
  * its edit page and, where the list offers picking, Pick, which starts picking with that entry.
  */
@@ -79,6 +79,12 @@ const props = withDefaults(
 const emit = defineEmits<{ pick: [entry: Transaction]; receipt: [entry: AskedElement] }>()
 
 const table = roomAtLeast(42)
+/**
+ * A narrower table leaves out the account column, whose room goes to the payee, and names the account under the entry's name,
+ * as the filters still pick by it. The column leaves the table rather than hiding, so the spacers span the columns laid out.
+ */
+const accountRoom = roomForAccountColumn()
+const accountColumn = computed(() => props.showAccount && accountRoom.value)
 const colours = computed(() => categoryColours(props.categories))
 const receiptBoxes = computed(() => props.lines.some((line) => line.kind === 'entry' && holdsReceipt(line.row.items)))
 /** The table keeps a column for the camera while a row can show one, and leaves it out while rows are being picked, as a list row hides its camera. */
@@ -179,7 +185,7 @@ const tableRows = computed(() => {
   return { firsts, count: next - 1 }
 })
 
-const columnCount = computed(() => 3 + Number(props.picked !== null) + Number(props.lead === 'payee') + Number(props.showAccount) + Number(receiptColumn.value))
+const columnCount = computed(() => 3 + Number(props.picked !== null) + Number(props.lead === 'payee') + Number(accountColumn.value) + Number(receiptColumn.value))
 
 /** The table renders each line as a body of its own, an entry or a shared cost with its entries, and the list renders each day with its heading. */
 const start = useTemplateRef<HTMLElement>('start')
@@ -233,8 +239,8 @@ function showMenu(line: Line): void {
         </th>
         <th scope="col" class="w-28 text-start">{{ words.columns.day }}</th>
         <th v-if="lead === 'payee'" scope="col" class="text-start">{{ words.columns.payee }}</th>
-        <th scope="col" class="text-start" :class="{ 'w-32 @4xl:w-56 @6xl:w-64': lead === 'payee' }">{{ words.columns.category }}</th>
-        <th v-if="showAccount" scope="col" class="w-24 text-start @4xl:w-44 @6xl:w-48">{{ words.columns.account }}</th>
+        <th scope="col" class="text-start" :class="{ 'w-40 @4xl:w-48 @6xl:w-64': lead === 'payee' }">{{ words.columns.category }}</th>
+        <th v-if="accountColumn" scope="col" class="w-40 text-start @6xl:w-48" data-testid="spending-account-column">{{ words.columns.account }}</th>
         <th scope="col" class="w-28 text-end @4xl:w-36">{{ words.columns.amount }}</th>
         <th v-if="receiptColumn" scope="col" class="w-13">
           <span class="sr-only">{{ words.columns.receipt }}</span>
@@ -257,6 +263,7 @@ function showMenu(line: Line): void {
         :colour="line.colour"
         :picking="picked !== null"
         :show-account="showAccount"
+        :account-column="accountColumn"
         :lead="lead"
         :receipt-column="receiptColumn"
         :first-row="firstRow"
@@ -280,6 +287,7 @@ function showMenu(line: Line): void {
           :receipt-boxes="receiptBoxes"
           :homes="homes"
           :place="showAccount ? line.place : null"
+          :place-column="accountColumn"
           :lead="lead"
           @pick="emit('pick', $event)"
           @receipt="emit('receipt', $event)"

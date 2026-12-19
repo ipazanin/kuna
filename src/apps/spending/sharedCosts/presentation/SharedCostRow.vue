@@ -6,6 +6,7 @@ import { words } from './words'
 import type { SharedCostEntry } from '../domain/sharedCostEntries'
 import { entryLink, sharedCostLink } from '../../overview/presentation/spendingLinks'
 import AccountMoneyText from '../../accounts/presentation/AccountMoneyText.vue'
+import { useEntryPlaces } from '../../entries/presentation/entryPlace'
 import ReceiptCameraButton from '../../receipts/presentation/ReceiptCameraButton.vue'
 import type { Category } from '../../workbook/domain/category'
 import type { Label } from '../../../../shared/categorising/domain/labels'
@@ -35,6 +36,7 @@ const props = defineProps<{
   receiptBoxes: boolean
 }>()
 
+const placeOf = useEntryPlaces()
 const sharedCost = computed(() => props.entry.sharedCost)
 const name = computed(() => sharedCostName(sharedCost.value, props.categories))
 const euros = computed(() => props.entry.counted.parts[0]?.euros ?? null)
@@ -48,7 +50,7 @@ const members = computed(() =>
   props.entry.members.map(({ row, parts }) => ({
     row,
     amount: sumAccountMoney(parts.map((part) => part.amount)),
-    line: [dayLabel(row.transaction.date), row.transaction.payee, props.showAccount ? (row.account?.name ?? '') : ''].filter((part) => part !== '').join(' · '),
+    line: [dayLabel(row.transaction.date), row.transaction.payee, props.showAccount ? placeOf.value(row).text : ''].filter((part) => part !== '').join(' · '),
   })),
 )
 </script>

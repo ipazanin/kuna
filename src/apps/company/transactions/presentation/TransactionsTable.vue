@@ -36,7 +36,7 @@ import { listedRowLink, transactionLink } from './transactionsLinks'
 import { words } from './words'
 import { clickOpensRecord } from '../../../../shared/ui/recordRow'
 import { useMenuPress } from '../../../../shared/ui/rowMenu'
-import { roomAtLeast } from '../../../../shared/layout/pageRoom'
+import { roomAtLeast, roomForAccountColumn } from '../../../../shared/layout/pageRoom'
 import { daysShown } from '../../../../shared/ui/tableDays'
 import { renderedIndexes, useFocusedItem } from '../../../../shared/ui/virtualRows'
 
@@ -172,7 +172,7 @@ function counterpartyName(row: Transaction | ListedRow, to: RouteLocationRaw | n
  * so every spanning cell spans the columns a fixed layout lays out and none adds a column of its own.
  */
 const categoryColumnShown = roomAtLeast(42)
-const accountColumnShown = roomAtLeast(56)
+const accountColumnShown = roomForAccountColumn()
 
 function categoryBelowName(listed: ListedRow) {
   return categoryColumnShown.value ? null : h('div', { class: 'mt-1' }, [categoryOf(listed)])

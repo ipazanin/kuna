@@ -16,7 +16,7 @@ import { monthOf } from '../../../../shared/calendar/monthKey'
 import { EURO } from '../../../../shared/money/currencyCode'
 import { formatMoney } from '../../../../shared/money/moneyFormat'
 import type { RateBook } from '../../../../shared/money/rateBook'
-import { roomAtLeast } from '../../../../shared/layout/pageRoom'
+import { roomAtLeast, roomForAccountColumn } from '../../../../shared/layout/pageRoom'
 import AppCard from '../../../../shared/ui/AppCard.vue'
 import DrillLink from '../../../../shared/ui/DrillLink.vue'
 import FigureTable from '../../../../shared/ui/FigureTable.vue'
@@ -27,6 +27,7 @@ import { words as entryWords } from '../../entries/presentation/words'
 /**
  * The five newest entries by day, each opening its page, with a link to this month's entries. The card spans its row,
  * so from 42rem, the room a 1024 px window leaves beside the sidebar, it is a table whose columns carry each amount to its row's name.
+ * Until the table has room for an Account column, each row names its account, or who paid for you, under its payee.
  */
 const props = defineProps<{
   book: SpendingBook
@@ -38,6 +39,7 @@ const SHOWN = 5
 
 const byId = computed(() => new Map(props.book.categories.map((category) => [category.id, category])))
 const table = roomAtLeast(42)
+const accountColumn = roomForAccountColumn()
 const placeOf = useEntryPlaces()
 
 const lines = computed(() =>
@@ -47,13 +49,15 @@ const lines = computed(() =>
       const place = placeOf.value(row).text
       const { title, details } = entryLine(row, byId.value, place)
       const day = recentDayLabel(row.transaction.date, props.day)
+      const cells = entryCells(row, byId.value)
       return {
         row,
         place,
         title,
         day,
         caption: [day, details].join(' · '),
-        cells: entryCells(row, byId.value),
+        cells,
+        payeeCaption: [accountColumn.value ? '' : place, cells.note].filter((part) => part !== '').join(' · '),
         euros: row.currency === EURO || row.euros === null ? '' : formatMoney(row.euros, 'always'),
       }
     }),
@@ -68,7 +72,7 @@ const lines = computed(() =>
           <th scope="col" class="text-start">{{ entryWords.columns.day }}</th>
           <th scope="col" class="text-start">{{ entryWords.columns.payee }}</th>
           <th scope="col" class="text-start">{{ entryWords.columns.category }}</th>
-          <th scope="col" class="text-start">{{ entryWords.columns.account }}</th>
+          <th v-if="accountColumn" scope="col" class="text-start" data-testid="spending-latest-account-column">{{ entryWords.columns.account }}</th>
           <th scope="col" class="text-end">{{ entryWords.columns.amount }}</th>
         </tr>
       </thead>
@@ -80,10 +84,10 @@ const lines = computed(() =>
               line.cells.payee
             }}</DrillLink>
             <DrillLink v-else kind="record" :to="entryLink(line.row.transaction)" :label="line.title" in-cell class="text-muted" data-testid="spending-latest-row">–</DrillLink>
-            <span v-if="line.cells.note !== ''" class="block type-caption">{{ line.cells.note }}</span>
+            <span v-if="line.payeeCaption !== ''" class="block type-caption">{{ line.payeeCaption }}</span>
           </th>
           <td class="cell-wraps align-top text-toned">{{ line.cells.category }}</td>
-          <td class="cell-wraps align-top text-toned">{{ line.place }}</td>
+          <td v-if="accountColumn" class="cell-wraps align-top text-toned">{{ line.place }}</td>
           <td class="text-end align-top">
             <AccountMoneyText :cents="line.row.transaction.amount" :currency="line.row.currency" :tone="rowTone(line.row.items, book.categories)" />
             <span v-if="line.euros !== ''" class="block figure type-caption">{{ line.euros }}</span>

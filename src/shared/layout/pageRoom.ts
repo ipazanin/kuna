@@ -18,3 +18,8 @@ export function givePageRoom(px: number): void {
 export function roomAtLeast(rem: number): ComputedRef<boolean> {
   return computed(() => room.value >= rem * parseFloat(getComputedStyle(document.documentElement).fontSize))
 }
+
+/** Whether a table of entries or transactions has room for an Account column beside its payee, which a 1024 px window beside the sidebar does not. */
+export function roomForAccountColumn(): ComputedRef<boolean> {
+  return roomAtLeast(56)
+}

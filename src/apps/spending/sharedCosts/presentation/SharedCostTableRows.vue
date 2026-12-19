@@ -7,6 +7,7 @@ import type { SharedCostEntry } from '../domain/sharedCostEntries'
 import { entryLink, sharedCostLink } from '../../overview/presentation/spendingLinks'
 import AccountMoneyText from '../../accounts/presentation/AccountMoneyText.vue'
 import type { EntryLead } from '../../entries/presentation/entryLine'
+import { useEntryPlaces } from '../../entries/presentation/entryPlace'
 import type { Category } from '../../workbook/domain/category'
 import type { Label } from '../../../../shared/categorising/domain/labels'
 import { dayLabel } from '../../../../shared/calendar/dayLabel'
@@ -30,7 +31,10 @@ const props = defineProps<{
   colour: string
   /** Whether entries are being picked. */
   picking: boolean
+  /** False on an account's own page, where every row is on that account. */
   showAccount: boolean
+  /** Whether the table has a column for the account. Without one each entry's account shows under its name. */
+  accountColumn: boolean
   lead: EntryLead
   /** Whether the table has a column for the receipt camera, which a shared cost leaves empty. */
   receiptColumn: boolean
@@ -40,6 +44,7 @@ const props = defineProps<{
   dayShown: boolean
 }>()
 
+const placeOf = useEntryPlaces()
 const sharedCost = computed(() => props.entry.sharedCost)
 const name = computed(() => sharedCostName(sharedCost.value, props.categories))
 const categoryName = computed(() => props.categories.find((category) => category.id === sharedCost.value.category)?.name ?? '')
@@ -51,6 +56,7 @@ const members = computed(() =>
     row,
     rowIndex: props.firstRow + 1 + place,
     amount: sumAccountMoney(parts.map((part) => part.amount)),
+    place: props.showAccount ? placeOf.value(row).text : '',
     name: [row.transaction.payee, dayLabel(row.transaction.date)].filter((part) => part !== '').join(' · '),
   })),
 )
@@ -79,7 +85,7 @@ const members = computed(() =>
           <span class="min-w-0">{{ categoryName }}</span>
         </span>
       </td>
-      <td v-if="showAccount" />
+      <td v-if="accountColumn" />
       <td class="text-end align-top">
         <MoneyText v-if="euros !== null" :cents="euros" tone="flow" data-testid="spending-shared-cost-amount" />
         <span v-else class="cell-wraps type-caption">{{ words.row.notRated }}</span>
@@ -98,14 +104,15 @@ const members = computed(() =>
     >
       <td class="align-top text-toned">{{ dayLabel(member.row.transaction.date) }}</td>
       <th scope="row" class="cell-wraps text-start align-top font-normal">
-        <span class="block ps-4.5">
+        <span class="flex flex-col items-start gap-0.5 ps-4.5">
           <DrillLink kind="record" :to="picking ? null : entryLink(member.row.transaction)" :label="member.name" in-cell class="text-toned">{{
             member.row.transaction.payee === '' ? '–' : member.row.transaction.payee
           }}</DrillLink>
+          <span v-if="!accountColumn && member.place !== ''" class="type-caption">{{ member.place }}</span>
         </span>
       </th>
       <td v-if="lead === 'payee'" />
-      <td v-if="showAccount" class="cell-wraps align-top text-toned wrap-anywhere">{{ member.row.account?.name }}</td>
+      <td v-if="accountColumn" class="cell-wraps align-top text-toned wrap-anywhere">{{ member.place }}</td>
       <td class="text-end align-top"><AccountMoneyText :cents="member.amount" :currency="member.row.currency" tone="flow" /></td>
       <td v-if="receiptColumn" />
     </RecordRow>
