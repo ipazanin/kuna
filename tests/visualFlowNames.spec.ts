@@ -50,7 +50,7 @@ const FLOWS: readonly { name: string; hash: string; page?: string }[] = [
   ...assetsVisualFlows(),
 ]
 
-const TOUCH_STEPS: readonly { name: string; hash: string | null }[] = touchSteps(SAMPLES)
+const TOUCH_STEPS: readonly { name: string; hash: string }[] = touchSteps(SAMPLES)
 
 /** Each app screen below the app's own page, such as /company/sorting, with the prefix its flows' names start with, such as company-sorting. */
 const SCREENS = APPS.flatMap((app) => app.screens)
@@ -109,7 +109,7 @@ describe("a touch step's name", () => {
   it('opens the screen its name starts with, so spending-transactions-* opens #/spending/transactions', () => {
     const astray = TOUCH_STEPS.flatMap((step) => {
       const screen = namedScreen(step.name)
-      return screen === null || step.hash === null || opensOn(step.hash, screen.path) ? [] : [`${step.name} opens ${step.hash}, not #${screen.path}`]
+      return screen === null || opensOn(step.hash, screen.path) ? [] : [`${step.name} works on ${step.hash}, not #${screen.path}`]
     })
 
     expect(astray).toEqual([])

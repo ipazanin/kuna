@@ -69,8 +69,10 @@
  * the payee breakdown has to stay inside the window and off its own row.
  * A long press on a cut text outside any control shows its full text, a tap elsewhere closes it, and a tap on a cut text inside a link opens the link.
  * A long press on a payee, an entry and a Company row opens the row's actions in a sheet, a press that drifts opens nothing, and Pick starts picking on that row.
+ * A row's sheet opened while a toast shows keeps every control clear of the toast.
  * After each step it asserts that no text overlaps other text, by `support/textOverlap.mjs`, that every visible control, a row of an open list included, is at least 44 by 44 px and that nothing
- * scrolls the page sideways. No console errors and no request to another origin are allowed.
+ * scrolls the page sideways. No console errors and no request to another origin are allowed. A step whose page stops answering fails within
+ * seconds, and the steps after it run on a new page.
  *
  * Run on the fake build, which `--serve fake` serves on a free port for the run and stops after:
  *   npm run build:fake && npm run check:touch -- --serve fake
@@ -99,6 +101,7 @@ import { onSampleDay } from './support/pageClock.mjs'
 import { runSelection } from './support/runSelection.mjs'
 import { servePreview } from './support/servePreview.mjs'
 import { shotIndex } from './support/shotIndex.mjs'
+import { failingWhenStuck, PageStuckError } from './support/stuckPage.mjs'
 import { inspect } from './support/touchHelpers.mjs'
 import { CARRIES_ON_FROM, TOUCH_WIDTHS, touchSteps } from './support/touchSteps.mjs'
 import { writeWorkbookSamples } from './support/workbookSampleFile.mjs'
@@ -161,38 +164,61 @@ console.log(selection.limited ? `\nevery step of this limited run clean (${selec
 
 async function checkWidth(session, width) {
   const context = await session.browser.createBrowserContext()
-  const page = await context.newPage()
-  await onSampleDay(page)
-  if (selection.classicScrollbars) await floatPhoneScrollbars(page)
   const errors = []
-  page.on('console', (message) => {
-    if (message.type() === 'error') errors.push(message.text())
-  })
-  page.on('pageerror', (error) => errors.push(String(error)))
-  // Every step reuses this page. One that fails while a save waits leaves the leave warning up, which would hold every later visit.
-  page.on('dialog', async (dialog) => {
-    if (dialog.type() === 'beforeunload') await dialog.accept()
-  })
   const own = new URL(BASE).origin
   const foreign = []
-  page.on('request', (request) => {
-    const url = request.url()
-    if (!url.startsWith('data:') && !url.startsWith('blob:') && new URL(url).origin !== own) foreign.push(url)
-  })
-  await page.setViewport({ width, height: 800, deviceScaleFactor: 2, isMobile: true, hasTouch: true })
-  await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'dark' }])
 
-  const step = async ({ name, run, within }) => {
+  /** A phone's page in this width's context, which keeps the device storage the steps before it left. */
+  const phonePage = async () => {
+    const page = await context.newPage()
+    await onSampleDay(page)
+    if (selection.classicScrollbars) await floatPhoneScrollbars(page)
+    page.on('console', (message) => {
+      if (message.type() === 'error') errors.push(message.text())
+    })
+    page.on('pageerror', (error) => errors.push(String(error)))
+    // Every step reuses this page. One that fails while a save waits leaves the leave warning up, which would hold every later visit.
+    page.on('dialog', async (dialog) => {
+      if (dialog.type() === 'beforeunload') await dialog.accept()
+    })
+    page.on('request', (request) => {
+      const url = request.url()
+      if (!url.startsWith('data:') && !url.startsWith('blob:') && new URL(url).origin !== own) foreign.push(url)
+    })
+    await page.setViewport({ width, height: 800, deviceScaleFactor: 2, isMobile: true, hasTouch: true })
+    await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'dark' }])
+    return page
+  }
+  const stepsOn = (page) => {
+    const shoot = (name) => page.screenshot({ path: shots.path(`${width}-${name}.png`), fullPage: false })
+    return touchSteps({ ...SAMPLES, BASE, classicScrollbars: selection.classicScrollbars, page, context, width, shoot, shots })
+  }
+
+  let page = await phonePage()
+  let steps = stepsOn(page)
+  // The list is built anew on a new page, in the same order, so the index carries on from the step that stopped the last page.
+  for (let index = 0; index < steps.length; index += 1) {
+    const { name, run, within } = steps[index]
+    if (!taken.has(name)) continue
     checked += 1
     shots.begin(name)
     const scope = `${width}px ${name}`
     const startedAt = Date.now()
     try {
-      await run()
-      await inspect(page, scope, within)
+      await failingWhenStuck(page, async () => {
+        await run()
+        await inspect(page, scope, within)
+      })
       console.log(`${scope.padEnd(36)} ok  ${((Date.now() - startedAt) / 1000).toFixed(1)} s`)
     } catch (error) {
       fail(`[${scope}] ${error.message}`)
+      if (error instanceof PageStuckError) {
+        // A page that stopped answering answers no screenshot and no later step, so the steps after it run on a new page.
+        for (const opened of await context.pages()) await opened.close().catch(() => {})
+        page = await phonePage()
+        steps = stepsOn(page)
+        continue
+      }
       await page.screenshot({ path: shots.path(`${width}-${name}-failed.png`) }).catch(() => {})
       // A page the step opened and never closed stays in front, and the shared page behind it stops drawing frames, so every later wait hangs.
       for (const opened of await context.pages()) {
@@ -200,11 +226,6 @@ async function checkWidth(session, width) {
       }
       await page.bringToFront()
     }
-  }
-  const shoot = (name) => page.screenshot({ path: shots.path(`${width}-${name}.png`), fullPage: false })
-
-  for (const touchStep of touchSteps({ ...SAMPLES, BASE, classicScrollbars: selection.classicScrollbars, page, context, width, shoot, shots })) {
-    if (taken.has(touchStep.name)) await step(touchStep)
   }
 
   if (errors.length) fail(`[${width}px] console errors: ${errors.slice(0, 3).join(' | ')}`)

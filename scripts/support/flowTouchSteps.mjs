@@ -591,19 +591,15 @@ export function flowTableTouchSteps({
     ['chat-earlier-chats', 'drive', chatEarlierChatsFlowIn('en'), '#/?chat=1', homeEnglish.title],
     ['chat-earlier-chats-croatian', 'drive&lang=hr', chatEarlierChatsFlowIn('hr'), '#/?chat=1', homeCroatian.title],
   ]) {
-    step(
-      name,
-      async () => {
-        await openScreen(page, `${BASE}?theme=dark&fake=${variant}&day=${SAMPLE_DAY}&load=${Date.now()}${hash}`, { waitUntil: 'networkidle0' })
-        await waitForTitle(page, title)
-        await run(page, {
-          press: (handle) => handle.tap(),
-          shoot,
-          inspect: (when) => inspect(page, `${width}px ${when}`),
-        })
-      },
-      { hash },
-    )
+    step(name, hash, async () => {
+      await openScreen(page, `${BASE}?theme=dark&fake=${variant}&day=${SAMPLE_DAY}&load=${Date.now()}${hash}`, { waitUntil: 'networkidle0' })
+      await waitForTitle(page, title)
+      await run(page, {
+        press: (handle) => handle.tap(),
+        shoot,
+        inspect: (when) => inspect(page, `${width}px ${when}`),
+      })
+    })
   }
 
   return steps

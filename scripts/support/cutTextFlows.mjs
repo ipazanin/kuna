@@ -200,8 +200,14 @@ export async function cutTextTouchStep(page, shoot) {
   await page.waitForSelector(SPECIMEN, { visible: true, timeout: 10_000 })
   await page.$eval(SPECIMEN, (section) => section.scrollIntoView({ block: 'start' }))
   await delay(300)
+  // The gallery above the specimen may still change height, so each text is scrolled to the middle right before it is pressed.
+  const boxOf = async (handle) => {
+    await handle.evaluate((element) => element.scrollIntoView({ block: 'center' }))
+    await delay(200)
+    return handle.boundingBox()
+  }
   const pressOn = async (full, hold) => {
-    const box = await (await specimenText(page, full)).boundingBox()
+    const box = await boxOf(await specimenText(page, full))
     await page.touchscreen.touchStart(box.x + box.width / 2, box.y + box.height / 2)
     await delay(hold)
     await page.touchscreen.touchEnd()
@@ -219,7 +225,7 @@ export async function cutTextTouchStep(page, shoot) {
 
   await pressOn(FULL_TEXTS.link, OPEN_DELAY + 200)
   await waitForNoTooltip(page, 'a long press on the cut text inside a link')
-  const box = await (await specimenText(page, FULL_TEXTS.link)).boundingBox()
+  const box = await boxOf(await specimenText(page, FULL_TEXTS.link))
   await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
   await page
     .waitForFunction(() => window.location.hash.endsWith('#list-row'), { timeout: 5_000 })

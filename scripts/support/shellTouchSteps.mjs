@@ -3,9 +3,10 @@ import { en as homeEnglish, hr as homeCroatian } from '../../src/shell/home/word
 import { en as settingsEnglish, hr as settingsCroatian } from '../../src/shell/settings/words.ts'
 import { en as shellEnglish, hr as shellCroatian } from '../../src/shell/ui/words.ts'
 import { cutTextTouchStep } from './cutTextFlows.mjs'
+import { toast } from './flowHelpers.mjs'
 import { openScreen } from './openScreen.mjs'
-import { delay } from './pressing.mjs'
-import { rowMenuTouchStep } from './rowMenuFlows.mjs'
+import { delay, motionsEnded, pressSelector } from './pressing.mjs'
+import { openRowMenu, rowMenuTouchStep } from './rowMenuFlows.mjs'
 import { settleCharts } from './settleCharts.mjs'
 import { expect, hashOf, inspect, stepList, topBarTitle, touchOpeners, waitForText, waitForTitle } from './touchHelpers.mjs'
 import { screenshotWholePage } from './wholePage.mjs'
@@ -22,13 +23,13 @@ export function shellOpeningTouchSteps({ page, width, shoot, shots, BASE }) {
   const { steps, step } = stepList()
   const { open, openFreshBrowser } = touchOpeners(BASE)
 
-  step('overview', async () => {
+  step('overview', '#/company', async () => {
     await open(page, '#/company', 'Overview')
     await settleCharts(page)
     await shoot('overview')
   })
 
-  step('top-bar', async () => {
+  step('top-bar', '#/company', async () => {
     await expect(topBarTitle(page), (title) => title === 'Overview', 'the top bar does not name the screen')
     await expect(
       page.evaluate(() => {
@@ -49,7 +50,7 @@ export function shellOpeningTouchSteps({ page, width, shoot, shots, BASE }) {
     )
   })
 
-  step('drawer', async () => {
+  step('drawer', '#/company', async () => {
     await openDrawer(page)
     await expect(
       page.evaluate(() => document.querySelector('[role="dialog"] a[aria-current="page"]')?.textContent?.trim() ?? null),
@@ -117,7 +118,7 @@ export function shellOpeningTouchSteps({ page, width, shoot, shots, BASE }) {
   })
 
   // The drawer ends with the company's footer, whose logo and name open its address, Privacy and Terms, each a thumb's size.
-  step('drawer-footer', async () => {
+  step('drawer-footer', '#/company', async () => {
     await openDrawer(page)
     await expect(
       page.evaluate(() => {
@@ -145,7 +146,7 @@ export function shellOpeningTouchSteps({ page, width, shoot, shots, BASE }) {
   })
 
   // The arrow shows Loans' pages with the drawer still open and Company's closed under its count. A tap on one of them closes the drawer on that page, and on a short phone the drawer opens with the current page in view.
-  step('drawer-peek', async () => {
+  step('drawer-peek', '#/company', async () => {
     await openScreen(page, `${BASE}?theme=dark&loans=sample&load=${Date.now()}#/company`, { waitUntil: 'networkidle0' })
     await waitForTitle(page, 'Overview')
     await openDrawer(page)
@@ -224,7 +225,7 @@ export function shellOpeningTouchSteps({ page, width, shoot, shots, BASE }) {
   })
 
   // With one app set up the drawer lists it alone with Add an app, in both languages, and Add an app leads to the home's five cards.
-  step('drawer-one-app', async () => {
+  step('drawer-one-app', '#/company', async () => {
     for (const [query, title, company, netWorth, addApp, home] of [
       ['', 'Overview', 'Company', 'Net worth', 'Add an app', homeEnglish.title],
       ['&lang=hr', 'Pregled', 'Tvrtka', 'Neto imovina', 'Dodaj aplikaciju', homeCroatian.title],
@@ -259,7 +260,7 @@ export function shellOpeningTouchSteps({ page, width, shoot, shots, BASE }) {
     }
   })
 
-  step('home-top-bar', async () => {
+  step('home-top-bar', '#/company', async () => {
     await open(page, '#/company', 'Overview')
     await openDrawer(page)
     await (await page.waitForSelector('[role="dialog"] [data-testid="home-link"]')).tap()
@@ -299,7 +300,7 @@ export function shellOpeningTouchSteps({ page, width, shoot, shots, BASE }) {
     await expect(topBarTitle(page), (title) => title === 'Overview', 'the Company card did not open Overview with its name in the top bar')
   })
 
-  step('assets-home-card', async () => {
+  step('assets-home-card', '#/', async () => {
     await open(page, `&assets=sample&load=${Date.now()}#/`, homeEnglish.title)
     await (await page.waitForSelector('[data-testid="home-card"][data-app="assets"][data-state="open"]')).tap()
     await waitForTitle(page, 'Overview')
@@ -308,7 +309,7 @@ export function shellOpeningTouchSteps({ page, width, shoot, shots, BASE }) {
     await shoot('assets-overview')
   })
 
-  step('spending-home-card', async () => {
+  step('spending-home-card', '#/', async () => {
     await open(page, `&spending=sample&load=${Date.now()}#/`, homeEnglish.title)
     await (await page.waitForSelector('[data-testid="home-card"][data-app="spending"][data-state="open"]')).tap()
     await waitForTitle(page, 'Overview')
@@ -318,7 +319,7 @@ export function shellOpeningTouchSteps({ page, width, shoot, shots, BASE }) {
   })
 
   // On a phone a tap on the ring only shows its tooltip, so the list beside the ring holds the links.
-  step('spending-donut', async () => {
+  step('spending-donut', '#/spending', async () => {
     await open(page, `&spending=sample&load=${Date.now()}#/spending`, 'Overview')
     const legend = '[data-testid="spending-donut"] [data-testid="donut-legend"] a'
     const food = await waitForText(page, legend, 'Food')
@@ -347,7 +348,7 @@ export function shellOpeningTouchSteps({ page, width, shoot, shots, BASE }) {
   })
 
   // A tap in a stacked bar's column but just beside the bar shows the section beside it, as a tap near a dot shows the dot.
-  step('stacked-section-snap', async () => {
+  step('stacked-section-snap', '#/spending', async () => {
     await open(page, `&spending=sample&load=${Date.now()}#/spending`, 'Overview')
     const canvas = '[data-testid="spending-months"] .chart-body canvas'
     await (await page.waitForSelector(canvas)).evaluate((element) => element.scrollIntoView({ block: 'center' }))
@@ -386,7 +387,7 @@ export function shellOpeningTouchSteps({ page, width, shoot, shots, BASE }) {
   })
 
   // Each first screen's newest entries: Spending's open the entry's page, Investments' the transaction's page, and Company's go to the row on Transactions.
-  step('latest-entries', async () => {
+  step('latest-entries', '#/spending', async () => {
     const tapFirst = async (selector) => {
       const row = await page.waitForSelector(selector, { visible: true })
       await row.evaluate((element) => element.scrollIntoView({ block: 'center' }))
@@ -418,6 +419,7 @@ export function shellOpeningTouchSteps({ page, width, shoot, shots, BASE }) {
   // A long press shows a cut text's full text, a tap elsewhere closes it, and a cut text inside a link leaves the press to the link.
   step(
     'cut-text',
+    '#/gallery',
     async () => {
       await open(page, '#/gallery', 'Gallery')
       await cutTextTouchStep(page, shoot)
@@ -426,7 +428,7 @@ export function shellOpeningTouchSteps({ page, width, shoot, shots, BASE }) {
   )
 
   // A row of a list that opens a page: an account on Accounts and under Overview's Available, and a completed loan once its card is open.
-  step('link-rows', async () => {
+  step('link-rows', '#/spending/accounts', async () => {
     await open(page, `&spending=sample&load=${Date.now()}#/spending/accounts`, 'Accounts')
     const account = await page.waitForSelector('[data-testid="spending-account-row"]', { visible: true })
     const name = await account.evaluate((element) => element.querySelector('.list-row-title')?.textContent?.trim() ?? '')
@@ -454,7 +456,7 @@ export function shellOpeningTouchSteps({ page, width, shoot, shots, BASE }) {
   })
 
   // A table row that stands for a record opens it from a tap on a figure of the row, where the room shows the table: one of Company's newest rows, a holding and an account.
-  step('record-rows', async () => {
+  step('record-rows', '#/company', async () => {
     const tapLastCell = async (row) => {
       await row.evaluate((element) => element.scrollIntoView({ block: 'center' }))
       await delay(200)
@@ -489,10 +491,30 @@ export function shellOpeningTouchSteps({ page, width, shoot, shots, BASE }) {
   })
 
   // A long press on a payee, an entry and a Company row opens its actions, and Pick there starts picking on that row.
-  step('row-menu', () => rowMenuTouchStep(page, open, shoot))
+  step('row-menu', '#/spending/payees', () => rowMenuTouchStep(page, open, shoot))
+
+  // A sheet from the bottom opened while a toast shows keeps every one of its controls clear of the toast, which the step's inspect measures.
+  step(
+    'sheet-under-toast',
+    '#/gallery',
+    async () => {
+      await open(page, '#/gallery', 'Gallery')
+      await pressSelector(page, (handle) => handle.tap(), '[data-testid="gallery-error-toast"]')
+      await toast(page, 'Not saved')
+      await openRowMenu(page, await page.waitForSelector('[data-testid="gallery-row-menu-row"]', { visible: true }), "a row of the gallery's RowMenu")
+      await motionsEnded(page)
+      await expect(
+        page.evaluate(() => document.querySelectorAll('li[data-slot="base"]').length),
+        (count) => count > 0,
+        'the toast was gone before the sheet opened, so nothing was measured against it',
+      )
+      await shoot('sheet-under-toast')
+    },
+    { within: '[role="dialog"]' },
+  )
 
   // The company kept in this browser beside the sample Loans, Investments, Assets and Spending files.
-  step('kuna-overview', async () => {
+  step('kuna-overview', '#/', async () => {
     await openFreshBrowser(page, '#/', homeEnglish.title, '&loans=sample&investments=sample&assets=sample&spending=sample')
     await openDrawer(page)
     await (await page.waitForSelector('[role="dialog"] [data-testid="nav-net-worth"]')).tap()
@@ -547,7 +569,7 @@ export function themeAndLanguageTouchSteps({ page, width, shoot, BASE }) {
   const { steps, step } = stepList()
   const { open } = touchOpeners(BASE)
 
-  step('theme-and-language', async () => {
+  step('theme-and-language', '#/settings', async () => {
     const shown = () => page.evaluate(() => ({ lang: document.documentElement.lang, dark: document.documentElement.classList.contains('dark'), text: document.body.innerText }))
     const openMenu = async () => {
       await openDrawer(page)
@@ -622,7 +644,7 @@ export function themeAndLanguageTouchSteps({ page, width, shoot, BASE }) {
 export function googleReturnTouchSteps({ page, width, shoot, BASE }) {
   const { steps, step } = stepList()
 
-  step('google-return', async () => {
+  step('google-return', '#/company/transactions', async () => {
     const scopeOf = (...names) => encodeURIComponent(['openid', ...names.map((name) => `https://www.googleapis.com/auth/${name}`)].join(' '))
     const tokenOf = (scope, state = 'touch-check') => `access_token=fake-one-token&token_type=Bearer&expires_in=3599&scope=${scope}&state=${state}`
     const everyScope = scopeOf('drive.file', 'drive.appdata', 'gmail.readonly', 'gmail.compose')
@@ -759,7 +781,7 @@ export function googleReturnTouchSteps({ page, width, shoot, BASE }) {
     await shoot('google-return-onboarding')
   })
 
-  step('google-return-loans', async () => {
+  step('google-return-loans', '#/loans', async () => {
     // A find the Loans first run left the page for comes back to the Loans app alone: it opens the file another device made, found by its mark, and ends on the Loans Overview.
     // The tap asked for every scope the company books need beside the Loans file's, as a tap does.
     const scopes = ['drive.file', 'drive.appdata', 'gmail.readonly', 'gmail.compose']
@@ -800,7 +822,7 @@ export function googleReturnTouchSteps({ page, width, shoot, BASE }) {
 export function openFileTouchSteps({ page, width, shoot, BASE, TEMPLATE_FILE }) {
   const { steps, step } = stepList()
 
-  step('open-file-browser', async () => {
+  step('open-file-browser', '#/company/start', async () => {
     await openScreen(page, `${BASE}?theme=dark&fake=empty#/`, { waitUntil: 'networkidle0' })
     await waitForTitle(page, 'Welcome to Kuna')
     await expect(

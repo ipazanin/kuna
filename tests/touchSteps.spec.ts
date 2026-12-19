@@ -127,6 +127,7 @@ const SHELL_OPENING = [
   'link-rows',
   'record-rows',
   'row-menu',
+  'sheet-under-toast',
   'kuna-overview',
 ]
 
@@ -192,10 +193,10 @@ const COMPANY_BOOKS = [
   'mail-window',
   'sync-access-closed',
   'salaries',
-  'trips',
-  'trips-croatian',
-  'trips-add-delete',
-  'trips-drive-filing',
+  'company-trips',
+  'company-trips-croatian',
+  'company-trips-add-delete',
+  'company-trip-drive-filing',
   'owner-net',
   'owner-net-unregistered',
 ]
@@ -263,7 +264,7 @@ const LOANS = [
 ]
 
 const INVESTMENTS = [
-  'investments-holding-row',
+  'investments-holdings-row',
   'investments-holding-dot',
   'investments-holdings-class-part',
   'investments-transactions-month-heading',
@@ -569,6 +570,7 @@ describe('the touch check', () => {
   it('measures only the specimen on the gallery steps that share a page with others', () => {
     expect(STEPS.filter((step) => step.within !== null).map((step) => [step.name, step.within])).toEqual([
       ['cut-text', '#cut-text'],
+      ['sheet-under-toast', '[role="dialog"]'],
       ['mail-plan-specimen', '[data-testid="gallery-mail-plan"], [data-testid="gallery-mail-stopped"]'],
     ])
   })

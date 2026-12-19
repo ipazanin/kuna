@@ -18,7 +18,7 @@ export function investmentsTouchSteps({ page, width, shoot, BASE }) {
   const { steps, step } = stepList()
 
   // The sample Investments file: a phone row on Holdings opens its holding's page, and the link at its top leads back.
-  step('investments-holding-row', async () => {
+  step('investments-holdings-row', '#/investments/holdings', async () => {
     await openScreen(page, `${BASE}?theme=dark&investments=sample&load=${Date.now()}#/investments/holdings`, { waitUntil: 'networkidle0' })
     await waitForTitle(page, 'Holdings')
     const row = await page.waitForSelector('[data-testid="holdings-rows"] a[data-testid="holding-row"]', { visible: true })
@@ -38,7 +38,7 @@ export function investmentsTouchSteps({ page, width, shoot, BASE }) {
   })
 
   // Example Tech's daily price chart: a tap near its 8 Sep dot reads that day's buy, its units, price and amount, apart from the buys of 15 and 22 Sep at their own prices.
-  step('investments-holding-dot', async () => {
+  step('investments-holding-dot', '#/investments/holding', async () => {
     const canvas = '[data-testid="holding-price-chart"] .chart-body canvas'
     await openScreen(page, `${BASE}?theme=dark&investments=sample&load=${Date.now()}#/investments/holding?instrument=${SAMPLE_SHARE_A}`, { waitUntil: 'networkidle0' })
     await page.waitForSelector(canvas)
@@ -62,7 +62,7 @@ export function investmentsTouchSteps({ page, width, shoot, BASE }) {
   })
 
   // On Holdings listed without groups, By class picked in the Mix card's select shows the class ring, whose Stocks part lists the holdings grouped by class with the ring kept, and By currency picked beside Find groups them by currency.
-  step('investments-holdings-class-part', async () => {
+  step('investments-holdings-class-part', '#/investments/holdings', async () => {
     await openScreen(page, `${BASE}?theme=dark&investments=sample&load=${Date.now()}#/investments/holdings?group=none`, { waitUntil: 'networkidle0' })
     await waitForTitle(page, 'Holdings')
     await page.waitForSelector('[data-testid="holdings-rows"] a[data-testid="holding-row"]', { visible: true })
@@ -109,7 +109,7 @@ export function investmentsTouchSteps({ page, width, shoot, BASE }) {
   })
 
   // A month of more than ten records on Investments Transactions, more than one run of rows: its heading stays below the top bar while every one of its records scrolls under it.
-  step('investments-transactions-month-heading', async () => {
+  step('investments-transactions-month-heading', '#/investments/transactions', async () => {
     await openScreen(page, `${BASE}?theme=dark&investments=busy-month&load=${Date.now()}#/investments/transactions`, { waitUntil: 'networkidle0' })
     await waitForTitle(page, 'Transactions')
     await waitForText(page, '[data-testid="transactions-rows"] [data-testid="transactions-month"]', 'Oct 2026')
@@ -127,7 +127,7 @@ export function investmentsTouchSteps({ page, width, shoot, BASE }) {
   }
 
   // A fund with no mix by sector or country offers Type its mix on its Details card, which opens its edit page.
-  step('investments-holding-type-mix', async () => {
+  step('investments-holding-type-mix', '#/investments/holding', async () => {
     await openScreen(page, `${BASE}?theme=dark&investments=sample&load=${Date.now()}#/investments/holding?instrument=${SAMPLE_INDEX_FUND}`, { waitUntil: 'networkidle0' })
     await waitForTitle(page, 'Example Index Fund')
     const typeMix = await page.waitForSelector('[data-testid="holding-type-mix"]', { visible: true })
@@ -142,7 +142,7 @@ export function investmentsTouchSteps({ page, width, shoot, BASE }) {
   })
 
   // On the edit page of a fund, Paste from factsheet reads a pasted country table in English and Croatian, flags the line it cannot read, and fills the country mix only on Fill. Cancel leaves the file as it was.
-  step('investments-holding-paste-factsheet', async () => {
+  step('investments-holding-paste-factsheet', '#/investments/holding', async () => {
     await openScreen(page, `${BASE}?theme=dark&investments=sample&load=${Date.now()}#/investments/holding?instrument=${SAMPLE_WORLD_ETF}`, { waitUntil: 'networkidle0' })
     await waitForTitle(page, 'Example World ETF')
     await (await page.waitForSelector('[data-testid="holding-change"]', { visible: true })).tap()
@@ -188,7 +188,7 @@ export function investmentsTouchSteps({ page, width, shoot, BASE }) {
   })
 
   // A fund whose fund profile came back empty warns on its Details card, naming Alpha Vantage and its symbol there. Ask again asks for it at once, with a made-up key this step removes, and the fake Alpha Vantage's answer clears the warning and shows the fund's size.
-  step('investments-holding-ask-again', async () => {
+  step('investments-holding-ask-again', '#/investments/holding', async () => {
     await openScreen(page, `${BASE}?theme=dark&investments=sample&load=${Date.now()}#/investments`, { waitUntil: 'networkidle0' })
     await page.evaluate(() => localStorage.setItem('kuna.secret.alphavantage', 'made-up-alpha-vantage-key-7311'))
     try {
@@ -206,7 +206,7 @@ export function investmentsTouchSteps({ page, width, shoot, BASE }) {
   })
 
   // Don't fetch facts, focused and on the screen as the fund's fetched-facts warning opens its edit page, tapped on and saved, takes the warning of its empty fund profile off its Details card, and the card's typed-only line opens Change at the switch again, where the save's toast leaves Cancel in reach.
-  step('investments-typed-facts', async () => {
+  step('investments-typed-facts', '#/investments/holding', async () => {
     await openScreen(page, `${BASE}?theme=dark&investments=sample&load=${Date.now()}#/investments/holding?instrument=${SAMPLE_WORLD_ETF}`, { waitUntil: 'networkidle0' })
     await waitForTitle(page, 'Example World ETF')
     await waitForText(page, '[data-testid="holding-fact-problem"]', 'Alpha Vantage sent no fund profile for XYZ.DEX')
@@ -232,7 +232,7 @@ export function investmentsTouchSteps({ page, width, shoot, BASE }) {
   })
 
   // A closed position's row opens its holding's page, and the link at its top leads back to Holdings.
-  step('investments-closed-row', async () => {
+  step('investments-closed-row', '#/investments/holdings', async () => {
     await openScreen(page, `${BASE}?theme=dark&investments=sample&load=${Date.now()}#/investments/holdings`, { waitUntil: 'networkidle0' })
     await waitForTitle(page, 'Holdings')
     const row = await page.waitForSelector('[data-testid="closed-rows"] a[data-testid="closed-row"]', { visible: true })
@@ -247,7 +247,7 @@ export function investmentsTouchSteps({ page, width, shoot, BASE }) {
   })
 
   // A day picked in On shows the holdings at that close and keeps it in the address, and Today goes back to now.
-  step('investments-holdings-on-date', async () => {
+  step('investments-holdings-on-date', '#/investments/holdings', async () => {
     await openScreen(page, `${BASE}?theme=dark&investments=sample&load=${Date.now()}#/investments/holdings`, { waitUntil: 'networkidle0' })
     await waitForTitle(page, 'Holdings')
     await page.waitForSelector('[data-testid="holdings-rows"] a[data-testid="holding-row"]', { visible: true })
@@ -286,7 +286,7 @@ export function investmentsTouchSteps({ page, width, shoot, BASE }) {
   }
 
   // The map of holdings, opened on the phone: a tap on its largest tile opens that holding's page, and Back returns to Holdings.
-  step('investments-holdings-map', async () => {
+  step('investments-holdings-map', '#/investments/holdings', async () => {
     try {
       await openScreen(page, `${BASE}?theme=dark&investments=sample&load=${Date.now()}#/investments/holdings`, { waitUntil: 'networkidle0' })
       await waitForTitle(page, 'Holdings')
@@ -308,7 +308,7 @@ export function investmentsTouchSteps({ page, width, shoot, BASE }) {
   })
 
   // Targets set to 60, 30 and 10 save with a toast, 2k typed into If you put in fills the Buy column with €2,000.00 in all, and Undo puts back 70, 20 and 10.
-  step('investments-holdings-targets', async () => {
+  step('investments-holdings-targets', '#/investments/holdings', async () => {
     try {
       await openScreen(page, `${BASE}?theme=dark&investments=sample&load=${Date.now()}#/investments/holdings`, { waitUntil: 'networkidle0' })
       await waitForTitle(page, 'Holdings')
@@ -342,7 +342,7 @@ export function investmentsTouchSteps({ page, width, shoot, BASE }) {
   })
 
   // The largest holding's threshold changed to 25 on the Checks tab saves with a toast, and Undo puts back 20.
-  step('investments-settings-checks', async () => {
+  step('investments-settings-checks', '#/investments/settings', async () => {
     await openScreen(page, `${BASE}?theme=dark&investments=sample&load=${Date.now()}#/investments/settings?tab=checks`, { waitUntil: 'networkidle0' })
     await waitForTitle(page, 'Settings')
     const field = '[data-check="holding"] input'
@@ -362,7 +362,7 @@ export function investmentsTouchSteps({ page, width, shoot, BASE }) {
 
   // The sample's Performance: a tap on 1Y, a year picked in the dropdown and a quarter of it change the period and keep it in the address,
   // another year keeps the quarter, and All takes it out again. On All, Returns by year tints Yours and Difference only.
-  step('investments-performance-period', async () => {
+  step('investments-performance-period', '#/investments/performance', async () => {
     await openScreen(page, `${BASE}?theme=dark&investments=sample&load=${Date.now()}#/investments/performance`, { waitUntil: 'networkidle0' })
     await waitForTitle(page, 'Performance')
     await page.waitForSelector('[data-testid="performance-growth"] .chart-body canvas')
@@ -430,7 +430,7 @@ export function investmentsTouchSteps({ page, width, shoot, BASE }) {
   })
 
   // Performance's Months tab: a tap on the tab keeps it in the address and hides the period bar, and Against the index turns each return into its gap to the index.
-  step('investments-performance-months', async () => {
+  step('investments-performance-months', '#/investments/performance', async () => {
     await openScreen(page, `${BASE}?investments=sample&load=${Date.now()}#/investments/performance`, { waitUntil: 'networkidle0' })
     await waitForTitle(page, 'Performance')
     await page.waitForSelector('[data-testid="performance-periods"]', { visible: true })
@@ -454,7 +454,7 @@ export function investmentsTouchSteps({ page, width, shoot, BASE }) {
   })
 
   // Performance's Sources tab: a tap on 1Y changes the period on the tab, keeps both in the address, and the currency effect follows it.
-  step('investments-performance-sources-period', async () => {
+  step('investments-performance-sources-period', '#/investments/performance', async () => {
     await openScreen(page, `${BASE}?investments=sample&load=${Date.now()}#/investments/performance?tab=sources`, { waitUntil: 'networkidle0' })
     await waitForTitle(page, 'Performance')
     await page.waitForSelector('[data-testid="performance-bridge"] .chart-body canvas')
@@ -471,7 +471,7 @@ export function investmentsTouchSteps({ page, width, shoot, BASE }) {
   })
 
   // The sample's Overview: the Income tile opens Performance on its Income tab, which has no period bar, and the Coming and Returns tabs follow from the tab row.
-  step('investments-income-tile', async () => {
+  step('investments-income-tile', '#/investments', async () => {
     await openScreen(page, `${BASE}?theme=dark&investments=sample&load=${Date.now()}#/investments`, { waitUntil: 'networkidle0' })
     await waitForTitle(page, 'Overview')
     const tabInAddress = () => page.evaluate(() => new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('tab'))
@@ -498,7 +498,7 @@ export function investmentsTouchSteps({ page, width, shoot, BASE }) {
   })
 
   // The sample's Saving tab: 1k typed into Each month over one year at 0% ends twelve thousand euros above today's value.
-  step('investments-saving-projection', async () => {
+  step('investments-saving-projection', '#/investments/performance', async () => {
     await openScreen(page, `${BASE}?theme=dark&investments=sample&load=${Date.now()}#/investments/performance?tab=saving`, { waitUntil: 'networkidle0' })
     await waitForTitle(page, 'Performance')
     await page.waitForSelector('[data-testid="projection-chart"] .chart-body canvas')
@@ -527,7 +527,7 @@ export function investmentsTouchSteps({ page, width, shoot, BASE }) {
     await shoot('investments-performance-saving')
   })
 
-  step('investments-usd-buy', async () => {
+  step('investments-usd-buy', '#/investments/transactions', async () => {
     await openScreen(page, `${BASE}?theme=dark&investments=sample&load=${Date.now()}#/investments/transactions`, { waitUntil: 'networkidle0' })
     await waitForTitle(page, 'Transactions')
     const rows = () => page.evaluate(() => document.querySelectorAll('[data-testid="transaction-row"]').length)
@@ -589,7 +589,7 @@ export function investmentsTouchSteps({ page, width, shoot, BASE }) {
   // A dollar sale typed today. Its tax line reads about while the settlement day's rate is not out, which depends on
   // the day the check runs: on a weekend the sale settles on Monday, whose rate is Friday's and already in the file.
   // Nothing is saved.
-  step('investments-usd-sell', async () => {
+  step('investments-usd-sell', '#/investments/transactions', async () => {
     await openScreen(page, `${BASE}?theme=dark&investments=sample&load=${Date.now()}#/investments/transactions`, { waitUntil: 'networkidle0' })
     await waitForTitle(page, 'Transactions')
     await (await page.waitForSelector('[data-testid="transactions-add"]', { visible: true })).tap()
@@ -626,7 +626,7 @@ export function investmentsTouchSteps({ page, width, shoot, BASE }) {
   })
 
   // The Tax screen's Sales tab on a phone: each sale heads its lots, and Download for Porezna hands over the year's register.
-  step('investments-tax-sales', async () => {
+  step('investments-tax-sales', '#/investments/tax', async () => {
     await openScreen(page, `${BASE}?theme=dark&investments=sample&load=${Date.now()}#/investments/tax?year=2026`, { waitUntil: 'networkidle0' })
     await waitForTitle(page, 'Tax')
     await (await waitForText(page, '[data-testid="tax-tabs"] [role="tab"]', 'Sales')).tap()

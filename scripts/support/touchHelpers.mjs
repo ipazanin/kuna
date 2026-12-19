@@ -5,14 +5,16 @@ import { textOverlapsOn } from './textOverlap.mjs'
 const SMALLEST_TARGET = 44
 
 /**
- * A list of touch steps and the function that adds one at its end, so a module's steps run in the order it names them. `within` limits the size
- * check to the controls inside it, for a flow on a page that holds other specimens. `hash` is the address a step opens, which the specs read to
- * check the screen a step's name starts with.
+ * A list of touch steps and the function that adds one at its end, so a module's steps run in the order it names them. `hash` is the address of
+ * the screen the step works on, such as `#/company/transactions` or `&lang=hr#/company/analysis`, which the specs read to check the screen a
+ * step's name starts with. `within` limits the size check to the controls inside it, for a flow on a page that holds other specimens.
  */
 export function stepList() {
   const steps = []
-  const step = (name, run, { within = null, hash = null } = {}) => {
-    steps.push({ name, run, within, hash })
+  const step = (name, hash, run, { within = null } = {}) => {
+    const screen = typeof hash === 'string' ? hash.slice(hash.indexOf('#')) : ''
+    if (!screen.startsWith('#/')) throw new Error(`the touch step ${name} names no screen it works on, such as #/company`)
+    steps.push({ name, run, within, hash: screen })
   }
   return { steps, step }
 }

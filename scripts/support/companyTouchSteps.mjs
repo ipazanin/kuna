@@ -159,7 +159,7 @@ export function companyDrillTouchSteps({ page, width, shoot, shots, BASE }) {
     ['', { overview: overviewEnglish, transactions: transactionsEnglish, query: '' }],
     ['-croatian', { overview: overviewCroatian, transactions: transactionsCroatian, query: '&lang=hr' }],
   ]) {
-    step(`waiting-review${suffix}`, async () => {
+    step(`waiting-review${suffix}`, '#/company', async () => {
       await open(page, `${words.query}#/company`, words.overview.title)
       await page.waitForSelector('[data-testid="waiting-for-you"]')
       await shoot(`overview-waiting${suffix}`)
@@ -173,7 +173,7 @@ export function companyDrillTouchSteps({ page, width, shoot, shots, BASE }) {
     })
   }
 
-  step('waiting-corporate-tax', async () => {
+  step('waiting-corporate-tax', '#/company', async () => {
     await openFreshBrowser(page, '#/company', 'Overview')
     await waitForText(page, '[data-testid="waiting-for-you"] [data-job="corporate-tax"] a .list-row-caption', 'Year, Taxes')
     const taxLink = await page.waitForSelector('[data-testid="waiting-for-you"] [data-job="corporate-tax"] a')
@@ -187,7 +187,7 @@ export function companyDrillTouchSteps({ page, width, shoot, shots, BASE }) {
     await shoot('year-taxes-overdue')
   })
 
-  step('filter-sheet', async () => {
+  step('filter-sheet', '#/company/transactions', async () => {
     await open(page, '#/company/transactions?p=all&review=1', 'Transactions')
     await expect(filterCount(page), (count) => count === '1', 'the filter button does not count one active filter')
     await page.waitForSelector('[data-testid="transaction-card"]')
@@ -212,7 +212,7 @@ export function companyDrillTouchSteps({ page, width, shoot, shots, BASE }) {
     await expect(totalOf(page), (after) => after !== before, 'the total did not change with the period and the chips')
   })
 
-  step('add-filter', async () => {
+  step('add-filter', '#/company/transactions', async () => {
     await open(page, '#/company/transactions?p=l12', 'Transactions')
     await page.tap('[data-testid="open-filters"]')
     await page.waitForSelector('[role="dialog"] [data-testid="add-filter"]')
@@ -239,7 +239,7 @@ export function companyDrillTouchSteps({ page, width, shoot, shots, BASE }) {
     await page.waitForFunction(() => !document.querySelector('[role="dialog"]'))
   })
 
-  step('grouping', async () => {
+  step('grouping', '#/company/transactions', async () => {
     await open(page, '#/company/transactions?p=all', 'Transactions')
     await page.tap('[aria-label="Group rows"]')
     const byCategory = await waitForText(page, '[role="option"]', 'By category')
@@ -274,7 +274,7 @@ export function companyDrillTouchSteps({ page, width, shoot, shots, BASE }) {
     ['', { analysis: 'Analysis', transactions: 'Transactions', query: '' }],
     ['-croatian', { analysis: analysisCroatian.title, transactions: transactionsCroatian.title, query: '&lang=hr' }],
   ]) {
-    step(`payee-breakdown${suffix}`, async () => {
+    step(`payee-breakdown${suffix}`, '#/company/analysis', async () => {
       await open(page, `${words.query}#/company/analysis?p=l12`, words.analysis)
       const payeesToggle = await page.waitForSelector('[data-testid="top-payees"] [data-testid="card-toggle"]')
       if ((await payeesToggle.evaluate((toggle) => toggle.getAttribute('aria-expanded'))) === 'false') {
@@ -314,7 +314,7 @@ export function companyDrillTouchSteps({ page, width, shoot, shots, BASE }) {
     })
   }
 
-  step('chart-drill', async () => {
+  step('chart-drill', '#/company', async () => {
     await open(page, '#/company', 'Overview')
     await settleCharts(page)
     await tapUntilDrillOffered(page)
@@ -336,7 +336,7 @@ export function companyDrillTouchSteps({ page, width, shoot, shots, BASE }) {
     await waitForTitle(page, 'Transactions')
   })
 
-  step('salaries-drill', async () => {
+  step('salaries-drill', '#/company/salaries', async () => {
     await open(page, '&fake=five-employees#/company/salaries', 'Salaries')
     await settleCharts(page)
     await tapUntilDrillOffered(page, '[data-testid="salaries-bridge"] .chart-body canvas')
@@ -348,7 +348,7 @@ export function companyDrillTouchSteps({ page, width, shoot, shots, BASE }) {
     await expect(filterCount(page), (count) => Number(count) >= 1, 'the gross to net drill opened Transactions without its filters')
   })
 
-  step('taxes-cadence-drill', async () => {
+  step('taxes-cadence-drill', '#/company/year', async () => {
     await open(page, '#/company/year?tab=taxes&p=all#payroll-cadence', 'Year')
     await settleCharts(page)
     await page.waitForSelector('[data-testid="cadence-paid"]')
@@ -358,7 +358,7 @@ export function companyDrillTouchSteps({ page, width, shoot, shots, BASE }) {
     await expect(filterCount(page), (count) => Number(count) >= 1, 'the cadence cell opened Transactions without its filters')
   })
 
-  step('assets-doubled-and-drill', async () => {
+  step('assets-doubled-and-drill', '#/company/year', async () => {
     await open(page, '#/company/year?tab=assets&p=all', 'Year')
     await settleCharts(page)
     await screenshotWholePage(page, shots.path(`${width}-assets.png`))
@@ -394,7 +394,7 @@ export function companyDrillTouchSteps({ page, width, shoot, shots, BASE }) {
       })
   })
 
-  step('year-end-build-up-and-drill', async () => {
+  step('year-end-build-up-and-drill', '#/company/year', async () => {
     await open(page, '#/company/year?year=2025&tab=statements&p=all', 'Year')
     await page.waitForSelector('[data-testid="comparison-pl"]')
     await screenshotWholePage(page, shots.path(`${width}-year-end.png`))
@@ -413,7 +413,7 @@ export function companyDrillTouchSteps({ page, width, shoot, shots, BASE }) {
     await expect(filterCount(page), (count) => Number(count) >= 1, 'the line opened Transactions without its filters')
   })
 
-  step('forecast-build-up-and-switch', async () => {
+  step('forecast-build-up-and-switch', '#/company/year', async () => {
     await openFreshBrowser(page, '#/company/year?year=2026&p=all', 'Year')
     await settleCharts(page)
     await page.waitForSelector('[data-testid="forecast-tiles"]')
@@ -459,7 +459,7 @@ export function companyDrillTouchSteps({ page, width, shoot, shots, BASE }) {
     await screenshotWholePage(page, shots.path(`${width}-plan-2027.png`))
   })
 
-  step('taxes-corporate-tax-drill', async () => {
+  step('taxes-corporate-tax-drill', '#/company/year', async () => {
     await openFreshBrowser(page, '#/company/year?tab=taxes&p=all', 'Year')
     await settleCharts(page)
     await page.waitForSelector('[data-testid="corporate-tax-2026"]')
@@ -472,7 +472,7 @@ export function companyDrillTouchSteps({ page, width, shoot, shots, BASE }) {
     await expect(filterCount(page), (count) => Number(count) >= 1, 'the paid advance opened Transactions without its filters')
   })
 
-  step('owner-loan-drill', async () => {
+  step('owner-loan-drill', '#/company/owner', async () => {
     await open(page, '#/company/owner?tab=owed&p=all', 'Owner')
     await settleCharts(page)
     await page.waitForSelector('[data-testid="loan-list"]')
@@ -488,7 +488,7 @@ export function companyDrillTouchSteps({ page, width, shoot, shots, BASE }) {
     })
   })
 
-  step('owner-period', async () => {
+  step('owner-period', '#/company/owner', async () => {
     await open(page, '#/company/owner?tab=owed&p=all', 'Owner')
     await page.waitForSelector('[data-testid="owner-owed-tiles"]')
     await expect(
@@ -517,7 +517,7 @@ export function companyDrillTouchSteps({ page, width, shoot, shots, BASE }) {
     await inspect(page, `${width}px owner, the period on both tabs`)
   })
 
-  step('owner-taken', async () => {
+  step('owner-taken', '#/company/owner', async () => {
     await open(page, '#/company/owner?p=all', 'Owner')
     await settleCharts(page)
     await page.waitForSelector('[data-testid="owner-take-total"]')
@@ -538,7 +538,7 @@ export function companyDrillTouchSteps({ page, width, shoot, shots, BASE }) {
     await screenshotWholePage(page, shots.path(`${width}-owner-taken.png`))
   })
 
-  step('owner-taken-loan-balance', async () => {
+  step('owner-taken-loan-balance', '#/company/owner', async () => {
     await open(page, '#/company/owner?p=all', 'Owner')
     await settleCharts(page)
     const plot = '[data-testid="owner-loan-balance"] .chart-body canvas'
@@ -551,7 +551,7 @@ export function companyDrillTouchSteps({ page, width, shoot, shots, BASE }) {
     await expect(filterCount(page), (count) => Number(count) >= 1, 'the loan balance opened Transactions without its filters')
   })
 
-  step('owner-taken-dividend', async () => {
+  step('owner-taken-dividend', '#/company/owner', async () => {
     await openFreshBrowser(page, '#/company/owner?p=all', 'Owner')
     const avoided = await page.waitForSelector('[data-testid="owner-benefits-dividend"] [data-testid="build-up-button"]')
     await avoided.evaluate((element) => element.scrollIntoView({ block: 'center' }))
@@ -574,7 +574,7 @@ export function companyDrillTouchSteps({ page, width, shoot, shots, BASE }) {
     await page.waitForFunction(() => !document.querySelector('[data-testid="figure-detail"]'))
   })
 
-  step('invoices-payment-drill', async () => {
+  step('invoices-payment-drill', '#/company/invoicing', async () => {
     await open(page, '#/company/invoicing?p=all', 'Invoicing')
     await settleCharts(page)
     await page.waitForSelector('[data-testid="invoice-list"]')
@@ -589,7 +589,7 @@ export function companyDrillTouchSteps({ page, width, shoot, shots, BASE }) {
     })
   })
 
-  step('owner-pay-mixes', async () => {
+  step('owner-pay-mixes', '#/company/owner', async () => {
     await openFreshBrowser(page, '#/company/owner?p=all', 'Owner')
     await page.tap('[data-testid="owner-pay-scenarios"]')
     await waitForTitle(page, 'Year')
@@ -597,7 +597,7 @@ export function companyDrillTouchSteps({ page, width, shoot, shots, BASE }) {
     await page.waitForSelector('[data-testid="scenario-picker"]')
   })
 
-  step('owner-advance-undo', async () => {
+  step('owner-advance-undo', '#/company/owner', async () => {
     await openFreshBrowser(page, '#/company/owner?tab=owed&p=all', 'Owner')
     const advances = () => page.evaluate(() => document.querySelectorAll('[data-testid="advance-list"] > li').length)
     const before = await advances()
@@ -626,7 +626,7 @@ export function companyDrillTouchSteps({ page, width, shoot, shots, BASE }) {
     await expect(advances(), (count) => count === before, 'Undo did not take the advance off the list')
   })
 
-  step('owner-advance-outside', async () => {
+  step('owner-advance-outside', '#/company/owner', async () => {
     // Add advance starts on the newest booking, 8 Oct 2026, so under 2025 the toast says the list does not show it and opens its page.
     await openFreshBrowser(page, '#/company/owner?tab=owed&p=2025', 'Owner')
     const opener = await page.$('[data-testid="open-add-advance"]')
@@ -658,7 +658,7 @@ export function companyDrillTouchSteps({ page, width, shoot, shots, BASE }) {
   })
 
   for (const [screen, hash, title] of [['review', '#/company/transactions?tab=review&p=all', 'Transactions']]) {
-    step(`${screen}-unaccounted-cost`, async () => {
+    step(`${screen}-unaccounted-cost`, hash, async () => {
       await openFreshBrowser(page, hash, title)
       const unaccounted = () => page.evaluate(() => document.querySelectorAll('[data-testid="unaccounted-reimbursement"]').length)
       await expect(unaccounted(), (count) => count === 1, 'the reimbursement with no cost on file is not listed')
@@ -691,7 +691,7 @@ export function companyDrillTouchSteps({ page, width, shoot, shots, BASE }) {
     })
   }
 
-  step('billing-month-link', async () => {
+  step('billing-month-link', '#/company/invoicing', async () => {
     await open(page, '#/company/invoicing?tab=plan&p=all', 'Invoicing')
     await page.waitForSelector('[data-testid="billing-rows"]')
     await screenshotWholePage(page, shots.path(`${width}-invoicing-plan.png`))
@@ -713,7 +713,7 @@ export function companyDrillTouchSteps({ page, width, shoot, shots, BASE }) {
     await shoot('billing-month')
   })
 
-  step('billing-client-plain', async () => {
+  step('billing-client-plain', '#/company/invoicing', async () => {
     await open(page, '#/company/invoicing?tab=plan&p=all', 'Invoicing')
     await page.waitForSelector('[data-testid="billing-rows"]')
     const subscription = await page.waitForFunction(
@@ -760,7 +760,7 @@ export function companyDrillTouchSteps({ page, width, shoot, shots, BASE }) {
     ['', { billing: billingEnglish, invoicing: invoicingEnglish, writes: writesEnglish, locale: 'en-GB', query: '' }],
     ['-croatian', { billing: billingCroatian, invoicing: invoicingCroatian, writes: writesCroatian, locale: 'hr-HR', query: '&lang=hr' }],
   ]) {
-    step(`billing-fill-write-undo${suffix}`, async () => {
+    step(`billing-fill-write-undo${suffix}`, '#/company/invoicing', async () => {
       await openFreshBrowser(page, '#/company/invoicing?tab=plan&p=all', words.invoicing.title, words.query)
       await page.waitForSelector('[data-testid="billing-rows"]')
       const rows = () => page.evaluate(() => document.querySelectorAll('[data-testid="billing-row"]').length)
@@ -789,7 +789,7 @@ export function companyDrillTouchSteps({ page, width, shoot, shots, BASE }) {
     })
   }
 
-  step('billing-edit-delete', async () => {
+  step('billing-edit-delete', '#/company/invoicing', async () => {
     await openFreshBrowser(page, '#/company/invoicing?tab=plan&p=all', 'Invoicing')
     await page.waitForSelector('[data-testid="billing-rows"]')
     const rows = () => page.evaluate(() => document.querySelectorAll('[data-testid="billing-row"]').length)
@@ -823,7 +823,7 @@ export function companyDrillTouchSteps({ page, width, shoot, shots, BASE }) {
     await expect(rows(), (count) => count === before, 'Undo did not bring the row back')
   })
 
-  step('billing-start-browser', async () => {
+  step('billing-start-browser', '#/company/invoicing', async () => {
     await openScreen(page, `${BASE}?theme=dark&fake=browser-no-billing-plan&load=${Date.now()}#/company/invoicing?tab=plan`, { waitUntil: 'networkidle0' })
     await waitForTitle(page, 'Invoicing')
     await page.waitForSelector('[data-testid="billing-empty"]')
@@ -844,7 +844,7 @@ export function companyDrillTouchSteps({ page, width, shoot, shots, BASE }) {
     await delay(300)
   })
 
-  step('pay-scenarios-figures', async () => {
+  step('pay-scenarios-figures', '#/company/year', async () => {
     await openFreshBrowser(page, '#/company/year?year=2027&tab=pay&p=all', 'Year')
     await settleCharts(page)
     await inspect(page, `${width}px pay`)
@@ -1032,7 +1032,7 @@ export function companyRecordTouchSteps({ page, width, shots, BASE, IMPORT_SAMPL
       ],
       ['plan-tab-croatian', '#/company/year?year=2027&tab=plan', 'Godina', planTabFlowIn('hr'), mode === 'drive' ? '&fake=no-plan&lang=hr' : '&fake=browser-no-plan&lang=hr'],
     ]) {
-      step(`${name}-${mode}`, async () => {
+      step(`${name}-${mode}`, hash, async () => {
         await openScreen(page, `${BASE}?theme=dark${variant ?? query}&load=${Date.now()}${hash}`, { waitUntil: 'networkidle0' })
         await waitForTitle(page, title)
         await run(page, {
@@ -1079,15 +1079,16 @@ export function companyBooksTouchSteps({ page, width, shots, BASE }) {
     ['mail-window', '&fake=mail-nothing-new', mailWindowFlow],
     ['sync-access-closed', '&fake=google-closed', accessClosedFlow],
     ['salaries', '&fake=five-employees', salariesFlow, '#/company/salaries', 'Salaries'],
-    ['trips', '&fake=one-employee', tripsFlow, '#/company/trips', 'Trips'],
-    ['trips-croatian', '&fake=one-employee&lang=hr', tripsFlowIn('hr'), '#/company/trips', 'Putni nalozi'],
-    ['trips-add-delete', '&fake=one-employee', tripAddDeleteFlowIn('en'), '#/company/trips', 'Trips'],
-    ['trips-drive-filing', '&fake=one-employee', tripDriveFilingFlowIn('en'), '#/company/trip?trip=00000000-0000-4000-8000-002000000001', 'Travel order 1/2026'],
+    ['company-trips', '&fake=one-employee', tripsFlow, '#/company/trips', 'Trips'],
+    ['company-trips-croatian', '&fake=one-employee&lang=hr', tripsFlowIn('hr'), '#/company/trips', 'Putni nalozi'],
+    ['company-trips-add-delete', '&fake=one-employee', tripAddDeleteFlowIn('en'), '#/company/trips', 'Trips'],
+    ['company-trip-drive-filing', '&fake=one-employee', tripDriveFilingFlowIn('en'), '#/company/trip?trip=00000000-0000-4000-8000-002000000001', 'Travel order 1/2026'],
     ['owner-net', '&fake=browser', ownerNetFlow, '#/company/owner?p=2026', 'Owner'],
     ['owner-net-unregistered', '&fake=unregistered', ownerNetUnregisteredFlow, '#/company/owner?p=2026', 'Owner'],
   ]) {
     step(
       name,
+      hash,
       async () => {
         await openScreen(page, `${BASE}?theme=dark${variant}&load=${Date.now()}${hash}`, { waitUntil: 'networkidle0' })
         await waitForTitle(page, title)
@@ -1100,7 +1101,7 @@ export function companyBooksTouchSteps({ page, width, shots, BASE }) {
           inspect: (when) => inspect(page, `${width}px ${when}`, within),
         })
       },
-      { within, hash },
+      { within },
     )
   }
 
@@ -1114,7 +1115,7 @@ export function companyScreenTouchSteps({ page, width, shoot, BASE }) {
 
   for (const screen of SCREENS) {
     const name = screen.name ?? screen.title.toLowerCase().replace(' ', '-')
-    step(name, async () => {
+    step(name, screen.hash, async () => {
       await open(page, screen.hash, screen.title)
       await page.waitForSelector(screen.ready)
       await expect(topBarTitle(page), (title) => title === screen.title, 'the top bar does not name the screen')
@@ -1132,7 +1133,7 @@ export function companyScreenTouchSteps({ page, width, shoot, BASE }) {
     })
   }
 
-  step('tax-rules-deep-link', async () => {
+  step('tax-rules-deep-link', '#/company/settings', async () => {
     // Back must have another address to leave for, whichever step ran before this one.
     await open(page, '#/company/settings?tab=books', 'Settings')
     await open(page, '#/company/settings?tab=tax-rules', 'Settings')
@@ -1177,7 +1178,7 @@ export function companyScreenTouchSteps({ page, width, shoot, BASE }) {
       })
   })
 
-  step('tax-rules-local-rates', async () => {
+  step('tax-rules-local-rates', '#/company/tax-rule', async () => {
     await open(page, '#/company/tax-rule?rule=hr.pit.local-rates', 'Local income tax rates by city and municipality')
     const card = '[data-testid="tax-rule-page"] [data-testid="rule-detail"]'
     const tableCount = () => page.$eval(`${card} [data-testid="table-count"]`, (element) => element.textContent.trim())
@@ -1203,7 +1204,7 @@ export function companyScreenTouchSteps({ page, width, shoot, BASE }) {
     await expect(tableCount(), (text) => !text.startsWith('All'), 'Show fewer did not fold the table back')
   })
 
-  step('settings-browser', async () => {
+  step('settings-browser', '#/company/settings', async () => {
     await openScreen(page, `${BASE}?theme=dark&fake=browser#/company/settings?tab=books`, { waitUntil: 'networkidle0' })
     await waitForTitle(page, 'Settings')
     await waitForText(page, 'button', 'Import a file')
@@ -1220,7 +1221,7 @@ export function companyEditTouchSteps({ page, context, width, shoot, BASE, class
   const { steps, step } = stepList()
   const { open, openFreshBrowser } = touchOpeners(BASE)
 
-  step('settings-tabs', async () => {
+  step('settings-tabs', '#/company/settings', async () => {
     await openScreen(page, `${BASE}?theme=dark&fake=browser#/company/settings`, { waitUntil: 'networkidle0' })
     await waitForTitle(page, 'Settings')
     await waitForText(page, 'button', 'Save settings')
@@ -1235,7 +1236,7 @@ export function companyEditTouchSteps({ page, context, width, shoot, BASE, class
     await shoot('settings-books')
   })
 
-  step('settings-tabs-croatian', async () => {
+  step('settings-tabs-croatian', '#/company/settings', async () => {
     await openScreen(page, `${BASE}?theme=dark&fake=browser&lang=hr#/company/settings`, { waitUntil: 'networkidle0' })
     await waitForTitle(page, 'Postavke')
     await waitForText(page, 'button', 'Spremi postavke')
@@ -1251,7 +1252,7 @@ export function companyEditTouchSteps({ page, context, width, shoot, BASE, class
     await shoot('settings-books-croatian')
   })
 
-  step('company-accounts', async () => {
+  step('company-accounts', '#/company/accounts', async () => {
     await openScreen(page, `${BASE}?theme=dark&fake=browser#/company/accounts`, { waitUntil: 'networkidle0' })
     await waitForTitle(page, 'Accounts')
     const add = await waitForText(page, 'a', 'Add account')
@@ -1264,7 +1265,7 @@ export function companyEditTouchSteps({ page, context, width, shoot, BASE, class
     await shoot('company-account-new')
   })
 
-  step('year-editors', async () => {
+  step('year-editors', '#/company/year', async () => {
     for (const [hash, ready, name] of [
       ['#/company/year?year=2025&tab=statements#accountant-lines', 'Save year-end lines', 'year-accountant-lines'],
       ['#/company/year?tab=assets#asset-rows', 'Save assets', 'year-asset-rows'],
@@ -1278,7 +1279,7 @@ export function companyEditTouchSteps({ page, context, width, shoot, BASE, class
     }
   })
 
-  step('invoicing-clients', async () => {
+  step('invoicing-clients', '#/company/invoicing', async () => {
     await openScreen(page, `${BASE}?theme=dark&fake=browser#/company/invoicing?tab=clients`, { waitUntil: 'networkidle0' })
     await waitForTitle(page, 'Invoicing')
     await waitForText(page, 'button', 'Save clients')
@@ -1292,17 +1293,17 @@ export function companyEditTouchSteps({ page, context, width, shoot, BASE, class
     await shoot('invoicing-terms')
   })
 
-  step('page-tabs', async () => {
+  step('page-tabs', '#/company/settings', async () => {
     await open(page, '#/company/settings', 'Settings')
     await pageTabsFlow(page, { press: (handle) => handle.tap(), shoot })
   })
 
-  step('year-tab-link', async () => {
+  step('year-tab-link', '#/company/year', async () => {
     await open(page, '#/company/year?tab=statements', 'Year')
     await yearTabLinkFlow(page, { press: (handle) => handle.tap(), shoot })
   })
 
-  step('review-confirm-undo', async () => {
+  step('review-confirm-undo', '#/company/transactions', async () => {
     await openFreshBrowser(page, '#/company/transactions?tab=review', 'Transactions')
     await expect(reviewCount(page), (count) => count === 2, 'the queue does not hold the two fake rows')
     await (await reviewRow(page, 'GADGET CORNER')).tap()
@@ -1320,7 +1321,7 @@ export function companyEditTouchSteps({ page, context, width, shoot, BASE, class
     await expect(reviewCount(page), (count) => count === 2, 'Undo did not bring the row back')
   })
 
-  step('write-leaving-warns', async () => {
+  step('write-leaving-warns', '#/company/transactions', async () => {
     const leaving = await context.newPage()
     await onSampleDay(leaving)
     if (classicScrollbars) await floatPhoneScrollbars(leaving)
@@ -1346,7 +1347,7 @@ export function companyEditTouchSteps({ page, context, width, shoot, BASE, class
     await expect(Promise.resolve(dialogs), (seen) => seen.length === 1 && leaving.isClosed(), 'closing the page after the save landed still warns')
   })
 
-  step('write-in-progress', async () => {
+  step('write-in-progress', '#/company/transactions', async () => {
     await openScreen(page, `${BASE}?theme=dark&fake=slow-writes&load=${Date.now()}#/company/transactions?tab=review`, { waitUntil: 'networkidle0' })
     await waitForTitle(page, 'Transactions')
     await (await reviewRow(page, 'GADGET CORNER')).tap()
@@ -1390,7 +1391,7 @@ export function companyEditTouchSteps({ page, context, width, shoot, BASE, class
     )
   })
 
-  step('review-recategorise-undo', async () => {
+  step('review-recategorise-undo', '#/company/transactions', async () => {
     await openFreshBrowser(page, '#/company/transactions?tab=review', 'Transactions')
     await (await reviewRow(page, 'SNACK KIOSK')).tap()
     await page.waitForSelector('[data-testid="recategorise-row"]')
@@ -1410,7 +1411,7 @@ export function companyEditTouchSteps({ page, context, width, shoot, BASE, class
     await expect(reviewCount(page), (count) => count === 2, 'Undo did not bring the row back')
   })
 
-  step('session-panel-undo', async () => {
+  step('session-panel-undo', '#/company/transactions', async () => {
     await openFreshBrowser(page, '#/company/transactions?tab=review', 'Transactions')
     await (await reviewRow(page, 'GADGET CORNER')).tap()
     await (await waitForText(page, '[data-testid="review-details"] button', 'Confirm')).tap()
@@ -1451,7 +1452,7 @@ export function companyEditTouchSteps({ page, context, width, shoot, BASE, class
     await inspect(page, `${width}px session panel after undo`)
   })
 
-  step('make-rule-apply', async () => {
+  step('make-rule-apply', '#/company/transactions', async () => {
     await openFreshBrowser(page, '#/company/transactions?tab=review', 'Transactions')
     await (await reviewRow(page, 'GADGET CORNER')).tap()
     await page.tap('[data-testid="review-details"] [data-testid="make-rule"]')
@@ -1480,7 +1481,7 @@ export function companyEditTouchSteps({ page, context, width, shoot, BASE, class
     await expect(reviewCount(page), (count) => count === 1, 'the row the new rule settles is still waiting')
   })
 
-  step('coverage-split', async () => {
+  step('coverage-split', '#/company/sorting', async () => {
     await openFreshBrowser(page, '#/company/sorting?tab=rules', 'Sorting')
     await openCoverage(page)
     const split = await waitForText(page, '[data-testid="coverage-gap"]', 'STATE BUDGET')
@@ -1531,7 +1532,7 @@ export function companyEditTouchSteps({ page, context, width, shoot, BASE, class
     await shoot('rule-page')
   })
 
-  step('category-move-delete', async () => {
+  step('category-move-delete', '#/company/sorting', async () => {
     await openFreshBrowser(page, '#/company/sorting', 'Sorting')
     const row = await page.waitForFunction(() => [...document.querySelectorAll('[data-testid="category-row"]')].find((candidate) => candidate.querySelector('input')?.value === 'bank-fees') ?? null)
     await row.evaluate((element) => element.scrollIntoView({ block: 'center' }))
@@ -1560,7 +1561,7 @@ export function companyEditTouchSteps({ page, context, width, shoot, BASE, class
     await shoot('category-move-undone')
   })
 
-  step('rules-tab-edit', async () => {
+  step('rules-tab-edit', '#/company/sorting', async () => {
     await openFreshBrowser(page, '#/company/sorting?tab=rules', 'Sorting')
     await page.waitForSelector('[data-testid="rule-row"]')
     await inspect(page, `${width}px rules tab`)
@@ -1616,7 +1617,7 @@ export function companyEditTouchSteps({ page, context, width, shoot, BASE, class
 export function newerFileTouchSteps({ page, width, shoot, BASE }) {
   const { steps, step } = stepList()
 
-  step('newer-file', async () => {
+  step('newer-file', '#/company/settings', async () => {
     await openScreen(page, `${BASE}?theme=dark&fake=newer-file&load=${Date.now()}#/company/settings?tab=books`, { waitUntil: 'networkidle0' })
     await waitForTitle(page, 'Settings')
     await waitForText(page, '[data-testid="newer-file-notice"]', 'A newer version of Kuna saved this file')

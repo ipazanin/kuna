@@ -19,7 +19,7 @@ export function loansTouchSteps({ page, width, shoot, BASE }) {
     ['loans-bank-loan', `#/loans/bank-loan?loan=${FAKE_HOME_LOAN}`, 'Home loan', '[data-testid="loan-plan"]'],
     ['loans-informal-loan', `#/loans/informal-loan?loan=${SAMPLE_INFORMAL_LOAN}`, 'From Marko', '[data-testid="movement-list"]'],
   ]) {
-    step(name, async () => {
+    step(name, hash, async () => {
       await openScreen(page, `${BASE}?theme=dark&loans=sample&load=${Date.now()}${hash}`, { waitUntil: 'networkidle0' })
       await waitForTitle(page, title)
       await page.waitForSelector(ready)
@@ -43,7 +43,7 @@ export function loansTouchSteps({ page, width, shoot, BASE }) {
     })
   }
 
-  step('loans-payments-table', async () => {
+  step('loans-payments-table', '#/loans/bank-loan', async () => {
     await openScreen(page, `${BASE}?theme=dark&loans=sample&load=${Date.now()}#/loans/bank-loan?loan=${FAKE_HOME_LOAN}`, { waitUntil: 'networkidle0' })
     await waitForTitle(page, 'Home loan')
     const toggle = await page.waitForSelector('[data-testid="loan-payments-chart"] [data-testid="chart-table-toggle"]', { visible: true })
@@ -55,7 +55,7 @@ export function loansTouchSteps({ page, width, shoot, BASE }) {
     await shoot('loans-payments-table')
   })
 
-  step('loans-plan-row', async () => {
+  step('loans-plan-row', '#/loans/bank-loan', async () => {
     await openScreen(page, `${BASE}?theme=dark&loans=sample&load=${Date.now()}#/loans/bank-loan?loan=${FAKE_HOME_LOAN}`, { waitUntil: 'networkidle0' })
     await waitForTitle(page, 'Home loan')
     const toggle = await page.waitForSelector('[data-testid="plan-row-toggle"]', { visible: true })
@@ -68,7 +68,7 @@ export function loansTouchSteps({ page, width, shoot, BASE }) {
   })
 
   // Puppeteer types a k whatever the inputmode, so this step cannot show that a phone's decimal keypad has no k.
-  step('loans-money-input', async () => {
+  step('loans-money-input', '#/loans/bank-loan', async () => {
     await openScreen(page, `${BASE}?theme=dark&loans=sample&load=${Date.now()}#/loans/bank-loan?loan=${FAKE_HOME_LOAN}`, { waitUntil: 'networkidle0' })
     await waitForTitle(page, 'Home loan')
     const field = await page.waitForSelector('[data-testid="what-if-amount"]', { visible: true })
@@ -95,7 +95,7 @@ export function loansTouchSteps({ page, width, shoot, BASE }) {
     await shoot('loans-money-input')
   })
 
-  step('loans-extra-payment-undo', async () => {
+  step('loans-extra-payment-undo', '#/loans/bank-loan', async () => {
     await openScreen(page, `${BASE}?theme=dark&loans=sample&load=${Date.now()}#/loans/bank-loan?loan=${FAKE_HOME_LOAN}`, { waitUntil: 'networkidle0' })
     await waitForTitle(page, 'Home loan')
     const payments = () => page.evaluate(() => document.querySelectorAll('[data-testid="extra-payments"] [data-testid="change-line"]').length)
@@ -122,7 +122,7 @@ export function loansTouchSteps({ page, width, shoot, BASE }) {
   })
 
   // To Petra's balance chart: a tap near its October dot reads the repayment in kind with its note, apart from the repayments of July and August.
-  step('loans-informal-loan-dot', async () => {
+  step('loans-informal-loan-dot', '#/loans/informal-loan', async () => {
     const canvas = '[data-testid="loan-balance-chart"] .chart-body canvas'
     await openScreen(page, `${BASE}?theme=dark&loans=sample&load=${Date.now()}#/loans/informal-loan?loan=${SAMPLE_PLANNED_LOAN}`, { waitUntil: 'networkidle0' })
     await waitForTitle(page, 'To Petra')
@@ -146,7 +146,7 @@ export function loansTouchSteps({ page, width, shoot, BASE }) {
 
   // The Home loan's two charts share one span: 1Y on Owed over time keeps its last 13 month ends, drops the dashed plan from its
   // subtitle, presses 1Y on Where the payments go too and goes into the address, and All takes it out again with the plan.
-  step('loans-chart-range', async () => {
+  step('loans-chart-range', '#/loans/bank-loan', async () => {
     await openScreen(page, `${BASE}?theme=dark&loans=sample&load=${Date.now()}#/loans/bank-loan?loan=${FAKE_HOME_LOAN}`, { waitUntil: 'networkidle0' })
     await waitForTitle(page, 'Home loan')
     const pressed = (card) => page.$eval(`[data-testid="${card}"] [data-testid="chart-range"] [aria-pressed="true"]`, (button) => button.textContent?.trim() ?? '')
