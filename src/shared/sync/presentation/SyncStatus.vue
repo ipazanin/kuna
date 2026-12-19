@@ -35,12 +35,17 @@ const props = withDefaults(
     compact?: boolean
     /** The icon sidebar's form of the top bar's: the icon alone, with its name as a tooltip. */
     rail?: boolean
+    /**
+     * The top bar's form with the icon alone, where its words would leave the screen's name no room. A screen reader still hears them.
+     * Sign in to Google and Allow access keep their words, since a tap opens Google's window and nothing else says so on a phone.
+     */
+    iconOnly?: boolean
     /** What a file kept in this browser has not exported yet, in a sentence, or null while every such file is exported in time. */
     exportReminder?: string | null
     /** True while a write to the books is under way, which the sync waits for. */
     saving?: boolean
   }>(),
-  { run: null, compact: false, rail: false, exportReminder: null, saving: false },
+  { run: null, compact: false, rail: false, iconOnly: false, exportReminder: null, saving: false },
 )
 
 const emit = defineEmits<{
@@ -111,6 +116,7 @@ const googleSays = computed(() => {
 const googleSaysAround = textAround(words.googleSays)
 
 const working = computed(() => props.control.kind === 'running' || props.saving)
+const asksGoogle = computed(() => !props.saving && (props.control.kind === 'sign-in' || props.control.kind === 'allow-access'))
 
 const label = computed(() => {
   const { control } = props
@@ -244,7 +250,7 @@ function syncAgain(): void {
       <UButton
         :icon="ICONS[control.kind]"
         loading-icon="i-lucide-refresh-cw"
-        :label="rail ? '' : label"
+        :label="rail || (iconOnly && !asksGoogle) ? '' : label"
         :aria-label="name"
         :title="compact ? (failureWords ?? undefined) : undefined"
         :loading="working"

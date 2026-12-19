@@ -58,7 +58,7 @@ export const en = {
   },
   accountForm: {
     addTitle: 'Add an account',
-    changeTitle: 'Change an account',
+    editTitle: 'Edit account',
     description: 'An account at a broker. Its trades, income and cash name it.',
     name: 'Name',
     nameHelp: 'Such as the broker and what the account is for',
@@ -156,7 +156,7 @@ export const hr: Translation<typeof en> = {
   },
   accountForm: {
     addTitle: 'Dodaj račun',
-    changeTitle: 'Uredi račun',
+    editTitle: 'Uredi račun',
     description: 'Račun kod brokera. Na njega se pozivaju njegove transakcije, prihodi i novac.',
     name: 'Naziv',
     nameHelp: 'Na primjer broker i za što je račun',

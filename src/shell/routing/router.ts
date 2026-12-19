@@ -12,6 +12,8 @@ declare module 'vue-router' {
     /** True for a screen drawn without the app's frame. */
     readonly bare: boolean
     readonly title?: string
+    /** The screen's shorter name for the phone top bar, where it has one. */
+    readonly topBarTitle?: string
     /** The name of the app that owns the screen. */
     readonly app?: string
     /** The route whose entry in the menu stays lit while this screen shows. */
@@ -44,7 +46,11 @@ export function createAppRouter(): Router {
   const routes: RouteRecordRaw[] = [
     { path: HOME_SCREEN.path, component: HOME_SCREEN.component, meta: { bare: false } },
     ...apps.flatMap((app) =>
-      app.screens.map((screen) => ({ path: screen.path, component: screen.component, meta: { bare: screen.bare === true, title: screen.title, app: app.name, under: screen.under } })),
+      app.screens.map((screen) => ({
+        path: screen.path,
+        component: screen.component,
+        meta: { bare: screen.bare === true, title: screen.title, topBarTitle: screen.topBarTitle, app: app.name, under: screen.under },
+      })),
     ),
     ...apps.flatMap((app) => (app.moved ?? []).filter((moved) => moved.tab === undefined).map((moved): RouteRecordRaw => ({ path: moved.path, redirect: (to) => moved.to(to.query) }))),
     ...[NET_WORTH_SCREEN, KUNA_SETTINGS_SCREEN].map((screen) => ({ path: screen.path, component: screen.component, meta: { bare: false, title: screen.title } })),

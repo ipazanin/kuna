@@ -124,7 +124,7 @@ A record that has a page of its own is added and edited on a page, never in a di
 
 ## Saving feedback
 
-- Every write to the books shows itself with no code on the screen: `WriteProgress` along the top of the page, and "Saving…" in the sync control, for as long as any write runs.
+- Every write to the books shows itself with no code on the screen: `WriteProgress` along the top of the page, and "Saving…" in the sync control, for as long as any write runs. A sync control that shows its icon alone spins it instead.
 - Writes queue, so nothing disables on another write. Only the control that started a write spins, at its full colour, and takes no taps meanwhile. Give the write a `key` in its options, unique within the file, and bind `:loading="writes.saving('key')"` on that control. A write without a key is `save`, its own composable's, so a dialog's Save binds `writes.saving('save')`. `USelect` needs `:disabled` beside `:loading`. An Undo of the write spins the same control.
 - A one-tap control whose value is on it (a switch, a select, an arrow, a threshold) passes `shownAtOnce: true`: it moves at once, its figures follow, a failure flips it back, and its toast is one row, the title with Undo beside it. A dialog or a form's Save leaves it out and changes the screen when the write lands. `tests/writeFeedback.spec.ts` fails on a switch or select that saves on change with no `:loading`, and on a control disabled on a busy flag with no `:loading` beside it.
 
@@ -196,7 +196,7 @@ A record that has a page of its own is added and edited on a page, never in a di
 - A phone shows no tooltip, so a control disabled for a reason the screen does not already show says why in a `type-caption` line under it, tied to it by `aria-describedby`, as a recipe's only kind says it cannot be removed.
 - A sheet that rises from the bottom is `.phone-sheet`. The navigation drawer is `.phone-drawer`. Both clear the safe areas.
 - A toast never covers a page's own buttons. While toasts show, `toastRoom.ts` keeps their height in `--toast-room`. A page ends with room for them through `pb-page-end`, which a page outside the shell takes too. A full-screen dialog, the chat in the page's place and a new full-screen surface take `pb-toast-room` and end above them, `.phone-sheet` does the same, and a control scrolled into view stops above them. The touch check's `inspect` fails on a control a toast covers however far the page scrolls.
-- The top bar's action, Sync or Export, uses `.top-bar-action`. While books kept in this browser read their mail, Export sits beside Sync as its icon alone, with its name as a tooltip and its reminder dot, so the screen's name keeps its room.
+- The top bar's action, Sync or Export, uses `.top-bar-action`. While books kept in this browser read their mail, Export sits beside Sync as its icon alone, with its name as a tooltip and its reminder dot, so the screen's name keeps its room. Below 400 px Sync beside an Export shows its icon alone too, with its words for a screen reader, except Sign in to Google and Allow access, whose tap opens Google's window. A screen whose name would still be cut there gives its `AppScreen` a `topBarTitle`, such as Primatelji for Primatelji i platitelji, which only the phone top bar shows. The `top-bar-titles` flows check the names against the bar's real width.
 - Check Croatian copy at 360 px. Croatian labels run a third longer.
 
 ## First run

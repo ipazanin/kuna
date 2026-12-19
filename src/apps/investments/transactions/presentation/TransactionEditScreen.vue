@@ -58,7 +58,7 @@ const back = computed(() => {
 const missing = { title: words.page.title, line: words.page.missing, icon: 'i-lucide-arrow-left-right' }
 const title = computed(() => {
   if (importing.value !== null) return words.form.bookTitle
-  return alreadyHeld.value ? words.form.alreadyHeldTitle : adding.value ? words.form.addTitle : words.form.changeTitle
+  return alreadyHeld.value ? words.form.alreadyHeldTitle : adding.value ? words.form.addTitle : words.form.editTitle
 })
 const description = computed(() => {
   if (importing.value !== null) return words.form.bookNote

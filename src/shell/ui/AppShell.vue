@@ -247,8 +247,8 @@ function skipToContent(): void {
 /** The chat under the top bar ends where a phone's keyboard starts, with the top bar in sight. */
 const paneHeight = useHeightAboveKeyboardAtPageTop(computed(() => (topBar.value && inPane.value ? pane.value : null)))
 
-/** The screen's name without its app's, as the router gives each route, since the tile and the drawer name the app. */
-const screenTitle = computed(() => route.meta.title ?? props.title)
+/** The screen's name without its app's, as the router gives each route, since the tile and the drawer name the app. A screen with a shorter name for the top bar shows that one. */
+const screenTitle = computed(() => route.meta.topBarTitle ?? route.meta.title ?? props.title)
 </script>
 
 <template>

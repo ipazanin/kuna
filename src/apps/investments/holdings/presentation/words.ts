@@ -349,7 +349,7 @@ export const en = {
   instrumentForm: {
     addTitle: 'Add a holding',
     addBenchmarkTitle: 'Add a benchmark',
-    changeTitle: 'Change a holding',
+    editTitle: 'Edit holding',
     description: 'What it is, the currency it trades in and where its daily closes come from.',
     search: 'Find it at the price sources',
     searchHelp: 'A symbol, an ISIN or a name. Picking a listing fills the fields it knows.',
@@ -841,7 +841,7 @@ export const hr: Translation<typeof en> = {
   instrumentForm: {
     addTitle: 'Dodaj poziciju',
     addBenchmarkTitle: 'Dodaj referentni indeks',
-    changeTitle: 'Uredi poziciju',
+    editTitle: 'Uredi poziciju',
     description: 'Što je to, u kojoj valuti se trguje i odakle dolaze dnevne zaključne cijene.',
     search: 'Pretraži izvore cijena',
     searchHelp: 'Simbol, ISIN ili naziv. Odabir popunjava polja za koja izvor zna.',

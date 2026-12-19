@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UPopover from '@nuxt/ui/components/Popover.vue'
 
+import { TOP_BAR_SYNC_WORDS_FROM, useWindowWidth } from '../../shared/layout/viewport'
 import { exportReminderDue } from '../../shared/storage/domain/exportReminder'
 import { writesInFlight } from '../../shared/storage/application/writesInFlight'
 import { words as storageWords } from '../../shared/storage/presentation/words'
@@ -17,9 +18,10 @@ import { words } from '../ui/words'
  * or the export of each file kept in this browser while none is on Drive, beside the sync while such a file's mail is read.
  * In the top bar the export beside the sync shows its icon alone, so the screen's name keeps its room.
  * In the top bar, two or more such files share one Export button that opens each file's export, so the screen's name keeps its room.
+ * In the top bar of a narrow phone the sync beside an export shows its icon alone too, for the same reason. Without an export beside it, the sync keeps its words.
  * Nothing shows while no app has a file chosen.
  */
-withDefaults(
+const props = withDefaults(
   defineProps<{
     /** The narrow top-bar form. */
     compact?: boolean
@@ -30,11 +32,13 @@ withDefaults(
 )
 
 const sync = usePageSync()
+const windowWidth = useWindowWidth()
 
 const onDrive = computed(() => sync.groups.some((group) => group.store.state.choice?.source === 'drive'))
 const inBrowser = computed(() => sync.groups.filter((group) => group.store.state.choice?.source === 'browser'))
 /** Each file kept in this browser shows its export while no file is on Drive, whose sync's dot stands for it instead. */
 const exports = computed(() => !onDrive.value && inBrowser.value.length > 0)
+const syncIconOnly = computed(() => exports.value && props.compact && !props.rail && windowWidth.value < TOP_BAR_SYNC_WORDS_FROM)
 const exportReminder = computed(() => {
   const due = inBrowser.value.filter((group) => exportReminderDue(group.store.state.snapshot?.meta.unexportedSince ?? null, new Date()))
   return due.length === 0 ? null : listed(words.unexported(due.length, listInWords(due.map((group) => group.name))), due.length)
@@ -71,6 +75,7 @@ const exportReminder = computed(() => {
         :run="sync.run.value"
         :compact="compact"
         :rail="rail"
+        :icon-only="syncIconOnly"
         :export-reminder="onDrive ? exportReminder : null"
         :saving="writesInFlight > 0"
         @sync="sync.sync"

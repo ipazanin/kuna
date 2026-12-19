@@ -53,10 +53,15 @@ const SYNC_RUN: SyncRun = {
     <div class="flex flex-wrap gap-3">
       <AppCard v-for="(control, index) in SYNC_CONTROLS" :key="index" as="div" class="p-4"><SyncStatus :control="control" :run="SYNC_RUN" compact /></AppCard>
     </div>
+    <h3 class="type-label">The icon alone, as in a top bar narrower than 400 px</h3>
+    <div class="flex flex-wrap gap-3">
+      <AppCard v-for="(control, index) in SYNC_CONTROLS" :key="index" as="div" class="p-4"><SyncStatus :control="control" :run="SYNC_RUN" compact icon-only /></AppCard>
+    </div>
     <h3 class="type-label">While a write to the books runs</h3>
     <div class="flex flex-wrap gap-3">
       <AppCard as="div" class="w-60 p-4"><SyncStatus :control="SYNC_CONTROLS[0]!" :run="SYNC_RUN" saving /></AppCard>
       <AppCard as="div" class="p-4"><SyncStatus :control="SYNC_CONTROLS[0]!" :run="SYNC_RUN" compact saving /></AppCard>
+      <AppCard as="div" class="p-4"><SyncStatus :control="SYNC_CONTROLS[0]!" :run="SYNC_RUN" compact icon-only saving /></AppCard>
     </div>
   </GallerySection>
 </template>

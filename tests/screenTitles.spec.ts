@@ -13,7 +13,7 @@ vi.mock('@nuxt/ui/composables/useToast', () => ({ useToast: () => ({ add: () => 
 /** The most characters of a title the phone top bar shows whole at 360 px, beside the menu button, the app's mark and Sync. */
 const TOP_BAR_CHARACTERS = 20
 
-/** The titles of the pages that add or edit a record, as the language on screen gives them, each after its app's name. */
+/** The names the phone top bar shows for the pages that add or edit a record, as the language on screen gives them, each after its app's name. */
 async function addAndEditTitles(language: 'en' | 'hr', pages: RegExp = /\/(new|edit)$/): Promise<readonly string[]> {
   vi.resetModules()
   vi.doMock('../src/shared/text/language', () => ({ language, intlLocale: language === 'hr' ? 'hr-HR' : 'en-GB' }))
@@ -25,7 +25,7 @@ async function addAndEditTitles(language: 'en' | 'hr', pages: RegExp = /\/(new|e
     import('../src/apps/assets/app').then((module) => module.assetsApp),
     import('../src/apps/company/packs/hr-doo/hrDooPack').then((module) => module.hrDooPack),
   ])
-  const titled = (app: string, screens: readonly AppScreen[]) => screens.filter((screen) => pages.test(screen.path)).map((screen) => `${app}: ${screen.title}`)
+  const titled = (app: string, screens: readonly AppScreen[]) => screens.filter((screen) => pages.test(screen.path)).map((screen) => `${app}: ${screen.topBarTitle ?? screen.title}`)
   return [...[spending, company, investments, loans, assets].flatMap((app) => titled(app.name, app.screens)), ...titled(company.name, [...pack.screens, ...pack.pages])]
 }
 

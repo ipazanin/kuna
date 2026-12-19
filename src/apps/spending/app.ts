@@ -83,7 +83,13 @@ const TRANSACTIONS: AppScreen = { path: SPENDING_TRANSACTIONS_ROUTE, title: scre
 const BUDGETS: AppScreen = { path: SPENDING_BUDGETS_ROUTE, title: screenWords.limits, icon: 'i-lucide-gauge', component: () => import('./budgets/presentation/BudgetsScreen.vue') }
 const SORTING: AppScreen = { path: SPENDING_SORTING_ROUTE, title: screenWords.sorting, icon: 'i-lucide-tags', component: () => import('./sorting/presentation/SortingScreen.vue') }
 const EVENTS: AppScreen = { path: SPENDING_EVENTS_ROUTE, title: screenWords.events, icon: 'i-lucide-calendar-range', component: () => import('./events/presentation/EventsScreen.vue') }
-const PAYEES: AppScreen = { path: SPENDING_PAYEES_ROUTE, title: screenWords.payees, icon: 'i-lucide-users-round', component: () => import('./payees/presentation/PayeesScreen.vue') }
+const PAYEES: AppScreen = {
+  path: SPENDING_PAYEES_ROUTE,
+  title: screenWords.payees,
+  topBarTitle: screenWords.payeesTopBar,
+  icon: 'i-lucide-users-round',
+  component: () => import('./payees/presentation/PayeesScreen.vue'),
+}
 const ANALYSIS: AppScreen = { path: SPENDING_ANALYSIS_ROUTE, title: screenWords.analysis, icon: 'i-lucide-chart-bar', component: () => import('./analytics/presentation/AnalysisScreen.vue') }
 const ACCOUNTS: AppScreen = { path: SPENDING_ACCOUNTS_ROUTE, title: screenWords.accounts, icon: 'i-lucide-landmark', component: () => import('./accounts/presentation/AccountsScreen.vue') }
 const SETTINGS: AppScreen = { path: SPENDING_SETTINGS_ROUTE, title: screenWords.settings, icon: 'i-lucide-settings', component: () => import('./settings/presentation/SettingsScreen.vue') }

@@ -58,7 +58,7 @@ export const en = {
   },
   form: {
     addTitle: 'Add a transaction',
-    changeTitle: 'Change a transaction',
+    editTitle: 'Edit transaction',
     description: 'Start from what happened. Undo takes back any change.',
     bookTitle: "Book a row of IBKR's report",
     bookNote: "Kuna filled the form from the report's row below and has not checked it. Compare the two before you save. Saving answers the row's question, and Undo brings it back.",
@@ -278,7 +278,7 @@ export const hr: Translation<typeof en> = {
   },
   form: {
     addTitle: 'Dodaj transakciju',
-    changeTitle: 'Uredi transakciju',
+    editTitle: 'Uredi transakciju',
     description: 'Krenite od onoga što se dogodilo. Svaku promjenu možete poništiti.',
     bookTitle: 'Proknjiži redak IBKR-ova izvješća',
     bookNote: 'Kuna je ispunila obrazac iz retka izvješća ispod i nije ga provjerila. Usporedite ih prije spremanja. Spremanje odgovara na pitanje tog retka, a poništavanje ga vraća.',

@@ -271,7 +271,7 @@ async function clear(): Promise<void> {
       <UFormField :label="words.page.website">
         <UInput v-model="website" inputmode="url" class="w-full" data-testid="spending-payee-website" />
       </UFormField>
-      <UFormField :label="words.page.note" class="sm:col-span-2">
+      <UFormField :label="spendingWords.form.note" class="sm:col-span-2">
         <UTextarea v-model="note" :rows="2" autoresize class="w-full" data-testid="spending-payee-note" />
       </UFormField>
       <UFormField :label="words.edit.sameAs" :help="joined === null ? words.edit.sameAsHelp : words.edit.joins(joined.names[0] ?? '')" class="sm:col-span-2">

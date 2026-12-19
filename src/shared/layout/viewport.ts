@@ -4,6 +4,9 @@ import type { Ref } from 'vue'
 /** Tailwind's `sm` breakpoint. Below it is the phone layout, with its top app bar, drawer, sheets and cards. */
 export const PHONE_BELOW = 640
 
+/** Below this width the phone top bar's sync beside an export shows its icon alone, so the screen's name keeps its room. */
+export const TOP_BAR_SYNC_WORDS_FROM = 400
+
 /** The narrowest a page ever gets. A sidebar or a docked chat shows only where it leaves the page this much. */
 export const PAGE_LEAST_WIDTH = 640
 

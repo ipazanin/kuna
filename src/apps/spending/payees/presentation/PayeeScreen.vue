@@ -18,6 +18,7 @@ import { unratedNote } from '../../rates/presentation/unratedNote'
 import { waitsForRates } from '../../rates/presentation/waitsForRates'
 import { words as rateWords } from '../../rates/presentation/words'
 import { words as screenWords } from '../../screenWords'
+import { words as spendingWords } from '../../words'
 import { dayOfLine, entriesAndSharedCosts } from '../../sharedCosts/domain/sharedCostEntries'
 import { useSpendingBooks } from '../../workbook/application/spendingStore'
 import { today } from '../../../../shared/calendar/civilDate'
@@ -115,7 +116,7 @@ const facts = computed((): Fact[] => {
     ...usualFact(words.page.usualIn, shown.usual.in),
     { label: words.page.taxId, value: held?.taxId ?? '' },
     { label: words.page.website, value: held?.website ?? '' },
-    { label: words.page.note, value: held?.note ?? '' },
+    { label: spendingWords.form.note, value: held?.note ?? '' },
     { label: words.page.ibans, value: (shown.totals?.ibans ?? held?.ibans ?? []).map(groupedIban).join('\n'), wide: true },
   ].filter((fact) => fact.value !== '')
 })

@@ -24,6 +24,8 @@ import type { LawSource } from '../law/domain/lawSections'
 export interface AppScreen {
   readonly path: `/${string}`
   readonly title: string
+  /** A shorter name for the phone top bar, where the title would be cut beside the sync and export controls. The heading and the menu keep the title. */
+  readonly topBarTitle?: string
   readonly icon: string
   readonly component: () => Promise<RouteComponent>
   /** Shown without the menu, as a first run is, and the browser tab says only Kuna. */

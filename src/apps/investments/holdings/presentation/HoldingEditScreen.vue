@@ -157,7 +157,7 @@ async function remove(): Promise<void> {
     ref="page"
     :back="back"
     :state="pageState"
-    :title="instrument !== null ? text.changeTitle : asBenchmark ? text.addBenchmarkTitle : text.addTitle"
+    :title="instrument !== null ? text.editTitle : asBenchmark ? text.addBenchmarkTitle : text.addTitle"
     :description="instrument?.name ?? text.description"
     :missing="missing"
     form-id="instrument"

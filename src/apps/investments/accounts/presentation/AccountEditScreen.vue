@@ -164,7 +164,7 @@ async function remove(): Promise<void> {
     ref="page"
     :back="back"
     :state="pageState"
-    :title="adding ? text.addTitle : text.changeTitle"
+    :title="adding ? text.addTitle : text.editTitle"
     :description="account?.name ?? text.description"
     :missing="missing"
     form-id="investment-account"
