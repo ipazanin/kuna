@@ -15,7 +15,7 @@ import { outcomeFacts, rateShown } from './offerOutcome'
 import { refusalText, spanOf } from './scenarioComparison'
 import { changeSummary, costsText, offersComparison, slotted } from './scenariosView'
 import { words } from './words'
-import { wordsFor } from '../../bankLoans/presentation/words'
+import { words as loanWords } from '../../bankLoans/presentation/words'
 import { editScenarioLink, offerNamed, scenarioLink, SCENARIOS_ROUTE } from '../../overview/presentation/loanLinks'
 import { useLoansBooks } from '../../workbook/application/loansStore'
 import { dayLabel } from '../../../../shared/calendar/dayLabel'
@@ -48,7 +48,6 @@ const pageState = computed(() => detailsStateOf(state, terms.value !== null))
 const back = { to: SCENARIOS_ROUTE, label: words.page.allScenarios }
 const missing = { title: words.page.title, line: words.page.missing, icon: 'i-lucide-scale' }
 
-const loanWords = computed(() => wordsFor(terms.value?.repayment ?? 'annuity'))
 const description = computed(() => (terms.value === null ? '' : plural(words.summary.offer(formatMoney(terms.value.principal), terms.value.instalments), terms.value.instalments)))
 
 const worked = computed(() => workedOffers((state.workbook?.scenarios ?? []).filter((book) => book.scenario.start.kind === 'offer')))
@@ -62,15 +61,15 @@ const eksDiffers = computed(() => eksWarning(shown.value?.eks ?? null, terms.val
 const offerFacts = computed((): Fact[] => {
   const offer = terms.value
   if (offer === null) return []
-  const { loanForm, plan, changes } = loanWords.value
+  const { loanForm, changes } = loanWords
   const costs = costsText(offer.costs)
   return [
     { label: loanForm.principal, value: formatMoney(offer.principal) },
-    { label: words.page.term, value: spanOf(offer.instalments), caption: plural(plan.instalments(offer.instalments), offer.instalments) },
+    { label: words.page.term, value: spanOf(offer.instalments), caption: plural(words.page.instalments(offer.instalments), offer.instalments) },
     { label: loanForm.repayment, value: loanForm.repayments[offer.repayment] },
     ...(offer.lender === '' ? [] : [{ label: loanForm.lender, value: offer.lender }]),
     { label: words.editor.payout, value: dayLabel(offer.drawdown) },
-    { label: loanForm.firstInstalment, value: dayLabel(offer.firstInstalment) },
+    { label: words.page.firstInstalment, value: dayLabel(offer.firstInstalment) },
     ...(offer.interimInterest === null ? [] : [{ label: loanForm.interim, value: formatMoney(offer.interimInterest.amount), caption: dayLabel(offer.interimInterest.date) }]),
     ...(offer.subsidy === null
       ? []
@@ -84,7 +83,7 @@ const offerFacts = computed((): Fact[] => {
 const changeLines = computed(() =>
   [...(named.value?.changes ?? [])]
     .sort((first, second) => changeDate(first).localeCompare(changeDate(second)))
-    .map((change) => changeSummary(change, loanWords.value.extraDialog.effects, change.kind === 'move' ? (shown.value?.breakEven ?? null) : null)),
+    .map((change) => changeSummary(change, words.page.effects, change.kind === 'move' ? (shown.value?.breakEven ?? null) : null)),
 )
 
 /** This offer as the base in the first column, then the other offers in the order Scenarios lists them, as many as a comparison holds. */

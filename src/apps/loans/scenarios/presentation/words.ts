@@ -9,7 +9,8 @@ import type { EnglishForms, Translation } from '../../../../shared/text/translat
 import { withFullStop } from '../../../../shared/text/withFullStop'
 
 // Croatian addresses the reader as vi, written lowercase inside a sentence. A bank loan is kredit. Scenarios sets offers of both
-// repayment types side by side, so its instalment is rata (1 rata, 2 rate, 5 rata). An offer's own dialog takes the words of its type.
+// repayment types side by side, so its instalment is rata (1 rata, 2 rate, 5 rata), on an offer's page too. An offer's edit page takes the
+// words of its repayment type.
 // An extra payment is prijevremena otplata, a scenario scenarij and a move to another bank prelazak u drugu banku.
 // A name the reader typed cannot be inflected, so it stands in „…” quotes.
 // A Croatian day or month, such as 20. 3. 2029. or ožujak 2048., ends with its own full stop, so a sentence that ends on one adds none.
@@ -203,6 +204,9 @@ export const en = {
     copy: 'Copy',
     offer: 'The offer',
     term: 'Term',
+    instalments: (count: number): EnglishForms => ({ one: '1 instalment', other: `${count} instalments` }),
+    firstInstalment: 'First instalment',
+    effects: { 'shorter-term': { label: 'Shorter term' }, 'lower-instalment': { label: 'Lower instalment' } },
     figures: 'What it comes to',
     figuresSubtitle: 'Over the whole loan.',
     changes: 'Rates and changes',
@@ -400,6 +404,9 @@ export const hr: Translation<typeof en> = {
     copy: 'Kopiraj',
     offer: 'Ponuda',
     term: 'Rok otplate',
+    instalments: (count) => ({ one: `${count} rata`, few: `${count} rate`, other: `${count} rata` }),
+    firstInstalment: 'Prva rata',
+    effects: { 'shorter-term': { label: 'Kraći rok otplate' }, 'lower-instalment': { label: 'Niža rata' } },
     figures: 'Koliko iznosi',
     figuresSubtitle: 'Kroz cijeli kredit.',
     changes: 'Kamatne stope i promjene',

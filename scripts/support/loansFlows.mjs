@@ -787,6 +787,18 @@ export const loansSavedTriesFlow = loansSavedTriesFlowIn('en')
  * page, and on the bank loan's page a rate change saved as a try and deleted. Each state is
  * inspected, so the visual check reads its words.
  */
+/**
+ * An offer's page in Croatian sets offers of both repayment types side by side, so its instalments are rate: in the term's caption,
+ * the first instalment's label and the change lines. Only the annuity type's own name says anuitet.
+ */
+async function offerPageSaysRata(page, annuityName) {
+  const found = await page.evaluate((name) => {
+    const text = (document.querySelector('[data-testid="scenario-page"]')?.textContent ?? '').replaceAll(name, '')
+    return text.match(/\S*anuitet\S*/i)?.[0] ?? null
+  }, annuityName)
+  if (found !== null) throw new Error(`the Croatian offer page says „${found}” where it means rata`)
+}
+
 export function loansScenariosFlowIn(language, bankLoan) {
   const words = SCREEN_WORDS[language]
   return async (page, { press, shoot: shootAs, inspect }) => {
@@ -810,6 +822,7 @@ export function loansScenariosFlowIn(language, bankLoan) {
     await openOffer(page, press, coastal)
     await delay(300)
     await inspect?.("B's page")
+    if (language === 'hr') await offerPageSaysRata(page, words.repayments.annuity)
     await shoot('loans-scenario-page')
     await pressSelector(page, press, '[data-testid="details-back"]')
     await backOnScenarios(page, 'All scenarios')
