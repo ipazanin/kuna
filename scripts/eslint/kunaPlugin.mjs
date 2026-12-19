@@ -656,7 +656,27 @@ const recordFactories = {
 const virtualTableMessage =
   "A table that renders only the rows near the window gives every column but one a set width, with a w-* class on its header cell. Widths read from the rows on screen change a row's height as other rows render, and the frame measures and renders again without end."
 
+const fixedLayoutMessage =
+  "A table that renders only the rows near the window lays out its columns from the header's widths alone: FigureTable's `fixed`, or `table-fixed` beside a width on the table, through `ui.base` on a UTable. Laid out from the rows, a column's width changes with the rows on screen and the columns jump as it scrolls."
+
+const zeroWidthMessage =
+  'A header cell of a table that renders only the rows near the window takes the width of what its cells hold, not w-0. A fixed layout gives a w-0 column no room, and its control spills into the next column.'
+
 const setWidth = (strings) => strings.flatMap(utilitiesOf).some(({ name }) => /^w-(?:\d|px$|\[)/.test(name))
+
+const zeroWidth = (strings) => strings.flatMap(utilitiesOf).some(({ name }) => name === 'w-0')
+
+/** Classes that lay a table out from its header's widths at every container width: `table-fixed` and a width, since a table of auto width ignores a fixed layout. */
+const fixedLayout = (strings) => {
+  const plain = strings.flatMap(utilitiesOf).filter(({ varied }) => !varied)
+  return plain.some(({ name }) => name === 'table-fixed') && plain.some(({ name }) => /^w-(?!auto$)/.test(name))
+}
+
+/** Whether the element has the attribute, other than bound to the literal false. */
+const switchedOn = (element, name) => {
+  const attribute = element.startTag.attributes.find((candidate) => boundAs(candidate, name))
+  return attribute !== undefined && !(attribute.directive && attribute.value?.expression?.type === 'Literal' && attribute.value.expression.value === false)
+}
 
 const elementsUnder = (element) => element.children.filter((child) => child.type === 'VElement').flatMap((child) => [child, ...elementsUnder(child)])
 
@@ -671,8 +691,9 @@ const classStringsOf = (element) =>
 const valueIn = (node, name) => (node?.type === 'ObjectExpression' ? propertyOf(node, name) : undefined)
 
 /**
- * A virtual table whose header cells leave more than one column without a set width: a native table with rows bound to
- * useVirtualRows' `measure`, or a UTable with `virtualize`, whose columns' `meta.class.th` are read from the script.
+ * A virtual table whose header cells leave more than one column without a set width, give one w-0, or that is not laid out
+ * fixed: a native table with rows bound to useVirtualRows' `measure`, or a UTable with `virtualize`, whose columns'
+ * `meta.class.th` are read from the script.
  */
 const virtualTableWidths = {
   meta: { type: 'problem', schema: [] },
@@ -692,10 +713,15 @@ const virtualTableWidths = {
     }
     const template = {
       VElement(element) {
+        const check = (heads, laidOutFixed) => {
+          if (heads.filter((strings) => !setWidth(strings)).length > 1) context.report({ node: element, message: virtualTableMessage })
+          if (heads.some(zeroWidth)) context.report({ node: element, message: zeroWidthMessage })
+          if (!laidOutFixed) context.report({ node: element, message: fixedLayoutMessage })
+        }
         if (/^(?:UTable|u-table)$/.test(element.rawName)) {
-          const virtualize = element.startTag.attributes.find((attribute) => boundAs(attribute, 'virtualize'))
-          if (virtualize === undefined || (virtualize.directive && virtualize.value?.expression?.type === 'Literal' && virtualize.value.expression.value === false)) return
-          if (columnHeads.filter((strings) => !setWidth(strings)).length > 1) context.report({ node: element, message: virtualTableMessage })
+          if (!switchedOn(element, 'virtualize')) return
+          const ui = element.startTag.attributes.find((attribute) => attribute.directive && boundAs(attribute, 'ui'))
+          check(columnHeads, fixedLayout(boundClassStrings(valueIn(ui?.value?.expression, 'base') ?? null)))
           return
         }
         if (element.name !== 'table' && element.rawName !== 'FigureTable') return
@@ -707,7 +733,7 @@ const virtualTableWidths = {
         )
         if (!measured) return
         const heads = inside.filter((child) => child.name === 'thead').flatMap((head) => elementsUnder(head).filter((cell) => cell.name === 'th'))
-        if (heads.filter((cell) => !setWidth(classStringsOf(cell))).length > 1) context.report({ node: element, message: virtualTableMessage })
+        check(heads.map(classStringsOf), element.rawName === 'FigureTable' ? switchedOn(element, 'fixed') : fixedLayout(classStringsOf(element)))
       },
     }
     return context.sourceCode.parserServices.defineTemplateBodyVisitor?.(template, script) ?? script

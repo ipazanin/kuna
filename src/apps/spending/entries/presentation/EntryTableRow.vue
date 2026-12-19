@@ -98,7 +98,7 @@ const named = computed(() => (props.lead === 'payee' ? props.cells.payee : props
       <AccountMoneyText :cents="row.transaction.amount" :currency="row.currency" :tone="rowTone(row.items, categories)" />
       <span v-if="euros !== ''" class="block figure type-caption">{{ euros }}</span>
     </td>
-    <td v-if="receiptColumn" class="w-0 align-top">
+    <td v-if="receiptColumn" class="align-top">
       <ReceiptCameraButton :label="asked.label" :available="takesReceipt" :held="holdsReceipt(row.items)" :boxed="receiptBoxes" testid="spending-row-receipt" @take="emit('receipt', asked)" />
     </td>
   </RecordRow>

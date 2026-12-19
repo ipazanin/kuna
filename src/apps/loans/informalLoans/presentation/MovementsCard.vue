@@ -66,7 +66,7 @@ const shown = computed(() =>
     data-testid="movement-list"
   >
     <EmptyState v-if="lines.length === 0" line :title="words.movements.none(formatMoney(book.loan.openingBalance))" />
-    <FigureTable v-else-if="table" class="mt-2 px-1 pb-2 sm:px-2" :label="words.movements.title" :row-count="1 + lines.length" @focusin="focusIn" @focusout="focusOut">
+    <FigureTable v-else-if="table" class="mt-2 px-1 pb-2 sm:px-2" :label="words.movements.title" :row-count="1 + lines.length" fixed @focusin="focusIn" @focusout="focusOut">
       <thead ref="start">
         <tr>
           <th scope="col" class="w-28 text-start">{{ words.movements.date }}</th>

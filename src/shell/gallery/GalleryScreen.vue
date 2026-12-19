@@ -367,15 +367,15 @@ const payeesTotal = sumMoney(PAYEES.slice(0, 5).map((payee) => payee.cents))
     <GallerySection
       id="figure-table"
       title="FigureTable and SortableHeader"
-      description="Hairline rows, muted headings, figures on one line. A name may wrap, and a column drops out in a narrow card."
+      description="Hairline rows, muted headings, figures on one line. A name may wrap, and a column drops out in a narrow card. Laid out fixed, as a table that renders only the rows near the window is, every column but the name keeps its set width."
     >
       <AppCard title="Who the company paid most" subtitle="Made-up payees. Sort by the amount, then back to the table's own order.">
-        <FigureTable class="px-1 pt-2 pb-2 sm:px-2">
+        <FigureTable class="px-1 pt-2 pb-2 sm:px-2" fixed>
           <thead>
             <tr>
               <th scope="col" class="text-start">Counterparty</th>
-              <th scope="col" class="hidden text-start @md:table-cell">Note</th>
-              <SortableHeader v-model="amountOrder" label="Paid" align="end" />
+              <th scope="col" class="hidden w-48 text-start @md:table-cell">Note</th>
+              <SortableHeader v-model="amountOrder" label="Paid" align="end" class="w-32" />
             </tr>
           </thead>
           <tbody>

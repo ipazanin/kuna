@@ -36,6 +36,7 @@ import { listedRowLink, transactionLink } from './transactionsLinks'
 import { words } from './words'
 import { clickOpensRecord } from '../../../../shared/ui/recordRow'
 import { useMenuPress } from '../../../../shared/ui/rowMenu'
+import { roomAtLeast } from '../../../../shared/layout/pageRoom'
 import { daysShown } from '../../../../shared/ui/tableDays'
 import { renderedIndexes, useFocusedItem } from '../../../../shared/ui/virtualRows'
 
@@ -165,22 +166,23 @@ function counterpartyName(row: Transaction | ListedRow, to: RouteLocationRaw | n
   return 'advance' in row ? h('span', { class: 'inline-flex items-center gap-2' }, [name, h(UBadge, { label: words.ownerAdvance, color: 'neutral', variant: 'subtle', size: 'sm' })]) : name
 }
 
-/** Below a container width the category column drops out and the category moves under the row's name. */
-function categoryBelowName(listed: ListedRow) {
-  return h('div', { class: 'mt-1 @2xl:hidden' }, [categoryOf(listed)])
-}
-
 /**
- * Every column but the category's takes a set width, and the category's takes the rest. Widths read from the rows on screen
- * would change a row's height as other rows render, and the frame would measure and render again without end.
+ * A narrowing page leaves out the account column first, since the filters name it too, and then the category column, whose
+ * category moves under the row's name and whose room goes to the counterparty. A column leaves the table rather than hiding,
+ * so every spanning cell spans the columns a fixed layout lays out and none adds a column of its own.
  */
-const COUNTERPARTY_WIDTH = 'w-48 @3xl:w-56 @4xl:w-64 @6xl:w-96'
+const categoryColumnShown = roomAtLeast(42)
+const accountColumnShown = roomAtLeast(56)
+
+function categoryBelowName(listed: ListedRow) {
+  return categoryColumnShown.value ? null : h('div', { class: 'mt-1' }, [categoryOf(listed)])
+}
 
 /** While rows are being picked, a tick before each row, a part's ticking the row it belongs to. A heading fills its row, which leaves this cell out. */
 const PICK_COLUMN: TableColumn<TableEntry> = {
   id: 'pick',
   header: () => h('span', { class: 'sr-only' }, words.labelling.select),
-  meta: { class: { th: 'w-0 pe-0', ...besideHeading('w-0 pe-0').class } },
+  meta: { class: { th: 'w-7 pe-0', ...besideHeading('pe-0').class } },
   cell: ({ row }) => {
     const entry = row.original
     if (entry.kind !== 'row') return ''
@@ -224,14 +226,14 @@ const COLUMNS: TableColumn<TableEntry>[] = [
     id: 'counterparty',
     accessorFn: (entry) => (entry.kind === 'row' ? entry.row.counterparty : entry.kind === 'group' ? '' : entry.whole.counterparty),
     header: words.columns.counterparty,
-    meta: { class: { th: COUNTERPARTY_WIDTH, ...besideHeading('whitespace-normal').class } },
+    meta: { class: { th: () => (categoryColumnShown.value ? 'w-54 @3xl:w-62 @4xl:w-70 @6xl:w-102' : ''), ...besideHeading('whitespace-normal').class } },
     footer: () => h('span', { class: 'font-normal type-caption' }, plural(words.rows(props.rows.length), props.rows.length)),
     cell: ({ row }) => {
       const entry = row.original
       if (entry.kind === 'group') return ''
       if (entry.kind !== 'row') {
         const { whole } = entry
-        return h('div', { class: COUNTERPARTY_WIDTH }, [
+        return h('div', [
           h('span', { class: 'inline-flex flex-wrap items-center gap-2 text-highlighted' }, [
             counterpartyName(whole, entry.kind === 'split' ? transactionLink(entry.whole) : listedRowLink(entry.whole), `${entry.kind}-heading-link`),
             headingBadge(entry),
@@ -245,7 +247,7 @@ const COLUMNS: TableColumn<TableEntry>[] = [
       if (place !== null) {
         const note = listed.kind === 'bank' ? (listed.split?.note ?? '') : ''
         const to = listedRowLink(listed)
-        return h('div', { class: [COUNTERPARTY_WIDTH, 'ps-4'] }, [
+        return h('div', { class: 'ps-4' }, [
           h('span', { class: 'inline-flex items-center gap-1.5 text-toned' }, [
             h(UIcon, { name: 'i-lucide-corner-down-right', class: 'size-3.5 shrink-0 text-muted', 'aria-hidden': 'true' }),
             to === null
@@ -257,7 +259,7 @@ const COLUMNS: TableColumn<TableEntry>[] = [
           categoryBelowName(listed),
         ])
       }
-      return h('div', { class: COUNTERPARTY_WIDTH }, [
+      return h('div', [
         counterpartyName(listed, listedRowLink(listed)),
         listed.description === '' ? null : h(CutText, { as: 'p', class: 'type-caption' }, () => listed.description),
         labelLine(listed),
@@ -270,7 +272,7 @@ const COLUMNS: TableColumn<TableEntry>[] = [
     id: 'category',
     accessorFn: (entry) => (entry.kind === 'row' ? entry.row.category : ''),
     header: words.columns.category,
-    meta: { class: { th: 'hidden @2xl:table-cell', ...besideHeading('hidden whitespace-normal @2xl:table-cell').class } },
+    meta: { class: besideHeading('whitespace-normal').class },
     cell: ({ row }) => {
       const entry = row.original
       if (entry.kind === 'group') return ''
@@ -289,8 +291,7 @@ const COLUMNS: TableColumn<TableEntry>[] = [
             ? entry.whole.account
             : '',
     header: words.columns.account,
-    // The account is the first column a narrow card gives up, since the filters name it too.
-    meta: { class: { th: 'hidden w-40 @4xl:table-cell @5xl:w-48', ...besideHeading('hidden whitespace-normal @4xl:table-cell').class } },
+    meta: { class: { th: 'w-40 @5xl:w-48', ...besideHeading('whitespace-normal').class } },
     cell: ({ row }) => {
       const entry = row.original
       if (entry.kind === 'group' || isPart(entry)) return ''
@@ -319,7 +320,10 @@ const COLUMNS: TableColumn<TableEntry>[] = [
   },
 ]
 
-const columns = computed(() => (props.picked === null ? COLUMNS : [PICK_COLUMN, ...COLUMNS]))
+const columns = computed(() => {
+  const shown = COLUMNS.filter(({ id }) => (id !== 'category' || categoryColumnShown.value) && (id !== 'account' || accountColumnShown.value))
+  return props.picked === null ? shown : [PICK_COLUMN, ...shown]
+})
 
 /** Whether a table entry opens a page: every row, part and heading of a split or shared row but a group's heading. */
 function opensPage(entry: TableEntry): boolean {
@@ -386,6 +390,7 @@ function pickRow(_event: Event, row: EntryCell['row']): void {
       v-bind="picked === null ? {} : { onSelect: pickRow }"
       :get-row-id="(entry: TableEntry) => (entry.kind === 'group' ? `group:${entry.group.key}` : entry.kind === 'row' ? entry.row.key : entry.key)"
       :virtualize="virtualRows"
+      :ui="{ base: 'w-full table-fixed' }"
       sticky
       class="max-h-[70dvh]"
     />

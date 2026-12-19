@@ -179,7 +179,7 @@ const tableRows = computed(() => {
   return { firsts, count: next - 1 }
 })
 
-const columnCount = computed(() => 4 + Number(props.picked !== null) + Number(props.lead === 'payee') + Number(props.showAccount) + Number(receiptColumn.value))
+const columnCount = computed(() => 3 + Number(props.picked !== null) + Number(props.lead === 'payee') + Number(props.showAccount) + Number(receiptColumn.value))
 
 /** The table renders each line as a body of its own, an entry or a shared cost with its entries, and the list renders each day with its heading. */
 const start = useTemplateRef<HTMLElement>('start')
@@ -225,10 +225,10 @@ function showMenu(line: Line): void {
 
 <template>
   <EmptyState v-if="shown.length === 0 && lines.length > 0" v-bind="$attrs" line :title="words.search.none" data-testid="spending-search-none" />
-  <FigureTable v-else-if="table" v-bind="$attrs" class="px-1 pb-2 sm:px-2" :label="screenWords.entries" :row-count="tableRows.count" @focusin="focusIn" @focusout="focusOut">
+  <FigureTable v-else-if="table" v-bind="$attrs" class="px-1 pb-2 sm:px-2" :label="screenWords.entries" :row-count="tableRows.count" fixed @focusin="focusIn" @focusout="focusOut">
     <thead ref="start">
       <tr>
-        <th v-if="picked !== null" scope="col" class="w-0">
+        <th v-if="picked !== null" scope="col" class="w-11">
           <span class="sr-only">{{ uiWords.selection.column }}</span>
         </th>
         <th scope="col" class="w-28 text-start">{{ words.columns.day }}</th>
@@ -236,7 +236,7 @@ function showMenu(line: Line): void {
         <th scope="col" class="text-start" :class="{ 'w-32 @4xl:w-56 @6xl:w-64': lead === 'payee' }">{{ words.columns.category }}</th>
         <th v-if="showAccount" scope="col" class="w-24 text-start @4xl:w-44 @6xl:w-48">{{ words.columns.account }}</th>
         <th scope="col" class="w-28 text-end @4xl:w-36">{{ words.columns.amount }}</th>
-        <th v-if="receiptColumn" scope="col" class="w-0">
+        <th v-if="receiptColumn" scope="col" class="w-13">
           <span class="sr-only">{{ words.columns.receipt }}</span>
         </th>
       </tr>

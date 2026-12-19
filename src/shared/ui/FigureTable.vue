@@ -9,12 +9,14 @@ defineProps<{
   label?: string
   /** Every row of a table that renders only the rows near the window, its head included, so a screen reader says how long it is. */
   rowCount?: number
+  /** Lays the columns out from the header's widths alone, so they keep their widths whichever rows a table that renders only the rows near the window shows. */
+  fixed?: boolean
 }>()
 </script>
 
 <template>
   <div class="@container relative overflow-x-auto">
-    <table class="data-table w-full" :aria-label="label" :aria-rowcount="rowCount">
+    <table class="data-table w-full" :class="{ 'table-fixed': fixed }" :aria-label="label" :aria-rowcount="rowCount">
       <slot />
     </table>
   </div>

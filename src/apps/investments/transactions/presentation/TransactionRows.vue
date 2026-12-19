@@ -89,7 +89,7 @@ function placeAndAccount(row: Row): string {
 </script>
 
 <template>
-  <FigureTable v-if="wide" class="px-1 pt-3 pb-2 sm:px-2" :label="label" :row-count="1 + cut.months + rows.length" data-testid="transactions-table" @focusin="focusIn" @focusout="focusOut">
+  <FigureTable v-if="wide" class="px-1 pt-3 pb-2 sm:px-2" :label="label" :row-count="1 + cut.months + rows.length" fixed data-testid="transactions-table" @focusin="focusIn" @focusout="focusOut">
     <thead ref="start">
       <tr>
         <th scope="col" class="w-30 text-start">{{ words.columns.date }}</th>
