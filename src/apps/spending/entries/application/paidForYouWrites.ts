@@ -1,4 +1,4 @@
-import { removeEntry, writeEntry, writeLinkedEntry } from './entryWrites'
+import { removeEntry, writeDraftOver, writeLinkedEntry, writeLinkedSplit } from './entryWrites'
 import type { EntryDraft } from './entryWrites'
 import { heldItemsOf } from './rowRecords'
 import { words } from './words'
@@ -88,7 +88,8 @@ export async function paidForYouInstead(
     { added: titles.loans, linked: titles.spending },
     (unit, held, _row, target, at) => {
       typed.prepare(unit)
-      writeLinkedEntry(unit, held, before, typed.entry, target, at)
+      if (typed.split === null) writeLinkedEntry(unit, held, before, typed.entry, target, at)
+      else writeLinkedSplit(unit, held, typed.split, target, at)
     },
   )
 }
@@ -107,10 +108,7 @@ export async function changePaidForYou(
   titles: PaidForYouTitles,
 ): Promise<BothWritten> {
   const after = paidForYouMovement(typed.entry.row, paidBy.direction)
-  const save = (unit: UnitOfWork, records: SpendingRecords): void => {
-    typed.prepare(unit)
-    writeEntry(unit, records, before, typed.entry, null)
-  }
+  const save = (unit: UnitOfWork, records: SpendingRecords): void => writeDraftOver(unit, records, before, typed, null)
   const moves = !sameRecord(movement.loan, paidBy.link) || movement.day !== after.day || movement.amount !== after.amount || movement.movement !== after.kind
   if (!moves) return await spendingFirst(store, save, NOTHING_IN_LOANS, titles.spending)
   return await loansFirst(store, () => changeLoansMovement(movement, paidBy, after, titles.loans), save, titles.spending)
@@ -123,10 +121,8 @@ export async function changePaidForYou(
 export async function paidFromAccount(store: SpendingStore, before: ItemizedRow, typed: EntryDraft, titles: PaidForYouTitles): Promise<BothWritten> {
   const link = linkOfItems(before.items)
   const unlinked = link === null ? before : { row: before.row, items: unlinkedItems(before.items, link) }
-  const save = (unit: UnitOfWork, records: SpendingRecords): void => {
-    typed.prepare(unit)
-    writeEntry(unit, records, unlinked, typed.entry, null)
-  }
+  const split = link === null || typed.split === null ? typed.split : { ...typed.split, parts: unlinkedItems(typed.split.parts, link) }
+  const save = (unit: UnitOfWork, records: SpendingRecords): void => writeDraftOver(unit, records, unlinked, { ...typed, split }, null)
   return await spendingFirst(store, save, deletingIn(link, titles), titles.spending)
 }
 

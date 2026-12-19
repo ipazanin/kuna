@@ -1246,8 +1246,9 @@ async function saveAfterAsking(page, press, shoot, name) {
  * On the sample Spending file with Loans' sample: €50 at Konzum that Petra, who owes you, paid for you is added with Someone
  * else paid, which asks who paid and shows the movement is repaid in kind, and Save reads Add and link. Entries names Petra in
  * place of the account and the entry's page links to her loan. Its amount changes to €45, then it goes on OTP current after
- * a question that names the movement it deletes, and back to Someone else paid on the loan from Marko, borrowed in kind. Delete
- * asks too, and one Undo brings the entry back with its movement. Last it is deleted again, which leaves the books as they were.
+ * a question that names the movement it deletes, and back to Someone else paid on the loan from Marko, borrowed in kind. Split
+ * into €30 of groceries and €15 of eating out, it saves both parts and stays paid by Marko. Delete asks too, and one Undo brings
+ * the entry back with its movement. Last it is deleted again, which leaves the books as they were.
  */
 export function spendingPaidForYouFlowIn(language) {
   const words = SCREEN_WORDS[language]
@@ -1313,6 +1314,18 @@ export function spendingPaidForYouFlowIn(language) {
     await toast(page, said.added.done)
     await entryEditDone(page)
     await dismissToasts(page)
+    await rowPlaceShown(page, 'Konzum', -4500, spending.paidBy('Marko'))
+
+    await openSpendingRow(page, press, 'Konzum', -4500)
+    await pressSelector(page, press, '[data-testid="spending-entry-split"]')
+    await page.waitForSelector(SPENDING_SPLIT_PARTS, { visible: true, timeout: 10_000 })
+    await typePartAmount(page, press, 0, '30')
+    await choosePartCategory(page, press, 1, words.spendingStarter['Eating out'])
+    await pressSelector(page, press, '[data-testid="spending-entry-save"]')
+    await toast(page, said.changed.done)
+    await entryEditDone(page)
+    await dismissToasts(page)
+    await rowLinesAre(page, 'Konzum', -4500, 2)
     await rowPlaceShown(page, 'Konzum', -4500, spending.paidBy('Marko'))
 
     await openSpendingRow(page, press, 'Konzum', -4500)

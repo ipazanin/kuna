@@ -21,7 +21,7 @@ import { newTransfer } from '../domain/transfer'
 import TransferToFields from './TransferToFields.vue'
 import { useTransferTyping } from './useTransferTyping'
 import { useEntrySides } from './useEntrySides'
-import { removeEntry, removeSplitOf, writeEntry, writeLinkedEntry, writeTransfer } from '../application/entryWrites'
+import { removeEntry, removeSplitOf, writeDraftOver, writeEntry, writeLinkedEntry, writeTransfer } from '../application/entryWrites'
 import PaidByField from './PaidByField.vue'
 import { usePaidForYou } from './usePaidForYou'
 import { words as feeWords } from '../application/words'
@@ -261,7 +261,7 @@ async function save(): Promise<void> {
   const on = day.value
   const signed = signedAmount.value
   if (!valid.value || fromAccount === null || on === null || signed === null) return
-  const work = kind.value === 'transfer' ? transferWrite() : shown === null ? addWrite() : splitting.value ? splitTyping.writeOf() : changeWrite(shown)
+  const work = kind.value === 'transfer' ? transferWrite() : shown === null ? addWrite() : changeWrite(shown)
   if (work === null) return
   const filed = shown === null && kind.value !== 'transfer' && !splitting.value && linkPick.value === null ? categories.value.find((candidate) => candidate.id === category.value) : undefined
   const offered = filed === undefined ? null : { account: fromAccount.id, payee: payee.value, amount: signed, category: filed.id, note: note.value, labels: labels.value }
@@ -296,16 +296,13 @@ const addLinked: LinkStep<LinkTarget> = (unit, records, _row, target, place) => 
   writeLinkedEntry(unit, records, null, typed.entry, target, place)
 }
 
-/** The saved entry changed in place as typed, which drops the other leg of what was a transfer. */
+/** The saved entry changed in place as typed, in the parts you split it into, or whole, which drops the other leg of what was a transfer. */
 function changeWrite(shown: Transaction): ((unit: UnitOfWork) => void) | null {
   const typed = typedDraft.value
   const records = state.records
   if (typed === null || records === null) return null
   const other = legs.value?.find((leg) => leg.id !== shown.id) ?? null
-  return (unit) => {
-    typed.prepare(unit)
-    writeEntry(unit, records, { row: shown, items: entryLines.value }, typed.entry, other)
-  }
+  return (unit) => writeDraftOver(unit, records, { row: shown, items: entryLines.value }, typed, other)
 }
 
 /** Both legs in one write: added, changed in place, or a plain entry turned into the money-out leg with the other leg beside it. */

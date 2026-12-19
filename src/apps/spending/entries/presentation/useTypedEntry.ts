@@ -112,6 +112,7 @@ export function useTypedEntry({ fields, entry, lines, split, wholeItem, account:
     const carried = new Set(parts.flatMap((part) => part.labels))
     return {
       entry: { row: typedEntry.row, items: parts },
+      split: null,
       prepare: (unit) => {
         kit.addCarried(unit, carried)
         filing.addFor(unit, parts)

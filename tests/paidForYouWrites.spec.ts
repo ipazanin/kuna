@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { newEntry } from '../src/apps/spending/entries/application/entryWrites'
 import type { EntryDraft } from '../src/apps/spending/entries/application/entryWrites'
+import { entrySplit } from '../src/apps/spending/entries/domain/entrySplit'
+import type { ItemDraft } from '../src/apps/spending/entries/domain/entrySplit'
 import { addPaidForYou, changePaidForYou, deletePaidForYou, paidForYouInstead, paidFromAccount } from '../src/apps/spending/entries/application/paidForYouWrites'
 import type { PaidBy } from '../src/apps/spending/entries/application/paidForYouWrites'
 import type { ShownTarget } from '../src/apps/spending/links/application/linkTargets'
@@ -12,7 +14,7 @@ import type { ItemizedRow } from '../src/apps/spending/workbook/domain/rowItems'
 import { ACCOUNT_RECORDS, CATEGORY_RECORDS, ITEM_RECORDS, TRANSACTION_RECORDS } from '../src/apps/spending/workbook/domain/spendingKinds'
 import type { SpendingBooks } from '../src/apps/spending/workbook/domain/spendingBooks'
 import { BLANK_CELLS, storedRowOf } from '../src/apps/spending/workbook/domain/transaction'
-import type { StoredRow } from '../src/apps/spending/workbook/domain/transaction'
+import type { StoredRow, Transaction } from '../src/apps/spending/workbook/domain/transaction'
 import { spendingDocumentOf } from '../src/apps/spending/workbook/infrastructure/spendingDocument'
 import { parseCivilDate } from '../src/shared/calendar/civilDate'
 import { accountMoneyFromAmount } from '../src/shared/money/accountMoney'
@@ -56,6 +58,8 @@ vi.mock('../src/apps/loans/facts', async (original) => {
 
 const on = (date: string) => parseCivilDate(date)!
 const GROCERIES = category('Food/Groceries').id
+const EATING_OUT = category('Food/Eating out').id
+const GIFTS = category('Family and gifts/Gifts').id
 const TITLES = { loans: 'Movement written from Spending', spending: 'Entry saved' }
 const NOTES = { interest: 'Interest', difference: 'Difference' }
 
@@ -86,7 +90,14 @@ const PAID_MOVEMENT: ShownTarget & MovementTarget = {
 const TYPED_IN_CASH = row(CASH, '2026-10-06', -30, 'Food/Groceries', { payee: 'Pekara' })
 
 /** An entry as typed, needing nothing added before it. */
-const drafted = (entry: ItemizedRow): EntryDraft => ({ entry, prepare: () => undefined })
+const drafted = (entry: ItemizedRow): EntryDraft => ({ entry, split: null, prepare: () => undefined })
+
+/** The entry as typed, split into these parts as the edit page splits it. */
+function splitDrafted(store: WorkbookStore<SpendingBooks>, typed: Transaction, parts: readonly ItemDraft[]): EntryDraft {
+  const split = entrySplit(store.state.workbook!, typed, parts)
+  if ('refused' in split) throw new Error(split.refused)
+  return { entry: { row: split.row, items: split.parts }, split, prepare: () => undefined }
+}
 
 describe('money someone else paid for you, written to Loans and Spending', () => {
   const used = new Set<string>()
@@ -201,6 +212,108 @@ describe('money someone else paid for you, written to Loans and Spending', () =>
     expect(result.outcome).toBe('written')
     expect(loans.log).toEqual([])
     expect(filed(store)).toEqual([['Konzum Savska', null, [[GROCERIES, MOVEMENT_LINK]]]])
+  })
+
+  it('splits a whole entry someone else paid for you into the parts typed, each linked to the movement, and asks Loans nothing', async () => {
+    const { store } = await fileOf([PAID])
+    const before = entryIn(store, 'Konzum')
+    const typed = splitDrafted(store, before.row, [
+      { id: before.items[0]!.id, amount: accountMoneyFromAmount(-30), category: GROCERIES, note: '' },
+      { id: null, amount: 'rest', category: EATING_OUT, note: 'Lunch' },
+    ])
+
+    expect((await changePaidForYou(store, before, typed, PAID_MOVEMENT, PETRA, TITLES)).outcome).toBe('written')
+
+    expect(loans.log).toEqual([])
+    expect(filed(store)).toEqual([
+      [
+        'Konzum',
+        null,
+        [
+          [GROCERIES, MOVEMENT_LINK],
+          [EATING_OUT, MOVEMENT_LINK],
+        ],
+      ],
+    ])
+    expect(entryIn(store, 'Konzum').items.map((part) => [part.amount, part.note])).toEqual([
+      [accountMoneyFromAmount(-30), ''],
+      [accountMoneyFromAmount(-20), 'Lunch'],
+    ])
+  })
+
+  it('refiles one part of a split entry someone else paid for you and drops the part no longer typed', async () => {
+    const { store } = await fileOf([PAID])
+    const whole = entryIn(store, 'Konzum')
+    await changePaidForYou(
+      store,
+      whole,
+      splitDrafted(store, whole.row, [
+        { id: whole.items[0]!.id, amount: accountMoneyFromAmount(-30), category: GROCERIES, note: '' },
+        { id: null, amount: accountMoneyFromAmount(-15), category: EATING_OUT, note: '' },
+        { id: null, amount: 'rest', category: EATING_OUT, note: '' },
+      ]),
+      PAID_MOVEMENT,
+      PETRA,
+      TITLES,
+    )
+    const before = entryIn(store, 'Konzum')
+    const [groceries, lunch] = before.items
+
+    const typed = splitDrafted(store, before.row, [
+      { id: groceries!.id, amount: accountMoneyFromAmount(-30), category: GROCERIES, note: '' },
+      { id: lunch!.id, amount: 'rest', category: GIFTS, note: 'For Ana' },
+    ])
+    expect((await changePaidForYou(store, before, typed, PAID_MOVEMENT, PETRA, TITLES)).outcome).toBe('written')
+
+    expect(entryIn(store, 'Konzum').items.map((part) => [part.id, part.category, part.amount, part.note, part.link])).toEqual([
+      [groceries!.id, GROCERIES, accountMoneyFromAmount(-30), '', MOVEMENT_LINK],
+      [lunch!.id, GIFTS, accountMoneyFromAmount(-20), 'For Ana', MOVEMENT_LINK],
+    ])
+  })
+
+  it('turns money out on an account into money someone else paid for you in the parts typed, every part linked to the movement', async () => {
+    const { store, place } = await fileOf([TYPED_IN_CASH])
+    const before = entryIn(store, 'Pekara')
+    const typed = splitDrafted(store, { ...before.row, account: null }, [
+      { id: before.items[0]!.id, amount: accountMoneyFromAmount(-20), category: GROCERIES, note: '' },
+      { id: null, amount: 'rest', category: EATING_OUT, note: '' },
+    ])
+
+    expect((await paidForYouInstead(store, before, typed, PETRA, place, TITLES)).outcome).toBe('linked')
+
+    expect(filed(store)).toEqual([
+      [
+        'Pekara',
+        null,
+        [
+          [GROCERIES, MOVEMENT_LINK],
+          [EATING_OUT, MOVEMENT_LINK],
+        ],
+      ],
+    ])
+  })
+
+  it('puts an entry someone else paid for you on an account in the parts typed, each with its link off', async () => {
+    const { store } = await fileOf([PAID])
+    const before = entryIn(store, 'Konzum')
+    const typed = splitDrafted(store, { ...before.row, account: CASH.id }, [
+      { id: before.items[0]!.id, amount: accountMoneyFromAmount(-30), category: GROCERIES, note: '' },
+      { id: null, amount: 'rest', category: EATING_OUT, note: '' },
+    ])
+
+    expect((await paidFromAccount(store, before, typed, TITLES)).outcome).toBe('written')
+
+    expect(loans.log).toEqual(['loans delete [Konzum]'])
+    expect(filed(store)).toEqual([
+      [
+        'Konzum',
+        CASH.id,
+        [
+          [GROCERIES, null],
+          [EATING_OUT, null],
+        ],
+      ],
+    ])
   })
 
   it('writes nothing when Loans refuses the change, and offers Undo of the change alone when Spending then fails', async () => {

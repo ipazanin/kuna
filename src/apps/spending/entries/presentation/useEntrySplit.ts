@@ -3,7 +3,6 @@ import { computed, ref, watch } from 'vue'
 import type { LabelsAndEvents } from './useLabelsAndEvents'
 import { usePartFiling } from './usePartFiling'
 import { words } from './words'
-import { writeEntrySplit } from '../application/entryWrites'
 import type { EntryDraft } from '../application/entryWrites'
 import { entrySplit, halfAndHalf, newPartChoices } from '../domain/entrySplit'
 import type { ItemDraft, PartChoices } from '../domain/entrySplit'
@@ -16,7 +15,6 @@ import { mainCategoryOf } from '../../../../shared/categorising/domain/mainCateg
 import { absAccountMoney, negateAccountMoney, typedAccountAmount, ZERO_ACCOUNT_MONEY } from '../../../../shared/money/accountMoney'
 import type { AccountMoney } from '../../../../shared/money/accountMoney'
 import { amountForTyping } from '../../../../shared/money/typedAmount'
-import type { UnitOfWork } from '../../../../shared/storage/application/repository'
 import { newRecordId } from '../../../../shared/storage/domain/recordId'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import { givenParts, splitField, sumOfFields } from '../../../../shared/ui/splitFields'
@@ -156,6 +154,7 @@ export function useEntrySplit({ held, follows, row, amount }: EntryBeingSplit, k
     const carried = new Set(split.parts.flatMap((part) => part.labels))
     return {
       entry: { row: split.row, items: split.parts },
+      split,
       prepare: (unit) => {
         kit.addCarried(unit, carried)
         split.filing.addFor(unit, split.parts)
@@ -163,19 +162,7 @@ export function useEntrySplit({ held, follows, row, amount }: EntryBeingSplit, k
     }
   })
 
-  /** The saved entry changed in place in these parts, its parts made or changed, in one write. Null while they cannot be written. */
-  function writeOf(): ((unit: UnitOfWork) => void) | null {
-    const split = outcome.value
-    const typed = draft.value
-    const records = store.state.records
-    if (split === null || 'refused' in split || typed === null || records === null) return null
-    return (unit) => {
-      typed.prepare(unit)
-      writeEntrySplit(unit, records, split)
-    }
-  }
-
-  return { splitting, parts, payees, payeesOpen, partFiling, whole, sum, begin, end, halve, categoryError, outcome, refusal, draft, writeOf }
+  return { splitting, parts, payees, payeesOpen, partFiling, whole, sum, begin, end, halve, categoryError, outcome, refusal, draft }
 }
 
 export type EntrySplitTyping = ReturnType<typeof useEntrySplit>

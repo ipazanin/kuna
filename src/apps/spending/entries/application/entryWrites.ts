@@ -39,6 +39,8 @@ type FilingRecords = EntryRecords & PartPayeeRecords & JoiningRecords
 /** An entry as its edit page types it, with the work that adds what it needs first in the same write: the labels typed for it and the category In a shared cost. */
 export interface EntryDraft {
   readonly entry: ItemizedRow
+  /** The parts you split the saved entry into, which a write over it keeps as typed, or null while the page types no split. */
+  readonly split: EntrySplit | null
   readonly prepare: (unit: UnitOfWork) => void
 }
 
@@ -130,6 +132,16 @@ export function writeEntry(unit: UnitOfWork, records: FilingRecords, before: Ite
   writeTyped(unit, records, before, before === null ? entry : retypedEntry(before, entry), otherLeg)
 }
 
+/**
+ * The entry as its edit page typed it over a row on the file, with what the draft needs added first. Parts you split it into are
+ * written as `writeEntrySplit` says, and anything else as `writeEntry` says.
+ */
+export function writeDraftOver(unit: UnitOfWork, records: FilingRecords, before: ItemizedRow, draft: EntryDraft, otherLeg: Transaction | null): void {
+  draft.prepare(unit)
+  if (draft.split === null) writeEntry(unit, records, before, draft.entry, otherLeg)
+  else writeEntrySplit(unit, records, draft.split)
+}
+
 /** The entry as typed over the row, or added, written as `writeEntry` says. */
 function writeTyped(unit: UnitOfWork, records: FilingRecords, before: ItemizedRow | null, written: ItemizedRow, otherLeg: Transaction | null): void {
   const rows = before === null ? [added(written)] : [changed(before, written), ...(otherLeg === null ? [] : [{ before: otherLeg, after: null }])]
@@ -183,6 +195,14 @@ export function writeLinkedEntry(
   const linked = linkedEntry(before === null ? entry : retypedEntry(before, entry), target, { ...place, receipt: false }, newKey)
   linked.added.forEach((category) => unit.of(CATEGORY_WRITES).add(category))
   writeTyped(unit, records, before, linked.entry, null)
+  return linked
+}
+
+/** The parts you split the saved entry into, linked to its record in another app as `writeLinkedEntry` links them, in one write. */
+export function writeLinkedSplit(unit: UnitOfWork, records: FilingRecords, split: EntrySplit, target: LinkTarget, place: LinkPlace, newKey: () => string = newRecordId): LinkedEntry {
+  const linked = linkedEntry({ row: split.row, items: split.parts }, target, { ...place, receipt: false }, newKey)
+  linked.added.forEach((category) => unit.of(CATEGORY_WRITES).add(category))
+  writeEntrySplit(unit, records, { ...split, row: linked.entry.row, parts: linked.entry.items })
   return linked
 }
 

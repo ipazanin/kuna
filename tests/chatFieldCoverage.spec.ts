@@ -386,8 +386,9 @@ const FIELD_SOURCES: readonly FieldSource[] = [
       },
     ],
   },
+  // The entry's edit page writes the parts you split it into through writeDraftOver, which hands them to writeEntrySplit.
   {
-    path: 'src/apps/spending/entries/application/entryWrites.ts#writeEntrySplit',
+    path: 'src/apps/spending/entries/application/entryWrites.ts#writeDraftOver',
     type: 'src/apps/spending/entries/domain/entrySplit.ts#ItemDraft',
     operations: [{ name: 'split-entry', prefix: 'parts.', renames: { id: 'parts.part', sharedCost: 'join-shared-cost:sharedCost' } }],
   },
