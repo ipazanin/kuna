@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, useTemplateRef } from 'vue'
-import { useRoute } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UFormField from '@nuxt/ui/components/FormField.vue'
 import UInput from '@nuxt/ui/components/Input.vue'
 
-import { COMPANY_ACCOUNT_EDIT_ROUTE, COMPANY_ACCOUNTS_ROUTE, accountCopyNamed, accountLink, accountPeriodNamed, accountSlugNamed } from './accountLinks'
+import { COMPANY_ACCOUNT_EDIT_ROUTE, COMPANY_ACCOUNTS_ROUTE, accountCopyNamed, accountLink, accountPeriodNamed, accountSlugNamed, editAccountLink } from './accountLinks'
 import { handoverWords } from './sourceHandoverWords'
 import { SOURCE_NAMES } from './sourcesInWords'
 import { words } from './words'
@@ -13,7 +13,7 @@ import { installedPack } from '../../packs/packContribution'
 import { accountUses, periodsRefusalText, writeAccount } from '../application/accountWrites'
 import { words as refusalWords } from '../application/words'
 import { NEW_ACCOUNT_DRAFT, accountDraftErrors, accountDraftsOf, accountsOfDrafts, sourcesOfDraft, storedAccountAt } from '../domain/accountDrafts'
-import type { AccountDraft } from '../domain/accountDrafts'
+import type { AccountDraft, AccountFieldProblem } from '../domain/accountDrafts'
 import { accountChangeRefusals } from '../domain/accountGuards'
 import { sourceHandover } from '../domain/sourceHandover'
 import { useDisplayNames } from '../../workbook/application/useDisplayNames'
@@ -36,6 +36,7 @@ import { today } from '../../../../shared/calendar/civilDate'
 import { NO_RECORDS, storedOf } from '../../../../shared/storage/domain/recordsRead'
 import type { StoredRecord } from '../../../../shared/storage/domain/recordsRead'
 import { useRecordWrites } from '../../../../shared/storage/presentation/useRecordWrites'
+import { capitalised } from '../../../../shared/text/capitalised'
 import { listInWords } from '../../../../shared/text/listInWords'
 import { normaliseIban } from '../../../../shared/text/fold'
 import { plural } from '../../../../shared/text/translation'
@@ -156,8 +157,20 @@ const ibanRefusal = computed(() => {
   return refusal === undefined ? null : refusalWords.accountRefusal(refusal)
 })
 
+/**
+ * While the saved account keeps a short name another saved account has too, the books count neither in cash, which the name field
+ * warns of before Save on either copy. A name typed over it is checked on Save instead.
+ */
+const sharedName = computed(() => {
+  const name = savedName.value
+  if (place.value === null || name === '' || typed.value.account.trim().toLowerCase() !== name) return null
+  const shared = savedDrafts.value.some((other, at) => at !== place.value && other.savedName.trim().toLowerCase() === name)
+  return shared ? `${capitalised(bookWords.bookProblem({ kind: 'account-named-twice', account: name }))}.` : null
+})
+
 const errors = computed(() => {
-  const found = draftErrorsInWords(accountDraftErrors(drafts.value, usedNames.value), words.accountField).get(index.value) ?? {}
+  const worded = (problem: AccountFieldProblem): string => (problem.kind === 'used-above' ? words.page.nameTaken(typed.value.account.trim().toLowerCase()) : words.accountField(problem))
+  const found = draftErrorsInWords(accountDraftErrors(drafts.value, usedNames.value), worded).get(index.value) ?? {}
   // A period's own problem is said under that period, so the field as a whole says only why the write would refuse the periods.
   return { account: found.account ?? null, currency: found.currency ?? null, iban: ibanRefusal.value, sources: periodsCheck.value.fault }
 })
@@ -214,7 +227,7 @@ async function save(): Promise<void> {
   const [made] = accountsOfDrafts(filledRows.value, [typed.value])
   if (made === undefined) return
   if ('refused' in made) {
-    kindRefusal.value = bookWords.bookProblem(made.refused)
+    kindRefusal.value = capitalised(bookWords.bookProblem(made.refused))
     return
   }
   const before = filledRow()
@@ -278,6 +291,10 @@ async function remove(): Promise<void> {
           data-testid="company-account-name"
           @update:model-value="change('account', String($event))"
         />
+        <NoteLine v-if="sharedName !== null" tone="warning" class="mt-1" data-testid="company-account-named-twice">
+          {{ sharedName }}
+          <RouterLink v-if="copy === 1" :to="editAccountLink(slug, null, 2)" class="quiet-link" data-testid="company-account-rename-other">{{ words.page.renameOther }}</RouterLink>
+        </NoteLine>
       </UFormField>
       <UFormField :label="words.page.label">
         <UInput :model-value="draft.label" :placeholder="slugInWords(draft.account)" class="w-full" data-testid="company-account-label" @update:model-value="change('label', String($event))" />

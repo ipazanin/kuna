@@ -66,6 +66,11 @@ export function takesOwnerShare(bucket: Bucket): boolean {
   return bucket === 'operating'
 }
 
+/** Whether a cost offers an owner share at all: only while the owner-pay module is on, and only for operating cost. */
+export function offersOwnerShare(bucket: Bucket | undefined, ownerPayModule: boolean): boolean {
+  return ownerPayModule && bucket !== undefined && takesOwnerShare(bucket)
+}
+
 /** The share a record filed in a category starts on: the category's default, or none for a category without one or one the categories lack. */
 export function defaultShareOf(category: string, categories: readonly ShareDefault[]): OwnerShare | null {
   return categories.find((candidate) => candidate.slug === category)?.ownerShare ?? null

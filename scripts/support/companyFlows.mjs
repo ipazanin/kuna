@@ -858,8 +858,8 @@ export function eurosIn(words, amount) {
 /**
  * Transactions: the laptop, which holds a 30% share of its own and so heads its two parts, opens its
  * page from its heading, which lists both parts. Its share is changed to 45% with the company's and
- * the owner's parts shown, then undone, and cleared through its category's default, which is none,
- * then undone. Each Undo is checked by reopening the dialog.
+ * the owner's parts shown, then undone. Equipment has no default share, so the dialog offers none,
+ * and the share is cleared by emptying the field, then undone. Each Undo is checked by reopening the dialog.
  */
 export function ownerShareFlowIn(language) {
   const words = SCREEN_WORDS[language]
@@ -888,8 +888,9 @@ export function ownerShareFlowIn(language) {
     await shareReads(page, press, '30')
 
     await openShareOfRow(page, press)
-    await pressSelector(page, press, '[data-testid="owner-share-default"]')
-    if ((await shareTyped(page)) !== '') throw new Error('the default of Equipment, which has none, did not clear the share')
+    if ((await page.$('[data-testid="owner-share-default"]')) !== null) throw new Error("the Owner share dialog offers Equipment's default, though Equipment has none")
+    await setField(await page.$('[data-testid="owner-share-input"]'), '')
+    if ((await shareTyped(page)) !== '') throw new Error(`emptying the share left "${await shareTyped(page)}" in the field`)
     await shoot('owner-share-clear')
     await pressSelector(page, press, '[data-testid="owner-share-save"]')
     await toast(page, dialog.cleared)
@@ -935,9 +936,19 @@ export function ownerShareMenuFlowIn(language) {
 /** The narrowest Transactions' Category column may draw where it shows beside the account, so a category's name and a split's note keep room. */
 const CATEGORY_COLUMN_LEAST = 192
 
+/** Fails when an account's name in Transactions' Account column wraps or none shows, and a paid-by-the-owner row's No bank account is the longest. */
+async function accountsOnOneLine(page, width) {
+  const { shown, wrapped } = await page.$$eval('[data-testid="transaction-account"]', (names) => ({
+    shown: names.filter((name) => name.getClientRects().length > 0).length,
+    wrapped: names.filter((name) => name.getClientRects().length > 1).map((name) => name.textContent?.trim() ?? ''),
+  }))
+  if (shown === 0) throw new Error(`Transactions shows no account's name at ${width} px`)
+  if (wrapped.length > 0) throw new Error(`Transactions' Account column wraps ${[...new Set(wrapped)].join(', ')} at ${width} px`)
+}
+
 /**
  * Transactions at 1,024, 1,240 and 1,440 px, and again while rows are being picked: the Category column keeps about 200 px at each, since the
- * counterparty, the account and the amount have set widths.
+ * counterparty, the account and the amount have set widths. At 1,240 and 1,440 px no account's name wraps.
  */
 export function categoryColumnFlowIn(language) {
   const words = SCREEN_WORDS[language]
@@ -958,6 +969,7 @@ export function categoryColumnFlowIn(language) {
         await page.setViewport({ ...before, width })
         await delay(400)
         await measure(width, 'with rows opening their pages')
+        if (width >= 1240) await accountsOnOneLine(page, width)
         await shoot(`transactions-category-column-${width}`)
         await pressSelector(page, press, '[data-testid="company-select-rows"]')
         await page.waitForSelector('[data-testid="selection-bar"]', { visible: true, timeout: 5_000 })
@@ -2089,7 +2101,9 @@ function tileFigure(page, label) {
 /**
  * On books where a second account has main's short name, the books read neither. Overview, Accounts and Year warn that cash on
  * hand leaves out "main", and Cash on hand on Overview and Accounts is the closed legacy account's balance alone, which no main
- * row on Accounts shows a balance beside. Each copy's page says why in a warning that quotes the name and shows no balance. The
+ * row on Accounts shows a balance beside. Each copy's page says why in a warning that quotes the name and shows no balance, and
+ * each copy's edit page warns of it under the name before Save, the first copy's with a link that opens the second's, whose Save
+ * is refused in words that name the other account. The
  * page of an account the books do not hold says there is no such account and where every account is listed.
  */
 export function companyAccountNamedTwiceFlowIn(language) {
@@ -2097,7 +2111,7 @@ export function companyAccountNamedTwiceFlowIn(language) {
   const cash = language === 'en' ? cashEnglish : cashCroatian
   const overview = language === 'en' ? companyOverviewEnglish : companyOverviewCroatian
   const quoted = cash.quoted('main')
-  return async (page, { shoot: shootAs, inspect }) => {
+  return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     const warns = async (screen) => {
       await goToRoute(page, screen.hash, '[data-testid="company-cash-left-out"]').catch(() => {
@@ -2134,7 +2148,30 @@ export function companyAccountNamedTwiceFlowIn(language) {
       await elementSays(page, '[data-testid="company-account-unread"]', [quoted], `the warning on the page of copy ${copy} of main does not quote ${quoted}`)
       if ((await page.$('[data-testid="company-account-balance-today"]')) !== null) throw new Error(`the page of copy ${copy} of main shows a Balance tile`)
       await shootAt(page, shoot, '[data-testid="company-account-page"]', `company-account-named-twice-${copy}`)
+
+      await goToRoute(page, `#/company/account/edit?account=main${copy === 1 ? '' : `&copy=${copy}`}`, '[data-testid="company-account-named-twice"]').catch(() => {
+        throw new Error(`the edit page of copy ${copy} of main does not warn under its name, before Save, that another account has the short name`)
+      })
+      await elementSays(page, '[data-testid="company-account-named-twice"]', [quoted], `the warning on the edit page of copy ${copy} of main does not quote ${quoted}`)
+      const renamesOther = (await page.$('[data-testid="company-account-rename-other"]')) !== null
+      if (renamesOther !== (copy === 1)) throw new Error(`the edit page of copy ${copy} of main ${renamesOther ? 'offers' : 'does not offer'} to rename the other account`)
+      await shootAt(page, shoot, '[data-testid="company-account-named-twice"]', `company-account-named-twice-edit-${copy}`)
     }
+    await goToRoute(page, '#/company/account/edit?account=main', '[data-testid="company-account-rename-other"]')
+    await pressSelector(page, press, '[data-testid="company-account-rename-other"]')
+    await page
+      .waitForFunction(() => window.location.hash.includes('copy=2'), { timeout: 10_000 })
+      .catch(() => {
+        throw new Error("Rename the other account on copy 1's edit page does not open copy 2's edit page")
+      })
+    await page.waitForSelector('[data-testid="company-account-named-twice"]', { visible: true, timeout: 10_000 })
+    await pressSelector(page, press, '[data-testid="company-account-save"]')
+    await elementSays(
+      page,
+      '[data-testid="company-account-edit-page"]',
+      [words.page.nameTaken('main')],
+      "Save on copy 2 of main does not say in the page's words that another account has the short name",
+    )
 
     await warns({ name: 'Year', hash: '#/company/year' })
 

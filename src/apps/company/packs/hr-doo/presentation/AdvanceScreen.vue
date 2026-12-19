@@ -19,6 +19,8 @@ import { detailsStateOf } from '../../../../../shared/ui/detailsPage'
 import { categoryLink, labelLink } from '../../../sorting/presentation/sortingLinks'
 import { useBookedWorkbook } from '../../../transactions/application/useBookedWorkbook'
 import { transactionLink } from '../../../transactions/presentation/transactionsLinks'
+import { offersOwnerShare } from '../../../owner-share/domain/ownerShare'
+import { words as shareWords } from '../../../owner-share/presentation/words'
 import { useDisplayNames } from '../../../workbook/application/useDisplayNames'
 import { useWorkbook } from '../../../workbook/application/workbookStore'
 import { hrDooWorkbook } from '../domain/hrDooPart'
@@ -31,9 +33,9 @@ import { tripLabel } from './trips/tripsView'
 import { words } from './words'
 
 /**
- * One cost the owner paid privately, over the whole ledger: what of it is still owed, its day, category, status and labels, a
- * travel order that pays the same cost back, and the reimbursements that paid it back, each opening its bank row's page. Edit
- * opens its edit page.
+ * One cost the owner paid privately, over the whole ledger: what of it is still owed, its day, category, owner share where the cost
+ * takes one, status and labels, a travel order that pays the same cost back, and the reimbursements that paid it back, each opening
+ * its bank row's page. Edit opens its edit page.
  */
 const { state } = useWorkbook()
 const booked = useBookedWorkbook()
@@ -48,7 +50,9 @@ const shown = computed(() => {
   if (line === undefined) return null
   const trips = tripCostsPaidAsAdvances(books.trips, books.ownerAdvances, books.director).filter((match) => match.advance.id === id.value)
   const labels = (line.advance.labels ?? []).flatMap((label) => books.labels.filter((candidate) => candidate.id === label))
-  return { line, labels, trips: [...new Map(trips.map((match) => [match.trip.id, match.trip] as const)).values()] }
+  const bucket = books.categories.find((candidate) => candidate.slug === line.advance.category)?.bucket
+  const sharing = offersOwnerShare(bucket, books.settings.ownerPayModule === true)
+  return { line, labels, sharing, trips: [...new Map(trips.map((match) => [match.trip.id, match.trip] as const)).values()] }
 })
 const pageState = computed(() => detailsStateOf(state, shown.value !== null))
 const back = { to: OWED_LINK, label: words.advancePage.allAdvances }
@@ -68,11 +72,12 @@ const outcome = computed(() => {
 
 const facts = computed((): Fact[] => {
   if (shown.value === null) return []
-  const { line, labels } = shown.value
+  const { line, labels, sharing } = shown.value
   const category = names.value.category(line.advance.category)
   return [
     { label: words.advancePage.paidOn, value: dayLabel(line.advance.date) },
     { label: words.advancePage.category, value: category, links: [{ text: category, to: categoryLink(line.advance.category) }] },
+    ...(sharing ? [{ label: shareWords.shareField.share, value: shareWords.shareInWords(line.advance.ownerShare) }] : []),
     { label: words.advancePage.status, value: line.status === 'open' ? words.advanceList.owedToOwner : words.advanceList.reimbursed },
     ...(labels.length === 0
       ? []

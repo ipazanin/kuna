@@ -24,7 +24,7 @@ import LabelsSelect from '../../../../../shared/ui/LabelsSelect.vue'
 import { useEditPageForm } from '../../../../../shared/ui/useEditPageForm'
 import { useTried } from '../../../../../shared/ui/useTried'
 import { useTypedLabels } from '../../../labels/presentation/useTypedLabels'
-import { defaultShareOf, ownerShareText, takesOwnerShare, typedOwnerShare } from '../../../owner-share/domain/ownerShare'
+import { defaultShareOf, offersOwnerShare, ownerShareText, typedOwnerShare } from '../../../owner-share/domain/ownerShare'
 import OwnerShareField from '../../../owner-share/presentation/OwnerShareField.vue'
 import { useBookedWorkbook } from '../../../transactions/application/useBookedWorkbook'
 import { useFilteredLedger } from '../../../transactions/application/useFilteredLedger'
@@ -139,7 +139,7 @@ const categoryItems = computed(() =>
 /** Whether the cost takes an owner share, as Transactions offers it: with the owner-pay module on, for an operating cost. */
 const sharing = computed(() => {
   const bucket = categoryItems.value.find((item) => item.value === form.value?.category)?.bucket
-  return booked.value?.settings.ownerPayModule === true && bucket !== undefined && takesOwnerShare(bucket)
+  return offersOwnerShare(bucket, booked.value?.settings.ownerPayModule === true)
 })
 
 /** Another category picked fills in its default share, as a category changed on any cost does, which the field then shows. */

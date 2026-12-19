@@ -66,7 +66,7 @@ async function advanceShare(page) {
 /**
  * Owner: the newest advance's row opens its page, whose reimbursements each open their bank row's page. Its Edit opens the edit
  * page: change the description, and move it to AI services, which fills in that category's 50% share, typed over as 40%. Save
- * leads back to the advance's page with the new description, and the edit page reopens on 40%. Delete it from the edit page,
+ * leads back to the advance's page with the new description and an owner share of 40%, and the edit page reopens on 40%. Delete it from the edit page,
  * which leads to the list, and Undo the delete. An address that names no advance says so.
  */
 export function advanceFlowIn(language) {
@@ -99,6 +99,12 @@ export function advanceFlowIn(language) {
     await toast(page, said.changed)
     await advanceFormLeftFor(page, '#/company/advance?advance=')
     await elementSays(page, '[data-testid="advance-page"]', ['Train tickets, changed'], "the changed advance's page does not show its new description")
+    await elementSays(
+      page,
+      '[data-testid="advance-details"]',
+      [words.ownerShare.shareField.share, words.ownerShare.shareInWords(40)],
+      "the changed advance's page does not show its owner share of 40% among its details",
+    )
     await dismissToasts(page)
 
     await editAdvance(page, press)

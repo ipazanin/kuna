@@ -13,7 +13,7 @@ import { defaultShareOf, ownerPartOf, ownerShareText, typedOwnerShare } from '..
 import { words } from './words'
 
 /**
- * The owner share of one cost as typed, with its category's default one press away and the parts of the amount the company keeps
+ * The owner share of one cost as typed, with its category's default one press away where it has one, and the parts of the amount the company keeps
  * and the owner takes. Every page and dialog that edits a cost's share uses it, so the field works the same in each.
  */
 const typed = defineModel<string>({ required: true })
@@ -49,6 +49,7 @@ const defaultInWords = computed(() => {
           <template #trailing><span class="text-muted">%</span></template>
         </UInput>
         <UButton
+          v-if="categoryDefault !== null"
           :label="words.shareField.useDefault"
           color="neutral"
           variant="outline"

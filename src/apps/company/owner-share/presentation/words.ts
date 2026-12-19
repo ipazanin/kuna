@@ -4,13 +4,15 @@ import type { EnglishForms, Translation } from '../../../../shared/text/translat
 // Croatian addresses the reader as vi, written lowercase inside a sentence. Buttons take the short imperative: Spremi, Poništi, Obriši.
 
 export const en = {
+  /** A cost's owner share as a fact, or None for a cost without one. */
+  shareInWords: (share: number | null) => (share === null ? 'None' : `${share}%`),
   shareField: {
-    share: 'Share to the owner',
+    share: 'Owner share',
     noDefault: (category: string) => `${category} has no default share.`,
     defaultIs: (category: string, share: number) => `The default of ${category} is ${share}%.`,
     shareError: 'A whole number from 0 to 100, or blank for none',
     none: 'None',
-    shareLabel: 'Share to the owner, in percent',
+    shareLabel: 'Owner share, in percent',
     useDefault: "Use the category's default",
     companyKeeps: 'The company keeps',
     youTake: 'You take',
@@ -36,13 +38,14 @@ export const en = {
 }
 
 export const hr: Translation<typeof en> = {
+  shareInWords: (share) => (share === null ? 'Nema' : `${share} %`),
   shareField: {
-    share: 'Udio vlasniku',
+    share: 'Udio vlasnika',
     noDefault: (category) => `„${category}” nema zadani udio.`,
     defaultIs: (category, share) => `Zadani udio za „${category}” je ${share} %.`,
     shareError: 'Cijeli broj od 0 do 100 ili prazno ako udjela nema',
     none: 'Nema',
-    shareLabel: 'Udio vlasniku, u postocima',
+    shareLabel: 'Udio vlasnika, u postocima',
     useDefault: 'Koristi zadani udio kategorije',
     companyKeeps: 'Tvrtka zadržava',
     youTake: 'Vi uzimate',

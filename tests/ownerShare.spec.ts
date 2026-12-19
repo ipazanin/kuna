@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { filedIn, movedTo, ownerShareOf, ownerShareProblem, storedOwnerShare } from '../src/apps/company/owner-share/domain/ownerShare'
+import { filedIn, movedTo, offersOwnerShare, ownerShareOf, ownerShareProblem, storedOwnerShare } from '../src/apps/company/owner-share/domain/ownerShare'
 import type { OwnerShare } from '../src/apps/company/owner-share/domain/ownerShare'
 import { categoryShareRefusals as categoryShareRefusalsFacts } from '../src/apps/company/categories/domain/categoryGuards'
 import { en as categoryWriteWords } from '../src/apps/company/categories/application/words'
@@ -61,6 +61,13 @@ describe('the owner share', () => {
 
     expect(movedTo(held, 'equipment', categories)).toBe(held)
     expect(movedTo(held, 'ai-services', categories)).toEqual({ category: 'ai-services', ownerShare: 50 })
+  })
+
+  it('is offered only on operating cost while the owner-pay module is on', () => {
+    expect(offersOwnerShare('operating', true)).toBe(true)
+    expect(offersOwnerShare('operating', false)).toBe(false)
+    expect(offersOwnerShare('taxes', true)).toBe(false)
+    expect(offersOwnerShare(undefined, true)).toBe(false)
   })
 })
 

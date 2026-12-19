@@ -290,13 +290,13 @@ const COLUMNS: TableColumn<TableEntry>[] = [
             : '',
     header: words.columns.account,
     // The account is the first column a narrow card gives up, since the filters name it too.
-    meta: { class: { th: 'hidden w-32 @4xl:table-cell', ...besideHeading('hidden whitespace-normal @4xl:table-cell').class } },
+    meta: { class: { th: 'hidden w-40 @4xl:table-cell @5xl:w-48', ...besideHeading('hidden whitespace-normal @4xl:table-cell').class } },
     cell: ({ row }) => {
       const entry = row.original
       if (entry.kind === 'group' || isPart(entry)) return ''
-      if (entry.kind === 'split') return h('span', { class: 'text-muted' }, names.value.account(entry.whole.account))
+      if (entry.kind === 'split') return h('span', { class: 'text-muted', 'data-testid': 'transaction-account' }, names.value.account(entry.whole.account))
       const listed = entry.kind === 'shared' ? entry.whole : entry.row
-      return h('span', { class: 'text-muted' }, listed.kind === 'bank' ? names.value.account(listed.account) : words.noBankAccount)
+      return h('span', { class: 'text-muted', 'data-testid': 'transaction-account' }, listed.kind === 'bank' ? names.value.account(listed.account) : words.noBankAccount)
     },
   },
   {
