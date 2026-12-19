@@ -15,7 +15,7 @@ export const companyScreens = [
     charts: 2,
     shows: ['Čeka vas', 'Tipičan mjesec', 'Kamo ide prihod', 'Stanje na kraju mjeseca', 'Novca dostaje za', 'Zadnje stavke', 'Sve stavke'],
   },
-  { name: 'transactions', hash: '#/company/transactions', title: 'Transactions', charts: 0, shows: 'CODE HOST INC', cards: false },
+  { name: 'transactions', hash: '#/company/transactions', title: 'Transactions', charts: 0, shows: 'CODE HOST INC', cards: false, daysOnce: '[data-testid="transactions-table"] table' },
   {
     name: 'transactions-before-items',
     query: 'fake=no-row-ids',
@@ -145,7 +145,16 @@ export const companyScreens = [
     shows: ['50\u00a0% vlasniku', 'MODEL API SUBSCRIPTION'],
     cards: false,
   },
-  { name: 'transactions-croatian', query: 'lang=hr', hash: '#/company/transactions', title: 'Transakcije', charts: 0, shows: ['CODE HOST INC', 'Izvezi CSV', 'Stavke', 'Uvoz'], cards: false },
+  {
+    name: 'transactions-croatian',
+    query: 'lang=hr',
+    hash: '#/company/transactions',
+    title: 'Transakcije',
+    charts: 0,
+    shows: ['CODE HOST INC', 'Izvezi CSV', 'Stavke', 'Uvoz'],
+    cards: false,
+    daysOnce: '[data-testid="transactions-table"] table',
+  },
   {
     name: 'transactions-owner-part-croatian',
     query: 'lang=hr',

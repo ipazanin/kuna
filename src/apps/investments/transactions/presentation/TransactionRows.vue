@@ -15,6 +15,7 @@ import DrillLink from '../../../../shared/ui/DrillLink.vue'
 import FigureTable from '../../../../shared/ui/FigureTable.vue'
 import MoneyText from '../../../../shared/ui/MoneyText.vue'
 import RecordRow from '../../../../shared/ui/RecordRow.vue'
+import { daysShown } from '../../../../shared/ui/tableDays'
 import { useVirtualRows } from '../../../../shared/ui/virtualRows'
 
 /**
@@ -39,11 +40,16 @@ const columns = computed(() => (props.showAccount ? 4 : 3))
 interface Row extends TransactionLine {
   readonly entry: ListedTransaction
   readonly date: string
+  /** Whether the table shows its day, which only the first record of a day does. The list shows it on every record. */
+  readonly dayShown: boolean
   /** Its place in the list from 1, which a screen reader reads with the list's length. */
   readonly place: number
 }
 
-const rows = computed((): Row[] => props.records.map(({ entry, line }, index) => ({ ...line, entry, date: dayLabel(entry.record.date), place: index + 1 })))
+const rows = computed((): Row[] => {
+  const shown = daysShown(props.records.map(({ entry }) => entry.record.date))
+  return props.records.map(({ entry, line }, index) => ({ ...line, entry, date: dayLabel(entry.record.date), dayShown: shown[index] ?? true, place: index + 1 }))
+})
 
 /** Both forms render each month's heading and each run of its rows as items of their own. */
 const cut = computed(() => monthItems(rows.value, (row) => row.entry.record.date))
@@ -119,7 +125,9 @@ function placeAndAccount(row: Row): string {
           data-testid="transaction-row"
           :data-kind="row.entry.kind"
         >
-          <td class="align-top text-toned">{{ row.date }}</td>
+          <td class="align-top text-toned">
+            <span :class="{ 'sr-only': !row.dayShown }">{{ row.date }}</span>
+          </td>
           <th scope="row" class="cell-wraps text-start font-normal">
             <DrillLink kind="record" :to="transactionLink(row.entry)" in-cell class="text-highlighted" data-testid="transaction-open">{{ row.kind }}</DrillLink>
             <span class="block type-caption">{{ row.subject }}</span>

@@ -22,6 +22,7 @@
  * ends its amount and arrow where a row whose words are the link does, with an amount or without. No card shows a legend beside its empty state.
  * A table row that opens its record shows the pointer, and a press on any of its cells without a control of its own reaches the row.
  * On every screen and at every step of a flow, a ListRow or RecordRow that opens nothing fails, other than what `support/rowsOpeningNothing.mjs` names with its reason.
+ * A screen whose `daysOnce` names its table in date order fails when that table shows a day on two rows in a row under one heading, or a row hides a day other than the one above it.
  * A disabled control that is not loading fades, so none shows at full colour, and a disabled field fades by half.
  * After each flow every list that renders only the rows near its window scrolls end to end, and a flow fails within seconds once its page stops answering.
  * Every step of a sync's step list shows its icon and its line, and no link under a step looks like a step's name.
@@ -234,6 +235,7 @@ import { onSampleDay, SAMPLE_DAY } from './support/pageClock.mjs'
 import { collapseAndExpand } from './support/cardFlows.mjs'
 import { englishLeftOn } from './support/englishLeft.mjs'
 import { rowsOpeningNothingOn } from './support/rowsOpeningNothing.mjs'
+import { repeatedDaysOn } from './support/daysOnce.mjs'
 import { textOverlapsOn } from './support/textOverlap.mjs'
 import { textBesideTrailingIconsOn } from './support/trailingIcons.mjs'
 import { writeChatAttachmentSamples } from './support/chatAttachmentFiles.mjs'
@@ -275,7 +277,7 @@ const selection = runSelection(VIEWPORTS.map((viewport) => viewport.width))
  * `linkedPart` is the element a deep link's hash names, and `linkedRow` the row a deep link's query
  * marks, each inside a card that has to open for it. `linkedCard` is a card a link from another
  * screen points at, which has to open. `collapsedBefore` names the cards this device
- * remembers as collapsed, and `expandedBefore` those it remembers as open. `stored` is what this device keeps in localStorage before the page loads, such as made-up price vendor keys. `lacks` is text the screen must not show. `opens` lists links the screen must carry: each element matching a `selector` is, sits in or holds a link whose address holds `page`. `cards: false` marks a screen with no collapsible card.
+ * remembers as collapsed, and `expandedBefore` those it remembers as open. `stored` is what this device keeps in localStorage before the page loads, such as made-up price vendor keys. `lacks` is text the screen must not show. `opens` lists links the screen must carry: each element matching a `selector` is, sits in or holds a link whose address holds `page`. `cards: false` marks a screen with no collapsible card. `daysOnce` is the selector of a table in date order, which shows each day on its first row only.
  */
 const SCREENS = [...shellScreens, ...companyScreens, ...investmentsScreens, ...loansScreens, ...assetsScreens]
 
@@ -731,6 +733,7 @@ await withBrowser(chromeLaunch(selection.classicScrollbars), async (session) => 
         for (const overlap of await textOverlapsOn(page)) fail(scope, overlap)
         for (const field of await textBesideTrailingIconsOn(page)) fail(scope, field)
         for (const row of await rowsOpeningNothingOn(page)) fail(scope, row)
+        if (visit.daysOnce) for (const day of await repeatedDaysOn(page, visit.daysOnce)) fail(scope, day)
         if (!rendered) fail(scope, `nothing matched ${ready} within 10 s`)
         if (report.title !== visit.title) fail(scope, `title was ${JSON.stringify(report.title)}, expected "${visit.title}"`)
         if (report.themeClass !== visit.theme) fail(scope, `rendered ${report.themeClass}, expected the ${visit.theme} theme`)

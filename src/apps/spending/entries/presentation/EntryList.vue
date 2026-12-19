@@ -33,6 +33,7 @@ import { roomAtLeast } from '../../../../shared/layout/pageRoom'
 import { searchQuery } from '../../../../shared/text/searchQuery'
 import EmptyState from '../../../../shared/ui/EmptyState.vue'
 import FigureTable from '../../../../shared/ui/FigureTable.vue'
+import { daysShown } from '../../../../shared/ui/tableDays'
 import { useVirtualRows } from '../../../../shared/ui/virtualRows'
 import RowMenu from '../../../../shared/ui/RowMenu.vue'
 import { editAction, openAction, pickAction } from '../../../../shared/ui/rowMenu'
@@ -148,16 +149,10 @@ function keyOf(line: Line | SharedLine): RecordId {
   return line.kind === 'entry' ? line.row.transaction.id : line.entry.sharedCost.id
 }
 
-/** Whether each line's day shows in the table, which only a day's first row does. A shared cost's entries show their own days, so the row after one compares with its last. */
-const daysShown = computed(() => {
-  let above: CivilDate | null = null
-  return shown.value.map((line) => {
-    const day = dayOf(line)
-    const showsDay = day !== above
-    above = line.kind === 'shared-cost' ? (line.entry.members.at(-1)?.row.transaction.date ?? day) : day
-    return showsDay
-  })
-})
+/** Whether each line's day shows in the table. A shared cost's entries show their own days, so the row after one follows its last. */
+const dayShown = computed(() =>
+  daysShown(shown.value.map((line) => (line.kind === 'shared-cost' ? { day: dayOf(line), lastLine: line.entry.members.at(-1)?.row.transaction.date ?? dayOf(line) } : dayOf(line)))),
+)
 
 /** Each line's place in the list from 1, which a screen reader reads with the list's length, since only the rows near the window render. */
 const places = computed(() => new Map(shown.value.map((line, index) => [keyOf(line), index + 1])))
@@ -265,13 +260,13 @@ function showMenu(line: Line): void {
         :lead="lead"
         :receipt-column="receiptColumn"
         :first-row="firstRow"
-        :day-shown="daysShown[index] ?? true"
+        :day-shown="dayShown[index] ?? true"
       />
       <tbody v-else :ref="measure" :data-index="index" class="ruled-body">
         <EntryTableRow
           :aria-rowindex="firstRow"
           :row="line.row"
-          :day-shown="daysShown[index] ?? true"
+          :day-shown="dayShown[index] ?? true"
           :categories="categories"
           :title="line.title"
           :cells="line.cells"

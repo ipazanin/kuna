@@ -36,6 +36,7 @@ import { listedRowLink, transactionLink } from './transactionsLinks'
 import { words } from './words'
 import { clickOpensRecord } from '../../../../shared/ui/recordRow'
 import { useMenuPress } from '../../../../shared/ui/rowMenu'
+import { daysShown } from '../../../../shared/ui/tableDays'
 import { renderedIndexes, useFocusedItem } from '../../../../shared/ui/virtualRows'
 
 /**
@@ -77,6 +78,16 @@ const tableEntries = computed<TableEntry[]>(() =>
   props.groups === null
     ? withPartHeadings(props.rows)
     : props.groups.flatMap((group): TableEntry[] => [{ kind: 'group', group }, ...(props.isCollapsed(group.key) ? [] : withPartHeadings(group.rows))]),
+)
+
+/**
+ * While the table is in date order, as the screen sorts every rule but the amount's, whether each entry shows its day. A payment's
+ * parts show no day, so the payment after them starts the days again, as after a heading.
+ */
+const dayShown = computed(() =>
+  sorting.value[0]?.id === 'amount'
+    ? tableEntries.value.map(() => true)
+    : daysShown(tableEntries.value.map((entry) => (entry.kind === 'group' || isPart(entry) ? null : entry.kind === 'row' ? entry.row.date : entry.whole.date))),
 )
 
 function sortableHeader(label: string, alignEnd = false) {
@@ -204,10 +215,9 @@ const COLUMNS: TableColumn<TableEntry>[] = [
           onToggle: () => emit('toggle', entry.group.key),
         })
       }
-      if (entry.kind !== 'row') {
-        return h('span', { class: 'figure whitespace-nowrap text-muted' }, dayLabel(entry.whole.date))
-      }
-      return isPart(entry) ? '' : h('span', { class: 'figure whitespace-nowrap text-muted' }, dayLabel(entry.row.date))
+      if (isPart(entry)) return ''
+      const shown = dayShown.value[row.index] ?? true
+      return h('span', { class: shown ? 'figure whitespace-nowrap text-muted' : 'sr-only' }, dayLabel(entry.kind === 'row' ? entry.row.date : entry.whole.date))
     },
   },
   {
@@ -357,7 +367,16 @@ function pickRow(_event: Event, row: EntryCell['row']): void {
 </script>
 
 <template>
-  <AppCard as="div" v-bind="menuPress" class="@container overflow-hidden" :class="{ 'row-press': picked === null }" @click="openRow" @focusin="focusIn" @focusout="focusOut">
+  <AppCard
+    as="div"
+    v-bind="menuPress"
+    class="@container overflow-hidden"
+    data-testid="transactions-table"
+    :class="{ 'row-press': picked === null }"
+    @click="openRow"
+    @focusin="focusIn"
+    @focusout="focusOut"
+  >
     <UTable
       v-model:sorting="sorting"
       :data="tableEntries"
