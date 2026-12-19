@@ -42,11 +42,11 @@ const WIDTHS = { md: 'sm:max-w-md', xl: 'sm:max-w-xl', '2xl': 'sm:max-w-2xl', '3
 const phone = usePhoneLayout()
 const reason = inject(CHANGES_REFUSED, ref(null))
 const refusal = computed(() => (props.changes ? reason.value : null))
-// A long body must not squeeze the header and footer, which keep their padding while the body scrolls. Full screen, the dialog ends above the toasts.
+// A long body must not squeeze the header and footer, which keep their padding while the body scrolls. Full screen, the dialog ends above the toasts, and its footer stays at the foot when it has no body. Centred, it keeps to the room app.css leaves above them.
 const ui = computed(() => ({
-  content: [props.width === undefined ? '@container' : `@container ${WIDTHS[props.width]}`, phone.value ? 'pb-toast-room' : ''].join(' '),
+  content: [props.width === undefined ? '@container' : `@container ${WIDTHS[props.width]}`, phone.value ? 'pb-toast-room' : 'sm:max-h-(--dialog-room) sm:translate-y-(--dialog-lift)'].join(' '),
   header: 'shrink-0',
-  footer: 'shrink-0',
+  footer: 'mt-auto shrink-0',
 }))
 
 /** What held focus as the dialog opened and the elements it sat in, nearest first. They are kept on open, since a row removed meanwhile no longer knows its parents. */
@@ -84,7 +84,7 @@ function returnFocus(event: Event): void {
     :content="{ onOpenAutoFocus: opened, onCloseAutoFocus: returnFocus }"
     :ui="ui"
   >
-    <template #body>
+    <template v-if="$slots.default || refusal !== null" #body>
       <UAlert
         v-if="refusal !== null"
         :icon="TONE_ICONS.warning"

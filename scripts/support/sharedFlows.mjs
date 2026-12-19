@@ -1,10 +1,10 @@
 /**
  * Flows that run in more than one app or on the gallery's shared components: an app's first run and the colour picker,
- * invalid field, row focus and optional select specimens. `press` clicks or taps an element handle, and `shoot` takes a screenshot
+ * invalid field, row focus, dialog and optional select specimens. `press` clicks or taps an element handle, and `shoot` takes a screenshot
  * under a name. A failure throws with what was missing.
  */
 
-import { delay, pressSelector } from './pressing.mjs'
+import { delay, motionsEnded, pressSelector } from './pressing.mjs'
 import {
   ASSETS,
   LOANS,
@@ -13,6 +13,7 @@ import {
   choose,
   chooseOption,
   clearChoice,
+  dialogGone,
   exactly,
   fill,
   firstRunAt,
@@ -21,6 +22,7 @@ import {
   ringSitsInside,
   settingsShowFile,
   shootAt,
+  toast,
   toastMatching,
   triggerReads,
 } from './flowHelpers.mjs'
@@ -201,6 +203,41 @@ export async function rowFocusFlow(page, { press, shoot }) {
     await ringSitsInside(page, row.asElement(), `${kind}, ${title}`)
   }
   await shoot('row-focus')
+}
+
+/**
+ * On the gallery: a question with no body, from AppDialog and from an edit page's Delete, shows no empty band between its
+ * title and its buttons. In a window 460 px high with a toast showing, the form dialog ends above the toast, so the toast
+ * covers none of its buttons. The visual check's report fails either fault at each shot.
+ */
+export async function dialogRoomFlow(page, { press, shoot }) {
+  for (const [opener, closer, name] of [
+    ['gallery-dialog-question', 'gallery-dialog-question-keep', 'dialog-question'],
+    ['gallery-edit-page-delete', 'edit-page-keep', 'dialog-edit-page-delete'],
+  ]) {
+    await pressSelector(page, press, `[data-testid="${opener}"]`)
+    await page.waitForSelector(`[data-testid="${closer}"]`, { visible: true, timeout: 5_000 }).catch(() => {
+      throw new Error(`${opener} opens no question`)
+    })
+    await motionsEnded(page)
+    await shoot(name)
+    await pressSelector(page, press, `[data-testid="${closer}"]`)
+    await dialogGone(page, `[data-testid="${closer}"]`)
+  }
+  const before = page.viewport()
+  try {
+    await page.setViewport({ ...before, height: 460 })
+    await pressSelector(page, press, '[data-testid="gallery-error-toast"]')
+    await toast(page, 'Not saved')
+    await pressSelector(page, press, '[data-testid="gallery-dialog-form"]')
+    await page.waitForSelector('[data-testid="gallery-dialog-save"]', { visible: true, timeout: 5_000 })
+    await motionsEnded(page)
+    await shoot('dialog-toast-room')
+    await page.keyboard.press('Escape')
+    await dialogGone(page, '[data-testid="gallery-dialog-save"]')
+  } finally {
+    await page.setViewport(before)
+  }
 }
 
 /** A loading select shows the loader, turning, where its chevron would be, and no chevron beside it. */

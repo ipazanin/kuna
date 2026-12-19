@@ -24,6 +24,7 @@
  * On every screen and at every step of a flow, a ListRow or RecordRow that opens nothing fails, other than what `support/rowsOpeningNothing.mjs` names with its reason.
  * A screen whose `daysOnce` names its table in date order fails when that table shows a day on two rows in a row under one heading, or a row hides a day other than the one above it.
  * A disabled control that is not loading fades, so none shows at full colour, and a disabled field fades by half.
+ * At every step of a flow an open dialog shows no empty body, and no toast covers a control it shows.
  * After each flow every list that renders only the rows near its window scrolls end to end, and a flow fails within seconds once its page stops answering.
  * Every step of a sync's step list shows its icon and its line, and no link under a step looks like a step's name.
  * On Company's, Spending's and Investments' Overview, Spending's Accounts, an account's page, Entries, its To review tab and a payee's page up to 1440 px, every list row's figure starts within 40rem of its name,
@@ -897,6 +898,8 @@ await withBrowser(chromeLaunch(selection.classicScrollbars), async (session) => 
               ...report.recordRowsMissed,
               ...report.fullColourDisabled,
               ...report.raggedRowDetails,
+              ...report.emptyDialogBodies,
+              ...report.dialogsUnderToasts,
             ]
             for (const problem of lingering.filter((text) => !toldOnce.has(text))) {
               toldOnce.add(problem)

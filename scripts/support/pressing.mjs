@@ -7,6 +7,14 @@ export function delay(milliseconds) {
   return new Promise((resolve) => setTimeout(resolve, milliseconds))
 }
 
+/** Waits until every running motion that ends has ended, such as a list or a dialog scaling in as it opens. */
+export async function motionsEnded(page) {
+  await page.evaluate(async () => {
+    const ending = document.getAnimations().filter((animation) => animation.playState === 'running' && animation.effect?.getComputedTiming().endTime !== Infinity)
+    await Promise.all(ending.map((animation) => animation.finished.catch(() => null)))
+  })
+}
+
 /** Waits for the element to show, scrolls it to the middle and presses it with `press`, which clicks or taps a handle. */
 export async function pressSelector(page, press, selector) {
   const handle = await page.waitForSelector(selector, { visible: true, timeout: 10_000 }).catch(() => {

@@ -78,6 +78,7 @@ provide(
 )
 const tableOpen = ref(false)
 const confirmOpen = ref(false)
+const questionOpen = ref(false)
 const errorsShown = ref(false)
 const boxTicked = ref(false)
 const radioPicked = ref('A radio picked')
@@ -366,12 +367,13 @@ const ROWS = [
   <GallerySection
     id="dialog"
     title="AppDialog"
-    description="Full screen on a phone. Delete and the like at the start of the footer, Cancel and the primary action at its end. With `save`, a dialog that adds or changes one record ends on Add for a new one and Save for a changed one, as an edit page does."
+    description="Full screen on a phone, and centred above any toasts from 640 px. A question with no body shows none. Delete and the like at the start of the footer, Cancel and the primary action at its end. With `save`, a dialog that adds or changes one record ends on Add for a new one and Save for a changed one, as an edit page does."
   >
     <div class="flex flex-wrap gap-2">
       <UButton label="A form" color="neutral" variant="outline" data-testid="gallery-dialog-form" @click="formOpen = true" />
       <UButton label="A wide table" color="neutral" variant="outline" @click="tableOpen = true" />
-      <UButton label="A confirmation" color="neutral" variant="outline" @click="confirmOpen = true" />
+      <UButton label="A confirmation" color="neutral" variant="outline" data-testid="gallery-dialog-confirm" @click="confirmOpen = true" />
+      <UButton label="A question" color="neutral" variant="outline" data-testid="gallery-dialog-question" @click="questionOpen = true" />
       <UButton label="A form saving" color="neutral" variant="outline" @click="savingOpen = true" />
       <UButton label="A form that cannot save" color="neutral" variant="outline" data-testid="gallery-dialog-refused" @click="refusedOpen = true" />
     </div>
@@ -463,6 +465,13 @@ const ROWS = [
       <template #end>
         <UButton label="Keep them" color="neutral" variant="ghost" @click="confirmOpen = false" />
         <UButton label="Delete the books" icon="i-lucide-trash-2" color="error" @click="confirmOpen = false" />
+      </template>
+    </AppDialog>
+
+    <AppDialog v-model:open="questionOpen" title="Leave without saving?" description="A question whose title and description say it all has no body, so its buttons follow the description.">
+      <template #end>
+        <UButton label="Keep editing" color="neutral" variant="ghost" data-testid="gallery-dialog-question-keep" @click="questionOpen = false" />
+        <UButton label="Leave" color="neutral" @click="questionOpen = false" />
       </template>
     </AppDialog>
   </GallerySection>

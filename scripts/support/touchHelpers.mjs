@@ -1,4 +1,4 @@
-import { delay } from './pressing.mjs'
+import { delay, motionsEnded } from './pressing.mjs'
 import { openScreen } from './openScreen.mjs'
 import { textOverlapsOn } from './textOverlap.mjs'
 
@@ -93,11 +93,9 @@ export async function expect(valuePromise, holds, message) {
  * With `within`, a selector, only the controls inside it are measured.
  */
 export async function inspect(page, scope, within = null) {
+  await motionsEnded(page)
   const report = await page.evaluate(
-    async (smallest, within) => {
-      // A list or a dialog scales in as it opens, so controls are measured once every running motion that ends has ended.
-      const ending = document.getAnimations().filter((animation) => animation.playState === 'running' && animation.effect?.getComputedTiming().endTime !== Infinity)
-      await Promise.all(ending.map((animation) => animation.finished.catch(() => null)))
+    (smallest, within) => {
       const controls = 'a[href], button, input:not([type="hidden"]), select, textarea, [role="button"], [role="switch"], [role="checkbox"], [role="combobox"], [role="tab"], [role="option"]'
       const tooSmall = []
       const toast = 'li[data-slot="base"]'

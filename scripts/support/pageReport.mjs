@@ -50,6 +50,58 @@ export function screenReportOnScreen(cardSelector) {
     raggedRowAmounts: raggedRowAmounts(),
     raggedRowDetails: raggedRowDetails(),
     farRowFigures: farRowFigures(),
+    emptyDialogBodies: emptyDialogBodies(),
+    dialogsUnderToasts: dialogsUnderToasts(),
+  }
+
+  function dialogTitleOf(dialog) {
+    return (dialog.querySelector('[data-slot="title"]')?.textContent ?? '').trim().slice(0, 48)
+  }
+
+  /** An open dialog's body that shows nothing, which leaves an empty band between its title and its buttons. */
+  function emptyDialogBodies() {
+    const found = []
+    for (const body of document.querySelectorAll('[role="dialog"] [data-slot="body"]')) {
+      if (body.getClientRects().length === 0) continue
+      const shows = [...body.querySelectorAll('*')].some((element) => element.getClientRects().length > 0 && element.getBoundingClientRect().height > 0)
+      if (!shows && body.textContent.trim() === '') found.push(`the dialog "${dialogTitleOf(body.closest('[role="dialog"]'))}" shows an empty body between its title and its buttons`)
+    }
+    return found
+  }
+
+  /** A control of an open dialog, where the dialog shows it, that a toast covers, so a tap on it reaches the toast. */
+  function dialogsUnderToasts() {
+    const toasts = [...document.querySelectorAll('li[data-slot="base"]')].map((toast) => toast.getBoundingClientRect()).filter((box) => box.height > 1)
+    if (toasts.length === 0) return []
+    const meets = (one, other) => Math.min(one.right, other.right) - Math.max(one.left, other.left) > 0.5 && Math.min(one.bottom, other.bottom) - Math.max(one.top, other.top) > 0.5
+    const found = []
+    /** The part of the control that shows, cut to every box around it inside the dialog that clips, such as a body scrolled past it. */
+    const shownPart = (control, dialog) => {
+      const { left, top, right, bottom } = control.getBoundingClientRect()
+      const shown = { left, top, right, bottom }
+      for (let around = control.parentElement; around !== null; around = around === dialog ? null : around.parentElement) {
+        if (around !== dialog && getComputedStyle(around).overflowY === 'visible') continue
+        const clip = around.getBoundingClientRect()
+        shown.left = Math.max(shown.left, clip.left)
+        shown.top = Math.max(shown.top, clip.top)
+        shown.right = Math.min(shown.right, clip.right)
+        shown.bottom = Math.min(shown.bottom, clip.bottom)
+      }
+      return shown
+    }
+    // A dialog fading out after its Save stays a moment, under the toast that Save showed.
+    for (const dialog of document.querySelectorAll('[role="dialog"]:not([data-state="closed"])')) {
+      for (const control of dialog.querySelectorAll('a[href], button, input:not([type="hidden"]), select, textarea, [role="combobox"]')) {
+        const shown = shownPart(control, dialog)
+        if (shown.right - shown.left <= 1 || shown.bottom - shown.top <= 1 || !toasts.some((toast) => meets(shown, toast))) continue
+        const name = (control.getAttribute('aria-label') || control.labels?.[0]?.textContent || control.textContent || control.getAttribute('placeholder') || '')
+          .trim()
+          .replace(/\s+/g, ' ')
+          .slice(0, 32)
+        found.push(`a toast covers "${name}" in the dialog "${dialogTitleOf(dialog)}"`)
+      }
+    }
+    return found
   }
 
   function titleOf(card) {
