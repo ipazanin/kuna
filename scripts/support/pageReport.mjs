@@ -83,7 +83,7 @@ export function screenReportOnScreen(cardSelector) {
     return found
   }
 
-  /** Below 640 px a card's header actions sit on a row of their own under its title, starting where the title does. */
+  /** Below 640 px a card's header actions sit on a row of their own under its title, starting where the title does, and a search field there ends where the title's row does. */
   function phoneHeaderActions() {
     if (window.innerWidth >= 640) return []
     const found = []
@@ -92,7 +92,12 @@ export function screenReportOnScreen(cardSelector) {
       if (titleBlock === null || actions.getClientRects().length === 0) continue
       const placed = actions.getBoundingClientRect()
       const title = titleBlock.getBoundingClientRect()
-      if (placed.top < title.bottom - 1 || Math.abs(placed.left - title.left) > 1) found.push(`"${titleOf(actions.closest('[data-app-card]'))}" keeps its header actions beside its title on a phone`)
+      const card = titleOf(actions.closest('[data-app-card]'))
+      if (placed.top < title.bottom - 1 || Math.abs(placed.left - title.left) > 1) found.push(`"${card}" keeps its header actions beside its title on a phone`)
+      for (const search of actions.querySelectorAll('input[enterkeyhint="search"]')) {
+        const field = search.closest('[data-slot="root"]').getBoundingClientRect()
+        if (Math.abs(field.right - title.right) > 1) found.push(`"${card}" holds its search field ${Math.round(field.width)} px wide in a row ${Math.round(title.width)} px wide on a phone`)
+      }
     }
     return found
   }

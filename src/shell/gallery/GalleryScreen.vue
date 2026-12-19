@@ -506,9 +506,11 @@ const payeesTotal = sumMoney(PAYEES.slice(0, 5).map((payee) => payee.cents))
             </div>
           </div>
         </AppCard>
-        <AppCard title="SearchField" subtitle="The search over a list, with a shorter placeholder on a phone and a cross once it holds text.">
-          <div class="flex flex-col gap-3 px-4 pt-3 pb-4 sm:px-5">
+        <AppCard title="SearchField" subtitle="The search over a list, with a shorter placeholder on a phone and a cross once it holds text. In a card's actions it fills their row on a phone.">
+          <template #actions>
             <SearchField v-model="gallerySearch" label="Search entries" placeholder="Payee, note, category or amount" short="Search" />
+          </template>
+          <div class="flex flex-col gap-3 px-4 pt-3 pb-4 sm:px-5">
             <SearchField v-model="gallerySearchFilled" label="Search entries" placeholder="Payee, note, category or amount" short="Search" />
           </div>
         </AppCard>

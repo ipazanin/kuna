@@ -10,7 +10,7 @@ import InfoPopover from './InfoPopover.vue'
  * The raised card every screen is built from. With a title it has a header, and with a collapse id
  * the header gets a toggle that hides the body. A header slot alone, such as a list's filters, gets the header without a title.
  * Without either it is the bare surface, for tiles.
- * The header's actions sit beside the title from 640 px while the title keeps 12rem, and on a phone on a row of their own under it.
+ * The header's actions sit beside the title from 640 px while the title keeps 12rem, and on a phone on a full row of their own under it, which a search field there fills.
  */
 const props = withDefaults(
   defineProps<{
@@ -84,7 +84,7 @@ function toggle(): void {
                 <slot name="subtitle">{{ subtitle }}</slot>
               </p>
             </div>
-            <div v-if="$slots.actions && !collapsed" class="flex shrink-0 flex-wrap items-center gap-2" data-testid="card-actions">
+            <div v-if="$slots.actions && !collapsed" class="flex shrink-0 flex-wrap items-center gap-2 max-sm:w-full" data-testid="card-actions">
               <slot name="actions" />
             </div>
           </div>
