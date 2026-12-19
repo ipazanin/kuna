@@ -353,16 +353,16 @@ function showMenu(payee: string): void {
         <tbody>
           <RecordRow :to="recordLink" data-testid="gallery-record-row">
             <th scope="row" class="text-start font-normal">
-              <DrillLink kind="record" :to="recordLink" label="Travel order 3/2026" class="font-medium text-highlighted">3/2026</DrillLink>
+              <DrillLink kind="record" :to="recordLink" label="Travel order 3/2026" in-cell class="font-medium text-highlighted">3/2026</DrillLink>
             </th>
             <td class="cell-wraps">Zagreb, three days</td>
             <td class="text-end">
-              <DrillLink kind="rows" :to="recordLink" label="Open the payout's rows"><MoneyText :cents="moneyFromCents(41_250)" /></DrillLink>
+              <DrillLink kind="rows" :to="recordLink" label="Open the payout's rows" in-cell><MoneyText :cents="moneyFromCents(41_250)" /></DrillLink>
             </td>
           </RecordRow>
           <RecordRow :to="recordLink">
             <th scope="row" class="cell-wraps text-start font-normal">
-              <DrillLink kind="record" :to="recordLink" label="Travel order 4/2026" class="font-medium text-highlighted">4/2026</DrillLink>
+              <DrillLink kind="record" :to="recordLink" label="Travel order 4/2026" in-cell class="font-medium text-highlighted">4/2026</DrillLink>
               <UCheckbox v-model="reported" class="mt-1" label="Reported" />
             </th>
             <td class="cell-wraps">Split, one day</td>
@@ -395,7 +395,7 @@ function showMenu(payee: string): void {
             @pick="pickOrder(order)"
           >
             <th scope="row" class="text-start font-normal">
-              <DrillLink kind="record" :to="null" class="font-medium text-highlighted">{{ order }}</DrillLink>
+              <DrillLink kind="record" :to="null" in-cell class="font-medium text-highlighted">{{ order }}</DrillLink>
             </th>
             <td class="text-end"><MoneyText :cents="moneyFromCents(order === '3/2026' ? 41_250 : 12_800)" /></td>
           </RecordRow>

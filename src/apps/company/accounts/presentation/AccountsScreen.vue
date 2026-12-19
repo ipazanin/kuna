@@ -149,7 +149,7 @@ const table = roomAtLeast(42)
             </tr>
             <RecordRow v-for="line in group" :key="`${line.slug} ${line.copy}`" :to="accountLink(line.slug, line.copy)" data-testid="company-account-row">
               <th scope="row" class="cell-wraps text-start align-top font-normal">
-                <DrillLink kind="record" :to="accountLink(line.slug, line.copy)" class="inline-flex items-center gap-1" :class="group === closed ? 'text-muted' : 'text-highlighted'">
+                <DrillLink kind="record" :to="accountLink(line.slug, line.copy)" in-cell class="inline-flex items-center gap-1" :class="group === closed ? 'text-muted' : 'text-highlighted'">
                   <span>{{ line.name }}</span
                   ><UIcon name="i-lucide-chevron-right" class="size-4 shrink-0 text-muted" aria-hidden="true" />
                 </DrillLink>

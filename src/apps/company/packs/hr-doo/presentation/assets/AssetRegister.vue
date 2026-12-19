@@ -132,7 +132,7 @@ const tableFits = roomAtLeast(70)
       <tbody>
         <RecordRow v-for="line in lines" :key="line.key" :to="line.to">
           <th scope="row" class="cell-wraps text-start font-normal">
-            <DrillLink kind="record" :to="line.to" :label="words.register.openAsset(line.name)" class="text-highlighted">{{ line.name }}</DrillLink>
+            <DrillLink kind="record" :to="line.to" :label="words.register.openAsset(line.name)" in-cell class="text-highlighted">{{ line.name }}</DrillLink>
             <span v-if="!line.paymentFound" class="block type-caption text-warning">{{ words.register.noPayment }}</span>
           </th>
           <td class="figure text-toned">{{ line.bought }}</td>
@@ -140,7 +140,7 @@ const tableFits = roomAtLeast(70)
           <td class="text-end"><MoneyText :cents="line.cost" /></td>
           <td class="cell-wraps text-toned">{{ line.group }}</td>
           <td class="figure cell-wraps text-end">
-            <DrillLink kind="record" :to="line.rateLink" :label="words.register.openRule(line.rate)">{{ line.rate }}</DrillLink>
+            <DrillLink kind="record" :to="line.rateLink" :label="words.register.openRule(line.rate)" in-cell>{{ line.rate }}</DrillLink>
           </td>
           <td class="text-end"><MoneyText v-if="line.charge !== null" :cents="line.charge" /><span v-else class="text-muted">–</span></td>
           <td class="text-end"><MoneyText :cents="line.accumulated" /></td>

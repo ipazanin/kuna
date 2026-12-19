@@ -47,7 +47,7 @@ const moved = computed(() => props.gains.currencyOnCash !== 0 || props.gains.hol
       <tbody>
         <RecordRow v-for="row in rows" :key="row.key" :to="row.to" data-testid="performance-currency-row">
           <th scope="row" class="cell-wraps text-start font-normal">
-            <DrillLink kind="record" :to="row.to" class="text-highlighted">{{ row.label }}</DrillLink>
+            <DrillLink kind="record" :to="row.to" in-cell class="text-highlighted">{{ row.label }}</DrillLink>
           </th>
           <td class="figure text-end">{{ row.price }}</td>
           <td class="figure text-end">{{ row.currency }}</td>

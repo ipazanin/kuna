@@ -64,6 +64,7 @@ async function markReported(trip: Trip, reported: boolean): Promise<void> {
               kind="record"
               :to="tripLink(report.trip.id, SETTLEMENT_TAB)"
               :label="said.tripLabel(report.trip.number, travellerName(report.trip.traveller, workbook.employees), destinationText(report.trip))"
+              in-cell
               >{{
                 employee === null && workbook.employees.length > 1
                   ? said.tripWithTraveller(report.trip.number, travellerName(report.trip.traveller, workbook.employees), report.trip.destination)

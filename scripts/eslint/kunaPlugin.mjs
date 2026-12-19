@@ -716,7 +716,22 @@ const virtualTableWidths = {
 
 const phoneHeightUndone = /^max-sm:(?:-m[ytb]-|min-h-0$)/
 
-/** A DrillLink that takes back its phone height by hand, with a negative block margin or min-h-0 behind max-sm:. */
+const lineLinkProps = ['in-cell', 'inCell', 'in-prose', 'inProse']
+
+const figureTable = (element) =>
+  /^(?:FigureTable|figure-table|RecordRow|record-row)$/.test(element.rawName) || (element.name === 'table' && classStringsOf(element).some((classes) => classes.split(/\s+/).includes('data-table')))
+
+/** Whether the element sits in a cell of a table of figures. A grid drawn as a table, such as a calendar of tiles, sizes its own cells. */
+const inFigureCell = (element) => {
+  let inCell = false
+  for (let parent = element.parent; parent?.type === 'VElement'; parent = parent.parent) {
+    if (parent.name === 'td' || parent.name === 'th') inCell = true
+    if (inCell && figureTable(parent)) return true
+  }
+  return false
+}
+
+/** A DrillLink that takes back its phone height by hand, with a negative block margin or min-h-0 behind max-sm:, or sits in a cell of a table of figures without in-cell or in-prose. */
 const drillLinkCells = {
   meta: { type: 'problem', schema: [] },
   create(context) {
@@ -724,7 +739,11 @@ const drillLinkCells = {
       VElement(element) {
         if (!drillLink.test(element.rawName)) return
         const names = classStringsOf(element).flatMap((classes) => classes.split(/\s+/))
-        if (names.some((name) => phoneHeightUndone.test(name))) {
+        const onItsLine = element.startTag.attributes.some(
+          (attribute) =>
+            lineLinkProps.some((name) => boundAs(attribute, name)) && !(attribute.directive && attribute.value?.expression?.type === 'Literal' && attribute.value.expression.value === false),
+        )
+        if (names.some((name) => phoneHeightUndone.test(name)) || (inFigureCell(element) && !onItsLine)) {
           context.report({
             node: element,
             message: "A link on a line among others, such as a name in a table cell, takes DrillLink's in-cell, which keeps its 44 px tap area on a phone and its line the text's height.",

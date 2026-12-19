@@ -150,13 +150,13 @@ const shownSections = computed(() => {
                 <MoneyText v-if="line.change !== null" :cents="line.change" sign="always" class="block font-normal type-caption @sm:hidden" />
               </th>
               <td class="text-end">
-                <DrillLink kind="rows" :to="line.currentTo" :label="words.openRows(line.label, review.currentLabel)">
+                <DrillLink kind="rows" :to="line.currentTo" :label="words.openRows(line.label, review.currentLabel)" in-cell>
                   <MoneyText v-if="line.emphasised" :cents="line.current" tone="outcome" />
                   <MoneyText v-else :cents="line.current" />
                 </DrillLink>
               </td>
               <td class="text-end">
-                <DrillLink v-if="line.prior !== null" kind="rows" :to="line.priorTo" :label="words.openRows(line.label, review.priorLabel ?? '')">
+                <DrillLink v-if="line.prior !== null" kind="rows" :to="line.priorTo" :label="words.openRows(line.label, review.priorLabel ?? '')" in-cell>
                   <MoneyText v-if="line.emphasised" :cents="line.prior" tone="outcome" />
                   <MoneyText v-else :cents="line.prior" class="text-muted" />
                 </DrillLink>

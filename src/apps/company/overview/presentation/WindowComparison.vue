@@ -61,7 +61,7 @@ function barStyle(change: number): Record<string, string> {
           </span>
         </th>
         <td v-for="(cell, index) in row.cells" :key="index" class="text-end" :class="{ 'hidden @md:table-cell': index >= 2 }">
-          <DrillLink kind="rows" :to="cell.to" :label="words.typicalMonth.openRows(row.label, columns[index] ?? '')">
+          <DrillLink kind="rows" :to="cell.to" :label="words.typicalMonth.openRows(row.label, columns[index] ?? '')" in-cell>
             <MoneyText v-if="row.emphasised" :cents="cell.perMonth" tone="outcome" class="font-medium" />
             <MoneyText v-else :cents="cell.perMonth" />
           </DrillLink>

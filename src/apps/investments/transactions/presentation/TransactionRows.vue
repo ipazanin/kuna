@@ -133,7 +133,7 @@ function placeAndAccount(row: Row): string {
       >
         <td class="align-top text-toned">{{ row.date }}</td>
         <th scope="row" class="cell-wraps text-start font-normal">
-          <DrillLink kind="record" :to="transactionLink(row.entry)" class="text-highlighted" data-testid="transaction-open">{{ row.kind }}</DrillLink>
+          <DrillLink kind="record" :to="transactionLink(row.entry)" in-cell class="text-highlighted" data-testid="transaction-open">{{ row.kind }}</DrillLink>
           <span class="block type-caption">{{ row.subject }}</span>
           <span v-if="row.terms !== ''" class="block type-caption">{{ row.terms }}</span>
         </th>

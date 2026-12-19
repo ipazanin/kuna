@@ -84,7 +84,7 @@ const shown = computed(() =>
         <RecordRow :to="movementLink(line.movement)" :aria-rowindex="index + 2" data-testid="movement-line">
           <td class="align-top text-toned">{{ dayLabel(line.movement.date) }}</td>
           <th scope="row" class="cell-wraps text-start align-top font-normal wrap-anywhere">
-            <DrillLink kind="record" :to="movementLink(line.movement)" class="text-highlighted">{{ line.kind }}</DrillLink>
+            <DrillLink kind="record" :to="movementLink(line.movement)" in-cell class="text-highlighted">{{ line.kind }}</DrillLink>
             <span v-if="line.movement.note !== ''" class="block type-caption">{{ line.movement.note }}</span>
             <span v-if="paidForYou(line) !== ''" class="block type-caption" data-testid="movement-line-paid-for-you">{{ paidForYou(line) }}</span>
           </th>
