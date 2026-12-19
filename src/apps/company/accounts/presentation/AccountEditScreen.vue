@@ -103,7 +103,7 @@ const {
 const back = computed(() =>
   adding.value || place.value === null ? { to: COMPANY_ACCOUNTS_ROUTE, label: words.allAccounts } : { to: accountLink(slug.value, copy.value), label: names.value.account(slug.value) },
 )
-const missing = { title: words.account, line: words.missing, icon: 'i-lucide-landmark' }
+const missing = { title: words.account, line: words.missing, description: words.missingHelp, icon: 'i-lucide-landmark' }
 const focus = computed(() => {
   const period = adding.value ? null : accountPeriodNamed(route.query.period)
   return period === null ? undefined : periodFieldId(period)

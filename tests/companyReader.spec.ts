@@ -341,7 +341,7 @@ describe('the reports the chat reads', () => {
   })
 
   it("gives each account's balance on a day as Overview counts it", () => {
-    const balances = latestBalances(ledger.workbook.transactions)
+    const balances = latestBalances(ledger.workbook)
     const figures = report('balances').figures(NEWEST)
     expect(amountLabelled(figures, 'all accounts')).toBe(balances.cashOnHand.amount)
     expect(figures).toHaveLength(balances.accounts.length + 1)

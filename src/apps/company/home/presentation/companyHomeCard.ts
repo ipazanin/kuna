@@ -13,7 +13,7 @@ export const COMPANY_HOME_CARD: AppHomeCard = {
   purpose: words.purpose,
   figures: () =>
     homeCardFigures(state, (workbook) => {
-      const { cashOnHand, toReview } = companyHomeFigures(workbook.transactions)
+      const { cashOnHand, toReview } = companyHomeFigures(workbook)
       return { amounts: [{ label: words.cashOnHand, cents: cashOnHand, tone: 'balance' }], waiting: toReview === 0 ? null : plural(words.toReview(toReview), toReview) }
     }),
 }

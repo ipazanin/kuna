@@ -64,6 +64,7 @@ import {
   clientIbansFlow,
   clientIbansFlowIn,
   companyAccountBankFromIbanFlowIn,
+  companyAccountNamedTwiceFlowIn,
   companyAccountEditFlowIn,
   companyAccountSourcesFlowIn,
   companyDialogsFlow,
@@ -1043,6 +1044,15 @@ export function companyVisualFlows({ IMPORT_FILE, IMPORT_SAMPLES }) {
       viewports: DESIGN_REVIEW_VIEWPORTS,
       modes: ['drive'],
       ...(language === 'hr' ? { queries: { drive: '&lang=hr' } } : {}),
+    })),
+    ...['en', 'hr'].map((language) => ({
+      name: language === 'en' ? 'company-account-named-twice' : 'company-account-named-twice-croatian',
+      hash: '#/company/account?account=main',
+      title: 'Main',
+      run: companyAccountNamedTwiceFlowIn(language),
+      viewports: DESIGN_REVIEW_VIEWPORTS,
+      modes: ['drive'],
+      queries: { drive: language === 'en' ? '&fake=named-twice' : '&fake=named-twice&lang=hr' },
     })),
     ...['en', 'hr'].map((language) => ({
       name: language === 'en' ? 'company-account-bank-from-iban' : 'company-account-bank-from-iban-croatian',

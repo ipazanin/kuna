@@ -19,6 +19,7 @@ import { useRates } from '../../../../shared/rates/application/pageRates'
 import { everydayRates } from '../../../../shared/rates/domain/ratesState'
 import { balanceSeries, latestBalances } from '../../cash/domain/balances'
 import { accountColours, balanceChart } from '../../cash/presentation/cashChart'
+import CashLeftOutNote from '../../cash/presentation/CashLeftOutNote.vue'
 import { words as cashWords } from '../../cash/presentation/words'
 import { useFilters } from '../../filters/application/filterStore'
 import { drillToTransactions } from '../../filters/domain/drillTarget'
@@ -100,12 +101,13 @@ const overview = computed(() => {
   const series = profitAndLossSeries(shown)
   const costs = costLabelsInSentence(shown)
   const averages = windowAverages(profitAndLossRows, window)
-  const balances = latestBalances(accountRows)
+  const cashBook = { transactions: accountRows, problems: workbook.problems }
+  const balances = latestBalances(cashBook)
   const recentRunway = runway(balances.cashOnHand, averages.last3)
   const yearRunway = runway(balances.cashOnHand, averages.last12)
   const months = monthlyProfitAndLoss(profitAndLossRows, window)
   const lastTwelve = months.filter((month) => month.complete).slice(-12)
-  const balanceMonths = balanceSeries(accountRows, window)
+  const balanceMonths = balanceSeries(cashBook, window)
   const cashMonths = balanceMonths.months.slice(-13)
   const lastMonthEnd = [...cashMonths].reverse().find((month) => month.complete) ?? null
   const cashChange = lastMonthEnd === null ? null : subtractMoney(balances.cashOnHand.amount, lastMonthEnd.total.amount)
@@ -245,6 +247,7 @@ const overview = computed(() => {
           </ul>
         </AppCard>
 
+        <CashLeftOutNote :problems="ledger.workbook.problems" />
         <DashboardGrid layout="tiles">
           <KpiTile v-for="{ amount, ...tile } in overview.tiles" :key="tile.label" v-bind="tile">
             <template v-if="amount" #value><MoneyText v-bind="amount" /></template>

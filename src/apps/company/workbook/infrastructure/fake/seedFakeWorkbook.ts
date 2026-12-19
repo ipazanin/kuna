@@ -79,6 +79,12 @@ function withMailOnly(document: WorkbookDocument): WorkbookDocument {
   return { ...document, records: { ...document.records, account: accounts } }
 }
 
+/** The books with a second account kept by hand under the main account's short name, at another IBAN, so the books read neither. */
+function withAccountNamedTwice(document: WorkbookDocument): WorkbookDocument {
+  const accounts = document.records.account ?? []
+  return { ...document, records: { ...document.records, account: [...accounts, { account: 'main', iban: 'XX00FAKE0000000000000003', sources: 'by-hand' }] } }
+}
+
 /** Each load of the fake build starts with the home welcome unanswered, unless the address says otherwise, so one check's answer does not reach the next. */
 function seedFakeStart(home: string | null): void {
   forgetKunaStart()
@@ -102,6 +108,7 @@ const CHANGES_BY_SUFFIX: readonly (readonly [suffix: string, change: DocumentCha
   ['unplaced', withUnplacedPayment],
   ['matching', withPaymentsMatched],
   ['owner-pay-counted', withDirector],
+  ['named-twice', withAccountNamedTwice],
 ]
 
 /** The change a variant makes to give the books the shape older books had, by the end of its name. */
@@ -131,7 +138,7 @@ function changedBy(changes: readonly (readonly [suffix: string, change: Document
  * in `unplaced` leaves a client payment on no invoice, so it waits to be placed, one that ends in `matching` holds books on the items
  * tab from before Kuna placed client payments, which match them to the invoices on every read, one that
  * ends in `owner-pay-counted` keeps the director on the employees tab, so every owner pay scenario of the 2027 plan is counted and the plan's owner pay categories are disabled, and one that
- * ends in `category-move` adds plan rows a category's move joins or cannot change. One that ends in `donations` adds a donation above its cap and a
+ * ends in `category-move` adds plan rows a category's move joins or cannot change, and one that ends in `named-twice` adds a second account under the main account's short name. One that ends in `donations` adds a donation above its cap and a
  * sponsorship to a listed club, each in a category of its class. The books keep every row's money on the items tab, but for a variant
  * that ends in `no-row-ids`, which holds books from before items and from before every ledger row had an id, and one that ends in
  * `refused-splits`, which holds books from before items with two splits the guards refuse.

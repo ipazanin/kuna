@@ -1,7 +1,7 @@
 import type { Money } from '../../../../shared/money/money'
 import { latestBalances } from '../../cash/domain/balances'
+import type { CashBook } from '../../cash/domain/balances'
 import { reviewCount } from '../../workbook/domain/needsReview'
-import type { Transaction } from '../../workbook/domain/workbook'
 
 /** What the company's card on the Kuna home shows. */
 export interface CompanyHomeFigures {
@@ -11,6 +11,6 @@ export interface CompanyHomeFigures {
   readonly toReview: number
 }
 
-export function companyHomeFigures(transactions: readonly Transaction[]): CompanyHomeFigures {
-  return { cashOnHand: latestBalances(transactions).cashOnHand.amount, toReview: reviewCount(transactions) }
+export function companyHomeFigures(book: CashBook): CompanyHomeFigures {
+  return { cashOnHand: latestBalances(book).cashOnHand.amount, toReview: reviewCount(book.transactions) }
 }

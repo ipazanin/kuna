@@ -124,7 +124,7 @@ describe('fake workbook', () => {
     expect(workbook.categories.find((category) => category.slug === 'vat-refund')).toMatchObject({ bucket: 'operating', roles: ['vat-settlement'] })
     expect(workbook.categories.find((category) => category.slug === 'tax-refund')?.bucket).toBe('taxes')
     expect(workbook.accounts.map((account) => account.slug)).toEqual(['legacy', 'main'])
-    const legacy = latestBalances(workbook.transactions).accounts.find((account) => account.account === 'legacy')
+    const legacy = latestBalances(workbook).accounts.find((account) => account.account === 'legacy')
     expect(legacy?.balance.amount).toBe(0)
     expect(legacy !== undefined && monthOf(legacy.asOf) < window!.partMonth).toBe(true)
   })

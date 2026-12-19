@@ -412,7 +412,7 @@ export const en = {
     searchFault: mailEn.searchFault,
     patternProblem: invoicingEn.patternProblem,
     otherCurrency: (slug: string, currency: string, workbook: string) => `${slug} is in ${currency} but the workbook counts in ${workbook}, so its amounts read as ${workbook}`,
-    namedTwice: (slug: string) => `${slug} is named on more than one row, so none of them counts`,
+    namedTwice: (slug: string) => `more than one account has the short name "${slug}", so none of them counts in cash until one is renamed`,
     mailWithoutStart: "rows_from mail needs starts_on, the first day the bank's statements bring rows of",
     startWithoutMail: "starts_on and also_from are for an account whose rows come from the bank's statements",
     notSources: (text: string) =>
@@ -522,7 +522,7 @@ export const hr: Translation<typeof en> = {
     searchFault: mailHr.searchFault,
     patternProblem: invoicingHr.patternProblem,
     otherCurrency: (slug, currency, workbook) => `„${slug}” je u valuti ${currency}, a datoteka broji u valuti ${workbook}, pa se njegovi iznosi čitaju kao ${workbook}`,
-    namedTwice: (slug) => `„${slug}” je naveden u više redaka, pa se nijedan ne broji`,
+    namedTwice: (slug) => `više računa ima kratki naziv „${slug}”, pa se nijedan ne ubraja u novac na računima dok se jedan ne preimenuje`,
     mailWithoutStart: 'rows_from mail traži starts_on, prvi dan od kojega izvodi banke donose retke',
     startWithoutMail: 'starts_on i also_from vrijede za račun čiji retci stižu iz izvoda banke',
     notSources: (text) =>

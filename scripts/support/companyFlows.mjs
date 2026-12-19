@@ -6,6 +6,8 @@
 
 import { en as companyEnglish, hr as companyCroatian } from '../../src/apps/company/words.ts'
 import { en as companyAccountsEnglish, hr as companyAccountsCroatian } from '../../src/apps/company/accounts/presentation/words.ts'
+import { en as cashEnglish, hr as cashCroatian } from '../../src/apps/company/cash/presentation/words.ts'
+import { en as companyOverviewEnglish, hr as companyOverviewCroatian } from '../../src/apps/company/overview/presentation/words.ts'
 import { en as counterpartyEnglish, hr as counterpartyCroatian } from '../../src/apps/company/counterparties/presentation/words.ts'
 import { en as invoicingEnglish, hr as invoicingCroatian } from '../../src/apps/company/invoicing/application/words.ts'
 import { capitalised } from '../../src/shared/text/capitalised.ts'
@@ -2069,6 +2071,80 @@ export function companyAccountBankFromIbanFlowIn(language) {
     await page.waitForSelector('[data-testid="company-accounts-list"]', { visible: true, timeout: 10_000 }).catch(() => {
       throw new Error('Leave on the page that adds an account does not go back to Accounts')
     })
+  }
+}
+
+/** The figure of the tile with this label on the screen, or null when no tile has it. */
+function tileFigure(page, label) {
+  return page.evaluate(
+    (wanted) =>
+      [...document.querySelectorAll('.kpi-tile')]
+        .find((tile) => tile.querySelector('.kpi-label, .kpi-link')?.textContent?.includes(wanted))
+        ?.querySelector('.figure')
+        ?.textContent?.trim() ?? null,
+    label,
+  )
+}
+
+/**
+ * On books where a second account has main's short name, the books read neither. Overview, Accounts and Year warn that cash on
+ * hand leaves out "main", and Cash on hand on Overview and Accounts is the closed legacy account's balance alone, which no main
+ * row on Accounts shows a balance beside. Each copy's page says why in a warning that quotes the name and shows no balance. The
+ * page of an account the books do not hold says there is no such account and where every account is listed.
+ */
+export function companyAccountNamedTwiceFlowIn(language) {
+  const words = language === 'en' ? companyAccountsEnglish : companyAccountsCroatian
+  const cash = language === 'en' ? cashEnglish : cashCroatian
+  const overview = language === 'en' ? companyOverviewEnglish : companyOverviewCroatian
+  const quoted = cash.quoted('main')
+  return async (page, { shoot: shootAs, inspect }) => {
+    const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
+    const warns = async (screen) => {
+      await goToRoute(page, screen.hash, '[data-testid="company-cash-left-out"]').catch(() => {
+        throw new Error(`${screen.name} does not warn that cash on hand leaves out an account whose short name another shares`)
+      })
+      await elementSays(page, '[data-testid="company-cash-left-out"]', [quoted], `${screen.name}'s warning does not quote ${quoted}`)
+    }
+
+    await warns({ name: 'Overview', hash: '#/company' })
+    const onOverview = await tileFigure(page, overview.tiles.cashOnHand)
+    await inspect?.('Overview warning that cash on hand leaves out main')
+    await shootAt(page, shoot, '[data-testid="company-cash-left-out"]', 'company-cash-left-out')
+
+    await warns({ name: 'Accounts', hash: '#/company/accounts' })
+    const rows = await page.$$eval('[data-testid="company-account-row"]', (shown) =>
+      shown.map((row) => ({
+        main: row.matches('a[href*="account=main"]') || row.querySelector('a[href*="account=main"]') !== null,
+        balance: row.querySelector('[data-testid="company-account-balance"]')?.textContent?.trim() ?? null,
+      })),
+    )
+    const mains = rows.filter((row) => row.main)
+    if (mains.length !== 2) throw new Error(`Accounts lists ${mains.length} rows of main, not its two copies`)
+    if (mains.some((row) => row.balance !== null)) throw new Error(`Accounts shows a balance beside a copy of main: ${mains.map((row) => row.balance).join(', ')}`)
+    const counted = rows.filter((row) => !row.main && row.balance !== null).map((row) => row.balance)
+    const onAccounts = await page.$eval('[data-testid="company-accounts-cash"] .figure', (figure) => figure.textContent?.trim() ?? '')
+    if (counted.length !== 1 || onAccounts !== counted[0]) throw new Error(`Cash on hand on Accounts reads ${onAccounts}, not legacy's ${counted.join(', ')} alone`)
+    if (onOverview !== onAccounts) throw new Error(`Cash on hand on Overview reads ${onOverview}, not ${onAccounts} as on Accounts`)
+    await shootAt(page, shoot, '[data-testid="company-accounts-list"]', 'company-accounts-named-twice')
+
+    for (const copy of [1, 2]) {
+      await goToRoute(page, `#/company/account?account=main${copy === 1 ? '' : `&copy=${copy}`}`, '[data-testid="company-account-unread"]').catch(() => {
+        throw new Error(`the page of copy ${copy} of main does not warn why the books do not read it`)
+      })
+      await elementSays(page, '[data-testid="company-account-unread"]', [quoted], `the warning on the page of copy ${copy} of main does not quote ${quoted}`)
+      if ((await page.$('[data-testid="company-account-balance-today"]')) !== null) throw new Error(`the page of copy ${copy} of main shows a Balance tile`)
+      await shootAt(page, shoot, '[data-testid="company-account-page"]', `company-account-named-twice-${copy}`)
+    }
+
+    await warns({ name: 'Year', hash: '#/company/year' })
+
+    for (const hash of ['#/company/account?account=nosuch', '#/company/account/edit?account=nosuch']) {
+      await goToRoute(page, hash, '[data-testid="details-missing"]').catch(() => {
+        throw new Error(`${hash} does not say the books hold no such account`)
+      })
+      await elementSays(page, '[data-testid="details-missing"]', [words.missing, words.missingHelp], `${hash} does not say there is no such account and where every account is listed`)
+    }
+    await shootAt(page, shoot, '[data-testid="details-missing"]', 'company-account-missing')
   }
 }
 

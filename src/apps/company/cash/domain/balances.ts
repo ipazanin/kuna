@@ -8,7 +8,10 @@ import { sumMoney } from '../../../../shared/money/money'
 import type { Money } from '../../../../shared/money/money'
 import { drillToTransactions, monthPeriod } from '../../filters/domain/drillTarget'
 import type { Figure } from '../../filters/domain/drillTarget'
-import type { Transaction } from '../../workbook/domain/workbook'
+import type { Transaction, Workbook } from '../../workbook/domain/workbook'
+
+/** Rows to count cash over, with the book's problems, which say what accounts the books cannot tell apart. */
+export type CashBook = Pick<Workbook, 'transactions' | 'problems'>
 
 export interface AccountBalance {
   readonly account: string
@@ -44,22 +47,41 @@ export interface BalanceSeries {
 }
 
 /**
+ * The short names the accounts tab gives more than one account, sorted. The books cannot tell which of those accounts a row is
+ * on, so their rows count in no balance until one is renamed, though they still count as income and costs.
+ */
+export function accountsOutOfCash(problems: CashBook['problems']): readonly string[] {
+  return [...new Set(problems.flatMap((problem) => (problem.reason.kind === 'account-named-twice' ? [problem.reason.account] : [])))].sort()
+}
+
+/** How many bank rows the rows are, each once however many items or owner parts it counts as. */
+export function bankRowCount(rows: readonly Transaction[]): number {
+  return new Set(rows.map((row) => row.split?.whole.id ?? row.id)).size
+}
+
+/** The book's rows on the accounts that count in cash. */
+function rowsInCash(book: CashBook): readonly Transaction[] {
+  const left = new Set(accountsOutOfCash(book.problems))
+  return left.size === 0 ? book.transactions : book.transactions.filter((transaction) => !left.has(transaction.account))
+}
+
+/**
  * Each account's latest balance. Pass every row of the accounts in view, not rows narrowed by
  * category or period, or the closing row may be missing.
  */
-export function latestBalances(accountTransactions: readonly Transaction[]): LatestBalances {
-  const newestMonth = accountTransactions.reduce<MonthKey | null>((newest, transaction) => {
+export function latestBalances(book: CashBook): LatestBalances {
+  const newestMonth = book.transactions.reduce<MonthKey | null>((newest, transaction) => {
     const month = monthOf(transaction.date)
     return newest === null || month > newest ? month : newest
   }, null)
-  const accounts = [...rowsByAccount(accountTransactions)].map(([account, rows]): AccountBalance => {
+  const accounts = [...rowsByAccount(rowsInCash(book))].map(([account, rows]): AccountBalance => {
     const closing = rows[rows.length - 1]
     return {
       account,
       balance: { amount: closing.balance, drill: drillToTransactions({ period: { preset: 'all' }, accounts: [account] }) },
       asOf: closing.date,
       firstSeen: rows[0].date,
-      transactionCount: new Set(rows.map((row) => row.split?.whole.id ?? row.id)).size,
+      transactionCount: bankRowCount(rows),
       closed: closing.balance === 0 && monthOf(closing.date) !== newestMonth,
     }
   })
@@ -77,8 +99,8 @@ export function latestBalances(accountTransactions: readonly Transaction[]): Lat
  * carries the previous balance forward, so a closed account keeps its last balance. Any number of
  * accounts. The same row rule as `latestBalances` applies to what to pass.
  */
-export function balanceSeries(accountTransactions: readonly Transaction[], window: LedgerWindow): BalanceSeries {
-  const byAccount = rowsByAccount(accountTransactions)
+export function balanceSeries(book: CashBook, window: LedgerWindow): BalanceSeries {
+  const byAccount = rowsByAccount(rowsInCash(book))
   const accounts = [...byAccount.keys()]
   const months = monthsFrom(window.firstMonth, window.partMonth).map((month): BalanceMonth => {
     const monthEnd = lastDayOf(month)
@@ -102,11 +124,11 @@ export function balanceSeries(accountTransactions: readonly Transaction[], windo
 
 /**
  * The account's closing balance on each day from its first row or `from`, whichever is later, through `to`. A day without rows
- * carries the balance before it. Empty when the account has no row on or before `to`. The same row rule as `latestBalances`
+ * carries the balance before it. Empty when the account has no row on or before `to` or counts in no cash. The same row rule as `latestBalances`
  * applies to what to pass.
  */
-export function dayBalances(accountTransactions: readonly Transaction[], account: string, from: CivilDate, to: CivilDate): readonly Money[] {
-  const rows = rowsByAccount(accountTransactions.filter((transaction) => transaction.account === account)).get(account) ?? []
+export function dayBalances(book: CashBook, account: string, from: CivilDate, to: CivilDate): readonly Money[] {
+  const rows = rowsByAccount(rowsInCash(book).filter((transaction) => transaction.account === account)).get(account) ?? []
   const first = rows[0]
   if (first === undefined || first.date > to) return []
   const start = first.date > from ? first.date : from

@@ -79,7 +79,7 @@ describe('splitLedger', () => {
       ),
     ])
 
-    expect(latestBalances(presented).cashOnHand.amount).toBe(latestBalances(ROWS).cashOnHand.amount)
+    expect(latestBalances({ transactions: presented, problems: [] }).cashOnHand.amount).toBe(latestBalances({ transactions: ROWS, problems: [] }).cashOnHand.amount)
     expect(bucketTotals(ROWS)).toMatchObject({ operating: euros(85), ownerPay: euros(0) })
     expect(bucketTotals(presented)).toMatchObject({ operating: euros(70), ownerPay: euros(15), cost: euros(85) })
   })

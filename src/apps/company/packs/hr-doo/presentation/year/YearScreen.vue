@@ -13,6 +13,8 @@ import { CATEGORIES_LINK } from '../../../../sorting/presentation/sortingLinks'
 import PageHeader from '../../../../../../shared/ui/PageHeader.vue'
 import PageTabs from '../../../../../../shared/ui/PageTabs.vue'
 import type { PageTab } from '../../../../../../shared/ui/PageTabs.vue'
+import { accountsOutOfCash } from '../../../../cash/domain/balances'
+import CashLeftOutNote from '../../../../cash/presentation/CashLeftOutNote.vue'
 import { useFilters } from '../../../../filters/application/filterStore'
 import { useSettings } from '../../../../settings/application/useSettings'
 import { useFilteredLedger } from '../../../../transactions/application/useFilteredLedger'
@@ -63,6 +65,8 @@ const ledger = computed(() => {
   const filtered = filteredLedger.value
   return filtered === null ? null : { ...filtered, workbook: hrDooWorkbook(filtered.booked) }
 })
+/** Whether cash leaves out an account whose short name another account shares, which the year's cash figures then lack. */
+const cashLeftOut = computed(() => accountsOutOfCash(ledger.value?.workbook.problems ?? []).length > 0)
 const settings = useSettings()
 const names = useDisplayNames()
 const { drillLocation } = useFilters()
@@ -212,7 +216,8 @@ const unregistered = computed(() => closed.value?.view?.unregistered ?? false)
           data-testid="planning-banner"
         />
 
-        <div v-if="missingRoles.length > 0 || noVat || unregistered || watched.length > 0" class="flex flex-col gap-3">
+        <div v-if="cashLeftOut || missingRoles.length > 0 || noVat || unregistered || watched.length > 0" class="flex flex-col gap-3">
+          <CashLeftOutNote :problems="ledger.workbook.problems" />
           <p v-for="group in watched" :key="group.confidence" class="flex items-start gap-2 type-body" data-testid="year-watched">
             <ConfidenceBadge :confidence="group.confidence" />
             <span class="min-w-0">{{ words.watchedFor(WATCHED_WORDING[group.confidence], shown.year, group.rules.map((rule) => rule.title).join(', ')) }}</span>
@@ -222,14 +227,14 @@ const unregistered = computed(() => closed.value?.view?.unregistered ?? false)
             <UIcon name="i-lucide-receipt" class="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
             <p>
               {{ words.noVatBefore }}<span class="identifier">vat</span>{{ words.noVatAfter }}
-              <DrillLink kind="record" :to="CATEGORIES_LINK" class="inline-target text-highlighted">{{ words.setOnCategories }}</DrillLink>
+              <DrillLink kind="record" :to="CATEGORIES_LINK" in-prose class="text-highlighted">{{ words.setOnCategories }}</DrillLink>
             </p>
           </div>
           <div v-if="unregistered" class="flex items-start gap-2 type-body">
             <UIcon name="i-lucide-calendar-x" class="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
             <p>
               {{ words.unregistered(shown.year) }}
-              <DrillLink kind="record" :to="{ path: '/company/settings', hash: '#company-registered' }" class="inline-target text-highlighted">{{ words.setOnSettings }}</DrillLink>
+              <DrillLink kind="record" :to="{ path: '/company/settings', hash: '#company-registered' }" in-prose class="text-highlighted">{{ words.setOnSettings }}</DrillLink>
             </p>
           </div>
         </div>

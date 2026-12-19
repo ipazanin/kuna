@@ -169,7 +169,7 @@ export function balanceSheetLines(context: BalanceSheetContext): BalanceSheet {
     ...(vat.amount > 0 ? vatJudgements : []),
   ])
   put('receivables-other', nothing(words.balance.noOtherReceivables))
-  const cash = latestBalances(rows).cashOnHand
+  const cash = latestBalances({ transactions: rows, problems: workbook.problems }).cashOnHand
   put('cash', withDrill(tracedFigure(words.balance.cash, cash.amount, 'ledger', []), cash.drill))
   put('prepaid-accrued-income', summed(words.balance.prepaidAndAccrued, [...prepaid, ...positive(accruedIncome)], 'ledger'))
 

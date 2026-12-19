@@ -438,7 +438,7 @@ function cashNowFor(context: PayoutContext, forecast: YearForecast, rows: readon
   const dueBy = lastDayOf(monthOf(forecast.asOf))
   const taxDue = forecast.cit.history.filter((entry) => entry.outstanding > 0 && entry.obligation.dueOn <= dueBy).map(outstandingFigure)
   const payDue = lastComplete === null ? [] : unpaidPay(context, forecast, lastComplete)
-  const cash = cashOnNewestBooking(rows)
+  const cash = cashOnNewestBooking({ transactions: rows, problems: context.workbook.problems })
   const fallingDue = { ...summed(words.capacity.fallingDue, [...taxDue, ...payDue], 'ledger'), on: dueBy }
   const available = summed(words.capacity.cashNow, [cash, deducted(fallingDue)], 'ledger')
   const allowed = available.amount < gross ? available.amount : gross

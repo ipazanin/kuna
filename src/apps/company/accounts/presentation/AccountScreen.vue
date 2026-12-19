@@ -8,7 +8,8 @@ import { unreadAccounts } from '../domain/accountDrafts'
 import { words as bookWords } from '../../workbook/application/words'
 import { SOURCE_NAMES } from './sourcesInWords'
 import { words } from './words'
-import { dayBalances, latestBalances } from '../../cash/domain/balances'
+import { bankRowCount, dayBalances, latestBalances } from '../../cash/domain/balances'
+import { drillToTransactions } from '../../filters/domain/drillTarget'
 import { useFilters } from '../../filters/application/filterStore'
 import LatestRowsCard from '../../overview/presentation/LatestRowsCard.vue'
 import { useFilteredLedger } from '../../transactions/application/useFilteredLedger'
@@ -33,12 +34,14 @@ import FactGrid from '../../../../shared/ui/FactGrid.vue'
 import type { Fact } from '../../../../shared/ui/FactGrid.vue'
 import KpiTile from '../../../../shared/ui/KpiTile.vue'
 import MoneyText from '../../../../shared/ui/MoneyText.vue'
+import NoteLine from '../../../../shared/ui/NoteLine.vue'
 import { detailsStateOf } from '../../../../shared/ui/detailsPage'
 
 /**
  * One bank account: the balance of its newest row with its line over the last 90 days, its bank, IBAN and currency, where its rows
  * come from on which days with how many each source brought, and the rows the bank booked last on it with a link to all of them on
- * Transactions. Edit opens its edit page, and an account only the ledger names is added from here.
+ * Transactions. Edit opens its edit page, and an account only the ledger names is added from here. An account the books do not
+ * read says why in a warning and shows a balance only while its rows still count in cash.
  */
 const { state } = useWorkbook()
 const ledger = useFilteredLedger()
@@ -60,17 +63,19 @@ const copy = computed(() => accountCopyNamed(route.query.copy))
 /** The short name as the books and the ledger's rows read it, which they give the first account that has it, or null for a later one. */
 const readSlug = computed(() => (copy.value > 1 ? null : slug.value))
 const account = computed(() => state.workbook?.accounts.find((candidate) => candidate.slug === readSlug.value) ?? null)
-const balance = computed(() => (state.workbook === null ? null : (latestBalances(state.workbook.transactions).accounts.find((candidate) => candidate.account === readSlug.value) ?? null)))
+const balance = computed(() => (state.workbook === null ? null : (latestBalances(state.workbook).accounts.find((candidate) => candidate.account === readSlug.value) ?? null)))
 /** An account the accounts tab holds that the books cannot read, which its edit page opens to fix. */
 const unread = computed(() => (account.value === null ? (unreadAccounts(state.records?.accounts ?? NO_RECORDS).find((row) => row.slug === slug.value && row.copy === copy.value) ?? null) : null))
 const pageState = computed(() => detailsStateOf(state, slug.value !== null && (account.value !== null || balance.value !== null || unread.value !== null)))
-const missing = { title: words.account, line: words.missing, icon: 'i-lucide-landmark' }
+const missing = { title: words.account, line: words.missing, description: words.missingHelp, icon: 'i-lucide-landmark' }
+/** Why the books do not read the account the tab holds, or null for one they read. */
+const unreadReason = computed(() => (unread.value === null ? null : unread.value.problem === null ? words.notRead : capitalised(bookWords.bookProblem(unread.value.problem))))
 
-/** Where its rows come from today and whether it is closed, or why the books hold it only in part. */
+/** Where its rows come from today and whether it is closed, or the IBAN of an account the books do not read. */
 const description = computed(() => {
   const shown = account.value
   const row = unread.value
-  if (row !== null) return [...(row.iban === '' ? [] : [words.ibanEnding(row.iban)]), row.problem === null ? words.notRead : bookWords.bookProblem(row.problem)].join(' · ')
+  if (row !== null) return row.iban === '' ? '' : words.ibanEnding(row.iban)
   if (shown === null) return words.notOnTab
   const source = sourceOn(shown.sources, day)
   return [source === null ? '' : SOURCE_NAMES[source], balance.value?.closed ? words.closed : ''].filter((part) => part !== '').join(' · ')
@@ -88,7 +93,7 @@ const facts = computed((): Fact[] => {
 })
 
 const trendFrom = addDays(day, 1 - TREND_DAYS)
-const trend = computed(() => (state.workbook === null || readSlug.value === null ? [] : dayBalances(state.workbook.transactions, readSlug.value, trendFrom, day)))
+const trend = computed(() => (state.workbook === null || readSlug.value === null ? [] : dayBalances(state.workbook, readSlug.value, trendFrom, day)))
 
 /** One line for each source of the account's rows, with its days and how many rows each origin brought on them. */
 const sourceLines = computed((): readonly ChangeLine[] => {
@@ -105,9 +110,12 @@ const sourceLines = computed((): readonly ChangeLine[] => {
 })
 
 const booked = computed(() => (state.workbook === null ? [] : state.workbook.transactions.filter((row) => row.account === readSlug.value)))
-const allRows = computed(() =>
-  balance.value === null ? null : { to: drillLocation(balance.value.balance.drill), label: plural(words.rows.all(balance.value.transactionCount), balance.value.transactionCount) },
-)
+/** The way to every row the bank booked on it, which stays while its balance counts in no cash. */
+const allRows = computed(() => {
+  if (readSlug.value === null || booked.value.length === 0) return null
+  const count = bankRowCount(booked.value)
+  return { to: drillLocation(drillToTransactions({ period: { preset: 'all' }, accounts: [readSlug.value] })), label: plural(words.rows.all(count), count) }
+})
 
 /** Opens the edit page at the source whose Change was pressed. */
 function changePeriod(period: number): void {
@@ -137,7 +145,8 @@ function changePeriod(period: number): void {
       />
       <UButton v-else-if="slug !== null" :to="newAccountLink(slug)" :label="words.addThis" icon="i-lucide-plus" color="neutral" variant="outline" data-testid="company-account-edit" />
     </template>
-    <DashboardGrid layout="tiles">
+    <NoteLine v-if="unreadReason !== null" tone="warning" size="body" data-testid="company-account-unread">{{ unreadReason }}</NoteLine>
+    <DashboardGrid v-if="balance !== null || unread === null" layout="tiles">
       <KpiTile
         :label="words.balance"
         :value="balance === null ? words.noRows : formatMoney(balance.balance.amount)"

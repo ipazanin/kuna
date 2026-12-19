@@ -1,10 +1,10 @@
 import { latestBalances } from '../../../../cash/domain/balances'
+import type { CashBook } from '../../../../cash/domain/balances'
 import { daysToPaid, medianInWholeDays } from '../../../../receivables/domain/daysToPaid'
 import { receivablesOf } from '../../../../receivables/domain/invoiceMatching'
 import type { Asset } from '../assets/assets'
 import { displayName } from '../../../../workbook/domain/displayName'
 import { newestBookingOf } from '../../../../workbook/domain/workbook'
-import type { Transaction } from '../../../../workbook/domain/workbook'
 import type { HrDooWorkbook } from '../hrDooPart'
 import { addDays, civilDate } from '../../../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../../../shared/calendar/civilDate'
@@ -111,7 +111,7 @@ export function cashProjection(inputs: CashInputs): CashProjection {
   const months = calendar.months
   const december = monthKey(year, 12)
   const balanceAt = (month: MonthKey): TracedFigure => {
-    const cash = latestBalances(known.transactions.filter((row) => row.date <= lastDayOf(month))).cashOnHand
+    const cash = latestBalances({ transactions: known.transactions.filter((row) => row.date <= lastDayOf(month)), problems: known.problems }).cashOnHand
     return withDrill(tracedFigure(words.cash.atMonthEnd(monthLabel(month)), cash.amount, 'ledger', []), cash.drill)
   }
   if (calendar.lastComplete !== null && calendar.lastComplete >= december) {
@@ -124,7 +124,7 @@ export function cashProjection(inputs: CashInputs): CashProjection {
 
   const runsInYear = calendar.running !== null && yearOfMonth(calendar.running) === year
   const opensIn = runsInYear ? (calendar.running as MonthKey) : monthKey(year, 1)
-  const start = runsInYear ? cashOnNewestBooking(known.transactions) : carriedStart(inputs)
+  const start = runsInYear ? cashOnNewestBooking(known) : carriedStart(inputs)
   const events = [...(runsInYear ? nowEvents(inputs, opensIn) : carriedEvents(inputs)), ...forecastEvents(inputs, opensIn, runsInYear)]
   const inYear = events.filter((event) => event.month <= december)
   const later = events.filter((event) => event.month > december)
@@ -171,9 +171,9 @@ export function cashProjection(inputs: CashInputs): CashProjection {
 }
 
 /** The bank balance on the newest booking, named with its day. */
-export function cashOnNewestBooking(transactions: readonly Transaction[]): TracedFigure {
-  const { cashOnHand } = latestBalances(transactions)
-  return withDrill({ ...tracedFigure(words.cash.cashOn, cashOnHand.amount, 'ledger', []), on: newestBookingOf(transactions) }, cashOnHand.drill)
+export function cashOnNewestBooking(book: CashBook): TracedFigure {
+  const { cashOnHand } = latestBalances(book)
+  return withDrill({ ...tracedFigure(words.cash.cashOn, cashOnHand.amount, 'ledger', []), on: newestBookingOf(book.transactions) }, cashOnHand.drill)
 }
 
 function grouped(events: readonly CashEvent[], kind: CashKind): TracedFigure[] {

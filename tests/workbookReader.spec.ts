@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { accountsOutOfCash, latestBalances } from '../src/apps/company/cash/domain/balances'
+import { moneyFromAmount } from '../src/shared/money/money'
 
 import { DEFAULT_SETTINGS } from '../src/apps/company/settings/domain/settings'
 import { ACCOUNT_RECORDS, CATEGORY_RECORDS, LEDGER_RECORDS } from '../src/apps/company/workbook/domain/coreKinds'
@@ -202,10 +204,35 @@ describe('readWorkbook', () => {
     expect(workbook.accounts.map((account) => account.slug)).toEqual(['travel'])
     expect(workbook.problems.filter((problem) => problem.tab === 'accounts').map((problem) => [problem.tab, companyLabelInWords(problem.label), companyBookWords.bookProblem(problem.reason)])).toEqual(
       [
-        ['accounts', 'main', 'main is named on more than one row, so none of them counts'],
-        ['accounts', 'Main', 'main is named on more than one row, so none of them counts'],
+        ['accounts', 'main', 'more than one account has the short name "main", so none of them counts in cash until one is renamed'],
+        ['accounts', 'Main', 'more than one account has the short name "main", so none of them counts in cash until one is renamed'],
       ],
     )
+  })
+
+  it('leaves the balance of an account named on two rows out of cash, while its rows stay in the ledger', () => {
+    const workbook = readSnapshot({
+      ...snapshotWith(
+        [
+          ['date', 'account', 'amount', 'balance', 'description'],
+          [46300, 'main', 300, 300],
+          [46300, 'travel', 40, 40],
+        ],
+        [['category', 'family', 'bucket']],
+      ),
+      accounts: sheetRowsFromValues([
+        ['account', 'iban'],
+        ['main', 'XX00FAKE0001'],
+        ['main', 'XX00FAKE0002'],
+        ['travel', ''],
+      ]),
+    }).workbook
+    const balances = latestBalances(workbook)
+
+    expect(workbook.transactions.map((row) => row.account).sort()).toEqual(['main', 'travel'])
+    expect(accountsOutOfCash(workbook.problems)).toEqual(['main'])
+    expect(balances.accounts.map((account) => account.account)).toEqual(['travel'])
+    expect(balances.cashOnHand.amount).toBe(moneyFromAmount(40))
   })
 
   it('leaves out a ledger row it cannot read and says why', () => {

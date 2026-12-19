@@ -593,7 +593,7 @@ function labelsReport({ workbook, ledger }: ReportBooks, period: string | null):
 
 function balancesReport({ workbook, ledger }: ReportBooks, period: string | null): readonly ReportFigure[] {
   const day = dayOfPeriod(period, ledger.window.newestDay)
-  const balances = latestBalances(ledger.workbook.transactions.filter((row) => row.date <= day))
+  const balances = latestBalances({ transactions: ledger.workbook.transactions.filter((row) => row.date <= day), problems: ledger.workbook.problems })
   const names = displayNamesOf(workbook)
   const currency = currencyOf(workbook)
   return [

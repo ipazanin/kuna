@@ -7,6 +7,7 @@ import { accountLink, newAccountLink } from './accountLinks'
 import { SOURCE_NAMES } from './sourcesInWords'
 import { words } from './words'
 import { latestBalances } from '../../cash/domain/balances'
+import CashLeftOutNote from '../../cash/presentation/CashLeftOutNote.vue'
 import type { AccountBalance } from '../../cash/domain/balances'
 import { unreadAccounts } from '../domain/accountDrafts'
 import { words as bookWords } from '../../workbook/application/words'
@@ -42,7 +43,7 @@ const { state } = useWorkbook()
 const names = useDisplayNames()
 const day = today()
 
-const balances = computed(() => (state.workbook === null ? null : latestBalances(state.workbook.transactions)))
+const balances = computed(() => (state.workbook === null ? null : latestBalances(state.workbook)))
 
 interface AccountLine {
   readonly slug: string
@@ -120,6 +121,7 @@ const table = roomAtLeast(42)
       </template>
     </EmptyState>
     <template v-else-if="state.workbook !== null && balances !== null">
+      <CashLeftOutNote :problems="state.workbook.problems" :linked="false" />
       <DashboardGrid v-if="balances.accounts.length > 0" layout="tiles">
         <KpiTile
           :label="overviewWords.tiles.cashOnHand"
@@ -159,7 +161,7 @@ const table = roomAtLeast(42)
               <td class="text-end align-top">
                 <MoneyText v-if="line.balance !== null && group === closed" :cents="line.balance.balance.amount" class="text-muted" data-testid="company-account-balance" />
                 <MoneyText v-else-if="line.balance !== null" :cents="line.balance.balance.amount" tone="balance" data-testid="company-account-balance" />
-                <span v-else class="type-caption">{{ words.noRows }}</span>
+                <span v-else-if="line.problem === null" class="type-caption">{{ words.noRows }}</span>
               </td>
             </RecordRow>
           </tbody>
@@ -178,7 +180,7 @@ const table = roomAtLeast(42)
                 <template #amount>
                   <MoneyText v-if="line.balance !== null && group === closed" :cents="line.balance.balance.amount" class="text-muted" data-testid="company-account-balance" />
                   <MoneyText v-else-if="line.balance !== null" :cents="line.balance.balance.amount" tone="balance" data-testid="company-account-balance" />
-                  <span v-else class="type-caption">{{ words.noRows }}</span>
+                  <span v-else-if="line.problem === null" class="type-caption">{{ words.noRows }}</span>
                 </template>
                 <template #caption>
                   <span data-testid="company-account-details">
