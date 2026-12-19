@@ -77,15 +77,22 @@ function cardKey(card: Card): string {
 /** The page scrolls the list, where a long one renders only the cards near the window. */
 const start = useTemplateRef<HTMLElement>('start')
 const cardKeys = computed(() => cards.value.map(cardKey))
+/** For each card, the index of the group heading above it, which stays rendered while the window is in its group. */
+const groupHeadings = computed(() => {
+  const headings: (number | null)[] = []
+  cards.value.forEach((card, index) => headings.push(card.kind === 'group' ? index : (headings.at(-1) ?? null)))
+  return headings
+})
 const { items, before, after, measure, focusIn, focusOut } = useVirtualRows({
   keys: () => cardKeys.value,
   estimate: (index) => (cards.value[index]?.kind === 'group' ? 56 : 72),
   start,
+  headingOf: (index) => groupHeadings.value[index] ?? null,
 })
 const shownCards = computed(() =>
-  items.value.flatMap(({ index }) => {
+  items.value.flatMap(({ index, gap }) => {
     const entry = cards.value[index]
-    return entry === undefined ? [] : [{ index, entry }]
+    return entry === undefined ? [] : [{ index, gap, entry }]
   }),
 )
 
@@ -139,7 +146,8 @@ function ownerPartNote(row: ListedRow): string | null {
     </p>
 
     <ul ref="start" class="row-list" :style="{ paddingTop: `${before}px`, paddingBottom: `${after}px` }" @focusin="focusIn" @focusout="focusOut">
-      <template v-for="{ index, entry } in shownCards" :key="cardKey(entry)">
+      <template v-for="{ index, gap, entry } in shownCards" :key="cardKey(entry)">
+        <li v-if="gap > 0" aria-hidden="true" :style="{ height: `${gap}px` }" />
         <li v-if="entry.kind === 'group'" :ref="measure" :data-index="index" class="group-heading" data-testid="transaction-group">
           <h2>
             <TransactionGroupHeading :group="entry.group" :expanded="!isCollapsed(entry.group.key)" :bucket-labels="bucketLabels" @toggle="emit('toggle', entry.group.key)" />

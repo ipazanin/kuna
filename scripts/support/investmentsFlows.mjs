@@ -792,6 +792,44 @@ export function investmentsTypedFactsFlowIn(language) {
 }
 
 /**
+ * Runs in the page: scrolls the list form of Investments Transactions on `?investments=busy-month` from the heading of Oct 2026, a month
+ * of more than ten records, to that month's last record. Returns how many records the month holds and the heading's offset from the bars
+ * at each step, which stays 0 while the heading sticks.
+ */
+export async function busyMonthHeadingOffsets() {
+  const band = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sticky-band')) || 0
+  const headings = [...document.querySelectorAll('[data-testid="transactions-rows"] [data-testid="transactions-month"]')]
+  const heading = headings.find((element) => element.textContent?.includes('Oct 2026'))
+  const next = headings[headings.indexOf(heading) + 1]
+  const rows = [...document.querySelectorAll('[data-testid="transactions-rows"] [data-testid="transaction-row"]')].filter(
+    (row) => heading.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING && (next === undefined || next.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_PRECEDING),
+  )
+  const seen = []
+  window.scrollBy(0, heading.getBoundingClientRect().top - band)
+  while (rows.at(-1).getBoundingClientRect().top > band + heading.getBoundingClientRect().height) {
+    window.scrollBy(0, 60)
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+    seen.push(Math.round(heading.getBoundingClientRect().top - band))
+  }
+  return { records: rows.length, seen }
+}
+
+/** Whether the busy month's heading stayed below the bars through every step of `busyMonthHeadingOffsets`. */
+export function headingHeld({ records, seen }) {
+  return records > 10 && seen.length > 10 && seen.every((offset) => Math.abs(offset) <= 1)
+}
+
+/** Wherever Investments Transactions shows its list rather than its table, a month heading stays below the bars through a month of more than ten records. */
+export async function investmentsBusyMonthFlow(page, { shoot }) {
+  await page.waitForSelector('[data-testid="transaction-row"]', { visible: true })
+  if ((await page.$('[data-testid="transactions-rows"]')) === null) return
+  await page.waitForFunction(() => [...document.querySelectorAll('[data-testid="transactions-month"]')].some((heading) => heading.textContent?.includes('Oct 2026')))
+  const offsets = await page.evaluate(busyMonthHeadingOffsets)
+  if (!headingHeld(offsets)) throw new Error(`a month heading of the list left the top before its month ended (got ${JSON.stringify(offsets)})`)
+  await shoot('investments-transactions-busy-month-list')
+}
+
+/**
  * A cursor a little beside the 8 Sep buy on Example Tech's daily Price chart still opens that buy's tooltip, though
  * a day on the long line is about a pixel wide. The buy dots are found by their colour on the canvas, then the
  * pointer moves out from inside the dot until the tooltip stops naming it.

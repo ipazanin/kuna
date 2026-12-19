@@ -2609,7 +2609,7 @@ value, gain, weight or last day, with subtotals per group and the total at the f
 holding is a row of two lines that opens its page. Each group starts with a heading on the elevated
 surface under a strong line, with space above every group but the first, that names how many holdings
 and cash balances it lists. On a phone the heading also gives the group's value and its share of the
-whole, and it stays below the top bar while its group scrolls under it. Investments Transactions and
+whole, and wherever the list shows it stays below the top bar while its group scrolls under it. Investments Transactions and
 the Income, Coming and Costs tabs and the Tax screen's lists head their months and years the same way, through
 the one `group-row` rule of `app.css`. A holding's page
 at `#/investments/holding?instrument=<uuid>` shows its value beside its total return, split into price,

@@ -266,6 +266,7 @@ const INVESTMENTS = [
   'investments-holding-row',
   'investments-holding-dot',
   'investments-holdings-class-part',
+  'investments-transactions-month-heading',
   'investments-holding-type-mix',
   'investments-holding-paste-factsheet',
   'investments-holding-ask-again',

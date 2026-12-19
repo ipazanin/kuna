@@ -10,6 +10,7 @@ import {
   investmentsAddHeldFlow,
   investmentsBinnedFlow,
   investmentsBondFlowIn,
+  investmentsBusyMonthFlow,
   investmentsClosesImportFlowIn,
   investmentsPagesFlowIn,
   investmentsEditorFlow,
@@ -224,6 +225,15 @@ export function investmentsVisualFlows({ CHAT_ATTACHMENT_SAMPLES, WORKBOOK_SAMPL
       viewports: DESIGN_REVIEW_VIEWPORTS,
       modes: ['drive'],
       queries: { drive: '&investments=sample' },
+    },
+    {
+      name: 'investments-transactions-busy-month',
+      hash: '#/investments/transactions',
+      title: 'Transactions',
+      run: investmentsBusyMonthFlow,
+      viewports: ['small-tablet', 'tablet', 'tablet-wide'],
+      modes: ['drive'],
+      queries: { drive: '&investments=busy-month' },
     },
     {
       name: 'investments-transactions-pages',

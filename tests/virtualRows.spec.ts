@@ -23,4 +23,11 @@ describe('renderedIndexes', () => {
   it('forgets a focused item the list no longer holds', () => {
     expect(renderedIndexes(range(200, 0, 1), 500)).toEqual([0, 1, 2, 3])
   })
+
+  it('keeps the heading of the group the window starts in, so a sticky heading stays through its whole group', () => {
+    const headingOf = (index: number) => (index < 400 ? 0 : 400)
+    expect(renderedIndexes(range(1000, 500, 502), null, headingOf)).toEqual([400, 498, 499, 500, 501, 502, 503, 504])
+    expect(renderedIndexes(range(1000, 401, 403), null, headingOf)).toEqual([399, 400, 401, 402, 403, 404, 405])
+    expect(renderedIndexes(range(1000, 500, 502), 495, headingOf)).toEqual([400, 495, 496, 497, 498, 499, 500, 501, 502, 503, 504])
+  })
 })

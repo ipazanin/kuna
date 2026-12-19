@@ -242,9 +242,9 @@ html {
 
 /*
  * The heading of a group of rows, such as a class of holdings or a month of records: a table row, or the heading over a
- * phone's list. It sits on the elevated surface under a strong line, in the weight of a total, with space before every
- * group but the first. On a phone the heading stays below the bars at the top while its group scrolls under it. A table's
- * row does not, since the table scrolls inside its own frame.
+ * list. It sits on the elevated surface under a strong line, in the weight of a total, with space before every group but
+ * the first. A list's heading stays below the bars at the top while its group scrolls under it, at whatever width the list
+ * shows. A table's row does not, since the table scrolls inside its own frame.
  */
 .data-table .group-row > *,
 .group-row:not(tr) {
@@ -265,12 +265,10 @@ section + section > .group-row:not(tr) {
 }
 
 /* A heading that its next one pushes up slides under the page's sticky bars, such as the selection bar, and not over their buttons. */
-@media (max-width: 639px) {
-  .group-row:not(tr) {
-    position: sticky;
-    top: var(--sticky-band);
-    z-index: calc(var(--z-index-control) - 1);
-  }
+.group-row:not(tr) {
+  position: sticky;
+  top: var(--sticky-band);
+  z-index: calc(var(--z-index-control) - 1);
 }
 
 /* A picked OptionalSelect shows its cross beside the chevron, and the field's text stops short of both. */

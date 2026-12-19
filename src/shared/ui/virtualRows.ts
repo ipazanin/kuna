@@ -11,15 +11,19 @@ const OVERSCAN = 6
 
 /**
  * The items of a list to render: every one of a short list, and otherwise those in the window with a few beyond, stretched to reach
- * the item that holds the keyboard's focus, so the focused row never unmounts under the person using it.
+ * the item that holds the keyboard's focus, so the focused row never unmounts under the person using it. The heading of the group
+ * the window starts in renders too, so a sticky heading stays at the top through its whole group.
  */
-export function renderedIndexes(range: Range, focused: number | null): number[] {
+export function renderedIndexes(range: Range, focused: number | null, headingOf: (index: number) => number | null = () => null): number[] {
   if (range.count <= WHOLE_UP_TO) return Array.from({ length: range.count }, (_, index) => index)
   const shown = defaultRangeExtractor(range)
-  if (focused === null || focused >= range.count || shown.length === 0) return shown
-  const first = Math.min(shown[0]!, focused)
-  const last = Math.max(shown.at(-1)!, focused)
-  return Array.from({ length: last - first + 1 }, (_, index) => first + index)
+  if (shown.length === 0) return shown
+  const kept = focused !== null && focused < range.count ? [focused] : []
+  const first = Math.min(shown[0]!, ...kept)
+  const last = Math.max(shown.at(-1)!, ...kept)
+  const stretched = Array.from({ length: last - first + 1 }, (_, index) => first + index)
+  const heading = headingOf(range.startIndex)
+  return heading === null || heading >= first ? stretched : [heading, ...stretched]
 }
 
 /** The index of the list item that holds the keyboard's focus, from the `data-index` each item carries, or null while focus is elsewhere. */
@@ -46,12 +50,15 @@ export interface VirtualRowsOptions {
   /** The element the items start at: its top edge, or its bottom edge for a table's head. */
   readonly start: Readonly<Ref<Element | null>>
   readonly startEdge?: () => 'top' | 'bottom'
+  /** The index of the heading over an item, for a list whose headings are items of their own. */
+  readonly headingOf?: (index: number) => number | null
 }
 
 /**
  * A long list that renders only the items near the window as the page scrolls, with the room the others take above and below, so
  * a year of entries scrolls as one list. Each rendered item carries `data-index` and the `measure` ref, so items of any height,
- * such as a split entry or a day under its heading, take their own room. The list binds `focusIn` and `focusOut`.
+ * such as a split entry or a day under its heading, take their own room. The list binds `focusIn` and `focusOut`. A list given
+ * `headingOf` renders each item's `gap` as room before it, and puts a sticky heading in an element that spans its whole group.
  */
 export function useVirtualRows(options: VirtualRowsOptions) {
   const { focused, focusIn, focusOut } = useFocusedItem()
@@ -74,7 +81,7 @@ export function useVirtualRows(options: VirtualRowsOptions) {
         getItemKey: (index: number) => keys[index] ?? index,
         overscan: OVERSCAN,
         scrollMargin: margin.value,
-        rangeExtractor: (range: Range) => renderedIndexes(range, kept),
+        rangeExtractor: (range: Range) => renderedIndexes(range, kept, options.headingOf),
         onChange: measureMargin,
       }
     }),
@@ -92,7 +99,8 @@ export function useVirtualRows(options: VirtualRowsOptions) {
   })
   onBeforeUnmount(() => observer?.disconnect())
 
-  const items = computed(() => virtualizer.value.getVirtualItems())
+  /** Each rendered item with the room in px of the items not rendered between it and the one before, which only a kept heading leaves. */
+  const items = computed(() => virtualizer.value.getVirtualItems().map((item, place, all) => ({ ...item, gap: place === 0 ? 0 : Math.max(0, item.start - all[place - 1]!.end) })))
   const before = computed(() => Math.max(0, (items.value[0]?.start ?? margin.value) - margin.value))
   const after = computed(() => Math.max(0, virtualizer.value.getTotalSize() + margin.value - (items.value.at(-1)?.end ?? margin.value)))
 

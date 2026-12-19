@@ -1,5 +1,6 @@
 import { returnFill } from '../../src/apps/investments/performance/presentation/returnFill.ts'
 import { focusIsIn, shootAt } from './flowHelpers.mjs'
+import { busyMonthHeadingOffsets, headingHeld } from './investmentsFlows.mjs'
 import { openScreen } from './openScreen.mjs'
 import { delay, typeDay } from './pressing.mjs'
 import { settleCharts } from './settleCharts.mjs'
@@ -105,6 +106,16 @@ export function investmentsTouchSteps({ page, width, shoot, BASE }) {
     )
     await inspect(page, `${width}px Holdings grouped by currency`)
     await shoot('investments-holdings-by-currency')
+  })
+
+  // A month of more than ten records on Investments Transactions, more than one run of rows: its heading stays below the top bar while every one of its records scrolls under it.
+  step('investments-transactions-month-heading', async () => {
+    await openScreen(page, `${BASE}?theme=dark&investments=busy-month&load=${Date.now()}#/investments/transactions`, { waitUntil: 'networkidle0' })
+    await waitForTitle(page, 'Transactions')
+    await waitForText(page, '[data-testid="transactions-rows"] [data-testid="transactions-month"]', 'Oct 2026')
+    await expect(page.evaluate(busyMonthHeadingOffsets), headingHeld, 'a month heading on the phone left the top before its month ended')
+    await inspect(page, `${width}px Transactions scrolled into a busy month`)
+    await shoot('investments-transactions-busy-month')
   })
 
   /** Leaves the holding's edit page by Cancel, tapping Leave when it asks about changes not saved. */
