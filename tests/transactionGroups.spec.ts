@@ -4,7 +4,7 @@ import { listedRows } from '../src/apps/company/transactions/domain/listedRows'
 import { groupTransactions } from '../src/apps/company/transactions/domain/transactionGroups'
 import type { CategoryGroup, CounterpartyGroup, MonthGroup } from '../src/apps/company/transactions/domain/transactionGroups'
 import { counterpartyLabels } from '../src/apps/company/workbook/domain/counterpartyIdentity'
-import { euros, ledger, windowOf } from './fixtures/ledger'
+import { NO_CARD_SETTLEMENT, euros, ledger, windowOf } from './fixtures/ledger'
 
 const transactions = ledger([
   { date: '2026-07-04', amount: 8000, category: 'revenue', counterparty: 'Northwind', iban: 'HR6212345670000000001' },
@@ -16,7 +16,7 @@ const transactions = ledger([
   { date: '2026-09-02', amount: -50, category: 'zzz-test', counterparty: 'Brightdesk' },
 ])
 const rows = listedRows(transactions, [])
-const context = { window: windowOf('2026-07-04', '2026-09-02'), counterpartyLabels: counterpartyLabels(transactions) }
+const context = { window: windowOf('2026-07-04', '2026-09-02'), counterpartyLabels: counterpartyLabels(transactions, NO_CARD_SETTLEMENT), cardSettlementIbans: NO_CARD_SETTLEMENT }
 
 describe('groupTransactions by category', () => {
   const groups = groupTransactions(rows, 'category', context) as CategoryGroup[]
@@ -77,6 +77,23 @@ describe('groupTransactions by counterparty', () => {
       ['CONTOSO', '', { of: 'money-in', fraction: 1900 / 9900 }],
       ['BRIGHTDESK', '', { of: 'money-out', fraction: 1050 / 4450 }],
       ['ALEX', '', { of: 'money-out', fraction: 400 / 4450 }],
+    ])
+  })
+
+  it('groups card purchases under their merchants, with no IBAN, rather than under the bank that settled them', () => {
+    const settlement = 'XX00FAKE0003'
+    const cards = ledger([
+      { date: '2026-08-10', amount: -40, counterparty: 'Example Bank d.d. · TRAM TICKETS,EXAMPLE.ORG', iban: settlement, category: 'travel' },
+      { date: '2026-08-12', amount: -30, counterparty: 'Example Bank d.d. · BAKERY ROW,EXAMPLE CITY', iban: settlement, category: 'equipment' },
+    ])
+    const cardAccounts = new Set([settlement])
+    const cardContext = { ...context, counterpartyLabels: counterpartyLabels(cards, cardAccounts), cardSettlementIbans: cardAccounts }
+
+    const merchants = groupTransactions(listedRows(cards, []), 'counterparty', cardContext) as CounterpartyGroup[]
+
+    expect(merchants.map((group) => [group.key, group.label, group.iban])).toEqual([
+      ['name:TRAM TICKETS,EXAMPLE.ORG', 'TRAM TICKETS,EXAMPLE.ORG', ''],
+      ['name:BAKERY ROW,EXAMPLE CITY', 'BAKERY ROW,EXAMPLE CITY', ''],
     ])
   })
 })

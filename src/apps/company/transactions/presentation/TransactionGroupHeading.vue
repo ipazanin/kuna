@@ -11,10 +11,11 @@ import CutText from '../../../../shared/ui/CutText.vue'
 import DrillLink from '../../../../shared/ui/DrillLink.vue'
 import MoneyText from '../../../../shared/ui/MoneyText.vue'
 import { plural } from '../../../../shared/text/translation'
-import { counterpartyLink } from '../../counterparties/presentation/counterpartyLinks'
+import { counterpartyGroupLink } from '../../counterparties/presentation/counterpartyLinks'
 import { inSentence } from '../../settings/presentation/profitAndLossWords'
 import { categoryLink } from '../../sorting/presentation/sortingLinks'
 import { useDisplayNames } from '../../workbook/application/useDisplayNames'
+import { namedCounterpartyKey } from '../../workbook/domain/counterpartyIdentity'
 import { isDefinedBucket } from '../../workbook/domain/bucket'
 import type { DefinedBucket } from '../../workbook/domain/bucket'
 import { useCategoryColours } from '../../workbook/presentation/categoryColours'
@@ -75,7 +76,7 @@ const groupName = computed(() => {
 const page = computed<RouteLocationRaw | null>(() => {
   const shown = props.group
   if (shown.kind === 'category') return shown.category === '' ? null : categoryLink(shown.category)
-  if (shown.kind === 'counterparty') return shown.label === '' && shown.iban === '' ? null : counterpartyLink(shown.key)
+  if (shown.kind === 'counterparty') return counterpartyGroupLink({ counterparty: namedCounterpartyKey(shown.key, shown.label, shown.iban) })
   return null
 })
 </script>

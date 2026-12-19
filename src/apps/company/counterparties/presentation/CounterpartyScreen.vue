@@ -44,7 +44,10 @@ const route = useRoute()
 
 const key = computed(() => counterpartyKeyNamed(route.query.counterparty))
 const ledger = computed(() => (state.workbook === null ? null : countedLedger(state.workbook, DEFAULT_FILTERS, installedPack().vatOnPrivateShare)))
-const figures = computed(() => (state.workbook === null || key.value === null ? null : counterpartyFigures(state.workbook.transactions, ledger.value?.workbook.transactions ?? [], key.value)))
+const cardSettlementIbans = computed(() => new Set(state.workbook?.settings.cardSettlementIbans))
+const figures = computed(() =>
+  state.workbook === null || key.value === null ? null : counterpartyFigures(state.workbook.transactions, ledger.value?.workbook.transactions ?? [], key.value, cardSettlementIbans.value),
+)
 const pageState = computed(() => detailsStateOf(state, figures.value !== null))
 const back = { to: COMPANY_TRANSACTIONS_ROUTE, label: words.page.allTransactions }
 const missing = { title: words.page.counterparty, line: words.page.missing, description: words.page.missingHelp, icon: 'i-lucide-search-x' }
@@ -73,7 +76,7 @@ const categories = computed(() =>
   })),
 )
 
-const rows = computed(() => (ledger.value === null || key.value === null ? [] : listedRows(rowsWithCounterparty(ledger.value.workbook.transactions, key.value), [])))
+const rows = computed(() => (ledger.value === null || key.value === null ? [] : listedRows(rowsWithCounterparty(ledger.value.workbook.transactions, key.value, cardSettlementIbans.value), [])))
 
 function rowTitle(listed: ListedRow): string {
   return listed.category === '' ? transactionWords.noCategory : names.value.category(listed.category)

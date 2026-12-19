@@ -26,7 +26,7 @@ import { listedRows } from '../../../../transactions/domain/listedRows'
 import LedgerRowsCard from '../../../../transactions/presentation/LedgerRowsCard.vue'
 import { useDisplayNames } from '../../../../workbook/application/useDisplayNames'
 import { useWorkbook } from '../../../../workbook/application/workbookStore'
-import { counterpartyIdentity } from '../../../../workbook/domain/counterpartyIdentity'
+import { counterpartyKeyOfIban } from '../../../../workbook/domain/counterpartyIdentity'
 import { employeeStanding } from '../../domain/employees/employeeStanding'
 import type { EmployeePay } from '../../domain/employees/employeeStanding'
 import { hrDooWorkbook } from '../../domain/hrDooPart'
@@ -75,8 +75,9 @@ const facts = computed((): Fact[] => {
   const shown = employee.value
   const workbook = booked.value
   if (shown === null || workbook === null) return []
-  const counterparties = shown.ibans.map((iban) => ({ iban, key: counterpartyIdentity({ counterparty: '', counterpartyIban: iban }).key }))
-  const everyPaid = counterparties.length > 0 && counterparties.every(({ key }) => rowsWithCounterparty(workbook.transactions, key).length > 0)
+  const counterparties = shown.ibans.map((iban) => ({ iban, key: counterpartyKeyOfIban(iban) }))
+  const cardSettlementIbans = new Set(workbook.settings.cardSettlementIbans)
+  const everyPaid = counterparties.length > 0 && counterparties.every(({ key }) => rowsWithCounterparty(workbook.transactions, key, cardSettlementIbans).length > 0)
   const text = (label: string, value: string, wide = false): Fact[] => (value === '' ? [] : [{ label, value, wide }])
   const yesOrNo = (flag: boolean) => (flag ? said.yes : said.no)
   return [

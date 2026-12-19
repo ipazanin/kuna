@@ -3,16 +3,16 @@ import { describe, expect, it } from 'vitest'
 import { counterpartyIdentity, counterpartyLabels } from '../src/apps/company/workbook/domain/counterpartyIdentity'
 import { topCounterparties } from '../src/apps/company/spending/domain/topCounterparties'
 import { PACK_CATEGORIES } from './fixtures/hrDooCategories'
-import { euros, ledger, windowOf } from './fixtures/ledger'
+import { NO_CARD_SETTLEMENT, euros, ledger, windowOf } from './fixtures/ledger'
 import { withSplit } from './fixtures/splits'
 
 describe('counterpartyIdentity', () => {
   it('goes by IBAN when the row has one, whatever the name says', () => {
-    expect(counterpartyIdentity({ counterparty: 'RELATIVE, VL. MARKO EXAMPLE', counterpartyIban: 'XX00FAKE0001' }).key).toBe('iban:XX00FAKE0001')
+    expect(counterpartyIdentity({ counterparty: 'RELATIVE, VL. MARKO EXAMPLE', counterpartyIban: 'XX00FAKE0001' }, NO_CARD_SETTLEMENT).key).toBe('iban:XX00FAKE0001')
   })
 
   it('falls back to the folded name before the description mark', () => {
-    expect(counterpartyIdentity({ counterparty: 'Café Šime · lunch with a client', counterpartyIban: '' })).toEqual({
+    expect(counterpartyIdentity({ counterparty: 'Café Šime · lunch with a client', counterpartyIban: '' }, NO_CARD_SETTLEMENT)).toEqual({
       key: 'name:CAFE SIME',
       foldedName: 'CAFE SIME',
       writtenName: 'Café Šime',
@@ -30,22 +30,31 @@ describe('counterpartyIdentity', () => {
       writtenName: 'TRAM TICKETS,EXAMPLE.ORG',
       iban: '',
     })
-    expect(counterpartyIdentity(cardPurchase).key).toBe('iban:XX00 FAKE 0003')
+    expect(counterpartyIdentity(cardPurchase, NO_CARD_SETTLEMENT).key).toBe('iban:XX00 FAKE 0003')
   })
 })
 
 describe('counterpartyLabels', () => {
   it('labels each key with its alphabetically first folded spelling', () => {
-    const labels = counterpartyLabels([
-      { counterparty: 'Žuta tiskara d.o.o.', counterpartyIban: 'XX00FAKE0001' },
-      { counterparty: 'ZUTA TISKARA', counterpartyIban: 'XX00FAKE0001' },
-      { counterparty: 'Bistro Harbour · lunch', counterpartyIban: '' },
-    ])
+    const labels = counterpartyLabels(
+      [
+        { counterparty: 'Žuta tiskara d.o.o.', counterpartyIban: 'XX00FAKE0001' },
+        { counterparty: 'ZUTA TISKARA', counterpartyIban: 'XX00FAKE0001' },
+        { counterparty: 'Bistro Harbour · lunch', counterpartyIban: '' },
+      ],
+      NO_CARD_SETTLEMENT,
+    )
 
     expect([...labels]).toEqual([
       ['iban:XX00FAKE0001', 'ZUTA TISKARA'],
       ['name:BISTRO HARBOUR', 'BISTRO HARBOUR'],
     ])
+  })
+
+  it('labels a card purchase by its merchant, so the filter offers the merchant and not the bank', () => {
+    const labels = counterpartyLabels([{ counterparty: 'Example Bank d.d. · TRAM TICKETS,EXAMPLE.ORG', counterpartyIban: 'XX00FAKE0003' }], new Set(['XX00FAKE0003']))
+
+    expect([...labels]).toEqual([['name:TRAM TICKETS,EXAMPLE.ORG', 'TRAM TICKETS,EXAMPLE.ORG']])
   })
 })
 
@@ -62,7 +71,7 @@ describe('topCounterparties', () => {
   ])
   const window = windowOf('2026-07-03', '2026-10-01')
   const thirdQuarter = { preset: 'quarter', year: 2026, quarter: 3 } as const
-  const top = topCounterparties(rows, thirdQuarter, window)
+  const top = topCounterparties(rows, thirdQuarter, window, NO_CARD_SETTLEMENT)
 
   it('ranks debits by counterparty, leaving out neutral and financing but not unclassified rows', () => {
     expect(top.map((payee) => [payee.label, payee.total, payee.transactionCount])).toEqual([
@@ -79,7 +88,7 @@ describe('topCounterparties', () => {
       { date: '2026-08-03', amount: -10, counterparty: 'Pixel Studio', iban: 'XX00FAKE0002' },
       { date: '2026-09-03', amount: -10, counterparty: '  Pixel   Studio · design work', iban: 'XX00FAKE0002' },
     ])
-    expect(topCounterparties(often, thirdQuarter, window)[0]?.label).toBe('Pixel Studio')
+    expect(topCounterparties(often, thirdQuarter, window, NO_CARD_SETTLEMENT)[0]?.label).toBe('Pixel Studio')
   })
 
   it('draws the 12 months up to the end of the period, whatever its length', () => {
@@ -94,7 +103,7 @@ describe('topCounterparties', () => {
   })
 
   it('ends the strip of a rolling window with the month so far', () => {
-    const strip = topCounterparties(rows, { preset: 'l3' }, window).find((payee) => payee.key === 'iban:XX00FAKE0001')?.strip ?? []
+    const strip = topCounterparties(rows, { preset: 'l3' }, window, NO_CARD_SETTLEMENT).find((payee) => payee.key === 'iban:XX00FAKE0001')?.strip ?? []
     expect(strip.slice(-3).map((cell) => cell.month)).toEqual(['2026-08', '2026-09', '2026-10'])
   })
 
@@ -110,7 +119,7 @@ describe('topCounterparties', () => {
       { date: '2026-05-01', amount: 1, counterparty: 'Bank' },
     ])
     // The ledger covers January to April in full: four strip months, paid in all four by Rent.
-    const rhythms = topCounterparties(rows, { preset: 'all' }, windowOf('2026-01-01', '2026-05-01')).map((payee) => [payee.label, payee.rhythm])
+    const rhythms = topCounterparties(rows, { preset: 'all' }, windowOf('2026-01-01', '2026-05-01'), NO_CARD_SETTLEMENT).map((payee) => [payee.label, payee.rhythm])
 
     expect(rhythms).toEqual([
       ['Laptop Store', 'one-off'],
@@ -130,7 +139,7 @@ describe('topCounterparties', () => {
       ],
       PACK_CATEGORIES,
     )
-    const [shop] = topCounterparties(rows, { preset: 'all' }, windowOf('2026-01-01', '2026-05-01'))
+    const [shop] = topCounterparties(rows, { preset: 'all' }, windowOf('2026-01-01', '2026-05-01'), NO_CARD_SETTLEMENT)
 
     expect([shop?.transactionCount, shop?.rhythm]).toEqual([1, 'one-off'])
     expect(shop?.categories.map((part) => [part.category, part.amount.amount, part.transactionCount])).toEqual([
@@ -146,7 +155,7 @@ describe('topCounterparties', () => {
       { date: '2026-09-05', amount: -1500, counterparty: 'Alex Example', iban: 'XX00FAKE0020', category: 'salary-net' },
       { date: '2026-09-07', amount: -40, counterparty: 'Alex Example', iban: 'XX00FAKE0020', category: 'zzz-test' },
     ])
-    const [alex] = topCounterparties(owner, thirdQuarter, window)
+    const [alex] = topCounterparties(owner, thirdQuarter, window, NO_CARD_SETTLEMENT)
 
     expect(alex?.categories.map((part) => [part.category, part.bucket, part.amount.amount, part.transactionCount])).toEqual([
       ['salary-net', 'owner-pay', euros(3000), 2],
@@ -161,7 +170,23 @@ describe('topCounterparties', () => {
     })
   })
 
+  it('ranks card purchases under their merchants, not under the bank that settled them', () => {
+    const settlement = 'XX00FAKE0003'
+    const cards = ledger([
+      { date: '2026-08-10', amount: -40, counterparty: 'Example Bank d.d. · TRAM TICKETS,EXAMPLE.ORG', iban: settlement, category: 'travel' },
+      { date: '2026-09-10', amount: -25, counterparty: 'Example Bank d.d. · TRAM TICKETS,EXAMPLE.ORG', iban: settlement, category: 'travel' },
+      { date: '2026-09-12', amount: -30, counterparty: 'Example Bank d.d. · BAKERY ROW,EXAMPLE CITY', iban: settlement, category: 'equipment' },
+    ])
+
+    const payees = topCounterparties(cards, thirdQuarter, window, new Set([settlement]))
+
+    expect(payees.map((payee) => [payee.key, payee.label, payee.total])).toEqual([
+      ['name:TRAM TICKETS,EXAMPLE.ORG', 'TRAM TICKETS,EXAMPLE.ORG', euros(65)],
+      ['name:BAKERY ROW,EXAMPLE CITY', 'BAKERY ROW,EXAMPLE CITY', euros(30)],
+    ])
+  })
+
   it('keeps to the limit', () => {
-    expect(topCounterparties(rows, thirdQuarter, window, 2)).toHaveLength(2)
+    expect(topCounterparties(rows, thirdQuarter, window, NO_CARD_SETTLEMENT, 2)).toHaveLength(2)
   })
 })

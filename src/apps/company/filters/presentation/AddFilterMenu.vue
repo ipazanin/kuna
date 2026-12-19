@@ -36,7 +36,7 @@ interface Choice {
 
 const groups = computed<SelectMenuItem[][]>(() => {
   const buckets = BUCKETS.filter((bucket) => settings.value.ownerPayModule || bucket !== 'owner-pay')
-  const counterparties = [...counterpartyLabels(props.workbook.transactions)].sort(([, left], [, right]) => naturalOrder(left, right))
+  const counterparties = [...counterpartyLabels(props.workbook.transactions, new Set(props.workbook.settings.cardSettlementIbans))].sort(([, left], [, right]) => naturalOrder(left, right))
   return [
     [
       { type: 'label' as const, label: words.groups.buckets },

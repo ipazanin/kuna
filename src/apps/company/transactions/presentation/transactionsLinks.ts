@@ -36,11 +36,6 @@ export function monthRowsLink(month: MonthKey, narrowed: Pick<FilterState, 'cate
   return { path: COMPANY_TRANSACTIONS_ROUTE, query: encodeFilters({ ...DEFAULT_FILTERS, ...narrowed, period: monthPeriod(month) }, { explicitPeriod: true }) }
 }
 
-/** Transactions over every month, searched for the text, which stands in for a record that has no page, such as a card merchant. */
-export function rowsFoundLink(text: string): RouteLocationRaw {
-  return { path: COMPANY_TRANSACTIONS_ROUTE, query: encodeFilters({ ...DEFAULT_FILTERS, period: { preset: 'all' }, text }, { explicitPeriod: true }) }
-}
-
 /** The page a listed row or part opens: its bank row's, or for a cost the owner paid its own, which only the pack keeps. */
 export function listedRowLink(row: ListedRow): RouteLocationRaw | null {
   return row.kind === 'bank' ? transactionLink(row) : installedPack().ownerAdvanceLink(row.advance)

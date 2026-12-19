@@ -15,7 +15,7 @@ import { advancesLeftOutByBankFilters, scopeOwnerAdvances, scopeTransactions } f
 import type { ItemLabels } from '../src/apps/company/transactions/domain/filterTransactions'
 import { exampleStudio } from './fixtures/exampleStudio'
 import { PACK_CATEGORIES, withPackBuckets } from './fixtures/hrDooCategories'
-import { civil, euros, ledger, windowOf } from './fixtures/ledger'
+import { NO_CARD_SETTLEMENT, civil, euros, ledger, windowOf } from './fixtures/ledger'
 import type { RowSpec } from './fixtures/ledger'
 import { withSplit } from './fixtures/splits'
 import { LABEL_RECORDS } from '../src/apps/company/workbook/domain/coreKinds'
@@ -258,7 +258,10 @@ describe('owner advances', () => {
       const part = ownerLoans(ledgerRows, categories).loans[0]!
       const listed = (filters: Partial<FilterState>) => {
         const applied = { ...DEFAULT_FILTERS, ...filters }
-        return [...scopeTransactions(ledgerRows, applied, NO_LABELS).map((row) => `${row.category} ${row.amount}`), ...scopeOwnerAdvances(advances, applied).map((line) => `advance ${line.date}`)]
+        return [
+          ...scopeTransactions(ledgerRows, applied, NO_LABELS, NO_CARD_SETTLEMENT).map((row) => `${row.category} ${row.amount}`),
+          ...scopeOwnerAdvances(advances, applied).map((line) => `advance ${line.date}`),
+        ]
       }
 
       expect(listed(book.advanced.drill.filters)).toEqual(['advance 2025-02-01'])
@@ -279,7 +282,10 @@ describe('owner advances', () => {
     const owed = netOwed(loans, book, PACK_CATEGORIES)
     const listed = (filters: Partial<FilterState>) => {
       const applied = { ...DEFAULT_FILTERS, ...filters }
-      return [...scopeTransactions(ledgerRows, applied, NO_LABELS).map((row) => `${row.category} ${row.amount}`), ...scopeOwnerAdvances(advances, applied).map((line) => `advance ${line.date}`)]
+      return [
+        ...scopeTransactions(ledgerRows, applied, NO_LABELS, NO_CARD_SETTLEMENT).map((row) => `${row.category} ${row.amount}`),
+        ...scopeOwnerAdvances(advances, applied).map((line) => `advance ${line.date}`),
+      ]
     }
 
     expect(listed(book.advanced.drill.filters)).toEqual(['advance 2026-01-20', 'advance 2026-03-01'])
@@ -353,7 +359,7 @@ describe('advances in profit and loss', () => {
     expect(scopeOwnerAdvances(labelled, { ...DEFAULT_FILTERS, labels: [berlin] })).toEqual([labelled[0]])
     expect(scopeOwnerAdvances(advances, { ...DEFAULT_FILTERS, text: 'owner' })).toHaveLength(2)
     expect(scopeOwnerAdvances(advances, { ...DEFAULT_FILTERS, categories: ['accounting', EVERY_OWNER_ADVANCE] })).toHaveLength(2)
-    expect(scopeTransactions(ledgerRows, { ...DEFAULT_FILTERS, categories: [EVERY_OWNER_ADVANCE] }, NO_LABELS)).toEqual([])
+    expect(scopeTransactions(ledgerRows, { ...DEFAULT_FILTERS, categories: [EVERY_OWNER_ADVANCE] }, NO_LABELS, NO_CARD_SETTLEMENT)).toEqual([])
   })
 
   it('counts the advances in the period that only an account, counterparty or review filter leaves out', () => {

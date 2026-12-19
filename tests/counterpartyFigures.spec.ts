@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { counterpartyFigures } from '../src/apps/company/counterparties/domain/counterpartyFigures'
 import { PACK_CATEGORIES } from './fixtures/hrDooCategories'
-import { euros, ledger } from './fixtures/ledger'
+import { NO_CARD_SETTLEMENT, euros, ledger } from './fixtures/ledger'
 import { withSplit } from './fixtures/splits'
 
 describe('counterpartyFigures', () => {
@@ -15,7 +15,7 @@ describe('counterpartyFigures', () => {
   ])
 
   it('adds up what came in and went out over every month, newest month first, named by its most used spelling', () => {
-    const figures = counterpartyFigures(rows, rows, 'iban:XX00FAKE0001')
+    const figures = counterpartyFigures(rows, rows, 'iban:XX00FAKE0001', NO_CARD_SETTLEMENT)
 
     expect(figures).toMatchObject({
       name: 'ZUTA TISKARA',
@@ -33,7 +33,19 @@ describe('counterpartyFigures', () => {
   })
 
   it('finds a counterparty with no IBAN by its folded name', () => {
-    expect(counterpartyFigures(rows, rows, 'name:MODEL API')).toMatchObject({ name: 'Model API', iban: '', moneyOut: euros(30), rowCount: 1 })
+    expect(counterpartyFigures(rows, rows, 'name:MODEL API', NO_CARD_SETTLEMENT)).toMatchObject({ name: 'Model API', iban: '', moneyOut: euros(30), rowCount: 1 })
+  })
+
+  it('finds a card merchant by its folded name, apart from the bank that settled its purchases', () => {
+    const settlement = 'XX00FAKE0003'
+    const cards = ledger([
+      { date: '2026-08-10', amount: -40, counterparty: 'Example Bank d.d. · TRAM TICKETS,EXAMPLE.ORG', iban: settlement, category: 'travel' },
+      { date: '2026-09-12', amount: -30, counterparty: 'Example Bank d.d. · BAKERY ROW,EXAMPLE CITY', iban: settlement, category: 'equipment' },
+    ])
+    const cardAccounts = new Set([settlement])
+
+    expect(counterpartyFigures(cards, cards, 'name:TRAM TICKETS,EXAMPLE.ORG', cardAccounts)).toMatchObject({ name: 'TRAM TICKETS,EXAMPLE.ORG', iban: '', moneyOut: euros(40), rowCount: 1 })
+    expect(counterpartyFigures(cards, cards, `iban:${settlement}`, cardAccounts)).toBeNull()
   })
 
   it('files a split row under each category its parts take, counting the row once in each', () => {
@@ -47,13 +59,13 @@ describe('counterpartyFigures', () => {
       PACK_CATEGORIES,
     )
 
-    expect(counterpartyFigures(rows, split, 'iban:XX00FAKE0001')?.categories).toEqual([
+    expect(counterpartyFigures(rows, split, 'iban:XX00FAKE0001', NO_CARD_SETTLEMENT)?.categories).toEqual([
       { category: 'office-supplies', amount: euros(-200), rowCount: 3 },
       { category: 'travel', amount: euros(-50), rowCount: 1 },
     ])
   })
 
   it('has no figures for a counterparty no row names', () => {
-    expect(counterpartyFigures(rows, rows, 'iban:XX00FAKE9999')).toBeNull()
+    expect(counterpartyFigures(rows, rows, 'iban:XX00FAKE9999', NO_CARD_SETTLEMENT)).toBeNull()
   })
 })

@@ -28,7 +28,7 @@ import { useBookedWorkbook } from '../../transactions/application/useBookedWorkb
 import { listedRows } from '../../transactions/domain/listedRows'
 import LedgerRowsCard from '../../transactions/presentation/LedgerRowsCard.vue'
 import { useWorkbook } from '../../workbook/application/workbookStore'
-import { counterpartyIdentity } from '../../workbook/domain/counterpartyIdentity'
+import { counterpartyKeyOfIban } from '../../workbook/domain/counterpartyIdentity'
 import { invoiceOrder } from '../../workbook/domain/workbook'
 import { clientStanding } from '../domain/clientStanding'
 import { CLIENTS_LINK, clientInvoicesLink, clientSlugNamed, editClientLink, planMonthLink } from './invoicingLinks'
@@ -69,8 +69,9 @@ const facts = computed((): Fact[] => {
   const shown = client.value
   const workbook = booked.value
   if (shown === null || workbook === null || !kept.value) return []
-  const counterparties = shown.ibans.map((iban) => ({ iban, key: counterpartyIdentity({ counterparty: '', counterpartyIban: iban }).key }))
-  const everyPaid = counterparties.every(({ key }) => rowsWithCounterparty(workbook.transactions, key).length > 0)
+  const counterparties = shown.ibans.map((iban) => ({ iban, key: counterpartyKeyOfIban(iban) }))
+  const cardSettlementIbans = new Set(workbook.settings.cardSettlementIbans)
+  const everyPaid = counterparties.every(({ key }) => rowsWithCounterparty(workbook.transactions, key, cardSettlementIbans).length > 0)
   const ibans: Fact = everyPaid
     ? {
         label: words.clientColumns.iban,

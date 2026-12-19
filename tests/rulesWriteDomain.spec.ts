@@ -214,10 +214,23 @@ describe('rule coverage', () => {
 
     const { notCovered } = ruleCoverage(rows, [], cardContext)
 
-    expect(notCovered.map((group) => [group.key, group.name, group.iban, group.rows.length])).toEqual([
-      ['name:TRAM TICKETS,EXAMPLE.ORG', 'TRAM TICKETS,EXAMPLE.ORG', '', 2],
-      ['name:BAKERY ROW,EXAMPLE CITY', 'BAKERY ROW,EXAMPLE CITY', '', 1],
+    expect(notCovered.map((group) => [group.key, group.name, group.iban, group.counterparty, group.rows.length])).toEqual([
+      ['name:TRAM TICKETS,EXAMPLE.ORG', 'TRAM TICKETS,EXAMPLE.ORG', '', 'name:TRAM TICKETS,EXAMPLE.ORG', 2],
+      ['name:BAKERY ROW,EXAMPLE CITY', 'BAKERY ROW,EXAMPLE CITY', '', 'name:BAKERY ROW,EXAMPLE CITY', 1],
     ])
+  })
+
+  it("names each group's counterparty by its key, and none for rows with no name and no IBAN", () => {
+    const rows = ledger([
+      { date: '2026-09-01', amount: -10, counterparty: 'Desk Co', iban: 'XX00FAKE0000000013', category: 'equipment', flaggedBy: 'ivan' },
+      { date: '2026-09-02', amount: -3, counterparty: '', category: 'equipment', flaggedBy: 'ivan' },
+    ])
+    const rules = [rule('desk', 100, [{ column: 'counterparty_iban', iban: 'XX00FAKE0000000013' }], 'travel')]
+
+    const { notCovered, exceptions } = ruleCoverage(rows, rules, context)
+
+    expect(notCovered.map((group) => [group.key, group.counterparty])).toEqual([['name:', null]])
+    expect(exceptions.map((group) => [group.key, group.counterparty])).toEqual([['iban:XX00FAKE0000000013|desk', 'iban:XX00FAKE0000000013']])
   })
 
   it('leaves out a confirmed row a rule already files the same way', () => {

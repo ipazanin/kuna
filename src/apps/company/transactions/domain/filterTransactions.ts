@@ -14,8 +14,8 @@ import { words } from './words'
  * The rows a filter state selects, in the order given. The window is the whole ledger's, so the
  * rolling periods end where they end everywhere else.
  */
-export function filterTransactions(transactions: readonly Transaction[], filters: FilterState, itemLabels: ItemLabels, window: LedgerWindow): Transaction[] {
-  return transactionsInPeriod(scopeTransactions(transactions, filters, itemLabels), filters.period, window)
+export function filterTransactions(transactions: readonly Transaction[], filters: FilterState, itemLabels: ItemLabels, cardSettlementIbans: ReadonlySet<string>, window: LedgerWindow): Transaction[] {
+  return transactionsInPeriod(scopeTransactions(transactions, filters, itemLabels, cardSettlementIbans), filters.period, window)
 }
 
 /** The labels each item carries, by the item's id, as `Workbook.itemLabels` holds them. */
@@ -31,7 +31,7 @@ export function wholeRowLabels(itemLabels: ItemLabels, splits: readonly LedgerSp
  * The rows every filter but the period selects. A screen computes its figures over these and
  * applies its own periods, such as the three windows on Overview.
  */
-export function scopeTransactions(transactions: readonly Transaction[], filters: FilterState, itemLabels: ItemLabels): Transaction[] {
+export function scopeTransactions(transactions: readonly Transaction[], filters: FilterState, itemLabels: ItemLabels, cardSettlementIbans: ReadonlySet<string>): Transaction[] {
   const query = searchQuery(filters.text)
   const { min, max } = filters.amount
   return transactions.filter(
@@ -40,7 +40,7 @@ export function scopeTransactions(transactions: readonly Transaction[], filters:
       includes(filters.buckets, transaction.bucket) &&
       includes(filters.families, transaction.family) &&
       inCategories(filters.categories, transaction) &&
-      includes(filters.counterparties, counterpartyIdentity(transaction).key) &&
+      includes(filters.counterparties, counterpartyIdentity(transaction, cardSettlementIbans).key) &&
       carriesLabel(filters.labels, itemLabels, transaction) &&
       (min === null || transaction.amount >= min) &&
       (max === null || transaction.amount <= max) &&

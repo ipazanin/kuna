@@ -4,8 +4,6 @@ import type { Transaction } from './workbook'
 /** What separates a payee's name from a description carried in the same field. */
 const DESCRIPTION_MARK = ' · '
 
-const NO_CARD_SETTLEMENT: ReadonlySet<string> = new Set()
-
 export interface CounterpartyIdentity {
   /** `iban:` plus the IBAN when it decides, else `name:` plus the folded name. */
   readonly key: string
@@ -23,14 +21,24 @@ export interface CounterpartyIdentity {
  * purchase settled against one of `cardSettlementIbans` carries the bank as its payee and the
  * merchant after the mark, so there the merchant's name decides.
  */
-export function counterpartyIdentity(transaction: Pick<Transaction, 'counterparty' | 'counterpartyIban'>, cardSettlementIbans: ReadonlySet<string> = NO_CARD_SETTLEMENT): CounterpartyIdentity {
+export function counterpartyIdentity(transaction: Pick<Transaction, 'counterparty' | 'counterpartyIban'>, cardSettlementIbans: ReadonlySet<string>): CounterpartyIdentity {
   const markAt = transaction.counterparty.indexOf(DESCRIPTION_MARK)
   const cardPurchase = cardSettlementIbans.has(normaliseIban(transaction.counterpartyIban))
   const nameText = markAt === -1 ? transaction.counterparty : cardPurchase ? transaction.counterparty.slice(markAt + DESCRIPTION_MARK.length) : transaction.counterparty.slice(0, markAt)
   const writtenName = nameText.trim().replace(/\s+/g, ' ')
   const foldedName = fold(writtenName)
   const iban = cardPurchase ? '' : transaction.counterpartyIban
-  return { key: iban === '' ? `name:${foldedName}` : `iban:${iban}`, foldedName, writtenName, iban }
+  return { key: iban === '' ? `name:${foldedName}` : counterpartyKeyOfIban(iban), foldedName, writtenName, iban }
+}
+
+/** A counterparty's key, or null when its rows name no counterparty and carry no IBAN, which has no page of its own. */
+export function namedCounterpartyKey(key: string, name: string, iban: string): string | null {
+  return name === '' && iban === '' ? null : key
+}
+
+/** The key of the counterparty an account stands for, such as a client's or an employee's IBAN. */
+export function counterpartyKeyOfIban(iban: string): string {
+  return `iban:${iban}`
 }
 
 /** Of the spellings a counterparty's rows use, with how many use each, the one used most, and of equals the alphabetically first, so a name does not flicker. */
@@ -42,10 +50,10 @@ export function mostUsedSpelling(spellings: ReadonlyMap<string, number>): string
  * The label of every counterparty key the rows carry: the alphabetically first folded spelling,
  * so a label stays put as new rows arrive.
  */
-export function counterpartyLabels(transactions: Iterable<Pick<Transaction, 'counterparty' | 'counterpartyIban'>>): ReadonlyMap<string, string> {
+export function counterpartyLabels(transactions: Iterable<Pick<Transaction, 'counterparty' | 'counterpartyIban'>>, cardSettlementIbans: ReadonlySet<string>): ReadonlyMap<string, string> {
   const labels = new Map<string, string>()
   for (const transaction of transactions) {
-    const { key, foldedName } = counterpartyIdentity(transaction)
+    const { key, foldedName } = counterpartyIdentity(transaction, cardSettlementIbans)
     const label = labels.get(key)
     if (label === undefined || foldedName < label) {
       labels.set(key, foldedName)

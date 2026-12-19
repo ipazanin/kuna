@@ -87,13 +87,13 @@ describe('the dismissed tab', () => {
   })
 
   it('names the group by its counterparty, its most common category and the day', () => {
-    const group = { key: DESK_KEY, name: 'Desk Co', iban: DESK_IBAN, rows: [], categories: [{ category: 'equipment', count: 2 }] }
+    const group = { key: DESK_KEY, name: 'Desk Co', iban: DESK_IBAN, counterparty: DESK_KEY, rows: [], categories: [{ category: 'equipment', count: 2 }] }
 
     expect(dismissalOfGroup('not-covered', group, DAY)).toMatchObject({ kind: 'not-covered', key: DESK_KEY, category: 'equipment', dismissedOn: DAY })
   })
 
   it('hides only the exception to the rule it names, not the same counterparty’s exception to another rule', () => {
-    const exception = (ruleId: string) => ({ key: `${DESK_KEY}|${ruleId}`, name: 'Desk Co', iban: DESK_IBAN, rows: [], categories: [], ruleId, ruleCategory: 'equipment' })
+    const exception = (ruleId: string) => ({ key: `${DESK_KEY}|${ruleId}`, name: 'Desk Co', iban: DESK_IBAN, counterparty: DESK_KEY, rows: [], categories: [], ruleId, ruleCategory: 'equipment' })
     const coverage = { notCovered: [], exceptions: [exception('desk-rent'), exception('desk-chairs')] }
     const dismissal = {
       kind: 'exception' as const,
@@ -110,7 +110,7 @@ describe('the dismissed tab', () => {
   })
 
   it('leaves a dismissed tax class out of the rule coverage, even under a key a group of rows shares', () => {
-    const group = { key: DESK_KEY, name: 'Desk Co', iban: DESK_IBAN, rows: [], categories: [] }
+    const group = { key: DESK_KEY, name: 'Desk Co', iban: DESK_IBAN, counterparty: DESK_KEY, rows: [], categories: [] }
     const exception = { ...group, ruleId: 'desk-rent', ruleCategory: 'equipment' }
 
     const shown = withoutDismissed({ notCovered: [group], exceptions: [exception] }, [{ ...dismissalOfNewerClass('interest-income', DAY), key: DESK_KEY }])

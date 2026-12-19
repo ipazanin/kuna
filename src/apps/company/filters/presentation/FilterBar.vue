@@ -44,7 +44,7 @@ const filters = computed(() => shared.value as FilterState)
 const accountOptions = computed(() => props.workbook.accounts.map((account) => ({ value: account.slug, label: names.value.account(account.slug) })))
 
 const settings = useSettings()
-const labels = computed(() => counterpartyLabels(props.workbook.transactions))
+const labels = computed(() => counterpartyLabels(props.workbook.transactions, new Set(props.workbook.settings.cardSettlementIbans)))
 const chips = computed(() =>
   filterChips(filters.value, {
     counterparty: (key) => labels.value.get(key) ?? key,

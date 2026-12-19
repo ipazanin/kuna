@@ -33,6 +33,9 @@ const SEED: Readonly<Record<string, { readonly family: string; readonly bucket: 
   'share-capital': { family: 'neutral', bucket: 'neutral' },
 }
 
+/** Books that name no account card purchases settle against. */
+export const NO_CARD_SETTLEMENT: ReadonlySet<string> = new Set()
+
 export const NO_SIGNALS: TransactionSignals = {
   purpose: '',
   txDomain: '',

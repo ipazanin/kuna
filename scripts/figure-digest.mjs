@@ -326,9 +326,10 @@ if (companyAsked) {
   const books = hrDooWorkbook(booked)
   const window = ledgerWindowOf(cash.transactions)
   const asOf = newestBookingOf(cash.transactions)
-  const scoped = scopeTransactions(cash.transactions, DEFAULT_FILTERS, raw.itemLabels)
-  const rows = [...scoped, ...scopeOwnerAdvances(cash.ownerAdvances, DEFAULT_FILTERS).map(bookingOfAdvance)]
   const context = categorisationContextOf(cash)
+  const { cardSettlementIbans } = context
+  const scoped = scopeTransactions(cash.transactions, DEFAULT_FILTERS, raw.itemLabels, cardSettlementIbans)
+  const rows = [...scoped, ...scopeOwnerAdvances(cash.ownerAdvances, DEFAULT_FILTERS).map(bookingOfAdvance)]
   const forecastOf = (year) => forecastYear(books, year, asOf)
   // Where the forecast waits for a fact, Year shows what it needs in its place, and a group holds that need instead of figures.
   const forecastWaits = forecastNeed(books)
@@ -388,7 +389,7 @@ if (companyAsked) {
   group('overview.pack-waiting', () => packWaiting(books, asOf))
 
   group('review.queue', () =>
-    scopeTransactions(raw.transactions, DEFAULT_FILTERS, raw.itemLabels)
+    scopeTransactions(raw.transactions, DEFAULT_FILTERS, raw.itemLabels, cardSettlementIbans)
       .filter(needsReview)
       .map((row) => categorise(row, cash.rules, context)),
   )
@@ -412,14 +413,22 @@ if (companyAsked) {
   for (const period of [{ preset: 'l3' }, { preset: 'l12' }, { preset: 'all' }, ...ledgerYears.map((year) => ({ preset: 'year', year }))]) {
     const at = period.preset === 'year' ? `year-${period.year}` : period.preset
     const filters = { ...DEFAULT_FILTERS, period }
-    const listed = listedRows(filterTransactions(cash.transactions, filters, raw.itemLabels, window), transactionsInPeriod(scopeOwnerAdvances(cash.ownerAdvances, filters), period, window))
+    const listed = listedRows(
+      filterTransactions(cash.transactions, filters, raw.itemLabels, cardSettlementIbans, window),
+      transactionsInPeriod(scopeOwnerAdvances(cash.ownerAdvances, filters), period, window),
+    )
     group(`transactions.${at}.listed`, listed)
     group(`transactions.${at}.groups`, () =>
-      ['month', 'category', 'counterparty'].map((grouping) => groupTransactions(listed, grouping, { window, counterpartyLabels: counterpartyLabels(cash.transactions) })),
+      ['month', 'category', 'counterparty'].map((grouping) =>
+        groupTransactions(listed, grouping, { window, counterpartyLabels: counterpartyLabels(cash.transactions, cardSettlementIbans), cardSettlementIbans }),
+      ),
     )
     group(`transactions.${at}.advances-left-out`, advancesLeftOutByBankFilters(booked.ownerAdvances, filters, window))
     const prior = priorEqualPeriod(period, window)
-    group(`analysis.${at}.breakdown`, () => [costGroups(categoryTotals(rows, period, window), prior && categoryTotals(rows, prior, window)), topCounterparties(scoped, period, window)])
+    group(`analysis.${at}.breakdown`, () => [
+      costGroups(categoryTotals(rows, period, window), prior && categoryTotals(rows, prior, window)),
+      topCounterparties(scoped, period, window, cardSettlementIbans),
+    ])
     group(`analysis.${at}.over-time`, () => months.filter((month) => periodMonths(period, window).includes(month.month)))
     group(`analysis.${at}.compare`, () => {
       const review = periodReview(rows, reviewPeriodOf(period, window), window)

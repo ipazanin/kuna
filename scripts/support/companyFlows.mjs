@@ -1027,9 +1027,13 @@ export function transactionPageFlowIn(language) {
 
 const COUNTERPARTY_PAGE = '[data-testid="company-counterparty-page"]'
 
+/** The merchant of the fake books' card purchases, which the bank books as `EXAMPLE BANK · BISTRO HARBOUR`. */
+const CARD_MERCHANT = 'BISTRO HARBOUR'
+
 /**
  * On Analysis, a tap on the top payee of Who the company paid most opens the counterparty's page: its details, its categories each
- * opening the category's page and its rows each opening the bank row's page. A bank row's counterparty opens the same page, and an
+ * opening the category's page and its rows each opening the bank row's page. A bank row's counterparty opens the same page. Over
+ * all time the list names a card merchant, not the bank that settled its purchases, and the merchant opens its own page. An
  * address that names no counterparty says so.
  */
 export function counterpartyPageFlowIn(language) {
@@ -1072,6 +1076,21 @@ export function counterpartyPageFlowIn(language) {
       throw new Error("a bank row's counterparty did not open the counterparty's page")
     })
     if (page.url().slice(page.url().indexOf('#')) !== counterparty) throw new Error(`the row's counterparty opened ${page.url()}, not ${counterparty}`)
+
+    await goToRoute(page, '#/company/analysis?p=all', '[data-testid="top-payees"]')
+    await openCard(page, press, 'top-payees')
+    const payees = await page.$$eval('[data-testid="top-payees"] tbody th a', (links) => links.map((link) => ({ name: link.textContent?.trim() ?? '', href: link.getAttribute('href') ?? '' })))
+    const merchant = payees.find((payee) => payee.name === CARD_MERCHANT)
+    if (merchant === undefined) throw new Error(`Who the company paid most does not name the card merchant ${CARD_MERCHANT}: ${payees.map((payee) => payee.name).join(', ')}`)
+    if (payees.some((payee) => payee.name.includes(' · '))) throw new Error('Who the company paid most names a card purchase by the bank that settled it')
+    await pressSelector(page, press, `[data-testid="top-payees"] tbody th a[href="${merchant.href}"]`)
+    await page.waitForSelector(`${COUNTERPARTY_PAGE} [data-testid="company-counterparty-details"]`, { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error("a tap on the card merchant did not open the merchant's counterparty page")
+    })
+    await elementSays(page, COUNTERPARTY_PAGE, [CARD_MERCHANT], "the card merchant's page does not carry its name")
+    if (await page.$eval(COUNTERPARTY_PAGE, (element) => element.textContent?.includes(' · ') ?? false)) throw new Error("the card merchant's page counts the bank's card purchases")
+    await delay(300)
+    await shoot('company-counterparty-card-merchant')
 
     await goToRoute(page, '#/company/counterparty?counterparty=name:NOBODY', '[data-testid="details-missing"]')
     await elementSays(page, '[data-testid="details-missing"]', [said.missing], 'the page of a counterparty no row names does not say so')

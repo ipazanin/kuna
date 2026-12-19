@@ -1,5 +1,5 @@
 import { UNCLASSIFIED } from '../../workbook/domain/bucket'
-import { counterpartyIdentity } from '../../workbook/domain/counterpartyIdentity'
+import { counterpartyIdentity, namedCounterpartyKey } from '../../workbook/domain/counterpartyIdentity'
 import { isHumanConfirmed } from '../../workbook/domain/needsReview'
 import type { Transaction } from '../../workbook/domain/workbook'
 import { categorise } from './categorise'
@@ -15,12 +15,14 @@ export interface CategoryCount {
 
 /** Rows from one counterparty that a person confirmed and the rules do not file the same way. */
 export interface CoverageGroup<Row> {
-  /** `iban:` plus the IBAN, or `name:` plus the folded name, as counterparty filters key them, or a card merchant's folded name. An exception adds the rule's id. */
+  /** The counterparty's key, `name:` plus the merchant's folded name for a card purchase, and for an exception the rule's id after it. */
   readonly key: string
   /** The name as the newest row writes it. */
   readonly name: string
   /** Blank when the group is by name, a card merchant's included. */
   readonly iban: string
+  /** The key of the counterparty's page, null when the rows name no counterparty and carry no IBAN. */
+  readonly counterparty: string | null
   /** Newest first. */
   readonly rows: readonly Row[]
   /** How many of the rows sit in each category, most first. */
@@ -63,7 +65,7 @@ export function ruleAgainst(transaction: CompanyRuleRow, category: string, rules
  * merchant. Exceptions are grouped by counterparty and rule. Largest groups first.
  */
 export function ruleCoverage<Row extends CoverageRow>(transactions: readonly Row[], rules: readonly Rule[], context: CategorisationContext): RuleCoverage<Row> {
-  type Group = { name: string; iban: string; rows: Row[] }
+  type Group = { name: string; iban: string; counterparty: string | null; rows: Row[] }
   const notCovered = new Map<string, Group>()
   const exceptions = new Map<string, Group & { ruleId: string; ruleCategory: string }>()
   for (const transaction of transactions) {
@@ -76,7 +78,7 @@ export function ruleCoverage<Row extends CoverageRow>(transactions: readonly Row
       continue
     }
     const identity = counterpartyIdentity(transaction, context.cardSettlementIbans)
-    const emptyGroup: Group = { name: identity.writtenName, iban: identity.iban, rows: [] }
+    const emptyGroup: Group = { name: identity.writtenName, iban: identity.iban, counterparty: namedCounterpartyKey(identity.key, identity.writtenName, identity.iban), rows: [] }
     if (settlingRule !== null) {
       const key = `${identity.key}|${settlingRule}`
       const group = exceptions.get(key) ?? { ...emptyGroup, ruleId: settlingRule, ruleCategory: verdict.category }
@@ -96,10 +98,10 @@ export function payeesWaiting<Row extends Pick<Transaction, 'category' | 'counte
   waiting: readonly Row[],
   cardSettlementIbans: ReadonlySet<string>,
 ): CoverageGroup<Row>[] {
-  const groups = new Map<string, { name: string; iban: string; rows: Row[] }>()
+  const groups = new Map<string, { name: string; iban: string; counterparty: string | null; rows: Row[] }>()
   for (const row of waiting) {
     const identity = counterpartyIdentity(row, cardSettlementIbans)
-    const group = groups.get(identity.key) ?? { name: identity.writtenName, iban: identity.iban, rows: [] }
+    const group = groups.get(identity.key) ?? { name: identity.writtenName, iban: identity.iban, counterparty: namedCounterpartyKey(identity.key, identity.writtenName, identity.iban), rows: [] }
     group.rows.push(row)
     groups.set(identity.key, group)
   }

@@ -226,10 +226,14 @@ const PAYEES = {
   stateBudget: { name: 'STATE BUDGET', iban: 'XX00FAKE0000000000000033' },
   accountant: { name: 'Brightdesk Accounting', iban: 'XX00FAKE0000000000000040' },
   bank: { name: 'EXAMPLE BANK', iban: 'XX00FAKE0000000000000050' },
+  cardSettlement: { name: 'EXAMPLE BANK', iban: 'XX08FAKE0000000000000051' },
   contractor: { name: 'Pixel Studio', iban: 'XX00FAKE0000000000000060' },
   insurer: { name: 'Steady Health Plans', iban: 'XX00FAKE0000000000000070' },
   grantor: { name: 'Regional Development Agency', iban: 'XX00FAKE0000000000000080' },
 } as const
+
+/** A card purchase as the bank books it: the bank that settles it as the payee, and the merchant after the mark. */
+const BISTRO_CARD_PURCHASE = `${PAYEES.cardSettlement.name} · BISTRO HARBOUR`
 
 interface FakeInvoice {
   readonly number: string
@@ -287,8 +291,8 @@ const LOSS_MONTH = '2025-11'
 const PAYMENTS_PLACED = [CLIENT_PAYMENTS_PLACED_KEY, true] as const
 
 /**
- * The made-up company's records, by kind. As a Drive file its settings hold a blank
- * `card_settlement_ibans`, the invoice details and the registration day, so every other default applies
+ * The made-up company's records, by kind. As a Drive file its settings hold the account card purchases settle
+ * against, the invoice details and the registration day, so every other default applies
  * and Year works out its forecast. As a workbook
  * kept in this browser they also name the company, the way a new user would, and its director is on
  * the employees tab. Rows the rules do not
@@ -555,6 +559,9 @@ export const FAKE_OWNER = PAYEES.owner
 /** The day the made-up company's first tax period starts. */
 const REGISTERED = ['hr_company_registered', '2025-05-12'] as const
 
+/** The bank account the card purchases settle against, so a card purchase is named by its merchant. */
+const CARD_SETTLEMENT = ['card_settlement_ibans', PAYEES.cardSettlement.iban] as const
+
 /** The books without the registration day, so the screens that need it show what they need instead. */
 export function withoutRegistrationDay(document: WorkbookDocument): WorkbookDocument {
   const [key] = REGISTERED
@@ -619,7 +626,7 @@ function fakeKinds(source: WorkbookSource, staff: FakeStaff | null, giving: bool
   return {
     setting:
       source === 'drive'
-        ? [{ key: 'card_settlement_ibans' }, setting(REGISTERED), ...FAKE_CHOICES.map(setting), ...FAKE_INVOICING.map(setting)]
+        ? [setting(CARD_SETTLEMENT), setting(REGISTERED), ...FAKE_CHOICES.map(setting), ...FAKE_INVOICING.map(setting)]
         : [
             ...(
               [
@@ -627,6 +634,7 @@ function fakeKinds(source: WorkbookSource, staff: FakeStaff | null, giving: bool
                 ['company_name', 'Example Studio'],
                 ['currency', 'EUR'],
                 REGISTERED,
+                CARD_SETTLEMENT,
                 ['hr_owner_loan_interest', '2.5%'],
                 ['billing_monthly_amount', 7200],
                 ['billing_monthly_item', 'Monthly Fee'],
@@ -862,7 +870,7 @@ const SPLIT_ROWS: readonly FakeSplit[] = [
   },
   {
     date: '2026-05-10',
-    counterparty: 'BISTRO HARBOUR · business lunch',
+    counterparty: BISTRO_CARD_PURCHASE,
     description: 'Card purchase',
     parts: [
       ['representation', null, 'Client lunch'],
@@ -1104,7 +1112,7 @@ function fakeBooks(staff: FakeStaff | null, giving: boolean): { readonly booking
     if (monthNumber % 4 === 1) {
       all.push(
         booking(day(9), 'AIRLINE EXAMPLE', '', 'Card purchase, client visit', -vary(320, 80), 'travel'),
-        booking(day(10), 'BISTRO HARBOUR · business lunch', '', 'Card purchase', -vary(70, 20), 'representation'),
+        booking(day(10), BISTRO_CARD_PURCHASE, PAYEES.cardSettlement.iban, 'Card purchase', -vary(70, 20), 'representation'),
       )
     }
   }

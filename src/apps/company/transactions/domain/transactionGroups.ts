@@ -65,6 +65,8 @@ export interface GroupingContext {
   readonly window: LedgerWindow
   /** The label of every counterparty key, from the whole ledger so a label does not change with the filters. */
   readonly counterpartyLabels: ReadonlyMap<string, string>
+  /** The accounts card purchases settle against, so a card purchase groups under its merchant. */
+  readonly cardSettlementIbans: ReadonlySet<string>
 }
 
 /**
@@ -78,7 +80,7 @@ export function groupTransactions(rows: readonly ListedRow[], grouping: Exclude<
     case 'category':
       return categoryGroups(rows)
     case 'counterparty':
-      return counterpartyGroups(rows, context.counterpartyLabels)
+      return counterpartyGroups(rows, context.counterpartyLabels, context.cardSettlementIbans)
   }
 }
 
@@ -123,8 +125,8 @@ function categoryGroups(rows: readonly ListedRow[]): CategoryGroup[] {
   )
 }
 
-function counterpartyGroups(rows: readonly ListedRow[], labels: ReadonlyMap<string, string>): CounterpartyGroup[] {
-  const groups = [...partition(rows, (transaction) => counterpartyIdentity(transaction).key)].map(([key, members]) => ({
+function counterpartyGroups(rows: readonly ListedRow[], labels: ReadonlyMap<string, string>, cardSettlementIbans: ReadonlySet<string>): CounterpartyGroup[] {
+  const groups = [...partition(rows, (transaction) => counterpartyIdentity(transaction, cardSettlementIbans).key)].map(([key, members]) => ({
     key,
     members,
     total: totalOf(members),
@@ -142,7 +144,7 @@ function counterpartyGroups(rows: readonly ListedRow[], labels: ReadonlyMap<stri
       rows: members,
       total,
       label: labels.get(key) ?? '',
-      iban: members[0].counterpartyIban,
+      iban: counterpartyIdentity(members[0], cardSettlementIbans).iban,
       share: total > 0 ? { of: 'money-in', fraction: shareOfScale(total, moneyIn) } : total < 0 ? { of: 'money-out', fraction: shareOfScale(-total, moneyOut) } : null,
     })),
     (group) => group.label,

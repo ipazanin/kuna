@@ -69,7 +69,9 @@ export function transactionFacts(workbook: Workbook, booked: Workbook, row: Tran
   const facts: readonly Fact[] = [
     { label: words.page.day, value: dayLabel(row.date) },
     linked(words.page.account, [{ text: names.account(row.account), to: accountLink(row.account) }]),
-    ...(row.counterparty === '' ? [] : [linked(words.page.counterparty, [{ text: row.counterparty, to: counterpartyLink(counterpartyIdentity(row).key) }])]),
+    ...(row.counterparty === ''
+      ? []
+      : [linked(words.page.counterparty, [{ text: row.counterparty, to: counterpartyLink(counterpartyIdentity(row, new Set(workbook.settings.cardSettlementIbans)).key) }])]),
     ...(split ? [] : filedFacts(workbook, row, names, row.date)),
     ...paidInvoices(booked, row),
     ...records.map((record) => ({ ...linked(record.label, [{ text: record.name, to: record.to }]), ...(record.amount === undefined ? {} : { caption: formatMoney(record.amount) }) })),

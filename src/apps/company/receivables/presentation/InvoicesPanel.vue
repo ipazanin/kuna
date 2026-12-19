@@ -33,7 +33,7 @@ import EmptyState from '../../../../shared/ui/EmptyState.vue'
 import { plural } from '../../../../shared/text/translation'
 import CutText from '../../../../shared/ui/CutText.vue'
 import { itemIdOfRow, listedRowKey } from '../../workbook/domain/splits'
-import { counterpartyIdentity } from '../../workbook/domain/counterpartyIdentity'
+import { counterpartyIdentity, counterpartyKeyOfIban } from '../../workbook/domain/counterpartyIdentity'
 import { invoiceOrder } from '../../workbook/domain/workbook'
 import LedgerGate from '../../workbook/presentation/LedgerGate.vue'
 import { ageingOf, amountsOwed } from '../domain/ageing'
@@ -87,7 +87,7 @@ function paymentsDrill(entries: readonly ClientReceivables[], revenue: readonly 
   return drillToTransactions({
     period: { preset: 'all' },
     categories: [...revenue],
-    counterparties: entries.flatMap((entry) => entry.client.ibans.map((iban) => counterpartyIdentity({ counterparty: '', counterpartyIban: iban }).key)),
+    counterparties: entries.flatMap((entry) => entry.client.ibans.map(counterpartyKeyOfIban)),
   })
 }
 
@@ -111,7 +111,8 @@ const view = computed(() => {
   const { outstanding } = amountsOwed(everyInvoice, asOf)
   const unattributed = receivables.unattributedCredits
   const unattributedTotal = sumMoney(unattributed.map((credit) => credit.transaction.amount))
-  const payers = new Set(unattributed.map((credit) => counterpartyIdentity(credit.transaction).key)).size
+  const cardSettlementIbans = new Set(workbook.settings.cardSettlementIbans)
+  const payers = new Set(unattributed.map((credit) => counterpartyIdentity(credit.transaction, cardSettlementIbans).key)).size
   const tokens = chartTokens()
 
   const listed = matched

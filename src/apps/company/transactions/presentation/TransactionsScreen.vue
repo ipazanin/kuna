@@ -61,7 +61,7 @@ const queue = computed(() => {
   const current = ledger.value
   if (current === null || state.workbook === null) return []
   const context = categorisationContextOf(current.workbook)
-  return scopeTransactions(state.workbook.transactions, current.filters, wholeRowLabels(current.workbook.itemLabels, current.workbook.splits))
+  return scopeTransactions(state.workbook.transactions, current.filters, wholeRowLabels(current.workbook.itemLabels, current.workbook.splits), context.cardSettlementIbans)
     .filter(needsReview)
     .map((transaction) => ({ transaction, verdict: categorise(transaction, current.workbook.rules, context) }))
 })
@@ -87,7 +87,8 @@ const collapsed = useCollapsedGroups(() => groupBy.value)
 const search = useAddressSearch({ read: () => filters.value.text, write: (text) => void setFilters({ ...filters.value, text }) })
 
 const rows = computed<ListedRow[]>(() => listedRows(ledger.value?.selected ?? [], ledger.value?.selectedAdvances ?? []))
-const labels = computed(() => counterpartyLabels(ledger.value?.workbook.transactions ?? []))
+const cardSettlementIbans = computed(() => new Set(ledger.value?.workbook.settings.cardSettlementIbans))
+const labels = computed(() => counterpartyLabels(ledger.value?.workbook.transactions ?? [], cardSettlementIbans.value))
 const total = computed(() => sumMoney(rows.value.map((row) => row.amount)))
 const severalAccounts = computed(() => new Set(rows.value.flatMap((row) => (row.kind === 'bank' ? [row.account] : []))).size > 1)
 
@@ -114,7 +115,9 @@ const sortedRows = computed<ListedRow[]>(() => {
 
 const groups = computed<TransactionGroup[] | null>(() => {
   const shown = ledger.value
-  return groupBy.value === 'none' || shown === null ? null : groupTransactions(sortedRows.value, groupBy.value, { window: shown.window, counterpartyLabels: labels.value })
+  return groupBy.value === 'none' || shown === null
+    ? null
+    : groupTransactions(sortedRows.value, groupBy.value, { window: shown.window, counterpartyLabels: labels.value, cardSettlementIbans: cardSettlementIbans.value })
 })
 
 const bucketLabels = computed(() => bucketLabelsOf(ledger.value?.workbook.settings ?? DEFAULT_SETTINGS))

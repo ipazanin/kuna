@@ -61,12 +61,12 @@ const STRIP_MONTHS = 12
 const MONTHLY_SHARE = 0.75
 
 /** Who the company paid most over a period, grouped by counterparty identity. */
-export function topCounterparties(transactions: readonly Transaction[], period: Period, window: LedgerWindow, limit = 15): CounterpartyTotal[] {
+export function topCounterparties(transactions: readonly Transaction[], period: Period, window: LedgerWindow, cardSettlementIbans: ReadonlySet<string>, limit = 15): CounterpartyTotal[] {
   const range = periodRange(period, window)
   const lastMonth = range === null || monthOf(range.to) > window.partMonth ? window.partMonth : monthOf(range.to)
   const stripMonths = monthsFrom(addMonths(lastMonth, 1 - STRIP_MONTHS), lastMonth)
   const coveredStripMonths = stripMonths.filter((month) => month >= window.firstMonth).length
-  const paidByMonth = paymentsByMonth(transactions)
+  const paidByMonth = paymentsByMonth(transactions, cardSettlementIbans)
   const groups = new Map<
     string,
     {
@@ -80,7 +80,7 @@ export function topCounterparties(transactions: readonly Transaction[], period: 
     if (!isPayment(transaction)) {
       continue
     }
-    const identity = counterpartyIdentity(transaction)
+    const identity = counterpartyIdentity(transaction, cardSettlementIbans)
     const group = groups.get(identity.key) ?? { spellings: new Map<string, number>(), total: ZERO, payments: new Set<RecordId>(), byCategory: new Map() }
     group.spellings.set(identity.writtenName, (group.spellings.get(identity.writtenName) ?? 0) + 1)
     group.total = subtractMoney(group.total, transaction.amount)
@@ -124,11 +124,11 @@ function isPayment(transaction: Transaction): boolean {
 }
 
 /** What left the company per counterparty and month, over every row given, keyed "counterparty|month". */
-function paymentsByMonth(transactions: readonly Transaction[]): Map<string, Money> {
+function paymentsByMonth(transactions: readonly Transaction[], cardSettlementIbans: ReadonlySet<string>): Map<string, Money> {
   const paid = new Map<string, Money>()
   for (const transaction of transactions) {
     if (isPayment(transaction)) {
-      const key = `${counterpartyIdentity(transaction).key}|${monthOf(transaction.date)}`
+      const key = `${counterpartyIdentity(transaction, cardSettlementIbans).key}|${monthOf(transaction.date)}`
       paid.set(key, subtractMoney(paid.get(key) ?? ZERO, transaction.amount))
     }
   }

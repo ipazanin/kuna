@@ -132,6 +132,7 @@ export function salaryReconciliation(workbook: HrDooWorkbook, rates: RateBook, r
   const { employees, categories } = workbook
   const payCategories = categories.filter((category) => category.roles.includes(PACK_ROLES.salary) || taxFreePaymentOf(category) !== null).map((category) => category.slug)
   const taxCategories = payrollTaxCategories(categories)
+  const cardSettlementIbans = new Set(workbook.settings.cardSettlementIbans)
   const byIban = new Map(employees.flatMap((employee) => employee.ibans.map((iban) => [iban, employee] as const)))
   const payParts: PayPart[] = workbook.transactions
     .filter((row) => payCategories.includes(row.category))
@@ -195,6 +196,7 @@ export function salaryReconciliation(workbook: HrDooWorkbook, rates: RateBook, r
         partsOfDay.filter((pay) => pay.employee === employee),
         payCategories,
         payday,
+        cardSettlementIbans,
       )
       if (engine.kind === 'not-run') problems.push({ kind: 'engine-not-run', employee, reason: engine.reason })
       else problems.push(...engine.month.warnings.map((warning): SalaryProblem => ({ kind: 'below-minimum-wage', employee, warning })))
@@ -208,12 +210,12 @@ export function salaryReconciliation(workbook: HrDooWorkbook, rates: RateBook, r
     const employeeChecks = (line: ContributionLine) => employeePaydays.flatMap((entry) => entry.lines.filter((check) => check.line === line))
     const contributions = CONTRIBUTION_LINES.map((line) => {
       const app = everyStated(employeeChecks(line).map((check) => check.app))
-      const bank = unpaid && taxRowsOfDay.length === 0 ? null : paidToPayee(line, taxRowsOfDay, taxCategories, payday)
+      const bank = unpaid && taxRowsOfDay.length === 0 ? null : paidToPayee(line, taxRowsOfDay, taxCategories, payday, cardSettlementIbans)
       return lineCheck(line, app === null ? null : summedFigure(app), bank)
     })
     problems.push(...contributions.filter((check) => !check.agrees).map((check): SalaryProblem => ({ kind: 'line-differs', employee: null, check })))
     const strays = partsOfDay.filter((pay) => pay.employee === null)
-    if (strays.length > 0) problems.push({ kind: 'pay-to-no-employee', paid: paidFigure(words.salaries.paidToNoEmployee, strays, payCategories, payday) })
+    if (strays.length > 0) problems.push({ kind: 'pay-to-no-employee', paid: paidFigure(words.salaries.paidToNoEmployee, strays, payCategories, payday, cardSettlementIbans) })
     problems.push(...overCaps.filter((over) => over.payday === payday).map(({ employee, usage }): SalaryProblem => ({ kind: 'over-cap', employee, usage })))
     problems.push(...unchecked.filter((entry) => entry.payday === payday).map((entry) => entry.problem))
     return { payday, employees: employeePaydays, contributions, problems }
@@ -250,15 +252,15 @@ function appLine(engine: EngineRun, line: EmployeeLine): TracedFigure | null {
 }
 
 /** What the bank paid to the employee, or null when no row reached them. */
-function paidTo(employee: Employee, parts: readonly PayPart[], payCategories: readonly string[], payday: MonthKey): TracedFigure | null {
-  return parts.length === 0 ? null : paidFigure(words.salaries.paidTo(employee.name === '' ? employee.slug : employee.name), parts, payCategories, payday)
+function paidTo(employee: Employee, parts: readonly PayPart[], payCategories: readonly string[], payday: MonthKey, cardSettlementIbans: ReadonlySet<string>): TracedFigure | null {
+  return parts.length === 0 ? null : paidFigure(words.salaries.paidTo(employee.name === '' ? employee.slug : employee.name), parts, payCategories, payday, cardSettlementIbans)
 }
 
 /** The rows as booked, each once however many of its parts are pay. */
-function paidFigure(label: string, parts: readonly PayPart[], payCategories: readonly string[], payday: MonthKey): TracedFigure {
+function paidFigure(label: string, parts: readonly PayPart[], payCategories: readonly string[], payday: MonthKey, cardSettlementIbans: ReadonlySet<string>): TracedFigure {
   const wholes = [...new Map(parts.map((pay) => [pay.whole.id, pay.whole] as const)).values()]
   const steps = wholes.map((row) => withDrill({ ...tracedFigure(words.salaries.paidOn, negateMoney(row.amount), 'ledger', []), on: row.date }, rowDrill(row)))
-  const counterparties = [...new Set(wholes.map((row) => counterpartyIdentity(row).key))]
+  const counterparties = [...new Set(wholes.map((row) => counterpartyIdentity(row, cardSettlementIbans).key))]
   return withDrill(summed(label, steps, 'ledger'), drillToTransactions({ period: monthPeriod(payday), categories: [...payCategories], counterparties }))
 }
 
@@ -280,10 +282,10 @@ function contributionLineOf(row: Transaction): ContributionLine {
   return PAYEE_LINES.find(([, account]) => account === iban)?.[0] ?? 'incomeTax'
 }
 
-function paidToPayee(line: ContributionLine, rows: readonly Transaction[], taxCategories: readonly string[], payday: MonthKey): TracedFigure {
+function paidToPayee(line: ContributionLine, rows: readonly Transaction[], taxCategories: readonly string[], payday: MonthKey, cardSettlementIbans: ReadonlySet<string>): TracedFigure {
   const own = rows.filter((row) => contributionLineOf(row) === line)
   const steps = own.map((row) => withDrill({ ...tracedFigure(words.salaries.paidOn, negateMoney(row.amount), 'ledger', []), on: row.date }, rowDrill(row)))
-  const counterparties = [...new Set(own.map((row) => counterpartyIdentity(row).key))]
+  const counterparties = [...new Set(own.map((row) => counterpartyIdentity(row, cardSettlementIbans).key))]
   return withDrill(summed(CONTRIBUTION_LABELS[line], steps, 'ledger'), drillToTransactions({ period: monthPeriod(payday), categories: [...taxCategories], counterparties }))
 }
 
