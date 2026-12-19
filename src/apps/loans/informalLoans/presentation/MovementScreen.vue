@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 
 import { entriesOf, movementEntries } from '../application/movementEntries'
+import { words as movementWords } from '../application/words'
 import { movementLines, whoOwes } from './informalLoanView'
 import { words } from './words'
 import { editMovementLink, informalLoanLink, LOANS_OVERVIEW_ROUTE, movementNamed } from '../../overview/presentation/loanLinks'
@@ -32,7 +33,7 @@ const line = computed(() => {
 })
 const pageState = computed(() => detailsStateOf(state, line.value !== null))
 const back = computed(() => (named.value === null ? { to: LOANS_OVERVIEW_ROUTE, label: words.allLoans } : { to: informalLoanLink(named.value.book.loan), label: named.value.book.loan.name }))
-const missing = { title: words.movementPage.title, line: words.movementPage.missing, icon: 'i-lucide-handshake' }
+const missing = { title: words.movementPage.title, line: movementWords.movementMissing, icon: 'i-lucide-handshake' }
 
 const facts = computed((): Fact[] => {
   const shown = line.value

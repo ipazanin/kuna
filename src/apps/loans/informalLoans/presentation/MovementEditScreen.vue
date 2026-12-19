@@ -8,6 +8,7 @@ import USelect from '@nuxt/ui/components/Select.vue'
 
 import { MOVEMENT_WRITES, newMovement } from '../application/informalLoanWrites'
 import { movementEntries, owningEntry } from '../application/movementEntries'
+import { words as movementWords } from '../application/words'
 import { MOVEMENT_KIND_NAMES } from './informalLoanView'
 import { words } from './words'
 import { informalLoanLink, informalLoanNamed, LOANS_OVERVIEW_ROUTE, MOVEMENT_EDIT_ROUTE, movementLink, movementNamed } from '../../overview/presentation/loanLinks'
@@ -65,7 +66,7 @@ const description = computed(() => {
 const missing = computed(() =>
   adding.value
     ? { title: words.movementForm.addTitle, line: words.missing, icon: 'i-lucide-handshake' }
-    : { title: words.movementPage.title, line: words.movementPage.missing, icon: 'i-lucide-handshake' },
+    : { title: words.movementPage.title, line: movementWords.movementMissing, icon: 'i-lucide-handshake' },
 )
 
 const date = ref('')

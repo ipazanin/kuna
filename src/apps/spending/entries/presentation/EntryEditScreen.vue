@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef, watch } from 'vue'
+import { computed, ref, useId, useTemplateRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UFormField from '@nuxt/ui/components/FormField.vue'
@@ -128,6 +128,8 @@ const { accountOf, legs, rowOnFrom, rowOnTo, fromAccountFixed, toAccountFixed, f
   day: () => day.value,
   someoneElsePaid: () => paid.offered.value,
 })
+const splitAccountNoteId = useId()
+const accountKeptBySplit = computed(() => split.value && !fromAccountFixed.value)
 /** Whether the account can be picked while an open account is left off the list because the bank fills it. */
 const bankAccountsHidden = computed(() => !fromAccountFixed.value && !split.value && accounts.value.some((candidate) => !candidate.closed && !choosable.value.includes(candidate)))
 /** The shared costs the pickers offer beside the categories, and what a pick files a part under. */
@@ -422,7 +424,15 @@ watch(
         :help="bankAccountsHidden ? words.edit.bankAccountsHidden : ''"
         :error="(tried && errors.account) || false"
       >
-        <USelect v-model="account" :items="accountItems" :disabled="fromAccountFixed || split" class="w-full" data-testid="spending-entry-account" />
+        <USelect
+          v-model="account"
+          :items="accountItems"
+          :disabled="fromAccountFixed || split"
+          :aria-describedby="accountKeptBySplit ? splitAccountNoteId : undefined"
+          class="w-full"
+          data-testid="spending-entry-account"
+        />
+        <p v-if="accountKeptBySplit" :id="splitAccountNoteId" class="mt-1 type-caption" data-testid="spending-entry-account-split">{{ words.edit.splitKeepsAccount }}</p>
       </UFormField>
       <PaidByField
         v-if="paying"

@@ -13,7 +13,7 @@ import { splitOf } from './bankLoans/domain/loanFigures'
 import { bankLoanLink, informalLoanLink, movementLink } from './overview/presentation/loanLinks'
 import { EXTRA_PAYMENT_WRITES, newExtraPayment } from './bankLoans/application/bankLoanWrites'
 import { MOVEMENT_WRITES, newMovement } from './informalLoans/application/informalLoanWrites'
-import { words as movementWords } from './informalLoans/presentation/words'
+import { words as movementWords } from './informalLoans/application/words'
 import type { Movement } from './workbook/domain/movement'
 import { useLoansBooks } from './workbook/application/loansStore'
 import { sessionWrite } from '../../shared/storage/application/sessionWrite'
@@ -159,7 +159,7 @@ function movementNamed(link: PublishedLinkTarget): Movement | null {
 export async function changeMovement(link: PublishedLinkTarget, change: MovementChange, title: string): Promise<WrittenInLoans> {
   const store = useLoansBooks()
   const before = movementNamed(link)
-  if (before === null) throw new WorkbookWriteRefused(movementWords.movementPage.missing)
+  if (before === null) throw new WorkbookWriteRefused(movementWords.movementMissing)
   const after: Movement = { ...before, loan: recordIdOf(INFORMAL_LOAN_RECORDS, change.loan), date: change.day, kind: change.kind, amount: change.amount }
   const written = await sessionWrite(store, title, (unit) => unit.of(MOVEMENT_WRITES).change(before, after), 'change-movement-from-another-app')
   return { undo: async () => (written === null ? undefined : store.undo(written)) }

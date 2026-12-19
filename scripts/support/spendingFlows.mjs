@@ -347,6 +347,11 @@ export function spendingSplitFlowIn(language) {
     await page.waitForSelector('[data-testid="spending-entry-remove-split"]', { visible: true, timeout: 10_000 })
     if (await page.$('[data-testid="spending-entry-remove-receipt"]')) throw new Error('a row split by hand offers to remove a receipt')
     if (!(await page.$eval('[data-testid="spending-entry-amount"] input, input[data-testid="spending-entry-amount"]', (input) => input.disabled))) throw new Error('a split row lets its amount change')
+    const accountReason = await page.$eval('[data-testid="spending-entry-account"]', (select) => {
+      const note = document.getElementById(select.getAttribute('aria-describedby') ?? '')
+      return note?.dataset.testid === 'spending-entry-account-split' ? (note.textContent ?? '') : ''
+    })
+    if (accountReason !== words.spendingEntries.edit.splitKeepsAccount) throw new Error("a split row's account is off with no line under it, tied to it, saying why")
     await delay(300)
     await inspect?.("the entry's edit page of a row split by hand")
     await shoot('spending-split-entry')

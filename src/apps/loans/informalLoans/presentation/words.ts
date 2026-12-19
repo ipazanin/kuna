@@ -68,7 +68,6 @@ export const en = {
   },
   movementPage: {
     title: 'Movement',
-    missing: 'This movement is not in the Loans file. It may have been deleted.',
     description: (loan: string) => `A movement on ${loan}`,
     amount: 'Amount',
     details: 'Details',
@@ -198,7 +197,6 @@ export const hr: Translation<typeof en> = {
   },
   movementPage: {
     title: 'Promjena',
-    missing: 'Ove promjene nema u datoteci kredita. Možda je obrisana.',
     description: (loan) => `Promjena pozajmice „${loan}”`,
     amount: 'Iznos',
     details: 'Detalji',
