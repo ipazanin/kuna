@@ -18,7 +18,8 @@
  * title does, a card's header actions sit under its title on a phone, a tab's one card of words and fields keeps to 42rem, also inside
  * one wrapper, and from a 1024 px window a card of figures alone in its row spans the page,
  * a DrillLink wears the colour of the text class it is given, a row that opens a page has its arrow on its title's first line, and
- * a list where only some rows open a page ends every amount at one edge. No card shows a legend beside its empty state.
+ * a list where only some rows open a page ends every amount at one edge. In the gallery's wide card of rows, a row that is a link as a whole
+ * ends its amount and arrow where a row whose words are the link does, with an amount or without. No card shows a legend beside its empty state.
  * A table row that opens its record shows the pointer, and a press on any of its cells without a control of its own reaches the row.
  * On every screen and at every step of a flow, a ListRow or RecordRow that opens nothing fails, other than what `support/rowsOpeningNothing.mjs` names with its reason.
  * A disabled control that is not loading fades, so none shows at full colour, and a disabled field fades by half.
@@ -475,6 +476,45 @@ function emptyStateEdgesOff(page) {
 }
 
 /**
+ * The gallery's wide card of rows that open a page ends the amount and the arrow of a row that is a link as a whole where
+ * a row whose words are the link ends them, so both kinds measure one box. Where the card has room for 40rem of words, a row whose
+ * words are the link and that has no amount ends its arrow there too, while on a narrower card its control at the end takes room from
+ * its words. A row that is a link as a whole and has no amount keeps its arrow at the card's edge and is not measured.
+ */
+function nearFigureKindsApart(page) {
+  return page.evaluate(() => {
+    const list = document.querySelector('[data-testid="near-figure-rows"]')
+    if (list === null) return ['the near-figure-rows specimen is missing']
+    const words = 40 * parseFloat(getComputedStyle(document.documentElement).fontSize)
+    const rows = [...list.querySelectorAll('.list-row-lines')].flatMap((lines) => {
+      const link = lines.closest('a')
+      const arrow = link?.querySelector(':scope > [data-row-arrow]')
+      if (!arrow) return []
+      const amount = lines.querySelector(':scope > .list-row-amount > :first-child')
+      const wordsLink = lines.parentElement === link
+      if (amount === null && !wordsLink) return []
+      const title = lines.querySelector('.list-row-title').textContent.trim()
+      const room = amount !== null || lines.getBoundingClientRect().width >= words - 1
+      return [{ title, amount: amount?.getBoundingClientRect().right ?? null, arrow: arrow.getBoundingClientRect().right, wordsLink, room }]
+    })
+    const withAmount = rows.filter((row) => row.amount !== null)
+    if (new Set(withAmount.map((row) => row.wordsLink)).size < 2 || withAmount.length === rows.length)
+      return ['the near-figure-rows specimen lacks a row of each kind with an amount, or a row whose words are the link with none']
+    const [first] = withAmount
+    return rows
+      .filter((other) => other !== first && other.room)
+      .flatMap((other) =>
+        [
+          ['amount', other.amount === null ? 0 : other.amount - first.amount],
+          ['arrow', other.arrow - first.arrow],
+        ]
+          .filter(([, apart]) => Math.abs(apart) > 1)
+          .map(([what, apart]) => `the ${what} of the row "${other.title}" ends ${Math.round(apart)} px from that of the row "${first.title}" in the near-figure-rows specimen`),
+      )
+  })
+}
+
+/**
  * Runs in the page: the linked part sits just below the bars that stay at the top, or in view at
  * the foot of a page too short to scroll it higher, in a card that is open.
  */
@@ -714,7 +754,7 @@ await withBrowser(chromeLaunch(selection.classicScrollbars), async (session) => 
         if (visit.gallery && (report.donutHeights.length !== GALLERY_DONUTS || report.donutHeights.some((height) => height < 150))) {
           fail(scope, `drew donuts ${report.donutHeights.map(Math.round).join(', ')} px tall, expected ${GALLERY_DONUTS} of at least 150 px`)
         }
-        if (visit.gallery) for (const problem of await emptyStateEdgesOff(page)) fail(scope, problem)
+        if (visit.gallery) for (const problem of [...(await emptyStateEdgesOff(page)), ...(await nearFigureKindsApart(page))]) fail(scope, problem)
         if (viewport.alignedCards) for (const row of report.raggedRows) fail(scope, `ragged card row: ${row}`)
         for (const row of report.unevenFieldRows) fail(scope, `uneven form row: ${row}`)
         for (const donut of report.crowdedDonuts) fail(scope, donut)

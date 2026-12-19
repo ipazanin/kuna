@@ -625,13 +625,18 @@ section + section > .group-row:not(tr) {
 }
 
 /*
- * A list of ListRows in a card that may run across the page, such as a screen's newest entries or the cards of a tab, keeps each amount
- * within 40rem of its title, so the eye does not lose the line between the name and the figure. A row that opens a page keeps its arrow
- * beside its amount, and a row whose words are a button keeps its control at the end, such as a receipt camera, beside its amount too.
- * A row with no amount keeps its arrow at the card's edge.
+ * A list of ListRows in a card that may run across the page, such as a screen's newest entries or the cards of a tab, ends each amount
+ * 40rem from where its title starts, whatever the row opens, so the eye does not lose the line between the name and the figure. The frame
+ * around a row's words keeps to them, so an arrow and a control at the end, such as a receipt camera or the move buttons, stay beside the
+ * amount. A row that is a link as a whole and has no amount keeps its arrow at the card's edge.
  */
-.near-figures :is(.list-row-frame, .list-row-lines:not(.list-row-frame .list-row-lines)) {
-  max-inline-size: 40rem;
+.near-figures .list-row-lines {
+  flex: 0 1 auto;
+  inline-size: 40rem;
+}
+
+.near-figures .list-row-frame {
+  flex: 0 1 auto;
 }
 
 .list-row-title {

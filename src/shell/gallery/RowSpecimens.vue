@@ -10,6 +10,7 @@ import DashboardGrid from '../../shared/ui/DashboardGrid.vue'
 import DrillLink from '../../shared/ui/DrillLink.vue'
 import FigureTable from '../../shared/ui/FigureTable.vue'
 import MoneyText from '../../shared/ui/MoneyText.vue'
+import MoveButtons from '../../shared/ui/MoveButtons.vue'
 import NoteLine from '../../shared/ui/NoteLine.vue'
 import ListRow from '../../shared/ui/ListRow.vue'
 import PickBox from '../../shared/ui/PickBox.vue'
@@ -274,17 +275,33 @@ function showMenu(payee: string): void {
       </AppCard>
     </DashboardGrid>
     <AppCard title="Rows that open a page across a wide card">
-      <ul class="near-figures flex flex-col py-2">
+      <ul class="near-figures flex flex-col py-2" data-testid="near-figure-rows">
         <li class="border-t border-default first:border-t-0">
           <ListRow :to="recordLink" title="Loan of 10 May 2026" caption="Part of a business lunch">
             <template #amount><MoneyText :cents="moneyFromCents(2_500)" /></template>
           </ListRow>
         </li>
+        <ListRow title="Corner Market" caption="Its words open its page, and its amount ends where the row above ends its own" :page="recordLink" class="border-t border-default">
+          <template #amount><MoneyText :cents="moneyFromCents(-4_530)" tone="flow" /></template>
+        </ListRow>
+        <ListRow
+          title="Payee contains “Corner market”"
+          caption="Its words open its page, with no amount, and its arrow and move buttons follow its words"
+          :page="recordLink"
+          class="border-t border-default"
+        >
+          <template #trailing>
+            <MoveButtons up-label="Move the Corner market rule up" down-label="Move the Corner market rule down" first :last="false" />
+          </template>
+        </ListRow>
         <li class="border-t border-default first:border-t-0">
           <ListRow :to="recordLink" title="Harbour bistro" caption="2 entries · newest 14 Oct 2026" />
         </li>
       </ul>
-      <p class="px-4 pb-4 type-aside sm:px-5">The amount stays near its title and the arrow follows it. A row with no amount keeps its arrow at the card's edge.</p>
+      <p class="px-4 pb-4 type-aside sm:px-5">
+        The amount ends at one distance from its title, whether the whole row or only its words open the page, and the arrow follows it. A row that is a link as a whole and has no amount keeps its
+        arrow at the card's edge.
+      </p>
     </AppCard>
   </GallerySection>
 

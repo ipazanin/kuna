@@ -130,7 +130,7 @@ function press(): void {
       { 'transition-colors not-data-chat-tagged:hover:bg-elevated': (opens || page !== undefined) && !picking && !linkActs() },
     ]"
   >
-    <span :class="pressable ? 'list-row-frame flex min-w-0 flex-1 items-start' : trails() ? 'list-row-frame flex min-w-0 items-center gap-3' : 'contents'">
+    <span :class="pressable ? 'flex min-w-0 flex-1 items-start' : trails() ? 'flex min-w-0 items-center gap-3' : 'contents'">
       <component
         :is="linksPage ? RouterLink : pressable ? 'button' : 'span'"
         v-bind="
@@ -146,13 +146,8 @@ function press(): void {
         "
         class="flex items-start gap-3"
         :class="[
-          pressable
-            ? ['focus-inset min-w-0 flex-1 text-start', linkActs() ? (nested ? 'pt-1.5 pb-1' : 'pt-3 pb-2') : height, gutter]
-            : to !== undefined
-              ? ['min-w-0 flex-1', { 'list-row-frame': $slots.amount }]
-              : trails()
-                ? 'min-w-0 flex-1'
-                : '',
+          { 'list-row-frame': to === undefined || $slots.amount },
+          pressable ? ['focus-inset min-w-0 flex-1 text-start', linkActs() ? (nested ? 'pt-1.5 pb-1' : 'pt-3 pb-2') : height, gutter] : to !== undefined || trails() ? 'min-w-0 flex-1' : '',
           { 'transition-colors not-disabled:hover:bg-elevated disabled:cursor-not-allowed max-sm:min-h-11': picking },
           { 'transition-colors hover:bg-elevated': linkActs() },
         ]"
