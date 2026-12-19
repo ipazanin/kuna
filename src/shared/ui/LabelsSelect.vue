@@ -12,6 +12,7 @@ const props = defineProps<{
   labels: readonly Label[]
   /** What a screen reader calls it, such as the part it labels. */
   name: string
+  disabled?: boolean
 }>()
 
 const picked = defineModel<readonly RecordId[]>({ required: true })
@@ -39,6 +40,7 @@ const shown = computed(() => props.labels.filter((label) => picked.value.include
     :placeholder="words.labels.none"
     :search-input="{ placeholder: words.labels.search }"
     :aria-label="name"
+    :disabled="disabled"
     data-testid="labels-select"
     @create="emit('create', $event)"
   >

@@ -18,8 +18,9 @@ const props = withDefaults(
     none?: string
     /** The label of a real choice stored as a blank currency, such as reading it from a column, which offers no cross. */
     blankChoice?: string
+    disabled?: boolean
   }>(),
-  { first: () => [EURO], none: '', blankChoice: '' },
+  { first: () => [EURO], none: '', blankChoice: '', disabled: false },
 )
 
 /** Stands in for the blank choice, since the list allows no item with a blank value. */
@@ -40,6 +41,6 @@ const picked = computed({
 </script>
 
 <template>
-  <OptionalSelect v-if="none !== ''" v-model="currency" :items="codes" :none="none" :search="search" />
-  <USelectMenu v-else v-model="picked" :items="items" value-key="value" :search-input="{ placeholder: search }" />
+  <OptionalSelect v-if="none !== ''" v-model="currency" :items="codes" :none="none" :search="search" :disabled="disabled" />
+  <USelectMenu v-else v-model="picked" :items="items" value-key="value" :search-input="{ placeholder: search }" :disabled="disabled" />
 </template>

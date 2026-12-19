@@ -20,8 +20,9 @@ withDefaults(
     size?: 'sm' | 'md'
     /** The action the button started is under way, so it spins and waits. */
     loading?: boolean
+    disabled?: boolean
   }>(),
-  { label: '', iconOnly: false, text: null, size: 'sm', loading: false },
+  { label: '', iconOnly: false, text: null, size: 'sm', loading: false, disabled: false },
 )
 
 const emit = defineEmits<{ ask: [] }>()
@@ -37,6 +38,7 @@ const emit = defineEmits<{ ask: [] }>()
     :size="size"
     :title="text === null ? words.ask.about(label) : undefined"
     :loading="loading"
+    :disabled="disabled"
     data-testid="ask-chat"
     @click="emit('ask')"
   />

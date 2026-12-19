@@ -31,6 +31,7 @@ type RowProps = {
       picked?: boolean | null
       /** Whether the row cannot be picked while the others can, so its box stays dashed and a tap does nothing. */
       unpickable?: boolean
+      disabled?: never
     }
   | {
       /** A row that opens or expands as a whole, which then takes no actions underneath and cannot be picked, since its pick box would be a button inside a button. */
@@ -40,6 +41,7 @@ type RowProps = {
       page?: never
       picked?: never
       unpickable?: never
+      disabled?: boolean
     }
   | {
       as?: never
@@ -49,6 +51,7 @@ type RowProps = {
       page?: never
       picked?: never
       unpickable?: never
+      disabled?: never
     }
 )
 
@@ -119,7 +122,7 @@ function press(): void {
 <template>
   <component
     :is="to === undefined ? (as ?? 'li') : RouterLink"
-    v-bind="{ ...(to === undefined ? { type: as === 'button' ? 'button' : undefined } : { to }), ...(menu ? menuPress : {}) }"
+    v-bind="{ ...(to === undefined ? { type: as === 'button' ? 'button' : undefined, disabled } : { to }), ...(menu ? menuPress : {}) }"
     :data-opens-nothing="opensNothing ? '' : undefined"
     class="flex"
     :class="[

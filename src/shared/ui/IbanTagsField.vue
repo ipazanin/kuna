@@ -9,11 +9,15 @@ import { words } from './words'
  * what was typed, and a pasted list splits at its commas. Each IBAN is kept without its grouping
  * spaces, and once.
  */
-defineProps<{
-  modelValue: readonly string[]
-  /** A few words after an IBAN's tag, such as how many entries come from it, or none. */
-  note?: (iban: string) => string | null
-}>()
+withDefaults(
+  defineProps<{
+    modelValue: readonly string[]
+    /** A few words after an IBAN's tag, such as how many entries come from it, or none. */
+    note?: (iban: string) => string | null
+    size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl'
+  }>(),
+  { size: 'md' },
+)
 
 const emit = defineEmits<{
   'update:modelValue': [ibans: string[]]
@@ -31,6 +35,7 @@ function update(tags: readonly unknown[]): void {
     add-on-paste
     add-on-blur
     :placeholder="words.addIban"
+    :size="size"
     class="tags-field"
     :ui="{ item: 'identifier', input: 'identifier min-w-28 basis-28' }"
     @update:model-value="update"

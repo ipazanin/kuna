@@ -401,8 +401,8 @@ function broken(rule: (entry: Import) => boolean): string[] {
 /** The one file that reads outside `src`: the law files of `docs/law`, each as raw text in a chunk of its own. */
 const LAW_LOADER = 'src/shared/law/infrastructure/lawFiles.ts'
 
-/** The files nothing in `src` imports: the page's entry and Vite's type declarations. */
-const UNIMPORTED = ['src/env.d.ts', 'src/main.ts']
+/** The files nothing in `src` imports: the page's entry, Vite's type declarations and the attributes every component takes. */
+const UNIMPORTED = ['src/componentAttributes.d.ts', 'src/env.d.ts', 'src/main.ts']
 
 describe('import boundaries', () => {
   it('reads the imports it checks', () => {

@@ -22,8 +22,9 @@ const props = withDefaults(
     look?: 'labelled' | 'icon'
     /** Where the icon look's tooltip shows, beside a column of buttons or below a row, so it covers no other button. */
     tooltipSide?: 'right' | 'bottom'
+    disabled?: boolean
   }>(),
-  { choices: () => [], look: 'labelled', tooltipSide: 'right' },
+  { choices: () => [], look: 'labelled', tooltipSide: 'right', disabled: false },
 )
 
 const emit = defineEmits<{ pick: [value: Value] }>()
@@ -56,8 +57,8 @@ const items = computed(() =>
 <template>
   <UDropdownMenu v-model:open="open" :items="items" :content="{ align: look === 'icon' ? 'start' : 'end' }">
     <UTooltip v-if="look === 'icon'" :text="label" :disabled="open || !hovers" :content="{ side: tooltipSide }">
-      <UButton :icon="icon" :aria-label="label" color="neutral" variant="ghost" class="justify-center" v-bind="$attrs" />
+      <UButton :icon="icon" :aria-label="label" :disabled="disabled" color="neutral" variant="ghost" class="justify-center" v-bind="$attrs" />
     </UTooltip>
-    <UButton v-else :label="label" :icon="icon" trailing-icon="i-lucide-chevron-down" color="neutral" variant="outline" v-bind="$attrs" />
+    <UButton v-else :label="label" :icon="icon" :disabled="disabled" trailing-icon="i-lucide-chevron-down" color="neutral" variant="outline" v-bind="$attrs" />
   </UDropdownMenu>
 </template>

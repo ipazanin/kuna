@@ -105,10 +105,20 @@ function declaredProps(name: string): string[] {
   return [...new Set(found)]
 }
 
-/** The props a catalogue row leaves out, where a prop counts as named when its name is a word inside one of the row's code spans, and `modelValue` when one says `v-model`. */
-function propsMissingFrom(row: CatalogueRow): string[] {
+/** The fields of the types a component exports for its callers, such as a legend's entry or a tile's delta. */
+function exportedFields(name: string): string[] {
+  const source = scriptOf(name)
+  const exported = source.statements.filter(
+    (statement): statement is ts.InterfaceDeclaration | ts.TypeAliasDeclaration =>
+      (ts.isInterfaceDeclaration(statement) || ts.isTypeAliasDeclaration(statement)) && statement.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword) === true,
+  )
+  return [...new Set(exported.flatMap((declaration) => membersOf(declaration, source)))]
+}
+
+/** The names a catalogue row leaves out, where a name counts when it is a word inside one of the row's code spans, and `modelValue` when one says `v-model`. */
+function missingFrom(row: CatalogueRow, names: readonly string[]): string[] {
   const spans = [...row.props.matchAll(/`([^`]*)`/g)].map((span) => span[1]!)
-  return declaredProps(row.name).filter((prop) => !spans.some((span) => new RegExp(`\\b${prop === 'modelValue' ? 'v-model' : prop}\\b`).test(span)))
+  return names.filter((name) => !spans.some((span) => new RegExp(`\\b${name === 'modelValue' ? 'v-model' : name}\\b`).test(span)))
 }
 
 const rows = catalogueRows(catalogue)
@@ -128,7 +138,11 @@ describe('design catalogue', () => {
   })
 
   it.each(rows.filter((row) => components.includes(row.name)))('names every prop of $name in its row', (row) => {
-    expect(propsMissingFrom(row)).toEqual([])
+    expect(missingFrom(row, declaredProps(row.name))).toEqual([])
+  })
+
+  it.each(rows.filter((row) => components.includes(row.name)))('names every field of the types $name exports in its row', (row) => {
+    expect(missingFrom(row, exportedFields(row.name))).toEqual([])
   })
 
   it('keeps a component in one place, so no app draws its own copy of a shared one', () => {

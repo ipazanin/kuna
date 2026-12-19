@@ -2,7 +2,7 @@
 import { computed, inject, useAttrs, useId } from 'vue'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UIcon from '@nuxt/ui/components/Icon.vue'
-import USelectMenu from '@nuxt/ui/components/SelectMenu.vue'
+import USelectMenu, { type SelectMenuProps } from '@nuxt/ui/components/SelectMenu.vue'
 import { formFieldInjectionKey } from '@nuxt/ui/composables/useFormField'
 
 import { words } from './words'
@@ -27,9 +27,20 @@ const props = withDefaults(
     /** Shows a spinner in place of the chevron, such as while the field's choice is being saved. */
     loading?: boolean
     size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl'
+    /** The fields of an item the search matches, the label alone when left out. */
+    filterFields?: readonly string[]
+    /** Whether a search that matches no item offers to add it, which emits `create` with the typed words. */
+    createItem?: boolean
+    color?: SelectMenuProps['color']
+    /** Where the open list sits against the field. */
+    content?: SelectMenuProps['content']
+    /** Classes for the parts of the open list, such as a wider list whose rows show a description. */
+    ui?: SelectMenuProps['ui']
   }>(),
-  { clearable: true, disabled: false, loading: false, size: 'md' },
+  { clearable: true, disabled: false, loading: false, size: 'md', filterFields: () => ['label'], createItem: false, color: 'primary', content: () => ({}), ui: () => ({}) },
 )
+
+const emit = defineEmits<{ create: [typed: string] }>()
 
 /** A value the items hold. */
 type Picked = NonNullable<Choice['value']>
@@ -82,11 +93,17 @@ const crossName = computed(() => {
     :loading="loading"
     trailing
     :size="size"
+    :filter-fields="[...filterFields]"
+    :create-item="createItem"
+    :color="color"
+    :content="content"
+    :ui="ui"
+    @create="emit('create', $event)"
   >
     <template v-for="(_, slot) in $slots" #[slot]="scope">
       <slot :name="slot" v-bind="scope ?? {}" />
     </template>
-    <template #trailing="{ ui }">
+    <template #trailing="{ ui: parts }">
       <UButton
         v-if="clearable && !disabled && picked !== ''"
         as="span"
@@ -97,10 +114,10 @@ const crossName = computed(() => {
         tabindex="-1"
         v-bind="crossName"
         data-slot="trailingClear"
-        :class="ui.trailingClear()"
+        :class="parts.trailingClear()"
         @click.stop="picked = ''"
       />
-      <UIcon :name="trailingIconName" :data-icon="trailingIconName" data-slot="trailingIcon" :class="ui.trailingIcon()" />
+      <UIcon :name="trailingIconName" :data-icon="trailingIconName" data-slot="trailingIcon" :class="parts.trailingIcon()" />
     </template>
   </USelectMenu>
 </template>

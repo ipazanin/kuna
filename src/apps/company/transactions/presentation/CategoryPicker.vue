@@ -18,8 +18,9 @@ const props = withDefaults(
     allowNone?: boolean
     disabled?: boolean
     loading?: boolean
+    size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl'
   }>(),
-  { placeholder: words.picker.choose, allowNone: false, disabled: false, loading: false },
+  { placeholder: words.picker.choose, allowNone: false, disabled: false, loading: false, size: 'md' },
 )
 
 const chosen = defineModel<string | undefined>()
@@ -71,8 +72,8 @@ const MENU_CONTENT = { align: 'start', collisionPadding: 12 } as const
     :ui="MENU_UI"
     :disabled="disabled"
     :loading="loading"
+    :size="size"
     color="neutral"
-    variant="outline"
     class="min-w-0 sm:min-w-48"
   >
     <span v-if="picked" class="flex min-w-0 items-center gap-1.5">

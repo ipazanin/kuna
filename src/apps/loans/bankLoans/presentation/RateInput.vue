@@ -10,6 +10,8 @@ import { withLanguageDecimalMark } from '../../../../shared/money/typedAmount'
  */
 const rate = defineModel<string>({ required: true })
 
+withDefaults(defineProps<{ placeholder?: string }>(), { placeholder: '' })
+
 const shown = ref(withLanguageDecimalMark(rate.value))
 
 watch(rate, (text) => {
@@ -23,5 +25,5 @@ function typed(text: string | number): void {
 </script>
 
 <template>
-  <UInput :model-value="shown" inputmode="decimal" @update:model-value="typed" />
+  <UInput :model-value="shown" :placeholder="placeholder" inputmode="decimal" @update:model-value="typed" />
 </template>

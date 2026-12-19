@@ -10,6 +10,14 @@ import { amountShown, amountTyped, finishedAmount } from '../money/amountTyping'
  */
 const amount = defineModel<string>({ required: true })
 
+withDefaults(
+  defineProps<{
+    placeholder?: string
+    disabled?: boolean
+  }>(),
+  { placeholder: '', disabled: false },
+)
+
 const shown = ref(amountShown(amount.value))
 
 watch(amount, (text) => {
@@ -32,5 +40,5 @@ function typed(event: Event): void {
 </script>
 
 <template>
-  <UInput :model-value="shown" inputmode="decimal" @input="typed" @blur="show(finishedAmount(shown))" />
+  <UInput :model-value="shown" :placeholder="placeholder" :disabled="disabled" inputmode="decimal" @input="typed" @blur="show(finishedAmount(shown))" />
 </template>

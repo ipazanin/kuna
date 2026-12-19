@@ -15,5 +15,8 @@
     "noFallthroughCasesInSwitch": true,
     "exactOptionalPropertyTypes": true
   },
+  "vueCompilerOptions": {
+    "checkUnknownProps": true
+  },
   "include": ["src/**/*.ts", "src/**/*.tsx", "src/**/*.vue"]
 }

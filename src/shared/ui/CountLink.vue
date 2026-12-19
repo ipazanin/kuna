@@ -11,9 +11,10 @@ defineProps<{
   linkLabel: string
   to: RouteLocationRaw
   testId: string
+  disabled?: boolean
 }>()
 </script>
 
 <template>
-  <UButton v-if="count > 0" :to="to" :label="label" :aria-label="linkLabel" color="neutral" variant="link" size="xs" class="p-0 font-normal" :data-testid="testId" />
+  <UButton v-if="count > 0" :to="to" :label="label" :aria-label="linkLabel" :disabled="disabled" color="neutral" variant="link" size="xs" class="p-0 font-normal" :data-testid="testId" />
 </template>
