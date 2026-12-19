@@ -5,6 +5,7 @@ import UButton from '@nuxt/ui/components/Button.vue'
 
 import { categoryColours } from './categoryColours'
 import { words } from './words'
+import { words as kindWords } from '../application/words'
 import { categoryEntryLines } from '../domain/categoryEntries'
 import { categoryMonths } from '../../analytics/domain/categoryMonths'
 import { spendingFigures } from '../../analytics/domain/spendingFigures'
@@ -83,7 +84,7 @@ const description = computed(() => {
   const shown = category.value
   if (shown === null) return ''
   if (isFixedKind(shown.kind)) return words.fixedCounts[shown.kind]
-  return children.value.length > 0 ? plural(words.page.groupOf(children.value.length), children.value.length) : words.kinds[shown.kind]
+  return children.value.length > 0 ? plural(words.page.groupOf(children.value.length), children.value.length) : kindWords.kinds[shown.kind]
 })
 
 const average = computed(() => (category.value === null || side.value === null ? null : (figures.value?.averageOf(category.value, day) ?? null)))

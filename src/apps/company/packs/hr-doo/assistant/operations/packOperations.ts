@@ -45,7 +45,7 @@ import type { ComponentDraft } from '../../domain/scenarios/startingScenarios'
 import type { YearEndLine } from '../../domain/yearEnd/yearEnd'
 import { yearEndLineOfFields } from '../../domain/yearEnd/yearEndReading'
 import { EMPLOYEE_COLUMNS, GRANT_COLUMNS, YEAR_END_COLUMNS, assetColumns } from '../../presentation/editorColumns'
-import { words as scenarioWords } from '../../presentation/payScenarios/words'
+import { words as scenarioWords } from '../../application/scenarioWords'
 import { packDescriber, withRemovedPackRecords } from './proposalLines'
 import { TRIP_OPERATIONS, plannedTripStep } from './tripOperations'
 import type { AssistantOperation, ProposalStep } from '../../../../../../shared/app/assistantOperations'
@@ -745,7 +745,7 @@ function planned(unit: UnitOfWork, books: CompanyBooks, { operation, input }: Pr
       const rows = scenarioRows(books, field['scenario'])
       const slug = newScenarioSlug(books, rows[0]!.slug, field['slug'])
       if (slug === rows[0]!.slug) throw new StepRefused(words.refusals.copyNeedsOwnName)
-      const label = (field['label'] as string | null)?.trim() ?? scenarioWords.nameDialog.copyLabel(scenarioName(rows[0]!))
+      const label = (field['label'] as string | null)?.trim() ?? scenarioWords.copyLabel(scenarioName(rows[0]!))
       copyScenario(unit.of(SCENARIO_WRITES), rows, slug, label)
       return
     }

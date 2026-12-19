@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { recipeStatement } from '../src/apps/spending/statements/domain/recipeStatement'
 import { REVOLUT_STATEMENT } from '../src/apps/spending/statements/domain/revolutRecipe'
-import { en } from '../src/apps/spending/statements/domain/words'
+import { en } from '../src/apps/spending/statements/application/words'
 import { en as accountWords } from '../src/apps/spending/accounts/application/words'
 import { en as screenEnglish, hr as screenCroatian } from '../src/apps/spending/statements/presentation/words'
 import { dayLabel } from '../src/shared/calendar/dayLabel'

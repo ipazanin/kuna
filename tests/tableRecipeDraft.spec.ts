@@ -7,7 +7,7 @@ import { DRAFT_DATE_FORMATS, draftOfRecipe, draftProblems, kindAdded, kindChange
 import type { TableRecipeDraft } from '../src/shared/recipes/domain/tableRecipeDraft'
 import { runRecipe } from '../src/shared/recipes/domain/runRecipe'
 import { tableRows } from '../src/shared/recipes/domain/tableRows'
-import { dayExample } from '../src/shared/recipes/presentation/dayExample'
+import { dayExample } from '../src/shared/recipes/domain/dayExample'
 import { recipeErrorsOf } from '../src/shared/recipes/presentation/recipeErrors'
 
 const DRAFT: TableRecipeDraft = {

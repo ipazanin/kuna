@@ -20,6 +20,7 @@ import { words as secretWords } from '../../../../shared/secrets/presentation/wo
 import { keyFieldId, landOnKeyField } from './keyField'
 import { pageVendorFetch, useRequestsToday } from './usePrices'
 import { words } from './words'
+import { words as usageWords } from '../application/words'
 import NoteLine from '../../../../shared/ui/NoteLine.vue'
 
 /**
@@ -78,7 +79,7 @@ const vendorRows = computed(() =>
       kept,
       offers: offers(vendor),
       limits: words.freeLimits(vendor.limits.perMinute, vendor.limits.perDay, vendor.needsKey),
-      usage: words.usedToday(requestsToday(vendor.id), vendor.limits.perDay),
+      usage: usageWords.usedToday(requestsToday(vendor.id), vendor.limits.perDay),
       keyLine: !kept ? secretWords.keyRow.noKey : ending === null ? secretWords.keyRow.kept : secretWords.keyRow.keptEnding(ending),
       testing: test === 'testing',
       testWorks: tested?.kind === 'works',

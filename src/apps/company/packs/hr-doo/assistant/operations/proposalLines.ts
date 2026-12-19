@@ -21,7 +21,7 @@ import type { PlanLine } from '../../domain/forecast/plan'
 import type { OwnerAdvanceEntry } from '../../domain/ownerAdvancesReading'
 import type { ScenarioRow } from '../../domain/scenarios/scenariosReading'
 import type { Trip, TripCost, TripLeg } from '../../domain/trips/trip'
-import { words as forecastWords } from '../../presentation/forecast/words'
+import { words as planWords } from '../../application/planWords'
 import { words as packWords } from '../../presentation/words'
 import { hrDooSettingLabels } from '../../application/words'
 import { componentInWords } from '../../application/guardWords'
@@ -118,7 +118,7 @@ function shownValue(kind: RecordKind<unknown>, field: string, record: ProposedRe
   if (field === 'ownerShare' && isKind(kind, OWNER_ADVANCE_RECORDS, record)) return ownerShareText(record.ownerShare)
   if (field === 'month' && typeof value === 'number' && typeof record['year'] === 'number') return monthName(monthKey(record['year'], value))
   if (kind.name === PLAN_RECORDS.name && field === 'item') return planItemText(record, category)
-  if (field === 'group') return forecastWords.groups[value as keyof typeof forecastWords.groups] ?? String(value)
+  if (field === 'group') return planWords.groups[value as keyof typeof planWords.groups] ?? String(value)
   if (field === 'component') return componentInWords(value as ScenarioComponent, language)
   if (field === 'figure') return figureText(value as YearEndFigure, format)
   if (field === 'parts') {

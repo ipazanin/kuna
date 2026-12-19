@@ -7,7 +7,7 @@ import { readCamtStatements } from '../src/apps/company/imports/domain/camtState
 import { statementTies as companyStatementTies } from '../src/shared/money/statementTies'
 import { recipeStatement } from '../src/apps/spending/statements/domain/recipeStatement'
 import { REVOLUT_STATEMENT } from '../src/apps/spending/statements/domain/revolutRecipe'
-import { en as statementWords } from '../src/apps/spending/statements/domain/words'
+import { en as statementWords } from '../src/apps/spending/statements/application/words'
 import { en as accountWords } from '../src/apps/spending/accounts/application/words'
 import {
   MOST_BYTES,

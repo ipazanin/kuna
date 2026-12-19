@@ -7,6 +7,7 @@ import UInput from '@nuxt/ui/components/Input.vue'
 import UTextarea from '@nuxt/ui/components/Textarea.vue'
 
 import { words } from './words'
+import { words as partyWords } from '../application/words'
 import { clearPayee, mergePayees, savePayee } from '../application/payeeWrites'
 import { editedPayee, keyOfPayee, mergedPayees, newPayee, payeeEditProblem, saysOnlyItsName, tidiedPayee } from '../domain/payeeDetails'
 import type { PayeeProblem } from '../domain/payeeDetails'
@@ -102,7 +103,7 @@ watch(
 )
 const changed = computed(() => typed.value !== filled.value)
 
-const partyOptions = [...PAYEE_PARTIES.map((value) => ({ value, label: value === 'person' ? words.person : words.page.business })), { value: NOT_SAID, label: words.edit.notSaid }]
+const partyOptions = [...PAYEE_PARTIES.map((value) => ({ value, label: partyWords.parties[value] })), { value: NOT_SAID, label: words.edit.notSaid }]
 
 const counted = computed(() => {
   const book = state.workbook

@@ -6,7 +6,7 @@ import USwitch from '@nuxt/ui/components/Switch.vue'
 
 import { writeCheck } from '../../checks/application/checkWrites'
 import { thresholdText } from '../../checks/presentation/checkLines'
-import { words as checkWords } from '../../checks/presentation/words'
+import { words as checkWords } from '../../checks/application/words'
 import { useInvestmentsBooks } from '../../workbook/application/investmentsStore'
 import { CHECKS, CHECK_DEFAULTS } from '../../workbook/domain/checkSetting'
 import type { CheckName, CheckSetting } from '../../workbook/domain/checkSetting'

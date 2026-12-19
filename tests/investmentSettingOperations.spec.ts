@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { words } from '../src/apps/investments/assistant/words'
-import { words as pricesWords } from '../src/apps/investments/prices/presentation/words'
+import { words as pricesWords } from '../src/apps/investments/prices/application/words'
 import { words as taxWords } from '../src/apps/investments/tax/presentation/words'
 import { SURTAX_CITY_2023_KEY } from '../src/apps/investments/workbook/domain/investmentSettings'
 import { words as sharedWords } from '../src/shared/app/words'

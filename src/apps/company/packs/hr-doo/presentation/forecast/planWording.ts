@@ -4,7 +4,7 @@ import { monthKey } from '../../../../../../shared/calendar/monthKey'
 import { negateMoney } from '../../../../../../shared/money/money'
 import { amountForTyping } from '../../../../../../shared/money/typedAmount'
 import type { Money } from '../../../../../../shared/money/money'
-import { words } from './words'
+import { words } from '../../application/planWords'
 
 export const GROUP_WORDS: Readonly<Record<AssetGroup, string>> = words.groups
 

@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import UButton from '@nuxt/ui/components/Button.vue'
 
 import { words } from './words'
+import { words as partyWords } from '../application/words'
 import { keyOfPayee } from '../domain/payeeDetails'
 import { payeeKey } from '../domain/payeeKey'
 import type { PayeeTotals } from '../domain/payeeTotals'
@@ -69,9 +70,11 @@ const found = computed(() => {
 const lines = computed(() =>
   (allShown.value ? found.value : found.value.slice(0, FIRST_SHOWN)).map((payee) => ({
     payee,
-    caption: [...(props.people.has(payee.key) ? [words.person] : []), plural(words.entries(payee.rows), payee.rows), ...(payee.latest === null ? [] : [words.newest(dayLabel(payee.latest))])].join(
-      ' · ',
-    ),
+    caption: [
+      ...(props.people.has(payee.key) ? [partyWords.parties.person] : []),
+      plural(words.entries(payee.rows), payee.rows),
+      ...(payee.latest === null ? [] : [words.newest(dayLabel(payee.latest))]),
+    ].join(' · '),
     ibans: payee.ibans.map(groupedIban),
   })),
 )

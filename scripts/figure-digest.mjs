@@ -207,7 +207,7 @@ import { receiptMatches } from '../src/apps/spending/receipts/domain/receiptMatc
 import { SAMPLE_RECEIPT_TOTALS } from '../src/apps/spending/receipts/infrastructure/fake/sampleReceiptPhoto.ts'
 import { recipeStatement } from '../src/apps/spending/statements/domain/recipeStatement.ts'
 import { REVOLUT_STATEMENT } from '../src/apps/spending/statements/domain/revolutRecipe.ts'
-import { en as statementWords } from '../src/apps/spending/statements/domain/words.ts'
+import { en as statementWords } from '../src/apps/spending/statements/application/words.ts'
 import { en as receiptWords } from '../src/apps/spending/receipts/application/words.ts'
 import { en as accountWords } from '../src/apps/spending/accounts/application/words.ts'
 import { en as linkWords } from '../src/apps/spending/links/application/words.ts'

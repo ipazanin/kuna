@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 
 import { words } from './words'
+import { words as partyWords } from '../application/words'
 import { payeeNamed } from '../domain/payeeDirectory'
 import { keyOfPayee } from '../domain/payeeDetails'
 import { PAYEE_PERIODS, periodNamed } from '../domain/payeePeriod'
@@ -71,7 +72,7 @@ const summary = computed(() => (state.workbook === null || payee.value === null 
 const description = computed(() => {
   const held = record.value
   if (held === null) return ''
-  const party = held.party === 'person' ? words.person : held.party === 'business' ? words.page.business : ''
+  const party = held.party === null ? '' : partyWords.parties[held.party]
   const others = held.names.slice(1).join(', ')
   return party === '' && others === '' ? '' : words.page.about(party, others)
 })

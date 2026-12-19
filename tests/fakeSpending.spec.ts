@@ -4,7 +4,7 @@ import { accountBalance } from '../src/apps/spending/accounts/domain/accountBala
 import { spendingFigures } from '../src/apps/spending/analytics/domain/spendingFigures'
 import { recipeStatement } from '../src/apps/spending/statements/domain/recipeStatement'
 import { REVOLUT_STATEMENT } from '../src/apps/spending/statements/domain/revolutRecipe'
-import { en as statementWords } from '../src/apps/spending/statements/domain/words'
+import { en as statementWords } from '../src/apps/spending/statements/application/words'
 import { en as accountWords } from '../src/apps/spending/accounts/application/words'
 import { en as receiptWords } from '../src/apps/spending/receipts/application/words'
 import { reviewCount, reviewQueue } from '../src/apps/spending/statements/domain/reviewQueue'

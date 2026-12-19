@@ -944,7 +944,7 @@ function builtSentences(builder: (...args: never[]) => unknown, day: string): st
 
 describe('the closing full stop of a note in Croatian', () => {
   it.each([
-    ['the statement notes', () => import('../src/apps/spending/statements/domain/words')],
+    ['the statement notes', () => import('../src/apps/spending/statements/application/words')],
     ['what a reader left out or noticed', () => import('../src/apps/spending/statements/presentation/readingWords')],
     ['the bank sync', () => import('../src/apps/spending/bankSync/domain/words')],
     ['the bank sync card', () => import('../src/apps/spending/bankSync/presentation/words')],

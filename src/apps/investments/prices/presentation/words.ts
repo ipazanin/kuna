@@ -81,7 +81,6 @@ export const en = {
     perMinute === null && perDay === null
       ? 'States no limits.'
       : `${needsKey ? 'A free key takes' : 'It takes'} ${listInWords([perMinute === null ? null : `${perMinute} requests a minute`, perDay === null ? null : `${perDay} a day`].filter((part) => part !== null))}.`,
-  usedToday: (count: number, perDay: number | null) => (perDay === null ? `Asked ${count} times today from this browser.` : `Asked ${count} of ${perDay} times today from this browser.`),
   lastFetched: 'Fetched',
   neverFetched: 'Not yet',
   fetching: 'Fetching prices',
@@ -214,7 +213,6 @@ export const hr: Translation<typeof en> = {
     perMinute === null && perDay === null
       ? 'Ne navodi ograničenja.'
       : `${needsKey ? 'Besplatni ključ prima' : 'Prima'} ${listInWords([perMinute === null ? null : `${perMinute} zahtjeva u minuti`, perDay === null ? null : `${perDay} dnevno`].filter((part) => part !== null))}.`,
-  usedToday: (count, perDay) => (perDay === null ? `Danas zatraženo ${count} puta iz ovog preglednika.` : `Danas zatraženo ${count} od ${perDay} puta iz ovog preglednika.`),
   lastFetched: 'Dohvaćeno',
   neverFetched: 'Još nije',
   fetching: 'Dohvaćanje cijena',

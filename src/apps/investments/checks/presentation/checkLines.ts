@@ -3,6 +3,7 @@ import { groupName } from '../../holdings/presentation/mixDonut'
 import type { CheckName } from '../../workbook/domain/checkSetting'
 import type { InvestmentBook } from '../../workbook/domain/investmentBook'
 import { words } from './words'
+import { words as checkNames } from '../application/words'
 import { decimalText } from '../../../../shared/money/decimal'
 import type { Decimal } from '../../../../shared/money/decimal'
 import { formatCostShare, formatDecimal, formatQuantity, formatShare } from '../../../../shared/money/moneyFormat'
@@ -35,7 +36,7 @@ export function checkLines(checks: readonly PortfolioCheck[], book: Pick<Investm
     const shown = thresholdText(entry.check, entry.threshold)
     const bound = entry.over ? words.overLimit(shown) : words.withinLimit(shown)
     const name =
-      entry.subject.kind === 'holding' ? entry.subject.instrument.name : entry.subject.kind === 'group' ? groupName(entry.subject.slice.mix, entry.subject.slice.group, book) : words.labels.cash
+      entry.subject.kind === 'holding' ? entry.subject.instrument.name : entry.subject.kind === 'group' ? groupName(entry.subject.slice.mix, entry.subject.slice.group, book) : checkNames.labels.cash
     const sentence =
       entry.check === 'target-gap'
         ? words.gap(name, formatDecimal(pointsOfShare(entry.measured)), bound)
@@ -46,6 +47,6 @@ export function checkLines(checks: readonly PortfolioCheck[], book: Pick<Investm
             : entry.subject.kind === 'group'
               ? words.groupOfValue(name, formatShare(entry.measured), bound)
               : words.ofValue(name, formatShare(entry.measured), bound)
-    return { check: entry.check, over: entry.over, label: words.labels[entry.check], sentence }
+    return { check: entry.check, over: entry.over, label: checkNames.labels[entry.check], sentence }
   })
 }

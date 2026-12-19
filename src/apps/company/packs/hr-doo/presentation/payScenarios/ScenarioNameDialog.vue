@@ -18,6 +18,7 @@ import { copyScenario, renameScenario } from '../../application/scenarioWrites'
 import { SCENARIO_WRITES } from '../../domain/hrDooWrites'
 import type { ScenarioRow } from '../../domain/scenarios/scenariosReading'
 import { words } from './words'
+import { words as scenarioWords } from '../../application/scenarioWords'
 import { useTried } from '../../../../../../shared/ui/useTried'
 
 /** Renames a scenario, or copies it under a new name, every row of it in one write. */
@@ -42,7 +43,7 @@ watch(
   (opened) => {
     if (!opened) return
     name.value = props.mode === 'copy' ? `${props.scenario.slug}-copy` : props.scenario.slug
-    label.value = props.mode === 'copy' ? words.nameDialog.copyLabel(scenarioName(props.scenario)) : props.scenario.label === '' ? '' : scenarioName(props.scenario)
+    label.value = props.mode === 'copy' ? scenarioWords.copyLabel(scenarioName(props.scenario)) : props.scenario.label === '' ? '' : scenarioName(props.scenario)
   },
   { immediate: true },
 )

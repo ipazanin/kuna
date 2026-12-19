@@ -44,7 +44,6 @@ export const en = {
   },
   entries: (count: number): EnglishForms => ({ one: '1 entry', other: `${count} entries` }),
   newest: (day: string) => `newest ${day}`,
-  person: 'Person',
   newPayee: (name: string) => `New payee: ${name}`,
   countsUnder: {
     label: 'Counts under',
@@ -56,7 +55,6 @@ export const en = {
   filledFromPayee: "Filled from this payee's last entries",
   page: {
     allPayees: 'All payees',
-    business: 'Business',
     about: (party: string, others: string) => (others === '' ? party : party === '' ? `Also ${others}` : `${party} · Also ${others}`),
     out: 'Money out',
     in: 'Money in',
@@ -151,7 +149,6 @@ export const hr: Translation<typeof en> = {
   },
   entries: (count): CroatianForms => ({ one: `${count} unos`, few: `${count} unosa`, other: `${count} unosa` }),
   newest: (day) => `zadnji ${day}`,
-  person: 'Osoba',
   newPayee: (name) => `Novi: ${name}`,
   countsUnder: {
     label: 'Vodi se pod',
@@ -163,7 +160,6 @@ export const hr: Translation<typeof en> = {
   filledFromPayee: 'Prema zadnjim unosima ovog primatelja ili platitelja',
   page: {
     allPayees: 'Svi primatelji i platitelji',
-    business: 'Tvrtka',
     about: (party, others) => (others === '' ? party : party === '' ? `Također ${others}` : `${party} · Također ${others}`),
     out: 'Isplate',
     in: 'Uplate',

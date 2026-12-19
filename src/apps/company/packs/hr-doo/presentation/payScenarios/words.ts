@@ -174,8 +174,6 @@ export const en = {
   nameDialog: {
     taken: (slug: string) => `${slug} is already a scenario`,
     copyNeedsName: 'A copy needs a name of its own',
-    /** What a copy is called until it is given a label of its own. */
-    copyLabel: (scenario: string) => `${scenario}, copy`,
     copied: 'Scenario copied',
     notCopied: 'Not copied',
     renamed: 'Scenario renamed',
@@ -416,7 +414,6 @@ export const hr: Translation<typeof en> = {
   nameDialog: {
     taken: (slug) => `„${slug}” već je scenarij`,
     copyNeedsName: 'Kopija treba vlastiti naziv',
-    copyLabel: (scenario) => `${scenario}, kopija`,
     copied: 'Scenarij je kopiran',
     notCopied: 'Nije kopirano',
     renamed: 'Scenarij je preimenovan',

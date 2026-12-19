@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { statementOfFile, statementRecipesOf } from '../src/apps/spending/statements/domain/recipeStatement'
-import { en } from '../src/apps/spending/statements/domain/words'
+import { en } from '../src/apps/spending/statements/application/words'
 import { en as accountWords } from '../src/apps/spending/accounts/application/words'
 import { refusalLine } from '../src/apps/spending/statements/presentation/readingLines'
 import { codecOfSpendingKind } from '../src/apps/spending/workbook/application/spendingCodecs'

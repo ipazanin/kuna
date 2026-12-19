@@ -13,7 +13,7 @@ import { fakeBankSync } from '../src/shared/bank-sync/infrastructure/fake/fakeBa
 import { reviewCount } from '../src/apps/spending/statements/domain/reviewQueue'
 import { recipeStatement } from '../src/apps/spending/statements/domain/recipeStatement'
 import { REVOLUT_STATEMENT } from '../src/apps/spending/statements/domain/revolutRecipe'
-import { en as statementWords } from '../src/apps/spending/statements/domain/words'
+import { en as statementWords } from '../src/apps/spending/statements/application/words'
 import { en as accountWords } from '../src/apps/spending/accounts/application/words'
 import type { StatementRow, StatementRows } from '../src/apps/spending/statements/domain/statementRows'
 import type { Account } from '../src/apps/spending/workbook/domain/account'

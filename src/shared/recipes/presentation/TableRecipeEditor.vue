@@ -6,7 +6,7 @@ import UInput from '@nuxt/ui/components/Input.vue'
 import URadioGroup from '@nuxt/ui/components/RadioGroup.vue'
 import USelect from '@nuxt/ui/components/Select.vue'
 
-import { dayExample } from './dayExample'
+import { dayExample } from '../domain/dayExample'
 import RecipeColumnField from './RecipeColumnField.vue'
 import { NO_RECIPE_ERRORS } from './recipeErrors'
 import type { RecipeErrors } from './recipeErrors'

@@ -1,5 +1,5 @@
 import { PRICE_VENDORS } from '../../prices/infrastructure/vendors/priceVendors'
-import { words as pricesWords } from '../../prices/presentation/words'
+import { words as pricesWords } from '../../prices/application/words'
 import { words } from '../words'
 import type { AcceptResult, AssistantOperation, CheckedProposal, UndoResult } from '../../../../shared/app/assistantOperations'
 import { inputOf } from '../../../../shared/app/operationInput'

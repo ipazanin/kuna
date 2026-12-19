@@ -155,7 +155,6 @@ export const en = {
     capitalCovered: 'Net assets still cover the share capital after it.',
     capitalShort: 'Net assets would fall below the share capital, which the law does not allow.',
   },
-  groups: { computers: 'Computers and phones', equipment: 'Other equipment', car: 'A car', building: 'A building', other: 'Anything else' },
   /** The Plan tab's card of the plan tab's rows. */
   plan: {
     title: (year: number) => `Plan for ${year}`,
@@ -421,7 +420,6 @@ export const hr: Translation<typeof en> = {
     capitalCovered: 'Neto imovina i nakon toga pokriva temeljni kapital.',
     capitalShort: 'Neto imovina pala bi ispod temeljnog kapitala, što zakon ne dopušta.',
   },
-  groups: { computers: 'Računala i telefoni', equipment: 'Ostala oprema', car: 'Automobil', building: 'Građevinski objekt', other: 'Nešto drugo' },
   plan: {
     title: (year) => `Plan za ${year}.`,
     subtitle: 'Retci lista „plan”. Promjena se upisuje odmah, a obavijest nudi poništavanje.',

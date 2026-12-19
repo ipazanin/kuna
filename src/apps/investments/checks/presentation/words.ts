@@ -1,4 +1,3 @@
-import type { CheckName } from '../../workbook/domain/checkSetting'
 import { language } from '../../../../shared/text/language'
 import type { EnglishForms, Translation } from '../../../../shared/text/translation'
 
@@ -9,16 +8,6 @@ export const en = {
   subtitle: 'Where the portfolio leans more than a threshold allows',
   within: 'Within',
   over: 'Over',
-  labels: {
-    holding: 'Largest holding',
-    currency: 'Largest currency',
-    sector: 'Largest sector',
-    country: 'Largest country or region',
-    account: 'Largest account',
-    cash: 'Cash',
-    costs: 'Costs of the last 12 months',
-    'target-gap': 'Gap to the target mix',
-  } satisfies Record<CheckName, string>,
   ofValue: (name: string, share: string, bound: string) => `${name} is ${share} of the value, ${bound}`,
   groupOfValue: (name: string, share: string, bound: string) => `${name}: ${share} of the value, ${bound}`,
   groupOfHoldings: (name: string, share: string, bound: string) => `${name}: ${share} of the holdings, ${bound}`,
@@ -43,16 +32,6 @@ export const hr: Translation<typeof en> = {
   subtitle: 'Gdje je portfelj nagnut više nego što prag dopušta',
   within: 'U granici',
   over: 'Iznad praga',
-  labels: {
-    holding: 'Najveća pozicija',
-    currency: 'Najveća valuta',
-    sector: 'Najveći sektor',
-    country: 'Najveća država ili regija',
-    account: 'Najveći račun',
-    cash: 'Novac',
-    costs: 'Troškovi u zadnjih 12 mjeseci',
-    'target-gap': 'Odstupanje od ciljne raspodjele',
-  },
   ofValue: (name, share, bound) => `${name} čini ${share} vrijednosti, ${bound}`,
   groupOfValue: (name, share, bound) => `${name}: ${share} vrijednosti, ${bound}`,
   groupOfHoldings: (name, share, bound) => `${name}: ${share} vrijednosti pozicija, ${bound}`,

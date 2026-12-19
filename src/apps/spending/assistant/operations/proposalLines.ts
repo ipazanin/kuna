@@ -12,7 +12,7 @@ import { sourcesInWords } from '../../accounts/presentation/sourcesInWords'
 import { cutoverWords } from '../../accounts/presentation/startDayMoveWords'
 import { words as accountWords } from '../../accounts/presentation/words'
 import { words as cardWords } from '../../../../shared/app/words'
-import { words as categoryWords } from '../../categories/presentation/words'
+import { words as categoryWords } from '../../categories/application/words'
 import type { DryRunLine, StatementDryRun } from '../../statements/domain/statementDryRun'
 import { linkStateOf } from '../../links/domain/linkTarget'
 import type { AppTargets, LinkTarget, TargetSource } from '../../links/domain/linkTarget'
@@ -42,9 +42,9 @@ import {
 import { RECIPE_RECORDS } from '../../workbook/domain/spendingKinds'
 import { words as recipeWords } from '../../statements/presentation/recipeWords'
 import { STATEMENT_RECIPE_FIELDS } from '../../statements/domain/statementRecipeDraft'
-import { recipeInWords } from '../../../../shared/recipes/presentation/recipeInWords'
+import { recipeInWords } from '../../../../shared/recipes/application/recipeInWords'
 import { words } from '../words'
-import { words as payeeWords } from '../../payees/presentation/words'
+import { words as payeeWords } from '../../payees/application/words'
 import { groupedIban } from '../../../../shared/text/iban'
 import { holdsName, withoutIban, withoutSpelling } from '../../payees/domain/payeeDetails'
 import { entriesLeaving } from '../../payees/domain/payeeSpellings'
@@ -172,7 +172,7 @@ function shownValue(
   if (isKind(kind, EVENT_RECORDS, record) && field === 'days') return dayRangeLabel(record.days)
   if (isKind(kind, PAYEE_RECORDS, record) && field === 'names') return record.names.join(', ')
   if (isKind(kind, PAYEE_RECORDS, record) && field === 'ibans') return record.ibans.length === 0 ? null : record.ibans.map(groupedIban).join(', ')
-  if (isKind(kind, PAYEE_RECORDS, record) && field === 'party') return record.party === 'person' ? payeeWords.person : payeeWords.page.business
+  if (isKind(kind, PAYEE_RECORDS, record) && field === 'party') return payeeWords.parties[record.party === 'person' ? 'person' : 'business']
   if (isKind(kind, RULE_RECORDS, record) && field === 'order') return null
   if (isKind(kind, RULE_RECORDS, record) && field === 'withdrawal') {
     const named = record.withdrawal?.cashAccount == null ? undefined : namesOf.get(record.withdrawal.cashAccount)
