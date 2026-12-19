@@ -1,3 +1,4 @@
+import { subsidyRunsPastLoan } from '../../workbook/domain/bankLoan'
 import type { LoanSubsidy } from '../../workbook/domain/bankLoan'
 import { plainAmount } from '../../../../shared/money/money'
 import { typedAmount } from '../../../../shared/money/typedAmount'
@@ -29,7 +30,7 @@ export function typedSubsidy(texts: SubsidyTexts, instalments: number | null): {
   const monthly = typedAmount(texts.monthly)
   const firstInstalment = typedCount(texts.firstInstalment)
   const count = typedCount(texts.instalments)
-  const pastTheEnd = firstInstalment !== null && count !== null && instalments !== null && firstInstalment + count - 1 > instalments
+  const pastTheEnd = firstInstalment !== null && count !== null && instalments !== null && subsidyRunsPastLoan({ firstInstalment, instalments: count }, instalments)
   const faults: SubsidyFaults = {
     monthly: monthly === null || monthly <= 0 ? 'no-amount' : null,
     firstInstalment: firstInstalment === null ? 'no-count' : null,

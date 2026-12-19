@@ -20,8 +20,13 @@ export interface LoanSubsidy {
 }
 
 /** The number of the last instalment the subsidy covers, the first one again when it covers one. */
-export function lastCoveredInstalment(subsidy: LoanSubsidy): number {
+export function lastCoveredInstalment(subsidy: Pick<LoanSubsidy, 'firstInstalment' | 'instalments'>): number {
   return subsidy.firstInstalment + subsidy.instalments - 1
+}
+
+/** A subsidy may not cover an instalment after the loan's last one. */
+export function subsidyRunsPastLoan(subsidy: Pick<LoanSubsidy, 'firstInstalment' | 'instalments'>, loanInstalments: number): boolean {
+  return lastCoveredInstalment(subsidy) > loanInstalments
 }
 
 /** How a loan's instalments are set: the same amount every month, or the same share of principal plus a falling interest. */

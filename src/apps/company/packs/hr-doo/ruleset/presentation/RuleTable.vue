@@ -2,9 +2,10 @@
 import { computed, ref } from 'vue'
 import UButton from '@nuxt/ui/components/Button.vue'
 
+import { capitalised } from '../../../../../../shared/text/capitalised'
 import { fold } from '../../../../../../shared/text/fold'
 import SearchField from '../../../../../../shared/ui/SearchField.vue'
-import type { TableFocus, TableRowView, TableView } from './ruleWording'
+import type { TableFocus, TableRowView, TableView, ValueCell } from './ruleWording'
 import { words } from './words'
 
 /** A table term: a plain table on a wide screen, one small card per row on a phone. A long one opens on its focus row and a search. */
@@ -17,8 +18,14 @@ const props = withDefaults(
   { focus: null },
 )
 
-/** On a phone the first text column names the row, and the other columns follow as label and value. */
+/** The first text column names the row. On a phone it titles the row's card, and the other columns follow as label and value. */
 const titleColumn = computed(() => props.table.textColumns.indexOf(true))
+
+/** A text term reads in lower case inside a sentence, so where it names a row it starts with a capital. */
+function cellWording(cell: ValueCell | undefined, index: number): string {
+  const wording = cell?.wording ?? ''
+  return index === titleColumn.value ? capitalised(wording) : wording
+}
 
 const search = ref('')
 const showAll = ref(false)
@@ -100,7 +107,7 @@ const status = computed(() =>
         <p v-if="row.period !== null" class="figure pt-1 type-label">{{ row.period }}</p>
         <div class="rounded-control border border-default px-3 py-2" :class="{ 'is-focus': focusMarked && isFocused(row) }">
           <p v-if="titleColumn >= 0" class="type-row-title" :class="{ 'is-changed': row.cells[titleColumn]?.changed }">
-            {{ row.cells[titleColumn]?.wording }}
+            {{ cellWording(row.cells[titleColumn], titleColumn) }}
           </p>
           <dl class="phone-cells">
             <div v-for="(cell, index) in row.cells" v-show="index !== titleColumn" :key="index" class="flex items-baseline justify-between gap-3">
@@ -124,7 +131,7 @@ const status = computed(() =>
           <tr v-for="row in rowsShown" :key="row.key" :class="{ 'starts-period': table.byPeriod && row.period !== null, 'is-focus': focusMarked && isFocused(row) }">
             <th v-if="row.period !== null" scope="rowgroup" :rowspan="row.periodSpan" class="figure text-start align-top font-medium text-highlighted">{{ row.period }}</th>
             <td v-for="(cell, index) in row.cells" :key="index" :class="[table.textColumns[index] ? 'cell-wraps text-start' : 'figure text-end', cell.changed ? 'is-changed' : 'text-default']">
-              {{ cell.wording }}<span v-if="cell.changed" class="sr-only">{{ words.detail.changed }}</span>
+              {{ cellWording(cell, index) }}<span v-if="cell.changed" class="sr-only">{{ words.detail.changed }}</span>
             </td>
           </tr>
         </tbody>

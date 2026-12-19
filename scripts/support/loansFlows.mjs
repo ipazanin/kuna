@@ -173,7 +173,7 @@ async function addChange(page, press, card) {
 
 /**
  * Loans with the sample file: a bank loan added with its first rate, which opens its page, a rate
- * period, an extra payment, a late instalment and a subsidy added there, the subsidy named as such
+ * period, an extra payment, a late instalment and a subsidy added there, the subsidy refused while it runs one instalment past the loan's last, named as such
  * and then by the payer its dialog gives, a movement added to the informal loan on its add page, opened on its own page, edited,
  * deleted and brought back with Undo, and the new bank
  * loan deleted with its records and brought back with Undo.
@@ -247,6 +247,9 @@ export async function loansEditorFlow(page, { press, shoot, inspect }) {
   await addChange(page, press, 'loan-subsidy')
   await page.waitForSelector('[data-testid="subsidy-form"]', { visible: true })
   await fill(page, 'subsidy-monthly', '20')
+  await fill(page, 'subsidy-instalments', '49')
+  await pressSelector(page, press, '[data-testid="subsidy-save"]')
+  await elementSays(page, '[data-testid="subsidy-form"]', ["It runs past instalment 48, the loan's last"], 'the subsidy dialog does not refuse a subsidy past the loan’s last instalment')
   await fill(page, 'subsidy-instalments', '12')
   await pressSelector(page, press, '[data-testid="subsidy-save"]')
   await toast(page, 'Subsidy added')

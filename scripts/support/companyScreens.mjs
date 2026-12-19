@@ -583,6 +583,23 @@ export const companyScreens = [
     cards: false,
   },
   {
+    name: 'company-tax-rule-table',
+    hash: '#/company/tax-rule?rule=hr.cit.depreciation-rates',
+    title: 'Maximum depreciation rates by asset group',
+    charts: 0,
+    shows: ['All tax rules', 'Building'],
+    cards: false,
+  },
+  {
+    name: 'company-tax-rule-table-croatian',
+    query: 'lang=hr',
+    hash: '#/company/tax-rule?rule=hr.cit.depreciation-rates',
+    title: 'Najviše stope amortizacije po skupinama imovine',
+    charts: 0,
+    shows: ['Sva porezna pravila', 'Građevinski objekti'],
+    cards: false,
+  },
+  {
     name: 'company-settings-books',
     hash: '#/company/settings?tab=books',
     title: 'Settings',

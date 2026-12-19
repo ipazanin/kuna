@@ -1,4 +1,4 @@
-import { REPAYMENTS } from './bankLoan'
+import { REPAYMENTS, subsidyRunsPastLoan } from './bankLoan'
 import type { BankLoan, InterimInterest, LoanSubsidy, LoanTerms } from './bankLoan'
 import type { LoanBookProblem } from './loanBookProblem'
 import { BANK_LOAN_RECORDS } from './loanKinds'
@@ -57,7 +57,7 @@ function subsidyOf(fields: StoredFields, instalments: number): LoanSubsidy | nul
   }
   if (monthly === null || firstInstalment === null || count === null) refuse<LoanBookProblem>({ kind: 'subsidy-incomplete' })
   const positive = positiveMoney(fields, 'subsidy_monthly')
-  if (firstInstalment + count - 1 > instalments) refuse<LoanBookProblem>({ kind: 'subsidy-past-end', last: instalments })
+  if (subsidyRunsPastLoan({ firstInstalment, instalments: count }, instalments)) refuse<LoanBookProblem>({ kind: 'subsidy-past-end', last: instalments })
   return { monthly: positive, firstInstalment, instalments: count, payer }
 }
 
