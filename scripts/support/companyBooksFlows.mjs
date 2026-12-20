@@ -828,7 +828,8 @@ const GOOGLE_DESCRIPTION =
 /**
  * A device whose silent trip Google refused with a description shows Allow access, and beside the sidebar's button
  * Google's words under the line, labelled as Google's, in two lines at most and inside the control. The phone's top
- * bar has no room for a line, so there the flow reads the gallery's specimen of the same caption at the phone's width.
+ * bar has no room for a line, so there the button's spoken name and title carry Google's words, and the flow reads the
+ * gallery's specimen of the same caption at the phone's width.
  * A tap that brings a token then clears the caption and the description kept on the device.
  */
 export function syncGoogleSaysFlowIn(language) {
@@ -867,8 +868,11 @@ export function syncGoogleSaysFlowIn(language) {
     const sidebarShows = sidebar !== null && (await sidebar.evaluate((element) => element.offsetParent !== null))
     if (sidebarShows) {
       checkCaption(await captionOn(page, '[data-testid="sidebar-sync"]'), 'in the sidebar')
-    } else if ((await captionOn(page, 'header')) !== null) {
-      throw new Error("the top bar shows Google's words, where only the button has room")
+    } else {
+      if ((await captionOn(page, 'header')) !== null) throw new Error("the top bar shows Google's words, where only the button has room")
+      const button = await (await syncButton(page)).evaluate((element) => ({ name: element.getAttribute('aria-label') ?? '', title: element.getAttribute('title') ?? '' }))
+      if (!button.name.includes(said)) throw new Error(`a screen reader hears the top bar's button as "${button.name}", without "${said}"`)
+      if (!button.title.includes(said)) throw new Error(`the top bar's button has the title "${button.title}", without "${said}"`)
     }
     await inspect?.("the sync control with Google's words for its refusal")
     await shoot(`sync-google-says${suffix}`)

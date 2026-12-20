@@ -13,6 +13,7 @@ import { listInWords } from '../../text/listInWords'
 import { SCOPE_WORDS } from '../application/syncRun'
 import type { SyncControl, SyncRun } from '../application/syncRun'
 import { textAround } from '../../text/textAround'
+import { withFullStop } from '../../text/withFullStop'
 import { listed, plural } from '../../text/translation'
 import SyncStepList from './SyncStepList.vue'
 import { words as appWords } from '../../app/words'
@@ -31,7 +32,7 @@ const props = withDefaults(
     control: SyncControl
     /** The last sync, whose steps the list shows. */
     run?: SyncRun | null
-    /** The top bar's form: one button, with the full time and the step in what a screen reader hears. */
+    /** The top bar's form: one button, with the full time, the step and Google's description in what a screen reader hears. */
     compact?: boolean
     /** The icon sidebar's form of the top bar's: the icon alone, with its name as a tooltip. */
     rail?: boolean
@@ -114,6 +115,8 @@ const googleSays = computed(() => {
   return control.kind === 'allow-access' || control.kind === 'sign-in' ? control.googleSays : null
 })
 const googleSaysAround = textAround(words.googleSays)
+/** Google's description in the compact form's name and title, since it has no room for the caption, or null. */
+const googleSaysWords = computed(() => (props.compact && googleSays.value !== null ? words.googleSays(googleSays.value) : null))
 
 const working = computed(() => props.control.kind === 'running' || props.saving)
 const asksGoogle = computed(() => !props.saving && (props.control.kind === 'sign-in' || props.control.kind === 'allow-access'))
@@ -136,8 +139,15 @@ const label = computed(() => {
   }
 })
 
-/** What a screen reader hears for the button: its visible words first, then what they stand for, and the export reminder last. */
-const name = computed(() => (props.exportReminder === null ? controlName.value : `${controlName.value}. ${props.exportReminder}`))
+/** What a screen reader hears for the button: its visible words first, then what they stand for, Google's description, and the export reminder last. */
+const name = computed(() => sentences([controlName.value, googleSaysWords.value, props.exportReminder]))
+
+/** What the compact button shows on hover: why the last ask failed and Google's description, or nothing. */
+const title = computed(() => (props.compact ? sentences([failureWords.value, googleSaysWords.value]) || undefined : undefined))
+
+function sentences(parts: readonly (string | null)[]): string {
+  return parts.filter((part): part is string => part !== null).reduce((said, part) => (said === '' ? part : `${withFullStop(said)} ${part}`), '')
+}
 
 const controlName = computed(() => {
   const { control } = props
@@ -252,7 +262,7 @@ function syncAgain(): void {
         loading-icon="i-lucide-refresh-cw"
         :label="rail || (iconOnly && !asksGoogle) ? '' : label"
         :aria-label="name"
-        :title="compact ? (failureWords ?? undefined) : undefined"
+        :title="title"
         :loading="working"
         :disabled="working"
         color="neutral"

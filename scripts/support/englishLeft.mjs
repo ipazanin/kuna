@@ -35,6 +35,8 @@ import { fakePricesFile } from '../../src/apps/investments/prices/infrastructure
 import { sampleWorkbookGrid } from '../../src/apps/investments/imports/infrastructure/fake/sampleWorkbook.ts'
 import { IBKR_FLEX_RECIPE } from '../../src/apps/investments/mail/domain/ibkrFlexRecipe.ts'
 import { civilDate } from '../../src/shared/calendar/civilDate.ts'
+import { hr as syncCroatian } from '../../src/shared/sync/presentation/words.ts'
+import { textAround } from '../../src/shared/text/textAround.ts'
 import { installHrDooPack } from './installPack.mjs'
 import { SAMPLE_DAY } from './pageClock.mjs'
 
@@ -296,6 +298,12 @@ function filledInClientLanguage(templates) {
   return new RegExp(patterns.join('|'), 'gu')
 }
 
+/** Google's description after the Croatian label that says the words are Google's. */
+function googleSaysPattern() {
+  const { before, after } = textAround(syncCroatian.googleSays)
+  return new RegExp(`${escaped(before)}.*?${escaped(after)}`, 'gu')
+}
+
 /** The text of each invoice line the fake clients start from that names the month. */
 function monthlyInvoiceLines() {
   return FAKE_DOCUMENTS.flatMap((document) => document.records.client ?? [])
@@ -397,6 +405,11 @@ export const ENGLISH_ALLOWED = [
     name: "Google's description of a refusal",
     reason: 'Google describes a refused sign-in in English whatever the language, so the sync control shows it as Google wrote it after a label that says whose words they are.',
     selector: '[data-testid="sync-google-says"] [lang="en"]',
+  },
+  {
+    name: "Google's description of a refusal in the top bar's button",
+    reason: "The top bar's sync button says Google's description after the same label in its spoken name and title, which cannot mark it as English.",
+    pattern: googleSaysPattern(),
   },
   {
     name: 'what the model wrote',
