@@ -166,13 +166,14 @@ describe('a chat run by a hostile model', () => {
   })
   afterEach(() => vi.unstubAllGlobals())
 
-  it('has exactly the ten closed tools', () => {
+  it('has exactly the eleven closed tools', () => {
     expect(CHAT_TOOLS.map((tool) => tool.name)).toEqual([
       'kuna_docs',
       'show_screen',
       'find_records',
       'get_record',
       'read_figures',
+      'work_out',
       'match_records',
       'propose_changes',
       'read_attachment',
@@ -181,7 +182,7 @@ describe('a chat run by a hostile model', () => {
     ])
   })
 
-  it('gives each of the ten tools a title and marks it read-only, as none of them writes', () => {
+  it('gives each of the eleven tools a title and marks it read-only, as none of them writes', () => {
     expect(CHAT_TOOLS.filter((tool) => tool.title.trim() === '' || !tool.readOnly).map((tool) => tool.name)).toEqual([])
   })
 

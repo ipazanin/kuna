@@ -164,8 +164,12 @@ export interface ChatTurn {
   readonly onSent: (sent: SentRead) => void
 }
 
-/** Sends one message of a chat. Reading goes through the tools, whose gate asks the person, and each read that really left is reported with its exact text. */
+/**
+ * Sends one message of a chat. Reading goes through the tools, whose gate asks the person, and each read that really left is
+ * reported with its exact text. An amount the person typed counts as read, so the answer may quote it and work_out may use it.
+ */
 export function runChatTurn(turn: ChatTurn): Promise<LoopEnd> {
+  turn.reads.refs.noteFiguresIn(turn.message)
   const parts = [...(turn.context === null ? [] : [{ kind: 'text' as const, text: turn.context }]), { kind: 'text' as const, text: turn.message }]
   const awaiting = new Map<string, ReadSent>()
 

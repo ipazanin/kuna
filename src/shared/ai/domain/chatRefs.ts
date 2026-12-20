@@ -45,7 +45,8 @@ const NONE_HANDED_OUT: RefsHandedOut = { records: {}, buildUps: 0 }
 
 /**
  * The refs and the figures of one chat, held in memory only. A model names a record only by a ref it was handed and
- * quotes an amount only if a tool gave it, so a ref it makes up reaches nothing and an amount it makes up gets flagged.
+ * quotes an amount only if a tool gave it or the person typed it, so a ref it makes up reaches nothing and an amount it
+ * makes up gets flagged.
  */
 export interface ChatRefs {
   recordRef(record: RecordOfRef): string
@@ -62,11 +63,13 @@ export interface ChatRefs {
   noteAmount(cents: number): void
   noteRate(basisPoints: number): void
   /**
-   * The figures in a text Kuna wrote itself, such as a page of the catalogue, or in an answer from before a reload that held
-   * no stray figure. Never for a record's free text, which a stranger wrote.
+   * The figures in a text Kuna wrote itself, such as a page of the catalogue, in a message the person typed, or in an answer
+   * from before a reload that held no stray figure. Never for a record's free text, which a stranger wrote.
    */
   noteFiguresIn(text: string): void
-  /** Whether an answer writes an amount or a rate no tool returned, or names a figure ref no tool gave. */
+  /** Whether a tool returned this amount, of either sign, or the person typed it in this chat. */
+  amountRead(cents: number): boolean
+  /** Whether an answer writes an amount or a rate no tool returned and the person did not type, or names a figure ref no tool gave. */
   holdsStrayFigure(answer: string): boolean
   /** How many refs it handed out, so a chat restored after a reload never hands out a ref an earlier answer used for something else. */
   handedOut(): RefsHandedOut
@@ -135,6 +138,7 @@ export function chatRefs(numberedFrom: RefsHandedOut = NONE_HANDED_OUT): ChatRef
         else figure.cents.forEach((cents) => amounts.add(cents))
       }
     },
+    amountRead: (cents) => amounts.has(Math.abs(cents)),
     holdsStrayFigure(answer) {
       const namesUnknown = [...answer.matchAll(FIGURE_REF)].some((match) => !figures.has(match[1] ?? ''))
       return namesUnknown || holdsStrayFigure(answer.replace(FIGURE_REF, '').replace(NOT_A_FIGURE, ''), amounts, rates)

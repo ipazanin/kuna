@@ -149,7 +149,7 @@ export function chatKept(): Promise<void> {
 
 /**
  * Shows the saved lines and takes back their alias map, so the model hears them again under the same aliases. New refs
- * number on from the old ones, and the amounts of an answer that held no stray figure count as known again.
+ * number on from the old ones, and the amounts the person typed and those of an answer that held no stray figure count as known again.
  */
 function restored(saved: SavedChat): void {
   for (const line of saved.lines) {
@@ -166,7 +166,10 @@ function restored(saved: SavedChat): void {
   }
   pseudonyms = newPseudonyms(PERSON_WORD, saved.aliases)
   refs = chatRefs(saved.refsHandedOut)
-  for (const answer of saved.lines.filter((line) => line.role === 'assistant' && !line.strayFigure)) refs.noteFiguresIn(answerWritten(answer.text, answer.ways ?? []))
+  for (const line of saved.lines) {
+    if (line.role === 'user') refs.noteFiguresIn(line.text)
+    else if (!line.strayFigure) refs.noteFiguresIn(answerWritten(line.text, line.ways ?? []))
+  }
   history = earlierTurns(saved.lines)
   outcomes.push(RESTORED_CONTEXT)
   Object.assign(spent, saved.spent)

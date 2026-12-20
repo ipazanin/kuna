@@ -16,6 +16,8 @@ import { RECEIPT_KIND, matchReceipts, matchRecords } from './chatMatches'
 import type { MatchRecordsInput } from './chatMatches'
 import { findRecords, getRecord, readBuildUp, readFigures, refusal } from './chatReads'
 import { proposeChanges } from './chatProposals'
+import { workOut } from './chatSums'
+import type { WorkOutInput } from './chatSums'
 import type { ProposeInput } from './chatProposals'
 import type { ChatReads, ChatToolAnswer, FindRecordsInput } from './chatReads'
 import type { ModelTool, ToolCall } from './modelPort'
@@ -146,6 +148,37 @@ export const CHAT_TOOLS: readonly ModelTool[] = [
         period: TEXT_OR_NULL('The month, such as 2026-10, or the day the report asks for. Null for the current one.'),
       },
       required: ['app', 'report', 'period'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'work_out',
+    title: 'Work out a sum',
+    readOnly: true,
+    strict: false,
+    description:
+      'Works out a sum of amounts read in this chat or typed by the person, each added or taken away and multiplied or divided by a plain number, rounded once to the cent. Never a percentage of an amount. Returns the result with a ref to quote.',
+    input: {
+      type: 'object',
+      properties: {
+        terms: {
+          type: 'array',
+          description: 'The amounts in order, the first one usually added.',
+          items: {
+            type: 'object',
+            properties: {
+              sign: { type: 'string', enum: ['+', '-'] },
+              amount: { type: 'string', description: 'A figure ref such as "f3", or an amount the person typed as decimal text such as "300.00".' },
+              currency: TEXT_OR_NULL('The currency code of an amount written as text, such as "EUR", or null for a ref.'),
+              times: { type: ['number', 'null'], description: 'A plain number to multiply the amount by, or null.' },
+              over: { type: ['number', 'null'], description: 'A plain number to divide the amount by, such as 2 for a half or 3 for a third, or null.' },
+            },
+            required: ['sign', 'amount', 'currency', 'times', 'over'],
+            additionalProperties: false,
+          },
+        },
+      },
+      required: ['terms'],
       additionalProperties: false,
     },
   },
@@ -343,6 +376,8 @@ export async function runChatTool(tools: ChatTools, call: ToolCall): Promise<Cha
       return readBuildUp((call.args as { readonly ref: string }).ref, tools.reads)
     case 'offer_choices':
       return offerWays(tools, (call.args as { readonly ways: readonly ChatWay[] }).ways)
+    case 'work_out':
+      return workOut(call.args as WorkOutInput, tools.reads)
     default: {
       const { app, report, period } = call.args as { readonly app: string; readonly report: string; readonly period: string | null }
       return readFigures(app, report, period, tools.reads)
