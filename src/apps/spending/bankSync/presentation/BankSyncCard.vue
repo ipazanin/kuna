@@ -131,7 +131,7 @@ onMounted(() => {
   <div class="flex flex-col gap-6">
     <BankSyncSetup v-if="builtIn && walking" :host="host" @holding="finishing = true" @done="finishing = false" />
     <AppCard v-else :title="words.title" :subtitle="words.subtitle" data-testid="spending-bank-sync">
-      <div class="flex flex-col gap-4 px-4 pt-3 pb-4 sm:px-5">
+      <div class="flex flex-col gap-4 px-4 pb-4 sm:px-5">
         <NoteLine v-if="!builtIn" tone="info" size="body" data-testid="spending-bank-sync-no-script">{{ bankScriptWords.noScript }}</NoteLine>
         <BankApplicationPanel v-else :application-id="settings?.bankSyncApplication ?? ''" />
         <UAlert v-if="returnLine !== null" :icon="TONE_ICONS.warning" color="warning" variant="subtle" :title="returnLine" data-testid="spending-bank-sync-return" />
@@ -204,7 +204,7 @@ onMounted(() => {
     <BankFieldsCard v-if="builtIn && saved && links.length > 0" :application-id="settings?.bankSyncApplication ?? ''" />
     <BankAccountsSetup v-if="setup !== null && setup.linked.length > 0" :outcome="setup" />
     <AppCard v-if="sync.lastOutcome.value !== null" :title="words.lastSync" data-testid="spending-bank-sync-result">
-      <div class="flex flex-col gap-3 px-4 pt-3 pb-4 sm:px-5">
+      <div class="flex flex-col gap-3 px-4 pb-4 sm:px-5">
         <p class="type-row-title" data-testid="spending-bank-sync-summary">
           {{ words.summary(sync.lastOutcome.value.dryRun.newRows, sync.lastOutcome.value.dryRun.alreadyIn, sync.lastOutcome.value.dryRun.filled) }}
         </p>

@@ -73,7 +73,7 @@ function paymentKey(payment: ForecastPayment): string {
       :summary="plural(words.coming.summary(count), count)"
       data-testid="coming-list"
     >
-      <FigureTable class="mt-2 mb-2 px-1 sm:px-2" :label="words.coming.listTitle">
+      <FigureTable class="mb-2 px-1 sm:px-2" :label="words.coming.listTitle">
         <thead>
           <tr>
             <th scope="col" class="text-start">{{ words.coming.day }}</th>

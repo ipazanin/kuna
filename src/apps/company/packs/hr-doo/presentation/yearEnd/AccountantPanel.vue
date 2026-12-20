@@ -42,13 +42,13 @@ defineProps<{
     </DrillChartCard>
 
     <AppCard :title="words.accountant.openItems" :subtitle="words.accountant.openItemsSubtitle" collapse-id="year.open-items" :summary="view.openItemsSummary">
-      <div class="px-4 pt-3 pb-4 sm:px-5">
+      <div class="px-4 pb-4 sm:px-5">
         <OpenItems :items="view.openItems" />
       </div>
     </AppCard>
 
     <AppCard :title="words.accountant.stepsTitle" :subtitle="words.accountant.stepsSubtitle" collapse-id="year.bridge" :summary="words.accountant.stepsSummary(view.steps.length)" start-collapsed>
-      <div class="px-4 pt-2 pb-3 sm:px-5">
+      <div class="px-4 pb-3 sm:px-5">
         <BridgeSteps :steps="view.steps" />
       </div>
     </AppCard>

@@ -158,12 +158,12 @@ const readings = computed(() => rules.value.filter((rule) => rule.mark !== 'sett
     <SurtaxCityCard v-if="gains.gainsLine && surtax.kind !== 'none'" :surtax="surtax" />
     <DashboardGrid layout="cards">
       <AppCard v-if="gains.due !== null" :title="text.joppd.title" :subtitle="text.joppd.subtitle(gains.year)" data-testid="tax-joppd">
-        <div class="px-4 pt-3 pb-4 sm:px-5">
+        <div class="px-4 pb-4 sm:px-5">
           <FactGrid :facts="joppdFacts" />
         </div>
       </AppCard>
       <AppCard :title="text.deadlines.title" data-testid="tax-deadlines">
-        <div v-if="deadlineFacts.length > 0" class="px-4 pt-3 pb-4 sm:px-5">
+        <div v-if="deadlineFacts.length > 0" class="px-4 pb-4 sm:px-5">
           <FactGrid :facts="deadlineFacts" />
         </div>
         <EmptyState v-else line :title="text.deadlines.none" />
@@ -177,7 +177,7 @@ const readings = computed(() => rules.value.filter((rule) => rule.mark !== 'sett
       start-collapsed
       data-testid="tax-rules"
     >
-      <FigureTable class="mt-2 mb-2 px-1 sm:px-2" :label="text.rules.title">
+      <FigureTable class="mb-2 px-1 sm:px-2" :label="text.rules.title">
         <thead>
           <tr>
             <th scope="col" class="text-start">{{ text.rules.rule }}</th>

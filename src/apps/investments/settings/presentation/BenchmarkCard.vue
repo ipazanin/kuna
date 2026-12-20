@@ -48,7 +48,7 @@ async function choose(value: string): Promise<void> {
 
 <template>
   <AppCard v-if="state.workbook !== null" :title="text.title" :subtitle="text.subtitle" data-testid="investments-benchmark">
-    <div class="flex flex-col gap-3 px-4 pt-1 pb-4 sm:px-5">
+    <div class="flex flex-col gap-3 px-4 pb-4 sm:px-5">
       <UFormField :label="text.compareWith" :help="closeLine === '' ? text.help : closeLine">
         <OptionalSelect
           :model-value="chosen?.id ?? ''"

@@ -48,7 +48,7 @@ async function copy(): Promise<void> {
 
 <template>
   <AppCard :title="words.fields.title" :subtitle="words.fields.subtitle" collapse-id="spending.bank-fields" start-collapsed data-testid="spending-bank-fields">
-    <div class="flex flex-col gap-3 px-4 pt-3 pb-4 sm:px-5">
+    <div class="flex flex-col gap-3 px-4 pb-4 sm:px-5">
       <div class="flex flex-wrap items-center gap-2">
         <UButton :label="words.fields.read" icon="i-lucide-scan-search" color="neutral" variant="outline" size="sm" :loading="busy" data-testid="spending-bank-fields-read" @click="read" />
         <UButton

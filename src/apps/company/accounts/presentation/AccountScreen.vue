@@ -163,7 +163,7 @@ function changePeriod(period: number): void {
       </KpiTile>
     </DashboardGrid>
     <AppCard v-if="account !== null" :title="words.details" data-testid="company-account-details-card">
-      <FactGrid :facts="facts" text class="px-4 pt-3 pb-4 sm:px-5" />
+      <FactGrid :facts="facts" text class="px-4 pb-4 sm:px-5" />
     </AppCard>
     <ChangeListCard
       v-if="account !== null"

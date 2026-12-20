@@ -103,10 +103,10 @@ function rowTitle(listed: ListedRow): string {
         </KpiTile>
       </DashboardGrid>
       <AppCard :title="words.page.details" data-testid="company-counterparty-details">
-        <FactGrid :facts="facts" text class="px-4 pt-3 pb-4 sm:px-5" />
+        <FactGrid :facts="facts" text class="px-4 pb-4 sm:px-5" />
       </AppCard>
       <AppCard v-if="months.length > 1" :title="words.page.byMonth" :subtitle="words.page.newestFirst" data-testid="company-counterparty-months">
-        <FigureTable class="px-1 pt-2 pb-2 sm:px-2">
+        <FigureTable class="px-1 pb-2 sm:px-2">
           <thead>
             <tr>
               <th scope="col" class="text-start">{{ words.page.month }}</th>
@@ -125,7 +125,7 @@ function rowTitle(listed: ListedRow): string {
         <ShowAllButton v-if="months.length > FIRST_SHOWN" v-model:expanded="monthsExpanded" :total="months.length" class="px-4 pb-4 sm:px-5" />
       </AppCard>
       <AppCard :title="words.page.byCategory" :subtitle="words.page.byCategorySubtitle" data-testid="company-counterparty-categories">
-        <ul class="row-list near-figures flex flex-col py-2">
+        <ul class="row-list near-figures flex flex-col pb-2">
           <li v-for="category in categories" :key="category.key" class="border-t border-default first:border-t-0">
             <ListRow v-bind="category.to === null ? { as: 'div' as const } : { to: category.to }" :title="category.title" data-testid="company-counterparty-category">
               <template #amount><MoneyText :cents="category.amount" tone="flow" :data-amount="category.amount" /></template>

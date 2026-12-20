@@ -38,7 +38,7 @@ async function undoPair(legs: TransferPair): Promise<void> {
 
 <template>
   <AppCard :title="words.review.pairs" :subtitle="words.review.pairsSubtitle" data-testid="spending-pairs">
-    <ul class="divide-y divide-default pt-1 pb-1">
+    <ul class="divide-y divide-default pb-1">
       <ListRow
         v-for="legs in pairs"
         :key="legs.debit.id"

@@ -68,7 +68,7 @@ async function switchTo(check: CheckName, on: boolean): Promise<void> {
 
 <template>
   <AppCard v-if="state.workbook !== null" :title="text.title" :subtitle="text.subtitle" data-testid="investments-checks">
-    <FormGrid class="px-4 pt-1 pb-4 sm:px-5">
+    <FormGrid class="px-4 pb-4 sm:px-5">
       <UFormField
         v-for="check in CHECKS"
         :key="check"

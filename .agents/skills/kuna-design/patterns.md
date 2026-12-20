@@ -5,6 +5,7 @@ What Kuna already does. Follow these before inventing a new way. Components are 
 ## Screens and cards
 
 - A screen opens with `PageHeader`, then cards. Every card is an `AppCard`, with a title, or bare for a tile.
+- `AppCard` puts the one gap between its header and its body, so every card's body starts the same distance under its title or filters. What the body opens with, a notice that may show nothing included, takes its sides and bottom and no top padding or margin, and an optional notice keeps the room below it instead.
 - The welcome on a fresh device has no `PageHeader` and no subtitle. Its card is the page, with its title as the `h1` and `max-w-2xl` for a measure that suits a laptop.
 - A card's header actions sit beside its title from 640 px while the title keeps 12rem, and below that on a row of their own. On a phone they always sit on a full row of their own under the title, starting at its edge, so every card on a phone looks alike whatever its words, and a `SearchField` there fills that row. The visual check fails a phone card that keeps them beside the title or whose search field stops short of the row's end.
 - A long list or table sits in a collapsible `AppCard` with a `collapse-id` named as screen and card, such as `invoicing.months`. Its `summary` is the one line shown when collapsed. A deep link into a card passes `reveal`.

@@ -130,14 +130,14 @@ async function copy(): Promise<void> {
         <KpiTile :label="figures.instalment.label" :value="figures.instalment.value ?? ''" :caption="figures.instalment.caption ?? ''" :to="null" data-testid="scenario-instalment" />
       </DashboardGrid>
       <AppCard :title="words.page.figures" :subtitle="words.page.figuresSubtitle" data-testid="scenario-figures">
-        <div class="flex flex-col gap-3 px-4 pt-3 pb-4 sm:px-5">
+        <div class="flex flex-col gap-3 px-4 pb-4 sm:px-5">
           <UAlert v-if="refusal" :icon="TONE_ICONS.warning" color="warning" variant="subtle" :title="words.editor.refused" :description="refusal" />
           <FactGrid v-if="figures !== null" :facts="figures.rest" />
           <UAlert v-if="eksDiffers" :icon="TONE_ICONS.warning" color="warning" variant="subtle" :description="eksDiffers" data-testid="scenario-eks-differs" />
         </div>
       </AppCard>
       <AppCard :title="words.page.offer" data-testid="scenario-details">
-        <FactGrid :facts="offerFacts" text class="px-4 pt-3 pb-4 sm:px-5" />
+        <FactGrid :facts="offerFacts" text class="px-4 pb-4 sm:px-5" />
       </AppCard>
       <AppCard v-if="changeLines.length > 0" :title="words.page.changes" :subtitle="words.page.changesSubtitle" data-testid="scenario-changes">
         <ul class="flex flex-col px-4 pb-2 sm:px-5">

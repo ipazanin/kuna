@@ -81,12 +81,12 @@ const lines = computed(() => {
     </template>
     <template v-if="rule !== null">
       <AppCard v-if="conditions.length > 1" :title="words.rules.form.conditions" :subtitle="words.rules.form.description" data-testid="spending-rule-conditions">
-        <ol class="flex flex-col gap-2 px-4 pt-3 pb-4 sm:px-5">
+        <ol class="flex flex-col gap-2 px-4 pb-4 sm:px-5">
           <li v-for="condition in conditions" :key="condition" class="break-words type-body" data-testid="spending-rule-condition-line">{{ condition }}</li>
         </ol>
       </AppCard>
       <AppCard :title="words.rules.page.details" data-testid="spending-rule-details">
-        <FactGrid :facts="facts" text class="px-4 pt-3 pb-4 sm:px-5" />
+        <FactGrid :facts="facts" text class="px-4 pb-4 sm:px-5" />
       </AppCard>
       <EntriesCard
         :lines="lines"

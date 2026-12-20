@@ -90,10 +90,10 @@ const labelled = computed(() => parts.value.some((part) => part.labels.length > 
         </KpiTile>
       </DashboardGrid>
       <AppCard :title="words.page.details" data-testid="spending-quick-add-details">
-        <FactGrid :facts="facts" text class="px-4 pt-3 pb-4 sm:px-5" />
+        <FactGrid :facts="facts" text class="px-4 pb-4 sm:px-5" />
       </AppCard>
       <AppCard :title="words.page.parts" data-testid="spending-quick-add-parts">
-        <FigureTable class="mt-2 px-1 sm:px-2" :label="words.page.partsLabel(name)">
+        <FigureTable class="px-1 sm:px-2" :label="words.page.partsLabel(name)">
           <thead>
             <tr>
               <th scope="col" class="text-start">{{ words.page.category }}</th>

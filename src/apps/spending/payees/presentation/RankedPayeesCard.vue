@@ -38,7 +38,7 @@ const lines = computed(() =>
 <template>
   <AppCard :title="title ?? sideWords.title" :subtitle="subtitle ?? undefined" :data-testid="`spending-payees-${side}`">
     <EmptyState v-if="lines.length === 0" line :title="sideWords.none" :data-testid="`spending-payees-${side}-none`" />
-    <ul v-else class="row-list near-figures flex flex-col py-2">
+    <ul v-else class="row-list near-figures flex flex-col pb-2">
       <li v-for="line in lines" :key="line.payee.key" class="border-t border-default first:border-t-0">
         <ListRow :to="payeePageLink(line.payee.key, period)" :title="line.payee.name" :caption="line.caption" data-testid="spending-payee-open">
           <template #amount>

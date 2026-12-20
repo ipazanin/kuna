@@ -60,7 +60,7 @@ const lines = computed(() => {
         </template>
       </EmptyState>
       <AppCard v-else :title="words.list" :subtitle="waiting ? rateWords.loading : undefined" data-testid="spending-events">
-        <ul class="near-figures flex flex-col py-2">
+        <ul class="near-figures flex flex-col pb-2">
           <li v-for="line in lines" :key="line.totals.event.id" class="border-t border-default first:border-t-0" data-testid="spending-event-row">
             <ListRow :to="eventLink(line.totals.event)" :title="line.totals.event.name" :caption="line.caption" data-testid="spending-event-open">
               <template v-if="line.totals.rows > 0" #amount>

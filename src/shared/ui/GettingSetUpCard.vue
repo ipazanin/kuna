@@ -13,7 +13,7 @@ defineProps<{
 <template>
   <AppCard v-if="lines.length > 0" :title="words.setUp.title" :subtitle="words.setUp.subtitle" data-testid="getting-set-up">
     <template v-if="$slots.actions" #actions><slot name="actions" /></template>
-    <ul class="flex flex-col px-4 pt-2 pb-3 sm:px-5">
+    <ul class="flex flex-col px-4 pb-3 sm:px-5">
       <li v-for="line in lines" :key="line.key" class="flex min-h-10 flex-wrap items-center gap-x-2.5 gap-y-1 border-t border-default py-1 first:border-t-0" :data-line="line.key">
         <span class="size-2.5 flex-none rounded-full border-2 border-primary" aria-hidden="true" />
         <span class="min-w-0 flex-1 basis-48 type-body">{{ line.text }}</span>

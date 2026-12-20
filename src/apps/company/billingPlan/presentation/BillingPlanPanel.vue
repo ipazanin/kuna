@@ -178,14 +178,14 @@ const problems = computed(() => state.workbook?.problems.filter((problem) => pro
               <UButton :label="words.panel.addRow" icon="i-lucide-plus" color="neutral" variant="outline" size="sm" data-testid="billing-add" @click="addRow" />
               <UButton :label="fillLabel" icon="i-lucide-calendar-plus" color="neutral" variant="outline" size="sm" data-testid="billing-fill" @click="fillDialogOpen = true" />
             </template>
-            <NoteLine v-if="problems.length > 0" as="div" size="body" tone="error" class="px-4 pt-3 sm:px-5" data-testid="billing-problems">
+            <NoteLine v-if="problems.length > 0" as="div" size="body" tone="error" class="px-4 pb-2 sm:px-5" data-testid="billing-problems">
               <span class="block">{{ plural(words.panel.leftOut(problems.length), problems.length) }}</span>
               <span v-for="(problem, index) in problems" :key="index" class="block type-caption">{{ companyLabelInWords(problem.label) }}: {{ bookWords.bookProblem(problem.reason) }}</span>
             </NoteLine>
             <EmptyState v-if="view.rows.length === 0" line>
               {{ words.panel.noRowsInYear(year) }} <DrillLink kind="record" :to="TERMS_LINK" in-prose class="text-highlighted">{{ words.panel.setTerms }}</DrillLink> {{ words.panel.fillOrAdd }}
             </EmptyState>
-            <div v-else class="px-4 pt-2 pb-3 sm:px-5">
+            <div v-else class="px-4 pb-3 sm:px-5">
               <BillingRowList :rows="view.rows" :show-client="showClient" @edit="editRow" />
             </div>
           </AppCard>
@@ -202,7 +202,7 @@ const problems = computed(() => state.workbook?.problems.filter((problem) => pro
               :reveal="selectedMonth !== null || route.hash === '#billing-months-card'"
             >
               <EmptyState v-if="view.months.length === 0" line :title="words.panel.noMonthRows(year)" />
-              <div v-else class="px-4 pt-1 pb-2 sm:px-5">
+              <div v-else class="px-4 pb-2 sm:px-5">
                 <BillingMonthList :months="view.months" :selected="selectedMonth" :show-client="showClient" />
               </div>
             </AppCard>
@@ -250,7 +250,7 @@ const problems = computed(() => state.workbook?.problems.filter((problem) => pro
             </ChartCard>
 
             <AppCard :title="words.panel.totalsTitle" :subtitle="words.panel.totalsSubtitle" collapse-id="invoicing.totals" :summary="view.totalsSummary" start-collapsed data-testid="billing-check">
-              <div class="check-groups max-w-3xl px-4 pt-3 pb-4 sm:px-5">
+              <div class="check-groups max-w-3xl px-4 pb-4 sm:px-5">
                 <dl class="check-group">
                   <p class="check-heading">{{ words.panel.allTime }}</p>
                   <div v-for="line in view.check.sums" :key="line.label" class="check-line">

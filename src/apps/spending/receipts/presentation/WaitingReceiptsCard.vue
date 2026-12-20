@@ -107,14 +107,14 @@ async function answer(key: string, choice: string): Promise<void> {
 <template>
   <AppCard ref="card" :title="words.waiting.title" :subtitle="words.waiting.subtitle" tabindex="-1" data-testid="spending-review-receipts">
     <div class="flex flex-col pb-1">
-      <div v-for="({ questions, intro }, at) in asking" :key="intro" :class="['px-4 py-3 sm:px-5', at > 0 && 'border-t border-default']">
+      <div v-for="({ questions, intro }, at) in asking" :key="intro" :class="['px-4 pb-3 sm:px-5', at > 0 && 'border-t border-default pt-3']">
         <QuestionList :items="questions" :options="[]" :label="words.waiting.putOn" :intro="intro" :saving="saving" data-testid="spending-review-receipt-place" @answer="answer">
           <template #amount="{ item }">
             <AccountMoneyText :cents="item.amount" :currency="EURO" tone="flow" />
           </template>
         </QuestionList>
       </div>
-      <ul v-if="quiet.length > 0" :class="['divide-y divide-default', asking.length > 0 ? 'border-t border-default' : 'pt-1']">
+      <ul v-if="quiet.length > 0" class="divide-y divide-default" :class="{ 'border-t border-default': asking.length > 0 }">
         <ListRow v-for="item in quiet" :key="item.receipt.id" :title="titleOf(item)" :caption="captionOf(item)" data-testid="spending-review-receipt">
           <template #amount>
             <AccountMoneyText :cents="item.amount" :currency="EURO" tone="flow" />

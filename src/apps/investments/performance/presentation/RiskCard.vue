@@ -31,7 +31,7 @@ const facts = computed((): Fact[] => {
 
 <template>
   <AppCard :title="text.title" :subtitle="text.subtitle" data-testid="performance-risk">
-    <div class="px-4 pt-1 pb-4 sm:px-5">
+    <div class="px-4 pb-4 sm:px-5">
       <FactGrid :facts="facts" />
     </div>
   </AppCard>

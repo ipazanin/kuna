@@ -24,7 +24,7 @@ const phone = usePhoneLayout()
 <template>
   <AppCard :title="words.people.title(label)" :subtitle="words.people.subtitle" data-testid="salaries-people">
     <EmptyState v-if="rows.people.length === 0" line :title="words.people.noOne(label)" />
-    <ul v-else-if="phone" class="row-list flex flex-col py-2">
+    <ul v-else-if="phone" class="row-list flex flex-col pb-2">
       <li v-for="person in [...rows.people, rows.total]" :key="person.slug" class="border-t border-default first:border-t-0" :data-person="person.slug">
         <ListRow v-bind="person.slug === 'total' ? { as: 'div' } : { to: employeeLink(person.slug) }" :title="person.name" :class="{ 'font-medium': person.slug === 'total' }">
           <template #details>

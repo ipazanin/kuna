@@ -112,25 +112,25 @@ const galleryChoice: ChartRangeChoice = {
     <h3 class="type-label">Three cards, the last one across its row while two fit to a row</h3>
     <DashboardGrid data-testid="gallery-grid-lone-card">
       <AppCard v-for="index in 3" :key="index" :title="`Card ${index}`" subtitle="Two to a row from @4xl and three from @8xl.">
-        <p class="px-4 pt-3 pb-4 type-body sm:px-5">A card with no partner in its row spans it.</p>
+        <p class="px-4 pb-4 type-body sm:px-5">A card with no partner in its row spans it.</p>
       </AppCard>
     </DashboardGrid>
     <h3 class="type-label">A pair: a long card beside a column of cards</h3>
     <DashboardGrid layout="pair">
       <AppCard title="A long list" subtitle="Beside the column from @8xl, above it below.">
-        <ul class="flex flex-col px-4 pt-2 pb-3 sm:px-5">
+        <ul class="flex flex-col px-4 pb-3 sm:px-5">
           <li v-for="index in 8" :key="index" class="border-b border-default py-2 type-body last:border-b-0">Row {{ index }}</li>
         </ul>
       </AppCard>
       <DashboardGrid>
         <AppCard title="A wide card" subtitle="Across the row once two fit, a part of the row once three do." class="@max-8xl:basis-full">
-          <p class="px-4 pt-3 pb-4 type-body sm:px-5">It says so with @max-8xl:basis-full.</p>
+          <p class="px-4 pb-4 type-body sm:px-5">It says so with @max-8xl:basis-full.</p>
         </AppCard>
         <AppCard title="A card" subtitle="Half the width from @4xl.">
-          <p class="px-4 pt-3 pb-4 type-body sm:px-5">Two to a row.</p>
+          <p class="px-4 pb-4 type-body sm:px-5">Two to a row.</p>
         </AppCard>
         <AppCard title="Another card" subtitle="Half the width from @4xl.">
-          <p class="px-4 pt-3 pb-4 type-body sm:px-5">Two to a row.</p>
+          <p class="px-4 pb-4 type-body sm:px-5">Two to a row.</p>
         </AppCard>
       </DashboardGrid>
     </DashboardGrid>

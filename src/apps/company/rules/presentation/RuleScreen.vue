@@ -68,13 +68,13 @@ const facts = computed((): Fact[] => {
     </template>
     <template v-if="rule !== null">
       <AppCard :title="words.form.conditions" :subtitle="words.form.conditionsHelp" data-testid="company-rule-conditions">
-        <ol v-if="rule.conditions.length > 0" class="flex flex-col gap-2 px-4 pt-3 pb-4 sm:px-5">
+        <ol v-if="rule.conditions.length > 0" class="flex flex-col gap-2 px-4 pb-4 sm:px-5">
           <li v-for="condition in rule.conditions" :key="condition.column" class="break-words type-body">{{ conditionInWords(condition) }}</li>
         </ol>
         <EmptyState v-else line :title="words.form.noCondition" />
       </AppCard>
       <AppCard :title="words.page.details" data-testid="company-rule-details">
-        <FactGrid :facts="facts" text class="px-4 pt-3 pb-4 sm:px-5" />
+        <FactGrid :facts="facts" text class="px-4 pb-4 sm:px-5" />
       </AppCard>
       <EmptyState v-if="rows.length === 0" icon="i-lucide-list" :title="words.page.noRows" data-testid="company-rule-no-rows" />
       <LedgerRowsCard

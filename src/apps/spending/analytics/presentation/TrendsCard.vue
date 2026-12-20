@@ -24,7 +24,7 @@ const none = computed(() => (props.trend === 'growing' ? words.analysis.savings.
 <template>
   <AppCard :title="title" :subtitle="words.analysis.savings.trendsSubtitle" :data-testid="`spending-analysis-${trend}`">
     <EmptyState v-if="shown.length === 0" line :title="none" />
-    <ul v-else class="near-figures flex flex-col py-2">
+    <ul v-else class="near-figures flex flex-col pb-2">
       <li v-for="held in shown" :key="held.category.id" class="border-t border-default first:border-t-0">
         <ListRow
           :to="categoryLink(held.category)"

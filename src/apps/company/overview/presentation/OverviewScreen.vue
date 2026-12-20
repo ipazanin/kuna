@@ -236,7 +236,7 @@ const overview = computed(() => {
         </p>
 
         <AppCard v-if="waiting.length" :title="words.waiting.title" :subtitle="words.waiting.subtitle" data-testid="waiting-for-you">
-          <ul class="flex flex-col py-2">
+          <ul class="flex flex-col pb-2">
             <li v-for="job in waiting" :key="job.key" class="border-t border-default first:border-t-0" :data-job="job.key">
               <ListRow :to="job.link.to" :title="job.text">
                 <template #caption>
@@ -260,7 +260,7 @@ const overview = computed(() => {
 
         <DashboardGrid>
           <AppCard :title="words.typicalMonth.title" :subtitle="words.typicalMonth.subtitle" class="@max-8xl:basis-full">
-            <div class="px-1 pt-2 pb-2 sm:px-2">
+            <div class="px-1 pb-2 sm:px-2">
               <WindowComparison :columns="overview.columnLabels" :rows="overview.comparison" />
             </div>
           </AppCard>
@@ -301,7 +301,7 @@ const overview = computed(() => {
             :subtitle="words.accounts.subtitle"
             data-testid="overview-accounts"
           >
-            <ul class="mt-3 flex flex-col border-t border-default">
+            <ul class="flex flex-col border-t border-default">
               <li v-for="account in overview.accounts" :key="account.account" class="border-t border-default first:border-t-0">
                 <ListRow :to="account.to" :title="account.name" :quiet="account.closed">
                   <template #amount>

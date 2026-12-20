@@ -48,7 +48,7 @@ const allAgree = computed(() => props.view.agreeing === props.view.compared)
     :reveal="!allAgree || route.hash === '#salary-reconciliation'"
     data-testid="salaries-reconciliation"
   >
-    <div class="flex flex-col gap-5 px-4 pt-3 pb-4 sm:px-3">
+    <div class="flex flex-col gap-5 px-4 pb-4 sm:px-3">
       <section v-for="section in view.sections" :key="section.key" :aria-label="section.title" :data-section="section.key" class="flex flex-col gap-2">
         <h3 class="type-card-title sm:px-2">
           <DrillLink kind="record" :to="section.to" marked data-testid="salaries-reconciliation-employee">{{ section.title }}</DrillLink>

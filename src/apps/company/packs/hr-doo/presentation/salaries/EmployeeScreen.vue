@@ -158,12 +158,12 @@ const payments = computed(() => listedRows(standing.value?.payments ?? [], []))
         <template #value><MoneyText :cents="newest.pay.net" :data-amount="newest.pay.net" /></template>
       </KpiTile>
       <AppCard :title="said.details" data-testid="employee-details">
-        <FactGrid :facts="facts" text class="px-4 pt-3 pb-4 sm:px-5" />
+        <FactGrid :facts="facts" text class="px-4 pb-4 sm:px-5" />
       </AppCard>
       <AppCard :title="said.pay" :subtitle="said.paySubtitle" data-testid="employee-pay">
         <EmptyState v-if="standing.pay.length === 0" line :title="said.noPay" />
         <template v-else>
-          <ul class="row-list near-figures flex flex-col py-2">
+          <ul class="row-list near-figures flex flex-col pb-2">
             <li v-for="entry in pay" :key="entry.payday" class="border-t border-default first:border-t-0">
               <ListRow :to="employeeMonthLink(entry.payday, employee.slug)" :title="monthLabel(entry.payday)" :caption="payCaption(entry)" data-testid="employee-pay-month">
                 <template #amount><MoneyText :cents="entry.pay.net" :data-amount="entry.pay.net" /></template>
@@ -174,7 +174,7 @@ const payments = computed(() => listedRows(standing.value?.payments ?? [], []))
         </template>
       </AppCard>
       <AppCard v-if="trips.length > 0" :title="said.trips" :subtitle="said.tripsSubtitle" data-testid="employee-trips">
-        <ul class="row-list near-figures flex flex-col py-2">
+        <ul class="row-list near-figures flex flex-col pb-2">
           <li v-for="trip in shownTrips" :key="trip.key" class="border-t border-default first:border-t-0">
             <ListRow
               :to="trip.to"
@@ -189,7 +189,7 @@ const payments = computed(() => listedRows(standing.value?.payments ?? [], []))
         <ShowAllButton v-if="trips.length > FIRST_SHOWN" v-model:expanded="tripsExpanded" :total="trips.length" class="px-4 pb-4 sm:px-5" />
       </AppCard>
       <AppCard v-if="standing.advances.length > 0" :title="said.advances" :subtitle="said.advancesSubtitle" data-testid="employee-advances">
-        <ul class="row-list near-figures flex flex-col py-2">
+        <ul class="row-list near-figures flex flex-col pb-2">
           <li v-for="advance in advances" :key="advance.id" class="border-t border-default first:border-t-0">
             <ListRow :to="advanceLink(advance)" :title="advanceName(advance, names)" :caption="dayLabel(advance.date)" data-testid="employee-advance">
               <template #amount><MoneyText :cents="advance.amount" /></template>

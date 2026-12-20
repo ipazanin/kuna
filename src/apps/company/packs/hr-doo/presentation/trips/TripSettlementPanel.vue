@@ -153,7 +153,7 @@ function route(leg: TripLeg): string {
       <template #actions>
         <UButton :to="settleTripLink(trip.id)" :label="words.settlement.change" icon="i-lucide-pencil" color="neutral" variant="outline" size="sm" data-testid="trip-settlement-edit" />
       </template>
-      <FactGrid :facts="facts" class="px-4 pt-1 pb-4 sm:px-5" />
+      <FactGrid :facts="facts" class="px-4 pb-4 sm:px-5" />
     </AppCard>
 
     <AppCard v-if="buildUps" :title="words.totals.title" data-testid="trip-totals">

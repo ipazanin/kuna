@@ -68,7 +68,7 @@ const facts = computed((): Fact[] => {
 
 <template>
   <AppCard :title="words.tax.title" :subtitle="sale === null ? words.tax.paymentSubtitle : words.tax.saleSubtitle" data-testid="transaction-tax">
-    <FactGrid :facts="facts" class="px-4 pt-3 pb-4 sm:px-5" />
+    <FactGrid :facts="facts" class="px-4 pb-4 sm:px-5" />
     <NoteLine v-if="sale !== null && sale.nearTaxFreeDay !== null" size="body" tone="warning" class="px-4 pb-4 sm:px-5" data-testid="transaction-near-tax-free">{{
       words.summary.nearTaxFreeDay(dayLabel(sale.nearTaxFreeDay))
     }}</NoteLine>

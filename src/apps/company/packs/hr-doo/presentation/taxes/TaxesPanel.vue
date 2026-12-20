@@ -231,16 +231,16 @@ const overdue = computed(() => corporateTax.value.state === 'ready' && corporate
         {{ words.corporate.subtitle }}
         <template v-if="corporateTax.state === 'ready'">{{ words.corporate.seenOn(dayLabel(asOf)) }}</template>
       </template>
-      <div v-if="corporateTax.state === 'unregistered'" class="flex items-start gap-2 px-4 py-4 type-body sm:px-5">
+      <div v-if="corporateTax.state === 'unregistered'" class="flex items-start gap-2 px-4 pb-4 type-body sm:px-5">
         <UIcon name="i-lucide-calendar-x" class="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
         <p>
           {{ words.corporate.unregistered }}
           <DrillLink kind="record" :to="{ path: '/company/settings', hash: '#company-registered' }" class="inline-target text-highlighted">{{ words.corporate.setOnSettings }}</DrillLink>
         </p>
       </div>
-      <p v-else-if="corporateTax.state === 'failed'" class="px-4 py-4 type-body sm:px-5">{{ corporateTax.failure }}</p>
+      <p v-else-if="corporateTax.state === 'failed'" class="px-4 pb-4 type-body sm:px-5">{{ corporateTax.failure }}</p>
       <template v-else>
-        <div v-if="corporateTax.overdue.count > 0 || corporateTax.unmatched.length > 0" class="flex flex-col gap-3 px-4 pt-3 sm:px-5" data-testid="corporate-tax-callouts">
+        <div v-if="corporateTax.overdue.count > 0 || corporateTax.unmatched.length > 0" class="flex flex-col gap-3 px-4 pb-3 sm:px-5" data-testid="corporate-tax-callouts">
           <NoteLine v-if="corporateTax.overdue.count > 0" size="body" tone="error" data-testid="corporate-tax-overdue">
             {{ plural(words.corporate.overdueBefore(corporateTax.overdue.count), corporateTax.overdue.count) }}<MoneyText :cents="corporateTax.overdue.outstanding" />{{ words.corporate.overdueAfter }}
           </NoteLine>
@@ -260,7 +260,7 @@ const overdue = computed(() => corporateTax.value.state === 'ready' && corporate
           </div>
         </div>
         <EmptyState v-if="corporateTax.years.length === 0" line :title="words.corporate.noYears" />
-        <div v-else class="flex flex-col gap-5 px-4 pt-3 pb-4 sm:px-3">
+        <div v-else class="flex flex-col gap-5 px-4 pb-4 sm:px-3">
           <section v-for="entry in corporateTax.years" :key="entry.taxYear" :aria-label="words.corporate.forYear(entry.taxYear)" class="flex flex-col gap-2">
             <h3 class="type-card-title sm:px-2">
               {{ words.corporate.forYear(entry.taxYear)
@@ -287,7 +287,7 @@ const overdue = computed(() => corporateTax.value.state === 'ready' && corporate
         >{{ words.cadence.salariesChecks }}
       </template>
       <EmptyState v-if="taxes.cadences.length === 0" line :title="words.cadence.none" />
-      <div v-else class="flex flex-col gap-6 px-4 pt-3 pb-4 sm:px-5">
+      <div v-else class="flex flex-col gap-6 px-4 pb-4 sm:px-5">
         <section v-for="cadence in taxes.cadences" :key="cadence.category" :aria-label="cadence.name" class="flex flex-col gap-3">
           <h3 class="type-card-title">{{ words.cadence.since(cadence.name, cadence.since) }}</h3>
           <dl class="grid grid-cols-3 gap-3">

@@ -67,7 +67,7 @@ async function notNow(): Promise<void> {
 
 <template>
   <AppCard :title="words.roles.title" :subtitle="words.roles.subtitle" data-testid="spending-review-company-roles">
-    <div class="flex flex-col gap-4 px-4 pt-3 pb-4 sm:px-5">
+    <div class="flex flex-col gap-4 px-4 pb-4 sm:px-5">
       <FormGrid>
         <UFormField v-for="role in ask.roles" :key="role" :label="words.roles.names[role]">
           <USelectMenu v-model="picked[role]" :items="itemsOf(role)" value-key="value" class="w-full" :data-testid="`spending-review-company-role-${role}`" />

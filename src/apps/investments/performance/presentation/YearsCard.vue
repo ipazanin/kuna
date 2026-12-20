@@ -63,7 +63,7 @@ const notes = computed(() => [
 
 <template>
   <AppCard :title="text.title" :subtitle="text.subtitle" collapse-id="investments.performance.years" :summary="plural(text.summary(years.length), years.length)" data-testid="performance-years">
-    <FigureTable class="mt-2 mb-2 px-1 sm:px-2" :label="text.title">
+    <FigureTable class="mb-2 px-1 sm:px-2" :label="text.title">
       <thead>
         <tr>
           <th scope="col" class="text-start">{{ text.year }}</th>

@@ -34,7 +34,7 @@ const manyRows: HandoverWords = {
     title="SourceHandoverAlert"
     subtitle="Warns, before an account's new source periods are saved, which rows the save takes out for the new source to bring again: the days that change source, the first six rows and a count of the rest, then what else follows. With no rows, as for bank rows on hold, the list is left out."
   >
-    <div class="flex flex-col gap-3 px-4 pt-1 pb-4 sm:px-5" data-testid="gallery-source-handover">
+    <div class="flex flex-col gap-3 px-4 pb-4 sm:px-5" data-testid="gallery-source-handover">
       <SourceHandoverAlert :handover="heldOnly" />
       <SourceHandoverAlert :handover="someRows" />
       <SourceHandoverAlert :handover="manyRows" />

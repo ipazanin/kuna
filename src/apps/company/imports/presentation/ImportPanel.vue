@@ -118,7 +118,7 @@ const summary = computed(() => {
       <MailedStatementsCard />
 
       <AppCard :title="words.panel.file" :subtitle="words.panel.fileSubtitle">
-        <div class="flex flex-col gap-3 px-4 pt-3 pb-4 sm:px-5" data-testid="import-file">
+        <div class="flex flex-col gap-3 px-4 pb-4 sm:px-5" data-testid="import-file">
           <FileDrop :model-value="picked" accept=".xml,.xlsx,.xls,.ods,.csv,.txt" :label="words.panel.drop" :description="words.panel.orChoose" @update:model-value="held.take($event, recipes)" />
           <RemovableChip
             v-if="heldName !== null"
@@ -143,7 +143,7 @@ const summary = computed(() => {
       </AppCard>
 
       <AppCard v-if="loaded?.kind === 'table'" :title="words.panel.recipe" :subtitle="fitting.length ? words.panel.recipeFits : words.panel.recipeMissing">
-        <div class="flex flex-col gap-4 px-4 pt-3 pb-4 sm:px-5" data-testid="import-recipe">
+        <div class="flex flex-col gap-4 px-4 pb-4 sm:px-5" data-testid="import-recipe">
           <UAlert v-if="shape === null" :icon="TONE_ICONS.warning" color="warning" variant="subtle" :title="words.panel.noHeader" />
           <div class="flex flex-wrap items-end gap-2">
             <UFormField v-if="recipes.length" :label="words.panel.savedRecipe" class="w-full sm:w-auto sm:min-w-56 sm:flex-1">
@@ -176,7 +176,7 @@ const summary = computed(() => {
         />
 
         <AppCard :title="words.panel.dryRun" data-testid="dry-run">
-          <div class="flex flex-col gap-3 px-4 pt-3 pb-4 sm:px-5">
+          <div class="flex flex-col gap-3 px-4 pb-4 sm:px-5">
             <p class="type-body" data-testid="dry-run-summary">{{ summary }}</p>
             <div v-if="importedRows" class="flex flex-wrap items-center gap-x-3 gap-y-1 type-body" role="status" data-testid="import-waiting">
               <p class="flex items-start gap-2">

@@ -65,7 +65,7 @@ async function fetchNow(): Promise<void> {
 
 <template>
   <AppCard :title="words.lastFetchTitle" :subtitle="words.lastFetchSubtitle" data-testid="investments-last-fetch-card">
-    <div class="flex flex-col gap-6 px-4 pt-3 pb-4 sm:px-5 sm:pb-5">
+    <div class="flex flex-col gap-6 px-4 pb-4 sm:px-5 sm:pb-5">
       <div class="flex flex-col gap-3" data-testid="prices-last-fetch">
         <PricesProgress v-if="prices.state.fetching !== null" :fetching="prices.state.fetching" />
         <UAlert v-if="problem !== null" :icon="TONE_ICONS.warning" color="warning" variant="subtle" :title="words.run.failed" :description="problem" data-testid="prices-run-problem" />

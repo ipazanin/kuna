@@ -80,7 +80,7 @@ const sheetOpen = ref(false)
 </script>
 
 <template>
-  <div role="search" :aria-label="words.categories.find" class="flex flex-col gap-2 px-4 pt-3 sm:px-5" data-testid="category-filters">
+  <div role="search" :aria-label="words.categories.find" class="flex flex-col gap-2 px-4 sm:px-5" data-testid="category-filters">
     <div class="flex flex-wrap items-center gap-2">
       <SearchField
         :model-value="filters.search"

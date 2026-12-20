@@ -43,7 +43,7 @@ const rows = computed(() =>
 </script>
 
 <template>
-  <ul class="flex flex-col gap-4 px-4 pt-3 pb-2 sm:px-5">
+  <ul class="flex flex-col gap-4 px-4 pb-2 sm:px-5">
     <RecordRow v-for="row in rows" :key="row.limit.category" as="li" :to="limitLink(row.category)" class="flex flex-col gap-1.5" data-testid="spending-limit">
       <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
         <span class="inline-flex min-w-0 items-center gap-1.5 type-row-title">

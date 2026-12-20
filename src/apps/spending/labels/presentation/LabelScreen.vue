@@ -118,7 +118,7 @@ const otherLabels = computed(() => (state.workbook?.labels ?? []).filter((held) 
         </KpiTile>
       </DashboardGrid>
       <AppCard :title="words.page.details" data-testid="spending-label-details">
-        <FactGrid :facts="facts" text class="px-4 pt-3 pb-4 sm:px-5" />
+        <FactGrid :facts="facts" text class="px-4 pb-4 sm:px-5" />
       </AppCard>
       <CategorySplitCard
         v-if="groups.length > 1"
@@ -134,7 +134,7 @@ const otherLabels = computed(() => (state.workbook?.labels ?? []).filter((held) 
         :subtitle="waiting ? rateWords.loading : entryWords.newestFirst"
         data-testid="spending-label-months"
       >
-        <ul class="near-figures flex flex-col py-2">
+        <ul class="near-figures flex flex-col pb-2">
           <li v-for="month in listedMonths" :key="month.month" class="border-t border-default first:border-t-0">
             <ListRow :to="entriesLink(month.month, { label })" :title="monthLabel(month.month)" data-testid="spending-label-month">
               <template #amount>

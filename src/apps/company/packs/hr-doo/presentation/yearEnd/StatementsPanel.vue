@@ -51,7 +51,7 @@ const newLine = () => ({ year: String(props.year), statement: 'pl' })
         :start-collapsed="index > 0"
       >
         <EmptyState v-if="table.rows.length === 0" line :title="words.statements.noneOfThese(year)" />
-        <div v-else class="px-4 pt-3 pb-3 sm:px-3">
+        <div v-else class="px-4 pb-3 sm:px-3">
           <ComparisonTable :rows="table.rows" :test-id="`comparison-${table.key}`" />
         </div>
         <div v-if="table.key === 'tax' && (view.recorded.length > 0 || view.distribution)" class="flex flex-col gap-2 border-t border-default px-4 py-3 sm:px-5" data-testid="recorded-lines">
@@ -86,7 +86,7 @@ const newLine = () => ({ year: String(props.year), statement: 'pl' })
       <AppCard :title="words.statements.kontoTitle" collapse-id="year.konto" :summary="view.kontoSummary" start-collapsed>
         <template #subtitle> {{ words.statements.kontoBefore }}<span class="identifier">categories</span>{{ words.statements.kontoAfter }} </template>
         <EmptyState v-if="view.konto.length === 0 && view.unnamedKonto.length === 0" line :title="words.statements.noKonto(year)" />
-        <div v-else class="px-4 pt-2 pb-3 sm:px-5">
+        <div v-else class="px-4 pb-3 sm:px-5">
           <KontoTable :groups="view.konto" :unnamed="view.unnamedKonto" />
         </div>
       </AppCard>

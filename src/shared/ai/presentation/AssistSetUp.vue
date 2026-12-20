@@ -34,7 +34,7 @@ function finish(): void {
 </script>
 
 <template>
-  <div class="flex flex-col gap-4 px-4 pt-3 pb-5 sm:px-5" data-testid="assist-set-up" :data-provider="shownId">
+  <div class="flex flex-col gap-4 px-4 pb-5 sm:px-5" data-testid="assist-set-up" :data-provider="shownId">
     <template v-if="accepted">
       <AssistKeyTestLine :line="testLine ?? ''" works />
       <p class="type-body" data-testid="assist-set-up-chat">{{ words.setUp.chat }}</p>

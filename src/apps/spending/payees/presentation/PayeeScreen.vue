@@ -192,7 +192,7 @@ const lines = computed(() => {
         </KpiTile>
       </DashboardGrid>
       <AppCard v-if="facts.length > 0" :title="words.page.details" data-testid="spending-payee-details">
-        <FactGrid :facts="facts" class="px-4 pt-3 pb-4 sm:px-5">
+        <FactGrid :facts="facts" class="px-4 pb-4 sm:px-5">
           <template #value="{ fact }">
             <span class="type-body break-words whitespace-pre-line" :class="{ figure: fact.wide }">{{ fact.value }}</span>
           </template>

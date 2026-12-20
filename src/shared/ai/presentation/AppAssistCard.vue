@@ -23,10 +23,10 @@ const allowed = computed(assistAllowedNow)
 
 <template>
   <AppCard :title="words.card.title" :subtitle="provider === null ? words.appCard.chatOnly(appName) : words.appCard.uses(provider.name)" data-testid="app-assist-card" :data-app="app">
-    <div v-if="provider === null" class="px-4 pt-3 pb-4 sm:px-5 sm:pb-5">
+    <div v-if="provider === null" class="px-4 pb-4 sm:px-5 sm:pb-5">
       <UButton :to="KUNA_SETTINGS_ROUTE" :label="words.appCard.addKey" trailing-icon="i-lucide-arrow-right" color="neutral" variant="outline" size="sm" data-testid="assist-add-key" />
     </div>
-    <div v-else class="flex flex-col gap-3 px-4 pt-3 pb-4 sm:px-5 sm:pb-5">
+    <div v-else class="flex flex-col gap-3 px-4 pb-4 sm:px-5 sm:pb-5">
       <div class="flex flex-col items-start gap-1.5" data-testid="assist-allowed" :data-allowed="allowed">
         <p class="type-body">{{ allowed ? words.card.allowOn(provider.name) : words.card.allowOff(provider.name) }}</p>
         <UButton :to="KUNA_SETTINGS_ROUTE" :label="words.appCard.change" trailing-icon="i-lucide-arrow-right" color="neutral" variant="link" size="sm" class="px-0" data-testid="assist-allow-link" />

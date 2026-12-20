@@ -19,7 +19,7 @@ const sources = computed(() => gainSources(props.figures))
 
 <template>
   <AppCard :title="words.gain.title" :subtitle="words.gain.subtitle" data-testid="investments-gain-sources">
-    <FigureTable class="mt-2 max-w-2xl px-1 sm:px-2" :label="words.gain.title">
+    <FigureTable class="max-w-2xl px-1 sm:px-2" :label="words.gain.title">
       <tbody>
         <tr v-for="part in sources.parts" :key="part.source" :data-source="part.source">
           <th scope="row" class="cell-wraps text-start font-normal text-highlighted">{{ words.gain.sources[part.source] }}</th>

@@ -403,6 +403,61 @@ const emptyLines = {
   },
 }
 
+const slotOf = (element) => element.startTag.attributes.find((attribute) => attribute.directive && attribute.key.name.name === 'slot')
+const branchOf = (element) => element.startTag.attributes.find((attribute) => attribute.directive && ['if', 'else-if', 'else'].includes(attribute.key.name.name))?.key.name.name
+const namedSlot = (element) => element.name === 'template' && slotOf(element) !== undefined && slotOf(element).key.argument?.name !== 'default'
+const topSpace = /^-?(?:p|pt|py|m|mt|my)-(?!0$|auto$)/
+
+/**
+ * The elements a card body can open with: its first element, each branch of a v-if chain there, the element after a chain
+ * that may show nothing, and the same inside a plain template.
+ */
+function openingElements(children) {
+  const openers = []
+  for (const element of children.filter((node) => node.type === 'VElement' && !namedSlot(node))) {
+    const branch = branchOf(element)
+    openers.push(...(element.name === 'template' ? openingElements(element.children) : [element]))
+    if (branch === undefined || branch === 'else') break
+  }
+  return openers
+}
+
+/**
+ * A top padding or margin on the element a card's body opens with, since AppCard puts the one gap between its header and its body.
+ * It reads cards with a header, through a title or a header slot, and the plain and bound class of each element the body can open with.
+ */
+const cardBodyGaps = {
+  meta: { type: 'problem', schema: [] },
+  create(context) {
+    const visitors = {
+      VElement(card) {
+        if (!isCard(card)) return
+        const titled = card.startTag.attributes.some((attribute) =>
+          attribute.directive ? attribute.key.name.name === 'bind' && attribute.key.argument?.name === 'title' : attribute.key.name === 'title',
+        )
+        const slots = card.children.filter((node) => node.type === 'VElement' && node.name === 'template' && slotOf(node) !== undefined)
+        if (!titled && !slots.some((template) => slotOf(template).key.argument?.name === 'header')) return
+        const body = slots.find((template) => slotOf(template).key.argument?.name === 'default')?.children ?? card.children
+        for (const opener of openingElements(body)) {
+          for (const attribute of opener.startTag.attributes) {
+            const plain = !attribute.directive && attribute.key.name === 'class'
+            if (!plain && !(attribute.directive && attribute.key.name.name === 'bind' && attribute.key.argument?.name === 'class')) continue
+            const classes = plain ? [attribute.value?.value ?? ''] : boundClassStrings(attribute.value?.expression ?? null)
+            if (classes.some((names) => utilitiesOf(names).some(({ name }) => topSpace.test(name)))) {
+              context.report({
+                node: attribute,
+                message:
+                  "AppCard puts the one gap between a card's header and its body, so the element the body opens with takes no top padding or margin of its own and every card's body starts alike. Use px-*, pb-* or mb-* instead.",
+              })
+            }
+          }
+        }
+      },
+    }
+    return context.sourceCode.parserServices.defineTemplateBodyVisitor?.(visitors, {}) ?? {}
+  },
+}
+
 /** The warning triangle and the error circle, which an alert, a toast or a mark of either tone takes from TONE_ICONS instead. */
 const alertIcons = new Set(['i-lucide-triangle-alert', 'i-lucide-circle-alert'])
 const alertTones = ['error', 'warning']
@@ -961,6 +1016,7 @@ export const kunaPlugin = {
       "A row of a list that opens a page is a ListRow with to, which draws its arrow on the title's line.",
     ),
     'empty-lines': emptyLines,
+    'card-body-gaps': cardBodyGaps,
     'optional-selects': optionalSelects,
     'record-rows': recordRows,
     'virtual-table-widths': virtualTableWidths,

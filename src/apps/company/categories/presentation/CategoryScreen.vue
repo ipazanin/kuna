@@ -147,10 +147,10 @@ const rules = computed(() => {
         </KpiTile>
       </DashboardGrid>
       <AppCard :title="words.page.details" data-testid="company-category-details">
-        <FactGrid :facts="facts" text class="px-4 pt-3 pb-4 sm:px-5" />
+        <FactGrid :facts="facts" text class="px-4 pb-4 sm:px-5" />
       </AppCard>
       <AppCard v-if="months.length > 1" :title="monthsTitle" :subtitle="words.page.newestFirst" data-testid="company-category-months">
-        <ul class="near-figures flex flex-col py-2">
+        <ul class="near-figures flex flex-col pb-2">
           <li v-for="month in listedMonths" :key="month.month" class="border-t border-default first:border-t-0">
             <ListRow :to="monthRowsLink(month.month, { categories: [category.slug] })" :title="monthLabel(month.month)" data-testid="company-category-month">
               <template #amount>
@@ -163,7 +163,7 @@ const rules = computed(() => {
         <ShowAllButton v-if="months.length > FIRST_SHOWN" v-model:expanded="monthsExpanded" :total="months.length" class="px-4 pb-4 sm:px-5" />
       </AppCard>
       <AppCard v-if="rules.length > 0" :title="words.page.rules" :subtitle="words.page.rulesSubtitle" data-testid="company-category-rules">
-        <ul class="flex flex-col py-2">
+        <ul class="flex flex-col pb-2">
           <li v-for="rule in rules" :key="rule.id" class="border-t border-default first:border-t-0">
             <ListRow :to="ruleLink(rule.id)" :title="rule.title" :caption="rule.caption" data-testid="company-category-rule" />
           </li>

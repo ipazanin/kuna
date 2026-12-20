@@ -140,17 +140,17 @@ function moveRule(rule: Rule, way: 'earlier' | 'later'): void {
       <UButton :to="newRuleLink()" :label="words.tab.add" icon="i-lucide-plus" color="neutral" variant="outline" size="sm" data-testid="add-rule" />
     </template>
 
-    <div v-if="problems.length" class="flex flex-col gap-3 px-4 pt-4 sm:px-5">
+    <div v-if="problems.length" class="flex flex-col gap-3 px-4 pb-3 sm:px-5">
       <UAlert icon="i-lucide-octagon-x" color="error" variant="subtle" :title="plural(words.tab.unreadable(problems.length), problems.length)" :description="words.tab.unreadableHelp" />
       <ProblemList :problems="problems" :worded="bookWords.bookProblem" />
     </div>
 
-    <div v-if="shownFor !== null" class="flex flex-wrap items-center gap-2 px-4 pt-3 sm:px-5" data-testid="company-rules-shown-for">
+    <div v-if="shownFor !== null" class="flex flex-wrap items-center gap-2 px-4 pb-3 sm:px-5" data-testid="company-rules-shown-for">
       <RemovableChip :label="words.tab.onlyFor(shownFor.name)" :remove-label="words.tab.showAll(shownFor.name)" icon="i-lucide-filter" @remove="showEveryRule" />
     </div>
 
     <template v-if="shown.length">
-      <ol class="mt-3 divide-y divide-default border-t border-default" data-testid="rules-list">
+      <ol class="divide-y divide-default border-t border-default" data-testid="rules-list">
         <ListRow v-for="rule in listed" :key="rule.id" :title="rule.id" :quiet="!rule.enabled" :page="ruleLink(rule.id)" data-testid="rule-row">
           <template #title>
             <span class="me-2 identifier">{{ rule.id }}</span>

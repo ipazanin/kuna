@@ -20,7 +20,7 @@ defineProps<{
     :summary="plural(words.completed.count(loans.length), loans.length)"
     data-testid="loans-completed"
   >
-    <ul class="flex flex-col pt-2 pb-2">
+    <ul class="flex flex-col pb-2">
       <li v-for="loan in loans" :key="loan.key" class="border-t border-default first:border-t-0">
         <ListRow :to="loan.to" :title="loan.name" :caption="[loan.look.label, loan.with].filter((part) => part !== '').join(' · ')" data-testid="completed-loan">
           <template #amount

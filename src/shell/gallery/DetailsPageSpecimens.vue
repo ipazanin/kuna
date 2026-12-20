@@ -54,7 +54,7 @@ const page = useTemplateRef('page')
           </KpiTile>
         </DashboardGrid>
         <AppCard title="Details">
-          <FactGrid :facts="FACTS" text class="px-4 pt-3 pb-4 sm:px-5" />
+          <FactGrid :facts="FACTS" text class="px-4 pb-4 sm:px-5" />
         </AppCard>
       </DetailsPage>
       <DetailsPage :back="back" state="missing" :missing="missing" class="max-w-measure" data-testid="gallery-details-missing" />

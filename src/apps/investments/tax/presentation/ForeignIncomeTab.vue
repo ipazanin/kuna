@@ -71,7 +71,7 @@ function rateOf(entry: ForeignPayment): string {
     :summary="plural(text.summary(foreign.payments.length), foreign.payments.length)"
     data-testid="tax-foreign"
   >
-    <div class="px-4 pt-3 sm:px-5">
+    <div class="px-4 sm:px-5">
       <FactGrid :facts="totals" />
     </div>
     <FigureTable class="mt-2 mb-2 px-1 sm:px-2" :label="text.title">

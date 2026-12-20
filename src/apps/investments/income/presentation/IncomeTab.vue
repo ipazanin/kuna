@@ -63,7 +63,7 @@ const thisYear = computed(() => yearOf(props.sources.today))
       :summary="plural(words.byYear.summary(years.length), years.length)"
       data-testid="income-by-year"
     >
-      <FigureTable class="mt-2 mb-2 px-1 sm:px-2" :label="words.byYear.title">
+      <FigureTable class="mb-2 px-1 sm:px-2" :label="words.byYear.title">
         <thead>
           <tr>
             <th scope="col" class="text-start">{{ words.byYear.kind }}</th>

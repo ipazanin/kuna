@@ -11,7 +11,7 @@ const ROWS = [
 
 <template>
   <AppCard title="CountLink" subtitle="Counts what stands behind a row, such as the rules that file under a category, and opens only those. A row with none shows nothing.">
-    <ul class="flex flex-col px-4 pt-1 pb-3 sm:px-5" data-testid="gallery-count-link">
+    <ul class="flex flex-col px-4 pb-3 sm:px-5" data-testid="gallery-count-link">
       <li v-for="row in ROWS" :key="row.name" class="flex flex-col gap-0.5 border-b border-default py-2 last:border-b-0">
         <span class="break-words type-row-title">{{ row.name }}</span>
         <CountLink

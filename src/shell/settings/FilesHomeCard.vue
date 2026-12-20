@@ -31,7 +31,7 @@ function askAgain(): void {
 
 <template>
   <AppCard v-if="home" :title="text.title" data-testid="files-home-card">
-    <div class="flex flex-col gap-3 px-4 pt-3 pb-4 sm:px-5 sm:pb-5">
+    <div class="flex flex-col gap-3 px-4 pb-4 sm:px-5 sm:pb-5">
       <p class="type-body" data-testid="files-home-answer">{{ home === 'drive' ? text.onDrive : text.inBrowser }}</p>
       <p class="type-caption">{{ text.askAgainNote }}</p>
       <UButton :label="text.askAgain" icon="i-lucide-rotate-ccw" color="neutral" variant="outline" size="sm" class="self-start" data-testid="files-home-ask-again" @click="askAgain" />

@@ -63,7 +63,7 @@ async function choose(saved: string): Promise<void> {
 
 <template>
   <AppCard :title="text.title" :subtitle="text.subtitle" collapse-id="investments.tax.surtax-city" :summary="summary" :start-collapsed="chosen !== ''" data-testid="tax-surtax-city">
-    <div class="px-4 pt-3 pb-4 sm:px-5">
+    <div class="px-4 pb-4 sm:px-5">
       <FormGrid>
         <UFormField :label="text.field" :help="help">
           <OptionalSelect

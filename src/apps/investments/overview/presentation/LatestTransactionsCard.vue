@@ -46,7 +46,7 @@ const lines = computed(() =>
 
 <template>
   <AppCard v-if="lines.length > 0" :title="words.latest.title" :subtitle="words.latest.subtitle" data-testid="investments-latest">
-    <FigureTable v-if="table" class="mt-2 px-1 sm:px-2" :label="words.latest.title">
+    <FigureTable v-if="table" class="px-1 sm:px-2" :label="words.latest.title">
       <thead>
         <tr>
           <th scope="col" class="text-start">{{ transactionWords.columns.date }}</th>
@@ -71,7 +71,7 @@ const lines = computed(() =>
         </RecordRow>
       </tbody>
     </FigureTable>
-    <ul v-else class="near-figures flex flex-col py-2">
+    <ul v-else class="near-figures flex flex-col pb-2">
       <li v-for="line in lines" :key="line.entry.record.id" class="border-t border-default first:border-t-0">
         <ListRow :to="transactionLink(line.entry)" :title="line.kind" :caption="line.caption" data-testid="investments-latest-row">
           <template #amount>

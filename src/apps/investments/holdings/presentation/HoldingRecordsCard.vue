@@ -89,7 +89,7 @@ const shown = computed(() => (showAll.value ? lines.value : lines.value.slice(0,
 
 <template>
   <AppCard :title="words.transactions.title" :subtitle="plural(words.transactions.count(lines.length), lines.length)" data-testid="holding-records">
-    <FigureTable class="mt-2 mb-2 px-1 sm:px-2" :label="words.transactions.title">
+    <FigureTable class="mb-2 px-1 sm:px-2" :label="words.transactions.title">
       <thead>
         <tr>
           <th scope="col" class="text-start">{{ words.transactions.date }}</th>

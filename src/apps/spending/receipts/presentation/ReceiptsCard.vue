@@ -22,7 +22,7 @@ const shown = computed((): { readonly text: string; readonly tone: Tone | 'muted
 
 <template>
   <AppCard :title="words.settings.title" :subtitle="words.settings.subtitle" data-testid="spending-receipts-settings">
-    <div class="flex flex-col items-start gap-3 px-4 pt-3 pb-4 sm:px-5">
+    <div class="flex flex-col items-start gap-3 px-4 pb-4 sm:px-5">
       <NoteLine size="body" :tone="shown.tone" data-testid="spending-company-oib">{{ shown.text }}</NoteLine>
       <UButton v-if="shown.action !== null" :to="COMPANY_OIB_PAGE" :label="shown.action" icon="i-lucide-building-2" color="neutral" variant="outline" data-testid="spending-company-oib-open" />
     </div>

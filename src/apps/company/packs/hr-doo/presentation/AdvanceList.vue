@@ -49,7 +49,7 @@ defineProps<{
 
 <template>
   <EmptyState v-if="advances.length === 0" line :title="empty" data-testid="advance-list-empty" />
-  <ul v-else class="near-figures flex flex-col py-2" data-testid="advance-list">
+  <ul v-else class="near-figures flex flex-col pb-2" data-testid="advance-list">
     <li v-for="advance in advances" :key="advance.id" class="border-t border-default first:border-t-0" data-testid="advance-row">
       <ListRow :to="advance.to" :title="advance.description || advance.category" :caption="`${advance.paidOn}, ${advance.category}`" data-testid="advance-open">
         <template #amount><MoneyText :cents="advance.amount" /></template>

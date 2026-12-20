@@ -86,10 +86,10 @@ const records = computed(() => {
         <KpiTile :label="words.page.value" :value="formatMoney(held.value)" v-bind="held.partial ? { caption: words.page.partial } : {}" :to="null" data-testid="account-value" />
       </DashboardGrid>
       <AppCard :title="words.page.details" data-testid="account-details">
-        <FactGrid :facts="facts" text class="px-4 pt-3 pb-4 sm:px-5" />
+        <FactGrid :facts="facts" text class="px-4 pb-4 sm:px-5" />
       </AppCard>
       <AppCard :title="words.page.holdings" data-testid="account-holdings">
-        <ul v-if="held !== null && held.holdings.length > 0" class="near-figures flex flex-col py-2">
+        <ul v-if="held !== null && held.holdings.length > 0" class="near-figures flex flex-col pb-2">
           <li v-for="line in held.holdings" :key="line.holding.instrument.id" class="border-t border-default first:border-t-0">
             <ListRow
               :to="holdingLink(line.holding.instrument)"
@@ -107,7 +107,7 @@ const records = computed(() => {
         <EmptyState v-else line :title="words.page.noHoldings" />
       </AppCard>
       <AppCard v-if="cash.length > 0" :title="words.page.cash" data-testid="account-cash">
-        <FactGrid :facts="cash" class="px-4 pt-3 pb-4 sm:px-5" />
+        <FactGrid :facts="cash" class="px-4 pb-4 sm:px-5" />
       </AppCard>
       <AppCard :title="transactionWords.title" :subtitle="transactionWords.newestFirst" data-testid="account-transactions">
         <TransactionRows v-if="records.length > 0" :records="records" :label="transactionWords.title" :show-account="false" month-heading="h3" />

@@ -91,7 +91,7 @@ const dialogOpen = ref(false)
 
 <template>
   <AppCard v-if="benefits.payments === 0" :title="title" :subtitle="period" data-testid="owner-benefits">
-    <div class="flex flex-col gap-1 px-4 pt-1 pb-4 type-body sm:px-5">
+    <div class="flex flex-col gap-1 px-4 pb-4 type-body sm:px-5">
       <p>{{ words.benefits.noneShared(period) }}</p>
       <DrillLink kind="record" :to="CATEGORIES_LINK" class="self-start type-label" data-testid="owner-benefits-defaults">{{ words.benefits.setDefaults }}</DrillLink>
     </div>

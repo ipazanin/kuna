@@ -42,11 +42,11 @@ const opened = computed((): Fact[] => {
     :subtitle="trade.side === 'buy' ? words.lots.openedSubtitle : words.lots.closedSubtitle"
     data-testid="transaction-lots"
   >
-    <FactGrid v-if="trade.side === 'buy'" :facts="opened" class="px-4 pt-3 pb-4 sm:px-5" />
-    <NoteLine v-else-if="effect.figures.beyondHeld" size="body" tone="warning" class="px-4 pt-3 pb-4 sm:px-5" data-testid="transaction-beyond-held">{{
+    <FactGrid v-if="trade.side === 'buy'" :facts="opened" class="px-4 pb-4 sm:px-5" />
+    <NoteLine v-else-if="effect.figures.beyondHeld" size="body" tone="warning" class="px-4 pb-4 sm:px-5" data-testid="transaction-beyond-held">{{
       words.summary.beyondHeld(dayLabel(trade.date))
     }}</NoteLine>
-    <FigureTable v-else-if="effect.sale !== null" class="mt-2 mb-2 px-1 sm:px-2" :label="words.lots.closedTitle">
+    <FigureTable v-else-if="effect.sale !== null" class="mb-2 px-1 sm:px-2" :label="words.lots.closedTitle">
       <thead>
         <tr>
           <th scope="col" class="text-start">{{ words.lots.bought }}</th>

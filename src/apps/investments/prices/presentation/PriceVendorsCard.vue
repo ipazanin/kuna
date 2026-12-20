@@ -91,7 +91,7 @@ const vendorRows = computed(() =>
 
 <template>
   <AppCard :title="words.vendors" :subtitle="subtitle" data-testid="investments-prices-card">
-    <div class="flex flex-col gap-3 px-4 pt-3 pb-4 sm:px-5 sm:pb-5">
+    <div class="flex flex-col gap-3 px-4 pb-4 sm:px-5 sm:pb-5">
       <div
         v-for="row in vendorRows"
         :key="row.vendor.id"

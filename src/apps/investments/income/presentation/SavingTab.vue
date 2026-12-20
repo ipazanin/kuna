@@ -111,7 +111,7 @@ const facts = computed((): Fact[] =>
         data-testid="saving-months"
       />
       <AppCard :title="projectionText.title" :subtitle="projectionText.subtitle" data-testid="projection">
-        <div class="flex flex-col gap-4 px-4 pt-3 pb-4 sm:px-5">
+        <div class="flex flex-col gap-4 px-4 pb-4 sm:px-5">
           <FormGrid>
             <UFormField :label="projectionText.eachMonth" :error="typedMonthly === null ? projectionText.errors.eachMonth : false">
               <MoneyInput v-model="eachMonth" class="w-full" data-testid="projection-each-month" />

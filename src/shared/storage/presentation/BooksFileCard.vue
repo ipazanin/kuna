@@ -69,7 +69,7 @@ const lastBackup = computed(() => (shownPlace.value?.lastBackup ? day(new Date(`
 
 <template>
   <AppCard :title="title">
-    <div class="flex flex-col gap-3 px-4 pt-3 pb-4 sm:px-5 sm:pb-5">
+    <div class="flex flex-col gap-3 px-4 pb-4 sm:px-5 sm:pb-5">
       <template v-if="source === 'browser'">
         <p class="text-base text-highlighted" data-testid="books-file-name">{{ fileName }}</p>
         <p class="type-aside">{{ words.booksFile.inBrowser }}</p>

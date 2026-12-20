@@ -149,7 +149,7 @@ const noteLines = computed(() => [...props.statement.notes.map(noteText), ...pro
     <template v-if="$slots.actions" #actions>
       <slot name="actions" />
     </template>
-    <div class="flex flex-col gap-3 px-4 pt-3 pb-4 sm:px-5">
+    <div class="flex flex-col gap-3 px-4 pb-4 sm:px-5">
       <UAlert v-if="statement.refusal" icon="i-lucide-file-x" color="error" variant="subtle" :title="refusalText(statement.refusal)" data-testid="dry-run-refusal" />
 
       <div v-if="statement.newAccount" class="flex flex-col gap-3 rounded-control border border-default bg-elevated/40 px-3 py-3" data-testid="dry-run-new-account">

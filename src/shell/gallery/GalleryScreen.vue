@@ -238,10 +238,10 @@ const payeesTotal = sumMoney(PAYEES.slice(0, 5).map((payee) => payee.cents))
           <template #actions>
             <UButton label="Add row" icon="i-lucide-plus" color="neutral" variant="outline" size="sm" />
           </template>
-          <p class="px-4 pt-3 pb-4 type-body sm:px-5">Charts, tiles and short summaries keep their body in view.</p>
+          <p class="px-4 pb-4 type-body sm:px-5">Charts, tiles and short summaries keep their body in view.</p>
         </AppCard>
         <AppCard title="A collapsible card" subtitle="A long list or table. Its toggle is remembered on this device." collapse-id="gallery.sample" summary="3 rows, €1,240 open">
-          <ul class="flex flex-col px-4 pt-2 pb-3 sm:px-5">
+          <ul class="flex flex-col px-4 pb-3 sm:px-5">
             <li v-for="row in ['September fee', 'October fee', 'Travel to the client']" :key="row" class="border-b border-default py-2 type-body last:border-b-0">{{ row }}</li>
           </ul>
         </AppCard>
@@ -250,7 +250,7 @@ const payeesTotal = sumMoney(PAYEES.slice(0, 5).map((payee) => payee.cents))
           <p class="type-body">Without a title a card has no header, as a tile has none.</p>
         </AppCard>
         <AppCard title="Collapsed from the start" subtitle="A reference card a screen opens folded." collapse-id="gallery.folded" summary="12 rows, €8,690 a month" start-collapsed class="basis-full">
-          <p class="px-4 pt-3 pb-4 type-body sm:px-5">Its summary line stands in for the body.</p>
+          <p class="px-4 pb-4 type-body sm:px-5">Its summary line stands in for the body.</p>
         </AppCard>
       </DashboardGrid>
     </GallerySection>
@@ -370,7 +370,7 @@ const payeesTotal = sumMoney(PAYEES.slice(0, 5).map((payee) => payee.cents))
       description="Hairline rows, muted headings, figures on one line. A name may wrap, and a column drops out in a narrow card. Laid out fixed, as a table that renders only the rows near the window is, every column but the name keeps its set width."
     >
       <AppCard title="Who the company paid most" subtitle="Made-up payees. Sort by the amount, then back to the table's own order.">
-        <FigureTable class="px-1 pt-2 pb-2 sm:px-2" fixed>
+        <FigureTable class="px-1 pb-2 sm:px-2" fixed>
           <thead>
             <tr>
               <th scope="col" class="text-start">Counterparty</th>
@@ -409,7 +409,7 @@ const payeesTotal = sumMoney(PAYEES.slice(0, 5).map((payee) => payee.cents))
     >
       <DashboardGrid>
         <AppCard title="InfoPopover" subtitle="A definition, or richer content such as a legend.">
-          <div class="flex items-center gap-2 px-4 pt-3 pb-4 type-body sm:px-5">
+          <div class="flex items-center gap-2 px-4 pb-4 type-body sm:px-5">
             Net taxes
             <InfoPopover subject="net taxes" definition="Taxes paid minus refunds, divided by client revenue for the same period." />
             <InfoPopover subject="the colours">
@@ -418,7 +418,7 @@ const payeesTotal = sumMoney(PAYEES.slice(0, 5).map((payee) => payee.cents))
           </div>
         </AppCard>
         <AppCard title="ChoiceButtons" subtitle="One of a few choices, the picked one solid and pressed.">
-          <div class="flex flex-col gap-3 px-4 pt-3 pb-4 sm:px-5">
+          <div class="flex flex-col gap-3 px-4 pb-4 sm:px-5">
             <ChoiceButtons v-model="galleryPeriod" :options="GALLERY_PERIODS" label="Period" />
             <span class="identifier">{{ galleryPeriod }}</span>
           </div>
@@ -427,7 +427,7 @@ const payeesTotal = sumMoney(PAYEES.slice(0, 5).map((payee) => payee.cents))
           title="MenuButton"
           subtitle="One button for a few ways to do one thing, or for a setting with one choice in force, which the menu checks. Groups put several settings in one menu, each under its label with one checked. The icon look names itself in a tooltip."
         >
-          <div class="flex flex-wrap items-center gap-3 px-4 pt-3 pb-4 sm:px-5">
+          <div class="flex flex-wrap items-center gap-3 px-4 pb-4 sm:px-5">
             <MenuButton label="Add a receipt" icon="i-lucide-receipt" :choices="GALLERY_RECEIPT_WAYS" data-testid="gallery-menu-button" @pick="galleryReceiptWay = $event" />
             <span class="identifier">{{ galleryReceiptWay ?? 'Nothing picked yet' }}</span>
             <MenuButton
@@ -455,7 +455,7 @@ const payeesTotal = sumMoney(PAYEES.slice(0, 5).map((payee) => payee.cents))
         <CountLinkSpecimen />
         <SourceHandoverSpecimens />
         <AppCard title="RemovableChip" subtitle="Names something picked, such as a filter or a ticker to compare with. A press anywhere on it removes it.">
-          <div class="flex flex-wrap items-center gap-1.5 px-4 pt-3 pb-4 sm:px-5">
+          <div class="flex flex-wrap items-center gap-1.5 px-4 pb-4 sm:px-5">
             <RemovableChip v-for="chip in galleryChips" :key="chip" :label="chip" :remove-label="`Remove ${chip}`" @remove="galleryChips = galleryChips.filter((shown) => shown !== chip)" />
             <RemovableChip label="receipt.jpg" remove-label="Remove receipt.jpg" icon="i-lucide-image" />
             <RemovableChip label="statement.pdf" remove-label="Remove statement.pdf" icon="i-lucide-file-text" />
@@ -464,7 +464,7 @@ const payeesTotal = sumMoney(PAYEES.slice(0, 5).map((payee) => payee.cents))
           </div>
         </AppCard>
         <AppCard title="FilterChipRow" subtitle="The filters on as chips with Clear. In one line, the chips that do not fit fold into +N more, as the narrow first row shows.">
-          <div class="flex flex-col gap-3 px-4 pt-3 pb-4 sm:px-5">
+          <div class="flex flex-col gap-3 px-4 pb-4 sm:px-5">
             <FilterChipRow :chips="galleryFilterChips" one-line class="max-w-64" @remove="galleryChips = galleryChips.filter((shown) => shown !== $event)" @clear="galleryChips = []" />
             <FilterChipRow :chips="galleryFilterChips" @remove="galleryChips = galleryChips.filter((shown) => shown !== $event)" @clear="galleryChips = []" />
             <UButton v-if="galleryChips.length < GALLERY_CHIPS.length" label="Put them back" color="neutral" variant="link" size="xs" class="self-start" @click="galleryChips = GALLERY_CHIPS" />
@@ -474,7 +474,7 @@ const payeesTotal = sumMoney(PAYEES.slice(0, 5).map((payee) => payee.cents))
           title="FiltersSheet"
           subtitle="A phone's Filters button, with the count of filters on, opening a sheet of the filters. Inside a page's tabs it moves to the tab row. Press one to see the sheet open."
         >
-          <div class="flex flex-wrap items-center gap-3 px-4 pt-3 pb-4 sm:px-5">
+          <div class="flex flex-wrap items-center gap-3 px-4 pb-4 sm:px-5">
             <FiltersSheet :active-count="0" show-label="Show results">
               <p class="type-body">No filter is on.</p>
             </FiltersSheet>
@@ -486,7 +486,7 @@ const payeesTotal = sumMoney(PAYEES.slice(0, 5).map((payee) => payee.cents))
           </div>
         </AppCard>
         <AppCard title="ColourSwatchPicker" subtitle="The palette with a blank choice first, and Other colour below, which refuses a code too pale for the light theme.">
-          <div class="flex flex-col gap-3 px-4 pt-3 pb-4 type-body sm:px-5">
+          <div class="flex flex-col gap-3 px-4 pb-4 type-body sm:px-5">
             <div class="flex items-center gap-3">
               <ColourSwatchPicker v-model="swatchColour" title="Colour of Software" :blank="{ name: 'The bucket colour', token: '--bucket-operating' }" />
               <span class="identifier">{{ swatchColour || 'blank' }}</span>
@@ -510,12 +510,12 @@ const payeesTotal = sumMoney(PAYEES.slice(0, 5).map((payee) => payee.cents))
           <template #actions>
             <SearchField v-model="gallerySearch" label="Search entries" placeholder="Payee, note, category or amount" short="Search" />
           </template>
-          <div class="flex flex-col gap-3 px-4 pt-3 pb-4 sm:px-5">
+          <div class="flex flex-col gap-3 px-4 pb-4 sm:px-5">
             <SearchField v-model="gallerySearchFilled" label="Search entries" placeholder="Payee, note, category or amount" short="Search" />
           </div>
         </AppCard>
         <AppCard title="ShowAllButton" subtitle="A long list shows its first ten entries." class="@max-8xl:basis-full">
-          <ul class="flex flex-col px-4 pt-2 sm:px-5">
+          <ul class="flex flex-col px-4 sm:px-5">
             <li v-for="payee in shownPayees" :key="payee.name" class="flex justify-between border-b border-default py-2 type-body last:border-b-0">
               {{ payee.name }}<MoneyText :cents="payee.cents" sign="magnitude" />
             </li>
@@ -527,7 +527,7 @@ const payeesTotal = sumMoney(PAYEES.slice(0, 5).map((payee) => payee.cents))
           subtitle="The Kuna mark and name, which open the home. The standard look opens every menu, the quiet one every first run. Its label is the link's name for a screen reader."
           class="@max-8xl:basis-full"
         >
-          <div class="flex flex-col gap-3 px-4 pt-3 pb-4 sm:px-5">
+          <div class="flex flex-col gap-3 px-4 pb-4 sm:px-5">
             <HomeLink label="Kuna, Home" look="standard" class="max-w-60" />
             <HomeLink label="Kuna, Home" look="quiet" class="max-w-60" />
           </div>
@@ -536,7 +536,7 @@ const payeesTotal = sumMoney(PAYEES.slice(0, 5).map((payee) => payee.cents))
           title="AppBrand"
           subtitle="A name beside the Kuna mark, or beside an app's icon on its tile, as in the phone top bar. Standard at the top of a menu, quiet in the link home of a first run."
         >
-          <div class="flex flex-col items-start gap-3 px-4 pt-3 pb-4 sm:px-5">
+          <div class="flex flex-col items-start gap-3 px-4 pb-4 sm:px-5">
             <AppBrand title="Kuna" />
             <AppBrand title="Kuna" look="quiet" />
             <AppBrand title="Kuna" look="rail" />
@@ -544,7 +544,7 @@ const payeesTotal = sumMoney(PAYEES.slice(0, 5).map((payee) => payee.cents))
           </div>
         </AppCard>
         <AppCard title="AppMark" subtitle="An app's icon on a tile in its own colour: large on the home card, small on an app's row in the menu.">
-          <div class="flex items-center gap-3 px-4 pt-3 pb-4 sm:px-5">
+          <div class="flex items-center gap-3 px-4 pb-4 sm:px-5">
             <AppMark icon="i-lucide-building-2" colour="--app-company" size="large" />
             <AppMark icon="i-lucide-landmark" colour="--app-loans" size="large" />
             <AppMark icon="i-lucide-building-2" colour="--app-company" />

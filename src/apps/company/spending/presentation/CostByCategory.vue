@@ -82,7 +82,7 @@ function changeText(change: CostChange | null): string {
     </template>
 
     <EmptyState v-if="sections.length === 0" line :title="words.costs.nothingSpentSentence" />
-    <div v-else class="flex flex-col gap-4 px-4 pt-3 pb-4 sm:px-5">
+    <div v-else class="flex flex-col gap-4 px-4 pb-4 sm:px-5">
       <section v-for="section in sections" :key="section.key" :aria-label="section.title">
         <h3 class="cost-row cost-heading">
           <span class="cost-name">

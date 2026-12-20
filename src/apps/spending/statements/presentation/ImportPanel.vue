@@ -195,7 +195,7 @@ async function confirm(): Promise<void> {
 <template>
   <div class="flex flex-col gap-6">
     <AppCard :title="words.import.title" :subtitle="words.import.subtitle">
-      <div class="flex flex-col gap-3 px-4 pt-3 pb-4 sm:px-5" data-testid="spending-import-file">
+      <div class="flex flex-col gap-3 px-4 pb-4 sm:px-5" data-testid="spending-import-file">
         <FileDrop :model-value="picked" :accept="fileEndingsOf('table')" :label="words.import.drop" :description="words.import.orChoose" @update:model-value="held.take" />
         <RemovableChip
           v-if="heldName !== null"
@@ -223,7 +223,7 @@ async function confirm(): Promise<void> {
       </div>
     </AppCard>
     <AppCard v-if="dryRun !== null && loaded !== null" :title="loaded.name" data-testid="spending-dry-run">
-      <div class="flex flex-col gap-3 px-4 pt-3 pb-4 sm:px-5">
+      <div class="flex flex-col gap-3 px-4 pb-4 sm:px-5">
         <p class="type-row-title" data-testid="spending-dry-run-summary">{{ words.import.summary(dryRun.newRows, dryRun.alreadyIn, dryRun.filled) }}</p>
         <ul v-if="notes.length > 0 || loansUnread !== null" class="flex flex-col gap-1 type-aside" data-testid="spending-dry-run-notes">
           <li v-for="note in notes" :key="note.line" class="flex flex-col items-start gap-1">

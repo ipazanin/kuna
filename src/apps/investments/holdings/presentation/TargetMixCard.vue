@@ -70,7 +70,7 @@ const summary = computed(() => {
     <template #actions>
       <UButton :label="text.set" icon="i-lucide-target" color="neutral" variant="outline" size="sm" data-testid="targets-set" @click="setting = true" />
     </template>
-    <div v-if="targeted === null" class="px-4 pt-3 pb-4 sm:px-5">
+    <div v-if="targeted === null" class="px-4 pb-4 sm:px-5">
       <EmptyState icon="i-lucide-target" :title="text.none" :description="text.noneDescription" data-testid="targets-none" />
     </div>
     <template v-else>

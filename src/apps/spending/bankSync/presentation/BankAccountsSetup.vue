@@ -187,7 +187,7 @@ async function setOpening(difference: BalanceDifference, key: string): Promise<v
 
 <template>
   <AppCard :title="words.setup.title" :subtitle="words.setup.subtitle" data-testid="spending-bank-sync-setup">
-    <div class="flex flex-col gap-3 px-4 pt-3 pb-4 sm:px-5">
+    <div class="flex flex-col gap-3 px-4 pb-4 sm:px-5">
       <UButton
         v-if="addable.length > 1"
         class="self-start"

@@ -175,7 +175,7 @@ function byMonthTitle(shown: Category['kind']): string {
         <LimitMeters :limits="[limit]" :categories="limited" :colour-of="colourOf" />
       </AppCard>
       <AppCard :title="words.page.details" data-testid="spending-category-details">
-        <FactGrid :facts="facts" text class="px-4 pt-3 pb-4 sm:px-5" />
+        <FactGrid :facts="facts" text class="px-4 pb-4 sm:px-5" />
       </AppCard>
       <CategorySplitCard
         v-if="childLines.length > 0"
@@ -186,7 +186,7 @@ function byMonthTitle(shown: Category['kind']): string {
         data-testid="spending-category-children"
       />
       <AppCard v-if="months.length > 1" :title="byMonthTitle(category.kind)" :subtitle="waiting ? rateWords.loading : entryWords.newestFirst" data-testid="spending-category-months">
-        <ul class="near-figures flex flex-col py-2">
+        <ul class="near-figures flex flex-col pb-2">
           <li v-for="month in listedMonths" :key="month.month" class="border-t border-default first:border-t-0">
             <ListRow :to="transactionsLink(month.month, category)" :title="monthLabel(month.month)" data-testid="spending-category-month">
               <template #amount>
@@ -198,7 +198,7 @@ function byMonthTitle(shown: Category['kind']): string {
         <ShowAllButton v-if="months.length > FIRST_SHOWN" v-model:expanded="monthsExpanded" :total="months.length" class="px-4 pb-4 sm:px-5" />
       </AppCard>
       <AppCard v-if="rules.length > 0" :title="words.page.rules" :subtitle="words.page.rulesSubtitle" data-testid="spending-category-rules">
-        <ul class="flex flex-col py-2">
+        <ul class="flex flex-col pb-2">
           <li v-for="rule in rules" :key="rule.id" class="border-t border-default first:border-t-0">
             <ListRow :to="ruleLink(rule)" :title="rule.test" data-testid="spending-category-rule" />
           </li>

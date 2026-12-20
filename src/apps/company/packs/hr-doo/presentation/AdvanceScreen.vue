@@ -102,11 +102,11 @@ const facts = computed((): Fact[] => {
         <RouterLink :to="tripLink(trip.id)" class="quiet-link">{{ words.advancePage.openTrip(tripLabel(trip)) }}</RouterLink>
       </NoteLine>
       <AppCard :title="words.advancePage.details" data-testid="advance-details">
-        <FactGrid :facts="facts" text class="px-4 pt-3 pb-4 sm:px-5" />
+        <FactGrid :facts="facts" text class="px-4 pb-4 sm:px-5" />
       </AppCard>
       <AppCard :title="words.advancePage.reimbursements" :subtitle="words.advancePage.reimbursementsSubtitle" data-testid="advance-reimbursements">
         <EmptyState v-if="shown.line.repayments.length === 0" line :title="words.advancePage.notReimbursed" />
-        <ul v-else class="row-list near-figures flex flex-col py-2">
+        <ul v-else class="row-list near-figures flex flex-col pb-2">
           <li v-for="(share, place) in shown.line.repayments" :key="place" class="border-t border-default first:border-t-0">
             <ListRow :to="transactionLink(share.payment)" :title="dayLabel(share.repaidOn)" :caption="share.payment.description || share.payment.counterparty" data-testid="advance-reimbursement-open">
               <template #amount><MoneyText :cents="share.applied" /></template>

@@ -240,7 +240,7 @@ function showMenu(payee: string): void {
         </ul>
       </AppCard>
       <AppCard title="Rows that open a page">
-        <ul class="row-list flex flex-col py-2">
+        <ul class="row-list flex flex-col pb-2">
           <li class="border-t border-default first:border-t-0">
             <ListRow :to="recordLink" title="Current account" caption="Bank · Main Bank · EUR">
               <template #amount><MoneyText :cents="moneyFromCents(1_204_470)" class="text-highlighted" /></template>
@@ -275,7 +275,7 @@ function showMenu(payee: string): void {
       </AppCard>
     </DashboardGrid>
     <AppCard title="Rows that open a page across a wide card">
-      <ul class="near-figures flex flex-col py-2" data-testid="near-figure-rows">
+      <ul class="near-figures flex flex-col pb-2" data-testid="near-figure-rows">
         <li class="border-t border-default first:border-t-0">
           <ListRow :to="recordLink" title="Loan of 10 May 2026" caption="Part of a business lunch">
             <template #amount><MoneyText :cents="moneyFromCents(2_500)" /></template>
@@ -351,7 +351,7 @@ function showMenu(payee: string): void {
     description="A table row that stands for a record opens it on a tap anywhere on the row, and its name stays the one real link for the keyboard and a new tab. A link in a cell opens only that cell's own details, a control works only itself, and a total opens nothing. While rows are being picked, each starts with its box and a tap picks it. Where the table does not fit, a card in a list stands in for the row the same way."
   >
     <AppCard title="Travel orders" subtitle="Made-up trips. Each row opens this gallery again.">
-      <FigureTable class="px-1 pt-2 pb-2 sm:px-2" label="Travel orders">
+      <FigureTable class="px-1 pb-2 sm:px-2" label="Travel orders">
         <thead>
           <tr>
             <th scope="col" class="text-start">Order</th>
@@ -385,7 +385,7 @@ function showMenu(payee: string): void {
       </FigureTable>
     </AppCard>
     <AppCard title="While picking" subtitle="Each row starts with its box and a tap anywhere on it picks it. The total cannot be picked.">
-      <FigureTable class="px-1 pt-2 pb-2 sm:px-2" label="Travel orders to pick">
+      <FigureTable class="px-1 pb-2 sm:px-2" label="Travel orders to pick">
         <thead>
           <tr>
             <th scope="col"><span class="sr-only">Picked</span></th>
@@ -416,7 +416,7 @@ function showMenu(payee: string): void {
       </FigureTable>
     </AppCard>
     <AppCard title="As phone cards" subtitle="Where the table does not fit, each card stands in for its row.">
-      <ul class="grid gap-2 p-4 sm:grid-cols-2 sm:p-5">
+      <ul class="grid gap-2 px-4 pb-4 sm:grid-cols-2 sm:px-5 sm:pb-5">
         <RecordRow as="li" :to="recordLink" class="rounded-control border border-default px-3 py-2.5" data-testid="gallery-record-card">
           <div class="flex items-start justify-between gap-3">
             <DrillLink kind="record" :to="recordLink" label="Travel order 3/2026" class="type-card-title">3/2026</DrillLink>
@@ -457,7 +457,7 @@ function showMenu(payee: string): void {
       </ul>
     </AppCard>
     <AppCard as="div" title="Corner Market" subtitle="The sheet a long press opens, shown open. RowMenuList draws its actions." class="max-w-md">
-      <RowMenuList :actions="openMenuActions" class="p-2" data-testid="gallery-row-menu-open" @choose="(action) => action.run?.()" />
+      <RowMenuList :actions="openMenuActions" class="px-2 pb-2" data-testid="gallery-row-menu-open" @choose="(action) => action.run?.()" />
     </AppCard>
     <RowMenu v-model="menu" />
   </GallerySection>

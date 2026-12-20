@@ -295,7 +295,6 @@ function addReceipt(way: (typeof receiptChoices)[number]['value']): void {
               :picked="picked"
               :offers-picking="canLabel"
               :takes-receipt="takesReceipt"
-              class="pt-3"
               data-testid="spending-transactions-list"
               @pick="pick"
               @receipt="receiptPicker?.take($event)"

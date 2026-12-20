@@ -26,7 +26,7 @@ const summary = computed(() => words.unaccounted.summary(formatMoney(sumMoney(un
     data-testid="review-unaccounted"
   >
     <template #subtitle>{{ words.unaccounted.subtitle }}</template>
-    <div class="px-4 pt-1 pb-2 sm:px-5">
+    <div class="px-4 pb-2 sm:px-5">
       <UnaccountedReimbursements :payments="unaccounted" />
     </div>
   </AppCard>

@@ -83,11 +83,11 @@ const facts = computed((): Fact[] => {
         </KpiTile>
       </DashboardGrid>
       <AppCard :title="words.loanPage.details" data-testid="loan-details">
-        <FactGrid :facts="facts" text class="px-4 pt-3 pb-4 sm:px-5" />
+        <FactGrid :facts="facts" text class="px-4 pb-4 sm:px-5" />
       </AppCard>
       <AppCard :title="words.loanPage.repayments" :subtitle="words.loanPage.repaymentsSubtitle" data-testid="loan-repayments">
         <EmptyState v-if="loan.repayments.length === 0" line :title="words.loanPage.noRepayments" />
-        <ul v-else class="row-list near-figures flex flex-col py-2">
+        <ul v-else class="row-list near-figures flex flex-col pb-2">
           <li v-for="(share, place) in loan.repayments" :key="place" class="border-t border-default first:border-t-0">
             <ListRow :to="transactionLink(share.payment)" :title="dayLabel(share.repaidOn)" :caption="share.payment.description || share.payment.counterparty" data-testid="loan-repayment-open">
               <template #amount><MoneyText :cents="share.applied" /></template>

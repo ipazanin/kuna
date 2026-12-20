@@ -36,7 +36,7 @@ const moved = computed(() => props.gains.currencyOnCash !== 0 || props.gains.hol
 <template>
   <AppCard :title="text.title" :subtitle="text.subtitle" data-testid="performance-currency">
     <EmptyState v-if="!moved" class="mx-4 mb-4 sm:mx-5" icon="i-lucide-arrow-left-right" :title="text.noneTitle" :description="text.noneDescription" />
-    <FigureTable v-else class="mt-2 mb-2 px-1 sm:px-2" :label="text.title">
+    <FigureTable v-else class="mb-2 px-1 sm:px-2" :label="text.title">
       <thead>
         <tr>
           <th scope="col" class="text-start">{{ text.holding }}</th>

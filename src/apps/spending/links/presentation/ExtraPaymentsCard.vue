@@ -41,7 +41,7 @@ function record(offer: ExtraPaymentOffer<ShownInstalment>): void {
 
 <template>
   <AppCard :title="words.extra.title" :subtitle="words.extra.subtitle" data-testid="spending-review-extra-payments">
-    <div class="flex flex-col gap-4 pt-1 pb-4">
+    <div class="flex flex-col gap-4 pb-4">
       <ul class="divide-y divide-default">
         <ListRow
           v-for="offer in shown"

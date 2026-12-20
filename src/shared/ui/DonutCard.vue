@@ -133,7 +133,7 @@ function onSliceClick(event: { dataIndex?: number }): void {
     <template v-if="$slots.actions" #actions>
       <slot name="actions" />
     </template>
-    <div class="donut px-4 pt-3 pb-4 sm:px-5 sm:pb-5" :class="{ 'has-beside': $slots.beside }">
+    <div class="donut px-4 pb-4 sm:px-5 sm:pb-5" :class="{ 'has-beside': $slots.beside }">
       <div class="donut-ring">
         <VChart :option="option" :theme="theme" autoresize class="ring-chart" @click="onSliceClick" />
         <p class="ring-middle" aria-hidden="true">

@@ -179,8 +179,8 @@ const balanced = computed(() => personal.value.sum.state === 'ready' && groups.v
     <DashboardGrid v-if="apart.length > 0" layout="cards">
       <AppCard v-for="entry in apart" :key="entry.app.id" :title="words.apart" :data-app="entry.app.id" data-testid="overview-apart">
         <div class="px-4 pb-2 sm:px-5" :aria-busy="entry.figures === 'opening'">
-          <OpeningPlaceholder v-if="entry.figures === 'opening'" class="mt-3 mb-2" data-testid="overview-apart-opening" />
-          <div v-else-if="entry.figures === 'failed'" class="flex flex-col items-start gap-3 pt-3 pb-2 type-body">
+          <OpeningPlaceholder v-if="entry.figures === 'opening'" class="mb-2" data-testid="overview-apart-opening" />
+          <div v-else-if="entry.figures === 'failed'" class="flex flex-col items-start gap-3 pb-2 type-body">
             <span>{{ homeWords.failed }}</span>
             <UButton :to="entryPath(entry.app)" :label="entry.name" trailing-icon="i-lucide-arrow-right" size="sm" color="neutral" variant="outline" />
           </div>

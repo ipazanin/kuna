@@ -111,7 +111,7 @@ function kindParts(account: Account): readonly string[] {
       </DashboardGrid>
       <p v-if="unconverted > 0" class="type-caption" data-testid="spending-not-converted">{{ plural(homeWords.notConverted(unconverted), unconverted) }}</p>
       <AppCard v-for="section in sections" :key="section.key" :title="section.title" :data-testid="section.testid">
-        <FigureTable v-if="table" class="px-1 py-2 sm:px-2" :label="section.title ?? screenWords.accounts">
+        <FigureTable v-if="table" class="px-1 pb-2 sm:px-2" :label="section.title ?? screenWords.accounts">
           <thead>
             <tr>
               <th scope="col" class="text-start">{{ words.columns.account }}</th>
@@ -139,7 +139,7 @@ function kindParts(account: Account): readonly string[] {
             </RecordRow>
           </tbody>
         </FigureTable>
-        <ul v-else class="flex flex-col py-2">
+        <ul v-else class="flex flex-col pb-2">
           <li v-for="row in section.rows" :key="row.account.id" class="border-t border-default first:border-t-0">
             <ListRow :to="accountLink(row.account)" :title="row.account.name" data-testid="spending-account-row">
               <template #amount>

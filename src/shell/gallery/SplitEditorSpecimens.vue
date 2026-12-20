@@ -98,7 +98,7 @@ function categoryError(field: SplitField): string | null {
   >
     <DashboardGrid>
       <AppCard v-for="specimen in SPECIMENS" :key="specimen.title" :title="specimen.title">
-        <div class="px-4 pt-3 pb-4 sm:px-5">
+        <div class="px-4 pb-4 sm:px-5">
           <SplitEditor
             v-model="specimen.parts.value"
             whole-label="The payment, money out"
@@ -121,7 +121,7 @@ function categoryError(field: SplitField): string | null {
         </div>
       </AppCard>
       <AppCard title="Each part with its labels, in the part slot, folded behind More on a part that starts with none">
-        <div class="px-4 pt-3 pb-4 sm:px-5">
+        <div class="px-4 pb-4 sm:px-5">
           <SplitEditor
             v-model="labelled"
             whole-label="The payment, money out"
@@ -153,7 +153,7 @@ function categoryError(field: SplitField): string | null {
         </div>
       </AppCard>
       <AppCard title="A whole that follows its parts">
-        <div class="px-4 pt-3 pb-4 sm:px-5">
+        <div class="px-4 pb-4 sm:px-5">
           <SplitEditor v-model="following" whole-label="In all, money out" :whole="null" :typed="typedAmount" :tried="false" :category-error="categoryError">
             <template #whole>
               <MoneyText :cents="negateMoney(followed)" tone="flow" />
@@ -165,7 +165,7 @@ function categoryError(field: SplitField): string | null {
         </div>
       </AppCard>
       <AppCard title="Who each part counts under, with a shortcut above the parts">
-        <div class="px-4 pt-3 pb-4 sm:px-5">
+        <div class="px-4 pb-4 sm:px-5">
           <SplitEditor v-model="shared" whole-label="The payment, money out" :whole="WHOLE" :typed="typedAmount" :tried="false" :category-error="categoryError">
             <template #whole>
               <MoneyText :cents="negateMoney(WHOLE)" tone="flow" />
@@ -193,7 +193,7 @@ function categoryError(field: SplitField): string | null {
         </div>
       </AppCard>
       <AppCard title="SplitPart outside the editor: a fixed amount with its labels folded, a fixed category, a rest gone over, and a typed part with an error">
-        <ol class="flex flex-col gap-5 px-4 pt-3 pb-4 sm:px-5">
+        <ol class="flex flex-col gap-5 px-4 pb-4 sm:px-5">
           <SplitPart :place="1" :figure="{ label: 'Amount', testid: 'gallery-part-figure-printed' }" :more-folded="printedLabels.length === 0">
             <template #figure>
               <MoneyText :cents="FIXED_AMOUNT" />

@@ -119,7 +119,7 @@ const income = computed(() => {
         </KpiTile>
       </DashboardGrid>
       <AppCard :title="words.page.details" data-testid="transaction-details">
-        <FactGrid :facts="facts" text class="px-4 pt-3 pb-4 sm:px-5" />
+        <FactGrid :facts="facts" text class="px-4 pb-4 sm:px-5" />
       </AppCard>
       <TransactionLots v-if="trade !== null" :trade="trade.shown.record" :instrument="trade.shown.instrument" :effect="trade.effect" :tax-shown="taxShown" />
       <TransactionTax v-if="taxShown && (income !== null || trade?.effect.figures.tax)" :sale="trade?.effect.figures.tax ?? null" :payment="income" />

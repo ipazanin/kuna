@@ -246,7 +246,7 @@ const noClients = computed(() => (state.workbook?.clients.length ?? 0) === 0)
               </template>
               <EmptyState v-if="view.invoices.length === 0" line :title="words.panel.noneInPeriod" />
               <template v-else>
-                <div class="px-4 pt-1 pb-2 sm:px-5">
+                <div class="px-4 pb-2 sm:px-5">
                   <InvoiceList :invoices="shownInvoices" :show-client="view.showClient" />
                 </div>
                 <ShowAllButton v-if="view.invoices.length > FIRST_SHOWN" v-model:expanded="showAllInvoices" :total="view.invoices.length" class="px-4 pb-4 sm:px-5" />
@@ -312,7 +312,7 @@ const noClients = computed(() => (state.workbook?.clients.length ?? 0) === 0)
                 :reveal="route.hash === '#invoices-days'"
               >
                 <EmptyState v-if="view.daysRows.length === 0" line :title="words.panel.noClientInvoices" />
-                <div v-else class="overflow-x-auto px-1 pt-2 pb-2 sm:px-2">
+                <div v-else class="overflow-x-auto px-1 pb-2 sm:px-2">
                   <DaysToPaidStrip :rows="view.daysRows" />
                 </div>
               </AppCard>
@@ -326,7 +326,7 @@ const noClients = computed(() => (state.workbook?.clients.length ?? 0) === 0)
                 start-collapsed
                 data-testid="unattributed-credits"
               >
-                <ul class="flex flex-col px-4 pt-1 pb-2 sm:px-5">
+                <ul class="flex flex-col px-4 pb-2 sm:px-5">
                   <li v-for="credit in view.unattributed" :key="credit.key" class="credit-row">
                     <span class="figure type-caption">{{ credit.date }}</span>
                     <CutText class="min-w-0 type-body">{{ credit.counterparty }}</CutText>

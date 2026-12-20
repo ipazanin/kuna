@@ -127,10 +127,10 @@ function rowCaption(listed: ListedRow): string {
         </KpiTile>
       </DashboardGrid>
       <AppCard :title="words.page.details" data-testid="company-label-details">
-        <FactGrid :facts="facts" text class="px-4 pt-3 pb-4 sm:px-5" />
+        <FactGrid :facts="facts" text class="px-4 pb-4 sm:px-5" />
       </AppCard>
       <AppCard v-if="categories.length > 1" :title="result ? words.page.byCategory : words.page.costsByCategory" data-testid="company-label-categories">
-        <ul class="near-figures flex flex-col py-2">
+        <ul class="near-figures flex flex-col pb-2">
           <li v-for="category in categories" :key="category.category" class="border-t border-default first:border-t-0">
             <ListRow :to="categoryLink(category.category)" :title="names.category(category.category)" data-testid="company-label-category">
               <template #amount>
@@ -141,7 +141,7 @@ function rowCaption(listed: ListedRow): string {
         </ul>
       </AppCard>
       <AppCard v-if="months.length > 1" :title="result ? words.page.resultByMonth : words.page.costsByMonth" :subtitle="words.page.newestFirst" data-testid="company-label-months">
-        <ul class="near-figures flex flex-col py-2">
+        <ul class="near-figures flex flex-col pb-2">
           <li v-for="month in listedMonths" :key="month.month" class="border-t border-default first:border-t-0">
             <ListRow :to="monthRowsLink(month.month, { labels: [label.id] })" :title="monthLabel(month.month)" data-testid="company-label-month">
               <template #amount>

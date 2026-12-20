@@ -176,7 +176,7 @@ const description = computed(() => {
           </div>
         </template>
         <EmptyState v-if="list.groups.length === 0" line :title="find === '' ? words.nothingHeld : words.noMatch(find)" data-testid="holdings-none" />
-        <HoldingsTable v-else v-model:sort="sort" class="pt-3" :list="list" :quoted-day="on === null && figures?.lastDay?.quoted !== undefined ? figures.lastDay.to : null" />
+        <HoldingsTable v-else v-model:sort="sort" :list="list" :quoted-day="on === null && figures?.lastDay?.quoted !== undefined ? figures.lastDay.to : null" />
       </AppCard>
       <ClosedPositionsCard v-if="closed.length > 0" :positions="closed" />
       <GainSourcesCard v-if="figures !== null" :figures="figures" />

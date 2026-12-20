@@ -246,7 +246,7 @@ function openDetail(opened: AskableDetail): void {
           :summary="plural(words.panel.scenariosSummary(shown.columns.length, shown.lines.length), shown.columns.length)"
           start-collapsed
         >
-          <div class="px-4 pt-1 pb-4 sm:px-5">
+          <div class="px-4 pb-4 sm:px-5">
             <ScenarioComparison
               :columns="shown.columns"
               :lines="shown.lines"
@@ -281,7 +281,7 @@ function openDetail(opened: AskableDetail): void {
         start-collapsed
         data-testid="marginal-euro"
       >
-        <ul class="route-list flex flex-col px-4 pt-2 pb-3 sm:px-5">
+        <ul class="route-list flex flex-col px-4 pb-3 sm:px-5">
           <FigureAsk v-for="entry in marginal" :key="entry.title" v-slot="{ ask, askLabel, marked }" :detail="entry">
             <li class="flex items-center gap-1" v-bind="marked">
               <button type="button" class="route-row" :aria-label="words.panel.openRoute(entry.title)" @click="openDetail(entry)">

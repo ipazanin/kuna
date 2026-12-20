@@ -90,7 +90,7 @@ async function confirm(): Promise<void> {
 <template>
   <section v-if="shows" class="flex flex-col gap-4" data-testid="mailed-statements">
     <AppCard :title="words.mailed.title" :subtitle="words.mailed.subtitle">
-      <div class="flex flex-col gap-3 px-4 pt-3 pb-4 sm:px-5">
+      <div class="flex flex-col gap-3 px-4 pb-4 sm:px-5">
         <UAlert v-if="outcome?.problem" icon="i-lucide-mail-x" color="error" variant="subtle" :title="outcome.problem" data-testid="mailed-statements-problem" />
         <div v-if="filed.length" class="flex flex-col gap-1" data-testid="mailed-statements-filed">
           <p class="type-card-title">{{ words.mailed.filedByLastSync }}</p>

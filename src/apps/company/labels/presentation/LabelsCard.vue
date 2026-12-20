@@ -71,7 +71,7 @@ const lines = computed(() => {
       <template v-if="!beforeItems" #actions>
         <UButton :label="words.add" icon="i-lucide-plus" color="neutral" variant="outline" size="sm" data-testid="company-label-add" :to="newLabelLink()" />
       </template>
-      <ul class="near-figures flex flex-col py-2">
+      <ul class="near-figures flex flex-col pb-2">
         <li v-for="line in lines" :key="line.totals.label.id" class="flex flex-col border-t border-default first:border-t-0" data-testid="company-label-row">
           <ListRow :to="labelLink(line.totals.label)" :title="line.totals.label.name" :caption="line.caption" data-testid="company-label-open">
             <template v-if="line.totals.parts > 0" #amount>

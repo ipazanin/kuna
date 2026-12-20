@@ -79,7 +79,7 @@ async function stopAll(): Promise<void> {
 <template>
   <AppCard :title="text.title" :subtitle="text.subtitle" data-testid="mail-card">
     <EmptyState v-if="apps.length === 0" line :title="text.none" data-testid="mail-card-none" />
-    <div v-else class="flex flex-col gap-4 px-4 pt-3 pb-4 sm:px-5 sm:pb-5">
+    <div v-else class="flex flex-col gap-4 px-4 pb-4 sm:px-5 sm:pb-5">
       <section v-for="app in apps" :key="app.app" class="flex flex-col gap-2" :aria-label="app.name" :data-group="app.app">
         <h3 class="type-label">{{ app.name }}</h3>
         <ol class="flex flex-col gap-2.5">

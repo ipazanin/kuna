@@ -72,7 +72,7 @@ function addFromMenu(id: string): void {
       <UButton v-else :to="SPENDING_QUICK_ADDS_ROUTE" :label="words.change" icon="i-lucide-pencil" color="neutral" variant="ghost" size="sm" data-testid="spending-quick-add-change" />
     </template>
     <EmptyState v-if="shown.length === 0" line :title="none ? words.none : words.noneShown" data-testid="spending-quick-add-none" />
-    <div v-else class="@container px-4 pt-3 pb-4 sm:px-5">
+    <div v-else class="@container px-4 pb-4 sm:px-5">
       <div class="grid grid-cols-2 gap-2 @md:grid-cols-3" :class="wideColumns">
         <UButton
           v-for="{ held, name, amount, currency, money } in buttons"

@@ -130,10 +130,10 @@ const facts = computed((): Fact[] => {
         </KpiTile>
       </DashboardGrid>
       <AppCard :title="words.page.details" data-testid="spending-limit-details">
-        <FactGrid :facts="facts" text class="px-4 pt-3 pb-4 sm:px-5" />
+        <FactGrid :facts="facts" text class="px-4 pb-4 sm:px-5" />
       </AppCard>
       <AppCard v-if="months.length > 0" :title="words.page.byMonth" :subtitle="waiting ? rateWords.loading : entryWords.newestFirst" data-testid="spending-limit-months">
-        <FigureTable class="mt-2 px-1 sm:px-2" :label="words.page.byMonthLabel(category.name)">
+        <FigureTable class="px-1 sm:px-2" :label="words.page.byMonthLabel(category.name)">
           <thead>
             <tr>
               <th scope="col" class="text-start">{{ words.page.month }}</th>

@@ -38,7 +38,7 @@ const listed = computed(() => (expanded.value ? newestFirst.value : newestFirst.
 
 <template>
   <AppCard :title="title" :subtitle="subtitle">
-    <ul class="row-list near-figures flex flex-col py-2">
+    <ul class="row-list near-figures flex flex-col pb-2">
       <li v-for="row in listed" :key="row.listed.key" class="border-t border-default first:border-t-0">
         <ListRow v-bind="row.to === null ? { as: 'div' as const } : { to: row.to }" :title="row.title" :caption="row.caption" :data-testid="rowTestId">
           <template #amount><MoneyText :cents="row.listed.amount" tone="flow" /></template>

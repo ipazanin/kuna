@@ -58,7 +58,7 @@ function name(scenario: OwnerPayScenario, mode: 'rename' | 'copy'): void {
       <UButton :label="words.editor.addStarting" icon="i-lucide-list-plus" color="neutral" variant="outline" size="sm" data-testid="add-starting-scenarios" @click="startingOpen = true" />
     </template>
     <EmptyState v-if="scenarios.length === 0" line :title="words.editor.noneForYear(year)" />
-    <div v-else class="flex flex-col gap-3 px-4 pt-3 pb-4 sm:px-5">
+    <div v-else class="flex flex-col gap-3 px-4 pb-4 sm:px-5">
       <article v-for="scenario in scenarios" :key="scenario.slug" class="scenario-card" :data-scenario="scenario.slug">
         <header class="flex flex-wrap items-start justify-between gap-2">
           <div class="min-w-0">

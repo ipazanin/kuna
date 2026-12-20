@@ -120,7 +120,7 @@ async function answer(key: string, choice: string): Promise<void> {
 
 <template>
   <AppCard :title="words.review.cash.title" :subtitle="words.review.cash.subtitle" data-testid="spending-review-cash">
-    <div class="flex flex-col gap-4 pt-1 pb-4">
+    <div class="flex flex-col gap-4 pb-4">
       <template v-if="proposed.length > 0">
         <ul class="divide-y divide-default">
           <ListRow v-for="{ row, cash } in shownProposed" :key="row.id" :title="rowTitle(row)" :caption="captionOf(row)" :page="entryLink(row)" data-testid="spending-review-cash-row">

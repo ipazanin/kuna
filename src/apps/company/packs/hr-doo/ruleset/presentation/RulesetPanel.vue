@@ -100,7 +100,7 @@ useStickyBandPart(filterBar)
           </dl>
         </InfoPopover>
       </template>
-      <section v-for="section in sections" :key="section.area" class="mt-3" :aria-labelledby="`area-${section.area}-title`">
+      <section v-for="section in sections" :key="section.area" class="mb-3 last:mb-0" :aria-labelledby="`area-${section.area}-title`">
         <h3 :id="`area-${section.area}-title`" class="area-heading type-card-title">
           {{ section.label }} <span class="figure font-normal text-muted">{{ section.rules.length }}</span>
         </h3>

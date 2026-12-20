@@ -69,7 +69,7 @@ async function importCloses(): Promise<void> {
 
 <template>
   <AppCard :title="text.title" :subtitle="text.subtitle" data-testid="investments-closes-import">
-    <div class="flex flex-col gap-4 px-4 pt-3 pb-4 sm:px-5 sm:pb-5">
+    <div class="flex flex-col gap-4 px-4 pb-4 sm:px-5 sm:pb-5">
       <FileDrop v-model="dropped" multiple accept=".csv,text/csv" :label="text.drop" :description="text.dropMore" icon="i-lucide-file-spreadsheet" />
       <ul v-if="closesImport.rows.value.length > 0" class="flex flex-col" data-testid="closes-import-files">
         <li v-for="row in closesImport.rows.value" :key="row.name" class="flex flex-col gap-2 border-t border-default py-3 first:border-t-0 first:pt-0" data-testid="closes-import-file">

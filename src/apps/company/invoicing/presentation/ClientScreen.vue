@@ -130,11 +130,11 @@ const payments = computed(() => listedRows(standing.value?.receivables.payments.
         <KpiTile :label="words.tiles.daysToPaid" :value="tiles.days.value" :caption="tiles.days.caption" :to="null" data-testid="client-days-to-paid" />
       </DashboardGrid>
       <AppCard v-if="facts.length > 0" :title="words.clientPage.details" data-testid="client-details">
-        <FactGrid :facts="facts" text class="px-4 pt-3 pb-4 sm:px-5" />
+        <FactGrid :facts="facts" text class="px-4 pb-4 sm:px-5" />
       </AppCard>
       <AppCard v-if="standing.planned" :title="words.clientPage.toInvoice" :subtitle="words.clientPage.toInvoiceSubtitle" data-testid="client-to-invoice">
         <EmptyState v-if="standing.toInvoice.length === 0" line :title="words.tiles.allInvoiced" />
-        <ul v-else class="row-list near-figures flex flex-col py-2">
+        <ul v-else class="row-list near-figures flex flex-col pb-2">
           <li v-for="expected in standing.toInvoice" :key="expected.month" class="border-t border-default first:border-t-0">
             <ListRow :to="planMonthLink(expected.month)" :title="monthLabel(expected.month)" data-testid="client-to-invoice-month">
               <template #amount><MoneyText :cents="expected.amount" :data-amount="expected.amount" /></template>
@@ -156,7 +156,7 @@ const payments = computed(() => listedRows(standing.value?.receivables.payments.
         </template>
         <EmptyState v-if="invoices.length === 0" line :title="words.clientPage.noInvoices" />
         <template v-else>
-          <div class="px-4 pt-1 pb-2 sm:px-5">
+          <div class="px-4 pb-2 sm:px-5">
             <InvoiceList :invoices="shownInvoices" :show-client="false" />
           </div>
           <ShowAllButton v-if="invoices.length > FIRST_SHOWN" v-model:expanded="invoicesExpanded" :total="invoices.length" class="px-4 pb-4 sm:px-5" />

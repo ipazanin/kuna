@@ -59,7 +59,7 @@ function removeKey(key: string): void {
       :reveal="problems.length > 0"
       :summary="problems.length > 0 ? plural(words.problems.count(problems.length), problems.length) : words.problems.none"
     >
-      <div v-if="problems.length > 0" class="px-4 pt-3 pb-4 sm:px-5 sm:pb-5">
+      <div v-if="problems.length > 0" class="px-4 pb-4 sm:px-5 sm:pb-5">
         <ProblemList :problems="problems" :worded="bookWords.bookProblem">
           <template #action="{ problem }">
             <UButton

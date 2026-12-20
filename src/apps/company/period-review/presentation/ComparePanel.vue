@@ -134,7 +134,7 @@ const shownSections = computed(() => {
 
     <DashboardGrid layout="pair">
       <AppCard :title="words.profitAndLoss" :subtitle="review.priorLabel ? words.against(review.priorLabel) : words.noEarlierPeriod">
-        <FigureTable class="px-1 pt-2 pb-2 sm:px-2">
+        <FigureTable class="px-1 pb-2 sm:px-2">
           <thead>
             <tr>
               <th scope="col" class="text-start">{{ words.line }}</th>
@@ -173,7 +173,7 @@ const shownSections = computed(() => {
 
       <AppCard :title="words.byCategory" :subtitle="words.biggestFirst" collapse-id="analysis.compare-categories" :summary="review.categoriesSummary" data-testid="company-compare-categories">
         <EmptyState v-if="review.sections.length === 0" line :title="words.noCategorisedRowsSentence" />
-        <FigureTable v-else class="px-1 pt-2 pb-2 sm:px-2">
+        <FigureTable v-else class="px-1 pb-2 sm:px-2">
           <template v-for="section in shownSections" :key="section.key">
             <thead>
               <tr>

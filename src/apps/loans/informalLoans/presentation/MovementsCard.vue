@@ -66,7 +66,7 @@ const shown = computed(() =>
     data-testid="movement-list"
   >
     <EmptyState v-if="lines.length === 0" line :title="words.movements.none(formatMoney(book.loan.openingBalance))" />
-    <FigureTable v-else-if="table" class="mt-2 px-1 pb-2 sm:px-2" :label="words.movements.title" :row-count="1 + lines.length" fixed @focusin="focusIn" @focusout="focusOut">
+    <FigureTable v-else-if="table" class="px-1 pb-2 sm:px-2" :label="words.movements.title" :row-count="1 + lines.length" fixed @focusin="focusIn" @focusout="focusOut">
       <thead ref="start">
         <tr>
           <th scope="col" class="w-28 text-start">{{ words.movements.date }}</th>
@@ -101,7 +101,7 @@ const shown = computed(() =>
         </tr>
       </tbody>
     </FigureTable>
-    <div v-else class="py-2">
+    <div v-else class="pb-2">
       <ul ref="start" class="row-list flex flex-col" :style="{ paddingTop: `${before}px`, paddingBottom: `${after}px` }" @focusin="focusIn" @focusout="focusOut">
         <li
           v-for="{ index, line } in shown"

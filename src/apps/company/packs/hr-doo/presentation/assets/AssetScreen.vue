@@ -119,7 +119,7 @@ const payments = computed(() => {
         <template #value><MoneyText :cents="bookValue" :data-amount="bookValue" /></template>
       </KpiTile>
       <AppCard :title="said.details" data-testid="asset-details">
-        <FactGrid :facts="facts" text class="px-4 pt-3 pb-4 sm:px-5" />
+        <FactGrid :facts="facts" text class="px-4 pb-4 sm:px-5" />
       </AppCard>
       <LedgerRowsCard
         v-if="payments.length > 0"

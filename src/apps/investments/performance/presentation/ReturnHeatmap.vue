@@ -82,7 +82,7 @@ function cellOf(figures: ReturnAgainstIndex, span: ReturnSpan): Cell {
       :description="performance.belowZeroOn === null ? text.emptyDescription : text.belowZeroDescription"
     />
     <template v-else>
-      <div class="flex flex-col gap-2 px-4 pt-1 sm:px-5">
+      <div class="flex flex-col gap-2 px-4 sm:px-5">
         <ChoiceButtons v-if="compared" v-model="view" :options="views" :label="text.view" data-testid="performance-months-view" />
         <p v-if="shown === 'against' && benchmarkName !== null" class="type-caption">{{ text.gapNote(benchmarkName) }}</p>
         <p v-else-if="!benchmarkChosen" class="type-caption">{{ text.noIndex }}</p>

@@ -52,7 +52,7 @@ defineProps<{
 
 <template>
   <EmptyState v-if="grants.length === 0" line :title="words.grants.none" />
-  <div v-else class="grid gap-x-8 gap-y-5 px-4 pt-3 pb-4 sm:px-5 @2xl:grid-cols-2" data-testid="grant-panel">
+  <div v-else class="grid gap-x-8 gap-y-5 px-4 pb-4 sm:px-5 @2xl:grid-cols-2" data-testid="grant-panel">
     <section v-for="grant in grants" :key="grant.key" :aria-label="grant.name" class="flex min-w-0 flex-col gap-3">
       <div>
         <h3 class="type-card-title">

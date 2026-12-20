@@ -72,7 +72,7 @@ const facts = computed((): Fact[] => {
         </KpiTile>
       </DashboardGrid>
       <AppCard :title="words.movementPage.details" data-testid="movement-details">
-        <FactGrid :facts="facts" text class="px-4 pt-3 pb-4 sm:px-5" />
+        <FactGrid :facts="facts" text class="px-4 pb-4 sm:px-5" />
       </AppCard>
     </template>
   </DetailsPage>

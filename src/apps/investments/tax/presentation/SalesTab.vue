@@ -73,7 +73,7 @@ async function download(): Promise<void> {
     <template #actions>
       <UButton icon="i-lucide-download" color="neutral" variant="outline" size="sm" :label="text.download" :loading="downloading" data-testid="tax-download" @click="download" />
     </template>
-    <FigureTable class="mt-2 mb-2 px-1 sm:px-2" :label="text.title">
+    <FigureTable class="mb-2 px-1 sm:px-2" :label="text.title">
       <thead>
         <tr>
           <th scope="col" class="text-start">{{ text.bought }}</th>

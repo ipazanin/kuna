@@ -28,7 +28,7 @@ onMounted(() => allow.value?.$el.focus())
 
 <template>
   <AppCard :title="title" heading="h3" data-testid="chat-consent">
-    <div class="flex flex-col gap-3 px-4 pt-2 pb-4 sm:px-5">
+    <div class="flex flex-col gap-3 px-4 pb-4 sm:px-5">
       <div class="flex flex-col gap-1 type-caption wrap-anywhere">
         <p v-for="line in lines" :key="line">{{ line }}</p>
         <NoteLine v-for="caution in cautions" :key="caution" tone="warning" data-testid="chat-consent-caution">{{ caution }}</NoteLine>

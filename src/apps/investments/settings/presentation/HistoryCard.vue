@@ -11,7 +11,7 @@ const taxShown = useTaxShown()
 
 <template>
   <AppCard v-if="taxShown" :title="words.history.title" :subtitle="words.history.subtitle" data-testid="investments-history">
-    <div class="px-4 pt-1 pb-4 sm:px-5">
+    <div class="px-4 pb-4 sm:px-5">
       <UButton :label="words.history.notComplete" color="neutral" variant="outline" data-testid="history-not-complete" @click="forgetHistoryComplete" />
     </div>
   </AppCard>

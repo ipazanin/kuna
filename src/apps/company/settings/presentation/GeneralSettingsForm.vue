@@ -72,7 +72,7 @@ const { texts: labelTexts, updateLabel } = useBucketLabelTexts(draft)
 <template>
   <form class="flex flex-col gap-6" @submit.prevent="savable && emit('save', draft, factsDraft)">
     <AppCard :title="words.general.title" :subtitle="words.general.subtitle" collapse-id="settings.workbook" :summary="words.general.summary" :reveal="basicsRevealed">
-      <div class="flex flex-col gap-6 px-4 pt-4 pb-4 sm:px-5 sm:pb-5">
+      <div class="flex flex-col gap-6 px-4 pb-4 sm:px-5 sm:pb-5">
         <FormGrid>
           <UFormField :label="words.general.companyName" :help="words.general.companyNameHelp">
             <UInput :model-value="draft.companyName" :placeholder="words.general.notSet" class="w-full" data-testid="company-name" @update:model-value="update('companyName', String($event))" />
@@ -107,7 +107,7 @@ const { texts: labelTexts, updateLabel } = useBucketLabelTexts(draft)
     <component :is="packFacts.card" v-if="packFacts" :facts="factsDraft" :saved="facts" :errors="factErrors" @update="factsDraft = $event" />
 
     <AppCard :title="words.general.bucketLabels" :subtitle="words.general.bucketLabelsHelp" collapse-id="settings.bucket-labels" start-collapsed :summary="labelsSummary" :reveal="labelsRevealed">
-      <div class="grid gap-3 px-4 pt-4 pb-4 sm:grid-cols-2 sm:px-5 sm:pb-5 @2xl:grid-cols-3">
+      <div class="grid gap-3 px-4 pb-4 sm:grid-cols-2 sm:px-5 sm:pb-5 @2xl:grid-cols-3">
         <UFormField v-for="bucket in BUCKETS" :key="bucket" :error="errors[bucket] ?? false">
           <template #label>
             <span class="inline-flex items-center gap-1.5">

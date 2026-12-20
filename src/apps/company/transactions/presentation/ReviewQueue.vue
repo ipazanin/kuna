@@ -236,7 +236,7 @@ async function treatCounterparty(transaction: Transaction): Promise<void> {
             />
             <AskChatButton :text="words.review.suggestCategories" data-testid="review-queue-ask" @ask="askAboutQueue" />
           </template>
-          <ul class="mt-3 divide-y divide-default border-t border-default">
+          <ul class="divide-y divide-default border-t border-default">
             <ReviewQueueItem
               v-for="entry in queue"
               :key="entry.transaction.id"

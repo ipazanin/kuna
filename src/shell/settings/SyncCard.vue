@@ -32,7 +32,7 @@ async function signOut(): Promise<void> {
 
 <template>
   <AppCard :title="words.sync.title" :subtitle="subtitle" data-testid="sync-card">
-    <div class="flex flex-col gap-4 px-4 pt-3 pb-4 sm:px-5 sm:pb-5">
+    <div class="flex flex-col gap-4 px-4 pb-4 sm:px-5 sm:pb-5">
       <SyncStepList :run="sync.run.value" @sync="sync.sync" />
       <USwitch :model-value="autoSyncOn" :label="words.sync.auto" :description="words.sync.autoNote" data-testid="auto-sync" @update:model-value="switchAutoSync($event)" />
       <div class="flex flex-wrap gap-2">

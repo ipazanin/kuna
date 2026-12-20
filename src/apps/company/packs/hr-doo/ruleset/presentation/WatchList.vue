@@ -35,7 +35,7 @@ const shown = computed(() => (folds.value && !expanded.value ? props.items.slice
       <span class="block max-w-prose">{{ words.watch.about(checkedOn) }}</span>
     </template>
     <EmptyState v-if="items.length === 0" line :title="words.watch.nothing" />
-    <ul v-else class="watch-items px-4 pt-2 pb-3 sm:px-5">
+    <ul v-else class="watch-items px-4 pb-3 sm:px-5">
       <li v-for="item in shown" :key="item.key" class="watch-item" data-testid="watch-item">
         <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <RouterLink v-if="item.ruleId !== null" :to="ruleLink(item.ruleId)" class="watch-title" data-testid="watch-rule-link">

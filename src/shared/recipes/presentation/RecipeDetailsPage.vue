@@ -42,10 +42,10 @@ const lines = computed(() => (props.recipe === null ? [] : recipeLines(props.rec
     </template>
     <template v-if="recipe !== null">
       <AppCard :title="words.page.details" data-testid="recipe-details">
-        <FactGrid :facts="facts" text class="px-4 pt-3 pb-4 sm:px-5" />
+        <FactGrid :facts="facts" text class="px-4 pb-4 sm:px-5" />
       </AppCard>
       <AppCard :title="words.page.reads" :subtitle="words.kindsHelp" data-testid="recipe-reads">
-        <ol class="flex flex-col gap-2 px-4 pt-3 pb-4 sm:px-5">
+        <ol class="flex flex-col gap-2 px-4 pb-4 sm:px-5">
           <li v-for="line in lines" :key="line" class="break-words type-body" data-testid="recipe-reads-line">{{ line }}</li>
         </ol>
       </AppCard>

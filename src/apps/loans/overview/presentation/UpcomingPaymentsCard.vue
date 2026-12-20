@@ -54,7 +54,7 @@ const links = computed((): LoanLink[] => [
 <template>
   <AppCard :title="words.upcoming.title[kind]" :subtitle="words.upcoming.subtitle" data-testid="loans-upcoming">
     <EmptyState v-if="payments.length === 0" line :title="words.upcoming.none" />
-    <FigureTable v-else class="mt-2 px-1 sm:px-2" :label="words.upcoming.tableLabel[kind]">
+    <FigureTable v-else class="px-1 sm:px-2" :label="words.upcoming.tableLabel[kind]">
       <thead>
         <tr>
           <th scope="col" class="text-start">{{ words.upcoming.due }}</th>

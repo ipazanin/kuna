@@ -20,12 +20,12 @@ const recipes = computed(() => store.state.workbook?.recipes ?? [])
 
 <template>
   <AppCard :title="words.recipes.title" :subtitle="words.recipes.subtitle" data-testid="spending-recipes">
-    <ul v-if="recipes.length > 0" class="flex flex-col divide-y divide-default pt-1">
+    <ul v-if="recipes.length > 0" class="flex flex-col divide-y divide-default pb-2">
       <li v-for="saved in recipes" :key="saved.id">
         <ListRow :to="recipeLink(saved)" :title="saved.recipe.name" :caption="recipeWords.page.caption(saved.bank, recipeWords.page.formats[saved.recipe.file.format])" data-testid="spending-recipe" />
       </li>
     </ul>
-    <div class="px-4 pt-2 pb-4 sm:px-5">
+    <div class="px-4 pb-4 sm:px-5">
       <UButton :label="words.recipes.add" icon="i-lucide-plus" color="neutral" variant="outline" size="sm" :to="newRecipeLink(false)" data-testid="spending-recipe-add" />
     </div>
   </AppCard>

@@ -29,7 +29,7 @@ async function seen(dropped: DroppedRow): Promise<void> {
 
 <template>
   <AppCard :title="words.review.dropped.title" :subtitle="words.review.dropped.subtitle" data-testid="spending-review-dropped">
-    <ul class="divide-y divide-default pt-1 pb-1">
+    <ul class="divide-y divide-default pb-1">
       <ListRow v-for="row in dropped" :key="row.id" :title="row.payee" :caption="rowCaption(row, accountOf(row))" data-testid="spending-review-dropped-row">
         <template #amount>
           <AccountMoneyText :cents="row.amount" :currency="accountOf(row)?.currency ?? EURO" sign="always" />

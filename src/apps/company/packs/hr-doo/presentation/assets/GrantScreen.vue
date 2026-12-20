@@ -103,7 +103,7 @@ const receipts = computed(() => listedRows(standing.value?.receipts ?? [], []))
         <template #value><MoneyText :cents="grant.amount" :data-amount="grant.amount" /></template>
       </KpiTile>
       <AppCard :title="said.details" data-testid="grant-details">
-        <FactGrid :facts="facts" text class="px-4 pt-3 pb-4 sm:px-5" />
+        <FactGrid :facts="facts" text class="px-4 pb-4 sm:px-5" />
       </AppCard>
       <EmptyState v-if="reading?.failure" :title="said.failed" :description="reading.failure" tone="error" />
       <template v-if="standing !== null">
@@ -121,7 +121,7 @@ const receipts = computed(() => listedRows(standing.value?.receipts ?? [], []))
           <EmptyState line :title="said.noReceipt" />
         </AppCard>
         <AppCard v-if="standing.assets.length > 0" :title="said.assets" :subtitle="said.assetsSubtitle" data-testid="grant-assets">
-          <ul class="row-list near-figures flex flex-col py-2">
+          <ul class="row-list near-figures flex flex-col pb-2">
             <li v-for="schedule in standing.assets" :key="schedule.asset.id" class="border-t border-default first:border-t-0">
               <ListRow
                 :to="assetLink(schedule.asset)"

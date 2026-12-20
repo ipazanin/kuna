@@ -173,10 +173,10 @@ async function move(rule: SpendingRule, name: string, direction: 'up' | 'down'):
       <template #actions>
         <UButton :to="newRuleLink()" :label="words.rules.add" icon="i-lucide-plus" color="neutral" variant="outline" size="sm" data-testid="spending-rules-add" />
       </template>
-      <div v-if="shownFor !== null" class="flex flex-wrap items-center gap-2 px-4 pt-3 sm:px-5" data-testid="spending-rules-shown-for">
+      <div v-if="shownFor !== null" class="flex flex-wrap items-center gap-2 px-4 pb-3 sm:px-5" data-testid="spending-rules-shown-for">
         <RemovableChip :label="words.rules.onlyFor(shownFor.name)" :remove-label="words.rules.showAll(shownFor.name)" icon="i-lucide-filter" @remove="showEveryRule" />
       </div>
-      <ul v-if="offers.length > 0 && shownFor === null" class="divide-y divide-default" data-testid="spending-rule-offers">
+      <ul v-if="offers.length > 0 && shownFor === null" class="divide-y divide-default pb-3" data-testid="spending-rule-offers">
         <ListRow v-for="{ offer, key, title, caption } in offers" :key="key" :title="title" :caption="caption" data-testid="spending-rule-offer">
           <UButton
             class="self-start"
@@ -195,14 +195,14 @@ async function move(rule: SpendingRule, name: string, direction: 'up' | 'down'):
         variant="subtle"
         :icon="TONE_ICONS.warning"
         :title="words.rules.overlapTitle"
-        class="mx-4 mt-3 w-auto sm:mx-5"
+        class="mx-4 mb-3 w-auto sm:mx-5"
         data-testid="spending-rule-overlap"
       >
         <template #description>
           <p v-for="warning in warnings" :key="warning.key" class="break-words">{{ warning.text }}</p>
         </template>
       </UAlert>
-      <ol v-if="rules.length > 0" class="row-list near-figures flex flex-col pt-1 pb-2" data-testid="spending-rule-list">
+      <ol v-if="rules.length > 0" class="row-list near-figures flex flex-col pb-2" data-testid="spending-rule-list">
         <ListRow
           v-for="{ rule, first, last, tests, name, files, labels, goesTo } in rules"
           :key="rule.id"
@@ -234,7 +234,7 @@ async function move(rule: SpendingRule, name: string, direction: 'up' | 'down'):
           </template>
         </ListRow>
       </ol>
-      <p v-else-if="shownFor !== null" class="px-4 pt-3 pb-4 type-aside sm:px-5" data-testid="spending-rules-none-for">{{ words.rules.noneFor(shownFor.name) }}</p>
+      <p v-else-if="shownFor !== null" class="px-4 pb-4 type-aside sm:px-5" data-testid="spending-rules-none-for">{{ words.rules.noneFor(shownFor.name) }}</p>
     </AppCard>
     <RuleApplyDialog v-model:open="askOpen" :asked="asked" />
   </div>

@@ -109,7 +109,7 @@ function flaggedByInWords(flaggedBy: string): string {
       {{ words.review.session.title }}
       <UBadge :label="String(writes.length)" color="neutral" variant="subtle" size="sm" class="figure" data-testid="session-count" />
     </template>
-    <div class="mt-3 border-t border-default">
+    <div class="border-t border-default">
       <p class="px-4 pt-3 type-caption sm:px-5">
         {{ words.review.session.about }}
       </p>

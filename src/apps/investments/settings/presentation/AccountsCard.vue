@@ -27,7 +27,7 @@ function caption(account: InvestmentAccount): string {
 
 <template>
   <AppCard v-if="state.workbook !== null" id="accounts" :title="words.accounts.title" :subtitle="words.accounts.subtitle" data-testid="investments-accounts">
-    <ul v-if="accounts.length > 0" class="flex flex-col divide-y divide-default pt-1">
+    <ul v-if="accounts.length > 0" class="flex flex-col divide-y divide-default">
       <li v-for="account in accounts" :key="account.id" data-testid="investments-account">
         <ListRow :to="accountLink(account)" :title="account.name" data-testid="account-open">
           <template #caption>

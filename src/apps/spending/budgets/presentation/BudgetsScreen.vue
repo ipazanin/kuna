@@ -140,7 +140,7 @@ const unrated = computed(() => (waiting.value ? null : unratedNote(limitsUnrated
           </ChartCard>
         </DashboardGrid>
         <AppCard :title="monthLabel(shown)" :subtitle="waiting ? rateWords.loading : undefined" data-testid="spending-budgets">
-          <FigureTable class="mt-2 px-1 sm:px-2" :label="words.table.label(monthLabel(shown))">
+          <FigureTable class="px-1 sm:px-2" :label="words.table.label(monthLabel(shown))">
             <thead>
               <tr>
                 <th scope="col" class="text-start">{{ words.table.category }}</th>

@@ -62,7 +62,7 @@ const summary = computed(() => {
       <UButton :to="INVESTMENTS_CHECKS_ROUTE" :label="text.thresholds" icon="i-lucide-sliders-horizontal" color="neutral" variant="outline" size="sm" data-testid="checks-thresholds" />
     </template>
     <EmptyState v-if="lines.length === 0 && troubled.length === 0" line :title="none" data-testid="checks-none" />
-    <ul v-else class="grid gap-x-6 px-4 pt-1 pb-3 sm:px-5 @2xl:grid-cols-2" data-testid="checks-lines">
+    <ul v-else class="grid gap-x-6 px-4 pb-3 sm:px-5 @2xl:grid-cols-2" data-testid="checks-lines">
       <NoteLine
         v-for="line in lines"
         :key="line.check"

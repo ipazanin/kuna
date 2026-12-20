@@ -269,7 +269,7 @@ async function pair({ row, maybeTransfer }: WaitingRow): Promise<void> {
   <div v-if="queue !== null" class="near-figures flex flex-col gap-6">
     <p v-if="queue.wantingSavings > 0" class="type-aside" data-testid="spending-wants-savings">{{ plural(words.review.pocketsWaiting(queue.wantingSavings), queue.wantingSavings) }}</p>
     <AppCard v-if="held.items.value.length > 0" :title="words.review.held" data-testid="spending-review-held">
-      <div class="px-4 pt-3 pb-4 sm:px-5">
+      <div class="px-4 pb-4 sm:px-5">
         <QuestionList :items="held.items.value" :options="held.options" :label="twinWords.choice" :intro="twinWords.intro.sync" :saving="held.saving.value" @answer="held.answer">
           <template #amount="{ item }">
             <AccountMoneyText :cents="item.amount" :currency="item.currency" tone="flow" />
@@ -337,7 +337,7 @@ async function pair({ row, maybeTransfer }: WaitingRow): Promise<void> {
           />
           <AskChatButton :text="words.review.suggestCategories" data-testid="spending-review-ask" @ask="askAboutQueue" />
         </template>
-        <ul class="divide-y divide-default pt-1 pb-1">
+        <ul class="divide-y divide-default pb-1">
           <ReviewRow
             v-for="waiting in shownWaiting"
             :key="waiting.row.id"

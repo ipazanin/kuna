@@ -341,7 +341,7 @@ function employmentState(until: CivilDate | null): string | null {
       </div>
 
       <AppCard v-if="view.doubled" :title="words.panel.changesTitle" :subtitle="words.panel.changesSubtitle">
-        <div class="flex flex-col gap-2 px-4 pt-2 pb-4 sm:px-5">
+        <div class="flex flex-col gap-2 px-4 pb-4 sm:px-5">
           <p v-if="view.changesGrant" class="max-w-prose type-caption">
             {{ words.panel.changesGrant }}
           </p>
@@ -354,7 +354,7 @@ function employmentState(until: CivilDate | null): string | null {
       </DashboardGrid>
 
       <AppCard :title="words.panel.registerTitle" :subtitle="words.panel.registerSubtitle" collapse-id="year.asset-register" :summary="view.registerSummary">
-        <div class="px-4 pt-3 pb-3 sm:px-3">
+        <div class="px-4 pb-3 sm:px-3">
           <AssetRegister :lines="view.lines" :totals="view.totals" :year="year" :today="dayLabel(day)" />
         </div>
         <div
@@ -434,7 +434,7 @@ function employmentState(until: CivilDate | null): string | null {
 
       <AppCard :title="words.panel.perYearTitle" :subtitle="words.panel.perYearSubtitle" collapse-id="year.depreciation" :summary="view.yearsSummary" start-collapsed>
         <EmptyState v-if="view.years.length === 0" line :title="words.panel.noDepreciationNote" />
-        <div v-else class="px-4 pt-2 pb-2 sm:px-5">
+        <div v-else class="px-4 pb-2 sm:px-5">
           <DepreciationYears :key="String(view.doubled)" :years="view.years" />
         </div>
       </AppCard>

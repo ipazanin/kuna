@@ -127,7 +127,7 @@ function showMenu(payee: PayeeTotals): void {
       </template>
       <EmptyState v-if="totals.length === 0" line :title="words.all.none" data-testid="spending-payees-all-none" />
       <EmptyState v-else-if="lines.length === 0" line :title="words.all.unmatched" data-testid="spending-payees-all-unmatched" />
-      <ul v-else class="flex flex-col py-2">
+      <ul v-else class="flex flex-col pb-2">
         <ListRow
           v-for="line in lines"
           :key="line.payee.key"

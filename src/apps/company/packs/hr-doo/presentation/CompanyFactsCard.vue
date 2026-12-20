@@ -78,7 +78,7 @@ const vatPrincipleItems: { value: VatPrinciple; label: string }[] = [
 
 <template>
   <AppCard :title="words.facts.title" :subtitle="words.facts.subtitle" collapse-id="settings.facts" start-collapsed :summary="summary" :reveal="revealed" data-testid="company-facts">
-    <div class="flex flex-col gap-4 px-4 pt-4 pb-4 sm:px-5 sm:pb-5">
+    <div class="flex flex-col gap-4 px-4 pb-4 sm:px-5 sm:pb-5">
       <FormGrid>
         <UFormField id="company-registered" :label="words.facts.registered" :help="words.facts.registeredHelp">
           <DayField :model-value="facts.companyRegistered ?? ''" class="w-full" @change="updateFact('companyRegistered', parseCivilDate($event))" />

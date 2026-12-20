@@ -85,7 +85,7 @@ async function move(siblings: readonly Category[], place: number, step: -1 | 1):
     <template #actions>
       <UButton :to="newCategoryLink(null)" :label="words.addGroup" icon="i-lucide-plus" color="neutral" variant="outline" size="sm" data-testid="spending-add-group" />
     </template>
-    <div class="flex flex-col pt-3 pb-2">
+    <div class="flex flex-col pb-2">
       <section v-for="section in sections" :key="section.group.id">
         <div class="group-row flex items-center gap-2 px-2 sm:px-3" data-testid="spending-category-row">
           <div class="flex min-w-0 flex-1 flex-col items-start">

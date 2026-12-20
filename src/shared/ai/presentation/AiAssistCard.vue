@@ -68,7 +68,7 @@ const showsAllModels = computed(() => modelIds.value.includes(modelText.value))
 
 <template>
   <AppCard :title="words.card.title" :subtitle="assistKeyKept ? words.card.subtitleKey : words.card.subtitleNoKey" data-testid="assist-card">
-    <div class="flex flex-col gap-4 px-4 pt-3 pb-4 sm:px-5 sm:pb-5" data-testid="assist-provider" :data-provider="shownId" :data-kept="row.kept">
+    <div class="flex flex-col gap-4 px-4 pb-4 sm:px-5 sm:pb-5" data-testid="assist-provider" :data-provider="shownId" :data-kept="row.kept">
       <AssistKeyForm :assistant="assistant" :companies="companies">
         <template #company>
           <p v-if="keepsUsing !== null" class="type-caption" data-testid="assist-keeps-using">{{ keepsUsing }}</p>

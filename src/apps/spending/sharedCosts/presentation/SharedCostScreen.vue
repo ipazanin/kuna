@@ -121,10 +121,10 @@ const facts = computed((): Fact[] => {
         </KpiTile>
       </DashboardGrid>
       <AppCard :title="words.page.details" data-testid="spending-shared-cost-details">
-        <FactGrid :facts="facts" text class="px-4 pt-3 pb-4 sm:px-5" />
+        <FactGrid :facts="facts" text class="px-4 pb-4 sm:px-5" />
       </AppCard>
       <AppCard v-if="members.length > 0" :title="words.edit.entries" :subtitle="words.page.entriesLine" data-testid="spending-shared-cost-entries">
-        <ul class="near-figures flex flex-col py-2">
+        <ul class="near-figures flex flex-col pb-2">
           <ListRow v-for="member in members" :key="member.id" :title="member.line" :to="member.to" class="border-t border-default first:border-t-0" data-testid="spending-shared-cost-entry">
             <template #amount><AccountMoneyText :cents="member.amount" :currency="member.currency" tone="flow" /></template>
           </ListRow>

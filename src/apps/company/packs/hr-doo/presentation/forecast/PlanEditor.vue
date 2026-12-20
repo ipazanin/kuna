@@ -134,7 +134,7 @@ function editPurchase(purchase: PurchaseLine | null): void {
 
 <template>
   <AppCard :title="words.plan.title(year)" :subtitle="words.plan.subtitle" data-testid="plan-editor">
-    <div class="flex flex-col gap-5 px-4 pt-3 pb-4 sm:px-5">
+    <div class="flex flex-col gap-5 px-4 pb-4 sm:px-5">
       <p class="flex items-start gap-2 type-body" data-testid="plan-revenue">
         <UIcon name="i-lucide-receipt-text" class="mt-0.5 size-4 shrink-0 text-muted" aria-hidden="true" />
         <span>

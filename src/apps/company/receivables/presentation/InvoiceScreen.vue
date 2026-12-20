@@ -109,7 +109,7 @@ const runOpen = ref(false)
         </KpiTile>
       </DashboardGrid>
       <AppCard :title="words.page.details" data-testid="invoice-details">
-        <FactGrid :facts="facts" text class="px-4 pt-3 pb-4 sm:px-5" />
+        <FactGrid :facts="facts" text class="px-4 pb-4 sm:px-5" />
       </AppCard>
       <AppCard :title="words.page.lines" data-testid="invoice-page-lines">
         <FigureTable :label="words.page.linesLabel(shown.matched.invoice.number)" class="px-1 pb-2 sm:px-2">
@@ -138,7 +138,7 @@ const runOpen = ref(false)
       </AppCard>
       <AppCard :title="words.page.payments" :subtitle="words.page.paymentsSubtitle" data-testid="invoice-payments">
         <EmptyState v-if="payments.length === 0" line :title="words.page.noPayments" />
-        <ul v-else class="row-list near-figures flex flex-col py-2">
+        <ul v-else class="row-list near-figures flex flex-col pb-2">
           <li v-for="payment in payments" :key="payment.key" class="border-t border-default first:border-t-0">
             <ListRow :to="payment.to" :title="payment.title" data-testid="invoice-payment-open">
               <template #amount><MoneyText :cents="payment.amount" tone="flow" /></template>

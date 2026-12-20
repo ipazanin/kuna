@@ -117,7 +117,7 @@ const spending = computed(() => {
       data-testid="top-payees"
     >
       <EmptyState v-if="spending.payees.length === 0" line :title="words.breakdown.nothingLeftSentence" />
-      <FigureTable v-else class="px-1 pt-2 pb-2 sm:px-2">
+      <FigureTable v-else class="px-1 pb-2 sm:px-2">
         <thead>
           <tr>
             <th scope="col" class="text-start">{{ words.breakdown.counterparty }}</th>

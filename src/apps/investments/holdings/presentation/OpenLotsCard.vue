@@ -37,7 +37,7 @@ const shown = computed(() => (showAll.value ? rows.value : rows.value.slice(0, F
 
 <template>
   <AppCard :title="words.lots.title" :subtitle="words.lots.subtitle" data-testid="holding-lots">
-    <FigureTable class="mt-2 mb-2 px-1 sm:px-2" :label="words.lots.title">
+    <FigureTable class="mb-2 px-1 sm:px-2" :label="words.lots.title">
       <thead>
         <tr>
           <th scope="col" class="text-start">{{ words.lots.bought }}</th>

@@ -41,7 +41,7 @@ defineProps<{
 
 <template>
   <EmptyState v-if="loans.length === 0" line :title="empty" data-testid="loan-list-empty" />
-  <ul v-else class="near-figures flex flex-col py-2" data-testid="loan-list">
+  <ul v-else class="near-figures flex flex-col pb-2" data-testid="loan-list">
     <li v-for="loan in loans" :key="loan.key" class="border-t border-default first:border-t-0" data-testid="loan-row">
       <ListRow :to="loan.to" :title="loan.lentOn" :caption="loan.part ?? ''" data-testid="loan-open">
         <template #amount><MoneyText :cents="loan.amount" /></template>

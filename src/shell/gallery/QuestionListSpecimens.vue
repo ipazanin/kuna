@@ -40,7 +40,7 @@ const galleryQuestions = computed(() =>
   >
     <DashboardGrid>
       <AppCard title="With its heading and amounts">
-        <div class="px-4 pt-3 pb-4 sm:px-5">
+        <div class="px-4 pb-4 sm:px-5">
           <QuestionList
             :items="galleryQuestions"
             :options="GALLERY_ANSWERS"
@@ -57,7 +57,7 @@ const galleryQuestions = computed(() =>
         </div>
       </AppCard>
       <AppCard title="Inside a card that names the rows">
-        <div class="px-4 pt-3 pb-4 sm:px-5">
+        <div class="px-4 pb-4 sm:px-5">
           <QuestionList
             :items="galleryQuestions"
             :options="GALLERY_ANSWERS"
@@ -68,7 +68,7 @@ const galleryQuestions = computed(() =>
         </div>
       </AppCard>
       <AppCard title="With an action under the choices">
-        <div class="px-4 pt-3 pb-4 sm:px-5">
+        <div class="px-4 pb-4 sm:px-5">
           <QuestionList
             :items="galleryQuestions"
             :options="GALLERY_ANSWERS"

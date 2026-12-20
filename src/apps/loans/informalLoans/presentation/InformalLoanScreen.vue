@@ -125,7 +125,7 @@ const facts = computed((): Fact[] => {
         <FactGrid :facts="facts" class="border-t border-default pt-5 sm:flex-1 sm:border-t-0 sm:border-s sm:ps-6 sm:pt-0" />
       </AppCard>
       <AppCard v-if="standingLine !== null" :title="words.plan.title" :subtitle="words.plan.subtitle" data-testid="loan-plan-standing">
-        <div class="flex flex-col gap-4 px-4 pt-3 pb-4 sm:px-5">
+        <div class="flex flex-col gap-4 px-4 pb-4 sm:px-5">
           <NoteLine size="body" :tone="standingLine.tone ?? undefined" :icon="standingLine.tone === 'warning' ? 'i-lucide-clock-alert' : 'i-lucide-circle-check'" class="font-medium">{{
             standingLine.text
           }}</NoteLine>

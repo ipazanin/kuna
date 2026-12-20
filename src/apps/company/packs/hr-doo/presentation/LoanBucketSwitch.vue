@@ -51,7 +51,7 @@ async function choose(asPay: boolean): Promise<void> {
 <template>
   <AppCard :title="words.loanBucket.title" :subtitle="words.loanBucket.subtitle" data-testid="loan-bucket">
     <EmptyState v-if="loanCategories.length === 0" line :title="words.loanBucket.none" />
-    <div v-else class="px-4 pt-4 pb-4 sm:px-5 sm:pb-5">
+    <div v-else class="px-4 pb-4 sm:px-5 sm:pb-5">
       <USwitch
         :model-value="countsAsPay"
         :loading="writes.saving(LOAN_BUCKET_KEY)"

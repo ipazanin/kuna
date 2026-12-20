@@ -136,7 +136,7 @@ const lines = computed(() => {
         </KpiTile>
       </DashboardGrid>
       <AppCard :title="words.page.details" data-testid="spending-event-details">
-        <FactGrid :facts="facts" text class="px-4 pt-3 pb-4 sm:px-5" />
+        <FactGrid :facts="facts" text class="px-4 pb-4 sm:px-5" />
       </AppCard>
       <DonutCard
         v-if="ring !== null && event !== null && ring.compares"

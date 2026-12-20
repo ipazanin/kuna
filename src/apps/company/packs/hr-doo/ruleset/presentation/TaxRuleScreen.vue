@@ -69,10 +69,10 @@ const facts = computed((): Fact[] => {
   >
     <template v-if="rule !== null">
       <AppCard :title="words.page.details" data-testid="tax-rule-details">
-        <FactGrid :facts="facts" text class="px-4 pt-3 pb-4 sm:px-5" />
+        <FactGrid :facts="facts" text class="px-4 pb-4 sm:px-5" />
       </AppCard>
       <AppCard :title="words.page.byPeriod" data-testid="tax-rule-periods">
-        <div class="px-4 pt-3 pb-4 sm:px-5">
+        <div class="px-4 pb-4 sm:px-5">
           <RuleDetail :rule="rule" :phone="phone" :table-focus="tableFocus" />
         </div>
       </AppCard>

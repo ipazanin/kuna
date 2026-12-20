@@ -84,7 +84,7 @@ const termsSummary = computed(() => {
       :reveal="route.hash === '#invoicing-terms'"
       data-testid="invoicing-terms-card"
     >
-      <div class="px-4 pt-4 pb-4 sm:px-5 sm:pb-5">
+      <div class="px-4 pb-4 sm:px-5 sm:pb-5">
         <InvoicingTermsForm :settings="settings" :saving="saving" :refused="refused" :clients="state.workbook?.clients ?? []" :billing-items="billingItems" @save="saveTerms" />
       </div>
     </AppCard>

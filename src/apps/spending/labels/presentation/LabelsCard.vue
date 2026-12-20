@@ -62,7 +62,7 @@ const lines = computed(() => {
       <template #actions>
         <UButton :label="words.add" icon="i-lucide-plus" color="neutral" variant="outline" size="sm" data-testid="spending-label-add" :to="newLabelLink()" />
       </template>
-      <ul class="near-figures flex flex-col py-2">
+      <ul class="near-figures flex flex-col pb-2">
         <li v-for="line in lines" :key="line.totals.label.id" class="flex flex-col border-t border-default first:border-t-0" data-testid="spending-label-row">
           <ListRow :to="labelLink(line.totals.label)" :title="line.totals.label.name" :caption="line.caption" data-testid="spending-label-open">
             <template v-if="line.totals.rows > 0" #amount>

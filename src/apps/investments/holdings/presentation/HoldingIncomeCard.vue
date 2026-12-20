@@ -26,7 +26,7 @@ const shown = computed(() => (showAll.value ? payments.value : payments.value.sl
 
 <template>
   <AppCard :title="words.income.title" :subtitle="words.income.subtitle" data-testid="holding-income">
-    <FigureTable class="mt-2 mb-2 px-1 sm:px-2" :label="words.income.title">
+    <FigureTable class="mb-2 px-1 sm:px-2" :label="words.income.title">
       <thead>
         <tr>
           <th scope="col" class="text-start">{{ words.income.paid }}</th>

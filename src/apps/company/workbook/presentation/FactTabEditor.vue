@@ -118,7 +118,7 @@ function save(): void {
 </script>
 
 <template>
-  <div class="relative overflow-x-auto px-1 pt-2 pb-2 sm:px-2">
+  <div class="relative overflow-x-auto px-1 pb-2 sm:px-2">
     <table class="data-table editor-table w-full">
       <thead>
         <tr>

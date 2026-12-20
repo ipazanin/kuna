@@ -121,7 +121,7 @@ function rowOf(entry: ReportMail, index: number): MailResultRow {
     :reveal="revealed"
     data-testid="investments-mail"
   >
-    <div class="flex flex-col gap-6 px-4 pt-4 pb-4 sm:px-5 sm:pb-5">
+    <div class="flex flex-col gap-6 px-4 pb-4 sm:px-5 sm:pb-5">
       <MailReportReview />
       <USwitch :model-value="on" :loading="writes.saving('on')" :label="words.card.on" :description="switchHelp" data-testid="investments-mail-on" @update:model-value="switchTo($event)" />
       <UAlert

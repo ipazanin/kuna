@@ -174,7 +174,7 @@ const table = roomAtLeast(42)
           :title="group === open ? undefined : words.closedAccounts"
           :data-testid="group === open ? 'company-accounts-list' : 'company-closed-accounts'"
         >
-          <ul class="flex flex-col py-2">
+          <ul class="flex flex-col pb-2">
             <li v-for="line in group" :key="`${line.slug} ${line.copy}`" class="border-t border-default first:border-t-0">
               <ListRow :to="accountLink(line.slug, line.copy)" :title="line.name" :quiet="group === closed" data-testid="company-account-row">
                 <template #amount>

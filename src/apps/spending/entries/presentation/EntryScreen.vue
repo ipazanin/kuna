@@ -134,10 +134,10 @@ const links = computed(() => {
         </KpiTile>
       </DashboardGrid>
       <AppCard :title="words.page.details" data-testid="spending-entry-details">
-        <FactGrid :facts="facts" text class="px-4 pt-3 pb-4 sm:px-5" />
+        <FactGrid :facts="facts" text class="px-4 pb-4 sm:px-5" />
       </AppCard>
       <AppCard v-if="parts !== null" :title="words.page.parts" :subtitle="plural(words.page.partsSubtitle(parts.size), parts.size)" data-testid="spending-entry-parts">
-        <div class="px-4 pt-2 pb-4 sm:px-5">
+        <div class="px-4 pb-4 sm:px-5">
           <RowLines :lines="row.items" :categories="categories" :currency="row.currency" :homes="homes">
             <template #name="{ line }">
               <template v-for="(name, place) in parts.get(line.id)?.names ?? []" :key="place">
@@ -155,7 +155,7 @@ const links = computed(() => {
         </div>
       </AppCard>
       <AppCard v-if="receipt !== null" :title="words.page.receipt" data-testid="spending-entry-receipt">
-        <div class="flex flex-col items-start gap-3 px-4 pt-3 pb-4 sm:px-5">
+        <div class="flex flex-col items-start gap-3 px-4 pb-4 sm:px-5">
           <FactGrid :facts="receipt.facts" text class="w-full" />
           <a v-if="receipt.map !== null" :href="receipt.map" target="_blank" rel="noopener noreferrer" class="quiet-link inline-target" data-testid="spending-entry-page-place-link">{{
             receiptWords.openMap
@@ -163,7 +163,7 @@ const links = computed(() => {
         </div>
       </AppCard>
       <AppCard v-if="links.length > 0" :title="linkWords.label" data-testid="spending-entry-links">
-        <ul class="flex flex-col gap-3 px-4 pt-3 pb-4 sm:px-5">
+        <ul class="flex flex-col gap-3 px-4 pb-4 sm:px-5">
           <li v-for="{ key, line } in links" :key="key" class="flex flex-col items-start gap-1" data-testid="spending-entry-page-link">
             <NoteLine as="span" size="body" :tone="LINK_TONE[line.look]" :icon="line.icon">{{ line.text }}</NoteLine>
             <UButton v-if="line.to !== null" :to="line.to" :label="linkOpenLabel(line.source)" color="neutral" variant="link" class="px-0" data-testid="spending-entry-page-link-open" />

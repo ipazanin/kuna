@@ -17,7 +17,7 @@ defineProps<{
 
 <template>
   <AppCard :title="title" :subtitle="subtitle">
-    <ul class="near-figures flex flex-col py-2">
+    <ul class="near-figures flex flex-col pb-2">
       <li v-for="group in groups" :key="group.id" class="border-t border-default first:border-t-0">
         <ListRow :to="categoryLink(group)" :title="group.name" :data-testid="rowTestId">
           <template #lead>

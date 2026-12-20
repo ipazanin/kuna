@@ -25,7 +25,7 @@ defineEmits<{
 
 <template>
   <AppCard id="salary-problems" :title="words.problemList.title" :subtitle="words.problemList.subtitle(label)" data-testid="salaries-problems">
-    <NoteLine v-if="problems.length === 0" size="body" tone="success" class="px-4 pt-1 pb-4 sm:px-5">{{ words.problemList.allAgree }}</NoteLine>
+    <NoteLine v-if="problems.length === 0" size="body" tone="success" class="px-4 pb-4 sm:px-5">{{ words.problemList.allAgree }}</NoteLine>
     <ul v-else class="flex flex-col px-4 pb-3 sm:px-5">
       <FigureAsk v-for="problem in problems" :key="problem.key" v-slot="{ ask, askLabel, marked }" :detail="problem.detail">
         <li class="problem-row" data-testid="salaries-problem" v-bind="marked">

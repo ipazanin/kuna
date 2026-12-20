@@ -185,6 +185,11 @@ function rowsInWords(count: number): string {
   padding: 1rem 1rem 0.75rem;
 }
 
+/* The card's body already starts one gap under its header. */
+.group-heading:first-child {
+  padding-top: 0;
+}
+
 .coverage-row {
   display: flex;
   flex-wrap: wrap;

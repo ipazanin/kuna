@@ -53,7 +53,7 @@ async function notNow(): Promise<void> {
 
 <template>
   <AppCard :title="words.payments.title" :subtitle="plural(words.payments.rows(count), count)" data-testid="spending-review-company-payments">
-    <div class="flex flex-col gap-4 pt-1 pb-4">
+    <div class="flex flex-col gap-4 pb-4">
       <ul class="divide-y divide-default">
         <li v-for="{ row, target } in shown" :key="row.id">
           <ListRow :to="entryLink(row)" :title="rowTitle(row)" :caption="rowCaption(row, accountOf(row))" data-testid="spending-review-company-payments-row">

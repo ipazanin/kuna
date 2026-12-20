@@ -182,7 +182,7 @@ const partsSubtitle = computed(() => {
         </KpiTile>
       </DashboardGrid>
       <AppCard :title="words.page.details" data-testid="company-transaction-details">
-        <div class="flex flex-col gap-3 px-4 pt-3 pb-4 sm:px-5">
+        <div class="flex flex-col gap-3 px-4 pb-4 sm:px-5">
           <FactGrid :facts="facts" text />
           <SeenInSpending v-if="seen" />
         </div>

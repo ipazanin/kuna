@@ -90,7 +90,7 @@ function updateSenders(text: string): void {
 
 <template>
   <AppCard id="mail" :title="words.card.title" :subtitle="words.card.subtitle" collapse-id="settings.mail" start-collapsed :summary="summary" :reveal="revealed" data-testid="mail-settings">
-    <div class="flex flex-col gap-6 px-4 pt-4 pb-4 sm:px-5 sm:pb-5">
+    <div class="flex flex-col gap-6 px-4 pb-4 sm:px-5 sm:pb-5">
       <USwitch :model-value="settings.statementsMail" :label="words.card.on" :description="words.card.onHelp" data-testid="statements-mail-on" @update:model-value="update('statementsMail', $event)" />
       <FormGrid>
         <UFormField :label="words.card.senders" :error="errors.statementsMailFrom ?? false" :help="words.card.sendersHelp" class="sm:col-span-2" data-testid="statements-mail-from">
