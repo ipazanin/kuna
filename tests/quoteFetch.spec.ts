@@ -111,7 +111,12 @@ describe('quotesOff', () => {
     const spent = { day: civil('2026-11-16'), quotes: [], askedOnce: ['alphavantage:XYZ.DEX', 'alphavantage:EQQ.AS', 'alphavantage:WLD.DEX'] }
 
     expect(quotesOff(PRICE_VENDORS, EUROPEAN_ONLY, mondayAt('19:00'), spent, keyKept)).toEqual({ kind: 'all-in' })
-    expect(quotesOff(PRICE_VENDORS, EUROPEAN_ONLY, mondayAt('19:00'), null, () => false)).toEqual({ kind: 'no-key' })
+    expect(quotesOff(PRICE_VENDORS, EUROPEAN_ONLY, mondayAt('19:00'), null, () => false)).toEqual({ kind: 'no-key', vendorId: 'alphavantage' })
+  })
+
+  it('names the first vendor in the vendors’ order that lacks its key, whatever order the holdings come in', () => {
+    expect(quotesOff(PRICE_VENDORS, HELD, mondayAt('16:40'), null, () => false)).toEqual({ kind: 'no-key', vendorId: 'twelvedata' })
+    expect(quotesOff([...PRICE_VENDORS].reverse(), HELD, mondayAt('16:40'), null, () => false)).toEqual({ kind: 'no-key', vendorId: 'alphavantage' })
   })
 
   it('says the closes are in on a weekend, when no close is still to come', () => {

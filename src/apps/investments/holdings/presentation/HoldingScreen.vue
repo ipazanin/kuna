@@ -115,7 +115,7 @@ async function askAgain(instrument: RecordId): Promise<void> {
   }
 }
 /** The vendors of the holding's warning this browser keeps no key for, read again whenever the warning changes. */
-const keyless = computed(() => (details.value?.problems?.vendors ?? []).filter((vendor) => storedSecret(vendor.id) === null).map((vendor) => vendor.name))
+const keyless = computed(() => (details.value?.problems?.vendors ?? []).filter((vendor) => storedSecret(vendor.id) === null))
 
 const description = computed(() => {
   const current = holding.value

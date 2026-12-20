@@ -68,7 +68,7 @@ describe('Fetch today on the Investments home card', () => {
   })
 
   it('hides the button while a click would ask no vendor, and keeps it while a click is under way', () => {
-    const allIn: FetchTodayOff = { line: pricesWords.today.allIn, opensPrices: false }
+    const allIn: FetchTodayOff = { line: pricesWords.today.allIn, keyField: null }
 
     expect(fetchTodayAction(fetchToday(allIn, false, null))).toBeNull()
     expect(fetchTodayAction(fetchToday(allIn, true, null))?.busy).toBe(true)

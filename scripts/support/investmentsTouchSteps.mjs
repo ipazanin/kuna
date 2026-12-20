@@ -1,6 +1,6 @@
 import { returnFill } from '../../src/apps/investments/performance/presentation/returnFill.ts'
 import { focusIsIn, shootAt } from './flowHelpers.mjs'
-import { busyMonthHeadingOffsets, headingHeld } from './investmentsFlows.mjs'
+import { busyMonthHeadingOffsets, headingHeld, inKeyField } from './investmentsFlows.mjs'
 import { openScreen } from './openScreen.mjs'
 import { delay, typeDay } from './pressing.mjs'
 import { settleCharts } from './settleCharts.mjs'
@@ -187,9 +187,12 @@ export function investmentsTouchSteps({ page, width, shoot, BASE }) {
     await cancelHoldingEdit()
   })
 
-  // A fund whose fund profile came back empty warns on its Details card, naming Alpha Vantage and its symbol there. Ask again asks for it at once, with a made-up key this step removes, and the fake Alpha Vantage's answer clears the warning and shows the fund's size.
+  // A fund whose fund profile came back empty warns on its Details card, naming Alpha Vantage and its symbol there. Without its key the warning's Prices settings puts the cursor in the Alpha Vantage key field. Ask again asks for it at once, with a made-up key this step removes, and the fake Alpha Vantage's answer clears the warning and shows the fund's size.
   step('investments-holding-ask-again', '#/investments/holding', async () => {
-    await openScreen(page, `${BASE}?theme=dark&investments=sample&load=${Date.now()}#/investments`, { waitUntil: 'networkidle0' })
+    await openScreen(page, `${BASE}?theme=dark&investments=sample&load=${Date.now()}#/investments/holding?instrument=${SAMPLE_WORLD_ETF}`, { waitUntil: 'networkidle0' })
+    await waitForTitle(page, 'Example World ETF')
+    await (await page.waitForSelector('[data-testid="holding-fact-problem-key"]', { visible: true })).tap()
+    await inKeyField(page, 'alphavantage', `${width}px the keyless warning’s Prices settings`)
     await page.evaluate(() => localStorage.setItem('kuna.secret.alphavantage', 'made-up-alpha-vantage-key-7311'))
     try {
       await openScreen(page, `${BASE}?theme=dark&investments=sample&load=${Date.now()}#/investments/holding?instrument=${SAMPLE_WORLD_ETF}`, { waitUntil: 'networkidle0' })

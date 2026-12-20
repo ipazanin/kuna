@@ -113,7 +113,7 @@ describe('prices', () => {
 
   it('refuses Fetch today without a key, naming Settings, Prices, and asks nothing', async () => {
     const desk = await investmentsDesk(used)
-    desk.runs.quotesOff = { kind: 'no-key' }
+    desk.runs.quotesOff = { kind: 'no-key', vendorId: 'twelvedata' }
     const answer = await desk.propose([{ op: 'fetch-today', input: {} }])
     expect(answer.text).toContain(`${settingsWords.title}, ${settingsWords.tabs.prices}`)
     expect(desk.cards).toEqual([])

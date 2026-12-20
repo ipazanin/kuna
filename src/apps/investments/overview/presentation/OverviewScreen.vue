@@ -31,7 +31,6 @@ import { words as importWords } from '../../imports/presentation/words'
 import { words as transactionWords } from '../../transactions/presentation/words'
 import { investmentsLabelInWords, words as bookWords } from '../../workbook/application/words'
 import { useTaxShown } from '../../tax/presentation/useTaxShown'
-import { INVESTMENTS_PRICES_ROUTE } from './investmentLinks'
 import { investmentsSetUp } from './investmentsSetUp'
 import { words } from './words'
 import { weekdayDayLabel } from '../../../../shared/calendar/dayLabel'
@@ -64,7 +63,7 @@ const live = computed(() => (figures.value === null || noTransactions.value ? nu
 const description = computed(() => fetchingLine.value ?? live.value ?? (close.value === null ? words.description : words.closeLine(weekdayDayLabel(close.value))))
 const fetchToday = useFetchToday()
 /** Why Fetch today is off, left out when it asks for a key the notice already asks for. */
-const fetchTodayOff = computed(() => (fetchToday.blocked.value?.opensPrices === true && (gaps.value ?? []).some((gap) => gap.reason === 'no-key') ? null : fetchToday.blocked.value))
+const fetchTodayOff = computed(() => ((fetchToday.blocked.value?.keyField ?? null) !== null && (gaps.value ?? []).some((gap) => gap.reason === 'no-key') ? null : fetchToday.blocked.value))
 const taxShown = useTaxShown()
 const setUpLines = computed(() => (state.workbook === null ? [] : investmentsSetUp(state.workbook.book, figures.value, taxShown.value)))
 
@@ -147,9 +146,9 @@ const importing = useImportOpen('workbook')
         </GettingSetUpCard>
         <PricesNotice :book="sources.book" :figures="figures" :gaps="gaps ?? []" />
         <NoteLine v-if="fetchToday.outcome.value !== null" tone="warning" role="status" data-testid="investments-fetch-today-note">{{ fetchToday.outcome.value }}</NoteLine>
-        <NoteLine v-else-if="fetchTodayOff !== null" :tone="fetchTodayOff.opensPrices ? 'info' : 'muted'" data-testid="investments-fetch-today-note">
+        <NoteLine v-else-if="fetchTodayOff !== null" :tone="fetchTodayOff.keyField !== null ? 'info' : 'muted'" data-testid="investments-fetch-today-note">
           {{ fetchTodayOff.line }}
-          <RouterLink v-if="fetchTodayOff.opensPrices" :to="INVESTMENTS_PRICES_ROUTE" class="quiet-link inline-target" data-testid="investments-fetch-today-prices">{{
+          <RouterLink v-if="fetchTodayOff.keyField !== null" :to="fetchTodayOff.keyField" class="quiet-link inline-target" data-testid="investments-fetch-today-prices">{{
             pricesWords.advice.toSettings
           }}</RouterLink>
         </NoteLine>

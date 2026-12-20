@@ -3,10 +3,10 @@ import { computed } from 'vue'
 import UAlert from '@nuxt/ui/components/Alert.vue'
 import UButton from '@nuxt/ui/components/Button.vue'
 
-import type { HoldingDetails } from './holdingDetails'
+import type { FactWarning, HoldingDetails } from './holdingDetails'
 import type { InstrumentFocus } from './instrumentForm'
 import { words } from './words'
-import { INVESTMENTS_PRICES_ROUTE } from '../../overview/presentation/investmentLinks'
+import { keyFieldRoute } from '../../prices/presentation/keyField'
 import { dayLabel } from '../../../../shared/calendar/dayLabel'
 import AppCard from '../../../../shared/ui/AppCard.vue'
 import EmptyState from '../../../../shared/ui/EmptyState.vue'
@@ -26,8 +26,8 @@ const props = defineProps<{
   asking: boolean
   /** How the last press of Ask again on this page went, or null before one. */
   askedAgain: 'asked' | 'not-asked' | null
-  /** The names of the warning's vendors this browser has no key for. */
-  keyless: readonly string[]
+  /** The warning's vendors this browser has no key for. */
+  keyless: FactWarning['vendors']
 }>()
 
 const emit = defineEmits<{
@@ -54,15 +54,23 @@ const note = computed(() => {
   return [
     ...(props.askedAgain === null ? [] : [props.askedAgain === 'asked' ? text.askedNow : text.notAsked]),
     askable.value ? text.when(asked, again) : text.whenKeyless(asked, again),
-    ...props.keyless.map(text.noKey),
+    ...props.keyless.map((vendor) => text.noKey(vendor.name)),
   ].join(' ')
 })
 
-/** Ask again or the way to the keys, then Change, where the person can type the facts or set the holding not to fetch them. */
+/** Ask again or the first keyless vendor's key field, then Change, where the person can type the facts or set the holding not to fetch them. */
 const actions = computed(() => [
-  askable.value
+  askable.value || props.keyless[0] === undefined
     ? { label: text.askAgain, icon: 'i-lucide-refresh-cw', color: 'neutral' as const, variant: 'outline' as const, size: 'sm' as const, loading: props.asking, onClick: () => emit('askAgain') }
-    : { label: text.toSettings, icon: 'i-lucide-key-round', color: 'neutral' as const, variant: 'outline' as const, size: 'sm' as const, to: INVESTMENTS_PRICES_ROUTE },
+    : {
+        label: text.toSettings,
+        icon: 'i-lucide-key-round',
+        color: 'neutral' as const,
+        variant: 'outline' as const,
+        size: 'sm' as const,
+        to: keyFieldRoute(props.keyless[0].id),
+        'data-testid': 'holding-fact-problem-key',
+      },
   {
     label: words.actions.change,
     icon: 'i-lucide-pencil',

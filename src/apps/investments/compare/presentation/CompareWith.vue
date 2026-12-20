@@ -10,8 +10,8 @@ import { comparedSourceOf } from '../domain/comparedLine'
 import type { ComparedPick } from '../domain/comparedLine'
 import { INDEX_FUNDS, INDEX_FUNDS_SOURCE } from '../domain/indexFunds'
 import InstrumentSearch from '../../holdings/presentation/InstrumentSearch.vue'
-import { INVESTMENTS_PRICES_ROUTE } from '../../overview/presentation/investmentLinks'
 import type { SearchedListing } from '../../prices/application/symbolSearch'
+import { keyFieldRoute } from '../../prices/presentation/keyField'
 import { useSymbolSearch } from '../../prices/presentation/useSymbolSearch'
 import { storedSecret } from '../../../../shared/secrets/infrastructure/browserSecrets'
 import { PRICE_VENDORS } from '../../prices/infrastructure/vendors/priceVendors'
@@ -83,7 +83,15 @@ function pickListing(listing: SearchedListing): void {
             <span v-else data-testid="compare-funds-note">
               <template v-if="searchable">{{ pricesWords.failures.reason['no-key'](fundsVendor) }} {{ pricesWords.advice['no-key'](fundsVendor) }}</template>
               <template v-else>{{ words.noKeyAtAll(fundsVendor) }}</template>
-              <UButton :to="INVESTMENTS_PRICES_ROUTE" :label="pricesWords.advice.toSettings" color="neutral" variant="link" size="sm" class="inline-target px-0" data-testid="compare-funds-settings" />
+              <UButton
+                :to="keyFieldRoute(INDEX_FUNDS_SOURCE)"
+                :label="pricesWords.advice.toSettings"
+                color="neutral"
+                variant="link"
+                size="sm"
+                class="inline-target px-0"
+                data-testid="compare-funds-settings"
+              />
             </span>
           </template>
         </UFormField>

@@ -658,10 +658,8 @@ export function investmentsPriceFixFlowIn(language) {
   }
 }
 
-const TWELVE_DATA_KEY_FIELD = '[data-testid="investments-prices-card"] [data-vendor="twelvedata"] [data-testid="price-vendor-key"]'
-
-/** Waits for the cursor in the Twelve Data key field, with the field on screen. */
-async function inTwelveDataKeyField(page, from) {
+/** Waits for the cursor in a vendor's key field on the Prices tab, with the field on screen. */
+export async function inKeyField(page, vendorId, from) {
   await page
     .waitForFunction(
       (css) => {
@@ -670,10 +668,10 @@ async function inTwelveDataKeyField(page, from) {
         return field !== null && document.activeElement === field && box !== undefined && box.top >= 0 && box.bottom <= window.innerHeight
       },
       { timeout: 10_000 },
-      TWELVE_DATA_KEY_FIELD,
+      `[data-testid="investments-prices-card"] [data-vendor="${vendorId}"] [data-testid="price-vendor-key"]`,
     )
     .catch(() => {
-      throw new Error(`${from} does not put the cursor in the Twelve Data key field on screen`)
+      throw new Error(`${from} does not put the cursor in the ${vendorId} key field on screen`)
     })
 }
 
@@ -710,12 +708,12 @@ export function investmentsPriceKeyLinkFlowIn(language) {
     await inspect?.('the last fetch with the series without a key grouped by vendor')
     await shoot('investments-price-key-link')
     await pressOnLine(page, press, '[data-testid="prices-failures"]', grouped, 'prices-failure-add-key')
-    await inTwelveDataKeyField(page, "the last fetch's Add a key")
+    await inKeyField(page, 'twelvedata', "the last fetch's Add a key")
     await shoot('investments-price-key-link-field')
 
     await goToRoute(page, '#/investments', '[data-testid="investments-notice-link"]')
     await pressOnLine(page, press, '[data-testid="investments-notice"]', 'Twelve Data', 'investments-notice-link')
-    await inTwelveDataKeyField(page, "the notice's Prices settings")
+    await inKeyField(page, 'twelvedata', "the notice's Prices settings")
   }
 }
 
@@ -888,17 +886,18 @@ export async function investmentsHoldingDotHoverFlow(page, { inspect }) {
 }
 
 /**
- * A chart's Compare with on the sample, first with no key and with a made-up Finnhub key, then with a made-up Twelve
- * Data key kept for the page's life: the search asks the fake responder for EXQ, the pick names it in a chip and in the
- * address, the chart then reads as change in percent, and the chip's Remove takes it away again. Then S&P 500 (SPY), one
- * of the funds the dialog names, does the same. The keys go before the flow ends, so the steps after it start clean.
+ * A chart's Compare with on the sample, first with no key, where the funds' Prices settings puts the cursor in the Twelve
+ * Data key field, and with a made-up Finnhub key. Then with a made-up Twelve Data key kept for the page's life: the
+ * search asks the fake responder for EXQ, the pick names it in a chip and in the address, the chart then reads as change
+ * in percent, and the chip's Remove takes it away again. Then S&P 500 (SPY), one of the funds the dialog names, does the
+ * same. The keys go before the flow ends, so the steps after it start clean.
  */
 export function investmentsCompareFlowIn(card, shotName) {
   const chart = `[data-testid="${card}"]`
   const chartSays = (page) => page.$eval(`${chart} .chart-body [aria-label]`, (element) => element.getAttribute('aria-label') ?? '').catch(() => '')
   return async (page, { press, shoot, inspect }) => {
     try {
-      // With no key of any vendor, Compare with still opens, its funds wait for a Twelve Data key with a link to the Prices settings, and the search is not offered.
+      // With no key of any vendor, Compare with still opens, its funds wait for a Twelve Data key with a link to its key field, and the search is not offered.
       await page.evaluate(() =>
         Object.keys(localStorage)
           .filter((key) => key.startsWith('kuna.secret'))
@@ -921,8 +920,10 @@ export function investmentsCompareFlowIn(card, shotName) {
       if (await page.$('[data-testid="instrument-search"]')) throw new Error('the search is offered with no key to search with')
       await inspect?.('Compare with without a Twelve Data key')
       await shoot(`${shotName}-no-key`)
-      await page.keyboard.press('Escape')
-      await dialogGone(page, '[data-testid="compare-funds"]')
+      const chartRoute = await page.evaluate(() => window.location.hash)
+      await pressSelector(page, press, '[data-testid="compare-funds-settings"]')
+      await inKeyField(page, 'twelvedata', "Compare with's Prices settings")
+      await goToRoute(page, chartRoute, `${chart} [data-testid="compare-open"]`)
 
       // With another vendor's key the search is offered, and the funds still wait for a Twelve Data key with the one link.
       await page.evaluate(() => localStorage.setItem('kuna.secret.finnhub', 'made-up-finnhub-key-0042'))

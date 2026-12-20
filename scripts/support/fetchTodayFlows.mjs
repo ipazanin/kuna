@@ -2,7 +2,9 @@ import { en as homeEnglish, hr as homeCroatian } from '../../src/apps/investment
 import { en as holdingsEnglish, hr as holdingsCroatian } from '../../src/apps/investments/holdings/presentation/words.ts'
 import { en as overviewEnglish, hr as overviewCroatian } from '../../src/apps/investments/overview/presentation/words.ts'
 import { en as pricesEnglish, hr as pricesCroatian } from '../../src/apps/investments/prices/presentation/words.ts'
+import { goToRoute } from './flowHelpers.mjs'
 import { PLACEHOLDER, fragmentsAround } from './flowText.mjs'
+import { inKeyField } from './investmentsFlows.mjs'
 import { openScreen } from './openScreen.mjs'
 import { shiftPageClock } from './pageClock.mjs'
 
@@ -28,10 +30,10 @@ async function reopenAt(page, clock) {
 }
 
 /**
- * Fetch today on the sample's Overview: off with its reason while no key is kept, then with a made-up Twelve Data key
- * a click brings the fake quotes. On a weekday the US holdings go live, so the day's tile and the list's first column
- * read Today, the header says how many holdings are live, and the holdings at an earlier close say which. On a weekend
- * the quote is Friday's close, which changes nothing.
+ * Fetch today on the sample's Overview: off with its reason while no key is kept, its Prices settings putting the cursor
+ * in the Twelve Data key field. Then with a made-up Twelve Data key a click brings the fake quotes. On a weekday the US
+ * holdings go live, so the day's tile and the list's first column read Today, the header says how many holdings are
+ * live, and the holdings at an earlier close say which. On a weekend the quote is Friday's close, which changes nothing.
  */
 export function fetchTodayFlowIn(language, clock = WEEKDAY_CLOCK) {
   const words = language === 'hr' ? { holdings: holdingsCroatian, overview: overviewCroatian, prices: pricesCroatian } : { holdings: holdingsEnglish, overview: overviewEnglish, prices: pricesEnglish }
@@ -44,6 +46,9 @@ export function fetchTodayFlowIn(language, clock = WEEKDAY_CLOCK) {
     if ((await page.$('[data-testid="investments-fetch-today-prices"]')) === null) throw new Error('Fetch today names no way to Prices without a key')
     // The screen without a key is the same at every clock, so the weekday run alone shoots it.
     if (clock === WEEKDAY_CLOCK) await shoot(`fetch-today-no-key-${language}`)
+    await press(await page.$('[data-testid="investments-fetch-today-prices"]'))
+    await inKeyField(page, 'twelvedata', "Fetch today's Prices settings")
+    await goToRoute(page, '#/investments', button)
 
     await page.evaluate((key) => localStorage.setItem('kuna.secret.twelvedata', key), MADE_UP_KEY)
     if (clock.alphaVantageKey !== undefined) await page.evaluate((key) => localStorage.setItem('kuna.secret.alphavantage', key), clock.alphaVantageKey)

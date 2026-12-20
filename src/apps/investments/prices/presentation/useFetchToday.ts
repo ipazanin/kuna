@@ -2,6 +2,7 @@ import { computed, onScopeDispose, ref } from 'vue'
 import type { ComputedRef, Ref } from 'vue'
 
 import type { QuotesFetched, QuotesOff } from '../application/quoteFetch'
+import { keyFieldRoute } from './keyField'
 import { usePrices } from './usePrices'
 import { words } from './words'
 import { useInvestmentsBooks } from '../../workbook/application/investmentsStore'
@@ -11,10 +12,10 @@ import { plural } from '../../../../shared/text/translation'
 /** Which vendors a click asks depends on the hour, so the button looks again each minute while the screen is open. */
 const CLOCK_MILLISECONDS = 60_000
 
-/** Why Fetch today is off, and whether the fix is on Prices. */
+/** Why Fetch today is off, and the key field on Prices where a missing key is added, or null when no key is missing. */
 export interface FetchTodayOff {
   readonly line: string
-  readonly opensPrices: boolean
+  readonly keyField: string | null
 }
 
 export interface FetchToday {
@@ -64,11 +65,11 @@ export function useFetchToday(): FetchToday {
   const blocked = computed((): FetchTodayOff | null => {
     const book = state.workbook?.book
     if (book === undefined) {
-      return { line: words.today.nothingQuoted, opensPrices: false }
+      return { line: words.today.nothingQuoted, keyField: null }
     }
     void keysChanged.value
     const off = prices.quotesOff(book, new Date(now.value).toISOString())
-    return off === null ? null : { line: offLine(off), opensPrices: off.kind === 'no-key' }
+    return off === null ? null : { line: offLine(off), keyField: off.kind === 'no-key' ? keyFieldRoute(off.vendorId) : null }
   })
   return {
     blocked,

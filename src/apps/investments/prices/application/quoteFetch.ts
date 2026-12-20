@@ -66,8 +66,12 @@ export function quotesToAsk(vendors: readonly PriceVendor[], book: InvestmentBoo
   })
 }
 
-/** Why a click would ask no vendor: no holding has a vendor that quotes it, a vendor lacks its key, a close is still to come at an hour, or the day's quotes are all in. */
-export type QuotesOff = { readonly kind: 'nothing-quoted' } | { readonly kind: 'no-key' } | { readonly kind: 'before-close'; readonly fromHour: number } | { readonly kind: 'all-in' }
+/**
+ * Why a click would ask no vendor: no holding has a vendor that quotes it, a vendor lacks its key (the first such in the
+ * vendors' order), a close is still to come at an hour, or the day's quotes are all in.
+ */
+export type QuotesOff =
+  { readonly kind: 'nothing-quoted' } | { readonly kind: 'no-key'; readonly vendorId: string } | { readonly kind: 'before-close'; readonly fromHour: number } | { readonly kind: 'all-in' }
 
 /** Why a click now would ask nothing, or null while it would ask a vendor for at least one listing. */
 export function quotesOff(vendors: readonly PriceVendor[], book: InvestmentBook, clock: QuoteClock, earlier: QuotedDay | null, hasKey: (vendorId: string) => boolean): QuotesOff | null {
@@ -78,8 +82,9 @@ export function quotesOff(vendors: readonly PriceVendor[], book: InvestmentBook,
   if (quotable.length === 0) {
     return { kind: 'nothing-quoted' }
   }
-  if (quotable.some(({ vendor }) => vendor.needsKey && !hasKey(vendor.id))) {
-    return { kind: 'no-key' }
+  const keyless = vendors.find((vendor) => vendor.needsKey && !hasKey(vendor.id) && quotable.some((listing) => listing.vendor.id === vendor.id))
+  if (keyless !== undefined) {
+    return { kind: 'no-key', vendorId: keyless.id }
   }
   const today = earlierToday(earlier, clock.day)
   const closesToCome = quotableWithKey(vendors, book, clock.day, hasKey).flatMap(({ vendor, series, tradingDays }) => {
