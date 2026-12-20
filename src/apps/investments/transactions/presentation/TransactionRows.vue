@@ -59,7 +59,7 @@ const { items, before, after, measure, focusIn, focusOut } = useVirtualRows({
   keys: () => itemKeys.value,
   estimate: (index) => {
     const item = cut.value.items[index]
-    return item?.kind === 'part' ? 64 * item.records.length + (item.closesMonth ? 16 : 0) : 48
+    return item?.kind === 'part' ? 64 * item.records.length + (item.closesMonth && !wide.value ? 16 : 0) : 48
   },
   start,
   startEdge: () => (wide.value ? 'bottom' : 'top'),
