@@ -22,6 +22,7 @@ import SeenInSpending from './SeenInSpending.vue'
 import TransactionGroupHeading from './TransactionGroupHeading.vue'
 import { listedRowLink, transactionLink } from './transactionsLinks'
 import { words } from './words'
+import { words as shareWords } from '../../owner-share/presentation/words'
 import { plural } from '../../../../shared/text/translation'
 import CutText from '../../../../shared/ui/CutText.vue'
 import NoteLine from '../../../../shared/ui/NoteLine.vue'
@@ -180,7 +181,7 @@ function ownerPartNote(row: ListedRow): string | null {
             </span>
             <span class="flex flex-wrap items-center gap-2 type-caption">
               <UBadge v-if="entry.whole.kind === 'owner-advance'" :label="words.ownerAdvance" color="neutral" variant="subtle" size="sm" />
-              <UBadge :label="words.sharedWithOwner(entry.share)" color="neutral" variant="subtle" size="sm" />
+              <UBadge :label="words.sharedWithOwner(shareWords.shareInWords(entry.share))" color="neutral" variant="subtle" size="sm" />
               <span class="figure"
                 >{{ shortDate(entry.whole) }}<template v-if="showAccount">, {{ accountOf(entry.whole) }}</template></span
               >

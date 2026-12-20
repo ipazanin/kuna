@@ -694,7 +694,7 @@ describe('the hr-doo screens in Croatian', () => {
     const overview = await import('../src/apps/company/overview/presentation/words')
 
     expect(forecast.words.figures.salaryFrom('Floor salary all year')).toBe('Plaća iz scenarija „Floor salary all year”')
-    expect(ownerShare.words.origin(30, 'Oprema')).toBe('30\u00a0% vlasniku, iz kategorije „Oprema”')
+    expect(ownerShare.words.origin('30 %', 'Oprema')).toBe('30\u00a0% vlasniku, iz kategorije „Oprema”')
     expect(taxes.words.cadence.since('Doprinosi', 'lipanj 2025.')).toBe('Doprinosi, od lipnja 2025.')
     expect(overview.words.waiting.monthNotMade('veljača 2027.', 'Northwind')).toBe('Račun za veljaču 2027. klijentu „Northwind” još nije izdan')
   })

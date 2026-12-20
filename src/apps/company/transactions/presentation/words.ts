@@ -125,7 +125,7 @@ export const en = {
   /** On a row a row of your own statements links to. */
   seenInSpending: 'Seen in Spending',
   splitInParts: (count: number): EnglishForms => ({ one: `Split in ${count} parts`, other: `Split in ${count} parts` }),
-  sharedWithOwner: (share: number) => `Shared with the owner, ${share}%`,
+  sharedWithOwner: (share: string) => `Shared with the owner, ${share}`,
   part: (number: number, count: number) => `Part ${number} of ${count}`,
   /** Names a row in a button's label: its counterparty, or this row. */
   rowName: (counterparty: string) => counterparty || 'this row',
@@ -371,7 +371,7 @@ export const hr: Translation<typeof en> = {
   ownerAdvance: 'Predujam vlasnika',
   seenInSpending: 'Vidljivo u Potrošnji',
   splitInParts: (count) => ({ one: `Podijeljeno na ${count} dio`, few: `Podijeljeno na ${count} dijela`, other: `Podijeljeno na ${count} dijelova` }),
-  sharedWithOwner: (share) => `Dijeli se s vlasnikom, ${share}\u00a0%`,
+  sharedWithOwner: (share) => `Dijeli se s vlasnikom, ${share}`,
   part: (number, count) => `Dio ${number} od ${count}`,
   rowName: (counterparty) => counterparty || 'ova stavka',
   labelling: {

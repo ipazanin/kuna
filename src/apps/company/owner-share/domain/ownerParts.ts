@@ -1,6 +1,8 @@
 import { ZERO, addMoney, negateMoney, subtractMoney } from '../../../../shared/money/money'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import type { Money } from '../../../../shared/money/money'
+import { formatPercent } from '../../../../shared/money/moneyFormat'
+import { shareFromPercent } from '../../../../shared/money/percent'
 import type { Bucket } from '../../workbook/domain/bucket'
 import type { Category, Workbook, WorkbookProblem } from '../../workbook/domain/workbook'
 import { OWNER_SHARE_ROLES, ownerPartOf } from './ownerShare'
@@ -37,7 +39,8 @@ export function ownerPartOrigin(part: OwnerPart | undefined, categoryName: (slug
     return null
   }
   const category = categoryName(part.sourceCategory)
-  return part.vatOnShare === 0 ? words.origin(part.share, category) : words.originWithVat(part.share, money(part.vatOnShare < 0 ? negateMoney(part.vatOnShare) : part.vatOnShare), category)
+  const share = formatPercent(shareFromPercent(part.share))
+  return part.vatOnShare === 0 ? words.origin(share, category) : words.originWithVat(share, money(part.vatOnShare < 0 ? negateMoney(part.vatOnShare) : part.vatOnShare), category)
 }
 
 /** How many parts a shared row has: two, or three when its owner's part carries VAT beyond the row. */

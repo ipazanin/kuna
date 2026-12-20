@@ -8,11 +8,12 @@ import UInput from '@nuxt/ui/components/Input.vue'
 import { COMPANY_ACCOUNT_EDIT_ROUTE, COMPANY_ACCOUNTS_ROUTE, accountCopyNamed, accountLink, accountPeriodNamed, accountSlugNamed, editAccountLink } from './accountLinks'
 import { handoverWords } from './sourceHandoverWords'
 import { SOURCE_NAMES } from './sourcesInWords'
+import { unreadInWords } from './unreadInWords'
 import { words } from './words'
 import { installedPack } from '../../packs/packContribution'
 import { accountUses, periodsRefusalText, writeAccount } from '../application/accountWrites'
 import { words as refusalWords } from '../application/words'
-import { NEW_ACCOUNT_DRAFT, accountDraftErrors, accountDraftsOf, accountsOfDrafts, sourcesOfDraft, storedAccountAt } from '../domain/accountDrafts'
+import { NEW_ACCOUNT_DRAFT, accountDraftErrors, accountDraftsOf, accountsOfDrafts, sourcesOfDraft, storedAccountAt, unreadAccounts } from '../domain/accountDrafts'
 import type { AccountDraft, AccountFieldProblem } from '../domain/accountDrafts'
 import { accountChangeRefusals } from '../domain/accountGuards'
 import { sourceHandover } from '../domain/sourceHandover'
@@ -158,14 +159,13 @@ const ibanRefusal = computed(() => {
 })
 
 /**
- * While the saved account keeps a short name another saved account has too, the books count neither in cash, which the name field
+ * While the books read the saved account's short name as another account's too, they count neither in cash, which the name field
  * warns of before Save on either copy. A name typed over it is checked on Save instead.
  */
-const sharedName = computed(() => {
-  const name = savedName.value
-  if (place.value === null || name === '' || typed.value.account.trim().toLowerCase() !== name) return null
-  const shared = savedDrafts.value.some((other, at) => at !== place.value && other.savedName.trim().toLowerCase() === name)
-  return shared ? `${capitalised(bookWords.bookProblem({ kind: 'account-named-twice', account: name }))}.` : null
+const namedTwice = computed(() => {
+  if (place.value === null || typed.value.account.trim().toLowerCase() !== savedName.value) return null
+  const problem = unreadAccounts(state.records?.accounts ?? NO_RECORDS).find((row) => row.slug === slug.value && row.copy === copy.value)?.problem
+  return problem?.kind === 'account-named-twice' ? unreadInWords(problem) : null
 })
 
 const errors = computed(() => {
@@ -291,9 +291,9 @@ async function remove(): Promise<void> {
           data-testid="company-account-name"
           @update:model-value="change('account', String($event))"
         />
-        <NoteLine v-if="sharedName !== null" tone="warning" class="mt-1" data-testid="company-account-named-twice">
-          {{ sharedName }}
-          <RouterLink v-if="copy === 1" :to="editAccountLink(slug, null, 2)" class="quiet-link" data-testid="company-account-rename-other">{{ words.page.renameOther }}</RouterLink>
+        <NoteLine v-if="namedTwice !== null" tone="warning" class="mt-1" data-testid="company-account-named-twice">
+          {{ namedTwice }}
+          <RouterLink v-if="copy === 1" :to="editAccountLink(slug, null, 2)" class="quiet-link inline-target" data-testid="company-account-rename-other">{{ words.page.renameOther }}</RouterLink>
         </NoteLine>
       </UFormField>
       <UFormField :label="words.page.label">

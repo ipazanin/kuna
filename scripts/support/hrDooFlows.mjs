@@ -7,7 +7,7 @@
 import { en as packEnglish } from '../../src/apps/company/packs/hr-doo/presentation/words.ts'
 import { formatMoney } from '../../src/shared/money/moneyFormat.ts'
 import { delay, pressSelector } from './pressing.mjs'
-import { eurosIn, fieldIn, rowGone, rowNamed } from './companyFlows.mjs'
+import { eurosIn, fieldIn, percentIn, rowGone, rowNamed } from './companyFlows.mjs'
 import {
   MONEY_FORMATS,
   SCREEN_WORDS,
@@ -102,7 +102,7 @@ export function advanceFlowIn(language) {
     await elementSays(
       page,
       '[data-testid="advance-details"]',
-      [words.ownerShare.shareField.share, words.ownerShare.shareInWords(40)],
+      [words.ownerShare.shareField.share, percentIn(words, 40)],
       "the changed advance's page does not show its owner share of 40% among its details",
     )
     await dismissToasts(page)

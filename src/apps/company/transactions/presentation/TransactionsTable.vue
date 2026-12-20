@@ -34,6 +34,7 @@ import SeenInSpending from './SeenInSpending.vue'
 import TransactionGroupHeading from './TransactionGroupHeading.vue'
 import { listedRowLink, transactionLink } from './transactionsLinks'
 import { words } from './words'
+import { words as shareWords } from '../../owner-share/presentation/words'
 import { clickOpensRecord } from '../../../../shared/ui/recordRow'
 import { useMenuPress } from '../../../../shared/ui/rowMenu'
 import { roomAtLeast, roomForAccountColumn } from '../../../../shared/layout/pageRoom'
@@ -115,7 +116,12 @@ const isPart = (entry: TableEntry): boolean => entry.kind === 'row' && partPlace
 
 /** The heading's badge: how many parts a split row has, or the share of a shared one. */
 function headingBadge(entry: Extract<TableEntry, { kind: 'split' | 'shared' }>) {
-  return h(UBadge, { label: entry.kind === 'split' ? plural(words.splitInParts(entry.count), entry.count) : words.sharedWithOwner(entry.share), color: 'neutral', variant: 'subtle', size: 'sm' })
+  return h(UBadge, {
+    label: entry.kind === 'split' ? plural(words.splitInParts(entry.count), entry.count) : words.sharedWithOwner(shareWords.shareInWords(entry.share)),
+    color: 'neutral',
+    variant: 'subtle',
+    size: 'sm',
+  })
 }
 
 /** A group's heading fills its whole row, so every other cell of that row is left out. */

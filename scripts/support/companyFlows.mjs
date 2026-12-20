@@ -855,6 +855,11 @@ export function eurosIn(words, amount) {
   return new Intl.NumberFormat(words.locale, { style: 'currency', currency: 'EUR' }).format(amount).replace(/\s+/g, ' ')
 }
 
+/** A whole percent, such as an owner share, as the screens of the language show it. */
+export function percentIn(words, percent) {
+  return new Intl.NumberFormat(words.locale, { style: 'percent' }).format(percent / 100)
+}
+
 /**
  * Transactions: the laptop, which holds a 30% share of its own and so heads its two parts, opens its
  * page from its heading, which lists both parts. Its share is changed to 45% with the company's and
@@ -881,7 +886,7 @@ export function ownerShareFlowIn(language) {
     await inspect?.('owner share')
     await shoot('owner-share')
     await pressSelector(page, press, '[data-testid="owner-share-save"]')
-    await toast(page, dialog.setTo(45))
+    await toast(page, dialog.setTo(percentIn(words, 45)))
     await dialogGone(page, '[data-testid="owner-share"]')
     await undoIn(page, press, words)
     await dismissToasts(page)

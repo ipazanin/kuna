@@ -7,7 +7,6 @@ import { INVOICING_KINDS, invoicingDescriber } from './invoicingLines'
 import { words } from './words'
 import { namingBooks } from './namingBooks'
 import type { PackOperations } from '../companyAssistant'
-import { ownerShareText } from '../../owner-share/domain/ownerShare'
 import { classSharesDay, installedPack } from '../../packs/packContribution'
 import { vatTreatmentLabel } from '../../categories/presentation/words'
 import { sourcesInWords } from '../../accounts/presentation/sourcesInWords'
@@ -55,8 +54,9 @@ import type { HeldStatement } from '../../workbook/domain/heldStatements'
 import type { LedgerEntry } from '../../workbook/domain/ledgerReading'
 import type { ItemRecord, SplitTabRow } from '../../workbook/domain/splitsReading'
 import { dayLabel } from '../../../../shared/calendar/dayLabel'
-import { formatMoney } from '../../../../shared/money/moneyFormat'
+import { formatMoney, formatPercent } from '../../../../shared/money/moneyFormat'
 import type { Money } from '../../../../shared/money/money'
+import { shareFromPercent } from '../../../../shared/money/percent'
 import type { CheckedWrite } from '../../../../shared/storage/application/recordWrites'
 import { companyLabelInWords } from '../../workbook/application/words'
 import type { RecordKind } from '../../../../shared/storage/domain/recordKind'
@@ -125,8 +125,7 @@ function shownValue(kind: RecordKind<unknown>, field: string, record: ProposedRe
   if (isKind(kind, HELD_STATEMENT_RECORDS, record) && field === 'passedOverOn') return record.passedOverOn === null ? null : dayLabel(record.passedOverOn)
   if (isKind(kind, LEDGER_RECORDS, record) && field === 'flaggedBy') return filedBy(record.flaggedBy)
   if ((isKind(kind, LEDGER_RECORDS, record) || isKind(kind, SPLIT_PART_RECORDS, record) || isKind(kind, ITEM_RECORDS, record) || isKind(kind, CATEGORY_RECORDS, record)) && field === 'ownerShare') {
-    const share = ownerShareText(record.ownerShare)
-    return share === null ? null : `${share} %`
+    return record.ownerShare === null ? null : formatPercent(shareFromPercent(record.ownerShare))
   }
   if (isKind(kind, ITEM_RECORDS, record) && field === 'invoice')
     return record.invoice === null ? null : (workbook.invoices.find((invoice) => invoice.id === record.invoice)?.number ?? invoiceNumberOf(record.invoice))

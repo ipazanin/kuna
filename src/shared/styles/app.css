@@ -283,6 +283,23 @@ section + section > .group-row:not(tr) {
   padding-inline-end: 3.75rem;
 }
 
+/* A quiet underlined link, such as one to a Drive folder under the text it belongs to. It comes before the phone layout, whose inline-target moves it to its own line. */
+.quiet-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  width: fit-content;
+  color: var(--ink-secondary);
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 3px;
+}
+
+.quiet-link:hover {
+  color: var(--ink-strong);
+  text-decoration-color: var(--accent);
+}
+
 /*
  * The phone layout. Every control a thumb can reach is at least 44 by 44 px, but only below the phone breakpoint.
  * The height is unlayered, so it wins over the Tailwind sizes of Nuxt UI's small buttons. The width sits in the
@@ -433,23 +450,6 @@ section + section > .group-row:not(tr) {
   .kpi-label .truncate {
     white-space: normal;
   }
-}
-
-/* A quiet underlined link, such as one to a Drive folder under the text it belongs to. */
-.quiet-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  width: fit-content;
-  color: var(--ink-secondary);
-  text-decoration: underline;
-  text-decoration-color: var(--border-strong);
-  text-underline-offset: 3px;
-}
-
-.quiet-link:hover {
-  color: var(--ink-strong);
-  text-decoration-color: var(--accent);
 }
 
 /* The maker's icon, drawn from one file as a mask so it takes the ink of the theme. It is 24 px high, the smallest size its standards book allows. */

@@ -37,7 +37,7 @@ const ownerPart = computed(() => (props.amount === null || share.value === undef
 
 const defaultInWords = computed(() => {
   const category = names.value.category(props.category)
-  return categoryDefault.value === null ? words.shareField.noDefault(category) : words.shareField.defaultIs(category, categoryDefault.value)
+  return categoryDefault.value === null ? words.shareField.noDefault(category) : words.shareField.defaultIs(category, words.shareInWords(categoryDefault.value))
 })
 </script>
 

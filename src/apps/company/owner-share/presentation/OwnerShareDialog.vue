@@ -43,7 +43,7 @@ async function save(): Promise<void> {
   const records = state.records
   const saved = share.value
   if (records === null || saved === undefined || !changed.value) return
-  const written = await writes.write(saved === null ? words.shareDialog.cleared : words.shareDialog.setTo(saved), (unit) => writeOwnerShare(unit, records, props.target, saved), {
+  const written = await writes.write(saved === null ? words.shareDialog.cleared : words.shareDialog.setTo(words.shareInWords(saved)), (unit) => writeOwnerShare(unit, records, props.target, saved), {
     failedTitle: words.shareDialog.notSaved,
     description: props.row.counterparty || words.shareDialog.noCounterpartyRow,
   })

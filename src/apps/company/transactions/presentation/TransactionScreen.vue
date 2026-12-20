@@ -8,6 +8,7 @@ import SeenInSpending from './SeenInSpending.vue'
 import { transactionFacts } from './transactionFacts'
 import { COMPANY_TRANSACTIONS_ROUTE, splitLink, transactionNamed } from './transactionsLinks'
 import { words } from './words'
+import { words as shareWords } from '../../owner-share/presentation/words'
 import { isLinkedElsewhere, linkedElsewhere } from '../application/spendingSightings'
 import { useFilteredLedger } from '../application/useFilteredLedger'
 import { categoryChangeOf, filedInOneCategory } from '../domain/categoryChange'
@@ -142,7 +143,7 @@ const partsSubtitle = computed(() => {
   const first = listed.value[0]
   const count = first?.kind === 'bank' ? (first.split?.count ?? 0) : 0
   if (split.value) return plural(words.splitInParts(count), count)
-  return shown === null || shown.ownerShare === null ? '' : words.sharedWithOwner(shown.ownerShare)
+  return shown === null || shown.ownerShare === null ? '' : words.sharedWithOwner(shareWords.shareInWords(shown.ownerShare))
 })
 </script>
 

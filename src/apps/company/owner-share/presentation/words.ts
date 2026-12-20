@@ -1,15 +1,17 @@
 import { language } from '../../../../shared/text/language'
 import type { EnglishForms, Translation } from '../../../../shared/text/translation'
+import { formatPercent } from '../../../../shared/money/moneyFormat'
+import { shareFromPercent } from '../../../../shared/money/percent'
 
 // Croatian addresses the reader as vi, written lowercase inside a sentence. Buttons take the short imperative: Spremi, Poništi, Obriši.
 
 export const en = {
-  /** A cost's owner share as a fact, or None for a cost without one. */
-  shareInWords: (share: number | null) => (share === null ? 'None' : `${share}%`),
+  /** A cost's owner share as a percentage, or None for a cost without one. */
+  shareInWords: (share: number | null): string => (share === null ? en.shareField.none : formatPercent(shareFromPercent(share))),
   shareField: {
     share: 'Owner share',
     noDefault: (category: string) => `${category} has no default share.`,
-    defaultIs: (category: string, share: number) => `The default of ${category} is ${share}%.`,
+    defaultIs: (category: string, share: string) => `The default of ${category} is ${share}.`,
     shareError: 'A whole number from 0 to 100, or blank for none',
     none: 'None',
     shareLabel: 'Owner share, in percent',
@@ -21,7 +23,7 @@ export const en = {
     title: 'Owner share',
     description: (counterparty: string, day: string) => `${counterparty || 'No counterparty'}, ${day}`,
     cleared: 'Owner share cleared',
-    setTo: (share: number) => `Owner share set to ${share}%`,
+    setTo: (share: string) => `Owner share set to ${share}`,
     notSaved: 'Not saved',
     noCounterpartyRow: 'A row with no counterparty',
     note: "Changing the category later sets the new category's default. A blank share counts as none.",
@@ -38,11 +40,11 @@ export const en = {
 }
 
 export const hr: Translation<typeof en> = {
-  shareInWords: (share) => (share === null ? 'Nema' : `${share} %`),
+  shareInWords: (share) => (share === null ? hr.shareField.none : formatPercent(shareFromPercent(share))),
   shareField: {
     share: 'Udio vlasnika',
     noDefault: (category) => `„${category}” nema zadani udio.`,
-    defaultIs: (category, share) => `Zadani udio za „${category}” je ${share} %.`,
+    defaultIs: (category, share) => `Zadani udio za „${category}” je ${share}.`,
     shareError: 'Cijeli broj od 0 do 100 ili prazno ako udjela nema',
     none: 'Nema',
     shareLabel: 'Udio vlasnika, u postocima',
@@ -54,7 +56,7 @@ export const hr: Translation<typeof en> = {
     title: 'Udio vlasnika',
     description: (counterparty, day) => `${counterparty || 'Bez partnera'}, ${day}`,
     cleared: 'Udio vlasnika je uklonjen',
-    setTo: (share) => `Udio vlasnika postavljen je na ${share} %`,
+    setTo: (share) => `Udio vlasnika postavljen je na ${share}`,
     notSaved: 'Nije spremljeno',
     noCounterpartyRow: 'Stavka bez partnera',
     note: 'Kasnija promjena kategorije postavlja zadani udio nove kategorije. Prazan udio znači da ga nema.',
