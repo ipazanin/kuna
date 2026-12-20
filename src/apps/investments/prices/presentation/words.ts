@@ -106,6 +106,8 @@ export const en = {
     title: (count: number): EnglishForms => ({ one: 'The last fetch got nothing for 1 series', other: `The last fetch got nothing for ${count} series` }),
     rates: (currency: string) => `${currency} rates`,
     series: (count: number): EnglishForms => ({ one: '1 series', other: `${count} series` }),
+    noKeyFor: (vendor: string) => `No key for ${vendor}.`,
+    noKeyHere: 'No key in this browser.',
     reason: failureEn,
   },
   advice: {
@@ -119,6 +121,7 @@ export const en = {
     message: () => 'Kuna asks again later today.',
     toSettings: 'Prices settings',
     keyBelow: (vendor: string) => `Add your ${vendor} key below.`,
+    yourKeyBelow: 'Add your key below.',
     addKey: 'Add a key',
     addKeyFor: (vendor: string) => `Add a key for ${vendor}`,
   },
@@ -159,7 +162,6 @@ export const en = {
     none: 'No prices yet. Add a free key in Settings to fetch them.',
     noCloses: 'No closes yet. The next fetch brings them.',
     fetchProblem: 'The last fetch did not work',
-    settings: 'Prices in Settings',
   },
 }
 
@@ -254,6 +256,8 @@ export const hr: Translation<typeof en> = {
     }),
     rates: (currency) => `Tečajevi ${currency}`,
     series: (count) => ({ one: `${count} niz`, few: `${count} niza`, other: `${count} nizova` }),
+    noKeyFor: (vendor) => `Nema ključa za ${vendor}.`,
+    noKeyHere: 'U ovom pregledniku nema ključa.',
     reason: {
       'no-key': (vendor) => `${vendor}: u ovom pregledniku nema ključa.`,
       'no-answer': (vendor) => `${vendor}: nema odgovora.`,
@@ -276,6 +280,7 @@ export const hr: Translation<typeof en> = {
     message: () => 'Kuna pita ponovno kasnije danas.',
     toSettings: 'Postavke cijena',
     keyBelow: (vendor) => `Dodajte ključ za ${vendor} u nastavku.`,
+    yourKeyBelow: 'Dodajte ključ u nastavku.',
     addKey: 'Dodaj ključ',
     addKeyFor: (vendor) => `Dodaj ključ za ${vendor}`,
   },
@@ -325,7 +330,6 @@ export const hr: Translation<typeof en> = {
     none: 'Još nema cijena. Dodajte besplatan ključ u postavkama da ih dohvatite.',
     noCloses: 'Još nema zaključnih cijena. Sljedeće dohvaćanje ih donosi.',
     fetchProblem: 'Zadnje dohvaćanje nije uspjelo',
-    settings: 'Cijene u postavkama',
   },
 }
 

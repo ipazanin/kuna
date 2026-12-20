@@ -12,6 +12,7 @@ import { noticeIsEmpty, pricesNotice } from '../domain/pricesNotice'
 import type { Instrument } from '../../workbook/domain/instrument'
 import type { InvestmentBook } from '../../workbook/domain/investmentBook'
 import { usePrices } from '../../prices/presentation/usePrices'
+import { inVendorOrder } from '../../prices/application/priceVendor'
 import { PRICE_VENDORS } from '../../prices/infrastructure/vendors/priceVendors'
 import { keyFieldRoute } from '../../prices/presentation/keyField'
 import { words as pricesWords } from '../../prices/presentation/words'
@@ -19,14 +20,13 @@ import { findListingLink } from './holdingLinks'
 import { words } from './words'
 import { dayLabel } from '../../../../shared/calendar/dayLabel'
 import { formatCurrencyAmount } from '../../../../shared/money/moneyFormat'
-import { plural } from '../../../../shared/text/translation'
 import { TONE_ICONS } from '../../../../shared/ui/toneText'
 
 /**
  * Every held instrument whose price is missing, stale or refused, with why, the holdings valued at a price entered by
  * hand, and cash below zero, one line each. A line a listing at a price source would fix opens the holding's edit page
- * searching for it. The holdings a vendor gave nothing for without a key share one line, which links to that vendor's key
- * field on the Prices settings.
+ * searching for it. The holdings a vendor gave nothing for without a key share one line, whose Add a key links to that
+ * vendor's key field on the Prices settings.
  */
 const props = defineProps<{
   book: InvestmentBook
@@ -39,7 +39,8 @@ const prices = usePrices()
 
 interface NoticeLine {
   readonly text: string
-  readonly link: { readonly label: string; readonly to: RouteLocationRaw } | null
+  /** The key field of the vendor that gave nothing without a key, with what a screen reader hears for its link, or null. */
+  readonly addKey: { readonly label: string; readonly to: RouteLocationRaw } | null
   /** The holding a listing found at a price source would fix, or null. */
   readonly fix: Instrument | null
 }
@@ -69,8 +70,10 @@ function why(gap: PriceGap): string {
       return words.notice.reason.noNewerClose(vendor)
     case 'not-asked':
       return words.notice.reason.notAsked(vendor)
+    case 'no-key':
+      return pricesWords.failures.noKeyFor(vendor)
     default:
-      return `${pricesWords.failures.reason[gap.reason](vendor)} ${pricesWords.advice[gap.reason](vendor)}`
+      return `${pricesWords.failures.reason[gap.reason](vendor)} ${pricesWords.advice[gap.reason]()}`
   }
 }
 
@@ -87,33 +90,34 @@ function shown(gap: PriceGap): boolean {
 }
 
 /** The Prices settings, landing on the key field of the vendor that gave nothing without one. */
-function toKeyField(instrument: Instrument): NonNullable<NoticeLine['link']> {
-  return { label: pricesWords.advice.toSettings, to: keyFieldRoute(instrument.prices) }
+function toKeyField(instrument: Instrument): NonNullable<NoticeLine['addKey']> {
+  return { label: pricesWords.advice.addKeyFor(vendorOf(instrument)), to: keyFieldRoute(instrument.prices) }
 }
 
 function gapLine(gap: PriceGap): NoticeLine {
   return {
     text: [what(gap), why(gap)].filter((part) => part !== '').join(' '),
-    link: gap.reason === 'no-key' ? toKeyField(gap.instrument) : null,
+    addKey: gap.reason === 'no-key' ? toKeyField(gap.instrument) : null,
     fix: fixedByAListing(gap) ? gap.instrument : null,
   }
 }
 
-/** The holdings a vendor gave nothing for since its key is missing, one line per vendor, which names the holding only when it is alone. */
+/** The holdings a vendor gave nothing for since its key is missing, one line per vendor in the vendors' order, which names the holding only when it is alone. */
 function noKeyLines(gaps: readonly PriceGap[]): NoticeLine[] {
-  return [...new Set(gaps.map((gap) => gap.instrument.prices))].flatMap((source): NoticeLine[] => {
+  return inVendorOrder(
+    gaps.map((gap) => gap.instrument.prices),
+    PRICE_VENDORS,
+  ).flatMap((source): NoticeLine[] => {
     const ofVendor = gaps.filter((gap) => gap.instrument.prices === source)
     const [first] = ofVendor
     if (first === undefined || ofVendor.length === 1) {
       return ofVendor.map(gapLine)
     }
-    const vendor = vendorOf(first.instrument)
-    const text = [plural(words.notice.noKey(ofVendor.length), ofVendor.length), pricesWords.failures.reason['no-key'](vendor), pricesWords.advice['no-key'](vendor)].join(' ')
-    return [{ text, link: toKeyField(first.instrument), fix: null }]
+    return [{ text: pricesWords.failures.noKeyFor(vendorOf(first.instrument)), addKey: toKeyField(first.instrument), fix: null }]
   })
 }
 
-const plain = (text: string): NoticeLine => ({ text, link: null, fix: null })
+const plain = (text: string): NoticeLine => ({ text, addKey: null, fix: null })
 
 const problems = computed((): NoticeLine[] => [
   ...notice.value.gaps.filter((gap) => shown(gap) && gap.reason !== 'no-key').map(gapLine),
@@ -139,7 +143,16 @@ const shownEmpty = computed(() => problems.value.length === 0 && byHand.value.le
       <ul class="flex flex-col gap-0.5">
         <li v-for="line in [...problems, ...byHand]" :key="line.text">
           {{ line.text }}
-          <UButton v-if="line.link !== null" :to="line.link.to" :label="line.link.label" color="neutral" variant="link" class="inline-target px-0 py-0" data-testid="investments-notice-link" />
+          <UButton
+            v-if="line.addKey !== null"
+            :to="line.addKey.to"
+            :label="pricesWords.advice.addKey"
+            :aria-label="line.addKey.label"
+            color="neutral"
+            variant="link"
+            class="inline-target px-0 py-0"
+            data-testid="investments-notice-link"
+          />
           <UButton
             v-if="line.fix !== null"
             :to="findListingLink(line.fix)"

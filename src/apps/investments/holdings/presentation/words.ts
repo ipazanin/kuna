@@ -463,7 +463,6 @@ export const en = {
       notAsked: (vendor: string) => `Kuna has not asked ${vendor} for it since. It asks on the next fetch.`,
     },
     findListing: 'Find a listing',
-    noKey: (count: number): EnglishForms => ({ one: 'The last fetch got nothing for 1 holding.', other: `The last fetch got nothing for ${count} holdings.` }),
     cashBelowZero: (account: string, amount: string) => `${account} holds ${amount} of cash, below zero. A deposit or an exchange is probably missing.`,
   },
   gain: {
@@ -952,11 +951,6 @@ export const hr: Translation<typeof en> = {
       notAsked: (vendor) => `Kuna od tada nije pitala ${vendor}. Pita pri sljedećem dohvaćanju.`,
     },
     findListing: 'Pretraži kotacije',
-    noKey: (count) => ({
-      one: `Zadnje dohvaćanje nije dobilo ništa za ${count} poziciju.`,
-      few: `Zadnje dohvaćanje nije dobilo ništa za ${count} pozicije.`,
-      other: `Zadnje dohvaćanje nije dobilo ništa za ${count} pozicija.`,
-    }),
     cashBelowZero: (account, amount) => `${account}: novac je ${amount}, ispod nule. Vjerojatno nedostaje uplata ili konverzija.`,
   },
   gain: {

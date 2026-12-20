@@ -687,24 +687,46 @@ async function pressOnLine(page, press, list, text, testId) {
   await press(button.asElement())
 }
 
+/** Fails unless the first line of the list naming each text comes in the order of the texts. */
+async function linesInOrder(page, list, texts, why) {
+  const places = await page.evaluate(
+    (css, wanted) => {
+      const lines = [...document.querySelectorAll(`${css} li`)].map((line) => line.textContent ?? '')
+      return wanted.map((text) => lines.findIndex((line) => line.includes(text)))
+    },
+    list,
+    texts,
+  )
+  if (places.some((place, index) => place === -1 || (index > 0 && place <= places[index - 1]))) throw new Error(`${why}: lines at ${places.join(', ')}`)
+}
+
 /**
- * The Prices settings of the sample whose last fetch got nothing from Twelve Data and Alpha Vantage, with no key kept. The
- * Twelve Data series without a key share one line on the last fetch, the Alpha Vantage one has its own, and the Twelve
- * Data line's Add a key puts the cursor in the Twelve Data key field. The Overview's notice then sends its Prices settings
- * link to that field too.
+ * The Prices settings of the sample whose last fetch got nothing from Twelve Data and Alpha Vantage, with no key kept, and
+ * Alpha Vantage's failure first in the prices file. The Twelve Data series without a key share one line on the last fetch
+ * that names the vendor, the Alpha Vantage one has its own after it in the vendors' order, and the Twelve Data line's Add
+ * a key puts the cursor in the Twelve Data key field. The Overview's notice says there is no key for Twelve Data in the
+ * same order, its Add a key goes to that field too, and the behind notice's link reads Prices settings.
  */
 export function investmentsPriceKeyLinkFlowIn(language) {
   const croatian = language === 'hr'
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(croatian ? `${name}-${language}` : name)
-    const grouped = croatian ? '3 niza' : '3 series'
+    const grouped = croatian ? 'Twelve Data: 3 niza' : 'Twelve Data: 3 series'
     const keyBelow = (vendor) => (croatian ? `Dodajte ključ za ${vendor} u nastavku.` : `Add your ${vendor} key below.`)
+    const groupedKeyBelow = croatian ? 'U ovom pregledniku nema ključa. Dodajte ključ u nastavku.' : 'No key in this browser. Add your key below.'
+    const noKeyFor = (vendor) => (croatian ? `Nema ključa za ${vendor}.` : `No key for ${vendor}.`)
     await elementSays(
       page,
       '[data-testid="prices-failures"]',
-      [grouped, keyBelow('Twelve Data'), keyBelow('Alpha Vantage')],
-      'the last fetch does not give the series without a Twelve Data key one line and the Alpha Vantage one its own, each pointing below',
+      [grouped, groupedKeyBelow, keyBelow('Alpha Vantage')],
+      'the last fetch does not give the series without a Twelve Data key one line named by the vendor in its title alone and the Alpha Vantage one its own, each pointing below',
     )
+    const named = await page.evaluate(
+      (wanted) => [...document.querySelectorAll('[data-testid="prices-failures"] li')].find((line) => line.textContent?.includes(wanted))?.textContent?.split('Twelve Data').length ?? 0,
+      grouped,
+    )
+    if (named !== 2) throw new Error('the grouped Twelve Data line does not name its vendor once, in its title')
+    await linesInOrder(page, '[data-testid="prices-failures"]', [grouped, keyBelow('Alpha Vantage')], 'the last fetch does not list the vendors without a key in the vendors’ order')
     await inspect?.('the last fetch with the series without a key grouped by vendor')
     await shoot('investments-price-key-link')
     await pressOnLine(page, press, '[data-testid="prices-failures"]', grouped, 'prices-failure-add-key')
@@ -712,8 +734,18 @@ export function investmentsPriceKeyLinkFlowIn(language) {
     await shoot('investments-price-key-link-field')
 
     await goToRoute(page, '#/investments', '[data-testid="investments-notice-link"]')
-    await pressOnLine(page, press, '[data-testid="investments-notice"]', 'Twelve Data', 'investments-notice-link')
-    await inKeyField(page, 'twelvedata', "the notice's Prices settings")
+    await elementSays(
+      page,
+      '[data-testid="investments-notice"]',
+      [noKeyFor('Twelve Data'), noKeyFor('Alpha Vantage'), croatian ? 'Dodaj ključ' : 'Add a key'],
+      'the notice does not say which vendor has no key with Add a key',
+    )
+    await linesInOrder(page, '[data-testid="investments-notice"]', [noKeyFor('Twelve Data'), noKeyFor('Alpha Vantage')], 'the notice does not list the vendors without a key in the vendors’ order')
+    await elementSays(page, '[data-testid="investments-prices-behind"]', [croatian ? 'Postavke cijena' : 'Prices settings'], 'the behind notice does not link to the Prices settings by that name')
+    await inspect?.('the notice with a line per vendor without a key')
+    await shoot('investments-price-key-link-notice')
+    await pressOnLine(page, press, '[data-testid="investments-notice"]', noKeyFor('Twelve Data'), 'investments-notice-link')
+    await inKeyField(page, 'twelvedata', "the notice's Add a key")
   }
 }
 

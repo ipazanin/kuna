@@ -187,3 +187,12 @@ export interface FactsVendor extends VendorEntry {
  * names a vendor.
  */
 export type PriceVendor = ClosesVendor | FactsVendor
+
+/** The vendor ids once each, in the order of the vendors, with any id the vendors lack last. */
+export function inVendorOrder(vendorIds: Iterable<string>, vendors: readonly PriceVendor[]): string[] {
+  const rank = (vendorId: string): number => {
+    const index = vendors.findIndex((vendor) => vendor.id === vendorId)
+    return index === -1 ? vendors.length : index
+  }
+  return [...new Set(vendorIds)].sort((left, right) => rank(left) - rank(right))
+}

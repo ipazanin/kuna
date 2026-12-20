@@ -60,7 +60,7 @@ const behindNote = computed(() => {
     variant="subtle"
     :title="words.status.fetchProblem"
     :description="problem"
-    :actions="[{ label: words.status.settings, to: INVESTMENTS_PRICES_ROUTE, color: 'neutral', variant: 'outline', size: 'sm' }]"
+    :actions="[{ label: words.advice.toSettings, to: INVESTMENTS_PRICES_ROUTE, color: 'neutral', variant: 'outline', size: 'sm' }]"
     data-testid="investments-prices-problem"
   />
   <UAlert
@@ -70,11 +70,11 @@ const behindNote = computed(() => {
     variant="subtle"
     :title="words.status.behind"
     :description="behindNote"
-    :actions="[{ label: words.status.settings, to: INVESTMENTS_PRICES_ROUTE, color: 'neutral', variant: 'outline', size: 'sm' }]"
+    :actions="[{ label: words.advice.toSettings, to: INVESTMENTS_PRICES_ROUTE, color: 'neutral', variant: 'outline', size: 'sm' }]"
     data-testid="investments-prices-behind"
   />
   <p v-else-if="standing?.kind === 'none'" class="flex flex-wrap items-center gap-x-2 type-caption" data-testid="investments-prices-none">
     {{ keyKept ? words.status.noCloses : words.status.none }}
-    <UButton :to="INVESTMENTS_PRICES_ROUTE" :label="words.status.settings" color="neutral" variant="link" size="sm" class="inline-target px-0" />
+    <UButton :to="INVESTMENTS_PRICES_ROUTE" :label="words.advice.toSettings" color="neutral" variant="link" size="sm" class="inline-target px-0" />
   </p>
 </template>

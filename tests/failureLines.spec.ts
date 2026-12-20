@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { editHoldingLink } from '../src/apps/investments/holdings/presentation/holdingLinks'
+import { PRICE_VENDORS } from '../src/apps/investments/prices/infrastructure/vendors/priceVendors'
 import { failureLines } from '../src/apps/investments/prices/presentation/failureLines'
 import { book, instrument } from './fixtures/investments'
 
@@ -41,6 +42,23 @@ describe('the last fetch’s failures on the Prices settings', () => {
     ])
   })
 
+  it('lists the vendors without a key in the vendors’ order, whatever order the prices file names them in', () => {
+    const lines = failureLines(
+      [
+        { series: 'alphavantage:XYZ', day: '2026-10-29', reason: 'no-key' },
+        { series: 'twelvedata:ABC', day: '2026-10-29', reason: 'no-key' },
+        { series: 'twelvedata:DEF', day: '2026-10-29', reason: 'no-key' },
+      ],
+      BOOK,
+      PRICE_VENDORS,
+    )
+
+    expect(lines.map((line) => [line.what, line.addKey?.vendorId])).toEqual([
+      ['Twelve Data: 2 series', 'twelvedata'],
+      ['XYZ', 'alphavantage'],
+    ])
+  })
+
   it('gives the series a vendor got nothing for without a key one line per vendor, which names the series only when it is alone', () => {
     const lines = failureLines(
       [
@@ -53,10 +71,10 @@ describe('the last fetch’s failures on the Prices settings', () => {
       [],
     )
 
-    expect(lines.map((line) => [line.what, line.why])).toEqual([
-      ['GHI', "twelvedata's limit was reached."],
-      ['2 series', 'No twelvedata key in this browser.'],
-      ['XYZ', 'No alphavantage key in this browser.'],
+    expect(lines.map((line) => [line.what, line.why, line.advice])).toEqual([
+      ['GHI', "twelvedata's limit was reached.", 'Kuna asks again later today.'],
+      ['twelvedata: 2 series', 'No key in this browser.', 'Add your key below.'],
+      ['XYZ', 'No alphavantage key in this browser.', 'Add your alphavantage key below.'],
     ])
   })
 })

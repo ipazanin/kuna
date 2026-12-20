@@ -1,5 +1,6 @@
 import type { RouteLocationRaw } from 'vue-router'
 
+import { inVendorOrder } from '../application/priceVendor'
 import type { PriceVendor } from '../application/priceVendor'
 import { ECB_SOURCE, keyParts } from '../domain/pricesFile'
 import type { PriceFailure } from '../domain/pricesFile'
@@ -30,7 +31,8 @@ function listingLinkOf(failure: PriceFailure, named: readonly Instrument[]): Fai
 
 /**
  * The last fetch's failures on the Prices tab, one line each, except that the series a vendor gave nothing for without a key
- * share one line per vendor, which names the series only when it is alone and points at that vendor's key field below.
+ * share one line per vendor in the vendors' order, which names the series only when it is alone, else the vendor and
+ * how many in its title alone, and points at that vendor's key field below.
  */
 export function failureLines(failures: readonly PriceFailure[], book: InvestmentBook | null, vendors: readonly PriceVendor[]): FailureLine[] {
   const vendorName = (source: string): string => vendors.find((candidate) => candidate.id === source)?.name ?? source
@@ -50,12 +52,24 @@ export function failureLines(failures: readonly PriceFailure[], book: Investment
     }
   }
   const noKey = failures.filter((failure) => failure.reason === 'no-key')
-  const noKeyLines = [...new Set(noKey.map((failure) => keyParts(failure.series).vendorId))].flatMap((source): FailureLine[] => {
+  const noKeyLines = inVendorOrder(
+    noKey.map((failure) => keyParts(failure.series).vendorId),
+    vendors,
+  ).flatMap((source): FailureLine[] => {
     const ofVendor = noKey.filter((failure) => keyParts(failure.series).vendorId === source)
     const [first] = ofVendor
     if (first === undefined) return []
     const line = lineOf(first)
-    return [ofVendor.length === 1 ? line : { ...line, key: `no-key:${source}`, what: plural(words.failures.series(ofVendor.length), ofVendor.length) }]
+    if (ofVendor.length === 1) return [line]
+    return [
+      {
+        ...line,
+        key: `no-key:${source}`,
+        what: `${vendorName(source)}: ${plural(words.failures.series(ofVendor.length), ofVendor.length)}`,
+        why: words.failures.noKeyHere,
+        advice: words.advice.yourKeyBelow,
+      },
+    ]
   })
   return [...failures.filter((failure) => failure.reason !== 'no-key').map(lineOf), ...noKeyLines]
 }

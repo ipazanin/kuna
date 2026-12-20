@@ -1386,7 +1386,7 @@ export const investmentsSourceScreens = [
       'Prices are behind',
       'The newest close is from',
       'The last fetch got nothing for 7 series',
-      'Prices in Settings',
+      'Prices settings',
       `At the close of ${LATE_INVESTMENTS.close}.`,
       'Example Tech (ABC) is valued at its close of',
       ', which is late.',
@@ -1400,7 +1400,7 @@ export const investmentsSourceScreens = [
     title: 'Pregled',
     charts: 1,
     ready: '[data-testid="investments-prices-behind"]',
-    shows: ['Cijene kasne', 'Najnovija zaključna cijena je od', 'Zadnje dohvaćanje nije dobilo ništa za 7 nizova', 'Cijene u postavkama', 'koja kasni.', ...LATE_INVESTMENTS.croatian],
+    shows: ['Cijene kasne', 'Najnovija zaključna cijena je od', 'Zadnje dohvaćanje nije dobilo ništa za 7 nizova', 'Postavke cijena', 'koja kasni.', ...LATE_INVESTMENTS.croatian],
   },
   {
     name: 'investments-prices-settings',
