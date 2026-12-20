@@ -5,11 +5,10 @@ import UButton from '@nuxt/ui/components/Button.vue'
 
 import { COMPANY_ACCOUNTS_ROUTE, accountCopyNamed, accountSlugNamed, editAccountLink, newAccountLink } from './accountLinks'
 import { unreadAccounts } from '../domain/accountDrafts'
-import { words as bookWords } from '../../workbook/application/words'
 import { SOURCE_NAMES } from './sourcesInWords'
+import { unreadInWords } from './unreadInWords'
 import { words } from './words'
-import { bankRowCount, dayBalances, latestBalances } from '../../cash/domain/balances'
-import { drillToTransactions } from '../../filters/domain/drillTarget'
+import { accountRowsDrill, bankRowCount, dayBalances, latestBalances } from '../../cash/domain/balances'
 import { useFilters } from '../../filters/application/filterStore'
 import LatestRowsCard from '../../overview/presentation/LatestRowsCard.vue'
 import { useFilteredLedger } from '../../transactions/application/useFilteredLedger'
@@ -69,7 +68,7 @@ const unread = computed(() => (account.value === null ? (unreadAccounts(state.re
 const pageState = computed(() => detailsStateOf(state, slug.value !== null && (account.value !== null || balance.value !== null || unread.value !== null)))
 const missing = { title: words.account, line: words.missing, description: words.missingHelp, icon: 'i-lucide-landmark' }
 /** Why the books do not read the account the tab holds, or null for one they read. */
-const unreadReason = computed(() => (unread.value === null ? null : unread.value.problem === null ? words.notRead : capitalised(bookWords.bookProblem(unread.value.problem))))
+const unreadReason = computed(() => (unread.value === null ? null : unreadInWords(unread.value.problem)))
 
 /** Where its rows come from today and whether it is closed, or the IBAN of an account the books do not read. */
 const description = computed(() => {
@@ -114,7 +113,7 @@ const booked = computed(() => (state.workbook === null ? [] : state.workbook.tra
 const allRows = computed(() => {
   if (readSlug.value === null || booked.value.length === 0) return null
   const count = bankRowCount(booked.value)
-  return { to: drillLocation(drillToTransactions({ period: { preset: 'all' }, accounts: [readSlug.value] })), label: plural(words.rows.all(count), count) }
+  return { to: drillLocation(accountRowsDrill([readSlug.value])), label: plural(words.rows.all(count), count) }
 })
 
 /** Opens the edit page at the source whose Change was pressed. */

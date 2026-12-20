@@ -5,12 +5,12 @@ import UIcon from '@nuxt/ui/components/Icon.vue'
 
 import { accountLink, newAccountLink } from './accountLinks'
 import { SOURCE_NAMES } from './sourcesInWords'
+import { unreadInWords } from './unreadInWords'
 import { words } from './words'
 import { latestBalances } from '../../cash/domain/balances'
 import CashLeftOutNote from '../../cash/presentation/CashLeftOutNote.vue'
 import type { AccountBalance } from '../../cash/domain/balances'
 import { unreadAccounts } from '../domain/accountDrafts'
-import { words as bookWords } from '../../workbook/application/words'
 import { words as overviewWords } from '../../overview/presentation/words'
 import { useDisplayNames } from '../../workbook/application/useDisplayNames'
 import { useWorkbook } from '../../workbook/application/workbookStore'
@@ -80,9 +80,7 @@ const lines = computed((): readonly AccountLine[] => {
   return [
     ...book.accounts.map((account) => line(account.slug, 1, detailsOf(account, book.settings.currency))),
     ...[...byAccount.keys()].filter((slug) => !storedSlugs.has(slug)).map((slug) => line(slug, 1, [words.notOnTab])),
-    ...unreadAccounts(records).map((unread) =>
-      line(unread.slug, unread.copy, unread.iban === '' ? [] : [words.ibanEnding(unread.iban)], unread.problem === null ? words.notRead : bookWords.bookProblem(unread.problem)),
-    ),
+    ...unreadAccounts(records).map((unread) => line(unread.slug, unread.copy, unread.iban === '' ? [] : [words.ibanEnding(unread.iban)], unreadInWords(unread.problem))),
   ]
 })
 

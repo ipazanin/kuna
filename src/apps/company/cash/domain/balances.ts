@@ -7,7 +7,7 @@ import type { MonthKey } from '../../../../shared/calendar/monthKey'
 import { sumMoney } from '../../../../shared/money/money'
 import type { Money } from '../../../../shared/money/money'
 import { drillToTransactions, monthPeriod } from '../../filters/domain/drillTarget'
-import type { Figure } from '../../filters/domain/drillTarget'
+import type { DrillTarget, Figure } from '../../filters/domain/drillTarget'
 import type { Transaction, Workbook } from '../../workbook/domain/workbook'
 
 /** Rows to count cash over, with the book's problems, which say what accounts the books cannot tell apart. */
@@ -78,7 +78,7 @@ export function latestBalances(book: CashBook): LatestBalances {
     const closing = rows[rows.length - 1]
     return {
       account,
-      balance: { amount: closing.balance, drill: drillToTransactions({ period: { preset: 'all' }, accounts: [account] }) },
+      balance: { amount: closing.balance, drill: accountRowsDrill([account]) },
       asOf: closing.date,
       firstSeen: rows[0].date,
       transactionCount: bankRowCount(rows),
@@ -89,9 +89,14 @@ export function latestBalances(book: CashBook): LatestBalances {
     accounts,
     cashOnHand: {
       amount: sumMoney(accounts.map((account) => account.balance.amount)),
-      drill: drillToTransactions({ period: { preset: 'all' }, accounts: accounts.map((account) => account.account) }),
+      drill: accountRowsDrill(accounts.map((account) => account.account)),
     },
   }
+}
+
+/** Every row the bank booked on the accounts, on every day, which a balance and an account's page open. */
+export function accountRowsDrill(accounts: readonly string[]): DrillTarget {
+  return drillToTransactions({ period: { preset: 'all' }, accounts })
 }
 
 /**
