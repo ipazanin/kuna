@@ -531,7 +531,7 @@ export function investmentsVisualFlows({ CHAT_ATTACHMENT_SAMPLES, WORKBOOK_SAMPL
       run: investmentsPriceKeyLinkFlowIn('en'),
       viewports: DESIGN_REVIEW_VIEWPORTS,
       modes: ['drive'],
-      queries: { drive: '&investments=sample&prices=late-prices' },
+      queries: { drive: '&investments=sample&prices=no-key' },
     },
     {
       name: 'investments-price-key-link-croatian',
@@ -540,7 +540,7 @@ export function investmentsVisualFlows({ CHAT_ATTACHMENT_SAMPLES, WORKBOOK_SAMPL
       run: investmentsPriceKeyLinkFlowIn('hr'),
       viewports: DESIGN_REVIEW_VIEWPORTS,
       modes: ['drive'],
-      queries: { drive: '&investments=sample&prices=late-prices&lang=hr' },
+      queries: { drive: '&investments=sample&prices=no-key&lang=hr' },
     },
     {
       name: 'investments-instrument-bond',

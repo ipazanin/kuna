@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { fakePricesFile } from '../src/apps/investments/prices/infrastructure/fake/fakePrices'
-import type { FakePricesVariant } from '../src/apps/investments/prices/infrastructure/fake/fakePrices'
+import { FAKE_PRICES_VARIANTS, fakePricesFile } from '../src/apps/investments/prices/infrastructure/fake/fakePrices'
 import { fakeInvestmentsDocument } from '../src/apps/investments/workbook/infrastructure/fake/fakeInvestments'
 import type { FakeInvestmentsVariant } from '../src/apps/investments/workbook/infrastructure/fake/fakeInvestments'
 import { ratesNeeded } from '../src/apps/spending/rates/domain/ratesNeeded'
@@ -19,8 +18,6 @@ const DAY = civil('2027-06-01')
 const WALL_CLOCKS = ['2026-11-20T22:59:00.000Z', '2027-09-03T23:01:00.000Z']
 
 const INVESTMENTS_VARIANTS: readonly FakeInvestmentsVariant[] = ['sample', 'cash-below-zero', 'young', 'mail', 'mail-typed', 'mail-known', 'mail-symbol', 'sale-2023', 'wrong-symbol', 'busy-month']
-
-const PRICES_VARIANTS: readonly FakePricesVariant[] = ['sample', 'late-prices', 'no-benchmark', 'refused-symbol', 'unknown-listing']
 
 async function onEachWallClock(build: () => unknown): Promise<unknown[]> {
   vi.useFakeTimers({ toFake: ['Date'] })
@@ -63,7 +60,7 @@ describe('a fake set given a day', () => {
     expect(second).toEqual(first)
   })
 
-  it.each(PRICES_VARIANTS)('builds the %s prices file the same on any wall clock day', async (variant) => {
+  it.each(FAKE_PRICES_VARIANTS)('builds the %s prices file the same on any wall clock day', async (variant) => {
     const [first, second] = await onEachWallClock(() => fakePricesFile(variant, DAY))
     expect(second).toEqual(first)
   })

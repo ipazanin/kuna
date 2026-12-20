@@ -690,24 +690,23 @@ async function pressOnLine(page, press, list, text, testId) {
 }
 
 /**
- * The Prices settings of the sample whose closes are late, with no key kept. Fetch now leaves the Twelve Data series
- * without a key, which share one line on the last fetch, and its Add a key puts the cursor in the Twelve Data key field.
- * The Overview's notice then sends its Prices settings link to that field too.
+ * The Prices settings of the sample whose last fetch got nothing from Twelve Data and Alpha Vantage, with no key kept. The
+ * Twelve Data series without a key share one line on the last fetch, the Alpha Vantage one has its own, and the Twelve
+ * Data line's Add a key puts the cursor in the Twelve Data key field. The Overview's notice then sends its Prices settings
+ * link to that field too.
  */
 export function investmentsPriceKeyLinkFlowIn(language) {
   const croatian = language === 'hr'
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(croatian ? `${name}-${language}` : name)
     const grouped = croatian ? '3 niza' : '3 series'
-    await pressSelector(page, press, '[data-testid="prices-fetch-now"]')
-    await toastMatching(page, croatian ? /^Cijene su dohvaćene$/ : /^Prices fetched$/)
+    const keyBelow = (vendor) => (croatian ? `Dodajte ključ za ${vendor} u nastavku.` : `Add your ${vendor} key below.`)
     await elementSays(
       page,
       '[data-testid="prices-failures"]',
-      [grouped, croatian ? 'Dodajte ključ za Twelve Data u nastavku.' : 'Add your Twelve Data key below.'],
-      'the last fetch does not give the series without a Twelve Data key one line that points below',
+      [grouped, keyBelow('Twelve Data'), keyBelow('Alpha Vantage')],
+      'the last fetch does not give the series without a Twelve Data key one line and the Alpha Vantage one its own, each pointing below',
     )
-    await dismissToasts(page)
     await inspect?.('the last fetch with the series without a key grouped by vendor')
     await shoot('investments-price-key-link')
     await pressOnLine(page, press, '[data-testid="prices-failures"]', grouped, 'prices-failure-add-key')

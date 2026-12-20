@@ -369,6 +369,21 @@ describe('late prices', () => {
     expect(file.failures.every((failure) => failure.day === today)).toBe(true)
   })
 
+  it('finds the no-key set late on Friday 30 Oct with Monday 26 Oct closes, the keyed vendors failed for want of a key and the ECB rates current', () => {
+    const { records, today } = fakeBook('2026-10-30')
+    const file = fakePricesFile('no-key', today)
+    const figures = portfolioFigures({ book: records, prices: pricesFileBook(file, records.prices), rates: pricesFileRateBook(file), today })
+    expect(pricesAge(figures.holdings)).toEqual({ newest: civil('2026-10-26'), late: true })
+    expect(file.failures.map((failure) => [failure.series, failure.reason])).toEqual([
+      [FAKE_SERIES.worldEtf, 'no-key'],
+      [FAKE_SERIES.shareA, 'no-key'],
+      [FAKE_SERIES.shareB, 'no-key'],
+      [FAKE_SERIES.benchmark, 'no-key'],
+    ])
+    expect(file.series[rateSeriesKey('USD')]?.closes.at(-1)?.[0]).toBe('2026-10-29')
+    expect(file.answered).toEqual({ twelvedata: '2026-10-27T05:41:00.000Z', alphavantage: '2026-10-27T05:41:00.000Z', finnhub: '2026-10-30T05:41:00.000Z', ecb: '2026-10-30T05:41:00.000Z' })
+  })
+
   it("finds the prices behind only once every fetched close is late, so a coin's late close is not hidden by a share's newer one, nor the other way", () => {
     const close = (date: string, byHand = false) => ({ date: civil(date), price: decimal('1'), byHand })
     const share = { valuation: { close: close('2026-10-30') }, late: false }

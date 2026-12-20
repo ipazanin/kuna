@@ -10,9 +10,12 @@ import type { CivilDate } from '../../../../../shared/calendar/civilDate'
  * last fetch, `no-benchmark` is the sample without the benchmark's series, which its vendor did not know, and
  * `refused-symbol` is the sample with the dividend payer's closes stopped four weekdays back, the last fetch told its
  * vendor does not know the symbol, and `unknown-listing` is the sample with the last fetch told Twelve Data does not
- * know the symbol the `wrong-symbol` books give the dividend payer.
+ * know the symbol the `wrong-symbol` books give the dividend payer. `no-key` has the Alpha Vantage and Twelve Data series
+ * stopped four weekdays back, the last fetch told this browser keeps no key for either vendor, and the ECB rates current.
  */
-export type FakePricesVariant = 'sample' | 'late-prices' | 'no-benchmark' | 'refused-symbol' | 'unknown-listing'
+export const FAKE_PRICES_VARIANTS = ['sample', 'late-prices', 'no-benchmark', 'refused-symbol', 'unknown-listing', 'no-key'] as const
+
+export type FakePricesVariant = (typeof FAKE_PRICES_VARIANTS)[number]
 
 /**
  * The made-up series of the fake prices file: two US shares, a Xetra ETF and the US index fund the sample compares with,
@@ -181,8 +184,9 @@ function fakeFacts(today: CivilDate): FetchedFacts {
 /** A made-up prices file as a fetch started at `writtenAt` would have written it on `today`, every figure invented. */
 export function fakePricesFile(variant: FakePricesVariant, today: CivilDate, writtenAt = `${today}T05:41:00.000Z`): PricesFile {
   const last = variant === 'late-prices' ? lateDay(today) : addDays(today, -1)
-  // The refused listing stops where every listing stops in `late-prices`, the others run to the day before.
-  const lastOf = (key: string): CivilDate => (variant === 'refused-symbol' && key === FAKE_SERIES.shareB ? lateDay(today) : last)
+  const keyed = (key: string): boolean => !key.startsWith(`${ECB_SOURCE}:`)
+  // The refused listing and the keyed vendors' series without a key stop where every listing stops in `late-prices`, the others run to the day before.
+  const lastOf = (key: string): CivilDate => ((variant === 'refused-symbol' && key === FAKE_SERIES.shareB) || (variant === 'no-key' && keyed(key)) ? lateDay(today) : last)
   const failures: PriceFailure[] =
     variant === 'late-prices'
       ? [
@@ -198,12 +202,20 @@ export function fakePricesFile(variant: FakePricesVariant, today: CivilDate, wri
           ? [{ series: FAKE_SERIES.shareB, day: today, reason: 'unknown-symbol' }]
           : variant === 'unknown-listing'
             ? [{ series: seriesKey('twelvedata', FAKE_WRONG_SYMBOL), day: today, reason: 'unknown-symbol' }]
-            : []
+            : variant === 'no-key'
+              ? // Alpha Vantage comes first, as the prices file does not keep the vendors in the order the screens list them.
+                [FAKE_SERIES.worldEtf, FAKE_SERIES.shareA, FAKE_SERIES.shareB, FAKE_SERIES.benchmark].map((series): PriceFailure => ({ series, day: today, reason: 'no-key' }))
+              : []
   const kept = Object.keys(WALKS).filter((key) => variant !== 'no-benchmark' || key !== FAKE_SERIES.benchmark)
   return {
     writtenAt,
-    // The ECB gave no answer to the late fetch, and Coinbase prices no fake listing.
-    answered: Object.fromEntries(['twelvedata', 'alphavantage', 'finnhub', ...(variant === 'late-prices' ? [] : [ECB_SOURCE])].map((vendorId) => [vendorId, writtenAt])),
+    // The ECB gave no answer to the late fetch, and Coinbase prices no fake listing. A vendor without a key last answered the fetch that got its last close.
+    answered: Object.fromEntries(
+      ['twelvedata', 'alphavantage', 'finnhub', ...(variant === 'late-prices' ? [] : [ECB_SOURCE])].map((vendorId) => [
+        vendorId,
+        variant === 'no-key' && (vendorId === 'twelvedata' || vendorId === 'alphavantage') ? `${addDays(lateDay(today), 1)}T05:41:00.000Z` : writtenAt,
+      ]),
+    ),
     // The day's fetch asks for the series the records name, and a compared one only when its chart is open.
     lastFetch: { asked: kept.filter((key) => key !== FAKE_SERIES.compared && key !== FAKE_SERIES.indexFund).length, upToDate: 0, factsAsked: 0, factsLeft: 0, factsKeyless: [] },
     series: Object.fromEntries(
