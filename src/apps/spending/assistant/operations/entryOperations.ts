@@ -118,11 +118,11 @@ export function isEntryStep(operation: string): boolean {
 
 /** Changes a plain entry or a transfer's leg as the entry's edit page does, refused where a leg or a bank's row keeps a field. */
 function changeEntry(unit: UnitOfWork, book: SpendingBook, records: SpendingRecords, field: Readonly<Record<string, never>>, idOf: (value: unknown) => string): void {
-  const accountOf = (value: unknown): Account => found(book.accounts, idOf(value), 'account')
-  const before = itemizedRow(book, refusedIfPaidForYou(found(book.transactions, idOf(field['entry']), 'row')))
+  const accountOf = (value: unknown): Account => found(book.accounts, idOf(value))
+  const before = itemizedRow(book, refusedIfPaidForYou(found(book.transactions, idOf(field['entry']))))
   const kind = choiceOf(['out', 'in'], field['kind'], 'kind')
   const uncategorised = field['category'] === NONE_REF
-  const filedUnder: Category | null = field['category'] === null || uncategorised ? null : found(book.categories, idOf(field['category']), 'category')
+  const filedUnder: Category | null = field['category'] === null || uncategorised ? null : found(book.categories, idOf(field['category']))
   const onlyFiled = [field['account'], field['kind'], field['date'], field['amount'], field['payee'], field['note'], field['countsUnder']].every((value) => value === null)
   const legs = legsOf(book, before.row)
   const plain = legs !== null && (kind !== null || (filedUnder !== null && !isTransferCategory(filedUnder)))
@@ -183,18 +183,18 @@ export function writeEntryStep(
   idOf: (value: unknown) => string,
   loans: AppTargets<LinkTarget>,
 ): ItemizedRow | null {
-  const rowOf = (value: unknown): Transaction => found(book.transactions, idOf(value), 'row')
+  const rowOf = (value: unknown): Transaction => found(book.transactions, idOf(value))
   switch (operation) {
     case 'add-entry': {
       const paidBy = field['paidBy'] as string | null
       if ((field['account'] === null) === (paidBy === null)) throw new StepRefused(words.refusals.entries.accountOrPaidBy)
-      const account = paidBy === null ? found(book.accounts, idOf(field['account']), 'account') : null
+      const account = paidBy === null ? found(book.accounts, idOf(field['account'])) : null
       const entry = newEntry({
         account: account?.id ?? null,
         date: account === null ? dayOf(field['date']) : openedBy(dayOf(field['date']), [account]),
         amount: accountMoneyFromAmount(field['amount']),
         payee: field['payee'],
-        category: field['category'] === null ? null : found(book.categories, idOf(field['category']), 'category').id,
+        category: field['category'] === null ? null : found(book.categories, idOf(field['category'])).id,
         note: field['note'],
         labels: [],
         ...(givenPartPayee(records, field['countsUnder']) === null ? {} : { countsUnder: field['countsUnder'] }),

@@ -319,7 +319,7 @@ function cashOffText(off: readonly CashOff[]): string {
  * while Kuna has an account of that name, so the rows of a broker Kuna knows never land in a second account unasked.
  */
 function transcribedAccount(card: CardBooks, named: unknown, broker: string): RecordId | null {
-  if (named !== null) return found(card.book.accounts, card.idOf(named), 'account').id
+  if (named !== null) return found(card.book.accounts, card.idOf(named)).id
   const same = card.book.accounts.find((account) => fold(account.name) === fold(broker))
   if (same !== undefined) throw new StepRefused(words.refusals.accountOfBroker(same.name))
   return null

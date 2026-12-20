@@ -522,14 +522,14 @@ function planned(unit: UnitOfWork, { workbook, records }: OpenBooks<LoansBooks>,
     const text = String(value)
     return made.get(text) ?? text
   }
-  const bankLoanOf = (value: unknown): BankLoan => found([...book.readings.bankLoans.facts, ...addedLoans], idOf(value), 'bank loan')
+  const bankLoanOf = (value: unknown): BankLoan => found([...book.readings.bankLoans.facts, ...addedLoans], idOf(value))
   const bankBookOf = (value: unknown): BankLoanBook => {
     const id = idOf(value)
     const loanBook = book.bankLoans.find((candidate) => candidate.loan.id === id)
     if (loanBook !== undefined) return loanBook
     throw new StepRefused(addedLoans.some((loan) => loan.id === id) ? words.refusals.addedLoanOnLaterCard : words.refusals.bankLoanGone)
   }
-  const informalOf = (value: unknown): InformalLoan => found([...book.readings.informalLoans.facts, ...addedInformal], idOf(value), 'informal loan')
+  const informalOf = (value: unknown): InformalLoan => found([...book.readings.informalLoans.facts, ...addedInformal], idOf(value))
   const scenarioOf = (value: unknown): ScenarioBook => {
     const id = idOf(value)
     const scenario = book.scenarios.find((candidate) => candidate.scenario.id === id)
@@ -616,7 +616,7 @@ function planned(unit: UnitOfWork, { workbook, records }: OpenBooks<LoansBooks>,
         break
       }
       case 'change-rate-period': {
-        const before = found(book.readings.ratePeriods.facts, idOf(field['period']), 'rate period')
+        const before = found(book.readings.ratePeriods.facts, idOf(field['period']))
         const after: RatePeriod = {
           ...before,
           from: field['from'] === null ? before.from : dayOf(field['from']),
@@ -629,7 +629,7 @@ function planned(unit: UnitOfWork, { workbook, records }: OpenBooks<LoansBooks>,
         break
       }
       case 'delete-rate-period':
-        unit.of(RATE_PERIOD_WRITES).remove(found(book.readings.ratePeriods.facts, idOf(field['period']), 'rate period'))
+        unit.of(RATE_PERIOD_WRITES).remove(found(book.readings.ratePeriods.facts, idOf(field['period'])))
         break
       case 'add-extra-payment': {
         const loan = bankLoanOf(field['loan'])
@@ -637,7 +637,7 @@ function planned(unit: UnitOfWork, { workbook, records }: OpenBooks<LoansBooks>,
         break
       }
       case 'change-extra-payment': {
-        const before = found(book.readings.extraPayments.facts, idOf(field['payment']), 'extra payment')
+        const before = found(book.readings.extraPayments.facts, idOf(field['payment']))
         const after: ExtraPayment = {
           ...before,
           date: field['date'] === null ? before.date : dayOf(field['date']),
@@ -648,11 +648,11 @@ function planned(unit: UnitOfWork, { workbook, records }: OpenBooks<LoansBooks>,
         break
       }
       case 'delete-extra-payment':
-        unit.of(EXTRA_PAYMENT_WRITES).remove(found(book.readings.extraPayments.facts, idOf(field['payment']), 'extra payment'))
+        unit.of(EXTRA_PAYMENT_WRITES).remove(found(book.readings.extraPayments.facts, idOf(field['payment'])))
         break
       case 'add-late-instalment':
       case 'change-late-instalment': {
-        const before = operation === 'change-late-instalment' ? found(book.readings.lateInstalments.facts, idOf(field['late']), 'late instalment') : null
+        const before = operation === 'change-late-instalment' ? found(book.readings.lateInstalments.facts, idOf(field['late'])) : null
         const loanBook = bankBookOf(before === null ? field['loan'] : before.loan)
         const due = field['due'] === null ? before!.due : dayOf(field['due'])
         const paid = field['paid'] === null ? before!.paid : dayOf(field['paid'])
@@ -672,17 +672,17 @@ function planned(unit: UnitOfWork, { workbook, records }: OpenBooks<LoansBooks>,
         break
       }
       case 'change-loan-share': {
-        const before = found(book.readings.loanShares.facts, idOf(field['shareChange']), 'change of your part')
+        const before = found(book.readings.loanShares.facts, idOf(field['shareChange']))
         const texts = { from: (field['from'] as string | null) ?? before.from, share: partText(field['share'], before.share) }
         const terms = shareTermsOf(texts, bankBookOf(before.loan), before)
         unit.of(LOAN_SHARE_WRITES).change(before, { ...before, ...terms, note: ((field['note'] as string | null) ?? before.note).trim() })
         break
       }
       case 'delete-loan-share':
-        unit.of(LOAN_SHARE_WRITES).remove(found(book.readings.loanShares.facts, idOf(field['shareChange']), 'change of your part'))
+        unit.of(LOAN_SHARE_WRITES).remove(found(book.readings.loanShares.facts, idOf(field['shareChange'])))
         break
       case 'delete-late-instalment':
-        unit.of(LATE_INSTALMENT_WRITES).remove(found(book.readings.lateInstalments.facts, idOf(field['late']), 'late instalment'))
+        unit.of(LATE_INSTALMENT_WRITES).remove(found(book.readings.lateInstalments.facts, idOf(field['late'])))
         break
       case 'save-try': {
         const loanBook = bankBookOf(field['loan'])
@@ -719,7 +719,7 @@ function planned(unit: UnitOfWork, { workbook, records }: OpenBooks<LoansBooks>,
         break
       }
       case 'change-informal-loan': {
-        const before = found(book.readings.informalLoans.facts, idOf(field['loan']), 'informal loan')
+        const before = found(book.readings.informalLoans.facts, idOf(field['loan']))
         const start = field['start'] === null ? before.start : dayOf(field['start'])
         const fields = {
           name: field['name'] ?? before.name,
@@ -736,7 +736,7 @@ function planned(unit: UnitOfWork, { workbook, records }: OpenBooks<LoansBooks>,
         break
       }
       case 'delete-informal-loan': {
-        const loan = found(book.readings.informalLoans.facts, idOf(field['loan']), 'informal loan')
+        const loan = found(book.readings.informalLoans.facts, idOf(field['loan']))
         const owner = entryOwningOn(loan)
         if (owner !== null) throw new StepRefused(words.refusals.loanWithEntry(owner.payee))
         removeInformalLoan(unit, records, loan)
@@ -748,7 +748,7 @@ function planned(unit: UnitOfWork, { workbook, records }: OpenBooks<LoansBooks>,
         break
       }
       case 'change-movement': {
-        const before = found(book.readings.movements.facts, idOf(field['movement']), 'movement')
+        const before = found(book.readings.movements.facts, idOf(field['movement']))
         const after = {
           ...before,
           date: field['date'] === null ? before.date : dayOf(field['date']),
@@ -762,7 +762,7 @@ function planned(unit: UnitOfWork, { workbook, records }: OpenBooks<LoansBooks>,
         break
       }
       case 'delete-movement': {
-        const movement = found(book.readings.movements.facts, idOf(field['movement']), 'movement')
+        const movement = found(book.readings.movements.facts, idOf(field['movement']))
         const owner = owningEntry(entries, movement)
         if (owner !== null) throw new StepRefused(words.refusals.movementOfEntry(owner.payee))
         unit.of(MOVEMENT_WRITES).remove(movement)

@@ -167,7 +167,7 @@ export function kunaOperations(device: KunaDevice): readonly AssistantOperation[
 
 function choiceOf<T extends string>(choices: readonly T[], value: unknown): T {
   const choice = choices.find((candidate) => candidate === value)
-  if (choice === undefined) throw new StepRefused(`That is one of ${choices.join(', ')}.`)
+  if (choice === undefined) throw new StepRefused(words.refused.oneOf(choices.join(', ')))
   return choice
 }
 
@@ -212,7 +212,7 @@ function changeOf(device: KunaDevice, { operation, input }: ProposalStep, earlie
       return { setting: 'folded', before: folded, after: [] }
     }
     default:
-      throw new StepRefused('There is no such operation.')
+      throw new StepRefused(words.refused.noSuchOperation)
   }
 }
 

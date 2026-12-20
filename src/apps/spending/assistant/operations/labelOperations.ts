@@ -95,7 +95,7 @@ export function writeLabelStep(
     addLabel(unit, label)
     return label
   }
-  const label = found(book.labels, idOf(field['label']), 'label')
+  const label = found(book.labels, idOf(field['label']))
   if (operation === 'rename-label') {
     refuseName(field['name'], book.labels, label.id)
     renameLabel(unit, label, field['name'])

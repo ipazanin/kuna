@@ -103,7 +103,7 @@ export function writeCategoryStep(
   field: Readonly<Record<string, never>>,
   idOf: (value: unknown) => string,
 ): Category | null {
-  const categoryOf = (value: unknown): Category => found(book.categories, idOf(value), 'category')
+  const categoryOf = (value: unknown): Category => found(book.categories, idOf(value))
   if (operation === 'add-category') {
     const parent = field['parent'] === null ? null : categoryOf(field['parent']).id
     const kind = field['kind'] as Category['kind']

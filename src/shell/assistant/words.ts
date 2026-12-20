@@ -32,6 +32,8 @@ export const en = {
     syncAlone: 'A sync goes on a card of its own. Propose it alone.',
     nothingToSync: 'No app keeps its file on Google Drive or reads its mail, so there is nothing to sync.',
     chatWidthRange: (least: number, most: number) => `The chat is between ${least} and ${most} px wide.`,
+    oneOf: (choices: string) => `That is one of ${choices}.`,
+    noSuchOperation: 'There is no such operation.',
   },
   reports: {
     netWorth: {
@@ -88,6 +90,8 @@ export const hr: Translation<typeof en> = {
     syncAlone: 'Sinkronizacija ide na zasebnu karticu. Predložite je samu.',
     nothingToSync: 'Nijedna aplikacija ne drži datoteku na Google Driveu niti čita poštu, pa nema što sinkronizirati.',
     chatWidthRange: (least, most) => `Razgovor je širok od ${least} do ${most} px.`,
+    oneOf: (choices) => `To je jedno od: ${choices}.`,
+    noSuchOperation: 'Takva operacija ne postoji.',
   },
   reports: {
     netWorth: {

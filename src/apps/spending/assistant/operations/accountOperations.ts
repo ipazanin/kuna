@@ -139,7 +139,7 @@ export function writeAccountStep(
   field: Readonly<Record<string, never>>,
   idOf: (value: unknown) => string,
 ): AccountStepWritten {
-  const accountOf = (value: unknown): Account => found(book.accounts, idOf(value), 'account')
+  const accountOf = (value: unknown): Account => found(book.accounts, idOf(value))
   if (operation === 'add-account') {
     const currency = currencyCodeOf(field['currency'])
     if (currency === null) throw new StepRefused(words.refusals.unknownCurrency)

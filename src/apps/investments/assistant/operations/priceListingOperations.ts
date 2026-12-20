@@ -13,6 +13,7 @@ import type { AssistantOperation, ProposalStep } from '../../../../shared/app/as
 import { TEXT, TEXT_OR_NULL, found, inputOf } from '../../../../shared/app/operationInput'
 import { StepRefused } from '../../../../shared/app/proposedWrites'
 import { webAddress, webPageOf } from '../../../../shared/ai/domain/webAddress'
+import { listInWords } from '../../../../shared/text/listInWords'
 import type { InvestmentSteps } from './investmentSteps'
 import { savedTexts } from './instrumentOperations'
 
@@ -94,7 +95,7 @@ function bestFits(listings: readonly SearchedListing[], instrument: Instrument):
 
 function listedInWords(listings: readonly SearchedListing[]): string {
   return listings
-    .map((listing) => `${listing.sources.join(' or ')} ${listing.symbol} (${[listing.name, listing.mic ?? listing.market, listing.currency].filter((part) => part !== null).join(', ')})`)
+    .map((listing) => `${listInWords(listing.sources, 'or')} ${listing.symbol} (${[listing.name, listing.mic ?? listing.market, listing.currency].filter((part) => part !== null).join(', ')})`)
     .join('; ')
 }
 
@@ -163,7 +164,7 @@ function whereInWords(where: FoundWhere): string {
 export const PRICE_LISTING_STEPS: InvestmentSteps = {
   operations: PRICE_LISTING_OPERATIONS,
   write(unit, card, { input }) {
-    const before = found(card.book.instruments, card.idOf(input['instrument']), 'instrument')
+    const before = found(card.book.instruments, card.idOf(input['instrument']))
     const { listing, where } = input['found'] as ListingFound
     const texts = withListing(instrumentTexts(before), listing)
     if (texts.prices === before.prices && texts.sourceSymbol === before.sourceSymbol) throw new StepRefused(words.refusals.hasListing)

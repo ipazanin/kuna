@@ -337,9 +337,9 @@ function textOf(card: CardBooks, field: FormField, value: unknown): string | boo
   const { shape } = field
   switch (shape.is) {
     case 'account':
-      return value === '' ? '' : found(card.book.accounts, card.idOf(value), 'account').id
+      return value === '' ? '' : found(card.book.accounts, card.idOf(value)).id
     case 'instrument':
-      return value === '' ? '' : found(card.book.instruments, card.idOf(value), 'instrument').id
+      return value === '' ? '' : found(card.book.instruments, card.idOf(value)).id
     case 'day':
       return dayOf(String(value))
     case 'decimal':
@@ -432,7 +432,7 @@ export const TRANSACTION_STEPS: InvestmentSteps = {
     if (operation === ADD_HOLDING.name) {
       const record = drafted(card, TRADE_FORM, null, { ...input, side: 'buy' })
       if (record.kind !== 'trade') throw new StepRefused(words.refusals.notABuy)
-      const instrument = found(card.book.instruments, record.record.instrument, 'instrument')
+      const instrument = found(card.book.instruments, record.record.instrument)
       const deposit = matchingDeposit(record.record, instrument, recordIdOf(CASH_MOVEMENT_RECORDS, newRecordId()), transactionWords.form.alreadyHeldNote)
       writeTransaction(unit, null, record)
       writeTransaction(unit, null, { kind: 'cash-movement', record: deposit })

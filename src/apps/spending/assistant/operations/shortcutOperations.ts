@@ -82,13 +82,13 @@ export function isShortcutStep(operation: string): boolean {
 
 /** The step's quick add with its parts as the book holds them. */
 function heldShortcut(book: SpendingBook, ref: unknown, idOf: (value: unknown) => string): ShortcutWithParts {
-  const shortcut = found(book.shortcuts, idOf(ref), 'quick add')
+  const shortcut = found(book.shortcuts, idOf(ref))
   return { shortcut, parts: book.shortcutParts.filter((part) => part.shortcut === shortcut.id) }
 }
 
 /** The draft refused with the chat's words when an account or a part cannot take it, as the reader would. */
 function checked(book: SpendingBook, draft: ShortcutDraft): ShortcutDraft {
-  const account = found(book.accounts, draft.account, 'account')
+  const account = found(book.accounts, draft.account)
   const said = words.refusals.shortcuts
   if (!takesNewRowsByHand(account, today())) throw new StepRefused(said.account)
   if (draft.parts.length === 0) throw new StepRefused(said.needsPart)
@@ -112,16 +112,16 @@ export function writeShortcutStep(
   const partsOf = (kind: 'out' | 'in', given: readonly { readonly amount: number; readonly category: string; readonly note: string }[]): ShortcutDraft['parts'] =>
     given.map((part) => {
       const amount = absAccountMoney(accountMoneyFromAmount(part.amount))
-      return { amount: kind === 'out' ? negateAccountMoney(amount) : amount, category: found(book.categories, idOf(part.category), 'category').id, note: part.note, labels: [] }
+      return { amount: kind === 'out' ? negateAccountMoney(amount) : amount, category: found(book.categories, idOf(part.category)).id, note: part.note, labels: [] }
     })
   const kindOf = (value: string | null): 'out' | 'in' | null => choiceOf(['out', 'in'], value, 'kind')
   switch (operation) {
     case 'add-shortcut': {
-      const fromEntry = field['entry'] === null ? null : itemizedRow(book, found(book.transactions, idOf(field['entry']), 'entry'))
+      const fromEntry = field['entry'] === null ? null : itemizedRow(book, found(book.transactions, idOf(field['entry'])))
       const kind = kindOf(field['kind'])
       const draft =
         fromEntry === null
-          ? { name: field['name'], account: found(book.accounts, idOf(field['account']), 'account').id, payee: field['payee'] ?? '', parts: kind === null ? [] : partsOf(kind, field['parts']) }
+          ? { name: field['name'], account: found(book.accounts, idOf(field['account'])).id, payee: field['payee'] ?? '', parts: kind === null ? [] : partsOf(kind, field['parts']) }
           : shortcutDraftOf(fromEntry.row, fromEntry.items)
       if (draft === null) throw new StepRefused(words.refusals.shortcuts.entryWaits)
       const made = newShortcut(records, checked(book, { ...draft, name: field['name'] }))
@@ -136,7 +136,7 @@ export function writeShortcutStep(
         given.length === 0 ? held.parts.map((part) => ({ ...part, amount: kind === 'out' ? negateAccountMoney(absAccountMoney(part.amount)) : absAccountMoney(part.amount) })) : partsOf(kind, given)
       const draft = {
         name: field['name'] ?? held.shortcut.name,
-        account: field['account'] === null ? held.shortcut.account : found(book.accounts, idOf(field['account']), 'account').id,
+        account: field['account'] === null ? held.shortcut.account : found(book.accounts, idOf(field['account'])).id,
         payee: field['payee'] ?? held.shortcut.payee,
         parts,
       }
@@ -157,7 +157,7 @@ export function writeShortcutStep(
       const amount = field['amount'] === null || only === undefined ? null : absAccountMoney(accountMoneyFromAmount(field['amount']))
       const parts = amount === null || only === undefined ? held.parts : [{ ...only, amount: only.amount < 0 ? negateAccountMoney(amount) : amount }]
       const day = field['date'] === null ? today() : dayOf(field['date'])
-      const account = found(book.accounts, held.shortcut.account, 'account')
+      const account = found(book.accounts, held.shortcut.account)
       if (day < account.openedOn) throw new StepRefused(words.refusals.shortcuts.accountStarts(account.openedOn))
       return { entry: addEntryFromShortcut(unit, records, { ...held, parts }, day) }
     }

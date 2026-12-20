@@ -16,6 +16,10 @@ describe("the lint rule that words the chat's step refusals in the chat's langua
     'src/apps/loans/assistant/operations/plantedOperations.ts',
     'src/apps/investments/assistant/operations/plantedOperations.ts',
     'src/shared/app/proposedWrites.ts',
+    'src/shared/app/operationInput.ts',
+    'src/shared/app/operationTexts.ts',
+    'src/shared/app/cardRecords.ts',
+    'src/shell/assistant/kunaOperations.ts',
   ]
   const rulesBroken = async (file: string, source: string) => {
     const [result] = await eslint.lintText(source, { filePath: join(root, file) })

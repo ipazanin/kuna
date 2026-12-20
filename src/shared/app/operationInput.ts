@@ -1,6 +1,7 @@
 import type { ChatAttachment } from '../ai/domain/chatAttachments'
 import type { StrictSchema } from '../ai/domain/strictSchema'
 import { StepRefused } from './proposedWrites'
+import { words } from './words'
 import { parseCivilDate } from '../calendar/civilDate'
 import type { CivilDate } from '../calendar/civilDate'
 
@@ -24,7 +25,7 @@ export function inputOf(properties: Readonly<Record<string, StrictSchema>>): Str
 
 export function dayOf(text: string): CivilDate {
   const day = parseCivilDate(text)
-  if (day === null) throw new StepRefused(`${text} does not read as a day such as 2026-10-31.`)
+  if (day === null) throw new StepRefused(words.stepRefusals.notADay(text))
   return day
 }
 
@@ -32,18 +33,21 @@ export function dayOf(text: string): CivilDate {
 export function choiceOf<T extends string>(choices: readonly T[], text: string | null, what: string): T | null {
   if (text === null) return null
   const choice = choices.find((candidate) => candidate === text)
-  if (choice === undefined) throw new StepRefused(`${what} is one of ${choices.join(', ')}.`)
+  if (choice === undefined) throw new StepRefused(words.stepRefusals.notOneOf(what, choices.join(', ')))
   return choice
 }
 
-/** The record by its id, as the proposal has left the books so far. */
-export function found<R extends { readonly id: string }>(records: readonly R[], id: string, what: string): R {
+/** The record by its id, as the proposal has left the books so far. The refusal names no kind, as the model knows the ref it sent. */
+export function found<R extends { readonly id: string }>(records: readonly R[], id: string): R {
   const record = records.find((candidate) => candidate.id === id)
-  if (record === undefined) throw new StepRefused(`That ${what} is no longer in the file.`)
+  if (record === undefined) throw new StepRefused(words.stepRefusals.recordGone)
   return record
 }
 
-/** Why an import that names an attached file gives no rows of it: the AI reads the file and copies its rows, whatever its format. */
+/**
+ * Why an import that names an attached file gives no rows of it: the AI reads the file and copies its rows, whatever its format.
+ * It instructs the model, so it stays in English in either language.
+ */
 export const COPY_THE_FILE = 'Read the file with read_attachment and copy every row into rows as written, with file naming it.'
 
 /** Whether a step's field holds a file attached to the chat, as an `attachment` ref resolves to. */

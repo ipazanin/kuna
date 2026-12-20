@@ -36,7 +36,7 @@ export const WAITING_RECEIPT_OPERATIONS: readonly AssistantOperation[] = [
 ]
 
 function waitingOf(book: SpendingBook, id: string): WaitingReceipt {
-  const receipt = found(book.receipts, id, 'receipt')
+  const receipt = found(book.receipts, id)
   const waiting = waitingReceipts(book).find((candidate) => candidate.receipt === receipt)
   if (waiting === undefined) throw new StepRefused(words.refusals.receipts.notWaiting)
   return waiting

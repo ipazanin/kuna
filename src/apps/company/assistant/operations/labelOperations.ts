@@ -103,7 +103,7 @@ function planLabelStep(card: CompanyCard, step: ProposalStep): void {
     card.made(step.as, label.id)
     return
   }
-  const label = found(labels, card.idOf(field['label']), 'label')
+  const label = found(labels, card.idOf(field['label']))
   if (step.operation === 'rename-label') {
     refuseName(field['name'], labels, label.id)
     renameLabel(card.unit, label, field['name'])

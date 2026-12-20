@@ -89,7 +89,7 @@ function typedTransfer(
 
 /** Writes a transfer step through the write the entry's edit page uses, so both legs change in step. */
 export function writeTransferStep(unit: UnitOfWork, book: SpendingBook, records: SpendingRecords, operation: string, field: Readonly<Record<string, never>>, idOf: (value: unknown) => string): void {
-  const accountOf = (value: unknown): Account => found(book.accounts, idOf(value), 'account')
+  const accountOf = (value: unknown): Account => found(book.accounts, idOf(value))
   if (operation === 'add-transfer') {
     const from = accountOf(field['from'])
     const to = accountOf(field['to'])
@@ -98,7 +98,7 @@ export function writeTransferStep(unit: UnitOfWork, book: SpendingBook, records:
     writeTransfer(unit, records, null, null, typed)
     return
   }
-  const before = refusedIfPaidForYou(found(book.transactions, idOf(field['entry']), 'row'))
+  const before = refusedIfPaidForYou(found(book.transactions, idOf(field['entry'])))
   const legs = legsOf(book, before)
   const legRows = legs?.map(({ row }) => row) ?? null
   const isOut = legs !== null || before.amount < 0

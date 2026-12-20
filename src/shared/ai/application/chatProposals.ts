@@ -1,5 +1,6 @@
 import { ATTACHMENT_REF, NONE_REF, cardWarnings } from '../../app/assistantOperations'
 import type { AppProposer, CheckedProposal, ProposalStep } from '../../app/assistantOperations'
+import { words } from '../../app/words'
 import type { ChatAttachment } from '../domain/chatAttachments'
 import { schemaProblems } from '../domain/strictSchema'
 import type { Pseudonyms } from '../../privacy/domain/pseudonyms'
@@ -149,7 +150,7 @@ export async function proposeChanges(
     steps.push(resolved)
   }
   const alone = steps.filter((step) => proposer.operations.find((operation) => operation.name === step.operation)?.alone === true)
-  if (alone.length > 1) return refusal(`${alone[0]!.operation} goes one to a card. Propose the first, and the next once it is answered.`)
+  if (alone.length > 1) return refusal(words.stepRefusals.oneToACard(alone[0]!.operation))
   if (proposer.readsBooks && !reads.mayRead()) return refusal(NOT_ALLOWED)
   const checked = await proposer.check(input.title, steps, cited)
   if ('refused' in checked) {

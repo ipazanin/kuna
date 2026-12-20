@@ -63,12 +63,12 @@ describe("the chat's listing of a holding whose vendor gives no usable price", (
 
   it('lists the listings it found when several fit, and takes the one the step then names', async () => {
     const desk = await investmentsDesk(used)
-    desk.listings.found = [listing('SHARE.US'), listing('SHARE.N', { market: 'NYSE' })]
+    desk.listings.found = [listing('SHARE.US'), listing('SHARE.N', { market: 'NYSE', sources: ['twelvedata', 'alphavantage', 'coinbase'] })]
 
     const several = await desk.propose([listingStep(desk)])
     expect(several.isError).toBe(true)
     expect(several.text).toContain('twelvedata SHARE.US')
-    expect(several.text).toContain('twelvedata SHARE.N')
+    expect(several.text).toContain('twelvedata, alphavantage or coinbase SHARE.N')
 
     expect((await desk.propose([listingStep(desk, { prices: 'twelvedata', sourceSymbol: 'SHARE.N' })])).isError).toBe(false)
     await desk.accept()

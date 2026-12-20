@@ -247,7 +247,7 @@ export const INSTRUMENT_STEPS: InvestmentSteps = {
   write(unit, card, { operation, input }) {
     const field = input as Readonly<Record<string, unknown>>
     if (operation === 'add-instrument') return savedInstrument(unit, card, null, field)
-    const before = found(card.book.instruments, card.idOf(field['instrument']), 'instrument')
+    const before = found(card.book.instruments, card.idOf(field['instrument']))
     if (operation === 'change-instrument') return savedInstrument(unit, card, before, field)
     replaceRows(
       unit,

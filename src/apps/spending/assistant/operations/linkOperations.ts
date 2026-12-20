@@ -218,7 +218,7 @@ function assetOf(targets: LinkTargetsOfStep, book: SpendingBook, entry: Itemized
     const lastSaid = last === null ? said.noAssetLinkYet(name) : said.lastAssetCategory(book.categories.find((held) => held.id === last)?.name ?? said.categoryGone)
     throw new StepRefused(chosen === 'cost' ? said.costNeedsCategory(name, lastSaid) : said.incomeNeedsCategory(name, lastSaid))
   }
-  const category = found(book.categories, ask.category, 'category').id
+  const category = found(book.categories, ask.category).id
   return { ...asset, use: chosen, category, ...(parts === undefined ? {} : { parts }) }
 }
 
@@ -253,10 +253,10 @@ export function writeLinkStep(
   idOf: (value: unknown) => string,
   targets: LinkTargetsOfStep,
 ): void {
-  const row = refusedIfPaidForYou(found(book.transactions, idOf(field['entry']), 'row'))
+  const row = refusedIfPaidForYou(found(book.transactions, idOf(field['entry'])))
   const held = heldItemsOf(records)(row)
   if (operation === 'link-entry') {
-    const account = found(book.accounts, idOf(row.account), 'account')
+    const account = found(book.accounts, idOf(row.account))
     const name = field['loan']
     const target =
       assetOf(targets, book, { row, items: held }, account, name, { use: field['use'], category: field['category'] === null ? null : idOf(field['category']), parts: field['parts'] }) ??

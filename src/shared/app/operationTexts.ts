@@ -1,5 +1,6 @@
 import type { StrictSchema } from '../ai/domain/strictSchema'
 import { StepRefused } from './proposedWrites'
+import { words } from './words'
 import { plainAmount } from '../money/money'
 import type { Money } from '../money/money'
 import { typedAmount } from '../money/typedAmount'
@@ -12,7 +13,7 @@ export function choiceOrNull(choices: readonly string[]): StrictSchema {
 /** An amount in euros a step names, read as a form field reads it, so one below zero or with more than two decimals is refused. */
 export function moneyOf(amount: number): Money {
   const money = typedAmount(String(amount))
-  if (money === null) throw new StepRefused(`${amount} is not an amount in euros of zero or more, with at most two decimals.`)
+  if (money === null) throw new StepRefused(words.stepRefusals.notAnAmount(amount))
   return money
 }
 

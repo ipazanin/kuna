@@ -92,7 +92,7 @@ function refuseProblem(name: string, days: DateRange): void {
 function choiceOf(book: SpendingBook, operation: string, field: Readonly<Record<string, never>>, idOf: (value: unknown) => string): EventChoice {
   if (operation === 'take-out-of-events') return OUT_OF_EVENTS
   if (operation === 'back-on-days') return BY_DAYS
-  return found(book.events, idOf(field['event']), 'event').id
+  return found(book.events, idOf(field['event'])).id
 }
 
 /**
@@ -115,7 +115,7 @@ export function writeEventStep(
     return event
   }
   if (operation === 'change-event' || operation === 'delete-event') {
-    const event = found(book.events, idOf(field['event']), 'event')
+    const event = found(book.events, idOf(field['event']))
     if (operation === 'delete-event') {
       deleteEvent(unit, records, event)
       return null

@@ -132,7 +132,7 @@ function signedAs(row: Transaction, amount: AccountMoney): AccountMoney {
 /** The event a part's choices name, on its days, out of every event, or the event by its ref, or null to keep the part's own. */
 function eventChoiceOf(book: SpendingBook, { event, eventRule }: PartChoiceInput, idOf: (value: unknown) => string): EventChoice | null {
   if (event !== null && eventRule !== null) throw new StepRefused(words.refusals.splits.eventOrRule)
-  if (event !== null) return found(book.events, idOf(event), 'event').id
+  if (event !== null) return found(book.events, idOf(event)).id
   if (eventRule === null) return null
   return eventRule === 'on-its-days' ? BY_DAYS : OUT_OF_EVENTS
 }
@@ -150,7 +150,7 @@ export function choicesOf(
   if (given.labels === null && event === null) return null
   if (isBeforeItems(records)) throw new StepRefused(words.refusals.beforeItems.labelsOrEvents)
   const own = kept ?? newPartChoices(held)
-  return { labels: given.labels === null ? own.labels : [...new Set(given.labels.map((label) => found(book.labels, idOf(label), 'label').id))], event: event ?? own.event }
+  return { labels: given.labels === null ? own.labels : [...new Set(given.labels.map((label) => found(book.labels, idOf(label)).id))], event: event ?? own.event }
 }
 
 /** The payee a step gives a part, refused on a file from before items, which keeps none. Null keeps the part's own. */
@@ -161,7 +161,7 @@ export function givenPartPayee(records: SpendingRecords, payee: string | null): 
 
 /** Splits an entry by hand as the entry's Split does. */
 function splitEntry(unit: UnitOfWork, book: SpendingBook, records: SpendingRecords, field: Readonly<Record<string, never>>, idOf: (value: unknown) => string): void {
-  const row = found(book.transactions, idOf(field['entry']), 'row')
+  const row = found(book.transactions, idOf(field['entry']))
   const given = field['parts'] as readonly {
     readonly part: string | null
     readonly amount: number | null
@@ -191,7 +191,7 @@ function splitEntry(unit: UnitOfWork, book: SpendingBook, records: SpendingRecor
     return {
       id,
       amount: part.amount === null ? 'rest' : signedAs(row, accountMoneyFromAmount(part.amount)),
-      category: found(book.categories, idOf(part.category), 'category').id,
+      category: found(book.categories, idOf(part.category)).id,
       note: part.note,
       ...(choices === null ? {} : { choices }),
       ...(payee === null ? {} : { payee }),
@@ -207,12 +207,12 @@ function splitEntry(unit: UnitOfWork, book: SpendingBook, records: SpendingRecor
 
 /** Files a receipt's lines anew as the entry's edit page does. */
 function refileReceipt(unit: UnitOfWork, book: SpendingBook, records: SpendingRecords, field: Readonly<Record<string, never>>, idOf: (value: unknown) => string): void {
-  const before = itemizedRow(book, found(book.transactions, idOf(field['entry']), 'row'))
+  const before = itemizedRow(book, found(book.transactions, idOf(field['entry'])))
   if (!book.receipts.some((receipt) => receipt.transaction === before.row.id)) throw new StepRefused(words.refusals.splits.noReceipt)
   const given = field['lines'] as readonly { readonly line: string; readonly category: string | null; readonly note: string | null; readonly payee: string | null }[]
   const refiles = given.map((line) => {
     const held = before.items.find((item) => item.id === idOf(line.line))
-    const category = line.category === null ? held?.category : found(book.categories, idOf(line.category), 'category').id
+    const category = line.category === null ? held?.category : found(book.categories, idOf(line.category)).id
     if (held === undefined || category === null || category === undefined) throw new StepRefused(words.refusals.splits.ownReceiptLine)
     return { line: held.id, category, note: line.note ?? held.note, payee: givenPartPayee(records, line.payee) ?? held.payee }
   })
@@ -225,7 +225,7 @@ function refileReceipt(unit: UnitOfWork, book: SpendingBook, records: SpendingRe
 export function writeSplitStep(unit: UnitOfWork, book: SpendingBook, records: SpendingRecords, operation: string, field: Readonly<Record<string, never>>, idOf: (value: unknown) => string): void {
   if (operation === 'split-entry') return splitEntry(unit, book, records, field, idOf)
   if (operation === 'refile-receipt') return refileReceipt(unit, book, records, field, idOf)
-  const row = found(book.transactions, idOf(field['entry']), 'row')
+  const row = found(book.transactions, idOf(field['entry']))
   const hasReceipt = book.receipts.some((receipt) => receipt.transaction === row.id)
   if (operation === 'remove-split') {
     if (hasReceipt) throw new StepRefused(words.refusals.splits.receiptSplit)

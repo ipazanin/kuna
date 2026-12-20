@@ -246,7 +246,7 @@ function readingAlready(book: SpendingBook, file: ReadFile, except: SavedRecipe[
  * card imports in the same write. A file a recipe of Import reads already is refused, since Import reads it with no AI.
  */
 export function writeRecipeStep(unit: UnitOfWork, book: SpendingBook, operation: string, input: Readonly<Record<string, never>>, idOf: (value: unknown) => string): StatementRows | null {
-  const before = operation === 'save-recipe' ? null : found(book.recipes, idOf(input['recipe']), 'recipe')
+  const before = operation === 'save-recipe' ? null : found(book.recipes, idOf(input['recipe']))
   if (operation === 'delete-recipe') {
     deleteRecipe(unit, before!)
     return null

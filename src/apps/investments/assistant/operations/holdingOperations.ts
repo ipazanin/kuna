@@ -33,7 +33,7 @@ function groupOf(mix: Mix, line: TargetLine, card: CardBooks, at: number): MixGr
   const field = `targets.${at}`
   if (mix === 'account') {
     if (line.account === null) throw new StepRefused(words.refusals.accountMixNamesAccount(field))
-    return { mix, group: found(card.book.accounts, card.idOf(line.account), 'account').id }
+    return { mix, group: found(card.book.accounts, card.idOf(line.account)).id }
   }
   const text = (line.group ?? '').trim()
   switch (mix) {
@@ -158,7 +158,7 @@ export const HOLDING_STEPS: InvestmentSteps = {
       }
       default: {
         if (typeof field['instrument'] === 'string' && field['instrument'].startsWith('$')) throw new StepRefused(words.refusals.benchmarkOnLaterCard)
-        const chosen = field['instrument'] === null ? null : found(card.book.instruments, card.idOf(field['instrument']), 'instrument').id
+        const chosen = field['instrument'] === null ? null : found(card.book.instruments, card.idOf(field['instrument'])).id
         const changes = benchmarkChanges(card.book.instruments, chosen)
         if (changes.length === 0) throw new StepRefused(chosen === null ? words.refusals.noBenchmarkToClear : words.refusals.benchmarkAlready)
         changes.forEach((change) => unit.of(INSTRUMENT_WRITES).change(change.before, change.after))

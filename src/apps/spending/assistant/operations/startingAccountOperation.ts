@@ -49,7 +49,7 @@ export function setsStartingAccount(steps: readonly ProposalStep[]): boolean {
 export function startingAccountCheck(title: string, steps: readonly ProposalStep[], accounts: readonly Account[], ports: LastAccountPorts): CheckedProposal | { readonly refused: readonly string[] } {
   const said = words.refusals.startingAccount
   if (steps.length > 1) return { refused: [said.ownCard(SET_STARTING_ACCOUNT.name)] }
-  const after = found(accounts, String(steps[0]!.input['account']), 'account')
+  const after = found(accounts, String(steps[0]!.input['account']))
   if (after.closed) return { refused: [said.closed] }
   if (!takesRowsByHand(after, today())) return { refused: [said.notByHand] }
   const before = ports.startingAccount(accounts, today())

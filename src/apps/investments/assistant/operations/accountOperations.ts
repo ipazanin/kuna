@@ -70,7 +70,7 @@ export const ACCOUNT_STEPS: InvestmentSteps = {
   ],
   write(unit, card, { operation, input }) {
     const field = input as Readonly<Record<string, never>>
-    const accountOf = (value: unknown): InvestmentAccount => found(card.book.accounts, card.idOf(value), 'account')
+    const accountOf = (value: unknown): InvestmentAccount => found(card.book.accounts, card.idOf(value))
     switch (operation) {
       case 'add-account': {
         const id = recordIdOf(INVESTMENT_ACCOUNT_RECORDS, newRecordId())

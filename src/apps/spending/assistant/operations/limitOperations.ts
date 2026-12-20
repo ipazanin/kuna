@@ -39,5 +39,5 @@ export function writeLimitStep(unit: UnitOfWork, book: SpendingBook, records: Sp
   const amount = moneyFromAmount(field['amount'])
   const problem = dueProblem({ from, amount, ...(due === null ? {} : { due }) })
   if (problem !== null) throw new StepRefused(words.refusals.limits.due[problem])
-  setLimit(unit, records, found(book.categories, idOf(field['category']), 'category').id, from, amount, due)
+  setLimit(unit, records, found(book.categories, idOf(field['category'])).id, from, amount, due)
 }

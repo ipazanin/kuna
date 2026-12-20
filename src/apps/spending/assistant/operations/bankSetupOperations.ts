@@ -87,7 +87,7 @@ export function planBankSetup(unit: UnitOfWork, book: SpendingBook, steps: reado
   }
   for (const { operation, input } of steps) {
     if (operation === 'fix-opening') {
-      const account = found(book.accounts, String(input['account']), 'account')
+      const account = found(book.accounts, String(input['account']))
       const difference = currentDifferences(setup.differences, book.accounts).find((each) => each.account.id === account.id)
       if (difference?.fixedOpening == null) throw new StepRefused(said.noOpening)
       changing(account.id)

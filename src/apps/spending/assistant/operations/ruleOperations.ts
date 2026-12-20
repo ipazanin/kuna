@@ -146,12 +146,12 @@ export function editRuleStep(
   loans: AppTargets<LinkTarget>,
   assets: readonly LinkTarget[],
 ): void {
-  const categoryOf = (value: unknown): RecordId => found(book.categories, idOf(value), 'category').id
-  const labelsOf = (refs: readonly string[]): RecordId[] => [...new Set(refs.map((ref) => found(book.labels, idOf(ref), 'label').id))]
-  const cashAccount = (): Account | null => (field['cash_account'] === null ? null : found(book.accounts, idOf(field['cash_account']), 'account'))
+  const categoryOf = (value: unknown): RecordId => found(book.categories, idOf(value)).id
+  const labelsOf = (refs: readonly string[]): RecordId[] => [...new Set(refs.map((ref) => found(book.labels, idOf(ref)).id))]
+  const cashAccount = (): Account | null => (field['cash_account'] === null ? null : found(book.accounts, idOf(field['cash_account'])))
   switch (operation) {
     case 'add-rule': {
-      const row = field['row'] === null ? null : found(book.transactions, idOf(field['row']), 'row')
+      const row = field['row'] === null ? null : found(book.transactions, idOf(field['row']))
       const conditions = row !== null ? [payeeCondition(row)].flatMap((condition) => condition ?? []) : conditionsOfStep(field['conditions'], book.accounts)
       if (conditions.length === 0) throw new StepRefused(words.refusals.rules.needsConditions)
       const draft: RuleDraft = {
@@ -166,7 +166,7 @@ export function editRuleStep(
       break
     }
     case 'change-rule': {
-      const rule = found(book.rules, idOf(field['rule']), 'rule')
+      const rule = found(book.rules, idOf(field['rule']))
       const typed: readonly unknown[] = field['conditions']
       const draft: RuleDraft = {
         conditions: typed.length === 0 ? rule.conditions : conditionsOfStep(field['conditions'], book.accounts),
@@ -180,13 +180,13 @@ export function editRuleStep(
       break
     }
     case 'move-rule': {
-      const rule = found(book.rules, idOf(field['rule']), 'rule')
+      const rule = found(book.rules, idOf(field['rule']))
       const tried = inTryingOrder(book.rules)
       if (tried.at(field['direction'] === 'up' ? 0 : -1) === rule) throw new StepRefused(field['direction'] === 'up' ? words.refusals.rules.alreadyFirst : words.refusals.rules.alreadyLast)
       edits.moving = { rule: rule.id, direction: field['direction'] === 'up' ? 'up' : 'down' }
       break
     }
     default:
-      edits.deleting.push(found(book.rules, idOf(field['rule']), 'rule'))
+      edits.deleting.push(found(book.rules, idOf(field['rule'])))
   }
 }

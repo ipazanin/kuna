@@ -1,4 +1,5 @@
 import { StepRefused } from './proposedWrites'
+import { words } from './words'
 import { workOf } from '../storage/application/recordWrites'
 import type { CheckedWrite } from '../storage/application/recordWrites'
 import type { Repository, UnitOfWork } from '../storage/application/repository'
@@ -77,7 +78,7 @@ export function cardRecords<Records>(read: Records, access: CardRecordsAccess<Re
   const unit: UnitOfWork = {
     of<R, P>(rules: WriteRules<R, P>): Repository<R, P> {
       const ruled = rules as WriteRules<unknown, unknown>
-      if (!access.holds(read, rules.kind)) throw new StepRefused(`The chat writes no ${rules.kind.noun.en.many} from this card.`)
+      if (!access.holds(read, rules.kind)) throw new StepRefused(words.stepRefusals.kindNotOnCard(rules.kind.noun))
       return {
         add: (record) => {
           staged.push({ rules: ruled, read: null, current: record })

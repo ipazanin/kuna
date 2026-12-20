@@ -1,3 +1,4 @@
+import type { RecordNoun } from '../storage/domain/recordKind'
 import { capitalised } from '../text/capitalised'
 import { language } from '../text/language'
 import type { Translation } from '../text/translation'
@@ -21,6 +22,15 @@ export const en = {
   nothingWouldChange: 'Nothing would change.',
   tooManyChanges: (changeCount: number, mostCount: number) => `That is ${changeCount} changes. A card holds ${mostCount}.`,
   proposeFewer: 'Propose fewer, and then the rest.',
+  /** Why a step every app's operations read the same way is refused. */
+  stepRefusals: {
+    notADay: (text: string) => `${text} does not read as a day such as 2026-10-31.`,
+    notOneOf: (field: string, choices: string) => `${field} is one of ${choices}.`,
+    recordGone: 'That record is no longer in the file.',
+    notAnAmount: (amount: number) => `${amount} is not an amount in euros of zero or more, with at most two decimals.`,
+    kindNotOnCard: (noun: RecordNoun) => `The chat writes no ${noun.en.many} from this card.`,
+    oneToACard: (operation: string) => `${operation} goes one to a card. Propose the first, and the next once it is answered.`,
+  },
   fileMade: (app: string) => `Kuna makes the ${app} file in this browser.`,
   fileRemovedAgain: 'The chat can remove it again while this page is open. Later, Delete on the app’s Settings removes it.',
   fileRemoved: (app: string) => `Kuna deletes the ${app} file from this browser, with all it holds.`,
@@ -55,6 +65,14 @@ export const hr: Translation<typeof en> = {
   nothingWouldChange: 'Ništa se ne bi promijenilo.',
   tooManyChanges: (changeCount, mostCount) => `Broj promjena: ${changeCount}. Kartica ih sadrži najviše ${mostCount}.`,
   proposeFewer: 'Predložite manje promjena, a zatim ostatak.',
+  stepRefusals: {
+    notADay: (text) => `${text} nije dan u obliku 2026-10-31.`,
+    notOneOf: (field, choices) => `Polje ${field} prima jedno od: ${choices}.`,
+    recordGone: 'Taj zapis više nije u datoteci.',
+    notAnAmount: (amount) => `${amount} nije iznos u eurima od nula ili više, s najviše dvije decimale.`,
+    kindNotOnCard: (noun) => `Razgovor s ove kartice ne zapisuje ${noun.hr.other}.`,
+    oneToACard: (operation) => `Kartica drži samo jednu operaciju ${operation}. Predložite prvu, a sljedeću kad se na nju odgovori.`,
+  },
   fileMade: (app) => `Kuna izrađuje datoteku aplikacije ${app} u ovom pregledniku.`,
   fileRemovedAgain: 'Razgovor je može ponovno ukloniti dok je ova stranica otvorena. Kasnije je uklanja Obriši u postavkama aplikacije.',
   fileRemoved: (app) => `Kuna briše datoteku aplikacije ${app} iz ovog preglednika, sa svime što drži.`,

@@ -23,7 +23,7 @@ export function picked(
   const rows = new Map<RecordId, Transaction>()
   const parts = new Set<RecordId>()
   for (const { entry, part } of given) {
-    const row = found(book.transactions, idOf(entry), 'entry')
+    const row = found(book.transactions, idOf(entry))
     rows.set(row.id, row)
     if (part === null) continue
     const named = itemsOf(row).find((item) => item.id === idOf(part))

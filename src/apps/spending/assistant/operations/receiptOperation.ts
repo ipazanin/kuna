@@ -237,7 +237,7 @@ function sentence(note: string): string {
 function cashAccountOf(field: Readonly<Record<string, never>>, book: SpendingBook, day: CivilDate, idOf: (value: unknown) => string): Account {
   const open = cashAccountsOn(book.accounts, EURO, day)
   if (field['account'] !== null) {
-    const account = found(book.accounts, idOf(field['account']), 'account')
+    const account = found(book.accounts, idOf(field['account']))
     if (!open.includes(account)) throw new StepRefused(words.refusals.receipts.cashAccountOpen)
     return account
   }
@@ -254,12 +254,12 @@ function placeOf(field: Readonly<Record<string, never>>, book: SpendingBook, rec
     const entry = idOf(field['entry'])
     const row = splittableRows(book).find((candidate) => candidate.id === entry)
     if (row === undefined) throw new StepRefused(said.entryCannotTake)
-    if (!paidOn(paid, found(book.accounts, row.account, 'account'))) throw new StepRefused(paid === 'cash' ? said.cashOnCardEntry : said.cardOnCashEntry)
+    if (!paidOn(paid, found(book.accounts, row.account))) throw new StepRefused(paid === 'cash' ? said.cashOnCardEntry : said.cardOnCashEntry)
     return rowPlace(row, book.items)
   }
   if (paid === 'cash') return { account: cashAccountOf(field, book, receipt.issuedOn, idOf) }
   if (field['account'] === null) throw new StepRefused(said.cardNeedsAccount)
-  const account: Account = found(book.accounts, idOf(field['account']), 'account')
+  const account: Account = found(book.accounts, idOf(field['account']))
   if (!receiptAccounts(book.accounts).includes(account) || !paidOn(paid, account)) throw new StepRefused(said.cardAccount)
   if (beforeStartDay(account, receipt.issuedOn)) throw new StepRefused(words.refusals.dayBeforeOpening)
   return { account }

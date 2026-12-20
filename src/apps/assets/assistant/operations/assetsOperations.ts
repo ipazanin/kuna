@@ -235,7 +235,7 @@ function planned(unit: UnitOfWork, { workbook, records }: OpenBooks<AssetsBooks>
   const storedAssetOf = (value: unknown): Asset => {
     const id = idOf(value)
     if (addedAssets.some((asset) => asset.id === id)) throw new StepRefused(words.refusals.changeOnLaterCard)
-    return found(workbook.readings.assets.facts, id, 'asset')
+    return found(workbook.readings.assets.facts, id)
   }
   const entryOf = (value: unknown): AssetWithValuations => {
     const id = idOf(value)
@@ -279,7 +279,7 @@ function planned(unit: UnitOfWork, { workbook, records }: OpenBooks<AssetsBooks>
         break
       }
       case 'change-valuation': {
-        const before = found(workbook.readings.valuations.facts, idOf(field['valuation']), 'valuation')
+        const before = found(workbook.readings.valuations.facts, idOf(field['valuation']))
         const value = field['value'] as number | null
         const texts = { date: (field['date'] as string | null) ?? before.date, value: value === null ? plainAmount(before.value) : amountText(value) }
         const terms = valuationTermsOf(texts, entryOf(before.asset), before)
@@ -287,7 +287,7 @@ function planned(unit: UnitOfWork, { workbook, records }: OpenBooks<AssetsBooks>
         break
       }
       case 'delete-valuation':
-        unit.of(VALUATION_WRITES).remove(found(workbook.readings.valuations.facts, idOf(field['valuation']), 'valuation'))
+        unit.of(VALUATION_WRITES).remove(found(workbook.readings.valuations.facts, idOf(field['valuation'])))
         break
       case 'add-asset-share': {
         const entry = entryOf(field['asset'])
@@ -298,14 +298,14 @@ function planned(unit: UnitOfWork, { workbook, records }: OpenBooks<AssetsBooks>
         break
       }
       case 'change-asset-share': {
-        const before = found(workbook.readings.assetShares.facts, idOf(field['shareChange']), 'change of your part')
+        const before = found(workbook.readings.assetShares.facts, idOf(field['shareChange']))
         const texts = { from: (field['from'] as string | null) ?? before.from, share: partText(field['share'] as number | null, before.share) }
         const terms = shareTermsOf(texts, entryOf(before.asset), before)
         unit.of(ASSET_SHARE_WRITES).change(before, { ...before, ...terms, note: ((field['note'] as string | null) ?? before.note).trim() })
         break
       }
       case 'delete-asset-share':
-        unit.of(ASSET_SHARE_WRITES).remove(found(workbook.readings.assetShares.facts, idOf(field['shareChange']), 'change of your part'))
+        unit.of(ASSET_SHARE_WRITES).remove(found(workbook.readings.assetShares.facts, idOf(field['shareChange'])))
         break
       default:
         throw new StepRefused(words.refusals.noSuchOperation)

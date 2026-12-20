@@ -94,7 +94,7 @@ export function isSharedCostStep(operation: string): boolean {
 function eventChoiceOf(book: SpendingBook, field: Readonly<Record<string, never>>, idOf: (value: unknown) => string): EventChoice | null {
   const rule = choiceOf(EVENT_RULES, field['eventRule'], 'eventRule')
   if (field['event'] !== null && rule !== null) throw new StepRefused(words.refusals.sharedCosts.eventOrRule)
-  if (field['event'] !== null) return found(book.events, idOf(field['event']), 'event').id
+  if (field['event'] !== null) return found(book.events, idOf(field['event'])).id
   if (rule === null) return null
   return rule === 'on-its-day' ? BY_DAYS : OUT_OF_EVENTS
 }
@@ -102,9 +102,9 @@ function eventChoiceOf(book: SpendingBook, field: Readonly<Record<string, never>
 /** What the step sets on a shared cost, with what it leaves null as `held` has it. */
 function draftOf(book: SpendingBook, field: Readonly<Record<string, never>>, idOf: (value: unknown) => string, held: SharedCostDraft | null): SharedCostDraft {
   const day = field['day'] === null ? held?.day : dayOf(field['day'])
-  const category = field['category'] === null ? held?.category : found(book.categories, idOf(field['category']), 'category').id
+  const category = field['category'] === null ? held?.category : found(book.categories, idOf(field['category'])).id
   if (day === undefined || category === undefined) throw new StepRefused(words.refusals.sharedCosts.needsDayAndCategory)
-  const labels = field['labels'] === null ? (held?.labels ?? []) : [...new Set((field['labels'] as readonly string[]).map((label) => found(book.labels, idOf(label), 'label').id))]
+  const labels = field['labels'] === null ? (held?.labels ?? []) : [...new Set((field['labels'] as readonly string[]).map((label) => found(book.labels, idOf(label)).id))]
   return {
     day,
     payee: (field['payee'] as string | null) ?? held?.payee ?? '',
@@ -138,7 +138,7 @@ export function writeSharedCostStep(
     leaveSharedCost(unit, records, book.sharedCosts, rows, parts)
     return null
   }
-  const sharedCost = found(book.sharedCosts, idOf(field['sharedCost']), 'shared cost')
+  const sharedCost = found(book.sharedCosts, idOf(field['sharedCost']))
   if (operation === 'delete-shared-cost') {
     deleteSharedCost(unit, records, sharedCost)
     return null

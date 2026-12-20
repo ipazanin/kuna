@@ -141,8 +141,8 @@ function plannedSteps(
     // The chat checked the input against this operation's schema, so each field has the type the schema gives it.
     const field = input as Readonly<Record<string, never>>
     const book = readSpendingBook(records())
-    const accountOf = (value: unknown): Account => found(book.accounts, idOf(value), 'account')
-    const rowOf = (value: unknown): Transaction => found(book.transactions, idOf(value), 'row')
+    const accountOf = (value: unknown): Account => found(book.accounts, idOf(value))
+    const rowOf = (value: unknown): Transaction => found(book.transactions, idOf(value))
     if (isLabelStep(operation)) {
       madeAs(as, writeLabelStep(unit, book, records(), operation, field, idOf)?.id)
       continue

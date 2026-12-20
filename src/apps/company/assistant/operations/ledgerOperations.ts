@@ -301,7 +301,7 @@ function ruleLabelIdsOf(card: CompanyCard) {
 function ruleLabelsFrom(card: CompanyCard, refs: readonly string[] | null, kept: readonly RecordId[]): readonly RecordId[] {
   if (refs === null) return kept
   if (refs.length > 0 && !storesItems(card.records())) throw new StepRefused(words.labelsNeedItems)
-  return [...new Set(refs.map((ref) => found(card.workbook.labels, card.idOf(ref), 'label').id))]
+  return [...new Set(refs.map((ref) => found(card.workbook.labels, card.idOf(ref)).id))]
 }
 
 function addRule(card: CompanyCard, step: ProposalStep): void {
