@@ -179,6 +179,8 @@ export const en = {
     lookAlikeCopied: 'Copied:',
     lookAlikeInKuna: 'In Kuna:',
     warns: 'Check this. It says where money or mail goes.',
+    /** Read aloud before the working under a figure the chat had Kuna work out, which shows with only an icon. */
+    workedOutAs: 'Worked out:',
     empty: 'nothing',
     failed: 'Kuna could not write this card.',
     notWritten: (reason: string) => `Nothing was written. ${reason}`,
@@ -406,6 +408,7 @@ export const hr: Translation<typeof en> = {
     lookAlikeCopied: 'Prepisano:',
     lookAlikeInKuna: 'U Kuni:',
     warns: 'Provjerite ovo. Određuje kamo idu novac ili pošta.',
+    workedOutAs: 'Izračun:',
     empty: 'ništa',
     failed: 'Kuna nije mogla zapisati ovu karticu.',
     notWritten: (reason) => `Ništa nije upisano. ${reason}`,

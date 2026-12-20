@@ -7,13 +7,18 @@ import type { ChatTools } from '../src/shared/ai/application/chatTools'
 import type { WorkOutTerm } from '../src/shared/ai/application/chatSums'
 import type { ModelPort, ModelReply, ModelRequest, ToolCall } from '../src/shared/ai/application/modelPort'
 import { runChatTurn } from '../src/shared/ai/application/runChatTurn'
+import { proposeChanges } from '../src/shared/ai/application/chatProposals'
+import { DEVICE_SETTING } from '../src/shared/app/assistantOperations'
+import type { AppProposer, AssistantOperation, CheckedProposal, ProposalStep } from '../src/shared/app/assistantOperations'
+import { NUMBER, PART_AMOUNT, inputOf } from '../src/shared/app/operationInput'
+import { formatMoney } from '../src/shared/money/moneyFormat'
 import { chatRefs } from '../src/shared/ai/domain/chatRefs'
 import { NO_TOKENS } from '../src/shared/ai/domain/modelUsage'
 import type { AssistantReport } from '../src/shared/app/assistantReader'
 import { en } from '../src/shared/app/words'
 import { accountMoneyFromCents } from '../src/shared/money/accountMoney'
 import { EURO, currencyCodeOf } from '../src/shared/money/currencyCode'
-import { moneyFromCents } from '../src/shared/money/money'
+import { moneyFromAmount, moneyFromCents } from '../src/shared/money/money'
 import { newPseudonyms } from '../src/shared/privacy/domain/pseudonyms'
 import { kunaAssistant } from '../src/shell/assistant/kunaAssistant'
 import { KUNA_CHAT } from '../src/shell/assistant/kunaChat'
@@ -134,7 +139,16 @@ describe('a sum the chat works out through Kuna', () => {
     expect(end.kind).toBe('answer')
     const text = end.kind === 'answer' ? end.text : ''
     const left = /so \[(f\d+)\] is left/.exec(text)?.[1]
-    expect(reads.refs.figureOf(left!)).toEqual({ of: 'app', cents: 12_000, currency: EURO, ref: left })
+    expect(reads.refs.figureOf(left!)).toEqual({
+      of: 'app',
+      cents: 12_000,
+      currency: EURO,
+      ref: left,
+      working: [
+        { minus: false, amount: { of: 'app', cents: 30_000, currency: EURO }, times: null, over: null },
+        { minus: true, amount: { of: 'app', cents: 18_000, currency: EURO }, times: null, over: null },
+      ],
+    })
     expect(reads.refs.holdsStrayFigure(text)).toBe(false)
   })
 
@@ -201,6 +215,106 @@ describe('a sum the chat works out through Kuna', () => {
         en.sumRefusals.noAmounts,
       ].map((text) => [true, text]),
     )
+  })
+
+  describe('on a card', () => {
+    const BOOK_AMOUNT: AssistantOperation = {
+      name: 'book-amount',
+      about: 'Books an amount.',
+      input: inputOf({ amount: NUMBER, parts: { type: 'array', items: inputOf({ amount: PART_AMOUNT }) }, count: NUMBER }),
+      refs: {},
+      amounts: ['amount', 'parts.amount'],
+      creates: null,
+      alone: false,
+      example: { amount: 12.5, parts: [], count: 1 },
+    }
+
+    /** A proposer whose card shows each amount a step was handed, as an app's card words it, and keeps the steps it checked. */
+    function proposerOf(checked: ProposalStep[]): AppProposer {
+      return {
+        operations: [BOOK_AMOUNT],
+        readsBooks: false,
+        async check(title, steps) {
+          checked.push(...steps)
+          const amounts = steps.map((step) => step.input['amount'] as number)
+          const fields = amounts.map((amount) => ({ name: 'Amount', before: null, after: formatMoney(moneyFromAmount(amount)), warns: false }))
+          return {
+            title,
+            count: 1,
+            groups: [{ verb: 'add', noun: DEVICE_SETTING, notes: [], lines: [{ label: 'Dinner', fields: [...fields, { name: 'Note', before: null, after: 'Half', warns: false }], warning: null }] }],
+            outside: [],
+            undoable: true,
+            heldBack: null,
+            held: {},
+          }
+        },
+      }
+    }
+
+    async function proposed(reads: ChatReads, input: Readonly<Record<string, unknown>>) {
+      const checked: ProposalStep[] = []
+      const shown: CheckedProposal[] = []
+      const answer = await proposeChanges(
+        { app: 'spending', title: 'Book my half', steps: [{ op: 'book-amount', input: JSON.stringify(input), as: null }], next: false },
+        new Map([['spending', proposerOf(checked)]]),
+        reads,
+        [],
+        [],
+        (_app, proposal) => shown.push(proposal),
+      )
+      return { answer, checked, shown }
+    }
+
+    it('turns a worked-out figure in an amount field into its number before the app plans the step, inside a list too', async () => {
+      const reads = readsOf()
+      reads.refs.noteFiguresIn('half of 180 €')
+      const half = refOf((await workOut(reads, [term('180.00', { sign: '-', currency: 'EUR', over: 2 })])).text)
+
+      const { answer, checked } = await proposed(reads, { amount: half, parts: [{ amount: `[${half}]` }, { amount: null }], count: 2 })
+
+      expect(answer.isError).toBe(false)
+      expect(checked[0]!.input).toEqual({ amount: -90, parts: [{ amount: -90 }, { amount: null }], count: 2 })
+    })
+
+    it('shows the working on a quiet line under the figure it worked out, and on no other field', async () => {
+      const reads = readsOf()
+      reads.refs.noteFiguresIn('I paid 300 € and the dinner was 180 €')
+      const left = refOf((await workOut(reads, [term('300.00', { currency: 'EUR' }), term('180.00', { sign: '-', currency: 'EUR', over: 2 })])).text)
+
+      const { shown } = await proposed(reads, { amount: left, parts: [], count: 1 })
+
+      const [amount, note] = shown[0]!.groups[0]!.lines[0]!.fields
+      expect(amount!.working).toEqual([
+        { minus: false, amount: { of: 'app', cents: 30_000, currency: EURO }, times: null, over: null },
+        { minus: true, amount: { of: 'app', cents: 18_000, currency: EURO }, times: null, over: 2 },
+      ])
+      expect(note!.working).toBeUndefined()
+    })
+
+    it('shows no working for a figure read rather than worked out, which an amount field still takes', async () => {
+      const reads = readsOf()
+      const read = reads.refs.figureRef('report/payment', { of: 'app', cents: moneyFromCents(30_000), currency: EURO })
+
+      const { checked, shown } = await proposed(reads, { amount: read, parts: [], count: 1 })
+
+      expect(checked[0]!.input['amount']).toBe(300)
+      expect(shown[0]!.groups[0]!.lines[0]!.fields[0]!.working).toBeUndefined()
+    })
+
+    it('refuses text in an amount field that is no figure Kuna handed out, and a ref in a number field the operation names no amount', async () => {
+      const reads = readsOf()
+      const read = reads.refs.figureRef('report/payment', { of: 'app', cents: moneyFromCents(30_000), currency: EURO })
+
+      for (const input of [
+        { amount: 'f99', parts: [], count: 1 },
+        { amount: '120.00', parts: [], count: 1 },
+        { amount: 1, parts: [], count: read },
+      ]) {
+        const { answer, checked } = await proposed(reads, input)
+        expect(answer.isError).toBe(true)
+        expect(checked).toEqual([])
+      }
+    })
   })
 
   it('refuses in Croatian when the chat is in Croatian', async () => {

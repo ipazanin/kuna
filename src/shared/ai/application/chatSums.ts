@@ -7,7 +7,7 @@ import type { Decimal } from '../../money/decimal'
 import { moneyFromAmount, moneyFromCents, plainAmount } from '../../money/money'
 import { workedSum } from '../../money/workedSum'
 import type { WorkedTerm } from '../../money/workedSum'
-import type { FigureAmount } from '../domain/chatRefs'
+import type { FigureAmount, WorkedOperand } from '../domain/chatRefs'
 import { refusal } from './chatReads'
 import type { ChatReads, ChatToolAnswer } from './chatReads'
 
@@ -74,7 +74,8 @@ export function workOut({ terms }: WorkOutInput, reads: ChatReads): ChatToolAnsw
   if (currencies.size > 1 || currency === undefined) return refusal(words.sumRefusals.twoCurrencies)
   const cents = workedSum(worked)
   if (cents === null) return refusal(words.sumRefusals.notAPlainNumber)
-  const amount: FigureAmount = ofAccount ? { of: 'account', cents: accountMoneyFromCents(cents), currency } : { of: 'app', cents: moneyFromCents(cents), currency }
-  const ref = reads.refs.figureRef(`work_out/${JSON.stringify(terms)}`, amount)
+  const amountOf = (cents: number): FigureAmount => (ofAccount ? { of: 'account', cents: accountMoneyFromCents(cents), currency } : { of: 'app', cents: moneyFromCents(cents), currency })
+  const working = terms.map((term, at): WorkedOperand => ({ minus: term.sign === '-', amount: amountOf(worked[at]!.cents), times: term.times, over: term.over }))
+  const ref = reads.refs.figureRef(`work_out/${JSON.stringify(terms)}`, amountOf(cents), working)
   return { text: JSON.stringify({ computedBy: 'Kuna', ref, amount: `${plainAmount(cents)} ${currency}` }), isError: false }
 }

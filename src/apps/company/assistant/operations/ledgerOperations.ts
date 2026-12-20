@@ -161,6 +161,7 @@ const OPERATIONS: readonly AssistantOperation[] = [
       parts: { type: 'array', items: inputOf({ part: TEXT_OR_NULL, amount: PART_AMOUNT, category: TEXT, note: TEXT }) },
     }),
     refs: { row: ROW, 'parts.part': SPLIT_PART, 'parts.category': CATEGORY },
+    amounts: ['parts.amount'],
     creates: null,
     alone: false,
     example: {

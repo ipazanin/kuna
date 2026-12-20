@@ -78,6 +78,7 @@ const OPERATIONS: readonly AssistantOperation[] = [
       paidBy: PAID_BY_ITEMS,
     }),
     refs: { client: CLIENT_RECORDS.name, paidBy: ITEM_RECORDS.name },
+    amounts: ['lines.amount'],
     creates: null,
     alone: false,
     example: {
@@ -107,6 +108,7 @@ const OPERATIONS: readonly AssistantOperation[] = [
       paidBy: PAID_BY_ITEMS,
     }),
     refs: { invoice: INVOICE_RECORDS.name, client: CLIENT_RECORDS.name, paidBy: ITEM_RECORDS.name },
+    amounts: ['lines.amount'],
     creates: null,
     alone: false,
     example: {
@@ -137,6 +139,7 @@ const OPERATIONS: readonly AssistantOperation[] = [
       'Adds a row to the billing plan: something to invoice a client from the day it becomes billable, such as a monthly fee on the last day of the worked month. Rows of one kind share their item text.',
     input: inputOf({ item: TEXT, date: TEXT, amount: NUMBER, client: TEXT, description: TEXT }),
     refs: { client: CLIENT_RECORDS.name },
+    amounts: ['amount'],
     creates: null,
     alone: false,
     example: { item: 'Hotel', date: '2026-11-12', amount: 180, client: 'client', description: 'Hotel for the November workshop' },
@@ -146,6 +149,7 @@ const OPERATIONS: readonly AssistantOperation[] = [
     about: 'Fixes a row of the billing plan. Null leaves a field as it is.',
     input: inputOf({ row: TEXT, item: TEXT_OR_NULL, date: TEXT_OR_NULL, amount: NUMBER_OR_NULL, client: TEXT_OR_NULL, description: TEXT_OR_NULL }),
     refs: { row: BILLING_RECORDS.name, client: CLIENT_RECORDS.name },
+    amounts: ['amount'],
     creates: null,
     alone: false,
     example: { row: 'billing-item', item: null, date: null, amount: 7300, client: null, description: null },

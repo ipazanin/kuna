@@ -18,6 +18,7 @@ export const LIMIT_OPERATIONS: readonly AssistantOperation[] = [
       'A monthly limit in euros on a spending category from a month on. With due, the month it falls due, a yearly cost of amount, set aside month by month and due every 12 months. Zero ends it.',
     input: inputOf({ category: TEXT, from: TEXT, amount: NUMBER, due: TEXT_OR_NULL }),
     refs: { category: CATEGORY_RECORDS.name },
+    amounts: ['amount'],
     creates: null,
     alone: false,
     example: { category: 'category', from: '2026-11', amount: 150, due: null },

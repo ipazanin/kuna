@@ -1,5 +1,6 @@
 import type { RouteLocationRaw } from 'vue-router'
 
+import type { WorkedOperand } from '../ai/domain/chatRefs'
 import type { StrictSchema } from '../ai/domain/strictSchema'
 import type { RecordNoun } from '../storage/domain/recordKind'
 
@@ -25,6 +26,11 @@ export interface AssistantOperation {
   readonly noneRefs?: readonly string[]
   /** What it creates that a later step may name by `$`, or null. */
   readonly creates: string | null
+  /**
+   * The input's fields of money a person would type, which also take the ref of a figure Kuna handed out, such as a sum work_out
+   * worked out, and get its number. A field of a list's items is named as in `refs`, such as `parts.amount`.
+   */
+  readonly amounts?: readonly string[]
   /** Text fields where an alias stands for every way its person was written, so the step gets the list, such as the words of a rule. */
   readonly spellings?: readonly string[]
   /** Goes one to a card, as a new category does. */
@@ -89,6 +95,8 @@ export interface ProposalField {
   readonly after: string | null
   /** It says where money or mail goes, so the card marks it. */
   readonly warns: boolean
+  /** The amounts Kuna worked the figure out from for the chat, which the card shows under it. Left out for a figure no sum made. */
+  readonly working?: readonly WorkedOperand[]
 }
 
 /** One record on the card, by its name on screen, with the fields that say where money or mail goes first. */

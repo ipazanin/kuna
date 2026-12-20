@@ -1198,6 +1198,51 @@ export function chatSplitFlowIn(language) {
 }
 
 /**
+ * On the sample Spending file with a made-up key kept: asked what is left of 300 € after half of a 180 € dinner and to book the half,
+ * the chat answers with Kuna's own figures, none flagged, and proposes the half as an entry whose amount shows its working under it.
+ * Accept writes it and Undo takes it back.
+ */
+export function chatWorkedSumFlowIn(language) {
+  const words = ASSIST_WORDS[language]
+  const request =
+    language === 'en' ? 'Work out what is left of my 300 € after half of the 180 € dinner, and book my half' : 'Izračunaj koliko mi ostaje od 300 € nakon pola večere od 180 € i knjiži moju polovinu'
+  const halfOfTheDinner = language === 'en' ? ['€180.00 ÷ 2'] : ['180,00', '€ ÷ 2']
+  return async (page, { press, shoot: shootAs, inspect }) => {
+    const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
+    try {
+      await keepAiKey(page)
+      await openChat(page, press)
+      await sendInChat(page, press, request)
+      await allowIfAsked(page, press)
+      const card = await newestCard(page, 1, 'the chat proposed no card for the worked-out half')
+      await page.waitForSelector('[data-testid="chat-answer"] [data-testid="chat-figure"]', { visible: true, timeout: 15_000 }).catch(() => {
+        throw new Error("the answer quotes none of Kuna's worked-out figures")
+      })
+      if (await page.$('[data-testid="chat-stray"]')) throw new Error('a figure Kuna worked out, or one the person typed, was flagged')
+      await elementSays(page, '[data-testid="chat-proposal-working"]', halfOfTheDinner, 'the card does not show how its amount was worked out under it')
+      await delay(300)
+      await acceptLooksReady(page)
+      await inspect?.('the card whose amount the chat worked out')
+      await shoot('chat-worked-sum')
+      await press(await card.$('[data-testid="chat-proposal-accept"]'))
+      await card.waitForSelector('[data-testid="chat-proposal-done"]', { visible: true, timeout: 15_000 }).catch(async () => {
+        const refused = await page.evaluate(() => document.querySelector('[data-testid="chat-proposal-refused"]')?.textContent)
+        throw new Error(`Accept did not land: ${refused}`)
+      })
+      await press(await card.$('[data-testid="chat-proposal-undo"]'))
+      await page
+        .waitForFunction((held, text) => held.textContent?.includes(text) ?? false, { timeout: 10_000 }, card, words.proposal.undone)
+        .catch(() => {
+          throw new Error('Undo did not say it was undone')
+        })
+    } finally {
+      await newChat(page, press)
+      await forgetAssist(page)
+    }
+  }
+}
+
+/**
  * On the sample Spending file with a made-up key kept: asked to label last month's three largest payments, the chat proposes a card that
  * adds the Renovation label and puts it on them, which Accept writes and Undo takes back.
  */

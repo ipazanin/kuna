@@ -204,12 +204,12 @@ describe('the chat’s tools in each AI company’s strict mode', () => {
   })
 
   // A model writes each step's input as a JSON string, which Kuna checks against the operation's schema as strict mode would.
-  it.each([...APP_OPERATIONS])("keeps each operation's input of %s in the strict subset, with each ref at a field the input holds", (_app, operations) => {
+  it.each([...APP_OPERATIONS])("keeps each operation's input of %s in the strict subset, with each ref and each amount at a field the input holds", (_app, operations) => {
     for (const operation of operations) {
       const input = operation.input as unknown as Schema
       expect(schemaProblems(input), operation.name).toEqual([])
       expect(
-        Object.keys(operation.refs).filter((path) => !holdsPath(input, path.split('.'))),
+        [...Object.keys(operation.refs), ...(operation.amounts ?? [])].filter((path) => !holdsPath(input, path.split('.'))),
         operation.name,
       ).toEqual([])
     }

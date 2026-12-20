@@ -1,8 +1,11 @@
 import { ATTACHMENT_REF, NONE_REF, cardWarnings } from '../../app/assistantOperations'
-import type { AppProposer, CheckedProposal, ProposalStep } from '../../app/assistantOperations'
+import type { AppProposer, CheckedProposal, ProposalField, ProposalStep } from '../../app/assistantOperations'
 import { words } from '../../app/words'
+import { plainAmount } from '../../money/money'
 import type { ChatAttachment } from '../domain/chatAttachments'
+import type { ChatFigure, ChatRefs } from '../domain/chatRefs'
 import { schemaProblems } from '../domain/strictSchema'
+import { figuresIn } from '../domain/writtenFigures'
 import type { Pseudonyms } from '../../privacy/domain/pseudonyms'
 import { NOT_ALLOWED, labelLeaving, refusal } from './chatReads'
 import type { ChatReads, ChatToolAnswer } from './chatReads'
@@ -16,15 +19,64 @@ export interface ProposeInput {
 }
 
 const TEMPORARY_NAME = /^\$[a-z0-9]+$/i
+const FIGURE_REF = /^\[?(f\d+)\]?$/
 const REFUSED_ABOUT_AN_EMPLOYEE = 'Kuna refused a step for a reason that names an employee, which stays on this device while Anonymise is on. Say so.'
 
-function parsed(input: string): Readonly<Record<string, unknown>> | null {
+function parsed(input: string): Record<string, unknown> | null {
   try {
     const value: unknown = JSON.parse(input)
-    return value !== null && typeof value === 'object' && !Array.isArray(value) ? (value as Readonly<Record<string, unknown>>) : null
+    return value !== null && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : null
   } catch {
     return null
   }
+}
+
+/** The figures a proposal's amounts named by ref, and whether one named no figure Kuna handed out. */
+interface NamedFigures {
+  readonly figures: ChatFigure[]
+  unknown: boolean
+}
+
+/**
+ * Puts the figure's number in place of a figure's ref at `path` of a record, an amount field the operation names. A list on
+ * the way is read entry by entry, so `parts.amount` reaches each part. A number or a null stays, and text that is no figure's
+ * ref is noted as unknown.
+ */
+function figuresInPlace(record: Record<string, unknown>, path: readonly string[], refs: ChatRefs, named: NamedFigures): void {
+  const [name, ...inner] = path
+  if (name === undefined || !Object.hasOwn(record, name)) return
+  const held = record[name]
+  if (inner.length > 0) {
+    for (const object of Array.isArray(held) ? held : [held]) {
+      if (object !== null && typeof object === 'object' && !Array.isArray(object)) figuresInPlace(object as Record<string, unknown>, inner, refs, named)
+    }
+    return
+  }
+  if (typeof held !== 'string') return
+  const figure = refs.figureOf(FIGURE_REF.exec(held.trim())?.[1] ?? '')
+  if (figure === null) {
+    named.unknown = true
+    return
+  }
+  named.figures.push(figure)
+  record[name] = Number(plainAmount(figure.cents))
+}
+
+/** A field with the working of the worked-out figure its new value shows, matched by the amount, of either sign. */
+function fieldWithWorking(field: ProposalField, worked: readonly ChatFigure[]): ProposalField {
+  if (field.after === null) return field
+  const shown = figuresIn(field.after).flatMap((figure) => (figure.kind === 'amount' ? figure.cents : []))
+  const working = worked.find((figure) => shown.includes(Math.abs(figure.cents)))?.working
+  return working === undefined ? field : { ...field, working }
+}
+
+/** The card with the working under each figure a step took from a sum Kuna worked out, on its narrower way too. */
+function withWorking(proposal: CheckedProposal, figures: readonly ChatFigure[]): CheckedProposal {
+  const worked = figures.filter((figure) => figure.working !== undefined)
+  if (worked.length === 0) return proposal
+  const groups = proposal.groups.map((group) => ({ ...group, lines: group.lines.map((line) => ({ ...line, fields: line.fields.map((field) => fieldWithWorking(field, worked)) })) }))
+  const narrower = proposal.narrower === undefined ? {} : { narrower: { ...proposal.narrower, proposal: withWorking(proposal.narrower.proposal, figures) } }
+  return { ...proposal, groups, ...narrower }
 }
 
 /** A value with every alias and token Kuna handed out back as what it stands for, inside lists and objects too, such as a statement's rows. */
@@ -77,13 +129,24 @@ function spelledItems(items: readonly unknown[], names: readonly string[], pseud
  * `Person 3` and the record holds the name. A field the operation lists under `spellings` gets every way the person was
  * written, so a rule covers each, and so does a list field of a list's items named as `list.field`. A field of refs holds one
  * ref or a list of them, and a ref may sit in an object or in a list's items, named by its path such as `list.object.field`.
- * Or why not, in a sentence.
+ * A figure's ref in a field the operation lists under `amounts` becomes the figure's number before the app plans the step,
+ * and the figure goes into `named`. Or why not, in a sentence.
  */
-function resolvedStep(app: string, proposer: AppProposer, step: ProposeInput['steps'][number], names: Set<string>, reads: ChatReads, attachments: readonly ChatAttachment[]): ProposalStep | string {
+function resolvedStep(
+  app: string,
+  proposer: AppProposer,
+  step: ProposeInput['steps'][number],
+  names: Set<string>,
+  reads: ChatReads,
+  attachments: readonly ChatAttachment[],
+  named: NamedFigures,
+): ProposalStep | string {
   const operation = proposer.operations.find((candidate) => candidate.name === step.op)
   if (operation === undefined) return `There is no such operation. Take it from ${app}/op.`
   const input = parsed(step.input)
   if (input === null) return `The input of ${operation.name} is not a JSON object.`
+  for (const path of operation.amounts ?? []) figuresInPlace(input, path.split('.'), reads.refs, named)
+  if (named.unknown) return `${operation.name}: an amount is text that is not the ref of a figure Kuna handed out in this chat. Write a number, or the ref work_out returned.`
   const problems = schemaProblems(input, operation.input)
   if (problems.length > 0) return `${operation.name}: ${problems.join('. ')}. Its page ${app}/op/${operation.name} shows its input and an example that works.`
   /** The id a ref stands for, a `$` name as it is, or null for neither. */
@@ -143,9 +206,10 @@ export async function proposeChanges(
   if (proposer === undefined) return refusal('Nothing can be proposed in that app yet. Say what to do and link its screen.')
   if (input.steps.length === 0) return refusal('A proposal needs at least one step.')
   const names = new Set<string>()
+  const named: NamedFigures = { figures: [], unknown: false }
   const steps: ProposalStep[] = []
   for (const step of input.steps) {
-    const resolved = resolvedStep(input.app, proposer, step, names, reads, attachments)
+    const resolved = resolvedStep(input.app, proposer, step, names, reads, attachments, named)
     if (typeof resolved === 'string') return refusal(resolved)
     steps.push(resolved)
   }
@@ -157,7 +221,7 @@ export async function proposeChanges(
     const sent = checked.refused.map((reason) => labelLeaving(reason, reads) ?? REFUSED_ABOUT_AN_EMPLOYEE).join(' ')
     return { text: sent, isError: true, read: { kind: 'refusal', app: reads.readers.get(input.app)?.name ?? input.app } }
   }
-  showProposal(input.app, checked, input.next)
+  showProposal(input.app, withWorking(checked, named.figures), input.next)
   const shown = `The card shows ${checked.count} changes. Nothing is written until the person accepts.`
   const warned = cardWarnings(checked)
   const told = [

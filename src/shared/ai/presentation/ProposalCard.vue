@@ -16,6 +16,7 @@ import { CHAT_APPS } from './chatApps'
 import { settleProposal, shownOnScreen, undoProposal } from './chatSession'
 import type { ChatProposal } from './chatLine'
 import { words } from './words'
+import { workingLine } from './workingLine'
 
 /**
  * What the chat proposes, in Kuna's words from the app's dry run, with the model's title apart. The only way a proposal
@@ -170,6 +171,10 @@ async function undo(event: Event): Promise<void> {
             <NoteLine v-if="line.warning !== null" tone="warning" data-testid="chat-proposal-line-warning">{{ line.warning }}</NoteLine>
             <template v-for="field in line.fields" :key="field.name">
               <p class="type-caption wrap-anywhere" :class="{ 'text-warning': field.warns }" data-testid="chat-proposal-field">{{ field.name }}: {{ fieldText(group.verb, field) }}</p>
+              <NoteLine v-if="field.working !== undefined" icon="i-lucide-calculator" class="ms-3" data-testid="chat-proposal-working">
+                <span class="sr-only">{{ `${words.proposal.workedOutAs} ` }}</span
+                >{{ workingLine(field.working) }}
+              </NoteLine>
               <NoteLine v-if="field.warns" tone="warning" data-testid="chat-proposal-warning">{{ words.proposal.warns }}</NoteLine>
             </template>
           </li>

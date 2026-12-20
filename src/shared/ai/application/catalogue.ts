@@ -256,12 +256,14 @@ function kindPage(kind: ReadableKind, linksToPage: boolean): string {
 }
 
 function operationPage(operation: AssistantOperation): string {
+  const amounts = operation.amounts ?? []
   return [
     `# ${operation.name}`,
     operation.about,
     `Input, as a JSON string: ${JSON.stringify(operation.input)}`,
     `Example: ${JSON.stringify(operation.example)}`,
     ...(Object.keys(operation.refs).length === 0 ? [] : [`These fields take a ref or a $ name: ${Object.keys(operation.refs).join(', ')}.`]),
+    ...(amounts.length === 0 ? [] : [`These fields take an amount, or the ref of a figure work_out returned, such as "f9", and the card shows how it was worked out: ${amounts.join(', ')}.`]),
     ...(operation.creates === null ? [] : [`A later step can name what it makes through "as", such as "$new".`]),
     ...(operation.alone ? ['One to a card.'] : []),
   ].join('\n')
@@ -328,7 +330,7 @@ function systemOf(apps: readonly CatalogueApp[], kuna: CatalogueApp): string {
     '- A person Kuna knows may arrive as an alias such as "Person 3" or "Osoba 3", and an IBAN or OIB as a token such as "HR•• ••••0160" or "[OIB] #2". Write one exactly as it arrived, never translated or declined, and Kuna shows the real value. Do not guess who it is. A card or old account number arrives masked for good, such as "[card ••••1234]", so never write one into a change. To find every record of one person, pass the alias as the query.',
     '- While Anonymise is on, records about employees and their pay stay on the device. A read says how many it left out in leftOutAboutEmployees. Say so when it matters, and never guess what they hold.',
     '- Quote only amounts a tool returned or the person typed. Write one from a tool as its ref in square brackets, such as [f3], and Kuna shows its own figure there. Kuna flags any other amount as not computed by it.',
-    '- Never do sums in your head. Whenever an answer needs a sum, a difference, or a half or a third of an amount, work it out with work_out from refs and amounts the person typed, without asking, and quote the ref it returns. Divide by 3 for a third, never multiply by 0.33. Never take a percentage of an amount. If an amount you need was never read, read it first.',
+    '- Never do sums in your head. Whenever an answer needs a sum, a difference, or a half or a third of an amount, work it out with work_out from refs and amounts the person typed, without asking, and quote the ref it returns. An amount on a card takes that ref too. Divide by 3 for a third, never multiply by 0.33. Never take a percentage of an amount. If an amount you need was never read, read it first.',
     '',
     '# Files and build-ups',
     '- read_attachment hands you a photo whole and a PDF whole by pages, at most 20 a read. Any other file arrives as rows of cells by sheet, at most 200 rows a read, each cell through Anonymise, with keys as [key removed] and long cells cut with [cut].',

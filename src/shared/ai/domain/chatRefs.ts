@@ -8,8 +8,16 @@ import { figuresIn, holdsStrayFigure } from './writtenFigures'
 /** An amount Kuna computed, in the app's own currency or in an account's, as the figure says. */
 export type FigureAmount = { readonly of: 'app'; readonly cents: Money; readonly currency: CurrencyCode } | { readonly of: 'account'; readonly cents: AccountMoney; readonly currency: CurrencyCode }
 
-/** A figure Kuna computed and handed to the model under a ref. */
-export type ChatFigure = FigureAmount & { readonly ref: string }
+/** One amount of a sum Kuna worked out for the chat, added or taken away, and multiplied or divided by a plain number. */
+export interface WorkedOperand {
+  readonly minus: boolean
+  readonly amount: FigureAmount
+  readonly times: number | null
+  readonly over: number | null
+}
+
+/** A figure Kuna computed and handed to the model under a ref, with the amounts it was worked out from when the chat asked for a sum. */
+export type ChatFigure = FigureAmount & { readonly ref: string; readonly working?: readonly WorkedOperand[] }
 
 /** A figure's build-up a person tagged, which the chat holds in memory and `read_build_up` reads. */
 export type ChatBuildUp = Extract<ChatElementAbout, { readonly kind: 'build-up' }>
@@ -54,7 +62,7 @@ export interface ChatRefs {
   /** The ref of a build-up, the same one for the same build-up through the chat. */
   buildUpRef(buildUp: ChatBuildUp): string
   buildUpOf(ref: string): ChatBuildUp | null
-  figureRef(key: string, amount: FigureAmount): string
+  figureRef(key: string, amount: FigureAmount, working?: readonly WorkedOperand[]): string
   figureOf(ref: string): ChatFigure | null
   /** The ref of a law section, the same one for the same section through the chat. */
   lawRef(citation: LawCitation): string
@@ -112,12 +120,12 @@ export function chatRefs(numberedFrom: RefsHandedOut = NONE_HANDED_OUT): ChatRef
       return ref
     },
     buildUpOf: (ref) => buildUps.get(ref) ?? null,
-    figureRef(key, amount) {
+    figureRef(key, amount, working) {
       amounts.add(Math.abs(amount.cents))
       const held = figureRefs.get(key)
       if (held !== undefined && figures.get(held)?.cents === amount.cents) return held
       const ref = `f${figures.size + 1}`
-      figures.set(ref, { ...amount, ref })
+      figures.set(ref, working === undefined ? { ...amount, ref } : { ...amount, ref, working })
       figureRefs.set(key, ref)
       return ref
     },

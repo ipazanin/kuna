@@ -72,6 +72,7 @@ export const SPLIT_OPERATIONS: readonly AssistantOperation[] = [
       'parts.choices.labels': LABEL_RECORDS.name,
       'parts.choices.event': EVENT_RECORDS.name,
     },
+    amounts: ['parts.amount'],
     creates: null,
     alone: false,
     example: {

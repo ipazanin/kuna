@@ -342,6 +342,13 @@ describe('the catalogue', () => {
     expect(catalogue.system).toContain('Never take a percentage of an amount.')
   })
 
+  it("names on an operation's page the amount fields that take the ref of a figure work_out returned, and on no page of an operation without one", () => {
+    expect(catalogue.pages.get('spending/op/split-entry')).toContain(
+      'These fields take an amount, or the ref of a figure work_out returned, such as "f9", and the card shows how it was worked out: parts.amount.',
+    )
+    expect(catalogue.pages.get('spending/op/delete-entry')).not.toContain('work_out')
+  })
+
   describe('the automations', () => {
     it('reaches the chat from one more entry in an app, with no change to the chat', () => {
       const added = catalogueOf([appOf('loans', { ...LOANS_ASSISTANT, automations: [{ id: 'bank-letter', title: 'Bank letters', what: 'How.', setUpRoute: '/loans' }] }, ['/loans'])], KUNA)
