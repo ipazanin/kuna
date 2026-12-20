@@ -9,7 +9,6 @@ import { BY_DAYS, OUT_OF_EVENTS } from '../../workbook/domain/event'
 import type { EventChoice } from '../../workbook/domain/event'
 import type { SpendingBook, SpendingRecords } from '../../workbook/domain/readSpendingBook'
 import { isSplit, itemizedRow } from '../../workbook/domain/rowItems'
-import type { ItemizedRow } from '../../workbook/domain/rowItems'
 import { CATEGORY_RECORDS, EVENT_RECORDS, ITEM_RECORDS, LABEL_RECORDS, TRANSACTION_RECORDS } from '../../workbook/domain/spendingKinds'
 import type { Transaction } from '../../workbook/domain/transaction'
 import type { TransactionItem } from '../../workbook/domain/transactionItem'
@@ -160,8 +159,8 @@ export function givenPartPayee(records: SpendingRecords, payee: string | null): 
   return payee
 }
 
-/** Splits an entry by hand as the entry's Split does, and gives the entry with its new parts. */
-function splitEntry(unit: UnitOfWork, book: SpendingBook, records: SpendingRecords, field: Readonly<Record<string, never>>, idOf: (value: unknown) => string): ItemizedRow {
+/** Splits an entry by hand as the entry's Split does. */
+function splitEntry(unit: UnitOfWork, book: SpendingBook, records: SpendingRecords, field: Readonly<Record<string, never>>, idOf: (value: unknown) => string): void {
   const row = found(book.transactions, idOf(field['entry']), 'row')
   const given = field['parts'] as readonly {
     readonly part: string | null
@@ -204,11 +203,10 @@ function splitEntry(unit: UnitOfWork, book: SpendingBook, records: SpendingRecor
   const split = entrySplit(book, row, drafts)
   if ('refused' in split) throw new StepRefused(entryWords.split.refusals[split.refused])
   writeEntrySplit(unit, records, split)
-  return { row: split.row, items: split.parts }
 }
 
-/** Files a receipt's lines anew as the entry's edit page does, and gives the entry with its refiled lines. */
-function refileReceipt(unit: UnitOfWork, book: SpendingBook, records: SpendingRecords, field: Readonly<Record<string, never>>, idOf: (value: unknown) => string): ItemizedRow {
+/** Files a receipt's lines anew as the entry's edit page does. */
+function refileReceipt(unit: UnitOfWork, book: SpendingBook, records: SpendingRecords, field: Readonly<Record<string, never>>, idOf: (value: unknown) => string): void {
   const before = itemizedRow(book, found(book.transactions, idOf(field['entry']), 'row'))
   if (!book.receipts.some((receipt) => receipt.transaction === before.row.id)) throw new StepRefused(words.refusals.splits.noReceipt)
   const given = field['lines'] as readonly { readonly line: string; readonly category: string | null; readonly note: string | null; readonly payee: string | null }[]
@@ -221,18 +219,10 @@ function refileReceipt(unit: UnitOfWork, book: SpendingBook, records: SpendingRe
   const lines = refiledReceiptLines(book.categories, before.items, refiles)
   if ('refused' in lines) throw new StepRefused(lines.refused === 'not-a-receipt-line' ? words.refusals.splits.ownReceiptLine : entryWords.split.refusals[lines.refused])
   writeEntry(unit, records, before, { row: before.row, items: lines }, null)
-  return { row: before.row, items: lines }
 }
 
-/** Writes a split step through the writes the entry's edit page uses, and gives the entry with its new parts when they change. */
-export function writeSplitStep(
-  unit: UnitOfWork,
-  book: SpendingBook,
-  records: SpendingRecords,
-  operation: string,
-  field: Readonly<Record<string, never>>,
-  idOf: (value: unknown) => string,
-): ItemizedRow | null {
+/** Writes a split step through the writes the entry's edit page uses. */
+export function writeSplitStep(unit: UnitOfWork, book: SpendingBook, records: SpendingRecords, operation: string, field: Readonly<Record<string, never>>, idOf: (value: unknown) => string): void {
   if (operation === 'split-entry') return splitEntry(unit, book, records, field, idOf)
   if (operation === 'refile-receipt') return refileReceipt(unit, book, records, field, idOf)
   const row = found(book.transactions, idOf(field['entry']), 'row')
@@ -244,5 +234,4 @@ export function writeSplitStep(
     throw new StepRefused(words.refusals.splits.noReceipt)
   }
   removeSplitOf(unit, records, row)
-  return null
 }

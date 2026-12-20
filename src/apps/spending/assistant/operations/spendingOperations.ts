@@ -39,9 +39,8 @@ import { words } from '../words'
 import { importWithRules, rowsRulesWouldChange, writeRules } from '../../statements/application/statementWrites'
 import type { Account } from '../../workbook/domain/account'
 import { SPENDING_PARTS, readSpendingBook } from '../../workbook/domain/readSpendingBook'
-import type { SpendingBook, SpendingRecords } from '../../workbook/domain/readSpendingBook'
+import type { SpendingRecords } from '../../workbook/domain/readSpendingBook'
 import { codecOfSpendingKind } from '../../workbook/application/spendingCodecs'
-import type { ItemizedRow } from '../../workbook/domain/rowItems'
 import type { SpendingBooks } from '../../workbook/domain/spendingBooks'
 import type { Transaction } from '../../workbook/domain/transaction'
 import { fileNotOpen } from '../../../../shared/app/assistantOperations'
@@ -55,7 +54,6 @@ import { plural } from '../../../../shared/text/translation'
 import type { WorkbookStore } from '../../../../shared/storage/application/createWorkbookStore'
 import type { UnitOfWork } from '../../../../shared/storage/application/repository'
 import { cardRecords, partsAccess, recordsAfter } from '../../../../shared/app/cardRecords'
-import { recordsOf } from '../../../../shared/storage/domain/recordsRead'
 
 /** Every change the chat can propose in Spending. Each calls the write functions the screens use. A setting that is not listed here cannot be proposed, whatever a model asks. */
 export const SPENDING_OPERATIONS: readonly AssistantOperation[] = [
@@ -85,15 +83,6 @@ export const SPENDING_OPERATIONS: readonly AssistantOperation[] = [
 
 const IMPORTING: ReadonlySet<string> = new Set([IMPORT_STATEMENT.name, ...READING_RECIPES])
 
-/** The book with an entry in place of the row of its id, with its parts in place of the row's. */
-function withEntry(book: SpendingBook, entry: ItemizedRow): SpendingBook {
-  return {
-    ...book,
-    transactions: book.transactions.map((held) => (held.id === entry.row.id ? entry.row : held)),
-    items: [...book.items.filter((part) => part.transaction !== entry.row.id), ...entry.items],
-  }
-}
-
 /** How a card reaches the Spending file's records, by the part that holds each kind. */
 const SPENDING_CARD_RECORDS = partsAccess<SpendingRecords>(SPENDING_PARTS, codecOfSpendingKind)
 
@@ -118,14 +107,13 @@ function planned(
     return NO_WARNINGS
   }
   const staged = cardRecords(books.records, SPENDING_CARD_RECORDS)
-  const warnings = plannedSteps(staged.unit, books.workbook, staged.records, steps, ports, loans, kept, onlyNew)
+  const warnings = plannedSteps(staged.unit, staged.records, steps, ports, loans, kept, onlyNew)
   staged.writeInto(unit)
   return warnings
 }
 
 function plannedSteps(
   unit: UnitOfWork,
-  workbook: SpendingBook,
   records: () => SpendingRecords,
   steps: readonly ProposalStep[],
   ports: SpendingPorts,
@@ -134,7 +122,6 @@ function plannedSteps(
   onlyNew: boolean,
 ): CardWarnings {
   if (steps.some((step) => step.operation === ADD_RECEIPT.name) && steps.some((step) => step.operation === 'add-category')) throw new StepRefused(words.refusals.categoryBeforeReceipt)
-  let book = workbook
   const links = ruleLinksOf(loans, { language, notes: linkWords.notes }, ports.assets())
   const made = new Map<string, string>()
   const edits: CardRuleEdits = { adding: [], changing: [], deleting: [] }
@@ -146,52 +133,35 @@ function plannedSteps(
     const text = String(value)
     return made.get(text) ?? text
   }
-  const accountOf = (value: unknown): Account => found(book.accounts, idOf(value), 'account')
-  const rowOf = (value: unknown): Transaction => found(book.transactions, idOf(value), 'row')
+  const madeAs = (as: string | null, id: string | undefined): void => {
+    if (as !== null && id !== undefined) made.set(as, id)
+  }
 
   for (const [at, { operation, input, as }] of steps.entries()) {
     // The chat checked the input against this operation's schema, so each field has the type the schema gives it.
     const field = input as Readonly<Record<string, never>>
+    const book = readSpendingBook(records())
+    const accountOf = (value: unknown): Account => found(book.accounts, idOf(value), 'account')
+    const rowOf = (value: unknown): Transaction => found(book.transactions, idOf(value), 'row')
     if (isLabelStep(operation)) {
-      const added = writeLabelStep(unit, book, records(), operation, field, idOf)
-      if (added !== null) {
-        book = { ...book, labels: [...book.labels, added] }
-        if (as !== null) made.set(as, added.id)
-      }
+      madeAs(as, writeLabelStep(unit, book, records(), operation, field, idOf)?.id)
       continue
     }
     if (isShortcutStep(operation)) {
       const written = writeShortcutStep(unit, book, records(), operation, field, idOf)
-      if (written !== null && 'shortcut' in written) {
-        book = { ...book, shortcuts: [...book.shortcuts, written.shortcut.shortcut], shortcutParts: [...book.shortcutParts, ...written.shortcut.parts] }
-        if (as !== null) made.set(as, written.shortcut.shortcut.id)
-      }
-      if (written !== null && 'entry' in written) {
-        book = { ...book, transactions: [...book.transactions, written.entry.row], items: [...book.items, ...written.entry.items] }
-        if (as !== null) made.set(as, written.entry.row.id)
-      }
+      if (written !== null) madeAs(as, 'shortcut' in written ? written.shortcut.shortcut.id : written.entry.row.id)
       continue
     }
     if (isEventStep(operation)) {
-      const added = writeEventStep(unit, book, records(), operation, field, idOf)
-      if (added !== null) {
-        book = { ...book, events: [...book.events, added] }
-        if (as !== null) made.set(as, added.id)
-      }
+      madeAs(as, writeEventStep(unit, book, records(), operation, field, idOf)?.id)
       continue
     }
     if (isSharedCostStep(operation)) {
-      const { added, categories } = writeSharedCostStep(unit, book, records(), operation, field, idOf)
-      book = { ...book, categories: [...book.categories, ...categories], sharedCosts: recordsOf(records().sharedCosts) }
-      if (added !== null && as !== null) made.set(as, added.id)
+      madeAs(as, writeSharedCostStep(unit, book, records(), operation, field, idOf)?.id)
       continue
     }
     if (isCategoryStep(operation)) {
-      const added = writeCategoryStep(unit, book, records(), operation, field, idOf)
-      if (added !== null) {
-        book = { ...book, categories: [...book.categories, added] }
-        if (as !== null) made.set(as, added.id)
-      }
+      madeAs(as, writeCategoryStep(unit, book, records(), operation, field, idOf)?.id)
       continue
     }
     if (isRuleStep(operation)) {
@@ -206,23 +176,15 @@ function plannedSteps(
       const { added, move, handover } = writeAccountStep(unit, book, records(), operation, field, idOf)
       if (move !== null) moves.push(move)
       if (handover !== null) handovers.push(handover)
-      if (added !== null) {
-        book = { ...book, accounts: [...book.accounts, added] }
-        if (as !== null) made.set(as, added.id)
-      }
+      madeAs(as, added?.id)
       continue
     }
     if (isPayeeStep(operation)) {
       writePayeeStep(unit, book, records(), operation, field, idOf)
-      book = { ...book, payees: recordsOf(records().payees) }
       continue
     }
     if (isEntryStep(operation)) {
-      const added = writeEntryStep(unit, book, records(), operation, field, idOf, loans)
-      if (added !== null) {
-        book = { ...book, transactions: [...book.transactions, added.row], items: [...book.items, ...added.items] }
-        if (as !== null) made.set(as, added.row.id)
-      }
+      madeAs(as, writeEntryStep(unit, book, records(), operation, field, idOf, loans)?.row.id)
       continue
     }
     if (isTransferStep(operation)) {
@@ -230,8 +192,7 @@ function plannedSteps(
       continue
     }
     if (isSplitStep(operation)) {
-      const entry = writeSplitStep(unit, book, records(), operation, field, idOf)
-      if (entry !== null) book = withEntry(book, entry)
+      writeSplitStep(unit, book, records(), operation, field, idOf)
       continue
     }
     if (isRecipeStep(operation)) {
@@ -241,28 +202,18 @@ function plannedSteps(
       continue
     }
     if (isLinkStep(operation)) {
-      const linked = writeLinkStep(unit, book, records(), operation, field, idOf, {
+      writeLinkStep(unit, book, records(), operation, field, idOf, {
         loans,
         companyPayments: ports.companyPayments(),
         cashMovements: ports.cashMovements(),
         assets: ports.assets().targets,
       })
-      if (linked !== null) book = withEntry({ ...book, categories: [...book.categories, ...linked.added] }, linked.entry)
       continue
     }
     switch (operation) {
-      case 'add-receipt': {
-        const { split, notes } = writeReceiptStep(unit, book, records(), field, idOf, ports.receipts, kept?.[at] ?? '')
-        const { before, row: filed } = split
-        book = {
-          ...book,
-          transactions: filed === null ? book.transactions : before === null ? [...book.transactions, filed] : book.transactions.map((row) => (row.id === filed.id ? filed : row)),
-          receipts: [...book.receipts, split.receipt],
-          items: [...book.items.filter((part) => !split.replaced.includes(part)), ...split.lines],
-        }
-        receiptWarnings.push(...notes)
+      case 'add-receipt':
+        receiptWarnings.push(...writeReceiptStep(unit, book, records(), field, idOf, ports.receipts, kept?.[at] ?? ''))
         break
-      }
       case 'join-rows':
       case 'pair-rows':
       case 'unpair-rows':
@@ -284,6 +235,7 @@ function plannedSteps(
         throw new StepRefused(words.refusals.noSuchOperation)
     }
   }
+  const book = readSpendingBook(records())
   const rulesEdited = editsRules(edits)
   // Only new rows changes no row already in the book, so its card says nothing of them.
   const refiled = rulesEdited && !onlyNew ? rowsRulesWouldChange(book, edits, links) : 0

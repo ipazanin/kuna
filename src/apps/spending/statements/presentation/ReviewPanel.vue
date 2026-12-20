@@ -221,7 +221,7 @@ function shareIn(rows: readonly Transaction[], sharedCost: SharedCost, key: stri
   const records = store.state.records
   if (records === null || rows.length === 0) return Promise.resolve(false)
   const parts = new Set(rows.flatMap((row) => waitingParts(row).map((item) => item.id)))
-  return writes.write(sharedCostWords.joined, (unit) => void joinSharedCost(unit, records, categories.value, rows, sharedCost, language, parts), { key, failedTitle: words.review.notWritten })
+  return writes.write(sharedCostWords.joined, (unit) => joinSharedCost(unit, records, categories.value, rows, sharedCost, language, parts), { key, failedTitle: words.review.notWritten })
 }
 
 async function share(row: Transaction, sharedCost: SharedCost): Promise<void> {

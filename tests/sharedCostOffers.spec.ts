@@ -67,7 +67,7 @@ describe('filing a part in a shared cost', () => {
 
     expect(filing.fields({ sharedCost: GIFT.id })).toEqual({ category: FILED_IN.id, sharedCost: GIFT.id })
     expect(filing.fields({ category: GROCERIES.id })).toEqual({ category: GROCERIES.id, sharedCost: null })
-    expect(filing.added).toBeNull()
+    expect(filing.categories).toBe(CATEGORIES)
   })
 
   it('adds In a shared cost to a file made before it, in the write a part joins', () => {
@@ -76,8 +76,7 @@ describe('filing a part in a shared cost', () => {
       'en',
     )
 
-    expect(filing.added?.kind).toBe('shared-cost')
-    expect(filing.categories.some((held) => held.id === filing.filedIn)).toBe(true)
+    expect(filing.categories.find((held) => held.id === filing.filedIn)?.kind).toBe('shared-cost')
   })
 
   it("splits an entry with one part in the gift and the rest under Groceries, and refuses a linked part's joining", () => {

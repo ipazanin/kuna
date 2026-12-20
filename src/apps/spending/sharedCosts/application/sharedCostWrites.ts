@@ -67,7 +67,6 @@ export function sharedCostFiling(categories: readonly Category[], language: Lang
   return {
     categories: filedIn.added ? [...categories, filedIn.category] : categories,
     filedIn: filedIn.category.id,
-    added: filedIn.added ? filedIn.category : null,
     fields: (picked: PickedFiling): FilingFields => ('sharedCost' in picked ? { category: filedIn.category.id, sharedCost: picked.sharedCost } : { category: picked.category, sharedCost: null }),
     addFor: (unit: UnitOfWork, parts: readonly Pick<TransactionItem, 'sharedCost'>[]): void => {
       if (filedIn.added && parts.some((part) => part.sharedCost !== null)) unit.of(CATEGORY_WRITES).add(filedIn.category)
@@ -124,7 +123,7 @@ function rowsWithParts(
  * write. Each part goes under In a shared cost, added to a file that lacks it, and keeps its labels, event and payee for when it
  * leaves. The whole row is marked filed by a person even when only one part joins, because a rule or a transfer pairing that refiles
  * a row not filed by a person would take that part out of its shared cost. `joinInWrite` refuses what cannot join and opens a
- * settled shared cost again in the same write, and a file from before items is refused too. Gives the categories it added.
+ * settled shared cost again in the same write, and a file from before items is refused too.
  */
 export function joinSharedCost(
   unit: UnitOfWork,
@@ -134,7 +133,7 @@ export function joinSharedCost(
   sharedCost: Pick<SharedCost, 'id'>,
   language: Language,
   parts: ReadonlySet<RecordId> = new Set(),
-): readonly Category[] {
+): void {
   if (isBeforeItems(records)) throw new Error(bookWords.beforeItems('shared-cost'))
   const filing = sharedCostFiling(categories, language)
   const joined = rowsWithParts(
@@ -150,7 +149,6 @@ export function joinSharedCost(
     joined.flatMap((write) => write.items ?? []),
   )
   writeRows(unit, records, joined)
-  return filing.added === null ? [] : [filing.added]
 }
 
 /** Takes the rows out of their shared cost, every part of each or with `parts` those parts alone. Each takes its shared cost's category and counts again under its own labels, event and payee. */

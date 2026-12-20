@@ -8,7 +8,6 @@ import { isBeforeItems } from '../../workbook/domain/beforeItems'
 import { BY_DAYS, OUT_OF_EVENTS } from '../../workbook/domain/event'
 import type { EventChoice } from '../../workbook/domain/event'
 import type { SpendingBook, SpendingRecords } from '../../workbook/domain/readSpendingBook'
-import type { Category } from '../../workbook/domain/category'
 import type { SharedCost } from '../../workbook/domain/sharedCost'
 import { CATEGORY_RECORDS, EVENT_RECORDS, ITEM_RECORDS, LABEL_RECORDS, SHARED_COST_RECORDS, TRANSACTION_RECORDS } from '../../workbook/domain/spendingKinds'
 import type { AssistantOperation } from '../../../../shared/app/assistantOperations'
@@ -117,14 +116,6 @@ function draftOf(book: SpendingBook, field: Readonly<Record<string, never>>, idO
   }
 }
 
-/** What a shared cost step leaves for the later steps of its card: the shared cost it added, and the categories a join added. */
-export interface SharedCostStep {
-  readonly added: SharedCost | null
-  readonly categories: readonly Category[]
-}
-
-const NOTHING_ADDED: SharedCostStep = { added: null, categories: [] }
-
 /**
  * Writes a shared cost step through the writes the screens use, and gives the shared cost an add-shared-cost step made so a later
  * step names it by `$`. A file from before items keeps no shared cost, so a step that changes entries is refused there.
@@ -136,31 +127,32 @@ export function writeSharedCostStep(
   operation: string,
   field: Readonly<Record<string, never>>,
   idOf: (value: unknown) => string,
-): SharedCostStep {
+): SharedCost | null {
   if (operation === 'add-shared-cost') {
     const sharedCost = newSharedCost(draftOf(book, field, idOf, null))
     addSharedCost(unit, records, sharedCost)
-    return { added: sharedCost, categories: [] }
+    return sharedCost
   }
   if (operation === 'leave-shared-cost') {
     const { rows, parts } = picked(book, field['entries'], idOf)
     leaveSharedCost(unit, records, book.sharedCosts, rows, parts)
-    return NOTHING_ADDED
+    return null
   }
   const sharedCost = found(book.sharedCosts, idOf(field['sharedCost']), 'shared cost')
   if (operation === 'delete-shared-cost') {
     deleteSharedCost(unit, records, sharedCost)
-    return NOTHING_ADDED
+    return null
   }
   if (operation === 'change-shared-cost') {
     changeSharedCost(unit, records, sharedCost, { ...draftOf(book, field, idOf, sharedCost), settled: flagOf(field['settled'], sharedCost.settled) })
-    return NOTHING_ADDED
+    return null
   }
   if (isBeforeItems(records)) throw new StepRefused(words.refusals.beforeItems.sharedCost)
   const { rows, parts } = picked(book, field['entries'], idOf)
   rows.forEach(refusedIfPaidForYou)
   try {
-    return { added: null, categories: joinSharedCost(unit, records, book.categories, rows, sharedCost, language, parts) }
+    joinSharedCost(unit, records, book.categories, rows, sharedCost, language, parts)
+    return null
   } catch (failure) {
     if (!(failure instanceof JoinRefused)) throw failure
     throw new StepRefused(failure.refusal === 'move' ? words.refusals.sharedCosts.transferStaysWhole : words.refusals.sharedCosts.linkedPart)

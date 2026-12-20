@@ -321,7 +321,7 @@ function notesOf(warnings: readonly string[], read: ReceiptRead, split: ReceiptS
 
 /**
  * Plans one receipt into the write, through the dialog's own split and write: checked as a read, its R1 answered, placed on
- * its row, a new entry, or to wait for the bank's row. Gives the split, so later steps see it, and the card's notes on it.
+ * its row, a new entry, or to wait for the bank's row. Gives the card's notes on it.
  */
 export function writeReceiptStep(
   unit: UnitOfWork,
@@ -331,7 +331,7 @@ export function writeReceiptStep(
   idOf: (value: unknown) => string,
   ports: Pick<ReceiptPorts, 'keepsOnDrive' | 'mayKeepNow' | 'reader' | 'companyOib'>,
   photoId: string,
-): { readonly split: ReceiptSplit; readonly notes: readonly CardNote[] } {
+): readonly CardNote[] {
   const photo = photoOf(field)
   const said = words.refusals.receipts
   if (field['keepPhoto'] === true && !ports.keepsOnDrive()) throw new StepRefused(said.photoOnDriveOnly)
@@ -391,7 +391,7 @@ export function writeReceiptStep(
     receiptWords.difference,
   )
   writeReceiptSplit(unit, records, split)
-  return { split, notes: notesOf([...drafted.notes.map(readNoteText), ...placeNotes(split, book, paid)], read, split, book) }
+  return notesOf([...drafted.notes.map(readNoteText), ...placeNotes(split, book, paid)], read, split, book)
 }
 
 /** A check on the read that failed, or a part it could not make out, as the card says it. */

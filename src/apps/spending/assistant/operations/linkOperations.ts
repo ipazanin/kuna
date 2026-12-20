@@ -1,7 +1,6 @@
 import { TEXT, choiceOf, dayOf, found, inputOf } from '../../../../shared/app/operationInput'
 import { linkEntry, unlinkEntry, writeLinkedEntry } from '../../entries/application/entryWrites'
 import { heldItemsOf } from '../../entries/application/rowRecords'
-import type { LinkedEntry } from '../../links/domain/linkFiling'
 import { ASSET_USES, mayAddToCompany, mayLinkTo, paidForYouMovement, sameRecord } from '../../links/domain/linkTarget'
 import type { AppTargets, AssetTarget, CashMovementTarget, ExtraPaymentTarget, InstalmentTarget, LinkTarget, MovementTarget } from '../../links/domain/linkTarget'
 import type { Account } from '../../workbook/domain/account'
@@ -244,7 +243,7 @@ function dayOfStep(due: string | null, name: string): CivilDate {
   return dayOf(due)
 }
 
-/** Writes a link step through the writes the entry's edit page uses, and gives the linked entry when it links one. */
+/** Writes a link step through the writes the entry's edit page uses. */
 export function writeLinkStep(
   unit: UnitOfWork,
   book: SpendingBook,
@@ -253,7 +252,7 @@ export function writeLinkStep(
   field: Readonly<Record<string, never>>,
   idOf: (value: unknown) => string,
   targets: LinkTargetsOfStep,
-): LinkedEntry | null {
+): void {
   const row = refusedIfPaidForYou(found(book.transactions, idOf(field['entry']), 'row'))
   const held = heldItemsOf(records)(row)
   if (operation === 'link-entry') {
@@ -265,11 +264,11 @@ export function writeLinkStep(
         ? companyPaymentOf(targets.companyPayments, row, account, held, dayOfStep(field['due'], name))
         : (cashMovementOf(targets.cashMovements, targets.loans, row, account, name, dayOfStep(field['due'], name)) ?? linkedTarget(targets.loans, row, account, name, dayOfStep(field['due'], name))))
     const place = { currency: account.currency, categories: book.categories, language, notes: linkWords.notes }
-    return linkEntry(unit, records, row, target, place)
+    linkEntry(unit, records, row, target, place)
+    return
   }
   const link = linkOfItems(held)
   if (link === null && holdsLink(held)) throw new StepRefused(words.refusals.links.partsLinkApart)
   if (link === null) throw new StepRefused(words.refusals.links.noLink)
   unlinkEntry(unit, records, row, link)
-  return null
 }

@@ -35,7 +35,7 @@ export function useSharedCostJoin(rows: () => readonly Transaction[]) {
     const book = store.state.workbook
     const joining = rows()
     if (records === null || book === null || joining.length === 0 || refusal.value !== null) return Promise.resolve(false)
-    return writes.write(words.joined, (unit) => void joinSharedCost(unit, records, book.categories, joining, sharedCost, language), {
+    return writes.write(words.joined, (unit) => joinSharedCost(unit, records, book.categories, joining, sharedCost, language), {
       key: sharedCost.id,
       description: sharedCostName(sharedCost, book.categories),
       failedTitle: spendingWords.form.notSaved,
