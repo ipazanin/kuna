@@ -27,10 +27,9 @@ import LedgerGate from '../../workbook/presentation/LedgerGate.vue'
 import { useBillingPlan } from '../application/useBillingPlan'
 import { fillRestOfYear } from '../domain/fillRestOfYear'
 import BillingMonthList from './BillingMonthList.vue'
-import BillingRowDialog from './BillingRowDialog.vue'
 import BillingRowList from './BillingRowList.vue'
+import { newBillingRowLink } from './billingRowLinks'
 import { billingYears, billingView } from './billingView'
-import type { BillingRowLine } from './billingView'
 import { itemColours } from './billingCharts'
 import FillYearDialog from './FillYearDialog.vue'
 import { plural } from '../../../../shared/text/translation'
@@ -86,12 +85,6 @@ const clientName = computed(() => {
   return clients.value.find((client) => client.slug === slug)?.name || slug
 })
 
-/** Every item the plan uses, largest first, then the items the terms name. */
-const knownItems = computed(() => {
-  const used = figures.value?.statistics.items.map((total) => total.item) ?? []
-  const named = [terms.value?.monthlyItem, terms.value?.subscriptionItem, terms.value?.bonusItem].filter((item): item is string => item !== undefined && item !== '')
-  return [...new Set([...used, ...named])]
-})
 const colours = computed(() => itemColours(figures.value?.statistics.items.map((total) => total.item) ?? [], chartTokens()))
 
 /** The year on screen, or the year of the newest booking when an earlier one is shown, since only months to come are filled. */
@@ -103,19 +96,7 @@ const fill = computed(() => {
 const fillCount = computed(() => (fill.value?.kind === 'rows' ? fill.value.rows.length : 0))
 const fillLabel = computed(() => (asOf.value !== null && fillYear.value === yearOf(asOf.value) ? words.panel.fillRest(fillYear.value) : words.panel.fillYear(fillYear.value)))
 
-const editing = ref<BillingRowLine | null>(null)
-const rowDialogOpen = ref(false)
 const fillDialogOpen = ref(false)
-
-function addRow(): void {
-  editing.value = null
-  rowDialogOpen.value = true
-}
-
-function editRow(row: BillingRowLine): void {
-  editing.value = row
-  rowDialogOpen.value = true
-}
 
 const references = computed(() => {
   const billing = terms.value
@@ -142,7 +123,7 @@ const problems = computed(() => state.workbook?.problems.filter((problem) => pro
         </template>
         <template #actions>
           <div class="flex flex-wrap justify-center gap-2">
-            <UButton :label="words.panel.addFirst" icon="i-lucide-plus" data-testid="billing-start" @click="addRow" />
+            <UButton :to="newBillingRowLink()" :label="words.panel.addFirst" icon="i-lucide-plus" data-testid="billing-start" />
             <UButton v-if="fillCount > 0" :label="fillLabel" icon="i-lucide-calendar-plus" color="neutral" variant="outline" @click="fillDialogOpen = true" />
           </div>
         </template>
@@ -175,7 +156,7 @@ const problems = computed(() => state.workbook?.problems.filter((problem) => pro
           <AppCard id="billing-rows-card" :title="words.panel.rowsTitle(year)" collapse-id="invoicing.plan-rows" :summary="view.rowsSummary" :reveal="route.hash === '#billing-rows-card'">
             <template #subtitle>{{ words.panel.rowsSubtitle }}</template>
             <template #actions>
-              <UButton :label="words.panel.addRow" icon="i-lucide-plus" color="neutral" variant="outline" size="sm" data-testid="billing-add" @click="addRow" />
+              <UButton :label="words.panel.addRow" icon="i-lucide-plus" color="neutral" variant="outline" size="sm" :to="newBillingRowLink()" data-testid="billing-add" />
               <UButton :label="fillLabel" icon="i-lucide-calendar-plus" color="neutral" variant="outline" size="sm" data-testid="billing-fill" @click="fillDialogOpen = true" />
             </template>
             <NoteLine v-if="problems.length > 0" as="div" size="body" tone="error" class="px-4 pb-2 sm:px-5" data-testid="billing-problems">
@@ -185,9 +166,7 @@ const problems = computed(() => state.workbook?.problems.filter((problem) => pro
             <EmptyState v-if="view.rows.length === 0" line>
               {{ words.panel.noRowsInYear(year) }} <DrillLink kind="record" :to="TERMS_LINK" in-prose class="text-highlighted">{{ words.panel.setTerms }}</DrillLink> {{ words.panel.fillOrAdd }}
             </EmptyState>
-            <div v-else class="px-4 pb-3 sm:px-5">
-              <BillingRowList :rows="view.rows" :show-client="showClient" @edit="editRow" />
-            </div>
+            <BillingRowList v-else :rows="view.rows" :show-client="showClient" />
           </AppCard>
 
           <DashboardGrid>
@@ -272,7 +251,6 @@ const problems = computed(() => state.workbook?.problems.filter((problem) => pro
       </template>
     </LedgerGate>
 
-    <BillingRowDialog v-if="asOf" v-model:open="rowDialogOpen" :row="editing" :items="knownItems" :clients="clients" :default-date="asOf" :default-client="terms?.client ?? ''" />
     <FillYearDialog v-if="fill" v-model:open="fillDialogOpen" :fill="fill" :title="fillLabel" :client-name="clientName" :colours="colours" />
   </div>
 </template>

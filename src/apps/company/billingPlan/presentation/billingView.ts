@@ -1,3 +1,5 @@
+import type { RouteLocationRaw } from 'vue-router'
+
 import { yearOf } from '../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import { monthKey, monthOf, monthsFrom } from '../../../../shared/calendar/monthKey'
@@ -13,7 +15,9 @@ import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import type { Client, Invoice } from '../../workbook/domain/workbook'
 import type { BillingPlanFigures } from '../application/useBillingPlan'
 import type { MatchedBillingItem } from '../domain/plannedAgainstInvoiced'
+import { invoiceLink } from '../../receivables/presentation/invoiceLinks'
 import { itemColours, itemYearsChart } from './billingCharts'
+import { billingRowLink } from './billingRowLinks'
 import { words } from './words'
 import { plural } from '../../../../shared/text/translation'
 
@@ -32,11 +36,15 @@ export interface BillingInvoiceShare {
   readonly key: string
   readonly number: string
   readonly amount: Money
+  /** The invoice's page. */
+  readonly to: RouteLocationRaw
 }
 
 /** One plan row with what the invoices billed of it. */
 export interface BillingRowLine {
   readonly id: RecordId
+  /** The row's page. */
+  readonly to: RouteLocationRaw
   readonly item: string
   readonly colour: string
   readonly date: CivilDate
@@ -81,30 +89,53 @@ export function billingYears(figures: BillingPlanFigures, asOf: CivilDate): numb
   return [...new Set([...figures.totals.years.map((entry) => entry.year), yearOf(asOf), yearOf(asOf) + 1])].sort((earlier, later) => earlier - later)
 }
 
-/** What the Plan tab of Invoicing shows for one year. */
-export function billingView(figures: BillingPlanFigures, register: { readonly clients: readonly Client[]; readonly invoices: readonly Invoice[] }, year: number, tokens: ChartTokens) {
-  const { clients, invoices } = register
-  const nameOf = (slug: string): string => clients.find((client) => client.slug === slug)?.name || slug
+/** Each plan row of the books as a line, with its item's colour and what the invoices billed of it. */
+function rowLines(figures: BillingPlanFigures, clients: readonly Client[], tokens: ChartTokens): (matched: MatchedBillingItem) => BillingRowLine {
   const colours = itemColours(
     figures.statistics.items.map((total) => total.item),
     tokens,
   )
-  const rowLine = (matched: MatchedBillingItem): BillingRowLine => ({
+  return (matched) => ({
     id: matched.row.id,
+    to: billingRowLink(matched.row),
     item: matched.row.item,
     colour: colours.get(matched.row.item) ?? tokens.deemphasis,
     date: matched.row.date,
     description: matched.row.description,
     client: matched.row.client,
-    clientName: nameOf(matched.row.client),
+    clientName: clientNameOf(clients, matched.row.client),
     amount: matched.row.amount,
     open: matched.open,
     status: statusOf(matched.row.amount, matched.open),
-    invoices: matched.invoices.map((share, index) => ({ key: `${share.invoice.id}-${index}`, number: share.invoice.number, amount: share.amount })),
+    invoices: matched.invoices.map((share, index) => ({ key: `${share.invoice.id}-${index}`, number: share.invoice.number, amount: share.amount, to: invoiceLink(share.invoice) })),
   })
+}
 
-  const matchedRows = figures.matches
-    .flatMap((match) => match.months.flatMap((month) => month.items))
+function clientNameOf(clients: readonly Client[], slug: string): string {
+  return clients.find((client) => client.slug === slug)?.name || slug
+}
+
+function matchedRowsOf(figures: BillingPlanFigures): MatchedBillingItem[] {
+  return figures.matches.flatMap((match) => match.months.flatMap((month) => month.items))
+}
+
+/** The plan row a page shows, or null when the books hold none with that id. */
+export function billingRowView(figures: BillingPlanFigures, clients: readonly Client[], id: RecordId, tokens: ChartTokens): BillingRowLine | null {
+  const matched = matchedRowsOf(figures).find((candidate) => candidate.row.id === id)
+  return matched === undefined ? null : rowLines(figures, clients, tokens)(matched)
+}
+
+/** What the Plan tab of Invoicing shows for one year. */
+export function billingView(figures: BillingPlanFigures, register: { readonly clients: readonly Client[]; readonly invoices: readonly Invoice[] }, year: number, tokens: ChartTokens) {
+  const { clients, invoices } = register
+  const nameOf = (slug: string): string => clientNameOf(clients, slug)
+  const colours = itemColours(
+    figures.statistics.items.map((total) => total.item),
+    tokens,
+  )
+  const rowLine = rowLines(figures, clients, tokens)
+
+  const matchedRows = matchedRowsOf(figures)
     .filter((matched) => yearOf(matched.row.date) === year)
     .sort((earlier, later) => billingItemOrder(earlier.row, later.row))
   const rows = matchedRows.map(rowLine)

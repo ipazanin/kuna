@@ -3,6 +3,8 @@ import { words as invoicingWords } from '../invoicing/presentation/words'
 import { COMPANY_CLIENT_ROUTE } from '../invoicing/presentation/invoicingLinks'
 import { COMPANY_INVOICE_ROUTE } from '../receivables/presentation/invoiceLinks'
 import { words as receivablesWords } from '../receivables/presentation/words'
+import { COMPANY_BILLING_ROW_ROUTE } from '../billingPlan/presentation/billingRowLinks'
+import { words as billingWords } from '../billingPlan/presentation/words'
 import { words as mailWords } from '../mail/presentation/words'
 import { COMPANY_IMPORT_LINK, COMPANY_RECIPE_ROUTE } from '../imports/presentation/importLinks'
 import { words as importWords } from '../imports/presentation/words'
@@ -80,6 +82,7 @@ const PLACES: readonly AssistantPlace[] = [
   { route: '/company/invoicing?tab=clients', title: invoicingWords.tabs.clients },
   { route: COMPANY_CLIENT_ROUTE, title: invoicingWords.clientPage.client, params: { client: { kind: coreKinds.CLIENT_RECORDS.name } } },
   { route: COMPANY_INVOICE_ROUTE, title: receivablesWords.page.invoice, params: { invoice: { kind: coreKinds.INVOICE_RECORDS.name } } },
+  { route: COMPANY_BILLING_ROW_ROUTE, title: billingWords.page.row, params: { row: { kind: coreKinds.BILLING_RECORDS.name } } },
   { route: '/company/analysis?tab=breakdown', title: analysisWords.tabs.breakdown, params: LEDGER_FILTERS },
   { route: '/company/analysis?tab=over-time', title: analysisWords.tabs.overTime, params: LEDGER_FILTERS },
   { route: '/company/analysis?tab=compare', title: analysisWords.tabs.compare, params: LEDGER_FILTERS },

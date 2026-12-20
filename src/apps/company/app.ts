@@ -24,6 +24,8 @@ import { mailDraftsOn, switchMailDrafts } from './invoicing/infrastructure/mailD
 import { words as invoicingWords } from './invoicing/presentation/words'
 import { COMPANY_CLIENT_EDIT_ROUTE, COMPANY_CLIENT_NEW_ROUTE, COMPANY_CLIENT_ROUTE, COMPANY_INVOICING_ROUTE } from './invoicing/presentation/invoicingLinks'
 import { COMPANY_INVOICE_EDIT_ROUTE, COMPANY_INVOICE_NEW_ROUTE, COMPANY_INVOICE_ROUTE } from './receivables/presentation/invoiceLinks'
+import { COMPANY_BILLING_ROW_EDIT_ROUTE, COMPANY_BILLING_ROW_NEW_ROUTE, COMPANY_BILLING_ROW_ROUTE } from './billingPlan/presentation/billingRowLinks'
+import { words as billingWords } from './billingPlan/presentation/words'
 import { words as receivablesWords } from './receivables/presentation/words'
 import { words as onboardingWords } from './onboarding/presentation/words'
 import { words as overviewWords } from './overview/presentation/words'
@@ -204,6 +206,29 @@ export const companyApp: AppContribution = {
       title: invoicingWords.clientPage.editTitle,
       icon: 'i-lucide-user-pen',
       component: () => import('./invoicing/presentation/ClientEditScreen.vue'),
+    },
+    {
+      path: COMPANY_BILLING_ROW_ROUTE,
+      needsRecord: true,
+      under: COMPANY_INVOICING_ROUTE,
+      title: billingWords.page.row,
+      icon: 'i-lucide-calendar-clock',
+      component: () => import('./billingPlan/presentation/BillingRowScreen.vue'),
+    },
+    {
+      path: COMPANY_BILLING_ROW_NEW_ROUTE,
+      under: COMPANY_INVOICING_ROUTE,
+      title: billingWords.form.addTitle,
+      icon: 'i-lucide-calendar-plus',
+      component: () => import('./billingPlan/presentation/BillingRowEditScreen.vue'),
+    },
+    {
+      path: COMPANY_BILLING_ROW_EDIT_ROUTE,
+      needsRecord: true,
+      under: COMPANY_INVOICING_ROUTE,
+      title: billingWords.form.editTitle,
+      icon: 'i-lucide-calendar-cog',
+      component: () => import('./billingPlan/presentation/BillingRowEditScreen.vue'),
     },
     {
       path: COMPANY_INVOICE_ROUTE,

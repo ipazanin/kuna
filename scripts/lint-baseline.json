@@ -2,7 +2,6 @@
   "styleBlocks": [
     "src/apps/company/billingPlan/presentation/BillingMonthList.vue",
     "src/apps/company/billingPlan/presentation/BillingPlanPanel.vue",
-    "src/apps/company/billingPlan/presentation/BillingRowList.vue",
     "src/apps/company/billingPlan/presentation/FillYearDialog.vue",
     "src/apps/company/categories/presentation/CategoriesEditor.vue",
     "src/apps/company/data-source/presentation/DataSourceChoices.vue",
@@ -68,7 +67,6 @@
     "src/shell/ui/UpdatePrompt.vue"
   ],
   "nativeTables": [
-    "src/apps/company/billingPlan/presentation/BillingRowList.vue",
     "src/apps/company/categories/presentation/CategoriesEditor.vue",
     "src/apps/company/packs/hr-doo/presentation/CitObligationList.vue",
     "src/apps/company/packs/hr-doo/presentation/assets/AssetRegister.vue",

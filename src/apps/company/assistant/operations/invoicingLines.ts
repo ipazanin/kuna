@@ -27,8 +27,8 @@ const FIELD_NAMES: Readonly<Record<CardField<CardRecord, (typeof KEPT_FIELDS)[nu
   amount: receivablesWords.form.amount,
   issued: receivablesWords.form.issued,
   due: receivablesWords.form.due,
-  date: billingWords.dialog.billableFrom,
-  description: billingWords.dialog.description,
+  date: billingWords.form.billableFrom,
+  description: billingWords.form.description,
   slug: invoicingWords.clientColumns.client,
   name: invoicingWords.clientColumns.name,
   ibans: invoicingWords.clientColumns.iban,
@@ -80,7 +80,7 @@ export function invoicingDescriber(workbook: Workbook): ProposalDescriber {
     },
     label(kind, record, fallback) {
       if (isKind(kind, INVOICE_RECORDS, record)) return `${record.number}, ${clientName(record.client) ?? record.client}`
-      if (isKind(kind, BILLING_RECORDS, record)) return billingWords.dialog.named(record.item, clientName(record.client) ?? record.client, dayLabel(record.date))
+      if (isKind(kind, BILLING_RECORDS, record)) return billingWords.form.named(record.item, clientName(record.client) ?? record.client, dayLabel(record.date))
       if (isKind(kind, CLIENT_RECORDS, record)) return record.name || record.slug
       return fallback
     },

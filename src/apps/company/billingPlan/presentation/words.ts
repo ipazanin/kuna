@@ -74,8 +74,7 @@ export const en = {
     perYear: 'Invoiced per year',
   },
   rows: {
-    edit: 'Edit',
-    editRow: (item: string, day: string) => `Edit the ${item} row of ${day}`,
+    label: 'Plan rows',
     billableFrom: 'Billable from',
     item: 'Item',
     description: 'Description',
@@ -109,7 +108,20 @@ export const en = {
     addRows: 'Add rows',
     addCount: (count: number): EnglishForms => ({ one: `Add ${count} row`, other: `Add ${count} rows` }),
   },
-  dialog: {
+  page: {
+    row: 'Plan row',
+    allRows: 'All plan rows',
+    edit: 'Edit',
+    missing: 'No such plan row',
+    missingHelp: 'It may have been deleted. Invoicing, Plan lists every plan row the books keep.',
+    amount: 'Amount',
+    notInvoiced: (amount: string) => `${amount} not invoiced yet`,
+    details: 'Details',
+    invoicedBy: 'Invoiced by',
+    invoicedBySubtitle: 'Each invoice that billed the row, with what it billed of it, oldest first.',
+    noInvoice: 'No invoice has billed it yet.',
+  },
+  form: {
     itemError: 'Choose the kind of item, or type a new one',
     dateError: 'Type a day or pick one',
     amountError: 'An amount above zero with at most two decimals',
@@ -122,9 +134,7 @@ export const en = {
     deleted: 'Plan row deleted',
     notDeleted: 'Not deleted',
     addTitle: 'Add a plan row',
-    editTitle: 'Edit the plan row',
-    addDescription: 'Something to invoice a client, from the day it becomes billable.',
-    editDescription: (named: string) => `${named}, on the outgoing-plan tab. Only the cells you change are written.`,
+    editTitle: 'Edit a plan row',
     item: 'Item',
     itemHelp: 'Rows of one kind share this text.',
     itemPlaceholder: 'Choose or type an item',
@@ -138,7 +148,6 @@ export const en = {
     description: 'Description',
     descriptionHelp: 'What the invoice line says, such as Oct 2026.',
     delete: 'Delete row',
-    cancel: 'Cancel',
   },
 }
 
@@ -214,8 +223,7 @@ export const hr: Translation<typeof en> = {
     perYear: 'Fakturirano po godinama',
   },
   rows: {
-    edit: 'Uredi',
-    editRow: (item, day) => `Uredi stavku „${item}” od ${day}`,
+    label: 'Stavke plana',
     billableFrom: 'Naplativo od',
     item: 'Stavka',
     description: 'Opis',
@@ -252,7 +260,20 @@ export const hr: Translation<typeof en> = {
     addRows: 'Dodaj stavke',
     addCount: (count) => ({ one: `Dodaj ${count} stavku`, few: `Dodaj ${count} stavke`, other: `Dodaj ${count} stavki` }),
   },
-  dialog: {
+  page: {
+    row: 'Stavka plana',
+    allRows: 'Sve stavke plana',
+    edit: 'Uredi',
+    missing: 'Nema takve stavke plana',
+    missingHelp: 'Možda je obrisana. Računi, Plan navodi svaku stavku plana iz knjiga.',
+    amount: 'Iznos',
+    notInvoiced: (amount) => `${amount} još nije fakturirano`,
+    details: 'Pojedinosti',
+    invoicedBy: 'Fakturirano računima',
+    invoicedBySubtitle: 'Svaki račun koji je fakturirao stavku, s iznosom koji je fakturirao, od najstarijeg.',
+    noInvoice: 'Nijedan račun je još nije fakturirao.',
+  },
+  form: {
     itemError: 'Odaberi vrstu stavke ili upiši novu',
     dateError: 'Upiši ili odaberi dan',
     amountError: 'Iznos veći od nule, s najviše dvije decimale',
@@ -264,10 +285,8 @@ export const hr: Translation<typeof en> = {
     notSaved: 'Nije spremljeno',
     deleted: 'Stavka plana je obrisana',
     notDeleted: 'Nije obrisano',
-    addTitle: 'Nova stavka plana',
+    addTitle: 'Dodaj stavku plana',
     editTitle: 'Uredi stavku plana',
-    addDescription: 'Nešto što treba fakturirati klijentu, od dana kad se može naplatiti.',
-    editDescription: (named) => `${named}, u planu naplate. Upisuju se samo polja koja promijenite.`,
     item: 'Stavka',
     itemHelp: 'Stavke iste vrste dijele ovaj tekst.',
     itemPlaceholder: 'Odaberi ili upiši stavku',
@@ -281,7 +300,6 @@ export const hr: Translation<typeof en> = {
     description: 'Opis',
     descriptionHelp: 'Što piše na stavci računa, na primjer Oct 2026.',
     delete: 'Obriši stavku',
-    cancel: 'Odustani',
   },
 }
 

@@ -716,25 +716,27 @@ export function companyDrillTouchSteps({ page, width, shoot, shots, BASE }) {
   step('billing-client-plain', '#/company/invoicing', async () => {
     await open(page, '#/company/invoicing?tab=plan&p=all', 'Invoicing')
     await page.waitForSelector('[data-testid="billing-rows"]')
-    const subscription = await page.waitForFunction(
-      () => [...document.querySelectorAll('[data-testid="billing-row"]')].find((row) => row.textContent?.includes('Subscription'))?.querySelector('[data-testid="billing-row-edit"]') ?? null,
-      { timeout: 10_000 },
-    )
-    await subscription.asElement().evaluate((edit) => edit.scrollIntoView({ block: 'center' }))
-    await delay(200)
-    await subscription.asElement().tap()
+    await openBillingRow(page, 'Subscription')
+    await page.tap('[data-testid="billing-row-page-edit"]')
     await page.waitForSelector('[data-testid="billing-row-form"]')
     await delay(300)
     await (await waitForText(page, '[data-testid="billing-row-form"] [role="combobox"]', 'Northwind')).tap()
     await (await waitForText(page, '[role="option"]', 'Lumen Labs')).tap()
     await delay(300)
-    await page.tap('button[form="billing-row"]')
+    await page.tap('[data-testid="billing-row-save"]')
     await waitForText(page, '[data-slot="title"]', 'Plan row saved')
+    await waitForText(page, '[data-slot="description"]', 'Subscription for Lumen Labs')
+    await page.waitForSelector('[data-testid="billing-row-details"] a[href*="client=lumen"]', { timeout: 10_000 })
+    await open(page, '#/company/invoicing?tab=plan&p=all', 'Invoicing')
     await page.waitForFunction(() => [...document.querySelectorAll('[data-testid="billing-row"]')].some((row) => row.textContent?.includes('Lumen Labs')), { timeout: 10_000 })
     await expect(
-      page.evaluate(() => document.querySelectorAll('[data-testid="billing-row"] a[href]').length),
-      (links) => links === 0,
-      'a plan row names its client as a link, though a plan row opens only its edit dialog',
+      page.evaluate(() =>
+        [...document.querySelectorAll('[data-testid="billing-row"]')].flatMap((row) =>
+          [...(row.matches('a') ? [row] : row.querySelectorAll('a[href]'))].map((link) => link.getAttribute('href') ?? ''),
+        ),
+      ),
+      (links) => links.length > 0 && links.every((target) => target.includes('/company/billing-row?row=')),
+      "a plan row links something other than its own page, though its client's link belongs on that page",
     )
     await page.evaluate(() => {
       window.location.hash = '#/company/invoicing?tab=plan&p=all&month=2026-10'
@@ -749,9 +751,9 @@ export function companyDrillTouchSteps({ page, width, shoot, shots, BASE }) {
       'the month does not name the client of its lines once the plan holds two clients',
     )
     await expect(
-      page.evaluate(() => document.querySelectorAll('[data-testid="billing-months"] li li a[href]').length),
-      (links) => links === 0,
-      'a line of the month names its client as a link, though its plan row opens only its edit dialog',
+      page.evaluate(() => [...document.querySelectorAll('a[data-testid="billing-month-row"], [data-testid="billing-month-row"] a[href]')].map((link) => link.getAttribute('href') ?? '')),
+      (links) => links.length > 0 && links.every((target) => target.includes('/company/billing-row?row=')),
+      'a line of the month links something other than its plan row',
     )
     await inspect(page, `${width}px plan rows of two clients`)
   })
@@ -781,7 +783,7 @@ export function companyDrillTouchSteps({ page, width, shoot, shots, BASE }) {
       const added = words.billing.fill.added(previewed)
       await waitForText(page, '[data-slot="title"]', added[new Intl.PluralRules(words.locale).select(previewed)] ?? added.other)
       await expect(rows(), (count) => count === before + previewed, 'the filled rows are not on the list')
-      await waitForText(page, '[data-testid="billing-row"] p', 'Fee for the last sprint')
+      await waitForText(page, '[data-testid="billing-row"] :is(td, .list-row-details > *)', 'Fee for the last sprint')
       await delay(700)
       await (await waitForText(page, 'button', words.writes.undo)).tap()
       await waitForText(page, '[data-slot="title"]', words.writes.undone)
@@ -794,28 +796,27 @@ export function companyDrillTouchSteps({ page, width, shoot, shots, BASE }) {
     await page.waitForSelector('[data-testid="billing-rows"]')
     const rows = () => page.evaluate(() => document.querySelectorAll('[data-testid="billing-row"]').length)
     const before = await rows()
-    const openLastRow = async () => {
-      const edit = (await page.$$('[data-testid="billing-row-edit"]')).at(-1)
-      await edit.evaluate((element) => element.scrollIntoView({ block: 'center' }))
-      await delay(200)
-      await edit.tap()
+    const editLastRow = async () => {
+      await openBillingRow(page, '')
+      await page.tap('[data-testid="billing-row-page-edit"]')
       await page.waitForSelector('[data-testid="billing-row-form"]')
       await delay(300)
     }
-    await openLastRow()
+    await editLastRow()
     await page.$eval('[data-testid="billing-row-description"]', (input) => input.select())
     await page.type('[data-testid="billing-row-description"]', 'Seat for the model API, adjusted')
     await inspect(page, `${width}px edit a plan row`)
     await shoot('billing-row-edit')
-    await page.tap('button[form="billing-row"]')
+    await page.tap('[data-testid="billing-row-save"]')
     await waitForText(page, '[data-slot="title"]', 'Plan row saved')
-    await waitForText(page, '[data-testid="billing-row"] p', 'Seat for the model API, adjusted')
+    await waitForText(page, '[data-testid="billing-row-details"] dd', 'Seat for the model API, adjusted')
     // A fresh load drops the toast, so the Undo below is the deletion's own.
     await openFreshBrowser(page, '#/company/invoicing?tab=plan&p=all', 'Invoicing')
     await page.waitForSelector('[data-testid="billing-rows"]')
-    await openLastRow()
+    await editLastRow()
     await page.tap('[data-testid="billing-row-delete"]')
     await waitForText(page, '[data-slot="title"]', 'Plan row deleted')
+    await page.waitForSelector('[data-testid="billing-rows"]', { timeout: 10_000 })
     await expect(rows(), (count) => count === before - 1, 'the deleted row is still on the list')
     await delay(700)
     await (await waitForText(page, 'button', 'Undo')).tap()
@@ -837,10 +838,9 @@ export function companyDrillTouchSteps({ page, width, shoot, shots, BASE }) {
     await delay(500)
     await page.type('[data-testid="billing-row-amount"]', '7200')
     await inspect(page, `${width}px add the first plan row`)
-    await page.tap('button[form="billing-row"]')
+    await page.tap('[data-testid="billing-row-save"]')
     await waitForText(page, '[data-slot="title"]', 'Plan row added')
     await page.waitForSelector('[data-testid="billing-rows"]')
-    await page.waitForFunction(() => !document.querySelector('[role="dialog"]'))
     await delay(300)
   })
 
@@ -1678,6 +1678,24 @@ async function reviewRow(page, counterparty) {
 
 function cardCount(page) {
   return page.evaluate(() => document.querySelectorAll('[data-testid="transaction-card"]').length)
+}
+
+/** Opens the page of the first plan row whose text holds `text`, or of the last row for no text, by a tap on its link: the row itself on a phone, its item in the table. */
+async function openBillingRow(page, text) {
+  const link = await page.waitForFunction(
+    (wanted) => {
+      const rows = [...document.querySelectorAll('[data-testid="billing-row"]')]
+      const row = wanted === '' ? rows.at(-1) : rows.find((candidate) => candidate.textContent?.includes(wanted))
+      return row === undefined ? null : row.matches('a') ? row : row.querySelector('[data-testid="billing-row-open"]')
+    },
+    { timeout: 10_000 },
+    text,
+  )
+  await link.asElement().evaluate((element) => element.scrollIntoView({ block: 'center' }))
+  await delay(200)
+  await link.asElement().tap()
+  await page.waitForSelector('[data-testid="billing-row-details"]', { timeout: 10_000 })
+  await delay(300)
 }
 
 function filterCount(page) {

@@ -5,21 +5,28 @@ import { billingTotals } from '../src/apps/company/billingPlan/domain/billingTot
 import { expectedInvoices } from '../src/apps/company/billingPlan/domain/expectedInvoices'
 import { itemStatistics } from '../src/apps/company/billingPlan/domain/itemStatistics'
 import { plannedAgainstInvoiced } from '../src/apps/company/billingPlan/domain/plannedAgainstInvoiced'
-import { billingView } from '../src/apps/company/billingPlan/presentation/billingView'
+import { billingRowLink } from '../src/apps/company/billingPlan/presentation/billingRowLinks'
+import { billingRowView, billingView } from '../src/apps/company/billingPlan/presentation/billingView'
+import { invoiceLink } from '../src/apps/company/receivables/presentation/invoiceLinks'
 import { chartTokens } from '../src/shared/charts/chartTokens'
+import { recordIdOf } from '../src/shared/storage/domain/recordId'
 import type { BillingItem } from '../src/apps/company/workbook/domain/billingPlan'
+import { BILLING_RECORDS } from '../src/apps/company/workbook/domain/coreKinds'
+import { NO_CLIENT_INVOICING } from '../src/apps/company/workbook/domain/workbook'
 import type { Invoice } from '../src/apps/company/workbook/domain/workbook'
 import { invoiceOf, planRow } from './fixtures/billingPlan'
 
-function viewOf(plan: readonly BillingItem[], invoices: readonly Invoice[], year: number) {
-  const figures = {
+function figuresOf(plan: readonly BillingItem[], invoices: readonly Invoice[]) {
+  return {
     totals: billingTotals(plan, invoices),
     matches: plannedAgainstInvoiced(plan, invoices),
     statistics: itemStatistics(plan),
     expected: expectedInvoices(plan, invoices),
-    fill: { kind: 'rows' as const, rows: [] },
   }
-  return billingView(figures, { clients: [], invoices }, year, chartTokens())
+}
+
+function viewOf(plan: readonly BillingItem[], invoices: readonly Invoice[], year: number) {
+  return billingView(figuresOf(plan, invoices), { clients: [], invoices }, year, chartTokens())
 }
 
 describe('billingView', () => {
@@ -55,5 +62,24 @@ describe('billingView', () => {
 
     const august = view.months.find((month) => month.month === '2026-08')
     expect(august?.withoutPlanLines.map((line) => [line.number, line.clientName])).toEqual([['8-1-26', 'north']])
+  })
+})
+
+describe('billingRowView', () => {
+  it('shows a row of any year with its client by name, what is not invoiced yet and the invoices that billed it, each linking its page', () => {
+    const fee = planRow('Monthly Fee', '2025-12-31', 5000, 'north', 'December fee')
+    const invoice = invoiceOf('1-1-26', 3000, '2026-01-10')
+    const plan = [fee, planRow('Monthly Fee', '2026-01-31', 5000, 'north', 'January fee')]
+
+    const row = billingRowView(figuresOf(plan, [invoice]), [{ slug: 'north', name: 'Northwind', ibans: [], invoicing: NO_CLIENT_INVOICING }], fee.id, chartTokens())
+
+    expect(row).toMatchObject({ item: 'Monthly Fee', clientName: 'Northwind', amount: 500000, open: 200000, status: 'part', to: billingRowLink(fee) })
+    expect(row?.invoices.map((share) => [share.number, share.amount, share.to])).toEqual([['1-1-26', 300000, invoiceLink(invoice)]])
+  })
+
+  it('finds no row for an id the plan does not hold', () => {
+    const plan = [planRow('Monthly Fee', '2026-01-31', 5000)]
+
+    expect(billingRowView(figuresOf(plan, []), [], recordIdOf(BILLING_RECORDS, 'no-such-row'), chartTokens())).toBeNull()
   })
 })

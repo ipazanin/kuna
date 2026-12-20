@@ -1564,6 +1564,10 @@ lists the year's items with their shares and then charts every year by item, eac
 colour on every chart and list. "Totals over every client", collapsed, gives everything planned,
 everything invoiced and the difference, and what was invoiced each year by issue date.
 
+Each plan row, in "Plan rows" and in an opened month, opens its page, `#/company/billing-row?row=`, with its
+amount and how much of it is invoiced, its day, client and description, the client linking the client's
+page, and the invoices that billed it, each linking its invoice. Its Edit opens `#/company/billing-row/edit`, which also
+deletes it, and "Add row" opens `#/company/billing-row/new`, which starts on the newest booking and the billing client.
 The rows of the year can be added, edited and deleted in both homes. "Fill the rest of 2026", or
 "Fill 2027" on the year after, previews the rows `fillRestOfYear` would add, with each description in a field to edit, and appends
 them. An edit writes only the fields that changed, and a delete takes the row out. Both find the

@@ -7,6 +7,7 @@ import { shortDayLabel } from '../../../../shared/calendar/dayLabel'
 import type { MonthKey } from '../../../../shared/calendar/monthKey'
 import MoneyText from '../../../../shared/ui/MoneyText.vue'
 import CutText from '../../../../shared/ui/CutText.vue'
+import ListRow from '../../../../shared/ui/ListRow.vue'
 import { BILLING_STATUS } from './billingView'
 import type { BillingMonthLine } from './billingView'
 import { words } from './words'
@@ -65,28 +66,25 @@ function toggle(month: MonthKey): void {
           <UIcon name="i-lucide-file-clock" class="size-3.5 shrink-0" aria-hidden="true" />
           <span><MoneyText :cents="month.open" /> {{ words.months.notInvoiced }}</span>
         </p>
-        <ul v-if="month.rows.length > 0" class="flex flex-col">
-          <li v-for="row in month.rows" :key="row.id" class="plan-line" data-testid="billing-month-row">
-            <span class="swatch" :style="{ background: row.colour }" aria-hidden="true" />
-            <span class="min-w-0">
-              <CutText class="block type-body"
-                >{{ row.item }}<span v-if="row.description" class="text-muted">, {{ row.description }}</span></CutText
-              >
-              <span class="figure block type-caption"
-                >{{ shortDayLabel(row.date) }}<template v-if="showClient">, {{ row.clientName }}</template></span
-              >
-              <span v-if="row.invoices.length > 0 || row.open > 0" class="mt-1 flex flex-wrap gap-1">
-                <span v-for="share in row.invoices" :key="share.key" class="share">
-                  <span class="text-muted">{{ share.number }}</span>
-                  <MoneyText :cents="share.amount" class="text-toned" />
+        <ul v-if="month.rows.length > 0" class="near-figures flex flex-col">
+          <li v-for="row in month.rows" :key="row.id">
+            <ListRow :to="row.to" :title="row.item" :caption="showClient ? `${shortDayLabel(row.date)}, ${row.clientName}` : shortDayLabel(row.date)" flush data-testid="billing-month-row">
+              <template #lead><span class="size-2.5 rounded-xs" :style="{ background: row.colour }" /></template>
+              <template #amount><MoneyText :cents="row.amount" /></template>
+              <template v-if="row.description || row.invoices.length > 0 || row.open > 0" #details>
+                <CutText v-if="row.description" class="type-caption">{{ row.description }}</CutText>
+                <span v-if="row.invoices.length > 0 || row.open > 0" class="mt-1 flex flex-wrap gap-1">
+                  <span v-for="share in row.invoices" :key="share.key" class="share">
+                    <span class="text-muted">{{ share.number }}</span>
+                    <MoneyText :cents="share.amount" class="text-toned" />
+                  </span>
+                  <span v-if="row.open > 0" class="share open">
+                    <span>{{ words.months.open }}</span>
+                    <MoneyText :cents="row.open" />
+                  </span>
                 </span>
-                <span v-if="row.open > 0" class="share open">
-                  <span>{{ words.months.open }}</span>
-                  <MoneyText :cents="row.open" />
-                </span>
-              </span>
-            </span>
-            <MoneyText :cents="row.amount" class="type-row-title" />
+              </template>
+            </ListRow>
           </li>
         </ul>
         <div v-if="month.withoutPlanLines.length > 0" class="flex flex-col gap-1" data-testid="billing-without-plan">

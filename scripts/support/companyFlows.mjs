@@ -1660,7 +1660,7 @@ export function rowsDialogsFlowIn(language) {
 
 /**
  * Invoicing's dialogs in a language, opened and closed again: the invoice run's form, and on the
- * Plan tab a new plan row, a recorded one and the fill of the year.
+ * Plan tab the fill of the year.
  */
 export function invoicingDialogsFlowIn(language) {
   const words = SCREEN_WORDS[language]
@@ -1668,23 +1668,19 @@ export function invoicingDialogsFlowIn(language) {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     await lookAtDialog(page, press, shoot, '[data-testid="invoice-make"]', '[data-testid="invoice-run"]', 'dialog-invoice-run', words.invoicing.lines.title)
     await goTo(page, '#/company/invoicing?tab=plan', words.invoicing.title)
-    await lookAtDialog(page, press, shoot, '[data-testid="billing-add"]', '[data-testid="billing-row-form"]', 'dialog-billing-row', words.billing.dialog.billableFrom)
-    await lookAtDialog(page, press, shoot, '[data-testid="billing-row-edit"]', '[data-testid="billing-row-form"]', 'dialog-billing-row-edit', words.billing.dialog.descriptionHelp)
     await lookAtDialog(page, press, shoot, '[data-testid="billing-fill"]', '[data-testid="fill-preview"]', 'dialog-billing-fill')
   }
 }
 
 /**
  * The Company dialogs whose fields sit two to a row, opened and closed again in a language: the
- * invoice run on Invoicing, a plan row, the plan dialogs of Year and a pay scenario's component.
+ * invoice run on Invoicing, the plan dialogs of Year and a pay scenario's component.
  */
 export function companyDialogsFlowIn(language) {
   const words = SCREEN_WORDS[language]
   return async (page, { press, shoot: shootAs }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     await lookAtDialog(page, press, shoot, '[data-testid="invoice-make"]', '[data-testid="invoice-run-number"]', 'dialog-invoice-run-fields')
-    await goTo(page, '#/company/invoicing?tab=plan', words.invoicing.title)
-    await lookAtDialog(page, press, shoot, '[data-testid="billing-add"]', '[data-testid="billing-row-form"]', 'dialog-billing-row-fields')
     await goTo(page, '#/company/year?year=2027&tab=plan', words.pack.screens.year)
     await lookAtDialog(page, press, shoot, '[data-testid="plan-category"]:not([disabled])', '[data-testid="category-plan-form"]', 'dialog-category-plan')
     await lookAtDialog(page, press, shoot, '[data-testid="plan-add-purchase"]', '[data-testid="purchase-plan-form"]', 'dialog-purchase-plan')
@@ -2355,5 +2351,89 @@ export function clientEditPageFlowIn(language) {
         throw new Error('Days to get paid shows no link')
       })
     if (!strip.every((target) => target.includes('/company/client?client='))) throw new Error(`Days to get paid opens ${strip.join(', ')}, not the clients' pages`)
+  }
+}
+
+/**
+ * A plan row's page and its edit page. An address that names no row says so. On Invoicing, Plan the September fee's row opens
+ * its page, whose client links the client's page and whose invoices each link their invoice. Its Edit opens the edit page, where
+ * a new client is saved with a toast that names the new client, the row's page then links that client, and Undo puts the row
+ * back. Add row opens the page that adds one, which says each field it needs under that field after Add.
+ */
+export function billingRowPageFlowIn(language) {
+  const words = SCREEN_WORDS[language]
+  const ROW_PAGE = '[data-testid="billing-row-page"]'
+  const form = '[data-testid="billing-row-form"]'
+  const reached = async (page, selector, route, how) => {
+    await page.waitForSelector(selector, { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error(`${how} opened no ${selector}`)
+    })
+    if (!page.url().includes(route)) throw new Error(`${how} opened ${page.url()}, not ${route}`)
+    await delay(400)
+  }
+  const clientLinks = (page) => page.$$eval(`${ROW_PAGE} [data-testid="billing-row-details"] a`, (links) => links.map((link) => link.getAttribute('href') ?? ''))
+  return async (page, { press, shoot: shootAs, inspect }) => {
+    const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
+    await page.waitForSelector('[data-testid="details-missing"]', { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error('an address that names no plan row does not say so')
+    })
+    await shoot('billing-row-missing')
+
+    await goToHash(page, '#/company/invoicing?tab=plan&p=all')
+    const opener = await page
+      .waitForFunction(
+        (wanted) => {
+          const row = [...document.querySelectorAll('[data-testid="billing-row"]')].find((candidate) => candidate.textContent?.includes(wanted))
+          return row === undefined ? null : row.matches('a') ? row : row.querySelector('[data-testid="billing-row-open"]')
+        },
+        { timeout: 10_000 },
+        'Fee for September 2026',
+      )
+      .catch(() => {
+        throw new Error("the plan lists no link to the September fee's row")
+      })
+    await opener.asElement().evaluate((element) => element.scrollIntoView({ block: 'center' }))
+    await delay(200)
+    await press(opener.asElement())
+    await reached(page, `${ROW_PAGE} [data-testid="billing-row-details"]`, '#/company/billing-row?row=', "the September fee's row")
+    if (!(await clientLinks(page)).some((target) => target.includes('/company/client?client=northwind'))) throw new Error("the row's page does not link Northwind's page")
+    const invoices = await page.$$eval(`${ROW_PAGE} a[data-testid="billing-row-invoice-open"]`, (links) => links.map((link) => link.getAttribute('href') ?? ''))
+    if (invoices.length === 0 || !invoices.every((target) => target.includes('/company/invoice?invoice='))) throw new Error(`the invoiced row's invoices open ${invoices.join(', ') || 'nothing'}`)
+    await inspect?.("a plan row's page")
+    await shoot('billing-row-page')
+
+    await pressSelector(page, press, `${ROW_PAGE} [data-testid="billing-row-page-edit"]`)
+    await reached(page, `${form} [data-testid="billing-row-amount"]`, '#/company/billing-row/edit?row=', "Edit on the row's page")
+    await inspect?.("a plan row's edit page")
+    await shoot('billing-row-edit-page')
+    await choose(page, press, await page.$(`${form} [data-testid="billing-row-client"]`), 'Lumen Labs')
+    await pressSelector(page, press, '[data-testid="billing-row-save"]')
+    await toast(page, words.billing.form.saved)
+    await elementSays(page, TOAST, ['Lumen Labs'], 'the save toast does not name the client the row now has')
+    await reached(page, `${ROW_PAGE} [data-testid="billing-row-details"]`, '#/company/billing-row?row=', "Save on the row's edit page")
+    await page
+      .waitForFunction(
+        (selector) => [...document.querySelectorAll(selector)].some((link) => link.getAttribute('href')?.includes('/company/client?client=lumen')),
+        { timeout: 10_000 },
+        `${ROW_PAGE} [data-testid="billing-row-details"] a`,
+      )
+      .catch(() => {
+        throw new Error("after the save the row's page does not link Lumen's page")
+      })
+    await undoIn(page, press, words)
+    await dismissToasts(page)
+
+    await goToHash(page, '#/company/invoicing?tab=plan&p=all')
+    await pressSelector(page, press, '[data-testid="billing-add"]')
+    await reached(page, `${form} [data-testid="billing-row-amount"]`, '#/company/billing-row/new', 'Add row')
+    await inspect?.('the page that adds a plan row')
+    await shoot('billing-row-new-page')
+    await pressSelector(page, press, '[data-testid="billing-row-save"]')
+    await elementSays(page, form, [words.billing.form.itemError, words.billing.form.amountError], 'the add page does not say what each field needs after Add')
+    await shoot('billing-row-new-page-refused')
+    await pressSelector(page, press, '[data-testid="billing-row-cancel"]')
+    await page.waitForSelector('[data-testid="billing-rows"]', { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error('Cancel on the add page did not go back to the plan')
+    })
   }
 }

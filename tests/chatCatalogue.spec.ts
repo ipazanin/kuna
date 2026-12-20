@@ -97,6 +97,7 @@ const APPS: readonly CatalogueApp[] = [
     '/company/rule',
     '/company/invoicing',
     '/company/client',
+    '/company/billing-row',
     '/company/invoice',
     '/company/analysis',
     '/company/owner',
