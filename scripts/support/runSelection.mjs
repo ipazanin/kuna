@@ -57,6 +57,7 @@ export function runSelection(widths, args = process.argv.slice(2)) {
     /** The build the run serves itself, or null when it runs against `base`. */
     serve: values.serve ?? null,
     limited: only !== null || chosenWidths !== null || shard !== null,
+    sharded: shard !== null,
     classicScrollbars: values['classic-scrollbars'] === true,
     /** Whether the run takes this width. */
     takesWidth: (width) => chosenWidths === null || chosenWidths.includes(width),

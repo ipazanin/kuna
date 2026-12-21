@@ -262,7 +262,7 @@ import { loansScreens, loansSourceScreens } from './support/loansScreens.mjs'
 import { loansVisualFlows } from './support/loansVisualFlows.mjs'
 import { assetsScreens, assetsSourceScreens } from './support/assetsScreens.mjs'
 import { assetsVisualFlows } from './support/assetsVisualFlows.mjs'
-import { VIEWPORTS } from './support/visualCommon.mjs'
+import { flowViewports, runsAtTakenWidth, VIEWPORTS } from './support/visualCommon.mjs'
 import { readPage } from './support/pageReport.mjs'
 import { failingWhenStuck, PageStuckError } from './support/stuckPage.mjs'
 import { scrollVirtualListsOn } from './support/virtualScroll.mjs'
@@ -598,7 +598,7 @@ const MODES = [
 ]
 
 const chosenVisits = VISITS.filter((visit) => selection.takes(visit.name))
-const chosenFlows = FLOWS.filter((flow) => selection.takes(flow.name))
+const chosenFlows = FLOWS.filter((flow) => selection.takes(flow.name) && runsAtTakenWidth(flow, selection.takesWidth))
 const unmatched = selection.unmatched()
 if (unmatched !== null) {
   console.error(unmatched)
@@ -608,10 +608,15 @@ const served = selection.serve === null ? null : await servePreview(selection.se
 const BASE = served?.base ?? selection.base
 
 // Screens and flows are dealt out as one list by the seconds a push run measured for each, so every shard ends about together.
-const shared = selection.share(
-  [...chosenVisits, ...chosenFlows].map((checked) => checked.name),
-  JSON.parse(readFileSync(new URL('./support/visualShardTimes.json', import.meta.url), 'utf8')),
-)
+const dealtNames = [...new Set([...chosenVisits, ...chosenFlows].map((checked) => checked.name))]
+const measuredSeconds = JSON.parse(readFileSync(new URL('./support/visualShardTimes.json', import.meta.url), 'utf8'))
+const unmeasured = dealtNames.filter((name) => !Object.hasOwn(measuredSeconds, name))
+if (selection.sharded && unmeasured.length > 0) {
+  console.log(
+    `${unmeasured.length} dealt names have no time in scripts/support/visualShardTimes.json and count as the median: ${unmeasured.join(', ')}. A green push run that took them is the one to give npm run shard-times.`,
+  )
+}
+const shared = selection.share(dealtNames, measuredSeconds)
 const visits = chosenVisits.filter((visit) => shared.has(visit.name))
 const flows = chosenFlows.filter((flow) => shared.has(flow.name))
 let checked = 0
@@ -861,7 +866,7 @@ await withBrowser(chromeLaunch(selection.classicScrollbars), async (session) => 
     for (const mode of MODES) {
       for (const theme of THEMES) {
         if (!selection.takesTheme(theme, viewport.theme)) continue
-        for (const flow of flows.filter((candidate) => (candidate.viewports ?? ['phone', 'desktop']).includes(viewport.name) && (candidate.modes ?? ['drive', 'browser']).includes(mode.name))) {
+        for (const flow of flows.filter((candidate) => flowViewports(candidate).includes(viewport) && (candidate.modes ?? ['drive', 'browser']).includes(mode.name))) {
           const scope = `${viewport.name} ${mode.name} ${flow.name} ${theme}`
           const started = performance.now()
           shots.begin(flow.name)

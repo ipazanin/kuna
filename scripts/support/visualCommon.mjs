@@ -38,3 +38,14 @@ export const MENU_VIEWPORTS = ['phone', 'small-tablet', 'tablet-wide', 'desktop'
 export const SIDEBAR_VIEWPORTS = ['tablet-wide', 'laptop', 'desktop', 'wide']
 /** The widths a design review looks at, for the flows that shoot what it needs. */
 export const DESIGN_REVIEW_VIEWPORTS = ['phone', 'small-tablet', 'tablet-wide', 'desktop']
+
+/** The widths a flow runs at: those it names, or the phone and the desktop. */
+export function flowViewports(flow) {
+  const names = flow.viewports ?? ['phone', 'desktop']
+  return VIEWPORTS.filter((viewport) => names.includes(viewport.name))
+}
+
+/** Whether a flow runs at one of the widths a run takes, so a sharded run deals only the flows it runs. */
+export function runsAtTakenWidth(flow, takesWidth) {
+  return flowViewports(flow).some((viewport) => takesWidth(viewport.width))
+}

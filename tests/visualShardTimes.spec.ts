@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
+import { assetsVisualFlows } from '../scripts/support/assetsVisualFlows.mjs'
+import { companyVisualFlows } from '../scripts/support/companyVisualFlows.mjs'
+import { investmentsVisualFlows } from '../scripts/support/investmentsVisualFlows.mjs'
+import { loansVisualFlows } from '../scripts/support/loansVisualFlows.mjs'
+import { runSelection } from '../scripts/support/runSelection.mjs'
+import { shellVisualFlows } from '../scripts/support/shellVisualFlows.mjs'
+import { spendingVisualFlows } from '../scripts/support/spendingVisualFlows.mjs'
+import { flowViewports, runsAtTakenWidth, VIEWPORTS } from '../scripts/support/visualCommon.mjs'
 import { secondsByName } from '../scripts/visual-shard-times.mjs'
 
 const LOG = [
@@ -11,8 +19,42 @@ const LOG = [
   'visual check --shard 1/15\tCheck\t2026-12-15T14:18:50.4355506Z desktop browser app-menu light               1440px  errors=0  foreign=0',
 ].join('\n')
 
+/** The files a flow drops on a page, which no flow reads while the list is built. */
+const SAMPLES = {
+  IMPORT_FILE: '',
+  IMPORT_SAMPLES: {},
+  SPENDING_IMPORT_SAMPLES: {},
+  SPENDING_RECEIPT_SAMPLES: {},
+  CHAT_ATTACHMENT_SAMPLES: {},
+  WORKBOOK_SAMPLES: {},
+  FLEX_REPORT_SAMPLES: {},
+  CLOSES_SAMPLES: {},
+}
+
+const FLOWS: readonly { name: string; viewports?: readonly string[] }[] = [
+  ...shellVisualFlows(SAMPLES),
+  ...spendingVisualFlows(SAMPLES),
+  ...companyVisualFlows(SAMPLES),
+  ...investmentsVisualFlows(SAMPLES),
+  ...loansVisualFlows(),
+  ...assetsVisualFlows(),
+]
+
 describe('the visual shard times', () => {
   it('adds up the seconds of each screen and flow over its lines, and skips a line without a time', () => {
     expect(secondsByName(LOG)).toEqual({ home: expect.closeTo(4.3), 'cut-sidebar': 3, 'set-up-chat-home-investments': 12.5 })
+  })
+
+  it('leaves the flows that run only at wider screens out of a push run deal', () => {
+    const push = runSelection(
+      VIEWPORTS.map((viewport) => viewport.width),
+      ['--shard', '1/15', '--widths', '360,640,1024,1440'],
+    )
+    const leftOut = FLOWS.filter((flow) => !runsAtTakenWidth(flow, push.takesWidth))
+
+    expect(leftOut.map((flow) => flow.name)).toEqual(expect.arrayContaining(['chat-resize', 'shell-squeeze', 'sidebar-fit', 'sidebar-fit-croatian']))
+    for (const flow of leftOut) {
+      expect(flowViewports(flow).filter((viewport) => push.takesWidth(viewport.width))).toEqual([])
+    }
   })
 })
