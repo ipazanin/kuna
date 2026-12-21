@@ -124,6 +124,7 @@ function press(): void {
     :is="to === undefined ? (as ?? 'li') : RouterLink"
     v-bind="{ ...(to === undefined ? { type: as === 'button' ? 'button' : undefined, disabled } : { to }), ...(menu ? menuPress : {}) }"
     :data-opens-nothing="opensNothing ? '' : undefined"
+    data-list-row
     class="flex"
     :class="[
       { 'row-press': menu },

@@ -21,6 +21,7 @@
  * a list where only some rows open a page ends every amount at one edge. In the gallery's wide card of rows, a row that is a link as a whole
  * ends its amount and arrow where a row whose words are the link does, with an amount or without. No card shows a legend beside its empty state.
  * A table row that opens its record shows the pointer, and a press on any of its cells without a control of its own reaches the row.
+ * A ListRow or RecordRow holds no link to anywhere but where the row goes, other than an action drawn as a button.
  * On every screen and at every step of a flow, a ListRow or RecordRow that opens nothing fails, other than what `support/rowsOpeningNothing.mjs` names with its reason.
  * A screen whose `daysOnce` names its table in date order fails when that table shows a day on two rows in a row under one heading, or a row hides a day other than the one above it.
  * A disabled control that is not loading fades, so none shows at full colour, and a disabled field fades by half.
@@ -780,6 +781,7 @@ await withBrowser(chromeLaunch(selection.classicScrollbars), async (session) => 
         ])
           fail(scope, problem)
         for (const problem of report.recordRowsMissed) fail(scope, problem)
+        for (const problem of report.rowsWithSecondLinks) fail(scope, problem)
         for (const problem of report.fullColourDisabled) fail(scope, problem)
         for (const problem of report.raggedRowDetails) fail(scope, problem)
         if (NEAR_FIGURE_SCREENS.includes(visit.name) && viewport.width <= NEAR_FIGURE_WIDEST) for (const far of report.farRowFigures) fail(scope, far)
@@ -901,6 +903,7 @@ await withBrowser(chromeLaunch(selection.classicScrollbars), async (session) => 
               ...report.stepsWithoutLine,
               ...report.raggedRowAmounts,
               ...report.recordRowsMissed,
+              ...report.rowsWithSecondLinks,
               ...report.fullColourDisabled,
               ...report.raggedRowDetails,
               ...report.emptyDialogBodies,

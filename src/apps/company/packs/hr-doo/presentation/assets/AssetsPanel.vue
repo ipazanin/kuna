@@ -280,7 +280,7 @@ function assetsView(workbook: HrDooWorkbook, window: LedgerWindow, year: number)
       cost: schedule.cost.amount,
       group: GROUPS[asset.group],
       rate: schedule.treatment === 'small-inventory' || rateYear === undefined ? words.smallInventory : words.rate(percentText(rateYear.rate), rateYear.doubled),
-      rateLink: ruleLink(schedule.treatment === 'small-inventory' ? 'hr.cit.asset-threshold' : 'hr.cit.depreciation-rates'),
+      rateRule: schedule.treatment === 'small-inventory' ? 'hr.cit.asset-threshold' : 'hr.cit.depreciation-rates',
       charge: yearNow?.charge.amount ?? null,
       accumulated: accumulatedDepreciationOn(schedule, day).amount,
       bookValue: bookValueToday,

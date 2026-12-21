@@ -46,6 +46,7 @@ export function screenReportOnScreen(cardSelector) {
     misplacedRowArrows: misplacedRowArrows(),
     stepsWithoutLine: stepsWithoutLine(),
     recordRowsMissed: recordRowsMissed(),
+    rowsWithSecondLinks: rowsWithSecondLinks(),
     fullColourDisabled: fullColourDisabled(),
     raggedRowAmounts: raggedRowAmounts(),
     raggedRowDetails: raggedRowDetails(),
@@ -238,6 +239,32 @@ export function screenReportOnScreen(cardSelector) {
         if (hit === null || row.contains(hit) || pinned(hit)) continue
         found.push(`a press on a cell of the row "${name}" lands on ${hit.tagName.toLowerCase()} outside the row`)
       }
+    }
+    return found
+  }
+
+  /**
+   * A ListRow or a RecordRow has one target: every link in it that reads as a link goes where the row goes. A link drawn as a
+   * button, such as an outlined Place, is one of the row's actions. A link to somewhere else, such as a count of rules,
+   * sits under the row and outside it, as on the Labels tab.
+   */
+  function rowsWithSecondLinks() {
+    const found = []
+    const rowSelector = '[data-list-row], [data-record-row]'
+    const drawnAsButton = (link) => {
+      const style = getComputedStyle(link)
+      return style.boxShadow !== 'none' || Number.parseFloat(style.borderTopWidth) > 0 || !['transparent', 'rgba(0, 0, 0, 0)'].includes(style.backgroundColor)
+    }
+    for (const row of document.querySelectorAll(rowSelector)) {
+      if (row.getClientRects().length === 0) continue
+      const links = [...(row.matches('a[href]') ? [row] : []), ...row.querySelectorAll('a[href]')].filter(
+        (link) => link.closest(rowSelector) === row && link.getClientRects().length > 0 && (link === row || !drawnAsButton(link)),
+      )
+      const addresses = [...new Set(links.map((link) => link.href))]
+      if (addresses.length < 2) continue
+      const name = (row.querySelector('.list-row-title, th') ?? links[0]).textContent.trim().replace(/\s+/g, ' ').slice(0, 32)
+      const second = links.find((link) => link.href === addresses[1])
+      found.push(`the row "${name}" holds a second link, "${second.textContent.trim().slice(0, 32)}", which belongs under the row and outside it`)
     }
     return found
   }

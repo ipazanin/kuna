@@ -118,35 +118,27 @@ async function move(siblings: readonly Category[], place: number, step: -1 | 1):
         </div>
         <div v-show="!folded(section.group.id)" :id="`${foldsId}-${section.group.id}`">
           <ul class="flex flex-col">
-            <ListRow
-              v-for="(child, place) in section.children"
-              :key="child.id"
-              :title="child.name"
-              :quiet="child.hidden"
-              :page="categoryLink(child)"
-              class="border-b border-default ps-4"
-              data-testid="spending-category-row"
-            >
-              <template #lead><span class="size-2 rounded-[2px]" :style="{ background: `var(${colourOf(child)})` }" /></template>
-              <template v-if="child.hidden" #details>
-                <UBadge :label="words.hidden" icon="i-lucide-eye-off" color="neutral" variant="subtle" size="sm" class="self-start" />
-              </template>
-              <template #trailing>
-                <MoveButtons
-                  :up-label="words.moveUp(child.name)"
-                  :down-label="words.moveDown(child.name)"
-                  :first="place === 0"
-                  :last="place === section.children.length - 1"
-                  :saving="movingOf(child.id)"
-                  test-id="spending-category"
-                  @up="move(section.children, place, -1)"
-                  @down="move(section.children, place, 1)"
-                />
-              </template>
-              <template v-if="rulesInto.has(child.id)" #default>
-                <CountLink v-bind="rulesCountLink(rulesInto.get(child.id) ?? 0, child.name)" :to="rulesIntoCategoryLink(child)" class="self-start" />
-              </template>
-            </ListRow>
+            <li v-for="(child, place) in section.children" :key="child.id" class="flex flex-col border-b border-default ps-4" data-testid="spending-category-row">
+              <ListRow as="div" :title="child.name" :quiet="child.hidden" :page="categoryLink(child)">
+                <template #lead><span class="size-2 rounded-[2px]" :style="{ background: `var(${colourOf(child)})` }" /></template>
+                <template v-if="child.hidden" #details>
+                  <UBadge :label="words.hidden" icon="i-lucide-eye-off" color="neutral" variant="subtle" size="sm" class="self-start" />
+                </template>
+                <template #trailing>
+                  <MoveButtons
+                    :up-label="words.moveUp(child.name)"
+                    :down-label="words.moveDown(child.name)"
+                    :first="place === 0"
+                    :last="place === section.children.length - 1"
+                    :saving="movingOf(child.id)"
+                    test-id="spending-category"
+                    @up="move(section.children, place, -1)"
+                    @down="move(section.children, place, 1)"
+                  />
+                </template>
+              </ListRow>
+              <CountLink v-bind="rulesCountLink(rulesInto.get(child.id) ?? 0, child.name)" :to="rulesIntoCategoryLink(child)" class="-mt-3 mb-2 ms-9.5 self-start sm:ms-10.5" />
+            </li>
           </ul>
           <div class="ps-6 pe-4 pt-1 pb-3 sm:ps-7 sm:pe-5">
             <UButton
@@ -167,20 +159,12 @@ async function move(siblings: readonly Category[], place: number, step: -1 | 1):
           <CategoryGroupHeading :name="words.fixedHeading" :folded="folded(FIXED_FOLD)" :controls="`${foldsId}-${FIXED_FOLD}`" :count="fixed.length" @toggle="toggleFold(FIXED_FOLD)" />
         </div>
         <ul v-show="!folded(FIXED_FOLD)" :id="`${foldsId}-${FIXED_FOLD}`" class="flex flex-col">
-          <ListRow
-            v-for="{ category, kind } in fixed"
-            :key="category.id"
-            :title="category.name"
-            :caption="words.fixedCounts[kind]"
-            :page="categoryLink(category)"
-            class="border-b border-default last:border-b-0"
-            data-testid="spending-category-row"
-          >
-            <template #lead><span class="size-2 rounded-[2px]" :style="{ background: `var(${colourOf(category)})` }" /></template>
-            <template v-if="rulesInto.has(category.id)" #default>
-              <CountLink v-bind="rulesCountLink(rulesInto.get(category.id) ?? 0, category.name)" :to="rulesIntoCategoryLink(category)" class="self-start" />
-            </template>
-          </ListRow>
+          <li v-for="{ category, kind } in fixed" :key="category.id" class="flex flex-col border-b border-default last:border-b-0" data-testid="spending-category-row">
+            <ListRow as="div" :title="category.name" :caption="words.fixedCounts[kind]" :page="categoryLink(category)">
+              <template #lead><span class="size-2 rounded-[2px]" :style="{ background: `var(${colourOf(category)})` }" /></template>
+            </ListRow>
+            <CountLink v-bind="rulesCountLink(rulesInto.get(category.id) ?? 0, category.name)" :to="rulesIntoCategoryLink(category)" class="-mt-3 mb-2 ms-9.5 self-start sm:ms-10.5" />
+          </li>
         </ul>
       </section>
     </div>

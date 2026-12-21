@@ -67,7 +67,7 @@ export const en = {
       'Against the rates the workbook asks for, year by year. More depreciation lowers profit before tax. The profit tax change is the profit change at the corporate tax rate of the year.',
     changesGrant: "A grant released with the depreciation of the assets it paid for rises with it, so those assets change profit only once the grant's variable part runs out.",
     registerTitle: 'Asset register',
-    registerSubtitle: 'From the assets tab. An asset opens its page, and its rate opens the rule.',
+    registerSubtitle: 'From the assets tab. An asset opens its page, and the rules behind the rates are under the assets.',
     noPaymentBefore: (assets: string) => `No ledger payment found for ${assets}. Put the bank reference, or words from the bank description, in its `,
     noPaymentAfter: ' under Asset rows.',
     linkGone: (_count: number, assets: string): EnglishForms => ({
@@ -115,7 +115,6 @@ export const en = {
     inUse: 'In use from',
     cost: 'Cost without deductible VAT',
     rate: 'Yearly rate',
-    openRule: (rate: string) => `${rate}, open the rule`,
     chargeIn: (year: number) => `Charge in ${year}`,
     accumulated: 'Accumulated',
     noPayment: 'No ledger payment found',
@@ -309,7 +308,7 @@ export const hr: Translation<typeof en> = {
       'U odnosu na stope koje traži datoteka, godinu po godinu. Veća amortizacija smanjuje dobit prije oporezivanja. Promjena poreza na dobit je promjena dobiti po stopi poreza na dobit za tu godinu.',
     changesGrant: 'Potpora koja se priznaje s amortizacijom sredstava koja je platila raste s njom, pa ta sredstva mijenjaju dobit tek kad se potroši varijabilni dio potpore.',
     registerTitle: 'Popis dugotrajne imovine',
-    registerSubtitle: 'S lista „assets”. Sredstvo otvara svoju stranicu, a njegova stopa otvara odredbu.',
+    registerSubtitle: 'S lista „assets”. Sredstvo otvara svoju stranicu, a odredbe iza stopa su ispod sredstava.',
     noPaymentBefore: (assets) => `Za ${assets} nije pronađeno plaćanje u evidenciji. Upišite bankovnu referencu ili riječi iz opisa banke u polje `,
     noPaymentAfter: ' pod Retci sredstava.',
     linkGone: (_count, assets) => ({
@@ -360,7 +359,6 @@ export const hr: Translation<typeof en> = {
     inUse: 'U upotrebi od',
     cost: 'Nabavna vrijednost bez odbitnog PDV-a',
     rate: 'Godišnja stopa',
-    openRule: (rate) => `${rate}, otvori odredbu`,
     chargeIn: (year) => `Amortizacija u ${year}.`,
     accumulated: 'Ispravak vrijednosti',
     noPayment: 'Nije pronađeno plaćanje u evidenciji',
