@@ -1,68 +1,54 @@
 import { expectedInvoices } from '../../../../billingPlan/domain/expectedInvoices'
-import type { ExpectedInvoice } from '../../../../billingPlan/domain/expectedInvoices'
 import { drillToTransactions } from '../../../../filters/domain/drillTarget'
-import { BUCKET_COLOUR } from '../../../../workbook/domain/categoryColour'
-import { displayName } from '../../../../workbook/domain/displayName'
 import type { Asset } from '../assets/assets'
-import { PLAN_KEYWORDS } from './plan'
 import type { PlanLine } from './plan'
 import { ledgerWindowOf } from '../../../../workbook/domain/workbook'
-import type { Category, Invoice } from '../../../../workbook/domain/workbook'
+import type { Category } from '../../../../workbook/domain/workbook'
 import type { HrDooWorkbook } from '../hrDooPart'
 import { yearOf } from '../../../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../../../shared/calendar/civilDate'
-import { addMonths, firstDayOf, monthKey, monthNumber, monthOf, monthsFrom, yearOfMonth } from '../../../../../../shared/calendar/monthKey'
+import { monthKey, monthOf, monthsFrom, yearOfMonth } from '../../../../../../shared/calendar/monthKey'
 import type { MonthKey } from '../../../../../../shared/calendar/monthKey'
 import { monthLabel, monthRangeLabel } from '../../../../../../shared/calendar/monthLabel'
 import { ZERO, divideMoney, negateMoney, subtractMoney, sumMoney } from '../../../../../../shared/money/money'
-import type { Money } from '../../../../../../shared/money/money'
-import { moneyAt, percentText } from '../../../../../../shared/money/percent'
 import { ruleValue } from '../../ruleset/ruleset'
-import { NAMES_A_PARTY } from '../../ruleset/tracedFigure'
 import type { TracedFigure } from '../../ruleset/tracedFigure'
 import { withDrill } from '../accrual/accrualAdjustment'
 import { vatPosition } from '../accrual/accrualBalanceSheet'
-import { accrualBookings, bookingFigure, countsInProfit, isCounted } from '../accrual/accrualBookings'
-import type { CountedBooking } from '../accrual/accrualBookings'
+import { accrualBookings } from '../accrual/accrualBookings'
 import { arrearsCutOff, bookingsAfterCutOff } from '../accrual/closedYear'
-import { COST_LINES, INCOME_LINES, costLineOf, incomeLineOf } from '../accrual/categoryLines'
+import { COST_LINES, INCOME_LINES } from '../accrual/categoryLines'
 import type { CostLine } from '../accrual/categoryLines'
 import { revenueByDelivery } from '../accrual/revenueByDelivery'
 import type { DeliveredRevenue, UninvoicedMonth } from '../accrual/revenueByDelivery'
 import { assetBooks, carDepreciationAllowed, depreciationAboveAllowed } from '../assets/assetBooks'
-import type { AssetBooks } from '../assets/assetBooks'
 import { assetCostsOf } from '../assets/assetRegister'
-import { citLiability, taxPeriodOf } from '../cit/citLiability'
+import { taxPeriodOf } from '../cit/citLiability'
 import type { CitLiability, TaxPeriod } from '../cit/citLiability'
-import { citSchedule, firstAdvanceAtNewAmount } from '../cit/citSchedule'
 import type { CitObligation, CitSchedule } from '../cit/citSchedule'
-import { matchCitPayments, outstandingFigure } from '../cit/matchCitPayments'
 import type { MatchedCitObligation } from '../cit/matchCitPayments'
-import { closedYearReturn } from '../cit/priorReturn'
-import type { PriorReturn } from '../cit/priorReturn'
 import { donationsOfYear, lossesCarriedInto, taxBase } from '../cit/taxBase'
 import type { TaxBase, TaxBaseInput } from '../cit/taxBase'
-import { owedByOwnerOn } from '../dividend/owedByOwner'
 import { relatedPartyInterest } from '../ownerLoanInterest'
-import { PACK_ROLES, categoriesWithRole, isOneOffCost, isOwnerPayCost } from '../packRoles'
+import { PACK_ROLES, categoriesWithRole } from '../packRoles'
 import type { PackRole } from '../packRoles'
 import { deducted, rulesOf, summed, tracedFigure } from '../payroll/payrollArithmetic'
 import type { RuleSource } from '../payroll/payrollArithmetic'
-import { salaryDropped } from '../scenarios/scenarioOutcome'
 import type { ScenarioWarning } from '../scenarios/scenarioOutcome'
-import type { Employee } from '../employees/employees'
 import { payrollDirector } from '../employees/employees'
-import { scenarioPay } from '../scenarios/scenarioPay'
-import { scenarioName } from '../scenarios/startingScenarios'
 import type { ScenarioPay } from '../scenarios/scenarioPay'
+import { categoryForecasts, categoryShares, minMonth, ownerPayLastActual } from './forecastCategories'
+import type { OwnerPayHandover } from './forecastCategories'
 import { cashProjection, paymentLagOf } from './forecastCash'
 import type { CashMonth, CashProjection, DividendCash, PaymentLag } from './forecastCash'
-import { ARREARS_AVERAGED_MONTHS, AVERAGED_MONTHS, addedUpLine, forecastLine, monthOfLine, scheduledLine } from './forecastLines'
+import { citOf, scheduledLines } from './forecastEngines'
+import { addedUpLine, forecastLine, monthOfLine } from './forecastLines'
 import type { CategoryForecast, ForecastCalendar, ForecastLine, ForecastPlLine, LinePart } from './forecastLines'
+import { ownerPayForecast, plannedAssetsOf, plannedDividendOf, unmodelled } from './forecastPlanned'
+import { billedPlan, deliveredBy, expectedRevenue } from './forecastRevenue'
 import { ownerPayPlan, planGuards } from './planGuards'
 import type { PlanGuard, PlannedOwnerPay } from './planGuards'
 import type { ForecastNames } from './forecastNames'
-import { uncapitalised } from '../../../../../../shared/text/capitalised'
 
 /** The corporate tax of the forecast year: what its schedule expects, what the bank rows paid, and what it leaves to the next year. */
 export interface CitForecast {
@@ -254,7 +240,7 @@ function calendarOf(known: HrDooWorkbook, year: number): ForecastCalendar {
   }
 }
 
-interface ForecastContext {
+export interface ForecastContext {
   readonly known: HrDooWorkbook
   readonly year: number
   readonly asOf: CivilDate
@@ -263,11 +249,6 @@ interface ForecastContext {
   readonly rules: RuleSource
   /** The forecast of another year on the same day, which a later year's schedule and cash read. */
   readonly forecastOf: (year: number) => YearForecast
-}
-
-/** The owner pay categories' months the scenarios take over, from the month after this one. */
-interface OwnerPayHandover {
-  readonly lastActual: MonthKey | null
 }
 
 function forecastOne(context: ForecastContext): YearForecast {
@@ -458,179 +439,6 @@ function forecastOne(context: ForecastContext): YearForecast {
 }
 
 /**
- * Every category the accrual view counts in profit that the year or its averaging window touches,
- * or the plan names. With a handover, the owner pay categories stop at its last actual month and
- * the scenarios' lines take the later months.
- */
-function categoryForecasts(
-  known: HrDooWorkbook,
-  year: number,
-  calendar: ForecastCalendar,
-  plan: readonly PlanLine[],
-  handover: OwnerPayHandover | null,
-  shares: ReadonlyMap<string, MonthShares>,
-  names: ForecastNames,
-): CategoryForecast[] {
-  const plannedFigure = (item: string, month: MonthKey, label: string, sign: 1 | -1): TracedFigure | null => {
-    const row = planRow(plan, item, month)
-    if (row === null) {
-      return null
-    }
-    return tracedFigure(names.planned(label, monthLabel(month), row.note), sign === 1 ? row.amount : negateMoney(row.amount), 'plan', [])
-  }
-  const earliestRelevant = calendar.lastComplete === null ? monthKey(year, 1) : minMonth(monthKey(year, 1), addMonths(calendar.lastComplete, -AVERAGED_MONTHS))
-  const relevantMonths = monthsFrom(earliestRelevant, monthKey(year, 12))
-  const relevant = (category: Category) =>
-    countsInProfit(category) &&
-    (relevantMonths.some((month) => shares.has(shareKey(category.slug, month))) || (!isPlanKeyword(category.slug) && plan.some((line) => line.kind === 'amount' && line.item === category.slug)))
-  return known.categories.filter(relevant).map((category): CategoryForecast => {
-    const label = displayName(category.slug, category.label)
-    const actual = (month: MonthKey) => monthFigure(names.inMonth(label, monthLabel(month)), shares.get(shareKey(category.slug, month)) ?? [])
-    const arrears = category.roles.includes(PACK_ROLES.arrears)
-    const handedOver = handover !== null && isOwnerPayCost(category)
-    const fromPlan = (month: MonthKey) => (isPlanKeyword(category.slug) ? null : plannedFigure(category.slug, month, label, category.bucket === 'income' ? 1 : -1))
-    const lastActual = handedOver ? handover.lastActual : categoryLastActual(category, calendar, shares)
-    const forecast = forecastLine(calendar, {
-      label,
-      basis: 'ledger',
-      lastActual,
-      actual,
-      planned: (month) => (handedOver && (lastActual === null || month > lastActual) ? tracedFigure(names.setByScenario(label, monthLabel(month)), ZERO, 'plan', []) : fromPlan(month)),
-      paidAhead: (month) => (category.roles.includes(PACK_ROLES.prepaidAnnual) && shares.has(shareKey(category.slug, month)) ? actual(month) : null),
-      comparison: fromPlan,
-      averagedMonths: arrears ? ARREARS_AVERAGED_MONTHS : AVERAGED_MONTHS,
-      oneOff: isOneOffCost(category),
-    })
-    return { category, line: category.bucket === 'income' ? incomeLineOf(category, year, known.yearEndLines) : costLineOf(category, year, known.yearEndLines), forecast }
-  })
-}
-
-type MonthShares = readonly { readonly entry: CountedBooking; readonly amount: Money }[]
-
-function categoryShares(known: HrDooWorkbook, year: number, rules: RuleSource): ReadonlyMap<string, MonthShares> {
-  const byPolicy = accrualBookings(known, rules)
-  const bookings = bookingsAfterCutOff(byPolicy, arrearsCutOff(byPolicy, year, known.yearEndLines, known.categories))
-  return sharesByCategoryMonth(bookings.filter(isCounted))
-}
-
-/** A category's last month the ledger settles: the last complete month, or the one before for a cost paid in arrears whose payment is not in yet. */
-function categoryLastActual(category: Category, calendar: ForecastCalendar, shares: ReadonlyMap<string, MonthShares>): MonthKey | null {
-  if (calendar.lastComplete === null) {
-    return null
-  }
-  const arrearsNotYetPaid = category.roles.includes(PACK_ROLES.arrears) && !shares.has(shareKey(category.slug, calendar.lastComplete))
-  return arrearsNotYetPaid ? addMonths(calendar.lastComplete, -1) : calendar.lastComplete
-}
-
-/** The earliest last actual month of the owner pay categories, so no month counts both the ledger's pay and a scenario's. */
-function ownerPayLastActual(known: HrDooWorkbook, calendar: ForecastCalendar, shares: ReadonlyMap<string, MonthShares>): MonthKey | null {
-  const months = known.categories
-    .filter((category) => isOwnerPayCost(category) && countsInProfit(category))
-    .map((category) => categoryLastActual(category, calendar, shares))
-    .filter((month): month is MonthKey => month !== null)
-    .sort()
-  return months[0] ?? calendar.lastComplete
-}
-
-/**
- * The company's side of the planned owner pay, month by month after the owner pay categories'
- * last actual month: the salary with health on top and the tax-free items within their caps, and
- * the rent. Paid in arrears when the owner pay categories are.
- */
-function ownerPayForecast(
-  plan: PlannedOwnerPay,
-  director: Employee,
-  known: HrDooWorkbook,
-  calendar: ForecastCalendar,
-  handover: OwnerPayHandover,
-  names: ForecastNames,
-  rules: RuleSource,
-): OwnerPayForecast {
-  const pay = scenarioPay(plan.scenario, director, rules)
-  const arrears = known.categories.some((category) => isOwnerPayCost(category) && category.roles.includes(PACK_ROLES.arrears))
-  const named = scenarioName(plan.scenario)
-  const lineOf = (slug: string, label: string, line: CategoryForecast['line'], monthly: (month: MonthKey) => TracedFigure): CategoryForecast => ({
-    category: { slug, label, family: 'owner-pay', bucket: 'owner-pay', colour: BUCKET_COLOUR, roles: arrears ? [PACK_ROLES.arrears] : [], vat: 'none', ownerShare: null },
-    line,
-    forecast: forecastLine(calendar, {
-      label,
-      basis: 'plan',
-      lastActual: handover.lastActual,
-      actual: (month) => tracedFigure(names.onOwnerPayCategories(label, monthLabel(month)), ZERO, 'plan', []),
-      planned: (month) => deducted(monthly(month)),
-      paidAhead: () => null,
-    }),
-  })
-  const salary = lineOf('owner-pay-scenario-salary', names.salaryFrom(named), 'personnel-costs', (month) => {
-    const paid = pay.payroll.find((entry) => entry.workedMonth === month)
-    return paid === undefined
-      ? tracedFigure(names.salaryNone(named, monthLabel(month)), ZERO, 'plan', [])
-      : summed(names.salaryIn(named, monthLabel(month)), [paid.employerCost, paid.nontaxablePayments], 'plan')
-  })
-  const rent = lineOf('owner-pay-scenario-rent', names.rentFrom(named), 'material-costs', (month) =>
-    summed(
-      names.rentIn(named, monthLabel(month)),
-      pay.rent.filter((part) => part.month === month).map((part) => part.rent),
-      'plan',
-    ),
-  )
-  return { plan, pay, lines: pay.rent.length === 0 ? [salary] : [salary, rent], lastActual: handover.lastActual, salaryDropped: salaryDropped(pay.schedule, known.grants) }
-}
-
-/** Purchases on the plan tab in months the ledger has not reached, as asset rows bought and put in use on their day. */
-function plannedAssetsOf(lines: readonly PlanLine[], calendar: ForecastCalendar, names: ForecastNames): Asset[] {
-  return lines.flatMap((line): Asset[] =>
-    line.kind !== 'purchase' || (calendar.lastComplete !== null && monthOf(line.date) <= calendar.lastComplete)
-      ? []
-      : [
-          {
-            name: names.plannedPurchase(line.note),
-            bought: line.date,
-            inUse: line.date,
-            costNet: line.amount,
-            group: line.group,
-            doubledRate: false,
-            disposed: null,
-            fundedBy: '',
-            ledgerReference: '',
-            rowId: null,
-            note: line.note,
-            id: line.id,
-          },
-        ],
-  )
-}
-
-/**
- * The plan's dividend in a month the ledger has not settled: the tax withheld at payout, and the
- * net set off against what the owner owes on the day of the forecast before any of it is paid out.
- * In the running month it is only what the plan has beyond the profit the ledger has paid out so far.
- */
-function plannedDividendOf(plan: readonly PlanLine[], calendar: ForecastCalendar, known: HrDooWorkbook, asOf: CivilDate, names: ForecastNames, rules: RuleSource): PlannedDividend | null {
-  const line = plan.find((candidate) => candidate.kind === 'amount' && candidate.item === 'dividend' && candidate.month !== null)
-  if (line === undefined || line.kind !== 'amount' || line.month === null) {
-    return null
-  }
-  const month = monthKey(line.year, line.month)
-  if (calendar.lastComplete !== null && month <= calendar.lastComplete) {
-    return null
-  }
-  const planned = tracedFigure(names.dividendPlanned(monthLabel(month), line.note), line.amount, 'plan', [])
-  const slugs = categoriesWithRole(known.categories, PACK_ROLES.profitDistribution)
-  const paidSoFar = negateMoney(sumMoney(known.transactions.filter((row) => slugs.includes(row.category) && monthOf(row.date) === month).map((row) => row.amount)))
-  const gross = paidSoFar === 0 ? planned : summed(names.dividendToPay(monthLabel(month)), [planned, deducted(tracedFigure(names.paidSoFar(monthLabel(month)), paidSoFar, 'ledger', []))], 'plan')
-  if (gross.amount <= 0) {
-    return null
-  }
-  const taxRule = rules('hr.pit.dividend', firstDayOf(month))
-  const tax = tracedFigure(names.dividendTax(percentText(taxRule.value.rate.basisPoints)), moneyAt(gross.amount, taxRule.value.rate.basisPoints), 'plan', [taxRule.citation], [gross])
-  const net = summed(names.dividendNet, [gross, deducted(tax)], 'plan')
-  const owed = owedByOwnerOn(known, asOf)
-  const setOff = tracedFigure(names.setOff, net.amount < owed.amount ? net.amount : owed.amount, 'plan', [], [net, owed])
-  return { line, month, gross, tax, setOff, cashOut: summed(names.cashOut, [tax, net, deducted(setOff)], 'plan') }
-}
-
-/**
  * Cash at the year end over the average monthly cost of October to December, as Overview counts
  * runway over its last three months: the costs with owner pay, less depreciation and disposals,
  * which pay nothing, and the corporate tax that falls due in those months.
@@ -656,200 +464,4 @@ function runwayOf(
   )
   const monthlyCost = tracedFigure(names.averageMonthlyCost, divideMoney(costs.amount, lastThree.length), 'ledger', costs.rules, [costs])
   return { months: costs.amount > 0 ? (cash.amount * lastThree.length) / costs.amount : null, cash, monthlyCost }
-}
-
-/** The schedules of every year from the first tax period, matched to the bank rows, and the year's liability on them. */
-function citOf(context: ForecastContext, period: TaxPeriod, base: TaxBase): { readonly liability: CitLiability; readonly forecast: CitForecast } {
-  const { known, year, asOf, registered, names, rules } = context
-  const facts = known.companyFacts
-  const firstYear = yearOf(registered)
-  const returnOf = (taxYear: number): PriorReturn => closedYearReturn(known.yearEndLines, taxYear, registered, rules) ?? context.forecastOf(taxYear).liability
-  const returnsBefore = (taxYear: number) => [taxYear - 1, taxYear - 2].filter((prior) => prior >= firstYear).map(returnOf)
-  const schedules = Array.from({ length: year - firstYear + 1 }, (_, offset) => firstYear + offset).map((taxYear) => citSchedule(taxYear, returnsBefore(taxYear), facts, rules))
-  const own = schedules[schedules.length - 1] as CitSchedule
-  const matching = matchCitPayments(schedules, known.transactions, known.categories, asOf)
-  const obligations = matching.obligations.filter((entry) => own.obligations.includes(entry.obligation))
-  const advancesPaid = matching.advancesPaid.find((entry) => entry.year === year)?.paid ?? summed(names.advancesPaid(year), [], 'ledger')
-  const advancesToCome = summed(names.advancesToCome(year), obligations.filter((entry) => entry.obligation.kind === 'advance' && entry.outstanding > 0).map(outstandingFigure), 'ledger')
-  const liability = citLiability(base, period, summed(names.advancesPaidAndToCome(year), [advancesPaid, advancesToCome], 'ledger'), rules)
-  const thisReturn = closedYearReturn(known.yearEndLines, year, registered, rules) ?? liability
-  const nextYear = citSchedule(year + 1, [thisReturn, ...(year - 1 >= firstYear ? [returnOf(year - 1)] : [])], facts, rules)
-  const newAdvanceMonth = firstAdvanceAtNewAmount(year + 1, rules)
-  return {
-    liability,
-    forecast: {
-      obligations,
-      history: matching.obligations,
-      advancesPaid,
-      advancesToCome,
-      nextYear,
-      balanceDue: nextYear.obligations.find((entry) => entry.kind === 'balance-due' && entry.taxYear === year) ?? null,
-      newAdvance: nextYear.obligations.find((entry) => entry.kind === 'advance' && entry.month === newAdvanceMonth) ?? null,
-      unmatched: matching.unmatched,
-    },
-  }
-}
-
-function shareKey(slug: string, month: MonthKey): string {
-  return `${slug} ${month}`
-}
-
-/** Counted bookings by category and the month they count in, keyed by `shareKey`. */
-function sharesByCategoryMonth(counted: readonly CountedBooking[]): ReadonlyMap<string, MonthShares> {
-  const byKey = new Map<string, { readonly entry: CountedBooking; readonly amount: Money }[]>()
-  for (const entry of counted) {
-    for (const share of entry.shares) {
-      const key = shareKey(entry.category.slug, share.month)
-      byKey.set(key, [...(byKey.get(key) ?? []), { entry, amount: share.amount }])
-    }
-  }
-  return byKey
-}
-
-function monthFigure(label: string, shares: MonthShares): TracedFigure {
-  const steps = shares.map(({ entry, amount }) => bookingFigure(entry, amount))
-  return tracedFigure(label, sumMoney(steps.map((step) => step.amount)), 'ledger', rulesOf(shares.map(({ entry }) => entry.vat.cost)), steps)
-}
-
-interface ScheduledLines {
-  readonly depreciation: ForecastLine
-  readonly smallInventory: ForecastLine
-  readonly disposals: ForecastLine
-  readonly grantRelease: ForecastLine
-}
-
-/** Depreciation, write-offs and the grant release of every month of the year, from the asset and grant engines. */
-function scheduledLines(calendar: ForecastCalendar, books: AssetBooks, year: number, names: ForecastNames): ScheduledLines {
-  const writtenOff = (treatment: 'small-inventory' | 'depreciated', label: string) =>
-    scheduledLine(calendar, label, (month) =>
-      summed(
-        names.inMonth(label, monthLabel(month)),
-        books.schedules.flatMap((schedule) =>
-          schedule.treatment === treatment && schedule.writeOff !== null && monthOf(schedule.writeOff.on) === month
-            ? [{ ...schedule.writeOff.figure, label: `${schedule.asset.name}, ${uncapitalised(schedule.writeOff.figure.label)}` }]
-            : [],
-        ),
-        'assets',
-      ),
-    )
-  return {
-    depreciation: scheduledLine(calendar, names.depreciation, (month) =>
-      summed(
-        names.depreciationIn(monthLabel(month)),
-        books.schedules.flatMap((schedule) =>
-          schedule.months
-            .filter((entry) => entry.month === month)
-            .map((entry) => tracedFigure(schedule.asset.name, entry.charge, 'assets', schedule.years.find((charge) => charge.year === year)?.charge.rules ?? [])),
-        ),
-        'assets',
-      ),
-    ),
-    smallInventory: writtenOff('small-inventory', names.smallInventory),
-    disposals: writtenOff('depreciated', names.disposals),
-    grantRelease: scheduledLine(calendar, names.grantReleased, (month) =>
-      summed(
-        names.grantReleasedIn(monthLabel(month)),
-        books.grants.flatMap((schedule) =>
-          schedule.months
-            .filter((entry) => entry.month === month && entry.released !== 0)
-            .map((entry) => tracedFigure(schedule.grant.slug, entry.released, 'assets', schedule.years.find((released) => released.year === year)?.released.rules ?? [])),
-        ),
-        'assets',
-      ),
-    ),
-  }
-}
-
-/** The month an invoice delivers in last, or its issue month when it names no delivery period. */
-function deliveredBy(invoice: Invoice): MonthKey {
-  return monthOf(invoice.deliveryPeriod?.to ?? invoice.issued)
-}
-
-/** The billing plan rows still to invoice in one month, each on the day it becomes billable. Null when there are none. */
-function expectedRevenue(due: readonly ExpectedInvoice[], month: MonthKey, clientName: (slug: string) => string, names: ForecastNames): TracedFigure | null {
-  if (due.length === 0) {
-    return null
-  }
-  const rows = due.flatMap((invoice) =>
-    invoice.items.map((openRow): TracedFigure => ({
-      ...tracedFigure(names.billable(openRow.row.item, clientName(invoice.client)), openRow.open, 'plan', []),
-      on: openRow.row.date,
-      [NAMES_A_PARTY]: true,
-    })),
-  )
-  return summed(names.plannedRevenue(monthLabel(month)), rows, 'plan')
-}
-
-type AmountPlanLine = Extract<PlanLine, { readonly kind: 'amount' }>
-
-/** The plan row for an item in a month: the month's own row, else the row for every month of the year. */
-function planRow(plan: readonly PlanLine[], item: string, month: MonthKey): AmountPlanLine | null {
-  const rows = plan.filter((line): line is AmountPlanLine => line.kind === 'amount' && line.item === item)
-  return rows.find((line) => line.month === monthNumber(month)) ?? rows.find((line) => line.month === null) ?? null
-}
-
-/** The billing plan's rows dated in a month, all of them, as the plan a month the ledger settles is compared with. Null when it has none. */
-function billedPlan(known: HrDooWorkbook, month: MonthKey, clientName: (slug: string) => string, names: ForecastNames): TracedFigure | null {
-  const rows = known.billingPlan.filter((row) => monthOf(row.date) === month)
-  if (rows.length === 0) {
-    return null
-  }
-  return summed(
-    names.billedPlan(monthLabel(month)),
-    rows.map((row) => ({ ...tracedFigure(names.itemFor(row.item, clientName(row.client)), row.amount, 'plan', []), on: row.date, [NAMES_A_PARTY]: true })),
-    'plan',
-  )
-}
-
-function unmodelled(
-  plan: readonly PlanLine[],
-  guards: readonly PlanGuard[],
-  ownerPayChoice: ReturnType<typeof ownerPayPlan>,
-  ownerPay: OwnerPayForecast | null,
-  known: HrDooWorkbook,
-  calendar: ForecastCalendar,
-): UnmodelledPlanLine[] {
-  const settled = (month: MonthKey) => calendar.lastComplete !== null && month <= calendar.lastComplete
-  return plan.flatMap((line): UnmodelledPlanLine[] => {
-    if (line.kind === 'owner-pay-scenario') {
-      if (ownerPayChoice.kind === 'refused') {
-        return [{ line, guards: ownerPayChoice.guards }]
-      }
-      return ownerPay === null ? [{ line, reason: { kind: 'needs-director' } }] : []
-    }
-    const guard = guards.find((candidate) => candidate.ids.includes(line.id))
-    if (guard !== undefined) {
-      return [{ line, guards: [guard] }]
-    }
-    if (line.kind === 'purchase') {
-      if (settled(monthOf(line.date))) {
-        return [{ line, reason: { kind: 'purchase-settled' } }]
-      }
-      return []
-    }
-    if (line.item === 'dividend') {
-      return line.month !== null && settled(monthKey(line.year, line.month)) ? [{ line, reason: { kind: 'dividend-settled' } }] : []
-    }
-    const category = known.categories.find((candidate) => candidate.slug === line.item)
-    if (!isPlanKeyword(line.item) && category !== undefined) {
-      if (category.roles.includes(PACK_ROLES.revenue)) {
-        return [{ line, reason: { kind: 'revenue-elsewhere' } }]
-      }
-      if (!countsInProfit(category)) {
-        return [{ line, reason: { kind: 'taken-out-of-profit', category: displayName(category.slug, category.label) } }]
-      }
-      if (ownerPay !== null && isOwnerPayCost(category)) {
-        return [{ line, reason: { kind: 'set-by-scenario' } }]
-      }
-    }
-    return []
-  })
-}
-
-function isPlanKeyword(item: string): boolean {
-  return (PLAN_KEYWORDS as readonly string[]).includes(item)
-}
-
-function minMonth(first: MonthKey, second: MonthKey): MonthKey {
-  return first < second ? first : second
 }

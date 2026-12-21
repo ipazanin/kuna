@@ -147,5 +147,5 @@
     "src/apps/company/workbook-files/domain/importSummary.ts",
     "src/apps/investments/mail/domain/reportRows.ts"
   ],
-  "longFiles": ["src/apps/company/packs/hr-doo/domain/forecast/forecastYear.ts", "src/apps/company/settings/domain/settings.ts"]
+  "longFiles": ["src/apps/company/settings/domain/settings.ts"]
 }
