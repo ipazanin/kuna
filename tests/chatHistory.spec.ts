@@ -223,6 +223,28 @@ describe('the chats kept in this browser', () => {
     ])
   })
 
+  it('brings back an answer stopped before it wrote anything as stopped, and the model never hears the question it stopped', async () => {
+    await saveChat(EARLIER, {
+      lines: [said('user', 'Tell me everything'), said('assistant', '', { stopped: true }), said('user', 'Who got the rent?'), said('assistant', 'Ana got it.')],
+      spent: NOTHING_SPENT,
+    })
+    const session = await loadSession()
+    await allowSpending(session)
+
+    await session.continueEarlierChat(EARLIER)
+
+    expect(session.chatLines.map(({ role, text, stopped }) => ({ role, text, stopped }))).toEqual([
+      { role: 'user', text: 'Tell me everything', stopped: false },
+      { role: 'assistant', text: '', stopped: true },
+      { role: 'user', text: 'Who got the rent?', stopped: false },
+      { role: 'assistant', text: 'Ana got it.', stopped: false },
+    ])
+    const model = scripted([{ kind: 'answer', text: 'Done', raw: [], tokens: TOKENS }])
+    port.current = model
+    await session.sendChatMessage('Thanks', CONTEXT, async () => CATALOGUE)
+    expect(JSON.stringify(model.turns[0])).not.toContain('Tell me everything')
+  })
+
   it('marks a message Kuna sent for the person, from a button or as Go on, in what it keeps', async () => {
     const first = await loadSession()
     port.current = scripted([

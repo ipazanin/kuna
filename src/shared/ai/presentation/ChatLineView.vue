@@ -29,7 +29,7 @@ const emit = defineEmits<{ retry: [message: string] }>()
     <SentRow v-for="(sent, at) in line.sent" :key="at" :sent="sent" />
   </div>
   <p v-if="line.note" class="type-caption" data-testid="chat-note">{{ line.text }}</p>
-  <UChatShimmer v-else-if="line.text === '' && line.failure === null && streaming" :text="words.chat.thinking" class="type-body" data-testid="chat-thinking" />
+  <UChatShimmer v-else-if="line.text === '' && line.failure === null && !line.stopped && streaming" :text="words.chat.thinking" class="type-body" data-testid="chat-thinking" />
   <template v-else-if="line.role === 'user'">
     <NoteLine v-if="line.byKuna" icon="i-lucide-sparkles" class="mb-0.5" data-testid="chat-question-by-kuna">{{ words.chat.sentByKuna }}</NoteLine>
     <ChatMessageText v-if="line.text !== ''" :text="shownOnScreen(line.text)" data-testid="chat-question" />
@@ -49,6 +49,15 @@ const emit = defineEmits<{ retry: [message: string] }>()
       <a :href="source.url" target="_blank" rel="noopener noreferrer" class="quiet-link wrap-anywhere">{{ source.title }}</a>
     </li>
   </ul>
+  <NoteLine
+    v-if="line.stopped"
+    tone="muted"
+    icon="i-lucide-circle-stop"
+    :class="{ 'mt-1.5': line.text !== '' || line.ways.length > 0 || line.web.queries.length + line.web.sources.length > 0 }"
+    data-testid="chat-stopped"
+  >
+    {{ words.answer.stopped }}
+  </NoteLine>
   <NoteLine v-if="line.strayFigure" tone="warning" class="mt-1.5" data-testid="chat-stray">{{ words.answer.strayFigure }}</NoteLine>
   <ProposalCard v-for="proposal in line.proposals" :key="proposal.id" :proposal="proposal" />
   <div v-if="line.chips.length > 0" class="mt-2 flex flex-wrap gap-1.5">

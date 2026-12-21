@@ -413,7 +413,7 @@ export async function sendChatMessage(message: string, where: ChatWhere, knowled
       status.value = 'ready'
       line.chips.push(...heldChips)
       line.proposals.push(...(stoppedByPerson ? heldProposals.map((proposal) => ({ ...proposal, goesOn: false })) : heldProposals))
-      if (stoppedByPerson) stopped(line)
+      if (stoppedByPerson) line.stopped = true
       keepChat()
       if (goOnWaiting && !stoppedByPerson && line.failure === null) goOn()
       else {
@@ -441,12 +441,6 @@ export function stopChatMessage(): void {
   current?.abort()
 }
 
-/** An answer the person stopped keeps what came of it, and goes when nothing did. */
-function stopped(line: ChatLine): void {
-  if (line.text === '' && line.chips.length === 0 && line.sent.length === 0 && line.proposals.length === 0) lines.splice(lines.indexOf(line), 1)
-  else line.stopped = true
-}
-
 /**
  * Ends the session in memory and begins a new, empty one under a key of its own. What the ended session said stays kept in
  * this browser, with an answer still coming kept as one the person stopped.
@@ -456,7 +450,7 @@ function startNewSession(): void {
   if (current !== null) {
     current.abort()
     current = null
-    stopped(lines.at(-1)!)
+    lines.at(-1)!.stopped = true
     keepChat()
   }
   session = newSessionKey()

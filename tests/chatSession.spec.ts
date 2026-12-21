@@ -234,7 +234,7 @@ describe('a chat in memory', () => {
     expect(chatLines.at(-1)!.stopped).toBe(true)
   })
 
-  it('drops an empty answer once the person stops it, with nothing to retry', async () => {
+  it('keeps an empty answer the person stopped as stopped, with nothing to retry', async () => {
     port.current = scripted([
       (request) =>
         new Promise((_, refuse) => {
@@ -246,7 +246,10 @@ describe('a chat in memory', () => {
     await new Promise((resolve) => setTimeout(resolve))
     stopChatMessage()
     await sending
-    expect(chatLines.map((line) => line.text)).toEqual(['First'])
+    expect(chatLines.map(({ role, text, stopped, retry }) => ({ role, text, stopped, retry }))).toEqual([
+      { role: 'user', text: 'First', stopped: false, retry: null },
+      { role: 'assistant', text: '', stopped: true, retry: null },
+    ])
     expect(chatStatus.value).toBe('ready')
   })
 

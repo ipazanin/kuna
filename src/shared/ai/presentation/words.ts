@@ -224,6 +224,8 @@ export const en = {
   answer: {
     strayFigure: 'Contains a figure Kuna did not compute',
     tryAgain: 'Try again',
+    /** Under an answer the person stopped while it was written, with or without what came of it. */
+    stopped: 'Stopped',
     /** The day the law of a cited section was checked, after the file and heading, which stay as the research writes them. */
     checked: (day: string) => `checked ${day}`,
     /** What a screen reader hears for the list of law sections under an answer. */
@@ -452,6 +454,7 @@ export const hr: Translation<typeof en> = {
   answer: {
     strayFigure: 'Sadrži iznos koji Kuna nije izračunala',
     tryAgain: 'Pokušaj ponovno',
+    stopped: 'Zaustavljeno',
     checked: (day) => `provjereno ${day}`,
     sources: 'Izvori',
     source: (number) => `izvor ${number}`,

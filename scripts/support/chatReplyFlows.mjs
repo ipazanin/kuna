@@ -29,12 +29,13 @@ async function sendButtonIs(page, shows, why) {
 
 /**
  * Stop while the slow fake model answers (`?ai=slow`), with a question typed meanwhile, ends the answer and sends nothing:
- * not the question typed, not Go on. The question stays in the box until Send, which sends it, and Stop ends that answer too.
+ * not the question typed, not Go on. Stopped shows under the question it stopped. The question typed stays in the box until Send, which sends it, and Stop ends that answer too.
  */
 export function chatStopFlowIn(language) {
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = named(shootAs, language)
     const { ask, draft } = STOP_WORDS[language]
+    const words = CHAT_WORDS[language]
     try {
       await keepAiKey(page)
       await openChat(page, press)
@@ -51,6 +52,12 @@ export function chatStopFlowIn(language) {
       await sendButtonIs(page, 'send', 'Stop did not end the answer')
       const kept = await page.$eval('textarea[data-testid="chat-prompt"]', (box) => box.value)
       if (kept !== draft) throw new Error(`the question typed while the answer came reads "${kept}" after Stop`)
+      const marks = await page.$$eval('[data-testid="chat-stopped"]', (elements) => elements.map((element) => element.textContent?.trim() ?? ''))
+      if (JSON.stringify(marks) !== JSON.stringify([words.answer.stopped])) throw new Error(`the stopped answer under the question reads ${JSON.stringify(marks)}, not one "${words.answer.stopped}"`)
+      const stoppedUnderQuestion = await page.$eval('[data-testid="chat-question"]', (question) =>
+        Boolean(question.compareDocumentPosition(document.querySelector('[data-testid="chat-stopped"]')) & Node.DOCUMENT_POSITION_FOLLOWING),
+      )
+      if (!stoppedUnderQuestion) throw new Error(`"${words.answer.stopped}" does not sit under the stopped question`)
       await page.mouse.move(0, 0)
       await delay(300)
       await inspect?.('the answer stopped, with the question typed meanwhile still in the box')
