@@ -759,6 +759,28 @@ describe('entries joined to a shared cost in the chat', () => {
     return desk
   }
 
+  it('keeps a whole entry in its settled shared cost through change-entry on its note, payee, date and amount, leaving the cost settled', async () => {
+    const desk = await spendingDesk(used)
+    await desk.propose([stepOf(SPENDING_OPERATIONS, 'change-shared-cost', { sharedCost: desk.ref('shared-cost', sharedCost), note: null, settled: 'yes' })])
+    expect((await desk.accept()).kind).toBe('done')
+
+    const answer = await desk.propose([changeEntry(desk, gift, { note: 'Birthday', payee: 'Toy shop', date: '2026-11-02', amount: -16 })])
+    expect(answer.isError).toBe(false)
+    expect((await desk.accept()).kind).toBe('done')
+
+    expect(bookOf(desk).items.filter((part) => part.transaction === gift)).toEqual([expect.objectContaining({ note: 'Birthday', sharedCost })])
+    expect(bookOf(desk).sharedCosts.find((cost) => cost.id === sharedCost)!.settled).toBe(true)
+  })
+
+  it('takes a whole entry out of its shared cost when change-entry names another category, as the category picker on its edit page does', async () => {
+    const desk = await spendingDesk(used)
+
+    await desk.propose([changeEntry(desk, gift, { category: desk.ref('category', EXAMPLE_RECORDS['category-other']!), note: 'Mine after all' })])
+    expect((await desk.accept()).kind).toBe('done')
+
+    expect(bookOf(desk).items.filter((part) => part.transaction === gift)).toEqual([expect.objectContaining({ category: EXAMPLE_RECORDS['category-other'], sharedCost: null })])
+  })
+
   it('joins the new part of a row whose other part the shared cost already holds', async () => {
     const desk = await giftWithNewPart(null)
 

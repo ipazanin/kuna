@@ -69,8 +69,8 @@ export function newEntry(entry: Pick<Transaction, 'account' | 'date' | 'amount' 
  * counts under. Who filed it follows `filerAfterTyping`. A split row keeps its items, each with the labels, event, payee and
  * amount of the typed part of its id, and a receipt's line takes that part's category and note too, while its amount stays the
  * receipt's. A part left counting under the entry's new payee keeps no payee of its own. A part takes the typed shared cost, and one
- * typed with none stays in its own while it keeps its category, so filing it elsewhere takes it out. Every part keeps its rule
- * labels, since typing puts none on.
+ * typed with none stays in its own while it keeps its category, so filing it elsewhere takes it out. `writeRows` keeps that shared
+ * cost while the category is kept, so this function leaves it null. Every part keeps its rule labels, since typing puts none on.
  */
 export function retypedEntry(before: ItemizedRow, typed: ItemizedRow): ItemizedRow {
   const { description, counterpartyIban, importKey, statement, movedAt, pocket, cashWithdrawal, pending, id, source } = before.row
