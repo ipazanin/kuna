@@ -22,6 +22,7 @@ import type { CashNow, PayoutOption, PayoutOptionId } from '../../domain/dividen
 import { INCOME_LINES } from '../../domain/accrual/categoryLines'
 import type { ForecastLine, ForecastMonth, LinePart, MonthBasis } from '../../domain/forecast/forecastLines'
 import { forecastNeed, forecastYear } from '../../domain/forecast/forecastYear'
+import { FORECAST_NAMES } from '../../domain/forecast/words'
 import { planAgainstActual } from '../../domain/forecast/planAgainstActual'
 import { figureLabel, ruleChips, stepsOf, watchedCitations } from '../tracedFigureView'
 import type { BuildUpStep, RuleChip } from '../yearEnd/LineBuildUp.vue'
@@ -107,8 +108,8 @@ export function forecastState(workbook: HrDooWorkbook, year: number, asOf: Civil
 
 /** Everything the Forecast tab of the Year page shows for one year, seen on `asOf`, and the dividend capacity its Pay tab shows. */
 function forecastView(workbook: HrDooWorkbook, year: number, asOf: CivilDate, context: ForecastViewContext) {
-  const forecast = forecastYear(workbook, year, asOf)
-  const capacity = dividendCapacity(year, forecast, workbook)
+  const forecast = forecastYear(workbook, year, asOf, FORECAST_NAMES)
+  const capacity = dividendCapacity(year, forecast, workbook, FORECAST_NAMES)
   const { calendar, taxBase: base, liability } = forecast
   const linkOf = (figure: TracedFigure | null): RouteLocationRaw | null => (figure === null ? null : context.link(figure.drill))
   const running = calendar.running !== null && yearOfMonth(calendar.running) === year ? calendar.running : null

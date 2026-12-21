@@ -7,6 +7,8 @@ import { plural } from '../../../../../../shared/text/translation'
 import type { Translation } from '../../../../../../shared/text/translation'
 import { monthCase } from '../../../../../../shared/calendar/monthCase'
 import { en as domainEn, hr as domainHr } from '../words'
+import { words as accrualWords } from '../accrual/words'
+import type { ForecastNames } from './forecastNames'
 
 // Croatian addresses the reader as vi, written lowercase inside a sentence. Buttons take the short imperative: Spremi, Poništi, Obriši.
 // A field and an item keep their names as the plan tab stores them, such as owner_pay_scenario and month. A month on a figure's label is written in full after a comma.
@@ -234,3 +236,10 @@ export const hr: Translation<typeof en> = {
 }
 
 export const words = language === 'hr' ? hr : en
+
+export const FORECAST_NAMES: ForecastNames = {
+  ...words.figures,
+  needsRegistered: words.needsRegistered,
+  financialIncome: accrualWords.year.financialIncome,
+  costLines: accrualWords.costLines,
+}

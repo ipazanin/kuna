@@ -11,6 +11,7 @@ import { formatMoney } from '../../../../../../shared/money/moneyFormat'
 import type { TracedFigure } from '../../ruleset/tracedFigure'
 import { payScenarios, payScenariosNeed } from '../../domain/scenarios/payScenarios'
 import type { PayScenarios } from '../../domain/scenarios/payScenarios'
+import { FORECAST_NAMES } from '../../domain/forecast/words'
 import { HUNDRED } from '../../domain/scenarios/marginalEuro'
 import type { ScenarioNote, ScenarioOutcome, ScenarioWarning } from '../../domain/scenarios/scenarioOutcome'
 import { scenarioName } from '../../domain/scenarios/startingScenarios'
@@ -44,7 +45,7 @@ export function payState(workbook: HrDooWorkbook, year: number, asOf: CivilDate)
     return { state: 'needs', need: words.needs.city, why: words.needs.cityWhy, action: { label: words.needs.setOnDirector, to: editEmployeeLink(need.director) } }
   }
   try {
-    return { state: 'ready', figures: payScenarios(workbook, year, asOf), staffPay: paysBesidesOwner(workbook) }
+    return { state: 'ready', figures: payScenarios(workbook, year, asOf, FORECAST_NAMES), staffPay: paysBesidesOwner(workbook) }
   } catch (failure) {
     if (failure instanceof RangeError) {
       return { state: 'failed', failure: failure.message }

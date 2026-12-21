@@ -7,6 +7,7 @@ import type { EmployeeFacts } from '../src/apps/company/packs/hr-doo/domain/payr
 import { tracedFigure } from '../src/apps/company/packs/hr-doo/domain/payroll/payrollArithmetic'
 import { marginalEuro } from '../src/apps/company/packs/hr-doo/domain/scenarios/marginalEuro'
 import { scenarioCompany } from '../src/apps/company/packs/hr-doo/domain/scenarios/scenarioCompany'
+import { FORECAST_NAMES } from '../src/apps/company/packs/hr-doo/domain/forecast/words'
 import type { ScenarioCompany } from '../src/apps/company/packs/hr-doo/domain/scenarios/scenarioCompany'
 import { scenarioOutcome } from '../src/apps/company/packs/hr-doo/domain/scenarios/scenarioOutcome'
 import type { ScenarioOutcome, ScenarioWarning } from '../src/apps/company/packs/hr-doo/domain/scenarios/scenarioOutcome'
@@ -384,7 +385,7 @@ describe('scenarioCompany', () => {
   const workbook = steadyStudio()
 
   it('takes the owner pay the forecast counts back out of its profit', () => {
-    const inputs = scenarioCompany(workbook, 2026, civil('2026-10-10'))
+    const inputs = scenarioCompany(workbook, 2026, civil('2026-10-10'), FORECAST_NAMES)
     // Salary 1,000.00 and payroll tax 200.00 for each month of 2026.
     expect(inputs.ownerPayInForecast.amount).toBe(euros(14_400))
     expect(inputs.takenFrom).toBe(2026)
@@ -393,7 +394,7 @@ describe('scenarioCompany', () => {
   })
 
   it('takes the year after the newest booking from its own forecast, and a later year from that one', () => {
-    expect(scenarioCompany(workbook, 2027, civil('2026-10-10')).takenFrom).toBe(2027)
-    expect(scenarioCompany(workbook, 2028, civil('2026-10-10')).takenFrom).toBe(2027)
+    expect(scenarioCompany(workbook, 2027, civil('2026-10-10'), FORECAST_NAMES).takenFrom).toBe(2027)
+    expect(scenarioCompany(workbook, 2028, civil('2026-10-10'), FORECAST_NAMES).takenFrom).toBe(2027)
   })
 })

@@ -86,6 +86,7 @@ import { accumulatedDepreciationOn, bookValueOn } from '../src/apps/company/pack
 import { dividendCapacity } from '../src/apps/company/packs/hr-doo/domain/dividend/dividendCapacity.ts'
 import { effectiveTaxRate } from '../src/apps/company/packs/hr-doo/domain/effectiveTaxRate.ts'
 import { forecastNeed, forecastYear, planDefaults } from '../src/apps/company/packs/hr-doo/domain/forecast/forecastYear.ts'
+import { FORECAST_NAMES } from '../src/apps/company/packs/hr-doo/domain/forecast/words.ts'
 import { planAgainstActual } from '../src/apps/company/packs/hr-doo/domain/forecast/planAgainstActual.ts'
 import { clawbackExposure, deferredOn, grantResiduals } from '../src/apps/company/packs/hr-doo/domain/grants/grantRelease.ts'
 import { hrDooWorkbook } from '../src/apps/company/packs/hr-doo/domain/hrDooPart.ts'
@@ -333,7 +334,7 @@ if (companyAsked) {
   const { cardSettlementIbans } = context
   const scoped = scopeTransactions(cash.transactions, DEFAULT_FILTERS, raw.itemLabels, cardSettlementIbans)
   const rows = [...scoped, ...scopeOwnerAdvances(cash.ownerAdvances, DEFAULT_FILTERS).map(bookingOfAdvance)]
-  const forecastOf = (year) => forecastYear(books, year, asOf)
+  const forecastOf = (year) => forecastYear(books, year, asOf, FORECAST_NAMES)
   // Where the forecast waits for a fact, Year shows what it needs in its place, and a group holds that need instead of figures.
   const forecastWaits = forecastNeed(books)
   const rates = (await ratesOfInput(installedPack().ratesDemand(booked), options.fake !== undefined)).everyday
@@ -389,7 +390,7 @@ if (companyAsked) {
   group('overview.headline', () => headline(months))
   group('overview.euro-split', () => euroSplit(bucketTotals(transactionsInPeriod(rows, { preset: 'l12' }, window)), { preset: 'l12' }))
   group('overview.waiting', () => waitingJobs(booked, raw.transactions, !storesItems(records), rates))
-  group('overview.pack-waiting', () => packWaiting(books, asOf))
+  group('overview.pack-waiting', () => packWaiting(books, asOf, FORECAST_NAMES))
 
   group('review.queue', () =>
     scopeTransactions(raw.transactions, DEFAULT_FILTERS, raw.itemLabels, cardSettlementIbans)
@@ -468,11 +469,11 @@ if (companyAsked) {
     group(`year.${year}.forecast`, () => {
       if (forecastWaits !== null) return { needs: forecastWaits }
       const forecast = forecastOf(year)
-      return [forecast, dividendCapacity(year, forecast, books), planAgainstActual(forecast), planDefaults(books, year, asOf)]
+      return [forecast, dividendCapacity(year, forecast, books, FORECAST_NAMES), planAgainstActual(forecast), planDefaults(books, year, asOf, FORECAST_NAMES)]
     })
     group(`year.${year}.pay-scenarios`, () => {
       const need = payScenariosNeed(books)
-      return need === null ? payScenarios(books, year, asOf) : { needs: need }
+      return need === null ? payScenarios(books, year, asOf, FORECAST_NAMES) : { needs: need }
     })
     group(`year.${year}.accrual`, () => {
       const accrual = accrualYear(books, year, { depreciation: books.companyFacts, citAdvancesPaid: null })

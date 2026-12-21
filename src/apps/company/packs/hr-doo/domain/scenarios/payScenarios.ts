@@ -5,6 +5,7 @@ import { ruleValue } from '../../ruleset/ruleset'
 import { citLiability, taxPeriodOf } from '../cit/citLiability'
 import { forecastNeed } from '../forecast/forecastYear'
 import type { ForecastNeed } from '../forecast/forecastYear'
+import type { ForecastNames } from '../forecast/forecastNames'
 import { taxBase } from '../cit/taxBase'
 import { payrollDirector } from '../employees/employees'
 import type { RuleSource } from '../payroll/payrollArithmetic'
@@ -52,8 +53,8 @@ export function payScenariosNeed(workbook: HrDooWorkbook): PayScenariosNeed | nu
  * on the employees tab. A scenario a guard stops is listed with why. Throws a RangeError without a
  * director's row with a city, since the payroll has no tax rates then.
  */
-export function payScenarios(workbook: HrDooWorkbook, year: number, asOf: CivilDate, rules: RuleSource = ruleValue): PayScenarios {
-  const company = scenarioCompany(workbook, year, asOf, rules)
+export function payScenarios(workbook: HrDooWorkbook, year: number, asOf: CivilDate, names: ForecastNames, rules: RuleSource = ruleValue): PayScenarios {
+  const company = scenarioCompany(workbook, year, asOf, names, rules)
   const facts = payrollDirector(workbook)
   if (facts === null) {
     throw new RangeError('The employees tab has no director with a city of residence, which the payroll needs for its income tax rates.')

@@ -27,6 +27,7 @@ import EmptyState from '../../../../../../shared/ui/EmptyState.vue'
 import ConfidenceBadge from '../../ruleset/presentation/ConfidenceBadge.vue'
 import { RULES_CHECKED_SINCE } from '../../ruleset/ruleset'
 import { planDefaults } from '../../domain/forecast/forecastYear'
+import { FORECAST_NAMES } from '../../domain/forecast/words'
 import { PACK_ROLES, categoriesWithRole } from '../../domain/packRoles'
 import { employmentFreeFrom } from '../../domain/scenarios/startingScenarios'
 import { accrualRolesLeftOut } from '../accrualRoles'
@@ -171,7 +172,7 @@ const plan = computed(() => {
   return {
     year,
     lines: workbook.planLines.filter((line) => line.year === year),
-    defaults: planDefaults(workbook, year, day),
+    defaults: planDefaults(workbook, year, day, FORECAST_NAMES),
     categories: workbook.categories,
     scenarios: workbook.payScenarios.filter((scenario) => scenario.year === year),
     notCounted: forecast.value?.state === 'ready' ? forecast.value.view.notCounted : new Map<RecordId, string>(),

@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { figureTraceOf } from '../src/apps/company/packs/hr-doo/assistant/buildUpRead'
 import { dividendCapacity } from '../src/apps/company/packs/hr-doo/domain/dividend/dividendCapacity'
 import { forecastYear } from '../src/apps/company/packs/hr-doo/domain/forecast/forecastYear'
+import { FORECAST_NAMES } from '../src/apps/company/packs/hr-doo/domain/forecast/words'
 import { hrDooWorkbook } from '../src/apps/company/packs/hr-doo/domain/hrDooPart'
 import type { HrDooWorkbook } from '../src/apps/company/packs/hr-doo/domain/hrDooPart'
 import { fakeStaffOf } from '../src/apps/company/packs/hr-doo/infrastructure/fake/fakeStaff'
@@ -24,7 +25,7 @@ import { civil } from './fixtures/ledger'
 import { steadyStudio } from './fixtures/steadyStudio'
 
 const WORKBOOK = steadyStudio()
-const FIGURE = dividendCapacity(2026, forecastYear(WORKBOOK, 2026, civil('2026-10-19')), WORKBOOK).distributable
+const FIGURE = dividendCapacity(2026, forecastYear(WORKBOOK, 2026, civil('2026-10-19'), FORECAST_NAMES), WORKBOOK, FORECAST_NAMES).distributable
 const NO_LINK = () => null
 
 function buildUpOf(subtitle: string, employees = false): ChatBuildUp {

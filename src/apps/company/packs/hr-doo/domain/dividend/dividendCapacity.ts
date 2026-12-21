@@ -20,6 +20,7 @@ import { cashOnNewestBooking } from '../forecast/forecastCash'
 import { monthOfLine } from '../forecast/forecastLines'
 import { forecastYear } from '../forecast/forecastYear'
 import type { YearForecast } from '../forecast/forecastYear'
+import type { ForecastNames } from '../forecast/forecastNames'
 import { clawbackExposure } from '../grants/grantRelease'
 import { owedByOwnerOn } from './owedByOwner'
 import { shortfallRate } from '../ownerLoanInterest'
@@ -133,7 +134,7 @@ export interface DividendCapacity {
  * retained earnings, less losses brought forward and what the year has paid out already. Planning
  * figures only.
  */
-export function dividendCapacity(year: number, forecast: YearForecast, workbook: HrDooWorkbook, rules: RuleSource = ruleValue): DividendCapacity {
+export function dividendCapacity(year: number, forecast: YearForecast, workbook: HrDooWorkbook, names: ForecastNames, rules: RuleSource = ruleValue): DividendCapacity {
   if (forecast.year !== year) {
     throw new RangeError(`The forecast is for ${forecast.year}, not ${year}.`)
   }
@@ -147,8 +148,8 @@ export function dividendCapacity(year: number, forecast: YearForecast, workbook:
   }
 
   let priorForecast: YearForecast | null = null
-  const yearBefore = (): YearForecast => (priorForecast ??= forecastYear(workbook, year - 1, asOf, rules))
-  const opening = openingEquity(year, forecast, workbook, rules, yearBefore)
+  const yearBefore = (): YearForecast => (priorForecast ??= forecastYear(workbook, year - 1, asOf, names, rules))
+  const opening = openingEquity(year, forecast, workbook, names, rules, yearBefore)
   const retainedEarnings = { ...opening.retained, amount: opening.retained.amount > 0 ? opening.retained.amount : ZERO, label: words.capacity.retainedAtStart(year) }
   const lossesBroughtForward = tracedFigure(
     words.capacity.lossesInto(year),
@@ -465,6 +466,7 @@ function openingEquity(
   year: number,
   forecast: YearForecast,
   workbook: HrDooWorkbook,
+  names: ForecastNames,
   rules: RuleSource,
   yearBefore: () => YearForecast,
 ): { readonly reserves: TracedFigure; readonly retained: TracedFigure } {
@@ -476,7 +478,7 @@ function openingEquity(
     return fromTab
   }
   const prior = yearBefore()
-  const before = openingEquity(year - 1, prior, workbook, rules, () => forecastYear(workbook, year - 2, forecast.asOf, rules))
+  const before = openingEquity(year - 1, prior, workbook, names, rules, () => forecastYear(workbook, year - 2, forecast.asOf, names, rules))
   const steps = [
     before.retained,
     deducted(

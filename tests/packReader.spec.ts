@@ -5,6 +5,7 @@ import { HR_DOO_ASSISTANT } from '../src/apps/company/packs/hr-doo/assistant/hrD
 import { effectiveTaxRate } from '../src/apps/company/packs/hr-doo/domain/effectiveTaxRate'
 import type { Employee } from '../src/apps/company/packs/hr-doo/domain/employees/employees'
 import { forecastYear } from '../src/apps/company/packs/hr-doo/domain/forecast/forecastYear'
+import { FORECAST_NAMES } from '../src/apps/company/packs/hr-doo/domain/forecast/words'
 import * as hrDooKinds from '../src/apps/company/packs/hr-doo/domain/hrDooKinds'
 import { HR_DOO, hrDooWorkbook } from '../src/apps/company/packs/hr-doo/domain/hrDooPart'
 import type { HrDooWorkbook } from '../src/apps/company/packs/hr-doo/domain/hrDooPart'
@@ -114,7 +115,7 @@ describe("what the chat reads of the d.o.o. pack's records", () => {
 
 describe("the pack's reports", () => {
   it("gives the year's forecast as the Year screen works it out, and marks it as holding employees' pay", () => {
-    const forecast = forecastYear(BOOKED, YEAR, AS_OF)
+    const forecast = forecastYear(BOOKED, YEAR, AS_OF, FORECAST_NAMES)
     const figures = report('forecast').figures(`${YEAR}-03`)
     expect(amountLabelled(figures, 'profit before tax')).toBe(forecast.profitBeforeTax.total.amount)
     expect(amountLabelled(figures, 'corporate tax')).toBe(forecast.liability.liability.amount)

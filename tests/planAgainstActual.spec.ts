@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { OwnerPayScenario } from '../src/apps/company/packs/hr-doo/domain/scenarios/ownerPayScenarios'
 import { forecastYear, planDefaults } from '../src/apps/company/packs/hr-doo/domain/forecast/forecastYear'
+import { FORECAST_NAMES } from '../src/apps/company/packs/hr-doo/domain/forecast/words'
 import { planAgainstActual } from '../src/apps/company/packs/hr-doo/domain/forecast/planAgainstActual'
 import { planRow } from './fixtures/billingPlan'
 import { PACK_CATEGORIES, withPackBuckets } from './fixtures/hrDooCategories'
@@ -32,7 +33,7 @@ function plannedIn2026() {
 }
 
 describe('planAgainstActual', () => {
-  const forecast = forecastYear(plannedIn2026(), 2026, civil('2026-10-19'))
+  const forecast = forecastYear(plannedIn2026(), 2026, civil('2026-10-19'), FORECAST_NAMES)
   const lines = planAgainstActual(forecast)
   const line = (key: string) => lines.find((entry) => entry.key === key)
 
@@ -70,13 +71,13 @@ describe('planAgainstActual', () => {
   })
 
   it('compares nothing in a year the ledger has not reached', () => {
-    expect(planAgainstActual(forecastYear(plannedIn2026(), 2027, civil('2026-10-19')))).toEqual([])
+    expect(planAgainstActual(forecastYear(plannedIn2026(), 2027, civil('2026-10-19'), FORECAST_NAMES))).toEqual([])
   })
 })
 
 describe('planDefaults', () => {
   it('starts each category from what a month with no plan row takes', () => {
-    const defaults = planDefaults(steadyStudio(), 2027, civil('2026-10-19'))
+    const defaults = planDefaults(steadyStudio(), 2027, civil('2026-10-19'), FORECAST_NAMES)
     const of = (slug: string) => defaults.find((entry) => entry.category.slug === slug)
     // The tool's twelve-month average, and September's pay carried forward, as pay is paid in arrears.
     expect(of('ai-services')?.average.amount).toBe(euros(-120))
@@ -90,7 +91,7 @@ describe('planDefaults', () => {
   it('leaves out a category whose average runs against its bucket, which a plan row would turn around', () => {
     const categories = [...STEADY_CATEGORIES, ...PACK_CATEGORIES.filter((entry) => entry.slug === 'tax-refund')]
     const refunded = steadyStudio({ categories, transactions: withPackBuckets(ledger([...STEADY_ROWS, { date: '2026-05-12', amount: 240, category: 'tax-refund' }]), categories) })
-    const defaults = planDefaults(refunded, 2027, civil('2026-10-19'))
+    const defaults = planDefaults(refunded, 2027, civil('2026-10-19'), FORECAST_NAMES)
     // A refund of 240.00 on a taxes category averages 20.00 a month of income.
     expect(defaults.some((entry) => entry.category.slug === 'tax-refund')).toBe(false)
     expect(defaults.some((entry) => entry.category.slug === 'ai-services')).toBe(true)
@@ -99,6 +100,6 @@ describe('planDefaults', () => {
   it('needs no registration day', () => {
     const base = steadyStudio()
     const unregistered = steadyStudio({ companyFacts: { ...base.companyFacts, companyRegistered: null } })
-    expect(planDefaults(unregistered, 2027, civil('2026-10-19')).length).toBeGreaterThan(0)
+    expect(planDefaults(unregistered, 2027, civil('2026-10-19'), FORECAST_NAMES).length).toBeGreaterThan(0)
   })
 })

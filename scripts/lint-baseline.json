@@ -119,7 +119,6 @@
     "src/apps/company/packs/hr-doo/domain/dividend/owedByOwner.ts",
     "src/apps/company/packs/hr-doo/domain/forecast/forecastCash.ts",
     "src/apps/company/packs/hr-doo/domain/forecast/forecastLines.ts",
-    "src/apps/company/packs/hr-doo/domain/forecast/forecastYear.ts",
     "src/apps/company/packs/hr-doo/domain/forecast/planAgainstActual.ts",
     "src/apps/company/packs/hr-doo/domain/forecast/words.ts",
     "src/apps/company/packs/hr-doo/domain/grants/grantRelease.ts",

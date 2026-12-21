@@ -11,6 +11,7 @@ import { EMPLOYEE_RECORDS } from '../src/apps/company/packs/hr-doo/domain/hrDooK
 import { EMPLOYEE_WRITES } from '../src/apps/company/packs/hr-doo/domain/hrDooWrites'
 import { payrollMonth } from '../src/apps/company/packs/hr-doo/domain/payroll/payrollMonth'
 import { payScenarios } from '../src/apps/company/packs/hr-doo/domain/scenarios/payScenarios'
+import { FORECAST_NAMES } from '../src/apps/company/packs/hr-doo/domain/forecast/words'
 import { payState } from '../src/apps/company/packs/hr-doo/presentation/payScenarios/payScenariosView'
 import type { WorkbookRecords } from '../src/apps/company/workbook/domain/readWorkbook'
 import { hrDooPack } from '../src/apps/company/packs/hr-doo/hrDooPack'
@@ -209,7 +210,7 @@ describe('the payroll of a director row', () => {
     expect(needs(registered)).toEqual(['a director on the employees tab', toEmployees])
     const cityless = director({ residence_city: '' })
     expect(needs(exampleStudio({ employees: [cityless], director: cityless }))).toEqual(["the director's city", { path: '/company/employee/edit', query: { employee: 'dora' } }])
-    expect(() => payScenarios(registered, 2027, civil('2026-10-01'))).toThrow(RangeError)
+    expect(() => payScenarios(registered, 2027, civil('2026-10-01'), FORECAST_NAMES)).toThrow(RangeError)
     const owner = director()
     expect(needs(exampleStudio({ employees: [owner], director: owner }))).toBe('ready')
   })

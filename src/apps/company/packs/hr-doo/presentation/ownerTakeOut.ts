@@ -8,6 +8,7 @@ import { dividendCapacity } from '../domain/dividend/dividendCapacity'
 import type { DividendCapacity, PayoutOption } from '../domain/dividend/dividendCapacity'
 import type { HrDooWorkbook } from '../domain/hrDooPart'
 import { forecastNeed, forecastYear } from '../domain/forecast/forecastYear'
+import { FORECAST_NAMES } from '../domain/forecast/words'
 import type { TracedFigure } from '../ruleset/tracedFigure'
 import { figureLabel } from './tracedFigureView'
 import { words } from './words'
@@ -21,7 +22,7 @@ export function ownerTakeOut(workbook: HrDooWorkbook, asOf: CivilDate): OwnerTak
   const year = yearOf(asOf)
   let capacity: DividendCapacity
   try {
-    capacity = dividendCapacity(year, forecastYear(workbook, year, asOf), workbook)
+    capacity = dividendCapacity(year, forecastYear(workbook, year, asOf, FORECAST_NAMES), workbook, FORECAST_NAMES)
   } catch (failure) {
     if (failure instanceof RangeError) return { kind: 'missing', reason: words.takeOut.forecastFailed(year) }
     throw failure

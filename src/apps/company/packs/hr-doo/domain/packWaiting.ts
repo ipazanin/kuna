@@ -5,6 +5,7 @@ import { sumMoney } from '../../../../../shared/money/money'
 import type { Money } from '../../../../../shared/money/money'
 import { bookingOfAdvance, ledgerWindowOf } from '../../../workbook/domain/workbook'
 import { forecastNeed, forecastYear } from './forecast/forecastYear'
+import type { ForecastNames } from './forecast/forecastNames'
 import type { HrDooWorkbook } from './hrDooPart'
 import { ownerAdvances } from './ownerAdvances'
 import { payrollCadence } from './payrollCadence'
@@ -30,11 +31,11 @@ export interface PackWaiting {
   readonly corporateTax: CorporateTaxWaiting | null
 }
 
-export function packWaiting(workbook: HrDooWorkbook, asOf: CivilDate): PackWaiting {
+export function packWaiting(workbook: HrDooWorkbook, asOf: CivilDate, names: ForecastNames): PackWaiting {
   return {
     unaccounted: ownerAdvances(workbook.ownerAdvances, workbook.transactions, workbook.categories, workbook.repaidBy).unaccounted.length,
     payroll: missedPayroll(workbook),
-    corporateTax: corporateTaxWaiting(workbook, asOf),
+    corporateTax: corporateTaxWaiting(workbook, asOf, names),
   }
 }
 
@@ -51,11 +52,11 @@ function missedPayroll(workbook: HrDooWorkbook): MissedPayroll | null {
 }
 
 /** Without the registration day there is no tax schedule to hold the payments against, so nothing waits. */
-function corporateTaxWaiting(workbook: HrDooWorkbook, asOf: CivilDate): CorporateTaxWaiting | null {
+function corporateTaxWaiting(workbook: HrDooWorkbook, asOf: CivilDate, names: ForecastNames): CorporateTaxWaiting | null {
   if (forecastNeed(workbook) !== null) return null
   let history
   try {
-    history = forecastYear(workbook, yearOf(asOf), asOf).cit.history
+    history = forecastYear(workbook, yearOf(asOf), asOf, names).cit.history
   } catch (failure) {
     if (failure instanceof RangeError) return null
     throw failure

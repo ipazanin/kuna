@@ -27,6 +27,7 @@ import { useDisplayNames } from '../../../workbook/application/useDisplayNames'
 import type { TracedRate } from '../domain/cit/citLiability'
 import { forecastYear } from '../domain/forecast/forecastYear'
 import type { YearForecast } from '../domain/forecast/forecastYear'
+import { FORECAST_NAMES } from '../domain/forecast/words'
 import { hrDooWorkbook } from '../domain/hrDooPart'
 import { ownerBenefits } from '../domain/ownerBenefits'
 import { ownerNetWithProfit } from '../domain/ownerNetWithProfit'
@@ -64,7 +65,7 @@ const forecastOf = computed(() => {
   const asOf = props.asOf
   const known = new Map<number, YearForecast>()
   return (year: number): YearForecast => {
-    const made = known.get(year) ?? forecastYear(books, year, asOf)
+    const made = known.get(year) ?? forecastYear(books, year, asOf, FORECAST_NAMES)
     known.set(year, made)
     return made
   }

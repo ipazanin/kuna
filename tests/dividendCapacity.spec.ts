@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { dividendCapacity } from '../src/apps/company/packs/hr-doo/domain/dividend/dividendCapacity'
 import type { DividendCapacity, PayoutOption, PayoutOptionId } from '../src/apps/company/packs/hr-doo/domain/dividend/dividendCapacity'
 import { forecastYear } from '../src/apps/company/packs/hr-doo/domain/forecast/forecastYear'
+import { FORECAST_NAMES } from '../src/apps/company/packs/hr-doo/domain/forecast/words'
 import { forecastState } from '../src/apps/company/packs/hr-doo/presentation/forecast/forecastView'
 import { words } from '../src/apps/company/packs/hr-doo/presentation/forecast/words'
 import type { HrDooWorkbook } from '../src/apps/company/packs/hr-doo/domain/hrDooPart'
@@ -14,7 +15,7 @@ import { civil, euros, ledger } from './fixtures/ledger'
 import { STEADY_CATEGORIES, STEADY_ROWS, STEADY_YEAR_END_2025, planLine, steadyStudio } from './fixtures/steadyStudio'
 
 function capacity(year: number, workbook: HrDooWorkbook = steadyStudio(), asOf = '2026-10-19'): DividendCapacity {
-  return dividendCapacity(year, forecastYear(workbook, year, civil(asOf)), workbook)
+  return dividendCapacity(year, forecastYear(workbook, year, civil(asOf), FORECAST_NAMES), workbook, FORECAST_NAMES)
 }
 
 function option(result: DividendCapacity, id: PayoutOptionId): PayoutOption {
@@ -62,8 +63,8 @@ describe('dividendCapacity, after a payout already made in the year', () => {
 
   it('takes VAT owed off once, inside cash at the year end', () => {
     const workbook = steadyStudio()
-    const forecast = forecastYear(workbook, 2026, civil('2026-10-19'))
-    const owingVat = dividendCapacity(2026, { ...forecast, vatPosition: { ...forecast.vatPosition, amount: euros(-800) } }, workbook)
+    const forecast = forecastYear(workbook, 2026, civil('2026-10-19'), FORECAST_NAMES)
+    const owingVat = dividendCapacity(2026, { ...forecast, vatPosition: { ...forecast.vatPosition, amount: euros(-800) } }, workbook, FORECAST_NAMES)
 
     expect(owingVat.prudence.decemberDue.amount).toBe(result.prudence.decemberDue.amount)
     expect(owingVat.prudence.cashAfterObligations.amount).toBe(result.prudence.cashAfterObligations.amount)
@@ -267,20 +268,20 @@ describe('dividendCapacity, a dividend planned in the running month the ledger h
 
   it('counts the payout from the ledger and adds nothing from the plan', () => {
     const workbook = paidOut([planLine(10, 'dividend', 6000)])
-    const forecast = forecastYear(workbook, 2026, civil('2026-10-19'))
+    const forecast = forecastYear(workbook, 2026, civil('2026-10-19'), FORECAST_NAMES)
 
     expect(forecast.plannedDividend).toBeNull()
-    expect(forecast.cashAtYearEnd.amount).toBe(forecastYear(paidOut([]), 2026, civil('2026-10-19')).cashAtYearEnd.amount)
+    expect(forecast.cashAtYearEnd.amount).toBe(forecastYear(paidOut([]), 2026, civil('2026-10-19'), FORECAST_NAMES).cashAtYearEnd.amount)
     // February's 6,000.00 and October's.
-    expect(dividendCapacity(2026, forecast, workbook).paidOutInYear.amount).toBe(euros(12000))
+    expect(dividendCapacity(2026, forecast, workbook, FORECAST_NAMES).paidOutInYear.amount).toBe(euros(12000))
   })
 
   it('adds only what the plan has beyond the payout', () => {
     const workbook = paidOut([planLine(10, 'dividend', 8000)])
-    const forecast = forecastYear(workbook, 2026, civil('2026-10-19'))
+    const forecast = forecastYear(workbook, 2026, civil('2026-10-19'), FORECAST_NAMES)
 
     expect(forecast.plannedDividend?.gross.amount).toBe(euros(2000))
-    expect(dividendCapacity(2026, forecast, workbook).paidOutInYear.amount).toBe(euros(14000))
+    expect(dividendCapacity(2026, forecast, workbook, FORECAST_NAMES).paidOutInYear.amount).toBe(euros(14000))
   })
 })
 
@@ -383,8 +384,8 @@ describe('dividendCapacity in February, with a dividend planned out of a year th
     { date: '2027-02-05', amount: -120, category: 'ai-services' },
   ].sort((earlier, later) => earlier.date.localeCompare(later.date))
   const workbook = steadyStudio({ transactions: withPackBuckets(ledger(rows), STEADY_CATEGORIES), planLines: [planLine(6, 'dividend', 30000, '', 2027)] })
-  const forecast = forecastYear(workbook, 2027, civil('2027-02-10'))
-  const result = dividendCapacity(2027, forecast, workbook)
+  const forecast = forecastYear(workbook, 2027, civil('2027-02-10'), FORECAST_NAMES)
+  const result = dividendCapacity(2027, forecast, workbook, FORECAST_NAMES)
 
   it('keeps the planned dividend off the profit the closed years kept', () => {
     expect(forecast.plannedDividend?.gross.amount).toBe(euros(30000))
@@ -398,7 +399,7 @@ describe('dividendCapacity in February, with a dividend planned out of a year th
   it('takes the planned dividend off once the year it is paid from is closed', () => {
     const closed2026 = [...STEADY_YEAR_END_2025, yearEndLine(2026, 'balance', 'retained-earnings', 4800), yearEndLine(2026, 'balance', 'profit-of-year', 49984.2)]
     const withClosed = { ...workbook, yearEndLines: closed2026 }
-    const closedResult = dividendCapacity(2027, forecastYear(withClosed, 2027, civil('2027-02-10')), withClosed)
+    const closedResult = dividendCapacity(2027, forecastYear(withClosed, 2027, civil('2027-02-10'), FORECAST_NAMES), withClosed, FORECAST_NAMES)
 
     // 4,800.00 and 2026's 49,984.20, less the planned 30,000.00.
     expect(closedResult.keptProfit?.amount).toBe(euros(24784.2))

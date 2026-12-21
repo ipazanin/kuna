@@ -4,6 +4,7 @@ import { drillToTransactions } from '../src/apps/company/filters/domain/drillTar
 import { HR_DOO_TRACE_RULES, figureTraceOf } from '../src/apps/company/packs/hr-doo/assistant/buildUpRead'
 import { dividendCapacity } from '../src/apps/company/packs/hr-doo/domain/dividend/dividendCapacity'
 import { forecastYear } from '../src/apps/company/packs/hr-doo/domain/forecast/forecastYear'
+import { FORECAST_NAMES } from '../src/apps/company/packs/hr-doo/domain/forecast/words'
 import { payScenarios } from '../src/apps/company/packs/hr-doo/domain/scenarios/payScenarios'
 import { RULES, RULES_CHECKED_SINCE, citedVersion } from '../src/apps/company/packs/hr-doo/ruleset/ruleset'
 import { NAMES_A_PARTY } from '../src/apps/company/packs/hr-doo/ruleset/tracedFigure'
@@ -16,7 +17,7 @@ import { civil } from './fixtures/ledger'
 import { steadyStudio } from './fixtures/steadyStudio'
 
 const WORKBOOK = steadyStudio()
-const DIVIDEND = dividendCapacity(2026, forecastYear(WORKBOOK, 2026, civil('2026-10-19')), WORKBOOK).distributable
+const DIVIDEND = dividendCapacity(2026, forecastYear(WORKBOOK, 2026, civil('2026-10-19'), FORECAST_NAMES), WORKBOOK, FORECAST_NAMES).distributable
 
 /** Every traced figure anywhere in what a forecast returns, each with its steps. */
 function figuresWithin(found: unknown, seen = new Set<unknown>()): TracedFigure[] {
@@ -60,7 +61,7 @@ describe("a figure's build-up as the chat holds it", () => {
 
   it('goes down only in whole levels that fit in 300 steps, and counts what it cut', () => {
     const owner = director()
-    const { company } = payScenarios(exampleStudio({ employees: [owner], director: owner }), 2026, civil('2026-10-19'))
+    const { company } = payScenarios(exampleStudio({ employees: [owner], director: owner }), 2026, civil('2026-10-19'), FORECAST_NAMES)
     const trace = figureTraceOf(company.cashBeforeOwnerPay)
     expect(eachStep(trace).length).toBeLessThanOrEqual(300)
     expect(eachStep(trace).some((step) => step.stepsLeftOut > 0)).toBe(true)
@@ -114,8 +115,8 @@ describe('a step that names a client or an invoice item', () => {
     billingPlan: [planRow(ITEM, '2026-11-15', 1000), planRow(ITEM, '2026-03-15', 1000)],
     invoices: [invoiceOf('7-2026', 1000, '2026-06-30')],
   })
-  const { company } = payScenarios(books, 2026, civil('2026-10-19'))
-  const year = forecastYear(books, 2026, civil('2026-10-19'))
+  const { company } = payScenarios(books, 2026, civil('2026-10-19'), FORECAST_NAMES)
+  const year = forecastYear(books, 2026, civil('2026-10-19'), FORECAST_NAMES)
 
   function stepNamingTheClient(): TracedFigure {
     const step = figuresWithin(company.profitBeforeOwnerPay).find((figure) => figure.label.includes(CLIENT))

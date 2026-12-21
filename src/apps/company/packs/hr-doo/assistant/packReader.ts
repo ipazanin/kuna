@@ -17,6 +17,7 @@ import { dividendCapacity } from '../domain/dividend/dividendCapacity'
 import { effectiveTaxRate } from '../domain/effectiveTaxRate'
 import type { Employee } from '../domain/employees/employees'
 import { forecastNeed, forecastYear } from '../domain/forecast/forecastYear'
+import { FORECAST_NAMES } from '../domain/forecast/words'
 import type { PlanLine } from '../domain/forecast/plan'
 import type { Grant, GrantClawback } from '../domain/grants/grants'
 import { ASSET_RECORDS, EMPLOYEE_RECORDS, GRANT_RECORDS, OWNER_ADVANCE_RECORDS, PLAN_RECORDS, SCENARIO_RECORDS, YEAR_END_RECORDS } from '../domain/hrDooKinds'
@@ -359,7 +360,7 @@ function forecastReport(yearBooks: YearBooks, period: string | null): readonly R
   const { books, asOf, currency } = yearBooks
   if (option === null || option.view === 'closed' || forecastNeed(books) !== null) return []
   const { year } = option
-  const forecast = forecastYear(books, year, asOf)
+  const forecast = forecastYear(books, year, asOf, FORECAST_NAMES)
   const { liability } = forecast
   return [
     ...amountOf('revenue', forecast.revenue.total, currency),
@@ -371,7 +372,7 @@ function forecastReport(yearBooks: YearBooks, period: string | null): readonly R
     ...amountOf('corporate tax advances still to come', forecast.cit.advancesToCome, currency),
     ...amountOf('corporate tax monthly advance for the next period', liability.monthlyAdvance, currency),
     ...amountOf('profit after tax', forecast.profitAfterTax, currency),
-    ...amountOf('can be paid out as a dividend', dividendCapacity(year, forecast, books).distributable, currency),
+    ...amountOf('can be paid out as a dividend', dividendCapacity(year, forecast, books, FORECAST_NAMES).distributable, currency),
     ...amountOf('revenue still to be received at year end', forecast.receivableAtYearEnd, currency),
     ...amountOf('VAT the state owes the company, on the day of the forecast', forecast.vatPosition, currency),
     ...amountOf('cash at year end', forecast.cashAtYearEnd, currency),

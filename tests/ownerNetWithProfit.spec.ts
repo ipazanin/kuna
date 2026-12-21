@@ -9,6 +9,7 @@ import { COMPANY_FACT_SETTINGS } from '../src/apps/company/packs/hr-doo/domain/c
 import type { TracedRate } from '../src/apps/company/packs/hr-doo/domain/cit/citLiability'
 import type { ForecastLine } from '../src/apps/company/packs/hr-doo/domain/forecast/forecastLines'
 import { forecastYear } from '../src/apps/company/packs/hr-doo/domain/forecast/forecastYear'
+import { FORECAST_NAMES } from '../src/apps/company/packs/hr-doo/domain/forecast/words'
 import type { HrDooWorkbook } from '../src/apps/company/packs/hr-doo/domain/hrDooPart'
 import { ownerNetWithProfit } from '../src/apps/company/packs/hr-doo/domain/ownerNetWithProfit'
 import type { OwnerNetWithProfit } from '../src/apps/company/packs/hr-doo/domain/ownerNetWithProfit'
@@ -241,14 +242,14 @@ describe('ownerNetWithProfit', () => {
   it('reads the profit of each month from Year’s forecast, its year total on Year', () => {
     const books = steadyStudio()
     const window = ledgerWindowOf(books.transactions)!
-    const forecast = forecastYear(books, 2025, civil('2026-10-10'))
+    const forecast = forecastYear(books, 2025, civil('2026-10-10'), FORECAST_NAMES)
     const net = ready(
       netOf(
         books,
         { preset: 'year', year: 2025 },
         window,
         '2026-10-10',
-        (year) => forecastYear(books, year, civil('2026-10-10')).profitBeforeTax,
+        (year) => forecastYear(books, year, civil('2026-10-10'), FORECAST_NAMES).profitBeforeTax,
         () => forecast.liability.rate,
       ),
     )

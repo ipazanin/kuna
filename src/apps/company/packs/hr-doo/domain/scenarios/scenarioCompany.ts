@@ -10,6 +10,7 @@ import type { TracedFigure } from '../../ruleset/tracedFigure'
 import type { TaxBaseInput } from '../cit/taxBase'
 import { dividendCapacity } from '../dividend/dividendCapacity'
 import { forecastYear } from '../forecast/forecastYear'
+import type { ForecastNames } from '../forecast/forecastNames'
 import { isOwnerPayCost } from '../packRoles'
 import { deducted, rulesOf, summed, tracedFigure } from '../payroll/payrollArithmetic'
 import type { RuleSource } from '../payroll/payrollArithmetic'
@@ -42,15 +43,15 @@ export interface ScenarioCompany {
  * scenario year takes that year's figures and `takenFrom` says so. The owner pay the forecast
  * counts, a plan's scenarios included, is taken back out, so each scenario sets its own.
  */
-export function scenarioCompany(workbook: HrDooWorkbook, year: number, asOf: CivilDate, rules: RuleSource = ruleValue): ScenarioCompany {
+export function scenarioCompany(workbook: HrDooWorkbook, year: number, asOf: CivilDate, names: ForecastNames, rules: RuleSource = ruleValue): ScenarioCompany {
   const registered = workbook.companyFacts.companyRegistered
   if (registered === null) {
     throw new RangeError(`A pay scenario needs the “${en.settingNames.registered}” setting, the day the first tax period starts.`)
   }
   const covered = yearOf(asOf) + 1
   const takenFrom = year > covered ? covered : year
-  const forecast = forecastYear(workbook, takenFrom, asOf, rules)
-  const capacity = dividendCapacity(takenFrom, forecast, workbook, rules)
+  const forecast = forecastYear(workbook, takenFrom, asOf, names, rules)
+  const capacity = dividendCapacity(takenFrom, forecast, workbook, names, rules)
 
   const payLines = forecast.categories
     .filter((entry) => isOwnerPayCost(entry.category))

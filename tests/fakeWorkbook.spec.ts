@@ -25,6 +25,7 @@ import {
 import { presentedWorkbook } from '../src/apps/company/transactions/domain/presentedWorkbook'
 import { categorise } from '../src/apps/company/rules/domain/categorise'
 import { forecastYear } from '../src/apps/company/packs/hr-doo/domain/forecast/forecastYear'
+import { FORECAST_NAMES } from '../src/apps/company/packs/hr-doo/domain/forecast/words'
 import { planAgainstActual } from '../src/apps/company/packs/hr-doo/domain/forecast/planAgainstActual'
 import { ruleCoverage } from '../src/apps/company/rules/domain/ruleCoverage'
 import { categorisationContextOf } from '../src/apps/company/rules/domain/categorisationContext'
@@ -212,7 +213,7 @@ describe('fake workbook', () => {
   it('plans 2027 so the forecast switches the owner pay to board-only the day after the grant’s employment date, with a purchase and a dividend', () => {
     const inBrowser = fakeBooks('browser')
     const asOf = newestBookingOf(inBrowser.transactions) as CivilDate
-    const forecast = forecastYear(inBrowser, 2027, asOf)
+    const forecast = forecastYear(inBrowser, 2027, asOf, FORECAST_NAMES)
 
     expect(inBrowser.problems.filter((problem) => problem.tab === 'plan')).toEqual([])
     expect(forecast.notModelled).toEqual([])
@@ -220,7 +221,7 @@ describe('fake workbook', () => {
     expect(forecast.ownerPay?.salaryDropped).toEqual([])
     expect(forecast.plannedAssets.map((asset) => asset.name)).toEqual(['Replacement laptop, planned'])
     expect(forecast.plannedDividend?.month).toBe('2027-06')
-    expect(planAgainstActual(forecastYear(inBrowser, 2026, asOf)).map((line) => line.key)).toContain('ai-services')
+    expect(planAgainstActual(forecastYear(inBrowser, 2026, asOf, FORECAST_NAMES)).map((line) => line.key)).toContain('ai-services')
   })
 
   it('counts every owner pay scenario of the 2027 plan on the Drive books once they keep the director, which the plain Drive books do not', () => {
@@ -228,8 +229,8 @@ describe('fake workbook', () => {
     const asOf = newestBookingOf(counted.transactions) as CivilDate
 
     expect(counted.problems).toEqual([])
-    expect(forecastYear(counted, 2027, asOf).notModelled).toEqual([])
-    expect(forecastYear(workbook, 2027, newestBookingOf(workbook.transactions) as CivilDate).notModelled.map((entry) => entry.line.kind)).toContain('owner-pay-scenario')
+    expect(forecastYear(counted, 2027, asOf, FORECAST_NAMES).notModelled).toEqual([])
+    expect(forecastYear(workbook, 2027, newestBookingOf(workbook.transactions) as CivilDate, FORECAST_NAMES).notModelled.map((entry) => entry.line.kind)).toContain('owner-pay-scenario')
   })
 
   it('has a director living in Zagreb on the employees tab of its browser variant, and leaves the Drive one without employees', () => {

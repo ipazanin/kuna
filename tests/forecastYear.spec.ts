@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { INVOICE_RECORDS } from '../src/apps/company/workbook/domain/coreKinds'
 import type { MonthBasis } from '../src/apps/company/packs/hr-doo/domain/forecast/forecastLines'
 import { forecastYear } from '../src/apps/company/packs/hr-doo/domain/forecast/forecastYear'
+import { FORECAST_NAMES } from '../src/apps/company/packs/hr-doo/domain/forecast/words'
 import { forecastState } from '../src/apps/company/packs/hr-doo/presentation/forecast/forecastView'
 import { en as forecastEn } from '../src/apps/company/packs/hr-doo/presentation/forecast/words'
 import type { YearForecast } from '../src/apps/company/packs/hr-doo/domain/forecast/forecastYear'
@@ -43,7 +44,7 @@ function bases(line: { readonly months: readonly { readonly bases: readonly Mont
 const NINE: readonly MonthBasis[][] = Array.from({ length: 9 }, () => ['actual'])
 
 describe('forecastYear, the year still running', () => {
-  const forecast = forecastYear(steadyStudio(), 2026, civil('2026-10-19'))
+  const forecast = forecastYear(steadyStudio(), 2026, civil('2026-10-19'), FORECAST_NAMES)
 
   it('counts the complete months from the ledger and never the running one', () => {
     expect(forecast.calendar.lastComplete).toBe('2026-09')
@@ -187,10 +188,10 @@ describe('forecastYear, the year still running', () => {
 describe('forecastYear with donations', () => {
   const categories = [...STEADY_CATEGORIES, { ...STEADY_CATEGORIES.find((category) => category.slug === 'consulting')!, slug: 'donations', roles: ['donation'] }]
   const giving = steadyStudio({ categories, transactions: withPackBuckets(ledger([...STEADY_ROWS, { date: '2026-02-15', amount: -3000, category: 'donations' }]), categories) })
-  const forecast = forecastYear(giving, 2026, civil('2026-10-19'))
+  const forecast = forecastYear(giving, 2026, civil('2026-10-19'), FORECAST_NAMES)
 
   it('caps the donations at 2% of the revenue of whichever of the year and its own forecast of the year before has more', () => {
-    const before = forecastYear(giving, 2025, civil('2026-10-19')).taxBase.revenue.amount
+    const before = forecastYear(giving, 2025, civil('2026-10-19'), FORECAST_NAMES).taxBase.revenue.amount
     const cap = moneyAt(maxMoney(before, forecast.taxBase.revenue.amount), basisPoints(200).basisPoints)
     const step = forecast.taxBase.increases.steps.find((entry) => entry.label.startsWith('PD line 14'))!
     const given = forecast.taxBaseInput.donations!.given.amount
@@ -208,7 +209,7 @@ describe('forecastYear with donations', () => {
     expect(bases(donations).slice(10)).toEqual([[], []])
     expect(amounts(donations).slice(9)).toEqual([euros(0), euros(0), euros(0)])
     expect(donations.averagedOver).toBeNull()
-    const planned = forecastYear({ ...giving, planLines: [planLine(12, 'donations', 500)] }, 2026, civil('2026-10-19'))
+    const planned = forecastYear({ ...giving, planLines: [planLine(12, 'donations', 500)] }, 2026, civil('2026-10-19'), FORECAST_NAMES)
     expect(planned.taxBaseInput.donations!.given.amount).toBe(euros(3500))
     expect(bases(categoryLine(planned, 'donations'))[11]).toEqual(['planned'])
   })
@@ -247,7 +248,7 @@ describe('forecastYear with plan rows', () => {
       planOwnerPay(2026, 'floor-salary', null, 9),
     ],
   })
-  const forecast = forecastYear(workbook, 2026, civil('2026-10-19'))
+  const forecast = forecastYear(workbook, 2026, civil('2026-10-19'), FORECAST_NAMES)
 
   it('reads revenue from the billing plan rows still to invoice in their month, and averages a month without any', () => {
     expect(amounts(forecast.revenue).slice(9)).toEqual([euros(6000), euros(6000), euros(7000)])
@@ -262,7 +263,7 @@ describe('forecastYear with plan rows', () => {
   })
 
   it('names a client the clients tab gives no name by its slug', () => {
-    const unnamed = forecastYear({ ...workbook, clients: [{ slug: 'example-client', name: '', ibans: [], invoicing: NO_CLIENT_INVOICING }] }, 2026, civil('2026-10-19'))
+    const unnamed = forecastYear({ ...workbook, clients: [{ slug: 'example-client', name: '', ibans: [], invoicing: NO_CLIENT_INVOICING }] }, 2026, civil('2026-10-19'), FORECAST_NAMES)
 
     expect(unnamed.revenue.months[11]?.figure.steps.map((step) => step.label)).toEqual(['Monthly fee for example-client, billable'])
   })
@@ -302,7 +303,7 @@ describe('forecastYear with a billing plan the invoices reach', () => {
   const octoberFee = planRow('Monthly fee', '2026-10-31', 6500, 'example-client')
 
   it('expects only the rows the invoices have not billed, from the first month after the last actual one', () => {
-    const forecast = forecastYear(steadyStudio({ billingPlan: [...billed, planRow('Hotel', '2026-09-30', 300, 'example-client'), octoberFee] }), 2026, civil('2026-10-19'))
+    const forecast = forecastYear(steadyStudio({ billingPlan: [...billed, planRow('Hotel', '2026-09-30', 300, 'example-client'), octoberFee] }), 2026, civil('2026-10-19'), FORECAST_NAMES)
 
     // September's hotel is still open, but September's revenue comes from its invoice.
     expect(forecast.revenue.months[8]?.figure.amount).toBe(euros(6000))
@@ -319,7 +320,7 @@ describe('forecastYear with a billing plan the invoices reach', () => {
       issued: civil('2026-10-15'),
       id: recordIdOf(INVOICE_RECORDS, '22-1'),
     }
-    const forecast = forecastYear(steadyStudio({ invoices: [...STEADY_INVOICES, october], billingPlan: [...billed, octoberFee] }), 2026, civil('2026-10-19'))
+    const forecast = forecastYear(steadyStudio({ invoices: [...STEADY_INVOICES, october], billingPlan: [...billed, octoberFee] }), 2026, civil('2026-10-19'), FORECAST_NAMES)
 
     expect(forecast.revenue.months[8]?.bases).toEqual(['actual'])
     expect(forecast.revenue.months[9]?.bases).toEqual(['planned'])
@@ -328,7 +329,7 @@ describe('forecastYear with a billing plan the invoices reach', () => {
 })
 
 describe('forecastYear, a purchase above the threshold on the plan', () => {
-  const forecast = forecastYear(steadyStudio({ planLines: [planPurchase('2026-11-15', 1600, 'computers', 'A second laptop')] }), 2026, civil('2026-10-19'))
+  const forecast = forecastYear(steadyStudio({ planLines: [planPurchase('2026-11-15', 1600, 'computers', 'A second laptop')] }), 2026, civil('2026-10-19'), FORECAST_NAMES)
 
   it('depreciates it from the month after it is put in use, as a planned asset row', () => {
     // 1,600.00 at 50% a year is 66.67 a month from December, beside the laptop's 100.00.
@@ -346,7 +347,7 @@ describe('forecastYear, a purchase above the threshold on the plan', () => {
 describe('forecastYear before a month’s pay is in the ledger', () => {
   it('forecasts the last complete month of a cost paid in arrears until its payment arrives', () => {
     // On 7 October September's pay, due on the 10th, is not in the ledger yet.
-    const forecast = forecastYear(steadyStudio(), 2026, civil('2026-10-07'))
+    const forecast = forecastYear(steadyStudio(), 2026, civil('2026-10-07'), FORECAST_NAMES)
     const pay = categoryLine(forecast, 'salary-net')
 
     expect(forecast.calendar.lastComplete).toBe('2026-09')
@@ -358,7 +359,7 @@ describe('forecastYear before a month’s pay is in the ledger', () => {
 })
 
 describe('forecastYear, a first tax period', () => {
-  const forecast = forecastYear(steadyStudio({ yearEndLines: [] }), 2025, civil('2025-10-19'))
+  const forecast = forecastYear(steadyStudio({ yearEndLines: [] }), 2025, civil('2025-10-19'), FORECAST_NAMES)
 
   it('averages over the complete months the young ledger has', () => {
     // The ledger starts on 5 January, so February is its first complete month.
@@ -392,7 +393,7 @@ describe('forecastYear with interest the company earns', () => {
 
   it('counts it on financial income, as the accrual view does', () => {
     const line = (forecast: YearForecast, id: string) => forecast.lines.find((entry) => entry.line === id)?.forecast.total.amount
-    const forecast = forecastYear(workbook, 2025, civil('2026-10-19'))
+    const forecast = forecastYear(workbook, 2025, civil('2026-10-19'), FORECAST_NAMES)
     const accrual = accrualYear(workbook, 2025, { depreciation: { depreciationDoubled: false }, citAdvancesPaid: null })
 
     expect(line(forecast, 'financial-income')).toBe(euros(8.5))
@@ -402,7 +403,7 @@ describe('forecastYear with interest the company earns', () => {
 
 describe('forecastYear, a year the ledger has closed', () => {
   const workbook = steadyStudio({ yearEndLines: [] })
-  const forecast = forecastYear(workbook, 2025, civil('2026-10-19'))
+  const forecast = forecastYear(workbook, 2025, civil('2026-10-19'), FORECAST_NAMES)
 
   it('reads every month from the ledger and agrees with the accrual view', () => {
     const accrual = accrualYear(workbook, 2025, { depreciation: { depreciationDoubled: false }, citAdvancesPaid: null })
@@ -421,7 +422,7 @@ describe('forecastYear, a year the ledger has closed', () => {
   })
 
   it('feeds the next year’s schedule from its own liability when the year-end tab has none', () => {
-    const next = forecastYear(workbook, 2026, civil('2026-10-19'))
+    const next = forecastYear(workbook, 2026, civil('2026-10-19'), FORECAST_NAMES)
     const ownAdvance = Math.round(forecast.liability.liability.amount / 12)
 
     expect(next.cit.obligations.find((entry) => entry.obligation.kind === 'balance-due')?.obligation.expected.amount).toBe(forecast.liability.liability.amount)
@@ -432,8 +433,8 @@ describe('forecastYear, a year the ledger has closed', () => {
 describe('forecastYear, a year the ledger has not reached', () => {
   it('averages every month and carries cash in from the year before’s forecast', () => {
     const workbook = steadyStudio()
-    const forecast = forecastYear(workbook, 2027, civil('2026-10-19'))
-    const before = forecastYear(workbook, 2026, civil('2026-10-19'))
+    const forecast = forecastYear(workbook, 2027, civil('2026-10-19'), FORECAST_NAMES)
+    const before = forecastYear(workbook, 2026, civil('2026-10-19'), FORECAST_NAMES)
 
     expect(bases(forecast.revenue).every((entry) => entry[0] === 'averaged')).toBe(true)
     expect(forecast.cashAtYearEnd.steps.slice(0, 3).map((step) => step.amount)).toEqual([before.cashAtYearEnd.amount, before.receivableAtYearEnd.amount, -before.decemberArrears.amount])
@@ -442,7 +443,7 @@ describe('forecastYear, a year the ledger has not reached', () => {
   })
 
   it('keeps every obligation from the first tax period on, matched, beside the year’s own', () => {
-    const forecast = forecastYear(steadyStudio(), 2027, civil('2026-10-19'))
+    const forecast = forecastYear(steadyStudio(), 2027, civil('2026-10-19'), FORECAST_NAMES)
     const own = forecast.cit.obligations.map((entry) => entry.obligation)
     const earlier = forecast.cit.history.filter((entry) => !own.includes(entry.obligation))
     const dueDates = forecast.cit.history.map((entry) => entry.obligation.dueOn)
@@ -460,7 +461,7 @@ describe('forecastYear without a registration day', () => {
     const workbook = steadyStudio()
     const unregistered = { ...workbook, companyFacts: { ...workbook.companyFacts, companyRegistered: null } }
 
-    expect(() => forecastYear(unregistered, 2026, civil('2026-10-19'))).toThrow('Company registered on')
+    expect(() => forecastYear(unregistered, 2026, civil('2026-10-19'), FORECAST_NAMES)).toThrow('Company registered on')
   })
 })
 
@@ -469,7 +470,7 @@ describe('forecastYear and accrualYear on a closed year’s representation', () 
   const addBacks = (vat: VatTreatment): { readonly forecast: Money | undefined; readonly accrual: Money | undefined } => {
     const workbook = exampleStudio({ categories: STUDIO_CATEGORIES.map((category) => (category.slug === 'representation' ? { ...category, vat } : category)) })
     return {
-      forecast: representationAddBack(forecastYear(workbook, 2025, civil('2026-10-18')).taxBase),
+      forecast: representationAddBack(forecastYear(workbook, 2025, civil('2026-10-18'), FORECAST_NAMES).taxBase),
       accrual: representationAddBack(accrualYear(workbook, 2025, { depreciation: { depreciationDoubled: false }, citAdvancesPaid: null }).taxBase),
     }
   }
@@ -492,8 +493,8 @@ describe('forecastYear with an AI service the owner half uses privately', () => 
     const books = steadyStudio({ categories })
     return { ...books, transactions: books.transactions.map((row) => (row.category === 'ai-services' ? { ...row, ownerShare: ownerShareOf(share) } : row)) }
   }
-  const forecast = forecastYear(shared(50), 2026, civil('2026-10-19'))
-  const whole = forecastYear(shared(0), 2026, civil('2026-10-19'))
+  const forecast = forecastYear(shared(50), 2026, civil('2026-10-19'), FORECAST_NAMES)
+  const whole = forecastYear(shared(0), 2026, civil('2026-10-19'), FORECAST_NAMES)
 
   it('counts the VAT the reverse charge owes on the private share in the cost, months and average alike', () => {
     // 120.00 a month self-charges 30.00, and the owner's half of it, 15.00, is not deductible.

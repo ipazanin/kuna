@@ -33,6 +33,7 @@ import type { HrDooWorkbook } from '../../domain/hrDooPart'
 import type { TracedFigure } from '../../ruleset/tracedFigure'
 import { effectiveTaxRate } from '../../domain/effectiveTaxRate'
 import { forecastNeed, forecastYear } from '../../domain/forecast/forecastYear'
+import { FORECAST_NAMES } from '../../domain/forecast/words'
 import { payrollCadence } from '../../domain/payrollCadence'
 import { taxByType } from '../../domain/taxByType'
 import CitObligationList from '../CitObligationList.vue'
@@ -172,7 +173,7 @@ const corporateTax = computed(() => {
     return { state: 'unregistered' as const }
   }
   try {
-    const { cit } = forecastYear(workbook, yearOf(asOf), asOf)
+    const { cit } = forecastYear(workbook, yearOf(asOf), asOf, FORECAST_NAMES)
     const linkOf = (figure: TracedFigure) => (figure.drill === null ? null : drillLocation(figure.drill))
     const overdue = cit.history.filter((entry) => entry.status === 'overdue')
     const taxYears = [...new Set(cit.history.map((entry) => entry.obligation.taxYear))].sort((earlier, later) => later - earlier)

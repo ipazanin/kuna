@@ -5,6 +5,7 @@ import type { ComponentDraft } from '../src/apps/company/packs/hr-doo/domain/sce
 import type { HrDooWorkbook } from '../src/apps/company/packs/hr-doo/domain/hrDooPart'
 import { dividendCapacity } from '../src/apps/company/packs/hr-doo/domain/dividend/dividendCapacity'
 import { forecastYear } from '../src/apps/company/packs/hr-doo/domain/forecast/forecastYear'
+import { FORECAST_NAMES } from '../src/apps/company/packs/hr-doo/domain/forecast/words'
 import { civil, euros } from './fixtures/ledger'
 import { planLine, planOwnerPay, planPurchase, steadyStudio } from './fixtures/steadyStudio'
 import { director } from './fixtures/employees'
@@ -46,7 +47,7 @@ function planned(): HrDooWorkbook {
 }
 
 describe('forecastYear for the year after the newest booking, with a plan', () => {
-  const forecast = forecastYear(planned(), 2027, civil('2026-10-19'))
+  const forecast = forecastYear(planned(), 2027, civil('2026-10-19'), FORECAST_NAMES)
 
   it('takes the owner pay from the floor salary until May, then nothing as a board member only', () => {
     const salary = forecast.ownerPay?.lines[0]?.forecast
@@ -103,7 +104,7 @@ describe('forecastYear for the year after the newest booking, with a plan', () =
   })
 
   it('counts the planned dividend as paid out in the year and the set-off against what the owner owes', () => {
-    const capacity = dividendCapacity(2027, forecast, planned())
+    const capacity = dividendCapacity(2027, forecast, planned(), FORECAST_NAMES)
     expect(capacity.paidOutInYear.amount).toBe(euros(5000))
     expect(capacity.prudence.owedByOwner.amount).toBe(0)
     // 54,244.71 after tax, 54,784.20 retained from 2026, less the 5,000.00 paid out.

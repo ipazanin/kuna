@@ -28,7 +28,6 @@ import { arrearsCutOff, bookingsAfterCutOff } from '../accrual/closedYear'
 import { COST_LINES, INCOME_LINES, costLineOf, incomeLineOf } from '../accrual/categoryLines'
 import type { CostLine } from '../accrual/categoryLines'
 import { revenueByDelivery } from '../accrual/revenueByDelivery'
-import { words as accrualWords } from '../accrual/words'
 import type { DeliveredRevenue, UninvoicedMonth } from '../accrual/revenueByDelivery'
 import { assetBooks, carDepreciationAllowed, depreciationAboveAllowed } from '../assets/assetBooks'
 import type { AssetBooks } from '../assets/assetBooks'
@@ -62,7 +61,7 @@ import { ARREARS_AVERAGED_MONTHS, AVERAGED_MONTHS, addedUpLine, forecastLine, mo
 import type { CategoryForecast, ForecastCalendar, ForecastLine, ForecastPlLine, LinePart } from './forecastLines'
 import { ownerPayPlan, planGuards } from './planGuards'
 import type { PlanGuard, PlannedOwnerPay } from './planGuards'
-import { words } from './words'
+import type { ForecastNames } from './forecastNames'
 import { uncapitalised } from '../../../../../../shared/text/capitalised'
 
 /** The corporate tax of the forecast year: what its schedule expects, what the bank rows paid, and what it leaves to the next year. */
@@ -196,15 +195,15 @@ export function forecastNeed(workbook: Pick<HrDooWorkbook, 'companyFacts'>): For
  * before the forecast year's schedule needs its return from the year-end tab, or else from its own
  * forecast.
  */
-export function forecastYear(workbook: HrDooWorkbook, year: number, asOf: CivilDate, rules: RuleSource = ruleValue): YearForecast {
+export function forecastYear(workbook: HrDooWorkbook, year: number, asOf: CivilDate, names: ForecastNames, rules: RuleSource = ruleValue): YearForecast {
   const registered = workbook.companyFacts.companyRegistered
   if (registered === null) {
-    throw new RangeError(words.needsRegistered)
+    throw new RangeError(names.needsRegistered)
   }
   const known = knownOn(workbook, asOf)
   const forecasts = new Map<number, YearForecast>()
   const forecastOf = (target: number): YearForecast => {
-    const made = forecasts.get(target) ?? forecastOne({ known, year: target, asOf, registered, rules, forecastOf })
+    const made = forecasts.get(target) ?? forecastOne({ known, year: target, asOf, registered, names, rules, forecastOf })
     forecasts.set(target, made)
     return made
   }
@@ -227,9 +226,9 @@ export interface PlanDefault {
  * average runs against its bucket, such as refunds on a taxes category, is left out, since a plan
  * row reads income and costs both positive and would turn it around.
  */
-export function planDefaults(workbook: HrDooWorkbook, year: number, asOf: CivilDate, rules: RuleSource = ruleValue): PlanDefault[] {
+export function planDefaults(workbook: HrDooWorkbook, year: number, asOf: CivilDate, names: ForecastNames, rules: RuleSource = ruleValue): PlanDefault[] {
   const known = knownOn(workbook, asOf)
-  return categoryForecasts(known, year, calendarOf(known, year), [], null, categoryShares(known, year, rules)).flatMap(({ category, forecast }) => {
+  return categoryForecasts(known, year, calendarOf(known, year), [], null, categoryShares(known, year, rules), names).flatMap(({ category, forecast }) => {
     const { average } = forecast
     const against = average !== null && (category.bucket === 'income' ? average.amount < 0 : average.amount > 0)
     return average === null || against ? [] : [{ category, average, lastMonth: category.roles.includes(PACK_ROLES.arrears) }]
@@ -260,6 +259,7 @@ interface ForecastContext {
   readonly year: number
   readonly asOf: CivilDate
   readonly registered: CivilDate
+  readonly names: ForecastNames
   readonly rules: RuleSource
   /** The forecast of another year on the same day, which a later year's schedule and cash read. */
   readonly forecastOf: (year: number) => YearForecast
@@ -271,7 +271,7 @@ interface OwnerPayHandover {
 }
 
 function forecastOne(context: ForecastContext): YearForecast {
-  const { known, year, asOf, registered, rules } = context
+  const { known, year, asOf, registered, names, rules } = context
   const period = taxPeriodOf(year, registered)
   const calendar = calendarOf(known, year)
   const plan = known.planLines.filter((line) => line.year === year)
@@ -283,8 +283,8 @@ function forecastOne(context: ForecastContext): YearForecast {
   const director = payrollDirector(known)
   const shares = categoryShares(known, year, rules)
   const handover: OwnerPayHandover | null = ownerPayChoice.kind === 'planned' && director !== null ? { lastActual: ownerPayLastActual(known, calendar, shares) } : null
-  const ownerPay = handover === null || director === null || ownerPayChoice.kind !== 'planned' ? null : ownerPayForecast(ownerPayChoice.pay, director, known, calendar, handover, rules)
-  const categories = [...categoryForecasts(known, year, calendar, usable, handover, shares), ...(ownerPay?.lines ?? [])]
+  const ownerPay = handover === null || director === null || ownerPayChoice.kind !== 'planned' ? null : ownerPayForecast(ownerPayChoice.pay, director, known, calendar, handover, names, rules)
+  const categories = [...categoryForecasts(known, year, calendar, usable, handover, shares, names), ...(ownerPay?.lines ?? [])]
 
   const delivered = new Map<number, DeliveredRevenue>()
   const deliveredIn = (target: number): DeliveredRevenue => {
@@ -301,33 +301,35 @@ function forecastOne(context: ForecastContext): YearForecast {
   const expected = expectedInvoices(known.billingPlan, counted)
   const clientName = (slug: string) => known.clients.find((client) => client.slug === slug)?.name || slug
   const revenue = forecastLine(calendar, {
-    label: words.figures.revenueByDelivery,
+    label: names.revenueByDelivery,
     basis: 'invoices',
     lastActual: lastActualRevenue,
-    actual: (month) => deliveredIn(yearOfMonth(month)).months.find((entry) => entry.month === month)?.revenue ?? tracedFigure(words.figures.deliveredIn(monthLabel(month)), ZERO, 'invoices', []),
+    actual: (month) => deliveredIn(yearOfMonth(month)).months.find((entry) => entry.month === month)?.revenue ?? tracedFigure(names.deliveredIn(monthLabel(month)), ZERO, 'invoices', []),
     planned: (month) =>
       expectedRevenue(
         expected.filter((entry) => entry.month === month),
         month,
         clientName,
+        names,
       ),
     paidAhead: () => null,
-    comparison: (month) => billedPlan(known, month, clientName),
+    comparison: (month) => billedPlan(known, month, clientName, names),
   })
 
   const plannedAssets = plannedAssetsOf(
     known.planLines.filter((line) => line.year <= year && guarded(line) === null),
     calendar,
+    names,
   )
   const books = assetBooks([...known.assets, ...plannedAssets], known.grants, known.companyFacts, rules, assetCostsOf(known, rules).costOf)
-  const scheduled = scheduledLines(calendar, books, year)
+  const scheduled = scheduledLines(calendar, books, year, names)
 
   const partsOn = (line: ForecastPlLine['line']): LinePart[] =>
     categories.filter((entry) => entry.line === line).map((entry) => ({ line: entry.forecast, sign: INCOME_LINES.some((income) => income === line) ? 1 : -1 }))
   const otherIncomeParts: LinePart[] = [{ line: scheduled.grantRelease, sign: 1 }, ...partsOn('other-operating-income')]
-  const otherIncome = addedUpLine(calendar, words.figures.otherIncome, otherIncomeParts)
+  const otherIncome = addedUpLine(calendar, names.otherIncome, otherIncomeParts)
   const financialIncomeParts = partsOn('financial-income')
-  const financialIncome = addedUpLine(calendar, accrualWords.year.financialIncome, financialIncomeParts)
+  const financialIncome = addedUpLine(calendar, names.financialIncome, financialIncomeParts)
   const fromEngines: Partial<Record<CostLine, readonly ForecastLine[]>> = {
     depreciation: [scheduled.depreciation],
     'material-costs': [scheduled.smallInventory],
@@ -335,7 +337,7 @@ function forecastOne(context: ForecastContext): YearForecast {
   }
   const costLines = COST_LINES.map((line): ForecastPlLine => {
     const parts = [...partsOn(line), ...(fromEngines[line] ?? []).map((part): LinePart => ({ line: part, sign: 1 }))]
-    return { line, forecast: addedUpLine(calendar, accrualWords.costLines[line], parts), parts }
+    return { line, forecast: addedUpLine(calendar, names.costLines[line], parts), parts }
   })
   const lines: ForecastPlLine[] = [
     { line: 'sales', forecast: revenue, parts: [{ line: revenue, sign: 1 }] },
@@ -343,16 +345,16 @@ function forecastOne(context: ForecastContext): YearForecast {
     { line: 'financial-income', forecast: financialIncome, parts: financialIncomeParts },
     ...costLines,
   ]
-  const profitBeforeTaxLine = addedUpLine(calendar, words.figures.profitBeforeTax, [
+  const profitBeforeTaxLine = addedUpLine(calendar, names.profitBeforeTax, [
     { line: revenue, sign: 1 },
     { line: otherIncome, sign: 1 },
     { line: financialIncome, sign: 1 },
     ...costLines.map((entry): LinePart => ({ line: entry.forecast, sign: -1 })),
   ])
 
-  const revenueTotal = summed(words.figures.revenue, [revenue.total, otherIncome.total, financialIncome.total], 'ledger')
+  const revenueTotal = summed(names.revenue, [revenue.total, otherIncome.total, financialIncome.total], 'ledger')
   const expenses = summed(
-    words.figures.expenses,
+    names.expenses,
     costLines.map((entry) => entry.forecast.total),
     'ledger',
   )
@@ -362,17 +364,17 @@ function forecastOne(context: ForecastContext): YearForecast {
     return tracedFigure(label, negateMoney(sumMoney(figures.map((figure) => figure.amount))), 'ledger', rulesOf(figures), figures)
   }
   const costOfUsedRole = (role: PackRole, label: string): TracedFigure | null => (categoriesWithRole(known.categories, role).length === 0 ? null : costOfRole(role, label))
-  const donations = costOfUsedRole(PACK_ROLES.donation, words.figures.donations)
-  const listedSponsorships = costOfUsedRole(PACK_ROLES.listedSponsorship, words.figures.listedSponsorships)
+  const donations = costOfUsedRole(PACK_ROLES.donation, names.donations)
+  const listedSponsorships = costOfUsedRole(PACK_ROLES.listedSponsorship, names.listedSponsorships)
   const lossesBroughtForward = lossesCarriedInto(year, known.yearEndLines, rules)
   const taxBaseInput: TaxBaseInput = {
     year,
-    revenue: tracedFigure(words.figures.pdRevenue, revenueTotal.amount, 'ledger', revenueTotal.rules, [revenueTotal]),
-    expenses: tracedFigure(words.figures.pdExpenses, expenses.amount, 'ledger', expenses.rules, [expenses]),
-    representation: costOfRole(PACK_ROLES.representation, words.figures.representation),
-    personalTransport: costOfRole(PACK_ROLES.personalTransport, words.figures.personalTransport),
+    revenue: tracedFigure(names.pdRevenue, revenueTotal.amount, 'ledger', revenueTotal.rules, [revenueTotal]),
+    expenses: tracedFigure(names.pdExpenses, expenses.amount, 'ledger', expenses.rules, [expenses]),
+    representation: costOfRole(PACK_ROLES.representation, names.representation),
+    personalTransport: costOfRole(PACK_ROLES.personalTransport, names.personalTransport),
     carDepreciationAllowed: carDepreciationAllowed(books.schedules, year),
-    nonDeductible: costOfRole(PACK_ROLES.nonDeductible, words.figures.neverAllowed),
+    nonDeductible: costOfRole(PACK_ROLES.nonDeductible, names.neverAllowed),
     ...(donations === null ? {} : { donations: donationsOfYear(donations, year, registered, known.yearEndLines, (before) => context.forecastOf(before).taxBase.revenue) }),
     ...(listedSponsorships === null ? {} : { listedSponsorships }),
     depreciationAboveAllowed: depreciationAboveAllowed(books.schedules, year),
@@ -383,7 +385,7 @@ function forecastOne(context: ForecastContext): YearForecast {
 
   const cit = citOf(context, period, base)
   const profitAfterTax = tracedFigure(
-    words.figures.profitAfterTax,
+    names.profitAfterTax,
     subtractMoney(base.profitBeforeTax.amount, cit.liability.liability.amount),
     'ledger',
     rulesOf([base.profitBeforeTax, cit.liability.liability]),
@@ -393,18 +395,18 @@ function forecastOne(context: ForecastContext): YearForecast {
   const byPolicy = accrualBookings(known, rules)
   const settlementSlugs = categoriesWithRole(known.categories, PACK_ROLES.vatSettlement)
   const settled = withDrill(
-    tracedFigure(words.figures.vatToDate, sumMoney(known.transactions.filter((row) => settlementSlugs.includes(row.category)).map((row) => row.amount)), 'ledger', []),
+    tracedFigure(names.vatToDate, sumMoney(known.transactions.filter((row) => settlementSlugs.includes(row.category)).map((row) => row.amount)), 'ledger', []),
     drillToTransactions({ period: { preset: 'all' }, categories: settlementSlugs }),
   )
   const vat = vatPosition(bookingsAfterCutOff(byPolicy, arrearsCutOff(byPolicy, year, known.yearEndLines, known.categories)), monthOf(asOf), settled)
 
   const december = monthKey(year, 12)
   const decemberArrears = summed(
-    words.figures.decemberArrears,
+    names.decemberArrears,
     categories.filter((entry) => entry.category.roles.includes(PACK_ROLES.arrears)).map((entry) => deducted(monthOfLine(entry.forecast, december).figure)),
     'ledger',
   )
-  const plannedDividend = plannedDividendOf(usable, calendar, known, asOf, rules)
+  const plannedDividend = plannedDividendOf(usable, calendar, known, asOf, names, rules)
   const paymentLag = paymentLagOf(known)
   const cash = cashProjection({
     year,
@@ -449,7 +451,7 @@ function forecastOne(context: ForecastContext): YearForecast {
     cash,
     cashByMonth: cash.months,
     cashAtYearEnd: cash.atYearEnd,
-    runway: runwayOf(cash.atYearEnd, costLines, [scheduled.depreciation, scheduled.disposals], cit.forecast.history, year),
+    runway: runwayOf(cash.atYearEnd, costLines, [scheduled.depreciation, scheduled.disposals], cit.forecast.history, year, names),
     uninvoicedMonths: deliveredIn(year).uninvoicedMonths,
     notModelled: unmodelled(plan, guards, ownerPayChoice, ownerPay, known, calendar),
   }
@@ -467,13 +469,14 @@ function categoryForecasts(
   plan: readonly PlanLine[],
   handover: OwnerPayHandover | null,
   shares: ReadonlyMap<string, MonthShares>,
+  names: ForecastNames,
 ): CategoryForecast[] {
   const plannedFigure = (item: string, month: MonthKey, label: string, sign: 1 | -1): TracedFigure | null => {
     const row = planRow(plan, item, month)
     if (row === null) {
       return null
     }
-    return tracedFigure(words.figures.planned(label, monthLabel(month), row.note), sign === 1 ? row.amount : negateMoney(row.amount), 'plan', [])
+    return tracedFigure(names.planned(label, monthLabel(month), row.note), sign === 1 ? row.amount : negateMoney(row.amount), 'plan', [])
   }
   const earliestRelevant = calendar.lastComplete === null ? monthKey(year, 1) : minMonth(monthKey(year, 1), addMonths(calendar.lastComplete, -AVERAGED_MONTHS))
   const relevantMonths = monthsFrom(earliestRelevant, monthKey(year, 12))
@@ -482,7 +485,7 @@ function categoryForecasts(
     (relevantMonths.some((month) => shares.has(shareKey(category.slug, month))) || (!isPlanKeyword(category.slug) && plan.some((line) => line.kind === 'amount' && line.item === category.slug)))
   return known.categories.filter(relevant).map((category): CategoryForecast => {
     const label = displayName(category.slug, category.label)
-    const actual = (month: MonthKey) => monthFigure(words.figures.inMonth(label, monthLabel(month)), shares.get(shareKey(category.slug, month)) ?? [])
+    const actual = (month: MonthKey) => monthFigure(names.inMonth(label, monthLabel(month)), shares.get(shareKey(category.slug, month)) ?? [])
     const arrears = category.roles.includes(PACK_ROLES.arrears)
     const handedOver = handover !== null && isOwnerPayCost(category)
     const fromPlan = (month: MonthKey) => (isPlanKeyword(category.slug) ? null : plannedFigure(category.slug, month, label, category.bucket === 'income' ? 1 : -1))
@@ -492,7 +495,7 @@ function categoryForecasts(
       basis: 'ledger',
       lastActual,
       actual,
-      planned: (month) => (handedOver && (lastActual === null || month > lastActual) ? tracedFigure(words.figures.setByScenario(label, monthLabel(month)), ZERO, 'plan', []) : fromPlan(month)),
+      planned: (month) => (handedOver && (lastActual === null || month > lastActual) ? tracedFigure(names.setByScenario(label, monthLabel(month)), ZERO, 'plan', []) : fromPlan(month)),
       paidAhead: (month) => (category.roles.includes(PACK_ROLES.prepaidAnnual) && shares.has(shareKey(category.slug, month)) ? actual(month) : null),
       comparison: fromPlan,
       averagedMonths: arrears ? ARREARS_AVERAGED_MONTHS : AVERAGED_MONTHS,
@@ -534,7 +537,15 @@ function ownerPayLastActual(known: HrDooWorkbook, calendar: ForecastCalendar, sh
  * last actual month: the salary with health on top and the tax-free items within their caps, and
  * the rent. Paid in arrears when the owner pay categories are.
  */
-function ownerPayForecast(plan: PlannedOwnerPay, director: Employee, known: HrDooWorkbook, calendar: ForecastCalendar, handover: OwnerPayHandover, rules: RuleSource): OwnerPayForecast {
+function ownerPayForecast(
+  plan: PlannedOwnerPay,
+  director: Employee,
+  known: HrDooWorkbook,
+  calendar: ForecastCalendar,
+  handover: OwnerPayHandover,
+  names: ForecastNames,
+  rules: RuleSource,
+): OwnerPayForecast {
   const pay = scenarioPay(plan.scenario, director, rules)
   const arrears = known.categories.some((category) => isOwnerPayCost(category) && category.roles.includes(PACK_ROLES.arrears))
   const named = scenarioName(plan.scenario)
@@ -545,20 +556,20 @@ function ownerPayForecast(plan: PlannedOwnerPay, director: Employee, known: HrDo
       label,
       basis: 'plan',
       lastActual: handover.lastActual,
-      actual: (month) => tracedFigure(words.figures.onOwnerPayCategories(label, monthLabel(month)), ZERO, 'plan', []),
+      actual: (month) => tracedFigure(names.onOwnerPayCategories(label, monthLabel(month)), ZERO, 'plan', []),
       planned: (month) => deducted(monthly(month)),
       paidAhead: () => null,
     }),
   })
-  const salary = lineOf('owner-pay-scenario-salary', words.figures.salaryFrom(named), 'personnel-costs', (month) => {
+  const salary = lineOf('owner-pay-scenario-salary', names.salaryFrom(named), 'personnel-costs', (month) => {
     const paid = pay.payroll.find((entry) => entry.workedMonth === month)
     return paid === undefined
-      ? tracedFigure(words.figures.salaryNone(named, monthLabel(month)), ZERO, 'plan', [])
-      : summed(words.figures.salaryIn(named, monthLabel(month)), [paid.employerCost, paid.nontaxablePayments], 'plan')
+      ? tracedFigure(names.salaryNone(named, monthLabel(month)), ZERO, 'plan', [])
+      : summed(names.salaryIn(named, monthLabel(month)), [paid.employerCost, paid.nontaxablePayments], 'plan')
   })
-  const rent = lineOf('owner-pay-scenario-rent', words.figures.rentFrom(named), 'material-costs', (month) =>
+  const rent = lineOf('owner-pay-scenario-rent', names.rentFrom(named), 'material-costs', (month) =>
     summed(
-      words.figures.rentIn(named, monthLabel(month)),
+      names.rentIn(named, monthLabel(month)),
       pay.rent.filter((part) => part.month === month).map((part) => part.rent),
       'plan',
     ),
@@ -567,13 +578,13 @@ function ownerPayForecast(plan: PlannedOwnerPay, director: Employee, known: HrDo
 }
 
 /** Purchases on the plan tab in months the ledger has not reached, as asset rows bought and put in use on their day. */
-function plannedAssetsOf(lines: readonly PlanLine[], calendar: ForecastCalendar): Asset[] {
+function plannedAssetsOf(lines: readonly PlanLine[], calendar: ForecastCalendar, names: ForecastNames): Asset[] {
   return lines.flatMap((line): Asset[] =>
     line.kind !== 'purchase' || (calendar.lastComplete !== null && monthOf(line.date) <= calendar.lastComplete)
       ? []
       : [
           {
-            name: words.figures.plannedPurchase(line.note),
+            name: names.plannedPurchase(line.note),
             bought: line.date,
             inUse: line.date,
             costNet: line.amount,
@@ -595,7 +606,7 @@ function plannedAssetsOf(lines: readonly PlanLine[], calendar: ForecastCalendar)
  * net set off against what the owner owes on the day of the forecast before any of it is paid out.
  * In the running month it is only what the plan has beyond the profit the ledger has paid out so far.
  */
-function plannedDividendOf(plan: readonly PlanLine[], calendar: ForecastCalendar, known: HrDooWorkbook, asOf: CivilDate, rules: RuleSource): PlannedDividend | null {
+function plannedDividendOf(plan: readonly PlanLine[], calendar: ForecastCalendar, known: HrDooWorkbook, asOf: CivilDate, names: ForecastNames, rules: RuleSource): PlannedDividend | null {
   const line = plan.find((candidate) => candidate.kind === 'amount' && candidate.item === 'dividend' && candidate.month !== null)
   if (line === undefined || line.kind !== 'amount' || line.month === null) {
     return null
@@ -604,20 +615,19 @@ function plannedDividendOf(plan: readonly PlanLine[], calendar: ForecastCalendar
   if (calendar.lastComplete !== null && month <= calendar.lastComplete) {
     return null
   }
-  const planned = tracedFigure(words.figures.dividendPlanned(monthLabel(month), line.note), line.amount, 'plan', [])
+  const planned = tracedFigure(names.dividendPlanned(monthLabel(month), line.note), line.amount, 'plan', [])
   const slugs = categoriesWithRole(known.categories, PACK_ROLES.profitDistribution)
   const paidSoFar = negateMoney(sumMoney(known.transactions.filter((row) => slugs.includes(row.category) && monthOf(row.date) === month).map((row) => row.amount)))
-  const gross =
-    paidSoFar === 0 ? planned : summed(words.figures.dividendToPay(monthLabel(month)), [planned, deducted(tracedFigure(words.figures.paidSoFar(monthLabel(month)), paidSoFar, 'ledger', []))], 'plan')
+  const gross = paidSoFar === 0 ? planned : summed(names.dividendToPay(monthLabel(month)), [planned, deducted(tracedFigure(names.paidSoFar(monthLabel(month)), paidSoFar, 'ledger', []))], 'plan')
   if (gross.amount <= 0) {
     return null
   }
   const taxRule = rules('hr.pit.dividend', firstDayOf(month))
-  const tax = tracedFigure(words.figures.dividendTax(percentText(taxRule.value.rate.basisPoints)), moneyAt(gross.amount, taxRule.value.rate.basisPoints), 'plan', [taxRule.citation], [gross])
-  const net = summed(words.figures.dividendNet, [gross, deducted(tax)], 'plan')
+  const tax = tracedFigure(names.dividendTax(percentText(taxRule.value.rate.basisPoints)), moneyAt(gross.amount, taxRule.value.rate.basisPoints), 'plan', [taxRule.citation], [gross])
+  const net = summed(names.dividendNet, [gross, deducted(tax)], 'plan')
   const owed = owedByOwnerOn(known, asOf)
-  const setOff = tracedFigure(words.figures.setOff, net.amount < owed.amount ? net.amount : owed.amount, 'plan', [], [net, owed])
-  return { line, month, gross, tax, setOff, cashOut: summed(words.figures.cashOut, [tax, net, deducted(setOff)], 'plan') }
+  const setOff = tracedFigure(names.setOff, net.amount < owed.amount ? net.amount : owed.amount, 'plan', [], [net, owed])
+  return { line, month, gross, tax, setOff, cashOut: summed(names.cashOut, [tax, net, deducted(setOff)], 'plan') }
 }
 
 /**
@@ -625,11 +635,18 @@ function plannedDividendOf(plan: readonly PlanLine[], calendar: ForecastCalendar
  * runway over its last three months: the costs with owner pay, less depreciation and disposals,
  * which pay nothing, and the corporate tax that falls due in those months.
  */
-function runwayOf(cash: TracedFigure, costLines: readonly ForecastPlLine[], nonCash: readonly ForecastLine[], citObligations: readonly MatchedCitObligation[], year: number): ForecastRunway {
+function runwayOf(
+  cash: TracedFigure,
+  costLines: readonly ForecastPlLine[],
+  nonCash: readonly ForecastLine[],
+  citObligations: readonly MatchedCitObligation[],
+  year: number,
+  names: ForecastNames,
+): ForecastRunway {
   const lastThree = monthsFrom(monthKey(year, 10), monthKey(year, 12))
   const inMonths = (line: ForecastLine) => lastThree.map((month) => monthOfLine(line, month).figure)
   const costs = summed(
-    words.figures.lastQuarterCosts(monthRangeLabel(monthKey(year, 10), monthKey(year, 12))),
+    names.lastQuarterCosts(monthRangeLabel(monthKey(year, 10), monthKey(year, 12))),
     [
       ...costLines.flatMap((entry) => inMonths(entry.forecast)),
       ...nonCash.flatMap((line) => inMonths(line).map(deducted)),
@@ -637,13 +654,13 @@ function runwayOf(cash: TracedFigure, costLines: readonly ForecastPlLine[], nonC
     ],
     'ledger',
   )
-  const monthlyCost = tracedFigure(words.figures.averageMonthlyCost, divideMoney(costs.amount, lastThree.length), 'ledger', costs.rules, [costs])
+  const monthlyCost = tracedFigure(names.averageMonthlyCost, divideMoney(costs.amount, lastThree.length), 'ledger', costs.rules, [costs])
   return { months: costs.amount > 0 ? (cash.amount * lastThree.length) / costs.amount : null, cash, monthlyCost }
 }
 
 /** The schedules of every year from the first tax period, matched to the bank rows, and the year's liability on them. */
 function citOf(context: ForecastContext, period: TaxPeriod, base: TaxBase): { readonly liability: CitLiability; readonly forecast: CitForecast } {
-  const { known, year, asOf, registered, rules } = context
+  const { known, year, asOf, registered, names, rules } = context
   const facts = known.companyFacts
   const firstYear = yearOf(registered)
   const returnOf = (taxYear: number): PriorReturn => closedYearReturn(known.yearEndLines, taxYear, registered, rules) ?? context.forecastOf(taxYear).liability
@@ -652,9 +669,9 @@ function citOf(context: ForecastContext, period: TaxPeriod, base: TaxBase): { re
   const own = schedules[schedules.length - 1] as CitSchedule
   const matching = matchCitPayments(schedules, known.transactions, known.categories, asOf)
   const obligations = matching.obligations.filter((entry) => own.obligations.includes(entry.obligation))
-  const advancesPaid = matching.advancesPaid.find((entry) => entry.year === year)?.paid ?? summed(words.figures.advancesPaid(year), [], 'ledger')
-  const advancesToCome = summed(words.figures.advancesToCome(year), obligations.filter((entry) => entry.obligation.kind === 'advance' && entry.outstanding > 0).map(outstandingFigure), 'ledger')
-  const liability = citLiability(base, period, summed(words.figures.advancesPaidAndToCome(year), [advancesPaid, advancesToCome], 'ledger'), rules)
+  const advancesPaid = matching.advancesPaid.find((entry) => entry.year === year)?.paid ?? summed(names.advancesPaid(year), [], 'ledger')
+  const advancesToCome = summed(names.advancesToCome(year), obligations.filter((entry) => entry.obligation.kind === 'advance' && entry.outstanding > 0).map(outstandingFigure), 'ledger')
+  const liability = citLiability(base, period, summed(names.advancesPaidAndToCome(year), [advancesPaid, advancesToCome], 'ledger'), rules)
   const thisReturn = closedYearReturn(known.yearEndLines, year, registered, rules) ?? liability
   const nextYear = citSchedule(year + 1, [thisReturn, ...(year - 1 >= firstYear ? [returnOf(year - 1)] : [])], facts, rules)
   const newAdvanceMonth = firstAdvanceAtNewAmount(year + 1, rules)
@@ -702,11 +719,11 @@ interface ScheduledLines {
 }
 
 /** Depreciation, write-offs and the grant release of every month of the year, from the asset and grant engines. */
-function scheduledLines(calendar: ForecastCalendar, books: AssetBooks, year: number): ScheduledLines {
+function scheduledLines(calendar: ForecastCalendar, books: AssetBooks, year: number, names: ForecastNames): ScheduledLines {
   const writtenOff = (treatment: 'small-inventory' | 'depreciated', label: string) =>
     scheduledLine(calendar, label, (month) =>
       summed(
-        words.figures.inMonth(label, monthLabel(month)),
+        names.inMonth(label, monthLabel(month)),
         books.schedules.flatMap((schedule) =>
           schedule.treatment === treatment && schedule.writeOff !== null && monthOf(schedule.writeOff.on) === month
             ? [{ ...schedule.writeOff.figure, label: `${schedule.asset.name}, ${uncapitalised(schedule.writeOff.figure.label)}` }]
@@ -716,9 +733,9 @@ function scheduledLines(calendar: ForecastCalendar, books: AssetBooks, year: num
       ),
     )
   return {
-    depreciation: scheduledLine(calendar, words.figures.depreciation, (month) =>
+    depreciation: scheduledLine(calendar, names.depreciation, (month) =>
       summed(
-        words.figures.depreciationIn(monthLabel(month)),
+        names.depreciationIn(monthLabel(month)),
         books.schedules.flatMap((schedule) =>
           schedule.months
             .filter((entry) => entry.month === month)
@@ -727,11 +744,11 @@ function scheduledLines(calendar: ForecastCalendar, books: AssetBooks, year: num
         'assets',
       ),
     ),
-    smallInventory: writtenOff('small-inventory', words.figures.smallInventory),
-    disposals: writtenOff('depreciated', words.figures.disposals),
-    grantRelease: scheduledLine(calendar, words.figures.grantReleased, (month) =>
+    smallInventory: writtenOff('small-inventory', names.smallInventory),
+    disposals: writtenOff('depreciated', names.disposals),
+    grantRelease: scheduledLine(calendar, names.grantReleased, (month) =>
       summed(
-        words.figures.grantReleasedIn(monthLabel(month)),
+        names.grantReleasedIn(monthLabel(month)),
         books.grants.flatMap((schedule) =>
           schedule.months
             .filter((entry) => entry.month === month && entry.released !== 0)
@@ -749,18 +766,18 @@ function deliveredBy(invoice: Invoice): MonthKey {
 }
 
 /** The billing plan rows still to invoice in one month, each on the day it becomes billable. Null when there are none. */
-function expectedRevenue(due: readonly ExpectedInvoice[], month: MonthKey, clientName: (slug: string) => string): TracedFigure | null {
+function expectedRevenue(due: readonly ExpectedInvoice[], month: MonthKey, clientName: (slug: string) => string, names: ForecastNames): TracedFigure | null {
   if (due.length === 0) {
     return null
   }
   const rows = due.flatMap((invoice) =>
     invoice.items.map((openRow): TracedFigure => ({
-      ...tracedFigure(words.figures.billable(openRow.row.item, clientName(invoice.client)), openRow.open, 'plan', []),
+      ...tracedFigure(names.billable(openRow.row.item, clientName(invoice.client)), openRow.open, 'plan', []),
       on: openRow.row.date,
       [NAMES_A_PARTY]: true,
     })),
   )
-  return summed(words.figures.plannedRevenue(monthLabel(month)), rows, 'plan')
+  return summed(names.plannedRevenue(monthLabel(month)), rows, 'plan')
 }
 
 type AmountPlanLine = Extract<PlanLine, { readonly kind: 'amount' }>
@@ -772,14 +789,14 @@ function planRow(plan: readonly PlanLine[], item: string, month: MonthKey): Amou
 }
 
 /** The billing plan's rows dated in a month, all of them, as the plan a month the ledger settles is compared with. Null when it has none. */
-function billedPlan(known: HrDooWorkbook, month: MonthKey, clientName: (slug: string) => string): TracedFigure | null {
+function billedPlan(known: HrDooWorkbook, month: MonthKey, clientName: (slug: string) => string, names: ForecastNames): TracedFigure | null {
   const rows = known.billingPlan.filter((row) => monthOf(row.date) === month)
   if (rows.length === 0) {
     return null
   }
   return summed(
-    words.figures.billedPlan(monthLabel(month)),
-    rows.map((row) => ({ ...tracedFigure(words.figures.itemFor(row.item, clientName(row.client)), row.amount, 'plan', []), on: row.date, [NAMES_A_PARTY]: true })),
+    names.billedPlan(monthLabel(month)),
+    rows.map((row) => ({ ...tracedFigure(names.itemFor(row.item, clientName(row.client)), row.amount, 'plan', []), on: row.date, [NAMES_A_PARTY]: true })),
     'plan',
   )
 }
