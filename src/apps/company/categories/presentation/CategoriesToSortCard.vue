@@ -23,41 +23,44 @@ import { words } from './words'
 
 /**
  * Categories to sort: the categories that do not count one way yet, or not as new books count them, the starting categories the
- * books lack with Add, and below them the suggestions dismissed with Restore. Shown only while something is listed.
+ * books lack with Add, and under Dismissed the suggestions dismissed with Restore. Each list shows its own first ten. Shown only while
+ * something is listed.
  */
 const store = useWorkbook()
 const { state } = store
 const writes = useRecordWrites(store)
 
-/** A line of the card, or a suggestion the person dismissed, which Restore shows again. */
-type ToSortLine = WorkbookProblem<string> & CategoryToSort & { readonly dismissal?: Dismissal }
+/** A suggestion the person dismissed, which Restore shows again. */
+type DismissedLine = WorkbookProblem<string> & { readonly dismissal: Dismissal }
 
 const DISMISSED_KINDS: readonly Dismissal['kind'][] = ['newer-class', 'missing-category']
 
-const toSort = computed((): readonly ToSortLine[] => {
+const toSort = computed((): readonly (WorkbookProblem<string> & CategoryToSort)[] => {
   const workbook = state.workbook
   if (workbook === null) return []
-  const names = displayNamesOf(workbook)
   const on = newestBookingOf(workbook.transactions) ?? today()
-  const dismissed = workbook.dismissals
-    .filter((dismissal) => DISMISSED_KINDS.includes(dismissal.kind))
-    .map((dismissal) => ({
-      id: dismissal.id,
-      label: [names.category(dismissal.key)],
-      reason: dismissal.dismissedOn === null ? words.categoriesToSort.dismissed : words.categoriesToSort.dismissedOn(dayLabel(dismissal.dismissedOn)),
-      dismissal,
-    }))
   return [
     ...tabProblems('categories', installedPack().categoriesToSort(workbook.categories, on, workbook.dismissals)),
     ...tabProblems('categories', installedPack().missingCategoriesToSort(workbook, on)),
-    ...tabProblems('dismissed', dismissed),
   ]
 })
 
-function tagOf(line: ToSortLine): string {
-  if (line.dismissal !== undefined) return words.categoriesToSort.dismissedTag
-  return line.missing === undefined ? words.categoriesToSort.toSort : words.categoriesToSort.missingTag
-}
+const dismissedLines = computed((): readonly DismissedLine[] => {
+  const workbook = state.workbook
+  if (workbook === null) return []
+  const names = displayNamesOf(workbook)
+  return tabProblems(
+    'dismissed',
+    workbook.dismissals
+      .filter((dismissal) => DISMISSED_KINDS.includes(dismissal.kind))
+      .map((dismissal) => ({
+        id: dismissal.id,
+        label: [names.category(dismissal.key)],
+        reason: dismissal.dismissedOn === null ? words.categoriesToSort.dismissed : words.categoriesToSort.dismissedOn(dayLabel(dismissal.dismissedOn)),
+        dismissal,
+      })),
+  )
+})
 
 function addMissing(missing: MissingStartingCategory, name: string): void {
   const workbook = state.workbook
@@ -87,10 +90,16 @@ function restore(dismissal: Dismissal): void {
 </script>
 
 <template>
-  <AppCard v-if="toSort.length > 0" :title="words.categoriesToSort.title" :subtitle="words.categoriesToSort.help" collapse-id="company-sorting.categories-to-sort" data-testid="categories-to-sort">
-    <div class="px-4 pb-4 sm:px-5 sm:pb-5">
-      <ProblemList :problems="toSort" :worded="(line) => line">
-        <template #tag="{ problem }">{{ tagOf(problem) }}</template>
+  <AppCard
+    v-if="toSort.length > 0 || dismissedLines.length > 0"
+    :title="words.categoriesToSort.title"
+    :subtitle="words.categoriesToSort.help"
+    collapse-id="company-sorting.categories-to-sort"
+    data-testid="categories-to-sort"
+  >
+    <div class="flex flex-col gap-5 px-4 pb-4 sm:px-5 sm:pb-5">
+      <ProblemList v-if="toSort.length > 0" :problems="toSort" :worded="(line) => line" data-testid="open-to-sort">
+        <template #tag="{ problem }">{{ problem.missing === undefined ? words.categoriesToSort.toSort : words.categoriesToSort.missingTag }}</template>
         <template #action="{ problem }">
           <span v-if="problem.missing !== undefined" class="flex shrink-0 gap-1 self-start sm:self-auto">
             <UButton
@@ -132,22 +141,28 @@ function restore(dismissal: Dismissal): void {
             data-testid="dismiss-newer-class"
             @click="dismiss(dismissalOfNewerClass(problem.newerClassOf, today()), companyLabelInWords(problem.label))"
           />
-          <UButton
-            v-else-if="problem.dismissal !== undefined"
-            :label="words.categoriesToSort.restore"
-            icon="i-lucide-eye"
-            color="neutral"
-            variant="ghost"
-            size="sm"
-            class="self-start sm:self-auto"
-            :loading="writes.saving(`restore-${problem.dismissal.id}`)"
-            :disabled="writes.busy.value || writes.refused.value"
-            :aria-label="words.categoriesToSort.restoreNamed(companyLabelInWords(problem.label))"
-            :data-testid="problem.dismissal.kind === 'missing-category' ? 'restore-missing-category' : 'restore-newer-class'"
-            @click="restore(problem.dismissal)"
-          />
         </template>
       </ProblemList>
+      <section v-if="dismissedLines.length > 0" class="flex flex-col gap-2" data-testid="dismissed-to-sort">
+        <h3 class="type-label">{{ words.categoriesToSort.dismissedTitle }}</h3>
+        <ProblemList :problems="dismissedLines" :worded="(line) => line" untagged>
+          <template #action="{ problem }">
+            <UButton
+              :label="words.categoriesToSort.restore"
+              icon="i-lucide-eye"
+              color="neutral"
+              variant="ghost"
+              size="sm"
+              class="self-start sm:self-auto"
+              :loading="writes.saving(`restore-${problem.dismissal.id}`)"
+              :disabled="writes.busy.value || writes.refused.value"
+              :aria-label="words.categoriesToSort.restoreNamed(companyLabelInWords(problem.label))"
+              :data-testid="problem.dismissal.kind === 'missing-category' ? 'restore-missing-category' : 'restore-newer-class'"
+              @click="restore(problem.dismissal)"
+            />
+          </template>
+        </ProblemList>
+      </section>
     </div>
   </AppCard>
 </template>

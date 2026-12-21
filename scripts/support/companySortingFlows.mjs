@@ -550,15 +550,28 @@ async function toSortListGrowsWithPage(page) {
   if (boxed > 0) throw new Error(`Categories to sort's list scrolls inside its own box, ${boxed} px of it hidden`)
 }
 
-/** Presses Show all on Categories to sort when its list is longer than its first ten lines, since a dismissed line goes to its foot. */
+/** Presses Show all under the open lines of Categories to sort when they run past their first ten, so the line to act on shows. */
 async function everyLineToSortShown(page, press) {
-  const showAll = '[data-testid="categories-to-sort"] [data-testid="show-all"][aria-expanded="false"]'
+  const showAll = '[data-testid="categories-to-sort"] [data-testid="open-to-sort"] [data-testid="show-all"][aria-expanded="false"]'
   if ((await page.$(showAll)) !== null) await pressSelector(page, press, showAll)
+}
+
+/** Fails unless a dismissed line's Restore shows under Dismissed on Categories to sort without Show all pressed there, however long the open lines run. */
+async function restoreUnderDismissed(page, testId) {
+  const section = '[data-testid="categories-to-sort"] [data-testid="dismissed-to-sort"]'
+  await page
+    .waitForFunction((css, wanted) => document.querySelector(`${css} [data-testid="${wanted}"]`) !== null, { timeout: 10_000 }, section, testId)
+    .catch(() => {
+      throw new Error(`Categories to sort has no ${testId} under Dismissed`)
+    })
+  if ((await page.$(`${section} [data-testid="show-all"][aria-expanded="true"]`)) !== null) throw new Error('Dismissed on Categories to sort was expanded before its Restore showed')
+  await page.$eval(`${section} [data-testid="${testId}"]`, (element) => element.scrollIntoView({ block: 'center' }))
+  await delay(200)
 }
 
 /**
  * Sorting in books that keep interest on the other income class: dismiss the suggested class in Categories to
- * sort, find it there with Restore, restore it, and Undo the restore.
+ * sort, find it under Dismissed with Restore, restore it, and Undo the restore.
  */
 export function newerClassFlowIn(language) {
   const words = SCREEN_WORDS[language]
@@ -572,7 +585,7 @@ export function newerClassFlowIn(language) {
     await pressSelector(page, press, '[data-testid="categories-to-sort"] [data-testid="dismiss-newer-class"]')
     await toastMatching(page, new RegExp(words.categoriesToSort.dismissedToast('.+')))
     await toSortButtonShown(page, 'dismiss-newer-class', false)
-    await toSortButtonShown(page, 'restore-newer-class', true)
+    await restoreUnderDismissed(page, 'restore-newer-class')
     await dismissToasts(page)
     await inspect?.('the dismissed class with Restore')
     await shoot('newer-class-dismissed')
@@ -590,7 +603,7 @@ export const newerClassFlow = newerClassFlowIn('en')
 
 /**
  * Sorting in books from before late payment interest: Add puts the category and its rules in with one Undo, then
- * Dismiss hides the offer, Restore shows it again and Undo takes the restore back.
+ * Dismiss moves the offer under Dismissed, Restore shows it again and Undo takes the restore back.
  */
 export function missingCategoryFlowIn(language) {
   const words = SCREEN_WORDS[language]
@@ -620,7 +633,7 @@ export function missingCategoryFlowIn(language) {
     await dismissToasts(page)
     await pressSelector(page, press, '[data-testid="categories-to-sort"] [data-testid="dismiss-missing-category"]')
     await toastMatching(page, new RegExp(words.categoriesToSort.dismissedToast('.+')))
-    await toSortButtonShown(page, 'restore-missing-category', true)
+    await restoreUnderDismissed(page, 'restore-missing-category')
     await dismissToasts(page)
     await inspect?.('the dismissed offer with Restore')
     await shoot('missing-category-dismissed')
