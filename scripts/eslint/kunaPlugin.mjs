@@ -135,6 +135,31 @@ const pickerMinWidths = {
   },
 }
 
+const fixedHeight = /^(?:max-)?h-(?:\d|\[)/
+const scrolls = /^overflow(?:-y)?-(?:auto|scroll)$/
+
+/**
+ * An element held to a set height that scrolls inside it, such as max-h-64 with overflow-y-auto, at any width. A list
+ * shows its first entries with ShowAllButton and raw text its first lines with ClampedText, so the page keeps one scroll.
+ * A height from the room there is, such as a popover's max-h-(--reka-popover-content-available-height), is no set height.
+ */
+const scrollBoxes = {
+  meta: { type: 'problem', schema: [] },
+  create(context) {
+    const visitors = {
+      VElement(element) {
+        const names = classStringsOf(element).flatMap((classes) => utilitiesOf(classes).map(({ name }) => name))
+        if (!names.some((name) => fixedHeight.test(name)) || !names.some((name) => scrolls.test(name))) return
+        context.report({
+          node: element.startTag,
+          message: 'A list or text keeps to the page scroll. A list shows its first entries with ShowAllButton, and raw text its first lines with ClampedText.',
+        })
+      },
+    }
+    return context.sourceCode.parserServices.defineTemplateBodyVisitor?.(visitors, {}) ?? {}
+  },
+}
+
 const drillLink = /^(?:DrillLink|drill-link)$/
 const openIcons = new Set(['i-lucide-pencil', 'i-lucide-square-pen'])
 
@@ -886,6 +911,7 @@ export const kunaPlugin = {
     'record-factories': recordFactories,
     'money-tone-colours': moneyToneColours,
     'picker-min-widths': pickerMinWidths,
+    'scroll-boxes': scrollBoxes,
     'money-casts': refusedSyntax(
       [...castedAs('TSAsExpression'), ...castedAs('TSTypeAssertion')],
       'Make Money, AccountMoney, Percent, Share and Decimal with the functions in src/shared/money. A cast skips the check that keeps the brand true.',

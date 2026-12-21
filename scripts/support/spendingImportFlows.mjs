@@ -679,7 +679,8 @@ export function spendingBankSyncNotListedFlowIn(language) {
     await pressSelector(page, press, '[data-testid="spending-bank-fields-read"]')
     await page.waitForSelector('[data-testid="spending-bank-fields-copy"]', { visible: true, timeout: 10_000 })
     await page.evaluate(() => {
-      Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => undefined }, configurable: true })
+      window.copiedTexts = []
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (text) => void window.copiedTexts.push(text) }, configurable: true })
       const status = document.querySelector('[data-testid="spending-bank-fields-copy-status"]')
       window.copyStatusTexts = []
       new MutationObserver(() => window.copyStatusTexts.push(status.textContent ?? '')).observe(status, { childList: true, characterData: true, subtree: true })
@@ -690,6 +691,16 @@ export function spendingBankSyncNotListedFlowIn(language) {
     await page.waitForFunction((copied) => window.copyStatusTexts.filter((text) => text === copied).length === 2, { timeout: 5_000 }, bank.fields.copied)
     const heard = await page.evaluate(() => window.copyStatusTexts)
     if (!heard.includes('')) throw new Error(`a second Copy never cleared the live region, so a screen reader hears it once: ${heard.join(' | ')}`)
+    const shownLines = await page.$eval('[data-testid="spending-bank-fields-text"] pre', (text) => text.textContent.split('\n').length)
+    const copiedLines = await page.evaluate(() => window.copiedTexts[0].split('\n').length)
+    if (shownLines >= copiedLines) throw new Error(`the bank's fields show all ${copiedLines} lines in place of their first ones with Show all`)
+    await page.waitForSelector('[data-testid="spending-bank-fields-text"] [data-testid="show-all"]', { visible: true, timeout: 5_000 })
+    await delay(300)
+    await inspect?.("the bank's fields cut to their first lines, with Show all")
+    await shoot('spending-settings-bank-fields-read')
+    await pressSelector(page, press, '[data-testid="spending-bank-fields-text"] [data-testid="show-all"]')
+    const allLines = await page.$eval('[data-testid="spending-bank-fields-text"] pre', (text) => text.textContent.split('\n').length)
+    if (allLines !== copiedLines) throw new Error(`Show all shows ${allLines} of the ${copiedLines} lines Copy copies`)
   }
 }
 

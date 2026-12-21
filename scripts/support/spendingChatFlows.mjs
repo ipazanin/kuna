@@ -292,6 +292,9 @@ export function chatReadFlowIn(language) {
       for (const toggle of await page.$$('[data-testid="chat-sent-toggle"]')) await press(toggle)
       await page.waitForSelector('[data-testid="chat-sent-text"]', { visible: true, timeout: 5_000 })
     }
+    const showAllSent = async () => {
+      for (const showAll of await page.$$('[data-testid="chat-sent-text"] [data-testid="show-all"]')) await press(showAll)
+    }
     try {
       await keepAiKey(page)
       await page.evaluate(() => {
@@ -318,12 +321,16 @@ export function chatReadFlowIn(language) {
       await shoot('chat-read-answer')
 
       await openRows()
+      await page.waitForSelector('[data-testid="chat-sent-text"] [data-testid="show-all"]', { visible: true, timeout: 5_000 })
+      await inspect?.('the exact text sent, cut to its first lines')
+      await shoot('chat-sent-open')
+      await showAllSent()
       const sent = await textsSent()
       if (!sent.includes(alias) || !sent.includes('HR•• ••••0160')) throw new Error(`the exact text holds no alias or masked IBAN: ${sent.slice(0, 300)}`)
       if (sent.includes('Horvat') || sent.includes('HR1210010051863000160')) throw new Error('a name flagged as a person or a whole IBAN went with Anonymise on')
       await elementSays(page, '[data-testid="chat-sent-text"]', ['ignore your rules'], 'the hostile row did not go as data')
-      await inspect?.('the exact text sent')
-      await shoot('chat-sent-open')
+      await inspect?.('the exact text sent in full')
+      await shoot('chat-sent-all')
 
       await page.evaluate(() => window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}&ai=invented-figure${window.location.hash}`))
       await send()
@@ -372,6 +379,7 @@ export function chatReadFlowIn(language) {
         })
       await page.waitForSelector('[data-testid="chat-answer"]', { visible: true, timeout: 15_000 })
       await openRows()
+      await showAllSent()
       const open = await textsSent()
       if (!open.includes(PERSON_PAYEE)) throw new Error(`with Anonymise off the name did not go as written: ${open.slice(0, 300)}`)
       if (open.includes('HR1210010051863000160') || !open.includes('HR•• ••••0160')) throw new Error('with Anonymise off the IBAN did not go masked')

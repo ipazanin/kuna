@@ -51,6 +51,7 @@ import FoundationsGallery from './FoundationsGallery.vue'
 import GallerySection from './GallerySection.vue'
 import GroupedTableSpecimen from './GroupedTableSpecimen.vue'
 import MoveButtonsSpecimen from './MoveButtonsSpecimen.vue'
+import ClampedTextSpecimen from './ClampedTextSpecimen.vue'
 import CountLinkSpecimen from './CountLinkSpecimen.vue'
 import PeriodBarSpecimens from './PeriodBarSpecimens.vue'
 import QuestionListSpecimens from './QuestionListSpecimens.vue'
@@ -405,7 +406,7 @@ const payeesTotal = sumMoney(PAYEES.slice(0, 5).map((payee) => payee.cents))
     <GallerySection
       id="controls"
       title="Small controls"
-      description="InfoPopover, ChoiceButtons, MenuButton, MoveButtons, CountLink, RemovableChip, FilterChipRow, FiltersSheet, SearchField, ShowAllButton, ColourSwatchPicker, HomeLink, AppBrand and AppMark."
+      description="InfoPopover, ChoiceButtons, MenuButton, MoveButtons, CountLink, RemovableChip, FilterChipRow, FiltersSheet, SearchField, ShowAllButton, ClampedText, ColourSwatchPicker, HomeLink, AppBrand and AppMark."
     >
       <DashboardGrid>
         <AppCard title="InfoPopover" subtitle="A definition, or richer content such as a legend.">
@@ -522,6 +523,7 @@ const payeesTotal = sumMoney(PAYEES.slice(0, 5).map((payee) => payee.cents))
           </ul>
           <ShowAllButton v-model:expanded="showAllPayees" :total="PAYEES.length" class="px-4 pt-2 pb-4 sm:px-5" />
         </AppCard>
+        <ClampedTextSpecimen />
         <AppCard
           title="HomeLink"
           subtitle="The Kuna mark and name, which open the home. The standard look opens every menu, the quiet one every first run. Its label is the link's name for a screen reader."

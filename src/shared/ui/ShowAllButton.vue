@@ -8,10 +8,12 @@ import UButton from '@nuxt/ui/components/Button.vue'
 
 import { words } from './words'
 
-/** The foot of a long list that shows its first ten entries, with the button that shows the rest. */
+/** The foot of a long list that shows its first ten entries, or of a cut text, with the button that shows the rest. */
 defineProps<{
-  /** Every entry of the list. */
-  total: number
+  /** Every entry of the list. A cut text has no count. */
+  total?: number
+  /** The id of what the button shows in full, for a screen reader to tell two such buttons apart. */
+  controls?: string
 }>()
 
 const expanded = defineModel<boolean>('expanded', { required: true })
@@ -26,9 +28,10 @@ const expanded = defineModel<boolean>('expanded', { required: true })
       variant="outline"
       size="sm"
       :aria-expanded="expanded"
+      :aria-controls="controls"
       data-testid="show-all"
       @click="expanded = !expanded"
     />
-    <span v-if="!expanded" class="figure type-caption">{{ words.shownOf(FIRST_SHOWN, total) }}</span>
+    <span v-if="!expanded && total !== undefined" class="figure type-caption">{{ words.shownOf(FIRST_SHOWN, total) }}</span>
   </div>
 </template>

@@ -361,6 +361,7 @@ export function kunaConfig(exempt) {
     { name: 'kuna/tone-icons', files: ['src/**/*.{ts,vue}'], rules: { 'kuna/tone-icons': 'error' } },
     { name: 'kuna/money-tone-colours', files: ['src/**/*.vue'], rules: { 'kuna/money-tone-colours': 'error' } },
     { name: 'kuna/picker-min-widths', files: ['src/**/*.vue'], rules: { 'kuna/picker-min-widths': 'error' } },
+    { name: 'kuna/scroll-boxes', files: ['src/**/*.vue'], rules: { 'kuna/scroll-boxes': 'error' } },
     { name: 'kuna/type-roles', files: ['src/**/*.vue'], ignores: ['src/shared/ui/**'], rules: { 'kuna/type-roles': ['error', { sizes: true }] } },
     { name: 'kuna/type-roles-shared-ui', files: ['src/shared/ui/**/*.vue'], rules: { 'kuna/type-roles': 'error' } },
     { name: 'kuna/shoot-at', files: ['scripts/**/*.mjs'], rules: { 'kuna/shoot-at': 'error' } },

@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import type { DeepReadonly } from 'vue'
 import UButton from '@nuxt/ui/components/Button.vue'
 
+import ClampedText from '../../ui/ClampedText.vue'
 import { language } from '../../text/language'
 import { formatCount } from '../../money/moneyFormat'
 import { plural } from '../../text/translation'
@@ -50,9 +51,9 @@ const summary = computed(() => {
       data-testid="chat-sent-toggle"
       @click="open = !open"
     />
-    <div v-if="open" class="flex w-full min-w-0 flex-col gap-1">
+    <div v-if="open" class="flex w-full min-w-0 flex-col gap-1 pb-3">
       <p class="type-caption">{{ words.sent.exact }}</p>
-      <pre tabindex="0" class="max-h-64 overflow-y-auto rounded-control bg-elevated p-2 whitespace-pre-wrap wrap-anywhere type-caption" data-testid="chat-sent-text">{{ sent.text }}</pre>
+      <ClampedText :text="sent.text" data-testid="chat-sent-text" />
     </div>
   </div>
 </template>

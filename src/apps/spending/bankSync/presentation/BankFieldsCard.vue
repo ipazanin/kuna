@@ -8,6 +8,7 @@ import { words as bankWords } from '../../../../shared/bank-sync/presentation/wo
 import { words } from './words'
 import { withGoogleAccess } from '../../../../shared/google/withGoogleAccess'
 import AppCard from '../../../../shared/ui/AppCard.vue'
+import ClampedText from '../../../../shared/ui/ClampedText.vue'
 import NoteLine from '../../../../shared/ui/NoteLine.vue'
 
 /** What each linked bank sends, as field names and counts with no value, for a person to copy when a bank needs a closer look. Closed until opened. */
@@ -65,9 +66,7 @@ async function copy(): Promise<void> {
       <p role="status" class="sr-only" data-testid="spending-bank-fields-copy-status">{{ copied ? words.fields.copied : '' }}</p>
       <NoteLine v-if="failure !== null" tone="error" size="body">{{ failure }}</NoteLine>
       <NoteLine v-if="copyFailed" tone="error" size="body" data-testid="spending-bank-fields-copy-failed">{{ bankWords.copyFailed }}</NoteLine>
-      <pre v-if="text !== null" tabindex="0" class="max-h-64 overflow-y-auto rounded-control bg-elevated p-2 whitespace-pre-wrap wrap-anywhere type-caption" data-testid="spending-bank-fields-text">{{
-        text
-      }}</pre>
+      <ClampedText v-if="text !== null" :text="text" data-testid="spending-bank-fields-text" />
     </div>
   </AppCard>
 </template>
