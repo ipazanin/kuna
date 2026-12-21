@@ -41,7 +41,8 @@ import EditPage from '../../../../shared/ui/EditPage.vue'
 import FormGrid from '../../../../shared/ui/FormGrid.vue'
 import LabelsSelect from '../../../../shared/ui/LabelsSelect.vue'
 import OptionalSelect from '../../../../shared/ui/OptionalSelect.vue'
-import { detailsStateOf, useHeldRecord } from '../../../../shared/ui/detailsPage'
+import { useHeldRecord } from '../../../../shared/ui/detailsPage'
+import { useEditPageForm } from '../../../../shared/ui/useEditPageForm'
 import { useTried } from '../../../../shared/ui/useTried'
 
 /**
@@ -61,33 +62,50 @@ const adding = computed(() => route.path !== SPENDING_RULE_EDIT_ROUTE)
 /** The change waiting on whether the rows already in the book follow it, and whether it deletes the rule. */
 const asked = ref<RuleAsk | null>(null)
 const askOpen = ref(false)
-const deleting = ref(false)
+const named = computed(() => (adding.value || book.value === null ? null : ruleNamed(book.value.rules, route.query.rule)))
+
+const NO_CATEGORY = 'none'
+/** What the money goes to under Between my accounts: another account, the cash account of its currency, or a cash account's id. */
+const ANOTHER_ACCOUNT = 'another'
+const CASH_BY_CURRENCY = 'cash'
+const created = ref<readonly Label[]>([])
+
+const { form, leaving, changed, pageState } = useEditPageForm({
+  books: store.state,
+  address: [adding, () => route.query.rule],
+  found: () => adding.value || named.value !== null,
+  fill: () => {
+    const shown = named.value
+    created.value = []
+    return {
+      /** The picked category's id, or none for a rule that only labels, blank until one is picked, since a select item never holds a blank value. */
+      picked: shown === null ? '' : (shown.category ?? NO_CATEGORY),
+      conditions: shown === null ? [conditionField()] : shown.conditions.map(conditionField),
+      labels: shown?.labels ?? ([] as readonly RecordId[]),
+      stop: shown?.stop ?? false,
+      goesTo: shown?.withdrawal == null ? ANOTHER_ACCOUNT : (shown.withdrawal.cashAccount ?? CASH_BY_CURRENCY),
+      /** The loan or asset the rows are for as its link reads, or blank for none. */
+      pays: shown?.link == null ? '' : rowLinkText(shown.link),
+    }
+  },
+})
+/** The rule while the page shows it, held while its question is open and while a save or delete leaves, so the page shows no not-found state before it leaves. */
 const { record: rule } = useHeldRecord(
-  () => (adding.value || book.value === null ? null : ruleNamed(book.value.rules, route.query.rule)),
-  () => deleting.value || askOpen.value,
+  () => named.value,
+  () => leaving.value || askOpen.value,
 )
-const pageState = computed(() => detailsStateOf(store.state, adding.value || rule.value !== null))
 
 const accountName = (id: string): string => book.value?.accounts.find((account) => account.id === id)?.name ?? ''
 const ruleName = computed(() => (rule.value === null ? '' : ruleTestOf(rule.value, accountName)))
 const back = computed(() => (rule.value === null ? { to: SPENDING_RULES_LINK, label: words.rules.page.allRules } : { to: ruleLink(rule.value), label: ruleName.value }))
 const missing = { title: screenWords.rule, line: words.rules.page.missing, description: words.rules.page.missingHelp, icon: 'i-lucide-list-x' }
 
-const NO_CATEGORY = 'none'
-/** The picked category's id, or none for a rule that only labels, blank until one is picked, since a select item never holds a blank value. */
-const picked = ref('')
-const conditions = ref<ConditionField[]>([])
-const labels = ref<readonly RecordId[]>([])
-const created = ref<readonly Label[]>([])
-const stop = ref(false)
+const picked = computed(() => form.value?.picked ?? '')
+const conditions = computed((): readonly ConditionField[] => form.value?.conditions ?? [])
+const labels = computed(() => form.value?.labels ?? [])
+const goesTo = computed(() => form.value?.goesTo ?? ANOTHER_ACCOUNT)
+const pays = computed(() => form.value?.pays ?? '')
 const { tried, markTried } = useTried()
-
-/** What the money goes to under Between my accounts: another account, the cash account of its currency, or a cash account's id. */
-const ANOTHER_ACCOUNT = 'another'
-const CASH_BY_CURRENCY = 'cash'
-const goesTo = ref(ANOTHER_ACCOUNT)
-/** The loan or asset the rows are for as its link reads, or blank for none. */
-const pays = ref('')
 
 const categories = computed(() => book.value?.categories ?? [])
 const accounts = computed(() => book.value?.accounts ?? [])
@@ -143,36 +161,15 @@ const categoryItems = computed(() => [
   ),
 ])
 
-/** What the fields hold, to tell a change not saved from the rule as the page opened it. */
-const fieldsKey = (): string => JSON.stringify([picked.value, conditions.value.map(({ key: _key, ...field }) => field), labels.value, created.value, stop.value, goesTo.value, pays.value])
-const opened = ref('')
-
-// The fields start from the rule once the books are read, and again when the address names another one.
-watch(
-  [() => book.value !== null, () => rule.value?.id],
-  ([read]) => {
-    if (!read || deleting.value || askOpen.value) return
-    const shown = rule.value
-    picked.value = shown === null ? '' : (shown.category ?? NO_CATEGORY)
-    conditions.value = shown === null ? [conditionField()] : shown.conditions.map(conditionField)
-    labels.value = shown?.labels ?? []
-    created.value = []
-    stop.value = shown?.stop ?? false
-    goesTo.value = shown?.withdrawal == null ? ANOTHER_ACCOUNT : (shown.withdrawal.cashAccount ?? CASH_BY_CURRENCY)
-    pays.value = shown?.link == null ? '' : rowLinkText(shown.link)
-    opened.value = fieldsKey()
-  },
-  { immediate: true },
-)
-const changed = computed(() => fieldsKey() !== opened.value)
-
 /** The labels with the one a typed name names: a label already there, or a new one Save adds. */
 function withTyped(typed: string): void {
-  const named = labelCalled(typed, labelChoices.value)
-  const label = named ?? (labelNameProblem(typed, labelChoices.value, null) === null ? newLabel(typed) : null)
-  if (label === null || labels.value.includes(label.id)) return
-  if (named === null) created.value = [...created.value, label]
-  labels.value = [...labels.value, label.id]
+  const shown = form.value
+  if (shown === null) return
+  const called = labelCalled(typed, labelChoices.value)
+  const label = called ?? (labelNameProblem(typed, labelChoices.value, null) === null ? newLabel(typed) : null)
+  if (label === null || shown.labels.includes(label.id)) return
+  if (called === null) created.value = [...created.value, label]
+  shown.labels = [...shown.labels, label.id]
 }
 
 const typedConditions = computed(() => conditions.value.map(conditionOfField))
@@ -184,7 +181,7 @@ const draft = computed((): RuleDraft | null => {
     conditions: typed.flatMap((condition) => (condition === null ? [] : [condition])),
     category: pickedCategory.value?.id ?? null,
     labels: labels.value,
-    stop: stop.value,
+    stop: form.value?.stop ?? false,
     withdrawal: withdrawal.value,
     link: link.value,
   }
@@ -238,16 +235,17 @@ async function save(): Promise<void> {
 }
 
 function leaveAfterSave(changing: SpendingRule | null): void {
+  leaving.value = true
   page.value?.leave(changing === null ? SPENDING_RULES_LINK : ruleLink(changing))
 }
 
 async function remove(): Promise<void> {
   const shown = rule.value
   if (shown === null) return
-  deleting.value = true
+  leaving.value = true
   const ask: RuleAsk = { edits: { deleting: [shown] }, choice: 'refile', title: words.rules.apply.title, description: words.rules.delete(ruleName.value), written: words.rules.deleted }
   if (await writeOrAsk(ask, 'delete')) page.value?.leaveTo(SPENDING_RULES_LINK)
-  else if (!askOpen.value) deleting.value = false
+  else if (!askOpen.value) leaving.value = false
 }
 
 /** Whether the asked change is written, so the page leaves as its question closes. */
@@ -262,11 +260,15 @@ function written(): void {
 
 // Closing the question without an answer keeps the rule and the page.
 watch(askOpen, (open) => {
-  if (!open && !answered.value) deleting.value = false
+  if (!open && !answered.value) leaving.value = false
 })
 
+function addCondition(): void {
+  if (form.value !== null) form.value.conditions = [...form.value.conditions, conditionField()]
+}
+
 function removeCondition(place: number): void {
-  conditions.value = conditions.value.filter((_, at) => at !== place)
+  if (form.value !== null) form.value.conditions = form.value.conditions.filter((_, at) => at !== place)
 }
 </script>
 
@@ -279,7 +281,7 @@ function removeCondition(place: number): void {
     :description="ruleName"
     :missing="missing"
     form-id="spending-rule-form"
-    :changed="changed && !deleting"
+    :changed="changed"
     :adding="adding"
     :loading="writes.saving('save')"
     :disabled="writes.busy.value || writes.refused.value"
@@ -288,15 +290,15 @@ function removeCondition(place: number): void {
     data-testid="spending-rule-edit-page"
     @save="save"
   >
-    <div class="flex flex-col gap-6" data-testid="spending-rule-form">
+    <div v-if="form !== null" class="flex flex-col gap-6" data-testid="spending-rule-form">
       <section class="flex flex-col gap-2" aria-labelledby="spending-rule-form-conditions">
         <h2 id="spending-rule-form-conditions" class="type-card-title">{{ words.rules.form.conditions }}</h2>
         <p class="type-aside">{{ words.rules.form.description }}</p>
         <ol class="flex flex-col gap-3">
           <RuleConditionField
-            v-for="(field, place) in conditions"
+            v-for="(field, place) in form.conditions"
             :key="field.key"
-            v-model="conditions[place]!"
+            v-model="form.conditions[place]!"
             :place="place + 1"
             :accounts="accounts"
             :error="tried ? (errors.each[place] ?? null) : null"
@@ -311,22 +313,22 @@ function removeCondition(place: number): void {
           variant="outline"
           class="self-start"
           data-testid="spending-rule-form-add-condition"
-          @click="conditions = [...conditions, conditionField()]"
+          @click="addCondition"
         />
       </section>
       <FormGrid>
         <UFormField :label="link === null || linksAsset ? words.rules.form.category : words.rules.form.interestUnder" :error="(tried && errors.category) || false">
-          <USelectMenu v-model="picked" :items="categoryItems" value-key="value" :placeholder="words.rules.form.pickCategory" class="w-full" data-testid="spending-rule-form-category">
+          <USelectMenu v-model="form.picked" :items="categoryItems" value-key="value" :placeholder="words.rules.form.pickCategory" class="w-full" data-testid="spending-rule-form-category">
             <template v-if="pickedCategory !== null" #default>
               <span class="truncate">{{ namedWithGroup(pickedCategory) }}</span>
             </template>
           </USelectMenu>
         </UFormField>
         <UFormField :label="words.rules.form.labels" :help="words.rules.form.labelsHelp">
-          <LabelsSelect v-model="labels" :labels="labelChoices" :name="words.rules.form.labels" class="w-full" @create="withTyped" />
+          <LabelsSelect v-model="form.labels" :labels="labelChoices" :name="words.rules.form.labels" class="w-full" @create="withTyped" />
         </UFormField>
         <UFormField v-if="isTransfer" :label="words.rules.form.goesTo" :help="words.rules.form.goesToHelp" class="sm:col-span-2">
-          <USelectMenu v-model="goesTo" :items="goesToItems" value-key="value" :search-input="false" class="w-full" data-testid="spending-rule-form-goes-to" />
+          <USelectMenu v-model="form.goesTo" :items="goesToItems" value-key="value" :search-input="false" class="w-full" data-testid="spending-rule-form-goes-to" />
         </UFormField>
         <UFormField
           v-else-if="linkItems.length > 0 && pickedCategory !== null"
@@ -334,9 +336,9 @@ function removeCondition(place: number): void {
           :help="link === null ? '' : linksAsset ? words.rules.form.assetHelp : words.rules.form.paysHelp"
           class="sm:col-span-2"
         >
-          <OptionalSelect v-model="pays" :items="linkItems" :none="words.rules.form.noLoan" :search="false" class="w-full" data-testid="spending-rule-form-pays" />
+          <OptionalSelect v-model="form.pays" :items="linkItems" :none="words.rules.form.noLoan" :search="false" class="w-full" data-testid="spending-rule-form-pays" />
         </UFormField>
-        <USwitch v-model="stop" :label="words.rules.form.stop" :description="words.rules.form.stopHelp" class="sm:col-span-2" data-testid="spending-rule-form-stop" />
+        <USwitch v-model="form.stop" :label="words.rules.form.stop" :description="words.rules.form.stopHelp" class="sm:col-span-2" data-testid="spending-rule-form-stop" />
       </FormGrid>
     </div>
     <template #start>

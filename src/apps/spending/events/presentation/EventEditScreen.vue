@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef, watch } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { useRoute } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UFormField from '@nuxt/ui/components/FormField.vue'
@@ -19,7 +19,8 @@ import { plural } from '../../../../shared/text/translation'
 import DayField from '../../../../shared/ui/DayField.vue'
 import EditPage from '../../../../shared/ui/EditPage.vue'
 import FormGrid from '../../../../shared/ui/FormGrid.vue'
-import { detailsStateOf, useHeldRecord } from '../../../../shared/ui/detailsPage'
+import { useHeldRecord } from '../../../../shared/ui/detailsPage'
+import { useEditPageForm } from '../../../../shared/ui/useEditPageForm'
 import { useTried } from '../../../../shared/ui/useTried'
 
 /** Adds an event, or edits the name and days of the one `?event=` names, with Delete, which puts the parts put in it by hand back on their days. */
@@ -30,29 +31,25 @@ const route = useRoute()
 const page = useTemplateRef('page')
 
 const adding = computed(() => route.path !== SPENDING_EVENT_EDIT_ROUTE)
-const deleting = ref(false)
+const named = computed(() => (adding.value || state.workbook === null ? null : eventNamed(state.workbook.events, route.query.event)))
+const { form, leaving, changed, pageState } = useEditPageForm({
+  books: state,
+  address: [adding, () => route.query.event],
+  found: () => adding.value || named.value !== null,
+  fill: () => ({ name: named.value?.name ?? '', from: named.value?.days.from ?? '', to: named.value?.days.to ?? '' }),
+})
+/** The event while the page shows it, held while a save or delete leaves, so its title and Delete stay until the page is gone. */
 const { record: event } = useHeldRecord(
-  () => (adding.value || state.workbook === null ? null : eventNamed(state.workbook.events, route.query.event)),
-  () => deleting.value,
+  () => named.value,
+  () => leaving.value,
 )
-const pageState = computed(() => detailsStateOf(state, adding.value || event.value !== null))
 
 const back = computed(() => (adding.value || event.value === null ? { to: SPENDING_EVENTS_ROUTE, label: words.page.allEvents } : { to: eventLink(event.value), label: event.value.name }))
 const missing = { title: screenWords.event, line: words.page.missing, description: words.page.missingHelp, icon: 'i-lucide-calendar-x' }
 
-const name = ref('')
-const from = ref('')
-const to = ref('')
-watch(
-  () => event.value?.id,
-  () => {
-    name.value = event.value?.name ?? ''
-    from.value = event.value?.days.from ?? ''
-    to.value = event.value?.days.to ?? ''
-  },
-  { immediate: true },
-)
-const changed = computed(() => name.value !== (event.value?.name ?? '') || from.value !== (event.value?.days.from ?? '') || to.value !== (event.value?.days.to ?? ''))
+const name = computed(() => form.value?.name ?? '')
+const from = computed(() => form.value?.from ?? '')
+const to = computed(() => form.value?.to ?? '')
 
 const { tried, markTried } = useTried()
 
@@ -86,16 +83,18 @@ async function save(): Promise<void> {
     changing === null
       ? await writes.write(words.added, (unit) => addEvent(unit, newEvent(name.value, chosen)), { failedTitle: spendingWords.form.notAdded })
       : await writes.write(words.saved, (unit) => changeEvent(unit, changing, { name: name.value, days: chosen }), { failedTitle: spendingWords.form.notSaved })
-  if (done) page.value?.leave(changing === null ? SPENDING_EVENTS_ROUTE : eventLink(changing))
+  if (!done) return
+  leaving.value = true
+  page.value?.leave(changing === null ? SPENDING_EVENTS_ROUTE : eventLink(changing))
 }
 
 async function remove(): Promise<void> {
   const shown = event.value
   const records = state.records
   if (shown === null || records === null) return
-  deleting.value = true
+  leaving.value = true
   if (await writes.write(words.deleted, (unit) => deleteEvent(unit, records, shown), { key: 'delete', failedTitle: spendingWords.form.notDeleted })) page.value?.leaveTo(SPENDING_EVENTS_ROUTE)
-  else deleting.value = false
+  else leaving.value = false
 }
 </script>
 
@@ -108,7 +107,7 @@ async function remove(): Promise<void> {
     :description="adding ? '' : (event?.name ?? '')"
     :missing="missing"
     form-id="spending-event"
-    :changed="changed && !deleting"
+    :changed="changed"
     :adding="adding"
     :loading="writes.saving('save')"
     :disabled="writes.busy.value || writes.refused.value"
@@ -117,15 +116,15 @@ async function remove(): Promise<void> {
     data-testid="spending-event-edit-page"
     @save="save"
   >
-    <FormGrid>
+    <FormGrid v-if="form !== null">
       <UFormField :label="words.edit.name" :error="(tried && errors.name) || false" class="sm:col-span-2">
-        <UInput v-model="name" class="w-full" data-testid="spending-event-name" />
+        <UInput v-model="form.name" class="w-full" data-testid="spending-event-name" />
       </UFormField>
       <UFormField :label="words.edit.from" :error="(tried && errors.from) || false">
-        <DayField v-model="from" class="w-full" data-testid="spending-event-from" />
+        <DayField v-model="form.from" class="w-full" data-testid="spending-event-from" />
       </UFormField>
       <UFormField :label="words.edit.to" :error="(tried && errors.to) || false">
-        <DayField v-model="to" v-bind="from === '' ? {} : { min: from }" class="w-full" data-testid="spending-event-to" />
+        <DayField v-model="form.to" v-bind="form.from === '' ? {} : { min: form.from }" class="w-full" data-testid="spending-event-to" />
       </UFormField>
       <p class="type-aside sm:col-span-2">
         {{ !adding && putIn > 0 ? words.edit.deleteHelp(plural(words.edit.parts(putIn), putIn)) : words.edit.help }}

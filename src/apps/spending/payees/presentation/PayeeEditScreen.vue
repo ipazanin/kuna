@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef, watch } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { useRoute } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UFormField from '@nuxt/ui/components/FormField.vue'
@@ -37,7 +37,8 @@ import FormGrid from '../../../../shared/ui/FormGrid.vue'
 import IbanTagsField from '../../../../shared/ui/IbanTagsField.vue'
 import OptionalSelect from '../../../../shared/ui/OptionalSelect.vue'
 import RemovableChip from '../../../../shared/ui/RemovableChip.vue'
-import { detailsStateOf, useHeldRecord } from '../../../../shared/ui/detailsPage'
+import { useHeldRecord } from '../../../../shared/ui/detailsPage'
+import { useEditPageForm } from '../../../../shared/ui/useEditPageForm'
 import { useTried } from '../../../../shared/ui/useTried'
 
 /**
@@ -52,56 +53,68 @@ const rates = useRates()
 const route = useRoute()
 const page = useTemplateRef('page')
 
-const writing = ref(false)
-/** The payee as their page names them, held while a write runs so a join or a rename shows no not-found state before the page leaves. */
-const { record: payee } = useHeldRecord(
-  () => (state.workbook === null ? null : payeeNamed(state.workbook, route.query.payee)),
-  () => writing.value,
-)
-const period = computed(() => periodNamed(route.query.period))
-const pageState = computed(() => detailsStateOf(state, payee.value !== null))
-const back = computed(() => (payee.value === null ? { to: payeesLink(period.value), label: words.page.allPayees } : { to: payeePageLink(payee.value.key, period.value), label: payee.value.name }))
-const missing = { title: screenWords.payee, line: words.page.missing.title, description: words.page.missing.description, icon: 'i-lucide-user-round-x' }
+const named = computed(() => (state.workbook === null ? null : payeeNamed(state.workbook, route.query.payee)))
 
-const record = computed(() => state.workbook?.payees.find((held) => payee.value !== null && keyOfPayee(held) === payee.value.key) ?? null)
+/** The payee's record you keep, or null for one only their entries spell. */
+function recordOf(shown: { readonly key: string } | null): Payee | null {
+  return state.workbook?.payees.find((held) => shown !== null && keyOfPayee(held) === shown.key) ?? null
+}
+
 /** The record the page edits: the one you keep, or a new one of the name the entries spell. */
-const base = computed(() => record.value ?? newPayee(payee.value?.name ?? ''))
+function baseOf(shown: { readonly key: string; readonly name: string } | null): Payee {
+  return recordOf(shown) ?? newPayee(shown?.name ?? '')
+}
 
 /** No party is said, which `ChoiceButtons` holds as a blank value. */
 const NOT_SAID = ''
-const name = ref('')
-const otherNames = ref<string[]>([])
-const party = ref<PayeeParty | typeof NOT_SAID>(NOT_SAID)
-const ibans = ref<string[]>([])
-const taxId = ref('')
-const website = ref('')
-const note = ref('')
-const sameAs = ref('')
-const { tried, markTried } = useTried()
 
-const typed = computed(() => JSON.stringify([name.value, otherNames.value, party.value, ibans.value, taxId.value, website.value, note.value, sameAs.value]))
-/** The fields as the page filled them, which `changed` compares against. */
-const filled = ref('')
+interface PayeeForm {
+  name: string
+  otherNames: string[]
+  party: PayeeParty | typeof NOT_SAID
+  ibans: string[]
+  taxId: string
+  website: string
+  note: string
+  sameAs: string
+}
 
-/** Fills the fields once the books are read, and again for another payee, never over what the person typed. */
-watch(
-  [() => state.workbook !== null, () => payee.value?.key],
-  ([read]) => {
-    if (!read || writing.value) return
-    const held = base.value
-    name.value = held.names[0] ?? ''
-    otherNames.value = held.names.slice(1)
-    party.value = held.party ?? NOT_SAID
-    ibans.value = [...held.ibans]
-    taxId.value = held.taxId
-    website.value = held.website
-    note.value = held.note
-    sameAs.value = ''
-    filled.value = typed.value
+const { form, leaving, changed, pageState } = useEditPageForm({
+  books: state,
+  address: [() => route.query.payee],
+  found: () => named.value !== null,
+  fill: (): PayeeForm => {
+    const held = baseOf(named.value)
+    return {
+      name: held.names[0] ?? '',
+      otherNames: held.names.slice(1),
+      party: held.party ?? NOT_SAID,
+      ibans: [...held.ibans],
+      taxId: held.taxId,
+      website: held.website,
+      note: held.note,
+      sameAs: '',
+    }
   },
-  { immediate: true },
+})
+/** The payee as their page names them, held while a write leaves so a join or a rename shows no not-found state before the page is gone. */
+const { record: payee } = useHeldRecord(
+  () => named.value,
+  () => leaving.value,
 )
-const changed = computed(() => typed.value !== filled.value)
+const period = computed(() => periodNamed(route.query.period))
+const back = computed(() => (payee.value === null ? { to: payeesLink(period.value), label: words.page.allPayees } : { to: payeePageLink(payee.value.key, period.value), label: payee.value.name }))
+const missing = { title: screenWords.payee, line: words.page.missing.title, description: words.page.missing.description, icon: 'i-lucide-user-round-x' }
+
+const record = computed(() => recordOf(payee.value))
+const base = computed(() => baseOf(payee.value))
+
+/** The form as typed, or the payee's before the page has filled it. */
+const fields = computed((): PayeeForm => form.value ?? { name: '', otherNames: [], party: NOT_SAID, ibans: [], taxId: '', website: '', note: '', sameAs: '' })
+const name = computed(() => fields.value.name)
+const otherNames = computed(() => fields.value.otherNames)
+const sameAs = computed(() => fields.value.sameAs)
+const { tried, markTried } = useTried()
 
 const partyOptions = [...PAYEE_PARTIES.map((value) => ({ value, label: partyWords.parties[value] })), { value: NOT_SAID, label: words.edit.notSaid }]
 
@@ -132,7 +145,7 @@ function entriesLeavingWith(iban: string): string | null {
 }
 
 function takeOff(spelling: string): void {
-  otherNames.value = otherNames.value.filter((kept) => kept !== spelling)
+  if (form.value !== null) form.value.otherNames = form.value.otherNames.filter((kept) => kept !== spelling)
 }
 
 /** Every other payee, a record by its first name and another by the newest spelling of its entries, as the entry's edit page offers them. */
@@ -148,13 +161,13 @@ const joined = computed((): Payee | null => (sameAs.value === '' || state.workbo
 
 const edited = computed(() =>
   editedPayee(base.value, {
-    name: name.value,
-    otherNames: otherNames.value,
-    party: party.value === NOT_SAID ? null : party.value,
-    ibans: ibans.value,
-    taxId: taxId.value,
-    website: website.value,
-    note: note.value,
+    name: fields.value.name,
+    otherNames: fields.value.otherNames,
+    party: fields.value.party === NOT_SAID ? null : fields.value.party,
+    ibans: fields.value.ibans,
+    taxId: fields.value.taxId,
+    website: fields.value.website,
+    note: fields.value.note,
   }),
 )
 const kept = computed(() => (joined.value === null ? edited.value : mergedPayees(edited.value, [joined.value])))
@@ -194,9 +207,9 @@ const hasDetails = computed(() => record.value !== null && !saysOnlyItsName({ ..
 async function writeAndLeave(write: () => Promise<boolean>): Promise<void> {
   const shown = payee.value
   if (shown === null) return
-  writing.value = true
+  leaving.value = true
   if (await write()) page.value?.leave(payeePageLink(shown.key, period.value))
-  else writing.value = false
+  else leaving.value = false
 }
 
 async function save(): Promise<void> {
@@ -234,7 +247,7 @@ async function clear(): Promise<void> {
     :description="payee?.name ?? ''"
     :missing="missing"
     form-id="spending-payee"
-    :changed="changed && !writing"
+    :changed="changed"
     :adding="false"
     :loading="writes.saving('save')"
     :disabled="writes.busy.value || writes.refused.value"
@@ -243,9 +256,9 @@ async function clear(): Promise<void> {
     data-testid="spending-payee-edit-page"
     @save="save"
   >
-    <FormGrid>
+    <FormGrid v-if="form !== null">
       <UFormField :label="words.edit.name" :error="(tried && errors.name) || false" class="sm:col-span-2">
-        <UInput v-model="name" class="w-full" data-testid="spending-payee-name" />
+        <UInput v-model="form.name" class="w-full" data-testid="spending-payee-name" />
       </UFormField>
       <UFormField v-if="base.names.length > 1" :label="words.edit.otherNames" :help="words.edit.otherNamesHelp" class="sm:col-span-2">
         <ul v-if="spellings.length > 0" class="flex flex-wrap gap-2" data-testid="spending-payee-other-names">
@@ -261,22 +274,22 @@ async function clear(): Promise<void> {
         <p v-else class="type-caption">{{ words.edit.noOtherNames }}</p>
       </UFormField>
       <UFormField :label="words.edit.party" :help="words.edit.partyHelp" class="sm:col-span-2">
-        <ChoiceButtons v-model="party" :options="partyOptions" :label="words.edit.party" data-testid="spending-payee-party" />
+        <ChoiceButtons v-model="form.party" :options="partyOptions" :label="words.edit.party" data-testid="spending-payee-party" />
       </UFormField>
       <UFormField :label="words.page.ibans" :help="words.edit.ibansHelp" :error="(tried && errors.ibans) || false" class="sm:col-span-2">
-        <IbanTagsField v-model="ibans" :note="entriesLeavingWith" class="w-full" data-testid="spending-payee-ibans" />
+        <IbanTagsField v-model="form.ibans" :note="entriesLeavingWith" class="w-full" data-testid="spending-payee-ibans" />
       </UFormField>
       <UFormField :label="words.page.taxId" :error="(tried && errors.taxId) || false">
-        <UInput v-model="taxId" class="w-full identifier" data-testid="spending-payee-tax-id" />
+        <UInput v-model="form.taxId" class="w-full identifier" data-testid="spending-payee-tax-id" />
       </UFormField>
       <UFormField :label="words.page.website">
-        <UInput v-model="website" inputmode="url" class="w-full" data-testid="spending-payee-website" />
+        <UInput v-model="form.website" inputmode="url" class="w-full" data-testid="spending-payee-website" />
       </UFormField>
       <UFormField :label="spendingWords.form.note" class="sm:col-span-2">
-        <UTextarea v-model="note" :rows="2" autoresize class="w-full" data-testid="spending-payee-note" />
+        <UTextarea v-model="form.note" :rows="2" autoresize class="w-full" data-testid="spending-payee-note" />
       </UFormField>
       <UFormField :label="words.edit.sameAs" :help="joined === null ? words.edit.sameAsHelp : words.edit.joins(joined.names[0] ?? '')" class="sm:col-span-2">
-        <OptionalSelect v-model="sameAs" :items="others" :none="words.edit.noOther" :search="words.edit.findPayee" class="w-full" data-testid="spending-payee-same-as" />
+        <OptionalSelect v-model="form.sameAs" :items="others" :none="words.edit.noOther" :search="words.edit.findPayee" class="w-full" data-testid="spending-payee-same-as" />
       </UFormField>
     </FormGrid>
     <template #start>

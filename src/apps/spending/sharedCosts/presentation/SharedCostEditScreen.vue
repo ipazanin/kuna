@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef, watch } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { useRoute } from 'vue-router'
 import UAlert from '@nuxt/ui/components/Alert.vue'
 import UButton from '@nuxt/ui/components/Button.vue'
@@ -49,7 +49,8 @@ import DayField from '../../../../shared/ui/DayField.vue'
 import EditPage from '../../../../shared/ui/EditPage.vue'
 import FormGrid from '../../../../shared/ui/FormGrid.vue'
 import NoteLine from '../../../../shared/ui/NoteLine.vue'
-import { detailsStateOf } from '../../../../shared/ui/detailsPage'
+import { useHeldRecord } from '../../../../shared/ui/detailsPage'
+import { useEditPageForm } from '../../../../shared/ui/useEditPageForm'
 import { TONE_ICONS } from '../../../../shared/ui/toneText'
 import { useTried } from '../../../../shared/ui/useTried'
 
@@ -71,16 +72,60 @@ const categories = computed(() => book.value?.categories ?? [])
 const itemsOf = computed(() => rowItemsOf({ items: book.value?.items ?? [] }))
 const editing = computed(() => route.path === SPENDING_SHARED_COST_EDIT_ROUTE)
 
-/** The shared cost to change, held while its delete runs so the page shows no not-found state before it leaves. */
-const held = ref<SharedCost | null>(null)
-const deleting = ref(false)
-const sharedCost = computed(() => {
-  if (!editing.value || book.value === null) return null
-  return sharedCostNamed(book.value.sharedCosts, route.query.cost) ?? (deleting.value ? held.value : null)
-})
+const named = computed(() => (!editing.value || book.value === null ? null : sharedCostNamed(book.value.sharedCosts, route.query.cost)))
 /** The entries a new shared cost holds, or null when the address names one the books do not hold. */
 const rows = computed((): readonly Transaction[] | null => (editing.value || book.value === null ? null : entriesNamed(book.value.transactions, route.query.entries)))
-const pageState = computed(() => detailsStateOf(store.state, editing.value ? sharedCost.value !== null : rows.value !== null))
+
+/** What a shared cost counts in euros, or a new one would count once made, null while the rates do not reach one of its days. */
+function eurosOf(shown: SharedCost | null) {
+  const current = book.value
+  if (current === null) return null
+  if (shown === null) return eurosOfNewSharedCost(current, rows.value ?? [], everydayRates(rates.value))
+  return sharedCostCounts(current, everydayRates(rates.value)).get(shown.id)?.parts[0]?.euros ?? null
+}
+
+/** Money out takes a spending category, and money that came back on the whole an income one or a spending one it lowers. */
+function categoryItemsOf(shown: SharedCost | null) {
+  const side = shown !== null ? ((eurosOf(shown) ?? 0) > 0 ? 'in' : 'out') : sumAccountMoney((rows.value ?? []).map((row) => row.amount)) > 0 ? 'in' : 'out'
+  return entryCategoryChoices(categories.value, side, shown?.category ?? null, { withFixed: false })
+}
+
+function pickableIn(items: ReturnType<typeof categoryItemsOf>): ReadonlySet<string> {
+  return new Set(items.flat().flatMap((choice) => (choice.value === undefined ? [] : [choice.value])))
+}
+
+/** The fields of the shared cost, or of a new one on the picked entries: the day of the first money out and their usual category. */
+function fillSharedCost() {
+  const shown = named.value
+  const picked = rows.value ?? []
+  const out = picked.filter((row) => row.amount < 0)
+  const first = [...(out.length > 0 ? out : picked)].sort((left, right) => (left.date < right.date ? -1 : 1))[0]
+  const usual = mainCategoryOf(out.flatMap((row) => itemsOf.value(row)))
+  kit.start([])
+  return {
+    date: shown?.day ?? first?.date ?? '',
+    payee: shown?.payee ?? '',
+    category: shown?.category ?? (usual !== null && pickableIn(categoryItemsOf(null)).has(usual) ? usual : ''),
+    note: shown?.note ?? '',
+    settled: shown?.settled ?? false,
+    labels: shown?.labels ?? ([] as readonly RecordId[]),
+    event: shown?.event ?? (BY_DAYS as EventChoice),
+  }
+}
+
+const day = computed(() => parseCivilDate(form.value?.date ?? ''))
+const kit = useLabelsAndEvents(() => day.value)
+const { form, leaving, changed, pageState } = useEditPageForm({
+  books: store.state,
+  address: [editing, () => route.query.cost, () => route.query.entries],
+  found: () => (editing.value ? named.value !== null : rows.value !== null),
+  fill: fillSharedCost,
+})
+/** The shared cost to change, held while a save or delete leaves, so the page shows no not-found state before it leaves. */
+const { record: sharedCost } = useHeldRecord(
+  () => named.value,
+  () => leaving.value,
+)
 
 const back = computed(() =>
   sharedCost.value === null ? { to: SPENDING_TRANSACTIONS_ROUTE, label: words.page.allEntries } : { to: sharedCostLink(sharedCost.value), label: sharedCostName(sharedCost.value, categories.value) },
@@ -91,25 +136,9 @@ const missing = computed(() =>
     : { title: words.edit.makeTitle, line: words.page.missingEntries, description: words.page.missingEntriesHelp, icon: 'i-lucide-users' },
 )
 
-const date = ref('')
-const payee = ref('')
-const category = ref('')
-const note = ref('')
-const settled = ref(false)
-const labels = ref<readonly RecordId[]>([])
-const event = ref<EventChoice>(BY_DAYS)
 const { tried, markTried } = useTried()
-const day = computed(() => parseCivilDate(date.value))
-const kit = useLabelsAndEvents(() => day.value)
-
-/** What the shared cost counts in euros, or would count once made, null while the rates do not reach one of its days. */
-const euros = computed(() => {
-  const current = book.value
-  if (current === null) return null
-  const shown = sharedCost.value
-  if (shown === null) return eurosOfNewSharedCost(current, rows.value ?? [], everydayRates(rates.value))
-  return sharedCostCounts(current, everydayRates(rates.value)).get(shown.id)?.parts[0]?.euros ?? null
-})
+const category = computed(() => form.value?.category ?? '')
+const euros = computed(() => eurosOf(sharedCost.value))
 
 /** Its entries, each with the parts of it the shared cost holds, and for a new one every part and the other shared costs they leave. */
 const members = computed(() => {
@@ -126,59 +155,9 @@ const members = computed(() => {
   })
 })
 
-/** Money out takes a spending category, and money that came back on the whole an income one or a spending one it lowers. */
-const side = computed((): 'out' | 'in' => {
-  if (sharedCost.value !== null) return (euros.value ?? 0) > 0 ? 'in' : 'out'
-  return sumAccountMoney((rows.value ?? []).map((row) => row.amount)) > 0 ? 'in' : 'out'
-})
-const categoryItems = computed(() => entryCategoryChoices(categories.value, side.value, sharedCost.value?.category ?? null, { withFixed: false }))
-const pickable = computed(() => new Set(categoryItems.value.flat().flatMap((choice) => (choice.value === undefined ? [] : [choice.value]))))
+const categoryItems = computed(() => categoryItemsOf(sharedCost.value))
+const pickable = computed(() => pickableIn(categoryItems.value))
 const categoryName = computed(() => categories.value.find((candidate) => candidate.id === category.value)?.name ?? '')
-
-/** The fields as the page starts them, which `changed` compares with. */
-const start = ref({ date: '', payee: '', category: '', note: '', settled: false, labels: [] as readonly RecordId[], event: BY_DAYS as EventChoice })
-
-/** Fills the fields once the books are read, and again for another shared cost or other entries, never over what the person typed. */
-watch(
-  [() => book.value !== null, () => sharedCost.value?.id, () => route.query.entries],
-  ([read]) => {
-    if (!read || deleting.value) return
-    const shown = sharedCost.value
-    const picked = rows.value ?? []
-    const out = picked.filter((row) => row.amount < 0)
-    const first = [...(out.length > 0 ? out : picked)].sort((left, right) => (left.date < right.date ? -1 : 1))[0]
-    const usual = mainCategoryOf(out.flatMap((row) => itemsOf.value(row)))
-    start.value = {
-      date: shown?.day ?? first?.date ?? '',
-      payee: shown?.payee ?? '',
-      category: shown?.category ?? (usual !== null && pickable.value.has(usual) ? usual : ''),
-      note: shown?.note ?? '',
-      settled: shown?.settled ?? false,
-      labels: shown?.labels ?? [],
-      event: shown?.event ?? BY_DAYS,
-    }
-    date.value = start.value.date
-    payee.value = start.value.payee
-    category.value = start.value.category
-    note.value = start.value.note
-    settled.value = start.value.settled
-    labels.value = start.value.labels
-    event.value = start.value.event
-    kit.start([])
-  },
-  { immediate: true },
-)
-
-const changed = computed(
-  () =>
-    date.value !== start.value.date ||
-    payee.value !== start.value.payee ||
-    category.value !== start.value.category ||
-    note.value !== start.value.note ||
-    settled.value !== start.value.settled ||
-    event.value !== start.value.event ||
-    labels.value.join() !== start.value.labels.join(),
-)
 
 const errors = computed(() => ({
   date: day.value === null ? spendingWords.form.aDate(civilDate(2026, 3, 15)) : null,
@@ -199,10 +178,11 @@ async function save(): Promise<void> {
   const shown = sharedCost.value
   const picked = rows.value ?? []
   const filed = categories.value.find((candidate) => candidate.id === category.value)
-  if (records === null || on === null || filed === undefined || Object.values(errors.value).some((error) => error !== null) || refusal.value !== null) return
-  const draft: SharedCostDraft = { day: on, payee: payee.value, category: filed.id, labels: labels.value, event: event.value, note: note.value, settled: settled.value }
+  const fields = form.value
+  if (records === null || on === null || fields === null || filed === undefined || Object.values(errors.value).some((error) => error !== null) || refusal.value !== null) return
+  const draft: SharedCostDraft = { day: on, payee: fields.payee, category: filed.id, labels: fields.labels, event: fields.event, note: fields.note, settled: fields.settled }
   const work = (unit: UnitOfWork): void => {
-    kit.addCarried(unit, new Set(labels.value))
+    kit.addCarried(unit, new Set(fields.labels))
     if (shown !== null) {
       changeSharedCost(unit, records, shown, draft)
       return
@@ -211,9 +191,9 @@ async function save(): Promise<void> {
     addSharedCost(unit, records, made)
     joinSharedCost(unit, records, categories.value, picked, made, language)
   }
-  if (await writes.write(shown === null ? words.edit.made : words.edit.saved, work, { failedTitle: spendingWords.form.notSaved })) {
-    page.value?.leave(shown === null ? SPENDING_TRANSACTIONS_ROUTE : sharedCostLink(shown))
-  }
+  if (!(await writes.write(shown === null ? words.edit.made : words.edit.saved, work, { failedTitle: spendingWords.form.notSaved }))) return
+  leaving.value = true
+  page.value?.leave(shown === null ? SPENDING_TRANSACTIONS_ROUTE : sharedCostLink(shown))
 }
 
 async function takeOut(row: Transaction, parts: readonly { readonly id: RecordId }[]): Promise<void> {
@@ -232,11 +212,10 @@ async function remove(): Promise<void> {
   const shown = sharedCost.value
   if (records === null || shown === null) return
   const count = members.value.length
-  held.value = shown
-  deleting.value = true
+  leaving.value = true
   const done = await writes.write(plural(words.edit.deleted(count), count), (unit) => deleteSharedCost(unit, records, shown), { key: 'delete', failedTitle: spendingWords.form.notDeleted })
   if (!done) {
-    deleting.value = false
+    leaving.value = false
     return
   }
   page.value?.leaveTo(transactionsLink(monthOf(shown.day)))
@@ -252,7 +231,7 @@ async function remove(): Promise<void> {
     :description="sharedCost === null ? words.edit.description : sharedCostName(sharedCost, categories)"
     :missing="missing"
     form-id="spending-shared-cost"
-    :changed="changed && !deleting"
+    :changed="changed"
     :adding="!editing"
     :loading="writes.saving('save')"
     :disabled="writes.busy.value || writes.refused.value"
@@ -261,23 +240,23 @@ async function remove(): Promise<void> {
     data-testid="spending-shared-cost-edit-page"
     @save="save"
   >
-    <FormGrid>
+    <FormGrid v-if="form !== null">
       <UFormField :label="spendingWords.form.date" :error="(tried && errors.date) || false">
-        <DayField v-model="date" class="w-full" data-testid="spending-shared-cost-day" />
+        <DayField v-model="form.date" class="w-full" data-testid="spending-shared-cost-day" />
       </UFormField>
       <UFormField :label="words.edit.category" :error="(tried && errors.category) || false">
-        <USelectMenu v-model="category" :items="categoryItems" value-key="value" :placeholder="words.edit.pickCategory" class="w-full" data-testid="spending-shared-cost-category" />
+        <USelectMenu v-model="form.category" :items="categoryItems" value-key="value" :placeholder="words.edit.pickCategory" class="w-full" data-testid="spending-shared-cost-category" />
       </UFormField>
       <div class="sm:col-span-2">
-        <CountsUnderField v-model="payee" open entry-payee="" :name="payeeWords.countsUnder.label" />
+        <CountsUnderField v-model="form.payee" open entry-payee="" :name="payeeWords.countsUnder.label" />
       </div>
       <UFormField :label="spendingWords.form.note" class="sm:col-span-2">
-        <UInput v-model="note" class="w-full" data-testid="spending-shared-cost-note" />
+        <UInput v-model="form.note" class="w-full" data-testid="spending-shared-cost-note" />
       </UFormField>
       <LabelsAndEventFields
         v-if="kit.labelling.value"
-        v-model:labels="labels"
-        v-model:event="event"
+        v-model:labels="form.labels"
+        v-model:event="form.event"
         :kit="kit"
         :part="null"
         :filed-under="category"
@@ -285,7 +264,7 @@ async function remove(): Promise<void> {
         class="sm:col-span-2"
       />
       <UFormField v-if="editing" :help="words.edit.settledHelp" class="sm:col-span-2">
-        <USwitch v-model="settled" :label="words.edit.settled" data-testid="spending-shared-cost-settled" />
+        <USwitch v-model="form.settled" :label="words.edit.settled" data-testid="spending-shared-cost-settled" />
       </UFormField>
       <div class="flex flex-col gap-2 sm:col-span-2" data-testid="spending-shared-cost-members">
         <p class="type-label">{{ words.edit.entries }}</p>

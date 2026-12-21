@@ -13,9 +13,17 @@ import EditPage from '../../ui/EditPage.vue'
 import NoteLine from '../../ui/NoteLine.vue'
 import { useTried } from '../../ui/useTried'
 
+/** What the recipe page types: the recipe's columns and kinds, its bank and its currency. */
+export interface RecipeForm {
+  draft: TableRecipeDraft
+  bank: string
+  currency: string
+}
+
 /**
- * The page that adds a table recipe or edits one the app keeps, with Delete for a kept one. The app holds the draft, words what
- * it still lacks as `errors`, which show once Save is tried, and writes it on `save`. Once a write is done it calls `leave` or `leaveTo`.
+ * The page that adds a table recipe or edits one the app keeps, with Delete for a kept one. The app holds the form, null until it
+ * has filled it, words what it still lacks as `errors`, which show once Save is tried, and writes it on `save`. Once a write is
+ * done it calls `leave` or `leaveTo`.
  */
 const props = withDefaults(
   defineProps<{
@@ -45,9 +53,7 @@ const props = withDefaults(
   }>(),
   { description: '', rowCurrencies: true },
 )
-const draft = defineModel<TableRecipeDraft>('draft', { required: true })
-const bank = defineModel<string>('bank', { required: true })
-const currency = defineModel<string>('currency', { required: true })
+const form = defineModel<RecipeForm | null>('form', { required: true })
 
 const emit = defineEmits<{ save: []; delete: [] }>()
 
@@ -77,7 +83,7 @@ defineExpose({
     :description="description"
     :missing="missing"
     form-id="recipe-form"
-    :changed="changed && !deleting"
+    :changed="changed"
     :adding="adding"
     :loading="saving"
     :disabled="saving || deleting || changesRefused"
@@ -86,11 +92,11 @@ defineExpose({
     data-testid="recipe-edit-page"
     @save="save"
   >
-    <div class="flex flex-col gap-4" data-testid="recipe-form">
+    <div v-if="form !== null" class="flex flex-col gap-4" data-testid="recipe-form">
       <TableRecipeEditor
-        v-model="draft"
-        v-model:bank="bank"
-        v-model:currency="currency"
+        v-model="form.draft"
+        v-model:bank="form.bank"
+        v-model:currency="form.currency"
         :fields="fields"
         :field-labels="fieldLabels"
         :kind-labels="kindLabels"

@@ -29,7 +29,8 @@ import { recordsOf } from '../../../../shared/storage/domain/recordsRead'
 import { useRecordWrites } from '../../../../shared/storage/presentation/useRecordWrites'
 import { plural } from '../../../../shared/text/translation'
 import EditPage from '../../../../shared/ui/EditPage.vue'
-import { detailsStateOf, useHeldRecord } from '../../../../shared/ui/detailsPage'
+import { useHeldRecord } from '../../../../shared/ui/detailsPage'
+import { useEditPageForm } from '../../../../shared/ui/useEditPageForm'
 
 /**
  * Adds a rule, or edits the one `?rule=` names, with its back-test under the form, live. A new rule starts blank, or drafted from
@@ -45,53 +46,53 @@ const route = useRoute()
 const page = useTemplateRef('page')
 
 const adding = computed(() => route.path !== COMPANY_RULE_EDIT_ROUTE)
-/** Whether a save or a delete is written or being written, so the page keeps the rule it opened, renamed or deleted, until it leaves. */
-const holding = ref(false)
-const deleteOpen = ref(false)
-const { record: rule } = useHeldRecord(
-  () => (adding.value || state.workbook === null ? null : ruleNamed(state.workbook.rules, route.query.rule)),
-  () => holding.value || deleteOpen.value,
-)
-const pageState = computed(() => detailsStateOf(state, adding.value || rule.value !== null))
-const back = computed(() => (rule.value === null ? { to: RULES_LINK, label: words.page.allRules } : { to: ruleLink(rule.value.id), label: rule.value.id }))
-const missing = { title: words.page.rule, line: words.page.missing, description: words.page.missingHelp, icon: 'i-lucide-list-x' }
-
-const draft = ref<RuleDraft | null>(null)
+const named = computed(() => (adding.value || state.workbook === null ? null : ruleNamed(state.workbook.rules, route.query.rule)))
 const edited = ref<EditedRule | null>(null)
 const from = ref('')
 const split = ref<readonly CategoryCount[]>([])
-const opened = ref('')
 const accepted = ref(false)
 const typed = useTypedLabels()
 
-// The form starts from the rule, or from what the address drafts a new one from, once the books are read.
-watch(
-  [() => state.workbook !== null && state.records !== null, () => rule.value?.id, () => route.query.row, () => route.query.group],
-  ([read]) => {
-    const workbook = state.workbook
-    const records = state.records
-    if (!read || workbook === null || records === null || holding.value || deleteOpen.value) return
-    const shown = rule.value
-    const source = shown === null ? null : draftOfRule(shown, recordsOf(records.rules), workbook.rules)
-    const started = adding.value ? newRuleSource(workbook, route.query) : null
-    draft.value = source?.draft ?? started?.draft ?? null
-    edited.value = source?.edited ?? null
-    from.value = started?.from ?? ''
-    split.value = started !== null && started.split.length > 1 ? started.split : []
-    accepted.value = false
-    typed.forget()
-    opened.value = JSON.stringify(draft.value)
-  },
-  { immediate: true },
+/** The rule's draft, or one the address drafts a new rule from, with what the page shows beside it. */
+function fillRule(): { draft: RuleDraft | null } {
+  const workbook = state.workbook
+  const records = state.records
+  if (workbook === null || records === null) return { draft: null }
+  const shown = named.value
+  const source = shown === null ? null : draftOfRule(shown, recordsOf(records.rules), workbook.rules)
+  const started = adding.value ? newRuleSource(workbook, route.query) : null
+  edited.value = source?.edited ?? null
+  from.value = started?.from ?? ''
+  split.value = started !== null && started.split.length > 1 ? started.split : []
+  accepted.value = false
+  typed.forget()
+  return { draft: source?.draft ?? started?.draft ?? null }
+}
+
+const { form, leaving, changed, pageState } = useEditPageForm({
+  books: state,
+  address: [adding, () => route.query.rule, () => route.query.row, () => route.query.group],
+  found: () => state.records !== null && (adding.value || named.value !== null),
+  fill: fillRule,
+})
+const deleteOpen = ref(false)
+/** The rule while the page shows it, held while its delete dialog is open and while a save or delete leaves, so the page keeps the rule it renamed or deleted until it is gone. */
+const { record: rule } = useHeldRecord(
+  () => named.value,
+  () => leaving.value || deleteOpen.value,
 )
-const changed = computed(() => JSON.stringify(draft.value) !== opened.value)
+const back = computed(() => (rule.value === null ? { to: RULES_LINK, label: words.page.allRules } : { to: ruleLink(rule.value.id), label: rule.value.id }))
+const missing = { title: words.page.rule, line: words.page.missing, description: words.page.missingHelp, icon: 'i-lucide-list-x' }
+
+const draft = computed(() => form.value?.draft ?? null)
 
 /** The labels the form offers, the books' and those typed into it, or null on books from before items, which keep none. */
 const labelChoices = computed(() => (state.records !== null && storesItems(state.records) ? typed.choices.value : null))
 const ruleLabels = computed(() => ruleLabelIdsIn(labelChoices.value ?? [], labelChoices.value !== null))
 
 function createLabel(name: string): void {
-  if (draft.value !== null) draft.value = { ...draft.value, labels: typed.withTyped(draft.value.labels, name) }
+  const shown = form.value?.draft ?? null
+  if (form.value !== null && shown !== null) form.value.draft = { ...shown, labels: typed.withTyped(shown.labels, name) }
 }
 
 const change = computed((): RulesTabChange | null => {
@@ -135,14 +136,14 @@ async function save(): Promise<void> {
     typed.addCarried(unit, carried)
     writeRuleSave(unit, workbook, records, pending, settledBy, labels)
   }
-  holding.value = true
+  leaving.value = true
   const written = await writes.write(rulesChangeInWords(pending), work, {
     key: 'save',
     failedTitle: words.editor.notSaved,
     ...(filed === 0 ? {} : { description: plural(words.editor.filedBy(filed, settledBy), filed) }),
   })
   if (!written) {
-    holding.value = false
+    leaving.value = false
     return
   }
   const before = edited.value
@@ -167,7 +168,7 @@ const pendingDelete = computed((): PendingRulesChange | null => {
 })
 
 function deleted(): void {
-  holding.value = true
+  leaving.value = true
   page.value?.leaveTo(RULES_LINK)
 }
 
@@ -184,7 +185,7 @@ const bucketBySlug = computed(() => new Map((state.workbook?.categories ?? []).m
     :description="adding ? from : (rule?.id ?? '')"
     :missing="missing"
     form-id="company-rule-form"
-    :changed="changed && !holding"
+    :changed="changed"
     :adding="adding"
     :loading="writes.saving('save')"
     :disabled="!canSave || writes.busy.value || writes.refused.value"
@@ -193,7 +194,7 @@ const bucketBySlug = computed(() => new Map((state.workbook?.categories ?? []).m
     data-testid="company-rule-edit-page"
     @save="save"
   >
-    <div v-if="draft" class="flex flex-col gap-6" data-testid="rule-editor">
+    <div v-if="form?.draft" class="flex flex-col gap-6" data-testid="rule-editor">
       <UAlert v-if="split.length > 0" icon="i-lucide-split" color="warning" variant="subtle" :title="words.editor.splitTitle(splitRows, split.length)" data-testid="rule-split">
         <template #description>
           <ul class="mt-1 flex flex-wrap gap-1.5">
@@ -206,7 +207,7 @@ const bucketBySlug = computed(() => new Map((state.workbook?.categories ?? []).m
         </template>
       </UAlert>
       <RuleForm
-        v-model="draft"
+        v-model="form.draft"
         :rules="state.workbook?.rules ?? []"
         :categories="state.workbook?.categories ?? []"
         :labels="labelChoices"

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef, watch } from 'vue'
+import { computed, useTemplateRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import UAlert from '@nuxt/ui/components/Alert.vue'
 import UButton from '@nuxt/ui/components/Button.vue'
@@ -39,7 +39,8 @@ import EditPage from '../../../../shared/ui/EditPage.vue'
 import FormGrid from '../../../../shared/ui/FormGrid.vue'
 import MoneyInput from '../../../../shared/ui/MoneyInput.vue'
 import SourceHandoverAlert from '../../../../shared/ui/SourceHandoverAlert.vue'
-import { detailsStateOf, useHeldRecord } from '../../../../shared/ui/detailsPage'
+import { useHeldRecord } from '../../../../shared/ui/detailsPage'
+import { useEditPageForm } from '../../../../shared/ui/useEditPageForm'
 import { useTried } from '../../../../shared/ui/useTried'
 import { TONE_ICONS } from '../../../../shared/ui/toneText'
 
@@ -55,12 +56,54 @@ const route = useRoute()
 const page = useTemplateRef('page')
 
 const adding = computed(() => route.path !== SPENDING_ACCOUNT_EDIT_ROUTE)
-const deleting = ref(false)
+const named = computed(() => (adding.value || state.workbook === null ? null : accountNamed(state.workbook.accounts, route.query.account)))
+
+/** The account's fields, or a new one's from what the address starts it with. The opening is typed as an amount of zero or more, since a phone's number pad has no minus, and `overdrawn` says it was below zero. */
+function fillAccount(): AccountForm {
+  const shown = named.value
+  const start: NewAccountStart = adding.value ? newAccountStartNamed(route.query) : {}
+  return {
+    name: shown?.name ?? '',
+    kind: shown?.kind ?? start.kind ?? 'bank',
+    bank: shown?.bank ?? '',
+    currency: shown?.currency ?? start.currency ?? EURO,
+    ...openingFields(shown?.opening ?? null),
+    openedOn: shown?.openedOn ?? start.day ?? today(),
+    iban: shown?.iban ?? '',
+    cards: cardsText(shown?.cards ?? NEW_ACCOUNT_DEFAULTS.cards),
+    periods: shown === null ? [{ source: start.source ?? 'by-hand', from: '' }] : draftsOf(shown.sources),
+  }
+}
+
+interface AccountForm {
+  name: string
+  kind: AccountKind
+  bank: string
+  currency: string
+  opening: string
+  overdrawn: boolean
+  openedOn: string
+  iban: string
+  cards: string
+  periods: readonly PeriodDraft[]
+}
+
+/** The opening as its field and switch show it, blank for a new account. */
+function openingFields(amount: AccountMoney | null): { opening: string; overdrawn: boolean } {
+  return amount === null ? { opening: '', overdrawn: false } : { opening: amountForTyping(absAccountMoney(amount)), overdrawn: amount < 0 }
+}
+
+const { form, leaving, changed, pageState } = useEditPageForm({
+  books: state,
+  address: [adding, () => route.query.account],
+  found: () => adding.value || named.value !== null,
+  fill: fillAccount,
+})
+/** The account while the page shows it, held while a save or delete leaves, so its title and Delete stay until the page is gone. */
 const { record: account } = useHeldRecord(
-  () => (adding.value || state.workbook === null ? null : accountNamed(state.workbook.accounts, route.query.account)),
-  () => deleting.value,
+  () => named.value,
+  () => leaving.value,
 )
-const pageState = computed(() => detailsStateOf(state, adding.value || account.value !== null))
 const back = computed(() => (adding.value || account.value === null ? { to: SPENDING_ACCOUNTS_ROUTE, label: words.allAccounts } : { to: accountLink(account.value), label: account.value.name }))
 const missing = { title: screenWords.account, line: words.missing, icon: 'i-lucide-landmark' }
 const focus = computed(() => {
@@ -70,23 +113,11 @@ const focus = computed(() => {
 
 const KIND_OPTIONS = ACCOUNT_KINDS.map((kind) => ({ value: kind, label: words.kinds[kind] }))
 
-const name = ref('')
-const kind = ref<AccountKind>('bank')
-const bank = ref('')
-const currency = ref<string>(EURO)
-const opening = ref('')
-/** The opening is typed as an amount of zero or more, since a phone's number pad has no minus, and this says it was below zero. */
-const overdrawn = ref(false)
-const openedOn = ref('')
-const iban = ref('')
-const cards = ref('')
-const periods = ref<readonly PeriodDraft[]>([{ source: 'by-hand', from: '' }])
+/** The form as typed, or a new account's before the page has filled it. */
+const fields = computed(() => form.value ?? fillAccount())
+const kind = computed(() => fields.value.kind)
+const periods = computed(() => fields.value.periods)
 const { tried, markTried } = useTried()
-
-const typed = computed(() => JSON.stringify([name.value, kind.value, bank.value, currency.value, opening.value, overdrawn.value, openedOn.value, iban.value, cards.value, periods.value]))
-/** The fields as the page filled them, which `changed` compares against. */
-const filled = ref('')
-const changed = computed(() => typed.value !== filled.value)
 
 /** The banks the book's accounts and saved recipes name, which the bank field suggests. */
 const banks = computed(() => bankNamesOf([...(state.workbook?.accounts ?? []), ...(state.workbook?.recipes ?? [])]))
@@ -94,43 +125,11 @@ const banks = computed(() => bankNamesOf([...(state.workbook?.accounts ?? []), .
 /** An account that entries name keeps its currency, since their amounts are in it. */
 const hasEntries = computed(() => account.value !== null && (state.workbook?.transactions ?? []).some((row) => row.account === account.value?.id))
 
-/** Puts the opening into its field as an amount of zero or more, with the switch saying whether it is below zero. */
-function showOpening(amount: AccountMoney): void {
-  opening.value = amountForTyping(absAccountMoney(amount))
-  overdrawn.value = amount < 0
-}
-
-/** Fills the fields once the books are read, and again for another account, never over what the person typed. */
-watch(
-  [() => state.workbook !== null, () => account.value?.id],
-  ([read]) => {
-    if (!read || deleting.value) return
-    const shown = account.value
-    const start: NewAccountStart = adding.value ? newAccountStartNamed(route.query) : {}
-    name.value = shown?.name ?? ''
-    kind.value = shown?.kind ?? start.kind ?? 'bank'
-    bank.value = shown?.bank ?? ''
-    currency.value = shown?.currency ?? start.currency ?? EURO
-    if (shown === null) {
-      opening.value = ''
-      overdrawn.value = false
-    } else {
-      showOpening(shown.opening)
-    }
-    openedOn.value = shown?.openedOn ?? start.day ?? today()
-    iban.value = shown?.iban ?? ''
-    cards.value = cardsText(shown?.cards ?? NEW_ACCOUNT_DEFAULTS.cards)
-    periods.value = shown === null ? [{ source: start.source ?? 'by-hand', from: '' }] : draftsOf(shown.sources)
-    filled.value = typed.value
-  },
-  { immediate: true },
-)
-
 const openingAmount = computed(() => {
-  const amount = opening.value.trim() === '' ? ZERO_ACCOUNT_MONEY : typedAccountAmount(opening.value)
-  return amount !== null && overdrawn.value ? negateAccountMoney(amount) : amount
+  const amount = fields.value.opening.trim() === '' ? ZERO_ACCOUNT_MONEY : typedAccountAmount(fields.value.opening)
+  return amount !== null && fields.value.overdrawn ? negateAccountMoney(amount) : amount
 })
-const openedDay = computed(() => parseCivilDate(openedOn.value))
+const openedDay = computed(() => parseCivilDate(fields.value.openedOn))
 /** What moving the start day to the day typed does, or null for a new account and for the day it starts on now. */
 const move = computed(() => {
   const book = state.workbook
@@ -142,7 +141,7 @@ const cutover = computed(() => (move.value?.direction === 'later' && deletesReco
 watch(
   () => move.value?.opening ?? null,
   (worked) => {
-    if (account.value !== null) showOpening(worked ?? account.value.opening)
+    if (account.value !== null && form.value !== null) Object.assign(form.value, openingFields(worked ?? account.value.opening))
   },
 )
 
@@ -190,16 +189,16 @@ const shownHandover = computed(() => {
 const deletes = computed(() => cutover.value !== null || shownHandover.value !== null)
 
 /** None on cash, which no card pays from. */
-const typedCards = computed(() => (kind.value === 'cash' ? NEW_ACCOUNT_DEFAULTS.cards : cardsOfText(cards.value)))
+const typedCards = computed(() => (kind.value === 'cash' ? NEW_ACCOUNT_DEFAULTS.cards : cardsOfText(fields.value.cards)))
 
-const pickedCurrency = computed(() => CURRENCY_CODES.find((code) => code === currency.value) ?? null)
+const pickedCurrency = computed(() => CURRENCY_CODES.find((code) => code === fields.value.currency) ?? null)
 
 const errors = computed(() => ({
-  name: name.value.trim() === '' ? words.form.nameError : null,
+  name: fields.value.name.trim() === '' ? words.form.nameError : null,
   opening: openingAmount.value === null ? words.form.anAmount : null,
   openedOn: openedDay.value === null ? spendingWords.form.aDate(civilDate(2026, 1, 1)) : null,
   cards: typedCards.value === null ? words.form.cardsError : null,
-  iban: sourcesRefusal({ kind: kind.value, iban: iban.value, sources: pickedSources.value ?? BY_HAND_SOURCES }, account.value, settings.value) === null ? null : words.rowsFromChoice.ibanNeeded,
+  iban: sourcesRefusal({ kind: kind.value, iban: fields.value.iban, sources: pickedSources.value ?? BY_HAND_SOURCES }, account.value, settings.value) === null ? null : words.rowsFromChoice.ibanNeeded,
   periods: pickedSources.value === null ? words.rowsFromChoice.dayNeeded : null,
 }))
 
@@ -212,14 +211,15 @@ async function save(): Promise<void> {
   const sources = pickedSources.value
   if (Object.values(errors.value).some((error) => error !== null) || amount === null || day === null || code === null || typedCardList === null || sources === null) return
   const before = account.value
+  const typed = fields.value
   const saved = newAccount({
-    name: name.value,
-    kind: kind.value,
-    bank: bank.value.trim() === '' ? null : bank.value.trim(),
+    name: typed.name,
+    kind: typed.kind,
+    bank: typed.bank.trim() === '' ? null : typed.bank.trim(),
     currency: code,
     opening: amount,
     openedOn: day,
-    iban: iban.value,
+    iban: typed.iban,
     cards: typedCardList,
     sources,
     closed: before?.closed ?? NEW_ACCOUNT_DEFAULTS.closed,
@@ -230,24 +230,27 @@ async function save(): Promise<void> {
     before === null || records === null
       ? await writes.write(words.form.added, (unit) => unit.of(ACCOUNT_WRITES).add(saved), { failedTitle: spendingWords.form.notAdded })
       : await writes.write(words.form.saved, (unit) => changeAccount(unit, records, before, { ...saved, id: before.id }, move.value, handover.value), { failedTitle: spendingWords.form.notSaved })
-  if (written) page.value?.leave(before === null ? SPENDING_ACCOUNTS_ROUTE : accountLink(before))
+  if (!written) return
+  leaving.value = true
+  page.value?.leave(before === null ? SPENDING_ACCOUNTS_ROUTE : accountLink(before))
 }
 
 async function closeOrReopen(): Promise<void> {
   const before = account.value
   if (before === null) return
   const title = before.closed ? words.form.reopened : words.form.closedToast
-  if (await writes.write(title, (unit) => unit.of(ACCOUNT_WRITES).change(before, { ...before, closed: !before.closed }), { key: 'close', failedTitle: spendingWords.form.notSaved }))
-    page.value?.leave(accountLink(before))
+  if (!(await writes.write(title, (unit) => unit.of(ACCOUNT_WRITES).change(before, { ...before, closed: !before.closed }), { key: 'close', failedTitle: spendingWords.form.notSaved }))) return
+  leaving.value = true
+  page.value?.leave(accountLink(before))
 }
 
 async function remove(): Promise<void> {
   const before = account.value
   if (before === null) return
-  deleting.value = true
+  leaving.value = true
   if (await writes.write(words.form.deleted, (unit) => unit.of(ACCOUNT_WRITES).remove(before), { key: 'delete', failedTitle: spendingWords.form.notDeleted }))
     page.value?.leaveTo(SPENDING_ACCOUNTS_ROUTE)
-  else deleting.value = false
+  else leaving.value = false
 }
 </script>
 
@@ -260,7 +263,7 @@ async function remove(): Promise<void> {
     :description="adding ? words.form.description : (account?.name ?? '')"
     :missing="missing"
     form-id="spending-account"
-    :changed="changed && !deleting"
+    :changed="changed"
     :adding="adding"
     :other-save="!adding && deletes ? { label: words.form.cutover.save, icon: 'i-lucide-trash-2', color: 'error' } : null"
     :loading="writes.saving('save')"
@@ -271,36 +274,36 @@ async function remove(): Promise<void> {
     data-testid="spending-account-edit-page"
     @save="save"
   >
-    <FormGrid>
+    <FormGrid v-if="form !== null">
       <UFormField :label="words.form.name" :error="(tried && errors.name) || false" class="sm:col-span-2">
-        <UInput v-model="name" :placeholder="words.form.namePlaceholder" class="w-full" data-testid="spending-account-name" />
+        <UInput v-model="form.name" :placeholder="words.form.namePlaceholder" class="w-full" data-testid="spending-account-name" />
       </UFormField>
       <UFormField :label="words.form.kind" class="sm:col-span-2">
-        <ChoiceButtons v-model="kind" :options="KIND_OPTIONS" :label="words.form.kind" data-testid="spending-account-kind" />
+        <ChoiceButtons v-model="form.kind" :options="KIND_OPTIONS" :label="words.form.kind" data-testid="spending-account-kind" />
       </UFormField>
-      <UFormField v-if="kind !== 'cash'" :label="words.rowsFromChoice.label" :help="sourcesHelp" class="sm:col-span-2">
-        <SourcePeriodsField v-model="periods" :options="sourceOptions" :errors="periodErrors" />
+      <UFormField v-if="form.kind !== 'cash'" :label="words.rowsFromChoice.label" :help="sourcesHelp" class="sm:col-span-2">
+        <SourcePeriodsField v-model="form.periods" :options="sourceOptions" :errors="periodErrors" />
       </UFormField>
-      <UFormField v-if="kind !== 'cash'" :label="words.form.iban" :error="(tried && errors.iban) || false" class="sm:col-span-2">
-        <UInput v-model="iban" autocomplete="off" spellcheck="false" class="w-full" data-testid="spending-account-iban" />
+      <UFormField v-if="form.kind !== 'cash'" :label="words.form.iban" :error="(tried && errors.iban) || false" class="sm:col-span-2">
+        <UInput v-model="form.iban" autocomplete="off" spellcheck="false" class="w-full" data-testid="spending-account-iban" />
       </UFormField>
-      <UFormField v-if="kind !== 'cash'" :label="words.form.cards" :help="words.form.cardsHelp" :error="(tried && errors.cards) || false" class="sm:col-span-2">
-        <UInput v-model="cards" autocomplete="off" spellcheck="false" class="w-full" data-testid="spending-account-cards" />
+      <UFormField v-if="form.kind !== 'cash'" :label="words.form.cards" :help="words.form.cardsHelp" :error="(tried && errors.cards) || false" class="sm:col-span-2">
+        <UInput v-model="form.cards" autocomplete="off" spellcheck="false" class="w-full" data-testid="spending-account-cards" />
       </UFormField>
-      <UFormField v-if="kind !== 'cash'" :label="words.form.bank">
-        <BankNameField v-model="bank" :banks="banks" :iban="iban" data-testid="spending-account-bank" />
+      <UFormField v-if="form.kind !== 'cash'" :label="words.form.bank">
+        <BankNameField v-model="form.bank" :banks="banks" :iban="form.iban" data-testid="spending-account-bank" />
       </UFormField>
       <UFormField :label="words.form.currency" v-bind="hasEntries ? { help: words.form.currencyKept } : {}">
-        <CurrencySelect v-model="currency" :search="words.form.findCurrency" :disabled="hasEntries" class="w-full" data-testid="spending-account-currency" />
+        <CurrencySelect v-model="form.currency" :search="words.form.findCurrency" :disabled="hasEntries" class="w-full" data-testid="spending-account-currency" />
       </UFormField>
       <div class="flex flex-col gap-2">
         <UFormField :label="words.form.opening" :help="words.form.openingHelp" :error="(tried && errors.opening) || false">
-          <MoneyInput v-model="opening" :placeholder="spendingWords.form.amountPlaceholder" class="w-full" data-testid="spending-account-opening" />
+          <MoneyInput v-model="form.opening" :placeholder="spendingWords.form.amountPlaceholder" class="w-full" data-testid="spending-account-opening" />
         </UFormField>
-        <USwitch v-model="overdrawn" :label="words.form.overdrawn" class="min-h-11" data-testid="spending-account-overdrawn" />
+        <USwitch v-model="form.overdrawn" :label="words.form.overdrawn" class="min-h-11" data-testid="spending-account-overdrawn" />
       </div>
       <UFormField :id="periodFieldId(0)" :label="words.form.openedOn" :error="(tried && errors.openedOn) || false" v-bind="earlierFromBank ? { help: words.form.earlierStart } : {}">
-        <DayField v-model="openedOn" class="w-full" data-testid="spending-account-opened-on" />
+        <DayField v-model="form.openedOn" class="w-full" data-testid="spending-account-opened-on" />
       </UFormField>
       <UAlert v-if="shownCutover !== null" :icon="TONE_ICONS.warning" color="warning" variant="subtle" :title="shownCutover.title" data-testid="spending-account-cutover">
         <template #description>

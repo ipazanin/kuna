@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef, watch } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 import { useRoute } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UFormField from '@nuxt/ui/components/FormField.vue'
@@ -21,7 +21,6 @@ import { words as spendingWords } from '../../words'
 import { words } from './words'
 import { looksAlike, swatchOf } from '../../../../shared/charts/swatches'
 import { listInWords } from '../../../../shared/text/listInWords'
-import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import { recordsOf } from '../../../../shared/storage/domain/recordsRead'
 import { useRecordWrites } from '../../../../shared/storage/presentation/useRecordWrites'
 import { plural } from '../../../../shared/text/translation'
@@ -29,7 +28,8 @@ import AppDialog from '../../../../shared/ui/AppDialog.vue'
 import ColourSwatchPicker from '../../../../shared/ui/ColourSwatchPicker.vue'
 import EditPage from '../../../../shared/ui/EditPage.vue'
 import FormGrid from '../../../../shared/ui/FormGrid.vue'
-import { detailsStateOf } from '../../../../shared/ui/detailsPage'
+import { useHeldRecord } from '../../../../shared/ui/detailsPage'
+import { useEditPageForm } from '../../../../shared/ui/useEditPageForm'
 import { useTried } from '../../../../shared/ui/useTried'
 
 /**
@@ -44,45 +44,39 @@ const page = useTemplateRef('page')
 
 const categories = computed(() => store.state.workbook?.categories ?? [])
 const editing = computed(() => route.path === SPENDING_CATEGORY_EDIT_ROUTE)
-/** The category to change, held while its delete runs so the page shows no not-found state before it leaves. */
-const held = ref<Category | null>(null)
-const deleting = ref(false)
-const before = computed(() => {
-  if (!editing.value) return null
-  return categoryNamed(categories.value, route.query.category) ?? (deleting.value ? held.value : null)
-})
+const named = computed(() => (editing.value ? categoryNamed(categories.value, route.query.category) : null))
 /** The group a new category goes in, or null for a new group. */
 const group = computed(() => (editing.value ? null : categoryNamed(categories.value, route.query.group)))
+
+/** The category the page starts from: the one to change, or a new one with an id of its own. */
+const start = ref<Category>(newCategory({ name: '', kind: 'spending', parent: null, order: 0, colour: '', ...NEW_CATEGORY_DEFAULTS }))
+
+const { form, leaving, changed, pageState } = useEditPageForm({
+  books: store.state,
+  address: [editing, () => route.query.category, () => route.query.group],
+  found: () => !editing.value || named.value !== null,
+  fill: () => {
+    start.value = named.value ?? newCategory({ name: '', kind: group.value?.kind ?? 'spending', parent: group.value?.id ?? null, order: 0, colour: '', ...NEW_CATEGORY_DEFAULTS })
+    return { name: start.value.name, parent: start.value.parent, colour: start.value.colour, hidden: start.value.hidden }
+  },
+})
+/** The category to change, held while a save or delete leaves, so the page shows no not-found state before it leaves. */
+const { record: before } = useHeldRecord(
+  () => named.value,
+  () => leaving.value,
+)
 const fixed = computed(() => before.value !== null && isFixedKind(before.value.kind))
-const pageState = computed(() => detailsStateOf(store.state, !editing.value || before.value !== null))
 
 const back = computed(() => (before.value === null ? { to: SPENDING_SORTING_ROUTE, label: words.page.allCategories } : { to: categoryLink(before.value), label: before.value.name }))
 const missing = { title: screenWords.category, line: words.page.missing, description: words.page.missingHelp, icon: 'i-lucide-folder-x' }
 
-/** The category the page starts from: the one to change, or a new one with an id of its own. */
-const start = ref<Category>(newCategory({ name: '', kind: 'spending', parent: null, order: 0, colour: '', ...NEW_CATEGORY_DEFAULTS }))
-const name = ref('')
-const parent = ref<RecordId | null>(null)
-const colour = ref('')
-const hidden = ref(NEW_CATEGORY_DEFAULTS.hidden)
+const name = computed(() => form.value?.name ?? '')
+const parent = computed(() => form.value?.parent ?? null)
+const colour = computed(() => form.value?.colour ?? '')
+const hidden = computed(() => form.value?.hidden ?? NEW_CATEGORY_DEFAULTS.hidden)
 const { tried, markTried, clearTried } = useTried()
 /** The category picked to take the entries, or blank while none is, which shows the placeholder. */
 const target = ref('')
-
-/** Fills the fields once the books are read, and again for another category, never over what the person typed. */
-watch(
-  [() => store.state.workbook !== null, () => before.value?.id, () => group.value?.id],
-  ([read]) => {
-    if (!read || deleting.value) return
-    const shown = before.value
-    start.value = shown ?? newCategory({ name: '', kind: group.value?.kind ?? 'spending', parent: group.value?.id ?? null, order: 0, colour: '', ...NEW_CATEGORY_DEFAULTS })
-    name.value = start.value.name
-    parent.value = start.value.parent
-    colour.value = start.value.colour
-    hidden.value = start.value.hidden
-  },
-  { immediate: true },
-)
 
 /** The category as the page would write it, last among its new siblings when it is new or changes group. */
 const typed = computed((): Category => {
@@ -90,9 +84,6 @@ const typed = computed((): Category => {
   const order = moved ? lastOrder(siblingsUnder(categories.value, parent.value, start.value.kind).filter((sibling) => sibling.id !== start.value.id)) : start.value.order
   return fixed.value ? { ...start.value, name: name.value.trim() } : { ...start.value, name: name.value.trim(), parent: parent.value, order, colour: colour.value, hidden: hidden.value }
 })
-const changed = computed(
-  () => typed.value.name !== start.value.name || typed.value.parent !== start.value.parent || typed.value.colour !== start.value.colour || typed.value.hidden !== start.value.hidden,
-)
 
 const groupItems = computed(() => categoryTree(categories.value, [start.value.kind]).map((entry) => ({ label: entry.group.name, value: entry.group.id })))
 
@@ -178,7 +169,9 @@ async function save(): Promise<void> {
     changing === null
       ? await writes.write(words.added, (unit) => unit.of(CATEGORY_WRITES).add(category), { failedTitle: spendingWords.form.notAdded })
       : await writes.write(words.saved, (unit) => unit.of(CATEGORY_WRITES).change(changing, category), { failedTitle: spendingWords.form.notSaved })
-  if (done) page.value?.leave(changing === null ? SPENDING_SORTING_ROUTE : categoryLink(changing))
+  if (!done) return
+  leaving.value = true
+  page.value?.leave(changing === null ? SPENDING_SORTING_ROUTE : categoryLink(changing))
 }
 
 const deleteOpen = ref(false)
@@ -195,11 +188,10 @@ async function remove(): Promise<void> {
   const records = store.state.records
   const into = categories.value.find((other) => other.id === target.value)
   if (category === null || records === null || into === undefined) return
-  held.value = category
-  deleting.value = true
+  leaving.value = true
   const done = await writes.write(words.deleted, (unit) => deleteInto(unit, records, category, into), { key: 'delete', failedTitle: spendingWords.form.notDeleted })
   if (!done) {
-    deleting.value = false
+    leaving.value = false
     return
   }
   deleteOpen.value = false
@@ -216,7 +208,7 @@ async function remove(): Promise<void> {
     :description="description"
     :missing="missing"
     form-id="spending-category"
-    :changed="changed && !deleting"
+    :changed="changed"
     :adding="before === null"
     :loading="writes.saving('save')"
     :disabled="writes.busy.value || writes.refused.value"
@@ -225,18 +217,18 @@ async function remove(): Promise<void> {
     data-testid="spending-category-edit-page"
     @save="save"
   >
-    <FormGrid>
+    <FormGrid v-if="form !== null">
       <UFormField :label="words.edit.name" :error="(tried && errors.name) || false">
-        <UInput v-model="name" class="w-full" data-testid="spending-category-name" />
+        <UInput v-model="form.name" class="w-full" data-testid="spending-category-name" />
       </UFormField>
       <template v-if="!fixed">
-        <UFormField v-if="parent !== null" :label="words.edit.group">
-          <USelect v-model="parent" :items="groupItems" class="w-full" data-testid="spending-category-group" />
+        <UFormField v-if="form.parent !== null" :label="words.edit.group">
+          <USelect v-model="form.parent" :items="groupItems" class="w-full" data-testid="spending-category-group" />
         </UFormField>
         <UFormField :label="words.edit.colour">
-          <ColourSwatchPicker v-model="colour" :title="words.edit.colourOf(typed.name)" :blank="blankColour" :warning="lookalikes" />
+          <ColourSwatchPicker v-model="form.colour" :title="words.edit.colourOf(typed.name)" :blank="blankColour" :warning="lookalikes" />
         </UFormField>
-        <USwitch v-model="hidden" :label="words.edit.hide" :description="words.edit.hideHelp" data-testid="spending-category-hidden" />
+        <USwitch v-model="form.hidden" :label="words.edit.hide" :description="words.edit.hideHelp" data-testid="spending-category-hidden" />
         <p v-if="kept !== null" class="max-w-prose type-aside" data-testid="spending-category-kept">{{ kept }}</p>
       </template>
     </FormGrid>

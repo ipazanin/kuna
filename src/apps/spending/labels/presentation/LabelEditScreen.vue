@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef, watch } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { useRoute } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UFormField from '@nuxt/ui/components/FormField.vue'
@@ -17,7 +17,8 @@ import { useRecordWrites } from '../../../../shared/storage/presentation/useReco
 import { plural } from '../../../../shared/text/translation'
 import EditPage from '../../../../shared/ui/EditPage.vue'
 import FormGrid from '../../../../shared/ui/FormGrid.vue'
-import { detailsStateOf, useHeldRecord } from '../../../../shared/ui/detailsPage'
+import { useHeldRecord } from '../../../../shared/ui/detailsPage'
+import { useEditPageForm } from '../../../../shared/ui/useEditPageForm'
 import { useTried } from '../../../../shared/ui/useTried'
 import { words as sharedWords } from '../../../../shared/ui/words'
 
@@ -29,23 +30,22 @@ const route = useRoute()
 const page = useTemplateRef('page')
 
 const adding = computed(() => route.path !== SPENDING_LABEL_EDIT_ROUTE)
-const deleting = ref(false)
+const named = computed(() => (adding.value || state.workbook === null ? null : labelNamed(state.workbook.labels, route.query.label)))
+const { form, leaving, changed, pageState } = useEditPageForm({
+  books: state,
+  address: [adding, () => route.query.label],
+  found: () => adding.value || named.value !== null,
+  fill: () => ({ name: named.value?.name ?? '' }),
+})
+/** The label while the page shows it, held while a save or delete leaves, so its title and Delete stay until the page is gone. */
 const { record: label } = useHeldRecord(
-  () => (adding.value || state.workbook === null ? null : labelNamed(state.workbook.labels, route.query.label)),
-  () => deleting.value,
+  () => named.value,
+  () => leaving.value,
 )
-const pageState = computed(() => detailsStateOf(state, adding.value || label.value !== null))
+const name = computed(() => form.value?.name ?? '')
 
 const back = computed(() => (adding.value || label.value === null ? { to: SPENDING_LABELS_LINK, label: words.page.allLabels } : { to: labelLink(label.value), label: label.value.name }))
 const missing = { title: screenWords.label, line: words.page.missing, description: words.page.missingHelp, icon: 'i-lucide-tag' }
-
-const name = ref('')
-watch(
-  () => label.value?.id,
-  () => (name.value = label.value?.name ?? ''),
-  { immediate: true },
-)
-const changed = computed(() => name.value !== (label.value?.name ?? ''))
 
 const { tried, markTried } = useTried()
 const error = computed(() => {
@@ -69,16 +69,18 @@ async function save(): Promise<void> {
     changing === null
       ? await writes.write(words.added, (unit) => addLabel(unit, newLabel(name.value)), { failedTitle: spendingWords.form.notAdded })
       : await writes.write(words.saved, (unit) => renameLabel(unit, changing, name.value), { failedTitle: spendingWords.form.notSaved })
-  if (done) page.value?.leave(changing === null ? SPENDING_LABELS_LINK : labelLink(changing))
+  if (!done) return
+  leaving.value = true
+  page.value?.leave(changing === null ? SPENDING_LABELS_LINK : labelLink(changing))
 }
 
 async function remove(): Promise<void> {
   const shown = label.value
   const records = state.records
   if (shown === null || records === null) return
-  deleting.value = true
+  leaving.value = true
   if (await writes.write(words.deleted, (unit) => deleteLabel(unit, records, shown), { key: 'delete', failedTitle: spendingWords.form.notDeleted })) page.value?.leaveTo(SPENDING_LABELS_LINK)
-  else deleting.value = false
+  else leaving.value = false
 }
 </script>
 
@@ -91,7 +93,7 @@ async function remove(): Promise<void> {
     :description="adding ? '' : (label?.name ?? '')"
     :missing="missing"
     form-id="spending-label"
-    :changed="changed && !deleting"
+    :changed="changed"
     :adding="adding"
     :loading="writes.saving('save')"
     :disabled="writes.busy.value || writes.refused.value"
@@ -100,9 +102,9 @@ async function remove(): Promise<void> {
     data-testid="spending-label-edit-page"
     @save="save"
   >
-    <FormGrid>
+    <FormGrid v-if="form !== null">
       <UFormField :label="words.page.name" :error="(tried && error) || false" :help="!adding && carrying > 0 ? words.deleteHelp(plural(words.entries(carrying), carrying)) : ''" class="sm:col-span-2">
-        <UInput v-model="name" class="w-full" data-testid="label-name" />
+        <UInput v-model="form.name" class="w-full" data-testid="label-name" />
       </UFormField>
     </FormGrid>
     <template #start>

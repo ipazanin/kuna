@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef, watch } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { useRoute } from 'vue-router'
 
 import { deleteRecipe, newRecipeId, saveRecipe } from '../application/recipeWrites'
@@ -17,8 +17,10 @@ import { draftOfRecipe } from '../../../../shared/recipes/domain/tableRecipeDraf
 import type { TableRecipeDraft } from '../../../../shared/recipes/domain/tableRecipeDraft'
 import { NO_RECIPE_ERRORS, recipeErrorsOf } from '../../../../shared/recipes/presentation/recipeErrors'
 import RecipeEditPage from '../../../../shared/recipes/presentation/RecipeEditPage.vue'
+import type { RecipeForm } from '../../../../shared/recipes/presentation/RecipeEditPage.vue'
 import { useRecordWrites } from '../../../../shared/storage/presentation/useRecordWrites'
-import { detailsStateOf, useHeldRecord } from '../../../../shared/ui/detailsPage'
+import { useHeldRecord } from '../../../../shared/ui/detailsPage'
+import { useEditPageForm } from '../../../../shared/ui/useEditPageForm'
 
 /**
  * Adds a statement recipe, or edits the one `?recipe=` names. Opened from Import it picks columns from the header row of the file
@@ -36,14 +38,24 @@ const NEW_DRAFT: TableRecipeDraft = { name: '', date: { column: '', format: 'dd.
 const book = computed(() => store.state.workbook)
 const adding = computed(() => route.path !== SPENDING_RECIPE_EDIT_ROUTE)
 const fromImport = computed(() => recipeFromImport(route.query))
-const deleting = ref(false)
-const { record: recipe } = useHeldRecord(
-  () => (adding.value || book.value === null ? null : recipeNamed(book.value.recipes, route.query.recipe)),
-  () => deleting.value,
-)
+const named = computed(() => (adding.value || book.value === null ? null : recipeNamed(book.value.recipes, route.query.recipe)))
 /** The recipe as the editor holds it, or null for one written in a way the editor cannot hold, which only its page deletes. */
-const opened = computed(() => (recipe.value === null ? null : draftOfRecipe(recipe.value.recipe, STATEMENT_RECIPE_FIELDS)))
-const pageState = computed(() => detailsStateOf(store.state, adding.value || opened.value !== null))
+const editable = computed(() => (named.value === null ? null : draftOfRecipe(named.value.recipe, STATEMENT_RECIPE_FIELDS)))
+const { form, leaving, changed, pageState } = useEditPageForm({
+  books: store.state,
+  address: [adding, () => route.query.recipe],
+  found: () => adding.value || editable.value !== null,
+  fill: (): RecipeForm => ({
+    draft: editable.value ?? NEW_DRAFT,
+    bank: named.value?.bank ?? '',
+    currency: named.value === null ? EURO : (named.value.currency ?? ''),
+  }),
+})
+/** The recipe while the page shows it, held while a save or delete leaves, so its title and Delete stay until the page is gone. */
+const { record: recipe } = useHeldRecord(
+  () => named.value,
+  () => leaving.value,
+)
 
 const back = computed(() => {
   if (fromImport.value) return { to: SPENDING_IMPORT_LINK, label: words.tabs.import }
@@ -59,30 +71,13 @@ const columns = computed(() => {
   return at === null ? null : loaded.cells.texts[at]!.filter((cell) => cell.trim() !== '')
 })
 
-const draft = ref<TableRecipeDraft>(NEW_DRAFT)
-const bank = ref('')
-const currency = ref<string>(EURO)
 const newId = newRecipeId()
 
-const fieldsKey = (): string => JSON.stringify([draft.value, bank.value, currency.value])
-const openedKey = ref('')
-
-// The fields start from the recipe once the books are read, and again when the address names another one.
-watch(
-  [() => book.value !== null, () => recipe.value?.id],
-  ([read]) => {
-    if (!read || deleting.value) return
-    draft.value = opened.value ?? NEW_DRAFT
-    bank.value = recipe.value?.bank ?? ''
-    currency.value = recipe.value === null ? EURO : (recipe.value.currency ?? '')
-    openedKey.value = fieldsKey()
-  },
-  { immediate: true },
-)
-const changed = computed(() => fieldsKey() !== openedKey.value)
-
 const banks = computed(() => bankNamesOf([...(book.value?.accounts ?? []), ...(book.value?.recipes ?? [])]))
-const made = computed(() => statementRecipeOf(recipe.value?.id ?? newId, draft.value, bank.value, currencyCodeOf(currency.value)))
+const made = computed(() => {
+  const typed = form.value ?? { draft: NEW_DRAFT, bank: '', currency: EURO }
+  return statementRecipeOf(recipe.value?.id ?? newId, typed.draft, typed.bank, currencyCodeOf(typed.currency))
+})
 const errors = computed(() =>
   'problems' in made.value ? recipeErrorsOf(made.value.problems.map((problem) => ({ place: placeOfStatementProblem(problem), text: recipeWords.problems[problem.kind] }))) : NO_RECIPE_ERRORS,
 )
@@ -90,27 +85,25 @@ const errors = computed(() =>
 async function save(): Promise<void> {
   if (!('saved' in made.value)) return
   const { saved } = made.value
-  if (await writes.write(recipeWords.page.saved, (unit) => saveRecipe(unit, recipe.value, saved), { key: 'save', failedTitle: recipeWords.page.notSaved })) {
-    page.value?.leave(fromImport.value ? SPENDING_IMPORT_LINK : recipeLink(saved))
-  }
+  if (!(await writes.write(recipeWords.page.saved, (unit) => saveRecipe(unit, recipe.value, saved), { key: 'save', failedTitle: recipeWords.page.notSaved }))) return
+  leaving.value = true
+  page.value?.leave(fromImport.value ? SPENDING_IMPORT_LINK : recipeLink(saved))
 }
 
 async function remove(): Promise<void> {
   const shown = recipe.value
   if (shown === null) return
-  deleting.value = true
+  leaving.value = true
   if (await writes.write(recipeWords.page.deleted, (unit) => deleteRecipe(unit, shown), { key: 'delete', failedTitle: recipeWords.page.notDeleted })) {
     page.value?.leaveTo(fromImport.value ? SPENDING_IMPORT_LINK : SPENDING_SETTINGS_ROUTE)
-  } else deleting.value = false
+  } else leaving.value = false
 }
 </script>
 
 <template>
   <RecipeEditPage
     ref="page"
-    v-model:draft="draft"
-    v-model:bank="bank"
-    v-model:currency="currency"
+    v-model:form="form"
     :back="back"
     :state="pageState"
     :title="adding ? screenWords.newRecipe : screenWords.editRecipe"

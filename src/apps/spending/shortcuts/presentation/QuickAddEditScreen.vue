@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef, watch } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 import { useRoute } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UFormField from '@nuxt/ui/components/FormField.vue'
@@ -36,7 +36,8 @@ import FormGrid from '../../../../shared/ui/FormGrid.vue'
 import LabelsSelect from '../../../../shared/ui/LabelsSelect.vue'
 import MoneyInput from '../../../../shared/ui/MoneyInput.vue'
 import SplitPart from '../../../../shared/ui/SplitPart.vue'
-import { detailsStateOf } from '../../../../shared/ui/detailsPage'
+import { useHeldRecord } from '../../../../shared/ui/detailsPage'
+import { useEditPageForm } from '../../../../shared/ui/useEditPageForm'
 import { useTried } from '../../../../shared/ui/useTried'
 import { words as uiWords } from '../../../../shared/ui/words'
 
@@ -64,65 +65,58 @@ const blankPart = (): PartField => partField({ amount: '', category: '', note: '
 
 const book = computed(() => store.state.workbook)
 const editing = computed(() => route.path === SPENDING_QUICK_ADD_EDIT_ROUTE)
-/** The quick add to change, held while its delete runs so the page shows no not-found state before it leaves. */
-const kept = ref<ShortcutWithParts | null>(null)
-const deleting = ref(false)
-const held = computed(() => {
-  if (!editing.value || book.value === null) return null
-  return quickAddNamed(shortcutsWithParts(book.value), route.query['quick-add']) ?? (deleting.value ? kept.value : null)
+const named = computed(() => (!editing.value || book.value === null ? null : quickAddNamed(shortcutsWithParts(book.value), route.query['quick-add'])))
+const created = ref<readonly Label[]>([])
+
+/** The accounts a quick add can write to: those that take rows by hand today, and the one it names already. */
+function accountItemsFor(shown: ShortcutWithParts | null) {
+  return (book.value?.accounts ?? [])
+    .filter((candidate) => takesNewRowsByHand(candidate, today()) || candidate.id === shown?.shortcut.account)
+    .map((candidate) => ({ label: candidate.name, value: candidate.id as string, description: candidate.currency }))
+}
+
+const { form, leaving, changed, pageState } = useEditPageForm({
+  books: store.state,
+  address: [editing, () => route.query['quick-add']],
+  found: () => !editing.value || named.value !== null,
+  fill: () => {
+    const shown = named.value
+    created.value = []
+    return {
+      name: shown?.shortcut.name ?? '',
+      account: shown?.shortcut.account ?? accountItemsFor(null)[0]?.value ?? '',
+      payee: shown?.shortcut.payee ?? '',
+      kind: (shown?.parts[0]?.amount ?? -1) < 0 ? ('out' as const) : ('in' as const),
+      parts:
+        shown === null ? [blankPart()] : shown.parts.map((part) => partField({ amount: amountForTyping(absAccountMoney(part.amount)), category: part.category, note: part.note, labels: part.labels })),
+    }
+  },
 })
-const pageState = computed(() => detailsStateOf(store.state, !editing.value || held.value !== null))
+/** The quick add to change, held while a save or delete leaves, so the page shows no not-found state before it leaves. */
+const { record: held } = useHeldRecord(
+  () => named.value,
+  () => leaving.value,
+)
 const heldName = computed(() => (held.value === null ? '' : held.value.shortcut.name === '' ? held.value.shortcut.payee : held.value.shortcut.name))
 const back = computed(() => (held.value === null ? { to: SPENDING_QUICK_ADDS_ROUTE, label: words.page.allQuickAdds } : { to: quickAddLink(held.value.shortcut), label: heldName.value }))
 const missing = { title: screenWords.quickAdd, line: words.page.missing, description: words.page.missingHelp, icon: 'i-lucide-zap' }
 
-const name = ref('')
-const account = ref('')
-const payee = ref('')
-const kind = ref<'out' | 'in'>('out')
-const parts = ref<PartField[]>([blankPart()])
-const created = ref<readonly Label[]>([])
+const account = computed(() => form.value?.account ?? '')
+const kind = computed(() => form.value?.kind ?? 'out')
+const parts = computed((): readonly PartField[] => form.value?.parts ?? [])
 const { tried, markTried } = useTried()
 
 const categories = computed(() => book.value?.categories ?? [])
 const labelChoices = computed(() => [...(book.value?.labels ?? []), ...created.value])
 /** A part shows Labels only while the book has a label to choose. */
 const labelling = computed(() => labelChoices.value.length > 0)
-const accountItems = computed(() =>
-  (book.value?.accounts ?? [])
-    .filter((candidate) => takesNewRowsByHand(candidate, today()) || candidate.id === held.value?.shortcut.account)
-    .map((candidate) => ({ label: candidate.name, value: candidate.id as string, description: candidate.currency })),
-)
+const accountItems = computed(() => accountItemsFor(held.value))
 const currency = computed(() => book.value?.accounts.find((candidate) => candidate.id === account.value)?.currency ?? '')
 const kindOptions = [
   { value: 'out' as const, label: entryWords.edit.kinds.out },
   { value: 'in' as const, label: entryWords.edit.kinds.in },
 ]
 const categoryItems = computed(() => entryCategoryChoices(categories.value, kind.value, null))
-
-/** The fields as the page starts them, which `changed` compares with. */
-const start = ref('')
-const fieldsNow = (): string => JSON.stringify([name.value, account.value, payee.value, kind.value, parts.value.map((field) => [field.amount, field.category, field.note, field.labels])])
-
-/** Fills the fields once the books are read, and again for another quick add, never over what the person typed. */
-watch(
-  [() => book.value !== null, () => held.value?.shortcut.id],
-  ([read]) => {
-    if (!read || deleting.value) return
-    const shown = held.value
-    name.value = shown?.shortcut.name ?? ''
-    account.value = shown?.shortcut.account ?? accountItems.value[0]?.value ?? ''
-    payee.value = shown?.shortcut.payee ?? ''
-    kind.value = (shown?.parts[0]?.amount ?? -1) < 0 ? 'out' : 'in'
-    parts.value =
-      shown === null ? [blankPart()] : shown.parts.map((part) => partField({ amount: amountForTyping(absAccountMoney(part.amount)), category: part.category, note: part.note, labels: part.labels }))
-    created.value = []
-    start.value = fieldsNow()
-  },
-  { immediate: true },
-)
-
-const changed = computed(() => fieldsNow() !== start.value)
 
 /** The labels with the one a typed name names: a label already there, or a new one Save adds. A blank name adds none. */
 function withTyped(field: PartField, typed: string): void {
@@ -186,15 +180,15 @@ function labelsError(index: number): string | null {
 const draft = computed((): ShortcutDraft | null => {
   const onAccount = pickedAccount.value
   if (onAccount === null || readyParts.value.length !== parts.value.length || readyParts.value.length === 0 || problems.value.some((problem) => problem !== null)) return null
-  return { name: name.value, account: onAccount.id, payee: payee.value, parts: readyParts.value }
+  return { name: form.value?.name ?? '', account: onAccount.id, payee: form.value?.payee ?? '', parts: readyParts.value }
 })
 
 function addPart(): void {
-  parts.value = [...parts.value, blankPart()]
+  if (form.value !== null) form.value.parts = [...form.value.parts, blankPart()]
 }
 
 function removePart(key: number): void {
-  parts.value = parts.value.filter((field) => field.key !== key)
+  if (form.value !== null) form.value.parts = form.value.parts.filter((field) => field.key !== key)
 }
 
 async function save(): Promise<void> {
@@ -214,16 +208,17 @@ async function save(): Promise<void> {
     },
     { failedTitle: shown === null ? spendingWords.form.notAdded : spendingWords.form.notSaved },
   )
-  if (written) page.value?.leave(shown === null ? SPENDING_QUICK_ADDS_ROUTE : quickAddLink(shown.shortcut))
+  if (!written) return
+  leaving.value = true
+  page.value?.leave(shown === null ? SPENDING_QUICK_ADDS_ROUTE : quickAddLink(shown.shortcut))
 }
 
 async function remove(): Promise<void> {
   const shown = held.value
   if (shown === null) return
-  kept.value = shown
-  deleting.value = true
+  leaving.value = true
   if (!(await writes.write(words.edit.deleted, (unit) => deleteShortcut(unit, shown), { key: 'delete', failedTitle: spendingWords.form.notDeleted }))) {
-    deleting.value = false
+    leaving.value = false
     return
   }
   page.value?.leaveTo(SPENDING_QUICK_ADDS_ROUTE)
@@ -239,7 +234,7 @@ async function remove(): Promise<void> {
     :description="held === null ? words.edit.description : heldName"
     :missing="missing"
     form-id="spending-shortcut"
-    :changed="changed && !deleting"
+    :changed="changed"
     :adding="!editing"
     :loading="writes.saving('save')"
     :disabled="writes.busy.value || writes.refused.value"
@@ -248,18 +243,18 @@ async function remove(): Promise<void> {
     data-testid="spending-shortcut-edit-page"
     @save="save"
   >
-    <FormGrid>
+    <FormGrid v-if="form !== null">
       <UFormField :label="words.edit.name" :help="words.edit.nameHelp">
-        <UInput v-model="name" class="w-full" data-testid="spending-shortcut-name" />
+        <UInput v-model="form.name" class="w-full" data-testid="spending-shortcut-name" />
       </UFormField>
       <UFormField :label="entryWords.edit.payee">
-        <PayeeField v-model="payee" data-testid="spending-shortcut-payee" />
+        <PayeeField v-model="form.payee" data-testid="spending-shortcut-payee" />
       </UFormField>
       <UFormField :label="entryWords.edit.account" :error="(tried && pickedAccount === null && entryWords.edit.pickAccount) || false">
-        <USelect v-model="account" :items="accountItems" class="w-full" data-testid="spending-shortcut-account" />
+        <USelect v-model="form.account" :items="accountItems" class="w-full" data-testid="spending-shortcut-account" />
       </UFormField>
       <UFormField :label="entryWords.edit.kind">
-        <ChoiceButtons v-model="kind" :options="kindOptions" :label="entryWords.edit.kind" data-testid="spending-shortcut-kind" />
+        <ChoiceButtons v-model="form.kind" :options="kindOptions" :label="entryWords.edit.kind" data-testid="spending-shortcut-kind" />
       </UFormField>
       <div class="flex flex-col gap-4 sm:col-span-2">
         <p v-if="total !== null && pickedAccount !== null" class="flex items-baseline justify-between gap-3 type-body" data-testid="spending-shortcut-total">
@@ -267,7 +262,7 @@ async function remove(): Promise<void> {
           <AccountMoneyText :cents="total" :currency="pickedAccount.currency" tone="flow" class="font-medium" />
         </p>
         <ol class="flex flex-col gap-5" :aria-label="uiWords.split.parts">
-          <SplitPart v-for="(field, index) in parts" :key="field.key" :place="index + 1" :category-error="shownCategoryError(field, index)" data-testid="spending-shortcut-part">
+          <SplitPart v-for="(field, index) in form.parts" :key="field.key" :place="index + 1" :category-error="shownCategoryError(field, index)" data-testid="spending-shortcut-part">
             <template v-if="parts.length > 1" #remove>
               <UButton icon="i-lucide-x" color="neutral" variant="ghost" :aria-label="uiWords.split.removePart(index + 1)" data-testid="spending-shortcut-remove-part" @click="removePart(field.key)" />
             </template>
