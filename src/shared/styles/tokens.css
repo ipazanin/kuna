@@ -32,7 +32,7 @@
   --container-measure: 100rem;
   --container-8xl: 84rem;
 
-  /* z-control raises a control above the card link or label it sits on. The top bar sits above the sticky bands, which stack at 10. */
+  /* z-control raises a control above the card link or label it sits on. The top bar and the new version notice sit above the sticky bands, which stack at 10. */
   --z-index-control: 10;
   --z-index-top-bar: 20;
 

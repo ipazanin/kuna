@@ -21,26 +21,3 @@ const putAway = ref(false)
     </div>
   </div>
 </template>
-
-<style scoped>
-.update-prompt {
-  position: fixed;
-  z-index: 40;
-  inset-inline-end: calc(var(--chat-width, 0px) + max(1rem, env(safe-area-inset-right)));
-  bottom: calc(1rem + max(env(safe-area-inset-bottom), var(--toast-room)));
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  max-width: min(26rem, calc(100vw - 2rem - var(--chat-width, 0px)));
-  padding: 0.625rem 0.625rem 0.625rem 0.875rem;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-card);
-  background: var(--surface-elevated);
-  box-shadow: var(--elevation-overlay);
-}
-
-/* The chat in the page's place has its prompt at the bottom, where the notice would sit. The notice comes back when the chat closes. */
-:root:has([data-chat-place='pane']) .update-prompt {
-  display: none;
-}
-</style>

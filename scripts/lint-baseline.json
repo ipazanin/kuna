@@ -63,8 +63,7 @@
     "src/shared/ui/FormGrid.vue",
     "src/shared/ui/PageTabs.vue",
     "src/shared/ui/ProgressMeter.vue",
-    "src/shared/ui/ScreenSkeleton.vue",
-    "src/shell/ui/UpdatePrompt.vue"
+    "src/shared/ui/ScreenSkeleton.vue"
   ],
   "nativeTables": [
     "src/apps/company/categories/presentation/CategoriesEditor.vue",

@@ -572,6 +572,28 @@ section + section > .group-row:not(tr) {
   padding-bottom: max(env(safe-area-inset-bottom), var(--toast-room));
 }
 
+/* The new version notice, in the bottom corner beside the chat and above the toasts. */
+.update-prompt {
+  position: fixed;
+  z-index: var(--z-index-top-bar);
+  inset-inline-end: calc(var(--chat-width, 0px) + max(1rem, env(safe-area-inset-right)));
+  bottom: calc(1rem + max(env(safe-area-inset-bottom), var(--toast-room)));
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  max-width: min(26rem, calc(100vw - 2rem - var(--chat-width, 0px)));
+  padding: 0.625rem 0.625rem 0.625rem 0.875rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-card);
+  background: var(--surface-elevated);
+  box-shadow: var(--elevation-overlay);
+}
+
+/* The chat in the page's place has its prompt at the bottom, where the notice would sit. The notice comes back when the chat closes. */
+:root:has([data-chat-place='pane']) .update-prompt {
+  display: none;
+}
+
 /* A row whose long press opens its menu. On a touch screen the press would otherwise select the row's words or open the link callout of iOS Safari, which reads user-select only with its prefix. A mouse still selects the words. */
 @media (pointer: coarse) {
   .row-press,
