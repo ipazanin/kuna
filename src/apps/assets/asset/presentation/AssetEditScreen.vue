@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef, watch } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { useRoute } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UFormField from '@nuxt/ui/components/FormField.vue'
@@ -13,7 +13,7 @@ import { ASSET_EDIT_ROUTE, ASSET_SHARE_FIELD, assetNamed, ASSETS_OVERVIEW_ROUTE 
 import { words as valueWords } from '../../values/presentation/words'
 import { useAssetsBooks } from '../../workbook/application/assetsStore'
 import { ASSET_KINDS, HOUSE_REGIONS } from '../../workbook/domain/asset'
-import type { AssetKind, HouseRegion } from '../../workbook/domain/asset'
+import type { Asset, AssetKind, HouseRegion } from '../../workbook/domain/asset'
 import { words as assetsWords } from '../../words'
 import { typedAssetTerms } from './assetTexts'
 import { words } from './words'
@@ -27,7 +27,8 @@ import EditPage from '../../../../shared/ui/EditPage.vue'
 import FormGrid from '../../../../shared/ui/FormGrid.vue'
 import MoneyInput from '../../../../shared/ui/MoneyInput.vue'
 import OptionalSelect from '../../../../shared/ui/OptionalSelect.vue'
-import { detailsStateOf, useHeldRecord } from '../../../../shared/ui/detailsPage'
+import { useHeldRecord } from '../../../../shared/ui/detailsPage'
+import { useEditPageForm } from '../../../../shared/ui/useEditPageForm'
 import { useTried } from '../../../../shared/ui/useTried'
 
 /**
@@ -44,13 +45,45 @@ const SHARE_FIELD_ID = 'asset-share-field'
 const KIND_OPTIONS = ASSET_KINDS.map((kind) => ({ value: kind, label: valueWords.kinds[kind] }))
 const REGION_ITEMS = HOUSE_REGIONS.map((region) => ({ label: valueWords.regions[region], value: region }))
 
+interface AssetForm {
+  name: string
+  kind: AssetKind
+  bought: string
+  price: string
+  region: HouseRegion | ''
+  firstRegistration: string
+  loan: string
+  share: string
+  note: string
+}
+
+function formOf(asset: Asset | null): AssetForm {
+  return {
+    name: asset?.name ?? '',
+    kind: asset?.kind ?? 'home',
+    bought: asset?.bought ?? '',
+    price: asset === null || asset.price === null ? '' : plainAmount(asset.price),
+    region: asset?.region ?? '',
+    firstRegistration: asset?.firstRegistration ?? '',
+    loan: asset?.loan ?? '',
+    share: partShown(asset?.share),
+    note: asset?.note ?? '',
+  }
+}
+
 const adding = computed(() => route.path !== ASSET_EDIT_ROUTE)
-const deleting = ref(false)
+const named = computed(() => (adding.value || state.workbook === null ? null : assetNamed(state.workbook, route.query.asset)))
+const { form, leaving, changed, pageState } = useEditPageForm({
+  books: state,
+  address: [adding, () => route.query.asset],
+  found: () => adding.value || named.value !== null,
+  fill: () => formOf(named.value?.asset ?? null),
+})
+/** The asset while the page shows it, held while a save or delete leaves, so its title and Delete stay until the page is gone. */
 const { record: entry } = useHeldRecord(
-  () => (adding.value || state.workbook === null ? null : assetNamed(state.workbook, route.query.asset)),
-  () => deleting.value,
+  () => named.value,
+  () => leaving.value,
 )
-const pageState = computed(() => detailsStateOf(state, adding.value || entry.value !== null))
 const back = computed(() => (adding.value || entry.value === null ? { to: ASSETS_OVERVIEW_ROUTE, label: words.allAssets } : { to: assetLink(entry.value.asset), label: entry.value.asset.name }))
 const missing = { title: words.asset, line: words.missing, icon: 'i-lucide-house' }
 const focus = computed(() => (!adding.value && route.query.field === ASSET_SHARE_FIELD ? SHARE_FIELD_ID : undefined))
@@ -59,65 +92,35 @@ const loans = computed(() => assetLoans(today()))
 const loanItems = computed(() => loanChoices(loans.value, state.workbook ?? { assets: [] }, entry.value?.asset ?? null))
 const loanReason = computed(() => loanReasonOf(loans.value))
 
-const name = ref('')
-const kind = ref<AssetKind>('home')
-const bought = ref('')
-const price = ref('')
-const region = ref<HouseRegion | ''>('')
-const firstRegistration = ref('')
-const loan = ref('')
-const share = ref('')
-const note = ref('')
 const { tried, markTried } = useTried()
 
-const typedFields = computed(() => JSON.stringify([name.value, kind.value, bought.value, price.value, region.value, firstRegistration.value, loan.value, share.value, note.value]))
-const startFields = ref('')
-
-watch(
-  () => entry.value?.asset.id,
-  () => {
-    const asset = entry.value?.asset ?? null
-    name.value = asset?.name ?? ''
-    kind.value = asset?.kind ?? 'home'
-    bought.value = asset?.bought ?? ''
-    price.value = asset === null || asset.price === null ? '' : plainAmount(asset.price)
-    region.value = asset?.region ?? ''
-    firstRegistration.value = asset?.firstRegistration ?? ''
-    loan.value = asset?.loan ?? ''
-    share.value = partShown(asset?.share)
-    note.value = asset?.note ?? ''
-    startFields.value = typedFields.value
-  },
-  { immediate: true },
-)
-const changed = computed(() => typedFields.value !== startFields.value)
-
-const typed = computed(() =>
-  typedAssetTerms({ name: name.value, kind: kind.value, bought: bought.value, price: price.value, region: region.value, firstRegistration: firstRegistration.value, share: share.value }),
-)
+const typed = computed(() => typedAssetTerms(form.value ?? formOf(null)))
 const errors = computed(() => typed.value.errors)
 
 async function save(): Promise<void> {
   markTried()
   const { terms } = typed.value
-  if (terms === null) return
-  const asset = newAsset({ ...terms, loan: loan.value === '' ? null : loan.value, note: note.value })
+  if (terms === null || form.value === null) return
+  const asset = newAsset({ ...terms, loan: form.value.loan === '' ? null : form.value.loan, note: form.value.note })
   const before = entry.value?.asset ?? null
   if (before === null) {
-    if (await writes.write(words.assetForm.added, (unit) => unit.of(ASSET_WRITES).add(asset), { failedTitle: assetsWords.form.notAdded })) page.value?.leaveTo(assetLink(asset))
+    if (!(await writes.write(words.assetForm.added, (unit) => unit.of(ASSET_WRITES).add(asset), { failedTitle: assetsWords.form.notAdded }))) return
+    leaving.value = true
+    page.value?.leaveTo(assetLink(asset))
     return
   }
-  if (await writes.write(words.assetForm.saved, (unit) => unit.of(ASSET_WRITES).change(before, { ...asset, id: before.id }), { failedTitle: assetsWords.form.notSaved }))
-    page.value?.leave(assetLink(before))
+  if (!(await writes.write(words.assetForm.saved, (unit) => unit.of(ASSET_WRITES).change(before, { ...asset, id: before.id }), { failedTitle: assetsWords.form.notSaved }))) return
+  leaving.value = true
+  page.value?.leave(assetLink(before))
 }
 
 async function remove(): Promise<void> {
   const asset = entry.value?.asset ?? null
   const records = state.records
   if (asset === null || records === null) return
-  deleting.value = true
+  leaving.value = true
   if (await writes.write(words.assetForm.deleted, (unit) => removeAsset(unit, records, asset), { key: 'delete', failedTitle: assetsWords.form.notDeleted })) page.value?.leaveTo(ASSETS_OVERVIEW_ROUTE)
-  else deleting.value = false
+  else leaving.value = false
 }
 </script>
 
@@ -130,7 +133,7 @@ async function remove(): Promise<void> {
     :description="adding ? words.assetForm.description : (entry?.asset.name ?? '')"
     :missing="missing"
     form-id="asset"
-    :changed="changed && !deleting"
+    :changed="changed"
     :adding="adding"
     :loading="writes.saving('save')"
     :disabled="writes.busy.value || writes.refused.value"
@@ -140,39 +143,39 @@ async function remove(): Promise<void> {
     data-testid="asset-edit-page"
     @save="save"
   >
-    <FormGrid data-testid="asset-form">
+    <FormGrid v-if="form !== null" data-testid="asset-form">
       <UFormField :label="words.assetForm.name" :error="(tried && errors.name) || false">
-        <UInput v-model="name" :placeholder="words.assetForm.namePlaceholder" class="w-full" data-testid="asset-name" />
+        <UInput v-model="form.name" :placeholder="words.assetForm.namePlaceholder" class="w-full" data-testid="asset-name" />
       </UFormField>
       <UFormField :label="words.assetForm.kind">
-        <ChoiceButtons v-model="kind" :options="KIND_OPTIONS" :label="words.assetForm.kind" data-testid="asset-kind" />
+        <ChoiceButtons v-model="form.kind" :options="KIND_OPTIONS" :label="words.assetForm.kind" data-testid="asset-kind" />
       </UFormField>
       <UFormField :label="words.assetForm.bought" :error="(tried && errors.bought) || false">
-        <DayField v-model="bought" class="w-full" data-testid="asset-bought" />
+        <DayField v-model="form.bought" class="w-full" data-testid="asset-bought" />
       </UFormField>
       <UFormField :label="words.assetForm.price" :help="words.assetForm.priceHelp" :error="(tried && errors.price) || false">
-        <MoneyInput v-model="price" :placeholder="assetsWords.form.amountPlaceholder" class="w-full" data-testid="asset-price" />
+        <MoneyInput v-model="form.price" :placeholder="assetsWords.form.amountPlaceholder" class="w-full" data-testid="asset-price" />
       </UFormField>
-      <UFormField v-if="kind === 'home'" :label="words.assetForm.region" :help="valueWords.indexDefinition" class="sm:col-span-2">
-        <OptionalSelect v-model="region" :items="REGION_ITEMS" :none="words.assetForm.noRegion" :search="false" class="w-full" data-testid="asset-region" />
+      <UFormField v-if="form.kind === 'home'" :label="words.assetForm.region" :help="valueWords.indexDefinition" class="sm:col-span-2">
+        <OptionalSelect v-model="form.region" :items="REGION_ITEMS" :none="words.assetForm.noRegion" :search="false" class="w-full" data-testid="asset-region" />
       </UFormField>
       <UFormField
-        v-if="kind === 'car'"
+        v-if="form.kind === 'car'"
         :label="words.assetForm.firstRegistration"
         :help="words.assetForm.firstRegistrationHelp"
         :error="(tried && errors.firstRegistration) || false"
         class="sm:col-span-2"
       >
-        <DayField v-model="firstRegistration" class="w-full" data-testid="asset-first-registration" />
+        <DayField v-model="form.firstRegistration" class="w-full" data-testid="asset-first-registration" />
       </UFormField>
       <UFormField :id="SHARE_FIELD_ID" :label="words.assetForm.share" :help="words.assetForm.shareHelp" :error="(tried && errors.share) || false">
-        <UInput v-model="share" inputmode="decimal" placeholder="100" class="w-full" data-testid="asset-share" />
+        <UInput v-model="form.share" inputmode="decimal" placeholder="100" class="w-full" data-testid="asset-share" />
       </UFormField>
       <UFormField :label="words.assetForm.loan" :help="loanReason" class="sm:col-span-2">
-        <OptionalSelect v-model="loan" :items="loanItems" :none="words.assetForm.noLoan" :search="false" :disabled="loanReason !== ''" class="w-full" data-testid="asset-loan" />
+        <OptionalSelect v-model="form.loan" :items="loanItems" :none="words.assetForm.noLoan" :search="false" :disabled="loanReason !== ''" class="w-full" data-testid="asset-loan" />
       </UFormField>
       <UFormField :label="assetsWords.form.note" class="sm:col-span-2">
-        <UInput v-model="note" class="w-full" data-testid="asset-note" />
+        <UInput v-model="form.note" class="w-full" data-testid="asset-note" />
       </UFormField>
     </FormGrid>
     <template #start>

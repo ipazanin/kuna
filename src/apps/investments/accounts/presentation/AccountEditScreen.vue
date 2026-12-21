@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef, watch } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { useRoute } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UFormField from '@nuxt/ui/components/FormField.vue'
@@ -33,7 +33,8 @@ import EditPage from '../../../../shared/ui/EditPage.vue'
 import FormGrid from '../../../../shared/ui/FormGrid.vue'
 import NoteLine from '../../../../shared/ui/NoteLine.vue'
 import SourceHandoverAlert from '../../../../shared/ui/SourceHandoverAlert.vue'
-import { detailsStateOf, useHeldRecord } from '../../../../shared/ui/detailsPage'
+import { useHeldRecord } from '../../../../shared/ui/detailsPage'
+import { useEditPageForm } from '../../../../shared/ui/useEditPageForm'
 import { useTried } from '../../../../shared/ui/useTried'
 
 /**
@@ -52,52 +53,53 @@ const book = computed(() => state.workbook?.book ?? null)
 const adding = computed(() => route.path !== ACCOUNT_EDIT_ROUTE)
 const picked = computed(() => (adding.value ? pickedFieldOf(route.query) : null))
 const transactionPage = useHeldTransactionPage()
-const deleting = ref(false)
+const named = computed(() => (adding.value || book.value === null ? null : accountNamed(book.value.accounts, route.query.account)))
+
+/** Where an account's rows come from now, as the file says or, for one that does not say, as Kuna reads it. Null for a new one. */
+function sourcesOf(shown: InvestmentAccount | null): InvestmentAccount['sources'] {
+  return shown === null || book.value === null ? null : (accountSources(book.value).get(shown.id) ?? null)
+}
+
+interface AccountForm {
+  name: string
+  note: string
+  periods: readonly PeriodDraft<InvestmentSource>[]
+}
+
+const { form, leaving, changed, pageState } = useEditPageForm({
+  books: state,
+  address: [adding, () => route.query.account],
+  found: () => adding.value || named.value !== null,
+  fill: (): AccountForm => ({ name: named.value?.name ?? '', note: named.value?.note ?? '', periods: draftsOfPeriods(sourcesOf(named.value) ?? BY_HAND_SOURCES) }),
+})
+/** The account while the page shows it, held while a save or delete leaves, so its title and Delete stay until the page is gone. */
 const { record: account } = useHeldRecord(
-  () => (adding.value || book.value === null ? null : accountNamed(book.value.accounts, route.query.account)),
-  () => deleting.value,
+  () => named.value,
+  () => leaving.value,
 )
-const pageState = computed(() => detailsStateOf(state, adding.value || account.value !== null))
 const back = computed(() => {
   if (picked.value !== null) return { to: transactionPage ?? TRANSACTIONS_ROUTE, label: transactionWords.page.backToTransaction }
   return account.value === null ? { to: ACCOUNTS_LINK, label: accountWords.page.allAccounts } : { to: accountLink(account.value), label: account.value.name }
 })
 const missing = { title: accountWords.page.title, line: accountWords.page.missing, icon: 'i-lucide-wallet' }
 
-/** Where the account's rows come from now, as the file says or, for one that does not say, as Kuna reads it. Null for a new one. */
-const sourcesBefore = computed(() => (account.value === null || book.value === null ? null : (accountSources(book.value).get(account.value.id) ?? null)))
+const sourcesBefore = computed(() => sourcesOf(account.value))
 /** The id the account is checked and written under: its own, or one made for a new account as the page opens. */
 const newId = recordIdOf(INVESTMENT_ACCOUNT_RECORDS, newRecordId())
 const accountId = computed(() => account.value?.id ?? newId)
 
-const name = ref('')
-const note = ref('')
-const periods = ref<readonly PeriodDraft<InvestmentSource>[]>(draftsOfPeriods(BY_HAND_SOURCES))
+/** The form as typed, or a new account's before the page has filled it. */
+const fields = computed((): AccountForm => form.value ?? { name: '', note: '', periods: draftsOfPeriods(BY_HAND_SOURCES) })
 const { tried, markTried } = useTried()
 
-const fieldsKey = (): string => JSON.stringify([name.value, note.value, periods.value])
-const openedKey = ref('')
-
-// The fields start from the account once the books are read, and again when the address names another one.
-watch(
-  [() => book.value !== null, () => account.value?.id],
-  ([read]) => {
-    if (!read || deleting.value) return
-    name.value = account.value?.name ?? ''
-    note.value = account.value?.note ?? ''
-    periods.value = draftsOfPeriods(sourcesBefore.value ?? BY_HAND_SOURCES)
-    openedKey.value = fieldsKey()
-  },
-  { immediate: true },
-)
-const changed = computed(() => fieldsKey() !== openedKey.value)
-
-const nameError = computed(() => (name.value.trim() === '' ? text.nameError : null))
-const typed = computed(() => periodsOfDrafts(periods.value, ['mail']))
+const nameError = computed(() => (fields.value.name.trim() === '' ? text.nameError : null))
+const typed = computed(() => periodsOfDrafts(fields.value.periods, ['mail']))
 /** Why each period cannot be kept, said under it once Save is pressed. */
 const periodErrors = computed(() => typed.value.problems.map((problem) => (tried.value && problem !== null ? text.period[problem] : null)))
 /** The record as typed, or null while its periods cannot be kept. */
-const record = computed((): InvestmentAccount | null => (typed.value.periods === null ? null : { id: accountId.value, name: name.value.trim(), note: note.value.trim(), sources: typed.value.periods }))
+const record = computed((): InvestmentAccount | null =>
+  typed.value.periods === null ? null : { id: accountId.value, name: fields.value.name.trim(), note: fields.value.note.trim(), sources: typed.value.periods },
+)
 /** Why the write would refuse the periods, said under them. Rows the change gives another source go with the write, so only a filed tax year refuses. */
 const sourcesError = computed(() => {
   const after = record.value
@@ -108,7 +110,7 @@ const sourcesError = computed(() => {
   const refusal = sourcesRefusal(accountId.value, sourcesBefore.value ?? BY_HAND_SOURCES, after.sources, { kept, back: [] }, firstUnfiledDay(today()))
   return refusal === null ? null : sourcesRefusalText(refusal, false)
 })
-const readerOff = computed(() => periods.value.some((period) => period.source === 'mail') && ibkrMailReader(book.value)?.on !== true)
+const readerOff = computed(() => fields.value.periods.some((period) => period.source === 'mail') && ibkrMailReader(book.value)?.on !== true)
 
 /** What saving takes out of the book, in words, or null when it takes nothing out or the save is refused. */
 const handover = computed(() => {
@@ -120,20 +122,24 @@ const handover = computed(() => {
 })
 
 function changePeriod(place: number, change: Partial<PeriodDraft<InvestmentSource>>): void {
-  const first = place === 0 && change.source === 'mail' && periods.value[0]?.from === ''
+  const shown = form.value
+  if (shown === null) return
+  const first = place === 0 && change.source === 'mail' && shown.periods[0]?.from === ''
   // A first period of the mail starts on the day after the account's last row by hand, as the mail search starts there.
   const from = first ? proposedMailStart(accountId.value, book.value === null ? [] : landingRecords(book.value), today()) : undefined
-  periods.value = periods.value.map((period, at) => (at === place ? { ...period, ...change, ...(from === undefined ? {} : { from }) } : period))
+  shown.periods = shown.periods.map((period, at) => (at === place ? { ...period, ...change, ...(from === undefined ? {} : { from }) } : period))
 }
 
 function addPeriod(): void {
-  const last = periods.value[periods.value.length - 1]
+  const shown = form.value
+  if (shown === null) return
+  const last = shown.periods[shown.periods.length - 1]
   const source = INVESTMENT_SOURCES.find((option) => option !== last?.source) ?? 'by-hand'
-  periods.value = [...periods.value, { source, from: '' }]
+  shown.periods = [...shown.periods, { source, from: '' }]
 }
 
 function removePeriod(place: number): void {
-  periods.value = periods.value.filter((_period, at) => at !== place)
+  if (form.value !== null) form.value.periods = form.value.periods.filter((_period, at) => at !== place)
 }
 
 async function save(): Promise<void> {
@@ -146,6 +152,7 @@ async function save(): Promise<void> {
     failedTitle: before === null ? text.notAdded : text.notSaved,
   })
   if (!written) return
+  leaving.value = true
   if (picked.value !== null) pickForTransaction(picked.value, after.id)
   page.value?.leave(picked.value !== null ? (transactionPage ?? TRANSACTIONS_ROUTE) : accountLink(after))
 }
@@ -153,9 +160,9 @@ async function save(): Promise<void> {
 async function remove(): Promise<void> {
   const before = account.value
   if (before === null) return
-  deleting.value = true
+  leaving.value = true
   if (await writes.write(text.deleted, (unit) => unit.of(INVESTMENT_ACCOUNT_WRITES).remove(before), { key: 'delete', failedTitle: text.notDeleted })) page.value?.leaveTo(ACCOUNTS_LINK)
-  else deleting.value = false
+  else leaving.value = false
 }
 </script>
 
@@ -168,7 +175,7 @@ async function remove(): Promise<void> {
     :description="account?.name ?? text.description"
     :missing="missing"
     form-id="investment-account"
-    :changed="changed && !deleting"
+    :changed="changed"
     :adding="adding"
     :loading="writes.saving('save')"
     :disabled="writes.busy.value || writes.refused.value"
@@ -177,16 +184,16 @@ async function remove(): Promise<void> {
     data-testid="account-edit-page"
     @save="save"
   >
-    <FormGrid data-testid="account-form">
+    <FormGrid v-if="form !== null" data-testid="account-form">
       <UFormField :label="text.name" :help="text.nameHelp" :error="(tried && nameError) || false" class="sm:col-span-2">
-        <UInput v-model="name" class="w-full" data-testid="account-name" />
+        <UInput v-model="form.name" class="w-full" data-testid="account-name" />
       </UFormField>
       <UFormField :label="text.note" class="sm:col-span-2">
-        <UInput v-model="note" class="w-full" data-testid="account-note" />
+        <UInput v-model="form.note" class="w-full" data-testid="account-note" />
       </UFormField>
-      <UFormField :label="text.rowsFrom" :help="periods.length > 1 || periods[0]?.source !== 'by-hand' ? text.periodsHelp : text.byHandHelp" class="sm:col-span-2">
+      <UFormField :label="text.rowsFrom" :help="form.periods.length > 1 || form.periods[0]?.source !== 'by-hand' ? text.periodsHelp : text.byHandHelp" class="sm:col-span-2">
         <div class="flex flex-col gap-3" data-testid="account-sources">
-          <div v-for="(period, place) in periods" :key="place" class="flex flex-col gap-2" role="group" :aria-label="text.sourceOf(place + 1)">
+          <div v-for="(period, place) in form.periods" :key="place" class="flex flex-col gap-2" role="group" :aria-label="text.sourceOf(place + 1)">
             <p v-if="place > 0" class="type-label" aria-hidden="true">{{ text.sourceOf(place + 1) }}</p>
             <ChoiceButtons
               :model-value="period.source"
@@ -195,7 +202,7 @@ async function remove(): Promise<void> {
               :data-testid="place === 0 ? 'account-rows-from' : 'account-source'"
               @update:model-value="changePeriod(place, { source: $event })"
             />
-            <UFormField :label="place === 0 ? text.firstFrom : text.startsOn" :error="periodErrors[place] ?? (place === periods.length - 1 && tried && sourcesError) ?? false">
+            <UFormField :label="place === 0 ? text.firstFrom : text.startsOn" :error="periodErrors[place] ?? (place === form.periods.length - 1 && tried && sourcesError) ?? false">
               <div class="flex items-center gap-2">
                 <DayField
                   :model-value="period.from"

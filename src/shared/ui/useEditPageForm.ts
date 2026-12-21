@@ -27,14 +27,15 @@ interface EditPageForm<Form> {
 }
 
 /**
- * The open state of an edit page that fills its form once the books are read, and again for another address, never over what
- * the person typed, so a sync that brings the books back with the same record keeps the typed fields.
+ * The open state of an edit page that fills its form once the books are read, and again for another address. A sync that brings
+ * the books back fills an untouched form again from the record as it is now, and never fills over what the person typed.
  */
 export function useEditPageForm<Form>(setup: EditPageFormSetup<Form>): EditPageForm<Form> {
   const form = ref(null) as Ref<Form | null>
   const opened = shallowRef<Form | null>(null)
   const leaving = ref(false)
   const fillable = () => setup.books.workbook !== null && setup.found()
+  const changed = computed(() => form.value !== null && !leaving.value && JSON.stringify(form.value) !== JSON.stringify(opened.value))
 
   function fill(): void {
     if (!fillable()) return
@@ -49,13 +50,19 @@ export function useEditPageForm<Form>(setup: EditPageFormSetup<Form>): EditPageF
   watch(fillable, () => {
     if (form.value === null) fill()
   })
+  watch(
+    () => setup.books.workbook,
+    () => {
+      if (form.value !== null && !leaving.value && !changed.value) fill()
+    },
+  )
   fill()
 
   return {
     form,
     opened,
     leaving,
-    changed: computed(() => form.value !== null && !leaving.value && JSON.stringify(form.value) !== JSON.stringify(opened.value)),
+    changed,
     pageState: computed(() => detailsStateOf(setup.books, form.value !== null && (setup.found() || leaving.value))),
   }
 }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef, watch } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { useRoute } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 
@@ -24,13 +24,16 @@ import { pickedFieldOf, pickForTransaction, useHeldTransactionPage } from '../..
 import { words as transactionWords } from '../../transactions/presentation/words'
 import { TRANSACTIONS_ROUTE } from '../../transactions/domain/transactionLinks'
 import { useInvestmentsBooks } from '../../workbook/application/investmentsStore'
+import type { FundMixLine } from '../../workbook/domain/fundMix'
+import type { Instrument } from '../../workbook/domain/instrument'
 import { INSTRUMENT_RECORDS } from '../../workbook/domain/investmentKinds'
 import type { UnitOfWork } from '../../../../shared/storage/application/repository'
 import { newRecordId, recordIdOf } from '../../../../shared/storage/domain/recordId'
 import { useRecordWrites } from '../../../../shared/storage/presentation/useRecordWrites'
 import EditPage from '../../../../shared/ui/EditPage.vue'
 import FormGrid from '../../../../shared/ui/FormGrid.vue'
-import { detailsStateOf, useHeldRecord } from '../../../../shared/ui/detailsPage'
+import { useHeldRecord } from '../../../../shared/ui/detailsPage'
+import { useEditPageForm } from '../../../../shared/ui/useEditPageForm'
 import { useTried } from '../../../../shared/ui/useTried'
 
 /**
@@ -52,12 +55,24 @@ const adding = computed(() => route.path !== HOLDING_EDIT_ROUTE)
 const asBenchmark = computed(() => adding.value && addsBenchmark(route.query))
 const picked = computed(() => (adding.value ? pickedFieldOf(route.query) : null))
 const transactionPage = useHeldTransactionPage()
-const deleting = ref(false)
+const named = computed(() => (adding.value || book.value === null ? null : instrumentNamed(book.value.instruments, route.query.instrument)))
+
+interface HoldingForm {
+  texts: InstrumentTexts
+  mixTexts: FundMixTexts
+}
+
+const { form, leaving, changed, pageState } = useEditPageForm({
+  books: state,
+  address: [adding, () => route.query.instrument],
+  found: () => adding.value || named.value !== null,
+  fill: (): HoldingForm => ({ texts: instrumentTexts(named.value), mixTexts: fundMixTexts(linesOf(named.value)) }),
+})
+/** The holding while the page shows it, held while a save or delete leaves, so its title and Delete stay until the page is gone. */
 const { record: instrument } = useHeldRecord(
-  () => (adding.value || book.value === null ? null : instrumentNamed(book.value.instruments, route.query.instrument)),
-  () => deleting.value,
+  () => named.value,
+  () => leaving.value,
 )
-const pageState = computed(() => detailsStateOf(state, adding.value || instrument.value !== null))
 const back = computed(() => {
   if (picked.value !== null) return { to: transactionPage ?? TRANSACTIONS_ROUTE, label: transactionWords.page.backToTransaction }
   if (asBenchmark.value) return { to: INVESTMENTS_GENERAL_ROUTE, label: settingsWords.title }
@@ -70,39 +85,25 @@ const focus = computed(() => {
 })
 const searchFor = computed(() => (adding.value ? undefined : holdingSearchOf(route.query)))
 
-const texts = ref<InstrumentTexts>(instrumentTexts(null))
-const mixTexts = ref<FundMixTexts>(fundMixTexts([]))
 const { tried, markTried } = useTried()
 
-/** The instrument's own mix as the file holds it. */
-const heldLines = computed(() => (book.value?.fundMixes ?? []).filter((line) => line.instrument === instrument.value?.id))
-
-const fieldsKey = (): string => JSON.stringify([texts.value, mixTexts.value])
-const openedKey = ref('')
-
-// The fields start from the instrument once the books are read, and again when the address names another one.
-watch(
-  [() => book.value !== null, () => instrument.value?.id],
-  ([read]) => {
-    if (!read || deleting.value) return
-    texts.value = instrumentTexts(instrument.value)
-    mixTexts.value = fundMixTexts(heldLines.value)
-    openedKey.value = fieldsKey()
-  },
-  { immediate: true },
-)
-const changed = computed(() => fieldsKey() !== openedKey.value)
+/** An instrument's own mix as the file holds it. */
+function linesOf(shown: Instrument | null): FundMixLine[] {
+  return (book.value?.fundMixes ?? []).filter((line) => line.instrument === shown?.id)
+}
+const heldLines = computed(() => linesOf(instrument.value))
 
 const others = computed(() => (book.value?.instruments ?? []).filter((other) => other.id !== instrument.value?.id))
-const errors = computed(() => instrumentErrors(instrumentFaults(texts.value, others.value)))
-const mixFaults = computed(() => fundMixFaults(mixTexts.value))
+const errors = computed(() => instrumentErrors(instrumentFaults(form.value?.texts ?? instrumentTexts(null), others.value)))
+const mixFaults = computed(() => fundMixFaults(form.value?.mixTexts ?? fundMixTexts([])))
 
 async function save(): Promise<void> {
   markTried()
+  if (form.value === null) return
   const before = instrument.value
   const id = before?.id ?? recordIdOf(INSTRUMENT_RECORDS, newRecordId())
-  const record = instrumentOfTexts(texts.value, others.value, id, before ?? { benchmark: asBenchmark.value })
-  const mixes = fundMixChanges(mixTexts.value, heldLines.value, id)
+  const record = instrumentOfTexts(form.value.texts, others.value, id, before ?? { benchmark: asBenchmark.value })
+  const mixes = fundMixChanges(form.value.mixTexts, heldLines.value, id)
   if (record === null || mixes === null) return
   const writeMixes = (unit: UnitOfWork): void => mixes.forEach((mix) => replaceRows(unit, FUND_MIX_WRITES, mix.held, mix.wanted))
   const unmarked = before === null && record.benchmark ? benchmarkChanges(others.value, record.id) : []
@@ -127,6 +128,7 @@ async function save(): Promise<void> {
           { failedTitle: text.notSaved },
         )
   if (!written) return
+  leaving.value = true
   if (record.prices !== 'manual') {
     if (before === null) fetchAddedInBackground(prices)
     else askAgainInBackground(prices, [seriesKey(record.prices, record.sourceSymbol)])
@@ -138,7 +140,7 @@ async function save(): Promise<void> {
 async function remove(): Promise<void> {
   const before = instrument.value
   if (before === null) return
-  deleting.value = true
+  leaving.value = true
   const removed = await writes.write(
     text.deleted,
     (unit) => {
@@ -148,7 +150,7 @@ async function remove(): Promise<void> {
     { key: 'delete', failedTitle: text.notDeleted },
   )
   if (removed) page.value?.leaveTo(HOLDINGS_ROUTE)
-  else deleting.value = false
+  else leaving.value = false
 }
 </script>
 
@@ -161,7 +163,7 @@ async function remove(): Promise<void> {
     :description="instrument?.name ?? text.description"
     :missing="missing"
     form-id="instrument"
-    :changed="changed && !deleting"
+    :changed="changed"
     :adding="adding"
     :loading="writes.saving('save')"
     :disabled="writes.busy.value || writes.refused.value"
@@ -171,10 +173,10 @@ async function remove(): Promise<void> {
     data-testid="instrument-edit-page"
     @save="save"
   >
-    <FormGrid v-if="book !== null" data-testid="instrument-form">
-      <InstrumentSearch :asked="searchFor" @pick="texts = withListing(texts, $event)" />
-      <InstrumentFields v-model="texts" :errors="errors" :tried="tried" :book="book" :instrument="instrument" />
-      <InstrumentMixRows v-model="mixTexts" :faults="mixFaults" :tried="tried" />
+    <FormGrid v-if="book !== null && form !== null" data-testid="instrument-form">
+      <InstrumentSearch :asked="searchFor" @pick="form.texts = withListing(form.texts, $event)" />
+      <InstrumentFields v-model="form.texts" :errors="errors" :tried="tried" :book="book" :instrument="instrument" />
+      <InstrumentMixRows v-model="form.mixTexts" :faults="mixFaults" :tried="tried" />
     </FormGrid>
     <template #start>
       <UButton

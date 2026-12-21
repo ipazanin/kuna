@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef, watch } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 import { useRoute } from 'vue-router'
 import UAlert from '@nuxt/ui/components/Alert.vue'
 import UButton from '@nuxt/ui/components/Button.vue'
@@ -35,7 +35,8 @@ import EditPage from '../../../../shared/ui/EditPage.vue'
 import FactGrid from '../../../../shared/ui/FactGrid.vue'
 import NoteLine from '../../../../shared/ui/NoteLine.vue'
 import SparkLine from '../../../../shared/ui/SparkLine.vue'
-import { detailsStateOf, useHeldRecord } from '../../../../shared/ui/detailsPage'
+import { useHeldRecord } from '../../../../shared/ui/detailsPage'
+import { useEditPageForm } from '../../../../shared/ui/useEditPageForm'
 import { TONE_ICONS } from '../../../../shared/ui/toneText'
 import { useTried } from '../../../../shared/ui/useTried'
 
@@ -55,13 +56,35 @@ const day = today()
 /** The changes the Add row offers. A move a saved offer holds still opens. */
 const ADDABLE = ['extra-payment', 'regular-extra-payment', 'rate-change'] as const
 
+interface ScenarioForm {
+  offer: OfferTexts
+  blocks: ChangeTexts[]
+}
+
 const adding = computed(() => route.path !== SCENARIO_EDIT_ROUTE)
-const deleting = ref(false)
+const named = computed(() => (adding.value || state.workbook === null ? null : offerNamed(state.workbook, route.query.scenario)))
+const openBlock = ref<number | null>(null)
+const moreOpen = ref(false)
+let nextId = 0
+
+const { form, leaving, changed, pageState } = useEditPageForm({
+  books: state,
+  address: [adding, () => route.query.scenario],
+  found: () => adding.value || named.value !== null,
+  fill: (): ScenarioForm => {
+    const book = named.value
+    const terms = book?.scenario.start.kind === 'offer' ? book.scenario.start.terms : null
+    const { texts, later } = offerTexts(book?.scenario.name ?? '', terms, book?.changes ?? [], day)
+    openBlock.value = null
+    moreOpen.value = fillsMore(texts) || later.length > 0
+    return { offer: texts, blocks: later.map((change) => changeTextsOf((nextId += 1), change)) }
+  },
+})
+/** The offer while the page shows it, held while a save or delete leaves, so its title and Delete stay until the page is gone. */
 const { record: editing } = useHeldRecord(
-  () => (adding.value || state.workbook === null ? null : offerNamed(state.workbook, route.query.scenario)),
-  () => deleting.value,
+  () => named.value,
+  () => leaving.value,
 )
-const pageState = computed(() => detailsStateOf(state, adding.value || editing.value !== null))
 /** The comparison Scenarios had when New scenario was pressed, which Save and the link back keep. */
 const comparison = computed(() => scenariosQueryOf(route.query))
 const back = computed(() =>
@@ -71,33 +94,12 @@ const back = computed(() =>
 )
 const missing = { title: words.page.title, line: words.page.missing, icon: 'i-lucide-scale' }
 
-const offer = ref<OfferTexts>(offerTexts('', null, [], day).texts)
-const blocks = ref<ChangeTexts[]>([])
-const openBlock = ref<number | null>(null)
-const moreOpen = ref(false)
+/** The offer as typed, or a new one's before the page has filled it. */
+const offer = computed(() => form.value?.offer ?? offerTexts('', null, [], day).texts)
+const blocks = computed(() => form.value?.blocks ?? [])
 const { tried, markTried } = useTried()
-let nextId = 0
 
 const loanWords = provideLoanWords(() => offer.value.repayment)
-
-const typedFields = computed(() => JSON.stringify([offer.value, blocks.value]))
-const startFields = ref('')
-
-watch(
-  () => (adding.value ? 'new' : (editing.value?.scenario.id ?? '')),
-  () => {
-    const book = adding.value ? null : editing.value
-    const terms = book?.scenario.start.kind === 'offer' ? book.scenario.start.terms : null
-    const { texts, later } = offerTexts(book?.scenario.name ?? '', terms, book?.changes ?? [], day)
-    offer.value = texts
-    blocks.value = later.map((change) => changeTextsOf((nextId += 1), change))
-    openBlock.value = null
-    moreOpen.value = fillsMore(texts) || later.length > 0
-    startFields.value = typedFields.value
-  },
-  { immediate: true },
-)
-const changed = computed(() => typedFields.value !== startFields.value)
 
 const typed = computed(() => typedOffer(offer.value))
 
@@ -139,13 +141,14 @@ function leftAfterOf(block: ChangeTexts): number | null {
 }
 
 function add(kind: (typeof ADDABLE)[number]): void {
+  if (form.value === null) return
   const block = blankChange((nextId += 1), kind, dues.value[0]?.date ?? null, null)
-  blocks.value = [...blocks.value, block]
+  form.value.blocks = [...form.value.blocks, block]
   openBlock.value = block.id
 }
 
 function remove(id: number): void {
-  blocks.value = blocks.value.filter((block) => block.id !== id)
+  if (form.value !== null) form.value.blocks = form.value.blocks.filter((block) => block.id !== id)
 }
 
 const facts = computed(() => {
@@ -198,6 +201,7 @@ async function save(): Promise<void> {
     failedTitle: before === null ? loansWords.form.notAdded : loansWords.form.notSaved,
   })
   if (!written) return
+  leaving.value = true
   if (before === null) page.value?.leaveTo(scenariosWith(scenario))
   else page.value?.leave(scenarioLink(scenario))
 }
@@ -206,9 +210,9 @@ async function removeOffer(): Promise<void> {
   const shown = editing.value
   const records = store.state.records
   if (shown === null || records === null) return
-  deleting.value = true
+  leaving.value = true
   if (await writes.write(words.list.deleted, (unit) => removeScenario(unit, records, shown.scenario), { key: 'delete', failedTitle: loansWords.form.notDeleted })) page.value?.leaveTo(SCENARIOS_ROUTE)
-  else deleting.value = false
+  else leaving.value = false
 }
 </script>
 
@@ -221,7 +225,7 @@ async function removeOffer(): Promise<void> {
     :description="editing?.scenario.name ?? words.editor.description"
     :missing="missing"
     form-id="scenario-editor"
-    :changed="changed && !deleting"
+    :changed="changed"
     :adding="adding"
     :loading="writes.saving('save')"
     :disabled="writes.busy.value || writes.refused.value"
@@ -230,8 +234,8 @@ async function removeOffer(): Promise<void> {
     data-testid="scenario-edit-page"
     @save="save"
   >
-    <div class="grid gap-4 @2xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] @2xl:items-start" data-testid="scenario-editor">
-      <OfferTermsFields v-model="offer" v-model:more-open="moreOpen" :tried="tried" :errors="offerErrors(typed.faults)" :auto-name="autoName" :more-wrong="moreWrong" class="min-w-0">
+    <div v-if="form !== null" class="grid gap-4 @2xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] @2xl:items-start" data-testid="scenario-editor">
+      <OfferTermsFields v-model="form.offer" v-model:more-open="moreOpen" :tried="tried" :errors="offerErrors(typed.faults)" :auto-name="autoName" :more-wrong="moreWrong" class="min-w-0">
         <template #more>
           <section class="flex flex-col gap-2">
             <h3 class="type-label">{{ words.editor.changes }}</h3>

@@ -19,7 +19,8 @@ import { isWhole, partShown, typedPart } from '../../../../shared/money/yourPart
 import { useRecordWrites } from '../../../../shared/storage/presentation/useRecordWrites'
 import EditPage from '../../../../shared/ui/EditPage.vue'
 import FormGrid from '../../../../shared/ui/FormGrid.vue'
-import { detailsStateOf, useHeldRecord } from '../../../../shared/ui/detailsPage'
+import { useHeldRecord } from '../../../../shared/ui/detailsPage'
+import { useEditPageForm } from '../../../../shared/ui/useEditPageForm'
 import FoldBlock from './FoldBlock.vue'
 import LoanMoreTermsFields from './LoanMoreTermsFields.vue'
 import LoanTermsFields from './LoanTermsFields.vue'
@@ -44,58 +45,62 @@ const page = useTemplateRef('page')
 
 const SHARE_FIELD_ID = 'bank-loan-share-field'
 
+interface BankLoanForm {
+  name: string
+  terms: LoanTermsTexts
+  note: string
+  share: string
+  rate: RateTexts
+  subsidised: boolean
+  subsidy: SubsidyTexts
+}
+
+function formOf(loan: BankLoan | null): BankLoanForm {
+  return {
+    name: loan?.name ?? '',
+    terms: loanTermsTexts(loan),
+    note: loan?.note ?? '',
+    share: partShown(loan?.share),
+    rate: { rate: '', rateType: 'fixed', note: '' },
+    subsidised: false,
+    subsidy: subsidyTexts(null),
+  }
+}
+
 const adding = computed(() => route.path !== BANK_LOAN_EDIT_ROUTE)
-const deleting = ref(false)
+const named = computed(() => (adding.value || state.workbook === null ? null : bankLoanNamed(state.workbook, route.query.loan)))
+const { form, leaving, changed, pageState } = useEditPageForm({
+  books: state,
+  address: [adding, () => route.query.loan],
+  found: () => adding.value || named.value !== null,
+  fill: () => formOf(named.value?.loan ?? null),
+})
+/** A loan being changed opens with its other terms in view, and a new one with them folded. */
+const moreOpen = ref(!adding.value)
+watch(adding, (now) => (moreOpen.value = !now))
+/** The loan while the page shows it, held while a save or delete leaves, so its title and Delete stay until the page is gone. */
 const { record: book } = useHeldRecord(
-  () => (adding.value || state.workbook === null ? null : bankLoanNamed(state.workbook, route.query.loan)),
-  () => deleting.value,
+  () => named.value,
+  () => leaving.value,
 )
-const pageState = computed(() => detailsStateOf(state, adding.value || book.value !== null))
 const back = computed(() => (adding.value || book.value === null ? { to: LOANS_OVERVIEW_ROUTE, label: words.allLoans } : { to: bankLoanLink(book.value.loan), label: book.value.loan.name }))
 const missing = { title: words.bankLoan, line: words.missing, icon: 'i-lucide-landmark' }
 const focus = computed(() => (!adding.value && route.query.field === LOAN_SHARE_FIELD ? SHARE_FIELD_ID : undefined))
 
-const name = ref('')
-const terms = ref<LoanTermsTexts>(loanTermsTexts(null))
-const loanWords = provideLoanWords(() => terms.value.repayment)
-const note = ref('')
-const share = ref('')
-const rate = ref<RateTexts>({ rate: '', rateType: 'fixed', note: '' })
-const subsidised = ref(false)
-const subsidy = ref<SubsidyTexts>(subsidyTexts(null))
+/** The form as typed, or a new loan's before the page has filled it. */
+const fields = computed(() => form.value ?? formOf(null))
+const loanWords = provideLoanWords(() => fields.value.terms.repayment)
 const { tried, markTried } = useTried()
-const moreOpen = ref(false)
 
-const typedFields = computed(() => JSON.stringify([name.value, terms.value, note.value, share.value, rate.value, subsidised.value, subsidy.value]))
-const startFields = ref('')
-
-watch(
-  () => book.value?.loan.id,
-  () => {
-    const loan = book.value?.loan ?? null
-    name.value = loan?.name ?? ''
-    terms.value = loanTermsTexts(loan)
-    note.value = loan?.note ?? ''
-    share.value = partShown(loan?.share)
-    rate.value = { rate: '', rateType: 'fixed', note: '' }
-    subsidised.value = false
-    subsidy.value = subsidyTexts(null)
-    moreOpen.value = loan !== null
-    startFields.value = typedFields.value
-  },
-  { immediate: true },
-)
-const changed = computed(() => typedFields.value !== startFields.value)
-
-const typed = computed(() => typedLoanTerms(terms.value))
-const part = computed(() => (share.value.trim() === '' ? null : typedPart(share.value)))
+const typed = computed(() => typedLoanTerms(fields.value.terms))
+const part = computed(() => (fields.value.share.trim() === '' ? null : typedPart(fields.value.share)))
 
 const errors = computed(() => ({
-  name: name.value.trim() === '' ? loanWords.value.loanForm.nameError : null,
+  name: fields.value.name.trim() === '' ? loanWords.value.loanForm.nameError : null,
   ...loanTermsErrors(typed.value.faults),
-  rate: adding.value ? rateError(rate.value) : null,
-  share: share.value.trim() !== '' && part.value === null ? loansWords.form.aPart : null,
-  subsidy: adding.value && subsidised.value && typedSubsidy(subsidy.value, typed.value.instalments).subsidy === null ? loanWords.value.loanForm.subsidyError : null,
+  rate: adding.value ? rateError(fields.value.rate) : null,
+  share: fields.value.share.trim() !== '' && part.value === null ? loansWords.form.aPart : null,
+  subsidy: adding.value && fields.value.subsidised && typedSubsidy(fields.value.subsidy, typed.value.instalments).subsidy === null ? loanWords.value.loanForm.subsidyError : null,
 }))
 
 const moreWrong = computed(() => tried.value && (errors.value.interim !== null || errors.value.subsidy !== null || errors.value.share !== null))
@@ -104,14 +109,14 @@ const valid = computed(() => Object.values(errors.value).every((error) => error 
 
 /** The loan as the fields give it, or null while a field is wrong. */
 function typedTerms(): Omit<BankLoan, 'id'> | null {
-  const fields = typed.value.terms
-  if (!valid.value || fields === null) return null
+  const terms = typed.value.terms
+  if (!valid.value || terms === null) return null
   return {
-    ...fields,
-    name: name.value,
-    subsidy: book.value === null ? (subsidised.value ? typedSubsidy(subsidy.value, fields.instalments).subsidy : null) : book.value.loan.subsidy,
+    ...terms,
+    name: fields.value.name,
+    subsidy: book.value === null ? (fields.value.subsidised ? typedSubsidy(fields.value.subsidy, terms.instalments).subsidy : null) : book.value.loan.subsidy,
     ...(part.value === null || isWhole(part.value) ? {} : { share: part.value }),
-    note: note.value,
+    note: fields.value.note,
   }
 }
 
@@ -122,10 +127,11 @@ async function save(): Promise<void> {
   if (terms === null) return
   const editing = book.value
   if (editing === null) {
-    const yearly = typedRate(rate.value.rate)
+    const rate = fields.value.rate
+    const yearly = typedRate(rate.rate)
     if (yearly === null) return
     const loan = newBankLoan(terms)
-    const period = newRatePeriod({ loan: loan.id, from: loan.firstInstalment, rate: yearly, rateType: rate.value.rateType, note: rate.value.note })
+    const period = newRatePeriod({ loan: loan.id, from: loan.firstInstalment, rate: yearly, rateType: rate.rateType, note: rate.note })
     const added = await writes.write(
       loanWords.value.loanForm.added,
       (unit) => {
@@ -134,7 +140,9 @@ async function save(): Promise<void> {
       },
       { description: loanWords.value.loanForm.addedNote, failedTitle: loansWords.form.notAdded },
     )
-    if (added) page.value?.leaveTo(bankLoanLink(loan))
+    if (!added) return
+    leaving.value = true
+    page.value?.leaveTo(bankLoanLink(loan))
     return
   }
   const after: BankLoan = { ...newBankLoan(terms), id: editing.loan.id }
@@ -147,17 +155,19 @@ async function save(): Promise<void> {
     },
     { failedTitle: loansWords.form.notSaved },
   )
-  if (saved) page.value?.leave(bankLoanLink(editing.loan))
+  if (!saved) return
+  leaving.value = true
+  page.value?.leave(bankLoanLink(editing.loan))
 }
 
 async function remove(): Promise<void> {
   const shown = book.value
   const records = state.records
   if (shown === null || records === null) return
-  deleting.value = true
+  leaving.value = true
   if (await writes.write(loanWords.value.loanForm.deleted, (unit) => removeBankLoan(unit, records, shown.loan), { key: 'delete', failedTitle: loansWords.form.notDeleted }))
     page.value?.leaveTo(LOANS_OVERVIEW_ROUTE)
-  else deleting.value = false
+  else leaving.value = false
 }
 </script>
 
@@ -170,7 +180,7 @@ async function remove(): Promise<void> {
     :description="adding ? loanWords.loanForm.addDescription : (book?.loan.name ?? '')"
     :missing="missing"
     form-id="bank-loan"
-    :changed="changed && !deleting"
+    :changed="changed"
     :adding="adding"
     :loading="writes.saving('save')"
     :disabled="writes.busy.value || writes.refused.value"
@@ -180,15 +190,15 @@ async function remove(): Promise<void> {
     data-testid="bank-loan-edit-page"
     @save="save"
   >
-    <FormGrid data-testid="bank-loan-form">
+    <FormGrid v-if="form !== null" data-testid="bank-loan-form">
       <p v-if="!adding" class="type-aside sm:col-span-2">{{ loanWords.loanForm.changeDescription }}</p>
       <UFormField :label="loanWords.loanForm.name" :error="(tried && errors.name) || false">
-        <UInput v-model="name" :placeholder="loanWords.loanForm.namePlaceholder" class="w-full" data-testid="bank-loan-name" />
+        <UInput v-model="form.name" :placeholder="loanWords.loanForm.namePlaceholder" class="w-full" data-testid="bank-loan-name" />
       </UFormField>
-      <LoanTermsFields v-model="terms" :tried="tried" />
+      <LoanTermsFields v-model="form.terms" :tried="tried" />
       <template v-if="adding">
         <p class="type-card-title sm:col-span-2">{{ loanWords.loanForm.firstRate }}</p>
-        <RateFields v-model="rate" :tried="tried" />
+        <RateFields v-model="form.rate" :tried="tried" />
       </template>
       <FoldBlock
         v-model:open="moreOpen"
@@ -200,19 +210,19 @@ async function remove(): Promise<void> {
         data-testid="bank-loan-more"
       >
         <FormGrid>
-          <LoanMoreTermsFields v-model="terms" :tried="tried" />
+          <LoanMoreTermsFields v-model="form.terms" :tried="tried" />
           <template v-if="adding">
             <UFormField :label="loanWords.loanForm.rateNote" :help="loanWords.rateFields.noteHelp" class="sm:col-span-2">
-              <UInput v-model="rate.note" class="w-full" />
+              <UInput v-model="form.rate.note" class="w-full" />
             </UFormField>
-            <USwitch v-model="subsidised" :label="loanWords.loanForm.subsidised" :description="loanWords.loanForm.subsidisedHelp" class="sm:col-span-2" data-testid="bank-loan-subsidised" />
-            <SubsidyFields v-if="subsidised" v-model="subsidy" :tried="tried" :loan-instalments="typed.instalments" />
+            <USwitch v-model="form.subsidised" :label="loanWords.loanForm.subsidised" :description="loanWords.loanForm.subsidisedHelp" class="sm:col-span-2" data-testid="bank-loan-subsidised" />
+            <SubsidyFields v-if="form.subsidised" v-model="form.subsidy" :tried="tried" :loan-instalments="typed.instalments" />
           </template>
           <UFormField :id="SHARE_FIELD_ID" :label="loanWords.loanForm.share" :help="loanWords.loanForm.shareHelp" :error="(tried && errors.share) || false">
-            <UInput v-model="share" inputmode="decimal" placeholder="100" class="w-full" data-testid="bank-loan-share" />
+            <UInput v-model="form.share" inputmode="decimal" placeholder="100" class="w-full" data-testid="bank-loan-share" />
           </UFormField>
           <UFormField :label="loansWords.form.note" class="sm:col-span-2">
-            <UInput v-model="note" class="w-full" />
+            <UInput v-model="form.note" class="w-full" />
           </UFormField>
         </FormGrid>
       </FoldBlock>

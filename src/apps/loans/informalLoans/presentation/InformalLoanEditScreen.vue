@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useId, useTemplateRef, watch } from 'vue'
+import { computed, useId, useTemplateRef, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UFormField from '@nuxt/ui/components/FormField.vue'
@@ -23,7 +23,8 @@ import EditPage from '../../../../shared/ui/EditPage.vue'
 import FormGrid from '../../../../shared/ui/FormGrid.vue'
 import MoneyInput from '../../../../shared/ui/MoneyInput.vue'
 import NoteLine from '../../../../shared/ui/NoteLine.vue'
-import { detailsStateOf, useHeldRecord } from '../../../../shared/ui/detailsPage'
+import { useHeldRecord } from '../../../../shared/ui/detailsPage'
+import { useEditPageForm } from '../../../../shared/ui/useEditPageForm'
 import { words as loansWords } from '../../words'
 import { words } from './words'
 import { useTried } from '../../../../shared/ui/useTried'
@@ -43,67 +44,71 @@ const DIRECTIONS = [
   { label: words.loanForm.theyOweYou, value: 'owed-to-you' },
 ]
 
+interface InformalLoanForm {
+  name: string
+  counterparty: string
+  direction: InformalLoan['direction']
+  opening: string
+  start: string
+  note: string
+  planned: boolean
+  planMonthly: string
+  planFrom: string
+  planDay: string
+}
+
+function formOf(loan: InformalLoan | null): InformalLoanForm {
+  const expected = loan?.expected ?? null
+  return {
+    name: loan?.name ?? '',
+    counterparty: loan?.counterparty ?? '',
+    direction: loan?.direction ?? 'you-owe',
+    opening: loan === null ? '' : plainAmount(loan.openingBalance),
+    start: loan?.start ?? '',
+    note: loan?.note ?? '',
+    planned: expected !== null,
+    planMonthly: expected === null ? '' : plainAmount(expected.monthly),
+    planFrom: expected?.from ?? '',
+    planDay: expected === null ? '' : String(expected.day),
+  }
+}
+
 const adding = computed(() => route.path !== INFORMAL_LOAN_EDIT_ROUTE)
-const deleting = ref(false)
+const named = computed(() => (adding.value || state.workbook === null ? null : informalLoanNamed(state.workbook, route.query.loan)))
+const { form, leaving, changed, pageState } = useEditPageForm({
+  books: state,
+  address: [adding, () => route.query.loan],
+  found: () => adding.value || named.value !== null,
+  fill: () => formOf(named.value?.loan ?? null),
+})
+/** The loan while the page shows it, held while a save or delete leaves, so its title and Delete stay until the page is gone. */
 const { record: book } = useHeldRecord(
-  () => (adding.value || state.workbook === null ? null : informalLoanNamed(state.workbook, route.query.loan)),
-  () => deleting.value,
+  () => named.value,
+  () => leaving.value,
 )
 const owner = computed(() => (book.value === null ? null : owningEntryAmong(movementEntries(), book.value.movements)))
 const ownedNoteId = useId()
 const ownedNote = computed(() => (owner.value === null ? undefined : ownedNoteId))
-const pageState = computed(() => detailsStateOf(state, adding.value || book.value !== null))
 const back = computed(() => (adding.value || book.value === null ? { to: LOANS_OVERVIEW_ROUTE, label: words.allLoans } : { to: informalLoanLink(book.value.loan), label: book.value.loan.name }))
 const missing = { title: words.informalLoan, line: words.missing, icon: 'i-lucide-handshake' }
 
-const name = ref('')
-const counterparty = ref('')
-const direction = ref<InformalLoan['direction']>('you-owe')
-const opening = ref('')
-const start = ref('')
-const note = ref('')
-const planned = ref(false)
-const planMonthly = ref('')
-const planFrom = ref('')
-const planDay = ref('')
+/** The form as typed, or a new loan's before the page has filled it. */
+const typed = computed(() => form.value ?? formOf(null))
 const { tried, markTried } = useTried()
 
-const typedFields = computed(() =>
-  JSON.stringify([name.value, counterparty.value, direction.value, opening.value, start.value, note.value, planned.value, planMonthly.value, planFrom.value, planDay.value]),
-)
-const startFields = ref('')
-
 watch(
-  () => book.value?.loan.id,
-  () => {
-    const loan = book.value?.loan ?? null
-    name.value = loan?.name ?? ''
-    counterparty.value = loan?.counterparty ?? ''
-    direction.value = loan?.direction ?? 'you-owe'
-    opening.value = loan === null ? '' : plainAmount(loan.openingBalance)
-    start.value = loan?.start ?? ''
-    note.value = loan?.note ?? ''
-    const expected = loan?.expected ?? null
-    planned.value = expected !== null
-    planMonthly.value = expected === null ? '' : plainAmount(expected.monthly)
-    planFrom.value = expected?.from ?? ''
-    planDay.value = expected === null ? '' : String(expected.day)
-    startFields.value = typedFields.value
+  () => form.value?.planFrom,
+  (from) => {
+    const day = parseCivilDate(from ?? '')
+    if (day !== null && form.value !== null && form.value.planDay === '') form.value.planDay = String(dayOfMonth(day))
   },
-  { immediate: true },
 )
-const changed = computed(() => typedFields.value !== startFields.value)
 
-watch(planFrom, (from) => {
-  const day = parseCivilDate(from)
-  if (day !== null && planDay.value === '') planDay.value = String(dayOfMonth(day))
-})
-
-const openingBalance = computed(() => typedAmount(opening.value))
-const startDay = computed(() => parseCivilDate(start.value))
+const openingBalance = computed(() => typedAmount(typed.value.opening))
+const startDay = computed(() => parseCivilDate(typed.value.start))
 
 const plan = computed(() => {
-  const { expected, faults } = checkedExpectedPlan(typedAmount(planMonthly.value), parseCivilDate(planFrom.value), typedCount(planDay.value), startDay.value)
+  const { expected, faults } = checkedExpectedPlan(typedAmount(typed.value.planMonthly), parseCivilDate(typed.value.planFrom), typedCount(typed.value.planDay), startDay.value)
   const errors = {
     monthly: faults.monthly ? loansWords.form.anAmount : null,
     from: faults.from ? words.loanForm.planFromError : null,
@@ -113,42 +118,46 @@ const plan = computed(() => {
 })
 
 const errors = computed(() => ({
-  name: name.value.trim() === '' ? words.loanForm.nameError : null,
+  name: typed.value.name.trim() === '' ? words.loanForm.nameError : null,
   opening: openingBalance.value === null ? words.loanForm.openingError : null,
   start: startDay.value === null ? loansWords.form.aDate(civilDate(2025, 3, 1)) : null,
-  ...(planned.value ? plan.value.errors : {}),
+  ...(typed.value.planned ? plan.value.errors : {}),
 }))
 
 async function save(): Promise<void> {
   markTried()
   const day = startDay.value
   if (Object.values(errors.value).some((error) => error !== null) || day === null || openingBalance.value === null) return
-  const typed = newInformalLoan({
-    name: name.value,
-    counterparty: counterparty.value,
-    direction: direction.value,
+  const fields = typed.value
+  const loan = newInformalLoan({
+    name: fields.name,
+    counterparty: fields.counterparty,
+    direction: fields.direction,
     openingBalance: openingBalance.value,
     start: day,
-    note: note.value,
-    expected: planned.value ? plan.value.expected : null,
+    note: fields.note,
+    expected: fields.planned ? plan.value.expected : null,
   })
   const editing = book.value
   if (editing === null) {
-    if (await writes.write(words.loanForm.added, (unit) => unit.of(INFORMAL_LOAN_WRITES).add(typed), { failedTitle: loansWords.form.notAdded })) page.value?.leaveTo(informalLoanLink(typed))
+    if (!(await writes.write(words.loanForm.added, (unit) => unit.of(INFORMAL_LOAN_WRITES).add(loan), { failedTitle: loansWords.form.notAdded }))) return
+    leaving.value = true
+    page.value?.leaveTo(informalLoanLink(loan))
     return
   }
-  if (await writes.write(words.loanForm.saved, (unit) => unit.of(INFORMAL_LOAN_WRITES).change(editing.loan, { ...typed, id: editing.loan.id }), { failedTitle: loansWords.form.notSaved }))
-    page.value?.leave(informalLoanLink(editing.loan))
+  if (!(await writes.write(words.loanForm.saved, (unit) => unit.of(INFORMAL_LOAN_WRITES).change(editing.loan, { ...loan, id: editing.loan.id }), { failedTitle: loansWords.form.notSaved }))) return
+  leaving.value = true
+  page.value?.leave(informalLoanLink(editing.loan))
 }
 
 async function remove(): Promise<void> {
   const shown = book.value
   const records = state.records
   if (shown === null || records === null) return
-  deleting.value = true
+  leaving.value = true
   if (await writes.write(words.loanForm.deleted, (unit) => removeInformalLoan(unit, records, shown.loan), { key: 'delete', failedTitle: loansWords.form.notDeleted }))
     page.value?.leaveTo(LOANS_OVERVIEW_ROUTE)
-  else deleting.value = false
+  else leaving.value = false
 }
 </script>
 
@@ -161,7 +170,7 @@ async function remove(): Promise<void> {
     :description="adding ? words.loanForm.description : (book?.loan.name ?? '')"
     :missing="missing"
     form-id="informal-loan"
-    :changed="changed && !deleting"
+    :changed="changed"
     :adding="adding"
     :loading="writes.saving('save')"
     :disabled="writes.busy.value || writes.refused.value"
@@ -170,37 +179,37 @@ async function remove(): Promise<void> {
     data-testid="informal-loan-edit-page"
     @save="save"
   >
-    <FormGrid data-testid="informal-loan-form">
+    <FormGrid v-if="form !== null" data-testid="informal-loan-form">
       <UFormField :label="words.loanForm.name" :error="(tried && errors.name) || false">
-        <UInput v-model="name" :placeholder="words.loanForm.namePlaceholder" class="w-full" data-testid="informal-loan-name" />
+        <UInput v-model="form.name" :placeholder="words.loanForm.namePlaceholder" class="w-full" data-testid="informal-loan-name" />
       </UFormField>
       <UFormField :label="words.loanForm.counterparty">
-        <UInput v-model="counterparty" :placeholder="words.loanForm.counterpartyPlaceholder" class="w-full" />
+        <UInput v-model="form.counterparty" :placeholder="words.loanForm.counterpartyPlaceholder" class="w-full" />
       </UFormField>
-      <URadioGroup v-model="direction" :items="DIRECTIONS" :legend="words.loanForm.whoOwes" :disabled="owner !== null" :aria-describedby="ownedNote" orientation="horizontal" />
+      <URadioGroup v-model="form.direction" :items="DIRECTIONS" :legend="words.loanForm.whoOwes" :disabled="owner !== null" :aria-describedby="ownedNote" orientation="horizontal" />
       <NoteLine v-if="owner !== null" :id="ownedNoteId" tone="info" class="max-w-prose sm:col-span-2" data-testid="informal-loan-owned-by-entry">
         {{ words.loanForm.entryHoldsMovement(owner.payee) }}
         <RouterLink :to="owner.to" class="quiet-link inline-target">{{ words.loanForm.openEntry }}</RouterLink>
       </NoteLine>
       <UFormField :label="words.loanForm.opening" :error="(tried && errors.opening) || false">
-        <MoneyInput v-model="opening" :placeholder="loansWords.form.amountPlaceholder" class="w-full" data-testid="informal-loan-opening" />
+        <MoneyInput v-model="form.opening" :placeholder="loansWords.form.amountPlaceholder" class="w-full" data-testid="informal-loan-opening" />
       </UFormField>
       <UFormField :label="words.loanForm.start" :error="(tried && errors.start) || false">
-        <DayField v-model="start" class="w-full" data-testid="informal-loan-start" />
+        <DayField v-model="form.start" class="w-full" data-testid="informal-loan-start" />
       </UFormField>
       <UFormField :label="loansWords.form.note" class="sm:col-span-2">
-        <UInput v-model="note" class="w-full" />
+        <UInput v-model="form.note" class="w-full" />
       </UFormField>
-      <USwitch v-model="planned" :label="words.loanForm.planSwitch" :description="words.loanForm.planSwitchHelp" class="sm:col-span-2" data-testid="informal-loan-planned" />
-      <template v-if="planned">
+      <USwitch v-model="form.planned" :label="words.loanForm.planSwitch" :description="words.loanForm.planSwitchHelp" class="sm:col-span-2" data-testid="informal-loan-planned" />
+      <template v-if="form.planned">
         <UFormField :label="words.loanForm.planMonthly" :error="(tried && errors.monthly) || false">
-          <MoneyInput v-model="planMonthly" :placeholder="loansWords.form.amountPlaceholder" class="w-full" data-testid="informal-loan-plan-monthly" />
+          <MoneyInput v-model="form.planMonthly" :placeholder="loansWords.form.amountPlaceholder" class="w-full" data-testid="informal-loan-plan-monthly" />
         </UFormField>
         <UFormField :label="words.loanForm.planFrom" :error="(tried && errors.from) || false" :help="words.loanForm.planFromHelp">
-          <DayField v-model="planFrom" class="w-full" data-testid="informal-loan-plan-from" />
+          <DayField v-model="form.planFrom" class="w-full" data-testid="informal-loan-plan-from" />
         </UFormField>
         <UFormField :label="words.loanForm.planDay" :error="(tried && errors.day) || false" :help="words.loanForm.planDayHelp">
-          <UInput v-model="planDay" inputmode="numeric" class="w-full" data-testid="informal-loan-plan-day" />
+          <UInput v-model="form.planDay" inputmode="numeric" class="w-full" data-testid="informal-loan-plan-day" />
         </UFormField>
       </template>
     </FormGrid>

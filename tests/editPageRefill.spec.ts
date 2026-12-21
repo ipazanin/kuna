@@ -41,6 +41,26 @@ describe("an edit page's fields", () => {
     expect(page.changed.value).toBe(true)
   })
 
+  it('fill again from the synced record when nothing was typed, so a save never writes the old fields back over it', async () => {
+    const { state, page } = editPageOn({ workbook: { entries: [{ id: 'bakery', payee: 'Bakery' }] }, status: 'ready' }, ref('bakery'))
+
+    state.workbook = { entries: [{ id: 'bakery', payee: 'Corner bakery' }] }
+    await nextTick()
+
+    expect(page.form.value?.payee).toBe('Corner bakery')
+    expect(page.changed.value).toBe(false)
+  })
+
+  it('keep the record it filled from while a save or delete leaves, even when nothing was typed', async () => {
+    const { state, page } = editPageOn({ workbook: { entries: [{ id: 'bakery', payee: 'Bakery' }] }, status: 'ready' }, ref('bakery'))
+
+    page.leaving.value = true
+    state.workbook = { entries: [{ id: 'bakery', payee: 'Corner bakery' }] }
+    await nextTick()
+
+    expect(page.form.value?.payee).toBe('Bakery')
+  })
+
   it('fill once the books are read, and again for the record another address names', async () => {
     const named = ref('bakery')
     const { state, page } = editPageOn({ workbook: null, status: 'opening' }, named)

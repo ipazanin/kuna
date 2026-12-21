@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useId, useTemplateRef, watch } from 'vue'
+import { computed, useId, useTemplateRef } from 'vue'
 import { useRoute } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UFormField from '@nuxt/ui/components/FormField.vue'
@@ -15,7 +15,7 @@ import { informalLoanLink, informalLoanNamed, LOANS_OVERVIEW_ROUTE, MOVEMENT_EDI
 import { useLoansBooks } from '../../workbook/application/loansStore'
 import { beforeLoanStarts } from '../../workbook/domain/informalLoan'
 import { MOVEMENT_KINDS } from '../../workbook/domain/movement'
-import type { MovementKind } from '../../workbook/domain/movement'
+import type { Movement, MovementKind } from '../../workbook/domain/movement'
 import { words as loansWords } from '../../words'
 import { civilDate, parseCivilDate, today } from '../../../../shared/calendar/civilDate'
 import { dayLabel } from '../../../../shared/calendar/dayLabel'
@@ -27,7 +27,8 @@ import NoteLine from '../../../../shared/ui/NoteLine.vue'
 import EditPage from '../../../../shared/ui/EditPage.vue'
 import FormGrid from '../../../../shared/ui/FormGrid.vue'
 import MoneyInput from '../../../../shared/ui/MoneyInput.vue'
-import { detailsStateOf, useHeldRecord } from '../../../../shared/ui/detailsPage'
+import { useHeldRecord } from '../../../../shared/ui/detailsPage'
+import { useEditPageForm } from '../../../../shared/ui/useEditPageForm'
 import { useTried } from '../../../../shared/ui/useTried'
 
 /**
@@ -44,17 +45,36 @@ const page = useTemplateRef('page')
 const KIND_HELP: Readonly<Record<MovementKind, string>> = words.movementForm.help
 const KIND_ITEMS = MOVEMENT_KINDS.map((kind) => ({ label: MOVEMENT_KIND_NAMES[kind], value: kind }))
 
+interface MovementForm {
+  date: string
+  kind: MovementKind
+  amount: string
+  note: string
+}
+
+function formOf(movement: Movement | null): MovementForm {
+  return { date: movement?.date ?? today(), kind: movement?.kind ?? 'repaid', amount: movement === null ? '' : plainAmount(movement.amount), note: movement?.note ?? '' }
+}
+
 const adding = computed(() => route.path !== MOVEMENT_EDIT_ROUTE)
-const deleting = ref(false)
+const named = computed(() => (adding.value || state.workbook === null ? null : movementNamed(state.workbook, route.query.movement)))
+/** The loan a new movement goes on. */
+const addedTo = computed(() => (!adding.value || state.workbook === null ? null : informalLoanNamed(state.workbook, route.query.loan)))
+const { form, leaving, changed, pageState } = useEditPageForm({
+  books: state,
+  address: [adding, () => route.query.loan, () => route.query.movement],
+  found: () => (adding.value ? addedTo.value : named.value) !== null,
+  fill: () => formOf(named.value?.movement ?? null),
+})
+/** The movement while the page shows it, held while a save or delete leaves, so its title and Delete stay until the page is gone. */
 const { record: editing } = useHeldRecord(
-  () => (adding.value || state.workbook === null ? null : movementNamed(state.workbook, route.query.movement)),
-  () => deleting.value,
+  () => named.value,
+  () => leaving.value,
 )
 const owner = computed(() => (editing.value === null ? null : owningEntry(movementEntries(), editing.value.movement)))
 const ownedNoteId = useId()
 const ownedNote = computed(() => (owner.value === null ? undefined : ownedNoteId))
-const loanBook = computed(() => (adding.value ? (state.workbook === null ? null : informalLoanNamed(state.workbook, route.query.loan)) : (editing.value?.book ?? null)))
-const pageState = computed(() => detailsStateOf(state, loanBook.value !== null))
+const loanBook = computed(() => (adding.value ? addedTo.value : (editing.value?.book ?? null)))
 const back = computed(() => {
   if (editing.value !== null) return { to: movementLink(editing.value.movement), label: MOVEMENT_KIND_NAMES[editing.value.movement.kind] }
   return loanBook.value === null ? { to: LOANS_OVERVIEW_ROUTE, label: words.allLoans } : { to: informalLoanLink(loanBook.value.loan), label: loanBook.value.loan.name }
@@ -69,37 +89,18 @@ const missing = computed(() =>
     : { title: words.movementPage.title, line: movementWords.movementMissing, icon: 'i-lucide-handshake' },
 )
 
-const date = ref('')
-const kind = ref<MovementKind>('repaid')
-const amount = ref('')
-const note = ref('')
+/** The form as typed, or a new movement's before the page has filled it. */
+const typed = computed(() => form.value ?? formOf(null))
 const { tried, markTried } = useTried()
 
-const typedFields = computed(() => JSON.stringify([date.value, kind.value, amount.value, note.value]))
-const startFields = ref('')
-
-watch(
-  () => (adding.value ? `new ${loanBook.value?.loan.id ?? ''}` : (editing.value?.movement.id ?? '')),
-  () => {
-    const movement = adding.value ? null : (editing.value?.movement ?? null)
-    date.value = movement?.date ?? today()
-    kind.value = movement?.kind ?? 'repaid'
-    amount.value = movement === null ? '' : plainAmount(movement.amount)
-    note.value = movement?.note ?? ''
-    startFields.value = typedFields.value
-  },
-  { immediate: true },
-)
-const changed = computed(() => typedFields.value !== startFields.value)
-
 const parsedAmount = computed(() => {
-  const cents = typedAmount(amount.value)
+  const cents = typedAmount(typed.value.amount)
   return cents !== null && cents > 0 ? cents : null
 })
 
 const errors = computed(() => {
   if (owner.value !== null) return { date: null, amount: null }
-  const day = parseCivilDate(date.value)
+  const day = parseCivilDate(typed.value.date)
   const loan = loanBook.value?.loan ?? null
   return {
     date: day === null ? loansWords.form.aDate(civilDate(2026, 10, 12)) : loan !== null && beforeLoanStarts(loan, day) ? words.movementForm.afterStart : null,
@@ -109,26 +110,30 @@ const errors = computed(() => {
 
 async function save(): Promise<void> {
   markTried()
-  const day = parseCivilDate(date.value)
+  const day = parseCivilDate(typed.value.date)
   const loan = loanBook.value?.loan ?? null
   if (Object.values(errors.value).some((error) => error !== null) || day === null || parsedAmount.value === null || loan === null) return
-  const typed = newMovement({ loan: loan.id, date: day, kind: kind.value, amount: parsedAmount.value, note: note.value })
+  const movement = newMovement({ loan: loan.id, date: day, kind: typed.value.kind, amount: parsedAmount.value, note: typed.value.note })
   const before = editing.value?.movement ?? null
   if (before === null) {
-    if (await writes.write(words.movementForm.added, (unit) => unit.of(MOVEMENT_WRITES).add(typed), { failedTitle: loansWords.form.notAdded })) page.value?.leave(movementLink(typed))
+    if (!(await writes.write(words.movementForm.added, (unit) => unit.of(MOVEMENT_WRITES).add(movement), { failedTitle: loansWords.form.notAdded }))) return
+    leaving.value = true
+    page.value?.leave(movementLink(movement))
     return
   }
-  const after = owner.value === null ? { ...typed, id: before.id } : { ...before, note: typed.note }
-  if (await writes.write(words.movementForm.saved, (unit) => unit.of(MOVEMENT_WRITES).change(before, after), { failedTitle: loansWords.form.notSaved })) page.value?.leave(movementLink(before))
+  const after = owner.value === null ? { ...movement, id: before.id } : { ...before, note: movement.note }
+  if (!(await writes.write(words.movementForm.saved, (unit) => unit.of(MOVEMENT_WRITES).change(before, after), { failedTitle: loansWords.form.notSaved }))) return
+  leaving.value = true
+  page.value?.leave(movementLink(before))
 }
 
 async function remove(): Promise<void> {
   const shown = editing.value
   if (shown === null) return
-  deleting.value = true
+  leaving.value = true
   if (await writes.write(words.movementForm.deleted, (unit) => unit.of(MOVEMENT_WRITES).remove(shown.movement), { key: 'delete', failedTitle: loansWords.form.notDeleted }))
     page.value?.leaveTo(informalLoanLink(shown.book.loan))
-  else deleting.value = false
+  else leaving.value = false
 }
 </script>
 
@@ -141,7 +146,7 @@ async function remove(): Promise<void> {
     :description="description"
     :missing="missing"
     form-id="movement"
-    :changed="changed && !deleting"
+    :changed="changed"
     :adding="adding"
     :loading="writes.saving('save')"
     :disabled="writes.busy.value || writes.refused.value"
@@ -150,21 +155,21 @@ async function remove(): Promise<void> {
     data-testid="movement-edit-page"
     @save="save"
   >
-    <FormGrid data-testid="movement-form">
+    <FormGrid v-if="form !== null" data-testid="movement-form">
       <NoteLine v-if="owner !== null" :id="ownedNoteId" tone="info" class="max-w-prose sm:col-span-2" data-testid="movement-owned-by-entry">{{
         words.movementForm.ownedByEntry(owner.payee)
       }}</NoteLine>
       <UFormField :label="words.movementForm.date" :error="(tried && errors.date) || false">
-        <DayField v-model="date" :disabled="owner !== null" :aria-describedby="ownedNote" class="w-full" data-testid="movement-date" />
+        <DayField v-model="form.date" :disabled="owner !== null" :aria-describedby="ownedNote" class="w-full" data-testid="movement-date" />
       </UFormField>
       <UFormField :label="words.movementForm.amount" :error="(tried && errors.amount) || false">
-        <MoneyInput v-model="amount" :placeholder="loansWords.form.amountPlaceholder" :disabled="owner !== null" :aria-describedby="ownedNote" class="w-full" data-testid="movement-amount" />
+        <MoneyInput v-model="form.amount" :placeholder="loansWords.form.amountPlaceholder" :disabled="owner !== null" :aria-describedby="ownedNote" class="w-full" data-testid="movement-amount" />
       </UFormField>
-      <UFormField :label="words.movementForm.kind" :help="KIND_HELP[kind]" class="sm:col-span-2">
-        <USelect v-model="kind" :items="KIND_ITEMS" :disabled="owner !== null" :aria-describedby="ownedNote" class="w-full" data-testid="movement-kind" />
+      <UFormField :label="words.movementForm.kind" :help="KIND_HELP[form.kind]" class="sm:col-span-2">
+        <USelect v-model="form.kind" :items="KIND_ITEMS" :disabled="owner !== null" :aria-describedby="ownedNote" class="w-full" data-testid="movement-kind" />
       </UFormField>
       <UFormField :label="loansWords.form.note" :help="words.movementForm.noteHelp" class="sm:col-span-2">
-        <UInput v-model="note" class="w-full" data-testid="movement-note" />
+        <UInput v-model="form.note" class="w-full" data-testid="movement-note" />
       </UFormField>
     </FormGrid>
     <template #start>
