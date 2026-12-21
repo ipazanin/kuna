@@ -246,7 +246,8 @@ export function screenReportOnScreen(cardSelector) {
   /**
    * A ListRow or a RecordRow has one target: every link in it that reads as a link goes where the row goes. A link drawn as a
    * button, such as an outlined Place, is one of the row's actions. A link to somewhere else, such as a count of rules,
-   * sits under the row and outside it, as on the Labels tab.
+   * sits under the row and outside it, as on the Labels tab. A row that opens nothing, such as a part of a split bank row,
+   * has no target of its own, so each link in it is the only thing a press there opens.
    */
   function rowsWithSecondLinks() {
     const found = []
@@ -256,7 +257,7 @@ export function screenReportOnScreen(cardSelector) {
       return style.boxShadow !== 'none' || Number.parseFloat(style.borderTopWidth) > 0 || !['transparent', 'rgba(0, 0, 0, 0)'].includes(style.backgroundColor)
     }
     for (const row of document.querySelectorAll(rowSelector)) {
-      if (row.getClientRects().length === 0) continue
+      if (row.getClientRects().length === 0 || row.matches('[data-opens-nothing]')) continue
       const links = [...(row.matches('a[href]') ? [row] : []), ...row.querySelectorAll('a[href]')].filter(
         (link) => link.closest(rowSelector) === row && link.getClientRects().length > 0 && (link === row || !drawnAsButton(link)),
       )
