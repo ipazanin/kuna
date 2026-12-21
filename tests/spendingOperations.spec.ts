@@ -41,7 +41,7 @@ import { wholeRowItemId } from '../src/apps/spending/workbook/domain/rowItems'
 import { recordIdOf } from '../src/shared/storage/domain/recordId'
 import { expectCountsOfChanges } from './fixtures/cardCounts'
 import { stepOf } from './fixtures/operationSteps'
-import { writeRows } from '../src/apps/spending/entries/application/rowRecords'
+import { ITEM_WRITES, writeRows } from '../src/apps/spending/entries/application/rowRecords'
 import { newEntry, writeEntry } from '../src/apps/spending/entries/application/entryWrites'
 import { storedDataOn } from './fixtures/cardValues'
 import { exampleInput } from './fixtures/exampleInput'
@@ -776,9 +776,8 @@ describe('entries joined to a shared cost in the chat', () => {
     const move = bookOf(desk).transactions.find((entry) => entry.id === EXAMPLE_RECORDS['transaction-paired']!)!
     const [leg] = bookOf(desk).items.filter((part) => part.transaction === move.id)
     const giftPart = bookOf(desk).items.find((part) => part.transaction === gift)!
-    await desk.store.write('Held', (unit) =>
-      writeRows(unit, desk.store.state.records!, [{ before: move, after: move, items: [{ ...leg!, category: giftPart.category, sharedCost: giftPart.sharedCost }] }]),
-    )
+    // A write of rows refuses a move joining a shared cost, so the item is written alone, as a file from before that rule holds it.
+    await desk.store.write('Held', (unit) => unit.of(ITEM_WRITES).change(leg!, { ...leg!, category: giftPart.category, sharedCost: giftPart.sharedCost }))
     const typed = EXAMPLE_RECORDS['transaction']!
 
     await desk.propose([

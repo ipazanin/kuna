@@ -187,8 +187,8 @@ export interface SpendingBook {
   readonly settings: SpendingSettings
   /** The accounts a file from before periods keeps, with the periods worked out from their rows, which the next write of their rows stores. */
   readonly sourcesWorkedOut: readonly Account[]
-  /** The rows, lines and items as the file stores them, which a write of rows starts from. */
-  readonly stored: Pick<SpendingRecords, 'transactions' | 'lines' | 'items'>
+  /** The rows, lines, items and shared costs as the file stores them, which a write of rows starts from. */
+  readonly stored: Pick<SpendingRecords, 'transactions' | 'lines' | 'items' | 'sharedCosts'>
   readonly readings: SpendingReadings
   /** Every kind's problems, in the order of the kinds. */
   readonly problems: readonly SpendingProblem[]
@@ -294,7 +294,7 @@ export function readSpendingBook(records: SpendingRecords): SpendingBook {
     sharedCosts: sharedCosts.facts,
     settings: spendingSettingsOf(settings.facts),
     sourcesWorkedOut: accounts.facts.filter((account) => worked.ids.has(account.id)),
-    stored: { transactions: records.transactions, lines: records.lines, items: records.items },
+    stored: { transactions: records.transactions, lines: records.lines, items: records.items, sharedCosts: records.sharedCosts },
     readings,
     problems: (Object.keys(SPENDING_PARTS) as (keyof SpendingRecords)[]).flatMap((part) =>
       readings[part].problems.map((problem) => ({ kind: SPENDING_PARTS[part].name, noun: SPENDING_PARTS[part].noun, ...problem })),

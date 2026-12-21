@@ -1,4 +1,5 @@
 import { refusedOnAccount } from '../domain/bankRows'
+import { joinInWrite } from '../../sharedCosts/application/joinInWrite'
 import { carriedChoices } from '../../workbook/domain/carriedChoices'
 import { SPENDING_KINDS, bookWith, dependentRefusals } from '../../workbook/application/spendingWriteGuards'
 import { isBeforeItems, itemOfWaitingLine, itemsOfStoredRow, storedBeforeItems, plainLineOf } from '../../workbook/domain/beforeItems'
@@ -161,9 +162,10 @@ function writeParts<P extends Part>(records: Repository<P>, stored: StoredParts<
 /**
  * Writes rows with their items in the shape the file holds them, the one place that knows both. A file moved to items gets
  * item records and rows without a category, note or link, and an item that takes money from others takes their labels and event choice too, unless a person set its own. A file from before items keeps those on a row not split and lines
- * for a split one, as `storedBeforeItems` says, and stays in that shape until the person moves it.
+ * for a split one, as `storedBeforeItems` says, and stays in that shape until the person moves it. A part a row puts in a shared
+ * cost joins it as `joinInWrite` says, and a file from before items holds no part in one.
  */
-export function writeRows(unit: UnitOfWork, records: StoredEntries, rows: readonly RowWrite[], waiting: readonly WaitingLines[] = []): void {
+export function writeRows(unit: UnitOfWork, records: StoredEntries & Pick<SpendingRecords, 'sharedCosts'>, rows: readonly RowWrite[], waiting: readonly WaitingLines[] = []): void {
   const index = indexOf(records)
   const entries = unit.of(TRANSACTION_WRITES)
   const storedRowFor = (row: Transaction): StoredRow => index.rows.get(row.id) ?? storedRowOf(row, BLANK_CELLS)
@@ -185,6 +187,7 @@ export function writeRows(unit: UnitOfWork, records: StoredEntries, rows: readon
     writeParts(unit.of(LINE_WRITES), index.lines, found, left)
     return
   }
+  joinInWrite(unit, records, rows, (row) => index.items.ofRow(row.id))
   const found: TransactionItem[] = waiting.flatMap(({ receipt }) => index.items.ofWaiting(receipt))
   const left: TransactionItem[] = waiting.flatMap(({ receipt, lines }) => carriedChoices(index.items.ofWaiting(receipt), lines))
   for (const { before, after, items, chosen } of rows) {

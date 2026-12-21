@@ -46,7 +46,7 @@ function waitingOf(book: SpendingBook, id: string): WaitingReceipt {
 export function writeWaitingReceiptStep(
   unit: UnitOfWork,
   book: SpendingBook,
-  records: Pick<SpendingRecords, 'transactions' | 'lines' | 'items'>,
+  records: Pick<SpendingRecords, 'transactions' | 'lines' | 'items' | 'sharedCosts'>,
   operation: string,
   field: Readonly<Record<string, string>>,
   idOf: (value: unknown) => string,

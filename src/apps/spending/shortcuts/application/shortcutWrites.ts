@@ -111,7 +111,12 @@ export function entryOfShortcut({ shortcut, parts }: ShortcutWithParts, day: Civ
 }
 
 /** Adds the entry the shortcut writes on the day, and gives it back. */
-export function addEntryFromShortcut(unit: UnitOfWork, records: Pick<SpendingRecords, 'transactions' | 'lines' | 'items' | 'receipts'>, held: ShortcutWithParts, day: CivilDate): ItemizedRow {
+export function addEntryFromShortcut(
+  unit: UnitOfWork,
+  records: Pick<SpendingRecords, 'transactions' | 'lines' | 'items' | 'receipts' | 'sharedCosts'>,
+  held: ShortcutWithParts,
+  day: CivilDate,
+): ItemizedRow {
   const entry = entryOfShortcut(held, day)
   writeRows(unit, records, [{ before: null, after: entry.row, items: entry.items }])
   return entry

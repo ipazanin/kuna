@@ -8,6 +8,9 @@ import { addSharedCost, changeSharedCost, deleteSharedCost, joinSharedCost, leav
 import { joinRefusal } from '../src/apps/spending/sharedCosts/domain/sharedCostMembers'
 import { words as sharedCostWords } from '../src/apps/spending/sharedCosts/domain/words'
 import { writeEntry, writeEntrySplit } from '../src/apps/spending/entries/application/entryWrites'
+import { writeReceiptSplit } from '../src/apps/spending/receipts/application/receiptWrites'
+import { receiptSplit, rowPlace } from '../src/apps/spending/receipts/domain/receiptSplit'
+import type { ReceiptDraft } from '../src/apps/spending/receipts/domain/receiptSplit'
 import { spendingFigures } from '../src/apps/spending/analytics/domain/spendingFigures'
 import { fileRows } from '../src/apps/spending/statements/application/statementWrites'
 import { codecOfSpendingKind } from '../src/apps/spending/workbook/application/spendingCodecs'
@@ -22,6 +25,7 @@ import { spendingDocumentOf } from '../src/apps/spending/workbook/infrastructure
 import type { Label } from '../src/shared/categorising/domain/labels'
 import { monthKey } from '../src/shared/calendar/monthKey'
 import { accountMoneyFromAmount } from '../src/shared/money/accountMoney'
+import { moneyFromAmount } from '../src/shared/money/money'
 import { recordIdOf } from '../src/shared/storage/domain/recordId'
 import type { RecordKind } from '../src/shared/storage/domain/recordKind'
 import { civil, euros } from './fixtures/ledger'
@@ -200,6 +204,38 @@ describe('joining a shared cost', () => {
 
     expect(book().sharedCosts[0]!.settled).toBe(false)
     expect(book().items.map((item) => item.sharedCost)).toEqual([GIFT.id, GIFT.id])
+  })
+
+  it('opens a settled shared cost again when a receipt puts a line of its entry in it', async () => {
+    const store = await storeWith([bookshop, toyShop])
+    const book = () => store.state.workbook!
+    await store.write('Shared', (unit) => {
+      addSharedCost(unit, store.state.records!, { ...GIFT, settled: true })
+      joinSharedCost(unit, store.state.records!, book().categories, [bookshop], GIFT, 'en')
+    })
+    const draft: ReceiptDraft = {
+      merchant: 'Toy shop',
+      merchantOib: '',
+      buyerOib: '',
+      issuedOn: civil('2026-11-20'),
+      issuedTime: '',
+      total: moneyFromAmount(81.1),
+      jir: '',
+      zki: '',
+      readBy: '',
+      photo: '',
+      latitude: '',
+      longitude: '',
+    }
+    const lines = [
+      { printed: 'KOCKE', note: 'blocks', amount: accountMoneyFromAmount(-60), category: FILED_IN.id, sharedCost: GIFT.id },
+      { printed: 'BOJICE', note: 'crayons', amount: accountMoneyFromAmount(-21.1), category: GIFTS.id },
+    ]
+
+    await store.write('Saved', (unit) => writeReceiptSplit(unit, store.state.records!, receiptSplit(draft, rowPlace(toyShop, book().items), lines, 'Difference')))
+
+    expect(book().sharedCosts[0]!.settled).toBe(false)
+    expect(book().items.filter((item) => item.sharedCost === GIFT.id)).toHaveLength(2)
   })
 
   it('refuses the Category field filing a linked entry into a shared cost, as joining refuses it', async () => {

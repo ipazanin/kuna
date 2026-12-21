@@ -186,7 +186,7 @@ export function itemized(entry: ItemizedRow | Transaction): ItemizedRow {
 }
 
 /** The entries added in one write, in the shape the file holds. */
-export function addEntries(unit: UnitOfWork, records: Pick<SpendingRecords, 'transactions' | 'lines' | 'items'>, entries: readonly (ItemizedRow | Transaction)[]): void {
+export function addEntries(unit: UnitOfWork, records: Pick<SpendingRecords, 'transactions' | 'lines' | 'items' | 'sharedCosts'>, entries: readonly (ItemizedRow | Transaction)[]): void {
   writeRows(
     unit,
     records,
@@ -195,7 +195,7 @@ export function addEntries(unit: UnitOfWork, records: Pick<SpendingRecords, 'tra
 }
 
 /** A row on the file written over with what the stored row says it is filed as, in the shape the file holds. */
-export function refileEntry(unit: UnitOfWork, records: Pick<SpendingRecords, 'transactions' | 'lines' | 'items'>, before: Transaction, after: StoredRow): void {
+export function refileEntry(unit: UnitOfWork, records: Pick<SpendingRecords, 'transactions' | 'lines' | 'items' | 'sharedCosts'>, before: Transaction, after: StoredRow): void {
   writeRows(unit, records, [{ before, after, items: [wholeItemOf(after, { ...after, labels: [] })] }])
 }
 
@@ -205,12 +205,12 @@ function readOf<R extends { readonly id: RecordId }>(records: readonly R[]): Rec
 
 /** Rows and lines as a file from before items stores them, which a write of rows starts from. */
 export function storedBeforeItems(rows: readonly Transaction[], lines: readonly StoredLine[] = []): SpendingBook['stored'] {
-  return { transactions: readOf(rows.map((entry) => storedRowOf(entry, cellsOf(entry)))), lines: readOf(lines), items: NO_RECORDS }
+  return { transactions: readOf(rows.map((entry) => storedRowOf(entry, cellsOf(entry)))), lines: readOf(lines), items: NO_RECORDS, sharedCosts: NO_RECORDS }
 }
 
 /** Rows and their items as a file moved to items stores them. */
 function storedWithItems(rows: readonly Transaction[], items: readonly TransactionItem[]): SpendingBook['stored'] {
-  return { transactions: readOf(rows.map((entry) => storedRowOf(entry, BLANK_CELLS))), lines: NO_RECORDS, items: readOf(items) }
+  return { transactions: readOf(rows.map((entry) => storedRowOf(entry, BLANK_CELLS))), lines: NO_RECORDS, items: readOf(items), sharedCosts: NO_RECORDS }
 }
 
 /** The parts of a Spending book a test may give, with its setting rows in place of the settings they make and its bank-link records, which old link settings stand in for while there are none. */

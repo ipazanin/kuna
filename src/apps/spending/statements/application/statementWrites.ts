@@ -34,8 +34,8 @@ import type { UnitOfWork } from '../../../../shared/storage/application/reposito
 import { newRecordId, recordIdOf } from '../../../../shared/storage/domain/recordId'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 
-/** The rows and items a statement write reads of the file. */
-type EntryRecords = Pick<SpendingRecords, 'transactions' | 'lines' | 'items'>
+/** The rows and items a statement write reads of the file, and the shared costs a part may open again. */
+type EntryRecords = Pick<SpendingRecords, 'transactions' | 'lines' | 'items' | 'sharedCosts'>
 
 /** What of a dry run its write takes. */
 type WrittenRun = Pick<StatementDryRun, 'added' | 'items' | 'changed' | 'pending' | 'held' | 'receipts' | 'categories' | 'sourcesStored'>

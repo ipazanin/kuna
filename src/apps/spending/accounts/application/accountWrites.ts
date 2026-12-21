@@ -89,7 +89,7 @@ export function newAccount(account: Omit<Account, 'id'>): Account {
  */
 export function changeAccount(
   unit: UnitOfWork,
-  records: Pick<SpendingRecords, 'transactions' | 'lines' | 'items'>,
+  records: Pick<SpendingRecords, 'transactions' | 'lines' | 'items' | 'sharedCosts'>,
   before: Account,
   after: Account,
   move: StartDayMove | null,

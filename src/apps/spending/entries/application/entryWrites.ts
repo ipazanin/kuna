@@ -10,8 +10,6 @@ import { addPartPayees } from '../../payees/application/payeeWrites'
 import type { PartPayeeRecords } from '../../payees/application/payeeWrites'
 import { partPayeeOf } from '../../payees/domain/payeeKey'
 import { RECEIPT_WRITES } from '../../receipts/application/receiptRecords'
-import { joinInWrite } from '../../sharedCosts/application/sharedCostWrites'
-import type { JoiningRecords } from '../../sharedCosts/application/sharedCostWrites'
 import { heldItemsOf, writeRows } from './rowRecords'
 import type { RowWrite } from './rowRecords'
 import type { SpendingRecords } from '../../workbook/domain/readSpendingBook'
@@ -30,11 +28,11 @@ import { newRecordId, recordIdOf } from '../../../../shared/storage/domain/recor
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import { recordsOf } from '../../../../shared/storage/domain/recordsRead'
 
-/** The rows and items an entry write reads of the file, and the payees and entries it reads to add the names its parts count under. */
-type EntryRecords = Pick<SpendingRecords, 'transactions' | 'lines' | 'items' | 'receipts'>
+/** The rows, items and receipts an entry write reads of the file, and the shared costs a part may open again. */
+type EntryRecords = Pick<SpendingRecords, 'transactions' | 'lines' | 'items' | 'receipts' | 'sharedCosts'>
 
-/** What a write that may give parts a payee of their own or put them in a shared cost reads of the file. */
-type FilingRecords = EntryRecords & PartPayeeRecords & JoiningRecords
+/** What a write that may give parts a payee of their own reads of the file. */
+type FilingRecords = EntryRecords & PartPayeeRecords
 
 /** An entry as its edit page types it, with the work that adds what it needs first in the same write: the labels typed for it and the category In a shared cost. */
 export interface EntryDraft {
@@ -145,7 +143,6 @@ export function writeDraftOver(unit: UnitOfWork, records: FilingRecords, before:
 /** The entry as typed over the row, or added, written as `writeEntry` says. */
 function writeTyped(unit: UnitOfWork, records: FilingRecords, before: ItemizedRow | null, written: ItemizedRow, otherLeg: Transaction | null): void {
   const rows = before === null ? [added(written)] : [changed(before, written), ...(otherLeg === null ? [] : [{ before: otherLeg, after: null }])]
-  joinInWrite(unit, records, rows)
   addPartPayees(unit, records, written.items)
   writeRows(unit, records, rows)
 }
@@ -272,10 +269,8 @@ export function removeEntry(unit: UnitOfWork, records: EntryRecords, entry: Tran
  * cost joins it as `joinInWrite` says.
  */
 export function writeEntrySplit(unit: UnitOfWork, records: FilingRecords, { row, before, parts, chosen }: EntrySplit): void {
-  const rows = [{ before: before.row, after: row, items: parts, chosen }]
-  joinInWrite(unit, records, rows)
   addPartPayees(unit, records, parts)
-  writeRows(unit, records, rows)
+  writeRows(unit, records, [{ before: before.row, after: row, items: parts, chosen }])
 }
 
 /**

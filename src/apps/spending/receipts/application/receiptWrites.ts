@@ -10,8 +10,8 @@ import type { TransactionItem } from '../../workbook/domain/transactionItem'
 import type { UnitOfWork } from '../../../../shared/storage/application/repository'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 
-/** The rows and items a receipt write reads of the file. */
-type ReceiptRecords = Pick<SpendingRecords, 'transactions' | 'lines' | 'items'>
+/** The rows and items a receipt write reads of the file, and the shared costs a line may open again. */
+type ReceiptRecords = Pick<SpendingRecords, 'transactions' | 'lines' | 'items' | 'sharedCosts'>
 
 /**
  * The receipt, its lines in place of the row's items, and the row they split, in one write, so one Undo takes it all back. A
