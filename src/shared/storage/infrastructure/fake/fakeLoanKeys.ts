@@ -19,6 +19,9 @@ export const FAKE_MARKO_BATTERY = 'fa4e0000-0000-4000-8000-000000000011'
 /** The ferry tickets Petra paid, repaid in kind on the sample's loan to her, which the people set's entry she paid for you owns. */
 export const FAKE_PETRA_FERRY = 'fa4e0000-0000-4000-8000-000000000043'
 
+/** The informal loan of the long-loan set, whose movements fill a list long enough to render only the rows near the window. */
+export const FAKE_LONG_LOAN = 'fa4e0000-0000-4000-8000-000000000100'
+
 /** The home loan's extra payment, which a fake Spending row is linked to. */
 export const FAKE_HOME_LOAN_EXTRA_PAYMENT = 'fa4e0000-0000-4000-8000-000000000004'
 

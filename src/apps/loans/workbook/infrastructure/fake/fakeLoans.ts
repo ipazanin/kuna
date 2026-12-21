@@ -27,7 +27,7 @@ import { recordIdOf } from '../../../../../shared/storage/domain/recordId'
 import type { RecordId } from '../../../../../shared/storage/domain/recordId'
 import type { RecordKind } from '../../../../../shared/storage/domain/recordKind'
 import type { WorkbookDocument } from '../../../../../shared/storage/infrastructure/documentFormat'
-import { FAKE_CAR_LOAN, FAKE_HOME_LOAN, FAKE_HOME_LOAN_EXTRA_PAYMENT, fakeOverruledLate } from '../../../../../shared/storage/infrastructure/fake/fakeLoanKeys'
+import { FAKE_CAR_LOAN, FAKE_HOME_LOAN, FAKE_HOME_LOAN_EXTRA_PAYMENT, FAKE_LONG_LOAN, fakeOverruledLate } from '../../../../../shared/storage/infrastructure/fake/fakeLoanKeys'
 
 function day(text: string): CivilDate {
   const parsed = parseCivilDate(text)
@@ -313,16 +313,39 @@ const DORA_MOVEMENTS: readonly Movement[] = movementsOf(FROM_DORA, 61, [
   ['2026-09-20', 'repaid', 250, ''],
 ])
 
+/** A made-up loan from a relative, repaid 250.00 a month for ten years with a dinner paid for her each December, 6,000.00 still owed. */
+const FROM_ANA: InformalLoan = {
+  id: recordIdOf(INFORMAL_LOAN_RECORDS, FAKE_LONG_LOAN),
+  name: 'From Ana',
+  counterparty: 'Ana',
+  direction: 'you-owe',
+  openingBalance: euros(36_000),
+  start: day('2016-10-01'),
+  note: '',
+  expected: null,
+}
+
+const ANA_MOVEMENTS: readonly Movement[] = movementsOf(
+  FROM_ANA,
+  101,
+  Array.from({ length: 120 }, (_, index): readonly [string, Movement['kind'], number, string] => {
+    const monthsSince2016 = 10 + index
+    const date = `${2016 + Math.floor(monthsSince2016 / 12)}-${String((monthsSince2016 % 12) + 1).padStart(2, '0')}-05`
+    return monthsSince2016 % 12 === 11 ? [date, 'repaid-in-kind', 250, 'Paid for the family dinner'] : [date, 'repaid', 250, '']
+  }),
+)
+
 /**
- * The fake build's made-up Loans files: `sample` with a bank loan and three informal loans, one you owe, one owed
+ * The fake build's made-up Loans files:`sample` with a bank loan and three informal loans, one you owe, one owed
  * to you whose borrower is behind on the expected plan and one owed to you and settled, `one-loan` with the bank
  * loan alone, `house-and-car` with the home loan, a car loan and an informal loan you owe and are behind on, each
  * with the same scenarios and offers, `equal-principal` with one equal principal bank loan and nothing else, and `lending`
  * with no bank loan and the informal loans to Petra, to Luka and from Dora, so you are owed more than you owe.
  * `co-owned` is `one-loan` with the home loan taken out with someone else, half of it yours from its drawdown.
  * `four-loans` holds the home, car, flat and renovation loans and nothing else, so the Overview stacks a fourth band.
+ * `long-loan` holds the loan from Ana alone, whose 120 movements are more than a list renders whole.
  */
-export const FAKE_LOANS_SETS = ['sample', 'one-loan', 'house-and-car', 'equal-principal', 'lending', 'co-owned', 'four-loans'] as const
+export const FAKE_LOANS_SETS = ['sample', 'one-loan', 'house-and-car', 'equal-principal', 'lending', 'co-owned', 'four-loans', 'long-loan'] as const
 
 export type FakeLoansSet = (typeof FAKE_LOANS_SETS)[number]
 
@@ -351,6 +374,9 @@ export function fakeLoansDocument(savedAt: string, set: FakeLoansSet = 'sample')
       ...emptyLoansDocument(savedAt),
       records: { ...stored(INFORMAL_LOAN_RECORDS, [TO_PETRA, SMALL_LOANS, FROM_DORA]), ...stored(MOVEMENT_RECORDS, [...OWED_TO_YOU_MOVEMENTS, ...DORA_MOVEMENTS]) },
     }
+  }
+  if (set === 'long-loan') {
+    return { ...emptyLoansDocument(savedAt), records: { ...stored(INFORMAL_LOAN_RECORDS, [FROM_ANA]), ...stored(MOVEMENT_RECORDS, ANA_MOVEMENTS) } }
   }
   const withCar = set === 'house-and-car'
   const informalLoans = set === 'sample' ? [FROM_MARKO, TO_PETRA, SMALL_LOANS] : withCar ? [FROM_DORA] : []

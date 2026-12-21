@@ -2,7 +2,7 @@ import { addDays } from '../../src/shared/calendar/civilDate.ts'
 import { addMonths, monthOf } from '../../src/shared/calendar/monthKey.ts'
 import { en as homeEnglish, hr as homeCroatian } from '../../src/shell/home/words.ts'
 import { en as settingsEnglish, hr as settingsCroatian } from '../../src/shell/settings/words.ts'
-import { FAKE_HOME_LOAN } from '../../src/shared/storage/infrastructure/fake/fakeLoanKeys.ts'
+import { FAKE_HOME_LOAN, FAKE_LONG_LOAN } from '../../src/shared/storage/infrastructure/fake/fakeLoanKeys.ts'
 import { spendingAnalysisFlowIn } from './analysisFlows.mjs'
 import { appChatCardFlowIn } from './appsChatFlows.mjs'
 import { assetsEditorFlow, assetsValuationFlow, sharesDialogsFlowIn } from './assetsFlows.mjs'
@@ -51,7 +51,7 @@ import {
   investmentsPriceTestKeptFlow,
 } from './investmentsFlows.mjs'
 import { SAMPLE_SHARE_A } from './investmentsTouchSteps.mjs'
-import { loansOfferPagesFlow, loansSavedTriesFlow, loansScenariosFlow } from './loansFlows.mjs'
+import { loansLongInformalLoanFlow, loansOfferPagesFlow, loansSavedTriesFlow, loansScenariosFlow } from './loansFlows.mjs'
 import { openScreen } from './openScreen.mjs'
 import { SAMPLE_DAY } from './pageClock.mjs'
 import { chatChoicesFlowIn, chatStopFlowIn } from './chatReplyFlows.mjs'
@@ -228,6 +228,7 @@ export function flowTableTouchSteps({
     ['onboarding-on-drive', 'drive', onboardingOnDriveFlow, '#/company/start?step=folder'],
     ['onboarding-move-on-drive', 'browser-beside-drive', moveOntoDriveFlow, '#/company/settings?tab=books', 'Settings'],
     ['loans-start-on-drive', 'drive&loans=other-device', firstRunOnDriveFlowIn('loans', 'en'), '#/loans/start?step=folder', 'Loans'],
+    ['loans-informal-loan-long', 'drive&loans=long-loan', loansLongInformalLoanFlow, `#/loans/informal-loan?loan=${FAKE_LONG_LOAN}`, 'From Ana'],
     ['assets-start-on-drive', 'drive&assets=other-device', firstRunOnDriveFlowIn('assets', 'en'), '#/assets/start?step=folder', 'Assets'],
     ['assets-first-run-browser', 'drive', firstRunBrowserFlowIn('assets', 'en'), '#/assets', 'Assets'],
     ['set-up-in-other-tab', 'drive', setUpInOtherTabFlow, '#/', homeEnglish.title],

@@ -2,7 +2,7 @@
  * The visual check's Loans flows, each with the screen it starts on, the widths and the modes it runs in.
  */
 
-import { FAKE_HOME_LOAN } from '../../src/shared/storage/infrastructure/fake/fakeLoanKeys.ts'
+import { FAKE_HOME_LOAN, FAKE_LONG_LOAN } from '../../src/shared/storage/infrastructure/fake/fakeLoanKeys.ts'
 import {
   loansDialogsFlow,
   loansDialogsFlowIn,
@@ -11,6 +11,7 @@ import {
   loansEditorFlow,
   loansEditorFlowIn,
   loansExtraPaymentSeenFlowIn,
+  loansLongInformalLoanFlow,
   loansOpenFlow,
   loansOpenFlowIn,
   loansSavedTriesFlow,
@@ -245,6 +246,15 @@ export function loansVisualFlows() {
       viewports: DESIGN_REVIEW_VIEWPORTS,
       modes: ['drive'],
       queries: { drive: '&loans=sample&lang=hr' },
+    },
+    {
+      name: 'loans-informal-loan-long',
+      hash: `#/loans/informal-loan?loan=${FAKE_LONG_LOAN}`,
+      title: 'From Ana',
+      run: loansLongInformalLoanFlow,
+      viewports: DESIGN_REVIEW_VIEWPORTS,
+      modes: ['drive'],
+      queries: { drive: '&loans=long-loan' },
     },
     {
       name: 'menus-loans',

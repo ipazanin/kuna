@@ -989,3 +989,24 @@ export function loansExtraPaymentSeenFlowIn(language) {
     await shootAt(page, shoot, row, 'loans-plan-extra-payment-seen')
   }
 }
+
+/**
+ * The long-loan set's loan from Ana, 120 movements over ten years: the movements card renders only the rows near the window, and
+ * scrolled to its foot it shows the first repayment, of November 2016, last.
+ */
+export async function loansLongInformalLoanFlow(page, { shoot, inspect }) {
+  const MOVEMENT = '[data-testid="movement-list"] [data-testid="movement-line"]'
+  const rendered = () => page.$$eval(MOVEMENT, (rows) => rows.length)
+  await page.waitForSelector(MOVEMENT, { visible: true, timeout: 10_000 })
+  if ((await rendered()) >= 100) throw new Error(`the movements card renders ${await rendered()} rows of 120, not only those near the window`)
+
+  for (let step = 0; step < 6; step += 1) {
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+    await delay(250)
+  }
+  const last = await page.$$eval(MOVEMENT, (rows) => rows.at(-1)?.textContent ?? '')
+  if (!/Nov 2016/.test(last)) throw new Error(`the movements card scrolled to its foot shows "${last.trim()}" last, not the first repayment of November 2016`)
+  if ((await rendered()) >= 100) throw new Error(`the movements card renders ${await rendered()} rows at its foot, not only those near the window`)
+  await inspect?.('the foot of a long list of movements')
+  await shoot('loans-informal-loan-long-foot')
+}

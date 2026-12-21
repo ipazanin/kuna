@@ -311,6 +311,7 @@ const FLOW_TABLE = [
   'onboarding-on-drive',
   'onboarding-move-on-drive',
   'loans-start-on-drive',
+  'loans-informal-loan-long',
   'assets-start-on-drive',
   'assets-first-run-browser',
   'set-up-in-other-tab',
