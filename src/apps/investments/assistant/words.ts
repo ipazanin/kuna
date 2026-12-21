@@ -286,7 +286,6 @@ export const en = {
       unknownType: 'type is not one Kuna reads',
       mailOwns: (account: string) => `IBKR report by mail brings the rows of ${account}, so a copied row does not go on it`,
       holding: (fields: string) => `the new holding it names cannot take its ${fields}`,
-      or: ' or ',
     },
     cashOff: (currency: string, opening: string, reached: string, closing: string, gap: string) =>
       `Cash in ${currency} does not add up: from the opening ${opening} the rows reach ${reached}, but the closing is ${closing}, a gap of ${gap}.`,
@@ -586,7 +585,6 @@ export const hr: Translation<typeof en> = {
       unknownType: '„type” nije vrsta koju Kuna čita',
       mailOwns: (account) => `Retke računa ${account} donosi izvješće IBKR-a poštom, pa prepisani redak ne ide na njega`,
       holding: (fields) => `nova pozicija koju navodi ne može primiti svoj ${fields}`,
-      or: ' ili ',
     },
     cashOff: (currency, opening, reached, closing, gap) =>
       `Novac u valuti ${currency} se ne zbraja: od početnog stanja ${opening} retci dosežu ${reached}, a završno stanje je ${closing}, razlika ${gap}.`,

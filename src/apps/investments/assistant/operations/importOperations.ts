@@ -36,6 +36,7 @@ import type { AskedRow } from '../../../../shared/recipes/domain/runRecipe'
 import type { RecordNoun } from '../../../../shared/storage/domain/recordKind'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import { fold } from '../../../../shared/text/fold'
+import { listInWords } from '../../../../shared/text/listInWords'
 import { plural } from '../../../../shared/text/translation'
 import { NOTHING_BESIDE } from './investmentSteps'
 import type { CardBooks, InvestmentSteps, StepWritten } from './investmentSteps'
@@ -303,7 +304,7 @@ function copiedProblemText(problem: CopiedRowRefusal['problem']): string {
     case 'mail-owns':
       return said.mailOwns(problem.account)
     case 'holding':
-      return said.holding(problem.fields.join(said.or))
+      return said.holding(listInWords(problem.fields, 'or'))
   }
 }
 

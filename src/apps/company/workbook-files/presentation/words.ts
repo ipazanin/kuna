@@ -1,4 +1,5 @@
 import { language } from '../../../../shared/text/language'
+import { listInWords } from '../../../../shared/text/listInWords'
 import { plural } from '../../../../shared/text/translation'
 import type { EnglishForms, Translation } from '../../../../shared/text/translation'
 
@@ -35,8 +36,7 @@ export const en = {
     refusedHelp: 'Open an Excel download of the Google Sheet, a file the app exported, or a Kuna file from the backups folder.',
     records: (count: number): EnglishForms => ({ one: `${count} record, by tab`, other: `${count} records, by tab` }),
     /** "No settings, rules or clients tab, so they read as empty and the defaults apply." */
-    defaulted: (tabs: readonly string[]) =>
-      `No ${tabs.length <= 1 ? (tabs[0] ?? '') : `${tabs.slice(0, -1).join(', ')} or ${tabs[tabs.length - 1]}`} tab, so ${tabs.length === 1 ? 'it reads' : 'they read'} as empty and the defaults apply.`,
+    defaulted: (tabs: readonly string[]) => `No ${listInWords(tabs, 'or')} tab, so ${tabs.length === 1 ? 'it reads' : 'they read'} as empty and the defaults apply.`,
     problems: (count: number): EnglishForms => ({ one: `${count} row the app could not use as written`, other: `${count} rows the app could not use as written` }),
     clean: 'Every row reads cleanly.',
   },

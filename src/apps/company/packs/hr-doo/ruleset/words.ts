@@ -1,4 +1,5 @@
 import { language } from '../../../../../shared/text/language'
+import { listInWords } from '../../../../../shared/text/listInWords'
 import type { Translation } from '../../../../../shared/text/translation'
 import type { LocalUnitProblem } from './localUnits'
 
@@ -10,7 +11,7 @@ export const en = {
   localUnit: {
     blank: 'name the city or municipality',
     unknown: (typed: string) => `"${typed}" is not a Croatian city or municipality`,
-    several: (typed: string, choices: readonly string[]) => `"${typed}" could be ${choices.slice(0, -1).join(', ')} or ${choices.at(-1)}, so choose one`,
+    several: (typed: string, choices: readonly string[]) => `"${typed}" could be ${listInWords(choices, 'or')}, so choose one`,
   },
 }
 
@@ -18,7 +19,7 @@ export const hr: Translation<typeof en> = {
   localUnit: {
     blank: 'navedite grad ili općinu',
     unknown: (typed) => `„${typed}” nije hrvatski grad ni općina`,
-    several: (typed, choices) => `„${typed}” može biti ${choices.slice(0, -1).join(', ')} ili ${choices.at(-1)}, pa odaberite jedno`,
+    several: (typed, choices) => `„${typed}” može biti ${listInWords(choices, 'or')}, pa odaberite jedno`,
   },
 }
 

@@ -251,8 +251,8 @@ describe('every words file in Croatian', () => {
     expect([...new Set(english)]).toEqual([])
   })
 
-  it('joins a list through listInWords, never by hand with and or i', () => {
-    const handJoin = /\.join\((['"`]) (and|i) \1\)|\.slice\(0, -1\)\.join\((['"`]), \3\)\}\s*(and|i) /
+  it('joins a list through listInWords, never by hand with and, i, or or ili', () => {
+    const handJoin = /\.join\((['"`]) (and|i|or|ili) \1\)|\.slice\(0, -1\)\.join\((['"`]), \3\)\}\s*(and|i|or|ili) /
     const joined = Object.keys(import.meta.glob(['../src/**/*.ts', '!../src/**/*.d.ts']))
       .filter((path) => translationsIn(path).length > 0)
       .flatMap((path) =>
