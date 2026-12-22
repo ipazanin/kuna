@@ -7,11 +7,13 @@
  *   npm run shots:real -- http://localhost:4420/kuna/ --out /path/to/scratch --only home,net-worth,company
  *
  *   --out <folder>              where the shots go, as <screen>/<width>-<language>-<theme>.png, required
- *   --only <names>              the screens of SCREENS below to shoot, or a name ending in * for each that starts with the rest
+ *   --only <names>              the screens of SCREENS below or of RECORD_SCREENS to shoot, or a name ending in * for each that starts with the rest
  *   --widths 360,1440           only these of the four widths
  *   --route <name>=<hash>       one more screen, such as `--route rules=#/company/settings?tab=rules`. Without --only, only the routes
  *   --press <name>=<selector>   after the screen settles, clicks the element and shoots the frames of what opens
  *
+ * A record screen, such as the first informal loan, its newest movement and that movement's edit page, is found before the shots
+ * by following the first such link on the screen it is reached from, and one the book has no record for is named and left out.
  * --route and --press may each come more than once. The run fails when the server answered 404 for every book the screens asked for.
  */
 
@@ -20,6 +22,7 @@ import { join, resolve } from 'node:path'
 
 import { chromeLaunch, withBrowser } from './support/browsers.mjs'
 import { openScreen } from './support/openScreen.mjs'
+import { linkedHashOnScreen, RECORD_SCREENS, recordScreens } from './support/recordScreens.mjs'
 import { runSelection } from './support/runSelection.mjs'
 import { settleCharts } from './support/settleCharts.mjs'
 import { screenshotWholePage } from './support/wholePage.mjs'
@@ -112,18 +115,35 @@ const selection = runSelection(
 )
 // Routes alone, without --only, shoot only the routes.
 const onlyRoutes = named.routes.length > 0 && !rest.some((option) => option.startsWith('--only'))
-const screens = [...SCREENS.filter((screen) => selection.takes(screen.name) && !onlyRoutes), ...named.routes]
+const fixedScreens = [...SCREENS.filter((screen) => selection.takes(screen.name) && !onlyRoutes), ...named.routes]
+const wantedRecords = new Set(RECORD_SCREENS.filter((step) => selection.takes(step.name) && !onlyRoutes).map((step) => step.name))
 const unmatched = selection.unmatched()
 if (unmatched !== null) usage(unmatched)
-if (screens.length === 0) usage('Nothing to shoot.')
-const unknownPresses = [...named.presses.keys()].filter((name) => !screens.some((screen) => screen.name === name))
+if (fixedScreens.length === 0 && wantedRecords.size === 0) usage('Nothing to shoot.')
+const unknownPresses = [...named.presses.keys()].filter((name) => !fixedScreens.some((screen) => screen.name === name) && !wantedRecords.has(name))
 if (unknownPresses.length > 0) usage(`--press named ${unknownPresses.join(', ')}, which this run does not shoot.`)
 
-const visits = screens.flatMap((screen) =>
-  WIDTHS.filter((viewport) => selection.takesWidth(viewport.width)).flatMap((viewport) =>
-    LANGUAGES.flatMap((language) => THEMES.map((theme) => ({ screen, viewport, language, theme, stem: `${viewport.width}-${language}-${theme}` }))),
-  ),
-)
+/** The hash the first match of `link` leads to on the screen at `hash`, read at the widest width in English and the light theme. */
+async function hashOn(session, hash, link) {
+  const context = await session.browser.createBrowserContext()
+  try {
+    const page = await context.newPage()
+    await page.setViewport(WIDTHS.at(-1))
+    await openScreen(page, `${selection.base}?theme=light&lang=en${hash}`, { waitUntil: 'domcontentloaded' })
+    if ((await page.waitForSelector(link, { timeout: 20_000 }).catch(() => null)) === null) return null
+    return await page.evaluate(linkedHashOnScreen, link)
+  } finally {
+    await session.closeContext(context)
+  }
+}
+
+function visitsOf(screens) {
+  return screens.flatMap((screen) =>
+    WIDTHS.filter((viewport) => selection.takesWidth(viewport.width)).flatMap((viewport) =>
+      LANGUAGES.flatMap((language) => THEMES.map((theme) => ({ screen, viewport, language, theme, stem: `${viewport.width}-${language}-${theme}` }))),
+    ),
+  )
+}
 
 const pause = (ms) => new Promise((done) => setTimeout(done, ms))
 
@@ -189,14 +209,20 @@ async function shoot(session, { screen, viewport, language, theme, stem }) {
 mkdirSync(named.out, { recursive: true })
 const results = []
 const bookAnswers = []
-const queue = [...visits]
-await withBrowser(chromeLaunch(false), (session) =>
-  Promise.all(
+const screens = [...fixedScreens]
+await withBrowser(chromeLaunch(false), async (session) => {
+  if (wantedRecords.size > 0) {
+    const reached = await recordScreens(wantedRecords, SCREENS, (hash, link) => hashOn(session, hash, link))
+    screens.push(...reached.screens)
+    for (const sentence of reached.unreached) console.error(sentence)
+  }
+  const queue = visitsOf(screens)
+  await Promise.all(
     Array.from({ length: 4 }, async () => {
       for (let visit = queue.shift(); visit !== undefined; visit = queue.shift()) results.push(await shoot(session, visit))
     }),
-  ),
-)
+  )
+})
 
 const troubled = results.filter((result) => !result.ready || result.errors.length > 0)
 const report = troubled.map((result) => `${result.name}: ${result.ready ? '' : 'no screen title within 20 s. '}${[...new Set(result.errors)].join(' | ')}`)
