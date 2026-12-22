@@ -62,6 +62,17 @@ import { ratesNeeded } from './rates/domain/ratesNeeded'
 import { useRates } from '../../shared/rates/application/pageRates'
 import { everydayRates } from '../../shared/rates/domain/ratesState'
 import { words as screenWords } from './screenWords'
+import { words as accountWords } from './accounts/presentation/words'
+import { words as limitWords } from './budgets/presentation/words'
+import { words as categoryWords } from './categories/presentation/words'
+import { words as entryWords } from './entries/presentation/words'
+import { words as eventWords } from './events/presentation/words'
+import { words as labelWords } from './labels/presentation/words'
+import { words as payeeWords } from './payees/presentation/words'
+import { words as sharedCostWords } from './sharedCosts/presentation/words'
+import { words as quickAddWords } from './shortcuts/presentation/words'
+import { words as recipeWords } from './statements/presentation/recipeWords'
+import { words as ruleWords } from './statements/presentation/words'
 import type { ReceiptPorts } from './assistant/operations/receiptOperation'
 import type { SpendingPorts } from './assistant/operations/spendingOperations'
 import { spendingSyncGroup } from './sync/presentation/spendingSyncGroup'
@@ -139,7 +150,7 @@ export const spendingApp: AppContribution = {
     {
       path: SPENDING_ENTRY_NEW_ROUTE,
       under: SPENDING_TRANSACTIONS_ROUTE,
-      title: screenWords.newEntry,
+      title: entryWords.edit.addTitle,
       icon: 'i-lucide-receipt-text',
       component: () => import('./entries/presentation/EntryEditScreen.vue'),
     },
@@ -147,7 +158,7 @@ export const spendingApp: AppContribution = {
       path: SPENDING_ENTRY_EDIT_ROUTE,
       needsRecord: true,
       under: SPENDING_TRANSACTIONS_ROUTE,
-      title: screenWords.editEntry,
+      title: entryWords.edit.editTitle,
       icon: 'i-lucide-receipt-text',
       component: () => import('./entries/presentation/EntryEditScreen.vue'),
     },
@@ -163,7 +174,8 @@ export const spendingApp: AppContribution = {
       path: SPENDING_SHARED_COST_NEW_ROUTE,
       needsRecord: true,
       under: SPENDING_TRANSACTIONS_ROUTE,
-      title: screenWords.newSharedCost,
+      title: sharedCostWords.edit.addTitle,
+      topBarTitle: screenWords.addSharedCostTopBar,
       icon: 'i-lucide-users',
       component: () => import('./sharedCosts/presentation/SharedCostEditScreen.vue'),
     },
@@ -171,7 +183,8 @@ export const spendingApp: AppContribution = {
       path: SPENDING_SHARED_COST_EDIT_ROUTE,
       needsRecord: true,
       under: SPENDING_TRANSACTIONS_ROUTE,
-      title: screenWords.editSharedCost,
+      title: sharedCostWords.edit.editTitle,
+      topBarTitle: screenWords.editSharedCostTopBar,
       icon: 'i-lucide-users',
       component: () => import('./sharedCosts/presentation/SharedCostEditScreen.vue'),
     },
@@ -193,7 +206,7 @@ export const spendingApp: AppContribution = {
     {
       path: SPENDING_QUICK_ADD_NEW_ROUTE,
       under: SPENDING_TRANSACTIONS_ROUTE,
-      title: screenWords.newQuickAdd,
+      title: quickAddWords.edit.addTitle,
       icon: 'i-lucide-zap',
       component: () => import('./shortcuts/presentation/QuickAddEditScreen.vue'),
     },
@@ -201,7 +214,7 @@ export const spendingApp: AppContribution = {
       path: SPENDING_QUICK_ADD_EDIT_ROUTE,
       needsRecord: true,
       under: SPENDING_TRANSACTIONS_ROUTE,
-      title: screenWords.editQuickAdd,
+      title: quickAddWords.edit.changeTitle,
       icon: 'i-lucide-zap',
       component: () => import('./shortcuts/presentation/QuickAddEditScreen.vue'),
     },
@@ -217,7 +230,7 @@ export const spendingApp: AppContribution = {
     {
       path: SPENDING_LIMIT_NEW_ROUTE,
       under: SPENDING_BUDGETS_ROUTE,
-      title: screenWords.newLimit,
+      title: limitWords.edit.addTitle,
       icon: 'i-lucide-gauge',
       component: () => import('./budgets/presentation/LimitEditScreen.vue'),
     },
@@ -225,7 +238,7 @@ export const spendingApp: AppContribution = {
       path: SPENDING_LIMIT_EDIT_ROUTE,
       needsRecord: true,
       under: SPENDING_BUDGETS_ROUTE,
-      title: screenWords.editLimit,
+      title: limitWords.edit.changeTitle,
       icon: 'i-lucide-gauge',
       component: () => import('./budgets/presentation/LimitEditScreen.vue'),
     },
@@ -241,7 +254,7 @@ export const spendingApp: AppContribution = {
     {
       path: SPENDING_CATEGORY_NEW_ROUTE,
       under: SPENDING_SORTING_ROUTE,
-      title: screenWords.newCategory,
+      title: categoryWords.edit.addChildTitle,
       icon: 'i-lucide-folder-plus',
       component: () => import('./categories/presentation/CategoryEditScreen.vue'),
     },
@@ -249,7 +262,7 @@ export const spendingApp: AppContribution = {
       path: SPENDING_CATEGORY_EDIT_ROUTE,
       needsRecord: true,
       under: SPENDING_SORTING_ROUTE,
-      title: screenWords.editCategory,
+      title: categoryWords.edit.editTitle,
       icon: 'i-lucide-folder-pen',
       component: () => import('./categories/presentation/CategoryEditScreen.vue'),
     },
@@ -264,7 +277,7 @@ export const spendingApp: AppContribution = {
     {
       path: SPENDING_LABEL_NEW_ROUTE,
       under: SPENDING_SORTING_ROUTE,
-      title: screenWords.newLabel,
+      title: labelWords.page.addTitle,
       icon: 'i-lucide-tag',
       component: () => import('./labels/presentation/LabelEditScreen.vue'),
     },
@@ -272,7 +285,7 @@ export const spendingApp: AppContribution = {
       path: SPENDING_LABEL_EDIT_ROUTE,
       needsRecord: true,
       under: SPENDING_SORTING_ROUTE,
-      title: screenWords.editLabel,
+      title: labelWords.page.editTitle,
       icon: 'i-lucide-tag',
       component: () => import('./labels/presentation/LabelEditScreen.vue'),
     },
@@ -287,7 +300,7 @@ export const spendingApp: AppContribution = {
     {
       path: SPENDING_RULE_NEW_ROUTE,
       under: SPENDING_SORTING_ROUTE,
-      title: screenWords.newRule,
+      title: ruleWords.rules.form.addTitle,
       icon: 'i-lucide-list-plus',
       component: () => import('./statements/presentation/RuleEditScreen.vue'),
     },
@@ -295,7 +308,7 @@ export const spendingApp: AppContribution = {
       path: SPENDING_RULE_EDIT_ROUTE,
       needsRecord: true,
       under: SPENDING_SORTING_ROUTE,
-      title: screenWords.editRule,
+      title: ruleWords.rules.form.editTitle,
       icon: 'i-lucide-list-ordered',
       component: () => import('./statements/presentation/RuleEditScreen.vue'),
     },
@@ -311,7 +324,7 @@ export const spendingApp: AppContribution = {
     {
       path: SPENDING_EVENT_NEW_ROUTE,
       under: SPENDING_EVENTS_ROUTE,
-      title: screenWords.newEvent,
+      title: eventWords.edit.addTitle,
       icon: 'i-lucide-calendar-plus',
       component: () => import('./events/presentation/EventEditScreen.vue'),
     },
@@ -319,7 +332,7 @@ export const spendingApp: AppContribution = {
       path: SPENDING_EVENT_EDIT_ROUTE,
       needsRecord: true,
       under: SPENDING_EVENTS_ROUTE,
-      title: screenWords.editEvent,
+      title: eventWords.edit.editTitle,
       icon: 'i-lucide-calendar-range',
       component: () => import('./events/presentation/EventEditScreen.vue'),
     },
@@ -336,7 +349,8 @@ export const spendingApp: AppContribution = {
       path: SPENDING_PAYEE_EDIT_ROUTE,
       needsRecord: true,
       under: SPENDING_PAYEES_ROUTE,
-      title: screenWords.editPayee,
+      title: payeeWords.edit.editTitle,
+      topBarTitle: screenWords.editPayeeTopBar,
       icon: 'i-lucide-user-round-pen',
       component: () => import('./payees/presentation/PayeeEditScreen.vue'),
     },
@@ -353,7 +367,7 @@ export const spendingApp: AppContribution = {
     {
       path: SPENDING_ACCOUNT_NEW_ROUTE,
       under: SPENDING_ACCOUNTS_ROUTE,
-      title: screenWords.newAccount,
+      title: accountWords.form.addTitle,
       icon: 'i-lucide-landmark',
       component: () => import('./accounts/presentation/AccountEditScreen.vue'),
     },
@@ -361,7 +375,7 @@ export const spendingApp: AppContribution = {
       path: SPENDING_ACCOUNT_EDIT_ROUTE,
       needsRecord: true,
       under: SPENDING_ACCOUNTS_ROUTE,
-      title: screenWords.editAccount,
+      title: accountWords.form.editTitle,
       icon: 'i-lucide-landmark',
       component: () => import('./accounts/presentation/AccountEditScreen.vue'),
     },
@@ -377,7 +391,7 @@ export const spendingApp: AppContribution = {
     {
       path: SPENDING_RECIPE_NEW_ROUTE,
       under: SPENDING_SETTINGS_ROUTE,
-      title: screenWords.newRecipe,
+      title: recipeWords.page.addTitle,
       icon: 'i-lucide-file-plus',
       component: () => import('./statements/presentation/RecipeEditScreen.vue'),
     },
@@ -385,7 +399,7 @@ export const spendingApp: AppContribution = {
       path: SPENDING_RECIPE_EDIT_ROUTE,
       needsRecord: true,
       under: SPENDING_SETTINGS_ROUTE,
-      title: screenWords.editRecipe,
+      title: recipeWords.page.editTitle,
       icon: 'i-lucide-file-spreadsheet',
       component: () => import('./statements/presentation/RecipeEditScreen.vue'),
     },

@@ -133,7 +133,7 @@ const back = computed(() =>
 const missing = computed(() =>
   editing.value
     ? { title: screenWords.sharedCost, line: words.page.missing, description: words.page.missingHelp, icon: 'i-lucide-users' }
-    : { title: words.edit.makeTitle, line: words.page.missingEntries, description: words.page.missingEntriesHelp, icon: 'i-lucide-users' },
+    : { title: words.edit.addTitle, line: words.page.missingEntries, description: words.page.missingEntriesHelp, icon: 'i-lucide-users' },
 )
 
 const { tried, markTried } = useTried()
@@ -227,7 +227,7 @@ async function remove(): Promise<void> {
     ref="page"
     :back="back"
     :state="pageState"
-    :title="editing ? words.edit.editTitle : words.edit.makeTitle"
+    :title="editing ? words.edit.editTitle : words.edit.addTitle"
     :description="sharedCost === null ? words.edit.description : sharedCostName(sharedCost, categories)"
     :missing="missing"
     form-id="spending-shared-cost"

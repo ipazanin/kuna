@@ -53,12 +53,12 @@ export const assetsApp: AppContribution = {
   screens: [
     OVERVIEW,
     { path: ASSET_ROUTE, needsRecord: true, under: ASSETS_OVERVIEW_ROUTE, title: assetWords.asset, icon: 'i-lucide-house', component: () => import('./asset/presentation/AssetScreen.vue') },
-    { path: ASSET_NEW_ROUTE, under: ASSETS_OVERVIEW_ROUTE, title: assetWords.newAsset, icon: 'i-lucide-house-plus', component: () => import('./asset/presentation/AssetEditScreen.vue') },
+    { path: ASSET_NEW_ROUTE, under: ASSETS_OVERVIEW_ROUTE, title: assetWords.assetForm.addTitle, icon: 'i-lucide-house-plus', component: () => import('./asset/presentation/AssetEditScreen.vue') },
     {
       path: ASSET_EDIT_ROUTE,
       needsRecord: true,
       under: ASSETS_OVERVIEW_ROUTE,
-      title: assetWords.editAsset,
+      title: assetWords.assetForm.editTitle,
       icon: 'i-lucide-house',
       component: () => import('./asset/presentation/AssetEditScreen.vue'),
     },

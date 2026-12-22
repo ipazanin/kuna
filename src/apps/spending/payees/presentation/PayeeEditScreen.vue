@@ -242,7 +242,7 @@ async function clear(): Promise<void> {
     ref="page"
     :back="back"
     :state="pageState"
-    :title="words.edit.title"
+    :title="words.edit.editTitle"
     :description="payee?.name ?? ''"
     :missing="missing"
     form-id="spending-payee"

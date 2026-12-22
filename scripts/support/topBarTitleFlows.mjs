@@ -5,6 +5,8 @@
 
 import { PHONE_BELOW, TOP_BAR_SYNC_WORDS_FROM } from '../../src/shared/layout/viewport.ts'
 import { en as spendingScreensEnglish, hr as spendingScreensCroatian } from '../../src/apps/spending/screenWords.ts'
+import { en as entriesEnglish, hr as entriesCroatian } from '../../src/apps/spending/entries/presentation/words.ts'
+import { en as recipesEnglish, hr as recipesCroatian } from '../../src/apps/spending/statements/presentation/recipeWords.ts'
 import { en as holdingsEnglish, hr as holdingsCroatian } from '../../src/apps/investments/holdings/presentation/words.ts'
 import { en as investmentSettingsEnglish, hr as investmentSettingsCroatian } from '../../src/apps/investments/settings/presentation/words.ts'
 import { en as transactionsEnglish, hr as transactionsCroatian } from '../../src/apps/investments/transactions/presentation/words.ts'
@@ -17,8 +19,24 @@ import { delay, pressSelector } from './pressing.mjs'
 const MENU_EXPORTS_HEIGHT = 80
 
 const WORDS = {
-  en: { spending: spendingScreensEnglish, holdings: holdingsEnglish, settings: investmentSettingsEnglish, transactions: transactionsEnglish, navigation: shellEnglish.navigation },
-  hr: { spending: spendingScreensCroatian, holdings: holdingsCroatian, settings: investmentSettingsCroatian, transactions: transactionsCroatian, navigation: shellCroatian.navigation },
+  en: {
+    spending: spendingScreensEnglish,
+    entries: entriesEnglish,
+    recipes: recipesEnglish,
+    holdings: holdingsEnglish,
+    settings: investmentSettingsEnglish,
+    transactions: transactionsEnglish,
+    navigation: shellEnglish.navigation,
+  },
+  hr: {
+    spending: spendingScreensCroatian,
+    entries: entriesCroatian,
+    recipes: recipesCroatian,
+    holdings: holdingsCroatian,
+    settings: investmentSettingsCroatian,
+    transactions: transactionsCroatian,
+    navigation: shellCroatian.navigation,
+  },
 }
 
 /** The query that keeps Company, Spending and Investments in this browser with Company's statement mail read, so Export and Sync share the bar. */
@@ -26,13 +44,14 @@ export const BAR_FULL_QUERY = '&fake=browser-mail&spending=browser&investments=b
 
 /** The screens with the longest names in their language, each with the name the top bar should show. A record named in the address need not exist. */
 function screensIn(language) {
-  const { spending, holdings, settings, transactions } = WORDS[language]
+  const { spending, entries, recipes, holdings, settings, transactions } = WORDS[language]
   return [
     { hash: '#/spending/payees', name: spending.payeesTopBar },
     { hash: '#/spending/payee?payee=CORNER+MARKET', name: spending.payee },
-    { hash: '#/spending/payee/edit?payee=CORNER+MARKET', name: spending.editPayee },
-    { hash: '#/spending/transaction/edit?entry=none', name: spending.editEntry },
-    { hash: '#/spending/recipe/edit?recipe=none', name: spending.editRecipe },
+    { hash: '#/spending/payee/edit?payee=CORNER+MARKET', name: spending.editPayeeTopBar },
+    { hash: '#/spending/transaction/edit?entry=none', name: entries.edit.editTitle },
+    { hash: '#/spending/recipe/edit?recipe=none', name: recipes.page.editTitle },
+    { hash: '#/spending/shared-cost/edit?cost=none', name: spending.editSharedCostTopBar },
     { hash: '#/investments/transaction/edit?trade=none', name: transactions.form.editTitle },
     { hash: '#/investments/holding/edit?instrument=none', name: holdings.instrumentForm.editTitle },
     { hash: '#/investments/account/edit?account=none', name: settings.accountForm.editTitle },

@@ -17,6 +17,8 @@ export const en = {
     'not-completed': 'Declined or reverted rows, counted',
   } satisfies Record<StatementKind, string>,
   page: {
+    addTitle: 'Add a recipe',
+    editTitle: 'Edit a recipe',
     description: "How Import reads a bank's statement file, column by column.",
     formats: { table: 'Spreadsheet or CSV', xml: 'XML' },
     caption: (bank: string, format: string) => `${bank} · ${format}`,
@@ -52,6 +54,8 @@ export const hr: Translation<typeof en> = {
     'not-completed': 'Odbijeni ili stornirani retci, prebrojeni',
   },
   page: {
+    addTitle: 'Dodaj recept',
+    editTitle: 'Uredi recept',
     description: 'Kako Uvoz čita datoteku izvoda banke, stupac po stupac.',
     formats: { table: 'Tablica ili CSV', xml: 'XML' },
     caption: (bank, format) => `${bank} · ${format}`,

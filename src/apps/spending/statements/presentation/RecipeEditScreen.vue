@@ -109,7 +109,7 @@ async function remove(): Promise<void> {
     v-model:form="form"
     :back="back"
     :state="pageState"
-    :title="adding ? screenWords.newRecipe : screenWords.editRecipe"
+    :title="adding ? recipeWords.page.addTitle : recipeWords.page.editTitle"
     :description="recipeWords.page.description"
     :missing="missing"
     :adding="adding"

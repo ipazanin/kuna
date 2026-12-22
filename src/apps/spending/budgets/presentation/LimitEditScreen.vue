@@ -208,7 +208,7 @@ async function end(): Promise<void> {
     ref="page"
     :back="back"
     :state="pageState"
-    :title="heldLimit > 0 ? words.edit.changeTitle : words.edit.title"
+    :title="heldLimit > 0 ? words.edit.changeTitle : words.edit.addTitle"
     :description="limited?.name ?? ''"
     :missing="missing"
     form-id="spending-limit"

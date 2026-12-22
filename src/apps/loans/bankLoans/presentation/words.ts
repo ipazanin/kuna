@@ -36,8 +36,6 @@ function croatianYears(firstYear: string, lastYear: string): string {
 
 export const en = {
   bankLoan: 'Bank loan',
-  newBankLoan: 'New bank loan',
-  editBankLoan: 'Edit bank loan',
   allLoans: 'All loans',
   changeLoan: 'Change loan',
   terms: (count: number, principal: string): EnglishForms => ({ one: `${principal} over 1 instalment`, other: `${principal} over ${count} instalments` }),
@@ -383,8 +381,6 @@ export const en = {
 
 export const hr: Translation<typeof en> = {
   bankLoan: 'Kredit',
-  newBankLoan: 'Novi kredit',
-  editBankLoan: 'Uredi kredit',
   allLoans: 'Svi krediti',
   changeLoan: 'Uredi kredit',
   terms: (count, principal) => ({ one: `${principal} u ${count} anuitetu`, few: `${principal} u ${count} anuiteta`, other: `${principal} u ${count} anuiteta` }),

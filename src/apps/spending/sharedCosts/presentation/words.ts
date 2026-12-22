@@ -31,8 +31,7 @@ export const en = {
     entriesLine: 'What each of its entries brings to it, oldest first.',
   },
   edit: {
-    makeTitle: 'Make a shared cost',
-    /** The edit page's heading, which has the room to name the shared cost that its top bar title leaves out. */
+    addTitle: 'Add a shared cost',
     editTitle: 'Edit a shared cost',
     title: 'Shared cost',
     description: 'Money several entries make together, such as a gift paid in three shops that friends paid back. It counts what its entries add up to on its own day, and they count nowhere else.',
@@ -94,7 +93,7 @@ export const hr: Translation<typeof en> = {
     entriesLine: 'Koliko mu donosi svaki njegov unos, od najstarijeg.',
   },
   edit: {
-    makeTitle: 'Napravi zajednički trošak',
+    addTitle: 'Dodaj zajednički trošak',
     editTitle: 'Uredi zajednički trošak',
     title: 'Zajednički trošak',
     description: 'Novac koji čini više unosa zajedno, poput poklona plaćenog u tri trgovine koji su vam prijatelji vratili. Broji zbroj svojih unosa na svoj dan, a oni se nigdje drugdje ne broje.',

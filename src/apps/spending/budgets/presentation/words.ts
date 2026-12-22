@@ -85,7 +85,7 @@ export const en = {
     month: 'Month',
   },
   edit: {
-    title: 'Set a limit',
+    addTitle: 'Add a limit',
     changeTitle: 'Edit a limit',
     description: 'What you mean to spend at most each month, in euros.',
     category: 'Group or category',
@@ -185,7 +185,7 @@ export const hr: Translation<typeof en> = {
     month: 'Mjesec',
   },
   edit: {
-    title: 'Postavi ograničenje',
+    addTitle: 'Dodaj ograničenje',
     changeTitle: 'Uredi ograničenje',
     description: 'Koliko najviše želite potrošiti svaki mjesec, u eurima.',
     category: 'Skupina ili kategorija',

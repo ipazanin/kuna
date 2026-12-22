@@ -6,8 +6,7 @@ import type { EnglishForms, Translation } from '../../../../shared/text/translat
 
 export const en = {
   informalLoan: 'Informal loan',
-  newInformalLoan: 'New informal loan',
-  editInformalLoan: 'Edit informal loan',
+  editInformalLoanTopBar: 'Edit informal loan',
   allLoans: 'All loans',
   noPlan: 'No interest and no fixed plan',
   noInterest: 'No interest',
@@ -135,8 +134,7 @@ export const en = {
 
 export const hr: Translation<typeof en> = {
   informalLoan: 'Pozajmica',
-  newInformalLoan: 'Nova pozajmica',
-  editInformalLoan: 'Uredi pozajmicu',
+  editInformalLoanTopBar: 'Uredi pozajmicu',
   allLoans: 'Svi krediti',
   noPlan: 'Bez kamate i otplatnog plana',
   noInterest: 'Bez kamate',

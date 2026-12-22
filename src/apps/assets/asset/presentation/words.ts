@@ -9,8 +9,6 @@ import type { EnglishForms, Translation } from '../../../../shared/text/translat
 
 export const en = {
   asset: 'Asset',
-  newAsset: 'New asset',
-  editAsset: 'Edit asset',
   allAssets: 'All assets',
   addValuation: 'Add a valuation',
   edit: 'Edit',
@@ -137,8 +135,6 @@ export const en = {
 
 export const hr: Translation<typeof en> = {
   asset: 'Imovina',
-  newAsset: 'Nova imovina',
-  editAsset: 'Uredi imovinu',
   allAssets: 'Sva imovina',
   addValuation: 'Dodaj procjenu',
   edit: 'Uredi',

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-const DICTIONARIES = Object.entries(import.meta.glob<Readonly<Record<string, unknown>>>('../src/**/words.ts', { eager: true }))
+const DICTIONARIES = Object.entries(import.meta.glob<Readonly<Record<string, unknown>>>(['../src/**/words.ts', '../src/**/*Words.ts'], { eager: true }))
 
 const TITLE_KEY = /^(add|edit|change)([A-Z][A-Za-z]*)?Title$/
 const VERBS = { en: ['Add ', 'Edit '], hr: ['Dodaj ', 'Uredi '] } as const
@@ -33,7 +33,7 @@ function titlesOf(dictionary: unknown, prefix = ''): ReadonlyArray<readonly [str
 
 describe('add and edit titles', () => {
   it('finds the titles of every app', () => {
-    const titled = DICTIONARIES.filter(([, dictionary]) => titlesOf(dictionary.en).length > 0)
+    const titled = DICTIONARIES.filter(([, dictionary]) => titlesOf(dictionary.en ?? {}).length > 0)
 
     expect(titled.length).toBeGreaterThan(20)
   })
@@ -55,7 +55,7 @@ describe('add and edit titles', () => {
   })
 
   it('names only add titles that still exist among those naming another action', () => {
-    const found = new Set(DICTIONARIES.flatMap(([file, dictionary]) => titlesOf(dictionary.en).map(([path]) => `${file} ${path}`)))
+    const found = new Set(DICTIONARIES.flatMap(([file, dictionary]) => titlesOf(dictionary.en ?? {}).map(([path]) => `${file} ${path}`)))
 
     expect([...OTHER_ACTIONS.keys()].filter((key) => !found.has(key))).toEqual([])
   })
