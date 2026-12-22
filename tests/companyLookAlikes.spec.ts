@@ -9,6 +9,8 @@ import type { DryRunInputs } from '../src/apps/company/imports/domain/importDryR
 import type { ImportedStatement } from '../src/apps/company/imports/domain/importedStatement'
 import { transcribedStatement } from '../src/apps/company/imports/domain/importedStatement'
 import { paymentRowsOf } from '../src/apps/company/packs/hr-doo/domain/assets/assetRegister'
+import { categorisationContextOf } from '../src/apps/company/rules/domain/categorisationContext'
+import { DEFAULT_SETTINGS } from '../src/apps/company/settings/domain/settings'
 import { ITEM_RECORDS } from '../src/apps/company/workbook/domain/coreKinds'
 import { recordIdOf } from '../src/shared/storage/domain/recordId'
 import { writeSplit } from '../src/apps/company/transactions/application/splitWrites'
@@ -37,7 +39,7 @@ function inputsOf(transactions: readonly Transaction[], twinAnswers: DryRunInput
   return {
     transactions,
     rules: [],
-    context: { ownIbans: new Set(), clientIbans: new Set(), cardSettlementIbans: new Set(), accountCurrencies: new Map(), defaultCurrency: 'EUR' },
+    context: categorisationContextOf({ accounts: [], clients: [], settings: DEFAULT_SETTINGS }),
     categories: [],
     starts: new Map(),
     named: new Map(),

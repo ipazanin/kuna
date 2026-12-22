@@ -20,6 +20,7 @@ import MoneyText from '../../../../../../shared/ui/MoneyText.vue'
 import ShowAllButton, { FIRST_SHOWN } from '../../../../../../shared/ui/ShowAllButton.vue'
 import { detailsStateOf } from '../../../../../../shared/ui/detailsPage'
 import { rowsWithCounterparty } from '../../../../counterparties/domain/counterpartyFigures'
+import { cardSettlementAccounts } from '../../../../settings/domain/cardSettlementAccounts'
 import { counterpartyLink } from '../../../../counterparties/presentation/counterpartyLinks'
 import { useBookedWorkbook } from '../../../../transactions/application/useBookedWorkbook'
 import { listedRows } from '../../../../transactions/domain/listedRows'
@@ -76,8 +77,8 @@ const facts = computed((): Fact[] => {
   const workbook = booked.value
   if (shown === null || workbook === null) return []
   const counterparties = shown.ibans.map((iban) => ({ iban, key: counterpartyKeyOfIban(iban) }))
-  const cardSettlementIbans = new Set(workbook.settings.cardSettlementIbans)
-  const everyPaid = counterparties.length > 0 && counterparties.every(({ key }) => rowsWithCounterparty(workbook.transactions, key, cardSettlementIbans).length > 0)
+  const cardAccounts = cardSettlementAccounts(workbook.settings)
+  const everyPaid = counterparties.length > 0 && counterparties.every(({ key }) => rowsWithCounterparty(workbook.transactions, key, cardAccounts).length > 0)
   const text = (label: string, value: string, wide = false): Fact[] => (value === '' ? [] : [{ label, value, wide }])
   const yesOrNo = (flag: boolean) => (flag ? said.yes : said.no)
   return [

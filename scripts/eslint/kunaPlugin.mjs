@@ -1102,6 +1102,13 @@ export const kunaPlugin = {
       ],
       "A refused step, and what a card holds back or asks to check, reach the chat as written, so they read from the assistant words of their app or pack in the chat's language, never from a sentence written here.",
     ),
+    'card-settlement-accounts': refusedSyntax(
+      [
+        "NewExpression[callee.name='Set'] > MemberExpression.arguments[property.name='cardSettlementIbans']",
+        "NewExpression[callee.name='Set'] > ChainExpression.arguments > MemberExpression[property.name='cardSettlementIbans']",
+      ],
+      'Read the card settlement accounts through cardSettlementAccounts in src/apps/company/settings/domain/cardSettlementAccounts.ts, so every lookup reads them from one place.',
+    ),
     'device-storage': refusedSyntax(
       ["Identifier[name='localStorage']"],
       'A choice kept on this device goes through src/shared/device/deviceChoice.ts, which gives the default where a private window denies the storage.',

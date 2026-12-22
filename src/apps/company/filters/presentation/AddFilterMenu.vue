@@ -10,6 +10,7 @@ import { useDisplayNames } from '../../workbook/application/useDisplayNames'
 import { useCategoryColours } from '../../workbook/presentation/categoryColours'
 import { BUCKETS } from '../../workbook/domain/bucket'
 import { counterpartyLabels } from '../../workbook/domain/counterpartyIdentity'
+import { cardSettlementAccounts } from '../../settings/domain/cardSettlementAccounts'
 import type { Workbook } from '../../workbook/domain/workbook'
 import { EVERY_OWNER_ADVANCE_LABEL } from './filterChips'
 import { EVERY_OWNER_ADVANCE } from '../domain/filterState'
@@ -36,7 +37,7 @@ interface Choice {
 
 const groups = computed<SelectMenuItem[][]>(() => {
   const buckets = BUCKETS.filter((bucket) => settings.value.ownerPayModule || bucket !== 'owner-pay')
-  const counterparties = [...counterpartyLabels(props.workbook.transactions, new Set(props.workbook.settings.cardSettlementIbans))].sort(([, left], [, right]) => naturalOrder(left, right))
+  const counterparties = [...counterpartyLabels(props.workbook.transactions, cardSettlementAccounts(props.workbook.settings))].sort(([, left], [, right]) => naturalOrder(left, right))
   return [
     [
       { type: 'label' as const, label: words.groups.buckets },

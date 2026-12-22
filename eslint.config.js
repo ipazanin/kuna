@@ -321,6 +321,12 @@ export function kunaConfig(exempt) {
     },
     { name: 'kuna/window-queries', files: ['src/**/*.{ts,vue}'], rules: { 'kuna/window-queries': 'error' } },
     { name: 'kuna/device-storage', files: ['src/**/*.{ts,vue}'], ignores: ['src/shared/device/deviceChoice.ts'], rules: { 'kuna/device-storage': 'error' } },
+    {
+      name: 'kuna/card-settlement-accounts',
+      files: ['src/**/*.{ts,vue}', 'tests/**/*.ts', 'scripts/**/*.mjs'],
+      ignores: ['src/apps/company/settings/domain/cardSettlementAccounts.ts'],
+      rules: { 'kuna/card-settlement-accounts': 'error' },
+    },
     { name: 'kuna/record-factories', files: ['src/**/*.{ts,vue}'], rules: { 'kuna/record-factories': 'error' } },
     { name: 'kuna/worded-refusals', files: ['src/apps/spending/*/application/*Writes.ts'], rules: { 'kuna/worded-refusals': 'error' } },
     {

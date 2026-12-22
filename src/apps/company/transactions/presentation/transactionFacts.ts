@@ -9,6 +9,7 @@ import { installedPack } from '../../packs/packContribution'
 import { invoicesPaidBy, receivablesOf } from '../../receivables/domain/invoiceMatching'
 import { ledgerRowOrigin } from '../../workbook/domain/accountSources'
 import { counterpartyIdentity } from '../../workbook/domain/counterpartyIdentity'
+import { cardSettlementAccounts } from '../../settings/domain/cardSettlementAccounts'
 import type { DisplayNames } from '../../workbook/domain/displayName'
 import { needsReview } from '../../workbook/domain/needsReview'
 import { itemIdOfRow } from '../../workbook/domain/splits'
@@ -69,9 +70,7 @@ export function transactionFacts(workbook: Workbook, booked: Workbook, row: Tran
   const facts: readonly Fact[] = [
     { label: words.page.day, value: dayLabel(row.date) },
     linked(words.page.account, [{ text: names.account(row.account), to: accountLink(row.account) }]),
-    ...(row.counterparty === ''
-      ? []
-      : [linked(words.page.counterparty, [{ text: row.counterparty, to: counterpartyLink(counterpartyIdentity(row, new Set(workbook.settings.cardSettlementIbans)).key) }])]),
+    ...(row.counterparty === '' ? [] : [linked(words.page.counterparty, [{ text: row.counterparty, to: counterpartyLink(counterpartyIdentity(row, cardSettlementAccounts(workbook.settings)).key) }])]),
     ...(split ? [] : filedFacts(workbook, row, names, row.date)),
     ...paidInvoices(booked, row),
     ...records.map((record) => ({ ...linked(record.label, [{ text: record.name, to: record.to }]), ...(record.amount === undefined ? {} : { caption: formatMoney(record.amount) }) })),

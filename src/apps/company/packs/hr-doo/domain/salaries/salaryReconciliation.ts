@@ -1,4 +1,5 @@
 import { counterpartyIdentity } from '../../../../workbook/domain/counterpartyIdentity'
+import { cardSettlementAccounts } from '../../../../settings/domain/cardSettlementAccounts'
 import { drillToTransactions, monthPeriod, rowDrill } from '../../../../filters/domain/drillTarget'
 import { ledgerWindowOf } from '../../../../workbook/domain/workbook'
 import type { Transaction } from '../../../../workbook/domain/workbook'
@@ -132,7 +133,7 @@ export function salaryReconciliation(workbook: HrDooWorkbook, rates: RateBook, r
   const { employees, categories } = workbook
   const payCategories = categories.filter((category) => category.roles.includes(PACK_ROLES.salary) || taxFreePaymentOf(category) !== null).map((category) => category.slug)
   const taxCategories = payrollTaxCategories(categories)
-  const cardSettlementIbans = new Set(workbook.settings.cardSettlementIbans)
+  const cardSettlementIbans = cardSettlementAccounts(workbook.settings)
   const byIban = new Map(employees.flatMap((employee) => employee.ibans.map((iban) => [iban, employee] as const)))
   const payParts: PayPart[] = workbook.transactions
     .filter((row) => payCategories.includes(row.category))

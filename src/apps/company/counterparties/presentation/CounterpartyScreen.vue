@@ -30,6 +30,8 @@ import { words as transactionWords } from '../../transactions/presentation/words
 import { useDisplayNames } from '../../workbook/application/useDisplayNames'
 import { useWorkbook } from '../../workbook/application/workbookStore'
 import { counterpartyFigures, rowsWithCounterparty } from '../domain/counterpartyFigures'
+import { cardSettlementAccounts } from '../../settings/domain/cardSettlementAccounts'
+import { DEFAULT_SETTINGS } from '../../settings/domain/settings'
 import { counterpartyKeyNamed } from './counterpartyLinks'
 import { words } from './words'
 
@@ -44,7 +46,7 @@ const route = useRoute()
 
 const key = computed(() => counterpartyKeyNamed(route.query.counterparty))
 const ledger = computed(() => (state.workbook === null ? null : countedLedger(state.workbook, DEFAULT_FILTERS, installedPack().vatOnPrivateShare)))
-const cardSettlementIbans = computed(() => new Set(state.workbook?.settings.cardSettlementIbans))
+const cardSettlementIbans = computed(() => cardSettlementAccounts(state.workbook?.settings ?? DEFAULT_SETTINGS))
 const figures = computed(() =>
   state.workbook === null || key.value === null ? null : counterpartyFigures(state.workbook.transactions, ledger.value?.workbook.transactions ?? [], key.value, cardSettlementIbans.value),
 )

@@ -15,6 +15,7 @@ import SearchField from '../../../../shared/ui/SearchField.vue'
 import { useAddressSearch } from '../../../../shared/ui/useAddressSearch'
 import { useFilters } from '../../filters/application/filterStore'
 import { DEFAULT_SETTINGS } from '../../settings/domain/settings'
+import { cardSettlementAccounts } from '../../settings/domain/cardSettlementAccounts'
 import { bucketLabelsOf } from '../../workbook/presentation/bucketWords'
 import { withoutChips } from '../../filters/presentation/filterChips'
 import FilterBar from '../../filters/presentation/FilterBar.vue'
@@ -87,7 +88,7 @@ const collapsed = useCollapsedGroups(() => groupBy.value)
 const search = useAddressSearch({ read: () => filters.value.text, write: (text) => void setFilters({ ...filters.value, text }) })
 
 const rows = computed<ListedRow[]>(() => listedRows(ledger.value?.selected ?? [], ledger.value?.selectedAdvances ?? []))
-const cardSettlementIbans = computed(() => new Set(ledger.value?.workbook.settings.cardSettlementIbans))
+const cardSettlementIbans = computed(() => cardSettlementAccounts(ledger.value?.workbook.settings ?? DEFAULT_SETTINGS))
 const labels = computed(() => counterpartyLabels(ledger.value?.workbook.transactions ?? [], cardSettlementIbans.value))
 const total = computed(() => sumMoney(rows.value.map((row) => row.amount)))
 const severalAccounts = computed(() => new Set(rows.value.flatMap((row) => (row.kind === 'bank' ? [row.account] : []))).size > 1)

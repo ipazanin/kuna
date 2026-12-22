@@ -34,6 +34,7 @@ import { plural } from '../../../../shared/text/translation'
 import CutText from '../../../../shared/ui/CutText.vue'
 import { itemIdOfRow, listedRowKey } from '../../workbook/domain/splits'
 import { counterpartyIdentity, counterpartyKeyOfIban } from '../../workbook/domain/counterpartyIdentity'
+import { cardSettlementAccounts } from '../../settings/domain/cardSettlementAccounts'
 import { invoiceOrder } from '../../workbook/domain/workbook'
 import LedgerGate from '../../workbook/presentation/LedgerGate.vue'
 import { ageingOf, amountsOwed } from '../domain/ageing'
@@ -111,8 +112,8 @@ const view = computed(() => {
   const { outstanding } = amountsOwed(everyInvoice, asOf)
   const unattributed = receivables.unattributedCredits
   const unattributedTotal = sumMoney(unattributed.map((credit) => credit.transaction.amount))
-  const cardSettlementIbans = new Set(workbook.settings.cardSettlementIbans)
-  const payers = new Set(unattributed.map((credit) => counterpartyIdentity(credit.transaction, cardSettlementIbans).key)).size
+  const cardAccounts = cardSettlementAccounts(workbook.settings)
+  const payers = new Set(unattributed.map((credit) => counterpartyIdentity(credit.transaction, cardAccounts).key)).size
   const tokens = chartTokens()
 
   const listed = matched

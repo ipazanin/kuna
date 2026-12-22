@@ -4,6 +4,7 @@ import { listInWords } from '../../../../shared/text/listInWords'
 import { plural } from '../../../../shared/text/translation'
 import { REQUIRED_ISSUER } from '../../invoicing/domain/invoiceDocument'
 import { payeesWaiting } from '../../rules/domain/ruleCoverage'
+import { cardSettlementAccounts } from '../../settings/domain/cardSettlementAccounts'
 import { REVIEW_LINK } from '../../transactions/presentation/transactionsLinks'
 import { ruleCouldFile } from '../../workbook/domain/needsReview'
 import type { Workbook } from '../../workbook/domain/workbook'
@@ -30,7 +31,7 @@ const PAYEES_TO_TEACH = 5
 function firstRulesLine(workbook: Workbook): SetUpLine | null {
   const unfiled = workbook.transactions.filter(ruleCouldFile)
   if (unfiled.length === 0 || workbook.rules.filter((rule) => rule.enabled && rule.confidence === 'rule').length >= PAYEES_TO_TEACH) return null
-  const names = payeesWaiting(unfiled, new Set(workbook.settings.cardSettlementIbans))
+  const names = payeesWaiting(unfiled, cardSettlementAccounts(workbook.settings))
     .map((payee) => payee.name)
     .filter((name) => name !== '')
     .slice(0, PAYEES_TO_TEACH)

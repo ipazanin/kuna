@@ -14,6 +14,7 @@ import { bucketLabel } from '../../workbook/presentation/bucketWords'
 import { useDisplayNames } from '../../workbook/application/useDisplayNames'
 import { isDefinedBucket } from '../../workbook/domain/bucket'
 import { counterpartyLabels } from '../../workbook/domain/counterpartyIdentity'
+import { cardSettlementAccounts } from '../../settings/domain/cardSettlementAccounts'
 import type { Workbook } from '../../workbook/domain/workbook'
 import { useFilters } from '../application/filterStore'
 import { addedChoices, filterChips, withAddedChoices, withoutChip, withoutChips } from './filterChips'
@@ -44,7 +45,7 @@ const filters = computed(() => shared.value as FilterState)
 const accountOptions = computed(() => props.workbook.accounts.map((account) => ({ value: account.slug, label: names.value.account(account.slug) })))
 
 const settings = useSettings()
-const labels = computed(() => counterpartyLabels(props.workbook.transactions, new Set(props.workbook.settings.cardSettlementIbans)))
+const labels = computed(() => counterpartyLabels(props.workbook.transactions, cardSettlementAccounts(props.workbook.settings)))
 const chips = computed(() =>
   filterChips(filters.value, {
     counterparty: (key) => labels.value.get(key) ?? key,

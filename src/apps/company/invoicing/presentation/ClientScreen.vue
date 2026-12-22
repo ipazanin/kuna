@@ -21,6 +21,7 @@ import MoneyText from '../../../../shared/ui/MoneyText.vue'
 import ShowAllButton, { FIRST_SHOWN } from '../../../../shared/ui/ShowAllButton.vue'
 import { detailsStateOf } from '../../../../shared/ui/detailsPage'
 import { rowsWithCounterparty } from '../../counterparties/domain/counterpartyFigures'
+import { cardSettlementAccounts } from '../../settings/domain/cardSettlementAccounts'
 import { counterpartyLink } from '../../counterparties/presentation/counterpartyLinks'
 import InvoiceList from '../../receivables/presentation/InvoiceList.vue'
 import { invoiceLineOf } from '../../receivables/presentation/invoiceLine'
@@ -70,8 +71,8 @@ const facts = computed((): Fact[] => {
   const workbook = booked.value
   if (shown === null || workbook === null || !kept.value) return []
   const counterparties = shown.ibans.map((iban) => ({ iban, key: counterpartyKeyOfIban(iban) }))
-  const cardSettlementIbans = new Set(workbook.settings.cardSettlementIbans)
-  const everyPaid = counterparties.every(({ key }) => rowsWithCounterparty(workbook.transactions, key, cardSettlementIbans).length > 0)
+  const cardAccounts = cardSettlementAccounts(workbook.settings)
+  const everyPaid = counterparties.every(({ key }) => rowsWithCounterparty(workbook.transactions, key, cardAccounts).length > 0)
   const ibans: Fact = everyPaid
     ? {
         label: words.clientColumns.iban,
