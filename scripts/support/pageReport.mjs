@@ -48,6 +48,7 @@ export function screenReportOnScreen(cardSelector) {
     stepsWithoutLine: stepsWithoutLine(),
     recordRowsMissed: recordRowsMissed(),
     rowsWithSecondLinks: rowsWithSecondLinks(),
+    rowsLitPastLink: rowsLitPastLink(),
     raggedRowAmounts: raggedRowAmounts(),
     raggedRowDetails: raggedRowDetails(),
     farRowFigures: farRowFigures(),
@@ -238,6 +239,48 @@ export function screenReportOnScreen(cardSelector) {
       const second = links.find((link) => link.href === addresses[1])
       found.push(`the row "${name}" holds a second link, "${second.textContent.trim().slice(0, 32)}", which belongs under the row and outside it`)
     }
+    return found
+  }
+
+  /**
+   * A ListRow that lights up as a whole on hover while only its words are the link or the button opens from anywhere it lights,
+   * so a press at the far end of its title's line, or where a hidden control keeps its room, such as a receipt camera with no key,
+   * reaches that link or the row's control at the end. A row lights up as a whole when it answers the pointer with a background of
+   * its own. The page scrolls each row to the middle of the window to press it and scrolls back after. A point still outside the
+   * window, as in a box that scrolls on its own, or covered by anything outside the row, such as a sticky heading, is not pressed.
+   */
+  function rowsLitPastLink() {
+    const found = []
+    const pointsOf = (row, title) => {
+      const range = document.createRange()
+      range.selectNodeContents(title)
+      const line = range.getClientRects()[0]
+      if (line === undefined) return []
+      const hidden = [...row.querySelectorAll('*')]
+        .filter((element) => getComputedStyle(element).visibility === 'hidden' && element.getClientRects().length > 0)
+        .map((element) => element.getBoundingClientRect())
+        .filter((box) => box.width > 0 && box.height > 0)
+      return [[row.getBoundingClientRect().right - 2, line.top + line.height / 2], ...hidden.map((box) => [box.left + box.width / 2, box.top + box.height / 2])]
+    }
+    const opensThere = (row, x, y) => {
+      if (x < 0 || y < 0 || x > window.innerWidth || y > window.innerHeight) return true
+      const hit = document.elementFromPoint(x, y)
+      if (hit === null || !row.contains(hit)) return true
+      const target = hit.closest('a[href], button')
+      return target !== null && row.contains(target)
+    }
+    const scrolledFrom = { left: window.scrollX, top: window.scrollY }
+    for (const row of document.querySelectorAll('[data-list-row]')) {
+      if (row.getClientRects().length === 0 || row.matches('[data-opens-nothing], a, button')) continue
+      if (!getComputedStyle(row).transitionProperty.split(', ').includes('background-color')) continue
+      const title = row.querySelector('.list-row-title')
+      if (title === null) continue
+      const box = row.getBoundingClientRect()
+      if (box.top < 0 || box.bottom > window.innerHeight) window.scrollBy({ top: box.top + box.height / 2 - window.innerHeight / 2, behavior: 'instant' })
+      if (pointsOf(row, title).every(([x, y]) => opensThere(row, x, y))) continue
+      found.push(`a press at the end of the row "${title.textContent.trim().replace(/\s+/g, ' ').slice(0, 32)}", or on a hidden control there, opens nothing, though the whole row lights up`)
+    }
+    window.scrollTo({ ...scrolledFrom, behavior: 'instant' })
     return found
   }
 

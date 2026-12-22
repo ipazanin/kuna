@@ -19,9 +19,9 @@
  * one wrapper, and from a 1024 px window a card of figures alone in its row spans the page,
  * a DrillLink wears the colour of the text class it is given, a row that opens a page has its arrow on its title's first line, and
  * a list where only some rows open a page ends every amount at one edge. In the gallery's wide card of rows, a row that is a link as a whole
- * ends its amount and arrow where a row whose words are the link does, with an amount or without. No card shows a legend beside its empty state.
+ * ends its amount and arrow where a row whose words are the link does, with an amount or without, and so does a row with a dot or a nested row. No card shows a legend beside its empty state.
  * A table row that opens its record shows the pointer, and a press on any of its cells without a control of its own reaches the row.
- * A ListRow or RecordRow holds no link to anywhere but where the row goes, other than an action drawn as a button.
+ * A ListRow or RecordRow holds no link to anywhere but where the row goes, other than an action drawn as a button, and a ListRow that lights up as a whole opens from the far end of its title's line.
  * On every screen and at every step of a flow, a ListRow or RecordRow that opens nothing fails, other than what `support/rowsOpeningNothing.mjs` names with its reason.
  * A screen whose `daysOnce` names its table in date order fails when that table shows a day on two rows in a row under one heading, or a row hides a day other than the one above it.
  * A disabled control that is not loading fades, so none shows at full colour, and a disabled field fades by half.
@@ -481,7 +481,8 @@ function emptyStateEdgesOff(page) {
 
 /**
  * The gallery's wide card of rows that open a page ends the amount and the arrow of a row that is a link as a whole where
- * a row whose words are the link ends them, so both kinds measure one box. Where the card has room for 40rem of words, a row whose
+ * a row whose words are the link ends them, so both kinds measure one box, and a row whose words start past a dot or a nested row's
+ * gutter ends them there too. Where the card has room for 40rem of words, a row whose
  * words are the link and that has no amount ends its arrow there too, while on a narrower card its control at the end takes room from
  * its words. A row that is a link as a whole and has no amount keeps its arrow at the card's edge and is not measured.
  */
@@ -499,11 +500,11 @@ function nearFigureKindsApart(page) {
       if (amount === null && !wordsLink) return []
       const title = lines.querySelector('.list-row-title').textContent.trim()
       const room = amount !== null || lines.getBoundingClientRect().width >= words - 1
-      return [{ title, amount: amount?.getBoundingClientRect().right ?? null, arrow: arrow.getBoundingClientRect().right, wordsLink, room }]
+      return [{ title, amount: amount?.getBoundingClientRect().right ?? null, arrow: arrow.getBoundingClientRect().right, wordsLink, room, pastLead: lines.matches('[data-past-lead]') }]
     })
     const withAmount = rows.filter((row) => row.amount !== null)
-    if (new Set(withAmount.map((row) => row.wordsLink)).size < 2 || withAmount.length === rows.length)
-      return ['the near-figure-rows specimen lacks a row of each kind with an amount, or a row whose words are the link with none']
+    if (new Set(withAmount.map((row) => row.wordsLink)).size < 2 || withAmount.length === rows.length || !withAmount.some((row) => row.pastLead))
+      return ['the near-figure-rows specimen lacks a row of each kind with an amount, a row with an amount whose words start past a lead, or a row whose words are the link with none']
     const [first] = withAmount
     return rows
       .filter((other) => other !== first && other.room)
@@ -782,6 +783,7 @@ await withBrowser(chromeLaunch(selection.classicScrollbars), async (session) => 
           fail(scope, problem)
         for (const problem of report.recordRowsMissed) fail(scope, problem)
         for (const problem of report.rowsWithSecondLinks) fail(scope, problem)
+        for (const problem of report.rowsLitPastLink) fail(scope, problem)
         for (const problem of report.disabledOffFade) fail(scope, problem)
         for (const problem of report.raggedRowDetails) fail(scope, problem)
         if (NEAR_FIGURE_SCREENS.includes(visit.name) && viewport.width <= NEAR_FIGURE_WIDEST) for (const far of report.farRowFigures) fail(scope, far)
@@ -904,6 +906,7 @@ await withBrowser(chromeLaunch(selection.classicScrollbars), async (session) => 
               ...report.raggedRowAmounts,
               ...report.recordRowsMissed,
               ...report.rowsWithSecondLinks,
+              ...report.rowsLitPastLink,
               ...report.disabledOffFade,
               ...report.raggedRowDetails,
               ...report.emptyDialogBodies,

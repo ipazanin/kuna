@@ -107,6 +107,11 @@ function linkActs(): boolean {
   return linksPage.value && actsUnder()
 }
 
+/** Whether the row lights up as a whole on hover while only its words are the link or the button, which then stretches over the row so a press anywhere it lights opens it. */
+function litWhole(): boolean {
+  return (props.opens || props.page !== undefined) && !picking.value && !linkActs()
+}
+
 /** The gutter of the actions under a link of the row's words, which start under its title, past a lead such as a category's dot. */
 function actionsGutter(): string {
   return slots.lead !== undefined && !props.nested ? pastLead.value : gutter.value
@@ -131,7 +136,7 @@ function press(): void {
       to !== undefined ? 'items-start gap-3' : linkActs() ? 'flex-col' : pressable ? '' : 'flex-col gap-2',
       pressable ? '' : [height, gutter],
       { 'w-full text-start': as === 'button', 'focus-inset transition-colors not-disabled:hover:bg-elevated disabled:cursor-not-allowed': as === 'button' || to !== undefined },
-      { 'transition-colors not-data-chat-tagged:hover:bg-elevated': (opens || page !== undefined) && !picking && !linkActs() },
+      { 'relative transition-colors not-data-chat-tagged:hover:bg-elevated': litWhole() },
     ]"
   >
     <span :class="pressable ? 'flex min-w-0 flex-1 items-start' : trails() ? 'flex min-w-0 items-center gap-3' : 'contents'">
@@ -154,6 +159,7 @@ function press(): void {
           pressable ? ['focus-inset min-w-0 flex-1 text-start', linkActs() ? (nested ? 'pt-1.5 pb-1' : 'pt-3 pb-2') : height, gutter] : to !== undefined || trails() ? 'min-w-0 flex-1' : '',
           { 'transition-colors not-disabled:hover:bg-elevated disabled:cursor-not-allowed max-sm:min-h-11': picking },
           { 'transition-colors hover:bg-elevated': linkActs() },
+          { 'after:absolute after:inset-0': litWhole() },
         ]"
         @click="pressable && !linksPage && press()"
       >
@@ -161,7 +167,7 @@ function press(): void {
         <span v-if="$slots.lead" class="flex h-5 w-2.5 shrink-0 items-center" aria-hidden="true">
           <slot name="lead" />
         </span>
-        <span class="list-row-lines min-w-0 flex-1">
+        <span class="list-row-lines min-w-0 flex-1" :data-past-lead="$slots.lead || nested ? '' : undefined">
           <span class="list-row-title break-words" :class="titleLook"
             ><slot name="title">{{ title }}</slot></span
           >
@@ -179,7 +185,7 @@ function press(): void {
           <UIcon name="i-lucide-chevron-right" class="size-4 text-muted" aria-hidden="true" />
         </span>
       </component>
-      <span v-if="trails()" class="flex shrink-0 items-center empty:hidden" :class="pressable ? ['me-2 sm:me-3', { 'mt-3 h-5': !nested }] : ''">
+      <span v-if="trails()" class="flex shrink-0 items-center empty:hidden" :class="pressable ? ['me-2 sm:me-3', { 'mt-3 h-5': !nested, '*:relative': litWhole() }] : ''">
         <slot name="trailing" />
       </span>
     </span>

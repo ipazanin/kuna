@@ -284,6 +284,13 @@ function showMenu(payee: string): void {
         <ListRow title="Corner Market" caption="Its words open its page, and its amount ends where the row above ends its own" :page="recordLink" class="border-t border-default">
           <template #amount><MoneyText :cents="moneyFromCents(-4_530)" tone="flow" /></template>
         </ListRow>
+        <ListRow title="Kids" caption="Its dot moves its words along, and its amount still ends where the rows above end their own" :page="recordLink" class="border-t border-default">
+          <template #lead><span class="size-2.5 rounded-full bg-primary" /></template>
+          <template #amount><MoneyText :cents="moneyFromCents(-6_200)" tone="flow" /></template>
+        </ListRow>
+        <ListRow title="3 Mar 2026 · Toy shop" nested :page="recordLink">
+          <template #amount><MoneyText :cents="moneyFromCents(-2_700)" tone="flow" /></template>
+        </ListRow>
         <ListRow
           title="Payee contains “Corner market”"
           caption="Its words open its page, with no amount, and its arrow and move buttons follow its words"
@@ -299,8 +306,8 @@ function showMenu(payee: string): void {
         </li>
       </ul>
       <p class="px-4 pb-4 type-aside sm:px-5">
-        The amount ends at one distance from its title, whether the whole row or only its words open the page, and the arrow follows it. A row that is a link as a whole and has no amount keeps its
-        arrow at the card's edge.
+        The amount ends at one edge, whether the whole row or only its words open the page and whether a dot or a nested row's gutter moves its words along, and the arrow follows it. A row lights up
+        as a whole and opens from anywhere it lights. A row that is a link as a whole and has no amount keeps its arrow at the card's edge.
       </p>
     </AppCard>
   </GallerySection>
