@@ -38,6 +38,8 @@ const first = ref('')
 const switching = ref(false)
 const second = ref('')
 const switchOn = ref('')
+/** Whether the year had no owner pay plan as the dialog opened, kept until it closes, since a save fills the plan while it closes. */
+const adding = ref(false)
 const { tried, markTried } = useTried(open)
 
 const choices = computed(() => props.scenarios.map((scenario) => ({ label: scenarioName(scenario), value: scenario.slug })))
@@ -46,6 +48,7 @@ watch(
   open,
   (opened) => {
     if (!opened) return
+    adding.value = props.lines.length === 0
     const opening = props.lines.find((line) => line.from === null)
     const switched = props.lines.find((line) => line.from !== null)
     first.value = opening?.scenario ?? props.scenarios[0]?.slug ?? ''
@@ -107,7 +110,7 @@ async function clear(): Promise<void> {
     changes
     :title="words.planDialogs.ownerPay.title(year)"
     :description="words.planDialogs.ownerPay.description"
-    :save="{ form: 'owner-pay-plan', adding: lines.length === 0, loading: writes.saving('save'), disabled: writes.busy.value || writes.refused.value, testId: 'owner-pay-save' }"
+    :save="{ form: 'owner-pay-plan', adding, loading: writes.saving('save'), disabled: writes.busy.value || writes.refused.value, testId: 'owner-pay-save' }"
   >
     <form id="owner-pay-plan" class="flex flex-col gap-4" data-testid="owner-pay-plan-form" @submit.prevent="save">
       <UFormField :label="words.planDialogs.ownerPay.fromJanuary" :error="(tried && errors.first) || false">
@@ -131,7 +134,7 @@ async function clear(): Promise<void> {
     </form>
     <template #start>
       <UButton
-        v-if="lines.length > 0"
+        v-if="!adding"
         :label="words.planDialogs.ownerPay.stop"
         icon="i-lucide-eraser"
         color="error"

@@ -27,10 +27,13 @@ const props = defineProps<{
 const writes = useRecordWrites(useLoansBooks())
 
 const texts = ref<SubsidyTexts>(subsidyTexts(null))
+/** Whether the loan had no subsidy as the dialog opened, kept until it closes, since a save fills the loan while it closes. */
+const adding = ref(false)
 const { tried, markTried } = useTried(open)
 
 watch(open, (opened) => {
   if (!opened) return
+  adding.value = props.book.loan.subsidy === null
   texts.value = subsidyTexts(props.book.loan.subsidy)
 })
 
@@ -44,7 +47,7 @@ async function write(title: string, subsidy: LoanSubsidy | null, failedTitle: st
 async function save(): Promise<void> {
   markTried()
   if (typed.value === null) return
-  await write(props.book.loan.subsidy === null ? loanWords.value.subsidyDialog.added : loanWords.value.subsidyDialog.saved, typed.value, loansWords.form.notSaved)
+  await write(adding.value ? loanWords.value.subsidyDialog.added : loanWords.value.subsidyDialog.saved, typed.value, loansWords.form.notSaved)
 }
 </script>
 
@@ -52,16 +55,16 @@ async function save(): Promise<void> {
   <AppDialog
     v-model:open="open"
     changes
-    :title="book.loan.subsidy === null ? loanWords.subsidyDialog.add : loanWords.subsidyDialog.change"
+    :title="adding ? loanWords.subsidyDialog.add : loanWords.subsidyDialog.change"
     :description="loanWords.subsidyDialog.description"
-    :save="{ form: 'loan-subsidy', adding: book.loan.subsidy === null, loading: writes.saving('save'), disabled: writes.busy.value || writes.refused.value, testId: 'subsidy-save' }"
+    :save="{ form: 'loan-subsidy', adding, loading: writes.saving('save'), disabled: writes.busy.value || writes.refused.value, testId: 'subsidy-save' }"
   >
     <FormGrid id="loan-subsidy" as="form" data-testid="subsidy-form" @submit.prevent="save">
       <SubsidyFields v-model="texts" :tried="tried" :loan-instalments="book.loan.instalments" />
     </FormGrid>
     <template #start>
       <UButton
-        v-if="book.loan.subsidy !== null"
+        v-if="!adding"
         :label="loanWords.subsidyDialog.delete"
         icon="i-lucide-trash-2"
         color="error"

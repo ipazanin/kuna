@@ -4,6 +4,7 @@
  */
 
 import { delay, pressSelector } from './pressing.mjs'
+import { closesWithWordsHeld } from './dialogWordsHeld.mjs'
 import {
   LOANS,
   SCREEN_WORDS,
@@ -377,7 +378,9 @@ export function loansEditorFlowIn(language) {
     await page.waitForSelector('[data-testid="subsidy-form"]', { visible: true })
     await fill(page, 'subsidy-monthly', '20')
     await fill(page, 'subsidy-instalments', '12')
-    await saved('[data-testid="subsidy-save"]', 'the subsidy')
+    await closesWithWordsHeld(page, '[data-testid="subsidy-form"]', () => pressSelector(page, press, '[data-testid="subsidy-save"]'))
+    await toastShown('the subsidy was saved')
+    await dismissToasts(page)
     await pressSelector(page, press, '[data-testid="loan-subsidy"] [data-testid="change-edit"]')
     await page.waitForSelector('[data-testid="subsidy-form"]', { visible: true })
     await fill(page, 'subsidy-payer', 'HZZO')

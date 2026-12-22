@@ -276,6 +276,7 @@ const INVESTMENTS = [
   'investments-holdings-on-date',
   'investments-holdings-map',
   'investments-holdings-targets',
+  'investments-holdings-targets-first',
   'investments-settings-checks',
   'investments-performance-period',
   'investments-performance-months',

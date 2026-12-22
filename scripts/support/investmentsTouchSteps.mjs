@@ -1,4 +1,5 @@
 import { returnFill } from '../../src/apps/investments/performance/presentation/returnFill.ts'
+import { closesWithWordsHeld } from './dialogWordsHeld.mjs'
 import { focusIsIn, shootAt } from './flowHelpers.mjs'
 import { busyMonthHeadingOffsets, headingHeld, inKeyField } from './investmentsFlows.mjs'
 import { openScreen } from './openScreen.mjs'
@@ -339,6 +340,32 @@ export function investmentsTouchSteps({ page, width, shoot, BASE }) {
       await (await waitForText(page, 'button', 'Undo')).tap()
       await waitForText(page, '[data-slot="title"]', 'Undone')
       await expect(targets(), (shown) => shown.slice(0, 3).join() === '70.0%,20.0%,10.0%', 'Undo did not put back the targets of 70, 20 and 10%')
+    } finally {
+      await forgetCards(['holdings.targets'])
+    }
+  })
+
+  // On a young book with no targets, Targets opens with Add, and the first save keeps Add and no Remove while the dialog closes.
+  step('investments-holdings-targets-first', '#/investments/holdings', async () => {
+    try {
+      await openScreen(page, `${BASE}?theme=dark&investments=young&load=${Date.now()}#/investments/holdings`, { waitUntil: 'networkidle0' })
+      await waitForTitle(page, 'Holdings')
+      await openCard('holdings.targets')
+      await page.waitForSelector('[data-testid="targets-none"]', { visible: true })
+      await (await page.waitForSelector('[data-testid="targets-set"]', { visible: true })).tap()
+      await page.waitForSelector('[data-testid="targets-form"]', { visible: true })
+      await delay(300)
+      await expect(
+        page.$eval('[data-testid="targets-save"]', (button) => button.textContent?.trim() ?? ''),
+        (label) => label === 'Add',
+        'Targets on a book without targets does not say Add',
+      )
+      await retype('[data-testid="targets-percent"][data-group="stocks"]', '100')
+      await waitForText(page, '[data-testid="targets-sum"]', 'Adds up to 100%')
+      await inspect(page, `${width}px the first targets`)
+      await closesWithWordsHeld(page, '[data-testid="targets-form"]', () => page.tap('[data-testid="targets-save"]'))
+      await waitForText(page, '[data-slot="title"]', 'Targets saved')
+      await page.waitForSelector('[data-testid="targets-table"]', { visible: true })
     } finally {
       await forgetCards(['holdings.targets'])
     }

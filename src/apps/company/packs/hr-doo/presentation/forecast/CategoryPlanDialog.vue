@@ -37,6 +37,8 @@ const writes = usePlanWrites()
 
 const every = ref('')
 const months = ref<string[]>(Array.from({ length: 12 }, () => ''))
+/** Whether the category had no plan as the dialog opened, kept until it closes, since a save fills the plan while it closes. */
+const adding = ref(false)
 const { tried, markTried } = useTried(open)
 
 const calendar = computed(() => monthsOf(props.year))
@@ -45,8 +47,9 @@ watch(
   open,
   (opened) => {
     if (!opened) return
+    adding.value = props.lines.length === 0
     const everyRow = props.lines.find((line) => line.month === null)
-    every.value = everyRow !== undefined ? fieldAmount(everyRow.amount) : props.lines.length === 0 && props.average !== null ? fieldAmount(props.average) : ''
+    every.value = everyRow !== undefined ? fieldAmount(everyRow.amount) : adding.value && props.average !== null ? fieldAmount(props.average) : ''
     months.value = calendar.value.map((month) => {
       const row = props.lines.find((line) => line.month === month.number)
       return row === undefined ? '' : fieldAmount(row.amount)
@@ -108,7 +111,7 @@ async function clear(): Promise<void> {
     changes
     :title="words.planDialogs.category.title(name, year)"
     :description="words.planDialogs.category.description"
-    :save="{ form: 'category-plan', adding: lines.length === 0, loading: writes.saving('save'), disabled: writes.busy.value || writes.refused.value, testId: 'plan-save' }"
+    :save="{ form: 'category-plan', adding, loading: writes.saving('save'), disabled: writes.busy.value || writes.refused.value, testId: 'plan-save' }"
   >
     <form id="category-plan" class="flex flex-col gap-4" data-testid="category-plan-form" @submit.prevent="save">
       <UFormField
@@ -134,7 +137,7 @@ async function clear(): Promise<void> {
     </form>
     <template #start>
       <UButton
-        v-if="lines.length > 0"
+        v-if="!adding"
         :label="words.planDialogs.category.clear"
         icon="i-lucide-eraser"
         color="error"

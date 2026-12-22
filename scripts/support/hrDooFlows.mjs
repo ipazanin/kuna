@@ -8,6 +8,7 @@ import { en as packEnglish } from '../../src/apps/company/packs/hr-doo/presentat
 import { formatMoney } from '../../src/shared/money/moneyFormat.ts'
 import { delay, pressSelector } from './pressing.mjs'
 import { eurosIn, fieldIn, percentIn, rowGone, rowNamed } from './companyFlows.mjs'
+import { closesWithWordsHeld } from './dialogWordsHeld.mjs'
 import {
   MONEY_FORMATS,
   SCREEN_WORDS,
@@ -613,7 +614,7 @@ async function openPlanCategory(page, press, slug) {
   await delay(400)
 }
 
-/** Year, Plan for 2027: plan a category for every month and one month of its own, raise it, clear it, Undo the clear, then clear it again. */
+/** Year, Plan for 2027: plan a category for every month and one month of its own, raise it, clear it, Undo the clear, then clear it again. The first save and the first clear keep the dialog's title and buttons while it closes. */
 export function planFlowIn(language) {
   const words = SCREEN_WORDS[language]
   const plan = words.forecast.plan
@@ -635,9 +636,8 @@ export function planFlowIn(language) {
     await setField(await page.$('[data-testid="plan-month-1"]'), '300')
     await inspect?.('plan a category')
     await shoot('plan-category')
-    await pressSelector(page, press, '[data-testid="plan-save"]')
+    await closesWithWordsHeld(page, '[data-testid="category-plan-form"]', () => pressSelector(page, press, '[data-testid="plan-save"]'))
     await toast(page, dialog.saved)
-    await dialogGone(page, '[data-testid="category-plan-form"]')
     await waitForPlanCategory(page, slug, plannedAt(120))
     await shoot('plan-category-saved')
     await dismissToasts(page)
@@ -653,9 +653,8 @@ export function planFlowIn(language) {
     await dismissToasts(page)
 
     await openPlanCategory(page, press, slug)
-    await pressSelector(page, press, '[data-testid="plan-clear"]')
+    await closesWithWordsHeld(page, '[data-testid="category-plan-form"]', () => pressSelector(page, press, '[data-testid="plan-clear"]'))
     await toast(page, dialog.cleared)
-    await dialogGone(page, '[data-testid="category-plan-form"]')
     await waitForPlanCategory(page, slug, noPlanRow)
     await undoIn(page, press, words)
     await waitForPlanCategory(page, slug, plannedAt(130))

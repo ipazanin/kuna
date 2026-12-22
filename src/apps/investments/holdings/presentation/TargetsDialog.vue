@@ -44,6 +44,8 @@ const MIX_OPTIONS = (['class', ...MIXES.filter((mix) => mix !== 'class')] as con
 
 const mix = ref<Mix>('class')
 const percents = ref<Record<string, string>>({})
+/** Whether the book had no targets as the dialog opened, kept until it closes, since a save fills the book while it closes. */
+const adding = ref(false)
 const { tried, markTried, clearTried } = useTried(open)
 
 function heldPercents(of: Mix): Record<string, string> {
@@ -52,6 +54,7 @@ function heldPercents(of: Mix): Record<string, string> {
 
 watch(open, (opened) => {
   if (!opened) return
+  adding.value = props.book.targets.length === 0
   mix.value = targetedMix(props.book.targets)?.mix ?? 'class'
   percents.value = heldPercents(mix.value)
 })
@@ -117,7 +120,7 @@ async function remove(): Promise<void> {
     :title="words.targets.set"
     :description="text.description"
     width="xl"
-    :save="{ form: 'targets', adding: book.targets.length === 0, loading: writes.saving('save'), disabled: writes.busy.value || writes.refused.value, testId: 'targets-save' }"
+    :save="{ form: 'targets', adding, loading: writes.saving('save'), disabled: writes.busy.value || writes.refused.value, testId: 'targets-save' }"
   >
     <FormGrid id="targets" as="form" data-testid="targets-form" @submit.prevent="save">
       <ChoiceButtons v-model="mix" :options="MIX_OPTIONS" :label="text.mix" class="sm:col-span-2" data-testid="targets-mix" />
@@ -133,7 +136,7 @@ async function remove(): Promise<void> {
     </FormGrid>
     <template #start>
       <UButton
-        v-if="book.targets.length > 0"
+        v-if="!adding"
         :label="text.remove"
         icon="i-lucide-trash-2"
         color="error"
