@@ -23,12 +23,22 @@ export interface CounterpartyIdentity {
  */
 export function counterpartyIdentity(transaction: Pick<Transaction, 'counterparty' | 'counterpartyIban'>, cardSettlementIbans: ReadonlySet<string>): CounterpartyIdentity {
   const markAt = transaction.counterparty.indexOf(DESCRIPTION_MARK)
-  const cardPurchase = cardSettlementIbans.has(normaliseIban(transaction.counterpartyIban))
+  const cardPurchase = isCardPurchase(transaction, cardSettlementIbans)
   const nameText = markAt === -1 ? transaction.counterparty : cardPurchase ? transaction.counterparty.slice(markAt + DESCRIPTION_MARK.length) : transaction.counterparty.slice(0, markAt)
   const writtenName = nameText.trim().replace(/\s+/g, ' ')
   const foldedName = fold(writtenName)
   const iban = cardPurchase ? '' : transaction.counterpartyIban
   return { key: iban === '' ? `name:${foldedName}` : counterpartyKeyOfIban(iban), foldedName, writtenName, iban }
+}
+
+/** The name a list gives a row's other side: the merchant of a card purchase, without the bank's text, and otherwise or when no merchant follows the mark, the counterparty as the row writes it. */
+export function counterpartyName(transaction: Pick<Transaction, 'counterparty' | 'counterpartyIban'>, cardSettlementIbans: ReadonlySet<string>): string {
+  const merchant = isCardPurchase(transaction, cardSettlementIbans) ? counterpartyIdentity(transaction, cardSettlementIbans).writtenName : ''
+  return merchant || transaction.counterparty
+}
+
+function isCardPurchase(transaction: Pick<Transaction, 'counterpartyIban'>, cardSettlementIbans: ReadonlySet<string>): boolean {
+  return cardSettlementIbans.has(normaliseIban(transaction.counterpartyIban))
 }
 
 /** A counterparty's key, or null when its rows name no counterparty and carry no IBAN, which has no page of its own. */

@@ -10,6 +10,7 @@ import type { Money } from '../../../../shared/money/money'
 import AppCard from '../../../../shared/ui/AppCard.vue'
 import MoneyText from '../../../../shared/ui/MoneyText.vue'
 import { useDisplayNames } from '../../workbook/application/useDisplayNames'
+import { counterpartyName } from '../../workbook/domain/counterpartyIdentity'
 import { useCategoryColours } from '../../workbook/presentation/categoryColours'
 import { UNCLASSIFIED } from '../../workbook/domain/bucket'
 import type { DefinedBucket } from '../../workbook/domain/bucket'
@@ -50,6 +51,8 @@ const props = defineProps<{
   labelsOf: (row: ListedRow) => string
   /** The bank rows picked, by their id, or null while rows are not being picked. */
   picked: ReadonlySet<string> | null
+  /** The accounts a card purchase settles against, so its card names the merchant and not the bank. */
+  cardSettlementIbans: ReadonlySet<string>
 }>()
 
 const emit = defineEmits<{
@@ -122,6 +125,10 @@ function cardLook(row: ListedRow): { picked: boolean } | { page: RouteLocationRa
   return { page: listedRowLink(row) ?? undefined }
 }
 
+function titleOf(row: Pick<ListedRow, 'counterparty' | 'counterpartyIban'>): string {
+  return counterpartyName(row, props.cardSettlementIbans) || words.noCounterparty
+}
+
 function accountOf(row: ListedRow): string {
   return row.kind === 'bank' ? names.value.account(row.account) : words.noBankAccount
 }
@@ -174,9 +181,9 @@ function ownerPartNote(row: ListedRow): string | null {
                 in-cell
                 class="min-w-0 font-medium text-highlighted"
                 data-testid="shared-heading-link"
-                ><CutText>{{ entry.whole.counterparty || words.noCounterparty }}</CutText></DrillLink
+                ><CutText>{{ titleOf(entry.whole) }}</CutText></DrillLink
               >
-              <CutText v-else class="min-w-0 font-medium text-highlighted">{{ entry.whole.counterparty || words.noCounterparty }}</CutText>
+              <CutText v-else class="min-w-0 font-medium text-highlighted">{{ titleOf(entry.whole) }}</CutText>
               <MoneyText :cents="entry.whole.amount" class="shrink-0 text-muted" />
             </span>
             <span class="flex flex-wrap items-center gap-2 type-caption">
@@ -204,9 +211,9 @@ function ownerPartNote(row: ListedRow): string | null {
           <span class="flex min-w-0 flex-1 flex-col gap-0.5 py-1.5">
             <span class="flex items-baseline justify-between gap-3">
               <DrillLink v-if="picked === null" kind="record" :to="transactionLink(entry.whole)" in-cell class="min-w-0 font-medium text-highlighted" data-testid="split-heading-link"
-                ><CutText>{{ entry.whole.counterparty || words.noCounterparty }}</CutText></DrillLink
+                ><CutText>{{ titleOf(entry.whole) }}</CutText></DrillLink
               >
-              <CutText v-else class="min-w-0 font-medium text-highlighted">{{ entry.whole.counterparty || words.noCounterparty }}</CutText>
+              <CutText v-else class="min-w-0 font-medium text-highlighted">{{ titleOf(entry.whole) }}</CutText>
               <MoneyText :cents="entry.whole.amount" class="shrink-0 text-muted" />
             </span>
             <span class="flex items-center gap-2 type-caption">
@@ -223,7 +230,7 @@ function ownerPartNote(row: ListedRow): string | null {
           v-else
           :ref="measure"
           :data-index="index"
-          :title="partLabel(entry.row) ?? (entry.row.counterparty || words.noCounterparty)"
+          :title="partLabel(entry.row) ?? titleOf(entry.row)"
           :nested="partLabel(entry.row) !== null"
           v-bind="cardLook(entry.row)"
           :menu="picked === null"

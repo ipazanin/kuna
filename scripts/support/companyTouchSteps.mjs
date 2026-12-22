@@ -148,7 +148,7 @@ const SCREENS = [
 ]
 
 /**
- * Overview's waiting card, the filter sheet and grouping on Transactions, a payee's breakdown, the drills from charts and figures on Overview,
+ * Overview's waiting card, the filter sheet, grouping and a card purchase's merchant on Transactions, a payee's breakdown, the drills from charts and figures on Overview,
  * Salaries, Year and Owner, Owner's tabs and advances, and the billing plan and pay scenarios.
  */
 export function companyDrillTouchSteps({ page, width, shoot, shots, BASE }) {
@@ -268,6 +268,21 @@ export function companyDrillTouchSteps({ page, width, shoot, shots, BASE }) {
     await delay(300)
     await expect(groupState(page, firstCategory), (state) => state?.expanded === false, `"${firstCategory}" opened again when the period changed`)
     await page.tap('[data-testid="expand-all"]')
+  })
+
+  step('transactions-card-merchant', '#/company/transactions', async () => {
+    await open(page, '#/company/transactions?p=all&q=BISTRO', 'Transactions')
+    await page.waitForSelector('[data-testid="transaction-card"]')
+    const titles = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll('[data-testid="transaction-card"] .list-row-title, [data-testid="split-heading-link"]')].map((title) => ({
+          text: title.textContent.trim(),
+          whole: [title, ...title.querySelectorAll('*')].every((part) => part.scrollWidth <= part.clientWidth),
+        })),
+      )
+    await expect(titles(), (shown) => shown.some((title) => title.text === 'BISTRO HARBOUR' && title.whole), 'no card purchase names its merchant BISTRO HARBOUR as its whole title')
+    await expect(titles(), (shown) => shown.every((title) => !title.text.includes('EXAMPLE BANK')), 'a card purchase still names the bank in its title')
+    await shoot('transactions-card-merchant')
   })
 
   for (const [suffix, words] of [

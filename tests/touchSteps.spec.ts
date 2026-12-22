@@ -138,6 +138,7 @@ const COMPANY_DRILL = [
   'filter-sheet',
   'add-filter',
   'grouping',
+  'transactions-card-merchant',
   'payee-breakdown',
   'payee-breakdown-croatian',
   'chart-drill',

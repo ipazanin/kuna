@@ -22,7 +22,7 @@ import FilterBar from '../../filters/presentation/FilterBar.vue'
 import ImportPanel from '../../imports/presentation/ImportPanel.vue'
 import type { ShareTarget } from '../../owner-share/domain/ownerShare'
 import OwnerShareDialog from '../../owner-share/presentation/OwnerShareDialog.vue'
-import { counterpartyLabels } from '../../workbook/domain/counterpartyIdentity'
+import { counterpartyLabels, counterpartyName } from '../../workbook/domain/counterpartyIdentity'
 import { useWorkbook } from '../../workbook/application/workbookStore'
 import { needsReview } from '../../workbook/domain/needsReview'
 import { categorise } from '../../rules/domain/categorise'
@@ -193,7 +193,7 @@ function rowActions(row: ListedRow, pickable: boolean): RowAction[] {
 function showMenu(entry: ListedEntry): void {
   const row = entry.kind === 'row' ? entry.row : entry.whole
   menu.value = {
-    title: row.counterparty || words.noCounterparty,
+    title: counterpartyName(row, cardSettlementIbans.value) || words.noCounterparty,
     actions:
       entry.kind === 'split' ? [openAction(transactionLink(entry.whole)), ...splitActions(entry.whole, true)] : entry.kind === 'row' ? rowActions(entry.row, true) : rowActions(entry.whole, false),
   }
@@ -286,6 +286,7 @@ function exportCsv(): void {
                 :show-account="severalAccounts"
                 :labels-of="labelsOf"
                 :picked="picked"
+                :card-settlement-ibans="cardSettlementIbans"
                 @toggle="collapsed.toggle"
                 @pick="pick"
                 @menu="showMenu"

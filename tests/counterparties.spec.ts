@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { counterpartyIdentity, counterpartyLabels } from '../src/apps/company/workbook/domain/counterpartyIdentity'
+import { counterpartyIdentity, counterpartyLabels, counterpartyName } from '../src/apps/company/workbook/domain/counterpartyIdentity'
 import { topCounterparties } from '../src/apps/company/spending/domain/topCounterparties'
 import { PACK_CATEGORIES } from './fixtures/hrDooCategories'
 import { NO_CARD_SETTLEMENT, euros, ledger, windowOf } from './fixtures/ledger'
@@ -31,6 +31,29 @@ describe('counterpartyIdentity', () => {
       iban: '',
     })
     expect(counterpartyIdentity(cardPurchase, NO_CARD_SETTLEMENT).key).toBe('iban:XX00 FAKE 0003')
+  })
+})
+
+describe('counterpartyName', () => {
+  const settlement = new Set(['XX00FAKE0003'])
+
+  it('names a card purchase by its merchant, without the bank', () => {
+    expect(counterpartyName({ counterparty: 'Example Bank d.d. ·  TRAM TICKETS,EXAMPLE.ORG ', counterpartyIban: 'XX00 FAKE 0003' }, settlement)).toBe('TRAM TICKETS,EXAMPLE.ORG')
+  })
+
+  it('keeps any other row as written, description and all', () => {
+    expect(counterpartyName({ counterparty: 'Café Šime · lunch with a client', counterpartyIban: '' }, settlement)).toBe('Café Šime · lunch with a client')
+    expect(counterpartyName({ counterparty: 'Example Bank d.d. · TRAM TICKETS,EXAMPLE.ORG', counterpartyIban: 'XX00FAKE0003' }, NO_CARD_SETTLEMENT)).toBe(
+      'Example Bank d.d. · TRAM TICKETS,EXAMPLE.ORG',
+    )
+  })
+
+  it('keeps a card purchase with nothing after the mark as written', () => {
+    expect(counterpartyName({ counterparty: 'Example Bank d.d. · ', counterpartyIban: 'XX00FAKE0003' }, settlement)).toBe('Example Bank d.d. · ')
+  })
+
+  it('leaves a row with no counterparty blank', () => {
+    expect(counterpartyName({ counterparty: '', counterpartyIban: '' }, settlement)).toBe('')
   })
 })
 
