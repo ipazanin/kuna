@@ -66,7 +66,7 @@ export function useTypedEntry({ fields, entry, lines, split, wholeItem, account:
     return shown === null ? typedEntry.row : retypedEntry({ row: shown, items: lines() }, typedEntry).row
   })
   /** The parts typed while the fields split the entry, which start at the entry's own or at its one item and a rest. */
-  const splitTyping = useEntrySplit({ held: lines, follows, row: () => typedRow.value, amount: () => positiveAmount(amount.value) }, kit)
+  const splitTyping = useEntrySplit({ held: lines, follows, row: () => typedRow.value, amount: () => positiveAmount(amount.value) }, kit, fields.split)
   const { splitting } = splitTyping
   watch(
     () => (splitting.value && splitTyping.whole.value === null ? splitTyping.sum.value : null),

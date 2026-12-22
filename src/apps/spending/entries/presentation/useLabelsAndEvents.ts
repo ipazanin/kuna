@@ -90,6 +90,11 @@ export function useLabelsAndEvents(day: () => CivilDate | null, state?: PartChoi
   function start(parts: readonly OpenedPart[]): void {
     partLabels.value = Object.fromEntries(parts.map(({ part, labels }) => [part, labels]))
     partEvents.value = Object.fromEntries(parts.map(({ part, event }) => [part, event]))
+    forget()
+  }
+
+  /** Forgets the labels typed before and why a name made none, as a page fills its parts again from what they hold. */
+  function forget(): void {
     created.value = []
     labelRefused.value = null
   }
@@ -115,7 +120,7 @@ export function useLabelsAndEvents(day: () => CivilDate | null, state?: PartChoi
     created.value.filter((label) => carried.has(label.id)).forEach((label) => addLabel(unit, label))
   }
 
-  return { labelChoices, labelling, labelRefused, partLabels, partEvents, events, withTyped, labelPart, eventPart, eventItems, start, addParts, dropParts, addCarried }
+  return { labelChoices, labelling, labelRefused, partLabels, partEvents, events, withTyped, labelPart, eventPart, eventItems, start, forget, addParts, dropParts, addCarried }
 }
 
 /** Whether a part carries a label or an event choice other than its day's, which keeps a receipt line's fields for them open. */

@@ -11,7 +11,8 @@ import EntryLinesField from './EntryLinesField.vue'
 import EntryPersonFlag from './EntryPersonFlag.vue'
 import EntrySplitFields from './EntrySplitFields.vue'
 import { useEntryErrors } from './useEntryErrors'
-import { useEntryFields } from './useEntryFields'
+import { comparedEntryForm, entryFormFromBooks, useEntryFields } from './useEntryFields'
+import type { EntryForm } from './useEntryFields'
 import { usePartFiling } from './usePartFiling'
 import { useTypedEntry } from './useTypedEntry'
 import LabelsAndEventFields from './LabelsAndEventFields.vue'
@@ -60,7 +61,7 @@ import EditPage from '../../../../shared/ui/EditPage.vue'
 import FormGrid from '../../../../shared/ui/FormGrid.vue'
 import MoneyInput from '../../../../shared/ui/MoneyInput.vue'
 import OptionalSelect from '../../../../shared/ui/OptionalSelect.vue'
-import { detailsStateOf, useHeldRecord } from '../../../../shared/ui/detailsPage'
+import { useEditPageForm } from '../../../../shared/ui/useEditPageForm'
 import { words as uiWords } from '../../../../shared/ui/words'
 import { EURO } from '../../../../shared/money/currencyCode'
 import { entryCurrency } from '../../rates/domain/euroRows'
@@ -78,13 +79,22 @@ const route = useRoute()
 const page = useTemplateRef('page')
 
 const adding = computed(() => route.path === SPENDING_ENTRY_NEW_ROUTE)
-/** True while a write runs that the page leaves after, so the entry stays shown and the fields stay as typed. */
-const writing = ref(false)
-const { record: entry } = useHeldRecord(
-  () => (adding.value || state.workbook === null ? null : entryNamed(state.workbook.transactions, route.query.entry)),
-  () => writing.value,
-)
-const pageState = computed(() => detailsStateOf(state, adding.value || entry.value !== null))
+
+const {
+  record: entry,
+  form,
+  opened,
+  leaving,
+  changed,
+  pageState,
+} = useEditPageForm({
+  books: state,
+  address: [adding, () => route.query.entry],
+  adding: () => adding.value,
+  named: () => (adding.value || state.workbook === null ? null : entryNamed(state.workbook.transactions, route.query.entry)),
+  fill: (shown) => entryFormFromBooks(state.workbook!, state.records!, shown),
+  compared: comparedEntryForm,
+})
 const entryName = computed(() => (entry.value === null || entry.value.payee.trim() === '' ? screenWords.entry : entry.value.payee))
 const back = computed(() => (entry.value === null ? { to: SPENDING_TRANSACTIONS_ROUTE, label: words.page.allEntries } : { to: entryLink(entry.value), label: entryName.value }))
 
@@ -92,7 +102,7 @@ const accounts = computed(() => state.workbook?.accounts ?? [])
 const categories = computed(() => state.workbook?.categories ?? [])
 const transferCategory = computed(() => transferCategoryOf(categories.value))
 
-const fields = useEntryFields()
+const fields = useEntryFields(form)
 const { kind, amount, toAmount, lessArrived, category, account, toAccount, date, payee, note, labels, event, countsUnder, partPayees, lineFilings, day, kit } = fields
 const { labelling: keepsLabels } = kit
 const lineRefiles = computed(() => lineRefilesOf(partFiling.filing.value.categories, entryLines.value, lineFilings.value, partFiling.joining.value))
@@ -102,11 +112,11 @@ const { tried, markTried } = useTried()
 /** The id a new entry keeps while it is typed, so a link that names its parts still names them once it is written. */
 const draftId = newRecordId()
 
-const formNow = computed(() => JSON.stringify([fields.typedNow.value, splitting.value ? [splitParts.value, splitPayees.value] : null]))
-const filled = ref({ form: '', category: '' })
 /** Whether the form holds changes apart from Category not saved yet, which leaving for Loans would lose. */
-const edited = computed(() => formNow.value !== filled.value.form)
-const changed = computed(() => edited.value || category.value !== filled.value.category)
+const edited = computed(() => {
+  const apartFromCategory = (held: EntryForm | null) => JSON.stringify(held === null ? null : { ...comparedEntryForm(held), category: '' })
+  return form.value !== null && apartFromCategory(form.value) !== apartFromCategory(opened.value)
+})
 
 /** The entry's items: the one that holds all of its money, or what a receipt or you split it into. */
 const entryLines = computed(() => (entry.value === null ? [] : rowItemsOf({ items: state.workbook?.items ?? [] })(entry.value)))
@@ -137,8 +147,6 @@ const partFiling = usePartFiling(() => entryLines.value.map((line) => line.share
 /** The one item of an entry not split, whose category and note the form edits. */
 const wholeItem = computed(() => (split.value ? null : (entryLines.value[0] ?? null)))
 const receipt = computed(() => (state.workbook?.receipts ?? []).find((held) => held.transaction === entry.value?.id) ?? null)
-/** Whether the entry is split into parts you typed, which open in the parts editor as on Add, rather than a receipt's lines or the parts a loan link fixed. */
-const splitByHand = computed(() => split.value && receipt.value === null && !entryLines.value.some((line) => line.splitByLink))
 
 /** While set, the page adds a record in Loans or Company and links the entry to it, and its Save adds and links. */
 const addingInApp = ref<AddInApp | null>(null)
@@ -159,25 +167,6 @@ const shownCurrency = computed(() => (entry.value === null ? (from.value?.curren
 /** The currency of the amount as typed. */
 const typedCurrency = computed(() => (paying.value ? EURO : (from.value?.currency ?? '')))
 const firstAccount = (): string => startingAccount(accounts.value, entry.value?.date ?? today())?.id ?? ''
-
-/** Fills the fields once the books are read, and again for another entry, never over what the person typed or while a write runs. */
-function fill(): void {
-  fields.fill({
-    entry: entry.value,
-    legs: legs.value,
-    lines: entryLines.value,
-    whole: wholeItem.value,
-    firstAccount: firstAccount(),
-    otherAccount: (picked) => choosable.value.find((candidate) => candidate.id !== picked)?.id ?? '',
-  })
-  paid.fill()
-  addingInApp.value = null
-  linkPick.value = null
-  keepWhole()
-  if (splitByHand.value) beginSplit()
-  memory.start()
-  filled.value = { form: formNow.value, category: category.value }
-}
 
 /**
  * A row stays on its own side as its kind changes: money in stays the To side of a transfer, and any row goes back to its account
@@ -245,9 +234,9 @@ const { errors, valid } = useEntryErrors({
 
 /** Writes, holding the entry and the fields as they are until the page leaves, and leaves once the write lands. */
 async function writeAndLeave(write: () => Promise<boolean>, leave: () => void): Promise<void> {
-  writing.value = true
+  leaving.value = true
   if (await write()) leave()
-  else writing.value = false
+  else leaving.value = false
 }
 
 async function save(): Promise<void> {
@@ -365,14 +354,14 @@ async function remove(): Promise<void> {
   else await writeAndLeave(() => writes.write(words.edit.deleted, (unit) => removeEntry(unit, records, shown), { key: 'delete', failedTitle: spendingWords.form.notDeleted }), leaveDeleted)
 }
 
-// Separate sources, so a sync that brings the books back with the same entry keeps what is typed.
-watch(
-  [() => state.workbook !== null, () => entry.value?.id ?? null, adding],
-  ([read]) => {
-    if (read && !writing.value) fill()
-  },
-  { immediate: true },
-)
+// Each fill starts these over: the loan Paid by picked, an add in Loans or Company, the record picked to link, what the payee's memory filled and the labels typed.
+watch(opened, () => {
+  paid.fill()
+  addingInApp.value = null
+  linkPick.value = null
+  memory.start()
+  kit.forget()
+})
 </script>
 
 <template>
@@ -384,7 +373,7 @@ watch(
     :description="addingInAppWords?.help ?? (adding ? words.edit.description : entryName)"
     :missing="{ title: screenWords.entry, line: words.page.missing, description: words.page.missingHelp, icon: 'i-lucide-search-x' }"
     form-id="spending-entry"
-    :changed="changed && !writing"
+    :changed="changed"
     :adding="adding"
     :other-save="
       addingInAppWords !== null
@@ -393,8 +382,8 @@ watch(
           ? { label: words.paidForYou.addAndLink, icon: 'i-lucide-link', color: 'primary' }
           : null
     "
-    :loading="addingInApp !== null ? addingInAppSaving : writes.saving('save') || (writing && (paying || wasPaid))"
-    :disabled="addingInApp !== null ? addingInAppSaving || writes.refused.value : writes.busy.value || writes.refused.value || writing"
+    :loading="addingInApp !== null ? addingInAppSaving : writes.saving('save') || (leaving && (paying || wasPaid))"
+    :disabled="addingInApp !== null ? addingInAppSaving || writes.refused.value : writes.busy.value || writes.refused.value || leaving"
     :test-id="addingInApp === null ? 'spending-entry' : `spending-add-to-${addingInApp.app}`"
     class="max-w-measure"
     data-testid="spending-entry-edit-page"

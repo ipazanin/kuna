@@ -42,7 +42,7 @@ export interface EntryBeingSplit {
   readonly amount: () => AccountMoney | null
 }
 
-/** The parts an entry's edit page types while it splits the entry, which the page may hold elsewhere, such as in its form. */
+/** The parts an entry's edit page types while it splits the entry, which the page holds in its form. */
 export interface SplitState {
   /** True while the page splits the entry into these parts. */
   readonly splitting: Ref<boolean>
@@ -72,11 +72,10 @@ export function splitOfItems(items: readonly TransactionItem[], follows: boolean
 /**
  * The parts typed on an entry's edit page while it is split, each with an amount, a category, who it counts under, an optional
  * note, labels and an event, and one part that takes the rest unless the entry's amount follows its parts. Save writes the
- * entry in these parts in its one write. The parts live in `state` when the page holds them, and in refs of their own otherwise.
+ * entry in these parts in its one write. The parts live in `state`, which the page holds.
  */
-export function useEntrySplit({ held, follows, row, amount }: EntryBeingSplit, kit: LabelsAndEvents, state?: SplitState) {
+export function useEntrySplit({ held, follows, row, amount }: EntryBeingSplit, kit: LabelsAndEvents, { splitting, parts, payees }: SplitState) {
   const store = useSpendingBooks()
-  const { splitting, parts, payees } = state ?? { splitting: ref(false), parts: ref<SplitField<RecordId>[]>([]), payees: ref<Record<number, string>>({}) }
   /** The parts whose payee picker is open. */
   const payeesOpen = ref<Record<number, boolean>>({})
   /** Whether the entry is split already, so the parts change the split rather than make one. */

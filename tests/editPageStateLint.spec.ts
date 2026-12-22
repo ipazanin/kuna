@@ -2,7 +2,7 @@ import { join } from 'node:path'
 import { ESLint } from 'eslint'
 import { describe, expect, it } from 'vitest'
 
-import { editPageStateHolders, kunaConfig } from '../eslint.config.js'
+import { kunaConfig } from '../eslint.config.js'
 import baseline from '../scripts/lint-baseline.json'
 
 describe('the lint rule that keeps an edit page from holding its own record and opened fields', { timeout: 120_000 }, () => {
@@ -25,12 +25,5 @@ describe('the lint rule that keeps an edit page from holding its own record and 
   it('leaves a details page that holds its record, and a local of the same name inside a function, alone', async () => {
     expect(await rulesBroken("import { useHeldRecord } from '../../../../shared/ui/detailsPage'\nconst { record } = useHeldRecord(() => null, () => false)")).not.toContain('kuna/edit-page-state')
     expect(await rulesBroken(`${editPage}\nfunction toggle(open: boolean) {\n  const opened = !open\n  return opened\n}`)).not.toContain('kuna/edit-page-state')
-  })
-
-  it("names as its only exception the entry's edit page, which still holds its own, and still finds it there", async () => {
-    expect(editPageStateHolders).toEqual(['src/apps/spending/entries/presentation/EntryEditScreen.vue'])
-    const plain = new ESLint({ cwd: root, overrideConfigFile: true, overrideConfig: kunaConfig(baseline).map((block) => (block.name === 'kuna/edit-page-state' ? { ...block, ignores: [] } : block)) })
-    const results = await plain.lintFiles(editPageStateHolders.map((path) => join(root, path)))
-    expect(results.map((result) => result.messages.some((message) => message.ruleId === 'kuna/edit-page-state'))).toEqual([true])
   })
 })
