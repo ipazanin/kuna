@@ -1,11 +1,10 @@
 import { computed } from 'vue'
 
 import { words } from './words'
-import { deleteComesBack, otherLegOf } from '../application/entryWrites'
-import { amountChangeOf } from '../domain/amountChange'
+import { amountChangeOn, choosableAccounts, legsOf, rowOnFromOf, rowOnToOf } from '../application/entrySides'
+import { deleteComesBack } from '../application/entryWrites'
 import { fixedByBank } from '../domain/bankRows'
 import { useSpendingBooks } from '../../workbook/application/spendingStore'
-import { takesNewRowsByHand } from '../../workbook/domain/account'
 import { transferCategoryOf } from '../../workbook/domain/category'
 import { SOMEONE_ELSE_PAID } from '../../workbook/domain/transaction'
 import type { Transaction } from '../../workbook/domain/transaction'
@@ -39,18 +38,14 @@ export function useEntrySides({ entry, transfer, lines, day, someoneElsePaid }: 
   const accounts = computed(() => store.state.workbook?.accounts ?? [])
   const accountOf = (id: string | null) => accounts.value.find((candidate) => candidate.id === id) ?? null
 
-  /** The entry and its other leg as the file holds them, the money-out leg first. */
-  const legs = computed((): readonly [Transaction, Transaction] | null => {
+  const legs = computed(() => {
     const records = store.state.records
     const shown = entry()
-    if (shown === null || records === null) return null
-    const other = otherLegOf(records, shown)
-    if (other === null) return null
-    return shown.amount < 0 ? [shown, other] : [other, shown]
+    return shown === null || records === null ? null : legsOf(records, shown)
   })
 
-  const rowOnFrom = computed(() => legs.value?.[0] ?? (!transfer() || (entry()?.amount ?? 0) < 0 ? entry() : null))
-  const rowOnTo = computed(() => legs.value?.[1] ?? (transfer() && (entry()?.amount ?? 0) > 0 ? entry() : null))
+  const rowOnFrom = computed(() => rowOnFromOf(entry(), legs.value, transfer()))
+  const rowOnTo = computed(() => rowOnToOf(entry(), legs.value, transfer()))
   /** Whether a statement brought the row on a side, which fixes its account. */
   const fromAccountFixed = computed(() => (rowOnFrom.value?.importKey ?? '') !== '')
   const toAccountFixed = computed(() => (rowOnTo.value?.importKey ?? '') !== '')
@@ -62,10 +57,7 @@ export function useEntrySides({ entry, transfer, lines, day, someoneElsePaid }: 
   }
   const fromBooked = computed(() => bookedByBank(rowOnFrom.value))
   const toBooked = computed(() => bookedByBank(rowOnTo.value))
-  const amountChange = computed(() => {
-    const on = rowOnFrom.value === null ? null : accountOf(rowOnFrom.value.account)
-    return rowOnFrom.value === null || on === null ? 'whole' : amountChangeOf(rowOnFrom.value, on, lines())
-  })
+  const amountChange = computed(() => amountChangeOn(rowOnFrom.value, accounts.value, lines()))
 
   const bankNote = computed(() => (rowOnFrom.value?.pending === true || rowOnTo.value?.pending === true ? words.edit.pending : fromBooked.value || toBooked.value ? words.edit.bookedByBank : null))
   /** Where the entry came from, said once under its kind: what the bank fixed on it or that it has not booked it yet, and that a statement brings it back once deleted. */
@@ -75,11 +67,7 @@ export function useEntrySides({ entry, transfer, lines, day, someoneElsePaid }: 
     return [bankNote.value, deleteComesBack(rows) ? words.edit.comesBack : null].filter((sentence): sentence is string => sentence !== null).join(' ')
   })
 
-  /** The open accounts that take typed rows on the entry's day, and the ones the entry is already on, closed or filled by the bank or its file. */
-  const choosable = computed(() => {
-    const own = new Set([entry()?.account, ...(legs.value ?? []).map((leg) => leg.account)])
-    return accounts.value.filter((candidate) => takesNewRowsByHand(candidate, day() ?? today()) || own.has(candidate.id))
-  })
+  const choosable = computed(() => choosableAccounts(accounts.value, day() ?? today(), entry(), legs.value))
   /** The accounts to pick, and last Someone else paid where the entry may be money someone else paid for you, in euros. */
   const accountItems = computed(() => [
     ...choosable.value.map((candidate) => ({ label: candidate.name, value: candidate.id as string, description: candidate.currency })),

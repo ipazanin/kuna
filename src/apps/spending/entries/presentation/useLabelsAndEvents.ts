@@ -1,4 +1,5 @@
 import { computed, ref } from 'vue'
+import type { Ref } from 'vue'
 
 import { words } from './words'
 import type { PartChoices } from '../domain/entrySplit'
@@ -27,18 +28,24 @@ export interface OpenedPart extends PartChoices {
   readonly part: PartKey
 }
 
+/** The labels and event choice of each part, which a page may hold elsewhere, such as in its form. */
+export interface PartChoicesState {
+  readonly partLabels: Ref<Readonly<Record<PartKey, readonly RecordId[]>>>
+  /** Each part's event choice, which its select changes in place. */
+  readonly partEvents: Ref<Record<PartKey, EventChoice>>
+}
+
 /**
  * The labels and event of an entry's parts as a dialog edits them: the labels to pick from with those typed in the dialog, why
  * a typed name made no label, and each event a part can join on the entry's day. Save adds the typed labels a part carries.
+ * The parts' choices live in `state` when the page holds them, and in refs of their own otherwise.
  */
-export function useLabelsAndEvents(day: () => CivilDate | null) {
+export function useLabelsAndEvents(day: () => CivilDate | null, state?: PartChoicesState) {
   const store = useSpendingBooks()
   const created = ref<readonly Label[]>([])
   /** Why the last name typed into a labels field made no label, and the part it was typed for, null for the entry's own field. */
   const labelRefused = ref<{ readonly part: PartKey | null; readonly text: string } | null>(null)
-  const partLabels = ref<Readonly<Record<PartKey, readonly RecordId[]>>>({})
-  /** Each part's event choice, which its select changes in place. */
-  const partEvents = ref<Record<PartKey, EventChoice>>({})
+  const { partLabels, partEvents } = state ?? { partLabels: ref<Readonly<Record<PartKey, readonly RecordId[]>>>({}), partEvents: ref<Record<PartKey, EventChoice>>({}) }
 
   const labelChoices = computed(() => [...(store.state.workbook?.labels ?? []), ...created.value])
   /** Labels and events go on the parts of a file moved to items. */

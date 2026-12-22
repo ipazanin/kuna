@@ -1,6 +1,7 @@
 import { computed, ref, watch } from 'vue'
+import type { Ref } from 'vue'
 
-import type { LabelsAndEvents } from './useLabelsAndEvents'
+import type { LabelsAndEvents, OpenedPart } from './useLabelsAndEvents'
 import { usePartFiling } from './usePartFiling'
 import { words } from './words'
 import type { EntryDraft } from '../application/entryWrites'
@@ -41,19 +42,42 @@ export interface EntryBeingSplit {
   readonly amount: () => AccountMoney | null
 }
 
+/** The parts an entry's edit page types while it splits the entry, which the page may hold elsewhere, such as in its form. */
+export interface SplitState {
+  /** True while the page splits the entry into these parts. */
+  readonly splitting: Ref<boolean>
+  /** Each part holds the id of the entry's part it opened, which it keeps. */
+  readonly parts: Ref<SplitField<RecordId>[]>
+  /** Who each part counts under by the field's id, blank for the entry's payee. */
+  readonly payees: Ref<Record<number, string>>
+}
+
+/** The parts of an entry split already as its split starts: each of its items, the last taking the rest unless the amount follows the parts, with who each counts under and the labels and event each opens with. */
+export function splitOfItems(items: readonly TransactionItem[], follows: boolean): { readonly parts: SplitField<RecordId>[]; readonly payees: Record<number, string>; readonly opened: OpenedPart[] } {
+  const parts = items.map((part, place) => {
+    const rest = !follows && place === items.length - 1
+    return splitField(rest ? '' : amountForTyping(absAccountMoney(part.amount)), part.sharedCost ?? part.category ?? '', part.note, rest, part.id)
+  })
+  const heldBy = (field: SplitField<RecordId>) => items.find((part) => part.id === field.held)
+  return {
+    parts,
+    payees: Object.fromEntries(parts.map((field) => [field.id, heldBy(field)?.payee ?? ''])),
+    opened: parts.flatMap((field) => {
+      const part = heldBy(field)
+      return part === undefined ? [] : [{ part: field.id, labels: part.labels, event: part.event }]
+    }),
+  }
+}
+
 /**
  * The parts typed on an entry's edit page while it is split, each with an amount, a category, who it counts under, an optional
  * note, labels and an event, and one part that takes the rest unless the entry's amount follows its parts. Save writes the
- * entry in these parts in its one write.
+ * entry in these parts in its one write. The parts live in `state` when the page holds them, and in refs of their own otherwise.
  */
-export function useEntrySplit({ held, follows, row, amount }: EntryBeingSplit, kit: LabelsAndEvents) {
+export function useEntrySplit({ held, follows, row, amount }: EntryBeingSplit, kit: LabelsAndEvents, state?: SplitState) {
   const store = useSpendingBooks()
-  /** True while the page splits the entry into these parts. */
-  const splitting = ref(false)
-  /** Each part holds the id of the entry's part it opened, which it keeps. */
-  const parts = ref<SplitField<RecordId>[]>([])
-  /** Who each part counts under by the field's id, blank for the entry's payee, and the parts whose picker is open. */
-  const payees = ref<Record<number, string>>({})
+  const { splitting, parts, payees } = state ?? { splitting: ref(false), parts: ref<SplitField<RecordId>[]>([]), payees: ref<Record<number, string>>({}) }
+  /** The parts whose payee picker is open. */
   const payeesOpen = ref<Record<number, boolean>>({})
   /** Whether the entry is split already, so the parts change the split rather than make one. */
   const changing = computed(() => isSplit(held()))
@@ -70,12 +94,10 @@ export function useEntrySplit({ held, follows, row, amount }: EntryBeingSplit, k
   function begin(start: WholeStart): void {
     const items = held()
     if (changing.value) {
-      parts.value = items.map((part, place) => {
-        const rest = !follows() && place === items.length - 1
-        return splitField(rest ? '' : amountForTyping(absAccountMoney(part.amount)), part.sharedCost ?? part.category ?? '', part.note, rest, part.id)
-      })
-      payees.value = Object.fromEntries(parts.value.map((field) => [field.id, items.find((part) => part.id === field.held)?.payee ?? '']))
-      kit.addParts(parts.value.flatMap((field) => items.filter((part) => part.id === field.held).map((part) => ({ part: field.id, labels: part.labels, event: part.event }))))
+      const split = splitOfItems(items, follows())
+      parts.value = split.parts
+      payees.value = split.payees
+      kit.addParts(split.opened)
     } else {
       const first = splitField<RecordId>('', start.category, start.note, false, start.item)
       parts.value = [first, splitField<RecordId>('', '', '', true)]
