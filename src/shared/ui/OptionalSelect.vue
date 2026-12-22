@@ -2,7 +2,7 @@
 import { computed, inject, useAttrs, useId } from 'vue'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UIcon from '@nuxt/ui/components/Icon.vue'
-import USelectMenu, { type SelectMenuProps } from '@nuxt/ui/components/SelectMenu.vue'
+import USelectMenu from '@nuxt/ui/components/SelectMenu.vue'
 import { formFieldInjectionKey } from '@nuxt/ui/composables/useFormField'
 
 import { words } from './words'
@@ -31,13 +31,10 @@ const props = withDefaults(
     filterFields?: readonly string[]
     /** Whether a search that matches no item offers to add it, which emits `create` with the typed words. */
     createItem?: boolean
-    color?: SelectMenuProps['color']
-    /** Where the open list sits against the field. */
-    content?: SelectMenuProps['content']
-    /** Classes for the parts of the open list, such as a wider list whose rows show a description. */
-    ui?: SelectMenuProps['ui']
+    /** Opens a list as wide as its longest row, up to the window, whose rows show their description as an identifier, such as a slug, beside the label where it fits and under it where not. */
+    wide?: boolean
   }>(),
-  { clearable: true, disabled: false, loading: false, size: 'md', filterFields: () => ['label'], createItem: false, color: 'primary', content: () => ({}), ui: () => ({}) },
+  { clearable: true, disabled: false, loading: false, size: 'md', filterFields: () => ['label'], createItem: false, wide: false },
 )
 
 const emit = defineEmits<{ create: [typed: string] }>()
@@ -95,9 +92,16 @@ const crossName = computed(() => {
     :size="size"
     :filter-fields="[...filterFields]"
     :create-item="createItem"
-    :color="color"
-    :content="content"
-    :ui="ui"
+    :content="wide ? { align: 'start', collisionPadding: 12 } : {}"
+    :ui="
+      wide
+        ? {
+            content: 'w-max min-w-[max(16rem,var(--reka-combobox-trigger-width))] max-w-[calc(100vw-1.5rem)]',
+            itemWrapper: 'flex-row flex-wrap items-baseline gap-x-3',
+            itemDescription: 'identifier ms-auto',
+          }
+        : {}
+    "
     @create="emit('create', $event)"
   >
     <template v-for="(_, slot) in $slots" #[slot]="scope">

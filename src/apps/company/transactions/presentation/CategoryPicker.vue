@@ -51,13 +51,6 @@ const items = computed<Choice[]>(() =>
 )
 
 const picked = computed(() => items.value.find((item) => item.value === chosen.value) ?? null)
-
-const MENU_UI = {
-  content: 'w-max min-w-[max(16rem,var(--reka-combobox-trigger-width))] max-w-[calc(100vw-1.5rem)]',
-  itemWrapper: 'flex-row flex-wrap items-baseline gap-x-3',
-  itemDescription: 'identifier ms-auto',
-}
-const MENU_CONTENT = { align: 'start', collisionPadding: 12 } as const
 </script>
 
 <template>
@@ -68,12 +61,10 @@ const MENU_CONTENT = { align: 'start', collisionPadding: 12 } as const
     :search="words.picker.search"
     :clearable="allowNone"
     :filter-fields="['label', 'value']"
-    :content="MENU_CONTENT"
-    :ui="MENU_UI"
+    wide
     :disabled="disabled"
     :loading="loading"
     :size="size"
-    color="neutral"
     class="min-w-0 sm:min-w-48"
   >
     <span v-if="picked" class="flex min-w-0 items-center gap-1.5">

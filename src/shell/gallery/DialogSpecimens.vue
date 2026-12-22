@@ -119,11 +119,17 @@ const GALLERY_PLACES = [
     { label: 'Garden', value: 'garden' },
   ],
 ]
+const GALLERY_SPACES = [
+  { label: 'Kitchen', value: 'kitchen', description: 'kitchen' },
+  { label: 'Workshop behind the garage', value: 'garage-workshop', description: 'garage-workshop' },
+  { label: 'Spare room upstairs', value: 'spare-room-upstairs', description: 'spare-room-upstairs' },
+]
 const emptyRoom = ref('')
 const pickedRoom = ref('kitchen')
 const keptRoom = ref('bedroom')
 const groupedPlace = ref('garden')
 const fixedRoom = ref('living')
+const wideSpace = ref('')
 const readMoney = computed(() => typedAmount(typedMoney.value))
 
 const ROWS = [
@@ -295,7 +301,7 @@ const ROWS = [
   <GallerySection
     id="optional-select"
     title="OptionalSelect"
-    description="A select whose field may stay empty, bound with v-model to a string that is blank while nothing is picked. Once picked it shows a cross beside its chevron, named Clear and the field's label, which empties it by mouse or touch, and the words for empty, the list's first row, do so by keyboard, screen reader and search. While empty the field shows those words in grey and only the chevron. A short list passes search as false, and a field that must keep its value passes clearable as false, which drops the cross and the row and leaves the words for empty as its prompt. While loading, a spinner takes the chevron's place and the spinner turns, not the chevron."
+    description="A select whose field may stay empty, bound with v-model to a string that is blank while nothing is picked. Once picked it shows a cross beside its chevron, named Clear and the field's label, which empties it by mouse or touch, and the words for empty, the list's first row, do so by keyboard, screen reader and search. While empty the field shows those words in grey and only the chevron. A short list passes search as false, and a field that must keep its value passes clearable as false, which drops the cross and the row and leaves the words for empty as its prompt. While loading, a spinner takes the chevron's place and the spinner turns, not the chevron. A wide one opens a list as wide as its longest row, up to the window, for rows that show a description such as a slug."
   >
     <AppCard as="div" class="p-5">
       <FormGrid>
@@ -316,6 +322,9 @@ const ROWS = [
         </UFormField>
         <UFormField label="Not clearable" help="Such as a field that must keep its value while a link holds it.">
           <OptionalSelect v-model="fixedRoom" :items="GALLERY_ROOMS" none="Not set" :search="false" :clearable="false" class="w-full" />
+        </UFormField>
+        <UFormField label="Wide" help="Each row's slug sits beside its name where it fits and under it where not.">
+          <OptionalSelect v-model="wideSpace" :items="GALLERY_SPACES" none="Not set" search="Find a space" :filter-fields="['label', 'value']" wide class="w-full" />
         </UFormField>
         <p class="type-caption sm:col-span-2">
           The picked field holds <span class="identifier">{{ pickedRoom || 'blank' }}</span
