@@ -4,6 +4,7 @@ import { formatMoney } from '../../../../shared/money/moneyFormat'
 import type { Money } from '../../../../shared/money/money'
 import { language } from '../../../../shared/text/language'
 import type { Translation } from '../../../../shared/text/translation'
+import type { ReceiptNote } from '../domain/receiptDraft'
 
 // Croatian addresses the reader as vi, written lowercase inside a sentence. Račun is both an account and a receipt, so a receipt is fiskalni račun wherever both could be meant.
 
@@ -46,3 +47,35 @@ export const hr: Translation<typeof en> = {
 }
 
 export const words = language === 'hr' ? hr : en
+
+/** A check on the read that failed, or a part it could not make out, as the card says it in the language of the words given. */
+export function receiptNoteInWords(note: ReceiptNote, said: typeof en): string {
+  switch (note.kind) {
+    case 'merchant-oib':
+      return said.merchantOib
+    case 'buyer-oib':
+      return said.buyerOib
+    case 'no-total':
+      return said.noTotal
+    case 'no-date':
+      return said.noDate
+    case 'no-amount':
+      return said.noAmount(note.line)
+    case 'discount-above-zero':
+      return said.discountAboveZero(note.line)
+    case 'line-off':
+      return said.lineOff(note.line, note.worked, note.printed)
+    case 'qr-total':
+      return said.qrTotal(note.total)
+    case 'lines-off':
+      return said.linesOff(note.lines, note.total)
+    case 'vat-off':
+      return said.vatOff(note.table, note.total)
+    case 'time-unread':
+      return said.timeUnread(note.read)
+    case 'qr-issued':
+      return said.qrIssued(note.issuedOn, note.issuedTime)
+    case 'unreadable':
+      return said.unreadable(note.part)
+  }
+}

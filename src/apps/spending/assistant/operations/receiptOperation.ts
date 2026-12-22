@@ -7,8 +7,8 @@ import type { FiscalQr } from '../../receipts/domain/fiscalQr'
 import { placeInPhoto } from '../../receipts/domain/photoPlace'
 import type { PhotoPlace } from '../../receipts/domain/photoPlace'
 import { LINE_KINDS, receiptDraft, withR1Answer } from '../../receipts/domain/receiptDraft'
-import type { AnsweredLine, R1Answer, ReceiptAnswer, ReceiptNote, ReceiptRead } from '../../receipts/domain/receiptDraft'
-import { words as receiptWords } from '../../receipts/application/words'
+import type { AnsweredLine, R1Answer, ReceiptAnswer, ReceiptRead } from '../../receipts/domain/receiptDraft'
+import { receiptNoteInWords, words as receiptWords } from '../../receipts/application/words'
 import { COMPANY_OIB_PAGE } from '../../company/application/companyFacts'
 import { RECEIPT_PAYMENTS, heldReceiptOf, paidOn, payeeNamesMerchant, receiptAccounts, receiptMatches, splittableRows } from '../../receipts/domain/receiptMatch'
 import { bankNamesIn } from '../../receipts/domain/sameMerchant'
@@ -391,37 +391,5 @@ export function writeReceiptStep(
     receiptWords.difference,
   )
   writeReceiptSplit(unit, records, split)
-  return notesOf([...drafted.notes.map(readNoteText), ...placeNotes(split, book, paid)], read, split, book)
-}
-
-/** A check on the read that failed, or a part it could not make out, as the card says it. */
-function readNoteText(note: ReceiptNote): string {
-  switch (note.kind) {
-    case 'merchant-oib':
-      return receiptWords.merchantOib
-    case 'buyer-oib':
-      return receiptWords.buyerOib
-    case 'no-total':
-      return receiptWords.noTotal
-    case 'no-date':
-      return receiptWords.noDate
-    case 'no-amount':
-      return receiptWords.noAmount(note.line)
-    case 'discount-above-zero':
-      return receiptWords.discountAboveZero(note.line)
-    case 'line-off':
-      return receiptWords.lineOff(note.line, note.worked, note.printed)
-    case 'qr-total':
-      return receiptWords.qrTotal(note.total)
-    case 'lines-off':
-      return receiptWords.linesOff(note.lines, note.total)
-    case 'vat-off':
-      return receiptWords.vatOff(note.table, note.total)
-    case 'time-unread':
-      return receiptWords.timeUnread(note.read)
-    case 'qr-issued':
-      return receiptWords.qrIssued(note.issuedOn, note.issuedTime)
-    case 'unreadable':
-      return receiptWords.unreadable(note.part)
-  }
+  return notesOf([...drafted.notes.map((note) => receiptNoteInWords(note, receiptWords)), ...placeNotes(split, book, paid)], read, split, book)
 }

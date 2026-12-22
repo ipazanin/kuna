@@ -172,7 +172,7 @@ function shownValue(
   if (isKind(kind, EVENT_RECORDS, record) && field === 'days') return dayRangeLabel(record.days)
   if (isKind(kind, PAYEE_RECORDS, record) && field === 'names') return record.names.join(', ')
   if (isKind(kind, PAYEE_RECORDS, record) && field === 'ibans') return record.ibans.length === 0 ? null : record.ibans.map(groupedIban).join(', ')
-  if (isKind(kind, PAYEE_RECORDS, record) && field === 'party') return payeeWords.parties[record.party === 'person' ? 'person' : 'business']
+  if (isKind(kind, PAYEE_RECORDS, record) && field === 'party') return record.party === null ? null : payeeWords.parties[record.party]
   if (isKind(kind, RULE_RECORDS, record) && field === 'order') return null
   if (isKind(kind, RULE_RECORDS, record) && field === 'withdrawal') {
     const named = record.withdrawal?.cashAccount == null ? undefined : namesOf.get(record.withdrawal.cashAccount)

@@ -1195,6 +1195,19 @@ describe("a payee's details", () => {
     expect(refused.text).toContain('HR00 is not an IBAN')
   })
 
+  it('says nothing for a party that clearing the details leaves unset, as the payee page does', async () => {
+    const desk = await spendingDesk(used)
+    const market = payee(desk, EXAMPLE_RECORDS['payee-other']!)
+    await desk.propose([stepOf(SPENDING_OPERATIONS, 'set-payee-details', { payee: market, party: 'business' })])
+    expect((await desk.accept()).kind).toBe('done')
+
+    await desk.propose([stepOf(SPENDING_OPERATIONS, 'clear-payee-details', { payee: market })])
+    const card = desk.cards.at(-1)!
+    const fields = card.groups.flatMap((group) => group.lines).flatMap((line) => line.fields)
+
+    expect(fields.find((field) => field.name === fieldName('party'))).toMatchObject({ before: 'Business', after: null })
+  })
+
   it('leaves taking a person mark off to the person', async () => {
     const desk = await spendingDesk(used)
     await desk.propose([stepOf(SPENDING_OPERATIONS, 'flag-person', { entry: desk.ref('transaction', EXAMPLE_RECORDS['transaction']!) })])
