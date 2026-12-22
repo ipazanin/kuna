@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import { INSTRUMENT_WRITES, INVESTMENT_ACCOUNT_WRITES } from '../src/apps/investments/holdings/application/holdingWrites'
 import { FUND_MIX_WRITES, TARGET_WRITES, replaceRows } from '../src/apps/investments/holdings/application/mixWrites'
@@ -32,6 +32,7 @@ import { settingRow } from '../src/shared/storage/domain/settingRows'
 import { BROKER, GBP, USD, account, book, cashMovement, cashTransfer, decimal, dividend, exchange, instrument, rateBookOf, spinOff, split, trade, unitTransfer } from './fixtures/investments'
 import { civil, euros } from './fixtures/ledger'
 import { INVESTMENTS, browserHarness, forgetCaches } from './fixtures/writeBack'
+import { pinLanguage, unpinLanguage } from './support/pinnedLanguage'
 
 const used = new Set<string>()
 
@@ -398,10 +399,9 @@ describe('the transaction form', () => {
   })
 
   it('reads and shows numbers as Croatian writes them', async () => {
-    vi.resetModules()
-    vi.doMock('../src/shared/text/language', () => ({ language: 'hr', intlLocale: 'hr-HR' }))
+    await pinLanguage('hr')
     const croatian = await import('../src/apps/investments/transactions/domain/transactionDraft')
-    vi.doUnmock('../src/shared/text/language')
+    unpinLanguage()
     const start = { happened: 'buy' as const, instrument: SHARE.id, today: civil('2026-10-21') }
     const typed = { ...croatian.textsOf(null, start, BOOK), account: ONE.id, quantity: '1.000', price: '158,96', fees: '1.000', rate: '1,085' }
     const changed = croatian.textsOf({ kind: 'trade', record: trade('buy', ONE, SHARE, '2026-01-10', '1.5', '100', '1.234', '1.08') }, start, BOOK)

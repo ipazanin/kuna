@@ -1,12 +1,13 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
+
+import { pinLanguage, unpinLanguage } from './support/pinnedLanguage'
 
 type Field = typeof import('../src/apps/company/packs/hr-doo/presentation/assets/clawbackField')
 
 async function fieldIn(language: 'en' | 'hr'): Promise<Field> {
-  vi.resetModules()
-  vi.doMock('../src/shared/text/language', () => ({ language, intlLocale: language === 'hr' ? 'hr-HR' : 'en-GB' }))
+  await pinLanguage(language)
   const field = await import('../src/apps/company/packs/hr-doo/presentation/assets/clawbackField')
-  vi.doUnmock('../src/shared/text/language')
+  unpinLanguage()
   return field
 }
 

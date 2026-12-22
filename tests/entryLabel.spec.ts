@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { codecOfSpendingKind } from '../src/apps/spending/workbook/application/spendingCodecs'
 import { TRANSACTION_RECORDS } from '../src/apps/spending/workbook/domain/spendingKinds'
@@ -7,6 +7,7 @@ import { labelInWords } from '../src/shared/storage/application/words'
 import { labelOfRecord } from '../src/shared/storage/domain/recordCodec'
 import { civil } from './fixtures/ledger'
 import { OTP, REVOLUT_USD, row } from './fixtures/spending'
+import { pinLanguage, unpinLanguage } from './support/pinnedLanguage'
 
 describe("a write's words for an entry", () => {
   it('name it by its day and amount as the language writes them, and its payee', () => {
@@ -24,12 +25,11 @@ describe("a write's words for an entry", () => {
   })
 
   it('write the amount with the Croatian decimal comma in Croatian', async () => {
-    vi.resetModules()
-    vi.doMock('../src/shared/text/language', async (original) => ({ ...(await original<object>()), language: 'hr', intlLocale: 'hr-HR' }))
+    await pinLanguage('hr')
     const { codecOfSpendingKind: croatianCodecOf } = await import('../src/apps/spending/workbook/application/spendingCodecs')
     const { labelOfRecord: croatianLabel } = await import('../src/shared/storage/domain/recordCodec')
     const { labelInWords: croatianWords } = await import('../src/shared/storage/application/words')
-    vi.doUnmock('../src/shared/text/language')
+    unpinLanguage()
 
     expect(croatianWords(croatianLabel(croatianCodecOf(TRANSACTION_RECORDS), row(REVOLUT_USD, '2026-10-23', -1612.2, 'Food/Eating out', { payee: 'Diner in Boston' })))).toContain(
       '−1.612,20, Diner in Boston',

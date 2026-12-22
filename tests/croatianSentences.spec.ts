@@ -26,6 +26,7 @@ import type { RecordKind, RecordNoun } from '../src/shared/storage/domain/record
 import { storedFieldsOfValues } from '../src/shared/storage/domain/storedFields'
 import { civil, euros } from './fixtures/ledger'
 import { bankLoan, informalLoan, movement, ratePeriod } from './fixtures/loans'
+import { pinLanguage, unpinLanguage } from './support/pinnedLanguage'
 import { DATE_PARAMETER } from '../scripts/support/dateParameters.mjs'
 import { BY_HAND_SOURCES } from '../src/apps/company/workbook/domain/workbook'
 
@@ -36,8 +37,7 @@ async function croatian(): Promise<typeof import('../src/shared/storage/presenta
 
 /** A module as it loads with the language on screen pinned to Croatian. */
 async function inCroatian<Module>(load: () => Promise<Module>): Promise<Module> {
-  vi.resetModules()
-  vi.doMock('../src/shared/text/language', async (original) => ({ ...(await original<object>()), language: 'hr', intlLocale: 'hr-HR' }))
+  await pinLanguage('hr')
   return load()
 }
 
@@ -46,7 +46,7 @@ function labels(count: number): string[] {
 }
 
 afterEach(() => {
-  vi.doUnmock('../src/shared/text/language')
+  unpinLanguage()
 })
 
 describe('the change sentence in Croatian', () => {

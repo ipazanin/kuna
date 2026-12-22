@@ -1,8 +1,9 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { foundBy, searchQuery } from '../src/shared/text/searchQuery'
 import { moneyFromCents } from '../src/shared/money/money'
 import { accountMoneyFromCents } from '../src/shared/money/accountMoney'
+import { pinLanguage, unpinLanguage } from './support/pinnedLanguage'
 
 describe('searchQuery', () => {
   it('is null for blank text, so every record is found', () => {
@@ -39,10 +40,9 @@ describe('searchQuery', () => {
 
 describe('searchQuery in Croatian', () => {
   async function croatian(): Promise<typeof import('../src/shared/text/searchQuery')> {
-    vi.resetModules()
-    vi.doMock('../src/shared/text/language', () => ({ language: 'hr', intlLocale: 'hr-HR' }))
+    await pinLanguage('hr')
     const module = await import('../src/shared/text/searchQuery')
-    vi.doUnmock('../src/shared/text/language')
+    unpinLanguage()
     return module
   }
 

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { catalogueOf } from '../src/shared/ai/application/catalogue'
 import type { ChatReads } from '../src/shared/ai/application/chatReads'
@@ -22,6 +22,7 @@ import { moneyFromAmount, moneyFromCents } from '../src/shared/money/money'
 import { newPseudonyms } from '../src/shared/privacy/domain/pseudonyms'
 import { kunaAssistant } from '../src/shell/assistant/kunaAssistant'
 import { KUNA_CHAT } from '../src/shell/assistant/kunaChat'
+import { pinLanguage, unpinLanguage } from './support/pinnedLanguage'
 
 const SHARED_DINNER: AssistantReport = {
   id: 'shared-dinner',
@@ -318,10 +319,9 @@ describe('a sum the chat works out through Kuna', () => {
   })
 
   it('refuses in Croatian when the chat is in Croatian', async () => {
-    vi.resetModules()
-    vi.doMock('../src/shared/text/language', async (original) => ({ ...(await original<object>()), language: 'hr' }))
+    await pinLanguage('hr')
     const { workOut: workOutInCroatian } = await import('../src/shared/ai/application/chatSums')
-    vi.doUnmock('../src/shared/text/language')
+    unpinLanguage()
 
     expect(workOutInCroatian({ terms: [term('412.37', { currency: 'EUR' })] }, readsOf()).text).toBe(
       'Taj iznos nije pročitan u ovom razgovoru niti ga je osoba upisala. Najprije ga pročitajte i upotrijebite njegovu oznaku.',

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import { holdingsList } from '../src/apps/investments/holdings/domain/holdingsList'
 import type { HoldingsGroup, HoldingsView } from '../src/apps/investments/holdings/domain/holdingsList'
@@ -6,6 +6,7 @@ import { portfolioFigures } from '../src/apps/investments/holdings/domain/portfo
 import { groupCount } from '../src/apps/investments/holdings/presentation/holdingText'
 import { WORKED_PRICES, WORKED_RATES, workedPortfolio } from './fixtures/investments'
 import { civil } from './fixtures/ledger'
+import { pinLanguage, unpinLanguage } from './support/pinnedLanguage'
 
 function groupsBy(grouping: HoldingsView['grouping']): readonly HoldingsGroup[] {
   const records = workedPortfolio()
@@ -17,7 +18,7 @@ function counts(groups: readonly HoldingsGroup[], count: (group: HoldingsGroup) 
 }
 
 afterEach(() => {
-  vi.doUnmock('../src/shared/text/language')
+  unpinLanguage()
 })
 
 describe('how many lines a group of holdings lists', () => {
@@ -27,8 +28,7 @@ describe('how many lines a group of holdings lists', () => {
   })
 
   it('counts them in Croatian', async () => {
-    vi.resetModules()
-    vi.doMock('../src/shared/text/language', () => ({ language: 'hr', intlLocale: 'hr-HR' }))
+    await pinLanguage('hr')
     const croatian = await import('../src/apps/investments/holdings/presentation/holdingText')
 
     expect(counts(groupsBy('class'), croatian.groupCount)).toEqual({ stocks: '2 pozicije', cash: '2 novčana stanja' })

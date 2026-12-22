@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { catalogueOf } from '../src/shared/ai/application/catalogue'
 import { proposeChanges } from '../src/shared/ai/application/chatProposals'
@@ -19,6 +19,7 @@ import type { RoomEffect, SidebarChoice } from '../src/shell/ui/sidebarLayout'
 import { words as shellWords } from '../src/shell/ui/words'
 import { words as settingsWords } from '../src/shell/settings/words'
 import { storedDataOn } from './fixtures/cardValues'
+import { pinLanguage, unpinLanguage } from './support/pinnedLanguage'
 
 /** A device as Kuna settings and the home keep it, in memory, with a file on Drive and two cards folded. A sync ends in `warning`. */
 function fakeDevice(start: KunaStart | null = { home: 'drive', apps: ['company'] }, warning: DoneWarning | null = null) {
@@ -289,11 +290,10 @@ describe("Kuna's own operations", () => {
   })
 
   it("refuses an app outside the device's, an operation it does not know, and a second step that goes one to a card, in the chat's language", async () => {
-    vi.resetModules()
-    vi.doMock('../src/shared/text/language', async (original) => ({ ...(await original<object>()), language: 'hr' }))
+    await pinLanguage('hr')
     const { proposeChanges: croatianProposals } = await import('../src/shared/ai/application/chatProposals')
     const { kunaProposer: croatianProposer } = await import('../src/shell/assistant/kunaOperations')
-    vi.doUnmock('../src/shared/text/language')
+    unpinLanguage()
     const { device } = fakeDevice()
     const reads: ChatReads = { readers: new Map(), pseudonyms: newPseudonyms(), refs: chatRefs(), anonymising: () => true, persons: () => [], mayRead: () => false }
     const croatian = (steps: readonly { readonly op: string; readonly input: unknown }[]) =>

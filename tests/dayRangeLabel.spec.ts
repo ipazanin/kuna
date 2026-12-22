@@ -1,12 +1,13 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import { dayRangeLabel } from '../src/shared/calendar/dayLabel'
 import { civil } from './fixtures/ledger'
+import { pinLanguage, unpinLanguage } from './support/pinnedLanguage'
 
 const range = (from: string, to: string) => ({ from: civil(from), to: civil(to) })
 
 afterEach(() => {
-  vi.doUnmock('../src/shared/text/language')
+  unpinLanguage()
 })
 
 describe('a run of days in words', () => {
@@ -18,8 +19,7 @@ describe('a run of days in words', () => {
   })
 
   it('writes Croatian days with their own full stops and no break inside a day', async () => {
-    vi.resetModules()
-    vi.doMock('../src/shared/text/language', () => ({ language: 'hr', intlLocale: 'hr-HR' }))
+    await pinLanguage('hr')
     const { dayRangeLabel: inCroatian } = await import('../src/shared/calendar/dayLabel')
 
     expect(inCroatian(range('2026-11-13', '2026-11-17'))).toBe('13.–17. 11. 2026.')

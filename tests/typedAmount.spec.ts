@@ -1,6 +1,7 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { typedAmount } from '../src/shared/money/typedAmount'
+import { pinLanguage, unpinLanguage } from './support/pinnedLanguage'
 
 describe('typedAmount', () => {
   it('reads whole amounts and amounts with one or two decimals', () => {
@@ -110,10 +111,9 @@ describe('typedAmount', () => {
 
 describe('typedAmount in Croatian', () => {
   async function croatian(): Promise<typeof typedAmount> {
-    vi.resetModules()
-    vi.doMock('../src/shared/text/language', () => ({ language: 'hr', intlLocale: 'hr-HR' }))
+    await pinLanguage('hr')
     const { typedAmount: croatianAmount } = await import('../src/shared/money/typedAmount')
-    vi.doUnmock('../src/shared/text/language')
+    unpinLanguage()
     return croatianAmount
   }
 

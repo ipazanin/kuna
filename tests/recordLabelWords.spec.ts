@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { RecordFields } from '../src/shared/storage/domain/recordFields'
 import type { RecordKind } from '../src/shared/storage/domain/recordKind'
 import type { RecordLabel } from '../src/shared/storage/domain/recordLabel'
+import { pinLanguage, unpinLanguage } from './support/pinnedLanguage'
 
 /** The fields of a record of any kind, each filled so every part of a label shows. */
 const FILLED: RecordFields = {
@@ -323,7 +324,7 @@ const CROATIAN = {
 }
 
 afterEach(() => {
-  vi.doUnmock('../src/shared/text/language')
+  unpinLanguage()
 })
 
 describe('the words that name a record in a write message or a problem', () => {
@@ -333,8 +334,7 @@ describe('the words that name a record in a write message or a problem', () => {
   })
 
   it('names each kind in Croatian, with days, money, decimals and choices as Croatian writes them', async () => {
-    vi.resetModules()
-    vi.doMock('../src/shared/text/language', async (original) => ({ ...(await original<object>()), language: 'hr', intlLocale: 'hr-HR' }))
+    await pinLanguage('hr')
     expect(await labelsOfEveryApp()).toEqual(CROATIAN)
   })
 })

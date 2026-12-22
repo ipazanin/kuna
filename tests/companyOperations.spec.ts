@@ -1,7 +1,7 @@
 import { HELD_STATEMENT_RECORDS } from '../src/apps/company/workbook/domain/coreKinds'
 import 'fake-indexeddb/auto'
 import { FILE_OPEN } from './fixtures/browserFile'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import { companyAssistant } from '../src/apps/company/assistant/companyAssistant'
 import { companyOperations, companyProposer } from '../src/apps/company/assistant/operations/companyOperations'
@@ -45,6 +45,7 @@ import { storedDataOn } from './fixtures/cardValues'
 import { exampleInput } from './fixtures/exampleInput'
 import { NO_RATES } from '../src/shared/money/rateBook'
 import { en as companyBookWords } from '../src/apps/company/workbook/application/words'
+import { pinLanguage, unpinLanguage } from './support/pinnedLanguage'
 
 const used = new Set<string>()
 afterEach(async () => forgetCaches(used))
@@ -690,12 +691,11 @@ describe('settings, categories and accounts', () => {
   })
 
   it("words add-category's taxClass in English with or when the screen is in Croatian, since the model reads it", async () => {
-    vi.resetModules()
-    vi.doMock('../src/shared/text/language', async (original) => ({ ...(await original<object>()), language: 'hr', intlLocale: 'hr-HR' }))
+    await pinLanguage('hr')
     const croatian = await import('../src/apps/company/assistant/operations/categoryOperations')
     const { installPack } = await import('../src/apps/company/packs/packContribution')
     installPack((await import('../src/apps/company/packs/hr-doo/hrDooPack')).hrDooPack)
-    vi.doUnmock('../src/shared/text/language')
+    unpinLanguage()
 
     const addCategory = croatian.categoryOperations().operations.find((operation) => operation.name === 'add-category')!
     const taxClass = (addCategory.input.type === 'object' ? addCategory.input.properties : {})['taxClass']!
@@ -837,10 +837,9 @@ describe('settings, categories and accounts', () => {
   })
 
   it("words a refused step and a refused card in the chat's language", async () => {
-    vi.resetModules()
-    vi.doMock('../src/shared/text/language', async (original) => ({ ...(await original<object>()), language: 'hr' }))
+    await pinLanguage('hr')
     const croatian = await import('./fixtures/companyDesk')
-    vi.doUnmock('../src/shared/text/language')
+    unpinLanguage()
 
     const desk = await croatian.companyDesk(used)
     const mail = await desk.propose([{ op: 'set-setting', input: { key: 'statements_mail', value: 'TRUE' } }])

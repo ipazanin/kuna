@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import {
   DECIMAL_ONE,
@@ -19,6 +19,7 @@ import {
 } from '../src/shared/money/decimal'
 import type { Decimal } from '../src/shared/money/decimal'
 import { moneyFromCents } from '../src/shared/money/money'
+import { pinLanguage, unpinLanguage } from './support/pinnedLanguage'
 
 function decimal(text: string): Decimal {
   const read = decimalOfText(text)
@@ -78,10 +79,9 @@ describe('decimal text', () => {
   })
 
   it('reads thousands grouped as Croatian writes them', async () => {
-    vi.resetModules()
-    vi.doMock('../src/shared/text/language', () => ({ language: 'hr', intlLocale: 'hr-HR' }))
+    await pinLanguage('hr')
     const croatian = await import('../src/shared/money/decimal')
-    vi.doUnmock('../src/shared/text/language')
+    unpinLanguage()
 
     expect(croatian.typedDecimal('1.000')).toBe(decimal('1000'))
     expect(croatian.typedDecimal('1.234,5678')).toBe(decimal('1234.5678'))

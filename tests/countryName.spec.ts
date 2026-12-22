@@ -1,6 +1,7 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { countryName } from '../src/shared/text/countryName'
+import { pinLanguage, unpinLanguage } from './support/pinnedLanguage'
 
 describe('countryName', () => {
   it('names a country from its ISO 3166 code, in any case', () => {
@@ -15,10 +16,9 @@ describe('countryName', () => {
   })
 
   it('names the country in Croatian when Croatian is on screen', async () => {
-    vi.resetModules()
-    vi.doMock('../src/shared/text/language', () => ({ intlLocale: 'hr-HR' }))
+    await pinLanguage('hr')
     const { countryName: croatianName } = await import('../src/shared/text/countryName')
     expect(croatianName('DE')).toBe('Njemačka')
-    vi.doUnmock('../src/shared/text/language')
+    unpinLanguage()
   })
 })

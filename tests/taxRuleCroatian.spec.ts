@@ -10,16 +10,16 @@ import { CROATIAN_NOTES } from '../src/apps/company/packs/hr-doo/ruleset/present
 import { OPEN_ITEMS, RULES } from '../src/apps/company/packs/hr-doo/ruleset/ruleset'
 import { day } from '../src/apps/company/packs/hr-doo/ruleset/schema'
 import type { GeneralRule } from '../src/apps/company/packs/hr-doo/ruleset/schema'
+import { pinLanguage, unpinLanguage } from './support/pinnedLanguage'
 
 /** A module as it loads with the language on screen pinned to Croatian. */
 async function inCroatian<Module>(load: () => Promise<Module>): Promise<Module> {
-  vi.resetModules()
-  vi.doMock('../src/shared/text/language', () => ({ language: 'hr', intlLocale: 'hr-HR' }))
+  await pinLanguage('hr')
   return load()
 }
 
 afterEach(() => {
-  vi.doUnmock('../src/shared/text/language')
+  unpinLanguage()
 })
 
 const rules: readonly GeneralRule[] = RULES
@@ -84,7 +84,7 @@ describe('the tax rule page in Croatian', () => {
     const croatian = rules.flatMap((rule) => ruleView(rule, termFormat('hr-HR'), day('2026-06-01')).sources.map((source) => source.reference))
     expect(croatian).toContain('čl. 2 pravilnika o izmjenama u NN 16/25')
     expect(croatian).toContain('čl. 2 zakona o izmjenama u NN 152/24')
-    vi.doUnmock('../src/shared/text/language')
+    unpinLanguage()
     vi.resetModules()
     const english = await import('../src/apps/company/packs/hr-doo/ruleset/presentation/ruleWording')
     const references = rules.flatMap((rule) => english.ruleView(rule, english.termFormat('en-GB'), day('2026-06-01')).sources.map((source) => source.reference))

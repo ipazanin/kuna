@@ -1,16 +1,16 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { VALUATION_WRITES } from '../src/apps/assets/asset/application/assetWrites'
 import { cardRecords, partsAccess } from '../src/shared/app/cardRecords'
 import type { CodecOfKind } from '../src/shared/storage/domain/recordCodec'
+import { pinLanguage, unpinLanguage } from './support/pinnedLanguage'
 
 async function inCroatian() {
-  vi.resetModules()
-  vi.doMock('../src/shared/text/language', async (original) => ({ ...(await original<object>()), language: 'hr' }))
+  await pinLanguage('hr')
   const input = await import('../src/shared/app/operationInput')
   const texts = await import('../src/shared/app/operationTexts')
   const records = await import('../src/shared/app/cardRecords')
-  vi.doUnmock('../src/shared/text/language')
+  unpinLanguage()
   return { ...input, ...texts, ...records }
 }
 

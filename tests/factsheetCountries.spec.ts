@@ -1,8 +1,9 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { readFactsheetCountries } from '../src/apps/investments/holdings/domain/factsheetCountries'
 import { decimalText } from '../src/shared/money/decimal'
 import { countryCodeOfName } from '../src/shared/text/countryName'
+import { pinLanguage, unpinLanguage } from './support/pinnedLanguage'
 
 /** Each line's group and percent as text, so a table reads as plain rows. */
 function rows(paste: string): [string | null, string | null][] {
@@ -143,11 +144,10 @@ describe('countryCodeOfName', () => {
   })
 
   it('reads Croatian and English names alike when Croatian is on screen', async () => {
-    vi.resetModules()
-    vi.doMock('../src/shared/text/language', () => ({ intlLocale: 'hr-HR' }))
+    await pinLanguage('hr')
     const { countryCodeOfName: codeOnCroatianScreen } = await import('../src/shared/text/countryName')
     expect(['Nizozemska', 'Netherlands', 'Rusija', 'Russia', 'Tajvan', 'Taiwan'].map(codeOnCroatianScreen)).toEqual(['NL', 'NL', 'RU', 'RU', 'TW', 'TW'])
-    vi.doUnmock('../src/shared/text/language')
+    unpinLanguage()
   })
 
   it('gives null for a name it does not know', () => {

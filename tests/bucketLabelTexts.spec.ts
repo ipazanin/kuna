@@ -1,14 +1,14 @@
 import { nextTick, ref } from 'vue'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { DEFAULT_SETTINGS } from '../src/apps/company/settings/domain/settings'
 import type { Settings } from '../src/apps/company/settings/domain/settings'
+import { pinLanguage, unpinLanguage } from './support/pinnedLanguage'
 
 async function labelTextsInCroatian(): Promise<typeof import('../src/apps/company/settings/presentation/useBucketLabelTexts')> {
-  vi.resetModules()
-  vi.doMock('../src/shared/text/language', () => ({ language: 'hr', intlLocale: 'hr-HR' }))
+  await pinLanguage('hr')
   const texts = await import('../src/apps/company/settings/presentation/useBucketLabelTexts')
-  vi.doUnmock('../src/shared/text/language')
+  unpinLanguage()
   return texts
 }
 

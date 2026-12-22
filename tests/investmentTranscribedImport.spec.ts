@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import { DESK, investmentsDesk } from './fixtures/investmentsDesk'
 import type { InvestmentsDesk } from './fixtures/investmentsDesk'
@@ -10,6 +10,7 @@ import type { ChatAttachment } from '../src/shared/ai/domain/chatAttachments'
 import { decimalText } from '../src/shared/money/decimal'
 import { INVESTMENTS_OPERATIONS } from '../src/apps/investments/assistant/operations/investmentsOperations'
 import { stepOf } from './fixtures/operationSteps'
+import { pinLanguage, unpinLanguage } from './support/pinnedLanguage'
 
 const used = new Set<string>()
 afterEach(async () => forgetCaches(used))
@@ -337,10 +338,9 @@ describe('rows the AI copied from a file', () => {
   })
 
   it("tells the AI which copied rows wait and why in the chat's language, and refuses rows that only wait", async () => {
-    vi.resetModules()
-    vi.doMock('../src/shared/text/language', async (original) => ({ ...(await original<object>()), language: 'hr' }))
+    await pinLanguage('hr')
     const croatian = await import('./fixtures/investmentsDesk')
-    vi.doUnmock('../src/shared/text/language')
+    unpinLanguage()
 
     const desk = await croatian.investmentsDesk(used, DOLLAR_RATES)
     statement(desk, 'a4', 'statement.pdf')
@@ -368,10 +368,9 @@ describe('rows the AI copied from a file', () => {
   })
 
   it("words the rows it refuses in the chat's language, the book's reason as well", async () => {
-    vi.resetModules()
-    vi.doMock('../src/shared/text/language', async (original) => ({ ...(await original<object>()), language: 'hr' }))
+    await pinLanguage('hr')
     const croatian = await import('../src/apps/investments/assistant/operations/importOperations')
-    vi.doUnmock('../src/shared/text/language')
+    unpinLanguage()
 
     const refusal = { fileRow: 3, problem: { kind: 'refused', reason: { kind: 'below-zero', field: 'price' } } } as const
     const holding = { fileRow: 4, problem: { kind: 'holding', fields: ['isin'] } } as const

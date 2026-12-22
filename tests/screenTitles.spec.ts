@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { AppScreen } from '../src/shared/app/appContribution'
+import { pinLanguage, unpinLanguage } from './support/pinnedLanguage'
 
 // The specs run without the Vue compiler or Nuxt UI's app, which each app's export control and the toasts need.
 vi.mock('../src/apps/company/workbook-files/presentation/LocalWorkbookStatus.vue', () => ({ default: {} }))
@@ -15,8 +16,7 @@ const TOP_BAR_CHARACTERS = 20
 
 /** The names the phone top bar shows for the pages that add or edit a record, as the language on screen gives them, each after its app's name. */
 async function addAndEditTitles(language: 'en' | 'hr', pages: RegExp = /\/(new|edit)$/): Promise<readonly string[]> {
-  vi.resetModules()
-  vi.doMock('../src/shared/text/language', () => ({ language, intlLocale: language === 'hr' ? 'hr-HR' : 'en-GB' }))
+  await pinLanguage(language)
   const [spending, company, investments, loans, assets, pack] = await Promise.all([
     import('../src/apps/spending/app').then((module) => module.spendingApp),
     import('../src/apps/company/app').then((module) => module.companyApp),
@@ -30,7 +30,7 @@ async function addAndEditTitles(language: 'en' | 'hr', pages: RegExp = /\/(new|e
 }
 
 afterEach(() => {
-  vi.doUnmock('../src/shared/text/language')
+  unpinLanguage()
 })
 
 describe('the title of a page that adds or edits a record', () => {

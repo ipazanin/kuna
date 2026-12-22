@@ -1,19 +1,19 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import { daySpanInText } from '../src/shared/calendar/dayLabel'
 import { monthSpanInText } from '../src/shared/calendar/monthSpanInText'
 import { monthKey } from '../src/shared/calendar/monthKey'
 import { civil } from './fixtures/ledger'
+import { pinLanguage, unpinLanguage } from './support/pinnedLanguage'
 
 const days = (from: string, to: string) => ({ from: civil(from), to: civil(to) })
 
 afterEach(() => {
-  vi.doUnmock('../src/shared/text/language')
+  unpinLanguage()
 })
 
 async function inCroatian(): Promise<{ daySpanInText: typeof daySpanInText; monthSpanInText: typeof monthSpanInText }> {
-  vi.resetModules()
-  vi.doMock('../src/shared/text/language', () => ({ language: 'hr', intlLocale: 'hr-HR' }))
+  await pinLanguage('hr')
   const calendar = await import('../src/shared/calendar/dayLabel')
   const months = await import('../src/shared/calendar/monthSpanInText')
   return { daySpanInText: calendar.daySpanInText, monthSpanInText: months.monthSpanInText }

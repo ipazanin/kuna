@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import { gainSources } from '../src/apps/investments/holdings/domain/gainSources'
 import { noticeIsEmpty, pricesNotice } from '../src/apps/investments/holdings/domain/pricesNotice'
@@ -22,6 +22,7 @@ import { decimalText } from '../src/shared/money/decimal'
 import { BROKER, STOCK_B, WORKED_PRICES, WORKED_RATES, WORLD_ETF, book, cashMovement, dividend, instrument, priceBookOf, rateBookOf, trade, workedPortfolio } from './fixtures/investments'
 import type { CloseRow } from './fixtures/investments'
 import { civil, euros } from './fixtures/ledger'
+import { pinLanguage, unpinLanguage } from './support/pinnedLanguage'
 
 const TODAY = civil('2026-10-29')
 
@@ -343,15 +344,14 @@ describe('whether the file holds transactions', () => {
 
 describe('the day the figures are at', () => {
   afterEach(() => {
-    vi.doUnmock('../src/shared/text/language')
+    unpinLanguage()
   })
 
   it('names the weekday, and Croatian writes the month as a number without padding', async () => {
     const { weekdayDayLabel } = await import('../src/shared/calendar/dayLabel')
     expect(weekdayDayLabel(civil('2026-10-29'))).toBe('Thursday 29 Oct')
 
-    vi.resetModules()
-    vi.doMock('../src/shared/text/language', () => ({ language: 'hr', intlLocale: 'hr-HR' }))
+    await pinLanguage('hr')
     const croatian = await import('../src/shared/calendar/dayLabel')
     expect(croatian.weekdayDayLabel(civil('2026-09-03'))).toBe('četvrtak,\u00a03.\u00a09.')
   })

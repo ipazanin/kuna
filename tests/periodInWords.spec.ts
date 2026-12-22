@@ -1,20 +1,20 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import { monthKey } from '../src/shared/calendar/monthKey'
 import { periodInWords } from '../src/shared/calendar/periodInWords'
 import { civil, windowOf } from './fixtures/ledger'
+import { pinLanguage, unpinLanguage } from './support/pinnedLanguage'
 
 // The ledger starts on 14 Jun 2025 and its newest row is 16 Oct 2026.
 const window = windowOf('2025-06-14', '2026-10-16')
 
 async function inCroatian(): Promise<typeof periodInWords> {
-  vi.resetModules()
-  vi.doMock('../src/shared/text/language', () => ({ language: 'hr', intlLocale: 'hr-HR' }))
+  await pinLanguage('hr')
   return (await import('../src/shared/calendar/periodInWords')).periodInWords
 }
 
 afterEach(() => {
-  vi.doUnmock('../src/shared/text/language')
+  unpinLanguage()
 })
 
 describe('periodInWords', () => {

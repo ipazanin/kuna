@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs'
 
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import type { HandedDays } from '../src/shared/app/accountSource'
 import { givenDaysLine, handedDaysLine } from '../src/shared/app/sourceDaysWords'
 import { civil } from './fixtures/ledger'
+import { pinLanguage, unpinLanguage } from './support/pinnedLanguage'
 
 const NAMES = { 'provider-file': 'Statement file', 'by-hand': 'By hand' } as const
 const HR_NAMES = { 'provider-file': 'Datoteka izvoda', 'by-hand': 'Ručno' } as const
@@ -14,13 +15,12 @@ function run(from: string | null, to: string | null): HandedDays<'provider-file'
 }
 
 async function inCroatian(): Promise<typeof import('../src/shared/app/sourceDaysWords')> {
-  vi.resetModules()
-  vi.doMock('../src/shared/text/language', () => ({ language: 'hr', intlLocale: 'hr-HR' }))
+  await pinLanguage('hr')
   return import('../src/shared/app/sourceDaysWords')
 }
 
 afterEach(() => {
-  vi.doUnmock('../src/shared/text/language')
+  unpinLanguage()
 })
 
 describe('the line for a run of days that changes source', () => {

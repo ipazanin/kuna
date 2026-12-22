@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import { INVESTMENTS_OPERATIONS } from '../src/apps/investments/assistant/operations/investmentsOperations'
 import { TRADE_RECORDS } from '../src/apps/investments/workbook/domain/investmentKinds'
@@ -22,6 +22,7 @@ import { expectCountsOfChanges } from './fixtures/cardCounts'
 import { stepOf } from './fixtures/operationSteps'
 import { storedDataOn } from './fixtures/cardValues'
 import { exampleInput } from './fixtures/exampleInput'
+import { pinLanguage, unpinLanguage } from './support/pinnedLanguage'
 
 const used = new Set<string>()
 afterEach(async () => forgetCaches(used))
@@ -186,11 +187,10 @@ describe('income and cash', () => {
 
 describe('in Croatian', () => {
   it("reads a step's decimals and grouped amounts through the dialog's Croatian fields, for a trade and an income", async () => {
-    vi.resetModules()
-    vi.doMock('../src/shared/text/language', async (original) => ({ ...(await original<object>()), language: 'hr', intlLocale: 'hr-HR' }))
+    await pinLanguage('hr')
     const croatian = await import('./fixtures/investmentsDesk')
     const { words: croatianWords } = await import('../src/apps/investments/transactions/presentation/words')
-    vi.doUnmock('../src/shared/text/language')
+    unpinLanguage()
     const desk = await croatian.investmentsDesk(used)
     expect(croatianWords.errors.units).not.toBe(transactionWords.errors.units)
     expect((await desk.propose([addTrade(desk, { quantity: '0' })])).text).toContain(`quantity: ${croatianWords.errors.units}`)

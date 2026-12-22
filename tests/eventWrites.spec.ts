@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import { removeSplitOf } from '../src/apps/spending/entries/application/entryWrites'
 import { writeRows } from '../src/apps/spending/entries/application/rowRecords'
@@ -27,6 +27,7 @@ import { DESK_ACCOUNTS, WAITING_LINE, WAITING_RECEIPT } from './fixtures/spendin
 import { ACCOUNTS_BY_HAND, CATEGORIES, category, row, wholeItems } from './fixtures/spending'
 import { SPENDING, browserHarness, forgetCaches } from './fixtures/writeBack'
 import { en as spendingBookWords } from '../src/apps/spending/workbook/application/words'
+import { pinLanguage, unpinLanguage } from './support/pinnedLanguage'
 
 const [OTP] = ACCOUNTS_BY_HAND
 
@@ -216,11 +217,10 @@ describe('what a person chose for money, through a re-split', () => {
 
 describe('a refused event write', () => {
   it("says what is wrong in the dialog's words and the book's, in Croatian too", async () => {
-    vi.resetModules()
-    vi.doMock('../src/shared/text/language', async (original) => ({ ...(await original<object>()), language: 'hr' }))
+    await pinLanguage('hr')
     const eventWords = await import('../src/apps/spending/events/domain/words')
     const bookWords = await import('../src/apps/spending/workbook/domain/words')
-    vi.doUnmock('../src/shared/text/language')
+    unpinLanguage()
 
     expect([eventWords.words.blank, eventWords.words.endsBefore]).toEqual(['Upiši naziv', 'Zadnji dan ne može biti prije prvog'])
     expect(bookWords.words.beforeItems('event')).toBe('Datoteka iz vremena prije dijelova unosa ne čuva ručno odabran događaj. Najprije je prebacite na dijelove.')

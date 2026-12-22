@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { civilDate } from '../src/shared/calendar/civilDate'
 import { dateFormat } from '../src/shared/calendar/dateFormat'
@@ -6,6 +6,7 @@ import { dayLabel, shortDayLabel } from '../src/shared/calendar/dayLabel'
 import { monthKey } from '../src/shared/calendar/monthKey'
 import { monthAxisLabel, monthInYear, monthLabel, monthName, shortMonthLabel, shortMonthName } from '../src/shared/calendar/monthLabel'
 import { syncAge } from '../src/shared/calendar/syncAge'
+import { pinLanguage, unpinLanguage } from './support/pinnedLanguage'
 
 const september = monthKey(2026, 9)
 const twentieth = civilDate(2026, 9, 20)
@@ -38,8 +39,7 @@ describe('short months in English', () => {
 
 describe('months in Croatian', () => {
   it('writes a day with the month as a number and a month in running text by its name, each on one line, and keeps the short name on its own', async () => {
-    vi.resetModules()
-    vi.doMock('../src/shared/text/language', () => ({ language: 'hr', intlLocale: 'hr-HR' }))
+    await pinLanguage('hr')
     const croatian = await import('../src/shared/calendar/monthLabel')
     const croatianDays = await import('../src/shared/calendar/dayLabel')
     const croatianFormat = await import('../src/shared/calendar/dateFormat')
@@ -48,6 +48,6 @@ describe('months in Croatian', () => {
     expect(croatianDays.dayLabel(twentieth)).toBe('20.\u00a09.\u00a02026.')
     expect(croatianDays.shortDayLabel(twentieth)).toBe('20.\u00a09.')
     expect(croatianFormat.dateFormat({ dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' })(Date.UTC(2026, 8, 20, 14, 5))).toBe('20.\u00a09.\u00a02026.\u00a014:05')
-    vi.doUnmock('../src/shared/text/language')
+    unpinLanguage()
   })
 })

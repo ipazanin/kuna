@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import { clearPayee, markPayeesNotSame, mergePayees, savePayee, setPayeeParty } from '../src/apps/spending/payees/application/payeeWrites'
 import { newPayee, renamedPayee } from '../src/apps/spending/payees/domain/payeeDetails'
@@ -15,6 +15,7 @@ import { recordIdOf } from '../src/shared/storage/domain/recordId'
 import { settingRow } from '../src/shared/storage/domain/settingRows'
 import { SPENDING, browserHarness, forgetCaches } from './fixtures/writeBack'
 import { en as spendingBookWords } from '../src/apps/spending/workbook/application/words'
+import { pinLanguage, unpinLanguage } from './support/pinnedLanguage'
 
 const MARKET_IBAN = 'HR6212345670000000001'
 
@@ -211,10 +212,9 @@ describe('the move of the old person setting', () => {
 
 describe('a refused payee write', () => {
   it("says the payee's problem in the words the file's problems use, in Croatian too", async () => {
-    vi.resetModules()
-    vi.doMock('../src/shared/text/language', async (original) => ({ ...(await original<object>()), language: 'hr' }))
+    await pinLanguage('hr')
     const croatian = await import('../src/apps/spending/workbook/application/words')
-    vi.doUnmock('../src/shared/text/language')
+    unpinLanguage()
 
     expect(croatian.words.refusals.payeeRefused('Pekara', croatian.words.payeeProblem({ kind: 'iban-taken', iban: MARKET_IBAN, holder: 'Corner market' }))).toBe(
       'Pekara: i drugi primatelj ili platitelj, Corner market, ima IBAN HR6212345670000000001.',
