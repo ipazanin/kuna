@@ -37,7 +37,7 @@ async function croatian(): Promise<typeof import('../src/shared/storage/presenta
 /** A module as it loads with the language on screen pinned to Croatian. */
 async function inCroatian<Module>(load: () => Promise<Module>): Promise<Module> {
   vi.resetModules()
-  vi.doMock('../src/shared/text/language', () => ({ language: 'hr', intlLocale: 'hr-HR' }))
+  vi.doMock('../src/shared/text/language', async (original) => ({ ...(await original<object>()), language: 'hr', intlLocale: 'hr-HR' }))
   return load()
 }
 

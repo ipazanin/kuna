@@ -689,6 +689,21 @@ describe('settings, categories and accounts', () => {
     expect(otherRoles.filter((role) => role !== null && classes.includes(role))).toEqual([])
   })
 
+  it("words add-category's taxClass in English with or when the screen is in Croatian, since the model reads it", async () => {
+    vi.resetModules()
+    vi.doMock('../src/shared/text/language', async (original) => ({ ...(await original<object>()), language: 'hr', intlLocale: 'hr-HR' }))
+    const croatian = await import('../src/apps/company/assistant/operations/categoryOperations')
+    const { installPack } = await import('../src/apps/company/packs/packContribution')
+    installPack((await import('../src/apps/company/packs/hr-doo/hrDooPack')).hrDooPack)
+    vi.doUnmock('../src/shared/text/language')
+
+    const addCategory = croatian.categoryOperations().operations.find((operation) => operation.name === 'add-category')!
+    const taxClass = (addCategory.input.type === 'object' ? addCategory.input.properties : {})['taxClass']!
+
+    expect(taxClass.description).toMatch(/\(VAT [^)]* or [^)]*\)/)
+    expect(taxClass.description).not.toMatch(/\(VAT [^)]* ili [^)]*\)/)
+  })
+
   it('adds a category with its tax class first among its roles, and the card shows the class under Tax class and the other roles under Roles', async () => {
     const desk = await companyDesk(used)
 

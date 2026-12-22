@@ -83,7 +83,8 @@ export const en = {
     changedSince: 'Nothing was changed. Invoice drafts were switched since the card was made.',
   },
   labelsNeedItems: 'These books keep their rows the way older versions of Kuna did, so they keep no labels. Propose move-to-items first.',
-  taxClassLine: (role: string, name: string, vat: readonly string[], buckets: readonly string[]) => `${role}: ${name} (VAT ${listInWords(vat, 'or')}, bucket ${listInWords(buckets, 'or')}).`,
+  taxClassLine: (role: string, name: string, vat: readonly string[], buckets: readonly string[]) =>
+    `${role}: ${name} (VAT ${listInWords(vat, 'or', 'en')}, bucket ${listInWords(buckets, 'or', 'en')}).`,
   refusals: {
     noSuchOperation: 'There is no such operation.',
     noUndoGoesAlone: 'A change with no Undo goes alone on a card, so propose it first and the rest once it is answered.',
@@ -303,7 +304,7 @@ export const hr: Translation<typeof en> = {
     changedSince: 'Ništa nije promijenjeno. Skice računa uključene su ili isključene nakon što je kartica napravljena.',
   },
   labelsNeedItems: 'Ove knjige čuvaju retke kako su to činile starije verzije Kune, pa ne čuvaju oznake. Prvo predložite „move-to-items”.',
-  taxClassLine: (role, name, vat, buckets) => `${role}: ${name} (PDV ${listInWords(vat, 'or')}, skupina ${listInWords(buckets, 'or')}).`,
+  taxClassLine: (role, name, vat, buckets) => `${role}: ${name} (PDV ${listInWords(vat, 'or', 'hr')}, skupina ${listInWords(buckets, 'or', 'hr')}).`,
   refusals: {
     noSuchOperation: 'Takva operacija ne postoji.',
     noUndoGoesAlone: 'Promjena bez poništavanja ide sama na karticu, pa je najprije predložite, a ostalo kad se na nju odgovori.',
