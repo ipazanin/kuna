@@ -46,15 +46,15 @@ describe('the visual shard times', () => {
   })
 
   it('leaves the flows that run only at wider screens out of a push run deal', () => {
+    const pushWidths = [360, 640, 1024, 1440]
     const push = runSelection(
       VIEWPORTS.map((viewport) => viewport.width),
-      ['--shard', '1/15', '--widths', '360,640,1024,1440'],
+      ['--shard', '1/15', '--widths', pushWidths.join(',')],
     )
-    const leftOut = FLOWS.filter((flow) => !runsAtTakenWidth(flow, push.takesWidth))
+    const kept = FLOWS.filter((flow) => runsAtTakenWidth(flow, push.takesWidth))
+    const leftOut = FLOWS.filter((flow) => !kept.includes(flow))
 
     expect(leftOut.map((flow) => flow.name)).toEqual(expect.arrayContaining(['chat-resize', 'shell-squeeze', 'sidebar-fit', 'sidebar-fit-croatian']))
-    for (const flow of leftOut) {
-      expect(flowViewports(flow).filter((viewport) => push.takesWidth(viewport.width))).toEqual([])
-    }
+    expect(kept.filter((flow) => !flowViewports(flow).some((viewport) => pushWidths.includes(viewport.width))).map((flow) => flow.name)).toEqual([])
   })
 })
