@@ -207,7 +207,7 @@ export const hr: Translation<typeof en> = {
     paidForYou: 'Plaćeno za vas',
   },
   loanForm: {
-    addTitle: 'Nova pozajmica',
+    addTitle: 'Dodaj pozajmicu',
     editTitle: 'Uredi pozajmicu',
     description:
       'Novac koji ljudi duguju jedni drugima, bez kamate. Ono što je posuđeno i vraćeno nakon početka upisuje se kao promjene, a ono što zajmoprimac namjerava vraćati svaki mjesec može se zabilježiti niže.',
@@ -240,7 +240,7 @@ export const hr: Translation<typeof en> = {
     deleted: 'Pozajmica je obrisana',
   },
   movementForm: {
-    addTitle: 'Nova promjena',
+    addTitle: 'Dodaj promjenu',
     changeTitle: 'Uredi promjenu',
     description: (loan) => `Datirana promjena duga za „${loan}”.`,
     date: 'Datum',

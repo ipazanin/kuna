@@ -254,7 +254,7 @@ export const hr: Translation<typeof en> = {
     reexportHelp: 'Ponovno izradi PDF, zamijeni ga na Driveu i spremi novu skicu poruke',
   },
   form: {
-    addTitle: 'Novi račun',
+    addTitle: 'Dodaj račun',
     editTitle: 'Uredi račun',
     addDescription: 'Redak u popisu računa za račun izrađen drugdje. Novi račun s PDF-om, spremljen i upisan, izrađuje gumb Izradi račun.',
     number: 'Broj',

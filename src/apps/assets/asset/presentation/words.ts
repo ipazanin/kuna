@@ -105,7 +105,7 @@ export const en = {
   },
   valuationDialog: {
     addTitle: 'Add a valuation',
-    changeTitle: 'Change the valuation',
+    changeTitle: 'Edit a valuation',
     description: (asset: string) => `What ${asset} was worth on a day, such as a bank's appraisal or your own guess.`,
     date: 'Date',
     notBeforeBought: 'Not before the day it was bought',
@@ -120,7 +120,7 @@ export const en = {
   },
   shareDialog: {
     addTitle: 'Add a change of your part',
-    changeTitle: 'Edit the change of your part',
+    changeTitle: 'Edit a change of your part',
     description: (asset: string) => `Your part of ${asset} from a day on, such as all of it once you buy out the other owner.`,
     from: 'From',
     notBeforeBought: 'Not before the day it was bought',
@@ -240,7 +240,7 @@ export const hr: Translation<typeof en> = {
   },
   valuationDialog: {
     addTitle: 'Dodaj procjenu',
-    changeTitle: 'Promijeni procjenu',
+    changeTitle: 'Uredi procjenu',
     description: (asset) => `Koliko je „${asset}” vrijedilo na neki dan, na primjer prema procjeni banke ili vašoj.`,
     date: 'Datum',
     notBeforeBought: 'Ne prije datuma kupnje',

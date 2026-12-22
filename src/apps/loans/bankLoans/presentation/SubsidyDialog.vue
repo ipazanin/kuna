@@ -55,7 +55,7 @@ async function save(): Promise<void> {
   <AppDialog
     v-model:open="open"
     changes
-    :title="adding ? loanWords.subsidyDialog.add : loanWords.subsidyDialog.change"
+    :title="adding ? loanWords.subsidyDialog.addTitle : loanWords.subsidyDialog.changeTitle"
     :description="loanWords.subsidyDialog.description"
     :save="{ form: 'loan-subsidy', adding, loading: writes.saving('save'), disabled: writes.busy.value || writes.refused.value, testId: 'subsidy-save' }"
   >

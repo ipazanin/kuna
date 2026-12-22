@@ -267,8 +267,8 @@ export const en = {
     notSaved: 'Settlement not saved',
   },
   legDialog: {
-    addTitle: 'New leg',
-    changeTitle: 'Change the leg',
+    addTitle: 'Add a leg',
+    changeTitle: 'Edit a leg',
     date: 'Date',
     from: 'From',
     to: 'To',
@@ -280,8 +280,8 @@ export const en = {
     notDeleted: 'Leg not deleted',
   },
   costDialog: {
-    addTitle: 'New cost',
-    changeTitle: 'Change the cost',
+    addTitle: 'Add a cost',
+    changeTitle: 'Edit a cost',
     date: 'Paid on',
     kind: 'Kind',
     description: 'What for',
@@ -591,8 +591,8 @@ export const hr: Translation<typeof en> = {
     notSaved: 'Obračun nije spremljen',
   },
   legDialog: {
-    addTitle: 'Nova dionica',
-    changeTitle: 'Promjena dionice',
+    addTitle: 'Dodaj dionicu',
+    changeTitle: 'Uredi dionicu',
     date: 'Datum',
     from: 'Od',
     to: 'Do',
@@ -604,8 +604,8 @@ export const hr: Translation<typeof en> = {
     notDeleted: 'Dionica nije obrisana',
   },
   costDialog: {
-    addTitle: 'Novi trošak',
-    changeTitle: 'Promjena troška',
+    addTitle: 'Dodaj trošak',
+    changeTitle: 'Uredi trošak',
     date: 'Datum plaćanja',
     kind: 'Vrsta',
     description: 'Opis',

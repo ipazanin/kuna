@@ -130,7 +130,7 @@ export const en = {
     description: 'Type in a loan you are weighing, with its amount, rate and term, and compare it with others.',
   },
   editor: {
-    addTitle: 'New scenario',
+    addTitle: 'Add a scenario',
     editTitle: 'Edit scenario',
     description: 'A loan you are weighing. Nothing is saved until you save.',
     rate: 'Yearly rate, %',
@@ -331,7 +331,7 @@ export const hr: Translation<typeof en> = {
     description: 'Upišite kredit koji razmatrate, s iznosom, kamatnom stopom i rokom otplate, i usporedite ga s drugima.',
   },
   editor: {
-    addTitle: 'Novi scenarij',
+    addTitle: 'Dodaj scenarij',
     editTitle: 'Uredi scenarij',
     description: 'Kredit koji razmatrate. Ništa se ne sprema dok ne spremite.',
     rate: 'Godišnja kamatna stopa, %',

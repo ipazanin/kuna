@@ -237,7 +237,7 @@ export const en = {
   },
   extraDialog: {
     addTitle: 'Add an extra payment',
-    changeTitle: 'Change the extra payment',
+    changeTitle: 'Edit an extra payment',
     description: 'Principal paid back on top of the instalments. A housing loan charges no fee for it.',
     paidOn: 'Paid on',
     afterPayout: 'On or after the payout',
@@ -251,7 +251,7 @@ export const en = {
   },
   lateDialog: {
     addTitle: 'Mark an instalment late',
-    changeTitle: 'Change the late instalment',
+    changeTitle: 'Edit a late instalment',
     description: 'The day an instalment actually went out. It changes when the row counts as paid, not the plan.',
     due: 'Instalment due',
     choose: 'Choose an instalment',
@@ -307,8 +307,8 @@ export const en = {
     named: (name: string) => `“${name}”`,
   },
   subsidyDialog: {
-    add: 'Add a subsidy',
-    change: 'Change the subsidy',
+    addTitle: 'Add a subsidy',
+    changeTitle: 'Edit a subsidy',
     description: 'A fixed amount a third party, such as APN, pays of each instalment it covers. It pays interest first and leaves the balance alone.',
     added: 'Subsidy added',
     saved: 'Subsidy saved',
@@ -338,7 +338,7 @@ export const en = {
   },
   ratePeriodDialog: {
     addTitle: 'Add a rate period',
-    changeTitle: 'Change the rate period',
+    changeTitle: 'Edit a rate period',
     description: 'The rate the bank applies from a due date until the next period. Kuna works out the instalment again on what is left.',
     from: 'From the instalment due',
     firstHelp: 'The first period starts at the first instalment.',
@@ -354,7 +354,7 @@ export const en = {
   },
   shareDialog: {
     addTitle: 'Add a change of your part',
-    changeTitle: 'Edit the change of your part',
+    changeTitle: 'Edit a change of your part',
     description: 'Your part of what is owed from a day on, such as all of it once the other borrower leaves the loan.',
     from: 'From',
     notBeforePayout: 'Not before the day it was paid out',
@@ -542,7 +542,7 @@ export const hr: Translation<typeof en> = {
     addShare: 'Dodaj promjenu',
   },
   loanForm: {
-    addTitle: 'Novi kredit',
+    addTitle: 'Dodaj kredit',
     editTitle: 'Uredi kredit',
     addDescription: 'Uvjeti kako ih navodi ugovor. Kuna iz njih izračunava otplatni plan.',
     changeDescription: 'Uvjeti kredita. Razdoblja kamatne stope, subvencija, prijevremene otplate i kasnije promjene vašeg dijela uređuju se na stranici kredita.',
@@ -587,7 +587,7 @@ export const hr: Translation<typeof en> = {
     deleted: 'Kredit je obrisan',
   },
   extraDialog: {
-    addTitle: 'Nova prijevremena otplata',
+    addTitle: 'Dodaj prijevremenu otplatu',
     changeTitle: 'Uredi prijevremenu otplatu',
     description: 'Glavnica vraćena uz redovne anuitete. Za stambeni kredit banka za to ne naplaćuje naknadu.',
     paidOn: 'Datum otplate',
@@ -657,8 +657,8 @@ export const hr: Translation<typeof en> = {
     named: (name) => `„${name}”`,
   },
   subsidyDialog: {
-    add: 'Nova subvencija',
-    change: 'Uredi subvenciju',
+    addTitle: 'Dodaj subvenciju',
+    changeTitle: 'Uredi subvenciju',
     description: 'Fiksni iznos koji treća strana, na primjer APN, plaća od svakog anuiteta koji pokriva. Najprije plaća kamatu i ne mijenja preostali dug.',
     added: 'Subvencija je dodana',
     saved: 'Subvencija je spremljena',
@@ -690,7 +690,7 @@ export const hr: Translation<typeof en> = {
     }),
   },
   ratePeriodDialog: {
-    addTitle: 'Novo razdoblje kamatne stope',
+    addTitle: 'Dodaj razdoblje kamatne stope',
     changeTitle: 'Uredi razdoblje kamatne stope',
     description: 'Kamatna stopa koju banka primjenjuje od jednog dospijeća do sljedećeg razdoblja. Kuna iznova izračunava anuitet na preostalu glavnicu.',
     from: 'Od anuiteta koji dospijeva',
@@ -706,7 +706,7 @@ export const hr: Translation<typeof en> = {
     deleted: 'Razdoblje kamatne stope je obrisano',
   },
   shareDialog: {
-    addTitle: 'Nova promjena vašeg dijela',
+    addTitle: 'Dodaj promjenu vašeg dijela',
     changeTitle: 'Uredi promjenu vašeg dijela',
     description: 'Vaš dio duga od nekog dana nadalje, na primjer sve nakon što drugi korisnik izađe iz kredita.',
     from: 'Od',
