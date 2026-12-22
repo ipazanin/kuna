@@ -17,7 +17,7 @@ import { en as receiptWords } from '../src/apps/spending/receipts/application/wo
 import type { StatementRow } from '../src/apps/spending/statements/domain/statementRows'
 import { codecOfSpendingKind } from '../src/apps/spending/workbook/application/spendingCodecs'
 import { receiptOf } from '../src/apps/spending/workbook/domain/receiptReading'
-import { ACCOUNT_RECORDS, CATEGORY_RECORDS, ITEM_RECORDS, RECEIPT_RECORDS, TRANSACTION_RECORDS } from '../src/apps/spending/workbook/domain/spendingKinds'
+import { ACCOUNT_RECORDS, CATEGORY_RECORDS, ITEM_RECORDS, RECEIPT_RECORDS, SHARED_COST_RECORDS, TRANSACTION_RECORDS } from '../src/apps/spending/workbook/domain/spendingKinds'
 import type { SpendingBook } from '../src/apps/spending/workbook/domain/readSpendingBook'
 import type { SpendingBooks } from '../src/apps/spending/workbook/domain/spendingBooks'
 import { spendingDocumentOf } from '../src/apps/spending/workbook/infrastructure/spendingDocument'
@@ -35,7 +35,8 @@ import { en } from '../src/apps/spending/workbook/application/words'
 import type { SpendingBookProblem } from '../src/apps/spending/workbook/domain/spendingBookProblem'
 import { civil, month } from './fixtures/ledger'
 import type { Account } from '../src/apps/spending/workbook/domain/account'
-import { ACCOUNTS, CATEGORIES, OTP, category, row, addEntries, filedRows, itemized, spendingBook, wholeItems, wholeReceiptLines, ACCOUNTS_FROM_FILES } from './fixtures/spending'
+import { addSharedCost, newSharedCost } from '../src/apps/spending/sharedCosts/application/sharedCostWrites'
+import { ACCOUNTS, CATEGORIES, OTP, REVOLUT_EUR, category, row, addEntries, filedRows, itemized, spendingBook, wholeItems, wholeReceiptLines, ACCOUNTS_FROM_FILES } from './fixtures/spending'
 import { SPENDING, browserHarness, forgetCaches } from './fixtures/writeBack'
 
 const used = new Set<string>()
@@ -288,6 +289,42 @@ describe('a receipt for a card payment the bank has not brought yet', () => {
     const book = store.state.workbook!
     expect(book.receipts).toMatchObject([{ transaction: null, account: OTP.id }])
     expect(figures(store).spent).toEqual(before.spent)
+  })
+
+  describe('with a line in a shared cost', () => {
+    const GIFT = newSharedCost({ day: civil('2026-11-03'), payee: 'Ana', category: GROCERIES.id, labels: [], event: BY_DAYS, note: '', settled: false })
+    const [bread, detergent] = LINES
+    const split = receiptSplit(DRAFT, { account: OTP }, [{ ...bread!, category: category('In a shared cost').id, sharedCost: GIFT.id }, detergent!], receiptWords.difference)
+
+    it('is refused when saved, since a waiting line has no entry to join with', async () => {
+      const store = await spendingStore()
+      await store.write('Shared', (unit) => addSharedCost(unit, store.state.records!, GIFT))
+
+      await expect(store.write('Saved', (unit) => writeReceiptSplit(unit, store.state.records!, split))).rejects.toThrow(/waits for its entry/)
+    })
+
+    it('keeps waiting on a file that holds one when the sync brings its payment as a move between your accounts, and the import writes', async () => {
+      const document = spendingDocumentOf('2026-11-04T09:00:00.000Z', {
+        ...stored(ACCOUNT_RECORDS, ACCOUNTS),
+        ...stored(CATEGORY_RECORDS, CATEGORIES),
+        ...stored(SHARED_COST_RECORDS, [GIFT]),
+        ...stored(RECEIPT_RECORDS, [split.receipt]),
+        ...stored(ITEM_RECORDS, split.lines),
+      })
+      const { store } = await browserHarness(used, document, SPENDING)
+      const topUp = { ...bankRow('bank-2', '2026-11-04', 23.49, 'CORNER MARKET'), account: REVOLUT_EUR.id }
+      const move = { ...bankRow('bank-1', '2026-11-04', -23.49, 'CORNER MARKET'), counterpartyIban: REVOLUT_EUR.iban }
+      const run = statementDryRun(store.state.workbook!, synced(move, topUp), DAY, receiptWords.difference)
+      expect(run.added.map((added) => added.pair === null)).toEqual([false, false])
+      expect(run.receipts).toEqual([])
+
+      await store.write('Synced', (unit) => writeDryRun(unit, store.state.records!, run))
+
+      const book = store.state.workbook!
+      expect(book.transactions).toHaveLength(2)
+      expect(book.receipts).toMatchObject([{ transaction: null, account: OTP.id }])
+      expect(book.items.filter((line) => line.sharedCost === GIFT.id)).toMatchObject([{ transaction: null }])
+    })
   })
 
   it('goes, with its lines, when the person removes it, and Undo brings it back', async () => {
