@@ -41,6 +41,8 @@ export const en = {
     opensEntries: 'its entries',
     nothing: 'Nothing spent this month yet',
     nothingNote: 'Entries in a spending category show here by group.',
+    nothingInGroup: (group: string) => `Nothing spent in ${group} this month`,
+    nothingInGroupNote: 'Entries in this group show here by category.',
   },
   limits: {
     title: 'Limits this month',
@@ -111,6 +113,8 @@ export const hr: Translation<typeof en> = {
     opensEntries: 'njezine unose',
     nothing: 'Ovaj mjesec još ništa nije potrošeno',
     nothingNote: 'Unosi u kategorijama potrošnje prikazuju se ovdje po skupinama.',
+    nothingInGroup: (group) => `U skupini ${group} ovaj mjesec ništa nije potrošeno`,
+    nothingInGroupNote: 'Unosi u ovoj skupini prikazuju se ovdje po kategorijama.',
   },
   limits: {
     title: 'Ograničenja ovaj mjesec',

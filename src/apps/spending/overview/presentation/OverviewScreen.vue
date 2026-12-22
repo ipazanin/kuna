@@ -50,6 +50,7 @@ import RecordProblemsAlert from '../../../../shared/storage/presentation/RecordP
 import { fileKeptNote } from '../../../../shared/storage/presentation/fileKeptNote'
 import { plural } from '../../../../shared/text/translation'
 import type { ChartPointSelection } from '../../../../shared/ui/ChartCard.vue'
+import AppCard from '../../../../shared/ui/AppCard.vue'
 import ChartCard from '../../../../shared/ui/ChartCard.vue'
 import ChartLegend from '../../../../shared/ui/ChartLegend.vue'
 import DashboardGrid from '../../../../shared/ui/DashboardGrid.vue'
@@ -111,6 +112,11 @@ const ring = computed(() =>
         describe: (total, parts) => words.donut.description(monthLabel(month), total, parts),
       }),
 )
+const ringTitle = computed(() => {
+  const group = ring.value?.group ?? null
+  return group === null ? words.donut.title : words.donut.groupTitle(group.name)
+})
+const ringSubtitle = computed(() => (waiting.value ? rateWords.loading : monthLabel(month)))
 
 /** From the month of the first entry, at most twelve months back, to this month. */
 const chartMonths = computed(() => {
@@ -227,8 +233,8 @@ function openGroupMonth(selection: ChartPointSelection): void {
         <DashboardGrid data-testid="spending-cards">
           <DonutCard
             v-if="ring.compares"
-            :title="ring.group === null ? words.donut.title : words.donut.groupTitle(ring.group.name)"
-            :subtitle="waiting ? rateWords.loading : monthLabel(month)"
+            :title="ringTitle"
+            :subtitle="ringSubtitle"
             :description="ring.description"
             :parts="ring.parts"
             :total="formatMoney(ring.total)"
@@ -240,7 +246,17 @@ function openGroupMonth(selection: ChartPointSelection): void {
               <UButton :to="SPENDING_OVERVIEW_ROUTE" :label="words.donut.allGroups" icon="i-lucide-arrow-left" color="neutral" variant="ghost" size="sm" data-testid="spending-donut-back" />
             </template>
           </DonutCard>
-          <EmptyState v-else-if="ring.parts.length === 0" icon="i-lucide-chart-pie" :title="words.donut.nothing" :description="words.donut.nothingNote" data-testid="spending-donut-empty" />
+          <AppCard v-else-if="ring.parts.length === 0" :title="ringTitle" :subtitle="ringSubtitle" data-testid="spending-donut-empty">
+            <template v-if="ring.group !== null" #actions>
+              <UButton :to="SPENDING_OVERVIEW_ROUTE" :label="words.donut.allGroups" icon="i-lucide-arrow-left" color="neutral" variant="ghost" size="sm" data-testid="spending-donut-back" />
+            </template>
+            <EmptyState
+              class="mx-4 mb-4 sm:mx-5"
+              icon="i-lucide-chart-pie"
+              :title="ring.group === null ? words.donut.nothing : words.donut.nothingInGroup(ring.group.name)"
+              :description="ring.group === null ? words.donut.nothingNote : words.donut.nothingInGroupNote"
+            />
+          </AppCard>
           <LimitsCard v-if="limits.length > 0" :limits="limits" :note="waiting ? null : unratedNote(limitsUnrated(limits))" :categories="categoriesById" :colour-of="colourOf" />
           <ChartCard
             :title="words.months.title"

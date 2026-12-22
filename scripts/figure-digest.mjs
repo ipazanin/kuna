@@ -12,7 +12,7 @@
  *   npm run check:figures -- --assets <path to a Kuna Assets file> [--house-index <path to a saved answer of the DZS>] [--today yyyy-mm-dd]
  *   npm run check:figures -- --fake-assets <a set of fakeAssets.ts> [--today yyyy-mm-dd]
  *   npm run check:figures -- --spending <path to a Kuna Spending file> [--rates <path to a Kuna exchange rates file>] [--today yyyy-mm-dd]
- *   npm run check:figures -- --fake-spending <sample, foreign, over, statements, cash, receipts, company, broker, assets, years or people> [--today yyyy-mm-dd]
+ *   npm run check:figures -- --fake-spending <a set of fakeSpending.ts> [--today yyyy-mm-dd]
  *
  * A Loans, an Investments, an Assets or a Spending input goes with the others or alone, and its groups follow the
  * company's, in that order. With two or more, two last groups add them up as Net worth does and split them into its two sides. An Investments file
@@ -234,7 +234,7 @@ import { ratesNeeded } from '../src/apps/spending/rates/domain/ratesNeeded.ts'
 import { monthFlow } from '../src/apps/spending/analytics/domain/monthFlow.ts'
 import { spendingFigures } from '../src/apps/spending/analytics/domain/spendingFigures.ts'
 import { accountStanding } from '../src/apps/spending/accounts/domain/accountStanding.ts'
-import { fakeSpendingDocument } from '../src/apps/spending/workbook/infrastructure/fake/fakeSpending.ts'
+import { FAKE_SPENDING_SETS, fakeSpendingDocument } from '../src/apps/spending/workbook/infrastructure/fake/fakeSpending.ts'
 import { SPENDING_APP } from '../src/apps/spending/workbook/domain/spendingBooks.ts'
 import { SPENDING_DOCUMENT } from '../src/apps/spending/workbook/infrastructure/spendingDocument.ts'
 import { en as spendingBookWords } from '../src/apps/spending/workbook/application/words.ts'
@@ -286,11 +286,11 @@ if (
   (options['fake-loans'] !== undefined && !FAKE_LOANS_SETS.includes(options['fake-loans'])) ||
   (options['fake-investments'] !== undefined && options['fake-investments'] !== 'sample') ||
   (options['fake-assets'] !== undefined && !FAKE_ASSETS_SETS.includes(options['fake-assets'])) ||
-  (options['fake-spending'] !== undefined && !['sample', 'foreign', 'over', 'statements', 'cash', 'receipts', 'company', 'broker', 'assets', 'years', 'people'].includes(options['fake-spending'])) ||
+  (options['fake-spending'] !== undefined && !FAKE_SPENDING_SETS.includes(options['fake-spending'])) ||
   today === null
 ) {
   console.error(
-    `Usage: npm run check:figures -- [--fake <drive, browser, browser-donations, one-employee or five-employees> | --workbook <path to .xlsx or .json>] [--loans <path to .json> | --fake-loans <${FAKE_LOANS_SETS.join(', ')}>] [--investments <path to .json> [--investments-prices <path to .json>] | --fake-investments sample] [--assets <path to .json> [--house-index <path to .json>] | --fake-assets <${FAKE_ASSETS_SETS.join(', ')}>] [--spending <path to .json> [--rates <path to kuna-rates.json>] | --fake-spending <sample, foreign, over, statements, cash, receipts, company, broker, assets, years or people>] [--today yyyy-mm-dd]`,
+    `Usage: npm run check:figures -- [--fake <drive, browser, browser-donations, one-employee or five-employees> | --workbook <path to .xlsx or .json>] [--loans <path to .json> | --fake-loans <${FAKE_LOANS_SETS.join(', ')}>] [--investments <path to .json> [--investments-prices <path to .json>] | --fake-investments sample] [--assets <path to .json> [--house-index <path to .json>] | --fake-assets <${FAKE_ASSETS_SETS.join(', ')}>] [--spending <path to .json> [--rates <path to kuna-rates.json>] | --fake-spending <${FAKE_SPENDING_SETS.join(', ')}>] [--today yyyy-mm-dd]`,
   )
   process.exit(2)
 }

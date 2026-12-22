@@ -25,6 +25,8 @@ const SAMPLE_USD_ACCOUNT = 'fa4e3000-0000-4000-8000-000000001003'
 export const SAMPLE_OTP_ACCOUNT = 'fa4e3000-0000-4000-8000-000000001001'
 /** The fake Spending sets' Revolut EUR account, which the sample Revolut export's rows go to. */
 export const SAMPLE_REVOLUT_EUR_ACCOUNT = 'fa4e3000-0000-4000-8000-000000001002'
+/** The fake Spending sets' Home group, which `?spending=one-group` spends nothing in this month. */
+const SAMPLE_HOME = 'fa4e3000-0000-4000-8000-000000000005'
 
 /** A fake Spending set as its screens read it on the check's day, with the made-up ECB rates its foreign accounts need, or with the rates failed. */
 async function fakeSpending(set, ratesFailed = false) {
@@ -371,6 +373,29 @@ export const spendingSourceScreens = [
     charts: 2,
     shows: ['Potrošeno', 'Zadnji unosi', 'Corner market'],
     lacks: ['Potrošnja po skupinama', 'Ovaj mjesec još ništa nije potrošeno'],
+    cards: false,
+  },
+  // An opened group with nothing spent keeps its card and the way back to all groups, and says the group is empty, not the month.
+  {
+    name: 'spending-overview-empty-group',
+    query: 'spending=one-group',
+    hash: `#/spending?group=${SAMPLE_HOME}`,
+    title: 'Overview',
+    charts: 2,
+    ready: '[data-testid="spending-donut-empty"]',
+    shows: ['Home by category', 'All groups', 'Nothing spent in Home this month'],
+    lacks: ['Nothing spent this month yet'],
+    cards: false,
+  },
+  {
+    name: 'spending-overview-empty-group-croatian',
+    query: 'spending=one-group&lang=hr',
+    hash: `#/spending?group=${SAMPLE_HOME}`,
+    title: 'Pregled',
+    charts: 2,
+    ready: '[data-testid="spending-donut-empty"]',
+    shows: ['Dom po kategorijama', 'Sve skupine', 'U skupini Dom ovaj mjesec ništa nije potrošeno'],
+    lacks: ['Ovaj mjesec još ništa nije potrošeno'],
     cards: false,
   },
   {
