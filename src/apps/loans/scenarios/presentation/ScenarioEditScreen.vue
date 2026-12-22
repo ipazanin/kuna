@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import UAlert from '@nuxt/ui/components/Alert.vue'
 import UButton from '@nuxt/ui/components/Button.vue'
@@ -63,22 +63,31 @@ interface ScenarioForm {
 
 const adding = computed(() => route.path !== SCENARIO_EDIT_ROUTE)
 const named = computed(() => (adding.value || state.workbook === null ? null : offerNamed(state.workbook, route.query.scenario)))
-const openBlock = ref<number | null>(null)
-const moreOpen = ref(false)
 let nextId = 0
 
-const { form, leaving, changed, pageState } = useEditPageForm({
+const address = [adding, () => route.query.scenario]
+const { form, opened, leaving, changed, pageState } = useEditPageForm({
   books: state,
-  address: [adding, () => route.query.scenario],
+  address,
   found: () => adding.value || named.value !== null,
+  compared: ({ offer, blocks }) => ({ offer, blocks: blocks.map(({ id: _id, ...block }) => block) }),
   fill: (): ScenarioForm => {
     const book = named.value
     const terms = book?.scenario.start.kind === 'offer' ? book.scenario.start.terms : null
     const { texts, later } = offerTexts(book?.scenario.name ?? '', terms, book?.changes ?? [], day)
-    openBlock.value = null
-    moreOpen.value = fillsMore(texts) || later.length > 0
     return { offer: texts, blocks: later.map((change) => changeTextsOf((nextId += 1), change)) }
   },
+})
+const openBlock = ref<number | null>(null)
+/** Whether More terms is open as the person left it, or null to open it when the offer fills a field there or holds a change. */
+const morePicked = ref<boolean | null>(null)
+const moreOpen = computed({
+  get: () => morePicked.value ?? (opened.value !== null && (fillsMore(opened.value.offer) || opened.value.blocks.length > 0)),
+  set: (open) => (morePicked.value = open),
+})
+watch(address, () => {
+  openBlock.value = null
+  morePicked.value = null
 })
 /** The offer while the page shows it, held while a save or delete leaves, so its title and Delete stay until the page is gone. */
 const { record: editing } = useHeldRecord(

@@ -51,6 +51,39 @@ describe("an edit page's fields", () => {
     expect(page.changed.value).toBe(false)
   })
 
+  it('stay the same form when a sync changes only other records, so what the page has open stays open', async () => {
+    const { state, page } = editPageOn({ workbook: { entries: [{ id: 'bakery', payee: 'Bakery' }] }, status: 'ready' }, ref('bakery'))
+    const filled = page.form.value
+
+    state.workbook = {
+      entries: [
+        { id: 'bakery', payee: 'Bakery' },
+        { id: 'florist', payee: 'Florist' },
+      ],
+    }
+    await nextTick()
+
+    expect(page.form.value).toBe(filled)
+  })
+
+  it('count a blank row added and another blank one taken out as no change when the page compares the rows without their keys', () => {
+    let keys = 0
+    const blankRow = () => ({ key: (keys += 1), payee: '' })
+    const page = useEditPageForm({
+      books: shallowReactive<Books>({ workbook: { entries: [] }, status: 'ready' }),
+      address: [],
+      found: () => true,
+      fill: () => ({ rows: [blankRow()] }),
+      compared: ({ rows }) => rows.map(({ key: _key, ...row }) => row),
+    })
+    const form = page.form.value!
+
+    form.rows = [...form.rows, blankRow()]
+    form.rows = form.rows.slice(1)
+
+    expect(page.changed.value).toBe(false)
+  })
+
   it('keep the record it filled from while a save or delete leaves, even when nothing was typed', async () => {
     const { state, page } = editPageOn({ workbook: { entries: [{ id: 'bakery', payee: 'Bakery' }] }, status: 'ready' }, ref('bakery'))
 

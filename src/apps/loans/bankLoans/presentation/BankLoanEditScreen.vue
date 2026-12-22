@@ -69,15 +69,16 @@ function formOf(loan: BankLoan | null): BankLoanForm {
 
 const adding = computed(() => route.path !== BANK_LOAN_EDIT_ROUTE)
 const named = computed(() => (adding.value || state.workbook === null ? null : bankLoanNamed(state.workbook, route.query.loan)))
+const address = [adding, () => route.query.loan]
 const { form, leaving, changed, pageState } = useEditPageForm({
   books: state,
-  address: [adding, () => route.query.loan],
+  address,
   found: () => adding.value || named.value !== null,
   fill: () => formOf(named.value?.loan ?? null),
 })
 /** A loan being changed opens with its other terms in view, and a new one with them folded. */
 const moreOpen = ref(!adding.value)
-watch(adding, (now) => (moreOpen.value = !now))
+watch(address, () => (moreOpen.value = !adding.value))
 /** The loan while the page shows it, held while a save or delete leaves, so its title and Delete stay until the page is gone. */
 const { record: book } = useHeldRecord(
   () => named.value,

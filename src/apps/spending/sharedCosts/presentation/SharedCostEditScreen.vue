@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, useTemplateRef } from 'vue'
+import { computed, useTemplateRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import UAlert from '@nuxt/ui/components/Alert.vue'
 import UButton from '@nuxt/ui/components/Button.vue'
@@ -101,7 +101,6 @@ function fillSharedCost() {
   const out = picked.filter((row) => row.amount < 0)
   const first = [...(out.length > 0 ? out : picked)].sort((left, right) => (left.date < right.date ? -1 : 1))[0]
   const usual = mainCategoryOf(out.flatMap((row) => itemsOf.value(row)))
-  kit.start([])
   return {
     date: shown?.day ?? first?.date ?? '',
     payee: shown?.payee ?? '',
@@ -115,9 +114,11 @@ function fillSharedCost() {
 
 const day = computed(() => parseCivilDate(form.value?.date ?? ''))
 const kit = useLabelsAndEvents(() => day.value)
+const address = [editing, () => route.query.cost, () => route.query.entries]
+watch(address, () => kit.start([]))
 const { form, leaving, changed, pageState } = useEditPageForm({
   books: store.state,
-  address: [editing, () => route.query.cost, () => route.query.entries],
+  address,
   found: () => (editing.value ? named.value !== null : rows.value !== null),
   fill: fillSharedCost,
 })

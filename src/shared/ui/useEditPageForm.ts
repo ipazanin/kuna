@@ -11,8 +11,13 @@ interface EditPageFormSetup<Form> {
   readonly address: readonly WatchSource[]
   /** Whether the page adds a record, or the address names one the books hold. */
   readonly found: () => boolean
-  /** The form the page starts from: the record's fields, or what a new record starts in. */
+  /**
+   * The form the page starts from: the record's fields, or what a new record starts in. A sync calls it to see whether the record
+   * changed, so state the page starts over for each address, such as an open fold, belongs in a watch of the address instead.
+   */
   readonly fill: () => Form
+  /** What of the form tells a change, such as its rows without the keys they render by. The whole form when left out. */
+  readonly compared?: (form: Form) => unknown
 }
 
 interface EditPageForm<Form> {
@@ -28,20 +33,23 @@ interface EditPageForm<Form> {
 
 /**
  * The open state of an edit page that fills its form once the books are read, and again for another address. A sync that brings
- * the books back fills an untouched form again from the record as it is now, and never fills over what the person typed.
+ * the books back with the record changed fills an untouched form again from the record as it is now, and never fills over what the
+ * person typed.
  */
 export function useEditPageForm<Form>(setup: EditPageFormSetup<Form>): EditPageForm<Form> {
   const form = ref(null) as Ref<Form | null>
   const opened = shallowRef<Form | null>(null)
   const leaving = ref(false)
   const fillable = () => setup.books.workbook !== null && setup.found()
-  const changed = computed(() => form.value !== null && !leaving.value && JSON.stringify(form.value) !== JSON.stringify(opened.value))
+  const comparable = (fields: Form | null): string => JSON.stringify(fields === null || setup.compared === undefined ? fields : setup.compared(fields))
+  const changed = computed(() => form.value !== null && !leaving.value && comparable(form.value) !== comparable(opened.value))
 
+  function start(fields: Form): void {
+    form.value = fields
+    opened.value = JSON.parse(JSON.stringify(fields)) as Form
+  }
   function fill(): void {
-    if (!fillable()) return
-    const start = setup.fill()
-    form.value = start
-    opened.value = JSON.parse(JSON.stringify(start)) as Form
+    if (fillable()) start(setup.fill())
   }
   watch(setup.address, () => {
     form.value = null
@@ -53,7 +61,9 @@ export function useEditPageForm<Form>(setup: EditPageFormSetup<Form>): EditPageF
   watch(
     () => setup.books.workbook,
     () => {
-      if (form.value !== null && !leaving.value && !changed.value) fill()
+      if (form.value === null || leaving.value || changed.value || !fillable()) return
+      const fresh = setup.fill()
+      if (comparable(fresh) !== comparable(opened.value)) start(fresh)
     },
   )
   fill()

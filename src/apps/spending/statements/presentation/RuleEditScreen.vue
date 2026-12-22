@@ -70,13 +70,15 @@ const ANOTHER_ACCOUNT = 'another'
 const CASH_BY_CURRENCY = 'cash'
 const created = ref<readonly Label[]>([])
 
+const address = [adding, () => route.query.rule]
+watch(address, () => (created.value = []))
 const { form, leaving, changed, pageState } = useEditPageForm({
   books: store.state,
-  address: [adding, () => route.query.rule],
+  address,
   found: () => adding.value || named.value !== null,
+  compared: ({ conditions, ...fields }) => ({ ...fields, conditions: conditions.map(({ key: _key, ...condition }) => condition) }),
   fill: () => {
     const shown = named.value
-    created.value = []
     return {
       /** The picked category's id, or none for a rule that only labels, blank until one is picked, since a select item never holds a blank value. */
       picked: shown === null ? '' : (shown.category ?? NO_CATEGORY),

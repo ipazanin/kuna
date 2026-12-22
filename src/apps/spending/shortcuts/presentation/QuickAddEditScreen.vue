@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UFormField from '@nuxt/ui/components/FormField.vue'
@@ -75,13 +75,15 @@ function accountItemsFor(shown: ShortcutWithParts | null) {
     .map((candidate) => ({ label: candidate.name, value: candidate.id as string, description: candidate.currency }))
 }
 
+const address = [editing, () => route.query['quick-add']]
+watch(address, () => (created.value = []))
 const { form, leaving, changed, pageState } = useEditPageForm({
   books: store.state,
-  address: [editing, () => route.query['quick-add']],
+  address,
   found: () => !editing.value || named.value !== null,
+  compared: ({ parts, ...fields }) => ({ ...fields, parts: parts.map(({ key: _key, ...part }) => part) }),
   fill: () => {
     const shown = named.value
-    created.value = []
     return {
       name: shown?.shortcut.name ?? '',
       account: shown?.shortcut.account ?? accountItemsFor(null)[0]?.value ?? '',
