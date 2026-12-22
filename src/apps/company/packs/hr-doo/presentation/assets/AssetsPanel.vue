@@ -378,7 +378,7 @@ function employmentState(until: CivilDate | null): string | null {
               </p>
               <ul class="flex flex-col" data-testid="unmatched-purchases">
                 <li v-for="purchase in view.unmatchedPurchases" :key="purchase.key">
-                  <DrillLink kind="record" :to="purchase.to" :label="words.panel.purchaseRow(purchase.counterparty, purchase.date)" class="purchase-link">
+                  <DrillLink kind="record" :to="purchase.to" :label="words.panel.purchaseRow(purchase.counterparty, purchase.date)" class="flex w-full items-baseline gap-3 py-1">
                     <span class="figure shrink-0 type-caption">{{ purchase.date }}</span>
                     <CutText class="min-w-0 flex-1">{{ purchase.counterparty }}</CutText>
                     <MoneyText :cents="purchase.amount" class="text-toned" />
@@ -396,7 +396,7 @@ function employmentState(until: CivilDate | null): string | null {
               </p>
               <ul class="flex flex-col" data-testid="mismatched-payments">
                 <li v-for="payment in view.mismatchedPayments" :key="payment.key">
-                  <DrillLink kind="record" :to="payment.to" :label="words.panel.paymentRow(payment.date)" class="purchase-link">
+                  <DrillLink kind="record" :to="payment.to" :label="words.panel.paymentRow(payment.date)" class="flex w-full items-baseline gap-3 py-1">
                     <span class="figure shrink-0 type-caption">{{ payment.date }}</span>
                     <CutText class="min-w-0 flex-1">{{ payment.claimedBy }}</CutText>
                     <MoneyText :cents="payment.amount" class="text-toned" />
@@ -472,13 +472,3 @@ function employmentState(until: CivilDate | null): string | null {
     />
   </div>
 </template>
-
-<style scoped>
-.purchase-link {
-  display: flex;
-  width: 100%;
-  align-items: baseline;
-  gap: 0.75rem;
-  padding-block: 0.25rem;
-}
-</style>
