@@ -3,13 +3,14 @@
  * lists by rule. Every key of the report is judged by a step of the visual check.
  */
 import { cardWidthsOn } from './cardWidths.mjs'
+import { disabledFadesOn } from './disabledFades.mjs'
 
 /** A card is a raised surface. One nested inside another card is part of that card. */
 const CARD_SELECTOR = '.rounded-card'
 
 /** The report of the page as it is now. */
 export async function readPage(page) {
-  return { ...(await page.evaluate(screenReportOnScreen, CARD_SELECTOR)), ...(await cardWidthsOn(page)) }
+  return { ...(await page.evaluate(screenReportOnScreen, CARD_SELECTOR)), ...(await cardWidthsOn(page)), ...(await disabledFadesOn(page)) }
 }
 
 /** Runs in the page through `page.evaluate`, so it names nothing outside itself. */
@@ -47,7 +48,6 @@ export function screenReportOnScreen(cardSelector) {
     stepsWithoutLine: stepsWithoutLine(),
     recordRowsMissed: recordRowsMissed(),
     rowsWithSecondLinks: rowsWithSecondLinks(),
-    fullColourDisabled: fullColourDisabled(),
     raggedRowAmounts: raggedRowAmounts(),
     raggedRowDetails: raggedRowDetails(),
     farRowFigures: farRowFigures(),
@@ -178,35 +178,6 @@ export function screenReportOnScreen(cardSelector) {
       const wanted = getComputedStyle(probe).color
       probe.remove()
       if (getComputedStyle(link).color !== wanted) found.push(`the link "${link.textContent.trim().slice(0, 32)}" ignores its ${colourClass}`)
-    }
-    return found
-  }
-
-  /**
-   * A control that cannot be pressed fades by half, the native button through `app.css` and UButton through its theme, so a
-   * disabled one drawn at full colour looks pressable. A loading button keeps its colour, since its spinner says it is busy.
-   * A disabled field fades by half through its theme, since Nuxt UI's own quarter fade leaves it looking editable. A day field's
-   * day and calendar button are measured, since Nuxt fades them again inside the faded group.
-   */
-  function fullColourDisabled() {
-    const shownOpacity = (element) => {
-      let opacity = 1
-      for (let at = element; at !== null; at = at.parentElement) opacity *= parseFloat(getComputedStyle(at).opacity)
-      return opacity
-    }
-    const nameOf = (control) => (control.getAttribute('aria-label') ?? control.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 32)
-    const found = []
-    for (const control of document.querySelectorAll('button:disabled, [aria-disabled="true"]')) {
-      if (control.getClientRects().length === 0 || control.querySelector('.animate-spin') !== null || shownOpacity(control) < 1) continue
-      found.push(`the disabled control "${nameOf(control)}" shows at full colour, so it looks pressable`)
-    }
-    for (const field of document.querySelectorAll('input:disabled:not([aria-hidden="true"]), textarea:disabled, [role="group"][aria-disabled="true"]')) {
-      if (field.getClientRects().length === 0) continue
-      const shown = field.matches('[role="group"]') ? [...field.querySelectorAll('[data-segment], button')] : [field]
-      if (shown.every((part) => Math.abs(shownOpacity(part) - 0.5) < 0.05)) continue
-      const label = field.labels?.[0] ?? (field.id === '' ? null : document.querySelector(`label[for="${CSS.escape(field.id)}"]`))
-      const name = field.getAttribute('aria-label') || (label === null ? field.id : nameOf(label))
-      found.push(`the disabled field "${name}" does not fade by half, so it looks editable or too faint to read`)
     }
     return found
   }

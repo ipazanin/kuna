@@ -782,7 +782,7 @@ await withBrowser(chromeLaunch(selection.classicScrollbars), async (session) => 
           fail(scope, problem)
         for (const problem of report.recordRowsMissed) fail(scope, problem)
         for (const problem of report.rowsWithSecondLinks) fail(scope, problem)
-        for (const problem of report.fullColourDisabled) fail(scope, problem)
+        for (const problem of report.disabledOffFade) fail(scope, problem)
         for (const problem of report.raggedRowDetails) fail(scope, problem)
         if (NEAR_FIGURE_SCREENS.includes(visit.name) && viewport.width <= NEAR_FIGURE_WIDEST) for (const far of report.farRowFigures) fail(scope, far)
         if (GRID_ROW_WIDTHS.includes(viewport.width)) for (const row of report.emptyGridRows) fail(scope, row)
@@ -904,7 +904,7 @@ await withBrowser(chromeLaunch(selection.classicScrollbars), async (session) => 
               ...report.raggedRowAmounts,
               ...report.recordRowsMissed,
               ...report.rowsWithSecondLinks,
-              ...report.fullColourDisabled,
+              ...report.disabledOffFade,
               ...report.raggedRowDetails,
               ...report.emptyDialogBodies,
               ...report.dialogsUnderToasts,
