@@ -100,7 +100,7 @@ async function move(siblings: readonly Category[], place: number, step: -1 | 1):
               class="w-full"
               @toggle="toggleFold(section.group.id)"
             />
-            <CountLink v-bind="rulesCountLink(rulesInto.get(section.group.id) ?? 0, section.group.name)" :to="rulesIntoCategoryLink(section.group)" class="-mt-1.5 mb-2 ms-10" />
+            <CountLink v-bind="rulesCountLink(rulesInto.get(section.group.id) ?? 0, section.group.name)" :to="rulesIntoCategoryLink(section.group)" class="ms-10 sm:mb-2" />
           </div>
           <UBadge v-if="section.group.hidden" :label="words.hidden" icon="i-lucide-eye-off" color="neutral" variant="subtle" size="sm" />
           <div class="flex shrink-0 items-center">
@@ -137,7 +137,7 @@ async function move(siblings: readonly Category[], place: number, step: -1 | 1):
                   />
                 </template>
               </ListRow>
-              <CountLink v-bind="rulesCountLink(rulesInto.get(child.id) ?? 0, child.name)" :to="rulesIntoCategoryLink(child)" class="-mt-3 mb-2 ms-9.5 self-start sm:ms-10.5" />
+              <CountLink v-bind="rulesCountLink(rulesInto.get(child.id) ?? 0, child.name)" :to="rulesIntoCategoryLink(child)" class="ms-9.5 self-start sm:ms-10.5 sm:mb-2" />
             </li>
           </ul>
           <div class="ps-6 pe-4 pt-1 pb-3 sm:ps-7 sm:pe-5">
@@ -163,7 +163,7 @@ async function move(siblings: readonly Category[], place: number, step: -1 | 1):
             <ListRow as="div" :title="category.name" :caption="words.fixedCounts[kind]" :page="categoryLink(category)">
               <template #lead><span class="size-2 rounded-[2px]" :style="{ background: `var(${colourOf(category)})` }" /></template>
             </ListRow>
-            <CountLink v-bind="rulesCountLink(rulesInto.get(category.id) ?? 0, category.name)" :to="rulesIntoCategoryLink(category)" class="-mt-3 mb-2 ms-9.5 self-start sm:ms-10.5" />
+            <CountLink v-bind="rulesCountLink(rulesInto.get(category.id) ?? 0, category.name)" :to="rulesIntoCategoryLink(category)" class="ms-9.5 self-start sm:ms-10.5 sm:mb-2" />
           </li>
         </ul>
       </section>

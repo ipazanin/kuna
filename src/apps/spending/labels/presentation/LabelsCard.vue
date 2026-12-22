@@ -70,7 +70,7 @@ const lines = computed(() => {
               <MoneyText v-else :cents="line.figure.amount" :data-amount="line.figure.amount" />
             </template>
           </ListRow>
-          <CountLink v-bind="rulesCountLink(rulesOn.get(line.totals.label.id) ?? 0, line.totals.label.name)" :to="rulesOfLabelLink(line.totals.label)" class="-mt-3 mb-2 ms-4 self-start sm:ms-5" />
+          <CountLink v-bind="rulesCountLink(rulesOn.get(line.totals.label.id) ?? 0, line.totals.label.name)" :to="rulesOfLabelLink(line.totals.label)" class="ms-4 self-start sm:ms-5 sm:mb-2" />
         </li>
       </ul>
     </AppCard>

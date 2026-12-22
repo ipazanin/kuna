@@ -66,12 +66,12 @@ const rateRules = computed(() => chipsOf(props.lines.map((line) => line.rateRule
 <template>
   <div class="flex flex-col gap-3">
     <div v-if="!tableFits" class="flex flex-col gap-2">
-      <ul class="grid gap-2 sm:grid-cols-2" data-testid="asset-register">
+      <ul class="grid grid-cols-1 gap-2 sm:grid-cols-2" data-testid="asset-register">
         <RecordRow v-for="line in lines" :key="line.key" as="li" :to="line.to" class="rounded-control border border-default px-3 py-2.5">
           <div class="flex items-start justify-between gap-3">
             <div class="min-w-0">
-              <DrillLink kind="record" :to="line.to" :label="words.register.openAsset(line.name)" class="type-card-title">
-                <CutText>{{ line.name }}</CutText>
+              <DrillLink kind="record" :to="line.to" :label="words.register.openAsset(line.name)" class="block type-card-title">
+                <CutText class="block">{{ line.name }}</CutText>
               </DrillLink>
               <p class="type-caption">
                 {{ line.group }}<template v-if="line.fundedBy">{{ words.register.paidBy(line.fundedBy) }}</template>
@@ -177,7 +177,7 @@ const rateRules = computed(() => chipsOf(props.lines.map((line) => line.rateRule
     </div>
     <ul class="flex flex-wrap gap-x-4 gap-y-1 px-3 sm:px-2" :aria-label="packWords.figure.rules" data-testid="asset-rate-rules">
       <li v-for="rule in rateRules" :key="rule.id">
-        <DrillLink kind="record" :to="rule.to" :label="packWords.figure.openRule(rule.title)" class="type-label">{{ rule.title }}</DrillLink>
+        <DrillLink kind="record" :to="rule.to" :label="packWords.figure.openRule(rule.title)" marked class="type-label">{{ rule.title }}</DrillLink>
       </li>
     </ul>
   </div>
