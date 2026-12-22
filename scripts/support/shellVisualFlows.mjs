@@ -43,7 +43,7 @@ import { kunaChatThemeFlowIn } from './companyChatFlows.mjs'
 import { screenMenusFlow } from './menuFlows.mjs'
 import { kunaMailFlowIn } from './mailFlows.mjs'
 import { cutTextFlow } from './cutTextFlows.mjs'
-import { BAR_FULL_QUERY, topBarTitlesFlowIn } from './topBarTitleFlows.mjs'
+import { BAR_FULL_QUERY, topBarTitlesBesideChatFlowIn, topBarTitlesFlowIn } from './topBarTitleFlows.mjs'
 import { privacyPageFlow, termsPageFlow } from './staticPageFlows.mjs'
 import { homeFetchTodayFlowIn, EVENING_CLOCK, SATURDAY_CLOCK } from './fetchTodayFlows.mjs'
 import { DESIGN_REVIEW_VIEWPORTS, EVERY_VIEWPORT, MENU_VIEWPORTS } from './visualCommon.mjs'
@@ -491,6 +491,24 @@ export function shellVisualFlows({ CHAT_ATTACHMENT_SAMPLES }) {
       title: 'Primatelji i platitelji',
       run: topBarTitlesFlowIn('hr'),
       viewports: ['phone', 'phone-large'],
+      modes: ['browser'],
+      queries: { browser: `${BAR_FULL_QUERY}&lang=hr` },
+    },
+    {
+      name: 'top-bar-titles-ai',
+      hash: '#/spending/payees',
+      title: 'Payees',
+      run: topBarTitlesBesideChatFlowIn('en'),
+      viewports: ['phone-large', ...DESIGN_REVIEW_VIEWPORTS],
+      modes: ['browser'],
+      queries: { browser: BAR_FULL_QUERY },
+    },
+    {
+      name: 'top-bar-titles-ai-croatian',
+      hash: '#/spending/payees',
+      title: 'Primatelji i platitelji',
+      run: topBarTitlesBesideChatFlowIn('hr'),
+      viewports: ['phone-large', ...DESIGN_REVIEW_VIEWPORTS],
       modes: ['browser'],
       queries: { browser: `${BAR_FULL_QUERY}&lang=hr` },
     },

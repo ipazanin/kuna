@@ -51,7 +51,7 @@ const reminder = computed(() => {
     data-testid="local-status"
   >
     <div v-if="!compact" class="min-w-0">
-      <CutText as="p" class="type-caption">{{ name ?? words.localFile.kept }}</CutText>
+      <CutText as="p" :class="name === null ? 'type-caption' : 'type-label'">{{ name ?? words.localFile.kept }}</CutText>
       <CutText as="p" class="figure type-caption">{{ exportedText }}</CutText>
     </div>
     <UTooltip :text="words.localFile.export" :disabled="!rail && !iconOnly" :content="{ side: rail ? 'right' : 'bottom' }">

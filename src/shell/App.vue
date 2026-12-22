@@ -16,6 +16,8 @@ import { startPageSync } from '../shared/sync/presentation/pageSync'
 import { appAt, firstRunAt, installedApps } from './routing/appRegistry'
 import { screenLoading } from './routing/router'
 import { useAppUpdate } from './pwa/appUpdate'
+import { useBrowserExports } from './sync/browserExports'
+import ExportsButton from './sync/ExportsButton.vue'
 import { keepPageSynced } from './sync/keepPageSynced'
 import TopBarSync from './sync/TopBarSync.vue'
 import AppShell from './ui/AppShell.vue'
@@ -59,6 +61,8 @@ const quickJumpOpen = ref(false)
 
 const { applyUpdate } = useAppUpdate()
 const pageSync = startPageSync(installedApps())
+const { files: exportedFiles, reminder: exportReminder } = useBrowserExports()
+const exportsShown = computed(() => (exportedFiles.value.length === 0 ? null : { reminder: exportReminder.value }))
 /** The sync or export control has nothing to show until some app has a file, so its place stays out of the shell too. */
 const someFileChosen = computed(() => pageSync.groups.some((group) => group.store.state.choice !== null))
 /** The app on screen has a file a newer Kuna saved, which this version reads and never writes. */
@@ -114,6 +118,7 @@ const uiLocale = language === 'hr' ? hr : en_gb
       v-else-if="inFirstRun === null"
       :app-on-screen="appOnScreen === null ? null : { icon: appOnScreen.homeCard.icon, colour: appOnScreen.colour }"
       :chat-available="assistKeyKept"
+      :browser-exports="exportsShown"
       @drawer-closed="followAddress"
       @quick-jump="quickJumpOpen = true"
     >
@@ -128,8 +133,11 @@ const uiLocale = language === 'hr' ? hr : en_gb
       <template #chat>
         <ChatPanel :app="appOnScreen" :screen="screenName" :path="route.path" :query="route.query" :apps="installedApps()" :kuna="KUNA_CHAT" />
       </template>
-      <template v-if="someFileChosen" #sync="{ compact, rail }">
-        <TopBarSync :compact="compact" :rail="rail" />
+      <template v-if="someFileChosen" #sync="{ compact, rail, exports }">
+        <TopBarSync :compact="compact" :rail="rail" :exports="exports" />
+      </template>
+      <template #exports>
+        <ExportsButton />
       </template>
     </AppShell>
     <QuickJump v-if="!bare && inFirstRun === null" v-model:open="quickJumpOpen" :navigation="navigation" :chat-available="assistKeyKept" />

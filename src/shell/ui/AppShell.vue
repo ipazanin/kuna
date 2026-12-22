@@ -30,8 +30,10 @@ const props = withDefaults(
     title?: string
     /** Whether the chat can open, which needs a key. Without one the shell shows no sign of it. */
     chatAvailable?: boolean
+    /** The exports of files kept in this browser with what their reminder says, or null while none shows. */
+    browserExports?: { readonly reminder: string | null } | null
   }>(),
-  { appOnScreen: null, title: 'Kuna', chatAvailable: false },
+  { appOnScreen: null, title: 'Kuna', chatAvailable: false, browserExports: null },
 )
 
 const emit = defineEmits<{
@@ -44,10 +46,15 @@ defineSlots<{
   default(): unknown
   navigation(props: { rail: boolean; chat: boolean; drawer: boolean }): unknown
   chat(): unknown
-  sync(props: { compact: boolean; rail: boolean }): unknown
+  sync(props: { compact: boolean; rail: boolean; exports: boolean }): unknown
+  /** The control that opens the exports of files kept in this browser, in the menu while they leave the top bar. */
+  exports(): unknown
 }>()
 
 const phone = usePhoneLayout()
+/** On a phone the chat button takes the exports' room in the top bar, so they move into the menu, whose button carries their reminder. */
+const exportsInMenu = computed(() => phone.value && props.chatAvailable && props.browserExports !== null)
+const menuReminder = computed(() => (exportsInMenu.value ? (props.browserExports?.reminder ?? null) : null))
 const windowWidth = useWindowWidth()
 const chatShows = computed(() => props.chatAvailable && chatOpen.value)
 
@@ -274,13 +281,13 @@ const screenTitle = computed(() => route.meta.topBarTitle ?? route.meta.title ??
         <slot name="navigation" :rail="rail" :chat="chatAvailable" :drawer="false" />
         <div v-if="$slots.sync && footerFolded" class="flex items-end gap-2 border-t border-default py-4 ps-4 pe-2" data-testid="sidebar-sync">
           <div class="min-w-0 flex-1">
-            <slot name="sync" :compact="false" :rail="false" />
+            <slot name="sync" :compact="false" :rail="false" :exports="true" />
           </div>
           <CompanyFooter look="rail" class="w-11 shrink-0" />
         </div>
         <template v-else>
           <div v-if="$slots.sync" class="border-t border-default py-4" :class="rail ? 'flex justify-center px-1' : 'px-4'" data-testid="sidebar-sync">
-            <slot name="sync" :compact="rail" :rail="rail" />
+            <slot name="sync" :compact="rail" :rail="rail" :exports="true" />
           </div>
           <div class="border-t border-default py-2" :class="rail ? 'px-1.5' : 'px-2'">
             <CompanyFooter :look="rail || footerFolded ? 'rail' : 'sidebar'" />
@@ -307,7 +314,14 @@ const screenTitle = computed(() => route.meta.topBarTitle ?? route.meta.title ??
         }"
         :content="{ onCloseAutoFocus: keepFocusAfterNavigation }"
       >
-        <UButton icon="i-lucide-menu" color="neutral" variant="ghost" :aria-label="words.navigation.open" data-testid="open-navigation" />
+        <UButton
+          icon="i-lucide-menu"
+          color="neutral"
+          variant="ghost"
+          :aria-label="[words.navigation.open, menuReminder].filter(Boolean).join('. ')"
+          :class="{ 'has-reminder reminder-on-icon': menuReminder }"
+          data-testid="open-navigation"
+        />
         <template #actions>
           <HomeLink :label="sharedWords.homeLink" look="standard" class="flex-1" />
           <SidebarLayoutMenu v-if="someSidebarFits(windowWidth)" :window-width="windowWidth" :chat="chatShows ? chatWidth : null" tooltip-side="bottom" />
@@ -317,6 +331,9 @@ const screenTitle = computed(() => route.meta.topBarTitle ?? route.meta.title ??
         <template #body>
           <div class="contents" @click="closeOnCurrentPage">
             <slot name="navigation" :rail="false" :chat="false" :drawer="true" />
+          </div>
+          <div v-if="exportsInMenu" class="border-t border-default px-3 py-4" data-testid="menu-exports">
+            <slot name="exports" />
           </div>
           <div class="border-t border-default px-1 py-2">
             <CompanyFooter look="sidebar" />
@@ -338,7 +355,7 @@ const screenTitle = computed(() => route.meta.topBarTitle ?? route.meta.title ??
           data-testid="chat-open"
           @click="chatShows ? closeChat() : openChat()"
         />
-        <slot v-if="$slots.sync" name="sync" :compact="true" :rail="false" />
+        <slot v-if="$slots.sync" name="sync" :compact="true" :rail="false" :exports="!exportsInMenu" />
       </div>
     </header>
 

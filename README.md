@@ -152,7 +152,8 @@ The sync control shows one of these, the first that applies:
 
 While no app has a file chosen the control is not shown. While no app keeps its file on Drive, the top bar shows the export of each file kept in this browser
 instead, with the sync beside it while such books read their mail. Beside the sync, the top bar's export shows its icon
-alone, so the screen's name keeps its room. With one app's file on Drive and another's in this browser, it shows the sync with a dot
+alone, so the screen's name keeps its room. On a phone with an AI key kept, the chat button takes the export's place and the exports move
+into the menu, whose button carries their reminder dot. With one app's file on Drive and another's in this browser, it shows the sync with a dot
 while the browser file's export is due, and that file's card on its app's Settings says so too.
 
 A missing permission shows only there and in its step's line, never in a toast, an Overview line or

@@ -533,7 +533,7 @@ section + section > .group-row:not(tr) {
   font-weight: 500;
 }
 
-/* The top bar's one button, Sync or Export: a pill on one line at the full 44 px tap height, so it never wraps beside the screen title. */
+/* The top bar's one button, Sync or Export, and the Export that takes its look into a phone's menu: a pill on one line at the full 44 px tap height, so it never wraps beside the screen title. */
 .top-bar-action {
   height: 2.75rem;
   padding-inline: 0.875rem;
@@ -556,6 +556,12 @@ section + section > .group-row:not(tr) {
   border-radius: 50%;
   background: var(--tone-warning);
   box-shadow: 0 0 0 2px var(--surface-page);
+}
+
+/* On a borderless icon button the dot sits on the icon's corner, where the outline buttons have their edge. */
+.has-reminder.reminder-on-icon::after {
+  top: calc(50% - 0.75rem);
+  right: calc(50% - 0.875rem);
 }
 
 /* Google's Picker can open over a modal dialog, which turns pointer events off on the body, and its own styles never turn them back on. */
