@@ -79,8 +79,9 @@ function formOf(record: ReadRecord<Grant> | null): GrantForm {
 const { form, leaving, changed, pageState } = useEditPageForm({
   books: state,
   address: [adding, slug],
-  found: () => adding.value || stored.value !== null,
-  fill: () => formOf(stored.value),
+  adding: () => adding.value,
+  named: () => stored.value,
+  fill: formOf,
 })
 const named = computed(() => stored.value?.record.slug ?? '')
 const back = computed(() => (adding.value || stored.value === null ? { to: ASSETS_LINK, label: words.grantPage.allGrants } : { to: grantLink(slug.value), label: named.value }))

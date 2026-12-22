@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UFormField from '@nuxt/ui/components/FormField.vue'
@@ -11,6 +11,7 @@ import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import { dayLabel } from '../../../../shared/calendar/dayLabel'
 import { formatMoney } from '../../../../shared/money/moneyFormat'
 import { NO_RECORDS, recordWithId } from '../../../../shared/storage/domain/recordsRead'
+import type { ReadRecord } from '../../../../shared/storage/domain/recordsRead'
 import { textOf } from '../../../../shared/storage/domain/storedFields'
 import type { StoredField, StoredFields } from '../../../../shared/storage/domain/storedFields'
 import { useRecordWrites } from '../../../../shared/storage/presentation/useRecordWrites'
@@ -105,16 +106,19 @@ function choicesFor(client: string) {
   return workbook === null || records === null || records === undefined || !storesItems(records) || client === '' ? [] : paymentChoices(workbook, id.value, client)
 }
 
+/** The keys of the payments the invoice holds from the client. */
+function heldKeysFor(client: string): string[] {
+  return choicesFor(client)
+    .filter((choice) => choice.named)
+    .map((choice) => choice.key)
+}
+
 /** The form the page fills: the invoice's fields and lines, or a new one's start with the payment `?payment=` names. */
-function formOfInvoice(): InvoiceForm {
-  const read = stored.value
+function formOfInvoice(read: ReadRecord<Invoice> | null): InvoiceForm {
   const payment = paymentNamed(route.query.payment)
   const startClient = typeof route.query.client === 'string' ? route.query.client : ''
   const client = read === null ? startClient || (clients.value.length === 1 ? clients.value[0]!.slug : '') : textOf(read.fields.client).toLowerCase()
   const placing = payment === null ? undefined : choicesFor(client).find((choice) => choice.item === payment && !choice.named)
-  heldPaidBy.value = choicesFor(client)
-    .filter((choice) => choice.named)
-    .map((choice) => choice.key)
   let fields: Record<Field, string>
   let lines: LineDraft[]
   if (read === null) {
@@ -125,16 +129,18 @@ function formOfInvoice(): InvoiceForm {
     fields = fieldsOf(read.fields)
     lines = invoiceLinesOf(read.record).map(draftOf)
   }
-  const paidBy = [...heldPaidBy.value, ...(placing === undefined ? [] : [paymentChoiceKey(placing.item, false)])]
+  const paidBy = [...heldKeysFor(client), ...(placing === undefined ? [] : [paymentChoiceKey(placing.item, false)])]
   return { fields, lines, paidBy }
 }
 
 const { form, opened, leaving, changed, pageState } = useEditPageForm({
   books: state,
   address: [adding, id],
-  found: () => adding.value || stored.value !== null,
+  adding: () => adding.value,
+  named: () => stored.value,
   fill: formOfInvoice,
 })
+watch(opened, (filled) => (heldPaidBy.value = filled === null ? [] : heldKeysFor(filled.fields.client)), { immediate: true })
 const number = computed(() => stored.value?.record.number ?? '')
 const back = computed(() =>
   adding.value || stored.value === null ? { to: INVOICES_LINK, label: words.page.allInvoices } : { to: invoiceLink(stored.value.record), label: words.page.named(number.value) },

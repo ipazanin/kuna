@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref, useTemplateRef, watch } from 'vue'
+import { computed, useTemplateRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import UAlert from '@nuxt/ui/components/Alert.vue'
 import UFormField from '@nuxt/ui/components/FormField.vue'
@@ -22,6 +22,7 @@ import type { TripSettlementDraft } from '../../application/tripWrites'
 import { hrDooWorkbook } from '../../domain/hrDooPart'
 import { perDiemLineCount } from '../../domain/trips/perDiems'
 import { HOME_COUNTRY } from '../../domain/trips/trip'
+import type { Trip } from '../../domain/trips/trip'
 import { ruleValue } from '../../ruleset/ruleset'
 import { SETTLEMENT_TAB, TRIPS_ROUTE, tripFileNamed, tripLink } from './tripLinks'
 import { dayProblem, fieldsValid, momentProblem, wholeProblem } from './tripsView'
@@ -39,68 +40,86 @@ const route = useRoute()
 const page = useTemplateRef('page')
 const { tried, markTried } = useTried()
 
-const file = computed(() => (booked.value === null ? null : tripFileNamed(hrDooWorkbook(booked.value).trips, route.query.trip)))
-const trip = computed(() => file.value?.trip ?? null)
-
 type Fields = { -readonly [Field in Exclude<keyof TripSettlementDraft, 'meals'>]: string }
 
-const fields = reactive<Fields>({ left: '', returned: '', borderOut: '', borderIn: '', odometerStart: '', odometerEnd: '', report: '', settledOn: '' })
-const meals = ref<number[]>([])
-/** The fields and the meals together, as the page compares them with how it filled them. */
-const settlement = reactive({ fields, meals })
+/** The settlement as typed: its times, odometer, report and day, and the meals per line of the per-diem table. */
+interface SettlementForm {
+  fields: Fields
+  meals: number[]
+}
+
+const BLANK: Fields = { left: '', returned: '', borderOut: '', borderIn: '', odometerStart: '', odometerEnd: '', report: '', settledOn: '' }
+
+/** The settlement without the meals, whose lines the times set. */
+function timedOf(trip: Trip, fields: Fields): TripSettlementDraft {
+  const abroad = trip.country !== HOME_COUNTRY
+  const byPrivateCar = trip.transport === 'private-car'
+  return {
+    ...fields,
+    borderOut: abroad ? fields.borderOut : '',
+    borderIn: abroad ? fields.borderIn : '',
+    odometerStart: byPrivateCar ? fields.odometerStart : '',
+    odometerEnd: byPrivateCar ? fields.odometerEnd : '',
+    meals: '',
+  }
+}
+
+/** How many lines of the per-diem table the times give, each of which takes its meals. */
+function mealLines(trip: Trip, fields: Fields): number {
+  const made = tripOfSettlement(trip, timedOf(trip, fields))
+  return 'made' in made ? (perDiemLineCount(made.made, ruleValue) ?? 0) : 0
+}
+
+const {
+  record: trip,
+  form,
+  leaving,
+  changed,
+  pageState,
+} = useEditPageForm({
+  books: state,
+  address: [() => route.query.trip],
+  adding: () => false,
+  named: () => (booked.value === null ? null : (tripFileNamed(hrDooWorkbook(booked.value).trips, route.query.trip)?.trip ?? null)),
+  fill: (shown): SettlementForm => {
+    const settled = shown!
+    const { meals: _meals, ...fields } = settlementDraftOf(settled)
+    return { fields, meals: Array.from({ length: mealLines(settled, fields) }, (_, index) => settled.meals[index] ?? 0) }
+  },
+})
+/** The fields as typed, or blank ones before the page has filled them. */
+const fields = computed(() => form.value?.fields ?? BLANK)
 
 const abroad = computed(() => trip.value !== null && trip.value.country !== HOME_COUNTRY)
 const byAir = computed(() => trip.value?.transport === 'plane')
 const byPrivateCar = computed(() => trip.value?.transport === 'private-car')
-
-/** The settlement without the meals, whose lines the times set. */
-const timed = computed((): TripSettlementDraft => ({
-  ...fields,
-  borderOut: abroad.value ? fields.borderOut : '',
-  borderIn: abroad.value ? fields.borderIn : '',
-  odometerStart: byPrivateCar.value ? fields.odometerStart : '',
-  odometerEnd: byPrivateCar.value ? fields.odometerEnd : '',
-  meals: '',
-}))
-
-const lines = computed(() => {
-  if (trip.value === null) return 0
-  const made = tripOfSettlement(trip.value, timed.value)
-  return 'made' in made ? (perDiemLineCount(made.made, ruleValue) ?? 0) : 0
-})
-
-const { form, leaving, changed, pageState } = useEditPageForm({
-  books: state,
-  address: [() => route.query.trip],
-  found: () => trip.value !== null,
-  fill: () => {
-    const shown = trip.value!
-    Object.assign(fields, settlementDraftOf(shown))
-    meals.value = Array.from({ length: lines.value }, (_, index) => shown.meals[index] ?? 0)
-    return settlement
-  },
-})
+const timed = computed(() => (trip.value === null ? { ...fields.value, meals: '' } : timedOf(trip.value, fields.value)))
+const lines = computed(() => (trip.value === null ? 0 : mealLines(trip.value, fields.value)))
 
 const mealItems = words.settlementPage.mealCounts.map((label, count) => ({ label, value: count }))
 
 watch(lines, (count) => {
-  meals.value = Array.from({ length: count }, (_, index) => meals.value[index] ?? 0)
+  const shown = form.value
+  if (shown !== null && shown.meals.length !== count) shown.meals = Array.from({ length: count }, (_, index) => shown.meals[index] ?? 0)
 })
 
 const draft = computed((): TripSettlementDraft => {
-  const counts = Array.from({ length: lines.value }, (_, index) => meals.value[index] ?? 0)
+  const counts = Array.from({ length: lines.value }, (_, index) => form.value?.meals[index] ?? 0)
   return { ...timed.value, meals: counts.some((count) => count > 0) ? counts.join(', ') : '' }
 })
 
-const errors = computed(() => ({
-  left: momentProblem(fields.left),
-  returned: momentProblem(fields.returned),
-  borderOut: abroad.value ? momentProblem(fields.borderOut) : null,
-  borderIn: abroad.value ? momentProblem(fields.borderIn) : null,
-  odometerStart: byPrivateCar.value ? wholeProblem(fields.odometerStart, 0, false) : null,
-  odometerEnd: byPrivateCar.value ? wholeProblem(fields.odometerEnd, 0, false) : null,
-  settledOn: dayProblem(fields.settledOn, false),
-}))
+const errors = computed(() => {
+  const typed = fields.value
+  return {
+    left: momentProblem(typed.left),
+    returned: momentProblem(typed.returned),
+    borderOut: abroad.value ? momentProblem(typed.borderOut) : null,
+    borderIn: abroad.value ? momentProblem(typed.borderIn) : null,
+    odometerStart: byPrivateCar.value ? wholeProblem(typed.odometerStart, 0, false) : null,
+    odometerEnd: byPrivateCar.value ? wholeProblem(typed.odometerEnd, 0, false) : null,
+    settledOn: dayProblem(typed.settledOn, false),
+  }
+})
 
 const refusal = computed(() => {
   if (trip.value === null) return null
@@ -166,7 +185,7 @@ async function save(): Promise<void> {
       </template>
       <p class="type-aside sm:col-span-2" data-testid="trip-meals">{{ lines === 0 ? words.settlementPage.mealsNeedTimes : words.settlementPage.meals }}</p>
       <UFormField v-for="line in lines" :key="line" :label="words.settlementPage.mealsOn(line)">
-        <USelect v-model="meals[line - 1]" :items="mealItems" class="w-full" />
+        <USelect v-model="form.meals[line - 1]" :items="mealItems" class="w-full" />
       </UFormField>
       <UFormField :label="words.settlementPage.report" class="sm:col-span-2">
         <UTextarea v-model="fields.report" :rows="3" autoresize class="w-full" data-testid="trip-report" />

@@ -119,6 +119,10 @@ const cutSelectTriggers = [
   'src/apps/spending/statements/presentation/RuleEditScreen.vue',
 ]
 
+// The edit pages that still hold their own record and opened fields, until they move onto useEditPageForm.
+// tests/editPageStateLint.spec.ts fails on one the rule no longer finds.
+export const editPageStateHolders = ['src/apps/investments/transactions/presentation/TransactionEditScreen.vue', 'src/apps/spending/entries/presentation/EntryEditScreen.vue']
+
 // Selects kuna/optional-selects finds that may stay as they are, each with its reason. Keyed by file, then by the select's
 // data-testid, its v-model or its first row's words. tests/optionalSelectsLint.spec.ts fails on an entry the rule no longer finds.
 export const optionalSelectsAllowed = {
@@ -362,6 +366,13 @@ export function kunaConfig(exempt) {
     { name: 'kuna/money-tone-colours', files: ['src/**/*.vue'], rules: { 'kuna/money-tone-colours': 'error' } },
     { name: 'kuna/picker-min-widths', files: ['src/**/*.vue'], rules: { 'kuna/picker-min-widths': 'error' } },
     { name: 'kuna/scroll-boxes', files: ['src/**/*.vue'], rules: { 'kuna/scroll-boxes': 'error' } },
+    { name: 'kuna/edit-page-fills', files: ['src/**/*.{ts,vue}'], rules: { 'kuna/edit-page-fills': 'error' } },
+    {
+      name: 'kuna/edit-page-state',
+      files: ['src/**/*.vue'],
+      ignores: editPageStateHolders,
+      rules: { 'kuna/edit-page-state': 'error' },
+    },
     { name: 'kuna/type-roles', files: ['src/**/*.vue'], ignores: ['src/shared/ui/**'], rules: { 'kuna/type-roles': ['error', { sizes: true }] } },
     { name: 'kuna/type-roles-shared-ui', files: ['src/shared/ui/**/*.vue'], rules: { 'kuna/type-roles': 'error' } },
     { name: 'kuna/shoot-at', files: ['scripts/**/*.mjs'], rules: { 'kuna/shoot-at': 'error' } },

@@ -41,7 +41,6 @@ import EditPage from '../../../../shared/ui/EditPage.vue'
 import FormGrid from '../../../../shared/ui/FormGrid.vue'
 import LabelsSelect from '../../../../shared/ui/LabelsSelect.vue'
 import OptionalSelect from '../../../../shared/ui/OptionalSelect.vue'
-import { useHeldRecord } from '../../../../shared/ui/detailsPage'
 import { useEditPageForm } from '../../../../shared/ui/useEditPageForm'
 import { useTried } from '../../../../shared/ui/useTried'
 
@@ -62,7 +61,6 @@ const adding = computed(() => route.path !== SPENDING_RULE_EDIT_ROUTE)
 /** The change waiting on whether the rows already in the book follow it, and whether it deletes the rule. */
 const asked = ref<RuleAsk | null>(null)
 const askOpen = ref(false)
-const named = computed(() => (adding.value || book.value === null ? null : ruleNamed(book.value.rules, route.query.rule)))
 
 const NO_CATEGORY = 'none'
 /** What the money goes to under Between my accounts: another account, the cash account of its currency, or a cash account's id. */
@@ -72,30 +70,31 @@ const created = ref<readonly Label[]>([])
 
 const address = [adding, () => route.query.rule]
 watch(address, () => (created.value = []))
-const { form, leaving, changed, pageState } = useEditPageForm({
+/** The rule while the page shows it, held while its question is open, so a sync under the question neither fills the form again nor shows a not-found state. */
+const {
+  record: rule,
+  form,
+  leaving,
+  changed,
+  pageState,
+} = useEditPageForm({
   books: store.state,
   address,
-  found: () => adding.value || named.value !== null,
+  adding: () => adding.value,
+  named: () => (adding.value || book.value === null ? null : ruleNamed(book.value.rules, route.query.rule)),
+  holding: () => askOpen.value,
+  fill: (shown) => ({
+    /** The picked category's id, or none for a rule that only labels, blank until one is picked, since a select item never holds a blank value. */
+    picked: shown === null ? '' : (shown.category ?? NO_CATEGORY),
+    conditions: shown === null ? [conditionField()] : shown.conditions.map(conditionField),
+    labels: shown?.labels ?? ([] as readonly RecordId[]),
+    stop: shown?.stop ?? false,
+    goesTo: shown?.withdrawal == null ? ANOTHER_ACCOUNT : (shown.withdrawal.cashAccount ?? CASH_BY_CURRENCY),
+    /** The loan or asset the rows are for as its link reads, or blank for none. */
+    pays: shown?.link == null ? '' : rowLinkText(shown.link),
+  }),
   compared: ({ conditions, ...fields }) => ({ ...fields, conditions: conditions.map(({ key: _key, ...condition }) => condition) }),
-  fill: () => {
-    const shown = named.value
-    return {
-      /** The picked category's id, or none for a rule that only labels, blank until one is picked, since a select item never holds a blank value. */
-      picked: shown === null ? '' : (shown.category ?? NO_CATEGORY),
-      conditions: shown === null ? [conditionField()] : shown.conditions.map(conditionField),
-      labels: shown?.labels ?? ([] as readonly RecordId[]),
-      stop: shown?.stop ?? false,
-      goesTo: shown?.withdrawal == null ? ANOTHER_ACCOUNT : (shown.withdrawal.cashAccount ?? CASH_BY_CURRENCY),
-      /** The loan or asset the rows are for as its link reads, or blank for none. */
-      pays: shown?.link == null ? '' : rowLinkText(shown.link),
-    }
-  },
 })
-/** The rule while the page shows it, held while its question is open and while a save or delete leaves, so the page shows no not-found state before it leaves. */
-const { record: rule } = useHeldRecord(
-  () => named.value,
-  () => leaving.value || askOpen.value,
-)
 
 const accountName = (id: string): string => book.value?.accounts.find((account) => account.id === id)?.name ?? ''
 const ruleName = computed(() => (rule.value === null ? '' : ruleTestOf(rule.value, accountName)))

@@ -14,12 +14,12 @@ import { useSpendingBooks } from '../../workbook/application/spendingStore'
 import { currencyCodeOf, EURO } from '../../../../shared/money/currencyCode'
 import { likeliestHeaderRow } from '../../../../shared/recipes/domain/headerRow'
 import { draftOfRecipe } from '../../../../shared/recipes/domain/tableRecipeDraft'
+import type { SavedRecipe } from '../../../../shared/recipes/domain/savedRecipe'
 import type { TableRecipeDraft } from '../../../../shared/recipes/domain/tableRecipeDraft'
 import { NO_RECIPE_ERRORS, recipeErrorsOf } from '../../../../shared/recipes/presentation/recipeErrors'
 import RecipeEditPage from '../../../../shared/recipes/presentation/RecipeEditPage.vue'
 import type { RecipeForm } from '../../../../shared/recipes/presentation/RecipeEditPage.vue'
 import { useRecordWrites } from '../../../../shared/storage/presentation/useRecordWrites'
-import { useHeldRecord } from '../../../../shared/ui/detailsPage'
 import { useEditPageForm } from '../../../../shared/ui/useEditPageForm'
 
 /**
@@ -40,26 +40,29 @@ const adding = computed(() => route.path !== SPENDING_RECIPE_EDIT_ROUTE)
 const fromImport = computed(() => recipeFromImport(route.query))
 const named = computed(() => (adding.value || book.value === null ? null : recipeNamed(book.value.recipes, route.query.recipe)))
 /** The recipe as the editor holds it, or null for one written in a way the editor cannot hold, which only its page deletes. */
-const editable = computed(() => (named.value === null ? null : draftOfRecipe(named.value.recipe, STATEMENT_RECIPE_FIELDS)))
-const { form, leaving, changed, pageState } = useEditPageForm({
+const draftOf = (shown: SavedRecipe): TableRecipeDraft | null => draftOfRecipe(shown.recipe, STATEMENT_RECIPE_FIELDS)
+const {
+  record: recipe,
+  form,
+  leaving,
+  changed,
+  pageState,
+} = useEditPageForm({
   books: store.state,
   address: [adding, () => route.query.recipe],
-  found: () => adding.value || editable.value !== null,
-  fill: (): RecipeForm => ({
-    draft: editable.value ?? NEW_DRAFT,
-    bank: named.value?.bank ?? '',
-    currency: named.value === null ? EURO : (named.value.currency ?? ''),
+  adding: () => adding.value,
+  named: () => (named.value === null || draftOf(named.value) === null ? null : named.value),
+  fill: (shown): RecipeForm => ({
+    draft: (shown === null ? null : draftOf(shown)) ?? NEW_DRAFT,
+    bank: shown?.bank ?? '',
+    currency: shown === null ? EURO : (shown.currency ?? ''),
   }),
 })
-/** The recipe while the page shows it, held while a save or delete leaves, so its title and Delete stay until the page is gone. */
-const { record: recipe } = useHeldRecord(
-  () => named.value,
-  () => leaving.value,
-)
 
 const back = computed(() => {
   if (fromImport.value) return { to: SPENDING_IMPORT_LINK, label: words.tabs.import }
-  return recipe.value === null ? { to: SPENDING_SETTINGS_ROUTE, label: screenWords.settings } : { to: recipeLink(recipe.value), label: recipe.value.recipe.name }
+  const shown = recipe.value ?? named.value
+  return shown === null ? { to: SPENDING_SETTINGS_ROUTE, label: screenWords.settings } : { to: recipeLink(shown), label: shown.recipe.name }
 })
 const missing = { title: screenWords.recipe, line: recipeWords.page.missing, description: recipeWords.page.missingHelp, icon: 'i-lucide-file-x' }
 

@@ -22,7 +22,7 @@ import type { NewAccountStart } from '../../overview/presentation/spendingLinks'
 import { words as screenWords } from '../../screenWords'
 import { useSpendingBooks } from '../../workbook/application/spendingStore'
 import { ACCOUNT_KINDS, BY_HAND_SOURCES, NEW_ACCOUNT_DEFAULTS, SPENDING_SOURCES, bankLinkOffered, cardsOfText, cardsText, periodsSince, sourcesRefusal } from '../../workbook/domain/account'
-import type { AccountKind, SpendingSource } from '../../workbook/domain/account'
+import type { Account, AccountKind, SpendingSource } from '../../workbook/domain/account'
 import { bankNamesOf } from '../domain/bankNames'
 import { words as spendingWords } from '../../words'
 import { civilDate, parseCivilDate, today } from '../../../../shared/calendar/civilDate'
@@ -39,7 +39,6 @@ import EditPage from '../../../../shared/ui/EditPage.vue'
 import FormGrid from '../../../../shared/ui/FormGrid.vue'
 import MoneyInput from '../../../../shared/ui/MoneyInput.vue'
 import SourceHandoverAlert from '../../../../shared/ui/SourceHandoverAlert.vue'
-import { useHeldRecord } from '../../../../shared/ui/detailsPage'
 import { useEditPageForm } from '../../../../shared/ui/useEditPageForm'
 import { useTried } from '../../../../shared/ui/useTried'
 import { TONE_ICONS } from '../../../../shared/ui/toneText'
@@ -56,11 +55,9 @@ const route = useRoute()
 const page = useTemplateRef('page')
 
 const adding = computed(() => route.path !== SPENDING_ACCOUNT_EDIT_ROUTE)
-const named = computed(() => (adding.value || state.workbook === null ? null : accountNamed(state.workbook.accounts, route.query.account)))
 
 /** The account's fields, or a new one's from what the address starts it with. The opening is typed as an amount of zero or more, since a phone's number pad has no minus, and `overdrawn` says it was below zero. */
-function fillAccount(): AccountForm {
-  const shown = named.value
+function fillAccount(shown: Account | null): AccountForm {
   const start: NewAccountStart = adding.value ? newAccountStartNamed(route.query) : {}
   return {
     name: shown?.name ?? '',
@@ -93,17 +90,19 @@ function openingFields(amount: AccountMoney | null): { opening: string; overdraw
   return amount === null ? { opening: '', overdrawn: false } : { opening: amountForTyping(absAccountMoney(amount)), overdrawn: amount < 0 }
 }
 
-const { form, leaving, changed, pageState } = useEditPageForm({
+const {
+  record: account,
+  form,
+  leaving,
+  changed,
+  pageState,
+} = useEditPageForm({
   books: state,
   address: [adding, () => route.query.account],
-  found: () => adding.value || named.value !== null,
+  adding: () => adding.value,
+  named: () => (adding.value || state.workbook === null ? null : accountNamed(state.workbook.accounts, route.query.account)),
   fill: fillAccount,
 })
-/** The account while the page shows it, held while a save or delete leaves, so its title and Delete stay until the page is gone. */
-const { record: account } = useHeldRecord(
-  () => named.value,
-  () => leaving.value,
-)
 const back = computed(() => (adding.value || account.value === null ? { to: SPENDING_ACCOUNTS_ROUTE, label: words.allAccounts } : { to: accountLink(account.value), label: account.value.name }))
 const missing = { title: screenWords.account, line: words.missing, icon: 'i-lucide-landmark' }
 const focus = computed(() => {
@@ -114,7 +113,7 @@ const focus = computed(() => {
 const KIND_OPTIONS = ACCOUNT_KINDS.map((kind) => ({ value: kind, label: words.kinds[kind] }))
 
 /** The form as typed, or a new account's before the page has filled it. */
-const fields = computed(() => form.value ?? fillAccount())
+const fields = computed(() => form.value ?? fillAccount(account.value))
 const kind = computed(() => fields.value.kind)
 const periods = computed(() => fields.value.periods)
 const { tried, markTried } = useTried()

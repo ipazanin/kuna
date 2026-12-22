@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, useTemplateRef } from 'vue'
+import { computed, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UFormField from '@nuxt/ui/components/FormField.vue'
@@ -43,6 +43,7 @@ import { hrDooWorkbook } from '../domain/hrDooPart'
 import { OWNER_ADVANCE_WRITES } from '../domain/hrDooWrites'
 import { ownerAdvances, unaccountedCost } from '../domain/ownerAdvances'
 import type { UnaccountedReimbursement } from '../domain/ownerAdvances'
+import type { OwnerAdvanceEntry } from '../domain/ownerAdvancesReading'
 import { advanceName } from './advanceName'
 import { COMPANY_ADVANCE_NEW_ROUTE, OWED_LINK, advanceIdNamed, advanceLink, itemNamed } from './ownerLinks'
 import { words } from './words'
@@ -103,10 +104,8 @@ function startOfNew(): AdvanceForm {
   return { date: cost.date, amount: amountForTyping(cost.amount), description: cost.description, category: '', ownerShare: '', paidBackBy: [cost.paidBackBy], labels: [] }
 }
 
-/** The form the page fills: the advance's fields, or a new one's start. Labels typed for the last form are forgotten. */
-function formOfAdvance(): AdvanceForm {
-  typed.forget()
-  const read = stored.value
+/** The form the page fills: the advance's fields, or a new one's start. */
+function formOfAdvance(read: OwnerAdvanceEntry | null): AdvanceForm {
   if (read === null) return startOfNew()
   return {
     date: read.date,
@@ -119,10 +118,13 @@ function formOfAdvance(): AdvanceForm {
   }
 }
 
+const address = [adding, id]
+watch(address, () => typed.forget())
 const { form, leaving, changed, pageState } = useEditPageForm({
   books: state,
-  address: [adding, id],
-  found: () => adding.value || stored.value !== null,
+  address,
+  adding: () => adding.value,
+  named: () => stored.value,
   fill: formOfAdvance,
 })
 const named = computed(() => (stored.value === null ? '' : advanceName(stored.value, names.value)))

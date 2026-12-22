@@ -12,13 +12,13 @@ import { words as transactionWords } from '../../transactions/presentation/words
 import { accountBankNames } from '../../workbook/domain/accountBanks'
 import { useWorkbook } from '../../workbook/application/workbookStore'
 import { currencyCodeOf } from '../../../../shared/money/currencyCode'
+import type { SavedRecipe } from '../../../../shared/recipes/domain/savedRecipe'
 import { draftOfRecipe } from '../../../../shared/recipes/domain/tableRecipeDraft'
 import type { TableRecipeDraft } from '../../../../shared/recipes/domain/tableRecipeDraft'
 import { NO_RECIPE_ERRORS, recipeErrorsOf } from '../../../../shared/recipes/presentation/recipeErrors'
 import RecipeEditPage from '../../../../shared/recipes/presentation/RecipeEditPage.vue'
 import type { RecipeForm } from '../../../../shared/recipes/presentation/RecipeEditPage.vue'
 import { useRecordWrites } from '../../../../shared/storage/presentation/useRecordWrites'
-import { useHeldRecord } from '../../../../shared/ui/detailsPage'
 import { useEditPageForm } from '../../../../shared/ui/useEditPageForm'
 
 /**
@@ -39,7 +39,7 @@ const workbook = computed(() => store.state.workbook)
 const adding = computed(() => route.path !== COMPANY_RECIPE_EDIT_ROUTE)
 const named = computed(() => (adding.value || workbook.value === null ? null : recipeNamed(workbook.value.recipes, route.query.recipe)))
 /** The recipe as the editor holds it, or null for one written in a way the editor cannot hold. */
-const editable = computed(() => (named.value === null ? null : draftOfRecipe(named.value.recipe, TABLE_RECIPE_FIELDS)))
+const draftOf = (shown: SavedRecipe): TableRecipeDraft | null => draftOfRecipe(shown.recipe, TABLE_RECIPE_FIELDS)
 
 /** The cells of the file Import holds while the page edits the recipe for it: a new one, or the one Import reads the file with. */
 function heldCellsFor(shown: { readonly id: unknown } | null) {
@@ -48,35 +48,38 @@ function heldCellsFor(shown: { readonly id: unknown } | null) {
 }
 
 /** The recipe's fields, or a new one's from the held file's look with the bank and currency of the account the file names. */
-function fillRecipe(): RecipeForm {
+function fillRecipe(shown: SavedRecipe | null): RecipeForm {
   const book = workbook.value
-  const fileCells = heldCellsFor(named.value)
+  const fileCells = heldCellsFor(shown)
   const account = fileCells === null || book === null ? null : accountNamedIn(fileCells, book.accounts)
   return {
-    draft: editable.value ?? (fileCells === null ? null : fileShapeOf(fileCells)?.guess) ?? EMPTY_DRAFT,
-    bank: named.value?.bank ?? account?.bank ?? '',
-    currency: named.value?.currency ?? (account?.currency || (book?.settings.currency ?? '')),
+    draft: (shown === null ? null : draftOf(shown)) ?? (fileCells === null ? null : fileShapeOf(fileCells)?.guess) ?? EMPTY_DRAFT,
+    bank: shown?.bank ?? account?.bank ?? '',
+    currency: shown?.currency ?? (account?.currency || (book?.settings.currency ?? '')),
   }
 }
 
-const { form, leaving, changed, pageState } = useEditPageForm({
+const {
+  record: recipe,
+  form,
+  leaving,
+  changed,
+  pageState,
+} = useEditPageForm({
   books: store.state,
   address: [adding, () => route.query.recipe],
-  found: () => adding.value || editable.value !== null,
+  adding: () => adding.value,
+  named: () => (named.value === null || draftOf(named.value) === null ? null : named.value),
   fill: fillRecipe,
 })
-/** The recipe while the page shows it, held while a save or delete leaves, so its title and Delete stay until the page is gone. */
-const { record: recipe } = useHeldRecord(
-  () => named.value,
-  () => leaving.value,
-)
 
 const cells = computed(() => heldCellsFor(recipe.value))
 const forHeldFile = computed(() => cells.value !== null)
 /** Back and Save both go to Import for a new recipe or the held file's recipe, and otherwise back to the recipe's own page. */
-const back = computed(() =>
-  recipe.value === null || forHeldFile.value ? { to: COMPANY_IMPORT_LINK, label: transactionWords.tabs.import } : { to: recipeLink(recipe.value), label: recipe.value.recipe.name },
-)
+const back = computed(() => {
+  const shown = recipe.value ?? named.value
+  return shown === null || forHeldFile.value ? { to: COMPANY_IMPORT_LINK, label: transactionWords.tabs.import } : { to: recipeLink(shown), label: shown.recipe.name }
+})
 const missing = { title: words.recipe.title, line: words.recipe.missing, description: words.recipe.missingHelp, icon: 'i-lucide-file-x' }
 
 const shape = computed(() => (cells.value === null ? null : fileShapeOf(cells.value)))

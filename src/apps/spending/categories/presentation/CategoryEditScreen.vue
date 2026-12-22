@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef } from 'vue'
+import { computed, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UFormField from '@nuxt/ui/components/FormField.vue'
@@ -28,7 +28,6 @@ import AppDialog from '../../../../shared/ui/AppDialog.vue'
 import ColourSwatchPicker from '../../../../shared/ui/ColourSwatchPicker.vue'
 import EditPage from '../../../../shared/ui/EditPage.vue'
 import FormGrid from '../../../../shared/ui/FormGrid.vue'
-import { useHeldRecord } from '../../../../shared/ui/detailsPage'
 import { useEditPageForm } from '../../../../shared/ui/useEditPageForm'
 import { useTried } from '../../../../shared/ui/useTried'
 
@@ -44,27 +43,35 @@ const page = useTemplateRef('page')
 
 const categories = computed(() => store.state.workbook?.categories ?? [])
 const editing = computed(() => route.path === SPENDING_CATEGORY_EDIT_ROUTE)
-const named = computed(() => (editing.value ? categoryNamed(categories.value, route.query.category) : null))
 /** The group a new category goes in, or null for a new group. */
 const group = computed(() => (editing.value ? null : categoryNamed(categories.value, route.query.group)))
 
-/** The category the page starts from: the one to change, or a new one with an id of its own. */
-const start = ref<Category>(newCategory({ name: '', kind: 'spending', parent: null, order: 0, colour: '', ...NEW_CATEGORY_DEFAULTS }))
+const blankCategory = (): Category => newCategory({ name: '', kind: 'spending', parent: null, order: 0, colour: '', ...NEW_CATEGORY_DEFAULTS })
+const address = [editing, () => route.query.category, () => route.query.group]
+/** A new category with an id of its own, made again for each address. */
+const blank = shallowRef(blankCategory())
+watch(address, () => (blank.value = blankCategory()))
+/** A new category in the group the address names. */
+const added = computed((): Category => ({ ...blank.value, kind: group.value?.kind ?? 'spending', parent: group.value?.id ?? null }))
 
-const { form, leaving, changed, pageState } = useEditPageForm({
+const {
+  record: before,
+  form,
+  leaving,
+  changed,
+  pageState,
+} = useEditPageForm({
   books: store.state,
-  address: [editing, () => route.query.category, () => route.query.group],
-  found: () => !editing.value || named.value !== null,
-  fill: () => {
-    start.value = named.value ?? newCategory({ name: '', kind: group.value?.kind ?? 'spending', parent: group.value?.id ?? null, order: 0, colour: '', ...NEW_CATEGORY_DEFAULTS })
-    return { name: start.value.name, parent: start.value.parent, colour: start.value.colour, hidden: start.value.hidden }
+  address,
+  adding: () => !editing.value,
+  named: () => (editing.value ? categoryNamed(categories.value, route.query.category) : null),
+  fill: (shown) => {
+    const category = shown ?? added.value
+    return { name: category.name, parent: category.parent, colour: category.colour, hidden: category.hidden }
   },
 })
-/** The category to change, held while a save or delete leaves, so the page shows no not-found state before it leaves. */
-const { record: before } = useHeldRecord(
-  () => named.value,
-  () => leaving.value,
-)
+/** The category the page starts from: the one to change, or a new one. */
+const start = computed(() => before.value ?? added.value)
 const fixed = computed(() => before.value !== null && isFixedKind(before.value.kind))
 
 const back = computed(() => (before.value === null ? { to: SPENDING_SORTING_ROUTE, label: words.page.allCategories } : { to: categoryLink(before.value), label: before.value.name }))

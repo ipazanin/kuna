@@ -36,7 +36,6 @@ import FormGrid from '../../../../shared/ui/FormGrid.vue'
 import LabelsSelect from '../../../../shared/ui/LabelsSelect.vue'
 import MoneyInput from '../../../../shared/ui/MoneyInput.vue'
 import SplitPart from '../../../../shared/ui/SplitPart.vue'
-import { useHeldRecord } from '../../../../shared/ui/detailsPage'
 import { useEditPageForm } from '../../../../shared/ui/useEditPageForm'
 import { useTried } from '../../../../shared/ui/useTried'
 import { words as uiWords } from '../../../../shared/ui/words'
@@ -59,13 +58,10 @@ interface PartField {
   labels: readonly RecordId[]
 }
 
-let keys = 0
-const partField = (fields: Omit<PartField, 'key'>): PartField => ({ ...fields, key: (keys += 1) })
-const blankPart = (): PartField => partField({ amount: '', category: '', note: '', labels: [] })
+const blankPart = (key: number): PartField => ({ key, amount: '', category: '', note: '', labels: [] })
 
 const book = computed(() => store.state.workbook)
 const editing = computed(() => route.path === SPENDING_QUICK_ADD_EDIT_ROUTE)
-const named = computed(() => (!editing.value || book.value === null ? null : quickAddNamed(shortcutsWithParts(book.value), route.query['quick-add'])))
 const created = ref<readonly Label[]>([])
 
 /** The accounts a quick add can write to: those that take rows by hand today, and the one it names already. */
@@ -77,28 +73,29 @@ function accountItemsFor(shown: ShortcutWithParts | null) {
 
 const address = [editing, () => route.query['quick-add']]
 watch(address, () => (created.value = []))
-const { form, leaving, changed, pageState } = useEditPageForm({
+const {
+  record: held,
+  form,
+  leaving,
+  changed,
+  pageState,
+} = useEditPageForm({
   books: store.state,
   address,
-  found: () => !editing.value || named.value !== null,
+  adding: () => !editing.value,
+  named: () => (!editing.value || book.value === null ? null : quickAddNamed(shortcutsWithParts(book.value), route.query['quick-add'])),
+  fill: (shown) => ({
+    name: shown?.shortcut.name ?? '',
+    account: shown?.shortcut.account ?? accountItemsFor(null)[0]?.value ?? '',
+    payee: shown?.shortcut.payee ?? '',
+    kind: (shown?.parts[0]?.amount ?? -1) < 0 ? ('out' as const) : ('in' as const),
+    parts:
+      shown === null
+        ? [blankPart(1)]
+        : shown.parts.map((part, place): PartField => ({ key: place + 1, amount: amountForTyping(absAccountMoney(part.amount)), category: part.category, note: part.note, labels: part.labels })),
+  }),
   compared: ({ parts, ...fields }) => ({ ...fields, parts: parts.map(({ key: _key, ...part }) => part) }),
-  fill: () => {
-    const shown = named.value
-    return {
-      name: shown?.shortcut.name ?? '',
-      account: shown?.shortcut.account ?? accountItemsFor(null)[0]?.value ?? '',
-      payee: shown?.shortcut.payee ?? '',
-      kind: (shown?.parts[0]?.amount ?? -1) < 0 ? ('out' as const) : ('in' as const),
-      parts:
-        shown === null ? [blankPart()] : shown.parts.map((part) => partField({ amount: amountForTyping(absAccountMoney(part.amount)), category: part.category, note: part.note, labels: part.labels })),
-    }
-  },
 })
-/** The quick add to change, held while a save or delete leaves, so the page shows no not-found state before it leaves. */
-const { record: held } = useHeldRecord(
-  () => named.value,
-  () => leaving.value,
-)
 const heldName = computed(() => (held.value === null ? '' : held.value.shortcut.name === '' ? held.value.shortcut.payee : held.value.shortcut.name))
 const back = computed(() => (held.value === null ? { to: SPENDING_QUICK_ADDS_ROUTE, label: words.page.allQuickAdds } : { to: quickAddLink(held.value.shortcut), label: heldName.value }))
 const missing = { title: screenWords.quickAdd, line: words.page.missing, description: words.page.missingHelp, icon: 'i-lucide-zap' }
@@ -186,7 +183,7 @@ const draft = computed((): ShortcutDraft | null => {
 })
 
 function addPart(): void {
-  if (form.value !== null) form.value.parts = [...form.value.parts, blankPart()]
+  if (form.value !== null) form.value.parts = [...form.value.parts, blankPart(Math.max(0, ...form.value.parts.map((part) => part.key)) + 1)]
 }
 
 function removePart(key: number): void {

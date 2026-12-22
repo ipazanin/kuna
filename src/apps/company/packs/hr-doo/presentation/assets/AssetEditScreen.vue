@@ -80,8 +80,9 @@ function formOf(record: ReadRecord<Asset> | null): AssetForm {
 const { form, leaving, changed, pageState } = useEditPageForm({
   books: state,
   address: [adding, id],
-  found: () => adding.value || stored.value !== null,
-  fill: () => formOf(stored.value),
+  adding: () => adding.value,
+  named: () => stored.value,
+  fill: formOf,
 })
 const named = computed(() => stored.value?.record.name ?? '')
 const back = computed(() => (adding.value || stored.value === null ? { to: ASSETS_LINK, label: words.assetPage.allAssets } : { to: assetLink(stored.value.record), label: named.value }))

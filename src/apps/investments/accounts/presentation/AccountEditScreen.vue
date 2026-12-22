@@ -33,7 +33,6 @@ import EditPage from '../../../../shared/ui/EditPage.vue'
 import FormGrid from '../../../../shared/ui/FormGrid.vue'
 import NoteLine from '../../../../shared/ui/NoteLine.vue'
 import SourceHandoverAlert from '../../../../shared/ui/SourceHandoverAlert.vue'
-import { useHeldRecord } from '../../../../shared/ui/detailsPage'
 import { useEditPageForm } from '../../../../shared/ui/useEditPageForm'
 import { useTried } from '../../../../shared/ui/useTried'
 
@@ -53,7 +52,6 @@ const book = computed(() => state.workbook?.book ?? null)
 const adding = computed(() => route.path !== ACCOUNT_EDIT_ROUTE)
 const picked = computed(() => (adding.value ? pickedFieldOf(route.query) : null))
 const transactionPage = useHeldTransactionPage()
-const named = computed(() => (adding.value || book.value === null ? null : accountNamed(book.value.accounts, route.query.account)))
 
 /** Where an account's rows come from now, as the file says or, for one that does not say, as Kuna reads it. Null for a new one. */
 function sourcesOf(shown: InvestmentAccount | null): InvestmentAccount['sources'] {
@@ -66,17 +64,19 @@ interface AccountForm {
   periods: readonly PeriodDraft<InvestmentSource>[]
 }
 
-const { form, leaving, changed, pageState } = useEditPageForm({
+const {
+  record: account,
+  form,
+  leaving,
+  changed,
+  pageState,
+} = useEditPageForm({
   books: state,
   address: [adding, () => route.query.account],
-  found: () => adding.value || named.value !== null,
-  fill: (): AccountForm => ({ name: named.value?.name ?? '', note: named.value?.note ?? '', periods: draftsOfPeriods(sourcesOf(named.value) ?? BY_HAND_SOURCES) }),
+  adding: () => adding.value,
+  named: () => (adding.value || book.value === null ? null : accountNamed(book.value.accounts, route.query.account)),
+  fill: (shown): AccountForm => ({ name: shown?.name ?? '', note: shown?.note ?? '', periods: draftsOfPeriods(sourcesOf(shown) ?? BY_HAND_SOURCES) }),
 })
-/** The account while the page shows it, held while a save or delete leaves, so its title and Delete stay until the page is gone. */
-const { record: account } = useHeldRecord(
-  () => named.value,
-  () => leaving.value,
-)
 const back = computed(() => {
   if (picked.value !== null) return { to: transactionPage ?? TRANSACTIONS_ROUTE, label: transactionWords.page.backToTransaction }
   return account.value === null ? { to: ACCOUNTS_LINK, label: accountWords.page.allAccounts } : { to: accountLink(account.value), label: account.value.name }

@@ -27,7 +27,6 @@ import NoteLine from '../../../../shared/ui/NoteLine.vue'
 import EditPage from '../../../../shared/ui/EditPage.vue'
 import FormGrid from '../../../../shared/ui/FormGrid.vue'
 import MoneyInput from '../../../../shared/ui/MoneyInput.vue'
-import { useHeldRecord } from '../../../../shared/ui/detailsPage'
 import { useEditPageForm } from '../../../../shared/ui/useEditPageForm'
 import { useTried } from '../../../../shared/ui/useTried'
 
@@ -57,20 +56,21 @@ function formOf(movement: Movement | null): MovementForm {
 }
 
 const adding = computed(() => route.path !== MOVEMENT_EDIT_ROUTE)
-const named = computed(() => (adding.value || state.workbook === null ? null : movementNamed(state.workbook, route.query.movement)))
 /** The loan a new movement goes on. */
 const addedTo = computed(() => (!adding.value || state.workbook === null ? null : informalLoanNamed(state.workbook, route.query.loan)))
-const { form, leaving, changed, pageState } = useEditPageForm({
+const {
+  record: editing,
+  form,
+  leaving,
+  changed,
+  pageState,
+} = useEditPageForm({
   books: state,
   address: [adding, () => route.query.loan, () => route.query.movement],
-  found: () => (adding.value ? addedTo.value : named.value) !== null,
-  fill: () => formOf(named.value?.movement ?? null),
+  adding: () => addedTo.value !== null,
+  named: () => (adding.value || state.workbook === null ? null : movementNamed(state.workbook, route.query.movement)),
+  fill: (shown) => formOf(shown?.movement ?? null),
 })
-/** The movement while the page shows it, held while a save or delete leaves, so its title and Delete stay until the page is gone. */
-const { record: editing } = useHeldRecord(
-  () => named.value,
-  () => leaving.value,
-)
 const owner = computed(() => (editing.value === null ? null : owningEntry(movementEntries(), editing.value.movement)))
 const ownedNoteId = useId()
 const ownedNote = computed(() => (owner.value === null ? undefined : ownedNoteId))

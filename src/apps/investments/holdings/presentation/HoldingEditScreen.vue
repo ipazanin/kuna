@@ -32,7 +32,6 @@ import { newRecordId, recordIdOf } from '../../../../shared/storage/domain/recor
 import { useRecordWrites } from '../../../../shared/storage/presentation/useRecordWrites'
 import EditPage from '../../../../shared/ui/EditPage.vue'
 import FormGrid from '../../../../shared/ui/FormGrid.vue'
-import { useHeldRecord } from '../../../../shared/ui/detailsPage'
 import { useEditPageForm } from '../../../../shared/ui/useEditPageForm'
 import { useTried } from '../../../../shared/ui/useTried'
 
@@ -55,24 +54,25 @@ const adding = computed(() => route.path !== HOLDING_EDIT_ROUTE)
 const asBenchmark = computed(() => adding.value && addsBenchmark(route.query))
 const picked = computed(() => (adding.value ? pickedFieldOf(route.query) : null))
 const transactionPage = useHeldTransactionPage()
-const named = computed(() => (adding.value || book.value === null ? null : instrumentNamed(book.value.instruments, route.query.instrument)))
 
 interface HoldingForm {
   texts: InstrumentTexts
   mixTexts: FundMixTexts
 }
 
-const { form, leaving, changed, pageState } = useEditPageForm({
+const {
+  record: instrument,
+  form,
+  leaving,
+  changed,
+  pageState,
+} = useEditPageForm({
   books: state,
   address: [adding, () => route.query.instrument],
-  found: () => adding.value || named.value !== null,
-  fill: (): HoldingForm => ({ texts: instrumentTexts(named.value), mixTexts: fundMixTexts(linesOf(named.value)) }),
+  adding: () => adding.value,
+  named: () => (adding.value || book.value === null ? null : instrumentNamed(book.value.instruments, route.query.instrument)),
+  fill: (shown): HoldingForm => ({ texts: instrumentTexts(shown), mixTexts: fundMixTexts(linesOf(shown)) }),
 })
-/** The holding while the page shows it, held while a save or delete leaves, so its title and Delete stay until the page is gone. */
-const { record: instrument } = useHeldRecord(
-  () => named.value,
-  () => leaving.value,
-)
 const back = computed(() => {
   if (picked.value !== null) return { to: transactionPage ?? TRANSACTIONS_ROUTE, label: transactionWords.page.backToTransaction }
   if (asBenchmark.value) return { to: INVESTMENTS_GENERAL_ROUTE, label: settingsWords.title }

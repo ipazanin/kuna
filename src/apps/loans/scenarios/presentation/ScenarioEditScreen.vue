@@ -35,7 +35,6 @@ import EditPage from '../../../../shared/ui/EditPage.vue'
 import FactGrid from '../../../../shared/ui/FactGrid.vue'
 import NoteLine from '../../../../shared/ui/NoteLine.vue'
 import SparkLine from '../../../../shared/ui/SparkLine.vue'
-import { useHeldRecord } from '../../../../shared/ui/detailsPage'
 import { useEditPageForm } from '../../../../shared/ui/useEditPageForm'
 import { TONE_ICONS } from '../../../../shared/ui/toneText'
 import { useTried } from '../../../../shared/ui/useTried'
@@ -62,21 +61,25 @@ interface ScenarioForm {
 }
 
 const adding = computed(() => route.path !== SCENARIO_EDIT_ROUTE)
-const named = computed(() => (adding.value || state.workbook === null ? null : offerNamed(state.workbook, route.query.scenario)))
-let nextId = 0
-
 const address = [adding, () => route.query.scenario]
-const { form, opened, leaving, changed, pageState } = useEditPageForm({
+const {
+  record: editing,
+  form,
+  opened,
+  leaving,
+  changed,
+  pageState,
+} = useEditPageForm({
   books: state,
   address,
-  found: () => adding.value || named.value !== null,
-  compared: ({ offer, blocks }) => ({ offer, blocks: blocks.map(({ id: _id, ...block }) => block) }),
-  fill: (): ScenarioForm => {
-    const book = named.value
+  adding: () => adding.value,
+  named: () => (adding.value || state.workbook === null ? null : offerNamed(state.workbook, route.query.scenario)),
+  fill: (book): ScenarioForm => {
     const terms = book?.scenario.start.kind === 'offer' ? book.scenario.start.terms : null
     const { texts, later } = offerTexts(book?.scenario.name ?? '', terms, book?.changes ?? [], day)
-    return { offer: texts, blocks: later.map((change) => changeTextsOf((nextId += 1), change)) }
+    return { offer: texts, blocks: later.map((change, place) => changeTextsOf(place + 1, change)) }
   },
+  compared: ({ offer, blocks }) => ({ offer, blocks: blocks.map(({ id: _id, ...block }) => block) }),
 })
 const openBlock = ref<number | null>(null)
 /** Whether More terms is open as the person left it, or null to open it when the offer fills a field there or holds a change. */
@@ -89,11 +92,6 @@ watch(address, () => {
   openBlock.value = null
   morePicked.value = null
 })
-/** The offer while the page shows it, held while a save or delete leaves, so its title and Delete stay until the page is gone. */
-const { record: editing } = useHeldRecord(
-  () => named.value,
-  () => leaving.value,
-)
 /** The comparison Scenarios had when New scenario was pressed, which Save and the link back keep. */
 const comparison = computed(() => scenariosQueryOf(route.query))
 const back = computed(() =>
@@ -151,7 +149,7 @@ function leftAfterOf(block: ChangeTexts): number | null {
 
 function add(kind: (typeof ADDABLE)[number]): void {
   if (form.value === null) return
-  const block = blankChange((nextId += 1), kind, dues.value[0]?.date ?? null, null)
+  const block = blankChange(Math.max(0, ...form.value.blocks.map((held) => held.id)) + 1, kind, dues.value[0]?.date ?? null, null)
   form.value.blocks = [...form.value.blocks, block]
   openBlock.value = block.id
 }

@@ -7,7 +7,8 @@ import UButton from '@nuxt/ui/components/Button.vue'
 import { waitingRowsSettledBySave, writeRuleSave } from '../application/ruleWrites'
 import { useRulesChangePreview } from '../application/useRulesChange'
 import { draftChange, draftOfRule } from '../domain/ruleDraft'
-import type { EditedRule, RuleDraft } from '../domain/ruleDraft'
+import type { Rule } from '../domain/rule'
+import type { EditedRule } from '../domain/ruleDraft'
 import type { CategoryCount } from '../domain/ruleCoverage'
 import type { RulesTabChange } from '../domain/rulesTabChange'
 import { rulesChangeInWords } from '../domain/ruleSummary'
@@ -29,7 +30,6 @@ import { recordsOf } from '../../../../shared/storage/domain/recordsRead'
 import { useRecordWrites } from '../../../../shared/storage/presentation/useRecordWrites'
 import { plural } from '../../../../shared/text/translation'
 import EditPage from '../../../../shared/ui/EditPage.vue'
-import { useHeldRecord } from '../../../../shared/ui/detailsPage'
 import { useEditPageForm } from '../../../../shared/ui/useEditPageForm'
 
 /**
@@ -46,40 +46,57 @@ const route = useRoute()
 const page = useTemplateRef('page')
 
 const adding = computed(() => route.path !== COMPANY_RULE_EDIT_ROUTE)
-const named = computed(() => (adding.value || state.workbook === null ? null : ruleNamed(state.workbook.rules, route.query.rule)))
 const edited = ref<EditedRule | null>(null)
 const from = ref('')
 const split = ref<readonly CategoryCount[]>([])
 const accepted = ref(false)
 const typed = useTypedLabels()
+const deleteOpen = ref(false)
 
-/** The rule's draft, or one the address drafts a new rule from, with what the page shows beside it. */
-function fillRule(): { draft: RuleDraft | null } {
+/** What the page fills from: the rule's draft as the books hold it, or the draft of a new rule the address names its start of. */
+function sourcesOf(shown: Rule | null) {
   const workbook = state.workbook
   const records = state.records
-  if (workbook === null || records === null) return { draft: null }
-  const shown = named.value
-  const source = shown === null ? null : draftOfRule(shown, recordsOf(records.rules), workbook.rules)
-  const started = adding.value ? newRuleSource(workbook, route.query) : null
-  edited.value = source?.edited ?? null
-  from.value = started?.from ?? ''
-  split.value = started !== null && started.split.length > 1 ? started.split : []
-  accepted.value = false
-  typed.forget()
-  return { draft: source?.draft ?? started?.draft ?? null }
+  if (workbook === null || records === null) return { source: null, started: null }
+  return {
+    source: shown === null ? null : draftOfRule(shown, recordsOf(records.rules), workbook.rules),
+    started: adding.value ? newRuleSource(workbook, route.query) : null,
+  }
 }
 
-const { form, leaving, changed, pageState } = useEditPageForm({
-  books: state,
-  address: [adding, () => route.query.rule, () => route.query.row, () => route.query.group],
-  found: () => state.records !== null && (adding.value || named.value !== null),
-  fill: fillRule,
+const address = [adding, () => route.query.rule, () => route.query.row, () => route.query.group]
+watch(address, () => {
+  accepted.value = false
+  typed.forget()
 })
-const deleteOpen = ref(false)
-/** The rule while the page shows it, held while its delete dialog is open and while a save or delete leaves, so the page keeps the rule it renamed or deleted until it is gone. */
-const { record: rule } = useHeldRecord(
-  () => named.value,
-  () => leaving.value || deleteOpen.value,
+const {
+  record: rule,
+  form,
+  opened,
+  leaving,
+  changed,
+  pageState,
+} = useEditPageForm({
+  books: state,
+  address,
+  adding: () => adding.value,
+  named: () => (adding.value || state.workbook === null ? null : ruleNamed(state.workbook.rules, route.query.rule)),
+  holding: () => deleteOpen.value,
+  fill: (shown) => {
+    const { source, started } = sourcesOf(shown)
+    return { draft: source?.draft ?? started?.draft ?? null }
+  },
+})
+// What the page shows beside the draft is read as the draft fills, so Save and Delete write over the rule as the page read it.
+watch(
+  opened,
+  () => {
+    const { source, started } = sourcesOf(rule.value)
+    edited.value = source?.edited ?? null
+    from.value = started?.from ?? ''
+    split.value = started !== null && started.split.length > 1 ? started.split : []
+  },
+  { immediate: true },
 )
 const back = computed(() => (rule.value === null ? { to: RULES_LINK, label: words.page.allRules } : { to: ruleLink(rule.value.id), label: rule.value.id }))
 const missing = { title: words.page.rule, line: words.page.missing, description: words.page.missingHelp, icon: 'i-lucide-list-x' }

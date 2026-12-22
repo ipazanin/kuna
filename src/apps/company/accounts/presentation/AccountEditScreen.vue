@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef, useTemplateRef } from 'vue'
+import { computed, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UFormField from '@nuxt/ui/components/FormField.vue'
@@ -89,19 +89,25 @@ const kindRefusal = ref<string | null>(null)
 
 const {
   form: draft,
+  opened,
   leaving,
   changed,
   pageState,
 } = useEditPageForm({
   books: state,
   address: [adding, slug, copy],
-  found: () => adding.value || place.value !== null,
-  fill: () => {
+  adding: () => adding.value,
+  named: () => (place.value === null ? null : savedDrafts.value[place.value]!),
+  fill: (saved) => saved ?? { ...NEW_ACCOUNT_DRAFT, account: slug.value },
+})
+watch(
+  opened,
+  () => {
     filledRows.value = stored.value
     kindRefusal.value = null
-    return place.value === null ? { ...NEW_ACCOUNT_DRAFT, account: slug.value } : savedDrafts.value[place.value]!
   },
-})
+  { immediate: true },
+)
 const back = computed(() =>
   adding.value || place.value === null ? { to: COMPANY_ACCOUNTS_ROUTE, label: words.allAccounts } : { to: accountLink(slug.value, copy.value), label: names.value.account(slug.value) },
 )

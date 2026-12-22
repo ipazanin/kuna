@@ -49,7 +49,6 @@ import DayField from '../../../../shared/ui/DayField.vue'
 import EditPage from '../../../../shared/ui/EditPage.vue'
 import FormGrid from '../../../../shared/ui/FormGrid.vue'
 import NoteLine from '../../../../shared/ui/NoteLine.vue'
-import { useHeldRecord } from '../../../../shared/ui/detailsPage'
 import { useEditPageForm } from '../../../../shared/ui/useEditPageForm'
 import { TONE_ICONS } from '../../../../shared/ui/toneText'
 import { useTried } from '../../../../shared/ui/useTried'
@@ -72,7 +71,6 @@ const categories = computed(() => book.value?.categories ?? [])
 const itemsOf = computed(() => rowItemsOf({ items: book.value?.items ?? [] }))
 const editing = computed(() => route.path === SPENDING_SHARED_COST_EDIT_ROUTE)
 
-const named = computed(() => (!editing.value || book.value === null ? null : sharedCostNamed(book.value.sharedCosts, route.query.cost)))
 /** The entries a new shared cost holds, or null when the address names one the books do not hold. */
 const rows = computed((): readonly Transaction[] | null => (editing.value || book.value === null ? null : entriesNamed(book.value.transactions, route.query.entries)))
 
@@ -95,8 +93,7 @@ function pickableIn(items: ReturnType<typeof categoryItemsOf>): ReadonlySet<stri
 }
 
 /** The fields of the shared cost, or of a new one on the picked entries: the day of the first money out and their usual category. */
-function fillSharedCost() {
-  const shown = named.value
+function fillSharedCost(shown: SharedCost | null) {
   const picked = rows.value ?? []
   const out = picked.filter((row) => row.amount < 0)
   const first = [...(out.length > 0 ? out : picked)].sort((left, right) => (left.date < right.date ? -1 : 1))[0]
@@ -116,17 +113,19 @@ const day = computed(() => parseCivilDate(form.value?.date ?? ''))
 const kit = useLabelsAndEvents(() => day.value)
 const address = [editing, () => route.query.cost, () => route.query.entries]
 watch(address, () => kit.start([]))
-const { form, leaving, changed, pageState } = useEditPageForm({
+const {
+  record: sharedCost,
+  form,
+  leaving,
+  changed,
+  pageState,
+} = useEditPageForm({
   books: store.state,
   address,
-  found: () => (editing.value ? named.value !== null : rows.value !== null),
+  adding: () => rows.value !== null,
+  named: () => (!editing.value || book.value === null ? null : sharedCostNamed(book.value.sharedCosts, route.query.cost)),
   fill: fillSharedCost,
 })
-/** The shared cost to change, held while a save or delete leaves, so the page shows no not-found state before it leaves. */
-const { record: sharedCost } = useHeldRecord(
-  () => named.value,
-  () => leaving.value,
-)
 
 const back = computed(() =>
   sharedCost.value === null ? { to: SPENDING_TRANSACTIONS_ROUTE, label: words.page.allEntries } : { to: sharedCostLink(sharedCost.value), label: sharedCostName(sharedCost.value, categories.value) },

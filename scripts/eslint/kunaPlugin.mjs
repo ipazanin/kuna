@@ -891,6 +891,131 @@ const drillLinkCells = {
   },
 }
 
+const patternNames = (pattern) => {
+  switch (pattern?.type) {
+    case 'Identifier':
+      return [pattern.name]
+    case 'ObjectPattern':
+      return pattern.properties.flatMap((property) => patternNames(property.type === 'RestElement' ? property.argument : property.value))
+    case 'ArrayPattern':
+      return pattern.elements.flatMap(patternNames)
+    case 'RestElement':
+      return patternNames(pattern.argument)
+    case 'AssignmentPattern':
+      return patternNames(pattern.left)
+    default:
+      return []
+  }
+}
+
+function* nodesIn(node, visitorKeys) {
+  yield node
+  for (const key of visitorKeys[node.type] ?? []) {
+    const child = node[key]
+    for (const each of Array.isArray(child) ? child : [child]) if (typeof each?.type === 'string') yield* nodesIn(each, visitorKeys)
+  }
+}
+
+/** The names a function declares for itself: its parameters, and every variable, function and caught error inside it. */
+const namesDeclaredIn = (fill, nodes) =>
+  new Set([
+    ...fill.params.flatMap(patternNames),
+    ...nodes.flatMap((node) => {
+      if (node.type === 'VariableDeclarator') return patternNames(node.id)
+      if (node.type === 'CatchClause') return patternNames(node.param)
+      if (/Function/.test(node.type)) return [...(node.id === null || node.id === undefined ? [] : [node.id.name]), ...node.params.flatMap(patternNames)]
+      return []
+    }),
+  ])
+
+const rootOf = (target) => {
+  let root = target
+  while (['MemberExpression', 'TSNonNullExpression', 'ChainExpression', 'TSAsExpression'].includes(root.type)) root = root.type === 'MemberExpression' ? root.object : root.expression
+  return root
+}
+
+const isObjectAssign = (node) => node.type === 'CallExpression' && node.callee.type === 'MemberExpression' && node.callee.object.name === 'Object' && node.callee.property.name === 'assign'
+
+/**
+ * The fill an edit page hands useEditPageForm, and every function of the file it calls, which only read. A sync calls the fill to
+ * see whether the record changed, so a fill that sets page state would change the page on every sync of an untouched form.
+ */
+const editPageFills = {
+  meta: { type: 'problem', schema: [] },
+  create(context) {
+    const visitorKeys = context.sourceCode.visitorKeys
+    const functions = new Map()
+    const check = (fill, seen) => {
+      if (seen.has(fill)) return
+      seen.add(fill)
+      const nodes = [...nodesIn(fill.body, visitorKeys)]
+      const own = namesDeclaredIn(fill, nodes)
+      const outside = (target) => {
+        const root = rootOf(target)
+        return root.type !== 'Identifier' || !own.has(root.name)
+      }
+      for (const node of nodes) {
+        const sets =
+          (node.type === 'AssignmentExpression' && outside(node.left)) ||
+          (node.type === 'UpdateExpression' && outside(node.argument)) ||
+          (isObjectAssign(node) && node.arguments.length > 0 && outside(node.arguments[0]))
+        if (sets) {
+          context.report({
+            node,
+            message:
+              "An edit page's fill only reads, since a sync calls it to see whether the record changed. State the page starts over for each address goes in a watch of the address, and state that follows each fill in a watch of opened.",
+          })
+        }
+        if (node.type === 'CallExpression' && node.callee.type === 'Identifier' && functions.has(node.callee.name)) check(functions.get(node.callee.name), seen)
+      }
+    }
+    return {
+      Program(program) {
+        for (const statement of program.body) {
+          const declared = statement.type === 'ExportNamedDeclaration' ? statement.declaration : statement
+          if (declared?.type === 'FunctionDeclaration' && declared.id !== null) functions.set(declared.id.name, declared)
+          if (declared?.type !== 'VariableDeclaration') continue
+          for (const declarator of declared.declarations) {
+            if (declarator.id.type === 'Identifier' && /^(?:Arrow)?Function/.test(declarator.init?.type ?? '')) functions.set(declarator.id.name, declarator.init)
+          }
+        }
+      },
+      "CallExpression[callee.name='useEditPageForm'] > ObjectExpression.arguments > Property[key.name='fill']"(property) {
+        const fill = property.value.type === 'Identifier' ? functions.get(property.value.name) : property.value
+        if (fill !== undefined && /Function/.test(fill.type)) check(fill, new Set())
+      },
+    }
+  },
+}
+
+/**
+ * A page that renders an edit page and holds its own record, its own opened fields or the fields it started from. useEditPageForm
+ * holds all three, and fills again when a sync changes an untouched record.
+ */
+const editPageState = {
+  meta: { type: 'problem', schema: [] },
+  create(context) {
+    let editPage = false
+    const found = []
+    return {
+      ImportDeclaration(node) {
+        if (/\/(?:Recipe)?EditPage\.vue$/.test(node.source.value)) editPage = true
+      },
+      "CallExpression[callee.name='useHeldRecord']": (node) => found.push(node),
+      'Program > VariableDeclaration > VariableDeclarator > Identifier.id[name=/^(?:opened|openedKey|startFields|filled)$/]': (node) => found.push(node),
+      'Program:exit'() {
+        if (!editPage) return
+        for (const node of found) {
+          context.report({
+            node,
+            message: 'An edit page takes its record, its form and the form as it opened from useEditPageForm, which holds the record while a write leaves and fills again when a sync changes it.',
+          })
+        }
+      },
+    }
+  },
+}
+
 const reduceCall = 'CallExpression[callee.property.name=/^reduce(?:Right)?$/]'
 const firstElement = 'MemberExpression.expression[computed=true][property.value=0]'
 
@@ -912,6 +1037,8 @@ export const kunaPlugin = {
     'money-tone-colours': moneyToneColours,
     'picker-min-widths': pickerMinWidths,
     'scroll-boxes': scrollBoxes,
+    'edit-page-fills': editPageFills,
+    'edit-page-state': editPageState,
     'money-casts': refusedSyntax(
       [...castedAs('TSAsExpression'), ...castedAs('TSTypeAssertion')],
       'Make Money, AccountMoney, Percent, Share and Decimal with the functions in src/shared/money. A cast skips the check that keeps the brand true.',

@@ -78,8 +78,9 @@ function formOf(record: ReadRecord<Employee> | null): EmployeeForm {
 const { form, leaving, changed, pageState } = useEditPageForm({
   books: state,
   address: [adding, slug],
-  found: () => adding.value || stored.value !== null,
-  fill: () => formOf(stored.value),
+  adding: () => adding.value,
+  named: () => stored.value,
+  fill: formOf,
 })
 const named = computed(() => (stored.value === null ? '' : employeeName(stored.value.record)))
 const back = computed(() => (adding.value || stored.value === null ? { to: EMPLOYEES_LINK, label: words.employeePage.allEmployees } : { to: employeeLink(slug.value), label: named.value }))

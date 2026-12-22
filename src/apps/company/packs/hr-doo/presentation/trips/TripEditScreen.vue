@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref, useTemplateRef, watch } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import UAlert from '@nuxt/ui/components/Alert.vue'
 import UButton from '@nuxt/ui/components/Button.vue'
@@ -18,7 +18,6 @@ import DayField from '../../../../../../shared/ui/DayField.vue'
 import EditPage from '../../../../../../shared/ui/EditPage.vue'
 import FormGrid from '../../../../../../shared/ui/FormGrid.vue'
 import MoneyInput from '../../../../../../shared/ui/MoneyInput.vue'
-import { useHeldRecord } from '../../../../../../shared/ui/detailsPage'
 import { useEditPageForm } from '../../../../../../shared/ui/useEditPageForm'
 import { TONE_ICONS } from '../../../../../../shared/ui/toneText'
 import { useTried } from '../../../../../../shared/ui/useTried'
@@ -30,6 +29,7 @@ import { hrDooWorkbook } from '../../domain/hrDooPart'
 import { HOME_COUNTRY, OTHER_COUNTRIES, TRANSPORTS } from '../../domain/trips/trip'
 import type { Trip } from '../../domain/trips/trip'
 import { nextTripNumber, tripDefaults } from '../../domain/trips/tripDefaults'
+import type { TripFile } from '../../domain/trips/tripReading'
 import { ruleValue } from '../../ruleset/ruleset'
 import { employeeName } from '../salaries/salariesView'
 import { COMPANY_TRIP_NEW_ROUTE, TRIPS_ROUTE, tripFileNamed, tripLink } from './tripLinks'
@@ -54,7 +54,6 @@ const trips = computed(() => (workbook.value?.trips ?? []).map((file) => file.tr
 const employees = computed(() => workbook.value?.employees ?? [])
 
 const adding = computed(() => route.path === COMPANY_TRIP_NEW_ROUTE)
-const named = computed(() => (adding.value ? null : tripFileNamed(workbook.value?.trips ?? [], route.query.trip)))
 
 const BLANK: TripOrderDraft = {
   number: '',
@@ -75,62 +74,70 @@ const BLANK: TripOrderDraft = {
   note: '',
 }
 
-const fields = reactive<{ -readonly [Field in keyof TripOrderDraft]: string }>({ ...BLANK })
-/** Whether the person typed a number of their own, which a new issue day then leaves alone. */
-const numberTyped = ref(false)
+type OrderFields = { -readonly [Field in keyof TripOrderDraft]: string }
 
-function startFrom(traveller: string): void {
-  const issued = parseCivilDate(fields.issued) ?? today()
+/** What a new order of the traveller starts with, taken from their last order on the day of issue. */
+function travellerStart(traveller: string, issuedOn: string): Pick<OrderFields, 'role' | 'country' | 'transport' | 'car' | 'plate' | 'kmRate'> {
+  const issued = parseCivilDate(issuedOn) ?? today()
   const defaults = tripDefaults(traveller, issued, trips.value, ruleValue)
-  fields.role = defaults.role
-  fields.country = defaults.country
-  fields.transport = defaults.transport
-  fields.car = defaults.car?.make ?? ''
-  fields.plate = defaults.car?.plate ?? ''
   const rate = defaults.kmRateCap ?? defaults.car?.kmRate ?? null
-  fields.kmRate = rate === null ? '' : amountForTyping(rate)
-}
-
-/** Puts the order's fields into the form, or a new order's start, taken from its traveller's last order. */
-function fillOrder(): typeof fields {
-  numberTyped.value = !adding.value
-  if (named.value !== null) {
-    const draft = orderDraftOf(named.value.trip)
-    Object.assign(fields, { ...draft, kmRate: typingAmount(draft.kmRate), advance: typingAmount(draft.advance) })
-  } else {
-    const day = today()
-    Object.assign(fields, { ...BLANK, issued: day, departs: day, number: nextTripNumber(day, trips.value), traveller: workbook.value?.director?.slug ?? employees.value[0]?.slug ?? '' })
-    if (fields.traveller !== '') startFrom(fields.traveller)
+  return {
+    role: defaults.role,
+    country: defaults.country,
+    transport: defaults.transport,
+    car: defaults.car?.make ?? '',
+    plate: defaults.car?.plate ?? '',
+    kmRate: rate === null ? '' : amountForTyping(rate),
   }
-  return fields
 }
 
-const { form, leaving, changed, pageState } = useEditPageForm({
+/** The order's fields, or a new order's start, taken from its traveller's last order. */
+function fillOrder(shown: TripFile | null): OrderFields {
+  if (shown !== null) {
+    const draft = orderDraftOf(shown.trip)
+    return { ...draft, kmRate: typingAmount(draft.kmRate), advance: typingAmount(draft.advance) }
+  }
+  const day = today()
+  const order = { ...BLANK, issued: day, departs: day, number: nextTripNumber(day, trips.value), traveller: workbook.value?.director?.slug ?? employees.value[0]?.slug ?? '' }
+  return order.traveller === '' ? order : { ...order, ...travellerStart(order.traveller, order.issued) }
+}
+
+const address = [adding, () => route.query.trip]
+const {
+  record: editing,
+  form,
+  leaving,
+  changed,
+  pageState,
+} = useEditPageForm({
   books: state,
-  address: [adding, () => route.query.trip],
-  found: () => adding.value || named.value !== null,
+  address,
+  adding: () => adding.value,
+  named: () => (adding.value ? null : tripFileNamed(workbook.value?.trips ?? [], route.query.trip)),
   fill: fillOrder,
 })
-/** The order while the page shows it, held while a save or delete leaves, so its title and Delete stay until the page is gone. */
-const { record: editing } = useHeldRecord(
-  () => named.value,
-  () => leaving.value,
-)
+/** The form as typed, or a blank order before the page has filled it. */
+const fields = computed((): OrderFields => form.value ?? { ...BLANK })
+/** Whether the person typed a number of their own, which a new issue day then leaves alone. */
+const numberTyped = ref(!adding.value)
+watch(address, () => (numberTyped.value = !adding.value))
 
 /** The traveller, whose last order a new order starts from once picked. */
 const traveller = computed({
-  get: () => fields.traveller,
+  get: () => fields.value.traveller,
   set: (slug: string) => {
-    fields.traveller = slug
-    if (adding.value) startFrom(slug)
+    const shown = form.value
+    if (shown === null) return
+    shown.traveller = slug
+    if (adding.value) Object.assign(shown, travellerStart(slug, shown.issued))
   },
 })
 
 watch(
-  () => fields.issued,
+  () => fields.value.issued,
   (issued) => {
     const day = parseCivilDate(issued)
-    if (day !== null && !numberTyped.value) fields.number = nextTripNumber(day, trips.value)
+    if (day !== null && !numberTyped.value && form.value !== null) form.value.number = nextTripNumber(day, trips.value)
   },
 )
 
@@ -144,24 +151,24 @@ const transportItems = TRANSPORTS.map((transport): { label: string; value: strin
 
 /** Croatia and every country the foreign per-diem table lists on the day of issue, by name. */
 const countryItems = computed(() => {
-  const day = parseCivilDate(fields.issued) ?? today()
+  const day = parseCivilDate(fields.value.issued) ?? today()
   const listed = ruleValue('hr.pit.foreign-per-diem', day)
     .value.perDiems.rows.map((row) => row.country.text)
     .filter((code) => code !== OTHER_COUNTRIES && code !== HOME_COUNTRY)
-  const codes = [...new Set([...listed, ...(fields.country === HOME_COUNTRY ? [] : [fields.country])])]
+  const codes = [...new Set([...listed, ...(fields.value.country === HOME_COUNTRY ? [] : [fields.value.country])])]
   const abroad = codes.map((code) => ({ label: countryName(code), value: code })).sort((first, second) => first.label.localeCompare(second.label))
   return [{ label: countryName(HOME_COUNTRY), value: HOME_COUNTRY }, ...abroad]
 })
 
-const byPrivateCar = computed(() => fields.transport === 'private-car')
+const byPrivateCar = computed(() => fields.value.transport === 'private-car')
 
 const kmRateCap = computed(() => {
-  const day = parseCivilDate(fields.issued) ?? today()
-  return tripDefaults(fields.traveller, day, trips.value, ruleValue).kmRateCap
+  const day = parseCivilDate(fields.value.issued) ?? today()
+  return tripDefaults(fields.value.traveller, day, trips.value, ruleValue).kmRateCap
 })
 
 const kmRateAbove = computed(() => {
-  const rate = typedAmount(fields.kmRate)
+  const rate = typedAmount(fields.value.kmRate)
   return kmRateCap.value !== null && rate !== null && rate > kmRateCap.value
 })
 
@@ -172,24 +179,30 @@ const kmRateHint = computed(() => {
   return kmRateAbove.value ? { help: words.orderPage.kmRateAbove(formatMoney(cap)), ui: { help: 'text-warning' } } : { help: words.orderPage.kmRateHelp(formatMoney(cap)) }
 })
 
-const draft = computed((): TripOrderDraft => ({
-  ...fields,
-  country: fields.country === HOME_COUNTRY ? '' : fields.country,
-  car: byPrivateCar.value ? fields.car : '',
-  plate: byPrivateCar.value ? fields.plate : '',
-  kmRate: byPrivateCar.value ? draftAmount(fields.kmRate) : '',
-  advance: draftAmount(fields.advance),
-}))
+const draft = computed((): TripOrderDraft => {
+  const typed = fields.value
+  return {
+    ...typed,
+    country: typed.country === HOME_COUNTRY ? '' : typed.country,
+    car: byPrivateCar.value ? typed.car : '',
+    plate: byPrivateCar.value ? typed.plate : '',
+    kmRate: byPrivateCar.value ? draftAmount(typed.kmRate) : '',
+    advance: draftAmount(typed.advance),
+  }
+})
 
-const errors = computed(() => ({
-  number: fields.number.trim() === '' ? words.edit.required : null,
-  issued: parseCivilDate(fields.issued) === null ? words.edit.notADay : null,
-  traveller: fields.traveller === '' ? words.edit.required : null,
-  destination: fields.destination.trim() === '' ? words.edit.required : null,
-  departs: parseCivilDate(fields.departs) === null ? words.edit.notADay : null,
-  kmRate: byPrivateCar.value && typedAmount(fields.kmRate) === null ? words.edit.notAnAmount : null,
-  advance: fields.advance.trim() !== '' && typedAmount(fields.advance) === null ? words.edit.notAnAmount : null,
-}))
+const errors = computed(() => {
+  const typed = fields.value
+  return {
+    number: typed.number.trim() === '' ? words.edit.required : null,
+    issued: parseCivilDate(typed.issued) === null ? words.edit.notADay : null,
+    traveller: typed.traveller === '' ? words.edit.required : null,
+    destination: typed.destination.trim() === '' ? words.edit.required : null,
+    departs: parseCivilDate(typed.departs) === null ? words.edit.notADay : null,
+    kmRate: byPrivateCar.value && typedAmount(typed.kmRate) === null ? words.edit.notAnAmount : null,
+    advance: typed.advance.trim() !== '' && typedAmount(typed.advance) === null ? words.edit.notAnAmount : null,
+  }
+})
 
 const refusal = computed(() => {
   const made = tripOfOrder(draft.value, editing.value?.trip ?? null)

@@ -23,7 +23,6 @@ import EditPage from '../../../../shared/ui/EditPage.vue'
 import FormGrid from '../../../../shared/ui/FormGrid.vue'
 import MoneyInput from '../../../../shared/ui/MoneyInput.vue'
 import NoteLine from '../../../../shared/ui/NoteLine.vue'
-import { useHeldRecord } from '../../../../shared/ui/detailsPage'
 import { useEditPageForm } from '../../../../shared/ui/useEditPageForm'
 import { words as loansWords } from '../../words'
 import { words } from './words'
@@ -74,18 +73,19 @@ function formOf(loan: InformalLoan | null): InformalLoanForm {
 }
 
 const adding = computed(() => route.path !== INFORMAL_LOAN_EDIT_ROUTE)
-const named = computed(() => (adding.value || state.workbook === null ? null : informalLoanNamed(state.workbook, route.query.loan)))
-const { form, leaving, changed, pageState } = useEditPageForm({
+const {
+  record: book,
+  form,
+  leaving,
+  changed,
+  pageState,
+} = useEditPageForm({
   books: state,
   address: [adding, () => route.query.loan],
-  found: () => adding.value || named.value !== null,
-  fill: () => formOf(named.value?.loan ?? null),
+  adding: () => adding.value,
+  named: () => (adding.value || state.workbook === null ? null : informalLoanNamed(state.workbook, route.query.loan)),
+  fill: (shown) => formOf(shown?.loan ?? null),
 })
-/** The loan while the page shows it, held while a save or delete leaves, so its title and Delete stay until the page is gone. */
-const { record: book } = useHeldRecord(
-  () => named.value,
-  () => leaving.value,
-)
 const owner = computed(() => (book.value === null ? null : owningEntryAmong(movementEntries(), book.value.movements)))
 const ownedNoteId = useId()
 const ownedNote = computed(() => (owner.value === null ? undefined : ownedNoteId))

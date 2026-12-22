@@ -37,7 +37,6 @@ import FormGrid from '../../../../shared/ui/FormGrid.vue'
 import IbanTagsField from '../../../../shared/ui/IbanTagsField.vue'
 import OptionalSelect from '../../../../shared/ui/OptionalSelect.vue'
 import RemovableChip from '../../../../shared/ui/RemovableChip.vue'
-import { useHeldRecord } from '../../../../shared/ui/detailsPage'
 import { useEditPageForm } from '../../../../shared/ui/useEditPageForm'
 import { useTried } from '../../../../shared/ui/useTried'
 
@@ -52,8 +51,6 @@ const writes = useRecordWrites(store)
 const rates = useRates()
 const route = useRoute()
 const page = useTemplateRef('page')
-
-const named = computed(() => (state.workbook === null ? null : payeeNamed(state.workbook, route.query.payee)))
 
 /** The payee's record you keep, or null for one only their entries spell. */
 function recordOf(shown: { readonly key: string } | null): Payee | null {
@@ -79,12 +76,19 @@ interface PayeeForm {
   sameAs: string
 }
 
-const { form, leaving, changed, pageState } = useEditPageForm({
+const {
+  record: payee,
+  form,
+  leaving,
+  changed,
+  pageState,
+} = useEditPageForm({
   books: state,
   address: [() => route.query.payee],
-  found: () => named.value !== null,
-  fill: (): PayeeForm => {
-    const held = baseOf(named.value)
+  adding: () => false,
+  named: () => (state.workbook === null ? null : payeeNamed(state.workbook, route.query.payee)),
+  fill: (shown): PayeeForm => {
+    const held = baseOf(shown)
     return {
       name: held.names[0] ?? '',
       otherNames: held.names.slice(1),
@@ -97,11 +101,6 @@ const { form, leaving, changed, pageState } = useEditPageForm({
     }
   },
 })
-/** The payee as their page names them, held while a write leaves so a join or a rename shows no not-found state before the page is gone. */
-const { record: payee } = useHeldRecord(
-  () => named.value,
-  () => leaving.value,
-)
 const period = computed(() => periodNamed(route.query.period))
 const back = computed(() => (payee.value === null ? { to: payeesLink(period.value), label: words.page.allPayees } : { to: payeePageLink(payee.value.key, period.value), label: payee.value.name }))
 const missing = { title: screenWords.payee, line: words.page.missing.title, description: words.page.missing.description, icon: 'i-lucide-user-round-x' }

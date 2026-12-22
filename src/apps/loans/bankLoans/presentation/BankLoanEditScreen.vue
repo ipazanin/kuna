@@ -19,7 +19,6 @@ import { isWhole, partShown, typedPart } from '../../../../shared/money/yourPart
 import { useRecordWrites } from '../../../../shared/storage/presentation/useRecordWrites'
 import EditPage from '../../../../shared/ui/EditPage.vue'
 import FormGrid from '../../../../shared/ui/FormGrid.vue'
-import { useHeldRecord } from '../../../../shared/ui/detailsPage'
 import { useEditPageForm } from '../../../../shared/ui/useEditPageForm'
 import FoldBlock from './FoldBlock.vue'
 import LoanMoreTermsFields from './LoanMoreTermsFields.vue'
@@ -68,22 +67,23 @@ function formOf(loan: BankLoan | null): BankLoanForm {
 }
 
 const adding = computed(() => route.path !== BANK_LOAN_EDIT_ROUTE)
-const named = computed(() => (adding.value || state.workbook === null ? null : bankLoanNamed(state.workbook, route.query.loan)))
 const address = [adding, () => route.query.loan]
-const { form, leaving, changed, pageState } = useEditPageForm({
+const {
+  record: book,
+  form,
+  leaving,
+  changed,
+  pageState,
+} = useEditPageForm({
   books: state,
   address,
-  found: () => adding.value || named.value !== null,
-  fill: () => formOf(named.value?.loan ?? null),
+  adding: () => adding.value,
+  named: () => (adding.value || state.workbook === null ? null : bankLoanNamed(state.workbook, route.query.loan)),
+  fill: (shown) => formOf(shown?.loan ?? null),
 })
 /** A loan being changed opens with its other terms in view, and a new one with them folded. */
 const moreOpen = ref(!adding.value)
 watch(address, () => (moreOpen.value = !adding.value))
-/** The loan while the page shows it, held while a save or delete leaves, so its title and Delete stay until the page is gone. */
-const { record: book } = useHeldRecord(
-  () => named.value,
-  () => leaving.value,
-)
 const back = computed(() => (adding.value || book.value === null ? { to: LOANS_OVERVIEW_ROUTE, label: words.allLoans } : { to: bankLoanLink(book.value.loan), label: book.value.loan.name }))
 const missing = { title: words.bankLoan, line: words.missing, icon: 'i-lucide-landmark' }
 const focus = computed(() => (!adding.value && route.query.field === LOAN_SHARE_FIELD ? SHARE_FIELD_ID : undefined))

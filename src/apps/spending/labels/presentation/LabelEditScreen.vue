@@ -17,7 +17,6 @@ import { useRecordWrites } from '../../../../shared/storage/presentation/useReco
 import { plural } from '../../../../shared/text/translation'
 import EditPage from '../../../../shared/ui/EditPage.vue'
 import FormGrid from '../../../../shared/ui/FormGrid.vue'
-import { useHeldRecord } from '../../../../shared/ui/detailsPage'
 import { useEditPageForm } from '../../../../shared/ui/useEditPageForm'
 import { useTried } from '../../../../shared/ui/useTried'
 import { words as sharedWords } from '../../../../shared/ui/words'
@@ -30,18 +29,19 @@ const route = useRoute()
 const page = useTemplateRef('page')
 
 const adding = computed(() => route.path !== SPENDING_LABEL_EDIT_ROUTE)
-const named = computed(() => (adding.value || state.workbook === null ? null : labelNamed(state.workbook.labels, route.query.label)))
-const { form, leaving, changed, pageState } = useEditPageForm({
+const {
+  record: label,
+  form,
+  leaving,
+  changed,
+  pageState,
+} = useEditPageForm({
   books: state,
   address: [adding, () => route.query.label],
-  found: () => adding.value || named.value !== null,
-  fill: () => ({ name: named.value?.name ?? '' }),
+  adding: () => adding.value,
+  named: () => (adding.value || state.workbook === null ? null : labelNamed(state.workbook.labels, route.query.label)),
+  fill: (shown) => ({ name: shown?.name ?? '' }),
 })
-/** The label while the page shows it, held while a save or delete leaves, so its title and Delete stay until the page is gone. */
-const { record: label } = useHeldRecord(
-  () => named.value,
-  () => leaving.value,
-)
 const name = computed(() => form.value?.name ?? '')
 
 const back = computed(() => (adding.value || label.value === null ? { to: SPENDING_LABELS_LINK, label: words.page.allLabels } : { to: labelLink(label.value), label: label.value.name }))

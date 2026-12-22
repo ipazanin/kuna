@@ -19,7 +19,6 @@ import { plural } from '../../../../shared/text/translation'
 import DayField from '../../../../shared/ui/DayField.vue'
 import EditPage from '../../../../shared/ui/EditPage.vue'
 import FormGrid from '../../../../shared/ui/FormGrid.vue'
-import { useHeldRecord } from '../../../../shared/ui/detailsPage'
 import { useEditPageForm } from '../../../../shared/ui/useEditPageForm'
 import { useTried } from '../../../../shared/ui/useTried'
 
@@ -31,18 +30,19 @@ const route = useRoute()
 const page = useTemplateRef('page')
 
 const adding = computed(() => route.path !== SPENDING_EVENT_EDIT_ROUTE)
-const named = computed(() => (adding.value || state.workbook === null ? null : eventNamed(state.workbook.events, route.query.event)))
-const { form, leaving, changed, pageState } = useEditPageForm({
+const {
+  record: event,
+  form,
+  leaving,
+  changed,
+  pageState,
+} = useEditPageForm({
   books: state,
   address: [adding, () => route.query.event],
-  found: () => adding.value || named.value !== null,
-  fill: () => ({ name: named.value?.name ?? '', from: named.value?.days.from ?? '', to: named.value?.days.to ?? '' }),
+  adding: () => adding.value,
+  named: () => (adding.value || state.workbook === null ? null : eventNamed(state.workbook.events, route.query.event)),
+  fill: (shown) => ({ name: shown?.name ?? '', from: shown?.days.from ?? '', to: shown?.days.to ?? '' }),
 })
-/** The event while the page shows it, held while a save or delete leaves, so its title and Delete stay until the page is gone. */
-const { record: event } = useHeldRecord(
-  () => named.value,
-  () => leaving.value,
-)
 
 const back = computed(() => (adding.value || event.value === null ? { to: SPENDING_EVENTS_ROUTE, label: words.page.allEvents } : { to: eventLink(event.value), label: event.value.name }))
 const missing = { title: screenWords.event, line: words.page.missing, description: words.page.missingHelp, icon: 'i-lucide-calendar-x' }

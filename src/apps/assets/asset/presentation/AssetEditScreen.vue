@@ -27,7 +27,6 @@ import EditPage from '../../../../shared/ui/EditPage.vue'
 import FormGrid from '../../../../shared/ui/FormGrid.vue'
 import MoneyInput from '../../../../shared/ui/MoneyInput.vue'
 import OptionalSelect from '../../../../shared/ui/OptionalSelect.vue'
-import { useHeldRecord } from '../../../../shared/ui/detailsPage'
 import { useEditPageForm } from '../../../../shared/ui/useEditPageForm'
 import { useTried } from '../../../../shared/ui/useTried'
 
@@ -72,18 +71,19 @@ function formOf(asset: Asset | null): AssetForm {
 }
 
 const adding = computed(() => route.path !== ASSET_EDIT_ROUTE)
-const named = computed(() => (adding.value || state.workbook === null ? null : assetNamed(state.workbook, route.query.asset)))
-const { form, leaving, changed, pageState } = useEditPageForm({
+const {
+  record: entry,
+  form,
+  leaving,
+  changed,
+  pageState,
+} = useEditPageForm({
   books: state,
   address: [adding, () => route.query.asset],
-  found: () => adding.value || named.value !== null,
-  fill: () => formOf(named.value?.asset ?? null),
+  adding: () => adding.value,
+  named: () => (adding.value || state.workbook === null ? null : assetNamed(state.workbook, route.query.asset)),
+  fill: (shown) => formOf(shown?.asset ?? null),
 })
-/** The asset while the page shows it, held while a save or delete leaves, so its title and Delete stay until the page is gone. */
-const { record: entry } = useHeldRecord(
-  () => named.value,
-  () => leaving.value,
-)
 const back = computed(() => (adding.value || entry.value === null ? { to: ASSETS_OVERVIEW_ROUTE, label: words.allAssets } : { to: assetLink(entry.value.asset), label: entry.value.asset.name }))
 const missing = { title: words.asset, line: words.missing, icon: 'i-lucide-house' }
 const focus = computed(() => (!adding.value && route.query.field === ASSET_SHARE_FIELD ? SHARE_FIELD_ID : undefined))

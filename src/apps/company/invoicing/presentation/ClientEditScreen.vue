@@ -86,8 +86,9 @@ function formOf(record: ReadRecord<ClientRecord> | null): ClientForm {
 const { form, opened, leaving, changed, pageState } = useEditPageForm({
   books: state,
   address: [adding, slug],
-  found: () => adding.value || stored.value !== null,
-  fill: () => formOf(stored.value),
+  adding: () => adding.value,
+  named: () => stored.value,
+  fill: formOf,
 })
 
 const back = computed(() =>

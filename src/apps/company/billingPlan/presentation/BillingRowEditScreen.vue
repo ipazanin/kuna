@@ -80,8 +80,9 @@ function formOf(row: BillingItem | null): BillingRowForm {
 const { form, leaving, changed, pageState } = useEditPageForm({
   books: state,
   address: [adding, id],
-  found: () => adding.value || stored.value !== null,
-  fill: () => formOf(stored.value),
+  adding: () => adding.value,
+  named: () => stored.value,
+  fill: formOf,
 })
 
 const back = computed(() => (adding.value || stored.value === null ? { to: planLink(), label: words.page.allRows } : { to: billingRowLink(stored.value), label: stored.value.item }))

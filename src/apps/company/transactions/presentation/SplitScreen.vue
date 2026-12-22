@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef, watch } from 'vue'
+import { computed, useTemplateRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import UAlert from '@nuxt/ui/components/Alert.vue'
 import UButton from '@nuxt/ui/components/Button.vue'
@@ -19,10 +19,10 @@ import EditPage from '../../../../shared/ui/EditPage.vue'
 import LabelsSelect from '../../../../shared/ui/LabelsSelect.vue'
 import MoneyText from '../../../../shared/ui/MoneyText.vue'
 import SplitEditor from '../../../../shared/ui/SplitEditor.vue'
-import { detailsStateOf } from '../../../../shared/ui/detailsPage'
 import { givenParts, splitField } from '../../../../shared/ui/splitFields'
 import type { SplitField } from '../../../../shared/ui/splitFields'
 import { TONE_ICONS } from '../../../../shared/ui/toneText'
+import { useEditPageForm } from '../../../../shared/ui/useEditPageForm'
 import { useTried } from '../../../../shared/ui/useTried'
 import { words as splitWords } from '../../../../shared/ui/words'
 import { useTypedLabels } from '../../labels/presentation/useTypedLabels'
@@ -61,7 +61,6 @@ const page = useTemplateRef('page')
 
 /** The bank row as booked. */
 const row = computed(() => (state.workbook === null ? null : transactionNamed(state.workbook.transactions, route.query.transaction)))
-const pageState = computed(() => detailsStateOf(state, row.value !== null && ledger.value !== null))
 const back = computed(() =>
   row.value === null ? { to: COMPANY_TRANSACTIONS_ROUTE, label: words.page.allTransactions } : { to: transactionLink(row.value), label: row.value.counterparty || words.noCounterparty },
 )
@@ -75,15 +74,44 @@ const stored = computed(() => {
   return records === null || records === undefined || row.value === null ? NOTHING_STORED : storedSplitsOf(records)(row.value)
 })
 
-/** Each part holds the stored part it opened, whose share it keeps while it keeps its category. */
-const parts = ref<SplitField<SplitPart>[]>([])
-const { tried, markTried, clearTried } = useTried()
+/** The split as typed: each part, which holds the stored part it opened, whose share it keeps while it keeps its category, and the labels of each part by its field. */
+interface SplitForm {
+  parts: SplitField<SplitPart>[]
+  labels: Readonly<Record<number, readonly RecordId[]>>
+}
 
+const { tried, markTried, clearTried } = useTried()
 /** Whether the books keep labels, which books from before items do not. */
 const labelled = computed(() => state.records !== null && storesItems(state.records))
 const typed = useTypedLabels()
-/** The labels of each part by its field, a part's own as the books hold it. */
-const partLabels = ref<Readonly<Record<number, readonly RecordId[]>>>({})
+
+const address = [() => route.query.transaction]
+watch(address, () => {
+  typed.forget()
+  clearTried()
+})
+const { form, leaving, changed, pageState } = useEditPageForm({
+  books: state,
+  address,
+  adding: () => false,
+  named: () => (ledger.value === null ? null : row.value),
+  fill: (shown): SplitForm => {
+    const held = split.value?.parts ?? []
+    const parts =
+      held.length === 0
+        ? [splitField<SplitPart>('', shown?.category ?? '', '', false), splitField<SplitPart>('', '', '', true)]
+        : held.map((part, place) => {
+            const rest = place === held.length - 1
+            return splitField(rest ? '' : amountForTyping(part.amount < 0 ? negateMoney(part.amount) : part.amount), part.category, part.note, rest, part)
+          })
+    const itemLabels = state.workbook?.itemLabels
+    return { parts, labels: Object.fromEntries(parts.flatMap((field) => (field.held === null ? [] : [[field.id, itemLabels?.get(field.held.id) ?? []]]))) }
+  },
+  // Each fill numbers its fields afresh, so a part is told apart by its place.
+  compared: ({ parts, labels }) => parts.map(({ id, ...part }) => ({ ...part, labels: labels[id] ?? null })),
+})
+const parts = computed(() => form.value?.parts ?? [])
+
 /** Every label the row's items carry, which a part added in the editor starts with. */
 const rowLabels = computed(() => {
   const records = state.records
@@ -91,39 +119,12 @@ const rowLabels = computed(() => {
 })
 
 function labelsOfField(field: SplitField<SplitPart>): readonly RecordId[] {
-  return partLabels.value[field.id] ?? rowLabels.value
+  return form.value?.labels[field.id] ?? rowLabels.value
 }
 
 function labelField(field: SplitField<SplitPart>, labels: readonly RecordId[]): void {
-  partLabels.value = { ...partLabels.value, [field.id]: labels }
+  if (form.value !== null) form.value.labels = { ...form.value.labels, [field.id]: labels }
 }
-
-/** The parts and their labels as the page opened them, which `changed` compares against. */
-const opened = ref('')
-const editing = computed(() => JSON.stringify({ parts: parts.value, labels: partLabels.value }))
-
-watch(
-  () => row.value?.id,
-  () => {
-    const shown = row.value
-    if (shown === null) return
-    const held = split.value?.parts ?? []
-    parts.value =
-      held.length === 0
-        ? [splitField<SplitPart>('', shown.category, '', false), splitField<SplitPart>('', '', '', true)]
-        : held.map((part, place) => {
-            const rest = place === held.length - 1
-            return splitField(rest ? '' : amountForTyping(part.amount < 0 ? negateMoney(part.amount) : part.amount), part.category, part.note, rest, part)
-          })
-    const itemLabels = state.workbook?.itemLabels
-    partLabels.value = Object.fromEntries(parts.value.flatMap((field) => (field.held === null ? [] : [[field.id, itemLabels?.get(field.held.id) ?? []]])))
-    typed.forget()
-    clearTried()
-    opened.value = editing.value
-  },
-  { immediate: true },
-)
-const changed = computed(() => opened.value !== '' && editing.value !== opened.value)
 
 /** The row read positive, since every part takes its sign. */
 const whole = computed(() => {
@@ -206,7 +207,9 @@ async function save(): Promise<void> {
     description: [words.splitPage.paymentOf(shown.counterparty, shown.amount), ...(stored.value.refused ? [words.splitPage.noUndo] : [])].join(' '),
     failedTitle: words.splitPage.notSaved,
   })
-  if (saved) page.value?.leave(transactionLink(shown))
+  if (!saved) return
+  leaving.value = true
+  page.value?.leave(transactionLink(shown))
 }
 
 async function remove(): Promise<void> {
@@ -219,7 +222,9 @@ async function remove(): Promise<void> {
     key: 'delete',
     failedTitle: words.splitPage.notDeleted,
   })
-  if (deleted) page.value?.leave(transactionLink(shown))
+  if (!deleted) return
+  leaving.value = true
+  page.value?.leave(transactionLink(shown))
 }
 </script>
 
@@ -241,7 +246,7 @@ async function remove(): Promise<void> {
     data-testid="company-transaction-split-page"
     @save="save"
   >
-    <div v-if="row !== null && ledger !== null" class="flex flex-col gap-4" data-testid="split-form">
+    <div v-if="form !== null && row !== null && ledger !== null" class="flex flex-col gap-4" data-testid="split-form">
       <UAlert v-if="keptWhole !== null" icon="i-lucide-info" color="neutral" variant="subtle" :title="words.splitPage.keptWhole(keptWhole)" data-testid="split-claimed" />
       <UAlert
         v-else-if="unreadable"
@@ -271,7 +276,7 @@ async function remove(): Promise<void> {
       />
       <SplitEditor
         v-if="!unreadable"
-        v-model="parts"
+        v-model="form.parts"
         :whole-label="words.splitPage.payment(row.amount >= 0)"
         :whole="whole"
         :typed="typedAmount"
