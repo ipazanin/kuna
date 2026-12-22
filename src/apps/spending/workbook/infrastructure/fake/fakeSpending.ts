@@ -386,11 +386,16 @@ function treatedMealParts(rows: readonly FakeRow[], twoBack: MonthKey, idOf: (pa
 
 /**
  * The people set's entries someone else paid for you, each owning its in-kind movement in the sample Loans file on that
- * movement's day and for its amount: Petra's ferry on Jadrolinija, repaid in kind on the loan to her, in two parts, and the
- * boat battery Marko bought you, borrowed in kind on the loan from him.
+ * movement's day and for its amount: Petra's ferry on Jadrolinija, repaid in kind on the loan to her, split by its receipt
+ * into the ticket and a meal on board, and the boat battery Marko bought you, borrowed in kind on the loan from him.
  */
-function paidForYouEntries(idOf: (path: string) => RecordId): { readonly rows: readonly FakeRow[]; readonly lines: readonly TransactionItem[] } {
+function paidForYouEntries(idOf: (path: string) => RecordId): {
+  readonly rows: readonly FakeRow[]
+  readonly receipts: readonly Receipt[]
+  readonly lines: readonly TransactionItem[]
+} {
   const [ferry, battery] = [fixedId(TRANSACTION_RECORDS, 1610), fixedId(TRANSACTION_RECORDS, 1611)]
+  const ferryReceipt = fixedId(RECEIPT_RECORDS, 1614)
   const movement = (key: string): RowLink => ({ app: 'loans', kind: 'movement', key, due: null })
   const paid = (id: RecordId, date: string, amount: number, payee: string, category: string, link: RowLink): FakeRow => ({
     ...NO_BANK_FACTS,
@@ -407,11 +412,11 @@ function paidForYouEntries(idOf: (path: string) => RecordId): { readonly rows: r
     labels: [],
     categorisedBy: 'person',
   })
-  const part = (place: number, row: RecordId, amount: number, category: string): TransactionItem => ({
+  const line = (place: number, printed: string, amount: number, category: string): TransactionItem => ({
     id: fixedId(ITEM_RECORDS, place),
-    transaction: row,
-    receipt: null,
-    printed: '',
+    transaction: ferry,
+    receipt: ferryReceipt,
+    printed,
     note: '',
     amount: accountMoneyFromAmount(amount),
     category: idOf(category),
@@ -428,7 +433,26 @@ function paidForYouEntries(idOf: (path: string) => RecordId): { readonly rows: r
       paid(ferry, '2026-10-05', -500, 'Jadrolinija', 'Travel/Travel tickets and car hire', movement(FAKE_PETRA_FERRY)),
       paid(battery, '2025-02-14', -640, 'Nautika', 'Leisure/Hobbies', movement(FAKE_MARKO_BATTERY)),
     ],
-    lines: [part(1612, ferry, -420, 'Travel/Travel tickets and car hire'), part(1613, ferry, -80, 'Food/Eating out')],
+    receipts: [
+      {
+        id: ferryReceipt,
+        transaction: ferry,
+        account: null,
+        merchant: 'Jadrolinija',
+        merchantOib: '',
+        buyerOib: '',
+        issuedOn: parseCivilDate('2026-10-05')!,
+        issuedTime: '07:10',
+        total: moneyFromAmount(500),
+        jir: '6f708192-0000-4000-8000-1234567890ab',
+        zki: '',
+        readBy: '',
+        photo: '',
+        latitude: '',
+        longitude: '',
+      },
+    ],
+    lines: [line(1612, 'KARTA OSOBA I VOZILO', -420, 'Travel/Travel tickets and car hire'), line(1613, 'RESTORAN NA BRODU', -80, 'Food/Eating out')],
   }
 }
 
@@ -1002,7 +1026,7 @@ function fakeEntries(set: FakeSpendingSet, day: CivilDate, bankSync: string | nu
   if (set === 'synced') transactions.push(syncedRow(day))
   if (bankSync === 'pending-books') transactions.push(pendingBakeryRow(day, idOf))
   if (set === 'receipts') transactions.push(...receiptRows(day, idOf), ...(bankSync === null ? [] : kioskRows(day, idOf)))
-  const paidForYou = set === 'people' ? paidForYouEntries(idOf) : { rows: [], lines: [] }
+  const paidForYou = set === 'people' ? paidForYouEntries(idOf) : { rows: [], receipts: [], lines: [] }
   if (set === 'people') transactions.push(...peopleRows(day, idOf), ...paidForYou.rows)
   if (set === 'broker') transactions.push(brokerRow(day))
   const assetEntries = set === 'assets' ? assetRows(day, idOf) : { rows: [], lines: [] }
@@ -1080,7 +1104,7 @@ function fakeEntries(set: FakeSpendingSet, day: CivilDate, bankSync: string | nu
       ...stored(SHORTCUT_RECORDS, set === 'foreign' ? [] : FAKE_SHORTCUTS),
       ...stored(SHORTCUT_PART_RECORDS, set === 'foreign' ? [] : fakeShortcutParts(transactions, idOf)),
       ...stored(RULE_RECORDS, set === 'statements' || set === 'copied' || set === 'synced' || set === 'cash' ? fakeRules(idOf) : []),
-      ...stored(RECEIPT_RECORDS, receipts.receipts),
+      ...stored(RECEIPT_RECORDS, [...receipts.receipts, ...paidForYou.receipts]),
       ...stored(DROPPED_ROW_RECORDS, bankSync === 'pending-books' ? [droppedHotel(day)] : []),
       ...stored(HELD_ROW_RECORDS, bankSync === 'held' && set === 'statements' ? [heldTransfer(day)] : []),
       ...stored(RECIPE_RECORDS, set === 'statements' ? fakeRecipes() : []),

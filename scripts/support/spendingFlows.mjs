@@ -9,10 +9,11 @@ import { en as quickAddEnglish, hr as quickAddCroatian } from '../../src/apps/sp
 import { en as uiEnglish, hr as uiCroatian } from '../../src/shared/ui/words.ts'
 import { en as spendingEnglish, hr as spendingCroatian } from '../../src/apps/spending/words.ts'
 import { en as spendingPayeesEnglish, hr as spendingPayeesCroatian } from '../../src/apps/spending/payees/presentation/words.ts'
-import { addDays } from '../../src/shared/calendar/civilDate.ts'
+import { addDays, parseCivilDate } from '../../src/shared/calendar/civilDate.ts'
+import { dayLabel } from '../../src/shared/calendar/dayLabel.ts'
 import { monthOf } from '../../src/shared/calendar/monthKey.ts'
 import { MADE_UP_ANTHROPIC_KEY } from './chatFlows.mjs'
-import { delay, pressSelector } from './pressing.mjs'
+import { delay, pressSelector, typeDay } from './pressing.mjs'
 import { en as sharedCostEnglish, hr as sharedCostCroatian } from '../../src/apps/spending/sharedCosts/presentation/words.ts'
 import {
   SCREEN_WORDS,
@@ -1386,16 +1387,32 @@ export function spendingPaidForYouFlowIn(language) {
 }
 
 /**
- * On the people set with Loans' sample, in the month of the ferry Petra paid for you: Entries names her in place of the account,
- * the entry's page shows Paid by Petra with its two parts, and its edit page keeps Someone else paid and the loan to her. Paid by
+ * On the people set with Loans' sample, in the month of the ferry Petra paid for you: a receipt typed in for the battery Marko
+ * paid for you matches it as money someone else paid, Entries names Petra in place of the ferry's account,
+ * the entry's page shows Paid by Petra with its two parts, and its edit page keeps Someone else paid and the loan to her and
+ * shows the receipt's two lines with Remove the receipt, its amount fixed by them. Paid by
  * opens her loan in Loans, whose movements name the entry.
  */
-export function spendingEntryPaidForYouFlowIn(language) {
+export function spendingEntryPaidForYouFlowIn(language, photos) {
   const words = SCREEN_WORDS[language]
   const said = words.spendingEntries.paidForYou
   const spending = language === 'en' ? spendingEnglish : spendingCroatian
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
+    const batteryDay = '2025-02-14'
+    await uploadReceiptPhoto(page, press, photos.noCode, 'no-code')
+    await fill(page, 'spending-receipt-total', '640')
+    await typeDay(await page.waitForSelector('[data-testid="spending-receipt-date"]', { visible: true, timeout: 10_000 }), batteryDay)
+    await fill(page, 'spending-receipt-merchant', 'Nautika')
+    // The day reads in the page's language, which the script's own dayLabel need not share, so only the words before it are checked.
+    const heading = words.spendingReceipts.matchesPaidForYou(parseCivilDate(batteryDay))
+    await waitForTextIn(page, SPENDING_RECEIPT_FORM, heading.replace(dayLabel(parseCivilDate(batteryDay)), '').trim())
+    await waitForTextIn(page, SPENDING_RECEIPT_FORM, spending.someoneElsePaid)
+    await delay(300)
+    await inspect?.('a receipt matching the battery Marko paid for you')
+    await shootAt(page, shoot, SPENDING_RECEIPT_FORM, 'spending-receipt-paid-for-you')
+    await page.keyboard.press('Escape')
+    await dialogGone(page, SPENDING_RECEIPT_FORM)
     await rowPlaceShown(page, 'Jadrolinija', -50000, spending.paidBy('Petra'))
     await accountColumnByRoom(page, {
       table: 'Entries',
@@ -1409,6 +1426,12 @@ export function spendingEntryPaidForYouFlowIn(language) {
     await waitForTextIn(page, '[data-testid="spending-entry-paid-by-field"]', said.kinds['repaid-in-kind']('Petra'))
     await inspect?.('the edit page of an entry Petra paid for you in two parts')
     await shootAt(page, shoot, '[data-testid="spending-entry-paid-by-field"]', 'spending-entry-paid-by-petra-edit')
+    await page.waitForSelector('[data-testid="spending-entry-remove-receipt"]', { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error('the edit page of an entry Petra paid for you shows no receipt to remove')
+    })
+    if (!(await page.$eval('[data-testid="spending-entry-amount"] input, input[data-testid="spending-entry-amount"]', (input) => input.disabled)))
+      throw new Error('an entry Petra paid for you lets its amount change, though its receipt fixes it')
+    await shootAt(page, shoot, '[data-testid="spending-entry-lines"]', 'spending-entry-paid-by-petra-receipt')
     await pressSelector(page, press, '[data-testid="spending-entry-cancel"]')
     await page.waitForSelector(`${SPENDING_ENTRY_PAGE} [data-testid="spending-entry-edit"]`, { visible: true, timeout: 10_000 })
     await waitForTextIn(page, SPENDING_ENTRY_PAGE, said.paidBy)

@@ -270,7 +270,8 @@ export const en = {
       noCashAccount:
         'Spending has no cash account in euros open by that day. Ask the person how much cash they had before paying this receipt. Then propose add-account for one, kind cash, currency EUR, opening that amount and openedOn the receipt\'s day, as the first step of this same card with as "$cash", and this receipt with account "$cash".',
       entryOrAccount: 'A receipt splits the entry named, or with entry null makes a new entry, not both.',
-      entryCannotTake: 'That entry cannot take a receipt: it is not a payment out of a euro account, a receipt split it already, or it moves money between your accounts.',
+      entryCannotTake:
+        'That entry cannot take a receipt: it is not a payment out of a euro account or money someone else paid for you, a receipt split it already, or it moves money between your accounts.',
       cashOnCardEntry: 'The receipt says cash, and that entry is not on a cash account. Ask the person which entry it is, or propose entry null for a new cash entry.',
       cardOnCashEntry: 'The receipt says card, and that entry is on a cash account. Ask the person how it was paid.',
       cardNeedsAccount: 'A card receipt with entry null makes a new entry on account, the euro account the card is on.',
@@ -840,7 +841,8 @@ export const hr: Translation<typeof en> = {
       noCashAccount:
         'Potrošnja nema gotovinski račun u eurima otvoren do tog dana. Pitajte osobu koliko je gotovine imala prije plaćanja ovog računa. Zatim predložite „add-account” za takav račun, s vrstom „cash”, valutom EUR, tim početnim stanjem i „openedOn” na dan računa, kao prvi korak iste kartice s „as” „$cash”, a ovaj fiskalni račun s „account” „$cash”.',
       entryOrAccount: 'Fiskalni račun dijeli navedeni unos ili s „entry” „null” dodaje novi unos, ne oboje.',
-      entryCannotTake: 'Taj unos ne može primiti fiskalni račun: nije isplata s računa u eurima, već ga je podijelio fiskalni račun ili seli novac između vaših računa.',
+      entryCannotTake:
+        'Taj unos ne može primiti fiskalni račun: nije isplata s računa u eurima ni novac koji je netko drugi platio za vas, već ga je podijelio fiskalni račun ili seli novac između vaših računa.',
       cashOnCardEntry: 'Na fiskalnom računu piše gotovina, a taj unos nije na gotovinskom računu. Pitajte osobu koji je to unos ili predložite „entry” „null” za novi gotovinski unos.',
       cardOnCashEntry: 'Na fiskalnom računu piše kartica, a taj je unos na gotovinskom računu. Pitajte osobu kako je plaćeno.',
       cardNeedsAccount: 'Fiskalni račun plaćen karticom s „entry” „null” dodaje novi unos na „account”, račun u eurima na kojem je kartica.',

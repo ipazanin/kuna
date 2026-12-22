@@ -35,6 +35,8 @@ const props = defineProps<{
   kit: LabelsAndEvents
   labelling: boolean
   receipt: Receipt | null
+  /** Whether someone else paid the entry for you, so it has no account to follow the receipt. */
+  paidForYou: boolean
   /** Why Save cannot file a changed receipt line, by the line's id. */
   refusals: ReadonlyMap<string, string>
   tried: boolean
@@ -45,7 +47,7 @@ const emit = defineEmits<{ remove: [action: string, title: string, key: 'remove-
 
 /** What the entry's parts are: a receipt's lines, or the plan's interest and principal its link split it into. */
 const note = computed(() => {
-  if (props.receipt !== null) return receiptWords.splitNote
+  if (props.receipt !== null) return props.paidForYou ? receiptWords.paidForYouSplitNote : receiptWords.splitNote
   const link = props.lines.find((line) => line.link !== null)?.link ?? null
   return link === null ? words.split.note : linkWords.splitNote[sourceOf(link.app)]
 })

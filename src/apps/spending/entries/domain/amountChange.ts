@@ -18,10 +18,14 @@ export type AmountChange = 'whole' | 'parts' | 'fixed'
 /**
  * How the entry's amount may change. The bank's row on a day the bank or its file fills keeps the amount the bank booked. A
  * receipt's lines keep the amounts printed on it, and the interest and principal a loan link split off keep the plan's. Any
- * other entry is the person's, a split one changed through its parts.
+ * other entry is the person's, a split one changed through its parts. Money someone else paid for you has no account, so no bank fixes it.
  */
-export function amountChangeOf(row: Pick<Transaction, 'importKey' | 'date'>, account: Pick<Account, 'sources'>, items: readonly Pick<TransactionItem, 'receipt' | 'splitByLink'>[]): AmountChange {
-  if (fixedByBank(row, account) || items.some((item) => item.receipt !== null || item.splitByLink)) return 'fixed'
+export function amountChangeOf(
+  row: Pick<Transaction, 'importKey' | 'date'>,
+  account: Pick<Account, 'sources'> | null,
+  items: readonly Pick<TransactionItem, 'receipt' | 'splitByLink'>[],
+): AmountChange {
+  if ((account !== null && fixedByBank(row, account)) || items.some((item) => item.receipt !== null || item.splitByLink)) return 'fixed'
   return isSplit(items) ? 'parts' : 'whole'
 }
 

@@ -58,11 +58,14 @@ describe('money someone else paid for you, which no account holds', () => {
     expect(run).toMatchObject({ newRows: 1, filled: 0 })
   })
 
-  it('is never a row a receipt may split', () => {
+  it('is a row a receipt may split, in euros though it is on no account', () => {
     const book = spendingBook([PAID])
 
-    expect(splittableRows(book)).toEqual([])
-    expect(receiptMatches({ merchant: 'Konzum', merchantOib: '', issuedOn: civil('2026-10-20'), total: euros(50), latitude: '', longitude: '' }, book, null)).toEqual({ kind: 'none' })
+    expect(splittableRows(book)).toEqual([PAID])
+    expect(receiptMatches({ merchant: 'Konzum', merchantOib: '', issuedOn: civil('2026-10-20'), total: euros(50), latitude: '', longitude: '' }, book, 'card')).toEqual({
+      kind: 'ready',
+      candidates: [{ row: PAID, difference: euros(0) }],
+    })
   })
 
   it('is never a leg of a transfer, even beside money in of the same amount on the day', () => {

@@ -21,7 +21,6 @@ import type { UnitOfWork } from '../../../../shared/storage/application/reposito
 import { sessionWrite } from '../../../../shared/storage/application/sessionWrite'
 import { WorkbookWriteRefused } from '../../../../shared/storage/application/workbookWriteRefused'
 import { words as storedWords } from '../../../../shared/storage/application/words'
-import { recordsOf } from '../../../../shared/storage/domain/recordsRead'
 
 type SpendingStore = Pick<WorkbookStore<SpendingBooks>, 'state' | 'write' | 'undo'>
 
@@ -75,9 +74,7 @@ export async function paidForYouInstead(
   place: LinkPlace,
   titles: PaidForYouTitles,
 ): Promise<RecordLinked<MovementTarget>> {
-  const records = store.state.records
-  const receipt = records !== null && recordsOf(records.receipts).some((held) => held.transaction === before.row.id)
-  if (!mayBecomePaidForYou(before.row, before.items, receipt)) return { outcome: 'not-added', failure: new WorkbookWriteRefused(words.notPaidForYou) }
+  if (!mayBecomePaidForYou(before.row, before.items)) return { outcome: 'not-added', failure: new WorkbookWriteRefused(words.notPaidForYou) }
   const { row } = typed.entry
   const movement = { ...paidForYouMovement(row, paidBy.direction), note: row.payee }
   return await addAndLink(

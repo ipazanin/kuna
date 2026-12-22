@@ -13,7 +13,7 @@ import type { TransactionItem } from '../src/apps/spending/workbook/domain/trans
 import { accountMoneyFromAmount } from '../src/shared/money/accountMoney'
 import type { ReadRecord } from '../src/shared/storage/domain/recordsRead'
 import type { RecordId } from '../src/shared/storage/domain/recordId'
-import { ACCOUNTS_BY_HAND, CASH, OTP, REVOLUT_EUR, account, row, wholeItems } from './fixtures/spending'
+import { ACCOUNTS_BY_HAND, CASH, OTP, REVOLUT_EUR, account, paidForYouRow, row, wholeItems } from './fixtures/spending'
 import { civil } from './fixtures/ledger'
 
 const read = (rows: readonly StoredRow[]): { transactions: { records: ReadRecord<StoredRow>[]; refused: [] } } => ({
@@ -54,6 +54,18 @@ describe("the sides of an entry's edit page", () => {
     expect(amountChangeOn(coffee, [], [whole!])).toBe('whole')
     expect(amountChangeOn(coffee, ACCOUNTS_BY_HAND, [whole!])).toBe('whole')
     expect(amountChangeOn(coffee, ACCOUNTS_BY_HAND, halves)).toBe('parts')
+  })
+
+  it("follows the same rule on money someone else paid for you, whose receipt's lines keep their amounts", () => {
+    const ferry = paidForYouRow('2026-10-05', -500, 'Travel/Travel tickets and car hire')
+    const [whole] = wholeItems([ferry])
+    const halves = [
+      { ...whole!, id: 'half-one' as RecordId, amount: accountMoneyFromAmount(-250) },
+      { ...whole!, id: 'half-two' as RecordId, amount: accountMoneyFromAmount(-250) },
+    ]
+    const receiptLines = halves.map((half) => ({ ...half, receipt: 'receipt-1' as RecordId }))
+
+    expect([[whole!], halves, receiptLines].map((items) => amountChangeOn(ferry, ACCOUNTS_BY_HAND, items))).toEqual(['whole', 'parts', 'fixed'])
   })
 
   it('offers the open accounts that take typed rows on the day, and a closed one the entry is already on', () => {

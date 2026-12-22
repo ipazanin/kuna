@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { NEW_ENTRY, heldReceiptOf, placeOf, receiptAccounts, receiptMatches, splittableRows } from '../src/apps/spending/receipts/domain/receiptMatch'
+import { NEW_ENTRY, RECEIPT_PAYMENTS, heldReceiptOf, placeOf, receiptAccounts, receiptMatches, splittableRows } from '../src/apps/spending/receipts/domain/receiptMatch'
 import type { ReceiptFacts } from '../src/apps/spending/receipts/domain/receiptMatch'
 import { rowsTakingReceipt } from '../src/apps/spending/statements/domain/reviewQueue'
 import { RECEIPT_RECORDS } from '../src/apps/spending/workbook/domain/spendingKinds'
@@ -9,7 +9,7 @@ import type { Transaction } from '../src/apps/spending/workbook/domain/transacti
 import { MADE_UP_MERCHANT_OIB } from '../src/apps/spending/assistant/infrastructure/fake/fakeReceiptsChat'
 import { recordIdOf } from '../src/shared/storage/domain/recordId'
 import { civil, euros } from './fixtures/ledger'
-import { ACCOUNTS, CASH, CATEGORIES, OTP, REVOLUT_EUR, REVOLUT_USD, row, spendingBook, wholeItems } from './fixtures/spending'
+import { ACCOUNTS, CASH, CATEGORIES, OTP, REVOLUT_EUR, REVOLUT_USD, paidForYouRow, row, spendingBook, wholeItems } from './fixtures/spending'
 
 const ISSUED = civil('2026-11-03')
 
@@ -30,6 +30,15 @@ describe('which rows a receipt may split', () => {
     const card = row(OTP, '2026-11-04', -23.49, null, { payee: 'Corner market' })
 
     expect(matchesOf([card])).toEqual({ kind: 'ready', candidates: [{ row: card, difference: euros(0) }] })
+  })
+
+  it('offers money someone else paid for you at the total ready, however the receipt says it was paid', () => {
+    const paid = paidForYouRow('2026-11-04', -23.49, 'Food/Groceries', { payee: 'Corner market' })
+    const book = { accounts: ACCOUNTS, categories: CATEGORIES, transactions: [paid], receipts: [], items: wholeItems([paid]) }
+    const facts = { merchant: 'Corner market', merchantOib: '', issuedOn: ISSUED, total: euros(23.49), latitude: '', longitude: '' }
+    const ready = { kind: 'ready', candidates: [{ row: paid, difference: euros(0) }] }
+
+    expect([null, ...RECEIPT_PAYMENTS].map((paidAs) => receiptMatches(facts, book, paidAs))).toEqual([ready, ready, ready])
   })
 
   it('asks for a pick of two equal payments, the nearest day first', () => {

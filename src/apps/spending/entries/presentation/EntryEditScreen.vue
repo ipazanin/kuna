@@ -124,7 +124,6 @@ const split = computed(() => isSplit(entryLines.value))
 const paid = usePaidForYou({
   entry: () => entry.value,
   lines: () => entryLines.value,
-  receipt: () => receipt.value !== null,
   kind: () => kind.value,
   account: () => account.value,
   draft: () => typedDraft.value,
@@ -139,7 +138,8 @@ const { accountOf, legs, rowOnFrom, rowOnTo, fromAccountFixed, toAccountFixed, f
   someoneElsePaid: () => paid.offered.value,
 })
 const splitAccountNoteId = useId()
-const accountKeptBySplit = computed(() => split.value && !fromAccountFixed.value)
+/** A receipt's lines say themselves why the account stays, and Remove the receipt is what takes them off. */
+const accountKeptBySplit = computed(() => split.value && receipt.value === null && !fromAccountFixed.value)
 /** Whether the account can be picked while an open account is left off the list because the bank fills it. */
 const bankAccountsHidden = computed(() => !fromAccountFixed.value && !split.value && accounts.value.some((candidate) => !candidate.closed && !choosable.value.includes(candidate)))
 /** The shared costs the pickers offer beside the categories, and what a pick files a part under. */
@@ -522,6 +522,7 @@ watch(opened, () => {
         :kit="kit"
         :labelling="labelling"
         :receipt="receipt"
+        :paid-for-you="wasPaid"
         :refusals="lineRefusals"
         :tried="tried"
         @remove="removeSplit"

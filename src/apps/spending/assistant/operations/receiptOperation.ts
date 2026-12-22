@@ -10,7 +10,7 @@ import { LINE_KINDS, receiptDraft, withR1Answer } from '../../receipts/domain/re
 import type { AnsweredLine, R1Answer, ReceiptAnswer, ReceiptRead } from '../../receipts/domain/receiptDraft'
 import { receiptNoteInWords, words as receiptWords } from '../../receipts/application/words'
 import { COMPANY_OIB_PAGE } from '../../company/application/companyFacts'
-import { RECEIPT_PAYMENTS, heldReceiptOf, paidOn, payeeNamesMerchant, receiptAccounts, receiptMatches, splittableRows } from '../../receipts/domain/receiptMatch'
+import { RECEIPT_PAYMENTS, heldReceiptOf, paidOn, payeeNamesMerchant, receiptAccounts, receiptMatches, rowPaidAs, splittableRows } from '../../receipts/domain/receiptMatch'
 import { bankNamesIn } from '../../receipts/domain/sameMerchant'
 import type { ReceiptFacts, ReceiptPayment } from '../../receipts/domain/receiptMatch'
 import { receiptSplit, rowPlace } from '../../receipts/domain/receiptSplit'
@@ -246,7 +246,7 @@ function cashAccountOf(field: Readonly<Record<string, never>>, book: SpendingBoo
   throw new StepRefused(only === undefined ? words.refusals.receipts.noCashAccount : words.refusals.receipts.severalCashAccounts(open.length))
 }
 
-/** The row the receipt splits, which may be any row that can take a receipt on an account paid that way, or the account of the new entry it makes. */
+/** The row the receipt splits, which may be any row that can take a receipt and was paid that way as `rowPaidAs` says, or the account of the new entry it makes. */
 function placeOf(field: Readonly<Record<string, never>>, book: SpendingBook, receipt: ReceiptFacts, paid: ReceiptPayment, idOf: (value: unknown) => string): ReceiptPlace {
   const said = words.refusals.receipts
   if (field['entry'] !== null) {
@@ -254,7 +254,7 @@ function placeOf(field: Readonly<Record<string, never>>, book: SpendingBook, rec
     const entry = idOf(field['entry'])
     const row = splittableRows(book).find((candidate) => candidate.id === entry)
     if (row === undefined) throw new StepRefused(said.entryCannotTake)
-    if (!paidOn(paid, found(book.accounts, row.account))) throw new StepRefused(paid === 'cash' ? said.cashOnCardEntry : said.cardOnCashEntry)
+    if (!rowPaidAs(paid, row, book.accounts)) throw new StepRefused(paid === 'cash' ? said.cashOnCardEntry : said.cardOnCashEntry)
     return rowPlace(row, book.items)
   }
   if (paid === 'cash') return { account: cashAccountOf(field, book, receipt.issuedOn, idOf) }

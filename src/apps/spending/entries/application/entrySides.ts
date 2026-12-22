@@ -28,10 +28,15 @@ export function rowOnToOf(entry: Transaction | null, legs: EntryLegs | null, tra
   return legs?.[1] ?? (transfer && (entry?.amount ?? 0) > 0 ? entry : null)
 }
 
-/** How the amount of the row on the money-out side may change, or over the whole for a new entry or one on an account that is gone. */
+/**
+ * How the amount of the row on the money-out side may change, on its account or as money someone else paid for you, or over
+ * the whole for a new entry or one on an account that is gone.
+ */
 export function amountChangeOn(rowOnFrom: Transaction | null, accounts: readonly Account[], items: readonly TransactionItem[]): AmountChange {
-  const on = rowOnFrom === null ? undefined : accounts.find((candidate) => candidate.id === rowOnFrom.account)
-  return rowOnFrom === null || on === undefined ? 'whole' : amountChangeOf(rowOnFrom, on, items)
+  if (rowOnFrom === null) return 'whole'
+  if (rowOnFrom.account === null) return amountChangeOf(rowOnFrom, null, items)
+  const on = accounts.find((candidate) => candidate.id === rowOnFrom.account)
+  return on === undefined ? 'whole' : amountChangeOf(rowOnFrom, on, items)
 }
 
 /** The open accounts that take typed rows on the day, and the ones the entry and its other leg are already on, closed or filled by the bank or its file. */

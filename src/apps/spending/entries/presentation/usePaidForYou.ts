@@ -27,8 +27,6 @@ export interface PaidForYouOnPage {
   readonly entry: () => Transaction | null
   /** The entry's items as the file holds them. */
   readonly lines: () => readonly TransactionItem[]
-  /** Whether a receipt split the entry. */
-  readonly receipt: () => boolean
   readonly kind: () => EntryKind
   /** The account picked, an account's id or `SOMEONE_ELSE_PAID`. */
   readonly account: () => string
@@ -81,7 +79,7 @@ export function usePaidForYou(page: PaidForYouOnPage) {
   const offered = computed(() => {
     if (page.kind() !== 'out') return false
     const shown = page.entry()
-    return wasPaid.value || (loansOpen.value && (shown === null || mayBecomePaidForYou(shown, page.lines(), page.receipt())))
+    return wasPaid.value || (loansOpen.value && (shown === null || mayBecomePaidForYou(shown, page.lines())))
   })
 
   /** Why Paid by does not read, or null. A saved entry also needs its movement shown, which Save changes. */

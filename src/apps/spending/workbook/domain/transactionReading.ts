@@ -144,9 +144,9 @@ function accountReason(accounts: ReadonlyMap<string, Account>, row: Pick<Account
 }
 
 /** Why a row is not on its account, or for one someone else paid for you, why it breaks that rule. */
-function placeReason(accounts: ReadonlyMap<string, Account>, row: StoredRow, items: readonly Pick<TransactionItem, 'link' | 'sharedCost'>[], receipt: boolean): SpendingBookProblem | null {
+function placeReason(accounts: ReadonlyMap<string, Account>, row: StoredRow, items: readonly Pick<TransactionItem, 'link' | 'sharedCost'>[]): SpendingBookProblem | null {
   if (row.account === null) {
-    const problem = paidForYouProblem(row, items, receipt)
+    const problem = paidForYouProblem(row, items)
     return problem === null ? null : { kind: 'paid-for-you', problem }
   }
   return accountReason(accounts, { account: row.account, date: row.date })
@@ -154,7 +154,7 @@ function placeReason(accounts: ReadonlyMap<string, Account>, row: StoredRow, ite
 
 /**
  * The rows, of which a file from before items checks the category each keeps on itself. `itemsOf` gives the items the file holds
- * of a row, and `withReceipt` the ids of the rows a receipt names.
+ * of a row.
  */
 export function readTransactions(
   read: RecordsRead<StoredRow, SpendingBookProblem>,
@@ -162,7 +162,6 @@ export function readTransactions(
   categories: ReadonlySet<string>,
   beforeItems: boolean,
   itemsOf: (row: StoredRow) => readonly Pick<TransactionItem, 'link' | 'sharedCost'>[],
-  withReceipt: ReadonlySet<string>,
 ): Reading<StoredRow, SpendingBookProblem> {
   const byId = new Map(read.records.map((stored) => [stored.id, stored.record]))
   const sharingKey = sharedKeys(
@@ -170,7 +169,7 @@ export function readTransactions(
     rowKey,
   )
   const reading = readEach(read, ({ record: transaction }): SpendingBookProblem[] => {
-    const place = placeReason(accounts, transaction, itemsOf(transaction), withReceipt.has(transaction.id))
+    const place = placeReason(accounts, transaction, itemsOf(transaction))
     if (place !== null) return [place]
     if (transaction.account !== null && transaction.importKey !== '' && sharingKey.has(rowKey({ account: transaction.account, importKey: transaction.importKey })))
       return [{ kind: 'import-key-shared', key: transaction.importKey }]

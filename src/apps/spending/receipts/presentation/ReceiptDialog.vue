@@ -35,6 +35,7 @@ import { partPayeeOf } from '../../payees/domain/payeeKey'
 import { payeeOfAll } from '../../workbook/domain/carriedChoices'
 import { useSpendingBooks } from '../../workbook/application/spendingStore'
 import { isSplit, rowItemsOf } from '../../workbook/domain/rowItems'
+import type { Transaction } from '../../workbook/domain/transaction'
 import { mainCategoryOf } from '../../../../shared/categorising/domain/mainCategory'
 import { beforeStartDay, takesRowsByHand } from '../../workbook/domain/account'
 import { words as spendingWords } from '../../words'
@@ -157,21 +158,24 @@ const payeeChosen = (part: PartKey): { readonly payee?: string } => (part in par
 const choicesOf = (part: PartKey): { readonly choices?: PartChoices } => (labelling.value ? { choices: choicesOfPart(part) } : {})
 
 const accountOfRow = (accountId: string) => book.value?.accounts.find((candidate) => candidate.id === accountId) ?? null
+/** Where a payment's money came from: its account, or someone else who paid it for you. */
+const paidFrom = (row: Transaction): string => (row.account === null ? spendingWords.someoneElsePaid : (accountOfRow(row.account)?.name ?? ''))
 
 const heading = computed(() => {
   const [first] = candidates.value
   if (first === undefined) return ''
   if (matches.value?.kind === 'pick') return words.pick
+  if (first.row.account === null) return words.matchesPaidForYou(first.row.date)
   return accountOfRow(first.row.account)?.kind === 'cash' ? words.matchesCash(first.row.date) : words.matchesCard(first.row.date)
 })
 
 const placeItems = computed(() => [
   ...candidates.value.map(({ row, difference }) => ({
     value: row.id as string,
-    label: `${row.payee === '' ? (accountOfRow(row.account)?.name ?? '') : row.payee} · ${formatAccountMoney(row.amount, EURO)}`,
+    label: `${row.payee === '' ? paidFrom(row) : row.payee} · ${formatAccountMoney(row.amount, EURO)}`,
     description: [
       dayLabel(row.date),
-      accountOfRow(row.account)?.name ?? '',
+      row.payee === '' ? '' : paidFrom(row),
       difference === 0 ? '' : words.differs(formatAccountMoney(difference, EURO, 'always')),
       isSplit(rowPlace(row, book.value?.items ?? []).held) ? words.replacesSplit : '',
     ]
@@ -182,9 +186,12 @@ const placeItems = computed(() => [
 ])
 
 const chosenItems = computed(() => (chosenRow.value === null ? [] : rowItemsOf({ items: book.value?.items ?? [] })(chosenRow.value)))
-/** The shared costs a line can join, none for a receipt that waits for the bank's row, since only a row's part joins one. */
+/**
+ * The shared costs a line can join, none for a receipt that waits for the bank's row, since only a row's part joins one, and
+ * none on money someone else paid for you, since a shared cost takes only money from your own accounts.
+ */
 const partFiling = usePartFiling(() => chosenItems.value.map((item) => item.sharedCost))
-const sharedCosts = computed(() => (newEntryPlaced.value && waits.value ? [] : partFiling.offers.value))
+const sharedCosts = computed(() => ((newEntryPlaced.value && waits.value) || chosenRow.value?.account === null ? [] : partFiling.offers.value))
 /** The category of the row picked is the first offer, or the shared cost a row of one part is in. */
 const chosenCategory = computed(() => {
   const items = chosenItems.value

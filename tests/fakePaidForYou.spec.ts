@@ -13,7 +13,7 @@ import { civil } from './fixtures/ledger'
 const META = { id: 'paid-for-you', source: 'browser' as const, title: 'paid-for-you', syncedAt: '2026-11-30T09:00:00.000Z', lastExportedAt: null, unexportedSince: null }
 
 describe("the people set's entries someone else paid for you", () => {
-  it.each(['2026-11-30', '2027-06-01'])('each own a movement of the sample Loans file on its day, for its amount and of the kind its loan gives, on %s', (date) => {
+  it.each(['2026-11-30', '2027-06-01'])('each own a movement of the sample Loans file on its day, for its amount and of the kind its loan gives, the ferry split by its receipt, on %s', (date) => {
     const spending = SPENDING_DOCUMENT.read({ meta: META, revision: '1', document: fakeSpendingDocument(META.syncedAt, 'people', civil(date)) }).workbook
     const loans = LOANS_DOCUMENT.read({ meta: META, revision: '1', document: fakeLoansDocument(META.syncedAt, 'sample') }).workbook
     const movements = loans.informalLoans.flatMap(({ loan, movements }) => movements.map((movement) => ({ movement, direction: loan.direction, counterparty: loan.counterparty })))
@@ -27,6 +27,7 @@ describe("the people set's entries someone else paid for you", () => {
     })
 
     expect(spending.problems).toEqual([])
+    expect(spending.receipts.map((receipt) => spending.transactions.find((row) => row.id === receipt.transaction)?.payee)).toEqual(['Jadrolinija'])
     expect(owned).toEqual([
       ['Nautika', 'Marko', true, true, true],
       ['Jadrolinija', 'Petra', true, true, true],

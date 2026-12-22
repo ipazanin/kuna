@@ -2,9 +2,9 @@ import { inWindow, isNear } from '../../pairing/domain/moneyMatch'
 import type { Account } from '../../workbook/domain/account'
 import type { SpendingBook } from '../../workbook/domain/readSpendingBook'
 import type { Receipt } from '../../workbook/domain/receipt'
-import { onAccounts } from '../../workbook/domain/transaction'
-import type { AccountRow } from '../../workbook/domain/transaction'
+import type { Transaction } from '../../workbook/domain/transaction'
 import { filedAsTransfer, rowItemsOf } from '../../workbook/domain/rowItems'
+import { entryCurrency } from '../../rates/domain/euroRows'
 import { daysBetween } from '../../../../shared/calendar/civilDate'
 import { EURO } from '../../../../shared/money/currencyCode'
 import { accountMoneyOfEuros, addAccountMoney, negateAccountMoney } from '../../../../shared/money/accountMoney'
@@ -18,7 +18,7 @@ export type ReceiptFacts = Pick<Receipt, 'merchant' | 'merchantOib' | 'issuedOn'
 
 /** A row a receipt may split. */
 export interface ReceiptCandidate {
-  readonly row: AccountRow
+  readonly row: Transaction
   /** The row's amount less minus the total, zero for an equal amount. */
   readonly difference: AccountMoney
 }
@@ -49,6 +49,16 @@ export function paidOn(paid: ReceiptPayment, account: Pick<Account, 'kind'>): bo
   return (account.kind === 'cash') === (paid === 'cash')
 }
 
+/**
+ * Whether the row can be money paid as the receipt says: on an account as `paidOn` says, and always when the receipt does not
+ * say or someone else paid it for you, since how they paid moved none of your accounts.
+ */
+export function rowPaidAs(paid: ReceiptPayment | null, row: Pick<Transaction, 'account'>, accounts: readonly Pick<Account, 'id' | 'kind'>[]): boolean {
+  if (paid === null || row.account === null) return true
+  const account = accounts.find((held) => held.id === row.account)
+  return account !== undefined && paidOn(paid, account)
+}
+
 /** The accounts a fiscal receipt can be on: open and in euros, since its total is. */
 export function receiptAccounts(accounts: readonly Account[]): readonly Account[] {
   return accounts.filter((account) => !account.closed && account.currency === EURO)
@@ -75,20 +85,21 @@ export function heldReceiptOf(codes: Pick<Receipt, 'jir' | 'zki'>, receipts: rea
 }
 
 /**
- * The rows a receipt may split: payments out of a euro account, since a fiscal total is in euros and a row on another
- * account is not the same money at the same number. No row a receipt split already, no row that moves money between
- * your accounts and no money someone else paid for you. A row split by hand may take one, and the receipt's lines replace its parts.
+ * The rows a receipt may split: payments in euros, out of a euro account or paid for you by someone else, since a fiscal
+ * total is in euros and a row on another account is not the same money at the same number. No row a receipt split already
+ * and no row that moves money between your accounts. A row split by hand may take one, and the receipt's lines replace its
+ * parts, which on money someone else paid for you keep the link to its movement.
  */
-export function splittableRows(book: Pick<SpendingBook, 'accounts' | 'categories' | 'transactions' | 'receipts' | 'items'>): readonly AccountRow[] {
-  const euroAccounts = new Set(book.accounts.filter((account) => account.currency === EURO).map((account) => account.id))
+export function splittableRows(book: Pick<SpendingBook, 'accounts' | 'categories' | 'transactions' | 'receipts' | 'items'>): readonly Transaction[] {
+  const accounts = new Map(book.accounts.map((account) => [account.id, account]))
   const ownIbans = new Set(book.accounts.flatMap((account) => (account.iban === '' ? [] : [normaliseIban(account.iban)])))
   const isTransfer = filedAsTransfer(book.categories)
   const withReceipt = new Set(book.receipts.map((receipt) => receipt.transaction))
   const itemsOf = rowItemsOf(book)
-  return onAccounts(book.transactions).filter(
+  return book.transactions.filter(
     (row) =>
       row.amount < 0 &&
-      euroAccounts.has(row.account) &&
+      entryCurrency(row, accounts) === EURO &&
       !withReceipt.has(row.id) &&
       row.pair === null &&
       row.movedAt === '' &&
@@ -98,14 +109,13 @@ export function splittableRows(book: Pick<SpendingBook, 'accounts' | 'categories
 }
 
 /**
- * The splittable rows this receipt may be. A receipt that says how it was paid matches only rows on accounts paid that way,
- * and one that does not say matches on any. The bank's names for the merchant come from the receipts on file, and `matchesAmong` gives the order and the rule.
+ * The splittable rows this receipt may be, those `rowPaidAs` lets through for how it says it was paid. The bank's names for
+ * the merchant come from the receipts on file, and `matchesAmong` gives the order and the rule.
  */
 export function receiptMatches(receipt: ReceiptFacts, book: Pick<SpendingBook, 'accounts' | 'categories' | 'transactions' | 'receipts' | 'items'>, paid: ReceiptPayment | null): ReceiptMatches {
-  const paidThere = new Set(book.accounts.filter((account) => paid === null || paidOn(paid, account)).map((account) => account.id))
   return matchesAmong(
     receipt,
-    splittableRows(book).filter((row) => paidThere.has(row.account)),
+    splittableRows(book).filter((row) => rowPaidAs(paid, row, book.accounts)),
     bankNamesIn(book)(receipt),
     book.accounts,
   )
@@ -128,25 +138,26 @@ export function payeeNamesMerchant(payee: string, merchant: string, bankNames: R
  */
 export function matchesAmong(
   receipt: Pick<ReceiptFacts, 'merchant' | 'issuedOn' | 'total'>,
-  open: readonly AccountRow[],
+  open: readonly Transaction[],
   bankNames: ReadonlySet<string>,
   accounts: readonly Pick<Account, 'id' | 'kind'>[],
 ): ReceiptMatches {
   const total = accountMoneyOfEuros(receipt.total)
   const asTyped = { date: receipt.issuedOn, amount: negateAccountMoney(total) }
   const words = distinctWords(receipt.merchant)
-  const wordsIn = (row: AccountRow): number => {
+  const wordsIn = (row: Transaction): number => {
     const named = distinctWords(`${row.payee} ${row.description}`)
     return [...words].filter((word) => named.has(word)).length
   }
-  const known = (row: AccountRow): number => (bankNames.has(payeeKey(row.payee)) ? 1 : 0)
-  const away = (row: AccountRow): number => Math.abs(daysBetween(receipt.issuedOn, row.date))
-  const ranked = (rows: readonly AccountRow[]): AccountRow[] =>
+  const known = (row: Transaction): number => (bankNames.has(payeeKey(row.payee)) ? 1 : 0)
+  const away = (row: Transaction): number => Math.abs(daysBetween(receipt.issuedOn, row.date))
+  const ranked = (rows: readonly Transaction[]): Transaction[] =>
     [...rows].sort((one, other) => known(other) - known(one) || wordsIn(other) - wordsIn(one) || away(one) - away(other) || one.date.localeCompare(other.date))
-  const candidateOf = (row: AccountRow): ReceiptCandidate => ({ row, difference: addAccountMoney(row.amount, total) })
+  const candidateOf = (row: Transaction): ReceiptCandidate => ({ row, difference: addAccountMoney(row.amount, total) })
 
   const cash = new Set(accounts.filter((account) => account.kind === 'cash').map((account) => account.id))
-  const dayFits = (row: AccountRow): boolean => !cash.has(row.account) || row.date === receipt.issuedOn || payeeNamesMerchant(row.payee, receipt.merchant, bankNames)
+  const onCash = (row: Transaction): boolean => row.account !== null && cash.has(row.account)
+  const dayFits = (row: Transaction): boolean => !onCash(row) || row.date === receipt.issuedOn || payeeNamesMerchant(row.payee, receipt.merchant, bankNames)
 
   const equal = ranked(open.filter((row) => row.amount === asTyped.amount && inWindow(asTyped, row) && dayFits(row)))
   const [first, second] = equal
@@ -157,6 +168,6 @@ export function matchesAmong(
         : known(first) > known(second) || (known(first) === known(second) && wordsIn(first) > wordsIn(second))
     return { kind: clear ? 'ready' : 'pick', candidates: equal.map(candidateOf) }
   }
-  const near = ranked(open.filter((row) => !cash.has(row.account) && isNear(asTyped, row)))
+  const near = ranked(open.filter((row) => !onCash(row) && isNear(asTyped, row)))
   return near.length === 0 ? { kind: 'none' } : { kind: 'pick', candidates: near.map(candidateOf) }
 }

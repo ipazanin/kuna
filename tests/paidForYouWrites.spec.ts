@@ -8,6 +8,9 @@ import type { ItemDraft } from '../src/apps/spending/entries/domain/entrySplit'
 import { addPaidForYou, changePaidForYou, deletePaidForYou, paidForYouInstead, paidFromAccount } from '../src/apps/spending/entries/application/paidForYouWrites'
 import type { PaidBy } from '../src/apps/spending/entries/application/paidForYouWrites'
 import type { ShownTarget } from '../src/apps/spending/links/application/linkTargets'
+import { writeReceiptSplit } from '../src/apps/spending/receipts/application/receiptWrites'
+import type { ReceiptDraft } from '../src/apps/spending/receipts/domain/receiptSplit'
+import { receiptSplit, rowPlace } from '../src/apps/spending/receipts/domain/receiptSplit'
 import type { MovementTarget } from '../src/apps/spending/links/domain/linkTarget'
 import { codecOfSpendingKind } from '../src/apps/spending/workbook/application/spendingCodecs'
 import type { ItemizedRow } from '../src/apps/spending/workbook/domain/rowItems'
@@ -87,6 +90,29 @@ const PAID_MOVEMENT: ShownTarget & MovementTarget = {
   amount: moneyFromAmount(50),
   to: { path: '/loans/informal-loan/movement' },
 }
+/** A made-up slip of the €50 Petra paid at Konzum, read with two lines. */
+const KONZUM_RECEIPT: ReceiptDraft = {
+  merchant: 'Konzum',
+  merchantOib: '',
+  buyerOib: '',
+  issuedOn: on('2026-10-05'),
+  issuedTime: '',
+  total: moneyFromAmount(50),
+  jir: '',
+  zki: '',
+  readBy: '',
+  photo: '',
+  latitude: '',
+  longitude: '',
+}
+const KONZUM_LINES = [
+  { printed: 'MLIJEKO', note: '', amount: accountMoneyFromAmount(-42), category: GROCERIES },
+  { printed: 'KAVA TO GO', note: '', amount: accountMoneyFromAmount(-8), category: EATING_OUT },
+]
+const PEKARA_LINES = [
+  { printed: 'KRUH', note: '', amount: accountMoneyFromAmount(-25), category: GROCERIES },
+  { printed: 'KAVA TO GO', note: '', amount: accountMoneyFromAmount(-5), category: EATING_OUT },
+]
 const TYPED_IN_CASH = row(CASH, '2026-10-06', -30, 'Food/Groceries', { payee: 'Pekara' })
 
 /** An entry as typed, needing nothing added before it. */
@@ -177,6 +203,51 @@ describe('money someone else paid for you, written to Loans and Spending', () =>
     if (result.outcome !== 'linked') throw new Error(result.outcome)
     await result.undo()
     expect(filed(store)).toEqual([['Pekara', CASH.id, [[GROCERIES, null]]]])
+  })
+
+  it('splits money someone else paid for you by a receipt, each line linked to the movement, and asks Loans nothing', async () => {
+    const { store } = await fileOf([PAID])
+    const before = entryIn(store, 'Konzum')
+
+    await store.write('Saved', (unit) => writeReceiptSplit(unit, store.state.records!, receiptSplit(KONZUM_RECEIPT, rowPlace(before.row, before.items), KONZUM_LINES, 'Difference')))
+
+    expect(store.state.workbook!.problems).toEqual([])
+    expect(filed(store)).toEqual([
+      [
+        'Konzum',
+        null,
+        [
+          [GROCERIES, MOVEMENT_LINK],
+          [EATING_OUT, MOVEMENT_LINK],
+        ],
+      ],
+    ])
+    expect(store.state.workbook!.receipts.map((receipt) => receipt.transaction)).toEqual([before.row.id])
+    expect(loans.log).toEqual([])
+  })
+
+  it('turns money out on an account that a receipt split into money someone else paid for you, keeping the receipt and linking every line', async () => {
+    const { store, place } = await fileOf([TYPED_IN_CASH])
+    const typedIn = entryIn(store, 'Pekara')
+    await store.write('Saved', (unit) =>
+      writeReceiptSplit(unit, store.state.records!, receiptSplit({ ...KONZUM_RECEIPT, total: moneyFromAmount(30) }, rowPlace(typedIn.row, typedIn.items), PEKARA_LINES, 'Difference')),
+    )
+    const before = entryIn(store, 'Pekara')
+
+    expect((await paidForYouInstead(store, before, drafted({ row: { ...before.row, account: null }, items: before.items }), PETRA, place, TITLES)).outcome).toBe('linked')
+
+    expect(store.state.workbook!.problems).toEqual([])
+    expect(filed(store)).toEqual([
+      [
+        'Pekara',
+        null,
+        [
+          [GROCERIES, MOVEMENT_LINK],
+          [EATING_OUT, MOVEMENT_LINK],
+        ],
+      ],
+    ])
+    expect(store.state.workbook!.receipts.map((receipt) => receipt.transaction)).toEqual([before.row.id])
   })
 
   it('never turns a row a statement brought into money someone else paid for you, and asks Loans nothing', async () => {
