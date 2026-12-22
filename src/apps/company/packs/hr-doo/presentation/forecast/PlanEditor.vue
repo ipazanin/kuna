@@ -200,7 +200,7 @@ function editPurchase(purchase: PurchaseLine | null): void {
           <UButton :label="words.plan.planPurchase" icon="i-lucide-plus" color="neutral" variant="outline" size="sm" data-testid="plan-add-purchase" @click="editPurchase(null)" />
         </div>
         <p v-if="purchases.length === 0" class="py-2 type-aside">{{ words.plan.nonePlanned }}</p>
-        <ul v-else class="flex flex-col">
+        <ul v-else class="near-figures flex flex-col">
           <li v-for="purchase in purchases" :key="purchase.id" class="border-t border-default first:border-t-0">
             <ListRow
               as="button"
@@ -220,7 +220,7 @@ function editPurchase(purchase: PurchaseLine | null): void {
         </ul>
       </section>
 
-      <section class="flex flex-col gap-1" data-testid="plan-dividend">
+      <section class="near-figures flex flex-col gap-1" data-testid="plan-dividend">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h3 class="type-card-title">{{ words.plan.dividend }}</h3>
           <UButton

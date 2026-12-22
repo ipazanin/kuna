@@ -482,6 +482,35 @@ const cardBodyGaps = {
   },
 }
 
+const holdsFigureTable = (element) => element.children.some((child) => child.type === 'VElement' && (/^(?:FigureTable|figure-table)$/.test(child.rawName) || holdsFigureTable(child)))
+
+/**
+ * A max-w-* on an AppCard that holds a FigureTable, in its plain or bound class, since a card of figures takes the width of
+ * its row and the visual check stops at 1440 px, where such a cap may not show yet.
+ */
+const cardWidths = {
+  meta: { type: 'problem', schema: [] },
+  create(context) {
+    const visitors = {
+      VElement(card) {
+        if (!isCard(card) || !holdsFigureTable(card)) return
+        for (const attribute of card.startTag.attributes) {
+          const plain = !attribute.directive && attribute.key.name === 'class'
+          if (!plain && !(attribute.directive && attribute.key.name.name === 'bind' && attribute.key.argument?.name === 'class')) continue
+          const classes = plain ? [attribute.value?.value ?? ''] : boundClassStrings(attribute.value?.expression ?? null)
+          if (classes.some((names) => utilitiesOf(names).some(({ name }) => /^max-w-(?!full$|none$)/.test(name)))) {
+            context.report({
+              node: attribute,
+              message: 'A card that holds a FigureTable takes the width of its row, so its class sets no max-w-*. Only reading text and forms keep a measure.',
+            })
+          }
+        }
+      },
+    }
+    return context.sourceCode.parserServices.defineTemplateBodyVisitor?.(visitors, {}) ?? {}
+  },
+}
+
 /** The warning triangle and the error circle, which an alert, a toast or a mark of either tone takes from TONE_ICONS instead. */
 const alertIcons = new Set(['i-lucide-triangle-alert', 'i-lucide-circle-alert'])
 const alertTones = ['error', 'warning']
@@ -1176,6 +1205,7 @@ export const kunaPlugin = {
     ),
     'empty-lines': emptyLines,
     'card-body-gaps': cardBodyGaps,
+    'card-widths': cardWidths,
     'optional-selects': optionalSelects,
     'record-rows': recordRows,
     'virtual-table-widths': virtualTableWidths,

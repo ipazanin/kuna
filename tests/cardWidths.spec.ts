@@ -19,7 +19,7 @@ function widenWindow(px: number): void {
 }
 
 const WORDS_CARD = '<section data-app-card class="card"><header><h2>Assistant</h2></header><p>Words and fields.</p></section>'
-const LIST_CARD = '<section data-app-card class="card"><header><h2>Entries</h2></header><ul class="row-list"><li>Bakery</li></ul></section>'
+const LIST_CARD = '<section data-app-card class="card"><header><h2>Entries</h2></header><ul class="flex flex-col"><li data-list-row>Bakery</li></ul></section>'
 
 beforeEach(() => {
   document.documentElement.style.fontSize = '16px'
@@ -67,7 +67,7 @@ describe('a card of figures alone in its row', () => {
     place('.page-header', { width: 1100, height: 40 })
   }
 
-  it('fails held more than 16 px narrower than the page from a 1024 px window', () => {
+  it('fails held more than 16 px narrower than the page from a 1024 px window, when its rows are ListRows outside a row-list', () => {
     page(LIST_CARD)
     place('.card', { width: 672, top: 60 })
 

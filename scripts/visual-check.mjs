@@ -361,6 +361,8 @@ const NEAR_FIGURE_SCREENS = [
   'spending-payee-page-long-name-croatian',
   'company-labels',
   'company-labels-croatian',
+  'year-plan',
+  'year-plan-croatian',
   'spending-transactions',
   'spending-transactions-croatian',
   'spending-transaction-lines',

@@ -351,6 +351,7 @@ export function kunaConfig(exempt) {
     { name: 'kuna/link-rows', files: ['src/apps/**/*.vue'], rules: { 'kuna/link-rows': 'error' } },
     { name: 'kuna/empty-lines', files: ['src/**/*.vue'], rules: { 'kuna/empty-lines': 'error' } },
     { name: 'kuna/card-body-gaps', files: ['src/**/*.vue'], rules: { 'kuna/card-body-gaps': 'error' } },
+    { name: 'kuna/card-widths', files: ['src/apps/**/*.vue'], rules: { 'kuna/card-widths': 'error' } },
     { name: 'kuna/optional-selects', files: ['src/**/*.{ts,vue}'], ignores: ['src/shared/ui/OptionalSelect.vue'], rules: { 'kuna/optional-selects': ['error', { allowed: optionalSelectsAllowed }] } },
     { name: 'kuna/record-rows', files: ['src/apps/**/*.vue'], rules: { 'kuna/record-rows': 'error' } },
     { name: 'kuna/virtual-table-widths', files: ['src/**/*.vue'], rules: { 'kuna/virtual-table-widths': 'error' } },
