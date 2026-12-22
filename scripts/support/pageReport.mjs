@@ -49,6 +49,7 @@ export function screenReportOnScreen(cardSelector) {
     recordRowsMissed: recordRowsMissed(),
     rowsWithSecondLinks: rowsWithSecondLinks(),
     rowsLitPastLink: rowsLitPastLink(),
+    narrowRowDetails: narrowRowDetails(),
     raggedRowAmounts: raggedRowAmounts(),
     raggedRowDetails: raggedRowDetails(),
     farRowFigures: farRowFigures(),
@@ -284,6 +285,29 @@ export function screenReportOnScreen(cardSelector) {
     return found
   }
 
+  /**
+   * On a phone the lines under a ListRow's words take most of the row, so a rule's conditions do not wrap into a column of a word or
+   * two beside the row's arrow and its move buttons. A lead and the arrow's column still fit within the share allowed. A row being
+   * picked keeps its lines beside its box, and a row with an amount keeps them under its amount, so figures in them, such as an
+   * entry's parts, end where the amount does. Both are passed over.
+   */
+  function narrowRowDetails() {
+    if (window.innerWidth >= 640) return []
+    const found = []
+    for (const row of document.querySelectorAll('[data-list-row]')) {
+      if (row.getClientRects().length === 0 || row.querySelector('[data-testid="list-row-pick"], .list-row-amount') !== null) continue
+      const rowWidth = row.getBoundingClientRect().width
+      for (const details of row.querySelectorAll('.list-row-details')) {
+        if (details.closest('[data-list-row]') !== row || details.getClientRects().length === 0) continue
+        const width = details.getBoundingClientRect().width
+        if (width >= rowWidth * 0.7) continue
+        const title = row.querySelector('.list-row-title')?.textContent.trim().replace(/\s+/g, ' ').slice(0, 32) ?? ''
+        found.push(`the lines under the row "${title}" take ${Math.round(width)} px of its ${Math.round(rowWidth)} px on a phone, where they belong on a line of their own across the row`)
+      }
+    }
+    return found
+  }
+
   /** In a row-list where a row opens a page, the figures under each row end at one edge, whether or not the row opens a page, as on the Salaries People tab on a phone. */
   function raggedRowDetails() {
     const found = []
@@ -291,7 +315,7 @@ export function screenReportOnScreen(cardSelector) {
       if (list.querySelector('[data-row-arrow]') === null) continue
       const rows = [...list.querySelectorAll('.list-row-details')]
         .filter((details) => details.getClientRects().length > 0)
-        .map((details) => ({ title: details.closest('.list-row-lines')?.querySelector('.list-row-title')?.textContent.trim().slice(0, 32) ?? '', end: details.getBoundingClientRect().right }))
+        .map((details) => ({ title: details.closest('[data-list-row]')?.querySelector('.list-row-title')?.textContent.trim().slice(0, 32) ?? '', end: details.getBoundingClientRect().right }))
       const edge = rows[0]?.end
       for (const other of rows.filter((row) => Math.abs(row.end - edge) > 1))
         found.push(`the figures under the row "${other.title}" end ${Math.round(other.end - edge)} px from the other rows of its list`)

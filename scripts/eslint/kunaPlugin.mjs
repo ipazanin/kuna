@@ -185,9 +185,8 @@ const opensByIcon = (element) =>
   attributeOf(element, 'label') === undefined &&
   !element.children.some((child) => child.type === 'VElement' || child.type === 'VExpressionContainer' || (child.type === 'VText' && child.value.trim() !== ''))
 
-/** A ListRow that opens as a whole, as a link, a button or a row whose words open it, which covers the row but for its own controls. */
-const opensAsWhole = (element) =>
-  /^(?:ListRow|list-row)$/.test(element.rawName) && (attributeOf(element, 'to') !== undefined || attributeOf(element, 'opens') !== undefined || attributeValue(element, 'as') === 'button')
+/** A ListRow that opens as a whole, as a link or a button. */
+const opensAsWhole = (element) => /^(?:ListRow|list-row)$/.test(element.rawName) && (attributeOf(element, 'to') !== undefined || attributeValue(element, 'as') === 'button')
 
 /**
  * A row that stands for a record and opens it only from one part of it: a link in a plain table row's heading cell, or a

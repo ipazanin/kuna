@@ -212,7 +212,7 @@ async function move(rule: SpendingRule, name: string, direction: 'up' | 'down'):
           data-testid="spending-rule"
         >
           <template #details>
-            <span v-for="test in tests.slice(1)" :key="test" class="break-words type-row-title" data-testid="spending-rule-more-test">{{ test }}</span>
+            <span v-for="test in tests.slice(1)" :key="test" class="break-words type-caption" data-testid="spending-rule-more-test">{{ test }}</span>
             <span class="flex flex-wrap items-center gap-1">
               <span class="break-words type-caption" data-testid="spending-rule-files">{{ files }}</span>
               <UBadge v-for="label in labels" :key="label" :label="label" color="neutral" variant="subtle" size="sm" class="max-w-full" data-testid="spending-rule-label" />

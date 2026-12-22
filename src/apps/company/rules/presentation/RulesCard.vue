@@ -7,7 +7,6 @@ import UButton from '@nuxt/ui/components/Button.vue'
 import USwitch from '@nuxt/ui/components/Switch.vue'
 
 import AppCard from '../../../../shared/ui/AppCard.vue'
-import CutText from '../../../../shared/ui/CutText.vue'
 import ListRow from '../../../../shared/ui/ListRow.vue'
 import MoveButtons from '../../../../shared/ui/MoveButtons.vue'
 import RemovableChip from '../../../../shared/ui/RemovableChip.vue'
@@ -171,7 +170,7 @@ function moveRule(rule: Rule, way: 'earlier' | 'later'): void {
               <span class="flex min-w-0 flex-wrap items-center gap-1.5">
                 <CategoryChip :category="rule.category" :bucket="bucketBySlug.get(rule.category) ?? UNCLASSIFIED" />
                 <UBadge v-for="label in rule.labels ?? []" :key="label" icon="i-lucide-tag" color="neutral" variant="subtle" size="sm" class="max-w-full" data-testid="rule-label">
-                  <CutText class="min-w-0">{{ labelNames.get(label) ?? '' }}</CutText>
+                  <span class="min-w-0 wrap-anywhere">{{ labelNames.get(label) ?? '' }}</span>
                 </UBadge>
               </span>
               <span class="figure type-caption">{{ words.tab.decides(decided.get(rule.id) ?? 0, rule.order) }}</span>

@@ -301,13 +301,23 @@ function showMenu(payee: string): void {
             <MoveButtons up-label="Move the Corner market rule up" down-label="Move the Corner market rule down" first :last="false" />
           </template>
         </ListRow>
+        <ListRow title="Payee contains “Harbour bistro”" :page="recordLink" class="border-t border-default">
+          <template #details>
+            <span class="break-words type-caption">and the amount is over €40.00</span>
+            <span class="break-words type-caption">Files under Eating out, with the labels Work and Trips, and decides 12 rows of the last year</span>
+          </template>
+          <template #trailing>
+            <MoveButtons up-label="Move the Harbour bistro rule up" down-label="Move the Harbour bistro rule down" :first="false" last />
+          </template>
+        </ListRow>
         <li class="border-t border-default first:border-t-0">
           <ListRow :to="recordLink" title="Harbour bistro" caption="2 entries · newest 14 Oct 2026" />
         </li>
       </ul>
       <p class="px-4 pb-4 type-aside sm:px-5">
         The amount ends at one edge, whether the whole row or only its words open the page and whether a dot or a nested row's gutter moves its words along, and the arrow follows it. A row lights up
-        as a whole and opens from anywhere it lights. A row that is a link as a whole and has no amount keeps its arrow at the card's edge.
+        as a whole and opens from anywhere it lights. A row that is a link as a whole and has no amount keeps its arrow at the card's edge. The lines under a row with move buttons take a line of their
+        own under the buttons, so on a phone they keep the row's width.
       </p>
     </AppCard>
   </GallerySection>
