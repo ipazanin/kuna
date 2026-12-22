@@ -1,25 +1,28 @@
 <script setup lang="ts">
-import { computed, nextTick, provide, ref, useTemplateRef, watch } from 'vue'
+import { computed, provide, useTemplateRef } from 'vue'
 import { onBeforeRouteLeave, useRoute } from 'vue-router'
 import type { RouteLocationNormalized } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 
 import { transactionRecords } from '../domain/listedTransactions'
+import type { TransactionRecord } from '../domain/listedTransactions'
 import { TRANSACTIONS_ROUTE } from '../domain/transactionLinks'
 import { addsForTransaction, holdTransaction, NEW_RECORD_PAGES, takeTransaction } from './heldTransaction'
 import TransactionFields from './TransactionFields.vue'
 import { transactionName } from './transactionLine'
-import type { TransactionFormStart } from './useTransactionForm'
+import { comparedTransactionFields, transactionFieldsOf, withEcbRate } from './transactionFormFields'
+import type { TransactionFormStart } from './transactionFormFields'
 import { useTransactionForm } from './useTransactionForm'
 import { newTransactionOf, transactionLink, transactionNamed, TRANSACTION_EDIT_ROUTE } from './transactionPages'
 import { words } from './words'
 import { ACCOUNT_NEW_ROUTE, newAccountLink } from '../../accounts/presentation/accountLinks'
 import { HOLDING_NEW_ROUTE, newHoldingLink } from '../../holdings/presentation/holdingLinks'
+import { usePortfolio } from '../../holdings/presentation/usePortfolio'
 import { importBooking } from '../../imports/presentation/waitingImport'
 import { words as importWords } from '../../imports/presentation/words'
 import { useInvestmentsBooks } from '../../workbook/application/investmentsStore'
 import EditPage from '../../../../shared/ui/EditPage.vue'
-import { detailsStateOf, useHeldRecord } from '../../../../shared/ui/detailsPage'
+import { useEditPageForm } from '../../../../shared/ui/useEditPageForm'
 import { useTried } from '../../../../shared/ui/useTried'
 
 /**
@@ -34,22 +37,52 @@ const { state } = store
 const route = useRoute()
 const page = useTemplateRef('page')
 
-const book = computed(() => state.workbook?.book ?? null)
-const form = useTransactionForm(() => book.value)
-const { writes } = form
+const { sources } = usePortfolio()
+const rates = computed(() => sources.value?.rates ?? null)
 const { tried, markTried } = useTried()
 
+const book = computed(() => state.workbook?.book ?? null)
 const adding = computed(() => route.path !== TRANSACTION_EDIT_ROUTE)
-const deleting = ref(false)
-const { record: editing } = useHeldRecord(
-  () => (adding.value || book.value === null ? null : transactionNamed(transactionRecords(book.value), route.query)),
-  () => deleting.value,
-)
-const pageState = computed(() => detailsStateOf(state, adding.value || editing.value !== null))
 const newStart = computed(() => newTransactionOf(route.query))
 const alreadyHeld = computed(() => adding.value && newStart.value.alreadyHeld)
 /** The import that waits while this page books a row it asks about, or null. A reload drops the import, and the page then adds a plain record. */
 const importing = computed(() => (adding.value ? importBooking(newStart.value.booking) : null))
+
+function startOf(editing: TransactionRecord | null): TransactionFormStart {
+  if (!adding.value) return { editing }
+  const booked = importing.value?.booking
+  if (booked !== undefined) return { editing: null, start: { happened: booked.start.happened, texts: booked.start.texts }, importKey: booked.importKey }
+  const { happened, instrument } = newStart.value
+  return { editing: null, start: { happened: happened ?? 'buy', instrument }, alreadyHeld: alreadyHeld.value }
+}
+
+// The fields start from the record, or from what the query asks of a new one, unless the person comes back from adding a holding
+// or an account for them.
+const {
+  record: editing,
+  form: fields,
+  opened,
+  leaving,
+  changed,
+  pageState,
+} = useEditPageForm({
+  books: state,
+  address: [() => route.fullPath],
+  adding: () => adding.value,
+  named: () => (adding.value || book.value === null ? null : transactionNamed(transactionRecords(book.value), route.query)),
+  fill: (shown) => transactionFieldsOf(startOf(shown), state.workbook!.book, rates.value),
+  compared: comparedTransactionFields,
+  kept: () => {
+    const held = takeTransaction(route.fullPath)
+    return held === null || book.value === null ? null : { form: withEcbRate(held.form, book.value, rates.value), opened: held.opened }
+  },
+})
+const form = useTransactionForm(
+  () => book.value,
+  fields,
+  () => startOf(editing.value),
+)
+const { writes } = form
 
 const back = computed(() => {
   if (importing.value !== null) return { to: importing.value.page, label: importWords.backToImport }
@@ -68,55 +101,25 @@ const description = computed(() => {
 
 provide(NEW_RECORD_PAGES, { holding: (field) => newHoldingLink({ pick: field }), account: (field) => newAccountLink(field) })
 
-const openedKey = ref('')
-
-function howItStarts(): TransactionFormStart {
-  if (!adding.value) return { editing: editing.value }
-  const booked = importing.value?.booking
-  if (booked !== undefined) return { editing: null, start: { happened: booked.start.happened, texts: booked.start.texts }, importKey: booked.importKey }
-  const { happened, instrument } = newStart.value
-  return { editing: null, start: { happened: happened ?? 'buy', instrument }, alreadyHeld: alreadyHeld.value }
-}
-
-// The fields start from the record, or from what the query asks of a new one, once the books are read, unless the person comes back
-// from adding a holding or an account for them. The opened fields are read after the form's own watchers settle, such as an income
-// taking its holding's currency.
-watch(
-  [() => book.value !== null, () => editing.value?.record.id, () => route.fullPath],
-  ([read]) => {
-    if (!read || deleting.value) return
-    const kept = takeTransaction(route.fullPath)
-    if (kept !== null) {
-      form.restore(kept, howItStarts())
-      openedKey.value = kept.opened
-      return
-    }
-    form.start(howItStarts())
-    void nextTick(() => {
-      openedKey.value = form.fieldsKey.value
-    })
-  },
-  { immediate: true },
-)
-const changed = computed(() => openedKey.value !== '' && form.fieldsKey.value !== openedKey.value)
-
 const ADD_PAGES = [HOLDING_NEW_ROUTE, ACCOUNT_NEW_ROUTE]
 const keepsTyped = (to: RouteLocationNormalized): boolean => addsForTransaction(to, ADD_PAGES)
 
 onBeforeRouteLeave((to) => {
-  if (keepsTyped(to)) holdTransaction(form.held(route.fullPath, openedKey.value))
+  if (keepsTyped(to) && fields.value !== null && opened.value !== null) holdTransaction({ page: route.fullPath, form: { ...fields.value, texts: { ...fields.value.texts } }, opened: opened.value })
 })
 
 async function save(): Promise<void> {
   markTried()
   const written = await form.save()
-  if (written !== null) page.value?.leave(importing.value?.page ?? transactionLink(written))
+  if (written === null) return
+  leaving.value = true
+  page.value?.leave(importing.value?.page ?? transactionLink(written))
 }
 
 async function remove(): Promise<void> {
-  deleting.value = true
+  leaving.value = true
   if (await form.remove()) page.value?.leaveTo(TRANSACTIONS_ROUTE)
-  else deleting.value = false
+  else leaving.value = false
 }
 </script>
 
@@ -129,7 +132,7 @@ async function remove(): Promise<void> {
     :description="description"
     :missing="missing"
     form-id="transaction"
-    :changed="changed && !deleting"
+    :changed="changed"
     :adding="adding"
     :loading="writes.saving('save')"
     :disabled="writes.busy.value || writes.refused.value"
@@ -140,7 +143,7 @@ async function remove(): Promise<void> {
     @save="save"
   >
     <p v-if="importing !== null" class="mb-5 break-words type-caption identifier" data-testid="transaction-booked-row">{{ importing.booking.row }}</p>
-    <TransactionFields v-if="book !== null" :form="form" :book="book" :tried="tried" />
+    <TransactionFields v-if="book !== null && fields !== null" :form="form" :book="book" :tried="tried" />
     <template #start>
       <UButton
         v-if="!adding && editing !== null"

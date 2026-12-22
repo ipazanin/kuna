@@ -27,10 +27,10 @@ describe('the lint rule that keeps an edit page from holding its own record and 
     expect(await rulesBroken(`${editPage}\nfunction toggle(open: boolean) {\n  const opened = !open\n  return opened\n}`)).not.toContain('kuna/edit-page-state')
   })
 
-  it('names as its only exceptions the two edit pages that still hold their own, each of which it still finds', async () => {
-    expect(editPageStateHolders).toEqual(['src/apps/investments/transactions/presentation/TransactionEditScreen.vue', 'src/apps/spending/entries/presentation/EntryEditScreen.vue'])
+  it("names as its only exception the entry's edit page, which still holds its own, and still finds it there", async () => {
+    expect(editPageStateHolders).toEqual(['src/apps/spending/entries/presentation/EntryEditScreen.vue'])
     const plain = new ESLint({ cwd: root, overrideConfigFile: true, overrideConfig: kunaConfig(baseline).map((block) => (block.name === 'kuna/edit-page-state' ? { ...block, ignores: [] } : block)) })
     const results = await plain.lintFiles(editPageStateHolders.map((path) => join(root, path)))
-    expect(results.map((result) => result.messages.some((message) => message.ruleId === 'kuna/edit-page-state'))).toEqual([true, true])
+    expect(results.map((result) => result.messages.some((message) => message.ruleId === 'kuna/edit-page-state'))).toEqual([true])
   })
 })

@@ -3,7 +3,8 @@ import type { InjectionKey } from 'vue'
 import { useRouter } from 'vue-router'
 import type { LocationQuery, RouteLocationNormalized, RouteLocationRaw } from 'vue-router'
 
-import type { TransactionTexts } from '../domain/transactionDraft'
+import type { TransactionFormFields } from './transactionFormFields'
+import type { KeptForm } from '../../../../shared/ui/useEditPageForm'
 
 /** The fields of a transaction a new holding or a new account added from its page goes into. */
 export const PICKED_FIELDS = ['instrument', 'received', 'account', 'toAccount'] as const
@@ -21,15 +22,10 @@ export interface NewRecordPages {
 
 export const NEW_RECORD_PAGES: InjectionKey<NewRecordPages> = Symbol('new record pages')
 
-/** A transaction's page as it was typed when the person went to add a holding or an account for it. */
-export interface HeldTransaction {
+/** A transaction's page as it was typed when the person went to add a holding or an account for it, with the fields as it opened. */
+export interface HeldTransaction extends KeptForm<TransactionFormFields> {
   /** The transaction page's address, which the person comes back to. */
   readonly page: string
-  readonly texts: TransactionTexts
-  readonly rateTyped: boolean
-  readonly key: string
-  /** The fields as the page opened, so coming back still counts what was typed as a change. */
-  readonly opened: string
 }
 
 /**
@@ -73,7 +69,7 @@ export function useHeldTransactionPage(): string | null {
 
 /** Puts a record just added into the held transaction's field. */
 export function pickForTransaction(field: PickedField, id: string): void {
-  if (held !== null) held = { ...held, texts: { ...held.texts, [field]: id } }
+  if (held !== null) held = { ...held, form: { ...held.form, texts: { ...held.form.texts, [field]: id } } }
 }
 
 /** The transaction held for this page, taken out of page memory, or null when none is held for it. */

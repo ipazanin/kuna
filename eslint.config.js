@@ -119,9 +119,9 @@ const cutSelectTriggers = [
   'src/apps/spending/statements/presentation/RuleEditScreen.vue',
 ]
 
-// The edit pages that still hold their own record and opened fields, until they move onto useEditPageForm.
-// tests/editPageStateLint.spec.ts fails on one the rule no longer finds.
-export const editPageStateHolders = ['src/apps/investments/transactions/presentation/TransactionEditScreen.vue', 'src/apps/spending/entries/presentation/EntryEditScreen.vue']
+// The edit page that still holds its own record and opened fields, until it moves onto useEditPageForm.
+// tests/editPageStateLint.spec.ts fails once the rule no longer finds it.
+export const editPageStateHolders = ['src/apps/spending/entries/presentation/EntryEditScreen.vue']
 
 // Selects kuna/optional-selects finds that may stay as they are, each with its reason. Keyed by file, then by the select's
 // data-testid, its v-model or its first row's words. tests/optionalSelectsLint.spec.ts fails on an entry the rule no longer finds.

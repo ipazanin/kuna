@@ -28,7 +28,7 @@ interface EditPageFormSetup<Shown, Form> {
    */
   readonly fill: (record: Shown | null) => Form
   /** What of the form tells a change, such as its rows without the keys they render by. The whole form when left out. */
-  readonly compared?: (form: NoInfer<Form>) => unknown
+  readonly compared?: (form: Form) => unknown
   /** The form the page held on its way out for this address, which it starts from in place of a fill, or null to fill. */
   readonly kept?: () => KeptForm<NoInfer<Form>> | null
 }

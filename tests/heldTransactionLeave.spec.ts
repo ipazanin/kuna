@@ -11,13 +11,8 @@ import { civil } from './fixtures/ledger'
 
 const TRANSACTION_PAGE = '/investments/transaction/new?happened=buy'
 
-const HELD: HeldTransaction = {
-  page: TRANSACTION_PAGE,
-  texts: { ...textsOf(null, { happened: 'buy', instrument: null, today: civil('2026-10-29') }, workedPortfolio()), note: 'Typed before the new holding' },
-  rateTyped: false,
-  key: 'key',
-  opened: 'opened',
-}
+const OPENED = { texts: textsOf(null, { happened: 'buy', instrument: null, today: civil('2026-10-29') }, workedPortfolio()), rateTyped: false, key: 'key' }
+const HELD: HeldTransaction = { page: TRANSACTION_PAGE, form: { ...OPENED, texts: { ...OPENED.texts, note: 'Typed before the new holding' } }, opened: OPENED }
 
 /** The transaction's page, a holding's add page opened for it, and the Holdings list a menu leads to, in a router of their own. */
 async function addPageFor(): Promise<{ readonly go: (to: string) => Promise<void>; readonly unmount: () => void }> {
@@ -57,7 +52,7 @@ describe('a transaction held while a holding is added for it', () => {
 
     await page.go(TRANSACTION_PAGE)
 
-    expect(takeTransaction(TRANSACTION_PAGE)?.texts.note).toBe('Typed before the new holding')
+    expect(takeTransaction(TRANSACTION_PAGE)?.form.texts.note).toBe('Typed before the new holding')
     page.unmount()
   })
 

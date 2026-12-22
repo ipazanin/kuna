@@ -54,7 +54,8 @@ describe('a transaction page', () => {
 describe('a transaction held while a holding or an account is added for it', () => {
   it('comes back once to its own page with the new record in the field it was added for', () => {
     const texts = textsOf(null, { happened: 'buy', instrument: null, today: TODAY }, workedPortfolio())
-    holdTransaction({ page: '/investments/transaction/new?happened=buy', texts: { ...texts, quantity: '3' }, rateTyped: false, key: 'key', opened: 'opened' })
+    const opened = { texts, rateTyped: false, key: 'key' }
+    holdTransaction({ page: '/investments/transaction/new?happened=buy', form: { ...opened, texts: { ...texts, quantity: '3' } }, opened })
 
     expect(pickedFieldOf({ for: 'received' })).toBe('received')
     expect(pickedFieldOf({ for: 'note' })).toBeNull()
@@ -63,8 +64,8 @@ describe('a transaction held while a holding or an account is added for it', () 
 
     expect(takeTransaction('/investments/transaction/new')).toBeNull()
     const kept = takeTransaction('/investments/transaction/new?happened=buy')
-    expect(kept?.texts.instrument).toBe(WORLD_ETF.id)
-    expect(kept?.texts.quantity).toBe('3')
+    expect(kept?.form.texts.instrument).toBe(WORLD_ETF.id)
+    expect(kept?.form.texts.quantity).toBe('3')
     expect(takeTransaction('/investments/transaction/new?happened=buy')).toBeNull()
   })
 })

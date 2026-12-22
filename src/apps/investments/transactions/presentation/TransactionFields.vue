@@ -29,8 +29,8 @@ const happeningOptions = computed(() => props.form.happenings.value.map((value) 
 // The form's own reactive fields, bound as each kind's model so its fields write into them.
 const { texts: typedTexts, rateTyped } = props.form
 const texts = computed({
-  get: () => typedTexts,
-  set: (typed) => Object.assign(typedTexts, typed),
+  get: () => typedTexts.value,
+  set: (typed) => Object.assign(typedTexts.value, typed),
 })
 </script>
 
