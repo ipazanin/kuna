@@ -71,16 +71,17 @@ export function usePaidForYou(page: PaidForYouOnPage) {
     return read.state === 'there' && read.target.kind === 'movement' ? read.target : null
   })
 
-  /** The picked loan's link as text, which Paid by's select picks by. */
+  const savedLoanKey = computed(() => (movement.value === null ? '' : rowLinkText(movement.value.loan)))
+  /** The picked loan's link as text, which Paid by's select picks by. Picking the saved movement's loan again leaves `picked` blank, so it counts as no change. */
   const loanKey = computed<string>({
     get: () => {
       const picked = page.picked.value
-      if (picked === '') return movement.value === null ? '' : rowLinkText(movement.value.loan)
+      if (picked === '') return savedLoanKey.value
       const loan = loans.value.find((candidate) => candidate.link.key === picked)
       return loan === undefined ? '' : rowLinkText(loan.link)
     },
     set: (key) => {
-      page.picked.value = loans.value.find((loan) => rowLinkText(loan.link) === key)?.link.key ?? ''
+      page.picked.value = key === savedLoanKey.value ? '' : (loans.value.find((loan) => rowLinkText(loan.link) === key)?.link.key ?? '')
     },
   })
   const paidBy = computed(() => loans.value.find((loan) => rowLinkText(loan.link) === loanKey.value) ?? null)
