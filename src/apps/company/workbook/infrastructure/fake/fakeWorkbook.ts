@@ -230,7 +230,8 @@ const PAYEES = {
   contractor: { name: 'Pixel Studio', iban: 'XX00FAKE0000000000000060' },
   insurer: { name: 'Steady Health Plans', iban: 'XX00FAKE0000000000000070' },
   grantor: { name: 'Regional Development Agency', iban: 'XX00FAKE0000000000000080' },
-  bistro: { name: 'Bistro Harbour d.o.o.', iban: 'XX00FAKE0000000000000095' },
+  /** Its check digits hold, since a merged counterparty keeps only a valid IBAN and the books merge this one by hand. */
+  bistro: { name: 'Bistro Harbour d.o.o.', iban: 'XX81FAKE0000000000000095' },
 } as const
 
 const BISTRO_MERCHANT = 'BISTRO HARBOUR'
