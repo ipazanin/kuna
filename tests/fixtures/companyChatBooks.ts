@@ -1,4 +1,5 @@
 import { companyAssistant } from '../../src/apps/company/assistant/companyAssistant'
+import { personSpellings } from '../../src/apps/company/counterparties/domain/counterpartyRecords'
 import type { CompanyReading } from '../../src/apps/company/assistant/companyReader'
 import { HR_DOO_ASSISTANT } from '../../src/apps/company/packs/hr-doo/assistant/hrDooAssistant'
 import { fakeStaffOf } from '../../src/apps/company/packs/hr-doo/infrastructure/fake/fakeStaff'
@@ -40,7 +41,7 @@ export function companyReaderOf(books: CompanyBooks): AppReader {
 
 /** The people the app knows, as `app.ts` reads them: the employees through the pack, and the payees the owner flagged. */
 export function personsOf(books: CompanyBooks): readonly KnownPerson[] {
-  return [...installedPack().employees(books.records), ...books.workbook.settings.personPayees.map((name) => ({ name, employee: false, ibans: [] }))]
+  return [...installedPack().employees(books.records), ...personSpellings(books.workbook.settings.personPayees, books.workbook.counterparties).map((name) => ({ name, employee: false, ibans: [] }))]
 }
 
 export function companyReadsOf(books: CompanyBooks, overrides: Partial<ChatReads> = {}): ChatReads {

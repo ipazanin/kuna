@@ -129,6 +129,18 @@ describe("what the chat reads of the company's books", () => {
     )
   })
 
+  it('sends every spelling of a merged counterparty under an alias with Anonymise on once one of them is flagged as a person', async () => {
+    const books = { ...BOOKS, workbook: { ...BOOKS.workbook, settings: { ...BOOKS.workbook.settings, personPayees: ['BISTRO HARBOUR ZAGREB'] } } }
+
+    const answer = await findRecords({ ...ALL, kind: coreKinds.COUNTERPARTY_RECORDS.name }, companyReadsOf(books))
+
+    expect(answer.isError).toBe(false)
+    expect(answer.text).not.toMatch(/BISTRO/i)
+    const [sent] = (JSON.parse(answer.text) as { records: Record<string, unknown>[] }).records
+    expect(sent!['name']).toMatch(/^Person \d+$/)
+    expect(sent!['otherNames']).toEqual([expect.stringMatching(/^Person \d+$/)])
+  })
+
   it("reads an invoice's lines as one field, each line its text with the plan items it summed beside its own amount", async () => {
     const issued = BOOKS.workbook.invoices[0]!
     const lines = [

@@ -10,6 +10,7 @@ import { catalogueOf } from '../src/shared/ai/application/catalogue'
 import { kunaAssistant } from '../src/shell/assistant/kunaAssistant'
 import { KUNA_CHAT } from '../src/shell/assistant/kunaChat'
 import { INVOICING_OPERATIONS } from '../src/apps/company/assistant/operations/invoicingOperations'
+import { COUNTERPARTY_OPERATIONS } from '../src/apps/company/assistant/operations/counterpartyOperations'
 import { LABEL_OPERATIONS } from '../src/apps/company/assistant/operations/labelOperations'
 import { labelRows } from '../src/apps/company/labels/application/labelWrites'
 import type { RecordKind } from '../src/shared/storage/domain/recordKind'
@@ -24,7 +25,8 @@ import { words as ruleWords } from '../src/apps/company/rules/domain/words'
 import { words as ruleFormWords } from '../src/apps/company/rules/presentation/words'
 import { proposalGroupsOf } from '../src/apps/company/assistant/operations/proposalLines'
 import { transcribedStatement } from '../src/apps/company/imports/domain/importedStatement'
-import { ACCOUNT_RECORDS, CATEGORY_RECORDS, ITEM_RECORDS, LABEL_RECORDS, LEDGER_RECORDS, RULE_RECORDS } from '../src/apps/company/workbook/domain/coreKinds'
+import { ACCOUNT_RECORDS, CATEGORY_RECORDS, COUNTERPARTY_RECORDS, ITEM_RECORDS, LABEL_RECORDS, LEDGER_RECORDS, RULE_RECORDS } from '../src/apps/company/workbook/domain/coreKinds'
+import { counterpartyIdentity, counterpartyReadingOf } from '../src/apps/company/counterparties/domain/counterpartyIdentity'
 import { storedItemsOfRow } from '../src/apps/company/workbook/domain/rowItems'
 import { storedItemIdOf } from '../src/apps/company/transactions/application/itemWrites'
 import { wholeItemId } from '../src/apps/company/workbook/domain/splits'
@@ -119,14 +121,41 @@ async function labelledDesk(): Promise<CompanyDesk> {
   return desk
 }
 
+/** A made-up IBAN whose check digits hold, which the desk's merged counterparty holds. */
+const MARKET_IBAN = 'HR1210010051863000160'
+
+/** The desk's books with MARKET ONE merged from its two card spellings and an IBAN, so the counterparty operations' examples have what they name. */
+function mergedDesk(): Promise<CompanyDesk> {
+  return companyDesk(
+    used,
+    { heldStatements: () => HELD },
+    {
+      counterparties: [
+        ['names', 'ibans', 'note', 'id'],
+        ['MARKET ONE\nMARKET ONE ZAGREB', MARKET_IBAN, '', 'market'],
+      ],
+    },
+  )
+}
+
 describe('every Company operation', () => {
   it.each(OPERATIONS.map((operation) => [operation.name, operation] as const))(
     'has an example that passes the checks of the books, and a card that names every field it sets: %s',
     async (_name, operation) => {
-      const desk = LABEL_OPERATIONS.operations.includes(operation) ? await labelledDesk() : await companyDesk(used, { heldStatements: () => HELD })
+      const desk = LABEL_OPERATIONS.operations.includes(operation)
+        ? await labelledDesk()
+        : COUNTERPARTY_OPERATIONS.operations.includes(operation)
+          ? await mergedDesk()
+          : await companyDesk(used, { heldStatements: () => HELD })
       const label = desk.store.state.workbook!.labels[0]?.id
+      const counterparty = desk.store.state.workbook!.counterparties[0]?.id
 
-      const answer = await desk.propose([{ op: operation.name, input: exampleInput(operation, desk, { ...exampleRecords(desk), ...(label === undefined ? {} : { label }) }) }])
+      const answer = await desk.propose([
+        {
+          op: operation.name,
+          input: exampleInput(operation, desk, { ...exampleRecords(desk), ...(label === undefined ? {} : { label }), ...(counterparty === undefined ? {} : { counterparty }) }),
+        },
+      ])
 
       expect(answer.text).toContain('The card shows')
       expect(answer.isError).toBe(false)
@@ -1047,5 +1076,79 @@ describe('labels', () => {
     ])
     expect(answer.isError).toBe(true)
     expect(answer.text).toContain('move-to-items')
+  })
+})
+
+describe('merged counterparties', () => {
+  /** The names each row's counterparty reads under, by the row's reference. */
+  function readUnder(desk: CompanyDesk): Record<string, string> {
+    const workbook = desk.store.state.workbook!
+    const reading = counterpartyReadingOf(workbook)
+    return Object.fromEntries(workbook.transactions.map((row) => [row.reference, counterpartyIdentity(row, reading).merged?.names[0] ?? counterpartyIdentity(row, reading).key]))
+  }
+
+  it('joins the counterparty a row names into a merged one, so its rows count there, and one Undo parts them', async () => {
+    const desk = await mergedDesk()
+    const market = desk.store.state.workbook!.counterparties[0]!
+    await desk.propose([{ op: 'merge-counterparties', input: { counterparty: desk.ref(COUNTERPARTY_RECORDS.name, market.id), other: desk.ref(LEDGER_RECORDS.name, desk.row('REF-6').id) } }])
+    const accepted = await desk.accept()
+
+    expect(desk.store.state.workbook!.counterparties[0]!.names).toEqual(['MARKET ONE', 'MARKET ONE ZAGREB', 'Desk Co'])
+    expect(readUnder(desk)['REF-6']).toBe('MARKET ONE')
+    if (accepted.kind === 'done') await accepted.undo!()
+    expect(readUnder(desk)['REF-6']).toBe('name:DESK CO')
+  })
+
+  it('renames a counterparty only its rows name into a merged one that keeps their spelling', async () => {
+    const desk = await mergedDesk()
+    await desk.propose([{ op: 'rename-counterparty', input: { counterparty: desk.ref(LEDGER_RECORDS.name, desk.row('REF-2').id), name: 'Paper Corner d.o.o.' } }])
+    await desk.accept()
+
+    expect(desk.store.state.workbook!.counterparties.map((counterparty) => counterparty.names)).toContainEqual(['Paper Corner d.o.o.', 'PAPER CORNER'])
+    expect(readUnder(desk)['REF-3']).toBe('Paper Corner d.o.o.')
+  })
+
+  it('takes a spelling and an IBAN off, and refuses the name it shows under and an IBAN it does not hold', async () => {
+    const desk = await mergedDesk()
+    const market = desk.ref(COUNTERPARTY_RECORDS.name, desk.store.state.workbook!.counterparties[0]!.id)
+
+    const shown = await desk.propose([{ op: 'take-spelling-off-counterparty', input: { counterparty: market, spelling: 'market one' } }])
+    expect(shown.isError).toBe(true)
+    expect(shown.text).toContain(words.refusals.counterparties.shownNameStays('MARKET ONE'))
+    const other = await desk.propose([{ op: 'take-iban-off-counterparty', input: { counterparty: market, iban: 'HR6212345670000000001' } }])
+    expect(other.isError).toBe(true)
+
+    await desk.propose([
+      { op: 'take-spelling-off-counterparty', input: { counterparty: market, spelling: 'MARKET ONE ZAGREB' } },
+      { op: 'take-iban-off-counterparty', input: { counterparty: market, iban: 'HR12 1001 0051 8630 0016 0' } },
+    ])
+    await desk.accept()
+    expect(desk.store.state.workbook!.counterparties[0]).toMatchObject({ names: ['MARKET ONE'], ibans: [] })
+  })
+
+  it('refuses a merge that would give one spelling to two merged counterparties', async () => {
+    const desk = await companyDesk(
+      used,
+      {},
+      {
+        counterparties: [
+          ['names', 'ibans', 'note', 'id'],
+          ['MARKET ONE', '', '', 'market'],
+          ['Desk Co\nMARKET ONE ZAGREB', '', '', 'desk'],
+        ],
+      },
+    )
+    const answer = await desk.propose([{ op: 'rename-counterparty', input: { counterparty: desk.ref(COUNTERPARTY_RECORDS.name, 'counterparty:market'), name: 'Desk Co' } }])
+
+    expect(answer.isError).toBe(true)
+    expect(answer.text).toContain('also called Desk Co')
+  })
+
+  it('unmerges a merged counterparty, so each spelling counts on its own again', async () => {
+    const desk = await mergedDesk()
+    await desk.propose([{ op: 'unmerge-counterparty', input: { counterparty: desk.ref(COUNTERPARTY_RECORDS.name, desk.store.state.workbook!.counterparties[0]!.id) } }])
+    await desk.accept()
+
+    expect(desk.store.state.workbook!.counterparties).toEqual([])
   })
 })

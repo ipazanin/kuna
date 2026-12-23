@@ -144,6 +144,16 @@ const FIELD_SOURCES: readonly FieldSource[] = [
   { path: 'src/apps/company/owner-share/application/ownerShareWrites.ts#writeOwnerShare', from: ['share'], operations: ['set-owner-share'] },
   { path: 'src/apps/company/labels/application/labelWrites.ts#addLabel', type: 'src/shared/categorising/domain/labels.ts#Label', operations: ['add-label'] },
   { path: 'src/apps/company/labels/application/labelWrites.ts#renameLabel', from: ['name'], operations: ['rename-label'] },
+  {
+    path: 'src/apps/company/counterparties/application/counterpartyWrites.ts#saveCounterparty',
+    from: ['counterparty'],
+    operations: [{ name: 'set-counterparty-note', renames: { id: 'counterparty', names: 'rename-counterparty:name', ibans: 'take-iban-off-counterparty:iban' } }],
+  },
+  {
+    path: 'src/apps/company/counterparties/application/counterpartyWrites.ts#mergeCounterparties',
+    from: ['kept'],
+    operations: [{ name: 'merge-counterparties', renames: { id: 'counterparty', names: 'rename-counterparty:name', ibans: 'other', note: 'set-counterparty-note:note' } }],
+  },
   { path: 'src/apps/company/labels/application/labelWrites.ts#relabelItem', from: ['labels'], operations: [{ name: 'label-rows', renames: { labels: 'label' } }] },
   {
     path: 'src/apps/company/rules/application/ruleWrites.ts#writeRuleSave',

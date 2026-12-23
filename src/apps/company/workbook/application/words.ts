@@ -363,6 +363,8 @@ function companyWriteRefusalIn(said: ProblemWords, saidIn: Language, refusal: Co
       return (hr ? settingWritesHr : settingWritesEn).settings.keyOnRows(refusal.key, refusal.rows)
     case 'setting-labels-clash':
       return companyBookProblemIn(said, saidIn, refusal)
+    case 'card-settlement-merged':
+      return said.counterparties.cardSettlementMerged(refusal.iban, refusal.counterparty)
     case 'row-kept-whole':
       return book.splits.refusedKeptWhole(refusal.row.account, refusal.row.date, refusal.row.amount, installedPack().keptInWords(refusal.why, saidIn))
     case 'items-kept':
@@ -468,6 +470,8 @@ export const en = {
       notAnIban: (iban: string) => `${iban} is not an IBAN`,
       ibanTaken: (iban: string, holder: string) => `another merged counterparty, ${holder}, holds the IBAN ${iban} too`,
       cardSettlementIban: (iban: string) => `${iban} is an account card purchases settle against, so its rows read under their merchant`,
+      cardSettlementMerged: (iban: string, counterparty: string) =>
+        `The merged counterparty ${counterparty} holds ${iban}, so card purchases cannot settle against it. Take the IBAN off ${counterparty} first.`,
     },
     rules: {
       unknownColumns: (columns: string) => `${columns} is not a column a rule can test`,
@@ -584,6 +588,8 @@ export const hr: Translation<typeof en> = {
       notAnIban: (iban) => `${iban} nije IBAN`,
       ibanTaken: (iban, holder) => `i drugi spojeni partner, ${holder}, ima IBAN ${iban}`,
       cardSettlementIban: (iban) => `${iban} je račun na koji se knjiže kartična plaćanja, pa se njegove stavke čitaju pod trgovcem`,
+      cardSettlementMerged: (iban, counterparty) =>
+        `Spojeni partner ${counterparty} ima IBAN ${iban}, pa se kartična plaćanja ne mogu knjižiti na njega. Najprije uklonite IBAN s partnera ${counterparty}.`,
     },
     rules: {
       unknownColumns: (columns) => `${columns}: nije stupac koji pravilo može provjeravati`,

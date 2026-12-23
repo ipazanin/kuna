@@ -22,6 +22,13 @@ export function mergedCounterparties(kept: Counterparty, joined: Counterparty): 
   return tidiedCounterparty({ ...kept, names: [...kept.names, ...joined.names], ibans: [...kept.ibans, ...joined.ibans], note })
 }
 
+/** The names the owner flagged as persons, with every spelling of a merged counterparty that holds one of them, so no spelling of a person leaves under its own name. */
+export function personSpellings(personNames: readonly string[], counterparties: readonly Pick<Counterparty, 'names'>[]): string[] {
+  const flagged = new Set(personNames.map(fold))
+  const spellings = counterparties.filter((counterparty) => counterparty.names.some((name) => flagged.has(fold(name)))).flatMap((counterparty) => counterparty.names)
+  return [...new Set([...personNames, ...spellings])]
+}
+
 /** What a person sets on a counterparty: the name it shows under, the other spellings it keeps, its IBANs and a note. */
 export type CounterpartyEdit = Pick<Counterparty, 'ibans' | 'note'> & { readonly name: string; readonly otherNames: readonly string[] }
 
@@ -33,6 +40,21 @@ export function editedCounterparty(counterparty: Counterparty, edit: Counterpart
   const first = counterparty.names[0] ?? ''
   const renamed = edit.name.trim() !== first
   return tidiedCounterparty({ ...counterparty, names: renamed ? [edit.name, first, ...edit.otherNames] : [first, ...edit.otherNames], ibans: edit.ibans, note: edit.note })
+}
+
+/** Whether the counterparty holds the spelling once folded. */
+export function holdsSpelling(counterparty: Pick<Counterparty, 'names'>, spelling: string): boolean {
+  return fold(spelling) !== '' && counterparty.names.some((name) => fold(name) === fold(spelling))
+}
+
+/** The counterparty without the spelling, once folded. Its first name stays, since that is the name it shows under. */
+export function withoutSpelling(counterparty: Counterparty, spelling: string): Counterparty {
+  return { ...counterparty, names: counterparty.names.filter((name, place) => place === 0 || fold(name) !== fold(spelling)) }
+}
+
+/** The counterparty without the IBAN, however it is spaced. */
+export function withoutIban(counterparty: Counterparty, iban: string): Counterparty {
+  return { ...counterparty, ibans: counterparty.ibans.filter((held) => held !== normaliseIban(iban)) }
 }
 
 /** Why the edited counterparty cannot be kept, as `counterpartyProblem` says, where a typed name that folds blank is no name although the old one stays. */

@@ -5,6 +5,7 @@ import { mergeCounterparties, saveCounterparty, unmergeCounterparty } from '../s
 import { counterpartyIdentity, counterpartyReadingOf } from '../src/apps/company/counterparties/domain/counterpartyIdentity'
 import { counterpartyToEdit, counterpartyToMerge } from '../src/apps/company/counterparties/domain/counterpartyMerge'
 import { editedCounterparty, newCounterparty } from '../src/apps/company/counterparties/domain/counterpartyRecords'
+import { setSettings } from '../src/apps/company/settings/application/settingWrites'
 import type { CompanyBooks } from '../src/apps/company/workbook/domain/readWorkbook'
 import type { WorkbookStore } from '../src/shared/storage/application/createWorkbookStore'
 import { LEDGER_HEADER, LEDGER_ROWS, browserHarness, forgetCaches, workbookGrids } from './fixtures/writeBack'
@@ -108,5 +109,17 @@ describe('writing merged counterparties', () => {
       /card purchases settle against/,
     )
     expect(store.state.workbook!.counterparties.map((counterparty) => counterparty.names)).toEqual([['GADGET CORNER']])
+  })
+
+  it('refuses a card settlement account a merged counterparty holds, which would leave it out of the books, and takes one none holds', async () => {
+    const store = await storeWith()
+    await store.write('Kept', (unit) => saveCounterparty(unit, store.state.records!.counterparties, newCounterparty(['GADGET CORNER'], [GADGET_IBAN])))
+
+    await expect(store.write('Set', (unit) => setSettings(unit, store.state.records!.settings, [{ key: 'card_settlement_ibans', value: GADGET_IBAN }]))).rejects.toThrow(
+      /The merged counterparty GADGET CORNER holds HR1210010051863000160/,
+    )
+    await store.write('Set', (unit) => setSettings(unit, store.state.records!.settings, [{ key: 'card_settlement_ibans', value: 'HR6212345670000000001' }]))
+    expect(store.state.workbook!.settings.cardSettlementIbans).toEqual(['HR6212345670000000001'])
+    expect(store.state.workbook!.counterparties).toHaveLength(1)
   })
 })

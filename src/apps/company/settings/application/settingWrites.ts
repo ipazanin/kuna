@@ -1,6 +1,8 @@
 import { installedPack } from '../../packs/packContribution'
 import type { UnitOfWork } from '../../../../shared/storage/application/repository'
-import { SETTING_RECORDS } from '../../workbook/domain/coreKinds'
+import { COUNTERPARTY_RECORDS, SETTING_RECORDS } from '../../workbook/domain/coreKinds'
+import type { Counterparty } from '../../workbook/domain/workbook'
+import { cardSettlementAccounts } from '../domain/cardSettlementAccounts'
 import { recordIdOf } from '../../../../shared/storage/domain/recordId'
 import { recordsOf, storedOf } from '../../../../shared/storage/domain/recordsRead'
 import type { RecordsRead } from '../../../../shared/storage/domain/recordsRead'
@@ -10,18 +12,18 @@ import { personPayeesOf } from '../../../../shared/privacy/domain/personPayees'
 import { personPayeesText, withPayeeAsPerson } from '../domain/personPayeesSetting'
 import { slugOf } from '../../../../shared/storage/domain/storedFields'
 import type { WriteRules } from '../../../../shared/storage/domain/writeRules'
-import { COMPANY_RETIRED_SETTING_KEYS, PERSON_PAYEES_KEY, bucketLabelsClash, companySettingChecks, heldSettingValue } from '../domain/settings'
+import { COMPANY_RETIRED_SETTING_KEYS, PERSON_PAYEES_KEY, bucketLabelsClash, companySettingChecks, heldSettingValue, readSettingsTab } from '../domain/settings'
 import type { SettingEntry } from '../domain/settings'
 import type { CompanyBookProblem } from '../../workbook/domain/companyBookProblem'
 import type { CompanyWriteRefusal } from '../../workbook/domain/companyWriteRefusal'
 
 /**
  * Settings, core's keys and the installed pack's. A value the key's check refuses, a key on two rows,
- * and bucket labels that would clash are refused. A key nothing reads is kept, so Undo can put one back.
+ * bucket labels that would clash and a card settlement account a merged counterparty holds are refused. A key nothing reads is kept, so Undo can put one back.
  */
 export const SETTING_WRITES: WriteRules<SettingRow, CompanyBookProblem, CompanyWriteRefusal> = {
   kind: SETTING_RECORDS,
-  reads: [],
+  reads: [COUNTERPARTY_RECORDS],
   undoable: true,
   read: (read) =>
     readSettingRows(
@@ -32,7 +34,7 @@ export const SETTING_WRITES: WriteRules<SettingRow, CompanyBookProblem, CompanyW
       ),
       COMPANY_RETIRED_SETTING_KEYS,
     ),
-  refusals: (change) => {
+  refusals: (change, _fresh, after) => {
     const stored = storedOf(change.before)
     const twice = change.edits.flatMap((edit): CompanyWriteRefusal[] => {
       const key = slugOf((edit.before ?? edit.after)?.fields.key)
@@ -43,8 +45,23 @@ export const SETTING_WRITES: WriteRules<SettingRow, CompanyBookProblem, CompanyW
       return twice
     }
     const clash = bucketLabelsClash(recordsOf(change.after))
-    return clash !== null && bucketLabelsClash(recordsOf(change.before)) === null ? [clash] : []
+    return [
+      ...(clash !== null && bucketLabelsClash(recordsOf(change.before)) === null ? [clash] : []),
+      ...settlementOnMerged(recordsOf(change.before), recordsOf(change.after), recordsOf(after.of(COUNTERPARTY_RECORDS))),
+    ]
   },
+}
+
+/** Each card settlement account the change adds that a merged counterparty holds, which would leave that counterparty out of the books. */
+function settlementOnMerged(before: readonly SettingRow[], now: readonly SettingRow[], counterparties: readonly Counterparty[]): CompanyWriteRefusal[] {
+  const settling = (rows: readonly SettingRow[]) => cardSettlementAccounts(readSettingsTab(rows, null).settings)
+  const was = settling(before)
+  return [...settling(now)]
+    .filter((iban) => !was.has(iban))
+    .flatMap((iban): CompanyWriteRefusal[] => {
+      const holder = counterparties.find((counterparty) => counterparty.ibans.includes(iban))
+      return holder === undefined ? [] : [{ kind: 'card-settlement-merged', iban, counterparty: holder.names[0] ?? '' }]
+    })
 }
 
 /**

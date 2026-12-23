@@ -343,6 +343,7 @@ export const NO_FIELD_PATHS: readonly NoFieldPaths[] = [
       'src/apps/spending/receipts/application/receiptWrites.ts#removeWaitingReceipt',
       'src/apps/spending/labels/application/labelWrites.ts#deleteLabel',
       'src/apps/company/labels/application/labelWrites.ts#deleteLabel',
+      'src/apps/company/counterparties/application/counterpartyWrites.ts#unmergeCounterparty',
       'src/apps/spending/events/application/eventWrites.ts#deleteEvent',
       'src/apps/spending/shortcuts/application/shortcutWrites.ts#deleteShortcut',
       'src/apps/spending/sharedCosts/application/sharedCostWrites.ts#deleteSharedCost',

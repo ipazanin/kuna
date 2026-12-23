@@ -35,6 +35,7 @@ import { words as sortingWords } from './sorting/presentation/words'
 import { words as labelWords } from './labels/presentation/words'
 import { words as ruleWords } from './rules/presentation/words'
 import { words as categoryWords } from './categories/presentation/words'
+import { personSpellings } from './counterparties/domain/counterpartyRecords'
 import { COMPANY_COUNTERPARTY_EDIT_ROUTE, COMPANY_COUNTERPARTY_ROUTE } from './counterparties/presentation/counterpartyLinks'
 import { words as counterpartyWords } from './counterparties/presentation/words'
 import { COMPANY_MOVED_SCREENS } from './movedScreens'
@@ -392,7 +393,10 @@ export const companyApp: AppContribution = {
         rates: () => everydayRates(rates.value),
         statementMail: () => ({ readAt: mailState.readAt, stopped: mailState.stopped !== null }),
       },
-      () => [...(state.records === null ? [] : installedPack().employees(state.records)), ...(state.workbook?.settings.personPayees ?? []).map((name) => ({ name, employee: false, ibans: [] }))],
+      () => [
+        ...(state.records === null ? [] : installedPack().employees(state.records)),
+        ...personSpellings(state.workbook?.settings.personPayees ?? [], state.workbook?.counterparties ?? []).map((name) => ({ name, employee: false, ibans: [] })),
+      ],
       { proposer: companyProposer(store, ports, file), acceptance: companyAcceptance(store, ports, file) },
     )
   },

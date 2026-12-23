@@ -389,6 +389,23 @@ export function companyVisualFlows({ IMPORT_FILE, IMPORT_SAMPLES }) {
       queries: { drive: '&fake=one-employee&lang=hr' },
     },
     {
+      name: 'company-chat-counterparty',
+      hash: '#/company',
+      title: 'Overview',
+      run: companyChatCardFlowIn('en', 'counterparty'),
+      modes: ['drive'],
+      viewports: DESIGN_REVIEW_VIEWPORTS,
+    },
+    {
+      name: 'company-chat-counterparty-croatian',
+      hash: '#/company',
+      title: 'Pregled',
+      run: companyChatCardFlowIn('hr', 'counterparty'),
+      modes: ['drive'],
+      viewports: DESIGN_REVIEW_VIEWPORTS,
+      queries: { drive: '&lang=hr' },
+    },
+    {
       name: 'company-chat-merge-croatian',
       hash: '#/company',
       title: 'Pregled',

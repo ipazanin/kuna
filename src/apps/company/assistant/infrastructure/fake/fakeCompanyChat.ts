@@ -7,6 +7,7 @@ import { fakeDayHere } from '../../../../../shared/calendar/infrastructure/fake/
 import { language } from '../../../../../shared/text/language'
 import type { AssistantOperation } from '../../../../../shared/app/assistantOperations'
 import { importOperations } from '../../operations/importOperations'
+import { COUNTERPARTY_OPERATIONS } from '../../operations/counterpartyOperations'
 import { LABEL_OPERATIONS } from '../../operations/labelOperations'
 import { LEDGER_OPERATIONS } from '../../operations/ledgerOperations'
 import { settingsOperations } from '../../operations/settingsOperations'
@@ -58,6 +59,10 @@ const ANSWERS = {
     labelTitle: 'Label the three latest rows',
     labelProposed: 'The card puts the label Workshop on every part of those rows, and adds it first while the books have none of that name. Their categories stay.',
     nothingToLabel: 'The books hold no ledger row to label.',
+    joinTitle: 'Join Bistro Harbour d.o.o. into BISTRO HARBOUR',
+    joinProposed:
+      "The card joins the transfers from Bistro Harbour d.o.o.'s account into BISTRO HARBOUR by that IBAN, so the bistro's page counts its card payments and its catering invoice together. No row changes.",
+    nothingToJoin: 'The books hold no merged BISTRO HARBOUR or no row from Bistro Harbour d.o.o., so there is nothing to join.',
   },
   hr: {
     sortTitle: 'Razvrstaj ono u što sam siguran',
@@ -104,6 +109,10 @@ const ANSWERS = {
     labelTitle: 'Označi tri najnovije stavke',
     labelProposed: 'Kartica stavlja oznaku Radionica na sve dijelove tih stavki, a najprije je dodaje ako je u knjigama nema. Kategorije im ostaju.',
     nothingToLabel: 'U knjigama nema stavke evidencije za označiti.',
+    joinTitle: 'Pridruži Bistro Harbour d.o.o. partneru BISTRO HARBOUR',
+    joinProposed:
+      'Kartica po IBAN-u pridružuje uplate s računa Bistro Harbour d.o.o. partneru BISTRO HARBOUR, pa stranica bistroa zajedno broji kartična plaćanja i račun za catering. Nijedna se stavka ne mijenja.',
+    nothingToJoin: 'U knjigama nema spojenog partnera BISTRO HARBOUR ili stavke od Bistro Harbour d.o.o., pa nema što pridružiti.',
   },
 }
 
@@ -142,6 +151,7 @@ function companyOperations(): readonly AssistantOperation[] {
   return [
     ...LEDGER_OPERATIONS.operations,
     ...LABEL_OPERATIONS.operations,
+    ...COUNTERPARTY_OPERATIONS.operations,
     ...importOperations(() => []).operations,
     ...settingsOperations().operations,
     ...categoryOperations().operations,
@@ -354,6 +364,21 @@ function labelReply({ request, tokens }: FakeChatTurn, says: Says): ModelReply {
   return answered(request, says.labelProposed, tokens)
 }
 
+/** Reads the merged counterparties and the bistro's transfer, and proposes joining the bistro's own account into the merged BISTRO HARBOUR. */
+function joinReply({ request, tokens }: FakeChatTurn, says: Says): ModelReply {
+  const answers = answersSince(request)
+  if (answers.length === 0) return lookup(0, 'find_records', findRecordsArgs('company', 'counterparty', { limit: 50 }), tokens)
+  if (answers.length === 1) return lookup(1, 'find_records', findRecordsArgs('company', 'ledger-row', { query: 'Bistro Harbour d.o.o.', limit: 1 }), tokens)
+  if (answers.length === 2) {
+    const bistro = recordsOf(answers[0]!.text).find((counterparty) => counterparty.name === 'BISTRO HARBOUR')
+    const [transfer] = recordsOf(answers[1]!.text)
+    if (bistro === undefined || transfer === undefined) return answered(request, says.nothingToJoin, tokens)
+    const step = proposedStep(companyOperations(), 'merge-counterparties', { counterparty: bistro.ref, other: transfer.ref })
+    return lookup(2, 'propose_changes', { app: 'company', title: says.joinTitle, steps: [step], next: false }, tokens)
+  }
+  return answered(request, says.joinProposed, tokens)
+}
+
 /**
  * Copies a statement of the main account in the fake books, with no balances: the snack kiosk row of 8 October as the bank has it,
  * which Kuna skips, the phone bill of 7 October dated two days later, which waits as a look-alike, and a new row after them.
@@ -402,7 +427,7 @@ function buildUpReply({ request, tokens }: FakeChatTurn, says: Says): ModelReply
  * Company's part of the fake chat, only while the person is on a Company screen: one that asks to suggest categories or sort
  * reads the rows waiting, files the sure ones and goes on at each Go on with a new category and a rule for the rest, one about an invoice links the Invoices tab, one about dollars proposes the
  * currency, one that always files Laptop Store proposes a rule that re-files a confirmed row, one that tries the second rule first moves it to the top, one about training proposes a category with its tax
- * class, one about a donation proposes a category of the donation class, one that starts with merge deletes AI services into software subscriptions, one that starts with import copies a pasted statement onto the first account, one that starts with transcribe copies a statement of the main account, which Kuna refuses since the bank's statements fill it, one that asks to explain reads the tagged build-up, and one that starts with label puts a Workshop label on the three latest rows.
+ * class, one about a donation proposes a category of the donation class, one that starts with merge deletes AI services into software subscriptions, one that starts with import copies a pasted statement onto the first account, one that starts with transcribe copies a statement of the main account, which Kuna refuses since the bank's statements fill it, one that asks to explain reads the tagged build-up, one that starts with label puts a Workshop label on the three latest rows, and one that starts with join joins the bistro's own account into the merged BISTRO HARBOUR.
  */
 function companyChat(turn: FakeChatTurn): ModelReply | null {
   if (!inCompany(turn.request)) return null
@@ -422,6 +447,7 @@ function companyChat(turn: FakeChatTurn): ModelReply | null {
   if (/^transcribe|^prenesi/i.test(typed)) return copyReply(turn, says)
   if (/explain|objasni/i.test(typed)) return buildUpReply(turn, says)
   if (/^label|^označi/i.test(typed)) return labelReply(turn, says)
+  if (/^join|^pridruži/i.test(typed)) return joinReply(turn, says)
   return null
 }
 

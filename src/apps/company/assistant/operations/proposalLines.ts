@@ -22,6 +22,7 @@ import { conditionInWords } from '../../rules/domain/ruleSummary'
 import {
   ACCOUNT_RECORDS,
   CATEGORY_RECORDS,
+  COUNTERPARTY_RECORDS,
   DISMISSAL_RECORDS,
   HELD_STATEMENT_RECORDS,
   ITEM_RECORDS,
@@ -38,7 +39,8 @@ import { isHumanConfirmed } from '../../workbook/domain/needsReview'
 import { invoiceNumberOf } from '../../workbook/domain/invoicesReading'
 import { moneyFormatOf } from '../../settings/domain/settings'
 import { isDefinedBucket } from '../../workbook/domain/bucket'
-import type { Workbook } from '../../workbook/domain/workbook'
+import type { Counterparty, Workbook } from '../../workbook/domain/workbook'
+import { groupedIban } from '../../../../shared/text/iban'
 import type { CompanyBooks } from '../../workbook/domain/readWorkbook'
 import { storesItems } from '../../workbook/domain/rowItems'
 import type { CardNote, ProposalField, ProposalGroup, ProposalLine } from '../../../../shared/app/assistantOperations'
@@ -73,7 +75,7 @@ export const KEPT_BY_KUNA: ReadonlySet<string> = new Set(KEPT_FIELDS)
 const WARNS: ReadonlySet<string> = new Set(['iban', 'counterpartyIban'])
 
 /** The records the chat writes that the core card reads, whose fields it names, with the tax class a category's roles read as. */
-type CardRecord = CategoryRecord | Dismissal | LedgerEntry | SplitTabRow | ItemRecord | SettingRow | RuleTabRow | Label | SavedRecipe | AccountRecord | HeldStatement
+type CardRecord = CategoryRecord | Dismissal | LedgerEntry | SplitTabRow | ItemRecord | SettingRow | RuleTabRow | Label | SavedRecipe | AccountRecord | HeldStatement | Counterparty
 
 const FIELD_NAMES: Readonly<Record<CardField<CardRecord, (typeof KEPT_FIELDS)[number]> | 'taxClass', string>> = words.fields
 
@@ -141,6 +143,7 @@ function shownValue(kind: RecordKind<unknown>, field: string, record: ProposedRe
   if (isKind(kind, CATEGORY_RECORDS, record) && field === 'taxClass') return installedPack().categoryClassHelp(String(value), classSharesDay(workbook))?.name ?? String(value)
   if (isKind(kind, CATEGORY_RECORDS, record) && field === 'roles') return record.roles.length === 0 ? null : record.roles.join(', ')
   if (isKind(kind, ACCOUNT_RECORDS, record) && field === 'sources') return record.sources === null ? null : sourcesInWords(record.sources)
+  if (isKind(kind, COUNTERPARTY_RECORDS, record) && field === 'ibans') return record.ibans.length === 0 ? null : record.ibans.map(groupedIban).join(', ')
   if (isKind(kind, RECIPE_RECORDS, record) && field === 'recipe') return recipeInWords(record, TABLE_RECIPE_FIELDS, importWords.recipe)
   if (Array.isArray(value)) return value.length === 0 ? null : value.join(', ')
   if (typeof value === 'boolean') return value ? cardWords.yes : cardWords.no
@@ -164,6 +167,7 @@ function labelOf(kind: RecordKind<unknown>, record: ProposedRecord, fallback: st
     return [row?.counterparty ?? '', row === undefined ? '' : dayLabel(row.date), names.category(record.category)].filter((part) => part !== '').join(' · ')
   }
   if (isKind(kind, LABEL_RECORDS, record)) return record.name
+  if (isKind(kind, COUNTERPARTY_RECORDS, record)) return record.names[0] ?? fallback
   if (isKind(kind, CATEGORY_RECORDS, record)) return displayName(record.slug, record.label)
   if (isKind(kind, ACCOUNT_RECORDS, record)) return displayName(record.slug, record.label)
   if (isKind(kind, SETTING_RECORDS, record)) return companySettingLabel(record.key, packSettingNames)

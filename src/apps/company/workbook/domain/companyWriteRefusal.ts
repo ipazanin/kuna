@@ -41,6 +41,8 @@ export type CompanyWriteRefusal =
   | { readonly kind: 'label-name-taken'; readonly name: string }
   | { readonly kind: 'label-still-carried'; readonly name: string }
   | { readonly kind: 'setting-key-on-rows'; readonly key: string; readonly rows: number }
+  /** A card settlement account the change adds is an IBAN this merged counterparty, by its first name, holds. */
+  | { readonly kind: 'card-settlement-merged'; readonly iban: string; readonly counterparty: string }
   | LabelsClash
   /** `why` is the pack's own fact for keeping the row whole or its items as they are, which only the pack words. */
   | { readonly kind: 'row-kept-whole'; readonly row: RefusedRow; readonly why: unknown }

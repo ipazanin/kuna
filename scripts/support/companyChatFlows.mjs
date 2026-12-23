@@ -24,6 +24,7 @@ const PROMPTS = {
   donation: { en: 'Add a category for donations', hr: 'Dodaj kategoriju za donacije' },
   move: { en: 'Try the second rule first', hr: 'Neka se drugo pravilo isprobava prvo' },
   merge: { en: 'Merge AI services into software subscriptions', hr: 'Spoji AI usluge s pretplatama na softver' },
+  counterparty: { en: 'Join Bistro Harbour d.o.o. into BISTRO HARBOUR', hr: 'Pridruži Bistro Harbour d.o.o. partneru BISTRO HARBOUR' },
   theme: { en: 'Switch Kuna to the dark look', hr: 'Prebaci Kunu na tamni izgled' },
   explain: { en: 'Explain this figure', hr: 'Objasni ovaj iznos' },
   'trip-cost': { en: 'Add 18 euros of parking I paid to travel order 3/2026', hr: 'Dodaj 18 eura parkiranja koje sam platio putnom nalogu 3/2026' },
@@ -142,6 +143,9 @@ const CARDS = {
   merge: async (page, language) => {
     await elementSays(page, '[data-testid="chat-proposal-note"]', [PACK_WORDS[language].categoryNaming.planRowsJoined(1).one], 'the merge card does not say the plan row joins the one already there')
   },
+  counterparty: async (page) => {
+    await elementSays(page, '[data-testid="chat-proposal"]', ['BISTRO HARBOUR', 'XX81 FAKE 0000 0000 0000 0095'], 'the join card does not name the merged bistro and the IBAN it takes in')
+  },
 }
 
 /**
@@ -151,6 +155,7 @@ const CARDS = {
  * rule first is a change-rule card that says where the rule is tried, and merging AI services
  * into software subscriptions is a delete-category card that says its plan row joins the one already there, which Accept writes and Undo puts back.
  * Parking paid on travel order 3/2026 is an add-trip-cost card that names the order, read with Anonymise off since a trip names its traveller.
+ * Joining Bistro Harbour d.o.o. into BISTRO HARBOUR is a merge-counterparties card that names the IBAN it takes in, which Accept writes and Undo puts back.
  */
 export function companyChatCardFlowIn(language, card) {
   return async (page, { press, shoot: shootAs, inspect }) => {
@@ -165,11 +170,11 @@ export function companyChatCardFlowIn(language, card) {
       await acceptLooksReady(page)
       await inspect?.(`the chat's answer to ${PROMPTS[card].en}`)
       await shoot(`company-chat-${card}`)
-      if (card === 'merge') {
+      if (card === 'merge' || card === 'counterparty') {
         await pressSelector(page, press, '[data-testid="chat-proposal-accept"]')
         await page.waitForSelector('[data-testid="chat-proposal-undo"]', { visible: true, timeout: 15_000 }).catch(async () => {
           const refused = await page.evaluate(() => document.querySelector('[data-testid="chat-proposal-refused"]')?.textContent?.trim())
-          throw new Error(`Accept did not write the merge card: ${refused}`)
+          throw new Error(`Accept did not write the ${card} card: ${refused}`)
         })
         await pressSelector(page, press, '[data-testid="chat-proposal-undo"]')
         await elementSays(page, '[data-testid="chat-proposal-over"]', [ASSIST_WORDS[language].proposal.undone], 'Undo did not say it was undone')

@@ -6,6 +6,7 @@ import type { CompanyCard, CompanyOperationSet } from './companyCard'
 import { IMPORTING, importOperations } from './importOperations'
 import { INVOICING_OPERATIONS } from './invoicingOperations'
 import { ITEMS_MOVE_OPERATIONS } from './itemsMoveOperation'
+import { COUNTERPARTY_OPERATIONS } from './counterpartyOperations'
 import { LABEL_OPERATIONS } from './labelOperations'
 import type { HeldStatements } from './importOperations'
 import { LEDGER_OPERATIONS } from './ledgerOperations'
@@ -57,6 +58,7 @@ function operationSets(ports: CompanyOperationPorts): readonly CompanyOperationS
     LEDGER_OPERATIONS,
     ITEMS_MOVE_OPERATIONS,
     LABEL_OPERATIONS,
+    COUNTERPARTY_OPERATIONS,
     importOperations(ports.heldStatements),
     settingsOperations(),
     categoryOperations(),
