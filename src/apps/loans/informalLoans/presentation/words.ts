@@ -103,6 +103,8 @@ export const en = {
     delete: 'Delete loan',
     entryHoldsMovement: (payee: string) => `A movement of this loan was paid for you through ${payee} in Spending, so who owes stays as it is. You can delete the loan once that entry is gone.`,
     openEntry: 'Open the entry in Spending',
+    /** Under Owed at the start while an entry in Spending waits for the loan, so the entry's amount is not typed in twice. */
+    entryAddsMovement: 'Leave this at 0. Saving the entry in Spending adds its amount to the loan as a movement.',
     added: 'Informal loan added',
     saved: 'Informal loan saved',
     deleted: 'Informal loan deleted',
@@ -233,6 +235,7 @@ export const hr: Translation<typeof en> = {
     entryHoldsMovement: (payee) =>
       `Jedna promjena ove pozajmice plaćena je za vas preko unosa „${payee}” u Potrošnji, pa tko duguje ostaje isto. Pozajmicu možete obrisati kad tog unosa više ne bude.`,
     openEntry: 'Otvori unos u Potrošnji',
+    entryAddsMovement: 'Ostavite 0. Kad spremite unos u Potrošnji, njegov iznos ulazi u pozajmicu kao promjena.',
     added: 'Pozajmica je dodana',
     saved: 'Pozajmica je spremljena',
     deleted: 'Pozajmica je obrisana',

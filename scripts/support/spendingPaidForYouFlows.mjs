@@ -5,6 +5,7 @@
  * screen and leaves the workbook as it found it. A failure throws with what was missing.
  */
 
+import { en as informalLoanEnglish, hr as informalLoanCroatian } from '../../src/apps/loans/informalLoans/presentation/words.ts'
 import { en as spendingEnglish, hr as spendingCroatian } from '../../src/apps/spending/words.ts'
 import { parseCivilDate } from '../../src/shared/calendar/civilDate.ts'
 import { dayLabel } from '../../src/shared/calendar/dayLabel.ts'
@@ -319,13 +320,15 @@ async function entryKeptAsTyped(page, how) {
 
 /**
  * On the sample Spending file with Loans' sample: a new entry of €18 at Kiosk with a note, put on Someone else paid, opens New
- * loan beside Paid by. The loan's page leads back to the entry, and Cancel comes back to it as typed with no loan picked. New loan
+ * loan beside Paid by. The loan's page leads back to the entry, starts its opening balance at 0 and says the entry adds its own
+ * amount as a movement, and Cancel comes back to the entry as typed with no loan picked. New loan
  * again, a loan with Ivo typed and saved, comes back to the entry with Ivo picked in Paid by and the rest as typed. Undo takes the
  * loan back and Cancel drops the entry, which leaves the books as they were.
  */
 export function spendingEntryNewLoanFlowIn(language) {
   const words = SCREEN_WORDS[language]
   const spending = language === 'en' ? spendingEnglish : spendingCroatian
+  const { loanForm } = language === 'en' ? informalLoanEnglish : informalLoanCroatian
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
     await newSpendingEntry(page, press, words, 'out')
@@ -340,6 +343,9 @@ export function spendingEntryNewLoanFlowIn(language) {
     await shoot('spending-entry-new-loan-page')
     const back = await page.$eval('[data-testid="details-back"]', (link) => link.getAttribute('href') ?? '')
     if (!back.includes('/spending/transaction/new')) throw new Error(`the loan's page opened from Paid by leads back to ${back || 'nothing'}, not the entry`)
+    await elementSays(page, LOAN_FORM, [loanForm.entryAddsMovement], "the loan's page opened from Paid by does not say the entry adds its own amount as a movement")
+    const opening = await page.$eval('[data-testid="informal-loan-opening"]', (input) => input.value)
+    if (!/^0([.,]0+)?$/.test(opening)) throw new Error(`the loan's page opened from Paid by starts its opening balance at "${opening}", not 0`)
     await pressSelector(page, press, '[data-testid="informal-loan-cancel"]')
     await entryKeptAsTyped(page, 'Cancel')
     await elementSays(page, '[data-testid="spending-entry-paid-by"]', [words.spendingEntries.paidForYou.pickLoan], 'Cancel on the loan page came back with a loan picked in Paid by')

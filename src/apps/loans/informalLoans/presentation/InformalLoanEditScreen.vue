@@ -77,6 +77,12 @@ function formOf(loan: InformalLoan | null): InformalLoanForm {
 }
 
 const adding = computed(() => route.path !== INFORMAL_LOAN_EDIT_ROUTE)
+const heldPage = useHeldPage()
+/** The page of another app held while this one adds a loan for its field, which Save picks the loan into and Save, Cancel and Back return to. */
+const heldFor = computed(() => {
+  const field = adding.value ? pickedFor(route.query) : null
+  return field === null || heldPage === null ? null : { ...heldPage, field }
+})
 const {
   record: book,
   form,
@@ -88,13 +94,8 @@ const {
   address: [adding, () => route.query.loan],
   adding: () => adding.value,
   named: () => (adding.value || state.workbook === null ? null : informalLoanNamed(state.workbook, route.query.loan)),
-  fill: (shown) => formOf(shown?.loan ?? null),
-})
-const heldPage = useHeldPage()
-/** The page of another app held while this one adds a loan for its field, which Save picks the loan into and Save, Cancel and Back return to. */
-const heldFor = computed(() => {
-  const field = adding.value ? pickedFor(route.query) : null
-  return field === null || heldPage === null ? null : { ...heldPage, field }
+  // A loan added for an entry waiting in Spending starts at nothing owed, since the entry adds its own amount as a movement.
+  fill: (shown) => (heldFor.value === null ? formOf(shown?.loan ?? null) : { ...formOf(null), opening: '0' }),
 })
 const owner = computed(() => (book.value === null ? null : owningEntryAmong(movementEntries(), book.value.movements)))
 const ownedNoteId = useId()
@@ -209,7 +210,7 @@ async function remove(): Promise<void> {
         {{ words.loanForm.entryHoldsMovement(owner.payee) }}
         <RouterLink :to="owner.to" class="quiet-link inline-target">{{ words.loanForm.openEntry }}</RouterLink>
       </NoteLine>
-      <UFormField :label="words.loanForm.opening" :error="(tried && errors.opening) || false">
+      <UFormField :label="words.loanForm.opening" :help="heldFor === null ? '' : words.loanForm.entryAddsMovement" :error="(tried && errors.opening) || false">
         <MoneyInput v-model="form.opening" :placeholder="loansWords.form.amountPlaceholder" class="w-full" data-testid="informal-loan-opening" />
       </UFormField>
       <UFormField :label="words.loanForm.start" :error="(tried && errors.start) || false">
