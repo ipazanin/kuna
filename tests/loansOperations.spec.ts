@@ -22,6 +22,7 @@ import { expectCountsOfChanges } from './fixtures/cardCounts'
 import { stepOf } from './fixtures/operationSteps'
 import { storedDataOn } from './fixtures/cardValues'
 import { exampleInput } from './fixtures/exampleInput'
+import { pinLanguage, unpinLanguage } from './support/pinnedLanguage'
 
 const used = new Set<string>()
 afterEach(async () => forgetCaches(used))
@@ -479,6 +480,26 @@ describe('what the screens refuse', () => {
     expect((await desk.propose([stepOf(LOANS_OPERATIONS, 'set-subsidy', { loan, monthly: 20, payer: 'APN', firstInstalment: 10, instalments: 6 })])).isError).toBe(true)
     const add = LOANS_OPERATIONS.find((operation) => operation.name === 'add-bank-loan')!
     expect((await desk.propose([{ op: 'add-bank-loan', input: { ...add.example, firstInstalment: '2026-11-02' } }])).isError).toBe(true)
+  })
+})
+
+describe('a refused subsidy in Croatian', () => {
+  it("names the instalment the way the loan's repayment does, anuitet on an annuity and rata on equal principal", async () => {
+    await pinLanguage('hr')
+    const croatian = await import('./fixtures/loansDesk')
+    const operations = await import('../src/apps/loans/assistant/operations/loansOperations')
+    unpinLanguage()
+    const desk = await croatian.loansDesk(used)
+    const add = operations.LOANS_OPERATIONS.find((operation) => operation.name === 'add-bank-loan')!
+    const pastTheEnd = (repayment: string) =>
+      desk.propose([{ op: 'add-bank-loan', input: { ...add.example, repayment, subsidyMonthly: 20, subsidyPayer: 'APN', subsidyFirstInstalment: 1, subsidyInstalments: 61 } }])
+
+    const annuity = await pastTheEnd('annuity')
+    const equalPrincipal = await pastTheEnd('equal-principal')
+
+    expect([annuity.isError, equalPrincipal.isError]).toEqual([true, true])
+    expect(annuity.text).toContain('Traje dulje od 60. anuiteta, posljednjeg anuiteta kredita')
+    expect(equalPrincipal.text).toContain('Traje dulje od 60. rate, posljednje rate kredita')
   })
 })
 

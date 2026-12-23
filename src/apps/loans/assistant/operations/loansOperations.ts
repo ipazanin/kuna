@@ -29,7 +29,7 @@ import type { TriedChange } from '../../bankLoans/domain/whatIf'
 import { typedRate } from '../../bankLoans/domain/yearlyRate'
 import type { YearlyRate } from '../../bankLoans/domain/yearlyRate'
 import { tryName } from '../../bankLoans/presentation/savedTries'
-import { loanTermsErrors, shareChangeErrors, subsidyErrors, words as bankWords } from '../../bankLoans/application/words'
+import { loanTermsErrors, shareChangeErrors, subsidyErrors, wordsFor as bankWordsFor } from '../../bankLoans/application/words'
 import { checkedExpectedPlan } from '../../informalLoans/domain/expectedPlan'
 import { INFORMAL_LOAN_WRITES, MOVEMENT_WRITES, newInformalLoan, newMovement, removeInformalLoan } from '../../informalLoans/application/informalLoanWrites'
 import { movementEntries, owningEntry, owningEntryAmong } from '../../informalLoans/application/movementEntries'
@@ -437,12 +437,12 @@ function rateOf(text: string): YearlyRate {
   return rate
 }
 
-/** The subsidy the fields give, through the subsidy dialog's own check, or null for none. */
-function subsidyOf(monthly: number | null, payer: string, firstInstalment: number | null, instalments: number | null, loanInstalments: number): LoanSubsidy | null {
+/** The subsidy the fields give, through the subsidy dialog's own check in the words of the loan's repayment, or null for none. */
+function subsidyOf(monthly: number | null, payer: string, firstInstalment: number | null, instalments: number | null, loan: Pick<BankLoan, 'instalments' | 'repayment'>): LoanSubsidy | null {
   if (monthly === null) return null
   const texts = { monthly: amountText(monthly), payer, firstInstalment: countText(firstInstalment), instalments: countText(instalments) }
-  const typed = typedSubsidy(texts, loanInstalments)
-  refuseOnErrors(subsidyErrors(typed.faults, loanInstalments, bankWords.subsidyFaults))
+  const typed = typedSubsidy(texts, loan.instalments)
+  refuseOnErrors(subsidyErrors(typed.faults, loan.instalments, bankWordsFor(loan.repayment).subsidyFaults))
   return typed.subsidy
 }
 
@@ -573,7 +573,10 @@ function planned(unit: UnitOfWork, { workbook, records }: OpenBooks<LoansBooks>,
           interimDate: field['interimDate'] ?? '',
           repayment: field['repayment'],
         }
-        const subsidy = subsidyOf(field['subsidyMonthly'], field['subsidyPayer'], field['subsidyFirstInstalment'], field['subsidyInstalments'], field['instalments'])
+        const subsidy = subsidyOf(field['subsidyMonthly'], field['subsidyPayer'], field['subsidyFirstInstalment'], field['subsidyInstalments'], {
+          instalments: field['instalments'],
+          repayment: field['repayment'],
+        })
         const loan = newBankLoan(loanOf(texts, field['name'], subsidy, partOf(field['share'], undefined), field['note']))
         unit.of(BANK_LOAN_WRITES).add(loan)
         unit.of(RATE_PERIOD_WRITES).add(newRatePeriod({ loan: loan.id, from: loan.firstInstalment, rate: rateOf(field['rate']), rateType: field['rateType'], note: field['rateNote'] }))
@@ -613,7 +616,7 @@ function planned(unit: UnitOfWork, { workbook, records }: OpenBooks<LoansBooks>,
         const subsidy =
           field['monthly'] === null
             ? null
-            : subsidyOf(field['monthly'], field['payer'] ?? kept.payer, field['firstInstalment'] ?? Number(kept.firstInstalment), field['instalments'] ?? Number(kept.instalments), loan.instalments)
+            : subsidyOf(field['monthly'], field['payer'] ?? kept.payer, field['firstInstalment'] ?? Number(kept.firstInstalment), field['instalments'] ?? Number(kept.instalments), loan)
         if (subsidy === null && loan.subsidy === null) throw new StepRefused(words.refusals.noSubsidy)
         unit.of(BANK_LOAN_WRITES).change(loan, { ...loan, subsidy })
         break
