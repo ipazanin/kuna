@@ -2,7 +2,8 @@ import type { LedgerWindow } from '../../../../shared/calendar/ledgerWindow'
 import { foundBy, searchQuery } from '../../../../shared/text/searchQuery'
 import { EVERY_OWNER_ADVANCE, transactionsInPeriod } from '../../filters/domain/filterState'
 import type { FilterState } from '../../filters/domain/filterState'
-import { counterpartyIdentity } from '../../workbook/domain/counterpartyIdentity'
+import { counterpartyIdentity, readsUnder } from '../../counterparties/domain/counterpartyIdentity'
+import type { CounterpartyReading } from '../../counterparties/domain/counterpartyIdentity'
 import { needsReview } from '../../workbook/domain/needsReview'
 import { itemIdOfRow, wholeItemId } from '../../workbook/domain/splits'
 import type { LedgerSplit } from '../../workbook/domain/splits'
@@ -14,8 +15,8 @@ import { words } from './words'
  * The rows a filter state selects, in the order given. The window is the whole ledger's, so the
  * rolling periods end where they end everywhere else.
  */
-export function filterTransactions(transactions: readonly Transaction[], filters: FilterState, itemLabels: ItemLabels, cardSettlementIbans: ReadonlySet<string>, window: LedgerWindow): Transaction[] {
-  return transactionsInPeriod(scopeTransactions(transactions, filters, itemLabels, cardSettlementIbans), filters.period, window)
+export function filterTransactions(transactions: readonly Transaction[], filters: FilterState, itemLabels: ItemLabels, reading: CounterpartyReading, window: LedgerWindow): Transaction[] {
+  return transactionsInPeriod(scopeTransactions(transactions, filters, itemLabels, reading), filters.period, window)
 }
 
 /** The labels each item carries, by the item's id, as `Workbook.itemLabels` holds them. */
@@ -29,18 +30,20 @@ export function wholeRowLabels(itemLabels: ItemLabels, splits: readonly LedgerSp
 
 /**
  * The rows every filter but the period selects. A screen computes its figures over these and
- * applies its own periods, such as the three windows on Overview.
+ * applies its own periods, such as the three windows on Overview. A counterparty picked by one
+ * spelling or IBAN of a merged counterparty selects every row of the merge.
  */
-export function scopeTransactions(transactions: readonly Transaction[], filters: FilterState, itemLabels: ItemLabels, cardSettlementIbans: ReadonlySet<string>): Transaction[] {
+export function scopeTransactions(transactions: readonly Transaction[], filters: FilterState, itemLabels: ItemLabels, reading: CounterpartyReading): Transaction[] {
   const query = searchQuery(filters.text)
   const { min, max } = filters.amount
+  const counterparties = filters.counterparties.map((key) => readsUnder(reading, key))
   return transactions.filter(
     (transaction) =>
       includes(filters.accounts, transaction.account) &&
       includes(filters.buckets, transaction.bucket) &&
       includes(filters.families, transaction.family) &&
       inCategories(filters.categories, transaction) &&
-      includes(filters.counterparties, counterpartyIdentity(transaction, cardSettlementIbans).key) &&
+      includes(counterparties, counterpartyIdentity(transaction, reading).key) &&
       carriesLabel(filters.labels, itemLabels, transaction) &&
       (min === null || transaction.amount >= min) &&
       (max === null || transaction.amount <= max) &&

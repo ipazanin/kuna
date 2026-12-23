@@ -9,7 +9,8 @@ import type { Share } from '../../../../shared/money/percent'
 import { directionOf } from '../../workbook/domain/bucket'
 import type { Bucket } from '../../workbook/domain/bucket'
 import { bucketTotals } from '../../workbook/domain/bucketTotals'
-import { counterpartyIdentity } from '../../workbook/domain/counterpartyIdentity'
+import { counterpartyIdentity } from '../../counterparties/domain/counterpartyIdentity'
+import type { CounterpartyReading } from '../../counterparties/domain/counterpartyIdentity'
 import type { ListedRow } from './listedRows'
 
 export type Grouping = 'none' | 'month' | 'category' | 'counterparty'
@@ -65,8 +66,8 @@ export interface GroupingContext {
   readonly window: LedgerWindow
   /** The label of every counterparty key, from the whole ledger so a label does not change with the filters. */
   readonly counterpartyLabels: ReadonlyMap<string, string>
-  /** The accounts card purchases settle against, so a card purchase groups under its merchant. */
-  readonly cardSettlementIbans: ReadonlySet<string>
+  /** How the books read counterparties, so a card purchase groups under its merchant and a merged counterparty groups once. */
+  readonly counterpartyReading: CounterpartyReading
 }
 
 /**
@@ -80,7 +81,7 @@ export function groupTransactions(rows: readonly ListedRow[], grouping: Exclude<
     case 'category':
       return categoryGroups(rows)
     case 'counterparty':
-      return counterpartyGroups(rows, context.counterpartyLabels, context.cardSettlementIbans)
+      return counterpartyGroups(rows, context.counterpartyLabels, context.counterpartyReading)
   }
 }
 
@@ -125,8 +126,8 @@ function categoryGroups(rows: readonly ListedRow[]): CategoryGroup[] {
   )
 }
 
-function counterpartyGroups(rows: readonly ListedRow[], labels: ReadonlyMap<string, string>, cardSettlementIbans: ReadonlySet<string>): CounterpartyGroup[] {
-  const groups = [...partition(rows, (transaction) => counterpartyIdentity(transaction, cardSettlementIbans).key)].map(([key, members]) => ({
+function counterpartyGroups(rows: readonly ListedRow[], labels: ReadonlyMap<string, string>, reading: CounterpartyReading): CounterpartyGroup[] {
+  const groups = [...partition(rows, (transaction) => counterpartyIdentity(transaction, reading).key)].map(([key, members]) => ({
     key,
     members,
     total: totalOf(members),
@@ -144,7 +145,7 @@ function counterpartyGroups(rows: readonly ListedRow[], labels: ReadonlyMap<stri
       rows: members,
       total,
       label: labels.get(key) ?? '',
-      iban: counterpartyIdentity(members[0], cardSettlementIbans).iban,
+      iban: counterpartyIdentity(members[0], reading).iban,
       share: total > 0 ? { of: 'money-in', fraction: shareOfScale(total, moneyIn) } : total < 0 ? { of: 'money-out', fraction: shareOfScale(-total, moneyOut) } : null,
     })),
     (group) => group.label,

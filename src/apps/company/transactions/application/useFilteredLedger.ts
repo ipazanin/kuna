@@ -10,7 +10,7 @@ import { installedPack } from '../../packs/packContribution'
 import { countedLedger } from '../domain/countedLedger'
 import type { CountedLedger } from '../domain/countedLedger'
 import { filterTransactions } from '../domain/filterTransactions'
-import { cardSettlementAccounts } from '../../settings/domain/cardSettlementAccounts'
+import { counterpartyReadingOf } from '../../counterparties/domain/counterpartyIdentity'
 
 /** The workbook on screen with the shared filters applied, in the cuts the screens compute from. */
 export interface FilteredLedger extends CountedLedger {
@@ -38,7 +38,7 @@ export function useFilteredLedger(): ComputedRef<FilteredLedger | null> {
     return {
       ...counted,
       filters: current,
-      selected: filterTransactions(workbook.transactions, current, workbook.itemLabels, cardSettlementAccounts(workbook.settings), window),
+      selected: filterTransactions(workbook.transactions, current, workbook.itemLabels, counterpartyReadingOf(workbook), window),
       selectedAdvances: transactionsInPeriod(counted.scopedAdvances, current.period, window),
       accountRows: accounts.length === 0 ? workbook.transactions : workbook.transactions.filter((transaction) => accounts.includes(transaction.account)),
     }

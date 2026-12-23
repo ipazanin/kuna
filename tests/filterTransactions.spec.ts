@@ -7,7 +7,7 @@ import type { ItemLabels } from '../src/apps/company/transactions/domain/filterT
 import { ITEM_RECORDS, LABEL_RECORDS } from '../src/apps/company/workbook/domain/coreKinds'
 import { wholeItemId } from '../src/apps/company/workbook/domain/splits'
 import { recordIdOf } from '../src/shared/storage/domain/recordId'
-import { NO_CARD_SETTLEMENT, euros, ledger, windowOf } from './fixtures/ledger'
+import { PLAIN_READING, counterpartyReading, euros, ledger, mergedCounterparty, windowOf } from './fixtures/ledger'
 
 /** No item carries a label in these books. */
 const NO_LABELS: ItemLabels = new Map()
@@ -23,7 +23,7 @@ const rows = ledger([
 ])
 
 function amountsFor(filters: Partial<FilterState>): number[] {
-  return filterTransactions(rows, { ...DEFAULT_FILTERS, period: { preset: 'all' }, ...filters }, NO_LABELS, NO_CARD_SETTLEMENT, window).map((row) => row.amount)
+  return filterTransactions(rows, { ...DEFAULT_FILTERS, period: { preset: 'all' }, ...filters }, NO_LABELS, PLAIN_READING, window).map((row) => row.amount)
 }
 
 describe('filterTransactions', () => {
@@ -59,7 +59,7 @@ describe('filterTransactions', () => {
   })
 
   it('scopes without the period, for screens that apply their own', () => {
-    expect(scopeTransactions(rows, { ...DEFAULT_FILTERS, period: { preset: 'l3' }, accounts: ['main'] }, NO_LABELS, NO_CARD_SETTLEMENT)).toHaveLength(4)
+    expect(scopeTransactions(rows, { ...DEFAULT_FILTERS, period: { preset: 'l3' }, accounts: ['main'] }, NO_LABELS, PLAIN_READING)).toHaveLength(4)
   })
 
   it('keeps the card purchases of the merchant picked, not every purchase the bank settled', () => {
@@ -69,9 +69,24 @@ describe('filterTransactions', () => {
       { date: '2026-09-12', amount: -30, counterparty: 'Example Bank d.d. · BAKERY ROW,EXAMPLE CITY', iban: settlement, category: 'equipment' },
     ])
 
-    const picked = scopeTransactions(cards, { ...DEFAULT_FILTERS, counterparties: ['name:BAKERY ROW,EXAMPLE CITY'] }, NO_LABELS, new Set([settlement]))
+    const picked = scopeTransactions(cards, { ...DEFAULT_FILTERS, counterparties: ['name:BAKERY ROW,EXAMPLE CITY'] }, NO_LABELS, counterpartyReading([settlement]))
 
     expect(picked.map((row) => row.amount)).toEqual([euros(-30)])
+  })
+
+  it('keeps every row of a merged counterparty when one of its IBANs is picked, as a client drill picks it', () => {
+    const settlement = 'XX00FAKE0003'
+    const supplier = ledger([
+      { date: '2026-08-10', amount: -40, counterparty: 'Example Bank d.d. · SHOP NAME 1234 ZAGREB', iban: settlement, category: 'equipment' },
+      { date: '2026-08-12', amount: -25, counterparty: 'Example Bank d.d. · SHOP NAME D.O.O.', iban: settlement, category: 'equipment' },
+      { date: '2026-08-20', amount: -300, counterparty: 'Shop Name d.o.o.', iban: 'HR6212345670000000001', category: 'equipment' },
+      { date: '2026-08-21', amount: -9, counterparty: 'Example Bank d.d. · OTHER SHOP', iban: settlement, category: 'equipment' },
+    ])
+    const merged = mergedCounterparty('shop-name', ['Shop Name', 'SHOP NAME 1234 ZAGREB', 'SHOP NAME D.O.O.'], ['HR6212345670000000001'])
+
+    const picked = scopeTransactions(supplier, { ...DEFAULT_FILTERS, counterparties: ['iban:HR62 1234 5670 0000 0000 1'] }, NO_LABELS, counterpartyReading([settlement], [merged]))
+
+    expect(picked.map((row) => row.amount)).toEqual([euros(-300), euros(-25), euros(-40)])
   })
 
   it('keeps a row a part of which carries a label picked, and a split row as the bank booked it by any label of its parts', () => {
@@ -79,12 +94,12 @@ describe('filterTransactions', () => {
     const office = recordIdOf(LABEL_RECORDS, 'office')
     const [first, second] = rows
     const labelled: ItemLabels = new Map([[wholeItemId(second!), [berlin]]])
-    expect(scopeTransactions(rows, { ...DEFAULT_FILTERS, labels: [berlin, office] }, labelled, NO_CARD_SETTLEMENT)).toEqual([second])
-    expect(scopeTransactions(rows, { ...DEFAULT_FILTERS, labels: [office] }, labelled, NO_CARD_SETTLEMENT)).toEqual([])
+    expect(scopeTransactions(rows, { ...DEFAULT_FILTERS, labels: [berlin, office] }, labelled, PLAIN_READING)).toEqual([second])
+    expect(scopeTransactions(rows, { ...DEFAULT_FILTERS, labels: [office] }, labelled, PLAIN_READING)).toEqual([])
 
     const part = recordIdOf(ITEM_RECORDS, 'part-1')
     const split = { row: first!, parts: [{ id: part, amount: first!.amount, category: 'revenue', family: 'income', bucket: 'income' as const, note: '', ownerShare: null }] }
     const wholes = wholeRowLabels(new Map([[part, [office]]]), [split])
-    expect(scopeTransactions(rows, { ...DEFAULT_FILTERS, labels: [office] }, wholes, NO_CARD_SETTLEMENT)).toEqual([first])
+    expect(scopeTransactions(rows, { ...DEFAULT_FILTERS, labels: [office] }, wholes, PLAIN_READING)).toEqual([first])
   })
 })

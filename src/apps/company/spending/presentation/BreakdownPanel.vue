@@ -24,7 +24,7 @@ import { categoryTotals } from '../domain/categoryTotals'
 import { costGroups } from '../domain/costGroups'
 import type { CostGroup } from '../domain/costGroups'
 import { topCounterparties } from '../domain/topCounterparties'
-import { cardSettlementAccounts } from '../../settings/domain/cardSettlementAccounts'
+import { counterpartyReadingOf } from '../../counterparties/domain/counterpartyIdentity'
 import CostByCategory from './CostByCategory.vue'
 import type { CostSection } from './CostByCategory.vue'
 import MonthStrip from './MonthStrip.vue'
@@ -52,7 +52,7 @@ const spending = computed(() => {
   const groupTitle = (key: CostGroup['key']): string => (key === 'money-back' ? words.breakdown.moneyBack : bucketLabel(settings.value, key))
   const pack = shownPack(settings.value)
   const priorLabel = prior === null ? null : periodInWords(prior, window)
-  const payees = topCounterparties(scoped, filters.period, window, cardSettlementAccounts(workbook.settings))
+  const payees = topCounterparties(scoped, filters.period, window, counterpartyReadingOf(workbook))
   const stripScale = Math.max(0, ...payees.flatMap((payee) => payee.strip.map((cell) => cell.amount)))
   const costLabels = costLabelsInSentence(settings.value)
   return {

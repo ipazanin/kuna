@@ -243,6 +243,18 @@ const TEMPLATE_COLUMNS: Readonly<Record<CoreTab, readonly TemplateColumn[]>> = {
     { name: 'sections', note: 'How the recipe reads the file, as Kuna writes it: the columns it reads and the kinds of rows, in JSON. Edit it in the app. Required.' },
     ID_TEMPLATE_COLUMN,
   ],
+  counterparties: [
+    {
+      name: 'names',
+      note: 'One name per line: the name the counterparty shows under first, then every other way the bank spells it. A row whose name is one of them counts under it, unless the row carries an IBAN. No two counterparties share a name. Required.',
+    },
+    {
+      name: 'ibans',
+      note: 'The IBANs whose rows count under this counterparty, separated by commas. No two counterparties share an IBAN, and an account card purchases settle against is not one. Optional.',
+    },
+    { name: 'note', note: 'Anything worth keeping about the counterparty. Optional.' },
+    ID_TEMPLATE_COLUMN,
+  ],
 }
 
 /** The columns of a tab, core's or the installed pack's, in export order. Throws for a pack tab no installed pack maps. */

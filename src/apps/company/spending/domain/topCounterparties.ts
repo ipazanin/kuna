@@ -9,7 +9,9 @@ import { transactionsInPeriod } from '../../filters/domain/filterState'
 import { periodRange } from '../../../../shared/calendar/period'
 import type { Period } from '../../filters/domain/filterState'
 import type { Bucket } from '../../workbook/domain/bucket'
-import { counterpartyIdentity, mostUsedSpelling } from '../../workbook/domain/counterpartyIdentity'
+import { counterpartyIdentity, shownCounterpartyName } from '../../counterparties/domain/counterpartyIdentity'
+import type { CounterpartyReading } from '../../counterparties/domain/counterpartyIdentity'
+import type { Counterparty } from '../../workbook/domain/workbook'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import type { Transaction } from '../../workbook/domain/workbook'
 
@@ -29,7 +31,7 @@ export type PaymentRhythm = 'monthly' | 'one-off' | null
 
 export interface CounterpartyTotal {
   readonly key: string
-  /** The spelling the rows use most, as written, so a payee reads as the bank wrote it. */
+  /** A merged counterparty's first name, else the spelling the rows use most, as written, so a payee reads as the bank wrote it. */
   readonly label: string
   /** What left the company in the period, read positive. */
   readonly total: Money
@@ -60,16 +62,17 @@ const STRIP_MONTHS = 12
 /** A payee paid in at least this share of the strip months the ledger covers, and in at least three, is paid monthly. */
 const MONTHLY_SHARE = 0.75
 
-/** Who the company paid most over a period, grouped by counterparty identity. */
-export function topCounterparties(transactions: readonly Transaction[], period: Period, window: LedgerWindow, cardSettlementIbans: ReadonlySet<string>, limit = 15): CounterpartyTotal[] {
+/** Who the company paid most over a period, grouped by counterparty identity, a merged counterparty as one. */
+export function topCounterparties(transactions: readonly Transaction[], period: Period, window: LedgerWindow, reading: CounterpartyReading, limit = 15): CounterpartyTotal[] {
   const range = periodRange(period, window)
   const lastMonth = range === null || monthOf(range.to) > window.partMonth ? window.partMonth : monthOf(range.to)
   const stripMonths = monthsFrom(addMonths(lastMonth, 1 - STRIP_MONTHS), lastMonth)
   const coveredStripMonths = stripMonths.filter((month) => month >= window.firstMonth).length
-  const paidByMonth = paymentsByMonth(transactions, cardSettlementIbans)
+  const paidByMonth = paymentsByMonth(transactions, reading)
   const groups = new Map<
     string,
     {
+      readonly merged: Counterparty | null
       readonly spellings: Map<string, number>
       total: Money
       readonly payments: Set<RecordId>
@@ -80,8 +83,8 @@ export function topCounterparties(transactions: readonly Transaction[], period: 
     if (!isPayment(transaction)) {
       continue
     }
-    const identity = counterpartyIdentity(transaction, cardSettlementIbans)
-    const group = groups.get(identity.key) ?? { spellings: new Map<string, number>(), total: ZERO, payments: new Set<RecordId>(), byCategory: new Map() }
+    const identity = counterpartyIdentity(transaction, reading)
+    const group = groups.get(identity.key) ?? { merged: identity.merged, spellings: new Map<string, number>(), total: ZERO, payments: new Set<RecordId>(), byCategory: new Map() }
     group.spellings.set(identity.writtenName, (group.spellings.get(identity.writtenName) ?? 0) + 1)
     group.total = subtractMoney(group.total, transaction.amount)
     group.payments.add(transaction.id)
@@ -97,7 +100,7 @@ export function topCounterparties(transactions: readonly Transaction[], period: 
       const paidMonths = strip.filter((cell) => cell.amount > 0).length
       return {
         key,
-        label: mostUsedSpelling(group.spellings),
+        label: shownCounterpartyName(group.merged, group.spellings),
         total: group.total,
         transactionCount: group.payments.size,
         strip,
@@ -124,11 +127,11 @@ function isPayment(transaction: Transaction): boolean {
 }
 
 /** What left the company per counterparty and month, over every row given, keyed "counterparty|month". */
-function paymentsByMonth(transactions: readonly Transaction[], cardSettlementIbans: ReadonlySet<string>): Map<string, Money> {
+function paymentsByMonth(transactions: readonly Transaction[], reading: CounterpartyReading): Map<string, Money> {
   const paid = new Map<string, Money>()
   for (const transaction of transactions) {
     if (isPayment(transaction)) {
-      const key = `${counterpartyIdentity(transaction, cardSettlementIbans).key}|${monthOf(transaction.date)}`
+      const key = `${counterpartyIdentity(transaction, reading).key}|${monthOf(transaction.date)}`
       paid.set(key, subtractMoney(paid.get(key) ?? ZERO, transaction.amount))
     }
   }

@@ -1,5 +1,5 @@
 import { UNCLASSIFIED } from '../../workbook/domain/bucket'
-import { counterpartyIdentity, namedCounterpartyKey } from '../../workbook/domain/counterpartyIdentity'
+import { namedCounterpartyKey, ownCounterpartyIdentity } from '../../counterparties/domain/counterpartyIdentity'
 import { isHumanConfirmed } from '../../workbook/domain/needsReview'
 import type { Transaction } from '../../workbook/domain/workbook'
 import { categorise } from './categorise'
@@ -77,7 +77,7 @@ export function ruleCoverage<Row extends CoverageRow>(transactions: readonly Row
     if (settlingRule !== null && verdict.category === transaction.category) {
       continue
     }
-    const identity = counterpartyIdentity(transaction, context.cardSettlementIbans)
+    const identity = ownCounterpartyIdentity(transaction, context.cardSettlementIbans)
     const emptyGroup: Group = { name: identity.writtenName, iban: identity.iban, counterparty: namedCounterpartyKey(identity.key, identity.writtenName, identity.iban), rows: [] }
     if (settlingRule !== null) {
       const key = `${identity.key}|${settlingRule}`
@@ -100,7 +100,7 @@ export function payeesWaiting<Row extends Pick<Transaction, 'category' | 'counte
 ): CoverageGroup<Row>[] {
   const groups = new Map<string, { name: string; iban: string; counterparty: string | null; rows: Row[] }>()
   for (const row of waiting) {
-    const identity = counterpartyIdentity(row, cardSettlementIbans)
+    const identity = ownCounterpartyIdentity(row, cardSettlementIbans)
     const group = groups.get(identity.key) ?? { name: identity.writtenName, iban: identity.iban, counterparty: namedCounterpartyKey(identity.key, identity.writtenName, identity.iban), rows: [] }
     group.rows.push(row)
     groups.set(identity.key, group)

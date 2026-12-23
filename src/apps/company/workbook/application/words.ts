@@ -16,6 +16,7 @@ import { en as mailEn, hr as mailHr } from '../../../../shared/mail/domain/words
 import type { SettingProblem } from '../../settings/domain/settingProblem'
 import { en as settingsEn, hr as settingsHr } from '../../settings/domain/words'
 import { croatianBucket } from '../domain/bucketNames'
+import type { CounterpartyProblem } from '../../counterparties/domain/counterpartyRecords'
 import type { CompanyBookProblem, NamedRow, PartsProblem, SettingRefusal } from '../domain/companyBookProblem'
 import type { CompanyWriteRefusal } from '../domain/companyWriteRefusal'
 import { en as bookEn, hr as bookHr } from './recordWords'
@@ -135,6 +136,22 @@ function ownerShareCarriersIn(said: ProblemWords, role: string, carriers: readon
   return carriers.length > 1 ? said.severalCarriers(role, listInWords(carriers.map((carrier) => `"${carrier.slug}"`))) : said.wrongBucket(role, only.slug, only.bucket)
 }
 
+/** A merged counterparty's problem in one language's words, which the file's reading says. */
+function counterpartyProblemIn(said: ProblemWords, problem: CounterpartyProblem): string {
+  switch (problem.kind) {
+    case 'no-name':
+      return said.counterparties.noName
+    case 'name-taken':
+      return said.counterparties.nameTaken(problem.name, problem.holder)
+    case 'not-an-iban':
+      return said.counterparties.notAnIban(problem.iban)
+    case 'iban-taken':
+      return said.counterparties.ibanTaken(problem.iban, problem.holder)
+    case 'card-settlement-iban':
+      return said.counterparties.cardSettlementIban(problem.iban)
+  }
+}
+
 function settingRefusalIn(said: ProblemWords, saidIn: Language, problem: SettingRefusal): string {
   return problem.kind === 'pack' ? installedPack().problemInWords(problem.problem, saidIn) : settingProblemIn(said, problem)
 }
@@ -232,6 +249,8 @@ function companyBookProblemIn(said: ProblemWords, saidIn: Language, problem: Com
       return said.clients.onSeveralRows(problem.client, problem.rows)
     case 'client-shared-iban':
       return said.clients.sharedIban(problem.iban)
+    case 'counterparty':
+      return counterpartyProblemIn(said, problem.problem)
     case 'rule-unknown-columns':
       return said.rules.unknownColumns(problem.columns.map((column) => `"${column}"`).join(', '))
     case 'rule-no-id':
@@ -443,6 +462,13 @@ export const en = {
       badLines: (problems: readonly TemplateProblem[]) =>
         `invoice_lines reads as blank, so each open plan row makes a line of the invoice. ${capitalised(templateProblemsInWords(problems, invoicingEn).join(', '))}`,
     },
+    counterparties: {
+      noName: 'has no name',
+      nameTaken: (name: string, holder: string) => `another merged counterparty, ${holder}, is also called ${name}, so a row could not tell the two apart`,
+      notAnIban: (iban: string) => `${iban} is not an IBAN`,
+      ibanTaken: (iban: string, holder: string) => `another merged counterparty, ${holder}, holds the IBAN ${iban} too`,
+      cardSettlementIban: (iban: string) => `${iban} is an account card purchases settle against, so its rows read under their merchant`,
+    },
     rules: {
       unknownColumns: (columns: string) => `${columns} is not a column a rule can test`,
       noId: 'a row without a rule id',
@@ -551,6 +577,13 @@ export const hr: Translation<typeof en> = {
         `„${slug}” je u ${rows} ${plural({ one: 'retku', few: 'retka', other: 'redaka' }, rows)}, pa se nijedan ne broji. Sve njegove IBAN-ove upišite u prvi redak, odvojene zarezima, a ostale retke obrišite`,
       sharedIban: (iban) => `${iban} je i kod drugog klijenta, pa se uplata s njega ne broji ni za jednog`,
       badLines: (problems) => `invoice_lines se čita kao prazno, pa svaki otvoreni redak plana daje jednu stavku računa. ${capitalised(templateProblemsInWords(problems, invoicingHr).join(', '))}`,
+    },
+    counterparties: {
+      noName: 'nema naziv',
+      nameTaken: (name, holder) => `i druga spojena druga strana, ${holder}, zove se ${name}, pa redak ne bi znao koja je njegova`,
+      notAnIban: (iban) => `${iban} nije IBAN`,
+      ibanTaken: (iban, holder) => `i druga spojena druga strana, ${holder}, ima IBAN ${iban}`,
+      cardSettlementIban: (iban) => `${iban} je račun na koji se knjiže kartična plaćanja, pa se njegovi retci čitaju pod trgovcem`,
     },
     rules: {
       unknownColumns: (columns) => `${columns}: nije stupac koji pravilo može provjeravati`,

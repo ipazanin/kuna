@@ -8,8 +8,7 @@ import type { PackRowRecord } from '../../packs/packContribution'
 import { installedPack } from '../../packs/packContribution'
 import { invoicesPaidBy, receivablesOf } from '../../receivables/domain/invoiceMatching'
 import { ledgerRowOrigin } from '../../workbook/domain/accountSources'
-import { counterpartyIdentity } from '../../workbook/domain/counterpartyIdentity'
-import { cardSettlementAccounts } from '../../settings/domain/cardSettlementAccounts'
+import { counterpartyIdentity, counterpartyReadingOf } from '../../counterparties/domain/counterpartyIdentity'
 import type { DisplayNames } from '../../workbook/domain/displayName'
 import { needsReview } from '../../workbook/domain/needsReview'
 import { itemIdOfRow } from '../../workbook/domain/splits'
@@ -23,6 +22,12 @@ import type { Fact, FactLink } from '../../../../shared/ui/FactGrid.vue'
 /** A fact that names records, read as their names in a row and drawn as a link each. */
 function linked(label: string, links: readonly FactLink[]): Fact {
   return { label, value: links.map((link) => link.text).join(', '), links }
+}
+
+/** The row's counterparty, opening its page: a merged one by its name, else as the row writes it. */
+function counterpartyFact(workbook: Workbook, row: Transaction): Fact {
+  const identity = counterpartyIdentity(row, counterpartyReadingOf(workbook))
+  return linked(words.page.counterparty, [{ text: identity.merged?.names[0] ?? row.counterparty, to: counterpartyLink(identity.key) }])
 }
 
 /** What a row not split is filed as: its category, or a link to To review for a row waiting with none, the category's tax class and the labels it carries. */
@@ -70,7 +75,7 @@ export function transactionFacts(workbook: Workbook, booked: Workbook, row: Tran
   const facts: readonly Fact[] = [
     { label: words.page.day, value: dayLabel(row.date) },
     linked(words.page.account, [{ text: names.account(row.account), to: accountLink(row.account) }]),
-    ...(row.counterparty === '' ? [] : [linked(words.page.counterparty, [{ text: row.counterparty, to: counterpartyLink(counterpartyIdentity(row, cardSettlementAccounts(workbook.settings)).key) }])]),
+    ...(row.counterparty === '' ? [] : [counterpartyFact(workbook, row)]),
     ...(split ? [] : filedFacts(workbook, row, names, row.date)),
     ...paidInvoices(booked, row),
     ...records.map((record) => ({ ...linked(record.label, [{ text: record.name, to: record.to }]), ...(record.amount === undefined ? {} : { caption: formatMoney(record.amount) }) })),

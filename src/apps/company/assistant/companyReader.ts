@@ -17,6 +17,7 @@ import {
   BILLING_RECORDS,
   CATEGORY_RECORDS,
   CLIENT_RECORDS,
+  COUNTERPARTY_RECORDS,
   HELD_STATEMENT_RECORDS,
   RECIPE_RECORDS,
   INVOICE_RECORDS,
@@ -310,6 +311,23 @@ const RECIPE_FIELDS: FieldDocs<RecipeView> = {
   bank: { exposure: 'free-text', meaning: 'The bank of the account its rows go to, with its currency.' },
   currency: { exposure: 'plain', meaning: 'The currency of the account its rows go to.' },
   format: { exposure: 'plain', meaning: 'table for a csv or a sheet, xml for an XML file.' },
+}
+
+/** A merged counterparty as the chat reads it: the name it shows under apart from its other spellings. */
+interface CounterpartyView {
+  readonly id: string
+  readonly name: string
+  readonly otherNames: readonly string[]
+  readonly ibans: readonly string[]
+  readonly note: string
+}
+
+const COUNTERPARTY_FIELDS: FieldDocs<CounterpartyView> = {
+  id: { exposure: 'ref', to: COUNTERPARTY_RECORDS.name, meaning: 'The merged counterparty.' },
+  name: { exposure: 'party', meaning: 'The name every row it holds counts under.' },
+  otherNames: { exposure: 'party', meaning: 'Every other spelling of it. A row spelt any of these ways counts under it, unless the row carries an IBAN it does not hold.' },
+  ibans: { exposure: 'identifier', meaning: 'The IBANs whose rows count under it.' },
+  note: { exposure: 'free-text', meaning: 'Or empty.' },
 }
 
 const LABEL_FIELDS: FieldDocs<Label> = {
@@ -697,6 +715,14 @@ export function companyReader(reading: CompanyReading, pack: PackReader | null):
         rows: () => rows((workbook) => workbook.labels),
         currencyOf: currency,
         page: COMPANY_LABEL_ROUTE,
+      }),
+      readableKind({
+        kind: COUNTERPARTY_RECORDS,
+        about: words.reads.counterparty,
+        fields: COUNTERPARTY_FIELDS,
+        dated: null,
+        rows: () => rows((workbook) => workbook.counterparties.map(({ id, names: [name = '', ...otherNames], ibans, note }) => ({ id: String(id), name, otherNames, ibans, note }))),
+        currencyOf: currency,
       }),
       readableKind({
         kind: CATEGORY_RECORDS,

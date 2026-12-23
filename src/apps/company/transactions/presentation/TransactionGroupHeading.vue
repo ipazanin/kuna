@@ -15,7 +15,7 @@ import { counterpartyGroupLink } from '../../counterparties/presentation/counter
 import { inSentence } from '../../settings/presentation/profitAndLossWords'
 import { categoryLink } from '../../sorting/presentation/sortingLinks'
 import { useDisplayNames } from '../../workbook/application/useDisplayNames'
-import { namedCounterpartyKey } from '../../workbook/domain/counterpartyIdentity'
+import { namedCounterpartyKey } from '../../counterparties/domain/counterpartyIdentity'
 import { isDefinedBucket } from '../../workbook/domain/bucket'
 import type { DefinedBucket } from '../../workbook/domain/bucket'
 import { useCategoryColours } from '../../workbook/presentation/categoryColours'

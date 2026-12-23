@@ -1,4 +1,7 @@
-import { LEDGER_RECORDS } from '../../src/apps/company/workbook/domain/coreKinds'
+import { counterpartyReadingOf } from '../../src/apps/company/counterparties/domain/counterpartyIdentity'
+import type { CounterpartyReading } from '../../src/apps/company/counterparties/domain/counterpartyIdentity'
+import { DEFAULT_SETTINGS } from '../../src/apps/company/settings/domain/settings'
+import { COUNTERPARTY_RECORDS, LEDGER_RECORDS } from '../../src/apps/company/workbook/domain/coreKinds'
 import { parseCivilDate } from '../../src/shared/calendar/civilDate'
 import type { CivilDate } from '../../src/shared/calendar/civilDate'
 import { anchorWindow } from '../../src/shared/calendar/ledgerWindow'
@@ -8,7 +11,7 @@ import type { MonthKey } from '../../src/shared/calendar/monthKey'
 import { moneyFromAmount, moneyFromCents } from '../../src/shared/money/money'
 import type { Money } from '../../src/shared/money/money'
 import type { Bucket } from '../../src/apps/company/workbook/domain/bucket'
-import type { Transaction } from '../../src/apps/company/workbook/domain/workbook'
+import type { Counterparty, Transaction } from '../../src/apps/company/workbook/domain/workbook'
 import type { TransactionSignals } from '../../src/apps/company/workbook/domain/transactionSignals'
 import { recordIdOf } from '../../src/shared/storage/domain/recordId'
 
@@ -33,8 +36,18 @@ const SEED: Readonly<Record<string, { readonly family: string; readonly bucket: 
   'share-capital': { family: 'neutral', bucket: 'neutral' },
 }
 
-/** Books that name no account card purchases settle against. */
-export const NO_CARD_SETTLEMENT: ReadonlySet<string> = new Set()
+/** How books with these card settlement accounts and merged counterparties read their rows' counterparties. */
+export function counterpartyReading(cardSettlementIbans: readonly string[] = [], counterparties: readonly Counterparty[] = []): CounterpartyReading {
+  return counterpartyReadingOf({ settings: { ...DEFAULT_SETTINGS, cardSettlementIbans }, counterparties })
+}
+
+/** Books that name no account card purchases settle against and merge no counterparty. */
+export const PLAIN_READING: CounterpartyReading = counterpartyReading()
+
+/** A merged counterparty of these names, the first the one it shows under, and IBANs, with no note. */
+export function mergedCounterparty(id: string, names: readonly string[], ibans: readonly string[] = []): Counterparty {
+  return { id: recordIdOf(COUNTERPARTY_RECORDS, id), names, ibans, note: '' }
+}
 
 export const NO_SIGNALS: TransactionSignals = {
   purpose: '',

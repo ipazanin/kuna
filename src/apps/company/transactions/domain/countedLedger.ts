@@ -5,7 +5,7 @@ import type { VatOnPrivateShare } from '../../owner-share/domain/ownerParts'
 import { bookingOfAdvance, ledgerWindowOf } from '../../workbook/domain/workbook'
 import type { Booking, OwnerAdvance, Transaction, Workbook } from '../../workbook/domain/workbook'
 import { scopeOwnerAdvances, scopeTransactions } from './filterTransactions'
-import { cardSettlementAccounts } from '../../settings/domain/cardSettlementAccounts'
+import { counterpartyReadingOf } from '../../counterparties/domain/counterpartyIdentity'
 import { presentedWorkbook } from './presentedWorkbook'
 
 /** The books as the screens count them under a set of filters, the period left to each screen. */
@@ -35,7 +35,7 @@ export function countedLedger(workbook: Workbook, filters: FilterState, vatOnPri
   if (window === null) {
     return null
   }
-  const scoped = scopeTransactions(cash.transactions, filters, workbook.itemLabels, cardSettlementAccounts(workbook.settings))
+  const scoped = scopeTransactions(cash.transactions, filters, workbook.itemLabels, counterpartyReadingOf(workbook))
   const scopedAdvances = scopeOwnerAdvances(cash.ownerAdvances, filters)
   return { workbook: cash, booked, window, scoped, scopedAdvances, profitAndLossRows: [...scoped, ...scopedAdvances.map(bookingOfAdvance)] }
 }

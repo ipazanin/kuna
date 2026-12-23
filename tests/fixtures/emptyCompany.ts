@@ -23,6 +23,7 @@ export function emptyCompany(changes: Partial<Workbook> = {}): Workbook {
     dismissals: [],
     heldStatements: [],
     recipes: [],
+    counterparties: [],
     settings: DEFAULT_SETTINGS,
     packParts: {},
     problems: [],

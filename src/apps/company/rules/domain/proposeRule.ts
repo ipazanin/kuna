@@ -1,5 +1,5 @@
 import { RECEIVABLE_ROLES } from '../../receivables/domain/invoiceMatching'
-import { counterpartyIdentity } from '../../workbook/domain/counterpartyIdentity'
+import { ownCounterpartyIdentity } from '../../counterparties/domain/counterpartyIdentity'
 import type { Transaction, Workbook } from '../../workbook/domain/workbook'
 import { categorise } from './categorise'
 import { placeBefore } from './rulePlacement'
@@ -27,7 +27,7 @@ export function proposeRule(
   if (category === undefined) {
     return null
   }
-  const counterparty = counterpartyIdentity(transaction, context.cardSettlementIbans)
+  const counterparty = ownCounterpartyIdentity(transaction, context.cardSettlementIbans)
   const merchant = foldRuleText(counterparty.writtenName)
   const identity: RuleCondition | null =
     counterparty.iban !== '' ? { column: 'counterparty_iban', iban: counterparty.iban } : merchant !== '' ? { column: 'counterparty_contains', fragment: merchant } : null

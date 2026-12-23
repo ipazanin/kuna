@@ -1,5 +1,6 @@
 import { readRules, ruleLabelIdsIn } from '../../rules/domain/readRules'
 import type { RuleTabRow } from '../../rules/domain/readRules'
+import { cardSettlementAccounts } from '../../settings/domain/cardSettlementAccounts'
 import { readSettingsTab } from '../../settings/domain/settings'
 import type { Settings } from '../../settings/domain/settings'
 import type { SettingRow } from '../../../../shared/storage/domain/settingRows'
@@ -18,6 +19,7 @@ import {
   BILLING_RECORDS,
   CATEGORY_RECORDS,
   CLIENT_RECORDS,
+  COUNTERPARTY_RECORDS,
   DISMISSAL_RECORDS,
   HELD_STATEMENT_RECORDS,
   INVOICE_RECORDS,
@@ -33,6 +35,7 @@ import type { Dismissal } from './dismissals'
 import type { HeldStatement } from './heldStatements'
 import { readHeldStatements } from './heldStatementsReading'
 import { readRecipes } from './recipesReading'
+import { readCounterparties } from './counterpartiesReading'
 import type { SavedRecipe } from '../../../../shared/recipes/domain/savedRecipe'
 import type { Label } from '../../../../shared/categorising/domain/labels'
 import { readLabels } from './labelReading'
@@ -54,7 +57,7 @@ import type { LedgerSplit, SplitPart } from './splits'
 import { readItemInvoices, readItemLabels, readItems, readSplits, rowWithoutItems } from './splitsReading'
 import type { SplitTabRow } from './splitsReading'
 import { tabProblems } from './workbook'
-import type { Category, Invoice, Transaction, Workbook, WorkbookProblem } from './workbook'
+import type { Category, Counterparty, Invoice, Transaction, Workbook, WorkbookProblem } from './workbook'
 
 /** The record type of each part of the workbook core reads, by its name in the workbook format. */
 export interface WorkbookRecordTypes {
@@ -72,6 +75,7 @@ export interface WorkbookRecordTypes {
   readonly dismissed: Dismissal
   readonly 'held-statements': HeldStatement
   readonly recipes: SavedRecipe
+  readonly counterparties: Counterparty
 }
 
 /** What a storage holds of every kind of record. */
@@ -96,6 +100,7 @@ const CORE_PARTS: ReadonlyMap<string, keyof WorkbookRecordTypes> = new Map([
   [DISMISSAL_RECORDS.name, 'dismissed'],
   [HELD_STATEMENT_RECORDS.name, 'held-statements'],
   [RECIPE_RECORDS.name, 'recipes'],
+  [COUNTERPARTY_RECORDS.name, 'counterparties'],
 ])
 
 /** The records of a kind, from a fresh read or from the records on screen. */
@@ -135,6 +140,7 @@ export function workbookRecordsOf(of: <R, P>(kind: RecordKind<R, P>) => RecordsR
     dismissed: of(DISMISSAL_RECORDS),
     'held-statements': of(HELD_STATEMENT_RECORDS),
     recipes: of(RECIPE_RECORDS),
+    counterparties: of(COUNTERPARTY_RECORDS),
     pack: packRecordsOf(
       (pack?.kinds ?? []).map((rules) => rules.kind),
       (kind) => of(kind),
@@ -252,6 +258,7 @@ export function readWorkbook(identity: WorkbookIdentity, records: WorkbookRecord
     dismissals: keep('dismissed', readDismissals(records.dismissed)),
     heldStatements: keep('held-statements', readHeldStatements(records['held-statements'])),
     recipes: keep('recipes', readRecipes(records.recipes)),
+    counterparties: keep('counterparties', readCounterparties(records.counterparties, cardSettlementAccounts(settings))),
     settings,
     packParts: {},
     problems,

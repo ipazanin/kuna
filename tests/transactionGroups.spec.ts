@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { listedRows } from '../src/apps/company/transactions/domain/listedRows'
 import { groupTransactions } from '../src/apps/company/transactions/domain/transactionGroups'
 import type { CategoryGroup, CounterpartyGroup, MonthGroup } from '../src/apps/company/transactions/domain/transactionGroups'
-import { counterpartyLabels } from '../src/apps/company/workbook/domain/counterpartyIdentity'
-import { NO_CARD_SETTLEMENT, euros, ledger, windowOf } from './fixtures/ledger'
+import { counterpartyLabels } from '../src/apps/company/counterparties/domain/counterpartyIdentity'
+import { PLAIN_READING, counterpartyReading, euros, ledger, mergedCounterparty, windowOf } from './fixtures/ledger'
 
 const transactions = ledger([
   { date: '2026-07-04', amount: 8000, category: 'revenue', counterparty: 'Northwind', iban: 'HR6212345670000000001' },
@@ -16,7 +16,7 @@ const transactions = ledger([
   { date: '2026-09-02', amount: -50, category: 'zzz-test', counterparty: 'Brightdesk' },
 ])
 const rows = listedRows(transactions, [])
-const context = { window: windowOf('2026-07-04', '2026-09-02'), counterpartyLabels: counterpartyLabels(transactions, NO_CARD_SETTLEMENT), cardSettlementIbans: NO_CARD_SETTLEMENT }
+const context = { window: windowOf('2026-07-04', '2026-09-02'), counterpartyLabels: counterpartyLabels(transactions, PLAIN_READING), counterpartyReading: PLAIN_READING }
 
 describe('groupTransactions by category', () => {
   const groups = groupTransactions(rows, 'category', context) as CategoryGroup[]
@@ -86,8 +86,8 @@ describe('groupTransactions by counterparty', () => {
       { date: '2026-08-10', amount: -40, counterparty: 'Example Bank d.d. · TRAM TICKETS,EXAMPLE.ORG', iban: settlement, category: 'travel' },
       { date: '2026-08-12', amount: -30, counterparty: 'Example Bank d.d. · BAKERY ROW,EXAMPLE CITY', iban: settlement, category: 'equipment' },
     ])
-    const cardAccounts = new Set([settlement])
-    const cardContext = { ...context, counterpartyLabels: counterpartyLabels(cards, cardAccounts), cardSettlementIbans: cardAccounts }
+    const cardAccounts = counterpartyReading([settlement])
+    const cardContext = { ...context, counterpartyLabels: counterpartyLabels(cards, cardAccounts), counterpartyReading: cardAccounts }
 
     const merchants = groupTransactions(listedRows(cards, []), 'counterparty', cardContext) as CounterpartyGroup[]
 
@@ -95,5 +95,21 @@ describe('groupTransactions by counterparty', () => {
       ['name:TRAM TICKETS,EXAMPLE.ORG', 'TRAM TICKETS,EXAMPLE.ORG', ''],
       ['name:BAKERY ROW,EXAMPLE CITY', 'BAKERY ROW,EXAMPLE CITY', ''],
     ])
+  })
+
+  it('groups every spelling and IBAN of a merged counterparty once, under its name', () => {
+    const settlement = 'XX00FAKE0003'
+    const supplier = ledger([
+      { date: '2026-08-10', amount: -40, counterparty: 'Example Bank d.d. · SHOP NAME 1234 ZAGREB', iban: settlement, category: 'equipment' },
+      { date: '2026-08-12', amount: -25, counterparty: 'Example Bank d.d. · SHOP NAME D.O.O.', iban: settlement, category: 'equipment' },
+      { date: '2026-08-20', amount: -300, counterparty: 'Shop Name d.o.o.', iban: 'HR6212345670000000001', category: 'equipment' },
+    ])
+    const merged = mergedCounterparty('shop-name', ['Shop Name', 'SHOP NAME 1234 ZAGREB', 'SHOP NAME D.O.O.'], ['HR6212345670000000001'])
+    const reading = counterpartyReading([settlement], [merged])
+    const mergedContext = { ...context, counterpartyLabels: counterpartyLabels(supplier, reading), counterpartyReading: reading }
+
+    const groups = groupTransactions(listedRows(supplier, []), 'counterparty', mergedContext) as CounterpartyGroup[]
+
+    expect(groups.map((group) => [group.key, group.label, group.total, group.rows.length])).toEqual([[merged.id, 'Shop Name', euros(-365), 3]])
   })
 })

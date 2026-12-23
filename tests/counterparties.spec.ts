@@ -1,18 +1,20 @@
 import { describe, expect, it } from 'vitest'
 
-import { counterpartyIdentity, counterpartyLabels, counterpartyName } from '../src/apps/company/workbook/domain/counterpartyIdentity'
+import { counterpartyIdentity, counterpartyLabels, counterpartyName, ownCounterpartyIdentity, readsUnder } from '../src/apps/company/counterparties/domain/counterpartyIdentity'
 import { topCounterparties } from '../src/apps/company/spending/domain/topCounterparties'
 import { PACK_CATEGORIES } from './fixtures/hrDooCategories'
-import { NO_CARD_SETTLEMENT, euros, ledger, windowOf } from './fixtures/ledger'
+import { PLAIN_READING, counterpartyReading, euros, ledger, mergedCounterparty, windowOf } from './fixtures/ledger'
 import { withSplit } from './fixtures/splits'
 
-describe('counterpartyIdentity', () => {
+const NO_CARD_SETTLEMENT: ReadonlySet<string> = PLAIN_READING.cardSettlementIbans
+
+describe('ownCounterpartyIdentity', () => {
   it('goes by IBAN when the row has one, whatever the name says', () => {
-    expect(counterpartyIdentity({ counterparty: 'RELATIVE, VL. MARKO EXAMPLE', counterpartyIban: 'XX00FAKE0001' }, NO_CARD_SETTLEMENT).key).toBe('iban:XX00FAKE0001')
+    expect(ownCounterpartyIdentity({ counterparty: 'RELATIVE, VL. MARKO EXAMPLE', counterpartyIban: 'XX00FAKE0001' }, NO_CARD_SETTLEMENT).key).toBe('iban:XX00FAKE0001')
   })
 
   it('falls back to the folded name before the description mark', () => {
-    expect(counterpartyIdentity({ counterparty: 'Café Šime · lunch with a client', counterpartyIban: '' }, NO_CARD_SETTLEMENT)).toEqual({
+    expect(ownCounterpartyIdentity({ counterparty: 'Café Šime · lunch with a client', counterpartyIban: '' }, NO_CARD_SETTLEMENT)).toEqual({
       key: 'name:CAFE SIME',
       foldedName: 'CAFE SIME',
       writtenName: 'Café Šime',
@@ -21,21 +23,60 @@ describe('counterpartyIdentity', () => {
   })
 
   it('goes by the merchant after the description mark when the IBAN is a card settlement account', () => {
-    const settlement = new Set(['XX00FAKE0003'])
+    const settlement = counterpartyReading(['XX00FAKE0003']).cardSettlementIbans
     const cardPurchase = { counterparty: 'Example Bank d.d. · TRAM TICKETS,EXAMPLE.ORG', counterpartyIban: 'XX00 FAKE 0003' }
 
-    expect(counterpartyIdentity(cardPurchase, settlement)).toEqual({
+    expect(ownCounterpartyIdentity(cardPurchase, settlement)).toEqual({
       key: 'name:TRAM TICKETS,EXAMPLE.ORG',
       foldedName: 'TRAM TICKETS,EXAMPLE.ORG',
       writtenName: 'TRAM TICKETS,EXAMPLE.ORG',
       iban: '',
     })
-    expect(counterpartyIdentity(cardPurchase, NO_CARD_SETTLEMENT).key).toBe('iban:XX00 FAKE 0003')
+    expect(ownCounterpartyIdentity(cardPurchase, NO_CARD_SETTLEMENT).key).toBe('iban:XX00 FAKE 0003')
+  })
+})
+
+describe('counterpartyIdentity', () => {
+  const settlement = 'XX00FAKE0003'
+  const merged = mergedCounterparty('shop-name', ['Shop Name', 'SHOP NAME 1234 ZAGREB', 'SHOP NAME D.O.O.'], ['HR6212345670000000001'])
+  const reading = counterpartyReading([settlement], [merged])
+
+  it('reads every spelling and IBAN a merged counterparty holds under its id, keeping the own key', () => {
+    const rows = [
+      { counterparty: 'Example Bank d.d. · SHOP NAME 1234 ZAGREB', counterpartyIban: settlement },
+      { counterparty: 'Example Bank d.d. ·  shop name d.o.o. ', counterpartyIban: settlement },
+      { counterparty: 'Shop Name d.o.o.', counterpartyIban: 'HR6212345670000000001' },
+    ]
+
+    expect(rows.map((row) => counterpartyIdentity(row, reading)).map((identity) => [identity.key, identity.ownKey, identity.merged?.names[0]])).toEqual([
+      [merged.id, 'name:SHOP NAME 1234 ZAGREB', 'Shop Name'],
+      [merged.id, 'name:SHOP NAME D.O.O.', 'Shop Name'],
+      [merged.id, 'iban:HR6212345670000000001', 'Shop Name'],
+    ])
+  })
+
+  it('finds a merged IBAN the row writes with spaces', () => {
+    expect(counterpartyIdentity({ counterparty: 'Shop Name d.o.o.', counterpartyIban: 'HR62 1234 5670 0000 0000 1' }, reading).key).toBe(merged.id)
+  })
+
+  it('keeps a row from an IBAN no merge holds apart, even when its name is a merged spelling', () => {
+    expect(counterpartyIdentity({ counterparty: 'SHOP NAME D.O.O.', counterpartyIban: 'HR3512345670000000002' }, reading)).toMatchObject({
+      key: 'iban:HR3512345670000000002',
+      ownKey: 'iban:HR3512345670000000002',
+      merged: null,
+    })
+  })
+
+  it('reads a link to any spelling or IBAN of a merge under the merge, and any other key as it is', () => {
+    expect(readsUnder(reading, 'name:SHOP NAME D.O.O.')).toBe(merged.id)
+    expect(readsUnder(reading, 'iban:HR62 1234 5670 0000 0000 1')).toBe(merged.id)
+    expect(readsUnder(reading, merged.id)).toBe(merged.id)
+    expect(readsUnder(reading, 'name:OTHER SHOP')).toBe('name:OTHER SHOP')
   })
 })
 
 describe('counterpartyName', () => {
-  const settlement = new Set(['XX00FAKE0003'])
+  const settlement = counterpartyReading(['XX00FAKE0003']).cardSettlementIbans
 
   it('names a card purchase by its merchant, without the bank', () => {
     expect(counterpartyName({ counterparty: 'Example Bank d.d. ·  TRAM TICKETS,EXAMPLE.ORG ', counterpartyIban: 'XX00 FAKE 0003' }, settlement)).toBe('TRAM TICKETS,EXAMPLE.ORG')
@@ -65,7 +106,7 @@ describe('counterpartyLabels', () => {
         { counterparty: 'ZUTA TISKARA', counterpartyIban: 'XX00FAKE0001' },
         { counterparty: 'Bistro Harbour · lunch', counterpartyIban: '' },
       ],
-      NO_CARD_SETTLEMENT,
+      PLAIN_READING,
     )
 
     expect([...labels]).toEqual([
@@ -75,7 +116,7 @@ describe('counterpartyLabels', () => {
   })
 
   it('labels a card purchase by its merchant, so the filter offers the merchant and not the bank', () => {
-    const labels = counterpartyLabels([{ counterparty: 'Example Bank d.d. · TRAM TICKETS,EXAMPLE.ORG', counterpartyIban: 'XX00FAKE0003' }], new Set(['XX00FAKE0003']))
+    const labels = counterpartyLabels([{ counterparty: 'Example Bank d.d. · TRAM TICKETS,EXAMPLE.ORG', counterpartyIban: 'XX00FAKE0003' }], counterpartyReading(['XX00FAKE0003']))
 
     expect([...labels]).toEqual([['name:TRAM TICKETS,EXAMPLE.ORG', 'TRAM TICKETS,EXAMPLE.ORG']])
   })
@@ -94,7 +135,7 @@ describe('topCounterparties', () => {
   ])
   const window = windowOf('2026-07-03', '2026-10-01')
   const thirdQuarter = { preset: 'quarter', year: 2026, quarter: 3 } as const
-  const top = topCounterparties(rows, thirdQuarter, window, NO_CARD_SETTLEMENT)
+  const top = topCounterparties(rows, thirdQuarter, window, PLAIN_READING)
 
   it('ranks debits by counterparty, leaving out neutral and financing but not unclassified rows', () => {
     expect(top.map((payee) => [payee.label, payee.total, payee.transactionCount])).toEqual([
@@ -111,7 +152,7 @@ describe('topCounterparties', () => {
       { date: '2026-08-03', amount: -10, counterparty: 'Pixel Studio', iban: 'XX00FAKE0002' },
       { date: '2026-09-03', amount: -10, counterparty: '  Pixel   Studio · design work', iban: 'XX00FAKE0002' },
     ])
-    expect(topCounterparties(often, thirdQuarter, window, NO_CARD_SETTLEMENT)[0]?.label).toBe('Pixel Studio')
+    expect(topCounterparties(often, thirdQuarter, window, PLAIN_READING)[0]?.label).toBe('Pixel Studio')
   })
 
   it('draws the 12 months up to the end of the period, whatever its length', () => {
@@ -126,7 +167,7 @@ describe('topCounterparties', () => {
   })
 
   it('ends the strip of a rolling window with the month so far', () => {
-    const strip = topCounterparties(rows, { preset: 'l3' }, window, NO_CARD_SETTLEMENT).find((payee) => payee.key === 'iban:XX00FAKE0001')?.strip ?? []
+    const strip = topCounterparties(rows, { preset: 'l3' }, window, PLAIN_READING).find((payee) => payee.key === 'iban:XX00FAKE0001')?.strip ?? []
     expect(strip.slice(-3).map((cell) => cell.month)).toEqual(['2026-08', '2026-09', '2026-10'])
   })
 
@@ -142,7 +183,7 @@ describe('topCounterparties', () => {
       { date: '2026-05-01', amount: 1, counterparty: 'Bank' },
     ])
     // The ledger covers January to April in full: four strip months, paid in all four by Rent.
-    const rhythms = topCounterparties(rows, { preset: 'all' }, windowOf('2026-01-01', '2026-05-01'), NO_CARD_SETTLEMENT).map((payee) => [payee.label, payee.rhythm])
+    const rhythms = topCounterparties(rows, { preset: 'all' }, windowOf('2026-01-01', '2026-05-01'), PLAIN_READING).map((payee) => [payee.label, payee.rhythm])
 
     expect(rhythms).toEqual([
       ['Laptop Store', 'one-off'],
@@ -162,7 +203,7 @@ describe('topCounterparties', () => {
       ],
       PACK_CATEGORIES,
     )
-    const [shop] = topCounterparties(rows, { preset: 'all' }, windowOf('2026-01-01', '2026-05-01'), NO_CARD_SETTLEMENT)
+    const [shop] = topCounterparties(rows, { preset: 'all' }, windowOf('2026-01-01', '2026-05-01'), PLAIN_READING)
 
     expect([shop?.transactionCount, shop?.rhythm]).toEqual([1, 'one-off'])
     expect(shop?.categories.map((part) => [part.category, part.amount.amount, part.transactionCount])).toEqual([
@@ -178,7 +219,7 @@ describe('topCounterparties', () => {
       { date: '2026-09-05', amount: -1500, counterparty: 'Alex Example', iban: 'XX00FAKE0020', category: 'salary-net' },
       { date: '2026-09-07', amount: -40, counterparty: 'Alex Example', iban: 'XX00FAKE0020', category: 'zzz-test' },
     ])
-    const [alex] = topCounterparties(owner, thirdQuarter, window, NO_CARD_SETTLEMENT)
+    const [alex] = topCounterparties(owner, thirdQuarter, window, PLAIN_READING)
 
     expect(alex?.categories.map((part) => [part.category, part.bucket, part.amount.amount, part.transactionCount])).toEqual([
       ['salary-net', 'owner-pay', euros(3000), 2],
@@ -201,7 +242,7 @@ describe('topCounterparties', () => {
       { date: '2026-09-12', amount: -30, counterparty: 'Example Bank d.d. · BAKERY ROW,EXAMPLE CITY', iban: settlement, category: 'equipment' },
     ])
 
-    const payees = topCounterparties(cards, thirdQuarter, window, new Set([settlement]))
+    const payees = topCounterparties(cards, thirdQuarter, window, counterpartyReading([settlement]))
 
     expect(payees.map((payee) => [payee.key, payee.label, payee.total])).toEqual([
       ['name:TRAM TICKETS,EXAMPLE.ORG', 'TRAM TICKETS,EXAMPLE.ORG', euros(65)],
@@ -209,7 +250,22 @@ describe('topCounterparties', () => {
     ])
   })
 
+  it('ranks a merged counterparty once under its name, its card spellings and its IBAN together', () => {
+    const settlement = 'XX00FAKE0003'
+    const supplier = ledger([
+      { date: '2026-08-10', amount: -40, counterparty: 'Example Bank d.d. · SHOP NAME 1234 ZAGREB', iban: settlement, category: 'equipment' },
+      { date: '2026-08-12', amount: -25, counterparty: 'Example Bank d.d. · SHOP NAME D.O.O.', iban: settlement, category: 'equipment' },
+      { date: '2026-09-20', amount: -300, counterparty: 'Shop Name d.o.o.', iban: 'HR6212345670000000001', category: 'equipment' },
+    ])
+    const merged = mergedCounterparty('shop-name', ['Shop Name', 'SHOP NAME 1234 ZAGREB', 'SHOP NAME D.O.O.'], ['HR6212345670000000001'])
+
+    const payees = topCounterparties(supplier, thirdQuarter, window, counterpartyReading([settlement], [merged]))
+
+    expect(payees.map((payee) => [payee.key, payee.label, payee.total, payee.transactionCount])).toEqual([[merged.id, 'Shop Name', euros(365), 3]])
+    expect(payees[0]?.categories[0]?.amount.drill).toMatchObject({ filters: { counterparties: [merged.id] } })
+  })
+
   it('keeps to the limit', () => {
-    expect(topCounterparties(rows, thirdQuarter, window, NO_CARD_SETTLEMENT, 2)).toHaveLength(2)
+    expect(topCounterparties(rows, thirdQuarter, window, PLAIN_READING, 2)).toHaveLength(2)
   })
 })

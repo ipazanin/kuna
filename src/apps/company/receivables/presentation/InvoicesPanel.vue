@@ -33,8 +33,7 @@ import EmptyState from '../../../../shared/ui/EmptyState.vue'
 import { plural } from '../../../../shared/text/translation'
 import CutText from '../../../../shared/ui/CutText.vue'
 import { itemIdOfRow, listedRowKey } from '../../workbook/domain/splits'
-import { counterpartyIdentity, counterpartyKeyOfIban } from '../../workbook/domain/counterpartyIdentity'
-import { cardSettlementAccounts } from '../../settings/domain/cardSettlementAccounts'
+import { counterpartyIdentity, counterpartyKeyOfIban, counterpartyReadingOf } from '../../counterparties/domain/counterpartyIdentity'
 import { invoiceOrder } from '../../workbook/domain/workbook'
 import LedgerGate from '../../workbook/presentation/LedgerGate.vue'
 import { ageingOf, amountsOwed } from '../domain/ageing'
@@ -112,8 +111,8 @@ const view = computed(() => {
   const { outstanding } = amountsOwed(everyInvoice, asOf)
   const unattributed = receivables.unattributedCredits
   const unattributedTotal = sumMoney(unattributed.map((credit) => credit.transaction.amount))
-  const cardAccounts = cardSettlementAccounts(workbook.settings)
-  const payers = new Set(unattributed.map((credit) => counterpartyIdentity(credit.transaction, cardAccounts).key)).size
+  const reading = counterpartyReadingOf(workbook)
+  const payers = new Set(unattributed.map((credit) => counterpartyIdentity(credit.transaction, reading).key)).size
   const tokens = chartTokens()
 
   const listed = matched

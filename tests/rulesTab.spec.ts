@@ -45,6 +45,7 @@ function snapshotWith(rules: CellValue[][], ledger: CellValue[][] = [['date', 'a
     dismissed: [],
     'held-statements': [],
     recipes: [],
+    counterparties: [],
   }
 }
 

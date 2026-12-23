@@ -1137,6 +1137,10 @@ export const kunaPlugin = {
       ],
       'Read the card settlement accounts through cardSettlementAccounts in src/apps/company/settings/domain/cardSettlementAccounts.ts, so every lookup reads them from one place.',
     ),
+    'counterparty-readings': refusedSyntax(
+      ["ObjectExpression > Property[key.name='mergedByKey']"],
+      'Make a counterparty reading through counterpartyReadingOf in src/apps/company/counterparties/domain/counterpartyIdentity.ts, so no lookup leaves out the merged counterparties.',
+    ),
     'device-storage': refusedSyntax(
       ["Identifier[name='localStorage']"],
       'A choice kept on this device goes through src/shared/device/deviceChoice.ts, which gives the default where a private window denies the storage.',

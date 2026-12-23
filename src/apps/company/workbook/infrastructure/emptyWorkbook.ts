@@ -66,6 +66,7 @@ export function emptyWorkbookTabs(on: CivilDate, settings: Settings = DEFAULT_SE
     dismissed: [],
     'held-statements': [],
     recipes: [],
+    counterparties: [],
   }
 }
 

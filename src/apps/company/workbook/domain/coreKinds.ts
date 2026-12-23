@@ -11,7 +11,7 @@ import type { LedgerEntry } from './ledgerReading'
 import { recordKind } from '../../../../shared/storage/domain/recordKind'
 import type { ItemRecord } from './splitsReading'
 import type { SplitTabRow } from './splitsReading'
-import type { Invoice } from './workbook'
+import type { Counterparty, Invoice } from './workbook'
 import type { Label } from '../../../../shared/categorising/domain/labels'
 import type { SavedRecipe } from '../../../../shared/recipes/domain/savedRecipe'
 
@@ -70,4 +70,8 @@ export const LABEL_RECORDS = recordKind<Label, CompanyBookProblem>('label', {
 export const RECIPE_RECORDS = recordKind<SavedRecipe, CompanyBookProblem>('recipe', {
   en: { one: 'recipe', many: 'recipes', article: 'a' },
   hr: { one: 'recept', of: 'recepta', few: 'recepta', other: 'recepata', gender: 'masculine' },
+})
+export const COUNTERPARTY_RECORDS = recordKind<Counterparty, CompanyBookProblem>('counterparty', {
+  en: { one: 'merged counterparty', many: 'merged counterparties', article: 'a' },
+  hr: { one: 'spojena druga strana', of: 'spojene druge strane', few: 'spojene druge strane', other: 'spojenih drugih strana', gender: 'feminine' },
 })

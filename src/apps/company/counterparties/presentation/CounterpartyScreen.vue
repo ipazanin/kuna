@@ -30,8 +30,7 @@ import { words as transactionWords } from '../../transactions/presentation/words
 import { useDisplayNames } from '../../workbook/application/useDisplayNames'
 import { useWorkbook } from '../../workbook/application/workbookStore'
 import { counterpartyFigures, rowsWithCounterparty } from '../domain/counterpartyFigures'
-import { cardSettlementAccounts } from '../../settings/domain/cardSettlementAccounts'
-import { DEFAULT_SETTINGS } from '../../settings/domain/settings'
+import { counterpartyReadingOf } from '../domain/counterpartyIdentity'
 import { counterpartyKeyNamed } from './counterpartyLinks'
 import { words } from './words'
 
@@ -46,9 +45,11 @@ const route = useRoute()
 
 const key = computed(() => counterpartyKeyNamed(route.query.counterparty))
 const ledger = computed(() => (state.workbook === null ? null : countedLedger(state.workbook, DEFAULT_FILTERS, installedPack().vatOnPrivateShare)))
-const cardSettlementIbans = computed(() => cardSettlementAccounts(state.workbook?.settings ?? DEFAULT_SETTINGS))
+const reading = computed(() => (state.workbook === null ? null : counterpartyReadingOf(state.workbook)))
 const figures = computed(() =>
-  state.workbook === null || key.value === null ? null : counterpartyFigures(state.workbook.transactions, ledger.value?.workbook.transactions ?? [], key.value, cardSettlementIbans.value),
+  state.workbook === null || reading.value === null || key.value === null
+    ? null
+    : counterpartyFigures(state.workbook.transactions, ledger.value?.workbook.transactions ?? [], key.value, reading.value),
 )
 const pageState = computed(() => detailsStateOf(state, figures.value !== null))
 const back = { to: COMPANY_TRANSACTIONS_ROUTE, label: words.page.allTransactions }
@@ -58,7 +59,7 @@ const facts = computed((): Fact[] => {
   const shown = figures.value
   if (shown === null) return []
   return [
-    ...(shown.iban === '' ? [] : [{ label: words.page.iban, value: groupedIban(shown.iban) }]),
+    ...shown.ibans.map((iban) => ({ label: words.page.iban, value: groupedIban(iban) })),
     { label: words.page.rowCount, value: formatCount(shown.rowCount) },
     ...(shown.firstDay === shown.lastDay ? [] : [{ label: words.page.first, value: dayLabel(shown.firstDay) }]),
     { label: words.page.newest, value: dayLabel(shown.lastDay) },
@@ -78,7 +79,9 @@ const categories = computed(() =>
   })),
 )
 
-const rows = computed(() => (ledger.value === null || key.value === null ? [] : listedRows(rowsWithCounterparty(ledger.value.workbook.transactions, key.value, cardSettlementIbans.value), [])))
+const rows = computed(() =>
+  ledger.value === null || reading.value === null || key.value === null ? [] : listedRows(rowsWithCounterparty(ledger.value.workbook.transactions, key.value, reading.value), []),
+)
 
 function rowTitle(listed: ListedRow): string {
   return listed.category === '' ? transactionWords.noCategory : names.value.category(listed.category)

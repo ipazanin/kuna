@@ -15,14 +15,13 @@ import SearchField from '../../../../shared/ui/SearchField.vue'
 import { useAddressSearch } from '../../../../shared/ui/useAddressSearch'
 import { useFilters } from '../../filters/application/filterStore'
 import { DEFAULT_SETTINGS } from '../../settings/domain/settings'
-import { cardSettlementAccounts } from '../../settings/domain/cardSettlementAccounts'
 import { bucketLabelsOf } from '../../workbook/presentation/bucketWords'
 import { withoutChips } from '../../filters/presentation/filterChips'
 import FilterBar from '../../filters/presentation/FilterBar.vue'
 import ImportPanel from '../../imports/presentation/ImportPanel.vue'
 import type { ShareTarget } from '../../owner-share/domain/ownerShare'
 import OwnerShareDialog from '../../owner-share/presentation/OwnerShareDialog.vue'
-import { counterpartyLabels, counterpartyName } from '../../workbook/domain/counterpartyIdentity'
+import { counterpartyLabels, counterpartyName, counterpartyReadingOf } from '../../counterparties/domain/counterpartyIdentity'
 import { useWorkbook } from '../../workbook/application/workbookStore'
 import { needsReview } from '../../workbook/domain/needsReview'
 import { categorise } from '../../rules/domain/categorise'
@@ -62,7 +61,7 @@ const queue = computed(() => {
   const current = ledger.value
   if (current === null || state.workbook === null) return []
   const context = categorisationContextOf(current.workbook)
-  return scopeTransactions(state.workbook.transactions, current.filters, wholeRowLabels(current.workbook.itemLabels, current.workbook.splits), context.cardSettlementIbans)
+  return scopeTransactions(state.workbook.transactions, current.filters, wholeRowLabels(current.workbook.itemLabels, current.workbook.splits), counterpartyReadingOf(current.workbook))
     .filter(needsReview)
     .map((transaction) => ({ transaction, verdict: categorise(transaction, current.workbook.rules, context) }))
 })
@@ -88,8 +87,8 @@ const collapsed = useCollapsedGroups(() => groupBy.value)
 const search = useAddressSearch({ read: () => filters.value.text, write: (text) => void setFilters({ ...filters.value, text }) })
 
 const rows = computed<ListedRow[]>(() => listedRows(ledger.value?.selected ?? [], ledger.value?.selectedAdvances ?? []))
-const cardSettlementIbans = computed(() => cardSettlementAccounts(ledger.value?.workbook.settings ?? DEFAULT_SETTINGS))
-const labels = computed(() => counterpartyLabels(ledger.value?.workbook.transactions ?? [], cardSettlementIbans.value))
+const counterpartyReading = computed(() => counterpartyReadingOf(ledger.value?.workbook ?? { settings: DEFAULT_SETTINGS, counterparties: [] }))
+const labels = computed(() => counterpartyLabels(ledger.value?.workbook.transactions ?? [], counterpartyReading.value))
 const total = computed(() => sumMoney(rows.value.map((row) => row.amount)))
 const severalAccounts = computed(() => new Set(rows.value.flatMap((row) => (row.kind === 'bank' ? [row.account] : []))).size > 1)
 
@@ -118,7 +117,7 @@ const groups = computed<TransactionGroup[] | null>(() => {
   const shown = ledger.value
   return groupBy.value === 'none' || shown === null
     ? null
-    : groupTransactions(sortedRows.value, groupBy.value, { window: shown.window, counterpartyLabels: labels.value, cardSettlementIbans: cardSettlementIbans.value })
+    : groupTransactions(sortedRows.value, groupBy.value, { window: shown.window, counterpartyLabels: labels.value, counterpartyReading: counterpartyReading.value })
 })
 
 const bucketLabels = computed(() => bucketLabelsOf(ledger.value?.workbook.settings ?? DEFAULT_SETTINGS))
@@ -193,7 +192,7 @@ function rowActions(row: ListedRow, pickable: boolean): RowAction[] {
 function showMenu(entry: ListedEntry): void {
   const row = entry.kind === 'row' ? entry.row : entry.whole
   menu.value = {
-    title: counterpartyName(row, cardSettlementIbans.value) || words.noCounterparty,
+    title: counterpartyName(row, counterpartyReading.value.cardSettlementIbans) || words.noCounterparty,
     actions:
       entry.kind === 'split' ? [openAction(transactionLink(entry.whole)), ...splitActions(entry.whole, true)] : entry.kind === 'row' ? rowActions(entry.row, true) : rowActions(entry.whole, false),
   }
@@ -286,7 +285,7 @@ function exportCsv(): void {
                 :show-account="severalAccounts"
                 :labels-of="labelsOf"
                 :picked="picked"
-                :card-settlement-ibans="cardSettlementIbans"
+                :card-settlement-ibans="counterpartyReading.cardSettlementIbans"
                 @toggle="collapsed.toggle"
                 @pick="pick"
                 @menu="showMenu"

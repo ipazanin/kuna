@@ -42,6 +42,7 @@ export const en = {
     setting: "The settings that say how the company's figures and invoices read.",
     heldStatement: "The statements the sync of the bank's mail holds for the person, which wait on Import until they are filed or passed over.",
     recipe: "How Import reads a bank's export, each recipe with the bank and currency of the account its rows go to.",
+    counterparty: 'The counterparties a person merged, each one name over several spellings and IBANs the bank gives one supplier or client.',
   },
   reports: {
     month: {
@@ -121,6 +122,7 @@ export const hr: Translation<typeof en> = {
     setting: 'Postavke koje određuju kako se čitaju iznosi i računi tvrtke.',
     heldStatement: 'Izvodi koje sinkronizacija pošte banke zadržava za osobu i koji čekaju na Uvozu dok se ne upišu ili preskoče.',
     recipe: 'Kako Uvoz čita izvoz banke, svaki recept s bankom i valutom računa na koji idu njegovi retci.',
+    counterparty: 'Druge strane koje je osoba spojila, svaka s jednim nazivom za više načina pisanja i IBAN-ova koje banka daje jednom dobavljaču ili klijentu.',
   },
   reports: {
     month: {

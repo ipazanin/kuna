@@ -327,6 +327,12 @@ export function kunaConfig(exempt) {
       ignores: ['src/apps/company/settings/domain/cardSettlementAccounts.ts'],
       rules: { 'kuna/card-settlement-accounts': 'error' },
     },
+    {
+      name: 'kuna/counterparty-readings',
+      files: ['src/**/*.{ts,vue}', 'tests/**/*.ts', 'scripts/**/*.mjs'],
+      ignores: ['src/apps/company/counterparties/domain/counterpartyIdentity.ts'],
+      rules: { 'kuna/counterparty-readings': 'error' },
+    },
     { name: 'kuna/record-factories', files: ['src/**/*.{ts,vue}'], rules: { 'kuna/record-factories': 'error' } },
     { name: 'kuna/worded-refusals', files: ['src/apps/spending/*/application/*Writes.ts'], rules: { 'kuna/worded-refusals': 'error' } },
     {

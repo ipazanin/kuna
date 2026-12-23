@@ -14,7 +14,7 @@ import { dividendComparison, ownerBenefits } from '../src/apps/company/packs/hr-
 import { paidOut } from '../src/apps/company/packs/hr-doo/domain/paidOut'
 import { benefitsRing, categorySeries } from '../src/apps/company/packs/hr-doo/presentation/packCharts'
 import type { TracedFigure } from '../src/apps/company/packs/hr-doo/ruleset/tracedFigure'
-import { NO_CARD_SETTLEMENT, civil, euros, windowOf } from './fixtures/ledger'
+import { PLAIN_READING, civil, euros, windowOf } from './fixtures/ledger'
 import { BENEFIT, CATEGORIES, EXAMPLE, WINDOW, YEAR, rows, workbookOf } from './fixtures/ownerShareExample'
 
 /** No item carries a label in these books. */
@@ -55,7 +55,7 @@ describe('ownerBenefits on the worked example', () => {
   })
 
   it('opens each source on the benefit category, whose rows hold its owner parts and none of its business parts', () => {
-    const listedBy = (drill: DrillTarget) => filterTransactions(shared as readonly Transaction[], { ...DEFAULT_FILTERS, ...drill.filters }, NO_LABELS, NO_CARD_SETTLEMENT, WINDOW)
+    const listedBy = (drill: DrillTarget) => filterTransactions(shared as readonly Transaction[], { ...DEFAULT_FILTERS, ...drill.filters }, NO_LABELS, PLAIN_READING, WINDOW)
 
     for (const source of benefits.bySource) {
       const parts = listedBy(source.amount.drill).filter((row) => row.ownerPart?.sourceCategory === source.category)

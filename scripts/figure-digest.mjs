@@ -66,7 +66,7 @@ import { listedRows } from '../src/apps/company/transactions/domain/listedRows.t
 import { groupTransactions } from '../src/apps/company/transactions/domain/transactionGroups.ts'
 import { monthlyProfitAndLoss } from '../src/apps/company/trends/domain/monthlyProfitAndLoss.ts'
 import { bucketTotals } from '../src/apps/company/workbook/domain/bucketTotals.ts'
-import { counterpartyLabels } from '../src/apps/company/workbook/domain/counterpartyIdentity.ts'
+import { counterpartyLabels, counterpartyReadingOf } from '../src/apps/company/counterparties/domain/counterpartyIdentity.ts'
 import { needsReview } from '../src/apps/company/workbook/domain/needsReview.ts'
 import { recordsOfKindIn } from '../src/apps/company/workbook/domain/readWorkbook.ts'
 import { rowsOfOneItem } from '../src/apps/company/workbook/domain/splits.ts'
@@ -331,17 +331,17 @@ if (companyAsked) {
   const window = ledgerWindowOf(cash.transactions)
   const asOf = newestBookingOf(cash.transactions)
   const context = categorisationContextOf(cash)
-  const { cardSettlementIbans } = context
-  const scoped = scopeTransactions(cash.transactions, DEFAULT_FILTERS, raw.itemLabels, cardSettlementIbans)
+  const counterpartyReading = counterpartyReadingOf(cash)
+  const scoped = scopeTransactions(cash.transactions, DEFAULT_FILTERS, raw.itemLabels, counterpartyReading)
   const rows = [...scoped, ...scopeOwnerAdvances(cash.ownerAdvances, DEFAULT_FILTERS).map(bookingOfAdvance)]
   const forecastOf = (year) => forecastYear(books, year, asOf, FORECAST_NAMES)
   // Where the forecast waits for a fact, Year shows what it needs in its place, and a group holds that need instead of figures.
   const forecastWaits = forecastNeed(books)
   const rates = (await ratesOfInput(installedPack().ratesDemand(booked), options.fake !== undefined)).everyday
 
-  // company.labels hashes the labels and what each item carries, so the read groups leave them out.
-  const { labels: _labelRecords, recipes: _recipeRecords, ...recordsWithoutLabels } = records
-  const { labels: _labels, itemLabels: _itemLabels, recipes: _recipes, ...workbookWithoutLabels } = raw
+  // company.labels hashes the labels and what each item carries, and company.counterparties the merged counterparties, so the read groups leave them out.
+  const { labels: _labelRecords, recipes: _recipeRecords, counterparties: counterpartyRecords, ...recordsWithoutLabels } = records
+  const { labels: _labels, itemLabels: _itemLabels, recipes: _recipes, counterparties: _counterparties, ...workbookWithoutLabels } = raw
   const companyWorded = (read) => wordedRead(read, companyBookWords.bookProblem, companyLabelInWords)
   const { pack: packRecords, ...coreRecords } = recordsWithoutLabels
   group(
@@ -376,6 +376,7 @@ if (companyAsked) {
     read.ownerAdvances.flatMap((advance) => (advance.labels === undefined ? [] : [[advance.id, advance.labels]])),
     companyLabelTotals(labelled.transactions, labelled.ownerAdvances, raw.itemLabels, raw.labels),
   ])
+  group('company.counterparties', [companyWorded(counterpartyRecords), raw.counterparties])
   group('settings.uses', () => [categoryUses((kind) => recordsOfKindIn(records, kind)), accountUses((kind) => recordsOfKindIn(records, kind))])
 
   const averages = windowAverages(rows, window)
@@ -393,7 +394,7 @@ if (companyAsked) {
   group('overview.pack-waiting', () => packWaiting(books, asOf, FORECAST_NAMES))
 
   group('review.queue', () =>
-    scopeTransactions(raw.transactions, DEFAULT_FILTERS, raw.itemLabels, cardSettlementIbans)
+    scopeTransactions(raw.transactions, DEFAULT_FILTERS, raw.itemLabels, counterpartyReading)
       .filter(needsReview)
       .map((row) => categorise(row, cash.rules, context)),
   )
@@ -418,20 +419,20 @@ if (companyAsked) {
     const at = period.preset === 'year' ? `year-${period.year}` : period.preset
     const filters = { ...DEFAULT_FILTERS, period }
     const listed = listedRows(
-      filterTransactions(cash.transactions, filters, raw.itemLabels, cardSettlementIbans, window),
+      filterTransactions(cash.transactions, filters, raw.itemLabels, counterpartyReading, window),
       transactionsInPeriod(scopeOwnerAdvances(cash.ownerAdvances, filters), period, window),
     )
     group(`transactions.${at}.listed`, listed)
     group(`transactions.${at}.groups`, () =>
       ['month', 'category', 'counterparty'].map((grouping) =>
-        groupTransactions(listed, grouping, { window, counterpartyLabels: counterpartyLabels(cash.transactions, cardSettlementIbans), cardSettlementIbans }),
+        groupTransactions(listed, grouping, { window, counterpartyLabels: counterpartyLabels(cash.transactions, counterpartyReading), counterpartyReading }),
       ),
     )
     group(`transactions.${at}.advances-left-out`, advancesLeftOutByBankFilters(booked.ownerAdvances, filters, window))
     const prior = priorEqualPeriod(period, window)
     group(`analysis.${at}.breakdown`, () => [
       costGroups(categoryTotals(rows, period, window), prior && categoryTotals(rows, prior, window)),
-      topCounterparties(scoped, period, window, cardSettlementIbans),
+      topCounterparties(scoped, period, window, counterpartyReading),
     ])
     group(`analysis.${at}.over-time`, () => months.filter((month) => periodMonths(period, window).includes(month.month)))
     group(`analysis.${at}.compare`, () => {

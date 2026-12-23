@@ -9,7 +9,7 @@ import type { DrillTarget, Figure } from '../../../filters/domain/drillTarget'
 import { EVERY_OWNER_ADVANCE } from '../../../filters/domain/filterState'
 import type { AmountRange, FilterState } from '../../../filters/domain/filterState'
 import { scopeTransactions } from '../../../transactions/domain/filterTransactions'
-import { cardSettlementAccounts } from '../../../settings/domain/cardSettlementAccounts'
+import { counterpartyReadingOf } from '../../../counterparties/domain/counterpartyIdentity'
 import { ownerAdvanceOrder } from '../../../workbook/domain/workbook'
 import type { Category, OwnerAdvance, Transaction } from '../../../workbook/domain/workbook'
 import type { OwnerLoanBook } from './ownerLoans'
@@ -257,9 +257,9 @@ export function unaccountedCost(line: UnaccountedReimbursement): UnaccountedCost
  * adds the cost. Payments match every cost on file, so a filter changes which are shown, never which match.
  */
 export function unaccountedInView(
-  booked: Pick<HrDooWorkbook, 'transactions' | 'ownerAdvances' | 'categories' | 'repaidBy' | 'itemLabels' | 'settings'>,
+  booked: Pick<HrDooWorkbook, 'transactions' | 'ownerAdvances' | 'categories' | 'repaidBy' | 'itemLabels' | 'settings' | 'counterparties'>,
   filters: FilterState,
 ): readonly UnaccountedReimbursement[] {
-  const inView = new Set(scopeTransactions(booked.transactions, filters, booked.itemLabels, cardSettlementAccounts(booked.settings)))
+  const inView = new Set(scopeTransactions(booked.transactions, filters, booked.itemLabels, counterpartyReadingOf(booked)))
   return ownerAdvances(booked.ownerAdvances, booked.transactions, booked.categories, booked.repaidBy).unaccounted.filter((line) => inView.has(line.payment))
 }

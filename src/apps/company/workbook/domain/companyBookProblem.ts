@@ -3,6 +3,7 @@ import type { Money } from '../../../../shared/money/money'
 import type { RecordLabel } from '../../../../shared/storage/domain/recordLabel'
 import type { BookFault } from '../../../../shared/storage/domain/storedFields'
 import type { Bucket } from './bucket'
+import type { CounterpartyProblem } from '../../counterparties/domain/counterpartyRecords'
 import type { RegisterLinesProblem } from '../../invoicing/domain/invoiceLine'
 import type { TemplateProblem } from '../../invoicing/domain/invoiceTemplate'
 import type { LabelsClash, SettingProblem } from '../../settings/domain/settingProblem'
@@ -91,6 +92,7 @@ export type CompanyBookProblem =
   | { readonly kind: 'client-bad-lines'; readonly problems: readonly TemplateProblem[] }
   | { readonly kind: 'client-on-several-rows'; readonly client: string; readonly rows: number }
   | { readonly kind: 'client-shared-iban'; readonly iban: string }
+  | { readonly kind: 'counterparty'; readonly problem: CounterpartyProblem }
   | { readonly kind: 'rule-unknown-columns'; readonly columns: readonly string[] }
   | { readonly kind: 'rule-no-id' }
   | { readonly kind: 'rule-shared-id' }

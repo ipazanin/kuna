@@ -21,7 +21,6 @@ import MoneyText from '../../../../shared/ui/MoneyText.vue'
 import ShowAllButton, { FIRST_SHOWN } from '../../../../shared/ui/ShowAllButton.vue'
 import { detailsStateOf } from '../../../../shared/ui/detailsPage'
 import { rowsWithCounterparty } from '../../counterparties/domain/counterpartyFigures'
-import { cardSettlementAccounts } from '../../settings/domain/cardSettlementAccounts'
 import { counterpartyLink } from '../../counterparties/presentation/counterpartyLinks'
 import InvoiceList from '../../receivables/presentation/InvoiceList.vue'
 import { invoiceLineOf } from '../../receivables/presentation/invoiceLine'
@@ -29,7 +28,7 @@ import { useBookedWorkbook } from '../../transactions/application/useBookedWorkb
 import { listedRows } from '../../transactions/domain/listedRows'
 import LedgerRowsCard from '../../transactions/presentation/LedgerRowsCard.vue'
 import { useWorkbook } from '../../workbook/application/workbookStore'
-import { counterpartyKeyOfIban } from '../../workbook/domain/counterpartyIdentity'
+import { counterpartyKeyOfIban, counterpartyReadingOf } from '../../counterparties/domain/counterpartyIdentity'
 import { invoiceOrder } from '../../workbook/domain/workbook'
 import { clientStanding } from '../domain/clientStanding'
 import { CLIENTS_LINK, clientInvoicesLink, clientSlugNamed, editClientLink, planMonthLink } from './invoicingLinks'
@@ -71,8 +70,8 @@ const facts = computed((): Fact[] => {
   const workbook = booked.value
   if (shown === null || workbook === null || !kept.value) return []
   const counterparties = shown.ibans.map((iban) => ({ iban, key: counterpartyKeyOfIban(iban) }))
-  const cardAccounts = cardSettlementAccounts(workbook.settings)
-  const everyPaid = counterparties.every(({ key }) => rowsWithCounterparty(workbook.transactions, key, cardAccounts).length > 0)
+  const reading = counterpartyReadingOf(workbook)
+  const everyPaid = counterparties.every(({ key }) => rowsWithCounterparty(workbook.transactions, key, reading).length > 0)
   const ibans: Fact = everyPaid
     ? {
         label: words.clientColumns.iban,

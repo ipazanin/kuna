@@ -71,6 +71,7 @@ describe('the template', () => {
       'dismissed',
       'held-statements',
       'recipes',
+      'counterparties',
     ])
     for (const name of book.SheetNames) {
       const sheet = book.Sheets[name]!
@@ -184,6 +185,7 @@ describe('reading an xlsx file', () => {
       'dismissed',
       'held-statements',
       'recipes',
+      'counterparties',
     ])
     expect(contents.tabs.ledger.map((row) => row.sheetRow)).toEqual([2, 4])
     expect(contents.tabs.ledger[0]?.cells.note).toBe('kept')
@@ -239,6 +241,7 @@ describe('reading an xlsx file', () => {
         'dismissed',
         'held-statements',
         'recipes',
+        'counterparties',
       ],
       refusal: null,
     })

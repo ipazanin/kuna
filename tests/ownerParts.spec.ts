@@ -20,7 +20,7 @@ import type { Booking, Category, OwnerAdvance, Transaction } from '../src/apps/c
 import { OWNER_ADVANCE_RECORDS } from '../src/apps/company/packs/hr-doo/domain/hrDooKinds'
 import { ownerCost } from '../src/apps/company/packs/hr-doo/domain/ownerCost'
 import { ownerTake, ownerTakeByMonth } from '../src/apps/company/packs/hr-doo/domain/ownerTake'
-import { NO_CARD_SETTLEMENT, civil, euros } from './fixtures/ledger'
+import { PLAIN_READING, civil, euros } from './fixtures/ledger'
 import { BENEFIT, CATEGORIES, EXAMPLE, WINDOW, YEAR, category, rows, share, workbookOf } from './fixtures/ownerShareExample'
 import { splitOf } from './fixtures/splits'
 import { vatOnPrivateShare } from '../src/apps/company/packs/hr-doo/domain/vat/vatSplit'
@@ -369,7 +369,7 @@ describe('a category filter on shared rows', () => {
 
   it('finds the owner’s part of a row filed in the category, the whole of a 100% share among them', () => {
     // 100% of 1,500.00 leaves no business part, and 40% of 500.00 is 200.00 to the owner and 300.00 left in equipment.
-    expect(parts(scopeTransactions(cash.transactions, equipment, NO_LABELS, NO_CARD_SETTLEMENT))).toEqual([
+    expect(parts(scopeTransactions(cash.transactions, equipment, NO_LABELS, PLAIN_READING))).toEqual([
       ['benefits', euros(-1500), '100% to owner, from equipment'],
       ['equipment', euros(-300), null],
       ['benefits', euros(-200), '40% to owner, from equipment'],
@@ -378,9 +378,7 @@ describe('a category filter on shared rows', () => {
   })
 
   it('still counts the owner’s parts in owner pay, so the category’s total is its business parts alone', () => {
-    const totals = Object.fromEntries(
-      categoryTotals(scopeTransactions(cash.transactions, equipment, NO_LABELS, NO_CARD_SETTLEMENT), YEAR, WINDOW).map((total) => [total.category, total.amount.amount]),
-    )
+    const totals = Object.fromEntries(categoryTotals(scopeTransactions(cash.transactions, equipment, NO_LABELS, PLAIN_READING), YEAR, WINDOW).map((total) => [total.category, total.amount.amount]))
 
     expect(totals).toEqual({ equipment: euros(300), benefits: euros(1700) })
     expect(Object.fromEntries(categoryTotals(cash.transactions, YEAR, WINDOW).map((total) => [total.category, total.amount.amount]))).toEqual({
@@ -391,8 +389,8 @@ describe('a category filter on shared rows', () => {
   })
 
   it('leaves out the owner’s part of a row filed in another category', () => {
-    expect(scopeTransactions(cash.transactions, { ...DEFAULT_FILTERS, categories: ['ai-services'] }, NO_LABELS, NO_CARD_SETTLEMENT).map((row) => row.amount)).toEqual([euros(-45), euros(-45)])
-    expect(scopeTransactions(cash.transactions, { ...DEFAULT_FILTERS, categories: ['benefits'] }, NO_LABELS, NO_CARD_SETTLEMENT)).toHaveLength(3)
+    expect(scopeTransactions(cash.transactions, { ...DEFAULT_FILTERS, categories: ['ai-services'] }, NO_LABELS, PLAIN_READING).map((row) => row.amount)).toEqual([euros(-45), euros(-45)])
+    expect(scopeTransactions(cash.transactions, { ...DEFAULT_FILTERS, categories: ['benefits'] }, NO_LABELS, PLAIN_READING)).toHaveLength(3)
   })
 })
 

@@ -163,6 +163,16 @@ export interface Client {
   readonly invoicing: ClientInvoicing
 }
 
+/** A counterparty a person merged from several spellings and IBANs. Rows keep their own text and find it by their own key. */
+export interface Counterparty {
+  readonly id: RecordId
+  /** The name it shows under first, then every other spelling of it, as the bank writes them. */
+  readonly names: readonly string[]
+  /** Normalised, each on one counterparty only. */
+  readonly ibans: readonly string[]
+  readonly note: string
+}
+
 /** What an invoice to the client prints and where its mail goes, blank where the row gives nothing. */
 export interface ClientInvoicing {
   readonly address: string
@@ -241,6 +251,7 @@ export interface WorkbookProblem<P = CompanyBookProblem> extends RecordProblem<P
     | 'dismissed'
     | 'held-statements'
     | 'recipes'
+    | 'counterparties'
 }
 
 /** A tab's record problems as the workbook lists them. */
@@ -290,6 +301,8 @@ export interface Workbook {
   readonly heldStatements: readonly HeldStatement[]
   /** The recipes Import reads a bank's table files with, in the order the file keeps them. */
   readonly recipes: readonly SavedRecipe[]
+  /** The counterparties a person merged, in the order the tab holds them. */
+  readonly counterparties: readonly Counterparty[]
   readonly settings: Settings
   /** Each pack's part, by its key's name, which `packPart` reads. */
   readonly packParts: Readonly<Record<string, unknown>>

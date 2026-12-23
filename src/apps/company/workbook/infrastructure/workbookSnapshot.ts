@@ -35,6 +35,7 @@ export const WORKBOOK_TABS = [
   'dismissed',
   'held-statements',
   'recipes',
+  'counterparties',
 ] as const
 
 export type WorkbookTab = (typeof WORKBOOK_TABS)[number]
@@ -75,6 +76,7 @@ export const EMPTY_TABS: WorkbookTabs = {
   dismissed: [],
   'held-statements': [],
   recipes: [],
+  counterparties: [],
 }
 
 /** Turns a tab's value grid, header row first, into rows keyed by header. A short row lacks the later headers. */

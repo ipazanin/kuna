@@ -3,7 +3,8 @@ import { monthOf } from '../../../../shared/calendar/monthKey'
 import type { MonthKey } from '../../../../shared/calendar/monthKey'
 import { ZERO, addMoney, subtractMoney } from '../../../../shared/money/money'
 import type { Money } from '../../../../shared/money/money'
-import { counterpartyIdentity, mostUsedSpelling } from '../../workbook/domain/counterpartyIdentity'
+import { counterpartyIdentity, readsUnder, shownCounterpartyName } from './counterpartyIdentity'
+import type { CounterpartyReading } from './counterpartyIdentity'
 import type { Transaction } from '../../workbook/domain/workbook'
 
 /** What came in from a counterparty and went out to it in one month, both read positive. */
@@ -24,10 +25,10 @@ export interface CounterpartyCategory {
 
 /** Everything the books hold with one counterparty, over every month. */
 export interface CounterpartyFigures {
-  /** The spelling its rows use most, as the bank wrote it. */
+  /** A merged counterparty's first name, else the spelling its rows use most, as the bank wrote it. */
   readonly name: string
-  /** Blank when its name decides who it is. */
-  readonly iban: string
+  /** A merged counterparty's IBANs, else the one its rows carry, and none when its name decides who it is. */
+  readonly ibans: readonly string[]
   /** What came in from it, read positive. */
   readonly moneyIn: Money
   /** What went out to it, read positive. */
@@ -42,24 +43,26 @@ export interface CounterpartyFigures {
   readonly categories: readonly CounterpartyCategory[]
 }
 
-/** The rows, bank rows or their parts, whose other side is the counterparty with this identity key. */
-export function rowsWithCounterparty(rows: readonly Transaction[], key: string, cardSettlementIbans: ReadonlySet<string>): Transaction[] {
-  return rows.filter((row) => counterpartyIdentity(row, cardSettlementIbans).key === key)
+/** The rows, bank rows or their parts, whose other side is the counterparty a key reads under, so one spelling's key finds every row of its merge. */
+export function rowsWithCounterparty(rows: readonly Transaction[], key: string, reading: CounterpartyReading): Transaction[] {
+  const shown = readsUnder(reading, key)
+  return rows.filter((row) => counterpartyIdentity(row, reading).key === shown)
 }
 
 /**
  * A counterparty's figures from the bank rows as booked, which give what came in and went out, and the rows as the cash screens
  * count them, whose parts give the categories. Null when no bank row has that counterparty.
  */
-export function counterpartyFigures(bankRows: readonly Transaction[], countedRows: readonly Transaction[], key: string, cardSettlementIbans: ReadonlySet<string>): CounterpartyFigures | null {
-  const own = rowsWithCounterparty(bankRows, key, cardSettlementIbans)
+export function counterpartyFigures(bankRows: readonly Transaction[], countedRows: readonly Transaction[], key: string, reading: CounterpartyReading): CounterpartyFigures | null {
+  const own = rowsWithCounterparty(bankRows, key, reading)
   const first = own[0]
   if (first === undefined) return null
+  const identity = counterpartyIdentity(first, reading)
   const spellings = new Map<string, number>()
   const byMonth = new Map<MonthKey, { moneyIn: Money; moneyOut: Money }>()
   let [moneyIn, moneyOut, firstDay, lastDay] = [ZERO, ZERO, first.date, first.date]
   for (const row of own) {
-    const written = counterpartyIdentity(row, cardSettlementIbans).writtenName
+    const written = counterpartyIdentity(row, reading).writtenName
     spellings.set(written, (spellings.get(written) ?? 0) + 1)
     const month = byMonth.get(monthOf(row.date)) ?? { moneyIn: ZERO, moneyOut: ZERO }
     if (row.amount > 0) {
@@ -74,8 +77,8 @@ export function counterpartyFigures(bankRows: readonly Transaction[], countedRow
     if (row.date > lastDay) lastDay = row.date
   }
   return {
-    name: mostUsedSpelling(spellings),
-    iban: counterpartyIdentity(first, cardSettlementIbans).iban,
+    name: shownCounterpartyName(identity.merged, spellings),
+    ibans: identity.merged?.ibans ?? (identity.iban === '' ? [] : [identity.iban]),
     moneyIn,
     moneyOut,
     rowCount: own.length,
@@ -85,7 +88,7 @@ export function counterpartyFigures(bankRows: readonly Transaction[], countedRow
       .filter(([, month]) => month.moneyIn !== ZERO || month.moneyOut !== ZERO)
       .sort(([one], [other]) => (one < other ? 1 : -1))
       .map(([month, figures]) => ({ month, ...figures })),
-    categories: categoriesOf(rowsWithCounterparty(countedRows, key, cardSettlementIbans)),
+    categories: categoriesOf(rowsWithCounterparty(countedRows, key, reading)),
   }
 }
 
