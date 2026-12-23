@@ -14,8 +14,11 @@ export function cardWidthsOnScreen() {
   const shown = (element) => element.getClientRects().length > 0
   const shownChildren = (parent) => [...parent.children].filter(shown)
   const titleOf = (card) => (card.querySelector(':scope > header :is(h1, h2, h3)')?.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 48)
-  /** What makes a card one of figures rather than of words and fields, as `PageTabs` reads it: a table, a chart, a ListRow or an empty list's line. */
-  const holdsFigures = (card) => card.querySelector('table, canvas, [data-list-row], [data-empty-state]') !== null
+  /**
+   * What makes a card one of figures rather than of words and fields, as `PageTabs` reads it: a table, a chart, a ListRow or an
+   * empty list's line. A step of a set-up, which carries `data-step`, is words and fields whatever rows it lists.
+   */
+  const holdsFigures = (card) => !card.matches('[data-step]') && card.querySelector('table, canvas, [data-list-row], [data-empty-state]') !== null
 
   /** The one card a tab shows, straight in its panel or in one wrapper with no box of its own, or null. */
   function loneCardOf(panel) {

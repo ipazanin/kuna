@@ -219,11 +219,11 @@ watch(
 
 /*
  * A tab that holds one card of words and fields, alone or in one wrapper, keeps the welcome's measure, max-w-2xl, so its lines
- * stay readable. A card with a table, a chart, a ListRow or an empty list's line takes the tab's width. The visual check's
- * wideLoneCards and narrowFigureCards read the same cards.
+ * stay readable. A card with a table, a chart, a ListRow or an empty list's line takes the tab's width, unless it is a step of a
+ * set-up. The visual check's wideLoneCards and narrowFigureCards read the same cards.
  */
-.page-tabs :deep([data-slot='content'] > [data-app-card]:only-child:not(:has(table, canvas, [data-list-row], [data-empty-state]))),
-.page-tabs :deep([data-slot='content'] > :not([data-app-card]):only-child > [data-app-card]:only-child:not(:has(table, canvas, [data-list-row], [data-empty-state]))) {
+.page-tabs :deep([data-slot='content'] > [data-app-card]:only-child:is([data-step], :not(:has(table, canvas, [data-list-row], [data-empty-state])))),
+.page-tabs :deep([data-slot='content'] > :not([data-app-card]):only-child > [data-app-card]:only-child:is([data-step], :not(:has(table, canvas, [data-list-row], [data-empty-state])))) {
   max-width: var(--container-2xl);
 }
 

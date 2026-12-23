@@ -92,4 +92,11 @@ describe('a card of figures alone in its row', () => {
 
     expect(cardWidthsOnScreen().narrowFigureCards).toEqual([])
   })
+
+  it('passes a step of a set-up held to 42rem, though it lists ListRows', () => {
+    page('<section data-app-card data-step="make" class="card"><header><h2>Make your application</h2></header><ul><li data-list-row>Name</li></ul></section>')
+    place('.card', { width: 672, top: 60 })
+
+    expect(cardWidthsOnScreen().narrowFigureCards).toEqual([])
+  })
 })
