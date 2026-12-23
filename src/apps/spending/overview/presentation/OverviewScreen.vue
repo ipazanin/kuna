@@ -251,7 +251,7 @@ function openGroupMonth(selection: ChartPointSelection): void {
               <UButton :to="SPENDING_OVERVIEW_ROUTE" :label="words.donut.allGroups" icon="i-lucide-arrow-left" color="neutral" variant="ghost" size="sm" data-testid="spending-donut-back" />
             </template>
             <EmptyState
-              class="mx-4 mb-4 sm:mx-5"
+              class="mx-4 mb-4 grow sm:mx-5"
               icon="i-lucide-chart-pie"
               :title="ring.group === null ? words.donut.nothing : words.donut.nothingInGroup(ring.group.name)"
               :description="ring.group === null ? words.donut.nothingNote : words.donut.nothingInGroupNote"
