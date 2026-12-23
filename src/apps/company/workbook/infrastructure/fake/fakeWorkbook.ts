@@ -233,10 +233,12 @@ const PAYEES = {
   bistro: { name: 'Bistro Harbour d.o.o.', iban: 'XX00FAKE0000000000000095' },
 } as const
 
+const BISTRO_MERCHANT = 'BISTRO HARBOUR'
+/** The same bistro as another card terminal spells it, which the books' one merged counterparty joins to the first spelling. */
+const BISTRO_ZAGREB_MERCHANT = 'BISTRO HARBOUR ZAGREB'
 /** A card purchase as the bank books it: the bank that settles it as the payee, and the merchant after the mark. */
-const BISTRO_CARD_PURCHASE = `${PAYEES.cardSettlement.name} · BISTRO HARBOUR`
-/** The same bistro as another card terminal spells it, so one merchant reads under two names until they are merged. */
-const BISTRO_ZAGREB_CARD_PURCHASE = `${PAYEES.cardSettlement.name} · BISTRO HARBOUR ZAGREB`
+const BISTRO_CARD_PURCHASE = `${PAYEES.cardSettlement.name} · ${BISTRO_MERCHANT}`
+const BISTRO_ZAGREB_CARD_PURCHASE = `${PAYEES.cardSettlement.name} · ${BISTRO_ZAGREB_MERCHANT}`
 
 interface FakeInvoice {
   readonly number: string
@@ -468,6 +470,7 @@ const FIXED_IDS: Readonly<Record<string, number>> = {
   'split-part': 6,
   dismissal: 7,
   'ledger-row': 8,
+  counterparty: 10,
 }
 
 function withFixedId(kind: string, fields: FakeFields, index: number): FakeFields {
@@ -652,6 +655,7 @@ function fakeKinds(source: WorkbookSource, staff: FakeStaff | null, giving: bool
             ...FAKE_INVOICING.map(setting),
           ],
     'ledger-row': ledger,
+    counterparty: [{ names: [BISTRO_MERCHANT, BISTRO_ZAGREB_MERCHANT].join('\n') }],
     category: [
       ...CATEGORY_SEED.flatMap((group) =>
         group.categories.map(([category, bucket]) => ({

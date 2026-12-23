@@ -79,7 +79,9 @@ describe('the counterparties tab', () => {
 
   it('reads no counterparty from books without the tab', () => {
     const at = '2026-01-01T00:00:00.000Z'
-    const { workbook, records } = readDocument({ id: 'fake', source: 'drive', title: 'Fake workbook', syncedAt: at }, fakeWorkbookDocument(at, 'drive', null))
+    const document = fakeWorkbookDocument(at, 'drive', null)
+    const { [COUNTERPARTY_RECORDS.name]: _merged, ...withoutTab } = document.records
+    const { workbook, records } = readDocument({ id: 'fake', source: 'drive', title: 'Fake workbook', syncedAt: at }, { ...document, records: withoutTab })
 
     expect(records.counterparties).toEqual({ records: [], refused: [] })
     expect(workbook.counterparties).toEqual([])
