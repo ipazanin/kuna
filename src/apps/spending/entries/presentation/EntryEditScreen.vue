@@ -211,7 +211,7 @@ const { signedAmount, splitTyping, beginSplit, typedDraft } = useTypedEntry({
   lineRefiles: () => lineRefiles.value,
   draftId,
 })
-const { splitting, parts: splitParts, payees: splitPayees, payeesOpen: splitPayeesOpen, end: keepWhole } = splitTyping
+const { splitting, parts: splitParts, payees: splitPayees, payeesOpen: splitPayeesOpen, closePayees: closeSplitPayees, end: keepWhole } = splitTyping
 /** The entry the link field links: the saved one, or the new one as typed. */
 const linkedEntry = computed(() => (entry.value === null ? (typedDraft.value?.entry ?? null) : { row: entry.value, items: entryLines.value }))
 const linkPlace = computed(() => ({ currency: shownCurrency.value, categories: categories.value, language, notes: linkWords.notes }))
@@ -375,12 +375,13 @@ onBeforeRouteLeave((to) => {
   holdPage({ page: route.fullPath, label: words.page.backToEntry, form: form.value, opened: opened.value, fields: [PAID_BY_FIELD], picked: (held, _field, loan) => ({ ...held, paidBy: loan }) })
 })
 
-// Each fill starts these over: an add in Loans or Company, the record picked to link, what the payee's memory filled and the labels typed.
+// Each fill starts these over: an add in Loans or Company, the record picked to link, what the payee's memory filled, the labels typed and the parts' open payee pickers.
 watch(opened, () => {
   addingInApp.value = null
   linkPick.value = null
   memory.start()
   kit.forget()
+  closeSplitPayees()
 })
 </script>
 

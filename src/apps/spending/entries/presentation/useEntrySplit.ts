@@ -76,8 +76,12 @@ export function splitOfItems(items: readonly TransactionItem[], follows: boolean
  */
 export function useEntrySplit({ held, follows, row, amount }: EntryBeingSplit, kit: LabelsAndEvents, { splitting, parts, payees }: SplitState) {
   const store = useSpendingBooks()
-  /** The parts whose payee picker is open. */
+  /** The parts whose payee picker is open, by field id. */
   const payeesOpen = ref<Record<number, boolean>>({})
+  /** Shuts every part's payee picker, as each fill of the page numbers its parts' fields afresh. */
+  function closePayees(): void {
+    payeesOpen.value = {}
+  }
   /** Whether the entry is split already, so the parts change the split rather than make one. */
   const changing = computed(() => isSplit(held()))
   const partFiling = usePartFiling(() => held().map((part) => part.sharedCost))
@@ -103,7 +107,7 @@ export function useEntrySplit({ held, follows, row, amount }: EntryBeingSplit, k
       payees.value = { [first.id]: start.payee }
       kit.addParts([{ part: first.id, labels: start.labels, event: start.event }])
     }
-    payeesOpen.value = {}
+    closePayees()
     splitting.value = true
   }
 
@@ -112,7 +116,7 @@ export function useEntrySplit({ held, follows, row, amount }: EntryBeingSplit, k
     kit.dropParts(parts.value.map((field) => field.id))
     parts.value = []
     payees.value = {}
-    payeesOpen.value = {}
+    closePayees()
     splitting.value = false
   }
 
@@ -183,7 +187,7 @@ export function useEntrySplit({ held, follows, row, amount }: EntryBeingSplit, k
     }
   })
 
-  return { splitting, parts, payees, payeesOpen, partFiling, whole, sum, begin, end, halve, categoryError, outcome, refusal, draft }
+  return { splitting, parts, payees, payeesOpen, closePayees, partFiling, whole, sum, begin, end, halve, categoryError, outcome, refusal, draft }
 }
 
 export type EntrySplitTyping = ReturnType<typeof useEntrySplit>
