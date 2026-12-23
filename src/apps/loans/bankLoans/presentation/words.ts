@@ -1,10 +1,5 @@
-import type { LoanTermsFaults } from '../domain/loanTermsTexts'
-import type { SubsidyFaults } from '../domain/subsidyTexts'
+import { en as bankLoanEn, enEqualPrincipal as bankLoanEnEqualPrincipal, hr as bankLoanHr, hrEqualPrincipal as bankLoanHrEqualPrincipal } from '../application/words'
 import type { BankLoan } from '../../workbook/domain/bankLoan'
-import { MOST_INSTALMENTS } from '../../workbook/domain/bankLoanReading'
-import { words as loansWords } from '../../words'
-import { civilDate } from '../../../../shared/calendar/civilDate'
-import type { PartChangeFaults } from '../../../../shared/money/yourPart'
 import { language } from '../../../../shared/text/language'
 import { withFullStop } from '../../../../shared/text/withFullStop'
 import type { EnglishForms, Translation } from '../../../../shared/text/translation'
@@ -14,17 +9,7 @@ import type { EnglishForms, Translation } from '../../../../shared/text/translat
 // Glavnica is principal, kamata interest and subvencija the subsidy.
 // A dialog that adds is titled Novi, one that changes Uredi. A Croatian date ends in its own full stop.
 
-type Effect = 'shorter-term' | 'lower-instalment'
-
-const ENGLISH_EFFECTS: Readonly<Record<Effect, { readonly label: string; readonly description: string }>> = {
-  'shorter-term': { label: 'Shorter term', description: 'Keep the instalment and finish sooner.' },
-  'lower-instalment': { label: 'Lower instalment', description: 'Keep the end and pay less each month.' },
-}
-
-const CROATIAN_EFFECTS: typeof ENGLISH_EFFECTS = {
-  'shorter-term': { label: 'Kraći rok otplate', description: 'Anuitet ostaje isti, a kredit se otplati ranije.' },
-  'lower-instalment': { label: 'Niži anuitet', description: 'Kraj ostaje isti, a mjesečno plaćate manje.' },
-}
+type Effect = keyof typeof bankLoanEn.effects
 
 function englishYears(firstYear: string, lastYear: string): string {
   return firstYear === lastYear ? `in ${firstYear}` : `from ${firstYear} to ${lastYear}`
@@ -158,7 +143,7 @@ export const en = {
     ratePeriodsSubtitle: 'The rate from each due date on. A new rate works the instalment out again.',
     noRatePeriod: 'No rate period yet.',
     addRate: 'Add rate',
-    rateTypes: { fixed: 'fixed', variable: 'variable' },
+    rateTypes: bankLoanEn.rateTypes,
     rate: (rate: string, type: string) => `${rate}, ${type}`,
     /** When a rate period starts, and its note. */
     rateDetail: (day: string, note: string) => [`From ${day}`, note].filter((part) => part !== '').join('. '),
@@ -173,7 +158,7 @@ export const en = {
     extraPaymentsSubtitle: 'Principal paid back early, for a shorter term or a lower instalment.',
     noExtraPayment: 'No extra payments yet.',
     addPayment: 'Add payment',
-    extraDetail: (day: string, effect: Effect) => `${day}, ${ENGLISH_EFFECTS[effect].label.toLowerCase()}`,
+    extraDetail: (day: string, effect: Effect) => `${day}, ${bankLoanEn.effects[effect].label.toLowerCase()}`,
     lateInstalments: 'Late instalments',
     lateInstalmentsSubtitle: 'Every instalment counts as paid on its due date, unless it is here or your statement shows another day.',
     noLateInstalment: 'Every instalment went out on time.',
@@ -199,22 +184,18 @@ export const en = {
     lender: 'Lender',
     lenderPlaceholder: 'The bank',
     repayment: 'Repayment',
-    repayments: { annuity: 'Annuity, the same every month', 'equal-principal': 'Equal principal, falling each month' },
+    repayments: bankLoanEn.repayments,
     repaymentHelp: 'Your contract or repayment plan says which. With an annuity the payment stays the same and its interest share falls.',
     principal: 'Amount borrowed',
     principalHelp: 'The sum in the contract, before any repayment.',
     instalments: 'Monthly instalments',
     instalmentsHelp: 'How many payments in all. 240 is 20 years.',
-    instalmentsError: 'A whole number above zero, such as 240',
-    tooMany: (most: number) => `At most ${most}`,
     drawdown: 'Paid out on',
     drawdownHelp: 'The day the bank paid the money out.',
     firstInstalment: 'First instalment',
     firstInstalmentHelp: 'Every instalment falls on this day of the month.',
-    afterDrawdown: 'After the day it was paid out',
     interim: 'Interest before the first instalment',
     interimHelp: 'What the bank charged from the payout, if it did.',
-    interimError: 'Both the amount and its date, or neither',
     interimDate: 'Charged on',
     firstRate: 'The rate from the first instalment',
     rateNote: 'About the rate',
@@ -238,10 +219,10 @@ export const en = {
     changeTitle: 'Edit an extra payment',
     description: 'Principal paid back on top of the instalments. A housing loan charges no fee for it.',
     paidOn: 'Paid on',
-    afterPayout: 'On or after the payout',
+    afterPayout: bankLoanEn.afterPayout,
     amount: 'Amount',
     effect: 'What the bank does',
-    effects: ENGLISH_EFFECTS,
+    effects: bankLoanEn.effects,
     delete: 'Delete payment',
     added: 'Extra payment added',
     saved: 'Extra payment saved',
@@ -272,9 +253,6 @@ export const en = {
     termError: 'Shorter than the term left then, and at least 1 month',
     leftThen: (span: string) => `${span} left then.`,
     save: 'Save this try',
-    extraName: (amount: string, day: string, effect: string) => `${amount} on ${day}, ${effect}`,
-    rateName: (rate: string, day: string) => `Rate ${rate} from ${day}`,
-    termName: (span: string, day: string) => `Term change, ${span} left from ${day}`,
     rateHint: 'Choose a due date still to come and type a rate to see what it does.',
     termHint: 'Choose a due date still to come and type the term left to see what it does.',
     amount: 'Extra amount',
@@ -320,11 +298,9 @@ export const en = {
     payerHelp: 'Such as APN. Left blank, the labels read Subsidy pays.',
     firstInstalment: 'First covered instalment',
     firstInstalmentHelp: 'Counting from 1.',
-    firstInstalmentError: 'The number of the first instalment it covers, such as 1',
     instalments: 'Instalments covered',
     instalmentsHelp: 'A child born during the subsidy adds 24.',
-    instalmentsError: 'A whole number above zero',
-    pastTheEnd: (lastInstalment: number) => `It runs past instalment ${lastInstalment}, the loan's last`,
+    ...bankLoanEn.subsidyFaults,
   },
   /** The fields of a move to another bank and of a new term in a scenario's change. */
   changeFields: {
@@ -355,8 +331,6 @@ export const en = {
     changeTitle: 'Edit a change of your part',
     description: 'Your part of what is owed from a day on, such as all of it once the other borrower leaves the loan.',
     from: 'From',
-    notBeforePayout: 'Not before the day it was paid out',
-    sharesDay: 'Another change is from this day',
     share: 'Your part',
     shareHelp: 'In percent. 100 is all of it.',
     noteHelp: 'Such as the annex that took my partner off the loan',
@@ -369,7 +343,7 @@ export const en = {
     rate: 'Yearly rate, %',
     rateHelp: 'The rate the bank applies, such as 2.99. Not the EKS, which also counts fees.',
     ratePlaceholder: '2.99',
-    rateError: 'A yearly rate such as 2.99, with at most four decimals',
+    rateError: bankLoanEn.rateError,
     type: 'Rate',
     fixed: 'Fixed',
     fixedHelp: 'It stays the same for this period.',
@@ -509,7 +483,7 @@ export const hr: Translation<typeof en> = {
     ratePeriodsSubtitle: 'Kamatna stopa od svakog dospijeća nadalje. Nova stopa iznova izračunava anuitet.',
     noRatePeriod: 'Još nema razdoblja kamatne stope.',
     addRate: 'Dodaj stopu',
-    rateTypes: { fixed: 'fiksna', variable: 'promjenjiva' },
+    rateTypes: bankLoanHr.rateTypes,
     rate: (rate, type) => `${rate}, ${type}`,
     rateDetail: (day, note) => (note === '' ? `Od ${day}` : `Od ${day} ${note}`),
     subsidy: 'Subvencija',
@@ -523,7 +497,7 @@ export const hr: Translation<typeof en> = {
     extraPaymentsSubtitle: 'Glavnica vraćena prije roka, za kraći rok otplate ili niži anuitet.',
     noExtraPayment: 'Još nema prijevremenih otplata.',
     addPayment: 'Dodaj otplatu',
-    extraDetail: (day, effect) => `${day}, ${CROATIAN_EFFECTS[effect].label.toLowerCase()}`,
+    extraDetail: (day, effect) => `${day}, ${bankLoanHr.effects[effect].label.toLowerCase()}`,
     lateInstalments: 'Zakašnjeli anuiteti',
     lateInstalmentsSubtitle: 'Svaki anuitet smatra se plaćenim na dan dospijeća, osim ako je ovdje ili vaš izvod pokazuje drugi dan.',
     noLateInstalment: 'Svaki je anuitet plaćen na vrijeme.',
@@ -548,22 +522,18 @@ export const hr: Translation<typeof en> = {
     lender: 'Banka',
     lenderPlaceholder: 'Naziv banke',
     repayment: 'Način otplate',
-    repayments: { annuity: 'Anuitet, isti svaki mjesec', 'equal-principal': 'Jednake rate glavnice, svaki mjesec manja' },
+    repayments: bankLoanHr.repayments,
     repaymentHelp: 'Piše u ugovoru ili otplatnom planu. Kod anuiteta plaćate isti iznos, a udio kamate pada.',
     principal: 'Iznos kredita',
     principalHelp: 'Iznos iz ugovora, prije ikakve otplate.',
     instalments: 'Broj mjesečnih anuiteta',
     instalmentsHelp: 'Koliko anuiteta ukupno. 240 je 20 godina.',
-    instalmentsError: 'Cijeli broj veći od nule, na primjer 240',
-    tooMany: (most) => `Najviše ${most}`,
     drawdown: 'Datum isplate',
     drawdownHelp: 'Dan kad je banka isplatila novac.',
     firstInstalment: 'Prvi anuitet',
     firstInstalmentHelp: 'Svaki anuitet dospijeva na ovaj dan u mjesecu.',
-    afterDrawdown: 'Nakon isplate',
     interim: 'Interkalarna kamata',
     interimHelp: 'Kamata koju je banka naplatila od isplate do prvog anuiteta, ako ju je naplatila.',
-    interimError: 'Iznos i njegov datum zajedno ili nijedno',
     interimDate: 'Datum naplate',
     firstRate: 'Kamatna stopa od prvog anuiteta',
     rateNote: 'O kamatnoj stopi',
@@ -587,10 +557,10 @@ export const hr: Translation<typeof en> = {
     changeTitle: 'Uredi prijevremenu otplatu',
     description: 'Glavnica vraćena uz redovne anuitete. Za stambeni kredit banka za to ne naplaćuje naknadu.',
     paidOn: 'Datum otplate',
-    afterPayout: 'Na dan isplate ili nakon nje',
+    afterPayout: bankLoanHr.afterPayout,
     amount: 'Iznos',
     effect: 'Što banka radi',
-    effects: CROATIAN_EFFECTS,
+    effects: bankLoanHr.effects,
     delete: 'Obriši otplatu',
     added: 'Prijevremena otplata je dodana',
     saved: 'Prijevremena otplata je spremljena',
@@ -621,9 +591,6 @@ export const hr: Translation<typeof en> = {
     termError: 'Kraće od tada preostalog roka i najmanje 1 mjesec',
     leftThen: (span) => `Tada preostaje ${withFullStop(span)}`,
     save: 'Spremi izračun',
-    extraName: (amount, day, effect) => `${amount} ${day}, ${effect}`,
-    rateName: (rate, day) => `Stopa ${rate} od ${day}`,
-    termName: (span, day) => `Promjena roka, još ${span} od ${day}`,
     rateHint: 'Odaberite dospijeće koje tek dolazi i upišite stopu da vidite što mijenja.',
     termHint: 'Odaberite dospijeće koje tek dolazi i upišite preostali rok da vidite što mijenja.',
     amount: 'Iznos prijevremene otplate',
@@ -668,11 +635,9 @@ export const hr: Translation<typeof en> = {
     payerHelp: 'Na primjer APN. Ako ostane prazno, piše „Plaća subvencija”.',
     firstInstalment: 'Prvi pokriveni anuitet',
     firstInstalmentHelp: 'Broji se od 1.',
-    firstInstalmentError: 'Broj prvog anuiteta koji pokriva, na primjer 1',
     instalments: 'Broj subvencioniranih anuiteta',
     instalmentsHelp: 'Dijete rođeno tijekom subvencije dodaje 24.',
-    instalmentsError: 'Cijeli broj veći od nule',
-    pastTheEnd: (lastInstalment) => `Traje dulje od ${lastInstalment}. anuiteta, posljednjeg anuiteta kredita`,
+    ...bankLoanHr.subsidyFaults,
   },
   changeFields: {
     on: 'Nakon anuiteta koji dospijeva',
@@ -706,8 +671,6 @@ export const hr: Translation<typeof en> = {
     changeTitle: 'Uredi promjenu vašeg dijela',
     description: 'Vaš dio duga od nekog dana nadalje, na primjer sve nakon što drugi korisnik izađe iz kredita.',
     from: 'Od',
-    notBeforePayout: 'Ne prije dana isplate',
-    sharesDay: 'Od tog dana već postoji promjena',
     share: 'Vaš dio',
     shareHelp: 'U postotku. 100 je sve.',
     noteHelp: 'Na primjer aneks kojim je partner izašao iz kredita',
@@ -720,7 +683,7 @@ export const hr: Translation<typeof en> = {
     rate: 'Godišnja kamatna stopa, %',
     rateHelp: 'Stopa koju banka primjenjuje, na primjer 2,99. Nije EKS, koji uračunava i naknade.',
     ratePlaceholder: '2,99',
-    rateError: 'Godišnja stopa, na primjer 2,99, s najviše četiri decimale',
+    rateError: bankLoanHr.rateError,
     type: 'Vrsta kamatne stope',
     fixed: 'Fiksna',
     fixedHelp: 'Ostaje ista tijekom razdoblja.',
@@ -728,16 +691,6 @@ export const hr: Translation<typeof en> = {
     variableHelp: 'Prati referentnu vrijednost, pa je otplatni plan procjena.',
     noteHelp: 'Za promjenjivu stopu referentna vrijednost i marža, na primjer 3M EURIBOR + 0,67.',
   },
-}
-
-const ENGLISH_EQUAL_PRINCIPAL_EFFECTS: typeof ENGLISH_EFFECTS = {
-  ...ENGLISH_EFFECTS,
-  'shorter-term': { label: 'Shorter term', description: 'Keep the share of principal and finish sooner.' },
-}
-
-const CROATIAN_EQUAL_PRINCIPAL_EFFECTS: typeof ENGLISH_EFFECTS = {
-  'shorter-term': { label: 'Kraći rok otplate', description: 'Glavnica u svakoj rati ostaje ista, a kredit se otplati ranije.' },
-  'lower-instalment': { label: 'Niža rata', description: 'Kraj ostaje isti, a mjesečno plaćate manje.' },
 }
 
 /** The English of an equal principal loan, where only what the bank does to its instalments differs. */
@@ -748,7 +701,7 @@ const enEqualPrincipal: typeof en = {
     subsidyThen: (count, after) => ({ one: `then from ${after} a month, falling, 1 instalment to go`, other: `then from ${after} a month, falling, ${count} instalments to go` }),
   },
   changes: { ...en.changes, ratePeriodsSubtitle: 'The rate from each due date on. A new rate changes only the interest.' },
-  extraDialog: { ...en.extraDialog, effects: ENGLISH_EQUAL_PRINCIPAL_EFFECTS },
+  extraDialog: { ...en.extraDialog, effects: bankLoanEnEqualPrincipal.effects },
   whatIf: { ...en.whatIf, shorterNote: 'The share of principal stays, and the instalment keeps falling.' },
   subsidyFields: { ...en.subsidyFields, monthlyHelp: 'What the subsidy pays of each covered instalment. Kuna takes it as this fixed amount, even as the instalment falls.' },
   ratePeriodDialog: {
@@ -816,7 +769,7 @@ export const hrEqualPrincipal: Translation<typeof en> = {
     subsidyDetail: (pays, firstInstalment, lastInstalment, day) =>
       firstInstalment === lastInstalment ? `${pays} ${firstInstalment}. ratu, koja dospijeva ${day}` : `${pays} rate od ${firstInstalment}. do ${lastInstalment}., posljednja dospijeva ${day}`,
     extraPaymentsSubtitle: 'Glavnica vraćena prije roka, za kraći rok otplate ili nižu ratu.',
-    extraDetail: (day, effect) => `${day}, ${CROATIAN_EQUAL_PRINCIPAL_EFFECTS[effect].label.toLowerCase()}`,
+    extraDetail: (day, effect) => `${day}, ${bankLoanHrEqualPrincipal.effects[effect].label.toLowerCase()}`,
     lateInstalments: 'Zakašnjele rate',
     lateInstalmentsSubtitle: 'Svaka rata smatra se plaćenom na dan dospijeća, osim ako je ovdje ili vaš izvod pokazuje drugi dan.',
     noLateInstalment: 'Svaka je rata plaćena na vrijeme.',
@@ -832,7 +785,7 @@ export const hrEqualPrincipal: Translation<typeof en> = {
     subsidised: 'Subvencija plaća dio svake rate',
     subsidisedHelp: 'Na primjer APN-ova, za određen broj rata.',
   },
-  extraDialog: { ...hr.extraDialog, description: 'Glavnica vraćena uz redovne rate. Za stambeni kredit banka za to ne naplaćuje naknadu.', effects: CROATIAN_EQUAL_PRINCIPAL_EFFECTS },
+  extraDialog: { ...hr.extraDialog, description: 'Glavnica vraćena uz redovne rate. Za stambeni kredit banka za to ne naplaćuje naknadu.', effects: bankLoanHrEqualPrincipal.effects },
   lateDialog: {
     ...hr.lateDialog,
     addTitle: 'Označi zakašnjelu ratu',
@@ -855,8 +808,7 @@ export const hrEqualPrincipal: Translation<typeof en> = {
     monthlyHelp: 'Koliko subvencija plaća od svake pokrivene rate. Kuna je uzima kao ovaj fiksni iznos, iako se rata smanjuje.',
     instalments: 'Broj subvencioniranih rata',
     firstInstalment: 'Prva pokrivena rata',
-    firstInstalmentError: 'Broj prve rate koju pokriva, na primjer 1',
-    pastTheEnd: (lastInstalment) => `Traje dulje od ${lastInstalment}. rate, posljednje rate kredita`,
+    ...bankLoanHrEqualPrincipal.subsidyFaults,
   },
   changeFields: {
     on: 'Nakon rate koja dospijeva',
@@ -886,36 +838,4 @@ const equalPrincipalWords = language === 'hr' ? hrEqualPrincipal : enEqualPrinci
 /** The words of one loan's own page and dialogs, which follow how its instalments are set. */
 export function wordsFor(repayment: BankLoan['repayment']): typeof words {
   return repayment === 'equal-principal' ? equalPrincipalWords : words
-}
-
-/** What each field of a change of your part says is wrong with it, null for a field that is fine. */
-export function shareChangeErrors(faults: PartChangeFaults): Readonly<Record<keyof PartChangeFaults, string | null>> {
-  const from = { 'no-date': loansWords.form.aDate(civilDate(2026, 3, 1)), 'before-start': words.shareDialog.notBeforePayout, 'same-day': words.shareDialog.sharesDay } as const
-  return { from: faults.from === null ? null : from[faults.from], share: faults.share === null ? null : loansWords.form.aPart }
-}
-
-/** The sentence under each field of a loan's terms that is wrong, or null. */
-export type LoanTermsErrors = Readonly<Record<keyof LoanTermsFaults, string | null>>
-
-const EXAMPLE_DRAWDOWN = civilDate(2025, 8, 12)
-const EXAMPLE_FIRST_INSTALMENT = civilDate(2025, 9, 20)
-
-/** What the loan's edit page and an offer say under each field of the terms. */
-export function loanTermsErrors(faults: LoanTermsFaults): LoanTermsErrors {
-  return {
-    principal: faults.principal === null ? null : loansWords.form.anAmount,
-    drawdown: faults.drawdown === null ? null : loansWords.form.aDate(EXAMPLE_DRAWDOWN),
-    firstInstalment: faults.firstInstalment === null ? null : faults.firstInstalment === 'no-date' ? loansWords.form.aDate(EXAMPLE_FIRST_INSTALMENT) : words.loanForm.afterDrawdown,
-    instalments: faults.instalments === null ? null : faults.instalments === 'no-count' ? words.loanForm.instalmentsError : words.loanForm.tooMany(MOST_INSTALMENTS),
-    interim: faults.interim === null ? null : words.loanForm.interimError,
-  }
-}
-
-/** What the subsidy's fields say under each that is wrong, in the words of the loan's repayment, for a loan of this many instalments. */
-export function subsidyErrors(faults: SubsidyFaults, instalments: number | null, fieldWords: typeof words.subsidyFields): Readonly<Record<keyof SubsidyFaults, string | null>> {
-  return {
-    monthly: faults.monthly === null ? null : loansWords.form.anAmount,
-    firstInstalment: faults.firstInstalment === null ? null : fieldWords.firstInstalmentError,
-    instalments: faults.instalments === null ? null : faults.instalments === 'no-count' || instalments === null ? fieldWords.instalmentsError : fieldWords.pastTheEnd(instalments),
-  }
 }

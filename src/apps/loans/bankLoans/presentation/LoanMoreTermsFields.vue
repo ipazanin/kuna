@@ -9,7 +9,7 @@ import { words as loansWords } from '../../words'
 import { typedLoanTerms } from '../domain/loanTermsTexts'
 import type { LoanTermsTexts } from '../domain/loanTermsTexts'
 import { useLoanWords } from './useLoanWords'
-import { loanTermsErrors } from './words'
+import { loanTermsErrors } from '../application/words'
 
 /** The terms a first figure can do without: the lender and the interest charged before the first instalment. */
 const texts = defineModel<LoanTermsTexts>({ required: true })

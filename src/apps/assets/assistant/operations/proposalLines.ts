@@ -1,5 +1,5 @@
-import { words as assetWords } from '../../asset/presentation/words'
-import { words as valueWords } from '../../values/presentation/words'
+import { words as assetWords } from '../../asset/application/words'
+import { words as valueWords } from '../../values/application/words'
 import type { LoansOnScreen } from '../../loans/application/assetLoans'
 import type { Asset } from '../../workbook/domain/asset'
 import type { AssetShare } from '../../workbook/domain/assetShare'
@@ -40,19 +40,9 @@ function moneyIn(field: string, record: ProposedRecord): Money | null {
 type CardRecord = Asset | Valuation | AssetShare
 
 const FIELD_NAMES: Readonly<Record<CardField<CardRecord, (typeof KEPT_FIELDS)[number]>, string>> = {
-  name: assetWords.assetForm.name,
-  kind: assetWords.assetForm.kind,
-  bought: assetWords.assetForm.bought,
-  price: assetWords.assetForm.price,
-  region: assetWords.assetForm.region,
-  firstRegistration: assetWords.assetForm.firstRegistration,
-  loan: assetWords.assetForm.loan,
-  share: assetWords.assetForm.share,
-  from: assetWords.shareDialog.from,
+  ...assetWords.fields,
   note: assetsWords.form.note,
   asset: assetWords.asset,
-  date: assetWords.valuationDialog.date,
-  value: assetWords.valuationDialog.value,
 }
 
 /** A field's name on the card, as the page or dialog that sets it names it. */

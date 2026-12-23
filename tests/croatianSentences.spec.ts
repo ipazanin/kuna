@@ -288,16 +288,17 @@ describe('every words file in Croatian', () => {
     const uplataForm = /(?<!\p{L})uplat(?!ite)/iu
     const sentencesIn = (file: string) => loans.filter(([path]) => path.endsWith(file)).map(([, sentence]) => sentence)
 
-    expect(sentencesIn('/informalLoans/presentation/words.ts').filter((sentence) => rataForm.test(sentence))).toEqual([])
+    expect([...sentencesIn('/informalLoans/presentation/words.ts'), ...sentencesIn('/informalLoans/application/words.ts')].filter((sentence) => rataForm.test(sentence))).toEqual([])
     const { wordsFor } = await inCroatian(() => import('../src/apps/loans/bankLoans/presentation/words'))
+    const { wordsFor: sharedWordsFor } = await inCroatian(() => import('../src/apps/loans/bankLoans/application/words'))
     const { words: overview } = await inCroatian(() => import('../src/apps/loans/overview/presentation/words'))
     const samples = await dateSamples()
     const rataOrObrok = /(?<!\p{L})(rat(a|e|i|u|om|ama)|obro(k|ka|ku|kom|ci|cima))(?!\p{L})/iu
     const anuitetOrObrok = /(?<!\p{L})(anuitet\p{L}*|obro(k|ka|ku|kom|ci|cima))(?!\p{L})/iu
     const jednakeRate = /^Jednake rate glavnice/
     const repaymentChoice = /^(Anuitet, isti svaki mjesec|Piše u ugovoru ili otplatnom planu)/
-    const annuityLoan = sentencesOf(wordsFor('annuity'), samples)
-    const equalPrincipalLoan = sentencesOf(wordsFor('equal-principal'), samples)
+    const annuityLoan = [...sentencesOf(wordsFor('annuity'), samples), ...sentencesOf(sharedWordsFor('annuity'), samples)]
+    const equalPrincipalLoan = [...sentencesOf(wordsFor('equal-principal'), samples), ...sentencesOf(sharedWordsFor('equal-principal'), samples)]
     const overviewCard = (repayment: 'annuity' | 'equal-principal') => [overview.card.noPlan[repayment]]
 
     expect(annuityLoan.filter((sentence) => rataOrObrok.test(sentence) && !jednakeRate.test(sentence))).toEqual([])

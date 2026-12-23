@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { triedRate, whatIfChange } from '../src/apps/loans/bankLoans/domain/whatIf'
 import { savedTries, tryName } from '../src/apps/loans/bankLoans/presentation/savedTries'
+import { hr as bankLoanHr } from '../src/apps/loans/bankLoans/application/words'
 import { hr, words } from '../src/apps/loans/bankLoans/presentation/words'
 import { NO_COSTS } from '../src/apps/loans/scenarios/domain/loanScenario'
 import { scenarioOutcome } from '../src/apps/loans/scenarios/domain/scenarioOutcome'
@@ -54,9 +55,9 @@ describe("the tries saved on a loan's page", () => {
     const [tried] = savedTries(workbook.bankLoans[0]!, [earlier], TODAY)
 
     expect(tried!.title).toBe('Term change, 15 y left from 20 Nov 2026')
-    expect(tryName(term, words)).toBe(tried!.title)
+    expect(tryName(term, 'annuity')).toBe(tried!.title)
     expect(words.whatIf.kinds.term).toBe('Term change')
-    expect([hr.whatIf.kinds.term, hr.whatIf.termName('15 g.', '20. 11. 2026.')]).toEqual(['Promjena roka', 'Promjena roka, još 15 g. od 20. 11. 2026.'])
+    expect([hr.whatIf.kinds.term, bankLoanHr.tryNames.term('15 g.', '20. 11. 2026.')]).toEqual(['Promjena roka', 'Promjena roka, još 15 g. od 20. 11. 2026.'])
   })
 
   it('keeps no try of another loan', () => {

@@ -1,9 +1,4 @@
-import type { ChangeFaults, CostFaults } from '../domain/changeTexts'
-import type { OfferFaults } from '../domain/offerTexts'
-import { loanTermsErrors, words as bankWords } from '../../bankLoans/presentation/words'
-import { MOST_INSTALMENTS } from '../../workbook/domain/bankLoanReading'
-import { words as loansWords } from '../../words'
-import { civilDate } from '../../../../shared/calendar/civilDate'
+import { en as scenarioEn, hr as scenarioHr } from '../application/words'
 import { language } from '../../../../shared/text/language'
 import type { EnglishForms, Translation } from '../../../../shared/text/translation'
 import { withFullStop } from '../../../../shared/text/withFullStop'
@@ -14,8 +9,6 @@ import { withFullStop } from '../../../../shared/text/withFullStop'
 // An extra payment is prijevremena otplata, a scenario scenarij and a move to another bank prelazak u drugu banku.
 // A name the reader typed cannot be inflected, so it stands in „…” quotes.
 // A Croatian day or month, such as 20. 3. 2029. or ožujak 2048., ends with its own full stop, so a sentence that ends on one adds none.
-
-type ChangeKind = 'extra-payment' | 'regular-extra-payment' | 'rate-change' | 'move' | 'term-change'
 
 export const en = {
   title: 'Scenarios',
@@ -120,7 +113,7 @@ export const en = {
     lessInterest: (amount: string) => `${amount} less interest`,
     moreInterest: (amount: string) => `${amount} more interest`,
     sameInterest: 'the same interest',
-    copyName: (name: string) => `Copy of ${name}`,
+    copyName: scenarioEn.copyName,
     copied: 'Scenario copied',
     deleted: 'Scenario deleted',
     notCopied: 'Not copied',
@@ -136,7 +129,6 @@ export const en = {
     rate: 'Yearly rate, %',
     years: 'Years',
     months: 'Months',
-    termError: 'From 1 month to 50 years, the months from 0 to 11',
     more: 'More terms',
     moreHelp: 'Nothing here changes a figure until you fill it in.',
     moreWrong: 'A field here is not filled in right.',
@@ -146,17 +138,10 @@ export const en = {
     firstInstalmentHelp: 'Left blank, a month after the payout.',
     fixedFor: 'Fixed for, years',
     fixedForHelp: 'Blank keeps it fixed to the end.',
-    fixedForError: 'Whole years shorter than the term',
     thenVariable: 'Then variable, %',
     changes: 'Extra payments and later changes',
     eksFlag: "EKS differs from the bank's",
-    kinds: {
-      'extra-payment': 'Extra payment',
-      'regular-extra-payment': 'Regular extra payment',
-      'rate-change': 'Rate change',
-      move: 'Move to another bank',
-      'term-change': 'Term change',
-    } satisfies Record<ChangeKind, string>,
+    kinds: scenarioEn.changeKinds,
     remove: (kind: string) => `Remove ${kind.toLowerCase()}`,
     unfinished: 'Not finished yet',
     amount: 'Amount',
@@ -166,7 +151,6 @@ export const en = {
     year: 'Year',
     until: 'Until',
     untilHelp: 'Left blank, it runs until the loan is paid off.',
-    untilError: 'On or after the first payment',
     effect: 'After each payment',
     rateType: 'Rate',
     plusPoints: (count: number): EnglishForms => ({ one: '+1 point', other: `+${count} points` }),
@@ -177,10 +161,8 @@ export const en = {
     monthly: 'Costs each month',
     yearly: 'Costs each year',
     costsHelp: 'Such as the processing fee, the valuation and insurance.',
-    costError: 'An amount of zero or more with at most two decimals',
     chooseDue: 'Choose a due date',
     searchDue: 'Search due dates',
-    dueError: 'Choose a due date',
     bankEks: 'EKS the bank printed, %',
     bankEksHelp: 'Left blank, Kuna shows its own estimate alone.',
     outcome: 'This offer',
@@ -321,7 +303,7 @@ export const hr: Translation<typeof en> = {
     lessInterest: (amount) => `${amount} manje kamate`,
     moreInterest: (amount) => `${amount} više kamate`,
     sameInterest: 'ista kamata',
-    copyName: (name) => `${name} (kopija)`,
+    copyName: scenarioHr.copyName,
     copied: 'Scenarij je kopiran',
     deleted: 'Scenarij je obrisan',
     notCopied: 'Nije kopirano',
@@ -337,7 +319,6 @@ export const hr: Translation<typeof en> = {
     rate: 'Godišnja kamatna stopa, %',
     years: 'Godine',
     months: 'Mjeseci',
-    termError: 'Od 1 mjeseca do 50 godina, mjeseci od 0 do 11',
     more: 'Više uvjeta',
     moreHelp: 'Ništa ovdje ne mijenja izračun dok ga ne ispunite.',
     moreWrong: 'Jedno polje ovdje nije dobro ispunjeno.',
@@ -347,17 +328,10 @@ export const hr: Translation<typeof en> = {
     firstInstalmentHelp: 'Ako ostane prazno, mjesec dana nakon isplate.',
     fixedFor: 'Fiksna, godina',
     fixedForHelp: 'Prazno znači fiksna do kraja.',
-    fixedForError: 'Cijele godine, kraće od roka otplate',
     thenVariable: 'Zatim promjenjiva, %',
     changes: 'Prijevremene otplate i kasnije promjene',
     eksFlag: 'EKS se razlikuje od bankina',
-    kinds: {
-      'extra-payment': 'Prijevremena otplata',
-      'regular-extra-payment': 'Redovita prijevremena otplata',
-      'rate-change': 'Promjena kamatne stope',
-      move: 'Prelazak u drugu banku',
-      'term-change': 'Promjena roka',
-    },
+    kinds: scenarioHr.changeKinds,
     remove: (kind) => `Ukloni: ${kind.toLowerCase()}`,
     unfinished: 'Još nije dovršeno',
     amount: 'Iznos',
@@ -367,7 +341,6 @@ export const hr: Translation<typeof en> = {
     year: 'Godišnje',
     until: 'Do',
     untilHelp: 'Ako ostane prazno, traje do otplate kredita.',
-    untilError: 'Na dan prve otplate ili kasnije',
     effect: 'Nakon svake otplate',
     rateType: 'Kamatna stopa',
     plusPoints: (count) => ({ one: `+${count} postotni bod`, few: `+${count} postotna boda`, other: `+${count} postotnih bodova` }),
@@ -378,10 +351,8 @@ export const hr: Translation<typeof en> = {
     monthly: 'Mjesečni troškovi',
     yearly: 'Godišnji troškovi',
     costsHelp: 'Na primjer naknada za obradu, procjena nekretnine i osiguranje.',
-    costError: 'Iznos od nule naviše s najviše dvije decimale',
     chooseDue: 'Odaberi dospijeće',
     searchDue: 'Pretraži dospijeća',
-    dueError: 'Odaberi dospijeće',
     bankEks: 'EKS koji je banka navela, %',
     bankEksHelp: 'Ako ostane prazno, Kuna prikazuje samo svoju procjenu.',
     outcome: 'Ova ponuda',
@@ -418,52 +389,3 @@ export const hr: Translation<typeof en> = {
 }
 
 export const words = language === 'hr' ? hr : en
-
-/** The sentence under each cost field that is wrong, or null. */
-export function costErrors(faults: CostFaults): Readonly<Record<keyof CostFaults, string | null>> {
-  const text = (wrong: boolean): string | null => (wrong ? words.editor.costError : null)
-  return { upfront: text(faults.upfront), monthly: text(faults.monthly), yearly: text(faults.yearly) }
-}
-
-type ChangeField = Exclude<keyof ChangeFaults, 'costs'>
-
-/** The sentence under each field of a change that is wrong, or null, for the fields its kind shows. */
-export type ChangeErrors = Readonly<Partial<Record<ChangeField | keyof CostFaults, string | null>>>
-
-const EXAMPLE_DAY = civilDate(2027, 3, 1)
-
-const CHANGE_FAULTS: Readonly<Record<NonNullable<ChangeFaults[ChangeField]>, () => string>> = {
-  'no-amount': () => loansWords.form.anAmount,
-  'no-date': () => loansWords.form.aDate(EXAMPLE_DAY),
-  'before-payout': () => bankWords.extraDialog.afterPayout,
-  'no-due': () => words.editor.dueError,
-  'before-start': () => words.editor.untilError,
-  'no-rate': () => bankWords.rateFields.rateError,
-  'no-count': () => bankWords.loanForm.instalmentsError,
-  'too-many': () => bankWords.loanForm.tooMany(MOST_INSTALMENTS),
-}
-
-/** What a change's block says under each of its fields. */
-export function changeErrors(faults: ChangeFaults): ChangeErrors {
-  const { costs, ...fields } = faults
-  return {
-    ...Object.fromEntries(Object.entries(fields).map(([field, fault]) => [field, fault === null || fault === undefined ? null : CHANGE_FAULTS[fault]()])),
-    ...(costs === undefined ? {} : costErrors(costs)),
-  }
-}
-
-/** The sentence under each field of an offer that is wrong, or null. */
-export type OfferErrors = Readonly<Record<keyof OfferFaults, string | null>>
-
-/** What the offer's fields say under each that is wrong. */
-export function offerErrors(faults: OfferFaults): OfferErrors {
-  const rateError = (fault: 'no-rate' | null): string | null => (fault === null ? null : bankWords.rateFields.rateError)
-  return {
-    ...loanTermsErrors(faults),
-    rate: rateError(faults.rate),
-    term: faults.term === null ? null : words.editor.termError,
-    fixedYears: faults.fixedYears === null ? null : words.editor.fixedForError,
-    thenVariable: rateError(faults.thenVariable),
-    bankEks: rateError(faults.bankEks),
-  }
-}

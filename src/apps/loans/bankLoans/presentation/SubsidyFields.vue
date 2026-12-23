@@ -7,7 +7,7 @@ import type { SubsidyTexts } from '../domain/subsidyTexts'
 import MoneyInput from '../../../../shared/ui/MoneyInput.vue'
 import { words as loansWords } from '../../words'
 import { useLoanWords } from './useLoanWords'
-import { subsidyErrors } from './words'
+import { subsidyErrors } from '../application/words'
 
 /** A fixed monthly amount a third party, such as APN, pays of each instalment it covers, and who that is. */
 const texts = defineModel<SubsidyTexts>({ required: true })

@@ -29,12 +29,12 @@ import type { TriedChange } from '../../bankLoans/domain/whatIf'
 import { typedRate } from '../../bankLoans/domain/yearlyRate'
 import type { YearlyRate } from '../../bankLoans/domain/yearlyRate'
 import { tryName } from '../../bankLoans/presentation/savedTries'
-import { loanTermsErrors, shareChangeErrors, subsidyErrors, words as bankWords, wordsFor } from '../../bankLoans/presentation/words'
+import { loanTermsErrors, shareChangeErrors, subsidyErrors, words as bankWords } from '../../bankLoans/application/words'
 import { checkedExpectedPlan } from '../../informalLoans/domain/expectedPlan'
 import { INFORMAL_LOAN_WRITES, MOVEMENT_WRITES, newInformalLoan, newMovement, removeInformalLoan } from '../../informalLoans/application/informalLoanWrites'
 import { movementEntries, owningEntry, owningEntryAmong } from '../../informalLoans/application/movementEntries'
 import { copyScenario, newLoanScenario, removeScenario, saveScenario } from '../../scenarios/application/scenarioWrites'
-import { words as scenarioWords } from '../../scenarios/presentation/words'
+import { words as scenarioWords } from '../../scenarios/application/words'
 import { REPAYMENTS } from '../../workbook/domain/bankLoan'
 import type { BankLoan, LoanSubsidy } from '../../workbook/domain/bankLoan'
 import { EXTRA_PAYMENT_EFFECTS } from '../../workbook/domain/extraPayment'
@@ -442,7 +442,7 @@ function subsidyOf(monthly: number | null, payer: string, firstInstalment: numbe
   if (monthly === null) return null
   const texts = { monthly: amountText(monthly), payer, firstInstalment: countText(firstInstalment), instalments: countText(instalments) }
   const typed = typedSubsidy(texts, loanInstalments)
-  refuseOnErrors(subsidyErrors(typed.faults, loanInstalments, bankWords.subsidyFields))
+  refuseOnErrors(subsidyErrors(typed.faults, loanInstalments, bankWords.subsidyFaults))
   return typed.subsidy
 }
 
@@ -698,13 +698,13 @@ function planned(unit: UnitOfWork, { workbook, records }: OpenBooks<LoansBooks>,
         const loanBook = bankBookOf(field['loan'])
         if (loanBook.plan === null) throw new StepRefused(words.refusals.noPlan)
         const change = triedChangeOf(loanBook, field, day)
-        const scenario = newLoanScenario({ name: tryName(change, wordsFor(loanBook.loan.repayment)), start: { kind: 'loan', loan: loanBook.loan.id } })
+        const scenario = newLoanScenario({ name: tryName(change, loanBook.loan.repayment), start: { kind: 'loan', loan: loanBook.loan.id } })
         saveScenario(unit, records, scenario, [change], null)
         break
       }
       case 'copy-scenario': {
         const scenario = scenarioOf(field['scenario'])
-        const name = (field['name'] as string | null)?.trim() || scenarioWords.list.copyName(scenario.scenario.name)
+        const name = (field['name'] as string | null)?.trim() || scenarioWords.copyName(scenario.scenario.name)
         copyScenario(unit, scenario, name)
         break
       }

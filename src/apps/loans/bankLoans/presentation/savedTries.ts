@@ -1,6 +1,6 @@
 import type { ChangeLine } from '../../../../shared/ui/ChangeListCard.vue'
-import { wordsFor } from './words'
-import type { words } from './words'
+import { wordsFor as bankLoanWordsFor } from '../application/words'
+import type { BankLoan } from '../../workbook/domain/bankLoan'
 import { NO_COSTS } from '../../scenarios/domain/loanScenario'
 import { scenarioOutcome } from '../../scenarios/domain/scenarioOutcome'
 import { interestAboveBase, payoffMonthsLater } from '../../scenarios/domain/scenarioComparison'
@@ -21,14 +21,15 @@ export interface SavedTry extends ChangeLine {
 }
 
 /** What a try is called when What if saves it, and wherever a saved term change shows. */
-export function tryName(change: TriedChange, loanWords: typeof words): string {
+export function tryName(change: TriedChange, repayment: BankLoan['repayment']): string {
+  const loanWords = bankLoanWordsFor(repayment)
   switch (change.kind) {
     case 'extra-payment':
-      return loanWords.whatIf.extraName(formatMoney(change.amount), dayLabel(change.date), loanWords.extraDialog.effects[change.effect].label.toLowerCase())
+      return loanWords.tryNames.extra(formatMoney(change.amount), dayLabel(change.date), loanWords.effects[change.effect].label.toLowerCase())
     case 'rate-change':
-      return loanWords.whatIf.rateName(formatRate(fractionOf(change.rate)), dayLabel(change.from))
+      return loanWords.tryNames.rate(formatRate(fractionOf(change.rate)), dayLabel(change.from))
     case 'term-change':
-      return loanWords.whatIf.termName(spanOf(change.instalments), dayLabel(change.from))
+      return loanWords.tryNames.term(spanOf(change.instalments), dayLabel(change.from))
   }
 }
 
@@ -38,14 +39,14 @@ export function tryName(change: TriedChange, loanWords: typeof words): string {
  * A try of one term change takes its name from the change, whatever name the file keeps.
  */
 export function savedTries(book: BankLoanBook, scenarios: readonly ScenarioBook[], today: CivilDate): SavedTry[] {
-  const loanWords = wordsFor(book.loan.repayment)
+  const effects = bankLoanWordsFor(book.loan.repayment).effects
   const plan = asItStands(book)
   const stands = plan === null ? null : scenarioOutcome(plan, today)
   return scenarios
     .filter(({ scenario }) => scenario.start.kind === 'loan' && scenario.start.loan === book.loan.id)
     .map((kept) => {
       const worked = workedScenario(scenarioKey(kept.scenario), kept.scenario.name, kept, { ...book, costs: NO_COSTS }, kept.changes, today)
-      const summary = triedSummary(worked, loanWords.extraDialog.effects)
+      const summary = triedSummary(worked, effects)
       const outcome = worked.outcome
       const months = stands === null || outcome === null ? null : payoffMonthsLater(stands.payoff, outcome.payoff)
       const effect =
@@ -55,7 +56,7 @@ export function savedTries(book: BankLoanBook, scenarios: readonly ScenarioBook[
             ? null
             : [interestAgainst(interestAboveBase(outcome, stands)), ...(months === null || months === 0 ? [] : [spanText(months)])].join(', ')
       const [only] = kept.changes
-      const title = kept.changes.length === 1 && only?.kind === 'term-change' ? tryName(only, loanWords) : kept.scenario.name
+      const title = kept.changes.length === 1 && only?.kind === 'term-change' ? tryName(only, book.loan.repayment) : kept.scenario.name
       return { key: worked.key, title, detail: effect === null ? summary : `${summary} ${effect}`, kept }
     })
 }

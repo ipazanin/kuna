@@ -28,7 +28,8 @@ import type { RateTexts } from './RateFields.vue'
 import SubsidyFields from './SubsidyFields.vue'
 import { words as loansWords } from '../../words'
 import { provideLoanWords } from './useLoanWords'
-import { loanTermsErrors, words } from './words'
+import { words } from './words'
+import { loanTermsErrors } from '../application/words'
 import { useTried } from '../../../../shared/ui/useTried'
 
 /**

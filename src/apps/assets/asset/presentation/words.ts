@@ -1,6 +1,4 @@
-import { civilDate } from '../../../../shared/calendar/civilDate'
-import type { PartChangeFaults } from '../../../../shared/money/yourPart'
-import { words as assetsWords } from '../../words'
+import { en as assetEn, hr as assetHr } from '../application/words'
 import { language } from '../../../../shared/text/language'
 import type { EnglishForms, Translation } from '../../../../shared/text/translation'
 
@@ -8,7 +6,7 @@ import type { EnglishForms, Translation } from '../../../../shared/text/translat
 // A stavka imovine is feminine, so what refers to it is njezin and ona.
 
 export const en = {
-  asset: 'Asset',
+  asset: assetEn.asset,
   allAssets: 'All assets',
   addValuation: 'Add a valuation',
   edit: 'Edit',
@@ -75,26 +73,26 @@ export const en = {
     addTitle: 'Add an asset',
     editTitle: 'Edit an asset',
     description: "What it is, when you bought it and what you paid. A flat's region and a car's first registration let Kuna estimate what it is worth today.",
-    name: 'Name',
+    name: assetEn.fields.name,
     namePlaceholder: 'Flat in Zagreb',
     nameError: 'Give the asset a name',
-    kind: 'Kind',
-    bought: 'Bought on',
-    price: 'Price paid',
+    kind: assetEn.fields.kind,
+    bought: assetEn.fields.bought,
+    price: assetEn.fields.price,
     anAmount: 'An amount above zero with at most two decimals',
     priceNeedsBought: 'Give the day it was bought with the price',
     priceHelp: 'In euros, so a price paid in kuna is divided by 7.53450.',
-    region: 'Region for the house price index',
+    region: assetEn.fields.region,
     noRegion: 'No region',
-    firstRegistration: 'First registration',
+    firstRegistration: assetEn.fields.firstRegistration,
     firstRegistrationHelp: 'The customs table counts its months from this day.',
-    loan: 'The bank loan on it',
+    loan: assetEn.fields.loan,
     noLoan: 'No loan',
     notInLoans: 'Not in Loans now',
     loansNotSetUp: 'Set up Loans to pick a loan',
     loansOpening: 'Loans is still opening',
     loansFailed: 'Loans did not open, so no loan can be picked',
-    share: 'Your part',
+    share: assetEn.fields.share,
     shareHelp: 'In percent, blank when it is all yours. A later change, such as buying out the other owner, goes on its page.',
     delete: 'Delete',
     added: 'Asset added',
@@ -105,10 +103,10 @@ export const en = {
     addTitle: 'Add a valuation',
     changeTitle: 'Edit a valuation',
     description: (asset: string) => `What ${asset} was worth on a day, such as a bank's appraisal or your own guess.`,
-    date: 'Date',
+    date: assetEn.fields.date,
     notBeforeBought: 'Not before the day it was bought',
     sharesDay: 'Another valuation is on this day',
-    value: 'Value',
+    value: assetEn.fields.value,
     anAmount: 'An amount of zero or more with at most two decimals',
     noteHelp: "Such as the bank's appraisal or my guess",
     delete: 'Delete',
@@ -120,10 +118,8 @@ export const en = {
     addTitle: 'Add a change of your part',
     changeTitle: 'Edit a change of your part',
     description: (asset: string) => `Your part of ${asset} from a day on, such as all of it once you buy out the other owner.`,
-    from: 'From',
-    notBeforeBought: 'Not before the day it was bought',
-    sharesDay: 'Another change is from this day',
-    share: 'Your part',
+    from: assetEn.fields.from,
+    share: assetEn.fields.share,
     shareHelp: 'In percent. 100 is all of it.',
     noteHelp: 'Such as bought out my brother',
     delete: 'Delete',
@@ -134,7 +130,7 @@ export const en = {
 }
 
 export const hr: Translation<typeof en> = {
-  asset: 'Imovina',
+  asset: assetHr.asset,
   allAssets: 'Sva imovina',
   addValuation: 'Dodaj procjenu',
   edit: 'Uredi',
@@ -208,26 +204,26 @@ export const hr: Translation<typeof en> = {
     addTitle: 'Dodaj imovinu',
     editTitle: 'Uredi imovinu',
     description: 'Što je, kad ste je kupili i koliko ste platili. Uz područje stana i prvu registraciju automobila Kuna procjenjuje koliko danas vrijede.',
-    name: 'Naziv',
+    name: assetHr.fields.name,
     namePlaceholder: 'Stan u Zagrebu',
     nameError: 'Upiši naziv imovine',
-    kind: 'Vrsta',
-    bought: 'Datum kupnje',
-    price: 'Plaćena cijena',
+    kind: assetHr.fields.kind,
+    bought: assetHr.fields.bought,
+    price: assetHr.fields.price,
     anAmount: 'Iznos veći od nule s najviše dvije decimale',
     priceNeedsBought: 'Uz cijenu upišite i datum kupnje',
     priceHelp: 'U eurima, pa se cijena plaćena u kunama dijeli s 7,53450.',
-    region: 'Područje za indeks cijena stambenih objekata',
+    region: assetHr.fields.region,
     noRegion: 'Bez područja',
-    firstRegistration: 'Prva registracija',
+    firstRegistration: assetHr.fields.firstRegistration,
     firstRegistrationHelp: 'Carinska tablica broji mjesece od tog dana.',
-    loan: 'Kredit na ovoj imovini',
+    loan: assetHr.fields.loan,
     noLoan: 'Bez kredita',
     notInLoans: 'Trenutačno nije u Kreditima',
     loansNotSetUp: 'Postavi Kredite za odabir kredita',
     loansOpening: 'Krediti se još otvaraju',
     loansFailed: 'Krediti se nisu otvorili, pa se kredit ne može odabrati',
-    share: 'Vaš dio',
+    share: assetHr.fields.share,
     shareHelp: 'U postotku, prazno ako je sve vaše. Kasnija promjena, na primjer otkup dijela drugog vlasnika, unosi se na njezinoj stranici.',
     delete: 'Obriši',
     added: 'Imovina je dodana',
@@ -238,10 +234,10 @@ export const hr: Translation<typeof en> = {
     addTitle: 'Dodaj procjenu',
     changeTitle: 'Uredi procjenu',
     description: (asset) => `Koliko je „${asset}” vrijedilo na neki dan, na primjer prema procjeni banke ili vašoj.`,
-    date: 'Datum',
+    date: assetHr.fields.date,
     notBeforeBought: 'Ne prije datuma kupnje',
     sharesDay: 'Na taj dan već postoji procjena',
-    value: 'Vrijednost',
+    value: assetHr.fields.value,
     anAmount: 'Iznos od nule naviše s najviše dvije decimale',
     noteHelp: 'Na primjer procjena banke ili moja procjena',
     delete: 'Obriši',
@@ -253,10 +249,8 @@ export const hr: Translation<typeof en> = {
     addTitle: 'Dodaj promjenu vašeg dijela',
     changeTitle: 'Uredi promjenu vašeg dijela',
     description: (asset) => `Vaš dio „${asset}” od nekog dana nadalje, na primjer sve nakon otkupa dijela drugog vlasnika.`,
-    from: 'Od',
-    notBeforeBought: 'Ne prije datuma kupnje',
-    sharesDay: 'Od tog dana već postoji promjena',
-    share: 'Vaš dio',
+    from: assetHr.fields.from,
+    share: assetHr.fields.share,
     shareHelp: 'U postotku. 100 je sve.',
     noteHelp: 'Na primjer otkup bratova dijela',
     delete: 'Obriši',
@@ -267,9 +261,3 @@ export const hr: Translation<typeof en> = {
 }
 
 export const words = language === 'hr' ? hr : en
-
-/** What each field of a change of your part says is wrong with it, null for a field that is fine. */
-export function shareChangeErrors(faults: PartChangeFaults): Readonly<Record<keyof PartChangeFaults, string | null>> {
-  const from = { 'no-date': assetsWords.form.aDate(civilDate(2026, 3, 1)), 'before-start': words.shareDialog.notBeforeBought, 'same-day': words.shareDialog.sharesDay } as const
-  return { from: faults.from === null ? null : from[faults.from], share: faults.share === null ? null : assetsWords.form.aPart }
-}

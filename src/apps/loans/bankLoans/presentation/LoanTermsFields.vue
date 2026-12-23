@@ -9,7 +9,7 @@ import MoneyInput from '../../../../shared/ui/MoneyInput.vue'
 import { words as loansWords } from '../../words'
 import RepaymentChoice from './RepaymentChoice.vue'
 import { useLoanWords } from './useLoanWords'
-import { loanTermsErrors } from './words'
+import { loanTermsErrors } from '../application/words'
 
 /** What a bank loan's plan cannot do without: the amount, how it is repaid, the instalments and the two days. */
 const texts = defineModel<LoanTermsTexts>({ required: true })

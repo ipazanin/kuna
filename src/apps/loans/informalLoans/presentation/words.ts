@@ -1,3 +1,4 @@
+import { en as informalEn, hr as informalHr } from '../application/words'
 import { language } from '../../../../shared/text/language'
 import type { EnglishForms, Translation } from '../../../../shared/text/translation'
 
@@ -86,8 +87,8 @@ export const en = {
     counterparty: 'Who it is with',
     counterpartyPlaceholder: 'Ana',
     whoOwes: 'Who owes',
-    youOweThem: 'You owe them',
-    theyOweYou: 'They owe you',
+    youOweThem: informalEn.directions['you-owe'],
+    theyOweYou: informalEn.directions['owed-to-you'],
     opening: 'Owed at the start',
     openingError: 'Zero or more, with at most two decimals',
     start: 'Starts on',
@@ -217,8 +218,8 @@ export const hr: Translation<typeof en> = {
     counterparty: 'S kim',
     counterpartyPlaceholder: 'Ana',
     whoOwes: 'Tko duguje',
-    youOweThem: 'Vi dugujete',
-    theyOweYou: 'Vama se duguje',
+    youOweThem: informalHr.directions['you-owe'],
+    theyOweYou: informalHr.directions['owed-to-you'],
     opening: 'Dug na početku',
     openingError: 'Nula ili više, s najviše dvije decimale',
     start: 'Datum početka',

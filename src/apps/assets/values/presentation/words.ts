@@ -1,3 +1,4 @@
+import { en as valueEn, hr as valueHr } from '../application/words'
 import { language } from '../../../../shared/text/language'
 import { withFullStop } from '../../../../shared/text/withFullStop'
 import type { CroatianForms, EnglishForms, Translation } from '../../../../shared/text/translation'
@@ -10,8 +11,8 @@ import type { CroatianForms, EnglishForms, Translation } from '../../../../share
 type Base = 'valuation' | 'price'
 
 export const en = {
-  kinds: { home: 'Flat or house', car: 'Car', other: 'Other' },
-  regions: { zagreb: 'City of Zagreb', adriatic: 'Adriatic', rest: 'Rest of Croatia' },
+  kinds: valueEn.kinds,
+  regions: valueEn.regions,
   quarter: (year: number, quarter: number) => `${year} Q${quarter}`,
   months: (count: number): EnglishForms => ({ one: '1 month', other: `${count} months` }),
   valuation: (date: string) => `Valuation of ${date}`,
@@ -30,8 +31,8 @@ export const en = {
 }
 
 export const hr: Translation<typeof en> = {
-  kinds: { home: 'Stan ili kuća', car: 'Automobil', other: 'Ostalo' },
-  regions: { zagreb: 'Grad Zagreb', adriatic: 'Jadran', rest: 'Ostatak Hrvatske' },
+  kinds: valueHr.kinds,
+  regions: valueHr.regions,
   quarter: (year, quarter) => `${quarter}. tromjesečje ${year}.`,
   months: (count): CroatianForms => ({ one: `${count} mjeseca`, few: `${count} mjeseca`, other: `${count} mjeseci` }),
   valuation: (date) => `Procjena od ${date}`,

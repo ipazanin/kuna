@@ -2,7 +2,8 @@
 import { computed } from 'vue'
 import UFormField from '@nuxt/ui/components/FormField.vue'
 
-import { costErrors, words } from './words'
+import { words } from './words'
+import { costErrors } from '../application/words'
 import { typedCosts } from '../domain/changeTexts'
 import type { CostTexts } from '../domain/changeTexts'
 import { words as loansWords } from '../../words'

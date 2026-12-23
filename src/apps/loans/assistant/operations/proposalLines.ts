@@ -1,17 +1,17 @@
-import { words as bankWords } from '../../bankLoans/presentation/words'
+import { words as bankWords } from '../../bankLoans/application/words'
 import { instalmentAgreement, instalmentFrom } from '../../bankLoans/domain/instalmentAgreement'
 import type { PlanRow } from '../../bankLoans/domain/loanPlan'
 import { fractionOf } from '../../bankLoans/domain/yearlyRate'
 import type { YearlyRate } from '../../bankLoans/domain/yearlyRate'
 import { MOVEMENT_KIND_NAMES } from '../../informalLoans/presentation/informalLoanView'
-import { words as informalWords } from '../../informalLoans/presentation/words'
+import { words as informalWords } from '../../informalLoans/application/words'
 import { eksWarning } from '../../scenarios/application/eksWarning'
 import { offerEks } from '../../scenarios/domain/effectiveRate'
 import type { LoanChange, LoanCosts, LoanScenario, ScenarioChange } from '../../scenarios/domain/loanScenario'
 import { offerBase, scenarioPlan } from '../../scenarios/domain/scenarioPlan'
 import { refusalText, spanOf } from '../../scenarios/presentation/scenarioComparison'
 import { changeSummary } from '../../scenarios/presentation/scenariosView'
-import { words as scenarioWords } from '../../scenarios/presentation/words'
+import { words as scenarioWords } from '../../scenarios/application/words'
 import { lastCoveredInstalment } from '../../workbook/domain/bankLoan'
 import type { BankLoan, InterimInterest, LoanSubsidy } from '../../workbook/domain/bankLoan'
 import type { ExtraPayment } from '../../workbook/domain/extraPayment'
@@ -89,9 +89,9 @@ function shownValue(kind: RecordKind<unknown>, field: string, record: ProposedRe
   if (value === null || value === undefined || value === '') return null
   if (kind.name === LOAN_SCENARIO_RECORDS.name && field === 'start') return startShown(record as unknown as LoanScenario, namesOf)
   if (kind.name === INFORMAL_LOAN_RECORDS.name && field === 'start') return dayLabel(value as CivilDate)
-  if (kind.name === INFORMAL_LOAN_RECORDS.name && field === 'direction') return value === 'you-owe' ? informalWords.loanForm.youOweThem : informalWords.loanForm.theyOweYou
+  if (kind.name === INFORMAL_LOAN_RECORDS.name && field === 'direction') return informalWords.directions[value as InformalLoan['direction']]
   if (kind.name === MOVEMENT_RECORDS.name && field === 'kind') return MOVEMENT_KIND_NAMES[value as keyof typeof MOVEMENT_KIND_NAMES]
-  if (kind.name === SCENARIO_CHANGE_RECORDS.name && field === 'kind') return scenarioWords.editor.kinds[value as ScenarioChange['kind']]
+  if (kind.name === SCENARIO_CHANGE_RECORDS.name && field === 'kind') return scenarioWords.changeKinds[value as ScenarioChange['kind']]
   const share = field === 'share' ? (record as Partial<Pick<LoanShare, 'share'>>).share : undefined
   if (share !== undefined) return percentText(share)
   const money = moneyIn(kind, field, record)
@@ -101,11 +101,11 @@ function shownValue(kind: RecordKind<unknown>, field: string, record: ProposedRe
     case 'rate':
       return rateShown(value as YearlyRate)
     case 'rateType':
-      return bankWords.changes.rateTypes[value as 'fixed' | 'variable']
+      return bankWords.rateTypes[value as 'fixed' | 'variable']
     case 'repayment':
-      return bankWords.loanForm.repayments[value as BankLoan['repayment']]
+      return bankWords.repayments[value as BankLoan['repayment']]
     case 'effect':
-      return bankWords.extraDialog.effects[value as 'shorter-term' | 'lower-instalment'].label
+      return bankWords.effects[value as 'shorter-term' | 'lower-instalment'].label
     case 'every':
       return words.proposals.every[value as 'month' | 'year']
     case 'interimInterest': {
@@ -135,7 +135,7 @@ function shownValue(kind: RecordKind<unknown>, field: string, record: ProposedRe
  */
 function labelOf(kind: RecordKind<unknown>, record: ProposedRecord, fallback: string, namesOf: ReadonlyMap<unknown, string>): string {
   if (typeof record['name'] === 'string' && record['name'] !== '') return record['name']
-  if (kind.name === SCENARIO_CHANGE_RECORDS.name) return changeSummary(record as unknown as ScenarioChange, bankWords.extraDialog.effects)
+  if (kind.name === SCENARIO_CHANGE_RECORDS.name) return changeSummary(record as unknown as ScenarioChange, bankWords.effects)
   return namesOf.get(record['loan']) ?? namesOf.get(record['scenario']) ?? fallback
 }
 

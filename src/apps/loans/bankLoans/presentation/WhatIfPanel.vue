@@ -130,7 +130,7 @@ function apply(outcome: ExtraPaymentOutcome): void {
 async function saveTry(change: TriedChange, key: string): Promise<void> {
   const records = store.state.records
   if (records === null) return
-  const name = tryName(change, loanWords.value)
+  const name = tryName(change, props.book.loan.repayment)
   const scenario = newLoanScenario({ name, start: { kind: 'loan', loan: props.book.loan.id } })
   await writes.write(loanWords.value.savedTries.saved, (unit) => saveScenario(unit, records, scenario, [change], null), {
     description: loanWords.value.savedTries.named(name),

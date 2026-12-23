@@ -6,7 +6,7 @@ import USwitch from '@nuxt/ui/components/Switch.vue'
 
 import CostFields from './CostFields.vue'
 import { words } from './words'
-import type { OfferErrors } from './words'
+import type { OfferErrors } from '../application/words'
 import type { OfferTexts } from '../domain/offerTexts'
 import FoldBlock from '../../bankLoans/presentation/FoldBlock.vue'
 import RateInput from '../../bankLoans/presentation/RateInput.vue'

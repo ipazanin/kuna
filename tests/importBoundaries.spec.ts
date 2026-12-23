@@ -199,9 +199,6 @@ const OPERATIONS_ON_PRESENTATION = [
 
 /** What the chat's operations still read from a presentation words file, a list that only shrinks. */
 const OPERATIONS_ON_PRESENTATION_WORDS = [
-  'src/apps/assets/assistant/operations/assetsOperations.ts -> src/apps/assets/asset/presentation/words.ts',
-  'src/apps/assets/assistant/operations/proposalLines.ts -> src/apps/assets/asset/presentation/words.ts',
-  'src/apps/assets/assistant/operations/proposalLines.ts -> src/apps/assets/values/presentation/words.ts',
   'src/apps/company/assistant/operations/accountOperations.ts -> src/apps/company/accounts/presentation/words.ts',
   'src/apps/company/assistant/operations/categoryOperations.ts -> src/apps/company/categories/presentation/words.ts',
   'src/apps/company/assistant/operations/invoicingLines.ts -> src/apps/company/billingPlan/presentation/words.ts',
@@ -233,12 +230,6 @@ const OPERATIONS_ON_PRESENTATION_WORDS = [
   'src/apps/investments/assistant/operations/proposalLines.ts -> src/apps/investments/tax/presentation/words.ts',
   'src/apps/investments/assistant/operations/proposalLines.ts -> src/apps/investments/transactions/presentation/words.ts',
   'src/apps/investments/assistant/operations/transactionOperations.ts -> src/apps/investments/transactions/presentation/words.ts',
-  'src/apps/loans/assistant/operations/loansOperations.ts -> src/apps/loans/bankLoans/presentation/words.ts',
-  'src/apps/loans/assistant/operations/loansOperations.ts -> src/apps/loans/scenarios/presentation/words.ts',
-  'src/apps/loans/assistant/operations/offerOperation.ts -> src/apps/loans/scenarios/presentation/words.ts',
-  'src/apps/loans/assistant/operations/proposalLines.ts -> src/apps/loans/bankLoans/presentation/words.ts',
-  'src/apps/loans/assistant/operations/proposalLines.ts -> src/apps/loans/informalLoans/presentation/words.ts',
-  'src/apps/loans/assistant/operations/proposalLines.ts -> src/apps/loans/scenarios/presentation/words.ts',
   'src/apps/spending/assistant/operations/proposalLines.ts -> src/apps/spending/accounts/presentation/sourceHandoverWords.ts',
   'src/apps/spending/assistant/operations/proposalLines.ts -> src/apps/spending/accounts/presentation/sourcesInWords.ts',
   'src/apps/spending/assistant/operations/proposalLines.ts -> src/apps/spending/accounts/presentation/startDayMoveWords.ts',
@@ -706,15 +697,38 @@ describe('import boundaries', () => {
       expect(SOURCE_FILES.filter((file) => /\/assistant\//.test(file) && /\.ts$/.test(file) && !/words\.ts$/.test(file)).length).toBeGreaterThanOrEqual(6)
     })
 
-    it('loads no secrets, no Google, no store and no books through anything it imports', () => {
+    /** Whether chat code may not load a file. Of an app's application folder it may load only the words files. */
+    const outOfReach = (file: string): boolean =>
+      /^src\/shared\/(secrets|google|sync)\/|^src\/shared\/storage\/(application|infrastructure|presentation)\/|^src\/apps\/.*\/infrastructure\//.test(file) ||
+      (/^src\/apps\/.*\/application\//.test(file) && !/\/application\/(?:[^/]+\/)*(?:words|\w+Words)\.ts$/.test(file))
+
+    /** Every file chat code loads, through every static import of a file it loads. */
+    function chatLoaded(): ReadonlySet<string> {
       const loaded = new Set(SOURCE_FILES.filter(CHAT_CODE))
       for (const file of loaded) {
         for (const entry of IMPORTS) {
           if (entry.from === file && entry.target !== null && !entry.dynamic && !entry.typeOnly) loaded.add(entry.target)
         }
       }
-      const outOfReach = /^src\/shared\/(secrets|google|sync)\/|^src\/shared\/storage\/(application|infrastructure|presentation)\/|^src\/apps\/.*\/(application|infrastructure)\//
-      expect([...loaded].filter((file) => outOfReach.test(file))).toEqual([])
+      return loaded
+    }
+
+    it("loads no secrets, no Google, no store and no books through anything it imports, and of an app's application folder only its words files", () => {
+      expect([...chatLoaded()].filter(outOfReach)).toEqual([])
+    })
+
+    it("lets chat code load an app's application words and nothing else of that folder", () => {
+      const words = ['src/apps/loans/informalLoans/application/words.ts', 'src/apps/company/packs/hr-doo/application/planWords.ts']
+      const closed = [
+        'src/apps/loans/informalLoans/application/informalLoanWrites.ts',
+        'src/apps/loans/workbook/application/loansStore.ts',
+        'src/apps/loans/informalLoans/application/wordsStore.ts',
+        'src/apps/loans/assistant/infrastructure/words.ts',
+        'src/shared/storage/application/words.ts',
+      ]
+      expect(words.filter(outOfReach)).toEqual([])
+      expect(closed.filter((file) => !outOfReach(file))).toEqual([])
+      expect([...chatLoaded()].filter((file) => /^src\/apps\/.*\/application\//.test(file)).length).toBeGreaterThan(0)
     })
 
     it('reads a store only through what an app hands in, and imports no writes', () => {
