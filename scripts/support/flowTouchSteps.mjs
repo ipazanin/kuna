@@ -100,7 +100,6 @@ import {
   spendingAccountStartDayFlowIn,
   spendingAddToCompanyFlowIn,
   spendingAddToLoansFlowIn,
-  spendingEntryPaidForYouFlowIn,
   spendingAssetLinkFlowIn,
   spendingBrokerLinkFlowIn,
   spendingCompanyReviewLinkFlowIn,
@@ -130,6 +129,7 @@ import {
   spendingSplitFlowIn,
   spendingTransferFlow,
 } from './spendingFlows.mjs'
+import { spendingEntryNewLoanFlowIn, spendingEntryPaidForYouFlowIn } from './spendingPaidForYouFlows.mjs'
 import {
   spendingBankApplicationFlowIn,
   spendingBankSyncFlowIn,
@@ -483,6 +483,7 @@ export function flowTableTouchSteps({
       `#/spending/transactions?month=${addMonths(monthOf(SAMPLE_DAY), -1)}`,
       'Entries',
     ],
+    ['spending-entry-paid-for-you-new-loan', 'drive&spending=sample&loans=sample', spendingEntryNewLoanFlowIn('en'), '#/spending/transactions', 'Entries'],
     ['spending-review-extra-payment', 'drive&spending=statements&loans=sample', spendingExtraPaymentFlowIn('en'), '#/spending/transactions?tab=review', 'Entries'],
     ['spending-review-extra-payment-with-instalment', 'drive&spending=statements&loans=sample', spendingExtraPaymentWithInstalmentFlowIn('en'), '#/spending/transactions?tab=review', 'Entries'],
     ['spending-asset-link', 'drive&spending=assets&assets=sample', spendingAssetLinkFlowIn('en'), '#/spending/transactions', 'Entries'],

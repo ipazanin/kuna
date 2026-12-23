@@ -54,7 +54,7 @@ const book = computed(() => state.workbook?.book ?? null)
 const adding = computed(() => route.path !== HOLDING_EDIT_ROUTE)
 const asBenchmark = computed(() => adding.value && addsBenchmark(route.query))
 const picked = computed(() => (adding.value ? pickedFieldOf(route.query, PICKED_FIELDS) : null))
-const transactionPage = useHeldPage()
+const transactionPage = useHeldPage() ?? { page: TRANSACTIONS_ROUTE, label: transactionWords.page.backToTransaction }
 
 interface HoldingForm {
   texts: InstrumentTexts
@@ -75,7 +75,7 @@ const {
   fill: (shown): HoldingForm => ({ texts: instrumentTexts(shown), mixTexts: fundMixTexts(linesOf(shown)) }),
 })
 const back = computed(() => {
-  if (picked.value !== null) return { to: transactionPage ?? TRANSACTIONS_ROUTE, label: transactionWords.page.backToTransaction }
+  if (picked.value !== null) return { to: transactionPage.page, label: transactionPage.label }
   if (asBenchmark.value) return { to: INVESTMENTS_GENERAL_ROUTE, label: settingsWords.title }
   return instrument.value === null ? { to: HOLDINGS_ROUTE, label: words.allHoldings } : { to: holdingLink(instrument.value), label: instrument.value.name }
 })
@@ -135,7 +135,7 @@ async function save(): Promise<void> {
     else askAgainInBackground(prices, [seriesKey(record.prices, record.sourceSymbol)])
   }
   if (picked.value !== null) pickForHeldPage(picked.value, record.id)
-  page.value?.leave(picked.value !== null ? (transactionPage ?? TRANSACTIONS_ROUTE) : asBenchmark.value ? INVESTMENTS_GENERAL_ROUTE : holdingLink(record))
+  page.value?.leave(picked.value !== null ? transactionPage.page : asBenchmark.value ? INVESTMENTS_GENERAL_ROUTE : holdingLink(record))
 }
 
 async function remove(): Promise<void> {

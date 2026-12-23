@@ -57,7 +57,14 @@ describe('a transaction held while a holding or an account is added for it', () 
   it('comes back once to its own page with the new record in the field it was added for', () => {
     const texts = textsOf(null, { happened: 'buy', instrument: null, today: TODAY }, workedPortfolio())
     const opened = { texts, rateTyped: false, key: 'key' }
-    holdPage({ page: '/investments/transaction/new?happened=buy', form: { ...opened, texts: { ...texts, quantity: '3' } }, opened, fields: PICKED_FIELDS, picked: pickedIntoTransaction })
+    holdPage({
+      page: '/investments/transaction/new?happened=buy',
+      label: 'Back to the transaction',
+      form: { ...opened, texts: { ...texts, quantity: '3' } },
+      opened,
+      fields: PICKED_FIELDS,
+      picked: pickedIntoTransaction,
+    })
 
     expect(pickedFieldOf({ for: 'received' }, PICKED_FIELDS)).toBe('received')
     expect(pickedFieldOf({ for: 'note' }, PICKED_FIELDS)).toBeNull()

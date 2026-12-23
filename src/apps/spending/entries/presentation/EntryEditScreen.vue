@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useId, useTemplateRef, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
+import type { RouteLocationNormalized } from 'vue-router'
 import UButton from '@nuxt/ui/components/Button.vue'
 import UFormField from '@nuxt/ui/components/FormField.vue'
 import UInput from '@nuxt/ui/components/Input.vue'
@@ -24,7 +25,7 @@ import { useTransferTyping } from './useTransferTyping'
 import { useEntrySides } from './useEntrySides'
 import { removeEntry, removeSplitOf, writeDraftOver, writeEntry, writeLinkedEntry, writeTransfer } from '../application/entryWrites'
 import PaidByField from './PaidByField.vue'
-import { usePaidForYou } from './usePaidForYou'
+import { PAID_BY_FIELD, usePaidForYou } from './usePaidForYou'
 import { words as feeWords } from '../application/words'
 import type { ShownTarget } from '../../links/application/linkTargets'
 import type { LinkStep } from '../../links/application/linkWithRecord'
@@ -59,6 +60,7 @@ import ChoiceButtons from '../../../../shared/ui/ChoiceButtons.vue'
 import DayField from '../../../../shared/ui/DayField.vue'
 import EditPage from '../../../../shared/ui/EditPage.vue'
 import FormGrid from '../../../../shared/ui/FormGrid.vue'
+import { addsForField, holdPage, takeHeldPage } from '../../../../shared/ui/heldPage'
 import MoneyInput from '../../../../shared/ui/MoneyInput.vue'
 import OptionalSelect from '../../../../shared/ui/OptionalSelect.vue'
 import { useEditPageForm } from '../../../../shared/ui/useEditPageForm'
@@ -71,11 +73,13 @@ import { useTried } from '../../../../shared/ui/useTried'
  * Adds an entry, or edits the one `?entry=` names, either leg of a transfer: money out of an account, money into one, or a move
  * between two of your accounts, typed as a positive amount, with its parts, its links to other apps, its receipt and Delete.
  * Save writes the entry with the parts it is split into and, for a new entry, the record it is linked to in one write with one Undo.
+ * New loan beside Paid by opens Loans' page for a new informal loan, which comes back to the entry as typed with the loan picked.
  */
 const store = useSpendingBooks()
 const { state } = store
 const writes = useRecordWrites(store)
 const route = useRoute()
+const router = useRouter()
 const page = useTemplateRef('page')
 
 const adding = computed(() => route.path === SPENDING_ENTRY_NEW_ROUTE)
@@ -94,6 +98,7 @@ const {
   named: () => (adding.value || state.workbook === null ? null : entryNamed(state.workbook.transactions, route.query.entry)),
   fill: (shown) => entryFormFromBooks(state.workbook!, state.records!, shown),
   compared: comparedEntryForm,
+  kept: () => takeHeldPage<EntryForm>(route.fullPath),
 })
 const entryName = computed(() => (entry.value === null || entry.value.payee.trim() === '' ? screenWords.entry : entry.value.payee))
 const back = computed(() => (entry.value === null ? { to: SPENDING_TRANSACTIONS_ROUTE, label: words.page.allEntries } : { to: entryLink(entry.value), label: entryName.value }))
@@ -103,7 +108,7 @@ const categories = computed(() => state.workbook?.categories ?? [])
 const transferCategory = computed(() => transferCategoryOf(categories.value))
 
 const fields = useEntryFields(form)
-const { kind, amount, toAmount, lessArrived, category, account, toAccount, date, payee, note, labels, event, countsUnder, partPayees, lineFilings, day, kit } = fields
+const { kind, amount, toAmount, lessArrived, category, account, paidBy, toAccount, date, payee, note, labels, event, countsUnder, partPayees, lineFilings, day, kit } = fields
 const { labelling: keepsLabels } = kit
 const lineRefiles = computed(() => lineRefilesOf(partFiling.filing.value.categories, entryLines.value, lineFilings.value, partFiling.joining.value))
 /** Why Save cannot file a changed receipt line under its category, by the line's id. */
@@ -126,6 +131,7 @@ const paid = usePaidForYou({
   lines: () => entryLines.value,
   kind: () => kind.value,
   account: () => account.value,
+  picked: paidBy,
   draft: () => typedDraft.value,
   place: () => linkPlace.value,
 })
@@ -358,9 +364,19 @@ async function remove(): Promise<void> {
   else await writeAndLeave(() => writes.write(words.edit.deleted, (unit) => removeEntry(unit, records, shown), { key: 'delete', failedTitle: spendingWords.form.notDeleted }), leaveDeleted)
 }
 
-// Each fill starts these over: the loan Paid by picked, an add in Loans or Company, the record picked to link, what the payee's memory filled and the labels typed.
+/** New loan beside Paid by opens Loans' page for a loan that its Save picks into Paid by, so the page waits as typed and asks nothing. */
+function keepsTyped(to: RouteLocationNormalized): boolean {
+  const newLoan = paid.newLoan.value
+  return newLoan !== null && addsForField(to, [router.resolve(newLoan).path], [PAID_BY_FIELD])
+}
+
+onBeforeRouteLeave((to) => {
+  if (!keepsTyped(to) || form.value === null || opened.value === null) return
+  holdPage({ page: route.fullPath, label: words.page.backToEntry, form: form.value, opened: opened.value, fields: [PAID_BY_FIELD], picked: (held, _field, loan) => ({ ...held, paidBy: loan }) })
+})
+
+// Each fill starts these over: an add in Loans or Company, the record picked to link, what the payee's memory filled and the labels typed.
 watch(opened, () => {
-  paid.fill()
   addingInApp.value = null
   linkPick.value = null
   memory.start()
@@ -379,6 +395,7 @@ watch(opened, () => {
     form-id="spending-entry"
     :changed="changed"
     :adding="adding"
+    :keeps-typed="keepsTyped"
     :other-save="
       addingInAppWords !== null
         ? { label: addingInAppWords.save, icon: 'i-lucide-link', color: 'primary' }

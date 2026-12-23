@@ -45,6 +45,8 @@ export interface EntryForm {
   category: string
   /** The account's id, or `SOMEONE_ELSE_PAID` for money someone else paid for you. */
   account: string
+  /** The informal loan picked in Paid by, by its bare UUID, blank while Paid by shows the saved movement's loan. */
+  paidBy: string
   toAccount: string
   date: string
   payee: string
@@ -92,6 +94,7 @@ function entryFormOf({ entry, legs, lines, whole, firstAccount, choosable, split
     lessArrived: false,
     category: whole?.sharedCost ?? whole?.category ?? '',
     account,
+    paidBy: '',
     toAccount: legs?.[1].account ?? choosable.find((candidate) => candidate.id !== account)?.id ?? '',
     date: entry?.date ?? today(),
     payee: entry?.payee ?? '',
@@ -157,6 +160,7 @@ export function useEntryFields(form: Ref<EntryForm | null>) {
   const lessArrived = field('lessArrived', false)
   const category = field('category', '')
   const account = field('account', '')
+  const paidBy = field('paidBy', '')
   const toAccount = field('toAccount', '')
   const date = field('date', '')
   const payee = field('payee', '')
@@ -190,7 +194,7 @@ export function useEntryFields(form: Ref<EntryForm | null>) {
     }),
   }
 
-  return { kind, amount, toAmount, lessArrived, category, account, toAccount, date, payee, note, labels, event, countsUnder, partPayees, lineFilings, day, kit, split }
+  return { kind, amount, toAmount, lessArrived, category, account, paidBy, toAccount, date, payee, note, labels, event, countsUnder, partPayees, lineFilings, day, kit, split }
 }
 
 export type EntryFields = ReturnType<typeof useEntryFields>

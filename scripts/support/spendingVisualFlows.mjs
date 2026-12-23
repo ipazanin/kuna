@@ -34,8 +34,6 @@ import {
   spendingAccountStartDayFlowIn,
   spendingAddToCompanyFlowIn,
   spendingAddLinkedFlowIn,
-  spendingPaidForYouFlowIn,
-  spendingEntryPaidForYouFlowIn,
   spendingAddToLoansFlowIn,
   spendingAssetLinkFlowIn,
   spendingBrokerLinkFlowIn,
@@ -71,6 +69,7 @@ import {
   spendingSplitFlowIn,
   spendingTransferFlowIn,
 } from './spendingFlows.mjs'
+import { spendingEntryNewLoanFlowIn, spendingEntryPaidForYouFlowIn, spendingPaidForYouFlowIn } from './spendingPaidForYouFlows.mjs'
 import {
   spendingBankApplicationFlowIn,
   spendingBankRowFlowIn,
@@ -1108,6 +1107,24 @@ export function spendingVisualFlows({ SPENDING_IMPORT_SAMPLES, SPENDING_RECEIPT_
       modes: ['drive'],
       viewports: DESIGN_REVIEW_VIEWPORTS,
       queries: { drive: '&spending=people&loans=sample&lang=hr' },
+    },
+    {
+      name: 'spending-entry-paid-for-you-new-loan',
+      hash: '#/spending/transactions',
+      title: 'Entries',
+      run: spendingEntryNewLoanFlowIn('en'),
+      modes: ['drive'],
+      viewports: DESIGN_REVIEW_VIEWPORTS,
+      queries: { drive: '&spending=sample&loans=sample' },
+    },
+    {
+      name: 'spending-entry-paid-for-you-new-loan-croatian',
+      hash: '#/spending/transactions',
+      title: 'Unosi',
+      run: spendingEntryNewLoanFlowIn('hr'),
+      modes: ['drive'],
+      viewports: DESIGN_REVIEW_VIEWPORTS,
+      queries: { drive: '&spending=sample&loans=sample&lang=hr' },
     },
     {
       name: 'spending-add-to-loans-croatian',

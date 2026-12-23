@@ -168,6 +168,8 @@ export const en = {
   /** The page of one entry. */
   page: {
     allEntries: 'All entries',
+    /** The link back from Loans' page that adds a loan for the entry's Paid by. */
+    backToEntry: 'Back to the entry',
     edit: 'Edit',
     amount: 'Amount',
     inEuros: (euros: string) => `${euros} at the rate of its day`,
@@ -380,6 +382,7 @@ export const hr: Translation<typeof en> = {
   },
   page: {
     allEntries: 'Svi unosi',
+    backToEntry: 'Natrag na unos',
     edit: 'Uredi',
     amount: 'Iznos',
     inEuros: (euros) => `${euros} po tečaju njegova dana`,

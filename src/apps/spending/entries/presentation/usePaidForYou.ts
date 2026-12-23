@@ -1,4 +1,5 @@
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
+import type { Ref } from 'vue'
 import { useToast } from '@nuxt/ui/composables/useToast'
 
 import type { EntryKind } from './useEntryFields'
@@ -21,6 +22,9 @@ import { words as spendingWords } from '../../words'
 import type { PageQuestion } from '../../../../shared/ui/EditPage.vue'
 import { words as uiWords } from '../../../../shared/ui/words'
 
+/** The entry page's field that a loan added in Loans from Paid by is picked into. */
+export const PAID_BY_FIELD = 'paidBy'
+
 /** The entry an edit page types, as the page holds it. */
 export interface PaidForYouOnPage {
   /** The entry on file, or null while one is added. */
@@ -30,6 +34,8 @@ export interface PaidForYouOnPage {
   readonly kind: () => EntryKind
   /** The account picked, an account's id or `SOMEONE_ELSE_PAID`. */
   readonly account: () => string
+  /** The loan picked in Paid by, by its bare UUID, blank while Paid by shows the saved movement's loan. */
+  readonly picked: Ref<string>
   /** The entry as typed, or null while a field does not read. */
   readonly draft: () => EntryDraft | null
   readonly place: () => LinkPlace
@@ -49,7 +55,7 @@ export function usePaidForYou(page: PaidForYouOnPage) {
   const loans = computed((): readonly PaidBy[] =>
     apps.value.flatMap(({ targets }) => (targets === null || typeof targets === 'string' ? [] : targets.filter((target): target is PaidBy => target.kind === 'informal-loan'))),
   )
-  const newLoan = computed(() => newInformalLoanPage())
+  const newLoan = computed(() => newInformalLoanPage(PAID_BY_FIELD))
 
   const wasPaid = computed(() => {
     const shown = page.entry()
@@ -65,12 +71,16 @@ export function usePaidForYou(page: PaidForYouOnPage) {
     return read.state === 'there' && read.target.kind === 'movement' ? read.target : null
   })
 
-  /** The loan picked by hand, or null while Paid by shows the saved movement's loan. */
-  const picked = ref<string | null>(null)
+  /** The picked loan's link as text, which Paid by's select picks by. */
   const loanKey = computed<string>({
-    get: () => picked.value ?? (movement.value === null ? '' : rowLinkText(movement.value.loan)),
+    get: () => {
+      const picked = page.picked.value
+      if (picked === '') return movement.value === null ? '' : rowLinkText(movement.value.loan)
+      const loan = loans.value.find((candidate) => candidate.link.key === picked)
+      return loan === undefined ? '' : rowLinkText(loan.link)
+    },
     set: (key) => {
-      picked.value = key
+      page.picked.value = loans.value.find((loan) => rowLinkText(loan.link) === key)?.link.key ?? ''
     },
   })
   const paidBy = computed(() => loans.value.find((loan) => rowLinkText(loan.link) === loanKey.value) ?? null)
@@ -141,12 +151,7 @@ export function usePaidForYou(page: PaidForYouOnPage) {
     return toastBothWritten(toast, result, { ...words.paidForYou.delete, notWritten: spendingWords.form.notDeleted })
   }
 
-  /** Back to the saved entry's loan, as the page fills its fields again. */
-  function fill(): void {
-    picked.value = null
-  }
-
-  return { loans, loansOpen, newLoan, wasPaid, paying, loanKey, paidBy, offered, error, addsInLoans, takesOff, onAccountQuestion, deleteQuestion, save, remove, fill }
+  return { loans, loansOpen, newLoan, wasPaid, paying, loanKey, paidBy, offered, error, addsInLoans, takesOff, onAccountQuestion, deleteQuestion, save, remove }
 }
 
 export type PaidForYouTyping = ReturnType<typeof usePaidForYou>

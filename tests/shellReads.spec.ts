@@ -16,7 +16,7 @@ function appOf(
     rowLinks?: () => AppRowLinks
     moneyWithOwner?: () => AppMoneyWithOwner
     loanTargets?: () => AppLoanTargets
-    newInformalLoan?: RouteLocationRaw
+    newInformalLoan?: (pick: string) => RouteLocationRaw
     cashMovements?: () => AppCashMovements
     assets?: () => AppAssets
   },
@@ -48,12 +48,13 @@ describe('what the shell lets an app read of the others', () => {
   it('gathers the loan records of each app that keeps loans, with its page that adds an informal loan, by app, afresh at each call', async () => {
     const kept: { shell: ShellReads | null } = { shell: null }
     let targets: AppLoanTargets = 'opening'
-    await installApp(appOf('loans', { loanTargets: () => targets, newInformalLoan: { path: '/loans/informal-loan/new' } }, kept))
+    const newInformalLoan = (pick: string): RouteLocationRaw => ({ path: '/loans/informal-loan/new', query: { for: pick } })
+    await installApp(appOf('loans', { loanTargets: () => targets, newInformalLoan }, kept))
     await installApp(appOf('assets', {}, kept))
 
-    expect(kept.shell?.loanTargets()).toEqual([{ app: 'loans', targets: 'opening', newInformalLoan: { path: '/loans/informal-loan/new' } }])
+    expect(kept.shell?.loanTargets()).toEqual([{ app: 'loans', targets: 'opening', newInformalLoan }])
     targets = { instalments: [], extraPayments: [], informalLoans: [] }
-    expect(kept.shell?.loanTargets()).toEqual([{ app: 'loans', targets: { instalments: [], extraPayments: [], informalLoans: [] }, newInformalLoan: { path: '/loans/informal-loan/new' } }])
+    expect(kept.shell?.loanTargets()).toEqual([{ app: 'loans', targets: { instalments: [], extraPayments: [], informalLoans: [] }, newInformalLoan }])
   })
 
   it('gathers the deposits and withdrawals of each app that keeps accounts at brokers, by app, afresh at each call', async () => {

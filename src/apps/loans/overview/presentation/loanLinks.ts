@@ -7,6 +7,7 @@ import { BANK_LOAN_RECORDS, INFORMAL_LOAN_RECORDS, LOAN_SCENARIO_RECORDS, MOVEME
 import type { Movement } from '../../workbook/domain/movement'
 import type { BankLoanBook, InformalLoanBook, LoanBook, ScenarioBook } from '../../workbook/domain/readLoanBook'
 import { keyOfRecordId, recordIdOf } from '../../../../shared/storage/domain/recordId'
+import { PICKED_FOR } from '../../../../shared/ui/heldPage'
 
 export const LOANS_OVERVIEW_ROUTE = '/loans'
 /** The Loans first run, with its step in the query. */
@@ -59,9 +60,9 @@ export function informalLoanLink(loan: Pick<InformalLoan, 'id'>): RouteLocationR
   return { path: INFORMAL_LOAN_ROUTE, query: { loan: keyOfRecordId(INFORMAL_LOAN_RECORDS, loan.id) } }
 }
 
-/** The page that adds an informal loan. */
-export function newInformalLoanLink(): RouteLocationRaw {
-  return { path: INFORMAL_LOAN_NEW_ROUTE }
+/** The page that adds an informal loan, picked into the field of another page held for it on Save when `pick` names one. */
+export function newInformalLoanLink(pick?: string): RouteLocationRaw {
+  return { path: INFORMAL_LOAN_NEW_ROUTE, query: pick === undefined ? {} : { [PICKED_FOR]: pick } }
 }
 
 /** The page that edits an informal loan, by its bare UUID. */

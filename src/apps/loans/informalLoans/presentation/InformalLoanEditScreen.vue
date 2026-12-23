@@ -13,14 +13,17 @@ import { INFORMAL_LOAN_EDIT_ROUTE, informalLoanLink, informalLoanNamed, LOANS_OV
 import { useLoansBooks } from '../../workbook/application/loansStore'
 import { checkedExpectedPlan } from '../domain/expectedPlan'
 import type { InformalLoan } from '../../workbook/domain/informalLoan'
+import { INFORMAL_LOAN_RECORDS } from '../../workbook/domain/loanKinds'
 import { civilDate, dayOfMonth, parseCivilDate } from '../../../../shared/calendar/civilDate'
 import { plainAmount } from '../../../../shared/money/money'
 import { typedAmount } from '../../../../shared/money/typedAmount'
 import { typedCount } from '../../../../shared/text/typedCount'
+import { keyOfRecordId } from '../../../../shared/storage/domain/recordId'
 import { useRecordWrites } from '../../../../shared/storage/presentation/useRecordWrites'
 import DayField from '../../../../shared/ui/DayField.vue'
 import EditPage from '../../../../shared/ui/EditPage.vue'
 import FormGrid from '../../../../shared/ui/FormGrid.vue'
+import { pickedFor, pickForHeldPage, useHeldPage } from '../../../../shared/ui/heldPage'
 import MoneyInput from '../../../../shared/ui/MoneyInput.vue'
 import NoteLine from '../../../../shared/ui/NoteLine.vue'
 import { useEditPageForm } from '../../../../shared/ui/useEditPageForm'
@@ -31,6 +34,7 @@ import { useTried } from '../../../../shared/ui/useTried'
 /**
  * Adds money owed between people, with no interest, or edits the loan `?loan=` names: who owes whom, from when, how much at the start,
  * and what the borrower means to repay each month. A loan holding a movement someone else paid for you keeps who owes, and is deleted only once that entry in Spending is.
+ * Added for a field of another app's page, such as an entry's Paid by, Save goes back to that page with the loan picked.
  */
 const store = useLoansBooks()
 const { state } = store
@@ -86,10 +90,19 @@ const {
   named: () => (adding.value || state.workbook === null ? null : informalLoanNamed(state.workbook, route.query.loan)),
   fill: (shown) => formOf(shown?.loan ?? null),
 })
+const heldPage = useHeldPage()
+/** The page of another app held while this one adds a loan for its field, which Save picks the loan into and Save, Cancel and Back return to. */
+const heldFor = computed(() => {
+  const field = adding.value ? pickedFor(route.query) : null
+  return field === null || heldPage === null ? null : { ...heldPage, field }
+})
 const owner = computed(() => (book.value === null ? null : owningEntryAmong(movementEntries(), book.value.movements)))
 const ownedNoteId = useId()
 const ownedNote = computed(() => (owner.value === null ? undefined : ownedNoteId))
-const back = computed(() => (adding.value || book.value === null ? { to: LOANS_OVERVIEW_ROUTE, label: words.allLoans } : { to: informalLoanLink(book.value.loan), label: book.value.loan.name }))
+const back = computed(() => {
+  if (heldFor.value !== null) return { to: heldFor.value.page, label: heldFor.value.label }
+  return adding.value || book.value === null ? { to: LOANS_OVERVIEW_ROUTE, label: words.allLoans } : { to: informalLoanLink(book.value.loan), label: book.value.loan.name }
+})
 const missing = { title: words.informalLoan, line: words.missing, icon: 'i-lucide-handshake' }
 
 /** The form as typed, or a new loan's before the page has filled it. */
@@ -142,7 +155,12 @@ async function save(): Promise<void> {
   if (editing === null) {
     if (!(await writes.write(words.loanForm.added, (unit) => unit.of(INFORMAL_LOAN_WRITES).add(loan), { failedTitle: loansWords.form.notAdded }))) return
     leaving.value = true
-    page.value?.leaveTo(informalLoanLink(loan))
+    const held = heldFor.value
+    if (held === null) page.value?.leaveTo(informalLoanLink(loan))
+    else {
+      pickForHeldPage(held.field, keyOfRecordId(INFORMAL_LOAN_RECORDS, loan.id))
+      page.value?.leave(held.page)
+    }
     return
   }
   if (!(await writes.write(words.loanForm.saved, (unit) => unit.of(INFORMAL_LOAN_WRITES).change(editing.loan, { ...loan, id: editing.loan.id }), { failedTitle: loansWords.form.notSaved }))) return
@@ -184,7 +202,7 @@ async function remove(): Promise<void> {
         <UInput v-model="form.name" :placeholder="words.loanForm.namePlaceholder" class="w-full" data-testid="informal-loan-name" />
       </UFormField>
       <UFormField :label="words.loanForm.counterparty">
-        <UInput v-model="form.counterparty" :placeholder="words.loanForm.counterpartyPlaceholder" class="w-full" />
+        <UInput v-model="form.counterparty" :placeholder="words.loanForm.counterpartyPlaceholder" class="w-full" data-testid="informal-loan-counterparty" />
       </UFormField>
       <URadioGroup v-model="form.direction" :items="DIRECTIONS" :legend="words.loanForm.whoOwes" :disabled="owner !== null" :aria-describedby="ownedNote" orientation="horizontal" />
       <NoteLine v-if="owner !== null" :id="ownedNoteId" tone="info" class="max-w-prose sm:col-span-2" data-testid="informal-loan-owned-by-entry">

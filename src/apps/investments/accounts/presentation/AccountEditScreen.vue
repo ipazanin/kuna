@@ -52,7 +52,7 @@ const SOURCE_OPTIONS = INVESTMENT_SOURCES.map((source) => ({ value: source, labe
 const book = computed(() => state.workbook?.book ?? null)
 const adding = computed(() => route.path !== ACCOUNT_EDIT_ROUTE)
 const picked = computed(() => (adding.value ? pickedFieldOf(route.query, PICKED_FIELDS) : null))
-const transactionPage = useHeldPage()
+const transactionPage = useHeldPage() ?? { page: TRANSACTIONS_ROUTE, label: transactionWords.page.backToTransaction }
 
 /** Where an account's rows come from now, as the file says or, for one that does not say, as Kuna reads it. Null for a new one. */
 function sourcesOf(shown: InvestmentAccount | null): InvestmentAccount['sources'] {
@@ -79,7 +79,7 @@ const {
   fill: (shown): AccountForm => ({ name: shown?.name ?? '', note: shown?.note ?? '', periods: draftsOfPeriods(sourcesOf(shown) ?? BY_HAND_SOURCES) }),
 })
 const back = computed(() => {
-  if (picked.value !== null) return { to: transactionPage ?? TRANSACTIONS_ROUTE, label: transactionWords.page.backToTransaction }
+  if (picked.value !== null) return { to: transactionPage.page, label: transactionPage.label }
   return account.value === null ? { to: ACCOUNTS_LINK, label: accountWords.page.allAccounts } : { to: accountLink(account.value), label: account.value.name }
 })
 const missing = { title: accountWords.page.title, line: accountWords.page.missing, icon: 'i-lucide-wallet' }
@@ -155,7 +155,7 @@ async function save(): Promise<void> {
   if (!written) return
   leaving.value = true
   if (picked.value !== null) pickForHeldPage(picked.value, after.id)
-  page.value?.leave(picked.value !== null ? (transactionPage ?? TRANSACTIONS_ROUTE) : accountLink(after))
+  page.value?.leave(picked.value !== null ? transactionPage.page : accountLink(after))
 }
 
 async function remove(): Promise<void> {

@@ -68,9 +68,9 @@ export function loanApps(): readonly TargetsOfApp<ShownTarget>[] {
   return loanAppsFrom(readLoanTargets())
 }
 
-/** The page of the first loans app that adds an informal loan, or null while no loans app is installed. */
-export function newInformalLoanPage(): RouteLocationRaw | null {
-  return readLoanTargets()[0]?.newInformalLoan ?? null
+/** The page of the first loans app that adds an informal loan and picks it into the held page's field on Save, or null while no loans app is installed. */
+export function newInformalLoanPage(pick: string): RouteLocationRaw | null {
+  return readLoanTargets()[0]?.newInformalLoan?.(pick) ?? null
 }
 
 /** The records of the loans app a row can link to, a wait while it opens, a failure, or null while no loans app is set up. */

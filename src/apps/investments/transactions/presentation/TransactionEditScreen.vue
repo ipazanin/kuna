@@ -107,7 +107,14 @@ const keepsTyped = (to: RouteLocationNormalized): boolean => addsForField(to, AD
 
 onBeforeRouteLeave((to) => {
   if (keepsTyped(to) && fields.value !== null && opened.value !== null)
-    holdPage({ page: route.fullPath, form: { ...fields.value, texts: { ...fields.value.texts } }, opened: opened.value, fields: PICKED_FIELDS, picked: pickedIntoTransaction })
+    holdPage({
+      page: route.fullPath,
+      label: words.page.backToTransaction,
+      form: { ...fields.value, texts: { ...fields.value.texts } },
+      opened: opened.value,
+      fields: PICKED_FIELDS,
+      picked: pickedIntoTransaction,
+    })
 })
 
 async function save(): Promise<void> {

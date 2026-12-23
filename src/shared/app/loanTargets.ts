@@ -72,9 +72,9 @@ export interface PublishedLoanTargets {
 /** An app's loan records a payment may name, a wait while its file opens, a failure, or null while the app is not set up. */
 export type AppLoanTargets = PublishedLoanTargets | 'opening' | 'failed' | null
 
-/** The loan records one app publishes, under the app's id, with its page that adds an informal loan, or null when it has none. */
+/** The loan records one app publishes, under the app's id, with its page that adds an informal loan for a held page's field, or null when it has none. */
 export interface LoanTargetsOfApp {
   readonly app: string
   readonly targets: AppLoanTargets
-  readonly newInformalLoan: RouteLocationRaw | null
+  readonly newInformalLoan: ((pick: string) => RouteLocationRaw) | null
 }

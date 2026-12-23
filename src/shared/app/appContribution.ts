@@ -277,8 +277,11 @@ export interface AppContribution {
   readonly moneyWithOwner?: () => AppMoneyWithOwner
   /** The loan records a payment in another app may name, for an app that keeps loans, which the shell gathers for matching across apps. */
   readonly loanTargets?: () => AppLoanTargets
-  /** The page that adds money owed between you and someone, for an app that keeps it, which another app opens when the person it needs has no such loan yet. */
-  readonly newInformalLoan?: RouteLocationRaw
+  /**
+   * The page that adds money owed between you and someone, for an app that keeps it, which another app opens when the person it
+   * needs has no such loan yet. `pick` names the field of the other app's held page that the new loan goes into on Save.
+   */
+  readonly newInformalLoan?: (pick: string) => RouteLocationRaw
   /** The deposits and withdrawals a payment in another app may name, for an app that keeps brokers' accounts, which the shell gathers for matching across apps. */
   readonly cashMovements?: () => AppCashMovements
   /** The assets a row in another app may be paid for or earned by, for an app that keeps assets, which the shell gathers for matching across apps. */
