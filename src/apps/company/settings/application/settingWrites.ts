@@ -1,5 +1,6 @@
 import { installedPack } from '../../packs/packContribution'
 import type { UnitOfWork } from '../../../../shared/storage/application/repository'
+import { counterpartyRecordName } from '../../counterparties/domain/counterpartyRecords'
 import { COUNTERPARTY_RECORDS, SETTING_RECORDS } from '../../workbook/domain/coreKinds'
 import type { Counterparty } from '../../workbook/domain/workbook'
 import { cardSettlementAccounts } from '../domain/cardSettlementAccounts'
@@ -60,7 +61,7 @@ function settlementOnMerged(before: readonly SettingRow[], now: readonly Setting
     .filter((iban) => !was.has(iban))
     .flatMap((iban): CompanyWriteRefusal[] => {
       const holder = counterparties.find((counterparty) => counterparty.ibans.includes(iban))
-      return holder === undefined ? [] : [{ kind: 'card-settlement-merged', iban, counterparty: holder.names[0] ?? '' }]
+      return holder === undefined ? [] : [{ kind: 'card-settlement-merged', iban, counterparty: counterpartyRecordName(holder) }]
     })
 }
 

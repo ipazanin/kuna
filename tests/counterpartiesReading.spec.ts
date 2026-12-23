@@ -58,13 +58,13 @@ describe('the counterparties tab', () => {
     ])
   })
 
-  it('leaves out a counterparty holding a card settlement account, another one’s IBAN or no name', () => {
+  it('leaves out a counterparty holding a card settlement account, another one’s IBAN, or neither a name nor an IBAN', () => {
     const { facts, problems } = readTab([
       { names: 'Card Shop', ibans: SETTLEMENT, id: 'card' },
       { names: 'Shop Name', ibans: 'HR6212345670000000001', id: 'one' },
       { names: 'Same Account', ibans: 'HR6212345670000000001', id: 'two' },
       { names: 'Typo Shop', ibans: 'HR0012345670000000001', id: 'typo' },
-      { ibans: 'HR3512345670000000002', id: 'nameless' },
+      { note: 'Nobody', id: 'nobody' },
     ])
 
     expect(facts).toEqual([])
@@ -75,6 +75,13 @@ describe('the counterparties tab', () => {
       'HR0012345670000000001 is not an IBAN',
       'has no name',
     ])
+  })
+
+  it('reads a counterparty its IBAN alone decides, which keeps no spelling', () => {
+    const { facts, problems } = readTab([{ ibans: 'HR3512345670000000002', note: 'Pays by transfer', id: 'by-iban' }])
+
+    expect(problems).toEqual([])
+    expect(facts).toEqual([{ id: recordIdOf(COUNTERPARTY_RECORDS, 'by-iban'), names: [], ibans: ['HR3512345670000000002'], note: 'Pays by transfer' }])
   })
 
   it('reads no counterparty from books without the tab', () => {

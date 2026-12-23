@@ -34,12 +34,18 @@ export type CounterpartyEdit = Pick<Counterparty, 'ibans' | 'note'> & { readonly
 
 /**
  * The counterparty with the edit: its first name, then the other spellings it keeps, so rows of a spelling taken off read on their
- * own again. A name spelt another way is a rename, which keeps the old first name among the others, so its rows stay.
+ * own again. A name other than the one it shows under is a rename, which keeps the old first name among the others, so its rows
+ * stay. An unchanged name adds no spelling, so a counterparty its IBAN alone decides keeps no rows that only share its text.
  */
-export function editedCounterparty(counterparty: Counterparty, edit: CounterpartyEdit): Counterparty {
-  const first = counterparty.names[0] ?? ''
-  const renamed = edit.name.trim() !== first
-  return tidiedCounterparty({ ...counterparty, names: renamed ? [edit.name, first, ...edit.otherNames] : [first, ...edit.otherNames], ibans: edit.ibans, note: edit.note })
+export function editedCounterparty(shown: { readonly name: string; readonly record: Counterparty }, edit: CounterpartyEdit): Counterparty {
+  const first = shown.record.names.slice(0, 1)
+  const renamed = edit.name.trim() !== shown.name.trim()
+  return tidiedCounterparty({ ...shown.record, names: renamed ? [edit.name, ...first, ...edit.otherNames] : [...first, ...edit.otherNames], ibans: edit.ibans, note: edit.note })
+}
+
+/** What a merged counterparty is called where no rows are at hand: its first name, else its first IBAN, since one its IBAN alone decides keeps no spelling. */
+export function counterpartyRecordName(counterparty: Pick<Counterparty, 'names' | 'ibans'>): string {
+  return counterparty.names[0] ?? counterparty.ibans[0] ?? ''
 }
 
 /** Whether the counterparty holds the spelling once folded. */
@@ -76,26 +82,26 @@ export type CounterpartyProblem =
   | { readonly kind: 'card-settlement-iban'; readonly iban: string }
 
 /**
- * Why the counterparty cannot be kept beside the others, or null when it can. It has a name that is not blank once folded, and no
- * other counterparty holds any of its names once folded or any of its IBANs, since a row reads under the one record its own key
- * names. Each IBAN is a valid one and none is a card settlement account, whose rows are the bank's and key on their merchant.
+ * Why the counterparty cannot be kept beside the others, or null when it can. It has a name that is not blank once folded or an
+ * IBAN, and no other counterparty holds any of its names once folded or any of its IBANs, since a row reads under the one record
+ * its own key names. Each IBAN is a valid one and none is a card settlement account, whose rows are the bank's and key on their merchant.
  */
 export function counterpartyProblem(
   counterparty: Pick<Counterparty, 'id' | 'names' | 'ibans'>,
   counterparties: readonly Pick<Counterparty, 'id' | 'names' | 'ibans'>[],
   cardSettlementIbans: ReadonlySet<string>,
 ): CounterpartyProblem | null {
-  if (counterparty.names.every((name) => fold(name) === '')) return { kind: 'no-name' }
+  if (counterparty.names.every((name) => fold(name) === '') && counterparty.ibans.length === 0) return { kind: 'no-name' }
   const others = counterparties.filter((other) => other.id !== counterparty.id)
   for (const name of counterparty.names) {
     const holder = others.find((other) => other.names.some((held) => fold(held) === fold(name)))
-    if (holder !== undefined) return { kind: 'name-taken', name, holder: holder.names[0] ?? '' }
+    if (holder !== undefined) return { kind: 'name-taken', name, holder: counterpartyRecordName(holder) }
   }
   for (const iban of counterparty.ibans) {
     if (!isIban(iban)) return { kind: 'not-an-iban', iban }
     if (cardSettlementIbans.has(iban)) return { kind: 'card-settlement-iban', iban }
     const holder = others.find((other) => other.ibans.includes(iban))
-    if (holder !== undefined) return { kind: 'iban-taken', iban, holder: holder.names[0] ?? '' }
+    if (holder !== undefined) return { kind: 'iban-taken', iban, holder: counterpartyRecordName(holder) }
   }
   return null
 }

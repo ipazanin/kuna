@@ -1126,11 +1126,13 @@ const BISTRO_IBAN = 'XX81 FAKE 0000 0000 0000 0095'
  * BISTRO HARBOUR's edit page, opened from outside, leaves by Cancel for its page. There, the books merge it from its two card
  * spellings, and Edit opens its edit page again with the second spelling
  * as a chip that says how many rows leave with it. Same counterparty as finds the bistro's own account by searching, and Save
- * joins it: the page's money out grows by its €300 and lists the IBAN, until one Undo. Unmerge leaves for the first spelling's
+ * joins it: the page's money out grows by its €300 and lists the IBAN, until one Undo. With a note typed, Cancel asks before
+ * leaving and Keep editing stays, and Unmerge asks before dropping the note. Going ahead, Unmerge leaves for the first spelling's
  * page, which no longer counts the second, until one Undo. On a phone the chip keeps the 44 px of a control.
  */
 export function counterpartyEditFlowIn(language) {
   const said = (language === 'en' ? counterpartyEnglish : counterpartyCroatian).edit
+  const ui = language === 'en' ? uiEnglish : uiCroatian
   const shared = SCREEN_WORDS[language]
   return async (page, { press, shoot: shootAs, inspect }) => {
     const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
@@ -1204,7 +1206,22 @@ export function counterpartyEditFlowIn(language) {
     await dismissToasts(page)
 
     await openEditPage()
+    await setField(await page.$('[data-testid="company-counterparty-note"] textarea, textarea[data-testid="company-counterparty-note"]'), 'Pays for catering by transfer.')
+    await pressSelector(page, press, '[data-testid="company-counterparty-cancel"]')
+    const question = '[role="dialog"]'
+    await elementSays(page, question, [ui.editPage.leaveTitle, ui.editPage.keepEditing, ui.editPage.leave], 'Cancel with a note typed and not saved asks nothing')
+    await delay(300)
+    await inspect?.("leaving a counterparty's edit page with a note not saved")
+    await shoot('company-counterparty-edit-leave-ask')
+    await pressSelector(page, press, '[data-testid="edit-page-keep"]')
+    await dialogGone(page, '[data-testid="edit-page-keep"]')
+    if (!page.url().includes('/company/counterparty/edit?counterparty=')) throw new Error(`Keep editing left the counterparty's edit page for ${page.url()}`)
     await pressSelector(page, press, '[data-testid="company-counterparty-unmerge"]')
+    await elementSays(page, question, [ui.editPage.leaveTitle, ui.editPage.keepEditing, said.unmerge], 'Unmerge with a note typed and not saved does not ask before dropping it')
+    await delay(300)
+    await inspect?.('unmerging a counterparty with a note not saved')
+    await shoot('company-counterparty-edit-unmerge-ask')
+    await pressSelector(page, press, '[data-testid="edit-page-leave"]')
     await editPageGone()
     await page.waitForSelector(details, { visible: true, timeout: 10_000 })
     const landed = await page.evaluate(() => new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('counterparty'))

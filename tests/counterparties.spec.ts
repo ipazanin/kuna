@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { counterpartyIdentity, counterpartyLabels, counterpartyName, ownCounterpartyIdentity, readsUnder } from '../src/apps/company/counterparties/domain/counterpartyIdentity'
 import { counterpartyToEdit, otherCounterparties } from '../src/apps/company/counterparties/domain/counterpartyMerge'
+import { counterpartyProblem, editedCounterparty } from '../src/apps/company/counterparties/domain/counterpartyRecords'
 import { rowsByOwnKey, rowsOfIban, rowsOfSpelling } from '../src/apps/company/counterparties/domain/counterpartySpellings'
 import { topCounterparties } from '../src/apps/company/spending/domain/topCounterparties'
 import { PACK_CATEGORIES } from './fixtures/hrDooCategories'
@@ -299,11 +300,33 @@ describe('a merged counterparty on its edit page', () => {
     ])
   })
 
-  it('edits a counterparty no record holds as a new one of the spelling its rows use most and its IBAN', () => {
+  it('edits a counterparty no record holds as a new one of its IBAN alone, shown under the text its rows use most, or of its spelling when the name decides', () => {
     const own = counterpartyToEdit(rows, PLAIN_READING, 'iban:HR12 1001 0051 8630 0016 0')
 
-    expect(own).toMatchObject({ key: 'iban:HR12 1001 0051 8630 0016 0', name: 'Shop Name d.o.o.', stored: false, record: { names: ['Shop Name d.o.o.'], ibans: ['HR1210010051863000160'] } })
+    expect(own).toMatchObject({ key: 'iban:HR12 1001 0051 8630 0016 0', name: 'Shop Name d.o.o.', stored: false, record: { names: [], ibans: ['HR1210010051863000160'] } })
+    expect(counterpartyToEdit(rows, PLAIN_READING, 'name:SHOP NAME D.O.O.')).toMatchObject({ name: 'SHOP NAME D.O.O.', stored: false, record: { names: ['SHOP NAME D.O.O.'], ibans: [] } })
     expect(counterpartyToEdit(rows, reading, 'name:SHOP NAME 1234 ZAGREB')).toMatchObject({ key: shop.id, name: 'Shop Name', stored: true })
     expect(counterpartyToEdit(rows, reading, 'name:NOBODY')).toBeNull()
+  })
+
+  it('keeps a note on a counterparty its IBAN decides without the rows that only share its text, and still shows it under that text', () => {
+    const sameText = ledger([
+      { date: '2026-03-12', amount: -300, counterparty: 'Shop Name d.o.o.', iban: 'HR12 1001 0051 8630 0016 0' },
+      { date: '2026-03-15', amount: -25, counterparty: 'Shop Name d.o.o.' },
+    ])
+    const shown = counterpartyToEdit(sameText, PLAIN_READING, 'iban:HR12 1001 0051 8630 0016 0')!
+
+    const noted = editedCounterparty(shown, { name: shown.name, otherNames: [], ibans: shown.record.ibans, note: 'Pays for catering by transfer.' })
+    const kept = counterpartyReading([], [noted])
+
+    expect(noted).toMatchObject({ names: [], ibans: ['HR1210010051863000160'], note: 'Pays for catering by transfer.' })
+    expect(counterpartyProblem(noted, [noted], kept.cardSettlementIbans)).toBeNull()
+    expect(sameText.map((row) => [row.counterpartyIban, counterpartyIdentity(row, kept).key])).toEqual(
+      expect.arrayContaining([
+        ['HR12 1001 0051 8630 0016 0', noted.id],
+        ['', 'name:SHOP NAME D.O.O.'],
+      ]),
+    )
+    expect(counterpartyToEdit(sameText, kept, noted.id)).toMatchObject({ name: 'Shop Name d.o.o.', stored: true })
   })
 })

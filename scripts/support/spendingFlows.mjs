@@ -30,6 +30,7 @@ import {
   pickLabel,
   pressButton,
   scrollIntoDialogView,
+  setField,
   shootAt,
   toast,
   undoIn,
@@ -2527,12 +2528,7 @@ export function spendingPayeeDetailsFlowIn(language) {
     await inspect?.("a payee's edit page")
     await shoot('spending-payee-edit')
 
-    const note = await page.$('[data-testid="spending-payee-note"] textarea, textarea[data-testid="spending-payee-note"]')
-    await note.evaluate((element) => {
-      const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set
-      setter.call(element, 'Open on Sundays')
-      element.dispatchEvent(new Event('input', { bubbles: true }))
-    })
+    await setField(await page.$('[data-testid="spending-payee-note"] textarea, textarea[data-testid="spending-payee-note"]'), 'Open on Sundays')
     await pressSelector(page, press, '[data-testid="spending-payee-save"]')
     await page
       .waitForFunction(() => document.querySelector('[data-testid="spending-payee-details"]')?.textContent?.includes('Open on Sundays'), { timeout: 10_000 })

@@ -118,24 +118,30 @@ export function counterpartyKeyOfIban(iban: string): string {
 }
 
 /**
- * The name a counterparty shows under: a merged one's first name, else of the spellings its rows use, with how many use each, the
- * one used most, and of equals the alphabetically first, so a name does not flicker.
+ * The name a counterparty shows under: a merged one's first name, else, also for a merged one that keeps no spelling, of the
+ * spellings its rows use, with how many use each, the one used most, and of equals the alphabetically first, so a name does not flicker.
  */
 export function shownCounterpartyName(merged: Pick<Counterparty, 'names'> | null, spellings: ReadonlyMap<string, number>): string {
   return merged?.names[0] ?? [...spellings].sort(([leftName, leftCount], [rightName, rightCount]) => rightCount - leftCount || leftName.localeCompare(rightName))[0]?.[0] ?? ''
 }
 
 /**
- * The label of every counterparty key the rows read under: a merged counterparty's first name, else the alphabetically first
- * folded spelling, so a label stays put as new rows arrive.
+ * The label of every counterparty key the rows read under: a merged counterparty's first name, else, also for one its IBANs alone
+ * decide, the alphabetically first folded spelling, so a label stays put as new rows arrive.
  */
 export function counterpartyLabels(transactions: Iterable<Pick<Transaction, 'counterparty' | 'counterpartyIban'>>, reading: CounterpartyReading): ReadonlyMap<string, string> {
   const labels = new Map<string, string>()
   for (const transaction of transactions) {
     const { key, foldedName, merged } = counterpartyIdentity(transaction, reading)
     const label = labels.get(key)
-    if (merged !== null) labels.set(key, merged.names[0] ?? '')
+    const mergedName = merged?.names[0]
+    if (mergedName !== undefined) labels.set(key, mergedName)
     else if (label === undefined || foldedName < label) labels.set(key, foldedName)
   }
   return labels
+}
+
+/** The IBANs a counterparty's rows count under it by: a merged counterparty's, else the one its row carries, and none when its name decides who it is. */
+export function counterpartyIbans(identity: Pick<CounterpartyIdentity, 'merged' | 'iban'>): readonly string[] {
+  return identity.merged?.ibans ?? (identity.iban === '' ? [] : [identity.iban])
 }

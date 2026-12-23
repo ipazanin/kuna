@@ -81,7 +81,9 @@ describe('writing merged counterparties', () => {
     await store.write('Kept', (unit) => saveCounterparty(unit, store.state.records!.counterparties, gadget))
     expect(keysOf(store)['MODEL API INC']).toBe(gadget.id)
 
-    await store.write('Saved', (unit) => saveCounterparty(unit, store.state.records!.counterparties, editedCounterparty(gadget, { name: 'Gadget Corner shop', otherNames: [], ibans: [], note: '' })))
+    await store.write('Saved', (unit) =>
+      saveCounterparty(unit, store.state.records!.counterparties, editedCounterparty({ name: 'GADGET CORNER', record: gadget }, { name: 'Gadget Corner shop', otherNames: [], ibans: [], note: '' })),
+    )
 
     expect(store.state.workbook!.counterparties[0]!.names).toEqual(['Gadget Corner shop', 'GADGET CORNER'])
     expect(keysOf(store)['MODEL API INC']).toBe('name:MODEL API INC')

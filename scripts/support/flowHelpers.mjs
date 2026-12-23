@@ -347,7 +347,7 @@ export function countedIn(words, forms, count) {
 export async function setField(input, value) {
   if ((await input.$('[data-segment="day"]')) !== null) return typeDay(input, value)
   await input.evaluate((element, text) => {
-    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set
+    const setter = Object.getOwnPropertyDescriptor(element instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype, 'value').set
     setter.call(element, text)
     element.dispatchEvent(new Event('input', { bubbles: true }))
   }, value)

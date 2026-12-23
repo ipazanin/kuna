@@ -9,7 +9,7 @@ import type { Share } from '../../../../shared/money/percent'
 import { directionOf } from '../../workbook/domain/bucket'
 import type { Bucket } from '../../workbook/domain/bucket'
 import { bucketTotals } from '../../workbook/domain/bucketTotals'
-import { counterpartyIdentity } from '../../counterparties/domain/counterpartyIdentity'
+import { counterpartyIbans, counterpartyIdentity } from '../../counterparties/domain/counterpartyIdentity'
 import type { CounterpartyReading } from '../../counterparties/domain/counterpartyIdentity'
 import type { ListedRow } from './listedRows'
 
@@ -55,8 +55,8 @@ export interface MonthGroup extends GroupMembers {
 export interface CounterpartyGroup extends GroupMembers {
   readonly kind: 'counterparty'
   readonly label: string
-  /** Empty when the counterparty is known by name only. */
-  readonly iban: string
+  /** Every IBAN its rows count under it by, as `counterpartyIbans` says, none when the counterparty is known by name only. */
+  readonly ibans: readonly string[]
   readonly share: GroupShare | null
 }
 
@@ -145,7 +145,7 @@ function counterpartyGroups(rows: readonly ListedRow[], labels: ReadonlyMap<stri
       rows: members,
       total,
       label: labels.get(key) ?? '',
-      iban: counterpartyIdentity(members[0], reading).iban,
+      ibans: counterpartyIbans(counterpartyIdentity(members[0], reading)),
       share: total > 0 ? { of: 'money-in', fraction: shareOfScale(total, moneyIn) } : total < 0 ? { of: 'money-out', fraction: shareOfScale(-total, moneyOut) } : null,
     })),
     (group) => group.label,

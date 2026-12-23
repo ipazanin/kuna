@@ -72,11 +72,13 @@ const groupName = computed(() => {
   return shown.label || words.noCounterparty
 })
 
+const ibans = computed(() => (props.group.kind === 'counterparty' ? props.group.ibans.join(', ') : ''))
+
 /** A counterparty known by its IBAN alone still has a page. */
 const page = computed<RouteLocationRaw | null>(() => {
   const shown = props.group
   if (shown.kind === 'category') return shown.category === '' ? null : categoryLink(shown.category)
-  if (shown.kind === 'counterparty') return counterpartyGroupLink({ counterparty: namedCounterpartyKey(shown.key, shown.label, shown.iban) })
+  if (shown.kind === 'counterparty') return counterpartyGroupLink({ counterparty: namedCounterpartyKey(shown.key, shown.label, shown.ibans[0] ?? '') })
   return null
 })
 </script>
@@ -111,7 +113,7 @@ const page = computed<RouteLocationRaw | null>(() => {
         <span class="swatch swatch-hatched" :style="{ '--swatch': 'var(--chart-deemphasis)' }" aria-hidden="true" />
         {{ group.coverage === 'month-so-far' ? words.group.monthSoFar : words.group.partMonth }}
       </span>
-      <CutText v-else-if="group.kind === 'counterparty' && group.iban" class="font-mono tracking-[-0.01em] type-caption max-sm:min-w-12 max-sm:flex-1">{{ group.iban }}</CutText>
+      <CutText v-else-if="ibans" class="font-mono tracking-[-0.01em] type-caption min-w-12 shrink-[4] max-sm:flex-1">{{ ibans }}</CutText>
       <span class="figure shrink-0 type-caption whitespace-nowrap">{{ rowCount }}</span>
     </span>
 

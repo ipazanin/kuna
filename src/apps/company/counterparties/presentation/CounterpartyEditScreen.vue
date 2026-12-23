@@ -68,7 +68,7 @@ const {
     return reading.value === null || key === null ? null : counterpartyToEdit(bankRows.value, reading.value, key)
   },
   fill: (shown): CounterpartyForm => ({
-    name: shown?.record.names[0] ?? '',
+    name: shown?.name ?? '',
     otherNames: shown?.record.names.slice(1) ?? [],
     ibans: [...(shown?.record.ibans ?? [])],
     note: shown?.record.note ?? '',
@@ -113,7 +113,7 @@ const joining = computed(() => others.value.find((other) => other.value === fiel
 
 const edited = computed(() => {
   const shown = counterparty.value
-  return shown === null ? null : editedCounterparty(shown.record, fields.value)
+  return shown === null ? null : editedCounterparty(shown, fields.value)
 })
 const kept = computed(() => (edited.value === null || joined.value === null ? edited.value : mergedCounterparties(edited.value, joined.value)))
 
@@ -157,7 +157,7 @@ async function save(): Promise<void> {
     return
   }
   const other = joined.value
-  const options = { description: listInWords([merged.names[0] ?? '', ...(joining.value === null ? [] : [joining.value])]), failedTitle: words.edit.notSaved }
+  const options = { description: listInWords([merged.names[0] ?? shown.name, ...(joining.value === null ? [] : [joining.value])]), failedTitle: words.edit.notSaved }
   leaving.value = true
   const done =
     other === null

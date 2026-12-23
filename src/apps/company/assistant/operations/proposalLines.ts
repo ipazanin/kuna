@@ -1,6 +1,7 @@
 import { companySettingLabel } from '../../settings/application/words'
 import { bucketLabel } from '../../workbook/presentation/bucketWords'
 import { classOf, rolesBesideClass } from '../../categories/domain/categoryClasses'
+import { counterpartyRecordName } from '../../counterparties/domain/counterpartyRecords'
 import { words as cardWords } from '../../../../shared/app/words'
 import { WARNED_SETTING_KEYS } from './settingsOperations'
 import { INVOICING_KINDS, invoicingDescriber } from './invoicingLines'
@@ -167,7 +168,7 @@ function labelOf(kind: RecordKind<unknown>, record: ProposedRecord, fallback: st
     return [row?.counterparty ?? '', row === undefined ? '' : dayLabel(row.date), names.category(record.category)].filter((part) => part !== '').join(' · ')
   }
   if (isKind(kind, LABEL_RECORDS, record)) return record.name
-  if (isKind(kind, COUNTERPARTY_RECORDS, record)) return record.names[0] ?? fallback
+  if (isKind(kind, COUNTERPARTY_RECORDS, record)) return counterpartyRecordName(record) || fallback
   if (isKind(kind, CATEGORY_RECORDS, record)) return displayName(record.slug, record.label)
   if (isKind(kind, ACCOUNT_RECORDS, record)) return displayName(record.slug, record.label)
   if (isKind(kind, SETTING_RECORDS, record)) return companySettingLabel(record.key, packSettingNames)

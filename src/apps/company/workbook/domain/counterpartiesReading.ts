@@ -7,7 +7,7 @@ import type { Reading, RecordsRead } from '../../../../shared/storage/domain/rec
 import { ownId, textOf } from '../../../../shared/storage/domain/storedFields'
 import type { StoredFields } from '../../../../shared/storage/domain/storedFields'
 import { ibanListOf } from '../../../../shared/text/iban'
-import { counterpartyProblem } from '../../counterparties/domain/counterpartyRecords'
+import { counterpartyProblem, counterpartyRecordName } from '../../counterparties/domain/counterpartyRecords'
 import type { CompanyBookProblem } from './companyBookProblem'
 import { COUNTERPARTY_RECORDS } from './coreKinds'
 import type { Counterparty } from './workbook'
@@ -27,7 +27,7 @@ export function counterpartyOf(fields: StoredFields, id: RecordId | null): Count
 
 export const COUNTERPARTY_CODEC: RecordCodec<Counterparty, CompanyBookProblem> = withIdField(
   COUNTERPARTY_RECORDS,
-  (fields) => [namesOf(textOf(fields.names))[0] ?? ''],
+  (fields) => [counterpartyRecordName({ names: namesOf(textOf(fields.names)), ibans: ibanListOf(textOf(fields.ibans)) })],
   counterpartyOf,
   (counterparty) => filledFields({ names: counterparty.names.join('\n'), ibans: counterparty.ibans.join(', '), note: counterparty.note }),
 )

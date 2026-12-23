@@ -25,6 +25,7 @@ import {
   fill,
   goTo,
   pressButton,
+  setField,
   shootAt,
   toast,
   toastMatching,
@@ -116,15 +117,6 @@ export function spendingRuleFlowIn(language) {
   }
 }
 
-/** Sets a textarea the way typing does, so Vue's v-model sees it. */
-async function setTextArea(textarea, value) {
-  await textarea.evaluate((element, text) => {
-    const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set
-    setter.call(element, text)
-    element.dispatchEvent(new Event('input', { bubbles: true }))
-  }, value)
-}
-
 /** The rule on Spending's Settings, Rules whose text holds these words. */
 async function spendingRuleOf(page, words) {
   return page
@@ -165,7 +157,7 @@ async function fillCondition(page, press, place, test, values) {
   const condition = conditions[place]
   if (condition === undefined) throw new Error(`no condition ${place + 1} on the rule's edit page`)
   await choose(page, press, await condition.$('[data-testid="spending-rule-condition-test"]'), test)
-  if (values !== null) await setTextArea(await condition.$('textarea'), values)
+  if (values !== null) await setField(await condition.$('textarea'), values)
   return condition
 }
 

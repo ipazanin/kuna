@@ -3,7 +3,7 @@ import { monthOf } from '../../../../shared/calendar/monthKey'
 import type { MonthKey } from '../../../../shared/calendar/monthKey'
 import { ZERO, addMoney, subtractMoney } from '../../../../shared/money/money'
 import type { Money } from '../../../../shared/money/money'
-import { counterpartyIdentity, readsUnder, shownCounterpartyName } from './counterpartyIdentity'
+import { counterpartyIbans, counterpartyIdentity, readsUnder, shownCounterpartyName } from './counterpartyIdentity'
 import type { CounterpartyReading } from './counterpartyIdentity'
 import type { Transaction } from '../../workbook/domain/workbook'
 
@@ -25,7 +25,7 @@ export interface CounterpartyCategory {
 
 /** Everything the books hold with one counterparty, over every month. */
 export interface CounterpartyFigures {
-  /** A merged counterparty's first name, else the spelling its rows use most, as the bank wrote it. */
+  /** A merged counterparty's first name, else, also for one that keeps no spelling, the spelling its rows use most, as the bank wrote it. */
   readonly name: string
   /** A merged counterparty's IBANs, else the one its rows carry, and none when its name decides who it is. */
   readonly ibans: readonly string[]
@@ -82,7 +82,7 @@ export function counterpartyFigures(bankRows: readonly Transaction[], countedRow
   }
   return {
     name: shownCounterpartyName(identity.merged, spellings),
-    ibans: identity.merged?.ibans ?? (identity.iban === '' ? [] : [identity.iban]),
+    ibans: counterpartyIbans(identity),
     otherSpellings: identity.merged?.names.slice(1) ?? [],
     note: identity.merged?.note ?? '',
     moneyIn,

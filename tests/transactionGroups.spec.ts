@@ -71,12 +71,12 @@ describe('groupTransactions by counterparty', () => {
 
   it('labels each counterparty, keeps its IBAN, and shares money in against money in and money out against money out', () => {
     // money in 8000 + 1900, money out 3000 + 1050 + 400
-    expect(groups.map((group) => [group.label, group.iban, group.share])).toEqual([
-      ['NORTHWIND', 'HR6212345670000000001', { of: 'money-in', fraction: 8000 / 9900 }],
-      ['LAPTOP STORE', '', { of: 'money-out', fraction: 3000 / 4450 }],
-      ['CONTOSO', '', { of: 'money-in', fraction: 1900 / 9900 }],
-      ['BRIGHTDESK', '', { of: 'money-out', fraction: 1050 / 4450 }],
-      ['ALEX', '', { of: 'money-out', fraction: 400 / 4450 }],
+    expect(groups.map((group) => [group.label, group.ibans, group.share])).toEqual([
+      ['NORTHWIND', ['HR6212345670000000001'], { of: 'money-in', fraction: 8000 / 9900 }],
+      ['LAPTOP STORE', [], { of: 'money-out', fraction: 3000 / 4450 }],
+      ['CONTOSO', [], { of: 'money-in', fraction: 1900 / 9900 }],
+      ['BRIGHTDESK', [], { of: 'money-out', fraction: 1050 / 4450 }],
+      ['ALEX', [], { of: 'money-out', fraction: 400 / 4450 }],
     ])
   })
 
@@ -91,9 +91,9 @@ describe('groupTransactions by counterparty', () => {
 
     const merchants = groupTransactions(listedRows(cards, []), 'counterparty', cardContext) as CounterpartyGroup[]
 
-    expect(merchants.map((group) => [group.key, group.label, group.iban])).toEqual([
-      ['name:TRAM TICKETS,EXAMPLE.ORG', 'TRAM TICKETS,EXAMPLE.ORG', ''],
-      ['name:BAKERY ROW,EXAMPLE CITY', 'BAKERY ROW,EXAMPLE CITY', ''],
+    expect(merchants.map((group) => [group.key, group.label, group.ibans])).toEqual([
+      ['name:TRAM TICKETS,EXAMPLE.ORG', 'TRAM TICKETS,EXAMPLE.ORG', []],
+      ['name:BAKERY ROW,EXAMPLE CITY', 'BAKERY ROW,EXAMPLE CITY', []],
     ])
   })
 
@@ -111,5 +111,20 @@ describe('groupTransactions by counterparty', () => {
     const groups = groupTransactions(listedRows(supplier, []), 'counterparty', mergedContext) as CounterpartyGroup[]
 
     expect(groups.map((group) => [group.key, group.label, group.total, group.rows.length])).toEqual([[merged.id, 'Shop Name', euros(-365), 3]])
+  })
+
+  it('lists every IBAN of a merged counterparty, though its first row is a spelling with none', () => {
+    const supplier = ledger([
+      { date: '2026-08-10', amount: -40, counterparty: 'SHOP NAME 1234 ZAGREB', category: 'equipment' },
+      { date: '2026-08-12', amount: -25, counterparty: 'Shop Name d.o.o.', iban: 'HR6212345670000000001', category: 'equipment' },
+      { date: '2026-08-20', amount: -300, counterparty: 'Shop Name d.o.o.', iban: 'HR12 1001 0051 8630 0016 0', category: 'equipment' },
+    ])
+    const merged = mergedCounterparty('shop-name', ['Shop Name', 'SHOP NAME 1234 ZAGREB'], ['HR6212345670000000001', 'HR1210010051863000160'])
+    const reading = counterpartyReading([], [merged])
+    const mergedContext = { ...context, counterpartyLabels: counterpartyLabels(supplier, reading), counterpartyReading: reading }
+
+    const groups = groupTransactions(listedRows(supplier, []), 'counterparty', mergedContext) as CounterpartyGroup[]
+
+    expect(groups.map((group) => [group.label, group.ibans])).toEqual([['Shop Name', ['HR6212345670000000001', 'HR1210010051863000160']]])
   })
 })

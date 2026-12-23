@@ -94,10 +94,10 @@ function shownOf(card: CompanyCard, value: unknown): CounterpartyToEdit {
 }
 
 /** A merged counterparty the field names, refusing one its rows alone name. */
-function mergedOf(card: CompanyCard, value: unknown): Counterparty {
+function mergedOf(card: CompanyCard, value: unknown): CounterpartyToEdit {
   const shown = shownOf(card, value)
   if (!shown.stored) throw new StepRefused(words.refusals.counterparties.notMerged(shown.name))
-  return shown.record
+  return shown
 }
 
 /** Refuses a counterparty the books could not keep beside the others, in the words the books' reading uses. */
@@ -124,22 +124,22 @@ function planCounterpartyStep(card: CompanyCard, step: ProposalStep): void {
     return
   }
   if (step.operation === 'rename-counterparty' || step.operation === 'set-counterparty-note') {
-    const { record } = shownOf(card, field['counterparty'])
-    const name: string = step.operation === 'rename-counterparty' ? field['name'] : (record.names[0] ?? '')
-    const edited = editedCounterparty(record, { name, otherNames: record.names.slice(1), ibans: record.ibans, note: step.operation === 'set-counterparty-note' ? field['note'] : record.note })
+    const shown = shownOf(card, field['counterparty'])
+    const { record } = shown
+    const name: string = step.operation === 'rename-counterparty' ? field['name'] : shown.name
+    const edited = editedCounterparty(shown, { name, otherNames: record.names.slice(1), ibans: record.ibans, note: step.operation === 'set-counterparty-note' ? field['note'] : record.note })
     refuseProblem(card, edited, name, null)
     saveCounterparty(card.unit, records, edited)
     return
   }
-  const merged = mergedOf(card, field['counterparty'])
-  const name = merged.names[0] ?? ''
+  const { record: merged, name } = mergedOf(card, field['counterparty'])
   if (step.operation === 'unmerge-counterparty') {
     unmergeCounterparty(card.unit, records, merged)
     return
   }
   if (step.operation === 'take-spelling-off-counterparty') {
     const spelling: string = field['spelling']
-    if (fold(spelling) === fold(name)) throw new StepRefused(words.refusals.counterparties.shownNameStays(name))
+    if (merged.names[0] !== undefined && fold(spelling) === fold(merged.names[0])) throw new StepRefused(words.refusals.counterparties.shownNameStays(name))
     if (!holdsSpelling(merged, spelling)) throw new StepRefused(words.refusals.counterparties.notASpelling(spelling.trim(), name))
     saveCounterparty(card.unit, records, withoutSpelling(merged, spelling))
     return
