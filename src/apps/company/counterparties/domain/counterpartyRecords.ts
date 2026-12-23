@@ -1,6 +1,49 @@
-import { fold } from '../../../../shared/text/fold'
+import { newRecordId, recordIdOf } from '../../../../shared/storage/domain/recordId'
+import { fold, normaliseIban } from '../../../../shared/text/fold'
 import { isIban } from '../../../../shared/text/iban'
+import { COUNTERPARTY_RECORDS } from '../../workbook/domain/coreKinds'
 import type { Counterparty } from '../../workbook/domain/workbook'
+
+/** The counterparty with its names trimmed, each kept once when folded and none blank, its IBANs normalised and each once, and its note trimmed. */
+export function tidiedCounterparty(counterparty: Counterparty): Counterparty {
+  const names = counterparty.names.map((name) => name.trim()).filter((name, place, all) => fold(name) !== '' && all.findIndex((other) => fold(other) === fold(name)) === place)
+  const ibans = [...new Set(counterparty.ibans.map(normaliseIban).filter((iban) => iban !== ''))]
+  return { ...counterparty, names, ibans, note: counterparty.note.trim() }
+}
+
+/** A merged counterparty of these names and IBANs, with an id of its own and no note. */
+export function newCounterparty(names: readonly string[], ibans: readonly string[] = []): Counterparty {
+  return tidiedCounterparty({ id: recordIdOf(COUNTERPARTY_RECORDS, newRecordId()), names, ibans, note: '' })
+}
+
+/** The kept counterparty with the joined one's spellings and IBANs after its own, and both notes, so nothing either held is lost. */
+export function mergedCounterparties(kept: Counterparty, joined: Counterparty): Counterparty {
+  const note = [kept.note.trim(), joined.note.trim()].filter((text) => text !== '').join('\n')
+  return tidiedCounterparty({ ...kept, names: [...kept.names, ...joined.names], ibans: [...kept.ibans, ...joined.ibans], note })
+}
+
+/** What a person sets on a counterparty: the name it shows under, the other spellings it keeps, its IBANs and a note. */
+export type CounterpartyEdit = Pick<Counterparty, 'ibans' | 'note'> & { readonly name: string; readonly otherNames: readonly string[] }
+
+/**
+ * The counterparty with the edit: its first name, then the other spellings it keeps, so rows of a spelling taken off read on their
+ * own again. A name spelt another way is a rename, which keeps the old first name among the others, so its rows stay.
+ */
+export function editedCounterparty(counterparty: Counterparty, edit: CounterpartyEdit): Counterparty {
+  const first = counterparty.names[0] ?? ''
+  const renamed = edit.name.trim() !== first
+  return tidiedCounterparty({ ...counterparty, names: renamed ? [edit.name, first, ...edit.otherNames] : [first, ...edit.otherNames], ibans: edit.ibans, note: edit.note })
+}
+
+/** Why the edited counterparty cannot be kept, as `counterpartyProblem` says, where a typed name that folds blank is no name although the old one stays. */
+export function counterpartyEditProblem(
+  edited: Counterparty,
+  name: string,
+  counterparties: readonly Pick<Counterparty, 'id' | 'names' | 'ibans'>[],
+  cardSettlementIbans: ReadonlySet<string>,
+): CounterpartyProblem | null {
+  return fold(name) === '' ? { kind: 'no-name' } : counterpartyProblem(edited, counterparties, cardSettlementIbans)
+}
 
 /** Why a merged counterparty cannot be kept, as a fact the reader and every write word for themselves. */
 export type CounterpartyProblem =

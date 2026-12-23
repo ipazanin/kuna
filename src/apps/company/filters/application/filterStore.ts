@@ -3,6 +3,8 @@ import type { DeepReadonly, Ref } from 'vue'
 import { useRouter } from 'vue-router'
 import type { RouteLocationNormalizedLoaded, RouteLocationRaw, Router } from 'vue-router'
 
+import { counterpartyReadingOf } from '../../counterparties/domain/counterpartyIdentity'
+import { useWorkbook } from '../../workbook/application/workbookStore'
 import { applyDrill } from '../domain/drillTarget'
 import type { DrillTarget } from '../domain/drillTarget'
 import { decodeFilters, encodeFilters, hasFilterKeys, withoutFilterKeys } from '../domain/filterQuery'
@@ -128,13 +130,17 @@ async function setFilters(next: FilterState): Promise<void> {
   await router.replace({ query: queryFor(router, next) })
 }
 
+/** Before the books are read no counterparty is merged, so each key reads under itself. */
+const BOOKS_NOT_READ = { settings: { cardSettlementIbans: [] }, counterparties: [] }
+
 /**
  * Transactions with the narrowed filters in its query. The period is always written out, so
  * following the link sets the filters even where they come out at their defaults. The tab of the
  * page the drill starts from never carries over, so Transactions opens on its rows.
  */
 function drillLocation(drill: DrillTarget): RouteLocationRaw | null {
-  const narrowed = applyDrill(filters.value, drill.filters)
+  const books = useWorkbook().state.workbook ?? BOOKS_NOT_READ
+  const narrowed = applyDrill(filters.value, drill.filters, counterpartyReadingOf(books))
   if (narrowed === null) {
     return null
   }

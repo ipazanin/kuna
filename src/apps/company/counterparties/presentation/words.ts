@@ -1,5 +1,5 @@
 import { language } from '../../../../shared/text/language'
-import type { Translation } from '../../../../shared/text/translation'
+import type { CroatianForms, EnglishForms, Translation } from '../../../../shared/text/translation'
 
 // Croatian addresses the reader as vi, written lowercase inside a sentence. A counterparty is partner and a ledger row stavka.
 
@@ -7,10 +7,14 @@ export const en = {
   page: {
     counterparty: 'Counterparty',
     allTransactions: 'All transactions',
+    edit: 'Edit',
     moneyIn: 'Money in',
     moneyOut: 'Money out',
     details: 'Details',
     iban: 'IBAN',
+    ibans: 'IBANs',
+    otherSpellings: 'Other spellings',
+    note: 'Note',
     rowCount: 'Rows',
     first: 'First row',
     newest: 'Newest row',
@@ -23,16 +27,43 @@ export const en = {
     missing: 'No such counterparty',
     missingHelp: 'No row in the books names it. Transactions lists every row.',
   },
+  edit: {
+    title: 'Edit a counterparty',
+    name: 'Name',
+    noName: 'Give the counterparty a name.',
+    otherNames: 'Other spellings',
+    otherNamesHelp: 'Rows spelt any of these ways count under this counterparty. Take one off and its rows count on their own again.',
+    spelling: (name: string, rows: string) => `${name} · ${rows}`,
+    takeOff: (name: string) => `Take ${name} off this counterparty`,
+    noOtherNames: 'Saving takes off every other spelling.',
+    ibansHelp: 'Rows from these IBANs count under this counterparty, whatever name they carry.',
+    sameAs: 'Same counterparty as',
+    noOther: 'No other counterparty',
+    find: 'Find a counterparty',
+    sameAsHelp: 'Pick a counterparty to join into this one with its spellings and IBANs. No row changes.',
+    joins: (name: string) => `Saving joins ${name} into this counterparty with its spellings and IBANs. No row changes.`,
+    joinInstead: (name: string) => `To join the two, pick ${name} under Same counterparty as.`,
+    unmerge: 'Unmerge',
+    rows: (count: number): EnglishForms => ({ one: '1 row', other: `${count} rows` }),
+    saved: 'Counterparty saved',
+    joined: 'Counterparties joined',
+    unmerged: 'Counterparty unmerged',
+    notSaved: 'Not saved',
+  },
 }
 
 export const hr: Translation<typeof en> = {
   page: {
     counterparty: 'Partner',
     allTransactions: 'Sve transakcije',
+    edit: 'Uredi',
     moneyIn: 'Uplate',
     moneyOut: 'Isplate',
     details: 'Pojedinosti',
     iban: 'IBAN',
+    ibans: 'IBAN-ovi',
+    otherSpellings: 'Drugi zapisi naziva',
+    note: 'Bilješka',
     rowCount: 'Stavke',
     first: 'Prva stavka',
     newest: 'Zadnja stavka',
@@ -44,6 +75,29 @@ export const hr: Translation<typeof en> = {
     rows: 'Stavke',
     missing: 'Nema takvog partnera',
     missingHelp: 'Nijedna stavka u knjigama ga ne navodi. Transakcije navode svaku stavku.',
+  },
+  edit: {
+    title: 'Uredi partnera',
+    name: 'Naziv',
+    noName: 'Upišite naziv partnera.',
+    otherNames: 'Drugi zapisi naziva',
+    otherNamesHelp: 'Stavke napisane na bilo koji od ovih načina vode se pod ovim partnerom. Uklonite li neki, njegove se stavke opet vode zasebno.',
+    spelling: (name, rows) => `${name} · ${rows}`,
+    takeOff: (name) => `Ukloni ${name} s ovog partnera`,
+    noOtherNames: 'Spremanjem se uklanjaju svi drugi zapisi.',
+    ibansHelp: 'Stavke s ovih IBAN-ova vode se pod ovim partnerom, kojim god nazivom bile napisane.',
+    sameAs: 'Isti partner kao',
+    noOther: 'Nijedan drugi partner',
+    find: 'Pretraži partnere',
+    sameAsHelp: 'Odaberite partnera kojeg pridružiti ovome, s njegovim zapisima naziva i IBAN-ovima. Nijedna se stavka ne mijenja.',
+    joins: (name) => `Spremanjem se ${name} pridružuje ovom partneru, sa zapisima naziva i IBAN-ovima. Nijedna se stavka ne mijenja.`,
+    joinInstead: (name) => `Da ih spojite, odaberite ${name} pod Isti partner kao.`,
+    unmerge: 'Razdvoji',
+    rows: (count): CroatianForms => ({ one: `${count} stavka`, few: `${count} stavke`, other: `${count} stavki` }),
+    saved: 'Partner spremljen',
+    joined: 'Partneri spojeni',
+    unmerged: 'Partner razdvojen',
+    notSaved: 'Nije spremljeno',
   },
 }
 

@@ -101,6 +101,7 @@ import {
   splitFlow,
   splitFlowIn,
   transactionPageFlowIn,
+  counterpartyEditFlowIn,
   counterpartyPageFlowIn,
 } from './companyFlows.mjs'
 import {
@@ -690,6 +691,23 @@ export function companyVisualFlows({ IMPORT_FILE, IMPORT_SAMPLES }) {
       run: counterpartyPageFlowIn('hr'),
       viewports: DESIGN_REVIEW_VIEWPORTS,
       queries: { drive: '&lang=hr', browser: '&fake=browser&lang=hr' },
+    },
+    {
+      name: 'company-counterparty-edit',
+      hash: '#/company/counterparty/edit?counterparty=name:BISTRO%20HARBOUR',
+      title: 'Edit a counterparty',
+      run: counterpartyEditFlowIn('en'),
+      modes: ['drive'],
+      viewports: DESIGN_REVIEW_VIEWPORTS,
+    },
+    {
+      name: 'company-counterparty-edit-croatian',
+      hash: '#/company/counterparty/edit?counterparty=name:BISTRO%20HARBOUR',
+      title: 'Uredi partnera',
+      run: counterpartyEditFlowIn('hr'),
+      modes: ['drive'],
+      viewports: DESIGN_REVIEW_VIEWPORTS,
+      queries: { drive: '&lang=hr' },
     },
     {
       name: 'company-transactions-row-page',

@@ -35,7 +35,7 @@ import { words as sortingWords } from './sorting/presentation/words'
 import { words as labelWords } from './labels/presentation/words'
 import { words as ruleWords } from './rules/presentation/words'
 import { words as categoryWords } from './categories/presentation/words'
-import { COMPANY_COUNTERPARTY_ROUTE } from './counterparties/presentation/counterpartyLinks'
+import { COMPANY_COUNTERPARTY_EDIT_ROUTE, COMPANY_COUNTERPARTY_ROUTE } from './counterparties/presentation/counterpartyLinks'
 import { words as counterpartyWords } from './counterparties/presentation/words'
 import { COMPANY_MOVED_SCREENS } from './movedScreens'
 import { companySyncGroup } from './sync/presentation/useSync'
@@ -183,6 +183,14 @@ export const companyApp: AppContribution = {
       title: counterpartyWords.page.counterparty,
       icon: 'i-lucide-handshake',
       component: () => import('./counterparties/presentation/CounterpartyScreen.vue'),
+    },
+    {
+      path: COMPANY_COUNTERPARTY_EDIT_ROUTE,
+      needsRecord: true,
+      under: COMPANY_TRANSACTIONS_ROUTE,
+      title: counterpartyWords.edit.title,
+      icon: 'i-lucide-handshake',
+      component: () => import('./counterparties/presentation/CounterpartyEditScreen.vue'),
     },
     {
       path: COMPANY_CLIENT_ROUTE,

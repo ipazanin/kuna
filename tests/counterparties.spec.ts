@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import { counterpartyIdentity, counterpartyLabels, counterpartyName, ownCounterpartyIdentity, readsUnder } from '../src/apps/company/counterparties/domain/counterpartyIdentity'
+import { counterpartyToEdit, otherCounterparties } from '../src/apps/company/counterparties/domain/counterpartyMerge'
+import { rowsByOwnKey, rowsOfIban, rowsOfSpelling } from '../src/apps/company/counterparties/domain/counterpartySpellings'
 import { topCounterparties } from '../src/apps/company/spending/domain/topCounterparties'
 import { PACK_CATEGORIES } from './fixtures/hrDooCategories'
 import { PLAIN_READING, counterpartyReading, euros, ledger, mergedCounterparty, windowOf } from './fixtures/ledger'
@@ -267,5 +269,41 @@ describe('topCounterparties', () => {
 
   it('keeps to the limit', () => {
     expect(topCounterparties(rows, thirdQuarter, window, PLAIN_READING, 2)).toHaveLength(2)
+  })
+})
+
+describe('a merged counterparty on its edit page', () => {
+  const shop = mergedCounterparty('shop', ['Shop Name', 'SHOP NAME 1234 ZAGREB'], ['HR1210010051863000160'])
+  const reading = counterpartyReading([], [shop])
+  const rows = ledger([
+    { date: '2026-03-02', amount: -40, counterparty: 'SHOP NAME 1234 ZAGREB' },
+    { date: '2026-03-09', amount: -40, counterparty: 'Shop name 1234 Zagreb' },
+    { date: '2026-03-12', amount: -300, counterparty: 'Shop Name d.o.o.', iban: 'HR12 1001 0051 8630 0016 0' },
+    { date: '2026-03-15', amount: -25, counterparty: 'SHOP NAME D.O.O.' },
+  ])
+
+  it('counts the rows that leave with each spelling and IBAN, an IBAN however it is spaced', () => {
+    const counts = rowsByOwnKey(rows, reading.cardSettlementIbans)
+
+    expect(rowsOfSpelling(counts, 'shop name 1234 zagreb')).toBe(2)
+    expect(rowsOfIban(counts, 'HR1210010051863000160')).toBe(1)
+    expect(rowsOfSpelling(counts, 'Shop Name')).toBe(0)
+  })
+
+  it('offers every other counterparty to join, by the name its page shows and the IBAN that decides who it is', () => {
+    expect(otherCounterparties(rows, reading, 'name:SHOP NAME 1234 ZAGREB')).toEqual([{ key: 'name:SHOP NAME D.O.O.', label: 'SHOP NAME D.O.O.', iban: '' }])
+    expect(otherCounterparties(rows, reading, 'name:SHOP NAME D.O.O.')).toEqual([{ key: shop.id, label: 'Shop Name', iban: '' }])
+    expect(otherCounterparties(rows, PLAIN_READING, 'name:SHOP NAME D.O.O.').map((other) => [other.label, other.iban])).toEqual([
+      ['Shop name 1234 Zagreb', ''],
+      ['Shop Name d.o.o.', 'HR12 1001 0051 8630 0016 0'],
+    ])
+  })
+
+  it('edits a counterparty no record holds as a new one of the spelling its rows use most and its IBAN', () => {
+    const own = counterpartyToEdit(rows, PLAIN_READING, 'iban:HR12 1001 0051 8630 0016 0')
+
+    expect(own).toMatchObject({ key: 'iban:HR12 1001 0051 8630 0016 0', name: 'Shop Name d.o.o.', stored: false, record: { names: ['Shop Name d.o.o.'], ibans: ['HR1210010051863000160'] } })
+    expect(counterpartyToEdit(rows, reading, 'name:SHOP NAME 1234 ZAGREB')).toMatchObject({ key: shop.id, name: 'Shop Name', stored: true })
+    expect(counterpartyToEdit(rows, reading, 'name:NOBODY')).toBeNull()
   })
 })

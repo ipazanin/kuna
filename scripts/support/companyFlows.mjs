@@ -1117,6 +1117,109 @@ export function counterpartyPageFlowIn(language) {
   }
 }
 
+const COUNTERPARTY_EDIT_PAGE = '[data-testid="company-counterparty-edit-page"]'
+
+/** The fake books' transfer from the bistro's own account, which no merged counterparty holds yet, as the page groups it. */
+const BISTRO_IBAN = 'XX81 FAKE 0000 0000 0000 0095'
+
+/**
+ * BISTRO HARBOUR's edit page, opened from outside, leaves by Cancel for its page. There, the books merge it from its two card
+ * spellings, and Edit opens its edit page again with the second spelling
+ * as a chip that says how many rows leave with it. Same counterparty as finds the bistro's own account by searching, and Save
+ * joins it: the page's money out grows by its €300 and lists the IBAN, until one Undo. Unmerge leaves for the first spelling's
+ * page, which no longer counts the second, until one Undo. On a phone the chip keeps the 44 px of a control.
+ */
+export function counterpartyEditFlowIn(language) {
+  const said = (language === 'en' ? counterpartyEnglish : counterpartyCroatian).edit
+  const shared = SCREEN_WORDS[language]
+  return async (page, { press, shoot: shootAs, inspect }) => {
+    const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
+    const details = `${COUNTERPARTY_PAGE} [data-testid="company-counterparty-details"]`
+    const moneyOut = () => page.$eval('[data-testid="company-counterparty-out"] [data-amount]', (amount) => Number(amount.getAttribute('data-amount')))
+    const detailsSay = (text, says, why) =>
+      page
+        .waitForFunction((selector, wanted, shown) => (document.querySelector(selector)?.textContent?.includes(wanted) ?? false) === shown, { timeout: 10_000 }, details, text, says)
+        .catch(() => {
+          throw new Error(why)
+        })
+    const openEditPage = async () => {
+      await pressSelector(page, press, '[data-testid="company-counterparty-edit"]')
+      await page.waitForSelector(`${COUNTERPARTY_EDIT_PAGE} [data-testid="company-counterparty-name"]`, { visible: true, timeout: 10_000 }).catch(() => {
+        throw new Error("Edit on a counterparty's page opened no edit page")
+      })
+      if (!page.url().includes('/company/counterparty/edit?counterparty=')) throw new Error(`Edit on a counterparty's page opened ${page.url()}, not its edit page`)
+    }
+    const editPageGone = () =>
+      page
+        .waitForFunction((selector) => !document.querySelector(selector), { timeout: 10_000 }, COUNTERPARTY_EDIT_PAGE)
+        .catch(() => {
+          throw new Error('the edit page did not leave after its write')
+        })
+
+    await page.waitForSelector(`${COUNTERPARTY_EDIT_PAGE} [data-testid="company-counterparty-name"]`, { visible: true, timeout: 10_000 })
+    await pressSelector(page, press, '[data-testid="company-counterparty-cancel"]')
+    await page.waitForSelector(details, { visible: true, timeout: 10_000 }).catch(() => {
+      throw new Error("Cancel on an edit page opened from outside did not lead to the counterparty's page")
+    })
+    await detailsSay('BISTRO HARBOUR ZAGREB', true, "the merged bistro's page does not list its other spelling")
+    const before = await moneyOut()
+
+    await openEditPage()
+    const chip = await page.waitForSelector('[data-testid="company-counterparty-other-names"] [data-name="BISTRO HARBOUR ZAGREB"]', { visible: true, timeout: 5_000 }).catch(() => {
+      throw new Error('the edit page does not show BISTRO HARBOUR ZAGREB as a spelling to take off')
+    })
+    const tag = (await chip.evaluate((element) => element.textContent?.trim() ?? '')).replace(/\s+/g, ' ')
+    if (!/^BISTRO HARBOUR ZAGREB · \d+ \S+$/.test(tag)) throw new Error(`the spelling's chip reads ${tag}, not the spelling with how many rows leave with it`)
+    const chipHeight = await chip.evaluate((element) => (innerWidth < 640 ? element.getBoundingClientRect().height : 44))
+    if (chipHeight < 44) throw new Error(`the spelling's chip is ${chipHeight} px high on a phone, under the 44 px of a control`)
+    await delay(300)
+    await inspect?.("a counterparty's edit page")
+    await shoot('company-counterparty-edit')
+
+    await chooseBySearch(page, press, '[data-testid="company-counterparty-same-as"]', 'Bistro Harbour d.o.o.')
+    await page
+      .waitForFunction(
+        (wanted) => document.querySelector('[data-testid="company-counterparty-edit-page"]')?.textContent?.includes(wanted) ?? false,
+        { timeout: 5_000 },
+        said.joins('Bistro Harbour d.o.o.'),
+      )
+      .catch(() => {
+        throw new Error('picking the bistro under Same counterparty as does not say what saving joins')
+      })
+    await delay(300)
+    await inspect?.("a counterparty to join picked on a counterparty's edit page")
+    await shoot('company-counterparty-edit-join')
+    await pressSelector(page, press, '[data-testid="company-counterparty-save"]')
+    await editPageGone()
+    await page.waitForSelector(details, { visible: true, timeout: 10_000 })
+    if ((await page.$('[data-testid="details-missing"]')) !== null) throw new Error('the page shows no such counterparty after the join')
+    await detailsSay(BISTRO_IBAN, true, "the bistro's page does not list the IBAN joined into it")
+    const joined = await moneyOut()
+    if (joined !== before + 30_000) throw new Error(`money out reads ${joined} cents after the join, not the ${before} before and the €300 transfer`)
+    await delay(300)
+    await shoot('company-counterparty-joined')
+    await undoIn(page, press, shared)
+    await detailsSay(BISTRO_IBAN, false, 'Undo left the IBAN on the bistro')
+    if ((await moneyOut()) !== before) throw new Error('Undo did not take the €300 transfer back off the bistro')
+    await dismissToasts(page)
+
+    await openEditPage()
+    await pressSelector(page, press, '[data-testid="company-counterparty-unmerge"]')
+    await editPageGone()
+    await page.waitForSelector(details, { visible: true, timeout: 10_000 })
+    const landed = await page.evaluate(() => new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('counterparty'))
+    if (landed !== 'name:BISTRO HARBOUR') throw new Error(`Unmerge left for ${page.url()}, not the page of the first spelling`)
+    await detailsSay('BISTRO HARBOUR ZAGREB', false, 'the first spelling still lists the second once unmerged')
+    if ((await moneyOut()) >= before) throw new Error("the first spelling's page still counts the second's rows once unmerged")
+    await delay(300)
+    await shoot('company-counterparty-unmerged')
+    await undoIn(page, press, shared)
+    await detailsSay('BISTRO HARBOUR ZAGREB', true, 'Undo did not merge the two spellings again')
+    if ((await moneyOut()) !== before) throw new Error('Undo did not bring back the money out of both spellings')
+    await dismissToasts(page)
+  }
+}
+
 /**
  * Sorting, Categories: a 40% default on software subscriptions, saved with the fill offer, which
  * fills the bank rows without a share and leaves the design tool advance's 25%, then undone whole.

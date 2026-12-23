@@ -580,10 +580,10 @@ export const hr: Translation<typeof en> = {
     },
     counterparties: {
       noName: 'nema naziv',
-      nameTaken: (name, holder) => `i druga spojena druga strana, ${holder}, zove se ${name}, pa redak ne bi znao koja je njegova`,
+      nameTaken: (name, holder) => `i drugi spojeni partner, ${holder}, zove se ${name}, pa stavka ne bi znala čija je`,
       notAnIban: (iban) => `${iban} nije IBAN`,
-      ibanTaken: (iban, holder) => `i druga spojena druga strana, ${holder}, ima IBAN ${iban}`,
-      cardSettlementIban: (iban) => `${iban} je račun na koji se knjiže kartična plaćanja, pa se njegovi retci čitaju pod trgovcem`,
+      ibanTaken: (iban, holder) => `i drugi spojeni partner, ${holder}, ima IBAN ${iban}`,
+      cardSettlementIban: (iban) => `${iban} je račun na koji se knjiže kartična plaćanja, pa se njegove stavke čitaju pod trgovcem`,
     },
     rules: {
       unknownColumns: (columns) => `${columns}: nije stupac koji pravilo može provjeravati`,

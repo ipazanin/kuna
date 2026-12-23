@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
+import UButton from '@nuxt/ui/components/Button.vue'
 
 import { dayLabel } from '../../../../shared/calendar/dayLabel'
 import { monthLabel } from '../../../../shared/calendar/monthLabel'
@@ -31,13 +32,13 @@ import { useDisplayNames } from '../../workbook/application/useDisplayNames'
 import { useWorkbook } from '../../workbook/application/workbookStore'
 import { counterpartyFigures, rowsWithCounterparty } from '../domain/counterpartyFigures'
 import { counterpartyReadingOf } from '../domain/counterpartyIdentity'
-import { counterpartyKeyNamed } from './counterpartyLinks'
+import { counterpartyKeyNamed, editCounterpartyLink } from './counterpartyLinks'
 import { words } from './words'
 
 /**
- * One counterparty over every month: what came in from it and went out to it, in all and by month, its IBAN, the categories its
- * rows are filed under, each opening its page, and its rows newest first, each opening the bank row's page. A counterparty is
- * read from the rows that name it, so it has no editor.
+ * One counterparty over every month: what came in from it and went out to it, in all and by month, its IBANs and other spellings,
+ * the categories its rows are filed under, each opening its page, and its rows newest first, each opening the bank row's page.
+ * Edit opens its edit page, which merges it with others.
  */
 const { state } = useWorkbook()
 const names = useDisplayNames()
@@ -59,10 +60,12 @@ const facts = computed((): Fact[] => {
   const shown = figures.value
   if (shown === null) return []
   return [
-    ...shown.ibans.map((iban) => ({ label: words.page.iban, value: groupedIban(iban) })),
     { label: words.page.rowCount, value: formatCount(shown.rowCount) },
     ...(shown.firstDay === shown.lastDay ? [] : [{ label: words.page.first, value: dayLabel(shown.firstDay) }]),
     { label: words.page.newest, value: dayLabel(shown.lastDay) },
+    ...(shown.ibans.length === 0 ? [] : [{ label: shown.ibans.length === 1 ? words.page.iban : words.page.ibans, value: shown.ibans.map(groupedIban).join('\n'), wide: true }]),
+    ...(shown.otherSpellings.length === 0 ? [] : [{ label: words.page.otherSpellings, value: shown.otherSpellings.join('\n'), wide: true }]),
+    ...(shown.note === '' ? [] : [{ label: words.page.note, value: shown.note, wide: true }]),
   ]
 })
 
@@ -98,6 +101,17 @@ function rowTitle(listed: ListedRow): string {
     class="max-w-measure"
     data-testid="company-counterparty-page"
   >
+    <template #actions>
+      <UButton
+        v-if="figures !== null && key !== null"
+        :to="editCounterpartyLink(key)"
+        :label="words.page.edit"
+        icon="i-lucide-pencil"
+        color="neutral"
+        variant="outline"
+        data-testid="company-counterparty-edit"
+      />
+    </template>
     <template v-if="figures !== null">
       <DashboardGrid layout="tiles">
         <KpiTile v-if="figures.moneyIn !== ZERO" :label="words.page.moneyIn" :value="formatMoney(figures.moneyIn, 'always')" :to="null" data-testid="company-counterparty-in">

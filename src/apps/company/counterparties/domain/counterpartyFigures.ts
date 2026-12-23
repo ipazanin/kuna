@@ -29,6 +29,10 @@ export interface CounterpartyFigures {
   readonly name: string
   /** A merged counterparty's IBANs, else the one its rows carry, and none when its name decides who it is. */
   readonly ibans: readonly string[]
+  /** A merged counterparty's spellings after the name it shows under, and none for one its rows alone name. */
+  readonly otherSpellings: readonly string[]
+  /** A merged counterparty's note, blank for one its rows alone name. */
+  readonly note: string
   /** What came in from it, read positive. */
   readonly moneyIn: Money
   /** What went out to it, read positive. */
@@ -79,6 +83,8 @@ export function counterpartyFigures(bankRows: readonly Transaction[], countedRow
   return {
     name: shownCounterpartyName(identity.merged, spellings),
     ibans: identity.merged?.ibans ?? (identity.iban === '' ? [] : [identity.iban]),
+    otherSpellings: identity.merged?.names.slice(1) ?? [],
+    note: identity.merged?.note ?? '',
     moneyIn,
     moneyOut,
     rowCount: own.length,

@@ -35,6 +35,7 @@ import {
   clientEditPageFlowIn,
   clientIbansFlow,
   clientIbansFlowIn,
+  counterpartyEditFlowIn,
   counterpartyPageFlowIn,
   importCamtFlow,
   importCamtLookAlikeFlowIn,
@@ -945,6 +946,7 @@ export function companyRecordTouchSteps({ page, width, shots, BASE, IMPORT_SAMPL
       ['split', '#/company/transactions?p=all&q=GADGET', 'Transactions', splitFlow],
       ['company-transactions-row-page', '#/company/transactions?p=2026-04-04..2026-04-04&q=Northwind', 'Transactions', transactionPageFlowIn('en')],
       ['company-analysis-counterparty-page', '#/company/analysis?p=l12', 'Analysis', counterpartyPageFlowIn('en')],
+      ['company-counterparty-edit', '#/company/counterparty/edit?counterparty=name:BISTRO%20HARBOUR', 'Edit a counterparty', counterpartyEditFlowIn('en')],
       ['split-review', '#/company/transactions?tab=review', 'Transactions', reviewSplitFlow],
       [
         'split-refused',
@@ -1015,6 +1017,7 @@ export function companyRecordTouchSteps({ page, width, shots, BASE, IMPORT_SAMPL
       ['split-croatian', '#/company/transactions?p=all&q=GADGET', 'Transakcije', splitFlowIn('hr'), `${query}&lang=hr`],
       ['company-transactions-row-page-croatian', '#/company/transactions?p=2026-04-04..2026-04-04&q=Northwind', 'Transakcije', transactionPageFlowIn('hr'), `${query}&lang=hr`],
       ['company-analysis-counterparty-page-croatian', '#/company/analysis?p=l12', 'Analiza', counterpartyPageFlowIn('hr'), `${query}&lang=hr`],
+      ['company-counterparty-edit-croatian', '#/company/counterparty/edit?counterparty=name:BISTRO%20HARBOUR', 'Uredi partnera', counterpartyEditFlowIn('hr'), `${query}&lang=hr`],
       ['split-review-croatian', '#/company/transactions?tab=review', 'Transakcije', reviewSplitFlowIn('hr'), `${query}&lang=hr`],
       ['row-ids-croatian', '#/company', 'Pregled', rowIdsFlowIn('hr'), mode === 'drive' ? '&fake=no-row-ids&lang=hr' : '&fake=browser-no-row-ids&lang=hr'],
       ['change-category-croatian', '#/company/transactions?p=all&q=CODE%20HOST', 'Transakcije', changeCategoryFlowIn('hr'), `${query}&lang=hr`],

@@ -73,5 +73,5 @@ export const RECIPE_RECORDS = recordKind<SavedRecipe, CompanyBookProblem>('recip
 })
 export const COUNTERPARTY_RECORDS = recordKind<Counterparty, CompanyBookProblem>('counterparty', {
   en: { one: 'merged counterparty', many: 'merged counterparties', article: 'a' },
-  hr: { one: 'spojena druga strana', of: 'spojene druge strane', few: 'spojene druge strane', other: 'spojenih drugih strana', gender: 'feminine' },
+  hr: { one: 'spojeni partner', of: 'spojenog partnera', few: 'spojena partnera', other: 'spojenih partnera', gender: 'masculine' },
 })

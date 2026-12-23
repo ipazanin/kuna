@@ -280,6 +280,7 @@ const COMPANY_CATEGORY_WRITES = 'src/apps/company/categories/application/categor
 
 /** The one file that holds the write rules of Company's clients. */
 const COMPANY_CLIENT_WRITES = 'src/apps/company/invoicing/application/clientWrites.ts'
+const COMPANY_COUNTERPARTY_WRITES = 'src/apps/company/counterparties/application/counterpartyWrites.ts'
 
 /** The invoicing file Company's settings check the invoice terms through. */
 const COMPANY_INVOICE_TERMS = 'src/apps/company/invoicing/domain/invoiceTerms.ts'
@@ -593,6 +594,12 @@ describe('import boundaries', () => {
     const writes = /WriteRules<\s*ClientRecord\s*[,>]/
     expect(linesHolding(writes, () => false).map((line) => line.split(':')[0])).toContain(COMPANY_CLIENT_WRITES)
     expect(linesHolding(writes, (file) => file === COMPANY_CLIENT_WRITES)).toEqual([])
+  })
+
+  it("writes Company's counterparties in one file under counterparties", () => {
+    const writes = /WriteRules<\s*Counterparty\s*[,>]/
+    expect(linesHolding(writes, () => false).map((line) => line.split(':')[0])).toContain(COMPANY_COUNTERPARTY_WRITES)
+    expect(linesHolding(writes, (file) => file === COMPANY_COUNTERPARTY_WRITES)).toEqual([])
   })
 
   it("plans the chat's Company category steps in one operations file", () => {

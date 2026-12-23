@@ -40,10 +40,29 @@ export interface CounterpartyReading {
 export function counterpartyReadingOf(books: { readonly settings: Pick<Settings, 'cardSettlementIbans'>; readonly counterparties: readonly Counterparty[] }): CounterpartyReading {
   const mergedByKey = new Map<string, Counterparty>()
   for (const counterparty of books.counterparties) {
-    for (const name of counterparty.names) mergedByKey.set(`${NAME_KEY}${fold(name)}`, counterparty)
-    for (const iban of counterparty.ibans) mergedByKey.set(counterpartyKeyOfIban(normaliseIban(iban)), counterparty)
+    for (const key of ownKeysOf(counterparty)) mergedByKey.set(key, counterparty)
   }
   return { cardSettlementIbans: cardSettlementAccounts(books.settings), mergedByKey }
+}
+
+/** The own key a row spelled this way reads under when the name decides. */
+export function spellingKey(name: string): string {
+  return `${NAME_KEY}${fold(name)}`
+}
+
+/** The own key a row from this IBAN reads under, however the IBAN is spaced. */
+export function ibanKey(iban: string): string {
+  return counterpartyKeyOfIban(normaliseIban(iban))
+}
+
+/** Every own key a merged counterparty holds: one per spelling and one per IBAN. */
+export function ownKeysOf(counterparty: Pick<Counterparty, 'names' | 'ibans'>): string[] {
+  return [...counterparty.names.map(spellingKey), ...counterparty.ibans.map(ibanKey)]
+}
+
+/** A row's own key as a merged counterparty holds it, with an IBAN key's spaces gone. */
+export function heldKeyOf(ownKey: string): string {
+  return ownKey.startsWith(IBAN_KEY) ? ibanKey(ownKey.slice(IBAN_KEY.length)) : ownKey
 }
 
 /**
@@ -64,18 +83,18 @@ export function ownCounterpartyIdentity(transaction: Pick<Transaction, 'counterp
 /** Who the other side of a row is: the merged counterparty that holds the row's own key, else the row's own. The own key decides, so a row from an IBAN no merge holds stays apart whatever its name. */
 export function counterpartyIdentity(transaction: Pick<Transaction, 'counterparty' | 'counterpartyIban'>, reading: CounterpartyReading): CounterpartyIdentity {
   const own = ownCounterpartyIdentity(transaction, reading.cardSettlementIbans)
-  const merged = mergedOf(reading, own.key)
+  const merged = reading.mergedByKey.get(heldKeyOf(own.key)) ?? null
   return { ...own, key: merged?.id ?? own.key, ownKey: own.key, merged }
 }
 
 /** The key a counterparty key from a link, a filter or a client's IBAN reads under, so a link to one spelling of a merged counterparty opens all of it. */
 export function readsUnder(reading: CounterpartyReading, key: string): string {
-  return mergedOf(reading, key)?.id ?? key
+  return mergedCounterpartyOf(reading, key)?.id ?? key
 }
 
-function mergedOf(reading: CounterpartyReading, ownKey: string): Counterparty | null {
-  const lookup = ownKey.startsWith(IBAN_KEY) ? counterpartyKeyOfIban(normaliseIban(ownKey.slice(IBAN_KEY.length))) : ownKey
-  return reading.mergedByKey.get(lookup) ?? null
+/** The merged counterparty a key names: by its id, or by one of its spellings or IBANs. Null when none holds it. */
+export function mergedCounterpartyOf(reading: CounterpartyReading, key: string): Counterparty | null {
+  return reading.mergedByKey.get(heldKeyOf(key)) ?? [...reading.mergedByKey.values()].find((merged) => merged.id === key) ?? null
 }
 
 /** The name a list gives a row's other side: the merchant of a card purchase, without the bank's text, and otherwise or when no merchant follows the mark, the counterparty as the row writes it. */
