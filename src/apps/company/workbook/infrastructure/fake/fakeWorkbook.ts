@@ -230,10 +230,13 @@ const PAYEES = {
   contractor: { name: 'Pixel Studio', iban: 'XX00FAKE0000000000000060' },
   insurer: { name: 'Steady Health Plans', iban: 'XX00FAKE0000000000000070' },
   grantor: { name: 'Regional Development Agency', iban: 'XX00FAKE0000000000000080' },
+  bistro: { name: 'Bistro Harbour d.o.o.', iban: 'XX00FAKE0000000000000095' },
 } as const
 
 /** A card purchase as the bank books it: the bank that settles it as the payee, and the merchant after the mark. */
 const BISTRO_CARD_PURCHASE = `${PAYEES.cardSettlement.name} · BISTRO HARBOUR`
+/** The same bistro as another card terminal spells it, so one merchant reads under two names until they are merged. */
+const BISTRO_ZAGREB_CARD_PURCHASE = `${PAYEES.cardSettlement.name} · BISTRO HARBOUR ZAGREB`
 
 interface FakeInvoice {
   readonly number: string
@@ -1139,6 +1142,8 @@ function fakeBooks(staff: FakeStaff | null, giving: boolean): { readonly booking
     booking('2026-07-14', PAYEES.client.name, PAYEES.client.iban, 'Refund of an overpayment', -120, 'client-refund'),
     booking('2026-05-22', PAYEES.unknownPayer.name, PAYEES.unknownPayer.iban, 'Payment, no reference', 650, 'revenue', undefined, 'human'),
     booking('2026-07-10', PAYEES.secondClient.name, PAYEES.secondClient.iban, 'Invoice LL-001', 1500, 'revenue'),
+    booking('2026-06-17', BISTRO_ZAGREB_CARD_PURCHASE, PAYEES.cardSettlement.iban, 'Card purchase', -25, 'representation'),
+    booking('2026-07-22', PAYEES.bistro.name, PAYEES.bistro.iban, 'Catering invoice', -300, 'representation', undefined, 'human'),
     booking('2026-08-08', 'GADGET CORNER', '', 'Card purchase', -38.9, 'equipment', undefined, 'ai'),
     booking('2026-10-05', PAYEES.owner.name, PAYEES.owner.iban, 'Refund of the design tool and the printer paper', -123.2, 'reimbursement-to-owner', undefined, 'human'),
     booking('2026-10-06', PAYEES.owner.name, PAYEES.owner.iban, 'Refund of a parking fee', -38.5, 'reimbursement-to-owner', undefined, 'human'),
