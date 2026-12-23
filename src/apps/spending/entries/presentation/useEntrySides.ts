@@ -6,6 +6,7 @@ import { deleteComesBack } from '../application/entryWrites'
 import { fixedByBank } from '../domain/bankRows'
 import { useSpendingBooks } from '../../workbook/application/spendingStore'
 import { transferCategoryOf } from '../../workbook/domain/category'
+import { isSplit } from '../../workbook/domain/rowItems'
 import { SOMEONE_ELSE_PAID } from '../../workbook/domain/transaction'
 import type { Transaction } from '../../workbook/domain/transaction'
 import type { TransactionItem } from '../../workbook/domain/transactionItem'
@@ -73,6 +74,8 @@ export function useEntrySides({ entry, transfer, lines, day, someoneElsePaid }: 
     ...choosable.value.map((candidate) => ({ label: candidate.name, value: candidate.id as string, description: candidate.currency })),
     ...(someoneElsePaid() ? [{ label: spendingWords.someoneElsePaid, value: SOMEONE_ELSE_PAID as string, description: EURO }] : []),
   ])
+  /** What the money-out side offers: a split entry keeps its parts on its own account, so it offers only that one and Someone else paid where it may become that. */
+  const fromItems = computed(() => (isSplit(lines()) ? accountItems.value.filter((item) => item.value === entry()?.account || item.value === SOMEONE_ELSE_PAID) : accountItems.value))
 
   /** A row the bank booked keeps the way its money went, since out and in set the amount's sign. A transfer needs two accounts and Between my accounts. */
   const kindOptions = computed(() => {
@@ -83,5 +86,5 @@ export function useEntrySides({ entry, transfer, lines, day, someoneElsePaid }: 
     return [...(shown !== null && bookedByBank(shown) ? [shown.amount < 0 ? out : into] : [out, into]), ...(movable ? [{ value: 'transfer' as const, label: words.edit.kinds.transfer }] : [])]
   })
 
-  return { accountOf, legs, rowOnFrom, rowOnTo, fromAccountFixed, toAccountFixed, fromBooked, toBooked, amountChange, sourceNote, choosable, accountItems, kindOptions }
+  return { accountOf, legs, rowOnFrom, rowOnTo, fromAccountFixed, toAccountFixed, fromBooked, toBooked, amountChange, sourceNote, choosable, accountItems, fromItems, kindOptions }
 }

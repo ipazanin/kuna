@@ -35,8 +35,10 @@ const props = defineProps<{
   kit: LabelsAndEvents
   labelling: boolean
   receipt: Receipt | null
-  /** Whether someone else paid the entry for you, so it has no account to follow the receipt. */
-  paidForYou: boolean
+  /** Whether the entry stays on its account, which no pick on the page can change. */
+  accountKept: boolean
+  /** The id of the sentence saying what the parts are, which the account select names as why it stays. */
+  noteId: string
   /** Why Save cannot file a changed receipt line, by the line's id. */
   refusals: ReadonlyMap<string, string>
   tried: boolean
@@ -47,7 +49,7 @@ const emit = defineEmits<{ remove: [action: string, title: string, key: 'remove-
 
 /** What the entry's parts are: a receipt's lines, or the plan's interest and principal its link split it into. */
 const note = computed(() => {
-  if (props.receipt !== null) return props.paidForYou ? receiptWords.paidForYouSplitNote : receiptWords.splitNote
+  if (props.receipt !== null) return props.accountKept ? receiptWords.splitNote : receiptWords.amountSplitNote
   const link = props.lines.find((line) => line.link !== null)?.link ?? null
   return link === null ? words.split.note : linkWords.splitNote[sourceOf(link.app)]
 })
@@ -59,7 +61,7 @@ function refile(line: RecordId, filing: LineFiling | undefined): void {
 
 <template>
   <div class="flex flex-col gap-4 sm:col-span-2" data-testid="spending-entry-lines">
-    <p class="type-aside">{{ note }}</p>
+    <p :id="noteId" class="type-aside">{{ note }}</p>
     <ol class="flex flex-col gap-5" :aria-label="uiWords.split.parts">
       <EntryPartFields
         v-for="(line, index) in lines"

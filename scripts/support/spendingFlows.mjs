@@ -1388,10 +1388,10 @@ export function spendingPaidForYouFlowIn(language) {
 
 /**
  * On the people set with Loans' sample, in the month of the ferry Petra paid for you: a receipt typed in for the battery Marko
- * paid for you matches it as money someone else paid, Entries names Petra in place of the ferry's account,
- * the entry's page shows Paid by Petra with its two parts, and its edit page keeps Someone else paid and the loan to her and
- * shows the receipt's two lines with Remove the receipt, its amount fixed by them. Paid by
- * opens her loan in Loans, whose movements name the entry.
+ * paid for you matches it as money someone else paid, a cash entry its receipt split becomes money Petra paid with its two
+ * lines and goes back with one Undo, and Entries names Petra in place of the ferry's account. The ferry's page shows Paid by
+ * Petra with its two parts, and its edit page keeps Someone else paid and the loan to her and shows the receipt's two lines with
+ * Remove the receipt, its amount fixed by them. Paid by opens her loan in Loans, whose movements name the entry.
  */
 export function spendingEntryPaidForYouFlowIn(language, photos) {
   const words = SCREEN_WORDS[language]
@@ -1409,10 +1409,25 @@ export function spendingEntryPaidForYouFlowIn(language, photos) {
     await waitForTextIn(page, SPENDING_RECEIPT_FORM, heading.replace(dayLabel(parseCivilDate(batteryDay)), '').trim())
     await waitForTextIn(page, SPENDING_RECEIPT_FORM, spending.someoneElsePaid)
     await delay(300)
-    await inspect?.('a receipt matching the battery Marko paid for you')
     await shootAt(page, shoot, SPENDING_RECEIPT_FORM, 'spending-receipt-paid-for-you')
     await page.keyboard.press('Escape')
     await dialogGone(page, SPENDING_RECEIPT_FORM)
+    await openSpendingRow(page, press, 'Village bakery', -560)
+    await page.waitForSelector('[data-testid="spending-entry-remove-receipt"]', { visible: true, timeout: 10_000 })
+    await inspect?.('the edit page of a cash entry a receipt split')
+    await shootAt(page, shoot, '[data-testid="spending-entry-fields"]', 'spending-entry-receipt-on-cash')
+    await chooseStartingWith(page, press, '[data-testid="spending-entry-account"]', spending.someoneElsePaid)
+    await chooseStartingWith(page, press, '[data-testid="spending-entry-paid-by"]', 'Petra')
+    await waitForTextIn(page, '[data-testid="spending-entry-save"]', said.addAndLink)
+    await shootAt(page, shoot, '[data-testid="spending-entry-fields"]', 'spending-entry-receipt-paid-by-petra')
+    await pressSelector(page, press, '[data-testid="spending-entry-save"]')
+    await toast(page, said.added.done)
+    await entryEditDone(page)
+    await rowPlaceShown(page, 'Village bakery', -560, spending.paidBy('Petra'))
+    await rowLinesAre(page, 'Village bakery', -560, 2)
+    await undoIn(page, press, words)
+    await dismissToasts(page)
+    await rowPlaceShown(page, 'Village bakery', -560, 'Cash')
     await rowPlaceShown(page, 'Jadrolinija', -50000, spending.paidBy('Petra'))
     await accountColumnByRoom(page, {
       table: 'Entries',

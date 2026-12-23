@@ -27,7 +27,11 @@ describe("the people set's entries someone else paid for you", () => {
     })
 
     expect(spending.problems).toEqual([])
-    expect(spending.receipts.map((receipt) => spending.transactions.find((row) => row.id === receipt.transaction)?.payee)).toEqual(['Jadrolinija'])
+    const receiptRows = spending.receipts.map((receipt) => spending.transactions.find((row) => row.id === receipt.transaction))
+    expect(receiptRows.map((row) => [row?.payee, row !== undefined && paidForYou(row)])).toEqual([
+      ['Jadrolinija', true],
+      ['Village bakery', false],
+    ])
     expect(owned).toEqual([
       ['Nautika', 'Marko', true, true, true],
       ['Jadrolinija', 'Petra', true, true, true],

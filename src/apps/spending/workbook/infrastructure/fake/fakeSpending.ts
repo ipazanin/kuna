@@ -456,6 +456,68 @@ function paidForYouEntries(idOf: (path: string) => RecordId): {
   }
 }
 
+/** The people set's bread and coffee at a village bakery last month, typed on Cash and split by its receipt, which may still become money someone else paid for you. */
+function cashBakeryReceipt(oneBack: MonthKey, today: CivilDate, idOf: (path: string) => RecordId): ReturnType<typeof paidForYouEntries> {
+  const row = fixedId(TRANSACTION_RECORDS, 1615)
+  const receipt = fixedId(RECEIPT_RECORDS, 1616)
+  const day = dayIn(oneBack, 8, today)
+  const line = (place: number, printed: string, amount: number, category: string): TransactionItem => ({
+    id: fixedId(ITEM_RECORDS, place),
+    transaction: row,
+    receipt,
+    printed,
+    note: '',
+    amount: accountMoneyFromAmount(amount),
+    category: idOf(category),
+    payee: '',
+    link: null,
+    labels: [],
+    ruleLabels: [],
+    sharedCost: null,
+    splitByLink: false,
+    event: BY_DAYS,
+  })
+  return {
+    rows: [
+      {
+        ...NO_BANK_FACTS,
+        id: row,
+        account: CASH,
+        date: day,
+        amount: accountMoneyFromAmount(-5.6),
+        payee: 'Village bakery',
+        category: idOf('Food/Groceries'),
+        note: '',
+        source: 'typed',
+        pair: null,
+        link: null,
+        labels: [],
+        categorisedBy: 'person',
+      },
+    ],
+    receipts: [
+      {
+        id: receipt,
+        transaction: row,
+        account: null,
+        merchant: 'Village bakery',
+        merchantOib: '',
+        buyerOib: '',
+        issuedOn: day,
+        issuedTime: '08:20',
+        total: moneyFromAmount(5.6),
+        jir: '708192a3-0000-4000-8000-1234567890ab',
+        zki: '',
+        readBy: '',
+        photo: '',
+        latitude: '',
+        longitude: '',
+      },
+    ],
+    lines: [line(1617, 'KRUH', -3.2, 'Food/Groceries'), line(1618, 'KAVA', -2.4, 'Food/Eating out')],
+  }
+}
+
 /** The payees the people set keeps details of, all made up: the market under two spellings with two IBANs you added, and Ana Horvat with a note and no mark yet, which the person flag flows set. */
 function fakePayees(): readonly Payee[] {
   const details = { ibans: [], party: null, taxId: '', website: '', note: '' }
@@ -1027,7 +1089,8 @@ function fakeEntries(set: FakeSpendingSet, day: CivilDate, bankSync: string | nu
   if (bankSync === 'pending-books') transactions.push(pendingBakeryRow(day, idOf))
   if (set === 'receipts') transactions.push(...receiptRows(day, idOf), ...(bankSync === null ? [] : kioskRows(day, idOf)))
   const paidForYou = set === 'people' ? paidForYouEntries(idOf) : { rows: [], receipts: [], lines: [] }
-  if (set === 'people') transactions.push(...peopleRows(day, idOf), ...paidForYou.rows)
+  const bakery = set === 'people' ? cashBakeryReceipt(oneBack, day, idOf) : { rows: [], receipts: [], lines: [] }
+  if (set === 'people') transactions.push(...peopleRows(day, idOf), ...paidForYou.rows, ...bakery.rows)
   if (set === 'broker') transactions.push(brokerRow(day))
   const assetEntries = set === 'assets' ? assetRows(day, idOf) : { rows: [], lines: [] }
   transactions.push(...assetEntries.rows)
@@ -1104,7 +1167,7 @@ function fakeEntries(set: FakeSpendingSet, day: CivilDate, bankSync: string | nu
       ...stored(SHORTCUT_RECORDS, set === 'foreign' ? [] : FAKE_SHORTCUTS),
       ...stored(SHORTCUT_PART_RECORDS, set === 'foreign' ? [] : fakeShortcutParts(transactions, idOf)),
       ...stored(RULE_RECORDS, set === 'statements' || set === 'copied' || set === 'synced' || set === 'cash' ? fakeRules(idOf) : []),
-      ...stored(RECEIPT_RECORDS, [...receipts.receipts, ...paidForYou.receipts]),
+      ...stored(RECEIPT_RECORDS, [...receipts.receipts, ...paidForYou.receipts, ...bakery.receipts]),
       ...stored(DROPPED_ROW_RECORDS, bankSync === 'pending-books' ? [droppedHotel(day)] : []),
       ...stored(HELD_ROW_RECORDS, bankSync === 'held' && set === 'statements' ? [heldTransfer(day)] : []),
       ...stored(RECIPE_RECORDS, set === 'statements' ? fakeRecipes() : []),
@@ -1114,7 +1177,15 @@ function fakeEntries(set: FakeSpendingSet, day: CivilDate, bankSync: string | nu
       ...stored(BANK_LINK_RECORDS, fakeBankLinks(bankSync, day)),
     },
     rows: transactions,
-    lines: [...receipts.lines, ...loanEntries.lines, ...assetEntries.lines, ...sharedGift.lines, ...paidForYou.lines, ...(set === 'people' ? treatedMealParts(transactions, twoBack, idOf) : [])],
+    lines: [
+      ...receipts.lines,
+      ...loanEntries.lines,
+      ...assetEntries.lines,
+      ...sharedGift.lines,
+      ...paidForYou.lines,
+      ...bakery.lines,
+      ...(set === 'people' ? treatedMealParts(transactions, twoBack, idOf) : []),
+    ],
   }
 }
 

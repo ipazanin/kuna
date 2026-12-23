@@ -130,16 +130,20 @@ const paid = usePaidForYou({
   place: () => linkPlace.value,
 })
 const { paying, wasPaid } = paid
-const { accountOf, legs, rowOnFrom, rowOnTo, fromAccountFixed, toAccountFixed, fromBooked, toBooked, amountChange, sourceNote, choosable, accountItems, kindOptions } = useEntrySides({
+const { accountOf, legs, rowOnFrom, rowOnTo, fromAccountFixed, toAccountFixed, fromBooked, toBooked, amountChange, sourceNote, choosable, accountItems, fromItems, kindOptions } = useEntrySides({
   entry: () => entry.value,
   transfer: () => kind.value === 'transfer',
   lines: () => entryLines.value,
   day: () => day.value,
-  someoneElsePaid: () => paid.offered.value,
+  // A split entry keeps its parts' amounts, which as money someone else paid for you must already be euros.
+  someoneElsePaid: () => paid.offered.value && (!split.value || shownCurrency.value === EURO),
 })
 const splitAccountNoteId = useId()
-/** A receipt's lines say themselves why the account stays, and Remove the receipt is what takes them off. */
-const accountKeptBySplit = computed(() => split.value && receipt.value === null && !fromAccountFixed.value)
+const receiptNoteId = useId()
+/** A statement fixes the account, and a split keeps it unless the entry may still become money someone else paid for you. */
+const accountLocked = computed(() => fromAccountFixed.value || (split.value && fromItems.value.length < 2))
+/** A hand split says why its account cannot change. A receipt's lines say it themselves, and Remove the receipt takes them off. */
+const accountKeptBySplit = computed(() => split.value && receipt.value === null && !fromAccountFixed.value && accountLocked.value)
 /** Whether the account can be picked while an open account is left off the list because the bank fills it. */
 const bankAccountsHidden = computed(() => !fromAccountFixed.value && !split.value && accounts.value.some((candidate) => !candidate.closed && !choosable.value.includes(candidate)))
 /** The shared costs the pickers offer beside the categories, and what a pick files a part under. */
@@ -415,9 +419,9 @@ watch(opened, () => {
       >
         <USelect
           v-model="account"
-          :items="accountItems"
-          :disabled="fromAccountFixed || split"
-          :aria-describedby="accountKeptBySplit ? splitAccountNoteId : undefined"
+          :items="fromItems"
+          :disabled="accountLocked"
+          :aria-describedby="accountKeptBySplit ? splitAccountNoteId : split && receipt !== null ? receiptNoteId : undefined"
           class="w-full"
           data-testid="spending-entry-account"
         />
@@ -522,7 +526,8 @@ watch(opened, () => {
         :kit="kit"
         :labelling="labelling"
         :receipt="receipt"
-        :paid-for-you="wasPaid"
+        :account-kept="accountLocked && !paying && !wasPaid"
+        :note-id="receiptNoteId"
         :refusals="lineRefusals"
         :tried="tried"
         @remove="removeSplit"
