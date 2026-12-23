@@ -20,7 +20,7 @@ import { seriesKey } from '../../prices/domain/pricesFile'
 import { askAgainInBackground, fetchAddedInBackground } from '../../prices/presentation/pricesStep'
 import { usePrices } from '../../prices/presentation/usePrices'
 import { words as settingsWords } from '../../settings/presentation/words'
-import { pickedFieldOf, pickForTransaction, useHeldTransactionPage } from '../../transactions/presentation/heldTransaction'
+import { PICKED_FIELDS } from '../../transactions/presentation/newRecordPages'
 import { words as transactionWords } from '../../transactions/presentation/words'
 import { TRANSACTIONS_ROUTE } from '../../transactions/domain/transactionLinks'
 import { useInvestmentsBooks } from '../../workbook/application/investmentsStore'
@@ -32,6 +32,7 @@ import { newRecordId, recordIdOf } from '../../../../shared/storage/domain/recor
 import { useRecordWrites } from '../../../../shared/storage/presentation/useRecordWrites'
 import EditPage from '../../../../shared/ui/EditPage.vue'
 import FormGrid from '../../../../shared/ui/FormGrid.vue'
+import { pickedFieldOf, pickForHeldPage, useHeldPage } from '../../../../shared/ui/heldPage'
 import { useEditPageForm } from '../../../../shared/ui/useEditPageForm'
 import { useTried } from '../../../../shared/ui/useTried'
 
@@ -52,8 +53,8 @@ const text = words.instrumentForm
 const book = computed(() => state.workbook?.book ?? null)
 const adding = computed(() => route.path !== HOLDING_EDIT_ROUTE)
 const asBenchmark = computed(() => adding.value && addsBenchmark(route.query))
-const picked = computed(() => (adding.value ? pickedFieldOf(route.query) : null))
-const transactionPage = useHeldTransactionPage()
+const picked = computed(() => (adding.value ? pickedFieldOf(route.query, PICKED_FIELDS) : null))
+const transactionPage = useHeldPage()
 
 interface HoldingForm {
   texts: InstrumentTexts
@@ -133,7 +134,7 @@ async function save(): Promise<void> {
     if (before === null) fetchAddedInBackground(prices)
     else askAgainInBackground(prices, [seriesKey(record.prices, record.sourceSymbol)])
   }
-  if (picked.value !== null) pickForTransaction(picked.value, record.id)
+  if (picked.value !== null) pickForHeldPage(picked.value, record.id)
   page.value?.leave(picked.value !== null ? (transactionPage ?? TRANSACTIONS_ROUTE) : asBenchmark.value ? INVESTMENTS_GENERAL_ROUTE : holdingLink(record))
 }
 

@@ -3,9 +3,11 @@ import { describe, expect, it } from 'vitest'
 import { accountFigures } from '../src/apps/investments/accounts/domain/accountFigures'
 import { portfolioFigures } from '../src/apps/investments/holdings/domain/portfolioFigures'
 import { transactionRecords } from '../src/apps/investments/transactions/domain/listedTransactions'
-import { holdTransaction, pickedFieldOf, pickForTransaction, takeTransaction } from '../src/apps/investments/transactions/presentation/heldTransaction'
+import { PICKED_FIELDS, pickedIntoTransaction } from '../src/apps/investments/transactions/presentation/newRecordPages'
+import type { TransactionFormFields } from '../src/apps/investments/transactions/presentation/transactionFormFields'
 import { newTransactionLink, newTransactionOf, transactionLink, transactionNamed } from '../src/apps/investments/transactions/presentation/transactionPages'
 import { textsOf } from '../src/apps/investments/transactions/domain/transactionDraft'
+import { holdPage, pickedFieldOf, pickForHeldPage, takeHeldPage } from '../src/shared/ui/heldPage'
 import { BROKER, WORKED_PRICES, WORKED_RATES, WORLD_ETF, account, unitTransfer, workedPortfolio } from './fixtures/investments'
 import { civil, euros } from './fixtures/ledger'
 import { queryOf } from './fixtures/routeLinks'
@@ -55,17 +57,17 @@ describe('a transaction held while a holding or an account is added for it', () 
   it('comes back once to its own page with the new record in the field it was added for', () => {
     const texts = textsOf(null, { happened: 'buy', instrument: null, today: TODAY }, workedPortfolio())
     const opened = { texts, rateTyped: false, key: 'key' }
-    holdTransaction({ page: '/investments/transaction/new?happened=buy', form: { ...opened, texts: { ...texts, quantity: '3' } }, opened })
+    holdPage({ page: '/investments/transaction/new?happened=buy', form: { ...opened, texts: { ...texts, quantity: '3' } }, opened, fields: PICKED_FIELDS, picked: pickedIntoTransaction })
 
-    expect(pickedFieldOf({ for: 'received' })).toBe('received')
-    expect(pickedFieldOf({ for: 'note' })).toBeNull()
+    expect(pickedFieldOf({ for: 'received' }, PICKED_FIELDS)).toBe('received')
+    expect(pickedFieldOf({ for: 'note' }, PICKED_FIELDS)).toBeNull()
 
-    pickForTransaction('instrument', WORLD_ETF.id)
+    pickForHeldPage('instrument', WORLD_ETF.id)
 
-    expect(takeTransaction('/investments/transaction/new')).toBeNull()
-    const kept = takeTransaction('/investments/transaction/new?happened=buy')
+    expect(takeHeldPage('/investments/transaction/new')).toBeNull()
+    const kept = takeHeldPage<TransactionFormFields>('/investments/transaction/new?happened=buy')
     expect(kept?.form.texts.instrument).toBe(WORLD_ETF.id)
     expect(kept?.form.texts.quantity).toBe('3')
-    expect(takeTransaction('/investments/transaction/new?happened=buy')).toBeNull()
+    expect(takeHeldPage('/investments/transaction/new?happened=buy')).toBeNull()
   })
 })

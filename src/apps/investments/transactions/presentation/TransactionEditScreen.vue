@@ -7,11 +7,11 @@ import UButton from '@nuxt/ui/components/Button.vue'
 import { transactionRecords } from '../domain/listedTransactions'
 import type { TransactionRecord } from '../domain/listedTransactions'
 import { TRANSACTIONS_ROUTE } from '../domain/transactionLinks'
-import { addsForTransaction, holdTransaction, NEW_RECORD_PAGES, takeTransaction } from './heldTransaction'
+import { NEW_RECORD_PAGES, PICKED_FIELDS, pickedIntoTransaction } from './newRecordPages'
 import TransactionFields from './TransactionFields.vue'
 import { transactionName } from './transactionLine'
 import { comparedTransactionFields, transactionFieldsOf, withEcbRate } from './transactionFormFields'
-import type { TransactionFormStart } from './transactionFormFields'
+import type { TransactionFormFields, TransactionFormStart } from './transactionFormFields'
 import { useTransactionForm } from './useTransactionForm'
 import { newTransactionOf, transactionLink, transactionNamed, TRANSACTION_EDIT_ROUTE } from './transactionPages'
 import { words } from './words'
@@ -22,6 +22,7 @@ import { importBooking } from '../../imports/presentation/waitingImport'
 import { words as importWords } from '../../imports/presentation/words'
 import { useInvestmentsBooks } from '../../workbook/application/investmentsStore'
 import EditPage from '../../../../shared/ui/EditPage.vue'
+import { addsForField, holdPage, takeHeldPage } from '../../../../shared/ui/heldPage'
 import { useEditPageForm } from '../../../../shared/ui/useEditPageForm'
 import { useTried } from '../../../../shared/ui/useTried'
 
@@ -73,7 +74,7 @@ const {
   fill: (shown) => transactionFieldsOf(startOf(shown), state.workbook!.book, rates.value),
   compared: comparedTransactionFields,
   kept: () => {
-    const held = takeTransaction(route.fullPath)
+    const held = takeHeldPage<TransactionFormFields>(route.fullPath)
     return held === null || book.value === null ? null : { form: withEcbRate(held.form, book.value, rates.value), opened: held.opened }
   },
 })
@@ -102,10 +103,11 @@ const description = computed(() => {
 provide(NEW_RECORD_PAGES, { holding: (field) => newHoldingLink({ pick: field }), account: (field) => newAccountLink(field) })
 
 const ADD_PAGES = [HOLDING_NEW_ROUTE, ACCOUNT_NEW_ROUTE]
-const keepsTyped = (to: RouteLocationNormalized): boolean => addsForTransaction(to, ADD_PAGES)
+const keepsTyped = (to: RouteLocationNormalized): boolean => addsForField(to, ADD_PAGES, PICKED_FIELDS)
 
 onBeforeRouteLeave((to) => {
-  if (keepsTyped(to) && fields.value !== null && opened.value !== null) holdTransaction({ page: route.fullPath, form: { ...fields.value, texts: { ...fields.value.texts } }, opened: opened.value })
+  if (keepsTyped(to) && fields.value !== null && opened.value !== null)
+    holdPage({ page: route.fullPath, form: { ...fields.value, texts: { ...fields.value.texts } }, opened: opened.value, fields: PICKED_FIELDS, picked: pickedIntoTransaction })
 })
 
 async function save(): Promise<void> {

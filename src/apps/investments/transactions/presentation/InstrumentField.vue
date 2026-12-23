@@ -7,8 +7,8 @@ import { usePhoneLayout } from '../../../../shared/layout/viewport'
 import OptionalSelect from '../../../../shared/ui/OptionalSelect.vue'
 import { listingLine } from '../../holdings/presentation/holdingText'
 import type { InvestmentBook } from '../../workbook/domain/investmentBook'
-import { NEW_RECORD_PAGES } from './heldTransaction'
-import type { PickedField } from './heldTransaction'
+import { NEW_RECORD_PAGES } from './newRecordPages'
+import type { PickedField } from './newRecordPages'
 import { words } from './words'
 
 /** One of the file's instruments by its id, found by name, symbol or ISIN, or a new one added on its own page and picked on the way back. */

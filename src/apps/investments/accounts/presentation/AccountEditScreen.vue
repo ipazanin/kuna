@@ -15,7 +15,7 @@ import { ibkrMailReader } from '../../mail/domain/ibkrFlexRecipe'
 import { handoverWords } from '../../settings/presentation/sourceHandoverWords'
 import { words } from '../../settings/presentation/words'
 import { firstUnfiledDay } from '../../tax/domain/taxDeadlines'
-import { pickedFieldOf, pickForTransaction, useHeldTransactionPage } from '../../transactions/presentation/heldTransaction'
+import { PICKED_FIELDS } from '../../transactions/presentation/newRecordPages'
 import { TRANSACTIONS_ROUTE } from '../../transactions/domain/transactionLinks'
 import { words as transactionWords } from '../../transactions/presentation/words'
 import { useInvestmentsBooks } from '../../workbook/application/investmentsStore'
@@ -31,6 +31,7 @@ import ChoiceButtons from '../../../../shared/ui/ChoiceButtons.vue'
 import DayField from '../../../../shared/ui/DayField.vue'
 import EditPage from '../../../../shared/ui/EditPage.vue'
 import FormGrid from '../../../../shared/ui/FormGrid.vue'
+import { pickedFieldOf, pickForHeldPage, useHeldPage } from '../../../../shared/ui/heldPage'
 import NoteLine from '../../../../shared/ui/NoteLine.vue'
 import SourceHandoverAlert from '../../../../shared/ui/SourceHandoverAlert.vue'
 import { useEditPageForm } from '../../../../shared/ui/useEditPageForm'
@@ -50,8 +51,8 @@ const SOURCE_OPTIONS = INVESTMENT_SOURCES.map((source) => ({ value: source, labe
 
 const book = computed(() => state.workbook?.book ?? null)
 const adding = computed(() => route.path !== ACCOUNT_EDIT_ROUTE)
-const picked = computed(() => (adding.value ? pickedFieldOf(route.query) : null))
-const transactionPage = useHeldTransactionPage()
+const picked = computed(() => (adding.value ? pickedFieldOf(route.query, PICKED_FIELDS) : null))
+const transactionPage = useHeldPage()
 
 /** Where an account's rows come from now, as the file says or, for one that does not say, as Kuna reads it. Null for a new one. */
 function sourcesOf(shown: InvestmentAccount | null): InvestmentAccount['sources'] {
@@ -153,7 +154,7 @@ async function save(): Promise<void> {
   })
   if (!written) return
   leaving.value = true
-  if (picked.value !== null) pickForTransaction(picked.value, after.id)
+  if (picked.value !== null) pickForHeldPage(picked.value, after.id)
   page.value?.leave(picked.value !== null ? (transactionPage ?? TRANSACTIONS_ROUTE) : accountLink(after))
 }
 

@@ -1,11 +1,11 @@
 import type { RouteLocationRaw } from 'vue-router'
 
 import { INVESTMENTS_GENERAL_ROUTE } from '../../overview/presentation/investmentLinks'
-import { PICKED_FOR } from '../../transactions/presentation/heldTransaction'
-import type { PickedField } from '../../transactions/presentation/heldTransaction'
+import type { PickedField } from '../../transactions/presentation/newRecordPages'
 import type { InvestmentAccount } from '../../workbook/domain/investmentAccount'
 import { INVESTMENT_ACCOUNT_RECORDS } from '../../workbook/domain/investmentKinds'
 import { keyOfRecordId, recordIdOf } from '../../../../shared/storage/domain/recordId'
+import { PICKED_FOR } from '../../../../shared/ui/heldPage'
 
 /** An account's page, which names the account by its bare UUID in `?account=`. */
 export const ACCOUNT_ROUTE = '/investments/account'
