@@ -7,8 +7,12 @@ import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import { monthOf } from '../../../../shared/calendar/monthKey'
 import { monthInYear } from '../../../../shared/calendar/monthLabel'
 import { formatMoney } from '../../../../shared/money/moneyFormat'
+import { listInWords } from '../../../../shared/text/listInWords'
 import { plural } from '../../../../shared/text/translation'
+import { COMPANY_ACCOUNTS_ROUTE } from '../../accounts/presentation/accountLinks'
 import { expectedInvoices } from '../../billingPlan/domain/expectedInvoices'
+import { accountsOutOfCash } from '../../cash/domain/balances'
+import { words as cashWords } from '../../cash/presentation/words'
 import { planMonthLink } from '../../invoicing/presentation/invoicingLinks'
 import { amountsOwed } from '../../receivables/domain/ageing'
 import { receivablesOf } from '../../receivables/domain/invoiceMatching'
@@ -36,15 +40,17 @@ export interface WaitingJob {
 /**
  * What waits for a person across the whole workbook, whatever the filters, seen on the newest
  * booking: rows to review, invoices the billing plan expects by this month that are not made and
- * invoices past their due date, the offer to update books from before items or else ledger rows that have no id yet, then the
- * pack's jobs while its module is on. `bankRows` are the ledger rows as read, since a person reviews the row the bank booked.
+ * invoices past their due date, the offer to update books from before items or else ledger rows that have no id yet, the
+ * short names more than one account has, then the pack's jobs while its module is on. `bankRows` are the ledger rows as read, since a person reviews the row the bank booked.
  */
 export function waitingJobs(workbook: Workbook, bankRows: readonly Transaction[], beforeItems: boolean, rates: RateBook = NO_RATES): WaitingJob[] {
   const asOf = newestBookingOf(workbook.transactions)
   if (asOf === null) {
     return []
   }
-  const core = [reviewJob(bankRows), invoiceJob(workbook, asOf), overdueJob(workbook, asOf), beforeItems ? ITEMS_MOVE_JOB : rowIdsJob(bankRows)].flatMap((job) => (job === null ? [] : [job]))
+  const core = [reviewJob(bankRows), invoiceJob(workbook, asOf), overdueJob(workbook, asOf), beforeItems ? ITEMS_MOVE_JOB : rowIdsJob(bankRows), accountsNamedTwiceJob(workbook)].flatMap((job) =>
+    job === null ? [] : [job],
+  )
   return [...core, ...shownPack(workbook.settings).waitingJobs(workbook, asOf, rates)]
 }
 
@@ -86,6 +92,18 @@ function rowIdsJob(bankRows: readonly Transaction[]): WaitingJob | null {
     text: plural(booksWords.rowIds.title(count), count),
     tone: 'warning',
     link: { label: words.waiting.links.booksFile, to: BOOKS_FILE_LINK },
+  }
+}
+
+/** The short names more than one account has, which cash on hand leaves out until one is renamed on Accounts. */
+function accountsNamedTwiceJob(workbook: Workbook): WaitingJob | null {
+  const names = accountsOutOfCash(workbook.problems)
+  if (names.length === 0) return null
+  return {
+    key: 'accounts-named-twice',
+    text: plural(cashWords.outOfCash(listInWords(names.map(cashWords.quoted))), names.length),
+    tone: 'warning',
+    link: { label: words.waiting.links.accounts, to: COMPANY_ACCOUNTS_ROUTE },
   }
 }
 

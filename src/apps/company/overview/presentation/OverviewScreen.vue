@@ -19,7 +19,6 @@ import { useRates } from '../../../../shared/rates/application/pageRates'
 import { everydayRates } from '../../../../shared/rates/domain/ratesState'
 import { balanceSeries, latestBalances } from '../../cash/domain/balances'
 import { accountColours, balanceChart } from '../../cash/presentation/cashChart'
-import CashLeftOutNote from '../../cash/presentation/CashLeftOutNote.vue'
 import { words as cashWords } from '../../cash/presentation/words'
 import { useFilters } from '../../filters/application/filterStore'
 import { drillToTransactions } from '../../filters/domain/drillTarget'
@@ -247,7 +246,6 @@ const overview = computed(() => {
           </ul>
         </AppCard>
 
-        <CashLeftOutNote :problems="ledger.workbook.problems" />
         <DashboardGrid layout="tiles">
           <KpiTile v-for="{ amount, ...tile } in overview.tiles" :key="tile.label" v-bind="tile">
             <template v-if="amount" #value><MoneyText v-bind="amount" /></template>

@@ -7,6 +7,7 @@ import type { CashBook } from '../domain/balances'
 import { words } from './words'
 import { listInWords } from '../../../../shared/text/listInWords'
 import { plural } from '../../../../shared/text/translation'
+import { withFullStop } from '../../../../shared/text/withFullStop'
 import DrillLink from '../../../../shared/ui/DrillLink.vue'
 import NoteLine from '../../../../shared/ui/NoteLine.vue'
 
@@ -25,7 +26,7 @@ const names = computed(() => accountsOutOfCash(props.problems))
 
 <template>
   <NoteLine v-if="names.length > 0" tone="warning" size="body" data-testid="company-cash-left-out">
-    {{ plural(words.outOfCash(listInWords(names.map(words.quoted))), names.length) }}
+    {{ withFullStop(plural(words.outOfCash(listInWords(names.map(words.quoted))), names.length)) }}
     <DrillLink v-if="linked" kind="record" :to="COMPANY_ACCOUNTS_ROUTE" in-prose class="text-highlighted">{{ words.renameOnAccounts }}</DrillLink>
   </NoteLine>
 </template>

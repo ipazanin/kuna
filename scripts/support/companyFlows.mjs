@@ -2234,9 +2234,9 @@ function tileFigure(page, label) {
 }
 
 /**
- * On books where a second account has main's short name, the books read neither. Overview, Accounts and Year warn that cash on
- * hand leaves out "main", and Cash on hand on Overview and Accounts is the closed legacy account's balance alone, which no main
- * row on Accounts shows a balance beside. Each copy's page says why in a warning that quotes the name, shows no balance and lists
+ * On books where a second account has main's short name, the books read neither. Waiting for you on Overview asks for one to be
+ * renamed on Accounts. Accounts and Year warn that cash on hand leaves out "main", and Cash on hand on Overview and Accounts is
+ * the closed legacy account's balance alone, which no main row on Accounts shows a balance beside. Each copy's page says why in a warning that quotes the name, shows no balance and lists
  * that copy's own bank and IBAN under Details, and
  * each copy's edit page warns of it under the name before Save, the first copy's with a link that opens the second's, whose Save
  * is refused in words that name the other account. The
@@ -2256,10 +2256,16 @@ export function companyAccountNamedTwiceFlowIn(language) {
       await elementSays(page, '[data-testid="company-cash-left-out"]', [quoted], `${screen.name}'s warning does not quote ${quoted}`)
     }
 
-    await warns({ name: 'Overview', hash: '#/company' })
+    const job = '[data-testid="waiting-for-you"] [data-job="accounts-named-twice"]'
+    await goToRoute(page, '#/company', job).catch(() => {
+      throw new Error('Waiting for you on Overview does not ask for one of the accounts whose short name another shares to be renamed')
+    })
+    await elementSays(page, job, [quoted, overview.waiting.links.accounts], `the job on Overview does not quote ${quoted} with the way to ${overview.waiting.links.accounts}`)
+    if ((await page.$(`${job} a[href$="#/company/accounts"]`)) === null) throw new Error('the job on Overview does not open Accounts')
+    if ((await page.$('[data-testid="company-cash-left-out"]')) !== null) throw new Error('Overview also warns under Waiting for you that cash on hand leaves out main')
     const onOverview = await tileFigure(page, overview.tiles.cashOnHand)
-    await inspect?.('Overview warning that cash on hand leaves out main')
-    await shootAt(page, shoot, '[data-testid="company-cash-left-out"]', 'company-cash-left-out')
+    await inspect?.('Waiting for you on Overview asks for main to be renamed')
+    await shootAt(page, shoot, '[data-testid="waiting-for-you"]', 'company-waiting-named-twice')
 
     await warns({ name: 'Accounts', hash: '#/company/accounts' })
     const rows = await page.$$eval('[data-testid="company-account-row"]', (shown) =>

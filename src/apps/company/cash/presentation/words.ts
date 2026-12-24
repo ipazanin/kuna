@@ -19,8 +19,8 @@ export const en = {
   quoted: (name: string) => `"${name}"`,
   /** Why cash leaves out the accounts of the quoted short names, each of which more than one account has. */
   outOfCash: (names: string): EnglishForms => ({
-    one: `Cash on hand leaves out ${names}, since more than one account has that short name.`,
-    other: `Cash on hand leaves out ${names}, since more than one account has each of those short names.`,
+    one: `Cash on hand leaves out ${names}, since more than one account has that short name`,
+    other: `Cash on hand leaves out ${names}, since more than one account has each of those short names`,
   }),
   renameOnAccounts: 'Rename one on Accounts',
 }
@@ -34,9 +34,9 @@ export const hr: Translation<typeof en> = {
   soFar: (month, total) => `Dosad u ${monthCase(month, 'locative')} ukupno stanje je ${total}.`,
   quoted: (name) => `„${name}”`,
   outOfCash: (names) => ({
-    one: `Novac na računima ne uključuje ${names}, jer taj kratki naziv ima više računa.`,
-    few: `Novac na računima ne uključuje ${names}, jer svaki od tih kratkih naziva ima više računa.`,
-    other: `Novac na računima ne uključuje ${names}, jer svaki od tih kratkih naziva ima više računa.`,
+    one: `Novac na računima ne uključuje ${names}, jer taj kratki naziv ima više računa`,
+    few: `Novac na računima ne uključuje ${names}, jer svaki od tih kratkih naziva ima više računa`,
+    other: `Novac na računima ne uključuje ${names}, jer svaki od tih kratkih naziva ima više računa`,
   }),
   renameOnAccounts: 'Preimenuj jedan na Računima u banci',
 }

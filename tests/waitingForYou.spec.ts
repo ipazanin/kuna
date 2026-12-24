@@ -3,11 +3,23 @@ import { describe, expect, it } from 'vitest'
 import { waitingJobs } from '../src/apps/company/overview/presentation/waitingForYou'
 import { presentedWorkbook } from '../src/apps/company/transactions/domain/presentedWorkbook'
 import { fakeWorkbookSnapshot } from './fixtures/fakeBooks'
+import { NAMED_TWICE_ACCOUNT, fakeWorkbookDocument } from '../src/apps/company/workbook/infrastructure/fake/fakeWorkbook'
+import { tabsOfDocument } from '../src/apps/company/workbook/infrastructure/spreadsheetDocument'
 import { readSnapshot } from '../src/apps/company/workbook/infrastructure/spreadsheetTab'
 import type { Workbook } from '../src/apps/company/workbook/domain/workbook'
 
+const SYNCED_AT = '2026-10-16T08:00:00.000Z'
+
 function fake(source: 'drive' | 'browser'): Workbook {
-  return readSnapshot(fakeWorkbookSnapshot('2026-10-16T08:00:00.000Z', source)).workbook
+  return readSnapshot(fakeWorkbookSnapshot(SYNCED_AT, source)).workbook
+}
+
+/** The drive fake with a second account under the main account's short name, as the `named-twice` fake keeps it. */
+function withMainNamedTwice(): Workbook {
+  const snapshot = fakeWorkbookSnapshot(SYNCED_AT, 'drive')
+  const document = fakeWorkbookDocument(SYNCED_AT, 'drive')
+  const accounts = [...(document.records.account ?? []), { account: 'main', ...NAMED_TWICE_ACCOUNT, sources: 'by-hand' }]
+  return readSnapshot({ ...snapshot, ...tabsOfDocument({ ...document, records: { ...document.records, account: accounts } }) }).workbook
 }
 
 function withoutContributions(workbook: Workbook, months: readonly string[]): Workbook {
@@ -85,6 +97,28 @@ describe('waiting for you', () => {
 
     expect(jobs).toContainEqual(['items-move', 'This file keeps categories the way older versions of Kuna did', 'info', 'Update the file'])
     expect(jobs.map(([key]) => key)).not.toContain('row-ids')
+  })
+
+  it('asks for one of two accounts with the same short name to be renamed on Accounts, after the core jobs and before the pack jobs', () => {
+    expect(jobsOf(withMainNamedTwice())).toEqual([
+      ['review', '2 rows wait for a category check', 'warning', 'To review'],
+      ['invoice', "This month's invoice for Northwind Analytics is not made yet", 'warning', 'Invoicing'],
+      ['overdue', '2 invoices are past the due date, €4,200.00 still owed', 'error', 'Invoices'],
+      ['accounts-named-twice', 'Cash on hand leaves out "main", since more than one account has that short name', 'warning', 'Accounts'],
+      ['unaccounted', 'A reimbursement to the owner has no cost on file', 'warning', 'To review'],
+      ['corporate-tax', 'A corporate tax payment is overdue, €447.50 still owed', 'error', 'Year, Taxes'],
+    ])
+  })
+
+  it('links the accounts named twice to Accounts', () => {
+    const workbook = withMainNamedTwice()
+    const job = waitingJobs(presentedWorkbook(workbook), workbook.transactions, false).find((shown) => shown.key === 'accounts-named-twice')
+
+    expect(job?.link.to).toBe('/company/accounts')
+  })
+
+  it('says nothing of short names while each account has its own', () => {
+    expect(jobsOf(fake('drive')).map(([key]) => key)).not.toContain('accounts-named-twice')
   })
 
   it('leaves the owner pay jobs out while the module is off', () => {
