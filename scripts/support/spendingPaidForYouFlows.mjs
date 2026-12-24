@@ -46,23 +46,49 @@ import {
 /**
  * A table of entries, on Entries or Overview's newest entries, leaves out its Account column beside the sidebar of a 1024 px
  * window, where the payee needs the room, and names the row's place under its payee there, and keeps the column from 1440 px.
- * Phones list entries with no table. `rows` picks the table's rows or links and `column` its Account heading.
+ * Phones list entries with no table. `rows` picks the table's rows or links, `column` its Account heading and `payeeHeading` the
+ * words of its Payee heading. At 1024 px the check also widens the window to 1280 px, where the column is back, and fails when
+ * the payee is narrower there than at 1024 px.
  */
-async function accountColumnByRoom(page, { table: name, rows, column, payee, place }) {
-  const { width } = page.viewport()
-  const table = await page.evaluate(
-    (rowSelector, columnSelector, wanted) => {
-      const row = [...document.querySelectorAll(rowSelector)].map((found) => found.closest('tr')).find((found) => found?.textContent?.includes(wanted))
-      return row?.closest('table') ? { column: document.querySelector(columnSelector) !== null, named: row.querySelector('th')?.textContent ?? '' } : null
-    },
-    rows,
-    column,
-    payee,
-  )
+async function accountColumnByRoom(page, { table: name, rows, column, payee, payeeHeading, place }) {
+  const read = () =>
+    page.evaluate(
+      (rowSelector, columnSelector, wanted, heading) => {
+        const row = [...document.querySelectorAll(rowSelector)].map((found) => found.closest('tr')).find((found) => found?.textContent?.includes(wanted))
+        const table = row?.closest('table')
+        if (!table) return null
+        const payeeHead = [...table.querySelectorAll('thead th')].find((cell) => cell.textContent?.trim() === heading)
+        return {
+          column: document.querySelector(columnSelector) !== null,
+          named: row.querySelector('th')?.textContent ?? '',
+          payeeWidth: payeeHead?.getBoundingClientRect().width ?? null,
+        }
+      },
+      rows,
+      column,
+      payee,
+      payeeHeading,
+    )
+  const before = page.viewport()
+  const { width } = before
+  const table = await read()
   if (table === null) return
   if (width <= 1024 && table.column) throw new Error(`${name} keeps its Account column at ${width} px, which squeezes the payee`)
   if (width <= 1024 && !table.named.includes(place)) throw new Error(`the "${payee}" row of ${name} at ${width} px does not name ${place} under its payee`)
   if (width >= 1440 && !table.column) throw new Error(`${name} has no Account column at ${width} px`)
+  if (width !== 1024) return
+  if (table.payeeWidth === null) throw new Error(`${name} shows no ${payeeHeading} column at ${width} px`)
+  try {
+    await page.setViewport({ ...before, width: 1280 })
+    await delay(400)
+    const wider = await read()
+    if (wider === null || !wider.column) throw new Error(`${name} has no Account column at 1280 px`)
+    if (wider.payeeWidth === null || wider.payeeWidth < table.payeeWidth)
+      throw new Error(`${name}'s ${payeeHeading} column is ${Math.round(wider.payeeWidth ?? 0)} px wide at 1280 px, under its ${Math.round(table.payeeWidth)} px at ${width} px`)
+  } finally {
+    await page.setViewport(before)
+    await delay(400)
+  }
 }
 
 /** Waits until the Entries row of this payee and amount names who paid it for you, or the account it is on. */
@@ -132,6 +158,7 @@ export function spendingPaidForYouFlowIn(language) {
       rows: '[data-testid="spending-latest-row"]',
       column: '[data-testid="spending-latest-account-column"]',
       payee: 'Konzum',
+      payeeHeading: words.spendingEntries.columns.payee,
       place: spending.paidBy('Petra'),
     })
     await shootAt(page, shoot, '[data-testid="spending-latest"]', 'spending-latest-paid-for-you')
@@ -257,6 +284,7 @@ export function spendingEntryPaidForYouFlowIn(language, photos) {
       rows: `${SPENDING_ROW}[data-amount="-50000"]`,
       column: '[data-testid="spending-account-column"]',
       payee: 'Jadrolinija',
+      payeeHeading: words.spendingEntries.columns.payee,
       place: spending.paidBy('Petra'),
     })
     await shootAt(page, shoot, `${SPENDING_ROW}[data-amount="-50000"]`, 'spending-entries-paid-by-petra')
