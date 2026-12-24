@@ -9,6 +9,7 @@ import { en as writesEnglish, hr as writesCroatian } from '../../src/shared/stor
 import { en as storageInfrastructureEnglish, hr as storageInfrastructureCroatian } from '../../src/shared/storage/infrastructure/words.ts'
 import { en as workbookImportEnglish, hr as workbookImportCroatian } from '../../src/apps/investments/imports/presentation/words.ts'
 import { en as storageEnglish } from '../../src/shared/storage/application/words.ts'
+import { WHOLE_UP_TO } from '../../src/shared/ui/virtualRows.ts'
 import { settleCharts } from './settleCharts.mjs'
 import { delay, pressSelector, typeDay } from './pressing.mjs'
 import {
@@ -856,6 +857,40 @@ export async function investmentsBusyMonthFlow(page, { shoot }) {
   const offsets = await page.evaluate(busyMonthHeadingOffsets)
   if (!headingHeld(offsets)) throw new Error(`a month heading of the list left the top before its month ended (got ${JSON.stringify(offsets)})`)
   await shoot('investments-transactions-busy-month-list')
+}
+
+/** The rendered items of Investments Transactions, month headings and runs of records, in the list or the table form. */
+const TRANSACTION_ITEMS = ':is([data-testid="transactions-rows"], [data-testid="transactions-table"]) [data-index]'
+
+/**
+ * Investments Transactions on `?investments=monthly-deposits`, more items than a list renders whole: at the top and at the foot only
+ * the items near the window render, the foot holds an item past `WHOLE_UP_TO` and ends with January 2016, and in the list form a month
+ * heading stays below the bars through October 2026.
+ */
+export async function investmentsLongTransactionsFlow(page, { shoot, inspect }) {
+  const rendered = () => page.$$eval(TRANSACTION_ITEMS, (items) => items.map((item) => Number(item.dataset.index)))
+  await page.waitForSelector('[data-testid="transaction-row"]', { visible: true, timeout: 10_000 })
+  const atTop = await rendered()
+  if ((await page.$('[data-testid="transactions-rows"]')) !== null) {
+    const offsets = await page.evaluate(busyMonthHeadingOffsets)
+    if (!headingHeld(offsets)) throw new Error(`a month heading of the long list left the top before its month ended (got ${JSON.stringify(offsets)})`)
+  }
+
+  // The page grows as the rendered items replace their estimated heights, so it scrolls to the foot until the foot stays put.
+  for (let step = 0, from = -1; step < 12 && from !== (await page.evaluate(() => window.scrollY)); step += 1) {
+    from = await page.evaluate(() => window.scrollY)
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+    await delay(250)
+  }
+  const atFoot = await rendered()
+  const highest = Math.max(...atFoot)
+  if (highest <= WHOLE_UP_TO) throw new Error(`the long transactions list reaches item ${highest} at its foot, not past the ${WHOLE_UP_TO} a list renders whole`)
+  if (atTop.length > highest) throw new Error(`the long transactions list renders ${atTop.length} items of ${highest + 1} at its top, not only those near the window`)
+  if (atFoot.length > highest) throw new Error(`the long transactions list renders ${atFoot.length} items of ${highest + 1} at its foot, not only those near the window`)
+  const lastMonth = await page.$$eval('[data-testid="transactions-month"]', (headings) => headings.at(-1)?.textContent ?? '')
+  if (!lastMonth.includes('Jan 2016')) throw new Error(`the long transactions list scrolled to its foot shows "${lastMonth.trim()}" as its last month, not Jan 2016`)
+  await inspect?.('the foot of a long list of Investments transactions')
+  await shoot('investments-transactions-long-foot')
 }
 
 /**

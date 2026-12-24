@@ -502,9 +502,10 @@ function fakeMailReader(): MailReader {
  * Example Dividend Co's ISIN left blank, so its rows match it by symbol alone and the report waits for the person.
  * `wrong-symbol` is the sample with Example Dividend Co's symbol at Twelve Data typed as DEF.US, which Twelve Data does
  * not know, while its search finds the holding's ISIN as DEF. `busy-month` is the sample with eight more deposits in
- * October 2026, so one month holds more than ten records.
+ * October 2026, so one month holds more than ten records. `monthly-deposits` is `busy-month` with a deposit each month of 2016
+ * to 2021, so Investments Transactions holds more items than a list renders whole.
  */
-export type FakeInvestmentsVariant = 'sample' | 'cash-below-zero' | 'young' | 'mail' | 'mail-typed' | 'mail-known' | 'mail-symbol' | 'sale-2023' | 'wrong-symbol' | 'busy-month'
+export type FakeInvestmentsVariant = 'sample' | 'cash-below-zero' | 'young' | 'mail' | 'mail-typed' | 'mail-known' | 'mail-symbol' | 'sale-2023' | 'wrong-symbol' | 'busy-month' | 'monthly-deposits'
 
 /** Example Dividend Co as the variant holds it: with no ISIN for `mail-symbol`, and with a symbol Twelve Data does not know for `wrong-symbol`. */
 function shareBOf(variant: FakeInvestmentsVariant): Instrument {
@@ -541,6 +542,21 @@ function busyMonthDeposits(): CashMovement[] {
   }))
 }
 
+/** A deposit of €100 into the second account on the 10th of each month from January 2016 to December 2021, all before the sample's first record. */
+function monthlyDeposits(): CashMovement[] {
+  const months = Array.from({ length: 72 }, (_, index) => `${2016 + Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, '0')}-10`)
+  return months.map((date, index) => ({ ...cash('deposit', BROKER_TWO, date, '100.00'), id: fixedId(CASH_MOVEMENT_RECORDS, 921 + index) }))
+}
+
+/** The cash movements a variant adds to the sample's. */
+function addedMovements(variant: FakeInvestmentsVariant, today: CivilDate): CashMovement[] {
+  if (variant === 'mail-typed') return typedReportMovements(today)
+  if (variant === 'mail-known' || variant === 'mail-symbol') return [earlierReportDeposit(today)]
+  if (variant === 'busy-month') return busyMonthDeposits()
+  if (variant === 'monthly-deposits') return [...busyMonthDeposits(), ...monthlyDeposits()]
+  return []
+}
+
 /** Two deposits into the World ETF, seven and three months before the fake build's day, each spent at that day's close, with ids of their own so every load holds the same records. */
 function youngRecords(today: CivilDate): WorkbookDocument['records'] {
   const first = weekdayOnOrBefore(dayMonthsLater(today, -7))
@@ -574,8 +590,7 @@ export function fakeInvestmentsDocument(savedAt: string, variant: FakeInvestment
   const allMovements = [...CASH_MOVEMENTS, ...LATER_CASH_MOVEMENTS, paidDeposit(today)]
   const kept = variant !== 'cash-below-zero' ? allMovements : allMovements.filter((movement) => !(movement.account === BROKER_TWO.id && movement.kind === 'deposit'))
   const known = variant === 'mail-known' || variant === 'mail-symbol'
-  const added = variant === 'mail-typed' ? typedReportMovements(today) : known ? [earlierReportDeposit(today)] : variant === 'busy-month' ? busyMonthDeposits() : []
-  const movements = [...kept, ...added]
+  const movements = [...kept, ...addedMovements(variant, today)]
   const mailed = variant === 'mail' || variant === 'mail-typed' || known
   return {
     ...emptyInvestmentsDocument(savedAt),

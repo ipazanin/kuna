@@ -15,6 +15,7 @@ import {
   investmentsPagesFlowIn,
   investmentsEditorFlow,
   investmentsHoldingDotHoverFlow,
+  investmentsLongTransactionsFlow,
   investmentsImportFlowIn,
   investmentsInstrumentSearchFlowIn,
   investmentsPriceFixFlowIn,
@@ -234,6 +235,15 @@ export function investmentsVisualFlows({ CHAT_ATTACHMENT_SAMPLES, WORKBOOK_SAMPL
       viewports: ['small-tablet', 'tablet', 'tablet-wide'],
       modes: ['drive'],
       queries: { drive: '&investments=busy-month' },
+    },
+    {
+      name: 'investments-transactions-long',
+      hash: '#/investments/transactions',
+      title: 'Transactions',
+      run: investmentsLongTransactionsFlow,
+      viewports: ['phone', 'small-tablet', 'tablet-wide', 'desktop'],
+      modes: ['drive'],
+      queries: { drive: '&investments=monthly-deposits' },
     },
     {
       name: 'investments-transactions-pages',

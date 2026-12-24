@@ -25,7 +25,7 @@ import { AUTO_SYNC_INTERVAL_MS } from '../../../../../shared/sync/application/au
  * the sample with nobody having said its history is complete, as the others have, `opening`
  * the sample chosen with nothing in this browser and every read of it held, so the Investments screens stay opening,
  * `binned` the sample as another device left it, moved to the bin with its prices file after this browser last read it,
- * `mail` the sample with IBKR's report by mail switched on, `mail-typed` that with two of the report's rows typed by hand, `mail-known` that with a deposit an earlier report brought, `mail-symbol` that with a holding matched by symbol alone, `sale-2023` the sample with a sale of 2023 whose city is not chosen yet, `wrong-symbol` the sample with a holding's symbol at its vendor typed wrong, `busy-month` the sample with more than ten records in October 2026, and `browser` the sample kept in this browser with its prices. Without it nothing is chosen, which is the Investments
+ * `mail` the sample with IBKR's report by mail switched on, `mail-typed` that with two of the report's rows typed by hand, `mail-known` that with a deposit an earlier report brought, `mail-symbol` that with a holding matched by symbol alone, `sale-2023` the sample with a sale of 2023 whose city is not chosen yet, `wrong-symbol` the sample with a holding's symbol at its vendor typed wrong, `busy-month` the sample with more than ten records in October 2026, `monthly-deposits` that with a deposit each month of 2016 to 2021, and `browser` the sample kept in this browser with its prices. Without it nothing is chosen, which is the Investments
  * first run. The sample has the fake prices file beside it, in this browser too, as `?prices=` names one of
  * `FAKE_PRICES_VARIANTS` or else `sample`, and the empty file has it only when `?prices=` names it, so a first
  * import finds its rates. `?keys=` puts what another browser left in the app's hidden folder, as `seedFakeSecrets`
@@ -50,6 +50,7 @@ export async function seedFakeInvestments(variant: string | null, pricesVariant:
     variant !== 'sale-2023' &&
     variant !== 'wrong-symbol' &&
     variant !== 'busy-month' &&
+    variant !== 'monthly-deposits' &&
     variant !== 'cash-below-zero' &&
     variant !== 'young' &&
     variant !== 'partial-history' &&
