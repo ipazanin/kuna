@@ -108,27 +108,27 @@ const page = computed<RouteLocationRaw | null>(() => {
         <CutText class="min-w-0 max-sm:break-words max-sm:whitespace-normal" data-testid="group-name">{{ groupName }}</CutText>
       </DrillLink>
       <CutText v-else class="min-w-0 font-medium max-sm:break-words max-sm:whitespace-normal" data-testid="group-name">{{ groupName }}</CutText>
-      <span v-if="group.kind === 'category'" class="type-caption whitespace-nowrap">{{ bucketLabel }}</span>
-      <span v-else-if="group.kind === 'month' && group.coverage !== 'complete'" class="inline-flex items-center gap-1.5 type-caption whitespace-nowrap">
+      <span v-if="group.kind === 'category'" class="type-caption font-normal whitespace-nowrap">{{ bucketLabel }}</span>
+      <span v-else-if="group.kind === 'month' && group.coverage !== 'complete'" class="inline-flex items-center gap-1.5 type-caption font-normal whitespace-nowrap">
         <span class="swatch swatch-hatched" :style="{ '--swatch': 'var(--chart-deemphasis)' }" aria-hidden="true" />
         {{ group.coverage === 'month-so-far' ? words.group.monthSoFar : words.group.partMonth }}
       </span>
-      <CutText v-else-if="ibans" class="font-mono tracking-[-0.01em] type-caption min-w-12 shrink-[4] max-sm:flex-1">{{ ibans }}</CutText>
-      <span class="figure shrink-0 type-caption whitespace-nowrap">{{ rowCount }}</span>
+      <CutText v-else-if="ibans" class="font-mono tracking-[-0.01em] type-caption min-w-12 shrink-[4] font-normal max-sm:flex-1">{{ ibans }}</CutText>
+      <span class="figure shrink-0 type-caption font-normal whitespace-nowrap">{{ rowCount }}</span>
     </span>
 
     <span class="flex items-center justify-end gap-5 @max-[44rem]:col-start-2 @max-[44rem]:flex-wrap @max-[44rem]:justify-between @max-[44rem]:gap-x-3 @max-[44rem]:gap-y-1">
       <template v-if="group.kind === 'month'">
         <span class="inline-flex items-baseline gap-1.5">
-          <span class="type-caption whitespace-nowrap">{{ bucketLabels.income }}</span>
+          <span class="type-caption font-normal whitespace-nowrap">{{ bucketLabels.income }}</span>
           <MoneyText :cents="group.income" tone="flow" />
         </span>
         <span class="inline-flex items-baseline gap-1.5">
-          <span class="type-caption whitespace-nowrap">{{ words.group.costs }}</span>
+          <span class="type-caption font-normal whitespace-nowrap">{{ words.group.costs }}</span>
           <MoneyText :cents="negateMoney(group.cost)" tone="flow" />
         </span>
         <span class="inline-flex items-baseline gap-1.5">
-          <span class="type-caption whitespace-nowrap">{{ words.group.net }}</span>
+          <span class="type-caption font-normal whitespace-nowrap">{{ words.group.net }}</span>
           <MoneyText :cents="group.net" tone="outcome" class="font-medium" />
         </span>
       </template>
@@ -141,7 +141,7 @@ const page = computed<RouteLocationRaw | null>(() => {
           <span class="h-1 flex-1 overflow-hidden rounded-xs bg-accented" aria-hidden="true">
             <span class="block h-full rounded-xs" :style="{ width: `${Math.min(100, Math.max(0, pointsOfShare(share.fraction)))}%`, background: groupColour }" />
           </span>
-          <span class="figure w-12 text-end type-caption">{{ formatPercent(share.fraction) }}</span>
+          <span class="figure w-12 text-end type-caption font-normal">{{ formatPercent(share.fraction) }}</span>
           <span class="sr-only">{{ words.group.ofWhole(shareWhole) }}</span>
         </span>
         <span v-else class="inline-flex w-34 @max-[44rem]:w-auto @max-[44rem]:max-w-40 @max-[44rem]:flex-1" aria-hidden="true" />

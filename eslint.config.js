@@ -365,6 +365,7 @@ export function kunaConfig(exempt) {
     { name: 'kuna/record-row-moves', files: ['src/**/*.vue'], rules: { 'kuna/record-row-moves': 'error' } },
     { name: 'kuna/page-header-actions', files: ['src/**/*.vue'], rules: { 'kuna/page-header-actions': 'error' } },
     { name: 'kuna/focus-outlines', files: ['src/**/*.vue'], rules: { 'kuna/focus-outlines': 'error' } },
+    { name: 'kuna/sticky-band', files: ['src/**/*.vue'], rules: { 'kuna/sticky-band': 'error' } },
     { name: 'kuna/search-fields', files: ['src/**/*.vue'], ignores: ['src/shared/ui/SearchField.vue'], rules: { 'kuna/search-fields': 'error' } },
     { name: 'kuna/handover-alerts', files: ['src/**/*.vue'], ignores: ['src/shared/ui/SourceHandoverAlert.vue'], rules: { 'kuna/handover-alerts': 'error' } },
     { name: 'kuna/all-links', files: ['src/**/*.vue'], rules: { 'kuna/all-links': 'error' } },

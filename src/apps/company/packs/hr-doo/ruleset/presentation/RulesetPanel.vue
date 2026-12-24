@@ -100,11 +100,11 @@ useStickyBandPart(filterBar)
           </dl>
         </InfoPopover>
       </template>
-      <section v-for="section in sections" :key="section.area" class="mb-3 last:mb-0" :aria-labelledby="`area-${section.area}-title`">
-        <h3 :id="`area-${section.area}-title`" class="area-heading type-card-title">
+      <section v-for="section in sections" :key="section.area" :aria-labelledby="`area-${section.area}-title`">
+        <h3 :id="`area-${section.area}-title`" class="group-row px-4 py-2.5 type-body sm:px-5">
           {{ section.label }} <span class="figure font-normal text-muted">{{ section.rules.length }}</span>
         </h3>
-        <p class="area-description type-caption">{{ section.description }}</p>
+        <p class="px-4 pt-2 pb-1 type-caption sm:px-5">{{ section.description }}</p>
         <ul>
           <li v-for="rule in section.rules" :key="rule.id" class="border-t border-default first:border-t-0">
             <ListRow :to="ruleLink(rule.id as RuleId)" :title="rule.title" :data-rule="rule.id" data-testid="rule-row">
@@ -147,27 +147,6 @@ useStickyBandPart(filterBar)
 @media (max-width: 639px) {
   .ruleset-bar {
     top: calc(var(--top-bar-height) + var(--page-tab-row, 0px));
-  }
-}
-
-/* An area's heading stays under the search bar while its rules scroll past. */
-.area-heading {
-  position: sticky;
-  top: var(--sticky-band);
-  z-index: 1;
-  padding: 0.5rem 1rem;
-  border-block: 1px solid var(--border-default);
-  background: var(--surface-elevated);
-}
-
-.area-description {
-  padding: 0.5rem 1rem 0.25rem;
-}
-
-@media (min-width: 640px) {
-  .area-heading,
-  .area-description {
-    padding-inline: 1.25rem;
   }
 }
 </style>

@@ -1185,6 +1185,23 @@ export const kunaPlugin = {
         return context.sourceCode.parserServices.defineDocumentVisitor?.(visitors) ?? {}
       },
     },
+    'sticky-band': {
+      meta: { type: 'problem', schema: [] },
+      create(context) {
+        const visitors = {
+          "VElement[name='style'] > VText"(node) {
+            if (/(?:^|[;{\s])(?:top|inset|inset-block|inset-block-start)\s*:[^;}]*var\(\s*--sticky-band\b/.test(node.value)) {
+              context.report({
+                node,
+                message:
+                  'A heading that sticks under the bars at the top of the page takes group-row from app.css, which sets its line, its gap and its place under the selection bar. A style block never sticks to the sticky band.',
+              })
+            }
+          },
+        }
+        return context.sourceCode.parserServices.defineDocumentVisitor?.(visitors) ?? {}
+      },
+    },
     'search-fields': refusedSyntax(
       [
         "VElement[rawName=/^(?:UInput|u-input)$/] > VStartTag > VAttribute[directive=false][key.name='icon'][value.value='i-lucide-search']",

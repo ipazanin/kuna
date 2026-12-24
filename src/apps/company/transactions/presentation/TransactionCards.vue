@@ -148,7 +148,7 @@ function ownerPartNote(row: ListedRow): string | null {
 
 <template>
   <AppCard as="div" class="@container overflow-clip">
-    <p class="flex items-baseline justify-between gap-3 border-b border-default px-4 py-3 type-body" data-testid="transaction-total">
+    <p class="flex items-baseline justify-between gap-3 px-4 py-3 type-body" :class="{ 'border-b border-default': cards[0]?.kind !== 'group' }" data-testid="transaction-total">
       <span class="text-muted">{{ plural(words.rowsWithTotal(rows.length), rows.length) }}</span>
       <MoneyText :cents="total" class="font-semibold text-highlighted" />
     </p>
@@ -156,7 +156,7 @@ function ownerPartNote(row: ListedRow): string | null {
     <ul ref="start" class="row-list" :style="{ paddingTop: `${before}px`, paddingBottom: `${after}px` }" @focusin="focusIn" @focusout="focusOut">
       <template v-for="{ index, gap, entry } in shownCards" :key="cardKey(entry)">
         <li v-if="gap > 0" aria-hidden="true" :style="{ height: `${gap}px` }" />
-        <li v-if="entry.kind === 'group'" :ref="measure" :data-index="index" class="group-heading" data-testid="transaction-group">
+        <li v-if="entry.kind === 'group'" :ref="measure" :data-index="index" class="group-row" data-testid="transaction-group">
           <h2>
             <TransactionGroupHeading :group="entry.group" :expanded="!isCollapsed(entry.group.key)" :bucket-labels="bucketLabels" @toggle="emit('toggle', entry.group.key)" />
           </h2>
@@ -267,16 +267,6 @@ function ownerPartNote(row: ListedRow): string | null {
 </template>
 
 <style scoped>
-/* The page scrolls under the bars that stay at the top, the top bar and the tab row, so a heading sticks just below them. */
-.group-heading {
-  container-type: inline-size;
-  position: sticky;
-  top: var(--sticky-band);
-  z-index: 1;
-  border-bottom: 1px solid var(--border-default);
-  background: var(--surface-elevated);
-}
-
 .card + .card {
   border-top: 1px solid var(--border-default);
 }
