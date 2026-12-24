@@ -55,10 +55,30 @@ export function screenReportOnScreen(cardSelector) {
     farRowFigures: farRowFigures(),
     emptyDialogBodies: emptyDialogBodies(),
     dialogsUnderToasts: dialogsUnderToasts(),
+    dialogTextUnderClose: dialogTextUnderClose(),
+    dialogsHeldBesideToasts: dialogsHeldBesideToasts(),
   }
 
   function dialogTitleOf(dialog) {
     return (dialog.querySelector('[data-slot="title"]')?.textContent ?? '').trim().slice(0, 48)
+  }
+
+  function meets(one, other) {
+    return Math.min(one.right, other.right) - Math.max(one.left, other.left) > 0.5 && Math.min(one.bottom, other.bottom) - Math.max(one.top, other.top) > 0.5
+  }
+
+  /** An open dialog's title or description whose box reaches under its close button, where a long line ends behind the X. */
+  function dialogTextUnderClose() {
+    const found = []
+    for (const dialog of document.querySelectorAll('[role="dialog"]:not([data-state="closed"])')) {
+      const close = dialog.querySelector(':scope [data-slot="header"] > button[data-slot="close"]')
+      if (close === null || close.getClientRects().length === 0) continue
+      const button = close.getBoundingClientRect()
+      for (const text of dialog.querySelectorAll(':scope [data-slot="header"] > [data-slot="wrapper"] > :is([data-slot="title"], [data-slot="description"])')) {
+        if (meets(text.getBoundingClientRect(), button)) found.push(`the ${text.dataset.slot} of the dialog "${dialogTitleOf(dialog)}" reaches under its close button`)
+      }
+    }
+    return found
   }
 
   /** An open dialog's body that shows nothing, which leaves an empty band between its title and its buttons. */
@@ -76,7 +96,6 @@ export function screenReportOnScreen(cardSelector) {
   function dialogsUnderToasts() {
     const toasts = [...document.querySelectorAll('li[data-slot="base"]')].map((toast) => toast.getBoundingClientRect()).filter((box) => box.height > 1)
     if (toasts.length === 0) return []
-    const meets = (one, other) => Math.min(one.right, other.right) - Math.max(one.left, other.left) > 0.5 && Math.min(one.bottom, other.bottom) - Math.max(one.top, other.top) > 0.5
     const found = []
     /** The part of the control that shows, cut to every box around it inside the dialog that clips, such as a body scrolled past it. */
     const shownPart = (control, dialog) => {
@@ -103,6 +122,20 @@ export function screenReportOnScreen(cardSelector) {
           .slice(0, 32)
         found.push(`a toast covers "${name}" in the dialog "${dialogTitleOf(dialog)}"`)
       }
+    }
+    return found
+  }
+
+  /** A centred dialog held shorter than the window allows while no toast sits under it sideways, so its body scrolls for nothing. */
+  function dialogsHeldBesideToasts() {
+    if (innerWidth < 640) return []
+    const toasts = [...document.querySelectorAll('li[data-slot="base"]')].map((toast) => toast.getBoundingClientRect()).filter((box) => box.height > 1)
+    const found = []
+    for (const dialog of document.querySelectorAll('[role="dialog"][data-slot="content"]:not([data-state="closed"])')) {
+      const box = dialog.getBoundingClientRect()
+      const maxHeight = parseFloat(getComputedStyle(dialog).maxHeight)
+      const beside = toasts.every((toast) => Math.min(box.right, toast.right) - Math.max(box.left, toast.left) <= 0.5)
+      if (beside && maxHeight < innerHeight - 64 - 1) found.push(`the dialog "${dialogTitleOf(dialog)}" keeps ${Math.round(innerHeight - 64 - maxHeight)} px for a toast beside it`)
     }
     return found
   }

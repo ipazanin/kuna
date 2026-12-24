@@ -104,9 +104,19 @@ body {
 /* The toasts at the bottom of the window, which toastRoom.ts measures, so a control scrolled into view stops above them. */
 :root {
   --toast-room: 0px;
-  /* A centred dialog stays in the middle of the window while it clears the toasts, and otherwise ends just above them. */
-  --dialog-room: calc(100dvh - 4rem - var(--toast-room));
-  --dialog-lift: min(-50%, calc(50dvh - 2rem - var(--toast-room) - 100%));
+  --toast-start: 100vw;
+}
+
+/*
+ * A centred dialog of `--dialog-width` keeps room for the toasts only while its box reaches over the toasts' left edge. It then
+ * stays in the middle of the window while it clears them, and otherwise ends just above them. The vars are set on the dialog,
+ * since a var on :root would read its width there.
+ */
+@utility dialog-clears-toasts {
+  --dialog-toast-overlap: calc(50vw + min(50vw - 1rem, var(--dialog-width, var(--container-lg)) / 2) - var(--toast-start));
+  --dialog-toast-room: min(var(--toast-room), max(0px, var(--dialog-toast-overlap) * 1000));
+  --dialog-room: calc(100dvh - 4rem - var(--dialog-toast-room));
+  --dialog-lift: min(-50%, calc(50dvh - 2rem - var(--dialog-toast-room) - 100%));
 }
 
 html {

@@ -915,6 +915,8 @@ await withBrowser(chromeLaunch(selection.classicScrollbars), async (session) => 
               ...report.raggedRowDetails,
               ...report.emptyDialogBodies,
               ...report.dialogsUnderToasts,
+              ...report.dialogTextUnderClose,
+              ...report.dialogsHeldBesideToasts,
             ]
             for (const problem of lingering.filter((text) => !toldOnce.has(text))) {
               toldOnce.add(problem)

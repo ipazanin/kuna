@@ -56,8 +56,8 @@ export default defineConfig(({ command, isPreview }) => ({
         },
         modal: {
           slots: {
-            // Clear of the close button, and on a phone, where a dialog is full screen, of the gesture bar.
-            header: 'pe-16 sm:pe-6',
+            // Clear of the close button at every width, so the `sm:` one outweighs Nuxt's own `sm:px-6`. On a phone, where a dialog is full screen, the footer clears the gesture bar.
+            header: 'pe-16 sm:pe-16',
             footer: 'pb-[max(1rem,env(safe-area-inset-bottom))]',
           },
         },

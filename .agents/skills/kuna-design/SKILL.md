@@ -75,7 +75,7 @@ Read values in these files. Never copy one into a component, a screen or a doc.
 
 Chart values stay plain hex or rgba, because a canvas cannot resolve `var()`. `src/shared/charts/chartTokens.ts` reads them with `getComputedStyle`.
 
-`app.css` also keeps the toasts' height in `--toast-room`, and from it a centred dialog's `--dialog-room` and `--dialog-lift`, which `AppDialog` takes.
+`app.css` also keeps the toasts' height in `--toast-room` and their left edge in `--toast-start`. From them its `dialog-clears-toasts` gives a centred dialog of `--dialog-width` its `--dialog-room` and `--dialog-lift`, which `AppDialog` takes.
 
 Nuxt UI theme overrides live in `vite.config.ts` under `ui`, such as the modal and table slots.
 
