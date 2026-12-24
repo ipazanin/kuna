@@ -406,6 +406,7 @@ export const spendingSourceScreens = [
     charts: 0,
     shows: SPENDING.payees,
     cards: false,
+    daysOnce: '[data-testid="spending-transactions-list"] table',
   },
   {
     name: 'spending-transactions-croatian',
@@ -415,6 +416,7 @@ export const spendingSourceScreens = [
     charts: 0,
     shows: SPENDING.payees,
     cards: false,
+    daysOnce: '[data-testid="spending-transactions-list"] table',
   },
   {
     name: 'spending-settings-receipts',

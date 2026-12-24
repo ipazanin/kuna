@@ -23,7 +23,8 @@
  * A table row that opens its record shows the pointer, and a press on any of its cells without a control of its own reaches the row.
  * A ListRow or RecordRow holds no link to anywhere but where the row goes, other than an action drawn as a button, and a ListRow that lights up as a whole opens from the far end of its title's line.
  * On every screen and at every step of a flow, a ListRow or RecordRow that opens nothing fails, other than what `support/rowsOpeningNothing.mjs` names with its reason.
- * A screen whose `daysOnce` names its table in date order fails when that table shows a day on two rows in a row under one heading, or a row hides a day other than the one above it.
+ * A screen whose `daysOnce` names its table in date order fails when that table shows a day on two rows in a row under one heading, or a row hides a day other than the one above it,
+ * and from 1024 px without a docked chat also when it finds no such table or no row with a day.
  * A disabled control that is not loading fades, so none shows at full colour, and a disabled field fades by half.
  * At every step of a flow an open dialog shows no empty body, and no toast covers a control it shows.
  * After each flow every list that renders only the rows near its window scrolls end to end, a table among them keeps its columns' widths on the way and spans no more columns than its header names, and a flow fails within seconds once its page stops answering.
@@ -237,7 +238,7 @@ import { onSampleDay, SAMPLE_DAY } from './support/pageClock.mjs'
 import { collapseAndExpand } from './support/cardFlows.mjs'
 import { englishLeftOn } from './support/englishLeft.mjs'
 import { rowsOpeningNothingOn } from './support/rowsOpeningNothing.mjs'
-import { repeatedDaysOn } from './support/daysOnce.mjs'
+import { EVERY_DATED_TABLE_FROM, repeatedDaysOn } from './support/daysOnce.mjs'
 import { textOverlapsOn } from './support/textOverlap.mjs'
 import { textBesideTrailingIconsOn } from './support/trailingIcons.mjs'
 import { writeChatAttachmentSamples } from './support/chatAttachmentFiles.mjs'
@@ -743,7 +744,10 @@ await withBrowser(chromeLaunch(selection.classicScrollbars), async (session) => 
         for (const overlap of await textOverlapsOn(page)) fail(scope, overlap)
         for (const field of await textBesideTrailingIconsOn(page)) fail(scope, field)
         for (const row of await rowsOpeningNothingOn(page)) fail(scope, row)
-        if (visit.daysOnce) for (const day of await repeatedDaysOn(page, visit.daysOnce)) fail(scope, day)
+        if (visit.daysOnce) {
+          const required = viewport.width >= EVERY_DATED_TABLE_FROM && !viewport.chatDocked
+          for (const day of await repeatedDaysOn(page, visit.daysOnce, { required })) fail(scope, day)
+        }
         if (!rendered) fail(scope, `nothing matched ${ready} within 10 s`)
         if (report.title !== visit.title) fail(scope, `title was ${JSON.stringify(report.title)}, expected "${visit.title}"`)
         if (report.themeClass !== visit.theme) fail(scope, `rendered ${report.themeClass}, expected the ${visit.theme} theme`)

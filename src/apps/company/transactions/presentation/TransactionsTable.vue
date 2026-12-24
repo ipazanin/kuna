@@ -209,6 +209,7 @@ const COLUMNS: TableColumn<TableEntry>[] = [
     id: 'date',
     accessorFn: (entry) => (entry.kind === 'row' ? entry.row.date : entry.kind === 'group' ? '' : entry.whole.date),
     header: sortableHeader(words.columns.date),
+    enableSorting: true,
     meta: {
       colspan: { td: (cell: EntryCell) => (isHeading(cell) ? String(columns.value.length) : '1') },
       class: { th: 'w-30', td: (cell: EntryCell) => (isHeading(cell) ? 'p-0' : '') },
@@ -310,6 +311,7 @@ const COLUMNS: TableColumn<TableEntry>[] = [
     id: 'amount',
     accessorFn: (entry) => (entry.kind === 'row' ? entry.row.amount : entry.kind === 'group' ? entry.group.total : entry.whole.amount),
     header: sortableHeader(words.columns.amount, true),
+    enableSorting: true,
     meta: { class: { th: 'w-36 text-end', ...besideHeading('text-end').class } },
     cell: ({ row }) => {
       const entry = row.original

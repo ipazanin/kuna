@@ -8,6 +8,8 @@
 import { en as transactionsEnglish, hr as transactionsCroatian } from '../../src/apps/company/transactions/presentation/words.ts'
 import { PHONE_BELOW } from '../../src/shared/layout/viewport.ts'
 import { OPEN_DELAY } from '../../src/shared/ui/cutText.ts'
+import { en as uiEnglish, hr as uiCroatian } from '../../src/shared/ui/words.ts'
+import { repeatedDaysOn } from './daysOnce.mjs'
 import { ringSitsInside, shootAt, shotInLanguage } from './flowHelpers.mjs'
 import { delay } from './pressing.mjs'
 
@@ -132,10 +134,12 @@ export function cutSidebarFlowIn(language) {
 /**
  * Company's Transactions grouped by month, by category and by counterparty. Below 640 px a group's name wraps in full,
  * since its heading is a toggle a phone cannot long press, and a counterparty's IBAN stays 12 px. A heading draws its focus
- * ring inside its edge, since the card crops its sides.
+ * ring inside its edge, since the card crops its sides. Under each grouping, and grouped by counterparty oldest first, each
+ * day shows on its first row under a heading only.
  */
 export function transactionGroupsFlowIn(language) {
   const words = language === 'en' ? transactionsEnglish : transactionsCroatian
+  const sortByDateLabel = (language === 'en' ? uiEnglish : uiCroatian).sortBy(words.columns.date)
   return async (page, { press, shoot }) => {
     for (const grouping of ['month', 'category', 'counterparty']) {
       const select = await page.waitForSelector(`button[aria-label="${words.groupLabel}"]`, { visible: true, timeout: 10_000 })
@@ -169,9 +173,34 @@ export function transactionGroupsFlowIn(language) {
       if (wrongIban.length > 0) throw new Error(`a counterparty's IBAN is ${wrongIban[0].ibanSize}, not 12px`)
       await ringSitsInside(page, await page.$('[data-testid="group-toggle"]'), `a ${grouping} group's heading`)
       await shootAt(page, shoot, '[data-group-heading]', await shotInLanguage(page, `transactions-group-${grouping}`))
+      await daysShownOnce(page, phone, `grouped by ${grouping}`)
+      if (grouping === 'counterparty' && !phone) {
+        await sortByDate(page, press, sortByDateLabel, 'ascending')
+        await daysShownOnce(page, phone, `grouped by ${grouping} oldest first`)
+        await sortByDate(page, press, sortByDateLabel, 'descending')
+      }
       if (grouping !== 'month') await openGroupPage(page, press, grouping)
     }
   }
+}
+
+/** Each day shows on the first row of that day under each heading only. From 640 px the table must be there to check. */
+async function daysShownOnce(page, phone, what) {
+  const problems = await repeatedDaysOn(page, '[data-testid="transactions-table"] table', { required: !phone })
+  if (problems.length > 0) throw new Error(`Transactions ${what}: ${problems.join('. ')}`)
+}
+
+/** Presses the Date column's header, named `label`, and waits until the table is sorted by date in `order`, `ascending` or `descending`. */
+async function sortByDate(page, press, label, order) {
+  const button = await page.waitForSelector(`button[aria-label="${label}"]`, { visible: true, timeout: 5_000 })
+  await button.evaluate((element) => element.scrollIntoView({ block: 'center' }))
+  await press(button)
+  await page
+    .waitForFunction((name, wanted) => document.querySelector(`th:has(button[aria-label="${name}"])`)?.getAttribute('aria-sort') === wanted, { timeout: 5_000 }, label, order)
+    .catch(() => {
+      throw new Error(`pressing the Date header did not sort Transactions by date ${order}`)
+    })
+  await delay(300)
 }
 
 /** The name on a category or counterparty heading opens its page, and Back returns to Transactions. A month heading has no page. */

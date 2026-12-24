@@ -16,6 +16,10 @@ describe('daysShown', () => {
     expect(daysShown([null, sixth, sixth, null, sixth, fifth])).toEqual([false, true, false, false, true, true])
   })
 
+  it('shows the day again under each heading when the groups are oldest first', () => {
+    expect(daysShown([null, fourth, fourth, fifth, null, fifth, sixth, sixth])).toEqual([false, true, false, true, false, true, true, false])
+  })
+
   it('has the row after a row with dated lines under it follow the day of its last line', () => {
     expect(daysShown([sixth, { day: sixth, lastLine: fifth }, fifth, fourth])).toEqual([true, false, false, true])
     expect(daysShown([{ day: sixth, lastLine: fifth }, sixth])).toEqual([true, true])

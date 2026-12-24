@@ -5,13 +5,19 @@
  * the day above is unknown. A row with no day at all, such as a part under its payment, starts the days again too.
  */
 
-/** Each day the tables matching `selector` show twice in a row or hide wrongly, as a sentence. */
-export function repeatedDaysOn(page, selector) {
-  return page.evaluate(repeatedDaysOnScreen, selector)
+/** From this window width, with no chat docked, every list the check names shows as a table and not as phone rows. */
+export const EVERY_DATED_TABLE_FROM = 1024
+
+/**
+ * Each day the tables matching `selector` show twice in a row or hide wrongly, as a sentence. With `required`, the check also fails
+ * when it finds no such table or no row that shows a day, so a renamed test id or an empty table cannot turn it off.
+ */
+export function repeatedDaysOn(page, selector, { required = false } = {}) {
+  return page.evaluate(repeatedDaysOnScreen, selector, required)
 }
 
-/** Runs in the page. */
-function repeatedDaysOnScreen(selector) {
+/** Runs in the page, so it reads nothing from this module. */
+export function repeatedDaysOnScreen(selector, required) {
   const textOf = (cell, hidden) => {
     const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT)
     let text = ''
@@ -20,8 +26,10 @@ function repeatedDaysOnScreen(selector) {
     }
     return text.replace(/\s+/g, ' ').trim()
   }
+  const tables = [...document.querySelectorAll(selector)]
   const found = []
-  for (const table of document.querySelectorAll(selector)) {
+  let datedRows = 0
+  for (const table of tables) {
     /** The day the rows above show, '' where the days start again, and null after a spacer. */
     let above = ''
     for (const row of table.querySelectorAll('tbody tr')) {
@@ -34,6 +42,7 @@ function repeatedDaysOnScreen(selector) {
       const shown = textOf(first, false)
       const hidden = textOf(first, true)
       if (shown !== '') {
+        datedRows += 1
         if (shown === above) found.push(`the table in date order shows "${shown}" on two rows in a row, though only the first row of a day shows it`)
         above = shown
       } else if (hidden === '') {
@@ -43,5 +52,7 @@ function repeatedDaysOnScreen(selector) {
       }
     }
   }
+  if (required && tables.length === 0) found.push(`no table matches ${selector}, so no day was checked`)
+  else if (required && datedRows === 0) found.push(`the table at ${selector} shows no row with a day, so no day was checked`)
   return found
 }
