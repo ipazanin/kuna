@@ -149,7 +149,8 @@ const OWED_TO_YOU_MOVEMENTS: readonly Movement[] = [
 /**
  * Three made-up scenarios of the home loan, an extra payment inside the subsidy's payback window, a
  * regular one and a move to another bank after the last fixed-rate instalment, and three made-up offers, one fixed
- * with a printed EKS, one fixed for five years and variable after, and one repaid in equal principal.
+ * with a printed EKS, one fixed for five years and variable after with an extra payment for a lower instalment, and one
+ * repaid in equal principal.
  */
 const NEXT_SPRING: LoanScenario = { id: fixedId(LOAN_SCENARIO_RECORDS, 20), name: '€5,000 next spring', start: { kind: 'loan', loan: HOME_LOAN.id } }
 const EVERY_MONTH: LoanScenario = { id: fixedId(LOAN_SCENARIO_RECORDS, 21), name: '€150 every month', start: { kind: 'loan', loan: HOME_LOAN.id } }
@@ -234,6 +235,7 @@ const SCENARIO_CHANGES: readonly ScenarioChange[] = [
   changeOf(28, JADRAN, { kind: 'rate-change', from: day('2027-01-01'), rate: rate('2.95'), rateType: 'fixed' }),
   changeOf(29, COASTAL, { kind: 'rate-change', from: day('2027-01-10'), rate: rate('3.2'), rateType: 'fixed' }),
   changeOf(30, COASTAL, { kind: 'rate-change', from: day('2032-01-10'), rate: rate('3.6'), rateType: 'variable' }),
+  changeOf(34, COASTAL, { kind: 'extra-payment', date: day('2029-06-10'), amount: euros(10_000), effect: 'lower-instalment' }),
   changeOf(33, LIGHTHOUSE, { kind: 'rate-change', from: day('2027-01-15'), rate: rate('4'), rateType: 'fixed' }),
 ]
 

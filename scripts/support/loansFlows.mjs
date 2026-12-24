@@ -5,6 +5,9 @@
 
 import { delay, pressSelector } from './pressing.mjs'
 import { closesWithWordsHeld } from './dialogWordsHeld.mjs'
+import { formatMoney } from '../../src/shared/money/moneyFormat.ts'
+import { en as scenariosEnglish, hr as scenariosCroatian } from '../../src/apps/loans/scenarios/presentation/words.ts'
+import { CROATIAN_MONEY } from './visualCommon.mjs'
 import {
   LOANS,
   SCREEN_WORDS,
@@ -437,11 +440,29 @@ export function loansWhatIfFlowIn(language) {
 
 export const loansWhatIfFlow = loansWhatIfFlowIn('en')
 
+const SCENARIO_WORDS = { en: scenariosEnglish, hr: scenariosCroatian }
+
 /** The sample Loans file's offers, by their bare UUIDs. */
 const SAMPLE_OFFERS = {
   jadran: 'fa4e0000-0000-4000-8000-000000000023',
   coastal: 'fa4e0000-0000-4000-8000-000000000024',
   lighthouse: 'fa4e0000-0000-4000-8000-000000000032',
+}
+
+/** Waits for B's page to list B's extra payment with its amount and its effect in the language's words. */
+async function offerChangeLineSays(page, language) {
+  const effect = SCENARIO_WORDS[language].page.effects['lower-instalment'].label.toLowerCase()
+  const amount = language === 'hr' ? formatMoney(1_000_000, 'negative', CROATIAN_MONEY) : formatMoney(1_000_000)
+  await page
+    .waitForFunction(
+      (wanted) => [...document.querySelectorAll('[data-testid="scenario-changes"] li')].some((line) => wanted.every((part) => (line.textContent ?? '').includes(part))),
+      { timeout: 10_000 },
+      [amount, effect],
+    )
+    .catch(async () => {
+      const lines = await page.$$eval('[data-testid="scenario-changes"] li', (items) => items.map((item) => item.textContent?.trim() ?? ''))
+      throw new Error(`B's page lists no change with ${amount} and "${effect}": ${JSON.stringify(lines)}`)
+    })
 }
 
 /** The keys of the offers Side by side compares, in their order, from the table's head or a phone's cards. */
@@ -559,6 +580,7 @@ export async function loansScenariosFlow(page, { press, shoot, inspect }) {
       .catch(() => false)
   if ((await against([coastal, jadran, lighthouse])) === false) throw new Error("B's page does not compare B, as the base, with A and C")
   await elementSays(page, '[data-testid="scenario-details"]', ['Amount borrowed', 'First instalment'], "B's page does not show its offer")
+  await offerChangeLineSays(page, 'en')
   await inspect?.("B's page")
   await shoot('loans-scenario-page')
   const comparedCount = () => page.evaluate(() => new Set([...document.querySelectorAll('[data-testid="scenario-against"] [data-column]')].map((column) => column.dataset.column)).size)
@@ -826,6 +848,7 @@ export function loansScenariosFlowIn(language, bankLoan) {
     await inspect?.('Scenarios against B')
     await shoot('loans-scenarios-base')
     await openOffer(page, press, coastal)
+    await offerChangeLineSays(page, language)
     await delay(300)
     await inspect?.("B's page")
     if (language === 'hr') await offerPageSaysRata(page, words.repayments.annuity)

@@ -49,10 +49,10 @@ describe('the offers on Scenarios', () => {
     const { comparison } = opened(offersOf('sample'))
 
     expect(comparison.lines[0]!.label).toBe('Monthly instalment')
-    // Coastal Bank turns variable after five years and Lighthouse Bank repays equal principal, so each shows its last instalment under its first.
+    // Coastal Bank lowers its instalment with an extra payment and turns variable after five years, and Lighthouse Bank repays equal principal, so each shows its last instalment under its first.
     expect(line(comparison, 'instalment').cells.map((cell) => [cell.text, cell.second])).toEqual([
       ['€660.26', null],
-      ['€605.45', 'last €633.13'],
+      ['€605.45', 'last €584.46'],
       ['€1,166.67', 'last €836.11'],
     ])
     expect(line(comparison, 'eks').cells.map((cell) => [cell.text, cell.best, cell.difference])).toEqual([
