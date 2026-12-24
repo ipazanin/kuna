@@ -44,6 +44,7 @@ export function screenReportOnScreen(cardSelector) {
     phoneHeaderActions: phoneHeaderActions(),
     legendsOverEmpty: legendsOverEmpty(),
     drillLinksOffColour: drillLinksOffColour(),
+    inlineTargetsBesideText: inlineTargetsBesideText(),
     misplacedRowArrows: misplacedRowArrows(),
     stepsWithoutLine: stepsWithoutLine(),
     recordRowsMissed: recordRowsMissed(),
@@ -199,6 +200,14 @@ export function screenReportOnScreen(cardSelector) {
       if (own('[data-chart-legend]').length > 0 && own('[data-empty-state]').length > 0) found.push(`"${titleOf(card)}" shows a legend over its empty state`)
     }
     return found
+  }
+
+  /** On a phone a link that ends a sentence moves to its own line, where it is a tap target, whatever other link rule it carries. */
+  function inlineTargetsBesideText() {
+    if (window.innerWidth >= 640) return []
+    return [...document.querySelectorAll('.inline-target')]
+      .filter((target) => target.getClientRects().length > 0 && getComputedStyle(target).display !== 'flex')
+      .map((target) => `the link "${target.textContent.trim().slice(0, 32)}" stays beside its text on a phone`)
   }
 
   /** A DrillLink takes the colour of the text class its caller gives it, which a style of its own once overrode. */

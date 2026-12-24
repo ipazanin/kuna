@@ -17,7 +17,7 @@
  * inside the ring's hole with 2 px to spare. In a titled card a table's first cell that shows starts its text where the
  * title does, a card's header actions sit under its title on a phone, a tab's one card of words and fields keeps to 42rem, also inside
  * one wrapper, and from a 1024 px window a card of figures alone in its row spans the page,
- * a DrillLink wears the colour of the text class it is given, a row that opens a page has its arrow on its title's first line, and
+ * a DrillLink wears the colour of the text class it is given, below 640 px a link that ends a sentence sits on its own line, a row that opens a page has its arrow on its title's first line, and
  * a list where only some rows open a page ends every amount at one edge. In the gallery's wide card of rows, a row that is a link as a whole
  * ends its amount and arrow where a row whose words are the link does, with an amount or without, and so does a row with a dot or a nested row. No card shows a legend beside its empty state.
  * A table row that opens its record shows the pointer, and a press on any of its cells without a control of its own reaches the row.
@@ -782,6 +782,7 @@ await withBrowser(chromeLaunch(selection.classicScrollbars), async (session) => 
           ...report.narrowFigureCards,
           ...report.legendsOverEmpty,
           ...report.drillLinksOffColour,
+          ...report.inlineTargetsBesideText,
           ...report.misplacedRowArrows,
           ...report.stepsWithoutLine,
           ...report.raggedRowAmounts,
@@ -908,6 +909,7 @@ await withBrowser(chromeLaunch(selection.classicScrollbars), async (session) => 
               ...report.narrowFigureCards,
               ...report.legendsOverEmpty,
               ...report.drillLinksOffColour,
+              ...report.inlineTargetsBesideText,
               ...report.misplacedRowArrows,
               ...report.stepsWithoutLine,
               ...report.raggedRowAmounts,

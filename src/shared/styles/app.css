@@ -293,12 +293,21 @@ section + section > .group-row:not(tr) {
   padding-inline-end: 3.75rem;
 }
 
-/* A quiet underlined link, such as one to a Drive folder under the text it belongs to. It comes before the phone layout, whose inline-target moves it to its own line. */
+/*
+ * A quiet underlined link, such as one to a Drive folder under the text it belongs to. Its box sits in the components layer,
+ * so the phone layout's inline-target and a caller's layout classes win over it. Its look stays outside the layers, so it
+ * also wins over the colours of a Nuxt link button it is put on.
+ */
+@layer components {
+  .quiet-link {
+    display: inline-flex;
+    align-items: center;
+    width: fit-content;
+  }
+}
+
 .quiet-link {
-  display: inline-flex;
-  align-items: center;
   gap: 0.25rem;
-  width: fit-content;
   color: var(--ink-secondary);
   text-decoration: underline;
   text-decoration-color: var(--border-strong);
@@ -310,25 +319,27 @@ section + section > .group-row:not(tr) {
   text-decoration-color: var(--accent);
 }
 
-/* A DrillLink, which opens the record or the rows behind a figure. */
-.drill-link {
-  border-radius: 3px;
-  text-decoration-line: underline;
-  text-decoration-color: transparent;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
-  transition: text-decoration-color 120ms ease;
-}
+/* A DrillLink, which opens the record or the rows behind a figure. It sits in the components layer, so the phone underline below and a caller's classes win over it. */
+@layer components {
+  .drill-link {
+    border-radius: 3px;
+    text-decoration-line: underline;
+    text-decoration-color: transparent;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    transition: text-decoration-color 120ms ease;
+  }
 
-/* A link in running text or among plain values reads as text, so a faint underline shows it opens. */
-.drill-link.in-prose,
-.drill-link.marked {
-  text-decoration-color: var(--border-strong);
-}
+  /* A link in running text or among plain values reads as text, so a faint underline shows it opens. */
+  .drill-link.in-prose,
+  .drill-link.marked {
+    text-decoration-color: var(--border-strong);
+  }
 
-.drill-link:hover,
-.drill-link:focus-visible {
-  text-decoration-color: var(--accent);
+  .drill-link:hover,
+  .drill-link:focus-visible {
+    text-decoration-color: var(--accent);
+  }
 }
 
 /* On a phone the figure is a tap target, so the link takes the 44 px height of the phone layout below. */
