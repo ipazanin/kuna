@@ -990,6 +990,18 @@ export function categoryColumnFlowIn(language) {
   }
 }
 
+/** Transactions' toolbar keeps Select and Export CSV on one line, so they wrap together when the row runs out of room. */
+export function transactionsToolbarFlowIn(language) {
+  return async (page, { shoot: shootAs }) => {
+    const shoot = (name) => shootAs(language === 'en' ? name : `${name}-${language}`)
+    await page.waitForSelector('[data-testid="company-export-csv"]', { visible: true, timeout: 10_000 })
+    const tops = await page.$$eval('[data-testid="company-select-rows"], [data-testid="company-export-csv"]', (buttons) => buttons.map((button) => button.getBoundingClientRect().top))
+    if (tops.length !== 2) throw new Error(`Transactions' toolbar shows ${tops.length} of Select and Export CSV`)
+    if (Math.abs(tops[0] - tops[1]) > 1) throw new Error(`Transactions' Select and Export CSV sit ${Math.round(Math.abs(tops[0] - tops[1]))} px apart, not on one line`)
+    await shoot('transactions-toolbar')
+  }
+}
+
 /** The texts of the links among a row page's facts. */
 function factLinks(page) {
   return page.$$eval(`${ROW_PAGE} [data-testid="fact-link"]`, (links) => links.map((link) => link.textContent?.trim() ?? ''))

@@ -64,6 +64,7 @@ import {
   clientEditPageFlowIn,
   clientIbansFlow,
   clientIbansFlowIn,
+  transactionsToolbarFlowIn,
   companyAccountBankFromIbanFlowIn,
   companyAccountNamedTwiceFlowIn,
   companyAccountEditFlowIn,
@@ -882,6 +883,15 @@ export function companyVisualFlows({ IMPORT_FILE, IMPORT_SAMPLES }) {
       viewports: ['desktop'],
       modes: ['drive'],
       queries: { drive: '&lang=hr' },
+    },
+    { name: 'company-transactions-toolbar', hash: '#/company/transactions?p=all', title: 'Transactions', run: transactionsToolbarFlowIn('en'), viewports: DESIGN_REVIEW_VIEWPORTS },
+    {
+      name: 'company-transactions-toolbar-croatian',
+      hash: '#/company/transactions?p=all',
+      title: 'Transakcije',
+      run: transactionsToolbarFlowIn('hr'),
+      viewports: DESIGN_REVIEW_VIEWPORTS,
+      queries: { drive: '&lang=hr', browser: '&fake=browser&lang=hr' },
     },
     { name: 'owner-net', hash: '#/company/owner?p=2026', title: 'Owner', run: ownerNetFlow, viewports: ['phone', 'phone-large', 'desktop'], modes: ['browser'] },
     {

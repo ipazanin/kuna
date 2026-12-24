@@ -239,27 +239,28 @@ function exportCsv(): void {
                     @click="collapsed.expandAll()"
                   />
                 </template>
-                <UButton
-                  v-if="offersPicking"
-                  icon="i-lucide-list-checks"
-                  :label="words.labelling.select"
-                  color="neutral"
-                  variant="outline"
-                  size="sm"
-                  class="sm:ms-auto"
-                  data-testid="company-select-rows"
-                  @click="picked = new Set()"
-                />
-                <UButton
-                  icon="i-lucide-download"
-                  :label="words.exportCsv"
-                  color="neutral"
-                  variant="outline"
-                  size="sm"
-                  :class="{ 'sm:ms-auto': !offersPicking }"
-                  :disabled="rows.length === 0"
-                  @click="exportCsv"
-                />
+                <div class="flex flex-wrap gap-2 sm:ms-auto">
+                  <UButton
+                    v-if="offersPicking"
+                    icon="i-lucide-list-checks"
+                    :label="words.labelling.select"
+                    color="neutral"
+                    variant="outline"
+                    size="sm"
+                    data-testid="company-select-rows"
+                    @click="picked = new Set()"
+                  />
+                  <UButton
+                    icon="i-lucide-download"
+                    :label="words.exportCsv"
+                    color="neutral"
+                    variant="outline"
+                    size="sm"
+                    :disabled="rows.length === 0"
+                    data-testid="company-export-csv"
+                    @click="exportCsv"
+                  />
+                </div>
               </div>
 
               <NoteLine v-if="advancesLeftOut" data-testid="advances-left-out">{{ advancesLeftOut }}</NoteLine>
