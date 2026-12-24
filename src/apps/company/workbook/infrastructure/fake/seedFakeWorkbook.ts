@@ -21,6 +21,7 @@ import { saveWorkbookChoice } from '../../../../../shared/storage/infrastructure
 import { FAKE_MAIL_SETTINGS, bankStillMails } from '../../../mail/infrastructure/fake/fakeMailbox'
 import {
   FAKE_WORKBOOK_ID,
+  NAMED_TWICE_ACCOUNT,
   categoryMovePlanRecords,
   fakeWorkbookDocument,
   fakeWorkbookDocumentBeforeItems,
@@ -79,10 +80,10 @@ function withMailOnly(document: WorkbookDocument): WorkbookDocument {
   return { ...document, records: { ...document.records, account: accounts } }
 }
 
-/** The books with a second account kept by hand under the main account's short name, at another IBAN, so the books read neither. */
+/** The books with a second account kept by hand under the main account's short name, at another IBAN and bank, so the books read neither. */
 function withAccountNamedTwice(document: WorkbookDocument): WorkbookDocument {
   const accounts = document.records.account ?? []
-  return { ...document, records: { ...document.records, account: [...accounts, { account: 'main', iban: 'XX00FAKE0000000000000003', sources: 'by-hand' }] } }
+  return { ...document, records: { ...document.records, account: [...accounts, { account: 'main', ...NAMED_TWICE_ACCOUNT, sources: 'by-hand' }] } }
 }
 
 /** Each load of the fake build starts with the home welcome unanswered, unless the address says otherwise, so one check's answer does not reach the next. */

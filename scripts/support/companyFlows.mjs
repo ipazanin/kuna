@@ -10,7 +10,9 @@ import { en as cashEnglish, hr as cashCroatian } from '../../src/apps/company/ca
 import { en as companyOverviewEnglish, hr as companyOverviewCroatian } from '../../src/apps/company/overview/presentation/words.ts'
 import { en as counterpartyEnglish, hr as counterpartyCroatian } from '../../src/apps/company/counterparties/presentation/words.ts'
 import { en as invoicingEnglish, hr as invoicingCroatian } from '../../src/apps/company/invoicing/application/words.ts'
+import { FAKE_ACCOUNT_IBANS, FAKE_BANK, NAMED_TWICE_ACCOUNT } from '../../src/apps/company/workbook/infrastructure/fake/fakeWorkbook.ts'
 import { capitalised } from '../../src/shared/text/capitalised.ts'
+import { groupedIban } from '../../src/shared/text/iban.ts'
 import { en as uiEnglish, hr as uiCroatian } from '../../src/shared/ui/words.ts'
 import { allowIfAsked, forgetAssist, keepAiKey, newChat, openChat, sendInChat } from './chatFlows.mjs'
 import { delay, pressSelector, typeDay } from './pressing.mjs'
@@ -2234,7 +2236,8 @@ function tileFigure(page, label) {
 /**
  * On books where a second account has main's short name, the books read neither. Overview, Accounts and Year warn that cash on
  * hand leaves out "main", and Cash on hand on Overview and Accounts is the closed legacy account's balance alone, which no main
- * row on Accounts shows a balance beside. Each copy's page says why in a warning that quotes the name and shows no balance, and
+ * row on Accounts shows a balance beside. Each copy's page says why in a warning that quotes the name, shows no balance and lists
+ * that copy's own bank and IBAN under Details, and
  * each copy's edit page warns of it under the name before Save, the first copy's with a link that opens the second's, whose Save
  * is refused in words that name the other account. The
  * page of an account the books do not hold says there is no such account and where every account is listed.
@@ -2280,6 +2283,8 @@ export function companyAccountNamedTwiceFlowIn(language) {
       })
       await elementSays(page, '[data-testid="company-account-unread"]', [quoted], `the warning on the page of copy ${copy} of main does not quote ${quoted}`)
       if ((await page.$('[data-testid="company-account-balance-today"]')) !== null) throw new Error(`the page of copy ${copy} of main shows a Balance tile`)
+      const held = copy === 1 ? { iban: FAKE_ACCOUNT_IBANS.main, bank: FAKE_BANK } : NAMED_TWICE_ACCOUNT
+      await elementSays(page, '[data-testid="company-account-details-card"]', [held.bank, groupedIban(held.iban)], `the page of copy ${copy} of main does not list its bank and IBAN under Details`)
       await shootAt(page, shoot, '[data-testid="company-account-page"]', `company-account-named-twice-${copy}`)
 
       await goToRoute(page, `#/company/account/edit?account=main${copy === 1 ? '' : `&copy=${copy}`}`, '[data-testid="company-account-named-twice"]').catch(() => {

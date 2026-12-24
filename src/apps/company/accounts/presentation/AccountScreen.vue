@@ -15,6 +15,7 @@ import { useFilteredLedger } from '../../transactions/application/useFilteredLed
 import { useDisplayNames } from '../../workbook/application/useDisplayNames'
 import { useWorkbook } from '../../workbook/application/workbookStore'
 import { sourceTallies } from '../../workbook/domain/accountSources'
+import type { Account } from '../../workbook/domain/workbook'
 import type { RowOrigin } from '../../../../shared/app/accountSource'
 import { sourceOn } from '../../../../shared/app/accountSource'
 import { addDays, today } from '../../../../shared/calendar/civilDate'
@@ -40,7 +41,7 @@ import { detailsStateOf } from '../../../../shared/ui/detailsPage'
  * One bank account: the balance of its newest row with its line over the last 90 days, its bank, IBAN and currency, where its rows
  * come from on which days with how many each source brought, and the rows the bank booked last on it with a link to all of them on
  * Transactions. Edit opens its edit page, and an account only the ledger names is added from here. An account the books do not
- * read says why in a warning and shows a balance only while its rows still count in cash.
+ * read says why in a warning, lists the details its row on the tab gives and shows a balance only while its rows still count in cash.
  */
 const { state } = useWorkbook()
 const ledger = useFilteredLedger()
@@ -80,16 +81,18 @@ const description = computed(() => {
   return [source === null ? '' : SOURCE_NAMES[source], balance.value?.closed ? words.closed : ''].filter((part) => part !== '').join(' · ')
 })
 
-const facts = computed((): Fact[] => {
-  const shown = account.value
-  if (shown === null) return []
+/** The account's bank, IBAN, currency and short name, from the books or, for one they do not read, from its row on the tab. */
+function factsOf(shown: Pick<Account, 'slug' | 'label' | 'iban' | 'currency' | 'bank'>): Fact[] {
   return [
     ...(shown.bank === '' ? [] : [{ label: words.page.bank, value: shown.bank }]),
     ...(shown.iban === '' ? [] : [{ label: words.page.iban, value: groupedIban(shown.iban) }]),
     { label: words.page.currency, value: shown.currency || (state.workbook?.settings.currency ?? '') },
     ...((shown.label ?? '') === '' ? [] : [{ label: words.page.name, value: shown.slug }]),
   ]
-})
+}
+
+const described = computed(() => account.value ?? unread.value)
+const facts = computed(() => (described.value === null ? [] : factsOf(described.value)))
 
 const trendFrom = addDays(day, 1 - TREND_DAYS)
 const trend = computed(() => (state.workbook === null || readSlug.value === null ? [] : dayBalances(state.workbook, readSlug.value, trendFrom, day)))
@@ -126,7 +129,7 @@ function changePeriod(period: number): void {
   <DetailsPage
     :back="{ to: COMPANY_ACCOUNTS_ROUTE, label: words.allAccounts }"
     :state="pageState"
-    :title="slug === null ? '' : names.account(slug)"
+    :title="slug === null ? '' : unread?.label || names.account(slug)"
     :description="description"
     :missing="missing"
     class="max-w-measure"
@@ -161,7 +164,7 @@ function changePeriod(period: number): void {
         </template>
       </KpiTile>
     </DashboardGrid>
-    <AppCard v-if="account !== null" :title="words.details" data-testid="company-account-details-card">
+    <AppCard v-if="described !== null" :title="words.details" data-testid="company-account-details-card">
       <FactGrid :facts="facts" text class="px-4 pb-4 sm:px-5" />
     </AppCard>
     <ChangeListCard

@@ -20,6 +20,16 @@ import type { Account, CompanyPeriod } from './workbook'
 /** An account as the accounts tab holds it, with the id its name makes. Its periods are null in a file from before each account said how its rows come in. */
 export type AccountRecord = Omit<Account, 'sources'> & { readonly sources: readonly CompanyPeriod[] | null; readonly id: RecordId }
 
+/** An account row's name for the screens, IBAN, currency and bank, which read from any row, one the books refuse included. */
+export function accountDetailsOf(fields: StoredFields): Pick<Required<Account>, 'label' | 'iban' | 'currency' | 'bank'> {
+  return {
+    label: textOf(fields.label),
+    iban: normaliseIban(textOf(fields.iban)),
+    currency: textOf(fields.currency).toUpperCase(),
+    bank: textOf(fields.bank).trim(),
+  }
+}
+
 /** The periods a `sources` cell holds, which refuses text that is not a list of them. */
 function sourcesOfText(text: string): readonly CompanyPeriod[] {
   const periods = periodsOfText(text, COMPANY_SOURCES, parseCivilDate, 'may-have-day')
@@ -48,10 +58,7 @@ export function accountOf(fields: StoredFields, id: RecordId | null): AccountRec
   }
   return {
     slug,
-    label: textOf(fields.label),
-    iban: normaliseIban(textOf(fields.iban)),
-    currency: textOf(fields.currency).toUpperCase(),
-    bank: textOf(fields.bank).trim(),
+    ...accountDetailsOf(fields),
     sources: fields.sources === undefined ? storedSourcesOf(fields) : sourcesOfText(textOf(fields.sources)),
     id: keyedId(id),
   }

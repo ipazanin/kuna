@@ -97,16 +97,19 @@ describe("an account's edit page left open while a sync takes out an earlier acc
 })
 
 describe('accounts that share a short name', () => {
-  const row = (name: string, iban: string): ReadRecord<AccountRecord> => {
-    const fields = { account: storedFieldOfValue(name), iban: storedFieldOfValue(iban) }
+  const row = (name: string, iban: string, more: Readonly<Record<string, string>> = {}): ReadRecord<AccountRecord> => {
+    const fields = { account: storedFieldOfValue(name), iban: storedFieldOfValue(iban), ...Object.fromEntries(Object.entries(more).map(([field, text]) => [field, storedFieldOfValue(text)])) }
     return { record: accountOfFields(fields), id: recordIdOf(ACCOUNT_RECORDS, name.toLowerCase()), label: [name], fields }
   }
-  const read: RecordsRead<AccountRecord, CompanyBookProblem> = { records: [row('main', 'XX00FAKE0001'), row('savings', ''), row('Main', 'XX00FAKE0002')], refused: [] }
+  const read: RecordsRead<AccountRecord, CompanyBookProblem> = {
+    records: [row('main', 'XX00FAKE0001'), row('savings', ''), row('Main', 'XX00FAKE0002', { label: 'Spare', currency: 'eur', bank: ' Primjer banka ' })],
+    refused: [],
+  }
 
-  it('are each listed as unread, told apart by which of them each is and their IBAN, so the later one has a page of its own', () => {
+  it('are each listed as unread, told apart by which of them each is and what its row says of it, so the later one has a page of its own', () => {
     expect(unreadAccounts(read)).toEqual([
-      { slug: 'main', copy: 1, iban: 'XX00FAKE0001', problem: { kind: 'account-named-twice', account: 'main' } },
-      { slug: 'main', copy: 2, iban: 'XX00FAKE0002', problem: { kind: 'account-named-twice', account: 'main' } },
+      { slug: 'main', copy: 1, label: '', iban: 'XX00FAKE0001', currency: '', bank: '', problem: { kind: 'account-named-twice', account: 'main' } },
+      { slug: 'main', copy: 2, label: 'Spare', iban: 'XX00FAKE0002', currency: 'EUR', bank: 'Primjer banka', problem: { kind: 'account-named-twice', account: 'main' } },
     ])
     const stored = storedOf(read)
     expect(storedAccountAt(stored, 'main', 1)).toBe(0)

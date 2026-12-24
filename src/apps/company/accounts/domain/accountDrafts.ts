@@ -1,5 +1,5 @@
 import { normaliseIban } from '../../../../shared/text/fold'
-import { accountOfFields, readAccounts } from '../../workbook/domain/accountsReading'
+import { accountDetailsOf, accountOfFields, readAccounts } from '../../workbook/domain/accountsReading'
 import type { AccountRecord } from '../../workbook/domain/accountsReading'
 import { slugOf, storedFieldOfValue, textOf } from '../../../../shared/storage/domain/storedFields'
 import { periodsText } from '../../../../shared/app/accountSource'
@@ -80,11 +80,10 @@ export function storedAccountAt(stored: readonly StoredRecord<unknown, unknown>[
   return stored.flatMap((row, at) => (storedNameOf(row) === slug ? [at] : []))[copy - 1] ?? null
 }
 
-/** A row of the accounts tab the books do not read, with which copy of its name it is, its IBAN and why the books leave it out. */
-export interface UnreadAccount {
+/** A row of the accounts tab the books do not read, with which copy of its name it is, what the row says of it and why the books leave it out. */
+export interface UnreadAccount extends Pick<Required<Account>, 'label' | 'iban' | 'currency' | 'bank'> {
   readonly slug: string
   readonly copy: number
-  readonly iban: string
   readonly problem: CompanyBookProblem | null
 }
 
@@ -100,7 +99,7 @@ export function unreadAccounts(read: RecordsRead<AccountRecord, CompanyBookProbl
     const slug = storedNameOf(row)
     if (slug === '' || ('record' in row && kept.has(row.record.id))) return []
     const problem = 'reason' in row ? row.reason : (reading.problems.find((found) => found.id === row.id)?.reason ?? null)
-    return [{ slug, copy: accountCopyAt(stored, at), iban: normaliseIban(textOf(row.fields.iban)), problem }]
+    return [{ slug, copy: accountCopyAt(stored, at), ...accountDetailsOf(row.fields), problem }]
   })
 }
 

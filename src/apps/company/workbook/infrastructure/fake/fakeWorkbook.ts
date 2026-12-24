@@ -204,12 +204,13 @@ const CATEGORY_SEED: readonly { readonly family: string; readonly colour: string
   },
 ]
 
-const ACCOUNTS = {
+/** The IBANs of the fake's accounts by their short names. */
+export const FAKE_ACCOUNT_IBANS = {
   legacy: 'XX00FAKE0000000000000001',
   main: 'XX70FAKE0000000000000002',
 } as const
 
-type AccountSlug = keyof typeof ACCOUNTS
+type AccountSlug = keyof typeof FAKE_ACCOUNT_IBANS
 
 /** The old account carries everything until the new one opens, then is swept to it and closed. */
 const MAIN_OPENS = '2026-01-03'
@@ -343,6 +344,9 @@ function withAccountBanks(accounts: readonly RecordFields[]): readonly RecordFie
 
 /** The made-up bank the main account is at. */
 export const FAKE_BANK = 'Example banka'
+
+/** The IBAN and made-up bank of the second account the `named-twice` fake keeps under the main account's short name. */
+export const NAMED_TWICE_ACCOUNT = { iban: 'XX00FAKE0000000000000003', bank: 'Druga primjer banka' } as const
 
 /**
  * The owner advances with the staff's after them, which books on the items tab keep open. Books from before items leave them out,
@@ -672,7 +676,7 @@ function fakeKinds(source: WorkbookSource, staff: FakeStaff | null, giving: bool
       ...(staff?.categories ?? []).map(([category, roles, label]) => ({ category, label, family: 'owner', bucket: 'owner-pay', colour: '#e4e1f6', roles })),
       ...(giving ? GIVING_CATEGORIES.map(([category, roles, label]) => ({ category, label, family: 'operating', bucket: 'operating', colour: '#dce9f9', roles })) : []),
     ],
-    account: Object.entries(ACCOUNTS).map(([account, iban]) => ({ account, iban })),
+    account: Object.entries(FAKE_ACCOUNT_IBANS).map(([account, iban]) => ({ account, iban })),
     rule: ruleRecords(),
     invoice: invoices.map((invoice) => ({
       number: invoice.number,
@@ -1134,8 +1138,8 @@ function fakeBooks(staff: FakeStaff | null, giving: boolean): { readonly booking
     booking('2025-12-30', PAYEES.bank.name, PAYEES.bank.iban, 'Interest credited', 0.04, 'bank-interest'),
     booking('2026-02-11', PAYEES.owner.name, PAYEES.owner.iban, 'Refund of travel paid privately', -212.5, 'reimbursement-to-owner', undefined, 'human'),
     // The amounts of the closing sweep are whatever the legacy account holds by then.
-    booking(LEGACY_CLOSES, 'Main account', ACCOUNTS.main, 'Account closed, balance moved', 0, 'internal-transfer', 'legacy'),
-    booking(LEGACY_CLOSES, 'Legacy account', ACCOUNTS.legacy, 'Account closed, balance moved', 0, 'internal-transfer', 'main'),
+    booking(LEGACY_CLOSES, 'Main account', FAKE_ACCOUNT_IBANS.main, 'Account closed, balance moved', 0, 'internal-transfer', 'legacy'),
+    booking(LEGACY_CLOSES, 'Legacy account', FAKE_ACCOUNT_IBANS.legacy, 'Account closed, balance moved', 0, 'internal-transfer', 'main'),
     booking('2026-04-28', PAYEES.stateBudget.name, PAYEES.stateBudget.iban, 'Corporate income tax 2025', -3579.97, 'corporate-income-tax', undefined, 'human'),
     ...['2026-05-29', '2026-06-29', '2026-07-30', '2026-08-28'].map((date) =>
       booking(date, PAYEES.stateBudget.name, PAYEES.stateBudget.iban, 'Corporate income tax advance', -447.5, 'corporate-income-tax', undefined, 'human'),
