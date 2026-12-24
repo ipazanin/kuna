@@ -53,7 +53,6 @@
     "src/apps/company/transactions/presentation/SessionChanges.vue",
     "src/apps/company/transactions/presentation/TransactionCards.vue",
     "src/apps/company/workbook/presentation/FactTabEditor.vue",
-    "src/shared/storage/presentation/BooksFileCard.vue",
     "src/shared/ui/AppCard.vue",
     "src/shared/ui/ChartLegend.vue",
     "src/shared/ui/ColourSwatchPicker.vue",

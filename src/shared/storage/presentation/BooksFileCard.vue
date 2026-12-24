@@ -82,24 +82,24 @@ const lastBackup = computed(() => (shownPlace.value?.lastBackup ? day(new Date(`
       <template v-else-if="source === 'drive'">
         <p class="text-base text-highlighted" data-testid="books-file-name">{{ fileName }}</p>
         <p class="type-aside">{{ words.booksFile.onDrive }}</p>
-        <dl class="drive-facts type-caption" data-testid="drive-file-place">
+        <dl class="type-caption grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-1" data-testid="drive-file-place">
           <template v-if="shownPlace">
-            <dt>{{ words.booksFile.folder }}</dt>
-            <dd>
-              <a :href="folderLink ?? undefined" target="_blank" rel="noopener" class="settings-link inline-target">{{ shownPlace.folderName ?? words.booksFile.unnamedFolder }}</a>
+            <dt class="text-muted">{{ words.booksFile.folder }}</dt>
+            <dd class="min-w-0 text-toned">
+              <a :href="folderLink ?? undefined" target="_blank" rel="noopener" class="quiet-link inline-target wrap-anywhere">{{ shownPlace.folderName ?? words.booksFile.unnamedFolder }}</a>
             </dd>
           </template>
           <template v-if="savedAt">
-            <dt>{{ words.booksFile.lastSaved }}</dt>
-            <dd class="figure">{{ savedAt }}</dd>
+            <dt class="text-muted">{{ words.booksFile.lastSaved }}</dt>
+            <dd class="figure min-w-0 text-toned">{{ savedAt }}</dd>
           </template>
           <template v-if="shownPlace">
-            <dt>{{ words.booksFile.lastBackup }}</dt>
-            <dd class="figure">{{ lastBackup ?? words.booksFile.noBackup }}</dd>
+            <dt class="text-muted">{{ words.booksFile.lastBackup }}</dt>
+            <dd class="figure min-w-0 text-toned">{{ lastBackup ?? words.booksFile.noBackup }}</dd>
           </template>
           <template v-if="changedAt">
-            <dt>{{ words.booksFile.lastSynced }}</dt>
-            <dd class="figure">{{ changedAt }}</dd>
+            <dt class="text-muted">{{ words.booksFile.lastSynced }}</dt>
+            <dd class="figure min-w-0 text-toned">{{ changedAt }}</dd>
           </template>
         </dl>
         <UAlert v-if="state.missing" icon="i-lucide-file-x" color="warning" variant="subtle" :title="words.booksFile.missingTitle" :description="state.error ?? ''" data-testid="books-file-missing" />
@@ -125,33 +125,3 @@ const lastBackup = computed(() => (shownPlace.value?.lastBackup ? day(new Date(`
     <DeleteAppDataDialog v-model:open="deleting" :data="data" />
   </AppCard>
 </template>
-
-<style scoped>
-.drive-facts {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 0.25rem 1rem;
-}
-
-.drive-facts dt {
-  color: var(--ink-muted);
-}
-
-.drive-facts dd {
-  min-width: 0;
-  color: var(--ink-secondary);
-}
-
-.settings-link {
-  color: var(--ink-secondary);
-  text-decoration: underline;
-  text-decoration-color: var(--border-strong);
-  text-underline-offset: 3px;
-}
-
-.settings-link:hover {
-  color: var(--ink-strong);
-  text-decoration-color: var(--accent);
-}
-</style>
