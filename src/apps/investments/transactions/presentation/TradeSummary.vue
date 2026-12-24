@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 
 import type { TradePreview } from '../domain/tradePreview'
-import { QUANTITY_PLACES } from '../../holdings/presentation/holdingText'
+import { QUANTITY_PLACES, unitsText } from '../../holdings/presentation/holdingText'
 import type { Instrument } from '../../workbook/domain/instrument'
 import type { Trade } from '../../workbook/domain/trade'
 import { words } from './words'
@@ -37,7 +37,7 @@ const facts = computed((): Fact[] => {
       value: foreign ? total : formatMoney(preview.euros),
       ...(foreign ? { caption: formatMoney(preview.euros) } : {}),
     },
-    { label: words.summary.holdAfter, value: words.lines.units(formatQuantity(preview.unitsAfter, QUANTITY_PLACES)), caption: words.summary.inAccount(props.account) },
+    { label: words.summary.holdAfter, value: unitsText(preview.unitsAfter), caption: words.summary.inAccount(props.account) },
     { label: words.summary.cashAfter(currency), value: formatCurrencyAmount(preview.cashAfter, currency), caption: words.summary.inAccount(props.account) },
     ...(after === '' ? [] : [{ label: words.summary.averageCost, value: after, ...(before !== '' && before !== after ? { caption: words.summary.averageCostFrom(before) } : {}) }]),
     ...(preview.taxSplit === null || !taxShown.value

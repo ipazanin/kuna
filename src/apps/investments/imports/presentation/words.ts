@@ -236,7 +236,6 @@ export const en = {
     noCommission: 'blank',
     row: (row: number) => `row ${row}`,
     rows: (rows: string) => `rows ${rows}`,
-    units: (quantity: string) => `${quantity} units`,
   },
   types: {
     BUY: 'Buy',
@@ -544,7 +543,6 @@ export const hr: Translation<typeof en> = {
     noCommission: 'prazno',
     row: (row) => `redak ${row}`,
     rows: (rows) => `retci ${rows}`,
-    units: (quantity) => `${quantity} jedinica`,
   },
   types: {
     BUY: 'Kupnja',

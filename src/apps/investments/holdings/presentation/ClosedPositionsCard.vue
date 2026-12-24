@@ -4,7 +4,7 @@ import { computed, ref } from 'vue'
 import { sortedPositions } from '../domain/closedPositions'
 import type { ClosedColumn, ClosedPosition, ClosedSort } from '../domain/closedPositions'
 import { holdingLink } from './holdingLinks'
-import { QUANTITY_PLACES, listingLine } from './holdingText'
+import { QUANTITY_PLACES, listingLine, unitsText } from './holdingText'
 import { words } from './words'
 import { dayLabel, dayRangeLabel } from '../../../../shared/calendar/dayLabel'
 import { roomAtLeast } from '../../../../shared/layout/pageRoom'
@@ -93,12 +93,7 @@ function span(position: ClosedPosition): string {
     </FigureTable>
     <ul v-else class="pb-2" data-testid="closed-rows">
       <li v-for="position in shown" :key="position.instrument.id" class="border-t border-default first:border-t-0">
-        <ListRow
-          :to="holdingLink(position.instrument)"
-          :title="position.instrument.name"
-          :caption="`${words.units(formatQuantity(position.units, QUANTITY_PLACES))} · ${days(position)}`"
-          data-testid="closed-row"
-        >
+        <ListRow :to="holdingLink(position.instrument)" :title="position.instrument.name" :caption="`${unitsText(position.units)} · ${days(position)}`" data-testid="closed-row">
           <template #amount>
             <MoneyText :cents="position.realised" tone="outcome" class="font-medium" />
             <span v-if="position.realisedShare !== null" class="figure type-caption" :class="moneyToneClass(percentAsShown(position.realisedShare), 'outcome')">{{

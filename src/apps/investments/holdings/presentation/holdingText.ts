@@ -6,13 +6,21 @@ import { words } from './words'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import { dateFormat } from '../../../../shared/calendar/dateFormat'
 import { dayLabel, shortDayLabel } from '../../../../shared/calendar/dayLabel'
-import { formatCurrencyAmount } from '../../../../shared/money/moneyFormat'
+import { decimalText } from '../../../../shared/money/decimal'
+import type { Decimal } from '../../../../shared/money/decimal'
+import { formatCurrencyAmount, formatQuantity } from '../../../../shared/money/moneyFormat'
 import { listInWords } from '../../../../shared/text/listInWords'
 import { plural } from '../../../../shared/text/translation'
 import { withFullStop } from '../../../../shared/text/withFullStop'
 
 /** As many places as a broker books a fractional unit with. */
 export const QUANTITY_PLACES = 6
+
+/** A quantity of units in the form its count takes, such as "1 unit" or "2.5 units". */
+export function unitsText(quantity: Decimal): string {
+  const count = Number(decimalText(quantity))
+  return plural(words.units(count, formatQuantity(quantity, QUANTITY_PLACES)), count)
+}
 
 /** The average cost to the cent, as every cost on a holding shows. */
 export function averageCostText(holding: Pick<HoldingFigures, 'instrument' | 'averageCost'>): string | null {

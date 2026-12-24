@@ -3,7 +3,7 @@ import { computed } from 'vue'
 
 import type { TradeEffect } from '../domain/transactionEffect'
 import { words } from './words'
-import { QUANTITY_PLACES } from '../../holdings/presentation/holdingText'
+import { QUANTITY_PLACES, unitsText } from '../../holdings/presentation/holdingText'
 import { words as taxWords } from '../../tax/presentation/words'
 import type { Instrument } from '../../workbook/domain/instrument'
 import type { Trade } from '../../workbook/domain/trade'
@@ -24,12 +24,10 @@ const props = defineProps<{
   taxShown: boolean
 }>()
 
-const units = (quantity: Trade['quantity']): string => words.lines.units(formatQuantity(quantity, QUANTITY_PLACES))
-
 const opened = computed((): Fact[] => {
   const { figures } = props.effect
   return [
-    { label: words.lots.units, value: units(props.trade.quantity) },
+    { label: words.lots.units, value: unitsText(props.trade.quantity) },
     { label: words.lots.cost, value: formatMoney(figures.euros), ...(props.trade.rate === null ? {} : { caption: formatCurrencyAmount(figures.total, props.instrument.currency) }) },
     ...(props.taxShown ? [{ label: words.lots.taxFreeFrom, value: dayLabel(props.effect.taxFreeFrom) }] : []),
   ]

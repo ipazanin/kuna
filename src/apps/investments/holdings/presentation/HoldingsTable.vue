@@ -4,7 +4,7 @@ import { computed } from 'vue'
 import type { HoldingFigures } from '../domain/holding'
 import type { HoldingsColumn, HoldingsList, HoldingsSort } from '../domain/holdingsList'
 import { holdingLink } from './holdingLinks'
-import { listingLine, QUANTITY_PLACES } from './holdingText'
+import { listingLine, QUANTITY_PLACES, unitsText } from './holdingText'
 import { useNoPriceWord } from './useNoPriceWord'
 import HoldingRow from './HoldingRow.vue'
 import HoldingsGroupName from './HoldingsGroupName.vue'
@@ -61,7 +61,7 @@ const totalNotes = computed(() => [
 
 /** The units and the price, which narrow tables write under the name instead of in their own columns. */
 function heldLine(holding: HoldingFigures): string {
-  const units = words.units(formatQuantity(holding.quantity, QUANTITY_PLACES))
+  const units = unitsText(holding.quantity)
   return holding.valuation === null ? units : words.unitsAtPrice(units, formatUnitPrice(holding.valuation.price, holding.instrument.currency))
 }
 </script>

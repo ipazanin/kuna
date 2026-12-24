@@ -5,7 +5,7 @@ import { holdingReturn } from '../domain/holding'
 import type { FirstAcquired, HoldingFigures } from '../domain/holding'
 import { taxFreeUnits } from '../domain/lots'
 import { useTaxShown } from '../../tax/presentation/useTaxShown'
-import { QUANTITY_PLACES, averageCostText } from './holdingText'
+import { QUANTITY_PLACES, averageCostText, unitsText } from './holdingText'
 import { useNoPriceWord } from './useNoPriceWord'
 import PriceMarkNote from './PriceMarkNote.vue'
 import { words } from './words'
@@ -30,7 +30,7 @@ const props = defineProps<{
 const held = computed(() => props.holding.quantity > DECIMAL_ZERO)
 const currency = computed(() => props.holding.instrument.currency)
 const foreign = computed(() => currency.value !== EURO)
-const units = computed(() => words.units(formatQuantity(props.holding.quantity, QUANTITY_PLACES)))
+const units = computed(() => unitsText(props.holding.quantity))
 const returns = computed(() => holdingReturn(props.holding))
 
 /** Why nothing is valued: no price yet, every unit sold, or nothing bought yet. */
@@ -121,7 +121,7 @@ const facts = computed((): Fact[] => {
       ? [
           {
             label: words.facts.taxFree,
-            value: words.facts.taxFreeUnits(formatQuantity(taxFree.taxFree, QUANTITY_PLACES), formatQuantity(taxFree.held, QUANTITY_PLACES)),
+            value: words.facts.taxFreeUnits(formatQuantity(taxFree.taxFree, QUANTITY_PLACES), unitsText(taxFree.held)),
             caption: taxFree.next === null ? words.facts.allTaxFree : words.facts.nextTaxFree(dayLabel(taxFree.next)),
           },
         ]

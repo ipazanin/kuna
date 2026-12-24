@@ -7,7 +7,7 @@ import type { LatestRecord } from '../domain/latestRecords'
 import { tradeTotal } from '../domain/lots'
 import { transactionLink } from '../../transactions/presentation/transactionPages'
 import { words as recordWords } from '../../workbook/domain/words'
-import { QUANTITY_PLACES } from './holdingText'
+import { QUANTITY_PLACES, unitsText } from './holdingText'
 import { words } from './words'
 import { dayLabel } from '../../../../shared/calendar/dayLabel'
 import { DECIMAL_ZERO } from '../../../../shared/money/decimal'
@@ -53,7 +53,7 @@ function lineOf(entry: HoldingRecord): Line {
   switch (entry.kind) {
     case 'trade': {
       const trade = entry.record
-      const units = words.units(formatQuantity(trade.quantity, QUANTITY_PLACES))
+      const units = unitsText(trade.quantity)
       const fee = trade.fees === null || trade.fees === DECIMAL_ZERO ? [] : [words.transactions.fee(formatCurrencyAmount(trade.fees, instrument.currency))]
       return {
         ...base,
@@ -67,15 +67,12 @@ function lineOf(entry: HoldingRecord): Line {
       return {
         ...base,
         kind: words.transactions.transfer,
-        details: [
-          entry.record.moved.kind === 'units' ? words.units(formatQuantity(entry.record.moved.quantity, QUANTITY_PLACES)) : '',
-          words.transactions.moved(entry.from.name, entry.to.name),
-        ].filter((part) => part !== ''),
+        details: [entry.record.moved.kind === 'units' ? unitsText(entry.record.moved.quantity) : '', words.transactions.moved(entry.from.name, entry.to.name)].filter((part) => part !== ''),
       }
     case 'split':
       return { ...base, kind: words.transactions.split, details: [words.transactions.ratio(entry.record.newUnits, entry.record.oldUnits)] }
     case 'spin-off': {
-      const quantity = words.units(formatQuantity(entry.record.quantity, QUANTITY_PLACES))
+      const quantity = unitsText(entry.record.quantity)
       const received = entry.record.received === instrument.id
       return { ...base, kind: words.transactions.spinOff, details: [quantity, received ? words.transactions.received(entry.instrument.name) : words.transactions.gave(entry.received.name)] }
     }

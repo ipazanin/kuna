@@ -11,7 +11,7 @@ import { listedTransactions } from '../../transactions/domain/listedTransactions
 import type { ListedTransaction } from '../../transactions/domain/listedTransactions'
 import { transactionLine } from '../../transactions/presentation/transactionLine'
 import type { InvestmentBook } from '../../workbook/domain/investmentBook'
-import { QUANTITY_PLACES } from '../../holdings/presentation/holdingText'
+import { unitsText } from '../../holdings/presentation/holdingText'
 import { dayLabel } from '../../../../shared/calendar/dayLabel'
 import { decimalOfNumber } from '../../../../shared/money/decimal'
 import type { Decimal } from '../../../../shared/money/decimal'
@@ -243,7 +243,7 @@ function rowParts(row: WorkbookRow, accountName: (row: WorkbookRow) => string): 
 function rowFigure(row: WorkbookRow): string {
   const amount = row.netCash ?? row.gross
   if (amount !== null && row.currency !== null) return formatCurrencyAmount(amount, row.currency)
-  return row.quantity !== null ? words.dryRun.units(formatQuantity(row.quantity, QUANTITY_PLACES)) : ''
+  return row.quantity !== null ? unitsText(row.quantity) : ''
 }
 
 function rowsLabel(rows: readonly WorkbookRow[]): string {

@@ -5,7 +5,7 @@ import type { ComparedLine } from '../../compare/domain/comparedLine'
 import { changeAxisLabel, comparedLegend, comparedSeries, formatChartChange } from '../../compare/presentation/comparedSeries'
 import { words as compareWords } from '../../compare/presentation/words'
 import type { TradeSide } from '../../workbook/domain/trade'
-import { QUANTITY_PLACES, averageCostText } from './holdingText'
+import { averageCostText, unitsText } from './holdingText'
 import { words } from './words'
 import { dayLabel, daySpanInText } from '../../../../shared/calendar/dayLabel'
 import { monthOf } from '../../../../shared/calendar/monthKey'
@@ -21,7 +21,7 @@ import type { CurrencyCode } from '../../../../shared/money/currencyCode'
 import { DECIMAL_ZERO, decimalOfNumber, decimalText, sumDecimal } from '../../../../shared/money/decimal'
 import type { Decimal } from '../../../../shared/money/decimal'
 import { sumMoney } from '../../../../shared/money/money'
-import { formatCurrencyAmount, formatMoney, formatPercentChange, formatQuantity, formatUnitPrice } from '../../../../shared/money/moneyFormat'
+import { formatCurrencyAmount, formatMoney, formatPercentChange, formatUnitPrice } from '../../../../shared/money/moneyFormat'
 import { plural } from '../../../../shared/text/translation'
 import type { LegendEntry } from '../../../../shared/ui/ChartLegend.vue'
 import { shareFromRatio, ZERO_SHARE } from '../../../../shared/money/percent'
@@ -230,11 +230,6 @@ export function dotLines(dot: TradeDot, currency: CurrencyCode): string[] {
     (mark) => line(unitsText(mark.units), formatUnitPrice(mark.price, currency), formatMoney(mark.amount)),
     (rest) => words.chart.more(rest.length, unitsText(sumDecimal(rest.map((mark) => mark.units))), formatMoney(sumMoney(rest.map((mark) => mark.amount)))),
   )
-}
-
-function unitsText(units: Decimal): string {
-  const count = Number(decimalText(units))
-  return plural(words.chart.units(count, formatQuantity(units, QUANTITY_PLACES)), count)
 }
 
 /** Round bounds a whole step apart that hold the closes, the dots and the rule, which an axis left to itself fits to the closes alone. */

@@ -8,7 +8,7 @@ import { accountNamed, ACCOUNTS_LINK, editAccountLink } from './accountLinks'
 import { intakeLine } from './accountIntake'
 import { words } from './words'
 import { holdingLink } from '../../holdings/presentation/holdingLinks'
-import { QUANTITY_PLACES } from '../../holdings/presentation/holdingText'
+import { unitsText } from '../../holdings/presentation/holdingText'
 import { usePortfolio } from '../../holdings/presentation/usePortfolio'
 import { accountSources } from '../../imports/domain/accountIntake'
 import { ibkrMailReader } from '../../mail/domain/ibkrFlexRecipe'
@@ -19,7 +19,7 @@ import { words as transactionWords } from '../../transactions/presentation/words
 import { useInvestmentsBooks } from '../../workbook/application/investmentsStore'
 import { hasTransactions } from '../../workbook/domain/investmentBook'
 import { EURO } from '../../../../shared/money/currencyCode'
-import { formatCurrencyAmount, formatMoney, formatQuantity } from '../../../../shared/money/moneyFormat'
+import { formatCurrencyAmount, formatMoney } from '../../../../shared/money/moneyFormat'
 import AppCard from '../../../../shared/ui/AppCard.vue'
 import DashboardGrid from '../../../../shared/ui/DashboardGrid.vue'
 import DetailsPage from '../../../../shared/ui/DetailsPage.vue'
@@ -91,12 +91,7 @@ const records = computed(() => {
       <AppCard :title="words.page.holdings" data-testid="account-holdings">
         <ul v-if="held !== null && held.holdings.length > 0" class="near-figures flex flex-col pb-2">
           <li v-for="line in held.holdings" :key="line.holding.instrument.id" class="border-t border-default first:border-t-0">
-            <ListRow
-              :to="holdingLink(line.holding.instrument)"
-              :title="line.holding.instrument.name"
-              :caption="transactionWords.lines.units(formatQuantity(line.units, QUANTITY_PLACES))"
-              data-testid="account-holding"
-            >
+            <ListRow :to="holdingLink(line.holding.instrument)" :title="line.holding.instrument.name" :caption="unitsText(line.units)" data-testid="account-holding">
               <template #amount>
                 <MoneyText v-if="line.value !== null" :cents="line.value" />
                 <span v-else class="figure text-muted">{{ words.page.noPrice }}</span>

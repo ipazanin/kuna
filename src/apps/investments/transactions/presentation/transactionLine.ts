@@ -2,12 +2,11 @@ import type { ListedTransaction, TransactionRecord } from '../domain/listedTrans
 import { happeningOf } from '../domain/transactionDraft'
 import { dayLabel } from '../../../../shared/calendar/dayLabel'
 import { tradeTotal } from '../../holdings/domain/lots'
-import { QUANTITY_PLACES } from '../../holdings/presentation/holdingText'
+import { QUANTITY_PLACES, unitsText } from '../../holdings/presentation/holdingText'
 import { words as recordWords } from '../../workbook/domain/words'
 import { words } from './words'
 import { EURO } from '../../../../shared/money/currencyCode'
 import { DECIMAL_ZERO, subtractDecimal } from '../../../../shared/money/decimal'
-import type { Decimal } from '../../../../shared/money/decimal'
 import { formatCurrencyAmount, formatQuantity, formatUnitPrice } from '../../../../shared/money/moneyFormat'
 import type { Money } from '../../../../shared/money/money'
 
@@ -35,10 +34,6 @@ export function transactionName(entry: TransactionRecord): string {
   return words.page.name(words.form.happenings[happeningOf(entry)], dayLabel(entry.record.date))
 }
 
-function units(quantity: Decimal): string {
-  return words.lines.units(formatQuantity(quantity, QUANTITY_PLACES))
-}
-
 export function transactionLine(entry: ListedTransaction): TransactionLine {
   const none = { account: '', terms: '', moved: '', foreign: '' }
   switch (entry.kind) {
@@ -51,7 +46,7 @@ export function transactionLine(entry: ListedTransaction): TransactionLine {
         kind: recordWords.sides[trade.side],
         subject: entry.instrument.name,
         account: entry.account.name,
-        terms: [words.lines.unitsAtPrice(units(trade.quantity), formatUnitPrice(trade.price, currency)), ...fee].join(', '),
+        terms: [words.lines.unitsAtPrice(unitsText(trade.quantity), formatUnitPrice(trade.price, currency)), ...fee].join(', '),
         euros: entry.euros,
         flows: true,
         foreign: trade.rate === null ? '' : words.lines.atRate(formatCurrencyAmount(tradeTotal(trade, entry.instrument.quoted), currency), formatQuantity(trade.rate, QUANTITY_PLACES)),
@@ -103,7 +98,7 @@ export function transactionLine(entry: ListedTransaction): TransactionLine {
         subject: [entry.instrument?.name, words.lines.moved(entry.from.name, entry.to.name)].filter((part) => part !== undefined).join(', '),
         euros: entry.euros,
         flows: false,
-        moved: moved.kind === 'units' ? units(moved.quantity) : '',
+        moved: moved.kind === 'units' ? unitsText(moved.quantity) : '',
         foreign: moved.kind === 'cash' && moved.currency !== EURO ? formatCurrencyAmount(moved.amount, moved.currency) : '',
       }
     }
@@ -116,7 +111,7 @@ export function transactionLine(entry: ListedTransaction): TransactionLine {
         subject: words.lines.spunOff(entry.received.name, entry.instrument.name),
         euros: null,
         flows: false,
-        moved: units(entry.record.quantity),
+        moved: unitsText(entry.record.quantity),
       }
     case 'price':
       return {
