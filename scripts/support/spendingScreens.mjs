@@ -292,6 +292,7 @@ export const spendingSourceScreens = [
       'Spent so far',
     ],
     cards: false,
+    daysOnce: '[data-testid="spending-latest"] table',
   },
   {
     name: 'spending-overview-over',
@@ -353,6 +354,7 @@ export const spendingSourceScreens = [
       'Dosad potrošeno',
     ],
     cards: false,
+    daysOnce: '[data-testid="spending-latest"] table',
   },
   // A month spent in one group draws no ring of one colour, and says nothing of nothing spent.
   {

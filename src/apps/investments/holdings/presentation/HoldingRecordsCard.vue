@@ -16,6 +16,7 @@ import { plural } from '../../../../shared/text/translation'
 import AppCard from '../../../../shared/ui/AppCard.vue'
 import DrillLink from '../../../../shared/ui/DrillLink.vue'
 import RecordRow from '../../../../shared/ui/RecordRow.vue'
+import { daysShown } from '../../../../shared/ui/tableDays'
 import FigureTable from '../../../../shared/ui/FigureTable.vue'
 import MoneyText from '../../../../shared/ui/MoneyText.vue'
 import ShowAllButton, { FIRST_SHOWN } from '../../../../shared/ui/ShowAllButton.vue'
@@ -34,6 +35,8 @@ interface Line {
   readonly key: string
   readonly to: RouteLocationRaw
   readonly date: string
+  /** False below another record of the same day, whose row keeps the day for a screen reader alone. */
+  readonly dayShown: boolean
   readonly kind: string
   /** Each on a line of its own, so a narrow card wraps between them rather than inside one. */
   readonly details: readonly string[]
@@ -47,9 +50,9 @@ function isHoldingRecord(entry: LatestRecord): entry is HoldingRecord {
   return entry.kind === 'trade' || entry.kind === 'transfer' || entry.kind === 'split' || entry.kind === 'spin-off'
 }
 
-function lineOf(entry: HoldingRecord): Line {
+function lineOf(entry: HoldingRecord, dayShown: boolean): Line {
   const { instrument } = props.holding
-  const base = { key: entry.record.id, to: transactionLink(entry), date: dayLabel(entry.record.date), euros: null, foreign: [] }
+  const base = { key: entry.record.id, to: transactionLink(entry), date: dayLabel(entry.record.date), dayShown, euros: null, foreign: [] }
   switch (entry.kind) {
     case 'trade': {
       const trade = entry.record
@@ -79,7 +82,11 @@ function lineOf(entry: HoldingRecord): Line {
   }
 }
 
-const lines = computed(() => props.records.filter(isHoldingRecord).map(lineOf))
+const lines = computed(() => {
+  const records = props.records.filter(isHoldingRecord)
+  const dayShown = daysShown(records.map((entry) => entry.record.date))
+  return records.map((entry, index) => lineOf(entry, dayShown[index] ?? true))
+})
 const showAll = ref(false)
 const shown = computed(() => (showAll.value ? lines.value : lines.value.slice(0, FIRST_SHOWN)))
 </script>
@@ -96,7 +103,9 @@ const shown = computed(() => (showAll.value ? lines.value : lines.value.slice(0,
       </thead>
       <tbody>
         <RecordRow v-for="line in shown" :key="line.key" :to="line.to" data-testid="holding-record">
-          <td class="align-top text-toned">{{ line.date }}</td>
+          <td class="align-top text-toned">
+            <span :class="{ 'sr-only': !line.dayShown }">{{ line.date }}</span>
+          </td>
           <th scope="row" class="cell-wraps text-start align-top font-normal">
             <DrillLink kind="record" :to="line.to" :label="`${line.kind}, ${line.date}`" in-cell class="text-highlighted" data-testid="holding-record-open">{{ line.kind }}</DrillLink>
             <span v-for="detail in line.details" :key="detail" class="block type-caption">{{ detail }}</span>

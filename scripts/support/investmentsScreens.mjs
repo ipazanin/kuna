@@ -422,6 +422,7 @@ export const investmentsSourceScreens = [
       'Stock lending',
     ],
     lacks: ['Portfolio checks', 'Where the money is', 'Movers on the last day', 'Where the gain comes from'],
+    daysOnce: '[data-testid="investments-latest"] table',
   },
   {
     name: 'investments-overview-sample-croatian',
@@ -431,6 +432,7 @@ export const investmentsSourceScreens = [
     charts: 1,
     shows: ['Stanje na zatvaranju:', 'Cijene unesene ručno', ...SAMPLE_INVESTMENTS.croatian, 'Zadnji dan', 'Što držite', 'Sve pozicije', 'Vrijednost kroz vrijeme', 'Zadnje transakcije'],
     lacks: ['Provjere portfelja', 'Gdje je novac'],
+    daysOnce: '[data-testid="investments-latest"] table',
   },
   {
     name: 'investments-overview-cash-below-zero',
@@ -651,6 +653,7 @@ export const investmentsSourceScreens = [
     ],
     opens: [{ selector: '[data-testid="holding-record"]', page: '/investments/transaction?' }],
     cards: false,
+    daysOnce: '[data-testid="holding-records"] table',
   },
   {
     name: 'investments-holding-usd-croatian',
@@ -676,6 +679,7 @@ export const investmentsSourceScreens = [
       'Iz izvora Finnhub, približno',
     ],
     cards: false,
+    daysOnce: '[data-testid="holding-records"] table',
   },
   {
     name: 'investments-holding-split',

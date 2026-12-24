@@ -6,7 +6,14 @@ import { MADE_UP_ANTHROPIC_KEY } from './chatFlows.mjs'
 import { OVERVIEW } from './shellScreens.mjs'
 
 export const companyScreens = [
-  { name: 'overview', hash: '#/company', title: 'Overview', charts: 2, shows: ['Waiting for you', 'A typical month', 'Every euro earned', 'Balance at month end', 'Latest rows', 'All rows'] },
+  {
+    name: 'overview',
+    hash: '#/company',
+    title: 'Overview',
+    charts: 2,
+    shows: ['Waiting for you', 'A typical month', 'Every euro earned', 'Balance at month end', 'Latest rows', 'All rows'],
+    daysOnce: '[data-testid="company-latest"] table',
+  },
   {
     name: 'overview-croatian',
     query: 'lang=hr',
@@ -14,6 +21,7 @@ export const companyScreens = [
     title: 'Pregled',
     charts: 2,
     shows: ['Čeka vas', 'Tipičan mjesec', 'Kamo ide prihod', 'Stanje na kraju mjeseca', 'Novca dostaje za', 'Zadnje stavke', 'Sve stavke'],
+    daysOnce: '[data-testid="company-latest"] table',
   },
   { name: 'transactions', hash: '#/company/transactions', title: 'Transactions', charts: 0, shows: 'CODE HOST INC', cards: false, daysOnce: '[data-testid="transactions-table"] table' },
   {
@@ -546,7 +554,14 @@ export const companyScreens = [
   },
   { name: 'company-accounts', hash: '#/company/accounts', title: 'Accounts', charts: 0, shows: ['Cash on hand', 'Main', 'Legacy', 'Add account'], cards: false },
   { name: 'company-accounts-croatian', query: 'lang=hr', hash: '#/company/accounts', title: 'Računi u banci', charts: 0, shows: ['Novac na računima', 'Dodaj račun'], cards: false },
-  { name: 'company-account', hash: '#/company/account?account=main', title: 'Main', charts: 0, shows: ['Balance', 'Where its rows come from', "Bank's statements", 'Latest rows', 'Edit'] },
+  {
+    name: 'company-account',
+    hash: '#/company/account?account=main',
+    title: 'Main',
+    charts: 0,
+    shows: ['Balance', 'Where its rows come from', "Bank's statements", 'Latest rows', 'Edit'],
+    daysOnce: '[data-testid="company-account-rows"] table',
+  },
   {
     name: 'company-account-croatian',
     query: 'lang=hr',
@@ -554,6 +569,7 @@ export const companyScreens = [
     title: 'Main',
     charts: 0,
     shows: ['Stanje', 'Odakle dolaze stavke', 'Izvodi banke', 'Uredi'],
+    daysOnce: '[data-testid="company-account-rows"] table',
   },
   { name: 'company-settings-tax-rules', hash: '#/company/settings?tab=tax-rules', title: 'Settings', charts: 0, shows: ['Watch list', 'Rules by area', 'hr.cit.rate'] },
   {

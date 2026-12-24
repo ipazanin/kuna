@@ -379,6 +379,7 @@ export const loansSourceScreens = [
     title: 'From Marko',
     charts: 1,
     shows: ['You owe Marko', 'Borrowed since', 'Borrowed in kind', 'Repaid in kind', 'Forgiven', 'He bought a boat battery for me', 'Raises what is owed'],
+    daysOnce: '[data-testid="movement-list"] table',
   },
   {
     name: 'loans-informal-loan-plan',
@@ -403,6 +404,7 @@ export const loansSourceScreens = [
     title: 'From Marko',
     charts: 1,
     shows: ['Dugujete: Marko', 'Posuđeno nakon toga', 'Posuđeno u naravi', 'Vraćeno u naravi', 'Oprošteno', 'Promjene', 'Povećava dug'],
+    daysOnce: '[data-testid="movement-list"] table',
   },
   {
     name: 'loans-informal-loan-plan-croatian',

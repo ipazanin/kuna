@@ -19,6 +19,7 @@ import FigureTable from '../../../../shared/ui/FigureTable.vue'
 import ListRow from '../../../../shared/ui/ListRow.vue'
 import MoneyText from '../../../../shared/ui/MoneyText.vue'
 import RecordRow from '../../../../shared/ui/RecordRow.vue'
+import { daysShown } from '../../../../shared/ui/tableDays'
 import { useVirtualRows } from '../../../../shared/ui/virtualRows'
 
 /**
@@ -49,10 +50,11 @@ const { items, before, after, measure, focusIn, focusOut } = useVirtualRows({
   start,
   startEdge: () => (table.value ? 'bottom' : 'top'),
 })
+const movementDaysShown = computed(() => daysShown(props.lines.map((line) => line.movement.date)))
 const shown = computed(() =>
   items.value.flatMap(({ index }) => {
     const line = props.lines[index]
-    return line === undefined ? [] : [{ index, line }]
+    return line === undefined ? [] : [{ index, line, dayShown: movementDaysShown.value[index] ?? true }]
   }),
 )
 </script>
@@ -80,9 +82,11 @@ const shown = computed(() =>
           <td colspan="4" class="p-0" :style="{ height: `${before}px` }" />
         </tr>
       </tbody>
-      <tbody v-for="{ index, line } in shown" :key="line.movement.id" :ref="measure" :data-index="index" class="ruled-body">
+      <tbody v-for="{ index, line, dayShown } in shown" :key="line.movement.id" :ref="measure" :data-index="index" class="ruled-body">
         <RecordRow :to="movementLink(line.movement)" :aria-rowindex="index + 2" data-testid="movement-line">
-          <td class="align-top text-toned">{{ dayLabel(line.movement.date) }}</td>
+          <td class="align-top text-toned">
+            <span :class="{ 'sr-only': !dayShown }">{{ dayLabel(line.movement.date) }}</span>
+          </td>
           <th scope="row" class="cell-wraps text-start align-top font-normal wrap-anywhere">
             <DrillLink kind="record" :to="movementLink(line.movement)" in-cell class="text-highlighted">{{ line.kind }}</DrillLink>
             <span v-if="line.movement.note !== ''" class="block type-caption">{{ line.movement.note }}</span>

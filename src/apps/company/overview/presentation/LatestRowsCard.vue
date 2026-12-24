@@ -19,6 +19,7 @@ import FigureTable from '../../../../shared/ui/FigureTable.vue'
 import MoneyText from '../../../../shared/ui/MoneyText.vue'
 import ListRow from '../../../../shared/ui/ListRow.vue'
 import RecordRow from '../../../../shared/ui/RecordRow.vue'
+import { daysShown } from '../../../../shared/ui/tableDays'
 
 /**
  * The five rows the bank booked last on the accounts in view, each opening its page, with a link to all of them on Transactions. The card
@@ -44,18 +45,21 @@ const day = today()
 
 const table = roomAtLeast(42)
 
-const lines = computed(() =>
-  latestBooked(props.booked, SHOWN).map((row) => {
+const lines = computed(() => {
+  const latest = latestBooked(props.booked, SHOWN)
+  const dayShown = daysShown(latest.map((row) => row.date))
+  return latest.map((row, index) => {
     const shown = { day: recentDayLabel(row.date, day), account: props.names.account(row.account), category: needsReview(row) ? transactionWords.tabs.review : props.names.category(row.category) }
     return {
       row,
       ...shown,
+      dayShown: dayShown[index] ?? true,
       title: row.counterparty || transactionWords.noCounterparty,
       caption: (props.showAccount ? [shown.day, shown.account, shown.category] : [shown.day, shown.category]).join(' · '),
       to: transactionLink(row),
     }
-  }),
-)
+  })
+})
 </script>
 
 <template>
@@ -72,7 +76,9 @@ const lines = computed(() =>
       </thead>
       <tbody>
         <RecordRow v-for="line in lines" :key="line.row.id" :to="line.to">
-          <td class="align-top text-toned">{{ line.day }}</td>
+          <td class="align-top text-toned">
+            <span :class="{ 'sr-only': !line.dayShown }">{{ line.day }}</span>
+          </td>
           <th scope="row" class="cell-wraps text-start align-top font-normal">
             <DrillLink kind="record" :to="line.to" in-cell class="text-highlighted" data-testid="company-latest-row">{{ line.title }}</DrillLink>
           </th>

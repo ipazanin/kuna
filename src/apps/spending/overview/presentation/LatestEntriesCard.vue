@@ -22,6 +22,7 @@ import DrillLink from '../../../../shared/ui/DrillLink.vue'
 import FigureTable from '../../../../shared/ui/FigureTable.vue'
 import ListRow from '../../../../shared/ui/ListRow.vue'
 import RecordRow from '../../../../shared/ui/RecordRow.vue'
+import { daysShown } from '../../../../shared/ui/tableDays'
 import { words as entryWords } from '../../entries/presentation/words'
 
 /**
@@ -42,26 +43,27 @@ const table = roomAtLeast(42)
 const accountColumn = roomForAccountColumn()
 const placeOf = useEntryPlaces()
 
-const lines = computed(() =>
-  entriesNewestFirst(props.book, props.rates)
-    .slice(0, SHOWN)
-    .map((row) => {
-      const place = placeOf.value(row).text
-      const { title, details } = entryLine(row, byId.value, place)
-      const day = recentDayLabel(row.transaction.date, props.day)
-      const cells = entryCells(row, byId.value)
-      return {
-        row,
-        place,
-        title,
-        day,
-        caption: [day, details].join(' · '),
-        cells,
-        payeeCaption: [accountColumn.value ? '' : place, cells.note].filter((part) => part !== '').join(' · '),
-        euros: row.currency === EURO || row.euros === null ? '' : formatMoney(row.euros, 'always'),
-      }
-    }),
-)
+const lines = computed(() => {
+  const newest = entriesNewestFirst(props.book, props.rates).slice(0, SHOWN)
+  const dayShown = daysShown(newest.map((row) => row.transaction.date))
+  return newest.map((row, index) => {
+    const place = placeOf.value(row).text
+    const { title, details } = entryLine(row, byId.value, place)
+    const day = recentDayLabel(row.transaction.date, props.day)
+    const cells = entryCells(row, byId.value)
+    return {
+      row,
+      place,
+      title,
+      day,
+      dayShown: dayShown[index] ?? true,
+      caption: [day, details].join(' · '),
+      cells,
+      payeeCaption: [accountColumn.value ? '' : place, cells.note].filter((part) => part !== '').join(' · '),
+      euros: row.currency === EURO || row.euros === null ? '' : formatMoney(row.euros, 'always'),
+    }
+  })
+})
 </script>
 
 <template>
@@ -78,7 +80,9 @@ const lines = computed(() =>
       </thead>
       <tbody>
         <RecordRow v-for="line in lines" :key="line.row.transaction.id" :to="entryLink(line.row.transaction)">
-          <td class="align-top text-toned">{{ line.day }}</td>
+          <td class="align-top text-toned">
+            <span :class="{ 'sr-only': !line.dayShown }">{{ line.day }}</span>
+          </td>
           <th scope="row" class="cell-wraps text-start align-top font-normal">
             <DrillLink v-if="line.cells.payee !== ''" kind="record" :to="entryLink(line.row.transaction)" in-cell class="text-highlighted" data-testid="spending-latest-row">{{
               line.cells.payee
