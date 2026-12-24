@@ -1376,6 +1376,18 @@ export function spendingSelectLabelFlowIn(language) {
       return window.innerWidth < 640 ? 0 : middle('[data-testid="selection-bar-cancel"]') - middle('[data-testid="selection-bar-count"]')
     })
     if (Math.abs(cancelDrop) > 2) throw new Error(`Cancel on the selection bar sits ${Math.round(cancelDrop)} px off the count's line`)
+    const offLine = await page.evaluate(() => {
+      if (window.innerWidth < 1024) return []
+      const middle = (element) => {
+        const box = element.getBoundingClientRect()
+        return box.top + box.height / 2
+      }
+      const count = middle(document.querySelector('[data-testid="selection-bar-count"]'))
+      return [...document.querySelectorAll('[data-testid="selection-bar"] button, [data-testid="selection-bar"] a')]
+        .filter((button) => button.getClientRects().length > 0 && Math.abs(middle(button) - count) > 2)
+        .map((button) => button.textContent?.trim() || button.getAttribute('aria-label') || '')
+    })
+    if (offLine.length > 0) throw new Error(`the selection bar wraps to a second line, under the count: ${offLine.join(', ')}`)
     await inspect?.('Entries with three rows picked')
     await shoot('spending-select-three')
     // Room under the short sample month, so the page scrolls far enough for the tab row and the bar to stick.

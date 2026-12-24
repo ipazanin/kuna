@@ -490,12 +490,13 @@ async function backOnEntries(page) {
 }
 
 /**
- * Presses Make a shared cost or Add to a shared cost in Entries' selection bar. Below 640 px, while the books hold a shared cost
- * to add to, both sit in one labelled Shared cost menu. Otherwise each is a button with its label.
+ * Presses Make a shared cost or Add to a shared cost in Entries' selection bar. On a phone and where the page has no room for
+ * both buttons, while the books hold a shared cost to add to, both sit in one labelled Shared cost menu. Otherwise each is a
+ * button with its label.
  */
 async function pressSharedCostAction(page, press, shared, action, { anyShared, shoot }) {
   const label = action === 'make' ? shared.make : shared.join.action
-  if (!anyShared || !(await page.evaluate(() => window.innerWidth < 640))) {
+  if (!anyShared || !(await page.$('[data-testid="spending-selection-shared-cost-menu"]'))) {
     const button = await pressSelector(page, press, `[data-testid="${action === 'make' ? 'spending-selection-shared-cost' : 'spending-selection-join-shared-cost'}"]`)
     const named = await button.evaluate((element) => element.textContent?.trim() ?? '')
     if (named !== label) throw new Error(`the selection bar's ${label} button reads "${named}", not its label`)
@@ -503,7 +504,7 @@ async function pressSharedCostAction(page, press, shared, action, { anyShared, s
   }
   const menu = await pressSelector(page, press, '[data-testid="spending-selection-shared-cost-menu"]')
   const named = await menu.evaluate((element) => element.textContent?.trim() ?? '')
-  if (named !== shared.menu) throw new Error(`the phone's shared cost menu reads "${named}", not "${shared.menu}"`)
+  if (named !== shared.menu) throw new Error(`the selection bar's Shared cost menu reads "${named}", not "${shared.menu}"`)
   const choice = await page
     .waitForFunction(
       (text) => [...document.querySelectorAll('[role="menuitem"]')].find((item) => item.textContent?.trim() === text && item.getClientRects().length > 0) ?? null,

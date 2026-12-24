@@ -23,6 +23,7 @@ import { sharedCostHomes } from '../../sharedCosts/presentation/sharedCostNames'
 import { useSharedCostJoin } from '../../sharedCosts/presentation/useSharedCostJoin'
 import { words as sharedCostWords } from '../../sharedCosts/presentation/words'
 import { usePhoneLayout } from '../../../../shared/layout/viewport'
+import { roomAtLeast } from '../../../../shared/layout/pageRoom'
 import { everydayRates } from '../../../../shared/rates/domain/ratesState'
 import { useRates } from '../../../../shared/rates/application/pageRates'
 import { words as screenWords } from '../../screenWords'
@@ -105,7 +106,12 @@ const hasEvents = computed(() => (state.workbook?.events.length ?? 0) > 0)
 const joinOpen = ref(false)
 const hasSharedCosts = computed(() => (state.workbook?.sharedCosts.length ?? 0) > 0)
 
-/** The phone's Shared cost menu, which holds both shared-cost actions under one labelled button. */
+/** Whether the page has room for both shared-cost buttons beside Event and Label in Croatian on one line of the selection bar. */
+const menuRoom = roomAtLeast(56)
+/** Whether the selection bar holds both shared-cost actions in one Shared cost menu, as it does on a phone and where the page has no room for both buttons. */
+const sharedCostMenu = computed(() => hasSharedCosts.value && (phone.value || !menuRoom.value))
+
+/** The Shared cost menu, which holds both shared-cost actions under one labelled button. */
 const sharedCostChoices = [
   { value: 'make', label: sharedCostWords.make, icon: 'i-lucide-users' },
   { value: 'join', label: sharedCostWords.join.action, icon: 'i-lucide-user-plus' },
@@ -238,7 +244,7 @@ function addReceipt(way: (typeof receiptChoices)[number]['value']): void {
                 @click="eventPickerOpen = true"
               />
               <MenuButton
-                v-if="phone && hasSharedCosts"
+                v-if="sharedCostMenu"
                 :label="sharedCostWords.menu"
                 icon="i-lucide-users"
                 :choices="sharedCostChoices"
