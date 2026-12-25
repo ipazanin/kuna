@@ -66,9 +66,10 @@ async function advanceShare(page) {
 
 /**
  * Owner: the newest advance's row opens its page, whose reimbursements each open their bank row's page. Its Edit opens the edit
- * page: change the description, and move it to AI services, which fills in that category's 50% share, typed over as 40%. Save
- * leads back to the advance's page with the new description and an owner share of 40%, and the edit page reopens on 40%. Delete it from the edit page,
- * which leads to the list, and Undo the delete. An address that names no advance says so.
+ * page: change the description, and move it to AI services, which fills in that category's 50% share, typed over as 40%. The
+ * category's default button puts 50% back, and 40% is typed again. Save leads back to the advance's page with the new description and
+ * an owner share of 40%, and the edit page reopens on 40%. Delete it from the edit page, which leads to the list, and Undo the delete.
+ * Moved to Payroll tax, which takes no share, the edit page offers none and the saved page shows none until Undo. An address that names no advance says so.
  */
 export function advanceFlowIn(language) {
   const words = SCREEN_WORDS[language]
@@ -92,6 +93,19 @@ export function advanceFlowIn(language) {
       throw new Error("the advance's edit page offers no owner share for an operating cost")
     })
     if ((await advanceShare(page)) !== '50') throw new Error(`AI services, whose default is 50%, filled the owner share with "${await advanceShare(page)}"`)
+    await setField(await page.$(share), '40')
+    const useDefault = await page.waitForSelector('[data-testid="advance-owner-share"] [data-testid="owner-share-default"]', { visible: true, timeout: 5_000 }).catch(() => {
+      throw new Error("the advance's edit page offers no default button for AI services, whose default is 50%")
+    })
+    if (!(await useDefault.evaluate((button, label) => button.textContent?.trim() === label && !button.disabled, words.ownerShare.shareField.useDefault))) {
+      throw new Error(`the default button for AI services does not read "${words.ownerShare.shareField.useDefault}" or is disabled while the share is 40`)
+    }
+    await press(useDefault)
+    await page
+      .waitForFunction((input) => document.querySelector(input)?.value === '50', { timeout: 5_000 }, share)
+      .catch(async () => {
+        throw new Error(`the default button for AI services set the owner share to "${await advanceShare(page)}", not 50`)
+      })
     await setField(await page.$(share), '40')
     await elementSays(page, '[data-testid="advance-owner-share"] [data-testid="owner-share-split"]', [words.ownerShare.shareField.youTake], "the advance's owner share does not show the owner's part")
     await delay(200)
@@ -120,6 +134,26 @@ export function advanceFlowIn(language) {
       .catch(() => {
         throw new Error('Undo did not bring the advance back')
       })
+    await dismissToasts(page)
+
+    await openNewestAdvance(page, press)
+    await editAdvance(page, press)
+    await chooseCategory(page, press, await page.$('[data-testid="advance-category"]'), words.categoryName('payroll-tax'))
+    await page
+      .waitForFunction(() => !document.querySelector('[data-testid="advance-owner-share"]'), { timeout: 5_000 })
+      .catch(() => {
+        throw new Error("the advance's edit page still offers an owner share once the advance is a tax, which takes none")
+      })
+    await pressSelector(page, press, '[data-testid="advance-save"]')
+    await toast(page, said.changed)
+    await advanceFormLeftFor(page, '#/company/advance?advance=')
+    await page
+      .waitForFunction((label) => !(document.querySelector('[data-testid="advance-details"]')?.textContent?.includes(label) ?? true), { timeout: 10_000 }, words.ownerShare.shareField.share)
+      .catch(() => {
+        throw new Error('the page of an advance filed as a tax shows an owner share among its details, though a tax takes none')
+      })
+    await undoIn(page, press, words)
+    await elementSays(page, '[data-testid="advance-details"]', [words.ownerShare.shareField.share, percentIn(words, 40)], "Undo did not bring back the owner share of 40% on the advance's page")
     await dismissToasts(page)
 
     await page.evaluate(() => (window.location.hash = '#/company/advance?advance=no-such-advance'))

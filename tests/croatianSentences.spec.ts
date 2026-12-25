@@ -700,6 +700,15 @@ describe('the hr-doo screens in Croatian', () => {
     expect(overview.words.waiting.monthNotMade('veljača 2027.', 'Northwind')).toBe('Račun za veljaču 2027. klijentu „Northwind” još nije izdan')
   })
 
+  it("names a cost's owner share Owner share and Udio vlasnika on its field and its dialog", async () => {
+    const { en, hr } = await import('../src/apps/company/owner-share/presentation/words')
+
+    expect([en, hr].map((language) => [language.shareField.share, language.shareDialog.title])).toEqual([
+      ['Owner share', 'Owner share'],
+      ['Udio vlasnika', 'Udio vlasnika'],
+    ])
+  })
+
   it('quotes every tax class in its caption after pod, so the name keeps the form the editor offers', async () => {
     const { categoryClassHelp } = await inCroatian(() => import('../src/apps/company/packs/hr-doo/preset/presentation/categoryClassHelp'))
     const { CATEGORY_CLASSES } = await import('../src/apps/company/packs/hr-doo/preset/domain/taxClassOf')
