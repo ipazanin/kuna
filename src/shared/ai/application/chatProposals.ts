@@ -3,7 +3,7 @@ import type { AppProposer, CheckedProposal, ProposalField, ProposalStep } from '
 import { words } from '../../app/words'
 import { moneyFromAmount, plainAmount } from '../../money/money'
 import type { ChatAttachment } from '../domain/chatAttachments'
-import type { ChatFigure, ChatRefs } from '../domain/chatRefs'
+import type { ChatFigure, ChatRefs, WorkedOperand } from '../domain/chatRefs'
 import { schemaProblems } from '../domain/strictSchema'
 import { figuresIn } from '../domain/writtenFigures'
 import type { Pseudonyms } from '../../privacy/domain/pseudonyms'
@@ -67,20 +67,39 @@ function figuresInPlace(record: Record<string, unknown>, path: readonly string[]
   return true
 }
 
-/** A field with the working of the worked-out figure its new value shows, matched by the amount, of either sign. */
-function fieldWithWorking(field: ProposalField, worked: readonly ChatFigure[]): ProposalField {
-  if (field.after === null) return field
-  const shown = figuresIn(field.after).flatMap((figure) => (figure.kind === 'amount' ? figure.cents : []))
-  const working = worked.find((figure) => shown.includes(Math.abs(figure.cents)))?.working
-  return working === undefined ? field : { ...field, working }
+/** The amounts a field's new value shows, each once, in cents of either sign. */
+function amountsShown(field: ProposalField): number[] {
+  if (field.after === null) return []
+  return [...new Set(figuresIn(field.after).flatMap((figure) => (figure.kind === 'amount' ? figure.cents.map(Math.abs) : [])))]
 }
 
-/** The card with the working under each figure a step took from a sum Kuna worked out, on its narrower way too. */
-function withWorking(proposal: CheckedProposal, figures: readonly ChatFigure[]): CheckedProposal {
-  const worked = figures.filter((figure) => figure.working !== undefined)
-  if (worked.length === 0) return proposal
-  const groups = proposal.groups.map((group) => ({ ...group, lines: group.lines.map((line) => ({ ...line, fields: line.fields.map((field) => fieldWithWorking(field, worked)) })) }))
-  const narrower = proposal.narrower === undefined ? {} : { narrower: { ...proposal.narrower, proposal: withWorking(proposal.narrower.proposal, figures) } }
+/**
+ * The card with the working under each figure a step took from a sum Kuna worked out, on its narrower way too. The card does
+ * not say which input wrote a field, so each amount pairs by order: with as many fields showing it as the steps hold it, the
+ * k-th field takes the k-th amount's working. With another count, every field shows the working only when every amount is the
+ * same figure, and none does otherwise.
+ */
+function withWorking(proposal: CheckedProposal, amounts: readonly PlacedAmount[]): CheckedProposal {
+  if (!amounts.some(({ figure }) => figure?.working !== undefined)) return proposal
+  const shownOnCard = proposal.groups.flatMap((group) => group.lines.flatMap((line) => line.fields.flatMap(amountsShown)))
+  const workingOf = (cents: number, order: number): readonly WorkedOperand[] | undefined => {
+    const holding = amounts.filter((amount) => Math.abs(amount.cents) === cents)
+    if (holding.length === shownOnCard.filter((shown) => shown === cents).length) return holding[order]!.figure?.working
+    const ref = holding[0]?.figure?.ref
+    return ref !== undefined && holding.every(({ figure }) => figure?.ref === ref) ? holding[0]!.figure!.working : undefined
+  }
+  const shownSoFar = new Map<number, number>()
+  const fieldWithWorking = (field: ProposalField): ProposalField => {
+    const workings = amountsShown(field).map((cents) => {
+      const order = shownSoFar.get(cents) ?? 0
+      shownSoFar.set(cents, order + 1)
+      return workingOf(cents, order)
+    })
+    const working = workings.find((candidate) => candidate !== undefined)
+    return working === undefined ? field : { ...field, working }
+  }
+  const groups = proposal.groups.map((group) => ({ ...group, lines: group.lines.map((line) => ({ ...line, fields: line.fields.map(fieldWithWorking) })) }))
+  const narrower = proposal.narrower === undefined ? {} : { narrower: { ...proposal.narrower, proposal: withWorking(proposal.narrower.proposal, amounts) } }
   return { ...proposal, groups, ...narrower }
 }
 
@@ -228,8 +247,7 @@ export async function proposeChanges(
     const sent = checked.refused.map((reason) => labelLeaving(reason, reads) ?? REFUSED_ABOUT_AN_EMPLOYEE).join(' ')
     return { text: sent, isError: true, read: { kind: 'refusal', app: reads.readers.get(input.app)?.name ?? input.app } }
   }
-  const figures = amounts.flatMap(({ figure }) => (figure === null ? [] : [figure]))
-  showProposal(input.app, withWorking(checked, figures), input.next)
+  showProposal(input.app, withWorking(checked, amounts), input.next)
   const shown = `The card shows ${checked.count} changes. Nothing is written until the person accepts.`
   const warned = cardWarnings(checked)
   const told = [

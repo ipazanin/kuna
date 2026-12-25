@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { spendingAcceptance, spendingProposer } from '../src/apps/spending/assistant/operations/spendingOperations'
 import type { SpendingBooks } from '../src/apps/spending/workbook/domain/spendingBooks'
 import { fakeSpendingDocument } from '../src/apps/spending/workbook/infrastructure/fake/fakeSpending'
-import { ATTACHMENT_REF } from '../src/shared/app/assistantOperations'
+import { ATTACHMENT_REF, DEVICE_SETTING } from '../src/shared/app/assistantOperations'
 import type { AppProposer, AssistantOperation, CheckedProposal, ProposalStep } from '../src/shared/app/assistantOperations'
 import type { ChatAttachment } from '../src/shared/ai/domain/chatAttachments'
 import { proposeChanges } from '../src/shared/ai/application/chatProposals'
@@ -13,10 +13,12 @@ import { schemaProblems } from '../src/shared/ai/domain/strictSchema'
 import type { StrictSchema } from '../src/shared/ai/domain/strictSchema'
 import type { ChatReads } from '../src/shared/ai/application/chatReads'
 import { chatRefs } from '../src/shared/ai/domain/chatRefs'
+import type { WorkedOperand } from '../src/shared/ai/domain/chatRefs'
 import { newPseudonyms } from '../src/shared/privacy/domain/pseudonyms'
 import { parseCivilDate } from '../src/shared/calendar/civilDate'
 import { EURO } from '../src/shared/money/currencyCode'
-import { moneyFromCents } from '../src/shared/money/money'
+import { moneyFromAmount, moneyFromCents } from '../src/shared/money/money'
+import { formatMoney } from '../src/shared/money/moneyFormat'
 import type { WorkbookStore } from '../src/shared/storage/application/createWorkbookStore'
 import { deskPorts } from './fixtures/spendingDesk'
 import { SPENDING, browserHarness, forgetCaches } from './fixtures/writeBack'
@@ -321,6 +323,18 @@ describe('a proposal of another app', () => {
     alone: false,
     example: { file: 'a1' },
   }
+  const amount: StrictSchema = { type: ['number', 'null'] }
+  const object = (properties: Readonly<Record<string, StrictSchema>>): StrictSchema => ({ type: 'object', properties, required: Object.keys(properties), additionalProperties: false })
+  const SPLIT: AssistantOperation = {
+    name: 'split',
+    about: 'Splits an amount into parts.',
+    input: object({ amount, parts: { type: 'array', items: object({ amount }) } }),
+    refs: {},
+    amounts: ['amount', 'parts.amount'],
+    creates: null,
+    alone: false,
+    example: { amount: null, parts: [] },
+  }
 
   function stubProposer(readsBooks: boolean, seen: ProposalStep[][]): AppProposer {
     return {
@@ -526,18 +540,6 @@ describe('a proposal of another app', () => {
   })
 
   it("hands the step each figure an amount took by the field's path, with the list's index, and its number in the input", async () => {
-    const amount: StrictSchema = { type: ['number', 'null'] }
-    const object = (properties: Readonly<Record<string, StrictSchema>>): StrictSchema => ({ type: 'object', properties, required: Object.keys(properties), additionalProperties: false })
-    const SPLIT: AssistantOperation = {
-      name: 'split',
-      about: 'Splits an amount into parts.',
-      input: object({ amount, parts: { type: 'array', items: object({ amount }) } }),
-      refs: {},
-      amounts: ['amount', 'parts.amount'],
-      creates: null,
-      alone: false,
-      example: { amount: null, parts: [] },
-    }
     const figure = reads.refs.figureRef('spec/part', { of: 'app', cents: moneyFromCents(4050), currency: EURO })
     const seen: ProposalStep[][] = []
 
@@ -554,6 +556,61 @@ describe('a proposal of another app', () => {
     const [step] = seen[0]!
     expect(step!.input).toEqual({ amount: 90, parts: [{ amount: 49.5 }, { amount: 40.5 }] })
     expect(step!.figures).toEqual([{ path: 'parts[1].amount', figure: reads.refs.figureOf(figure) }])
+  })
+
+  describe('the working on a card with one amount twice', () => {
+    const HALF_OF_180: readonly WorkedOperand[] = [{ minus: false, amount: { of: 'app', cents: moneyFromCents(18_000), currency: EURO }, times: null, over: 2 }]
+
+    /** A proposer whose card shows a line per part with the part's amount, as a split card does. */
+    const splitCard: AppProposer = {
+      operations: [SPLIT],
+      readsBooks: false,
+      check: async (title, steps) => {
+        const parts = steps.flatMap((step) => step.input['parts'] as readonly { readonly amount: number }[])
+        const lines = parts.map((part, index) => ({
+          label: `Part ${index + 1}`,
+          fields: [{ name: 'Amount', before: null, after: formatMoney(moneyFromAmount(part.amount)), warns: false }],
+          warning: null,
+        }))
+        return { title, count: lines.length, groups: [{ verb: 'add', noun: DEVICE_SETTING, notes: [], lines }], outside: [], undoable: true, heldBack: null, held: {} }
+      },
+    }
+
+    /** The working under each part's amount on the card, for parts that hold a typed number or a figure's ref each. */
+    async function workingsOnCard(parts: readonly unknown[], proposer: AppProposer = splitCard): Promise<(readonly WorkedOperand[] | undefined)[]> {
+      const shown: CheckedProposal[] = []
+      const answer = await proposeChanges(
+        { app: 'kuna', title: 'Split', steps: [{ op: 'split', input: JSON.stringify({ amount: null, parts: parts.map((part) => ({ amount: part })) }), as: null }], next: false },
+        new Map([['kuna', proposer]]),
+        reads,
+        [],
+        [],
+        (_app, proposal) => shown.push(proposal),
+      )
+      expect(answer.isError, answer.text).toBe(false)
+      return shown[0]!.groups[0]!.lines.map((line) => line.fields[0]!.working)
+    }
+
+    it('shows the working under the part a worked-out figure filled, and not under a typed part of the same amount', async () => {
+      const half = reads.refs.figureRef('spec/half', { of: 'app', cents: moneyFromCents(9_000), currency: EURO }, HALF_OF_180)
+
+      expect(await workingsOnCard([90, `[${half}]`])).toEqual([undefined, HALF_OF_180])
+      expect(await workingsOnCard([`[${half}]`, 90])).toEqual([HALF_OF_180, undefined])
+    })
+
+    it('shows the working under the amount the card shows fewer times than the steps hold it only when one figure filled every one', async () => {
+      const half = reads.refs.figureRef('spec/half', { of: 'app', cents: moneyFromCents(9_000), currency: EURO }, HALF_OF_180)
+      const firstPartOnly: AppProposer = {
+        ...splitCard,
+        check: async (title, steps, cited) => {
+          const card = await splitCard.check(title, steps, cited)
+          return 'refused' in card ? card : { ...card, groups: card.groups.map((group) => ({ ...group, lines: group.lines.slice(0, 1) })) }
+        },
+      }
+
+      expect(await workingsOnCard([`[${half}]`, half], firstPartOnly)).toEqual([HALF_OF_180])
+      expect(await workingsOnCard([90, `[${half}]`], firstPartOnly)).toEqual([undefined])
+    })
   })
 
   it('asks for no yes to read when the proposer reads no books, and still needs it when it does', async () => {
