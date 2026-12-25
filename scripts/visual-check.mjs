@@ -15,7 +15,7 @@
  * a collapsed card must open it and land on their row. At 360, 430 and 1440 px each screen
  * collapses and expands one card. The total and the label in the middle of every donut must sit
  * inside the ring's hole with 2 px to spare. In a titled card a table's first cell that shows starts its text where the
- * title does, a card's header actions sit under its title on a phone, a tab's one card of words and fields keeps to 42rem, also inside
+ * title does, a card's header actions sit under its title on a phone, a page header's actions beside its title centre on the title's first line from 640 px and start level with its top below, a tab's one card of words and fields keeps to 42rem, also inside
  * one wrapper, and from a 1024 px window a card of figures alone in its row spans the page,
  * a DrillLink wears the colour of the text class it is given, below 640 px a link that ends a sentence sits on its own line, a row that opens a page has its arrow on its title's first line, and
  * a list where only some rows open a page ends every amount at one edge. In the gallery's wide card of rows, a row that is a link as a whole
@@ -778,6 +778,7 @@ await withBrowser(chromeLaunch(selection.classicScrollbars), async (session) => 
         for (const problem of [
           ...report.offsetTables,
           ...report.phoneHeaderActions,
+          ...report.pageActionsOffTitle,
           ...report.wideLoneCards,
           ...report.narrowFigureCards,
           ...report.legendsOverEmpty,
@@ -906,6 +907,7 @@ await withBrowser(chromeLaunch(selection.classicScrollbars), async (session) => 
               ...(inCroatian(query) ? await englishLeftOn(page) : []),
               ...report.offsetTables,
               ...report.phoneHeaderActions,
+              ...report.pageActionsOffTitle,
               ...report.wideLoneCards,
               ...report.narrowFigureCards,
               ...report.legendsOverEmpty,

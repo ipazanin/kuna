@@ -43,6 +43,7 @@ export function screenReportOnScreen(cardSelector) {
     crowdedDonuts: crowdedDonuts(cardSelector),
     offsetTables: offsetTables(),
     phoneHeaderActions: phoneHeaderActions(),
+    pageActionsOffTitle: pageActionsOffTitle(),
     legendsOverEmpty: legendsOverEmpty(),
     drillLinksOffColour: drillLinksOffColour(),
     inlineTargetsBesideText: inlineTargetsBesideText(),
@@ -188,6 +189,28 @@ export function screenReportOnScreen(cardSelector) {
         const field = search.closest('[data-slot="root"]').getBoundingClientRect()
         if (Math.abs(field.right - title.right) > 1) found.push(`"${card}" holds its search field ${Math.round(field.width)} px wide in a row ${Math.round(title.width)} px wide on a phone`)
       }
+    }
+    return found
+  }
+
+  /**
+   * From 640 px a page header's actions beside its title centre their first control on the title's first line, whatever lies under the title.
+   * Below that a control's 44 px tap height is taller than the line, so it starts level with the title's top instead.
+   */
+  function pageActionsOffTitle() {
+    const phone = window.innerWidth < 640
+    const found = []
+    for (const actions of document.querySelectorAll('[data-testid="page-header-actions"]')) {
+      const titleBlock = actions.previousElementSibling
+      const title = titleBlock?.querySelector('h1')
+      const control = [...actions.querySelectorAll('button, a, input')].find((candidate) => candidate.getClientRects().length > 0)
+      if (title == null || control === undefined) continue
+      if (actions.getBoundingClientRect().top >= titleBlock.getBoundingClientRect().bottom - 1) continue
+      const placed = control.getBoundingClientRect()
+      const titleTop = title.getBoundingClientRect().top
+      const off = phone ? placed.top - titleTop : placed.top + placed.height / 2 - (titleTop + parseFloat(getComputedStyle(title).lineHeight) / 2)
+      const where = phone ? "its title's top" : "its title's first line"
+      if (Math.abs(off) > 1) found.push(`"${title.textContent.trim().slice(0, 48)}" holds its header actions ${Math.round(off)} px off ${where}`)
     }
     return found
   }
