@@ -141,7 +141,7 @@ async function copy(): Promise<void> {
       </AppCard>
       <AppCard v-if="changeLines.length > 0" :title="words.page.changes" :subtitle="words.page.changesSubtitle" data-testid="scenario-changes">
         <ul class="flex flex-col px-4 pb-2 sm:px-5">
-          <li v-for="(line, index) in changeLines" :key="index" class="border-t border-default py-2.5 type-body first:border-t-0">{{ line }}</li>
+          <li v-for="(line, index) in changeLines" :key="index" class="border-t border-default py-2.5 type-body first:border-t-0 first:pt-0">{{ line }}</li>
         </ul>
       </AppCard>
       <AppCard v-if="comparison !== null" :title="words.page.against" :subtitle="words.page.againstSubtitle" data-testid="scenario-against">

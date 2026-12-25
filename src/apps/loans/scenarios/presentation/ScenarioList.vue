@@ -22,13 +22,13 @@ defineProps<{
         :key="row.key"
         as="li"
         :to="scenarioLink(row.kept.scenario)"
-        class="border-t border-default px-4 py-2.5 first:border-t-0 sm:px-5"
+        class="border-t border-default px-4 py-2.5 first:-mt-2.5 first:border-t-0 sm:px-5"
         :data-scenario="row.key"
         data-testid="scenario-row"
       >
         <p class="flex items-center gap-2 type-card-title">
           <ScenarioMark :letter="row.mark?.letter ?? null" :colour="row.mark?.colour ?? null" />
-          <DrillLink kind="record" :to="scenarioLink(row.kept.scenario)" class="min-w-0">{{ row.name }}</DrillLink>
+          <DrillLink kind="record" :to="scenarioLink(row.kept.scenario)" in-cell class="min-w-0">{{ row.name }}</DrillLink>
         </p>
         <p class="mt-0.5 type-caption">{{ row.detail }}</p>
       </RecordRow>

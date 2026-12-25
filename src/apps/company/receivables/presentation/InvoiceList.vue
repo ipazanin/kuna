@@ -62,7 +62,7 @@ const STATUS = {
       <div class="invoice-head">
         <div class="invoice-id min-w-0">
           <p class="flex min-w-0 items-baseline gap-2">
-            <DrillLink kind="record" :to="invoice.to" :label="words.list.open(invoice.number)" class="figure type-card-title whitespace-nowrap" data-testid="invoice-open">{{
+            <DrillLink kind="record" :to="invoice.to" :label="words.list.open(invoice.number)" in-cell class="figure type-card-title whitespace-nowrap" data-testid="invoice-open">{{
               invoice.number
             }}</DrillLink>
             <CutText v-if="showClient" class="type-caption">{{ invoice.client }}</CutText>
@@ -100,6 +100,11 @@ const STATUS = {
   flex-direction: column;
   gap: 0.375rem;
   padding: 0.625rem 0;
+}
+
+/* The first row reaches up over its padding, so its words start where the list does and a hovered row keeps its padding like the others. */
+.invoice-row:first-child {
+  margin-top: -0.625rem;
 }
 
 .invoice-row + .invoice-row {

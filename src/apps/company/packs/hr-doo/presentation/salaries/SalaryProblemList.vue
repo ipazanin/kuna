@@ -56,6 +56,10 @@ defineEmits<{
   border-bottom: 1px solid var(--border-default);
 }
 
+.problem-row:first-child {
+  padding-top: 0;
+}
+
 .problem-row:last-child {
   border-bottom: 0;
 }

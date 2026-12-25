@@ -55,7 +55,7 @@ const emit = defineEmits<{
     </template>
     <EmptyState v-if="lines.length === 0" line :title="empty" />
     <ul v-else class="flex flex-col pb-2">
-      <li v-for="line in lines" :key="line.key" class="flex items-center gap-3 border-t border-default px-4 py-2 first:border-t-0 sm:px-5" data-testid="change-line">
+      <li v-for="line in lines" :key="line.key" class="flex items-center gap-3 border-t border-default px-4 py-2 first:border-t-0 first:pt-0 sm:px-5" data-testid="change-line">
         <!-- The text grows only to a reading width, so on a wide card each button stays by its line and the buttons line up. -->
         <div class="min-w-0 flex-1 sm:max-w-md">
           <p class="type-row-title">{{ line.title }}</p>
@@ -68,7 +68,7 @@ const emit = defineEmits<{
           color="neutral"
           variant="ghost"
           size="sm"
-          class="shrink-0"
+          class="shrink-0 max-sm:-my-1"
           :aria-label="words.changeList.deleteLine(line.label ?? line.title)"
           :loading="removing === line.key"
           data-testid="change-delete"
@@ -81,7 +81,7 @@ const emit = defineEmits<{
           color="neutral"
           variant="ghost"
           size="sm"
-          class="shrink-0"
+          class="shrink-0 max-sm:-my-1"
           :aria-label="words.changeList.changeLine(line.label ?? line.title)"
           data-testid="change-edit"
           @click="emit('change', line.key)"

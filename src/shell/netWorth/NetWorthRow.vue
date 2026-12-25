@@ -19,8 +19,8 @@ defineProps<{
 </script>
 
 <template>
-  <li class="border-b border-default last:border-b-0">
-    <RouterLink v-if="figure !== null" :to="to" class="group flex items-start gap-3 rounded-control py-3">
+  <li class="group/row border-b border-default last:border-b-0">
+    <RouterLink v-if="figure !== null" :to="to" class="group flex items-start gap-3 rounded-control py-3 group-first/row:pt-0">
       <AppMark :icon="icon" :colour="colour" />
       <span class="flex min-w-0 flex-1 flex-col">
         <span class="type-row-title decoration-primary underline-offset-3 group-hover:underline">{{ label }}</span>
@@ -28,7 +28,7 @@ defineProps<{
       </span>
       <span class="type-card-title tabular-nums">{{ figure }}</span>
     </RouterLink>
-    <div v-else class="flex items-center gap-3 py-3 type-body">
+    <div v-else class="flex items-center gap-3 py-3 type-body group-first/row:pt-0">
       <AppMark :icon="icon" :colour="colour" />
       <span class="min-w-0 flex-1">{{ label }}</span>
       <UButton :to="to" :label="homeWords.setUp" size="sm" color="neutral" variant="outline" />

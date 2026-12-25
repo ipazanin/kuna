@@ -72,9 +72,7 @@ const facts = computed((): Fact[] => {
         <FactGrid :facts="facts" text class="px-4 pb-4 sm:px-5" />
       </AppCard>
       <AppCard :title="words.page.byPeriod" data-testid="tax-rule-periods">
-        <div class="px-4 pb-4 sm:px-5">
-          <RuleDetail :rule="rule" :phone="phone" :table-focus="tableFocus" />
-        </div>
+        <RuleDetail :rule="rule" :phone="phone" :table-focus="tableFocus" class="px-4 pb-4 sm:px-5" />
       </AppCard>
     </template>
   </DetailsPage>

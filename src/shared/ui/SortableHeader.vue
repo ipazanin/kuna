@@ -9,7 +9,8 @@ import { words } from './words'
 
 /**
  * The header cell of a plain table's column that sorts. A press sorts ascending, the next
- * descending, and the third goes back to the table's own order.
+ * descending, and the third goes back to the table's own order. The button takes back the height it adds around its label, so
+ * a header that sorts is as tall as one that does not.
  */
 withDefaults(
   defineProps<{
@@ -37,7 +38,7 @@ function press(): void {
       color="neutral"
       variant="ghost"
       size="xs"
-      class="-mx-2 font-medium"
+      class="-mx-2 -my-1 font-medium max-sm:-my-3.5"
       :class="direction === null ? 'text-muted' : 'text-highlighted'"
       :trailing-icon="icon"
       :aria-label="words.sortBy(label)"

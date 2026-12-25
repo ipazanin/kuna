@@ -33,7 +33,7 @@ const shown = computed(() =>
 </script>
 
 <template>
-  <span class="flex flex-col pt-1" :class="$slots.line === undefined ? 'gap-0.5' : 'gap-3'" data-testid="spending-row-lines">
+  <span class="flex flex-col" :class="$slots.line === undefined ? 'gap-0.5' : 'gap-3'" data-testid="spending-row-lines">
     <span v-for="{ line, name, colour, tone } in shown" :key="line.id" class="flex flex-col gap-1">
       <span class="flex items-center gap-2 type-caption" data-testid="spending-row-line">
         <span class="size-1.5 shrink-0 rounded-full" :style="{ background: colour }" aria-hidden="true" />

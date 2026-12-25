@@ -69,7 +69,7 @@ const { marked } = useChatElement(asked, 'row')
       <NoteLine v-if="row.transaction.pending" as="span" tone="muted" icon="i-lucide-clock" data-testid="spending-row-pending">{{ words.notBookedYet }}</NoteLine>
       <NoteLine v-if="link !== null" as="span" :tone="LINK_TONE[link.look]" :icon="link.icon" data-testid="spending-row-link">{{ link.text }}</NoteLine>
       <NoteLine v-if="labels !== ''" as="span" tone="muted" icon="i-lucide-tag" data-testid="spending-row-labels">{{ labels }}</NoteLine>
-      <RowLines v-if="hasParts(row.items)" :lines="row.items" :categories="categories" :currency="row.currency" :homes="homes" />
+      <RowLines v-if="hasParts(row.items)" :lines="row.items" :categories="categories" :currency="row.currency" :homes="homes" class="pt-1" />
     </template>
     <template #trailing>
       <ReceiptCameraButton :label="asked.label" :available="takesReceipt" :held="holdsReceipt(row.items)" :boxed="receiptBoxes" testid="spending-row-receipt" @take="emit('receipt', asked)" />

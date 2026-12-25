@@ -333,7 +333,13 @@ function openDetail(opened: AskableDetail): void {
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
+  padding-block: 0.75rem;
   border-radius: var(--radius-control);
+}
+
+/* The first route reaches up over its padding, so its words start where the list does and a hovered route keeps its padding like the others. */
+.route-list > li:first-child {
+  margin-top: -0.75rem;
 }
 
 .route-list > li + li {

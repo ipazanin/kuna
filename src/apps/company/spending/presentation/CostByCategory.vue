@@ -87,7 +87,7 @@ function changeText(change: CostChange | null): string {
         <h3 class="cost-row cost-heading">
           <span class="cost-name">
             {{ section.title }}
-            <DrillLink v-if="section.link" kind="record" :to="section.link.to" class="ms-1.5 type-caption font-normal">{{ section.link.label }}</DrillLink>
+            <DrillLink v-if="section.link" kind="record" :to="section.link.to" in-cell class="ms-1.5 type-caption font-normal">{{ section.link.label }}</DrillLink>
           </span>
           <span class="cost-amount figure">{{ formatMoney(section.total) }}</span>
           <span v-if="compared" class="cost-change figure">{{ changeText(section.change) }}</span>
@@ -124,7 +124,9 @@ function changeText(change: CostChange | null): string {
   font-size: 0.8125rem;
 }
 
+/* A heading takes the height of its words, so the first one starts where the card's body does. */
 .cost-heading {
+  min-height: 0;
   margin-bottom: 0.25rem;
   padding-bottom: 0.25rem;
   border-bottom: 1px solid var(--border-default);
@@ -186,6 +188,7 @@ function changeText(change: CostChange | null): string {
 
   .cost-heading {
     grid-template-areas: 'name amount change';
+    padding-top: 0;
   }
 }
 </style>

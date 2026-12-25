@@ -119,7 +119,7 @@ const galleryChoice: ChartRangeChoice = {
     <DashboardGrid layout="pair">
       <AppCard title="A long list" subtitle="Beside the column from @8xl, above it below.">
         <ul class="flex flex-col px-4 pb-3 sm:px-5">
-          <li v-for="index in 8" :key="index" class="border-b border-default py-2 type-body last:border-b-0">Row {{ index }}</li>
+          <li v-for="index in 8" :key="index" class="border-b border-default py-2 type-body first:pt-0 last:border-b-0">Row {{ index }}</li>
         </ul>
       </AppCard>
       <DashboardGrid>

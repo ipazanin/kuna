@@ -95,7 +95,7 @@ const actions = computed(() => [
             color="neutral"
             variant="link"
             size="sm"
-            class="inline-target quiet-link px-0"
+            class="inline-target quiet-link px-0 sm:-my-1.5"
             data-testid="holding-typed-facts-change"
             @click="emit('change', 'typed-facts-only')"
           />

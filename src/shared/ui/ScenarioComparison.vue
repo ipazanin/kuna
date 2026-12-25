@@ -140,7 +140,7 @@ function cellOf(line: ComparedLine, index: number): ComparedCell {
             <span class="sr-only">{{ lineHeading }}</span>
           </th>
           <th v-for="column in columns" :key="column.key" scope="col" class="cell-wraps text-end align-bottom" :data-column="column.key">
-            <span class="type-card-title"
+            <span class="flex justify-end type-card-title"
               ><slot name="column" :column="column">{{ column.label }}</slot></span
             >
             <span v-if="column.isBase" class="block font-normal">{{ baseNote }}</span>

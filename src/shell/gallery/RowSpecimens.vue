@@ -474,7 +474,9 @@ function showMenu(payee: string): void {
       </ul>
     </AppCard>
     <AppCard as="div" title="Corner Market" subtitle="The sheet a long press opens, shown open. RowMenuList draws its actions." class="max-w-md">
-      <RowMenuList :actions="openMenuActions" class="px-2 pb-2" data-testid="gallery-row-menu-open" @choose="(action) => action.run?.()" />
+      <div class="px-2 pb-2">
+        <RowMenuList :actions="openMenuActions" class="-mt-2 max-sm:-mt-3" data-testid="gallery-row-menu-open" @choose="(action) => action.run?.()" />
+      </div>
     </AppCard>
     <RowMenu v-model="menu" />
   </GallerySection>

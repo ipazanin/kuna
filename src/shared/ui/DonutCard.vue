@@ -169,10 +169,11 @@ function onSliceClick(event: { dataIndex?: number }): void {
 </template>
 
 <style scoped>
+/* The ring and its list start under the header together, so a list taller than the ring does not push the ring down past the card's gap. */
 .donut {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   gap: 1.25rem 2rem;
 }
 

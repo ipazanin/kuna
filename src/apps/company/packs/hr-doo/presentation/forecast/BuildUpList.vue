@@ -75,7 +75,7 @@ function domId(key: string): string {
           <span class="block" :class="line.total ? 'type-card-title' : 'type-body'">{{ line.label }}</span>
           <span v-if="line.caption" class="block type-caption">{{ line.caption }}</span>
         </div>
-        <DrillLink kind="rows" :to="line.to" :label="packWords.figure.openRows(line.label)" class="line-amount">
+        <DrillLink kind="rows" :to="line.to" :label="packWords.figure.openRows(line.label)" in-cell class="line-amount">
           <MoneyText v-if="'cents' in line.value" :cents="line.value.cents" :class="line.total ? 'type-card-title' : 'type-body'" />
           <span v-else class="figure type-body">{{ line.value.text }}</span>
         </DrillLink>
@@ -121,14 +121,13 @@ function domId(key: string): string {
   flex: 1;
   align-items: center;
   gap: 0.375rem;
-  padding-block: 0.375rem;
+  padding-block: 0.75rem;
   text-align: start;
 }
 
 .line-plain {
   padding-inline-start: 1.375rem;
 }
-
 .line-toggle {
   border-radius: var(--radius-control);
 }

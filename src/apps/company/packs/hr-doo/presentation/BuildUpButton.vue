@@ -41,10 +41,14 @@ defineEmits<{
 }
 
 @media (max-width: 639px) {
+  /* A figure in a table cell keeps the line's height, as a DrillLink in a cell does, while padding makes its 44 px tap area. */
   .build-up-button {
     display: inline-flex;
     align-items: center;
     justify-content: flex-end;
+    min-height: 0;
+    padding-block: max(0px, (44px - 1lh) / 2);
+    margin-block: min(0px, (1lh - 44px) / 2);
   }
 }
 </style>

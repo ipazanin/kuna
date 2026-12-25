@@ -76,6 +76,11 @@ const WHEN = { past: '', current: words.years.thisYear, ahead: words.years.toCom
 </template>
 
 <style scoped>
+/* The first year reaches up by the room above its one line in the 44 px row, so its words start where the list does. */
+.year-row:first-child {
+  margin-top: -0.75rem;
+}
+
 .year-row + .year-row {
   border-top: 1px solid var(--border-default);
 }

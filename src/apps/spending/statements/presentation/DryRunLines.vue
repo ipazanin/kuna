@@ -122,7 +122,7 @@ function cashOutcomeOf(cashLeg: Transaction | null): { readonly label: string; r
         <UBadge :label="outcome.label" :color="outcome.color" variant="subtle" size="sm" class="mt-1 self-start" data-testid="spending-dry-run-outcome" />
         <template v-if="paid !== null">
           <NoteLine as="span" icon="i-lucide-link" data-testid="spending-dry-run-link">{{ paid.text }}</NoteLine>
-          <RowLines v-if="paid.parts.length > 0" :lines="paid.parts" :categories="categories" :currency="currency" />
+          <RowLines v-if="paid.parts.length > 0" :lines="paid.parts" :categories="categories" :currency="currency" class="pt-1" />
         </template>
       </template>
       <template #amount>

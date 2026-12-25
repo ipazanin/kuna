@@ -201,7 +201,7 @@ const balanced = computed(() => personal.value.sum.state === 'ready' && groups.v
                 data-testid="overview-apart-part"
               />
             </ul>
-            <p v-for="line in entry.figures.notes" :key="line" class="pt-3 pb-2 type-caption">{{ line }}</p>
+            <p v-for="line in entry.figures.notes" :key="line" class="pb-2 type-caption">{{ line }}</p>
           </template>
         </div>
       </AppCard>

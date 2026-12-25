@@ -109,6 +109,17 @@ function toggle(month: MonthKey): void {
 </template>
 
 <style scoped>
+/* The first month reaches up by the room above its label, so its label starts where the list does. A phone's month is taller than its least height, so only its padding sits above the label. */
+.month:first-child {
+  margin-top: -0.875rem;
+}
+
+@media (max-width: 639px) {
+  .month:first-child {
+    margin-top: -0.5rem;
+  }
+}
+
 .month + .month {
   border-top: 1px solid var(--border-default);
 }

@@ -61,7 +61,7 @@ watch(
 
 <template>
   <li class="grid items-start gap-x-3 gap-y-2 border-b border-default pb-5 sm:grid-cols-[9rem_minmax(0,1fr)]" data-testid="split-part">
-    <div class="col-span-full flex min-h-11 items-center justify-between gap-3 sm:min-h-8">
+    <div class="col-span-full flex items-center justify-between gap-3" :class="{ 'min-h-11 sm:min-h-8': $slots.remove }">
       <h3 class="font-semibold type-card-title" data-testid="split-part-heading">{{ words.split.part(place) }}</h3>
       <slot name="remove" />
     </div>

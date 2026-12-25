@@ -85,6 +85,7 @@ async function switchTo(check: CheckName, on: boolean): Promise<void> {
             :loading="writes.saving(`on-${check}`)"
             :label="text.on"
             :aria-label="`${labels[check]}, ${text.on}`"
+            class="max-sm:-my-3"
             data-testid="check-on"
             @update:model-value="switchTo(check, $event)"
           />

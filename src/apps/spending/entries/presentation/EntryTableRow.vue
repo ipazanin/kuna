@@ -86,7 +86,7 @@ const caption = computed(() => [props.placeColumn ? '' : (props.place ?? ''), pr
           <NoteLine v-if="row.transaction.pending" as="span" tone="muted" icon="i-lucide-clock" data-testid="spending-row-pending">{{ words.notBookedYet }}</NoteLine>
           <NoteLine v-if="link !== null" as="span" :tone="LINK_TONE[link.look]" :icon="link.icon" data-testid="spending-row-link">{{ link.text }}</NoteLine>
           <NoteLine v-if="labels !== ''" as="span" tone="muted" icon="i-lucide-tag" data-testid="spending-row-labels">{{ labels }}</NoteLine>
-          <RowLines v-if="hasParts(row.items)" :lines="row.items" :categories="categories" :currency="row.currency" :homes="homes" class="self-stretch" />
+          <RowLines v-if="hasParts(row.items)" :lines="row.items" :categories="categories" :currency="row.currency" :homes="homes" class="self-stretch pt-1" />
         </span>
       </span>
     </th>

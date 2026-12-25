@@ -51,7 +51,7 @@ const allAgree = computed(() => props.view.agreeing === props.view.compared)
     <div class="flex flex-col gap-5 px-4 pb-4 sm:px-3">
       <section v-for="section in view.sections" :key="section.key" :aria-label="section.title" :data-section="section.key" class="flex flex-col gap-2">
         <h3 class="type-card-title sm:px-2">
-          <DrillLink kind="record" :to="section.to" marked data-testid="salaries-reconciliation-employee">{{ section.title }}</DrillLink>
+          <DrillLink kind="record" :to="section.to" marked in-cell data-testid="salaries-reconciliation-employee">{{ section.title }}</DrillLink>
         </h3>
         <ul v-if="phone" class="flex flex-col">
           <FigureAsk v-for="line in section.lines" :key="line.key" v-slot="{ ask, askLabel, marked }" :detail="line.app">

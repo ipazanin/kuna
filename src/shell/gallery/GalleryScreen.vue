@@ -243,7 +243,7 @@ const payeesTotal = sumMoney(PAYEES.slice(0, 5).map((payee) => payee.cents))
         </AppCard>
         <AppCard title="A collapsible card" subtitle="A long list or table. Its toggle is remembered on this device." collapse-id="gallery.sample" summary="3 rows, €1,240 open">
           <ul class="flex flex-col px-4 pb-3 sm:px-5">
-            <li v-for="row in ['September fee', 'October fee', 'Travel to the client']" :key="row" class="border-b border-default py-2 type-body last:border-b-0">{{ row }}</li>
+            <li v-for="row in ['September fee', 'October fee', 'Travel to the client']" :key="row" class="border-b border-default py-2 type-body first:pt-0 last:border-b-0">{{ row }}</li>
           </ul>
         </AppCard>
         <AppCard as="div" class="gap-2 p-5 @max-8xl:basis-full">
@@ -410,12 +410,14 @@ const payeesTotal = sumMoney(PAYEES.slice(0, 5).map((payee) => payee.cents))
     >
       <DashboardGrid>
         <AppCard title="InfoPopover" subtitle="A definition, or richer content such as a legend.">
-          <div class="flex items-center gap-2 px-4 pb-4 type-body sm:px-5">
-            Net taxes
-            <InfoPopover subject="net taxes" definition="Taxes paid minus refunds, divided by client revenue for the same period." />
-            <InfoPopover subject="the colours">
-              <div class="p-3"><ChartLegend :entries="BUCKET_LEGEND.slice(0, 4)" /></div>
-            </InfoPopover>
+          <div class="px-4 pb-4 sm:px-5">
+            <div class="-mt-0.5 flex items-center gap-2 type-body max-sm:-mt-3">
+              Net taxes
+              <InfoPopover subject="net taxes" definition="Taxes paid minus refunds, divided by client revenue for the same period." />
+              <InfoPopover subject="the colours">
+                <div class="p-3"><ChartLegend :entries="BUCKET_LEGEND.slice(0, 4)" /></div>
+              </InfoPopover>
+            </div>
           </div>
         </AppCard>
         <AppCard title="ChoiceButtons" subtitle="One of a few choices, the picked one solid and pressed.">
@@ -517,7 +519,7 @@ const payeesTotal = sumMoney(PAYEES.slice(0, 5).map((payee) => payee.cents))
         </AppCard>
         <AppCard title="ShowAllButton" subtitle="A long list shows its first ten entries." class="@max-8xl:basis-full">
           <ul class="flex flex-col px-4 sm:px-5">
-            <li v-for="payee in shownPayees" :key="payee.name" class="flex justify-between border-b border-default py-2 type-body last:border-b-0">
+            <li v-for="payee in shownPayees" :key="payee.name" class="flex justify-between border-b border-default py-2 type-body first:pt-0 last:border-b-0">
               {{ payee.name }}<MoneyText :cents="payee.cents" sign="magnitude" />
             </li>
           </ul>
@@ -530,7 +532,7 @@ const payeesTotal = sumMoney(PAYEES.slice(0, 5).map((payee) => payee.cents))
           class="@max-8xl:basis-full"
         >
           <div class="flex flex-col gap-3 px-4 pb-4 sm:px-5">
-            <HomeLink label="Kuna, Home" look="standard" class="max-w-60" />
+            <HomeLink label="Kuna, Home" look="standard" class="-mt-1.5 max-w-60 max-sm:-mt-2.5" />
             <HomeLink label="Kuna, Home" look="quiet" class="max-w-60" />
           </div>
         </AppCard>

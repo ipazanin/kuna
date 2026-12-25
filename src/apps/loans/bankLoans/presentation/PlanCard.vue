@@ -55,7 +55,7 @@ function dateOf(line: PlanLineOnScreen): string {
   <AppCard :title="loanWords.plan.title" :subtitle="loanWords.plan.subtitle" collapse-id="loans.plan" :summary="summary" data-testid="loan-plan">
     <NoteLine v-if="unchecked" tone="muted" class="px-4 pb-2 sm:px-5" data-testid="plan-unchecked">{{ loanWords.plan.unchecked }}</NoteLine>
     <ol class="flex flex-col pb-2">
-      <li v-for="year in years" :key="year.year" class="border-t border-default first:border-t-0" :data-year="year.year">
+      <li v-for="year in years" :key="year.year" class="border-t border-default first:border-t-0" :class="{ 'first:-mt-3': !unchecked }" :data-year="year.year">
         <button
           type="button"
           class="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 text-start transition-colors hover:bg-elevated focus-inset sm:px-5"

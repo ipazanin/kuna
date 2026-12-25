@@ -236,6 +236,11 @@ html {
   border-bottom: 1px solid var(--border-default);
 }
 
+/* A table that opens a card's body, in its frame and up to two wrappers more, reaches up by its first cells' top padding, so their words start one gap under the card's header. */
+[data-card-body] > :is(:has(> .data-table:first-child), :has(> :first-child > .data-table:first-child), :has(> :first-child > :first-child > .data-table:first-child)):first-child {
+  margin-top: -0.5rem;
+}
+
 /* A `ruled-body` splits one run of rows into bodies, such as a shared cost with its entries among other entries, and keeps the hairline between them. */
 .data-table tbody tr + tr > *,
 .data-table tbody + tbody.ruled-body > tr:first-child > * {
@@ -423,6 +428,12 @@ section + section > .group-row:not(tr) {
     display: flex;
     align-items: center;
     min-height: 44px;
+  }
+
+  /* A switch or a checkbox that opens a card's body keeps its words and its control at the top of that height, so they start one gap under the card's header. */
+  [data-card-body] > :first-child > [data-slot='root']:first-child:has(> [data-slot='container'] > :is([role='switch'], [role='checkbox'])) > [data-slot='container'],
+  [data-card-body] > :first-child > [data-slot='root']:first-child:has(> [data-slot='container'] > :is([role='switch'], [role='checkbox'])) [data-slot='label'] {
+    align-items: flex-start;
   }
 
   /* A link at the end of a sentence moves to its own line, where it can have the same height. */
@@ -718,6 +729,22 @@ section + section > .group-row:not(tr) {
  */
 .row-list:has([data-row-arrow]) :is(.list-row-lines:not(a .list-row-lines), .row-list-edge) {
   margin-inline-end: 1.75rem;
+}
+
+/*
+ * A ListRow that opens a card's body, alone or first in its list, reaches up over the body's gap. Its own top padding then makes the gap, so
+ * its words start one gap under the header and a hovered row lights up to the header, as the rows under it light up to their neighbours.
+ * The list may sit in an item, a group and a wrapper. A list that draws its own line on top keeps the gap above that line.
+ */
+[data-card-body]
+  > :is(
+    [data-list-row],
+    :has(> [data-list-row]:first-child),
+    :has(> :first-child > [data-list-row]:first-child),
+    :has(> :first-child > :first-child > [data-list-row]:first-child),
+    :has(> :first-child > :first-child > :first-child > [data-list-row]:first-child)
+  ):first-child:not(.border-t) {
+  margin-top: -0.75rem;
 }
 
 /*
