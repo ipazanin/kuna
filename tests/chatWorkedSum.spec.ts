@@ -188,6 +188,19 @@ describe('a sum the chat works out through Kuna', () => {
     expect(reads.refs.figureOf(refOf(answer.text))).toMatchObject({ of: 'account', cents: 10_000, currency: dollars })
   })
 
+  it('works out a read zero written as 0.00 and refuses three decimals in words that allow zero', async () => {
+    const reads = readsOf()
+    reads.refs.figureRef('report/nothing', { of: 'app', cents: moneyFromCents(0), currency: EURO })
+
+    const zero = await workOut(reads, [term('0.00', { currency: 'EUR' })])
+    const tooFine = await workOut(reads, [term('0.001', { currency: 'EUR' })])
+
+    expect(zero.isError).toBe(false)
+    expect(JSON.parse(zero.text)).toEqual({ computedBy: 'Kuna', ref: refOf(zero.text), amount: '0.00 EUR' })
+    expect([tooFine.isError, tooFine.text]).toEqual([true, en.sumRefusals.notAnAmount])
+    expect(en.sumRefusals.notAnAmount).toContain('zero or more')
+  })
+
   it('refuses an amount never read or typed, a ref it never handed out, two currencies and a factor of zero, in words that repeat nothing', async () => {
     const reads = readsOf()
     const euros = reads.refs.figureRef('report/euros', { of: 'app', cents: moneyFromCents(10_000), currency: EURO })

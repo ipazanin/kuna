@@ -37,7 +37,7 @@ export const en = {
   sumRefusals: {
     noAmounts: 'Give at least one amount.',
     notARef: 'That is not a figure ref Kuna handed out in this chat. Read the figure first and use its ref.',
-    notAnAmount: 'An amount is a figure ref such as f3, or decimal text above zero with at most two decimals, such as 300.00.',
+    notAnAmount: 'An amount is a figure ref such as f3, or decimal text of zero or more with at most two decimals, such as 300.00.',
     notRead: 'That amount was neither read in this chat nor typed by the person. Read it first and use its ref.',
     noCurrency: 'An amount written as text needs its currency code, such as EUR.',
     twoCurrencies: 'Those amounts are in more than one currency. Kuna works out a sum in one currency only.',
@@ -90,7 +90,7 @@ export const hr: Translation<typeof en> = {
   sumRefusals: {
     noAmounts: 'Navedite barem jedan iznos.',
     notARef: 'To nije oznaka iznosa koju je Kuna dala u ovom razgovoru. Najprije pročitajte iznos i upotrijebite njegovu oznaku.',
-    notAnAmount: 'Iznos je oznaka iznosa poput f3 ili decimalni tekst veći od nule s najviše dvije decimale, poput 300.00.',
+    notAnAmount: 'Iznos je oznaka iznosa poput f3 ili decimalni tekst od nula ili više s najviše dvije decimale, poput 300.00.',
     notRead: 'Taj iznos nije pročitan u ovom razgovoru niti ga je osoba upisala. Najprije ga pročitajte i upotrijebite njegovu oznaku.',
     noCurrency: 'Iznos napisan kao tekst treba oznaku valute, poput EUR.',
     twoCurrencies: 'Ti su iznosi u više valuta. Kuna izračunava zbroj samo u jednoj valuti.',
