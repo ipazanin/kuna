@@ -1228,6 +1228,11 @@ export function chatWorkedSumFlowIn(language) {
       })
       if (await page.$('[data-testid="chat-stray"]')) throw new Error('a figure Kuna worked out, or one the person typed, was flagged')
       await elementSays(page, '[data-testid="chat-proposal-working"]', halfOfTheDinner, 'the card does not show how its amount was worked out under it')
+      const shown = await card.evaluate((held) => ({
+        lines: held.querySelectorAll('[data-testid="chat-proposal-line"]').length,
+        workings: held.querySelectorAll('[data-testid="chat-proposal-working"]').length,
+      }))
+      if (shown.lines !== 1 || shown.workings !== 1) throw new Error(`the card books the half on ${shown.lines} lines with ${shown.workings} workings, not on one line with its working once`)
       await delay(300)
       await acceptLooksReady(page)
       await inspect?.('the card whose amount the chat worked out')

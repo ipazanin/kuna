@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { today } from '../src/shared/calendar/civilDate'
 
 import { KEPT_BY_KUNA, NO_WARNINGS, defaultsOnAdd, fieldName, proposalGroupsOf } from '../src/apps/spending/assistant/operations/proposalLines'
+import { foldedParts } from '../src/apps/spending/assistant/operations/foldedParts'
+import type { SpendingBook } from '../src/apps/spending/workbook/domain/readSpendingBook'
 import type { RecordKind, RecordNoun } from '../src/shared/storage/domain/recordKind'
 import { SPENDING_OPERATIONS } from '../src/apps/spending/assistant/operations/spendingOperations'
 import { words } from '../src/apps/spending/assistant/words'
@@ -103,11 +105,13 @@ describe('every Spending operation', () => {
       expect(answer.text).toContain('The card shows')
       expect(answer.isError).toBe(false)
       const [card] = desk.cards
-      expectCountsOfChanges(card!)
+      // A card of this device's settings holds no books, and so no entry to fold a part into.
+      const held = card!.held as { readonly changes?: readonly RuledChange[]; readonly books?: { readonly workbook: SpendingBook } }
+      const changes = held.changes === undefined || held.books === undefined ? held.changes : foldedParts({ changes: held.changes, written: [], found: [] }, held.books.workbook).changes
+      expectCountsOfChanges(card!, changes)
       expect(storedDataOn(card!)).toEqual([])
-      const { changes = [] } = card!.held as { readonly changes?: readonly RuledChange[] }
       const linesTaken = new Map<string, number>()
-      const checked = changes.flatMap(({ change }) => {
+      const checked = (changes ?? []).flatMap(({ change }) => {
         if (change.verb === 'repair' || change.verb === 'discard') return []
         const group = card!.groups.find((candidate) => candidate.verb === change.verb && candidate.noun === change.kind.noun)!
         const at = linesTaken.get(`${change.verb}/${change.kind.name}`) ?? 0
@@ -134,6 +138,77 @@ describe('every Spending operation', () => {
 
     expect(answer).toMatchObject({ text: otherCurrencyRefusal(ref), isError: true })
     expect(desk.cards).toEqual([])
+  })
+})
+
+describe('an entry with one part on its card', () => {
+  const linesOf = (desk: SpendingDesk) => desk.cards.at(-1)!.groups.map((group) => [group.verb, group.noun, group.lines.map((line) => line.fields.map((field) => field.name))])
+
+  it('reads a new entry on one line with its category and its amount once', async () => {
+    const desk = await spendingDesk(used)
+    const account = desk.ref('account', DESK_ACCOUNTS.CURRENT.id)
+    const groceries = desk.ref('category', categoryNamed(desk, 'Groceries').id)
+
+    await desk.propose([stepOf(SPENDING_OPERATIONS, 'add-entry', { account, date: '2026-11-02', amount: -90, payee: 'Hilltop bakery', category: groceries, note: 'Weekly shop' })])
+
+    expect(linesOf(desk)).toEqual([['add', TRANSACTION_RECORDS.noun, [expect.arrayContaining([fieldName('amount'), fieldName('category'), fieldName('note')])]]])
+    expect(desk.cards.at(-1)!.count).toBe(1)
+  })
+
+  it('reads filing an entry with one part as a change of the entry', async () => {
+    const desk = await spendingDesk(used)
+    const account = desk.ref('account', DESK_ACCOUNTS.CURRENT.id)
+    await desk.propose([stepOf(SPENDING_OPERATIONS, 'add-entry', { account, date: '2026-11-02', amount: -90, payee: 'Hilltop bakery', category: null, note: '' })])
+    expect((await desk.accept()).kind).toBe('done')
+    const waiting = bookOf(desk).transactions.find((row) => row.payee === 'Hilltop bakery')!
+
+    const answer = await desk.propose([changeEntry(desk, waiting.id, { category: desk.ref('category', categoryNamed(desk, 'Groceries').id) })])
+
+    expect(answer.isError, answer.text).toBe(false)
+    expect(linesOf(desk)).toEqual([['change', TRANSACTION_RECORDS.noun, [[fieldName('category')]]]])
+    expect(desk.cards.at(-1)!.groups[0]!.lines[0]!.fields[0]).toMatchObject({ before: null, after: 'Groceries' })
+  })
+
+  it('names who the money of a new entry counts under as the entry page does', async () => {
+    const desk = await spendingDesk(used)
+    const account = desk.ref('account', DESK_ACCOUNTS.CURRENT.id)
+
+    const answer = await desk.propose([stepOf(SPENDING_OPERATIONS, 'add-entry', { account, date: '2026-11-02', amount: -90, payee: 'Hilltop bakery', category: null, note: '', countsUnder: 'Ana' })])
+
+    expect(answer.isError, answer.text).toBe(false)
+    const [line] = desk.cards.at(-1)!.groups.find((group) => group.noun === TRANSACTION_RECORDS.noun)!.lines
+    expect(line!.fields.find((field) => field.name === words.proposals.fields.countsUnder)?.after).toBe('Ana')
+  })
+
+  it('keeps every part on its own line when the card also changes a part of a split, so one action reads as one group', async () => {
+    const desk = await spendingDesk(used)
+    const entries = [
+      { entry: desk.ref('transaction', EXAMPLE_RECORDS['transaction']!), part: null },
+      { entry: desk.ref('transaction', EXAMPLE_RECORDS['transaction-split']!), part: null },
+    ]
+
+    const answer = await desk.propose([stepOf(SPENDING_OPERATIONS, 'add-label', { name: 'Workshop' }, '$workshop'), stepOf(SPENDING_OPERATIONS, 'label-entries', { label: '$workshop', entries })])
+
+    expect(answer.isError, answer.text).toBe(false)
+    const changed = desk.cards.at(-1)!.groups.filter((group) => group.verb === 'change')
+    expect(changed.map((group) => group.noun)).toEqual([ITEM_RECORDS.noun])
+    expect(changed[0]!.lines.length).toBeGreaterThan(2)
+  })
+
+  it('keeps the parts of a split on their own lines', async () => {
+    const desk = await spendingDesk(used)
+
+    await desk.propose([
+      stepOf(SPENDING_OPERATIONS, 'split-entry', {
+        entry: desk.ref('transaction', EXAMPLE_RECORDS['transaction']!),
+        parts: [
+          { part: null, amount: 10, category: desk.ref('category', EXAMPLE_RECORDS['category']!), note: '', choices: { labels: null, event: null, eventRule: null } },
+          { part: null, amount: null, category: desk.ref('category', EXAMPLE_RECORDS['category-other']!), note: '', choices: { labels: null, event: null, eventRule: null } },
+        ],
+      }),
+    ])
+
+    expect(desk.cards.at(-1)!.groups.some((group) => group.noun === ITEM_RECORDS.noun)).toBe(true)
   })
 })
 

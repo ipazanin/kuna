@@ -414,8 +414,8 @@ describe('an attached statement file', () => {
     const rows = [{ date: '2026-10-02', amount: -5, payee: 'Shop', iban: null }]
     const step = { op: 'import-statement', input: { ...ATTACHED.input, account: desk.ref('account', DESK_ACCOUNTS.CURRENT.id), statementName: 'October 2026', rows } }
     expect((await desk.propose([step], [file])).isError).toBe(false)
-    // The new entry and its one part.
-    expect(desk.cards[0]!.count).toBe(2)
+    // The new entry, its one part on its line.
+    expect(desk.cards[0]!.count).toBe(1)
     expect(warnings(desk)).toEqual(['The AI read 1 row from account-statement.csv. Kuna could not check that the statement adds up, so check it against it.'])
   })
 

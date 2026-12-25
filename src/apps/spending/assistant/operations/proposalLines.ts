@@ -52,6 +52,7 @@ import { countedRows } from '../../analytics/domain/countedRow'
 import type { Payee } from '../../workbook/domain/payee'
 import { NO_RATES } from '../../../../shared/money/rateBook'
 import type { CardStatement, CopiedRows } from './statementImport'
+import { foldedParts, holdsPartFiling } from './foldedParts'
 import type { CardNote, ProposalGroup, ProposalNote } from '../../../../shared/app/assistantOperations'
 import { withRemoved } from '../../../../shared/app/cardRecords'
 import { fieldNameIn, proposalGroups, withNotes } from '../../../../shared/app/proposalGroups'
@@ -101,6 +102,9 @@ const KEPT_FIELDS = [
 
 /** The fields Kuna keeps by itself, which no operation sets, so a card leaves them off. */
 export const KEPT_BY_KUNA: ReadonlySet<string> = new Set(KEPT_FIELDS)
+
+/** A part as an event by its days reads it: its entry, its category and its choice of event. */
+type FiledPart = Pick<TransactionItem, 'transaction' | 'category' | 'event'>
 
 /** The fields that say where money or mail goes, which the owner lets a model fill with a warning on the field. */
 const WARNS: ReadonlySet<string> = new Set(['iban', 'counterpartyIban', 'value'])
@@ -157,7 +161,7 @@ function shownValue(
   namesOf: ReadonlyMap<unknown, string>,
   targetsOf: (app: string) => AppTargets<LinkTarget>,
   sourceOf: (app: string) => TargetSource,
-  byDaysOf: (part: TransactionItem) => string | null,
+  byDaysOf: (part: FiledPart) => string | null,
 ): string | null {
   const value = record[field]
   if (value === null || value === undefined || value === '') return null
@@ -166,9 +170,10 @@ function shownValue(
   if (isKind(kind, SHARED_COST_RECORDS, record) && field === 'labels') return record.labels.length === 0 ? null : record.labels.map((label) => namesOf.get(label) ?? label).join(', ')
   if (isKind(kind, SHARED_COST_RECORDS, record) && field === 'event')
     return record.event === BY_DAYS ? words.proposals.byDays(null) : record.event === OUT_OF_EVENTS ? words.proposals.noEvent : (namesOf.get(record.event) ?? record.event)
-  if (isKind(kind, ITEM_RECORDS, record) && field === 'labels') return record.labels.length === 0 ? null : record.labels.map((label) => namesOf.get(label) ?? label).join(', ')
-  if (isKind(kind, ITEM_RECORDS, record) && field === 'event')
-    return record.event === BY_DAYS ? words.proposals.byDays(byDaysOf(record)) : record.event === OUT_OF_EVENTS ? words.proposals.noEvent : (namesOf.get(record.event) ?? record.event)
+  const filed = isKind(kind, ITEM_RECORDS, record) ? record : isKind(kind, TRANSACTION_RECORDS, record) && holdsPartFiling(record) ? { ...record, transaction: record.id } : null
+  if (filed !== null && field === 'labels') return filed.labels.length === 0 ? null : filed.labels.map((label) => namesOf.get(label) ?? label).join(', ')
+  if (filed !== null && field === 'event')
+    return filed.event === BY_DAYS ? words.proposals.byDays(byDaysOf(filed)) : filed.event === OUT_OF_EVENTS ? words.proposals.noEvent : (namesOf.get(filed.event) ?? filed.event)
   if (isKind(kind, EVENT_RECORDS, record) && field === 'days') return dayRangeLabel(record.days)
   if (isKind(kind, PAYEE_RECORDS, record) && field === 'names') return record.names.join(', ')
   if (isKind(kind, PAYEE_RECORDS, record) && field === 'ibans') return record.ibans.length === 0 ? null : record.ibans.map(groupedIban).join(', ')
@@ -378,16 +383,17 @@ function refiledNote(rows: number): ProposalNote {
   return { label: apply.title, text: `${plural(apply.changes(rows), rows)} ${apply.keptCategory}`, tone: 'neutral' }
 }
 
-/** What a new category, account or part of an entry holds unless a person sets it, which a card leaves off its add. */
+/** What a new category, account, entry or part of an entry holds unless a person sets it, which a card leaves off its add. */
 export function defaultsOnAdd(kind: RecordKind<unknown>): ProposedRecord {
   if (kind.name === ITEM_RECORDS.name) return { labels: [], ruleLabels: [], event: BY_DAYS, sharedCost: null, splitByLink: false }
+  if (kind.name === TRANSACTION_RECORDS.name) return { labels: [], event: BY_DAYS, sharedCost: null }
   if (kind.name === RULE_RECORDS.name) return { labels: [], stop: false }
   if (kind.name === PAYEE_RECORDS.name) return { ibans: [], party: null, taxId: '', website: '', note: '' }
   return kind.name === CATEGORY_RECORDS.name ? NEW_CATEGORY_DEFAULTS : kind.name === ACCOUNT_RECORDS.name ? NEW_ACCOUNT_DEFAULTS : {}
 }
 
 /**
- * What a checked write does, grouped by verb and kind in the order it does it, in Kuna's words and never the model's. An import that leaves rows out warns on its group of entries, and a receipt on its group of receipts.
+ * What a checked write does, grouped by verb and kind in the order it does it, in Kuna's words and never the model's. An entry with one part reads on one line, as `foldedParts` says. An import that leaves rows out warns on its group of entries, and a receipt on its group of receipts.
  * `after` is the book as the card's write leaves it, which names what the card adds or renames, while a record the card removes reads as it was.
  */
 export function proposalGroupsOf(
@@ -423,7 +429,7 @@ export function proposalGroupsOf(
   const daysOf = new Map(book.transactions.map((row) => [row.id, row.date]))
   // A part on its days reads with the event they give it once the card is written, so an event the card adds, moves or deletes counts as it will be.
   const eventOf = eventMembership(after.events)
-  const byDaysOf = (part: TransactionItem): string | null => {
+  const byDaysOf = (part: FiledPart): string | null => {
     const day = part.transaction === null ? undefined : daysOf.get(part.transaction)
     const event = day === undefined ? null : eventOf(part, day, sideOf(book.categories.find((category) => category.id === part.category) ?? null))
     return event === null ? null : (namesOf.get(event) ?? null)
@@ -458,7 +464,7 @@ export function proposalGroupsOf(
     }),
   ]
   return withNotes(
-    proposalGroups(checked, () => describer, labelInWords),
+    proposalGroups(foldedParts(checked, before), () => describer, labelInWords),
     notes,
   )
 }
