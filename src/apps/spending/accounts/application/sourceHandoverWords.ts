@@ -5,12 +5,12 @@ import { rowItemsOf } from '../../workbook/domain/rowItems'
 import { addDays } from '../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
 import { dayLabel } from '../../../../shared/calendar/dayLabel'
+import { listedRows } from '../../../../shared/app/sourceHandover'
+import type { HandoverWords } from '../../../../shared/app/sourceHandover'
 import { handedDaysLine } from '../../../../shared/app/sourceDaysWords'
 import { formatAccountMoney } from '../../../../shared/money/moneyFormat'
 import { listInWords } from '../../../../shared/text/listInWords'
 import { plural } from '../../../../shared/text/translation'
-import { listedRows } from '../../../../shared/ui/sourceHandover'
-import type { HandoverWords } from '../../../../shared/ui/sourceHandover'
 
 /** The days a bank gives rows of only right after a new approval. */
 const BANK_HISTORY_DAYS = 90

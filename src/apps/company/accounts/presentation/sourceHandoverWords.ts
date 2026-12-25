@@ -2,12 +2,12 @@ import { words } from './words'
 import { SOURCE_NAMES } from '../application/sourcesInWords'
 import type { SourceHandover } from '../domain/sourceHandover'
 import type { Transaction } from '../../workbook/domain/workbook'
+import { listedRows } from '../../../../shared/app/sourceHandover'
+import type { HandoverWords } from '../../../../shared/app/sourceHandover'
 import { givenDaysLine, handedDaysLine } from '../../../../shared/app/sourceDaysWords'
 import { dayLabel } from '../../../../shared/calendar/dayLabel'
 import { formatMoney } from '../../../../shared/money/moneyFormat'
 import { plural } from '../../../../shared/text/translation'
-import { listedRows } from '../../../../shared/ui/sourceHandover'
-import type { HandoverWords } from '../../../../shared/ui/sourceHandover'
 
 /** The handover's warning in words, or null when it takes nothing out. `paysInvoice` says whether a row's items pay an invoice, which its line then says. */
 export function handoverWords(handover: SourceHandover, paysInvoice: (row: Transaction) => boolean): HandoverWords | null {

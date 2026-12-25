@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import UAlert from '@nuxt/ui/components/Alert.vue'
 
-import type { HandoverWords } from './sourceHandover'
+import type { HandoverWords } from '../app/sourceHandover'
 import { TONE_ICONS } from './toneText'
 
 /** The warning shown before an account's new source periods are saved, with the rows the save takes out for the new source to bring again. */

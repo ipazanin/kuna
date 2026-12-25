@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { SourceHandover } from '../src/apps/spending/accounts/domain/sourceHandover'
-import { handoverWords } from '../src/apps/spending/accounts/presentation/sourceHandoverWords'
+import { handoverWords } from '../src/apps/spending/accounts/application/sourceHandoverWords'
 import type { HeldBankRow } from '../src/apps/spending/workbook/domain/heldBankRow'
 import { HELD_ROW_RECORDS } from '../src/apps/spending/workbook/domain/spendingKinds'
 import { onAccounts } from '../src/apps/spending/workbook/domain/transaction'

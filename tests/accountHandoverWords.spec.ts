@@ -6,7 +6,7 @@ import { sourceHandover as investmentHandover, landingRecords } from '../src/app
 import { handoverWords as investmentWords } from '../src/apps/investments/settings/presentation/sourceHandoverWords'
 import { BY_HAND_SOURCES } from '../src/apps/investments/workbook/domain/investmentAccount'
 import type { InvestmentPeriod } from '../src/apps/investments/workbook/domain/investmentAccount'
-import { listedRows } from '../src/shared/ui/sourceHandover'
+import { listedRows } from '../src/shared/app/sourceHandover'
 import { civil, ledger } from './fixtures/ledger'
 import { BROKER, WORLD_ETF, account, book, cashMovement, trade, unitTransfer } from './fixtures/investments'
 

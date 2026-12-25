@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import AppCard from '../../shared/ui/AppCard.vue'
-import { listedRows } from '../../shared/ui/sourceHandover'
-import type { HandoverWords } from '../../shared/ui/sourceHandover'
+import { listedRows } from '../../shared/app/sourceHandover'
+import type { HandoverWords } from '../../shared/app/sourceHandover'
 import SourceHandoverAlert from '../../shared/ui/SourceHandoverAlert.vue'
 
 const more = (count: number): string => `And ${count} more.`

@@ -4,6 +4,8 @@ import type { LatestRecord } from '../../holdings/domain/latestRecords'
 import type { SourceHandover } from '../../imports/domain/accountIntake'
 import { transactionLine } from '../../transactions/presentation/transactionLine'
 import type { InvestmentBook } from '../../workbook/domain/investmentBook'
+import { listedRows } from '../../../../shared/app/sourceHandover'
+import type { HandoverWords } from '../../../../shared/app/sourceHandover'
 import { givenDaysLine, handedDaysLine } from '../../../../shared/app/sourceDaysWords'
 import { dayLabel } from '../../../../shared/calendar/dayLabel'
 import { formatMoney } from '../../../../shared/money/moneyFormat'
@@ -11,8 +13,6 @@ import { NO_RATES } from '../../../../shared/money/rateBook'
 import type { RecordId } from '../../../../shared/storage/domain/recordId'
 import { listInWords } from '../../../../shared/text/listInWords'
 import { plural } from '../../../../shared/text/translation'
-import { listedRows } from '../../../../shared/ui/sourceHandover'
-import type { HandoverWords } from '../../../../shared/ui/sourceHandover'
 
 const text = words.accountForm
 

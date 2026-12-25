@@ -199,10 +199,6 @@ const OPERATIONS_ON_PRESENTATION = [
 
 /** What the chat's operations still read from a presentation words file, a list that only shrinks. */
 const OPERATIONS_ON_PRESENTATION_WORDS = [
-  'src/apps/spending/assistant/operations/proposalLines.ts -> src/apps/spending/accounts/presentation/sourceHandoverWords.ts',
-  'src/apps/spending/assistant/operations/proposalLines.ts -> src/apps/spending/accounts/presentation/sourcesInWords.ts',
-  'src/apps/spending/assistant/operations/proposalLines.ts -> src/apps/spending/accounts/presentation/startDayMoveWords.ts',
-  'src/apps/spending/assistant/operations/proposalLines.ts -> src/apps/spending/accounts/presentation/words.ts',
   'src/apps/spending/assistant/operations/proposalLines.ts -> src/apps/spending/links/presentation/words.ts',
   'src/apps/spending/assistant/operations/proposalLines.ts -> src/apps/spending/statements/presentation/recipeWords.ts',
   'src/apps/spending/assistant/operations/proposalLines.ts -> src/apps/spending/statements/presentation/words.ts',
