@@ -6,7 +6,7 @@ import { formatMoney, formatPlainAmount, formatQuantity, formatRate } from '../.
 import { language } from '../../text/language'
 import type { EnglishForms, Translation } from '../../text/translation'
 import { withFullStop } from '../../text/withFullStop'
-import { dayText, numberText } from '../domain/recordCodec'
+import { dayText } from '../domain/recordCodec'
 import type { RecordNoun } from '../domain/recordKind'
 import type { LabelName, LabelPart, LabelRate, RecordLabel } from '../domain/recordLabel'
 import { textOf } from '../domain/storedFields'
@@ -27,6 +27,11 @@ export const LABEL_PLACES = 12
 function shownDay(field: StoredField | undefined): string {
   const day = field?.date ?? null
   return day === null ? textOf(field) : dayLabel(day)
+}
+
+/** A number field as the shortest text of its number, so `1200.50` and a cell holding 1200.5 both read `1200.5`. Anything else as its text. */
+function numberText(field: StoredField | undefined): string {
+  return field?.number === null || field === undefined ? textOf(field) : String(field.number)
 }
 
 /** A number with its sign after it, or blank when the number is blank. */

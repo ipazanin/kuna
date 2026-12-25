@@ -149,7 +149,7 @@ describe('Spending writes', () => {
     const [item] = store.state.workbook!.items
 
     const refiled = await store.write('Filed', (unit) => writeRows(unit, store.state.records!, [{ before: entry!, after: entry!, items: [{ ...item!, category: category('Food/Groceries').id }] }]))
-    expect(recordsChangeInWords(refiled!, null)).toBe('Changed the entry "-3.5"')
+    expect(recordsChangeInWords(refiled!, null)).toBe('Changed the entry "−3.50"')
 
     const split = entrySplit(store.state.workbook!, entry!, [
       { id: item!.id, amount: accountMoneyFromAmount(-1.5), category: category('Food/Eating out').id, note: '' },
@@ -170,7 +170,7 @@ describe('Spending writes', () => {
         },
       ]),
     )
-    expect(recordsChangeInWords(changed!, null)).toBe('Changed the entry "Espresso, -1.5"')
+    expect(recordsChangeInWords(changed!, null)).toBe('Changed the entry "Espresso, −1.50"')
   })
 
   it('refuses to delete an account its entries name', async () => {

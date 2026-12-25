@@ -5,7 +5,7 @@ import { BUDGET_RECORDS, CATEGORY_RECORDS } from './spendingKinds'
 import type { SpendingBookProblem } from './spendingBookProblem'
 import type { RecordLabel } from '../../../../shared/storage/domain/recordLabel'
 import { parseMonthKey } from '../../../../shared/calendar/monthKey'
-import { numberText, withIdField } from '../../../../shared/storage/domain/recordCodec'
+import { withIdField } from '../../../../shared/storage/domain/recordCodec'
 import type { RecordCodec } from '../../../../shared/storage/domain/recordCodec'
 import { amountText, filledFields } from '../../../../shared/storage/domain/recordFields'
 import { keyOfRecordId } from '../../../../shared/storage/domain/recordId'
@@ -33,7 +33,10 @@ export function budgetOf(fields: StoredFields, id: RecordId | null): Budget {
 
 /** A limit named by the month it starts and its amount. */
 function budgetLabel(fields: StoredFields): RecordLabel {
-  return [{ kind: 'month', field: fields.from }, numberText(fields.amount)]
+  return [
+    { kind: 'month', field: fields.from },
+    { kind: 'money', field: fields.amount },
+  ]
 }
 
 export const BUDGET_CODEC: RecordCodec<Budget, SpendingBookProblem> = withIdField(BUDGET_RECORDS, budgetLabel, budgetOf, (budget) =>

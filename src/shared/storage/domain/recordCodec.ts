@@ -75,8 +75,3 @@ export function filledKey(text: string): string | null {
 export function dayText(field: StoredField | undefined): string {
   return field?.date ?? textOf(field)
 }
-
-/** A number field as the shortest text of its number, so `1200.50` and a cell holding 1200.5 both read `1200.5`. Anything else as its text. */
-export function numberText(field: StoredField | undefined): string {
-  return field?.number === null || field === undefined ? textOf(field) : String(field.number)
-}

@@ -5,7 +5,7 @@ import type { SpendingBookProblem } from './spendingBookProblem'
 import type { RecordLabel } from '../../../../shared/storage/domain/recordLabel'
 import { parseCivilDate } from '../../../../shared/calendar/civilDate'
 import type { CivilDate } from '../../../../shared/calendar/civilDate'
-import { numberText, withIdField } from '../../../../shared/storage/domain/recordCodec'
+import { withIdField } from '../../../../shared/storage/domain/recordCodec'
 import type { RecordCodec } from '../../../../shared/storage/domain/recordCodec'
 import { amountText, filledFields } from '../../../../shared/storage/domain/recordFields'
 import { keyOfRecordId } from '../../../../shared/storage/domain/recordId'
@@ -52,7 +52,7 @@ export function receiptOf(fields: StoredFields, id: RecordId | null): Receipt {
 
 /** A receipt named by the day it was issued, its total and its merchant. */
 function receiptLabel(fields: StoredFields): RecordLabel {
-  return [textOf(fields.issued_at), numberText(fields.total), textOf(fields.merchant)]
+  return [textOf(fields.issued_at), { kind: 'money', field: fields.total }, textOf(fields.merchant)]
 }
 
 export const RECEIPT_CODEC: RecordCodec<Receipt, SpendingBookProblem> = withIdField(RECEIPT_RECORDS, receiptLabel, receiptOf, (receipt) =>
